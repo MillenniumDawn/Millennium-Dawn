@@ -420,7 +420,12 @@ backlogs live in GitHub issues, not here. Pipeline rules:
     modifier moved the costly way, which means cost or interest up, tax or income down,
     matching `color_type`; a value that is not a literal; and idea changes whose net in
     one block raises a money modifier or a spending law level (`spending_new_level` in
-    the idea's `on_add`). The `spending_law_scripted_change` flag alone commits nothing,
+    the idea's `on_add`). Adding an idea that gates a raise of `additional_expenses_rate`
+    in a scripted effect commits money too (`mark_running_expense_ideas`), and so does
+    one that gates a raise of a plain variable later added to the rate, such as a
+    subtotal. Removing one, a `NOT` gate, a nested `else`, and a subtotal fed from a
+    file that never names the rate do not count.
+    The `spending_law_scripted_change` flag alone commits nothing,
     and `tax_rate_change_multiplier_modifier` prices political power, not money.
   - Chains: fired events and called effects are followed to a fixed point. A fired
     event's FROM is its sender, and an explicit ROOT in a scripted effect is the
@@ -459,11 +464,15 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   and indirect corruption mutations are not followed. Mutually exclusive branches are
   aggregated. These gaps keep the check opt-in. No decisions are checked.
 
+- `news-option-coverage` (WARNING): a visible `major = yes` news event must give
+  each recipient exactly one option. Checks broadcasts with no event `trigger`
+  or `show_major`. Options may be unconditional or use literal `tag` or
+  `original_tag` tests and direct `NOT` exclusions, using the same identity field
+  throughout. It checks each named tag and everyone else. Mixed identity fields,
+  other predicates, and in-game recipient reachability are not evaluated.
 - Other gaps from #5738 are not checked:
   - Double building charges need both payments resolved to the same country and
     reachable path. Adjacent costs alone do not prove a double charge.
-  - News-option coverage needs the reachable recipient set and satisfiable option
-    triggers. A repeated tag mention alone does not prove overlap or omission.
   - Receiver identity inferred from event callers needs all call paths, including
     scripted effects and scope changes. `korea.60` through `korea.63` have no literal
     receiver tag gate, so the cost check cannot prove their receivers.
@@ -745,7 +754,9 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   modifier reads for a matching key. Computed values and stacked totals are not checked.
 - Document an intentional bonus as `owner::key` with a reason in the row's `exceptions`
   list. The owner is the idea, trait, or modifier name. Do not blanket-exempt existing
-  bonuses; review and explain each one.
+  bonuses; review and explain each one. For an intentional variable write, use
+  `repository/path::operation::variable::value`, with forward slashes and a
+  number such as `-0.75`.
 - `--modifier-cap PATTERN=CAP` adds a search row ahead of the config rows: either
   direction, variable-fed values and timed-only grants included, reported as
   `modifier-cap-search`. It takes over the keys it matches for that run.
