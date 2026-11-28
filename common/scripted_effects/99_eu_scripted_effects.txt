@@ -325,7 +325,6 @@ EU_vacate_offices = {
 	# Strip every EU leadership office the current scope holds so another member can claim it.
 	if = { limit = { has_idea = EU_commission_office_idea }
 		remove_ideas = EU_commission_office_idea
-		clr_global_flag = EU_commission_taken_flag
 	}
 	if = { limit = { has_idea = EU_council_office_idea }
 		remove_ideas = EU_council_office_idea
@@ -333,11 +332,9 @@ EU_vacate_offices = {
 	}
 	if = { limit = { has_idea = EU_high_repr_office_idea }
 		remove_ideas = EU_high_repr_office_idea
-		clr_global_flag = EU_foreign_taken_flag
 	}
 	if = { limit = { has_idea = EU_parliament_office_idea }
 		remove_ideas = EU_parliament_office_idea
-		clr_global_flag = EU_parliament_taken_flag
 	}
 	if = { limit = { has_idea = EU_ECB_office_idea }
 		remove_ideas = EU_ECB_office_idea
@@ -592,39 +589,6 @@ check_breach_of_EU_value = {
 #############################
 ### USoE scripted effects ###
 #############################
-
-apply_USoE_technologies = {
-	# Precondition: EUU must already hold every member's pooled technology (inherit into EUU before calling).
-	resize_array = { ROOT.eu_technologies = 0 }
-	EUU = {
-		for_each_loop = {
-			array = researched_techs
-			if = {
-				limit = {
-					NOT = { is_in_array = { array = ROOT.eu_technologies value = v } }
-				}
-				add_to_array = { ROOT.eu_technologies = v }
-			}
-		}
-	}
-	for_each_loop = {
-		array = ROOT.eu_technologies
-		value = v
-		index = i
-		meta_effect = {
-			text = {
-				ROOT = {
-					set_technology = {
-						[techName] = 1
-						popup = no
-					}
-				}
-			}
-			techName = "[?ROOT.eu_technologies^i.GetTokenKey]"
-		}
-	}
-	clear_array = ROOT.eu_technologies
-}
 
 update_EU_military_leaders = {
 	custom_effect_tooltip = tooltip_update_EU_military_leaders

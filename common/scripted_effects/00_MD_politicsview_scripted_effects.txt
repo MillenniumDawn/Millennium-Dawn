@@ -565,6 +565,9 @@ recalculate_party_strength = {
 add_up_party_totals = {
 	# Outlook slices by party slot: democratic 0-3, communism 4-9, fascism 10-11, neutrality 12-19, nationalist 20-23.
 	# Each party is scaled to its outlook's real popularity as x1000, divide, multiply, x0.001, clamp, in that order.
+	# An outlook over 1% with no party gets the region's likely parties first, as at startup
+	set_failsafe_values = yes
+
 	set_temp_variable = { outlook_total_0 = { value = party_pop_array^0 add = party_pop_array^1 add = party_pop_array^2 add = party_pop_array^3 } }
 	if = {
 		limit = { check_variable = { outlook_total_0 > 0 } }
@@ -652,77 +655,6 @@ add_up_party_totals = {
 		set_variable = { party_pop_array^22 = 0 }
 		set_variable = { party_pop_array^23 = 0 }
 	}
-
-	#Make sure there are no Outlooks with popularity without any party popularities
-	#Make 1% the limit, as smaller than that isn't visible on the chart
-	if = {
-		limit = {
-			democratic > 0.01
-			check_variable = { outlook_total_0 < 0.01 }
-		}
-		random_list = {
-			10 = { add_to_variable = { party_pop_array^0 = 0.01 } }
-			10 = { add_to_variable = { party_pop_array^1 = 0.01 } }
-			10 = { add_to_variable = { party_pop_array^2 = 0.01 } }
-			10 = { add_to_variable = { party_pop_array^3 = 0.01 } }
-		}
-	}
-	if = {
-		limit = {
-			communism > 0.01
-			check_variable = { outlook_total_1 < 0.01 }
-		}
-		random_list = {
-			10 = { add_to_variable = { party_pop_array^4 = 0.01 } }
-			10 = { add_to_variable = { party_pop_array^5 = 0.01 } }
-			10 = { add_to_variable = { party_pop_array^6 = 0.01 } }
-			10 = { add_to_variable = { party_pop_array^7 = 0.01 } }
-			10 = { modifier = { factor = 0 NOT = { has_idea = shia } } add_to_variable = { party_pop_array^8 = 0.01 } }
-			10 = { modifier = { factor = 0 NOT = { has_idea = shia } } add_to_variable = { party_pop_array^9 = 0.01 } }
-		}
-	}
-	if = {
-		limit = {
-			fascism > 0.01
-			check_variable = { outlook_total_2 < 0.01 }
-		}
-		if = {
-			limit = { Is_Muslim_Country = yes }
-			random_list = {
-				10 = { add_to_variable = { party_pop_array^10 = 0.01 } }
-				10 = { add_to_variable = { party_pop_array^11 = 0.01 } }
-			}
-		}
-	}
-	if = {
-		limit = {
-			neutrality > 0.01
-			check_variable = { outlook_total_3 < 0.01 }
-		}
-		random_list = {
-			10 = { add_to_variable = { party_pop_array^12 = 0.01 } }
-			10 = { add_to_variable = { party_pop_array^13 = 0.01 } }
-			10 = { add_to_variable = { party_pop_array^14 = 0.01 } }
-			10 = { add_to_variable = { party_pop_array^15 = 0.01 } }
-			10 = { add_to_variable = { party_pop_array^16 = 0.01 } }
-			10 = { add_to_variable = { party_pop_array^17 = 0.01 } }
-			10 = { add_to_variable = { party_pop_array^18 = 0.01 } }
-			10 = { add_to_variable = { party_pop_array^19 = 0.01 } }
-		}
-	}
-	if = {
-		limit = {
-			nationalist > 0.01
-			check_variable = { outlook_total_4 < 0.01 }
-		}
-		random_list = {
-			10 = { add_to_variable = { party_pop_array^20 = 0.01 } }
-			10 = { add_to_variable = { party_pop_array^21 = 0.01 } }
-			10 = { add_to_variable = { party_pop_array^22 = 0.01 } }
-			10 = { add_to_variable = { party_pop_array^23 = 0.01 } }
-		}
-	}
-
 }
 
 set_party_positions = {
@@ -1176,13 +1108,49 @@ AI_setup_government = {
 		#switch to ruling
 		hidden_effect = {
 			set_leader = yes
+			set_variable = { current_term = 1 }
 		}
 	}
+	else = { advance_elected_term = yes }
 	IP_idea_configuration = yes
 	# Logs the AI Setup_government
 	if = {
 		limit = { is_debug = yes }
 		log = "[GetDateText]: [Root.GetName]: AI finished setup government [?political_power]"
+	}
+}
+
+advance_elected_term = {
+	add_to_variable = { current_term = 1 }
+	if = {
+		limit = {
+			check_variable = { term_limit > 0 }
+			check_variable = { current_term > term_limit }
+		}
+		set_leader = yes
+	}
+}
+
+# Effect: form_timeout_government
+# Purpose: Rebuilds the coalition without retiring a returning incumbent
+# Parameters:
+# - rul_party_temp: party slot 0-23, the selected coalition leader
+form_timeout_government = {
+	set_temp_variable = { retain_coalition_leader = { value = ruling_party equals = rul_party_temp } }
+	set_temp_variable = { disable_elections = 0 }
+	change_ruling_party_effect = yes
+	if = {
+		limit = { check_variable = { retain_coalition_leader = 0 } }
+		set_variable = { current_term = 0 }
+	}
+	set_temp_variable = { retain_coalition_leader = 0 }
+}
+
+settle_coalition_term = {
+	if = {
+		limit = { has_country_flag = coalition_election_term_pending }
+		clr_country_flag = coalition_election_term_pending
+		advance_elected_term = yes
 	}
 }
 
@@ -2000,7 +1968,8 @@ remove_coalition_members_effect = {
 # - col_three (optional): party slot 0-23, a coalition partner
 # - col_four (optional): party slot 0-23, a coalition partner
 # - col_five (optional): party slot 0-23, a coalition partner
-# - change_leader_temp (optional): 1 keeps the current leader from retiring
+# - change_leader_temp (optional): 1 holds the successor roster index
+# - retain_coalition_leader (optional): 1 keeps the sitting leader during coalition formation
 # - disable_elections: 1 turns elections off, 0 allows them
 change_ruling_party_effect = {
 	# Do Not Retire Section
@@ -2064,7 +2033,10 @@ change_ruling_party_effect = {
 
 	hidden_effect = {
 		update_government_coalition_strength = yes
-		set_leader = yes
+		if = { limit = { check_variable = { retain_coalition_leader = 1 } }
+			update_set_politics = yes
+		}
+		else = { set_leader = yes }
 		# INFO: This is here to offload from the weekly tick and instead call it whenever this is called.
 		IP_idea_configuration = yes
 		mb_refresh_relations_effect = yes
