@@ -590,37 +590,44 @@ check_breach_of_EU_value = {
 ### USoE scripted effects ###
 #############################
 
-apply_USoE_technologies = {
-	# Precondition: EUU must already hold every member's pooled technology (inherit into EUU before calling).
-	resize_array = { ROOT.eu_technologies = 0 }
-	EUU = {
-		for_each_loop = {
-			array = researched_techs
-			if = {
-				limit = {
-					NOT = { is_in_array = { array = ROOT.eu_technologies value = v } }
-				}
-				add_to_array = { ROOT.eu_technologies = v }
+# Collect from each member before annexation. Repeated inherit_technology calls
+# replace the staging country's research instead of pooling it.
+collect_USoE_technologies = {
+	for_each_loop = {
+		array = researched_techs
+		value = usoe_tech
+		if = {
+			limit = {
+				NOT = { is_in_array = { array = ROOT.usoe_pooled_technologies value = usoe_tech } }
 			}
+			add_to_array = { array = ROOT.usoe_pooled_technologies value = usoe_tech }
 		}
 	}
+}
+
+apply_USoE_technologies = {
 	for_each_loop = {
-		array = ROOT.eu_technologies
-		value = v
-		index = i
-		meta_effect = {
-			text = {
-				ROOT = {
-					set_technology = {
-						[techName] = 1
-						popup = no
+		array = ROOT.usoe_pooled_technologies
+		value = usoe_tech
+		index = usoe_tech_index
+		if = {
+			limit = {
+				NOT = { is_in_array = { array = ROOT.researched_techs value = usoe_tech } }
+			}
+			meta_effect = {
+				text = {
+					ROOT = {
+						set_technology = {
+							[techName] = 1
+							popup = no
+						}
 					}
 				}
+				techName = "[?ROOT.usoe_pooled_technologies^usoe_tech_index.GetTokenKey]"
 			}
-			techName = "[?ROOT.eu_technologies^i.GetTokenKey]"
 		}
 	}
-	clear_array = ROOT.eu_technologies
+	clear_array = ROOT.usoe_pooled_technologies
 }
 
 update_EU_military_leaders = {
