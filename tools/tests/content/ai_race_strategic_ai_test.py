@@ -195,6 +195,7 @@ class InvestmentOfferScript(StrategicRaceScript):
         self.event_root = None
         self.event_from = None
         self.event_targets = {}
+        self.random_roll = None
         self.offer_can_start = True
         self.allocator_succeeds = True
         self.started_projects = []
@@ -233,6 +234,13 @@ class InvestmentOfferScript(StrategicRaceScript):
                     self.execute(operand, target)
                 finally:
                     self.scope_stack.pop()
+            elif key == "random":
+                assert self.random_roll is not None, "Set a roll for random effects"
+                chance = next(value for name, _, value in operand if name == "chance")
+                if self.random_roll < float(chance):
+                    self.execute(
+                        [entry for entry in operand if entry[0] != "chance"], identifier
+                    )
             elif key in {"newline", "custom_effect_tooltip"}:
                 continue
             else:
@@ -847,6 +855,55 @@ def test_unstartable_offer_leaves_both_treasuries_and_influence_unchanged(
     assert recipient["vars"]["treasury"] == 100000
     assert race.events == [(1, "investments_event.13")]
     assert not any(name.startswith("pending_offer_") for name in recipient["vars"])
+
+
+@pytest.mark.parametrize(
+    "tagged,allocated,corruption,previously_rolled,roll,expected_attempt,expected_event",
+    [
+        pytest.param(True, True, 6, False, 0, True, True, id="funded and rolled"),
+        pytest.param(True, True, 6, False, 99, True, False, id="funded but missed"),
+        pytest.param(True, False, 6, False, None, False, False, id="not funded"),
+        pytest.param(True, True, 5, False, None, False, False, id="low corruption"),
+        pytest.param(True, True, 6, True, None, False, False, id="already rolled"),
+        pytest.param(False, True, 6, False, None, False, False, id="ordinary offer"),
+    ],
+)
+def test_bndes_scandal_requires_a_funded_offer_and_rolls_once(
+    tagged,
+    allocated,
+    corruption,
+    previously_rolled,
+    roll,
+    expected_attempt,
+    expected_event,
+):
+    race = InvestmentOfferScript()
+    investor = race.country(1)
+    recipient = race.country(2)
+    investor["vars"]["treasury"] = 100
+    recipient["vars"].update(
+        pending_offer_total_cost=10,
+        pending_offer_duration=90,
+        pending_offer_amount=1,
+        pending_offer_type=1,
+        pending_offer_state=-101,
+        pending_offer_fully_funded=1,
+        corruption_level=corruption,
+    )
+    if tagged:
+        race.event_targets["BRA_bndes_borrower"] = 2
+    if previously_rolled:
+        recipient["flags"]["BRA_bndes_scandal_rolled"] = None
+    race.allocator_succeeds = allocated
+    race.random_roll = roll
+
+    race.accept_offer(1, 2)
+
+    assert bool(race.started_projects) == allocated
+    assert ("BRA_bndes_scandal_rolled" in recipient["flags"]) == (
+        previously_rolled or expected_attempt
+    )
+    assert ((1, "brazil.114") in race.events) == expected_event
 
 
 @pytest.mark.parametrize(
