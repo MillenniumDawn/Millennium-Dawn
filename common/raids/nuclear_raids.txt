@@ -145,13 +145,9 @@ types = {
 					record_tactical_nuclear_strike = yes
 					var:target_state = {
 						custom_effect_tooltip = raid_nuclear_strike_tt
-						add_dynamic_modifier = {
-							modifier = nuclear_fallout
-							days = 1095
-						}
 					}
 					var:victim_country = {
-						set_country_flag = has_been_nuked
+						set_country_flag = { flag = has_been_nuked days = 180 value = 1 }
 					}
 				}
 			}
@@ -174,13 +170,9 @@ types = {
 					record_tactical_nuclear_strike = yes
 					var:target_state = {
 						custom_effect_tooltip = raid_nuclear_strike_tt
-						add_dynamic_modifier = {
-							modifier = nuclear_fallout
-							days = 1095
-						}
 					}
 					var:victim_country = {
-						set_country_flag = has_been_nuked
+						set_country_flag = { flag = has_been_nuked days = 180 value = 1 }
 					}
 				}
 			}
@@ -205,7 +197,7 @@ types = {
 			}
 			modifier = {
 				add = 1000
-				has_country_flag = has_been_nuked
+				ai_has_nuclear_counter_strike_cause = yes
 			}
 			modifier = {
 				add = 10000
@@ -218,19 +210,19 @@ types = {
 			modifier = {
 				factor = 0
 				longest_war_length < 3
-				NOT = { has_country_flag = has_been_nuked }
+				NOT = { ai_has_nuclear_counter_strike_cause = yes }
 				surrender_progress < 0.55
 			}
 			modifier = {
 				factor = 0
 				threat < 0.10
-				NOT = { has_country_flag = has_been_nuked }
+				NOT = { ai_has_nuclear_counter_strike_cause = yes }
 			}
 			modifier = {
 				factor = 0
 				raid_alliance_unfavorable = yes
 				surrender_progress < 0.5
-				NOT = { has_country_flag = has_been_nuked }
+				NOT = { ai_has_nuclear_counter_strike_cause = yes }
 			}
 			modifier = {
 				factor = 0
@@ -273,23 +265,11 @@ types = {
 			}
 			is_able_to_use_nuclear_strikes = yes
 			is_able_to_launch_a_nuclear_strike = yes
-			custom_trigger_tooltip = {
-				tooltip = nuclear_strike_warheads_3_tt
-				OR = {
-					has_equipment = { nuclear_missile_equipment > 2 }
-					has_equipment = { nuclear_ballistic_missile_equipment > 2 }
-				}
-			}
+			can_arm_state_nuclear_strike = yes
 		}
 		launchable = {
 			has_war_with = FROM
-			custom_trigger_tooltip = {
-				tooltip = nuclear_strike_warheads_3_tt
-				OR = {
-					has_equipment = { nuclear_missile_equipment > 2 }
-					has_equipment = { nuclear_ballistic_missile_equipment > 2 }
-				}
-			}
+			can_arm_state_nuclear_strike = yes
 		}
 
 		target_type = {
@@ -332,6 +312,7 @@ types = {
 
 
 
+		# Every level has the same outcome on purpose: a launched strike always lands, failure included
 		success_levels = {
 			failure = {
 				actor_effects = {
@@ -358,7 +339,7 @@ types = {
 				}
 				victim_effects = {
 					var:victim_country = {
-						set_country_flag = has_been_nuked
+						set_country_flag = { flag = has_been_nuked days = 180 value = 1 }
 						set_country_flag = {
 							flag = state_nuke_check
 							days = 1
@@ -411,7 +392,7 @@ types = {
 				}
 				victim_effects = {
 					var:victim_country = {
-						set_country_flag = has_been_nuked
+						set_country_flag = { flag = has_been_nuked days = 180 value = 1 }
 					}
 					var:target_state = {
 						set_temp_variable = { nuclear_destroy_share = 0.3 }
@@ -459,7 +440,7 @@ types = {
 				}
 				victim_effects = {
 					var:victim_country = {
-						set_country_flag = has_been_nuked
+						set_country_flag = { flag = has_been_nuked days = 180 value = 1 }
 					}
 					var:target_state = {
 						set_temp_variable = { nuclear_destroy_share = 0.3 }
@@ -507,7 +488,7 @@ types = {
 				}
 				victim_effects = {
 					var:victim_country = {
-						set_country_flag = has_been_nuked
+						set_country_flag = { flag = has_been_nuked days = 180 value = 1 }
 					}
 					var:target_state = {
 						set_temp_variable = { nuclear_destroy_share = 0.3 }
@@ -551,7 +532,7 @@ types = {
 			}
 			modifier = {
 				add = 2500
-				has_country_flag = has_been_nuked
+				ai_has_nuclear_counter_strike_cause = yes
 			}
 			modifier = {
 				add = 250000
@@ -564,19 +545,19 @@ types = {
 			modifier = {
 				factor = 0
 				longest_war_length < 6
-				NOT = { has_country_flag = has_been_nuked }
+				NOT = { ai_has_nuclear_counter_strike_cause = yes }
 				surrender_progress < 0.55
 			}
 			modifier = {
 				factor = 0
 				threat < 0.10
-				NOT = { has_country_flag = has_been_nuked }
+				NOT = { ai_has_nuclear_counter_strike_cause = yes }
 			}
 			modifier = {
 				factor = 0
 				raid_alliance_unfavorable = yes
 				surrender_progress < 0.5
-				NOT = { has_country_flag = has_been_nuked }
+				NOT = { ai_has_nuclear_counter_strike_cause = yes }
 			}
 			modifier = {
 				factor = 0
@@ -598,13 +579,13 @@ types = {
 		}
 		category = nuclear_raids
 
-		days_to_prepare = 14
+		days_to_prepare = 7
 		days_re_enable = 730
 		#Nuclear powers WILL get aggressive if they are about to be conquered
 		#Realistic behavior, so people should be careful about how they push wars
 		#This should also include some more launch checks, but for now, this will work
 
-		command_power = 40 # command power allocation cost
+		command_power = 20 # command power allocation cost
 
 		# Specific Target is visible
 		show_target = {
@@ -625,26 +606,14 @@ types = {
 				limit = { has_idea = nuclear_power_def }
 				OR = {
 					surrender_progress > 0.5
-					has_country_flag = has_been_nuked
+					has_nuclear_retaliation_cause = yes
 				}
 			}
-			custom_trigger_tooltip = {
-				tooltip = nuclear_strike_warheads_10_tt
-				OR = {
-					has_equipment = { nuclear_missile_equipment > 9 }
-					has_equipment = { nuclear_ballistic_missile_equipment > 9 }
-				}
-			}
+			can_arm_strategic_nuclear_strike = yes
 		}
 		launchable = {
 			has_war_with = FROM
-			custom_trigger_tooltip = {
-				tooltip = nuclear_strike_warheads_10_tt
-				OR = {
-					has_equipment = { nuclear_missile_equipment > 9 }
-					has_equipment = { nuclear_ballistic_missile_equipment > 9 }
-				}
-			}
+			can_arm_strategic_nuclear_strike = yes
 		}
 
 		target_type = {
@@ -688,12 +657,13 @@ types = {
 
 
 
+		# Every level has the same outcome on purpose: a launched strike always lands, failure included
 		success_levels = {
 			failure = {
 				victim_effects = {
 					record_strategic_nuclear_strike = yes
 					var:victim_country = {
-						set_country_flag = has_been_nuked
+						set_country_flag = { flag = has_been_nuked days = 180 value = 1 }
 						set_country_flag = {
 							flag = state_nuke_check
 							days = 1
@@ -755,7 +725,7 @@ types = {
 				victim_effects = {
 					record_strategic_nuclear_strike = yes
 					var:victim_country = {
-						set_country_flag = has_been_nuked
+						set_country_flag = { flag = has_been_nuked days = 180 value = 1 }
 						set_country_flag = {
 							flag = state_nuke_check
 							days = 1
@@ -817,7 +787,7 @@ types = {
 				victim_effects = {
 					record_strategic_nuclear_strike = yes
 					var:victim_country = {
-						set_country_flag = has_been_nuked
+						set_country_flag = { flag = has_been_nuked days = 180 value = 1 }
 						set_country_flag = {
 							flag = state_nuke_check
 							days = 1
@@ -879,7 +849,7 @@ types = {
 				victim_effects = {
 					record_strategic_nuclear_strike = yes
 					var:victim_country = {
-						set_country_flag = has_been_nuked
+						set_country_flag = { flag = has_been_nuked days = 180 value = 1 }
 						set_country_flag = {
 							flag = state_nuke_check
 							days = 1
@@ -957,7 +927,7 @@ types = {
 			}
 			modifier = {
 				add = 10000
-				has_country_flag = has_been_nuked
+				ai_has_nuclear_counter_strike_cause = yes
 			}
 			modifier = {
 				add = 10000
@@ -969,6 +939,7 @@ types = {
 			}
 			modifier = {
 				factor = 0
+				# A full exchange waits for a warning unless this country itself was struck
 				NOT = { has_country_flag = has_been_nuked }
 				FROM = {
 					OR = {
@@ -981,7 +952,7 @@ types = {
 				factor = 0
 				raid_alliance_unfavorable = yes
 				surrender_progress < 0.5
-				NOT = { has_country_flag = has_been_nuked }
+				NOT = { ai_has_nuclear_counter_strike_cause = yes }
 			}
 			modifier = {
 				factor = 0

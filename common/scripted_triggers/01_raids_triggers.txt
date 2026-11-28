@@ -212,21 +212,68 @@ raid_can_launch = {
 	}
 }
 
+# ROOT was struck by anyone, or FROM struck ROOT or one of its faction members first
+has_nuclear_retaliation_cause = {
+	OR = {
+		has_country_flag = has_been_nuked
+		FROM = { has_country_flag = nuclear_struck_first@ROOT }
+	}
+}
+
+# ROOT was struck by anyone, or is the one faction member picked to answer FROM's strike on an ally
+ai_has_nuclear_counter_strike_cause = {
+	OR = {
+		has_country_flag = has_been_nuked
+		FROM = { has_country_flag = nuclear_counter_strike_owed_to@ROOT }
+	}
+}
+
+# Bombers carry their own weapons and need no missiles in stock; the raid's unit requirements set the wing size
+can_arm_state_nuclear_strike = {
+	custom_trigger_tooltip = {
+		tooltip = nuclear_strike_warheads_3_tt
+		OR = {
+			check_expr = {
+				value = num_equipment@nuclear_missile_equipment
+				add = num_equipment@nuclear_ballistic_missile_equipment
+				greater_than = 2
+			}
+			has_deployed_air_force_size = { size > 2 type = tactical_bomber }
+			has_deployed_air_force_size = { size > 2 type = strategic_bomber }
+		}
+	}
+}
+
+can_arm_strategic_nuclear_strike = {
+	custom_trigger_tooltip = {
+		tooltip = nuclear_strike_warheads_10_tt
+		OR = {
+			check_expr = {
+				value = num_equipment@nuclear_missile_equipment
+				add = num_equipment@nuclear_ballistic_missile_equipment
+				greater_than = 9
+			}
+			has_deployed_air_force_size = { size > 9 type = tactical_bomber }
+			has_deployed_air_force_size = { size > 9 type = strategic_bomber }
+		}
+	}
+}
+
 is_able_to_use_nuclear_strikes = {
 	custom_override_tooltip = {
 		tooltip = is_able_to_use_nuclear_strikes_tt
 		OR = {
 			AND = {
 				has_idea = strategic_retaliation_only
-				has_country_flag = has_been_nuked
+				has_nuclear_retaliation_cause = yes
 			}
 			AND = {
 				has_idea = tac_and_strat_retaliation
-				has_country_flag = has_been_nuked
+				has_nuclear_retaliation_cause = yes
 			}
 			AND = {
 				has_idea = tac_first_use_strat_retaliation
-				has_country_flag = has_been_nuked
+				has_nuclear_retaliation_cause = yes
 			}
 			has_idea = full_first_use
 		}
@@ -239,7 +286,7 @@ is_able_to_use_nuclear_strikes_tac = {
 		OR = {
 			AND = {
 				has_idea = tac_and_strat_retaliation
-				has_country_flag = has_been_nuked
+				has_nuclear_retaliation_cause = yes
 			}
 			has_idea = tac_first_use_strat_retaliation
 			has_idea = full_first_use
