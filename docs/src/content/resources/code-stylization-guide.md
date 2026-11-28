@@ -68,6 +68,10 @@ These guidelines help keep the mod running smoothly:
 
 ---
 
+## Scripted Localisation File Names
+
+In `common/scripted_localisation/`, use `NN_<system>_scripted_localisation.txt` for shared systems and `99_<TAG>_scripted_localisation.txt` for country files. `NN` is `00` through `98`. Country files can add a topic after the tag, which must match a tag in `common/country_tags/`. CI checks these names.
+
 # Focus Trees
 
 > **Reference**: [HOI4 Wiki - National Focus Modding](https://hoi4.paradoxwikis.com/National_focus_modding)
@@ -200,8 +204,7 @@ Write only the properties the focus uses. An empty commented-out slot marker
 
 ## Naming
 
-- Name decisions and categories `TAG_lowercase_words`. Keep everything after the prefix
-  lowercase, even a wrapped tag: `SER_invite_kos`, not `SER_invite_KOS`.
+- Start decision and category IDs with a country tag or a shared system directive. Keep ordinary words lowercase. Use the established spelling of registered country tags and known abbreviations for parties, organizations, and common terms, as in `MERCOSUR_invite_CHL` or `GER_expand_TV_network`.
 - Start each effect block's log with `Decision <id>` (`Mission <id>` in a mission),
   naming the decision the block sits in.
 - Do not rename existing ids to fit these rules.
