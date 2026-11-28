@@ -212,34 +212,125 @@ raid_can_launch = {
 	}
 }
 
-# ROOT was struck by anyone, or FROM struck ROOT or one of its faction members first
+# FROM struck ROOT in the last 180 days, or struck one of ROOT's faction members, subjects or its overlord first
 has_nuclear_retaliation_cause = {
 	OR = {
-		has_country_flag = has_been_nuked
-		FROM = { has_country_flag = nuclear_struck_first@ROOT }
+		FROM = { has_country_flag = nuclear_struck@ROOT }
+		any_of_scopes = {
+			array = allies
+			FROM = { has_country_flag = nuclear_struck_first@PREV }
+		}
 	}
 }
 
-# ROOT was struck by anyone, or is the one faction member picked to answer FROM's strike on an ally
-ai_has_nuclear_counter_strike_cause = {
-	OR = {
-		has_country_flag = has_been_nuked
-		FROM = { has_country_flag = nuclear_counter_strike_owed_to@ROOT }
+ai_has_tactical_nuclear_counter_strike_cause = {
+	FROM = {
+		OR = {
+			has_country_flag = nuclear_struck@ROOT
+			AND = {
+				has_country_flag = nuclear_counter_strike_owed_to@ROOT
+				check_variable = { nuclear_counter_strike_tier@ROOT = 1 }
+			}
+		}
 	}
 }
 
-# Bombers carry their own weapons and need no missiles in stock; the raid's unit requirements set the wing size
+ai_nuclear_tactical_turn_allowed = {
+	hidden_trigger = {
+		OR = {
+			is_ai = no
+			ai_has_tactical_nuclear_counter_strike_cause = yes
+			NOT = { has_nuclear_retaliation_cause = yes }
+		}
+	}
+}
+
+ai_has_state_nuclear_counter_strike_cause = {
+	FROM = {
+		OR = {
+			has_country_flag = nuclear_struck@ROOT
+			AND = {
+				has_country_flag = nuclear_counter_strike_owed_to@ROOT
+				check_variable = { nuclear_counter_strike_tier@ROOT = 3 }
+			}
+		}
+	}
+}
+
+ai_nuclear_state_turn_allowed = {
+	hidden_trigger = {
+		OR = {
+			is_ai = no
+			ai_has_state_nuclear_counter_strike_cause = yes
+			NOT = { has_nuclear_retaliation_cause = yes }
+		}
+	}
+}
+
+ai_has_strategic_nuclear_counter_strike_cause = {
+	FROM = {
+		OR = {
+			has_country_flag = nuclear_struck@ROOT
+			AND = {
+				has_country_flag = nuclear_counter_strike_owed_to@ROOT
+				check_variable = { nuclear_counter_strike_tier@ROOT = 6 }
+			}
+		}
+	}
+}
+
+ai_nuclear_strategic_turn_allowed = {
+	hidden_trigger = {
+		OR = {
+			is_ai = no
+			ai_has_strategic_nuclear_counter_strike_cause = yes
+			NOT = { has_nuclear_retaliation_cause = yes }
+		}
+	}
+}
+
+ai_nuclear_missile_turn_allowed = {
+	hidden_trigger = {
+		OR = {
+			is_ai = no
+			FROM = { has_country_flag = nuclear_struck@ROOT }
+			NOT = { has_nuclear_retaliation_cause = yes }
+			FROM = {
+				has_country_flag = nuclear_counter_strike_owed_to@ROOT
+				check_variable = { nuclear_counter_strike_bomber@ROOT = 0 }
+			}
+		}
+	}
+}
+
+ai_nuclear_bomber_turn_allowed = {
+	hidden_trigger = {
+		OR = {
+			is_ai = no
+			FROM = { has_country_flag = nuclear_struck@ROOT }
+			NOT = { has_nuclear_retaliation_cause = yes }
+			FROM = {
+				has_country_flag = nuclear_counter_strike_owed_to@ROOT
+				check_variable = { nuclear_counter_strike_bomber@ROOT = 1 }
+			}
+		}
+	}
+}
+
 can_arm_state_nuclear_strike = {
 	custom_trigger_tooltip = {
 		tooltip = nuclear_strike_warheads_3_tt
 		OR = {
-			check_expr = {
-				value = num_equipment@nuclear_missile_equipment
-				add = num_equipment@nuclear_ballistic_missile_equipment
-				greater_than = 2
+			has_equipment = { nuclear_ballistic_missile_equipment > 2 }
+			AND = {
+				has_equipment = { nuclear_missile_equipment > 0 }
+				has_equipment = { nuclear_ballistic_missile_equipment > 1 }
 			}
-			has_deployed_air_force_size = { size > 2 type = tactical_bomber }
-			has_deployed_air_force_size = { size > 2 type = strategic_bomber }
+			AND = {
+				has_equipment = { nuclear_missile_equipment > 1 }
+				has_equipment = { nuclear_ballistic_missile_equipment > 0 }
+			}
+			has_equipment = { nuclear_missile_equipment > 2 }
 		}
 	}
 }
@@ -248,13 +339,44 @@ can_arm_strategic_nuclear_strike = {
 	custom_trigger_tooltip = {
 		tooltip = nuclear_strike_warheads_10_tt
 		OR = {
-			check_expr = {
-				value = num_equipment@nuclear_missile_equipment
-				add = num_equipment@nuclear_ballistic_missile_equipment
-				greater_than = 9
+			has_equipment = { nuclear_ballistic_missile_equipment > 9 }
+			AND = {
+				has_equipment = { nuclear_missile_equipment > 0 }
+				has_equipment = { nuclear_ballistic_missile_equipment > 8 }
 			}
-			has_deployed_air_force_size = { size > 9 type = tactical_bomber }
-			has_deployed_air_force_size = { size > 9 type = strategic_bomber }
+			AND = {
+				has_equipment = { nuclear_missile_equipment > 1 }
+				has_equipment = { nuclear_ballistic_missile_equipment > 7 }
+			}
+			AND = {
+				has_equipment = { nuclear_missile_equipment > 2 }
+				has_equipment = { nuclear_ballistic_missile_equipment > 6 }
+			}
+			AND = {
+				has_equipment = { nuclear_missile_equipment > 3 }
+				has_equipment = { nuclear_ballistic_missile_equipment > 5 }
+			}
+			AND = {
+				has_equipment = { nuclear_missile_equipment > 4 }
+				has_equipment = { nuclear_ballistic_missile_equipment > 4 }
+			}
+			AND = {
+				has_equipment = { nuclear_missile_equipment > 5 }
+				has_equipment = { nuclear_ballistic_missile_equipment > 3 }
+			}
+			AND = {
+				has_equipment = { nuclear_missile_equipment > 6 }
+				has_equipment = { nuclear_ballistic_missile_equipment > 2 }
+			}
+			AND = {
+				has_equipment = { nuclear_missile_equipment > 7 }
+				has_equipment = { nuclear_ballistic_missile_equipment > 1 }
+			}
+			AND = {
+				has_equipment = { nuclear_missile_equipment > 8 }
+				has_equipment = { nuclear_ballistic_missile_equipment > 0 }
+			}
+			has_equipment = { nuclear_missile_equipment > 9 }
 		}
 	}
 }

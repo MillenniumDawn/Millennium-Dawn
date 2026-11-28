@@ -1,51 +1,23 @@
 nuclear_strike_spend_state_warheads = {
-	if = { limit = { has_equipment = { nuclear_missile_equipment > 2 } }
-		add_equipment_to_stockpile = {
-			type = nuclear_missile_equipment
-			amount = -3
+	for_loop_effect = {
+		end = 3
+		if = { limit = { has_equipment = { nuclear_missile_equipment > 0 } }
+			add_equipment_to_stockpile = { type = nuclear_missile_equipment amount = -1 }
 		}
-	}
-	else_if = { limit = { has_equipment = { nuclear_ballistic_missile_equipment > 2 } }
-		add_equipment_to_stockpile = {
-			type = nuclear_ballistic_missile_equipment
-			amount = -3
-		}
-	}
-	else = {
-		set_temp_variable = { nuclear_warheads_shortfall = { value = 3 subtract = { value = num_equipment@nuclear_missile_equipment clamp = { min = 0 max = 3 } } multiply = -1 } }
-		add_equipment_to_stockpile = {
-			type = nuclear_missile_equipment
-			amount = -3
-		}
-		add_equipment_to_stockpile = {
-			type = nuclear_ballistic_missile_equipment
-			amount = nuclear_warheads_shortfall
+		else_if = { limit = { has_equipment = { nuclear_ballistic_missile_equipment > 0 } }
+			add_equipment_to_stockpile = { type = nuclear_ballistic_missile_equipment amount = -1 }
 		}
 	}
 }
 
 nuclear_strike_spend_strategic_warheads = {
-	if = { limit = { has_equipment = { nuclear_missile_equipment > 9 } }
-		add_equipment_to_stockpile = {
-			type = nuclear_missile_equipment
-			amount = -10
+	for_loop_effect = {
+		end = 10
+		if = { limit = { has_equipment = { nuclear_missile_equipment > 0 } }
+			add_equipment_to_stockpile = { type = nuclear_missile_equipment amount = -1 }
 		}
-	}
-	else_if = { limit = { has_equipment = { nuclear_ballistic_missile_equipment > 9 } }
-		add_equipment_to_stockpile = {
-			type = nuclear_ballistic_missile_equipment
-			amount = -10
-		}
-	}
-	else = {
-		set_temp_variable = { nuclear_warheads_shortfall = { value = 10 subtract = { value = num_equipment@nuclear_missile_equipment clamp = { min = 0 max = 10 } } multiply = -1 } }
-		add_equipment_to_stockpile = {
-			type = nuclear_missile_equipment
-			amount = -10
-		}
-		add_equipment_to_stockpile = {
-			type = nuclear_ballistic_missile_equipment
-			amount = nuclear_warheads_shortfall
+		else_if = { limit = { has_equipment = { nuclear_ballistic_missile_equipment > 0 } }
+			add_equipment_to_stockpile = { type = nuclear_ballistic_missile_equipment amount = -1 }
 		}
 	}
 }
@@ -201,12 +173,19 @@ nuclear_strike_devastate_state = {
 # - nuclear_strike_severity: 1 tactical, 3 state, 6 strategic
 # - ROOT.victim_country: country that was struck by this raid
 nuclear_strike_political_fallout = {
-	# A first strike flags the striker against the victim and its whole faction, so any of them answers as retaliation
+	# Answering a first strike on this country or on one of its faction members, subjects or overlord is retaliation
 	set_temp_variable = { nuclear_is_retaliation = 0 }
-	var:ROOT.victim_country = {
-		if = { limit = { has_country_flag = nuclear_struck_first@PREV }
-			set_temp_variable = { nuclear_is_retaliation = 1 }
+	if = {
+		limit = {
+			OR = {
+				var:ROOT.victim_country = { has_country_flag = nuclear_struck_first@PREV }
+				any_of_scopes = {
+					array = allies
+					var:ROOT.victim_country = { has_country_flag = nuclear_struck_first@PREV }
+				}
+			}
 		}
+		set_temp_variable = { nuclear_is_retaliation = 1 }
 	}
 	# Strikes within 180 days of the last raise stability, war support, protest and party losses by half, up to double
 	set_temp_variable = { nuclear_days_since_strike = global.num_days }
@@ -279,6 +258,9 @@ nuclear_strike_political_fallout = {
 		set_variable = { nuclear_recent_strikes = nuclear_strikes_before }
 		add_to_variable = { nuclear_recent_strikes = 1 }
 		set_variable = { nuclear_last_strike_day = global.num_days }
+		var:ROOT.victim_country = {
+			PREV = { set_country_flag = { flag = nuclear_struck@PREV days = 180 value = 1 } }
+		}
 
 		meta_effect = {
 			text = {
@@ -301,41 +283,52 @@ nuclear_strike_political_fallout = {
 			every_other_country = {
 				add_opinion_modifier = { target = PREV modifier = nuclear_strike_retaliation }
 			}
-			# The ally picked to answer for its faction has now done so
-			var:ROOT.victim_country = { clr_country_flag = nuclear_counter_strike_owed_to@PREV }
+			if = {
+				limit = {
+					var:ROOT.victim_country = { NOT = { has_country_flag = nuclear_struck@PREV } }
+				}
+				var:ROOT.victim_country = {
+					clr_country_flag = nuclear_counter_strike_owed_to@PREV
+					clr_country_flag = nuclear_counter_strike_failed_to@PREV
+					set_country_flag = { flag = nuclear_counter_strike_answered_to@PREV days = 180 value = 1 }
+				}
+				for_each_scope_loop = {
+					array = allies
+					if = {
+						limit = {
+							var:ROOT.victim_country = { has_country_flag = nuclear_struck_first@PREV }
+						}
+						for_each_scope_loop = {
+							array = allies
+							var:ROOT.victim_country = {
+								clr_country_flag = nuclear_counter_strike_owed_to@PREV
+								set_country_flag = { flag = nuclear_counter_strike_answered_to@PREV days = 180 value = 1 }
+							}
+						}
+					}
+					var:ROOT.victim_country = {
+						clr_country_flag = nuclear_counter_strike_owed_to@PREV
+						set_country_flag = { flag = nuclear_counter_strike_answered_to@PREV days = 180 value = 1 }
+					}
+				}
+			}
 		}
 		else = {
+			set_temp_variable = { nuclear_counter_strike_aggressor = THIS.id }
+			set_temp_variable = { nuclear_counter_strike_tier = nuclear_strike_severity }
 			var:ROOT.victim_country = {
-				PREV = { set_country_flag = { flag = nuclear_struck_first@PREV days = 180 value = 1 } }
-				every_other_country = {
-					limit = { is_in_faction_with = PREV }
-					PREV.PREV = { set_country_flag = { flag = nuclear_struck_first@PREV days = 180 value = 1 } }
+				PREV = {
+					set_country_flag = { flag = nuclear_struck_first@PREV days = 180 value = 1 }
+					set_variable = { nuclear_first_strike_tier@PREV = nuclear_counter_strike_tier }
+					clr_country_flag = nuclear_counter_strike_answered_to@PREV
 				}
-				# One nuclear-armed AI ally answers for the faction, so the rest do not all strike back
-				if = {
-					limit = {
-						NOT = {
-							any_other_country = {
-								is_in_faction_with = PREV
-								PREV.PREV = { has_country_flag = nuclear_counter_strike_owed_to@PREV }
-							}
-						}
-					}
-					random_other_country = {
-						limit = {
-							is_ai = yes
-							is_in_faction_with = PREV
-							has_war_with = PREV.PREV
-							nuclear_grant_allowed = yes
-							has_idea = nuclear_power_off # the defensive posture only strikes its own or claimed states
-							NOT = { has_idea = no_use_case }
-							OR = {
-								has_equipment = { nuclear_missile_equipment > 0 }
-								has_equipment = { nuclear_ballistic_missile_equipment > 0 }
-							}
-						}
-						PREV.PREV = { set_country_flag = { flag = nuclear_counter_strike_owed_to@PREV days = 180 value = 1 } }
-					}
+				for_each_scope_loop = {
+					array = allies
+					var:nuclear_counter_strike_aggressor = { clr_country_flag = nuclear_counter_strike_answered_to@PREV }
+				}
+				for_each_scope_loop = {
+					array = allies
+					ai_nuclear_assign_counter_strike_turn = yes
 				}
 			}
 			if = { limit = { check_variable = { nuclear_strike_severity > 5 } }
@@ -383,6 +376,115 @@ nuclear_strike_political_fallout = {
 					set_temp_variable = { sc_new_vote_nation = THIS.id }
 					set_global_flag = sc_action_against@THIS
 					update_sc_vote = yes
+				}
+			}
+		}
+	}
+}
+
+# Effect: ai_nuclear_assign_counter_strike_turn
+# Purpose: Gives the AI country in scope its side's unanswered allied retaliation turn
+# Parameters:
+# - nuclear_counter_strike_aggressor: attacking country id
+# - nuclear_counter_strike_tier: 1 tactical, 3 state, 6 strategic
+ai_nuclear_assign_counter_strike_turn = {
+	if = {
+		limit = {
+			is_ai = yes
+			has_idea = nuclear_power_off
+			NOT = { has_idea = no_use_case }
+			nuclear_grant_allowed = yes
+			has_war_with = var:nuclear_counter_strike_aggressor
+			OR = {
+				has_equipment = { nuclear_missile_equipment > 0 }
+				has_equipment = { nuclear_ballistic_missile_equipment > 0 }
+				AND = {
+					is_special_project_completed = sp:sp_nuclear_bomb
+					OR = {
+						has_deployed_air_force_size = { size > 0 type = tactical_bomber }
+						has_deployed_air_force_size = { size > 0 type = strategic_bomber }
+					}
+				}
+			}
+			var:nuclear_counter_strike_aggressor = {
+				NOT = { has_country_flag = nuclear_struck@PREV }
+				NOT = { has_country_flag = nuclear_counter_strike_answered_to@PREV }
+				NOT = { has_country_flag = nuclear_counter_strike_failed_to@PREV }
+				NOT = { has_country_flag = nuclear_counter_strike_owed_to@PREV }
+			}
+			NOT = {
+				any_of_scopes = {
+					array = allies
+					OR = {
+						var:nuclear_counter_strike_aggressor = { has_country_flag = nuclear_counter_strike_owed_to@PREV }
+						AND = {
+							var:nuclear_counter_strike_aggressor = { has_country_flag = nuclear_struck_first@PREV }
+							any_of_scopes = {
+								array = allies
+								var:nuclear_counter_strike_aggressor = { has_country_flag = nuclear_counter_strike_owed_to@PREV }
+							}
+						}
+					}
+				}
+			}
+		}
+		set_temp_variable = { nuclear_counter_strike_bomber = 0 }
+		if = {
+			limit = {
+				OR = {
+					AND = {
+						check_variable = { nuclear_counter_strike_tier = 3 }
+						NOT = { can_arm_state_nuclear_strike = yes }
+					}
+					AND = {
+						check_variable = { nuclear_counter_strike_tier = 6 }
+						NOT = { can_arm_strategic_nuclear_strike = yes }
+					}
+				}
+			}
+			set_temp_variable = { nuclear_counter_strike_bomber = 1 }
+		}
+		var:nuclear_counter_strike_aggressor = {
+			set_country_flag = { flag = nuclear_counter_strike_owed_to@PREV days = 45 value = 1 }
+			set_country_flag = { flag = nuclear_counter_strike_failed_to@PREV days = 180 value = 1 }
+			set_variable = { nuclear_counter_strike_tier@PREV = nuclear_counter_strike_tier }
+			set_variable = { nuclear_counter_strike_bomber@PREV = nuclear_counter_strike_bomber }
+		}
+	}
+}
+
+ai_nuclear_counter_strike_monthly = {
+	if = {
+		limit = {
+			has_war = yes
+			has_idea = nuclear_power_off
+			NOT = { has_idea = no_use_case }
+			nuclear_grant_allowed = yes
+			OR = {
+				has_equipment = { nuclear_missile_equipment > 0 }
+				has_equipment = { nuclear_ballistic_missile_equipment > 0 }
+				is_special_project_completed = sp:sp_nuclear_bomb
+			}
+		}
+		every_enemy_country = {
+			set_temp_variable = { nuclear_counter_strike_aggressor = THIS.id }
+			set_temp_variable = { nuclear_counter_strike_tier = 0 }
+			PREV = {
+				for_each_scope_loop = {
+					array = allies
+					if = {
+						limit = {
+							check_variable = { nuclear_counter_strike_tier = 0 }
+							var:nuclear_counter_strike_aggressor = { has_country_flag = nuclear_struck_first@PREV }
+						}
+						var:nuclear_counter_strike_aggressor = {
+							set_temp_variable = { nuclear_counter_strike_tier = nuclear_first_strike_tier@PREV }
+						}
+					}
+				}
+				if = {
+					limit = { check_variable = { nuclear_counter_strike_tier > 0 } }
+					ai_nuclear_assign_counter_strike_turn = yes
 				}
 			}
 		}

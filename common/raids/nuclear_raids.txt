@@ -1,5 +1,4 @@
 types = {
-	#Hits a province
 	tactical_nuclear_strike = {
 		allowed = {
 			nuclear_grant_allowed = yes
@@ -20,6 +19,7 @@ types = {
 
 		# Can prepare
 		available = {
+			ai_nuclear_tactical_turn_allowed = yes
 			FROM = {
 				NOT = { is_subject_of = ROOT }
 				NOT = { has_non_aggression_pact_with = ROOT }
@@ -28,6 +28,7 @@ types = {
 			is_able_to_use_nuclear_strikes_tac = yes
 		}
 		launchable = {
+			ai_nuclear_tactical_turn_allowed = yes
 			has_war_with = FROM
 		}
 
@@ -197,7 +198,7 @@ types = {
 			}
 			modifier = {
 				add = 1000
-				ai_has_nuclear_counter_strike_cause = yes
+				ai_has_tactical_nuclear_counter_strike_cause = yes
 			}
 			modifier = {
 				add = 10000
@@ -210,19 +211,19 @@ types = {
 			modifier = {
 				factor = 0
 				longest_war_length < 3
-				NOT = { ai_has_nuclear_counter_strike_cause = yes }
+				NOT = { ai_has_tactical_nuclear_counter_strike_cause = yes }
 				surrender_progress < 0.55
 			}
 			modifier = {
 				factor = 0
 				threat < 0.10
-				NOT = { ai_has_nuclear_counter_strike_cause = yes }
+				NOT = { ai_has_tactical_nuclear_counter_strike_cause = yes }
 			}
 			modifier = {
 				factor = 0
 				raid_alliance_unfavorable = yes
 				surrender_progress < 0.5
-				NOT = { ai_has_nuclear_counter_strike_cause = yes }
+				NOT = { ai_has_tactical_nuclear_counter_strike_cause = yes }
 			}
 			modifier = {
 				factor = 0
@@ -235,7 +236,7 @@ types = {
 			}
 		}
 	}
-	#Nuke a whole state for the price of one
+
 	state_nuclear_strike = {
 		allowed = {
 			has_dlc = "Gotterdammerung"
@@ -258,6 +259,8 @@ types = {
 
 		# Can prepare
 		available = {
+			ai_nuclear_state_turn_allowed = yes
+			ai_nuclear_missile_turn_allowed = yes
 			FROM = {
 				NOT = { is_subject_of = ROOT }
 				NOT = { has_non_aggression_pact_with = ROOT }
@@ -268,6 +271,8 @@ types = {
 			can_arm_state_nuclear_strike = yes
 		}
 		launchable = {
+			ai_nuclear_state_turn_allowed = yes
+			ai_nuclear_missile_turn_allowed = yes
 			has_war_with = FROM
 			can_arm_state_nuclear_strike = yes
 		}
@@ -279,18 +284,12 @@ types = {
 		unit_requirements = {
 			equipment = {
 				type = { nuclear_missile_equipment nuclear_ballistic_missile_equipment }
-				amount = { min = 1 } # a missile wing holds one missile; warheads are checked in available and launchable
+				amount = { min = 1 }
 			}
 		}
-		unit_requirements = {
-			equipment = {
-				type = { tactical_bomber strategic_bomber }
-				modules = { spec_nuclear_consent }
-				amount = { min = 3 }
-			}
-		}
+
 		starting_point = {
-			types = { air_base rocket_site }
+			types = { rocket_site }
 		}
 		arrow = {
 			type = ballistic
@@ -316,199 +315,38 @@ types = {
 		success_levels = {
 			failure = {
 				actor_effects = {
-					record_state_nuclear_strike = yes
-					var:actor_country = {
-						launch_nuke = {
-							province = var:ROOT.target_province #optional use either province or state
-							use_nuke = no #will consume nuke if specified
-						}
-						launch_nuke = {
-							state = var:ROOT.target_state
-							use_nuke = no
-						}
-						add_named_threat = {
-							threat = 75
-							name = state_nuclear_strike_wt_tt
-						}
-						set_temp_variable = { nuclear_strike_severity = 3 }
-						nuclear_strike_political_fallout = yes
-						hidden_effect = {
-							nuclear_strike_spend_state_warheads = yes
-						}
-					}
+					var:actor_country = { nuclear_strike_spend_state_warheads = yes }
+					nuclear_state_strike_actor_effects = yes
 				}
 				victim_effects = {
-					var:victim_country = {
-						set_country_flag = { flag = has_been_nuked days = 180 value = 1 }
-						set_country_flag = {
-							flag = state_nuke_check
-							days = 1
-							value = 1
-						}
-					}
-					var:target_state = {
-						set_temp_variable = { nuclear_destroy_share = 0.3 }
-						set_temp_variable = { nuclear_site_damage_max = 1 }
-						nuclear_strike_devastate_state = yes
-						hidden_effect = {
-							CONTROLLER = { country_event = MD_raid.19 }
-						}
-						add_dynamic_modifier = {
-							modifier = nuclear_fallout
-							days = 1095
-						}
-						damage_units = {
-							state = THIS
-							damage = 0.6
-							ratio = yes
-							army = yes
-							navy = yes
-						}
-					}
+					nuclear_state_strike_victim_effects = yes
 				}
 			}
 			limited_success = {
 				actor_effects = {
-					record_state_nuclear_strike = yes
-					var:actor_country = {
-						launch_nuke = {
-							province = var:ROOT.target_province #optional use either province or state
-							use_nuke = no #will consume nuke if specified
-						}
-						launch_nuke = {
-							state = var:ROOT.target_state
-							use_nuke = no
-						}
-						add_named_threat = {
-							threat = 75
-							name = state_nuclear_strike_wt_tt
-						}
-						set_temp_variable = { nuclear_strike_severity = 3 }
-						nuclear_strike_political_fallout = yes
-						hidden_effect = {
-							nuclear_strike_spend_state_warheads = yes
-						}
-					}
+					var:actor_country = { nuclear_strike_spend_state_warheads = yes }
+					nuclear_state_strike_actor_effects = yes
 				}
 				victim_effects = {
-					var:victim_country = {
-						set_country_flag = { flag = has_been_nuked days = 180 value = 1 }
-					}
-					var:target_state = {
-						set_temp_variable = { nuclear_destroy_share = 0.3 }
-						set_temp_variable = { nuclear_site_damage_max = 1 }
-						nuclear_strike_devastate_state = yes
-						hidden_effect = {
-							CONTROLLER = { country_event = MD_raid.19 }
-						}
-						add_dynamic_modifier = {
-							modifier = nuclear_fallout
-							days = 1095
-						}
-						damage_units = {
-							state = THIS
-							damage = 0.6
-							ratio = yes
-							army = yes
-							navy = yes
-						}
-					}
+					nuclear_state_strike_victim_effects = yes
 				}
 			}
 			success = {
 				actor_effects = {
-					record_state_nuclear_strike = yes
-					var:actor_country = {
-						launch_nuke = {
-							province = var:ROOT.target_province #optional use either province or state
-							use_nuke = no #will consume nuke if specified
-						}
-						launch_nuke = {
-							state = var:ROOT.target_state
-							use_nuke = no
-						}
-						add_named_threat = {
-							threat = 75
-							name = state_nuclear_strike_wt_tt
-						}
-						set_temp_variable = { nuclear_strike_severity = 3 }
-						nuclear_strike_political_fallout = yes
-						hidden_effect = {
-							nuclear_strike_spend_state_warheads = yes
-						}
-					}
+					var:actor_country = { nuclear_strike_spend_state_warheads = yes }
+					nuclear_state_strike_actor_effects = yes
 				}
 				victim_effects = {
-					var:victim_country = {
-						set_country_flag = { flag = has_been_nuked days = 180 value = 1 }
-					}
-					var:target_state = {
-						set_temp_variable = { nuclear_destroy_share = 0.3 }
-						set_temp_variable = { nuclear_site_damage_max = 1 }
-						nuclear_strike_devastate_state = yes
-						hidden_effect = {
-							CONTROLLER = { country_event = MD_raid.19 }
-						}
-						add_dynamic_modifier = {
-							modifier = nuclear_fallout
-							days = 1095
-						}
-						damage_units = {
-							state = THIS
-							damage = 0.6
-							ratio = yes
-							army = yes
-							navy = yes
-						}
-					}
+					nuclear_state_strike_victim_effects = yes
 				}
 			}
 			critical_success = {
 				actor_effects = {
-					record_state_nuclear_strike = yes
-					var:actor_country = {
-						launch_nuke = {
-							province = var:ROOT.target_province #optional use either province or state
-							use_nuke = no #will consume nuke if specified
-						}
-						launch_nuke = {
-							state = var:ROOT.target_state
-							use_nuke = no
-						}
-						add_named_threat = {
-							threat = 75
-							name = state_nuclear_strike_wt_tt
-						}
-						set_temp_variable = { nuclear_strike_severity = 3 }
-						nuclear_strike_political_fallout = yes
-						hidden_effect = {
-							nuclear_strike_spend_state_warheads = yes
-						}
-					}
+					var:actor_country = { nuclear_strike_spend_state_warheads = yes }
+					nuclear_state_strike_actor_effects = yes
 				}
 				victim_effects = {
-					var:victim_country = {
-						set_country_flag = { flag = has_been_nuked days = 180 value = 1 }
-					}
-					var:target_state = {
-						set_temp_variable = { nuclear_destroy_share = 0.3 }
-						set_temp_variable = { nuclear_site_damage_max = 1 }
-						nuclear_strike_devastate_state = yes
-						hidden_effect = {
-							CONTROLLER = { country_event = MD_raid.19 }
-						}
-						add_dynamic_modifier = {
-							modifier = nuclear_fallout
-							days = 1095
-						}
-						damage_units = {
-							state = THIS
-							damage = 0.6
-							ratio = yes
-							army = yes
-							navy = yes
-						}
-					}
+					nuclear_state_strike_victim_effects = yes
 				}
 			}
 		}
@@ -532,7 +370,7 @@ types = {
 			}
 			modifier = {
 				add = 2500
-				ai_has_nuclear_counter_strike_cause = yes
+				ai_has_state_nuclear_counter_strike_cause = yes
 			}
 			modifier = {
 				add = 250000
@@ -545,19 +383,19 @@ types = {
 			modifier = {
 				factor = 0
 				longest_war_length < 6
-				NOT = { ai_has_nuclear_counter_strike_cause = yes }
+				NOT = { ai_has_state_nuclear_counter_strike_cause = yes }
 				surrender_progress < 0.55
 			}
 			modifier = {
 				factor = 0
 				threat < 0.10
-				NOT = { ai_has_nuclear_counter_strike_cause = yes }
+				NOT = { ai_has_state_nuclear_counter_strike_cause = yes }
 			}
 			modifier = {
 				factor = 0
 				raid_alliance_unfavorable = yes
 				surrender_progress < 0.5
-				NOT = { ai_has_nuclear_counter_strike_cause = yes }
+				NOT = { ai_has_state_nuclear_counter_strike_cause = yes }
 			}
 			modifier = {
 				factor = 0
@@ -571,7 +409,178 @@ types = {
 		}
 
 	}
-	#The whole enchilada. It's the end of the world as we know it!
+
+	state_nuclear_strike_bomber = {
+		allowed = {
+			has_dlc = "Gotterdammerung"
+			nuclear_grant_allowed = yes
+		}
+		category = nuclear_raids
+		custom_map_icon = GFX_raid_type_icon_state_nuclear_strike
+
+		days_to_prepare = 7
+		days_re_enable = 365
+
+		command_power = 30 # command power allocation cost
+
+		# Specific Target is visible
+		show_target = {
+			NOT = {
+				is_in_faction_with = FROM
+			}
+
+		}
+
+		# Can prepare
+		available = {
+			ai_nuclear_state_turn_allowed = yes
+			ai_nuclear_bomber_turn_allowed = yes
+			FROM = {
+				NOT = { is_subject_of = ROOT }
+				NOT = { has_non_aggression_pact_with = ROOT }
+				has_war_with = ROOT
+			}
+			is_able_to_use_nuclear_strikes = yes
+			is_able_to_launch_a_nuclear_strike = yes
+			is_special_project_completed = sp:sp_nuclear_bomb
+		}
+		launchable = {
+			ai_nuclear_state_turn_allowed = yes
+			ai_nuclear_bomber_turn_allowed = yes
+			has_war_with = FROM
+			is_special_project_completed = sp:sp_nuclear_bomb
+		}
+
+		target_type = {
+			province = any
+		}
+
+		unit_requirements = {
+			equipment = {
+				type = { tactical_bomber strategic_bomber }
+				modules = { spec_nuclear_consent }
+				amount = { min = 3 }
+			}
+		}
+
+		starting_point = {
+			types = { air_base }
+		}
+		arrow = {
+			type = air
+		}
+
+		launch_sound = raid_launch_nuclear_strike
+		target_icon = GFX_other_target_icon
+
+		success_factors = {
+			success = {
+				base = 0.8
+				intel = {
+					weight = 0.2
+					#start_reference = 50
+					reference = 100
+				}
+			}
+		}
+
+
+
+		# Every level has the same outcome on purpose: a launched strike always lands, failure included
+		success_levels = {
+			failure = {
+				actor_effects = {
+					nuclear_state_strike_actor_effects = yes
+				}
+				victim_effects = {
+					nuclear_state_strike_victim_effects = yes
+				}
+			}
+			limited_success = {
+				actor_effects = {
+					nuclear_state_strike_actor_effects = yes
+				}
+				victim_effects = {
+					nuclear_state_strike_victim_effects = yes
+				}
+			}
+			success = {
+				actor_effects = {
+					nuclear_state_strike_actor_effects = yes
+				}
+				victim_effects = {
+					nuclear_state_strike_victim_effects = yes
+				}
+			}
+			critical_success = {
+				actor_effects = {
+					nuclear_state_strike_actor_effects = yes
+				}
+				victim_effects = {
+					nuclear_state_strike_victim_effects = yes
+				}
+			}
+		}
+
+		ai_will_do = {
+			base = 0
+			modifier = {
+				add = 2
+				longest_war_length > 5
+				surrender_progress > 0.4
+				surrender_progress < 0.8
+			}
+			modifier = {
+				add = 50
+				NOT = { surrender_progress < 0.55 }
+				surrender_progress < 0.8
+			}
+			modifier = {
+				factor = 0.01
+				surrender_progress > 0.7
+			}
+			modifier = {
+				add = 2500
+				ai_has_state_nuclear_counter_strike_cause = yes
+			}
+			modifier = {
+				add = 250000
+				FROM = { has_country_flag = nuclear_state_strike_against@ROOT }
+			}
+			modifier = {
+				factor = 0
+				FROM = { has_country_flag = nuclear_repeated_strikes_against@ROOT }
+			}
+			modifier = {
+				factor = 0
+				longest_war_length < 6
+				NOT = { ai_has_state_nuclear_counter_strike_cause = yes }
+				surrender_progress < 0.55
+			}
+			modifier = {
+				factor = 0
+				threat < 0.10
+				NOT = { ai_has_state_nuclear_counter_strike_cause = yes }
+			}
+			modifier = {
+				factor = 0
+				raid_alliance_unfavorable = yes
+				surrender_progress < 0.5
+				NOT = { ai_has_state_nuclear_counter_strike_cause = yes }
+			}
+			modifier = {
+				factor = 0
+				NOT = {
+					is_in_array = {
+						array = potential_and_current_enemies
+						value = FROM  # Target country
+					}
+				}
+			}
+		}
+
+	}
+
 	strategic_nuclear_strike = {
 		allowed = {
 			has_dlc = "Gotterdammerung"
@@ -596,6 +605,7 @@ types = {
 
 		# Can prepare
 		available = {
+			ai_nuclear_strategic_turn_allowed = yes
 			FROM = {
 				NOT = { is_subject_of = ROOT }
 				NOT = { has_non_aggression_pact_with = ROOT }
@@ -610,8 +620,11 @@ types = {
 				}
 			}
 			can_arm_strategic_nuclear_strike = yes
+			ai_nuclear_missile_turn_allowed = yes
 		}
 		launchable = {
+			ai_nuclear_strategic_turn_allowed = yes
+			ai_nuclear_missile_turn_allowed = yes
 			has_war_with = FROM
 			can_arm_strategic_nuclear_strike = yes
 		}
@@ -623,19 +636,13 @@ types = {
 		unit_requirements = {
 			equipment = {
 				type = { nuclear_missile_equipment nuclear_ballistic_missile_equipment }
-				amount = { min = 1 } # a missile wing holds one missile; warheads are checked in available and launchable
-			}
-		}
-		unit_requirements = {
-			equipment = {
-				type = { tactical_bomber strategic_bomber }
-				modules = { spec_nuclear_consent }
-				amount = { min = 10 }
+				amount = { min = 1 }
 			}
 		}
 
+
 		starting_point = {
-			types = { air_base rocket_site }
+			types = { rocket_site }
 		}
 		arrow = {
 			type = ballistic
@@ -660,249 +667,39 @@ types = {
 		# Every level has the same outcome on purpose: a launched strike always lands, failure included
 		success_levels = {
 			failure = {
-				victim_effects = {
-					record_strategic_nuclear_strike = yes
-					var:victim_country = {
-						set_country_flag = { flag = has_been_nuked days = 180 value = 1 }
-						set_country_flag = {
-							flag = state_nuke_check
-							days = 1
-							value = 1
-						}
-						every_owned_state = {
-							#Yes, it's weird; you basically have to make the country nuke itself, but it works
-							#DO NOT MESS WTIH THIS OR TRY TO CHANGE THIS, I TRIED, THE SCOPES DONT WORK RIGHT UNLESS ITS LIKE THIS
-							PREV = {
-								launch_nuke = {
-									state = PREV
-									use_nuke = no
-								}
-							}
-							damage_units = {
-								state = THIS
-								damage = 0.6
-								ratio = yes
-								army = yes
-								navy = yes
-							}
-							add_dynamic_modifier = {
-								modifier = nuclear_fallout
-								days = 1095
-							}
-							set_temp_variable = { nuclear_destroy_share = 0.2 }
-							set_temp_variable = { nuclear_site_damage_max = 0.5 }
-							nuclear_strike_devastate_state = yes
-						}
-						custom_effect_tooltip = nuclear_strike_devastation_tt
-						add_dynamic_modifier = {
-							modifier = nuclear_devastation
-							days = 1825
-						}
-						add_dynamic_modifier = {
-							modifier = nuclear_devastation_acute
-							days = 730
-						}
-						hidden_effect = {
-							country_event = MD_raid.19
-						}
-					}
-				}
 				actor_effects = {
-					var:actor_country = {
-						add_named_threat = {
-							threat = 100
-							name = strat_nuclear_strike_wt_tt
-						}
-						set_temp_variable = { nuclear_strike_severity = 6 }
-						nuclear_strike_political_fallout = yes
-						hidden_effect = {
-							nuclear_strike_spend_strategic_warheads = yes
-						}
-					}
+					var:actor_country = { nuclear_strike_spend_strategic_warheads = yes }
+					nuclear_strategic_strike_actor_effects = yes
+				}
+				victim_effects = {
+					nuclear_strategic_strike_victim_effects = yes
 				}
 			}
 			limited_success = {
-				victim_effects = {
-					record_strategic_nuclear_strike = yes
-					var:victim_country = {
-						set_country_flag = { flag = has_been_nuked days = 180 value = 1 }
-						set_country_flag = {
-							flag = state_nuke_check
-							days = 1
-							value = 1
-						}
-						every_owned_state = {
-							#Yes, it's weird; you basically have to make the country nuke itself, but it works
-							#DO NOT MESS WTIH THIS OR TRY TO CHANGE THIS, I TRIED, THE SCOPES DONT WORK RIGHT UNLESS ITS LIKE THIS
-							PREV = {
-								launch_nuke = {
-									state = PREV
-									use_nuke = no
-								}
-							}
-							damage_units = {
-								state = THIS
-								damage = 0.6
-								ratio = yes
-								army = yes
-								navy = yes
-							}
-							add_dynamic_modifier = {
-								modifier = nuclear_fallout
-								days = 1095
-							}
-							set_temp_variable = { nuclear_destroy_share = 0.2 }
-							set_temp_variable = { nuclear_site_damage_max = 0.5 }
-							nuclear_strike_devastate_state = yes
-						}
-						custom_effect_tooltip = nuclear_strike_devastation_tt
-						add_dynamic_modifier = {
-							modifier = nuclear_devastation
-							days = 1825
-						}
-						add_dynamic_modifier = {
-							modifier = nuclear_devastation_acute
-							days = 730
-						}
-						hidden_effect = {
-							country_event = MD_raid.19
-						}
-					}
-				}
 				actor_effects = {
-					var:actor_country = {
-						add_named_threat = {
-							threat = 100
-							name = strat_nuclear_strike_wt_tt
-						}
-						set_temp_variable = { nuclear_strike_severity = 6 }
-						nuclear_strike_political_fallout = yes
-						hidden_effect = {
-							nuclear_strike_spend_strategic_warheads = yes
-						}
-					}
+					var:actor_country = { nuclear_strike_spend_strategic_warheads = yes }
+					nuclear_strategic_strike_actor_effects = yes
+				}
+				victim_effects = {
+					nuclear_strategic_strike_victim_effects = yes
 				}
 			}
 			success = {
-				victim_effects = {
-					record_strategic_nuclear_strike = yes
-					var:victim_country = {
-						set_country_flag = { flag = has_been_nuked days = 180 value = 1 }
-						set_country_flag = {
-							flag = state_nuke_check
-							days = 1
-							value = 1
-						}
-						every_owned_state = {
-							#Yes, it's weird; you basically have to make the country nuke itself, but it works
-							#DO NOT MESS WTIH THIS OR TRY TO CHANGE THIS, I TRIED, THE SCOPES DONT WORK RIGHT UNLESS ITS LIKE THIS
-							PREV = {
-								launch_nuke = {
-									state = PREV
-									use_nuke = no
-								}
-							}
-							damage_units = {
-								state = THIS
-								damage = 0.6
-								ratio = yes
-								army = yes
-								navy = yes
-							}
-							add_dynamic_modifier = {
-								modifier = nuclear_fallout
-								days = 1095
-							}
-							set_temp_variable = { nuclear_destroy_share = 0.2 }
-							set_temp_variable = { nuclear_site_damage_max = 0.5 }
-							nuclear_strike_devastate_state = yes
-						}
-						custom_effect_tooltip = nuclear_strike_devastation_tt
-						add_dynamic_modifier = {
-							modifier = nuclear_devastation
-							days = 1825
-						}
-						add_dynamic_modifier = {
-							modifier = nuclear_devastation_acute
-							days = 730
-						}
-						hidden_effect = {
-							country_event = MD_raid.19
-						}
-					}
-				}
 				actor_effects = {
-					var:actor_country = {
-						add_named_threat = {
-							threat = 100
-							name = strat_nuclear_strike_wt_tt
-						}
-						set_temp_variable = { nuclear_strike_severity = 6 }
-						nuclear_strike_political_fallout = yes
-						hidden_effect = {
-							nuclear_strike_spend_strategic_warheads = yes
-						}
-					}
+					var:actor_country = { nuclear_strike_spend_strategic_warheads = yes }
+					nuclear_strategic_strike_actor_effects = yes
+				}
+				victim_effects = {
+					nuclear_strategic_strike_victim_effects = yes
 				}
 			}
 			critical_success = {
-				victim_effects = {
-					record_strategic_nuclear_strike = yes
-					var:victim_country = {
-						set_country_flag = { flag = has_been_nuked days = 180 value = 1 }
-						set_country_flag = {
-							flag = state_nuke_check
-							days = 1
-							value = 1
-						}
-						every_owned_state = {
-							PREV = {
-								launch_nuke = {
-									state = PREV
-									use_nuke = no
-								}
-							}
-							damage_units = {
-								state = THIS
-								damage = 0.6
-								ratio = yes
-								army = yes
-								navy = yes
-							}
-							add_dynamic_modifier = {
-								modifier = nuclear_fallout
-								days = 1095
-							}
-							set_temp_variable = { nuclear_destroy_share = 0.2 }
-							set_temp_variable = { nuclear_site_damage_max = 0.5 }
-							nuclear_strike_devastate_state = yes
-						}
-						custom_effect_tooltip = nuclear_strike_devastation_tt
-						add_dynamic_modifier = {
-							modifier = nuclear_devastation
-							days = 1825
-						}
-						add_dynamic_modifier = {
-							modifier = nuclear_devastation_acute
-							days = 730
-						}
-						hidden_effect = {
-							country_event = MD_raid.19
-						}
-					}
-				}
 				actor_effects = {
-					var:actor_country = {
-						add_named_threat = {
-							threat = 100
-							name = strat_nuclear_strike_wt_tt
-						}
-						set_temp_variable = { nuclear_strike_severity = 6 }
-						nuclear_strike_political_fallout = yes
-						hidden_effect = {
-							nuclear_strike_spend_strategic_warheads = yes
-						}
-					}
+					var:actor_country = { nuclear_strike_spend_strategic_warheads = yes }
+					nuclear_strategic_strike_actor_effects = yes
+				}
+				victim_effects = {
+					nuclear_strategic_strike_victim_effects = yes
 				}
 			}
 		}
@@ -927,7 +724,7 @@ types = {
 			}
 			modifier = {
 				add = 10000
-				ai_has_nuclear_counter_strike_cause = yes
+				ai_has_strategic_nuclear_counter_strike_cause = yes
 			}
 			modifier = {
 				add = 10000
@@ -939,8 +736,8 @@ types = {
 			}
 			modifier = {
 				factor = 0
-				# A full exchange waits for a warning unless this country itself was struck
-				NOT = { has_country_flag = has_been_nuked }
+				# A full exchange waits for a warning unless the target struck this country itself
+				NOT = { FROM = { has_country_flag = nuclear_struck@ROOT } }
 				FROM = {
 					OR = {
 						NOT = { has_country_flag = nuclear_warning_from@ROOT }
@@ -952,7 +749,187 @@ types = {
 				factor = 0
 				raid_alliance_unfavorable = yes
 				surrender_progress < 0.5
-				NOT = { ai_has_nuclear_counter_strike_cause = yes }
+				NOT = { ai_has_strategic_nuclear_counter_strike_cause = yes }
+			}
+			modifier = {
+				factor = 0
+				NOT = {
+					is_in_array = {
+						array = potential_and_current_enemies
+						value = FROM  # Target country
+					}
+				}
+			}
+		}
+	}
+
+	strategic_nuclear_strike_bomber = {
+		allowed = {
+			has_dlc = "Gotterdammerung"
+			nuclear_grant_allowed = yes
+		}
+		category = nuclear_raids
+		custom_map_icon = GFX_raid_type_icon_strategic_nuclear_strike
+
+		days_to_prepare = 7
+		days_re_enable = 730
+		#Nuclear powers WILL get aggressive if they are about to be conquered
+		#Realistic behavior, so people should be careful about how they push wars
+		#This should also include some more launch checks, but for now, this will work
+
+		command_power = 20 # command power allocation cost
+
+		# Specific Target is visible
+		show_target = {
+			NOT = {
+				is_in_faction_with = FROM
+			}
+		}
+
+		# Can prepare
+		available = {
+			ai_nuclear_strategic_turn_allowed = yes
+			FROM = {
+				NOT = { is_subject_of = ROOT }
+				NOT = { has_non_aggression_pact_with = ROOT }
+				has_war_with = ROOT
+			}
+			is_able_to_use_nuclear_strikes = yes
+			if = {
+				limit = { has_idea = nuclear_power_def }
+				OR = {
+					surrender_progress > 0.5
+					has_nuclear_retaliation_cause = yes
+				}
+			}
+			is_special_project_completed = sp:sp_nuclear_bomb
+			ai_nuclear_bomber_turn_allowed = yes
+		}
+		launchable = {
+			ai_nuclear_strategic_turn_allowed = yes
+			ai_nuclear_bomber_turn_allowed = yes
+			has_war_with = FROM
+			is_special_project_completed = sp:sp_nuclear_bomb
+		}
+
+		target_type = {
+			province = any
+		}
+
+		unit_requirements = {
+			equipment = {
+				type = { tactical_bomber strategic_bomber }
+				modules = { spec_nuclear_consent }
+				amount = { min = 10 }
+			}
+		}
+
+
+		starting_point = {
+			types = { air_base }
+		}
+		arrow = {
+			type = air
+		}
+
+		launch_sound = raid_launch_nuclear_strike
+		target_icon = GFX_other_target_icon
+
+		success_factors = {
+			success = {
+				base = 0.8
+				intel = {
+					weight = 0.2
+					#start_reference = 50
+					reference = 100
+				}
+			}
+		}
+
+
+
+		# Every level has the same outcome on purpose: a launched strike always lands, failure included
+		success_levels = {
+			failure = {
+				actor_effects = {
+					nuclear_strategic_strike_actor_effects = yes
+				}
+				victim_effects = {
+					nuclear_strategic_strike_victim_effects = yes
+				}
+			}
+			limited_success = {
+				actor_effects = {
+					nuclear_strategic_strike_actor_effects = yes
+				}
+				victim_effects = {
+					nuclear_strategic_strike_victim_effects = yes
+				}
+			}
+			success = {
+				actor_effects = {
+					nuclear_strategic_strike_actor_effects = yes
+				}
+				victim_effects = {
+					nuclear_strategic_strike_victim_effects = yes
+				}
+			}
+			critical_success = {
+				actor_effects = {
+					nuclear_strategic_strike_actor_effects = yes
+				}
+				victim_effects = {
+					nuclear_strategic_strike_victim_effects = yes
+				}
+			}
+		}
+
+		ai_will_do = {
+			base = 0
+			modifier = {
+				add = 5000
+				surrender_progress > 0.7
+			}
+			modifier = {
+				add = 10000
+				NOT = { surrender_progress < 0.8 }
+			}
+			modifier = {
+				add = 500
+				surrender_progress > 0.7
+				FROM = {
+					has_country_flag = nuclear_warning_from@ROOT
+					NOT = { has_country_flag = nuclear_warning_grace_from@ROOT }
+				}
+			}
+			modifier = {
+				add = 10000
+				ai_has_strategic_nuclear_counter_strike_cause = yes
+			}
+			modifier = {
+				add = 10000
+				FROM = { has_country_flag = nuclear_strategic_strike_against@ROOT }
+			}
+			modifier = {
+				add = 10000
+				FROM = { has_country_flag = nuclear_repeated_strikes_against@ROOT }
+			}
+			modifier = {
+				factor = 0
+				# A full exchange waits for a warning unless the target struck this country itself
+				NOT = { FROM = { has_country_flag = nuclear_struck@ROOT } }
+				FROM = {
+					OR = {
+						NOT = { has_country_flag = nuclear_warning_from@ROOT }
+						has_country_flag = nuclear_warning_grace_from@ROOT
+					}
+				}
+			}
+			modifier = {
+				factor = 0
+				raid_alliance_unfavorable = yes
+				surrender_progress < 0.5
+				NOT = { ai_has_strategic_nuclear_counter_strike_cause = yes }
 			}
 			modifier = {
 				factor = 0
