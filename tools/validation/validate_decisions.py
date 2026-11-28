@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Validate decision definitions and usage in Millennium Dawn.
 
 Based on Kaiserreich Autotests by Pelmen (https://github.com/Pelmen323),

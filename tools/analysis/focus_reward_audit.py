@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Audit what one country's focuses hand out: per focus, per branch, and stacked.
 
     python tools/analysis/focus_reward_audit.py --tag BRA
@@ -70,11 +69,12 @@ What this misses or approximates:
       The exception is a flag that only the options of one event set.
       `clr_*_flag` is ignored. A path flag that an event also sets would wrongly
       gate its focuses.
-    - Event options are read from `events/` alone. A decision, on_action or scripted
-      effect that also sets the flag goes unseen, and its focuses are wrongly gated.
+    - An event choice is ignored if a decision, on_action or scripted effect also
+      sets its flag. Setters elsewhere or built dynamically can still go unseen.
       A conditional setter cannot prove a choice. An option that sets no gate
-      flag is not an alternative, and event chains are
-      not followed.
+      flag is not an alternative, and event chains are not followed.
+    - The audit stops rather than reports partial totals if a branch has more than
+      4096 combinations of event options and leaders.
     - A gate counts only when every test in the `OR` is a flag or leader test, and a
       `NOT` only around a single test. An `OR` that mixes kinds (leaders, path flags,
       the flags of two events) is not read.
@@ -117,6 +117,7 @@ STANDARD_EFFECTS_FILE = "00_scripted_effects.txt"
 DEFAULT_COST = 10.0
 DAYS_PER_COST = 7
 SPIRIT_MODIFIER_LIMIT = 5
+MAX_BRANCH_CHOICE_COMBINATIONS = 4096
 FACTOR_SUFFIXES = ("_factor", "_multiplier", "_modifier")
 FOCUS_BLOCKS = {"focus", "shared_focus", "joint_focus"}
 
@@ -853,13 +854,7 @@ def event_flag_sites(
 
 
 def read_event_choices(root: Path, focuses: Sequence[Focus]) -> list[list[EventOption]]:
-    """Per event, its options that set a flag some focus gates on.
-
-    A flag counts only when every place that sets it is an option of one event, so
-    one that two events set, or that an option and `immediate` both set, gates
-    nothing. Only `events/` is read: a decision or scripted effect that also sets
-    the flag goes unseen.
-    """
+    """Per event, its options that exclusively set flags used by focus gates."""
     wanted = open_flags(focuses)
     names = {token.rpartition(" ")[2] for token in wanted}
     sites: dict[str, set[tuple[str, int, str]]] = defaultdict(set)
@@ -868,6 +863,17 @@ def read_event_choices(root: Path, focuses: Sequence[Focus]) -> list[list[EventO
         if names & set(_WORD_RE.findall(text)):
             for token, event_id, index, label in event_flag_sites(parse(text), wanted):
                 sites[token].add((event_id, index, label))
+
+    names = {token.rpartition(" ")[2] for token in sites}
+    if not names:
+        return []
+    for folder in ("decisions", "on_actions", "scripted_effects"):
+        for path in (root / "common" / folder).rglob("*.txt"):
+            text = read(path)
+            if any(name in text for name in names):
+                for token, _ in event_setters(parse(text), guaranteed=False):
+                    sites.pop(token, None)
+
     events: dict[str, dict[tuple[int, str], set[str]]] = defaultdict(
         lambda: defaultdict(set)
     )
@@ -911,6 +917,10 @@ def is_leader(token: str) -> bool:
     return token.startswith(LEADER)
 
 
+class TooManyChoicesError(ValueError):
+    """The branch exceeds the audit's choice budget."""
+
+
 class Graph:
     def __init__(
         self, focuses: Sequence[Focus], events: Sequence[Sequence[EventOption]]
@@ -950,9 +960,14 @@ class Graph:
                 if len(alternatives := [m for m in comp if m in inside]) > 1
             ]
             forks.sort(key=lambda c: (-min(self.depth[m] for m in c), c[0]))
-            self.branches.append(
-                Branch(root, members, inside, forks, self._choices(members))
-            )
+            choices = self._choices(members)
+            combinations = math.prod(map(len, choices))
+            if combinations > MAX_BRANCH_CHOICE_COMBINATIONS:
+                raise TooManyChoicesError(
+                    f"{root} has {combinations} choice combinations "
+                    f"(limit: {MAX_BRANCH_CHOICE_COMBINATIONS})"
+                )
+            self.branches.append(Branch(root, members, inside, forks, choices))
 
     def _read_gates(
         self,
@@ -1691,9 +1706,12 @@ def main(argv: Sequence[str] | None = None) -> None:
     except UnicodeError as error:
         sys.exit(f"error: input is not valid UTF-8: {error}")
 
-    report = build_report(
-        tag, files, focuses, events, ctx, ideas, args.stack_limit, args.top
-    )
+    try:
+        report = build_report(
+            tag, files, focuses, events, ctx, ideas, args.stack_limit, args.top
+        )
+    except TooManyChoicesError as error:
+        sys.exit(f"error: {error}")
     if args.json:
         print(json.dumps(rounded(report), indent=2))
     else:

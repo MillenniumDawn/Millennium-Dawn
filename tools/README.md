@@ -546,11 +546,11 @@ row names its choice, and `--paths` lists the choices. A flag that no focus sets
 the options of one event do (an election result, for example) is a choice too: each
 option is totaled on its own, even when two options share a name. Preview effects do
 not set flags. A flag with a conditional setter, one set by a second event, or one
-set in `immediate` is not read as a choice, so those paths can still be summed. Only `events/` is read:
-a decision, on_action, or scripted effect that also sets the flag goes unseen, and
-its focuses are wrongly gated. Outliers rank buildings, money
-gained, and PP per day of focus time (`--top` rows), and list spirits with more than
-five modifiers. `--focuses` lists every focus, `--file PATH` reads a named focus
+set in `immediate` is not read as a choice, so those paths can still be summed. The
+same is true for flags also set by a decision, `on_action`, or scripted effect.
+The audit stops if a branch exceeds 4096 combinations of event options and leaders.
+Outliers rank buildings, money gained, and PP per day of focus time (`--top` rows),
+and list spirits with more than five modifiers. `--focuses` lists every focus, `--file PATH` reads a named focus
 file, and `--json` gives the same data for machines. Formulas, `if`, `random` and
 `random_list` rewards, and effects the tool does not expand are not totaled as
 constants. A loop (`every_*`, `for_each_loop`, `for_each_scope_loop`,

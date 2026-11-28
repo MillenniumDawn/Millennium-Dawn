@@ -4224,12 +4224,16 @@ BRA_gang_ruled_favelas_category = {
 			set_country_flag = { flag = BRA_favela_project_active value = 1 days = 181 }
 			set_temp_variable = { treasury_change = { value = gdp_total multiply = -0.003 } }
 			modify_treasury_effect = yes
+			if = {
+				limit = { NOT = { has_country_flag = MD_skip_treasury_cost } }
+				set_variable = { BRA_favela_pacification_payment = treasury_change }
+			}
 		}
 
 		remove_effect = {
 			log = "[GetDateText]: [Root.GetName]: Decision BRA_favela_pacification_decision"
 			clr_country_flag = BRA_favela_project_active
-			# An event can upgrade the state mid-project; don't pay out twice
+			clear_variable = BRA_favela_pacification_payment
 			if = {
 				limit = { FROM = { has_dynamic_modifier = { modifier = BRA_favela_modifier } } }
 				add_stability = -0.02
@@ -4250,6 +4254,19 @@ BRA_gang_ruled_favelas_category = {
 		cancel_effect = {
 			log = "[GetDateText]: [Root.GetName]: Decision BRA_favela_pacification_decision"
 			clr_country_flag = BRA_favela_project_active
+			if = {
+				limit = {
+					FROM = {
+						is_owned_by = ROOT
+						is_fully_controlled_by = ROOT
+						has_dynamic_modifier = { modifier = BRA_favela_improving_modifier }
+					}
+				}
+				add_political_power = 75
+				set_temp_variable = { treasury_change = { value = BRA_favela_pacification_payment multiply = -1 } }
+				modify_treasury_effect = yes
+			}
+			clear_variable = BRA_favela_pacification_payment
 		}
 
 		ai_will_do = {
@@ -4375,8 +4392,9 @@ BRA_gang_ruled_favelas_category = {
 		on_map_mode = map_and_decisions_view
 		targets = { 882 883 887 888 891 }
 		days_remove = 365
+		cancel_if_not_visible = yes
 
-		target_trigger = {
+		visible = {
 			FROM = {
 				is_owned_by = ROOT
 				is_fully_controlled_by = ROOT
@@ -4389,10 +4407,7 @@ BRA_gang_ruled_favelas_category = {
 				tooltip = BRA_favela_project_free_tt
 				NOT = { has_country_flag = BRA_favela_project_active }
 			}
-			hidden_trigger = { FROM = { has_dynamic_modifier = { modifier = BRA_favela_gang_ruled_modifier } } }
 		}
-
-		cancel_trigger = { NOT = { FROM = { is_fully_controlled_by = ROOT } } }
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetName]: Decision BRA_retake_the_favelas_decision"
@@ -4405,18 +4420,22 @@ BRA_gang_ruled_favelas_category = {
 		remove_effect = {
 			log = "[GetDateText]: [Root.GetName]: Decision BRA_retake_the_favelas_decision"
 			clr_country_flag = BRA_favela_project_active
-			set_temp_variable = { gang_favela_change = 0 }
-			FROM = {
-				if = {
-					limit = { has_dynamic_modifier = { modifier = BRA_favela_gang_ruled_modifier } }
+			if = {
+				limit = {
+					FROM = {
+						is_owned_by = ROOT
+						is_fully_controlled_by = ROOT
+						has_dynamic_modifier = { modifier = BRA_favela_gang_ruled_modifier }
+					}
+				}
+				FROM = {
 					custom_effect_tooltip = BRA_favela_cleared_tt
 					remove_dynamic_modifier = { modifier = BRA_favela_gang_ruled_modifier }
-					set_temp_variable = { gang_favela_change = -1 }
 				}
-			}
-			if = {
-				limit = { check_variable = { gang_favela_change < 0 } }
-				BRA_favela_narco_feed_effect = yes
+				if = {
+					limit = { has_dynamic_modifier = { modifier = narco_state_bonuses } }
+					BRA_favela_narco_feed_effect = yes
+				}
 			}
 		}
 

@@ -842,6 +842,50 @@ def test_branch_totals_count_only_paths_an_event_allows(
     assert _buildings(report) == expected
 
 
+@pytest.mark.parametrize(
+    ("path", "effect", "expected"),
+    [
+        ("common/decisions/tst.txt", _SET_A, (8, 8)),
+        ("common/on_actions/tst.txt", _SET_A, (8, 8)),
+        ("common/scripted_effects/tst_other.txt", _SET_A, (8, 8)),
+        ("common/decisions/tst.txt", f"effect_tooltip = {{ {_SET_A} }}", (3, 5)),
+    ],
+)
+def test_event_flags_set_elsewhere_are_not_exclusive(
+    tmp_path, capsys, path, effect, expected
+):
+    root = _mod(
+        tmp_path,
+        _focus("TST_root"),
+        _gated("TST_only_a", "has_country_flag = TST_A", _widgets(5)),
+        _gated("TST_only_b", "has_country_flag = TST_B", _widgets(3)),
+        events=_event("tst.1", _SET_A, _SET_B),
+    )
+    write_tree(root, {path: f"tst_external = {{ {effect} }}"})
+
+    assert _buildings(_audit(capsys, root)) == expected
+
+
+def test_audit_rejects_branches_over_choice_budget(tmp_path, monkeypatch, capsys):
+    root = _mod(
+        tmp_path,
+        _focus("TST_root"),
+        *(
+            _gated(f"TST_only_{flag}", f"has_country_flag = TST_{flag}", _widgets(1))
+            for flag in "ABCD"
+        ),
+        events=_event("tst.1", _SET_A, _SET_B)
+        + _event("tst.2", "set_country_flag = TST_C", "set_country_flag = TST_D"),
+    )
+    monkeypatch.setattr(A, "MAX_BRANCH_CHOICE_COMBINATIONS", 3)
+
+    with pytest.raises(
+        SystemExit, match=r"TST_root has 4 choice combinations \(limit: 3\)"
+    ):
+        _audit(capsys, root)
+    assert not capsys.readouterr().out
+
+
 def test_paths_section_lists_event_options_and_stacking_names_the_choice(
     tmp_path, capsys
 ):
