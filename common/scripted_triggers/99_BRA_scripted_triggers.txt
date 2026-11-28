@@ -159,13 +159,31 @@ BRA_bndes_project_available = {
 		AND = {
 			original_tag = ECU
 			ROOT = { has_tech = fuel_silos }
-			any_controlled_state = {
-				is_owned_by = PREV
-				NOT = { is_in_array = { projects_in_state = ROOT } }
-				investment_single_building_slot_available = yes
-			}
+			any_controlled_state = { BRA_bndes_state_has_room = yes }
+		}
+		AND = {
+			original_tag = AGL
+			date > 2007.1.1
+			ROOT = { has_tech = fuel_silos }
+			297 = { BRA_bndes_state_has_room = yes }
+		}
+		AND = {
+			original_tag = MOZ
+			date > 2012.1.1
+			set_temp_variable = { investment_slot_building = 8 }
+			261 = { BRA_bndes_state_has_room = yes }
 		}
 	}
+}
+
+# Trigger: BRA_bndes_state_has_room
+# Purpose: Checks room for a project in THIS state. PREV is the borrower, ROOT is Brazil.
+# Parameters:
+# - investment_slot_building: project type ID
+BRA_bndes_state_has_room = {
+	is_owned_and_controlled_by = PREV
+	NOT = { is_in_array = { projects_in_state = ROOT } }
+	investment_single_building_slot_available = yes
 }
 
 # THIS = a state. True when it has a free infrastructure level that its controller has the railway tech to build

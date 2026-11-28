@@ -899,7 +899,8 @@ def test_bndes_scandal_requires_a_funded_offer_and_rolls_once(
 
     race.accept_offer(1, 2)
 
-    assert bool(race.started_projects) == allocated
+    assert race.started_projects == ([(1, 10)] if allocated else [])
+    assert race.charges == ([(1, -1)] if allocated else [])
     assert ("BRA_bndes_scandal_rolled" in recipient["flags"]) == (
         previously_rolled or expected_attempt
     )
