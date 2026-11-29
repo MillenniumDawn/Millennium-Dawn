@@ -96,6 +96,7 @@ GROUP_PATTERNS = {
         "events/**/*.txt",
         "history/**/*.txt",
         "music/**/*.txt",
+        "gfx/interface/equipmentdesigner/graphic_db/*.txt",
     ],
     "mod": ["*.mod"],
     "docs": ["docs/**", "tools/docs_checks/**", ".github/workflows/docs-quality.yml"],
@@ -150,8 +151,8 @@ _FILE_PATH_ROOTS = (
     "map",
     "music",
     "portraits",
-    "scenario_tests",
     "sound",
+    "tests",
     "tutorial",
 )
 
