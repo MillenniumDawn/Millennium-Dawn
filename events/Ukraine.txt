@@ -76,6 +76,7 @@ add_namespace = ukraine_strat_bombers_problem
 add_namespace = ukraine_modernize_planes_restore_an_71
 add_namespace = ukraine_develop_light_helicopters
 add_namespace = ukraine_ka25_sale
+add_namespace = ukraine_heavy_helicopter_sale
 add_namespace = UKR_an178_development
 add_namespace = ukraine_sevastopol
 add_namespace = ukraine_gongadze
@@ -38631,6 +38632,7 @@ country_event = {
 		ai_chance = {
 			base = 1
 			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
 		}
 
 		set_temp_variable = { treasury_change = -0.2 }
@@ -38709,33 +38711,36 @@ country_event = {
 		trigger = {
 			custom_trigger_tooltip = {
 				tooltip = UKR_storage_mi6a_purchase_tt
-				UKR = { UKR_storage_mi6a_sale_complete = yes }
-				NOT = { check_variable = { treasury < UKR.UKR_storage_mi6a_offer_price } }
+				UKR_storage_mi6a_buyer_can_accept = yes
 			}
 		}
 		ai_chance = {
 			base = 8
 			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
 		}
 
-		hidden_effect = {
+		if = {
+			limit = { UKR_storage_mi6a_buyer_can_accept = yes }
+
 			set_temp_variable = { ukr_helo_purchase_quantity = UKR.UKR_storage_mi6a_offer_quantity }
 			set_temp_variable = { treasury_change = { value = UKR.UKR_storage_mi6a_offer_price multiply = -1 } }
 			modify_treasury_effect = yes
-		}
-		if = {
-			limit = { has_dlc = "No Step Back" }
-			add_equipment_to_stockpile = { type = transport_helicopter_1 variant_name = "Mil Mi-6A" amount = ukr_helo_purchase_quantity producer = SOV }
-		}
-		else = {
-			add_equipment_to_stockpile = { type = transport_helicopter_1 amount = ukr_helo_purchase_quantity producer = SOV }
-		}
-		hidden_effect = {
-			UKR = {
-				set_temp_variable = { treasury_change = UKR_storage_mi6a_offer_price }
-				modify_treasury_effect = yes
-				subtract_from_variable = { ukraine_has_mi6a_stockpile = UKR_storage_mi6a_offer_quantity }
-				UKR_storage_mi6a_clear_offer = yes
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				add_equipment_to_stockpile = { type = transport_helicopter_1 variant_name = "Mil Mi-6A" amount = ukr_helo_purchase_quantity producer = SOV }
+			}
+			else = {
+				add_equipment_to_stockpile = { type = transport_helicopter_1 amount = ukr_helo_purchase_quantity producer = SOV }
+			}
+			hidden_effect = {
+				UKR = {
+					set_temp_variable = { treasury_change = UKR_storage_mi6a_offer_price }
+					modify_treasury_effect = yes
+					subtract_from_variable = { ukraine_has_mi6a_stockpile = UKR_storage_mi6a_offer_quantity }
+					UKR_storage_mi6a_clear_offer = yes
+					country_event = ukraine_heavy_helicopter_sale.1
+				}
 			}
 		}
 	}
@@ -38744,7 +38749,15 @@ country_event = {
 		name = ukraine_develop_light_helicopters.13.b
 		log = "[GetDateText]: [This.GetName]: ukraine_develop_light_helicopters.13.b executed"
 		ai_chance = { base = 2 }
-		hidden_effect = { UKR = { UKR_storage_mi6a_clear_offer = yes } }
+		hidden_effect = {
+			UKR = {
+				if = {
+					limit = { has_country_flag = UKR_storage_mi6a_offer_pending_flag }
+					UKR_storage_mi6a_clear_offer = yes
+					country_event = ukraine_heavy_helicopter_sale.2
+				}
+			}
+		}
 	}
 }
 
@@ -38763,33 +38776,36 @@ country_event = {
 		trigger = {
 			custom_trigger_tooltip = {
 				tooltip = UKR_storage_mi26_purchase_tt
-				UKR = { UKR_storage_mi26_sale_complete = yes }
-				NOT = { check_variable = { treasury < UKR.UKR_storage_mi26_offer_price } }
+				UKR_storage_mi26_buyer_can_accept = yes
 			}
 		}
 		ai_chance = {
 			base = 8
 			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
 		}
 
-		hidden_effect = {
+		if = {
+			limit = { UKR_storage_mi26_buyer_can_accept = yes }
+
 			set_temp_variable = { ukr_helo_purchase_quantity = UKR.UKR_storage_mi26_offer_quantity }
 			set_temp_variable = { treasury_change = { value = UKR.UKR_storage_mi26_offer_price multiply = -1 } }
 			modify_treasury_effect = yes
-		}
-		if = {
-			limit = { has_dlc = "No Step Back" }
-			add_equipment_to_stockpile = { type = transport_helicopter_2 variant_name = "Mil Mi-26" amount = ukr_helo_purchase_quantity producer = SOV }
-		}
-		else = {
-			add_equipment_to_stockpile = { type = transport_helicopter_2 amount = ukr_helo_purchase_quantity producer = SOV }
-		}
-		hidden_effect = {
-			UKR = {
-				set_temp_variable = { treasury_change = UKR_storage_mi26_offer_price }
-				modify_treasury_effect = yes
-				subtract_from_variable = { ukraine_has_mi26_stockpile = UKR_storage_mi26_offer_quantity }
-				UKR_storage_mi26_clear_offer = yes
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				add_equipment_to_stockpile = { type = transport_helicopter_2 variant_name = "Mil Mi-26" amount = ukr_helo_purchase_quantity producer = SOV }
+			}
+			else = {
+				add_equipment_to_stockpile = { type = transport_helicopter_2 amount = ukr_helo_purchase_quantity producer = SOV }
+			}
+			hidden_effect = {
+				UKR = {
+					set_temp_variable = { treasury_change = UKR_storage_mi26_offer_price }
+					modify_treasury_effect = yes
+					subtract_from_variable = { ukraine_has_mi26_stockpile = UKR_storage_mi26_offer_quantity }
+					UKR_storage_mi26_clear_offer = yes
+					country_event = ukraine_heavy_helicopter_sale.3
+				}
 			}
 		}
 	}
@@ -38798,8 +38814,60 @@ country_event = {
 		name = ukraine_develop_light_helicopters.14.b
 		log = "[GetDateText]: [This.GetName]: ukraine_develop_light_helicopters.14.b executed"
 		ai_chance = { base = 2 }
-		hidden_effect = { UKR = { UKR_storage_mi26_clear_offer = yes } }
+		hidden_effect = {
+			UKR = {
+				if = {
+					limit = { has_country_flag = UKR_storage_mi26_offer_pending_flag }
+					UKR_storage_mi26_clear_offer = yes
+					country_event = ukraine_heavy_helicopter_sale.4
+				}
+			}
+		}
 	}
+}
+
+country_event = {
+	id = ukraine_heavy_helicopter_sale.1
+	title = ukraine_heavy_helicopter_sale.1.name
+	desc = ukraine_heavy_helicopter_sale.1.desc
+	picture = GFX_negotiations
+	is_triggered_only = yes
+	minor_flavor = yes
+
+	option = { name = ukraine_heavy_helicopter_sale.1.a }
+}
+
+country_event = {
+	id = ukraine_heavy_helicopter_sale.2
+	title = ukraine_heavy_helicopter_sale.2.name
+	desc = ukraine_heavy_helicopter_sale.2.desc
+	picture = GFX_negotiations
+	is_triggered_only = yes
+	minor_flavor = yes
+
+	option = { name = ukraine_heavy_helicopter_sale.2.a }
+}
+
+country_event = {
+	id = ukraine_heavy_helicopter_sale.3
+	title = ukraine_heavy_helicopter_sale.3.name
+	desc = ukraine_heavy_helicopter_sale.3.desc
+	picture = GFX_negotiations
+	is_triggered_only = yes
+	minor_flavor = yes
+
+	option = { name = ukraine_heavy_helicopter_sale.3.a }
+}
+
+country_event = {
+	id = ukraine_heavy_helicopter_sale.4
+	title = ukraine_heavy_helicopter_sale.4.name
+	desc = ukraine_heavy_helicopter_sale.4.desc
+	picture = GFX_negotiations
+	is_triggered_only = yes
+	minor_flavor = yes
+
+	option = { name = ukraine_heavy_helicopter_sale.4.a }
 }
 
 ### Strategic Aviation Events ###
