@@ -28,6 +28,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from shared_utils import OPTION_OPEN_RE as _RE_OPTION
 from shared_utils import (
+    FileOpener,
     blank_quoted_strings,
     count_braces,
     strip_inline_comment,
@@ -558,6 +559,10 @@ class Validator(BaseValidator):
 
     def run_validations(self):
         parsed = self.parse_files_cached(_SCAN_PATTERNS, "style.scan", _scan_file)
+        # Graphic db layout predates the style rules, so only braces are checked.
+        for path in self.graphic_db_files():
+            text = FileOpener.open_text_file(path)
+            parsed[path] = _check_brace_matching(text, path)
         self.log(f"Scanned {len(parsed)} files for style issues")
 
         error_results = []
