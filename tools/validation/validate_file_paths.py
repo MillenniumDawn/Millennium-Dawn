@@ -40,8 +40,8 @@ CONTENT_ROOTS = (
     "map",
     "music",
     "portraits",
-    "scenario_tests",
     "sound",
+    "tests",
     "tutorial",
 )
 
