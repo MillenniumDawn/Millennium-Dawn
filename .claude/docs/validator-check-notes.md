@@ -464,11 +464,15 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   and indirect corruption mutations are not followed. Mutually exclusive branches are
   aggregated. These gaps keep the check opt-in. No decisions are checked.
 
+- `news-option-coverage` (WARNING): a visible `major = yes` news event must give
+  each recipient exactly one option. Checks broadcasts with no event `trigger`
+  or `show_major`. Options may be unconditional or use literal `tag` or
+  `original_tag` tests and direct `NOT` exclusions, using the same identity field
+  throughout. It checks each named tag and everyone else. Mixed identity fields,
+  other predicates, and in-game recipient reachability are not evaluated.
 - Other gaps from #5738 are not checked:
   - Double building charges need both payments resolved to the same country and
     reachable path. Adjacent costs alone do not prove a double charge.
-  - News-option coverage needs the reachable recipient set and satisfiable option
-    triggers. A repeated tag mention alone does not prove overlap or omission.
   - Receiver identity inferred from event callers needs all call paths, including
     scripted effects and scope changes. `korea.60` through `korea.63` have no literal
     receiver tag gate, so the cost check cannot prove their receivers.
@@ -1082,6 +1086,8 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   core batch through `validate_common_mistakes.py` and report ERROR, with
   `shadowed-branch` as its own category. It scans `common`, `events`, `history`, and
   `music`.
+- Equipment designer `graphic_db` files get brace matching only. Their layout predates
+  the other style rules, and one unclosed tag block nests every later tag's icon pool.
 - Shadowed branches: the parser blanks quoted strings, so a limit with a quoted value
   never matches another. Only strict `>` and `<` bounds are ordered. Leader files are
   skipped, since the rotation check already reports their duplicate branches.
