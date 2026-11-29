@@ -31,10 +31,11 @@ available. It does not install system packages. After installing, reopen your
 terminal and run `python tools/dev_setup.py --check`.
 
 CI runs these Python quality checks on `tools/`. The commit hooks run Ruff, Black,
-and pylint on staged files only, plus mypy. The push hook runs the full tools test
-suite (about a minute) when a push changes `tools/` or config files. Clones set up
-before the push hook existed need `python tools/dev_setup.py` or `pre-commit install`
-once more:
+and pylint on staged files only, plus mypy. The push hook rejects branch tips that
+contain pre-cut history and runs the full tools test suite (about a minute) when a
+push changes `tools/` or config files. Run `python tools/dev_setup.py` again in
+existing clones to install the history guard. `pre-commit install` alone does not
+add it.
 
 ```bash
 python -m pytest -n auto --cov --cov-branch --cov-report= --cov-fail-under=0
