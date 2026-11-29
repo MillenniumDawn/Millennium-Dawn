@@ -6,6 +6,10 @@ on_actions = {
 			if = { limit = { NOT = { has_variable = last_quarter_gdp_total } }
 				ingame_startup_nations_effect = yes
 			}
+			# Startup skips CT for a country with no states yet, e.g. right after create_dynamic_country
+			if = { limit = { NOT = { check_variable = { ct_attacked_by_org_arr^num = 10 } } }
+				add_on_creation = yes
+			}
 			worker_requirements_variable_gdpc_converging = yes
 
 			if = { limit = { NOT = { has_global_flag = on_weekly_global_done } }
@@ -276,9 +280,16 @@ on_actions = {
 						check_variable = { global.week = 1 }
 					}
 					add_to_variable = { global.week = 1 }
-					for_each_scope_loop = {
+					# A dead tag's entry resolves to its live dynamic country, so tick each country only through its own entry
+					for_each_loop = {
 						array = global.ct_first_week
-						ct_staggered_country_tick = yes
+						value = ct_bucket_entry
+						var:ct_bucket_entry = {
+							if = {
+								limit = { check_variable = { ct_bucket_entry = THIS } }
+								ct_staggered_country_tick = yes
+							}
+						}
 					}
 				}
 				else_if = {
@@ -286,9 +297,15 @@ on_actions = {
 						check_variable = { global.week = 2 }
 					}
 					add_to_variable = { global.week = 1 }
-					for_each_scope_loop = {
+					for_each_loop = {
 						array = global.ct_second_week
-						ct_staggered_country_tick = yes
+						value = ct_bucket_entry
+						var:ct_bucket_entry = {
+							if = {
+								limit = { check_variable = { ct_bucket_entry = THIS } }
+								ct_staggered_country_tick = yes
+							}
+						}
 					}
 				}
 				else_if = {
@@ -296,9 +313,15 @@ on_actions = {
 						check_variable = { global.week = 3 }
 					}
 					add_to_variable = { global.week = 1 }
-					for_each_scope_loop = {
+					for_each_loop = {
 						array = global.ct_third_week
-						ct_staggered_country_tick = yes
+						value = ct_bucket_entry
+						var:ct_bucket_entry = {
+							if = {
+								limit = { check_variable = { ct_bucket_entry = THIS } }
+								ct_staggered_country_tick = yes
+							}
+						}
 					}
 				}
 				else_if = {
@@ -306,9 +329,15 @@ on_actions = {
 						check_variable = { global.week = 4 }
 					}
 					set_variable = { global.week = 1 }
-					for_each_scope_loop = {
+					for_each_loop = {
 						array = global.ct_last_week
-						ct_staggered_country_tick = yes
+						value = ct_bucket_entry
+						var:ct_bucket_entry = {
+							if = {
+								limit = { check_variable = { ct_bucket_entry = THIS } }
+								ct_staggered_country_tick = yes
+							}
+						}
 					}
 				}
 				calculate_un_program_budgets = yes

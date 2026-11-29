@@ -163,6 +163,8 @@ def test_style_files_are_diff_scoped():
         [
             "common/national_focus/example.txt",
             "music/example.txt",
+            "gfx/interface/equipmentdesigner/graphic_db/example.txt",
+            "gfx/army_icons/example.txt",
             "common/national_focus/example.yml",
             "docs/example.txt",
         ]
@@ -171,6 +173,7 @@ def test_style_files_are_diff_scoped():
     assert groups["style"] is True
     assert groups["style_files"] == [
         "common/national_focus/example.txt",
+        "gfx/interface/equipmentdesigner/graphic_db/example.txt",
         "music/example.txt",
     ]
 
