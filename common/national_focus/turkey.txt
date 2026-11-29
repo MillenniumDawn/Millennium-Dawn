@@ -1398,7 +1398,7 @@ focus_tree = {
 
 	focus = {
 		id = TUR_ministry_of_defense_repairs
-		icon = position_armies
+		icon = GFX_goal_generic_position_armies
 
 		x = -3
 		y = 9
@@ -3535,7 +3535,7 @@ focus_tree = {
 
 	focus = {
 		id = TUR_new_cruisers
-		icon = cruisers2
+		icon = GFX_focus_generic_cruiser2
 
 		x = 3
 		y = 2
@@ -3651,7 +3651,7 @@ focus_tree = {
 
 	focus = {
 		id = TUR_upgrade_bosphorus_fleet
-		icon = stage_an_incident_in_the_bosporus
+		icon = GFX_focus_GRE_stage_an_incident_in_the_bosporus
 
 		x = -3
 		y = 1
@@ -4796,7 +4796,7 @@ focus_tree = {
 
 	focus = {
 		id = TUR_mit
-		icon = purge_the_kemalists
+		icon = GFX_focus_TUR_purge_the_kemalists
 
 		x = -8
 		y = 1
@@ -5029,9 +5029,20 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetName]: Focus TUR_open_door_policy"
-			swap_ideas = {
-				remove_idea = large_refugee_population
-				add_idea = TUR_refugees_maintained
+			# The refugees may already have gone home by the time the focus ends
+			if = {
+				limit = { has_idea = syrian_refugees_hosted }
+				swap_ideas = {
+					remove_idea = syrian_refugees_hosted
+					add_idea = TUR_refugees_maintained
+				}
+			}
+			else_if = {
+				limit = { has_idea = TUR_transit_migrants }
+				swap_ideas = {
+					remove_idea = TUR_transit_migrants
+					add_idea = TUR_refugees_maintained
+				}
 			}
 		}
 
@@ -5039,7 +5050,10 @@ focus_tree = {
 			base = 1
 			modifier = {
 				factor = 30
-				has_idea = large_refugee_population
+				OR = {
+					has_idea = syrian_refugees_hosted
+					has_idea = TUR_transit_migrants
+				}
 			}
 			modifier = {
 				factor = 4
@@ -5068,14 +5082,24 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetName]: Focus TUR_closed_borders"
-			remove_ideas = large_refugee_population
+			if = {
+				limit = { has_idea = syrian_refugees_hosted }
+				remove_ideas = syrian_refugees_hosted
+			}
+			else_if = {
+				limit = { has_idea = TUR_transit_migrants }
+				remove_ideas = TUR_transit_migrants
+			}
 		}
 
 		ai_will_do = {
 			base = 1
 			modifier = {
 				factor = 30
-				has_idea = large_refugee_population
+				OR = {
+					has_idea = syrian_refugees_hosted
+					has_idea = TUR_transit_migrants
+				}
 			}
 			modifier = {
 				factor = 4
@@ -5422,6 +5446,7 @@ focus_tree = {
 					amount = 400
 					producer = TUR
 				}
+				add_opinion_modifier = { target = ROOT modifier = military_aid }
 			}
 			set_temp_variable = { percent_change = 5 }
 			set_temp_variable = { influence_target = SYR }
@@ -5504,10 +5529,12 @@ focus_tree = {
 					amount = 400
 					producer = TUR
 				}
+				add_opinion_modifier = { target = ROOT modifier = military_aid }
 			}
 			set_temp_variable = { percent_change = 5 }
 			set_temp_variable = { influence_target = FSA }
 			change_influence_percentage = yes
+			custom_effect_tooltip = TUR_back_fsa_border_route_tt
 		}
 
 		ai_will_do = {
@@ -5851,7 +5878,7 @@ focus_tree = {
 
 	focus = {
 		id = TUR_peacekeepers
-		icon = iraqi_soldier
+		icon = GFX_focus_TUR_support_the_golden_square
 
 		x = 3
 		y = 2
@@ -6056,7 +6083,7 @@ focus_tree = {
 
 	focus = {
 		id = TUR_kemalist_social_democracy
-		icon = purge_the_kemalists
+		icon = GFX_focus_TUR_purge_the_kemalists
 
 		x = 0
 		y = 1
@@ -6248,7 +6275,7 @@ focus_tree = {
 
 	focus = {
 		id = TUR_subsidise_military
-		icon = focus_generic_women_in_military
+		icon = GFX_focus_generic_women_in_military
 
 		x = -1
 		y = 2
@@ -6892,7 +6919,7 @@ focus_tree = {
 
 	focus = {
 		id = TUR_national_chief
-		icon = ratify_the_six_arrows
+		icon = GFX_focus_TUR_ratify_the_six_arrows
 
 		x = 0
 		y = 1
@@ -7722,7 +7749,7 @@ focus_tree = {
 
 	focus = {
 		id = TUR_religious_tolerance
-		icon = loosen_secularism_laws
+		icon = GFX_focus_TUR_loosen_the_laws_on_secularism
 
 		x = 3
 		y = 5
@@ -7869,7 +7896,7 @@ focus_tree = {
 
 	focus = {
 		id = TUR_abolish_constitutional_court
-		icon = focus_LAT_suspend_constitution_of_latvia
+		icon = GFX_focus_LAT_suspend_constitution_of_latvia
 
 		x = -1
 		y = 1
@@ -9971,7 +9998,7 @@ focus_tree = {
 
 	focus = {
 		id = TUR_equal_distribution
-		icon = international_union_of_soviet_republics
+		icon = GFX_focus_SOV_international_union_of_soviet_republics
 
 		x = 2
 		y = 6
@@ -10038,7 +10065,7 @@ focus_tree = {
 
 	focus = {
 		id = TUR_form_anti_imperialist_vanguard
-		icon = focus_ETH_callout_to_the_world
+		icon = GFX_focus_ETH_callout_to_the_world
 
 		x = 0
 		y = 7
@@ -10418,7 +10445,7 @@ focus_tree = {
 
 	focus = {
 		id = TUR_federal_republic
-		icon = focus_SWI_dissolve_the_federal_council
+		icon = GFX_focus_SWI_dissolve_the_federal_council
 
 		x = 6
 		y = 2
@@ -11084,7 +11111,7 @@ focus_tree = {
 
 	focus = {
 		id = TUR_committees_of_resistance_patrol
-		icon = colonial_crackdown
+		icon = GFX_focus_eng_move_to_secure_the_dominions
 
 		x = 6
 		y = 7
@@ -11872,6 +11899,7 @@ focus_tree = {
 			set_temp_variable = { treasury_change = -12 }
 			modify_treasury_effect = yes
 			random_owned_state = {
+				limit = { free_building_slots = { building = fossil_powerplant size > 1 } }
 				add_extra_state_shared_building_slots = 2
 				add_building_construction = {
 					type = fossil_powerplant
@@ -12391,7 +12419,7 @@ focus_tree = {
 
 	focus = {
 		id = TUR_remove_military_from_politics
-		icon = military_purge
+		icon = GFX_focus_SOV_military_purge
 
 		x = 5
 		y = 3
@@ -12447,7 +12475,7 @@ focus_tree = {
 
 	focus = {
 		id = TUR_islamic_economic_cooperation
-		icon = treaty_of_saadabad
+		icon = GFX_focus_TUR_treaty_of_saadabad
 
 		x = 2
 		y = 4
@@ -13570,7 +13598,7 @@ focus_tree = {
 
 	focus = {
 		id = TUR_open_hostilities_with_greece
-		icon = the_montreux_convention
+		icon = GFX_focus_TUR_the_montreux_convention
 
 		x = -1
 		y = 1
@@ -13679,7 +13707,7 @@ focus_tree = {
 
 	focus = {
 		id = TUR_a_new_barrier #War against Syria
-		icon = greater_turkey
+		icon = GFX_focus_TUR_misak_i_milli
 
 		x = 0
 		y = 2
@@ -13738,7 +13766,7 @@ focus_tree = {
 
 	focus = {
 		id = TUR_zero_problems_policy
-		icon = reconfigure_turkish_foreign_policy
+		icon = GFX_focus_TUR_reconfigure_turkish_foreign_policy
 
 		x = 0
 		y = 1
@@ -14073,7 +14101,7 @@ focus_tree = {
 
 	focus = {
 		id = TUR_tighten_kurdish_restrictions
-		icon = attack_kurdistan2
+		icon = GFX_focus_generic_attack_kurdistan
 
 		x = -3
 		y = 3
@@ -15520,7 +15548,7 @@ focus_tree = {
 
 	focus = {
 		id = TUR_gulenist_schools
-		icon = ITA_focus_ius_scholae
+		icon = ITA_Focus_Ius_Scholae
 
 		x = -2
 		y = 1
@@ -15762,7 +15790,7 @@ focus_tree = {
 
 	focus = {
 		id = TUR_kimse_yok_mu
-		icon = support_democracy
+		icon = GFX_goal_support_democracy
 
 		x = 2
 		y = 2
@@ -15966,7 +15994,7 @@ focus_tree = {
 
 	focus = {
 		id = TUR_imams_in_office
-		icon = union_negotiations
+		icon = GFX_focus_GER_party_chancellor_bormann
 
 		x = -3
 		y = 2
@@ -16576,7 +16604,7 @@ focus_tree = {
 
 	focus = {
 		id = TUR_crackdown_kurdish_resistance
-		icon = turanist_ambition
+		icon = GFX_focus_TUR_turanist_ambition
 
 		x = 0
 		y = 2
@@ -16721,7 +16749,7 @@ focus_tree = {
 
 	focus = {
 		id = TUR_end_of_elections
-		icon = anti_democracy3
+		icon = GFX_focus_usa_voter_registration_act
 
 		x = -4
 		y = 2
@@ -17006,7 +17034,7 @@ focus_tree = {
 
 	focus = {
 		id = TUR_ottoman_politics
-		icon = ottoman_emblem
+		icon = GFX_focus_TUR_pivot_to_the_past
 
 		x = 4
 		y = 2
@@ -17301,7 +17329,7 @@ focus_tree = {
 
 	focus = {
 		id = TUR_the_threat_abroad
-		icon = colonial_crackdown
+		icon = GFX_focus_eng_move_to_secure_the_dominions
 
 		x = 0
 		y = 4
@@ -17344,7 +17372,7 @@ focus_tree = {
 
 	focus = {
 		id = TUR_balkan_pests
-		icon = reform_the_balkan_pact
+		icon = GFX_focus_TUR_reform_the_balkan_pact
 
 		x = 2
 		y = 5
@@ -17396,7 +17424,7 @@ focus_tree = {
 
 	focus = {
 		id = TUR_campaign_against_athens
-		icon = attack_bulgaria2
+		icon = GFX_focus_generic_attack_bulgaria
 
 		x = 3
 		y = 6
@@ -18024,7 +18052,7 @@ focus_tree = {
 
 	focus = {
 		id = TUR_military_conglomorates
-		icon = focus_generic_military_dictatorship
+		icon = GFX_focus_generic_military_dictatorship
 
 		x = 3
 		y = 2
@@ -18426,7 +18454,7 @@ focus_tree = {
 
 	focus = {
 		id = TUR_end_of_organized_crime
-		icon = focus_generic_court
+		icon = GFX_focus_generic_court
 
 		x = -1
 		y = 1
@@ -18928,7 +18956,7 @@ focus_tree = {
 
 	focus = {
 		id = TUR_start_global_campaign
-		icon = focus_spr_anarchism_knows_no_borders
+		icon = GFX_focus_spr_anarchism_knows_no_borders
 
 		x = 0
 		y = 2
@@ -19758,13 +19786,11 @@ focus_tree = {
 			log = "[GetDateText]: [Root.GetName]: Focus TUR_sports_diplomacy_brazil"
 			set_temp_variable = { treasury_change = -3.50 }
 			modify_treasury_effect = yes
-			PAK = {
-				883 = {
-					add_building_construction = {
-						type = infrastructure
-						level = 1
-						instant_build = yes
-					}
+			883 = {
+				add_building_construction = {
+					type = infrastructure
+					level = 1
+					instant_build = yes
 				}
 			}
 			set_temp_variable = { percent_change = 4 }
@@ -20374,7 +20400,7 @@ focus_tree = {
 
 	focus = {
 		id = TUR_alevi_political_shift
-		icon = the_sun_language_theory
+		icon = GFX_focus_TUR_the_sun_language_theory
 
 		x = -2
 		y = 1
@@ -20979,7 +21005,7 @@ focus_tree = {
 
 	focus = {
 		id = TUR_one_banner_one_people
-		icon = support_the_left_right
+		icon = GFX_focus_generic_support_the_left_right
 
 		x = 2
 		y = 2
@@ -21076,7 +21102,7 @@ focus_tree = {
 
 	focus = {
 		id = TUR_crack_down_shiism
-		icon = colonial_crackdown
+		icon = GFX_focus_eng_move_to_secure_the_dominions
 
 		x = -2
 		y = 3

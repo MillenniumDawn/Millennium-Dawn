@@ -40,6 +40,7 @@ from shared_utils import (
     find_unquoted_brace_close,
     first_flat_match,
     get_staged_files,
+    iter_statement_ops,
     iter_statements,
     strip_comments,
     strip_inline_comment,
@@ -58,6 +59,7 @@ from validator_common import (
     idea_money_modifiers,
     iter_idea_bodies,
     lowering_treasury_checks,
+    mark_running_expense_ideas,
     run_validator_main,
     script_commits_money,
     should_skip_file,
@@ -428,6 +430,9 @@ def load_cost_lookups(validator: BaseValidator) -> CostLookups:
         bodies = _effect_bodies(validator)
         idea_texts = list(_mod_texts(validator, "common/ideas/**/*.txt"))
         ideas = idea_money_modifiers(idea_texts)
+        mark_running_expense_ideas(
+            ideas, _mod_texts(validator, "common/scripted_effects/**/*.txt")
+        )
         callbacks = idea_callbacks(idea_texts)
         effects = _costly_effects(bodies)
         commitments = money_commitment_effects(bodies, ideas)
@@ -1217,6 +1222,71 @@ def _extract_untriggered_duplicate_option_names(
         (message, filename, line)
         for message, line in find_untriggered_duplicate_option_names(text)
     ]
+
+
+def _news_option_tag_tests(option: str) -> list[tuple[str, str, bool]] | None:
+    """Read a conjunction of literal tag requirements and NOT exclusions."""
+    triggers = [block for key, _, block in iter_statements(option) if key == "trigger"]
+    if not triggers:
+        return []
+    if len(triggers) != 1 or triggers[0] is None:
+        return None
+
+    tests = []
+    for field, op, tag, block in iter_statement_ops(triggers[0]):
+        required = field != "NOT"
+        if not required and op == "=" and block is not None:
+            atoms = list(iter_statement_ops(block))
+            if len(atoms) != 1:
+                return None
+            field, op, tag, block = atoms[0]
+        if (
+            field not in {"tag", "original_tag"}
+            or op != "="
+            or block is not None
+            or not tag
+            or not re.fullmatch(r"[A-Z0-9]{3}", tag)
+        ):
+            return None
+        tests.append((field, tag, required))
+    return tests
+
+
+def find_news_option_coverage_issues(body: str) -> list[tuple[str, int]]:
+    """(receiver group, option count) for unrestricted, literal-tag news broadcasts."""
+    fields = list(iter_statements(strip_comments(body)))
+    if ("major", "yes", None) not in fields or any(
+        key in {"trigger", "show_major"} or (key == "hidden" and value == "yes")
+        for key, value, _ in fields
+    ):
+        return []
+
+    options = []
+    for key, _, option in fields:
+        if key != "option" or option is None:
+            continue
+        tests = _news_option_tag_tests(option)
+        if tests is None:
+            return []
+        options.append(tests)
+
+    identities = {field for tests in options for field, _, _ in tests}
+    if len(identities) > 1:
+        return []
+    field = next(iter(identities), "")
+    tags = sorted({tag for tests in options for _, tag, _ in tests})
+    results = []
+    for receiver in [*tags, None]:
+        count = sum(
+            all((receiver == tag) == required for _, tag, required in tests)
+            for tests in options
+        )
+        if count != 1:
+            group = "all other recipients" if tags else "all recipients"
+            if receiver is not None:
+                group = f"{field} = {receiver}"
+            results.append((group, count))
+    return results
 
 
 def find_option_logs_without_effects(text: str) -> List[Tuple[str, int]]:
@@ -4442,6 +4512,28 @@ class Validator(BaseValidator):
             category="event-option-duplicate-name",
         )
 
+    def validate_news_option_coverage(self):
+        """Report gaps and overlaps in literal-tag news option splits."""
+        self._log_section("Checking news option coverage...")
+        meta, _ = self._get_event_metadata()
+        results = [
+            (
+                f"{ev['id'] or 'unknown'}: {group} can see {count} options; expected exactly one",
+                ev["path"],
+                ev["line"],
+            )
+            for ev in meta
+            if ev["type"] == "news_event" and ev["is_major"]
+            for group, count in find_news_option_coverage_issues(ev["body"])
+        ]
+        self._report(
+            results,
+            "✓ No gaps or overlaps found in literal-tag news option splits",
+            "News broadcasts with a missing or overlapping option:",
+            Severity.WARNING,
+            category="news-option-coverage",
+        )
+
     def _option_cost_weight_rows(
         self,
     ) -> Optional[Tuple[List[Tuple[str, str, int]], List[Tuple[str, str, int]]]]:
@@ -4570,6 +4662,7 @@ class Validator(BaseValidator):
         self.validate_option_log_without_effect()
         self.validate_option_log_id()
         self.validate_duplicate_option_names()
+        self.validate_news_option_coverage()
         self.validate_corruption_pp_cost()
         self.validate_ai_chance_ignores_cost()
         self.validate_unneeded_treasury_checks()
