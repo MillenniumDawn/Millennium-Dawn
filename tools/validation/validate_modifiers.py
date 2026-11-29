@@ -1332,7 +1332,7 @@ class Validator(BaseValidator):
                 f"source, past the {_cap_text(row, key, value)} cap; verify the balance and "
                 "decimal placement"
             )
-            if "exceptions" in row:
+            if "exceptions" in row and row.get("show_exception_hint", True):
                 message += (
                     f". If intentional, add '{owner}::{key}' with a reason to "
                     f"validation_config.json {row['exceptions']}"
@@ -1405,7 +1405,7 @@ class Validator(BaseValidator):
                     f"{change * 100:+g}% from one source, past the "
                     f"{_cap_text(row, key, change)} cap; verify the balance"
                 )
-                if exceptions:
+                if exceptions and row.get("show_exception_hint", True):
                     message += (
                         f". If intentional, add '{exception_key}' with a reason to "
                         f"validation_config.json {exceptions}"
