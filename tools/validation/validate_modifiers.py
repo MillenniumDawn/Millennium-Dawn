@@ -27,6 +27,7 @@ from shared_utils import (
 from validator_common import (
     BaseValidator,
     FileOpener,
+    Issue,
     Severity,
     run_validator_main,
     should_skip_file,
@@ -786,6 +787,19 @@ def _scan_grants(text: str) -> Tuple[List[str], List[str]]:
     return timed, permanent
 
 
+def _scan_dynamic_modifier_grants(text: str) -> List[str]:
+    """Every dynamic modifier name an `add_dynamic_modifier` block grants.
+
+    Only a grant makes a definition do anything: `has_dynamic_modifier` and
+    `remove_dynamic_modifier` read or clear one that something else added.
+    """
+    granted: List[str] = []
+    for match in _TIMED_GRANT_RE.finditer(blank_quoted_strings(blank_comments(text))):
+        if match.group("kind") == "add_dynamic_modifier":
+            granted.extend(_GRANT_NAME_RE.findall(match.group("body")))
+    return granted
+
+
 def _direct_depth(rel: str) -> int:
     """Block depth at which a file's modifier keys sit directly under their owner."""
     path = rel.replace("\\", "/")
@@ -1007,6 +1021,7 @@ class Validator(BaseValidator):
 
     def __init__(self, *args, **kwargs):
         self.unbalanced_modifiers = kwargs.pop("unbalanced_modifiers", False)
+        self.unused_dynamic_modifiers = kwargs.pop("unused_dynamic_modifiers", True)
         self._cap_rows = [
             row
             for row in [*(kwargs.pop("modifier_cap", None) or []), *_CAP_ROWS]
@@ -1341,6 +1356,67 @@ class Validator(BaseValidator):
                     directions[key] = color_type == "good"
         return directions
 
+    def validate_unused_dynamic_modifiers(self):
+        """Warn on definitions in common/dynamic_modifiers that nothing grants.
+
+        In staged mode only definitions in a staged file are reported; the
+        repo-wide list is a full-run audit, not pre-commit feedback.
+        """
+        self._log_section("Checking for unused dynamic modifiers...")
+        definitions: Dict[str, Tuple[str, int]] = {}
+        for _filepath, rel, text in self._iter_dynamic_modifier_files():
+            blocks = _extract_top_level_definition_blocks(text)
+            for key, name_line, _body_line, _body in blocks:
+                definitions.setdefault(key, (rel, name_line))
+        if not definitions:
+            self.log("  No dynamic modifiers to check.")
+            return
+
+        granted: Set[str] = set()
+        for filepath in self._collect_files(self._GRANT_PATTERNS, ignore_staged=True):
+            text = FileOpener.open_text_file(
+                filepath, lowercase=False, strip_comments_flag=False
+            )
+            if not text:
+                continue
+            granted.update(
+                disk_cache.per_file_cached_by_content(
+                    self.mod_path,
+                    "modifiers.dynamic_grants",
+                    filepath,
+                    text,
+                    partial(_scan_dynamic_modifier_grants, text),
+                )
+            )
+        self.log(
+            f"  {len(definitions)} dynamic modifiers defined, "
+            f"{len(granted)} granted somewhere"
+        )
+
+        findings: List[Issue] = []
+        for name in sorted(definitions):
+            if name in granted:
+                continue
+            rel, line = definitions[name]
+            findings.append(
+                Issue(
+                    severity=Severity.WARNING,
+                    category="unused-dynamic-modifier",
+                    message=f"'{name}' is defined but never granted by "
+                    "add_dynamic_modifier",
+                    file=rel,
+                    line=line,
+                )
+            )
+
+        self._report(
+            findings,
+            "No unused dynamic modifiers",
+            "Dynamic modifiers defined but never granted:",
+            severity=Severity.WARNING,
+            category="unused-dynamic-modifier",
+        )
+
     def validate_modifier_caps(self):
         """Warn on one literal or variable-fed modifier value past its row's cap.
 
@@ -1566,6 +1642,12 @@ class Validator(BaseValidator):
         self.validate_dynamic_modifier_name_loc()
         self.validate_redundant_enable_gates()
         self.validate_dynamic_modifier_enable_blocks()
+        if self.unused_dynamic_modifiers:
+            self.validate_unused_dynamic_modifiers()
+        else:
+            self._log_section(
+                "Skipping unused dynamic modifier check (--no-unused-dynamic-modifiers)"
+            )
         self.validate_modifier_caps()
         self.validate_unbalanced_modifiers()
         self.validate_history_inflation_hard_cap()
@@ -1580,6 +1662,15 @@ def _add_extra_args(parser):
         "(issue #4370): the opt_in rows in validation_config.json "
         "modifier_caps and game-start policy rate over 30 "
         "(off by default until the backlog is triaged)",
+    )
+    parser.add_argument(
+        "--unused-dynamic-modifiers",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        dest="unused_dynamic_modifiers",
+        help="Flag dynamic modifiers defined but never granted by "
+        "add_dynamic_modifier (enabled by default; use "
+        "--no-unused-dynamic-modifiers to disable)",
     )
     parser.add_argument(
         "--modifier-cap",

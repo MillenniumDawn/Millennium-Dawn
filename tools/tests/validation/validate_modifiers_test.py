@@ -6,6 +6,7 @@ is the only guard against typo'd modifiers in ideas/focuses/decisions.
 
 import pytest
 from shared.paths import REPO_ROOT
+from shared.suite import write_under as _write
 from validate_modifiers import (
     _DOC_REL_PATH,
     Validator,
@@ -432,9 +433,87 @@ def test_full_run_covers_every_check(tmp_path):
     assert categories == {
         "unknown-modifier",
         "dynamic-modifier-name-loc",
+        "unused-dynamic-modifier",
         "redundant-enable-gate",
         "dynamic-modifier-enable-block",
     }
+
+
+_DEFINITIONS = (
+    "granted_modifier = {\n\tenable = { always = yes }\n}\n"
+    "dead_modifier = {\n\tenable = { always = yes }\n}\n"
+    "read_only_modifier = {\n\tenable = { always = yes }\n}\n"
+)
+
+
+def _write_definitions(tmp_path, name="test.txt", body=_DEFINITIONS):
+    return _write(tmp_path, f"common/dynamic_modifiers/{name}", body)
+
+
+def _unused_names(validator):
+    return [
+        issue.message.split("'")[1]
+        for issue in validator._issues
+        if issue.category == "unused-dynamic-modifier"
+    ]
+
+
+def test_unused_dynamic_modifiers_reports_only_ungranted(tmp_path):
+    _write_definitions(tmp_path)
+    _write(
+        tmp_path,
+        "common/national_focus/test.txt",
+        "focus = {\n\tcompletion_reward = {\n"
+        "\t\tadd_dynamic_modifier = { modifier = granted_modifier }\n"
+        "\t\thas_dynamic_modifier = { modifier = read_only_modifier }\n"
+        "\t\tremove_dynamic_modifier = { modifier = read_only_modifier }\n"
+        "\t}\n}\n",
+    )
+
+    validator = Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
+    validator.validate_unused_dynamic_modifiers()
+
+    assert _unused_names(validator) == ["dead_modifier", "read_only_modifier"]
+    issues = [i for i in validator._issues if i.category == "unused-dynamic-modifier"]
+    assert [i.file for i in issues] == [
+        "common/dynamic_modifiers/test.txt",
+        "common/dynamic_modifiers/test.txt",
+    ]
+    assert [i.line for i in issues] == [4, 7]
+    assert all(i.severity == Severity.WARNING for i in issues)
+
+
+def test_unused_dynamic_modifiers_can_be_disabled(tmp_path):
+    _write_definitions(tmp_path)
+    validator = Validator(
+        mod_path=str(tmp_path),
+        use_colors=False,
+        workers=1,
+        unused_dynamic_modifiers=False,
+    )
+    validator.run_validations()
+    assert _unused_names(validator) == []
+
+
+def test_unused_dynamic_modifiers_staged_only_reports_staged_definitions(tmp_path):
+    _write_definitions(tmp_path)
+    _write_definitions(
+        tmp_path,
+        "other.txt",
+        "other_dead_modifier = {\n\tenable = { always = yes }\n}\n",
+    )
+    validator = Validator(
+        mod_path=str(tmp_path), staged_only=True, use_colors=False, workers=1
+    )
+    validator.staged_files = [
+        str(tmp_path / "common" / "dynamic_modifiers" / "test.txt")
+    ]
+    validator.validate_unused_dynamic_modifiers()
+    assert _unused_names(validator) == [
+        "dead_modifier",
+        "granted_modifier",
+        "read_only_modifier",
+    ]
 
 
 # Tooltips render the bare modifier name, so a _TT key alone shows the token.
