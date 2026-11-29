@@ -1032,11 +1032,24 @@ country_event = {
 		}
 
 		set_temp_variable = { influence_defense_modifier = 1 }
-		add_to_temp_variable = { influence_defense_modifier = modifier@foreign_influence_defense_modifier }
+		subtract_from_temp_variable = { influence_defense_modifier = modifier@foreign_influence_defense_modifier }
 		FROM = {
 			add_to_temp_variable = { influence_defense_modifier = modifier@foreign_influence_modifier }
 			add_to_temp_variable = { influence_defense_modifier = modifier@influence_coup_modifier }
+
+			# Infiltrated services back the coup, at the same 0.15 per token the coup operation gives its revolters
+			if = { limit = { has_operation_token = { tag = ROOT token = token_army } }
+				add_to_temp_variable = { influence_defense_modifier = 0.15 }
+			}
+			if = { limit = { has_operation_token = { tag = ROOT token = token_navy } }
+				add_to_temp_variable = { influence_defense_modifier = 0.15 }
+			}
+			if = { limit = { has_operation_token = { tag = ROOT token = token_airforce } }
+				add_to_temp_variable = { influence_defense_modifier = 0.15 }
+			}
 		}
+		# Stacked defense can pass 100%, and a negative weight would break the outcome roll
+		clamp_temp_variable = { var = influence_defense_modifier min = 0 }
 		multiply_variable = { success_factor_biggest = influence_defense_modifier }
 
 		### Chance of civil war ###
@@ -1086,6 +1099,20 @@ country_event = {
 		multiply_temp_variable = { civil_war_influence_multiplier = 0.01 }
 		multiply_variable = { civil_war_factor = civil_war_influence_multiplier }
 
+		# Keep the briefing and the roll together even if another country plans a coup here.
+		set_variable = { influence_coup_party@FROM = influence_coup_party }
+		set_temp_variable = { total_weight = { value = success_factor_biggest add = fail_factor_biggest add = civil_war_factor } }
+		if = {
+			limit = { check_variable = { total_weight > 0 } }
+			set_variable = { influence_coup_success_pct@FROM = { value = success_factor_biggest multiply = 100 divide = total_weight } }
+			set_variable = { influence_coup_discovery_pct@FROM = { value = fail_factor_biggest multiply = 100 divide = total_weight } }
+			set_variable = { influence_coup_civil_war_pct@FROM = { value = civil_war_factor multiply = 100 divide = total_weight } }
+		}
+		else = {
+			set_variable = { influence_coup_success_pct@FROM = 0 }
+			set_variable = { influence_coup_discovery_pct@FROM = 100 }
+			set_variable = { influence_coup_civil_war_pct@FROM = 0 }
+		}
 		FROM = { country_event = influence.5 }
 	}
 }
@@ -1108,13 +1135,12 @@ country_event = {
 
 		random_list = {
 			#success
-			var:FROM.success_factor_biggest = {
+			var:FROM.influence_coup_success_pct@ROOT = {
 				custom_effect_tooltip = influence_coup_largest_success_TT
-				#add tooltip
 
 				FROM = {
 					hidden_effect = {
-						set_temp_variable = { rul_party_temp = influence_coup_party }
+						set_temp_variable = { rul_party_temp = influence_coup_party@ROOT }
 						set_temp_variable = { disable_elections = 1 }
 						change_ruling_party_effect = yes
 						set_temp_variable = { outlook_party_index = rul_party_temp }
@@ -1178,7 +1204,7 @@ country_event = {
 				}
 			}
 			#discovered
-			var:FROM.fail_factor_biggest = {
+			var:FROM.influence_coup_discovery_pct@ROOT = {
 				custom_effect_tooltip = influence_coup_largest_discovered_TT
 				FROM = {
 					add_opinion_modifier = { target = ROOT modifier = failed_coup }
@@ -1197,7 +1223,7 @@ country_event = {
 				}
 			}
 			#civil_war
-			var:FROM.civil_war_factor = {
+			var:FROM.influence_coup_civil_war_pct@ROOT = {
 
 				FROM = {
 					#kill player influence
@@ -1238,6 +1264,7 @@ country_event = {
 						start_civil_war = {
 							ideology = democratic
 							size = 0.5
+							save_event_target_as = influence_coup_revolter
 						}
 						#first setup some things for original tag
 						hidden_effect = {
@@ -1250,12 +1277,7 @@ country_event = {
 						update_majority_threshold = yes
 
 					}
-					random_other_country = {
-						limit = {
-							original_tag = FROM
-							has_government = democratic
-						}
-
+					event_target:influence_coup_revolter = {
 						start_politics_input = yes
 
 						#New TAG so need to set some generic politics
@@ -1292,6 +1314,7 @@ country_event = {
 						start_civil_war = {
 							ideology = communism
 							size = 0.5
+							save_event_target_as = influence_coup_revolter
 						}
 						#first setup some things for original tag
 						hidden_effect = {
@@ -1304,12 +1327,7 @@ country_event = {
 						update_majority_threshold = yes
 
 					}
-					random_other_country = {
-						limit = {
-							original_tag = FROM
-							has_government = communism
-						}
-
+					event_target:influence_coup_revolter = {
 						start_politics_input = yes
 						#New TAG so need to set some generic politics
 						set_popularities = {
@@ -1344,6 +1362,7 @@ country_event = {
 						start_civil_war = {
 							ideology = fascism
 							size = 0.5
+							save_event_target_as = influence_coup_revolter
 						}
 						#first setup some things for original tag
 						hidden_effect = {
@@ -1355,11 +1374,7 @@ country_event = {
 						recalculate_party = yes
 						update_majority_threshold = yes
 					}
-					random_other_country = {
-						limit = {
-							original_tag = FROM
-							has_government = fascism
-						}
+					event_target:influence_coup_revolter = {
 						start_politics_input = yes
 						#New TAG so need to set some generic politics
 						set_popularities = {
@@ -1395,6 +1410,7 @@ country_event = {
 						start_civil_war = {
 							ideology = neutrality
 							size = 0.5
+							save_event_target_as = influence_coup_revolter
 						}
 						#first setup some things for original tag
 						hidden_effect = {
@@ -1407,12 +1423,7 @@ country_event = {
 						update_majority_threshold = yes
 
 					}
-					random_other_country = {
-						limit = {
-							original_tag = FROM
-							has_government = neutrality
-						}
-
+					event_target:influence_coup_revolter = {
 						start_politics_input = yes
 
 						#New TAG so need to set some generic politics
@@ -1449,6 +1460,7 @@ country_event = {
 						start_civil_war = {
 							ideology = nationalist
 							size = 0.5
+							save_event_target_as = influence_coup_revolter
 						}
 						#first setup some things for original tag
 						hidden_effect = {
@@ -1460,12 +1472,7 @@ country_event = {
 						recalculate_party = yes
 						update_majority_threshold = yes
 					}
-					random_other_country = {
-						limit = {
-							original_tag = FROM
-							has_government = nationalist
-						}
-
+					event_target:influence_coup_revolter = {
 						start_politics_input = yes
 
 						#New TAG so need to set some generic politics
@@ -1544,7 +1551,7 @@ country_event = {
 	option = {
 		name = influence.5.c
 		log = "[GetDateText]: [This.GetName]: influence.5.c executed"
-		FROM = { clear_variable = influence_coup_party }
+		FROM = { clear_variable = influence_coup_party@ROOT }
 	}
 
 	option = {
