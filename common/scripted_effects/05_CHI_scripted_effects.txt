@@ -1025,7 +1025,7 @@ CHI_bri_grant_project_reward = {
 CHI_bri_credit_presence = {
 	add_to_variable = { var = CHI_bri_global_presence value = bri_presence_amount }
 	CHI_bri_recalc_presence = yes
-	FROM = { add_to_variable = { var = bri_presence_given value = PREV.bri_presence_amount } }
+	FROM = { add_to_variable = { var = bri_presence_given value = bri_presence_amount } }
 }
 CHI_bri_advance_named_project = {
 	if = {
@@ -2005,7 +2005,7 @@ CHI_bri_issue_loan = {
 			limit = { check_variable = { bri_found_index > -1 } }
 			add_to_variable = { var = CHI_bri_loan_principal^bri_found_index value = bri_loan_amount }
 			set_temp_variable = { bri_existing_rate = CHI_bri_loan_rate^bri_found_index }
-			PREV = { set_variable = { bri_loan_rate = PREV.bri_existing_rate } }
+			PREV = { set_variable = { bri_loan_rate = bri_existing_rate } }
 		}
 		else = {
 			add_to_array = { CHI_bri_debtors = bri_debtor_id }
@@ -2058,13 +2058,13 @@ CHI_bri_process_loans = {
 					}
 					if = {
 						limit = {
-							check_variable = { var = treasury value = ROOT.bri_amortisation compare = greater_than_or_equals }
+							check_variable = { var = treasury value = bri_amortisation compare = greater_than_or_equals }
 							NOT = { has_active_mission = bankruptcy_incoming_collapse }
 						}
-						set_variable = { bri_loan_payment = ROOT.bri_interest }
-						set_temp_variable = { treasury_change = { value = ROOT.bri_amortisation multiply = -1 } }
+						set_variable = { bri_loan_payment = bri_interest }
+						set_temp_variable = { treasury_change = { value = bri_amortisation multiply = -1 } }
 						modify_treasury_effect = yes
-						subtract_from_variable = { var = bri_debt_owed_to_china value = ROOT.bri_amortisation }
+						subtract_from_variable = { var = bri_debt_owed_to_china value = bri_amortisation }
 						clamp_variable = { var = bri_debt_owed_to_china min = 0 }
 						ROOT = {
 							subtract_from_variable = { var = CHI_bri_loan_principal^i value = bri_amortisation }
@@ -2138,10 +2138,10 @@ CHI_bri_reduce_loan = {
 			CHI_bri_find_debtor_index = yes
 			if = {
 				limit = { check_variable = { bri_found_index > -1 } }
-				subtract_from_variable = { var = CHI_bri_loan_principal^bri_found_index value = PREV.bri_debt_reduction }
+				subtract_from_variable = { var = CHI_bri_loan_principal^bri_found_index value = bri_debt_reduction }
 				clamp_variable = { var = CHI_bri_loan_principal^bri_found_index min = 0 }
 				set_temp_variable = { bri_remaining_principal = CHI_bri_loan_principal^bri_found_index }
-				PREV = { set_variable = { bri_debt_owed_to_china = PREV.bri_remaining_principal } }
+				PREV = { set_variable = { bri_debt_owed_to_china = bri_remaining_principal } }
 				if = {
 					limit = { check_variable = { bri_remaining_principal < 0.01 } }
 					CHI_bri_cleanup_loans = yes
