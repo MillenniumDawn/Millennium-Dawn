@@ -577,6 +577,12 @@ never resolved are only counted per bundle in the footer. `--json` gives the sam
 Exit code 1 means a test's fail rate is above its acceptable rate. Exit code 0 means none
 is. Exit code 2 means a usage error, an unreadable file, or no reports found.
 
+Reports land in `logs/tests/` of the user folder the game ran with. A headless launcher
+that gives the game a temporary profile must copy that folder out, or the report is lost.
+hlab is one such launcher, a personal HOI4 headless client suite; ask Bird for it. Its
+`--game-rule`, `--startup-effect`, `--log-effect`, and `matrix` runs use a temporary
+profile and keep no test report.
+
 ### Generators (`generators/`)
 
 Content generation tools.
