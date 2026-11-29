@@ -34,7 +34,8 @@ tag first: `--kind` takes several values and would swallow a tag after it.
 ## Use with another runner
 
 Any runner that wraps a log-effect file as `on_monthly_<TAG> = { effect = { ... } }`
-can take a probe file as is. With hlab:
+can take a probe file as is. For example, with hlab, a personal HOI4 headless client
+suite (ask Bird for it):
 
 ```
 hlab hoi4 run --log-effect tools/analysis/hoi4_probes/country_stats.txt --log-every year

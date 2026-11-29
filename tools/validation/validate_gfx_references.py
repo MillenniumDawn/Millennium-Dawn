@@ -2069,26 +2069,6 @@ class Validator(BaseValidator):
             category="unused-sprite",
         )
 
-    def _graphic_db_files(self) -> List[str]:
-        files = list_files(
-            os.path.join(
-                self.mod_path,
-                "gfx",
-                "interface",
-                "equipmentdesigner",
-                "graphic_db",
-            ),
-            recursive=False,
-        )
-        if not self.staged_only:
-            return files
-        # join() leaves an absolute staged path as it is.
-        staged = {
-            os.path.abspath(os.path.join(self.mod_path, f))
-            for f in self.staged_files or []
-        }
-        return [f for f in files if os.path.abspath(f) in staged]
-
     def _check_raw_icon_paths(self) -> None:
         self._log_section("Checking for raw texture paths in unit icons")
         variant_files = self._collect_files(
@@ -2103,7 +2083,7 @@ class Validator(BaseValidator):
             ),
             (
                 _parse_raw_graphic_db_icons,
-                self._graphic_db_files(),
+                self.graphic_db_files(),
                 "graphic_db icons entry",
                 "graphic_db icons blocks",
             ),
