@@ -810,22 +810,22 @@ def _is_cost_style(key: str) -> bool:
     )
 
 
-def _counted_cap(row: Dict[str, Any], key: str, value: float) -> Optional[float]:
-    """The cap value counts against, or None when the row ignores its direction."""
-    bonus = value < 0 if _is_cost_style(key) else value > 0
+def _exceeded_cap(
+    row: Dict[str, Any], key: str, value: float, bad_when_positive: Set[str]
+) -> Optional[float]:
+    """Return the exceeded cap for this direction, if any."""
+    negative_is_bonus = key in bad_when_positive or _is_cost_style(key)
+    bonus = value < 0 if negative_is_bonus else value > 0
     if bonus:
-        return row.get("bonus_cap", row["cap"])
-    return row["cap"] if row["direction"] == "either" else None
+        cap = row.get("bonus_cap", row["cap"])
+    elif row["direction"] == "either":
+        cap = row["cap"]
+    else:
+        return None
+    return cap if abs(value) > cap else None
 
 
-def _past_cap(row: Dict[str, Any], key: str, value: float) -> bool:
-    cap = _counted_cap(row, key, value)
-    return cap is not None and abs(value) > cap
-
-
-def _cap_text(row: Dict[str, Any], key: str, value: float) -> str:
-    cap = _counted_cap(row, key, value)
-    assert cap is not None, "cannot format a cap for an uncapped direction"
+def _cap_text(row: Dict[str, Any], value: float, cap: float) -> str:
     if row["direction"] == "either" and "bonus_cap" not in row:
         return f"±{cap * 100:g}%"
     return f"{'-' if value < 0 else '+'}{cap * 100:g}%"
@@ -1271,9 +1271,10 @@ class Validator(BaseValidator):
             permanent.update(file_permanent)
         return timed - permanent
 
-    def _number_typed_keys(self) -> Set[str]:
-        """Modifiers defined with value_type = number."""
+    def _modifier_definition_traits(self) -> Tuple[Set[str], Set[str]]:
+        """Return keys with flat numeric values and keys with penalties when positive."""
         number_keys = set()
+        bad_when_positive = set()
         for filepath in self._collect_files(
             self._DEFINITION_PATTERNS, ignore_staged=True
         ):
@@ -1285,7 +1286,9 @@ class Validator(BaseValidator):
             for key, _nl, _bl, body in _extract_top_level_definition_blocks(content):
                 if re.search(r"\bvalue_type\s*=\s*number\b", body):
                     number_keys.add(key)
-        return number_keys
+                if re.search(r"\bcolor_type\s*=\s*bad\b", body):
+                    bad_when_positive.add(key)
+        return number_keys, bad_when_positive
 
     def _cap_row(self, key: str, number_keys: Set[str]) -> Optional[Dict[str, Any]]:
         """The first active row covering key; None for a skip row or no row."""
@@ -1302,7 +1305,7 @@ class Validator(BaseValidator):
         Rows come from validation_config.json modifier_caps, after any --modifier-cap rows.
         """
         self._log_section("Checking modifier values against their caps...")
-        number_keys = self._number_typed_keys()
+        number_keys, bad_when_positive = self._modifier_definition_traits()
         rows: Dict[str, Optional[Dict[str, Any]]] = {}
 
         def row_for(key):
@@ -1315,21 +1318,24 @@ class Validator(BaseValidator):
             "modifiers.owned", _scan_owned_numeric_modifiers
         ):
             row = row_for(key)
-            if row is None or not _past_cap(row, key, value):
+            if row is None:
+                continue
+            cap = _exceeded_cap(row, key, value, bad_when_positive)
+            if cap is None:
                 continue
             if f"{owner}::{key}" in _CAP_EXCEPTIONS.get(row.get("exceptions", ""), ()):
                 continue
-            hits.append((row, key, value, rel, line, owner))
+            hits.append((row, key, value, rel, line, owner, cap))
 
         results: Dict[str, List[Tuple[str, str, int]]] = {}
         needs_grants = any(not row.get("timed") for row, *_rest in hits)
         timed_only = self._timed_only_owners() if needs_grants else set()
-        for row, key, value, rel, line, owner in hits:
+        for row, key, value, rel, line, owner, cap in hits:
             if owner in timed_only and not row.get("timed"):
                 continue
             message = (
                 f"'{owner}': {key} = {value:g} is a {value * 100:+g}% change from one "
-                f"source, past the {_cap_text(row, key, value)} cap; verify the balance and "
+                f"source, past the {_cap_text(row, value, cap)} cap; verify the balance and "
                 "decimal placement"
             )
             if "exceptions" in row and row.get("show_exception_hint", True):
@@ -1338,7 +1344,9 @@ class Validator(BaseValidator):
                     f"validation_config.json {row['exceptions']}"
                 )
             results.setdefault(row["category"], []).append((message, rel, line))
-        for category, message, rel, line in self._variable_cap_hits(row_for):
+        for category, message, rel, line in self._variable_cap_hits(
+            row_for, bad_when_positive
+        ):
             results.setdefault(category, []).append((message, rel, line))
 
         categories = (row["category"] for row in self._cap_rows if not row.get("skip"))
@@ -1351,7 +1359,7 @@ class Validator(BaseValidator):
                 category=category,
             )
 
-    def _variable_cap_hits(self, row_for):
+    def _variable_cap_hits(self, row_for, bad_when_positive: Set[str]):
         """(category, message, rel, line) for literal changes to a variable a
         dynamic modifier reads, when the key's row has variables set."""
         bindings: Dict[str, Tuple[str, Dict[str, Any]]] = {}
@@ -1392,7 +1400,8 @@ class Validator(BaseValidator):
                     continue
                 key, row = bindings[var]
                 change = -value if effect == "subtract_from_variable" else value
-                if not _past_cap(row, key, change):
+                cap = _exceeded_cap(row, key, change, bad_when_positive)
+                if cap is None:
                     continue
                 exceptions = row.get("exceptions", "")
                 source = rel.replace(os.sep, "/")
@@ -1403,7 +1412,7 @@ class Validator(BaseValidator):
                 message = (
                     f"{effect} {var} = {value:g} {verb.format(key)} "
                     f"{change * 100:+g}% from one source, past the "
-                    f"{_cap_text(row, key, change)} cap; verify the balance"
+                    f"{_cap_text(row, change, cap)} cap; verify the balance"
                 )
                 if exceptions and row.get("show_exception_hint", True):
                     message += (

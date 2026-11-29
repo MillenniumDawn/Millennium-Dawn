@@ -745,6 +745,29 @@ def test_general_cap_exception_preserves_messages(tmp_path, monkeypatch):
     ]
 
 
+@pytest.mark.parametrize(
+    ("color_type", "value", "expected_caps"),
+    [("bad", "0.50", []), ("bad", "-0.50", ["-30%"]), ("good", "0.50", ["+30%"])],
+)
+def test_excessive_modifiers_respect_definition_direction(
+    tmp_path, color_type, value, expected_caps
+):
+    key = "project_time_modifier"
+    _write(
+        tmp_path,
+        "common/modifier_definitions/test.txt",
+        f"{key} = {{ # color_type = bad\n color_type = {color_type} value_type = percentage }}",
+    )
+    _write(tmp_path, "common/ideas/test.txt", _idea("test_idea", key, value))
+
+    validator = _validator(tmp_path, enabled=False)
+    validator.validate_modifier_caps()
+
+    assert [
+        issue.message.split("past the ")[1].split()[0] for issue in validator._issues
+    ] == expected_caps
+
+
 @pytest.mark.parametrize("spec", ["political_power_gain", "x=abc", "x=-1"])
 def test_cap_search_row_rejects_bad_specs(spec):
     with pytest.raises(argparse.ArgumentTypeError):

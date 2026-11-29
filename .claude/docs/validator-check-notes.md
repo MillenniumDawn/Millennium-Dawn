@@ -740,10 +740,11 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   `excessive-modifier-over-30-percent`, and the `--unbalanced-modifiers` rows
   `unbalanced-roi` and `unbalanced-productivity`. These are balance review prompts, not
   hard caps (Issues #6371, #6494, #4370).
-- A `bonus` row counts positive values, or negative ones for cost-style keys: keys
-  containing `cost`, starting with `expected_`, ending in `fuel_consumption_factor` or a
-  worker or workforce requirement suffix, or listed maluses such as `consumer_goods_factor`
-  and `tax_rate_change_multiplier_modifier`. An `either` row counts both directions; its
+- A `bonus` row counts positive values by default. It counts negative values for keys
+  defined with `color_type = bad` and cost-style keys. Cost-style keys contain `cost`,
+  start with `expected_`, end in `fuel_consumption_factor` or a worker or workforce
+  requirement suffix, or are listed maluses such as `consumer_goods_factor` and
+  `tax_rate_change_multiplier_modifier`. An `either` row counts both directions. Its
   `bonus_cap` sets the bonus side apart, so worker requirement cuts still warn past 30%
   while increases warn past 40%. The 30% row is `percent_only`: it skips keys
   defined with `value_type = number`, including flat renewable capacity and
