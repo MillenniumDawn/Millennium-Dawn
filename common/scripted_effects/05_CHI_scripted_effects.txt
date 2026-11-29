@@ -681,16 +681,12 @@ CHI_add_brokerage = {
 CHI_bri_unlock = {
 	add_to_variable = { CHI_bri_monthly_income_base = 8 }
 	add_to_variable = { CHI_bri_project_slots = 6 }
-	set_variable = { CHI_bri_project_cost = 40 }
 	set_variable = { CHI_bri_committed_projects = 0 }
 	set_variable = { CHI_bri_return_per_project = 4 }
 	set_variable = { CHI_bri_monthly_income_total = CHI_bri_monthly_income_base }
 
 	add_ideas = CHI_belt_and_road_initiative_idea
-	if = {
-		limit = { is_ai = yes }
-		set_country_flag = CHI_bri_auto_accept
-	}
+	set_country_flag = CHI_bri_auto_accept
 	CHI_bri_recalc_presence = yes
 	add_dynamic_modifier = { modifier = CHI_bri_presence_modifier }
 	CHI_bri_mark_dirty = yes
@@ -716,13 +712,19 @@ CHI_bri_mark_dirty = {
 	}
 }
 
+# Sets temp bri_project_price for the recipient in scope. CHI_bri_pool_covers_project uses the same formula.
+CHI_bri_calc_project_price = {
+	set_temp_variable = { bri_project_price = { value = gdp_total multiply = 0.08 clamp = { min = 4 max = 40 } } }
+}
+
 CHI_bri_request_project = {
 	set_country_flag = bri_pipeline_busy
 	unlock_decision_category_tooltip = CHI_BRI_project_missions
-	set_variable = { bri_project_cost_committed = CHI.CHI_bri_project_cost }
+	CHI_bri_calc_project_price = yes
+	set_variable = { bri_project_cost_committed = bri_project_price }
 	CHI = {
 		add_to_variable = { CHI_bri_committed_projects = 1 }
-		subtract_from_variable = { var = CHI_bri_treasury value = CHI_bri_project_cost }
+		subtract_from_variable = { var = CHI_bri_treasury value = bri_project_price }
 		clamp_variable = { var = CHI_bri_treasury min = 0 }
 		CHI_bri_mark_dirty = yes
 	}
@@ -742,8 +744,10 @@ CHI_bri_start_project = {
 		limit = { CHI_bri_reserved_application_is_valid = yes }
 		clr_country_flag = bri_pending_application
 
+		# Pay cash only when it leaves at least half the treasury.
+		set_temp_variable = { bri_cash_floor = { value = bri_project_cost_committed multiply = 2 } }
 		if = {
-			limit = { check_variable = { var = treasury value = bri_project_cost_committed compare = greater_than_or_equals } }
+			limit = { check_variable = { var = treasury value = bri_cash_floor compare = greater_than_or_equals } }
 			set_temp_variable = { treasury_change = bri_project_cost_committed }
 			multiply_temp_variable = { treasury_change = -1 }
 			modify_treasury_effect = yes
@@ -779,6 +783,11 @@ CHI_bri_complete_project = {
 			CHI_bri_advance_named_project = yes
 			CHI = { add_to_variable = { CHI_bri_completed_projects = 1 } }
 			CHI_bri_apply_partner_rank = yes
+			add_opinion_modifier = { target = CHI modifier = belt_and_road_initiative }
+			set_temp_variable = { percent_change = 3 }
+			set_temp_variable = { tag_index = CHI }
+			set_temp_variable = { influence_target = THIS }
+			change_influence_percentage = yes
 
 			CHI = {
 				set_temp_variable = { int_investment_change = CHI_bri_return_per_project }
@@ -1195,7 +1204,7 @@ CHI_bri_schedule_application = {
 	if = {
 		limit = {
 			check_variable = { CHI_bri_committed_projects < CHI_bri_project_slots }
-			check_variable = { var = CHI_bri_treasury value = CHI_bri_project_cost compare = greater_than_or_equals }
+			check_variable = { var = CHI_bri_treasury value = 4 compare = greater_than_or_equals }
 		}
 		random_scope_in_array = {
 			array = global.bri_eligible_countries
@@ -1208,6 +1217,8 @@ CHI_bri_schedule_application = {
 				NOT = { gdp_per_capita_greater_than_10 = yes }
 				NOT = { is_in_faction_with = USA }
 				NOT = { has_opinion = { target = CHI value < 0 } }
+				ai_has_high_deficit = no
+				CHI_bri_pool_covers_project = yes
 			}
 
 			clear_temp_array = bri_hostable_project_types
@@ -1231,9 +1242,16 @@ CHI_bri_schedule_application = {
 
 			if = {
 				limit = { check_variable = { bri_hostable_project_types^num > 0 } }
-				set_temp_variable = { bri_project_pick_max = { value = bri_hostable_project_types^num subtract = 1 } }
-				set_temp_variable_to_random = { var = bri_project_pick min = 0 max = bri_project_pick_max integer = yes }
-				set_variable = { bri_project_type = bri_hostable_project_types^bri_project_pick }
+				set_temp_variable = { bri_priority_type = CHI.CHI_bri_priority_type }
+				if = {
+					limit = { is_in_array = { array = bri_hostable_project_types value = bri_priority_type } }
+					set_variable = { bri_project_type = bri_priority_type }
+				}
+				else = {
+					set_temp_variable = { bri_project_pick_max = { value = bri_hostable_project_types^num subtract = 1 } }
+					set_temp_variable_to_random = { var = bri_project_pick min = 0 max = bri_project_pick_max integer = yes }
+					set_variable = { bri_project_type = bri_hostable_project_types^bri_project_pick }
+				}
 				set_country_flag = { flag = bri_ai_application_cooldown days = 540 value = 1 }
 				CHI_bri_request_project = yes
 			}
