@@ -212,34 +212,96 @@ raid_can_launch = {
 	}
 }
 
-# ROOT was struck by anyone, or FROM struck ROOT or one of its faction members first
+# In the last 90 days FROM struck ROOT, or struck ROOT, its faction, subjects or overlord first
 has_nuclear_retaliation_cause = {
-	OR = {
-		has_country_flag = has_been_nuked
-		FROM = { has_country_flag = nuclear_struck_first@ROOT }
+	FROM = {
+		OR = {
+			has_country_flag = nuclear_struck@ROOT
+			has_country_flag = nuclear_struck_first@ROOT
+		}
 	}
 }
 
-# ROOT was struck by anyone, or is the one faction member picked to answer FROM's strike on an ally
-ai_has_nuclear_counter_strike_cause = {
-	OR = {
-		has_country_flag = has_been_nuked
-		FROM = { has_country_flag = nuclear_counter_strike_owed_to@ROOT }
+# FROM struck ROOT, or ROOT is the ally picked to answer FROM for its side
+ai_has_tactical_nuclear_counter_strike_cause = {
+	FROM = {
+		OR = {
+			has_country_flag = nuclear_struck@ROOT
+			has_country_flag = nuclear_counter_strike_owed_to@ROOT
+		}
 	}
 }
 
-# Bombers carry their own weapons and need no missiles in stock; the raid's unit requirements set the wing size
+# As above, and FROM's strike was state-level or stronger
+ai_has_state_nuclear_counter_strike_cause = {
+	FROM = {
+		OR = {
+			AND = {
+				has_country_flag = nuclear_struck@ROOT
+				check_variable = { nuclear_struck_tier@ROOT > 2 }
+			}
+			AND = {
+				has_country_flag = nuclear_counter_strike_owed_to@ROOT
+				check_variable = { nuclear_counter_strike_tier@ROOT > 2 }
+			}
+		}
+	}
+}
+
+# As above, and FROM's strike was strategic
+ai_has_strategic_nuclear_counter_strike_cause = {
+	FROM = {
+		OR = {
+			AND = {
+				has_country_flag = nuclear_struck@ROOT
+				check_variable = { nuclear_struck_tier@ROOT > 5 }
+			}
+			AND = {
+				has_country_flag = nuclear_counter_strike_owed_to@ROOT
+				check_variable = { nuclear_counter_strike_tier@ROOT > 5 }
+			}
+		}
+	}
+}
+
+# An AI answering FROM may not go past the tier it was struck with
+ai_nuclear_tactical_strike_allowed = {
+	hidden_trigger = {
+		OR = {
+			is_ai = no
+			NOT = { has_nuclear_retaliation_cause = yes }
+			ai_has_tactical_nuclear_counter_strike_cause = yes
+		}
+	}
+}
+
+ai_nuclear_state_strike_allowed = {
+	hidden_trigger = {
+		OR = {
+			is_ai = no
+			NOT = { has_nuclear_retaliation_cause = yes }
+			ai_has_state_nuclear_counter_strike_cause = yes
+		}
+	}
+}
+
+ai_nuclear_strategic_strike_allowed = {
+	hidden_trigger = {
+		OR = {
+			is_ai = no
+			NOT = { has_nuclear_retaliation_cause = yes }
+			ai_has_strategic_nuclear_counter_strike_cause = yes
+		}
+	}
+}
+
 can_arm_state_nuclear_strike = {
 	custom_trigger_tooltip = {
 		tooltip = nuclear_strike_warheads_3_tt
-		OR = {
-			check_expr = {
-				value = num_equipment@nuclear_missile_equipment
-				add = num_equipment@nuclear_ballistic_missile_equipment
-				greater_than = 2
-			}
-			has_deployed_air_force_size = { size > 2 type = tactical_bomber }
-			has_deployed_air_force_size = { size > 2 type = strategic_bomber }
+		check_expr = {
+			value = num_equipment@nuclear_missile_equipment
+			add = num_equipment@nuclear_ballistic_missile_equipment
+			greater_than = 2
 		}
 	}
 }
@@ -247,15 +309,77 @@ can_arm_state_nuclear_strike = {
 can_arm_strategic_nuclear_strike = {
 	custom_trigger_tooltip = {
 		tooltip = nuclear_strike_warheads_10_tt
-		OR = {
-			check_expr = {
-				value = num_equipment@nuclear_missile_equipment
-				add = num_equipment@nuclear_ballistic_missile_equipment
-				greater_than = 9
-			}
-			has_deployed_air_force_size = { size > 9 type = tactical_bomber }
-			has_deployed_air_force_size = { size > 9 type = strategic_bomber }
+		check_expr = {
+			value = num_equipment@nuclear_missile_equipment
+			add = num_equipment@nuclear_ballistic_missile_equipment
+			greater_than = 9
 		}
+	}
+}
+
+# Trigger: nuclear_can_answer_counter_strike
+# Purpose: The country in scope is an AI that can answer the aggressor's first strike at its tier
+# Parameters:
+# - nuclear_counter_strike_aggressor: id of the country that struck first
+# - nuclear_counter_strike_tier: 1 tactical, 3 state, 6 strategic
+nuclear_can_answer_counter_strike = {
+	is_ai = yes
+	nuclear_grant_allowed = yes
+	NOT = { has_idea = no_use_case }
+	has_war_with = var:nuclear_counter_strike_aggressor
+	var:nuclear_counter_strike_aggressor = {
+		NOT = { has_country_flag = nuclear_counter_strike_tried@PREV }
+	}
+	if = { limit = { check_variable = { nuclear_counter_strike_tier < 3 } }
+		has_idea = nuclear_power_off
+		NOT = { has_idea = strategic_retaliation_only }
+	}
+	else_if = { limit = { check_variable = { nuclear_counter_strike_tier < 6 } }
+		has_idea = nuclear_power_off
+	}
+	OR = {
+		nuclear_counter_strike_missiles_ready = yes
+		# Only the bomb project unlocks the nuclear bomber module; deployed wings cannot be checked for it
+		AND = {
+			is_special_project_completed = sp:sp_nuclear_bomb
+			if = { limit = { check_variable = { nuclear_counter_strike_tier < 3 } }
+				OR = {
+					has_deployed_air_force_size = { size > 0 type = tactical_bomber }
+					has_deployed_air_force_size = { size > 0 type = strategic_bomber }
+				}
+			}
+			else_if = { limit = { check_variable = { nuclear_counter_strike_tier < 6 } }
+				OR = {
+					has_deployed_air_force_size = { size > 2 type = tactical_bomber }
+					has_deployed_air_force_size = { size > 2 type = strategic_bomber }
+				}
+			}
+			else = {
+				OR = {
+					has_deployed_air_force_size = { size > 9 type = tactical_bomber }
+					has_deployed_air_force_size = { size > 9 type = strategic_bomber }
+				}
+			}
+		}
+	}
+}
+
+# Trigger: nuclear_counter_strike_missiles_ready
+# Purpose: The country in scope holds enough nuclear missiles to strike at the tier
+# Parameters:
+# - nuclear_counter_strike_tier: 1 tactical, 3 state, 6 strategic
+nuclear_counter_strike_missiles_ready = {
+	if = { limit = { check_variable = { nuclear_counter_strike_tier < 3 } }
+		OR = {
+			has_equipment = { nuclear_missile_equipment > 0 }
+			has_equipment = { nuclear_ballistic_missile_equipment > 0 }
+		}
+	}
+	else_if = { limit = { check_variable = { nuclear_counter_strike_tier < 6 } }
+		can_arm_state_nuclear_strike = yes
+	}
+	else = {
+		can_arm_strategic_nuclear_strike = yes
 	}
 }
 

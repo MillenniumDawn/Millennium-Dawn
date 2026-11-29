@@ -50,103 +50,268 @@ nuclear_strike_spend_strategic_warheads = {
 	}
 }
 
+nuclear_state_strike_actor_effects = {
+	record_state_nuclear_strike = yes
+	var:actor_country = {
+		launch_nuke = {
+			province = var:ROOT.target_province
+			use_nuke = no
+		}
+		launch_nuke = {
+			state = var:ROOT.target_state
+			use_nuke = no
+		}
+		add_named_threat = {
+			threat = 75
+			name = state_nuclear_strike_wt_tt
+		}
+		set_temp_variable = { nuclear_strike_severity = 3 }
+		nuclear_strike_political_fallout = yes
+	}
+}
+
+nuclear_state_strike_victim_effects = {
+	var:victim_country = {
+		set_country_flag = { flag = has_been_nuked days = 180 value = 1 }
+	}
+	var:target_state = {
+		set_temp_variable = { nuclear_destroy_share = 0.3 }
+		set_temp_variable = { nuclear_site_damage_max = 1 }
+		nuclear_strike_devastate_state = yes
+		hidden_effect = {
+			OWNER = { country_event = MD_raid.19 }
+		}
+		add_dynamic_modifier = {
+			modifier = nuclear_fallout
+			days = 1095
+		}
+		damage_units = {
+			state = THIS
+			damage = 0.6
+			ratio = yes
+			army = yes
+			navy = yes
+		}
+	}
+}
+
+nuclear_strategic_strike_actor_effects = {
+	var:actor_country = {
+		add_named_threat = {
+			threat = 100
+			name = strat_nuclear_strike_wt_tt
+		}
+		set_temp_variable = { nuclear_strike_severity = 6 }
+		nuclear_strike_political_fallout = yes
+	}
+}
+
+nuclear_strategic_strike_victim_effects = {
+	record_strategic_nuclear_strike = yes
+	var:victim_country = {
+		set_country_flag = { flag = has_been_nuked days = 180 value = 1 }
+		every_owned_state = {
+			#Yes, it's weird; you basically have to make the country nuke itself, but it works
+			#DO NOT MESS WTIH THIS OR TRY TO CHANGE THIS, I TRIED, THE SCOPES DONT WORK RIGHT UNLESS ITS LIKE THIS
+			PREV = {
+				launch_nuke = {
+					state = PREV
+					use_nuke = no
+				}
+			}
+			# Intentionally hits every unit in the state, the striker's occupying troops included: a strategic strike levels the country
+			damage_units = {
+				state = THIS
+				damage = 0.6
+				ratio = yes
+				army = yes
+				navy = yes
+			}
+			add_dynamic_modifier = {
+				modifier = nuclear_fallout
+				days = 1095
+			}
+			set_temp_variable = { nuclear_destroy_share = 0.2 }
+			set_temp_variable = { nuclear_site_damage_max = 0.5 }
+			nuclear_strike_devastate_state = yes
+		}
+		custom_effect_tooltip = nuclear_strike_devastation_tt
+		add_dynamic_modifier = {
+			modifier = nuclear_devastation
+			days = 1825
+		}
+		add_dynamic_modifier = {
+			modifier = nuclear_devastation_acute
+			days = 730
+		}
+		hidden_effect = {
+			country_event = MD_raid.19
+		}
+	}
+}
+
 # Effect: nuclear_strike_devastate_state
 # Purpose: Destroys a share of the economic buildings in the state in scope, cuts its productivity and damages its military sites
 # Parameters:
-# - nuclear_destroy_share: share of each building's levels to remove, 0-1
+# - nuclear_destroy_share: share of each building's levels to remove, 0-1; a building too small to lose a level takes a level of damage instead
 # - nuclear_site_damage_max: highest share of air base and rocket site levels damaged, 0-1; below 1 one level always survives
 nuclear_strike_devastate_state = {
 	custom_effect_tooltip = nuclear_strike_devastate_state_tt
 	hidden_effect = {
 		if = { limit = { industrial_complex > 0 }
 			set_temp_variable = { nuclear_levels_lost = { value = building_level@industrial_complex multiply = nuclear_destroy_share round = yes } }
-			for_loop_effect = {
-				end = nuclear_levels_lost
-				remove_building = { type = industrial_complex level = 1 }
+			if = { limit = { check_variable = { nuclear_levels_lost > 0 } }
+				for_loop_effect = {
+					end = nuclear_levels_lost
+					remove_building = { type = industrial_complex level = 1 }
+				}
+			}
+			else = {
+				damage_building = { type = industrial_complex damage = 1 }
 			}
 		}
 		if = { limit = { arms_factory > 0 }
 			set_temp_variable = { nuclear_levels_lost = { value = building_level@arms_factory multiply = nuclear_destroy_share round = yes } }
-			for_loop_effect = {
-				end = nuclear_levels_lost
-				remove_building = { type = arms_factory level = 1 }
+			if = { limit = { check_variable = { nuclear_levels_lost > 0 } }
+				for_loop_effect = {
+					end = nuclear_levels_lost
+					remove_building = { type = arms_factory level = 1 }
+				}
+			}
+			else = {
+				damage_building = { type = arms_factory damage = 1 }
 			}
 		}
 		if = { limit = { dockyard > 0 }
 			set_temp_variable = { nuclear_levels_lost = { value = building_level@dockyard multiply = nuclear_destroy_share round = yes } }
-			for_loop_effect = {
-				end = nuclear_levels_lost
-				remove_building = { type = dockyard level = 1 }
+			if = { limit = { check_variable = { nuclear_levels_lost > 0 } }
+				for_loop_effect = {
+					end = nuclear_levels_lost
+					remove_building = { type = dockyard level = 1 }
+				}
+			}
+			else = {
+				damage_building = { type = dockyard damage = 1 }
 			}
 		}
 		if = { limit = { offices > 0 }
 			set_temp_variable = { nuclear_levels_lost = { value = building_level@offices multiply = nuclear_destroy_share round = yes } }
-			for_loop_effect = {
-				end = nuclear_levels_lost
-				remove_building = { type = offices level = 1 }
+			if = { limit = { check_variable = { nuclear_levels_lost > 0 } }
+				for_loop_effect = {
+					end = nuclear_levels_lost
+					remove_building = { type = offices level = 1 }
+				}
+			}
+			else = {
+				damage_building = { type = offices damage = 1 }
 			}
 		}
 		if = { limit = { internet_station > 0 }
 			set_temp_variable = { nuclear_levels_lost = { value = building_level@internet_station multiply = nuclear_destroy_share round = yes } }
-			for_loop_effect = {
-				end = nuclear_levels_lost
-				remove_building = { type = internet_station level = 1 }
+			if = { limit = { check_variable = { nuclear_levels_lost > 0 } }
+				for_loop_effect = {
+					end = nuclear_levels_lost
+					remove_building = { type = internet_station level = 1 }
+				}
+			}
+			else = {
+				damage_building = { type = internet_station damage = 1 }
 			}
 		}
 		if = { limit = { microchip_plant > 0 }
 			set_temp_variable = { nuclear_levels_lost = { value = building_level@microchip_plant multiply = nuclear_destroy_share round = yes } }
-			for_loop_effect = {
-				end = nuclear_levels_lost
-				remove_building = { type = microchip_plant level = 1 }
+			if = { limit = { check_variable = { nuclear_levels_lost > 0 } }
+				for_loop_effect = {
+					end = nuclear_levels_lost
+					remove_building = { type = microchip_plant level = 1 }
+				}
+			}
+			else = {
+				damage_building = { type = microchip_plant damage = 1 }
 			}
 		}
 		if = { limit = { composite_plant > 0 }
 			set_temp_variable = { nuclear_levels_lost = { value = building_level@composite_plant multiply = nuclear_destroy_share round = yes } }
-			for_loop_effect = {
-				end = nuclear_levels_lost
-				remove_building = { type = composite_plant level = 1 }
+			if = { limit = { check_variable = { nuclear_levels_lost > 0 } }
+				for_loop_effect = {
+					end = nuclear_levels_lost
+					remove_building = { type = composite_plant level = 1 }
+				}
+			}
+			else = {
+				damage_building = { type = composite_plant damage = 1 }
 			}
 		}
 		if = { limit = { synthetic_refinery > 0 }
 			set_temp_variable = { nuclear_levels_lost = { value = building_level@synthetic_refinery multiply = nuclear_destroy_share round = yes } }
-			for_loop_effect = {
-				end = nuclear_levels_lost
-				remove_building = { type = synthetic_refinery level = 1 }
+			if = { limit = { check_variable = { nuclear_levels_lost > 0 } }
+				for_loop_effect = {
+					end = nuclear_levels_lost
+					remove_building = { type = synthetic_refinery level = 1 }
+				}
+			}
+			else = {
+				damage_building = { type = synthetic_refinery damage = 1 }
 			}
 		}
 		if = { limit = { fossil_powerplant > 0 }
 			set_temp_variable = { nuclear_levels_lost = { value = building_level@fossil_powerplant multiply = nuclear_destroy_share round = yes } }
-			for_loop_effect = {
-				end = nuclear_levels_lost
-				remove_building = { type = fossil_powerplant level = 1 }
+			if = { limit = { check_variable = { nuclear_levels_lost > 0 } }
+				for_loop_effect = {
+					end = nuclear_levels_lost
+					remove_building = { type = fossil_powerplant level = 1 }
+				}
+			}
+			else = {
+				damage_building = { type = fossil_powerplant damage = 1 }
 			}
 		}
 		if = { limit = { nuclear_reactor > 0 }
 			set_temp_variable = { nuclear_levels_lost = { value = building_level@nuclear_reactor multiply = nuclear_destroy_share round = yes } }
-			for_loop_effect = {
-				end = nuclear_levels_lost
-				remove_building = { type = nuclear_reactor level = 1 }
+			if = { limit = { check_variable = { nuclear_levels_lost > 0 } }
+				for_loop_effect = {
+					end = nuclear_levels_lost
+					remove_building = { type = nuclear_reactor level = 1 }
+				}
+			}
+			else = {
+				damage_building = { type = nuclear_reactor damage = 1 }
 			}
 		}
 		if = { limit = { renewable_energy_infra > 0 }
 			set_temp_variable = { nuclear_levels_lost = { value = building_level@renewable_energy_infra multiply = nuclear_destroy_share round = yes } }
-			for_loop_effect = {
-				end = nuclear_levels_lost
-				remove_building = { type = renewable_energy_infra level = 1 }
+			if = { limit = { check_variable = { nuclear_levels_lost > 0 } }
+				for_loop_effect = {
+					end = nuclear_levels_lost
+					remove_building = { type = renewable_energy_infra level = 1 }
+				}
+			}
+			else = {
+				damage_building = { type = renewable_energy_infra damage = 1 }
 			}
 		}
 		if = { limit = { battery_park > 0 }
 			set_temp_variable = { nuclear_levels_lost = { value = building_level@battery_park multiply = nuclear_destroy_share round = yes } }
-			for_loop_effect = {
-				end = nuclear_levels_lost
-				remove_building = { type = battery_park level = 1 }
+			if = { limit = { check_variable = { nuclear_levels_lost > 0 } }
+				for_loop_effect = {
+					end = nuclear_levels_lost
+					remove_building = { type = battery_park level = 1 }
+				}
+			}
+			else = {
+				damage_building = { type = battery_park damage = 1 }
 			}
 		}
 		if = { limit = { fuel_silo > 0 }
 			set_temp_variable = { nuclear_levels_lost = { value = building_level@fuel_silo multiply = nuclear_destroy_share round = yes } }
-			for_loop_effect = {
-				end = nuclear_levels_lost
-				remove_building = { type = fuel_silo level = 1 }
+			if = { limit = { check_variable = { nuclear_levels_lost > 0 } }
+				for_loop_effect = {
+					end = nuclear_levels_lost
+					remove_building = { type = fuel_silo level = 1 }
+				}
+			}
+			else = {
+				damage_building = { type = fuel_silo damage = 1 }
 			}
 		}
 
@@ -201,7 +366,7 @@ nuclear_strike_devastate_state = {
 # - nuclear_strike_severity: 1 tactical, 3 state, 6 strategic
 # - ROOT.victim_country: country that was struck by this raid
 nuclear_strike_political_fallout = {
-	# A first strike flags the striker against the victim and its whole faction, so any of them answers as retaliation
+	# A first strike flags the striker against the victim's whole side, so any of them answers as retaliation
 	set_temp_variable = { nuclear_is_retaliation = 0 }
 	var:ROOT.victim_country = {
 		if = { limit = { has_country_flag = nuclear_struck_first@PREV }
@@ -280,12 +445,11 @@ nuclear_strike_political_fallout = {
 		add_to_variable = { nuclear_recent_strikes = 1 }
 		set_variable = { nuclear_last_strike_day = global.num_days }
 
+		add_stability = nuclear_stability_loss
 		meta_effect = {
 			text = {
-				add_stability = [STABILITY]
 				add_war_support = [WAR_SUPPORT]
 			}
-			STABILITY = "[?nuclear_stability_loss|3]"
 			WAR_SUPPORT = "[?nuclear_war_support_loss|3]"
 		}
 		add_to_variable = { protest_strength = nuclear_protest_gain }
@@ -297,45 +461,71 @@ nuclear_strike_political_fallout = {
 		set_temp_variable = { temp_outlook_increase = party_popularity_increase }
 		change_relative_party_popularity = yes
 
+		# The victim may answer this country for 90 days, up to the strongest strike it took
+		var:ROOT.victim_country = {
+			PREV = {
+				if = { limit = { NOT = { has_country_flag = nuclear_struck@PREV } }
+					set_variable = { nuclear_struck_tier@PREV = 0 }
+				}
+				set_country_flag = { flag = nuclear_struck@PREV days = 90 value = 1 }
+				if = { limit = { check_variable = { nuclear_struck_tier@PREV < nuclear_strike_severity } }
+					set_variable = { nuclear_struck_tier@PREV = nuclear_strike_severity }
+				}
+			}
+		}
+
 		if = { limit = { check_variable = { nuclear_is_retaliation = 1 } }
 			every_other_country = {
 				add_opinion_modifier = { target = PREV modifier = nuclear_strike_retaliation }
 			}
-			# The ally picked to answer for its faction has now done so
-			var:ROOT.victim_country = { clr_country_flag = nuclear_counter_strike_owed_to@PREV }
+			# The ally picked to answer for its side has now done so
+			var:ROOT.victim_country = {
+				if = { limit = { has_country_flag = nuclear_counter_strike_owed_to@PREV }
+					clr_country_flag = nuclear_counter_strike_owed_to@PREV
+					set_country_flag = { flag = nuclear_counter_strike_answered_by@PREV days = 90 value = 1 }
+				}
+			}
 		}
 		else = {
+			set_temp_variable = { nuclear_counter_strike_aggressor = THIS.id }
+			set_country_flag = { flag = nuclear_counter_strike_pending days = 90 value = 1 }
 			var:ROOT.victim_country = {
-				PREV = { set_country_flag = { flag = nuclear_struck_first@PREV days = 180 value = 1 } }
-				every_other_country = {
-					limit = { is_in_faction_with = PREV }
-					PREV.PREV = { set_country_flag = { flag = nuclear_struck_first@PREV days = 180 value = 1 } }
+				PREV = {
+					if = { limit = { NOT = { has_country_flag = nuclear_first_strike_victim@PREV } }
+						set_variable = { nuclear_first_strike_tier@PREV = 0 }
+					}
+					set_country_flag = { flag = nuclear_first_strike_victim@PREV days = 90 value = 1 }
+					set_country_flag = { flag = nuclear_struck_first@PREV days = 90 value = 1 }
+					if = { limit = { check_variable = { nuclear_first_strike_tier@PREV < nuclear_strike_severity } }
+						set_variable = { nuclear_first_strike_tier@PREV = nuclear_strike_severity }
+					}
+					set_temp_variable = { nuclear_counter_strike_tier = nuclear_first_strike_tier@PREV }
 				}
-				# One nuclear-armed AI ally answers for the faction, so the rest do not all strike back
-				if = {
+				# Faction members, subjects and the overlord may answer too, and a fresh first strike reopens the allied answer
+				for_each_scope_loop = {
+					array = allies
+					var:nuclear_counter_strike_aggressor = {
+						set_country_flag = { flag = nuclear_struck_first@PREV days = 90 value = 1 }
+						clr_country_flag = nuclear_counter_strike_answered_by@PREV
+						clr_country_flag = nuclear_counter_strike_tried@PREV
+						if = { limit = { has_country_flag = nuclear_counter_strike_owed_to@PREV }
+							set_variable = { nuclear_counter_strike_tier@PREV = nuclear_counter_strike_tier }
+						}
+					}
+				}
+				# AI victims pick an ally to answer; players are asked first
+				if = { limit = { is_ai = yes }
+					nuclear_assign_counter_strike_ally = yes
+				}
+				else_if = {
 					limit = {
-						NOT = {
-							any_other_country = {
-								is_in_faction_with = PREV
-								PREV.PREV = { has_country_flag = nuclear_counter_strike_owed_to@PREV }
-							}
+						any_of_scopes = {
+							array = allies
+							nuclear_can_answer_counter_strike = yes
 						}
 					}
-					random_other_country = {
-						limit = {
-							is_ai = yes
-							is_in_faction_with = PREV
-							has_war_with = PREV.PREV
-							nuclear_grant_allowed = yes
-							has_idea = nuclear_power_off # the defensive posture only strikes its own or claimed states
-							NOT = { has_idea = no_use_case }
-							OR = {
-								has_equipment = { nuclear_missile_equipment > 0 }
-								has_equipment = { nuclear_ballistic_missile_equipment > 0 }
-							}
-						}
-						PREV.PREV = { set_country_flag = { flag = nuclear_counter_strike_owed_to@PREV days = 180 value = 1 } }
-					}
+					set_variable = { nuclear_counter_strike_request_from = nuclear_counter_strike_aggressor }
+					country_event = MD_raid.20
 				}
 			}
 			if = { limit = { check_variable = { nuclear_strike_severity > 5 } }
@@ -366,9 +556,10 @@ nuclear_strike_political_fallout = {
 					}
 				}
 				set_country_flag = { flag = nuclear_first_use_flag value = 1 days = 730 }
+				# A nuclear-only flag, so other Security Council actions never block this vote
 				if = {
 					limit = {
-						NOT = { has_global_flag = sc_action_against@THIS }
+						NOT = { has_global_flag = sc_nuclear_vote_against@THIS }
 						OR = {
 							NOT = { has_dynamic_modifier = { modifier = united_nations_security_council_sanctions } }
 							NOT = { has_idea = unsc_arms_embargo }
@@ -381,10 +572,76 @@ nuclear_strike_political_fallout = {
 						set_temp_variable = { sc_new_vote_type = 4 }
 					}
 					set_temp_variable = { sc_new_vote_nation = THIS.id }
-					set_global_flag = sc_action_against@THIS
+					set_global_flag = { flag = sc_nuclear_vote_against@THIS days = 730 value = 1 }
 					update_sc_vote = yes
 				}
 			}
 		}
+	}
+}
+
+# Effect: nuclear_assign_counter_strike_ally
+# Purpose: Picks one AI ally of the struck country in scope to answer the aggressor, unless one is already picked or has answered
+# Parameters:
+# - nuclear_counter_strike_aggressor: id of the country that struck first
+# - nuclear_counter_strike_tier: 1 tactical, 3 state, 6 strategic
+nuclear_assign_counter_strike_ally = {
+	if = {
+		limit = {
+			NOT = {
+				any_of_scopes = {
+					array = allies
+					var:nuclear_counter_strike_aggressor = {
+						OR = {
+							has_country_flag = nuclear_counter_strike_owed_to@PREV
+							has_country_flag = nuclear_counter_strike_answered_by@PREV
+						}
+					}
+				}
+			}
+		}
+		# Missile stock is exact while bomber modules are not, so missile holders go first
+		set_temp_variable = { nuclear_counter_strike_missiles_first = 0 }
+		if = {
+			limit = {
+				any_of_scopes = {
+					array = allies
+					nuclear_can_answer_counter_strike = yes
+					nuclear_counter_strike_missiles_ready = yes
+				}
+			}
+			set_temp_variable = { nuclear_counter_strike_missiles_first = 1 }
+		}
+		random_scope_in_array = {
+			array = allies
+			limit = {
+				nuclear_can_answer_counter_strike = yes
+				OR = {
+					check_variable = { nuclear_counter_strike_missiles_first = 0 }
+					nuclear_counter_strike_missiles_ready = yes
+				}
+			}
+			# An ally that does not strike within 30 days hands the answer to another
+			var:nuclear_counter_strike_aggressor = {
+				set_country_flag = { flag = nuclear_counter_strike_owed_to@PREV days = 30 value = 1 }
+				set_country_flag = { flag = nuclear_counter_strike_tried@PREV days = 90 value = 1 }
+				set_variable = { nuclear_counter_strike_tier@PREV = nuclear_counter_strike_tier }
+			}
+		}
+	}
+}
+
+nuclear_counter_strike_monthly = {
+	set_temp_variable = { nuclear_counter_strike_aggressor = THIS.id }
+	every_enemy_country = {
+		limit = {
+			PREV = { has_country_flag = nuclear_first_strike_victim@PREV }
+			OR = {
+				is_ai = yes
+				PREV = { has_country_flag = nuclear_counter_strike_requested_by@PREV }
+			}
+		}
+		PREV = { set_temp_variable = { nuclear_counter_strike_tier = nuclear_first_strike_tier@PREV } }
+		nuclear_assign_counter_strike_ally = yes
 	}
 }

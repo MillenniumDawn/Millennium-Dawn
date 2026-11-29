@@ -996,3 +996,37 @@ country_event = {
 
 	immediate = { ingame_update_setup = yes }
 }
+
+# A player struck first chooses whether an AI ally answers for them
+country_event = {
+	id = MD_raid.20
+	title = MD_raid.20.t
+	desc = MD_raid.20.d
+	picture = GFX_raid_retaliation
+	is_triggered_only = yes
+
+	option = {
+		name = MD_raid.20.a
+		log = "[GetDateText]: [This.GetName]: MD_raid.20.a executed"
+		custom_effect_tooltip = MD_raid.20.a_tt
+		hidden_effect = {
+			set_temp_variable = { nuclear_counter_strike_aggressor = nuclear_counter_strike_request_from }
+			if = {
+				limit = {
+					var:nuclear_counter_strike_aggressor = { has_country_flag = nuclear_first_strike_victim@ROOT }
+				}
+				var:nuclear_counter_strike_aggressor = {
+					set_country_flag = { flag = nuclear_counter_strike_requested_by@ROOT days = 90 value = 1 }
+					set_temp_variable = { nuclear_counter_strike_tier = nuclear_first_strike_tier@ROOT }
+				}
+				nuclear_assign_counter_strike_ally = yes
+			}
+		}
+		ai_chance = { base = 1 }
+	}
+
+	option = {
+		name = MD_raid.20.b
+		ai_chance = { base = 0 }
+	}
+}
