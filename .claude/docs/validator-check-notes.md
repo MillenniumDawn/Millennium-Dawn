@@ -1086,6 +1086,8 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   core batch through `validate_common_mistakes.py` and report ERROR, with
   `shadowed-branch` as its own category. It scans `common`, `events`, `history`, and
   `music`.
+- Equipment designer `graphic_db` files get brace matching only. Their layout predates
+  the other style rules, and one unclosed tag block nests every later tag's icon pool.
 - Shadowed branches: the parser blanks quoted strings, so a limit with a quoted value
   never matches another. Only strict `>` and `<` bounds are ordered. Leader files are
   skipped, since the rotation check already reports their duplicate branches.

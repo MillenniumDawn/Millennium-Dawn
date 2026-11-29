@@ -64,8 +64,9 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
 - Strictness can differ by stage. `validate_ai_equipment.py` runs without `--strict`
   locally and with it in CI.
 - `git push` runs the full tools suite (`tools-pytest`, about a minute) only when the
-  push changes `tools/` or config files. `pre-commit install` and
-  `tools/dev_setup.py` install the push hook. Older clones need one re-run of either.
+  push changes `tools/` or config files. Run `tools/dev_setup.py` to also install
+  the standalone history guard as `pre-push.legacy`. It sees all branch tips in
+  the push before pre-commit selects a diff.
 - `validate_unused_textures.py` is a `stages: [manual]` hook. `validate_standardization.py`
   is unwired and run by hand. The `md-standardize` auto-fixer hook stays disabled.
 - The Test Suite runs on every PR to `main`, drafts included. Changes under
