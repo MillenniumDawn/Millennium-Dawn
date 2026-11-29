@@ -697,6 +697,8 @@ _BLOCK_OPEN_RE = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*\{\s*$")
 _INLINE_NUMERIC_PAIR_RE = re.compile(
     r"([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(-?\d+(?:\.\d+)?)"
 )
+# Which sign of a modifier helps its holder, as its definition tooltip colors it.
+_COLOR_TYPE_RE = re.compile(r"\bcolor_type\s*=\s*(good|bad|neutral)\b")
 
 
 def _parse_entry_value(raw: str) -> Optional[float]:
@@ -795,7 +797,11 @@ def _direct_depth(rel: str) -> int:
 
 
 def _is_cost_style(key: str) -> bool:
-    """A cost-style key is a bonus when negative."""
+    """A cost-style key is a bonus when negative.
+
+    Only a fallback: a key with a definition color_type reads its direction
+    from `_definition_directions` instead.
+    """
     return (
         "cost" in key
         or key.startswith("expected_")
@@ -810,21 +816,38 @@ def _is_cost_style(key: str) -> bool:
     )
 
 
-def _counted_cap(row: Dict[str, Any], key: str, value: float) -> Optional[float]:
+def _is_bonus(key: str, value: float, directions: Dict[str, bool]) -> bool:
+    """Whether *value* of *key* helps its holder.
+
+    `color_type` settles it for every modifier MD defines; the key name only
+    decides keys the engine defines and MD never restates.
+    """
+    positive_is_bonus = directions.get(key)
+    if positive_is_bonus is not None:
+        return value > 0 if positive_is_bonus else value < 0
+    return value < 0 if _is_cost_style(key) else value > 0
+
+
+def _counted_cap(
+    row: Dict[str, Any], key: str, value: float, directions: Dict[str, bool]
+) -> Optional[float]:
     """The cap value counts against, or None when the row ignores its direction."""
-    bonus = value < 0 if _is_cost_style(key) else value > 0
-    if bonus:
+    if _is_bonus(key, value, directions):
         return row.get("bonus_cap", row["cap"])
     return row["cap"] if row["direction"] == "either" else None
 
 
-def _past_cap(row: Dict[str, Any], key: str, value: float) -> bool:
-    cap = _counted_cap(row, key, value)
+def _past_cap(
+    row: Dict[str, Any], key: str, value: float, directions: Dict[str, bool]
+) -> bool:
+    cap = _counted_cap(row, key, value, directions)
     return cap is not None and abs(value) > cap
 
 
-def _cap_text(row: Dict[str, Any], key: str, value: float) -> str:
-    cap = _counted_cap(row, key, value)
+def _cap_text(
+    row: Dict[str, Any], key: str, value: float, directions: Dict[str, bool]
+) -> str:
+    cap = _counted_cap(row, key, value, directions)
     assert cap is not None, "cannot format a cap for an uncapped direction"
     if row["direction"] == "either" and "bonus_cap" not in row:
         return f"±{cap * 100:g}%"
@@ -1296,6 +1319,28 @@ class Validator(BaseValidator):
                 return None if row.get("skip") else row
         return None
 
+    def _definition_directions(self) -> Dict[str, bool]:
+        """Key -> whether a positive value is a bonus, from its definition color_type.
+
+        An MD definition without color_type is `bad`, the engine default.
+        Neutral ones are left out so the key-name fallback decides them.
+        """
+        directions: Dict[str, bool] = {}
+        for filepath in self._collect_files(
+            self._DEFINITION_PATTERNS, ignore_staged=True
+        ):
+            content = FileOpener.open_text_file(
+                filepath, lowercase=False, strip_comments_flag=True
+            )
+            if not content:
+                continue
+            for key, _nl, _bl, body in _extract_top_level_definition_blocks(content):
+                color = _COLOR_TYPE_RE.search(body)
+                color_type = color.group(1) if color else "bad"
+                if color_type != "neutral":
+                    directions[key] = color_type == "good"
+        return directions
+
     def validate_modifier_caps(self):
         """Warn on one literal or variable-fed modifier value past its row's cap.
 
@@ -1303,6 +1348,7 @@ class Validator(BaseValidator):
         """
         self._log_section("Checking modifier values against their caps...")
         number_keys = self._number_typed_keys()
+        directions = self._definition_directions()
         rows: Dict[str, Optional[Dict[str, Any]]] = {}
 
         def row_for(key):
@@ -1315,7 +1361,7 @@ class Validator(BaseValidator):
             "modifiers.owned", _scan_owned_numeric_modifiers
         ):
             row = row_for(key)
-            if row is None or not _past_cap(row, key, value):
+            if row is None or not _past_cap(row, key, value, directions):
                 continue
             if f"{owner}::{key}" in _CAP_EXCEPTIONS.get(row.get("exceptions", ""), ()):
                 continue
@@ -1329,8 +1375,8 @@ class Validator(BaseValidator):
                 continue
             message = (
                 f"'{owner}': {key} = {value:g} is a {value * 100:+g}% change from one "
-                f"source, past the {_cap_text(row, key, value)} cap; verify the balance and "
-                "decimal placement"
+                f"source, past the {_cap_text(row, key, value, directions)} cap; verify "
+                "the balance and decimal placement"
             )
             if "exceptions" in row:
                 message += (
@@ -1338,7 +1384,9 @@ class Validator(BaseValidator):
                     f"validation_config.json {row['exceptions']}"
                 )
             results.setdefault(row["category"], []).append((message, rel, line))
-        for category, message, rel, line in self._variable_cap_hits(row_for):
+        for category, message, rel, line in self._variable_cap_hits(
+            row_for, directions
+        ):
             results.setdefault(category, []).append((message, rel, line))
 
         categories = (row["category"] for row in self._cap_rows if not row.get("skip"))
@@ -1351,7 +1399,7 @@ class Validator(BaseValidator):
                 category=category,
             )
 
-    def _variable_cap_hits(self, row_for):
+    def _variable_cap_hits(self, row_for, directions: Dict[str, bool]):
         """(category, message, rel, line) for literal changes to a variable a
         dynamic modifier reads, when the key's row has variables set."""
         bindings: Dict[str, Tuple[str, Dict[str, Any]]] = {}
@@ -1364,7 +1412,7 @@ class Validator(BaseValidator):
                     "modifiers.bindings",
                     filepath,
                     text,
-                    lambda text=text: _scan_variable_bindings(text),
+                    partial(_scan_variable_bindings, text),
                 ):
                     row = row_for(key)
                     if row is not None and row.get("variables"):
@@ -1386,13 +1434,13 @@ class Validator(BaseValidator):
                 "modifiers.variable_changes",
                 filepath,
                 text,
-                lambda text=text: _scan_variable_changes(text),
+                partial(_scan_variable_changes, text),
             ):
                 if var not in bindings:
                     continue
                 key, row = bindings[var]
                 change = -value if effect == "subtract_from_variable" else value
-                if not _past_cap(row, key, change):
+                if not _past_cap(row, key, change, directions):
                     continue
                 exceptions = row.get("exceptions", "")
                 source = rel.replace(os.sep, "/")
@@ -1403,7 +1451,7 @@ class Validator(BaseValidator):
                 message = (
                     f"{effect} {var} = {value:g} {verb.format(key)} "
                     f"{change * 100:+g}% from one source, past the "
-                    f"{_cap_text(row, key, change)} cap; verify the balance"
+                    f"{_cap_text(row, key, change, directions)} cap; verify the balance"
                 )
                 if exceptions:
                     message += (
