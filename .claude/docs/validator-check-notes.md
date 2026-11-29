@@ -549,6 +549,9 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   case-insensitively, so the icon is missing on Linux. `undefined-loc-sprite` (ERROR): an
   English `£name` that matches no sprite at all. A `£` before a digit is the pound sign.
   `unused-sprite-case` (WARNING): a sprite whose only reference is miscased.
+- `sprite-texture-folder` (WARNING): idea and decision sprites are checked against their
+  respective texture folders. `GFX_idea_x` may share the keyboard glyph at
+  `gfx/texticons/keys_and_clicks/x.dds`.
 - `duplicate-sprite`, `case-variant-sprite` (ERROR): the message says whether the blocks
   share a texture. Unquoted `texturefile` values are read the same as quoted ones.
 - `raw-icon-path` (ERROR): `icon =` inside `create_equipment_variant`, or an entry in a
