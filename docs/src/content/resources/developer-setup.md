@@ -102,12 +102,12 @@ The setup script installs pre-commit hooks and Python tool dependencies:
 python3 tools/dev_setup.py
 ```
 
-That's it. Hooks now run on every commit and push. The push hook runs the full
-tools test suite (about a minute), but only when a push changes `tools/` or
+The push hook rejects branches that contain pre-cut repository history. It also
+runs the full tools test suite (about a minute) when a push changes `tools/` or
 config files.
 
-If you set up hooks before the push hook was added, run
-`python3 tools/dev_setup.py` (or `pre-commit install`) once more to install it.
+In an existing clone, rerun `python3 tools/dev_setup.py` to install the history
+guard. `pre-commit install` alone does not add it.
 
 To verify your environment at any time:
 
