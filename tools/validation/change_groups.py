@@ -62,6 +62,12 @@ GROUP_PATTERNS = {
         "common/defines/**",
         "common/doctrines/**",
     ],
+    "entity-definitions": [
+        "gfx/entities/**/*.asset",
+        "gfx/entities/**/*.gfx",
+        "gfx/models/**/*.asset",
+        "gfx/models/**/*.gfx",
+    ],
     "decisions": [
         "common/**/*.txt",
         "events/**/*.txt",
@@ -90,6 +96,7 @@ GROUP_PATTERNS = {
         "events/**/*.txt",
         "history/**/*.txt",
         "music/**/*.txt",
+        "gfx/interface/equipmentdesigner/graphic_db/*.txt",
     ],
     "mod": ["*.mod"],
     "docs": ["docs/**", "tools/docs_checks/**", ".github/workflows/docs-quality.yml"],
