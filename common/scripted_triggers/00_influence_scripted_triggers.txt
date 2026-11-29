@@ -666,7 +666,19 @@ manipulate_politics_action_available = {
 	ERI_is_not_transitional_government = yes
 }
 
+coup_game_rule_allows_target = {
+	if = {
+		limit = { has_game_rule = { rule = allow_coups option = AI_ONLY } }
+		custom_trigger_tooltip = { tooltip = RULE_COUP_AI_ONLY_TT is_ai = yes }
+	}
+	else_if = {
+		limit = { has_game_rule = { rule = allow_coups option = BLOCKED } }
+		custom_trigger_tooltip = { tooltip = RULE_COUP_BLOCKED_TT always = no }
+	}
+}
+
 coup_is_available = {
+	coup_game_rule_allows_target = yes
 	NOT = { has_government = ROOT }
 	NOT = { is_subject_of = ROOT }
 	ROOT = { has_political_power > 200 }
@@ -683,16 +695,29 @@ coup_is_available = {
 	}
 }
 
-# THIS is the target and ROOT the country running operation_coup_government
+# These conditions must still hold during preparation and execution.
+coup_operation_target_valid = {
+	coup_game_rule_allows_target = yes
+	NOT = { has_government = ROOT }
+	any_controlled_state = { is_capital = no }
+	if = {
+		limit = { ROOT = { is_ai = yes } }
+		ai_coup_target_allowed = yes
+	}
+}
+
 coup_operation_target_available = {
-	OR = {
-		has_game_rule = { rule = allow_coups option = FREE }
-		AND = {
-			has_game_rule = { rule = allow_coups option = AI_ONLY }
-			is_ai = yes
+	coup_operation_target_valid = yes
+	if = {
+		limit = { ROOT = { is_ai = yes } }
+		# Prefer the influence route only if the monthly AI can actually use it here.
+		NOT = {
+			AND = {
+				is_in_array = { ROOT.auto_influence_array = THIS }
+				coup_is_available = yes
+			}
 		}
 	}
-	NOT = { has_government = ROOT }
 	if = { limit = { ROOT = { has_government = fascism } }
 		fascism > 0.2
 	}

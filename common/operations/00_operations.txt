@@ -1120,15 +1120,15 @@ operation_coup_government = { ### 7 1/70
 
 	available = {
 		FROM = { coup_operation_target_available = yes }
+		if = {
+			limit = { ROOT = { is_ai = yes } }
+			check_variable = { ROOT.generic_operation_type_to_run = token:operation_coup_government }
+			check_variable = { ROOT.generic_operation_target = FROM.id }
+		}
 	}
 
-	# Only update_operation_ai starts coups, so the engine cannot pick targets outside the shared AI coup gates
-	ai_will_do = {
-		base = 0
-		modifier = {
-			add = 1
-			check_variable = { ROOT.generic_operation_type_to_run = token:operation_coup_government }
-		}
+	requirements = {
+		FROM = { coup_operation_target_valid = yes }
 	}
 
 	on_start = { #SCOPE_OPERATION
@@ -1144,12 +1144,14 @@ operation_coup_government = { ### 7 1/70
 			if = {
 				limit = {
 					controls_state = FROM.FROM
+					FROM.FROM = { is_capital = no }
 				}
 				set_temp_variable = { coup_civil_war_capital = FROM.FROM }
 			}
 			else = {
 				random_controlled_state = {
-					FROM = { set_temp_variable = { coup_civil_war_capital = PREV } }
+					limit = { is_capital = no }
+					set_temp_variable = { coup_civil_war_capital = THIS }
 				}
 			}
 
@@ -1215,14 +1217,7 @@ operation_coup_government = { ### 7 1/70
 				army_ratio = civil_war_army_fraction
 				navy_ratio = civil_war_navy_fraction
 				air_ratio = civil_war_airforce_fraction
-			}
 
-			# The revolter copies the old regime's ruling party, so seat the strongest party of its new ideology
-			random_enemy_country = {
-				limit = {
-					original_tag = FROM
-					has_government = var:ideology
-				}
 				clear_variable = ruling_party
 				seed_ruling_party_if_unset = yes
 				set_temp_variable = { rul_party_temp = ruling_party }
