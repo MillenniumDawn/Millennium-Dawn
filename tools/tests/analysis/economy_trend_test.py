@@ -110,7 +110,6 @@ def test_empty_input_is_not_a_pass(tmp_path):
     assert report["countries"] == {}
 
 
-
 def test_unassessed_tags_prevent_a_clean_pass(tmp_path):
     """An assessable tag does not mask insufficient evidence for another tag."""
     code, report = run_report(
