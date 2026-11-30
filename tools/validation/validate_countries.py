@@ -27,8 +27,14 @@ COUNTRY_DIR = "common/countries"
 HISTORY_DIR = "history/countries"
 FLAG_DIR = "gfx/flags"
 STATES_DIR = "history/states"
+LOC_DIR = "localisation/english"
 GROUP_TRIGGER_DIR = "common/scripted_triggers"
 GROUP_TRIGGER_FILE = f"{GROUP_TRIGGER_DIR}/MD_Country_Groups_Triggers.txt"
+
+# Script keywords that a country tag must never be, from the country list rules.
+RESERVED_TAGS = frozenset({"NOT", "AND", "TAG", "OOB", "LOG", "NUM", "RED"})
+# A tag needs flag art at each of these, relative to FLAG_DIR.
+FLAG_SIZES = ("", "medium", "small")
 
 # The triggers behind european/african/middle_east/asian/american/oceania
 # _nation_flag. Oceania is outside the five-array partition but has its own.
@@ -48,6 +54,8 @@ REGION_RE = re.compile(
     r"^[ \t]*(" + "|".join(REGION_TRIGGERS) + r")[ \t]*=[ \t]*\{", re.MULTILINE
 )
 MEMBER_RE = re.compile(r"\boriginal_tag[ \t]*=[ \t]*([A-Z0-9]{3})\b")
+LOC_KEY_RE = re.compile(r"^\s*([A-Za-z0-9_]+):", re.MULTILINE)
+GRAPHICAL_CULTURE_RE = re.compile(r"\bgraphical_culture\s*=")
 
 
 def _static_tags(text: str) -> List[Tuple[str, str, int]]:
@@ -112,21 +120,25 @@ class Validator(BaseValidator):
                 HISTORY_DIR,
                 FLAG_DIR,
                 STATES_DIR,
+                LOC_DIR,
                 GROUP_TRIGGER_DIR,
             )
         ):
             return
-        tags = self._tags()
-        if not tags:
+        lines = self._tag_lines()
+        if not lines:
             return
+        tags = {tag: (rel, definition, line) for tag, rel, definition, line in lines}
+        self._check_tags(lines)
         self._check_definitions(tags)
         self._check_history(tags)
         self._check_flags(tags)
+        self._check_names(tags)
         self._check_power_ranking(tags)
 
-    def _tags(self) -> Dict[str, Tuple[str, str, int]]:
-        """tag -> (tag file, country definition path, line)."""
-        tags: Dict[str, Tuple[str, str, int]] = {}
+    def _tag_lines(self) -> List[Tuple[str, str, str, int]]:
+        """(tag, tag file, country definition path, line) in file order."""
+        lines: List[Tuple[str, str, str, int]] = []
         for path in sorted(
             glob.glob(str(Path(self.mod_path) / COUNTRY_TAG_DIR / "*.txt"))
         ):
@@ -135,20 +147,63 @@ class Validator(BaseValidator):
                 text = Path(path).read_text(encoding="utf-8-sig")
             except OSError:
                 continue
-            for tag, definition, line in _static_tags(text):
-                tags.setdefault(tag, (rel, definition, line))
-        return tags
+            lines.extend(
+                (tag, rel, definition, line)
+                for tag, definition, line in _static_tags(text)
+            )
+        return lines
+
+    def _check_tags(self, lines):
+        """A tag is defined once, is not a script keyword, and is not all digits."""
+        seen: Dict[str, str] = {}
+        for tag, rel, _definition, line in lines:
+            if tag in RESERVED_TAGS:
+                self.add_error(
+                    "country-tag-reserved",
+                    f"'{tag}' is a script keyword, not a country tag",
+                    rel,
+                    line,
+                )
+            elif tag.isdigit():
+                self.add_error(
+                    "country-tag-numeric",
+                    f"'{tag}' is all digits, which reads as a state id",
+                    rel,
+                    line,
+                )
+            first = seen.setdefault(tag, f"{rel}:{line}")
+            if first != f"{rel}:{line}":
+                self.add_error(
+                    "country-tag-duplicate",
+                    f"tag '{tag}' is already defined at {first}",
+                    rel,
+                    line,
+                )
 
     def _check_definitions(self, tags):
-        """The `countries/<file>.txt` a tag names must exist."""
+        """The `countries/<file>.txt` a tag names exists and names a culture."""
         mod = Path(self.mod_path)
         for tag, (rel, definition, line) in sorted(tags.items()):
             name = Path(definition).name
-            if (mod / COUNTRY_DIR / name).is_file():
+            path = mod / COUNTRY_DIR / name
+            if not path.is_file():
+                self.add_error(
+                    "country-definition-missing",
+                    f"tag '{tag}' points at '{definition}', which is not in "
+                    f"{COUNTRY_DIR}/",
+                    rel,
+                    line,
+                )
                 continue
-            self.add_error(
-                "country-definition-missing",
-                f"tag '{tag}' points at '{definition}', which is not in {COUNTRY_DIR}/",
+            try:
+                text = path.read_text(encoding="utf-8-sig")
+            except OSError:
+                continue
+            if GRAPHICAL_CULTURE_RE.search(strip_comments(text)):
+                continue
+            self.add_warning(
+                "country-culture-missing",
+                f"tag '{tag}' has no graphical_culture in {COUNTRY_DIR}/{name}",
                 rel,
                 line,
             )
@@ -169,22 +224,47 @@ class Validator(BaseValidator):
             )
 
     def _check_flags(self, tags):
-        """Every tag needs flag art: `TAG.tga` or a `TAG_<variant>.tga`.
+        """Every tag needs flag art at each size: `TAG.tga` or `TAG_<variant>.tga`.
 
         WARNING, not an error: a tag MD never restyles still shows its vanilla
         flag, and CI has no vanilla files to tell the two cases apart.
         """
-        known = _file_tags(str(Path(self.mod_path) / FLAG_DIR / "*.tga"), separator="_")
-        known |= _file_tags(
-            str(Path(self.mod_path) / FLAG_DIR / "*.tga"), separator="."
-        )
+        mod = Path(self.mod_path)
+        sizes = {
+            size: _file_tags(str(mod / FLAG_DIR / size / "*.tga"), "_")
+            for size in FLAG_SIZES
+        }
+        for size, known in sizes.items():
+            known |= _file_tags(str(mod / FLAG_DIR / size / "*.tga"), ".")
         for tag, (rel, _definition, line) in sorted(tags.items()):
-            if tag in known:
+            for size, known in sizes.items():
+                if tag in known:
+                    continue
+                folder = f"{FLAG_DIR}/{size}/" if size else f"{FLAG_DIR}/"
+                self.add_warning(
+                    "country-flag-missing",
+                    f"tag '{tag}' has no flag art in {folder}; only correct if "
+                    "vanilla supplies the flag",
+                    rel,
+                    line,
+                )
+
+    def _check_names(self, tags):
+        """Every tag needs an English localisation key: `TAG`, `TAG_<ideology>`, ..."""
+        mod = Path(self.mod_path)
+        named: Set[str] = set()
+        for path in glob.glob(str(mod / LOC_DIR / "*.yml")):
+            try:
+                text = Path(path).read_text(encoding="utf-8-sig", errors="replace")
+            except OSError:
                 continue
-            self.add_warning(
-                "country-flag-missing",
-                f"tag '{tag}' has no flag art in {FLAG_DIR}/; only correct if "
-                "vanilla supplies the flag",
+            named.update(key[:3] for key in LOC_KEY_RE.findall(text))
+        for tag, (rel, _definition, line) in sorted(tags.items()):
+            if tag in named:
+                continue
+            self.add_error(
+                "country-name-missing",
+                f"tag '{tag}' has no English localisation key in {LOC_DIR}/",
                 rel,
                 line,
             )

@@ -4,6 +4,8 @@ import validate_countries as V
 from shared.suite import write_under
 
 TAGS = 'AAA = "countries/A.txt"\nBBB = "countries/B.txt"\nCCC = "countries/C.txt"\n'
+DEFINITION = "graphical_culture = commonwealth_gfx\ncolor = { 1 2 3 }\n"
+LOC = 'l_english:\n AAA:0 "Alpha"\n BBB:0 "Beta"\n CCC:0 "Gamma"\n'
 STATES = (
     "state = {\n\tid = 1\n\tprovinces = { 1 }\n\thistory = {\n"
     "\t\t2000.1.1 = { owner = AAA }\n\t}\n}\n"
@@ -35,8 +37,11 @@ def _write(
     regions=REGIONS,
     omit=(),
     definitions=("A", "B", "C"),
+    definitions_text=DEFINITION,
     histories=("AAA", "BBB", "CCC"),
     flags=("AAA", "BBB", "CCC"),
+    top_only=(),
+    loc=LOC,
 ):
     write_under(tmp_path, "common/country_tags/00_countries.txt", tags)
     write_under(tmp_path, "history/states/1-A.txt", states)
@@ -46,11 +51,17 @@ def _write(
         _trigger_text(regions, omit),
     )
     for name in definitions:
-        write_under(tmp_path, f"common/countries/{name}.txt", "color = { 1 2 3 }\n")
+        write_under(tmp_path, f"common/countries/{name}.txt", definitions_text)
     for tag in histories:
         write_under(tmp_path, f"history/countries/{tag} - {tag}.txt", "capital = 1\n")
     for tag in flags:
+        for size in ("", "medium", "small"):
+            write_under(
+                tmp_path, f"gfx/flags/{size + '/' if size else ''}{tag}.tga", ""
+            )
+    for tag in top_only:
         write_under(tmp_path, f"gfx/flags/{tag}.tga", "")
+    write_under(tmp_path, "localisation/english/test_l_english.yml", loc)
 
 
 def _run(tmp_path):
@@ -80,6 +91,19 @@ def test_missing_country_definition_is_reported(tmp_path):
     assert validator._issues[0].line == 2
 
 
+def test_missing_graphical_culture_warns(tmp_path):
+    _write(tmp_path, definitions_text="color = { 1 2 3 }\n")
+
+    validator = _run(tmp_path)
+
+    assert _messages(validator, "country-culture-missing") == [
+        "tag 'AAA' has no graphical_culture in common/countries/A.txt",
+        "tag 'BBB' has no graphical_culture in common/countries/B.txt",
+        "tag 'CCC' has no graphical_culture in common/countries/C.txt",
+    ]
+    assert validator.errors_found == 0
+
+
 def test_missing_history_file_is_reported(tmp_path):
     _write(tmp_path, histories=("AAA", "BBB"))
 
@@ -90,22 +114,67 @@ def test_missing_history_file_is_reported(tmp_path):
     ]
 
 
+def _flag_folder(size):
+    return f"gfx/flags/{size}/" if size else "gfx/flags/"
+
+
 def test_tag_without_flag_art_warns(tmp_path):
     _write(tmp_path, flags=("AAA", "BBB"))
 
     validator = _run(tmp_path)
 
     assert _messages(validator, "country-flag-missing") == [
-        "tag 'CCC' has no flag art in gfx/flags/; only correct if vanilla "
+        f"tag 'CCC' has no flag art in {_flag_folder(size)}; only correct if vanilla "
         "supplies the flag"
+        for size in ("", "medium", "small")
     ]
     assert validator.errors_found == 0
 
 
-def test_ideology_flag_alone_is_enough(tmp_path):
-    _write(tmp_path, flags=("AAA", "BBB", "CCC_democratic"))
+def test_missing_one_flag_size_warns(tmp_path):
+    _write(tmp_path, flags=("AAA", "BBB"), top_only=("CCC",))
 
-    assert _run(tmp_path)._issues == []
+    assert _messages(_run(tmp_path), "country-flag-missing") == [
+        f"tag 'CCC' has no flag art in {_flag_folder(size)}; only correct if vanilla "
+        "supplies the flag"
+        for size in ("medium", "small")
+    ]
+
+
+def test_missing_name_loc_is_reported(tmp_path):
+    _write(tmp_path, loc=LOC.replace(' CCC:0 "Gamma"\n', ""))
+
+    validator = _run(tmp_path)
+
+    assert _messages(validator, "country-name-missing") == [
+        "tag 'CCC' has no English localisation key in localisation/english/"
+    ]
+
+
+def test_duplicate_tag_is_reported(tmp_path):
+    _write(tmp_path, tags=TAGS + 'AAA = "countries/A.txt"\n')
+
+    validator = _run(tmp_path)
+
+    assert _messages(validator, "country-tag-duplicate") == [
+        "tag 'AAA' is already defined at common/country_tags/00_countries.txt:1"
+    ]
+
+
+def test_reserved_tag_is_reported(tmp_path):
+    _write(tmp_path, tags=TAGS + 'NOT = "countries/A.txt"\n')
+
+    assert _messages(_run(tmp_path), "country-tag-reserved") == [
+        "'NOT' is a script keyword, not a country tag"
+    ]
+
+
+def test_numeric_tag_is_reported(tmp_path):
+    _write(tmp_path, tags=TAGS + '123 = "countries/A.txt"\n')
+
+    assert _messages(_run(tmp_path), "country-tag-numeric") == [
+        "'123' is all digits, which reads as a state id"
+    ]
 
 
 def test_dynamic_tags_are_skipped(tmp_path):
