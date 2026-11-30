@@ -239,3 +239,67 @@ def test_warning_line_survives_a_brace_on_its_own_line(tmp_path):
         "}\n",
     )
     assert _enable_issues(validator)[0].line == 4
+
+
+def test_tag_alias_gate_flagged():
+    # `_GATE_RE` accepts vanilla's `tag` as well as `original_tag`.
+    body = "\n\tenable = { tag = FOO }\n\tstability_factor = x\n"
+    assert len(_messages(body)) == 1
+    assert "FOO" in _messages(body)[0]
+
+
+def test_two_top_level_gates_report_two_lines():
+    body = "\n\tenable = {\n\t\talways = yes\n\t\toriginal_tag = FOO\n\t}\n"
+    lines = [line for _message, line in _redundant_enable_gates(body)]
+    assert lines == [2, 3]
+    assert body.split("\n")[2].strip() == "always = yes"
+    assert body.split("\n")[3].strip() == "original_tag = FOO"
+
+
+def test_gate_on_the_enable_line_reports_that_line():
+    body = "\n\tenable = { always = yes }\n"
+    _message, line = _redundant_enable_gates(body)[0]
+    assert body.split("\n")[line].strip() == "enable = { always = yes }"
+
+
+def test_gate_under_a_not_inside_enable_not_flagged():
+    body = "\n\tenable = {\n\t\tNOT = { always = yes }\n\t}\n"
+    assert _messages(body) == []
+
+
+def test_every_modifier_in_a_file_is_warned(tmp_path):
+    validator = _write_modifiers(
+        tmp_path,
+        "FOO_one = {\n\tenable = { has_country_flag = FOO_a }\n}\n\n"
+        "FOO_two = {\n\tenable = { has_country_flag = FOO_b }\n}\n",
+    )
+    issues = _enable_issues(validator)
+    assert [issue.message.split("'")[1] for issue in issues] == [
+        "FOO_one",
+        "FOO_two",
+    ]
+    assert [issue.line for issue in issues] == [2, 6]
+
+
+def test_enable_checks_staged_only_report_staged_files(tmp_path):
+    _validator_for(
+        tmp_path,
+        "FOO_staged = {\n\tenable = { always = yes }\n}\n",
+    )
+    other = tmp_path / "common" / "dynamic_modifiers" / "other.txt"
+    other.write_text(
+        "FOO_other = {\n\tenable = { always = yes }\n}\n", encoding="utf-8"
+    )
+    validator = Validator(
+        mod_path=str(tmp_path), staged_only=True, use_colors=False, workers=1
+    )
+    validator.staged_files = [
+        str(tmp_path / "common" / "dynamic_modifiers" / "test.txt")
+    ]
+    validator.validate_redundant_enable_gates()
+    validator.validate_dynamic_modifier_enable_blocks()
+
+    assert [issue.message.split("'")[1] for issue in validator._issues] == [
+        "FOO_staged",
+        "FOO_staged",
+    ]
