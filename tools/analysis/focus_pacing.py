@@ -100,9 +100,11 @@ def focus_state(country: str, sizes: dict[str, int]) -> dict:
         status = "active"
     return {
         "current": current,
-        "progress_days": float(progress) if progress and re.fullmatch(
-            r"\d+(?:\.\d+)?", progress
-        ) else None,
+        "progress_days": (
+            float(progress)
+            if progress and re.fullmatch(r"\d+(?:\.\d+)?", progress)
+            else None
+        ),
         "paused": {"yes": True, "no": False}.get(paused),
         "status": status,
         "status_inference": "current=none sentinel" if status == "idle" else None,
@@ -139,8 +141,10 @@ def save_supports(
         else:
             completed = state["completed"]
             return (
-                previous is not None and focus not in previous
-                and completed is not None and focus in completed
+                isinstance(previous, list)
+                and focus not in previous
+                and isinstance(completed, list)
+                and focus in completed
             )
     return False
 
@@ -226,22 +230,24 @@ def report(args: argparse.Namespace) -> dict:
         rows = sorted(completions[tag])
         anchors = [start, *(when for when, _ in rows), end]
         gaps = [
-            {"start": str(left), "end": str(right), "days": (right - left).days,
-             "right_censored": index == len(anchors) - 2}
+            {
+                "start": str(left),
+                "end": str(right),
+                "days": (right - left).days,
+                "right_censored": index == len(anchors) - 2,
+            }
             for index, (left, right) in enumerate(zip(anchors, anchors[1:]))
             if (right - left).days > args.gap_days
         ]
         total_gaps += len(gaps)
+        completions_json = [{"date": str(when), "focus": focus} for when, focus in rows]
+        save_observations = [{"date": str(when), **state} for when, state in states]
         countries[tag] = {
             "start": str(start),
             "end": str(end),
-            "completions": [
-                {"date": str(when), "focus": focus} for when, focus in rows
-            ],
+            "completions": completions_json,
             "gaps": gaps,
-            "save_observations": [
-                {"date": str(when), **state} for when, state in states
-            ],
+            "save_observations": save_observations,
             "idle_snapshot_windows": [
                 {
                     "first_idle": str(left),
@@ -260,12 +266,13 @@ def report(args: argparse.Namespace) -> dict:
             ),
         }
     over_threshold = total_gaps > args.max_gaps
+    threshold_verdict = "fail" if over_threshold else "pass"
     return {
         "countries": countries,
         "unattributed": unresolved,
         "gap_count": total_gaps,
         "observed_threshold_exceeded": over_threshold,
-        "verdict": "incomplete" if incomplete else ("fail" if over_threshold else "pass"),
+        "verdict": "incomplete" if incomplete else threshold_verdict,
         "limits": [
             "Windows use first and last tagged monthly benchmark, not survival data.",
             "Generic focus attribution is inferred from a unique save transition.",
@@ -281,9 +288,8 @@ def main() -> int:
     parser.add_argument(
         "--save", type=Path, action="append", default=[], help="oldest to newest"
     )
-    parser.add_argument(
-        "--mod-root", type=Path, default=Path(__file__).resolve().parents[2]
-    )
+    default_root = Path(__file__).resolve().parents[2]
+    parser.add_argument("--mod-root", type=Path, default=default_root)
     parser.add_argument("--gap-days", type=int, default=90)
     parser.add_argument("--max-gaps", type=int, default=0)
     args = parser.parse_args()

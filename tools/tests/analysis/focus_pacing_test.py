@@ -40,17 +40,25 @@ def test_completion_pacing_uses_first_benchmark_and_save_corroboration(tmp_path)
         path = tmp_path / f"{month}.hoi4"
         path.write_text(
             f'HOI4txt\ndate="2000.{month}.01"\ncountries={{\n\tXYZ={{\n'
-            f'\t\tfocus_tree=xyz_tree\n\t\tfocus={{\n'
-            f'\t\t\tcurrent={current}\n\t\t\tprogress=4.5\n'
-            f'\t\t\tpaused=no\n\t\t\tcompleted={{ {done} }}\n'
-            '\t\t}\n\t}\n}\n',
+            "\t\tfocus_tree=xyz_tree\n\t\tfocus={\n"
+            f"\t\t\tcurrent={current}\n\t\t\tprogress=4.5\n"
+            f"\t\t\tpaused=no\n\t\t\tcompleted={{ {done} }}\n"
+            "\t\t}\n\t}\n}\n",
             encoding="utf-8",
         )
     command = [
-        sys.executable, str(SCRIPT), "--log", str(log),
-        "--mod-root", str(tmp_path), "--gap-days", "30",
-        "--save", str(tmp_path / "02.03.hoi4"),
-        "--save", str(tmp_path / "04.01.hoi4"),
+        sys.executable,
+        str(SCRIPT),
+        "--log",
+        str(log),
+        "--mod-root",
+        str(tmp_path),
+        "--gap-days",
+        "30",
+        "--save",
+        str(tmp_path / "02.03.hoi4"),
+        "--save",
+        str(tmp_path / "04.01.hoi4"),
     ]
     run = subprocess.run(command, check=False, capture_output=True, text=True)
     assert run.returncode == 2, run.stderr
