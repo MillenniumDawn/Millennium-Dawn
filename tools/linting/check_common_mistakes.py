@@ -1532,6 +1532,8 @@ def _check_consecutive_scope_blocks(lines):
     Suppresses when:
       - Blocks are inside OR, NOT, or AND parents (merging changes logic)
       - Blocks are in different parent scopes (depth dipped between them)
+      - Blocks are direct children of `available`, where each block gets its
+        own tick in the requirements tooltip
     """
     issues = []
     # Use a full brace stack to track all scope opens/closes.
@@ -1548,6 +1550,7 @@ def _check_consecutive_scope_blocks(lines):
     min_depth_since_close = 999999
     # Track OR/NOT/AND depths
     logic_depths = set()
+    available_depths = set()
     src = _source(lines)
 
     for i, line in enumerate(src):
@@ -1564,6 +1567,8 @@ def _check_consecutive_scope_blocks(lines):
         # Detect logic keyword scopes
         if _RE_LOGIC_SCOPE.match(code):
             logic_depths.add(depth + 1)
+        elif _RE_AVAILABLE_OPEN.match(stripped):
+            available_depths.add(depth + 1)
 
         m_tag_open = _RE_COUNTRY_SCOPE_OPEN.match(line) if opens else None
 
@@ -1579,12 +1584,14 @@ def _check_consecutive_scope_blocks(lines):
             tag = m_tag_open.group(2)
             indent = m_tag_open.group(1)
             inside_logic = any(d <= depth for d in logic_depths)
+            in_available = depth in available_depths
             # Same parent = depth never dipped below where both blocks live
             same_parent = (
                 prev_close_depth is not None and min_depth_since_close >= depth
             )
             if (
                 not inside_logic
+                and not in_available
                 and same_parent
                 and prev_tag == tag
                 and prev_indent == indent
@@ -1622,9 +1629,10 @@ def _check_consecutive_scope_blocks(lines):
             min_depth_since_close = min(min_depth_since_close, new_depth)
 
         # Clean up logic depths
-        for d in list(logic_depths):
-            if d > new_depth:
-                logic_depths.discard(d)
+        for depths in (logic_depths, available_depths):
+            for d in list(depths):
+                if d > new_depth:
+                    depths.discard(d)
 
         # Non-blank, non-scope lines reset prev_tag at the same indent
         if (

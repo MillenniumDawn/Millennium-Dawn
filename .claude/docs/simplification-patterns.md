@@ -18,7 +18,8 @@ scope, evaluation order, side effects, and tooltips before calling a rewrite saf
   `is_puppet_of = TAG` checks the current country's relationship to TAG.
 - Merge consecutive scope blocks on the same tag. Each `TAG = { }` adds a tooltip
   header. Do not merge across an `if`/`else` or between `effect_tooltip` and
-  `hidden_effect`.
+  `hidden_effect`. Separate blocks in `available` are fine: each gets its own tick
+  in the requirements tooltip.
 - Collapse consecutive `else_if` branches with identical bodies into one branch with an
   `OR` limit, or a bare `else` when the chain is exhaustive. Not when the branches
   scope to different targets or set variables the next branch reads.

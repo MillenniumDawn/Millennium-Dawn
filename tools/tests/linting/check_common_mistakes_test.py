@@ -242,6 +242,37 @@ _COUNT_CASES: dict[
             ],
         ),
         (
+            "direct children of available not flagged",
+            0,
+            [
+                "\tavailable = {\n",
+                "\t\tSOV = { has_war = yes }\n",
+                "\t\tSOV = { has_civil_war = no }\n",
+                "\t}\n",
+            ],
+        ),
+        (
+            "blocks nested below available still flagged",
+            1,
+            [
+                "\tavailable = {\n",
+                "\t\tSOV = {\n",
+                "\t\t\tFROM = { has_war = yes }\n",
+                "\t\t\tFROM = { has_civil_war = no }\n",
+                "\t\t}\n",
+                "\t}\n",
+            ],
+        ),
+        (
+            "blocks after an available block still flagged",
+            1,
+            [
+                "\tavailable = { has_war = yes }\n",
+                "\tSOV = { add_stability = 0.05 }\n",
+                "\tSOV = { add_war_support = 0.05 }\n",
+            ],
+        ),
+        (
             "gap > 4 lines not flagged",
             0,
             [

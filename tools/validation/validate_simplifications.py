@@ -191,12 +191,12 @@ _RELATION_SCOPES = frozenset(
 # 3-letter all-caps tokens that are logical operators, not country tags.
 _NOT_TAGS = frozenset({"AND", "NOT"})
 
-# Parent blocks whose direct children are NOT a plain AND/sequential list, so
-# merging two same-header children would change meaning:
+# Parent blocks whose same-header children must stay separate:
 #   OR             - operands are OR-ed; merging ANDs them
 #   count_triggers - counts how many children are true
 #   random_list    - numeric children are weight buckets, not state scopes
-_NO_MERGE_PARENTS = frozenset({"OR", "count_triggers", "random_list"})
+#   available      - each block gets its own tick in the requirements tooltip
+_NO_MERGE_PARENTS = frozenset({"OR", "count_triggers", "random_list", "available"})
 
 _TAG_RE = re.compile(r"^[A-Z]{3}$")
 _VAR_SCOPE_RE = re.compile(r"^(var|event_target|global\.event_target):")
@@ -652,7 +652,8 @@ def _find_mergeable(
 
     *start*/*end* bound the body walked, the whole file by default. *parent*
     is the header of the enclosing block; merging is suppressed under OR-like
-    / weighted parents where siblings are not a plain AND list.
+    / weighted parents where siblings are not a plain AND list, and under
+    `available`, where each block gets its own tick.
     """
     text = src.text
     if end is None:
