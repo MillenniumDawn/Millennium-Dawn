@@ -4,12 +4,19 @@
 Within each category, untagged entries come first, then [TAG] entries in
 alphabetical order of their first tag. No blank line sits between two entries,
 and blank lines are never repeated. Exact duplicate entries and entries that
-merge_changelog.py --fix would tidy are reported as warnings.
+merge_changelog.py --fix would tidy are reported as warnings. An entry added by
+the staged change that runs past MAX_ENTRY_LENGTH is an error: one line per
+distinct change, not a run-on sentence.
 """
 
 import re
+import subprocess
 import sys
 from pathlib import Path
+
+# Generous enough for a tag, a country list and an issue suffix.
+MAX_ENTRY_LENGTH = 200
+HUNK_RE = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)")
 
 VERSION_RE = re.compile(r"^v\d+\.\d+")
 CATEGORY_RE = re.compile(r"^\s*[^\s-][^:]*:\s*$")
@@ -180,6 +187,63 @@ def duplicate_warnings(lines):
     return warnings
 
 
+def added_line_numbers(diff_text: str):
+    """Line numbers of the additions in a unified diff, counted in the new file."""
+    numbers = []
+    new_line = 0
+    for raw in diff_text.splitlines():
+        if raw.startswith(("---", "+++")):
+            continue
+        hunk = HUNK_RE.match(raw)
+        if hunk:
+            new_line = int(hunk.group(1))
+            continue
+        if raw.startswith("+"):
+            numbers.append(new_line)
+            new_line += 1
+        elif not raw.startswith("-"):
+            new_line += 1
+    return numbers
+
+
+def long_added_entries(lines, added):
+    """Errors for added entries longer than MAX_ENTRY_LENGTH.
+
+    Only lines the change introduces are measured, so the existing long
+    entries stay as they are.
+    """
+    top = top_version(lines)
+    errors = []
+    for number in sorted(set(added)):
+        if not 1 <= number <= len(top):
+            continue
+        line = top[number - 1]
+        if not ENTRY_RE.match(line):
+            continue
+        length = len(line.rstrip())
+        if length <= MAX_ENTRY_LENGTH:
+            continue
+        errors.append(
+            f"line {number}: entry is {length} characters; "
+            f"write one line per distinct change, at most {MAX_ENTRY_LENGTH}"
+        )
+    return errors
+
+
+def staged_added_lines(path: Path):
+    """Line numbers this commit adds to path, empty when git cannot tell."""
+    try:
+        diff = subprocess.run(
+            ["git", "diff", "--cached", "--unified=0", "--no-color", "--", str(path)],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError:
+        return []
+    return added_line_numbers(diff.stdout) if diff.returncode == 0 else []
+
+
 def main():
     path = Path(sys.argv[1] if len(sys.argv) > 1 else "Changelog.txt")
     try:
@@ -189,6 +253,7 @@ def main():
         return 1
 
     errors = check_lines(lines)
+    errors += long_added_entries(lines, staged_added_lines(path))
     warnings = duplicate_warnings(lines)
     if not errors and order_lines(clean_lines(lines)[0]) != lines:
         warnings.append(

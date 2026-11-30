@@ -448,9 +448,9 @@ def test_excessive_modifiers(tmp_path, key, value, count):
     "key,value",
     [
         ("state_renewable_capacity_factor_modifier", "0.55"),
-        ("expected_mil_modifier", "-4"),
-        ("expected_police_modifier", "-3"),
-        ("expected_healthcare_modifier", "-2"),
+        ("expected_mil_modifier", "4"),
+        ("expected_police_modifier", "3"),
+        ("expected_healthcare_modifier", "2"),
     ],
 )
 @pytest.mark.parametrize("value_type,count", [("number", 0), ("percentage", 1)])
@@ -461,7 +461,8 @@ def test_excessive_modifiers_respect_definition_units(
     _write(
         tmp_path,
         "common/modifier_definitions/test.txt",
-        f"{key} = {{\n\t# value_type = number\n\tvalue_type = {value_type}\n}}\n",
+        f"{key} = {{\n\t# value_type = number\n\tcolor_type = good\n"
+        f"\tvalue_type = {value_type}\n}}\n",
     )
     if source == "idea":
         _write(tmp_path, "common/ideas/test.txt", _idea("test_idea", key, value))
@@ -476,6 +477,62 @@ def test_excessive_modifiers_respect_definition_units(
     validator = _validator(tmp_path, enabled=False)
     validator.validate_modifier_caps()
     assert _categories(validator) == ["excessive-modifier-over-30-percent"] * count
+
+
+_DIRECTION_CASES = {
+    "bad, positive is a penalty": ("my_penalty_factor", "bad", "0.4", []),
+    "bad, negative is a bonus": (
+        "my_penalty_factor",
+        "bad",
+        "-0.4",
+        ["excessive-modifier-over-30-percent"],
+    ),
+    "good, positive is a bonus": (
+        "my_reward_factor",
+        "good",
+        "0.4",
+        ["excessive-modifier-over-30-percent"],
+    ),
+    "good, negative is a penalty": ("my_reward_factor", "good", "-0.4", []),
+    "no color_type is bad": ("my_penalty_factor", "", "0.4", []),
+    "color_type beats a cost name": ("my_cost_factor", "good", "-0.4", []),
+    "neutral keeps the name rule": (
+        "my_cost_factor",
+        "neutral",
+        "-0.4",
+        ["excessive-modifier-over-30-percent"],
+    ),
+    "good, positive past the bonus cap": (
+        "my_worker_requirement_modifier",
+        "good",
+        "0.35",
+        ["worker-requirement-over-cap"],
+    ),
+    "good, negative is a penalty under the general cap": (
+        "my_worker_requirement_modifier",
+        "good",
+        "-0.35",
+        [],
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    "key,color_type,value,categories", _DIRECTION_CASES.values(), ids=_DIRECTION_CASES
+)
+def test_cap_direction_follows_definition_color_type(
+    tmp_path, key, color_type, value, categories
+):
+    definition = f"\tcolor_type = {color_type}\n" if color_type else ""
+    _write(
+        tmp_path,
+        "common/modifier_definitions/test.txt",
+        f"{key} = {{\n{definition}}}\n",
+    )
+    _write(tmp_path, "common/ideas/test.txt", _idea("test_idea", key, value))
+    validator = _validator(tmp_path, enabled=False)
+    validator.validate_modifier_caps()
+    assert _categories(validator) == categories
 
 
 _GRANT_CASES = {
@@ -743,29 +800,6 @@ def test_general_cap_exception_preserves_messages(tmp_path, monkeypatch):
         "'other_idea': army_core_defence_factor = 0.4 is a +40% change from one "
         "source, past the +30% cap; verify the balance and decimal placement"
     ]
-
-
-@pytest.mark.parametrize(
-    ("color_type", "value", "expected_caps"),
-    [("bad", "0.50", []), ("bad", "-0.50", ["-30%"]), ("good", "0.50", ["+30%"])],
-)
-def test_excessive_modifiers_respect_definition_direction(
-    tmp_path, color_type, value, expected_caps
-):
-    key = "project_time_modifier"
-    _write(
-        tmp_path,
-        "common/modifier_definitions/test.txt",
-        f"{key} = {{ # color_type = bad\n color_type = {color_type} value_type = percentage }}",
-    )
-    _write(tmp_path, "common/ideas/test.txt", _idea("test_idea", key, value))
-
-    validator = _validator(tmp_path, enabled=False)
-    validator.validate_modifier_caps()
-
-    assert [
-        issue.message.split("past the ")[1].split()[0] for issue in validator._issues
-    ] == expected_caps
 
 
 def test_balance_of_power_cap_exception_matches_range_id(tmp_path, monkeypatch):
