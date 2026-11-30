@@ -496,6 +496,14 @@ def test_report(tmp_path, monkeypatch, capsys, args, fragment):
 # case: (count kind, log message, item ID)
 _COUNT_ITEM_CASES = {
     "decision timeout": ("decision", "Decision timeout test_decision", "test_decision"),
+    "decision complete": (
+        "decision",
+        "Decision complete test_decision",
+        "test_decision",
+    ),
+    "lowercase decision": ("decision", "decision test_decision", "test_decision"),
+    "decision removal": ("decision", "decision remove test_decision", None),
+    "lowercase focus with suffix": ("focus", "focus TST_focus executed", "TST_focus"),
     "verbose event option": (
         "option",
         "Event Test_event.10 Option b",

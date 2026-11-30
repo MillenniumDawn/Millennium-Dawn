@@ -100,11 +100,12 @@ DEFAULT_SKIP = "GRA"
 ERROR_NOISE = ("AI tried to post", "Sub-unit 'Light_", "context_type")
 
 _COUNT_KINDS = {
-    "decision": re.compile(r"Decision (?:timeout )?(\S+)"),
+    # A removal line closes a decision already counted when it completed.
+    "decision": re.compile(r"[Dd]ecision (?![Rr]emove )(?:timeout |complete )?(\S+)"),
     "option": re.compile(
         r"([A-Za-z_]\w*\.\d+\.[A-Za-z0-9]+)|Event ([A-Za-z_]\w*\.\d+) Option ([A-Za-z0-9]+)"
     ),
-    "focus": re.compile(r"Focus (\S+)"),
+    "focus": re.compile(r"[Ff]ocus (\S+)"),
     "idea": re.compile(r"(Idea \S+ (?:added|removed)|add idea \S+)"),
     "investment": re.compile(r"Investment Succeeded"),
 }
