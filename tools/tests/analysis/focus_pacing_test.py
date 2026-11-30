@@ -1,0 +1,76 @@
+"""Exercise the focus-pacing JSON command against synthetic producer shapes."""
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parents[2] / "analysis" / "focus_pacing.py"
+
+
+def test_completion_pacing_uses_first_benchmark_and_save_corroboration(tmp_path):
+    focus_dir = tmp_path / "common" / "national_focus"
+    focus_dir.mkdir(parents=True)
+    (focus_dir / "tree.txt").write_text(
+        "focus_tree = { id = xyz_tree focus = { id = XYZ_start } }\n"
+        "joint_focus = { id = XYZ_joint }\n",
+        encoding="utf-8",
+    )
+    log = tmp_path / "game.log"
+    rows = [
+        ("01.01", "ABC", "Monthly Benchmark: Civilian: 9"),
+        ("01.01", "Example", "Focus XYZ_start"),
+        ("02.01", "XYZ", "Monthly Benchmark: Civilian: 9"),
+        ("02.02", "Example", "focus XYZ_start"),
+        ("02.04", "Unknown generic name", "Focus generic_a"),
+        ("02.04", "Someone Else", "Focus XYZ_joint"),
+        ("04.01", "XYZ", "Monthly Benchmark: Civilian: 9"),
+    ]
+    log.write_text(
+        "".join(
+            f"[00:00:00][2000.{when}.01]: 1:00, 1 Feb, 2000: {who}: {message}\n"
+            for when, who, message in rows
+        ),
+        encoding="utf-8",
+    )
+    for month, current, done in (
+        ("02.03", "generic_a", "XYZ_start"),
+        ("04.01", "none", "XYZ_start generic_a"),
+    ):
+        path = tmp_path / f"{month}.hoi4"
+        path.write_text(
+            f'HOI4txt\ndate="2000.{month}.01"\ncountries={{\n\tXYZ={{\n'
+            f'\t\tfocus_tree=xyz_tree\n\t\tfocus={{\n'
+            f'\t\t\tcurrent={current}\n\t\t\tprogress=4.5\n'
+            f'\t\t\tpaused=no\n\t\t\tcompleted={{ {done} }}\n'
+            '\t\t}\n\t}\n}\n',
+            encoding="utf-8",
+        )
+    command = [
+        sys.executable, str(SCRIPT), "--log", str(log),
+        "--mod-root", str(tmp_path), "--gap-days", "30",
+        "--save", str(tmp_path / "02.03.hoi4"),
+        "--save", str(tmp_path / "04.01.hoi4"),
+    ]
+    run = subprocess.run(command, check=False, capture_output=True, text=True)
+    assert run.returncode == 1, run.stderr
+    payload = json.loads(run.stdout)
+    xyz = payload["countries"]["XYZ"]
+    assert xyz["start"] == "2000-02-01"
+    assert xyz["completions"] == [
+        {"date": "2000-02-02", "focus": "XYZ_start"},
+        {"date": "2000-02-04", "focus": "generic_a"},
+    ]
+    assert xyz["idle_at_end"]
+    assert xyz["save_observations"][0]["progress_days"] == 4.5
+    assert xyz["save_observations"][0]["tree_direct_focus_count"] == 1
+    assert xyz["gaps"] == [
+        {"start": "2000-02-04", "end": "2000-04-01", "days": 57, "right_censored": True}
+    ]
+    assert {"date": "2000-02-04", "name": "Someone Else", "focus": "XYZ_joint", "candidate_tags": []} in payload[
+        "unattributed"
+    ]
+    passed = subprocess.run(
+        [*command, "--max-gaps", "1"], check=False, capture_output=True, text=True
+    )
+    assert passed.returncode == 0, passed.stderr
