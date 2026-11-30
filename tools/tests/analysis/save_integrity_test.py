@@ -14,6 +14,8 @@ states={
         owner=AAA
         name="quoted \\" brace }" # ignored {
     }
+    2={
+    }
 }
 countries={
     AAA={
@@ -46,6 +48,11 @@ def test_valid_save_and_size_trend(tmp_path):
 def test_invalid_text_reasons(tmp_path):
     for content, expected in [
         ("", "not a HOI4 text save"),
+        (_SAVE.replace("owner=AAA", "owner=ZZZ"), "unknown state owners: ZZZ"),
+        (
+            "HOI4txt\nstates={\n}\ncountries={\n  AAA={\n  }\n}\n",
+            "no state ownership references",
+        ),
         ("HOI4bin", "not a HOI4 text save"),
         ("HOI4txt_extra\n" + _SAVE, "not a HOI4 text save"),
         (_SAVE.replace('brace }"', "brace }"), "unterminated quoted string"),

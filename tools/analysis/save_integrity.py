@@ -76,6 +76,10 @@ def inspect(path: Path) -> Snapshot:
         result.errors.append("no country blocks")
     if "states" not in sections:
         result.errors.append("no states section")
+    elif not owners:
+        result.errors.append("no state ownership references")
+    if unknown := owners - tags:
+        result.errors.append(f"unknown state owners: {', '.join(sorted(unknown))}")
     result.alive_by_state_owner = len(owners & tags)
     return result
 
