@@ -152,7 +152,7 @@ def build_report(path: Path, threshold: float, months: int) -> tuple[dict, int]:
         status = "fail"
     elif assessed and not unassessed:
         status = "pass"
-    return {
+    report = {
         "schema_version": 1,
         "status": status,
         "condition": {
@@ -167,16 +167,13 @@ def build_report(path: Path, threshold: float, months: int) -> tuple[dict, int]:
         "countries": countries,
         "world_country_quartiles": country_quartiles(by_year),
         "method": {
-            "yearly": (
-                "Last observed monthly snapshot for each country-year; not a yearly mean."
-            ),
+            "yearly": "Last observed monthly snapshot for each country-year.",
             "growth": "GDP change from the same month in the preceding year.",
-            "quartiles": "Unweighted across observed countries; ignores missing values.",
-            "pass": (
-                "Each observed tag has an assessable window; missing months are not assessed."
-            ),
+            "quartiles": "Unweighted across countries with available values.",
+            "pass": "Each tag has an assessable window; excludes missing months.",
         },
-    }, {"pass": 0, "fail": 1, "insufficient_data": 2}[status]
+    }
+    return report, {"pass": 0, "fail": 1, "insufficient_data": 2}[status]
 
 
 def country_quartiles(by_year: dict[int, list[dict[str, float | None]]]) -> dict:
@@ -191,9 +188,9 @@ def country_quartiles(by_year: dict[int, list[dict[str, float | None]]]) -> dict
                 if len(values) > 1
                 else values * 3
             )
-            safe = [
-                value if math.isfinite(value) else None for value in quartiles
-            ] or [None] * 3
+            safe = [value if math.isfinite(value) else None for value in quartiles]
+            if not safe:
+                safe = [None] * 3
             world[year][metric] = {
                 "n": len(values),
                 **dict(zip(("q1", "median", "q3"), safe, strict=True)),

@@ -11,9 +11,8 @@ SCRIPT = Path(__file__).resolve().parents[2] / "analysis" / "economy_trend.py"
 def record(year, month, tag, fields):
     """Use the producer's game-log prefix and benchmark field names."""
     stamp = f"[12:00:00][{year}.{month:02d}.01.01]"
-    return (
-        f"{stamp}: {stamp}:  1:00, 1 Month, {year}: {tag}: Monthly Benchmark: {fields}\n"
-    )
+    prefix = f"{stamp}: {stamp}:  1:00, 1 Month, {year}: {tag}"
+    return f"{prefix}: Monthly Benchmark: {fields}\n"
 
 
 def run_report(tmp_path, *records, extra=()):
@@ -34,8 +33,7 @@ def test_annual_metrics_quartiles_and_sustained_inflation(tmp_path):
     """Cover 12 contiguous over-threshold samples and exact annual math."""
     samples = [record(2000, 12, "AAA", "GDP: 100")]
     samples.extend(
-        record(2001, month, "AAA", "GDP: 125 Inflation: 0.11")
-        for month in range(1, 12)
+        record(2001, month, "AAA", "GDP: 125 Inflation: 0.11") for month in range(1, 12)
     )
     samples.append(
         record(
