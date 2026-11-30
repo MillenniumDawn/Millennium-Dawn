@@ -1242,6 +1242,9 @@ def sprite_texture_folder_mismatch(name: str, texture: str) -> Optional[str]:
     """Return the expected folders when `texture` is outside them, else None."""
     lower = name.lower()
     path = texture.replace("\\", "/").lower()
+    # Ideas and the keyboard X sprite share the same glyph.
+    if (lower, path) == ("gfx_idea_x", "gfx/texticons/keys_and_clicks/x.dds"):
+        return None
     for prefix, folders in _SPRITE_TEXTURE_FOLDERS:
         if lower.startswith(prefix):
             if path.startswith(folders):
