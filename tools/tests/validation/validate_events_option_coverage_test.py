@@ -1,7 +1,6 @@
 """Regression tests for conservative event-option coverage."""
 
 import pytest
-
 from shared.suite import write_under_str as _write
 from validate_events import Validator, has_unproved_option_coverage
 
