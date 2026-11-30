@@ -169,6 +169,17 @@ def test_count_triggers_parent_suppresses_merge():
     assert _merge_lines(text) == []
 
 
+def test_available_parent_suppresses_merge():
+    # Each block gets its own tick in the requirements tooltip.
+    text = "available = {\n USA = { a }\n USA = { b }\n}\n"
+    assert _merge_lines(text) == []
+
+
+def test_merge_still_flags_below_available():
+    text = "available = {\n USA = {\n  PREV = { a }\n  PREV = { b }\n }\n}\n"
+    assert _merge_lines(text) == [4]
+
+
 def test_merge_still_flags_under_and_parent():
     assert _merge_lines("AND = {\n USA = { a }\n USA = { b }\n}\n") == [3]
 
