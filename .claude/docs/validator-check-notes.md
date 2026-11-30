@@ -139,11 +139,16 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 - `TAG_`-prefixed traits are exempt from the slot check. Traits outside the four pool
   files are unclassified. `country_leader` blocks are not scanned.
 
-## validate_country_names.py
+## validate_countries.py
 
 - `country-names-missing` (ERROR): every tag defined before `dynamic_tags = yes` needs a
   top-level block in `common/names/`, or the game logs an error and uses `default`
   names. Aliases are not checked.
+- `graphical-culture-unregistered` (WARNING): a top-level `graphical_culture` value in a
+  country file is listed in `common/graphicalculturetype.txt`. Only bare identifiers
+  count, and the registry is read as a bare identifier per line.
+- `graphical-culture-registry-missing` (WARNING): the registry file is absent, so the
+  above cannot be judged.
 
 ## validate_decisions.py
 
