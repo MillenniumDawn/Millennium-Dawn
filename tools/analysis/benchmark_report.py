@@ -20,7 +20,8 @@ wars, decisions, event options, ideas and investments are the exceptions.
     python tools/analysis/benchmark_report.py volume game.log
 
 A run is `LABEL=LOG`, or a bare path labelled by its folder name. Logs stream line by
-line. Nothing is written to disk: reports go to stdout.
+line. Nothing is written to disk: reports go to stdout. Decision counts include
+timeouts but exclude removal logs.
 """
 
 from __future__ import annotations

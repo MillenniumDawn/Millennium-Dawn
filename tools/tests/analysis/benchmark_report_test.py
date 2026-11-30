@@ -523,7 +523,7 @@ def test_counts_cli_mixed_case_focus_and_decision_logs(tmp_path):
                 "focus TST_First",
                 "focus TST_first executed",
                 "dEcIsIoN TST_action",
-                "DECISION timeout TST_action",
+                "DECISION TiMeOuT TST_action",
                 "decision ReMoVe TST_action",
                 "Decision remove TST_other",
                 "Decision remove_named_id",
