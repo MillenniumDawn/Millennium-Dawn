@@ -28,6 +28,7 @@ What a tag owns:
 The log names countries by display name, not tag, so log lines are matched by id
 and not by who fired them. Counts are log lines, not completions: an effect that
 logs twice counts twice, and every country that receives a claimed event counts.
+Decision removal logs do not count as decisions fired.
 
 What this misses:
 
@@ -201,7 +202,8 @@ def message_pattern(tag: str, namespaces: list[str]) -> re.Pattern[str]:
     """
     names = "|".join(map(re.escape, namespaces)) or "(?!)"
     return re.compile(
-        rf"(?P<kind>[Ff]ocus|[Dd]ecision) (?P<id>{re.escape(tag)}_\w+)"
+        rf"(?P<kind>(?ai:Focus|(?P<decision>Decision))) "
+        rf"(?(decision)(?:(?ai:complete) )?)(?P<id>{re.escape(tag)}_\w+)"
         rf"|(?P<event>(?:{names})\.\d+)(?:\.(?P<option>\w+))?(?=\s|$)"
     )
 

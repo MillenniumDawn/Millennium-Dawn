@@ -20,7 +20,8 @@ wars, decisions, event options, ideas and investments are the exceptions.
     python tools/analysis/benchmark_report.py volume game.log
 
 A run is `LABEL=LOG`, or a bare path labelled by its folder name. Logs stream line by
-line. Nothing is written to disk: reports go to stdout.
+line. Nothing is written to disk: reports go to stdout. Decision counts include
+timeouts but exclude removal logs.
 """
 
 from __future__ import annotations
@@ -100,12 +101,13 @@ DEFAULT_SKIP = "GRA"
 ERROR_NOISE = ("AI tried to post", "Sub-unit 'Light_", "context_type")
 
 _COUNT_KINDS = {
-    # A removal line closes a decision already counted when it completed.
-    "decision": re.compile(r"[Dd]ecision (?![Rr]emove )(?:timeout |complete )?(\S+)"),
+    "decision": re.compile(
+        r"(?ai:Decision) (?!(?ai:remove)(?:\s|$))(?:(?ai:timeout|complete) )?(\S+)"
+    ),
     "option": re.compile(
         r"([A-Za-z_]\w*\.\d+\.[A-Za-z0-9]+)|Event ([A-Za-z_]\w*\.\d+) Option ([A-Za-z0-9]+)"
     ),
-    "focus": re.compile(r"[Ff]ocus (\S+)"),
+    "focus": re.compile(r"(?ai:Focus) (\S+)"),
     "idea": re.compile(r"(Idea \S+ (?:added|removed)|add idea \S+)"),
     "investment": re.compile(r"Investment Succeeded"),
 }
@@ -221,7 +223,13 @@ def law_fields(text: str) -> Fields:
 def parse_fields(label: str, rest: str) -> Fields:
     if label.startswith(_LAWS_PREFIX):
         return law_fields(rest)
-    return dict(pairs(rest))
+    entries = pairs(rest)
+    fields = dict(entries)
+    if label == "Economy Breakdown" and "Other Expense" not in fields:
+        other = [value for name, value in entries if name == "Other"]
+        if len(other) == 2:
+            fields["Other"], fields["Other Expense"] = other
+    return fields
 
 
 def law_categories(fields: Fields) -> list[str]:
@@ -1264,7 +1272,10 @@ def build_parser() -> argparse.ArgumentParser:
         "laws", cmd_laws, "Spending law reversals, or one country's law trace."
     )
     cmd.add_argument("log", type=Path)
-    cmd.add_argument("--who", help="country name: print its trace instead of a ranking")
+    cmd.add_argument(
+        "--who",
+        help="country tag (or display name in older logs): print its trace instead of a ranking",
+    )
     cmd.add_argument("--law", default="", help="comma list of laws; default is all")
     cmd.add_argument("--top", type=positive_int, default=15)
 
