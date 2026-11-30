@@ -202,7 +202,8 @@ def message_pattern(tag: str, namespaces: list[str]) -> re.Pattern[str]:
     """
     names = "|".join(map(re.escape, namespaces)) or "(?!)"
     return re.compile(
-        rf"(?P<kind>(?ai:Focus|Decision)) (?P<id>{re.escape(tag)}_\w+)"
+        rf"(?P<kind>(?ai:Focus|(?P<decision>Decision))) "
+        rf"(?(decision)(?:(?ai:complete) )?)(?P<id>{re.escape(tag)}_\w+)"
         rf"|(?P<event>(?:{names})\.\d+)(?:\.(?P<option>\w+))?(?=\s|$)"
     )
 
