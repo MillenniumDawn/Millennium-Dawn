@@ -4,7 +4,8 @@
 Run with --log game.log --save snapshot.hoi4 --mod-root /path/to/mod.
 JSON distinguishes log-derived silence from snapshot-observed idle state.
 Adjacent idle observations do not establish continuous inactivity.
-Only gaps strictly longer than --gap-days count. Exceeding --max-gaps exits 1.
+Only gaps strictly longer than --gap-days count. Exit 2 if attribution is
+incomplete, otherwise exit 1 if --max-gaps is exceeded.
 """
 
 from __future__ import annotations
@@ -163,10 +164,16 @@ def report(args: argparse.Namespace) -> dict:
     # attributable solely by a TAG_ prefix.
     for when, who, focus in focus_rows:
         hint = hints.get(focus)
-        if hint and focus not in joint and hint in windows and starts[hint] <= when <= ends[hint]:
+        if (
+            hint
+            and focus not in joint
+            and hint in windows
+            and starts[hint] <= when <= ends[hint]
+        ):
             name_hints[who].add(hint)
     completions: dict[str, set[tuple[date, str]]] = defaultdict(set)
     unresolved = []
+    incomplete = False
     for when, who, focus in focus_rows:
         eligible = {tag for tag in windows if starts[tag] <= when <= ends[tag]}
         if who in windows:
@@ -187,12 +194,21 @@ def report(args: argparse.Namespace) -> dict:
                 else set()
             )
         if len(tags) != 1:
+            # An unambiguous time bound can rule out an effect on the result.
+            if who in windows:
+                material = who in eligible
+            elif focus in hints and focus not in joint:
+                material = hints[focus] in eligible
+            else:
+                material = bool(eligible)
+            incomplete |= material
             unresolved.append(
                 {
                     "date": str(when),
                     "name": who,
                     "focus": focus,
                     "candidate_tags": sorted(tags),
+                    "could_affect_threshold": material,
                 }
             )
             continue
@@ -219,9 +235,13 @@ def report(args: argparse.Namespace) -> dict:
         countries[tag] = {
             "start": str(start),
             "end": str(end),
-            "completions": [{"date": str(when), "focus": focus} for when, focus in rows],
+            "completions": [
+                {"date": str(when), "focus": focus} for when, focus in rows
+            ],
             "gaps": gaps,
-            "save_observations": [{"date": str(when), **state} for when, state in states],
+            "save_observations": [
+                {"date": str(when), **state} for when, state in states
+            ],
             "idle_snapshot_windows": [
                 {
                     "first_idle": str(left),
@@ -233,20 +253,24 @@ def report(args: argparse.Namespace) -> dict:
             ],
             "idle_at_end": (
                 states[-1][1]["status"] == "idle"
-                if states and states[-1][0] == end and states[-1][1]["status"] != "unknown"
+                if states
+                and states[-1][0] == end
+                and states[-1][1]["status"] != "unknown"
                 else None
             ),
         }
+    over_threshold = total_gaps > args.max_gaps
     return {
         "countries": countries,
         "unattributed": unresolved,
         "gap_count": total_gaps,
-        "threshold_exceeded": total_gaps > args.max_gaps,
+        "observed_threshold_exceeded": over_threshold,
+        "verdict": "incomplete" if incomplete else ("fail" if over_threshold else "pass"),
         "limits": [
             "Windows use first and last tagged monthly benchmark, not survival data.",
             "Generic focus attribution is inferred from a unique save transition.",
             "Adjacent idle snapshots do not prove continuous inactivity.",
-            "Tree counts include direct focus definitions, not imported shared focuses.",
+            "Tree counts omit imported shared focuses.",
         ],
     }
 
@@ -254,8 +278,12 @@ def report(args: argparse.Namespace) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--log", type=Path, required=True)
-    parser.add_argument("--save", type=Path, action="append", default=[], help="oldest to newest")
-    parser.add_argument("--mod-root", type=Path, default=Path(__file__).resolve().parents[2])
+    parser.add_argument(
+        "--save", type=Path, action="append", default=[], help="oldest to newest"
+    )
+    parser.add_argument(
+        "--mod-root", type=Path, default=Path(__file__).resolve().parents[2]
+    )
     parser.add_argument("--gap-days", type=int, default=90)
     parser.add_argument("--max-gaps", type=int, default=0)
     args = parser.parse_args()
@@ -268,7 +296,7 @@ def main() -> int:
     except (OSError, ValueError) as error:
         parser.error(str(error))
     print(json.dumps(result, indent=2))
-    return int(result["threshold_exceeded"])
+    return {"pass": 0, "fail": 1, "incomplete": 2}[result["verdict"]]
 
 
 if __name__ == "__main__":

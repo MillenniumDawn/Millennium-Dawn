@@ -53,8 +53,10 @@ def test_completion_pacing_uses_first_benchmark_and_save_corroboration(tmp_path)
         "--save", str(tmp_path / "04.01.hoi4"),
     ]
     run = subprocess.run(command, check=False, capture_output=True, text=True)
-    assert run.returncode == 1, run.stderr
+    assert run.returncode == 2, run.stderr
     payload = json.loads(run.stdout)
+    assert payload["verdict"] == "incomplete"
+    assert payload["observed_threshold_exceeded"]
     xyz = payload["countries"]["XYZ"]
     assert xyz["start"] == "2000-02-01"
     assert xyz["completions"] == [
@@ -67,9 +69,21 @@ def test_completion_pacing_uses_first_benchmark_and_save_corroboration(tmp_path)
     assert xyz["gaps"] == [
         {"start": "2000-02-04", "end": "2000-04-01", "days": 57, "right_censored": True}
     ]
-    assert {"date": "2000-02-04", "name": "Someone Else", "focus": "XYZ_joint", "candidate_tags": []} in payload[
-        "unattributed"
-    ]
+    assert {
+        "date": "2000-02-04",
+        "name": "Someone Else",
+        "focus": "XYZ_joint",
+        "candidate_tags": [],
+        "could_affect_threshold": True,
+    } in payload["unattributed"]
+    log.write_text(
+        "\n".join(
+            line for line in log.read_text().splitlines() if "XYZ_joint" not in line
+        ),
+        encoding="utf-8",
+    )
+    failed = subprocess.run(command, check=False, capture_output=True, text=True)
+    assert failed.returncode == 1, failed.stderr
     passed = subprocess.run(
         [*command, "--max-gaps", "1"], check=False, capture_output=True, text=True
     )
