@@ -398,9 +398,7 @@ def test_cli_mixed_case_keywords_keep_ids_and_events_case_sensitive(root, tmp_pa
     assert [(row["id"], row["count"]) for row in report["focuses"]["fired_list"]] == [
         ("TST_first", 2)
     ]
-    assert [row["id"] for row in report["focuses"]["fired_not_found"]] == [
-        "TST_First"
-    ]
+    assert [row["id"] for row in report["focuses"]["fired_not_found"]] == ["TST_First"]
     assert [(row["id"], row["count"]) for row in report["decisions"]["fired_list"]] == [
         ("TST_fired_decision", 1)
     ]
