@@ -728,6 +728,9 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 - `dynamic-modifier-enable-block` (WARNING): the whole `enable` block is re-evaluated per
   tick per holder. The state usually belongs in the effect that adds or removes the
   modifier. `unknown-modifier` (WARNING) has known false positives.
+- `unused-dynamic-modifier` (WARNING): no `add_dynamic_modifier` or building
+  `state_damage_modifier` in `common/`, `events/`, or `history/` names the definition.
+  A name built at runtime, such as one in a `meta_effect` string, reads as unused.
 - Single-source caps (WARNING) come from the ordered `modifier_caps` rows in
   `validation_config.json`. The first row whose `match` glob covers a key decides it, so
   a specific row goes above the general `*_factor` / `*_modifier` 30% row. `skip` rows
@@ -737,14 +740,16 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   `excessive-modifier-over-30-percent`, and the `--unbalanced-modifiers` rows
   `unbalanced-roi` and `unbalanced-productivity`. These are balance review prompts, not
   hard caps (Issues #6371, #6494, #4370).
-- A `bonus` row counts positive values, or negative ones for cost-style keys: keys
-  containing `cost`, starting with `expected_`, ending in `fuel_consumption_factor` or a
-  worker or workforce requirement suffix, or listed maluses such as `consumer_goods_factor`
-  and `tax_rate_change_multiplier_modifier`. An `either` row counts both directions; its
-  `bonus_cap` sets the bonus side apart, so worker requirement cuts still warn past 30%
-  while increases warn past 40%. The 30% row is `percent_only`: it skips keys
-  defined with `value_type = number`, including flat renewable capacity and
-  expected-spending tiers.
+- A `bonus` row counts the direction a key's definition `color_type` colors green:
+  positive for `good`, negative for `bad`. A definition without `color_type` is `bad`,
+  the engine default. Keys MD does not define, and `neutral` ones, fall back to the key
+  name: negative is the bonus for keys containing `cost`, starting with `expected_`,
+  ending in `fuel_consumption_factor` or a worker or workforce requirement suffix, or
+  listed maluses such as `consumer_goods_factor`. An `either` row counts both
+  directions; its `bonus_cap` sets the bonus side apart, so worker requirement cuts still
+  warn past 30% while increases warn past 40%. The 30% row is `percent_only`:
+  it skips keys defined with `value_type = number`, including flat renewable capacity
+  and expected-spending tiers.
 - An idea only granted through `add_timed_idea`, or a dynamic modifier only added with
   `days`, is skipped unless the row is `timed` (income, ROI, productivity). Any untimed
   grant, or no grant at all, keeps the source in scope. Grants are read from `common/`,

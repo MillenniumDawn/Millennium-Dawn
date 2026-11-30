@@ -682,6 +682,8 @@ _TIMED_GRANT_RE = re.compile(
     r"\b(?P<kind>add_timed_idea|add_dynamic_modifier)\s*=\s*\{(?P<body>[^{}]*)\}"
 )
 _GRANT_NAME_RE = re.compile(r"\b(?:idea|modifier)\s*=\s*([A-Za-z0-9_.@:]+)")
+# The engine adds these to a state while one of the building's levels is damaged.
+_STATE_DAMAGE_MODIFIER_RE = re.compile(r"\bstate_damage_modifier\s*=\s*\{([^{}]*)\}")
 _GRANT_DAYS_RE = re.compile(r"\bdays\s*=")
 _PERMANENT_IDEA_RE = re.compile(
     r"\badd_ideas?\s*=\s*(?:\{(?P<list>[^{}]*)\}|(?P<single>[A-Za-z0-9_.@:]+))"
@@ -789,15 +791,19 @@ def _scan_grants(text: str) -> Tuple[List[str], List[str]]:
 
 
 def _scan_dynamic_modifier_grants(text: str) -> List[str]:
-    """Every dynamic modifier name an `add_dynamic_modifier` block grants.
+    """Every dynamic modifier name an `add_dynamic_modifier` block or a
+    building's `state_damage_modifier` grants.
 
     Only a grant makes a definition do anything: `has_dynamic_modifier` and
     `remove_dynamic_modifier` read or clear one that something else added.
     """
+    clean = blank_quoted_strings(blank_comments(text))
     granted: List[str] = []
-    for match in _TIMED_GRANT_RE.finditer(blank_quoted_strings(blank_comments(text))):
+    for match in _TIMED_GRANT_RE.finditer(clean):
         if match.group("kind") == "add_dynamic_modifier":
             granted.extend(_GRANT_NAME_RE.findall(match.group("body")))
+    for match in _STATE_DAMAGE_MODIFIER_RE.finditer(clean):
+        granted.extend(match.group(1).split())
     return granted
 
 
@@ -1327,9 +1333,8 @@ class Validator(BaseValidator):
             permanent.update(file_permanent)
         return timed - permanent
 
-    def _number_typed_keys(self) -> Set[str]:
-        """Modifiers defined with value_type = number."""
-        number_keys = set()
+    def _definition_bodies(self) -> Iterator[Tuple[str, str]]:
+        """(key, body) for every block in common/modifier_definitions."""
         for filepath in self._collect_files(
             self._DEFINITION_PATTERNS, ignore_staged=True
         ):
@@ -1339,9 +1344,15 @@ class Validator(BaseValidator):
             if not content:
                 continue
             for key, _nl, _bl, body in _extract_top_level_definition_blocks(content):
-                if re.search(r"\bvalue_type\s*=\s*number\b", body):
-                    number_keys.add(key)
-        return number_keys
+                yield key, body
+
+    def _number_typed_keys(self) -> Set[str]:
+        """Modifiers defined with value_type = number."""
+        return {
+            key
+            for key, body in self._definition_bodies()
+            if re.search(r"\bvalue_type\s*=\s*number\b", body)
+        }
 
     def _cap_row(self, key: str, number_keys: Set[str]) -> Optional[Dict[str, Any]]:
         """The first active row covering key; None for a skip row or no row."""
@@ -1359,19 +1370,11 @@ class Validator(BaseValidator):
         Neutral ones are left out so the key-name fallback decides them.
         """
         directions: Dict[str, bool] = {}
-        for filepath in self._collect_files(
-            self._DEFINITION_PATTERNS, ignore_staged=True
-        ):
-            content = FileOpener.open_text_file(
-                filepath, lowercase=False, strip_comments_flag=True
-            )
-            if not content:
-                continue
-            for key, _nl, _bl, body in _extract_top_level_definition_blocks(content):
-                color = _COLOR_TYPE_RE.search(body)
-                color_type = color.group(1) if color else "bad"
-                if color_type != "neutral":
-                    directions[key] = color_type == "good"
+        for key, body in self._definition_bodies():
+            color = _COLOR_TYPE_RE.search(body)
+            color_type = color.group(1) if color else "bad"
+            if color_type != "neutral":
+                directions[key] = color_type == "good"
         return directions
 
     def validate_unused_dynamic_modifiers(self):
@@ -1420,8 +1423,8 @@ class Validator(BaseValidator):
                 Issue(
                     severity=Severity.WARNING,
                     category="unused-dynamic-modifier",
-                    message=f"'{name}' is defined but never granted by "
-                    "add_dynamic_modifier",
+                    message=f"'{name}' is defined but no add_dynamic_modifier or "
+                    "state_damage_modifier grants it",
                     file=rel,
                     line=line,
                 )
@@ -1684,9 +1687,8 @@ def _add_extra_args(parser):
         action=argparse.BooleanOptionalAction,
         default=True,
         dest="unused_dynamic_modifiers",
-        help="Flag dynamic modifiers defined but never granted by "
-        "add_dynamic_modifier (enabled by default; use "
-        "--no-unused-dynamic-modifiers to disable)",
+        help="Flag dynamic modifiers that nothing grants (enabled by default; "
+        "use --no-unused-dynamic-modifiers to disable)",
     )
     parser.add_argument(
         "--modifier-cap",

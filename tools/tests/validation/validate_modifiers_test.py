@@ -443,6 +443,7 @@ _DEFINITIONS = (
     "granted_modifier = {\n\tenable = { always = yes }\n}\n"
     "dead_modifier = {\n\tenable = { always = yes }\n}\n"
     "read_only_modifier = {\n\tenable = { always = yes }\n}\n"
+    "damaged_modifier = {\n\tenable = { always = yes }\n}\n"
 )
 
 
@@ -467,6 +468,13 @@ def test_unused_dynamic_modifiers_reports_only_ungranted(tmp_path):
         "\t\tadd_dynamic_modifier = { modifier = granted_modifier }\n"
         "\t\thas_dynamic_modifier = { modifier = read_only_modifier }\n"
         "\t\tremove_dynamic_modifier = { modifier = read_only_modifier }\n"
+        "\t}\n}\n",
+    )
+    _write(
+        tmp_path,
+        "common/buildings/test.txt",
+        "buildings = {\n\tcanal = {\n"
+        "\t\tstate_damage_modifier = { damaged_modifier }\n"
         "\t}\n}\n",
     )
 
@@ -510,6 +518,7 @@ def test_unused_dynamic_modifiers_staged_only_reports_staged_definitions(tmp_pat
     ]
     validator.validate_unused_dynamic_modifiers()
     assert _unused_names(validator) == [
+        "damaged_modifier",
         "dead_modifier",
         "granted_modifier",
         "read_only_modifier",
