@@ -130,18 +130,18 @@ def snapshot_state(
     return snapshots
 
 
-def save_supports(
-    snapshots: list[tuple[date, dict]], when: date, focus: str
-) -> bool:
+def save_supports(snapshots: list[tuple[date, dict]], when: date, focus: str) -> bool:
     """Corroborate only a newly observed completion bracketed by snapshots."""
-    previous = None
+    previous: tuple[str, ...] = ()
+    has_previous = False
     for snapshot_date, state in snapshots:
+        completed = state["completed"]
         if snapshot_date < when:
-            previous = state["completed"]
+            has_previous = isinstance(completed, list)
+            previous = tuple(completed) if has_previous else ()
         else:
-            completed = state["completed"]
             return (
-                isinstance(previous, list)
+                has_previous
                 and focus not in previous
                 and isinstance(completed, list)
                 and focus in completed
