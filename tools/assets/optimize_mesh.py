@@ -197,7 +197,7 @@ def _repair_tangents(props, positions, triangles, normals, fixes):
 
 
 def _repair_skin(part, positions, fixes):
-    from scipy.spatial import cKDTree
+    from scipy.spatial import KDTree
 
     props = part.skin.props
     count = len(positions)
@@ -218,7 +218,7 @@ def _repair_skin(part, positions, fixes):
         fixes["meshes_bound_to_root_joint"] += 1
     elif empty.any() and not empty.all():
         source = np.flatnonzero(~empty)
-        nearest = source[cKDTree(positions[source]).query(positions[empty])[1]]
+        nearest = source[KDTree(positions[source]).query(positions[empty])[1]]
         index[empty] = index[nearest]
         weight[empty] = weight[nearest]
         fixes["unweighted_vertices_fixed"] += int(empty.sum())
@@ -371,10 +371,10 @@ def _surface_samples(positions, triangles, count, rng):
 
 def far_from_surface(points, positions, triangles, tolerance, rng):
     """True for each point farther than the tolerance from the triangle mesh."""
-    from scipy.spatial import cKDTree
+    from scipy.spatial import KDTree
 
     samples = _surface_samples(positions, triangles, GUARD_SAMPLES, rng)
-    far = cKDTree(samples).query(points)[0] > tolerance
+    far = KDTree(samples).query(x=points)[0] > tolerance
     if far.any():
         # The sampled distance only overestimates, so settle these exactly.
         suspects = np.flatnonzero(far)
@@ -528,7 +528,7 @@ def optimize_file(data, rel_path, backend=None, max_triangles=None):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     parser.add_argument("meshes", nargs="+", help="mesh files to process")
     parser.add_argument("--write", action="store_true", help="overwrite the files")
     parser.add_argument(
