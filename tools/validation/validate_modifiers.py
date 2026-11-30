@@ -21,6 +21,7 @@ from shared_utils import (
     blank_quoted_strings,
     compute_line_offsets,
     extract_block_from_text,
+    iter_statement_ops,
     line_for_offset,
     validation_config,
 )
@@ -849,13 +850,14 @@ def _cap_search_row(spec: str) -> Dict[str, Any]:
 
 
 def _scan_owned_numeric_modifiers(
-    text: str, direct_depth: int
+    text: str, direct_depth: int, *, power_balance: bool = False
 ) -> List[Tuple[str, float, int, str]]:
     """(key, value, line, owner) for literal modifiers.
 
-    The owner is the idea, trait, or modifier name that holds the modifier.
+    The owner is the enclosing definition name or balance-of-power range id.
     """
-    clean = blank_quoted_strings(blank_comments(text))
+    script = blank_comments(text)
+    clean = blank_quoted_strings(script)
     offsets = compute_line_offsets(clean)
     stack: List[str] = []
     entries = []
@@ -866,6 +868,16 @@ def _scan_owned_numeric_modifiers(
                 stack.pop()
             continue
         if brace == "{" or value == "{":
+            if power_balance and key == "range":
+                body, _ = extract_block_from_text(script, match.start())
+                key = next(
+                    (
+                        scalar
+                        for field, operator, scalar, _ in iter_statement_ops(body)
+                        if field == "id" and operator == "=" and scalar
+                    ),
+                    key,
+                )
             stack.append(key or "")
             continue
         if not stack or key in _NON_MODIFIER_KEYS:
@@ -1228,8 +1240,8 @@ class Validator(BaseValidator):
         "history/**/*.txt",
     ]
 
-    def _scan_owned_files(self, namespace, scan):
-        """(key, value, rel, line, owner) from scan(text, depth) per source file."""
+    def _scan_owned_files(self):
+        """(key, value, rel, line, owner) for literal modifiers per source file."""
         found = []
         for filepath in self._collect_files(self._UNBALANCED_PATTERNS):
             if should_skip_file(filepath, mod_path=self.mod_path):
@@ -1239,12 +1251,18 @@ class Validator(BaseValidator):
             )
             rel = os.path.relpath(filepath, self.mod_path)
             depth = _direct_depth(rel)
+            power_balance = rel.replace("\\", "/").startswith("common/bop/")
             entries = disk_cache.per_file_cached_by_content(
                 self.mod_path,
-                f"{namespace}.{depth}",
+                f"modifiers.owned.{depth}",
                 filepath,
                 text,
-                lambda text=text, depth=depth: scan(text, depth),
+                partial(
+                    _scan_owned_numeric_modifiers,
+                    text,
+                    depth,
+                    power_balance=power_balance,
+                ),
             )
             for key, value, line, owner in entries:
                 found.append((key, value, rel, line, owner))
@@ -1314,9 +1332,7 @@ class Validator(BaseValidator):
             return rows[key]
 
         hits = []
-        for key, value, rel, line, owner in self._scan_owned_files(
-            "modifiers.owned", _scan_owned_numeric_modifiers
-        ):
+        for key, value, rel, line, owner in self._scan_owned_files():
             row = row_for(key)
             if row is None:
                 continue
