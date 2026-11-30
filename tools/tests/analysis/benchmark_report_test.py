@@ -625,3 +625,55 @@ def test_invalid_utf8_is_decoded_and_reported(tmp_path, monkeypatch, capsys):
         stdout.seek(0)
         assert "Bad byte ?" in stdout.read()
     assert "1 lines had invalid UTF-8" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "subject, expense_label", [("AAA", "Other Expense"), ("Alpha Land", "Other")]
+)
+def test_series_separates_weekly_other_income_and_expense(
+    tmp_path, subject, expense_label
+):
+    log = tmp_path / "game.log"
+    with log.open("w", encoding="utf-8", newline="") as handle:
+        handle.write(
+            _line(
+                (2000, 2, 7),
+                subject,
+                "Economy Breakdown: GDP: 100 Income: 10 (Tax: 7 Other: 3) "
+                f"Expense: 8 ({expense_label}: 2)",
+            )
+            + "\n"
+        )
+
+    result = run_tool_script(
+        "analysis/benchmark_report.py",
+        "series",
+        log,
+        subject,
+        "--label",
+        "Economy Breakdown",
+        "--fields",
+        "GDP,Income,Other,Expense,Other Expense",
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "| 2000-02-07 | 100 | 10 | 3 | 8 | 2 |" in result.stdout
+
+
+def test_laws_filters_by_country_tag(tmp_path):
+    log = tmp_path / "game.log"
+    with log.open("w", encoding="utf-8", newline="") as handle:
+        handle.write(
+            _laws(7, "AAA", "2/3/0", "3/3/0")
+            + "\n"
+            + _laws(14, "BBB", "4/3/0", "3/3/0")
+            + "\n"
+        )
+
+    result = run_tool_script(
+        "analysis/benchmark_report.py", "laws", log, "--who", "AAA", "--law", "Bureaucracy"
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "| 2000-02-07 | 2/3/0 |" in result.stdout
+    assert "2000-02-14" not in result.stdout

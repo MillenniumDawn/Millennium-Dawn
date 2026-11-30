@@ -220,7 +220,13 @@ def law_fields(text: str) -> Fields:
 def parse_fields(label: str, rest: str) -> Fields:
     if label.startswith(_LAWS_PREFIX):
         return law_fields(rest)
-    return dict(pairs(rest))
+    entries = pairs(rest)
+    fields = dict(entries)
+    if label == "Economy Breakdown" and "Other Expense" not in fields:
+        other = [value for name, value in entries if name == "Other"]
+        if len(other) == 2:
+            fields["Other"], fields["Other Expense"] = other
+    return fields
 
 
 def law_categories(fields: Fields) -> list[str]:
@@ -1263,7 +1269,10 @@ def build_parser() -> argparse.ArgumentParser:
         "laws", cmd_laws, "Spending law reversals, or one country's law trace."
     )
     cmd.add_argument("log", type=Path)
-    cmd.add_argument("--who", help="country name: print its trace instead of a ranking")
+    cmd.add_argument(
+        "--who",
+        help="country tag (or display name in older logs): print its trace instead of a ranking",
+    )
     cmd.add_argument("--law", default="", help="comma list of laws; default is all")
     cmd.add_argument("--top", type=positive_int, default=15)
 
