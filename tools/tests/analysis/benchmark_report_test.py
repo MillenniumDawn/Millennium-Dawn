@@ -512,6 +512,40 @@ def test_count_item(kind, message, item):
     assert benchmark_report.count_item(kind, record) == item
 
 
+def test_counts_cli_mixed_case_focus_and_decision_logs(tmp_path):
+    log = tmp_path / "mixed.log"
+    _write(
+        log,
+        [
+            _line((2000, 2, 1), "Alpha", message)
+            for message in [
+                "FoCuS TST_First executed",
+                "focus TST_First",
+                "focus TST_first executed",
+                "dEcIsIoN TST_action",
+                "DECISION TiMeOuT TST_action",
+                "decision ReMoVe TST_action",
+                "Decision remove TST_other",
+                "Decision remove_named_id",
+                "Event Test_event.10 Option b",
+                "event Test_event.10 Option c",
+            ]
+        ],
+    )
+    for kind, rows in {
+        "focus": ["| TST_First | 2 |", "| TST_first | 1 |", "| Total | 3 |"],
+        "decision": ["| TST_action | 2 |", "| remove_named_id | 1 |", "| Total | 3 |"],
+        "option": ["| Test_event.10.b | 1 |", "| Total | 1 |"],
+    }.items():
+        result = run_tool_script(
+            "analysis/benchmark_report.py", "counts", f"run={log}", "--kind", kind
+        )
+        assert result.returncode == 0, result.stderr
+        assert all(row in result.stdout for row in rows)
+        assert "| remove |" not in result.stdout
+        assert "| TST_other |" not in result.stdout
+
+
 def test_compare_keeps_later_months_after_annexations(tmp_path, monkeypatch, capsys):
     log = tmp_path / "game.log"
     _write(
