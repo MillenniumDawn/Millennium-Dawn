@@ -93,8 +93,8 @@ def test_comments_and_escaped_quotes_do_not_change_scope_or_signal_counts(tmp_pa
     save = SAVE.replace(
         "\t\tflags={ flag<BBB>={ date=2000.1.1 } }",
         '\t\tflags={ # nested_flag=1 } " ignored\n'
-        '\t\t\tflag<BBB>={ date=2000.1.1 } # unmatched {\n'
-        '\t\t}',
+        "\t\t\tflag<BBB>={ date=2000.1.1 } # unmatched {\n"
+        "\t\t}",
     )
     save = save.replace("marker { literal }", 'marker { literal } \\"quoted }\\"')
     run = run_report(tmp_path, ["\ufeff" + save])
