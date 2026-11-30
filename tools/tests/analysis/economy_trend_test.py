@@ -50,7 +50,7 @@ def test_annual_metrics_quartiles_and_sustained_inflation(tmp_path):
     assert report["condition"]["flagged_tags"] == ["AAA"]
     country = report["countries"]["AAA"]
     assert country["sustained_inflation"] == [
-        {"start": "2001-01", "end": "2001-12", "months": 12}
+        {"start": "2001-01", "end": "2001-12", "months": 12},
     ]
     assert country["years"]["2001"]["months_observed"] == 12
     assert country["years"]["2001"]["metrics"] == {
