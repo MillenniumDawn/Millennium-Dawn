@@ -28,7 +28,7 @@ countries={
 
 def test_valid_save_and_size_trend(tmp_path):
     first, second = tmp_path / "a.hoi4", tmp_path / "b.hoi4"
-    first.write_text(_SAVE, encoding="utf-8")
+    first.write_bytes(_SAVE.encode())
     second.write_bytes(b"\xef\xbb\xbf" + _SAVE.encode() + b"\n")
     entry = Path(__file__).parents[2] / "analysis" / "save_integrity.py"
     check = subprocess.run(

@@ -60,11 +60,15 @@ def inspect(path: Path) -> Snapshot:
                     elif token[0] == "}":
                         depth -= 1
                         if depth < 0:
-                            result.errors.append(f"line {number}: unmatched closing brace")
+                            result.errors.append(
+                                f"line {number}: unmatched closing brace"
+                            )
                             result.final_depth = depth
                             return result
                     elif token[0] == '"':
-                        result.errors.append(f"line {number}: unterminated quoted string")
+                        result.errors.append(
+                            f"line {number}: unterminated quoted string"
+                        )
                         result.final_depth = depth
                         return result
     except (OSError, UnicodeError) as error:
