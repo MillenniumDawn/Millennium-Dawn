@@ -512,6 +512,40 @@ def test_count_item(kind, message, item):
     assert benchmark_report.count_item(kind, record) == item
 
 
+def test_counts_cli_mixed_case_focus_and_decision_logs(tmp_path):
+    log = tmp_path / "mixed.log"
+    _write(
+        log,
+        [
+            _line((2000, 2, 1), "Alpha", message)
+            for message in [
+                "FoCuS TST_First executed",
+                "focus TST_First",
+                "focus TST_first executed",
+                "dEcIsIoN TST_action",
+                "DECISION TiMeOuT TST_action",
+                "decision ReMoVe TST_action",
+                "Decision remove TST_other",
+                "Decision remove_named_id",
+                "Event Test_event.10 Option b",
+                "event Test_event.10 Option c",
+            ]
+        ],
+    )
+    for kind, rows in {
+        "focus": ["| TST_First | 2 |", "| TST_first | 1 |", "| Total | 3 |"],
+        "decision": ["| TST_action | 2 |", "| remove_named_id | 1 |", "| Total | 3 |"],
+        "option": ["| Test_event.10.b | 1 |", "| Total | 1 |"],
+    }.items():
+        result = run_tool_script(
+            "analysis/benchmark_report.py", "counts", f"run={log}", "--kind", kind
+        )
+        assert result.returncode == 0, result.stderr
+        assert all(row in result.stdout for row in rows)
+        assert "| remove |" not in result.stdout
+        assert "| TST_other |" not in result.stdout
+
+
 def test_compare_keeps_later_months_after_annexations(tmp_path, monkeypatch, capsys):
     log = tmp_path / "game.log"
     _write(
@@ -625,3 +659,61 @@ def test_invalid_utf8_is_decoded_and_reported(tmp_path, monkeypatch, capsys):
         stdout.seek(0)
         assert "Bad byte ?" in stdout.read()
     assert "1 lines had invalid UTF-8" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "subject, expense_label", [("AAA", "Other Expense"), ("Alpha Land", "Other")]
+)
+def test_series_separates_weekly_other_income_and_expense(
+    tmp_path, subject, expense_label
+):
+    log = tmp_path / "game.log"
+    with log.open("w", encoding="utf-8", newline="") as handle:
+        handle.write(
+            _line(
+                (2000, 2, 7),
+                subject,
+                "Economy Breakdown: GDP: 100 Income: 10 (Tax: 7 Other: 3) "
+                f"Expense: 8 ({expense_label}: 2)",
+            )
+            + "\n"
+        )
+
+    result = run_tool_script(
+        "analysis/benchmark_report.py",
+        "series",
+        log,
+        subject,
+        "--label",
+        "Economy Breakdown",
+        "--fields",
+        "GDP,Income,Other,Expense,Other Expense",
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "| 2000-02-07 | 100 | 10 | 3 | 8 | 2 |" in result.stdout
+
+
+def test_laws_filters_by_country_tag(tmp_path):
+    log = tmp_path / "game.log"
+    with log.open("w", encoding="utf-8", newline="") as handle:
+        handle.write(
+            _laws(7, "AAA", "2/3/0", "3/3/0")
+            + "\n"
+            + _laws(14, "BBB", "4/3/0", "3/3/0")
+            + "\n"
+        )
+
+    result = run_tool_script(
+        "analysis/benchmark_report.py",
+        "laws",
+        log,
+        "--who",
+        "AAA",
+        "--law",
+        "Bureaucracy",
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "| 2000-02-07 | 2/3/0 |" in result.stdout
+    assert "2000-02-14" not in result.stdout
