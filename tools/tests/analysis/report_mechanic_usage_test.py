@@ -64,9 +64,8 @@ def run_report(tmp_path, saves, signals=SIGNALS):
 
 
 def test_counts_exact_scoped_signals_per_live_country(tmp_path):
-    next_save = SAVE.replace("2000.1.1.1", "2001.1.1.1").replace(
-        'owner="BBB"', "owner=CCC"
-    )
+    next_save = SAVE.replace("2000.1.1.1", "2001.1.1.1")
+    next_save = next_save.replace('owner="BBB"', "owner=CCC")
     run = run_report(tmp_path, [SAVE.replace("\n", "\r\n"), next_save])
     assert run.returncode == 0, run.stderr
     first, second = json.loads(run.stdout)["snapshots"]
@@ -96,7 +95,8 @@ def test_comments_and_escaped_quotes_do_not_change_scope_or_signal_counts(tmp_pa
         '\t\tflags={ # nested_flag=1 } " ignored\n'
         '\t\t\tflag<BBB>={ date=2000.1.1 } # unmatched {\n'
         '\t\t}',
-    ).replace("marker { literal }", 'marker { literal } \\"quoted }\\"')
+    )
+    save = save.replace("marker { literal }", 'marker { literal } \\"quoted }\\"')
     run = run_report(tmp_path, ["\ufeff" + save])
     assert run.returncode == 0, run.stderr
     rows = json.loads(run.stdout)["snapshots"][0]["signals"]

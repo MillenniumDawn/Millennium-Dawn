@@ -135,7 +135,8 @@ def snapshot(path: Path, signals: list[tuple[str, str]]) -> dict:
         )
     missing = owners - country_hits.keys()
     if missing:
-        raise ValueError(f"{path}: state owners without country blocks: {', '.join(sorted(missing))}")
+        tags = ", ".join(sorted(missing))
+        raise ValueError(f"{path}: state owners without country blocks: {tags}")
     return {
         "path": str(path),
         "date": date,
