@@ -1224,6 +1224,154 @@ def _extract_untriggered_duplicate_option_names(
     ]
 
 
+# Bounded propositional proof: unsupported syntax is not a proof of coverage.
+_COVERAGE_ATOM_RE = re.compile(r"^[A-Za-z0-9_.:@-]+$")
+_COVERAGE_STATEMENT_RE = re.compile(r"\s*([A-Za-z_][A-Za-z0-9_.:@-]*)\s*=\s*")
+_COVERAGE_COUNTRY_PREDICATES = {
+    "tag",
+    "original_tag",
+    "has_country_flag",
+    "has_global_flag",
+    "has_idea",
+    "is_ally_with",
+}
+_COVERAGE_STATE_PREDICATES = {"has_state_flag", "has_global_flag"}
+
+
+def _coverage_expr(body: str, allowed: set[str], depth: int = 0):
+    """Parse plain trigger conjunctions and boolean blocks into symbolic expressions."""
+    if depth > 32:
+        return None
+    terms = []
+    pos = 0
+    while pos < len(body):
+        if not body[pos:].strip():
+            break
+        match = _COVERAGE_STATEMENT_RE.match(body, pos)
+        if not match:
+            return None
+        key = match.group(1)
+        pos = match.end()
+        block = None
+        value = None
+        if pos < len(body) and body[pos] == "{":
+            end = find_unquoted_brace_close(body, pos)
+            if end == -1:
+                return None
+            block = body[pos + 1 : end]
+            pos = end + 1
+        else:
+            value_match = re.match(r"[A-Za-z0-9_.:@-]+", body[pos:])
+            if not value_match:
+                return None
+            value = value_match.group(0)
+            pos += len(value)
+        if key in {"AND", "OR", "NOT"}:
+            if block is None:
+                return None
+            inner = _coverage_expr(block, allowed, depth + 1)
+            if inner is None:
+                return None
+            if key == "NOT":
+                if len(inner[1]) != 1:
+                    return None
+                terms.append(("not", inner))
+            elif key == "OR":
+                # A parsed block is a conjunction by default; OR changes its join.
+                terms.append(("or", inner[1]))
+            else:
+                terms.append(inner)
+        elif (
+            block is None
+            and value is not None
+            and _COVERAGE_ATOM_RE.fullmatch(value)
+            and _COVERAGE_ATOM_RE.fullmatch(key)
+        ):
+            if key == "always" and value in {"yes", "no"}:
+                terms.append(("const", value == "yes"))
+            elif key not in allowed:
+                return None
+            else:
+                terms.append(("atom", (key, value)))
+        else:
+            return None
+    if not terms:
+        return None
+    return ("and", tuple(terms))
+
+
+def _option_triggers_cover_receivers(triggers: list[str], event_type: str) -> bool:
+    """Prove coverage of a small boolean expression, not a gameplay simulation."""
+    allowed = (
+        _COVERAGE_STATE_PREDICATES
+        if event_type == "state_event"
+        else _COVERAGE_COUNTRY_PREDICATES
+    )
+    expressions = [
+        expr for trigger in triggers if (expr := _coverage_expr(trigger, allowed))
+    ]
+    if not expressions:
+        return False
+
+    def atoms(expr):
+        kind, value = expr
+        if kind == "atom":
+            return {value}
+        if kind == "const":
+            return set()
+        if kind == "not":
+            return atoms(value)
+        return set().union(*(atoms(child) for child in value))
+
+    keys = sorted(set().union(*(atoms(expr) for expr in expressions)))
+    # Do not turn a large modded trigger into exponential validator work.
+    if len(keys) > 12:
+        return False
+
+    def evaluate(expr, values):
+        kind, value = expr
+        if kind == "atom":
+            return values[value]
+        if kind == "const":
+            return value
+        if kind == "not":
+            return not evaluate(value, values)
+        if kind == "and":
+            return all(evaluate(child, values) for child in value)
+        return any(evaluate(child, values) for child in value)
+
+    for mask in range(1 << len(keys)):
+        values = {key: bool(mask & (1 << i)) for i, key in enumerate(keys)}
+        if not any(evaluate(expr, values) for expr in expressions):
+            return False
+    return True
+
+
+def has_unproved_option_coverage(body: str, event_type: str) -> bool:
+    """Report all-gated options unless their coverage is proven."""
+    fields = list(iter_statements(strip_comments(body)))
+    options = [
+        block for key, _value, block in fields if key == "option" and block is not None
+    ]
+    if not options:
+        return False
+    triggers = []
+    for option in options:
+        gates = [
+            (value, block)
+            for key, value, block in iter_statements(option)
+            if key == "trigger"
+        ]
+        if not gates:
+            return False
+        if len(gates) != 1 or gates[0][1] is None:
+            continue
+        triggers.append(gates[0][1])
+    # A direct event call may bypass the event's own trigger; do not use that
+    # trigger as a receiver restriction without knowing the call site.
+    return not _option_triggers_cover_receivers(triggers, event_type)
+
+
 def _news_option_tag_tests(option: str) -> list[tuple[str, str, bool]] | None:
     """Read a conjunction of literal tag requirements and NOT exclusions."""
     triggers = [block for key, _, block in iter_statements(option) if key == "trigger"]
@@ -4534,6 +4682,37 @@ class Validator(BaseValidator):
             category="news-option-coverage",
         )
 
+    def validate_all_gated_option_coverage(self):
+        """Warn when no option is known to be available for every receiver."""
+        self._log_section("Checking all-gated event option coverage...")
+        meta, _ = self._get_event_metadata()
+        results = [
+            (
+                f"{ev['id'] or 'unknown'}: every option has a trigger and no fallback;"
+                " add an untriggered option or prove the triggers cover every receiver",
+                ev["path"],
+                ev["line"],
+            )
+            for ev in meta
+            if ev["type"] in {"news_event", "country_event", "state_event"}
+            and has_unproved_option_coverage(ev["body"], ev["type"])
+            and not (
+                ev["type"] == "news_event"
+                and ev["is_major"]
+                and any(
+                    count == 0
+                    for _group, count in find_news_option_coverage_issues(ev["body"])
+                )
+            )
+        ]
+        self._report(
+            results,
+            "✓ No unproved all-gated event option coverage",
+            "Events whose all-gated options may leave a receiver without a choice:",
+            Severity.WARNING,
+            category="event-option-coverage-unproved",
+        )
+
     def _option_cost_weight_rows(
         self,
     ) -> Optional[Tuple[List[Tuple[str, str, int]], List[Tuple[str, str, int]]]]:
@@ -4663,6 +4842,7 @@ class Validator(BaseValidator):
         self.validate_option_log_id()
         self.validate_duplicate_option_names()
         self.validate_news_option_coverage()
+        self.validate_all_gated_option_coverage()
         self.validate_corruption_pp_cost()
         self.validate_ai_chance_ignores_cost()
         self.validate_unneeded_treasury_checks()
