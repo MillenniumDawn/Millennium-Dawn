@@ -6,6 +6,11 @@ from shared.suite import write_under
 TAGS = 'AAA = "countries/A.txt"\nBBB = "countries/B.txt"\nCCC = "countries/C.txt"\n'
 DEFINITION = "graphical_culture = commonwealth_gfx\ncolor = { 1 2 3 }\n"
 LOC = 'l_english:\n AAA:0 "Alpha"\n BBB:0 "Beta"\n CCC:0 "Gamma"\n'
+REGISTRY = "commonwealth_gfx\n"
+NAME_BLOCK = "{name} = {{\n\tmale = {{\n\t\tnames = {{ X }}\n\t}}\n}}\n"
+NAMES = "default = {\n}\n" + "".join(
+    NAME_BLOCK.format(name=tag) for tag in ("AAA", "BBB", "CCC")
+)
 STATES = (
     "state = {\n\tid = 1\n\tprovinces = { 1 }\n\thistory = {\n"
     "\t\t2000.1.1 = { owner = AAA }\n\t}\n}\n"
@@ -42,6 +47,8 @@ def _write(
     flags=("AAA", "BBB", "CCC"),
     top_only=(),
     loc=LOC,
+    names: str | None = NAMES,
+    registry: str | None = REGISTRY,
 ):
     write_under(tmp_path, "common/country_tags/00_countries.txt", tags)
     write_under(tmp_path, "history/states/1-A.txt", states)
@@ -62,6 +69,10 @@ def _write(
     for tag in top_only:
         write_under(tmp_path, f"gfx/flags/{tag}.tga", "")
     write_under(tmp_path, "localisation/english/test_l_english.yml", loc)
+    if names is not None:
+        write_under(tmp_path, "common/names/00_names.txt", names)
+    if registry is not None:
+        write_under(tmp_path, "common/graphicalculturetype.txt", registry)
 
 
 def _run(tmp_path):
@@ -252,3 +263,69 @@ def test_staged_run_checks_a_staged_tag_file(tmp_path):
     validator.run_validations()
 
     assert len(validator._issues) == 1
+
+
+def test_missing_names_block_is_reported(tmp_path):
+    _write(tmp_path, names="default = {\n}\n" + NAME_BLOCK.format(name="AAA"))
+
+    validator = _run(tmp_path)
+
+    assert _messages(validator, "country-names-missing") == [
+        "tag 'BBB' has no names block in common/names/",
+        "tag 'CCC' has no names block in common/names/",
+    ]
+
+
+def test_names_tags_parser():
+    assert V._names_tags("default = {\n}\nABC = {\n}\n\tXYZ = {\n}\n") == {"ABC"}
+
+
+def test_unregistered_culture_warns_at_its_line(tmp_path):
+    _write(
+        tmp_path,
+        definitions_text="color = { 1 2 3 }\ngraphical_culture = missing_gfx\n",
+    )
+
+    validator = _run(tmp_path)
+
+    assert (
+        _messages(validator, "graphical-culture-unregistered")
+        == [
+            "graphical culture 'missing_gfx' is not listed in common/graphicalculturetype.txt"
+        ]
+        * 3
+    )
+    issues = [
+        issue
+        for issue in validator._issues
+        if issue.category == "graphical-culture-unregistered"
+    ]
+    assert [issue.line for issue in issues] == [2, 2, 2]
+    assert validator.errors_found == 0
+
+
+def test_missing_registry_is_reported(tmp_path):
+    _write(tmp_path, registry=None)
+
+    assert _messages(_run(tmp_path), "graphical-culture-registry-missing") == [
+        f"cannot check country graphical cultures because "
+        f"{V.CULTURE_REGISTRY} is missing"
+    ]
+
+
+def test_country_cultures_parser_ignores_comments_strings_and_nesting():
+    country = (
+        "# graphical_culture = commented_gfx\n"
+        'name = "text says graphical_culture = quoted_gfx # still text"\n'
+        "metadata = { graphical_culture = nested_gfx }\n"
+        "graphical_culture = valid_gfx # comment after a real assignment\n"
+        'graphical_culture = "quoted_value"\n'
+    )
+
+    assert V._country_cultures(country) == [("valid_gfx", 4)]
+
+
+def test_registered_cultures_ignore_comments_and_quotes():
+    assert V._registered_cultures(
+        '# ignored_gfx\nregistered_gfx\n"quoted_gfx"\ninvalid-name\n'
+    ) == {"registered_gfx"}

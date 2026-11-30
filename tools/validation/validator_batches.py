@@ -183,13 +183,6 @@ BATCHES: Dict[str, Tuple[ValidatorSpec, ...]] = {
         ),
         ValidatorSpec("technologies", "validate_technologies.py", ("common",)),
         ValidatorSpec("special-projects", "validate_special_projects.py", ("common",)),
-        ValidatorSpec("country-names", "validate_country_names.py", ("common",)),
-        ValidatorSpec(
-            "graphical-cultures",
-            "validate_graphical_cultures.py",
-            ("common",),
-            strict=False,
-        ),
         ValidatorSpec(
             "ai-path-rules",
             "validate_ai_path_rules.py",
@@ -264,7 +257,7 @@ def _supports_standard_cli(path: str) -> bool:
     try:
         with open(path, "r", encoding="utf-8") as handle:
             tree = ast.parse(handle.read(), filename=path)
-    except (OSError, SyntaxError, ValueError):
+    except OSError, SyntaxError, ValueError:
         return False
     return any(
         isinstance(node, ast.Call)
@@ -335,7 +328,7 @@ def _build_import_graph(nodes: Optional[Dict[str, str]] = None) -> Dict[str, Set
         try:
             with open(path, "r", encoding="utf-8") as handle:
                 tree = ast.parse(handle.read(), filename=path)
-        except (OSError, SyntaxError, ValueError):
+        except OSError, SyntaxError, ValueError:
             graph[node] = set()  # Conservative: treat as importing nothing.
             continue
         for name in _import_names(tree):

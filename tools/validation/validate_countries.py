@@ -19,7 +19,7 @@ from typing import Dict, List, Set, Tuple
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from shared_utils import extract_block_from_text
+from shared_utils import blank_quoted_strings, extract_block_from_text
 from validator_common import BaseValidator, run_validator_main, strip_comments
 
 COUNTRY_TAG_DIR = "common/country_tags"
@@ -28,6 +28,8 @@ HISTORY_DIR = "history/countries"
 FLAG_DIR = "gfx/flags"
 STATES_DIR = "history/states"
 LOC_DIR = "localisation/english"
+NAMES_DIR = "common/names"
+CULTURE_REGISTRY = "common/graphicalculturetype.txt"
 GROUP_TRIGGER_DIR = "common/scripted_triggers"
 GROUP_TRIGGER_FILE = f"{GROUP_TRIGGER_DIR}/MD_Country_Groups_Triggers.txt"
 
@@ -56,6 +58,9 @@ REGION_RE = re.compile(
 MEMBER_RE = re.compile(r"\boriginal_tag[ \t]*=[ \t]*([A-Z0-9]{3})\b")
 LOC_KEY_RE = re.compile(r"^\s*([A-Za-z0-9_]+):", re.MULTILINE)
 GRAPHICAL_CULTURE_RE = re.compile(r"\bgraphical_culture\s*=")
+NAMES_BLOCK_RE = re.compile(r"^([A-Z0-9]{3})[ \t]*=[ \t]*\{", re.MULTILINE)
+_CULTURE_TOKEN_RE = re.compile(r"[^\s{}=]+|[{}=]")
+_IDENTIFIER_RE = re.compile(r"[A-Za-z0-9_]+\Z")
 
 
 def _static_tags(text: str) -> List[Tuple[str, str, int]]:
@@ -77,6 +82,54 @@ def _file_tags(pattern: str, separator: str) -> Set[str]:
         name = os.path.basename(path)
         tags.add(name.split(separator)[0].strip())
     return tags
+
+
+def _names_tags(text: str) -> Set[str]:
+    """Tags with a top-level block in a common/names file."""
+    return set(NAMES_BLOCK_RE.findall(strip_comments(text)))
+
+
+def _country_cultures(text: str) -> List[Tuple[str, int]]:
+    """Bare top-level graphical_culture assignments as (value, line)."""
+    clean = blank_quoted_strings(strip_comments(text))
+    tokens = list(_CULTURE_TOKEN_RE.finditer(clean))
+    cultures: List[Tuple[str, int]] = []
+    depth = 0
+    index = 0
+    while index < len(tokens):
+        value = tokens[index].group()
+        if value == "{":
+            depth += 1
+            index += 1
+            continue
+        if value == "}":
+            depth = max(0, depth - 1)
+            index += 1
+            continue
+        if (
+            depth == 0
+            and value == "graphical_culture"
+            and index + 2 < len(tokens)
+            and tokens[index + 1].group() == "="
+        ):
+            culture = tokens[index + 2].group()
+            if _IDENTIFIER_RE.fullmatch(culture):
+                line = clean.count("\n", 0, tokens[index].start()) + 1
+                cultures.append((culture, line))
+                index += 3
+                continue
+        index += 1
+    return cultures
+
+
+def _registered_cultures(text: str) -> Set[str]:
+    """Bare identifier entries in graphicalculturetype.txt."""
+    cultures = set()
+    for line in strip_comments(text).splitlines():
+        name = line.strip()
+        if _IDENTIFIER_RE.fullmatch(name):
+            cultures.add(name)
+    return cultures
 
 
 def _region_members(text: str) -> Tuple[Dict[str, Set[str]], List[str]]:
@@ -111,6 +164,7 @@ def _owners(mod: Path) -> Dict[str, str]:
 class Validator(BaseValidator):
     TITLE = "COUNTRY CONFIGURATION"
     STAGED_EXTENSIONS = [".txt"]
+    STAGED_INCLUDE_MISSING = True
 
     def run_validations(self):
         if self.staged_only and not self.staged_touches(
@@ -121,6 +175,7 @@ class Validator(BaseValidator):
                 FLAG_DIR,
                 STATES_DIR,
                 LOC_DIR,
+                NAMES_DIR,
                 GROUP_TRIGGER_DIR,
             )
         ):
@@ -131,9 +186,11 @@ class Validator(BaseValidator):
         tags = {tag: (rel, definition, line) for tag, rel, definition, line in lines}
         self._check_tags(lines)
         self._check_definitions(tags)
+        self._check_cultures()
         self._check_history(tags)
         self._check_flags(tags)
         self._check_names(tags)
+        self._check_names_blocks(tags)
         self._check_power_ranking(tags)
 
     def _tag_lines(self) -> List[Tuple[str, str, str, int]]:
@@ -208,6 +265,37 @@ class Validator(BaseValidator):
                 line,
             )
 
+    def _check_cultures(self):
+        """Every graphical_culture a country file sets is in the registry."""
+        mod = Path(self.mod_path)
+        try:
+            registry_text = (mod / CULTURE_REGISTRY).read_text(encoding="utf-8-sig")
+        except OSError:
+            self.add_warning(
+                "graphical-culture-registry-missing",
+                f"cannot check country graphical cultures because "
+                f"{CULTURE_REGISTRY} is missing",
+                CULTURE_REGISTRY,
+            )
+            return
+        registered = _registered_cultures(registry_text)
+        for path in sorted(glob.glob(str(mod / COUNTRY_DIR / "*.txt"))):
+            try:
+                text = Path(path).read_text(encoding="utf-8-sig")
+            except OSError:
+                continue
+            rel = Path(path).relative_to(mod).as_posix()
+            for culture, line in _country_cultures(text):
+                if culture in registered:
+                    continue
+                self.add_warning(
+                    "graphical-culture-unregistered",
+                    f"graphical culture '{culture}' is not listed in "
+                    f"{CULTURE_REGISTRY}",
+                    rel,
+                    line,
+                )
+
     def _check_history(self, tags):
         """Every tag needs a history file, named `<TAG> - <Name>.txt`."""
         known = _file_tags(
@@ -265,6 +353,24 @@ class Validator(BaseValidator):
             self.add_error(
                 "country-name-missing",
                 f"tag '{tag}' has no English localisation key in {LOC_DIR}/",
+                rel,
+                line,
+            )
+
+    def _check_names_blocks(self, tags):
+        """Every tag needs a block in common/names, or the game logs an error."""
+        named: Set[str] = set()
+        for path in glob.glob(str(Path(self.mod_path) / NAMES_DIR / "*.txt")):
+            try:
+                named |= _names_tags(Path(path).read_text(encoding="utf-8-sig"))
+            except OSError:
+                continue
+        for tag, (rel, _definition, line) in sorted(tags.items()):
+            if tag in named:
+                continue
+            self.add_error(
+                "country-names-missing",
+                f"tag '{tag}' has no names block in {NAMES_DIR}/",
                 rel,
                 line,
             )

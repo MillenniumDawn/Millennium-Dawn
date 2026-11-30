@@ -25,7 +25,7 @@ def reuse_repository_import_graph(monkeypatch, repository_import_graph):
 
 
 def test_every_batch_spec_script_exists():
-    assert len(vb.ALL_SPECS) == 50
+    assert len(vb.ALL_SPECS) == 48
     assert not {spec.name for spec in vb.ALL_SPECS} & {
         spec.name for spec in vb.IMPACT_ONLY_SPECS
     }
@@ -95,11 +95,11 @@ def test_entity_definitions_group_selects_entity_references():
     ]
 
 
-def test_common_group_selects_graphical_culture_registration():
-    selected = {spec.name for spec in rvb.selected_specs("targeted-b", {"common"})}
-    assert "graphical-cultures" in selected
-    spec = next(spec for spec in vb.ALL_SPECS if spec.name == "graphical-cultures")
-    assert spec.strict is False
+def test_common_group_selects_country_configuration():
+    selected = {spec.name for spec in rvb.selected_specs("core", {"common"})}
+    assert "countries" in selected
+    spec = next(spec for spec in vb.ALL_SPECS if spec.name == "countries")
+    assert spec.strict is True
 
 
 def test_influence_reads_are_advisory_and_selected_for_all_caller_roots():

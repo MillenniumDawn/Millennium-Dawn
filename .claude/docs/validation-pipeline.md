@@ -77,15 +77,17 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
   definition surface on the nightly run. Common mistakes run full-repo in the core batch
   over `common`, `events`, `history`, and `music`. A `music/*.txt` change selects only
   that validator, through the `music` group.
-- `validate_graphical_cultures.py` runs in the targeted-b batch for `common` changes,
-  in warning mode while the standing backlog is triaged. It compares top-level country
-  `graphical_culture` assignments with bare identifier values, matching current country
-  file syntax, against entries in MD's
-  `common/graphicalculturetype.txt`. The CI workspace profile includes `/common/`,
-  which supplies both inputs. No local HOI4 install or vanilla culture registry was
-  available to verify base-game-only fallback behavior, so the check does not add a
-  guessed vanilla allowlist. Resolve this source/policy question before making the
-  check strict.
+- `validate_countries.py` runs in the core batch for any `common`, `history` or
+  `localisation` change. It reads each tag once and checks the minimum configuration:
+  duplicate, script-keyword or all-digit tags; the country definition its
+  `common/country_tags/` entry names, including a `graphical_culture` present and
+  listed in `common/graphicalculturetype.txt`; a history file; flag art at all three
+  sizes; an English name key; a `common/names/` block; and Power Status region
+  membership for any tag that owns land. Country files, history files, names and names
+  keys are ERROR. A missing culture, unregistered culture or missing flag art is
+  WARNING: a tag MD never restyles keeps its vanilla flag, and no local HOI4 install was
+  available to verify base-game-only culture fallback, so no guessed vanilla allowlist
+  is used. Resolve that source/policy question before promoting either to ERROR.
 - `validate_entity_references.py` warns on missing `clone` and `attach` targets when
   entity definition files change. It looks in `gfx/entities/`, `gfx/models/`, and
   the lowercased base-game and DLC manifest. It does not check clone load order,
