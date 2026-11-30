@@ -11,34 +11,34 @@ NAME_BLOCK = "{name} = {{\n\tmale = {{\n\t\tnames = {{ X }}\n\t}}\n}}\n"
 NAMES = "default = {\n}\n" + "".join(
     NAME_BLOCK.format(name=tag) for tag in ("AAA", "BBB", "CCC")
 )
-STATES = (
-    "state = {\n\tid = 1\n\tprovinces = { 1 }\n\thistory = {\n"
-    "\t\t2000.1.1 = { owner = AAA }\n\t}\n}\n"
-    "state = {\n\tid = 2\n\tprovinces = { 2 }\n\thistory = {\n"
-    "\t\t2000.1.1 = { owner = BBB }\n\t}\n}\n"
-)
 REGIONS = {
     "is_european_nation": ["AAA"],
-    "is_oceania_nation": ["BBB"],
+    "is_asian_nation": ["BBB"],
+    "is_american_nation": ["CCC"],
 }
+REGION_MISSING = (
+    "tag '{tag}' is in no power ranking region, so its Power Status never "
+    "updates: add it to one region trigger in "
+    "common/scripted_triggers/MD_Country_Groups_Triggers.txt"
+)
+
+
+def _block(name, tags):
+    members = "".join(f"\t\toriginal_tag = {tag}\n" for tag in tags)
+    return f"{name} = {{\n\tOR = {{\n{members}\t}}\n}}\n"
 
 
 def _trigger_text(regions, omit=()):
-    blocks = []
-    for name in V.REGION_TRIGGERS:
-        if name in omit:
-            continue
-        members = "".join(
-            f"\t\toriginal_tag = {tag}\n" for tag in regions.get(name, ())
-        )
-        blocks.append(f"{name} = {{\n\tOR = {{\n{members}\t}}\n}}\n")
-    return "".join(blocks)
+    return "".join(
+        _block(name, regions.get(name, ()))
+        for name in V.REGION_TRIGGERS
+        if name not in omit
+    )
 
 
 def _write(
     tmp_path,
     tags=TAGS,
-    states=STATES,
     regions=REGIONS,
     omit=(),
     definitions=("A", "B", "C"),
@@ -51,7 +51,6 @@ def _write(
     registry: str | None = REGISTRY,
 ):
     write_under(tmp_path, "common/country_tags/00_countries.txt", tags)
-    write_under(tmp_path, "history/states/1-A.txt", states)
     write_under(
         tmp_path,
         "common/scripted_triggers/MD_Country_Groups_Triggers.txt",
@@ -189,33 +188,45 @@ def test_numeric_tag_is_reported(tmp_path):
 
 
 def test_dynamic_tags_are_skipped(tmp_path):
-    _write(
-        tmp_path,
-        tags=TAGS + 'dynamic_tags = yes\nDDD = "countries/D.txt"\n',
-        states=STATES + "\nstate = {\n\tid = 3\n\thistory = {\n"
-        "\t\t2000.1.1 = { owner = DDD }\n\t}\n}\n",
-    )
+    _write(tmp_path, tags=TAGS + 'dynamic_tags = yes\nDDD = "countries/D.txt"\n')
 
     assert _run(tmp_path)._issues == []
 
 
-def test_land_owning_tag_outside_every_region_is_reported(tmp_path):
-    _write(tmp_path, states=STATES.replace("owner = BBB", "owner = CCC"))
+def test_tag_outside_every_region_is_reported(tmp_path):
+    _write(tmp_path, regions={**REGIONS, "is_american_nation": []})
 
     validator = _run(tmp_path)
 
     assert _messages(validator, "power-ranking-region-missing") == [
-        "tag 'CCC' owns land but is in no power ranking region, so its Power "
-        "Status never updates: add it to one region trigger in "
-        "common/scripted_triggers/MD_Country_Groups_Triggers.txt"
+        REGION_MISSING.format(tag="CCC")
     ]
-    assert validator._issues[0].file == "history/states/1-A.txt"
+    assert validator._issues[0].file == "common/country_tags/00_countries.txt"
+    assert validator._issues[0].line == 3
 
 
-def test_landless_tag_needs_no_region(tmp_path):
+def test_oceania_alone_is_not_a_region(tmp_path):
     _write(tmp_path)
+    write_under(
+        tmp_path,
+        "common/scripted_triggers/MD_Country_Groups_Triggers.txt",
+        _trigger_text({**REGIONS, "is_asian_nation": []})
+        + _block("is_oceania_nation", ["BBB"]),
+    )
 
-    assert _messages(_run(tmp_path), "power-ranking-region-missing") == []
+    assert _messages(_run(tmp_path), "power-ranking-region-missing") == [
+        REGION_MISSING.format(tag="BBB")
+    ]
+
+
+def test_exempt_tag_needs_no_region(tmp_path):
+    _write(tmp_path)
+    validator = V.Validator(str(tmp_path))
+    tag = sorted(V.REGION_EXEMPT_TAGS)[0]
+
+    validator._check_power_ranking({tag: ("tags.txt", "countries/X.txt", 1)})
+
+    assert validator._issues == []
 
 
 def test_missing_region_trigger_is_reported_once(tmp_path):
@@ -229,19 +240,16 @@ def test_missing_region_trigger_is_reported_once(tmp_path):
 
 
 def test_no_custom_tt_variant_does_not_register(tmp_path):
-    _write(tmp_path, regions={"is_european_nation": ["AAA"]})
+    _write(tmp_path)
     write_under(
         tmp_path,
         "common/scripted_triggers/MD_Country_Groups_Triggers.txt",
-        _trigger_text({"is_european_nation": ["AAA"]})
-        + "is_middle_eastern_nation_no_custom_tt = {\n\tOR = {\n"
-        "\t\toriginal_tag = BBB\n\t}\n}\n",
+        _trigger_text({**REGIONS, "is_asian_nation": []})
+        + _block("is_middle_eastern_nation_no_custom_tt", ["BBB"]),
     )
 
     assert _messages(_run(tmp_path), "power-ranking-region-missing") == [
-        "tag 'BBB' owns land but is in no power ranking region, so its Power "
-        "Status never updates: add it to one region trigger in "
-        "common/scripted_triggers/MD_Country_Groups_Triggers.txt"
+        REGION_MISSING.format(tag="BBB")
     ]
 
 

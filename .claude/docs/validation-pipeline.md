@@ -83,8 +83,9 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
   `common/country_tags/` entry names, including a `graphical_culture` present and
   listed in `common/graphicalculturetype.txt`; a history file; flag art at all three
   sizes; an English name key; a `common/names/` block; and Power Status region
-  membership for any tag that owns land. Country files, history files, names and names
-  keys are ERROR. A missing culture, unregistered culture or missing flag art is
+  membership for every tag, landless release tags included, since a released tag
+  joins only the region its `original_tag` is listed in. Country files, history files,
+  names, names blocks and regions are ERROR. A missing culture, unregistered culture or missing flag art is
   WARNING: a tag MD never restyles keeps its vanilla flag, and no local HOI4 install was
   available to verify base-game-only culture fallback, so no guessed vanilla allowlist
   is used. Resolve that source/policy question before promoting either to ERROR.

@@ -2,12 +2,13 @@
 
 Four things the game loads per tag: a `common/country_tags` entry pointing at a
 country definition in `common/countries`, a history file in `history/countries`,
-and flag art in `gfx/flags`. On top of that, a tag that owns land must sit in
-one of the region triggers Power Status builds its regional arrays from: a
-country in none of them keeps a near-zero contribution and stays Non-Power for
-the whole game while its GDP still raises everyone else's thresholds.
+and flag art in `gfx/flags`. On top of that, every tag must sit in one of the
+region triggers Power Status builds its regional arrays from: a country in none
+of them, whether it starts with land or is released later, never has its Power
+Status updated while its GDP still raises everyone else's thresholds.
 
-Tags after `dynamic_tags = yes` are civil-war placeholders and are skipped.
+Tags after `dynamic_tags = yes` are civil-war placeholders and are skipped; they
+inherit their parent's `original_tag`, and with it the parent's region.
 """
 
 import glob
@@ -26,7 +27,6 @@ COUNTRY_TAG_DIR = "common/country_tags"
 COUNTRY_DIR = "common/countries"
 HISTORY_DIR = "history/countries"
 FLAG_DIR = "gfx/flags"
-STATES_DIR = "history/states"
 LOC_DIR = "localisation/english"
 NAMES_DIR = "common/names"
 CULTURE_REGISTRY = "common/graphicalculturetype.txt"
@@ -37,21 +37,21 @@ GROUP_TRIGGER_FILE = f"{GROUP_TRIGGER_DIR}/MD_Country_Groups_Triggers.txt"
 RESERVED_TAGS = frozenset({"NOT", "AND", "TAG", "OOB", "LOG", "NUM", "RED"})
 # A tag needs flag art at each of these, relative to FLAG_DIR.
 FLAG_SIZES = ("", "medium", "small")
+# Never a Power Status member: the design-copy tag and the game-mode antagonists.
+REGION_EXEMPT_TAGS = frozenset({"C01", "ZOM", "ALN"})
 
-# The triggers behind european/african/middle_east/asian/american/oceania
-# _nation_flag. Oceania is outside the five-array partition but has its own.
+# The triggers behind the five _nation_flag values register_in_power_ranking_array
+# partitions on. is_oceania_nation is not one: nothing evaluates oceania_nations.
 REGION_TRIGGERS = (
     "is_european_nation",
     "is_african_nation",
     "is_middle_eastern_nation",
     "is_asian_nation",
     "is_american_nation",
-    "is_oceania_nation",
 )
 
 TAG_DEF_RE = re.compile(r'^[ \t]*([A-Z0-9]{3})[ \t]*=[ \t]*"([^"]+)"', re.MULTILINE)
 DYNAMIC_MARKER_RE = re.compile(r"^[ \t]*dynamic_tags[ \t]*=[ \t]*yes", re.MULTILINE)
-OWNER_RE = re.compile(r"\bowner[ \t]*=[ \t]*([A-Z0-9]{3})\b")
 REGION_RE = re.compile(
     r"^[ \t]*(" + "|".join(REGION_TRIGGERS) + r")[ \t]*=[ \t]*\{", re.MULTILINE
 )
@@ -147,20 +147,6 @@ def _region_members(text: str) -> Tuple[Dict[str, Set[str]], List[str]]:
     return members, [name for name in REGION_TRIGGERS if name not in members]
 
 
-def _owners(mod: Path) -> Dict[str, str]:
-    """tag -> the first state file that gives it land."""
-    owners: Dict[str, str] = {}
-    for path in sorted(glob.glob(str(mod / STATES_DIR / "*.txt"))):
-        try:
-            text = Path(path).read_text(encoding="utf-8-sig")
-        except OSError:
-            continue
-        rel = Path(path).relative_to(mod).as_posix()
-        for tag in OWNER_RE.findall(strip_comments(text)):
-            owners.setdefault(tag, rel)
-    return owners
-
-
 class Validator(BaseValidator):
     TITLE = "COUNTRY CONFIGURATION"
     STAGED_EXTENSIONS = [".txt"]
@@ -173,7 +159,6 @@ class Validator(BaseValidator):
                 COUNTRY_DIR,
                 HISTORY_DIR,
                 FLAG_DIR,
-                STATES_DIR,
                 LOC_DIR,
                 NAMES_DIR,
                 GROUP_TRIGGER_DIR,
@@ -376,7 +361,7 @@ class Validator(BaseValidator):
             )
 
     def _check_power_ranking(self, tags):
-        """A tag that owns land must be in one of the region triggers."""
+        """Every tag must be in one of the region triggers."""
         mod = Path(self.mod_path)
         trigger_path = mod / GROUP_TRIGGER_FILE
         if not trigger_path.is_file():
@@ -394,20 +379,17 @@ class Validator(BaseValidator):
             )
         if missing:
             return
-        regioned: Set[str] = set().union(*members.values())
-
-        owners = _owners(mod)
-        for tag, state_file in sorted(owners.items()):
-            # A dynamic placeholder is registered by add_country_to_power_ranking
-            # when it spawns, so only tags with a country_tags entry are checked.
-            if tag in regioned or tag not in tags:
+        regioned: Set[str] = set().union(*members.values()) | REGION_EXEMPT_TAGS
+        for tag, (rel, _definition, line) in sorted(tags.items()):
+            if tag in regioned:
                 continue
             self.add_error(
                 "power-ranking-region-missing",
-                f"tag '{tag}' owns land but is in no power ranking region, so its "
-                f"Power Status never updates: add it to one region trigger in "
+                f"tag '{tag}' is in no power ranking region, so its Power Status "
+                f"never updates: add it to one region trigger in "
                 f"{GROUP_TRIGGER_FILE}",
-                state_file,
+                rel,
+                line,
             )
 
 
