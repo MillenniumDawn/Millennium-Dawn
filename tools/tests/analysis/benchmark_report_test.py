@@ -496,6 +496,11 @@ def test_report(tmp_path, monkeypatch, capsys, args, fragment):
 # case: (count kind, log message, item ID)
 _COUNT_ITEM_CASES = {
     "decision timeout": ("decision", "Decision timeout test_decision", "test_decision"),
+    "decision complete": (
+        "decision",
+        "dEcIsIoN cOmPlEtE TST_completed_decision",
+        "TST_completed_decision",
+    ),
     "verbose event option": (
         "option",
         "Event Test_event.10 Option b",

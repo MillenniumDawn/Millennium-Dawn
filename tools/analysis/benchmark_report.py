@@ -102,7 +102,7 @@ ERROR_NOISE = ("AI tried to post", "Sub-unit 'Light_", "context_type")
 
 _COUNT_KINDS = {
     "decision": re.compile(
-        r"(?ai:Decision) (?!(?ai:remove)(?:\s|$))(?:(?ai:timeout) )?(\S+)"
+        r"(?ai:Decision) (?!(?ai:remove)(?:\s|$))(?:(?ai:timeout|complete) )?(\S+)"
     ),
     "option": re.compile(
         r"([A-Za-z_]\w*\.\d+\.[A-Za-z0-9]+)|Event ([A-Za-z_]\w*\.\d+) Option ([A-Za-z0-9]+)"
