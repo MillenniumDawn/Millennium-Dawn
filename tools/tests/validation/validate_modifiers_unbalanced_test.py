@@ -783,6 +783,54 @@ def test_variable_cap_exception_matches_only_documented_write(
     assert _categories(validator) == expected
 
 
+def test_general_cap_exception_preserves_messages(tmp_path, monkeypatch):
+    key = "army_core_defence_factor"
+    _write(tmp_path, "common/ideas/exempted.txt", _idea("exempted_idea", key, "0.4"))
+    _write(tmp_path, "common/ideas/other.txt", _idea("other_idea", key, "0.4"))
+    monkeypatch.setitem(
+        vm._CAP_EXCEPTIONS,
+        "excessive_modifier_over_30_percent_exceptions",
+        frozenset({f"exempted_idea::{key}"}),
+    )
+
+    validator = _validator(tmp_path, enabled=False)
+    validator.validate_modifier_caps()
+
+    assert [issue.message for issue in validator._issues] == [
+        "'other_idea': army_core_defence_factor = 0.4 is a +40% change from one "
+        "source, past the +30% cap; verify the balance and decimal placement"
+    ]
+
+
+def test_balance_of_power_cap_exception_matches_range_id(tmp_path, monkeypatch):
+    key = "army_core_defence_factor"
+    _write(
+        tmp_path,
+        "common/bop/test.txt",
+        "test_balance = {\n"
+        f"    range = {{ modifier = {{ {key} = 0.40 }} id = exempt_range }}\n"
+        "    side = { id = test_side\n"
+        '        range = { id = "other_range"\n'
+        "            on_activate = { set_power_balance = { id = test_balance set_value = 0 } }\n"
+        f"            modifier = {{ {key} = 0.40 }}\n"
+        "        }\n"
+        "    }\n"
+        "}\n",
+    )
+    monkeypatch.setitem(
+        vm._CAP_EXCEPTIONS,
+        "excessive_modifier_over_30_percent_exceptions",
+        frozenset({f"exempt_range::{key}"}),
+    )
+
+    validator = _validator(tmp_path, enabled=False)
+    validator.validate_modifier_caps()
+
+    assert [
+        (issue.line, issue.message.split(":")[0]) for issue in validator._issues
+    ] == [(6, "'other_range'")]
+
+
 @pytest.mark.parametrize("spec", ["political_power_gain", "x=abc", "x=-1"])
 def test_cap_search_row_rejects_bad_specs(spec):
     with pytest.raises(argparse.ArgumentTypeError):
