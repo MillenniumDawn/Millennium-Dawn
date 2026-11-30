@@ -100,6 +100,8 @@ _LOG_LINES = [
     _line("2001-04-01", "Test Land: Decision TST_fired_decision"),
     _line("2001-04-02", "Test Land: Decision remove TST_fired_decision"),
     _line("2001-04-03", "Test Land: Decision Remove TST_fired_decision"),
+    _line("2001-04-04", "Test Land: dEcIsIoN cOmPlEtE TST_fired_decision"),
+    _line("2001-04-05", "Test Land: Focus complete TST_first"),
     _line("2001-07-01", "Test Land: Decision TST_undefined_decision"),
     _line("2000-06-02", "Other Land: tst.1.a executed"),
     _line("2000-01-15", "Test Land: tst.1.a executed   "),
@@ -221,7 +223,7 @@ _HITS_CASES = {
     "decisions: target text and removals do not count": (
         "decisions",
         {
-            "TST_fired_decision": ("2001-04-01", 2, {}),
+            "TST_fired_decision": ("2001-04-01", 3, {}),
             "TST_undefined_decision": ("2001-07-01", 1, {}),
         },
     ),
