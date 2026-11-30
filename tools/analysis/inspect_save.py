@@ -228,14 +228,18 @@ def _add_template(save: Save, body: str, tags: set[str]) -> None:
         save.templates[template_id.group(1)] = Template(country, name, battalions)
 
 
+def _is_text_save_header(header: str) -> bool:
+    return header.rstrip("\r\n") == "HOI4txt"
+
+
 def read_save(path: str, tags: set[str], every_country: bool) -> Save:
     """Stream the save and keep only the sections the reports read."""
     save = Save()
     depth, section, entry = 0, "", ""
     lines: list[str] = []
     # Saves are CRLF; universal newlines lets every pattern use \n.
-    with open(path, encoding="utf-8") as handle:
-        if not handle.readline().startswith("HOI4txt"):
+    with open(path, encoding="utf-8-sig") as handle:
+        if not _is_text_save_header(handle.readline()):
             raise ValueError(f"{path} is not a text save; set save_as_binary=no")
         for line in handle:
             if depth == 0:
