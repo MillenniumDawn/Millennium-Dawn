@@ -671,7 +671,13 @@ def test_laws_filters_by_country_tag(tmp_path):
         )
 
     result = run_tool_script(
-        "analysis/benchmark_report.py", "laws", log, "--who", "AAA", "--law", "Bureaucracy"
+        "analysis/benchmark_report.py",
+        "laws",
+        log,
+        "--who",
+        "AAA",
+        "--law",
+        "Bureaucracy",
     )
 
     assert result.returncode == 0, result.stderr
