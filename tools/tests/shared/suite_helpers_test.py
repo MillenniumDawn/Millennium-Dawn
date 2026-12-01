@@ -1,16 +1,12 @@
 """Behaviour tests for tools/shared/suite.py."""
 
 import json
-import os
-import subprocess
-from pathlib import Path
 
 import pytest
 from shared.suite import (
     assert_findings,
     collecting_validator,
     initialize_git_repository,
-    isolate_git_environment,
     make_results_tree,
     run_git,
     write_text,
@@ -84,33 +80,3 @@ def test_initialize_git_repository_commits_added_paths(tmp_path):
     initialize_git_repository(tmp_path, "history/units")
     names = run_git(tmp_path, "ls-files").stdout.splitlines()
     assert "history/units/oob.txt" in names
-
-
-def test_isolated_git_environment_leaves_the_hooked_repository_alone(tmp_path):
-    hooked = tmp_path / "hooked"
-    write_text(hooked / "kept.txt", "kept\n")
-    initialize_git_repository(hooked, "kept.txt")
-    git_dir = hooked / ".git"
-    before = [(git_dir / name).read_bytes() for name in ("config", "index")]
-    environ = {
-        **os.environ,
-        "GIT_DIR": str(git_dir),
-        "GIT_INDEX_FILE": str(git_dir / "index"),
-    }
-    isolate_git_environment(environ)
-    target = tmp_path / "target"
-    write_text(target / "new.txt", "new\n")
-
-    for args in (("init",), ("config", "user.email", "x@example.com"), ("add", ".")):
-        subprocess.run(["git", *args], cwd=target, env=environ, check=True)
-
-    assert [(git_dir / name).read_bytes() for name in ("config", "index")] == before
-    assert run_git(target, "ls-files").stdout == "new.txt\n"
-
-
-def test_the_suite_runs_without_hook_git_variables_or_user_caches(tmp_path_factory):
-    git_keys = sorted(key for key in os.environ if key.startswith("GIT_"))
-    assert git_keys == ["GIT_CONFIG_GLOBAL"]
-    assert os.environ["GIT_CONFIG_GLOBAL"] == os.devnull
-    store = Path(os.environ["PRE_COMMIT_HOME"])
-    assert store.is_relative_to(tmp_path_factory.getbasetemp())

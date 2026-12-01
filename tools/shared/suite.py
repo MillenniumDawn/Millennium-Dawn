@@ -30,16 +30,6 @@ def imagemagick_available() -> bool:
     return converter.find_imagemagick("magick", "convert", "identify") is not None
 
 
-def isolate_git_environment(environ) -> None:
-    """Drop the GIT_* variables a hook exports and ignore the user's global config.
-
-    Without this, a test's `git init` or `git config` acts on the hooked repository.
-    """
-    for key in [key for key in environ if key.startswith("GIT_")]:
-        del environ[key]
-    environ["GIT_CONFIG_GLOBAL"] = os.devnull
-
-
 def run_git(repository, *args):
     return subprocess.run(
         ["git", *args],
