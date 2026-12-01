@@ -12818,16 +12818,25 @@ UKR_modernize_sov_category = {
 		}
 
 		visible = {
-			date > 2015.01.01
-			date < 2020.06.01
+			NOT = { has_country_flag = UKR_rokach_done_flag }
+			date > 2011.12.31
+			date < 2019.01.01
+			UKR_at_war_with_russia_or_proxies = yes
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				has_tech = nsb_Anti_Air_2
+			}
+			NOT = { has_country_flag = UKR_modernize_zsu_23_4m_a1_spaa_no_tech_taken_flag }
 		}
 
 		custom_cost_trigger = { check_variable = { treasury > 0.02 } }
 		custom_cost_text = cost_0_02
 
 		available = {
-			date > 2015.01.01
-			date < 2020.06.01
+			NOT = { has_country_flag = UKR_rokach_done_flag }
+			date > 2011.12.31
+			date < 2019.01.01
+			UKR_at_war_with_russia_or_proxies = yes
 			controls_state = 698 #Kyiv
 			has_army_experience > 8
 		}
@@ -12860,34 +12869,243 @@ UKR_modernize_sov_category = {
 			log = "[GetDateText]: [Root.GetName]: Decision remove UKR_modernize_zsu_23_4m_a1_spaa"
 			UKR_count_sov_modernization = yes
 			army_experience = 4
-			create_equipment_variant = {
-				name = "ZSU-23-4M-A1"
-				type = medium_tank_aa_chassis_0
-				parent_version = 0
-				allow_without_tech = yes
-				modules = {
-					main_armament_slot = spaa_autocannon_2
-					secondary_armament_slot = spaa_short_range_missiles_2
-					ammunition_load_slot = proximity_fuze_autocannon_ammo_1
-					turret_type_slot = tank_soviet_turret
-					suspension_type_slot = tank_torsion_bar_suspension_light
-					armor_type_slot = tank_steel_armor_gen1
-					engine_type_slot = tank_diesel_engine_gen1
-					reload_type_slot = four_missile_pack
-					special_type_slot_2 = empty
-					special_type_slot_3 = empty
-					special_type_slot_4 = spaa_radar_gen3
-					special_type_slot_6 = empty
-				}
-				upgrades = { tank_nsb_fire_upgrade = 3 }
-				icon = "GFX_UKR_LAND_SPAA_SPAAG_Rokach_M"
-			}
+			set_country_flag = UKR_rokach_done_flag
+			UKR_sov_variant_rokach_m = yes
+			country_event = ukraine_aa_production.5
 			add_tech_bonus = {
 				name = UKR_modernize_zsu_23_4m_a1_spaa
 				bonus = 0.25
 				uses = 1
 				technology = nsb_AA_upgrade_2
 			}
+		}
+	}
+
+	UKR_modernize_zsu_23_4m_a1_spaa_no_tech = {
+		icon = GFX_decision_ukrpom_button
+		fire_only_once = yes
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			NOT = { has_country_flag = UKR_rokach_done_flag }
+			date > 2011.12.31
+			date < 2019.01.01
+			UKR_at_war_with_russia_or_proxies = yes
+			has_dlc = "No Step Back"
+			NOT = { has_tech = nsb_Anti_Air_2 }
+		}
+
+		custom_cost_trigger = {
+			check_variable = { treasury > 0.04 }
+			has_political_power > 10
+			has_army_experience > 9
+		}
+		custom_cost_text = development_cost_0_04_pp_10_army_9
+		ai_hint_pp_cost = 10
+
+		available = {
+			NOT = { has_country_flag = UKR_rokach_done_flag }
+			date > 2011.12.31
+			date < 2019.01.01
+			UKR_at_war_with_russia_or_proxies = yes
+			controls_state = 698 #Kyiv
+			has_army_experience > 8
+		}
+
+		modifier = {
+			research_speed_factor = 0.02
+			industrial_capacity_factory = -0.003
+		}
+
+		highlight_states = {
+			highlight_states_trigger = {
+				state = 698 #Kyiv
+			}
+			highlight_color_while_active = 3
+			highlight_color_before_active = 2
+		}
+
+		on_map_mode = map_and_decisions_view
+		days_remove = 90
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision UKR_modernize_zsu_23_4m_a1_spaa_no_tech"
+			set_country_flag = UKR_modernize_zsu_23_4m_a1_spaa_no_tech_taken_flag
+			hidden_effect = {
+				add_political_power = -10
+				army_experience = -9
+				set_temp_variable = { treasury_change = -0.04 }
+				modify_treasury_effect = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision remove UKR_modernize_zsu_23_4m_a1_spaa_no_tech"
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				set_technology = { nsb_Anti_Air_2 = 1 popup = no }
+			}
+			UKR_count_sov_modernization = yes
+			army_experience = 4
+			set_country_flag = UKR_rokach_done_flag
+			UKR_sov_variant_rokach_m = yes
+			country_event = ukraine_aa_production.5
+			add_tech_bonus = {
+				name = UKR_modernize_zsu_23_4m_a1_spaa_no_tech
+				bonus = 0.25
+				uses = 1
+				technology = nsb_AA_upgrade_2
+			}
+		}
+	}
+
+	UKR_modernize_zsu_23_4m_a1_guns = {
+		icon = GFX_decision_ukrpom_button
+		fire_only_once = yes
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			NOT = { has_country_flag = UKR_rokach_done_flag }
+			date > 2011.12.31
+			date < 2019.01.01
+			UKR_at_war_with_russia_or_proxies = yes
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				has_tech = nsb_Anti_Air_2
+			}
+			NOT = { has_country_flag = UKR_modernize_zsu_23_4m_a1_guns_no_tech_taken_flag }
+		}
+
+		custom_cost_trigger = { check_variable = { treasury > 0.02 } }
+		custom_cost_text = cost_0_02
+
+		available = {
+			NOT = { has_country_flag = UKR_rokach_done_flag }
+			date > 2011.12.31
+			date < 2019.01.01
+			UKR_at_war_with_russia_or_proxies = yes
+			controls_state = 698 #Kyiv
+			has_army_experience > 8
+		}
+
+		modifier = {
+			research_speed_factor = 0.02
+			industrial_capacity_factory = -0.003
+		}
+
+		highlight_states = {
+			highlight_states_trigger = {
+				state = 698 #Kyiv
+			}
+			highlight_color_while_active = 3
+			highlight_color_before_active = 2
+		}
+
+		on_map_mode = map_and_decisions_view
+		days_remove = 45
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision UKR_modernize_zsu_23_4m_a1_guns"
+			hidden_effect = {
+				set_temp_variable = { treasury_change = -0.02 }
+				modify_treasury_effect = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision remove UKR_modernize_zsu_23_4m_a1_guns"
+			UKR_count_sov_modernization = yes
+			army_experience = 4
+			set_country_flag = UKR_rokach_done_flag
+			UKR_sov_variant_rokach = yes
+			country_event = ukraine_aa_production.6
+		}
+	}
+
+	UKR_modernize_zsu_23_4m_a1_guns_no_tech = {
+		icon = GFX_decision_ukrpom_button
+		fire_only_once = yes
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			NOT = { has_country_flag = UKR_rokach_done_flag }
+			date > 2011.12.31
+			date < 2019.01.01
+			UKR_at_war_with_russia_or_proxies = yes
+			has_dlc = "No Step Back"
+			NOT = { has_tech = nsb_Anti_Air_2 }
+		}
+
+		custom_cost_trigger = {
+			check_variable = { treasury > 0.03 }
+			has_political_power > 10
+			has_army_experience > 9
+		}
+		custom_cost_text = development_cost_0_03_pp_10_army_9
+		ai_hint_pp_cost = 10
+
+		available = {
+			NOT = { has_country_flag = UKR_rokach_done_flag }
+			date > 2011.12.31
+			date < 2019.01.01
+			UKR_at_war_with_russia_or_proxies = yes
+			controls_state = 698 #Kyiv
+			has_army_experience > 8
+		}
+
+		modifier = {
+			research_speed_factor = 0.02
+			industrial_capacity_factory = -0.003
+		}
+
+		highlight_states = {
+			highlight_states_trigger = {
+				state = 698 #Kyiv
+			}
+			highlight_color_while_active = 3
+			highlight_color_before_active = 2
+		}
+
+		on_map_mode = map_and_decisions_view
+		days_remove = 70
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision UKR_modernize_zsu_23_4m_a1_guns_no_tech"
+			set_country_flag = UKR_modernize_zsu_23_4m_a1_guns_no_tech_taken_flag
+			hidden_effect = {
+				add_political_power = -10
+				army_experience = -9
+				set_temp_variable = { treasury_change = -0.03 }
+				modify_treasury_effect = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision remove UKR_modernize_zsu_23_4m_a1_guns_no_tech"
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				set_technology = { nsb_Anti_Air_2 = 1 popup = no }
+			}
+			UKR_count_sov_modernization = yes
+			army_experience = 4
+			set_country_flag = UKR_rokach_done_flag
+			UKR_sov_variant_rokach = yes
+			country_event = ukraine_aa_production.6
 		}
 	}
 
@@ -12914,6 +13132,7 @@ UKR_modernize_sov_category = {
 			date < 2020.06.01
 			controls_state = 698 #Kyiv
 			has_army_experience > 8
+			has_completed_focus = UKR_aa_mis_def_force
 		}
 
 		modifier = {
@@ -12944,27 +13163,8 @@ UKR_modernize_sov_category = {
 			log = "[GetDateText]: [Root.GetName]: Decision remove UKR_modernize_kvadrat_spaa"
 			UKR_count_sov_modernization = yes
 			army_experience = 4
-			create_equipment_variant = {
-				name = "2K12M1-2L Kvadrat-2L"
-				type = medium_tank_aa_chassis_0
-				parent_version = 0
-				modules = {
-					main_armament_slot = missile_launcher_system
-					reload_type_slot = four_missile_pack
-					turret_type_slot = tank_base_tank_turret
-					ammunition_load_slot = spaa_medium_range_missiles_2
-					suspension_type_slot = tank_torsion_bar_suspension_medium
-					engine_type_slot = tank_diesel_engine_gen1
-					secondary_armament_slot = empty
-					special_type_slot_1 = empty
-					special_type_slot_2 = empty
-					special_type_slot_3 = empty
-					special_type_slot_4 = spaa_off_vehicle_radar_gen2
-				}
-				upgrades = { tank_nsb_fire_upgrade = 4 }
-				obsolete = yes
-				icon = "GFX_UKR_LAND_SPAA_SAM_Kub"
-			}
+			UKR_sov_variant_kvadrat = yes
+			country_event = ukraine_aa_production.7
 			add_tech_bonus = {
 				name = UKR_modernize_kvadrat_spaa
 				bonus = 0.25
@@ -12985,19 +13185,26 @@ UKR_modernize_sov_category = {
 		}
 
 		visible = {
+			NOT = { has_country_flag = UKR_rk10_done_flag }
 			date > 2017.01.01
 			date < 2020.06.01
+			has_completed_focus = UKR_aa_mis_def_force
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				has_tech = nsb_dual_role_missile_3
+			}
+			NOT = { has_country_flag = UKR_modernize_rk10_spaa_no_tech_taken_flag }
 		}
 
 		custom_cost_trigger = { check_variable = { treasury > 0.02 } }
 		custom_cost_text = cost_0_02
 
 		available = {
+			NOT = { has_country_flag = UKR_rk10_done_flag }
 			date > 2018.01.01
 			date < 2020.06.01
 			controls_state = 698 #Kyiv
 			has_army_experience > 8
-			has_tech = nsb_dual_role_missile_3
 		}
 
 		modifier = {
@@ -13028,26 +13235,9 @@ UKR_modernize_sov_category = {
 			log = "[GetDateText]: [Root.GetName]: Decision remove UKR_modernize_rk10_spaa"
 			UKR_count_sov_modernization = yes
 			army_experience = 4
-			create_equipment_variant = {
-				name = "ZRK-Ryf"
-				type = medium_tank_aa_chassis_1
-				parent_version = 0
-				modules = {
-					main_armament_slot = missile_launcher_system
-					reload_type_slot = four_missile_pack
-					ammunition_load_slot = spaa_missiles_3
-					turret_type_slot = tank_base_tank_turret
-					suspension_type_slot = tank_torsion_bar_suspension_light
-					engine_type_slot = tank_diesel_engine_gen2
-					special_type_slot_1 = empty
-					special_type_slot_2 = empty
-					special_type_slot_3 = empty
-					special_type_slot_4 = spaa_optical_guidance_gen2
-				}
-				upgrades = { tank_nsb_fire_upgrade = 0 }
-				icon = "GFX_UKR_LAND_SPAA_SHORAD_9K35"
-				design_team = mio:UKR_luch_aa_at_equipment_manufacturer
-			}
+			set_country_flag = UKR_rk10_done_flag
+			UKR_sov_variant_ryf = yes
+			country_event = ukraine_aa_production.8
 			698 = { #Kyiv
 				add_state_modifier = { modifier = { state_productivity_growth_modifier = 0.01 } }
 			}
@@ -13057,6 +13247,817 @@ UKR_modernize_sov_category = {
 				uses = 1
 				technology = nsb_AA_upgrade_2
 			}
+		}
+	}
+
+	UKR_modernize_rk10_spaa_no_tech = {
+		icon = GFX_decision_ukrpom_button
+		fire_only_once = yes
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			NOT = { has_country_flag = UKR_rk10_done_flag }
+			date > 2017.01.01
+			date < 2020.06.01
+			has_completed_focus = UKR_aa_mis_def_force
+			has_dlc = "No Step Back"
+			NOT = { has_tech = nsb_dual_role_missile_3 }
+		}
+
+		custom_cost_trigger = {
+			check_variable = { treasury > 0.04 }
+			has_political_power > 10
+			has_army_experience > 9
+		}
+		custom_cost_text = development_cost_0_04_pp_10_army_9
+		ai_hint_pp_cost = 10
+
+		available = {
+			NOT = { has_country_flag = UKR_rk10_done_flag }
+			date > 2018.01.01
+			date < 2020.06.01
+			controls_state = 698 #Kyiv
+			has_army_experience > 8
+		}
+
+		modifier = {
+			research_speed_factor = 0.02
+			industrial_capacity_factory = -0.003
+		}
+
+		highlight_states = {
+			highlight_states_trigger = {
+				state = 698 #Kyiv
+			}
+			highlight_color_while_active = 3
+			highlight_color_before_active = 2
+		}
+
+		on_map_mode = map_and_decisions_view
+		days_remove = 90
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision UKR_modernize_rk10_spaa_no_tech"
+			set_country_flag = UKR_modernize_rk10_spaa_no_tech_taken_flag
+			hidden_effect = {
+				add_political_power = -10
+				army_experience = -9
+				set_temp_variable = { treasury_change = -0.04 }
+				modify_treasury_effect = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision remove UKR_modernize_rk10_spaa_no_tech"
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				set_technology = { nsb_dual_role_missile_3 = 1 popup = no }
+			}
+			UKR_count_sov_modernization = yes
+			army_experience = 4
+			set_country_flag = UKR_rk10_done_flag
+			UKR_sov_variant_ryf = yes
+			country_event = ukraine_aa_production.8
+			698 = { #Kyiv
+				add_state_modifier = { modifier = { state_productivity_growth_modifier = 0.01 } }
+			}
+			add_tech_bonus = {
+				name = UKR_modernize_rk10_spaa_no_tech
+				bonus = 0.25
+				uses = 1
+				technology = nsb_AA_upgrade_2
+			}
+		}
+	}
+
+	UKR_modernize_rk10_varta_spaa = {
+		icon = GFX_decision_ukrpom_button
+		fire_only_once = yes
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			NOT = { has_country_flag = UKR_rk10_done_flag }
+			date > 2019.01.01
+			date < 2023.01.01
+			has_completed_focus = UKR_aa_mis_def_force
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				has_tech = nsb_dual_role_missile_3
+			}
+			NOT = { has_country_flag = UKR_modernize_rk10_varta_spaa_no_tech_taken_flag }
+		}
+
+		custom_cost_trigger = { check_variable = { treasury > 0.02 } }
+		custom_cost_text = cost_0_02
+
+		available = {
+			NOT = { has_country_flag = UKR_rk10_done_flag }
+			date > 2020.01.01
+			date < 2023.01.01
+			controls_state = 698 #Kyiv
+			has_army_experience > 8
+		}
+
+		modifier = {
+			research_speed_factor = 0.02
+			industrial_capacity_factory = -0.003
+		}
+
+		highlight_states = {
+			highlight_states_trigger = {
+				state = 698 #Kyiv
+			}
+			highlight_color_while_active = 3
+			highlight_color_before_active = 2
+		}
+
+		on_map_mode = map_and_decisions_view
+		days_remove = 60
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision UKR_modernize_rk10_varta_spaa"
+			hidden_effect = {
+				set_temp_variable = { treasury_change = -0.02 }
+				modify_treasury_effect = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision remove UKR_modernize_rk10_varta_spaa"
+			UKR_count_sov_modernization = yes
+			army_experience = 4
+			set_country_flag = UKR_rk10_done_flag
+			UKR_sov_variant_ryf_varta = yes
+			country_event = ukraine_aa_production.9
+			698 = { #Kyiv
+				add_state_modifier = { modifier = { state_productivity_growth_modifier = 0.01 } }
+			}
+			add_tech_bonus = {
+				name = UKR_modernize_rk10_varta_spaa
+				bonus = 0.25
+				uses = 1
+				technology = nsb_AA_upgrade_2
+			}
+		}
+	}
+
+	UKR_modernize_rk10_varta_spaa_no_tech = {
+		icon = GFX_decision_ukrpom_button
+		fire_only_once = yes
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			NOT = { has_country_flag = UKR_rk10_done_flag }
+			date > 2019.01.01
+			date < 2023.01.01
+			has_completed_focus = UKR_aa_mis_def_force
+			has_dlc = "No Step Back"
+			NOT = { has_tech = nsb_dual_role_missile_3 }
+		}
+
+		custom_cost_trigger = {
+			check_variable = { treasury > 0.04 }
+			has_political_power > 10
+			has_army_experience > 9
+		}
+		custom_cost_text = development_cost_0_04_pp_10_army_9
+		ai_hint_pp_cost = 10
+
+		available = {
+			NOT = { has_country_flag = UKR_rk10_done_flag }
+			date > 2020.01.01
+			date < 2023.01.01
+			controls_state = 698 #Kyiv
+			has_army_experience > 8
+		}
+
+		modifier = {
+			research_speed_factor = 0.02
+			industrial_capacity_factory = -0.003
+		}
+
+		highlight_states = {
+			highlight_states_trigger = {
+				state = 698 #Kyiv
+			}
+			highlight_color_while_active = 3
+			highlight_color_before_active = 2
+		}
+
+		on_map_mode = map_and_decisions_view
+		days_remove = 90
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision UKR_modernize_rk10_varta_spaa_no_tech"
+			set_country_flag = UKR_modernize_rk10_varta_spaa_no_tech_taken_flag
+			hidden_effect = {
+				add_political_power = -10
+				army_experience = -9
+				set_temp_variable = { treasury_change = -0.04 }
+				modify_treasury_effect = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision remove UKR_modernize_rk10_varta_spaa_no_tech"
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				set_technology = { nsb_dual_role_missile_3 = 1 popup = no }
+			}
+			UKR_count_sov_modernization = yes
+			army_experience = 4
+			set_country_flag = UKR_rk10_done_flag
+			UKR_sov_variant_ryf_varta = yes
+			country_event = ukraine_aa_production.9
+			698 = { #Kyiv
+				add_state_modifier = { modifier = { state_productivity_growth_modifier = 0.01 } }
+			}
+			add_tech_bonus = {
+				name = UKR_modernize_rk10_varta_spaa_no_tech
+				bonus = 0.25
+				uses = 1
+				technology = nsb_AA_upgrade_2
+			}
+		}
+	}
+	UKR_modernize_osa_rk19 = {
+		icon = GFX_decision_generic_air
+		fire_only_once = yes
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			date > 2017.01.01
+			date < 2025.01.01
+			has_completed_focus = UKR_aa_mis_def_force
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				has_tech = nsb_dual_role_missile_3
+			}
+			NOT = { has_country_flag = UKR_modernize_osa_rk19_no_tech_taken_flag }
+		}
+
+		available = {
+			date > 2017.01.01
+			date < 2025.01.01
+			has_completed_focus = UKR_aa_mis_def_force
+			controls_state = 698 #Kyiv
+			has_army_experience > 8
+		}
+
+		custom_cost_trigger = { check_variable = { treasury > 0.03 } }
+		custom_cost_text = cost_0_03
+
+		days_remove = var:UKR_osa_rk19_days
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision UKR_modernize_osa_rk19"
+			hidden_effect = {
+				set_temp_variable = { treasury_change = -0.03 }
+				modify_treasury_effect = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision remove UKR_modernize_osa_rk19"
+			UKR_count_sov_modernization = yes
+			UKR_sov_variant_osa_rk19 = yes
+			country_event = ukraine_aa_production.10
+		}
+	}
+
+	UKR_modernize_osa_rk19_no_tech = {
+		icon = GFX_decision_generic_air
+		fire_only_once = yes
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			date > 2017.01.01
+			date < 2025.01.01
+			has_completed_focus = UKR_aa_mis_def_force
+			has_dlc = "No Step Back"
+			NOT = { has_tech = nsb_dual_role_missile_3 }
+		}
+
+		available = {
+			date > 2017.01.01
+			date < 2025.01.01
+			has_completed_focus = UKR_aa_mis_def_force
+			controls_state = 698 #Kyiv
+			has_army_experience > 8
+		}
+
+		custom_cost_trigger = {
+			check_variable = { treasury > 0.05 }
+			has_political_power > 10
+			has_army_experience > 9
+		}
+		custom_cost_text = development_cost_0_05_pp_10_army_9
+		ai_hint_pp_cost = 10
+
+		days_remove = 270
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision UKR_modernize_osa_rk19_no_tech"
+			set_country_flag = UKR_modernize_osa_rk19_no_tech_taken_flag
+			hidden_effect = {
+				add_political_power = -10
+				army_experience = -9
+				set_temp_variable = { treasury_change = -0.05 }
+				modify_treasury_effect = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision remove UKR_modernize_osa_rk19_no_tech"
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				set_technology = { nsb_dual_role_missile_3 = 1 popup = no }
+			}
+			UKR_count_sov_modernization = yes
+			UKR_sov_variant_osa_rk19 = yes
+			country_event = ukraine_aa_production.10
+		}
+	}
+
+	UKR_german_shorad = {
+		icon = GFX_decision_generic_air
+		ai_will_do = { base = 5 }
+
+		visible = {
+			date > 2011.01.01
+			date < 2021.01.01
+			country_exists = GER
+			NOT = { has_country_flag = UKR_german_shorad_done_flag }
+		}
+
+		available = {
+			GER = {
+				NOT = { has_war_with = ROOT }
+				has_opinion = { target = ROOT value > 29 }
+			}
+		}
+
+		days_remove = 30
+		days_re_enable = 180
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision remove UKR_german_shorad"
+			country_event = ukraine_aa.1
+		}
+	}
+
+	UKR_asgla_btr80_mission = {
+		icon = GFX_decision_icon_UKR_modernize_sov_btr70
+		activation = { always = no }
+
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = UKR_asgla_btr80_in_stock_tt
+				if = {
+					limit = { has_dlc = "No Step Back" }
+					has_equipment = { medium_tank_amphibious_chassis_1 > 39 }
+				}
+				else = { has_equipment = { APC_4 > 39 } }
+			}
+		}
+
+		days_mission_timeout = 120
+		days_remove = 1
+		selectable_mission = no
+		is_good = yes
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision UKR_asgla_btr80_mission"
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				add_equipment_to_stockpile = { type = medium_tank_amphibious_chassis_1 variant_name = "BTR-80" amount = -40 producer = SOV }
+			}
+			else = { add_equipment_to_stockpile = { type = APC_4 amount = -40 } }
+			custom_effect_tooltip = { localization_key = UKR_german_shorad_days_tt DAYS = 180 }
+			hidden_effect = { country_event = { id = ukraine_aa.3 days = 180 } }
+		}
+
+		timeout_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision timeout UKR_asgla_btr80_mission"
+			clr_country_flag = UKR_german_shorad_done_flag
+			set_temp_variable = { treasury_change = 0.06 }
+			modify_treasury_effect = yes
+			custom_effect_tooltip = UKR_asgla_btr80_lapsed_tt
+		}
+	}
+
+	UKR_modernize_strela2mm = {
+		icon = GFX_decision_generic_air
+		fire_only_once = yes
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			date > 2011.01.01
+			date < 2016.01.01
+		}
+
+		available = {
+			date > 2011.01.01
+			date < 2016.01.01
+			controls_state = 698 #Kyiv
+			has_army_experience > 2
+		}
+
+		custom_cost_trigger = { check_variable = { treasury > 0.02 } }
+		custom_cost_text = cost_0_02
+
+		days_remove = 90
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision UKR_modernize_strela2mm"
+			hidden_effect = {
+				set_temp_variable = { treasury_change = -0.02 }
+				modify_treasury_effect = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision remove UKR_modernize_strela2mm"
+			UKR_count_sov_modernization = yes
+			UKR_sov_variant_strela2mm = yes
+			country_event = ukraine_aa_production.1
+		}
+	}
+
+	UKR_modernize_igla1m = {
+		icon = GFX_decision_generic_air
+		fire_only_once = yes
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			date > 2011.01.01
+			date < 2019.01.01
+		}
+
+		available = {
+			date > 2011.01.01
+			date < 2019.01.01
+			controls_state = 698 #Kyiv
+			has_army_experience > 4
+		}
+
+		custom_cost_trigger = { check_variable = { treasury > 0.03 } }
+		custom_cost_text = cost_0_03
+
+		days_remove = 120
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision UKR_modernize_igla1m"
+			hidden_effect = {
+				set_temp_variable = { treasury_change = -0.03 }
+				modify_treasury_effect = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision remove UKR_modernize_igla1m"
+			UKR_count_sov_modernization = yes
+			UKR_sov_variant_igla1m = yes
+			country_event = ukraine_aa_production.2
+			set_country_flag = UKR_igla1m_developed_flag
+		}
+	}
+
+	UKR_develop_kolibri = {
+		icon = GFX_decision_generic_air
+		fire_only_once = yes
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			date > 2011.01.01
+			date < 2026.01.01
+			has_country_flag = UKR_igla1m_developed_flag
+			has_tech = Anti_Air_2
+			NOT = { has_country_flag = UKR_develop_kolibri_no_tech_taken_flag }
+		}
+
+		available = {
+			date > 2011.01.01
+			date < 2026.01.01
+			has_country_flag = UKR_igla1m_developed_flag
+			controls_state = 698 #Kyiv
+			has_army_experience > 4
+		}
+
+		custom_cost_trigger = { check_variable = { treasury > 0.06 } }
+		custom_cost_text = cost_0_06
+
+		days_remove = 240
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision UKR_develop_kolibri"
+			hidden_effect = {
+				set_temp_variable = { treasury_change = -0.06 }
+				modify_treasury_effect = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision remove UKR_develop_kolibri"
+			UKR_count_domestic_development = yes
+			UKR_sov_variant_kolibri = yes
+			country_event = ukraine_aa_production.3
+		}
+	}
+
+	UKR_develop_kolibri_no_tech = {
+		icon = GFX_decision_generic_air
+		fire_only_once = yes
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			date > 2011.01.01
+			date < 2026.01.01
+			has_country_flag = UKR_igla1m_developed_flag
+			NOT = { has_tech = Anti_Air_2 }
+		}
+
+		available = {
+			date > 2011.01.01
+			date < 2026.01.01
+			has_country_flag = UKR_igla1m_developed_flag
+			controls_state = 698 #Kyiv
+			has_army_experience > 4
+		}
+
+		custom_cost_trigger = {
+			check_variable = { treasury > 0.1 }
+			has_political_power > 15
+			has_army_experience > 6
+		}
+		custom_cost_text = development_cost_0_10_pp_15_army_6
+		ai_hint_pp_cost = 15
+
+		days_remove = 360
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision UKR_develop_kolibri_no_tech"
+			set_country_flag = UKR_develop_kolibri_no_tech_taken_flag
+			hidden_effect = {
+				add_political_power = -15
+				army_experience = -6
+				set_temp_variable = { treasury_change = -0.1 }
+				modify_treasury_effect = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision remove UKR_develop_kolibri_no_tech"
+			set_technology = { Anti_Air_2 = 1 popup = no }
+			UKR_count_domestic_development = yes
+			UKR_sov_variant_kolibri = yes
+			country_event = ukraine_aa_production.3
+		}
+	}
+
+	UKR_develop_bars = {
+		icon = GFX_decision_generic_air
+		fire_only_once = yes
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			date > 2015.01.01
+			date < 2026.01.01
+			has_country_flag = UKR_igla1m_developed_flag
+			has_tech = Anti_Air_2
+			NOT = { has_country_flag = UKR_develop_bars_no_tech_taken_flag }
+		}
+
+		available = {
+			date > 2015.01.01
+			date < 2026.01.01
+			has_country_flag = UKR_igla1m_developed_flag
+			controls_state = 698 #Kyiv
+			has_army_experience > 4
+		}
+
+		custom_cost_trigger = { check_variable = { treasury > 0.05 } }
+		custom_cost_text = cost_0_05
+
+		days_remove = 180
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision UKR_develop_bars"
+			hidden_effect = {
+				set_temp_variable = { treasury_change = -0.05 }
+				modify_treasury_effect = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision remove UKR_develop_bars"
+			UKR_count_domestic_development = yes
+			UKR_sov_variant_bars = yes
+			country_event = ukraine_aa_production.4
+		}
+	}
+
+	UKR_develop_bars_no_tech = {
+		icon = GFX_decision_generic_air
+		fire_only_once = yes
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			date > 2015.01.01
+			date < 2026.01.01
+			has_country_flag = UKR_igla1m_developed_flag
+			NOT = { has_tech = Anti_Air_2 }
+		}
+
+		available = {
+			date > 2015.01.01
+			date < 2026.01.01
+			has_country_flag = UKR_igla1m_developed_flag
+			controls_state = 698 #Kyiv
+			has_army_experience > 4
+		}
+
+		custom_cost_trigger = {
+			check_variable = { treasury > 0.08 }
+			has_political_power > 15
+			has_army_experience > 6
+		}
+		custom_cost_text = development_cost_0_08_pp_15_army_6
+		ai_hint_pp_cost = 15
+
+		days_remove = 270
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision UKR_develop_bars_no_tech"
+			set_country_flag = UKR_develop_bars_no_tech_taken_flag
+			hidden_effect = {
+				add_political_power = -15
+				army_experience = -6
+				set_temp_variable = { treasury_change = -0.08 }
+				modify_treasury_effect = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision remove UKR_develop_bars_no_tech"
+			set_technology = { Anti_Air_2 = 1 popup = no }
+			UKR_count_domestic_development = yes
+			UKR_sov_variant_bars = yes
+			country_event = ukraine_aa_production.4
+		}
+	}
+
+	UKR_shorad_request_projects = {
+		icon = GFX_decision_icon_UKR_develop_domestic_donets
+		fire_only_once = yes
+
+		visible = {
+			date < 2000.10.01
+			NOT = { has_country_flag = UKR_shorad_projects_received_flag }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision UKR_shorad_request_projects"
+			set_country_flag = UKR_shorad_projects_received_flag
+			country_event = ukraine_aa.4
+		}
+
+		ai_will_do = { base = 10 }
+	}
+
+	UKR_shorad_request_projects_mission = {
+		icon = GFX_decision_icon_UKR_develop_domestic_donets
+		fire_only_once = yes
+		activation = {
+			date > 2000.09.30
+			date < 2001.02.01
+			NOT = { has_country_flag = UKR_shorad_projects_received_flag }
+		}
+
+		available = {
+			date < 2001.02.01
+			custom_trigger_tooltip = {
+				tooltip = UKR_shorad_treasury_requirement_tt
+				check_variable = { var = treasury value = 0.05 compare = greater_than_or_equals }
+			}
+			OR = { controls_state = 698 controls_state = 696 }
+			NOT = { has_army_experience < 10 }
+		}
+
+		days_mission_timeout = 123
+		days_remove = 1
+		selectable_mission = yes
+		is_good = yes
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision UKR_shorad_request_projects_mission"
+			set_country_flag = UKR_shorad_projects_received_flag
+			country_event = ukraine_aa.4
+		}
+
+		ai_will_do = { base = 10 }
+	}
+
+	UKR_develop_zsu_23_4u = {
+		icon = GFX_decision_icon_UKR_develop_domestic_donets
+		fire_only_once = yes
+
+		visible = {
+			has_country_flag = UKR_shorad_zsu_23_4u_selected_flag
+			NOT = { has_country_flag = UKR_zsu_23_4u_done_flag }
+		}
+
+		available = {
+			controls_state = 698
+			698 = { arms_factory > 1 }
+		}
+
+		custom_cost_trigger = { check_variable = { var = treasury value = 0.02 compare = greater_than_or_equals } }
+		custom_cost_text = cost_0_02
+		days_remove = 90
+
+		highlight_states = {
+			highlight_states_trigger = { state = 698 }
+			highlight_color_while_active = 3
+			highlight_color_before_active = 2
+		}
+		on_map_mode = map_and_decisions_view
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision UKR_develop_zsu_23_4u"
+			hidden_effect = {
+				set_temp_variable = { treasury_change = -0.02 }
+				modify_treasury_effect = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision remove UKR_develop_zsu_23_4u"
+			UKR_sov_variant_zsu_23_4u = yes
+			set_country_flag = UKR_zsu_23_4u_done_flag
+			UKR_count_sov_modernization = yes
+			country_event = ukraine_aa_production.13
+		}
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
 		}
 	}
 
@@ -31259,26 +32260,20 @@ UKR_develop_domestic_equipment_decision_category = {
 		icon = GFX_decision_icon_UKR_develop_domestic_donets
 		fire_only_once = yes
 
-		ai_will_do = {
-			base = 10
-			modifier = { factor = 0.5 ai_has_high_deficit = yes }
-			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
-		}
-
 		visible = {
-			date > 2000.01.01
-			date < 2008.06.01
+			has_country_flag = UKR_shorad_donets_selected_flag
+			NOT = { has_country_flag = UKR_donets_done_flag }
 		}
-
-		custom_cost_trigger = { check_variable = { treasury > 0.03 } }
-		custom_cost_text = cost_0_03
 
 		available = {
-			date > 2000.01.01
-			date < 2008.06.01
-			controls_state = 696 #Kharkiv
+			controls_state = 696
+			696 = { arms_factory > 1 }
 			has_army_experience > 8
 		}
+
+		custom_cost_trigger = { check_variable = { var = treasury value = 0.04 compare = greater_than_or_equals } }
+		custom_cost_text = cost_0_04
+		days_remove = 120
 
 		modifier = {
 			research_speed_factor = 0.02
@@ -31286,15 +32281,11 @@ UKR_develop_domestic_equipment_decision_category = {
 		}
 
 		highlight_states = {
-			highlight_states_trigger = {
-				state = 696 #Kharkiv
-			}
+			highlight_states_trigger = { state = 696 }
 			highlight_color_while_active = 3
 			highlight_color_before_active = 2
 		}
-
 		on_map_mode = map_and_decisions_view
-		days_remove = 120
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetName]: Decision UKR_develop_donets_spaa"
@@ -31306,36 +32297,26 @@ UKR_develop_domestic_equipment_decision_category = {
 
 		remove_effect = {
 			log = "[GetDateText]: [Root.GetName]: Decision remove UKR_develop_donets_spaa"
+			set_country_flag = UKR_donets_done_flag
 			UKR_count_domestic_development = yes
 			army_experience = 4
-			create_equipment_variant = {
-				name = "Donets"
-				type = medium_tank_aa_chassis_1
-				parent_version = 0
-				allow_without_tech = yes
-				modules = {
-					main_armament_slot = spaa_autocannon_2
-					secondary_armament_slot = spaa_short_range_missiles_2
-					ammunition_load_slot = proximity_fuze_autocannon_ammo_1
-					turret_type_slot = tank_base_tank_turret
-					suspension_type_slot = tank_torsion_bar_suspension_medium
-					armor_type_slot = afv_composite_armor_gen3
-					engine_type_slot = tank_diesel_engine_gen3
-					reload_type_slot = four_missile_pack
-					special_type_slot_2 = spaced_armor_gen1
-					special_type_slot_3 = smoke_launchers
-					special_type_slot_4 = spaa_radar_gen2
-					special_type_slot_6 = reactive_armor_gen2
+			UKR_sov_variant_donets = yes
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				add_tech_bonus = {
+					name = UKR_develop_donets_spaa
+					bonus = 0.25
+					uses = 1
+					technology = nsb_AA_upgrade_2
 				}
-				upgrades = { tank_nsb_fire_upgrade = 2 }
-				icon = "GFX_ZRAK_DONETS_PROTOTYPE"
 			}
-			add_tech_bonus = {
-				name = UKR_develop_donets_spaa
-				bonus = 0.25
-				uses = 1
-				technology = nsb_AA_upgrade_2
-			}
+			country_event = ukraine_aa_production.14
+		}
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
 		}
 	}
 
@@ -31352,6 +32333,12 @@ UKR_develop_domestic_equipment_decision_category = {
 		visible = {
 			date > 2011.01.01
 			date < 2020.06.01
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				OR = { has_tech = nsb_SHORAD_missile_3 BLR = { has_tech = nsb_SHORAD_missile_3 } }
+			}
+			else = { OR = { has_tech = SP_Anti_Air_1 BLR = { has_tech = SP_Anti_Air_1 } } }
+			NOT = { has_country_flag = UKR_develop_t38_stylet_spaa_no_tech_taken_flag }
 		}
 
 		custom_cost_trigger = { check_variable = { treasury > 0.02 } }
@@ -31362,8 +32349,11 @@ UKR_develop_domestic_equipment_decision_category = {
 			date < 2015.06.01
 			controls_state = 698 #Kyiv
 			has_army_experience > 8
-			has_tech = nsb_SHORAD_missile_3
 			country_exists = BLR
+			BLR = {
+				has_opinion = { target = ROOT value > 29 }
+				influence_higher_10 = yes
+			}
 		}
 
 		modifier = {
@@ -31384,6 +32374,8 @@ UKR_develop_domestic_equipment_decision_category = {
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetName]: Decision UKR_develop_t38_stylet_spaa"
+			hidden_effect = { set_variable = { UKR_stylet_share = 0.01 } }
+			BLR = { country_event = { id = ukraine_stylet.1 days = 3 } }
 			hidden_effect = {
 				set_temp_variable = { treasury_change = -0.02 }
 				modify_treasury_effect = yes
@@ -31394,35 +32386,179 @@ UKR_develop_domestic_equipment_decision_category = {
 			log = "[GetDateText]: [Root.GetName]: Decision remove UKR_develop_t38_stylet_spaa"
 			UKR_count_domestic_development = yes
 			army_experience = 4
-			create_equipment_variant = {
-				name = "T38 Stylet"
-				type = medium_tank_aa_chassis_1
-				parent_version = 0
-				allow_without_tech = yes
-				modules = {
-					main_armament_slot = missile_launcher_system
-					armor_type_slot = empty
-					reload_type_slot = eight_missile_pack
-					turret_type_slot = tank_base_tank_turret
-					ammunition_load_slot = spaa_short_range_missiles_3
-					suspension_type_slot = tank_wheeled_suspension_medium
-					engine_type_slot = tank_diesel_engine_gen2
-					secondary_armament_slot = empty
-					special_type_slot_1 = empty
-					special_type_slot_4 = spaa_radar_gen2
+			set_country_flag = UKR_stylet_development_done_flag
+			if = {
+				limit = {
+					has_country_flag = UKR_stylet_belarus_declined_flag
+					NOT = { has_country_flag = UKR_stylet_chassis_kraz_flag }
+					NOT = { has_country_flag = UKR_stylet_chassis_khkbm_flag }
+					NOT = { has_country_flag = UKR_stylet_chassis_tatra_flag }
 				}
-				upgrades = { tank_nsb_fire_upgrade = 3 }
-				obsolete = yes
-				icon = "GFX_T_38_STYLET"
+				custom_effect_tooltip = UKR_stylet_waiting_chassis_tt
 			}
-			create_production_license = {
-				target = BLR
-				equipment = {
-					type = medium_tank_aa_chassis_1
-					version_name = "T38 Stylet"
+			UKR_stylet_create_variant = yes
+		}
+	}
+
+	UKR_develop_t38_stylet_spaa_no_tech = {
+		icon = GFX_decision_ukrpom_button
+		fire_only_once = yes
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			date > 2011.01.01
+			date < 2020.06.01
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				NOT = { OR = { has_tech = nsb_SHORAD_missile_3 BLR = { has_tech = nsb_SHORAD_missile_3 } } }
+			}
+			else = { NOT = { OR = { has_tech = SP_Anti_Air_1 BLR = { has_tech = SP_Anti_Air_1 } } } }
+		}
+
+		custom_cost_trigger = {
+			check_variable = { treasury > 0.05 }
+			has_political_power > 10
+			has_army_experience > 4
+		}
+
+		custom_cost_text = development_cost_0_05_pp_10_army_4
+		ai_hint_pp_cost = 10
+
+		available = {
+			date > 2012.01.01
+			date < 2015.06.01
+			controls_state = 698 #Kyiv
+			has_army_experience > 8
+			country_exists = BLR
+			BLR = {
+				has_opinion = { target = ROOT value > 29 }
+				influence_higher_10 = yes
+			}
+		}
+
+		modifier = {
+			research_speed_factor = 0.02
+			industrial_capacity_factory = -0.003
+		}
+
+		highlight_states = {
+			highlight_states_trigger = {
+				state = 698 #Kyiv
+			}
+			highlight_color_while_active = 3
+			highlight_color_before_active = 2
+		}
+
+		on_map_mode = map_and_decisions_view
+		days_remove = 260
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision UKR_develop_t38_stylet_spaa_no_tech"
+			set_country_flag = UKR_develop_t38_stylet_spaa_no_tech_taken_flag
+			hidden_effect = { set_variable = { UKR_stylet_share = 0.025 } }
+			BLR = { country_event = { id = ukraine_stylet.1 days = 3 } }
+			hidden_effect = {
+				add_political_power = -10
+				army_experience = -4
+				set_temp_variable = { treasury_change = -0.05 }
+				modify_treasury_effect = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision remove UKR_develop_t38_stylet_spaa_no_tech"
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				set_technology = { nsb_SHORAD_missile_3 = 1 popup = no }
+			}
+			else = { set_technology = { SP_Anti_Air_1 = 1 popup = no } }
+			UKR_count_domestic_development = yes
+			army_experience = 4
+			set_country_flag = UKR_stylet_development_done_flag
+			if = {
+				limit = {
+					has_country_flag = UKR_stylet_belarus_declined_flag
+					NOT = { has_country_flag = UKR_stylet_chassis_kraz_flag }
+					NOT = { has_country_flag = UKR_stylet_chassis_khkbm_flag }
+					NOT = { has_country_flag = UKR_stylet_chassis_tatra_flag }
 				}
-				cost_factor = 0
+				custom_effect_tooltip = UKR_stylet_waiting_chassis_tt
 			}
+			UKR_stylet_create_variant = yes
+		}
+	}
+
+	UKR_stylet_khkbm_chassis_mission = {
+		icon = GFX_decision_ukrpom_button
+		fire_only_once = yes
+		activation = { always = no }
+
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = UKR_btr4_role_and_engine_chosen_tt
+				OR = {
+					has_country_flag = UKR_develop_btr4_role_apc_module_bm_engine_3td_flag
+					has_country_flag = UKR_develop_btr4_role_apc_module_bm_engine_deutz_flag
+					has_country_flag = UKR_develop_btr4_role_apc_module_bm_engine_iveco_flag
+					has_country_flag = UKR_develop_btr4_role_apc_module_mg_engine_3td_flag
+					has_country_flag = UKR_develop_btr4_role_apc_module_mg_engine_deutz_flag
+					has_country_flag = UKR_develop_btr4_role_apc_module_mg_engine_iveco_flag
+					has_country_flag = UKR_develop_btr4_role_ifv_engine_3td_flag
+					has_country_flag = UKR_develop_btr4_role_ifv_engine_deutz_flag
+					has_country_flag = UKR_develop_btr4_role_ifv_engine_iveco_flag
+				}
+			}
+		}
+
+		days_mission_timeout = 180
+		days_remove = 1
+		is_good = yes
+		selectable_mission = no
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision UKR_stylet_khkbm_chassis_mission"
+			set_country_flag = UKR_stylet_chassis_khkbm_flag
+			UKR_stylet_create_variant = yes
+		}
+
+		timeout_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision timeout UKR_stylet_khkbm_chassis_mission"
+			country_event = ukraine_stylet.3
+		}
+	}
+
+	UKR_stylet_tatra_chassis_mission = {
+		icon = GFX_decision_ukrpom_button
+		fire_only_once = yes
+		activation = { always = no }
+
+		available = {
+			country_exists = CZE
+			CZE = {
+				has_opinion = { target = ROOT value > 29 }
+				influence_higher_10 = yes
+			}
+		}
+
+		days_mission_timeout = 150
+		days_remove = 1
+		is_good = yes
+		selectable_mission = no
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision UKR_stylet_tatra_chassis_mission"
+			set_country_flag = UKR_stylet_chassis_tatra_flag
+			UKR_stylet_create_variant = yes
+		}
+
+		timeout_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision timeout UKR_stylet_tatra_chassis_mission"
+			country_event = ukraine_stylet.3
 		}
 	}
 
@@ -31439,6 +32575,13 @@ UKR_develop_domestic_equipment_decision_category = {
 		visible = {
 			date > 2020.01.01
 			date < 2026.01.01
+			has_completed_focus = UKR_aa_mis_def_force
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				has_tech = nsb_AA_autocannon_3
+			}
+			else = { has_tech = SP_Anti_Air_2 }
+			NOT = { has_country_flag = UKR_develop_kentavr_spaa_no_tech_taken_flag }
 		}
 
 		custom_cost_trigger = {
@@ -31446,19 +32589,15 @@ UKR_develop_domestic_equipment_decision_category = {
 			has_political_power > 5
 			has_army_experience > 6
 		}
+
 		custom_cost_text = cost_0_06_pp_5_army_6
 		ai_hint_pp_cost = 10
 
 		available = {
 			date > 2020.01.01
 			date < 2026.01.01
-
 			controls_state = 696 #Kharkiv
-
 			has_army_experience > 6
-
-			has_tech = nsb_AA_autocannon_3
-
 			has_country_flag = UKR_develop_nota_flag
 		}
 
@@ -31480,9 +32619,9 @@ UKR_develop_domestic_equipment_decision_category = {
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetName]: Decision UKR_develop_kentavr_spaa"
-
 			hidden_effect = {
 				add_political_power = -5
+				army_experience = -6
 				set_temp_variable = { treasury_change = -0.06 }
 				modify_treasury_effect = yes
 			}
@@ -31495,29 +32634,40 @@ UKR_develop_domestic_equipment_decision_category = {
 				limit = { NOT = { has_tech = nsb_SHORAD_missile_4 } }
 				set_technology = { nsb_SHORAD_missile_4 = 1 }
 			}
-
-			create_equipment_variant = {
-				name = "Kentavr"
-				type = medium_tank_aa_chassis_3
-				parent_version = 0
-				allow_without_tech = yes
-				modules = {
-					main_armament_slot = spaa_autocannon_3
-					secondary_armament_slot = spaa_short_range_missiles_2
-					ammunition_load_slot = proximity_fuze_autocannon_ammo_3
-					turret_type_slot = tank_base_tank_turret
-					suspension_type_slot = tank_torsion_bar_suspension_heavy
-					armor_type_slot = afv_composite_armor_gen3
-					engine_type_slot = tank_diesel_engine_gen4
-					reload_type_slot = eight_missile_pack
-					special_type_slot_2 = spaced_armor_gen1
-					special_type_slot_3 = empty
-					special_type_slot_4 = spaa_radar_gen2
-					special_type_slot_6 = reactive_armor_gen4
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				create_equipment_variant = {
+					name = "Kentavr"
+					type = medium_tank_aa_chassis_3
+					parent_version = 0
+					allow_without_tech = yes
+					modules = {
+						main_armament_slot = spaa_autocannon_3
+						secondary_armament_slot = spaa_short_range_missiles_2
+						ammunition_load_slot = proximity_fuze_autocannon_ammo_3
+						turret_type_slot = tank_base_tank_turret
+						suspension_type_slot = tank_torsion_bar_suspension_heavy
+						armor_type_slot = afv_composite_armor_gen3
+						engine_type_slot = tank_diesel_engine_gen4
+						reload_type_slot = eight_missile_pack
+						special_type_slot_2 = spaced_armor_gen1
+						special_type_slot_3 = empty
+						special_type_slot_4 = spaa_radar_gen2
+						special_type_slot_6 = reactive_armor_gen4
+					}
+					upgrades = { tank_nsb_fire_upgrade = 3 }
+					icon = "GFX_ZRAK_KENTAVR_CONCEPT"
+					model = "SOV_T15_entity"
 				}
-				upgrades = { tank_nsb_fire_upgrade = 3 }
-				icon = "GFX_ZRAK_KENTAVR_CONCEPT"
-				model = "SOV_T15_entity"
+			}
+			else = {
+				create_equipment_variant = {
+					name = "Kentavr"
+					type = SP_Anti_Air_2
+					allow_without_tech = yes
+					upgrades = { SP_AA_fire_control = 2 SP_AA_reliability = 1 }
+					icon = "GFX_ZRAK_KENTAVR_CONCEPT"
+				}
 			}
 			696 = { #Kharkiv
 				add_state_modifier = { modifier = { state_productivity_growth_modifier = 0.01 } }
@@ -31531,6 +32681,131 @@ UKR_develop_domestic_equipment_decision_category = {
 		}
 	}
 
+	UKR_develop_kentavr_spaa_no_tech = {
+		icon = GFX_decision_ukrpom_button
+		fire_only_once = yes
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			date > 2020.01.01
+			date < 2026.01.01
+			has_completed_focus = UKR_aa_mis_def_force
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				NOT = { has_tech = nsb_AA_autocannon_3 }
+			}
+			else = { NOT = { has_tech = SP_Anti_Air_2 } }
+		}
+
+		custom_cost_trigger = {
+			check_variable = { treasury > 0.1 }
+			has_political_power > 15
+			has_army_experience > 9
+		}
+
+		custom_cost_text = development_cost_0_10_pp_15_army_9
+		ai_hint_pp_cost = 15
+
+		available = {
+			date > 2021.01.01
+			date < 2026.01.01
+			controls_state = 696 #Kharkiv
+			has_army_experience > 6
+			has_country_flag = UKR_develop_nota_flag
+		}
+
+		modifier = {
+			research_speed_factor = 0.02
+			industrial_capacity_factory = -0.004
+		}
+
+		highlight_states = {
+			highlight_states_trigger = {
+				state = 696 #Kharkiv
+			}
+			highlight_color_while_active = 3
+			highlight_color_before_active = 2
+		}
+
+		on_map_mode = map_and_decisions_view
+		days_remove = 270
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision UKR_develop_kentavr_spaa_no_tech"
+			set_country_flag = UKR_develop_kentavr_spaa_no_tech_taken_flag
+
+			hidden_effect = {
+				add_political_power = -15
+				army_experience = -9
+				set_temp_variable = { treasury_change = -0.1 }
+				modify_treasury_effect = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision remove UKR_develop_kentavr_spaa_no_tech"
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				set_technology = { nsb_AA_autocannon_3 = 1 popup = no }
+			}
+			else = { set_technology = { SP_Anti_Air_2 = 1 popup = no } }
+
+			UKR_count_domestic_development = yes
+			if = {
+				limit = { NOT = { has_tech = nsb_SHORAD_missile_4 } }
+				set_technology = { nsb_SHORAD_missile_4 = 1 }
+			}
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				create_equipment_variant = {
+					name = "Kentavr"
+					type = medium_tank_aa_chassis_3
+					parent_version = 0
+					allow_without_tech = yes
+					modules = {
+						main_armament_slot = spaa_autocannon_3
+						secondary_armament_slot = spaa_short_range_missiles_2
+						ammunition_load_slot = proximity_fuze_autocannon_ammo_3
+						turret_type_slot = tank_base_tank_turret
+						suspension_type_slot = tank_torsion_bar_suspension_heavy
+						armor_type_slot = afv_composite_armor_gen3
+						engine_type_slot = tank_diesel_engine_gen4
+						reload_type_slot = eight_missile_pack
+						special_type_slot_2 = spaced_armor_gen1
+						special_type_slot_3 = empty
+						special_type_slot_4 = spaa_radar_gen2
+						special_type_slot_6 = reactive_armor_gen4
+					}
+					upgrades = { tank_nsb_fire_upgrade = 3 }
+					icon = "GFX_ZRAK_KENTAVR_CONCEPT"
+					model = "SOV_T15_entity"
+				}
+			}
+			else = {
+				create_equipment_variant = {
+					name = "Kentavr"
+					type = SP_Anti_Air_2
+					allow_without_tech = yes
+					upgrades = { SP_AA_fire_control = 2 SP_AA_reliability = 1 }
+					icon = "GFX_ZRAK_KENTAVR_CONCEPT"
+				}
+			}
+			696 = { #Kharkiv
+				add_state_modifier = { modifier = { state_productivity_growth_modifier = 0.01 } }
+			}
+			add_tech_bonus = {
+				name = UKR_develop_kentavr_spaa_no_tech
+				bonus = 0.25
+				uses = 1
+				technology = nsb_AA_upgrade_2
+			}
+		}
+	}
 
 	UKR_develop_kba27 = {
 		icon = GFX_decision_icon_UKR_develop_domestic_kba27
