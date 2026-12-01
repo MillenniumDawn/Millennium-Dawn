@@ -100,6 +100,8 @@ _LOG_LINES = [
     _line("2001-04-01", "Test Land: Decision TST_fired_decision"),
     _line("2001-04-02", "Test Land: Decision remove TST_fired_decision"),
     _line("2001-04-03", "Test Land: Decision Remove TST_fired_decision"),
+    _line("2001-04-04", "Test Land: dEcIsIoN cOmPlEtE TST_fired_decision"),
+    _line("2001-04-05", "Test Land: Focus complete TST_first"),
     _line("2001-07-01", "Test Land: Decision TST_undefined_decision"),
     _line("2000-06-02", "Other Land: tst.1.a executed"),
     _line("2000-01-15", "Test Land: tst.1.a executed   "),
@@ -221,7 +223,7 @@ _HITS_CASES = {
     "decisions: target text and removals do not count": (
         "decisions",
         {
-            "TST_fired_decision": ("2001-04-01", 2, {}),
+            "TST_fired_decision": ("2001-04-01", 3, {}),
             "TST_undefined_decision": ("2001-07-01", 1, {}),
         },
     ),
@@ -363,3 +365,46 @@ def test_script_runs_on_its_own(root, log):
 
     assert result.returncode == 0, result.stderr
     assert "TST content coverage" in result.stdout
+
+
+def test_cli_mixed_case_keywords_keep_ids_and_events_case_sensitive(root, tmp_path):
+    log = write_text(
+        tmp_path / "mixed.log",
+        "".join(
+            _line("2001-01-01", payload)
+            for payload in [
+                "Test Land: FoCuS TST_first executed",
+                "Test Land: focus TST_first",
+                "Test Land: focus TST_First executed",
+                "Test Land: focus tst_second executed",
+                "Test Land: dEcIsIoN TST_fired_decision",
+                "Test Land: decision ReMoVe TST_fired_decision",
+                "Test Land: DECISION remove TST_idle_decision",
+                "Test Land: tst.1.a executed",
+                "Test Land: TST.1.a executed",
+            ]
+        ),
+    )
+    result = run_tool_script(
+        "analysis/content_coverage.py",
+        "--tag",
+        "TST",
+        "--log",
+        log,
+        "--root",
+        root,
+        "--json",
+    )
+    assert result.returncode == 0, result.stderr
+    report = json.loads(result.stdout)
+    assert [(row["id"], row["count"]) for row in report["focuses"]["fired_list"]] == [
+        ("TST_first", 2)
+    ]
+    assert [row["id"] for row in report["focuses"]["fired_not_found"]] == ["TST_First"]
+    assert [(row["id"], row["count"]) for row in report["decisions"]["fired_list"]] == [
+        ("TST_fired_decision", 1)
+    ]
+    assert "TST_idle_decision" in report["decisions"]["never_fired"]
+    assert [(row["id"], row["count"]) for row in report["events"]["fired_list"]] == [
+        ("tst.1", 1)
+    ]

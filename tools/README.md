@@ -31,10 +31,11 @@ available. It does not install system packages. After installing, reopen your
 terminal and run `python tools/dev_setup.py --check`.
 
 CI runs these Python quality checks on `tools/`. The commit hooks run Ruff, Black,
-and pylint on staged files only, plus mypy. The push hook runs the full tools test
-suite (about a minute) when a push changes `tools/` or config files. Clones set up
-before the push hook existed need `python tools/dev_setup.py` or `pre-commit install`
-once more:
+and pylint on staged files only, plus mypy. The push hook rejects branch tips that
+contain pre-cut history and runs the full tools test suite (about a minute) when a
+push changes `tools/` or config files. Run `python tools/dev_setup.py` again in
+existing clones to install the history guard. `pre-commit install` alone does not
+add it.
 
 ```bash
 python -m pytest -n auto --cov --cov-branch --cov-report= --cov-fail-under=0
@@ -515,6 +516,7 @@ Metrics, reference analysis, and review tools.
 | **find_scripted_loc_references.py** | Checks whether scripted localisation names are actually referenced                                                                                               |
 | **pre_place_power_plants.py**       | Bakes fossil_powerplant + composite_plant counts into `history/states/` to skip startup loops. Re-run after edits to the energy formula or country/state setup.  |
 | **review_branch.py**                | Generates a diff summary of the current branch vs main                                                                                                           |
+| **script_test_report.py**           | Summarizes HOI4 script test reports from logs/tests: per-test fail rate against its acceptable rate, failure dates and logger values, and didn't-run counts      |
 | **search_add_ideas.py**             | Searches for `add_ideas` / `add_timed_idea` usage across the codebase                                                                                            |
 
 `content_coverage.py --tag TAG --log game.log` answers how much of a country's
@@ -556,6 +558,31 @@ file, and `--json` gives the same data for machines. Formulas, `if`, `random` an
 constants. A loop (`every_*`, `for_each_loop`, `for_each_scope_loop`,
 `while_loop_effect`) counts its effects once and is flagged as unquantified. The
 module docstring lists what it misses.
+
+`script_test_report.py` summarizes the script test reports that HOI4 writes to
+`logs/tests/tests_<timestamp>.log` in the user folder, one per game launch. A path is a
+report file or a directory of `tests_*.log` files. With no path it reads the user folder.
+A directory reads only the newest report, `--last N` reads the newest N, and files named
+one by one are all read.
+
+```
+python3 tools/analysis/script_test_report.py
+python3 tools/analysis/script_test_report.py --last 3 --json
+python3 tools/analysis/script_test_report.py tests_2026_11_28_21_55_34.log
+```
+
+Per test it prints the OK and FAIL counts, the fail rate, the `acceptable_fail_rate` from
+the last CONFIG line (default 0), the bundle, the failure dates, and any logger values.
+Tests over their acceptable rate come first, then other failures, then passes. Tests that
+never resolved are only counted per bundle in the footer. `--json` gives the same data.
+Exit code 1 means a test's fail rate is above its acceptable rate. Exit code 0 means none
+is. Exit code 2 means a usage error, an unreadable file, or no reports found.
+
+Reports land in `logs/tests/` of the user folder the game ran with. A headless launcher
+that gives the game a temporary profile must copy that folder out, or the report is lost.
+hlab is one such launcher, a personal HOI4 headless client suite; ask Bird for it. Its
+`--game-rule`, `--startup-effect`, `--log-effect`, and `matrix` runs use a temporary
+profile and keep no test report.
 
 ### Generators (`generators/`)
 
@@ -768,7 +795,7 @@ are synchronized. `--changenote` remains the separate update note.
 
 The following are automatically excluded from all uploads:
 
-`.git`, `.github`, `.claude`, `.vscode`, `docs`, `tools`, `resources`, `scenario_tests`, `CLAUDE.md`, `CONTRIBUTING.md`, `CODEOWNERS`, `README.md`, `Changelog.txt`, `Millennium_Dawn.mod`, and other dev/CI artifacts.
+`.git`, `.github`, `.claude`, `.vscode`, `docs`, `tools`, `resources`, `CLAUDE.md`, `CONTRIBUTING.md`, `CODEOWNERS`, `README.md`, `Changelog.txt`, `Millennium_Dawn.mod`, and other dev/CI artifacts. The top-level `tests/` script test bundles ship with the mod.
 
 Use `--exclude PATTERN` to add extra exclusions, or `--no-default-excludes` to skip the built-in list entirely.
 

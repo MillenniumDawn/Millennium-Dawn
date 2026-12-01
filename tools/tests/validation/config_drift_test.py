@@ -1342,7 +1342,6 @@ def test_ci_strict_gate_lives_in_batch_specs():
     assert [spec.name for spec in ALL_SPECS if not spec.strict] == [
         "simplifications",
         "influence-reads",
-        "graphical-cultures",
         "entity-references",
     ]
 
