@@ -40,6 +40,7 @@ def test_completion_pacing_uses_first_benchmark_and_save_corroboration(tmp_path)
         path = tmp_path / f"{month}.hoi4"
         path.write_text(
             f'HOI4txt\ndate="2000.{month}.01"\ncountries={{\n\tXYZ={{\n'
+            '\t\tunique="split label\n} still inside quoted value"\n'
             "\t\tfocus_tree=xyz_tree\n\t\tfocus={\n"
             f"\t\t\tcurrent={current}\n\t\t\tprogress=4.5\n"
             f"\t\t\tpaused=no\n\t\t\tcompleted={{ {done} }}\n"

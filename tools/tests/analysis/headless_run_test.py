@@ -15,6 +15,13 @@ from tools.analysis import headless_run  # noqa: E402
 
 _WAR_LINE = "CHI = { declare_war_on = { target = RAJ type = annex_everything } }"
 
+
+@pytest.fixture(autouse=True)
+def sandbox(monkeypatch, tmp_path):
+    """Without --path the tool writes into the real mod."""
+    monkeypatch.setattr(headless_run, "REPO", str(tmp_path))
+
+
 # case: (file present before, arguments, exit code, file checked, text it must hold or None for absent)
 _SETUP_CASES = {
     "bench on": (
