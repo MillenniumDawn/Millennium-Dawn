@@ -64,7 +64,9 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
 - Strictness can differ by stage. `validate_ai_equipment.py` runs without `--strict`
   locally and with it in CI.
 - `git push` runs the full tools suite (`tools-pytest`, about a minute) only when the
-  push changes `tools/` or config files. Run `tools/dev_setup.py` to also install
+  push changes `tools/` or config files. `tools/run_suite.py` runs it with the repo
+  `.venv` interpreter when one exists; a linked worktree uses the main checkout's.
+  Run `tools/dev_setup.py` to also install
   the standalone history guard as `pre-push.legacy`. It sees all branch tips in
   the push before pre-commit selects a diff.
 - `validate_unused_textures.py` is a `stages: [manual]` hook. `validate_standardization.py`
@@ -95,7 +97,10 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
   cultural sprite tier coverage, cosmetic-tag fallback, or whether a mod override
   hides a definition listed in the vanilla manifest.
 - `validate_file_naming.py` warns on scripted localisation filename prefixes, suffixes,
-  and country tags. Other directories have different conventions and are not checked.
+  and country tags. In events and the opted-in country script directories, it also
+  warns on a bare `TAG.txt` when the same folder has a `TAG_<topic>.txt` sibling.
+  A standalone `TAG.txt`, the numbered naming rules, and files in other folders
+  are unaffected.
 - Interface changes select the focus-tree validator so removing or renaming a sprite
   can report a missing focus icon even when the focus is unchanged.
 - Everything that fans out shares `cpu_budget()` in `tools/shared_utils.py`: 75% of the
