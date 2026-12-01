@@ -1085,7 +1085,11 @@ def print_law_trace(
     rows = []
     last_key: list[float | None] | None = None
     for date, fields in points:
-        key = [fields.get(name) for cat in cats for name in (cat, f"{cat} Expected")]
+        key = [
+            fields.get(f"{cat}{suffix}", 0)
+            for cat in cats
+            for suffix in ("", " Expected", " Offset")
+        ] + [fields.get("Balance Ratio", 0), fields.get("AI Balance", 0)]
         if key == last_key:
             continue
         last_key = key
