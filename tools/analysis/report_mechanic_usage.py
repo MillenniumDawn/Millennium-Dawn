@@ -11,27 +11,12 @@ import json
 import re
 from pathlib import Path
 
-_LEXICAL = re.compile(r'"(?:\\.|[^"\\])*"|#[^\n]*|[{}"]')
-_TOKEN = re.compile(r'"(?:\\.|[^"\\])*"|[^\s{}="]+|[{}=]')
+from save_structure import QUOTED_STRING, SaveStructure
+
+_TOKEN = re.compile(QUOTED_STRING + r'|[^\s{}="]+|[{}=]')
 _OPEN_BLOCK = re.compile(r"^\s*(\w+)\s*=\s*\{\s*$")
 _OWNER = re.compile(r'^\s*owner\s*=\s*"?([A-Z0-9]{3})"?\s*$')
 _TAG = re.compile(r"[A-Z0-9]{3}")
-
-
-def scan_line(line: str, depth: int, number: int) -> tuple[str, int]:
-    for match in _LEXICAL.finditer(line):
-        token = match[0]
-        if token.startswith("#"):
-            return line[: match.start()] + "\n", depth
-        if token == '"':
-            raise ValueError(f"line {number}: unterminated quoted string")
-        if token == "{":
-            depth += 1
-        elif token == "}":
-            depth -= 1
-            if depth < 0:
-                raise ValueError(f"line {number}: unmatched closing brace")
-    return line, depth
 
 
 def read_spec(path: Path) -> list[tuple[str, str]]:
@@ -94,33 +79,34 @@ def snapshot(path: Path, signals: list[tuple[str, str]]) -> dict:
     owners: set[str] = set()
     country_hits: dict[str, set[tuple[str, str]]] = {}
     lines: list[str] = []
-    depth = 0
+    structure = SaveStructure()
     with path.open(encoding="utf-8-sig") as handle:
         if handle.readline().rstrip("\r\n") != "HOI4txt":
             raise ValueError(f"{path}: not a HOI4 text save")
         for number, raw_line in enumerate(handle, start=2):
-            line, next_depth = scan_line(raw_line, depth, number)
-            if depth == 0:
+            depth = structure.depth
+            in_quote = structure.quote_line is not None
+            line = structure.scan(raw_line, number)
+            if not in_quote and depth == 0:
                 match = _OPEN_BLOCK.fullmatch(line)
                 section = match[1] if match else ""
                 if line.startswith("date="):
                     date = line.split("=", 1)[1].strip().strip('"')
-            elif depth == 1 and section in ("countries", "states"):
+            elif not in_quote and depth == 1 and section in ("countries", "states"):
                 match = _OPEN_BLOCK.fullmatch(line)
                 entry = match[1] if match else ""
                 if section == "countries" and entry in country_hits:
                     raise ValueError(f"line {number}: duplicate country {entry}")
-                if not match and next_depth > depth:
+                if not match and structure.depth > depth:
                     raise ValueError(f"line {number}: unsupported {section} entry")
             elif depth >= 2 and section == "countries" and _TAG.fullmatch(entry):
                 lines.append(line)
-            elif depth == 2 and section == "states" and entry:
+            elif not in_quote and depth == 2 and section == "states" and entry:
                 match = _OWNER.fullmatch(line)
                 if match:
                     owners.add(match[1])
 
-            depth = next_depth
-            if depth == 1 and section == "countries" and lines:
+            if structure.depth == 1 and section == "countries" and lines:
                 body = "".join(lines).rsplit("}", 1)[0]
                 indexed = indexed_signals(body)
                 country_hits[entry] = {
@@ -129,7 +115,8 @@ def snapshot(path: Path, signals: list[tuple[str, str]]) -> dict:
                     if (key in body if kind == "text" else (kind, key) in indexed)
                 }
                 lines.clear()
-    if depth or not date or not country_hits or not owners:
+    structure.finish()
+    if structure.depth or not date or not country_hits or not owners:
         raise ValueError(
             f"{path}: incomplete save (date, countries, state owners or braces)"
         )
