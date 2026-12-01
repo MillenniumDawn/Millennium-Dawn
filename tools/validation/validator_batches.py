@@ -199,7 +199,7 @@ BATCHES: Dict[str, Tuple[ValidatorSpec, ...]] = {
             ("entity-definitions",),
             strict=False,
         ),
-        ValidatorSpec("file-naming", "validate_file_naming.py", ("common",)),
+        ValidatorSpec("file-naming", "validate_file_naming.py", ("common", "events")),
         ValidatorSpec(
             "party-loc",
             "validate_party_loc.py",

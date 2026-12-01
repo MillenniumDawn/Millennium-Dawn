@@ -97,7 +97,10 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
   cultural sprite tier coverage, cosmetic-tag fallback, or whether a mod override
   hides a definition listed in the vanilla manifest.
 - `validate_file_naming.py` warns on scripted localisation filename prefixes, suffixes,
-  and country tags. Other directories have different conventions and are not checked.
+  and country tags. In events and the opted-in country script directories, it also
+  warns on a bare `TAG.txt` when the same folder has a `TAG_<topic>.txt` sibling.
+  A standalone `TAG.txt`, the numbered naming rules, and files in other folders
+  are unaffected.
 - Interface changes select the focus-tree validator so removing or renaming a sprite
   can report a missing focus icon even when the focus is unchanged.
 - Everything that fans out shares `cpu_budget()` in `tools/shared_utils.py`: 75% of the
