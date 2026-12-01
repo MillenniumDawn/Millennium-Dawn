@@ -39,10 +39,7 @@ class InputStatusTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             report = json.loads(result.stdout)
             self.assertEqual(
-                [
-                    report[k]["input_status"]
-                    for k in ("focuses", "decisions", "events")
-                ],
+                [report[k]["input_status"] for k in ("focuses", "decisions", "events")],
                 ["missing", "missing", "scanned"],
             )
             strict = self.invoke(root, "--require-all-inputs")

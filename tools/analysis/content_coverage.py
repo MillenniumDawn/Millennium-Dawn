@@ -292,9 +292,7 @@ def format_text(report: dict) -> str:
         if status == "missing":
             lines.append(f"  {kind:<10} missing input (not scanned)")
         else:
-            lines.append(
-                f"  {kind:<10} {data['fired']}/{data['defined']}  {percent}"
-            )
+            lines.append(f"  {kind:<10} {data['fired']}/{data['defined']}  {percent}")
     lines.append(f"  event namespaces: {', '.join(report['namespaces']) or '(none)'}")
     for kind in KINDS:
         data = report[kind]
