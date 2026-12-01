@@ -19,6 +19,7 @@ Project slash commands for Claude Code. Each directory holds a `SKILL.md` whose 
 | `/new-focus`           | Scaffold a country focus tree file with loc stubs                    |
 | `/new-namelist`        | Scaffold division/ship/air namelists for a TAG                       |
 | `/open-pr`             | Create a draft PR with summary, linked issues, changelog             |
+| `/overnight-ai-run`    | Unattended multi-year all-AI headless run turned into an issue set   |
 | `/party-names`         | Fill a country's subideology party names, descs, and hooks           |
 | `/rework-brief`        | Reframe a rework task issue into a mechanic-by-mechanic design brief |
 | `/search-filter-check` | Validate focus `search_filters` against the approved list            |
