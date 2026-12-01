@@ -166,6 +166,45 @@ def _top_blocks(path_glob: str) -> list[tuple[str, str]]:
     return blocks
 
 
+_STATE_TOKEN_RE = re.compile(r'"(?:\\.|[^"\\])*"|#[^\n]*|[{}=]|[^\s{}=#"]+')
+
+
+def _state_provinces(text: str) -> tuple[str | None, list[str]]:
+    """Extract direct state id/provinces while ignoring comments and quoted text."""
+    tokens = [token for token in _STATE_TOKEN_RE.findall(text) if not token.startswith("#")]
+    depth = 0
+    in_state = False
+    state_depth = 0
+    state_id = None
+    provinces = []
+    i = 0
+    while i < len(tokens):
+        token = tokens[i]
+        if not in_state and depth == 0 and tokens[i : i + 3] == ["state", "=", "{"]:
+            in_state = True
+            depth = state_depth = 1
+            i += 3
+            continue
+        if token == "{":
+            depth += 1
+        elif token == "}":
+            depth -= 1
+            if in_state and depth < state_depth:
+                break
+        elif in_state and depth == state_depth and tokens[i : i + 2] == ["id", "="]:
+            if i + 2 < len(tokens) and tokens[i + 2].isdigit() and state_id is None:
+                state_id = tokens[i + 2]
+            i += 2
+        elif in_state and depth == state_depth and tokens[i : i + 3] == ["provinces", "=", "{"]:
+            i += 3
+            while i < len(tokens) and tokens[i] != "}":
+                if tokens[i].isdigit():
+                    provinces.append(tokens[i])
+                i += 1
+        i += 1
+    return state_id, provinces
+
+
 def load_mod(root: str) -> Mod:
     archetype = {}
     for name, body in _top_blocks(
@@ -189,11 +228,10 @@ def load_mod(root: str) -> Mod:
     province_state = {}
     for path in glob.glob(os.path.join(root, "history/states/*.txt")):
         text = _read(path)
-        state_id = re.search(r"\bid\s*=\s*(\d+)", text)
-        provinces = re.search(r"provinces\s*=\s*\{([^}]*)\}", text)
-        if state_id and provinces:
-            for province in provinces.group(1).split():
-                province_state[province] = state_id.group(1)
+        state_id, provinces = _state_provinces(text)
+        if state_id:
+            for province in provinces:
+                province_state[province] = state_id
     unit_need = {}
     for name, body in _top_blocks(os.path.join(root, "common/units/*.txt")):
         need = re.search(r"\bneed\s*=\s*\{([^}]*)\}", body)
