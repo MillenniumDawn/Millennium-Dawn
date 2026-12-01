@@ -193,6 +193,5 @@ def test_plan_role_reference_reordered_multiline_and_registry_change(tmp_path):
     )
     validator = _validator(tmp_path)
     validator.run_validations()
-    assert any(
-        "unknown role 'naval_old'" in issue.message for issue in validator._issues
-    )
+    assert validator.errors_found == 1
+    assert validator._issues[0].message.startswith("unknown role 'naval_old'")
