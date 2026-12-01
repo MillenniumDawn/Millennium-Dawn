@@ -81,6 +81,107 @@ def test_boolean_coverage(body, event_type, expected):
     assert has_unproved_option_coverage(body, event_type) == expected
 
 
+def _options(*triggers):
+    return " ".join(f"option = {{ trigger = {{ {t} }} }}" for t in triggers)
+
+
+_DEFINITIONS = {
+    "site_held": "OR = { AND = { has_country_flag = a controls_state = 1 } "
+    "AND = { has_country_flag = b controls_state = 2 } }",
+    "dice": "random = 50",
+}
+
+
+@pytest.mark.parametrize(
+    ("triggers", "expected"),
+    [
+        # Any statement and its exact negation, whatever the predicate.
+        (
+            ("check_variable = { x > 4 }", "NOT = { check_variable = { x > 4 } }"),
+            False,
+        ),
+        (("check_variable = { x > 4 }", "check_variable = { x < 5 }"), True),
+        (("date > 2000.1.1", "NOT = { date > 2000.1.1 }"), False),
+        (("some_trigger = yes", "some_trigger = no"), False),
+        # A country or state scope distributes over its conditions.
+        (("USA = { has_war = yes }", "USA = { NOT = { has_war = yes } }"), False),
+        (("USA = { has_war = yes }", "FRA = { has_war = no }"), True),
+        (("12 = { dockyard > 0 }", "NOT = { 12 = { dockyard > 0 } }"), False),
+        # A scope with several targets stays one opaque statement.
+        (
+            (
+                "any_owned_state = { dockyard > 0 }",
+                "any_owned_state = { NOT = { dockyard > 0 } }",
+            ),
+            True,
+        ),
+        (('has_dlc = "Ab"', 'NOT = { has_dlc = "Cd" }'), True),
+        (("check_variable = { temp_variable > 0 }", "always = no"), True),
+        (("dice = yes", "dice = no"), True),
+        # A scripted trigger's definition ties it to the flags it requires.
+        (
+            (
+                "has_country_flag = a site_held = yes",
+                "has_country_flag = b site_held = yes",
+                "site_held = no",
+            ),
+            False,
+        ),
+        (("has_country_flag = a site_held = yes", "site_held = no"), True),
+        # if/else and tooltip wrappers read as plain conditions.
+        (
+            (
+                "if = { limit = { x = yes } custom_trigger_tooltip = "
+                "{ tooltip = t BUL = { y = yes } } } "
+                "else = { BUL = { z = yes } }",
+                "OR = { AND = { x = yes BUL = { y = no } } "
+                "AND = { x = no BUL = { z = no } } }",
+            ),
+            False,
+        ),
+        (
+            (
+                "OR = { if = { limit = { x = yes } y = yes } else = { z = yes } }",
+                "y = no",
+            ),
+            True,
+        ),
+        # Many independent statements must not hide a simple complement.
+        (
+            tuple(f"has_war = yes flag_{i} = yes" for i in range(30))
+            + ("has_war = no",),
+            True,
+        ),
+        (
+            tuple(f"flag_{i} = yes" for i in range(30))
+            + (" ".join(f"flag_{i} = no" for i in range(30)),),
+            False,
+        ),
+    ],
+)
+def test_statement_coverage(triggers, expected):
+    body = _options(*triggers)
+    assert has_unproved_option_coverage(body, "country_event", _DEFINITIONS) == expected
+
+
+def test_validator_reads_scripted_triggers(tmp_path):
+    _write(
+        tmp_path,
+        "common/scripted_triggers/t.txt",
+        "ready = { has_country_flag = a }\n",
+    )
+    _write(
+        tmp_path,
+        "events/coverage.txt",
+        "country_event = { id = pass.1 "
+        "option = { trigger = { ready = yes } } "
+        "option = { trigger = { NOT = { has_country_flag = a } } } }\n",
+    )
+    validator = Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
+    validator.validate_all_gated_option_coverage()
+    assert validator._issues == []
+
+
 def test_validator_finds_scopes_hidden_and_nonmajor_news(tmp_path):
     _write(
         tmp_path,
