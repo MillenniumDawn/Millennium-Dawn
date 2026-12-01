@@ -68,7 +68,11 @@ def test_distinguishes_live_dependencies_from_self_cosmetic():
         ("AAB", "dependency"),
     ]
     hits = list(
-        evidence("history/countries/AAA - Example.txt", "set_cosmetic_tag = AAA", {"AAA"})
+        evidence(
+            "history/countries/AAA - Example.txt",
+            "set_cosmetic_tag = AAA",
+            {"AAA"},
+        )
     )
     assert [(tag, kind) for tag, kind, _ in hits] == [("AAA", "self-cosmetic")]
 
