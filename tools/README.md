@@ -93,6 +93,13 @@ platform-native writes. `.gitattributes` and `.editorconfig` keep the repository
 Tests belong under `tools/tests/` and end in `_test.py`; `test_*.py` is not collected.
 The suite runs in parallel workers, so a test writes only under `tmp_path`, never
 into the real repository tree. Another worker may be scanning that tree.
+`tools/tests/conftest.py` sandboxes every run. It drops the `GIT_*` variables a
+hook exports, ignores the user's global git config, and points `HOME`, the XDG
+folders, and `RUNNER_TEMP` at the session temp folder. Git run in a temp folder
+stops there instead of finding an enclosing repository. A tool that installs,
+configures, or writes to default paths also gets a module fixture that points
+those defaults at `tmp_path`. `dev_setup_test.py` also refuses any command a test
+did not stub.
 A test that reads live game files goes in `tools/tests/content/`. CI runs that
 directory once, in the `Content tests` job, on tools or game content changes. The
 tools test jobs skip it and check out only the game paths listed in the
