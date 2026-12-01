@@ -1626,7 +1626,7 @@ def _parse_focus_text(source: _FocusFile) -> Dict:
       "filepath"      — absolute path
       "trees"         — list of tree dicts (see below)
       "shared_defs"   — canonical shared/joint definition data for each ID
-      "shared_duplicate_lines" — earlier lines for same-file redefinitions
+      "shared_duplicate_lines" — earlier lines, present only for redefinitions
 
     Each tree dict:
       "focuses"       — list of (focus_id, abs_line, prereq_groups)
@@ -1638,7 +1638,6 @@ def _parse_focus_text(source: _FocusFile) -> Dict:
         "filepath": filepath,
         "trees": [],
         "shared_defs": {},
-        "shared_duplicate_lines": {},
     }
 
     # --- collect shared_focus definitions (top-level) ---
@@ -1661,9 +1660,8 @@ def _parse_focus_text(source: _FocusFile) -> Dict:
             prereq_groups = _prereq_groups(body)
             # Keep the last definition canonical within this file.
             if earlier := result["shared_defs"].get(sfid):
-                result["shared_duplicate_lines"].setdefault(sfid, []).append(
-                    earlier["line"]
-                )
+                duplicate_lines = result.setdefault("shared_duplicate_lines", {})
+                duplicate_lines.setdefault(sfid, []).append(earlier["line"])
             result["shared_defs"][sfid] = {
                 "line": abs_line,
                 "filepath": filepath,
