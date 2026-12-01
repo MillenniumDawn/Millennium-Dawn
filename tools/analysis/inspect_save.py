@@ -171,7 +171,9 @@ _STATE_TOKEN_RE = re.compile(r'"(?:\\.|[^"\\])*"|#[^\n]*|[{}=]|[^\s{}=#"]+')
 
 def _state_provinces(text: str) -> tuple[str | None, list[str]]:
     """Extract direct state id/provinces while ignoring comments and quoted text."""
-    tokens = [token for token in _STATE_TOKEN_RE.findall(text) if not token.startswith("#")]
+    tokens = [
+        token for token in _STATE_TOKEN_RE.findall(text) if not token.startswith("#")
+    ]
     depth = 0
     in_state = False
     state_depth = 0
@@ -195,7 +197,11 @@ def _state_provinces(text: str) -> tuple[str | None, list[str]]:
             if i + 2 < len(tokens) and tokens[i + 2].isdigit() and state_id is None:
                 state_id = tokens[i + 2]
             i += 2
-        elif in_state and depth == state_depth and tokens[i : i + 3] == ["provinces", "=", "{"]:
+        elif (
+            in_state
+            and depth == state_depth
+            and tokens[i : i + 3] == ["provinces", "=", "{"]
+        ):
             i += 3
             while i < len(tokens) and tokens[i] != "}":
                 if tokens[i].isdigit():

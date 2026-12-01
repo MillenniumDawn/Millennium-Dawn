@@ -34,7 +34,9 @@ class StateProvinceTests(unittest.TestCase):
             ("1", ["2", "3"]),
         )
         self.assertEqual(
-            module._state_provinces("state = { history = { id = 4 } provinces = { 5 } }"),
+            module._state_provinces(
+                "state = { history = { id = 4 } provinces = { 5 } }"
+            ),
             (None, ["5"]),
         )
 
@@ -46,4 +48,6 @@ class StateProvinceTests(unittest.TestCase):
                 "# id = 999\nstate = { id = 123 provinces = { 7 8 } }",
                 encoding="utf-8",
             )
-            self.assertEqual(module.load_mod(tmp).province_state, {"7": "123", "8": "123"})
+            self.assertEqual(
+                module.load_mod(tmp).province_state, {"7": "123", "8": "123"}
+            )
