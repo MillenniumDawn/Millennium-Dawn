@@ -15,7 +15,7 @@ spec.loader.exec_module(module)
 
 class StateProvinceTests(unittest.TestCase):
     def test_direct_fields_ignore_comments_quotes_and_nested_blocks(self):
-        content = '''# previous id = 999
+        content = """# previous id = 999
         state = {
           history = { id = 888 provinces = { 44 } }
           label = "id = 777 # { provinces = { 55 }"
@@ -25,7 +25,7 @@ class StateProvinceTests(unittest.TestCase):
             8
           }
         }
-        '''
+        """
         self.assertEqual(module._state_provinces(content), ("123", ["7", "8"]))
 
     def test_inline_and_missing_direct_id(self):
