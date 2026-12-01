@@ -28,6 +28,5 @@ def test_shared_and_joint_blocks_do_not_use_nested_id():
 
 
 def test_direct_id_with_comment_and_quoted_id():
-    assert validator._direct_focus_id(
-        'label = "id = BAD # {" # id = comment\n id = "TAG_real"'
-    ) == "TAG_real"
+    text = 'label = "id = BAD # {" # id = comment\n id = "TAG_real"'
+    assert validator._direct_focus_id(text) == "TAG_real"
