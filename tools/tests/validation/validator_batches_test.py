@@ -216,7 +216,7 @@ def test_report_library_change_selects_every_batch_validator():
 @pytest.mark.usefixtures("reuse_repository_import_graph")
 def test_leaf_shared_module_selects_only_its_importers():
     batch, _ = vb.select_for_changed_files(["tools/validation/equipment_stats.py"])
-    assert {spec.name for spec in batch} == {"ideas", "mios"}
+    assert {spec.name for spec in batch} == {"ideas", "mios", "mio-references"}
 
 
 def test_new_validator_gets_an_adhoc_full_scan(tmp_path, monkeypatch):
