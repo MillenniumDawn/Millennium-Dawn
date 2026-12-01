@@ -5,10 +5,11 @@ Within each category, untagged entries come first, then [TAG] entries in
 alphabetical order of their first tag. No blank line sits between two entries,
 and blank lines are never repeated. Exact duplicate entries and entries that
 merge_changelog.py --fix would tidy are reported as warnings. An entry added by
-the staged change that runs past MAX_ENTRY_LENGTH is an error: one line per
-distinct change, not a run-on sentence.
+the staged change (or by committed changes compared with --base-ref) that runs
+past MAX_ENTRY_LENGTH is an error: one line per distinct change.
 """
 
+import argparse
 import re
 import subprocess
 import sys
@@ -244,16 +245,58 @@ def staged_added_lines(path: Path):
     return added_line_numbers(diff.stdout) if diff.returncode == 0 else []
 
 
+def committed_added_lines(path: Path, base_ref: str):
+    """Use the actual committed tree for the line offsets, never the staged index."""
+    revision = subprocess.run(
+        ["git", "rev-parse", "--verify", "--end-of-options", f"{base_ref}^{{commit}}"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+    # main() reads the working copy, so its contents must match the diff target.
+    subprocess.run(
+        ["git", "diff", "--quiet", "HEAD", "--", str(path)],
+        capture_output=True,
+        check=True,
+    )
+    diff = subprocess.run(
+        ["git", "diff", "--unified=0", "--no-color", revision, "HEAD", "--", str(path)],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        check=True,
+    )
+    return added_line_numbers(diff.stdout)
+
+
 def main():
-    path = Path(sys.argv[1] if len(sys.argv) > 1 else "Changelog.txt")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("path", nargs="?", type=Path, default=Path("Changelog.txt"))
+    parser.add_argument(
+        "--base-ref", help="compare committed changes against this Git revision"
+    )
+    args = parser.parse_args()
+    path = args.path
     try:
         lines = path.read_text(encoding="utf-8-sig").splitlines()
     except OSError as e:
         print(f"{path}: Unreadable - {e}", file=sys.stderr)
         return 1
+    try:
+        if args.base_ref is None:
+            added = staged_added_lines(path)
+        else:
+            added = committed_added_lines(path, args.base_ref)
+    except (OSError, subprocess.SubprocessError) as e:
+        print(
+            f"{path}: could not compare HEAD with {args.base_ref!r}; "
+            f"ensure the base exists and the changelog matches HEAD ({e})",
+            file=sys.stderr,
+        )
+        return 1
 
     errors = check_lines(lines)
-    errors += long_added_entries(lines, staged_added_lines(path))
+    errors += long_added_entries(lines, added)
     warnings = duplicate_warnings(lines)
     if not errors and order_lines(clean_lines(lines)[0]) != lines:
         warnings.append(
