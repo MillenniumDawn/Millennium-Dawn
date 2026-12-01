@@ -42,6 +42,7 @@ from shared_utils import (
     get_staged_files,
     iter_statement_ops,
     iter_statements,
+    read_script,
     strip_comments,
     strip_inline_comment,
     validation_config,
@@ -1130,6 +1131,10 @@ _EXEMPT_UNREFERENCED_EVENT_IDS = frozenset(
 _OPTION_LOG_ID_EXEMPT = frozenset(
     validation_config("validate_events", "option_log_id_exempt")
 )
+# Events whose coverage a caller guarantees, which the options alone cannot show.
+_OPTION_COVERAGE_EXEMPT = frozenset(
+    validation_config("validate_events", "option_coverage_exempt")
+)
 
 _OPTION_NON_EFFECT_KEYS = frozenset({"name", "log", "ai_chance", "trigger"})
 # A scope key is an effect too: `652 = { ... }` opens a state scope and `"LGN" = { ... }`
@@ -1225,35 +1230,27 @@ def _extract_untriggered_duplicate_option_names(
 
 
 # Bounded propositional proof: unsupported syntax is not a proof of coverage.
-_COVERAGE_ATOM_RE = re.compile(r"^[A-Za-z0-9_.:@-]+$")
-_COVERAGE_STATEMENT_RE = re.compile(r"\s*([A-Za-z_][A-Za-z0-9_.:@-]*)\s*=\s*")
-_COVERAGE_COUNTRY_PREDICATES = {
-    "tag",
-    "original_tag",
-    "has_country_flag",
-    "has_global_flag",
-    "has_idea",
-    "is_ally_with",
-}
+# Identical statements in the same scope are one unknown truth value.
+_COVERAGE_STATEMENT_RE = re.compile(r"\s*([A-Za-z0-9_.:@^?-]+)\s*([=<>])\s*")
+_COVERAGE_VALUE_RE = re.compile(r'"[^"\n]*"|[A-Za-z0-9_.:@^?-]+')
+# A country tag or state id is always exactly one existing scope.
+_COVERAGE_SINGLE_SCOPE_RE = re.compile(r"[A-Z][A-Z0-9]{2}|[0-9]+")
+# Two identical statements need not agree: they roll dice or read temp variables.
+_COVERAGE_UNSTABLE_RE = re.compile(r"\brandom(?:_list)?\s*[=<>]|temp_variable")
 _COVERAGE_STATE_PREDICATES = {"has_state_flag", "has_global_flag"}
+_COVERAGE_SEARCH_BUDGET = 20_000
 
 
-def _coverage_expr(body: str, allowed: set[str], depth: int = 0):
-    """Parse plain trigger conjunctions and boolean blocks into symbolic expressions."""
-    if depth > 32:
-        return None
-    terms = []
+def _coverage_statements(body: str):
+    """(key, operator, scalar, block) per statement, or None on unsupported syntax."""
+    statements = []
     pos = 0
-    while pos < len(body):
-        if not body[pos:].strip():
-            break
+    while body[pos:].strip():
         match = _COVERAGE_STATEMENT_RE.match(body, pos)
         if not match:
             return None
-        key = match.group(1)
         pos = match.end()
-        block = None
-        value = None
+        scalar = block = None
         if pos < len(body) and body[pos] == "{":
             end = find_unquoted_brace_close(body, pos)
             if end == -1:
@@ -1261,93 +1258,223 @@ def _coverage_expr(body: str, allowed: set[str], depth: int = 0):
             block = body[pos + 1 : end]
             pos = end + 1
         else:
-            value_match = re.match(r"[A-Za-z0-9_.:@-]+", body[pos:])
-            if not value_match:
+            value = _COVERAGE_VALUE_RE.match(body, pos)
+            if not value:
                 return None
-            value = value_match.group(0)
-            pos += len(value)
+            scalar = value.group(0)
+            pos = value.end()
+        statements.append((match.group(1), match.group(2), scalar, block))
+    return statements
+
+
+def _coverage_expr(
+    body: str,
+    state_event: bool,
+    definitions: Dict[str, str],
+    links: Dict[tuple, Optional[tuple]],
+    scope: Tuple[str, ...] = (),
+    depth: int = 0,
+):
+    """Parse a trigger block into a symbolic conjunction, or None if unsupported.
+
+    A scripted trigger stays one atom; *links* records what that atom means.
+    """
+    if depth > 32 or _COVERAGE_UNSTABLE_RE.search(body):
+        return None
+    statements = _coverage_statements(body)
+    if not statements:
+        return None
+
+    def parse(block, inner_scope=scope):
+        return _coverage_expr(
+            block, state_event, definitions, links, inner_scope, depth + 1
+        )
+
+    terms = []
+    last_limit = None
+    for key, operator, scalar, block in statements:
+        limit, last_limit = last_limit, None
         if key in {"AND", "OR", "NOT"}:
-            if block is None:
+            inner = parse(block) if block is not None else None
+            # `if` reads as a conjunction only; inside OR or NOT it proves nothing.
+            if key != "AND" and any(
+                k == "if" for k, *_rest in _coverage_statements(block or "") or []
+            ):
                 return None
-            inner = _coverage_expr(block, allowed, depth + 1)
             if inner is None:
                 return None
             if key == "NOT":
                 if len(inner[1]) != 1:
                     return None
-                terms.append(("not", inner))
+                term = ("not", inner)
             elif key == "OR":
                 # A parsed block is a conjunction by default; OR changes its join.
-                terms.append(("or", inner[1]))
+                term = ("or", inner[1])
             else:
-                terms.append(inner)
-        elif (
-            block is None
-            and value is not None
-            and _COVERAGE_ATOM_RE.fullmatch(value)
-            and _COVERAGE_ATOM_RE.fullmatch(key)
-        ):
-            if key == "always" and value in {"yes", "no"}:
-                terms.append(("const", value == "yes"))
-            elif key not in allowed:
+                term = inner
+        elif key == "always" and scalar in {"yes", "no"}:
+            term = ("const", scalar == "yes")
+        elif state_event:
+            if scalar is None or key not in _COVERAGE_STATE_PREDICATES:
                 return None
+            term = ("atom", (scope, key, operator, scalar))
+        elif key in {"if", "else"}:
+            if block is None:
+                return None
+            parts = _coverage_statements(block) or []
+            limits = [b for k, _o, _s, b in parts if k == "limit" and b is not None]
+            rest = " ".join(
+                f"{k} {o} {s if b is None else '{' + b + '}'}"
+                for k, o, s, b in parts
+                if k != "limit"
+            )
+            then = parse(rest)
+            if then is None:
+                return None
+            if key == "if":
+                condition = parse(limits[0]) if len(limits) == 1 else None
+                if condition is None:
+                    return None
+                last_limit = condition
+                term = ("or", (("not", condition), then))
+            elif limit is not None and not limits:
+                term = ("or", (limit, then))
             else:
-                terms.append(("atom", (key, value)))
-        else:
+                return None
+        elif key == "else_if":
             return None
-    if not terms:
-        return None
+        elif key in {"custom_trigger_tooltip", "hidden_trigger"} and block is not None:
+            parts = _coverage_statements(block) or []
+            term = parse(
+                " ".join(
+                    f"{k} {o} {s if b is None else '{' + b + '}'}"
+                    for k, o, s, b in parts
+                    if k != "tooltip"
+                )
+            )
+            if term is None:
+                return None
+        elif block is not None and _COVERAGE_SINGLE_SCOPE_RE.fullmatch(key):
+            term = parse(block, scope + (key,))
+            if term is None:
+                return None
+        elif block is not None:
+            term = ("atom", (scope, key, operator, " ".join(block.split())))
+        elif scalar in {"yes", "no"}:
+            atom = (scope, key, operator, "yes")
+            definition = definitions.get(key)
+            if definition is not None and atom not in links:
+                if _COVERAGE_UNSTABLE_RE.search(definition):
+                    return None
+                # Registered before parsing so a self-reference cannot recurse.
+                links[atom] = None
+                links[atom] = parse(definition)
+            term = ("atom", atom)
+            if scalar == "no":
+                term = ("not", term)
+        else:
+            term = ("atom", (scope, key, operator, scalar))
+        terms.append(term)
     return ("and", tuple(terms))
 
 
-def _option_triggers_cover_receivers(triggers: list[str], event_type: str) -> bool:
-    """Prove coverage of a small boolean expression, not a gameplay simulation."""
-    allowed = (
-        _COVERAGE_STATE_PREDICATES
-        if event_type == "state_event"
-        else _COVERAGE_COUNTRY_PREDICATES
-    )
+def _coverage_assign(expr, atom, truth):
+    """Simplify *expr* with *atom* fixed to *truth*; ("const", ...) once decided."""
+    kind, value = expr
+    if kind == "atom":
+        return ("const", truth) if value == atom else expr
+    if kind == "const":
+        return expr
+    if kind == "not":
+        inner = _coverage_assign(value, atom, truth)
+        return ("const", not inner[1]) if inner[0] == "const" else ("not", inner)
+    deciding = kind == "or"
+    children = []
+    for child in value:
+        child = _coverage_assign(child, atom, truth)
+        if child[0] != "const":
+            children.append(child)
+        elif child[1] == deciding:
+            return ("const", deciding)
+    if len(children) == 1:
+        return children[0]
+    return (kind, tuple(children)) if children else ("const", not deciding)
+
+
+def _coverage_atoms(expr):
+    kind, value = expr
+    if kind == "atom":
+        yield value
+    elif kind == "not":
+        yield from _coverage_atoms(value)
+    elif kind != "const":
+        for child in value:
+            yield from _coverage_atoms(child)
+
+
+def _option_triggers_cover_receivers(
+    triggers: list[str], event_type: str, definitions: Dict[str, str]
+) -> bool:
+    """Prove that no assignment of the atoms leaves every option hidden."""
+    state_event = event_type == "state_event"
+    links: Dict[tuple, Optional[tuple]] = {}
     expressions = [
-        expr for trigger in triggers if (expr := _coverage_expr(trigger, allowed))
+        expr
+        for trigger in triggers
+        if (expr := _coverage_expr(trigger, state_event, definitions, links))
     ]
     if not expressions:
         return False
+    # An assignment where an atom disagrees with its definition cannot happen,
+    # so it counts as covered just like a visible option.
+    for atom, meaning in links.items():
+        if meaning:
+            named = ("atom", atom)
+            expressions.append(
+                (
+                    "or",
+                    (
+                        ("and", (named, ("not", meaning))),
+                        ("and", (("not", named), meaning)),
+                    ),
+                )
+            )
 
-    def atoms(expr):
-        kind, value = expr
-        if kind == "atom":
-            return {value}
-        if kind == "const":
-            return set()
-        if kind == "not":
-            return atoms(value)
-        return set().union(*(atoms(child) for child in value))
-
-    keys = sorted(set().union(*(atoms(expr) for expr in expressions)))
     # Do not turn a large modded trigger into exponential validator work.
-    if len(keys) > 12:
-        return False
+    budget = _COVERAGE_SEARCH_BUDGET
 
-    def evaluate(expr, values):
-        kind, value = expr
-        if kind == "atom":
-            return values[value]
-        if kind == "const":
-            return value
-        if kind == "not":
-            return not evaluate(value, values)
-        if kind == "and":
-            return all(evaluate(child, values) for child in value)
-        return any(evaluate(child, values) for child in value)
-
-    for mask in range(1 << len(keys)):
-        values = {key: bool(mask & (1 << i)) for i, key in enumerate(keys)}
-        if not any(evaluate(expr, values) for expr in expressions):
+    def covered(remaining):
+        nonlocal budget
+        if ("const", True) in remaining:
+            return True
+        remaining = [expr for expr in remaining if expr[0] != "const"]
+        budget -= 1
+        if not remaining or budget < 0:
             return False
-    return True
+        # An option that is one literal covers one side outright, so only the
+        # other is left to search. Otherwise split on the most shared atom.
+        for kind, value in remaining:
+            if kind == "atom" or (kind == "not" and value[0] == "atom"):
+                atom = value if kind == "atom" else value[1]
+                choices = (kind != "atom",)
+                break
+        else:
+            atom = Counter(
+                a for expr in remaining for a in set(_coverage_atoms(expr))
+            ).most_common(1)[0][0]
+            choices = (True, False)
+        return all(
+            covered([_coverage_assign(expr, atom, truth) for expr in remaining])
+            for truth in choices
+        )
+
+    # No atom is None, so this only folds the `always = yes/no` constants.
+    return covered([_coverage_assign(expr, None, False) for expr in expressions])
 
 
-def has_unproved_option_coverage(body: str, event_type: str) -> bool:
+def has_unproved_option_coverage(
+    body: str, event_type: str, definitions: Optional[Dict[str, str]] = None
+) -> bool:
     """Report all-gated options unless their coverage is proven."""
     fields = list(iter_statements(strip_comments(body)))
     options = [
@@ -1369,7 +1496,7 @@ def has_unproved_option_coverage(body: str, event_type: str) -> bool:
         triggers.append(gates[0][1])
     # A direct event call may bypass the event's own trigger; do not use that
     # trigger as a receiver restriction without knowing the call site.
-    return not _option_triggers_cover_receivers(triggers, event_type)
+    return not _option_triggers_cover_receivers(triggers, event_type, definitions or {})
 
 
 def _news_option_tag_tests(option: str) -> list[tuple[str, str, bool]] | None:
@@ -4686,6 +4813,15 @@ class Validator(BaseValidator):
         """Warn when no option is known to be available for every receiver."""
         self._log_section("Checking all-gated event option coverage...")
         meta, _ = self._get_event_metadata()
+        definitions: Dict[str, str] = {}
+        for path in self._collect_files(
+            ["common/scripted_triggers/**/*.txt"], ignore_staged=True
+        ):
+            for name, _scalar, block in iter_statements(
+                read_script(path, keep_quotes=True)
+            ):
+                if block is not None:
+                    definitions[name] = block
         results = [
             (
                 f"{ev['id'] or 'unknown'}: every option has a trigger and no fallback;"
@@ -4695,7 +4831,8 @@ class Validator(BaseValidator):
             )
             for ev in meta
             if ev["type"] in {"news_event", "country_event", "state_event"}
-            and has_unproved_option_coverage(ev["body"], ev["type"])
+            and ev["id"] not in _OPTION_COVERAGE_EXEMPT
+            and has_unproved_option_coverage(ev["body"], ev["type"], definitions)
             and not (
                 ev["type"] == "news_event"
                 and ev["is_major"]
