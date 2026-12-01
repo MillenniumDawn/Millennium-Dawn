@@ -93,6 +93,13 @@ platform-native writes. `.gitattributes` and `.editorconfig` keep the repository
 Tests belong under `tools/tests/` and end in `_test.py`; `test_*.py` is not collected.
 The suite runs in parallel workers, so a test writes only under `tmp_path`, never
 into the real repository tree. Another worker may be scanning that tree.
+`tools/tests/conftest.py` sandboxes every run. It drops the `GIT_*` variables a
+hook exports, ignores the user's global git config, and points `HOME`, the XDG
+folders, and `RUNNER_TEMP` at the session temp folder. Git run in a temp folder
+stops there instead of finding an enclosing repository. A tool that installs,
+configures, or writes to default paths also gets a module fixture that points
+those defaults at `tmp_path`. `dev_setup_test.py` also refuses any command a test
+did not stub.
 A test that reads live game files goes in `tools/tests/content/`. CI runs that
 directory once, in the `Content tests` job, on tools or game content changes. The
 tools test jobs skip it and check out only the game paths listed in the
@@ -507,6 +514,7 @@ Metrics, reference analysis, and review tools.
 | **content_coverage.py**             | Reports how much of one tag's focuses, decisions, and events fired in a headless run's game.log, and what never did                                              |
 | **estimate_gdp.py**                 | Estimates starting GDP for country tags, reading every GDP factor from the `@gdp_*` constants in `00_money_system.txt`                                           |
 | **event_load.py**                   | Reports how many events the yearly pulse schedules for one country and when, flagging years where several land in the same window                                |
+| **focus_pacing.py**                 | Reports focus completion gaps from a headless run's game.log and focus state from its text saves, flagging gaps longer than `--gap-days`                         |
 | **focus_reward_audit.py**           | Reports what one tag's focus rewards grant per focus and per branch: buildings, money, spirits, modifier variables, fork ranges, and spirit stacking             |
 | **headless_run.py**                 | Turns benchmark logging on without -debug, adds test wars, logs a country with `probe`, and saves a run's logs and newest save, using untracked on_actions files |
 | **hoi4_probes/**                    | Script probes that log a country's stats or per-state infrastructure room in a headless run; `headless_run.py probe add TAG` installs them                       |
@@ -515,7 +523,9 @@ Metrics, reference analysis, and review tools.
 | **find_idea_references.py**         | Finds which ideas from a file are referenced elsewhere in the codebase                                                                                           |
 | **find_scripted_loc_references.py** | Checks whether scripted localisation names are actually referenced                                                                                               |
 | **pre_place_power_plants.py**       | Bakes fossil_powerplant + composite_plant counts into `history/states/` to skip startup loops. Re-run after edits to the energy formula or country/state setup.  |
+| **report_mechanic_usage.py**        | Counts state-owning countries that carry each configured variable, flag, idea, or text signal across a series of text saves                                      |
 | **review_branch.py**                | Generates a diff summary of the current branch vs main                                                                                                           |
+| **save_integrity.py**               | Checks chronological text saves for balanced braces, unterminated strings, country block counts, and size change between saves                                   |
 | **script_test_report.py**           | Summarizes HOI4 script test reports from logs/tests: per-test fail rate against its acceptable rate, failure dates and logger values, and didn't-run counts      |
 | **search_add_ideas.py**             | Searches for `add_ideas` / `add_timed_idea` usage across the codebase                                                                                            |
 
