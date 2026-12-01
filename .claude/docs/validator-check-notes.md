@@ -139,11 +139,16 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 - `TAG_`-prefixed traits are exempt from the slot check. Traits outside the four pool
   files are unclassified. `country_leader` blocks are not scanned.
 
-## validate_country_names.py
+## validate_countries.py
 
 - `country-names-missing` (ERROR): every tag defined before `dynamic_tags = yes` needs a
   top-level block in `common/names/`, or the game logs an error and uses `default`
   names. Aliases are not checked.
+- `graphical-culture-unregistered` (WARNING): a top-level `graphical_culture` value in a
+  country file is listed in `common/graphicalculturetype.txt`. Only bare identifiers
+  count, and the registry is read as a bare identifier per line.
+- `graphical-culture-registry-missing` (WARNING): the registry file is absent, so the
+  above cannot be judged.
 
 ## validate_decisions.py
 
@@ -549,6 +554,9 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   case-insensitively, so the icon is missing on Linux. `undefined-loc-sprite` (ERROR): an
   English `£name` that matches no sprite at all. A `£` before a digit is the pound sign.
   `unused-sprite-case` (WARNING): a sprite whose only reference is miscased.
+- `sprite-texture-folder` (WARNING): idea and decision sprites are checked against their
+  respective texture folders. `GFX_idea_x` may share the keyboard glyph at
+  `gfx/texticons/keys_and_clicks/x.dds`.
 - `duplicate-sprite`, `case-variant-sprite` (ERROR): the message says whether the blocks
   share a texture. Unquoted `texturefile` values are read the same as quoted ones.
 - `raw-icon-path` (ERROR): `icon =` inside `create_equipment_variant`, or an entry in a
@@ -728,6 +736,9 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 - `dynamic-modifier-enable-block` (WARNING): the whole `enable` block is re-evaluated per
   tick per holder. The state usually belongs in the effect that adds or removes the
   modifier. `unknown-modifier` (WARNING) has known false positives.
+- `unused-dynamic-modifier` (WARNING): no `add_dynamic_modifier` or building
+  `state_damage_modifier` in `common/`, `events/`, or `history/` names the definition.
+  A name built at runtime, such as one in a `meta_effect` string, reads as unused.
 - Single-source caps (WARNING) come from the ordered `modifier_caps` rows in
   `validation_config.json`. The first row whose `match` glob covers a key decides it, so
   a specific row goes above the general `*_factor` / `*_modifier` 30% row. `skip` rows
@@ -737,14 +748,16 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   `excessive-modifier-over-30-percent`, and the `--unbalanced-modifiers` rows
   `unbalanced-roi` and `unbalanced-productivity`. These are balance review prompts, not
   hard caps (Issues #6371, #6494, #4370).
-- A `bonus` row counts positive values, or negative ones for cost-style keys: keys
-  containing `cost`, starting with `expected_`, ending in `fuel_consumption_factor` or a
-  worker or workforce requirement suffix, or listed maluses such as `consumer_goods_factor`
-  and `tax_rate_change_multiplier_modifier`. An `either` row counts both directions; its
-  `bonus_cap` sets the bonus side apart, so worker requirement cuts still warn past 30%
-  while increases warn past 40%. The 30% row is `percent_only`: it skips keys
-  defined with `value_type = number`, including flat renewable capacity and
-  expected-spending tiers.
+- A `bonus` row counts the direction a key's definition `color_type` colors green:
+  positive for `good`, negative for `bad`. A definition without `color_type` is `bad`,
+  the engine default. Keys MD does not define, and `neutral` ones, fall back to the key
+  name: negative is the bonus for keys containing `cost`, starting with `expected_`,
+  ending in `fuel_consumption_factor` or a worker or workforce requirement suffix, or
+  listed maluses such as `consumer_goods_factor`. An `either` row counts both
+  directions; its `bonus_cap` sets the bonus side apart, so worker requirement cuts still
+  warn past 30% while increases warn past 40%. The 30% row is `percent_only`:
+  it skips keys defined with `value_type = number`, including flat renewable capacity
+  and expected-spending tiers.
 - An idea only granted through `add_timed_idea`, or a dynamic modifier only added with
   `days`, is skipped unless the row is `timed` (income, ROI, productivity). Any untimed
   grant, or no grant at all, keeps the source in scope. Grants are read from `common/`,
@@ -1086,6 +1099,8 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   core batch through `validate_common_mistakes.py` and report ERROR, with
   `shadowed-branch` as its own category. It scans `common`, `events`, `history`, and
   `music`.
+- Equipment designer `graphic_db` files get brace matching only. Their layout predates
+  the other style rules, and one unclosed tag block nests every later tag's icon pool.
 - Shadowed branches: the parser blanks quoted strings, so a limit with a quoted value
   never matches another. Only strict `>` and `<` bounds are ordered. Leader files are
   skipped, since the rotation check already reports their duplicate branches.
