@@ -80,7 +80,8 @@ def test_selected_specs_filters_by_changed_groups():
     }
     assert selected == {"decisions", "mios", "oob-units"}
     # An unknown or empty group list selects the whole batch (dispatch flow).
-    assert len(rvb.selected_specs("targeted-a", None)) == len(vb.BATCHES["targeted-a"]) - 1
+    full = rvb.selected_specs("targeted-a", None)
+    assert len(full) == len(vb.BATCHES["targeted-a"]) - 1
 
 
 def test_graphic_db_group_selects_gfx_references():
