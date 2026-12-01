@@ -9,8 +9,12 @@ import os
 import re
 from typing import List, Set, Tuple
 
-from shared_utils import blank_quoted_strings
-from validator_common import BaseValidator, run_validator_main, strip_comments
+from validator_common import (
+    BaseValidator,
+    blank_quoted_strings,
+    run_validator_main,
+    strip_comments,
+)
 
 # Regex to match role definitions: role = <name>
 ROLE_DEF_RE = re.compile(r"role\s*=\s*(\w+)")
