@@ -110,6 +110,11 @@ BATCHES: Dict[str, Tuple[ValidatorSpec, ...]] = {
         ValidatorSpec(
             "mios", "validate_mios.py", ("mios", "localisation", "interface")
         ),
+        ValidatorSpec(
+            "mio-references",
+            "validate_mio_references.py",
+            ("common", "events", "history"),
+        ),
         ValidatorSpec("mio-icons", "validate_mio_icons.py", ("mios",)),
         ValidatorSpec(
             "scripted-gui", "validate_scripted_gui.py", ("scripted-guis", "interface")
@@ -194,7 +199,7 @@ BATCHES: Dict[str, Tuple[ValidatorSpec, ...]] = {
             ("entity-definitions",),
             strict=False,
         ),
-        ValidatorSpec("file-naming", "validate_file_naming.py", ("common",)),
+        ValidatorSpec("file-naming", "validate_file_naming.py", ("common", "events")),
         ValidatorSpec(
             "party-loc",
             "validate_party_loc.py",

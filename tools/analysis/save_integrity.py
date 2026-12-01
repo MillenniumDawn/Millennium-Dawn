@@ -10,8 +10,8 @@ from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from inspect_save import _is_text_save_header
+from save_structure import SaveStructure
 
-_TOKEN = re.compile(r'"(?:\\.|[^"\\])*"|#[^\n]*|[{}"]')
 _SECTION = re.compile(r"^\s*(\w+)\s*=\s*\{")
 _OWNER = re.compile(r'^\s*owner\s*=\s*"?([A-Z0-9]{3})"?\s*(?:#.*)?$')
 _TAG = re.compile(r"[A-Z0-9]{3}")
@@ -31,7 +31,8 @@ def inspect(path: Path) -> Snapshot:
     result = Snapshot(str(path), 0, 0, 0, 0, [])
     owners: set[str] = set()
     tags: set[str] = set()
-    depth, section = 0, ""
+    structure = SaveStructure()
+    section = ""
     sections: set[str] = set()
     try:
         result.bytes = path.stat().st_size
@@ -39,7 +40,12 @@ def inspect(path: Path) -> Snapshot:
             if not _is_text_save_header(handle.readline()):
                 result.errors.append("not a HOI4 text save (expected HOI4txt)")
                 return result
-            for number, line in enumerate(handle, start=2):
+            for number, raw_line in enumerate(handle, start=2):
+                depth = structure.depth
+                in_quote = structure.quote_line is not None
+                line = structure.scan(raw_line, number)
+                if in_quote:
+                    continue
                 if depth in {0, 1} and (match := _SECTION.match(line)):
                     key = match[1]
                     if depth == 0:
@@ -54,28 +60,16 @@ def inspect(path: Path) -> Snapshot:
                         tags.add(key)
                 if depth == 2 and section == "states" and (match := _OWNER.match(line)):
                     owners.add(match[1])
-                for token in _TOKEN.finditer(line):
-                    if token[0] == "{":
-                        depth += 1
-                    elif token[0] == "}":
-                        depth -= 1
-                        if depth < 0:
-                            result.errors.append(
-                                f"line {number}: unmatched closing brace"
-                            )
-                            result.final_depth = depth
-                            return result
-                    elif token[0] == '"':
-                        result.errors.append(
-                            f"line {number}: unterminated quoted string"
-                        )
-                        result.final_depth = depth
-                        return result
+        structure.finish()
     except (OSError, UnicodeError) as error:
         result.errors.append(str(error))
-    result.final_depth = depth
-    if depth:
-        result.errors.append(f"incomplete save: final brace depth {depth}")
+    except ValueError as error:
+        result.errors.append(str(error))
+        result.final_depth = structure.depth
+        return result
+    result.final_depth = structure.depth
+    if structure.depth:
+        result.errors.append(f"incomplete save: final brace depth {structure.depth}")
     if not tags:
         result.errors.append("no country blocks")
     if "states" not in sections:
