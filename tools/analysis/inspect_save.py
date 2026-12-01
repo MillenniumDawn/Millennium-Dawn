@@ -29,6 +29,8 @@ import sys
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 
+from save_structure import SaveStructure
+
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 # Country variables MD's economy keeps, by topic.
@@ -75,7 +77,6 @@ SPENDING_LAWS = (
 _SECTION_RE = re.compile(r"^(\w+)=\{\s*$")
 _ENTRY_RE = re.compile(r"^\t(\w+)=\{\s*$")
 _EQUIPMENT_ID_RE = re.compile(r"^\t\tid=\{ id=(\d+) type=70 \}")
-_STRING_RE = re.compile(r'"[^"]*"')
 _FIELD_RE = re.compile(r"^\t+(\w+)=([^{\n]+)$", re.M)
 _LEVEL_RE = re.compile(r"^\t\t\t(\w+)=\{\n\t\t\t\tlevel=(\d+)", re.M)
 _SUFFIX_RE = re.compile(r"_\d+$")
@@ -88,11 +89,6 @@ _WANTED_SECTIONS = (
     "equipment_market",
     "division_templates",
 )
-
-
-def _depth_change(line: str) -> int:
-    text = _STRING_RE.sub("", line)
-    return text.count("{") - text.count("}")
 
 
 def _block(text: str, key: str, indent: int) -> str:
@@ -235,34 +231,41 @@ def _is_text_save_header(header: str) -> bool:
 def read_save(path: str, tags: set[str], every_country: bool) -> Save:
     """Stream the save and keep only the sections the reports read."""
     save = Save()
-    depth, section, entry = 0, "", ""
+    structure = SaveStructure()
+    section, entry = "", ""
     lines: list[str] = []
     # Saves are CRLF; universal newlines lets every pattern use \n.
     with open(path, encoding="utf-8-sig") as handle:
         if not _is_text_save_header(handle.readline()):
             raise ValueError(f"{path} is not a text save; set save_as_binary=no")
-        for line in handle:
-            if depth == 0:
-                found = _SECTION_RE.match(line)
+        for number, line in enumerate(handle, start=2):
+            depth = structure.depth
+            in_quote = structure.quote_line is not None
+            code = structure.scan(line, number)
+            if not in_quote and depth == 0:
+                found = _SECTION_RE.match(code)
                 section = found.group(1) if found else ""
-                if line.startswith("date="):
-                    save.date = line.split("=", 1)[1].strip().strip('"')
-            elif depth == 1 and section in _WANTED_SECTIONS:
-                found = _ENTRY_RE.match(line)
+                if code.startswith("date="):
+                    save.date = code.split("=", 1)[1].strip().strip('"')
+            elif not in_quote and depth == 1 and section in _WANTED_SECTIONS:
+                found = _ENTRY_RE.match(code)
                 entry = found.group(1) if found else ""
-            elif depth == 2 and section == "equipments" and entry:
-                found = _EQUIPMENT_ID_RE.match(line)
+            elif not in_quote and depth == 2 and section == "equipments" and entry:
+                found = _EQUIPMENT_ID_RE.match(code)
                 if found:
                     save.equipment[found.group(1)] = entry
             if section == "equipment_market":
                 save.market += line
             elif depth >= 2 and entry:
-                if section in ("states", "division_templates"):
+                if section == "states":
+                    # State fields are line-based; a quoted continuation is
+                    # not a field, even if it has the expected indentation.
+                    lines.append("\n" if in_quote else line)
+                elif section == "division_templates":
                     lines.append(line)
                 elif section == "countries" and (every_country or entry in tags):
                     lines.append(line)
-            depth += _depth_change(line)
-            if depth == 1 and entry and lines:
+            if structure.depth == 1 and entry and lines:
                 body = "\n" + "".join(lines)
                 if section == "states":
                     save.states[entry] = _parse_state(body)
@@ -277,6 +280,7 @@ def read_save(path: str, tags: set[str], every_country: bool) -> Save:
                         for key in ("production", "resources")
                     )
                 lines, entry = [], ""
+    structure.finish()
     return save
 
 
