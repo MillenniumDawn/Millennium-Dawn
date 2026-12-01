@@ -100,7 +100,6 @@ def _fmt_codes(codes: List[str]) -> str:
 
 # focus ID extraction
 _FOCUS_ID_RE = word_start_re("focus", r"\s*=\s*\{")
-_ID_LINE_RE = re.compile(r"\bid\s*=\s*(\S+)")
 
 # focus icon: `icon = X` or `icon = "GFX X"`. The value resolves verbatim to a
 # spriteType of that exact name (MD uses bare names like `money` as well as
@@ -940,6 +939,14 @@ def _prereq_groups(body: str) -> List[List[str]]:
     return [group for group in groups if group]
 
 
+def _direct_focus_id(body: str) -> Optional[str]:
+    """Read only the focus's own ID, not IDs in nested effect blocks."""
+    for key, scalar, block in iter_statements(strip_comments(body)):
+        if key == "id" and scalar is not None and block is None:
+            return scalar
+    return None
+
+
 def _parse_focus_ids_from_block(
     text: str, start: int, end: int, pairs: Dict[int, int]
 ) -> List[Tuple[str, int, List[List[str]]]]:
@@ -963,12 +970,11 @@ def _parse_focus_ids_from_block(
             search_start = m.end()
             continue
 
-        id_match = _ID_LINE_RE.search(body)
-        if not id_match:
+        focus_id = _direct_focus_id(body)
+        if not focus_id:
             search_start = body_end
             continue
 
-        focus_id = id_match.group(1)
         line_offset += text.count("\n", counted, m.start())
         counted = m.start()
 
@@ -998,8 +1004,7 @@ def _iter_focus_blocks_with_id(
         if not body:
             pos = m.end()
             continue
-        idm = _ID_LINE_RE.search(body)
-        yield (idm.group(1) if idm else None), body, m.start(), end
+        yield _direct_focus_id(body), body, m.start(), end
         pos = end
 
 
@@ -1652,9 +1657,8 @@ def _parse_focus_text(source: _FocusFile) -> Dict:
         if not body:
             pos = m.end()
             continue
-        id_match = _ID_LINE_RE.search(body)
-        if id_match:
-            sfid = id_match.group(1)
+        sfid = _direct_focus_id(body)
+        if sfid:
             abs_line += text.count("\n", counted, m.start())
             counted = m.start()
             prereq_groups = _prereq_groups(body)
