@@ -169,3 +169,29 @@ def test_validator_clean_when_every_reference_resolves(tmp_path):
 
     assert validator.errors_found == 0
     assert validator._issues == []
+
+
+def test_plan_role_reference_reordered_multiline_and_registry_change(tmp_path):
+    path = _write(
+        tmp_path,
+        "common/ai_strategy_plans/plan.txt",
+        "plan = {\n"
+        "    ai_strategy = {\n"
+        "        id = naval_old\n"
+        "        value = 5\n"
+        "        type = role_ratio\n"
+        "    }\n"
+        "    ai_strategy = { type = area_priority id = not_a_role }\n"
+        '    log = "ai_strategy = { type = role_ratio id = fake }"\n'
+        "}\n",
+    )
+    assert V.collect_references_from_file(path) == [("naval_old", "plan.txt", 3)]
+    _write(
+        tmp_path,
+        "common/ai_equipment/naval.txt",
+        "generic = { roles = { naval_new } }\n",
+    )
+    validator = _validator(tmp_path)
+    validator.run_validations()
+    assert validator.errors_found == 1
+    assert validator._issues[0].message.startswith("unknown role 'naval_old'")
