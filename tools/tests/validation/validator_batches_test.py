@@ -102,6 +102,11 @@ def test_common_group_selects_country_configuration():
     assert spec.strict is True
 
 
+def test_event_group_selects_file_naming():
+    selected = {spec.name for spec in rvb.selected_specs("targeted-b", {"events"})}
+    assert "file-naming" in selected
+
+
 def test_influence_reads_are_advisory_and_selected_for_all_caller_roots():
     spec = next(spec for spec in vb.ALL_SPECS if spec.name == "influence-reads")
     assert spec.strict is False
