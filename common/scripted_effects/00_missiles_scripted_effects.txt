@@ -655,22 +655,6 @@ set_SPY_civ_systems = {
 	add_to_array = { SPY_civ_systems_array = 172 }
 }
 
-set_COM_sat_receiver_tech_array = {
-	clear_array = COM_sat_receiver_tech_array
-	add_to_array = { COM_sat_receiver_tech_array = 10 }
-	add_to_array = { COM_sat_receiver_tech_array = 20 }
-	add_to_array = { COM_sat_receiver_tech_array = 30 }
-	add_to_array = { COM_sat_receiver_tech_array = 40 }
-	add_to_array = { COM_sat_receiver_tech_array = 50 }
-	add_to_array = { COM_sat_receiver_tech_array = 60 }
-	add_to_array = { COM_sat_receiver_tech_array = 70 }
-	add_to_array = { COM_sat_receiver_tech_array = 80 }
-	add_to_array = { COM_sat_receiver_tech_array = 90 }
-	add_to_array = { COM_sat_receiver_tech_array = 100 }
-	add_to_array = { COM_sat_receiver_tech_array = 110 }
-	add_to_array = { COM_sat_receiver_tech_array = 120 }
-}
-
 update_sat_systems_stats = {
 	check_sat_systems_min_sat_num = yes
 	set_satellites_gui = yes
@@ -692,7 +676,6 @@ update_sat_systems_stats = {
 }
 
 # Model-index space (var_*_system_idx) to tier space (0-11) and back.
-# Clamped because tags created after on_startup never ran the seeding pass and read 0.
 set_GNSS_local_idx = {
 	set_temp_variable = { temp_GNSS_mil_idx = { value = var_GNSS_mil_system_idx subtract = @GNSS_sat_idx_base clamp = { min = 0 max = @sat_system_tier_top } } }
 	set_temp_variable = { temp_GNSS_civ_idx = { value = var_GNSS_civ_system_idx subtract = @GNSS_sat_idx_base clamp = { min = 0 max = @sat_system_tier_top } } }
@@ -897,7 +880,7 @@ update_COM_system_stats = {
 				var = var_COM_mil_receiver_cap
 				value = {
 					value = COM_satellite_array^i
-					multiply = COM_sat_receiver_tech_array^i
+					multiply = global.COM_sat_receiver_tech_array^i
 				}
 			}
 		}
@@ -909,7 +892,7 @@ update_COM_system_stats = {
 				var = var_COM_civ_receiver_cap
 				value = {
 					value = COM_satellite_array^i
-					multiply = COM_sat_receiver_tech_array^i
+					multiply = global.COM_sat_receiver_tech_array^i
 				}
 			}
 		}
@@ -1967,7 +1950,6 @@ set_OLV_display_array = {
 	resize_array = { OLV_display_array = 0 }
 	resize_array = { sat_payload_display_array = 0 }
 	resize_array = { spp_payload_display_array = 0 }
-	resize_array = { ASAT_display_array = 0 }
 	resize_array = { KILLSAT_display_array = 0 }
 
 	### OLV1
@@ -2000,7 +1982,6 @@ set_sat_payload_display_array = {
 	resize_array = { OLV_display_array = 0 }
 	resize_array = { sat_payload_display_array = 0 }
 	resize_array = { spp_payload_display_array = 0 }
-	resize_array = { ASAT_display_array = 0 }
 	resize_array = { KILLSAT_display_array = 0 }
 
 	### GNSS1
@@ -2104,7 +2085,6 @@ set_spp_payload_display_array = {
 	resize_array = { OLV_display_array = 0 }
 	resize_array = { sat_payload_display_array = 0 }
 	resize_array = { spp_payload_display_array = 0 }
-	resize_array = { ASAT_display_array = 0 }
 	resize_array = { KILLSAT_display_array = 0 }
 
 	### SPP0
@@ -2115,19 +2095,10 @@ set_spp_payload_display_array = {
 	add_to_array = { spp_payload_display_array = 1002 }
 }
 
-set_ASAT_display_array = {
-	resize_array = { OLV_display_array = 0 }
-	resize_array = { sat_payload_display_array = 0 }
-	resize_array = { spp_payload_display_array = 0 }
-	resize_array = { ASAT_display_array = 0 }
-	resize_array = { KILLSAT_display_array = 0 }
-}
-
 set_KILLSAT_display_array = {
 	resize_array = { OLV_display_array = 0 }
 	resize_array = { sat_payload_display_array = 0 }
 	resize_array = { spp_payload_display_array = 0 }
-	resize_array = { ASAT_display_array = 0 }
 	resize_array = { KILLSAT_display_array = 0 }
 
 	### KILLSAT1
@@ -2205,8 +2176,6 @@ launch_OLV = {
 							}
 							subtract_from_variable = { spp_inventory_array^i = 1 }
 							add_to_variable = { ROOT.var_spp_payload_delivered = 1 }
-							set_temp_variable = { temp_sppID = { value = payload_types_array^i subtract = 1000 } }
-							add_to_variable = { ROOT.spp_orbit_array^temp_sppID = 1 }
 						}
 					}
 					else_if = {
@@ -2542,40 +2511,13 @@ register_satellite_in_orbit = {
 	add_new_satellite_to_orbit = yes
 }
 
-set_sat_orbit_startup = {
-	set_temp_variable = { temp1 = 0 }
-	while_loop_effect = {
-		limit = { check_variable = { temp1 < 180 } }
-		add_to_array = { sat_1_array = -1 }
-		add_to_temp_variable = { temp1 = 1 }
-	}
-	set_temp_variable = { temp2 = 0 }
-	while_loop_effect = {
-		limit = { check_variable = { temp2 < 400 } }
-		add_to_array = { sat_2_array = -1 }
-		add_to_temp_variable = { temp2 = 1 }
-	}
-	set_temp_variable = { temp3 = 0 }
-	while_loop_effect = {
-		limit = { check_variable = { temp3 < 336 } }
-		add_to_array = { sat_3_array = -1 }
-		add_to_temp_variable = { temp3 = 1 }
-	}
-	set_temp_variable = { temp4 = 0 }
-	while_loop_effect = {
-		limit = { check_variable = { temp4 < 400 } }
-		add_to_array = { sat_4_array = -1 }
-		add_to_temp_variable = { temp4 = 1 }
-	}
-	set_temp_variable = { temp5 = 0 }
-	while_loop_effect = {
-		limit = { check_variable = { temp5 < 180 } }
-		add_to_array = { sat_5_array = -1 }
-		add_to_temp_variable = { temp5 = 1 }
-	}
-}
-
 add_new_satellite_to_orbit = {
+	# Orbit slots are allocated on the first launch. Resizing to the same size changes nothing.
+	resize_array = { array = sat_1_array value = -1 size = 180 }
+	resize_array = { array = sat_2_array value = -1 size = 400 }
+	resize_array = { array = sat_3_array value = -1 size = 336 }
+	resize_array = { array = sat_4_array value = -1 size = 400 }
+	resize_array = { array = sat_5_array value = -1 size = 180 }
 	if = {
 		limit = { OR = { check_variable = { var_orbit = 3 } check_variable = { var_orbit = 0 } } }
 		if = {
@@ -2783,65 +2725,92 @@ add_new_satellite_to_orbit_6 = {
 ##############################
 
 remove_satellite_from_orbit = {
+	# A satellite sits in one ring, so each scan stops at the first match and later rings are skipped.
+	set_temp_variable = { sat_slot_freed = 0 }
 	for_each_loop = {
-		array = THIS.sat_1_array
+		array = sat_1_array
+		value = sat_slot_id
+		index = sat_slot
+		break = sat_slot_freed
 		if = {
-			limit = {
-				check_variable = { sat_1_array^i = var_sat_ID }
-			}
-			set_variable = { orbit_array^var_sat_ID = 0 }
-			set_variable = { sat_1_array^i = -1 }
+			limit = { check_variable = { sat_slot_id = var_sat_ID } }
+			set_variable = { sat_1_array^sat_slot = -1 }
+			set_temp_variable = { sat_slot_freed = 1 }
 		}
 	}
-	for_each_loop = {
-		array = THIS.sat_2_array
-		if = {
-			limit = {
-				check_variable = { sat_2_array^i = var_sat_ID }
+	if = {
+		limit = { check_variable = { sat_slot_freed = 0 } }
+		for_each_loop = {
+			array = sat_2_array
+			value = sat_slot_id
+			index = sat_slot
+			break = sat_slot_freed
+			if = {
+				limit = { check_variable = { sat_slot_id = var_sat_ID } }
+				set_variable = { sat_2_array^sat_slot = -1 }
+				set_temp_variable = { sat_slot_freed = 1 }
 			}
-			set_variable = { orbit_array^var_sat_ID = 0 }
-			set_variable = { sat_2_array^i = -1 }
 		}
 	}
-	for_each_loop = {
-		array = THIS.sat_3_array
-		if = {
-			limit = {
-				check_variable = { sat_3_array^i = var_sat_ID }
+	if = {
+		limit = { check_variable = { sat_slot_freed = 0 } }
+		for_each_loop = {
+			array = sat_3_array
+			value = sat_slot_id
+			index = sat_slot
+			break = sat_slot_freed
+			if = {
+				limit = { check_variable = { sat_slot_id = var_sat_ID } }
+				set_variable = { sat_3_array^sat_slot = -1 }
+				set_temp_variable = { sat_slot_freed = 1 }
 			}
-			set_variable = { orbit_array^var_sat_ID = 0 }
-			set_variable = { sat_3_array^i = -1 }
 		}
 	}
-	for_each_loop = {
-		array = THIS.sat_4_array
-		if = {
-			limit = {
-				check_variable = { sat_4_array^i = var_sat_ID }
+	if = {
+		limit = { check_variable = { sat_slot_freed = 0 } }
+		for_each_loop = {
+			array = sat_4_array
+			value = sat_slot_id
+			index = sat_slot
+			break = sat_slot_freed
+			if = {
+				limit = { check_variable = { sat_slot_id = var_sat_ID } }
+				set_variable = { sat_4_array^sat_slot = -1 }
+				set_temp_variable = { sat_slot_freed = 1 }
 			}
-			set_variable = { orbit_array^var_sat_ID = 0 }
-			set_variable = { sat_4_array^i = -1 }
 		}
 	}
-	for_each_loop = {
-		array = THIS.sat_5_array
-		if = {
-			limit = {
-				check_variable = { sat_5_array^i = var_sat_ID }
+	if = {
+		limit = { check_variable = { sat_slot_freed = 0 } }
+		for_each_loop = {
+			array = sat_5_array
+			value = sat_slot_id
+			index = sat_slot
+			break = sat_slot_freed
+			if = {
+				limit = { check_variable = { sat_slot_id = var_sat_ID } }
+				set_variable = { sat_5_array^sat_slot = -1 }
+				set_temp_variable = { sat_slot_freed = 1 }
 			}
-			set_variable = { orbit_array^var_sat_ID = 0 }
-			set_variable = { sat_5_array^i = -1 }
 		}
 	}
-	for_each_loop = {
-		array = THIS.sat_6_array
-		if = {
-			limit = {
-				check_variable = { sat_6_array^i = var_sat_ID }
+	if = {
+		limit = { check_variable = { sat_slot_freed = 0 } }
+		for_each_loop = {
+			array = sat_6_array
+			value = sat_slot_id
+			index = sat_slot
+			break = sat_slot_freed
+			if = {
+				limit = { check_variable = { sat_slot_id = var_sat_ID } }
+				set_variable = { sat_6_array^sat_slot = -1 }
+				set_temp_variable = { sat_slot_freed = 1 }
 			}
-			set_variable = { orbit_array^var_sat_ID = 0 }
-			set_variable = { sat_6_array^i = -1 }
 		}
+	}
+	if = {
+		limit = { check_variable = { sat_slot_freed = 1 } }
+		set_variable = { orbit_array^var_sat_ID = 0 }
 	}
 	update_satellite_owner = yes
 }
@@ -3131,234 +3100,38 @@ target_all_filtered_sats = {
 
 target_sat_type = {
 	for_each_loop = {
-		array = sat_1_array
-		value = v
+		array = orbit_array
+		value = sat_model
+		index = sat_id
 		if = {
-			limit = { check_variable = { ROOT.spec_filter = 0 } }
-			set_temp_variable = { gfx_idx = v }
-			if = {
-				limit = {
-					check_variable = { orbit_array^gfx_idx > target_range_min }
-					check_variable = { orbit_array^gfx_idx < target_range_max }
+			limit = {
+				OR = {
+					AND = {
+						check_variable = { ROOT.spec_filter = 0 }
+						check_variable = { sat_model > target_range_min }
+						check_variable = { sat_model < target_range_max }
+					}
+					AND = {
+						NOT = { check_variable = { ROOT.spec_filter = 0 } }
+						check_variable = { sat_model = ROOT.spec_filter }
+					}
 				}
-				add_to_array = { ROOT.sat_target_array = v }
-				add_to_array = { ROOT.sat_target_TAG_array = orbit_selected_TAG }
 			}
-		} else = {
-			set_temp_variable = { gfx_idx = v }
-			if = {
-				limit = {
-					check_variable = { orbit_array^gfx_idx = ROOT.spec_filter }
-				}
-				add_to_array = { ROOT.sat_target_array = v }
-				add_to_array = { ROOT.sat_target_TAG_array = orbit_selected_TAG }
-			}
-		}
-	}
-	for_each_loop = {
-		array = sat_2_array
-		value = v
-		if = {
-			limit = { check_variable = { ROOT.spec_filter = 0 } }
-			set_temp_variable = { gfx_idx = v }
-			if = {
-				limit = {
-					check_variable = { orbit_array^gfx_idx > target_range_min }
-					check_variable = { orbit_array^gfx_idx < target_range_max }
-				}
-				add_to_array = { ROOT.sat_target_array = v }
-				add_to_array = { ROOT.sat_target_TAG_array = orbit_selected_TAG }
-			}
-		} else = {
-			set_temp_variable = { gfx_idx = v }
-			if = {
-				limit = {
-					check_variable = { orbit_array^gfx_idx = ROOT.spec_filter }
-				}
-				add_to_array = { ROOT.sat_target_array = v }
-				add_to_array = { ROOT.sat_target_TAG_array = orbit_selected_TAG }
-			}
-		}
-	}
-	for_each_loop = {
-		array = sat_3_array
-		value = v
-		if = {
-			limit = { check_variable = { ROOT.spec_filter = 0 } }
-			set_temp_variable = { gfx_idx = v }
-			if = {
-				limit = {
-					check_variable = { orbit_array^gfx_idx > target_range_min }
-					check_variable = { orbit_array^gfx_idx < target_range_max }
-				}
-				add_to_array = { ROOT.sat_target_array = v }
-				add_to_array = { ROOT.sat_target_TAG_array = orbit_selected_TAG }
-			}
-		} else = {
-			set_temp_variable = { gfx_idx = v }
-			if = {
-				limit = {
-					check_variable = { orbit_array^gfx_idx = ROOT.spec_filter }
-				}
-				add_to_array = { ROOT.sat_target_array = v }
-				add_to_array = { ROOT.sat_target_TAG_array = orbit_selected_TAG }
-			}
-		}
-	}
-	for_each_loop = {
-		array = sat_4_array
-		value = v
-		if = {
-			limit = { check_variable = { ROOT.spec_filter = 0 } }
-			set_temp_variable = { gfx_idx = v }
-			if = {
-				limit = {
-					check_variable = { orbit_array^gfx_idx > target_range_min }
-					check_variable = { orbit_array^gfx_idx < target_range_max }
-				}
-				add_to_array = { ROOT.sat_target_array = v }
-				add_to_array = { ROOT.sat_target_TAG_array = orbit_selected_TAG }
-			}
-		} else = {
-			set_temp_variable = { gfx_idx = v }
-			if = {
-				limit = {
-					check_variable = { orbit_array^gfx_idx = ROOT.spec_filter }
-				}
-				add_to_array = { ROOT.sat_target_array = v }
-				add_to_array = { ROOT.sat_target_TAG_array = orbit_selected_TAG }
-			}
-		}
-	}
-	for_each_loop = {
-		array = sat_5_array
-		value = v
-		if = {
-			limit = { check_variable = { ROOT.spec_filter = 0 } }
-			set_temp_variable = { gfx_idx = v }
-			if = {
-				limit = {
-					check_variable = { orbit_array^gfx_idx > target_range_min }
-					check_variable = { orbit_array^gfx_idx < target_range_max }
-				}
-				add_to_array = { ROOT.sat_target_array = v }
-				add_to_array = { ROOT.sat_target_TAG_array = orbit_selected_TAG }
-			}
-		} else = {
-			set_temp_variable = { gfx_idx = v }
-			if = {
-				limit = {
-					check_variable = { orbit_array^gfx_idx = ROOT.spec_filter }
-				}
-				add_to_array = { ROOT.sat_target_array = v }
-				add_to_array = { ROOT.sat_target_TAG_array = orbit_selected_TAG }
-			}
-		}
-	}
-	for_each_loop = {
-		array = sat_6_array
-		value = v
-		if = {
-			limit = { check_variable = { ROOT.spec_filter = 0 } }
-			set_temp_variable = { gfx_idx = v }
-			if = {
-				limit = {
-					check_variable = { orbit_array^gfx_idx > target_range_min }
-					check_variable = { orbit_array^gfx_idx < target_range_max }
-				}
-				add_to_array = { ROOT.sat_target_array = v }
-				add_to_array = { ROOT.sat_target_TAG_array = orbit_selected_TAG }
-			}
-		} else = {
-			set_temp_variable = { gfx_idx = v }
-			if = {
-				limit = {
-					check_variable = { orbit_array^gfx_idx = ROOT.spec_filter }
-				}
-				add_to_array = { ROOT.sat_target_array = v }
-				add_to_array = { ROOT.sat_target_TAG_array = orbit_selected_TAG }
-			}
+			add_to_array = { ROOT.sat_target_array = sat_id }
+			add_to_array = { ROOT.sat_target_TAG_array = THIS.id }
 		}
 	}
 }
 
 target_all_sats = {
 	for_each_loop = {
-		array = sat_1_array
-		value = v
-		index = i
-
+		array = orbit_array
+		value = sat_model
+		index = sat_id
 		if = {
-			limit = {
-				NOT = { check_variable = { v = -1 } }
-			}
-			add_to_array = { ROOT.sat_target_array = v }
-			add_to_array = { ROOT.sat_target_TAG_array = orbit_selected_TAG }
-		}
-	}
-	for_each_loop = {
-		array = sat_2_array
-		value = v
-		index = i
-
-		if = {
-			limit = {
-				NOT = { check_variable = { v = -1 } }
-			}
-			add_to_array = { ROOT.sat_target_array = v }
-			add_to_array = { ROOT.sat_target_TAG_array = orbit_selected_TAG }
-		}
-	}
-	for_each_loop = {
-		array = sat_3_array
-		value = v
-		index = i
-
-		if = {
-			limit = {
-				NOT = { check_variable = { v = -1 } }
-			}
-			add_to_array = { ROOT.sat_target_array = v }
-			add_to_array = { ROOT.sat_target_TAG_array = orbit_selected_TAG }
-		}
-	}
-	for_each_loop = {
-		array = sat_4_array
-		value = v
-		index = i
-
-		if = {
-			limit = {
-				NOT = { check_variable = { v = -1 } }
-			}
-			add_to_array = { ROOT.sat_target_array = v }
-			add_to_array = { ROOT.sat_target_TAG_array = orbit_selected_TAG }
-		}
-	}
-	for_each_loop = {
-		array = sat_5_array
-		value = v
-		index = i
-
-		if = {
-			limit = {
-				NOT = { check_variable = { v = -1 } }
-			}
-			add_to_array = { ROOT.sat_target_array = v }
-			add_to_array = { ROOT.sat_target_TAG_array = orbit_selected_TAG }
-		}
-	}
-	for_each_loop = {
-		array = sat_6_array
-		value = v
-		index = i
-
-		if = {
-			limit = {
-				NOT = { check_variable = { v = -1 } }
-			}
-			add_to_array = { ROOT.sat_target_array = v }
-			add_to_array = { ROOT.sat_target_TAG_array = orbit_selected_TAG }
+			limit = { check_variable = { sat_model > 0 } }
+			add_to_array = { ROOT.sat_target_array = sat_id }
+			add_to_array = { ROOT.sat_target_TAG_array = THIS.id }
 		}
 	}
 }
@@ -3439,76 +3212,45 @@ remove_killsat_used = {
 	refresh_bulk_deorbit_state = yes
 }
 
-### right container # sat access arrays
-
-set_sat_access_arrays_selected_TAG = {
-	clear_array = selected_TAG_GNSS_mil_access_array
-	clear_array = selected_TAG_GNSS_civ_access_array
-	clear_array = selected_TAG_COM_mil_access_array
-	clear_array = selected_TAG_COM_civ_access_array
-	clear_array = selected_TAG_SPY_mil_access_array
-	clear_array = selected_TAG_SPY_civ_access_array
-	var:orbit_selected_TAG = {
-		for_each_loop = {
-			array = GNSS_mil_access_array
-			add_to_array = { ROOT.selected_TAG_GNSS_mil_access_array = v }
-		}
-		for_each_loop = {
-			array = GNSS_civ_access_array
-			add_to_array = { ROOT.selected_TAG_GNSS_civ_access_array = v }
-		}
-		for_each_loop = {
-			array = COM_mil_access_array
-			add_to_array = { ROOT.selected_TAG_COM_mil_access_array = v }
-		}
-		for_each_loop = {
-			array = COM_civ_access_array
-			add_to_array = { ROOT.selected_TAG_COM_civ_access_array = v }
-		}
-		for_each_loop = {
-			array = SPY_mil_access_array
-			add_to_array = { ROOT.selected_TAG_SPY_mil_access_array = v }
-		}
-		for_each_loop = {
-			array = SPY_civ_access_array
-			add_to_array = { ROOT.selected_TAG_SPY_civ_access_array = v }
-		}
-	}
-}
-
-# set_temp_variable = { tag_to_grab = TAG.id }
+# Effect: update_missile_satellite_inventory
+# Purpose: Moves another country's missiles and orbiting satellites to this country. Satellites arrive as a launch, so the satellite caps apply.
+# Parameters:
+# - tag_to_grab (variable): id of the country to take from
 update_missile_satellite_inventory = {
-	for_each_loop = {
-		array = missile_inventory_array
-		value = v
-		index = i
-		add_to_variable = {
-			missile_inventory_array^i = var:tag_to_grab.missile_inventory_array^i
+	if = {
+		limit = { NOT = { check_variable = { tag_to_grab = THIS.id } } }
+		var:tag_to_grab = {
+			for_each_loop = {
+				array = missile_inventory_array
+				value = grab_count
+				index = grab_idx
+				add_to_variable = { PREV.missile_inventory_array^grab_idx = grab_count }
+				set_variable = { missile_inventory_array^grab_idx = 0 }
+			}
+			for_each_loop = {
+				array = orbit_array
+				value = sat_orbit_model
+				if = {
+					limit = { check_variable = { sat_orbit_model > 0 } }
+					add_to_array = { PREV.payload_array = sat_orbit_model }
+				}
+			}
+			# The source keeps nothing, so a later merge back cannot count these twice.
+			clear_array = orbit_array
+			clear_array = sat_1_array
+			clear_array = sat_2_array
+			clear_array = sat_3_array
+			clear_array = sat_4_array
+			clear_array = sat_5_array
+			clear_array = sat_6_array
+			clear_array = GNSS_satellite_array
+			clear_array = COM_satellite_array
+			clear_array = SPY_satellite_array
+			clear_array = KILL_satellite_array
+			set_satellites_gui = yes
+			update_satellite_owner = yes
 		}
-	}
-	for_each_loop = {
-		array = GNSS_satellite_array
-		value = v
-		index = i
-		add_to_variable = {
-			GNSS_satellite_array^i = var:tag_to_grab.GNSS_satellite_array^i
-		}
-	}
-	for_each_loop = {
-		array = COM_satellite_array
-		value = v
-		index = i
-		add_to_variable = {
-			COM_satellite_array^i = var:tag_to_grab.COM_satellite_array^i
-		}
-	}
-	for_each_loop = {
-		array = SPY_satellite_array
-		value = v
-		index = i
-		add_to_variable = {
-			SPY_satellite_array^i = var:tag_to_grab.SPY_satellite_array^i
-		}
+		add_satellite_from_payload = yes
 	}
 }
 
@@ -3604,7 +3346,6 @@ setup_missile_configuration_effect = {
 		set_variable = { total_nuclear_reactor_fuel_production = 0 }
 		resize_array = { missile_inventory_array = 191 }
 		add_dynamic_modifier = { modifier = satellite_system }
-		set_sat_orbit_startup = yes
 
 		# Configuration for Starting Payload Types
 		clear_variable = var_launch_mass
@@ -3618,16 +3359,20 @@ setup_missile_configuration_effect = {
 		add_to_array = { array = spp_inventory_array value = 30 index = 1 }
 		add_to_array = { array = spp_inventory_array value = 1 index = 2 }
 
-		# Init the Systems
-		GNSS_mil_button_update = yes
-		GNSS_civ_button_update = yes
-		COM_mil_button_update = yes
-		COM_civ_button_update = yes
-		SPY_mil_button_update = yes
-		SPY_civ_button_update = yes
-
-		#for testing network traffic
-		set_COM_sat_receiver_tech_array = yes
+		# Every system starts on its first tier
+		set_variable = { var_GNSS_mil_system_idx = @GNSS_sat_idx_base }
+		set_variable = { var_GNSS_civ_system_idx = @GNSS_sat_idx_base }
+		set_variable = { var_GNSS_mil_sat_system_max = global.GNSS_sat_system_max_array^0 }
+		set_variable = { var_GNSS_civ_sat_system_max = global.GNSS_sat_system_max_array^0 }
+		set_variable = { var_COM_mil_system_idx = @COM_sat_idx_base }
+		set_variable = { var_COM_civ_system_idx = @COM_sat_idx_base }
+		set_variable = { var_COM_mil_sat_system_max = global.COM_sat_system_max_array^0 }
+		set_variable = { var_COM_civ_sat_system_max = global.COM_sat_system_max_array^0 }
+		set_variable = { var_SPY_mil_system_idx = @SPY_sat_idx_base }
+		set_variable = { var_SPY_civ_system_idx = @SPY_sat_idx_base }
+		set_variable = { var_SPY_mil_sat_system_max = global.SPY_sat_system_max_array^0 }
+		set_variable = { var_SPY_civ_sat_system_max = global.SPY_sat_system_max_array^0 }
+		update_sat_systems_stats = yes
 	}
 	set_satellites_gui = yes
 	update_satellite_owner = yes
@@ -3637,80 +3382,54 @@ setup_missile_configuration_effect = {
 GNSS_mil_button_update = {
 	set_variable = { var_GNSS_mil_system_idx = GNSS_mil_systems_array^i }
 	set_variable = { var_GNSS_mil_sat_system_max = global.GNSS_sat_system_max_array^i }
-	set_variable = { var_GNSS_mil_army_speed_factor = GNSS_mil_army_speed_factor_array^i }
-	set_variable = { var_GNSS_mil_air_cas_efficiency = GNSS_mil_air_cas_efficiency_array^i }
-	set_variable = { var_GNSS_mil_air_nav_efficiency = GNSS_mil_air_nav_efficiency_array^i }
-	set_variable = { var_GNSS_mil_air_strategic_bomber_bombing_factor = GNSS_mil_air_strategic_bomber_bombing_factor_array^i }
-	set_variable = { var_GNSS_mil_positioning = GNSS_mil_positioning_array^i }
-	set_variable = { var_GNSS_mil_naval_hit_chance = GNSS_mil_naval_hit_chance_array^i }
 	update_GNSS_system_stats = yes
 	calculate_GNSS_mil_gui_vars = yes
+	add_access_GNSS_mil_vars = yes
 	clear_array = GNSS_mil_systems_array
 }
 
 GNSS_civ_button_update = {
 	set_variable = { var_GNSS_civ_system_idx = GNSS_civ_systems_array^i }
 	set_variable = { var_GNSS_civ_sat_system_max = global.GNSS_sat_system_max_array^i }
-	set_variable = { var_GNSS_civ_production_speed_buildings_factor = GNSS_civ_production_speed_buildings_factor_array^i }
-	set_variable = { var_GNSS_civ_production_speed_infrastructure_factor = GNSS_civ_production_speed_infrastructure_factor_array^i }
-	set_variable = { var_GNSS_civ_local_resources_factor = GNSS_civ_local_resources_factor_array^i }
 	update_GNSS_system_stats = yes
 	calculate_GNSS_civ_gui_vars = yes
+	add_access_GNSS_civ_vars = yes
 	clear_array = GNSS_civ_systems_array
 }
 
 COM_mil_button_update = {
 	set_variable = { var_COM_mil_system_idx = COM_mil_systems_array^i }
 	set_variable = { var_COM_mil_sat_system_max = global.COM_sat_system_max_array^i }
-	set_variable = { var_COM_mil_max_command_power = COM_mil_max_command_power_array^i }
-	set_variable = { var_COM_mil_army_org_factor = COM_mil_army_org_factor_array^i }
-	set_variable = { var_COM_mil_planning_speed = COM_mil_planning_speed_array^i }
-	set_variable = { var_COM_mil_air_escort_efficiency = COM_mil_air_escort_efficiency_array^i }
-	set_variable = { var_COM_mil_air_intercept_efficiency = COM_mil_air_intercept_efficiency_array^i }
-	set_variable = { var_COM_mil_naval_coordination = COM_mil_naval_coordination_array^i }
 	update_COM_system_stats = yes
 	calculate_COM_mil_gui_vars = yes
+	add_access_COM_mil_vars = yes
 	clear_array = COM_mil_systems_array
 }
 
 COM_civ_button_update = {
 	set_variable = { var_COM_civ_system_idx = COM_civ_systems_array^i }
 	set_variable = { var_COM_civ_sat_system_max = global.COM_sat_system_max_array^i }
-	set_variable = { var_COM_civ_political_power_factor = COM_civ_political_power_factor_array^i }
-	set_variable = { var_COM_civ_decryption_factor = COM_civ_decryption_factor_array^i }
-	set_variable = { var_COM_civ_encryption_factor = COM_civ_encryption_factor_array^i }
-	set_variable = { var_COM_civ_intel_network_gain_factor = COM_civ_intel_network_gain_factor_array^i }
-	set_variable = { var_COM_civ_operation_outcome = COM_civ_operation_outcome_array^i }
 	update_COM_system_stats = yes
 	calculate_COM_civ_gui_vars = yes
+	add_access_COM_civ_vars = yes
 	clear_array = COM_civ_systems_array
 }
 
 SPY_mil_button_update = {
 	set_variable = { var_SPY_mil_system_idx = SPY_mil_systems_array^i }
 	set_variable = { var_SPY_mil_sat_system_max = global.SPY_sat_system_max_array^i }
-	set_variable = { var_SPY_mil_max_planning_factor = SPY_mil_max_planning_factor_array^i }
-	set_variable = { var_SPY_mil_recon_factor = SPY_mil_recon_factor_array^i }
-	set_variable = { var_SPY_mil_air_weather_penalty = SPY_mil_air_weather_penalty_array^i }
-	set_variable = { var_SPY_mil_spotting_chance = SPY_mil_spotting_chance_array^i }
-	set_variable = { var_SPY_mil_convoy_raiding_efficiency_factor = SPY_mil_convoy_raiding_efficiency_factor_array^i }
-	set_variable = { var_SPY_mil_convoy_escort_efficiency = SPY_mil_convoy_escort_efficiency_array^i }
 	update_SPY_system_stats = yes
 	calculate_SPY_mil_gui_vars = yes
+	add_access_SPY_mil_vars = yes
 	clear_array = SPY_mil_systems_array
 }
 
 SPY_civ_button_update = {
 	set_variable = { var_SPY_civ_system_idx = SPY_civ_systems_array^i }
 	set_variable = { var_SPY_civ_sat_system_max = global.SPY_sat_system_max_array^i }
-	set_variable = { var_SPY_civ_research_speed_factor = SPY_civ_research_speed_factor_array^i }
-	set_variable = { var_SPY_civ_civilian_intel_factor = SPY_civ_civilian_intel_factor_array^i }
-	set_variable = { var_SPY_civ_army_intel_factor = SPY_civ_army_intel_factor_array^i }
-	set_variable = { var_SPY_civ_navy_intel_factor = SPY_civ_navy_intel_factor_array^i }
-	set_variable = { var_SPY_civ_airforce_intel_factor = SPY_civ_airforce_intel_factor_array^i }
-	set_variable = { var_SPY_civ_root_out_resistance_effectiveness_factor = SPY_civ_root_out_resistance_effectiveness_factor_array^i }
 	update_SPY_system_stats = yes
 	calculate_SPY_civ_gui_vars = yes
+	add_access_SPY_civ_vars = yes
 	clear_array = SPY_civ_systems_array
 }
 
