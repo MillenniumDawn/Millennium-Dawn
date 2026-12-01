@@ -21402,3 +21402,217 @@ UKR_t80_take_hulls = {
 	clamp_variable = { var = UKR_t80_hulls min = 0 }
 	UKR_t80_oplot_update_costs = yes
 }
+
+# T-84 Oplot, Yatagan and Bahira
+UKR_yatahan_unlock_design = {
+	if = {
+		limit = { NOT = { has_country_flag = UKR_develop_t84_yatahan_flag } }
+		set_country_flag = UKR_develop_t84_yatahan_flag
+		if = {
+			limit = {
+				date < 2015.01.01
+				NOT = { has_country_flag = UKR_develop_t72_120_flag }
+				OR = {
+					AND = {
+						has_country_flag = UKR_t72_kharkiv_flag
+						OR = { has_country_flag = UKR_develop_t72ag_flag has_country_flag = UKR_develop_t72amg_flag has_country_flag = UKR_develop_t72umg_flag }
+						NOT = { has_country_flag = UKR_develop_t72e_started_flag }
+					}
+					has_country_flag = UKR_t72_tenders_flag
+				}
+			}
+			unlock_decision_tooltip = UKR_develop_t72_120
+		}
+		if = {
+			limit = {
+				date < 2020.01.01
+				has_country_flag = UKR_equipment_develop_domestic_kombat_konus_atgm_flag
+				has_country_flag = UKR_equipment_develop_domestic_stuhna_p_atgm_flag
+			}
+			if = {
+				limit = {
+					OR = {
+						AND = {
+							has_dlc = "No Step Back"
+							has_tech = large_gun_tech_2
+							has_tech = diesel_engine_tech_5
+							has_tech = era_tech_3
+						}
+						AND = {
+							NOT = { has_dlc = "No Step Back" }
+							has_tech = MBT_4
+						}
+					}
+				}
+				unlock_decision_tooltip = UKR_develop_bahira
+			}
+			else = { unlock_decision_tooltip = UKR_develop_bahira_no_tech }
+		}
+		if = {
+			limit = {
+				date < 2020.01.01
+				has_country_flag = UKR_develop_t84u_flag
+				has_completed_focus = UKR_malichev
+			}
+			if = {
+				limit = {
+					OR = {
+						NOT = { has_dlc = "No Step Back" }
+						has_tech = armor_tech_3
+					}
+				}
+				unlock_decision_tooltip = UKR_develop_bm_oplot
+			}
+			else = { unlock_decision_tooltip = UKR_develop_bm_oplot_no_tech }
+		}
+		if = {
+			limit = {
+				date > 2020.01.01
+				has_country_flag = UKR_develop_t64bm_bulat_flag
+				has_country_flag = UKR_equipment_develop_domestic_kombat_konus_atgm_flag
+				has_country_flag = UKR_equipment_develop_domestic_stuhna_p_atgm_flag
+				has_tech = tank_components_tech_3
+			}
+			unlock_decision_tooltip = UKR_develop_nota
+		}
+		UKR_count_domestic_development = yes
+		army_experience = 8
+		if = {
+			limit = { has_dlc = "No Step Back" }
+			if = {
+				limit = { NOT = { has_tech = medium_gun_tech_3 } }
+				set_technology = { medium_gun_tech_3 = 1 }
+			}
+			create_equipment_variant = {
+				name = "T-84-120 Yatahan"
+				type = medium_tank_chassis_2
+				parent_version = 0
+				allow_without_tech = yes
+				modules = {
+					main_armament_slot = tank_medium_cannon_3
+					secondary_armament_slot = afv_coax_machine_gun_2
+					ammunition_load_slot = mixed_main_ammo_2
+					turret_type_slot = tank_base_tank_turret
+					suspension_type_slot = tank_torsion_bar_suspension_medium
+					armor_type_slot = nera_armor_gen1
+					engine_type_slot = tank_diesel_engine_gen5
+					reload_type_slot = revolver_magazine
+					special_type_slot_1 = smoke_launchers_3
+					special_type_slot_2 = additional_mg
+					special_type_slot_3 = smoothbore_atgm_gen2
+					special_type_slot_4 = tank_battlestation_2_thermal
+					special_type_slot_6 = reactive_armor_gen3
+				}
+				upgrades = { tank_nsb_armor_upgrade = 4 }
+				obsolete = no
+				icon = "GFX_T_84_120_YATAHAN_MODEL_2000"
+				model = "UKR_MD_medium_armor_entity"
+				design_team = mio:UKR_kmdb_tank_manufacturer
+			}
+			add_tech_bonus = {
+				name = UKR_develop_yatahan
+				bonus = 0.4
+				uses = 1
+				technology = mbt_tech_4
+			}
+			add_tech_bonus = {
+				name = UKR_develop_yatahan
+				bonus = 0.3
+				uses = 1
+				technology = armor_tech_3
+			}
+			add_tech_bonus = {
+				name = UKR_develop_yatahan
+				bonus = 0.3
+				uses = 1
+				technology = era_tech_3
+			}
+		}
+		else = {
+			create_equipment_variant = {
+				name = "T-84-120 Yatahan"
+				type = MBT_3
+				parent_version = 0
+				allow_without_tech = yes
+				upgrades = { tank_armor_upgrade = 4 }
+				obsolete = no
+				icon = "GFX_T_84_120_YATAHAN_MODEL_2000"
+				model = "UKR_MD_medium_armor_entity"
+				design_team = mio:UKR_kmdb_tank_manufacturer
+			}
+		}
+	}
+}
+
+UKR_yatahan_resolve_turkey_tender = {
+	if = {
+		limit = { NOT = { has_country_flag = UKR_yatahan_tender_resolved_flag } }
+		set_country_flag = UKR_yatahan_tender_resolved_flag
+		if = {
+			limit = { UKR_yatahan_turkey_tender_ready = yes }
+			UKR_yatahan_unlock_design = yes
+			UKR_yatahan_issue_turkish_license = yes
+			country_event = ukraine_yatahan_tender.2
+		}
+		else = { country_event = ukraine_yatahan_tender.3 }
+	}
+}
+
+UKR_yatahan_issue_turkish_license = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		create_production_license = {
+			target = TUR
+			equipment = {
+				type = medium_tank_chassis_2
+				version_name = "T-84-120 Yatahan"
+			}
+			cost_factor = 1
+		}
+	}
+	else = {
+		create_production_license = {
+			target = TUR
+			equipment = {
+				type = MBT_3
+				version_name = "T-84-120 Yatahan"
+			}
+			cost_factor = 1
+		}
+	}
+}
+
+UKR_yatahan_deliver_turkish_order = {
+	set_temp_variable = { ukr_yatahan_delivery_amount = UKR_yatahan_export_batch }
+	set_temp_variable = { treasury_change = { value = UKR_yatahan_export_price multiply = -1 } }
+	TUR = {
+		modify_treasury_effect = yes
+		if = {
+			limit = { has_dlc = "No Step Back" }
+			add_equipment_to_stockpile = { type = medium_tank_chassis_2 variant_name = "T-84-120 Yatahan" amount = ukr_yatahan_delivery_amount producer = UKR }
+		}
+		else = {
+			add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-84-120 Yatahan" amount = ukr_yatahan_delivery_amount producer = UKR }
+		}
+	}
+	set_temp_variable = { treasury_change = UKR_yatahan_export_price }
+	modify_treasury_effect = yes
+}
+
+# Research bonus after the BM Oplot, only for technologies not researched yet
+UKR_tech_discount_bm_oplot = {
+	if = {
+		limit = {
+			has_dlc = "No Step Back"
+			NOT = { has_tech = era_tech_4 }
+		}
+		add_tech_bonus = { name = UKR_discount_bm_oplot bonus = 0.25 uses = 1 technology = era_tech_4 }
+	}
+	else_if = {
+		limit = {
+			NOT = { has_dlc = "No Step Back" }
+			NOT = { has_tech = MBT_5 }
+		}
+		add_tech_bonus = { name = UKR_discount_bm_oplot bonus = 0.25 uses = 1 technology = MBT_5 }
+	}
+}
