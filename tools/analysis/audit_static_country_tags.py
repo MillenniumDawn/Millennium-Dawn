@@ -15,6 +15,7 @@ TOKEN = re.compile(
 )
 OWNER = frozenset({"owner", "controller"})
 CORE = frozenset({"add_core_of", "add_state_core"})
+CLAIM = frozenset({"add_claim_by", "add_state_claim"})
 ACTIVATION = frozenset(
     {
         "release",
@@ -35,7 +36,12 @@ ACTIVATION = frozenset(
 DYNAMIC_EFFECTS = frozenset({"start_civil_war", "create_dynamic_country"})
 TARGET_FIELDS = frozenset({"target", "tag", "country"})
 SCOPED = frozenset(
-    {"transfer_state", "set_state_owner", "set_state_controller", "set_province_controller"}
+    {
+        "transfer_state",
+        "set_state_owner",
+        "set_state_controller",
+        "set_province_controller",
+    }
 )
 NON_EFFECT = frozenset(
     {
@@ -132,7 +138,8 @@ def evidence(path, text, static):
                 if (
                     key_tag in DYNAMIC_EFFECTS
                     or key_tag in {"ROOT", "FROM", "PREV", "owner", "controller"}
-                    or key_tag.startswith(("every_", "random_", "event_target:", "var:"))
+                    or key_tag.startswith(("every_", "random_", "event_target:"))
+                    or key_tag.startswith("var:")
                 ):
                     scope = ""
                 frames.append(
@@ -145,6 +152,7 @@ def evidence(path, text, static):
             if frame.condition:
                 continue
             site = Site(path, line, key_tag)
+            id_tag, _, field = target.partition(".")
             if key_tag in CORE and target in static:
                 yield target, "core", site
             elif key_tag == "add_state_core" and target.isdecimal() and frame.country:
@@ -152,19 +160,32 @@ def evidence(path, text, static):
             elif in_state_history and key_tag in OWNER and target in static:
                 yield target, "history", site
             elif key_tag == "set_cosmetic_tag" and target in static:
-                yield target, "cosmetic", site
+                kind = "self-cosmetic" if target == defining_tag else "cosmetic"
+                yield target, kind, site
+            elif key_tag in CLAIM and target in static:
+                yield target, "dependency", site
+            elif field == "id" and id_tag in static:
+                yield id_tag, "dependency", site
             elif key_tag in ACTIVATION and target in static:
                 yield target, "script", site
             elif (
-                key_tag in TARGET_FIELDS and frame.key in ACTIVATION and target in static
+                key_tag in TARGET_FIELDS
+                and frame.key in ACTIVATION
+                and target in static
             ):
                 yield target, "script", site
             elif key_tag in SCOPED and target.isdecimal() and frame.country:
                 yield frame.country, "script", site
             elif target in static and (
                 key_tag in {"producer", "set_autonomy", "annex_country"}
-                or (frame.key in DYNAMIC_EFFECTS and key_tag in {"original_tag", "copy_tag"})
-                or (frame.key in {"set_autonomy", "annex_country"} and key_tag in TARGET_FIELDS)
+                or (
+                    frame.key in DYNAMIC_EFFECTS
+                    and key_tag in {"original_tag", "copy_tag"}
+                )
+                or (
+                    frame.key in {"set_autonomy", "annex_country"}
+                    and key_tag in TARGET_FIELDS
+                )
             ):
                 yield target, "dependency", site
             elif key_tag in ACTIVATION or (
@@ -215,6 +236,9 @@ def audit(root, files):
         elif hits["cosmetic"]:
             classification = "cosmetic-without-literal-activation"
             recommendation = "review fold into cosmetic; preserve visible identity"
+        elif hits["self-cosmetic"]:
+            classification = "self-cosmetic-without-literal-activation"
+            recommendation = "review intended gameplay; no other adopter found"
         else:
             classification = "no-literal-activation"
             recommendation = "review removal; confirm indirect and engine paths"
@@ -253,7 +277,9 @@ def verify_checkout(root):
     files = [path for path in entries.decode().split("\0") if path.endswith(".txt")]
     missing = [path for path in files if not (root / path).is_file()]
     if missing:
-        raise ValueError(f"{len(missing)} tracked script files missing; first: {missing[0]}")
+        raise ValueError(
+            f"{len(missing)} tracked script files missing; first: {missing[0]}"
+        )
     if subprocess.check_output(
         [*git, "status", "--porcelain=v1", "--untracked-files=all", "--", *paths]
     ):
@@ -265,7 +291,8 @@ def verify_checkout(root):
 def main():
     """Emit the reusable, deterministic audit as JSON."""
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2])
+    default_root = Path(__file__).resolve().parents[2]
+    parser.add_argument("--root", type=Path, default=default_root)
     parser.add_argument("--summary", action="store_true", help="print shortlists")
     args = parser.parse_args()
     try:
@@ -281,7 +308,8 @@ def main():
             groups[row["classification"]].append(row["tag"])
         for label, tags in sorted(groups.items()):
             print(f"{label} ({len(tags)}): {', '.join(tags)}")
-        print(f"Unresolved activation sites: {len(report['unresolved_activation_sites'])}")
+        unresolved = len(report["unresolved_activation_sites"])
+        print(f"Unresolved activation sites: {unresolved}")
         for problem in report["scan_errors"]:
             print(problem)
     else:

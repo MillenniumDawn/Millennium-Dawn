@@ -16,12 +16,15 @@ HOI4 reachability.
   pointing to the tag. Keep pending gameplay review; an effect could be gated
   off, or the target might need to exist already.
 - **Referenced by gameplay:** A tag used as a template, dynamic country identity,
-  producer, or relationship target. Keep even when it never owns territory.
+  producer, claim holder, explicit country ID, or relationship target. Keep
+  even when it never owns territory.
 - **Core without literal activation:** A core exists but no literal
   ownership/release candidate was found. Keep until generic release behavior
   and the intended use of the core are checked.
 - **Cosmetic without literal activation:** Review replacing the static
   definition with a cosmetic identity. This is not automatic approval.
+- **Self-cosmetic without literal activation:** The tag sets its own cosmetic
+  identity in country history, but the scan found no other adopter.
 - **No literal activation:** Review, not permission to remove. The JSON includes
   direct references to inspect. Trigger and localization references alone do
   not prove a tag can appear.

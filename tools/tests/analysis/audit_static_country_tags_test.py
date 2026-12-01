@@ -2,7 +2,7 @@
 
 import subprocess
 
-from tools.analysis.audit_static_country_tags import audit, main
+from tools.analysis.audit_static_country_tags import audit, evidence, main
 
 
 def _write(root, name, body):
@@ -58,6 +58,19 @@ def test_audit_retains_references_but_separates_them_from_activation(tmp_path):
     assert rows["AAH"]["evidence"] == {
         "reference": [{"path": "events/example.txt", "line": 4, "key": "release"}]
     }
+
+
+def test_distinguishes_live_dependencies_from_self_cosmetic():
+    statements = "add_claim_by = AAA set_variable = { global.test = AAB.id }"
+    hits = list(evidence("history/states/1.txt", statements, {"AAA", "AAB"}))
+    assert [(tag, kind) for tag, kind, _ in hits if kind == "dependency"] == [
+        ("AAA", "dependency"),
+        ("AAB", "dependency"),
+    ]
+    hits = list(
+        evidence("history/countries/AAA - Example.txt", "set_cosmetic_tag = AAA", {"AAA"})
+    )
+    assert [(tag, kind) for tag, kind, _ in hits] == [("AAA", "self-cosmetic")]
 
 
 def test_an_incomplete_file_never_suggests_removal(tmp_path):
