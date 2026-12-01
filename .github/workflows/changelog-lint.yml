@@ -57,4 +57,9 @@ jobs:
           if ! git cat-file -e "$BASE_SHA^{commit}" 2>/dev/null; then
             git fetch --depth=1 --filter=blob:none --no-tags origin "$BASE_SHA"
           fi
+          if [ "$GITHUB_EVENT_NAME" = "pull_request" ] \
+            && [ "$(git rev-parse HEAD^1)" != "$BASE_SHA" ]; then
+            echo "::error::PR merge checkout does not match the event base"
+            exit 1
+          fi
           python3 tools/linting/check_changelog.py Changelog.txt --base-ref "$BASE_SHA"
