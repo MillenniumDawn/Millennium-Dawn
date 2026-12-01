@@ -69,6 +69,7 @@ The run is unattended. These rules keep it moving.
    The flag turns on the tag-keyed `Monthly Benchmark`, `Weekly Economic Update`, and
    `Economy Breakdown` lines. The `OVERNIGHT_RUN:` line records the real historical
    setting.
+
 4. Plan a dated save every six months. If the launcher has no snapshot option, add an
    untracked `tests/zz_overnight_snapshots.txt` to the run tree, one test per date:
    `snapshot_2005_01 = { fail = { date > 2005.1.1 } success = { always = no } }`. Each
@@ -90,6 +91,10 @@ timeout <seconds> gamescope --backend headless -- ./run_hoi4 -nosound -userdir=<
   tree), `dlc_load.json`, logs, and saves. Saves in it can be loaded back later.
 - Budget about 8 minutes per game year without debug flags: 25 years is about 3.5
   hours. Set the timeout to about 1.3x that.
+- Two games at once slow each to 10-13 minutes per game year. Total throughput still
+  rises about 1.5x, but give a shared-machine run a 6-hour timeout for 25 years.
+- For a manual run, put the startup effect and the snapshot bundle in a small overlay
+  mod listed after MD in the profile's `dlc_load.json`. The run tree then stays clean.
 
 hlab is one such launcher, a personal HOI4 headless client suite; ask Bird for it.
 Example: `hlab hoi4 run --tag GRA --until 2025.01.03 --no-debug --startup-effect <file> --snapshots half --keep-saves --timeout 19000 --mod-path <run tree>`.
@@ -130,14 +135,17 @@ Queue these one at a time until the deadline, and launch the last one before it:
    `continue_game.json` there with the bare file name in `filename`. Absolute and
    `../` paths sit at the menu. Launch with
    `-continuelastsave -userdir=<profile> -start_speed=4 -mr_hands_off` for about 7
-   minutes, from a tree without the snapshot bundle. It passes when game.log dates
+   minutes. Cut the snapshot bundle to tests dated after the save first, so the
+   loaded game writes only new snapshots. It passes when game.log dates
    move past the save date and error.log shows no parse errors against the save.
    `Amount of factories needs to be greater than zero` is known: vanilla rescue
    operations set `cost_multiplier = 0` and save a zero cost.
 
 ## Analysis
 
-Run repo tools by relative path. Read large JSON with `jq`, not whole.
+Run repo tools by relative path. Read large JSON with `jq`, not whole. Check the
+spam list too: `python3 tools/analysis/benchmark_report.py volume <game.log>` shows
+decisions the AI takes thousands of times.
 
 - **Economy:** `python3 tools/analysis/benchmark_report.py spread <game.log> <field> --every 12`
   for `Inflation`, `Debt`, `GDP`, and `Military`; add `--label "Economy Breakdown"` for
