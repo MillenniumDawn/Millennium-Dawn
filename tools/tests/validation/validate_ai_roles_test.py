@@ -182,7 +182,7 @@ def test_plan_role_reference_reordered_multiline_and_registry_change(tmp_path):
         "        type = role_ratio\n"
         "    }\n"
         "    ai_strategy = { type = area_priority id = not_a_role }\n"
-        "    log = \"ai_strategy = { type = role_ratio id = fake }\"\n"
+        '    log = "ai_strategy = { type = role_ratio id = fake }"\n'
         "}\n",
     )
     assert V.collect_references_from_file(path) == [("naval_old", "plan.txt", 3)]
