@@ -12,7 +12,12 @@ GROUP_PATTERNS = {
     "events": ["events/**"],
     "history": ["history/**"],
     "localisation": ["localisation/**"],
-    "ai-strategy": ["common/ai_strategy/**", "common/ai_templates/**"],
+    "ai-strategy": [
+        "common/ai_strategy/**",
+        "common/ai_strategy_plans/**",
+        "common/ai_templates/**",
+        "common/ai_equipment/**",
+    ],
     "ai-navy": ["common/ai_navy/**", "common/units/**"],
     "ai-equipment": [
         "common/ai_equipment/**",

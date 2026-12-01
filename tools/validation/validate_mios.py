@@ -663,6 +663,16 @@ class Validator(BaseValidator):
                 blank_comments(text), rel, equipment, dead_stats=False
             )
 
+        reference_hits = self._check_references(reference_files, equipment)
+
+        self.log(
+            f"  Scanned {len(files) + len(bonus_files)} files | "
+            f"{org_count} organizations | "
+            f"{reference_hits} files with mio: references"
+        )
+
+    def _check_references(self, reference_files, equipment):
+        """Run just the caller checks, without unrelated MIO definition checks."""
         reference_hits = 0
         for filepath in reference_files:
             # ~6k script files reach this loop and only a few dozen name a MIO,
@@ -684,11 +694,7 @@ class Validator(BaseValidator):
             self._check_mio_references(clean, rel)
             self._check_design_team_coverage(clean, rel, equipment)
 
-        self.log(
-            f"  Scanned {len(files) + len(bonus_files)} files | "
-            f"{org_count} organizations | "
-            f"{reference_hits} files with mio: references"
-        )
+        return reference_hits
 
     @staticmethod
     def _is_shared(org_id: str) -> bool:
