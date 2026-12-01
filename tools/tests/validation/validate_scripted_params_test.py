@@ -1709,8 +1709,7 @@ _INFLUENCE_CALL = (
 
 def _committed_tree(tmp_path, monkeypatch, files):
     """Commit `files` as the base of a git repository at tmp_path."""
-    for name in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "MD_STAGED_FILES"):
-        monkeypatch.delenv(name, raising=False)
+    monkeypatch.delenv("MD_STAGED_FILES", raising=False)
     for relative, content in files.items():
         _write(tmp_path / relative, content)
     initialize_git_repository(tmp_path, *files)
