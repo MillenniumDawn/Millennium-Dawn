@@ -722,3 +722,50 @@ def test_laws_filters_by_country_tag(tmp_path):
     assert result.returncode == 0, result.stderr
     assert "| 2000-02-07 | 2/3/0 |" in result.stdout
     assert "2000-02-14" not in result.stdout
+
+
+def test_law_trace_keeps_offset_only_changes(tmp_path):
+    log = tmp_path / "game.log"
+    first = _laws(7, "AAA", "2/3/0", "3/3/0")
+    offset = _laws(10, "AAA", "2/3/1", "3/3/0")
+    unchanged = _laws(14, "AAA", "2/3/1", "3/3/0")
+    other = _laws(21, "BBB", "8/9/0", "3/3/0")
+    with log.open("w", encoding="utf-8", newline="") as handle:
+        handle.write("\n".join((first, offset, unchanged, other)) + "\n")
+
+    result = run_tool_script(
+        "analysis/benchmark_report.py",
+        "laws",
+        log,
+        "--who",
+        "AAA",
+        "--law",
+        "Bureaucracy",
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.index("2000-02-07") < result.stdout.index("2000-02-10")
+    assert "| 2000-02-10 | 2/3/1 |" in result.stdout
+    assert "2000-02-14" not in result.stdout
+    assert "2000-02-21" not in result.stdout
+
+
+def test_law_trace_keeps_balance_only_changes(tmp_path):
+    log = tmp_path / "game.log"
+    first = _laws(7, "AAA", "2/3/0", "3/3/0")
+    changed = _laws(10, "AAA", "2/3/0", "3/3/0").replace(
+        "Balance Ratio: 0.5", "Balance Ratio: 0.6"
+    )
+    unchanged = _laws(14, "AAA", "2/3/0", "3/3/0").replace(
+        "Balance Ratio: 0.5", "Balance Ratio: 0.6"
+    )
+    with log.open("w", encoding="utf-8", newline="") as handle:
+        handle.write("\n".join((first, changed, unchanged)) + "\n")
+
+    result = run_tool_script(
+        "analysis/benchmark_report.py", "laws", log, "--who", "AAA"
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "| 2000-02-10 |" in result.stdout
+    assert "2000-02-14" not in result.stdout
