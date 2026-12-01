@@ -13,8 +13,7 @@ def test_focus_id_after_reward_and_inline_label():
     start = text.index("{") + 1
     end = pairs[start - 1]
     ids = [
-        item[0]
-        for item in validator._parse_focus_ids_from_block(text, start, end, pairs)
+        item[0] for item in validator._parse_focus_ids_from_block(text, start, end, pairs)
     ]
     assert ids == ["TAG_real"]
 
