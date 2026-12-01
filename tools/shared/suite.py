@@ -30,18 +30,19 @@ def imagemagick_available() -> bool:
     return converter.find_imagemagick("magick", "convert", "identify") is not None
 
 
-def prevent_commit_signing_during_tests(*args) -> tuple:
-    """Prevents git commit signing during tests."""
-    git_args = tuple(args)
-    if "pytest" in sys.modules and "commit" in args:
-        git_args += ("--no-gpg-sign",)
-    return git_args
+def isolate_git_environment(environ) -> None:
+    """Drop the GIT_* variables a hook exports and ignore the user's global config.
+
+    Without this, a test's `git init` or `git config` acts on the hooked repository.
+    """
+    for key in [key for key in environ if key.startswith("GIT_")]:
+        del environ[key]
+    environ["GIT_CONFIG_GLOBAL"] = os.devnull
 
 
 def run_git(repository, *args):
-    git_args = prevent_commit_signing_during_tests(*args)
     return subprocess.run(
-        ["git", *git_args],
+        ["git", *args],
         cwd=repository,
         check=True,
         capture_output=True,
