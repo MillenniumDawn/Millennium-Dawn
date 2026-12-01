@@ -28,6 +28,7 @@ What a tag owns:
 The log names countries by display name, not tag, so log lines are matched by id
 and not by who fired them. Counts are log lines, not completions: an effect that
 logs twice counts twice, and every country that receives a claimed event counts.
+Decision removal logs do not count as decisions fired.
 
 What this misses:
 
@@ -60,7 +61,7 @@ PAYLOAD_RE = re.compile(r"\d{1,2}:\d{2}, \d{1,2} [A-Za-z]+, \d{4}: (.+?)\s*$")
 CONTENT_DIRS = ("common/national_focus", "common/decisions", "events")
 FOCUS_BLOCKS = {"focus", "shared_focus", "joint_focus"}
 KINDS = ("focuses", "decisions", "events")
-KIND_OF = {"Focus": "focuses", "Decision": "decisions"}
+KIND_OF = {"focus": "focuses", "decision": "decisions"}
 
 _NOISE_RE = re.compile(r'"[^"\n]*"|#[^\n]*')
 _BRACE_RE = re.compile(r"[{}]")
@@ -201,7 +202,8 @@ def message_pattern(tag: str, namespaces: list[str]) -> re.Pattern[str]:
     """
     names = "|".join(map(re.escape, namespaces)) or "(?!)"
     return re.compile(
-        rf"(?P<kind>Focus|Decision) (?P<id>{re.escape(tag)}_\w+)"
+        rf"(?P<kind>(?ai:Focus|(?P<decision>Decision))) "
+        rf"(?(decision)(?:(?ai:complete) )?)(?P<id>{re.escape(tag)}_\w+)"
         rf"|(?P<event>(?:{names})\.\d+)(?:\.(?P<option>\w+))?(?=\s|$)"
     )
 
@@ -222,7 +224,7 @@ def scan_log(path: Path, tag: str, namespaces: list[str]) -> dict[str, dict[str,
                 match = pattern.match(payload.group(1).partition(": ")[2])
                 if not match:
                     continue
-                kind = "events" if match["event"] else KIND_OF[match["kind"]]
+                kind = "events" if match["event"] else KIND_OF[match["kind"].lower()]
                 year, month, day = dates[-1]
                 date = f"{year}-{int(month):02d}-{int(day):02d}"
                 hit = hits[kind].setdefault(
