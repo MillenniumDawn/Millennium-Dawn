@@ -1625,7 +1625,8 @@ def _parse_focus_text(source: _FocusFile) -> Dict:
     Keys:
       "filepath"      — absolute path
       "trees"         — list of tree dicts (see below)
-      "shared_defs"   — dict of shared_focus_id -> (line, filepath)
+      "shared_defs"   — canonical shared/joint definition data for each ID
+      "shared_duplicate_lines" — earlier lines for same-file redefinitions
 
     Each tree dict:
       "focuses"       — list of (focus_id, abs_line, prereq_groups)
@@ -1637,6 +1638,7 @@ def _parse_focus_text(source: _FocusFile) -> Dict:
         "filepath": filepath,
         "trees": [],
         "shared_defs": {},
+        "shared_duplicate_lines": {},
     }
 
     # --- collect shared_focus definitions (top-level) ---
@@ -1657,9 +1659,11 @@ def _parse_focus_text(source: _FocusFile) -> Dict:
             abs_line += text.count("\n", counted, m.start())
             counted = m.start()
             prereq_groups = _prereq_groups(body)
-            # Store shared focus definition for the global duplicate check and
-            # prerequisite resolution.  We also expose (line, filepath) so the
-            # caller can report accurate locations.
+            # Keep the last definition canonical within this file.
+            if earlier := result["shared_defs"].get(sfid):
+                result["shared_duplicate_lines"].setdefault(sfid, []).append(
+                    earlier["line"]
+                )
             result["shared_defs"][sfid] = {
                 "line": abs_line,
                 "filepath": filepath,
@@ -1883,8 +1887,11 @@ class Validator(BaseValidator):
         for parsed in parsed_files:
             fp = parsed["filepath"]
             # shared focus definitions
+            duplicate_lines = parsed.get("shared_duplicate_lines", {})
             for sfid, sdata in parsed["shared_defs"].items():
-                all_focuses[sfid].append((fp, sdata["line"]))
+                locations = all_focuses[sfid]
+                locations.extend((fp, line) for line in duplicate_lines.get(sfid, []))
+                locations.append((fp, sdata["line"]))
                 if sfid not in focus_info:
                     focus_info[sfid] = (fp, sdata["line"], sdata["prereq_groups"])
             # focuses inside trees
