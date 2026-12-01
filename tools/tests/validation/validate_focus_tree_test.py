@@ -81,6 +81,31 @@ def test_duplicate_focus_id_lists_every_definition(tmp_path):
     assert v._issues[0].category == "duplicate-focus-id"
 
 
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [
+        ("shared_focus", "shared_focus"),
+        ("joint_focus", "joint_focus"),
+        ("shared_focus", "joint_focus"),
+    ],
+)
+def test_duplicate_shared_definitions_keep_both_lines(tmp_path, first, second):
+    body = (
+        f"{first} = {{ id = TAG_shared_s prerequisite = {{ focus = OLD }} }}\n"
+        f"{second} = {{ id = TAG_shared_s prerequisite = {{ focus = NEW }} }}\n"
+    )
+    filepath = _focus_file(tmp_path, body)
+    validator = _validator(tmp_path)
+    validator.validate_duplicate_focus_ids()
+
+    relative = os.path.join("common", "national_focus", "test.txt")
+    assert _messages(validator) == [
+        f"Duplicate focus ID 'TAG_shared_s' defined 2 times: {relative}:1, {relative}:2"
+    ]
+    assert validator._issues[0].line == 1
+    assert validator._focus_registry()[1]["TAG_shared_s"] == (filepath, 2, [["NEW"]])
+
+
 def test_registry_keeps_the_first_definition_of_a_shared_focus(tmp_path):
     """A shared focus redefined in another file is listed twice for the
     duplicate check but resolves to its first definition everywhere else."""
