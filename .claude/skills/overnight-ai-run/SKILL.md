@@ -132,7 +132,7 @@ Queue these one at a time until the deadline, and launch the last one before it:
 
 1. `python3 tools/analysis/save_integrity.py <snapshots and final save, oldest first>`.
 2. Load-back. Put the final save in a kept profile's `save games/`, and write
-   `continue_game.json` there with the bare file name in `filename`. Absolute and
+   `continue_game.json` in the profile root with the bare file name in `filename`. Absolute and
    `../` paths sit at the menu. Launch with
    `-continuelastsave -userdir=<profile> -start_speed=4 -mr_hands_off` for about 7
    minutes. Cut the snapshot bundle to tests dated after the save first, so the
@@ -159,7 +159,10 @@ decisions the AI takes thousands of times.
 - **Content reached:** `python3 tools/analysis/content_coverage.py --tag <TAG> --log <game.log>`.
 - **Errors:** `python3 tools/analysis/benchmark_report.py errors <error.log>`. Compare the
   shapes with the last run's.
-- **Script tests:** `python3 tools/analysis/script_test_report.py <run>/tests`.
+- **Script tests:** Copy the exact native `logs/tests/tests_*.log` from the run profile into the
+  report bundle, then run `python3 tools/analysis/script_test_report.py <copied log>`.
+  Compare the reported tests and counts with the planned run. A zero exit status
+  does not mean the expected tests ran; mark missing or incomplete coverage as unverified.
 
 ## Report
 
