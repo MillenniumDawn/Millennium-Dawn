@@ -257,7 +257,11 @@ def read_save(path: str, tags: set[str], every_country: bool) -> Save:
             if section == "equipment_market":
                 save.market += line
             elif depth >= 2 and entry:
-                if section in ("states", "division_templates"):
+                if section == "states":
+                    # State fields are line-based; a quoted continuation is
+                    # not a field, even if it has the expected indentation.
+                    lines.append("\n" if in_quote else line)
+                elif section == "division_templates":
                     lines.append(line)
                 elif section == "countries" and (every_country or entry in tags):
                     lines.append(line)

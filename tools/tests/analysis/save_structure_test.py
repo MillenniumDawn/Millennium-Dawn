@@ -34,9 +34,19 @@ false_idea" real_idea } }
 states={
 \t1={
 \t\tname="lookalike owner
-owner=ZZZ
+\t\towner=ZZZ
+\t\tbuildings={
+\t\t\tindustrial_complex={
+\t\t\t\tlevel=99
+\t\t\t}
+\t\t}
 ignored"
 \t\towner=AAA
+\t\tbuildings={
+\t\t\tindustrial_complex={
+\t\t\t\tlevel=2
+\t\t\t}
+\t\t}
 \t}
 \t2={
 \t\towner=BBB
@@ -78,9 +88,13 @@ def test_multiline_quotes_keep_structure_and_literal_text(tmp_path):
 
     save = read_save(str(path), {"AAA", "BBB"}, False)
     assert set(save.countries) == {"AAA", "BBB"}
+    assert "} brace and # literal\nends here" in save.countries["AAA"]
     assert "variables={ signal=1 }" in save.countries["AAA"]
     assert "stability=0.5" in save.countries["BBB"]
     assert [state.owner for state in save.states.values()] == ["AAA", "BBB"]
+
+    assert save.states["1"].controller == "AAA"
+    assert save.states["1"].buildings == {"industrial_complex": 2}
 
     report = _mechanics(tmp_path, path)
     assert report.returncode == 0, report.stderr
