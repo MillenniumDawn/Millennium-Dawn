@@ -3264,14 +3264,10 @@ set_sat_access_arrays_selected_TAG = {
 }
 
 # Effect: update_missile_satellite_inventory
-# Purpose: Adds another country's missiles and satellites, orbit entries included, to this country.
+# Purpose: Moves another country's missiles and orbiting satellites to this country. Satellites arrive as a launch, so the satellite caps apply.
 # Parameters:
 # - tag_to_grab (variable): id of the country to take from
 update_missile_satellite_inventory = {
-	resize_array = { GNSS_satellite_array = 12 }
-	resize_array = { COM_satellite_array = 12 }
-	resize_array = { SPY_satellite_array = 12 }
-	resize_array = { KILL_satellite_array = 10 }
 	if = {
 		limit = { NOT = { check_variable = { tag_to_grab = THIS.id } } }
 		var:tag_to_grab = {
@@ -3280,46 +3276,33 @@ update_missile_satellite_inventory = {
 				value = grab_count
 				index = grab_idx
 				add_to_variable = { PREV.missile_inventory_array^grab_idx = grab_count }
-			}
-			for_each_loop = {
-				array = GNSS_satellite_array
-				value = grab_count
-				index = grab_idx
-				add_to_variable = { PREV.GNSS_satellite_array^grab_idx = grab_count }
-			}
-			for_each_loop = {
-				array = COM_satellite_array
-				value = grab_count
-				index = grab_idx
-				add_to_variable = { PREV.COM_satellite_array^grab_idx = grab_count }
-			}
-			for_each_loop = {
-				array = SPY_satellite_array
-				value = grab_count
-				index = grab_idx
-				add_to_variable = { PREV.SPY_satellite_array^grab_idx = grab_count }
-			}
-			for_each_loop = {
-				array = KILL_satellite_array
-				value = grab_count
-				index = grab_idx
-				add_to_variable = { PREV.KILL_satellite_array^grab_idx = grab_count }
+				set_variable = { missile_inventory_array^grab_idx = 0 }
 			}
 			for_each_loop = {
 				array = orbit_array
 				value = sat_orbit_model
 				if = {
 					limit = { check_variable = { sat_orbit_model > 0 } }
-					PREV = {
-						set_temp_variable = { payload_id = sat_orbit_model }
-						register_satellite_in_orbit = yes
-					}
+					add_to_array = { PREV.payload_array = sat_orbit_model }
 				}
 			}
+			# The source keeps nothing, so a later merge back cannot count these twice.
+			clear_array = orbit_array
+			clear_array = sat_1_array
+			clear_array = sat_2_array
+			clear_array = sat_3_array
+			clear_array = sat_4_array
+			clear_array = sat_5_array
+			clear_array = sat_6_array
+			clear_array = GNSS_satellite_array
+			clear_array = COM_satellite_array
+			clear_array = SPY_satellite_array
+			clear_array = KILL_satellite_array
+			set_satellites_gui = yes
+			update_satellite_owner = yes
 		}
+		add_satellite_from_payload = yes
 	}
-	set_satellites_gui = yes
-	update_satellite_owner = yes
 }
 
 # Documentation on how the Nuclear Production System works
