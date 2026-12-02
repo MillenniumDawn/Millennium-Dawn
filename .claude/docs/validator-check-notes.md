@@ -326,7 +326,11 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   nothing. The removal must sit under a `limit` holding `has_dynamic_modifier` for the
   same modifier, at any depth, same-scope or re-entering the target scope.
 - A flag, idea, or variable proxy is still a finding. `trigger`, `available`, `visible`,
-  and `allowed` are not guards. `has_dynamic_modifier`'s `scope =` is ignored.
+  and `allowed` are not guards. The error ignores `has_dynamic_modifier`'s `scope =`.
+- `unproven-remove-dynamic-modifier-guard` (WARNING): a limit names the modifier but
+  does not prove it on the removal's scope with the same `scope =`. Only the current
+  scope and literal state IDs match. `ROOT`, `PREV`, country tags, `random_list`
+  buckets, and earlier sibling effects are not followed, so a warning is a review lead.
 
 ## validate_equipment_variants.py
 
@@ -582,8 +586,9 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 ## validate_ideas.py
 
 - Missing-icon audit (WARNING, always on): the sprite is undefined, exists only under a
-  different case, or resolves to placeholder art (`_PLACEHOLDER_TEXTURES`). A mod
-  placeholder that shadows a vanilla sprite name still reports.
+  different case, or is a WIP icon pending art (`sprite_index.is_wip_texture`, which
+  the focus and decision icon checks share). A mod WIP sprite that shadows a vanilla
+  sprite name still reports.
 - `missing-idea-localisation` (ERROR, behind `--missing-name-loc`): an idea whose name
   key has no English loc shows its raw id in every tooltip that grants it. The key is the
   `name = X` override when set, otherwise the idea id. Hidden categories and character
@@ -729,6 +734,8 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 
 ## validate_modifiers.py
 
+- `zero-modifier` (WARNING): a literal zero in a modifier or equipment-bonus payload.
+  Variables are not evaluated, and `hidden_modifier` blocks are not scanned.
 - No pre-commit hook, so `common/dynamic_modifiers/` edits get no local signal.
 - `redundant-enable-gate` (ERROR): a top-level `always = yes`, `original_tag`, or `tag` in
   a dynamic modifier's own `enable`. See `common/dynamic_modifiers/README.md`.
