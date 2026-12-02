@@ -578,8 +578,8 @@ def test_dynamic_modifier_needs_a_bare_name_loc_key(tmp_path, loc_keys, flagged)
             "  bonus_a = +0.0 bonus_b = .0 bonus_c = 0.00001\n"
             "  bonus_d = 1e-999 bonus_e = some_variable bonus_f = @constant\n"
             "  bonus_g = 0junk # bonus_h = 0.0\n"
-            "  log = \"bonus_i = 0.0 { # text }\"\n"
-            "  bonus_j = \"0.0\"\n"
+            '  log = "bonus_i = 0.0 { # text }"\n'
+            '  bonus_j = "0.0"\n'
             "} }",
             [(2, "bonus_a", "+0.0"), (2, "bonus_b", ".0")],
         ),
