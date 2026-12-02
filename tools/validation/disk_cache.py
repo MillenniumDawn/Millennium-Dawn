@@ -126,10 +126,10 @@ _HELPER_DEPENDENCIES = {
     ),
     "history_techs": (*_CHECK_COMMON_MISTAKES, *_EQUIPMENT),
     "ideas": (
+        *_SPRITES,
         "../linting/fix_loc_yaml.py",
         "equipment_module_slots.py",
         "equipment_stats.py",
-        "validate_gfx_references.py",
         "validate_localisation.py",
     ),
     "influence_calls_scan_v2": ("guard_scan.py",),
