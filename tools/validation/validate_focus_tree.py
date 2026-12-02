@@ -36,7 +36,7 @@ from shared_utils import (
     word_start_re,
 )
 from shared_utils import extract_block_from_text as _extract_block
-from sprite_index import build_sprite_index
+from sprite_index import build_sprite_index, build_wip_sprite_index
 from validate_events import (
     CostLookups,
     EventPayments,
@@ -2652,13 +2652,14 @@ class Validator(BaseValidator):
     # -----------------------------------------------------------------------
 
     def validate_focus_icons(self):
-        """Flag focuses whose `icon = X` sprite is not defined.
+        """Flag focuses whose `icon = X` sprite is not defined, or is WIP art.
 
         A focus icon resolves verbatim to a spriteType named exactly `X` (MD
         uses bare names like `money` as well as `GFX_`-prefixed ones). When no
         such sprite exists in any interface/*.gfx (mod or vanilla) the focus
         shows a placeholder icon. Without a HOI4 install (CI), vanilla names
-        come from vanilla_sprites.txt.
+        come from vanilla_sprites.txt. A sprite drawn from WIP stand-in art
+        loads, but is still pending a real icon.
         """
         self._log_section("Checking for focuses with missing icons...")
 
@@ -2677,17 +2678,23 @@ class Validator(BaseValidator):
         if not _vanilla_gfx_files():
             sprites = sprites | _load_vanilla_sprite_manifest()
 
-        results = [
-            (f"Missing icon sprite '{icon}' for focus '{focus_id}'", rel, line)
-            for rel, icons in self._reportable_results("icons")
-            for focus_id, icon, _fp, line in icons
-            if icon not in sprites
-        ]
+        wip = build_wip_sprite_index(self.mod_path)
+
+        results = []
+        for rel, icons in self._reportable_results("icons"):
+            for focus_id, icon, _fp, line in icons:
+                if icon not in sprites:
+                    message = f"Missing icon sprite '{icon}' for focus '{focus_id}'"
+                elif icon in wip:
+                    message = f"WIP icon '{icon}' for focus '{focus_id}', pending art"
+                else:
+                    continue
+                results.append((message, rel, line))
 
         self._report(
             results,
             "No missing focus icons found",
-            "Focuses with missing icons (icon sprite not defined in interface/*.gfx):",
+            "Focuses with missing or WIP icons:",
             Severity.WARNING,
             category="missing-focus-icon",
         )

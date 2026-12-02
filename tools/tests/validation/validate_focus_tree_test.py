@@ -435,28 +435,47 @@ GHOST_MISSING = [
 
 
 @pytest.mark.parametrize(
-    "sprites, install, manifest, expected",
+    "sprites, install, manifest, wip, expected",
     [
-        (_sprite_index("GFX_known"), (), frozenset(), GHOST_MISSING),
-        (_sprite_index("GFX_known"), (), frozenset({"GFX_ghost"}), []),
+        (_sprite_index("GFX_known"), (), frozenset(), frozenset(), GHOST_MISSING),
+        (_sprite_index("GFX_known"), (), frozenset({"GFX_ghost"}), frozenset(), []),
         (
             _sprite_index("GFX_known"),
             ("/hoi4/interface/goals.gfx",),
             frozenset({"GFX_ghost"}),
+            frozenset(),
             GHOST_MISSING,
         ),
-        (frozenset({"GFX_a"}), (), _sprite_index("GFX_known", "GFX_ghost"), []),
+        (
+            frozenset({"GFX_a"}),
+            (),
+            _sprite_index("GFX_known", "GFX_ghost"),
+            frozenset(),
+            [],
+        ),
+        (
+            _sprite_index("GFX_known", "GFX_ghost"),
+            (),
+            frozenset(),
+            frozenset({"GFX_known"}),
+            [
+                "WIP icon 'GFX_known' for focus 'TAG_focus_a', pending art",
+                "WIP icon 'GFX_known' for focus 'TAG_focus_d', pending art",
+            ],
+        ),
     ],
     ids=[
         "missing sprite",
         "vanilla sprite from the manifest",
         "live install ignores the manifest",
         "sprite index failed to load",
+        "WIP art",
     ],
 )
-def test_focus_icons(tmp_path, monkeypatch, sprites, install, manifest, expected):
+def test_focus_icons(tmp_path, monkeypatch, sprites, install, manifest, wip, expected):
     _focus_file(tmp_path, ICON_TREE)
     monkeypatch.setattr(V, "build_sprite_index", lambda *a, **kw: sprites)
+    monkeypatch.setattr(V, "build_wip_sprite_index", lambda *a, **kw: wip)
     _vanilla(monkeypatch, install, manifest)
     v = _validator(tmp_path, missing_icons=True)
     v.validate_focus_icons()

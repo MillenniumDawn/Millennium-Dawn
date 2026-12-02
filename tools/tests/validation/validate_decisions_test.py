@@ -2983,24 +2983,36 @@ _POLITICS = frozenset({"GFX_decision_politics"})
 
 
 @pytest.mark.parametrize(
-    "sprites, install, manifest, reported",
+    "sprites, install, manifest, wip, reported",
     [
-        (_FILLER, (), frozenset(), True),
-        (_FILLER, (), _POLITICS, False),
-        (_FILLER, ("/hoi4/interface/decisions.gfx",), _POLITICS, True),
-        (frozenset({"GFX_one"}), (), _FILLER, False),
+        (_FILLER, (), frozenset(), frozenset(), "no sprite"),
+        (_FILLER, (), _POLITICS, frozenset(), None),
+        (
+            _FILLER,
+            ("/hoi4/interface/decisions.gfx",),
+            _POLITICS,
+            frozenset(),
+            "no sprite",
+        ),
+        (frozenset({"GFX_one"}), (), _FILLER, frozenset(), None),
+        (_FILLER | _POLITICS, (), frozenset(), _POLITICS, "is a WIP icon"),
+        # Only the sprite the engine renders counts: `politics` itself wins here.
+        (_FILLER | _POLITICS | {"politics"}, (), frozenset(), _POLITICS, None),
     ],
     ids=[
         "missing sprite",
         "vanilla sprite from the manifest",
         "live install ignores the manifest",
         "sprite index failed to load",
+        "WIP art",
+        "WIP sprite not rendered",
     ],
 )
 def test_missing_icons_read_the_manifest_without_an_install(
-    tmp_path, monkeypatch, sprites, install, manifest, reported
+    tmp_path, monkeypatch, sprites, install, manifest, wip, reported
 ):
     monkeypatch.setattr(V, "build_sprite_index", lambda *a, **k: sprites)
+    monkeypatch.setattr(V, "build_wip_sprite_index", lambda *a, **k: wip)
     monkeypatch.setattr(V, "_vanilla_gfx_files", lambda: list(install))
     monkeypatch.setattr(V, "_load_vanilla_sprite_manifest", lambda: manifest)
     validator = _mod(
@@ -3017,6 +3029,7 @@ def test_missing_icons_read_the_manifest_without_an_install(
     assert [i.category for i in validator._issues] == (
         ["missing-decision-icon"] if reported else []
     )
+    assert all(reported in i.message for i in validator._issues)
 
 
 _PMC_LOC = (

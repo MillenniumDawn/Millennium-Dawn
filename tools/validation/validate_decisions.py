@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import (
     AbstractSet,
     Any,
+    Container,
     Dict,
     Iterator,
     List,
@@ -60,7 +61,12 @@ from shared_utils import (
     strip_inline_comment,
     validation_config,
 )
-from sprite_index import SpriteSizeIndex, build_sprite_index, build_sprite_size_index
+from sprite_index import (
+    SpriteSizeIndex,
+    build_sprite_index,
+    build_sprite_size_index,
+    build_wip_sprite_index,
+)
 from validate_events import (
     CostLookups,
     EventPayments,
@@ -205,6 +211,19 @@ def _missing_sprite_message(
     )
 
 
+def _wip_sprite_message(
+    kind: str, owner: str, value: str, sprites: frozenset, wip: frozenset
+) -> Optional[str]:
+    """Return a finding when the sprite the engine renders is WIP art, else None."""
+    rendered = _resolved_sprite(kind, value, sprites)
+    if rendered not in wip:
+        return None
+    return (
+        f"{owner}: {_ICON_KIND_FIELD[kind]} = {value} -> {rendered} is a WIP icon, "
+        "pending art"
+    )
+
+
 _SLOT_LABEL = {
     "decision": "decision icon",
     "category_icon": "category icon",
@@ -240,7 +259,7 @@ def _slot_for_size(width: int, height: int) -> Optional[str]:
     return None
 
 
-def _resolved_sprite(kind: str, value: str, sprites: SpriteSizeIndex) -> Optional[str]:
+def _resolved_sprite(kind: str, value: str, sprites: Container[str]) -> Optional[str]:
     """Return the sprite name the engine renders for one icon/picture value."""
     for candidate in _sprite_candidates(kind, value):
         if candidate in sprites:
@@ -4603,6 +4622,8 @@ class Validator(BaseValidator):
         if not _vanilla_gfx_files():
             sprites = sprites | _load_vanilla_sprite_manifest()
 
+        wip = build_wip_sprite_index(self.mod_path)
+
         files = self._collect_files(["common/decisions/**/*.txt"], ignore_staged=True)
         ref_lists = self._pool_map(
             _extract_decision_icons, [(f, self.mod_path) for f in files]
@@ -4613,7 +4634,9 @@ class Validator(BaseValidator):
         for filepath, refs in zip(files, ref_lists):
             for owner, kind, value, line in refs:
                 checked += 1
-                msg = _missing_sprite_message(kind, owner, value, sprites)
+                msg = _missing_sprite_message(
+                    kind, owner, value, sprites
+                ) or _wip_sprite_message(kind, owner, value, sprites, wip)
                 if not msg:
                     continue
                 results.append((msg, os.path.relpath(filepath, self.mod_path), line))
@@ -4622,7 +4645,7 @@ class Validator(BaseValidator):
         self._report(
             results,
             "✓ All decision icons and pictures are defined",
-            "Decisions with missing icons (sprite not defined in interface/*.gfx):",
+            "Decisions with missing or WIP icons:",
             Severity.WARNING,
             category="missing-decision-icon",
         )

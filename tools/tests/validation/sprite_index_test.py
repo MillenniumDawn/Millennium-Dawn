@@ -167,6 +167,32 @@ def test_size_index_uses_the_manifest_only_without_an_install(tmp_path, monkeypa
     assert "GFX_v" not in live
 
 
+@pytest.mark.parametrize(
+    "texture, expected",
+    [
+        ("gfx/interface/ideas/WIP_idea.dds", True),
+        ("gfx\\interface\\ideas\\wip_idea.dds", True),
+        ("gfx/interface/ideas/sheeps_wip/mig_idea.dds", False),
+        ("gfx/interface/ideas/politics/large_power.dds", False),
+    ],
+    ids=["upper case", "backslashes", "wip folder name", "real art"],
+)
+def test_wip_texture(texture, expected):
+    assert sprite_index.is_wip_texture(texture) is expected
+
+
+def test_wip_index_lists_mod_sprites_on_wip_art(tmp_path):
+    _write_gfx(
+        tmp_path,
+        "w.gfx",
+        'spriteType = {\n\tname = "GFX_idea_todo"\n'
+        '\ttexturefile = "gfx/interface/ideas/WIP_idea.dds"\n}\n'
+        'spriteType = {\n\tname = "GFX_idea_done"\n'
+        '\ttexturefile = "gfx/interface/ideas/done.dds"\n}\n',
+    )
+    assert sprite_index.build_wip_sprite_index(str(tmp_path)) == {"GFX_idea_todo"}
+
+
 def test_gfx_root_is_the_directory_holding_interface(tmp_path):
     assert sprite_index._gfx_root("/opt/hoi4/dlc/dlc01/interface/x.gfx") == (
         "/opt/hoi4/dlc/dlc01"
