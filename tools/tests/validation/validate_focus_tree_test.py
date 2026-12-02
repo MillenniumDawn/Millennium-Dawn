@@ -415,20 +415,38 @@ ICON_TREE = """focus_tree = {
 """
 
 
+def _vanilla(monkeypatch, install=(), manifest=frozenset()):
+    monkeypatch.setattr(V, "_vanilla_gfx_files", lambda: list(install))
+    monkeypatch.setattr(V, "_load_vanilla_sprite_manifest", lambda: manifest)
+
+
+GHOST_MISSING = ["Missing icon sprite 'GFX_ghost' for focus 'TAG_focus_b'"]
+
+
 @pytest.mark.parametrize(
-    "sprites, expected",
+    "sprites, install, manifest, expected",
     [
+        (_sprite_index("GFX_known"), (), frozenset(), GHOST_MISSING),
+        (_sprite_index("GFX_known"), (), frozenset({"GFX_ghost"}), []),
         (
             _sprite_index("GFX_known"),
-            ["Missing icon sprite 'GFX_ghost' for focus 'TAG_focus_b'"],
+            ("/hoi4/interface/goals.gfx",),
+            frozenset({"GFX_ghost"}),
+            GHOST_MISSING,
         ),
-        (frozenset({"GFX_a"}), []),
+        (frozenset({"GFX_a"}), (), _sprite_index("GFX_known", "GFX_ghost"), []),
     ],
-    ids=["missing sprite", "sprite index failed to load"],
+    ids=[
+        "missing sprite",
+        "vanilla sprite from the manifest",
+        "live install ignores the manifest",
+        "sprite index failed to load",
+    ],
 )
-def test_focus_icons(tmp_path, monkeypatch, sprites, expected):
+def test_focus_icons(tmp_path, monkeypatch, sprites, install, manifest, expected):
     _focus_file(tmp_path, ICON_TREE)
     monkeypatch.setattr(V, "build_sprite_index", lambda *a, **kw: sprites)
+    _vanilla(monkeypatch, install, manifest)
     v = _validator(tmp_path, missing_icons=True)
     v.validate_focus_icons()
 
@@ -436,7 +454,8 @@ def test_focus_icons(tmp_path, monkeypatch, sprites, expected):
     assert {i.category for i in v._issues} <= {"missing-focus-icon"}
 
 
-def test_sprite_only_rename_checks_unchanged_focus(tmp_path):
+def test_sprite_only_rename_checks_unchanged_focus(tmp_path, monkeypatch):
+    _vanilla(monkeypatch)
     path = "interface/goals.gfx"
     _focus_file(tmp_path, ICON_TREE.replace("GFX_ghost", "GFX_known"))
     sprites = "\n".join(
@@ -525,6 +544,7 @@ def _problem_and_clean_mod(tmp_path, monkeypatch):
     monkeypatch.setattr(
         V, "build_sprite_index", lambda *a, **kw: _sprite_index("GFX_known")
     )
+    _vanilla(monkeypatch)
     return staged
 
 

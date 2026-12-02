@@ -49,6 +49,7 @@ from validate_events import (
     split_roles,
     war_target_payers,
 )
+from validate_gfx_references import _load_vanilla_sprite_manifest, _vanilla_gfx_files
 from validator_common import BANKRUPTCY_GUARD_RE as _BANKRUPTCY_GUARD_RE
 from validator_common import (
     DEFICIT_GUARD_RE as _DEFICIT_GUARD_RE,
@@ -2656,7 +2657,8 @@ class Validator(BaseValidator):
         A focus icon resolves verbatim to a spriteType named exactly `X` (MD
         uses bare names like `money` as well as `GFX_`-prefixed ones). When no
         such sprite exists in any interface/*.gfx (mod or vanilla) the focus
-        shows a placeholder icon.
+        shows a placeholder icon. Without a HOI4 install (CI), vanilla names
+        come from vanilla_sprites.txt.
         """
         self._log_section("Checking for focuses with missing icons...")
 
@@ -2671,6 +2673,9 @@ class Validator(BaseValidator):
                 "warning",
             )
             return
+        # Folded in after the guard so the manifest can't mask a failed mod load.
+        if not _vanilla_gfx_files():
+            sprites = sprites | _load_vanilla_sprite_manifest()
 
         results = [
             (f"Missing icon sprite '{icon}' for focus '{focus_id}'", rel, line)
