@@ -4,6 +4,7 @@
 import hashlib
 import os
 import sys
+from pathlib import Path
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import disk_cache
@@ -12,6 +13,8 @@ from linting.check_common_mistakes import (
     _init_worker,
     _scan_global_refs,
     check_file,
+    read_equipment_bonus_enum,
+    read_equipment_names,
 )
 from shared_utils import get_root_dir
 from validator_common import BaseValidator, Severity, run_validator_main
@@ -74,6 +77,28 @@ def _check_file_cached(filepath):
     )
 
 
+def _missing_equipment_enum_entries(root, files):
+    enum_path = "common/script_enums.txt"
+    enum_file = Path(root) / enum_path
+    equipment_dir = Path(root) / "common/units/equipment"
+    if not any(p == enum_file or p.parent == equipment_dir for p in map(Path, files)):
+        return []
+    equipment = read_equipment_names(root)
+    if not equipment:
+        return []
+    registered = read_equipment_bonus_enum(root)
+    if registered is None:
+        return [("Missing script_enum_equipment_bonus_type", enum_path, 1)]
+    return [
+        (
+            f"Equipment '{name}' is missing from script_enum_equipment_bonus_type",
+            enum_path,
+            1,
+        )
+        for name in sorted(equipment - registered)
+    ]
+
+
 class Validator(BaseValidator):
     TITLE = "COMMON SCRIPTING MISTAKE VALIDATION"
     STAGED_EXTENSIONS = [".txt"]
@@ -108,7 +133,8 @@ class Validator(BaseValidator):
             focuses, decisions, flags = set(), set(), set()
         else:
             focuses, decisions, flags = _scan_global_refs(self.mod_path)
-        errors, shadowed, warnings = [], [], []
+        errors = _missing_equipment_enum_entries(self.mod_path, files)
+        shadowed, warnings = [], []
         digest = _shared_digest(focuses, decisions, flags)
         for file_errors, file_shadowed, file_warnings in self._pool_map_init(
             _check_file_cached,
