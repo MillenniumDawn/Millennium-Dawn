@@ -74,6 +74,8 @@ add_namespace = ukraine_utility_vehicle_tender_kraz
 add_namespace = ukraine_utility_vehicle_tender_kraz_mrap
 add_namespace = ukraine_strat_bombers_problem
 add_namespace = ukraine_modernize_planes_restore_an_71
+add_namespace = ukraine_develop_light_helicopters
+add_namespace = ukraine_ka25_sale
 add_namespace = UKR_an178_development
 add_namespace = ukraine_sevastopol
 add_namespace = ukraine_gongadze
@@ -16138,11 +16140,16 @@ country_event = {
 		original_tag = UKR
 	}
 
+	immediate = { UKR_quote_t55_reactivation = yes }
+
 	option = {
 		name = ukr_modernize_sov_equipment_t55_procurement_program.2.a
 		log = "[GetDateText]: [This.GetName]: ukr_modernize_sov_equipment_t55_procurement_program.2.a executed"
 
-		ai_chance = { base = 60 }
+		ai_chance = {
+			base = 60
+			modifier = { factor = 0 check_variable = { treasury < UKR_t55_reactivation_company_cost } }
+		}
 
 		trigger = {
 			controls_state = 696 #Kharkiv
@@ -16156,7 +16163,10 @@ country_event = {
 		name = ukr_modernize_sov_equipment_t55_procurement_program.2.b
 		log = "[GetDateText]: [This.GetName]: ukr_modernize_sov_equipment_t55_procurement_program.2.b executed"
 
-		ai_chance = { base = 10 }
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0 check_variable = { treasury < UKR_t55_reactivation_company_cost } }
+		}
 
 		trigger = {
 			controls_state = 696 #Kharkiv
@@ -16196,7 +16206,10 @@ country_event = {
 		name = ukr_modernize_sov_equipment_t55_procurement_program.2.c
 		log = "[GetDateText]: [This.GetName]: ukr_modernize_sov_equipment_t55_procurement_program.2.c executed"
 
-		ai_chance = { base = 30 }
+		ai_chance = {
+			base = 30
+			modifier = { factor = 0 UKR_t55_reactivation_ai_can_wait = yes }
+		}
 
 		if = {
 			limit = { owns_state = 696 controls_state = 696 }
@@ -16223,6 +16236,19 @@ country_event = {
 			clr_country_flag = ukr_modernize_sov_equipment_t55_procurement_program_t55agm_flag
 			clr_country_flag = ukr_modernize_sov_equipment_t55_procurement_program_bmp55_flag
 			clr_country_flag = ukr_modernize_sov_equipment_t55_procurement_program_active_flag
+			clr_country_flag = UKR_t55_reactivation_funding_retry_flag
+		}
+	}
+
+	option = {
+		name = ukr_modernize_sov_equipment_t55_procurement_program.2.d
+		log = "[GetDateText]: [This.GetName]: ukr_modernize_sov_equipment_t55_procurement_program.2.d executed"
+		trigger = { UKR_t55_reactivation_ai_can_wait = yes }
+		ai_chance = { base = 100 }
+
+		hidden_effect = {
+			set_country_flag = UKR_t55_reactivation_funding_retry_flag
+			country_event = { id = ukr_modernize_sov_equipment_t55_procurement_program.2 days = 30 }
 		}
 	}
 }
@@ -16238,21 +16264,29 @@ country_event = {
 		original_tag = UKR
 	}
 
+	immediate = { UKR_quote_t55_reactivation = yes }
+
 	option = {
 		name = ukr_modernize_sov_equipment_t55_procurement_program.3.a
 		log = "[GetDateText]: [This.GetName]: ukr_modernize_sov_equipment_t55_procurement_program.3.a executed"
 
-		ai_chance = { base = 80 }
-
-		trigger = {
-			controls_state = 696
-			check_variable = { ukraine_has_t55_stockpile > 12 }
+		ai_chance = {
+			base = 80
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
 		}
 
+		trigger = { UKR_t55_reactivation_company_available = yes }
+
 		if = {
-			limit = {
-				controls_state = 696
-				check_variable = { ukraine_has_t55_stockpile > 12 }
+			limit = { UKR_t55_reactivation_company_available = yes }
+
+			set_temp_variable = { treasury_change = UKR_t55_reactivation_company_cost }
+			multiply_temp_variable = { treasury_change = -1 }
+			modify_treasury_effect = yes
+			hidden_effect = {
+				set_variable = { UKR_t55_reactivation_batch_days = UKR_t55_reactivation_company_days }
+				clr_country_flag = UKR_t55_reactivation_funding_retry_flag
 			}
 			army_experience = 1
 
@@ -16289,24 +16323,33 @@ country_event = {
 
 			set_country_flag = ukr_modernize_sov_equipment_t55_reactivation_program_company_ongoing_flag
 		}
-		else = { country_event = ukr_modernize_sov_equipment_t55_procurement_program.2 }
+		else_if = {
+			limit = { UKR_t55_reactivation_line_open = yes }
+			country_event = ukr_modernize_sov_equipment_t55_procurement_program.2
+		}
 	}
 
 	option = {
 		name = ukr_modernize_sov_equipment_t55_procurement_program.3.b
 		log = "[GetDateText]: [This.GetName]: ukr_modernize_sov_equipment_t55_procurement_program.3.b executed"
 
-		ai_chance = { base = 20 }
-
-		trigger = {
-			controls_state = 696
-			check_variable = { ukraine_has_t55_stockpile > 39 }
+		ai_chance = {
+			base = 20
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
 		}
 
+		trigger = { UKR_t55_reactivation_battalion_available = yes }
+
 		if = {
-			limit = {
-				controls_state = 696
-				check_variable = { ukraine_has_t55_stockpile > 39 }
+			limit = { UKR_t55_reactivation_battalion_available = yes }
+
+			set_temp_variable = { treasury_change = UKR_t55_reactivation_battalion_cost }
+			multiply_temp_variable = { treasury_change = -1 }
+			modify_treasury_effect = yes
+			hidden_effect = {
+				set_variable = { UKR_t55_reactivation_batch_days = UKR_t55_reactivation_battalion_days }
+				clr_country_flag = UKR_t55_reactivation_funding_retry_flag
 			}
 			army_experience = 4
 
@@ -16343,7 +16386,10 @@ country_event = {
 
 			set_country_flag = ukr_modernize_sov_equipment_t55_reactivation_program_battalion_ongoing_flag
 		}
-		else = { country_event = ukr_modernize_sov_equipment_t55_procurement_program.2 }
+		else_if = {
+			limit = { UKR_t55_reactivation_line_open = yes }
+			country_event = ukr_modernize_sov_equipment_t55_procurement_program.2
+		}
 	}
 
 	option = {
@@ -17079,11 +17125,16 @@ country_event = {
 		original_tag = UKR
 	}
 
+	immediate = { UKR_quote_t62_reactivation = yes }
+
 	option = {
 		name = ukr_modernize_sov_equipment_t62_procurement_program.2.a
 		log = "[GetDateText]: [This.GetName]: ukr_modernize_sov_equipment_t62_procurement_program.2.a executed"
 
-		ai_chance = { base = 60 }
+		ai_chance = {
+			base = 60
+			modifier = { factor = 0 check_variable = { treasury < UKR_t62_reactivation_company_cost } }
+		}
 
 		trigger = {
 			controls_state = 696 #Kharkiv
@@ -17097,7 +17148,10 @@ country_event = {
 		name = ukr_modernize_sov_equipment_t62_procurement_program.2.b
 		log = "[GetDateText]: [This.GetName]: ukr_modernize_sov_equipment_t62_procurement_program.2.b executed"
 
-		ai_chance = { base = 10 }
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0 check_variable = { treasury < UKR_t62_reactivation_company_cost } }
+		}
 
 		trigger = {
 			controls_state = 696 #Kharkiv
@@ -17132,7 +17186,10 @@ country_event = {
 		name = ukr_modernize_sov_equipment_t62_procurement_program.2.c
 		log = "[GetDateText]: [This.GetName]: ukr_modernize_sov_equipment_t62_procurement_program.2.c executed"
 
-		ai_chance = { base = 30 }
+		ai_chance = {
+			base = 30
+			modifier = { factor = 0 UKR_t62_reactivation_ai_can_wait = yes }
+		}
 
 		if = {
 			limit = { owns_state = 696 controls_state = 696 }
@@ -17158,6 +17215,19 @@ country_event = {
 			clr_country_flag = ukr_modernize_sov_equipment_t62_procurement_program_t62ag_flag
 			clr_country_flag = ukr_modernize_sov_equipment_t62_procurement_program_t62agm_flag
 			clr_country_flag = ukr_modernize_sov_equipment_t62_procurement_program_active_flag
+			clr_country_flag = UKR_t62_reactivation_funding_retry_flag
+		}
+	}
+
+	option = {
+		name = ukr_modernize_sov_equipment_t62_procurement_program.2.d
+		log = "[GetDateText]: [This.GetName]: ukr_modernize_sov_equipment_t62_procurement_program.2.d executed"
+		trigger = { UKR_t62_reactivation_ai_can_wait = yes }
+		ai_chance = { base = 100 }
+
+		hidden_effect = {
+			set_country_flag = UKR_t62_reactivation_funding_retry_flag
+			country_event = { id = ukr_modernize_sov_equipment_t62_procurement_program.2 days = 30 }
 		}
 	}
 }
@@ -17173,21 +17243,29 @@ country_event = {
 		original_tag = UKR
 	}
 
+	immediate = { UKR_quote_t62_reactivation = yes }
+
 	option = {
 		name = ukr_modernize_sov_equipment_t62_procurement_program.3.a
 		log = "[GetDateText]: [This.GetName]: ukr_modernize_sov_equipment_t62_procurement_program.3.a executed"
 
-		ai_chance = { base = 80 }
-
-		trigger = {
-			controls_state = 696
-			check_variable = { ukraine_has_t62_stockpile > 12 }
+		ai_chance = {
+			base = 80
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
 		}
 
+		trigger = { UKR_t62_reactivation_company_available = yes }
+
 		if = {
-			limit = {
-				controls_state = 696
-				check_variable = { ukraine_has_t62_stockpile > 12 }
+			limit = { UKR_t62_reactivation_company_available = yes }
+
+			set_temp_variable = { treasury_change = UKR_t62_reactivation_company_cost }
+			multiply_temp_variable = { treasury_change = -1 }
+			modify_treasury_effect = yes
+			hidden_effect = {
+				set_variable = { UKR_t62_reactivation_batch_days = UKR_t62_reactivation_company_days }
+				clr_country_flag = UKR_t62_reactivation_funding_retry_flag
 			}
 			army_experience = 1
 
@@ -17219,24 +17297,33 @@ country_event = {
 
 			set_country_flag = ukr_modernize_sov_equipment_t62_procurement_program_company_ongoing_flag
 		}
-		else = { country_event = ukr_modernize_sov_equipment_t62_procurement_program.2 }
+		else_if = {
+			limit = { UKR_t62_reactivation_line_open = yes }
+			country_event = ukr_modernize_sov_equipment_t62_procurement_program.2
+		}
 	}
 
 	option = {
 		name = ukr_modernize_sov_equipment_t62_procurement_program.3.b
 		log = "[GetDateText]: [This.GetName]: ukr_modernize_sov_equipment_t62_procurement_program.3.b executed"
 
-		ai_chance = { base = 20 }
-
-		trigger = {
-			controls_state = 696
-			check_variable = { ukraine_has_t62_stockpile > 39 }
+		ai_chance = {
+			base = 20
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
 		}
 
+		trigger = { UKR_t62_reactivation_battalion_available = yes }
+
 		if = {
-			limit = {
-				controls_state = 696
-				check_variable = { ukraine_has_t62_stockpile > 39 }
+			limit = { UKR_t62_reactivation_battalion_available = yes }
+
+			set_temp_variable = { treasury_change = UKR_t62_reactivation_battalion_cost }
+			multiply_temp_variable = { treasury_change = -1 }
+			modify_treasury_effect = yes
+			hidden_effect = {
+				set_variable = { UKR_t62_reactivation_batch_days = UKR_t62_reactivation_battalion_days }
+				clr_country_flag = UKR_t62_reactivation_funding_retry_flag
 			}
 			army_experience = 4
 
@@ -17268,7 +17355,10 @@ country_event = {
 
 			set_country_flag = ukr_modernize_sov_equipment_t62_procurement_program_battalion_ongoing_flag
 		}
-		else = { country_event = ukr_modernize_sov_equipment_t62_procurement_program.2 }
+		else_if = {
+			limit = { UKR_t62_reactivation_line_open = yes }
+			country_event = ukr_modernize_sov_equipment_t62_procurement_program.2
+		}
 	}
 
 	option = {
@@ -38428,6 +38518,84 @@ country_event = {
 	}
 }
 
+country_event = {
+	id = ukraine_develop_light_helicopters.9
+	title = ukraine_develop_light_helicopters.9.name
+	desc = ukraine_develop_light_helicopters.9.desc
+	picture = GFX_UKR_Develop_Light_Helicopters_Ka25_Parts_Offer
+	is_triggered_only = yes
+	timeout_days = 30
+
+	option = {
+		name = ukraine_develop_light_helicopters.9.a
+		log = "[GetDateText]: [This.GetName]: ukraine_develop_light_helicopters.9.a executed"
+		trigger = {
+			custom_trigger_tooltip = {
+				tooltip = UKR_storage_ka25_trade_available_tt
+				UKR = {
+					UKR_storage_ka25_bulgaria_can_buy = yes
+					has_country_flag = UKR_storage_ka25_offer_pending_flag
+					check_variable = { UKR_storage_ka25_total > 0 }
+				}
+			}
+		}
+		ai_chance = {
+			base = 8
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		hidden_effect = {
+			set_temp_variable = { treasury_change = -0.08 }
+			modify_treasury_effect = yes
+			UKR = {
+				clr_country_flag = UKR_storage_ka25_offer_pending_flag
+				set_temp_variable = { treasury_change = 0.08 }
+				modify_treasury_effect = yes
+				UKR_storage_consume_ka25_airframes = yes
+				country_event = ukraine_ka25_sale.1
+			}
+		}
+		custom_effect_tooltip = UKR_storage_ka25_image_tt
+		custom_effect_tooltip = UKR_storage_ka25_trade_cost_tt
+		add_timed_idea = { idea = UKR_storage_ka25_donor_parts days = 730 }
+		navy_experience = 3
+	}
+
+	option = {
+		name = ukraine_develop_light_helicopters.9.b
+		log = "[GetDateText]: [This.GetName]: ukraine_develop_light_helicopters.9.b executed"
+		ai_chance = { base = 2 }
+		hidden_effect = {
+			UKR = {
+				clr_country_flag = UKR_storage_ka25_offer_pending_flag
+				UKR_storage_refresh = yes
+				country_event = ukraine_ka25_sale.2
+			}
+		}
+	}
+}
+
+country_event = {
+	id = ukraine_ka25_sale.1
+	title = ukraine_ka25_sale.1.name
+	desc = ukraine_ka25_sale.1.desc
+	picture = GFX_UKR_Develop_Light_Helicopters_Ka25_Parts_Offer
+	is_triggered_only = yes
+	minor_flavor = yes
+
+	option = { name = ukraine_ka25_sale.1.a }
+}
+
+country_event = {
+	id = ukraine_ka25_sale.2
+	title = ukraine_ka25_sale.2.name
+	desc = ukraine_ka25_sale.2.desc
+	picture = GFX_UKR_Develop_Light_Helicopters_Ka25_Parts_Offer
+	is_triggered_only = yes
+	minor_flavor = yes
+
+	option = { name = ukraine_ka25_sale.2.a }
+}
+
 ### Strategic Aviation Events ###
 country_event = {
 	id = ukraine_strat_bombers_problem.1
@@ -41262,19 +41430,19 @@ country_event = {
 		log = "[GetDateText]: [This.GetName]: ukr_modernize_sov_equipment_storage_sale.26.a executed"
 
 		trigger = {
-			date > 2004.01.01
-			country_exists = USA
+			UKR_storage_usa_iraq_route = yes
 			NOT = { has_active_mission = UKR_storage_sale_usa_old_gear }
 			NOT = { has_country_flag = UKR_storage_sale_cooldown_USA_old_gear_flag }
-			country_exists = IRQ
-			IRQ = { NOT = { has_war_with = USA } }
 		}
 
-		USA = { save_event_target_as = ukr_storage_buyer }
-		IRQ = { save_event_target_as = ukr_storage_recipient }
-		set_variable = { UKR_storage_old_gear_recipient = IRQ }
-		set_temp_variable = { ukr_sale_item = 12 }
-		UKR_storage_sale_start = yes
+		if = {
+			limit = { UKR_storage_usa_iraq_route = yes }
+			USA = { save_event_target_as = ukr_storage_buyer }
+			IRQ = { save_event_target_as = ukr_storage_recipient }
+			set_variable = { UKR_storage_old_gear_recipient = IRQ }
+			set_temp_variable = { ukr_sale_item = 12 }
+			UKR_storage_sale_start = yes
+		}
 	}
 
 	option = {
@@ -41282,19 +41450,19 @@ country_event = {
 		log = "[GetDateText]: [This.GetName]: ukr_modernize_sov_equipment_storage_sale.26.b executed"
 
 		trigger = {
-			date > 2003.01.01
-			country_exists = USA
+			UKR_storage_usa_afghan_route = yes
 			NOT = { has_active_mission = UKR_storage_sale_usa_old_gear }
 			NOT = { has_country_flag = UKR_storage_sale_cooldown_USA_old_gear_flag }
-			country_exists = AFG
-			AFG = { NOT = { has_war_with = USA } }
 		}
 
-		USA = { save_event_target_as = ukr_storage_buyer }
-		AFG = { save_event_target_as = ukr_storage_recipient }
-		set_variable = { UKR_storage_old_gear_recipient = AFG }
-		set_temp_variable = { ukr_sale_item = 12 }
-		UKR_storage_sale_start = yes
+		if = {
+			limit = { UKR_storage_usa_afghan_route = yes }
+			USA = { save_event_target_as = ukr_storage_buyer }
+			AFG = { save_event_target_as = ukr_storage_recipient }
+			set_variable = { UKR_storage_old_gear_recipient = AFG }
+			set_temp_variable = { ukr_sale_item = 12 }
+			UKR_storage_sale_start = yes
+		}
 	}
 
 	option = {
@@ -41361,16 +41529,21 @@ country_event = {
 		trigger = {
 			FROM = { UKR_storage_can_sell_brdm1 = yes }
 			check_variable = { UKR_storage_sale_tier_old_gear > 1 }
-			OR = {
-				NOT = { tag = USA }
-				FROM = { UKR_storage_old_gear_recipient_ok = yes }
-			}
+			FROM = { UKR_storage_old_gear_delivery_allowed = yes }
 		}
 
 		FROM = {
 			ROOT = { save_event_target_as = ukr_storage_buyer }
-			UKR_storage_sell_vehicles = yes
-			country_event = ukr_modernize_sov_equipment_storage_sale.14
+			if = {
+				limit = { UKR_storage_old_gear_delivery_allowed = yes }
+				UKR_storage_sell_vehicles = yes
+				country_event = ukr_modernize_sov_equipment_storage_sale.14
+			}
+			else = {
+				set_temp_variable = { ukr_sale_item = 12 }
+				UKR_storage_sale_reopen = yes
+				custom_effect_tooltip = UKR_storage_usa_old_gear_ineligible_tt
+			}
 		}
 	}
 
@@ -41386,16 +41559,21 @@ country_event = {
 				UKR_storage_old_artillery_kept = yes
 			}
 			check_variable = { UKR_storage_sale_tier_old_gear > 1 }
-			OR = {
-				NOT = { tag = USA }
-				FROM = { UKR_storage_old_gear_recipient_ok = yes }
-			}
+			FROM = { UKR_storage_old_gear_delivery_allowed = yes }
 		}
 
 		FROM = {
 			ROOT = { save_event_target_as = ukr_storage_buyer }
-			UKR_storage_sell_artillery = yes
-			country_event = ukr_modernize_sov_equipment_storage_sale.14
+			if = {
+				limit = { UKR_storage_old_gear_delivery_allowed = yes }
+				UKR_storage_sell_artillery = yes
+				country_event = ukr_modernize_sov_equipment_storage_sale.14
+			}
+			else = {
+				set_temp_variable = { ukr_sale_item = 12 }
+				UKR_storage_sale_reopen = yes
+				custom_effect_tooltip = UKR_storage_usa_old_gear_ineligible_tt
+			}
 		}
 	}
 
@@ -41411,16 +41589,21 @@ country_event = {
 				UKR_storage_old_small_arms_kept = yes
 			}
 			check_variable = { UKR_storage_sale_tier_old_gear > 1 }
-			OR = {
-				NOT = { tag = USA }
-				FROM = { UKR_storage_old_gear_recipient_ok = yes }
-			}
+			FROM = { UKR_storage_old_gear_delivery_allowed = yes }
 		}
 
 		FROM = {
 			ROOT = { save_event_target_as = ukr_storage_buyer }
-			UKR_storage_sell_small_arms = yes
-			country_event = ukr_modernize_sov_equipment_storage_sale.14
+			if = {
+				limit = { UKR_storage_old_gear_delivery_allowed = yes }
+				UKR_storage_sell_small_arms = yes
+				country_event = ukr_modernize_sov_equipment_storage_sale.14
+			}
+			else = {
+				set_temp_variable = { ukr_sale_item = 12 }
+				UKR_storage_sale_reopen = yes
+				custom_effect_tooltip = UKR_storage_usa_old_gear_ineligible_tt
+			}
 		}
 	}
 
@@ -41434,14 +41617,23 @@ country_event = {
 			FROM = {
 				UKR_storage_has_old_support_weapons = yes
 				UKR_storage_old_support_weapons_kept = yes
+				UKR_storage_old_gear_delivery_allowed = yes
 			}
 			check_variable = { UKR_storage_sale_tier_old_gear > 1 }
 		}
 
 		FROM = {
 			ROOT = { save_event_target_as = ukr_storage_buyer }
-			UKR_storage_sell_support_weapons = yes
-			country_event = ukr_modernize_sov_equipment_storage_sale.14
+			if = {
+				limit = { UKR_storage_old_gear_delivery_allowed = yes }
+				UKR_storage_sell_support_weapons = yes
+				country_event = ukr_modernize_sov_equipment_storage_sale.14
+			}
+			else = {
+				set_temp_variable = { ukr_sale_item = 12 }
+				UKR_storage_sale_reopen = yes
+				custom_effect_tooltip = UKR_storage_usa_old_gear_ineligible_tt
+			}
 		}
 	}
 
