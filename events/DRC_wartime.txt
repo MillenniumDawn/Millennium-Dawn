@@ -1,0 +1,76 @@
+add_namespace = drc_war
+
+country_event = {
+	id = drc_war.1
+	title = drc_war.1.t
+	desc = drc_war.1.d
+	picture = GFX_african_demonstration
+	is_triggered_only = yes
+
+	immediate = {
+		log = "[GetDateText]: [Root.GetName]: Event drc_war.1"
+		DRC = { clr_country_flag = DRC_ally_request_pending }
+	}
+
+	option = {
+		name = drc_war.1.a
+		log = "[GetDateText]: [Root.GetName]: Event drc_war.1 option drc_war.1.a"
+		trigger = {
+			country_exists = DRC
+			NOT = { has_war_with = DRC }
+			custom_trigger_tooltip = {
+				tooltip = DRC_treasury_at_least_0_5_tt
+				check_variable = { treasury > 0.49 }
+			}
+		}
+		ai_chance = {
+			base = 65
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 has_war = yes }
+		}
+		set_temp_variable = { treasury_change = -0.5 }
+		modify_treasury_effect = yes
+		DRC = {
+			set_temp_variable = { debt_change = 0.75 }
+			modify_debt_effect = yes
+			add_equipment_to_stockpile = { type = infantry_weapons_1 amount = 2000 producer = ROOT }
+			add_equipment_to_stockpile = { type = cnc_equipment_1 amount = 200 producer = ROOT }
+			add_equipment_to_stockpile = { type = util_vehicle_1 amount = 100 producer = ROOT }
+			add_timed_idea = { idea = DRC_allied_mission days = 365 }
+			army_experience = 10
+			country_event = { id = drc_war.2 days = 1 }
+		}
+	}
+
+	option = {
+		name = drc_war.1.b
+		ai_chance = { base = 35 }
+		log = "[GetDateText]: [Root.GetName]: Event drc_war.1 option drc_war.1.b"
+		if = {
+			limit = { country_exists = DRC }
+			DRC = {
+				country_event = { id = drc_war.3 days = 1 }
+			}
+		}
+	}
+}
+
+country_event = {
+	id = drc_war.2
+	title = drc_war.2.t
+	desc = drc_war.2.d
+	picture = GFX_african_demonstration
+	is_triggered_only = yes
+
+	option = { name = drc_war.2.a }
+}
+
+country_event = {
+	id = drc_war.3
+	title = drc_war.3.t
+	desc = drc_war.3.d
+	picture = GFX_african_demonstration
+	is_triggered_only = yes
+
+	option = { name = drc_war.3.a }
+}
