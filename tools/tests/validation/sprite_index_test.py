@@ -86,9 +86,35 @@ def test_vanilla_names_join_the_index_when_included(tmp_path, monkeypatch):
 
 
 def test_name_index_does_not_fold_in_the_vanilla_manifest(tmp_path):
-    # The icon checks the manifest fed are opt-in and kept out of CI.
+    # The manifest fold lives in build_icon_sprite_index, after its load guard.
     assert _load_vanilla_sprite_manifest()
     assert not sprite_index.build_sprite_index(str(tmp_path), include_vanilla=True)
+
+
+_FILLER = frozenset(f"GFX_filler_{i}" for i in range(1000))
+
+
+@pytest.mark.parametrize(
+    "mod, install, manifest, expected",
+    [
+        (_FILLER, (), {"GFX_van"}, _FILLER | {"GFX_van"}),
+        (_FILLER, ("/hoi4/interface/a.gfx",), {"GFX_van"}, _FILLER),
+        # A large manifest must not hide a failed mod load.
+        (frozenset({"GFX_one"}), (), _FILLER, frozenset()),
+    ],
+    ids=[
+        "manifest without an install",
+        "live install ignores the manifest",
+        "sprite definitions did not load",
+    ],
+)
+def test_icon_sprite_index(tmp_path, monkeypatch, mod, install, manifest, expected):
+    monkeypatch.setattr(sprite_index, "build_sprite_index", lambda *a, **k: mod)
+    monkeypatch.setattr(sprite_index, "_vanilla_gfx_files", lambda: list(install))
+    monkeypatch.setattr(
+        sprite_index, "_load_vanilla_sprite_manifest", lambda: frozenset(manifest)
+    )
+    assert sprite_index.build_icon_sprite_index(str(tmp_path)) == expected
 
 
 def test_mod_texture_overrides_a_vanilla_sprite_of_the_same_name(tmp_path, monkeypatch):

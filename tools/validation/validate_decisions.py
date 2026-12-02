@@ -63,7 +63,7 @@ from shared_utils import (
 )
 from sprite_index import (
     SpriteSizeIndex,
-    build_sprite_index,
+    build_icon_sprite_index,
     build_sprite_size_index,
     build_wip_sprite_index,
 )
@@ -78,7 +78,6 @@ from validate_events import (
     load_event_payments,
     unneeded_treasury_reason,
 )
-from validate_gfx_references import _load_vanilla_sprite_manifest, _vanilla_gfx_files
 from validate_localisation import _iter_loc_values
 from validate_party_loc import HOOK_PATH as PARTY_HOOK_PATH
 from validate_party_loc import LOC_PATH as PARTY_LOC_PATH
@@ -4607,21 +4606,12 @@ class Validator(BaseValidator):
         """
         self._log_section("Checking for decisions with missing icons...")
 
-        # Built sequentially (no pool_map): a sub-second scan that can't be left
-        # empty by a 'spawn' pool worker that fails to start. An empty index
-        # would otherwise flag every icon as missing.
-        sprites = build_sprite_index(self.mod_path, gfx_only=False)
-        if len(sprites) < 1000:
+        sprites = build_icon_sprite_index(self.mod_path)
+        if not sprites:
             self.log(
-                f"  Only {len(sprites)} GFX sprites loaded — sprite definitions "
-                "did not load; skipping the icon check",
-                "warning",
+                "  Sprite definitions did not load; skipping the icon check", "warning"
             )
             return
-        # Folded in after the guard so the manifest can't mask a failed mod load.
-        if not _vanilla_gfx_files():
-            sprites = sprites | _load_vanilla_sprite_manifest()
-
         wip = build_wip_sprite_index(self.mod_path)
 
         files = self._collect_files(["common/decisions/**/*.txt"], ignore_staged=True)

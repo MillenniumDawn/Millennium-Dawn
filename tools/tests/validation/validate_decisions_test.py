@@ -2965,7 +2965,7 @@ def test_icon_with_a_missing_texture_is_a_warning_at_its_line(tmp_path, monkeypa
 
 
 def test_icon_checks_skip_themselves_without_a_sprite_index(tmp_path, monkeypatch):
-    monkeypatch.setattr(V, "build_sprite_index", lambda *a, **k: {"GFX_one": "x"})
+    monkeypatch.setattr(V, "build_icon_sprite_index", lambda *a, **k: frozenset())
     monkeypatch.setattr(
         V, "build_sprite_size_index", lambda *a, **k: SpriteSizeIndex({})
     )
@@ -2983,38 +2983,19 @@ _POLITICS = frozenset({"GFX_decision_politics"})
 
 
 @pytest.mark.parametrize(
-    "sprites, install, manifest, wip, reported",
+    "sprites, wip, reported",
     [
-        (_FILLER, (), frozenset(), frozenset(), "no sprite"),
-        (_FILLER, (), _POLITICS, frozenset(), None),
-        (
-            _FILLER,
-            ("/hoi4/interface/decisions.gfx",),
-            _POLITICS,
-            frozenset(),
-            "no sprite",
-        ),
-        (frozenset({"GFX_one"}), (), _FILLER, frozenset(), None),
-        (_FILLER | _POLITICS, (), frozenset(), _POLITICS, "is a WIP icon"),
+        (_FILLER, frozenset(), "no sprite"),
+        (_FILLER | _POLITICS, frozenset(), None),
+        (_FILLER | _POLITICS, _POLITICS, "is a WIP icon"),
         # Only the sprite the engine renders counts: `politics` itself wins here.
-        (_FILLER | _POLITICS | {"politics"}, (), frozenset(), _POLITICS, None),
+        (_FILLER | _POLITICS | {"politics"}, _POLITICS, None),
     ],
-    ids=[
-        "missing sprite",
-        "vanilla sprite from the manifest",
-        "live install ignores the manifest",
-        "sprite index failed to load",
-        "WIP art",
-        "WIP sprite not rendered",
-    ],
+    ids=["missing sprite", "defined sprite", "WIP art", "WIP sprite not rendered"],
 )
-def test_missing_icons_read_the_manifest_without_an_install(
-    tmp_path, monkeypatch, sprites, install, manifest, wip, reported
-):
-    monkeypatch.setattr(V, "build_sprite_index", lambda *a, **k: sprites)
+def test_missing_and_wip_decision_icons(tmp_path, monkeypatch, sprites, wip, reported):
+    monkeypatch.setattr(V, "build_icon_sprite_index", lambda *a, **k: sprites)
     monkeypatch.setattr(V, "build_wip_sprite_index", lambda *a, **k: wip)
-    monkeypatch.setattr(V, "_vanilla_gfx_files", lambda: list(install))
-    monkeypatch.setattr(V, "_load_vanilla_sprite_manifest", lambda: manifest)
     validator = _mod(
         tmp_path,
         {

@@ -20,6 +20,7 @@ from image_size import read_image_size
 from shared_utils import extract_block_from_text, list_files
 from validate_gfx_references import (
     _GFX_SPRITE_TYPES,
+    _load_vanilla_sprite_manifest,
     _load_vanilla_sprite_sizes,
     _strip_comments,
     _vanilla_gfx_files,
@@ -100,6 +101,23 @@ def build_sprite_index(
     if gfx_only:
         names = {n for n in names if n.startswith("GFX_")}
     return frozenset(names)
+
+
+def build_icon_sprite_index(mod_path: str) -> frozenset:
+    """Return every sprite name an icon can resolve to, mod and vanilla.
+
+    Vanilla names come from a live install, else from vanilla_sprites.txt (CI).
+    Returns an empty set when the sprite definitions did not load, so the
+    caller skips its check instead of flagging every icon. The manifest is
+    added after that test so it cannot mask a failed load. Built sequentially:
+    a 'spawn' pool worker that fails to start could leave the index empty.
+    """
+    sprites = build_sprite_index(mod_path, gfx_only=False)
+    if len(sprites) < 1000:
+        return frozenset()
+    if not _vanilla_gfx_files():
+        sprites = sprites | _load_vanilla_sprite_manifest()
+    return sprites
 
 
 def _gfx_root(filepath: str) -> str:

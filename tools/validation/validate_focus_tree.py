@@ -36,7 +36,7 @@ from shared_utils import (
     word_start_re,
 )
 from shared_utils import extract_block_from_text as _extract_block
-from sprite_index import build_sprite_index, build_wip_sprite_index
+from sprite_index import build_icon_sprite_index, build_wip_sprite_index
 from validate_events import (
     CostLookups,
     EventPayments,
@@ -49,7 +49,6 @@ from validate_events import (
     split_roles,
     war_target_payers,
 )
-from validate_gfx_references import _load_vanilla_sprite_manifest, _vanilla_gfx_files
 from validator_common import BANKRUPTCY_GUARD_RE as _BANKRUPTCY_GUARD_RE
 from validator_common import (
     DEFICIT_GUARD_RE as _DEFICIT_GUARD_RE,
@@ -2663,21 +2662,12 @@ class Validator(BaseValidator):
         """
         self._log_section("Checking for focuses with missing icons...")
 
-        # Built sequentially (no pool_map): a sub-second scan that can't be left
-        # empty by a 'spawn' pool worker that fails to start. An empty index
-        # would otherwise flag every focus icon as missing.
-        sprites = build_sprite_index(self.mod_path, gfx_only=False)
-        if len(sprites) < 1000:
+        sprites = build_icon_sprite_index(self.mod_path)
+        if not sprites:
             self.log(
-                f"  Only {len(sprites)} GFX sprites loaded — sprite definitions "
-                "did not load; skipping the icon check",
-                "warning",
+                "  Sprite definitions did not load; skipping the icon check", "warning"
             )
             return
-        # Folded in after the guard so the manifest can't mask a failed mod load.
-        if not _vanilla_gfx_files():
-            sprites = sprites | _load_vanilla_sprite_manifest()
-
         wip = build_wip_sprite_index(self.mod_path)
 
         results = []
