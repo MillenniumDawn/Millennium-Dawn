@@ -36,7 +36,7 @@ from shared_utils import (
     word_start_re,
 )
 from shared_utils import extract_block_from_text as _extract_block
-from sprite_index import build_sprite_index
+from sprite_index import build_icon_sprite_index, build_wip_sprite_index
 from validate_events import (
     CostLookups,
     EventPayments,
@@ -101,14 +101,7 @@ def _fmt_codes(codes: List[str]) -> str:
 # focus ID extraction
 _FOCUS_ID_RE = word_start_re("focus", r"\s*=\s*\{")
 
-# focus icon: `icon = X` or `icon = "GFX X"`. The value resolves verbatim to a
-# spriteType of that exact name (MD uses bare names like `money` as well as
-# GFX_-prefixed ones), so it is checked against the full sprite-name index.
-# Quoted values are captured whole, including embedded/trailing spaces, because
-# the engine matches the sprite name verbatim (a quoted value with a space is a
-# real, distinct sprite name, not two tokens).
 _FOCUS_BLOCK_START = re.compile(r"\b(?:focus|shared_focus|joint_focus)\s*=\s*\{")
-_ICON_LINE_RE = word_start_re("icon", r'\s*=\s*(?:"([^"]*)"|([^\s{}]+))')
 _RELATIVE_POSITION_RE = word_start_re("relative_position_id", r"\s*=\s*(\S+)")
 
 # prerequisite blocks: prerequisite = { focus = A  focus = B }
@@ -1094,7 +1087,7 @@ class _FocusFile:
         return self._cached("focus_tree.parse", _parse_focus_text)
 
     def icons(self) -> List[Tuple[str, str, str, int]]:
-        return self._cached("focus_tree.icons", _scan_focus_icons)
+        return self._cached("focus_tree.icons.v2", _scan_focus_icons)
 
     def relative_positions(self) -> List[Tuple[str, Optional[str], str, int]]:
         return self._cached("focus_tree.relative_positions", _scan_relative_positions)
@@ -1153,20 +1146,27 @@ class _FocusFile:
 
 
 def _scan_focus_icons(source: _FocusFile) -> List[Tuple[str, str, str, int]]:
-    """Return (focus_id, icon, filepath, line) for each focus.
+    """Return (focus_id, icon, filepath, line) for each sprite a focus names.
 
-    Takes the first `icon =` inside each focus/shared_focus/joint_focus block.
-    Focuses that omit `icon` (or use a dynamic `[...]` value) are skipped.
+    Reads the focus's own `icon` statements. `icon = X` (or a quoted name,
+    spaces and all) names one sprite. The block form names one per key:
+    `icon = { X = { <trigger> } Y = yes }`. Dynamic `[...]` names are skipped.
     """
     out: List[Tuple[str, str, str, int]] = []
     for focus_id, body, _, _, line in source.blocks:
         if focus_id is None:
             continue
-        icm = _ICON_LINE_RE.search(body)
-        if icm:
-            icon = icm.group(1) if icm.group(1) is not None else icm.group(2)
-            if "[" not in icon and "]" not in icon:
-                out.append((focus_id, icon, source.filepath, line))
+        for key, scalar, block in iter_statements(body):
+            if key != "icon":
+                continue
+            names = (
+                [scalar] if block is None else [k for k, _, _ in iter_statements(block)]
+            )
+            out.extend(
+                (focus_id, name, source.filepath, line)
+                for name in names
+                if "[" not in name and "]" not in name
+            )
     return out
 
 
@@ -2651,38 +2651,40 @@ class Validator(BaseValidator):
     # -----------------------------------------------------------------------
 
     def validate_focus_icons(self):
-        """Flag focuses whose `icon = X` sprite is not defined.
+        """Flag focuses whose `icon = X` sprite is not defined, or is WIP art.
 
         A focus icon resolves verbatim to a spriteType named exactly `X` (MD
         uses bare names like `money` as well as `GFX_`-prefixed ones). When no
         such sprite exists in any interface/*.gfx (mod or vanilla) the focus
-        shows a placeholder icon.
+        shows a placeholder icon. Without a HOI4 install (CI), vanilla names
+        come from vanilla_sprites.txt. A sprite drawn from WIP stand-in art
+        loads, but is still pending a real icon.
         """
         self._log_section("Checking for focuses with missing icons...")
 
-        # Built sequentially (no pool_map): a sub-second scan that can't be left
-        # empty by a 'spawn' pool worker that fails to start. An empty index
-        # would otherwise flag every focus icon as missing.
-        sprites = build_sprite_index(self.mod_path, gfx_only=False)
-        if len(sprites) < 1000:
+        sprites = build_icon_sprite_index(self.mod_path)
+        if not sprites:
             self.log(
-                f"  Only {len(sprites)} GFX sprites loaded — sprite definitions "
-                "did not load; skipping the icon check",
-                "warning",
+                "  Sprite definitions did not load; skipping the icon check", "warning"
             )
             return
+        wip = build_wip_sprite_index(self.mod_path)
 
-        results = [
-            (f"Missing icon sprite '{icon}' for focus '{focus_id}'", rel, line)
-            for rel, icons in self._reportable_results("icons")
-            for focus_id, icon, _fp, line in icons
-            if icon not in sprites
-        ]
+        results = []
+        for rel, icons in self._reportable_results("icons"):
+            for focus_id, icon, _fp, line in icons:
+                if icon not in sprites:
+                    message = f"Missing icon sprite '{icon}' for focus '{focus_id}'"
+                elif icon in wip:
+                    message = f"WIP icon '{icon}' for focus '{focus_id}', pending art"
+                else:
+                    continue
+                results.append((message, rel, line))
 
         self._report(
             results,
             "No missing focus icons found",
-            "Focuses with missing icons (icon sprite not defined in interface/*.gfx):",
+            "Focuses with missing or WIP icons:",
             Severity.WARNING,
             category="missing-focus-icon",
         )
