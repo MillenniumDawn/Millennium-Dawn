@@ -178,6 +178,51 @@ def test_events_history_and_music_trees_are_scanned(tmp_path):
     ]
 
 
+@pytest.mark.parametrize("stage_enum", [True, False])
+def test_equipment_enum_covers_definitions_and_clones(tmp_path, stage_enum):
+    definitions = _write(
+        tmp_path,
+        "common/units/equipment/models.txt",
+        "equipments = { frame = {} frame_1 = { upgrades = {} } }\n"
+        "duplicate_archetypes = { copy = { archetype = frame } }\n"
+        "search_filters = { values = { frame } }\n",
+    )
+    enum_path = "common/script_enums.txt"
+    enum = _write(
+        tmp_path,
+        enum_path,
+        "script_enum_equipment_bonus_type = { frame copy # frame_1 copy_1\n}\n"
+        "other_enum = { frame_1 copy_1 }\n",
+    )
+
+    def run():
+        validator = common_mistakes.Validator(
+            str(tmp_path), workers=1, staged_only=True
+        )
+        validator.staged_files = [
+            (enum if stage_enum else definitions).relative_to(tmp_path).as_posix()
+        ]
+        validator.run_validations()
+        return _findings(validator)
+
+    assert run() == [
+        (
+            enum_path,
+            1,
+            f"Equipment '{name}' is missing from script_enum_equipment_bonus_type",
+        )
+        for name in ("copy_1", "frame_1")
+    ]
+    _write(tmp_path, enum_path, "other_enum = { frame }\n")
+    assert run() == [(enum_path, 1, "Missing script_enum_equipment_bonus_type")]
+    _write(
+        tmp_path,
+        enum_path,
+        "script_enum_equipment_bonus_type = { frame copy frame_1 copy_1 }\n",
+    )
+    assert run() == []
+
+
 def test_clean_script_reports_nothing(tmp_path):
     _write(
         tmp_path,

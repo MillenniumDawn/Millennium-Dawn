@@ -319,3 +319,30 @@ def test_cli_writes_expected_outputs(tmp_path, monkeypatch, path, expected):
         line.rstrip("\n").split("=", 1) for line in output.read_text().splitlines()
     )
     assert {key: values[key] for key in expected} == expected
+
+
+@pytest.mark.parametrize(
+    "path",
+    (
+        "common/ai_equipment/example.txt",
+        "common/ai_templates/example.txt",
+        "common/ai_strategy/example.txt",
+        "common/ai_strategy_plans/example.txt",
+    ),
+)
+def test_ai_role_producer_and_consumer_changes_select_roles(path):
+    groups = change_groups.classify([path])
+    selected = {name for name in change_groups.GROUP_PATTERNS if groups[name]}
+    assert any(
+        spec.name == "ai-roles"
+        for spec in run_validator_batch.selected_specs("targeted-a", selected)
+    )
+
+
+def test_unrelated_change_does_not_select_ai_roles():
+    groups = change_groups.classify(["events/example.txt"])
+    selected = {name for name in change_groups.GROUP_PATTERNS if groups[name]}
+    assert not any(
+        spec.name == "ai-roles"
+        for spec in run_validator_batch.selected_specs("targeted-a", selected)
+    )
