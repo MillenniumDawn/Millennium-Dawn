@@ -2302,7 +2302,7 @@ focus_tree = {
 				gdp_debt_ratio_higher_50 = yes
 			}
 			modifier = {
-				factor = 0
+				factor = 3
 				has_active_mission = bankruptcy_incoming_collapse
 			}
 		}
@@ -2320,7 +2320,7 @@ focus_tree = {
 
 		prerequisite = { focus = GENERIC_autarky }
 
-		search_filters = { FOCUS_FILTER_RESOURCE }
+		search_filters = { FOCUS_FILTER_RESOURCE FOCUS_FILTER_EXPENDITURE }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetName]: Focus GENERIC_productivity_measures"
@@ -2335,6 +2335,11 @@ focus_tree = {
 			modifier = {
 				factor = 3
 				check_variable = { overall_productivity < 1000 }
+			}
+			modifier = {
+				factor = 0.1
+				ai_is_fiscally_stressed = yes
+				check_expr = { value = gdp_total multiply = 0.03 greater_than = treasury }
 			}
 			modifier = {
 				factor = 0
@@ -2670,7 +2675,17 @@ focus_tree = {
 			}
 		}
 
-		ai_will_do = { base = 1 }
+		ai_will_do = {
+			base = 1
+			modifier = {
+				factor = 10
+				check_variable = { debt_service_share > 0.30 }
+			}
+			modifier = {
+				factor = 0.25
+				NOT = { check_variable = { debt > 0 } }
+			}
+		}
 	}
 
 	focus = {
@@ -2965,7 +2980,7 @@ focus_tree = {
 		prerequisite = { focus = GENERIC_ease_of_business_reforms }
 		prerequisite = { focus = GENERIC_light_industry_investments }
 
-		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_WAR_SUPPORT }
+		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_WAR_SUPPORT FOCUS_FILTER_EXPENDITURE }
 
 		available = {
 			if = { limit = { is_ai = no }
@@ -2992,6 +3007,10 @@ focus_tree = {
 
 		ai_will_do = {
 			base = 3
+			modifier = {
+				factor = 0.1
+				ai_should_delay_civilian_factory_focus = yes
+			}
 			modifier = {
 				factor = 0
 				interest_rate_lower_than_15 = no
@@ -3090,7 +3109,7 @@ focus_tree = {
 
 		cost = 10
 
-		search_filters = { FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_EXPENDITURE }
 
 		available = {
 			if = { limit = { is_ai = no }
@@ -3118,6 +3137,10 @@ focus_tree = {
 
 		ai_will_do = {
 			base = 25
+			modifier = {
+				factor = 0.1
+				ai_should_delay_civilian_factory_focus = yes
+			}
 			modifier = {
 				factor = 0
 				interest_rate_lower_than_15 = no
@@ -4335,8 +4358,7 @@ focus_tree = {
 			base = 1
 			modifier = {
 				factor = 2
-				has_variable = literacy_rate
-				check_variable = { literacy_rate < 0.7 }
+				literacy_below_70 = yes
 			}
 		}
 	}
@@ -4355,7 +4377,14 @@ focus_tree = {
 
 		search_filters = { FOCUS_FILTER_RESEARCH }
 
-		available = { gdp_total_greater_than_135 = yes }
+		available = {
+			OR = {
+				gdp_total_greater_than_135 = yes
+				literacy_below_70 = yes
+			}
+		}
+
+		continue_if_invalid = yes
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetName]: Focus GENERIC_assure_access_to_education"
@@ -4373,8 +4402,7 @@ focus_tree = {
 			base = 1
 			modifier = {
 				factor = 2
-				has_variable = literacy_rate
-				check_variable = { literacy_rate < 0.7 }
+				literacy_below_70 = yes
 			}
 		}
 	}
