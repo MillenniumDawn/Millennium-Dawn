@@ -3458,6 +3458,8 @@ def test_remove_direct_available_preserves_nested_content_and_inline_comments():
     ambiguous = prefix + "available={a=yes} available={b=yes}\n" + suffix
     assert V._remove_available_block_for_token(ambiguous, "dec") is None
     assert V._remove_available_block_for_token(content + "\n" + content, "dec") is None
+    same_name = "dec={available={outer=yes} dec={available={inner=yes}}}"
+    assert V._remove_available_block_for_token(same_name, "dec") is None
 
 
 def test_factory_token_matches_noncanonical_header_spacing():

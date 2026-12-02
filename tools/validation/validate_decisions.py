@@ -1925,7 +1925,6 @@ def _remove_available_block_for_token(content: str, token: str):
     for root, opening, closing in iter_direct_child_blocks(masked, _NAMED_BLOCK_RE):
         if root.group(1) == token:
             decisions.append((opening + 1, closing))
-            continue
         start = opening + 1
         for child, left, right in iter_direct_child_blocks(
             masked[start:closing], _NAMED_BLOCK_RE
