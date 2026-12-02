@@ -1758,7 +1758,10 @@ def _scan_focus_file(
     }
 
 
-def _reachable_prerequisites(groups_by_id: Dict[str, List[List[str]]]) -> Set[str]:
+def _reachable_prerequisites(
+    groups_by_id: Dict[str, List[List[str]]],
+    witnesses: Dict[str, List[str]] | None = None,
+) -> Set[str]:
     """Find structural roots and their dependents: AND of blocks, OR within each."""
     waiting: Dict[str, List[Tuple[str, int]]] = defaultdict(list)
     outstanding = {}
@@ -1775,16 +1778,61 @@ def _reachable_prerequisites(groups_by_id: Dict[str, List[List[str]]]) -> Set[st
     satisfied: Set[Tuple[str, int]] = set()
     reachable = set(pending)
     while pending:
-        for requirement in waiting.pop(pending.pop(), ()):
+        completed = pending.pop()
+        for requirement in waiting.pop(completed, ()):
             if requirement in satisfied:
                 continue
             satisfied.add(requirement)
             fid, _ = requirement
+            if witnesses is not None:
+                witnesses.setdefault(fid, []).append(completed)
             outstanding[fid] -= 1
             if outstanding[fid] == 0:
                 reachable.add(fid)
                 pending.append(fid)
     return reachable
+
+
+def _has_compatible_cycle_path(
+    groups: Dict[str, List[List[str]]],
+    exclusions: Dict[str, List[str]],
+    cycle: FrozenSet[str],
+) -> bool:
+    """Certify one ordering without attempting to solve all branch choices."""
+
+    def has_witness(choices: Dict[str, List[List[str]]]) -> bool:
+        witnesses: Dict[str, List[str]] = {}
+        if not cycle <= _reachable_prerequisites(choices, witnesses):
+            return False
+
+        # Take only the alternatives actually used, including their prerequisites.
+        proof = {}
+        pending = list(cycle)
+        while pending:
+            fid = pending.pop()
+            if fid in proof:
+                continue
+            prerequisites = witnesses.get(fid, [])
+            proof[fid] = [[parent] for parent in prerequisites]
+            pending.extend(prerequisites)
+
+        # If X excludes completed Y, X must occur before Y when both are used.
+        # This is directional: a one-way declaration does not block both orders.
+        for fid in proof:
+            for other in exclusions.get(fid, ()):
+                if other != fid and other in proof:
+                    proof[other].append([fid])
+        return len(_reachable_prerequisites(proof)) == len(proof)
+
+    # Prefer routes that avoid the cycle members' blockers. If that removes a
+    # legitimate ordering, try the full graph. Neither pass searches all routes:
+    # without a compatible witness, keep the conservative hard diagnostic.
+    blockers = {other for fid in cycle for other in exclusions.get(fid, ())} - cycle
+    if blockers & groups.keys():
+        preferred = {fid: reqs for fid, reqs in groups.items() if fid not in blockers}
+        if has_witness(preferred):
+            return True
+    return has_witness(groups)
 
 
 # (all_focuses, focus_info): see Validator._build_focus_registry.
@@ -2623,17 +2671,29 @@ class Validator(BaseValidator):
                     # Use the same closure as geometry: importing a shared root
                     # also brings in its eligible shared/joint descendants.
                     focuses, _ = focus_geometry._assemble(tree, *shared_index)
-                    contexts.append(
-                        {
-                            focus["id"]: [g for g in focus["prerequisites"] if g]
-                            for focus in focuses
-                        }
-                    )
+                    groups = {
+                        focus["id"]: [g for g in focus["prerequisites"] if g]
+                        for focus in focuses
+                    }
+                    exclusions = {
+                        focus["id"]: focus["mutually_exclusive"]
+                        for focus in focuses
+                        if focus["mutually_exclusive"]
+                    }
+                    contexts.append((groups, exclusions))
             return contexts
 
         @cache
         def reachable_in_tree(index):
-            return _reachable_prerequisites(tree_contexts()[index])
+            return _reachable_prerequisites(tree_contexts()[index][0])
+
+        def has_escape(index, cycle_key):
+            if not cycle_key <= reachable_in_tree(index):
+                return False
+            groups, exclusions = tree_contexts()[index]
+            return not exclusions or _has_compatible_cycle_path(
+                groups, exclusions, cycle_key
+            )
 
         # Iterative white/gray/black DFS with an explicit work stack: prerequisite
         # chains can run 1000+ deep, so a recursive DFS would blow the Python
@@ -2657,10 +2717,10 @@ class Validator(BaseValidator):
             line, fp = node_info[cycle[0]]
             contexts = [
                 i
-                for i, groups in enumerate(tree_contexts())
+                for i, (groups, _) in enumerate(tree_contexts())
                 if cycle_key <= groups.keys()
             ]
-            if contexts and all(cycle_key <= reachable_in_tree(i) for i in contexts):
+            if contexts and all(has_escape(i, cycle_key) for i in contexts):
                 bucket = advisory
                 label = "Escapable prerequisite cycle (OR alternative)"
             else:
