@@ -286,9 +286,26 @@ focus_tree = {
 				clamp_variable = { var = protest_strength min = 0 max = 100 }
 				update_protest_dirty_var = yes
 			}
+			if = {
+				limit = { has_active_mission = MD_incoming_protest_movement }
+				add_days_mission_timeout = { mission = MD_incoming_protest_movement days = 60 }
+			}
+			else_if = {
+				limit = { has_active_mission = MD_incoming_revolt }
+				add_days_mission_timeout = { mission = MD_incoming_revolt days = 60 }
+			}
 		}
 
-		ai_will_do = { base = 1 }
+		ai_will_do = {
+			base = 1
+			modifier = {
+				factor = 5
+				OR = {
+					has_active_mission = MD_incoming_protest_movement
+					has_active_mission = MD_incoming_revolt
+				}
+			}
+		}
 	}
 
 	focus = {
@@ -305,6 +322,10 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetName]: Focus GENERIC_judicial_oversight"
+			if = {
+				limit = { has_idea = corruption_reform_resistance }
+				remove_ideas = corruption_reform_resistance
+			}
 			decrease_corruption = yes
 			grant_reform_mandate = yes
 		}
@@ -347,11 +368,17 @@ focus_tree = {
 			if = {
 				limit = { has_idea = intelligence_community }
 				custom_effect_tooltip = if_intelligence_community_opinion_at_least_enthusiastic_tt
-				effect_tooltip = { add_political_power = 25 }
+				custom_effect_tooltip = GENERIC_signals_research_tt
 				hidden_effect = {
 					if = {
 						limit = { check_variable = { intelligence_community_opinion > 74.99 } }
-						add_political_power = 25
+						add_tech_bonus = {
+							name = GENERIC_signals_research
+							uses = 1
+							bonus = 0.5
+							category = CAT_encryption
+							category = CAT_decryption
+						}
 					}
 				}
 			}
@@ -523,14 +550,22 @@ focus_tree = {
 
 		prerequisite = { focus = GENERIC_cyber_warfare_program }
 
-		search_filters = { FOCUS_FILTER_ARMY_XP FOCUS_FILTER_INTERNAL_FACTION }
+		search_filters = { FOCUS_FILTER_RESEARCH FOCUS_FILTER_INTERNAL_FACTION }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetName]: Focus GENERIC_special_operations_command"
-			army_experience = 25
-			add_mastery = {
-				amount = 35
-				folder = special_forces
+			add_tech_bonus = {
+				name = GENERIC_special_operations_command
+				uses = 1
+				bonus = 0.5
+				category = CAT_special_forces_equipment
+			}
+			if = {
+				limit = { has_doctrine = special_forces_mixed }
+				add_mastery = { amount = 35 folder = special_forces }
+			}
+			else = {
+				army_experience = 25
 			}
 			set_temp_variable = { temp_opinion = 5 }
 			change_the_military_opinion = yes
@@ -1418,24 +1453,27 @@ focus_tree = {
 			change_chaebols_opinion = yes
 			change_wall_street_opinion = yes
 			if = {
-				limit = { has_idea = industrial_conglomerates }
-				custom_effect_tooltip = if_industrial_conglomerates_opinion_at_least_enthusiastic_tt
-				effect_tooltip = { add_political_power = 25 }
+				limit = { OR = { has_idea = industrial_conglomerates has_idea = small_medium_business_owners } }
+				custom_effect_tooltip = GENERIC_export_orders_tt
 				hidden_effect = {
 					if = {
-						limit = { check_variable = { industrial_conglomerates_opinion > 74.99 } }
-						add_political_power = 25
-					}
-				}
-			}
-			else_if = {
-				limit = { has_idea = small_medium_business_owners }
-				custom_effect_tooltip = if_small_medium_business_owners_opinion_at_least_enthusiastic_tt
-				effect_tooltip = { add_political_power = 25 }
-				hidden_effect = {
-					if = {
-						limit = { check_variable = { small_medium_business_owners_opinion > 74.99 } }
-						add_political_power = 25
+						limit = {
+							OR = {
+								AND = {
+									has_idea = industrial_conglomerates
+									check_variable = { industrial_conglomerates_opinion > 74.99 }
+								}
+								AND = {
+									has_idea = small_medium_business_owners
+									check_variable = { small_medium_business_owners_opinion > 74.99 }
+								}
+							}
+							any_neighbor_country = {
+								NOT = { has_war_with = ROOT }
+								has_opinion = { target = ROOT value > -50 }
+							}
+						}
+						country_event = generic.9
 					}
 				}
 			}
@@ -2614,7 +2652,18 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetName]: Focus GENERIC_fiscal_consolidation"
 			grant_reform_mandate = yes
-			add_political_power = 50
+			if = {
+				limit = { check_variable = { debt > 0 } }
+				set_temp_variable = {
+					debt_change = {
+						value = debt
+						multiply = 0.05
+						min = { value = gdp_total multiply = 0.01 }
+						multiply = -1
+					}
+				}
+				modify_debt_effect = yes
+			}
 		}
 
 		ai_will_do = { base = 1 }
@@ -3721,28 +3770,39 @@ focus_tree = {
 		id = GENERIC_enrichment_program
 		icon = nuclear_science
 
-		x = -3
-		y = 9
+		x = -4
+		y = 6
 		relative_position_id = GENERIC_ease_of_business_reforms
 
-		prerequisite = { focus = GENERIC_nuclear_energy_expansions_two }
+		prerequisite = {
+			focus = GENERIC_renewable_infrastructure
+			focus = GENERIC_improved_energy_cycling
+		}
 
-		search_filters = { FOCUS_FILTER_ADD_BUILDING FOCUS_FILTER_EXPENDITURE }
+		search_filters = { FOCUS_FILTER_RESEARCH FOCUS_FILTER_ADD_BUILDING }
 
-		available = { has_tech = nuclear_technology }
+		available = {
+			if = {
+				limit = { is_special_project_completed = sp:sp_nuclear_energy }
+				has_tech = nuclear_technology
+				custom_trigger_tooltip = {
+					tooltip = GENERIC_enrichment_site_tt
+					any_controlled_state = { enrichment_facility_random_build_loc = yes }
+				}
+			}
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetName]: Focus GENERIC_enrichment_program"
-			one_random_enrichment_facility = yes
+			if = {
+				limit = { is_special_project_completed = sp:sp_nuclear_energy }
+				set_temp_variable = { skip_payment = 1 }
+				one_random_enrichment_facility = yes
+			}
+			else = { add_ideas = idea_generic_reactor_research_grant }
 		}
 
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-		}
+		ai_will_do = { base = 1 }
 	}
 
 	focus = {
