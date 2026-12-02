@@ -411,6 +411,10 @@ ICON_TREE = """focus_tree = {
 \tfocus = { id = TAG_focus_a x = 0 y = 0 cost = 1 icon = GFX_known }
 \tfocus = { id = TAG_focus_b x = 2 y = 0 cost = 1 icon = GFX_ghost }
 \tfocus = { id = TAG_focus_c x = 4 y = 0 cost = 1 icon = "GFX_[?var]" }
+\tfocus = {
+\t\tid = TAG_focus_d x = 6 y = 0 cost = 1
+\t\ticon = { GFX_ghost = { has_country_flag = f } GFX_known = yes }
+\t}
 }
 """
 
@@ -420,7 +424,10 @@ def _vanilla(monkeypatch, install=(), manifest=frozenset()):
     monkeypatch.setattr(V, "_load_vanilla_sprite_manifest", lambda: manifest)
 
 
-GHOST_MISSING = ["Missing icon sprite 'GFX_ghost' for focus 'TAG_focus_b'"]
+GHOST_MISSING = [
+    "Missing icon sprite 'GFX_ghost' for focus 'TAG_focus_b'",
+    "Missing icon sprite 'GFX_ghost' for focus 'TAG_focus_d'",
+]
 
 
 @pytest.mark.parametrize(
@@ -1283,7 +1290,6 @@ WORD_BOUNDARY_ORIGINALS = {
     "_FOCUS_TREE_START": r"\bfocus_tree\s*=\s*\{",
     "_SHARED_FOCUS_DEF_START": r"\b(?:shared_focus|joint_focus)\s*=\s*\{",
     "_FOCUS_ID_RE": r"\bfocus\s*=\s*\{",
-    "_ICON_LINE_RE": r'\bicon\s*=\s*(?:"([^"]*)"|([^\s{}]+))',
     "_RELATIVE_POSITION_RE": r"\brelative_position_id\s*=\s*(\S+)",
     "_PREREQ_BLOCK_RE": r"\bprerequisite\s*=\s*\{([^}]*)\}",
     "_SHARED_REF_RE": r"\bshared_focus\s*=\s*(\w+)",
