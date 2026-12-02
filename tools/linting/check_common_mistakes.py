@@ -156,7 +156,6 @@ _RE_EQUIPMENT_EFFECT_OPEN = re.compile(
     r"add_equipment_subsidy)\s*=\s*\{"
 )
 _RE_EQUIPMENT_ENTRY = re.compile(r"^\t(\w+)\s*=\s*\{", re.M)
-_RE_DUPLICATE_ARCHETYPES_OPEN = re.compile(r"\bduplicate_archetypes\s*=\s*\{")
 _RE_ARCHETYPE = re.compile(r"\barchetype\s*=\s*([A-Za-z_]\w*)")
 _RE_ACTIVE_DECISION = re.compile(
     r"\b(has_active_mission|has_active_decision|has_active_timed_decision)"
@@ -517,6 +516,7 @@ from shared_utils import (
     list_files,
     print_timing_summary,
     run_with_pool,
+    strip_comments,
     strip_inline_comment,
     validation_config,
 )
@@ -2677,9 +2677,9 @@ def _direct_child_matches(body, pattern):
     return found
 
 
-def _read_dir_text(*parts):
+def _read_dir_text(*parts, root=None):
     """Concatenated text of every .txt directly under the given mod directory."""
-    directory = os.path.join(get_root_dir(), *parts)
+    directory = os.path.join(root or get_root_dir(), *parts)
     chunks = []
     try:
         filenames = sorted(os.listdir(directory))
@@ -2698,15 +2698,19 @@ def _read_dir_text(*parts):
 
 @lru_cache(maxsize=None)
 def _equipment_bonus_enum():
+    return read_equipment_bonus_enum(get_root_dir())
+
+
+def read_equipment_bonus_enum(root):
     """Tokens script_enum_equipment_bonus_type accepts, from common/script_enums.txt.
 
     Returns None when the file can't be read, which disables the check rather
     than reporting every bonus as unknown.
     """
-    path = os.path.join(get_root_dir(), "common", "script_enums.txt")
+    path = os.path.join(root, "common", "script_enums.txt")
     try:
-        with open(path, encoding="utf-8") as f:
-            text = f.read()
+        with open(path, encoding="utf-8-sig") as f:
+            text = strip_comments(f.read())
     except OSError:
         return None
     match = re.search(r"\bscript_enum_equipment_bonus_type\s*=\s*\{", text)
@@ -2717,34 +2721,41 @@ def _equipment_bonus_enum():
 
 @lru_cache(maxsize=None)
 def _equipment_names():
+    return read_equipment_names(get_root_dir())
+
+
+def read_equipment_names(root):
     """Every equipment id the engine ends up with from common/units/equipment/.
 
-    Archetypes, their numbered variants and duplicate_archetypes clone bases all
-    sit one tab in, so one pattern covers what the files spell out. A clone is
-    then generated once per variant of the archetype it copies, so
+    A clone is generated once per variant of the archetype it copies, so
     medium_tank_destroyer_chassis (cloning medium_tank_chassis) also yields
     medium_tank_destroyer_chassis_0 .. _6 -- names nothing declares but history
     files legitimately use. The directory is replace_path'd, so this is the whole
     universe. None when it can't be read.
     """
-    text = _read_dir_text("common", "units", "equipment")
+    text = _read_dir_text("common", "units", "equipment", root=root)
     if text is None:
         return None
-    declared = set(_RE_EQUIPMENT_ENTRY.findall(text))
-    names = set(declared)
-    for match in _RE_DUPLICATE_ARCHETYPES_OPEN.finditer(text):
-        body = _block_body(text, match.end())
-        for clone in _direct_child_matches(body, _RE_BLOCK_ENTRY):
-            base = _RE_ARCHETYPE.search(_block_body(body, clone.end()))
-            if not base:
-                continue
-            prefix = base.group(1) + "_"
-            names.update(
-                clone.group(1) + name[len(base.group(1)) :]
-                for name in declared
-                if name.startswith(prefix)
-            )
-    return frozenset(names)
+    text = strip_comments(text)
+    declared = set()
+    clones = {}
+    for block in _direct_child_matches(text, _RE_BLOCK_ENTRY):
+        if block[1] not in {"equipments", "duplicate_archetypes"}:
+            continue
+        body = _block_body(text, block.end())
+        for entry in _direct_child_matches(body, _RE_BLOCK_ENTRY):
+            declared.add(entry[1])
+            if block[1] == "duplicate_archetypes":
+                base = _RE_ARCHETYPE.search(_block_body(body, entry.end()))
+                if base:
+                    clones[entry[1]] = base[1]
+    generated = {
+        clone + name[len(base) :]
+        for clone, base in clones.items()
+        for name in declared
+        if name.startswith(base + "_")
+    }
+    return frozenset(declared | generated)
 
 
 @lru_cache(maxsize=None)
@@ -3179,7 +3190,7 @@ def _find_idea_log_mismatches(lines):
     for start, end, _match in _outer_blocks(src, sorted(owners), lambda _i: True):
         for row in range(start, end):
             m = STOCK_IDEA_LOG_RE.search(src.code[row])
-            if m and m[m.lastgroup] != owners[start]:
+            if m and m.lastgroup is not None and m[m.lastgroup] != owners[start]:
                 tstart, tend = m.span(m.lastgroup)
                 results.append((row, tstart, tend, owners[start], m[m.lastgroup]))
     return results

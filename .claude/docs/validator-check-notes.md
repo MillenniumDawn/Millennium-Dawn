@@ -582,8 +582,9 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 ## validate_ideas.py
 
 - Missing-icon audit (WARNING, always on): the sprite is undefined, exists only under a
-  different case, or resolves to placeholder art (`_PLACEHOLDER_TEXTURES`). A mod
-  placeholder that shadows a vanilla sprite name still reports.
+  different case, or is a WIP icon pending art (`sprite_index.is_wip_texture`, which
+  the focus and decision icon checks share). A mod WIP sprite that shadows a vanilla
+  sprite name still reports.
 - `missing-idea-localisation` (ERROR, behind `--missing-name-loc`): an idea whose name
   key has no English loc shows its raw id in every tooltip that grants it. The key is the
   `name = X` override when set, otherwise the idea id. Hidden categories and character
