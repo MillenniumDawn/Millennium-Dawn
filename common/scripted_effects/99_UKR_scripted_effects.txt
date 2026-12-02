@@ -8066,6 +8066,7 @@ UKR_sov_build_production_line_698 = {
 		add_building_construction = { type = arms_factory level = 1 instant_build = yes }
 	}
 	clr_country_flag = ukraine_sov_factories_698_ordered_flag
+	clear_variable = UKR_kyiv_line_refund
 }
 UKR_sov_build_production_line_699 = {
 	699 = {
@@ -8094,9 +8095,10 @@ UKR_sov_order_production_line_698 = {
 	if = {
 		limit = { NOT = { has_country_flag = ukraine_sov_factories_698_ordered_flag } }
 		set_country_flag = ukraine_sov_factories_698_ordered_flag
+		set_variable = { UKR_kyiv_line_refund = { value = ukr_sov_line_cost multiply = -1 } }
 		set_temp_variable = { treasury_change = ukr_sov_line_cost }
 		modify_treasury_effect = yes
-		custom_effect_tooltip = { localization_key = ukraine_sov_factories_wait_tt DAYS = 240 }
+		custom_effect_tooltip = UKR_sov_factory_refund_tt
 		hidden_effect = { country_event = { id = ukraine_sov_equipment_factories.11 days = 240 } }
 	}
 	else = {
@@ -20601,7 +20603,7 @@ UKR_sov_order_production_line_696 = {
 		set_country_flag = ukraine_sov_factories_696_ordered_flag
 		set_temp_variable = { treasury_change = ukr_sov_line_cost }
 		modify_treasury_effect = yes
-		custom_effect_tooltip = { localization_key = ukraine_sov_factories_wait_tt DAYS = 240 }
+		custom_effect_tooltip = UKR_sov_factory_refund_tt
 		hidden_effect = { country_event = { id = ukraine_sov_equipment_factories.15 days = 240 } }
 	}
 	else = {
@@ -21336,43 +21338,26 @@ UKR_sov_production_t80_2019 = {
 
 # T-80 retirement: stock (and later the tanks the army returns) goes into hull pools for the T-84U Oplot
 UKR_t80_retire_stock = {
+	set_temp_variable = { ukr_t80_before = num_equipment@medium_tank_chassis }
+	set_temp_variable = { ukr_t80_remove = { value = ukr_t80_before multiply = -1 } }
 	if = {
 		limit = { has_dlc = "No Step Back" }
-		set_temp_variable = { ukr_t80_before = num_equipment@medium_tank_chassis }
-		add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-80UD" amount = -500 producer = UKR }
-		subtract_from_temp_variable = { ukr_t80_before = num_equipment@medium_tank_chassis }
-		clamp_temp_variable = { var = ukr_t80_before min = 0 }
-		add_to_variable = { UKR_t80ud_hulls = ukr_t80_before }
-		set_temp_variable = { ukr_t80_before = num_equipment@medium_tank_chassis }
-		add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-80" amount = -500 producer = SOV }
-		add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-80B" amount = -500 producer = SOV }
-		add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-80BV" amount = -500 producer = SOV }
-		add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-80U" amount = -500 producer = SOV }
-		subtract_from_temp_variable = { ukr_t80_before = num_equipment@medium_tank_chassis }
-		clamp_temp_variable = { var = ukr_t80_before min = 0 }
-		add_to_variable = { UKR_t80_hulls = ukr_t80_before }
+		add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-80UD" amount = ukr_t80_remove producer = UKR }
 	}
-	else = {
-		# Without No Step Back the T-80 share the type with the T-72 (MBT_2) and the T-80UD with the T-84 (MBT_3): the counts come from the OOB
-		set_temp_variable = { ukr_t80_before = num_equipment@medium_tank_chassis }
-		if = {
-			limit = { NOT = { has_country_flag = UKR_t80_stock_retired_flag } }
-			add_equipment_to_stockpile = { type = MBT_3 amount = -40 }
-		}
-		subtract_from_temp_variable = { ukr_t80_before = num_equipment@medium_tank_chassis }
-		clamp_temp_variable = { var = ukr_t80_before min = 0 }
-		add_to_variable = { UKR_t80ud_hulls = ukr_t80_before }
-		set_temp_variable = { ukr_t80_before = num_equipment@medium_tank_chassis }
-		if = {
-			limit = { NOT = { has_country_flag = UKR_t80_stock_retired_flag } }
-			add_equipment_to_stockpile = { type = MBT_2 amount = -290 }
-		}
-		else = { add_equipment_to_stockpile = { type = MBT_2 amount = -40 } }
-		subtract_from_temp_variable = { ukr_t80_before = num_equipment@medium_tank_chassis }
-		clamp_temp_variable = { var = ukr_t80_before min = 0 }
-		add_to_variable = { UKR_t80_hulls = ukr_t80_before }
+	else = { add_equipment_to_stockpile = { type = ukr_legacy_t80ud amount = ukr_t80_remove producer = UKR } }
+	subtract_from_temp_variable = { ukr_t80_before = num_equipment@medium_tank_chassis }
+	add_to_variable = { UKR_t80ud_hulls = ukr_t80_before }
+	set_temp_variable = { ukr_t80_before = num_equipment@medium_tank_chassis }
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-80" amount = ukr_t80_remove producer = SOV }
+		add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-80B" amount = ukr_t80_remove producer = SOV }
+		add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-80BV" amount = ukr_t80_remove producer = SOV }
+		add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-80U" amount = ukr_t80_remove producer = SOV }
 	}
-	set_country_flag = UKR_t80_stock_retired_flag
+	else = { add_equipment_to_stockpile = { type = ukr_legacy_t80 amount = ukr_t80_remove producer = SOV } }
+	subtract_from_temp_variable = { ukr_t80_before = num_equipment@medium_tank_chassis }
+	add_to_variable = { UKR_t80_hulls = ukr_t80_before }
 	UKR_t80_oplot_update_costs = yes
 }
 
@@ -21552,7 +21537,7 @@ UKR_yatahan_resolve_turkey_tender = {
 			limit = { UKR_yatahan_turkey_tender_ready = yes }
 			UKR_yatahan_unlock_design = yes
 			UKR_yatahan_issue_turkish_license = yes
-			country_event = ukraine_yatahan_tender.2
+			TUR = { country_event = ukraine_yatahan_tender.2 }
 		}
 		else = { country_event = ukraine_yatahan_tender.3 }
 	}
@@ -21583,9 +21568,9 @@ UKR_yatahan_issue_turkish_license = {
 }
 
 UKR_yatahan_deliver_turkish_order = {
-	set_temp_variable = { ukr_yatahan_delivery_amount = UKR_yatahan_export_batch }
-	set_temp_variable = { treasury_change = { value = UKR_yatahan_export_price multiply = -1 } }
 	TUR = {
+		set_temp_variable = { ukr_yatahan_delivery_amount = UKR.UKR_yatahan_export_batch }
+		set_temp_variable = { treasury_change = { value = UKR.UKR_yatahan_export_price multiply = -1 } }
 		modify_treasury_effect = yes
 		if = {
 			limit = { has_dlc = "No Step Back" }
@@ -21597,6 +21582,32 @@ UKR_yatahan_deliver_turkish_order = {
 	}
 	set_temp_variable = { treasury_change = UKR_yatahan_export_price }
 	modify_treasury_effect = yes
+}
+
+UKR_bastion_unlock_tooltip = {
+	if = {
+		limit = {
+			date > 2012.01.01
+			date < 2022.01.01
+			controls_state = 696
+			has_country_flag = UKR_equipment_develop_domestic_kombat_konus_atgm_flag
+			NOT = { has_country_flag = UKR_develop_bastion_no_tech_taken_flag }
+			UKR_at_war_with_russia_or_proxies = yes
+		}
+		if = {
+			limit = {
+				OR = {
+					NOT = { has_dlc = "No Step Back" }
+					AND = { has_tech = diesel_engine_tech_6 has_tech = tank_components_tech_4 }
+				}
+			}
+			unlock_decision_tooltip = UKR_develop_bastion
+		}
+		else_if = {
+			limit = { date > 2013.01.01 }
+			unlock_decision_tooltip = UKR_develop_bastion_no_tech
+		}
+	}
 }
 
 # Research bonus after the BM Oplot, only for technologies not researched yet
