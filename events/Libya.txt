@@ -12545,6 +12545,25 @@ country_event = {
 					limit = { ROOT = { has_country_flag = LBA_military_used_on_protesters } }
 					add_ideas = LBA_nato_air_campaign
 				}
+				# Gaddafi has no character token, so the loyalists recreate him as their leader
+				if = {
+					limit = { ROOT = { NOT = { has_country_flag = muammar_gaddafi_dead } } }
+					create_country_leader = {
+						name = "Muammar Gaddafi"
+						picture = "muammar_al_gaddafi.dds"
+						desc = LBA_muammar_gaddafi_desc
+						ideology = Autocracy
+						traits = {
+							emerging_Autocracy
+							military_career
+							emotional
+							political_flip_flopper
+						}
+					}
+					set_variable = { gaddafi_family_instability = ROOT.gaddafi_family_instability }
+					update_gaddafi_family_stability_effect = yes
+					add_dynamic_modifier = { modifier = libya_gaddafi_instability_dynamic_modifier }
+				}
 				PREV = {
 					hidden_effect = {
 						LBA_hasan_al_kabir_al_gaddafi = {
@@ -12673,6 +12692,7 @@ country_event = {
 	option = {
 		name = LibyaCivilWar.16.a
 		log = "[GetDateText]: [This.GetName]: LibyaCivilWar.16.a executed"
+		set_country_flag = muammar_gaddafi_dead
 		random_enemy_country = {
 			limit = { has_country_flag = LBA_this_is_gaddafi }
 			ROOT = {
@@ -12682,6 +12702,24 @@ country_event = {
 				}
 			}
 		}
+	}
+}
+
+#The historical AI signs the Libyan Political Agreement on schedule, even short of political power
+country_event = {
+	id = LibyaCivilWar.17
+	hidden = yes
+	is_triggered_only = yes
+
+	trigger = {
+		has_country_flag = LBA_this_is_GNC
+		NOT = { has_global_flag = LBA_libyan_political_agreement_signed }
+		has_war_with = HOR
+	}
+
+	immediate = {
+		log = "[GetDateText]: [Root.GetName]: LibyaCivilWar.17 signs the Libyan Political Agreement"
+		LBA_sign_libyan_political_agreement = yes
 	}
 }
 
