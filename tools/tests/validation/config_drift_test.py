@@ -1306,9 +1306,9 @@ def test_pytest_collection_gate_cannot_self_exclude():
     hooks = _precommit_hooks()
     prepush_guard = hooks["tools-pytest-config"]["entry"]
     prepush_suite = hooks["tools-pytest"]["entry"]
-    assert "tools/tests/collection_layout_test.py" in prepush_guard
+    assert "run_suite.py tools/tests/collection_layout_test.py" in prepush_guard
     assert "-o addopts=" in prepush_guard
-    assert "pytest tools/tests" in prepush_suite
+    assert "run_suite.py tools/tests -o addopts=" in prepush_suite
     assert "python_files=*_test.py" in prepush_suite
     text = CI_WORKFLOW.read_text(encoding="utf-8")
     assert "tools/tests/collection_layout_test.py" in text

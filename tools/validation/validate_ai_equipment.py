@@ -519,7 +519,7 @@ class Validator(BaseValidator):
             filename = os.path.basename(filepath)
             templates = parse_equipment_file(filepath)
 
-            if filename.startswith("generic"):
+            if filename.startswith(("generic", "zzz_generic_")):
                 generic_templates.extend(templates)
             else:
                 custom_templates.extend(templates)
