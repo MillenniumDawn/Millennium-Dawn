@@ -938,6 +938,80 @@ def _scan_owned_numeric_modifiers(
     return entries
 
 
+_ZERO_MODIFIER_LITERAL = re.compile(r"[+-]?(?:0+(?:\.0*)?|\.0+)(?:[eE][+-]?[0-9]+)?")
+_ZERO_MODIFIER_BLOCKS = _INCOME_BLOCK_KEYS | frozenset(
+    {
+        "province_modifier",
+        "targeted_modifier",
+        "equipment_bonus",
+        "add_equipment_bonus",
+        "organization_modifier",
+        "production_bonus",
+    }
+)
+_ZERO_MODIFIER_BLOCK_HINT = re.compile(
+    r"(?<![\w:])(?:" + "|".join(sorted(_ZERO_MODIFIER_BLOCKS)) + r")\s*=\s*\{"
+)
+_EQUIPMENT_BONUS_BLOCKS = frozenset({"equipment_bonus", "add_equipment_bonus"})
+_ZERO_MODIFIER_METADATA = _NON_MODIFIER_KEYS | frozenset(
+    {"id", "name", "instant", "type", "version", "priority", "level", "equipment"}
+)
+_AI_MODIFIER_ANCESTORS = _SKIP_BLOCK_KEYS.difference(_ZERO_MODIFIER_BLOCKS) | {
+    "ai_chance",
+    "ai_chance_to_switch",
+    "ai_strategy",
+    "ai_weight",
+    "weight",
+}
+
+
+def _scan_zero_modifiers(text: str, direct_depth: int) -> List[Tuple[str, str, int]]:
+    """Return literal zero assignments in modifier payloads, not effects or triggers."""
+    clean = blank_quoted_strings(blank_comments(text))
+    offsets = compute_line_offsets(clean)
+    blocks: List[str] = []
+    pending: List[List[Tuple[str, str, int]]] = []
+    findings: List[Tuple[str, str, int]] = []
+    ai_weights: Set[int] = set()
+
+    for match in _INCOME_TOKEN_RE.finditer(clean):
+        key, value, brace = match.group("key", "value", "brace")
+        if brace == "}":
+            if blocks:
+                if len(blocks) not in ai_weights:
+                    findings.extend(pending[-1])
+                ai_weights.discard(len(blocks))
+                blocks.pop()
+                pending.pop()
+            continue
+        if brace == "{" or value == "{":
+            blocks.append(key or "")
+            pending.append([])
+            continue
+        if not blocks:
+            continue
+        depth = len(blocks)
+        current = blocks[-1]
+        if current == "modifier" and key in _AI_WEIGHT_INDICATOR_KEYS:
+            ai_weights.add(depth)
+        if (
+            key in _ZERO_MODIFIER_METADATA
+            or not value
+            or not _ZERO_MODIFIER_LITERAL.fullmatch(value)
+        ):
+            continue
+        if any(parent in _AI_MODIFIER_ANCESTORS for parent in blocks):
+            continue
+        is_equipment_stat = depth > 1 and blocks[-2] in _EQUIPMENT_BONUS_BLOCKS
+        if (
+            current in _ZERO_MODIFIER_BLOCKS
+            or is_equipment_stat
+            or depth == direct_depth
+        ):
+            pending[-1].append((key, value, line_for_offset(offsets, match.start())))
+    return sorted(findings, key=lambda entry: entry[2])
+
+
 def _scan_variable_bindings(text: str) -> List[Tuple[str, str]]:
     """(modifier key, variable) for each dynamic modifier line read from a variable."""
     return _BINDING_RE.findall(text)
@@ -1438,6 +1512,45 @@ class Validator(BaseValidator):
             category="unused-dynamic-modifier",
         )
 
+    def validate_zero_modifiers(self):
+        """Warn about explicit zero values in modifier payloads."""
+        self._log_section("Checking for redundant zero modifiers...")
+        findings = []
+        for filepath in self._collect_files(self._GRANT_PATTERNS):
+            if should_skip_file(filepath, mod_path=self.mod_path):
+                continue
+            rel = os.path.relpath(filepath, self.mod_path)
+            depth = _direct_depth(rel)
+            script = FileOpener.open_text_file(
+                filepath, lowercase=False, strip_comments_flag=False
+            )
+            if not script or (
+                not depth and not _ZERO_MODIFIER_BLOCK_HINT.search(script)
+            ):
+                continue
+            entries = disk_cache.per_file_cached_by_content(
+                self.mod_path,
+                f"modifiers.zero.{depth}",
+                filepath,
+                script,
+                partial(_scan_zero_modifiers, script, depth),
+            )
+            for key, value, line in entries:
+                findings.append(
+                    (
+                        f"{key} = {value} has no modifier effect; omit the entry",
+                        rel,
+                        line,
+                    )
+                )
+        self._report(
+            findings,
+            "No redundant zero modifiers",
+            "Redundant zero modifiers:",
+            severity=Severity.WARNING,
+            category="zero-modifier",
+        )
+
     def validate_modifier_caps(self):
         """Warn on one literal or variable-fed modifier value past its row's cap.
 
@@ -1667,6 +1780,7 @@ class Validator(BaseValidator):
             self._log_section(
                 "Skipping unused dynamic modifier check (--no-unused-dynamic-modifiers)"
             )
+        self.validate_zero_modifiers()
         self.validate_modifier_caps()
         self.validate_unbalanced_modifiers()
         self.validate_history_inflation_hard_cap()

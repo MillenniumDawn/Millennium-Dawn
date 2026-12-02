@@ -412,7 +412,7 @@ def test_empty_dynamic_modifier_file_is_skipped(tmp_path):
 
 
 def test_full_run_covers_every_check(tmp_path):
-    _write_idea_file(tmp_path, "\t\t\t\tcompletely_fake_modifier_field = 0.1\n")
+    _write_idea_file(tmp_path, "\t\t\t\tcompletely_fake_modifier_field = 0\n")
     dynamic_dir = tmp_path / "common" / "dynamic_modifiers"
     dynamic_dir.mkdir(parents=True)
     (dynamic_dir / "test.txt").write_text(
@@ -436,6 +436,7 @@ def test_full_run_covers_every_check(tmp_path):
         "unused-dynamic-modifier",
         "redundant-enable-gate",
         "dynamic-modifier-enable-block",
+        "zero-modifier",
     }
 
 
@@ -554,3 +555,90 @@ def test_dynamic_modifier_needs_a_bare_name_loc_key(tmp_path, loc_keys, flagged)
     assert [(i.severity, i.category) for i in validator._issues] == (
         [(Severity.ERROR, "dynamic-modifier-name-loc")] if flagged else []
     )
+
+
+
+@pytest.mark.parametrize(
+    ("path", "script", "expected"),
+    [
+        (
+            "common/ideas/sample.txt",
+            "ideas = { country = { sample = { equipment_bonus = {\n"
+            "  chassis = { reliability = 0.0 hard_attack = .01 instant = yes }\n"
+            "  } modifier = { stability_factor = -0.00 war_support_factor = 0 }\n"
+            "} } }",
+            [
+                (2, "reliability", "0.0"),
+                (3, "stability_factor", "-0.00"),
+                (3, "war_support_factor", "0"),
+            ],
+        ),
+        (
+            "common/ideas/sample.txt",
+            "sample = { modifier = {\n"
+            "  bonus_a = +0.0 bonus_b = .0 bonus_c = 0.00001\n"
+            "  bonus_d = 1e-999 bonus_e = some_variable bonus_f = @constant\n"
+            "  bonus_g = 0junk # bonus_h = 0.0\n"
+            "  log = \"bonus_i = 0.0 { # text }\"\n"
+            "  bonus_j = \"0.0\"\n"
+            "} }",
+            [(2, "bonus_a", "+0.0"), (2, "bonus_b", ".0")],
+        ),
+        (
+            "common/dynamic_modifiers/sample.txt",
+            "sample = { stability_factor = 0\n"
+            "  enable = { num_of_factories = 0 } attacker_modifier = yes\n"
+            "  remove_trigger = { stability_factor = 0 }\n"
+            "}",
+            [(1, "stability_factor", "0")],
+        ),
+        (
+            "common/modifiers/sample.txt",
+            "static = { test_factor = 0 }",
+            [(1, "test_factor", "0")],
+        ),
+        (
+            "common/unit_leader/sample.txt",
+            "leader_traits = { example = { attack_skill = 0 } }",
+            [(1, "attack_skill", "0")],
+        ),
+        (
+            "events/sample.txt",
+            "option = { ai_chance = { modifier = { stability = 0 factor = 0 } }\n"
+            "  add_equipment_bonus = { type = tank reliability = -0.0 instant = 0 }\n"
+            "  set_variable = { sample = 0 }\n"
+            "  targeted_modifier = { tag = ABC attack_factor = 0 }\n"
+            "}",
+            [(2, "reliability", "-0.0"), (4, "attack_factor", "0")],
+        ),
+        (
+            "common/military_industrial_organization/organizations/sample.txt",
+            "trait = { equipment_bonus = { reliability = 0.0 }\n"
+            "  production_bonus = { production_capacity_factor = 0 }\n"
+            "  organization_modifier = { organization_gain = 0 }\n"
+            "}",
+            [
+                (1, "reliability", "0.0"),
+                (2, "production_capacity_factor", "0"),
+                (3, "organization_gain", "0"),
+            ],
+        ),
+        (
+            "history/countries/sample.txt",
+            "set_variable = { stability_factor = 0 }\n"
+            "value = { modifier = { stability = 0 add = 0 } }\n"
+            "add_timed_idea = { idea = sample days = 0 }\n"
+            "research_bonus = { industry = 0 }",
+            [],
+        ),
+    ],
+)
+def test_zero_modifier_payloads(tmp_path, path, script, expected):
+    _write(tmp_path, path, script)
+    validator = Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
+    validator.validate_zero_modifiers()
+
+    assert [
+        (issue.line, issue.message.split(" has no")[0]) for issue in validator._issues
+    ] == [(line, f"{key} = {value}") for line, key, value in expected]
+    assert all(issue.severity == Severity.WARNING for issue in validator._issues)

@@ -729,6 +729,10 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 
 ## validate_modifiers.py
 
+- `zero-modifier` (WARNING) flags literal zero in modifier and equipment-bonus payloads.
+  It does not evaluate variables or report zeroes in AI weights, trigger conditions,
+  granted durations, or other non-modifier fields.
+
 - No pre-commit hook, so `common/dynamic_modifiers/` edits get no local signal.
 - `redundant-enable-gate` (ERROR): a top-level `always = yes`, `original_tag`, or `tag` in
   a dynamic modifier's own `enable`. See `common/dynamic_modifiers/README.md`.
