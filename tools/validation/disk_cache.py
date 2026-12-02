@@ -110,6 +110,7 @@ _HELPER_DEPENDENCIES = {
         *_CHECK_COMMON_MISTAKES,
         *_SPRITES,
         "../linting/fix_loc_yaml.py",
+        "equipment_module_slots.py",
         "validate_events.py",
         "validate_localisation.py",
         "validate_party_loc.py",
