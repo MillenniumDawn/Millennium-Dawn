@@ -2978,6 +2978,47 @@ def test_icon_checks_skip_themselves_without_a_sprite_index(tmp_path, monkeypatc
     assert sum("did not load" in line for line in validator.output_lines) == 2
 
 
+_FILLER = frozenset(f"GFX_filler_{i}" for i in range(1000))
+_POLITICS = frozenset({"GFX_decision_politics"})
+
+
+@pytest.mark.parametrize(
+    "sprites, install, manifest, reported",
+    [
+        (_FILLER, (), frozenset(), True),
+        (_FILLER, (), _POLITICS, False),
+        (_FILLER, ("/hoi4/interface/decisions.gfx",), _POLITICS, True),
+        (frozenset({"GFX_one"}), (), _FILLER, False),
+    ],
+    ids=[
+        "missing sprite",
+        "vanilla sprite from the manifest",
+        "live install ignores the manifest",
+        "sprite index failed to load",
+    ],
+)
+def test_missing_icons_read_the_manifest_without_an_install(
+    tmp_path, monkeypatch, sprites, install, manifest, reported
+):
+    monkeypatch.setattr(V, "build_sprite_index", lambda *a, **k: sprites)
+    monkeypatch.setattr(V, "_vanilla_gfx_files", lambda: list(install))
+    monkeypatch.setattr(V, "_load_vanilla_sprite_manifest", lambda: manifest)
+    validator = _mod(
+        tmp_path,
+        {
+            "common/decisions/d.txt": "cat = {\n"
+            + _nested("dec_one", _ICON_POLITICS)
+            + "}\n"
+        },
+    )
+
+    validator.validate_missing_icons()
+
+    assert [i.category for i in validator._issues] == (
+        ["missing-decision-icon"] if reported else []
+    )
+
+
 _PMC_LOC = (
     "l_english:\n"
     ' pmc_global_management: "Global PMC management"\n'

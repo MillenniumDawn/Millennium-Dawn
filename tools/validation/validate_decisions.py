@@ -72,6 +72,7 @@ from validate_events import (
     load_event_payments,
     unneeded_treasury_reason,
 )
+from validate_gfx_references import _load_vanilla_sprite_manifest, _vanilla_gfx_files
 from validate_localisation import _iter_loc_values
 from validate_party_loc import HOOK_PATH as PARTY_HOOK_PATH
 from validate_party_loc import LOC_PATH as PARTY_LOC_PATH
@@ -4582,7 +4583,8 @@ class Validator(BaseValidator):
         name and `GFX_decision_X` otherwise; a category uses
         `GFX_decision_category_X`, and a category `picture` is always the full
         name. When none of those exist in any interface/*.gfx (mod or vanilla)
-        the decision draws a missing-texture box.
+        the decision draws a missing-texture box. Without a HOI4 install,
+        vanilla names come from vanilla_sprites.txt.
         """
         self._log_section("Checking for decisions with missing icons...")
 
@@ -4597,6 +4599,9 @@ class Validator(BaseValidator):
                 "warning",
             )
             return
+        # Folded in after the guard so the manifest can't mask a failed mod load.
+        if not _vanilla_gfx_files():
+            sprites = sprites | _load_vanilla_sprite_manifest()
 
         files = self._collect_files(["common/decisions/**/*.txt"], ignore_staged=True)
         ref_lists = self._pool_map(
