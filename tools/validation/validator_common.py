@@ -1436,6 +1436,27 @@ class BaseValidator:
                 return True
         return False
 
+    def graphic_db_files(self) -> List[str]:
+        """Equipment designer graphic_db files, which should_skip_file drops with gfx/."""
+        files = list_files(
+            os.path.join(
+                self.mod_path,
+                "gfx",
+                "interface",
+                "equipmentdesigner",
+                "graphic_db",
+            ),
+            recursive=False,
+        )
+        if not self.staged_only:
+            return files
+        # join() leaves an absolute staged path as it is.
+        staged = {
+            os.path.abspath(os.path.join(self.mod_path, f))
+            for f in self.staged_files or []
+        }
+        return [f for f in files if os.path.abspath(f) in staged]
+
     def _collect_files(
         self,
         patterns: List[str],

@@ -12,7 +12,12 @@ GROUP_PATTERNS = {
     "events": ["events/**"],
     "history": ["history/**"],
     "localisation": ["localisation/**"],
-    "ai-strategy": ["common/ai_strategy/**", "common/ai_templates/**"],
+    "ai-strategy": [
+        "common/ai_strategy/**",
+        "common/ai_strategy_plans/**",
+        "common/ai_templates/**",
+        "common/ai_equipment/**",
+    ],
     "ai-navy": ["common/ai_navy/**", "common/units/**"],
     "ai-equipment": [
         "common/ai_equipment/**",
@@ -62,6 +67,12 @@ GROUP_PATTERNS = {
         "common/defines/**",
         "common/doctrines/**",
     ],
+    "entity-definitions": [
+        "gfx/entities/**/*.asset",
+        "gfx/entities/**/*.gfx",
+        "gfx/models/**/*.asset",
+        "gfx/models/**/*.gfx",
+    ],
     "decisions": [
         "common/**/*.txt",
         "events/**/*.txt",
@@ -90,6 +101,7 @@ GROUP_PATTERNS = {
         "events/**/*.txt",
         "history/**/*.txt",
         "music/**/*.txt",
+        "gfx/interface/equipmentdesigner/graphic_db/*.txt",
     ],
     "mod": ["*.mod"],
     "docs": ["docs/**", "tools/docs_checks/**", ".github/workflows/docs-quality.yml"],
@@ -144,8 +156,8 @@ _FILE_PATH_ROOTS = (
     "map",
     "music",
     "portraits",
-    "scenario_tests",
     "sound",
+    "tests",
     "tutorial",
 )
 

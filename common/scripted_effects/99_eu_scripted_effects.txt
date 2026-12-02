@@ -590,39 +590,6 @@ check_breach_of_EU_value = {
 ### USoE scripted effects ###
 #############################
 
-apply_USoE_technologies = {
-	# Precondition: EUU must already hold every member's pooled technology (inherit into EUU before calling).
-	resize_array = { ROOT.eu_technologies = 0 }
-	EUU = {
-		for_each_loop = {
-			array = researched_techs
-			if = {
-				limit = {
-					NOT = { is_in_array = { array = ROOT.eu_technologies value = v } }
-				}
-				add_to_array = { ROOT.eu_technologies = v }
-			}
-		}
-	}
-	for_each_loop = {
-		array = ROOT.eu_technologies
-		value = v
-		index = i
-		meta_effect = {
-			text = {
-				ROOT = {
-					set_technology = {
-						[techName] = 1
-						popup = no
-					}
-				}
-			}
-			techName = "[?ROOT.eu_technologies^i.GetTokenKey]"
-		}
-	}
-	clear_array = ROOT.eu_technologies
-}
-
 update_EU_military_leaders = {
 	custom_effect_tooltip = tooltip_update_EU_military_leaders
 	every_unit_leader = {
@@ -1924,6 +1891,14 @@ joining_the_euro = {
 			remove_idea = brazilian_real
 			add_idea = euro
 		}
+	}
+	if = {
+		limit = { has_idea = deutsche_mark }
+		swap_ideas = {
+			remove_idea = deutsche_mark
+			add_idea = euro
+		}
+		update_currency_issuers = yes
 	}
 	if = {
 		limit = { has_idea = bitcoin }

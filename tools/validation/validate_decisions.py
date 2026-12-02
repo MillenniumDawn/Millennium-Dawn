@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Validate decision definitions and usage in Millennium Dawn.
 
 Based on Kaiserreich Autotests by Pelmen (https://github.com/Pelmen323),
@@ -18,6 +17,7 @@ from pathlib import Path
 from typing import (
     AbstractSet,
     Any,
+    Container,
     Dict,
     Iterator,
     List,
@@ -30,6 +30,7 @@ from typing import (
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import disk_cache
+from equipment_module_slots import blank_comments
 from linting.check_common_mistakes import (
     _build_event_index,
     _event_chain_leads_to_war,
@@ -50,6 +51,7 @@ from shared_utils import (
     first_flat_match,
     flat_block_text,
     has_flat_is_ai,
+    iter_direct_child_blocks,
     iter_flat_offsets,
     iter_statement_ops,
     iter_statements,
@@ -61,7 +63,12 @@ from shared_utils import (
     strip_inline_comment,
     validation_config,
 )
-from sprite_index import SpriteSizeIndex, build_sprite_index, build_sprite_size_index
+from sprite_index import (
+    SpriteSizeIndex,
+    build_icon_sprite_index,
+    build_sprite_size_index,
+    build_wip_sprite_index,
+)
 from validate_events import (
     CostLookups,
     EventPayments,
@@ -205,6 +212,19 @@ def _missing_sprite_message(
     )
 
 
+def _wip_sprite_message(
+    kind: str, owner: str, value: str, sprites: frozenset, wip: frozenset
+) -> Optional[str]:
+    """Return a finding when the sprite the engine renders is WIP art, else None."""
+    rendered = _resolved_sprite(kind, value, sprites)
+    if rendered not in wip:
+        return None
+    return (
+        f"{owner}: {_ICON_KIND_FIELD[kind]} = {value} -> {rendered} is a WIP icon, "
+        "pending art"
+    )
+
+
 _SLOT_LABEL = {
     "decision": "decision icon",
     "category_icon": "category icon",
@@ -240,7 +260,7 @@ def _slot_for_size(width: int, height: int) -> Optional[str]:
     return None
 
 
-def _resolved_sprite(kind: str, value: str, sprites: SpriteSizeIndex) -> Optional[str]:
+def _resolved_sprite(kind: str, value: str, sprites: Container[str]) -> Optional[str]:
     """Return the sprite name the engine renders for one icon/picture value."""
     for candidate in _sprite_candidates(kind, value):
         if candidate in sprites:
@@ -1153,8 +1173,9 @@ def _gate_statement_lines(block: str) -> Set[str]:
 def _category_gate_lines(category_code: str) -> Dict[str, str]:
     """Map each depth-0 line of a category's visible and allowed to its block."""
     gate: Dict[str, str] = {}
+    blocks = _direct_field_blocks(category_code)
     for field in ("visible", "allowed"):
-        block = extract_value_multi_line(category_code, field)
+        block = blocks.get(field, "")
         for line in _gate_statement_lines(block):
             gate.setdefault(line, field)
     return gate
@@ -1570,12 +1591,26 @@ def _top_level_neg_pp(block: str):
     return None
 
 
-def extract_value_multi_line(obj: str, s: str) -> str:
-    pattern = r"(\t+)" + s + r" = (\{([^\n]*|.*?^\1)\})"
-    if f"\t{s} =" not in obj:
-        return ""
-    matches = re.findall(pattern, obj, flags=re.DOTALL | re.MULTILINE)
-    return matches[0][1] if matches else ""
+_NAMED_BLOCK_RE = re.compile(r"(?<![\w.:@-])([\w.:@-]+)\s*=\s*\{")
+_OBJECT_HEADER_RE = re.compile(r"\s*([^\s{}=]+)\s*=\s*\{")
+
+
+def _direct_field_blocks(obj: str) -> Dict[str, str]:
+    """First block per direct field, with its original quoted values intact."""
+    source = blank_comments(obj)
+    masked = blank_quoted_strings(source)
+    header = _OBJECT_HEADER_RE.match(masked)
+    if header is None:
+        return {}
+    start = header.end()
+    fields: Dict[str, str] = {}
+    for match, opening, closing in iter_direct_child_blocks(
+        masked[start:], _NAMED_BLOCK_RE
+    ):
+        name = match.group(1)
+        if name not in fields:
+            fields[name] = source[start + opening : start + closing + 1]
+    return fields
 
 
 _FIRE_ONLY_ONCE_NO_RE = re.compile(r"^\s*fire_only_once\s*=\s*no\b", re.MULTILINE)
@@ -1587,20 +1622,29 @@ class DecisionFactory:
         self.source_basename = os.path.basename(source_path)
         self.line = line
         self.raw = dec
-        self.token = re.findall(r"^\t*(\S+)\s*=\s*\{", dec, flags=re.MULTILINE)[0]
-        self.allowed = extract_value_multi_line(dec, "allowed")
-        self.available = extract_value_multi_line(dec, "available")
-        self.visible = extract_value_multi_line(dec, "visible")
-        self.cancel_effect = extract_value_multi_line(dec, "cancel_effect")
-        self.complete_effect = extract_value_multi_line(dec, "complete_effect")
-        self.remove_effect = extract_value_multi_line(dec, "remove_effect")
-        self.timeout_effect = extract_value_multi_line(dec, "timeout_effect")
-        self.cancel_trigger = extract_value_multi_line(dec, "cancel_trigger")
-        self.cancel_if_not_visible = "cancel_if_not_visible = yes" in dec
-        self.activation = extract_value_multi_line(dec, "activation")
-        self.target_root_trigger = extract_value_multi_line(dec, "target_root_trigger")
-        self.target_trigger = extract_value_multi_line(dec, "target_trigger")
-        self.targets = extract_value_multi_line(dec, "targets")
+        header = _OBJECT_HEADER_RE.match(dec)
+        if header is None:
+            raise ValueError("Expected a named decision block")
+        self.token = header.group(1)
+        blocks = _direct_field_blocks(dec)
+        self.allowed = blocks.get("allowed", "")
+        self.available = blocks.get("available", "")
+        self.visible = blocks.get("visible", "")
+        self.cancel_effect = blocks.get("cancel_effect", "")
+        self.complete_effect = blocks.get("complete_effect", "")
+        self.remove_effect = blocks.get("remove_effect", "")
+        self.timeout_effect = blocks.get("timeout_effect", "")
+        self.cancel_trigger = blocks.get("cancel_trigger", "")
+        self.cancel_if_not_visible = "cancel_if_not_visible" in dec and (
+            _top_level_field_value(blank_quoted_strings(dec), "cancel_if_not_visible")
+            == "yes"
+        )
+        # Moving a visibility check used for cancellation can strand an active decision.
+        self.movable_visible = "" if self.cancel_if_not_visible else self.visible
+        self.activation = blocks.get("activation", "")
+        self.target_root_trigger = blocks.get("target_root_trigger", "")
+        self.target_trigger = blocks.get("target_trigger", "")
+        self.targets = blocks.get("targets", "")
         self.target_array = extract_value_single_line(dec, "target_array")
         _st_match = re.search(r"\bstate_target\s*=\s*(\w+)", dec)
         self.state_target_value = _st_match.group(1) if _st_match else None
@@ -1612,8 +1656,8 @@ class DecisionFactory:
         self.selectable_mission = (
             "\tdays_mission_timeout =" in dec and "selectable_mission = yes" in dec
         )
-        self.ai_factor = extract_value_multi_line(dec, "ai_will_do")
-        self.custom_cost_trigger = extract_value_multi_line(dec, "custom_cost_trigger")
+        self.ai_factor = blocks.get("ai_will_do", "")
+        self.custom_cost_trigger = blocks.get("custom_cost_trigger", "")
         self.custom_cost_text = extract_value_single_line(dec, "custom_cost_text")
         self.ai_hint_pp_cost = extract_value_single_line(dec, "ai_hint_pp_cost")
         self.cost = extract_value_single_line(dec, "cost")
@@ -1719,9 +1763,7 @@ def parse_all_decision_factories(
 ) -> List["DecisionFactory"]:
     """Build DecisionFactory instances for every decision and cache them.
 
-    Each factory does ~14 multi-line regex extractions in __init__, so building
-    them once and reusing across all validators eliminates the dominant cost of
-    a full decisions validation run (was ~7s of ~10s on this mod).
+    Each factory indexes direct block fields once; reuse it across validators.
 
     The source path and line are stored on the factory so reporting code can
     avoid re-keying a parallel paths dict.
@@ -1877,68 +1919,40 @@ def parse_categories_with_decisions(
 
 
 def _remove_available_block_for_token(content: str, token: str):
-    """Remove the ``available = { ... }`` sub-block of a decision named ``token``.
-
-    Uses brace-balanced scanning so nested blocks (``NOT = { ... }``, etc.)
-    inside ``available`` are handled correctly. Returns the rewritten content,
-    or ``None`` if the token / available block could not be located.
-    """
-    token_pattern = re.compile(
-        r"(^|\n)(\s*)" + re.escape(token) + r"\s*=\s*\{", re.MULTILINE
-    )
-    m = token_pattern.search(content)
-    if not m:
+    """Remove only a unique direct available block from a unique decision."""
+    masked = blank_quoted_strings(blank_comments(content))
+    decisions: List[Tuple[int, int]] = []
+    for root, opening, closing in iter_direct_child_blocks(masked, _NAMED_BLOCK_RE):
+        if root.group(1) == token:
+            decisions.append((opening + 1, closing))
+        start = opening + 1
+        for child, left, right in iter_direct_child_blocks(
+            masked[start:closing], _NAMED_BLOCK_RE
+        ):
+            if child.group(1) == token:
+                decisions.append((start + left + 1, start + right))
+    if len(decisions) != 1:
         return None
-
-    body_start = m.end()
-    depth = 1
-    i = body_start
-    dec_end = -1
-    while i < len(content):
-        ch = content[i]
-        if ch == "{":
-            depth += 1
-        elif ch == "}":
-            depth -= 1
-            if depth == 0:
-                dec_end = i
-                break
-        i += 1
-    if dec_end < 0:
+    start, stop = decisions[0]
+    spans = [
+        (start + match.start(), start + closing + 1)
+        for match, _, closing in iter_direct_child_blocks(
+            masked[start:stop], _NAMED_BLOCK_RE
+        )
+        if match.group(1) == "available"
+    ]
+    if len(spans) != 1:
         return None
-
-    decision_body = content[body_start:dec_end]
-    avail_match = re.search(
-        r"(^|\n)([ \t]*)available\s*=\s*\{", decision_body, re.MULTILINE
-    )
-    if not avail_match:
-        return None
-
-    avail_body_start = avail_match.end()
-    depth = 1
-    j = avail_body_start
-    avail_end = -1
-    while j < len(decision_body):
-        ch = decision_body[j]
-        if ch == "{":
-            depth += 1
-        elif ch == "}":
-            depth -= 1
-            if depth == 0:
-                avail_end = j
-                break
-        j += 1
-    if avail_end < 0:
-        return None
-
-    # Range covers the leading newline (if any), keyword, and block.
-    remove_start = avail_match.start()
-    remove_end = avail_end + 1  # include closing brace
-    new_decision_body = decision_body[:remove_start] + decision_body[remove_end:]
-    # Collapse any doubled blank lines introduced by the removal.
-    new_decision_body = re.sub(r"\n[ \t]*\n[ \t]*\n", "\n\n", new_decision_body)
-
-    return content[:body_start] + new_decision_body + content[dec_end:]
+    left, right = spans[0]
+    line_start = content.rfind("\n", 0, left) + 1
+    line_end = content.find("\n", right)
+    if (
+        line_end != -1
+        and not content[line_start:left].strip()
+        and not content[right:line_end].strip()
+    ):
+        left, right = line_start, line_end + 1
+    return content[:left] + content[right:]
 
 
 def _hides_from_ai(gate: str) -> bool:
@@ -2516,7 +2530,8 @@ class Validator(BaseValidator):
         is perfectly valid — the game simply uses ``visible``/``available`` to filter
         per target. The performance concern arises only when those blocks contain
         FROM checks (evaluated every tick per target). Moving those FROM checks
-        into ``target_trigger`` makes them daily instead.
+        into ``target_trigger`` makes them daily instead. A visible check used
+        for cancellation must stay in place.
         """
         self._log_section(
             "Checking decisions with FROM checks in visible/available but no target_trigger (performance)..."
@@ -2530,14 +2545,15 @@ class Validator(BaseValidator):
                 continue
             if d.target_trigger:
                 continue
-            # Only flag if there's at least one FROM = { ... } block in visible or available
-            has_from_filter = False
-            if d.visible and _FROM_BLOCK_RE.search(d.visible):
-                has_from_filter = True
-            if d.available and _FROM_BLOCK_RE.search(d.available):
-                has_from_filter = True
-            if has_from_filter:
-                results.append(f"{d.token:<55}{d.source_basename}")
+            if _FROM_BLOCK_RE.search(d.movable_visible) or _FROM_BLOCK_RE.search(
+                d.available
+            ):
+                advice = (
+                    " - available only; keep visible for cancellation"
+                    if d.cancel_if_not_visible
+                    else ""
+                )
+                results.append(f"{d.token:<55}{d.source_basename}{advice}")
 
         self._report(
             results,
@@ -2574,7 +2590,7 @@ class Validator(BaseValidator):
                 continue
             if d.target_root_trigger:
                 continue
-            if not d.visible:
+            if not d.movable_visible:
                 continue
             if d.allowed and "always = no" in d.allowed:
                 continue
@@ -2758,9 +2774,8 @@ class Validator(BaseValidator):
         visible is evaluated every tick with FROM bound to each surviving
         target; target_trigger runs the same predicate once per (ROOT, FROM)
         pair per day. Moving a FROM check from visible into an existing
-        target_trigger is safe with no player-facing change: a failing
-        visible hides the entry and renders no tooltip, exactly like a
-        failing target_trigger.
+        target_trigger is safe unless visible also controls cancellation: a
+        failing visible otherwise just hides the entry and renders no tooltip.
 
         Deliberately out of scope: FROM checks in ``available`` are NOT
         flagged here and must stay put. ``available`` is what renders the
@@ -2787,10 +2802,7 @@ class Validator(BaseValidator):
                 continue
             if d.state_target or d.map_only:
                 continue
-            if not d.visible:
-                continue
-
-            visible_from_bodies = _extract_from_blocks(d.visible)
+            visible_from_bodies = _extract_from_blocks(d.movable_visible)
             if not visible_from_bodies:
                 continue
 
@@ -4580,21 +4592,18 @@ class Validator(BaseValidator):
         name and `GFX_decision_X` otherwise; a category uses
         `GFX_decision_category_X`, and a category `picture` is always the full
         name. When none of those exist in any interface/*.gfx (mod or vanilla)
-        the decision draws a missing-texture box.
+        the decision draws a missing-texture box. Without a HOI4 install,
+        vanilla names come from vanilla_sprites.txt.
         """
         self._log_section("Checking for decisions with missing icons...")
 
-        # Built sequentially (no pool_map): a sub-second scan that can't be left
-        # empty by a 'spawn' pool worker that fails to start. An empty index
-        # would otherwise flag every icon as missing.
-        sprites = build_sprite_index(self.mod_path, gfx_only=False)
-        if len(sprites) < 1000:
+        sprites = build_icon_sprite_index(self.mod_path)
+        if not sprites:
             self.log(
-                f"  Only {len(sprites)} GFX sprites loaded — sprite definitions "
-                "did not load; skipping the icon check",
-                "warning",
+                "  Sprite definitions did not load; skipping the icon check", "warning"
             )
             return
+        wip = build_wip_sprite_index(self.mod_path)
 
         files = self._collect_files(["common/decisions/**/*.txt"], ignore_staged=True)
         ref_lists = self._pool_map(
@@ -4606,7 +4615,9 @@ class Validator(BaseValidator):
         for filepath, refs in zip(files, ref_lists):
             for owner, kind, value, line in refs:
                 checked += 1
-                msg = _missing_sprite_message(kind, owner, value, sprites)
+                msg = _missing_sprite_message(
+                    kind, owner, value, sprites
+                ) or _wip_sprite_message(kind, owner, value, sprites, wip)
                 if not msg:
                     continue
                 results.append((msg, os.path.relpath(filepath, self.mod_path), line))
@@ -4615,7 +4626,7 @@ class Validator(BaseValidator):
         self._report(
             results,
             "✓ All decision icons and pictures are defined",
-            "Decisions with missing icons (sprite not defined in interface/*.gfx):",
+            "Decisions with missing or WIP icons:",
             Severity.WARNING,
             category="missing-decision-icon",
         )

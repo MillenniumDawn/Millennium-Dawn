@@ -74,6 +74,9 @@ add_namespace = ukraine_utility_vehicle_tender_kraz
 add_namespace = ukraine_utility_vehicle_tender_kraz_mrap
 add_namespace = ukraine_strat_bombers_problem
 add_namespace = ukraine_modernize_planes_restore_an_71
+add_namespace = ukraine_develop_light_helicopters
+add_namespace = ukraine_ka25_sale
+add_namespace = ukraine_heavy_helicopter_sale
 add_namespace = UKR_an178_development
 add_namespace = ukraine_sevastopol
 add_namespace = ukraine_gongadze
@@ -84,6 +87,11 @@ add_namespace = ukraine_reform03
 add_namespace = ukraine_ccourt
 add_namespace = ukraine_operatives
 add_namespace = ukraine_modernize_or_develop_mrls
+add_namespace = ukraine_t72
+add_namespace = ukraine_t72_production
+add_namespace = ukraine_t72_export
+add_namespace = ukraine_t80
+add_namespace = ukraine_yatahan_tender
 ##############MAIDAN##############
 #Start Protest
 country_event = {
@@ -153,9 +161,9 @@ country_event = {
 		ai_chance = {
 			base = 10
 			modifier = { factor = 0.5 has_stability < 0.4 }
+			modifier = { factor = 0 has_completed_focus = UKR_party_regions_berkut_extreme_training }
 		}
 		add_stability = -0.01
-		trigger = { NOT = { has_completed_focus = UKR_party_regions_berkut_extreme_training } }
 		hidden_effect = {
 			country_event = { id = ukraine_maidan_west.5 days = 10 }
 		}
@@ -440,7 +448,7 @@ country_event = {
 	option = {
 		name = ukraine_maidan_west.16.b
 		log = "[GetDateText]: [This.GetName]: ukraine_maidan_west.16.b executed"
-		trigger = { check_variable = { UKR_army_reform_level < 5 } }
+		trigger = { NOT = { check_variable = { UKR_army_reform_level > 4 } } }
 		hidden_effect = {
 			country_event = { id = ukraine_maidan_west.20 days = 10 }
 		}
@@ -753,7 +761,10 @@ country_event = {
 	option = {
 		name = ukraine_maidan_east.8.c
 		log = "[GetDateText]: [This.GetName]: ukraine_maidan_east.8.c executed"
-		trigger = { NOT = { has_completed_focus = UKR_party_regions_berkut_extreme_training } }
+		ai_chance = {
+			base = 1
+			modifier = { factor = 0 has_completed_focus = UKR_party_regions_berkut_extreme_training }
+		}
 		hidden_effect = {
 			if = {
 				limit = { date > 2013.12.31 }
@@ -1010,7 +1021,7 @@ country_event = {
 		name = ukraine_maidan_east.19.b
 		log = "[GetDateText]: [This.GetName]: ukraine_maidan_east.19.b executed"
 		trigger = {
-			check_variable = { UKR_army_reform_level < 5 }
+			NOT = { check_variable = { UKR_army_reform_level > 4 } }
 			OR = {
 				has_government = communism
 				neutrality_neutral_social_are_in_power = yes
@@ -1030,10 +1041,15 @@ country_event = {
 		name = ukraine_maidan_east.19.c
 		log = "[GetDateText]: [This.GetName]: ukraine_maidan_east.19.c executed"
 		trigger = {
-			OR = {
-				has_government = democratic
-				nationalist_fascist_are_in_power = yes
-				neutrality_neutral_libertarians_are_in_power = yes
+			NOT = {
+				OR = {
+					has_government = communism
+					neutrality_neutral_social_are_in_power = yes
+					AND = {
+						has_completed_focus = UKR_full_nazbol_transition
+						nationalist_monarchists_are_in_power = yes
+					}
+				}
 			}
 		}
 		hidden_effect = {
@@ -1153,9 +1169,7 @@ country_event = {
 					}
 					regimental_support = {
 						Militia_Recce_Comp = { x = 0 y = 0 }
-
 						Militia_Recce_Comp = { x = 1 y = 0 }
-
 						Mot_Recce_Comp = { x = 2 y = 0 }
 					}
 					support = {
@@ -1215,9 +1229,7 @@ country_event = {
 
 					regimental_support = {
 						L_Recce_Comp = { x = 0 y = 0 }
-
 						L_Recce_Comp = { x = 1 y = 0 }
-
 						L_Recce_Comp = { x = 2 y = 0 }
 					}
 
@@ -1241,6 +1253,22 @@ country_event = {
 						division = "name = \"Wagner Light Unit Brigade\" division_template = \"Wagner Light Unit\" start_experience_factor = 0.9"
 						owner = UKR
 					}
+				}
+			}
+		}
+	}
+
+	option = {
+		name = ukraine_maidan_east.24.nobody
+
+		ai_chance = {
+			base = 1
+			modifier = {
+				factor = 0
+				OR = {
+					has_completed_focus = SOV_alpha_omon_exp
+					has_completed_focus = SOV_rosgvardia
+					has_completed_focus = SOV_slavic_corps
 				}
 			}
 		}
@@ -6092,7 +6120,6 @@ country_event = {
 
 			regimental_support = {
 				Militia_Recce_Comp = { x = 0 y = 0 }
-
 				Militia_Recce_Comp = { x = 1 y = 0 }
 			}
 
@@ -11003,10 +11030,9 @@ country_event = {
 		name = ukraine_modernize_sov_equipment_brdm_2_modernization.2.c
 		log = "[GetDateText]: [This.GetName]: ukraine_modernize_sov_equipment_brdm_2_modernization.2.c executed"
 
-		ai_chance = { base = 1 }
-
-		trigger = {
-			NOT = { controls_state = 1086 } #Mykolayiv
+		ai_chance = {
+			base = 1
+			modifier = { factor = 0 controls_state = 1086 }
 		}
 
 		custom_effect_tooltip = UKR_modernize_sov_equipment_brdm_2_modernization_project_waits_tt
@@ -11079,10 +11105,9 @@ country_event = {
 		name = ukraine_modernize_sov_equipment_brdm_2_modernization.3.c
 		log = "[GetDateText]: [This.GetName]: ukraine_modernize_sov_equipment_brdm_2_modernization.3.c executed"
 
-		ai_chance = { base = 1 }
-
-		trigger = {
-			NOT = { controls_state = 1086 } #Mykolayiv
+		ai_chance = {
+			base = 1
+			modifier = { factor = 0 controls_state = 1086 }
 		}
 
 		custom_effect_tooltip = UKR_modernize_sov_equipment_brdm_2_modernization_project_waits_tt
@@ -11277,10 +11302,9 @@ country_event = {
 		name = ukraine_modernize_sov_equipment_brdm_2_modernization.5.c
 		log = "[GetDateText]: [This.GetName]: ukraine_modernize_sov_equipment_brdm_2_modernization.5.c executed"
 
-		ai_chance = { base = 1 }
-
-		trigger = {
-			NOT = { controls_state = 1086 } #Mykolayiv
+		ai_chance = {
+			base = 1
+			modifier = { factor = 0 controls_state = 1086 }
 		}
 
 		custom_effect_tooltip = UKR_modernize_sov_equipment_brdm_2_modernization_project_waits_tt
@@ -12878,10 +12902,9 @@ country_event = {
 		name = ukraine_modernize_sov_equipment_btr_60_modernization.1.b
 		log = "[GetDateText]: [This.GetName]: ukraine_modernize_sov_equipment_btr_60_modernization.1.b executed"
 
-		ai_chance = { base = 1 }
-
-		trigger = {
-			NOT = { controls_state = 1086 } #Mykolayiv
+		ai_chance = {
+			base = 1
+			modifier = { factor = 0 controls_state = 1086 }
 		}
 
 		custom_effect_tooltip = UKR_modernize_sov_equipment_btr_60_modernization_project_waits_tt
@@ -13047,10 +13070,9 @@ country_event = {
 		name = ukraine_modernize_sov_equipment_btr_60_modernization.4.b
 		log = "[GetDateText]: [This.GetName]: ukraine_modernize_sov_equipment_btr_60_modernization.4.b executed"
 
-		ai_chance = { base = 1 }
-
-		trigger = {
-			NOT = { controls_state = 698 } #Kyiv
+		ai_chance = {
+			base = 1
+			modifier = { factor = 0 controls_state = 698 }
 		}
 
 		custom_effect_tooltip = UKR_modernize_sov_equipment_btr_60_modernization_project_waits_tt
@@ -13198,10 +13220,9 @@ country_event = {
 		name = ukraine_modernize_sov_equipment_btr_60_modernization.5.b
 		log = "[GetDateText]: [This.GetName]: ukraine_modernize_sov_equipment_btr_60_modernization.5.b executed"
 
-		ai_chance = { base = 1 }
-
-		trigger = {
-			NOT = { controls_state = 698 } #Kyiv
+		ai_chance = {
+			base = 1
+			modifier = { factor = 0 controls_state = 698 }
 		}
 
 		if = {
@@ -14695,16 +14716,9 @@ country_event = {
 		original_tag = UKR
 	}
 
-	option = {
-		name = ukraine_sov_equipment_factories.1.a
-		log = "[GetDateText]: [This.GetName]: ukraine_sov_equipment_factories.1.a executed"
+	option = { name = ukraine_sov_equipment_factories.1.a }
 
-		ai_chance = {
-			base = 1
-			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
-			modifier = { factor = 0.5 ai_has_high_deficit = yes }
-		}
-
+	immediate = {
 		UKR_sov_build_production_line_698 = yes
 
 		if = {
@@ -14968,6 +14982,30 @@ country_event = {
 
 			UKR_sov_production_btr_60m_khorunzhyi = yes
 		}
+
+		if = {
+			limit = { has_country_flag = ukraine_sov_factory_t72ua1_flag }
+			clr_country_flag = ukraine_sov_factory_t72ua1_flag
+			UKR_sov_production_t72ua1 = yes
+		}
+
+		if = {
+			limit = { has_country_flag = ukraine_sov_factory_t72ua4_flag }
+			clr_country_flag = ukraine_sov_factory_t72ua4_flag
+			UKR_sov_production_t72ua4 = yes
+		}
+
+		if = {
+			limit = { has_country_flag = ukraine_sov_factory_t72amt_flag }
+			clr_country_flag = ukraine_sov_factory_t72amt_flag
+			UKR_sov_production_t72amt = yes
+		}
+
+		if = {
+			limit = { has_country_flag = ukraine_sov_factory_t72amt_mob_flag }
+			clr_country_flag = ukraine_sov_factory_t72amt_mob_flag
+			UKR_sov_production_t72amt_mob = yes
+		}
 	}
 }
 
@@ -15204,9 +15242,71 @@ country_event = {
 }
 
 country_event = {
+	id = ukraine_sov_equipment_factories.5
+	title = ukraine_sov_equipment_factories.5.name
+	desc = ukraine_sov_equipment_factories.5.desc
+	picture = GFX_generic_factory
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = UKR
+	}
+
+	option = { name = ukraine_sov_equipment_factories.5.a }
+
+	immediate = {
+		UKR_sov_build_production_line_696 = yes
+
+		if = {
+			limit = { has_country_flag = ukraine_sov_factory_t72ag_flag }
+			clr_country_flag = ukraine_sov_factory_t72ag_flag
+			UKR_sov_production_t72ag = yes
+		}
+
+		if = {
+			limit = { has_country_flag = ukraine_sov_factory_t72amg_flag }
+			clr_country_flag = ukraine_sov_factory_t72amg_flag
+			UKR_sov_production_t72amg = yes
+		}
+
+		if = {
+			limit = { has_country_flag = ukraine_sov_factory_t72umg_flag }
+			clr_country_flag = ukraine_sov_factory_t72umg_flag
+			UKR_sov_production_t72umg = yes
+		}
+
+		if = {
+			limit = { has_country_flag = ukraine_sov_factory_t72_120_flag }
+			clr_country_flag = ukraine_sov_factory_t72_120_flag
+			UKR_sov_production_t72_120 = yes
+		}
+
+		if = {
+			limit = { has_country_flag = ukraine_sov_factory_t72e_flag }
+			clr_country_flag = ukraine_sov_factory_t72e_flag
+			UKR_sov_production_t72e = yes
+		}
+
+		if = {
+			limit = { has_country_flag = ukraine_sov_factory_t72mp_flag }
+			clr_country_flag = ukraine_sov_factory_t72mp_flag
+			UKR_sov_production_t72mp = yes
+		}
+
+		if = {
+			limit = { has_country_flag = ukraine_sov_factory_t80_2019_flag }
+			clr_country_flag = ukraine_sov_factory_t80_2019_flag
+			UKR_sov_production_t80_2019 = yes
+		}
+	}
+}
+
+country_event = {
 	id = ukraine_sov_equipment_factories.11
 	is_triggered_only = yes
 	hidden = yes
+	trigger = { has_country_flag = ukraine_sov_factories_698_ordered_flag }
 
 	immediate = {
 		log = "[GetDateText]: [Root.GetName]: event ukraine_sov_equipment_factories.11"
@@ -15218,7 +15318,30 @@ country_event = {
 			country_event = ukraine_sov_equipment_factories.1
 		}
 		else = {
-			country_event = { id = ukraine_sov_equipment_factories.11 days = 30 }
+			set_temp_variable = { treasury_change = UKR_kyiv_line_refund }
+			modify_treasury_effect = yes
+			clear_variable = UKR_kyiv_line_refund
+			clr_country_flag = ukraine_sov_factories_698_ordered_flag
+			clr_country_flag = ukraine_sov_factory_btr_60mk_flag
+			clr_country_flag = ukraine_sov_factory_btr_60pb_t_flag
+			clr_country_flag = ukraine_sov_factory_brdm_2t_2012_flag
+			clr_country_flag = ukraine_sov_factory_brdm_2t_2013_flag
+			clr_country_flag = ukraine_sov_factory_brdm_2t_2015_flag
+			clr_country_flag = ukraine_sov_factory_bkm_hekkon_flag
+			clr_country_flag = ukraine_sov_factory_brdm_2t_yanhol_flag
+			clr_country_flag = ukraine_sov_factory_brdm_2dp_flag
+			clr_country_flag = ukraine_sov_factory_otaman_6x6_122_flag
+			clr_country_flag = ukraine_sov_factory_otaman_6x6_73_flag
+			clr_country_flag = ukraine_sov_factory_otaman_3_flag
+			clr_country_flag = ukraine_sov_factory_otaman_8x8_flag
+			clr_country_flag = ukraine_sov_factory_otaman_8x8_shturm_flag
+			clr_country_flag = ukraine_sov_factory_otaman_8x8_kpvt_flag
+			clr_country_flag = ukraine_sov_factory_khorunzhyi_flag
+			clr_country_flag = ukraine_sov_factory_t72ua1_flag
+			clr_country_flag = ukraine_sov_factory_t72ua4_flag
+			clr_country_flag = ukraine_sov_factory_t72amt_flag
+			clr_country_flag = ukraine_sov_factory_t72amt_mob_flag
+			country_event = ukraine_sov_equipment_factories.16
 		}
 	}
 }
@@ -15281,6 +15404,46 @@ country_event = {
 			country_event = { id = ukraine_sov_equipment_factories.14 days = 30 }
 		}
 	}
+}
+
+country_event = {
+	id = ukraine_sov_equipment_factories.15
+	is_triggered_only = yes
+	hidden = yes
+	trigger = { has_country_flag = ukraine_sov_factories_696_ordered_flag }
+
+	immediate = {
+		log = "[GetDateText]: [Root.GetName]: event ukraine_sov_equipment_factories.15"
+		if = {
+			limit = {
+				owns_state = 696
+				controls_state = 696
+			}
+			country_event = ukraine_sov_equipment_factories.5
+		}
+		else = {
+			clr_country_flag = ukraine_sov_factories_696_ordered_flag
+			clr_country_flag = ukraine_sov_factory_t72ag_flag
+			clr_country_flag = ukraine_sov_factory_t72amg_flag
+			clr_country_flag = ukraine_sov_factory_t72umg_flag
+			clr_country_flag = ukraine_sov_factory_t72_120_flag
+			clr_country_flag = ukraine_sov_factory_t72e_flag
+			clr_country_flag = ukraine_sov_factory_t72mp_flag
+			clr_country_flag = ukraine_sov_factory_t80_2019_flag
+			set_temp_variable = { treasury_change = 2.5 }
+			modify_treasury_effect = yes
+			country_event = ukraine_sov_equipment_factories.16
+		}
+	}
+}
+
+country_event = {
+	id = ukraine_sov_equipment_factories.16
+	title = ukraine_sov_equipment_factories.16.name
+	desc = ukraine_sov_equipment_factories.16.desc
+	picture = GFX_generic_factory
+	is_triggered_only = yes
+	option = { name = ukraine_sov_equipment_factories.16.a }
 }
 
 country_event = {
@@ -16138,11 +16301,16 @@ country_event = {
 		original_tag = UKR
 	}
 
+	immediate = { UKR_quote_t55_reactivation = yes }
+
 	option = {
 		name = ukr_modernize_sov_equipment_t55_procurement_program.2.a
 		log = "[GetDateText]: [This.GetName]: ukr_modernize_sov_equipment_t55_procurement_program.2.a executed"
 
-		ai_chance = { base = 60 }
+		ai_chance = {
+			base = 60
+			modifier = { factor = 0 check_variable = { treasury < UKR_t55_reactivation_company_cost } }
+		}
 
 		trigger = {
 			controls_state = 696 #Kharkiv
@@ -16156,7 +16324,10 @@ country_event = {
 		name = ukr_modernize_sov_equipment_t55_procurement_program.2.b
 		log = "[GetDateText]: [This.GetName]: ukr_modernize_sov_equipment_t55_procurement_program.2.b executed"
 
-		ai_chance = { base = 10 }
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0 check_variable = { treasury < UKR_t55_reactivation_company_cost } }
+		}
 
 		trigger = {
 			controls_state = 696 #Kharkiv
@@ -16196,7 +16367,10 @@ country_event = {
 		name = ukr_modernize_sov_equipment_t55_procurement_program.2.c
 		log = "[GetDateText]: [This.GetName]: ukr_modernize_sov_equipment_t55_procurement_program.2.c executed"
 
-		ai_chance = { base = 30 }
+		ai_chance = {
+			base = 30
+			modifier = { factor = 0 UKR_t55_reactivation_ai_can_wait = yes }
+		}
 
 		if = {
 			limit = { owns_state = 696 controls_state = 696 }
@@ -16223,6 +16397,19 @@ country_event = {
 			clr_country_flag = ukr_modernize_sov_equipment_t55_procurement_program_t55agm_flag
 			clr_country_flag = ukr_modernize_sov_equipment_t55_procurement_program_bmp55_flag
 			clr_country_flag = ukr_modernize_sov_equipment_t55_procurement_program_active_flag
+			clr_country_flag = UKR_t55_reactivation_funding_retry_flag
+		}
+	}
+
+	option = {
+		name = ukr_modernize_sov_equipment_t55_procurement_program.2.d
+		log = "[GetDateText]: [This.GetName]: ukr_modernize_sov_equipment_t55_procurement_program.2.d executed"
+		trigger = { UKR_t55_reactivation_ai_can_wait = yes }
+		ai_chance = { base = 100 }
+
+		hidden_effect = {
+			set_country_flag = UKR_t55_reactivation_funding_retry_flag
+			country_event = { id = ukr_modernize_sov_equipment_t55_procurement_program.2 days = 30 }
 		}
 	}
 }
@@ -16238,21 +16425,29 @@ country_event = {
 		original_tag = UKR
 	}
 
+	immediate = { UKR_quote_t55_reactivation = yes }
+
 	option = {
 		name = ukr_modernize_sov_equipment_t55_procurement_program.3.a
 		log = "[GetDateText]: [This.GetName]: ukr_modernize_sov_equipment_t55_procurement_program.3.a executed"
 
-		ai_chance = { base = 80 }
-
-		trigger = {
-			controls_state = 696
-			check_variable = { ukraine_has_t55_stockpile > 12 }
+		ai_chance = {
+			base = 80
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
 		}
 
+		trigger = { UKR_t55_reactivation_company_available = yes }
+
 		if = {
-			limit = {
-				controls_state = 696
-				check_variable = { ukraine_has_t55_stockpile > 12 }
+			limit = { UKR_t55_reactivation_company_available = yes }
+
+			set_temp_variable = { treasury_change = UKR_t55_reactivation_company_cost }
+			multiply_temp_variable = { treasury_change = -1 }
+			modify_treasury_effect = yes
+			hidden_effect = {
+				set_variable = { UKR_t55_reactivation_batch_days = UKR_t55_reactivation_company_days }
+				clr_country_flag = UKR_t55_reactivation_funding_retry_flag
 			}
 			army_experience = 1
 
@@ -16289,24 +16484,33 @@ country_event = {
 
 			set_country_flag = ukr_modernize_sov_equipment_t55_reactivation_program_company_ongoing_flag
 		}
-		else = { country_event = ukr_modernize_sov_equipment_t55_procurement_program.2 }
+		else_if = {
+			limit = { UKR_t55_reactivation_line_open = yes }
+			country_event = ukr_modernize_sov_equipment_t55_procurement_program.2
+		}
 	}
 
 	option = {
 		name = ukr_modernize_sov_equipment_t55_procurement_program.3.b
 		log = "[GetDateText]: [This.GetName]: ukr_modernize_sov_equipment_t55_procurement_program.3.b executed"
 
-		ai_chance = { base = 20 }
-
-		trigger = {
-			controls_state = 696
-			check_variable = { ukraine_has_t55_stockpile > 39 }
+		ai_chance = {
+			base = 20
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
 		}
 
+		trigger = { UKR_t55_reactivation_battalion_available = yes }
+
 		if = {
-			limit = {
-				controls_state = 696
-				check_variable = { ukraine_has_t55_stockpile > 39 }
+			limit = { UKR_t55_reactivation_battalion_available = yes }
+
+			set_temp_variable = { treasury_change = UKR_t55_reactivation_battalion_cost }
+			multiply_temp_variable = { treasury_change = -1 }
+			modify_treasury_effect = yes
+			hidden_effect = {
+				set_variable = { UKR_t55_reactivation_batch_days = UKR_t55_reactivation_battalion_days }
+				clr_country_flag = UKR_t55_reactivation_funding_retry_flag
 			}
 			army_experience = 4
 
@@ -16343,7 +16547,10 @@ country_event = {
 
 			set_country_flag = ukr_modernize_sov_equipment_t55_reactivation_program_battalion_ongoing_flag
 		}
-		else = { country_event = ukr_modernize_sov_equipment_t55_procurement_program.2 }
+		else_if = {
+			limit = { UKR_t55_reactivation_line_open = yes }
+			country_event = ukr_modernize_sov_equipment_t55_procurement_program.2
+		}
 	}
 
 	option = {
@@ -16511,23 +16718,20 @@ country_event = {
 		name = ukr_modernize_sov_equipment_t55_peru_contract.2.d
 		log = "[GetDateText]: [This.GetName]: ukr_modernize_sov_equipment_t55_peru_contract.2.d executed"
 
-		ai_chance = { base = 1 }
-
-		trigger = {
-			NOT = {
-				AND = {
-					check_variable = { ukraine_has_t55_stockpile > 12 }
-
-					PRU = {
-						OR = {
-							AND = {
-								UKR = { has_country_flag = ukr_modernize_sov_equipment_t55_peru_full_requirements_flag }
-								has_opinion = { target = UKR value > 29 }
-							}
-							has_opinion = { target = UKR value > 49 }
+		ai_chance = {
+			base = 1
+			modifier = {
+				factor = 0
+				check_variable = { ukraine_has_t55_stockpile > 12 }
+				PRU = {
+					OR = {
+						AND = {
+							UKR = { has_country_flag = ukr_modernize_sov_equipment_t55_peru_full_requirements_flag }
+							has_opinion = { target = UKR value > 29 }
 						}
-						influence_higher_5 = yes
+						has_opinion = { target = UKR value > 49 }
 					}
+					influence_higher_5 = yes
 				}
 			}
 		}
@@ -17079,11 +17283,16 @@ country_event = {
 		original_tag = UKR
 	}
 
+	immediate = { UKR_quote_t62_reactivation = yes }
+
 	option = {
 		name = ukr_modernize_sov_equipment_t62_procurement_program.2.a
 		log = "[GetDateText]: [This.GetName]: ukr_modernize_sov_equipment_t62_procurement_program.2.a executed"
 
-		ai_chance = { base = 60 }
+		ai_chance = {
+			base = 60
+			modifier = { factor = 0 check_variable = { treasury < UKR_t62_reactivation_company_cost } }
+		}
 
 		trigger = {
 			controls_state = 696 #Kharkiv
@@ -17097,7 +17306,10 @@ country_event = {
 		name = ukr_modernize_sov_equipment_t62_procurement_program.2.b
 		log = "[GetDateText]: [This.GetName]: ukr_modernize_sov_equipment_t62_procurement_program.2.b executed"
 
-		ai_chance = { base = 10 }
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0 check_variable = { treasury < UKR_t62_reactivation_company_cost } }
+		}
 
 		trigger = {
 			controls_state = 696 #Kharkiv
@@ -17132,7 +17344,10 @@ country_event = {
 		name = ukr_modernize_sov_equipment_t62_procurement_program.2.c
 		log = "[GetDateText]: [This.GetName]: ukr_modernize_sov_equipment_t62_procurement_program.2.c executed"
 
-		ai_chance = { base = 30 }
+		ai_chance = {
+			base = 30
+			modifier = { factor = 0 UKR_t62_reactivation_ai_can_wait = yes }
+		}
 
 		if = {
 			limit = { owns_state = 696 controls_state = 696 }
@@ -17158,6 +17373,19 @@ country_event = {
 			clr_country_flag = ukr_modernize_sov_equipment_t62_procurement_program_t62ag_flag
 			clr_country_flag = ukr_modernize_sov_equipment_t62_procurement_program_t62agm_flag
 			clr_country_flag = ukr_modernize_sov_equipment_t62_procurement_program_active_flag
+			clr_country_flag = UKR_t62_reactivation_funding_retry_flag
+		}
+	}
+
+	option = {
+		name = ukr_modernize_sov_equipment_t62_procurement_program.2.d
+		log = "[GetDateText]: [This.GetName]: ukr_modernize_sov_equipment_t62_procurement_program.2.d executed"
+		trigger = { UKR_t62_reactivation_ai_can_wait = yes }
+		ai_chance = { base = 100 }
+
+		hidden_effect = {
+			set_country_flag = UKR_t62_reactivation_funding_retry_flag
+			country_event = { id = ukr_modernize_sov_equipment_t62_procurement_program.2 days = 30 }
 		}
 	}
 }
@@ -17173,21 +17401,29 @@ country_event = {
 		original_tag = UKR
 	}
 
+	immediate = { UKR_quote_t62_reactivation = yes }
+
 	option = {
 		name = ukr_modernize_sov_equipment_t62_procurement_program.3.a
 		log = "[GetDateText]: [This.GetName]: ukr_modernize_sov_equipment_t62_procurement_program.3.a executed"
 
-		ai_chance = { base = 80 }
-
-		trigger = {
-			controls_state = 696
-			check_variable = { ukraine_has_t62_stockpile > 12 }
+		ai_chance = {
+			base = 80
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
 		}
 
+		trigger = { UKR_t62_reactivation_company_available = yes }
+
 		if = {
-			limit = {
-				controls_state = 696
-				check_variable = { ukraine_has_t62_stockpile > 12 }
+			limit = { UKR_t62_reactivation_company_available = yes }
+
+			set_temp_variable = { treasury_change = UKR_t62_reactivation_company_cost }
+			multiply_temp_variable = { treasury_change = -1 }
+			modify_treasury_effect = yes
+			hidden_effect = {
+				set_variable = { UKR_t62_reactivation_batch_days = UKR_t62_reactivation_company_days }
+				clr_country_flag = UKR_t62_reactivation_funding_retry_flag
 			}
 			army_experience = 1
 
@@ -17219,24 +17455,33 @@ country_event = {
 
 			set_country_flag = ukr_modernize_sov_equipment_t62_procurement_program_company_ongoing_flag
 		}
-		else = { country_event = ukr_modernize_sov_equipment_t62_procurement_program.2 }
+		else_if = {
+			limit = { UKR_t62_reactivation_line_open = yes }
+			country_event = ukr_modernize_sov_equipment_t62_procurement_program.2
+		}
 	}
 
 	option = {
 		name = ukr_modernize_sov_equipment_t62_procurement_program.3.b
 		log = "[GetDateText]: [This.GetName]: ukr_modernize_sov_equipment_t62_procurement_program.3.b executed"
 
-		ai_chance = { base = 20 }
-
-		trigger = {
-			controls_state = 696
-			check_variable = { ukraine_has_t62_stockpile > 39 }
+		ai_chance = {
+			base = 20
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
 		}
 
+		trigger = { UKR_t62_reactivation_battalion_available = yes }
+
 		if = {
-			limit = {
-				controls_state = 696
-				check_variable = { ukraine_has_t62_stockpile > 39 }
+			limit = { UKR_t62_reactivation_battalion_available = yes }
+
+			set_temp_variable = { treasury_change = UKR_t62_reactivation_battalion_cost }
+			multiply_temp_variable = { treasury_change = -1 }
+			modify_treasury_effect = yes
+			hidden_effect = {
+				set_variable = { UKR_t62_reactivation_batch_days = UKR_t62_reactivation_battalion_days }
+				clr_country_flag = UKR_t62_reactivation_funding_retry_flag
 			}
 			army_experience = 4
 
@@ -17268,7 +17513,10 @@ country_event = {
 
 			set_country_flag = ukr_modernize_sov_equipment_t62_procurement_program_battalion_ongoing_flag
 		}
-		else = { country_event = ukr_modernize_sov_equipment_t62_procurement_program.2 }
+		else_if = {
+			limit = { UKR_t62_reactivation_line_open = yes }
+			country_event = ukr_modernize_sov_equipment_t62_procurement_program.2
+		}
 	}
 
 	option = {
@@ -17367,10 +17615,10 @@ country_event = {
 		name = ukr_modernize_sov_equipment_t62_egypt_contract.1.d
 		log = "[GetDateText]: [This.GetName]: ukr_modernize_sov_equipment_t62_egypt_contract.1.d executed"
 
-		ai_chance = { base = 1 }
-
-		trigger = {
-			NOT = {
+		ai_chance = {
+			base = 1
+			modifier = {
+				factor = 0
 				EGY = {
 					OR = { has_opinion = { target = UKR value > 14 } AND = { ROOT = { has_country_flag = ukr_modernize_sov_equipment_btr50_egypt_offer_sold_flag } has_opinion = { target = UKR value > 4 } } }
 					influence_higher_5 = yes
@@ -17560,19 +17808,17 @@ country_event = {
 		name = ukr_modernize_sov_equipment_t62_egypt_contract.3.f
 		log = "[GetDateText]: [This.GetName]: ukr_modernize_sov_equipment_t62_egypt_contract.3.f executed"
 
-		ai_chance = { base = 1 }
-
-		trigger = {
-			NOT = {
-				AND = {
-					EGY = {
-						has_opinion = { target = UKR value > 29 }
-						influence_higher_5 = yes
-					}
-					OR = {
-						check_variable = { ukraine_egypt_t62_pool > 12 }
-						check_variable = { ukraine_egypt_t62_5tdf_delivered > 12 }
-					}
+		ai_chance = {
+			base = 1
+			modifier = {
+				factor = 0
+				EGY = {
+					has_opinion = { target = UKR value > 29 }
+					influence_higher_5 = yes
+				}
+				OR = {
+					check_variable = { ukraine_egypt_t62_pool > 12 }
+					check_variable = { ukraine_egypt_t62_5tdf_delivered > 12 }
 				}
 			}
 		}
@@ -17827,9 +18073,11 @@ country_event = {
 
 		trigger = {
 			UAE = {
-				has_opinion = {
-					target = UKR
-					value < 25
+				NOT = {
+					has_opinion = {
+						target = UKR
+						value > 24.99
+					}
 				}
 			}
 		}
@@ -23827,7 +24075,6 @@ country_event = {
 	picture = GFX_UKR_Develop_Domestic_Utility_Tender_Bohdan_Pickup
 
 	is_triggered_only = yes
-	fire_only_once = yes
 
 	option = {
 		name = ukraine_utility_vehicle_tender.27.a
@@ -23868,6 +24115,69 @@ country_event = {
 			country_event = ukraine_utility_vehicle_tender.28
 		}
 	}
+
+	option = {
+		name = ukraine_utility_vehicle_tender.27.talks
+		log = "[GetDateText]: [Root.GetName]: Event ukraine_utility_vehicle_tender.27.talks"
+
+		trigger = {
+			check_variable = { treasury > 0.01 }
+			NOT = {
+				AND = {
+					UKR_bohdan_2351_partner = yes
+					UKR_bohdan_km450_partner = yes
+				}
+			}
+		}
+
+		ai_chance = {
+			base = 50
+			modifier = {
+				factor = 0
+				OR = {
+					UKR_bohdan_2351_partner = yes
+					UKR_bohdan_km450_partner = yes
+				}
+			}
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		set_temp_variable = { treasury_change = -0.01 }
+		modify_treasury_effect = yes
+		CHI = { add_opinion_modifier = { target = ROOT modifier = UKR_supplier_talks } }
+		KOR = { add_opinion_modifier = { target = ROOT modifier = UKR_supplier_talks } }
+		custom_effect_tooltip = UKR_utility_vehicle_tender_bohdan_talks_tt
+		hidden_effect = {
+			country_event = { id = ukraine_utility_vehicle_tender.27 days = 90 }
+		}
+	}
+
+	option = {
+		name = ukraine_utility_vehicle_tender.27.withdraw
+		log = "[GetDateText]: [Root.GetName]: Event ukraine_utility_vehicle_tender.27.withdraw"
+
+		ai_chance = {
+			base = 50
+			modifier = {
+				factor = 0
+				OR = {
+					UKR_bohdan_2351_partner = yes
+					UKR_bohdan_km450_partner = yes
+				}
+			}
+		}
+
+		if = {
+			limit = { UKR_bohdan_is_bars_partner = yes }
+			set_temp_variable = { treasury_change = 0.13 }
+			modify_treasury_effect = yes
+		}
+		else = {
+			set_temp_variable = { treasury_change = 0.16 }
+			modify_treasury_effect = yes
+		}
+		add_political_power = 10
+	}
 }
 
 country_event = {
@@ -23877,7 +24187,6 @@ country_event = {
 	picture = GFX_UKR_Develop_Domestic_Utility_Tender_Bohdan_Pickup
 
 	is_triggered_only = yes
-	fire_only_once = yes
 
 	option = {
 		name = ukraine_utility_vehicle_tender.28.a
@@ -23906,6 +24215,68 @@ country_event = {
 		hidden_effect = {
 			set_country_flag = UKR_utility_vehicle_tender_bohdan_cherkasy_site_flag
 			country_event = { id = ukraine_utility_vehicle_tender.29 days = 80 random_days = 10 }
+		}
+	}
+
+	option = {
+		name = ukraine_utility_vehicle_tender.28.talks
+		log = "[GetDateText]: [Root.GetName]: Event ukraine_utility_vehicle_tender.28.talks"
+
+		trigger = {
+			NOT = {
+				AND = {
+					UKR_bohdan_lutsk_free = yes
+					UKR_bohdan_cherkasy_free = yes
+				}
+			}
+		}
+
+		ai_chance = {
+			base = 50
+			modifier = {
+				factor = 0
+				OR = {
+					UKR_bohdan_lutsk_free = yes
+					UKR_bohdan_cherkasy_free = yes
+				}
+			}
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		custom_effect_tooltip = UKR_utility_vehicle_tender_bohdan_talks_tt
+		hidden_effect = {
+			country_event = { id = ukraine_utility_vehicle_tender.28 days = 90 }
+		}
+	}
+
+	option = {
+		name = ukraine_utility_vehicle_tender.28.withdraw
+		log = "[GetDateText]: [Root.GetName]: Event ukraine_utility_vehicle_tender.28.withdraw"
+
+		ai_chance = {
+			base = 50
+			modifier = {
+				factor = 0
+				OR = {
+					UKR_bohdan_lutsk_free = yes
+					UKR_bohdan_cherkasy_free = yes
+				}
+			}
+		}
+
+		if = {
+			limit = { UKR_bohdan_is_bars_partner = yes }
+			set_temp_variable = { treasury_change = 0.13 }
+			modify_treasury_effect = yes
+		}
+		else = {
+			set_temp_variable = { treasury_change = 0.16 }
+			modify_treasury_effect = yes
+		}
+		add_political_power = 10
+		hidden_effect = {
+			clr_country_flag = UKR_utility_vehicle_tender_bohdan_2351_flag
+			clr_country_flag = UKR_utility_vehicle_tender_bohdan_km450_flag
 		}
 	}
 }
@@ -24423,10 +24794,12 @@ country_event = {
 
 	option = {
 		name = ukraine_utility_vehicle_tender_kraz.5.e
-		trigger = { NOT = { UKR_kraz_6316_can_choose_supplier = yes } }
 		log = "[GetDateText]: [Root.GetName]: Event ukraine_utility_vehicle_tender_kraz.5.e"
 		set_country_flag = UKR_utility_vehicle_tender_kraz_6316_suppliers_on_hold_flag
-		ai_chance = { base = 1 }
+		ai_chance = {
+			base = 1
+			modifier = { factor = 0 UKR_kraz_6316_can_choose_supplier = yes }
+		}
 	}
 }
 
@@ -25067,9 +25440,10 @@ country_event = {
 		name = ukraine_utility_vehicle_tender_mrap_tender.1.d
 		log = "[GetDateText]: [Root.GetName]: Event ukraine_utility_vehicle_tender_mrap_tender.1.d"
 
-		trigger = { UKR_bars_site_controlled = no }
-
-		ai_chance = { base = 1 }
+		ai_chance = {
+			base = 1
+			modifier = { factor = 0 UKR_bars_site_controlled = yes }
+		}
 		hidden_effect = { clr_country_flag = UKR_utility_vehicle_tender_production_reserved_flag }
 	}
 }
@@ -25201,9 +25575,14 @@ country_event = {
 		name = ukraine_utility_vehicle_tender_mrap_tender.3.e
 		log = "[GetDateText]: [Root.GetName]: Event ukraine_utility_vehicle_tender_mrap_tender.3.e"
 
-		trigger = { OR = { UKR_emergency_mrap_kraz_offer_available = yes UKR_emergency_mrap_kyiv_offer_available = yes } }
-
-		ai_chance = { base = 1 }
+		ai_chance = {
+			base = 1
+			modifier = {
+				factor = 0
+				NOT = { UKR_emergency_mrap_kraz_offer_available = yes }
+				NOT = { UKR_emergency_mrap_kyiv_offer_available = yes }
+			}
+		}
 
 		hidden_effect = {
 			set_country_flag = UKR_utility_vehicle_tender_mrap_emergency_declined_flag
@@ -25362,9 +25741,10 @@ country_event = {
 		name = ukraine_utility_vehicle_tender_mrap_tender.4.d
 		log = "[GetDateText]: [Root.GetName]: Event ukraine_utility_vehicle_tender_mrap_tender.4.d"
 
-		trigger = { UKR_emergency_mrap_kraz_offer_available = yes }
-
-		ai_chance = { base = 1 }
+		ai_chance = {
+			base = 1
+			modifier = { factor = 0 UKR_emergency_mrap_kraz_offer_available = no }
+		}
 
 		hidden_effect = {
 			set_country_flag = UKR_utility_vehicle_tender_mrap_emergency_declined_flag
@@ -25825,9 +26205,10 @@ country_event = {
 		name = ukraine_utility_vehicle_tender_mrap_tender.8.d
 		log = "[GetDateText]: [Root.GetName]: Event ukraine_utility_vehicle_tender_mrap_tender.8.d"
 
-		trigger = { UKR_bars_site_controlled = no }
-
-		ai_chance = { base = 1 }
+		ai_chance = {
+			base = 1
+			modifier = { factor = 0 UKR_bars_site_controlled = yes }
+		}
 		hidden_effect = { clr_country_flag = UKR_utility_vehicle_tender_production_reserved_flag }
 	}
 }
@@ -30641,6 +31022,21 @@ country_event = {
 			days = 240
 		}
 	}
+
+	option = {
+		name = ukraine_reorganize_navy_maintain_1241.1.retry
+		log = "[GetDateText]: [Root.GetName]: Event ukraine_reorganize_navy_maintain_1241.1.retry"
+
+		ai_chance = {
+			base = 1
+			modifier = { factor = 0 669 = { dockyard > 0 } }
+		}
+
+		custom_effect_tooltip = UKR_reorganize_navy_maintain_1241_retry_tt
+		hidden_effect = {
+			country_event = { id = ukraine_reorganize_navy_maintain_1241.1 days = 180 }
+		}
+	}
 }
 
 country_event = {
@@ -31398,6 +31794,65 @@ country_event = {
 		recalculate_party = yes
 		country_event = ukraine_reorganize_navy_finish_ukrayina.4
 	}
+
+	option = {
+		name = ukraine_reorganize_navy_finish_ukrayina.1.talks
+		log = "[GetDateText]: [Root.GetName]: Event ukraine_reorganize_navy_finish_ukrayina.1.talks"
+
+		trigger = {
+			check_variable = { treasury > 0.05 }
+			NOT = {
+				AND = {
+					SOV = { has_opinion = { target = UKR value > 49 } }
+					USA = { has_opinion = { target = UKR value > 29 } }
+					FRA = { has_opinion = { target = UKR value > 19 } }
+				}
+			}
+		}
+
+		ai_chance = {
+			base = 1
+			modifier = {
+				factor = 0
+				OR = {
+					SOV = { has_opinion = { target = UKR value > 49 } }
+					USA = { has_opinion = { target = UKR value > 29 } }
+					FRA = { has_opinion = { target = UKR value > 19 } }
+				}
+			}
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
+
+		set_temp_variable = { treasury_change = -0.05 }
+		modify_treasury_effect = yes
+		SOV = { add_opinion_modifier = { target = ROOT modifier = UKR_supplier_talks } }
+		USA = { add_opinion_modifier = { target = ROOT modifier = UKR_supplier_talks } }
+		FRA = { add_opinion_modifier = { target = ROOT modifier = UKR_supplier_talks } }
+		custom_effect_tooltip = UKR_reorganize_navy_supplier_talks_tt
+		hidden_effect = {
+			country_event = { id = ukraine_reorganize_navy_finish_ukrayina.1 days = 90 }
+		}
+	}
+
+	option = {
+		name = ukraine_reorganize_navy_finish_ukrayina.1.stop
+		log = "[GetDateText]: [Root.GetName]: Event ukraine_reorganize_navy_finish_ukrayina.1.stop"
+
+		ai_chance = {
+			base = 1
+			modifier = {
+				factor = 0
+				OR = {
+					SOV = { has_opinion = { target = UKR value > 49 } }
+					USA = { has_opinion = { target = UKR value > 29 } }
+					FRA = { has_opinion = { target = UKR value > 19 } }
+				}
+			}
+		}
+
+		custom_effect_tooltip = UKR_reorganize_navy_finish_ukrayina_stop_tt
+	}
 }
 
 country_event = {
@@ -31641,6 +32096,65 @@ country_event = {
 			random_days = 30
 		}
 	}
+
+	option = {
+		name = ukraine_reorganize_navy_finish_ukrayina.4.talks
+		log = "[GetDateText]: [Root.GetName]: Event ukraine_reorganize_navy_finish_ukrayina.4.talks"
+
+		trigger = {
+			check_variable = { treasury > 0.05 }
+			NOT = {
+				AND = {
+					USA = { has_opinion = { target = UKR value > 39 } }
+					FRA = { has_opinion = { target = UKR value > 24 } }
+					SWE = { has_opinion = { target = UKR value > 19 } }
+				}
+			}
+		}
+
+		ai_chance = {
+			base = 1
+			modifier = {
+				factor = 0
+				OR = {
+					USA = { has_opinion = { target = UKR value > 39 } }
+					FRA = { has_opinion = { target = UKR value > 24 } }
+					SWE = { has_opinion = { target = UKR value > 19 } }
+				}
+			}
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
+
+		set_temp_variable = { treasury_change = -0.05 }
+		modify_treasury_effect = yes
+		USA = { add_opinion_modifier = { target = ROOT modifier = UKR_supplier_talks } }
+		FRA = { add_opinion_modifier = { target = ROOT modifier = UKR_supplier_talks } }
+		SWE = { add_opinion_modifier = { target = ROOT modifier = UKR_supplier_talks } }
+		custom_effect_tooltip = UKR_reorganize_navy_supplier_talks_tt
+		hidden_effect = {
+			country_event = { id = ukraine_reorganize_navy_finish_ukrayina.4 days = 90 }
+		}
+	}
+
+	option = {
+		name = ukraine_reorganize_navy_finish_ukrayina.4.stop
+		log = "[GetDateText]: [Root.GetName]: Event ukraine_reorganize_navy_finish_ukrayina.4.stop"
+
+		ai_chance = {
+			base = 1
+			modifier = {
+				factor = 0
+				OR = {
+					USA = { has_opinion = { target = UKR value > 39 } }
+					FRA = { has_opinion = { target = UKR value > 24 } }
+					SWE = { has_opinion = { target = UKR value > 19 } }
+				}
+			}
+		}
+
+		custom_effect_tooltip = UKR_reorganize_navy_finish_ukrayina_stop_tt
+	}
 }
 
 country_event = {
@@ -31833,6 +32347,61 @@ country_event = {
 			days = 180
 			random_days = 30
 		}
+	}
+
+	option = {
+		name = ukraine_reorganize_navy_finish_ukrayina.8.talks
+		log = "[GetDateText]: [Root.GetName]: Event ukraine_reorganize_navy_finish_ukrayina.8.talks"
+
+		trigger = {
+			check_variable = { treasury > 0.05 }
+			NOT = {
+				AND = {
+					USA = { has_opinion = { target = UKR value > 34 } }
+					FRA = { has_opinion = { target = UKR value > 24 } }
+				}
+			}
+		}
+
+		ai_chance = {
+			base = 1
+			modifier = {
+				factor = 0
+				OR = {
+					USA = { has_opinion = { target = UKR value > 34 } }
+					FRA = { has_opinion = { target = UKR value > 24 } }
+				}
+			}
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
+
+		set_temp_variable = { treasury_change = -0.05 }
+		modify_treasury_effect = yes
+		USA = { add_opinion_modifier = { target = ROOT modifier = UKR_supplier_talks } }
+		FRA = { add_opinion_modifier = { target = ROOT modifier = UKR_supplier_talks } }
+		custom_effect_tooltip = UKR_reorganize_navy_supplier_talks_tt
+		hidden_effect = {
+			country_event = { id = ukraine_reorganize_navy_finish_ukrayina.8 days = 90 }
+		}
+	}
+
+	option = {
+		name = ukraine_reorganize_navy_finish_ukrayina.8.stop
+		log = "[GetDateText]: [Root.GetName]: Event ukraine_reorganize_navy_finish_ukrayina.8.stop"
+
+		ai_chance = {
+			base = 1
+			modifier = {
+				factor = 0
+				OR = {
+					USA = { has_opinion = { target = UKR value > 34 } }
+					FRA = { has_opinion = { target = UKR value > 24 } }
+				}
+			}
+		}
+
+		custom_effect_tooltip = UKR_reorganize_navy_finish_ukrayina_stop_tt
 	}
 }
 
@@ -38428,6 +38997,357 @@ country_event = {
 	}
 }
 
+country_event = {
+	id = ukraine_develop_light_helicopters.9
+	title = ukraine_develop_light_helicopters.9.name
+	desc = ukraine_develop_light_helicopters.9.desc
+	picture = GFX_UKR_Develop_Light_Helicopters_Ka25_Parts_Offer
+	is_triggered_only = yes
+	timeout_days = 30
+
+	option = {
+		name = ukraine_develop_light_helicopters.9.a
+		log = "[GetDateText]: [This.GetName]: ukraine_develop_light_helicopters.9.a executed"
+		trigger = {
+			custom_trigger_tooltip = {
+				tooltip = UKR_storage_ka25_trade_available_tt
+				UKR = {
+					UKR_storage_ka25_bulgaria_can_buy = yes
+					has_country_flag = UKR_storage_ka25_offer_pending_flag
+					check_variable = { UKR_storage_ka25_total > 0 }
+				}
+			}
+		}
+		ai_chance = {
+			base = 8
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		hidden_effect = {
+			set_temp_variable = { treasury_change = -0.08 }
+			modify_treasury_effect = yes
+			UKR = {
+				clr_country_flag = UKR_storage_ka25_offer_pending_flag
+				set_temp_variable = { treasury_change = 0.08 }
+				modify_treasury_effect = yes
+				UKR_storage_consume_ka25_airframes = yes
+				country_event = ukraine_ka25_sale.1
+			}
+		}
+		custom_effect_tooltip = UKR_storage_ka25_image_tt
+		custom_effect_tooltip = UKR_storage_ka25_trade_cost_tt
+		add_timed_idea = { idea = UKR_storage_ka25_donor_parts days = 730 }
+		navy_experience = 3
+	}
+
+	option = {
+		name = ukraine_develop_light_helicopters.9.b
+		log = "[GetDateText]: [This.GetName]: ukraine_develop_light_helicopters.9.b executed"
+		ai_chance = { base = 2 }
+		hidden_effect = {
+			UKR = {
+				clr_country_flag = UKR_storage_ka25_offer_pending_flag
+				UKR_storage_refresh = yes
+				country_event = ukraine_ka25_sale.2
+			}
+		}
+	}
+}
+
+country_event = {
+	id = ukraine_ka25_sale.1
+	title = ukraine_ka25_sale.1.name
+	desc = ukraine_ka25_sale.1.desc
+	picture = GFX_UKR_Develop_Light_Helicopters_Ka25_Parts_Offer
+	is_triggered_only = yes
+	minor_flavor = yes
+
+	option = { name = ukraine_ka25_sale.1.a }
+}
+
+country_event = {
+	id = ukraine_ka25_sale.2
+	title = ukraine_ka25_sale.2.name
+	desc = ukraine_ka25_sale.2.desc
+	picture = GFX_UKR_Develop_Light_Helicopters_Ka25_Parts_Offer
+	is_triggered_only = yes
+	minor_flavor = yes
+
+	option = { name = ukraine_ka25_sale.2.a }
+}
+
+country_event = {
+	id = ukraine_develop_light_helicopters.10
+	title = ukraine_develop_light_helicopters.10.name
+	desc = ukraine_develop_light_helicopters.10.desc
+	picture = GFX_generic_factory
+	is_triggered_only = yes
+	trigger = { original_tag = UKR }
+
+	option = {
+		name = ukraine_develop_light_helicopters.10.a
+		log = "[GetDateText]: [This.GetName]: ukraine_develop_light_helicopters.10.a executed"
+		ai_chance = { base = 1 }
+		hidden_effect = { set_variable = { UKR_heavy_helicopter_retirement_plan = 1 } }
+		activate_mission = UKR_heavy_helicopter_retirement_mission
+	}
+
+	option = {
+		name = ukraine_develop_light_helicopters.10.b
+		log = "[GetDateText]: [This.GetName]: ukraine_develop_light_helicopters.10.b executed"
+		ai_chance = { base = 1 }
+		country_event = ukraine_develop_light_helicopters.11
+	}
+
+	option = {
+		name = ukraine_develop_light_helicopters.10.c
+		log = "[GetDateText]: [This.GetName]: ukraine_develop_light_helicopters.10.c executed"
+		trigger = {
+			custom_trigger_tooltip = {
+				tooltip = cost_0_2_tooltip
+				NOT = { check_variable = { treasury < 0.2 } }
+			}
+		}
+		ai_chance = {
+			base = 1
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
+
+		set_temp_variable = { treasury_change = -0.2 }
+		modify_treasury_effect = yes
+		add_ideas = UKR_heavy_helicopter_retirement_retain
+		add_war_support = 0.025
+	}
+}
+
+country_event = {
+	id = ukraine_develop_light_helicopters.11
+	title = ukraine_develop_light_helicopters.11.name
+	desc = ukraine_develop_light_helicopters.11.desc
+	picture = GFX_generic_factory
+	is_triggered_only = yes
+	trigger = { original_tag = UKR }
+
+	option = {
+		name = ukraine_develop_light_helicopters.11.a
+		log = "[GetDateText]: [This.GetName]: ukraine_develop_light_helicopters.11.a executed"
+		ai_chance = { base = 1 }
+		hidden_effect = { set_variable = { UKR_heavy_helicopter_retirement_plan = 2 } }
+		activate_mission = UKR_heavy_helicopter_retirement_mission
+	}
+
+	option = {
+		name = ukraine_develop_light_helicopters.11.b
+		log = "[GetDateText]: [This.GetName]: ukraine_develop_light_helicopters.11.b executed"
+		ai_chance = { base = 1 }
+		hidden_effect = { set_variable = { UKR_heavy_helicopter_retirement_plan = 3 } }
+		activate_mission = UKR_heavy_helicopter_retirement_mission
+	}
+}
+
+country_event = {
+	id = ukraine_develop_light_helicopters.12
+	title = ukraine_develop_light_helicopters.12.name
+	desc = ukraine_develop_light_helicopters.12.desc
+	picture = GFX_generic_factory
+	is_triggered_only = yes
+	trigger = { original_tag = UKR }
+
+	option = {
+		name = ukraine_develop_light_helicopters.12.a
+		log = "[GetDateText]: [This.GetName]: ukraine_develop_light_helicopters.12.a executed"
+		ai_chance = { base = 0 }
+		activate_mission = UKR_heavy_helicopter_retirement_mission
+	}
+
+	option = {
+		name = ukraine_develop_light_helicopters.12.b
+		log = "[GetDateText]: [This.GetName]: ukraine_develop_light_helicopters.12.b executed"
+		ai_chance = {
+			base = 1
+			modifier = { factor = 0.5 has_stability < 0.4 }
+			modifier = { factor = 0.5 has_war_support < 0.4 }
+		}
+		hidden_effect = { clear_variable = UKR_heavy_helicopter_retirement_plan }
+		add_stability = -0.01
+		add_war_support = -0.025
+	}
+}
+
+country_event = {
+	id = ukraine_develop_light_helicopters.13
+	title = ukraine_develop_light_helicopters.13.name
+	desc = ukraine_develop_light_helicopters.13.desc
+	picture = GFX_negotiations
+	is_triggered_only = yes
+	timeout_days = 30
+	trigger = { original_tag = VIE }
+
+	option = {
+		name = ukraine_develop_light_helicopters.13.a
+		log = "[GetDateText]: [This.GetName]: ukraine_develop_light_helicopters.13.a executed"
+		trigger = {
+			custom_trigger_tooltip = {
+				tooltip = UKR_storage_mi6a_purchase_tt
+				UKR_storage_mi6a_buyer_can_accept = yes
+			}
+		}
+		ai_chance = {
+			base = 8
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
+
+		if = {
+			limit = { UKR_storage_mi6a_buyer_can_accept = yes }
+
+			set_temp_variable = { ukr_helo_purchase_quantity = UKR.UKR_storage_mi6a_offer_quantity }
+			set_temp_variable = { treasury_change = { value = UKR.UKR_storage_mi6a_offer_price multiply = -1 } }
+			modify_treasury_effect = yes
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				add_equipment_to_stockpile = { type = transport_helicopter_1 variant_name = "Mil Mi-6A" amount = ukr_helo_purchase_quantity producer = SOV }
+			}
+			else = {
+				add_equipment_to_stockpile = { type = transport_helicopter_1 amount = ukr_helo_purchase_quantity producer = SOV }
+			}
+			hidden_effect = {
+				UKR = {
+					set_temp_variable = { treasury_change = UKR_storage_mi6a_offer_price }
+					modify_treasury_effect = yes
+					subtract_from_variable = { ukraine_has_mi6a_stockpile = UKR_storage_mi6a_offer_quantity }
+					UKR_storage_mi6a_clear_offer = yes
+					country_event = ukraine_heavy_helicopter_sale.1
+				}
+			}
+		}
+	}
+
+	option = {
+		name = ukraine_develop_light_helicopters.13.b
+		log = "[GetDateText]: [This.GetName]: ukraine_develop_light_helicopters.13.b executed"
+		ai_chance = { base = 2 }
+		hidden_effect = {
+			UKR = {
+				if = {
+					limit = { has_country_flag = UKR_storage_mi6a_offer_pending_flag }
+					UKR_storage_mi6a_clear_offer = yes
+					country_event = ukraine_heavy_helicopter_sale.2
+				}
+			}
+		}
+	}
+}
+
+country_event = {
+	id = ukraine_develop_light_helicopters.14
+	title = ukraine_develop_light_helicopters.14.name
+	desc = ukraine_develop_light_helicopters.14.desc
+	picture = GFX_negotiations
+	is_triggered_only = yes
+	timeout_days = 30
+	trigger = { original_tag = RAJ }
+
+	option = {
+		name = ukraine_develop_light_helicopters.14.a
+		log = "[GetDateText]: [This.GetName]: ukraine_develop_light_helicopters.14.a executed"
+		trigger = {
+			custom_trigger_tooltip = {
+				tooltip = UKR_storage_mi26_purchase_tt
+				UKR_storage_mi26_buyer_can_accept = yes
+			}
+		}
+		ai_chance = {
+			base = 8
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
+
+		if = {
+			limit = { UKR_storage_mi26_buyer_can_accept = yes }
+
+			set_temp_variable = { ukr_helo_purchase_quantity = UKR.UKR_storage_mi26_offer_quantity }
+			set_temp_variable = { treasury_change = { value = UKR.UKR_storage_mi26_offer_price multiply = -1 } }
+			modify_treasury_effect = yes
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				add_equipment_to_stockpile = { type = transport_helicopter_2 variant_name = "Mil Mi-26" amount = ukr_helo_purchase_quantity producer = SOV }
+			}
+			else = {
+				add_equipment_to_stockpile = { type = transport_helicopter_2 amount = ukr_helo_purchase_quantity producer = SOV }
+			}
+			hidden_effect = {
+				UKR = {
+					set_temp_variable = { treasury_change = UKR_storage_mi26_offer_price }
+					modify_treasury_effect = yes
+					subtract_from_variable = { ukraine_has_mi26_stockpile = UKR_storage_mi26_offer_quantity }
+					UKR_storage_mi26_clear_offer = yes
+					country_event = ukraine_heavy_helicopter_sale.3
+				}
+			}
+		}
+	}
+
+	option = {
+		name = ukraine_develop_light_helicopters.14.b
+		log = "[GetDateText]: [This.GetName]: ukraine_develop_light_helicopters.14.b executed"
+		ai_chance = { base = 2 }
+		hidden_effect = {
+			UKR = {
+				if = {
+					limit = { has_country_flag = UKR_storage_mi26_offer_pending_flag }
+					UKR_storage_mi26_clear_offer = yes
+					country_event = ukraine_heavy_helicopter_sale.4
+				}
+			}
+		}
+	}
+}
+
+country_event = {
+	id = ukraine_heavy_helicopter_sale.1
+	title = ukraine_heavy_helicopter_sale.1.name
+	desc = ukraine_heavy_helicopter_sale.1.desc
+	picture = GFX_negotiations
+	is_triggered_only = yes
+	minor_flavor = yes
+
+	option = { name = ukraine_heavy_helicopter_sale.1.a }
+}
+
+country_event = {
+	id = ukraine_heavy_helicopter_sale.2
+	title = ukraine_heavy_helicopter_sale.2.name
+	desc = ukraine_heavy_helicopter_sale.2.desc
+	picture = GFX_negotiations
+	is_triggered_only = yes
+	minor_flavor = yes
+
+	option = { name = ukraine_heavy_helicopter_sale.2.a }
+}
+
+country_event = {
+	id = ukraine_heavy_helicopter_sale.3
+	title = ukraine_heavy_helicopter_sale.3.name
+	desc = ukraine_heavy_helicopter_sale.3.desc
+	picture = GFX_negotiations
+	is_triggered_only = yes
+	minor_flavor = yes
+
+	option = { name = ukraine_heavy_helicopter_sale.3.a }
+}
+
+country_event = {
+	id = ukraine_heavy_helicopter_sale.4
+	title = ukraine_heavy_helicopter_sale.4.name
+	desc = ukraine_heavy_helicopter_sale.4.desc
+	picture = GFX_negotiations
+	is_triggered_only = yes
+	minor_flavor = yes
+
+	option = { name = ukraine_heavy_helicopter_sale.4.a }
+}
+
 ### Strategic Aviation Events ###
 country_event = {
 	id = ukraine_strat_bombers_problem.1
@@ -41262,19 +42182,19 @@ country_event = {
 		log = "[GetDateText]: [This.GetName]: ukr_modernize_sov_equipment_storage_sale.26.a executed"
 
 		trigger = {
-			date > 2004.01.01
-			country_exists = USA
+			UKR_storage_usa_iraq_route = yes
 			NOT = { has_active_mission = UKR_storage_sale_usa_old_gear }
 			NOT = { has_country_flag = UKR_storage_sale_cooldown_USA_old_gear_flag }
-			country_exists = IRQ
-			IRQ = { NOT = { has_war_with = USA } }
 		}
 
-		USA = { save_event_target_as = ukr_storage_buyer }
-		IRQ = { save_event_target_as = ukr_storage_recipient }
-		set_variable = { UKR_storage_old_gear_recipient = IRQ }
-		set_temp_variable = { ukr_sale_item = 12 }
-		UKR_storage_sale_start = yes
+		if = {
+			limit = { UKR_storage_usa_iraq_route = yes }
+			USA = { save_event_target_as = ukr_storage_buyer }
+			IRQ = { save_event_target_as = ukr_storage_recipient }
+			set_variable = { UKR_storage_old_gear_recipient = IRQ }
+			set_temp_variable = { ukr_sale_item = 12 }
+			UKR_storage_sale_start = yes
+		}
 	}
 
 	option = {
@@ -41282,19 +42202,19 @@ country_event = {
 		log = "[GetDateText]: [This.GetName]: ukr_modernize_sov_equipment_storage_sale.26.b executed"
 
 		trigger = {
-			date > 2003.01.01
-			country_exists = USA
+			UKR_storage_usa_afghan_route = yes
 			NOT = { has_active_mission = UKR_storage_sale_usa_old_gear }
 			NOT = { has_country_flag = UKR_storage_sale_cooldown_USA_old_gear_flag }
-			country_exists = AFG
-			AFG = { NOT = { has_war_with = USA } }
 		}
 
-		USA = { save_event_target_as = ukr_storage_buyer }
-		AFG = { save_event_target_as = ukr_storage_recipient }
-		set_variable = { UKR_storage_old_gear_recipient = AFG }
-		set_temp_variable = { ukr_sale_item = 12 }
-		UKR_storage_sale_start = yes
+		if = {
+			limit = { UKR_storage_usa_afghan_route = yes }
+			USA = { save_event_target_as = ukr_storage_buyer }
+			AFG = { save_event_target_as = ukr_storage_recipient }
+			set_variable = { UKR_storage_old_gear_recipient = AFG }
+			set_temp_variable = { ukr_sale_item = 12 }
+			UKR_storage_sale_start = yes
+		}
 	}
 
 	option = {
@@ -41361,16 +42281,21 @@ country_event = {
 		trigger = {
 			FROM = { UKR_storage_can_sell_brdm1 = yes }
 			check_variable = { UKR_storage_sale_tier_old_gear > 1 }
-			OR = {
-				NOT = { tag = USA }
-				FROM = { UKR_storage_old_gear_recipient_ok = yes }
-			}
+			FROM = { UKR_storage_old_gear_delivery_allowed = yes }
 		}
 
 		FROM = {
 			ROOT = { save_event_target_as = ukr_storage_buyer }
-			UKR_storage_sell_vehicles = yes
-			country_event = ukr_modernize_sov_equipment_storage_sale.14
+			if = {
+				limit = { UKR_storage_old_gear_delivery_allowed = yes }
+				UKR_storage_sell_vehicles = yes
+				country_event = ukr_modernize_sov_equipment_storage_sale.14
+			}
+			else = {
+				set_temp_variable = { ukr_sale_item = 12 }
+				UKR_storage_sale_reopen = yes
+				custom_effect_tooltip = UKR_storage_usa_old_gear_ineligible_tt
+			}
 		}
 	}
 
@@ -41386,16 +42311,21 @@ country_event = {
 				UKR_storage_old_artillery_kept = yes
 			}
 			check_variable = { UKR_storage_sale_tier_old_gear > 1 }
-			OR = {
-				NOT = { tag = USA }
-				FROM = { UKR_storage_old_gear_recipient_ok = yes }
-			}
+			FROM = { UKR_storage_old_gear_delivery_allowed = yes }
 		}
 
 		FROM = {
 			ROOT = { save_event_target_as = ukr_storage_buyer }
-			UKR_storage_sell_artillery = yes
-			country_event = ukr_modernize_sov_equipment_storage_sale.14
+			if = {
+				limit = { UKR_storage_old_gear_delivery_allowed = yes }
+				UKR_storage_sell_artillery = yes
+				country_event = ukr_modernize_sov_equipment_storage_sale.14
+			}
+			else = {
+				set_temp_variable = { ukr_sale_item = 12 }
+				UKR_storage_sale_reopen = yes
+				custom_effect_tooltip = UKR_storage_usa_old_gear_ineligible_tt
+			}
 		}
 	}
 
@@ -41411,16 +42341,21 @@ country_event = {
 				UKR_storage_old_small_arms_kept = yes
 			}
 			check_variable = { UKR_storage_sale_tier_old_gear > 1 }
-			OR = {
-				NOT = { tag = USA }
-				FROM = { UKR_storage_old_gear_recipient_ok = yes }
-			}
+			FROM = { UKR_storage_old_gear_delivery_allowed = yes }
 		}
 
 		FROM = {
 			ROOT = { save_event_target_as = ukr_storage_buyer }
-			UKR_storage_sell_small_arms = yes
-			country_event = ukr_modernize_sov_equipment_storage_sale.14
+			if = {
+				limit = { UKR_storage_old_gear_delivery_allowed = yes }
+				UKR_storage_sell_small_arms = yes
+				country_event = ukr_modernize_sov_equipment_storage_sale.14
+			}
+			else = {
+				set_temp_variable = { ukr_sale_item = 12 }
+				UKR_storage_sale_reopen = yes
+				custom_effect_tooltip = UKR_storage_usa_old_gear_ineligible_tt
+			}
 		}
 	}
 
@@ -41434,14 +42369,23 @@ country_event = {
 			FROM = {
 				UKR_storage_has_old_support_weapons = yes
 				UKR_storage_old_support_weapons_kept = yes
+				UKR_storage_old_gear_delivery_allowed = yes
 			}
 			check_variable = { UKR_storage_sale_tier_old_gear > 1 }
 		}
 
 		FROM = {
 			ROOT = { save_event_target_as = ukr_storage_buyer }
-			UKR_storage_sell_support_weapons = yes
-			country_event = ukr_modernize_sov_equipment_storage_sale.14
+			if = {
+				limit = { UKR_storage_old_gear_delivery_allowed = yes }
+				UKR_storage_sell_support_weapons = yes
+				country_event = ukr_modernize_sov_equipment_storage_sale.14
+			}
+			else = {
+				set_temp_variable = { ukr_sale_item = 12 }
+				UKR_storage_sale_reopen = yes
+				custom_effect_tooltip = UKR_storage_usa_old_gear_ineligible_tt
+			}
 		}
 	}
 
@@ -44705,4 +45649,2249 @@ country_event = {
 
 		UKR_mrls_clear_kyiv = yes
 	}
+}
+
+country_event = {
+	id = ukraine_t72.1
+	title = ukraine_t72.1.name
+	desc = ukraine_t72.1.desc
+	picture = GFX_UKR_T72_Modernization
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = { original_tag = UKR }
+
+	option = {
+		name = ukraine_t72.1.a
+		log = "[GetDateText]: [This.GetName]: ukraine_t72.1.a executed"
+		ai_chance = { base = 10 }
+		set_country_flag = UKR_t72_need_done_flag
+		custom_effect_tooltip = UKR_t72_for_army_tt
+		country_event = ukraine_t72.2
+	}
+
+	option = {
+		name = ukraine_t72.1.b
+		log = "[GetDateText]: [This.GetName]: ukraine_t72.1.b executed"
+		ai_chance = { base = 5 }
+		set_country_flag = UKR_t72_need_done_flag
+		set_country_flag = UKR_t72_tenders_flag
+		custom_effect_tooltip = UKR_t72_tenders_tt
+	}
+
+	option = {
+		name = ukraine_t72.1.c
+		log = "[GetDateText]: [This.GetName]: ukraine_t72.1.c executed"
+		ai_chance = { base = 2 }
+		set_country_flag = UKR_t72_need_done_flag
+		custom_effect_tooltip = UKR_t72_refused_tt
+	}
+}
+
+country_event = {
+	id = ukraine_t72.2
+	title = ukraine_t72.2.name
+	desc = ukraine_t72.2.desc
+	picture = GFX_UKR_T72_Modernization
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = { original_tag = UKR }
+
+	option = {
+		name = ukraine_t72.2.a
+		log = "[GetDateText]: [This.GetName]: ukraine_t72.2.a executed"
+		ai_chance = { base = 5 }
+		set_country_flag = UKR_t72_kyiv_flag
+		custom_effect_tooltip = UKR_t72_kyiv_tt
+	}
+
+	option = {
+		name = ukraine_t72.2.b
+		log = "[GetDateText]: [This.GetName]: ukraine_t72.2.b executed"
+		ai_chance = { base = 5 }
+		set_country_flag = UKR_t72_kharkiv_flag
+		custom_effect_tooltip = UKR_t72_kharkiv_tt
+	}
+}
+
+country_event = {
+	id = ukraine_t80.1
+	title = ukraine_t80.1.name
+	desc = ukraine_t80.1.desc
+	picture = GFX_UKR_T80_Future
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = { original_tag = UKR }
+
+	option = {
+		name = ukraine_t80.1.a
+		log = "[GetDateText]: [This.GetName]: ukraine_t80.1.a executed"
+		ai_chance = { base = 10 }
+		set_country_flag = UKR_t80_kept_flag
+		custom_effect_tooltip = UKR_t80_kept_tt
+	}
+
+	option = {
+		name = ukraine_t80.1.b
+		log = "[GetDateText]: [This.GetName]: ukraine_t80.1.b executed"
+		ai_chance = { base = 3 }
+		set_country_flag = UKR_t80_retired_flag
+		custom_effect_tooltip = UKR_t80_retire_stock_tt
+		hidden_effect = { UKR_t80_retire_stock = yes }
+		activate_mission = UKR_t80_return_mission
+		custom_effect_tooltip = UKR_t80_return_mission_tt
+	}
+}
+
+country_event = {
+	id = ukraine_t72_production.1
+	title = ukraine_t72_production.1.name
+	desc = ukraine_t72_production.1.desc
+	picture = GFX_generic_factory
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = UKR
+	}
+
+	option = {
+		name = ukraine_t72_production.1.a_production
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_production.1.a_production executed"
+
+		ai_chance = { base = 2 }
+
+		trigger = {
+			controls_state = 698 #Kyiv
+			698 = { arms_factory > 1 }
+		}
+
+		custom_effect_tooltip = UKR_t72_production_image_t72ua1_tt
+
+		UKR_sov_production_t72ua1 = yes
+	}
+
+	option = {
+		name = ukraine_t72_production.1.a_factory
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_production.1.a_factory executed"
+
+		ai_chance = {
+			base = 1
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		trigger = {
+			controls_state = 698 #Kyiv
+			owns_state = 698
+			NOT = { 698 = { arms_factory > 1 } }
+		}
+
+		custom_effect_tooltip = UKR_t72_production_image_t72ua1_tt
+
+		set_country_flag = ukraine_sov_factory_t72ua1_flag
+		set_temp_variable = { ukr_sov_line_cost = -2.5 }
+		UKR_sov_order_production_line_698 = yes
+	}
+
+	option = {
+		name = ukraine_t72_production.1.a
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_production.1.a executed"
+
+		ai_chance = { base = 1 }
+
+		custom_effect_tooltip = UKR_t72_production_image_t72ua1_tt
+	}
+}
+
+country_event = {
+	id = ukraine_t72_production.2
+	title = ukraine_t72_production.2.name
+	desc = ukraine_t72_production.2.desc
+	picture = GFX_generic_factory
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = UKR
+	}
+
+	option = {
+		name = ukraine_t72_production.2.a_production
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_production.2.a_production executed"
+
+		ai_chance = { base = 2 }
+
+		trigger = {
+			controls_state = 698 #Kyiv
+			698 = { arms_factory > 1 }
+		}
+
+		custom_effect_tooltip = UKR_t72_production_image_t72ua4_tt
+
+		UKR_sov_production_t72ua4 = yes
+	}
+
+	option = {
+		name = ukraine_t72_production.2.a_factory
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_production.2.a_factory executed"
+
+		ai_chance = {
+			base = 1
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		trigger = {
+			controls_state = 698 #Kyiv
+			owns_state = 698
+			NOT = { 698 = { arms_factory > 1 } }
+		}
+
+		custom_effect_tooltip = UKR_t72_production_image_t72ua4_tt
+
+		set_country_flag = ukraine_sov_factory_t72ua4_flag
+		set_temp_variable = { ukr_sov_line_cost = -2.5 }
+		UKR_sov_order_production_line_698 = yes
+	}
+
+	option = {
+		name = ukraine_t72_production.2.a
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_production.2.a executed"
+
+		ai_chance = { base = 1 }
+
+		custom_effect_tooltip = UKR_t72_production_image_t72ua4_tt
+	}
+}
+
+country_event = {
+	id = ukraine_t72_production.3
+	title = ukraine_t72_production.3.name
+	desc = ukraine_t72_production.3.desc
+	picture = GFX_generic_factory
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = UKR
+	}
+
+	option = {
+		name = ukraine_t72_production.3.a_production
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_production.3.a_production executed"
+
+		ai_chance = { base = 2 }
+
+		trigger = {
+			controls_state = 696 #Kharkiv
+			696 = { arms_factory > 1 }
+		}
+
+		custom_effect_tooltip = UKR_t72_production_image_t72ag_tt
+
+		UKR_sov_production_t72ag = yes
+	}
+
+	option = {
+		name = ukraine_t72_production.3.a_factory
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_production.3.a_factory executed"
+
+		ai_chance = {
+			base = 1
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		trigger = {
+			controls_state = 696 #Kharkiv
+			owns_state = 696
+			NOT = { 696 = { arms_factory > 1 } }
+		}
+
+		custom_effect_tooltip = UKR_t72_production_image_t72ag_tt
+
+		set_country_flag = ukraine_sov_factory_t72ag_flag
+		set_temp_variable = { ukr_sov_line_cost = -2.5 }
+		UKR_sov_order_production_line_696 = yes
+	}
+
+	option = {
+		name = ukraine_t72_production.3.a
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_production.3.a executed"
+
+		ai_chance = { base = 1 }
+
+		custom_effect_tooltip = UKR_t72_production_image_t72ag_tt
+	}
+}
+
+country_event = {
+	id = ukraine_t72_production.4
+	title = ukraine_t72_production.4.name
+	desc = ukraine_t72_production.4.desc
+	picture = GFX_generic_factory
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = UKR
+	}
+
+	option = {
+		name = ukraine_t72_production.4.a_production
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_production.4.a_production executed"
+
+		ai_chance = { base = 2 }
+
+		trigger = {
+			controls_state = 696 #Kharkiv
+			696 = { arms_factory > 1 }
+		}
+
+		custom_effect_tooltip = UKR_t72_production_image_t72amg_tt
+
+		UKR_sov_production_t72amg = yes
+	}
+
+	option = {
+		name = ukraine_t72_production.4.a_factory
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_production.4.a_factory executed"
+
+		ai_chance = {
+			base = 1
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		trigger = {
+			controls_state = 696 #Kharkiv
+			owns_state = 696
+			NOT = { 696 = { arms_factory > 1 } }
+		}
+
+		custom_effect_tooltip = UKR_t72_production_image_t72amg_tt
+
+		set_country_flag = ukraine_sov_factory_t72amg_flag
+		set_temp_variable = { ukr_sov_line_cost = -2.5 }
+		UKR_sov_order_production_line_696 = yes
+	}
+
+	option = {
+		name = ukraine_t72_production.4.a
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_production.4.a executed"
+
+		ai_chance = { base = 1 }
+
+		custom_effect_tooltip = UKR_t72_production_image_t72amg_tt
+	}
+}
+
+country_event = {
+	id = ukraine_t72_production.5
+	title = ukraine_t72_production.5.name
+	desc = ukraine_t72_production.5.desc
+	picture = GFX_generic_factory
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = UKR
+	}
+
+	option = {
+		name = ukraine_t72_production.5.a_production
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_production.5.a_production executed"
+
+		ai_chance = { base = 2 }
+
+		trigger = {
+			controls_state = 696 #Kharkiv
+			696 = { arms_factory > 1 }
+		}
+
+		custom_effect_tooltip = UKR_t72_production_image_t72umg_tt
+
+		UKR_sov_production_t72umg = yes
+	}
+
+	option = {
+		name = ukraine_t72_production.5.a_factory
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_production.5.a_factory executed"
+
+		ai_chance = {
+			base = 1
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		trigger = {
+			controls_state = 696 #Kharkiv
+			owns_state = 696
+			NOT = { 696 = { arms_factory > 1 } }
+		}
+
+		custom_effect_tooltip = UKR_t72_production_image_t72umg_tt
+
+		set_country_flag = ukraine_sov_factory_t72umg_flag
+		set_temp_variable = { ukr_sov_line_cost = -2.5 }
+		UKR_sov_order_production_line_696 = yes
+	}
+
+	option = {
+		name = ukraine_t72_production.5.a
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_production.5.a executed"
+
+		ai_chance = { base = 1 }
+
+		custom_effect_tooltip = UKR_t72_production_image_t72umg_tt
+	}
+}
+
+country_event = {
+	id = ukraine_t72_production.6
+	title = ukraine_t72_production.6.name
+	desc = ukraine_t72_production.6.desc
+	picture = GFX_generic_factory
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = UKR
+	}
+
+	option = {
+		name = ukraine_t72_production.6.a_production
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_production.6.a_production executed"
+
+		ai_chance = { base = 2 }
+
+		trigger = {
+			controls_state = 696 #Kharkiv
+			696 = { arms_factory > 1 }
+		}
+
+		custom_effect_tooltip = UKR_t72_production_image_t72_120_tt
+
+		UKR_sov_production_t72_120 = yes
+	}
+
+	option = {
+		name = ukraine_t72_production.6.a_factory
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_production.6.a_factory executed"
+
+		ai_chance = {
+			base = 1
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		trigger = {
+			controls_state = 696 #Kharkiv
+			owns_state = 696
+			NOT = { 696 = { arms_factory > 1 } }
+		}
+
+		custom_effect_tooltip = UKR_t72_production_image_t72_120_tt
+
+		set_country_flag = ukraine_sov_factory_t72_120_flag
+		set_temp_variable = { ukr_sov_line_cost = -2.5 }
+		UKR_sov_order_production_line_696 = yes
+	}
+
+	option = {
+		name = ukraine_t72_production.6.a
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_production.6.a executed"
+
+		ai_chance = { base = 1 }
+
+		custom_effect_tooltip = UKR_t72_production_image_t72_120_tt
+	}
+}
+
+country_event = {
+	id = ukraine_t72_production.7
+	title = ukraine_t72_production.7.name
+	desc = ukraine_t72_production.7.desc
+	picture = GFX_generic_factory
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = UKR
+	}
+
+	option = {
+		name = ukraine_t72_production.7.a_production
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_production.7.a_production executed"
+
+		ai_chance = { base = 2 }
+
+		trigger = {
+			controls_state = 696 #Kharkiv
+			696 = { arms_factory > 1 }
+		}
+
+		custom_effect_tooltip = UKR_t72_production_image_t72e_tt
+
+		UKR_sov_production_t72e = yes
+	}
+
+	option = {
+		name = ukraine_t72_production.7.a_factory
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_production.7.a_factory executed"
+
+		ai_chance = {
+			base = 1
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		trigger = {
+			controls_state = 696 #Kharkiv
+			owns_state = 696
+			NOT = { 696 = { arms_factory > 1 } }
+		}
+
+		custom_effect_tooltip = UKR_t72_production_image_t72e_tt
+
+		set_country_flag = ukraine_sov_factory_t72e_flag
+		set_temp_variable = { ukr_sov_line_cost = -2.5 }
+		UKR_sov_order_production_line_696 = yes
+	}
+
+	option = {
+		name = ukraine_t72_production.7.a
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_production.7.a executed"
+
+		ai_chance = { base = 1 }
+
+		custom_effect_tooltip = UKR_t72_production_image_t72e_tt
+	}
+}
+
+country_event = {
+	id = ukraine_t72_production.8
+	title = ukraine_t72_production.8.name
+	desc = ukraine_t72_production.8.desc
+	picture = GFX_generic_factory
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = UKR
+	}
+
+	option = {
+		name = ukraine_t72_production.8.a_production
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_production.8.a_production executed"
+
+		ai_chance = { base = 2 }
+
+		trigger = {
+			controls_state = 696 #Kharkiv
+			696 = { arms_factory > 1 }
+		}
+
+		custom_effect_tooltip = UKR_t72_production_image_t72mp_tt
+
+		UKR_sov_production_t72mp = yes
+	}
+
+	option = {
+		name = ukraine_t72_production.8.a_factory
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_production.8.a_factory executed"
+
+		ai_chance = {
+			base = 1
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		trigger = {
+			controls_state = 696 #Kharkiv
+			owns_state = 696
+			NOT = { 696 = { arms_factory > 1 } }
+		}
+
+		custom_effect_tooltip = UKR_t72_production_image_t72mp_tt
+
+		set_country_flag = ukraine_sov_factory_t72mp_flag
+		set_temp_variable = { ukr_sov_line_cost = -2.5 }
+		UKR_sov_order_production_line_696 = yes
+	}
+
+	option = {
+		name = ukraine_t72_production.8.a
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_production.8.a executed"
+
+		ai_chance = { base = 1 }
+
+		custom_effect_tooltip = UKR_t72_production_image_t72mp_tt
+	}
+}
+
+country_event = {
+	id = ukraine_t72_production.9
+	title = ukraine_t72_production.9.name
+	desc = ukraine_t72_production.9.desc
+	picture = GFX_generic_factory
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = UKR
+	}
+
+	option = {
+		name = ukraine_t72_production.9.a_production
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_production.9.a_production executed"
+
+		ai_chance = { base = 2 }
+
+		trigger = {
+			controls_state = 698 #Kyiv
+			698 = { arms_factory > 1 }
+		}
+
+		custom_effect_tooltip = UKR_t72_production_image_t72amt_tt
+
+		UKR_sov_production_t72amt = yes
+	}
+
+	option = {
+		name = ukraine_t72_production.9.a_factory
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_production.9.a_factory executed"
+
+		ai_chance = {
+			base = 1
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		trigger = {
+			controls_state = 698 #Kyiv
+			owns_state = 698
+			NOT = { 698 = { arms_factory > 1 } }
+		}
+
+		custom_effect_tooltip = UKR_t72_production_image_t72amt_tt
+
+		set_country_flag = ukraine_sov_factory_t72amt_flag
+		set_temp_variable = { ukr_sov_line_cost = -2.5 }
+		UKR_sov_order_production_line_698 = yes
+	}
+
+	option = {
+		name = ukraine_t72_production.9.a
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_production.9.a executed"
+
+		ai_chance = { base = 1 }
+
+		custom_effect_tooltip = UKR_t72_production_image_t72amt_tt
+	}
+}
+
+country_event = {
+	id = ukraine_t72_production.10
+	title = ukraine_t72_production.10.name
+	desc = ukraine_t72_production.10.desc
+	picture = GFX_generic_factory
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = UKR
+	}
+
+	option = {
+		name = ukraine_t72_production.10.a_production
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_production.10.a_production executed"
+
+		ai_chance = { base = 2 }
+
+		trigger = {
+			controls_state = 698 #Kyiv
+			698 = { arms_factory > 1 }
+		}
+
+		custom_effect_tooltip = UKR_t72_production_image_t72amt_mob_tt
+
+		UKR_sov_production_t72amt_mob = yes
+	}
+
+	option = {
+		name = ukraine_t72_production.10.a_factory
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_production.10.a_factory executed"
+
+		ai_chance = {
+			base = 1
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		trigger = {
+			controls_state = 698 #Kyiv
+			owns_state = 698
+			NOT = { 698 = { arms_factory > 1 } }
+		}
+
+		custom_effect_tooltip = UKR_t72_production_image_t72amt_mob_tt
+
+		set_country_flag = ukraine_sov_factory_t72amt_mob_flag
+		set_temp_variable = { ukr_sov_line_cost = -2.5 }
+		UKR_sov_order_production_line_698 = yes
+	}
+
+	option = {
+		name = ukraine_t72_production.10.a
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_production.10.a executed"
+
+		ai_chance = { base = 1 }
+
+		custom_effect_tooltip = UKR_t72_production_image_t72amt_mob_tt
+	}
+}
+
+country_event = {
+	id = ukraine_t72_production.11
+	title = ukraine_t72_production.11.name
+	desc = ukraine_t72_production.11.desc
+	picture = GFX_generic_factory
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = UKR
+	}
+
+	option = {
+		name = ukraine_t72_production.11.a_production
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_production.11.a_production executed"
+
+		ai_chance = { base = 2 }
+
+		trigger = {
+			controls_state = 696 #Kharkiv
+			696 = { arms_factory > 1 }
+		}
+
+		custom_effect_tooltip = UKR_t72_production_image_t80_2019_tt
+
+		UKR_sov_production_t80_2019 = yes
+	}
+
+	option = {
+		name = ukraine_t72_production.11.a_factory
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_production.11.a_factory executed"
+
+		ai_chance = {
+			base = 1
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		trigger = {
+			controls_state = 696 #Kharkiv
+			owns_state = 696
+			NOT = { 696 = { arms_factory > 1 } }
+		}
+
+		custom_effect_tooltip = UKR_t72_production_image_t80_2019_tt
+
+		set_country_flag = ukraine_sov_factory_t80_2019_flag
+		set_temp_variable = { ukr_sov_line_cost = -2.5 }
+		UKR_sov_order_production_line_696 = yes
+	}
+
+	option = {
+		name = ukraine_t72_production.11.a
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_production.11.a executed"
+
+		ai_chance = { base = 1 }
+
+		custom_effect_tooltip = UKR_t72_production_image_t80_2019_tt
+	}
+}
+
+country_event = {
+	id = ukraine_t72_export.1
+	title = ukraine_t72_export.1.name
+	desc = ukraine_t72_export.1.desc
+	picture = GFX_UKR_T72_Modernization
+	is_triggered_only = yes
+
+	trigger = { FROM = { original_tag = UKR } NOT = { has_war_with = FROM } }
+
+	option = {
+		name = ukraine_t72_export.1.a
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_export.1.a executed"
+		trigger = {
+			FROM = { OR = { has_country_flag = UKR_develop_t72ag_flag has_country_flag = UKR_develop_t72amg_flag has_country_flag = UKR_develop_t72umg_flag } }
+			NOT = { has_war_with = FROM }
+			NOT = { check_variable = { treasury < 0.12 } }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		if = {
+			limit = { NOT = { has_war_with = FROM } NOT = { check_variable = { treasury < 0.12 } } }
+			set_temp_variable = { treasury_change = -0.12 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { FROM = { has_country_flag = UKR_develop_t72umg_flag } }
+				if = {
+					limit = { has_dlc = "No Step Back" }
+					add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72UMG" amount = 10 producer = UKR }
+				}
+				else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72UMG" amount = 10 producer = UKR } }
+			}
+			else_if = {
+				limit = { FROM = { has_country_flag = UKR_develop_t72amg_flag } }
+				if = {
+					limit = { has_dlc = "No Step Back" }
+					add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72AMG" amount = 10 producer = UKR }
+				}
+				else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72AMG" amount = 10 producer = UKR } }
+			}
+			else = {
+				if = {
+					limit = { has_dlc = "No Step Back" }
+					add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72AG" amount = 10 producer = UKR }
+				}
+				else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72AG" amount = 10 producer = UKR } }
+			}
+			add_opinion_modifier = { target = FROM modifier = UKR_storage_sale_buyer }
+			FROM = {
+				add_to_variable = { UKR_t72_uae_sets = 1 }
+				set_temp_variable = { treasury_change = 0.12 }
+				modify_treasury_effect = yes
+				custom_effect_tooltip = UKR_t72_rival_tt
+				if = {
+					limit = { country_exists = SOV NOT = { tag = SOV } }
+					SOV = { add_opinion_modifier = { target = PREV modifier = UKR_mtlb_rival_supplier } }
+				}
+				country_event = ukraine_t72_export.20
+			}
+		}
+	}
+
+	option = {
+		name = ukraine_t72_export.1.b
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_export.1.b executed"
+		trigger = {
+			FROM = { OR = { has_country_flag = UKR_develop_t72ag_flag has_country_flag = UKR_develop_t72amg_flag has_country_flag = UKR_develop_t72umg_flag } }
+			has_opinion = { target = FROM value > 49 }
+			UKR_has_influence_10 = yes
+			NOT = { has_war_with = FROM }
+			NOT = { check_variable = { treasury < 0.35 } }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		if = {
+			limit = { NOT = { has_war_with = FROM } NOT = { check_variable = { treasury < 0.35 } } }
+			set_temp_variable = { treasury_change = -0.35 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { FROM = { has_country_flag = UKR_develop_t72umg_flag } }
+				if = {
+					limit = { has_dlc = "No Step Back" }
+					add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72UMG" amount = 31 producer = UKR }
+				}
+				else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72UMG" amount = 31 producer = UKR } }
+			}
+			else_if = {
+				limit = { FROM = { has_country_flag = UKR_develop_t72amg_flag } }
+				if = {
+					limit = { has_dlc = "No Step Back" }
+					add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72AMG" amount = 31 producer = UKR }
+				}
+				else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72AMG" amount = 31 producer = UKR } }
+			}
+			else = {
+				if = {
+					limit = { has_dlc = "No Step Back" }
+					add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72AG" amount = 31 producer = UKR }
+				}
+				else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72AG" amount = 31 producer = UKR } }
+			}
+			add_opinion_modifier = { target = FROM modifier = UKR_storage_sale_buyer }
+			FROM = {
+				add_to_variable = { UKR_t72_uae_sets = 1 }
+				set_temp_variable = { treasury_change = 0.35 }
+				modify_treasury_effect = yes
+				custom_effect_tooltip = UKR_t72_rival_tt
+				if = {
+					limit = { country_exists = SOV NOT = { tag = SOV } }
+					SOV = { add_opinion_modifier = { target = PREV modifier = UKR_mtlb_rival_supplier } }
+				}
+				country_event = ukraine_t72_export.20
+			}
+		}
+	}
+
+	option = {
+		name = ukraine_t72_export.1.x
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_export.1.x executed"
+		ai_chance = { base = 3 }
+		if = {
+			limit = { NOT = { has_war_with = FROM } }
+			FROM = {
+				set_country_flag = UKR_t72_uae_closed_flag
+				country_event = ukraine_t72_export.21
+			}
+		}
+	}
+}
+
+country_event = {
+	id = ukraine_t72_export.2
+	title = ukraine_t72_export.2.name
+	desc = ukraine_t72_export.2.desc
+	picture = GFX_UKR_T72_Modernization
+	is_triggered_only = yes
+
+	trigger = { FROM = { original_tag = UKR } NOT = { has_war_with = FROM } }
+
+	option = {
+		name = ukraine_t72_export.2.a
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_export.2.a executed"
+		trigger = {
+			FROM = { OR = { has_country_flag = UKR_develop_t72ag_flag has_country_flag = UKR_develop_t72amg_flag has_country_flag = UKR_develop_t72umg_flag } }
+			NOT = { has_war_with = FROM }
+			NOT = { check_variable = { treasury < 0.12 } }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		if = {
+			limit = { NOT = { has_war_with = FROM } NOT = { check_variable = { treasury < 0.12 } } }
+			set_temp_variable = { treasury_change = -0.12 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { FROM = { has_country_flag = UKR_develop_t72umg_flag } }
+				if = {
+					limit = { has_dlc = "No Step Back" }
+					add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72UMG" amount = 10 producer = UKR }
+				}
+				else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72UMG" amount = 10 producer = UKR } }
+			}
+			else_if = {
+				limit = { FROM = { has_country_flag = UKR_develop_t72amg_flag } }
+				if = {
+					limit = { has_dlc = "No Step Back" }
+					add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72AMG" amount = 10 producer = UKR }
+				}
+				else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72AMG" amount = 10 producer = UKR } }
+			}
+			else = {
+				if = {
+					limit = { has_dlc = "No Step Back" }
+					add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72AG" amount = 10 producer = UKR }
+				}
+				else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72AG" amount = 10 producer = UKR } }
+			}
+			add_opinion_modifier = { target = FROM modifier = UKR_storage_sale_buyer }
+			FROM = {
+				add_to_variable = { UKR_t72_sudan_sets = 1 }
+				set_temp_variable = { treasury_change = 0.12 }
+				modify_treasury_effect = yes
+				custom_effect_tooltip = UKR_t72_embargo_tt
+				hidden_effect = {
+					every_country = {
+						limit = { is_in_array = { global.nato_members = THIS } }
+						add_opinion_modifier = { target = PREV modifier = UKR_mtlb_embargo_sale }
+					}
+				}
+				if = {
+					limit = { country_exists = SOV NOT = { tag = SOV } }
+					SOV = { add_opinion_modifier = { target = PREV modifier = UKR_mtlb_rival_supplier } }
+				}
+				country_event = ukraine_t72_export.20
+			}
+		}
+	}
+
+	option = {
+		name = ukraine_t72_export.2.b
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_export.2.b executed"
+		trigger = {
+			FROM = { OR = { has_country_flag = UKR_develop_t72ag_flag has_country_flag = UKR_develop_t72amg_flag has_country_flag = UKR_develop_t72umg_flag } }
+			has_opinion = { target = FROM value > 49 }
+			UKR_has_influence_10 = yes
+			NOT = { has_war_with = FROM }
+			NOT = { check_variable = { treasury < 0.35 } }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		if = {
+			limit = { NOT = { has_war_with = FROM } NOT = { check_variable = { treasury < 0.35 } } }
+			set_temp_variable = { treasury_change = -0.35 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { FROM = { has_country_flag = UKR_develop_t72umg_flag } }
+				if = {
+					limit = { has_dlc = "No Step Back" }
+					add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72UMG" amount = 31 producer = UKR }
+				}
+				else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72UMG" amount = 31 producer = UKR } }
+			}
+			else_if = {
+				limit = { FROM = { has_country_flag = UKR_develop_t72amg_flag } }
+				if = {
+					limit = { has_dlc = "No Step Back" }
+					add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72AMG" amount = 31 producer = UKR }
+				}
+				else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72AMG" amount = 31 producer = UKR } }
+			}
+			else = {
+				if = {
+					limit = { has_dlc = "No Step Back" }
+					add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72AG" amount = 31 producer = UKR }
+				}
+				else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72AG" amount = 31 producer = UKR } }
+			}
+			add_opinion_modifier = { target = FROM modifier = UKR_storage_sale_buyer }
+			FROM = {
+				add_to_variable = { UKR_t72_sudan_sets = 1 }
+				set_temp_variable = { treasury_change = 0.35 }
+				modify_treasury_effect = yes
+				custom_effect_tooltip = UKR_t72_embargo_tt
+				hidden_effect = {
+					every_country = {
+						limit = { is_in_array = { global.nato_members = THIS } }
+						add_opinion_modifier = { target = PREV modifier = UKR_mtlb_embargo_sale }
+					}
+				}
+				if = {
+					limit = { country_exists = SOV NOT = { tag = SOV } }
+					SOV = { add_opinion_modifier = { target = PREV modifier = UKR_mtlb_rival_supplier } }
+				}
+				country_event = ukraine_t72_export.20
+			}
+		}
+	}
+
+	option = {
+		name = ukraine_t72_export.2.x
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_export.2.x executed"
+		ai_chance = { base = 3 }
+		if = {
+			limit = { NOT = { has_war_with = FROM } }
+			FROM = {
+				set_country_flag = UKR_t72_sudan_closed_flag
+				country_event = ukraine_t72_export.21
+			}
+		}
+	}
+}
+
+country_event = {
+	id = ukraine_t72_export.3
+	title = ukraine_t72_export.3.name
+	desc = ukraine_t72_export.3.desc
+	picture = GFX_UKR_T72_Modernization
+	is_triggered_only = yes
+
+	trigger = { FROM = { original_tag = UKR } NOT = { has_war_with = FROM } }
+
+	option = {
+		name = ukraine_t72_export.3.a
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_export.3.a executed"
+		trigger = {
+			FROM = { OR = { has_country_flag = UKR_develop_t72ag_flag has_country_flag = UKR_develop_t72amg_flag has_country_flag = UKR_develop_t72umg_flag } }
+			NOT = { has_war_with = FROM }
+			NOT = { check_variable = { treasury < 0.12 } }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		if = {
+			limit = { NOT = { has_war_with = FROM } NOT = { check_variable = { treasury < 0.12 } } }
+			set_temp_variable = { treasury_change = -0.12 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { FROM = { has_country_flag = UKR_develop_t72umg_flag } }
+				if = {
+					limit = { has_dlc = "No Step Back" }
+					add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72UMG" amount = 10 producer = UKR }
+				}
+				else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72UMG" amount = 10 producer = UKR } }
+			}
+			else_if = {
+				limit = { FROM = { has_country_flag = UKR_develop_t72amg_flag } }
+				if = {
+					limit = { has_dlc = "No Step Back" }
+					add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72AMG" amount = 10 producer = UKR }
+				}
+				else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72AMG" amount = 10 producer = UKR } }
+			}
+			else = {
+				if = {
+					limit = { has_dlc = "No Step Back" }
+					add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72AG" amount = 10 producer = UKR }
+				}
+				else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72AG" amount = 10 producer = UKR } }
+			}
+			add_opinion_modifier = { target = FROM modifier = UKR_storage_sale_buyer }
+			FROM = {
+				add_to_variable = { UKR_t72_ethiopia_sets = 1 }
+				set_temp_variable = { treasury_change = 0.12 }
+				modify_treasury_effect = yes
+				custom_effect_tooltip = UKR_t72_rival_tt
+				if = {
+					limit = { country_exists = SOV NOT = { tag = SOV } }
+					SOV = { add_opinion_modifier = { target = PREV modifier = UKR_mtlb_rival_supplier } }
+				}
+				country_event = ukraine_t72_export.20
+			}
+		}
+	}
+
+	option = {
+		name = ukraine_t72_export.3.b
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_export.3.b executed"
+		trigger = {
+			FROM = { OR = { has_country_flag = UKR_develop_t72ag_flag has_country_flag = UKR_develop_t72amg_flag has_country_flag = UKR_develop_t72umg_flag } }
+			has_opinion = { target = FROM value > 49 }
+			UKR_has_influence_10 = yes
+			NOT = { has_war_with = FROM }
+			NOT = { check_variable = { treasury < 0.35 } }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		if = {
+			limit = { NOT = { has_war_with = FROM } NOT = { check_variable = { treasury < 0.35 } } }
+			set_temp_variable = { treasury_change = -0.35 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { FROM = { has_country_flag = UKR_develop_t72umg_flag } }
+				if = {
+					limit = { has_dlc = "No Step Back" }
+					add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72UMG" amount = 31 producer = UKR }
+				}
+				else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72UMG" amount = 31 producer = UKR } }
+			}
+			else_if = {
+				limit = { FROM = { has_country_flag = UKR_develop_t72amg_flag } }
+				if = {
+					limit = { has_dlc = "No Step Back" }
+					add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72AMG" amount = 31 producer = UKR }
+				}
+				else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72AMG" amount = 31 producer = UKR } }
+			}
+			else = {
+				if = {
+					limit = { has_dlc = "No Step Back" }
+					add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72AG" amount = 31 producer = UKR }
+				}
+				else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72AG" amount = 31 producer = UKR } }
+			}
+			add_opinion_modifier = { target = FROM modifier = UKR_storage_sale_buyer }
+			FROM = {
+				add_to_variable = { UKR_t72_ethiopia_sets = 1 }
+				set_temp_variable = { treasury_change = 0.35 }
+				modify_treasury_effect = yes
+				custom_effect_tooltip = UKR_t72_rival_tt
+				if = {
+					limit = { country_exists = SOV NOT = { tag = SOV } }
+					SOV = { add_opinion_modifier = { target = PREV modifier = UKR_mtlb_rival_supplier } }
+				}
+				country_event = ukraine_t72_export.20
+			}
+		}
+	}
+
+	option = {
+		name = ukraine_t72_export.3.c
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_export.3.c executed"
+		trigger = {
+			FROM = { OR = { has_country_flag = UKR_develop_t72ua1_flag has_country_flag = UKR_develop_t72ua4_flag } }
+			NOT = { has_war_with = FROM }
+			NOT = { check_variable = { treasury < 0.12 } }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		if = {
+			limit = { NOT = { has_war_with = FROM } NOT = { check_variable = { treasury < 0.12 } } }
+			set_temp_variable = { treasury_change = -0.12 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { FROM = { has_country_flag = UKR_develop_t72ua4_flag } }
+				if = {
+					limit = { has_dlc = "No Step Back" }
+					add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72UA4" amount = 10 producer = UKR }
+				}
+				else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72UA4" amount = 10 producer = UKR } }
+			}
+			else = {
+				if = {
+					limit = { has_dlc = "No Step Back" }
+					add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72UA1" amount = 10 producer = UKR }
+				}
+				else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72UA1" amount = 10 producer = UKR } }
+			}
+			add_opinion_modifier = { target = FROM modifier = UKR_storage_sale_buyer }
+			FROM = {
+				add_to_variable = { UKR_t72_ethiopia_sets = 1 }
+				set_temp_variable = { treasury_change = 0.12 }
+				modify_treasury_effect = yes
+				custom_effect_tooltip = UKR_t72_rival_tt
+				if = {
+					limit = { country_exists = SOV NOT = { tag = SOV } }
+					SOV = { add_opinion_modifier = { target = PREV modifier = UKR_mtlb_rival_supplier } }
+				}
+				country_event = ukraine_t72_export.20
+			}
+		}
+	}
+
+	option = {
+		name = ukraine_t72_export.3.d
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_export.3.d executed"
+		trigger = {
+			FROM = { OR = { has_country_flag = UKR_develop_t72ua1_flag has_country_flag = UKR_develop_t72ua4_flag } }
+			has_opinion = { target = FROM value > 49 }
+			UKR_has_influence_10 = yes
+			NOT = { has_war_with = FROM }
+			NOT = { check_variable = { treasury < 0.35 } }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		if = {
+			limit = { NOT = { has_war_with = FROM } NOT = { check_variable = { treasury < 0.35 } } }
+			set_temp_variable = { treasury_change = -0.35 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { FROM = { has_country_flag = UKR_develop_t72ua4_flag } }
+				if = {
+					limit = { has_dlc = "No Step Back" }
+					add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72UA4" amount = 31 producer = UKR }
+				}
+				else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72UA4" amount = 31 producer = UKR } }
+			}
+			else = {
+				if = {
+					limit = { has_dlc = "No Step Back" }
+					add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72UA1" amount = 31 producer = UKR }
+				}
+				else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72UA1" amount = 31 producer = UKR } }
+			}
+			add_opinion_modifier = { target = FROM modifier = UKR_storage_sale_buyer }
+			FROM = {
+				add_to_variable = { UKR_t72_ethiopia_sets = 1 }
+				set_temp_variable = { treasury_change = 0.35 }
+				modify_treasury_effect = yes
+				custom_effect_tooltip = UKR_t72_rival_tt
+				if = {
+					limit = { country_exists = SOV NOT = { tag = SOV } }
+					SOV = { add_opinion_modifier = { target = PREV modifier = UKR_mtlb_rival_supplier } }
+				}
+				country_event = ukraine_t72_export.20
+			}
+		}
+	}
+
+	option = {
+		name = ukraine_t72_export.3.x
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_export.3.x executed"
+		ai_chance = { base = 3 }
+		if = {
+			limit = { NOT = { has_war_with = FROM } }
+			FROM = {
+				set_country_flag = UKR_t72_ethiopia_closed_flag
+				country_event = ukraine_t72_export.21
+			}
+		}
+	}
+}
+
+country_event = {
+	id = ukraine_t72_export.4
+	title = ukraine_t72_export.4.name
+	desc = ukraine_t72_export.4.desc
+	picture = GFX_UKR_T72_Modernization
+	is_triggered_only = yes
+
+	trigger = { FROM = { original_tag = UKR } NOT = { has_war_with = FROM } }
+
+	option = {
+		name = ukraine_t72_export.4.a
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_export.4.a executed"
+		trigger = {
+			FROM = { OR = { has_country_flag = UKR_develop_t72ua1_flag has_country_flag = UKR_develop_t72ua4_flag } }
+			NOT = { has_war_with = FROM }
+			NOT = { check_variable = { treasury < 0.12 } }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		if = {
+			limit = { NOT = { has_war_with = FROM } NOT = { check_variable = { treasury < 0.12 } } }
+			set_temp_variable = { treasury_change = -0.12 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { FROM = { has_country_flag = UKR_develop_t72ua4_flag } }
+				if = {
+					limit = { has_dlc = "No Step Back" }
+					add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72UA4" amount = 10 producer = UKR }
+				}
+				else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72UA4" amount = 10 producer = UKR } }
+			}
+			else = {
+				if = {
+					limit = { has_dlc = "No Step Back" }
+					add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72UA1" amount = 10 producer = UKR }
+				}
+				else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72UA1" amount = 10 producer = UKR } }
+			}
+			add_opinion_modifier = { target = FROM modifier = UKR_storage_sale_buyer }
+			FROM = {
+				add_to_variable = { UKR_t72_kazakhstan_sets = 1 }
+				set_temp_variable = { treasury_change = 0.12 }
+				modify_treasury_effect = yes
+				custom_effect_tooltip = UKR_t72_rival_tt
+				if = {
+					limit = { country_exists = SOV NOT = { tag = SOV } }
+					SOV = { add_opinion_modifier = { target = PREV modifier = UKR_mtlb_rival_supplier } }
+				}
+				country_event = ukraine_t72_export.20
+			}
+		}
+	}
+
+	option = {
+		name = ukraine_t72_export.4.b
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_export.4.b executed"
+		trigger = {
+			FROM = { OR = { has_country_flag = UKR_develop_t72ua1_flag has_country_flag = UKR_develop_t72ua4_flag } }
+			has_opinion = { target = FROM value > 49 }
+			UKR_has_influence_10 = yes
+			NOT = { has_war_with = FROM }
+			NOT = { check_variable = { treasury < 0.35 } }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		if = {
+			limit = { NOT = { has_war_with = FROM } NOT = { check_variable = { treasury < 0.35 } } }
+			set_temp_variable = { treasury_change = -0.35 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { FROM = { has_country_flag = UKR_develop_t72ua4_flag } }
+				if = {
+					limit = { has_dlc = "No Step Back" }
+					add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72UA4" amount = 31 producer = UKR }
+				}
+				else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72UA4" amount = 31 producer = UKR } }
+			}
+			else = {
+				if = {
+					limit = { has_dlc = "No Step Back" }
+					add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72UA1" amount = 31 producer = UKR }
+				}
+				else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72UA1" amount = 31 producer = UKR } }
+			}
+			add_opinion_modifier = { target = FROM modifier = UKR_storage_sale_buyer }
+			FROM = {
+				add_to_variable = { UKR_t72_kazakhstan_sets = 1 }
+				set_temp_variable = { treasury_change = 0.35 }
+				modify_treasury_effect = yes
+				custom_effect_tooltip = UKR_t72_rival_tt
+				if = {
+					limit = { country_exists = SOV NOT = { tag = SOV } }
+					SOV = { add_opinion_modifier = { target = PREV modifier = UKR_mtlb_rival_supplier } }
+				}
+				country_event = ukraine_t72_export.20
+			}
+		}
+	}
+
+	option = {
+		name = ukraine_t72_export.4.x
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_export.4.x executed"
+		ai_chance = { base = 3 }
+		if = {
+			limit = { NOT = { has_war_with = FROM } }
+			FROM = {
+				set_country_flag = UKR_t72_kazakhstan_closed_flag
+				country_event = ukraine_t72_export.21
+			}
+		}
+	}
+}
+
+country_event = {
+	id = ukraine_t72_export.5
+	title = ukraine_t72_export.5.name
+	desc = ukraine_t72_export.5.desc
+	picture = GFX_UKR_T72_Modernization
+	is_triggered_only = yes
+
+	trigger = { FROM = { original_tag = UKR } NOT = { has_war_with = FROM } }
+
+	option = {
+		name = ukraine_t72_export.5.a
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_export.5.a executed"
+		trigger = {
+			FROM = { has_country_flag = UKR_develop_t72_120_flag }
+			NOT = { has_war_with = FROM }
+			NOT = { check_variable = { treasury < 0.15 } }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		if = {
+			limit = { NOT = { has_war_with = FROM } NOT = { check_variable = { treasury < 0.15 } } }
+			set_temp_variable = { treasury_change = -0.15 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72-120" amount = 10 producer = UKR }
+			}
+			else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72-120" amount = 10 producer = UKR } }
+			add_opinion_modifier = { target = FROM modifier = UKR_storage_sale_buyer }
+			FROM = {
+				add_to_variable = { UKR_t72_georgia_sets = 1 }
+				set_temp_variable = { treasury_change = 0.15 }
+				modify_treasury_effect = yes
+				custom_effect_tooltip = UKR_bmp1u_georgia_west_tt
+				hidden_effect = {
+					every_country = {
+						limit = { is_in_array = { global.nato_members = THIS } }
+						add_opinion_modifier = { target = PREV modifier = UKR_mtlb_partner_sale }
+					}
+				}
+				if = {
+					limit = { country_exists = SOV }
+					SOV = { add_opinion_modifier = { target = PREV modifier = UKR_bmp1u_georgia } }
+				}
+				country_event = ukraine_t72_export.20
+			}
+		}
+	}
+
+	option = {
+		name = ukraine_t72_export.5.b
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_export.5.b executed"
+		trigger = {
+			FROM = { has_country_flag = UKR_develop_t72_120_flag }
+			has_opinion = { target = FROM value > 49 }
+			UKR_has_influence_10 = yes
+			NOT = { has_war_with = FROM }
+			NOT = { check_variable = { treasury < 0.45 } }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		if = {
+			limit = { NOT = { has_war_with = FROM } NOT = { check_variable = { treasury < 0.45 } } }
+			set_temp_variable = { treasury_change = -0.45 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72-120" amount = 31 producer = UKR }
+			}
+			else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72-120" amount = 31 producer = UKR } }
+			add_opinion_modifier = { target = FROM modifier = UKR_storage_sale_buyer }
+			FROM = {
+				add_to_variable = { UKR_t72_georgia_sets = 1 }
+				set_temp_variable = { treasury_change = 0.45 }
+				modify_treasury_effect = yes
+				custom_effect_tooltip = UKR_bmp1u_georgia_west_tt
+				hidden_effect = {
+					every_country = {
+						limit = { is_in_array = { global.nato_members = THIS } }
+						add_opinion_modifier = { target = PREV modifier = UKR_mtlb_partner_sale }
+					}
+				}
+				if = {
+					limit = { country_exists = SOV }
+					SOV = { add_opinion_modifier = { target = PREV modifier = UKR_bmp1u_georgia } }
+				}
+				country_event = ukraine_t72_export.20
+			}
+		}
+	}
+
+	option = {
+		name = ukraine_t72_export.5.c
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_export.5.c executed"
+		trigger = {
+			FROM = { has_country_flag = UKR_develop_t72mp_flag }
+			NOT = { has_war_with = FROM }
+			NOT = { check_variable = { treasury < 0.15 } }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		if = {
+			limit = { NOT = { has_war_with = FROM } NOT = { check_variable = { treasury < 0.15 } } }
+			set_temp_variable = { treasury_change = -0.15 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72MP" amount = 10 producer = UKR }
+			}
+			else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72MP" amount = 10 producer = UKR } }
+			add_opinion_modifier = { target = FROM modifier = UKR_storage_sale_buyer }
+			FROM = {
+				add_to_variable = { UKR_t72_georgia_sets = 1 }
+				set_temp_variable = { treasury_change = 0.15 }
+				modify_treasury_effect = yes
+				custom_effect_tooltip = UKR_bmp1u_georgia_west_tt
+				hidden_effect = {
+					every_country = {
+						limit = { is_in_array = { global.nato_members = THIS } }
+						add_opinion_modifier = { target = PREV modifier = UKR_mtlb_partner_sale }
+					}
+				}
+				if = {
+					limit = { country_exists = SOV }
+					SOV = { add_opinion_modifier = { target = PREV modifier = UKR_bmp1u_georgia } }
+				}
+				country_event = ukraine_t72_export.20
+			}
+		}
+	}
+
+	option = {
+		name = ukraine_t72_export.5.d
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_export.5.d executed"
+		trigger = {
+			FROM = { has_country_flag = UKR_develop_t72mp_flag }
+			has_opinion = { target = FROM value > 49 }
+			UKR_has_influence_10 = yes
+			NOT = { has_war_with = FROM }
+			NOT = { check_variable = { treasury < 0.45 } }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		if = {
+			limit = { NOT = { has_war_with = FROM } NOT = { check_variable = { treasury < 0.45 } } }
+			set_temp_variable = { treasury_change = -0.45 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72MP" amount = 31 producer = UKR }
+			}
+			else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72MP" amount = 31 producer = UKR } }
+			add_opinion_modifier = { target = FROM modifier = UKR_storage_sale_buyer }
+			FROM = {
+				add_to_variable = { UKR_t72_georgia_sets = 1 }
+				set_temp_variable = { treasury_change = 0.45 }
+				modify_treasury_effect = yes
+				custom_effect_tooltip = UKR_bmp1u_georgia_west_tt
+				hidden_effect = {
+					every_country = {
+						limit = { is_in_array = { global.nato_members = THIS } }
+						add_opinion_modifier = { target = PREV modifier = UKR_mtlb_partner_sale }
+					}
+				}
+				if = {
+					limit = { country_exists = SOV }
+					SOV = { add_opinion_modifier = { target = PREV modifier = UKR_bmp1u_georgia } }
+				}
+				country_event = ukraine_t72_export.20
+			}
+		}
+	}
+
+	option = {
+		name = ukraine_t72_export.5.x
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_export.5.x executed"
+		ai_chance = { base = 3 }
+		if = {
+			limit = { NOT = { has_war_with = FROM } }
+			FROM = {
+				set_country_flag = UKR_t72_georgia_closed_flag
+				country_event = ukraine_t72_export.21
+			}
+		}
+	}
+}
+
+country_event = {
+	id = ukraine_t72_export.6
+	title = ukraine_t72_export.6.name
+	desc = ukraine_t72_export.6.desc
+	picture = GFX_UKR_T72_Modernization
+	is_triggered_only = yes
+
+	trigger = { FROM = { original_tag = UKR } NOT = { has_war_with = FROM } }
+
+	option = {
+		name = ukraine_t72_export.6.a
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_export.6.a executed"
+		trigger = {
+			FROM = { has_country_flag = UKR_develop_t72_120_flag }
+			NOT = { has_war_with = FROM }
+			NOT = { check_variable = { treasury < 0.15 } }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		if = {
+			limit = { NOT = { has_war_with = FROM } NOT = { check_variable = { treasury < 0.15 } } }
+			set_temp_variable = { treasury_change = -0.15 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72-120" amount = 10 producer = UKR }
+			}
+			else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72-120" amount = 10 producer = UKR } }
+			add_opinion_modifier = { target = FROM modifier = UKR_storage_sale_buyer }
+			FROM = {
+				add_to_variable = { UKR_t72_hungary_sets = 1 }
+				set_temp_variable = { treasury_change = 0.15 }
+				modify_treasury_effect = yes
+				custom_effect_tooltip = UKR_t72_partner_tt
+				hidden_effect = {
+					every_country = {
+						limit = { is_in_array = { global.nato_members = THIS } }
+						add_opinion_modifier = { target = PREV modifier = UKR_mtlb_partner_sale }
+					}
+				}
+				country_event = ukraine_t72_export.20
+			}
+		}
+	}
+
+	option = {
+		name = ukraine_t72_export.6.b
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_export.6.b executed"
+		trigger = {
+			FROM = { has_country_flag = UKR_develop_t72_120_flag }
+			has_opinion = { target = FROM value > 49 }
+			UKR_has_influence_10 = yes
+			NOT = { has_war_with = FROM }
+			NOT = { check_variable = { treasury < 0.45 } }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		if = {
+			limit = { NOT = { has_war_with = FROM } NOT = { check_variable = { treasury < 0.45 } } }
+			set_temp_variable = { treasury_change = -0.45 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72-120" amount = 31 producer = UKR }
+			}
+			else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72-120" amount = 31 producer = UKR } }
+			add_opinion_modifier = { target = FROM modifier = UKR_storage_sale_buyer }
+			FROM = {
+				add_to_variable = { UKR_t72_hungary_sets = 1 }
+				set_temp_variable = { treasury_change = 0.45 }
+				modify_treasury_effect = yes
+				custom_effect_tooltip = UKR_t72_partner_tt
+				hidden_effect = {
+					every_country = {
+						limit = { is_in_array = { global.nato_members = THIS } }
+						add_opinion_modifier = { target = PREV modifier = UKR_mtlb_partner_sale }
+					}
+				}
+				country_event = ukraine_t72_export.20
+			}
+		}
+	}
+
+	option = {
+		name = ukraine_t72_export.6.c
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_export.6.c executed"
+		trigger = {
+			FROM = { has_country_flag = UKR_develop_t72mp_flag }
+			NOT = { has_war_with = FROM }
+			NOT = { check_variable = { treasury < 0.15 } }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		if = {
+			limit = { NOT = { has_war_with = FROM } NOT = { check_variable = { treasury < 0.15 } } }
+			set_temp_variable = { treasury_change = -0.15 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72MP" amount = 10 producer = UKR }
+			}
+			else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72MP" amount = 10 producer = UKR } }
+			add_opinion_modifier = { target = FROM modifier = UKR_storage_sale_buyer }
+			FROM = {
+				add_to_variable = { UKR_t72_hungary_sets = 1 }
+				set_temp_variable = { treasury_change = 0.15 }
+				modify_treasury_effect = yes
+				custom_effect_tooltip = UKR_t72_partner_tt
+				hidden_effect = {
+					every_country = {
+						limit = { is_in_array = { global.nato_members = THIS } }
+						add_opinion_modifier = { target = PREV modifier = UKR_mtlb_partner_sale }
+					}
+				}
+				country_event = ukraine_t72_export.20
+			}
+		}
+	}
+
+	option = {
+		name = ukraine_t72_export.6.d
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_export.6.d executed"
+		trigger = {
+			FROM = { has_country_flag = UKR_develop_t72mp_flag }
+			has_opinion = { target = FROM value > 49 }
+			UKR_has_influence_10 = yes
+			NOT = { has_war_with = FROM }
+			NOT = { check_variable = { treasury < 0.45 } }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		if = {
+			limit = { NOT = { has_war_with = FROM } NOT = { check_variable = { treasury < 0.45 } } }
+			set_temp_variable = { treasury_change = -0.45 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72MP" amount = 31 producer = UKR }
+			}
+			else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72MP" amount = 31 producer = UKR } }
+			add_opinion_modifier = { target = FROM modifier = UKR_storage_sale_buyer }
+			FROM = {
+				add_to_variable = { UKR_t72_hungary_sets = 1 }
+				set_temp_variable = { treasury_change = 0.45 }
+				modify_treasury_effect = yes
+				custom_effect_tooltip = UKR_t72_partner_tt
+				hidden_effect = {
+					every_country = {
+						limit = { is_in_array = { global.nato_members = THIS } }
+						add_opinion_modifier = { target = PREV modifier = UKR_mtlb_partner_sale }
+					}
+				}
+				country_event = ukraine_t72_export.20
+			}
+		}
+	}
+
+	option = {
+		name = ukraine_t72_export.6.x
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_export.6.x executed"
+		ai_chance = { base = 3 }
+		if = {
+			limit = { NOT = { has_war_with = FROM } }
+			FROM = {
+				set_country_flag = UKR_t72_hungary_closed_flag
+				country_event = ukraine_t72_export.21
+			}
+		}
+	}
+}
+
+country_event = {
+	id = ukraine_t72_export.7
+	title = ukraine_t72_export.7.name
+	desc = ukraine_t72_export.7.desc
+	picture = GFX_UKR_T72_Modernization
+	is_triggered_only = yes
+
+	trigger = { FROM = { original_tag = UKR } NOT = { has_war_with = FROM } }
+
+	option = {
+		name = ukraine_t72_export.7.a
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_export.7.a executed"
+		trigger = {
+			FROM = { has_country_flag = UKR_develop_t72_120_flag }
+			NOT = { has_war_with = FROM }
+			NOT = { check_variable = { treasury < 0.15 } }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		if = {
+			limit = { NOT = { has_war_with = FROM } NOT = { check_variable = { treasury < 0.15 } } }
+			set_temp_variable = { treasury_change = -0.15 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72-120" amount = 10 producer = UKR }
+			}
+			else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72-120" amount = 10 producer = UKR } }
+			add_opinion_modifier = { target = FROM modifier = UKR_storage_sale_buyer }
+			FROM = {
+				add_to_variable = { UKR_t72_bulgaria_sets = 1 }
+				set_temp_variable = { treasury_change = 0.15 }
+				modify_treasury_effect = yes
+				custom_effect_tooltip = UKR_t72_partner_tt
+				hidden_effect = {
+					every_country = {
+						limit = { is_in_array = { global.nato_members = THIS } }
+						add_opinion_modifier = { target = PREV modifier = UKR_mtlb_partner_sale }
+					}
+				}
+				country_event = ukraine_t72_export.20
+			}
+		}
+	}
+
+	option = {
+		name = ukraine_t72_export.7.b
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_export.7.b executed"
+		trigger = {
+			FROM = { has_country_flag = UKR_develop_t72_120_flag }
+			has_opinion = { target = FROM value > 49 }
+			UKR_has_influence_10 = yes
+			NOT = { has_war_with = FROM }
+			NOT = { check_variable = { treasury < 0.45 } }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		if = {
+			limit = { NOT = { has_war_with = FROM } NOT = { check_variable = { treasury < 0.45 } } }
+			set_temp_variable = { treasury_change = -0.45 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72-120" amount = 31 producer = UKR }
+			}
+			else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72-120" amount = 31 producer = UKR } }
+			add_opinion_modifier = { target = FROM modifier = UKR_storage_sale_buyer }
+			FROM = {
+				add_to_variable = { UKR_t72_bulgaria_sets = 1 }
+				set_temp_variable = { treasury_change = 0.45 }
+				modify_treasury_effect = yes
+				custom_effect_tooltip = UKR_t72_partner_tt
+				hidden_effect = {
+					every_country = {
+						limit = { is_in_array = { global.nato_members = THIS } }
+						add_opinion_modifier = { target = PREV modifier = UKR_mtlb_partner_sale }
+					}
+				}
+				country_event = ukraine_t72_export.20
+			}
+		}
+	}
+
+	option = {
+		name = ukraine_t72_export.7.c
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_export.7.c executed"
+		trigger = {
+			FROM = { has_country_flag = UKR_develop_t72mp_flag }
+			NOT = { has_war_with = FROM }
+			NOT = { check_variable = { treasury < 0.15 } }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		if = {
+			limit = { NOT = { has_war_with = FROM } NOT = { check_variable = { treasury < 0.15 } } }
+			set_temp_variable = { treasury_change = -0.15 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72MP" amount = 10 producer = UKR }
+			}
+			else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72MP" amount = 10 producer = UKR } }
+			add_opinion_modifier = { target = FROM modifier = UKR_storage_sale_buyer }
+			FROM = {
+				add_to_variable = { UKR_t72_bulgaria_sets = 1 }
+				set_temp_variable = { treasury_change = 0.15 }
+				modify_treasury_effect = yes
+				custom_effect_tooltip = UKR_t72_partner_tt
+				hidden_effect = {
+					every_country = {
+						limit = { is_in_array = { global.nato_members = THIS } }
+						add_opinion_modifier = { target = PREV modifier = UKR_mtlb_partner_sale }
+					}
+				}
+				country_event = ukraine_t72_export.20
+			}
+		}
+	}
+
+	option = {
+		name = ukraine_t72_export.7.d
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_export.7.d executed"
+		trigger = {
+			FROM = { has_country_flag = UKR_develop_t72mp_flag }
+			has_opinion = { target = FROM value > 49 }
+			UKR_has_influence_10 = yes
+			NOT = { has_war_with = FROM }
+			NOT = { check_variable = { treasury < 0.45 } }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		if = {
+			limit = { NOT = { has_war_with = FROM } NOT = { check_variable = { treasury < 0.45 } } }
+			set_temp_variable = { treasury_change = -0.45 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-72MP" amount = 31 producer = UKR }
+			}
+			else = { add_equipment_to_stockpile = { type = MBT_3 variant_name = "T-72MP" amount = 31 producer = UKR } }
+			add_opinion_modifier = { target = FROM modifier = UKR_storage_sale_buyer }
+			FROM = {
+				add_to_variable = { UKR_t72_bulgaria_sets = 1 }
+				set_temp_variable = { treasury_change = 0.45 }
+				modify_treasury_effect = yes
+				custom_effect_tooltip = UKR_t72_partner_tt
+				hidden_effect = {
+					every_country = {
+						limit = { is_in_array = { global.nato_members = THIS } }
+						add_opinion_modifier = { target = PREV modifier = UKR_mtlb_partner_sale }
+					}
+				}
+				country_event = ukraine_t72_export.20
+			}
+		}
+	}
+
+	option = {
+		name = ukraine_t72_export.7.x
+		log = "[GetDateText]: [This.GetName]: ukraine_t72_export.7.x executed"
+		ai_chance = { base = 3 }
+		if = {
+			limit = { NOT = { has_war_with = FROM } }
+			FROM = {
+				set_country_flag = UKR_t72_bulgaria_closed_flag
+				country_event = ukraine_t72_export.21
+			}
+		}
+	}
+}
+
+country_event = {
+	id = ukraine_t72_export.20
+	title = ukraine_t72_export.20.name
+	desc = ukraine_t72_export.20.desc
+	picture = GFX_UKR_T72_Modernization
+	is_triggered_only = yes
+
+	trigger = { original_tag = UKR }
+
+	option = { name = ukraine_t72_export.20.a }
+}
+
+country_event = {
+	id = ukraine_t72_export.21
+	title = ukraine_t72_export.21.name
+	desc = ukraine_t72_export.21.desc
+	picture = GFX_UKR_T72_Modernization
+	is_triggered_only = yes
+
+	trigger = { original_tag = UKR }
+
+	option = { name = ukraine_t72_export.21.a }
+}
+
+country_event = {
+	id = ukraine_yatahan_tender.1
+	title = ukraine_yatahan_tender.1.name
+	desc = ukraine_yatahan_tender.1.desc
+	picture = GFX_UKR_Yatagan_Tender_Ukraine
+	is_triggered_only = yes
+
+	option = {
+		name = ukraine_yatahan_tender.1.a
+		log = "[GetDateText]: [This.GetName]: ukraine_yatahan_tender.1.a executed"
+		trigger = {
+			controls_state = 696
+			check_variable = { var = treasury value = 0.07 compare = greater_than_or_equals }
+		}
+		ai_chance = {
+			base = 75
+			modifier = { factor = 0 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		set_temp_variable = { treasury_change = -0.07 }
+		modify_treasury_effect = yes
+		mio:UKR_kmdb_tank_manufacturer = { add_mio_funds = 1000 }
+		activate_mission = UKR_yatahan_turkey_tender_mission
+	}
+
+	option = {
+		name = ukraine_yatahan_tender.1.b
+		log = "[GetDateText]: [This.GetName]: ukraine_yatahan_tender.1.b executed"
+		ai_chance = { base = 25 }
+		activate_mission = UKR_yatahan_turkey_tender_mission
+	}
+}
+
+country_event = {
+	id = ukraine_yatahan_tender.2
+	title = ukraine_yatahan_tender.2.name
+	desc = ukraine_yatahan_tender.2.desc
+	picture = GFX_UKR_Yatagan_Tender_Turkiye
+	is_triggered_only = yes
+
+	option = {
+		name = ukraine_yatahan_tender.2.a
+		log = "[GetDateText]: [This.GetName]: ukraine_yatahan_tender.2.a executed"
+		trigger = { NOT = { has_war_with = UKR } NOT = { check_variable = { treasury < 0.112 } } }
+		ai_chance = {
+			base = 70
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		if = {
+			limit = { NOT = { has_war_with = UKR } NOT = { check_variable = { treasury < 0.112 } } }
+			UKR = {
+				set_variable = { UKR_yatahan_export_batch = 40 }
+				set_variable = { UKR_yatahan_export_price = 0.112 }
+				set_country_flag = UKR_yatahan_turkish_order_pending_flag
+				country_event = { id = ukraine_yatahan_tender.4 days = 135 }
+			}
+		}
+	}
+
+	option = {
+		name = ukraine_yatahan_tender.2.b
+		log = "[GetDateText]: [This.GetName]: ukraine_yatahan_tender.2.b executed"
+		trigger = { NOT = { has_war_with = UKR } NOT = { check_variable = { treasury < 0.336 } } }
+		ai_chance = {
+			base = 30
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		if = {
+			limit = { NOT = { has_war_with = UKR } NOT = { check_variable = { treasury < 0.336 } } }
+			UKR = {
+				set_variable = { UKR_yatahan_export_batch = 120 }
+				set_variable = { UKR_yatahan_export_price = 0.336 }
+				set_country_flag = UKR_yatahan_turkish_order_pending_flag
+				country_event = { id = ukraine_yatahan_tender.4 days = 365 }
+			}
+		}
+	}
+
+	option = {
+		name = ukraine_yatahan_tender.2.c
+		ai_chance = { base = 10 }
+	}
+}
+
+country_event = {
+	id = ukraine_yatahan_tender.3
+	title = ukraine_yatahan_tender.3.name
+	desc = {
+		text = ukraine_yatahan_tender.3.desc_exposed
+		trigger = { has_country_flag = UKR_yatahan_bribe_discovered_flag }
+	}
+	desc = {
+		text = ukraine_yatahan_tender.3.desc
+		trigger = { NOT = { has_country_flag = UKR_yatahan_bribe_discovered_flag } }
+	}
+	picture = GFX_UKR_Yatagan_Tender_Ukraine
+	is_triggered_only = yes
+
+	option = {
+		name = ukraine_yatahan_tender.3.a
+		log = "[GetDateText]: [This.GetName]: ukraine_yatahan_tender.3.a executed"
+		custom_effect_tooltip = UKR_yatahan_tender_image_yatahan_tt
+		ai_chance = { base = 100 }
+		UKR_yatahan_unlock_design = yes
+		set_country_flag = UKR_yatahan_retained_for_ukraine_flag
+	}
+
+	option = {
+		name = ukraine_yatahan_tender.3.b
+		ai_chance = { base = 0 }
+	}
+}
+
+country_event = {
+	id = ukraine_yatahan_tender.4
+	is_triggered_only = yes
+	hidden = yes
+
+	trigger = { has_country_flag = UKR_yatahan_turkish_order_pending_flag }
+
+	immediate = {
+		if = {
+			limit = {
+				date < 2002.1.1
+				country_exists = TUR
+				NOT = { has_war_with = TUR }
+				controls_state = 696
+				TUR = { check_variable = { var = treasury value = ROOT.UKR_yatahan_export_price compare = greater_than_or_equals } }
+			}
+			clr_country_flag = UKR_yatahan_turkish_order_pending_flag
+			UKR_yatahan_deliver_turkish_order = yes
+			country_event = ukraine_yatahan_tender.5
+		}
+		else_if = {
+			limit = { date < 2002.1.1 }
+			country_event = { id = ukraine_yatahan_tender.4 days = 30 }
+		}
+		else = {
+			clr_country_flag = UKR_yatahan_turkish_order_pending_flag
+			country_event = ukraine_yatahan_tender.6
+		}
+	}
+}
+
+country_event = {
+	id = ukraine_yatahan_tender.7
+	title = ukraine_yatahan_tender.7.name
+	desc = ukraine_yatahan_tender.7.desc
+	picture = GFX_UKR_Yatagan_Tender_India
+	is_triggered_only = yes
+
+	trigger = { FROM = { original_tag = UKR } }
+
+	option = {
+		name = ukraine_yatahan_tender.7.a
+		log = "[GetDateText]: [This.GetName]: ukraine_yatahan_tender.7.a executed"
+		ai_chance = { base = 25 }
+		FROM = {
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				create_production_license = {
+					target = ROOT
+					equipment = {
+						type = medium_tank_chassis_2
+						version_name = "T-84-120 Yatahan"
+					}
+					cost_factor = 1
+				}
+			}
+			else = {
+				create_production_license = {
+					target = ROOT
+					equipment = {
+						type = MBT_3
+						version_name = "T-84-120 Yatahan"
+					}
+					cost_factor = 1
+				}
+			}
+			country_event = ukraine_yatahan_tender.8
+		}
+	}
+
+	option = {
+		name = ukraine_yatahan_tender.7.b
+		log = "[GetDateText]: [This.GetName]: ukraine_yatahan_tender.7.b executed"
+		ai_chance = { base = 75 }
+		FROM = { country_event = ukraine_yatahan_tender.9 }
+	}
+}
+
+country_event = {
+	id = ukraine_yatahan_tender.5
+	title = ukraine_yatahan_tender.5.name
+	desc = ukraine_yatahan_tender.5.desc
+	picture = GFX_UKR_Yatagan_Tender_Turkiye
+	is_triggered_only = yes
+
+	minor_flavor = yes
+	option = { name = ukraine_yatahan_tender.5.a }
+}
+
+country_event = {
+	id = ukraine_yatahan_tender.6
+	title = ukraine_yatahan_tender.6.name
+	desc = ukraine_yatahan_tender.6.desc
+	picture = GFX_UKR_Yatagan_Tender_Turkiye
+	is_triggered_only = yes
+
+	minor_flavor = yes
+	option = { name = ukraine_yatahan_tender.6.a }
+}
+
+country_event = {
+	id = ukraine_yatahan_tender.8
+	title = ukraine_yatahan_tender.8.name
+	desc = ukraine_yatahan_tender.8.desc
+	picture = GFX_UKR_Yatagan_Tender_India
+	is_triggered_only = yes
+
+	minor_flavor = yes
+	option = { name = ukraine_yatahan_tender.8.a }
+}
+
+country_event = {
+	id = ukraine_yatahan_tender.9
+	title = ukraine_yatahan_tender.9.name
+	desc = ukraine_yatahan_tender.9.desc
+	picture = GFX_UKR_Yatagan_Tender_Ukraine
+	is_triggered_only = yes
+
+	minor_flavor = yes
+	option = { name = ukraine_yatahan_tender.9.a }
+}
+
+country_event = {
+	id = ukraine_yatahan_tender.10
+	title = ukraine_yatahan_tender.10.name
+	desc = ukraine_yatahan_tender.10.desc
+	picture = GFX_UKR_Yatagan_Tender_Turkiye
+	is_triggered_only = yes
+
+	minor_flavor = yes
+	option = { name = ukraine_yatahan_tender.10.a }
+}
+
+country_event = {
+	id = ukraine_yatahan_tender.11
+	title = ukraine_yatahan_tender.11.name
+	desc = ukraine_yatahan_tender.11.desc
+	picture = GFX_UKR_Yatagan_Tender_Turkiye
+	is_triggered_only = yes
+
+	minor_flavor = yes
+	option = { name = ukraine_yatahan_tender.11.a }
 }
