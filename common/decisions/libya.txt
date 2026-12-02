@@ -6793,134 +6793,37 @@ LBA_aftermath_of_civil_war = {
 					disband = no
 				}
 			}
-			set_cosmetic_tag = LBA_GENERAL_NATIONAL_CONGRESS
-			clr_country_flag = dynamic_flag
-			clr_country_flag = dynamic_rebel_flag
-			hidden_effect = {
-				if = {
-					limit = {
-						has_war = no
-						country_exists = ASL
-						ASL = { has_war = no }
-					}
-					hidden_effect = {
-						start_civil_war = {
-							ruling_party = ROOT
-							ideology = nationalist
-							army_ratio = 0
-							states = all
-							states_filter = {
-								is_owned_by = ROOT
-								OR = {
-									state = 395
-									state = 396
-									state = 397
-									state = 579
-								}
-							}
-							set_country_flag = LBA_this_is_LNA
-							set_cosmetic_tag = LBA_LIBYAN_NATIONAL_ARMY
-							clr_country_flag = dynamic_flag
-							clr_country_flag = dynamic_rebel_flag
-							set_temp_variable = { rul_party_temp = 22 }
-							set_temp_variable = { disable_elections = 1 }
-							change_ruling_party_effect = yes
-							LBA = {
-								LBA_khalifa_haftar = { set_nationality = PREV.PREV }
-								LBA_abdulrazek_alnadoori = { set_nationality = PREV.PREV }
-								LBA_fawzi_almansouri = { set_nationality = PREV.PREV }
-								LBA_saqr_geroushi = { set_nationality = PREV.PREV }
-								LBA_faraj_al_mahdawi = { set_nationality = PREV.PREV }
-							}
-							if = {
-								limit = { ROOT = { has_completed_focus = LBA_libyan_national_army } }
-								unlock_national_focus = LBA_libyan_national_army
-							}
-							else = { complete_national_focus = LBA_libyan_national_army }
-							complete_national_focus = LBA_call_back_haftar
-							if = {
-								limit = { has_dlc = "No Step Back" }
-								load_oob = "LBA_LNA_forces_nsb"
-							} else = {
-								load_oob = "LBA_LNA_forces_nonnsb"
-							}
-						}
-						if = {
-							limit = { country_exists = LNA }
-							LNA = {
-								declare_war_on = {
-									target = ASL
-									type = civil_war
-								}
-								add_civil_war_target = ASL
-							}
-						}
-						declare_war_on = {
-							target = ASL
-							type = civil_war
-						}
-						add_civil_war_target = ASL
-						if = {
-							limit = { ASL = { NOT = { has_template = "Liwa al-Shuhada" } } }
-							ASL = {
-								division_template = {
-									name = "Liwa al-Shuhada"
-									regiments = {
-										Mot_Militia_Bat = { x = 0 y = 0 }
-										Mot_Militia_Bat = { x = 0 y = 1 }
-										Mot_Militia_Bat = { x = 0 y = 2 }
-									}
-									regimental_support = {
-										Militia_Recce_Comp = { x = 0 y = 0 }
-									}
-								}
-							}
-						}
-						if = {
-							limit = { 396 = { has_dynamic_modifier = { modifier = LBA_shura_council_of_derna } } }
-							ASL = {
-								set_province_controller = 1204
-								396 = {
-									create_unit = {
-										division = "name = \"Quat Himayat Darnah\" division_template = \"Liwa al-Shuhada\" start_experience_factor = 0.1 start_equipment_factor = 0.75"
-										owner = ASL
-										id = 1204
-										allow_spawning_on_enemy_provs = yes
-									}
-								}
-							}
-						}
-						if = {
-							limit = { 397 = { has_dynamic_modifier = { modifier = LBA_shura_council_of_ajdabiya } } }
-							ASL = {
-								set_province_controller = 1127
-								397 = {
-									create_unit = {
-										division = "name = \"Quat Himayat Agdabiya\" division_template = \"Liwa al-Shuhada\" start_experience_factor = 0.1 start_equipment_factor = 0.75"
-										owner = ASL
-										id = 1127
-										allow_spawning_on_enemy_provs = yes
-									}
-								}
-							}
-						}
-						if = {
-							limit = { 1100 = { has_dynamic_modifier = { modifier = LBA_southern_insurgency } } }
-							ASL = {
-								set_province_controller = 1057
-								1100 = {
-									create_unit = {
-										division = "name = \"Katibat Rafallah al-Sihatiu\" division_template = \"Liwa al-Shuhada\" start_experience_factor = 0.1 start_equipment_factor = 0.75"
-										owner = ASL
-										id = 1057
-										allow_spawning_on_enemy_provs = yes
-									}
-								}
-							}
-						}
-					}
-				}
+			LBA_start_second_civil_war = yes
+		}
+	}
+
+	LBA_libyan_political_agreement = {
+		icon = generic_political_discourse
+		cost = 50
+		fire_only_once = yes
+
+		visible = {
+			NOT = { has_global_flag = LBA_libyan_political_agreement_signed }
+			has_cosmetic_tag = LBA_GENERAL_NATIONAL_CONGRESS
+			has_war_with = HOR
+		}
+
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = LBA_libyan_political_agreement_talks_tt
+				has_global_flag = { flag = LBA_second_civil_war_started days > 540 }
 			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision LBA_libyan_political_agreement"
+			LBA_sign_libyan_political_agreement = yes
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { factor = 20 LBA_ai_historical_path = yes }
+			modifier = { factor = 0 LBA_ai_islamist_path = yes }
 		}
 	}
 }
