@@ -436,6 +436,10 @@ _INLINE_TOOLTIP_RE = re.compile(r"\btooltip\s*=")
 # Trigger blocks the engine renders as requirement lines: `available`, a
 # decision's or mission's `cancel_trigger`, and a focus's `bypass`.
 _PLAYER_FACING_BLOCKS = frozenset({"available", "cancel_trigger", "bypass"})
+# The engine calls these scripted triggers and renders them in the diplomacy tooltip.
+_DIPLOMACY_ENABLE_TRIGGER_DEF_RE = re.compile(
+    r"^(DIPLOMACY_[A-Z_]+_ENABLE_TRIGGER)\s*=\s*\{", re.MULTILINE
+)
 # Column-0 blocks in a decisions file are the decision categories.
 # All player-facing trigger scans cover the same object types.
 _PLAYER_FACING_GLOBS = [
@@ -2098,14 +2102,18 @@ class Validator(BaseValidator):
 
     def validate_negated_trigger_tooltips(self):
         """Flag a custom trigger tooltip rendered under NOT in `available`,
-        `cancel_trigger` or `bypass` whose negative key has no loc key (ERROR).
+        `cancel_trigger`, `bypass` or a `DIPLOMACY_*_ENABLE_TRIGGER` definition
+        whose negative key has no loc key (ERROR).
 
         The engine uses `not_tooltip` when set, otherwise `KEY_NOT`. Both
         custom_trigger_tooltip and custom_override_tooltip follow this rule.
         The NOT can sit inside nested scripted triggers, so calls are resolved.
         """
         self._log_section("Checking negated trigger tooltips in requirement blocks...")
-        negated = self._get_shared_scan()["avail_negated"]
+        negated = (
+            self._get_shared_scan()["avail_negated"]
+            + self._diplomacy_trigger_negated_tooltips()
+        )
         loc_keys = self._load_localisation_keys() if negated else frozenset()
 
         seen: Set[Tuple[str, str]] = set()
@@ -2130,6 +2138,29 @@ class Validator(BaseValidator):
             severity=Severity.ERROR,
             category="unlocalised-negated-trigger-tooltip",
         )
+
+    def _diplomacy_trigger_negated_tooltips(self) -> List[Tuple[str, str, int, str]]:
+        """Negative tooltip keys each diplomacy enable trigger renders, at the
+        line of its definition."""
+        files = self._collect_files(["common/scripted_triggers/**/*.txt"])
+        if not files:
+            return []
+        requirements = self._collect_scripted_trigger_requirements()
+        found: List[Tuple[str, str, int, str]] = []
+        for fp in files:
+            text = _read_script_text(fp, self.mod_path, require=("DIPLOMACY_",))
+            if text is None:
+                continue
+            rel = os.path.relpath(fp, self.mod_path)
+            for m in _DIPLOMACY_ENABLE_TRIGGER_DEF_RE.finditer(text):
+                name = m.group(1)
+                line = text.count("\n", 0, m.start()) + 1
+                found.extend(
+                    (item[1], rel, line, name)
+                    for item in requirements.get(name, ())
+                    if item[0] == "tooltip" and item[2]
+                )
+        return found
 
     def _scripted_trigger_bodies(self) -> Dict[str, str]:
         """Body text of every common/scripted_triggers/** definition, keyed by
