@@ -341,43 +341,47 @@ def test_shared_cycle_not_escapable_in_every_importing_tree_stays_hard(tmp_path)
 
 
 def test_or_escape_blocking_a_cycle_member_stays_hard(tmp_path):
-    assert _or_cycle(
+    issues = _or_cycle(
         tmp_path,
         "C",
         "focus = { id = C }",
         blocked_by="mutually_exclusive = { focus = C }",
-    ) == [("error", "dependency-cycle")]
+    )
+    assert issues == [("error", "dependency-cycle")]
 
 
 def test_transitive_or_escape_blocking_a_cycle_member_stays_hard(tmp_path):
-    assert _or_cycle(
+    issues = _or_cycle(
         tmp_path,
         "C",
         "focus = { id = C prerequisite = { focus = D } }\nfocus = { id = D }",
         blocked_by="mutually_exclusive = { focus = D }",
-    ) == [("error", "dependency-cycle")]
+    )
+    assert issues == [("error", "dependency-cycle")]
 
 
 def test_one_way_exclusion_can_allow_the_required_order(tmp_path):
-    assert _or_cycle(
+    issues = _or_cycle(
         tmp_path,
         "C",
         "focus = { id = C mutually_exclusive = { focus = B } }",
-    ) == [("warning", "escapable-dependency-cycle")]
+    )
+    assert issues == [("warning", "escapable-dependency-cycle")]
 
 
 def test_nonblocking_or_alternative_still_makes_cycle_advisory(tmp_path):
-    assert _or_cycle(
+    issues = _or_cycle(
         tmp_path,
         "E",
         "focus = { id = E }\nfocus = { id = C }",
         blocked_by="mutually_exclusive = { focus = C }",
         extra_alternative="C",
-    ) == [("warning", "escapable-dependency-cycle")]
+    )
+    assert issues == [("warning", "escapable-dependency-cycle")]
 
 
 def test_two_incompatible_ancestors_cannot_prove_an_or_escape(tmp_path):
-    assert _or_cycle(
+    issues = _or_cycle(
         tmp_path,
         "C",
         """
@@ -387,13 +391,15 @@ def test_two_incompatible_ancestors_cannot_prove_an_or_escape(tmp_path):
         focus = { id = D mutually_exclusive = { focus = E } }
         focus = { id = E mutually_exclusive = { focus = D } }
         """,
-    ) == [("error", "dependency-cycle")]
+    )
+    assert issues == [("error", "dependency-cycle")]
 
 
 def test_exclusion_in_an_unrelated_branch_does_not_block_the_escape(tmp_path):
-    assert _or_cycle(
+    issues = _or_cycle(
         tmp_path,
         "C",
         "focus = { id = C }\nfocus = { id = D }",
         blocked_by="mutually_exclusive = { focus = D }",
-    ) == [("warning", "escapable-dependency-cycle")]
+    )
+    assert issues == [("warning", "escapable-dependency-cycle")]
