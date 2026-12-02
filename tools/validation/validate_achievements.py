@@ -8,10 +8,10 @@ re-checking the same `original_tag = TAG` in `happened` is redundant, the tag
 can only match the tags `possible` already admitted. This validator flags that
 duplicate so `happened` only states the in-game condition actually being earned.
 
-Because `possible` runs at game start, a `tag` or `original_tag` gate on a
-country that owns no state at start can never pass. A released nation is gated
-on the starting countries that release and tag-switch into it, with the
-released tag checked in `happened`. This validator flags such absent tags.
+Because `possible` runs at game start, a gate whose `tag` and `original_tag`
+entries all name countries that own no state at start can never pass. A
+released nation is gated together with the starting countries that release and
+tag-switch into it. This validator flags gates where no listed tag exists.
 """
 
 import os
@@ -89,8 +89,8 @@ def _scan_file(
     return findings
 
 
-def _scan_possible_tags(args) -> List[Tuple[str, int, str]]:
-    """Worker: (rel, line, tag) for every `tag`/`original_tag` in a `possible` block."""
+def _scan_possible_tags(args) -> List[Tuple[str, int, List[str]]]:
+    """Worker: (rel, line, tags) for each `possible` block that gates on tags."""
     filepath, mod_path = args
     try:
         text = FileOpener.open_text_file(
@@ -99,13 +99,15 @@ def _scan_possible_tags(args) -> List[Tuple[str, int, str]]:
     except (OSError, UnicodeDecodeError):
         return []
     rel = os.path.relpath(filepath, mod_path).replace(os.sep, "/")
-    found: List[Tuple[str, int, str]] = []
+    found: List[Tuple[str, int, List[str]]] = []
     for _, _, body_start, body_end in _child_blocks(text, 0, len(text)):
         possible = _find_block(text, body_start, body_end, "possible")
         if possible is None:
             continue
-        for m in _POSSIBLE_TAG_RE.finditer(text, possible[0], possible[1]):
-            found.append((rel, text.count("\n", 0, m.start()) + 1, m.group(1)))
+        matches = list(_POSSIBLE_TAG_RE.finditer(text, possible[0], possible[1]))
+        if matches:
+            line = text.count("\n", 0, matches[0].start()) + 1
+            found.append((rel, line, [m.group(1) for m in matches]))
     return found
 
 
@@ -177,18 +179,19 @@ class Validator(BaseValidator):
 
         results: List[Issue] = []
         for batch in batches:
-            for rel, line, tag in batch:
-                if tag in owners:
+            for rel, line, tags in batch:
+                if any(tag in owners for tag in tags):
                     continue
+                listed = ", ".join(tags)
                 results.append(
                     Issue(
                         severity=Severity.ERROR,
                         category="achievement-possible-tag-absent",
                         message=(
-                            f"{tag} owns no state at game start, so this `possible`"
-                            " gate can never pass. Gate on the starting countries"
-                            f" that release and tag-switch into {tag}, and check"
-                            f" `tag = {tag}` in `happened` instead."
+                            f"No tag in this `possible` gate ({listed}) owns a"
+                            " state at game start, so it can never pass. Also"
+                            " gate on the starting countries that release and"
+                            " tag-switch into them."
                         ),
                         file=rel,
                         line=line,

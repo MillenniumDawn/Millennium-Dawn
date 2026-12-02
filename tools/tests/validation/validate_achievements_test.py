@@ -184,30 +184,34 @@ def test_start_owners_reads_state_history(tmp_path):
     assert _start_owners(str(tmp_path)) == {"BOS", "SER"}
 
 
-def test_possible_tag_absent_at_start_is_error(tmp_path):
-    # A released nation owns no state at start, so neither gate form can pass.
+def test_possible_gate_without_starting_tag_is_error(tmp_path):
+    # A released nation owns no state at start, so a gate on it alone can never pass.
     _write_state(tmp_path, "1-Sarajevo", "BOS")
     issues = _absent_tag_issues(
         tmp_path,
         [
             _achievement("srpska_tag", "\t\ttag = RSK\n", "\t\ttag = RSK\n"),
             _achievement(
-                "srpska_original",
-                "\t\tOR = {\n\t\t\toriginal_tag = BOS\n\t\t\toriginal_tag = RSK\n\t\t}\n",
-                "\t\ttag = RSK\n",
+                "srpska_original", "\t\toriginal_tag = RSK\n", "\t\ttag = RSK\n"
             ),
         ],
     )
     assert issues == [
         ("achievement-possible-tag-absent", 5),
-        ("achievement-possible-tag-absent", 16),
+        ("achievement-possible-tag-absent", 14),
     ]
 
 
-def test_possible_tag_at_start_and_happened_released_tag_not_flagged(tmp_path):
+def test_released_tag_beside_starting_tag_not_flagged(tmp_path):
     _write_state(tmp_path, "1-Sarajevo", "BOS")
     issues = _absent_tag_issues(
         tmp_path,
-        [_achievement("srpska", "\t\toriginal_tag = BOS\n", "\t\ttag = RSK\n")],
+        [
+            _achievement(
+                "srpska",
+                "\t\tOR = {\n\t\t\toriginal_tag = BOS\n\t\t\toriginal_tag = RSK\n\t\t}\n",
+                "\t\ttag = RSK\n",
+            )
+        ],
     )
     assert issues == []
