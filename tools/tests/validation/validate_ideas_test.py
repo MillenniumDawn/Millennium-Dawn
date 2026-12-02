@@ -1194,6 +1194,50 @@ def test_quality_issues_carry_their_idea_file_and_line(tmp_path):
     assert validator.warnings_found == 5
 
 
+def test_duplicate_singleton_metadata_warns_even_for_valid_sprites(tmp_path):
+    _write(
+        tmp_path,
+        "common/ideas/metadata.txt",
+        _ideas(
+            "country",
+            _idea(
+                "TAG_test",
+                "picture = known_pic",
+                "picture = CasedPic",
+                "name = old_key name = shared_key",
+            ),
+            _idea(
+                "TAG_control",
+                'name = "picture = quoted" # picture = comment',
+                "picture = known_pic",
+                "on_add = { news_event = { id = example.1 }"
+                " news_event = { id = example.2 name = nested picture = nested } }",
+            ),
+        ),
+    )
+    validator = _validator(tmp_path)
+    defined, issues_by_file, _ = validator._parse_all_ideas()
+    assert defined["TAG_test"] == ("country", "shared_key", "CasedPic")
+    for picture in ("known_pic", "CasedPic"):
+        assert (
+            _missing_icon_message("TAG_test", "country", None, picture, SPRITES, HIDDEN)
+            is None
+        )
+
+    validator.validate_idea_quality(issues_by_file)
+    assert [
+        (issue.severity, issue.line, issue.message) for issue in validator._issues
+    ] == [
+        (
+            Severity.WARNING,
+            3,
+            f"'TAG_test' repeats the direct '{key}' field"
+            " (keep one assignment after checking the intended value)",
+        )
+        for key in ("name", "picture")
+    ]
+
+
 def test_weekly_modifier_is_a_warning_in_idea_quality(tmp_path):
     _write(
         tmp_path,

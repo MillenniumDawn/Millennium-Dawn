@@ -6,7 +6,7 @@ import re
 import sys
 from collections import defaultdict
 from decimal import Decimal
-from functools import cached_property
+from functools import cache, cached_property
 from typing import (
     Any,
     Callable,
@@ -23,6 +23,7 @@ from typing import (
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import disk_cache
+import focus_geometry
 from focus_geometry import HIDE_RULE_PREFIX, HIDE_RULE_TERMS, analyze_layout
 from shared_utils import AVAILABLE_OPEN_RE as _AVAILABLE_BLOCK_START
 from shared_utils import TRIGGER_OPEN_RE as _OPTION_TRIGGER_RE
@@ -1757,6 +1758,83 @@ def _scan_focus_file(
     }
 
 
+def _reachable_prerequisites(
+    groups_by_id: Dict[str, List[List[str]]],
+    witnesses: Dict[str, List[str]] | None = None,
+) -> Set[str]:
+    """Find structural roots and their dependents: AND of blocks, OR within each."""
+    waiting: Dict[str, List[Tuple[str, int]]] = defaultdict(list)
+    outstanding = {}
+    pending = []
+    for fid, groups in groups_by_id.items():
+        if not groups:
+            pending.append(fid)
+        outstanding[fid] = len(groups)
+        for index, group in enumerate(groups):
+            for alternative in set(group):
+                if alternative in groups_by_id:
+                    waiting[alternative].append((fid, index))
+
+    satisfied: Set[Tuple[str, int]] = set()
+    reachable = set(pending)
+    while pending:
+        completed = pending.pop()
+        for requirement in waiting.pop(completed, ()):
+            if requirement in satisfied:
+                continue
+            satisfied.add(requirement)
+            fid, _ = requirement
+            if witnesses is not None:
+                witnesses.setdefault(fid, []).append(completed)
+            outstanding[fid] -= 1
+            if outstanding[fid] == 0:
+                reachable.add(fid)
+                pending.append(fid)
+    return reachable
+
+
+def _has_compatible_cycle_path(
+    groups: Dict[str, List[List[str]]],
+    exclusions: Dict[str, List[str]],
+    cycle: FrozenSet[str],
+) -> bool:
+    """Certify one ordering without attempting to solve all branch choices."""
+
+    def has_witness(choices: Dict[str, List[List[str]]]) -> bool:
+        witnesses: Dict[str, List[str]] = {}
+        if not cycle <= _reachable_prerequisites(choices, witnesses):
+            return False
+
+        # Take only the alternatives actually used, including their prerequisites.
+        proof = {}
+        pending = list(cycle)
+        while pending:
+            fid = pending.pop()
+            if fid in proof:
+                continue
+            prerequisites = witnesses.get(fid, [])
+            proof[fid] = [[parent] for parent in prerequisites]
+            pending.extend(prerequisites)
+
+        # If X excludes completed Y, X must occur before Y when both are used.
+        # This is directional: a one-way declaration does not block both orders.
+        for fid in proof:
+            for other in exclusions.get(fid, ()):
+                if other != fid and other in proof:
+                    proof[other].append([fid])
+        return len(_reachable_prerequisites(proof)) == len(proof)
+
+    # Prefer routes that avoid the cycle members' blockers. If that removes a
+    # legitimate ordering, try the full graph. Neither pass searches all routes:
+    # without a compatible witness, keep the conservative hard diagnostic.
+    blockers = {other for fid in cycle for other in exclusions.get(fid, ())} - cycle
+    if blockers & groups.keys():
+        preferred = {fid: reqs for fid, reqs in groups.items() if fid not in blockers}
+        if has_witness(preferred):
+            return True
+    return has_witness(groups)
+
+
 # (all_focuses, focus_info): see Validator._build_focus_registry.
 _FocusRegistry = Tuple[
     Dict[str, List[Tuple[str, int]]], Dict[str, Tuple[str, int, List[List[str]]]]
@@ -2580,6 +2658,43 @@ class Validator(BaseValidator):
                 for focus_id, _line, prereq_groups in tree["focuses"]:
                     _add_edges(focus_id, prereq_groups)
 
+        # Keep the structural graph global (including shared/joint definitions),
+        # but an escape must be available in the same tree, not just elsewhere.
+        # Most trees have no cycle; only compute reachability for affected trees.
+        @cache
+        def tree_contexts():
+            layouts = [scan["layout"] for scan in self._focus_scans()]
+            shared_index = focus_geometry._shared_index(layouts)
+            contexts = []
+            for layout in layouts:
+                for tree in layout["trees"]:
+                    # Use the same closure as geometry: importing a shared root
+                    # also brings in its eligible shared/joint descendants.
+                    focuses, _ = focus_geometry._assemble(tree, *shared_index)
+                    groups = {
+                        focus["id"]: [g for g in focus["prerequisites"] if g]
+                        for focus in focuses
+                    }
+                    exclusions = {
+                        focus["id"]: focus["mutually_exclusive"]
+                        for focus in focuses
+                        if focus["mutually_exclusive"]
+                    }
+                    contexts.append((groups, exclusions))
+            return contexts
+
+        @cache
+        def reachable_in_tree(index):
+            return _reachable_prerequisites(tree_contexts()[index][0])
+
+        def has_escape(index, cycle_key):
+            if not cycle_key <= reachable_in_tree(index):
+                return False
+            groups, exclusions = tree_contexts()[index]
+            return not exclusions or _has_compatible_cycle_path(
+                groups, exclusions, cycle_key
+            )
+
         # Iterative white/gray/black DFS with an explicit work stack: prerequisite
         # chains can run 1000+ deep, so a recursive DFS would blow the Python
         # recursion limit. Every node is finalized to BLACK when it pops, so no
@@ -2589,6 +2704,7 @@ class Validator(BaseValidator):
         color: Dict[str, int] = {fid: WHITE for fid in node_info}
 
         results = []
+        advisory = []
         reported_cycles: Set[FrozenSet] = set()
 
         def _record_cycle(cycle: List[str]) -> None:
@@ -2599,9 +2715,20 @@ class Validator(BaseValidator):
                 return
             reported_cycles.add(cycle_key)
             line, fp = node_info[cycle[0]]
-            results.append(
+            contexts = [
+                i
+                for i, (groups, _) in enumerate(tree_contexts())
+                if cycle_key <= groups.keys()
+            ]
+            if contexts and all(has_escape(i, cycle_key) for i in contexts):
+                bucket = advisory
+                label = "Escapable prerequisite cycle (OR alternative)"
+            else:
+                bucket = results
+                label = "Dependency cycle detected"
+            bucket.append(
                 (
-                    f"Dependency cycle detected: {' -> '.join(cycle)}",
+                    f"{label}: {' -> '.join(cycle)}",
                     os.path.relpath(fp, self.mod_path),
                     line,
                 )
@@ -2644,6 +2771,13 @@ class Validator(BaseValidator):
             "Dependency cycles in prerequisite chains:",
             Severity.ERROR,
             category="dependency-cycle",
+        )
+        self._report(
+            advisory,
+            "No escapable prerequisite cycles found",
+            "Structural cycles with a reachable OR alternative:",
+            Severity.WARNING,
+            category="escapable-dependency-cycle",
         )
 
     # -----------------------------------------------------------------------
