@@ -251,3 +251,51 @@ def test_deep_linear_chain_does_not_recurse(tmp_path):
 
     assert _cycle_issues(v) == []
     assert v.errors_found == 0
+
+
+def _or_cycle(tmp_path, alternative, extra="", shared_defs="", extra_trees=""):
+    tree = f"""focus_tree = {{
+    id = primary
+    focus = {{ id = A prerequisite = {{ focus = B focus = {alternative} }} }}
+    focus = {{ id = B prerequisite = {{ focus = A }} }}
+    {extra}
+}}
+{shared_defs}
+{extra_trees}
+"""
+    _write_focus_file(tmp_path, tree)
+    validator = Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
+    validator.validate_dependency_cycles()
+    return [(i.severity, i.category) for i in validator._issues]
+
+
+def test_escapable_or_is_advisory_with_a_transitively_reachable_alternative(tmp_path):
+    assert _or_cycle(
+        tmp_path,
+        "C",
+        "focus = { id = C prerequisite = { focus = D } }\nfocus = { id = D }",
+    ) == [("warning", "escapable-dependency-cycle")]
+
+
+def test_or_alternative_missing_from_the_mod_cannot_break_a_cycle(tmp_path):
+    assert _or_cycle(tmp_path, "missing") == [("error", "dependency-cycle")]
+
+
+def test_or_alternative_in_an_unrelated_tree_cannot_break_a_cycle(tmp_path):
+    assert _or_cycle(
+        tmp_path, "C", extra_trees="focus_tree = { id = other\n focus = { id = C } }"
+    ) == [("error", "dependency-cycle")]
+
+
+def test_explicit_shared_focus_can_break_an_or_cycle(tmp_path):
+    assert _or_cycle(
+        tmp_path, "C", "shared_focus = C", "shared_focus = { id = C }"
+    ) == [("warning", "escapable-dependency-cycle")]
+
+
+def test_another_required_block_stays_mandatory_with_a_reachable_or_alternative():
+    from validate_focus_tree import _reachable_prerequisites
+
+    assert _reachable_prerequisites(
+        {"A": [["B", "C"], ["B"]], "B": [["A"]], "C": []}
+    ) == {"C"}

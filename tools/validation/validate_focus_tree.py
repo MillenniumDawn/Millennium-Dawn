@@ -6,7 +6,7 @@ import re
 import sys
 from collections import defaultdict
 from decimal import Decimal
-from functools import cached_property
+from functools import cache, cached_property
 from typing import (
     Any,
     Callable,
@@ -1757,6 +1757,35 @@ def _scan_focus_file(
     }
 
 
+def _reachable_prerequisites(groups_by_id: Dict[str, List[List[str]]]) -> Set[str]:
+    """Find structural roots and their dependents: AND of blocks, OR within each."""
+    waiting: Dict[str, List[Tuple[str, int]]] = defaultdict(list)
+    outstanding = {}
+    pending = []
+    for fid, groups in groups_by_id.items():
+        if not groups:
+            pending.append(fid)
+        outstanding[fid] = len(groups)
+        for index, group in enumerate(groups):
+            for alternative in set(group):
+                if alternative in groups_by_id:
+                    waiting[alternative].append((fid, index))
+
+    satisfied: Set[Tuple[str, int]] = set()
+    reachable = set(pending)
+    while pending:
+        for requirement in waiting.pop(pending.pop(), ()):
+            if requirement in satisfied:
+                continue
+            satisfied.add(requirement)
+            fid, _ = requirement
+            outstanding[fid] -= 1
+            if outstanding[fid] == 0:
+                reachable.add(fid)
+                pending.append(fid)
+    return reachable
+
+
 # (all_focuses, focus_info): see Validator._build_focus_registry.
 _FocusRegistry = Tuple[
     Dict[str, List[Tuple[str, int]]], Dict[str, Tuple[str, int, List[List[str]]]]
@@ -2580,6 +2609,32 @@ class Validator(BaseValidator):
                 for focus_id, _line, prereq_groups in tree["focuses"]:
                     _add_edges(focus_id, prereq_groups)
 
+        # Keep the structural graph global (including shared/joint definitions),
+        # but an escape must be available in the same tree, not just elsewhere.
+        # Most trees have no cycle; only compute reachability for affected trees.
+        @cache
+        def tree_contexts():
+            shared = {
+                fid: info["prereq_groups"]
+                for pf in parsed
+                for fid, info in pf["shared_defs"].items()
+            }
+            contexts = []
+            for pf in parsed:
+                for tree in pf["trees"]:
+                    groups = {fid: prereqs for fid, _, prereqs in tree["focuses"]}
+                    groups.update(
+                        (fid, shared[fid])
+                        for fid in tree["shared_refs"]
+                        if fid in shared
+                    )
+                    contexts.append(groups)
+            return contexts
+
+        @cache
+        def reachable_in_tree(index):
+            return _reachable_prerequisites(tree_contexts()[index])
+
         # Iterative white/gray/black DFS with an explicit work stack: prerequisite
         # chains can run 1000+ deep, so a recursive DFS would blow the Python
         # recursion limit. Every node is finalized to BLACK when it pops, so no
@@ -2589,6 +2644,7 @@ class Validator(BaseValidator):
         color: Dict[str, int] = {fid: WHITE for fid in node_info}
 
         results = []
+        advisory = []
         reported_cycles: Set[FrozenSet] = set()
 
         def _record_cycle(cycle: List[str]) -> None:
@@ -2599,9 +2655,20 @@ class Validator(BaseValidator):
                 return
             reported_cycles.add(cycle_key)
             line, fp = node_info[cycle[0]]
-            results.append(
+            contexts = [
+                i
+                for i, groups in enumerate(tree_contexts())
+                if cycle_key <= groups.keys()
+            ]
+            if contexts and all(cycle_key <= reachable_in_tree(i) for i in contexts):
+                bucket = advisory
+                label = "Escapable prerequisite cycle (OR alternative)"
+            else:
+                bucket = results
+                label = "Dependency cycle detected"
+            bucket.append(
                 (
-                    f"Dependency cycle detected: {' -> '.join(cycle)}",
+                    f"{label}: {' -> '.join(cycle)}",
                     os.path.relpath(fp, self.mod_path),
                     line,
                 )
@@ -2644,6 +2711,13 @@ class Validator(BaseValidator):
             "Dependency cycles in prerequisite chains:",
             Severity.ERROR,
             category="dependency-cycle",
+        )
+        self._report(
+            advisory,
+            "No escapable prerequisite cycles found",
+            "Structural cycles with a reachable OR alternative:",
+            Severity.WARNING,
+            category="escapable-dependency-cycle",
         )
 
     # -----------------------------------------------------------------------
