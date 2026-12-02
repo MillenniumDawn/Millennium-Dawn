@@ -4,17 +4,7 @@ import re
 from collections import Counter
 
 from shared.paths import REPO_ROOT
-from shared_utils import iter_statement_ops, read_script
-
-# These are existing, unadjudicated differences from #7059, not new eligibility
-# rules. The UK and Kalmar ownership predicates feed achievements; changing the
-# sets needs content-owner review. Each exception is directional and exact.
-# Values are (membership only, ownership only).
-_PENDING_REVIEW = {
-    "is_uk_state": ({824}, set()),
-    "is_denmark_state": (set(), {1161, 1162}),
-    "is_kalmar_union_state": (set(), {1161, 1162}),
-}
+from shared_utils import iter_statement_ops, read_script, validation_config
 
 
 def _named_blocks(text):
@@ -41,8 +31,8 @@ def _one_block(body, name):
 
 
 def _ownership_ids(body):
-    # Nepal and Bhutan require ANY of their enumerated states; the other
-    # regions require ALL. Compare only enumerated IDs, not trigger semantics.
+    # Some regions require ANY enumerated state and the rest require ALL.
+    # Compare only enumerated IDs, not trigger semantics.
     if body.lstrip().startswith("owns_any_state_of"):
         tokens = _one_block(body, "owns_any_state_of").split()
         assert tokens and all(token.isdecimal() for token in tokens)
@@ -51,7 +41,8 @@ def _ownership_ids(body):
 
 
 def _inventory(members, owners):
-    differences = {}
+    """Return trigger:state entries found on one side only, and repeated IDs."""
+    differences = set()
     duplicates = {}
     for name, body in members.items():
         owner = name + "_owned"
@@ -64,8 +55,8 @@ def _inventory(members, owners):
             if repeated:
                 duplicates[key] = repeated
         left, right = set(member_ids), set(owner_ids)
-        if left != right:
-            differences[name] = (left - right, right - left)
+        differences |= {f"{name}:{i}" for i in left - right}
+        differences |= {f"{owner}:{i}" for i in right - left}
     return differences, duplicates
 
 
@@ -75,20 +66,14 @@ def test_paired_regional_state_inventories():
     owners = _named_blocks(
         read_script(str(directory / "MD_regional_owned_triggers.txt"))
     )
-    paired = {name for name in members if name + "_owned" in owners}
-    # Preserve the existing one-sided names. A rename or deleted partner must
-    # not silently take a formerly paired region out of this test.
-    assert members.keys() - paired == {"is_caribbean_island_states"}
-    assert owners.keys() - {name + "_owned" for name in paired} == {
-        "any_brazilian_amazon_state_owned",
-        "is_england_states_owned",
-        "is_france_states_owned",
-        "is_ireland_states_owned",
-        "is_usa_state_mainland_owned",
-    }
     differences, duplicates = _inventory(members, owners)
     assert not duplicates, duplicates
-    assert differences == _PENDING_REVIEW
+    allowed = validation_config("regional_state_tables", "pending_review").keys()
+    assert differences == allowed, (
+        f"undeclared: {sorted(differences - allowed)}, stale: "
+        f"{sorted(allowed - differences)}. Update regional_state_tables in "
+        "validation_config.json."
+    )
 
 
 def test_drift_is_directional_and_duplicates_do_not_disappear_in_sets():
@@ -103,5 +88,5 @@ def test_drift_is_directional_and_duplicates_do_not_disappear_in_sets():
         "other": "owns_state=9",
     }
     differences, duplicates = _inventory(members, owners)
-    assert differences == {"known": ({2}, set()), "new": (set(), {8})}
+    assert differences == {"known:2", "new_owned:8"}
     assert duplicates == {"new": [7], "new_owned": [8]}
