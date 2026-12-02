@@ -965,7 +965,22 @@ _AI_MODIFIER_ANCESTORS = _SKIP_BLOCK_KEYS.difference(_ZERO_MODIFIER_BLOCKS) | {
 }
 
 
-def _scan_zero_modifiers(text: str, direct_depth: int) -> List[Tuple[str, str, int]]:
+_LEADER_TRAIT_MODIFIER_BLOCKS = frozenset(
+    {
+        "modifier",
+        "corps_commander_modifier",
+        "field_marshal_modifier",
+        "non_shared_modifier",
+    }
+)
+_LEADER_TRAIT_METADATA = frozenset(
+    {"gui_row", "gui_column", "num_parents_needed", "cost"}
+)
+
+
+def _scan_zero_modifiers(
+    text: str, direct_depth: int, unit_leader: bool = False
+) -> List[Tuple[str, str, int]]:
     """Return literal zero assignments in modifier payloads, not effects or triggers."""
     clean = blank_quoted_strings(blank_comments(text))
     offsets = compute_line_offsets(clean)
@@ -1003,10 +1018,26 @@ def _scan_zero_modifiers(text: str, direct_depth: int) -> List[Tuple[str, str, i
         if any(parent in _AI_MODIFIER_ANCESTORS for parent in blocks):
             continue
         is_equipment_stat = depth > 1 and blocks[-2] in _EQUIPMENT_BONUS_BLOCKS
+        is_direct_stat = depth == direct_depth
+        is_trait_bonus = False
+        if unit_leader:
+            if is_direct_stat and key in _LEADER_TRAIT_METADATA:
+                is_direct_stat = False
+            if blocks[0] == "leader_traits":
+                is_trait_bonus = (
+                    depth == 3 and current in _LEADER_TRAIT_MODIFIER_BLOCKS
+                ) or (
+                    depth == 4
+                    and (
+                        blocks[-2] in _LEADER_TRAIT_MODIFIER_BLOCKS
+                        or blocks[-2] == "sub_unit_modifiers"
+                    )
+                )
         if (
             current in _ZERO_MODIFIER_BLOCKS
             or is_equipment_stat
-            or depth == direct_depth
+            or is_direct_stat
+            or is_trait_bonus
         ):
             pending[-1].append((key, value, line_for_offset(offsets, match.start())))
     return sorted(findings, key=lambda entry: entry[2])
@@ -1521,6 +1552,7 @@ class Validator(BaseValidator):
                 continue
             rel = os.path.relpath(filepath, self.mod_path)
             depth = _direct_depth(rel)
+            unit_leader = rel.replace("\\", "/").startswith("common/unit_leader/")
             script = FileOpener.open_text_file(
                 filepath, lowercase=False, strip_comments_flag=False
             )
@@ -1530,10 +1562,10 @@ class Validator(BaseValidator):
                 continue
             entries = disk_cache.per_file_cached_by_content(
                 self.mod_path,
-                f"modifiers.zero.{depth}",
+                f"modifiers.zero.v2.{depth}.{unit_leader}",
                 filepath,
                 script,
-                partial(_scan_zero_modifiers, script, depth),
+                partial(_scan_zero_modifiers, script, depth, unit_leader),
             )
             for key, value, line in entries:
                 findings.append(

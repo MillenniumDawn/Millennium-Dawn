@@ -557,7 +557,6 @@ def test_dynamic_modifier_needs_a_bare_name_loc_key(tmp_path, loc_keys, flagged)
     )
 
 
-
 @pytest.mark.parametrize(
     ("path", "script", "expected"),
     [
@@ -601,6 +600,25 @@ def test_dynamic_modifier_needs_a_bare_name_loc_key(tmp_path, loc_keys, flagged)
             "common/unit_leader/sample.txt",
             "leader_traits = { example = { attack_skill = 0 } }",
             [(1, "attack_skill", "0")],
+        ),
+        (
+            "common/unit_leader/sample.txt",
+            "leader_traits = { example = {\n"
+            "  gui_row = 0 gui_column = 0 num_parents_needed = 0\n"
+            "  modifier = { river = { attack = 0.0 defense = 0.10 } }\n"
+            "  corps_commander_modifier = { attack = 0 }\n"
+            "  field_marshal_modifier = { defense = -0.0 }\n"
+            "  non_shared_modifier = { organization = +0 }\n"
+            "  sub_unit_modifiers = { submarine = { naval_visibility = 0 } }\n"
+            "  gain_xp = { modifier = { river = { attack = 0 } } }\n"
+            "} }",
+            [
+                (3, "attack", "0.0"),
+                (4, "attack", "0"),
+                (5, "defense", "-0.0"),
+                (6, "organization", "+0"),
+                (7, "naval_visibility", "0"),
+            ],
         ),
         (
             "events/sample.txt",
