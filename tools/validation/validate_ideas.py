@@ -20,6 +20,7 @@ from shared_utils import (
     blank_quoted_strings,
     find_matching_brace,
     iter_direct_child_blocks,
+    iter_statement_ops,
     iter_statements,
     list_files,
     normalize_path_separators,
@@ -498,11 +499,24 @@ def _parse_ideas_from_text(
                 current_idea_line = text.count("\n", 0, cat_offset + idea.start()) + 1
                 body_offset = cat_offset + idea_open + 1
                 idea_text = text[body_offset : cat_offset + idea_close]
-                fields = {
-                    key: value
-                    for key, value, _block in iter_statements(idea_text)
-                    if key in ("name", "picture") and value is not None
-                }
+                fields: Dict[str, str] = {}
+                duplicates: Set[str] = set()
+                for key, op, value, _block in iter_statement_ops(idea_text):
+                    if op != "=" or key not in ("name", "picture") or value is None:
+                        continue
+                    if key in fields:
+                        duplicates.add(key)
+                    fields[key] = value
+                for key in sorted(duplicates):
+                    issues.append(
+                        IdeaIssue(
+                            current_idea,
+                            cat,
+                            current_idea_line,
+                            "duplicate-singleton-metadata",
+                            key,
+                        )
+                    )
                 defined[current_idea] = (cat, fields.get("name"), fields.get("picture"))
                 quality_text = cat_body[idea_open + 1 : idea_close]
 
@@ -999,6 +1013,13 @@ class Validator(BaseValidator):
                         " and the gate is never consulted — delete it;"
                         " use cancel if the idea should remove itself)",
                         Severity.ERROR,
+                    )
+                elif issue.issue_type == "duplicate-singleton-metadata":
+                    _add(
+                        filepath,
+                        issue.line,
+                        f"'{issue.idea_name}' repeats the direct '{issue.detail}' field"
+                        " (keep one assignment after checking the intended value)",
                     )
                 elif issue.issue_type == "cancel-always-no":
                     _add(
