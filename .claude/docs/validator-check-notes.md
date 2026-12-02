@@ -139,11 +139,16 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 - `TAG_`-prefixed traits are exempt from the slot check. Traits outside the four pool
   files are unclassified. `country_leader` blocks are not scanned.
 
-## validate_country_names.py
+## validate_countries.py
 
 - `country-names-missing` (ERROR): every tag defined before `dynamic_tags = yes` needs a
   top-level block in `common/names/`, or the game logs an error and uses `default`
   names. Aliases are not checked.
+- `graphical-culture-unregistered` (WARNING): a top-level `graphical_culture` value in a
+  country file is listed in `common/graphicalculturetype.txt`. Only bare identifiers
+  count, and the registry is read as a bare identifier per line.
+- `graphical-culture-registry-missing` (WARNING): the registry file is absent, so the
+  above cannot be judged.
 
 ## validate_decisions.py
 
@@ -306,8 +311,11 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 - `decision-category-gate-candidate` (WARNING, report-only): a category whose decisions,
   two or more, all share a line in `visible` or `target_root_trigger`. Checks that only
   appear in `available` on a decision control selection and stay on that decision.
-  Review mission timers, active decisions, and `visible_when_empty` before moving
-  a shared visibility check to the category.
+  Categories with missions or `visible_when_empty = yes` are excluded because
+  moving a gate can hide the category UI even if its mission timers still tick.
+  A decision's `visible` checks are not move or removal candidates when
+  `cancel_if_not_visible = yes` uses them to cancel the active decision.
+  Review active decisions before moving a shared visibility check.
 - Decision staffing guards are not checked. A money guard does not prove that
   the target state can staff a building; scripted building chains need a separate
   target-state analysis.
@@ -417,7 +425,12 @@ backlogs live in GitHub issues, not here. Pipeline rules:
     modifier moved the costly way, which means cost or interest up, tax or income down,
     matching `color_type`; a value that is not a literal; and idea changes whose net in
     one block raises a money modifier or a spending law level (`spending_new_level` in
-    the idea's `on_add`). The `spending_law_scripted_change` flag alone commits nothing,
+    the idea's `on_add`). Adding an idea that gates a raise of `additional_expenses_rate`
+    in a scripted effect commits money too (`mark_running_expense_ideas`), and so does
+    one that gates a raise of a plain variable later added to the rate, such as a
+    subtotal. Removing one, a `NOT` gate, a nested `else`, and a subtotal fed from a
+    file that never names the rate do not count.
+    The `spending_law_scripted_change` flag alone commits nothing,
     and `tax_rate_change_multiplier_modifier` prices political power, not money.
   - Chains: fired events and called effects are followed to a fixed point. A fired
     event's FROM is its sender, and an explicit ROOT in a scripted effect is the
@@ -456,11 +469,15 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   and indirect corruption mutations are not followed. Mutually exclusive branches are
   aggregated. These gaps keep the check opt-in. No decisions are checked.
 
+- `news-option-coverage` (WARNING): a visible `major = yes` news event must give
+  each recipient exactly one option. Checks broadcasts with no event `trigger`
+  or `show_major`. Options may be unconditional or use literal `tag` or
+  `original_tag` tests and direct `NOT` exclusions, using the same identity field
+  throughout. It checks each named tag and everyone else. Mixed identity fields,
+  other predicates, and in-game recipient reachability are not evaluated.
 - Other gaps from #5738 are not checked:
   - Double building charges need both payments resolved to the same country and
     reachable path. Adjacent costs alone do not prove a double charge.
-  - News-option coverage needs the reachable recipient set and satisfiable option
-    triggers. A repeated tag mention alone does not prove overlap or omission.
   - Receiver identity inferred from event callers needs all call paths, including
     scripted effects and scope changes. `korea.60` through `korea.63` have no literal
     receiver tag gate, so the cost check cannot prove their receivers.
@@ -537,6 +554,9 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   case-insensitively, so the icon is missing on Linux. `undefined-loc-sprite` (ERROR): an
   English `£name` that matches no sprite at all. A `£` before a digit is the pound sign.
   `unused-sprite-case` (WARNING): a sprite whose only reference is miscased.
+- `sprite-texture-folder` (WARNING): idea and decision sprites are checked against their
+  respective texture folders. `GFX_idea_x` may share the keyboard glyph at
+  `gfx/texticons/keys_and_clicks/x.dds`.
 - `duplicate-sprite`, `case-variant-sprite` (ERROR): the message says whether the blocks
   share a texture. Unquoted `texturefile` values are read the same as quoted ones.
 - `raw-icon-path` (ERROR): `icon =` inside `create_equipment_variant`, or an entry in a
@@ -555,6 +575,8 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   sprite names (`resource_item_background`) are not read. Sprites the engine resolves
   from MD declarations (equipment, tech, `GFX_EMI_`, focus-filter icons) do not count as
   uses. A window counts as kept when any MD `.gui` defines it. Skipped under `--staged`.
+  Script usage needs a render field or an equipment icon pool. A mention in a log
+  or a decision `key` outside an icon block is not a render reference.
   Deliberate drops go in `dropped_gui_elements`.
 
 ## validate_ideas.py
@@ -714,6 +736,9 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 - `dynamic-modifier-enable-block` (WARNING): the whole `enable` block is re-evaluated per
   tick per holder. The state usually belongs in the effect that adds or removes the
   modifier. `unknown-modifier` (WARNING) has known false positives.
+- `unused-dynamic-modifier` (WARNING): no `add_dynamic_modifier` or building
+  `state_damage_modifier` in `common/`, `events/`, or `history/` names the definition.
+  A name built at runtime, such as one in a `meta_effect` string, reads as unused.
 - Single-source caps (WARNING) come from the ordered `modifier_caps` rows in
   `validation_config.json`. The first row whose `match` glob covers a key decides it, so
   a specific row goes above the general `*_factor` / `*_modifier` 30% row. `skip` rows
@@ -723,14 +748,16 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   `excessive-modifier-over-30-percent`, and the `--unbalanced-modifiers` rows
   `unbalanced-roi` and `unbalanced-productivity`. These are balance review prompts, not
   hard caps (Issues #6371, #6494, #4370).
-- A `bonus` row counts positive values, or negative ones for cost-style keys: keys
-  containing `cost`, starting with `expected_`, ending in `fuel_consumption_factor` or a
-  worker or workforce requirement suffix, or listed maluses such as `consumer_goods_factor`
-  and `tax_rate_change_multiplier_modifier`. An `either` row counts both directions; its
-  `bonus_cap` sets the bonus side apart, so worker requirement cuts still warn past 30%
-  while increases warn past 40%. The 30% row is `percent_only`: it skips keys
-  defined with `value_type = number`, including flat renewable capacity and
-  expected-spending tiers.
+- A `bonus` row counts the direction a key's definition `color_type` colors green:
+  positive for `good`, negative for `bad`. A definition without `color_type` is `bad`,
+  the engine default. Keys MD does not define, and `neutral` ones, fall back to the key
+  name: negative is the bonus for keys containing `cost`, starting with `expected_`,
+  ending in `fuel_consumption_factor` or a worker or workforce requirement suffix, or
+  listed maluses such as `consumer_goods_factor`. An `either` row counts both
+  directions; its `bonus_cap` sets the bonus side apart, so worker requirement cuts still
+  warn past 30% while increases warn past 40%. The 30% row is `percent_only`:
+  it skips keys defined with `value_type = number`, including flat renewable capacity
+  and expected-spending tiers.
 - An idea only granted through `add_timed_idea`, or a dynamic modifier only added with
   `days`, is skipped unless the row is `timed` (income, ROI, productivity). Any untimed
   grant, or no grant at all, keeps the source in scope. Grants are read from `common/`,
@@ -740,7 +767,9 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   modifier reads for a matching key. Computed values and stacked totals are not checked.
 - Document an intentional bonus as `owner::key` with a reason in the row's `exceptions`
   list. The owner is the idea, trait, or modifier name. Do not blanket-exempt existing
-  bonuses; review and explain each one.
+  bonuses; review and explain each one. For an intentional variable write, use
+  `repository/path::operation::variable::value`, with forward slashes and a
+  number such as `-0.75`.
 - `--modifier-cap PATTERN=CAP` adds a search row ahead of the config rows: either
   direction, variable-fed values and timed-only grants included, reported as
   `modifier-cap-search`. It takes over the keys it matches for that run.
@@ -1070,6 +1099,8 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   core batch through `validate_common_mistakes.py` and report ERROR, with
   `shadowed-branch` as its own category. It scans `common`, `events`, `history`, and
   `music`.
+- Equipment designer `graphic_db` files get brace matching only. Their layout predates
+  the other style rules, and one unclosed tag block nests every later tag's icon pool.
 - Shadowed branches: the parser blanks quoted strings, so a limit with a quoted value
   never matches another. Only strict `>` and `<` bounds are ordered. Leader files are
   skipped, since the rotation check already reports their duplicate branches.

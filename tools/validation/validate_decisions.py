@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Validate decision definitions and usage in Millennium Dawn.
 
 Based on Kaiserreich Autotests by Pelmen (https://github.com/Pelmen323),
@@ -1165,7 +1164,8 @@ def _decision_gate_lines(d: "DecisionFactory") -> Dict[str, Set[str]]:
 
     A state target reads visible and available on the state, so only its
     target_root_trigger counts. FROM is the target, which a category gate does
-    not have.
+    not have. A decision that cancels when invisible needs its own visible
+    checks even when the category already makes the same checks.
     """
     fields = (
         ("target_root_trigger",)
@@ -1179,6 +1179,7 @@ def _decision_gate_lines(d: "DecisionFactory") -> Dict[str, Set[str]]:
             if not _FROM_WORD_RE.search(line)
         }
         for field in fields
+        if field != "visible" or not d.cancel_if_not_visible
     }
 
 
@@ -1197,7 +1198,9 @@ def _find_category_covered_checks(
     Per-decision availability checks can block selection while the card is
     still visible.
 
-    Missions are skipped: one in a hidden category still ticks.
+    Missions are skipped for covered checks: one in a hidden category still
+    ticks. A category with missions is not a move candidate, since hiding the
+    category also hides the missions and their timers.
     Constant checks and statements that set temporary variables are not
     candidates for moving to the category.
     """
@@ -1206,9 +1209,12 @@ def _find_category_covered_checks(
         for tok in dec_tokens:
             token_to_cat.setdefault(tok, cat)
     by_category: Dict[str, List["DecisionFactory"]] = {}
+    categories_with_missions: Set[str] = set()
     for d in factories:
         cat_name = token_to_cat.get(d.token)
-        if cat_name is not None and not d.mission_subtype:
+        if cat_name is not None and d.mission_subtype:
+            categories_with_missions.add(cat_name)
+        elif cat_name is not None:
             by_category.setdefault(cat_name, []).append(d)
 
     covered: List[Tuple[str, str, int]] = []
@@ -1244,7 +1250,15 @@ def _find_category_covered_checks(
             if line not in {"always = yes", "always = no"}
             and not re.search(r"\bset_temp_variable\s*=", blank_quoted_strings(line))
         )
-        if len(decisions) > 1 and repeated:
+        visible_empty = (
+            _top_level_field_value(categories[cat_name], "visible_when_empty") == "yes"
+        )
+        if (
+            len(decisions) > 1
+            and repeated
+            and cat_name not in categories_with_missions
+            and not visible_empty
+        ):
             candidates.append(
                 f"{cat_name}: all {len(decisions)} decisions check "
                 f"{', '.join(f'`{line}`' for line in repeated)}; "
@@ -1581,7 +1595,12 @@ class DecisionFactory:
         self.remove_effect = extract_value_multi_line(dec, "remove_effect")
         self.timeout_effect = extract_value_multi_line(dec, "timeout_effect")
         self.cancel_trigger = extract_value_multi_line(dec, "cancel_trigger")
-        self.cancel_if_not_visible = "cancel_if_not_visible = yes" in dec
+        self.cancel_if_not_visible = "cancel_if_not_visible" in dec and (
+            _top_level_field_value(blank_quoted_strings(dec), "cancel_if_not_visible")
+            == "yes"
+        )
+        # Moving a visibility check used for cancellation can strand an active decision.
+        self.movable_visible = "" if self.cancel_if_not_visible else self.visible
         self.activation = extract_value_multi_line(dec, "activation")
         self.target_root_trigger = extract_value_multi_line(dec, "target_root_trigger")
         self.target_trigger = extract_value_multi_line(dec, "target_trigger")
@@ -2501,7 +2520,8 @@ class Validator(BaseValidator):
         is perfectly valid — the game simply uses ``visible``/``available`` to filter
         per target. The performance concern arises only when those blocks contain
         FROM checks (evaluated every tick per target). Moving those FROM checks
-        into ``target_trigger`` makes them daily instead.
+        into ``target_trigger`` makes them daily instead. A visible check used
+        for cancellation must stay in place.
         """
         self._log_section(
             "Checking decisions with FROM checks in visible/available but no target_trigger (performance)..."
@@ -2515,14 +2535,15 @@ class Validator(BaseValidator):
                 continue
             if d.target_trigger:
                 continue
-            # Only flag if there's at least one FROM = { ... } block in visible or available
-            has_from_filter = False
-            if d.visible and _FROM_BLOCK_RE.search(d.visible):
-                has_from_filter = True
-            if d.available and _FROM_BLOCK_RE.search(d.available):
-                has_from_filter = True
-            if has_from_filter:
-                results.append(f"{d.token:<55}{d.source_basename}")
+            if _FROM_BLOCK_RE.search(d.movable_visible) or _FROM_BLOCK_RE.search(
+                d.available
+            ):
+                advice = (
+                    " - available only; keep visible for cancellation"
+                    if d.cancel_if_not_visible
+                    else ""
+                )
+                results.append(f"{d.token:<55}{d.source_basename}{advice}")
 
         self._report(
             results,
@@ -2559,7 +2580,7 @@ class Validator(BaseValidator):
                 continue
             if d.target_root_trigger:
                 continue
-            if not d.visible:
+            if not d.movable_visible:
                 continue
             if d.allowed and "always = no" in d.allowed:
                 continue
@@ -2743,9 +2764,8 @@ class Validator(BaseValidator):
         visible is evaluated every tick with FROM bound to each surviving
         target; target_trigger runs the same predicate once per (ROOT, FROM)
         pair per day. Moving a FROM check from visible into an existing
-        target_trigger is safe with no player-facing change: a failing
-        visible hides the entry and renders no tooltip, exactly like a
-        failing target_trigger.
+        target_trigger is safe unless visible also controls cancellation: a
+        failing visible otherwise just hides the entry and renders no tooltip.
 
         Deliberately out of scope: FROM checks in ``available`` are NOT
         flagged here and must stay put. ``available`` is what renders the
@@ -2772,10 +2792,7 @@ class Validator(BaseValidator):
                 continue
             if d.state_target or d.map_only:
                 continue
-            if not d.visible:
-                continue
-
-            visible_from_bodies = _extract_from_blocks(d.visible)
+            visible_from_bodies = _extract_from_blocks(d.movable_visible)
             if not visible_from_bodies:
                 continue
 
