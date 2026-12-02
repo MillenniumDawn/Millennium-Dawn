@@ -23,6 +23,7 @@ from typing import (
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import disk_cache
+import focus_geometry
 from focus_geometry import HIDE_RULE_PREFIX, HIDE_RULE_TERMS, analyze_layout
 from shared_utils import AVAILABLE_OPEN_RE as _AVAILABLE_BLOCK_START
 from shared_utils import TRIGGER_OPEN_RE as _OPTION_TRIGGER_RE
@@ -2614,21 +2615,20 @@ class Validator(BaseValidator):
         # Most trees have no cycle; only compute reachability for affected trees.
         @cache
         def tree_contexts():
-            shared = {
-                fid: info["prereq_groups"]
-                for pf in parsed
-                for fid, info in pf["shared_defs"].items()
-            }
+            layouts = [scan["layout"] for scan in self._focus_scans()]
+            shared_index = focus_geometry._shared_index(layouts)
             contexts = []
-            for pf in parsed:
-                for tree in pf["trees"]:
-                    groups = {fid: prereqs for fid, _, prereqs in tree["focuses"]}
-                    groups.update(
-                        (fid, shared[fid])
-                        for fid in tree["shared_refs"]
-                        if fid in shared
+            for layout in layouts:
+                for tree in layout["trees"]:
+                    # Use the same closure as geometry: importing a shared root
+                    # also brings in its eligible shared/joint descendants.
+                    focuses, _ = focus_geometry._assemble(tree, *shared_index)
+                    contexts.append(
+                        {
+                            focus["id"]: [g for g in focus["prerequisites"] if g]
+                            for focus in focuses
+                        }
                     )
-                    contexts.append(groups)
             return contexts
 
         @cache

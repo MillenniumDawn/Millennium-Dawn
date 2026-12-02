@@ -299,3 +299,31 @@ def test_another_required_block_stays_mandatory_with_a_reachable_or_alternative(
     assert _reachable_prerequisites(
         {"A": [["B", "C"], ["B"]], "B": [["A"]], "C": []}
     ) == {"C"}
+
+
+def test_imported_shared_descendant_in_another_file_breaks_or_cycle(tmp_path):
+    target = tmp_path / "common/national_focus"
+    target.mkdir(parents=True)
+    (target / "shared.txt").write_text(
+        "shared_focus = { id = ROOT }\n"
+        "joint_focus = { id = C prerequisite = { focus = ROOT } }\n",
+        encoding="utf-8",
+    )
+    assert _or_cycle(tmp_path, "C", "shared_focus = ROOT") == [
+        ("warning", "escapable-dependency-cycle")
+    ]
+
+
+def test_shared_cycle_not_escapable_in_every_importing_tree_stays_hard(tmp_path):
+    _write_focus_file(
+        tmp_path,
+        "shared_focus = { id = A prerequisite = { focus = B focus = C } }\n"
+        "shared_focus = { id = B prerequisite = { focus = A } }\n"
+        "focus_tree = { id = one shared_focus = A\n focus = { id = C } }\n"
+        "focus_tree = { id = two shared_focus = A }\n",
+    )
+    validator = Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
+    validator.validate_dependency_cycles()
+    assert [(i.severity, i.category) for i in validator._issues] == [
+        ("error", "dependency-cycle")
+    ]
