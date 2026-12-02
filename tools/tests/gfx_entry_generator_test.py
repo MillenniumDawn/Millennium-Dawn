@@ -352,8 +352,8 @@ def test_goals_scan_recursively_and_write_one_shine_per_name(tmp_path):
 
     generator.generate_goals(tmp_path, gfxbool=1)
 
-    output = read_text(tmp_path / "interface" / "goals.gfx")
-    shine = read_text(tmp_path / "interface" / "goals_shine.gfx")
+    output = read_text(tmp_path / "interface" / "MD_goals.gfx")
+    shine = read_text(tmp_path / "interface" / "MD_goals_shine.gfx")
     assert output.count('name = "GFX_alpha"') == 1
     assert "gfx/interface/goals/nested/gamma.png" in output
     assert 'name = "GFX_gamma_shine"' in shine
@@ -372,7 +372,7 @@ def test_goals_prompt_repeats_until_the_prefix_choice_is_valid(
     generator.generate_goals(tmp_path)
 
     # The answer 0 means no GFX_ prefix.
-    assert 'name = "goal"' in read_text(tmp_path / "interface" / "goals.gfx")
+    assert 'name = "goal"' in read_text(tmp_path / "interface" / "MD_goals.gfx")
     assert "Input cannot be empty" in capsys.readouterr().out
 
 
