@@ -415,6 +415,10 @@ ICON_TREE = """focus_tree = {
 \t\tid = TAG_focus_d x = 6 y = 0 cost = 1
 \t\ticon = { GFX_ghost = { has_country_flag = f } GFX_known = yes }
 \t}
+\tfocus = {
+\t\tid = TAG_focus_e x = 8 y = 0 cost = 1
+\t\tcompletion_reward = { icon = GFX_ghost }
+\t}
 }
 """
 
