@@ -1017,7 +1017,10 @@ def _scan_zero_modifiers(
             continue
         if any(parent in _AI_MODIFIER_ANCESTORS for parent in blocks):
             continue
-        is_equipment_stat = depth > 1 and blocks[-2] in _EQUIPMENT_BONUS_BLOCKS
+        is_equipment_stat = depth > 1 and (
+            blocks[-2] in _EQUIPMENT_BONUS_BLOCKS
+            or blocks[-3:-1] == ["add_equipment_bonus", "bonus"]
+        )
         is_direct_stat = depth == direct_depth
         is_trait_bonus = False
         if unit_leader:

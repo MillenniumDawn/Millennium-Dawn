@@ -623,7 +623,8 @@ def test_dynamic_modifier_needs_a_bare_name_loc_key(tmp_path, loc_keys, flagged)
         (
             "events/sample.txt",
             "option = { ai_chance = { modifier = { stability = 0 factor = 0 } }\n"
-            "  add_equipment_bonus = { type = tank reliability = -0.0 instant = 0 }\n"
+            "  add_equipment_bonus = { name = sample bonus = {"
+            " tank = { reliability = -0.0 instant = 0 } } }\n"
             "  set_variable = { sample = 0 }\n"
             "  targeted_modifier = { tag = ABC attack_factor = 0 }\n"
             "}",
