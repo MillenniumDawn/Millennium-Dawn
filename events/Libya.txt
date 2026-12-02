@@ -12454,6 +12454,7 @@ country_event = {
 		}
 		if = {
 			limit = { has_country_flag = LBA_military_used_on_protesters }
+			add_ideas = LBA_nato_air_campaign
 			hidden_effect = {
 				for_each_scope_loop = {
 					array = global.nato_members
@@ -12540,6 +12541,10 @@ country_event = {
 				clr_country_flag = dynamic_flag
 				clr_country_flag = dynamic_rebel_flag
 				set_country_flag = LBA_this_is_gaddafi
+				if = {
+					limit = { ROOT = { has_country_flag = LBA_military_used_on_protesters } }
+					add_ideas = LBA_nato_air_campaign
+				}
 				PREV = {
 					hidden_effect = {
 						LBA_hasan_al_kabir_al_gaddafi = {
@@ -12639,8 +12644,45 @@ country_event = {
 			}
 		}
 		hidden_effect = { news_event = { id = LibyaFocusNews.14 hours = 6 } }
+		# The AI stalemates without NATO's air war, so the historical path ends the war on schedule
+		if = {
+			limit = {
+				is_ai = yes
+				LBA_ai_historical_path = yes
+			}
+			hidden_effect = { country_event = { id = LibyaCivilWar.16 days = 365 } }
+		}
 	}
 
+}
+
+#The fall of Tripoli ends the first civil war on the historical AI path
+country_event = {
+	id = LibyaCivilWar.16
+	title = LibyaCivilWar.16.t
+	desc = LibyaCivilWar.16.d
+	picture = GFX_libya_revolution
+	is_triggered_only = yes
+
+	trigger = {
+		has_country_flag = LBA_this_is_libyan_rebels
+		NOT = { has_global_flag = first_libyan_civil_war_over }
+		any_enemy_country = { has_country_flag = LBA_this_is_gaddafi }
+	}
+
+	option = {
+		name = LibyaCivilWar.16.a
+		log = "[GetDateText]: [This.GetName]: LibyaCivilWar.16.a executed"
+		random_enemy_country = {
+			limit = { has_country_flag = LBA_this_is_gaddafi }
+			ROOT = {
+				annex_country = {
+					target = PREV
+					transfer_troops = yes
+				}
+			}
+		}
+	}
 }
 
 #Events that happen during the first civil war
