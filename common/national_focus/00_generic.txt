@@ -3161,6 +3161,88 @@ focus_tree = {
 	}
 
 	focus = {
+		id = GENERIC_domestic_supplier_contracts
+		icon = factory_complex
+
+		x = 0
+		y = 1
+		relative_position_id = GENERIC_light_industry_investments
+
+		cost = 5
+
+		prerequisite = { focus = GENERIC_light_industry_investments }
+		mutually_exclusive = { focus = GENERIC_invite_foreign_suppliers }
+
+		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_EQUIPMENT }
+
+		completion_reward = {
+			log = "[GetDateText]: [ROOT.GetName]: Focus GENERIC_domestic_supplier_contracts"
+			army_experience = 25
+			if = { limit = { has_dlc = "Arms Against Tyranny" }
+				add_timed_idea = { idea = idea_generic_supplier_network days = 365 }
+			}
+			else = {
+				add_timed_idea = { idea = idea_generic_supplier_designers days = 365 }
+			}
+			set_temp_variable = { temp_opinion = 5 }
+			change_defense_industry_opinion = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = {
+				factor = 3
+				has_dlc = "Arms Against Tyranny"
+				any_military_industrial_organization = { is_mio_assigned_to_task = yes }
+			}
+			modifier = {
+				factor = 2
+				has_idea = defense_industry
+			}
+			modifier = {
+				factor = 0
+				disabled_ai_unit_list = yes
+			}
+		}
+	}
+
+	focus = {
+		id = GENERIC_invite_foreign_suppliers
+		icon = lend_lease
+
+		x = 2
+		y = 1
+		relative_position_id = GENERIC_light_industry_investments
+
+		cost = 5
+
+		prerequisite = {
+			focus = GENERIC_light_industry_investments
+			focus = GENERIC_ease_of_business_reforms
+		}
+		mutually_exclusive = { focus = GENERIC_domestic_supplier_contracts }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS FOCUS_FILTER_TRADE }
+
+		completion_reward = {
+			log = "[GetDateText]: [ROOT.GetName]: Focus GENERIC_invite_foreign_suppliers"
+			add_timed_idea = { idea = idea_generic_foreign_tenders days = 365 }
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = {
+				factor = 4
+				check_variable = { market_purchase_factories > 0 }
+			}
+			modifier = {
+				factor = 2
+				num_of_military_factories < 1
+			}
+		}
+	}
+
+	focus = {
 		id = GENERIC_heavy_industry_investments
 		icon = GFX_focus_generic_tank_production
 
@@ -3172,7 +3254,7 @@ focus_tree = {
 
 		prerequisite = { focus = GENERIC_light_industry_investments }
 
-		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_INTERNAL_FACTION }
+		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_EXPENDITURE }
 
 		available = {
 			gdp_total_greater_than_95 = yes
@@ -3181,30 +3263,21 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetName]: Focus GENERIC_heavy_industry_investments"
-			set_temp_variable = { treasury_change = -7.5 }
-			modify_treasury_effect = yes
-			capital_scope = {
-				add_extra_state_shared_building_slots = 1
-				add_building_construction = {
-					type = arms_factory
-					level = 1
-					instant_build = yes
-				}
-			}
-			if = {
-				limit = { num_of_factories > 20 num_of_factories < 45 }
-				one_random_arms_factory = yes
-			}
-			else_if = {
-				limit = { num_of_factories > 44 }
-				two_random_arms_factory = yes
-			}
-			set_temp_variable = { temp_opinion = 5 }
-			change_defense_industry_opinion = yes
+			generic_expand_arms_industry = yes
 		}
 
 		ai_will_do = {
 			base = 1
+			modifier = {
+				factor = 5
+				num_of_military_factories < 1
+				ai_is_threatened = yes
+				generic_arms_expansion_exceeds_treasury = no
+			}
+			modifier = {
+				factor = 0.1
+				ai_should_delay_generic_arms_expansion = yes
+			}
 			modifier = {
 				factor = 0
 				disabled_ai_unit_list = yes
@@ -3264,7 +3337,7 @@ focus_tree = {
 
 		prerequisite = { focus = GENERIC_heavy_industry_investments }
 
-		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_INTERNAL_FACTION }
+		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_EXPENDITURE }
 
 		available = {
 			gdp_total_greater_than_150 = yes
@@ -3273,26 +3346,7 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetName]: Focus GENERIC_refitting_the_military_industry"
-			set_temp_variable = { treasury_change = -7.5 }
-			modify_treasury_effect = yes
-			capital_scope = {
-				add_extra_state_shared_building_slots = 1
-				add_building_construction = {
-					type = arms_factory
-					level = 1
-					instant_build = yes
-				}
-			}
-			if = {
-				limit = { num_of_factories > 20 num_of_factories < 45 }
-				one_random_arms_factory = yes
-			}
-			else_if = {
-				limit = { num_of_factories > 44 }
-				two_random_arms_factory = yes
-			}
-			set_temp_variable = { temp_opinion = 5 }
-			change_defense_industry_opinion = yes
+			generic_expand_arms_industry = yes
 			if = {
 				limit = { has_idea = defense_industry }
 				custom_effect_tooltip = if_defense_industry_opinion_at_least_enthusiastic_tt
@@ -3312,6 +3366,10 @@ focus_tree = {
 
 		ai_will_do = {
 			base = 1
+			modifier = {
+				factor = 0.1
+				ai_should_delay_generic_arms_expansion = yes
+			}
 			modifier = {
 				factor = 0
 				disabled_ai_unit_list = yes
@@ -4759,18 +4817,14 @@ focus_tree = {
 			modifier = {
 				factor = 0
 				OR = {
-					num_of_civilian_factories < 10
 					disabled_ai_unit_list = yes
 					can_staff_an_arms_industry = no
 				}
 			}
 			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-			modifier = {
-				factor = 0
-				can_staff_an_arms_industry = no
+				factor = 0.25
+				num_of_civilian_factories < 10
+				ai_is_threatened = no
 			}
 		}
 	}
@@ -6303,7 +6357,15 @@ focus_tree = {
 			increase_military_spending = yes
 		}
 
-		ai_will_do = { base = 1 }
+		ai_will_do = {
+			base = 1
+			modifier = {
+				factor = 0.25
+				ai_is_fiscally_stressed = yes
+				ai_is_threatened = no
+				NOT = { check_variable = { expected_military_law > military_law } }
+			}
+		}
 	}
 
 	focus = {
@@ -6372,7 +6434,13 @@ focus_tree = {
 			}
 		}
 
-		ai_will_do = { base = 1 }
+		ai_will_do = {
+			base = 1
+			modifier = {
+				factor = 4
+				check_variable = { market_purchase_factories > 0 }
+			}
+		}
 	}
 
 	focus = {
