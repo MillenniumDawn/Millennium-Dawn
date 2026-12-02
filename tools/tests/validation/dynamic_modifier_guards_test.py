@@ -234,12 +234,15 @@ def test_run_stays_quiet_when_every_removal_is_guarded(tmp_path, monkeypatch):
     assert validator._issues == []
     assert any("All remove_dynamic_modifier" in line for line in validator.output_lines)
 
+
 # --- positive same-scope assessment (advisory during rollout) ------------
 
 
 def _advisories(script):
     return [
-        (line, message) for line, message, advisory in V._scan_script(script) if advisory
+        (line, message)
+        for line, message, advisory in V._scan_script(script)
+        if advisory
     ]
 
 
@@ -269,19 +272,13 @@ def test_each_or_arm_must_supply_same_fact():
         assert len(_advisories(text)) == 1, body
 
     # A positive conjunct remains necessary even if the OR proves nothing.
-    assert (
-        _advisories(
-            f"if = {{ limit = {{ {presence} OR = {{ {presence} {flag} }} }} {effect} }}"
-        )
-        == []
-    )
-    assert (
-        _advisories(
-            f"if = {{ limit = {{ OR = {{ {state_presence} "
-            f"AND = {{ {state_presence} {flag} }} }} }} 215 = {{ {effect} }} }}"
-        )
-        == []
-    )
+    conjunct = f"{presence} OR = {{ {presence} {flag} }}"
+    text = f"if = {{ limit = {{ {conjunct} }} {effect} }}"
+    assert _advisories(text) == []
+
+    branches = f"{state_presence} AND = {{ {state_presence} {flag} }}"
+    text = f"if = {{ limit = {{ OR = {{ {branches} }} }} 215 = {{ {effect} }} }}"
+    assert _advisories(text) == []
 
 
 def test_same_literal_state_is_required_and_hidden_effect_keeps_scope():
@@ -310,10 +307,9 @@ def test_unrecognized_nested_scope_does_not_prove_presence():
 
 def test_source_qualifiers_must_be_matching_and_literal():
     def script(guard, remove):
-        return (
-            f"if = {{ limit = {{ has_dynamic_modifier = {{ modifier = sample {guard} }} }} "
-            f"remove_dynamic_modifier = {{ modifier = sample {remove} }} }}"
-        )
+        check = f"has_dynamic_modifier = {{ modifier = sample {guard} }}"
+        effect = f"remove_dynamic_modifier = {{ modifier = sample {remove} }}"
+        return f"if = {{ limit = {{ {check} }} {effect} }}"
 
     for guard, remove in (
         ("scope = SYR", ""),
@@ -330,7 +326,9 @@ def test_source_qualifiers_must_be_matching_and_literal():
     assert _advisories(script("", "")) == []
 
 
-def test_validator_records_advisory_separately_from_legacy_errors(tmp_path, monkeypatch):
+def test_validator_records_advisory_separately_from_legacy_errors(
+    tmp_path, monkeypatch
+):
     validator = _validate(
         tmp_path,
         monkeypatch,
