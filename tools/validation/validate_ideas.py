@@ -454,7 +454,7 @@ def _parse_ideas_from_file(
     # per category set instead of replacing them in place.
     return disk_cache.per_file_cached_by_content(
         mod_path,
-        "ideas.defs.v6",
+        "ideas.defs.v5",
         filepath,
         f"{text}\x00{category_key}",
         lambda: _parse_ideas_from_text(text, slotless_categories),
@@ -849,7 +849,7 @@ class Validator(BaseValidator):
         all_defined, issues_by_file, ideas_by_file, char_tokens = (
             disk_cache.aggregate_cached(
                 self.mod_path,
-                "ideas.all_defs.v2",
+                "ideas.all_defs",
                 idea_files + char_files + idea_tag_files,
                 _build,
                 namespace="ideas",
