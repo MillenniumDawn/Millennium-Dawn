@@ -1125,7 +1125,7 @@ def error_shape(text: str) -> str:
 
 
 def error_groups(
-    path: Path, start: int, noise: list[str]
+    path: Path, start: int, noise: dict[str, str]
 ) -> tuple[Counter[str], dict[str, str], int]:
     shapes: Counter[str] = Counter()
     examples: dict[str, str] = {}
@@ -1150,8 +1150,14 @@ def cmd_errors(args: argparse.Namespace) -> int:
     except (ValueError, KeyError, TypeError) as error:
         print(f"error: invalid benchmark_errors config: {error}", file=sys.stderr)
         return 2
-    if not isinstance(noise, list) or not all(isinstance(s, str) and s for s in noise):
-        print("error: ignore_substrings must be a list of nonempty strings", file=sys.stderr)
+    if not isinstance(noise, dict) or not all(
+        marker and isinstance(reason, str) and reason
+        for marker, reason in noise.items()
+    ):
+        print(
+            "error: ignore_substrings must map nonempty markers to reasons",
+            file=sys.stderr,
+        )
         return 2
     shapes, examples, dropped = error_groups(args.log, args.start, noise)
     if args.baseline is not None:
@@ -1313,8 +1319,12 @@ def build_parser() -> argparse.ArgumentParser:
     cmd.add_argument("--top", type=positive_int, default=15)
 
     cmd = command("errors", cmd_errors, "Group error.log by message shape.")
-    cmd.add_argument("--baseline", type=Path, help="compare against this whole error.log")
-    cmd.add_argument("--fail-on-new", action="store_true", help="exit 1 for a new shape")
+    cmd.add_argument(
+        "--baseline", type=Path, help="compare against this whole error.log"
+    )
+    cmd.add_argument(
+        "--fail-on-new", action="store_true", help="exit 1 if new shapes appear"
+    )
     cmd.add_argument("log", type=Path)
     cmd.add_argument("--top", type=positive_int, default=25)
     cmd.add_argument(

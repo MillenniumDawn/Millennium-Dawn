@@ -17,8 +17,17 @@ class ErrorBaselineTest(unittest.TestCase):
             base = Path(temp) / "before.log"
             now = Path(temp) / "after.log"
             base.write_text("common 1\ngone 2\n", encoding="utf-8")
-            now.write_text("common 9\ncommon 8\nnew item\ncontext_type\n", encoding="utf-8")
-            argv = ["report", "errors", str(now), "--baseline", str(base), "--fail-on-new"]
+            now.write_text(
+                "common 9\ncommon 8\nnew item\ncontext_type\n", encoding="utf-8"
+            )
+            argv = [
+                "report",
+                "errors",
+                str(now),
+                "--baseline",
+                str(base),
+                "--fail-on-new",
+            ]
             output = io.StringIO()
             with patch.object(sys, "argv", argv), contextlib.redirect_stdout(output):
                 self.assertEqual(report.main(), 1)
@@ -26,5 +35,5 @@ class ErrorBaselineTest(unittest.TestCase):
             self.assertIn("Gone: 1 shapes", output.getvalue())
             self.assertNotIn("common", output.getvalue())
             now.write_text("common 3\n", encoding="utf-8")
-            with patch.object(sys, "argv", argv), contextlib.redirect_stdout(io.StringIO()):
+            with patch.object(sys, "argv", argv), contextlib.redirect_stdout(output):
                 self.assertEqual(report.main(), 0)
