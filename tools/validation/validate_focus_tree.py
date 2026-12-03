@@ -213,13 +213,17 @@ _GDP_INCOME_EXPR = re.compile(
 )
 # Debt and GDP are nonnegative. Caps preserve that sign before negation;
 # afterwards only a minimum preserves a proven nonpositive result.
-_DEBT_FACTOR = r"\d+(?:\.\d+)?"
+# Only prove new scaled compositions for unit fractions: larger intermediate
+# products have no documented safe upper bound in engine arithmetic.
+_DEBT_FACTOR = r"(?:0(?:\.\d+)?|1(?:\.0+)?)"
 _DEBT_BASIS = r"(?:debt|gdp_total)"
 _DEBT_BOUND = (
     rf"(?:{_DEBT_BASIS}|\{{\s*value\s*=\s*{_DEBT_BASIS}"
     rf"(?:\s+multiply\s*=\s*{_DEBT_FACTOR})?\s*\}})"
 )
 _DEBT_CUT_EXPR = re.compile(
+    # Keep recognizing the original, uncomposed debt-cut form.
+    r"\{\s*value\s*=\s*debt\s+multiply\s*=\s*-\d+(?:\.\d+)?\s*\}|"
     r"\{\s*value\s*=\s*debt"
     rf"(?:\s+multiply\s*=\s*{_DEBT_FACTOR})?"
     rf"(?:\s+(?:min|max)\s*=\s*{_DEBT_BOUND})*"
