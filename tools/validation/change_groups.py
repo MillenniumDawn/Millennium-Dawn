@@ -145,6 +145,13 @@ _FULL_SUITE_PREFIXES = (
     ".github/workflows/pr-cache-cleanup.yml",
     ".github/workflows/validator-cache.yml",
 )
+# These reports and their tests operate on supplied logs, not live game data.
+_OFFLINE_REPORT_PATHS = {
+    "tools/analysis/benchmark_report.py",
+    "tools/analysis/script_test_report.py",
+    "tools/tests/analysis/benchmark_error_baseline_test.py",
+    "tools/tests/analysis/script_test_min_runs_test.py",
+}
 _FILE_PATH_ROOTS = (
     "common",
     "descriptions",
@@ -224,6 +231,11 @@ def classify(paths: Iterable[str], dispatch: bool = False) -> Dict[str, object]:
         for group in GROUP_PATTERNS:
             if group != "style":
                 result[group] = True
+    result["offline-report-only"] = (
+        not full_suite
+        and bool(normalized)
+        and all(path in _OFFLINE_REPORT_PATHS for path in normalized)
+    )
     result["full_suite"] = full_suite
     result["tools"] = full_suite or any(
         path.startswith("tools/") for path in normalized
