@@ -75,9 +75,8 @@ def fold(text, all_variables=False):
         indent = re.match(r"[ \t]*", lines[i])[0]
         ops = []
         if (
-            (all_variables or target == "treasury_change")
-            and initial.casefold() != target.casefold()
-        ):
+            all_variables or target == "treasury_change"
+        ) and initial.casefold() != target.casefold():
             while end < len(lines):
                 step = statement(lines, end, blocked)
                 if (
