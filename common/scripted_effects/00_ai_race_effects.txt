@@ -84,7 +84,7 @@ ai_race_rebuild_frontier_and_ranking = {
 	ai_race_sort_participants = yes
 	set_temp_variable = { ai_race_next_rank = 1 }
 	for_each_loop = {
-		array = global.ai_race_sorted_work
+		array = ai_race_sorted_work
 		value = ai_race_ranked_country
 		var:ai_race_ranked_country = {
 			add_to_array = { global.ai_race_ranked_participants = THIS }
@@ -96,7 +96,6 @@ ai_race_rebuild_frontier_and_ranking = {
 			add_to_temp_variable = { ai_race_next_rank = 1 }
 		}
 	}
-	clear_array = global.ai_race_sorted_work
 	for_each_loop = {
 		array = global.ai_race_participants
 		value = ai_race_participant
@@ -180,8 +179,6 @@ ai_race_teardown_global = {
 	clear_array = global.ai_race_all_initialized
 	clear_array = global.ai_race_participants
 	clear_array = global.ai_race_ranked_participants
-	clear_array = global.ai_race_sorted_work
-	clear_array = global.ai_race_sort_input
 	clear_variable = global.ai_race_frontier_capability
 	clear_variable = global.ai_race_first_finisher_id
 	clear_variable = global.ai_race_view_dirty
@@ -361,8 +358,8 @@ ai_race_refresh_mode_state = {
 }
 
 ai_race_sort_participants = {
-	clear_array = global.ai_race_sorted_work
-	clear_array = global.ai_race_sort_input
+	clear_temp_array = ai_race_sorted_work
+	clear_temp_array = ai_race_sort_input
 	for_each_loop = {
 		array = global.ai_race_participants
 		value = ai_race_sort_country
@@ -377,15 +374,15 @@ ai_race_sort_participants = {
 						}
 					}
 				}
-				add_to_array = { global.ai_race_sort_input = THIS }
+				add_to_temp_array = { ai_race_sort_input = THIS }
 			}
 		}
 	}
 	while_loop_effect = {
-		limit = { check_variable = { global.ai_race_sort_input^num > 0 } }
+		limit = { check_variable = { ai_race_sort_input^num > 0 } }
 		set_temp_variable = { ai_race_candidate_found = 0 }
 		for_each_loop = {
-			array = global.ai_race_sort_input
+			array = ai_race_sort_input
 			value = ai_race_sort_country
 			var:ai_race_sort_country = {
 				set_temp_variable = { ai_race_this_id = THIS.id }
@@ -400,8 +397,8 @@ ai_race_sort_participants = {
 			}
 		}
 		var:ai_race_candidate_id = {
-			add_to_array = { global.ai_race_sorted_work = THIS }
-			remove_from_array = { global.ai_race_sort_input = THIS }
+			add_to_temp_array = { ai_race_sorted_work = THIS }
+			remove_from_temp_array = { ai_race_sort_input = THIS }
 		}
 	}
 }
@@ -1324,11 +1321,10 @@ ai_race_run_monthly_work = {
 		set_temp_variable = { ai_race_sort_for_purchase = 1 }
 		ai_race_sort_participants = yes
 		for_each_loop = {
-			array = global.ai_race_sorted_work
+			array = ai_race_sorted_work
 			value = ai_race_purchase_country
 			var:ai_race_purchase_country = { ai_race_autonomous_purchase = yes }
 		}
-		clear_array = global.ai_race_sorted_work
 	}
 }
 
