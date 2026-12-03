@@ -16555,26 +16555,31 @@ UKR_varyag_reserve_mig29s = {
 		limit = { check_variable = { var = UKR_varyag_reserved_aircraft value = 12 compare = greater_than_or_equals } }
 		set_country_flag = UKR_varyag_mig_airframes_reserved
 	}
+	else_if = {
+		limit = { check_variable = { UKR_varyag_reserved_aircraft > 0 } }
+		UKR_varyag_return_mig29s = yes
+	}
+}
+
+# Effect: UKR_varyag_return_mig29s
+# Purpose: Returns reserved MiG-29s to Ukraine's stockpile.
+# Parameters:
+# - UKR_varyag_reserved_aircraft: number of airframes removed from the stockpile
+UKR_varyag_return_mig29s = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		add_equipment_to_stockpile = {
+			type = small_plane_airframe_2
+			variant_name = "MiG-29"
+			amount = UKR_varyag_reserved_aircraft
+			producer = SOV
+		}
+	}
 	else = {
-		# Refund only the aircraft removed by this incomplete reservation.
-		if = {
-			limit = { check_variable = { UKR_varyag_reserved_aircraft > 0 } }
-			if = {
-				limit = { has_dlc = "By Blood Alone" }
-				add_equipment_to_stockpile = {
-					type = small_plane_airframe_2
-					variant_name = "MiG-29"
-					amount = UKR_varyag_reserved_aircraft
-					producer = SOV
-				}
-			}
-			else = {
-				add_equipment_to_stockpile = {
-					type = MR_Fighter2
-					amount = UKR_varyag_reserved_aircraft
-					producer = SOV
-				}
-			}
+		add_equipment_to_stockpile = {
+			type = MR_Fighter2
+			amount = UKR_varyag_reserved_aircraft
+			producer = SOV
 		}
 	}
 }

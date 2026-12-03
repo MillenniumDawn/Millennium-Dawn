@@ -467,14 +467,15 @@ def _created_kinds(content):
 
 
 @pytest.mark.parametrize(
-    ("other_module", "expected"),
+    ("other_module", "nested", "expected"),
     [
-        ("module_test_gun", []),
-        ("module_test_banned", ["category_mismatch"]),
-        ("empty", ["category_mismatch", "missing_required_module"]),
+        ("module_test_gun", False, []),
+        ("module_test_banned", False, ["category_mismatch"]),
+        ("empty", False, ["category_mismatch", "missing_required_module"]),
+        ("module_test_gun", True, []),
     ],
 )
-def test_guarded_meta_variant_checks_each_module_choice(other_module, expected):
+def test_guarded_meta_variant_checks_each_module_choice(other_module, nested, expected):
     content = f"""
 if = {{
     limit = {{
@@ -497,6 +498,8 @@ if = {{
     }}
 }}
 """
+    if nested:
+        content = f"if = {{ limit = {{ always = yes }} {content} }}"
     assert sorted(_created_kinds(content)) == expected
 
 

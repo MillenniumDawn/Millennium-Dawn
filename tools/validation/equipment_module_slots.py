@@ -658,7 +658,7 @@ def _iter_named_blocks(text: str, lo: int, hi: int, name: str):
             return
         if key == name:
             yield blo, bhi
-        elif text.find(name, blo, bhi) != -1:
+        if text.find(name, blo, bhi) != -1:
             yield from _iter_named_blocks(text, blo, bhi, name)
 
 
@@ -1166,7 +1166,7 @@ def check_created_variants(
         return _check_all(variants.text, variants.spans, index)
 
     text = variants.text
-    findings = []
+    findings: List[Finding] = []
     for span in variants.spans:
         inputs = guarded.get(span)
         if inputs is None:
