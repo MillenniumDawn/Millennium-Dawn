@@ -1125,7 +1125,7 @@ def error_shape(text: str) -> str:
 
 
 def error_groups(
-    path: Path, start: int, noise: dict[str, str]
+    path: Path, start: int, noise: dict[str, str], *, complete: bool = False
 ) -> tuple[Counter[str], dict[str, str], int]:
     shapes: Counter[str] = Counter()
     examples: dict[str, str] = {}
@@ -1138,8 +1138,10 @@ def error_groups(
             dropped += 1
             continue
         shape = error_shape(text)
+        if not complete:
+            shape = shape[:160]
         shapes[shape] += 1
-        examples.setdefault(shape, text[:300])
+        examples.setdefault(shape, text if complete else text[:300])
     return shapes, examples, dropped
 
 
@@ -1159,9 +1161,11 @@ def cmd_errors(args: argparse.Namespace) -> int:
             file=sys.stderr,
         )
         return 2
-    shapes, examples, dropped = error_groups(args.log, args.start, noise)
+    shapes, examples, dropped = error_groups(
+        args.log, args.start, noise, complete=args.baseline is not None
+    )
     if args.baseline is not None:
-        prior, old_examples, _ = error_groups(args.baseline, 0, noise)
+        prior, old_examples, _ = error_groups(args.baseline, 0, noise, complete=True)
         new = [shape for shape, _ in shapes.most_common() if shape not in prior]
         gone = [shape for shape, _ in prior.most_common() if shape not in shapes]
         for title, keys, counts, samples in (

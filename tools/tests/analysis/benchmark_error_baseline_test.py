@@ -37,8 +37,21 @@ class ErrorBaselineTest(unittest.TestCase):
             now.write_text("common 3\n", encoding="utf-8")
             with patch.object(sys, "argv", argv), contextlib.redirect_stdout(output):
                 self.assertEqual(report.main(), 0)
-            prefix = "same context " * 15
+            prefix = "same context " * 26
             base.write_text(prefix + "old diagnostic\n", encoding="utf-8")
             now.write_text(prefix + "new diagnostic\n", encoding="utf-8")
             with patch.object(sys, "argv", argv), contextlib.redirect_stdout(output):
                 self.assertEqual(report.main(), 1)
+            self.assertIn(prefix + "old diagnostic", output.getvalue())
+            self.assertIn(prefix + "new diagnostic", output.getvalue())
+            now.write_text(
+                prefix + "old diagnostic\n" + prefix + "new diagnostic\n",
+                encoding="utf-8",
+            )
+            summary = io.StringIO()
+            with (
+                patch.object(sys, "argv", ["report", "errors", str(now)]),
+                contextlib.redirect_stdout(summary),
+            ):
+                self.assertEqual(report.main(), 0)
+            self.assertIn("2 lines in 1 shapes", summary.getvalue())
