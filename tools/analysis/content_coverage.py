@@ -26,7 +26,7 @@ What a tag owns:
                namespace also holds events it sends abroad, so a few other tags are
                expected. `--namespace` (repeatable) replaces that rule.
 
-The log names countries by display name, not tag, so log lines are matched by id
+Only focus logs carry the tag; the rest name countries, so lines are matched by id
 and not by who fired them. Counts are log lines, not completions: an effect that
 logs twice counts twice, and every country that receives a claimed event counts.
 Decision removal logs do not count as decisions fired.

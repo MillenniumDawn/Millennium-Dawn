@@ -182,7 +182,9 @@ def _logged_opener(line, log_text):
     exploded so the log lands inside its braces."""
     code = strip_inline_comment(line)
     indent = code[: len(code) - len(code.lstrip("\t"))]
-    log_line = f'{indent}\tlog = "[GetDateText]: [Root.GetName]: {log_text}"\n'
+    # Run reports key focus logs on the tag.
+    getter = "GetTag" if log_text.startswith("Focus ") else "GetName"
+    log_line = f'{indent}\tlog = "[GetDateText]: [Root.{getter}]: {log_text}"\n'
     head, inner = code.split("{", 1)
     if "}" not in inner:
         return line + log_line
