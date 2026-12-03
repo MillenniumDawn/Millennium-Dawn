@@ -1008,18 +1008,14 @@ def test_harness_keeps_temp_arrays_in_scratch_storage_across_scopes():
     country["vars"]["scratch"] = [42]
     race.globals["scratch"] = [99]
 
-    script = _parse_race_script(
-        """
-        ops = {
-            clear_temp_array = scratch
-            add_to_temp_array = { scratch = THIS }
-            add_to_temp_array = { scratch = 7 }
-            remove_from_temp_array = { scratch = 8 }
-            remove_from_temp_array = { scratch = 7 }
-        }
-        """
-    )
-    race.execute(script["ops"], 1)
+    operations = [
+        ("clear_temp_array", "=", "scratch"),
+        ("add_to_temp_array", "=", [("scratch", "=", "THIS")]),
+        ("add_to_temp_array", "=", [("scratch", "=", "7")]),
+        ("remove_from_temp_array", "=", [("scratch", "=", "8")]),
+        ("remove_from_temp_array", "=", [("scratch", "=", "7")]),
+    ]
+    race.execute(operations, 1)
 
     assert race.value("scratch^num", 2) == 1
     assert race.value("scratch", 2) == [1]
