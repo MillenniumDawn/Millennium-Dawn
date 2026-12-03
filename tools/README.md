@@ -538,7 +538,7 @@ the same data for machines. Focuses and decisions are matched by their `TAG_`
 prefix. Events are matched by namespace: a namespace belongs to the tag that its
 events' top-level `original_tag` triggers name most often, and `--namespace NS`
 (repeatable) replaces that rule when it misses one, such as a news namespace with
-no tag trigger. The log names countries by display name, so lines are matched by id,
+no tag trigger. Only focus logs carry the tag; the rest name countries, so lines are matched by id,
 not by who fired them. Events and options with no `log` line never reach the log
 and read as never fired.
 
