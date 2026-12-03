@@ -1121,7 +1121,7 @@ def error_shape(text: str) -> str:
     """Message with file paths, quoted names, country tags and numbers blanked."""
     text = _PATH.sub("<file>", text)
     text = _QUOTED.sub("'_'", text)
-    return _DIGITS.sub("#", _TAG.sub("<tag>", text))[:160]
+    return _DIGITS.sub("#", _TAG.sub("<tag>", text))
 
 
 def error_groups(
