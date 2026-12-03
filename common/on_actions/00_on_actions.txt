@@ -1455,12 +1455,10 @@ on_actions = {
 			}
 
 			ROOT = {
-				if = {
-					limit = {
-						check_variable = { debt < FROM.debt }
-					}
-					add_to_variable = { debt = FROM.debt }
-				}
+				#The winner takes on half of the loser's debt, and creditors write off the rest
+				set_temp_variable = { civil_war_loser_debt = FROM.debt }
+				multiply_temp_variable = { civil_war_loser_debt = 0.5 }
+				add_to_variable = { debt = civil_war_loser_debt }
 				if = {
 					limit = {
 						check_variable = { int_investments < FROM.int_investments } #less than
@@ -2295,8 +2293,21 @@ on_actions = {
 						set_temp_variable = { nation_to_copy_from = FROM.id }
 						setup_employment_variables = yes
 
-						#don't get values of original yet - REMINDER -> add it on_civil_war_end
-						set_variable = { debt = 0 }
+						#Creditors write off a quarter of the debt, and the sides split the rest by factories
+						set_temp_variable = { civil_war_debt = FROM.debt }
+						multiply_temp_variable = { civil_war_debt = 0.75 }
+						set_temp_variable = { civil_war_rebel_debt = 0 }
+						set_temp_variable = { civil_war_factories = FROM.num_of_factories }
+						add_to_temp_variable = { civil_war_factories = num_of_factories }
+						if = {
+							limit = { check_variable = { civil_war_factories > 0 } }
+							set_temp_variable = { civil_war_rebel_debt = civil_war_debt }
+							multiply_temp_variable = { civil_war_rebel_debt = num_of_factories }
+							divide_temp_variable = { civil_war_rebel_debt = civil_war_factories }
+						}
+						set_variable = { debt = civil_war_rebel_debt }
+						subtract_from_temp_variable = { civil_war_debt = civil_war_rebel_debt }
+						FROM = { set_variable = { debt = civil_war_debt } }
 						set_variable = { int_investments = 0 }
 
 						#influence
