@@ -557,15 +557,36 @@ air_base_random_build_loc = {
 	}
 }
 
+generic_land_fort_site = {
+	is_fully_controlled_by = ROOT
+	is_demilitarized_zone = no
+	any_province_building_level = {
+		province = { all_provinces = yes limit_to_border = yes }
+		building = bunker
+		level < 1
+	}
+}
+
+generic_coastal_fort_site = {
+	is_fully_controlled_by = ROOT
+	is_demilitarized_zone = no
+	any_province_building_level = {
+		province = { all_provinces = yes limit_to_coastal = yes }
+		building = coastal_bunker
+		level < 1
+	}
+}
+
 radar_station_random_build_loc = {
 	is_owned_by = PREV
-	free_building_slots = { building = radar_station size > 0 }
+	free_building_slots = { building = radar_station size > 0 include_constructions = yes }
 	OR = {
 		is_in_home_area = yes
 		NOT = {
 			owner = {
 				any_owned_state = {
-					free_building_slots = { building = radar_station size > 0 }
+					is_controlled_by = PREV
+					free_building_slots = { building = radar_station size > 0 include_constructions = yes }
 					is_in_home_area = yes
 				}
 			}
@@ -573,15 +594,31 @@ radar_station_random_build_loc = {
 	}
 }
 
+can_add_anti_air_level = {
+	is_demilitarized_zone = no
+	free_building_slots = { building = anti_air_building size > 0 include_constructions = yes }
+}
+
+has_open_anti_air_site = {
+	custom_trigger_tooltip = {
+		tooltip = GENERIC_anti_air_site_tt
+		any_owned_state = {
+			is_controlled_by = ROOT
+			can_add_anti_air_level = yes
+		}
+	}
+}
+
 anti_air_random_build_loc = {
 	is_owned_by = PREV
-	free_building_slots = { building = anti_air_building size > 0 }
+	can_add_anti_air_level = yes
 	OR = {
 		is_in_home_area = yes
 		NOT = {
 			owner = {
 				any_owned_state = {
-					free_building_slots = { building = anti_air_building size > 0 }
+					is_controlled_by = PREV
+					can_add_anti_air_level = yes
 					is_in_home_area = yes
 				}
 			}
