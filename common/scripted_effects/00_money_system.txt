@@ -3564,8 +3564,7 @@ calculate_additional_expense_rate = {
 				var = overlord_subsidies_cost
 				value = {
 					value = gdp_total
-					multiply = 0.01
-					multiply = 0.5
+					multiply = 0.005
 				}
 			}
 		}
@@ -4213,6 +4212,42 @@ calculate_additional_expense_rate = {
 		if = { limit = { has_country_flag = SAU_turkey_pipeline_open } add_to_variable = { additional_expense_SAU_pipeline = 1.25 } }
 		add_to_variable = { additional_expenses_rate = additional_expense_SAU_pipeline }
 	}
+}
+
+# Effect: prune_overlord_subsidies
+# Purpose: Ends subsidies, on both sides, to recipients that no longer exist or are no longer this country's subjects
+prune_overlord_subsidies = {
+	clear_array = subject_subsidization_to_remove
+	for_each_scope_loop = {
+		array = subject_subsidization
+		if = {
+			limit = {
+				OR = {
+					NOT = { country_exists = THIS }
+					NOT = { is_subject_of = PREV }
+				}
+			}
+			if = {
+				limit = { is_debug = yes }
+				log = "[GetDateText]: [PREV.GetName]: Subject Subsidization from [PREV.GetName] to [THIS.GetName] has ended."
+			}
+			set_country_flag = { flag = canceled_overlord_subsidies_@PREV value = 1 days = 30 }
+			clr_country_flag = overlord_is_subsidizing_us_@PREV
+			clr_country_flag = overlord_subsidies
+			remove_ideas = idea_overlord_subsidies
+			PREV = {
+				set_country_flag = { flag = canceled_overlord_subsidies_@PREV value = 1 days = 30 }
+				clr_country_flag = overlord_is_subsidizing_us_@PREV
+				# Staged, not removed in place: removing while the loop walks the same array shifts later entries
+				add_to_array = { array = subject_subsidization_to_remove value = PREV }
+			}
+		}
+	}
+	for_each_scope_loop = {
+		array = subject_subsidization_to_remove
+		PREV = { remove_from_array = { array = subject_subsidization value = PREV } }
+	}
+	clear_array = subject_subsidization_to_remove
 }
 
 # Effect: calculate_int_investments_rate
