@@ -5747,9 +5747,18 @@ UKR_develop_helicopter_gen2_avionics = {
 }
 
 UKR_finish_mi2msb = {
+	if = {
+		limit = { controls_state = 694 }
+		UKR_deliver_mi2msb = yes
+	}
+	else = { set_country_flag = UKR_mi2msb_delivery_pending }
+}
+
+UKR_deliver_mi2msb = {
 	UKR_count_sov_modernization = yes
 	if = {
 		limit = { has_dlc = "No Step Back" }
+		UKR_develop_helicopter_gen2_avionics = yes
 		create_equipment_variant = {
 			name = "Mi-2MSB"
 			type = heavy_tank_amphibious_chassis_0
@@ -5791,9 +5800,22 @@ UKR_finish_mi2msb = {
 }
 
 UKR_finish_mi8msb = {
+	if = {
+		limit = { controls_state = 694 }
+		UKR_deliver_mi8msb = yes
+	}
+	else = { set_country_flag = UKR_mi8msb_delivery_pending }
+}
+
+UKR_deliver_mi8msb = {
 	UKR_count_sov_modernization = yes
 	if = {
 		limit = { has_dlc = "No Step Back" }
+		if = {
+			limit = { NOT = { has_tech = nsb_attack_helicopter_tech_2 } }
+			set_technology = { nsb_attack_helicopter_tech_2 = 1 popup = no }
+		}
+		UKR_develop_helicopter_gen2_avionics = yes
 		create_equipment_variant = {
 			name = "Mi-8MSB"
 			type = heavy_tank_amphibious_chassis_1
@@ -5831,9 +5853,32 @@ UKR_finish_mi8msb = {
 }
 
 UKR_finish_mi8msb_v = {
+	if = {
+		limit = { controls_state = 694 }
+		UKR_deliver_mi8msb_v = yes
+	}
+	else = { set_country_flag = UKR_mi8msb_v_delivery_pending }
+}
+
+UKR_deliver_mi8msb_v = {
 	UKR_count_sov_modernization = yes
 	if = {
 		limit = { has_dlc = "No Step Back" }
+		if = {
+			limit = { NOT = { has_tech = nsb_rocket_pods_tech_3 } }
+			set_technology = { nsb_rocket_pods_tech_3 = 1 popup = no }
+		}
+		if = {
+			limit = { has_dlc = "By Blood Alone" }
+			if = {
+				limit = { NOT = { has_tech = avionics_2 } }
+				set_technology = { avionics_2 = 1 popup = no }
+			}
+		}
+		else_if = {
+			limit = { NOT = { has_tech = MR_Fighter3 } }
+			set_technology = { MR_Fighter3 = 1 popup = no }
+		}
 		create_equipment_variant = {
 			name = "Mi-8MSB-V"
 			type = heavy_tank_amphibious_chassis_1
@@ -11350,7 +11395,13 @@ UKR_storage_count_decisions = {
 	}
 	else = { clr_country_flag = UKR_varyag_restore_yak38_seen }
 	if = {
-		limit = { check_variable = { ukraine_has_mi2_stockpile > 0 } has_completed_focus = UKR_motor_sich date > 2010.12.31 NOT = { has_country_flag = UKR_modernize_mi2msb_flag } }
+		limit = {
+			check_variable = { ukraine_has_mi2_stockpile > 0 }
+			has_completed_focus = UKR_motor_sich
+			date > 2010.12.31
+			NOT = { has_country_flag = UKR_modernize_mi2msb_flag }
+			NOT = { has_country_flag = UKR_mi2msb_delivery_pending }
+		}
 		add_to_variable = { UKR_storage_dec_total_100 = 1 }
 		add_to_variable = { UKR_storage_dec_total_70 = 1 }
 		if = {
