@@ -2229,6 +2229,10 @@ launch_OLV = {
 			add_to_temp_variable = { sat_launch_completed = 1 }
 		}
 	}
+	if = {
+		limit = { check_variable = { sat_launch_completed > 0 } }
+		clear_empty_missile_inventory = yes
+	}
 	space_launch_rebate = yes
 	if = {
 		limit = {
@@ -3212,6 +3216,23 @@ remove_killsat_used = {
 	refresh_bulk_deorbit_state = yes
 }
 
+prepare_missile_inventory = {
+	if = {
+		limit = { check_variable = { missile_inventory_array^num = 0 } }
+		resize_array = { missile_inventory_array = 191 }
+	}
+}
+
+clear_empty_missile_inventory = {
+	if = {
+		limit = {
+			check_variable = { missile_inventory_array^num > 0 }
+			all_of = { array = missile_inventory_array value = stock check_variable = { stock = 0 } }
+		}
+		clear_array = missile_inventory_array
+	}
+}
+
 # Effect: update_missile_satellite_inventory
 # Purpose: Moves another country's missiles and orbiting satellites to this country. Satellites arrive as a launch, so the satellite caps apply.
 # Parameters:
@@ -3224,9 +3245,15 @@ update_missile_satellite_inventory = {
 				array = missile_inventory_array
 				value = grab_count
 				index = grab_idx
-				add_to_variable = { PREV.missile_inventory_array^grab_idx = grab_count }
-				set_variable = { missile_inventory_array^grab_idx = 0 }
+				if = {
+					limit = { check_variable = { grab_count > 0 } }
+					PREV = {
+						prepare_missile_inventory = yes
+						add_to_variable = { missile_inventory_array^grab_idx = grab_count }
+					}
+				}
 			}
+			clear_array = missile_inventory_array
 			for_each_loop = {
 				array = orbit_array
 				value = sat_orbit_model
@@ -3344,7 +3371,6 @@ setup_missile_configuration_effect = {
 		set_country_flag = setup_missiles
 		set_variable = { orbit_selected_TAG = THIS.id }
 		set_variable = { total_nuclear_reactor_fuel_production = 0 }
-		resize_array = { missile_inventory_array = 191 }
 		add_dynamic_modifier = { modifier = satellite_system }
 
 		# Configuration for Starting Payload Types
