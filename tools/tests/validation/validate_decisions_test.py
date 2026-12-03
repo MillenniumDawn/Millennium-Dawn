@@ -2965,7 +2965,7 @@ def test_icon_with_a_missing_texture_is_a_warning_at_its_line(tmp_path, monkeypa
 
 
 def test_icon_checks_skip_themselves_without_a_sprite_index(tmp_path, monkeypatch):
-    monkeypatch.setattr(V, "build_sprite_index", lambda *a, **k: {"GFX_one": "x"})
+    monkeypatch.setattr(V, "build_icon_sprite_index", lambda *a, **k: frozenset())
     monkeypatch.setattr(
         V, "build_sprite_size_index", lambda *a, **k: SpriteSizeIndex({})
     )
@@ -2976,6 +2976,41 @@ def test_icon_checks_skip_themselves_without_a_sprite_index(tmp_path, monkeypatc
 
     assert validator._issues == []
     assert sum("did not load" in line for line in validator.output_lines) == 2
+
+
+_FILLER = frozenset(f"GFX_filler_{i}" for i in range(1000))
+_POLITICS = frozenset({"GFX_decision_politics"})
+
+
+@pytest.mark.parametrize(
+    "sprites, wip, reported",
+    [
+        (_FILLER, frozenset(), "no sprite"),
+        (_FILLER | _POLITICS, frozenset(), None),
+        (_FILLER | _POLITICS, _POLITICS, "is a WIP icon"),
+        # Only the sprite the engine renders counts: `politics` itself wins here.
+        (_FILLER | _POLITICS | {"politics"}, _POLITICS, None),
+    ],
+    ids=["missing sprite", "defined sprite", "WIP art", "WIP sprite not rendered"],
+)
+def test_missing_and_wip_decision_icons(tmp_path, monkeypatch, sprites, wip, reported):
+    monkeypatch.setattr(V, "build_icon_sprite_index", lambda *a, **k: sprites)
+    monkeypatch.setattr(V, "build_wip_sprite_index", lambda *a, **k: wip)
+    validator = _mod(
+        tmp_path,
+        {
+            "common/decisions/d.txt": "cat = {\n"
+            + _nested("dec_one", _ICON_POLITICS)
+            + "}\n"
+        },
+    )
+
+    validator.validate_missing_icons()
+
+    assert [i.category for i in validator._issues] == (
+        ["missing-decision-icon"] if reported else []
+    )
+    assert all(reported in i.message for i in validator._issues)
 
 
 _PMC_LOC = (
@@ -3376,6 +3411,55 @@ def test_stray_tab_brace_does_not_jump_into_column_zero_block():
         "beta_decision",
     ]
     assert not any(re.search(r"^\w+ = \{", block, re.MULTILINE) for block in blocks)
+
+
+@pytest.mark.parametrize(
+    "gate",
+    (
+        "\t\tvisible = { has_idea = direct }",
+        "    visible = { has_idea = direct }",
+        "visible={has_idea=direct}",
+        " visible  =\n {\n has_idea = direct\n }",
+    ),
+)
+def test_gate_reads_only_its_own_direct_field(gate):
+    prefix = (
+        " on_add = { visible = { has_idea = nested } }\n"
+        ' description = "visible = { has_idea = quoted }"\n'
+        " # visible = { has_idea = comment }\n"
+    )
+    raw = "decision={\n" + prefix + gate + "\n}"
+    decision = V.DecisionFactory(raw)
+    assert V._gate_statement_lines(decision.visible) == {"has_idea = direct"}
+    assert V._category_gate_lines(raw) == {"has_idea = direct": "visible"}
+    assert V.DecisionFactory("decision={\n" + prefix + "}").visible == ""
+
+
+def test_direct_target_gate_preserves_quoted_values_and_scope():
+    decision = V.DecisionFactory(
+        'decision={visible={has_dlc="Some } DLC"} '
+        "target_root_trigger={has_idea=root} target_trigger={has_idea=target}}"
+    )
+    assert decision.visible == '{has_dlc="Some } DLC"}'
+    assert V._gate_statement_lines(decision.target_root_trigger) == {"has_idea = root"}
+    assert V._gate_statement_lines(decision.target_trigger) == {"has_idea = target"}
+
+
+def test_remove_direct_available_preserves_nested_content_and_inline_comments():
+    prefix = (
+        "cat={\n dec = {\n"
+        '  on_add={log="}" available={nested=yes}}\n'
+        "  # available={comment=yes}\n"
+    )
+    suffix = "  after=yes\n }\n}"
+    content = prefix + "  available={direct=yes}\n" + suffix
+    assert V._remove_available_block_for_token(content, "dec") == prefix + suffix
+    assert V._remove_available_block_for_token(prefix + suffix, "dec") is None
+    ambiguous = prefix + "available={a=yes} available={b=yes}\n" + suffix
+    assert V._remove_available_block_for_token(ambiguous, "dec") is None
+    assert V._remove_available_block_for_token(content + "\n" + content, "dec") is None
+    same_name = "dec={available={outer=yes} dec={available={inner=yes}}}"
+    assert V._remove_available_block_for_token(same_name, "dec") is None
 
 
 def test_factory_token_matches_noncanonical_header_spacing():
