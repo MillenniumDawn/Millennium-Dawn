@@ -3068,3 +3068,40 @@ BOS_civil_war_operations = {
 		}
 	}
 }
+
+BOS_landmine_clearance = {
+	BOS_clear_state_landmines = {
+		icon = generic_construction
+		cost = 50
+		state_target = yes
+		on_map_mode = map_and_decisions_view
+		targets = { 128 129 1051 1052 1054 }
+		days_remove = 60
+
+		target_root_trigger = {
+			OR = { original_tag = RSK original_tag = HZG }
+		}
+
+		target_trigger = {
+			FROM = {
+				is_owned_by = ROOT
+				has_dynamic_modifier = { modifier = BOS_landmine_contamination }
+			}
+		}
+
+		available = {
+			FROM = { is_fully_controlled_by = ROOT }
+		}
+
+		cancel_trigger = {
+			NOT = { FROM = { is_owned_by = ROOT } }
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision BOS_clear_state_landmines in [FROM.GetName]"
+			FROM = { if = { limit = { has_dynamic_modifier = { modifier = BOS_landmine_contamination } } remove_dynamic_modifier = { modifier = BOS_landmine_contamination } } }
+		}
+
+		ai_will_do = { base = 10 }
+	}
+}
