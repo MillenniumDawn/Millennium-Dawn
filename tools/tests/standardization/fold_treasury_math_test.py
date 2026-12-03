@@ -14,7 +14,8 @@ class TreasuryFoldTest(unittest.TestCase):
                 with self.subTest(scope=scope, long_set=long_set):
                     set_body = (
                         "var = treasury_change value = gdp_total"
-                        if long_set else "treasury_change = gdp_total"
+                        if long_set
+                        else "treasury_change = gdp_total"
                     )
                     rows = [
                         f"set{scope} = {{ {set_body} }}",
@@ -43,20 +44,31 @@ class TreasuryFoldTest(unittest.TestCase):
             source = start + barrier + step
             self.assertEqual(fold(source), source)
         for changed in (
-            step.lstrip(), step.replace("_temp_variable", "_variable"),
-            step.replace("treasury_change", "other"), step.replace("}", "} # why"),
-            step.replace("-0.003", "{ value = 2 }"), step.replace("-0.003", "FROM.x"),
-            step.replace("-0.003", "treasury_change"), step.replace("-0.003", "1.0004"),
+            step.lstrip(),
+            step.replace("_temp_variable", "_variable"),
+            step.replace("treasury_change", "other"),
+            step.replace("}", "} # why"),
+            step.replace("-0.003", "{ value = 2 }"),
+            step.replace("-0.003", "FROM.x"),
+            step.replace("-0.003", "treasury_change"),
+            step.replace("-0.003", "1.0004"),
         ):
             self.assertEqual(fold(start + changed), start + changed)
         for value in ("0", "-0.000", "unknown", "treasury_change"):
-            unsafe = start + step + step.replace("multiply", "divide").replace("-0.003", value)
+            unsafe = (
+                start
+                + step
+                + step.replace("multiply", "divide").replace("-0.003", value)
+            )
             self.assertEqual(fold(unsafe), unsafe)
         quoted = 'log = "multiple lines\n' + start + step + '"\n'
         self.assertEqual(fold(quoted), quoted)
 
     def test_encoding_scope_and_opt_in(self):
-        source = "\ufeff\tset_variable = { example = 1 }\r\n\tadd_to_variable = { example = 2 }"
+        source = (
+            "\ufeff\tset_variable = { example = 1 }\r\n"
+            "\tadd_to_variable = { example = 2 }"
+        )
         self.assertEqual(fold(source), source)
         self.assertEqual(
             fold(source, True),

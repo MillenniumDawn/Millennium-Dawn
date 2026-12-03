@@ -74,7 +74,10 @@ def fold(text, all_variables=False):
         end, _, scope, target, initial = start
         indent = re.match(r"[ \t]*", lines[i])[0]
         ops = []
-        if (all_variables or target == "treasury_change") and initial.casefold() != target.casefold():
+        if (
+            (all_variables or target == "treasury_change")
+            and initial.casefold() != target.casefold()
+        ):
             while end < len(lines):
                 step = statement(lines, end, blocked)
                 if (
@@ -99,7 +102,9 @@ def fold(text, all_variables=False):
             last = lines[end - 1]
             newline = last[len(last.rstrip("\r\n")) :]
             expr = " ".join([f"value = {initial}", *ops])
-            result.append(f"{indent}set{scope} = {{ {target} = {{ {expr} }} }}{newline}")
+            result.append(
+                f"{indent}set{scope} = {{ {target} = {{ {expr} }} }}{newline}"
+            )
         else:
             result.extend(lines[i:end])
         i = end
@@ -127,8 +132,10 @@ def main(argv=None):
         before = path.read_bytes().decode("utf-8")
         after = fold(before, args.all_variables)
         for line in difflib.unified_diff(
-            before.splitlines(True), after.splitlines(True),
-            fromfile=f"a/{path}", tofile=f"b/{path}",
+            before.splitlines(True),
+            after.splitlines(True),
+            fromfile=f"a/{path}",
+            tofile=f"b/{path}",
         ):
             sys.stdout.write(line)
             if not line.endswith("\n"):
