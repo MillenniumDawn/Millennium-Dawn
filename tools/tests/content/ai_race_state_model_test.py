@@ -840,6 +840,8 @@ class RaceScript:
                     self.execute(
                         [entry for entry in operand if entry[0] != "limit"], identifier
                     )
+            elif key == "clear_temp_array":
+                self.temps[operand] = []
             elif key in {"clear_variable", "clear_array"}:
                 scope, name = self._scope(operand, identifier)
                 if key == "clear_array":
@@ -894,11 +896,19 @@ class RaceScript:
                 if "max" in data:
                     value = min(value, self.value(data["max"], identifier))
                 scope[name] = value
-            elif key in {"add_to_array", "remove_from_array"}:
+            elif key in {
+                "add_to_array",
+                "remove_from_array",
+                "add_to_temp_array",
+                "remove_from_temp_array",
+            }:
                 name, _op, raw = operand[0]
-                scope, name = self._scope(name, identifier)
+                if key.endswith("_temp_array"):
+                    scope = self.temps
+                else:
+                    scope, name = self._scope(name, identifier)
                 member = identifier if raw == "THIS" else self.value(raw, identifier)
-                if key == "add_to_array":
+                if key.startswith("add_to_"):
                     scope.setdefault(name, []).append(member)
                 elif member in scope.get(name, []):
                     scope[name].remove(member)
@@ -989,6 +999,32 @@ class RaceScript:
                 self.run(key, identifier)
             else:
                 raise AssertionError(f"Unsupported effect {key}")
+
+
+def test_harness_keeps_temp_arrays_in_scratch_storage_across_scopes():
+    race = RaceScript()
+    country = race.country(1)
+    race.country(2)
+    country["vars"]["scratch"] = [42]
+    race.globals["scratch"] = [99]
+
+    operations = [
+        ("clear_temp_array", "=", "scratch"),
+        ("add_to_temp_array", "=", [("scratch", "=", "THIS")]),
+        ("add_to_temp_array", "=", [("scratch", "=", "7")]),
+        ("remove_from_temp_array", "=", [("scratch", "=", "8")]),
+        ("remove_from_temp_array", "=", [("scratch", "=", "7")]),
+    ]
+    race.execute(operations, 1)
+
+    assert race.value("scratch^num", 2) == 1
+    assert race.value("scratch", 2) == [1]
+    assert country["vars"]["scratch"] == [42]
+    assert race.globals["scratch"] == [99]
+
+    race.execute([("clear_temp_array", "=", "scratch")], 2)
+    assert race.value("scratch^num", 1) == 0
+    assert country["vars"]["scratch"] == [42]
 
 
 def test_harness_rejects_the_unsupported_temporary_clear_effect():
