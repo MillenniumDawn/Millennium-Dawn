@@ -153,7 +153,7 @@ example `AFG_civil_war_shortcut`. Custom keys go in that country's `MD_focus_TAG
 - Use `relative_position_id` for tree positioning
 - Lay branches out in horizontal lanes and give every branch a `shortcut`, reusing the standard
   shortcut tooltip keys where they fit
-- Add logging: `log = "[GetDateText]: [Root.GetName]: Focus TAG_focus_name"`
+- Add logging: `log = "[GetDateText]: [Root.GetTag]: Focus TAG_focus_name"`
 - Omit default values: `cancel_if_invalid = yes`, `continue_if_invalid = no`
 - Include `ai_will_do` with game options checks
 - Add `search_filters` for all focuses
@@ -180,7 +180,7 @@ focus = {
     available = { western_liberals_are_in_power = yes }
 
     completion_reward = {
-        log = "[GetDateText]: [Root.GetName]: Focus SER_free_market_capitalism"
+        log = "[GetDateText]: [Root.GetTag]: Focus SER_free_market_capitalism"
         add_ideas = SER_free_market_idea
     }
 
