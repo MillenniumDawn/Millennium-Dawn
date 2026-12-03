@@ -1081,3 +1081,62 @@ country_event = {
 		ai_chance = { base = 100 }
 	}
 }
+
+country_event = {
+	id = norway.107
+	title = norway.107.t
+	desc = norway.107.d
+	picture = GFX_stock_market
+	is_triggered_only = yes
+
+	option = {
+		name = norway.107.a
+		trigger = {
+			check_variable = { treasury > 0 }
+			NOT = { has_country_flag = MD_skip_treasury_cost }
+		}
+		log = "[GetDateText]: [Root.GetName]: norway.107.a executed"
+		set_temp_variable = { int_investment_change = treasury }
+		clamp_temp_variable = { var = int_investment_change min = 0 max = 2 }
+		set_temp_variable = { treasury_change = { value = int_investment_change multiply = -1 } }
+		modify_treasury_effect = yes
+		modify_international_investment_effect = yes
+		ai_chance = {
+			base = 10
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	option = {
+		name = norway.107.b
+		trigger = {
+			check_variable = { int_investments > 0 }
+			NOT = { has_country_flag = MD_skip_treasury_cost }
+		}
+		log = "[GetDateText]: [Root.GetName]: norway.107.b executed"
+		set_temp_variable = { treasury_change = int_investments }
+		clamp_temp_variable = { var = treasury_change min = 0 max = 2 }
+		set_temp_variable = { int_investment_change = { value = treasury_change multiply = -1 } }
+		modify_international_investment_effect = yes
+		modify_treasury_effect = yes
+		ai_chance = {
+			base = 1
+			modifier = {
+				factor = 10
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	option = {
+		name = norway.107.c
+		ai_chance = { base = 1 }
+	}
+}
