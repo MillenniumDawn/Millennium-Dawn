@@ -1467,19 +1467,19 @@ two_state_air_base = {
 }
 
 one_radar_station = {
-	every_controlled_state = {
+	random_controlled_state = {
 		limit = { radar_station_random_build_loc = yes }
-		random_select_amount = 1
 		add_building_construction = {
 			type = radar_station
 			level = 1
 			instant_build = yes
 		}
-	}
-
-	if = { limit = { NOT = { check_variable = { skip_payment = 1 } } }
-		set_temp_variable = { treasury_change = -1.75 }
-		modify_treasury_effect = yes
+		if = { limit = { NOT = { check_variable = { skip_payment = 1 } } }
+			CONTROLLER = {
+				set_temp_variable = { treasury_change = -1.75 }
+				modify_treasury_effect = yes
+			}
+		}
 	}
 }
 
@@ -1574,20 +1574,28 @@ two_state_radar_station = {
 	}
 }
 
-one_anti_air = {
-	every_controlled_state = {
-		limit = { anti_air_random_build_loc = yes }
-		random_select_amount = 1
-		add_building_construction = {
-			type = anti_air_building
-			level = 1
-			instant_build = yes
+# Effect: build_anti_air_at_site
+# Purpose: Adds one anti-air level in this state and charges its controller. Callers check can_add_anti_air_level first
+# Parameters:
+# - skip_payment (optional): 1 skips the charge
+build_anti_air_at_site = {
+	add_building_construction = {
+		type = anti_air_building
+		level = 1
+		instant_build = yes
+	}
+	if = { limit = { NOT = { check_variable = { skip_payment = 1 } } }
+		CONTROLLER = {
+			set_temp_variable = { treasury_change = -3.25 }
+			modify_treasury_effect = yes
 		}
 	}
+}
 
-	if = { limit = { NOT = { check_variable = { skip_payment = 1 } } }
-		set_temp_variable = { treasury_change = -3.25 }
-		modify_treasury_effect = yes
+one_anti_air = {
+	random_controlled_state = {
+		limit = { anti_air_random_build_loc = yes }
+		build_anti_air_at_site = yes
 	}
 }
 
