@@ -1169,6 +1169,7 @@ backlogs live in GitHub issues, not here. Pipeline rules:
     inside called scripted triggers.
   - `unlocalised-negated-trigger-tooltip`: a tooltip under an odd number of `NOT` blocks
     looks up `not_tooltip`, or `KEY_NOT` when none is set. `= no` counts as a negation.
+    Also covers `DIPLOMACY_*_ENABLE_TRIGGER` bodies, which the diplomacy tooltip renders.
   - `untooltipped-available-scripted-trigger`: a bare call to a scripted trigger whose
     body checks `has_global_flag`, or a `check_variable` with no inline `tooltip`,
     outside a wrapper renders nothing. Fix the trigger definition.
