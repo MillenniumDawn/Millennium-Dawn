@@ -84,7 +84,7 @@ focus = {
  }
 
  completion_reward = {
-  log = "[GetDateText]: [Root.GetName]: Focus SER_free_market_capitalism"
+  log = "[GetDateText]: [Root.GetTag]: Focus SER_free_market_capitalism"
   add_ideas = SER_free_market_idea
  }
 

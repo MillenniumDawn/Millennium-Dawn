@@ -102,7 +102,7 @@ When a focus (or decision/event) modifies dynamic modifier variables, use the **
 
 ```
 completion_reward = {
-	log = "[GetDateText]: [Root.GetName]: Focus TAG_focus_name"
+	log = "[GetDateText]: [Root.GetTag]: Focus TAG_focus_name"
 	add_to_variable = { tag_construction_speed = 0.10 }
 	add_to_variable = { tag_industrial_output = 0.05 }
 	custom_effect_tooltip = construction_speed10_tooltip
@@ -116,7 +116,7 @@ This required a separate localisation key for every variable-value combination, 
 
 ```
 completion_reward = {
-	log = "[GetDateText]: [Root.GetName]: Focus TAG_focus_name"
+	log = "[GetDateText]: [Root.GetTag]: Focus TAG_focus_name"
 	custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = TAG_modifier_name }
 	add_to_variable = { tag_construction_speed = 0.10 tooltip = production_speed_buildings_factor_tt }
 	add_to_variable = { tag_industrial_output = 0.05 tooltip = industrial_capacity_factory_tt }
