@@ -269,12 +269,9 @@ def test_ranking_replay_guards_and_clamps_match_the_documented_bounds():
         "ai_race_effective_capability > global.ai_race_frontier_capability" in ranking
     )
     assert (
-        "set_variable = { ai_race_frontier_gap = ai_race_effective_capability }"
-        in ranking
-    )
-    assert (
-        "subtract_from_variable = { ai_race_frontier_gap = global.ai_race_frontier_capability }"
-        in ranking
+        "set_variable = { ai_race_frontier_gap = { "
+        "value = ai_race_effective_capability "
+        "subtract = global.ai_race_frontier_capability } }" in ranking
     )
     assert "global.ai_race_last_processed_quarter = ai_race_current_quarter" in dispatch
     for month in (1, 4, 7, 10):
