@@ -280,8 +280,7 @@ change_relative_party_popularity = {
 	else = {
 		set_outlook_popularity_from_id = yes
 		#Set the old remainder Outlook based on non-boosted parties
-		set_temp_variable = { old_outlook_remainder = outlook_popularity }
-		subtract_from_temp_variable = { old_outlook_remainder = party_pop_array^party_index }
+		set_temp_variable = { old_outlook_remainder = { value = outlook_popularity subtract = party_pop_array^party_index } }
 		if = {
 			limit = {
 				check_variable = { old_outlook_remainder > 0 }
@@ -293,11 +292,8 @@ change_relative_party_popularity = {
 		add_to_variable = { party_pop_array^party_index = party_popularity_increase }
 		if = {
 			limit = { check_variable = { old_outlook_remainder > 0 } }
-			#Set the new remainder Outlook
-			set_temp_variable = { outlook_remainder = outlook_popularity }
-			subtract_from_temp_variable = { outlook_remainder = party_pop_array^party_index }
-			#Scale all non-boosted parties
-			divide_temp_variable = { outlook_remainder = old_outlook_remainder }
+			#Set the new remainder Outlook, scaled for all non-boosted parties
+			set_temp_variable = { outlook_remainder = { value = outlook_popularity subtract = party_pop_array^party_index divide = old_outlook_remainder } }
 			set_temp_variable = {
 				outlook_start = {
 					value = { value = outlook_party_index greater_than = 3 multiply = 4 }
@@ -337,8 +333,7 @@ change_relative_party_popularity = {
 # set_temp_variable = { party_popularity_fraction = F } # 0.5 moves half of the funder's popularity
 move_party_popularity = {
 	set_temp_variable = { temp_outlook_increase = 0 }
-	set_temp_variable = { _party_pop_delta = party_pop_array^party_index }
-	multiply_temp_variable = { _party_pop_delta = party_popularity_fraction }
+	set_temp_variable = { _party_pop_delta = { value = party_pop_array^party_index multiply = party_popularity_fraction } }
 	set_temp_variable = { party_popularity_increase = { value = _party_pop_delta multiply = -1 } }
 	change_relative_party_popularity = yes
 	set_temp_variable = { party_index = target_party_index }
@@ -354,8 +349,7 @@ move_party_popularity = {
 # set_temp_variable = { party_popularity_fraction = F } # 0.5 boosts by half of the beneficiary's popularity
 boost_party_popularity = {
 	set_temp_variable = { temp_outlook_increase = 0 }
-	set_temp_variable = { _party_pop_delta = party_pop_array^party_index }
-	multiply_temp_variable = { _party_pop_delta = party_popularity_fraction }
+	set_temp_variable = { _party_pop_delta = { value = party_pop_array^party_index multiply = party_popularity_fraction } }
 	set_temp_variable = { _party_pop_beneficiary = party_index }
 	set_temp_variable = { party_index = funder_party_index }
 	set_temp_variable = { party_popularity_increase = { value = _party_pop_delta multiply = -1 } }
@@ -2200,8 +2194,7 @@ set_elections_with_frequency = {
 }
 
 set_election_year_60_months = {
-	set_temp_variable = { election_year_param = global.year }
-	subtract_from_temp_variable = { election_year_param = year_change }
+	set_temp_variable = { election_year_param = { value = global.year subtract = year_change } }
 	set_temp_variable = { election_month_param = global.month }
 	set_temp_variable = { election_freq = 60 }
 	set_elections_with_frequency = yes
@@ -2505,9 +2498,7 @@ generete_politics_pie_chart = {
 		start = 0
 		end = 24
 		value = v
-		set_temp_variable = { party_popularity = party_pop_array^v }
-		multiply_temp_variable = { party_popularity = 1000 }
-		clamp_temp_variable = { var = party_popularity min = 0 max = 1000 }
+		set_temp_variable = { party_popularity = { value = party_pop_array^v multiply = 1000 clamp = { min = 0 max = 1000 } } }
 		subtract_from_temp_variable = { popularity = party_popularity }
 		set_variable = { politics_pie_chart^chart_idx = popularity }
 		add_to_temp_variable = { chart_idx = 1 }
@@ -2523,9 +2514,7 @@ calculate_all_propaganda_costs = {
 }
 
 calculate_prowestern_propaganda_cost = {
-	set_temp_variable = { propaganda_cost_mult = 1 }
-	add_to_temp_variable = { propaganda_cost_mult = modifier@propaganda_campaign_cost_modifier }
-	add_to_temp_variable = { propaganda_cost_mult = modifier@western_outlook_campaign_cost_modifier }
+	set_temp_variable = { propaganda_cost_mult = { value = 1 add = modifier@propaganda_campaign_cost_modifier add = modifier@western_outlook_campaign_cost_modifier } }
 	set_variable = {
 		promote_outlook_western_costs = {
 			value = gdp_total
@@ -2536,9 +2525,7 @@ calculate_prowestern_propaganda_cost = {
 }
 
 calculate_emerging_propaganda_cost = {
-	set_temp_variable = { propaganda_cost_mult = 1 }
-	add_to_temp_variable = { propaganda_cost_mult = modifier@propaganda_campaign_cost_modifier }
-	add_to_temp_variable = { propaganda_cost_mult = modifier@emerging_outlook_campaign_cost_modifier }
+	set_temp_variable = { propaganda_cost_mult = { value = 1 add = modifier@propaganda_campaign_cost_modifier add = modifier@emerging_outlook_campaign_cost_modifier } }
 	set_variable = {
 		promote_outlook_emerging_costs = {
 			value = gdp_total
@@ -2549,9 +2536,7 @@ calculate_emerging_propaganda_cost = {
 }
 
 calculate_nonaligned_propaganda_cost = {
-	set_temp_variable = { propaganda_cost_mult = 1 }
-	add_to_temp_variable = { propaganda_cost_mult = modifier@propaganda_campaign_cost_modifier }
-	add_to_temp_variable = { propaganda_cost_mult = modifier@nonaligned_outlook_campaign_cost_modifier }
+	set_temp_variable = { propaganda_cost_mult = { value = 1 add = modifier@propaganda_campaign_cost_modifier add = modifier@nonaligned_outlook_campaign_cost_modifier } }
 	set_variable = {
 		promote_outlook_nonaligned_costs = {
 			value = gdp_total
@@ -2562,9 +2547,7 @@ calculate_nonaligned_propaganda_cost = {
 }
 
 calculate_nationalist_propaganda_cost = {
-	set_temp_variable = { propaganda_cost_mult = 1 }
-	add_to_temp_variable = { propaganda_cost_mult = modifier@propaganda_campaign_cost_modifier }
-	add_to_temp_variable = { propaganda_cost_mult = modifier@nationalist_outlook_campaign_cost_modifier }
+	set_temp_variable = { propaganda_cost_mult = { value = 1 add = modifier@propaganda_campaign_cost_modifier add = modifier@nationalist_outlook_campaign_cost_modifier } }
 	set_variable = {
 		promote_outlook_nationalist_costs = {
 			value = gdp_total
@@ -2575,9 +2558,7 @@ calculate_nationalist_propaganda_cost = {
 }
 
 calculate_salafist_propaganda_cost = {
-	set_temp_variable = { propaganda_cost_mult = 1 }
-	add_to_temp_variable = { propaganda_cost_mult = modifier@propaganda_campaign_cost_modifier }
-	add_to_temp_variable = { propaganda_cost_mult = modifier@salafist_outlook_campaign_cost_modifier }
+	set_temp_variable = { propaganda_cost_mult = { value = 1 add = modifier@propaganda_campaign_cost_modifier add = modifier@salafist_outlook_campaign_cost_modifier } }
 	set_variable = {
 		promote_outlook_salafist_costs = {
 			value = gdp_total
