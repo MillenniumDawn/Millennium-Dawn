@@ -27,6 +27,7 @@ timeouts but exclude removal logs.
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import statistics
 import sys
@@ -98,7 +99,7 @@ DEFAULT_ALSO = "SER,SAF,EGY,LBA"
 DEFAULT_SKIP = "GRA"
 
 # Lines that fill error.log on every healthy run.
-ERROR_NOISE = ("AI tried to post", "Sub-unit 'Light_", "context_type")
+VALIDATION_CONFIG = Path(__file__).resolve().parents[2] / "validation_config.json"
 
 _COUNT_KINDS = {
     "decision": re.compile(
@@ -1120,23 +1121,61 @@ def error_shape(text: str) -> str:
     """Message with file paths, quoted names, country tags and numbers blanked."""
     text = _PATH.sub("<file>", text)
     text = _QUOTED.sub("'_'", text)
-    return _DIGITS.sub("#", _TAG.sub("<tag>", text))[:160]
+    return _DIGITS.sub("#", _TAG.sub("<tag>", text))
 
 
-def cmd_errors(args: argparse.Namespace) -> int:
+def error_groups(
+    path: Path, start: int, noise: dict[str, str], *, complete: bool = False
+) -> tuple[Counter[str], dict[str, str], int]:
     shapes: Counter[str] = Counter()
     examples: dict[str, str] = {}
     dropped = 0
-    for number, line in enumerate(read_lines(args.log), 1):
+    for number, line in enumerate(read_lines(path), 1):
         text = _ERROR_STAMP.sub("", line.strip())
-        if number <= args.start or not text:
+        if number <= start or not text:
             continue
-        if any(noise in text for noise in ERROR_NOISE):
+        if any(marker in text for marker in noise):
             dropped += 1
             continue
         shape = error_shape(text)
+        if not complete:
+            shape = shape[:160]
         shapes[shape] += 1
-        examples.setdefault(shape, text[:300])
+        examples.setdefault(shape, text if complete else text[:300])
+    return shapes, examples, dropped
+
+
+def cmd_errors(args: argparse.Namespace) -> int:
+    try:
+        with VALIDATION_CONFIG.open(encoding="utf-8") as source:
+            noise = json.load(source)["benchmark_errors"]["ignore_substrings"]
+    except (ValueError, KeyError, TypeError) as error:
+        print(f"error: invalid benchmark_errors config: {error}", file=sys.stderr)
+        return 2
+    if not isinstance(noise, dict) or not all(
+        marker and isinstance(reason, str) and reason
+        for marker, reason in noise.items()
+    ):
+        print(
+            "error: ignore_substrings must map nonempty markers to reasons",
+            file=sys.stderr,
+        )
+        return 2
+    shapes, examples, dropped = error_groups(
+        args.log, args.start, noise, complete=args.baseline is not None
+    )
+    if args.baseline is not None:
+        prior, old_examples, _ = error_groups(args.baseline, 0, noise, complete=True)
+        new = [shape for shape, _ in shapes.most_common() if shape not in prior]
+        gone = [shape for shape, _ in prior.most_common() if shape not in shapes]
+        for title, keys, counts, samples in (
+            ("New", new, shapes, examples),
+            ("Gone", gone, prior, old_examples),
+        ):
+            print(f"{title}: {len(keys)} shapes")
+            for shape in keys[: args.top]:
+                print(f"{counts[shape]:6}  {samples[shape]}")
+        return int(args.fail_on_new and bool(new))
     print(
         f"{sum(shapes.values())} lines in {len(shapes)} shapes "
         f"({dropped} known noise lines dropped)"
@@ -1284,6 +1323,12 @@ def build_parser() -> argparse.ArgumentParser:
     cmd.add_argument("--top", type=positive_int, default=15)
 
     cmd = command("errors", cmd_errors, "Group error.log by message shape.")
+    cmd.add_argument(
+        "--baseline", type=Path, help="compare against this whole error.log"
+    )
+    cmd.add_argument(
+        "--fail-on-new", action="store_true", help="exit 1 if new shapes appear"
+    )
     cmd.add_argument("log", type=Path)
     cmd.add_argument("--top", type=positive_int, default=25)
     cmd.add_argument(
@@ -1299,6 +1344,8 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
+    if getattr(args, "fail_on_new", False) and args.baseline is None:
+        parser.error("--fail-on-new requires --baseline")
     labels: set[str] = set()
     for label, _ in getattr(args, "runs", ()):
         if label in labels:
