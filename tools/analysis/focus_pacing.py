@@ -26,41 +26,22 @@ FOCUS = re.compile(r"(?ai:Focus) ([\w.]+)(?=[:\s]|$)")
 VALUE = re.compile(r'"([^"\n]*)"|([\w.-]+)')
 
 
-def scan_trees(root: Path) -> tuple[dict[str, int], set[str], dict[str, str]]:
-    """Count direct tree focuses and identify IDs with an unambiguous tag hint."""
+def scan_trees(root: Path) -> dict[str, int]:
+    """Count the direct focuses of each uniquely named tree."""
     sizes: dict[str, int] = {}
     duplicates: set[str] = set()
-    joint: set[str] = set()
-    hints: dict[str, str] = {}
     for source in texts_mentioning(root / "common" / "national_focus", ""):
         for kind, block in split_block(source)[1]:
-            if kind == "focus_tree":
-                tree_id = block_id(block)
-                children = split_block(block)[1]
-                if tree_id:
-                    if tree_id in sizes:
-                        duplicates.add(tree_id)
-                    sizes[tree_id] = sum(
-                        k == "focus" and block_id(b) is not None for k, b in children
-                    )
-            else:
-                children = [(kind, block)]
-            for k, b in children:
-                if k not in {"focus", "shared_focus", "joint_focus"}:
-                    continue
-                focus_id = block_id(b)
-                if not focus_id:
-                    continue
-                prefix, sep, _ = focus_id.partition("_")
-                if k == "joint_focus":
-                    joint.add(focus_id)
-                elif sep and TAG.fullmatch(prefix):
-                    hints[focus_id] = prefix
-    return (
-        {key: size for key, size in sizes.items() if key not in duplicates},
-        joint,
-        hints,
-    )
+            tree_id = block_id(block) if kind == "focus_tree" else None
+            if not tree_id:
+                continue
+            if tree_id in sizes:
+                duplicates.add(tree_id)
+            sizes[tree_id] = sum(
+                k == "focus" and block_id(b) is not None
+                for k, b in split_block(block)[1]
+            )
+    return {key: size for key, size in sizes.items() if key not in duplicates}
 
 
 def game_date(raw: str) -> date:
@@ -130,27 +111,8 @@ def snapshot_state(
     return snapshots
 
 
-def save_supports(snapshots: list[tuple[date, dict]], when: date, focus: str) -> bool:
-    """Corroborate only a newly observed completion bracketed by snapshots."""
-    previous: tuple[str, ...] = ()
-    has_previous = False
-    for snapshot_date, state in snapshots:
-        completed = state["completed"]
-        if snapshot_date < when:
-            has_previous = isinstance(completed, list)
-            previous = tuple(completed) if has_previous else ()
-        else:
-            return (
-                has_previous
-                and focus not in previous
-                and isinstance(completed, list)
-                and focus in completed
-            )
-    return False
-
-
 def report(args: argparse.Namespace) -> dict:
-    sizes, joint, hints = scan_trees(args.mod_root)
+    sizes = scan_trees(args.mod_root)
     windows: dict[str, list[date]] = defaultdict(list)
     focus_rows = []
     for row in iter_records(args.log):
@@ -163,60 +125,24 @@ def report(args: argparse.Namespace) -> dict:
     starts = {tag: min(months) for tag, months in windows.items()}
     ends = {tag: max(months) for tag, months in windows.items()}
     snapshots = snapshot_state(args.save, set(windows), sizes)
-    name_hints: dict[str, set[str]] = defaultdict(set)
-    # A repeated display name, known joint ID, or generic ID is not safely
-    # attributable solely by a TAG_ prefix.
-    for when, who, focus in focus_rows:
-        hint = hints.get(focus)
-        if (
-            hint
-            and focus not in joint
-            and hint in windows
-            and starts[hint] <= when <= ends[hint]
-        ):
-            name_hints[who].add(hint)
     completions: dict[str, set[tuple[date, str]]] = defaultdict(set)
     unresolved = []
     incomplete = False
     for when, who, focus in focus_rows:
-        eligible = {tag for tag in windows if starts[tag] <= when <= ends[tag]}
-        if who in windows:
-            tags = {who} & eligible
-        elif focus in joint:
-            tags = set()
-        elif focus not in hints:
-            candidates = name_hints.get(who) or eligible
-            tags = {
-                tag
-                for tag in candidates & eligible
-                if save_supports(snapshots.get(tag, []), when, focus)
-            }
-        else:
-            tags = (
-                name_hints[who] & {hints[focus]} & eligible
-                if len(name_hints[who]) == 1
-                else set()
-            )
-        if len(tags) != 1:
-            # An unambiguous time bound can rule out an effect on the result.
-            if who in windows:
-                material = who in eligible
-            elif focus in hints and focus not in joint:
-                material = hints[focus] in eligible
-            else:
-                material = bool(eligible)
-            incomplete |= material
-            unresolved.append(
-                {
-                    "date": str(when),
-                    "name": who,
-                    "focus": focus,
-                    "candidate_tags": sorted(tags),
-                    "could_affect_threshold": material,
-                }
-            )
+        if who in windows and starts[who] <= when <= ends[who]:
+            completions[who].add((when, focus))
             continue
-        completions[next(iter(tags))].add((when, focus))
+        # A display name comes from a log older than the GetTag focus lines.
+        material = not TAG.fullmatch(who)
+        incomplete |= material
+        unresolved.append(
+            {
+                "date": str(when),
+                "name": who,
+                "focus": focus,
+                "could_affect_threshold": material,
+            }
+        )
 
     countries = {}
     total_gaps = 0
@@ -275,7 +201,7 @@ def report(args: argparse.Namespace) -> dict:
         "verdict": "incomplete" if incomplete else threshold_verdict,
         "limits": [
             "Windows use first and last tagged monthly benchmark, not survival data.",
-            "Generic focus attribution is inferred from a unique save transition.",
+            "Focus lines are attributed by tag; display-name lines stay unattributed.",
             "Adjacent idle snapshots do not prove continuous inactivity.",
             "Tree counts omit imported shared focuses.",
         ],
