@@ -1,7 +1,7 @@
 # Begin and apply in the recipient; collect in each donor before annexation.
 begin_research_transfer = {
 	set_temp_variable = { research_transfer_recipient = THIS }
-	clear_array = research_transfer_pool
+	clear_temp_array = research_transfer_pool
 	set_variable = { research_transfer_launcher_level = num_launchers_set }
 	# The launcher level grants these hidden techs. Do not copy them independently.
 	clear_temp_array = research_transfer_launcher_unlocks
@@ -28,14 +28,12 @@ collect_research_transfer = {
 	for_each_loop = {
 		array = researched_techs
 		value = transfer_tech
-		var:research_transfer_recipient = {
-			if = {
-				limit = {
-					NOT = { is_in_array = { array = research_transfer_pool value = transfer_tech } }
-					NOT = { is_in_array = { array = research_transfer_launcher_unlocks value = transfer_tech } }
-				}
-				add_to_array = { array = research_transfer_pool value = transfer_tech }
+		if = {
+			limit = {
+				NOT = { is_in_array = { array = research_transfer_pool value = transfer_tech } }
+				NOT = { is_in_array = { array = research_transfer_launcher_unlocks value = transfer_tech } }
 			}
+			add_to_temp_array = { research_transfer_pool = transfer_tech }
 		}
 	}
 }
@@ -55,6 +53,5 @@ apply_research_transfer = {
 	# Some transfers have no launcher research callback, so always set the pooled level.
 	set_temp_variable = { target_missile_building_level = research_transfer_launcher_level }
 	set_missile_building_level = yes
-	clear_array = research_transfer_pool
 	clear_variable = research_transfer_launcher_level
 }
