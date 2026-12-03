@@ -765,6 +765,44 @@ NOT_share_COM_civ_satellites_above_network_traffic_limit = {
 	}
 }
 
+# Countries outside this hold only zero satellite system values, so their update is skipped.
+has_satellite_system_values = {
+	OR = {
+		check_variable = { var_GNSS_sat_total > 0 }
+		check_variable = { var_COM_sat_total > 0 }
+		check_variable = { var_SPY_sat_total > 0 }
+		check_variable = { var_KILL_sat_total > 0 }
+		check_variable = { GNSS_mil_access_array^num > 0 }
+		check_variable = { GNSS_civ_access_array^num > 0 }
+		check_variable = { COM_mil_access_array^num > 0 }
+		check_variable = { COM_civ_access_array^num > 0 }
+		check_variable = { SPY_mil_access_array^num > 0 }
+		check_variable = { SPY_civ_access_array^num > 0 }
+		check_variable = { spy_mission_array^num > 0 }
+		# A tier above the first keeps a minimum bonus until the update steps it down.
+		check_variable = { var_GNSS_mil_system_idx > 121 }
+		check_variable = { var_GNSS_civ_system_idx > 121 }
+		check_variable = { var_COM_mil_system_idx > 141 }
+		check_variable = { var_COM_civ_system_idx > 141 }
+		check_variable = { var_SPY_mil_system_idx > 161 }
+		check_variable = { var_SPY_civ_system_idx > 161 }
+		# Antarctic uplinks add a bonus without satellites; the bonus checks let it fall back to zero.
+		AND = {
+			has_completed_space_program = yes
+			OR = {
+				check_variable = { antarctica_lab_effects_from_mil_satellites > 0 }
+				check_variable = { antarctica_lab_effects_from_civ_satellites > 0 }
+				check_variable = { var_GNSS_mil_sat_system_bonus > 0 }
+				check_variable = { var_GNSS_civ_sat_system_bonus > 0 }
+				check_variable = { var_COM_mil_sat_system_bonus > 0 }
+				check_variable = { var_COM_civ_sat_system_bonus > 0 }
+				check_variable = { var_SPY_mil_sat_system_bonus > 0 }
+				check_variable = { var_SPY_civ_sat_system_bonus > 0 }
+			}
+		}
+	}
+}
+
 missile_production_type_window_closed = {
 	custom_trigger_tooltip = {
 		tooltip = missile_production_type_window_closed_tt
