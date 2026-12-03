@@ -222,12 +222,17 @@ def _job_commands(workflow, job):
 
 def test_tools_linux_collects_coverage():
     workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    matrix = workflow["jobs"]["tools-tests"]["strategy"]["matrix"]["include"]
-    assert {entry["os"]: entry["coverage"] for entry in matrix} == {
-        "Linux": True,
-        "macOS": False,
-        "Windows": False,
-    }
+    tools = workflow["jobs"]["tools-tests"]
+    matrix = tools["strategy"]["matrix"]["os"]
+    assert "offline-report-only == 'true'" in matrix
+    pilot, full = map(json.loads, re.findall(r"'(\[[^']+\])'", matrix))
+    assert pilot == ["Linux", "Windows"]
+    assert full == ["Linux", "macOS", "Windows"]
+    steps = {step["id"]: step for step in tools["steps"] if "id" in step}
+    assert steps["dependencies"]["with"]["analysis"] == "${{ matrix.os == 'Linux' }}"
+    assert "matrix.os == 'Linux'" in steps["unit"]["if"]
+    assert "matrix.os == 'Linux'" in steps["coverage-report"]["if"]
+    assert "matrix.os != 'Linux'" in steps["cross-platform"]["if"]
     commands = _job_commands(workflow, "tools-tests")
     assert "-n auto --cov --cov-branch" in commands
     assert "coverage report" in commands
