@@ -8,7 +8,7 @@ from pathlib import Path
 SCRIPT = Path(__file__).resolve().parents[2] / "analysis" / "focus_pacing.py"
 
 
-def test_completion_pacing_uses_first_benchmark_and_save_corroboration(tmp_path):
+def test_completion_pacing_attributes_focus_lines_by_tag(tmp_path):
     focus_dir = tmp_path / "common" / "national_focus"
     focus_dir.mkdir(parents=True)
     (focus_dir / "tree.txt").write_text(
@@ -19,10 +19,10 @@ def test_completion_pacing_uses_first_benchmark_and_save_corroboration(tmp_path)
     log = tmp_path / "game.log"
     rows = [
         ("01.01", "ABC", "Monthly Benchmark: Civilian: 9"),
-        ("01.01", "Example", "Focus XYZ_start"),
+        ("01.01", "XYZ", "Focus XYZ_start"),
         ("02.01", "XYZ", "Monthly Benchmark: Civilian: 9"),
-        ("02.02", "Example", "focus XYZ_start"),
-        ("02.04", "Unknown generic name", "Focus generic_a"),
+        ("02.02", "XYZ", "focus XYZ_start"),
+        ("02.04", "XYZ", "Focus generic_a"),
         ("02.04", "Someone Else", "Focus XYZ_joint"),
         ("04.01", "XYZ", "Monthly Benchmark: Civilian: 9"),
     ]
@@ -82,8 +82,13 @@ def test_completion_pacing_uses_first_benchmark_and_save_corroboration(tmp_path)
         "date": "2000-02-04",
         "name": "Someone Else",
         "focus": "XYZ_joint",
-        "candidate_tags": [],
         "could_affect_threshold": True,
+    } in payload["unattributed"]
+    assert {
+        "date": "2000-01-01",
+        "name": "XYZ",
+        "focus": "XYZ_start",
+        "could_affect_threshold": False,
     } in payload["unattributed"]
     log.write_text(
         "\n".join(

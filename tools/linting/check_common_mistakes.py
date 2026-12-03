@@ -202,6 +202,10 @@ _RE_FOCUS_ANY_BLOCK_OPEN = re.compile(
     r"^\s*(?:focus|shared_focus|joint_focus)\s*=\s*\{"
 )
 _RE_LOG_FOCUS_TOKEN = re.compile(r'log\s*=\s*"[^"]*\bFocus\s+([\w-]+)', re.IGNORECASE)
+# Run reports key focus logs on the tag; a display name is not unique.
+_RE_LOG_FOCUS_NAME = re.compile(
+    r'log\s*=\s*"\[GetDateText\]:\s*\[\w+\.(GetName)\]:\s*Focus\b', re.IGNORECASE
+)
 _LOG_NOT_NEEDED_KEYS = {"log", "custom_effect_tooltip", "effect_tooltip"}
 # "Decision <keyword...> <id>" (or "Mission ...") tolerates a chain of filler
 # words before the real id: the block-name keywords (remove/complete/completed/
@@ -3121,6 +3125,9 @@ def _find_focus_log_mismatches(lines):
     focus intentionally completing or unlocking a sibling and logging the
     sibling's id, not a copy-paste bug. Shared by _check_focus_log_id and
     fix_log_ids.py so both use the same detection.
+
+    A focus log that names its country with GetName is returned the same way,
+    with GetTag as the replacement.
     """
     src = _source(lines)
     results = []
@@ -3144,16 +3151,31 @@ def _find_focus_log_mismatches(lines):
                 token = m.group(1)
                 if token != focus_id and token not in suppressed:
                     results.append((start + k, m.start(1), m.end(1), focus_id, token))
+            name = _RE_LOG_FOCUS_NAME.search(cl)
+            if name:
+                results.append(
+                    (start + k, name.start(1), name.end(1), "GetTag", name.group(1))
+                )
     return results
 
 
 def _check_focus_log_id(lines):
     """Flag log = "...Focus <token>" lines whose token doesn't match the
     enclosing focus/shared_focus/joint_focus block's own id -- almost always a
-    copy-paste leftover from duplicating a neighboring focus.
+    copy-paste leftover from duplicating a neighboring focus. Also flag a focus
+    log that names its country with GetName instead of GetTag.
     """
     issues = []
     for line_idx, _s, _e, focus_id, token in _find_focus_log_mismatches(lines):
+        if focus_id == "GetTag":
+            issues.append(
+                (
+                    line_idx + 1,
+                    f"focus log names its country with {token} -- use GetTag so "
+                    "run reports can tell countries apart",
+                )
+            )
+            continue
         issues.append(
             (
                 line_idx + 1,
