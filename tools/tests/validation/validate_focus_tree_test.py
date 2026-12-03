@@ -1883,6 +1883,13 @@ _MONEY_COST_CASES = {
         frozenset(),
         (0.0, True, True),
     ),
+    "unbounded intermediate debt cap": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "min = { value = gdp_total multiply = 100000000 } multiply = -1 } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, True, True),
+    ),
     "proportional debt cut": (
         "set_temp_variable = { debt_change = { value = debt multiply = -0.2 } }\n"
         "modify_debt_effect = yes",
