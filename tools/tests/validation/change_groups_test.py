@@ -346,3 +346,39 @@ def test_unrelated_change_does_not_select_ai_roles():
         spec.name == "ai-roles"
         for spec in run_validator_batch.selected_specs("targeted-a", selected)
     )
+
+
+@pytest.mark.parametrize(
+    ("paths", "dispatch", "expected"),
+    (
+        (
+            [
+                "tools/analysis/script_test_report.py",
+                "tools/tests/analysis/script_test_min_runs_test.py",
+            ],
+            False,
+            True,
+        ),
+        (
+            [
+                "tools/analysis/benchmark_report.py",
+                "tools/tests/analysis/benchmark_error_baseline_test.py",
+            ],
+            False,
+            True,
+        ),
+        (["tools/analysis/renewable_power_per_cost.py"], False, False),
+        (
+            ["tools/analysis/script_test_report.py", "validation_config.json"],
+            False,
+            False,
+        ),
+        (["tools/analysis/script_test_report.py", "common/test.txt"], False, False),
+        (["tools/analysis/script_test_report.py", "new-root.txt"], False, False),
+        (["tools/analysis/script_test_report.py"], True, False),
+        ([], False, False),
+    ),
+)
+def test_offline_report_lane_is_exact_and_fails_closed(paths, dispatch, expected):
+    groups = change_groups.classify(paths, dispatch=dispatch)
+    assert groups["offline-report-only"] is expected
