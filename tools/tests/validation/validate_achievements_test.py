@@ -7,7 +7,7 @@ country's `original_tag` never changes mid-game, so re-checking the same tag in
 only them.
 """
 
-from validate_achievements import Validator, _scan_file
+from validate_achievements import Validator, _scan_file, _start_owners
 
 
 def _achievement(name, possible, happened):
@@ -158,3 +158,60 @@ def test_validator_reports_redundant_tag_as_error(tmp_path):
     ]
     assert "original_tag = USA" in validator._issues[0].message
     assert validator.errors_found == 1
+
+
+def _write_state(tmp_path, name, owner):
+    f = tmp_path / "history" / "states" / f"{name}.txt"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(
+        f"state = {{\n\tid = 1\n\thistory = {{\n\t\towner = {owner}\n\t}}\n}}\n",
+        encoding="utf-8",
+    )
+
+
+def _absent_tag_issues(tmp_path, blocks):
+    f = tmp_path / "common" / "achievements" / "MD_achievements.txt"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(_build(blocks), encoding="utf-8")
+    validator = Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
+    validator.validate_possible_tags_exist()
+    return [(i.category, i.line) for i in validator._issues]
+
+
+def test_start_owners_reads_state_history(tmp_path):
+    _write_state(tmp_path, "1-Sarajevo", "BOS")
+    _write_state(tmp_path, "2-Belgrade", "SER")
+    assert _start_owners(str(tmp_path)) == {"BOS", "SER"}
+
+
+def test_possible_gate_without_starting_tag_is_error(tmp_path):
+    # A released nation owns no state at start, so a gate on it alone can never pass.
+    _write_state(tmp_path, "1-Sarajevo", "BOS")
+    issues = _absent_tag_issues(
+        tmp_path,
+        [
+            _achievement("srpska_tag", "\t\ttag = RSK\n", "\t\ttag = RSK\n"),
+            _achievement(
+                "srpska_original", "\t\toriginal_tag = RSK\n", "\t\ttag = RSK\n"
+            ),
+        ],
+    )
+    assert issues == [
+        ("achievement-possible-tag-absent", 5),
+        ("achievement-possible-tag-absent", 14),
+    ]
+
+
+def test_released_tag_beside_starting_tag_not_flagged(tmp_path):
+    _write_state(tmp_path, "1-Sarajevo", "BOS")
+    issues = _absent_tag_issues(
+        tmp_path,
+        [
+            _achievement(
+                "srpska",
+                "\t\tOR = {\n\t\t\toriginal_tag = BOS\n\t\t\toriginal_tag = RSK\n\t\t}\n",
+                "\t\ttag = RSK\n",
+            )
+        ],
+    )
+    assert issues == []
