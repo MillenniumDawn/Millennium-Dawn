@@ -326,7 +326,11 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   nothing. The removal must sit under a `limit` holding `has_dynamic_modifier` for the
   same modifier, at any depth, same-scope or re-entering the target scope.
 - A flag, idea, or variable proxy is still a finding. `trigger`, `available`, `visible`,
-  and `allowed` are not guards. `has_dynamic_modifier`'s `scope =` is ignored.
+  and `allowed` are not guards. The error ignores `has_dynamic_modifier`'s `scope =`.
+- `unproven-remove-dynamic-modifier-guard` (WARNING): a limit names the modifier but
+  does not prove it on the removal's scope with the same `scope =`. Only the current
+  scope and literal state IDs match. `ROOT`, `PREV`, country tags, `random_list`
+  buckets, and earlier sibling effects are not followed, so a warning is a review lead.
 
 ## validate_equipment_variants.py
 
@@ -730,6 +734,8 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 
 ## validate_modifiers.py
 
+- `zero-modifier` (WARNING): a literal zero in a modifier or equipment-bonus payload.
+  Variables are not evaluated, and `hidden_modifier` blocks are not scanned.
 - No pre-commit hook, so `common/dynamic_modifiers/` edits get no local signal.
 - `redundant-enable-gate` (ERROR): a top-level `always = yes`, `original_tag`, or `tag` in
   a dynamic modifier's own `enable`. See `common/dynamic_modifiers/README.md`.
@@ -1163,6 +1169,7 @@ backlogs live in GitHub issues, not here. Pipeline rules:
     inside called scripted triggers.
   - `unlocalised-negated-trigger-tooltip`: a tooltip under an odd number of `NOT` blocks
     looks up `not_tooltip`, or `KEY_NOT` when none is set. `= no` counts as a negation.
+    Also covers `DIPLOMACY_*_ENABLE_TRIGGER` bodies, which the diplomacy tooltip renders.
   - `untooltipped-available-scripted-trigger`: a bare call to a scripted trigger whose
     body checks `has_global_flag`, or a `check_variable` with no inline `tooltip`,
     outside a wrapper renders nothing. Fix the trigger definition.
