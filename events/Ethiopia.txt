@@ -1,4 +1,5 @@
 add_namespace = ethiopia
+add_namespace = ethiopia_economy
 add_namespace = ethiopia_news
 
 #ethiopia requests Investments from China
@@ -265,11 +266,14 @@ country_event = {
 	option = {
 		name = ethiopia.7.a
 		log = "[GetDateText]: [This.GetName]: ethiopia.7.a executed"
-		233 = {
-			add_building_construction = {
-				type = infrastructure
-				level = 1
-				instant_build = yes
+		if = {
+			limit = { has_tech = railway_system_02 }
+			233 = {
+				add_building_construction = {
+					type = rail_terminal
+					level = 1
+					instant_build = yes
+				}
 			}
 		}
 	}
@@ -285,10 +289,8 @@ country_event = {
 	fire_only_once = yes
 	trigger = {
 		tag = ETH
-		OR = {
-			NOT = { has_country_flag = ETH_railway_repaired_flg }
-			NOT = { has_active_mission = ETH_rehabilitation_railway_2 }
-		}
+		NOT = { has_country_flag = ETH_railway_repaired_flg }
+		NOT = { has_active_mission = ETH_rehabilitation_railway_2 }
 	}
 
 	option = {
@@ -319,11 +321,14 @@ country_event = {
 	option = {
 		name = ethiopia.9.a
 		log = "[GetDateText]: [This.GetName]: ethiopia.9.a executed"
-		233 = {
-			add_building_construction = {
-				type = infrastructure
-				level = 1
-				instant_build = yes
+		if = {
+			limit = { has_tech = railway_system_02 }
+			233 = {
+				add_building_construction = {
+					type = rail_terminal
+					level = 1
+					instant_build = yes
+				}
 			}
 		}
 	}
@@ -341,25 +346,18 @@ country_event = {
 	option = {
 		name = ethiopia.10.a
 		log = "[GetDateText]: [This.GetName]: ethiopia.10.a executed"
-		233 = {
-			add_building_construction = {
-				type = infrastructure
-				level = 1
-				instant_build = yes
-			}
+		build_railway = {
+			start_state = 233
+			target_state = 234
 		}
-		234 = {
-			add_building_construction = {
-				type = infrastructure
-				level = 1
-				instant_build = yes
-			}
-		}
-		236 = {
-			add_building_construction = {
-				type = infrastructure
-				level = 1
-				instant_build = yes
+		if = {
+			limit = { has_tech = railway_system_02 }
+			233 = {
+				add_building_construction = {
+					type = rail_terminal
+					level = 1
+					instant_build = yes
+				}
 			}
 		}
 	}
@@ -379,11 +377,14 @@ country_event = {
 	option = {
 		name = ethiopia.11.a
 		log = "[GetDateText]: [This.GetName]: ethiopia.11.a executed"
-		# set_country_flag = EPLF_formed_again
 		add_ideas = ETH_eritrean_friction
-		set_country_flag = ETH_eth_vic
-		mark_focus_tree_layout_dirty = yes
+		set_country_flag = ETH_eth_victory
+		set_country_flag = ETH_EPLF_active_FLAG
+		set_temp_variable = { ETH_EPLF_change = 20 }
+		update_ETH_EPLF_support = yes
+		custom_effect_tooltip = ETH_EPLF_formed_TT
 		custom_effect_tooltip = ETH_make_a_choice_FT_TT
+		newline = yes
 		ERI = {
 			create_country_leader = {
 				name = "Yemane Gebreab"
@@ -394,39 +395,46 @@ country_event = {
 					nationalist_Nat_Autocracy
 				}
 			}
-			# fix
-			# nat_autocracy is already handled, will need to redo this so it doesn't mess with
-			# shit but still alerts to EPLF's existence, need to finish EPLF mechanics during this
-			# time period also - possible later stage content but will finish salafist coup
 		}
 	}
 }
 
 ### EPLF attacked convoy
-#country_event = {
-#	id = ethiopia.12
-#	title = ethiopia.12.t
-#	desc = ethiopia.12.d
-#	picture = GFX_ETH_truck
-#
-#	trigger = {
-#		tag = ETH
-#		has_country_flag = EPLF_formed_again
-#	}
-#
-#	fire_only_once = yes
-#
-#	option = {
-#		name = ethiopia.12.a
-#		log = "[GetDateText]: [This.GetName]: ethiopia.12.a executed"
-#		random_list = {
-#			25 = { add_equipment_to_stockpile = { type = infantry_weapons_1 amount = -100 } add_equipment_to_stockpile = { type = util_vehicle_type amount = -6 } add_manpower = -12 }
-#			25 = { add_equipment_to_stockpile = { type = L_AT_Equipment amount = -30 } add_equipment_to_stockpile = { type = util_vehicle_type amount = -6 } add_manpower = -12 }
-#			25 = { add_equipment_to_stockpile = { type = AA_Equipment amount = -30 } add_equipment_to_stockpile = { type = util_vehicle_type amount = -6 } add_manpower = -12 }
-#			25 = { add_equipment_to_stockpile = { type = cnc_equipment_type amount = -50 } add_equipment_to_stockpile = { type = util_vehicle_type amount = -6 } add_manpower = -12 }
-#		}
-#	}
-#}
+country_event = {
+	id = ethiopia.12
+	title = ethiopia.12.t
+	desc = ethiopia.12.d
+	picture = GFX_ETH_truck
+
+	is_triggered_only = yes
+
+	trigger = { has_country_flag = ETH_EPLF_active_FLAG }
+
+	option = {
+		name = ethiopia.12.a
+		log = "[GetDateText]: [This.GetName]: ethiopia.12.a executed"
+		random_list = {
+			25 = { add_equipment_to_stockpile = { type = infantry_weapons_1 amount = -100 } add_equipment_to_stockpile = { type = util_vehicle_type amount = -6 } add_manpower = -12 }
+			25 = { add_equipment_to_stockpile = { type = L_AT_Equipment amount = -30 } add_equipment_to_stockpile = { type = util_vehicle_type amount = -6 } add_manpower = -12 }
+			25 = { add_equipment_to_stockpile = { type = AA_Equipment amount = -30 } add_equipment_to_stockpile = { type = util_vehicle_type amount = -6 } add_manpower = -12 }
+			25 = { add_equipment_to_stockpile = { type = cnc_equipment_type amount = -50 } add_equipment_to_stockpile = { type = util_vehicle_type amount = -6 } add_manpower = -12 }
+		}
+		set_temp_variable = { ETH_EPLF_change = 2.5 }
+		update_ETH_EPLF_support = yes
+		ai_chance = { base = 70 }
+	}
+
+	option = {
+		name = ethiopia.12.b
+		log = "[GetDateText]: [This.GetName]: ethiopia.12.b executed"
+		add_command_power = -15
+		set_temp_variable = { ETH_crackdown_change = 2.5 }
+		update_ETH_bozo_crackdown = yes
+		set_temp_variable = { ETH_EPLF_change = 5 }
+		update_ETH_EPLF_support = yes
+		ai_chance = { base = 30 }
+	}
+}
 
 ### Isaias Afwerki arrested
 country_event = {
@@ -438,7 +446,6 @@ country_event = {
 	fire_only_once = yes
 	trigger = {
 		tag = ETH
-		NOT = { has_country_flag = ETH_isaias_afwerki_arrested }
 		ETH_eritrea_defeated = yes
 	}
 
@@ -447,6 +454,7 @@ country_event = {
 		log = "[GetDateText]: [This.GetName]: ethiopia.13.a executed"
 		hidden_effect = {
 			ETH = { country_event = { id = ethiopia.11 days = 2 } }
+			news_event = { id = ethiopia_news.8 hours = 6 }
 		}
 	}
 }
@@ -457,9 +465,7 @@ country_event = {
 	title = ethiopia.14.t
 	desc = ethiopia.14.d
 	picture = GFX_court
-
 	is_triggered_only = yes
-
 	fire_only_once = yes
 
 	# DEATH #
@@ -470,7 +476,10 @@ country_event = {
 		update_ETH_bozo_crackdown = yes
 		set_temp_variable = { ETH_propaganda_change = 10 }
 		update_ETH_propaganda_distribution = yes
+		set_temp_variable = { ETH_EPLF_change = 10 }
+		update_ETH_EPLF_support = yes
 	}
+
 	# LIFE IMPRISONMENT #
 	option = {
 		name = ethiopia.14.b
@@ -479,63 +488,86 @@ country_event = {
 		update_ETH_propaganda_distribution = yes
 		set_temp_variable = { ETH_crackdown_change = 2.5 }
 		update_ETH_bozo_crackdown = yes
+		set_temp_variable = { ETH_EPLF_change = 5 }
+		update_ETH_EPLF_support = yes
 	}
 }
 
-# ### Isaias Afwerki trial - democratic - life imprisonment
-# country_event = {
-# 	id = ethiopia.15
-# 	title = ethiopia.15.t
-# 	desc = ethiopia.15.d
-# 	picture = GFX_court
+### Isaias Afwerki trial - democratic - life imprisonment
+country_event = {
+	id = ethiopia.15
+	title = ethiopia.15.t
+	desc = ethiopia.15.d
+	picture = GFX_court
+	is_triggered_only = yes
+	fire_only_once = yes
 
-# 	is_triggered_only = yes
+	option = {
+		name = ethiopia.15.a
+		log = "[GetDateText]: [This.GetName]: ethiopia.15.a executed"
+		add_stability = 0.02
+		set_temp_variable = { ETH_propaganda_change = 5 }
+		update_ETH_propaganda_distribution = yes
+		set_temp_variable = { ETH_crackdown_change = 2.5 }
+		update_ETH_bozo_crackdown = yes
+		set_temp_variable = { ETH_EPLF_change = 2.5 }
+		update_ETH_EPLF_support = yes
+	}
+}
 
-# 	fire_only_once = yes
+### Isaias Afwerki trial - democratic - death sentence
+country_event = {
+	id = ethiopia.16
+	title = ethiopia.16.t
+	desc = ethiopia.16.d
+	picture = GFX_court
+	is_triggered_only = yes
+	fire_only_once = yes
 
-# 	option = {
-# 		name = ethiopia.15.a
-# 		log = "[GetDateText]: [This.GetName]: ethiopia.15.a executed"
-# 	}
-# }
+	option = {
+		name = ethiopia.16.a
+		log = "[GetDateText]: [This.GetName]: ethiopia.16.a executed"
+		set_temp_variable = { ETH_propaganda_change = 7.5 }
+		update_ETH_propaganda_distribution = yes
+		set_temp_variable = { ETH_crackdown_change = 5 }
+		update_ETH_bozo_crackdown = yes
+		set_temp_variable = { ETH_EPLF_change = 7.5 }
+		update_ETH_EPLF_support = yes
+	}
+}
 
-# ### Isaias Afwerki trial - democratic - death sentence
-# country_event = {
-# 	id = ethiopia.16
-# 	title = ethiopia.16.t
-# 	desc = ethiopia.16.d
-# 	picture = GFX_court
+### EPLF attacks police station
+country_event = {
+	id = ethiopia.17
+	title = ethiopia.17.t
+	desc = ethiopia.17.d
+	picture = GFX_ETH_truck
 
-# 	is_triggered_only = yes
+	is_triggered_only = yes
 
-# 	fire_only_once = yes
+	trigger = { has_country_flag = ETH_EPLF_active_FLAG }
 
-# 	option = {
-# 		name = ethiopia.16.a
-# 		log = "[GetDateText]: [This.GetName]: ethiopia.16.a executed"
-# 	}
-# }
+	option = {
+		name = ethiopia.17.a
+		log = "[GetDateText]: [This.GetName]: ethiopia.17.a executed"
+		add_equipment_to_stockpile = { type = infantry_weapons_1 amount = -50 }
+		add_manpower = -30
+		set_temp_variable = { ETH_EPLF_change = 2.5 }
+		update_ETH_EPLF_support = yes
+		ai_chance = { base = 70 }
+	}
 
-### EPLF attackes police station
-#country_event = {
-#	id = ethiopia.17
-#	title = ethiopia.17.t
-#	desc = ethiopia.17.d
-#	picture = GFX_ETH_truck
-#
-#	trigger = {
-#		tag = ETH
-#		has_country_flag = EPLF_formed_again
-#	}
-#
-#	fire_only_once = yes
-#
-#	option = {
-#		name = ethiopia.17.a
-#		log = "[GetDateText]: [This.GetName]: ethiopia.17.a executed"
-#		add_equipment_to_stockpile = { type = infantry_weapons_1 amount = -50 } add_manpower = -30
-#	}
-#}
+	option = {
+		name = ethiopia.17.b
+		log = "[GetDateText]: [This.GetName]: ethiopia.17.b executed"
+		add_stability = -0.02
+		set_temp_variable = { ETH_crackdown_change = 5 }
+		update_ETH_bozo_crackdown = yes
+		set_temp_variable = { ETH_EPLF_change = 5 }
+		update_ETH_EPLF_support = yes
+		ai_chance = { base = 30 }
+	}
+}
 
 ### Zere Yacobe Selassie returns to Ethiopia
 country_event = {
@@ -576,17 +608,13 @@ country_event = {
 	}
 }
 
-# FAMINE #
-country_event = { #Famine!
+# The Great Famine!
+country_event = {
 	id = ethiopia.20
 	title = ethiopia.20.t
 	desc = ethiopia.20.d
 	picture = GFX_eth_famine_strikes
 	trigger = {
-		has_idea = ETH_looming_famine
-		has_stability < 0.55
-		date > 2000.2.1
-		date < 2002.12.31
 		NOT = { has_country_flag = ETH_2000s_famine }
 	}
 	is_triggered_only = yes
@@ -607,8 +635,8 @@ country_event = { #Famine!
 		name = ethiopia.20.a
 		log = "[GetDateText]: [This.GetName]: ethiopia.20.a executed"
 		swap_ideas = {
-			remove_idea = ETH_looming_famine
-			add_idea = ETH_idea_famine_strikes
+			remove_idea = ETH_looming_famine_idea
+			add_idea = ETH_famine_strikes_idea
 		}
 		set_country_flag = ETH_2000s_famine
 	}
@@ -774,6 +802,8 @@ country_event = {
 		update_ETH_bozo_crackdown = yes
 		set_temp_variable = { ETH_propaganda_change = 7.5 }
 		update_ETH_propaganda_distribution = yes
+		set_temp_variable = { ETH_EPLF_change = 7.5 }
+		update_ETH_EPLF_support = yes
 	}
 	# LIFE IMPRISONMENT #
 	option = {
@@ -783,6 +813,8 @@ country_event = {
 		update_ETH_propaganda_distribution = yes
 		set_temp_variable = { ETH_crackdown_change = 5 }
 		update_ETH_bozo_crackdown = yes
+		set_temp_variable = { ETH_EPLF_change = 2.5 }
+		update_ETH_EPLF_support = yes
 	}
 }
 
@@ -797,6 +829,7 @@ country_event = {
 	fire_only_once = yes
 
 	immediate = {
+		log = "[GetDateText]: [Root.GetName]: event ethiopia.24"
 		hidden_effect = {
 			ERI = {
 				set_cosmetic_tag = ERI_ETH
@@ -827,6 +860,435 @@ country_event = {
 			set_cosmetic_tag = ETH_federation_ct
 			clr_country_flag = dynamic_flag
 		}
+	}
+}
+
+### EPLF makes its move
+country_event = {
+	id = ethiopia.25
+	title = ethiopia.25.t
+	desc = {
+		text = ethiopia.25.d_revolt
+		trigger = { ETH_EPLF_can_revolt = yes }
+	}
+	desc = {
+		text = ethiopia.25.d_breakaway
+		trigger = { ETH_EPLF_can_break_away = yes }
+	}
+	desc = {
+		text = ethiopia.25.d_crushed
+		trigger = {
+			NOT = { ETH_EPLF_can_revolt = yes }
+			NOT = { ETH_EPLF_can_break_away = yes }
+		}
+	}
+	picture = GFX_ETH_ELF
+
+	is_triggered_only = yes
+
+	fire_only_once = yes
+
+	trigger = { has_country_flag = ETH_EPLF_active_FLAG }
+
+	# OPEN REVOLT IN OCCUPIED ERITREA #
+	option = {
+		name = ethiopia.25.a
+		log = "[GetDateText]: [This.GetName]: ethiopia.25.a executed"
+		trigger = { ETH_EPLF_can_revolt = yes }
+		if = {
+			limit = { check_variable = { ETH_EPLF_support > 74 } }
+			start_civil_war = {
+				ideology = nationalist
+				size = 0.3
+				states = all
+				states_filter = { is_core_of = ERI }
+				ETH_EPLF_rebel_setup = yes
+			}
+		}
+		else = {
+			start_civil_war = {
+				ideology = nationalist
+				size = 0.15
+				states = all
+				states_filter = { is_core_of = ERI }
+				ETH_EPLF_rebel_setup = yes
+			}
+		}
+		clr_country_flag = ETH_EPLF_active_FLAG
+		clear_variable = ETH_EPLF_support
+	}
+
+	# THE FEDERATION BREAKS #
+	option = {
+		name = ethiopia.25.b
+		log = "[GetDateText]: [This.GetName]: ethiopia.25.b executed"
+		trigger = { ETH_EPLF_can_break_away = yes }
+		if = {
+			limit = { has_idea = ETH_eritrean_federalisation_underway }
+			remove_ideas = ETH_eritrean_federalisation_underway
+		}
+		ERI = {
+			set_country_flag = ERI_EPLF_coup_FLAG
+			clr_country_flag = ETH_transitional_government_FLAG
+			hidden_effect = {
+				drop_cosmetic_tag = yes
+				clear_variable = dynamic_flag_variant
+				set_country_flag = dynamic_flag
+			}
+			set_temp_variable = { rul_party_temp = 22 }
+			set_temp_variable = { disable_elections = 1 }
+			change_ruling_party_effect = yes
+		}
+		end_puppet = ERI
+		declare_war_on = {
+			target = ERI
+			type = annex_everything
+		}
+		clr_country_flag = ETH_EPLF_active_FLAG
+		clear_variable = ETH_EPLF_support
+	}
+
+	# THE COUP COLLAPSES #
+	option = {
+		name = ethiopia.25.c
+		log = "[GetDateText]: [This.GetName]: ethiopia.25.c executed"
+		trigger = {
+			NOT = { ETH_EPLF_can_revolt = yes }
+			NOT = { ETH_EPLF_can_break_away = yes }
+		}
+		add_stability = 0.05
+		if = {
+			limit = { has_idea = ETH_eritrean_friction }
+			remove_ideas = ETH_eritrean_friction
+		}
+		custom_effect_tooltip = ETH_EPLF_crushed_TT
+		clr_country_flag = ETH_EPLF_active_FLAG
+		clear_variable = ETH_EPLF_support
+	}
+}
+
+
+### MILITARY ASSISTANCE REQUESTS ###
+# Ethiopia requests Chinese military assistance
+country_event = {
+	id = ethiopia.26
+	title = ethiopia.26.t
+	desc = ethiopia.26.d
+	picture = GFX_weapons_arms1
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = CHI
+		FROM = { original_tag = ETH }
+	}
+
+	# FULL ARMS PACKAGE #
+	option = {
+		name = ethiopia.26.a
+		log = "[GetDateText]: [This.GetName]: ethiopia.26.a executed"
+		custom_effect_tooltip = TT_IF_WE_ACCEPT
+		custom_effect_tooltip = ethiopia.26.a_tt
+		send_equipment = {
+			equipment = infantry_weapons_1
+			amount = 1200
+			target = FROM
+		}
+		send_equipment = {
+			equipment = APC_1
+			amount = 100
+			target = FROM
+		}
+		send_equipment = {
+			equipment = util_vehicle_1
+			amount = 150
+			target = FROM
+		}
+		FROM = {
+			set_temp_variable = { treasury_change = -45.00 }
+			modify_treasury_effect = yes
+		}
+		set_temp_variable = { treasury_change = 45.00 }
+		modify_treasury_effect = yes
+		reverse_add_opinion_modifier = { target = FROM modifier = military_aid }
+		hidden_effect = {
+			FROM = { country_event = { id = ethiopia.27 days = 1 } }
+			news_event = { id = ethiopia_news.1 hours = 12 }
+		}
+		ai_chance = {
+			base = 60
+			modifier = {
+				add = 30
+				has_opinion = { target = FROM value > 15 }
+			}
+			modifier = {
+				factor = 2
+				sender_influence_higher_5 = yes
+			}
+			modifier = {
+				factor = 0.25
+				has_opinion = { target = FROM value < 0 }
+			}
+		}
+	}
+
+	# LIMITED SMALL ARMS ONLY #
+	option = {
+		name = ethiopia.26.b
+		log = "[GetDateText]: [This.GetName]: ethiopia.26.b executed"
+		custom_effect_tooltip = TT_IF_WE_ACCEPT
+		custom_effect_tooltip = ethiopia.26.b_tt
+		send_equipment = {
+			equipment = infantry_weapons_1
+			amount = 500
+			target = FROM
+		}
+		FROM = {
+			set_temp_variable = { treasury_change = -12.00 }
+			modify_treasury_effect = yes
+		}
+		set_temp_variable = { treasury_change = 12.00 }
+		modify_treasury_effect = yes
+		reverse_add_opinion_modifier = { target = FROM modifier = military_aid }
+		hidden_effect = {
+			FROM = { country_event = { id = ethiopia.28 days = 1 } }
+			news_event = { id = ethiopia_news.1 hours = 12 }
+		}
+		ai_chance = {
+			base = 35
+			modifier = {
+				factor = 0.25
+				has_opinion = { target = FROM value < 0 }
+			}
+		}
+	}
+
+	# REFUSE #
+	option = {
+		name = ethiopia.26.c
+		log = "[GetDateText]: [This.GetName]: ethiopia.26.c executed"
+		custom_effect_tooltip = TT_IF_WE_DECLINE
+		custom_effect_tooltip = ethiopia.26.c_tt
+		hidden_effect = {
+			FROM = { country_event = { id = ethiopia.29 days = 1 } }
+			news_event = { id = ethiopia_news.9 hours = 12 }
+		}
+		ai_chance = {
+			base = 15
+			modifier = {
+				factor = 2
+				has_opinion = { target = FROM value < 0 }
+			}
+			modifier = {
+				factor = 0
+				has_opinion = { target = FROM value > 25 }
+			}
+		}
+	}
+}
+
+# Addis Ababa receives Beijing's answer
+country_event = {
+	id = ethiopia.27
+	title = ethiopia.27.t
+	desc = ethiopia.27.d
+	picture = GFX_weapons_arms1
+
+	is_triggered_only = yes
+
+	option = {
+		name = ethiopia.27.a
+		log = "[GetDateText]: [This.GetName]: ethiopia.27.a executed"
+		add_political_power = 10
+	}
+}
+
+country_event = {
+	id = ethiopia.28
+	title = ethiopia.28.t
+	desc = ethiopia.28.d
+	picture = GFX_weapons_arms1
+
+	is_triggered_only = yes
+
+	option = {
+		name = ethiopia.28.a
+		log = "[GetDateText]: [This.GetName]: ethiopia.28.a executed"
+		add_political_power = 10
+	}
+}
+
+country_event = {
+	id = ethiopia.29
+	title = ethiopia.29.t
+	desc = ethiopia.29.d
+	picture = GFX_weapons_arms1
+
+	is_triggered_only = yes
+
+	option = {
+		name = ethiopia.29.a
+		log = "[GetDateText]: [This.GetName]: ethiopia.29.a executed"
+		add_opinion_modifier = { target = CHI modifier = military_aid_denied }
+	}
+}
+
+# Ethiopia requests American military assistance
+country_event = {
+	id = ethiopia.30
+	title = ethiopia.30.t
+	desc = ethiopia.30.d
+	picture = GFX_weapons_arms1
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = USA
+		FROM = { original_tag = ETH }
+	}
+
+	# FULL AID PACKAGE #
+	option = {
+		name = ethiopia.30.a
+		log = "[GetDateText]: [This.GetName]: ethiopia.30.a executed"
+		custom_effect_tooltip = TT_IF_WE_ACCEPT
+		custom_effect_tooltip = ethiopia.30.a_tt
+		send_equipment = {
+			equipment = infantry_weapons_2
+			amount = 800
+			target = FROM
+		}
+		send_equipment = {
+			equipment = APC_1
+			amount = 50
+			target = FROM
+		}
+		send_equipment = {
+			equipment = util_vehicle_1
+			amount = 100
+			target = FROM
+		}
+		FROM = {
+			army_experience = 15
+			air_experience = 5
+		}
+		reverse_add_opinion_modifier = { target = FROM modifier = military_aid }
+		hidden_effect = {
+			FROM = { country_event = { id = ethiopia.31 days = 1 } }
+			news_event = { id = ethiopia_news.2 hours = 12 }
+		}
+		ai_chance = {
+			base = 50
+			modifier = {
+				add = 30
+				has_opinion = { target = FROM value > 15 }
+			}
+			modifier = {
+				factor = 2
+				sender_influence_higher_5 = yes
+			}
+			modifier = {
+				factor = 0.25
+				has_opinion = { target = FROM value < 0 }
+			}
+		}
+	}
+
+	# REDUCED AID PACKAGE #
+	option = {
+		name = ethiopia.30.b
+		log = "[GetDateText]: [This.GetName]: ethiopia.30.b executed"
+		custom_effect_tooltip = TT_IF_WE_ACCEPT
+		custom_effect_tooltip = ethiopia.30.b_tt
+		send_equipment = {
+			equipment = infantry_weapons_1
+			amount = 400
+			target = FROM
+		}
+		FROM = {
+			army_experience = 10
+		}
+		reverse_add_opinion_modifier = { target = FROM modifier = military_aid }
+		hidden_effect = {
+			FROM = { country_event = { id = ethiopia.32 days = 1 } }
+			news_event = { id = ethiopia_news.2 hours = 12 }
+		}
+		ai_chance = {
+			base = 45
+			modifier = {
+				factor = 0.25
+				has_opinion = { target = FROM value < 0 }
+			}
+		}
+	}
+
+	# REFUSE #
+	option = {
+		name = ethiopia.30.c
+		log = "[GetDateText]: [This.GetName]: ethiopia.30.c executed"
+		custom_effect_tooltip = TT_IF_WE_DECLINE
+		custom_effect_tooltip = ethiopia.30.c_tt
+		hidden_effect = {
+			FROM = { country_event = { id = ethiopia.33 days = 1 } }
+			news_event = { id = ethiopia_news.10 hours = 12 }
+		}
+		ai_chance = {
+			base = 15
+			modifier = {
+				factor = 2
+				has_opinion = { target = FROM value < 0 }
+			}
+			modifier = {
+				factor = 0
+				has_opinion = { target = FROM value > 25 }
+			}
+		}
+	}
+}
+
+# Addis Ababa receives Washington's answer
+country_event = {
+	id = ethiopia.31
+	title = ethiopia.31.t
+	desc = ethiopia.31.d
+	picture = GFX_weapons_arms1
+
+	is_triggered_only = yes
+
+	option = {
+		name = ethiopia.31.a
+		log = "[GetDateText]: [This.GetName]: ethiopia.31.a executed"
+		add_political_power = 10
+	}
+}
+
+country_event = {
+	id = ethiopia.32
+	title = ethiopia.32.t
+	desc = ethiopia.32.d
+	picture = GFX_weapons_arms1
+
+	is_triggered_only = yes
+
+	option = {
+		name = ethiopia.32.a
+		log = "[GetDateText]: [This.GetName]: ethiopia.32.a executed"
+		add_political_power = 10
+	}
+}
+
+country_event = {
+	id = ethiopia.33
+	title = ethiopia.33.t
+	desc = ethiopia.33.d
+	picture = GFX_weapons_arms1
+
+	is_triggered_only = yes
+
+	option = {
+		name = ethiopia.33.a
+		log = "[GetDateText]: [This.GetName]: ethiopia.33.a executed"
+		add_opinion_modifier = { target = USA modifier = military_aid_denied }
 	}
 }
 
@@ -937,18 +1399,142 @@ news_event = {
 	}
 }
 
-# ERITREAN ANNEXATION #
-#	news_event = {
-#		id = ethiopia_news.8
-#		title = ethiopia_news.8.t
-#		desc = ethiopia_news.8.d
-#		picture = GFX_news_ethiopian_military
-#
-#		major = yes
-#		is_triggered_only = yes
-#
-#		option = {
-#			name = ethiopia_news.8.a
-#			log = "[GetDateText]: [This.GetName]: ethiopia_news.8.a executed"
-#		}
-#	}
+	# ERITREAN ANNEXATION #
+	news_event = {
+		id = ethiopia_news.8
+		title = ethiopia_news.8.t
+		desc = ethiopia_news.8.d
+		picture = GFX_news_ethiopian_military
+
+		major = yes
+		is_triggered_only = yes
+
+		option = {
+			name = ethiopia_news.8.a
+		}
+	}
+
+	#Beijing refuses Ethiopia's arms request
+	news_event = {
+		id = ethiopia_news.9
+		title = ethiopia_news.9.t
+		desc = ethiopia_news.9.d
+		picture = GFX_news_ethiopian_military
+
+		major = yes
+		is_triggered_only = yes
+
+		option = {
+			name = ethiopia_news.9.a
+		}
+	}
+
+	#Washington refuses Ethiopia's aid request
+	news_event = {
+		id = ethiopia_news.10
+		title = ethiopia_news.10.t
+		desc = ethiopia_news.10.d
+		picture = GFX_news_ethiopian_military
+
+		major = yes
+		is_triggered_only = yes
+
+		option = {
+			name = ethiopia_news.10.a
+		}
+	}
+
+# Economic Events
+## The Lifan Company Deal
+country_event = {
+	id = ethiopia_economy.1
+	title = ethiopia_economy.1.t
+	desc = ethiopia_economy.1.d
+	picture = GFX_news_ethiopian_military # TODO: Replace with an image here
+	is_triggered_only = yes
+
+	# Accept the Deal
+	option = {
+		name = ethiopia_economy.1.a
+		log = "[GetDateText]: [This.GetName]: ethiopia_economy.1.a executed"
+		ETH = {
+			set_temp_variable = { percent_change = 2 }
+			set_temp_variable = { tag_index = CHI.id }
+			change_influence_percentage = yes
+			add_popularity = { ideology = communism popularity = 0.05 }
+			recalculate_party = yes
+			set_temp_variable = { skip_payment = 1 }
+			one_random_industrial_complex = yes
+		}
+		set_temp_variable = { treasury_change = -5.00 }
+		modify_treasury_effect = yes
+		set_temp_variable = { int_investment_change = 7.50 }
+		modify_international_investment_effect = yes
+		newline = yes
+		FROM = {
+			country_event = { id = ethiopia_economy.2 days = 3 }
+		}
+	}
+
+	# Reject the Deal
+	option = {
+		name = ethiopia_economy.1.b
+		log = "[GetDateText]: [This.GetName]: ethiopia_economy.1.b executed"
+		add_opinion_modifier = { target = ETH modifier = ETH_rejected_lifan_deal }
+		reverse_add_opinion_modifier = { target = ETH modifier = ETH_rejected_lifan_deal }
+
+		newline = yes
+		FROM = {
+			country_event = { id = ethiopia_economy.3 days = 3 }
+		}
+	}
+}
+
+## [FROM.GetNameWithFlag] Accepts the Lifan Deal
+country_event = {
+	id = ethiopia_economy.2
+	title = ethiopia_economy.2.t
+	desc = ethiopia_economy.2.d
+	picture = GFX_news_ethiopian_military # TODO: Replace with an image here
+	is_triggered_only = yes
+
+	# Accept the Deal
+	option = {
+		name = ethiopia_economy.1.a
+		log = "[GetDateText]: [This.GetName]: ethiopia_economy.1.a executed"
+		effect_tooltip = {
+			set_temp_variable = { percent_change = 2 }
+			set_temp_variable = { tag_index = CHI.id }
+			change_influence_percentage = yes
+			add_popularity = { ideology = communism popularity = 0.05 }
+			recalculate_party = yes
+			set_temp_variable = { skip_payment = 1 }
+			one_random_industrial_complex = yes
+			CHI = {
+				set_temp_variable = { treasury_change = -5.00 }
+				modify_treasury_effect = yes
+				set_temp_variable = { int_investment_change = 7.50 }
+				modify_international_investment_effect = yes
+			}
+		}
+	}
+}
+
+## [FROM.GetNameWithFlag] Rejects the Lifan Deal
+country_event = {
+	id = ethiopia_economy.3
+	title = ethiopia_economy.3.t
+	desc = ethiopia_economy.3.d
+	picture = GFX_news_ethiopian_military # TODO: Replace with an image here
+	is_triggered_only = yes
+
+	# Accept the Deal
+	option = {
+		name = ethiopia_economy.3.a
+		log = "[GetDateText]: [This.GetName]: ethiopia_economy.3.a executed"
+		effect_tooltip = {
+			add_opinion_modifier = { target = CHI modifier = ETH_rejected_lifan_deal }
+			reverse_add_opinion_modifier = { target = CHI modifier = ETH_rejected_lifan_deal }
+		}
+	}
+}

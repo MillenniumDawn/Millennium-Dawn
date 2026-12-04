@@ -1,5 +1,22 @@
 
 # Author(s): Angriest Bird, and Captain Dread
+
+# TODO List:
+# 1. Add a way for nation's to refuse to join the African Union -- This includes a way for them to ask to join back to the African Union
+# 2. Actually work through the economic tree (come on bird)
+# 3. Review for political improvements we can make to the political parties for Ethiopia
+# 4. Improve the AI handling of the ETH mechanics
+# 5. Add literacy / other work based information for this here in the content
+# 6. Properly unhide the Ethiopian content for Eritrea on game start so player's can review this content prior
+# 6a. Implement additional AI for the Ethiopia-Eritrean content so we can see more content here and more varied responses based on the system as it stands
+# 7. Add the following micro-mechanics:
+# 7a. The "Great Ethiopian Mega-Infrastructure Projects" -- This is about the railways and other confirmed infrastructure improvements
+# 7b. The "Looming Famine" -- Rewrite this so there's something we can do there for this about the looming famine if they don't take the coastal cities
+# 7c. The regional development mechanics for additional content such as resources
+# 7d. Include decisions for their various hydroelectric dams such as the one that nearly caused a war with Egypt + Sudan
+# 8. Find historical content for events and other misc events that can be used in here for the system as the exist
+# 9. Design a new political tree for Ethiopia after the above is complete so we can see additional variety.
+# 9a. Will require a new factionalism mechanic in the focus tree where you have dominant factions of the coalition and these can rotate based on the Ethnic Federalism
 focus_tree = {
 	id = ethiopia_focus
 	country = {
@@ -7,10 +24,11 @@ focus_tree = {
 		modifier = { original_tag = ETH add = 20 }
 	}
 
-	continuous_focus_position = { x = 525 y = 850 }
+	continuous_focus_position = { x = 3525 y = 850 }
 
 	shared_focus = AFRICAN_UNION_shared_focus
 
+	# Focus Shortcuts
 	shortcut = {
 		name = ETH_invite_foreign_investors
 		target = ETH_invite_foreign_investors
@@ -31,20 +49,1393 @@ focus_tree = {
 		target = ETH_the_future_of_ethiopia
 		scroll_wheel_factor = 0.80
 	}
+	shortcut = {
+		name = ETH_economy_transition
+		target = ETH_economy_transition
+		scroll_wheel_factor = 0.80
+	}
+
+	#Economy Branch (left of main tree)
+	focus = {
+		id = ETH_economy_transition
+		icon = GFX_focus_generic_develop_ethiopia
+
+		x = 18
+		y = 0
+
+		cost = 6.8
+
+		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_ECONOMY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_economy_transition"
+			increase_economic_growth = yes
+		}
+
+		ai_will_do = { base = 10 }
+	}
+
+	focus = {
+		id = ETH_the_tribes
+		icon = GFX_focus_ETH_unite_the_afar
+
+		x = -5
+		y = 0
+		relative_position_id = ETH_economy_transition
+
+		cost = 5.6
+
+		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_INTERNAL_FACTION }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_the_tribes"
+			set_temp_variable = { temp_opinion = 5 }
+			change_farmers_opinion = yes
+			change_landowners_opinion = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = {
+				add = 5
+				check_variable = { farmers_opinion < 65 }
+			}
+			modifier = {
+				add = 5
+				has_idea = ETH_looming_famine_idea
+			}
+		}
+	}
+
+	focus = {
+		id = ETH_the_cities
+		icon = GFX_focus_ETH_organization_of_african_unity
+
+		x = 7
+		y = 0
+		relative_position_id = ETH_economy_transition
+
+		cost = 5.6
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_the_cities"
+			set_temp_variable = { temp_opinion = 5 }
+			change_oligarchs_opinion = yes
+			change_industrial_conglomerates_opinion = yes
+			set_temp_variable = { temp_opinion = 3 }
+			change_international_bankers_opinion = yes
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_the_dwindling_food_supply
+		icon = agriculture
+
+		x = -5
+		y = 1
+		relative_position_id = ETH_the_tribes
+
+		prerequisite = { focus = ETH_the_tribes }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_MANPOWER FOCUS_FILTER_INTERNAL_FACTION }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_the_dwindling_food_supply"
+			set_temp_variable = { temp_opinion = 5 }
+			change_farmers_opinion = yes
+			newline = yes
+			if = { limit = { has_idea = farmers }
+				custom_effect_tooltip = if_farmers_opinion_at_least_happy_tt
+				effect_tooltip = {
+					set_temp_variable = { skip_payment = 1 }
+					one_random_agriculture_district = yes
+				}
+				hidden_effect = {
+					if = {
+						limit = { check_variable = { farmers_opinion > 64.999 } }
+						set_temp_variable = { skip_payment = 1 }
+						one_random_agriculture_district = yes
+					}
+				}
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = {
+				add = 5
+				has_idea = ETH_looming_famine_idea
+			}
+			modifier = {
+				add = 5
+				check_variable = { farmers_opinion < 65 }
+			}
+			modifier = {
+				add = 5
+				check_variable = { farmers_opinion > 64.999 }
+			}
+		}
+	}
+
+	focus = {
+		id = ETH_sharecropper_dividends
+		icon = agriculture
+
+		x = -2
+		y = 1
+		relative_position_id = ETH_the_tribes
+
+		prerequisite = { focus = ETH_the_tribes }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_MANPOWER }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_sharecropper_dividends"
+			set_temp_variable = { temp_opinion = 5 }
+			change_farmers_opinion = yes
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_the_valleys
+		icon = agriculture
+
+		x = 0
+		y = 1
+		relative_position_id = ETH_the_tribes
+
+		prerequisite = { focus = ETH_the_tribes }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_MANPOWER }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_the_valleys"
+			set_temp_variable = { temp_opinion = 5 }
+			change_farmers_opinion = yes
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_the_forests
+		icon = lumber_industry
+
+		x = -2
+		y = 1
+		relative_position_id = ETH_economy_transition
+
+		prerequisite = { focus = ETH_economy_transition }
+		prerequisite = { focus = ETH_the_tribes }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_the_forests"
+			add_ideas = ETH_idea_lumber_industry
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_the_mounting_debt
+		icon = better_money_on_fire
+
+		x = 0
+		y = 1
+		relative_position_id = ETH_economy_transition
+
+		prerequisite = { focus = ETH_economy_transition }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_EXPENDITURE }
+
+		available = {
+			gdp_debt_ratio_higher_30 = yes
+		}
+		bypass = {
+			gdp_debt_ratio_lower_30 = yes
+		}
+
+		ai_will_do = {
+			base = 1
+		}
+	}
+
+	focus = {
+		id = ETH_the_mountains
+		icon = GFX_focus_ETH_invest_in_the_north
+
+		x = 3
+		y = 1
+		relative_position_id = ETH_economy_transition
+
+		prerequisite = { focus = ETH_economy_transition }
+		prerequisite = { focus = ETH_the_cities }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_the_mountains"
+			add_ideas = ETH_idea_mining_investments
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_the_hills
+		icon = brick_laying
+
+		x = -1
+		y = 1
+		relative_position_id = ETH_the_cities
+
+		prerequisite = { focus = ETH_the_cities }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_the_hills"
+			add_ideas = ETH_idea_hill_quarries
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_the_financial_sector
+		icon = GFX_focus_ETH_the_state_bank_of_ethiopia
+
+		x = 6
+		y = 1
+		relative_position_id = ETH_the_cities
+
+		prerequisite = {
+			focus = ETH_the_cities
+			focus = ETH_invite_foreign_investors
+		}
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_ECONOMY }
+
+		available = {
+			NOT = { has_war_with = ERI }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_the_financial_sector"
+			set_temp_variable = { temp_opinion = 5 }
+			change_international_bankers_opinion = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = {
+				add = 5
+				check_variable = { international_bankers_opinion < 50 }
+			}
+		}
+	}
+
+	focus = {
+		id = ETH_the_energy_sector
+		icon = central_planned_economy
+
+		x = 2
+		y = 1
+		relative_position_id = ETH_the_cities
+
+		prerequisite = { focus = ETH_the_cities }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_the_energy_sector"
+			add_ideas = ETH_idea_energy_sector
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = {
+				add = 3
+				has_an_energy_deficit = yes
+			}
+		}
+	}
+
+	focus = {
+		id = ETH_cash_crops
+		icon = cash_grap
+
+		x = -3
+		y = 2
+		relative_position_id = ETH_the_tribes
+
+		prerequisite = { focus = ETH_the_tribes }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_cash_crops"
+			set_temp_variable = { crop_type = 1 }
+			set_temp_variable = { price_change = 2 }
+			AGRI_price_change_effect = yes
+		}
+
+		ai_will_do = {
+			base = 1
+		}
+	}
+
+	focus = {
+		id = ETH_establish_trans_nation_airways
+		icon = ethiopia_airline
+
+		x = 4
+		y = 2
+		relative_position_id = ETH_the_cities
+
+		prerequisite = { focus = ETH_the_cities }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_establish_trans_nation_airways"
+			add_ideas = ETH_aircraft_investments
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = {
+				add = 5
+				has_completed_focus = ETH_study_foreign_aircraft_designs
+			}
+		}
+	}
+
+	focus = {
+		id = ETH_expanded_granaries
+		icon = farms_red_barn
+
+		x = 0
+		y = 1
+		relative_position_id = ETH_the_dwindling_food_supply
+
+		prerequisite = { focus = ETH_the_dwindling_food_supply }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_MANPOWER }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_expanded_granaries"
+			add_ideas = agricultural_investments
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = {
+				add = 5
+				has_idea = ETH_looming_famine_idea
+			}
+			modifier = {
+				add = 5
+				check_variable = { farmers_opinion < 65 }
+			}
+		}
+	}
+
+	focus = {
+		id = ETH_the_staple_crops
+		icon = focus_generic_modernize_agriculture_2
+
+		x = 0
+		y = 2
+		relative_position_id = ETH_sharecropper_dividends
+
+		prerequisite = { focus = ETH_sharecropper_dividends }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_MANPOWER }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_the_staple_crops"
+			one_random_factory_energy_check = yes
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_fund_ethio_agri_ceft
+		icon = anarchist_economy
+
+		x = 0
+		y = 1
+		relative_position_id = ETH_the_valleys
+
+		prerequisite = { focus = ETH_the_valleys }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_MANPOWER }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_fund_ethio_agri_ceft"
+			add_ideas = ETH_agricultural_investments
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_agro_industrial_expansionism
+		icon = industry_civilian
+
+		x = -1
+		y = 1
+		relative_position_id = ETH_the_forests
+
+		prerequisite = { focus = ETH_the_forests }
+		prerequisite = { focus = ETH_the_valleys }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_agro_industrial_expansionism"
+			one_random_factory_energy_check = yes
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_the_lumber_industries
+		icon = Logging_sheep
+
+		x = 1
+		y = 1
+		relative_position_id = ETH_the_forests
+
+		prerequisite = { focus = ETH_the_forests }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_the_lumber_industries"
+			one_random_factory_energy_check = yes
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_hipc_debt_refactoring
+		icon = coins
+
+		x = 0
+		y = 2
+		relative_position_id = ETH_the_mounting_debt
+
+		prerequisite = { focus = ETH_the_mounting_debt }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_EXPENDITURE }
+
+		available = {
+			gdp_debt_ratio_higher_30 = yes
+		}
+		bypass = {
+			gdp_debt_ratio_lower_30 = yes
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_hipc_debt_refactoring"
+			set_temp_variable = { debt_change = -15 }
+			modify_debt_effect = yes
+			set_temp_variable = { treasury_change = 50 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_midroc_national_investments
+		icon = industry_civilian
+
+		x = -1
+		y = 1
+		relative_position_id = ETH_the_mountains
+
+		prerequisite = { focus = ETH_the_mountains }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_midroc_national_investments"
+			one_random_factory_energy_check = yes
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_ethio_engineering_group
+		icon = industry_civilian
+
+		x = 1
+		y = 1
+		relative_position_id = ETH_the_mountains
+
+		prerequisite = { focus = ETH_the_mountains }
+		prerequisite = { focus = ETH_the_hills }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_ethio_engineering_group"
+			one_random_factory_energy_check = yes
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_messbo_cement
+		icon = construction
+
+		x = 0
+		y = 1
+		relative_position_id = ETH_the_hills
+
+		prerequisite = { focus = ETH_the_hills }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
+		available = {
+			231 = { is_owned_and_controlled_by = ROOT }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_messbo_cement"
+			set_temp_variable = { treasury_change = -10 }
+			modify_treasury_effect = yes
+			add_ideas = ETH_idea_messebo
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_cooperative_bank_of_oromia
+		icon = GFX_focus_ETH_the_state_bank_of_ethiopia
+
+		x = 0
+		y = 1
+		relative_position_id = ETH_the_financial_sector
+
+		prerequisite = { focus = ETH_the_financial_sector }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_ECONOMY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_cooperative_bank_of_oromia"
+			set_temp_variable = { temp_opinion = 5 }
+			change_international_bankers_opinion = yes
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_modernize_ailing_power_plants
+		icon = construction
+
+		x = -1
+		y = 1
+		relative_position_id = ETH_the_energy_sector
+
+		prerequisite = { focus = ETH_the_energy_sector }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_modernize_ailing_power_plants"
+			one_random_factory_energy_check = yes
+			if = {
+				limit = { has_idea = fossil_fuel_industry }
+				newline = yes
+				set_temp_variable = { temp_opinion = 3 }
+				change_international_bankers_opinion = yes
+			}
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_replace_failing_powerlines
+		icon = construction
+
+		x = 1
+		y = 2
+		relative_position_id = ETH_the_energy_sector
+
+		prerequisite = { focus = ETH_the_energy_sector }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_replace_failing_powerlines"
+			set_temp_variable = { treasury_change = -5 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { has_idea = fossil_fuel_industry }
+				newline = yes
+				set_temp_variable = { temp_opinion = 3 }
+				change_international_bankers_opinion = yes
+			}
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_the_khat_export
+		icon = coins
+
+		x = 0
+		y = 2
+		relative_position_id = ETH_cash_crops
+
+		prerequisite = { focus = ETH_cash_crops }
+		prerequisite = {
+			focus = ETH_the_safe_harbor
+			focus = ETH_an_unusual_deal
+		}
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
+		available = {
+			NOT = { has_idea = ETH_looming_famine_idea }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_the_khat_export"
+			set_temp_variable = { treasury_change = 5 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_sky_bus_transport_system_investiture
+		icon = ethiopia_airline
+
+		x = 0
+		y = 2
+		relative_position_id = ETH_establish_trans_nation_airways
+
+		prerequisite = { focus = ETH_establish_trans_nation_airways }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_sky_bus_transport_system_investiture"
+			one_random_factory_energy_check = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = {
+				add = 5
+				has_completed_focus = ETH_study_foreign_aircraft_designs
+			}
+		}
+	}
+
+	focus = {
+		id = ETH_the_safe_harbor
+		icon = defense
+
+		x = -1
+		y = 1
+		relative_position_id = ETH_expanded_granaries
+
+		prerequisite = { focus = ETH_expanded_granaries }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_POLITICAL }
+
+		available = {
+			country_exists = DJI
+			NOT = { has_war_with = DJI }
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = {
+				add = 5
+				has_idea = ETH_looming_famine_idea
+			}
+		}
+	}
+
+	focus = {
+		id = ETH_an_unusual_deal
+		icon = better_money_on_fire
+
+		x = 1
+		y = 1
+		relative_position_id = ETH_expanded_granaries
+
+		prerequisite = { focus = ETH_expanded_granaries }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY }
+
+		available = {
+			country_exists = SML
+			NOT = { has_war_with = SML }
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = {
+				add = 5
+				has_idea = ETH_looming_famine_idea
+			}
+		}
+	}
+
+	focus = {
+		id = ETH_the_fields_of_cotton
+		icon = Generic_Cotton_Farming
+
+		x = 0
+		y = 2
+		relative_position_id = ETH_the_staple_crops
+
+		prerequisite = { focus = ETH_the_staple_crops }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_the_fields_of_cotton"
+			set_temp_variable = { treasury_change = -5 }
+			modify_treasury_effect = yes
+			one_random_factory_energy_check = yes
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_expand_our_markets
+		icon = trade_with_europe
+
+		x = -1
+		y = 1
+		relative_position_id = ETH_the_lumber_industries
+
+		prerequisite = { focus = ETH_the_lumber_industries }
+		prerequisite = { focus = ETH_fund_ethio_agri_ceft }
+		prerequisite = { focus = ETH_agro_industrial_expansionism }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_expand_our_markets"
+			add_political_power = 25
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_international_debt_solutions
+		icon = GFX_focus_ETH_the_state_bank_of_ethiopia
+
+		x = 0
+		y = 1
+		relative_position_id = ETH_hipc_debt_refactoring
+
+		prerequisite = { focus = ETH_hipc_debt_refactoring }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_EXPENDITURE }
+
+		available = {
+			gdp_debt_ratio_higher_30 = yes
+		}
+		bypass = {
+			gdp_debt_ratio_lower_30 = yes
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_international_debt_solutions"
+			set_temp_variable = { percent_change = 2 }
+			set_temp_variable = { tag_index = USA.id }
+			change_influence_percentage = yes
+			set_temp_variable = { tag_index = CHI.id }
+			change_influence_percentage = yes
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_the_earths_charm
+		icon = brick_laying
+
+		x = 0
+		y = 1
+		relative_position_id = ETH_midroc_national_investments
+
+		prerequisite = { focus = ETH_midroc_national_investments }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_the_earths_charm"
+			set_temp_variable = { treasury_change = -10 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_industralize_addis_aba
+		icon = industry_civilian
+
+		x = 2
+		y = 1
+		relative_position_id = ETH_midroc_national_investments
+
+		prerequisite = { focus = ETH_midroc_national_investments }
+		prerequisite = { focus = ETH_ethio_engineering_group }
+		prerequisite = { focus = ETH_messbo_cement }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_industralize_addis_aba"
+			one_random_factory_energy_check = yes
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_the_tantalum_mines
+		icon = brick_laying
+
+		x = 0
+		y = 1
+		relative_position_id = ETH_messbo_cement
+
+		prerequisite = { focus = ETH_messbo_cement }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_the_tantalum_mines"
+			set_temp_variable = { treasury_change = -10 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_a_new_african_exchange
+		icon = african_investment
+
+		x = 0
+		y = 1
+		relative_position_id = ETH_cooperative_bank_of_oromia
+
+		prerequisite = { focus = ETH_cooperative_bank_of_oromia }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_ECONOMY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_a_new_african_exchange"
+			set_temp_variable = { temp_opinion = 5 }
+			change_international_bankers_opinion = yes
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_monopolize_our_hydro_resources
+		icon = construction
+
+		x = 0
+		y = 1
+		relative_position_id = ETH_modernize_ailing_power_plants
+
+		prerequisite = { focus = ETH_modernize_ailing_power_plants }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_monopolize_our_hydro_resources"
+			set_temp_variable = { treasury_change = -10 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_bio_diesel_powerplants
+		icon = oil
+
+		x = 0
+		y = 2
+		relative_position_id = ETH_replace_failing_powerlines
+
+		prerequisite = { focus = ETH_replace_failing_powerlines }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_bio_diesel_powerplants"
+			one_random_factory_energy_check = yes
+			if = {
+				limit = { has_idea = farmers }
+				newline = yes
+				set_temp_variable = { temp_opinion = 3 }
+				change_farmers_opinion = yes
+			}
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_the_oilseed_industry
+		icon = oil
+
+		x = 0
+		y = 2
+		relative_position_id = ETH_the_khat_export
+
+		prerequisite = { focus = ETH_the_khat_export }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_the_oilseed_industry"
+			one_random_factory_energy_check = yes
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_fund_the_ethiopian_airlines
+		icon = ethiopia_airline
+
+		x = 0
+		y = 2
+		relative_position_id = ETH_sky_bus_transport_system_investiture
+
+		prerequisite = { focus = ETH_sky_bus_transport_system_investiture }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_fund_the_ethiopian_airlines"
+			set_temp_variable = { treasury_change = -5 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = {
+				add = 5
+				has_completed_focus = ETH_study_foreign_aircraft_designs
+			}
+		}
+	}
+
+	focus = {
+		id = ETH_fund_marathon_motors
+		icon = ethiopia_maraton_motors
+
+		x = 0
+		y = 1
+		relative_position_id = ETH_expand_our_markets
+
+		prerequisite = { focus = ETH_expand_our_markets }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_fund_marathon_motors"
+			one_random_industrial_complex = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = {
+				add = 5
+				num_of_civilian_factories < 25
+			}
+			modifier = {
+				factor = 0.25
+				has_an_energy_deficit = yes
+			}
+		}
+	}
+
+	focus = {
+		id = ETH_the_next_stage
+		icon = centralization_question
+
+		x = 0
+		y = 1
+		relative_position_id = ETH_international_debt_solutions
+
+		prerequisite = { focus = ETH_international_debt_solutions }
+		prerequisite = { focus = ETH_industralize_addis_aba }
+		prerequisite = { focus = ETH_expand_our_markets }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_the_next_stage"
+			one_random_factory_energy_check = yes
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_the_crumbling_infrastructure
+		icon = construction
+
+		x = 0
+		y = 1
+		relative_position_id = ETH_industralize_addis_aba
+
+		prerequisite = { focus = ETH_industralize_addis_aba }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_the_crumbling_infrastructure"
+			remove_ideas = ETH_crumbling_infrastructure
+			one_random_infrastructure = yes
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_emphasize_our_renewables
+		icon = industry_civilian
+
+		x = 0
+		y = 1
+		relative_position_id = ETH_monopolize_our_hydro_resources
+
+		prerequisite = { focus = ETH_monopolize_our_hydro_resources }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_emphasize_our_renewables"
+			add_ideas = ETH_idea_renewable_energy
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_seek_foreign_investors
+		icon = GFX_focus_generic_develop_ethiopia
+
+		x = 0
+		y = 1
+		relative_position_id = ETH_the_next_stage
+
+		prerequisite = { focus = ETH_the_next_stage }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_seek_foreign_investors"
+			set_temp_variable = { percent_change = 2 }
+			set_temp_variable = { tag_index = USA.id }
+			change_influence_percentage = yes
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_the_lackluster_roads
+		icon = construction
+
+		x = -1
+		y = 2
+		relative_position_id = ETH_the_crumbling_infrastructure
+
+		prerequisite = { focus = ETH_the_crumbling_infrastructure }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_the_lackluster_roads"
+			one_random_infrastructure = yes
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_the_addis_aba_light_rail
+		icon = GFX_focus_ETH_boarding_the_train
+
+		x = 0
+		y = 1
+		relative_position_id = ETH_the_crumbling_infrastructure
+
+		prerequisite = { focus = ETH_the_crumbling_infrastructure }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_the_addis_aba_light_rail"
+			one_random_infrastructure = yes
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_the_awash_weldiya_railway
+		icon = GFX_focus_ETH_boarding_the_train
+
+		x = 2
+		y = 1
+		relative_position_id = ETH_the_crumbling_infrastructure
+
+		prerequisite = { focus = ETH_the_crumbling_infrastructure }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_the_awash_weldiya_railway"
+			unlock_decision_category_tooltip = ETH_mega_infrastructure_category
+			unlock_decision_tooltip = ETH_awash_weldiya_railway
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_the_weldiya_mekelle_railway
+		icon = GFX_focus_ETH_boarding_the_train
+
+		x = 2
+		y = 1
+		relative_position_id = ETH_the_addis_aba_light_rail
+
+		prerequisite = { focus = ETH_the_addis_aba_light_rail }
+		prerequisite = { focus = ETH_the_awash_weldiya_railway }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_the_weldiya_mekelle_railway"
+			unlock_decision_tooltip = ETH_weldiya_mekelle_railway
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_agro_industrial_investments
+		icon = industry_civilian
+
+		x = -2
+		y = 1
+		relative_position_id = ETH_seek_foreign_investors
+
+		prerequisite = { focus = ETH_seek_foreign_investors }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_agro_industrial_investments"
+			one_random_factory_energy_check = yes
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_mining_company_acquisitions
+		icon = brick_laying
+
+		x = 0
+		y = 1
+		relative_position_id = ETH_seek_foreign_investors
+
+		prerequisite = { focus = ETH_seek_foreign_investors }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_mining_company_acquisitions"
+			set_temp_variable = { treasury_change = -10 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = ETH_industrial_revitalization_deals
+		icon = industry_civilian
+
+		x = 2
+		y = 1
+		relative_position_id = ETH_seek_foreign_investors
+
+		prerequisite = { focus = ETH_seek_foreign_investors }
+
+		cost = 8
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_industrial_revitalization_deals"
+			one_random_factory_energy_check = yes
+		}
+
+		ai_will_do = { base = 1 }
+	}
 
 	#Invite Foreign Investors Branch
 	focus = {
 		id = ETH_invite_foreign_investors
 		icon = GFX_focus_generic_develop_ethiopia
 
-		x = 2
+		x = 33
 		y = 0
 
 		cost = 8.6
 
 		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS FOCUS_FILTER_INDUSTRY }
 
-		available = { NOT = { has_war_with = ERI } }
+		available = {
+			is_subject = no
+			NOT = { has_war_with = ERI }
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus ETH_invite_foreign_investors"
@@ -57,7 +1448,7 @@ focus_tree = {
 			change_influence_percentage = yes
 			set_temp_variable = { tag_index = RAJ.id }
 			change_influence_percentage = yes
-			#States
+			newline = yes
 			set_temp_variable = { treasury_change = -12.50 }
 			modify_treasury_effect = yes
 			capital_scope = {
@@ -73,6 +1464,9 @@ focus_tree = {
 				}
 				add_extra_state_shared_building_slots = 1
 			}
+			newline = yes
+			set_temp_variable = { temp_opinion = 3 }
+			change_international_bankers_opinion = yes
 		}
 
 		ai_will_do = {
@@ -104,7 +1498,7 @@ focus_tree = {
 		id = ETH_invite_coca_cola
 		icon = ethiopia_coca_cola
 
-		x = -2
+		x = 0
 		y = 1
 		relative_position_id = ETH_invite_foreign_investors
 
@@ -170,8 +1564,8 @@ focus_tree = {
 		id = ETH_invite_karuturi_global
 		icon = ethiopia_karuturi_global
 
-		x = 0
-		y = 1
+		x = 1
+		y = 2
 		relative_position_id = ETH_invite_foreign_investors
 
 		cost = 10
@@ -233,7 +1627,7 @@ focus_tree = {
 	}
 
 	focus = {
-		id = ETH_invite_lifan_industry
+		id = ETH_the_lifan_industrial_deal
 		icon = ethiopia_lifan
 
 		x = 2
@@ -247,11 +1641,13 @@ focus_tree = {
 		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_POLITICAL }
 
 		available = {
+			country_exists = CHI
+			NOT = { has_war_with = ERI }
+			NOT = { has_war_with = CHI }
 			OR = {
 				is_subject = no
 				is_subject_of = CHI
 			}
-			NOT = { has_war_with = CHI }
 		}
 
 		bypass = {
@@ -261,16 +1657,32 @@ focus_tree = {
 			}
 		}
 
-		cancel = { has_war_with = CHI }
-
 		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus ETH_invite_lifan_industry"
-			set_temp_variable = { percent_change = 2 }
-			set_temp_variable = { tag_index = CHI.id }
-			change_influence_percentage = yes
-			add_popularity = { ideology = communism popularity = 0.05 }
-			recalculate_party = yes
-			one_random_factory_energy_check = yes
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_the_lifan_industrial_deal"
+			CHI = { country_event = { id = ethiopia_economy.1 days = 2 } }
+			newline = yes
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = {
+				set_temp_variable = { percent_change = 2 }
+				set_temp_variable = { tag_index = CHI.id }
+				change_influence_percentage = yes
+				add_popularity = { ideology = communism popularity = 0.05 }
+				recalculate_party = yes
+				set_temp_variable = { skip_payment = 1 }
+				one_random_industrial_complex = yes
+				CHI = {
+					set_temp_variable = { treasury_change = -5.00 }
+					modify_treasury_effect = yes
+					set_temp_variable = { int_investment_change = 7.50 }
+					modify_international_investment_effect = yes
+				}
+			}
+			newline = yes
+			custom_effect_tooltip = TT_IF_THEY_REJECT
+			effect_tooltip = {
+				add_opinion_modifier = { target = CHI modifier = ETH_rejected_lifan_deal }
+				reverse_add_opinion_modifier = { target = CHI modifier = ETH_rejected_lifan_deal }
+			}
 		}
 
 		ai_will_do = {
@@ -280,31 +1692,19 @@ focus_tree = {
 				NOT = { has_war_with = ERI }
 			}
 			modifier = {
-				factor = 1.75
-				check_variable = { interest_rate > 18 }
-			}
-			modifier = {
-				factor = 1.25
-				check_variable = { interest_rate > 15 }
-			}
-			modifier = {
 				factor = 0
 				can_staff_an_industrial_complex = no
-			}
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
 			}
 		}
 	}
 
 	focus = {
 		id = ETH_american_industrial_investments
-		icon = GFX_focus_ETH_boarding_the_train
+		icon = united_states_dollar # TODO: We need to replace this with a much higher res icon -- this is shit
 
-		x = -2
+		x = 0
 		y = 2
-		relative_position_id = ETH_invite_foreign_investors
+		relative_position_id = ETH_invite_coca_cola
 
 		cost = 10
 
@@ -364,464 +1764,30 @@ focus_tree = {
 		}
 	}
 
-	focus = {
-		id = ETH_request_international_loans
-		icon = GFX_focus_ETH_the_state_bank_of_ethiopia
-
-		x = 0
-		y = 2
-		relative_position_id = ETH_invite_foreign_investors
-
-		cost = 5
-
-		prerequisite = {
-			focus = ETH_invite_coca_cola
-			focus = ETH_invite_karuturi_global
-			focus = ETH_invite_lifan_industry
-		}
-
-		search_filters = { FOCUS_FILTER_EXPENDITURE FOCUS_FILTER_INTERNAL_FACTION }
-
-		available = {
-			NOT = { has_war_with = ERI } #War With Eritrea Must Be Over
-			NOT = { has_active_mission = debt_default_main_mission } #Can't request loans when bankrupt
-		}
-
-		cancel = { has_active_mission = debt_default_main_mission }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus ETH_request_international_loans"
-			set_temp_variable = { percent_change = 2 }
-			set_temp_variable = { influencer_index = 0 }
-			change_current_influencer_index_percentage = yes
-			set_temp_variable = { influencer_index = 1 }
-			change_current_influencer_index_percentage = yes
-			set_temp_variable = { influencer_index = 2 }
-			change_current_influencer_index_percentage = yes
-			set_temp_variable = { temp_opinion = -5 }
-			change_international_bankers_opinion = yes #International Bankers won't like that!
-			set_temp_variable = { treasury_change = 50 }
-			modify_treasury_effect = yes
-			set_temp_variable = { debt_change = 15 }
-			modify_debt_effect = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-		}
-	}
-
-	focus = {
-		id = ETH_homegrown_companies
-		icon = central_planned_economy
-
-		x = 0
-		y = 3
-		relative_position_id = ETH_invite_foreign_investors
-
-		cost = 10
-
-		prerequisite = { focus = ETH_request_international_loans }
-
-		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_INDUSTRY }
-
-		available = { NOT = { has_active_mission = debt_default_main_mission } }
-
-		cancel = { has_active_mission = debt_default_main_mission }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus ETH_homegrown_companies"
-			one_random_factory_energy_check = yes
-			one_office_construction = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				can_staff_an_industrial_complex = no
-			}
-			modifier = {
-				factor = 0
-				can_staff_an_offices = no
-			}
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-		}
-	}
-
-	focus = {
-		id = ETH_support_messobo_cement
-		icon = construction
-
-		x = -2
-		y = 3
-		relative_position_id = ETH_invite_foreign_investors
-
-		cost = 10
-
-		prerequisite = { focus = ETH_request_international_loans }
-
-		search_filters = { FOCUS_FILTER_INDUSTRY }
-
-		available = {
-			any_owned_state = {
-				free_building_slots = {
-					building = infrastructure
-					size > 3
-				}
-			}
-		}
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus ETH_support_messobo_cement"
-			set_temp_variable = { treasury_change = -10 }
-			modify_treasury_effect = yes
-			add_ideas = ETH_idea_messebo
-			one_random_infrastructure = yes
-			one_random_infrastructure = yes
-			one_random_infrastructure = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-		}
-	}
-
-	focus = {
-		id = ETH_fund_ethio_agri_ceft
-		icon = agriculture
-
-		x = -2
-		y = 4
-		relative_position_id = ETH_invite_foreign_investors
-
-		cost = 10
-
-		prerequisite = { focus = ETH_homegrown_companies }
-
-		search_filters = { FOCUS_FILTER_MANPOWER FOCUS_FILTER_INTERNAL_FACTION }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus ETH_fund_ethio_agri_ceft"
-			add_ideas = ETH_agricultural_investments
-			set_temp_variable = { temp_opinion = 5 }
-			change_farmers_opinion = yes
-		}
-
-		ai_will_do = { base = 1 }
-	}
-
-	focus = {
-		id = ETH_fund_ethiopian_airlines
-		icon = ethiopia_airline
-
-		x = 0
-		y = 4
-		relative_position_id = ETH_invite_foreign_investors
-
-		cost = 10
-
-		prerequisite = { focus = ETH_homegrown_companies }
-
-		search_filters = { FOCUS_FILTER_INDUSTRY }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus ETH_fund_ethiopian_airlines"
-			set_temp_variable = { treasury_change = -5 }
-			modify_treasury_effect = yes
-			add_ideas = ETH_aircraft_investments
-			capital_scope = {
-				add_building_construction = {
-					type = air_base
-					level = 2
-				}
-			}
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-		}
-	}
-
-	focus = {
-		id = ETH_fund_marathon_motors_engineering
-		icon = ethiopia_maraton_motors
-
-		x = 2
-		y = 4
-		relative_position_id = ETH_invite_foreign_investors
-
-		cost = 10
-
-		prerequisite = { focus = ETH_homegrown_companies }
-
-		search_filters = { FOCUS_FILTER_INDUSTRY }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus ETH_fund_marathon_motors_engineering"
-			add_ideas = ETH_motorization_investments
-			one_office_construction = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				can_staff_an_offices = no
-			}
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-		}
-	}
-
-	focus = {
-		id = ETH_industrial_buildup_1
-		icon = centralization_question
-
-		x = 0
-		y = 5
-		relative_position_id = ETH_invite_foreign_investors
-
-		cost = 10
-
-		prerequisite = { focus = ETH_fund_ethio_agri_ceft }
-		prerequisite = { focus = ETH_fund_ethiopian_airlines }
-		prerequisite = { focus = ETH_fund_marathon_motors_engineering }
-
-		search_filters = { FOCUS_FILTER_INDUSTRY }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus ETH_industrial_buildup_1"
-			one_random_factory_energy_check = yes
-			one_random_infrastructure = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				can_staff_an_industrial_complex = no
-			}
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-		}
-	}
-
-	focus = {
-		id = ETH_industrial_buildup_2
-		icon = GFX_focus_ETH_invest_in_the_north
-
-		x = -1
-		y = 6
-		relative_position_id = ETH_invite_foreign_investors
-
-		cost = 10
-
-		prerequisite = { focus = ETH_industrial_buildup_1 }
-
-		search_filters = { FOCUS_FILTER_INDUSTRY }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus ETH_industrial_buildup_2"
-			one_random_factory_energy_check = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				can_staff_an_industrial_complex = no
-			}
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-		}
-	}
-
-	focus = {
-		id = ETH_military_buildup_1
-		icon = GFX_focus_ETH_invest_in_the_west
-
-		x = 1
-		y = 6
-		relative_position_id = ETH_invite_foreign_investors
-
-		cost = 10
-
-		prerequisite = { focus = ETH_industrial_buildup_1 }
-
-		search_filters = { FOCUS_FILTER_INDUSTRY }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus ETH_military_buildup_1"
-			one_random_arms_factory = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				can_staff_an_arms_industry = no
-			}
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-			modifier = {
-				factor = 2
-				ai_is_threatened = yes
-			}
-		}
-	}
-
-	focus = {
-		id = ETH_industrial_buildup_3
-		icon = cash_grap
-
-		x = -1
-		y = 7
-		relative_position_id = ETH_invite_foreign_investors
-
-		cost = 10
-
-		prerequisite = { focus = ETH_industrial_buildup_2 }
-
-		search_filters = { FOCUS_FILTER_INDUSTRY }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus ETH_industrial_buildup_3"
-			one_random_factory_energy_check = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				can_staff_an_industrial_complex = no
-			}
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-		}
-	}
-
-	focus = {
-		id = ETH_military_buildup_2
-		icon = brick_laying
-
-		x = 1
-		y = 7
-		relative_position_id = ETH_invite_foreign_investors
-
-		cost = 10
-
-		prerequisite = { focus = ETH_military_buildup_1 }
-
-		search_filters = { FOCUS_FILTER_INDUSTRY }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus ETH_military_buildup_2"
-			one_random_arms_factory = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				can_staff_an_arms_industry = no
-			}
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-			modifier = {
-				factor = 2
-				ai_is_threatened = yes
-			}
-		}
-	}
-
-	focus = {
-		id = ETH_industrial_buildup_4
-		icon = GFX_focus_ETH_invest_in_the_east
-
-		x = 0
-		y = 8
-		relative_position_id = ETH_invite_foreign_investors
-
-		cost = 10
-
-		prerequisite = { focus = ETH_industrial_buildup_3 }
-		prerequisite = { focus = ETH_military_buildup_2 }
-
-		search_filters = { FOCUS_FILTER_INDUSTRY }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus ETH_industrial_buildup_4"
-			one_random_factory_energy_check = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				can_staff_an_industrial_complex = no
-			}
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-		}
-	}
-
 	#International Diplomacy Branch
 
 	focus = {
 		id = ETH_international_diplomacy
 		icon = heart_of_africa
 
-		x = 8
+		x = 39
 		y = 0
 
 		cost = 7.86
 
 		search_filters = { FOCUS_FILTER_POLITICAL }
 
+		available = {
+			is_subject = no
+		}
+
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus ETH_international_diplomacy"
-			add_political_power = 125
+			add_political_power = 150
 		}
 
 		ai_will_do = {
 			base = 1
-			modifier = {
-				factor = 3
-				OR = {
-					has_idea = ETH_looming_famine
-					has_idea = ETH_idea_famine_strikes
-				}
-			}
 		}
 	}
 
@@ -829,7 +1795,7 @@ focus_tree = {
 		id = ETH_african_economic_relationships
 		icon = GFX_focus_ETH_reform_the_currency
 
-		x = -2
+		x = -1
 		y = 1
 		relative_position_id = ETH_international_diplomacy
 
@@ -838,6 +1804,10 @@ focus_tree = {
 		prerequisite = { focus = ETH_international_diplomacy }
 
 		search_filters = { FOCUS_FILTER_POLITICAL }
+
+		available = {
+			is_subject = no
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus ETH_african_economic_relationships"
@@ -858,62 +1828,10 @@ focus_tree = {
 	}
 
 	focus = {
-		id = ETH_refactor_our_debt
-		icon = coins
-
-		x = 0
-		y = 1
-		relative_position_id = ETH_international_diplomacy
-
-		cost = 7.15
-
-		prerequisite = { focus = ETH_international_diplomacy }
-
-		search_filters = { FOCUS_FILTER_POLITICAL }
-
-		available = {
-			NOT = { has_war_with = ERI }
-			NOT = { has_active_mission = bankruptcy_incoming_collapse }
-		}
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus ETH_refactor_our_debt"
-			set_temp_variable = { debt_change = { value = debt multiply = -0.20 } }
-			clamp_variable = { var = debt_change min = 0 max = 15 }
-			modify_debt_effect = yes
-			if = { limit = { has_idea = IMF_debt_relief_received }
-				remove_ideas = IMF_debt_relief_received
-			}
-			add_timed_idea = {
-				idea = ETH_idea_refactored_debt
-				days = 365
-			}
-			block_bureau_increase = yes
-			block_defence_increase = yes
-			block_police_increase = yes
-			block_edu_increase = yes
-			block_health_increase = yes
-			block_social_increase = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				NOT = { has_war_with = ERI }
-				factor = 1.25
-			}
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-		}
-	}
-
-	focus = {
 		id = ETH_european_economic_relationships
 		icon = trade_with_europe
 
-		x = 3
+		x = 2
 		y = 1
 		relative_position_id = ETH_international_diplomacy
 
@@ -951,22 +1869,28 @@ focus_tree = {
 		id = ETH_italian_ethiopian_friendship
 		icon = align_to_italy
 
-		x = 5
-		y = 1
+		x = 4
+		y = 2
 		relative_position_id = ETH_international_diplomacy
 
 		cost = 10
 
-		prerequisite = { focus = ETH_international_diplomacy }
+		prerequisite = { focus = ETH_european_economic_relationships }
+		mutually_exclusive = { focus = ETH_glorify_the_italo_ethiopian_wars }
 
 		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_INFLUENCE }
 
-		available = { NOT = { has_completed_focus = ETH_glorify_the_italo_ethiopian_wars } }
+		available = {
+			is_subject = no
+			country_exists = ITA
+			NOT = { has_war_with = ITA }
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus ETH_italian_ethiopian_friendship"
 			add_opinion_modifier = { target = ITA modifier = has_expressed_loyalty }
 			reverse_add_opinion_modifier = { target = ITA modifier = has_expressed_loyalty }
+			newline = yes
 			set_temp_variable = { percent_change = 1 }
 			set_temp_variable = { tag_index = ITA.id }
 			change_influence_percentage = yes
@@ -979,22 +1903,29 @@ focus_tree = {
 		id = ETH_request_chinese_investments
 		icon = chinese_rmb
 
-		x = -3
-		y = 2
-		relative_position_id = ETH_international_diplomacy
+		x = 1
+		y = 1
+		relative_position_id = ETH_the_lifan_industrial_deal
 
 		cost = 10
 
-		prerequisite = { focus = ETH_invite_lifan_industry }
-		prerequisite = { focus = ETH_african_economic_relationships }
+		prerequisite = { focus = ETH_the_lifan_industrial_deal }
+		prerequisite = { focus = ETH_international_diplomacy }
 
 		search_filters = { FOCUS_FILTER_ECONOMY }
 
-		available = { NOT = { has_war_with = CHI } }
+		available = {
+			is_subject = no
+			country_exists = CHI
+			NOT = { has_war_with = CHI }
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus ETH_request_chinese_investments"
-			unlock_decision_category_tooltip = ETH_chi_investments_category
+			unlock_decision_tooltip = ETH_light_rail
+			unlock_decision_tooltip = ETH_light_rail_2
+			unlock_decision_tooltip = ETH_addis_ababa_djibouti_railway
+			newline = yes
 			CHI = { country_event = { id = ethiopia.1 hours = 6 } }
 			custom_effect_tooltip = TT_IF_THEY_ACCEPT
 			effect_tooltip = {
@@ -1017,9 +1948,9 @@ focus_tree = {
 		id = ETH_african_union_commitment
 		icon = GFX_focus_ETH_african_union
 
-		x = -1
-		y = 2
-		relative_position_id = ETH_international_diplomacy
+		x = 0
+		y = 1
+		relative_position_id = ETH_african_economic_relationships
 
 		cost = 7.86
 
@@ -1046,15 +1977,15 @@ focus_tree = {
 		id = ETH_request_european_investments
 		icon = GFX_focus_ETH_adopt_the_lira
 
-		x = 3
-		y = 2
-		relative_position_id = ETH_international_diplomacy
+		x = -1
+		y = 1
+		relative_position_id = ETH_european_economic_relationships
 
 		cost = 5
 
 		prerequisite = { focus = ETH_european_economic_relationships }
 
-		search_filters = { FOCUS_FILTER_ECONOMY }
+		search_filters = { FOCUS_FILTER_ECONOMY FOCUS_FILTER_DIPLOMACY }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus ETH_request_european_investments"
@@ -1073,7 +2004,7 @@ focus_tree = {
 				set_temp_variable = { tag_index = ENG.id }
 				change_influence_percentage = yes
 			}
-			unlock_decision_category_tooltip = ETH_european_investments_category
+			unlock_decision_category_tooltip = ETH_mega_infrastructure_category
 		}
 
 		ai_will_do = { base = 1 }
@@ -1083,13 +2014,13 @@ focus_tree = {
 		id = ETH_befriend_france
 		icon = align_to_france
 
-		x = 5
-		y = 2
-		relative_position_id = ETH_international_diplomacy
+		x = -1
+		y = 1
+		relative_position_id = ETH_italian_ethiopian_friendship
 
 		cost = 10
 
-		prerequisite = { focus = ETH_italian_ethiopian_friendship }
+		prerequisite = { focus = ETH_european_economic_relationships }
 
 		search_filters = { FOCUS_FILTER_FOREIGN_POLICY }
 
@@ -1103,12 +2034,12 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus ETH_befriend_france"
-			FRA = {
-				add_opinion_modifier = {
-					target = ETH
-					modifier = has_expressed_loyalty
-				}
-			}
+			add_opinion_modifier = { target = FRA modifier = has_expressed_loyalty }
+			reverse_add_opinion_modifier = { target = FRA modifier = has_expressed_loyalty }
+			newline = yes
+			set_temp_variable = { percent_change = 1 }
+			set_temp_variable = { tag_index = FRA.id }
+			change_influence_percentage = yes
 		}
 
 		ai_will_do = { base = 1 }
@@ -1116,11 +2047,11 @@ focus_tree = {
 
 	focus = {
 		id = ETH_establish_connections_with_tongji
-		icon = asian_investment
+		icon = asian_investment # TODO: We need to replace this icon. This is dog shit and we need something better here.
 
-		x = -3
-		y = 3
-		relative_position_id = ETH_international_diplomacy
+		x = 0
+		y = 1
+		relative_position_id = ETH_request_chinese_investments
 
 		cost = 10
 
@@ -1145,9 +2076,9 @@ focus_tree = {
 		id = ETH_expand_the_diplomatic_corps
 		icon = african_investment
 
-		x = -1
-		y = 3
-		relative_position_id = ETH_international_diplomacy
+		x = 0
+		y = 1
+		relative_position_id = ETH_african_union_commitment
 
 		cost = 10
 
@@ -1167,44 +2098,49 @@ focus_tree = {
 	}
 
 	focus = {
-		id = ETH_anti_corruption_measurements
-		icon = better_money_on_fire
+		id = ETH_found_the_feacc
+		icon = better_money_on_fire # TODO: Better icon for this
 
-		x = 1
-		y = 2
+		x = 5
+		y = 1
 		relative_position_id = ETH_international_diplomacy
 
 		cost = 7.86
 
 		prerequisite = { focus = ETH_international_diplomacy }
+		prerequisite = { focus = ETH_the_future_of_ethiopia }
 
 		search_filters = { FOCUS_FILTER_CORRUPTION }
 
-		available = {
-			NOT = {
-				OR = {
-					has_idea = corruption_level_03
-					has_idea = corruption_level_02
-					has_idea = corruption_level_01
-				}
+		bypass = {
+			OR = {
+				has_idea = corruption_level_02
+				has_idea = corruption_level_01
 			}
 		}
 
-		bypass_if_unavailable = yes
-
 		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus ETH_anti_corruption_measurements"
+			log = "[GetDateText]: [Root.GetTag]: Focus ETH_found_the_feacc"
 			decrease_corruption = yes
+			newline = yes
+			add_ideas = ETH_establishing_the_feacc_idea
 		}
 
 		ai_will_do = {
 			base = 1
+			# INFO: We are checking for interest here due to the fact we can improve our economic position here at the beginning of the game
+			modifier = {
+				factor = 1.5
+				check_variable = { interest_rate > 8 }
+			}
 			modifier = {
 				factor = 3
-				OR = {
-					has_idea = corruption_level_03
-					has_idea = corruption_level_02
-					has_idea = corruption_level_01
+				NOT = {
+					OR = {
+						has_idea = corruption_level_03
+						has_idea = corruption_level_02
+						has_idea = corruption_level_01
+					}
 				}
 			}
 		}
@@ -1214,14 +2150,13 @@ focus_tree = {
 		id = ETH_the_new_african_union_headquarters
 		icon = GFX_focus_ETH_organization_of_african_unity
 
-		x = -2
-		y = 4
-		relative_position_id = ETH_international_diplomacy
+		x = 0
+		y = 1
+		relative_position_id = ETH_expand_the_diplomatic_corps
 
 		cost = 10
 
 		prerequisite = { focus = ETH_expand_the_diplomatic_corps }
-		prerequisite = { focus = ETH_establish_connections_with_tongji }
 
 		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_STABILITY }
 
@@ -1240,96 +2175,12 @@ focus_tree = {
 	}
 
 	focus = {
-		id = ETH_stabilize_the_food_supply
-		icon = lookin_for_beans
-
-		x = 1
-		y = 3
-		relative_position_id = ETH_international_diplomacy
-
-		cost = 7.86
-
-		prerequisite = { focus = ETH_anti_corruption_measurements }
-
-		search_filters = { FOCUS_FILTER_INTERNAL_FACTION FOCUS_FILTER_MANPOWER FOCUS_FILTER_POLITICAL FOCUS_FILTER_STABILITY }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus ETH_stabilize_the_food_supply"
-			if = {
-				limit = { has_idea = ETH_looming_famine }
-				swap_ideas = {
-					remove_idea = ETH_looming_famine
-					add_idea = ETH_idea_stabilized_food_supply
-				}
-			}
-			else_if = {
-				limit = { has_idea = ETH_idea_famine_strikes }
-				swap_ideas = {
-					remove_idea = ETH_idea_famine_strikes
-					add_idea = ETH_idea_stabilized_food_supply
-				}
-			}
-			custom_effect_tooltip = ETH_stabilize_the_food_supply_TT
-			set_temp_variable = { temp_opinion = 15 }
-			change_farmers_opinion = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 2
-				OR = {
-					has_idea = ETH_looming_famine
-					has_idea = ETH_idea_famine_strikes
-				}
-			}
-		}
-	}
-
-	focus = {
-		id = ETH_local_relationships
-		icon = Sunset_of_Africa
-
-		x = -3
-		y = 5
-		relative_position_id = ETH_international_diplomacy
-
-		cost = 10
-
-		prerequisite = {
-			focus = ETH_the_new_african_union_headquarters
-			focus = ETH_establish_connections_with_tongji
-		}
-
-		search_filters = { FOCUS_FILTER_STABILITY FOCUS_FILTER_WAR_SUPPORT }
-
-		available = {
-			is_in_faction = no
-			OR = {
-				has_completed_focus = ETH_the_new_african_union_headquarters
-				has_completed_focus = ETH_restore_the_pdre
-				has_completed_focus = ETH_invite_zera_yacob
-			}
-		}
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus ETH_local_relationships"
-			set_rule = { can_create_factions = yes }
-			add_war_support = 0.05
-			army_experience = 50
-			add_stability = 0.05
-		}
-
-		ai_will_do = { base = 1 }
-	}
-
-	focus = {
 		id = ETH_invite_european_armament_companies
 		icon = arms_treade_deals
 
-		x = 3
-		y = 3
-		relative_position_id = ETH_international_diplomacy
+		x = 0
+		y = 1
+		relative_position_id = ETH_request_european_investments
 
 		cost = 10
 
@@ -1371,7 +2222,7 @@ focus_tree = {
 		id = ETH_defense_of_ethiopia
 		icon = defense
 
-		x = 16
+		x = 58
 		y = 0
 
 		cost = 5
@@ -1518,9 +2369,9 @@ focus_tree = {
 		id = ETH_fund_homicho
 		icon = GFX_focus_ETH_freedom_at_gunpoint
 
-		x = -1
-		y = 2
-		relative_position_id = ETH_defense_of_ethiopia
+		x = 0
+		y = 1
+		relative_position_id = ETH_expand_the_endf
 
 		cost = 10
 
@@ -1534,18 +2385,32 @@ focus_tree = {
 				remove_idea = rifle_production_bonus
 				add_idea = rifle_production_bonus2
 			}
+			newline = yes
+			if = {
+				limit = { has_dlc = "Arms Against Tyranny" }
+				mio:ETH_homicho_ammunition_manufacturer = {
+					add_mio_funds = 750
+					add_to_variable = { free_trait_picks = 1 tooltip = free_trait_picks_tt }
+				}
+			}
 		}
 
-		ai_will_do = { base = 1 }
+		ai_will_do = {
+			base = 1
+			modifier = {
+				factor = 2
+				has_equipment = { infantry_weapons_type < 2000 }
+			}
+		}
 	}
 
 	focus = {
 		id = ETH_air_training_program
 		icon = GFX_focus_ETH_scavenging_tactics
 
-		x = 1
-		y = 2
-		relative_position_id = ETH_defense_of_ethiopia
+		x = 0
+		y = 1
+		relative_position_id = ETH_expand_the_etaf
 
 		cost = 10
 
@@ -1565,9 +2430,9 @@ focus_tree = {
 		id = ETH_secure_the_somali_border
 		icon = GFX_focus_ETH_protector_of_the_somalis
 
-		x = 3
-		y = 2
-		relative_position_id = ETH_defense_of_ethiopia
+		x = -1
+		y = 1
+		relative_position_id = ETH_secure_the_eritrean_border
 
 		cost = 10
 
@@ -1649,9 +2514,9 @@ focus_tree = {
 		id = ETH_provide_assistance_to_somalia
 		icon = GFX_focus_ETH_protector_of_the_somalis
 
-		x = 3
-		y = 4
-		relative_position_id = ETH_defense_of_ethiopia
+		x = 0
+		y = 2
+		relative_position_id = ETH_secure_the_somali_border
 
 		cost = 10
 
@@ -1703,9 +2568,9 @@ focus_tree = {
 		id = ETH_secure_the_kenyan_border
 		icon = GFX_focus_ETH_compensation
 
-		x = 5
-		y = 2
-		relative_position_id = ETH_defense_of_ethiopia
+		x = 1
+		y = 1
+		relative_position_id = ETH_secure_the_eritrean_border
 
 		cost = 10
 
@@ -1764,9 +2629,9 @@ focus_tree = {
 		id = ETH_modern_officer_corps
 		icon = GFX_focus_ETH_expand_the_kebur_zabagna
 
-		x = -2
-		y = 3
-		relative_position_id = ETH_defense_of_ethiopia
+		x = -1
+		y = 1
+		relative_position_id = ETH_fund_homicho
 
 		cost = 10
 
@@ -1794,9 +2659,9 @@ focus_tree = {
 		id = ETH_expand_the_military
 		icon = GFX_focus_ETH_ecole_militaire_haile_selassie_1er
 
-		x = 0
-		y = 3
-		relative_position_id = ETH_defense_of_ethiopia
+		x = 1
+		y = 1
+		relative_position_id = ETH_fund_homicho
 
 		cost = 10
 
@@ -1817,9 +2682,9 @@ focus_tree = {
 		id = ETH_aircraft_production
 		icon = air_production
 
-		x = 2
-		y = 3
-		relative_position_id = ETH_defense_of_ethiopia
+		x = 1
+		y = 1
+		relative_position_id = ETH_air_training_program
 
 		cost = 10
 
@@ -1830,6 +2695,13 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus ETH_aircraft_production"
 			add_ideas = fighter_production_bonus
+			newline = yes
+			if = {
+				limit = { has_dlc = "Arms Against Tyranny" }
+				mio:ETH_dejen_aviation_manufacturer = {
+					add_to_variable = { free_trait_picks = 1 tooltip = free_trait_picks_tt }
+				}
+			}
 		}
 
 		ai_will_do = { base = 1 }
@@ -1839,9 +2711,9 @@ focus_tree = {
 		id = ETH_secure_the_sudanese_border
 		icon = GFX_focus_ETH_keep_the_chitet
 
-		x = 4
-		y = 3
-		relative_position_id = ETH_defense_of_ethiopia
+		x = 0
+		y = 2
+		relative_position_id = ETH_secure_the_eritrean_border
 
 		cost = 10
 
@@ -1904,9 +2776,9 @@ focus_tree = {
 		id = ETH_study_foreign_armor_designs
 		icon = GFX_focus_ETH_continuous_strengthen_the_black_lions
 
-		x = -1
-		y = 4
-		relative_position_id = ETH_defense_of_ethiopia
+		x = 0
+		y = 2
+		relative_position_id = ETH_fund_homicho
 
 		cost = 10
 
@@ -1942,9 +2814,9 @@ focus_tree = {
 		id = ETH_study_foreign_aircraft_designs
 		icon = GFX_focus_ETH_amedeos_feast_of_maskal
 
-		x = 1
-		y = 4
-		relative_position_id = ETH_defense_of_ethiopia
+		x = 0
+		y = 2
+		relative_position_id = ETH_air_training_program
 
 		cost = 10
 
@@ -1981,9 +2853,9 @@ focus_tree = {
 		id = ETH_request_chinese_military_assistance
 		icon = align_to_china
 
-		x = -1
-		y = 5
-		relative_position_id = ETH_defense_of_ethiopia
+		x = 0
+		y = 1
+		relative_position_id = ETH_study_foreign_armor_designs
 
 		cost = 10
 
@@ -2012,9 +2884,16 @@ focus_tree = {
 					modifier = political_outreach
 				}
 			}
-			news_event = {
-				id = ethiopia_news.1
-				hours = 6
+			CHI = {
+				country_event = { id = ethiopia.26 hours = 6 }
+			}
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = {
+				custom_effect_tooltip = ETH_china_arms_deal_signed_tt
+			}
+			custom_effect_tooltip = TT_IF_THEY_REJECT
+			effect_tooltip = {
+				custom_effect_tooltip = ETH_china_outreach_rejected_tt
 			}
 		}
 
@@ -2025,9 +2904,9 @@ focus_tree = {
 		id = ETH_request_american_military_assistance
 		icon = align_to_america
 
-		x = 1
-		y = 5
-		relative_position_id = ETH_defense_of_ethiopia
+		x = 0
+		y = 1
+		relative_position_id = ETH_study_foreign_aircraft_designs
 
 		cost = 10
 
@@ -2049,10 +2928,15 @@ focus_tree = {
 				every_allied_country = {
 					add_opinion_modifier = { target = ETH modifier = political_outreach }
 				}
+				country_event = { id = ethiopia.30 hours = 6 }
 			}
-			news_event = {
-				id = ethiopia_news.2
-				hours = 6
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = {
+				custom_effect_tooltip = ETH_us_aid_signed_tt
+			}
+			custom_effect_tooltip = TT_IF_THEY_REJECT
+			effect_tooltip = {
+				custom_effect_tooltip = ETH_us_outreach_rejected_tt
 			}
 		}
 
@@ -2069,9 +2953,9 @@ focus_tree = {
 		id = ETH_modernize_the_military
 		icon = GFX_focus_ETH_continuous_supporting_the_arbegnoch
 
-		x = 0
-		y = 6
-		relative_position_id = ETH_defense_of_ethiopia
+		x = -1
+		y = 1
+		relative_position_id = ETH_request_american_military_assistance
 
 		cost = 10
 
@@ -2101,8 +2985,8 @@ focus_tree = {
 		icon = GFX_focus_ETH_empower_the_ras
 
 		x = -1
-		y = 7
-		relative_position_id = ETH_defense_of_ethiopia
+		y = 1
+		relative_position_id = ETH_modernize_the_military
 
 		cost = 10
 
@@ -2134,8 +3018,8 @@ focus_tree = {
 		icon = air_doctrine
 
 		x = 1
-		y = 7
-		relative_position_id = ETH_defense_of_ethiopia
+		y = 1
+		relative_position_id = ETH_modernize_the_military
 
 		cost = 10
 
@@ -2168,7 +3052,7 @@ focus_tree = {
 		id = ETH_the_future_of_ethiopia
 		icon = ethiopia_eth
 
-		x = 28
+		x = 52
 		y = 0
 
 		cost = 10
@@ -2180,11 +3064,17 @@ focus_tree = {
 			add_political_power = 100
 		}
 
-		ai_will_do = { base = 1 }
+		ai_will_do = {
+			base = 1
+			# INFO: We can do this here if bankruptcy incoming collapse
+			modifier = {
+				add = 5
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+		}
 	}
 
-	##Monarchist
-
+	# Monarchist
 	focus = {
 		id = ETH_legacy_of_abyssinia
 		icon = GFX_focus_ETH_lord_of_lords
@@ -2220,7 +3110,7 @@ focus_tree = {
 		id = ETH_endorse_the_monarchists
 		icon = GFX_focus_ETH_promote_the_war_heroes
 
-		x = -1
+		x = 1
 		y = 1
 		relative_position_id = ETH_legacy_of_abyssinia
 
@@ -2250,17 +3140,16 @@ focus_tree = {
 		id = ETH_glorify_the_italo_ethiopian_wars
 		icon = GFX_focus_ETH_the_lion_stands_firm
 
-		x = 1
+		x = -1
 		y = 1
 		relative_position_id = ETH_legacy_of_abyssinia
 
 		cost = 7.86
 
 		prerequisite = { focus = ETH_legacy_of_abyssinia }
+		mutually_exclusive = { focus = ETH_italian_ethiopian_friendship }
 
 		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_WAR_SUPPORT }
-
-		available = { NOT = { has_completed_focus = ETH_italian_ethiopian_friendship } }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus ETH_glorify_the_italo_ethiopian_wars"
@@ -2282,9 +3171,9 @@ focus_tree = {
 		id = ETH_restore_the_throne
 		icon = GFX_focus_ETH_elect_of_god
 
-		x = 0
-		y = 2
-		relative_position_id = ETH_legacy_of_abyssinia
+		x = -1
+		y = 1
+		relative_position_id = ETH_endorse_the_monarchists
 
 		cost = 10
 
@@ -2323,8 +3212,8 @@ focus_tree = {
 		icon = GFX_focus_ETH_jah
 
 		x = -2
-		y = 3
-		relative_position_id = ETH_legacy_of_abyssinia
+		y = 1
+		relative_position_id = ETH_restore_the_throne
 
 		cost = 10
 
@@ -2363,8 +3252,8 @@ focus_tree = {
 		icon = monarchy_ethiopia
 
 		x = 0
-		y = 3
-		relative_position_id = ETH_legacy_of_abyssinia
+		y = 1
+		relative_position_id = ETH_restore_the_throne
 
 		cost = 10
 
@@ -2404,8 +3293,8 @@ focus_tree = {
 		icon = GFX_focus_ETH_the_emperor_stays
 
 		x = -1
-		y = 4
-		relative_position_id = ETH_legacy_of_abyssinia
+		y = 1
+		relative_position_id = ETH_invite_zera_yacob
 
 		cost = 10
 
@@ -2436,8 +3325,8 @@ focus_tree = {
 		icon = GFX_focus_ETH_the_king_of_kings
 
 		x = 1
-		y = 4
-		relative_position_id = ETH_legacy_of_abyssinia
+		y = 1
+		relative_position_id = ETH_invite_zera_yacob
 
 		cost = 10
 
@@ -2465,9 +3354,9 @@ focus_tree = {
 		id = ETH_imperial_guard
 		icon = GFX_focus_ETH_expand_the_levy
 
-		x = 2
-		y = 5
-		relative_position_id = ETH_legacy_of_abyssinia
+		x = 1
+		y = 1
+		relative_position_id = ETH_imperial_nostalgia
 
 		cost = 10
 
@@ -2478,7 +3367,42 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus ETH_imperial_guard"
 			hidden_effect = {
-				load_oob = "ETH_imperial_guard_oob"
+				division_template = {
+					name = "Imperial Guard"
+					is_locked = yes
+					regiments = {
+						Mot_Inf_Bat = { x = 0 y = 0 }
+						Mot_Inf_Bat = { x = 0 y = 1 }
+						Mot_Inf_Bat = { x = 0 y = 2 }
+						Mot_Inf_Bat = { x = 1 y = 0 }
+						Mot_Inf_Bat = { x = 1 y = 1 }
+						Mot_Inf_Bat = { x = 1 y = 2 }
+						Mot_Inf_Bat = { x = 2 y = 0 }
+						Mot_Inf_Bat = { x = 2 y = 1 }
+						Mot_Inf_Bat = { x = 2 y = 2 }
+					}
+					regimental_support = {
+						Mot_Recce_Comp = { x = 0 y = 0 }
+					}
+					support = {
+						L_Engi_Comp = { x = 0 y = 0 }
+					}
+				}
+				random_owned_controlled_state = {
+					prioritize = { 233 } # Oromia, holds Addis Ababa
+					create_unit = {
+						division = "name = \"Imperial Guard 'Maychew'\" division_template = \"Imperial Guard\" start_experience_factor = 0.45 start_equipment_factor = 1"
+						owner = ETH
+					}
+					create_unit = {
+						division = "name = \"Imperial Guard 'Cyr'\" division_template = \"Imperial Guard\" start_experience_factor = 0.45 start_equipment_factor = 1"
+						owner = ETH
+					}
+					create_unit = {
+						division = "name = \"Imperial Guard 'Kagnew'\" division_template = \"Imperial Guard\" start_experience_factor = 0.45 start_equipment_factor = 1"
+						owner = ETH
+					}
+				}
 			}
 			custom_effect_tooltip = ETH_imperial_guard_TT
 		}
@@ -2494,9 +3418,9 @@ focus_tree = {
 		id = ETH_reclaim_eritrea
 		icon = GFX_focus_ETH_unification_of_the_habesha
 
-		x = 0
-		y = 5
-		relative_position_id = ETH_legacy_of_abyssinia
+		x = 1
+		y = 1
+		relative_position_id = ETH_weaken_the_parliament
 
 		cost = 10
 
@@ -2628,9 +3552,9 @@ focus_tree = {
 		id = ETH_guarantee_freedom_of_religion
 		icon = GFX_focus_ETH_unite_the_afar
 
-		x = -1
-		y = 2
-		relative_position_id = ETH_strengthen_the_republic
+		x = 0
+		y = 1
+		relative_position_id = ETH_guarantee_freedom_of_speech
 
 		cost = 7.86
 
@@ -2656,9 +3580,9 @@ focus_tree = {
 		id = ETH_education_program
 		icon = GFX_focus_ETH_addressing_the_league_of_nations
 
-		x = 1
-		y = 2
-		relative_position_id = ETH_strengthen_the_republic
+		x = 0
+		y = 1
+		relative_position_id = ETH_healthcare_program
 
 		cost = 7.86
 
@@ -2695,6 +3619,10 @@ focus_tree = {
 
 		search_filters = { FOCUS_FILTER_POLITICAL }
 
+		available = {
+			has_idea = AU_member
+		}
+
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus ETH_endorse_the_african_union"
 			every_other_country = {
@@ -2704,108 +3632,12 @@ focus_tree = {
 					NOT = { has_war_with = ETH }
 					NOT = { original_tag = ERI }
 				}
-				add_opinion_modifier = {
-					target = ETH
-					modifier = has_expressed_loyalty
-				}
+				add_opinion_modifier = { target = ETH modifier = has_expressed_loyalty }
 			}
 			add_political_power = 100
 		}
 
 		ai_will_do = { base = 1 }
-	}
-
-	focus = {
-		id = ETH_reckless_industrial_expansion
-		icon = industry_civilian
-
-		x = -1
-		y = 4
-		relative_position_id = ETH_strengthen_the_republic
-
-		cost = 10
-
-		prerequisite = {
-			focus = ETH_endorse_the_african_union
-			focus = ETH_invite_zera_yacob
-		}
-		mutually_exclusive = { focus = ETH_secure_agricultural_production }
-
-		search_filters = { FOCUS_FILTER_INDUSTRY }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus ETH_reckless_industrial_expansion"
-			set_temp_variable = { treasury_change = -6.00 }
-			modify_treasury_effect = yes
-			231 = {
-				add_extra_state_shared_building_slots = 1
-			}
-			232 = {
-				add_extra_state_shared_building_slots = 1
-			}
-			233 = {
-				add_extra_state_shared_building_slots = 1
-			}
-			234 = {
-				add_extra_state_shared_building_slots = 1
-			}
-			235 = {
-				add_extra_state_shared_building_slots = 1
-			}
-			236 = {
-				add_extra_state_shared_building_slots = 1
-			}
-			one_office_construction = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-			modifier = {
-				factor = 0
-				can_staff_an_offices = no
-			}
-		}
-	}
-
-	focus = {
-		id = ETH_secure_agricultural_production
-		icon = agriculture
-
-		x = 1
-		y = 4
-		relative_position_id = ETH_strengthen_the_republic
-
-		cost = 10
-
-		prerequisite = {
-			focus = ETH_endorse_the_african_union
-			focus = ETH_national_communism
-		}
-		mutually_exclusive = { focus = ETH_reckless_industrial_expansion }
-
-		search_filters = { FOCUS_FILTER_STABILITY }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus ETH_secure_agricultural_production"
-			set_temp_variable = { temp_opinion = 10 }
-			change_farmers_opinion = yes
-			change_landowners_opinion = yes
-			set_temp_variable = { treasury_change = { value = gdp_total multiply = 0.03 } }
-			modify_treasury_effect = yes
-			add_ideas = agricultural_investments3
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-		}
 	}
 
 	##Communist
@@ -2928,9 +3760,9 @@ focus_tree = {
 		id = ETH_restore_the_pdre
 		icon = GFX_focus_ETH_callout_to_the_world
 
-		x = 0
-		y = 2
-		relative_position_id = ETH_declare_mengistu_innocent
+		x = 1
+		y = 1
+		relative_position_id = ETH_condemn_the_pretenders
 
 		cost = 10
 
@@ -2969,8 +3801,8 @@ focus_tree = {
 		icon = ethiopian_communism
 
 		x = -1
-		y = 3
-		relative_position_id = ETH_declare_mengistu_innocent
+		y = 1
+		relative_position_id = ETH_restore_the_pdre
 
 		cost = 10
 
@@ -3002,8 +3834,8 @@ focus_tree = {
 		icon = GFX_focus_ETH_develop_the_horn_of_africa
 
 		x = 1
-		y = 3
-		relative_position_id = ETH_declare_mengistu_innocent
+		y = 1
+		relative_position_id = ETH_restore_the_pdre
 
 		cost = 10
 
@@ -3034,9 +3866,9 @@ focus_tree = {
 		id = ETH_pan_african_communism
 		icon = ethiopia_african_communism
 
-		x = -1
-		y = 4
-		relative_position_id = ETH_declare_mengistu_innocent
+		x = 0
+		y = 1
+		relative_position_id = ETH_national_communism
 
 		cost = 10
 
@@ -3073,12 +3905,12 @@ focus_tree = {
 		id = ETH_eritrea_start
 		icon = war_is_over
 
-		x = 38
+		x = 68
 		y = 0
 
 		cost = 10
 
-		allow_branch = { has_country_flag = ETH_eth_vic }
+		available = { has_country_flag = ETH_eth_victory }
 
 		search_filters = { FOCUS_FILTER_WAR_SUPPORT FOCUS_FILTER_POLITICAL }
 
@@ -3104,11 +3936,11 @@ focus_tree = {
 		cost = 1
 
 		prerequisite = { focus = ETH_eritrea_start }
+		mutually_exclusive = { focus = ETH_eritrea_federation }
 
 		search_filters = { FOCUS_FILTER_ANNEXATION FOCUS_FILTER_POLITICAL }
 
 		available = {
-			NOT = { has_completed_focus = ETH_eritrea_federation }
 			custom_trigger_tooltip = {
 				tooltip = ETH_eritrea_integration_trigger_TT
 				has_country_flag = ETH_locked_annexation_FLAG
@@ -3145,7 +3977,21 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus ETH_eritrea_arrest_leaders"
-			ETH = { country_event = { id = ethiopia.14 days = 4 } }
+			set_temp_variable = { ETH_EPLF_change = 5 }
+			update_ETH_EPLF_support = yes
+			if = {
+				limit = { has_government = democratic }
+				custom_effect_tooltip = ETH_afwerki_court_trial_TT
+				hidden_effect = {
+					random_list = {
+						60 = { country_event = { id = ethiopia.15 days = 4 } }
+						40 = { country_event = { id = ethiopia.16 days = 4 } }
+					}
+				}
+			}
+			else = {
+				country_event = { id = ethiopia.14 days = 4 }
+			}
 		}
 
 		ai_will_do = { base = 1 }
@@ -3191,6 +4037,8 @@ focus_tree = {
 			log = "[GetDateText]: [Root.GetTag]: Focus ETH_maintain_a_watchful_eye"
 			unlock_decision_tooltip = ETH_utilise_informants
 			add_timed_idea = { idea = ETH_1984_mode days = 365 }
+			set_temp_variable = { ETH_EPLF_change = -5 }
+			update_ETH_EPLF_support = yes
 		}
 
 		ai_will_do = { base = 1 }
@@ -3208,6 +4056,8 @@ focus_tree = {
 
 		prerequisite = { focus = ETH_maintain_a_watchful_eye }
 		prerequisite = { focus = ETH_eritrea_tackle_separatist }
+
+		will_lead_to_war_with = ERI
 
 		search_filters = { FOCUS_FILTER_ANNEXATION }
 
@@ -3234,6 +4084,12 @@ focus_tree = {
 				limit = { has_idea = ETH_eritrean_friction }
 				remove_ideas = ETH_eritrean_friction
 			}
+			if = {
+				limit = { has_country_flag = ETH_EPLF_active_FLAG }
+				newline = yes
+				custom_effect_tooltip = ETH_EPLF_final_move_TT
+				hidden_effect = { country_event = { id = ethiopia.25 days = 7 } }
+			}
 		}
 
 		ai_will_do = { base = 1 }
@@ -3251,11 +4107,11 @@ focus_tree = {
 		cost = 1
 
 		prerequisite = { focus = ETH_eritrea_start }
+		mutually_exclusive = { focus = ETH_eritrea_dissolve_assembly }
 
 		search_filters = { FOCUS_FILTER_INFLUENCE FOCUS_FILTER_POLITICAL }
 
 		available = {
-			NOT = { has_completed_focus = ETH_eritrea_dissolve_assembly }
 			custom_trigger_tooltip = {
 				tooltip = ETH_eritrea_federation_trigger_TT
 				has_country_flag = ETH_locked_federalisation_FLAG
@@ -3539,6 +4395,8 @@ focus_tree = {
 		prerequisite = { focus = ETH_eritrea_constitution }
 		prerequisite = { focus = ETH_eritrea_tackle_separatist }
 
+		will_lead_to_war_with = ERI
+
 		search_filters = { FOCUS_FILTER_INFLUENCE FOCUS_FILTER_POLITICAL }
 
 		available = {
@@ -3567,6 +4425,12 @@ focus_tree = {
 			clear_variable = ETH_crackdown_on_bozos
 			newline = yes
 			remove_ideas = ETH_eritrean_federalisation_underway
+			if = {
+				limit = { has_country_flag = ETH_EPLF_active_FLAG }
+				newline = yes
+				custom_effect_tooltip = ETH_EPLF_final_move_TT
+				hidden_effect = { country_event = { id = ethiopia.25 days = 7 } }
+			}
 		}
 
 		ai_will_do = { base = 1 }
@@ -3628,8 +4492,8 @@ focus_tree = {
 		icon = propaganda
 
 		x = 0
-		y = 3
-		relative_position_id = ETH_eritrea_start
+		y = 1
+		relative_position_id = ETH_eritrea_teach_amharic
 
 		cost = 10
 
@@ -3664,8 +4528,8 @@ focus_tree = {
 		icon = terrorism
 
 		x = 0
-		y = 4
-		relative_position_id = ETH_eritrea_start
+		y = 1
+		relative_position_id = ETH_eritrea_propaganda
 
 		cost = 10
 
