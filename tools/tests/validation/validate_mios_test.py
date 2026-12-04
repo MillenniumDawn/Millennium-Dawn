@@ -1781,3 +1781,13 @@ def test_icon_lines_match_counting_from_the_top():
                 expected.append(text.count("\n", 0, offset + match.start()) + 1)
             offset += len(raw_line) + 1
         assert [line for _name, line in V._iter_icon_values(text)] == expected, text
+
+
+def test_reference_only_run_checks_callers_without_org_metadata(tmp_path):
+    from validate_mio_references import Validator as ReferenceValidator
+
+    _run_repo(tmp_path)
+    v = ReferenceValidator(str(tmp_path), workers=1)
+    v.run_validations()
+    assert [issue.category for issue in v._issues] == ["mio-reference-unknown"]
+    assert v._issues[0].file == "common/national_focus/05_test.txt"

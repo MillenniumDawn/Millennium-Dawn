@@ -34,6 +34,22 @@ INSTALLS = {
 }
 
 
+REAL_RUN = dev_setup.run
+
+
+def _refuse(*args, **_kwargs):
+    raise AssertionError(f"stub dev_setup commands in tests: {args}")
+
+
+@pytest.fixture(autouse=True)
+def sandbox(monkeypatch, tmp_path):
+    """dev_setup installs packages, hooks, and a venv; keep each test in tmp_path."""
+    monkeypatch.setattr(dev_setup, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(dev_setup, "DOCS_DIR", tmp_path / "docs")
+    monkeypatch.setattr(dev_setup, "run", _refuse)
+    monkeypatch.setattr(dev_setup.os, "execv", _refuse)
+
+
 def completed(returncode=0, stdout=""):
     return SimpleNamespace(returncode=returncode, stdout=stdout)
 
@@ -83,7 +99,7 @@ def test_run_passes_text_mode_and_working_directory(monkeypatch, tmp_path):
 
     monkeypatch.setattr(dev_setup.subprocess, "run", fake_run)
 
-    dev_setup.run(["git", "status"], check=False, capture=True, cwd=tmp_path)
+    REAL_RUN(["git", "status"], check=False, capture=True, cwd=tmp_path)
 
     assert recorded["cmd"] == ["git", "status"]
     assert recorded["check"] is False
@@ -737,6 +753,7 @@ def hook_repo(monkeypatch, tmp_path):
         "default_install_hook_types: [pre-commit, pre-push]\nrepos: []\n",
     )
     monkeypatch.setattr(dev_setup, "REPO_ROOT", repo)
+    monkeypatch.setattr(dev_setup, "run", REAL_RUN)
     return repo
 
 
