@@ -118,7 +118,7 @@ The AI decides whether to accept based on a cumulative score starting at -100. T
 | Close to surrender                | Up to +100  | At 50% surrender, +50; at 100%, +100              |
 | Desperation to end war            | Up to +50   | +25 above 50% surrender, +50 above 75%            |
 | Winning more battles than sender  | Up to +150  | Clamped to ±150                                   |
-| Public War Weariness              | Up to +120  | 1.2 points per point of the AI's war weariness    |
+| Public War Weariness              | Up to +120  | 1.2 points per point of the AI's Weariness        |
 | Concessions offered               | Up to +50   | 5 points per VP of concessions                    |
 | Non-power ranking                 | +15         | Minor nations more willing to accept              |
 | Ceasefire (stalemate)             | +40         | When war > 18 months and surrender < 40%          |

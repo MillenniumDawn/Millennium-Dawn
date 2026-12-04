@@ -1,0 +1,47 @@
+---
+title: Public War Weariness
+description: How long and costly wars lower War Support, feed protests, and push countries toward peace
+---
+
+Public War Weariness lowers War Support in long or costly wars. Short wars with light losses cost nothing. Every country, player or AI, follows the same rules. Weariness clears when the war ends.
+
+You can turn the system off with the **Disable Public War Weariness** game rule. See [Game Rules](/player-tutorials/game-rules/).
+
+## How Weariness Builds
+
+Weariness is a score from 0 to 100, recalculated on the first of each month.
+
+- **War length:** 2 points per month after the first year of your longest current war.
+- **Casualties:** 10 points per 1,000 casualties per million citizens, after the first 1,000. Only casualties since your last peace count.
+- **Defensive wars:** If you are not fighting any offensive war, the score is halved.
+- **World tension:** At 60% world tension or higher, the score is halved again.
+
+Each point costs 0.3% War Support, up to -30% at 100 Weariness. The **Public War Weariness** decision category shows your current score and penalty.
+
+| War                                             | Weariness | War Support |
+| ----------------------------------------------- | --------- | ----------- |
+| Offensive, 2 years, light casualties            | 24        | -7%         |
+| Offensive, 3 years, light casualties            | 48        | -14%        |
+| Defensive, 3 years, light casualties            | 24        | -7%         |
+| Offensive, 1 year, 5,000 casualties per million | 40        | -12%        |
+
+## Protests
+
+For players, when War Support is below 30% and Weariness is above 0, the war adds to Protest Strength each month. The amount is 30% minus War Support, times Weariness, times 0.1. At 100 Weariness and 0% War Support, that is +3 per month. See [Protests](/player-tutorials/protests/).
+
+Above 25 Weariness and below 30% War Support, anti-war events can fire, at most once every 180 days:
+
+- **Anti-War Rally:** let the march go on for Stability, or break it up and raise Protest Strength.
+- **Families of the Fallen:** more likely after heavy casualties. Spend Political Power on a memorial for War Support.
+- **Draft Evasion:** more likely after three years of war. Prosecute for a Stability cost, or let War Support slip.
+
+## Decisions
+
+Both decisions appear while Weariness is above 0. Each costs 50 Political Power, lasts 120 days, and has a 60-day cooldown. Only one can be active at a time.
+
+- **War Support Campaign:** raises War Support at a Stability cost.
+- **Promises of Peace:** raises Stability and cuts Protest Strength by 10, at a War Support cost.
+
+## Peace Deals
+
+A weary AI is easier to make peace with. Each point of its Weariness adds 1.2 to its acceptance of your [Conditional Peace Deal](/player-tutorials/conditional-peace-deals/), up to +120. A weary AI also offers peace more often. A country with little Weariness resists an enforced peace.
