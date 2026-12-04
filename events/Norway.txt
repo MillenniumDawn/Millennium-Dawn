@@ -1307,6 +1307,7 @@ country_event = {
 	trigger = {
 		country_exists = SOV
 		NOT = { has_war_with = SOV }
+		has_opinion_modifier = maritime_border_dispute
 		owns_state = 31
 		SOV = { owns_state = 643 }
 	}
@@ -1808,5 +1809,102 @@ country_event = {
 			base = 5
 			modifier = { factor = 0.25 has_stability < 0.4 }
 		}
+	}
+}
+
+# Norway asks Germany to join a submarine renewal program
+country_event = {
+	id = norway.140
+	title = norway.140.t
+	desc = norway.140.d
+	picture = GFX_weapons_arms1
+	is_triggered_only = yes
+
+	# Join the program
+	option = {
+		name = norway.140.a
+		log = "[GetDateText]: [Root.GetName]: norway.140.a executed"
+		add_opinion_modifier = { target = NRY modifier = NRY_submarine_partnership }
+		reverse_add_opinion_modifier = { target = NRY modifier = NRY_submarine_partnership }
+		hidden_effect = { NRY = { country_event = { id = norway.141 days = 1 } } }
+		custom_effect_tooltip = TT_IF_WE_ACCEPT
+		effect_tooltip = {
+			set_temp_variable = { treasury_change = 3.00 }
+			modify_treasury_effect = yes
+		}
+		ai_chance = {
+			base = 10
+			modifier = { add = 10 has_opinion = { target = NRY value > 25 } }
+			modifier = { factor = 0.5 has_opinion = { target = NRY value < -15 } }
+			modifier = { factor = 0.25 NRY = { has_war_with = ROOT } }
+		}
+	}
+
+	# Decline
+	option = {
+		name = norway.140.b
+		log = "[GetDateText]: [Root.GetName]: norway.140.b executed"
+		hidden_effect = { NRY = { country_event = { id = norway.142 days = 1 } } }
+		ai_chance = {
+			base = 5
+			modifier = { add = 10 has_opinion = { target = NRY value < -15 } }
+		}
+	}
+}
+
+# Germany joins the submarine program; we sign the contract
+country_event = {
+	id = norway.141
+	title = norway.141.t
+	desc = norway.141.d
+	picture = GFX_political_deal
+	is_triggered_only = yes
+
+	# Sign the contract
+	option = {
+		name = norway.141.a
+		log = "[GetDateText]: [Root.GetName]: norway.141.a executed"
+		set_temp_variable = { treasury_change = -3.00 }
+		modify_treasury_effect = yes
+		if = {
+			limit = { country_exists = GER }
+			GER = {
+				set_temp_variable = { treasury_change = 3.00 }
+				modify_treasury_effect = yes
+			}
+		}
+		add_tech_bonus = {
+			name = norway.141.t
+			bonus = 0.75
+			uses = 1
+			category = CAT_submarines
+		}
+		navy_experience = 25
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
+	}
+
+	# Delay the contract
+	option = {
+		name = norway.141.b
+		ai_chance = { base = 5 }
+	}
+}
+
+# Germany declines the submarine program
+country_event = {
+	id = norway.142
+	title = norway.142.t
+	desc = norway.142.d
+	picture = GFX_treaty_rejected
+	is_triggered_only = yes
+	minor_flavor = yes
+
+	option = {
+		name = norway.142.a
+		ai_chance = { base = 1 }
 	}
 }
