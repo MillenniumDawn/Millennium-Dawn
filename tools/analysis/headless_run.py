@@ -198,7 +198,7 @@ def save(
         shutil.copytree(crash, target, dirs_exist_ok=True)
         print(f"{target}/")
     target = os.path.join(destination, "save_source.json")
-    with open(target, "w", encoding="utf-8") as handle:
+    with open(target, "w", encoding="utf-8", newline="") as handle:
         json.dump(
             {
                 "save_file": os.path.abspath(selected),
