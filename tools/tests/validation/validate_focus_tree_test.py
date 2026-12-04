@@ -1820,6 +1820,76 @@ _MONEY_COST_CASES = {
         frozenset(),
         (0.0, True, True),
     ),
+    "GDP-capped debt reduction": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "multiply = 0.05 min = { value = gdp_total multiply = 0.01 } multiply = -1 } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, False, False),
+    ),
+    "nonnegative floor before debt reduction": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "max = debt multiply = -0.5 } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, False, False),
+    ),
+    "cap after debt reduction": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "multiply = -1 min = gdp_total } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, False, False),
+    ),
+    "positive floor after debt reduction": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "multiply = -1 max = gdp_total } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, True, True),
+    ),
+    "unknown debt cap": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "min = { value = unknown } multiply = -1 } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, True, True),
+    ),
+    "negative debt cap": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "min = { value = gdp_total multiply = -1 } multiply = -1 } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, True, True),
+    ),
+    "positive capped debt": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "min = debt multiply = 1 } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, True, True),
+    ),
+    "double negative debt": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "multiply = -1 multiply = -1 } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, True, True),
+    ),
+    "unsupported trailing operation": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "multiply = -1 add = debt } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, True, True),
+    ),
+    "unbounded intermediate debt cap": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "min = { value = gdp_total multiply = 100000000 } multiply = -1 } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, True, True),
+    ),
     "proportional debt cut": (
         "set_temp_variable = { debt_change = { value = debt multiply = -0.2 } }\n"
         "modify_debt_effect = yes",
