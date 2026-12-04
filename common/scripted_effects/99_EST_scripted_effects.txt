@@ -40,3 +40,34 @@ EST_ai_path_setup = {
 		}
 	}
 }
+
+# Changes how integrated our Russian-speaking community is and refreshes EST_russophone_community.
+# set_temp_variable = { EST_integration_change = 5 }
+# EST_change_russophone_integration = yes
+EST_change_russophone_integration = {
+	add_to_variable = { EST_russophone_integration = EST_integration_change }
+	clamp_variable = { var = EST_russophone_integration min = 0 max = 100 }
+	if = {
+		limit = { check_variable = { EST_integration_change > 0 } }
+		custom_effect_tooltip = EST_russophone_integration_up_tt
+	}
+	else = {
+		custom_effect_tooltip = EST_russophone_integration_down_tt
+	}
+	EST_update_russophone_community = yes
+	if = {
+		limit = {
+			has_idea = multi_ethnic_state_idea
+			check_variable = { EST_russophone_integration > 74 }
+		}
+		remove_ideas = multi_ethnic_state_idea
+	}
+}
+
+EST_update_russophone_community = {
+	hidden_effect = {
+		set_variable = { EST_rc_stability = { value = EST_russophone_integration subtract = 50 multiply = 0.002 } }
+		set_variable = { EST_rc_political_power = { value = EST_russophone_integration subtract = 50 multiply = 0.001 } }
+		set_variable = { EST_rc_conscription = { value = EST_russophone_integration subtract = 50 multiply = 0.0006 } }
+	}
+}
