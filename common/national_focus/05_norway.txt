@@ -4178,30 +4178,91 @@ focus_tree = {
 		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_INTERNAL_FACTION }
 
 		available = {
-			country_exists = ICE
-			NOT = { has_war_with = ICE }
+			OR = {
+				AND = {
+					country_exists = ICE
+					NOT = { has_war_with = ICE }
+				}
+				AND = {
+					country_exists = FAO
+					NOT = { has_war_with = FAO }
+				}
+			}
 		}
 
-		bypass = { NOT = { country_exists = ICE } }
+		bypass = {
+			NOT = { country_exists = ICE }
+			NOT = { country_exists = FAO }
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus NRY_mackerel_settlement"
-			ICE = { country_event = { id = norway_fp.52 days = 1 } }
-			custom_effect_tooltip = TT_IF_THEY_ACCEPT
-			effect_tooltip = {
-				ICE = {
-					remove_opinion_modifier = { target = ROOT modifier = NRY_mackerel_landing_ban }
-					add_opinion_modifier = { target = ROOT modifier = NRY_fisheries_partner }
+			if = {
+				limit = {
+					country_exists = ICE
+					NOT = { has_war_with = ICE }
 				}
+				ICE = { country_event = { id = norway_fp.52 days = 1 } }
+			}
+			if = {
+				limit = {
+					country_exists = FAO
+					NOT = { has_war_with = FAO }
+				}
+				FAO = { country_event = { id = norway_fp.52 days = 1 } }
+			}
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			custom_effect_tooltip = NRY_mackerel_partners_tt
+			effect_tooltip = {
 				set_temp_variable = { temp_opinion = 3 }
 				change_maritime_industry_opinion = yes
 			}
+			custom_effect_tooltip = NRY_for_each_partner_tt
 		}
 
 		ai_will_do = {
 			base = 1
 			modifier = { factor = 2 NRY_ai_historical_path = yes }
 			modifier = { factor = 2 has_global_flag = NRY_CHRISTIAN_PEOPLES_FOCUS_PATH }
+		}
+	}
+
+	focus = {
+		id = NRY_faroese_agreements
+		icon = cubfishing
+
+		x = 0
+		y = 1
+		relative_position_id = NRY_mackerel_settlement
+
+		cost = 5.72
+
+		prerequisite = { focus = NRY_mackerel_settlement }
+		search_filters = { FOCUS_FILTER_TRADE FOCUS_FILTER_FOREIGN_POLICY }
+
+		available = {
+			country_exists = FAO
+			NOT = { has_war_with = FAO }
+		}
+
+		bypass = { NOT = { country_exists = FAO } }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_faroese_agreements"
+			FAO = { country_event = { id = norway_fp.54 days = 1 } }
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = {
+				FAO = { add_opinion_modifier = { target = ROOT modifier = NRY_fisheries_partner } }
+				add_opinion_modifier = { target = FAO modifier = NRY_fisheries_partner }
+				set_temp_variable = { temp_opinion = 3 }
+				change_maritime_industry_opinion = yes
+			}
+			custom_effect_tooltip = NRY_faroese_agreements_tt
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 2 NRY_ai_historical_path = yes }
 		}
 	}
 
