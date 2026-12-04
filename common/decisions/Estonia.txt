@@ -454,3 +454,165 @@ EST_baltictram_category = {
 		}
 	}
 }
+
+EST_russophone_category = {
+	EST_naturalisation_campaign = {
+		icon = generic_civil_support
+
+		cost = 50
+		days_re_enable = 180
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_naturalisation_campaign"
+			set_temp_variable = { EST_integration_change = 4 }
+			EST_change_russophone_integration = yes
+			set_temp_variable = { party_index = 21 }
+			set_temp_variable = { party_popularity_increase = 0.01 }
+			change_relative_party_popularity = yes
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { add = 10 check_variable = { EST_russophone_integration < 40 } }
+			modifier = { factor = 0 check_variable = { EST_russophone_integration > 79 } }
+		}
+	}
+
+	EST_narva_regional_investment = {
+		icon = generic_factory
+
+		custom_cost_trigger = { check_variable = { treasury > 0.99 } }
+		custom_cost_text = cost_1_0
+		days_re_enable = 365
+
+		visible = { owns_state = 105 }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_narva_regional_investment"
+			set_temp_variable = { treasury_change = -1 }
+			modify_treasury_effect = yes
+			set_temp_variable = { EST_integration_change = 5 }
+			EST_change_russophone_integration = yes
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { add = 10 check_variable = { EST_russophone_integration < 30 } }
+			modifier = { factor = 0 check_variable = { EST_russophone_integration > 79 } }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	EST_russian_language_public_channel = {
+		icon = generic_speech
+
+		cost = 75
+		fire_only_once = yes
+
+		available = {
+			OR = {
+				date > 2015.9.27
+				has_completed_focus = EST_counter_hybrid_threats
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_russian_language_public_channel"
+			set_temp_variable = { EST_integration_change = 8 }
+			EST_change_russophone_integration = yes
+		}
+
+		ai_will_do = { base = 10 }
+	}
+
+	EST_ban_kremlin_broadcasters = {
+		icon = generic_police_action
+
+		cost = 50
+		fire_only_once = yes
+
+		visible = { country_exists = SOV }
+
+		available = {
+			OR = {
+				has_war_with = SOV
+				SOV = { has_war_with = UKR }
+				has_completed_focus = EST_counter_hybrid_threats
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_ban_kremlin_broadcasters"
+			add_stability = 0.03
+			set_temp_variable = { EST_integration_change = -3 }
+			EST_change_russophone_integration = yes
+			SOV = { add_opinion_modifier = { target = ROOT modifier = EST_suppressing_russian_language } }
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { add = 10 SOV = { has_war_with = UKR } }
+			modifier = { factor = 0 has_global_flag = EST_CENTRIST_FOCUS_PATH }
+		}
+	}
+
+	EST_estonian_language_schooling = {
+		icon = generic_research
+
+		cost = 100
+		fire_only_once = yes
+
+		available = {
+			OR = {
+				date > 2022.12.13
+				has_completed_focus = EST_intigrate_minorities
+				has_completed_focus = EST_centre_for_all
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_estonian_language_schooling"
+			add_stability = -0.03
+			set_temp_variable = { EST_integration_change = 12 }
+			EST_change_russophone_integration = yes
+		}
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0 has_stability < 0.35 }
+		}
+	}
+
+	EST_narva_discontent_mission = {
+		icon = generic_prepare_civil_war_new
+
+		available = { check_variable = { EST_russophone_integration > 24 } }
+
+		activation = {
+			check_variable = { EST_russophone_integration < 20 }
+			country_exists = SOV
+			NOT = { has_war_with = SOV }
+			NOT = { is_subject_of = SOV }
+			NOT = { has_country_flag = EST_narva_discontent_cooldown }
+		}
+
+		highlight_states = { highlight_states_trigger = { state = 105 } }
+		days_mission_timeout = 120
+		is_good = no
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: mission complete_effect EST_narva_discontent_mission"
+			add_political_power = 25
+			set_country_flag = { flag = EST_narva_discontent_cooldown days = 365 value = 1 }
+		}
+
+		timeout_effect = {
+			log = "[GetDateText]: [Root.GetName]: mission timeout_effect EST_narva_discontent_mission"
+			add_stability = -0.05
+			add_war_support = -0.03
+			SOV = { add_opinion_modifier = { target = ROOT modifier = EST_suppressing_russian_language } }
+			set_country_flag = { flag = EST_narva_discontent_cooldown days = 365 value = 1 }
+		}
+	}
+}

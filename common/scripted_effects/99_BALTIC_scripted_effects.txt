@@ -1,0 +1,30 @@
+BALTIC_join_defence_cooperation = {
+	unlock_decision_category_tooltip = BALTIC_defence_category
+	if = {
+		limit = { BALTIC_is_defence_member = no }
+		set_country_flag = BALTIC_defence_member
+		add_to_array = { global.BALTIC_defence_members = THIS }
+		add_dynamic_modifier = { modifier = BALTIC_defence_posture_modifier }
+	}
+}
+
+# Effect: BALTIC_add_defence_posture
+# Purpose: Changes the shared Baltic defence posture (0 to 10) and refreshes BALTIC_defence_posture_modifier
+# Parameters:
+# - BALTIC_posture_change: posture levels to add, negative to remove
+BALTIC_add_defence_posture = {
+	add_to_variable = { global.BALTIC_defence_posture = BALTIC_posture_change }
+	clamp_variable = { var = global.BALTIC_defence_posture min = 0 max = 10 }
+	if = {
+		limit = { check_variable = { BALTIC_posture_change > 0 } }
+		custom_effect_tooltip = BALTIC_posture_up_tt
+	}
+	else = {
+		custom_effect_tooltip = BALTIC_posture_down_tt
+	}
+	hidden_effect = {
+		set_variable = { global.BALTIC_posture_defence = { value = global.BALTIC_defence_posture multiply = 0.01 } }
+		set_variable = { global.BALTIC_posture_bunker_speed = { value = global.BALTIC_defence_posture multiply = 0.03 } }
+		set_variable = { global.BALTIC_posture_dig_in = { value = global.BALTIC_defence_posture multiply = 0.01 } }
+	}
+}

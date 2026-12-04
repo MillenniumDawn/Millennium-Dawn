@@ -1,0 +1,305 @@
+BALTIC_defence_category = {
+	BALTIC_join_defence_cooperation_decision = {
+		icon = generic_join_nato
+		cost = 25
+
+		visible = { BALTIC_can_join_defence_cooperation = yes }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision BALTIC_join_defence_cooperation_decision"
+			BALTIC_join_defence_cooperation = yes
+		}
+
+		ai_will_do = {
+			base = 20
+			modifier = {
+				add = 20
+				BALTIC_east_threat = yes
+			}
+			modifier = {
+				add = 10
+				has_country_flag = BALTIC_defence_invited
+			}
+		}
+	}
+
+	BALTIC_fortify_the_border = {
+		icon = fortification
+		custom_cost_trigger = { check_variable = { treasury > 1 } }
+		custom_cost_text = more_than_treasury_1
+		days_re_enable = 180
+
+		visible = { BALTIC_is_defence_member = yes }
+
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = BALTIC_border_state_tt
+				any_owned_state = {
+					any_neighbor_state = {
+						OR = {
+							is_owned_by = SOV
+							is_owned_by = BLR
+						}
+					}
+				}
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision BALTIC_fortify_the_border"
+			set_temp_variable = { treasury_change = -1 }
+			modify_treasury_effect = yes
+			custom_effect_tooltip = BALTIC_fortify_the_border_tt
+			hidden_effect = {
+				every_owned_state = {
+					limit = {
+						any_neighbor_state = {
+							OR = {
+								is_owned_by = SOV
+								is_owned_by = BLR
+							}
+						}
+					}
+					add_building_construction = {
+						type = bunker
+						level = 1
+						instant_build = yes
+						province = {
+							all_provinces = yes
+							limit_to_border = yes
+						}
+					}
+				}
+			}
+			set_temp_variable = { BALTIC_posture_change = 1 }
+			BALTIC_add_defence_posture = yes
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = {
+				add = 10
+				BALTIC_east_threat = yes
+			}
+			modifier = {
+				add = 10
+				check_variable = { global.BALTIC_defence_posture < 5 }
+			}
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	BALTIC_joint_air_defence_procurement = {
+		icon = generic_air
+		custom_cost_trigger = { check_variable = { treasury > 1 } }
+		custom_cost_text = more_than_treasury_1
+		fire_only_once = yes
+
+		visible = { BALTIC_is_defence_member = yes }
+
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = BALTIC_two_members_tt
+				check_variable = { global.BALTIC_defence_members^num > 1 }
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision BALTIC_joint_air_defence_procurement"
+			capital_scope = { one_state_anti_air = yes }
+			add_tech_bonus = {
+				name = BALTIC_joint_air_defence
+				bonus = 0.5
+				uses = 1
+				category = CAT_surface_to_air_missiles
+			}
+			set_temp_variable = { BALTIC_posture_change = 1 }
+			BALTIC_add_defence_posture = yes
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = {
+				add = 15
+				BALTIC_east_threat = yes
+			}
+			modifier = {
+				add = 10
+				check_variable = { global.BALTIC_defence_posture < 5 }
+			}
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	BALTIC_joint_ammunition_procurement = {
+		icon = generic_military
+		custom_cost_trigger = { check_variable = { treasury > 1 } }
+		custom_cost_text = more_than_treasury_1
+		fire_only_once = yes
+
+		visible = { BALTIC_is_defence_member = yes }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision BALTIC_joint_ammunition_procurement"
+			set_temp_variable = { treasury_change = -1 }
+			modify_treasury_effect = yes
+			add_tech_bonus = {
+				name = BALTIC_joint_ammunition
+				bonus = 0.5
+				uses = 1
+				category = CAT_artillery
+			}
+			set_temp_variable = { BALTIC_posture_change = 1 }
+			BALTIC_add_defence_posture = yes
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = {
+				add = 15
+				BALTIC_east_threat = yes
+			}
+			modifier = {
+				add = 10
+				check_variable = { global.BALTIC_defence_posture < 5 }
+			}
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	BALTIC_total_defence_exercise = {
+		icon = military_plan
+		cost = 30
+		days_re_enable = 180
+
+		visible = { BALTIC_is_defence_member = yes }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision BALTIC_total_defence_exercise"
+			army_experience = 15
+			if = {
+				limit = { NOT = { has_country_flag = BALTIC_exercise_posture_gained } }
+				set_country_flag = BALTIC_exercise_posture_gained
+				set_temp_variable = { BALTIC_posture_change = 1 }
+				BALTIC_add_defence_posture = yes
+			}
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = {
+				add = 10
+				BALTIC_east_threat = yes
+			}
+			modifier = {
+				add = 5
+				NOT = { has_country_flag = BALTIC_exercise_posture_gained }
+			}
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	BALTIC_request_nato_forward_presence = {
+		icon = nato
+		days_re_enable = 365
+
+		visible = {
+			BALTIC_is_defence_member = yes
+			has_idea = NATO_member
+		}
+
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = BALTIC_framework_nation_tt
+				OR = {
+					AND = {
+						original_tag = EST
+						country_exists = ENG
+						ENG = { has_idea = NATO_member }
+					}
+					AND = {
+						original_tag = LAT
+						country_exists = CAN
+						CAN = { has_idea = NATO_member }
+					}
+					AND = {
+						original_tag = LIT
+						country_exists = GER
+						GER = { has_idea = NATO_member }
+					}
+				}
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision BALTIC_request_nato_forward_presence"
+			if = {
+				limit = { original_tag = EST }
+				ENG = { country_event = { id = baltic_defence.20 days = 1 } }
+			}
+			else_if = {
+				limit = { original_tag = LAT }
+				CAN = { country_event = { id = baltic_defence.20 days = 1 } }
+			}
+			else = {
+				GER = { country_event = { id = baltic_defence.20 days = 1 } }
+			}
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = { add_timed_idea = { idea = BALTIC_nato_forward_presence days = 730 } }
+			custom_effect_tooltip = BALTIC_posture_up_tt
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = {
+				add = 15
+				BALTIC_east_threat = yes
+			}
+			modifier = {
+				add = 10
+				check_variable = { global.BALTIC_defence_posture < 5 }
+			}
+		}
+	}
+
+	BALTIC_apply_to_cavs = {
+		icon = tank
+		cost = 25
+		days_re_enable = 365
+
+		visible = {
+			BALTIC_is_defence_member = yes
+			NOT = { original_tag = EST }
+			NOT = { has_idea = BALTIC_cavs_partner }
+		}
+
+		available = {
+			country_exists = FIN
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision BALTIC_apply_to_cavs"
+			FIN = { country_event = { id = baltic_defence.10 days = 1 } }
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = { add_ideas = BALTIC_cavs_partner }
+			custom_effect_tooltip = BALTIC_cavs_cost_tt
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = {
+				add = 15
+				BALTIC_east_threat = yes
+			}
+			modifier = {
+				add = 10
+				FIN = { has_opinion = { target = ROOT value > 25 } }
+			}
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+}
