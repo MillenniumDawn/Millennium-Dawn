@@ -514,3 +514,72 @@ NRY_ai_path_category = {
 		ai_will_do = { base = 100 }
 	}
 }
+
+NRY_farm_income_category = {
+
+	NRY_farm_settlement_generous = {
+
+		icon = GFX_decision_eng_trade_unions_support
+
+		cost = 25
+
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = NRY_farm_settlement_signed_tt
+				NOT = { has_country_flag = NRY_farm_settlement_signed }
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision NRY_farm_settlement_generous"
+			set_country_flag = { flag = NRY_farm_settlement_signed days = 365 value = 1 }
+			set_temp_variable = { treasury_change = { value = gdp_from_agriculture multiply = -0.3 } }
+			modify_treasury_effect = yes
+			set_temp_variable = { temp_opinion = 10 }
+			change_farmers_opinion = yes
+			set_temp_variable = { party_index = 15 }
+			set_temp_variable = { party_popularity_increase = 0.02 }
+			set_temp_variable = { temp_outlook_increase = 0.02 }
+			change_relative_party_popularity = yes
+		}
+
+		ai_will_do = {
+			base = 10
+			modifier = { add = 10 NRY_ai_historical_path = yes }
+			modifier = { add = 10 check_variable = { farmers_opinion < 50 } }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	NRY_farm_settlement_low = {
+
+		icon = GFX_decision_nko_build_farms_button
+
+		cost = 10
+
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = NRY_farm_settlement_signed_tt
+				NOT = { has_country_flag = NRY_farm_settlement_signed }
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision NRY_farm_settlement_low"
+			set_country_flag = { flag = NRY_farm_settlement_signed days = 365 value = 1 }
+			set_temp_variable = { treasury_change = { value = gdp_from_agriculture multiply = -0.1 } }
+			modify_treasury_effect = yes
+			custom_effect_tooltip = NRY_farm_blockade_tt
+			hidden_effect = { country_event = { id = norway.126 days = 20 } }
+		}
+
+		ai_will_do = {
+			base = 10
+			modifier = { add = 10 NRY_ai_not_historical_path = yes }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0.25 has_stability < 0.4 }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+}

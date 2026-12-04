@@ -413,15 +413,21 @@ focus_tree = {
 				category = CAT_fuel_refining
 			}
 			newline = yes
-			ENG = {
-				add_tech_bonus = {
-					name = NRY_sintef_research_org
-					bonus = 1
-					uses = 2
-					category = CAT_fuel_refining
+			if = {
+				limit = {
+					has_country_flag = NRY_UK_AGREED
+					country_exists = ENG
 				}
+				ENG = {
+					add_tech_bonus = {
+						name = NRY_sintef_research_org
+						bonus = 1
+						uses = 2
+						category = CAT_fuel_refining
+					}
+				}
+				newline = yes
 			}
-			newline = yes
 			set_temp_variable = { percent_change = 3 }
 			set_temp_variable = { influence_target = ENG }
 			change_influence_percentage = yes
@@ -1591,6 +1597,37 @@ focus_tree = {
 		ai_will_do = { base = 1 }
 	}
 
+	focus = {
+		id = NRY_salmon_aquaculture
+		icon = maritime_trade
+
+		x = 0
+		y = 1
+		relative_position_id = NRY_fishing_ports_regulations
+
+		cost = 7.15
+
+		prerequisite = { focus = NRY_fishing_ports_regulations }
+
+		search_filters = { FOCUS_FILTER_ECONOMY FOCUS_FILTER_EXPENDITURE }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_salmon_aquaculture"
+			one_random_agriculture_district = yes
+			newline = yes
+			set_temp_variable = { temp_opinion = 10 }
+			change_maritime_industry_opinion = yes
+			newline = yes
+			add_ideas = NRY_salmon_aquaculture_idea
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 0 can_staff_an_agriculture_district = no }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
 	# Agriculture shit (They do stuff with pest control)
 
 	focus = {
@@ -1605,11 +1642,19 @@ focus_tree = {
 
 		prerequisite = { focus = NRY_the_norwegian_economy }
 
-		search_filters = { FOCUS_FILTER_ECONOMY }
+		search_filters = { FOCUS_FILTER_ECONOMY FOCUS_FILTER_INTERNAL_FACTION }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus NRY_ministry_of_agriculture_and_food"
 			add_ideas = NRY_ministry_of_agri_and_food
+			if = {
+				limit = { has_idea = labour_unions }
+				swap_ideas = {
+					remove_idea = labour_unions
+					add_idea = farmers
+				}
+				unlock_decision_category_tooltip = NRY_farm_income_category
+			}
 			NRY_boost_agri_opinions = yes
 		}
 
@@ -1686,7 +1731,7 @@ focus_tree = {
 
 		cost = 2
 
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_EXPENDITURE }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus NRY_norwegian_armed_forces"
@@ -1700,6 +1745,10 @@ focus_tree = {
 			modifier = {
 				factor = 2
 				ai_is_threatened = yes
+			}
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
 			}
 		}
 	}
@@ -2642,13 +2691,16 @@ focus_tree = {
 			set_temp_variable = { influence_target = PAL }
 			change_influence_percentage = yes
 			newline = yes
-			ISR = {
-				add_opinion_modifier = {
-					target = NRY
-					modifier = diplomatic_distance
+			if = {
+				limit = { country_exists = ISR }
+				ISR = {
+					add_opinion_modifier = {
+						target = NRY
+						modifier = diplomatic_distance
+					}
 				}
+				newline = yes
 			}
-			newline = yes
 			PAL = {
 				add_opinion_modifier = {
 					target = NRY
@@ -2971,7 +3023,7 @@ focus_tree = {
 
 		prerequisite = { focus = NRY_developmental_aid }
 
-		search_filters = { FOCUS_FILTER_POLITICAL }
+		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_EXPENDITURE }
 
 		available = { neutrality_neutral_conservatism_are_in_power = yes }
 
@@ -2991,6 +3043,7 @@ focus_tree = {
 			base = 1
 			modifier = { factor = 25 has_global_flag = NRY_CHRISTIAN_PEOPLES_FOCUS_PATH }
 			modifier = { factor = 0 NRY_ai_not_christian_peoples_path = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
 		}
 	}
 
@@ -3628,7 +3681,7 @@ focus_tree = {
 
 		prerequisite = { focus = NRY_free_fundemental_society }
 
-		search_filters = { FOCUS_FILTER_POLITICAL }
+		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_EXPENDITURE }
 
 		available = { nationalist_right_wing_populists_are_in_power = yes }
 
@@ -3643,6 +3696,7 @@ focus_tree = {
 			base = 1
 			modifier = { factor = 25 has_global_flag = NRY_PROGRESS_FOCUS_PATH }
 			modifier = { factor = 0 NRY_ai_not_progress_path = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
 		}
 	}
 
@@ -3719,7 +3773,7 @@ focus_tree = {
 
 		prerequisite = { focus = NRY_party_of_progress }
 
-		search_filters = { FOCUS_FILTER_POLITICAL }
+		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_EXPENDITURE }
 
 		available = { nationalist_right_wing_populists_are_in_power = yes }
 
@@ -3736,6 +3790,7 @@ focus_tree = {
 			base = 1
 			modifier = { factor = 25 has_global_flag = NRY_PROGRESS_FOCUS_PATH }
 			modifier = { factor = 0 NRY_ai_not_progress_path = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
 		}
 	}
 

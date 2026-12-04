@@ -27,6 +27,66 @@ on_actions = {
 					country_event = norway.110
 				}
 			}
+
+			# Sweden or Finland has applied to NATO while Russia is at war with Ukraine
+			if = {
+				limit = {
+					has_idea = NATO_member
+					NOT = { has_country_flag = NRY_nordic_nato_queued }
+					country_exists = SOV
+					country_exists = SWE
+					country_exists = FIN
+					SOV = { has_war_with = UKR }
+					SWE = { NOT = { has_idea = NATO_member } }
+					FIN = { NOT = { has_idea = NATO_member } }
+					OR = {
+						SWE = { has_country_flag = NATO_Aspirant }
+						FIN = { has_country_flag = NATO_Aspirant }
+					}
+				}
+				set_country_flag = NRY_nordic_nato_queued
+				country_event = norway_fp.1
+			}
+
+			# Autumn Barents Sea quota talks while Russia is at war with Ukraine
+			if = {
+				limit = {
+					check_variable = { global.month = 10 }
+					NOT = { has_country_flag = NRY_barents_quota_talks }
+					NOT = { has_war_with = SOV }
+					country_exists = SOV
+					SOV = { has_war_with = UKR }
+				}
+				set_country_flag = { flag = NRY_barents_quota_talks days = 330 value = 1 }
+				country_event = norway_fp.2
+			}
+
+			# The oil slump fires when the price falls through the floor, not while it sits low
+			if = {
+				limit = { check_variable = { global.oil_price > 6 } }
+				set_country_flag = NRY_oil_price_armed
+			}
+			else_if = {
+				limit = {
+					check_variable = { global.oil_price < 4.5 }
+					has_country_flag = NRY_oil_price_armed
+					NOT = { has_country_flag = NRY_oil_slump_cooldown }
+					check_variable = { resource_exported@oil > 0 }
+				}
+				clr_country_flag = NRY_oil_price_armed
+				set_country_flag = { flag = NRY_oil_slump_cooldown days = 1460 value = 1 }
+				country_event = norway.120
+			}
+
+			if = {
+				limit = {
+					has_global_flag = COVID_start_of_pandemic
+					NOT = { has_country_flag = NRY_pandemic_budget_raised }
+					check_variable = { int_investments > 0 }
+				}
+				set_country_flag = NRY_pandemic_budget_raised
+				country_event = { id = norway.122 days = 10 }
+			}
 		}
 	}
 

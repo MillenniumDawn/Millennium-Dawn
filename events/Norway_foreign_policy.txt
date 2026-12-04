@@ -1,0 +1,312 @@
+add_namespace = norway_fp
+
+# Sweden or Finland has applied to NATO while Russia is at war with Ukraine
+country_event = {
+	id = norway_fp.1
+	title = norway_fp.1.t
+	desc = norway_fp.1.d
+	picture = GFX_NATO_picture
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		has_idea = NATO_member
+		country_exists = SOV
+		country_exists = SWE
+		country_exists = FIN
+		SOV = { has_war_with = UKR }
+		SWE = { NOT = { has_idea = NATO_member } }
+		FIN = { NOT = { has_idea = NATO_member } }
+	}
+
+	option = {
+		name = norway_fp.1.a
+		log = "[GetDateText]: [This.GetName]: norway_fp.1.a executed"
+		SWE = { add_opinion_modifier = { target = ROOT modifier = gratitude } }
+		FIN = { add_opinion_modifier = { target = ROOT modifier = gratitude } }
+		SOV = { add_opinion_modifier = { target = ROOT modifier = NRY_nordic_nato_sponsor } }
+		set_temp_variable = { percent_change = 3 }
+		set_temp_variable = { influence_target = SWE.id }
+		change_influence_percentage = yes
+		set_temp_variable = { influence_target = FIN.id }
+		change_influence_percentage = yes
+		ai_chance = {
+			base = 10
+			modifier = { add = 60 NRY_ai_historical_path = yes }
+			modifier = { add = 30 NRY_ai_not_historical_path = yes }
+			modifier = { add = 30 has_opinion = { target = SOV value < -24 } }
+			modifier = { factor = 0.5 has_opinion = { target = SOV value > 24 } }
+			modifier = { factor = 0.5 has_completed_focus = NRY_constructive_dialogue_with_russia }
+		}
+	}
+
+	option = {
+		name = norway_fp.1.b
+		log = "[GetDateText]: [This.GetName]: norway_fp.1.b executed"
+		SWE = { add_opinion_modifier = { target = ROOT modifier = NRY_nordic_nato_hesitation } }
+		FIN = { add_opinion_modifier = { target = ROOT modifier = NRY_nordic_nato_hesitation } }
+		ai_chance = {
+			base = 5
+			modifier = { add = 20 has_completed_focus = NRY_constructive_dialogue_with_russia }
+			modifier = { add = 25 has_opinion = { target = SOV value > 24 } }
+		}
+	}
+}
+
+# Autumn Barents Sea quota talks while Russia is at war with Ukraine
+country_event = {
+	id = norway_fp.2
+	title = norway_fp.2.t
+	desc = norway_fp.2.d
+	picture = GFX_harbor
+	is_triggered_only = yes
+
+	trigger = {
+		country_exists = SOV
+		SOV = { has_war_with = UKR }
+		NOT = { has_war_with = SOV }
+	}
+
+	option = {
+		name = norway_fp.2.a
+		log = "[GetDateText]: [This.GetName]: norway_fp.2.a executed"
+		set_temp_variable = { temp_opinion = 5 }
+		change_maritime_industry_opinion = yes
+		for_each_scope_loop = {
+			array = global.nato_members
+			tooltip = TT_ALL_NATO_MEMBER_NATIONS_GAIN
+			if = {
+				limit = {
+					exists = yes
+					NOT = { tag = ROOT }
+				}
+				add_opinion_modifier = { target = ROOT modifier = NRY_barents_quota_cooperation }
+			}
+		}
+		ai_chance = {
+			base = 10
+			modifier = { add = 30 NRY_ai_historical_path = yes }
+			modifier = { add = 40 has_completed_focus = NRY_constructive_dialogue_with_russia }
+			modifier = { add = 30 has_opinion = { target = SOV value > 24 } }
+		}
+	}
+
+	option = {
+		name = norway_fp.2.b
+		log = "[GetDateText]: [This.GetName]: norway_fp.2.b executed"
+		for_each_scope_loop = {
+			array = global.nato_members
+			tooltip = TT_ALL_NATO_MEMBER_NATIONS_GAIN
+			if = {
+				limit = {
+					exists = yes
+					NOT = { tag = ROOT }
+				}
+				add_opinion_modifier = { target = ROOT modifier = gratitude }
+			}
+		}
+		SOV = { add_opinion_modifier = { target = ROOT modifier = NRY_barents_ports_tightened } }
+		ai_chance = {
+			base = 10
+			modifier = { add = 30 NRY_ai_not_historical_path = yes }
+			modifier = { add = 30 has_opinion = { target = SOV value < -24 } }
+			modifier = { factor = 0.5 has_war = yes }
+		}
+	}
+}
+
+# January 2017: the Senator is arrested near Svalbard
+country_event = {
+	id = norway_fp.3
+	title = norway_fp.3.t
+	desc = norway_fp.3.d
+	picture = GFX_European_Union_Flags
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		NOT = { has_idea = EU_member }
+		EU_european_union_currently_exists = yes
+	}
+
+	option = {
+		name = norway_fp.3.a
+		log = "[GetDateText]: [This.GetName]: norway_fp.3.a executed"
+		set_temp_variable = { temp_opinion = 5 }
+		change_maritime_industry_opinion = yes
+		for_each_scope_loop = {
+			array = global.EU_member
+			tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+			if = {
+				limit = { exists = yes }
+				add_opinion_modifier = { target = ROOT modifier = NRY_snow_crab_enforcement }
+			}
+		}
+		set_temp_variable = { modify_europeanism = -0.03 }
+		europeanism_change = yes
+		ai_chance = {
+			base = 10
+			modifier = { add = 60 NRY_ai_historical_path = yes }
+			modifier = { add = 60 has_global_flag = NRY_PROGRESS_FOCUS_PATH }
+			modifier = { add = 20 check_variable = { europeanism < 0.3 } }
+			modifier = { add = 20 check_variable = { maritime_industry_opinion < 35 } }
+		}
+	}
+
+	option = {
+		name = norway_fp.3.b
+		log = "[GetDateText]: [This.GetName]: norway_fp.3.b executed"
+		set_temp_variable = { temp_opinion = -5 }
+		change_maritime_industry_opinion = yes
+		for_each_scope_loop = {
+			array = global.EU_member
+			tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+			if = {
+				limit = { exists = yes }
+				add_opinion_modifier = { target = ROOT modifier = gratitude }
+			}
+		}
+		ai_chance = {
+			base = 5
+			modifier = { add = 30 check_variable = { europeanism > 0.5 } }
+			modifier = { add = 20 check_variable = { maritime_industry_opinion > 65 } }
+		}
+	}
+}
+
+# 2010: Iceland and the Faroes set their own mackerel quotas
+country_event = {
+	id = norway_fp.4
+	title = norway_fp.4.t
+	desc = norway_fp.4.d
+	picture = GFX_FIshing_boat
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = { country_exists = ICE }
+
+	option = {
+		name = norway_fp.4.a
+		log = "[GetDateText]: [This.GetName]: norway_fp.4.a executed"
+		set_country_flag = NRY_mackerel_ban_enforced
+		set_temp_variable = { temp_opinion = 5 }
+		change_maritime_industry_opinion = yes
+		ICE = { add_opinion_modifier = { target = ROOT modifier = NRY_mackerel_landing_ban } }
+		ai_chance = {
+			base = 10
+			modifier = { add = 60 NRY_ai_historical_path = yes }
+			modifier = { add = 30 has_global_flag = NRY_PROGRESS_FOCUS_PATH }
+			modifier = { add = 30 has_opinion = { target = ICE value < -24 } }
+		}
+	}
+
+	option = {
+		name = norway_fp.4.b
+		log = "[GetDateText]: [This.GetName]: norway_fp.4.b executed"
+		set_temp_variable = { temp_opinion = -3 }
+		change_maritime_industry_opinion = yes
+		ICE = { add_opinion_modifier = { target = ROOT modifier = gratitude } }
+		ai_chance = {
+			base = 5
+			modifier = { add = 30 has_opinion = { target = ICE value > 24 } }
+			modifier = { add = 15 is_in_faction_with = ICE }
+		}
+	}
+}
+
+# March 2014: the EU and the Faroes offer terms, only after we enforced the landing ban
+country_event = {
+	id = norway_fp.5
+	title = norway_fp.5.t
+	desc = norway_fp.5.d
+	picture = GFX_treaty
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		has_country_flag = NRY_mackerel_ban_enforced
+		EU_european_union_currently_exists = yes
+	}
+
+	option = {
+		name = norway_fp.5.a
+		log = "[GetDateText]: [This.GetName]: norway_fp.5.a executed"
+		set_temp_variable = { temp_opinion = -3 }
+		change_maritime_industry_opinion = yes
+		for_each_scope_loop = {
+			array = global.EU_member
+			tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+			if = {
+				limit = {
+					exists = yes
+					NOT = { tag = ROOT }
+				}
+				add_opinion_modifier = { target = ROOT modifier = gratitude }
+			}
+		}
+		ai_chance = {
+			base = 30
+			modifier = { add = 30 check_variable = { europeanism > 0.5 } }
+		}
+	}
+
+	option = {
+		name = norway_fp.5.b
+		log = "[GetDateText]: [This.GetName]: norway_fp.5.b executed"
+		set_temp_variable = { temp_opinion = 3 }
+		change_maritime_industry_opinion = yes
+		ai_chance = {
+			base = 10
+			modifier = { add = 30 has_global_flag = NRY_PROGRESS_FOCUS_PATH }
+			modifier = { add = 20 check_variable = { maritime_industry_opinion < 35 } }
+		}
+	}
+}
+
+# October 2015: migrants cross the Russian border at Storskog
+country_event = {
+	id = norway_fp.6
+	title = norway_fp.6.t
+	desc = norway_fp.6.d
+	picture = GFX_european_migrant_crisis
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		country_exists = SOV
+		owns_state = 31
+		SOV = { owns_state = 643 }
+		NOT = { has_war_with = SOV }
+	}
+
+	option = {
+		name = norway_fp.6.a
+		log = "[GetDateText]: [This.GetName]: norway_fp.6.a executed"
+		set_temp_variable = { party_index = 20 }
+		set_temp_variable = { party_popularity_increase = 0.02 }
+		set_temp_variable = { temp_outlook_increase = 0.02 }
+		change_relative_party_popularity = yes
+		SOV = { add_opinion_modifier = { target = ROOT modifier = NRY_storskog_returns } }
+		ai_chance = {
+			base = 10
+			modifier = { add = 60 NRY_ai_historical_path = yes }
+			modifier = { add = 60 has_global_flag = NRY_PROGRESS_FOCUS_PATH }
+			modifier = { factor = 0.5 has_opinion = { target = SOV value > 49 } }
+		}
+	}
+
+	option = {
+		name = norway_fp.6.b
+		log = "[GetDateText]: [This.GetName]: norway_fp.6.b executed"
+		add_stability = -0.02
+		set_temp_variable = { party_index = 18 }
+		set_temp_variable = { party_popularity_increase = 0.02 }
+		set_temp_variable = { temp_outlook_increase = 0.02 }
+		change_relative_party_popularity = yes
+		ai_chance = {
+			base = 5
+			modifier = { add = 60 has_global_flag = NRY_CHRISTIAN_PEOPLES_FOCUS_PATH }
+			modifier = { factor = 0 has_stability < 0.3 }
+		}
+	}
+}
