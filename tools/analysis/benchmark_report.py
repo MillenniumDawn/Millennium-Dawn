@@ -773,13 +773,21 @@ def churn_section(run: Run, last: Month) -> list[str]:
     ]
 
 
-def cmd_compare(args: argparse.Namespace) -> int:
+def load_benchmark_runs(args: argparse.Namespace) -> list[Run] | None:
+    """The runs, or None after naming one with no Monthly Benchmark lines."""
     skip = frozenset(split_csv(args.skip))
     runs = [load_run(label, path, skip) for label, path in args.runs]
     for run in runs:
         if not run.months:
             print(f"error: {run.label}: no Monthly Benchmark lines", file=sys.stderr)
-            return 1
+            return None
+    return runs
+
+
+def cmd_compare(args: argparse.Namespace) -> int:
+    runs = load_benchmark_runs(args)
+    if runs is None:
+        return 1
     ends = {run.label: full_months(run.months)[-1] for run in runs}
     last = min(ends.values())
     first = max(min(run.months) for run in runs)
@@ -931,12 +939,9 @@ def cmd_vote(args: argparse.Namespace) -> int:
     if len(args.runs) < 3:
         print("error: a vote needs three or more runs", file=sys.stderr)
         return 2
-    skip = frozenset(split_csv(args.skip))
-    runs = [load_run(label, path, skip) for label, path in args.runs]
-    for run in runs:
-        if not run.months:
-            print(f"error: {run.label}: no Monthly Benchmark lines", file=sys.stderr)
-            return 1
+    runs = load_benchmark_runs(args)
+    if runs is None:
+        return 1
     month = min(full_months(run.months)[-1] for run in runs)
     if args.who:
         found = [run.months.get(month, {}).get(args.who) for run in runs]

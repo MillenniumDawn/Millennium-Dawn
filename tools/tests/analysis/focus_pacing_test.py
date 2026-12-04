@@ -6,18 +6,13 @@ import sys
 from pathlib import Path
 
 import pytest
+from shared.suite import write_text
 
 SCRIPT = Path(__file__).resolve().parents[2] / "analysis" / "focus_pacing.py"
 
 
-def _write(path: Path, text: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with open(path, "w", encoding="utf-8", newline="") as handle:
-        handle.write(text)
-
-
 def _log(path: Path, rows: list[tuple[str, str, str]]) -> None:
-    _write(
+    write_text(
         path,
         "".join(
             f"[00:00:00][2000.{when}.01]: 1:00, 1 Feb, 2000: {who}: {message}\n"
@@ -31,7 +26,7 @@ def _save(path: Path, month: str, completed: list[str], current: str | None) -> 
     lines = "".join(f'\t\t\tcompleted="{focus}"\n' for focus in completed)
     if current:
         lines += f'\t\t\tprogress=4.5\n\t\t\tcurrent="{current}"\n\t\t\tpaused=no\n'
-    _write(
+    write_text(
         path,
         f'HOI4txt\ndate="2000.{month}.01"\ncountries={{\n\tXYZ={{\n'
         '\t\tunique="split label\n} still inside quoted value"\n'
@@ -46,7 +41,7 @@ def _run(command: list[str]) -> tuple[int, dict]:
 
 
 def test_completion_pacing_attributes_focus_lines_by_tag(tmp_path):
-    _write(
+    write_text(
         tmp_path / "common" / "national_focus" / "tree.txt",
         "focus_tree = { id = xyz_tree focus = { id = XYZ_start }\n"
         "\tfocus = { id = XYZ_next prerequisite = { focus = XYZ_start } } }\n"
@@ -242,7 +237,7 @@ _GAP_CASES = {
 def test_gap_verdicts(
     tmp_path, tree, other, rows, month, completed, extra, code, exhausted
 ):
-    _write(
+    write_text(
         tmp_path / "common" / "national_focus" / "tree.txt",
         f"focus_tree = {{ id = xyz_tree {tree} }}\n{other}",
     )
