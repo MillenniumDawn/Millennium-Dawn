@@ -2557,7 +2557,10 @@ SPR_floridablanca_category = {
 				add_opinion_modifier = { target = ROOT modifier = SPR_commonwealth_coercion }
 			}
 			custom_effect_tooltip = TT_IF_THEY_ACCEPT
-			effect_tooltip = { puppet = FROM }
+			effect_tooltip = {
+				puppet = FROM
+				set_autonomy = { target = FROM autonomy_state = autonomy_spanish_viceroyalty }
+			}
 			custom_effect_tooltip = TT_IF_THEY_REJECT
 			effect_tooltip = { create_wargoal = { type = puppet_wargoal_focus target = FROM } }
 		}
@@ -2570,6 +2573,121 @@ SPR_floridablanca_category = {
 			modifier = { factor = 0.5 ai_has_high_deficit = yes }
 			modifier = { factor = 0 NOT = { strength_ratio = { tag = FROM ratio > 3 } } }
 			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	SPR_appoint_a_viceroy_decision = {
+		icon = generic_political_discourse
+
+		target_root_trigger = { has_completed_focus = SPR_restore_the_viceroyalties }
+		targets = { ARG BOL CHL COL COS CUB DOM ECU EGU ELS GUA HON MEX NIC PAN PAR PRU URG VEN }
+		target_trigger = {
+			FROM = {
+				is_subject_of = ROOT
+				NOT = { has_autonomy_state = autonomy_spanish_viceroyalty }
+				NOT = { has_autonomy_state = autonomy_spanish_commonwealth_realm }
+			}
+		}
+
+		cost = 25
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision SPR_appoint_a_viceroy_decision"
+			set_autonomy = { target = FROM autonomy_state = autonomy_spanish_viceroyalty }
+			FROM = { set_country_flag = { flag = SPR_viceroyalty_established days = 730 value = 1 } }
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { factor = 3 nationalist_monarchists_are_in_power = yes }
+		}
+	}
+
+	SPR_extract_viceregal_tribute_decision = {
+		icon = money_dec
+
+		targets = { ARG BOL CHL COL COS CUB DOM ECU EGU ELS GUA HON MEX NIC PAN PAR PRU URG VEN }
+		target_trigger = {
+			FROM = {
+				is_subject_of = ROOT
+				has_autonomy_state = autonomy_spanish_viceroyalty
+			}
+		}
+
+		cost = 10
+		days_re_enable = 365
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision SPR_extract_viceregal_tribute_decision"
+			set_temp_variable = { treasury_change = FROM.gdp_total }
+			multiply_temp_variable = { treasury_change = 0.01 }
+			modify_treasury_effect = yes
+			FROM = {
+				set_temp_variable = { treasury_change = gdp_total }
+				multiply_temp_variable = { treasury_change = -0.01 }
+				modify_treasury_effect = yes
+				add_stability = -0.03
+				add_opinion_modifier = { target = ROOT modifier = SPR_commonwealth_coercion }
+			}
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = { factor = 3 nationalist_monarchists_are_in_power = yes }
+			modifier = { factor = 0.25 western_autocrats_are_in_power = yes }
+			modifier = { factor = 0 FROM = { has_stability < 0.3 } }
+		}
+	}
+
+	SPR_elevate_to_commonwealth_realm_decision = {
+		icon = faction_targeted
+
+		targets = { ARG BOL CHL COL COS CUB DOM ECU EGU ELS GUA HON MEX NIC PAN PAR PRU URG VEN }
+		target_trigger = {
+			FROM = {
+				is_subject_of = ROOT
+				has_autonomy_state = autonomy_spanish_viceroyalty
+			}
+		}
+
+		available = {
+			FROM = {
+				custom_trigger_tooltip = {
+					tooltip = SPR_viceroyalty_established_tt
+					NOT = { has_country_flag = SPR_viceroyalty_established }
+				}
+			}
+		}
+
+		cost = 50
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision SPR_elevate_to_commonwealth_realm_decision"
+			set_autonomy = { target = FROM autonomy_state = autonomy_spanish_commonwealth_realm }
+			FROM = {
+				add_opinion_modifier = { target = ROOT modifier = SPR_commonwealth_partner }
+				add_stability = 0.05
+			}
+			if = {
+				limit = {
+					has_faction_template = faction_template_spanish_commonwealth
+					FROM = { NOT = { is_in_faction_with = ROOT } }
+				}
+				add_to_faction = FROM
+			}
+			every_other_country = {
+				limit = {
+					has_country_flag = spanish_speaking_flag
+					NOT = { tag = FROM }
+				}
+				add_opinion_modifier = { target = ROOT modifier = SPR_crown_keeps_its_word }
+			}
+		}
+
+		ai_will_do = {
+			base = 2
+			modifier = { factor = 5 western_autocrats_are_in_power = yes }
+			modifier = { factor = 0.25 nationalist_monarchists_are_in_power = yes }
 		}
 	}
 }
