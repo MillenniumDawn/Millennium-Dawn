@@ -3794,6 +3794,261 @@ focus_tree = {
 	}
 
 	focus = {
+		id = EST_armed_neutrality
+		icon = confirm_non_block_status
+
+		x = -1
+		y = 1
+		relative_position_id = EST_decision_to_stay_neutral
+
+		cost = 10
+
+		prerequisite = { focus = EST_decision_to_stay_neutral }
+		mutually_exclusive = { focus = EST_eastern_partnership }
+
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_WAR_SUPPORT }
+
+		available = {
+			OR = {
+				has_government = communism
+				has_government = neutrality
+			}
+			NOT = { has_idea = NATO_member }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_armed_neutrality executed"
+			add_ideas = EST_armed_neutrality_idea
+			set_temp_variable = { EST_wtd_change = 10 }
+			EST_change_will_to_defend = yes
+			if = {
+				limit = { country_exists = FIN }
+				FIN = { add_opinion_modifier = { target = ROOT modifier = small_increase } }
+			}
+			if = {
+				limit = { country_exists = SWE }
+				SWE = { add_opinion_modifier = { target = ROOT modifier = small_increase } }
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 2 has_government = neutrality }
+			modifier = { factor = 25 has_global_flag = EST_CENTRIST_FOCUS_PATH }
+			modifier = { factor = 0 EST_ai_not_centrist_path = yes }
+		}
+	}
+
+	focus = {
+		id = EST_every_farm_a_fortress
+		icon = border_conflict_bunker
+
+		x = 0
+		y = 1
+		relative_position_id = EST_armed_neutrality
+
+		cost = 5
+
+		prerequisite = { focus = EST_armed_neutrality }
+
+		search_filters = { FOCUS_FILTER_ARMY_XP FOCUS_FILTER_WAR_SUPPORT }
+
+		available = {
+			OR = {
+				has_government = communism
+				has_government = neutrality
+			}
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_every_farm_a_fortress executed"
+			army_experience = 25
+			set_temp_variable = { EST_wtd_change = 5 }
+			EST_change_will_to_defend = yes
+			add_war_support = 0.03
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 2 has_government = neutrality }
+			modifier = { factor = 25 has_global_flag = EST_CENTRIST_FOCUS_PATH }
+			modifier = { factor = 0 EST_ai_not_centrist_path = yes }
+		}
+	}
+
+	focus = {
+		id = EST_eastern_partnership
+		icon = eastern_alignment
+
+		x = 1
+		y = 1
+		relative_position_id = EST_decision_to_stay_neutral
+
+		cost = 10
+
+		prerequisite = { focus = EST_propose_trade_with_east }
+		mutually_exclusive = { focus = EST_armed_neutrality }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_INFLUENCE }
+
+		available = {
+			OR = {
+				has_government = communism
+				has_government = neutrality
+			}
+			country_exists = SOV
+			NOT = { has_war_with = SOV }
+			NOT = { has_idea = NATO_member }
+			NOT = { has_idea = EU_member }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_eastern_partnership executed"
+			add_ideas = EST_eastern_partnership_idea
+			SOV = { add_opinion_modifier = { target = ROOT modifier = medium_increase } }
+			set_temp_variable = { percent_change = 8 }
+			set_temp_variable = { tag_index = SOV.id }
+			set_temp_variable = { influence_target = ROOT }
+			change_influence_percentage = yes
+			set_temp_variable = { EST_integration_change = 6 }
+			EST_change_russophone_integration = yes
+			set_temp_variable = { modify_europeanism = -0.10 }
+			europeanism_change = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 2 has_government = communism }
+			modifier = { factor = 25 has_global_flag = EST_CENTRIST_FOCUS_PATH }
+			modifier = { factor = 0 EST_ai_not_centrist_path = yes }
+		}
+	}
+
+	focus = {
+		id = EST_ida_viru_autonomy
+		icon = one_language_state
+
+		x = 0
+		y = 1
+		relative_position_id = EST_eastern_partnership
+
+		cost = 10
+
+		prerequisite = { focus = EST_eastern_partnership }
+
+		search_filters = { FOCUS_FILTER_INTERNAL_AFFAIRS FOCUS_FILTER_STABILITY }
+
+		available = {
+			OR = {
+				has_government = communism
+				has_government = neutrality
+			}
+			owns_state = 105
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_ida_viru_autonomy executed"
+			set_temp_variable = { EST_integration_change = 12 }
+			EST_change_russophone_integration = yes
+			add_stability = 0.03
+			set_temp_variable = { party_index = 21 }
+			set_temp_variable = { party_popularity_increase = 0.03 }
+			change_relative_party_popularity = yes
+			if = {
+				limit = { country_exists = SOV }
+				SOV = { add_opinion_modifier = { target = ROOT modifier = small_increase } }
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 2 has_government = communism }
+			modifier = { factor = 25 has_global_flag = EST_CENTRIST_FOCUS_PATH }
+			modifier = { factor = 0 EST_ai_not_centrist_path = yes }
+		}
+	}
+
+	focus = {
+		id = EST_apply_to_the_csto
+		icon = align_to_csto
+
+		x = 0
+		y = 1
+		relative_position_id = EST_ida_viru_autonomy
+
+		cost = 10
+
+		prerequisite = { focus = EST_ida_viru_autonomy }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_MILITARY_LAWS }
+
+		available = {
+			has_government = communism
+			is_in_faction = no
+			is_subject = no
+			country_exists = SOV
+			SOV = { has_idea = CSTO_member }
+			NOT = { has_idea = NATO_member }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_apply_to_the_csto executed"
+			SOV = { country_event = { id = CSTO.1 days = 1 } }
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = { add_ideas = CSTO_member }
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 2 has_government = communism }
+			modifier = { factor = 25 has_global_flag = EST_CENTRIST_FOCUS_PATH }
+			modifier = { factor = 0 EST_ai_not_centrist_path = yes }
+		}
+	}
+
+	focus = {
+		id = EST_proclaim_the_baltic_union
+		icon = baltic_entente
+
+		x = 0
+		y = 1
+		relative_position_id = EST_dreams_of_union
+
+		cost = 10
+
+		prerequisite = { focus = EST_dreams_of_union }
+
+		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_STABILITY }
+
+		available = {
+			OR = {
+				has_government = communism
+				has_government = neutrality
+			}
+			custom_trigger_tooltip = {
+				tooltip = EST_baltic_union_formed_tt
+				NOT = { country_exists = LAT }
+				NOT = { country_exists = LIT }
+				owns_state = 107
+				owns_state = 110
+			}
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_proclaim_the_baltic_union executed"
+			add_ideas = EST_baltic_union_idea
+			add_political_power = 100
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 2 has_government = neutrality }
+			modifier = { factor = 25 has_global_flag = EST_CENTRIST_FOCUS_PATH }
+			modifier = { factor = 0 EST_ai_not_centrist_path = yes }
+		}
+	}
+
+	focus = {
 		id = EST_soc_con_policies
 		icon = paternal_conservatism
 
@@ -5692,7 +5947,7 @@ focus_tree = {
 
 	focus = {
 		id = EST_strike_latvia
-		icon = attack_latvia
+		icon = align_to_baltic_states
 
 		x = -1
 		y = 5
@@ -5701,24 +5956,23 @@ focus_tree = {
 		cost = 5
 
 		prerequisite = { focus = EST_our_neighbors }
-		will_lead_to_war_with = LAT
 
-		search_filters = { FOCUS_FILTER_ANNEXATION FOCUS_FILTER_WAR_SUPPORT }
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_ARMY }
 
-		available = { nationalist_fascist_are_in_power = yes }
+		available = {
+			nationalist_fascist_are_in_power = yes
+			country_exists = LAT
+			NOT = { has_war_with = LAT }
+			LAT = { is_subject = no }
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [This.GetTag]: Focus EST_strike_latvia executed"
-			set_temp_variable = { wargoal_on = LAT }
-			set_temp_variable = { wargoal_type = 2 }
-			add_threat_from_wargoal_effect = yes
-			create_wargoal = {
-				type = annex_everything
-				target = LAT
-			}
-			if = {
-				limit = { has_war_support < 0.75 }
-				add_war_support = 0.05
+			LAT = { country_event = { id = estonia_diplomacy.17 days = 1 } }
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = {
+				add_ideas = EST_baltic_entente_idea
+				LAT = { add_ideas = EST_baltic_entente_idea }
 			}
 		}
 
@@ -5731,7 +5985,7 @@ focus_tree = {
 
 	focus = {
 		id = EST_strike_lithuania
-		icon = attack_lithuania
+		icon = baltic_entente
 
 		x = 1
 		y = 5
@@ -5740,24 +5994,23 @@ focus_tree = {
 		cost = 5
 
 		prerequisite = { focus = EST_our_neighbors }
-		will_lead_to_war_with = LIT
 
-		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_STABILITY }
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_ARMY }
 
-		available = { nationalist_fascist_are_in_power = yes }
+		available = {
+			nationalist_fascist_are_in_power = yes
+			country_exists = LIT
+			NOT = { has_war_with = LIT }
+			LIT = { is_subject = no }
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [This.GetTag]: Focus EST_strike_lithuania executed"
-			set_temp_variable = { wargoal_on = LIT }
-			set_temp_variable = { wargoal_type = 2 }
-			add_threat_from_wargoal_effect = yes
-			create_wargoal = {
-				type = annex_everything
-				target = LIT
-			}
-			if = {
-				limit = { has_war_support < 0.75 }
-				add_war_support = 0.05
+			LIT = { country_event = { id = estonia_diplomacy.17 days = 1 } }
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = {
+				add_ideas = EST_baltic_entente_idea
+				LIT = { add_ideas = EST_baltic_entente_idea }
 			}
 		}
 
@@ -5975,7 +6228,7 @@ focus_tree = {
 
 	focus = {
 		id = EST_striking_the_bear
-		icon = goal_JAP_attack_russian_eagle
+		icon = Generic_Redraw_Borders
 
 		x = -3
 		y = 5
@@ -5983,27 +6236,21 @@ focus_tree = {
 
 		cost = 5
 
-		prerequisite = { focus = EST_mobilize_the_masses }
-		prerequisite = { focus = EST_all_we_can_get }
-		will_lead_to_war_with = SOV
+		prerequisite = { focus = EST_mobilize_the_masses focus = EST_all_we_can_get }
 
-		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_STABILITY }
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_ANNEXATION }
 
-		available = { nationalist_fascist_are_in_power = yes }
+		available = {
+			nationalist_fascist_are_in_power = yes
+			country_exists = SOV
+			SOV = { owns_state = 1129 }
+			NOT = { has_war_with = SOV }
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [This.GetTag]: Focus EST_striking_the_bear executed"
-			swap_ideas = {
-				remove_idea = EST_russian_tactics
-				add_idea = EST_russian_tactics2
-			}
-			set_temp_variable = { wargoal_on = SOV }
-			set_temp_variable = { wargoal_type = 2 }
-			add_threat_from_wargoal_effect = yes
-			create_wargoal = {
-				type = annex_everything
-				target = SOV
-			}
+			SOV = { country_event = { id = estonia_diplomacy.21 days = 1 } }
+			custom_effect_tooltip = EST_tartu_border_demand_tt
 		}
 
 		ai_will_do = {
@@ -6015,7 +6262,7 @@ focus_tree = {
 
 	focus = {
 		id = EST_revenge_sweden
-		icon = swedish_nationalism
+		icon = goal_JAP_attack_russian_eagle
 
 		x = -2
 		y = 6
@@ -6023,22 +6270,48 @@ focus_tree = {
 
 		cost = 5
 
-		prerequisite = { focus = EST_mobilize_the_masses }
-		prerequisite = { focus = EST_all_we_can_get }
-		will_lead_to_war_with = SWE
+		prerequisite = { focus = EST_striking_the_bear }
+		will_lead_to_war_with = SOV
 
-		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_STABILITY }
+		search_filters = { FOCUS_FILTER_ANNEXATION FOCUS_FILTER_WAR_SUPPORT }
 
-		available = { nationalist_fascist_are_in_power = yes }
+		available = {
+			nationalist_fascist_are_in_power = yes
+			has_country_flag = EST_tartu_border_refused
+			country_exists = SOV
+			SOV = { owns_state = 1129 }
+			custom_trigger_tooltip = {
+				tooltip = EST_russia_weakened_tt
+				SOV = {
+					OR = {
+						has_civil_war = yes
+						has_stability < 0.3
+						surrender_progress > 0.1
+					}
+				}
+			}
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [This.GetTag]: Focus EST_revenge_sweden executed"
-			set_temp_variable = { wargoal_on = SWE }
+			if = {
+				limit = { has_idea = EST_russian_tactics }
+				swap_ideas = {
+					remove_idea = EST_russian_tactics
+					add_idea = EST_russian_tactics2
+				}
+			}
+			set_temp_variable = { wargoal_on = SOV }
 			set_temp_variable = { wargoal_type = 2 }
 			add_threat_from_wargoal_effect = yes
 			create_wargoal = {
-				type = annex_everything
-				target = SWE
+				type = take_state_focus
+				target = SOV
+				generator = { 1129 }
+			}
+			if = {
+				limit = { has_war_support < 0.75 }
+				add_war_support = 0.05
 			}
 		}
 
@@ -6059,22 +6332,24 @@ focus_tree = {
 
 		cost = 5
 
-		prerequisite = { focus = EST_strike_latvia }
-		prerequisite = { focus = EST_strike_lithuania }
-		will_lead_to_war_with = FIN
+		prerequisite = { focus = EST_strike_latvia focus = EST_strike_lithuania }
 
-		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_STABILITY }
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_RESEARCH }
 
-		available = { nationalist_fascist_are_in_power = yes }
+		available = {
+			nationalist_fascist_are_in_power = yes
+			country_exists = FIN
+			NOT = { has_war_with = FIN }
+			FIN = { is_subject = no }
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [This.GetTag]: Focus EST_clean_up_finland executed"
-			set_temp_variable = { wargoal_on = FIN }
-			set_temp_variable = { wargoal_type = 2 }
-			add_threat_from_wargoal_effect = yes
-			create_wargoal = {
-				type = annex_everything
-				target = FIN
+			FIN = { country_event = { id = estonia_diplomacy.20 days = 1 } }
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = {
+				add_ideas = EST_kindred_union_idea
+				FIN = { add_ideas = EST_kindred_union_idea }
 			}
 		}
 
@@ -6095,30 +6370,35 @@ focus_tree = {
 
 		cost = 5
 
-		prerequisite = { focus = EST_revenge_sweden }
+		prerequisite = { focus = EST_striking_the_bear focus = EST_revenge_sweden }
 		prerequisite = { focus = EST_clean_up_finland }
 
-		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_STABILITY }
+		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_FOREIGN_POLICY }
 
-		available = { nationalist_fascist_are_in_power = yes }
+		available = {
+			nationalist_fascist_are_in_power = yes
+			custom_trigger_tooltip = {
+				tooltip = EST_has_a_kindred_partner_tt
+				any_other_country = {
+					OR = {
+						has_idea = EST_baltic_entente_idea
+						has_idea = EST_kindred_union_idea
+					}
+				}
+			}
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [This.GetTag]: Focus EST_european_federation executed"
-			set_cosmetic_tag = EST_euro_federation
-			LAT = {
-				every_core_state = { add_core_of = EST }
-			}
-			LIT = {
-				every_core_state = { add_core_of = EST }
-			}
-			FIN = {
-				every_core_state = { add_core_of = EST }
-			}
-			SWE = {
-				every_core_state = { add_core_of = EST }
-			}
-			1129 = {
-				add_core_of = EST
+			add_ideas = EST_northern_kindred_idea
+			every_other_country = {
+				limit = {
+					OR = {
+						has_idea = EST_baltic_entente_idea
+						has_idea = EST_kindred_union_idea
+					}
+				}
+				add_opinion_modifier = { target = ROOT modifier = medium_increase }
 			}
 		}
 

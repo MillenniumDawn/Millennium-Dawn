@@ -417,3 +417,155 @@ country_event = {
 		}
 	}
 }
+
+# Latvia or Lithuania receives Estonia's offer to revive the Baltic Entente
+country_event = {
+	id = estonia_diplomacy.17
+	title = estonia_diplomacy.17.t
+	desc = estonia_diplomacy.17.d
+	picture = GFX_message_signing
+	is_triggered_only = yes
+
+	option = { # Join the Entente
+		name = estonia_diplomacy.17.a
+		log = "[GetDateText]: [This.GetName]: estonia_diplomacy.17.a executed"
+		if = {
+			limit = { NOT = { has_idea = EST_baltic_entente_idea } }
+			add_ideas = EST_baltic_entente_idea
+		}
+		add_opinion_modifier = { target = FROM modifier = medium_increase }
+		FROM = {
+			if = {
+				limit = { NOT = { has_idea = EST_baltic_entente_idea } }
+				add_ideas = EST_baltic_entente_idea
+			}
+			country_event = { id = estonia_diplomacy.18 days = 1 }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { add = 15 has_opinion = { target = FROM value > 25 } }
+			modifier = { add = 10 BALTIC_east_threat = yes }
+			modifier = { factor = 0.25 has_opinion = { target = FROM value < -25 } }
+			modifier = { factor = 0 is_in_faction = yes NOT = { is_in_faction_with = FROM } }
+		}
+	}
+
+	option = { # Decline
+		name = estonia_diplomacy.17.b
+		log = "[GetDateText]: [This.GetName]: estonia_diplomacy.17.b executed"
+		FROM = { country_event = { id = estonia_diplomacy.19 days = 1 } }
+		ai_chance = {
+			base = 10
+			modifier = { add = 15 has_opinion = { target = FROM value < 0 } }
+			modifier = { add = 10 has_government = democratic }
+		}
+	}
+}
+
+# Estonia: our offer was accepted
+country_event = {
+	id = estonia_diplomacy.18
+	title = estonia_diplomacy.18.t
+	desc = estonia_diplomacy.18.d
+	picture = GFX_message_signing
+	is_triggered_only = yes
+
+	option = {
+		name = estonia_diplomacy.18.a
+		ai_chance = { base = 1 }
+	}
+}
+
+# Estonia: our offer was refused
+country_event = {
+	id = estonia_diplomacy.19
+	title = estonia_diplomacy.19.t
+	desc = estonia_diplomacy.19.d
+	picture = GFX_message_signing
+	is_triggered_only = yes
+
+	option = {
+		name = estonia_diplomacy.19.a
+		ai_chance = { base = 1 }
+	}
+}
+
+# Finland receives Estonia's offer of a union of kindred peoples
+country_event = {
+	id = estonia_diplomacy.20
+	title = estonia_diplomacy.20.t
+	desc = estonia_diplomacy.20.d
+	picture = GFX_message_signing
+	is_triggered_only = yes
+
+	option = { # Accept
+		name = estonia_diplomacy.20.a
+		log = "[GetDateText]: [This.GetName]: estonia_diplomacy.20.a executed"
+		if = {
+			limit = { NOT = { has_idea = EST_kindred_union_idea } }
+			add_ideas = EST_kindred_union_idea
+		}
+		add_opinion_modifier = { target = FROM modifier = medium_increase }
+		FROM = {
+			if = {
+				limit = { NOT = { has_idea = EST_kindred_union_idea } }
+				add_ideas = EST_kindred_union_idea
+			}
+			country_event = { id = estonia_diplomacy.18 days = 1 }
+		}
+		ai_chance = {
+			base = 5
+			modifier = { add = 15 has_opinion = { target = FROM value > 50 } }
+			modifier = { add = 10 has_government = nationalist }
+			modifier = { factor = 0.25 has_government = democratic }
+			modifier = { factor = 0.25 has_opinion = { target = FROM value < 0 } }
+		}
+	}
+
+	option = { # Decline
+		name = estonia_diplomacy.20.b
+		log = "[GetDateText]: [This.GetName]: estonia_diplomacy.20.b executed"
+		FROM = { country_event = { id = estonia_diplomacy.19 days = 1 } }
+		ai_chance = {
+			base = 15
+			modifier = { add = 10 has_government = democratic }
+		}
+	}
+}
+
+# Russia receives Estonia's demand to restore the 1920 Tartu border
+country_event = {
+	id = estonia_diplomacy.21
+	title = estonia_diplomacy.21.t
+	desc = estonia_diplomacy.21.d
+	picture = GFX_message_signing
+	is_triggered_only = yes
+
+	option = { # Return Pskov
+		name = estonia_diplomacy.21.a
+		log = "[GetDateText]: [This.GetName]: estonia_diplomacy.21.a executed"
+		trigger = { owns_state = 1129 }
+		FROM = {
+			transfer_state = 1129
+			country_event = { id = estonia_diplomacy.18 days = 1 }
+		}
+		ai_chance = {
+			base = 0
+			modifier = { add = 30 has_civil_war = yes }
+			modifier = { add = 20 surrender_progress > 0.3 }
+			modifier = { add = 10 has_stability < 0.2 }
+		}
+	}
+
+	option = { # The Tartu treaty is dead
+		name = estonia_diplomacy.21.b
+		log = "[GetDateText]: [This.GetName]: estonia_diplomacy.21.b executed"
+		add_opinion_modifier = { target = FROM modifier = medium_decrease }
+		FROM = {
+			set_country_flag = EST_tartu_border_refused
+			add_war_support = 0.03
+			country_event = { id = estonia_diplomacy.19 days = 1 }
+		}
+		ai_chance = { base = 50 }
+	}
+}
