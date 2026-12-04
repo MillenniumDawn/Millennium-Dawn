@@ -2863,3 +2863,49 @@ country_event = {
 		add_stability = 0.01
 	}
 }
+
+# The ID-card security flaw, 30 August 2017
+country_event = {
+	id = estonia.245
+	title = estonia.245.t
+	desc = estonia.245.d
+	picture = GFX_computer
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = { original_tag = EST }
+
+	option = { # Suspend the certificates and reissue them under public oversight
+		name = estonia.245.a
+		log = "[GetDateText]: [This.GetName]: event estonia.245.a executed"
+		set_temp_variable = { treasury_change = -0.5 }
+		modify_treasury_effect = yes
+		add_stability = -0.02
+		add_timed_idea = { idea = EST_digital_trust_idea days = 730 }
+		if = {
+			limit = { has_idea = EST_data_embassy_idea }
+			custom_effect_tooltip = EST_data_embassy_continuity_tt
+			add_stability = 0.02
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = { # Push a remote update and keep the services running
+		name = estonia.245.b
+		log = "[GetDateText]: [This.GetName]: event estonia.245.b executed"
+		add_stability = -0.03
+		if = {
+			limit = { has_idea = EST_data_embassy_idea }
+			custom_effect_tooltip = EST_data_embassy_continuity_tt
+			add_stability = 0.02
+		}
+		ai_chance = {
+			base = 5
+			modifier = { factor = 2 has_stability > 0.6 }
+		}
+	}
+}

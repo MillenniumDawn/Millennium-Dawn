@@ -4970,6 +4970,8 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [This.GetTag]: focus EST_ida_viru_retraining executed"
 			add_stability = 0.03
+			set_temp_variable = { EST_integration_change = 4 }
+			EST_change_russophone_integration = yes
 		}
 
 		ai_will_do = { base = 1 }
@@ -8524,6 +8526,7 @@ focus_tree = {
 		cost = 5
 
 		prerequisite = { focus = EST_currency_board_discipline }
+		mutually_exclusive = { focus = EST_postpone_the_euro }
 
 		search_filters = { FOCUS_FILTER_ECONOMY FOCUS_FILTER_EUROPEAN_UNION }
 
@@ -8538,6 +8541,38 @@ focus_tree = {
 		}
 
 		ai_will_do = { base = 3 }
+	}
+
+	focus = {
+		id = EST_postpone_the_euro
+		icon = radical_tax_reform
+
+		x = -2
+		y = 4
+		relative_position_id = EST_baltic_tiger
+
+		cost = 5
+
+		prerequisite = { focus = EST_currency_board_discipline }
+		mutually_exclusive = { focus = EST_maastricht_convergence }
+
+		search_filters = { FOCUS_FILTER_ECONOMY }
+
+		bypass = { has_idea = euro }
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_postpone_the_euro executed"
+			add_timed_idea = { idea = EST_fiscal_latitude_idea days = 730 }
+			set_temp_variable = { debt_change = 1.5 }
+			modify_debt_effect = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 0 EST_ai_historical_path = yes }
+			modifier = { factor = 0 has_idea = EU_member }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
 	}
 
 	focus = {
@@ -8687,21 +8722,34 @@ focus_tree = {
 
 		search_filters = { FOCUS_FILTER_POWER_INFRASTRUCTURE FOCUS_FILTER_FOREIGN_POLICY }
 
-		available = {
-			country_exists = LAT
-			country_exists = LIT
-			NOT = { has_war_with = LAT }
-			NOT = { has_war_with = LIT }
-		}
-
 		bypass = { has_idea = EST_continental_grid_sync }
 
 		completion_reward = {
 			log = "[GetDateText]: [This.GetTag]: focus EST_baltic_grid_synchronisation executed"
-			add_ideas = EST_grid_synchronised
 			if = {
-				limit = { country_exists = SOV }
-				SOV = { add_opinion_modifier = { target = ROOT modifier = medium_decrease } }
+				limit = {
+					country_exists = LAT
+					country_exists = LIT
+					NOT = { has_war_with = LAT }
+					NOT = { has_war_with = LIT }
+					LAT = { NOT = { has_opinion = { target = ROOT value < 0 } } }
+					LIT = { NOT = { has_opinion = { target = ROOT value < 0 } } }
+				}
+				add_ideas = EST_grid_synchronised
+				if = {
+					limit = { country_exists = SOV }
+					SOV = { add_opinion_modifier = { target = ROOT modifier = medium_decrease } }
+				}
+			}
+			else = {
+				custom_effect_tooltip = EST_grid_partners_unavailable_tt
+				add_tech_bonus = {
+					name = EST_baltic_grid_synchronisation
+					bonus = 0.5
+					uses = 1
+					category = CAT_battery_storage
+				}
+				add_stability = 0.01
 			}
 		}
 
@@ -8741,7 +8789,13 @@ focus_tree = {
 			}
 			if = {
 				limit = { has_idea = EU_member }
+				custom_effect_tooltip = EST_just_transition_eu_tt
 				set_temp_variable = { treasury_change = 2 }
+				modify_treasury_effect = yes
+			}
+			else = {
+				custom_effect_tooltip = EST_just_transition_self_funded_tt
+				set_temp_variable = { treasury_change = -1.5 }
 				modify_treasury_effect = yes
 			}
 			set_temp_variable = { EST_integration_change = 6 }
@@ -8755,6 +8809,7 @@ focus_tree = {
 		ai_will_do = {
 			base = 5
 			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 NOT = { has_idea = EU_member } ai_has_high_deficit = yes }
 			modifier = { factor = 0 can_staff_an_industrial_complex = no }
 		}
 	}
