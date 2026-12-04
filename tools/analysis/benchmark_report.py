@@ -13,6 +13,7 @@ wars, decisions, event options, ideas and investments are the exceptions.
     python tools/analysis/benchmark_report.py compare base=a/game.log fix=b/game.log
     python tools/analysis/benchmark_report.py series game.log SAU --fields GDP,Debt --every 12
     python tools/analysis/benchmark_report.py spread a/game.log b/game.log "Treasury Rate" --below 0
+    python tools/analysis/benchmark_report.py vote a=a/game.log b=b/game.log c=c/game.log --who SAU
     python tools/analysis/benchmark_report.py wars game.log
     python tools/analysis/benchmark_report.py counts a=a/game.log b=b/game.log --who Italy --before 2002
     python tools/analysis/benchmark_report.py laws game.log --law Defence
@@ -22,6 +23,11 @@ wars, decisions, event options, ideas and investments are the exceptions.
 A run is `LABEL=LOG`, or a bare path labelled by its folder name. Logs stream line by
 line. Nothing is written to disk: reports go to stdout. Decision counts include
 timeouts but exclude removal logs.
+
+`spread` keeps each country's last line of a month, so weekly labels count countries,
+not lines. `vote` takes three or more runs and, for each world total (or one tag's
+monthly fields with --who), marks a run more than --tolerance from the median: a
+finding in N of M runs is one where N runs agree.
 """
 
 from __future__ import annotations
@@ -879,9 +885,9 @@ def cmd_series(args: argparse.Namespace) -> int:
 
 
 def cmd_spread(args: argparse.Namespace) -> int:
-    runs: dict[str, dict[Month, list[float]]] = {}
+    runs: dict[str, dict[Month, dict[str, float]]] = {}
     for label, path in args.runs:
-        values: dict[Month, list[float]] = defaultdict(list)
+        values: dict[Month, dict[str, float]] = defaultdict(dict)
         for record in iter_records(path):
             kind, rest = split_message(record.message)
             if not kind.startswith(args.label):
@@ -889,7 +895,8 @@ def cmd_spread(args: argparse.Namespace) -> int:
             fields = parse_fields(kind, rest)
             # A country with no states is gone.
             if args.field in fields and fields.get("States", 1) > 0:
-                values[record.date[:2]].append(fields[args.field])
+                # Weekly labels log several times a month: keep each country's last.
+                values[record.date[:2]][record.who] = fields[args.field]
         runs[label] = values
     months = sorted(set.intersection(*(set(v) for v in runs.values())))
     if not months:
@@ -901,13 +908,14 @@ def cmd_spread(args: argparse.Namespace) -> int:
             continue
         cells = []
         for values in runs.values():
-            sample = values[month]
+            sample = list(values[month].values())
             q = (
                 statistics.quantiles(sample, n=4, method="inclusive")
                 if len(sample) > 1
                 else sample * 3
             )
-            cell = f"{q[0]:.1f}/{q[1]:.1f}/{q[2]:.1f} (n={len(sample)}"
+            cell = "/".join(short(v) for v in q)
+            cell += f" (n={len(sample)}, total {short(sum(sample))}"
             if args.below is not None:
                 cell += (
                     f", {sum(1 for v in sample if v < args.below)} below {args.below:g}"
@@ -916,6 +924,62 @@ def cmd_spread(args: argparse.Namespace) -> int:
         rows.append([fmt_month(month), *cells])
     header = ["Month", *(f"{label} p25/p50/p75" for label in runs)]
     print("\n".join(table(header, rows)))
+    return 0
+
+
+def cmd_vote(args: argparse.Namespace) -> int:
+    if len(args.runs) < 3:
+        print("error: a vote needs three or more runs", file=sys.stderr)
+        return 2
+    skip = frozenset(split_csv(args.skip))
+    runs = [load_run(label, path, skip) for label, path in args.runs]
+    for run in runs:
+        if not run.months:
+            print(f"error: {run.label}: no Monthly Benchmark lines", file=sys.stderr)
+            return 1
+    month = min(full_months(run.months)[-1] for run in runs)
+    if args.who:
+        found = [run.months.get(month, {}).get(args.who) for run in runs]
+        missing = [run.label for run, row in zip(runs, found) if row is None]
+        if missing:
+            where = ", ".join(missing)
+            print(
+                f"error: no {args.who} row in {fmt_month(month)}: {where}",
+                file=sys.stderr,
+            )
+            return 1
+        rows = [row for row in found if row is not None]
+    else:
+        rows = [world(run.months.get(month, {})) for run in runs]
+    odd: Counter[str] = Counter()
+    lines = []
+    for name in (n for n in rows[0] if all(n in row for row in rows)):
+        values = [row[name] for row in rows]
+        middle = statistics.median(values)
+        cells, agree = [], 0
+        for run, value in zip(runs, values):
+            if abs(value - middle) > args.tolerance * abs(middle):
+                odd[run.label] += 1
+                cells.append(f"{short(value)} *")
+            else:
+                agree += 1
+                cells.append(short(value))
+        lines.append([name, short(middle), *cells, f"{agree} of {len(runs)}"])
+    subject = args.who or "World"
+    out = [
+        f"# {subject} at {fmt_month(month)}, the last month every run fully reported",
+        "",
+        f"`*` marks a value more than {args.tolerance:.0%} from the median.",
+        "",
+        *table(["Metric", "Median", *(run.label for run in runs), "Agree"], lines),
+        "",
+        "Odd one out: "
+        + ", ".join(
+            f"{run.label} {odd[run.label]}"
+            for run in sorted(runs, key=lambda r: (-odd[r.label], r.label))
+        ),
+    ]
+    print("\n".join(out))
     return 0
 
 
@@ -1271,7 +1335,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     cmd = command(
-        "spread", cmd_spread, "Quartiles of one field across countries, by month."
+        "spread",
+        cmd_spread,
+        "Quartiles and world total of one field across countries, by month.",
     )
     cmd.add_argument("runs", nargs="+", type=run_arg, metavar="LOG")
     cmd.add_argument("field")
@@ -1283,6 +1349,21 @@ def build_parser() -> argparse.ArgumentParser:
     )
     cmd.add_argument(
         "--below", type=float, help="also count countries under this value"
+    )
+
+    cmd = command(
+        "vote", cmd_vote, "Mark the run that is off the median, metric by metric."
+    )
+    cmd.add_argument("runs", nargs="+", type=run_arg, metavar="LABEL=LOG")
+    cmd.add_argument("--who", help="vote on one tag's monthly fields, not world totals")
+    cmd.add_argument(
+        "--tolerance",
+        type=float,
+        default=0.1,
+        help="share of the median a run may be off and still agree (default 0.1)",
+    )
+    cmd.add_argument(
+        "--skip", default=DEFAULT_SKIP, help="tags left out of every total"
     )
 
     cmd = command("wars", cmd_wars, "War spells, declarations and capitulations.")
