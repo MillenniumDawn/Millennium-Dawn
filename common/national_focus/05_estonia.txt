@@ -2329,6 +2329,15 @@ focus_tree = {
 			FIN = {
 				country_event = { id = estonia.20 days = 1 }
 			}
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = {
+				FIN = {
+					set_temp_variable = { temp_opinion = 5 }
+					change_international_bankers_opinion = yes
+					set_temp_variable = { temp_opinion = 5 }
+					change_small_medium_business_owners_opinion = yes
+				}
+			}
 		}
 
 		ai_will_do = {
@@ -4519,6 +4528,7 @@ focus_tree = {
 			modifier = { factor = 25 has_global_flag = EST_CENTRIST_FOCUS_PATH }
 			modifier = { factor = 0 EST_ai_not_centrist_path = yes }
 			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 can_staff_an_agriculture_district = no }
 		}
 	}
 
@@ -4887,7 +4897,7 @@ focus_tree = {
 		icon = modern_refinery_industry
 
 		x = 0
-		y = 1
+		y = 3
 		relative_position_id = EST_invest_in_coal
 
 		cost = 8
@@ -7358,11 +7368,22 @@ focus_tree = {
 				amount = 24
 				producer = FRA
 			}
-			add_tech_bonus = {
-				name = EST_caesar_howitzers
-				bonus = 0.5
-				uses = 1
-				category = CAT_artillery_guns
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				add_tech_bonus = {
+					name = EST_caesar_howitzers
+					bonus = 0.5
+					uses = 1
+					category = CAT_artillery_guns
+				}
+			}
+			else = {
+				add_tech_bonus = {
+					name = EST_caesar_howitzers
+					bonus = 0.5
+					uses = 1
+					category = CAT_artillery
+				}
 			}
 		}
 
@@ -7533,7 +7554,7 @@ focus_tree = {
 		id = EST_join_cavs
 		icon = apc
 
-		x = -3
+		x = -4
 		y = 2
 		relative_position_id = EST_centre_for_defence_investment
 
@@ -7574,7 +7595,7 @@ focus_tree = {
 		id = EST_turkish_armour
 		icon = FRA_apc
 
-		x = -1
+		x = -2
 		y = 2
 		relative_position_id = EST_centre_for_defence_investment
 
@@ -7649,6 +7670,7 @@ focus_tree = {
 		ai_will_do = {
 			base = 3
 			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 can_staff_an_arms_industry = no }
 		}
 	}
 
@@ -7860,7 +7882,7 @@ focus_tree = {
 		id = EST_baltic_tiger
 		icon = economic_tech
 
-		x = 54
+		x = 59
 		y = 0
 		relative_position_id = EST_estonias_future
 
@@ -7882,7 +7904,7 @@ focus_tree = {
 		id = EST_distributed_profit_tax
 		icon = radical_tax_reform
 
-		x = -3
+		x = -6
 		y = 1
 		relative_position_id = EST_baltic_tiger
 
@@ -7897,16 +7919,46 @@ focus_tree = {
 			add_ideas = EST_retained_profit_exemption
 			set_temp_variable = { temp_opinion = 5 }
 			change_small_medium_business_owners_opinion = yes
+			newline = yes
+			if = {
+				limit = { has_idea = small_medium_business_owners }
+				custom_effect_tooltip = if_small_medium_business_owners_opinion_at_least_enthusiastic_tt
+				effect_tooltip = {
+					add_timed_idea = { idea = EST_small_business_boom_idea days = 365 }
+				}
+				custom_effect_tooltip = if_small_medium_business_owners_opinion_below_30_tt
+				effect_tooltip = {
+					add_timed_idea = { idea = EST_small_business_discontent_idea days = 180 }
+				}
+				hidden_effect = {
+					if = {
+						limit = { check_variable = { small_medium_business_owners_opinion > 74.99 } }
+						add_timed_idea = { idea = EST_small_business_boom_idea days = 365 }
+						if = {
+							limit = { NOT = { has_country_flag = EST_small_medium_business_owners_dividend_event } }
+							set_country_flag = EST_small_medium_business_owners_dividend_event
+							country_event = estonia.234
+						}
+					}
+					else_if = {
+						limit = { check_variable = { small_medium_business_owners_opinion < 30 } }
+						add_timed_idea = { idea = EST_small_business_discontent_idea days = 180 }
+					}
+				}
+			}
 		}
 
-		ai_will_do = { base = 3 }
+		ai_will_do = {
+			base = 3
+			modifier = { factor = 1.5 has_idea = small_medium_business_owners check_variable = { small_medium_business_owners_opinion > 74.99 } }
+		}
 	}
 
 	focus = {
 		id = EST_skype_dividend
 		icon = software_tech_park
 
-		x = -5
+		x = -8
 		y = 2
 		relative_position_id = EST_baltic_tiger
 
@@ -7926,11 +7978,40 @@ focus_tree = {
 				uses = 1
 				category = CAT_information_technology
 			}
+			newline = yes
+			if = {
+				limit = { has_idea = small_medium_business_owners }
+				custom_effect_tooltip = if_small_medium_business_owners_opinion_at_least_enthusiastic_tt
+				effect_tooltip = {
+					add_timed_idea = { idea = EST_small_business_boom_idea days = 365 }
+				}
+				custom_effect_tooltip = if_small_medium_business_owners_opinion_below_30_tt
+				effect_tooltip = {
+					add_timed_idea = { idea = EST_small_business_discontent_idea days = 180 }
+				}
+				hidden_effect = {
+					if = {
+						limit = { check_variable = { small_medium_business_owners_opinion > 74.99 } }
+						add_timed_idea = { idea = EST_small_business_boom_idea days = 365 }
+						if = {
+							limit = { NOT = { has_country_flag = EST_small_medium_business_owners_dividend_event } }
+							set_country_flag = EST_small_medium_business_owners_dividend_event
+							country_event = estonia.234
+						}
+					}
+					else_if = {
+						limit = { check_variable = { small_medium_business_owners_opinion < 30 } }
+						add_timed_idea = { idea = EST_small_business_discontent_idea days = 180 }
+					}
+				}
+			}
 		}
 
 		ai_will_do = {
 			base = 3
+			modifier = { factor = 1.5 has_idea = small_medium_business_owners check_variable = { small_medium_business_owners_opinion > 74.99 } }
 			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 can_staff_an_offices = no }
 		}
 	}
 
@@ -7974,7 +8055,7 @@ focus_tree = {
 		id = EST_ai_leap
 		icon = university
 
-		x = -1
+		x = -2
 		y = 1
 		relative_position_id = EST_x_road_backbone
 
@@ -8192,7 +8273,7 @@ focus_tree = {
 		id = EST_robotics_cluster
 		icon = economic_robots
 
-		x = 1
+		x = 2
 		y = 1
 		relative_position_id = EST_chip_competence_centre
 
@@ -8219,16 +8300,46 @@ focus_tree = {
 			}
 			set_temp_variable = { temp_opinion = 5 }
 			change_small_medium_business_owners_opinion = yes
+			newline = yes
+			if = {
+				limit = { has_idea = small_medium_business_owners }
+				custom_effect_tooltip = if_small_medium_business_owners_opinion_at_least_enthusiastic_tt
+				effect_tooltip = {
+					add_timed_idea = { idea = EST_small_business_boom_idea days = 365 }
+				}
+				custom_effect_tooltip = if_small_medium_business_owners_opinion_below_30_tt
+				effect_tooltip = {
+					add_timed_idea = { idea = EST_small_business_discontent_idea days = 180 }
+				}
+				hidden_effect = {
+					if = {
+						limit = { check_variable = { small_medium_business_owners_opinion > 74.99 } }
+						add_timed_idea = { idea = EST_small_business_boom_idea days = 365 }
+						if = {
+							limit = { NOT = { has_country_flag = EST_small_medium_business_owners_dividend_event } }
+							set_country_flag = EST_small_medium_business_owners_dividend_event
+							country_event = estonia.234
+						}
+					}
+					else_if = {
+						limit = { check_variable = { small_medium_business_owners_opinion < 30 } }
+						add_timed_idea = { idea = EST_small_business_discontent_idea days = 180 }
+					}
+				}
+			}
 		}
 
-		ai_will_do = { base = 3 }
+		ai_will_do = {
+			base = 3
+			modifier = { factor = 1.5 has_idea = small_medium_business_owners check_variable = { small_medium_business_owners_opinion > 74.99 } }
+		}
 	}
 
 	focus = {
 		id = EST_swedish_credit_boom
 		icon = SCA_economy_sweden
 
-		x = -4
+		x = -6
 		y = 2
 		relative_position_id = EST_baltic_tiger
 
@@ -8247,10 +8358,38 @@ focus_tree = {
 			set_temp_variable = { temp_opinion = 10 }
 			change_international_bankers_opinion = yes
 			custom_effect_tooltip = EST_credit_boom_crash_tt
+			newline = yes
+			if = {
+				limit = { has_idea = international_bankers }
+				custom_effect_tooltip = if_international_bankers_opinion_at_least_enthusiastic_tt
+				effect_tooltip = {
+					add_timed_idea = { idea = EST_banking_confidence_idea days = 365 }
+				}
+				custom_effect_tooltip = if_international_bankers_opinion_below_30_tt
+				effect_tooltip = {
+					add_timed_idea = { idea = EST_banking_unease_idea days = 180 }
+				}
+				hidden_effect = {
+					if = {
+						limit = { check_variable = { international_bankers_opinion > 74.99 } }
+						add_timed_idea = { idea = EST_banking_confidence_idea days = 365 }
+						if = {
+							limit = { NOT = { has_country_flag = EST_international_bankers_dividend_event } }
+							set_country_flag = EST_international_bankers_dividend_event
+							country_event = estonia.235
+						}
+					}
+					else_if = {
+						limit = { check_variable = { international_bankers_opinion < 30 } }
+						add_timed_idea = { idea = EST_banking_unease_idea days = 180 }
+					}
+				}
+			}
 		}
 
 		ai_will_do = {
 			base = 1
+			modifier = { factor = 1.5 has_idea = international_bankers check_variable = { international_bankers_opinion > 74.99 } }
 			modifier = { factor = 2 EST_ai_historical_path = yes }
 		}
 	}
@@ -8259,7 +8398,7 @@ focus_tree = {
 		id = EST_prudent_lending
 		icon = EU_Banking
 
-		x = -2
+		x = -4
 		y = 2
 		relative_position_id = EST_baltic_tiger
 
@@ -8276,10 +8415,38 @@ focus_tree = {
 			set_temp_variable = { temp_opinion = -5 }
 			change_international_bankers_opinion = yes
 			custom_effect_tooltip = EST_prudent_lending_crash_tt
+			newline = yes
+			if = {
+				limit = { has_idea = international_bankers }
+				custom_effect_tooltip = if_international_bankers_opinion_at_least_enthusiastic_tt
+				effect_tooltip = {
+					add_timed_idea = { idea = EST_banking_confidence_idea days = 365 }
+				}
+				custom_effect_tooltip = if_international_bankers_opinion_below_30_tt
+				effect_tooltip = {
+					add_timed_idea = { idea = EST_banking_unease_idea days = 180 }
+				}
+				hidden_effect = {
+					if = {
+						limit = { check_variable = { international_bankers_opinion > 74.99 } }
+						add_timed_idea = { idea = EST_banking_confidence_idea days = 365 }
+						if = {
+							limit = { NOT = { has_country_flag = EST_international_bankers_dividend_event } }
+							set_country_flag = EST_international_bankers_dividend_event
+							country_event = estonia.235
+						}
+					}
+					else_if = {
+						limit = { check_variable = { international_bankers_opinion < 30 } }
+						add_timed_idea = { idea = EST_banking_unease_idea days = 180 }
+					}
+				}
+			}
 		}
 
 		ai_will_do = {
 			base = 1
+			modifier = { factor = 1.5 has_idea = international_bankers check_variable = { international_bankers_opinion > 74.99 } }
 			modifier = { factor = 2 EST_ai_not_historical_path = yes }
 		}
 	}
@@ -8288,7 +8455,7 @@ focus_tree = {
 		id = EST_currency_board_discipline
 		icon = reducenumberoftaxes
 
-		x = -3
+		x = -5
 		y = 3
 		relative_position_id = EST_baltic_tiger
 
@@ -8315,7 +8482,7 @@ focus_tree = {
 		id = EST_internal_devaluation
 		icon = sin_tax
 
-		x = -4
+		x = -6
 		y = 4
 		relative_position_id = EST_baltic_tiger
 
@@ -8351,7 +8518,7 @@ focus_tree = {
 		id = EST_maastricht_convergence
 		icon = EU_banking_new
 
-		x = -2
+		x = -4
 		y = 4
 		relative_position_id = EST_baltic_tiger
 
@@ -8378,7 +8545,7 @@ focus_tree = {
 		id = EST_join_the_eurozone
 		icon = European_Society
 
-		x = -2
+		x = -4
 		y = 5
 		relative_position_id = EST_baltic_tiger
 
@@ -8395,9 +8562,39 @@ focus_tree = {
 			add_ideas = EST_eurozone_member
 			set_temp_variable = { int_investment_change = 5 }
 			modify_international_investment_effect = yes
+			newline = yes
+			if = {
+				limit = { has_idea = international_bankers }
+				custom_effect_tooltip = if_international_bankers_opinion_at_least_enthusiastic_tt
+				effect_tooltip = {
+					add_timed_idea = { idea = EST_banking_confidence_idea days = 365 }
+				}
+				custom_effect_tooltip = if_international_bankers_opinion_below_30_tt
+				effect_tooltip = {
+					add_timed_idea = { idea = EST_banking_unease_idea days = 180 }
+				}
+				hidden_effect = {
+					if = {
+						limit = { check_variable = { international_bankers_opinion > 74.99 } }
+						add_timed_idea = { idea = EST_banking_confidence_idea days = 365 }
+						if = {
+							limit = { NOT = { has_country_flag = EST_international_bankers_dividend_event } }
+							set_country_flag = EST_international_bankers_dividend_event
+							country_event = estonia.235
+						}
+					}
+					else_if = {
+						limit = { check_variable = { international_bankers_opinion < 30 } }
+						add_timed_idea = { idea = EST_banking_unease_idea days = 180 }
+					}
+				}
+			}
 		}
 
-		ai_will_do = { base = 10 }
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 1.5 has_idea = international_bankers check_variable = { international_bankers_opinion > 74.99 } }
+		}
 	}
 
 	focus = {
@@ -8559,6 +8756,7 @@ focus_tree = {
 		ai_will_do = {
 			base = 5
 			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 can_staff_an_industrial_complex = no }
 		}
 	}
 
@@ -8786,6 +8984,7 @@ focus_tree = {
 			modifier = { factor = 0.2 EST_ai_historical_path = yes }
 			modifier = { factor = 0.5 ai_has_high_deficit = yes }
 			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 can_staff_an_agriculture_district = no }
 		}
 	}
 
@@ -8793,7 +8992,7 @@ focus_tree = {
 		id = EST_rural_development_plan
 		icon = agriculture
 
-		x = 5
+		x = 6
 		y = 1
 		relative_position_id = EST_baltic_tiger
 
@@ -8809,11 +9008,40 @@ focus_tree = {
 			one_random_agriculture_district = yes
 			set_temp_variable = { temp_opinion = 10 }
 			change_landowners_opinion = yes
+			newline = yes
+			if = {
+				limit = { has_idea = landowners }
+				custom_effect_tooltip = if_landowners_opinion_at_least_enthusiastic_tt
+				effect_tooltip = {
+					add_timed_idea = { idea = EST_farm_prosperity_idea days = 365 }
+				}
+				custom_effect_tooltip = if_landowners_opinion_below_30_tt
+				effect_tooltip = {
+					add_timed_idea = { idea = EST_farm_unrest_idea days = 180 }
+				}
+				hidden_effect = {
+					if = {
+						limit = { check_variable = { landowners_opinion > 74.99 } }
+						add_timed_idea = { idea = EST_farm_prosperity_idea days = 365 }
+						if = {
+							limit = { NOT = { has_country_flag = EST_landowners_dividend_event } }
+							set_country_flag = EST_landowners_dividend_event
+							country_event = estonia.236
+						}
+					}
+					else_if = {
+						limit = { check_variable = { landowners_opinion < 30 } }
+						add_timed_idea = { idea = EST_farm_unrest_idea days = 180 }
+					}
+				}
+			}
 		}
 
 		ai_will_do = {
 			base = 3
+			modifier = { factor = 1.5 has_idea = landowners check_variable = { landowners_opinion > 74.99 } }
 			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 can_staff_an_agriculture_district = no }
 		}
 	}
 
@@ -8838,10 +9066,38 @@ focus_tree = {
 			set_temp_variable = { temp_opinion = 5 }
 			change_landowners_opinion = yes
 			country_event = { id = estonia.232 days = 30 }
+			newline = yes
+			if = {
+				limit = { has_idea = landowners }
+				custom_effect_tooltip = if_landowners_opinion_at_least_enthusiastic_tt
+				effect_tooltip = {
+					add_timed_idea = { idea = EST_farm_prosperity_idea days = 365 }
+				}
+				custom_effect_tooltip = if_landowners_opinion_below_30_tt
+				effect_tooltip = {
+					add_timed_idea = { idea = EST_farm_unrest_idea days = 180 }
+				}
+				hidden_effect = {
+					if = {
+						limit = { check_variable = { landowners_opinion > 74.99 } }
+						add_timed_idea = { idea = EST_farm_prosperity_idea days = 365 }
+						if = {
+							limit = { NOT = { has_country_flag = EST_landowners_dividend_event } }
+							set_country_flag = EST_landowners_dividend_event
+							country_event = estonia.236
+						}
+					}
+					else_if = {
+						limit = { check_variable = { landowners_opinion < 30 } }
+						add_timed_idea = { idea = EST_farm_unrest_idea days = 180 }
+					}
+				}
+			}
 		}
 
 		ai_will_do = {
 			base = 3
+			modifier = { factor = 1.5 has_idea = landowners check_variable = { landowners_opinion > 74.99 } }
 			modifier = { factor = 0.5 ai_has_high_deficit = yes }
 			modifier = { factor = 0 can_staff_an_industrial_complex = no }
 			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
@@ -8871,16 +9127,46 @@ focus_tree = {
 				uses = 1
 				category = CAT_agriculture
 			}
+			newline = yes
+			if = {
+				limit = { has_idea = landowners }
+				custom_effect_tooltip = if_landowners_opinion_at_least_enthusiastic_tt
+				effect_tooltip = {
+					add_timed_idea = { idea = EST_farm_prosperity_idea days = 365 }
+				}
+				custom_effect_tooltip = if_landowners_opinion_below_30_tt
+				effect_tooltip = {
+					add_timed_idea = { idea = EST_farm_unrest_idea days = 180 }
+				}
+				hidden_effect = {
+					if = {
+						limit = { check_variable = { landowners_opinion > 74.99 } }
+						add_timed_idea = { idea = EST_farm_prosperity_idea days = 365 }
+						if = {
+							limit = { NOT = { has_country_flag = EST_landowners_dividend_event } }
+							set_country_flag = EST_landowners_dividend_event
+							country_event = estonia.236
+						}
+					}
+					else_if = {
+						limit = { check_variable = { landowners_opinion < 30 } }
+						add_timed_idea = { idea = EST_farm_unrest_idea days = 180 }
+					}
+				}
+			}
 		}
 
-		ai_will_do = { base = 3 }
+		ai_will_do = {
+			base = 3
+			modifier = { factor = 1.5 has_idea = landowners check_variable = { landowners_opinion > 74.99 } }
+		}
 	}
 
 	focus = {
 		id = EST_organic_farming
 		icon = farming
 
-		x = 6
+		x = 8
 		y = 2
 		relative_position_id = EST_baltic_tiger
 
@@ -8895,16 +9181,46 @@ focus_tree = {
 			add_ideas = EST_organic_farming_idea
 			set_temp_variable = { temp_opinion = 5 }
 			change_landowners_opinion = yes
+			newline = yes
+			if = {
+				limit = { has_idea = landowners }
+				custom_effect_tooltip = if_landowners_opinion_at_least_enthusiastic_tt
+				effect_tooltip = {
+					add_timed_idea = { idea = EST_farm_prosperity_idea days = 365 }
+				}
+				custom_effect_tooltip = if_landowners_opinion_below_30_tt
+				effect_tooltip = {
+					add_timed_idea = { idea = EST_farm_unrest_idea days = 180 }
+				}
+				hidden_effect = {
+					if = {
+						limit = { check_variable = { landowners_opinion > 74.99 } }
+						add_timed_idea = { idea = EST_farm_prosperity_idea days = 365 }
+						if = {
+							limit = { NOT = { has_country_flag = EST_landowners_dividend_event } }
+							set_country_flag = EST_landowners_dividend_event
+							country_event = estonia.236
+						}
+					}
+					else_if = {
+						limit = { check_variable = { landowners_opinion < 30 } }
+						add_timed_idea = { idea = EST_farm_unrest_idea days = 180 }
+					}
+				}
+			}
 		}
 
-		ai_will_do = { base = 2 }
+		ai_will_do = {
+			base = 2
+			modifier = { factor = 1.5 has_idea = landowners check_variable = { landowners_opinion > 74.99 } }
+		}
 	}
 
 	focus = {
 		id = EST_parental_benefit
 		icon = family
 
-		x = 8
+		x = 10
 		y = 1
 		relative_position_id = EST_baltic_tiger
 
@@ -8934,7 +9250,7 @@ focus_tree = {
 		id = EST_alcohol_excise_reform
 		icon = sin_tax
 
-		x = 8
+		x = 10
 		y = 2
 		relative_position_id = EST_baltic_tiger
 
@@ -8965,7 +9281,7 @@ focus_tree = {
 		id = EST_estonia_in_the_world
 		icon = Western_Europe
 
-		x = 71
+		x = 81
 		y = 0
 		relative_position_id = EST_estonias_future
 
@@ -8986,7 +9302,7 @@ focus_tree = {
 		id = EST_nordic_identity
 		icon = nordic_council2
 
-		x = -5
+		x = -8
 		y = 1
 		relative_position_id = EST_estonia_in_the_world
 
@@ -9020,7 +9336,7 @@ focus_tree = {
 		id = EST_nordic_baltic_eight
 		icon = baltic_nordic_ebla
 
-		x = -6
+		x = -10
 		y = 2
 		relative_position_id = EST_estonia_in_the_world
 
@@ -9058,7 +9374,7 @@ focus_tree = {
 		id = EST_finnish_partnership
 		icon = align_to_finland
 
-		x = -4
+		x = -6
 		y = 2
 		relative_position_id = EST_estonia_in_the_world
 
@@ -9089,7 +9405,7 @@ focus_tree = {
 		id = EST_tallinn_helsinki_tunnel
 		icon = Focus_ireland_railroad_1
 
-		x = -5
+		x = -8
 		y = 3
 		relative_position_id = EST_estonia_in_the_world
 
@@ -9131,7 +9447,7 @@ focus_tree = {
 		id = EST_gulf_of_finland_lock
 		icon = coastal_fort
 
-		x = -3
+		x = -4
 		y = 3
 		relative_position_id = EST_estonia_in_the_world
 
@@ -9171,7 +9487,7 @@ focus_tree = {
 		id = EST_swedish_ties
 		icon = align_to_sweden
 
-		x = -7
+		x = -10
 		y = 3
 		relative_position_id = EST_estonia_in_the_world
 
@@ -9205,7 +9521,7 @@ focus_tree = {
 		id = EST_baltic_assembly
 		icon = align_to_baltic_assembly
 
-		x = -1
+		x = -2
 		y = 1
 		relative_position_id = EST_estonia_in_the_world
 
@@ -9242,7 +9558,7 @@ focus_tree = {
 		id = EST_baltic_defence_cooperation
 		icon = baltic_defence_college
 
-		x = -1
+		x = -2
 		y = 2
 		relative_position_id = EST_estonia_in_the_world
 
@@ -9270,6 +9586,11 @@ focus_tree = {
 				LIT = { country_event = { id = baltic_defence.1 days = 1 } }
 			}
 			custom_effect_tooltip = EST_baltic_defence_invite_tt
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = {
+				LAT = { BALTIC_join_defence_cooperation = yes }
+				LIT = { BALTIC_join_defence_cooperation = yes }
+			}
 		}
 
 		ai_will_do = {
@@ -9282,7 +9603,7 @@ focus_tree = {
 		id = EST_baltic_defence_line
 		icon = border
 
-		x = -1
+		x = -2
 		y = 3
 		relative_position_id = EST_estonia_in_the_world
 
@@ -9342,7 +9663,7 @@ focus_tree = {
 		id = EST_question_of_the_border
 		icon = border_conflict_bunker
 
-		x = 3
+		x = 5
 		y = 1
 		relative_position_id = EST_estonia_in_the_world
 
@@ -9366,7 +9687,7 @@ focus_tree = {
 		id = EST_tartu_treaty_preamble
 		icon = Generic_Redraw_Borders
 
-		x = 2
+		x = 4
 		y = 2
 		relative_position_id = EST_estonia_in_the_world
 
@@ -9399,7 +9720,7 @@ focus_tree = {
 		id = EST_pragmatic_border_treaty
 		icon = negotiations_about_gas_price
 
-		x = 4
+		x = 6
 		y = 2
 		relative_position_id = EST_estonia_in_the_world
 
@@ -9438,7 +9759,7 @@ focus_tree = {
 		id = EST_counter_hybrid_threats
 		icon = cyber_police
 
-		x = 3
+		x = 5
 		y = 3
 		relative_position_id = EST_estonia_in_the_world
 
@@ -9471,7 +9792,7 @@ focus_tree = {
 		id = EST_energy_independence
 		icon = generic_gas
 
-		x = 2
+		x = 4
 		y = 4
 		relative_position_id = EST_estonia_in_the_world
 
@@ -9501,7 +9822,7 @@ focus_tree = {
 		id = EST_close_the_eastern_border
 		icon = border_patrol_increase
 
-		x = 4
+		x = 6
 		y = 4
 		relative_position_id = EST_estonia_in_the_world
 
@@ -9540,7 +9861,7 @@ focus_tree = {
 		id = EST_atlantic_anchor
 		icon = align_to_nato
 
-		x = 8
+		x = 11
 		y = 1
 		relative_position_id = EST_estonia_in_the_world
 
@@ -9576,7 +9897,7 @@ focus_tree = {
 		id = EST_host_ccdcoe
 		icon = cyberspace_protection
 
-		x = 6
+		x = 9
 		y = 2
 		relative_position_id = EST_estonia_in_the_world
 
@@ -9607,7 +9928,7 @@ focus_tree = {
 		id = EST_amari_air_policing
 		icon = air_defense
 
-		x = 8
+		x = 11
 		y = 2
 		relative_position_id = EST_estonia_in_the_world
 
@@ -9638,7 +9959,7 @@ focus_tree = {
 		id = EST_host_efp_battlegroup
 		icon = nato
 
-		x = 10
+		x = 13
 		y = 2
 		relative_position_id = EST_estonia_in_the_world
 
@@ -9675,7 +9996,7 @@ focus_tree = {
 		id = EST_data_embassy
 		icon = software_tech_park
 
-		x = 6
+		x = 9
 		y = 3
 		relative_position_id = EST_estonia_in_the_world
 
@@ -9704,7 +10025,7 @@ focus_tree = {
 		id = EST_unsc_seat
 		icon = EU_UNSC
 
-		x = 6
+		x = 9
 		y = 4
 		relative_position_id = EST_estonia_in_the_world
 
@@ -9734,7 +10055,7 @@ focus_tree = {
 		id = EST_stand_with_ukraine
 		icon = align_to_ukraine
 
-		x = 9
+		x = 11
 		y = 3
 		relative_position_id = EST_estonia_in_the_world
 
@@ -9770,7 +10091,7 @@ focus_tree = {
 		id = EST_three_seas_initiative
 		icon = align_to_poland2
 
-		x = 11
+		x = 15
 		y = 3
 		relative_position_id = EST_estonia_in_the_world
 
@@ -9800,7 +10121,7 @@ focus_tree = {
 		id = EST_joint_expeditionary_force
 		icon = british_global_defense
 
-		x = 12
+		x = 15
 		y = 2
 		relative_position_id = EST_estonia_in_the_world
 
@@ -9848,7 +10169,7 @@ focus_tree = {
 		id = EST_uk_defence_roadmap
 		icon = align_to_britain2
 
-		x = 10
+		x = 13
 		y = 3
 		relative_position_id = EST_estonia_in_the_world
 
@@ -9886,7 +10207,7 @@ focus_tree = {
 		id = EST_swedish_shield
 		icon = align_to_sweden2
 
-		x = -7
+		x = -10
 		y = 4
 		relative_position_id = EST_estonia_in_the_world
 
@@ -9921,7 +10242,7 @@ focus_tree = {
 		id = EST_x_road_across_the_gulf
 		icon = national_internet
 
-		x = -4
+		x = -6
 		y = 3
 		relative_position_id = EST_estonia_in_the_world
 
@@ -9966,7 +10287,7 @@ focus_tree = {
 		id = EST_baltic_sentry
 		icon = estonian_navy
 
-		x = -3
+		x = -4
 		y = 4
 		relative_position_id = EST_estonia_in_the_world
 
@@ -10009,7 +10330,7 @@ focus_tree = {
 		id = EST_baltic_defence_college
 		icon = est_academy
 
-		x = 1
+		x = 2
 		y = 3
 		relative_position_id = EST_estonia_in_the_world
 
@@ -10051,7 +10372,7 @@ focus_tree = {
 		id = EST_elwind_offshore_wind
 		icon = windmills
 
-		x = 2
+		x = 4
 		y = 5
 		relative_position_id = EST_estonia_in_the_world
 
