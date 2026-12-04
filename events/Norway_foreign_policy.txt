@@ -7,29 +7,18 @@ country_event = {
 	desc = norway_fp.1.d
 	picture = GFX_NATO_picture
 	is_triggered_only = yes
-	fire_only_once = yes
 
-	trigger = {
-		has_idea = NATO_member
-		country_exists = SOV
-		country_exists = SWE
-		country_exists = FIN
-		SOV = { has_war_with = UKR }
-		SWE = { NOT = { has_idea = NATO_member } }
-		FIN = { NOT = { has_idea = NATO_member } }
-	}
+	trigger = { event_target:nry_nordic_nato_applicant = { exists = yes } }
 
 	option = {
 		name = norway_fp.1.a
 		log = "[GetDateText]: [This.GetName]: norway_fp.1.a executed"
-		SWE = { add_opinion_modifier = { target = ROOT modifier = gratitude } }
-		FIN = { add_opinion_modifier = { target = ROOT modifier = gratitude } }
+		event_target:nry_nordic_nato_applicant = {
+			add_opinion_modifier = { target = ROOT modifier = gratitude }
+			set_temp_variable = { percent_change = 3 }
+			change_influence_percentage = yes
+		}
 		SOV = { add_opinion_modifier = { target = ROOT modifier = NRY_nordic_nato_sponsor } }
-		set_temp_variable = { percent_change = 3 }
-		set_temp_variable = { influence_target = SWE.id }
-		change_influence_percentage = yes
-		set_temp_variable = { influence_target = FIN.id }
-		change_influence_percentage = yes
 		ai_chance = {
 			base = 10
 			modifier = { add = 60 NRY_ai_historical_path = yes }
@@ -43,8 +32,7 @@ country_event = {
 	option = {
 		name = norway_fp.1.b
 		log = "[GetDateText]: [This.GetName]: norway_fp.1.b executed"
-		SWE = { add_opinion_modifier = { target = ROOT modifier = NRY_nordic_nato_hesitation } }
-		FIN = { add_opinion_modifier = { target = ROOT modifier = NRY_nordic_nato_hesitation } }
+		event_target:nry_nordic_nato_applicant = { add_opinion_modifier = { target = ROOT modifier = NRY_nordic_nato_hesitation } }
 		ai_chance = {
 			base = 5
 			modifier = { add = 20 has_completed_focus = NRY_constructive_dialogue_with_russia }
@@ -699,21 +687,27 @@ country_event = {
 		log = "[GetDateText]: [This.GetName]: norway_fp.45.a executed"
 		add_opinion_modifier = { target = NRY modifier = NRY_power_cable_partner }
 		reverse_add_opinion_modifier = { target = NRY modifier = NRY_power_cable_partner }
-		hidden_effect = { NRY = { country_event = { id = norway_fp.41 days = 1 } } }
-		hidden_effect = {
+		NRY = {
 			if = {
 				limit = {
-					OR = {
-						tag = GER
-						tag = ENG
-					}
-					NRY = { NOT = { has_country_flag = NRY_power_price_event_queued } }
+					PREV = { tag = HOL }
+					NOT = { has_idea = NRY_north_sea_interconnectors_idea_2 }
 				}
-				NRY = {
-					set_country_flag = NRY_power_price_event_queued
-					country_event = { id = norway_fp.46 days = 180 }
-				}
+				add_ideas = NRY_north_sea_interconnectors_idea
 			}
+			else_if = {
+				limit = {
+					PREV = { NOT = { tag = HOL } }
+					NOT = { has_idea = NRY_north_sea_interconnectors_idea_2 }
+				}
+				if = {
+					limit = { has_idea = NRY_north_sea_interconnectors_idea }
+					remove_ideas = NRY_north_sea_interconnectors_idea
+				}
+				add_ideas = NRY_north_sea_interconnectors_idea_2
+				hidden_effect = { country_event = { id = norway_fp.46 days = 180 } }
+			}
+			hidden_effect = { country_event = { id = norway_fp.41 days = 1 } }
 		}
 		ai_chance = {
 			base = 20
@@ -1120,7 +1114,7 @@ country_event = {
 		NOT = { has_war_with = SOV }
 	}
 
-	# A five-year programme
+	# A larger one-time transfer
 	option = {
 		name = norway_fp.55.a
 		log = "[GetDateText]: [This.GetName]: norway_fp.55.a executed"
@@ -1140,7 +1134,7 @@ country_event = {
 		}
 	}
 
-	# Yearly aid packages
+	# A smaller one-time transfer
 	option = {
 		name = norway_fp.55.b
 		log = "[GetDateText]: [This.GetName]: norway_fp.55.b executed"
@@ -1180,6 +1174,9 @@ country_event = {
 	option = {
 		name = norway_fp.56.a
 		log = "[GetDateText]: [This.GetName]: norway_fp.56.a executed"
+		NRY = { small_expenditure = yes }
+		multiply_temp_variable = { treasury_change = -1 }
+		modify_treasury_effect = yes
 		add_stability = 0.02
 		add_opinion_modifier = { target = NRY modifier = NRY_rainforest_partner }
 		set_temp_variable = { percent_change = 3 }
