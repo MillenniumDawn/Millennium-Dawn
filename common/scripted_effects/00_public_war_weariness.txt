@@ -1,23 +1,16 @@
 # Public War Weariness: long or costly wars lower war support.
 # Runs on the monthly every_country pulse.
 public_war_weariness_monthly = {
+	set_temp_variable = { pww_new_level = 0 }
 	if = {
 		limit = { has_war = yes }
 		# Duration: 2 points per month after the first year of the longest current war
-		set_temp_variable = { pww_new_level = longest_war_length }
-		subtract_from_temp_variable = { pww_new_level = 12 }
-		multiply_temp_variable = { pww_new_level = 2 }
-		clamp_temp_variable = { var = pww_new_level min = 0 }
+		set_temp_variable = { pww_new_level = { value = longest_war_length subtract = 12 multiply = 2 clamp = { min = 0 max = 100 } } }
 
 		# Casualties: 10 points per 1,000 casualties per million people, after the first 1,000
 		if = {
 			limit = { check_variable = { population_total_m > 0 } }
-			set_temp_variable = { pww_casualty_points = casualties_k }
-			subtract_from_temp_variable = { pww_casualty_points = pww_casualties_base }
-			divide_temp_variable = { pww_casualty_points = population_total_m }
-			subtract_from_temp_variable = { pww_casualty_points = 1 }
-			multiply_temp_variable = { pww_casualty_points = 10 }
-			clamp_temp_variable = { var = pww_casualty_points min = 0 }
+			set_temp_variable = { pww_casualty_points = { value = casualties_k subtract = pww_casualties_base divide = population_total_m subtract = 1 multiply = 10 clamp = { min = 0 max = 100 } } }
 			add_to_temp_variable = { pww_new_level = pww_casualty_points }
 		}
 
@@ -30,56 +23,53 @@ public_war_weariness_monthly = {
 			multiply_temp_variable = { pww_new_level = 0.5 }
 		}
 		clamp_temp_variable = { var = pww_new_level max = 100 }
-
-		if = {
-			limit = { check_variable = { pww_new_level > 0 } }
-			set_variable = { pww_level = pww_new_level }
-			set_variable = { pww_war_support_factor = { value = pww_level multiply = -0.003 } }
-			if = {
-				limit = { NOT = { has_dynamic_modifier = { modifier = public_war_weariness_effect } } }
-				add_dynamic_modifier = { modifier = public_war_weariness_effect }
-			}
-
-			if = {
-				limit = {
-					check_variable = { pww_level > 24 }
-					has_war_support < 0.30
-					NOT = { has_country_flag = pww_event_cooldown }
-				}
-				random = {
-					chance = 20
-					set_country_flag = { flag = pww_event_cooldown value = 1 days = 180 }
-					random_list = {
-						10 = { country_event = war_weariness.1 }
-						10 = {
-							modifier = { add = 20 check_variable = { pww_casualty_points > 20 } }
-							country_event = war_weariness.2
-						}
-						10 = {
-							modifier = { add = 20 longest_war_length > 36 }
-							country_event = war_weariness.3
-						}
-					}
-				}
-			}
-		}
-		else = {
-			public_war_weariness_clear = yes
-		}
 	}
 	else = {
 		# Casualties before the next war starts do not count toward it
 		set_variable = { pww_casualties_base = casualties_k }
+	}
+
+	if = {
+		limit = { check_variable = { pww_new_level > 0 } }
+		set_variable = { pww_level = pww_new_level }
+		set_variable = { pww_war_support_factor = { value = pww_level multiply = -0.003 } }
+		if = {
+			limit = { NOT = { has_dynamic_modifier = { modifier = public_war_weariness_effect } } }
+			add_dynamic_modifier = { modifier = public_war_weariness_effect }
+		}
+
+		if = {
+			limit = {
+				check_variable = { pww_level > 24 }
+				has_war_support < 0.30
+				NOT = { has_country_flag = pww_event_cooldown }
+			}
+			random = {
+				chance = 20
+				set_country_flag = { flag = pww_event_cooldown value = 1 days = 180 }
+				random_list = {
+					10 = { country_event = war_weariness.1 }
+					10 = {
+						modifier = { add = 20 check_variable = { pww_casualty_points > 20 } }
+						country_event = war_weariness.2
+					}
+					10 = {
+						modifier = { add = 20 longest_war_length > 36 }
+						country_event = war_weariness.3
+					}
+				}
+			}
+		}
+	}
+	else_if = {
+		limit = { has_variable = pww_level }
 		public_war_weariness_clear = yes
 	}
 }
 
 public_war_weariness_clear = {
-	if = {
-		limit = { has_variable = pww_level }
-		clear_variable = pww_level
-		clear_variable = pww_war_support_factor
-	}
+	clear_variable = pww_level
+	clear_variable = pww_war_support_factor
 	if = {
 		limit = { has_dynamic_modifier = { modifier = public_war_weariness_effect } }
 		remove_dynamic_modifier = { modifier = public_war_weariness_effect }
