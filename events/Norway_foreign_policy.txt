@@ -192,6 +192,10 @@ country_event = {
 		set_temp_variable = { temp_opinion = 5 }
 		change_maritime_industry_opinion = yes
 		ICE = { add_opinion_modifier = { target = ROOT modifier = NRY_mackerel_landing_ban } }
+		if = {
+			limit = { country_exists = FAO }
+			FAO = { add_opinion_modifier = { target = ROOT modifier = NRY_mackerel_landing_ban } }
+		}
 		ai_chance = {
 			base = 10
 			modifier = { add = 60 NRY_ai_historical_path = yes }
@@ -206,6 +210,10 @@ country_event = {
 		set_temp_variable = { temp_opinion = -3 }
 		change_maritime_industry_opinion = yes
 		ICE = { add_opinion_modifier = { target = ROOT modifier = gratitude } }
+		if = {
+			limit = { country_exists = FAO }
+			FAO = { add_opinion_modifier = { target = ROOT modifier = gratitude } }
+		}
 		ai_chance = {
 			base = 5
 			modifier = { add = 30 has_opinion = { target = ICE value > 24 } }
@@ -233,6 +241,13 @@ country_event = {
 		log = "[GetDateText]: [This.GetName]: norway_fp.5.a executed"
 		set_temp_variable = { temp_opinion = -3 }
 		change_maritime_industry_opinion = yes
+		if = {
+			limit = { country_exists = FAO }
+			FAO = {
+				remove_opinion_modifier = { target = ROOT modifier = NRY_mackerel_landing_ban }
+				add_opinion_modifier = { target = ROOT modifier = gratitude }
+			}
+		}
 		for_each_scope_loop = {
 			array = global.EU_member
 			tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
@@ -1017,6 +1032,63 @@ country_event = {
 		ai_chance = {
 			base = 5
 			modifier = { add = 20 neutrality_neutral_green = yes }
+		}
+	}
+}
+
+# Norway proposes fishing access and closer trade with the Faroes
+country_event = {
+	id = norway_fp.54
+	title = norway_fp.54.t
+	desc = norway_fp.54.d
+	picture = GFX_FIshing_boat
+	is_triggered_only = yes
+
+	# Fishing access and closer trade
+	option = {
+		name = norway_fp.54.a
+		log = "[GetDateText]: [This.GetName]: norway_fp.54.a executed"
+		add_opinion_modifier = { target = NRY modifier = NRY_fisheries_partner }
+		reverse_add_opinion_modifier = { target = NRY modifier = NRY_fisheries_partner }
+		set_temp_variable = { receiver_nation = NRY.id }
+		set_temp_variable = { sender_nation = FAO.id }
+		set_improved_trade_agreement = yes
+		NRY = {
+			set_temp_variable = { temp_opinion = 3 }
+			change_maritime_industry_opinion = yes
+			country_event = { id = norway_fp.41 days = 1 }
+		}
+		ai_chance = {
+			base = 20
+			modifier = { add = 30 has_opinion = { target = NRY value > 24 } }
+			modifier = { factor = 0.5 has_opinion = { target = NRY value < 0 } }
+		}
+	}
+
+	# Fishing access only
+	option = {
+		name = norway_fp.54.b
+		log = "[GetDateText]: [This.GetName]: norway_fp.54.b executed"
+		add_opinion_modifier = { target = NRY modifier = NRY_fisheries_partner }
+		reverse_add_opinion_modifier = { target = NRY modifier = NRY_fisheries_partner }
+		NRY = {
+			set_temp_variable = { temp_opinion = 3 }
+			change_maritime_industry_opinion = yes
+			country_event = { id = norway_fp.41 days = 1 }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { add = 20 has_opinion = { target = NRY value < 25 } }
+		}
+	}
+
+	option = {
+		name = norway_fp.54.c
+		log = "[GetDateText]: [This.GetName]: norway_fp.54.c executed"
+		NRY = { country_event = { id = norway_fp.42 days = 1 } }
+		ai_chance = {
+			base = 5
+			modifier = { add = 25 has_opinion = { target = NRY value < 0 } }
 		}
 	}
 }
