@@ -1669,7 +1669,20 @@ calculate_additional_income_rate = {
 			}
 			NOT = { has_country_flag = libya_noc_dismantled }
 		}
-		set_variable = { libya_oil_nationalisation_additional_income = { value = resource_produced@oil multiply = oil_nationalisation_income } }
+		# The NOC sells at market value whatever oil the market does not buy
+		set_variable = {
+			oil_nationalisation_income = {
+				value = global.oil_price
+				multiply = {
+					value = 1
+					add = modifier@oil_export_multiplier_modifier
+					add = modifier@resource_export_multiplier_modifier
+				}
+				multiply = @resource_sale_rate_constant
+				max = 0
+			}
+		}
+		set_variable = { libya_oil_nationalisation_additional_income = { value = resource_produced@oil subtract = resource_exported@oil multiply = oil_nationalisation_income max = 0 } }
 		add_to_variable = { additional_income_rate = libya_oil_nationalisation_additional_income }
 	}
 	# Liechtenstein
