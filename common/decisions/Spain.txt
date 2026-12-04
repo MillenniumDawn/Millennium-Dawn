@@ -956,6 +956,100 @@ SPR_the_regions_of_spain = {
 	}
 
 	## Cultura Content
+	SPR_negotiate_a_fiscal_pact_decision = {
+		visible = {
+			owns_state = 86
+			check_variable = { SPR_culture_opinion^0 < 60 }
+		}
+
+		available = { has_war = no }
+		cost = 100
+		fire_only_once = yes
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision SPR_negotiate_a_fiscal_pact_decision"
+			set_temp_variable = { culture_index = 0 }
+			set_temp_variable = { cultural_opinion = 15 }
+			SPR_modify_cultural_opinion = yes
+			set_temp_variable = { culture_index = 3 }
+			set_temp_variable = { cultural_opinion = -5 }
+			SPR_modify_cultural_opinion = yes
+			decrease_centralization = yes
+		}
+
+		ai_will_do = {
+			base = 0
+			modifier = {
+				add = 10
+				check_variable = { SPR_culture_opinion^0 < 30 }
+				SPR_ai_nationalist_stance = no
+			}
+		}
+	}
+
+	SPR_apply_article_155_decision = {
+		visible = {
+			owns_state = 86
+			check_variable = { SPR_culture_opinion^0 < 30 }
+		}
+
+		available = { has_political_power > 50 }
+		cost = 50
+		days_re_enable = 365
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision SPR_apply_article_155_decision"
+			if = {
+				limit = { has_active_mission = SPR_catalonian_revolt_against_spain_mission }
+				remove_mission = SPR_catalonian_revolt_against_spain_mission
+			}
+			set_temp_variable = { culture_index = 0 }
+			set_temp_variable = { cultural_opinion = -10 }
+			SPR_modify_cultural_opinion = yes
+			add_stability = -0.03
+			increase_centralization = yes
+		}
+
+		ai_will_do = {
+			base = 0
+			modifier = { add = 20 has_active_mission = SPR_catalonian_revolt_against_spain_mission }
+		}
+	}
+
+	SPR_conference_of_regional_presidents_decision = {
+		available = { has_war = no }
+		cost = 75
+		days_re_enable = 365
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision SPR_conference_of_regional_presidents_decision"
+			custom_effect_tooltip = SPR_all_culture_increase_3_tt
+			hidden_effect = {
+				for_each_loop = {
+					array = SPR_culture_opinion
+					set_temp_variable = { culture_index = i }
+					set_temp_variable = { cultural_opinion = 3 }
+					SPR_modify_cultural_opinion = yes
+				}
+			}
+		}
+
+		ai_will_do = {
+			base = 0
+			modifier = {
+				add = 5
+				OR = {
+					check_variable = { SPR_culture_opinion^0 < 40 }
+					check_variable = { SPR_culture_opinion^1 < 40 }
+					check_variable = { SPR_culture_opinion^2 < 40 }
+					check_variable = { SPR_culture_opinion^3 < 40 }
+					check_variable = { SPR_culture_opinion^4 < 40 }
+				}
+			}
+			modifier = { factor = 0 has_political_power < 150 }
+		}
+	}
+
 	SPR_challenge_the_court_ban_bull_mission = {
 		fixed_random_seed = no
 		allowed = { always = no }
