@@ -2402,6 +2402,178 @@ SPR_political_policy_category = {
 	}
 }
 
+SPR_floridablanca_category = {
+	SPR_host_ibero_american_summit_decision = {
+		icon = generic_political_discourse
+
+		cost = 50
+		days_re_enable = 730
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision SPR_host_ibero_american_summit_decision"
+			every_other_country = {
+				limit = { has_country_flag = spanish_speaking_flag }
+				add_opinion_modifier = { target = ROOT modifier = SPR_ibero_american_summit }
+				set_temp_variable = { percent_change = 1 }
+				if = {
+					limit = { ROOT = { SPR_regions_reconciled = yes } }
+					set_temp_variable = { percent_change = 2 }
+				}
+				change_influence_percentage = yes
+			}
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = { factor = 2 has_completed_focus = SPR_a_commonwealth_of_the_crown }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	SPR_cultivate_hispanic_ties_decision = {
+		icon = money_dec
+
+		targets = { ARG BOL CHL COL COS CUB DOM ECU EGU ELS GUA HON MEX NIC PAN PAR PRU URG VEN }
+		target_trigger = {
+			FROM = {
+				NOT = { is_subject_of = ROOT }
+				NOT = { has_war_with = ROOT }
+			}
+		}
+
+		custom_cost_trigger = { check_variable = { treasury > 2.5 } }
+		custom_cost_text = cost_2_5
+		days_re_enable = 365
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision SPR_cultivate_hispanic_ties_decision"
+			set_temp_variable = { treasury_change = -2.5 }
+			modify_treasury_effect = yes
+			set_temp_variable = { percent_change = 3 }
+			set_temp_variable = { influence_target = FROM.id }
+			change_influence_percentage = yes
+			FROM = { add_opinion_modifier = { target = ROOT modifier = SPR_hispanic_ties } }
+		}
+
+		ai_will_do = {
+			base = 2
+			modifier = {
+				add = 4
+				has_completed_focus = SPR_a_commonwealth_of_the_crown
+				FROM = { NOT = { is_in_faction_with = ROOT } }
+			}
+			modifier = { factor = 0.25 FROM = { has_opinion = { target = ROOT value > 60 } } }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	SPR_invite_to_the_commonwealth_decision = {
+		icon = faction_targeted
+
+		target_root_trigger = {
+			has_faction_template = faction_template_spanish_commonwealth
+			is_faction_leader = yes
+		}
+		targets = { ARG BOL CHL COL COS CUB DOM ECU EGU ELS GUA HON MEX NIC PAN PAR PRU URG VEN }
+		target_trigger = {
+			FROM = {
+				is_subject = no
+				is_faction_leader = no
+				NOT = { is_in_faction_with = ROOT }
+				NOT = { has_war_with = ROOT }
+				NOT = { has_country_flag = SPR_commonwealth_declined }
+				NOT = { has_country_flag = SPR_commonwealth_invite_pending }
+			}
+		}
+
+		available = {
+			FROM = { has_war = no }
+			hidden_trigger = {
+				FROM = {
+					NOT = { has_country_flag = SPR_commonwealth_declined }
+					NOT = { has_country_flag = SPR_commonwealth_invite_pending }
+				}
+			}
+		}
+
+		cost = 25
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision SPR_invite_to_the_commonwealth_decision"
+			FROM = {
+				set_country_flag = { flag = SPR_commonwealth_invite_pending days = 30 value = 1 }
+				country_event = { id = spain.520 days = 1 }
+			}
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = { add_to_faction = FROM }
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { add = 10 FROM = { has_opinion = { target = ROOT value > 50 } } }
+			modifier = { factor = 0.2 FROM = { has_opinion = { target = ROOT value < 0 } } }
+		}
+	}
+
+	SPR_demand_allegiance_decision = {
+		icon = generic_army_support
+
+		target_root_trigger = {
+			has_completed_focus = SPR_restore_the_viceroyalties
+			has_war = no
+		}
+		targets = { ARG BOL CHL COL COS CUB DOM ECU EGU ELS GUA HON MEX NIC PAN PAR PRU URG VEN }
+		target_trigger = {
+			FROM = {
+				is_subject = no
+				is_in_faction = no
+				NOT = { has_country_flag = SPR_ultimatum_pending }
+			}
+		}
+
+		available = {
+			has_war_support > 0.35
+			strength_ratio = { tag = FROM ratio > 2 }
+			FROM = { has_war = no }
+			hidden_trigger = { FROM = { NOT = { has_country_flag = SPR_ultimatum_pending } } }
+		}
+
+		cost = 50
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision SPR_demand_allegiance_decision"
+			FROM = {
+				set_country_flag = { flag = SPR_ultimatum_pending days = 30 value = 1 }
+				add_opinion_modifier = { target = ROOT modifier = SPR_commonwealth_coercion }
+				country_event = { id = spain.523 days = 1 }
+			}
+			every_other_country = {
+				limit = {
+					has_country_flag = spanish_speaking_flag
+					NOT = { tag = FROM }
+					NOT = { is_subject_of = ROOT }
+				}
+				add_opinion_modifier = { target = ROOT modifier = SPR_commonwealth_coercion }
+			}
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = { puppet = FROM }
+			custom_effect_tooltip = TT_IF_THEY_REJECT
+			effect_tooltip = { create_wargoal = { type = puppet_wargoal_focus target = FROM } }
+		}
+
+		ai_will_do = {
+			base = 2
+			modifier = { factor = 3 nationalist_monarchists_are_in_power = yes }
+			modifier = { factor = 2 FROM = { has_country_flag = SPR_commonwealth_declined } }
+			modifier = { factor = 0.25 western_autocrats_are_in_power = yes }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 NOT = { strength_ratio = { tag = FROM ratio > 3 } } }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+}
+
 SPR_foreign_recruitment = {
 	SPR_spawn_new_foreign_legion_decision = {
 		visible = { has_completed_focus = SPR_the_foreign_legion }
