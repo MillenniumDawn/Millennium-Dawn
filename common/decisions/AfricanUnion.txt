@@ -9,6 +9,10 @@ african_union_decisions_category = {
 		}
 
 		available = {
+			custom_trigger_tooltip = {
+				tooltip = african_union_recently_withdrew_tt
+				NOT = { has_country_flag = african_union_withdrew }
+			}
 			has_war = no
 			jihadist_government = no
 			nationalist_military_junta_are_in_power = no
@@ -17,6 +21,7 @@ african_union_decisions_category = {
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetName]: Decision African_Union_join_the_union"
 			add_ideas = AU_member
+			hidden_effect = { african_union_add_member_opinions = yes }
 		}
 
 		ai_will_do = {
@@ -39,6 +44,17 @@ african_union_decisions_category = {
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetName]: Decision African_Union_leave_the_union"
 			remove_ideas = AU_member
+			add_stability = -0.05
+			set_country_flag = { flag = african_union_withdrew value = 1 days = 365 }
+			hidden_effect = {
+				african_union_remove_member_opinions = yes
+				for_each_scope_loop = {
+					array = global.AU_member
+					if = { limit = { NOT = { tag = PREV } }
+						add_opinion_modifier = { target = PREV modifier = left_african_union }
+					}
+				}
+			}
 		}
 
 		ai_will_do = {
