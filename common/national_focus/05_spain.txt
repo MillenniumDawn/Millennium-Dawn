@@ -20388,4 +20388,465 @@ focus_tree = {
 			}
 		}
 	}
+
+	focus = {
+		id = SPR_accion_exterior
+		icon = USA_diplomatic_corps
+
+		x = 163
+		y = 0
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY }
+
+		available = {
+			NOT = { has_country_flag = SPR_initial_election_flag }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus SPR_accion_exterior"
+			add_political_power = 50
+			set_temp_variable = { modify_europeanism = 0.01 }
+			europeanism_change = yes
+		}
+
+		ai_will_do = {
+			base = 5
+		}
+	}
+
+	focus = {
+		id = SPR_the_atlantic_anchor
+		icon = align_to_nato
+
+		x = -4
+		y = 1
+		relative_position_id = SPR_accion_exterior
+
+		prerequisite = { focus = SPR_accion_exterior }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_DIPLOMACY }
+
+		available = {
+			NOT = { has_government = communism }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus SPR_the_atlantic_anchor"
+			add_war_support = 0.02
+			if = { limit = { country_exists = USA } USA = { add_opinion_modifier = { target = ROOT modifier = medium_increase } } }
+			if = { limit = { country_exists = ENG } ENG = { add_opinion_modifier = { target = ROOT modifier = small_increase } } }
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = { factor = 0.5 SPR_ai_left_stance = yes }
+			modifier = { factor = 0.2 SPR_ai_nationalist_stance = yes }
+		}
+	}
+
+	focus = {
+		id = SPR_rota_and_moron
+		icon = airforce_base_1
+
+		x = -1
+		y = 1
+		relative_position_id = SPR_the_atlantic_anchor
+
+		prerequisite = { focus = SPR_the_atlantic_anchor }
+
+		search_filters = { FOCUS_FILTER_NAVY_XP FOCUS_FILTER_AIR_XP }
+
+		available = {
+			OR = {
+				has_faction_template = faction_template_nato
+				is_in_faction_with = USA
+			}
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus SPR_rota_and_moron"
+			navy_experience = 25
+			air_experience = 25
+			if = { limit = { country_exists = USA } USA = { add_opinion_modifier = { target = ROOT modifier = medium_increase } } }
+		}
+
+		ai_will_do = {
+			base = 2
+		}
+	}
+
+	focus = {
+		id = SPR_permanent_structured_cooperation
+		icon = EU_Army_1
+
+		x = 1
+		y = 1
+		relative_position_id = SPR_the_atlantic_anchor
+
+		prerequisite = { focus = SPR_the_atlantic_anchor }
+
+		search_filters = { FOCUS_FILTER_RESEARCH FOCUS_FILTER_ARMY_XP }
+
+		available = {
+			has_idea = EU_member
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus SPR_permanent_structured_cooperation"
+			army_experience = 15
+			add_tech_bonus = {
+				name = SPR_permanent_structured_cooperation
+				bonus = 0.25
+				uses = 2
+				category = CAT_armor
+				category = CAT_infantry_fighting_vehicles
+			}
+			set_temp_variable = { modify_europeanism = 0.02 }
+			europeanism_change = yes
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = { factor = 0 SPR_ai_nationalist_stance = yes }
+		}
+	}
+
+	focus = {
+		id = SPR_iberian_strategic_partnership
+		icon = GFX_focus_generic_free_iberia
+
+		x = 0
+		y = 2
+		relative_position_id = SPR_the_atlantic_anchor
+
+		prerequisite = { focus = SPR_rota_and_moron focus = SPR_permanent_structured_cooperation }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_INFLUENCE }
+
+		available = {
+			country_exists = POR
+			NOT = { has_war_with = POR }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus SPR_iberian_strategic_partnership"
+			set_temp_variable = { percent_change = 5 }
+			set_temp_variable = { influence_target = POR.id }
+			change_influence_percentage = yes
+			if = { limit = { country_exists = POR } POR = { add_opinion_modifier = { target = ROOT modifier = SPR_iberian_crowns } } }
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = { add = 5 has_global_flag = SPR_MONARCHIST_FOCUS_PATH }
+		}
+	}
+
+	focus = {
+		id = SPR_the_southern_neighbourhood
+		icon = align_to_africa
+
+		x = 0
+		y = 1
+		relative_position_id = SPR_accion_exterior
+
+		prerequisite = { focus = SPR_accion_exterior }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_INFLUENCE }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus SPR_the_southern_neighbourhood"
+			set_temp_variable = { percent_change = 3 }
+			set_temp_variable = { influence_target = MOR.id }
+			change_influence_percentage = yes
+			set_temp_variable = { influence_target = ALG.id }
+			change_influence_percentage = yes
+			set_temp_variable = { influence_target = TUN.id }
+			change_influence_percentage = yes
+		}
+
+		ai_will_do = {
+			base = 3
+		}
+	}
+
+	focus = {
+		id = SPR_morocco_first
+		icon = align_to_morocco
+
+		x = -1
+		y = 1
+		relative_position_id = SPR_the_southern_neighbourhood
+
+		prerequisite = { focus = SPR_the_southern_neighbourhood }
+		mutually_exclusive = { focus = SPR_algerian_gas_partnership }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_INFLUENCE }
+
+		available = {
+			country_exists = MOR
+			NOT = { has_war_with = MOR }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus SPR_morocco_first"
+			set_temp_variable = { percent_change = 5 }
+			set_temp_variable = { influence_target = MOR.id }
+			change_influence_percentage = yes
+			if = { limit = { country_exists = MOR } MOR = { add_opinion_modifier = { target = ROOT modifier = SPR_sahara_autonomy_backed } } }
+			if = { limit = { country_exists = ALG } ALG = { add_opinion_modifier = { target = ROOT modifier = SPR_sahara_betrayal } } }
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = { add = 5 SPR_ai_historical_path = yes }
+		}
+	}
+
+	focus = {
+		id = SPR_algerian_gas_partnership
+		icon = align_to_algeria
+
+		x = 1
+		y = 1
+		relative_position_id = SPR_the_southern_neighbourhood
+
+		prerequisite = { focus = SPR_the_southern_neighbourhood }
+		mutually_exclusive = { focus = SPR_morocco_first }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_RESOURCE }
+
+		available = {
+			country_exists = ALG
+			NOT = { has_war_with = ALG }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus SPR_algerian_gas_partnership"
+			set_temp_variable = { percent_change = 5 }
+			set_temp_variable = { influence_target = ALG.id }
+			change_influence_percentage = yes
+			if = { limit = { country_exists = ALG } ALG = { add_opinion_modifier = { target = ROOT modifier = large_increase } } }
+			if = { limit = { country_exists = MOR } MOR = { add_opinion_modifier = { target = ROOT modifier = medium_decrease } } }
+		}
+
+		ai_will_do = {
+			base = 2
+			modifier = { add = 3 SPR_ai_left_stance = yes }
+			modifier = { add = 3 SPR_ai_nationalist_stance = yes }
+		}
+	}
+
+	focus = {
+		id = SPR_union_for_the_mediterranean
+		icon = GFX_focus_generic_treaty
+
+		x = -1
+		y = 2
+		relative_position_id = SPR_the_southern_neighbourhood
+
+		prerequisite = { focus = SPR_morocco_first focus = SPR_algerian_gas_partnership }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_INFLUENCE }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus SPR_union_for_the_mediterranean"
+			set_temp_variable = { percent_change = 3 }
+			set_temp_variable = { influence_target = MOR.id }
+			change_influence_percentage = yes
+			set_temp_variable = { influence_target = ALG.id }
+			change_influence_percentage = yes
+			set_temp_variable = { influence_target = TUN.id }
+			change_influence_percentage = yes
+			set_temp_variable = { influence_target = LBA.id }
+			change_influence_percentage = yes
+			set_temp_variable = { influence_target = EGY.id }
+			change_influence_percentage = yes
+			set_temp_variable = { modify_europeanism = 0.01 }
+			europeanism_change = yes
+		}
+
+		ai_will_do = {
+			base = 2
+		}
+	}
+
+	focus = {
+		id = SPR_sahel_security_mission
+		icon = african_expedition
+
+		x = 1
+		y = 2
+		relative_position_id = SPR_the_southern_neighbourhood
+
+		prerequisite = { focus = SPR_morocco_first focus = SPR_algerian_gas_partnership }
+
+		search_filters = { FOCUS_FILTER_ARMY_XP FOCUS_FILTER_INFLUENCE }
+
+		available = {
+			has_war = no
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus SPR_sahel_security_mission"
+			army_experience = 15
+			set_temp_variable = { percent_change = 3 }
+			set_temp_variable = { influence_target = MAU.id }
+			change_influence_percentage = yes
+			set_temp_variable = { influence_target = MAL.id }
+			change_influence_percentage = yes
+			set_temp_variable = { influence_target = NGR.id }
+			change_influence_percentage = yes
+			set_temp_variable = { influence_target = SEN.id }
+			change_influence_percentage = yes
+		}
+
+		ai_will_do = {
+			base = 2
+			modifier = { factor = 0.5 SPR_ai_left_stance = yes }
+		}
+	}
+
+	focus = {
+		id = SPR_the_ibero_american_community
+		icon = GFX_focus_generic_south_america
+
+		x = 4
+		y = 1
+		relative_position_id = SPR_accion_exterior
+
+		prerequisite = { focus = SPR_accion_exterior }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_DIPLOMACY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus SPR_the_ibero_american_community"
+			every_other_country = {
+				limit = { has_country_flag = spanish_speaking_flag }
+				add_opinion_modifier = { target = ROOT modifier = SPR_hispanic_ties }
+			}
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = { add = 5 has_global_flag = SPR_MONARCHIST_FOCUS_PATH }
+		}
+	}
+
+	focus = {
+		id = SPR_expand_the_cervantes_institute
+		icon = arriba_spain
+
+		x = -1
+		y = 1
+		relative_position_id = SPR_the_ibero_american_community
+
+		prerequisite = { focus = SPR_the_ibero_american_community }
+
+		search_filters = { FOCUS_FILTER_INFLUENCE FOCUS_FILTER_SPR_CULTURE }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus SPR_expand_the_cervantes_institute"
+			every_other_country = {
+				limit = { has_country_flag = spanish_speaking_flag }
+				set_temp_variable = { percent_change = 3 }
+				change_influence_percentage = yes
+			}
+		}
+
+		ai_will_do = {
+			base = 3
+		}
+	}
+
+	focus = {
+		id = SPR_eu_mercosur_bridge
+		icon = BRA_approach_south_american_countries
+
+		x = 1
+		y = 1
+		relative_position_id = SPR_the_ibero_american_community
+
+		prerequisite = { focus = SPR_the_ibero_american_community }
+
+		search_filters = { FOCUS_FILTER_TRADE FOCUS_FILTER_INFLUENCE }
+
+		available = {
+			has_idea = EU_member
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus SPR_eu_mercosur_bridge"
+			set_temp_variable = { percent_change = 3 }
+			set_temp_variable = { influence_target = BRA.id }
+			change_influence_percentage = yes
+			set_temp_variable = { influence_target = ARG.id }
+			change_influence_percentage = yes
+			set_temp_variable = { influence_target = URG.id }
+			change_influence_percentage = yes
+			set_temp_variable = { influence_target = PAR.id }
+			change_influence_percentage = yes
+			if = { limit = { country_exists = BRA } BRA = { add_opinion_modifier = { target = ROOT modifier = medium_increase } } }
+			if = { limit = { country_exists = ARG } ARG = { add_opinion_modifier = { target = ROOT modifier = medium_increase } } }
+		}
+
+		ai_will_do = {
+			base = 2
+			modifier = { factor = 0 SPR_ai_nationalist_stance = yes }
+		}
+	}
+
+	focus = {
+		id = SPR_equatorial_guinea_ties
+		icon = african_investment
+
+		x = 0
+		y = 2
+		relative_position_id = SPR_the_ibero_american_community
+
+		prerequisite = { focus = SPR_expand_the_cervantes_institute focus = SPR_eu_mercosur_bridge }
+
+		search_filters = { FOCUS_FILTER_INFLUENCE }
+
+		available = {
+			country_exists = EGU
+			NOT = { has_war_with = EGU }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus SPR_equatorial_guinea_ties"
+			set_temp_variable = { percent_change = 10 }
+			set_temp_variable = { influence_target = EGU.id }
+			change_influence_percentage = yes
+			if = { limit = { country_exists = EGU } EGU = { add_opinion_modifier = { target = ROOT modifier = large_increase } } }
+		}
+
+		ai_will_do = {
+			base = 2
+		}
+	}
+
+	focus = {
+		id = SPR_a_voice_among_nations
+		icon = align_to_united_nations
+
+		x = 0
+		y = 4
+		relative_position_id = SPR_accion_exterior
+
+		prerequisite = { focus = SPR_iberian_strategic_partnership }
+		prerequisite = { focus = SPR_union_for_the_mediterranean focus = SPR_sahel_security_mission }
+		prerequisite = { focus = SPR_equatorial_guinea_ties }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus SPR_a_voice_among_nations"
+			add_ideas = SPR_middle_power_diplomacy_idea
+		}
+
+		ai_will_do = {
+			base = 5
+		}
+	}
 }
