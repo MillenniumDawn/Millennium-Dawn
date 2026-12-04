@@ -1229,12 +1229,20 @@ SPR_monarchist_spain = {
 			has_completed_focus = SPR_expand_royal_guard
 		}
 
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = SPR_guardia_real_cap_tt
+				check_variable = { SPR_guardia_real_units < 6 }
+			}
+		}
+
 		days_remove = 90
 		days_re_enable = 90
 		cost = 25
 
 		remove_effect = {
 			log = "[GetDateText]: [Root.GetName]: Decision SPR_spawn_new_guardia_real_decision"
+			add_to_variable = { SPR_guardia_real_units = 1 }
 			if = { limit = { NOT = { has_completed_focus = SPR_guardia_real } }
 				if = {
 					limit = { NOT = { has_template = "Guardia Real" } }
@@ -1609,12 +1617,45 @@ SPR_monarchist_spain = {
 			army_experience = 5
 			set_temp_variable = { temp_opinion = 5 }
 			change_the_military_opinion = yes
+			if = { limit = { has_completed_focus = SPR_expand_royal_guard }
+				custom_effect_tooltip = SPR_if_guardia_real_formed_tt
+				army_experience = 5
+				set_temp_variable = { temp_opinion = 5 }
+				change_the_military_opinion = yes
+			}
 		}
 
 		ai_will_do = {
 			base = 10
 			modifier = { factor = 2 has_war_support < 0.3 }
 			modifier = { factor = 0.5 has_war_support > 0.6 }
+		}
+	}
+
+	SPR_changing_of_the_guard_decision = {
+		visible = {
+			has_completed_focus = SPR_expand_royal_guard
+			OR = {
+				nationalist_monarchists_are_in_power = yes
+				western_autocrats_are_in_power = yes
+			}
+		}
+
+		available = { has_war = no }
+
+		cost = 25
+		days_re_enable = 180
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision SPR_changing_of_the_guard_decision"
+			add_stability = 0.01
+			set_temp_variable = { treasury_change = 1 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { factor = 2 ai_has_high_deficit = yes }
 		}
 	}
 
@@ -3176,6 +3217,41 @@ SPR_floridablanca_category = {
 		ai_will_do = {
 			base = 0
 			modifier = { add = 5 FROM = { has_opinion = { target = SPR value < 0 } } }
+			modifier = { add = 5 FROM = { has_stability < 0.4 } }
+		}
+	}
+
+	SPR_dispatch_the_guardia_real_decision = {
+		icon = generic_army_support
+
+		targets = { ARG BOL CHL COL COS CUB DOM ECU EGU ELS GUA HON MEX NIC PAN PAR PRU URG VEN }
+		target_trigger = {
+			FROM = {
+				is_subject_of = ROOT
+				has_autonomy_state = autonomy_spanish_viceroyalty
+			}
+		}
+
+		visible = { has_completed_focus = SPR_expand_royal_guard }
+
+		available = { has_manpower > 2000 }
+
+		cost = 50
+		days_re_enable = 365
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision SPR_dispatch_the_guardia_real_decision"
+			add_manpower = -2000
+			FROM = {
+				add_timed_idea = { idea = SPR_royal_garrison_idea days = 730 }
+				add_stability = 0.05
+				add_opinion_modifier = { target = ROOT modifier = SPR_crown_heard }
+			}
+		}
+
+		ai_will_do = {
+			base = 0
+			modifier = { add = 5 FROM = { has_war = yes } }
 			modifier = { add = 5 FROM = { has_stability < 0.4 } }
 		}
 	}
