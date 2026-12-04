@@ -206,26 +206,6 @@ clear_prod_display_arrays = {
 	clear_array = prod_14_display_array
 }
 
-# Effect: calculate_production_vars_10
-# Purpose: This function correlates to the production of ICBMs so it is slot 1
-# parameters/variables:
-# - var_gui_prod_1_amount = the total number of missile to be built
-# - var_gui_prod_1_CIC_use = the total number of civilian industry to be used for building the missile
-# - var_gui_prod_1_price_total = the total unit cost of the missile
-# - var_gui_prod_1_CIC_total = Total assigned CIC
-# - var_gui_prod_1_CIC_days = The total days for the production mission
-# - var_gui_prod_1_days_unit = The default number of days for this type of ICBM (Basic: 60)
-# --------
-# How to convert to money fully:
-# 1. Take the price and amplify that. You can find this in common/scripted_effects/00_missiles_models.txt under set_all_prod_arrays
-# 2. Remove all of the references to the CIC variable for the current production type
-# - look up the variable name 1_CIC and you should be able to find all references
-# 3. Change increase_CIC_1_button_click to allow you to change the amount of money you're throwing at the missile production
-# 4. Localization needs to be updated to show the display change (UI as well but Bird can help with this) refer to line 33 in MD_missiles_gui_l_english
-#
-# ----
-
-# TODO: If you have the gumption the arrays need to be culled because there's about three dozen or so of them that aren't needed
 ### OLV
 calculate_production_vars_10 = {
 	clamp_variable = { var = var_gui_prod_10_amount min = 1 max = 5000 }
@@ -2172,7 +2152,6 @@ launch_OLV = {
 			subtract_from_variable = { missile_inventory_array^var_OLV_type = 1 }
 			subtract_from_variable = { ROOT.var_OLV_flights = 1 }
 			subtract_from_variable = { ROOT.var_OLV_inventory = 1 }
-			add_to_variable = { var_orbital_launch_total = 1 }
 			randomize_variable = { # Random roll for OLV launch success check
 				var = var_OLV_trajectory
 				distribution = uniform
@@ -2181,7 +2160,6 @@ launch_OLV = {
 			}
 			if = {
 				limit = { check_variable = { var = ROOT.var_OLV_reliability value = ROOT.var_OLV_trajectory compare = greater_than_or_equals } }
-				add_to_variable = { ROOT.var_orbital_launch_success = 1 }
 				for_each_loop = {
 					array = payload_types_array
 					if = {
@@ -2193,7 +2171,6 @@ launch_OLV = {
 								check_variable = { spp_inventory_array^i > 0 }
 							}
 							subtract_from_variable = { spp_inventory_array^i = 1 }
-							add_to_variable = { ROOT.var_spp_payload_delivered = 1 }
 						}
 					}
 					else_if = {
@@ -2207,13 +2184,11 @@ launch_OLV = {
 							}
 							subtract_from_variable = { missile_inventory_array^temp1 = 1 }
 							add_to_array = { payload_array = temp1 }
-							add_to_variable = { ROOT.var_sat_payload_delivered = 1 }
 						}
 					}
 				}
 			}
 			else = {
-				add_to_variable = { ROOT.var_orbital_launch_fail = 1 }
 				for_each_loop = {
 					array = payload_types_array
 					if = {
@@ -2225,7 +2200,6 @@ launch_OLV = {
 								check_variable = { spp_inventory_array^i > 0 }
 							}
 							subtract_from_variable = { spp_inventory_array^i = 1 }
-							add_to_variable = { ROOT.var_spp_payload_lost = 1 }
 						}
 					}
 					else_if = {
@@ -2238,7 +2212,6 @@ launch_OLV = {
 								check_variable = { missile_inventory_array^temp1 > 0 }
 							}
 							subtract_from_variable = { missile_inventory_array^temp1 = 1 }
-							add_to_variable = { ROOT.var_sat_payload_lost = 1 }
 						}
 					}
 				}
@@ -3248,17 +3221,12 @@ anti_satellite_weapon_use = {
 						check_variable = { ROOT.var_anti_sat_accuracy = ROOT.var_sat_orbit }
 					}
 				}
-				add_to_variable = { ROOT.var_sat_hit = 1 }
 				var:tempTAG = {
 					set_variable = { var_sat_ID = ROOT.sat_target_array^i }
 					remove_satellite_from_system = yes
 					remove_satellite_from_orbit = yes
 					set_variable = { ROOT.sat_target_array^i = 0 }
-					add_to_variable = { var_sat_lost = 1 }
 				}
-			}
-			else = {
-				add_to_variable = { ROOT.var_sat_miss = 1 }
 			}
 		}
 		var:tempTAG = {
@@ -3272,7 +3240,6 @@ anti_satellite_weapon_use = {
 		limit = {
 			check_variable = { ROOT.var_anti_satellite_weapon_num > 0 }
 		}
-		add_to_variable = { ROOT.var_sat_miss = ROOT.var_anti_satellite_weapon_num }
 		set_variable = { ROOT.var_anti_satellite_weapon_num = 0 }
 	}
 }
