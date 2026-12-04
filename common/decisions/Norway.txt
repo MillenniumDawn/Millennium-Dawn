@@ -579,3 +579,73 @@ NRY_farm_income_category = {
 		}
 	}
 }
+
+NRY_peace_facilitation_category = {
+
+	NRY_broker_ceasefire_talks = {
+
+		icon = negotiate_icon
+
+		fixed_random_seed = no
+
+		target_array = global.countries
+
+		target_root_trigger = {
+			has_completed_focus = NRY_peace_facilitation
+			NOT = { has_country_flag = NRY_peace_talks_cooldown }
+		}
+
+		target_trigger = {
+			country_exists = FROM
+			FROM = {
+				has_civil_war = yes
+				NOT = { original_tag = NRY }
+				NOT = { has_war_with = ROOT }
+			}
+		}
+
+		cost = 25
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision NRY_broker_ceasefire_talks"
+			small_expenditure = yes
+			set_country_flag = { flag = NRY_peace_talks_cooldown days = 180 value = 1 }
+			random_list = {
+				50 = {
+					modifier = { add = 10 has_completed_focus = NRY_nordic_cooperation }
+					modifier = { add = 10 has_completed_focus = NRY_arctic_council_diplomacy }
+					modifier = { add = 15 has_completed_focus = NRY_peace_guarantor }
+					FROM = {
+						add_opinion_modifier = { target = ROOT modifier = NRY_peace_broker }
+						for_each_scope_loop = {
+							array = enemies
+							tooltip = NRY_broker_rival_side_tt
+							if = {
+								limit = { has_civil_war = yes }
+								add_opinion_modifier = { target = ROOT modifier = NRY_peace_broker }
+							}
+						}
+					}
+				}
+				50 = {
+					if = {
+						limit = { has_completed_focus = NRY_mediation_review }
+						add_political_power = -15
+					}
+					else = {
+						add_political_power = -30
+					}
+				}
+			}
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { add = 10 NRY_ai_historical_path = yes }
+			modifier = { add = 5 has_global_flag = NRY_CHRISTIAN_PEOPLES_FOCUS_PATH }
+			modifier = { factor = 0.25 has_war = yes }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+}

@@ -2264,6 +2264,1420 @@ focus_tree = {
 		}
 	}
 
+	# Armed Forces Expansion
+
+	focus = {
+		id = NRY_coast_guard_kystvakten
+		icon = border_patrol_increase
+
+		x = -1
+		y = 1
+		relative_position_id = NRY_haakonsvern_naval_base
+
+		cost = 5.72
+
+		prerequisite = { focus = NRY_haakonsvern_naval_base }
+
+		search_filters = { FOCUS_FILTER_NAVY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_coast_guard_kystvakten"
+			add_ideas = NRY_coast_guard_idea
+			newline = yes
+			navy_experience = 25
+			newline = yes
+			set_temp_variable = { temp_opinion = 5 }
+			change_maritime_industry_opinion = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 2 ai_is_threatened = yes }
+		}
+	}
+
+	focus = {
+		id = NRY_fridtjof_nansen_frigates
+		icon = frigates
+
+		x = 1
+		y = 1
+		relative_position_id = NRY_fleet_logistics_command
+
+		cost = 7.15
+
+		prerequisite = { focus = NRY_fleet_logistics_command }
+
+		search_filters = { FOCUS_FILTER_NAVY FOCUS_FILTER_EXPENDITURE }
+
+		available = { 30 = { is_owned_and_controlled_by = ROOT } }
+
+		bypass = { NOT = { 30 = { is_owned_and_controlled_by = ROOT } } }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_fridtjof_nansen_frigates"
+			30 = { one_state_dockyard = yes }
+			newline = yes
+			add_tech_bonus = {
+				name = NRY_fridtjof_nansen_frigates
+				bonus = 0.75
+				uses = 1
+				category = CAT_surface_ships
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 can_staff_an_dockyard = no }
+			modifier = { factor = 2 ai_is_threatened = yes }
+		}
+	}
+
+	focus = {
+		id = NRY_skjold_corvettes
+		icon = generic_ship1
+
+		x = 0
+		y = 1
+		relative_position_id = NRY_coast_guard_kystvakten
+
+		cost = 5.72
+
+		prerequisite = { focus = NRY_coast_guard_kystvakten }
+
+		search_filters = { FOCUS_FILTER_NAVY FOCUS_FILTER_EQUIPMENT }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_skjold_corvettes"
+			add_ideas = NRY_skjold_corvette_idea
+			newline = yes
+			add_tech_bonus = {
+				name = NRY_skjold_corvettes
+				bonus = 0.5
+				uses = 1
+				category = CAT_naval_electronics
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 2 ai_is_threatened = yes }
+		}
+	}
+
+	focus = {
+		id = NRY_submarine_renewal
+		icon = submarines
+
+		x = 0
+		y = 1
+		relative_position_id = NRY_norwegian_naval_academy
+
+		cost = 7.15
+
+		prerequisite = { focus = NRY_norwegian_naval_academy }
+
+		search_filters = { FOCUS_FILTER_NAVY FOCUS_FILTER_EXPENDITURE }
+
+		available = {
+			country_exists = GER
+			NOT = { has_war_with = GER }
+		}
+
+		bypass = {
+			OR = {
+				NOT = { country_exists = GER }
+				has_war_with = GER
+			}
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_submarine_renewal"
+			GER = { country_event = { id = norway.140 days = 1 } }
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			newline = yes
+			effect_tooltip = {
+				set_temp_variable = { treasury_change = -3.00 }
+				modify_treasury_effect = yes
+				add_tech_bonus = {
+					name = NRY_submarine_renewal
+					bonus = 0.75
+					uses = 1
+					category = CAT_submarines
+				}
+				navy_experience = 25
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 2 ai_is_threatened = yes }
+			modifier = { factor = 2 has_opinion = { target = GER value > 25 } }
+		}
+	}
+
+	focus = {
+		id = NRY_naval_strike_missile_line
+		icon = guided_missile2
+
+		x = 0
+		y = 1
+		relative_position_id = NRY_fridtjof_nansen_frigates
+
+		cost = 7.15
+
+		prerequisite = { focus = NRY_fridtjof_nansen_frigates }
+
+		search_filters = { FOCUS_FILTER_NAVY FOCUS_FILTER_EQUIPMENT }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_naval_strike_missile_line"
+			mio:NRY_kongsberg_materiel_manufacturer = {
+				add_mio_funds = 500
+				add_mio_funds_gain_factor = 0.05
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 2 ai_is_threatened = yes }
+		}
+	}
+
+	focus = {
+		id = NRY_universal_conscription
+		icon = conscription
+
+		x = 0
+		y = 1
+		relative_position_id = NRY_norwegian_military_academy
+
+		cost = 5.72
+
+		prerequisite = { focus = NRY_norwegian_military_academy }
+
+		search_filters = { FOCUS_FILTER_MANPOWER FOCUS_FILTER_MILITARY_LAWS }
+
+		available = {
+			conscription_increase_blocked = no
+			women_conscription_increase_blocked = no
+		}
+
+		bypass = { has_idea = drafted_women }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_universal_conscription"
+			set_draft_army_effect = yes
+			newline = yes
+			set_drafted_women_effect = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 3 NRY_ai_historical_path = yes }
+			modifier = { factor = 0.5 has_global_flag = NRY_PROGRESS_FOCUS_PATH }
+			modifier = { factor = 2 ai_is_threatened = yes }
+		}
+	}
+
+	focus = {
+		id = NRY_brigade_nord_finnmark
+		icon = winter_warfare
+
+		x = 2
+		y = 1
+		relative_position_id = NRY_norwegian_military_academy
+
+		cost = 7.15
+
+		prerequisite = { focus = NRY_norwegian_military_academy }
+
+		search_filters = { FOCUS_FILTER_ARMY }
+
+		available = { 31 = { is_owned_and_controlled_by = ROOT } }
+
+		bypass = { NOT = { 31 = { is_owned_and_controlled_by = ROOT } } }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_brigade_nord_finnmark"
+			add_ideas = NRY_brigade_nord_idea
+			newline = yes
+			army_experience = 25
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 2 ai_is_threatened = yes }
+			modifier = { factor = 2 has_completed_focus = NRY_northern_flank_defense }
+		}
+	}
+
+	focus = {
+		id = NRY_home_guard_heimevernet
+		icon = reorg_militia
+
+		x = -1
+		y = 1
+		relative_position_id = NRY_universal_conscription
+
+		cost = 5.72
+
+		prerequisite = { focus = NRY_universal_conscription }
+
+		search_filters = { FOCUS_FILTER_ARMY FOCUS_FILTER_MANPOWER }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_home_guard_heimevernet"
+			add_ideas = NRY_home_guard_idea
+			newline = yes
+			army_experience = 15
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 2 ai_is_threatened = yes }
+		}
+	}
+
+	focus = {
+		id = NRY_special_forces
+		icon = special_forces
+
+		x = -1
+		y = 1
+		relative_position_id = NRY_brigade_nord_finnmark
+
+		cost = 5.72
+
+		prerequisite = { focus = NRY_brigade_nord_finnmark }
+
+		search_filters = { FOCUS_FILTER_ARMY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_special_forces"
+			add_ideas = NRY_special_operations_idea
+			newline = yes
+			add_tech_bonus = {
+				name = NRY_special_forces
+				bonus = 0.5
+				uses = 1
+				category = CAT_special_forces_equipment
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 2 ai_is_threatened = yes }
+		}
+	}
+
+	focus = {
+		id = NRY_domestic_land_modernization
+		icon = artillery2
+
+		x = 0
+		y = 1
+		relative_position_id = NRY_home_guard_heimevernet
+
+		cost = 7.15
+
+		prerequisite = { focus = NRY_home_guard_heimevernet focus = NRY_special_forces }
+		mutually_exclusive = { focus = NRY_allied_land_modernization }
+
+		search_filters = { FOCUS_FILTER_ARMY FOCUS_FILTER_EXPENDITURE }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_domestic_land_modernization"
+			medium_expenditure = yes
+			newline = yes
+			add_tech_bonus = {
+				name = NRY_domestic_land_modernization
+				bonus = 0.75
+				uses = 1
+				category = CAT_artillery
+			}
+			newline = yes
+			add_tech_bonus = {
+				name = NRY_domestic_land_modernization
+				bonus = 0.75
+				uses = 1
+				category = CAT_armor
+			}
+			newline = yes
+			mio:NRY_kongsberg_materiel_manufacturer = { add_mio_funds = 400 }
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 25 NRY_ai_not_historical_path = yes }
+			modifier = { factor = 0.2 NRY_ai_historical_path = yes }
+		}
+	}
+
+	focus = {
+		id = NRY_allied_land_modernization
+		icon = buying_german_tanks
+
+		x = 0
+		y = 1
+		relative_position_id = NRY_special_forces
+
+		cost = 7.15
+
+		prerequisite = { focus = NRY_home_guard_heimevernet focus = NRY_special_forces }
+		mutually_exclusive = { focus = NRY_domestic_land_modernization }
+
+		search_filters = { FOCUS_FILTER_ARMY FOCUS_FILTER_EXPENDITURE }
+
+		available = {
+			country_exists = GER
+			NOT = { has_war_with = GER }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_allied_land_modernization"
+			GER = { country_event = { id = norway.94 days = 1 } }
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			newline = yes
+			effect_tooltip = { NRY_GER_tank_purchase = yes }
+			newline = yes
+			add_tech_bonus = {
+				name = NRY_allied_land_modernization
+				bonus = 0.75
+				uses = 1
+				category = CAT_artillery
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 25 NRY_ai_historical_path = yes }
+			modifier = { factor = 0.2 NRY_ai_not_historical_path = yes }
+		}
+	}
+
+	focus = {
+		id = NRY_total_defense_concept
+		icon = home_defense
+
+		x = 1
+		y = 1
+		relative_position_id = NRY_domestic_land_modernization
+
+		cost = 5.72
+
+		prerequisite = { focus = NRY_domestic_land_modernization focus = NRY_allied_land_modernization }
+
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_total_defense_concept"
+			add_ideas = NRY_total_defense_idea
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 2 ai_is_threatened = yes }
+		}
+	}
+
+	focus = {
+		id = NRY_f35_integration
+		icon = f35
+
+		x = 0
+		y = 1
+		relative_position_id = NRY_norwegian_airforce_academy
+
+		cost = 7.15
+
+		prerequisite = { focus = NRY_norwegian_airforce_academy }
+
+		search_filters = { FOCUS_FILTER_AIRCRAFT FOCUS_FILTER_EXPENDITURE }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_f35_integration"
+			medium_expenditure = yes
+			newline = yes
+			air_experience = 50
+			newline = yes
+			add_ideas = NRY_f35_fleet_idea
+			if = {
+				limit = { has_country_flag = NRY_kongsberg_jsm_integration }
+				newline = yes
+				mio:NRY_kongsberg_materiel_manufacturer = { add_mio_funds = 300 }
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 2 ai_is_threatened = yes }
+		}
+	}
+
+	focus = {
+		id = NRY_maritime_patrol_aircraft
+		icon = anti_submarine
+
+		x = -1
+		y = 1
+		relative_position_id = NRY_f35_integration
+
+		cost = 5.72
+
+		prerequisite = { focus = NRY_f35_integration }
+
+		search_filters = { FOCUS_FILTER_AIRCRAFT FOCUS_FILTER_NAVY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_maritime_patrol_aircraft"
+			add_ideas = NRY_maritime_patrol_idea
+			newline = yes
+			air_experience = 25
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 2 ai_is_threatened = yes }
+		}
+	}
+
+	focus = {
+		id = NRY_nasams_air_defense
+		icon = air_defense2
+
+		x = 1
+		y = 1
+		relative_position_id = NRY_f35_integration
+
+		cost = 7.15
+
+		prerequisite = { focus = NRY_f35_integration }
+
+		search_filters = { FOCUS_FILTER_EQUIPMENT FOCUS_FILTER_EXPENDITURE }
+
+		available = { 32 = { is_owned_and_controlled_by = ROOT } }
+
+		bypass = { NOT = { 32 = { is_owned_and_controlled_by = ROOT } } }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_nasams_air_defense"
+			32 = { one_state_anti_air = yes }
+			newline = yes
+			add_tech_bonus = {
+				name = NRY_nasams_air_defense
+				bonus = 0.75
+				uses = 1
+				category = CAT_surface_to_air_missiles
+			}
+			newline = yes
+			mio:NRY_kongsberg_materiel_manufacturer = { add_mio_funds = 500 }
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 2 ai_is_threatened = yes }
+		}
+	}
+
+	# Northern Foreign Policy
+
+	focus = {
+		id = NRY_northern_foreign_policy
+		icon = northwards
+
+		x = 41
+		y = 6
+
+		cost = 5.72
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_northern_foreign_policy"
+			add_political_power = 50
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = NRY_nordic_cooperation
+		icon = nordic_council2
+
+		x = -13
+		y = 1
+		relative_position_id = NRY_northern_foreign_policy
+
+		cost = 5.72
+
+		prerequisite = { focus = NRY_northern_foreign_policy }
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_INFLUENCE }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_nordic_cooperation"
+			custom_effect_tooltip = NRY_nordic_cooperation_tt
+			hidden_effect = {
+				every_other_country = {
+					limit = { has_opinion_modifier = nordic }
+					add_opinion_modifier = { target = ROOT modifier = NRY_nordic_goodwill }
+					set_temp_variable = { percent_change = 3 }
+					change_influence_percentage = yes
+				}
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 3 has_global_flag = NRY_CHRISTIAN_PEOPLES_FOCUS_PATH }
+			modifier = { factor = 2 NRY_ai_historical_path = yes }
+		}
+	}
+
+	focus = {
+		id = NRY_nordic_trade_agreement
+		icon = accept_treaty
+
+		x = 0
+		y = 1
+		relative_position_id = NRY_nordic_cooperation
+
+		cost = 5
+
+		prerequisite = { focus = NRY_nordic_cooperation }
+		search_filters = { FOCUS_FILTER_TRADE FOCUS_FILTER_FOREIGN_POLICY }
+
+		available = {
+			country_exists = SWE
+			NOT = { has_war_with = SWE }
+		}
+
+		bypass = {
+			OR = {
+				NOT = { country_exists = SWE }
+				has_war_with = SWE
+				is_in_array = { trade_agreement_partners = SWE }
+			}
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_nordic_trade_agreement"
+			SWE = { country_event = { id = norway_fp.20 days = 1 } }
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			newline = yes
+			effect_tooltip = {
+				set_temp_variable = { receiver_nation = NRY.id }
+				set_temp_variable = { sender_nation = SWE.id }
+				set_improved_trade_agreement = yes
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 3 has_global_flag = NRY_CHRISTIAN_PEOPLES_FOCUS_PATH }
+			modifier = { factor = 2 NRY_ai_historical_path = yes }
+		}
+	}
+
+	focus = {
+		id = NRY_peace_facilitation
+		icon = un_peace_keeping
+
+		x = -8
+		y = 1
+		relative_position_id = NRY_northern_foreign_policy
+
+		cost = 7.15
+
+		prerequisite = { focus = NRY_northern_foreign_policy }
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_DIPLOMACY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_peace_facilitation"
+			unlock_decision_category_tooltip = NRY_peace_facilitation_category
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 3 NRY_ai_historical_path = yes }
+			modifier = { factor = 2 has_global_flag = NRY_CHRISTIAN_PEOPLES_FOCUS_PATH }
+		}
+	}
+
+	focus = {
+		id = NRY_northern_flank_defense
+		icon = radar
+
+		x = -3
+		y = 1
+		relative_position_id = NRY_northern_foreign_policy
+
+		cost = 7.15
+
+		prerequisite = { focus = NRY_northern_foreign_policy }
+		search_filters = { FOCUS_FILTER_NATO FOCUS_FILTER_EXPENDITURE }
+
+		available = { 31 = { is_owned_and_controlled_by = ROOT } }
+
+		bypass = { NOT = { 31 = { is_owned_and_controlled_by = ROOT } } }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_northern_flank_defense"
+			31 = { one_state_air_base = yes }
+			newline = yes
+			31 = { one_state_radar_station = yes }
+			newline = yes
+			31 = { one_state_anti_air = yes }
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 3 NRY_ai_not_historical_path = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = NRY_reassure_nato_allies
+		icon = nato2
+
+		x = -1
+		y = 1
+		relative_position_id = NRY_northern_flank_defense
+
+		cost = 5.72
+
+		prerequisite = { focus = NRY_northern_flank_defense }
+		search_filters = { FOCUS_FILTER_NATO FOCUS_FILTER_FOREIGN_POLICY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_reassure_nato_allies"
+			for_each_scope_loop = {
+				array = global.nato_members
+				tooltip = TT_ALL_NATO_MEMBER_NATIONS_GAIN
+				if = {
+					limit = {
+						exists = yes
+						NOT = { tag = ROOT }
+					}
+					add_opinion_modifier = { target = ROOT modifier = NRY_northern_flank_partner }
+				}
+			}
+			newline = yes
+			army_experience = 25
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 3 NRY_ai_historical_path = yes }
+			modifier = { factor = 2 has_global_flag = NRY_CHRISTIAN_PEOPLES_FOCUS_PATH }
+		}
+	}
+
+	focus = {
+		id = NRY_high_north_investment
+		icon = north_sea_oilrig
+
+		x = 1
+		y = 1
+		relative_position_id = NRY_northern_flank_defense
+
+		cost = 7.15
+
+		prerequisite = { focus = NRY_northern_flank_defense }
+		search_filters = { FOCUS_FILTER_EXPENDITURE FOCUS_FILTER_INFRASTRUCTURE }
+
+		available = { 31 = { is_owned_and_controlled_by = ROOT } }
+
+		bypass = { NOT = { 31 = { is_owned_and_controlled_by = ROOT } } }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_high_north_investment"
+			31 = { one_state_infrastructure = yes }
+			newline = yes
+			31 = { one_state_industrial_complex = yes }
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 3 has_global_flag = NRY_PROGRESS_FOCUS_PATH }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = NRY_arctic_council_diplomacy
+		icon = united_nations
+
+		x = 1
+		y = 1
+		relative_position_id = NRY_northern_foreign_policy
+
+		cost = 5.72
+
+		prerequisite = { focus = NRY_northern_foreign_policy }
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_arctic_council_diplomacy"
+			custom_effect_tooltip = NRY_arctic_council_diplomacy_tt
+			hidden_effect = {
+				every_other_country = {
+					limit = {
+						has_opinion_modifier = arctic_council
+						NOT = { original_tag = SOV }
+					}
+					add_opinion_modifier = { target = ROOT modifier = NRY_arctic_goodwill }
+				}
+			}
+			newline = yes
+			add_political_power = 25
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 3 NRY_ai_historical_path = yes }
+		}
+	}
+
+	focus = {
+		id = NRY_engage_russia_high_north
+		icon = diplomatic_treaty
+
+		x = -1
+		y = 1
+		relative_position_id = NRY_arctic_council_diplomacy
+
+		cost = 7.15
+
+		prerequisite = { focus = NRY_arctic_council_diplomacy }
+		mutually_exclusive = { focus = NRY_deter_russia_high_north }
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_DIPLOMACY }
+
+		available = {
+			country_exists = SOV
+			NOT = { has_war_with = SOV }
+			NOT = { SOV = { has_war_with = UKR } }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_engage_russia_high_north"
+			if = {
+				limit = { has_opinion_modifier = maritime_border_dispute }
+				custom_effect_tooltip = NRY_engage_barents_talks_tt
+				country_event = { id = norway.111 days = 1 }
+			}
+			newline = yes
+			SOV = { add_opinion_modifier = { target = ROOT modifier = NRY_high_north_dialogue } }
+			newline = yes
+			add_stability = 0.02
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 NRY_ai_historical_path = yes }
+			modifier = { factor = 0.2 NRY_ai_not_historical_path = yes }
+		}
+	}
+
+	focus = {
+		id = NRY_deter_russia_high_north
+		icon = static_defense
+
+		x = 1
+		y = 1
+		relative_position_id = NRY_arctic_council_diplomacy
+
+		cost = 7.15
+
+		prerequisite = { focus = NRY_arctic_council_diplomacy }
+		mutually_exclusive = { focus = NRY_engage_russia_high_north }
+		search_filters = { FOCUS_FILTER_ARMY FOCUS_FILTER_FOREIGN_POLICY }
+
+		available = { country_exists = SOV }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_deter_russia_high_north"
+			add_ideas = NRY_high_north_deterrence_idea
+			newline = yes
+			SOV = { add_opinion_modifier = { target = ROOT modifier = NRY_high_north_deterrence } }
+			newline = yes
+			army_experience = 25
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 NRY_ai_not_historical_path = yes }
+			modifier = { factor = 0.2 NRY_ai_historical_path = yes }
+		}
+	}
+
+	focus = {
+		id = NRY_nordic_defense_cooperation
+		icon = alliance
+
+		x = -2
+		y = 1
+		relative_position_id = NRY_nordic_cooperation
+
+		cost = 7.15
+
+		prerequisite = { focus = NRY_nordic_cooperation }
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_FOREIGN_POLICY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_nordic_defense_cooperation"
+			add_ideas = NRY_nordic_defense_idea
+			newline = yes
+			army_experience = 25
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 3 NRY_ai_not_historical_path = yes }
+			modifier = { factor = 2 ai_is_threatened = yes }
+		}
+	}
+
+	focus = {
+		id = NRY_nordic_labor_market
+		icon = labor_unions
+
+		x = 2
+		y = 1
+		relative_position_id = NRY_nordic_cooperation
+
+		cost = 5.72
+
+		prerequisite = { focus = NRY_nordic_cooperation }
+		search_filters = { FOCUS_FILTER_ECONOMY FOCUS_FILTER_FOREIGN_POLICY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_nordic_labor_market"
+			add_ideas = NRY_nordic_labor_idea
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 3 NRY_ai_historical_path = yes }
+		}
+	}
+
+	focus = {
+		id = NRY_nordic_power_grid
+		icon = national_grid
+
+		x = 0
+		y = 1
+		relative_position_id = NRY_nordic_trade_agreement
+
+		cost = 7.15
+
+		prerequisite = { focus = NRY_nordic_trade_agreement }
+		search_filters = { FOCUS_FILTER_EXPENDITURE FOCUS_FILTER_POWER_INFRASTRUCTURE }
+
+		available = {
+			OR = {
+				AND = {
+					country_exists = SWE
+					NOT = { has_war_with = SWE }
+				}
+				AND = {
+					country_exists = DEN
+					NOT = { has_war_with = DEN }
+				}
+			}
+		}
+
+		bypass = {
+			NOT = {
+				OR = {
+					AND = {
+						country_exists = SWE
+						NOT = { has_war_with = SWE }
+					}
+					AND = {
+						country_exists = DEN
+						NOT = { has_war_with = DEN }
+					}
+				}
+			}
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_nordic_power_grid"
+			if = {
+				limit = {
+					country_exists = SWE
+					NOT = { has_war_with = SWE }
+				}
+				SWE = { country_event = { id = norway_fp.33 days = 1 } }
+			}
+			if = {
+				limit = {
+					country_exists = DEN
+					NOT = { has_war_with = DEN }
+				}
+				DEN = { country_event = { id = norway_fp.33 days = 1 } }
+			}
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			newline = yes
+			effect_tooltip = {
+				small_expenditure = yes
+				add_ideas = NRY_nordic_grid_idea
+			}
+			newline = yes
+			custom_effect_tooltip = NRY_nordic_power_grid_tt
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 2 NRY_ai_historical_path = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = NRY_development_partnerships
+		icon = embrace_economic_partnership
+
+		x = -6
+		y = 1
+		relative_position_id = NRY_northern_foreign_policy
+
+		cost = 7.15
+
+		prerequisite = { focus = NRY_northern_foreign_policy }
+		search_filters = { FOCUS_FILTER_EXPENDITURE FOCUS_FILTER_INFLUENCE }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_development_partnerships"
+			if = {
+				limit = { country_exists = TNZ }
+				TNZ = { country_event = { id = norway_fp.30 days = 1 } }
+			}
+			if = {
+				limit = { country_exists = NEP }
+				NEP = { country_event = { id = norway_fp.30 days = 1 } }
+			}
+			if = {
+				limit = { country_exists = MOZ }
+				MOZ = { country_event = { id = norway_fp.30 days = 1 } }
+			}
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			newline = yes
+			effect_tooltip = { small_expenditure = yes }
+			newline = yes
+			custom_effect_tooltip = NRY_development_partnerships_tt
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 3 NRY_ai_historical_path = yes }
+			modifier = { factor = 2 has_global_flag = NRY_CHRISTIAN_PEOPLES_FOCUS_PATH }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = NRY_humanitarian_response_fund
+		icon = partnership_with_unesco
+
+		x = 0
+		y = 1
+		relative_position_id = NRY_development_partnerships
+
+		cost = 7.15
+
+		prerequisite = { focus = NRY_development_partnerships }
+		search_filters = { FOCUS_FILTER_EXPENDITURE FOCUS_FILTER_FOREIGN_POLICY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_humanitarian_response_fund"
+			medium_expenditure = yes
+			newline = yes
+			custom_effect_tooltip = NRY_humanitarian_response_fund_tt
+			hidden_effect = {
+				every_other_country = {
+					limit = {
+						OR = {
+							has_civil_war = yes
+							has_stability < 0.3
+						}
+					}
+					add_opinion_modifier = { target = ROOT modifier = NRY_relief_goodwill }
+				}
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 2 NRY_ai_historical_path = yes }
+			modifier = { factor = 2 has_global_flag = NRY_CHRISTIAN_PEOPLES_FOCUS_PATH }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = NRY_peace_guarantor
+		icon = peace
+
+		x = 0
+		y = 1
+		relative_position_id = NRY_peace_facilitation
+
+		cost = 7.15
+
+		prerequisite = { focus = NRY_peace_facilitation }
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_DIPLOMACY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_peace_guarantor"
+			add_political_power = 50
+			newline = yes
+			custom_effect_tooltip = NRY_peace_guarantor_tt
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 3 NRY_ai_historical_path = yes }
+			modifier = { factor = 2 has_global_flag = NRY_CHRISTIAN_PEOPLES_FOCUS_PATH }
+		}
+	}
+
+	focus = {
+		id = NRY_mediation_review
+		icon = research3
+
+		x = 0
+		y = 1
+		relative_position_id = NRY_peace_guarantor
+
+		cost = 5.72
+
+		prerequisite = { focus = NRY_peace_guarantor }
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_DIPLOMACY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_mediation_review"
+			add_political_power = 25
+			newline = yes
+			custom_effect_tooltip = NRY_mediation_review_tt
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 2 NRY_ai_historical_path = yes }
+		}
+	}
+
+	focus = {
+		id = NRY_brussels_dialogue
+		icon = eu_council_europe
+
+		x = 12
+		y = 1
+		relative_position_id = NRY_northern_foreign_policy
+
+		cost = 5.72
+
+		prerequisite = { focus = NRY_northern_foreign_policy }
+		search_filters = { FOCUS_FILTER_EUROPEAN_UNION FOCUS_FILTER_FOREIGN_POLICY }
+
+		available = { EU_european_union_currently_exists = yes }
+
+		bypass = { NOT = { EU_european_union_currently_exists = yes } }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_brussels_dialogue"
+			for_each_scope_loop = {
+				array = global.EU_member
+				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+				if = {
+					limit = {
+						exists = yes
+						NOT = { tag = ROOT }
+					}
+					add_opinion_modifier = { target = ROOT modifier = NRY_eea_goodwill }
+				}
+			}
+			newline = yes
+			set_temp_variable = { modify_europeanism = 0.02 }
+			europeanism_change = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 3 NRY_ai_historical_path = yes }
+			modifier = { factor = 0.5 has_global_flag = NRY_PROGRESS_FOCUS_PATH }
+		}
+	}
+
+	focus = {
+		id = NRY_eea_grants
+		icon = eu_investments
+
+		x = -1
+		y = 1
+		relative_position_id = NRY_brussels_dialogue
+
+		cost = 7.15
+
+		prerequisite = { focus = NRY_brussels_dialogue }
+		search_filters = { FOCUS_FILTER_EUROPEAN_UNION FOCUS_FILTER_EXPENDITURE }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_eea_grants"
+			medium_expenditure = yes
+			newline = yes
+			add_ideas = NRY_eea_market_access_idea
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 2 NRY_ai_historical_path = yes }
+			modifier = { factor = 0.5 has_global_flag = NRY_PROGRESS_FOCUS_PATH }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = NRY_eu_trade_partnership
+		icon = association_agreement
+
+		x = 1
+		y = 1
+		relative_position_id = NRY_brussels_dialogue
+
+		cost = 5.72
+
+		prerequisite = { focus = NRY_brussels_dialogue }
+		search_filters = { FOCUS_FILTER_EUROPEAN_UNION FOCUS_FILTER_TRADE }
+
+		available = {
+			country_exists = GER
+			NOT = { has_war_with = GER }
+		}
+
+		bypass = {
+			OR = {
+				NOT = { country_exists = GER }
+				has_war_with = GER
+				is_in_array = { trade_agreement_partners = GER }
+			}
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_eu_trade_partnership"
+			GER = { country_event = { id = norway_fp.31 days = 1 } }
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			newline = yes
+			effect_tooltip = {
+				set_temp_variable = { receiver_nation = NRY.id }
+				set_temp_variable = { sender_nation = GER.id }
+				set_improved_trade_agreement = yes
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 2 NRY_ai_historical_path = yes }
+			modifier = { factor = 0.5 has_global_flag = NRY_PROGRESS_FOCUS_PATH }
+		}
+	}
+
+	focus = {
+		id = NRY_antarctic_stewardship
+		icon = antarctica
+
+		x = 6
+		y = 1
+		relative_position_id = NRY_northern_foreign_policy
+
+		cost = 5.72
+
+		prerequisite = { focus = NRY_northern_foreign_policy }
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_RESEARCH }
+
+		available = { has_idea = at_member }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_antarctic_stewardship"
+			for_each_scope_loop = {
+				array = global.atcp_members
+				tooltip = TT_ALL_ATCP_MEMBER_NATIONS_GAIN
+				if = {
+					limit = {
+						exists = yes
+						NOT = { tag = ROOT }
+					}
+					add_opinion_modifier = { target = ROOT modifier = NRY_antarctic_goodwill }
+				}
+			}
+			newline = yes
+			add_political_power = 25
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 2 NRY_ai_historical_path = yes }
+		}
+	}
+
+	focus = {
+		id = NRY_troll_station_expansion
+		icon = science2
+
+		x = -2
+		y = 1
+		relative_position_id = NRY_antarctic_stewardship
+
+		cost = 7.15
+
+		prerequisite = { focus = NRY_antarctic_stewardship }
+		search_filters = { FOCUS_FILTER_RESEARCH FOCUS_FILTER_EXPENDITURE }
+
+		available = { has_country_flag = antarctica_has_active_station }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_troll_station_expansion"
+			medium_expenditure = yes
+			newline = yes
+			add_ideas = NRY_troll_station_idea
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 2 NRY_ai_historical_path = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = NRY_polar_research_programme
+		icon = research4
+
+		x = 0
+		y = 1
+		relative_position_id = NRY_troll_station_expansion
+
+		cost = 7.15
+
+		prerequisite = { focus = NRY_troll_station_expansion }
+		search_filters = { FOCUS_FILTER_RESEARCH }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_polar_research_programme"
+			swap_ideas = {
+				remove_idea = NRY_troll_station_idea
+				add_idea = NRY_troll_station_idea2
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 2 NRY_ai_historical_path = yes }
+		}
+	}
+
+	focus = {
+		id = NRY_joint_polar_research
+		icon = scientific_exchange
+
+		x = 0
+		y = 1
+		relative_position_id = NRY_polar_research_programme
+
+		cost = 5.72
+
+		prerequisite = { focus = NRY_polar_research_programme }
+		search_filters = { FOCUS_FILTER_RESEARCH FOCUS_FILTER_FOREIGN_POLICY }
+
+		available = {
+			OR = {
+				AND = {
+					country_exists = SWE
+					SWE = { has_country_flag = antarctica_has_active_station }
+				}
+				AND = {
+					country_exists = FIN
+					FIN = { has_country_flag = antarctica_has_active_station }
+				}
+			}
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_joint_polar_research"
+			if = {
+				limit = {
+					country_exists = SWE
+					SWE = { has_country_flag = antarctica_has_active_station }
+				}
+				SWE = { country_event = { id = norway_fp.32 days = 1 } }
+			}
+			if = {
+				limit = {
+					country_exists = FIN
+					FIN = { has_country_flag = antarctica_has_active_station }
+				}
+				FIN = { country_event = { id = norway_fp.32 days = 1 } }
+			}
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			newline = yes
+			effect_tooltip = { add_ideas = NRY_joint_polar_research_idea }
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 2 NRY_ai_historical_path = yes }
+		}
+	}
+
+	focus = {
+		id = NRY_sponsor_treaty_members
+		icon = align_to_united_nations
+
+		x = 2
+		y = 1
+		relative_position_id = NRY_antarctic_stewardship
+
+		cost = 5.72
+
+		prerequisite = { focus = NRY_antarctic_stewardship }
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_INFLUENCE }
+
+		available = { has_country_flag = is_antarctica_atcp_consultative_member }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_sponsor_treaty_members"
+			for_each_scope_loop = {
+				array = global.at_regular_members
+				tooltip = NRY_regular_at_members_tt
+				if = {
+					limit = {
+						exists = yes
+						NOT = { tag = ROOT }
+						NOT = { has_country_flag = is_antarctica_atcp_consultative_member }
+					}
+					add_opinion_modifier = { target = ROOT modifier = NRY_antarctic_goodwill }
+				}
+			}
+			newline = yes
+			add_stability = 0.01
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 2 NRY_ai_historical_path = yes }
+		}
+	}
+
 	# Political Branches
 
 	# Labour Party
@@ -2860,6 +4274,167 @@ focus_tree = {
 		}
 	}
 
+	focus = {
+		id = NRY_tripartite_model
+		icon = pressure_unions
+
+		x = -4
+		y = 1
+		relative_position_id = NRY_party_of_labour
+
+		cost = 5.72
+
+		prerequisite = { focus = NRY_party_of_labour }
+
+		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_INTERNAL_FACTION }
+
+		available = { western_social_democrats_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_tripartite_model"
+			add_ideas = NRY_tripartite_model_idea
+			newline = yes
+			set_temp_variable = { temp_opinion = 10 }
+			change_labour_unions_opinion = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 NRY_ai_historical_path = yes }
+			modifier = { factor = 0 NRY_ai_not_historical_path = yes }
+		}
+	}
+
+	focus = {
+		id = NRY_oil_fund_stewardship
+		icon = generic_banks
+
+		x = 1
+		y = 1
+		relative_position_id = NRY_solar_investments
+
+		cost = 7.15
+
+		prerequisite = { focus = NRY_solar_investments }
+
+		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_ECONOMY }
+
+		available = { western_social_democrats_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_oil_fund_stewardship"
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = NRY_petroleum_fund_modifier }
+			add_to_variable = { NRY_fund_roi_modifier = 0.01 tooltip = return_on_investment_modifier_tt }
+			add_to_variable = { NRY_fund_oil_export_modifier = -0.01 tooltip = oil_export_multiplier_modifier_tt }
+			newline = yes
+			set_temp_variable = { temp_opinion = -5 }
+			change_fossil_fuel_industry_opinion = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 NRY_ai_historical_path = yes }
+			modifier = { factor = 0 NRY_ai_not_historical_path = yes }
+		}
+	}
+
+	focus = {
+		id = NRY_full_employment
+		icon = victory_job_poster
+
+		x = 1
+		y = 1
+		relative_position_id = NRY_oil_fund_stewardship
+
+		cost = 5.72
+
+		prerequisite = { focus = NRY_oil_fund_stewardship }
+
+		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_ECONOMY }
+
+		available = { western_social_democrats_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_full_employment"
+			add_ideas = NRY_full_employment_idea
+			newline = yes
+			set_temp_variable = { party_popularity_increase = 0.05 }
+			set_temp_variable = { temp_outlook_increase = 0.03 }
+			change_relative_party_popularity = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 NRY_ai_historical_path = yes }
+			modifier = { factor = 0 NRY_ai_not_historical_path = yes }
+		}
+	}
+
+	focus = {
+		id = NRY_universal_kindergartens
+		icon = focus_generic_childcare
+
+		x = -1
+		y = 1
+		relative_position_id = NRY_vaccinations_against_poverty
+
+		cost = 5.72
+
+		prerequisite = { focus = NRY_vaccinations_against_poverty }
+
+		search_filters = { FOCUS_FILTER_POLITICAL }
+
+		available = { western_social_democrats_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_universal_kindergartens"
+			add_ideas = NRY_universal_kindergartens_idea
+			newline = yes
+			set_temp_variable = { party_popularity_increase = 0.045 }
+			set_temp_variable = { temp_outlook_increase = 0.03 }
+			change_relative_party_popularity = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 NRY_ai_historical_path = yes }
+			modifier = { factor = 0 NRY_ai_not_historical_path = yes }
+		}
+	}
+
+	focus = {
+		id = NRY_healthcare_guarantee
+		icon = generic_hospital
+
+		x = 1
+		y = 1
+		relative_position_id = NRY_universal_kindergartens
+
+		cost = 7.15
+
+		prerequisite = { focus = NRY_universal_kindergartens }
+
+		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_EXPENDITURE }
+
+		available = { western_social_democrats_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_healthcare_guarantee"
+			increase_healthcare_budget = yes
+			newline = yes
+			set_temp_variable = { party_popularity_increase = 0.045 }
+			set_temp_variable = { temp_outlook_increase = 0.03 }
+			change_relative_party_popularity = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 25 NRY_ai_historical_path = yes }
+			modifier = { factor = 0 NRY_ai_not_historical_path = yes }
+		}
+	}
+
 	# Kristelig Folkeparti
 
 	focus = {
@@ -3368,6 +4943,168 @@ focus_tree = {
 
 		ai_will_do = {
 			base = 1
+			modifier = { factor = 25 has_global_flag = NRY_CHRISTIAN_PEOPLES_FOCUS_PATH }
+			modifier = { factor = 0 NRY_ai_not_christian_peoples_path = yes }
+		}
+	}
+
+	focus = {
+		id = NRY_child_benefit
+		icon = family
+
+		x = 1
+		y = 1
+		relative_position_id = NRY_contraception_support
+
+		cost = 7.15
+
+		prerequisite = { focus = NRY_contraception_support }
+
+		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_EXPENDITURE }
+
+		available = { neutrality_neutral_conservatism_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_child_benefit"
+			medium_expenditure = yes
+			newline = yes
+			add_ideas = NRY_child_benefit_idea
+			newline = yes
+			set_temp_variable = { party_popularity_increase = 0.045 }
+			set_temp_variable = { temp_outlook_increase = 0.03 }
+			change_relative_party_popularity = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 25 has_global_flag = NRY_CHRISTIAN_PEOPLES_FOCUS_PATH }
+			modifier = { factor = 0 NRY_ai_not_christian_peoples_path = yes }
+		}
+	}
+
+	focus = {
+		id = NRY_cash_for_care
+		icon = socdem_families
+
+		x = -1
+		y = 1
+		relative_position_id = NRY_child_benefit
+
+		cost = 5.72
+
+		prerequisite = { focus = NRY_child_benefit }
+
+		search_filters = { FOCUS_FILTER_POLITICAL }
+
+		available = { neutrality_neutral_conservatism_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_cash_for_care"
+			add_ideas = NRY_cash_for_care_idea
+			newline = yes
+			set_temp_variable = { party_popularity_increase = 0.045 }
+			set_temp_variable = { temp_outlook_increase = 0.03 }
+			change_relative_party_popularity = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 has_global_flag = NRY_CHRISTIAN_PEOPLES_FOCUS_PATH }
+			modifier = { factor = 0 NRY_ai_not_christian_peoples_path = yes }
+		}
+	}
+
+	focus = {
+		id = NRY_values_based_foreign_policy
+		icon = politics_human_rights
+
+		x = 0
+		y = 1
+		relative_position_id = NRY_relieve_pressure_from_greece
+
+		cost = 5.72
+
+		prerequisite = { focus = NRY_relieve_pressure_from_greece }
+
+		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_EXPENDITURE }
+
+		available = { neutrality_neutral_conservatism_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_values_based_foreign_policy"
+			small_expenditure = yes
+			newline = yes
+			add_ideas = NRY_values_diplomacy_idea
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 25 has_global_flag = NRY_CHRISTIAN_PEOPLES_FOCUS_PATH }
+			modifier = { factor = 0 NRY_ai_not_christian_peoples_path = yes }
+		}
+	}
+
+	focus = {
+		id = NRY_church_and_civil_society
+		icon = christian_faiths
+
+		x = 0
+		y = 1
+		relative_position_id = NRY_fair_refugee_distribution
+
+		cost = 5.72
+
+		prerequisite = { focus = NRY_fair_refugee_distribution }
+
+		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_SOCIAL_CONSERVATISM }
+
+		available = { neutrality_neutral_conservatism_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_church_and_civil_society"
+			add_ideas = NRY_civil_society_idea
+			newline = yes
+			set_temp_variable = { party_popularity_increase = 0.035 }
+			set_temp_variable = { temp_outlook_increase = 0.035 }
+			change_relative_party_popularity = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 has_global_flag = NRY_CHRISTIAN_PEOPLES_FOCUS_PATH }
+			modifier = { factor = 0 NRY_ai_not_christian_peoples_path = yes }
+		}
+	}
+
+	focus = {
+		id = NRY_rural_communities
+		icon = farming_sector
+
+		x = 1
+		y = 1
+		relative_position_id = NRY_maintain_eu_distance
+
+		cost = 7.15
+
+		prerequisite = { focus = NRY_maintain_eu_distance }
+
+		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_EXPENDITURE }
+
+		available = { neutrality_neutral_conservatism_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_rural_communities"
+			one_random_agriculture_district = yes
+			newline = yes
+			add_ideas = NRY_rural_communities_idea
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 can_staff_an_agriculture_district = no }
 			modifier = { factor = 25 has_global_flag = NRY_CHRISTIAN_PEOPLES_FOCUS_PATH }
 			modifier = { factor = 0 NRY_ai_not_christian_peoples_path = yes }
 		}
@@ -3911,6 +5648,173 @@ focus_tree = {
 			europeanism_change = yes
 			newline = yes
 			decrease_corruption = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 has_global_flag = NRY_PROGRESS_FOCUS_PATH }
+			modifier = { factor = 0 NRY_ai_not_progress_path = yes }
+		}
+	}
+
+	focus = {
+		id = NRY_tax_and_toll_cuts
+		icon = radical_tax_reform
+
+		x = 5
+		y = 1
+		relative_position_id = NRY_party_of_progress
+
+		cost = 5.72
+
+		prerequisite = { focus = NRY_party_of_progress }
+
+		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_ECONOMY }
+
+		available = { nationalist_right_wing_populists_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_tax_and_toll_cuts"
+			add_ideas = NRY_toll_and_tax_cuts_idea
+			newline = yes
+			set_temp_variable = { party_popularity_increase = 0.055 }
+			set_temp_variable = { temp_outlook_increase = 0.035 }
+			change_relative_party_popularity = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 has_global_flag = NRY_PROGRESS_FOCUS_PATH }
+			modifier = { factor = 0 NRY_ai_not_progress_path = yes }
+		}
+	}
+
+	focus = {
+		id = NRY_oil_money_roads_hospitals
+		icon = highway_repairs
+
+		x = 0
+		y = 2
+		relative_position_id = NRY_tax_and_toll_cuts
+
+		cost = 7.15
+
+		prerequisite = { focus = NRY_tax_and_toll_cuts }
+
+		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_EXPENDITURE }
+
+		available = { nationalist_right_wing_populists_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_oil_money_roads_hospitals"
+			set_temp_variable = { treasury_change = { value = int_investments multiply = 0.06 } }
+			modify_treasury_effect = yes
+			set_temp_variable = { int_investment_change = { value = treasury_change multiply = -1 } }
+			modify_international_investment_effect = yes
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = NRY_petroleum_fund_modifier }
+			add_to_variable = { NRY_fund_roi_modifier = -0.01 tooltip = return_on_investment_modifier_tt }
+			newline = yes
+			one_random_infrastructure = yes
+			newline = yes
+			increase_healthcare_budget = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 25 has_global_flag = NRY_PROGRESS_FOCUS_PATH }
+			modifier = { factor = 0 NRY_ai_not_progress_path = yes }
+		}
+	}
+
+	focus = {
+		id = NRY_deregulation_drive
+		icon = BRA_deregulation_new
+
+		x = 2
+		y = 1
+		relative_position_id = NRY_tax_and_toll_cuts
+
+		cost = 7.15
+
+		prerequisite = { focus = NRY_tax_and_toll_cuts }
+
+		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_INTERNAL_FACTION }
+
+		available = { nationalist_right_wing_populists_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_deregulation_drive"
+			decrease_employment_pressure = yes
+			newline = yes
+			set_temp_variable = { temp_opinion = -10 }
+			change_labour_unions_opinion = yes
+			newline = yes
+			add_ideas = NRY_deregulation_idea
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 has_global_flag = NRY_PROGRESS_FOCUS_PATH }
+			modifier = { factor = 0 NRY_ai_not_progress_path = yes }
+		}
+	}
+
+	focus = {
+		id = NRY_free_hospital_choice
+		icon = generic_hospital2
+
+		x = 2
+		y = 1
+		relative_position_id = NRY_oil_money_roads_hospitals
+
+		cost = 5.72
+
+		prerequisite = { focus = NRY_oil_money_roads_hospitals }
+
+		search_filters = { FOCUS_FILTER_POLITICAL }
+
+		available = { nationalist_right_wing_populists_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_free_hospital_choice"
+			increase_healthcare_privatization = yes
+			newline = yes
+			set_temp_variable = { party_popularity_increase = 0.045 }
+			set_temp_variable = { temp_outlook_increase = 0.03 }
+			change_relative_party_popularity = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 has_global_flag = NRY_PROGRESS_FOCUS_PATH }
+			modifier = { factor = 0 NRY_ai_not_progress_path = yes }
+		}
+	}
+
+	focus = {
+		id = NRY_asylum_screening
+		icon = anti_immigration1
+
+		x = 1
+		y = 1
+		relative_position_id = NRY_immigration_control
+
+		cost = 5.72
+
+		prerequisite = { focus = NRY_immigration_control }
+
+		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_MIGRANT_CRISIS }
+
+		available = { nationalist_right_wing_populists_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus NRY_asylum_screening"
+			increase_migration_law = yes
+			newline = yes
+			set_temp_variable = { party_popularity_increase = 0.035 }
+			set_temp_variable = { temp_outlook_increase = 0.035 }
+			change_relative_party_popularity = yes
 		}
 
 		ai_will_do = {
