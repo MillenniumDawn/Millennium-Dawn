@@ -2942,3 +2942,133 @@ country_event = {
 		}
 	}
 }
+
+# NRG Energy and the Narva power plants, 2000 to 2002
+country_event = {
+	id = estonia.246
+	title = estonia.246.t
+	desc = estonia.246.d
+	picture = GFX_powerplant
+	is_triggered_only = yes
+
+	option = { # Sell the stake to NRG
+		name = estonia.246.a
+		log = "[GetDateText]: [This.GetName]: event estonia.246.a executed"
+		set_temp_variable = { treasury_change = 0.07 }
+		modify_treasury_effect = yes
+		if = {
+			limit = { country_exists = USA }
+			set_temp_variable = { percent_change = 3 }
+			set_temp_variable = { tag_index = USA.id }
+			change_influence_percentage = yes
+		}
+		set_temp_variable = { temp_opinion = 5 }
+		change_international_bankers_opinion = yes
+		set_temp_variable = { temp_opinion = -5 }
+		change_labour_unions_opinion = yes
+		ai_chance = {
+			base = 3
+			modifier = { factor = 2 ai_has_high_deficit = yes }
+			modifier = { factor = 0.25 EST_ai_historical_path = yes }
+		}
+	}
+
+	option = { # Keep Eesti Energia whole
+		name = estonia.246.b
+		log = "[GetDateText]: [This.GetName]: event estonia.246.b executed"
+		set_temp_variable = { percent_change = 2 }
+		change_domestic_influence_percentage = yes
+		add_stability = 0.02
+		set_temp_variable = { temp_opinion = 5 }
+		change_labour_unions_opinion = yes
+		ai_chance = {
+			base = 10
+			modifier = { factor = 2 EST_ai_historical_path = yes }
+		}
+	}
+}
+
+# Phosphorite survey: no workable deposit
+country_event = {
+	id = estonia.247
+	title = estonia.247.t
+	desc = estonia.247.d
+	picture = GFX_mining
+	is_triggered_only = yes
+
+	option = {
+		name = estonia.247.a
+	}
+}
+
+# Phosphorite survey: a small deposit
+country_event = {
+	id = estonia.248
+	title = estonia.248.t
+	desc = estonia.248.d
+	picture = GFX_mining
+	is_triggered_only = yes
+
+	option = {
+		name = estonia.248.a
+		log = "[GetDateText]: [This.GetName]: event estonia.248.a executed"
+		105 = { add_resource = { type = tungsten amount = 1 } }
+		add_to_variable = { EST_phosphorite_tungsten_found = 1 }
+	}
+}
+
+# Phosphorite survey: a large deposit
+country_event = {
+	id = estonia.249
+	title = estonia.249.t
+	desc = estonia.249.d
+	picture = GFX_mining_night_event
+	is_triggered_only = yes
+
+	option = {
+		name = estonia.249.a
+		log = "[GetDateText]: [This.GetName]: event estonia.249.a executed"
+		set_temp_variable = { EST_phosphorite_find = 6 }
+		subtract_from_temp_variable = { EST_phosphorite_find = EST_phosphorite_tungsten_found }
+		clamp_temp_variable = { var = EST_phosphorite_find max = 3 }
+		105 = { add_resource = { type = tungsten amount = EST_phosphorite_find } }
+		add_to_variable = { EST_phosphorite_tungsten_found = EST_phosphorite_find }
+	}
+}
+
+# Phosphorite survey protests, echoing the 1987 Phosphorite War
+country_event = {
+	id = estonia.250
+	title = estonia.250.t
+	desc = estonia.250.d
+	picture = GFX_politics_protest
+	is_triggered_only = yes
+
+	option = { # Meet the farmers in Rakvere
+		name = estonia.250.a
+		log = "[GetDateText]: [This.GetName]: event estonia.250.a executed"
+		add_political_power = -25
+		add_stability = -0.01
+		set_temp_variable = { temp_opinion = 5 }
+		change_farmers_opinion = yes
+		ai_chance = {
+			base = 10
+			modifier = { factor = 2 has_stability < 0.5 }
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = { # Keep the drills turning
+		name = estonia.250.b
+		log = "[GetDateText]: [This.GetName]: event estonia.250.b executed"
+		add_stability = -0.03
+		set_temp_variable = { temp_opinion = -5 }
+		change_farmers_opinion = yes
+		set_temp_variable = { temp_opinion = -5 }
+		change_landowners_opinion = yes
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0 has_stability < 0.4 }
+		}
+	}
+}
