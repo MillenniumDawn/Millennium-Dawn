@@ -485,6 +485,21 @@ country_event = {
 	is_triggered_only = yes
 	fire_only_once = yes
 
+	immediate = {
+		log = "[GetDateText]: [This.GetName]: event estonia.10 immediate"
+		if = {
+			limit = { has_idea = cyber_economic_disruption_malus }
+			modify_timed_idea = { idea = cyber_economic_disruption_malus days = 90 }
+		}
+		else = {
+			add_timed_idea = { idea = cyber_economic_disruption_malus days = 120 }
+		}
+		if = {
+			limit = { country_exists = SOV }
+			SOV = { ROOT = { set_country_flag = { flag = recent_cyber_attack_from_@PREV days = 90 value = 1 } } }
+		}
+	}
+
 	# Blame the Russians!
 	option = {
 		name = estonia.10.o1
@@ -536,6 +551,7 @@ country_event = {
 			limit = { country_exists = USA }
 			reverse_add_opinion_modifier = { target = USA modifier = EST_nato_solidarity }
 		}
+		add_timed_idea = { idea = cyber_network_hardening_active days = 180 }
 		if = {
 			limit = { BALTIC_is_defence_member = yes }
 			set_temp_variable = { BALTIC_posture_change = 1 }
@@ -2738,6 +2754,112 @@ country_event = {
 		ai_chance = {
 			base = 10
 			modifier = { factor = 0.5 has_political_power < 50 }
+		}
+	}
+}
+
+# GRU-hired vandals arrested, February 2024
+country_event = {
+	id = estonia.242
+	title = estonia.242.t
+	desc = estonia.242.d
+	picture = GFX_report_event_Arrest_3
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		original_tag = EST
+		country_exists = SOV
+		NOT = { has_war_with = SOV }
+	}
+
+	option = { # Give the Internal Security Service more reach
+		name = estonia.242.a
+		log = "[GetDateText]: [This.GetName]: event estonia.242.a executed"
+		add_political_power = -50
+		set_temp_variable = { defense_var = 3 }
+		add_to_variable = { ct_home_defense_var = defense_var }
+		set_temp_variable = { intel_gain_var = 3 }
+		add_to_variable = { ct_global_base_detect_var = intel_gain_var }
+		custom_effect_tooltip = is_ct_dom_suv_tt
+		set_temp_variable = { EST_wtd_change = 3 }
+		EST_change_will_to_defend = yes
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 has_political_power < 75 }
+		}
+	}
+
+	option = { # Expel the diplomats who ran them
+		name = estonia.242.b
+		log = "[GetDateText]: [This.GetName]: event estonia.242.b executed"
+		SOV = { add_opinion_modifier = { target = ROOT modifier = medium_decrease } }
+		set_temp_variable = { EST_wtd_change = 2 }
+		EST_change_will_to_defend = yes
+		set_temp_variable = { EST_integration_change = -2 }
+		EST_change_russophone_integration = yes
+		ai_chance = {
+			base = 5
+			modifier = { factor = 2 has_global_flag = EST_NATIONALIST_FOCUS_PATH }
+		}
+	}
+}
+
+# GPS jamming grounds flights to Tartu, April 2024
+country_event = {
+	id = estonia.243
+	title = estonia.243.t
+	desc = estonia.243.d
+	picture = GFX_cyber_attack
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		original_tag = EST
+		country_exists = SOV
+		NOT = { has_war_with = SOV }
+	}
+
+	immediate = {
+		log = "[GetDateText]: [This.GetName]: event estonia.243 immediate"
+		if = {
+			limit = { has_idea = cyber_gps_jamming_malus }
+			modify_timed_idea = { idea = cyber_gps_jamming_malus days = 68 }
+		}
+		else = {
+			add_timed_idea = { idea = cyber_gps_jamming_malus days = 90 }
+		}
+		if = {
+			limit = { country_exists = SOV }
+			SOV = { ROOT = { set_country_flag = { flag = recent_cyber_attack_from_@PREV days = 90 value = 1 } } }
+		}
+	}
+
+	option = { # Raise it with NATO
+		name = estonia.243.a
+		log = "[GetDateText]: [This.GetName]: event estonia.243.a executed"
+		SOV = { add_opinion_modifier = { target = ROOT modifier = small_decrease } }
+		if = {
+			limit = { BALTIC_is_defence_member = yes }
+			set_temp_variable = { BALTIC_posture_change = 1 }
+			BALTIC_add_defence_posture = yes
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 2 EST_ai_western_path = yes }
+		}
+	}
+
+	option = { # Harden our networks and navigation
+		name = estonia.243.b
+		log = "[GetDateText]: [This.GetName]: event estonia.243.b executed"
+		set_temp_variable = { treasury_change = -0.25 }
+		modify_treasury_effect = yes
+		add_timed_idea = { idea = cyber_network_hardening_active days = 180 }
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
 		}
 	}
 }
