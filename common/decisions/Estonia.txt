@@ -727,3 +727,148 @@ EST_soviet_stock_category = {
 		}
 	}
 }
+
+EST_foreign_partnerships_category = {
+	EST_lease_tartu_prison = {
+		icon = generic_police_action
+
+		days_re_enable = 90
+
+		visible = {
+			has_completed_focus = EST_swedish_ties
+			country_exists = SWE
+		}
+
+		available = {
+			date > 2025.6.18
+			NOT = { has_war_with = SWE }
+			has_stability > 0.4
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_lease_tartu_prison"
+			set_temp_variable = { treasury_change = 0.25 }
+			modify_treasury_effect = yes
+			add_stability = -0.005
+			SWE = { add_opinion_modifier = { target = ROOT modifier = small_increase } }
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { add = 5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_stability < 0.45 }
+		}
+	}
+
+	EST_open_talsinki_labour_market = {
+		icon = generic_civil_support
+
+		cost = 25
+
+		visible = {
+			has_completed_focus = EST_finnish_partnership
+			NOT = { has_idea = EST_talsinki_commuters_idea }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_open_talsinki_labour_market"
+			add_ideas = EST_talsinki_commuters_idea
+		}
+
+		ai_will_do = {
+			base = 2
+			modifier = { add = 3 ai_has_high_deficit = yes }
+		}
+	}
+
+	EST_invite_talsinki_workers_home = {
+		icon = generic_civil_support
+
+		custom_cost_trigger = { check_variable = { treasury > 0.49 } }
+		custom_cost_text = cost_0_5
+		days_re_enable = 365
+
+		visible = { has_idea = EST_talsinki_commuters_idea }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_invite_talsinki_workers_home"
+			set_temp_variable = { treasury_change = -0.5 }
+			modify_treasury_effect = yes
+			remove_ideas = EST_talsinki_commuters_idea
+		}
+
+		ai_will_do = { base = 0 }
+	}
+
+	EST_shadow_fleet_interdiction = {
+		icon = generic_military
+
+		cost = 25
+		days_re_enable = 150
+
+		visible = {
+			has_completed_focus = EST_baltic_sentry
+			country_exists = SOV
+		}
+
+		available = {
+			NOT = { has_war_with = SOV }
+			NOT = { is_subject_of = SOV }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_shadow_fleet_interdiction"
+			country_event = { id = estonia.227 days = 1 }
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = { factor = 0 EST_ai_not_western_path = yes }
+			modifier = { factor = 0 has_war = yes }
+		}
+	}
+
+	EST_ban_russian_tourist_visas = {
+		icon = generic_police_action
+
+		cost = 25
+		fire_only_once = yes
+
+		visible = {
+			has_completed_focus = EST_counter_hybrid_threats
+			country_exists = SOV
+		}
+
+		available = {
+			NOT = { has_war_with = SOV }
+			OR = {
+				date > 2022.9.18
+				SOV = { has_war_with = UKR }
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_ban_russian_tourist_visas"
+			every_country = {
+				limit = {
+					OR = {
+						original_tag = POL
+						original_tag = LAT
+						original_tag = LIT
+					}
+					NOT = { has_war_with = ROOT }
+				}
+				add_opinion_modifier = { target = ROOT modifier = small_increase }
+			}
+			SOV = { add_opinion_modifier = { target = ROOT modifier = medium_decrease } }
+			set_temp_variable = { EST_integration_change = -2 }
+			EST_change_russophone_integration = yes
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { add = 5 SOV = { has_war_with = UKR } }
+			modifier = { factor = 0 has_global_flag = EST_CENTRIST_FOCUS_PATH }
+		}
+	}
+}
