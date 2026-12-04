@@ -1,0 +1,62 @@
+on_actions = {
+	on_monthly_NRY = {
+		effect = {
+			if = {
+				limit = {
+					western_conservatism_are_in_power = yes
+					has_elections = yes
+					NOT = { has_country_flag = elections_in_progress }
+				}
+				if = {
+					limit = {
+						NOT = { is_in_array = { gov_coalition_array = 20 } }
+						check_variable = { party_pop_array^20 > 0.099 }
+						NOT = { has_country_flag = NRY_progress_cabinet_offered }
+					}
+					# One offer per parliamentary term
+					set_country_flag = { flag = NRY_progress_cabinet_offered days = 1460 value = 1 }
+					country_event = norway.109
+				}
+				else_if = {
+					limit = {
+						is_in_array = { gov_coalition_array = 20 }
+						date > 2020.1.1
+						NOT = { has_country_flag = NRY_progress_walkout_raised }
+					}
+					set_country_flag = NRY_progress_walkout_raised
+					country_event = norway.110
+				}
+			}
+		}
+	}
+
+	# ROOT = attacking side, FROM = defending side
+	on_war_relation_added = {
+		effect = {
+			if = {
+				limit = {
+					OR = {
+						AND = {
+							original_tag = SOV
+							FROM = { original_tag = UKR }
+						}
+						AND = {
+							original_tag = UKR
+							FROM = { original_tag = SOV }
+						}
+					}
+					country_exists = NRY
+					NRY = {
+						NOT = { has_war_with = SOV }
+						NOT = { is_in_faction_with = SOV }
+						NOT = { has_country_flag = NRY_russian_war_response_queued }
+					}
+				}
+				NRY = {
+					set_country_flag = NRY_russian_war_response_queued
+					country_event = { id = norway.115 days = 2 }
+				}
+			}
+		}
+	}
+}
