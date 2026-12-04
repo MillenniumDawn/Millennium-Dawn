@@ -211,8 +211,24 @@ _TREASURY_NONNEGATIVE_VARIABLES = frozenset({"gdp_total", "gdp_per_capita"})
 _GDP_INCOME_EXPR = re.compile(
     r"\{\s*value\s*=\s*(?:gdp_total|gdp_per_capita)\s+multiply\s*=\s*\d+(?:\.\d+)?\s*\}"
 )
+# Debt and GDP are nonnegative. Caps preserve that sign before negation;
+# afterwards only a minimum preserves a proven nonpositive result.
+# Only prove new scaled compositions for unit fractions: larger intermediate
+# products have no documented safe upper bound in engine arithmetic.
+_DEBT_FACTOR = r"(?:0(?:\.\d+)?|1(?:\.0+)?)"
+_DEBT_BASIS = r"(?:debt|gdp_total)"
+_DEBT_BOUND = (
+    rf"(?:{_DEBT_BASIS}|\{{\s*value\s*=\s*{_DEBT_BASIS}"
+    rf"(?:\s+multiply\s*=\s*{_DEBT_FACTOR})?\s*\}})"
+)
 _DEBT_CUT_EXPR = re.compile(
-    r"\{\s*value\s*=\s*debt\s+multiply\s*=\s*-\d+(?:\.\d+)?\s*\}"
+    # Keep recognizing the original, uncomposed debt-cut form.
+    r"\{\s*value\s*=\s*debt\s+multiply\s*=\s*-\d+(?:\.\d+)?\s*\}|"
+    r"\{\s*value\s*=\s*debt"
+    rf"(?:\s+multiply\s*=\s*{_DEBT_FACTOR})?"
+    rf"(?:\s+(?:min|max)\s*=\s*{_DEBT_BOUND})*"
+    rf"\s+multiply\s*=\s*-{_DEBT_FACTOR}"
+    rf"(?:\s+min\s*=\s*{_DEBT_BOUND})*\s*\}}"
 )
 _NONNEGATIVE_TREASURY_CAP = re.compile(
     r"\{\s*var\s*=\s*treasury_change\s+max\s*=\s*\d+(?:\.\d+)?\s*\}"
