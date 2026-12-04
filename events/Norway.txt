@@ -1140,3 +1140,288 @@ country_event = {
 		ai_chance = { base = 1 }
 	}
 }
+
+# March 2000: the minority government falls over gas power plants
+country_event = {
+	id = norway.108
+	title = norway.108.t
+	desc = norway.108.d
+	picture = GFX_politics_green
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		neutrality_neutral_conservatism_are_in_power = yes
+		has_elections = yes
+		NOT = { has_country_flag = elections_in_progress }
+		check_variable = { government_coalition_strength_elect < majority_threshold }
+	}
+
+	option = {
+		name = norway.108.a
+		log = "[GetDateText]: [This.GetName]: norway.108.a executed"
+		set_temp_variable = { rul_party_temp = 3 }
+		set_temp_variable = { disable_elections = 0 }
+		change_ruling_party_effect = yes
+		hidden_effect = {
+			set_temp_variable = { election_year_param = 1997 }
+			set_temp_variable = { election_month_param = 9 }
+			set_temp_variable = { election_freq = 48 }
+			set_elections_with_frequency = yes
+		}
+		set_temp_variable = { temp_opinion = 5 }
+		change_fossil_fuel_industry_opinion = yes
+		ai_chance = {
+			base = 10
+			modifier = { add = 90 NRY_ai_historical_path = yes }
+			modifier = { factor = 0 has_global_flag = NRY_CHRISTIAN_PEOPLES_FOCUS_PATH }
+		}
+	}
+
+	option = {
+		name = norway.108.b
+		log = "[GetDateText]: [This.GetName]: norway.108.b executed"
+		set_temp_variable = { party_popularity_increase = -0.03 }
+		set_temp_variable = { temp_outlook_increase = -0.03 }
+		change_relative_party_popularity = yes
+		set_temp_variable = { temp_opinion = 5 }
+		change_fossil_fuel_industry_opinion = yes
+		ai_chance = {
+			base = 10
+			modifier = { add = 90 has_global_flag = NRY_CHRISTIAN_PEOPLES_FOCUS_PATH }
+		}
+	}
+}
+
+# A Conservative-led government decides whether to seat the Progress Party
+country_event = {
+	id = norway.109
+	title = norway.109.t
+	desc = norway.109.d
+	picture = GFX_political_deal
+	is_triggered_only = yes
+
+	option = {
+		name = norway.109.a
+		log = "[GetDateText]: [This.GetName]: norway.109.a executed"
+		set_temp_variable = { add_col_one = 20 }
+		add_coalition_members_effect = yes
+		set_temp_variable = { remove_col_one = 2 }
+		remove_coalition_members_effect = yes
+		set_temp_variable = { remove_col_one = 14 }
+		remove_coalition_members_effect = yes
+		ai_chance = {
+			base = 10
+			modifier = { add = 90 NRY_ai_historical_path = yes date > 2013.1.1 }
+			modifier = { add = 90 has_global_flag = NRY_PROGRESS_FOCUS_PATH }
+			modifier = { factor = 0 has_global_flag = NRY_CHRISTIAN_PEOPLES_FOCUS_PATH }
+		}
+	}
+
+	option = {
+		name = norway.109.b
+		log = "[GetDateText]: [This.GetName]: norway.109.b executed"
+		set_temp_variable = { party_index = 20 }
+		set_temp_variable = { party_popularity_increase = 0.02 }
+		set_temp_variable = { temp_outlook_increase = 0.02 }
+		change_relative_party_popularity = yes
+		ai_chance = {
+			base = 10
+			modifier = { add = 90 NRY_ai_historical_path = yes date < 2013.1.1 }
+			modifier = { add = 90 has_global_flag = NRY_CHRISTIAN_PEOPLES_FOCUS_PATH }
+		}
+	}
+}
+
+# January 2020: the Progress Party leaves over a repatriation case
+country_event = {
+	id = norway.110
+	title = norway.110.t
+	desc = norway.110.d
+	picture = GFX_politics_demands
+	is_triggered_only = yes
+
+	option = {
+		name = norway.110.a
+		log = "[GetDateText]: [This.GetName]: norway.110.a executed"
+		set_temp_variable = { remove_col_one = 20 }
+		remove_coalition_members_effect = yes
+		set_temp_variable = { party_index = 20 }
+		set_temp_variable = { party_popularity_increase = 0.02 }
+		set_temp_variable = { temp_outlook_increase = 0.02 }
+		change_relative_party_popularity = yes
+		ai_chance = {
+			base = 10
+			modifier = { add = 90 NRY_ai_historical_path = yes }
+			modifier = { factor = 0 has_global_flag = NRY_PROGRESS_FOCUS_PATH }
+		}
+	}
+
+	option = {
+		name = norway.110.b
+		log = "[GetDateText]: [This.GetName]: norway.110.b executed"
+		set_temp_variable = { party_popularity_increase = -0.02 }
+		set_temp_variable = { temp_outlook_increase = -0.02 }
+		change_relative_party_popularity = yes
+		ai_chance = {
+			base = 10
+			modifier = { add = 90 has_global_flag = NRY_PROGRESS_FOCUS_PATH }
+		}
+	}
+}
+
+# September 2010: the Barents Sea boundary
+country_event = {
+	id = norway.111
+	title = norway.111.t
+	desc = norway.111.d
+	picture = GFX_politics_negotiations
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		country_exists = SOV
+		NOT = { has_war_with = SOV }
+		owns_state = 31
+		SOV = { owns_state = 643 }
+	}
+
+	option = {
+		name = norway.111.a
+		log = "[GetDateText]: [This.GetName]: norway.111.a executed"
+		SOV = { country_event = { id = norway.112 days = 1 } }
+		custom_effect_tooltip = TT_IF_THEY_ACCEPT
+		effect_tooltip = {
+			remove_opinion_modifier = { target = SOV modifier = maritime_border_dispute }
+			add_opinion_modifier = { target = SOV modifier = NRY_barents_treaty }
+			add_resource = { type = oil amount = 5 state = 31 }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { add = 90 NRY_ai_historical_path = yes }
+		}
+	}
+
+	option = {
+		name = norway.111.b
+		log = "[GetDateText]: [This.GetName]: norway.111.b executed"
+		set_temp_variable = { temp_opinion = -5 }
+		change_fossil_fuel_industry_opinion = yes
+		ai_chance = { base = 2 }
+	}
+}
+
+# Russia answers the Barents Sea proposal
+country_event = {
+	id = norway.112
+	title = norway.112.t
+	desc = norway.112.d
+	picture = GFX_treaty
+	is_triggered_only = yes
+
+	option = {
+		name = norway.112.a
+		log = "[GetDateText]: [This.GetName]: norway.112.a executed"
+		remove_opinion_modifier = { target = NRY modifier = maritime_border_dispute }
+		NRY = { remove_opinion_modifier = { target = SOV modifier = maritime_border_dispute } }
+		add_opinion_modifier = { target = NRY modifier = NRY_barents_treaty }
+		reverse_add_opinion_modifier = { target = NRY modifier = NRY_barents_treaty }
+		add_resource = { type = oil amount = 5 state = 643 }
+		NRY = { add_resource = { type = oil amount = 5 state = 31 } }
+		hidden_effect = { NRY = { country_event = { id = norway.113 days = 1 } } }
+		ai_chance = {
+			base = 10
+			modifier = { add = 30 is_historical_focus_on = yes }
+			modifier = { add = 10 has_opinion = { target = NRY value > 24 } }
+			modifier = { add = 10 NRY = { has_completed_focus = NRY_constructive_dialogue_with_russia } }
+			modifier = { factor = 0.25 has_opinion = { target = NRY value < -24 } }
+		}
+	}
+
+	option = {
+		name = norway.112.b
+		log = "[GetDateText]: [This.GetName]: norway.112.b executed"
+		hidden_effect = { NRY = { country_event = { id = norway.114 days = 1 } } }
+		ai_chance = {
+			base = 5
+			modifier = { add = 15 has_opinion = { target = NRY value < -24 } }
+		}
+	}
+}
+
+country_event = {
+	id = norway.113
+	title = norway.113.t
+	desc = norway.113.d
+	picture = GFX_treaty
+	is_triggered_only = yes
+	minor_flavor = yes
+
+	option = {
+		name = norway.113.a
+	}
+}
+
+country_event = {
+	id = norway.114
+	title = norway.114.t
+	desc = norway.114.d
+	picture = GFX_treaty_rejected
+	is_triggered_only = yes
+	minor_flavor = yes
+
+	option = {
+		name = norway.114.a
+	}
+}
+
+# Russia goes to war with Ukraine while we hold Russian energy ventures
+country_event = {
+	id = norway.115
+	title = norway.115.t
+	desc = norway.115.d
+	picture = GFX_gas_tanker
+	is_triggered_only = yes
+
+	trigger = {
+		country_exists = SOV
+		country_exists = UKR
+		SOV = { has_war_with = UKR }
+		NOT = { has_war_with = SOV }
+	}
+
+	option = {
+		name = norway.115.a
+		log = "[GetDateText]: [This.GetName]: norway.115.a executed"
+		set_temp_variable = { int_investment_change = { value = int_investments multiply = -0.01 } }
+		modify_international_investment_effect = yes
+		set_temp_variable = { temp_opinion = -5 }
+		change_fossil_fuel_industry_opinion = yes
+		SOV = { add_opinion_modifier = { target = ROOT modifier = NRY_left_russian_ventures } }
+		UKR = { add_opinion_modifier = { target = ROOT modifier = gratitude } }
+		ai_chance = {
+			base = 10
+			modifier = { add = 90 NRY_ai_historical_path = yes }
+		}
+	}
+
+	option = {
+		name = norway.115.b
+		log = "[GetDateText]: [This.GetName]: norway.115.b executed"
+		set_temp_variable = { temp_opinion = 5 }
+		change_fossil_fuel_industry_opinion = yes
+		UKR = { add_opinion_modifier = { target = ROOT modifier = NRY_kept_russian_ventures } }
+		for_each_scope_loop = {
+			array = global.nato_members
+			tooltip = TT_ALL_NATO_MEMBER_NATIONS_GAIN
+			if = {
+				limit = { NOT = { tag = ROOT } }
+				add_opinion_modifier = { target = ROOT modifier = NRY_kept_russian_ventures }
+			}
+		}
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.2 has_idea = NATO_member }
+		}
+	}
+}
