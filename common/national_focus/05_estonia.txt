@@ -68,11 +68,8 @@ focus_tree = {
 			set_temp_variable = { party_popularity_increase = 0.02 }
 			set_temp_variable = { temp_outlook_increase = 0.06 }
 			change_relative_party_popularity = yes
-			if = { limit = { NOT = { has_global_flag = GAME_RULE_eu_disabled } }
-				set_temp_variable = { modify_europeanism = 0.05 }
-				set_temp_variable = { modify_europeanism_target = ROOT }
-				europeanism_change = yes
-			}
+			set_temp_variable = { modify_europeanism = 0.05 }
+			europeanism_change = yes
 		}
 
 		ai_will_do = {
@@ -4336,7 +4333,6 @@ focus_tree = {
 			add_popularity = { ideology = democratic popularity = 0.03 }
 			recalculate_party = yes
 			add_stability = 0.03
-			unlock_decision_tooltip = EST_naturalisation_campaign
 		}
 
 		ai_will_do = {
@@ -7306,10 +7302,19 @@ focus_tree = {
 			modify_treasury_effect = yes
 			set_temp_variable = { EST_legacy_change = -8 }
 			EST_change_soviet_legacy_stock = yes
-			add_equipment_to_stockpile = {
-				type = medium_tank_artillery_chassis
-				amount = 18
-				producer = KOR
+			if = {
+				limit = { country_exists = KOR }
+				add_equipment_to_stockpile = {
+					type = medium_tank_artillery_chassis
+					amount = 18
+					producer = KOR
+				}
+			}
+			else = {
+				add_equipment_to_stockpile = {
+					type = medium_tank_artillery_chassis
+					amount = 18
+				}
 			}
 			if = {
 				limit = { country_exists = FIN }
@@ -7568,6 +7573,7 @@ focus_tree = {
 				set_temp_variable = { EST_legacy_change = -12 }
 				EST_change_soviet_legacy_stock = yes
 			}
+			custom_effect_tooltip = EST_cavs_reapply_tt
 		}
 
 		ai_will_do = {
@@ -8018,8 +8024,14 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [This.GetTag]: focus EST_x_road_backbone executed"
-			105 = { one_state_network_infrastructure = yes }
-			106 = { one_state_network_infrastructure = yes }
+			if = {
+				limit = { owns_state = 105 }
+				105 = { one_state_network_infrastructure = yes }
+			}
+			if = {
+				limit = { owns_state = 106 }
+				106 = { one_state_network_infrastructure = yes }
+			}
 			decrease_corruption = yes
 			add_ideas = EST_x_road_idea
 			add_tech_bonus = {
@@ -8139,7 +8151,10 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [This.GetTag]: focus EST_ericsson_tallinn_hub executed"
-			105 = { one_state_industrial_complex = yes }
+			if = {
+				limit = { owns_state = 105 }
+				105 = { one_state_industrial_complex = yes }
+			}
 			add_ideas = EST_ericsson_hub_idea
 			add_tech_bonus = {
 				name = EST_ericsson_tallinn_hub
@@ -9110,7 +9125,10 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [This.GetTag]: focus EST_wooden_house_exports executed"
-			106 = { one_state_industrial_complex = yes }
+			if = {
+				limit = { owns_state = 106 }
+				106 = { one_state_industrial_complex = yes }
+			}
 			add_ideas = EST_prefab_export_idea
 			set_temp_variable = { temp_opinion = 5 }
 			change_landowners_opinion = yes
@@ -10369,7 +10387,10 @@ focus_tree = {
 			NOT = { has_war_with = FIN }
 			OR = {
 				date > 2025.1.13
-				SOV = { has_war_with = UKR }
+				AND = {
+					country_exists = SOV
+					SOV = { has_war_with = UKR }
+				}
 			}
 		}
 
