@@ -2147,3 +2147,84 @@ country_event = {
 		ai_chance = { base = 5 }
 	}
 }
+
+# The shipping tax reform
+country_event = {
+	id = norway.186
+	title = norway.186.t
+	desc = norway.186.d
+	picture = GFX_stock_market
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		original_tag = NRY
+	}
+
+	# Collect the deferred tax
+	option = {
+		name = norway.186.a
+		log = "[GetDateText]: [Root.GetName]: norway.186.a executed"
+		set_country_flag = NRY_deferred_shipping_tax_collected
+		set_temp_variable = { treasury_change = gdp_total }
+		multiply_temp_variable = { treasury_change = 0.006 }
+		modify_treasury_effect = yes
+		set_temp_variable = { temp_opinion = -15 }
+		change_maritime_industry_opinion = yes
+		ai_chance = {
+			base = 5
+			modifier = { factor = 3 NRY_ai_historical_path = yes }
+		}
+	}
+
+	# Leave past deferrals alone
+	option = {
+		name = norway.186.b
+		log = "[GetDateText]: [Root.GetName]: norway.186.b executed"
+		set_temp_variable = { temp_opinion = 5 }
+		change_maritime_industry_opinion = yes
+		ai_chance = { base = 5 }
+	}
+}
+
+# The Supreme Court strikes down the shipping tax
+country_event = {
+	id = norway.187
+	title = norway.187.t
+	desc = norway.187.d
+	picture = GFX_politics_negotiations
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		original_tag = NRY
+		has_country_flag = NRY_deferred_shipping_tax_collected
+	}
+
+	# Refund the shipowners at once
+	option = {
+		name = norway.187.a
+		log = "[GetDateText]: [Root.GetName]: norway.187.a executed"
+		large_expenditure = yes
+		set_temp_variable = { temp_opinion = 10 }
+		change_maritime_industry_opinion = yes
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	# Refund them over several budgets
+	option = {
+		name = norway.187.b
+		log = "[GetDateText]: [Root.GetName]: norway.187.b executed"
+		medium_expenditure = yes
+		add_stability = -0.01
+		set_temp_variable = { temp_opinion = 5 }
+		change_maritime_industry_opinion = yes
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.25 has_stability < 0.4 }
+		}
+	}
+}
