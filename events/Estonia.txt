@@ -35,12 +35,6 @@ country_event = {
 	option = { #War is the only way to our goals
 		name = estonia.2.o1
 		log = "[GetDateText]: [This.GetName]: event estonia.2.o1 executed"
-		ai_chance = {
-			base = 40
-			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
-			modifier = { factor = 0.5 ai_has_high_deficit = yes }
-			modifier = { factor = 0.25 has_stability < 0.4 }
-		}
 		add_state_claim = 1058
 		add_state_claim = 1013
 		add_state_claim = 108
@@ -53,17 +47,29 @@ country_event = {
 			target = LAT
 		}
 		add_stability = -0.15
+		ai_chance = {
+			base = 40
+			modifier = { factor = 0.5 has_opinion = { target = LAT value > 50 } }
+			modifier = { factor = 0.25 has_stability < 0.4 }
+			modifier = { factor = 0 has_war = yes }
+		}
 	}
 
 	option = { #Peaceful resolution
 		name = estonia.2.o2
 		log = "[GetDateText]: [This.GetName]: event estonia.2.o2 executed"
+		add_political_power = -15
+		add_stability = 0.01
+		if = {
+			limit = { country_exists = LAT }
+			reverse_add_opinion_modifier = { target = LAT modifier = EST_baltic_solidarity }
+		}
 		ai_chance = {
 			base = 60
 			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 2 has_opinion = { target = LAT value > 50 } }
+			modifier = { factor = 2 has_war = yes }
 		}
-		add_political_power = -15
-		add_stability = 0.01
 	}
 }
 
@@ -78,12 +84,6 @@ country_event = {
 	option = { #War is the only way to our goals
 		name = estonia.3.o1
 		log = "[GetDateText]: [This.GetName]: event estonia.3.o1 executed"
-		ai_chance = {
-			base = 40
-			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
-			modifier = { factor = 0.5 ai_has_high_deficit = yes }
-			modifier = { factor = 0.25 has_stability < 0.4 }
-		}
 		add_state_claim = 109
 		add_state_claim = 110
 		add_state_claim = 1044
@@ -96,17 +96,29 @@ country_event = {
 			target = LIT
 		}
 		add_stability = -0.15
+		ai_chance = {
+			base = 40
+			modifier = { factor = 0.5 has_opinion = { target = LIT value > 50 } }
+			modifier = { factor = 0.25 has_stability < 0.4 }
+			modifier = { factor = 0 has_war = yes }
+		}
 	}
 
 	option = { #Peaceful resolution
 		name = estonia.3.o2
 		log = "[GetDateText]: [This.GetName]: event estonia.3.o2 executed"
+		add_political_power = -15
+		add_stability = 0.01
+		if = {
+			limit = { country_exists = LIT }
+			reverse_add_opinion_modifier = { target = LIT modifier = EST_baltic_solidarity }
+		}
 		ai_chance = {
 			base = 60
 			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 2 has_opinion = { target = LIT value > 50 } }
+			modifier = { factor = 2 has_war = yes }
 		}
-		add_political_power = -15
-		add_stability = 0.01
 	}
 }
 
@@ -122,7 +134,24 @@ country_event = {
 	option = {
 		name = estonia.5.o1
 		log = "[GetDateText]: [This.GetName]: event estonia.5.o1 executed"
-		add_political_power = 100
+		add_political_power = 50
+		add_stability = 0.02
+		ai_chance = { base = 10 }
+	}
+
+	option = { # Host the next contest
+		name = estonia.5.o2
+		log = "[GetDateText]: [This.GetName]: event estonia.5.o2 executed"
+		add_stability = 0.01
+		set_temp_variable = { treasury_change = -0.5 }
+		modify_treasury_effect = yes
+		set_temp_variable = { int_investment_change = 3 }
+		modify_international_investment_effect = yes
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
 	}
 }
 
@@ -195,8 +224,31 @@ country_event = {
 	option = {
 		name = estonia.6.o1
 		log = "[GetDateText]: [This.GetName]: event estonia.6.o1 executed"
-		add_political_power = 100
-		add_stability = 0.10
+		add_political_power = 50
+		add_stability = 0.05
+		set_temp_variable = { party_index = 1 }
+		set_temp_variable = { party_popularity_increase = 0.01 }
+		change_relative_party_popularity = yes
+		set_temp_variable = { EST_integration_change = -2 }
+		EST_change_russophone_integration = yes
+		ai_chance = {
+			base = 10
+			modifier = { factor = 2 has_global_flag = EST_NATIONALIST_FOCUS_PATH }
+			modifier = { factor = 0.5 check_variable = { EST_russophone_integration < 25 } }
+		}
+	}
+
+	option = { # Inclusive ceremony
+		name = estonia.6.o2
+		log = "[GetDateText]: [This.GetName]: event estonia.6.o2 executed"
+		add_stability = 0.03
+		set_temp_variable = { EST_integration_change = 3 }
+		EST_change_russophone_integration = yes
+		ai_chance = {
+			base = 10
+			modifier = { factor = 2 has_global_flag = EST_CENTRIST_FOCUS_PATH }
+			modifier = { factor = 2 check_variable = { EST_russophone_integration < 25 } }
+		}
 	}
 }
 
@@ -223,28 +275,30 @@ country_event = {
 	option = {
 		name = estonia.7.o2
 		log = "[GetDateText]: [This.GetName]: event estonia.7.o2 executed"
-		add_political_power = -100
-		set_temp_variable = { treasury_change = -1.5 }
-		modify_treasury_effect = yes
+		add_political_power = -50
+		add_stability = -0.02
 		ai_chance = {
-			base = 1
+			base = 10
 			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
-			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 2 has_stability < 0.5 }
 		}
 	}
 
 	option = {
 		name = estonia.7.o3
 		log = "[GetDateText]: [This.GetName]: event estonia.7.o3 executed"
-		add_political_power = 10
-		add_stability = -0.01
-		set_temp_variable = { treasury_change = -5.5 }
+		add_stability = 0.01
+		set_temp_variable = { treasury_change = -0.5 }
 		modify_treasury_effect = yes
+		if = {
+			limit = { country_exists = FIN }
+			reverse_add_opinion_modifier = { target = FIN modifier = recent_actions_positive }
+		}
 		ai_chance = {
-			base = 1
+			base = 5
 			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
 			modifier = { factor = 0.5 ai_has_high_deficit = yes }
-			modifier = { factor = 0.25 has_stability < 0.3 }
+			modifier = { factor = 2 has_stability < 0.4 }
 		}
 	}
 }
@@ -324,6 +378,8 @@ country_event = {
 		name = baltic_un.1.o2
 		log = "[GetDateText]: [This.GetName]: event  baltic_un.1.o2 executed"
 		trigger = { original_tag = LIT }
+		custom_effect_tooltip = TT_IF_WE_DECLINE
+		custom_effect_tooltip = baltic_un_refuse_tt
 		EST = { country_event = estonia.3 }
 		ai_chance = {
 			base = 5
@@ -339,6 +395,8 @@ country_event = {
 		name = baltic_un.1.o2
 		log = "[GetDateText]: [This.GetName]: event  baltic_un.1.o2 executed"
 		trigger = { NOT = { original_tag = LIT } }
+		custom_effect_tooltip = TT_IF_WE_DECLINE
+		custom_effect_tooltip = baltic_un_refuse_tt
 		EST = { country_event = estonia.2 }
 		ai_chance = {
 			base = 5
@@ -359,16 +417,6 @@ country_event = {
 	is_triggered_only = yes
 	fire_only_once = yes
 
-	immediate = {
-		hidden_effect = {
-			country_event = {
-				id = estonia.10
-				days = 7
-				random_days = 3
-			}
-		}
-	}
-
 	option = {
 		name = estonia.9.o1 #Move that monument!
 		log = "[GetDateText]: [This.GetName]: event estonia.9.o1 executed"
@@ -377,10 +425,25 @@ country_event = {
 		add_war_support = 0.025
 		add_popularity = { ideology = democratic popularity = 0.05 }
 		recalculate_party = yes
+		set_temp_variable = { party_index = 21 }
+		set_temp_variable = { party_popularity_increase = 0.02 }
+		change_relative_party_popularity = yes
 		set_temp_variable = { EST_integration_change = -8 }
 		EST_change_russophone_integration = yes
+		if = {
+			limit = { country_exists = SOV }
+			reverse_add_opinion_modifier = { target = SOV modifier = EST_monument_removal }
+		}
+		hidden_effect = {
+			country_event = {
+				id = estonia.10
+				days = 7
+				random_days = 3
+			}
+		}
 		ai_chance = {
-			base = 1
+			base = 10
+			modifier = { factor = 2 EST_ai_western_path = yes }
 			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
 			modifier = { factor = 0.25 has_stability < 0.3 }
 		}
@@ -393,10 +456,19 @@ country_event = {
 		add_war_support = -0.03
 		add_popularity = { ideology = communism popularity = 0.09 }
 		recalculate_party = yes
+		set_temp_variable = { party_index = 5 }
+		set_temp_variable = { party_popularity_increase = 0.02 }
+		change_relative_party_popularity = yes
 		set_temp_variable = { EST_integration_change = 5 }
 		EST_change_russophone_integration = yes
+		if = {
+			limit = { country_exists = SOV }
+			reverse_add_opinion_modifier = { target = SOV modifier = tensions_eased }
+		}
 		ai_chance = {
-			base = 1
+			base = 10
+			modifier = { factor = 0.5 EST_ai_western_path = yes }
+			modifier = { factor = 2 check_variable = { EST_russophone_integration < 25 } }
 			modifier = { factor = 0.25 has_war_support < 0.3 }
 		}
 	}
@@ -413,20 +485,60 @@ country_event = {
 	option = {
 		name = estonia.10.o1
 		log = "[GetDateText]: [This.GetName]: event estonia.10.o1 executed"
-		SOV = {
-			add_opinion_modifier = { target = ROOT modifier = EST_attack_on_cyber_infrastructure }
-		}
 		add_stability = -0.04
+		if = {
+			limit = { country_exists = SOV }
+			SOV = {
+				add_opinion_modifier = { target = ROOT modifier = EST_attack_on_cyber_infrastructure }
+			}
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 2 has_global_flag = EST_NATIONALIST_FOCUS_PATH }
+			modifier = { factor = 0.25 has_stability < 0.3 }
+		}
 	}
 
 	# It's the Americans!
 	option = {
 		name = estonia.10.o2
 		log = "[GetDateText]: [This.GetName]: event estonia.10.o2 executed"
-		USA = {
-			add_opinion_modifier = { target = ROOT modifier = EST_attack_on_cyber_infrastructure }
-		}
 		add_stability = -0.04
+		if = {
+			limit = { country_exists = USA }
+			USA = {
+				add_opinion_modifier = { target = ROOT modifier = EST_attack_on_cyber_infrastructure }
+			}
+		}
+		ai_chance = {
+			base = 1
+			modifier = { factor = 0.25 has_stability < 0.3 }
+			modifier = { factor = 0 EST_ai_western_path = yes }
+		}
+	}
+
+	# Build a cyber defence capability with NATO
+	option = {
+		name = estonia.10.o3
+		log = "[GetDateText]: [This.GetName]: event estonia.10.o3 executed"
+		add_stability = -0.01
+		set_temp_variable = { treasury_change = -0.25 }
+		modify_treasury_effect = yes
+		if = {
+			limit = { country_exists = USA }
+			reverse_add_opinion_modifier = { target = USA modifier = EST_nato_solidarity }
+		}
+		if = {
+			limit = { BALTIC_is_defence_member = yes }
+			set_temp_variable = { BALTIC_posture_change = 1 }
+			BALTIC_add_defence_posture = yes
+		}
+		ai_chance = {
+			base = 15
+			modifier = { factor = 2 EST_ai_western_path = yes }
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
 	}
 }
 
@@ -442,17 +554,21 @@ country_event = {
 		name = estonia.11.o1 # IDGAF Route
 		log = "[GetDateText]: [This.GetName]: event estonia.11.o1 executed"
 		add_stability = -0.05
-		ai_chance = {
-			base = 0
-		}
+		ai_chance = { base = 0 }
 	}
 
 	option = {
 		name = estonia.11.o2 # Compassionate Route
 		log = "[GetDateText]: [This.GetName]: event estonia.11.o2 executed"
 		increase_healthcare_budget = yes
+		set_temp_variable = { party_index = 3 }
+		set_temp_variable = { party_popularity_increase = 0.02 }
+		change_relative_party_popularity = yes
 		ai_chance = {
-			base = 1
+			base = 10
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0.25 has_global_flag = EST_NATIONALIST_FOCUS_PATH }
 		}
 	}
 
@@ -463,7 +579,10 @@ country_event = {
 		add_popularity = { ideology = nationalist popularity = 0.02 }
 		recalculate_party = yes
 		ai_chance = {
-			base = 0
+			base = 2
+			modifier = { factor = 5 has_global_flag = EST_NATIONALIST_FOCUS_PATH }
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
 		}
 	}
 }
@@ -472,7 +591,14 @@ country_event = {
 country_event = {
 	id = estonia.12
 	title = estonia.12.t
-	desc = estonia.12.d
+	desc = {
+		text = estonia.12.d_integrated
+		trigger = { check_variable = { EST_russophone_integration > 49.99 } }
+	}
+	desc = {
+		text = estonia.12.d
+		trigger = { check_variable = { EST_russophone_integration < 50 } }
+	}
 	picture = GFX_EST_NationalDay
 	is_triggered_only = yes
 
@@ -480,7 +606,27 @@ country_event = {
 		name = estonia.12.o1
 		log = "[GetDateText]: [This.GetName]: event estonia.12.o1 executed"
 		add_stability = 0.02
-		add_political_power = 125
+		add_political_power = 50
+		set_temp_variable = { party_index = 1 }
+		set_temp_variable = { party_popularity_increase = 0.01 }
+		change_relative_party_popularity = yes
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 check_variable = { EST_russophone_integration < 25 } }
+		}
+	}
+
+	option = { # Inclusive celebration
+		name = estonia.12.o2
+		log = "[GetDateText]: [This.GetName]: event estonia.12.o2 executed"
+		add_stability = 0.01
+		add_political_power = 25
+		set_temp_variable = { EST_integration_change = 2 }
+		EST_change_russophone_integration = yes
+		ai_chance = {
+			base = 10
+			modifier = { factor = 2 check_variable = { EST_russophone_integration < 25 } }
+		}
 	}
 }
 
@@ -493,13 +639,43 @@ country_event = {
 	picture = GFX_EST_etv2
 	is_triggered_only = yes
 
-	option = {
+	option = { # Children's and cultural programming
 		name = estonia.16.o1
 		log = "[GetDateText]: [This.GetName]: event estonia.16.o1 executed"
-		add_stability = 0.05
-		set_temp_variable = { party_popularity_increase = 0.02 }
-		set_temp_variable = { temp_outlook_increase = 0.02 }
-		change_relative_party_popularity = yes
+		add_stability = 0.03
+		set_temp_variable = { treasury_change = -0.25 }
+		modify_treasury_effect = yes
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
+	}
+
+	option = { # Russian-language programming
+		name = estonia.16.o2
+		log = "[GetDateText]: [This.GetName]: event estonia.16.o2 executed"
+		add_stability = 0.01
+		set_temp_variable = { treasury_change = -0.25 }
+		modify_treasury_effect = yes
+		set_temp_variable = { EST_integration_change = 3 }
+		EST_change_russophone_integration = yes
+		ai_chance = {
+			base = 5
+			modifier = { factor = 2 check_variable = { EST_russophone_integration < 25 } }
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
+	}
+
+	option = { # Run it on a shoestring
+		name = estonia.16.o3
+		log = "[GetDateText]: [This.GetName]: event estonia.16.o3 executed"
+		add_stability = 0.01
+		ai_chance = {
+			base = 5
+			modifier = { factor = 3 has_active_mission = bankruptcy_incoming_collapse }
+		}
 	}
 }
 
@@ -519,7 +695,6 @@ country_event = { # Constitutional reform focus
 	option = { # Leftist option
 		name = estonia.18.o1
 		log = "[GetDateText]: [This.GetName]: event estonia.18.o1 executed"
-		ai_chance = { base = 75 }
 		add_command_power = 10
 		set_temp_variable = { party_index = 2 }
 		set_temp_variable = { party_popularity_increase = 0.05 }
@@ -530,12 +705,19 @@ country_event = { # Constitutional reform focus
 			popularity = -0.1
 		}
 		add_political_power = 10
+		set_temp_variable = { EST_integration_change = 4 }
+		EST_change_russophone_integration = yes
+		ai_chance = {
+			base = 50
+			modifier = { factor = 2 EST_ai_western_path = yes }
+			modifier = { factor = 0.25 has_global_flag = EST_NATIONALIST_FOCUS_PATH }
+			modifier = { factor = 0.5 has_stability < 0.3 }
+		}
 	}
 
 	option = { # Conservative option
 		name = estonia.18.o2
 		log = "[GetDateText]: [This.GetName]: event estonia.18.o2 executed"
-		ai_chance = { base = 25 }
 		add_command_power = 10
 		set_temp_variable = { party_index = 2 }
 		set_temp_variable = { party_popularity_increase = -0.01 }
@@ -545,7 +727,15 @@ country_event = { # Constitutional reform focus
 			ideology = nationalist
 			popularity = 0.05
 		}
-		add_stability = 0.15
+		add_stability = 0.05
+		set_temp_variable = { EST_integration_change = -3 }
+		EST_change_russophone_integration = yes
+		ai_chance = {
+			base = 25
+			modifier = { factor = 3 has_global_flag = EST_CONSERVATIVE_FOCUS_PATH }
+			modifier = { factor = 3 has_global_flag = EST_NATIONALIST_FOCUS_PATH }
+			modifier = { factor = 2 has_stability < 0.3 }
+		}
 	}
 }
 
@@ -565,9 +755,32 @@ country_event = {
 		name = estonia.19.o1
 		log = "[GetDateText]: [This.GetName]: event estonia.19.o1 executed"
 		set_temp_variable = { party_index = 2 }
+		set_temp_variable = { party_popularity_increase = 0.03 }
+		change_relative_party_popularity = yes
+		set_temp_variable = { temp_opinion = 5 }
+		change_small_medium_business_owners_opinion = yes
+		add_stability = 0.01
+		ai_chance = {
+			base = 10
+			modifier = { factor = 2 EST_ai_western_path = yes }
+		}
+	}
+
+	option = { # Broad coalition cabinet
+		name = estonia.19.o2
+		log = "[GetDateText]: [This.GetName]: event estonia.19.o2 executed"
+		set_temp_variable = { party_index = 2 }
+		set_temp_variable = { party_popularity_increase = 0.01 }
+		change_relative_party_popularity = yes
+		set_temp_variable = { party_index = 3 }
 		set_temp_variable = { party_popularity_increase = 0.02 }
 		change_relative_party_popularity = yes
-		add_war_support = 0.05
+		add_stability = 0.03
+		ai_chance = {
+			base = 10
+			modifier = { factor = 2 has_global_flag = EST_SOCIAL_DEMOCRATIC_FOCUS_PATH }
+			modifier = { factor = 2 has_stability < 0.4 }
+		}
 	}
 }
 
@@ -584,19 +797,15 @@ country_event = {
 	option = {
 		name = estonia.20.o1
 		log = "[GetDateText]: [This.GetName]: event estonia.20.o1 executed"
-		effect_tooltip = {
-			106 = {
-				add_building_construction = {
-					type = offices
-					level = 1
-					instant_build = yes
-				}
-			}
-			set_temp_variable = { percent_change = 8 }
-			set_temp_variable = { tag_index = FIN }
-			set_temp_variable = { influence_target = EST }
-			change_influence_percentage = yes
-		}
+		set_temp_variable = { temp_opinion = 5 }
+		change_international_bankers_opinion = yes
+		set_temp_variable = { temp_opinion = 5 }
+		change_small_medium_business_owners_opinion = yes
+		ai_chance = { base = 10 }
+	}
+
+	option = {
+		name = estonia.20.o2
 		ai_chance = { base = 1 }
 	}
 }
@@ -613,10 +822,8 @@ country_event = {
 
 	trigger = {
 		original_tag = EST
-		any_country_with_original_tag = {
-			original_tag_to_check = SOV
-			is_neighbor_of = ROOT
-		}
+		country_exists = SOV
+		SOV = { is_neighbor_of = ROOT }
 	}
 
 	option = {
@@ -630,16 +837,34 @@ country_event = {
 		change_relative_party_popularity = yes
 		set_temp_variable = { percent_change = 2 }
 		change_domestic_influence_percentage = yes
-		ai_chance = { base = 1 }
+		if = {
+			limit = { BALTIC_is_defence_member = yes }
+			set_temp_variable = { BALTIC_posture_change = 1 }
+			BALTIC_add_defence_posture = yes
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 2 has_global_flag = EST_NATIONALIST_FOCUS_PATH }
+			modifier = { factor = 2 has_opinion = { target = SOV value < -25 } }
+			modifier = { factor = 0.25 has_global_flag = EST_CENTRIST_FOCUS_PATH }
+			modifier = { factor = 0.25 has_war = yes }
+		}
 	}
 
 	option = {
 		name = estonia.100.b
 		log = "[GetDateText]: [This.GetName]: event estonia.100.b executed"
-		add_political_power = 100
+		add_political_power = 50
 		add_opinion_modifier = { target = SOV modifier = tensions_eased }
 		reverse_add_opinion_modifier = { target = SOV modifier = tensions_eased }
-		ai_chance = { base = 0 }
+		set_temp_variable = { EST_integration_change = 2 }
+		EST_change_russophone_integration = yes
+		ai_chance = {
+			base = 10
+			modifier = { factor = 3 has_global_flag = EST_CENTRIST_FOCUS_PATH }
+			modifier = { factor = 2 has_opinion = { target = SOV value > 0 } }
+			modifier = { factor = 0.5 has_global_flag = EST_NATIONALIST_FOCUS_PATH }
+		}
 	}
 }
 
@@ -655,6 +880,10 @@ country_event = {
 
 	option = {
 		name = estonia.101.a
+		log = "[GetDateText]: [This.GetName]: event estonia.101.a executed"
+		set_temp_variable = { party_index = 1 }
+		set_temp_variable = { party_popularity_increase = 0.02 }
+		change_relative_party_popularity = yes
 		ai_chance = { base = 1 }
 	}
 }
@@ -676,15 +905,36 @@ country_event = {
 		set_temp_variable = { party_popularity_increase = 0.03 }
 		set_temp_variable = { temp_outlook_increase = 0.03 }
 		change_relative_party_popularity = yes
-		reverse_add_opinion_modifier = { target = SOV modifier = EST_suppressing_russian_language }
-		ai_chance = { base = 1 }
+		set_temp_variable = { EST_integration_change = -3 }
+		EST_change_russophone_integration = yes
+		if = {
+			limit = { country_exists = SOV }
+			reverse_add_opinion_modifier = { target = SOV modifier = EST_suppressing_russian_language }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 3 has_global_flag = EST_NATIONALIST_FOCUS_PATH }
+			modifier = { factor = 0.5 EST_ai_western_path = yes }
+		}
 	}
 
 	option = {
 		name = estonia.102.b
 		log = "[GetDateText]: [This.GetName]: event estonia.102.b executed"
 		add_political_power = 50
-		ai_chance = { base = 1 }
+		set_temp_variable = { party_index = 5 }
+		set_temp_variable = { party_popularity_increase = 0.02 }
+		change_relative_party_popularity = yes
+		set_temp_variable = { party_index = 21 }
+		set_temp_variable = { party_popularity_increase = -0.02 }
+		change_relative_party_popularity = yes
+		set_temp_variable = { EST_integration_change = 4 }
+		EST_change_russophone_integration = yes
+		ai_chance = {
+			base = 10
+			modifier = { factor = 3 EST_ai_western_path = yes }
+			modifier = { factor = 0.5 has_global_flag = EST_NATIONALIST_FOCUS_PATH }
+		}
 	}
 }
 
@@ -701,11 +951,23 @@ country_event = {
 	option = {
 		name = estonia.106.a
 		log = "[GetDateText]: [This.GetName]: event estonia.106.a executed"
-		add_political_power = 100
-		set_temp_variable = { party_popularity_increase = 0.03 }
-		set_temp_variable = { temp_outlook_increase = 0.03 }
-		change_relative_party_popularity = yes
-		ai_chance = { base = 1 }
+		add_political_power = 50
+		add_stability = 0.02
+		ai_chance = { base = 10 }
+	}
+
+	option = { # Market it abroad
+		name = estonia.106.b
+		log = "[GetDateText]: [This.GetName]: event estonia.106.b executed"
+		set_temp_variable = { treasury_change = -0.25 }
+		modify_treasury_effect = yes
+		set_temp_variable = { int_investment_change = 3 }
+		modify_international_investment_effect = yes
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
 	}
 }
 
