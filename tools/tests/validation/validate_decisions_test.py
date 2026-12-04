@@ -4221,6 +4221,9 @@ _TARGET_NAMING_CASES = {
         ("export_SER_VOJ_TV", False),
         ("review_PQA_QFORGE", False),
         ("convene_QXZ_JZF", False),
+        ("SER_QXY_review", False),
+        ("VOJ_QXY_review", True),
+        ("SER_QXY_Unexpected", True),
         ("review_QxZ_QZX_CP", False),
         ("support_NEXUS", False),
         ("review_QXZExtra", True),
@@ -4228,7 +4231,16 @@ _TARGET_NAMING_CASES = {
         ("review_QZX", True),
     ],
 )
-def test_decision_id_case_abbreviations(tmp_path, name, warns):
+def test_decision_id_case_abbreviations(tmp_path, monkeypatch, name, warns):
+    read_config = V.validation_config
+
+    def config(validator, key):
+        entries = read_config(validator, key)
+        if key == "id_case_abbreviations":
+            return {**entries, "SER_QXY": "Synthetic scoped abbreviation"}
+        return entries
+
+    monkeypatch.setattr(V, "validation_config", config)
     validator = _mod(
         tmp_path,
         {
