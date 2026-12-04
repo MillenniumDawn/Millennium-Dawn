@@ -276,7 +276,14 @@ country_event = {
 		effect_tooltip = { NRY_GER_tank_purchase = yes }
 		newline = yes
 		custom_effect_tooltip = NRY_higher_relations_more_likely_TT
-		ai_chance = { base = 1 }
+		ai_chance = {
+			base = 10
+			modifier = { add = 10 has_opinion = { target = GER value > 25 } }
+			modifier = { factor = 0.5 has_opinion = { target = GER value < -15 } }
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 NOT = { country_exists = GER } }
+		}
 	}
 
 	# USA
@@ -293,7 +300,12 @@ country_event = {
 		effect_tooltip = { NRY_USA_ifv_purchase = yes }
 		newline = yes
 		custom_effect_tooltip = NRY_higher_relations_more_likely_TT
-		ai_chance = { base = 1 }
+		ai_chance = {
+			base = 10
+			modifier = { add = 10 has_opinion = { target = USA value > 25 } }
+			modifier = { factor = 0.5 has_opinion = { target = USA value < -15 } }
+			modifier = { factor = 0 NOT = { country_exists = USA } }
+		}
 	}
 }
 # US / German Government Approves Arms Sales
@@ -502,7 +514,8 @@ country_event = {
 			popularity = -0.10
 		}
 		ai_chance = {
-			base = 1
+			base = 10
+			modifier = { add = 20 NRY_ai_historical_path = yes }
 			modifier = { factor = 0.25 has_stability < 0.4 }
 		}
 	}
@@ -521,7 +534,10 @@ country_event = {
 			ideology = nationalist
 			popularity = 0.10
 		}
-		ai_chance = { base = 1 }
+		ai_chance = {
+			base = 10
+			modifier = { add = 20 NRY_ai_not_historical_path = yes }
+		}
 	}
 }
 
@@ -537,7 +553,11 @@ country_event = {
 		name = norway.16.a
 		log = "[GetDateText]: [This.GetName]: norway.16.a executed"
 		add_ideas = NRY_anti_migration
-		ai_chance = { base = 1 }
+		ai_chance = {
+			base = 10
+			modifier = { add = 20 has_global_flag = NRY_PROGRESS_FOCUS_PATH }
+			modifier = { add = 10 has_global_flag = NRY_CHRISTIAN_PEOPLES_FOCUS_PATH }
+		}
 	}
 
 	# Pro Immigration
@@ -545,7 +565,12 @@ country_event = {
 		name = norway.16.b
 		log = "[GetDateText]: [This.GetName]: norway.16.b executed"
 		add_ideas = NRY_pro_migration
-		ai_chance = { base = 1 }
+		ai_chance = {
+			base = 10
+			modifier = { add = 20 NRY_ai_historical_path = yes }
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
 	}
 }
 # Focus Events
@@ -1102,53 +1127,42 @@ country_event = {
 	picture = GFX_stock_market
 	is_triggered_only = yes
 
+	# Commit to the 4% spending rule
 	option = {
 		name = norway.107.a
-		trigger = {
-			check_variable = { treasury > 0 }
-		}
 		log = "[GetDateText]: [Root.GetName]: norway.107.a executed"
-		set_temp_variable = { int_investment_change = treasury }
-		clamp_temp_variable = { var = int_investment_change min = 0 max = 2 }
-		set_temp_variable = { treasury_change = { value = int_investment_change multiply = -1 } }
-		modify_treasury_effect = yes
-		modify_international_investment_effect = yes
+		add_political_power = -50
+		custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = NRY_petroleum_fund_modifier }
+		add_to_variable = { NRY_fund_roi_modifier = 0.01 tooltip = return_on_investment_modifier_tt }
+		add_to_variable = { NRY_fund_oil_export_modifier = 0.02 tooltip = oil_export_multiplier_modifier_tt }
 		ai_chance = {
 			base = 10
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-			modifier = {
-				factor = 0
-				ai_has_high_deficit = yes
-			}
+			modifier = { add = 30 NRY_ai_historical_path = yes }
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
 		}
 	}
 
+	# Spend more of the oil money now
 	option = {
 		name = norway.107.b
-		trigger = {
-			check_variable = { int_investments > 0 }
-		}
 		log = "[GetDateText]: [Root.GetName]: norway.107.b executed"
-		set_temp_variable = { treasury_change = int_investments }
-		clamp_temp_variable = { var = treasury_change min = 0 max = 2 }
+		set_temp_variable = { treasury_change = { value = int_investments multiply = 0.08 } }
+		modify_treasury_effect = yes
 		set_temp_variable = { int_investment_change = { value = treasury_change multiply = -1 } }
 		modify_international_investment_effect = yes
-		modify_treasury_effect = yes
+		custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = NRY_petroleum_fund_modifier }
+		add_to_variable = { NRY_fund_roi_modifier = -0.01 tooltip = return_on_investment_modifier_tt }
 		ai_chance = {
-			base = 1
-			modifier = {
-				factor = 10
-				ai_has_high_deficit = yes
-			}
+			base = 2
+			modifier = { add = 20 has_global_flag = NRY_PROGRESS_FOCUS_PATH }
+			modifier = { factor = 5 ai_has_high_deficit = yes }
+			modifier = { factor = 3 has_active_mission = bankruptcy_incoming_collapse }
 		}
 	}
 
 	option = {
 		name = norway.107.c
-		ai_chance = { base = 1 }
+		ai_chance = { base = 5 }
 	}
 }
 
@@ -1433,6 +1447,374 @@ country_event = {
 		ai_chance = {
 			base = 5
 			modifier = { factor = 0.2 has_idea = NATO_member }
+		}
+	}
+}
+
+# The oil price falls sharply while we export oil
+country_event = {
+	id = norway.120
+	title = norway.120.t
+	desc = norway.120.d
+	picture = GFX_generic_oil_field
+	is_triggered_only = yes
+
+	trigger = {
+		check_variable = { resource_exported@oil > 0 }
+	}
+
+	# Ease policy and let the krone weaken
+	option = {
+		name = norway.120.a
+		log = "[GetDateText]: [Root.GetName]: norway.120.a executed"
+		set_temp_variable = { debt_change = { value = gdp_total multiply = 0.015 } }
+		modify_debt_effect = yes
+		custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = NRY_petroleum_fund_modifier }
+		add_to_variable = { NRY_fund_oil_export_modifier = 0.02 tooltip = oil_export_multiplier_modifier_tt }
+		set_temp_variable = { temp_opinion = 5 }
+		change_fossil_fuel_industry_opinion = yes
+		set_temp_variable = { temp_opinion = 5 }
+		change_labour_unions_opinion = yes
+		ai_chance = {
+			base = 10
+			modifier = { add = 20 NRY_ai_historical_path = yes }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	# Cut spending to protect the budget
+	option = {
+		name = norway.120.b
+		log = "[GetDateText]: [Root.GetName]: norway.120.b executed"
+		add_stability = -0.02
+		set_temp_variable = { arg_popularity = -0.02 }
+		add_ruling_outlook_popularity = yes
+		set_temp_variable = { temp_opinion = -5 }
+		change_fossil_fuel_industry_opinion = yes
+		set_temp_variable = { temp_opinion = -5 }
+		change_labour_unions_opinion = yes
+		ai_chance = {
+			base = 10
+			modifier = { add = 20 NRY_ai_not_historical_path = yes }
+			modifier = { factor = 0.25 has_stability < 0.4 }
+		}
+	}
+}
+
+# The fiscal rule assumed a 4% return on the fund; the white paper lowers it to 3%
+country_event = {
+	id = norway.121
+	title = norway.121.t
+	desc = norway.121.d
+	picture = GFX_politics_talks
+	is_triggered_only = yes
+
+	trigger = {
+		has_dynamic_modifier = { modifier = NRY_petroleum_fund_modifier }
+		check_variable = { NRY_fund_roi_modifier > 0.005 }
+	}
+
+	# Lower the rule to 3%
+	option = {
+		name = norway.121.a
+		log = "[GetDateText]: [Root.GetName]: norway.121.a executed"
+		custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = NRY_petroleum_fund_modifier }
+		add_to_variable = { NRY_fund_roi_modifier = -0.01 tooltip = return_on_investment_modifier_tt }
+		set_temp_variable = { arg_popularity = -0.02 }
+		add_ruling_outlook_popularity = yes
+		ai_chance = {
+			base = 10
+			modifier = { add = 20 NRY_ai_historical_path = yes }
+		}
+	}
+
+	# Keep spending at the old pace
+	option = {
+		name = norway.121.b
+		log = "[GetDateText]: [Root.GetName]: norway.121.b executed"
+		set_temp_variable = { treasury_change = { value = int_investments multiply = 0.04 } }
+		modify_treasury_effect = yes
+		set_temp_variable = { int_investment_change = { value = treasury_change multiply = -1 } }
+		modify_international_investment_effect = yes
+		custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = NRY_petroleum_fund_modifier }
+		add_to_variable = { NRY_fund_roi_modifier = -0.02 tooltip = return_on_investment_modifier_tt }
+		ai_chance = {
+			base = 5
+			modifier = { add = 20 has_global_flag = NRY_PROGRESS_FOCUS_PATH }
+			modifier = { factor = 4 ai_has_high_deficit = yes }
+		}
+	}
+}
+
+# The pandemic budget would draw more from the fund than the rule allows
+country_event = {
+	id = norway.122
+	title = norway.122.t
+	desc = norway.122.d
+	picture = GFX_economy_crisis
+	is_triggered_only = yes
+
+	trigger = {
+		has_dynamic_modifier = { modifier = NRY_petroleum_fund_modifier }
+		check_variable = { int_investments > 0 }
+	}
+
+	# Break the rule for stimulus
+	option = {
+		name = norway.122.a
+		log = "[GetDateText]: [Root.GetName]: norway.122.a executed"
+		set_temp_variable = { treasury_change = { value = int_investments multiply = 0.042 } }
+		modify_treasury_effect = yes
+		set_temp_variable = { int_investment_change = { value = treasury_change multiply = -1 } }
+		modify_international_investment_effect = yes
+		custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = NRY_petroleum_fund_modifier }
+		add_to_variable = { NRY_fund_roi_modifier = -0.01 tooltip = return_on_investment_modifier_tt }
+		add_stability = 0.02
+		ai_chance = {
+			base = 10
+			modifier = { add = 20 has_global_flag = NRY_PROGRESS_FOCUS_PATH }
+			modifier = { factor = 3 ai_has_high_deficit = yes }
+		}
+	}
+
+	# Hold to the rule
+	option = {
+		name = norway.122.b
+		log = "[GetDateText]: [Root.GetName]: norway.122.b executed"
+		add_stability = -0.02
+		set_temp_variable = { arg_popularity = -0.02 }
+		add_ruling_outlook_popularity = yes
+		ai_chance = {
+			base = 10
+			modifier = { add = 20 has_global_flag = NRY_CHRISTIAN_PEOPLES_FOCUS_PATH }
+			modifier = { factor = 0.25 has_stability < 0.4 }
+		}
+	}
+}
+
+# Statoil and Hydro's petroleum activities can merge
+country_event = {
+	id = norway.123
+	title = norway.123.t
+	desc = norway.123.d
+	picture = GFX_oil_refinery
+	is_triggered_only = yes
+
+	trigger = {
+		OR = {
+			has_idea = NRY_statoil_idea
+			has_idea = NRY_statoil_idea2
+		}
+	}
+
+	# Back the merger
+	option = {
+		name = norway.123.a
+		log = "[GetDateText]: [Root.GetName]: norway.123.a executed"
+		add_ideas = NRY_statoilhydro_idea
+		set_temp_variable = { temp_opinion = 5 }
+		change_fossil_fuel_industry_opinion = yes
+		ai_chance = {
+			base = 10
+			modifier = { add = 20 NRY_ai_historical_path = yes }
+			modifier = { add = 10 has_idea = fossil_fuel_industry check_variable = { fossil_fuel_industry_opinion < 50 } }
+		}
+	}
+
+	# Keep Hydro's oil arm separate
+	option = {
+		name = norway.123.b
+		log = "[GetDateText]: [Root.GetName]: norway.123.b executed"
+		add_ideas = NRY_hydro_aluminium_idea
+		set_temp_variable = { temp_opinion = -5 }
+		change_fossil_fuel_industry_opinion = yes
+		ai_chance = {
+			base = 10
+			modifier = { add = 10 NRY_ai_not_historical_path = yes }
+		}
+	}
+}
+
+# A resource rent tax on farmed salmon
+country_event = {
+	id = norway.124
+	title = norway.124.t
+	desc = norway.124.d
+	picture = GFX_FIshing_boat
+	is_triggered_only = yes
+
+	trigger = {
+		western_social_democrats_are_in_power = yes
+	}
+
+	# Hold the 40% rate
+	option = {
+		name = norway.124.a
+		log = "[GetDateText]: [Root.GetName]: norway.124.a executed"
+		set_temp_variable = { treasury_change = { value = gdp_total multiply = 0.004 } }
+		modify_treasury_effect = yes
+		set_temp_variable = { temp_opinion = -15 }
+		change_maritime_industry_opinion = yes
+		ai_chance = {
+			base = 5
+			modifier = { add = 20 NRY_ai_historical_path = yes }
+			modifier = { factor = 3 ai_has_high_deficit = yes }
+			modifier = { factor = 0.25 has_idea = maritime_industry check_variable = { maritime_industry_opinion < 40 } }
+		}
+	}
+
+	# Settle at 25%
+	option = {
+		name = norway.124.b
+		log = "[GetDateText]: [Root.GetName]: norway.124.b executed"
+		set_temp_variable = { treasury_change = { value = gdp_total multiply = 0.0025 } }
+		modify_treasury_effect = yes
+		set_temp_variable = { temp_opinion = -5 }
+		change_maritime_industry_opinion = yes
+		ai_chance = { base = 10 }
+	}
+
+	# No new tax
+	option = {
+		name = norway.124.c
+		log = "[GetDateText]: [Root.GetName]: norway.124.c executed"
+		set_temp_variable = { temp_opinion = 5 }
+		change_maritime_industry_opinion = yes
+		ai_chance = {
+			base = 5
+			modifier = { add = 10 NRY_ai_not_historical_path = yes }
+			modifier = { add = 10 has_idea = maritime_industry check_variable = { maritime_industry_opinion < 40 } }
+		}
+	}
+}
+
+# The wealth tax raised in 2022
+country_event = {
+	id = norway.125
+	title = norway.125.t
+	desc = norway.125.d
+	picture = GFX_politics_cut_taxes
+	is_triggered_only = yes
+
+	trigger = {
+		OR = {
+			western_social_democrats_are_in_power = yes
+			neutrality_neutral_social_are_in_power = yes
+		}
+	}
+
+	# Keep the higher wealth tax
+	option = {
+		name = norway.125.a
+		log = "[GetDateText]: [Root.GetName]: norway.125.a executed"
+		set_temp_variable = { treasury_change = { value = gdp_total multiply = 0.006 } }
+		modify_treasury_effect = yes
+		set_temp_variable = { arg_popularity = -0.02 }
+		add_ruling_outlook_popularity = yes
+		set_temp_variable = { party_index = 1 }
+		set_temp_variable = { party_popularity_increase = 0.02 }
+		set_temp_variable = { temp_outlook_increase = 0.02 }
+		change_relative_party_popularity = yes
+		ai_chance = {
+			base = 10
+			modifier = { add = 10 NRY_ai_historical_path = yes }
+			modifier = { factor = 3 ai_has_high_deficit = yes }
+		}
+	}
+
+	# Leave the tax as it is
+	option = {
+		name = norway.125.b
+		ai_chance = {
+			base = 10
+			modifier = { add = 10 NRY_ai_not_historical_path = yes }
+		}
+	}
+}
+
+# Farmers park tractors at supermarket warehouses after the low settlement
+country_event = {
+	id = norway.126
+	title = norway.126.t
+	desc = norway.126.d
+	picture = GFX_generic_tractor_manufacturer
+	is_triggered_only = yes
+
+	# Reopen talks and add to the offer
+	option = {
+		name = norway.126.a
+		log = "[GetDateText]: [Root.GetName]: norway.126.a executed"
+		set_temp_variable = { treasury_change = { value = gdp_from_agriculture multiply = -0.1 } }
+		modify_treasury_effect = yes
+		add_stability = -0.01
+		set_temp_variable = { temp_opinion = -5 }
+		change_farmers_opinion = yes
+		ai_chance = {
+			base = 10
+			modifier = { add = 10 has_idea = farmers check_variable = { farmers_opinion < 40 } }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	# Hold our line
+	option = {
+		name = norway.126.b
+		log = "[GetDateText]: [Root.GetName]: norway.126.b executed"
+		add_stability = -0.03
+		set_temp_variable = { temp_opinion = -10 }
+		change_farmers_opinion = yes
+		set_temp_variable = { party_index = 15 }
+		set_temp_variable = { party_popularity_increase = 0.02 }
+		set_temp_variable = { temp_outlook_increase = 0.02 }
+		change_relative_party_popularity = yes
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.25 has_stability < 0.4 }
+		}
+	}
+}
+
+# Ending export subsidies hits the dairy sector
+country_event = {
+	id = norway.127
+	title = norway.127.t
+	desc = norway.127.d
+	picture = GFX_grain_silo_investments
+	is_triggered_only = yes
+
+	trigger = {
+		has_idea = wto_member
+		has_idea = farmers
+	}
+
+	# Compensate the dairy farmers
+	option = {
+		name = norway.127.a
+		log = "[GetDateText]: [Root.GetName]: norway.127.a executed"
+		set_temp_variable = { treasury_change = { value = gdp_from_agriculture multiply = -0.15 } }
+		modify_treasury_effect = yes
+		set_temp_variable = { temp_opinion = 5 }
+		change_farmers_opinion = yes
+		ai_chance = {
+			base = 10
+			modifier = { add = 10 has_idea = farmers check_variable = { farmers_opinion < 40 } }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	# Let the dairy group move production
+	option = {
+		name = norway.127.b
+		log = "[GetDateText]: [Root.GetName]: norway.127.b executed"
+		add_stability = -0.01
+		set_temp_variable = { temp_opinion = -10 }
+		change_farmers_opinion = yes
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.25 has_stability < 0.4 }
 		}
 	}
 }
