@@ -5671,7 +5671,11 @@ country_event = {
 		name = spain.221.a
 		log = "[GetDateText]: [This.GetName]: spain.221.a executed"
 		add_political_power = -25
+		remove_ideas = SPR_idea_the_eta_1
+		remove_ideas = SPR_idea_the_eta_2
+		remove_ideas = SPR_idea_the_eta_3
 		remove_ideas = SPR_idea_the_eta_4
+		set_country_flag = SPR_eta_ceasefire
 		set_temp_variable = { culture_index = 1 }
 		set_temp_variable = { cultural_opinion = 5 }
 		SPR_modify_cultural_opinion = yes
@@ -8825,6 +8829,7 @@ country_event = {
 	option = {
 		name = spain.570.a
 		log = "[GetDateText]: [This.GetName]: spain.570.a executed"
+		set_country_flag = SPR_amnesty_law_passed
 		add_stability = -0.03
 		set_temp_variable = { culture_index = 0 }
 		set_temp_variable = { cultural_opinion = 10 }
@@ -9269,5 +9274,299 @@ country_event = {
 		log = "[GetDateText]: [This.GetName]: spain.587.a executed"
 		add_stability = 0.05
 		add_war_support = 0.05
+	}
+}
+
+# The Canarian consultation on oil drilling, 2014
+country_event = {
+	id = spain.590
+	title = spain.590.t
+	desc = spain.590.d
+	picture = GFX_politics_protest
+	is_triggered_only = yes
+
+	trigger = {
+		owns_state = 95
+	}
+
+	option = {
+		name = spain.590.a
+		log = "[GetDateText]: [This.GetName]: spain.590.a executed"
+		set_temp_variable = { culture_index = 4 }
+		set_temp_variable = { cultural_opinion = 10 }
+		SPR_modify_cultural_opinion = yes
+		add_political_power = -50
+		set_temp_variable = { temp_opinion = -5 }
+		change_fossil_fuel_industry_opinion = yes
+		ai_chance = {
+			base = 3
+			modifier = { add = 5 check_variable = { SPR_culture_opinion^4 < 35 } }
+			modifier = { factor = 0 SPR_ai_nationalist_stance = yes }
+		}
+	}
+
+	option = {
+		name = spain.590.b
+		log = "[GetDateText]: [This.GetName]: spain.590.b executed"
+		set_temp_variable = { culture_index = 4 }
+		set_temp_variable = { cultural_opinion = -5 }
+		SPR_modify_cultural_opinion = yes
+		add_stability = -0.02
+		ai_chance = {
+			base = 3
+			modifier = { factor = 0 check_variable = { SPR_culture_opinion^4 < 30 } }
+		}
+	}
+}
+
+# Results from the Canary wells
+country_event = {
+	id = spain.591
+	title = spain.591.t
+	desc = {
+		text = spain.591.d_strike
+		trigger = { has_country_flag = SPR_canary_oil_strike }
+	}
+	desc = {
+		text = spain.591.d_dry
+		trigger = { NOT = { has_country_flag = SPR_canary_oil_strike } }
+	}
+	picture = GFX_generic_oil_field
+	is_triggered_only = yes
+
+	trigger = {
+		owns_state = 95
+	}
+
+	immediate = {
+		random_list = {
+			50 = { set_country_flag = SPR_canary_oil_strike }
+			50 = { clr_country_flag = SPR_canary_oil_strike }
+		}
+	}
+
+	option = {
+		name = spain.591.a
+		log = "[GetDateText]: [This.GetName]: spain.591.a executed"
+		if = {
+			limit = { has_country_flag = SPR_canary_oil_strike }
+			add_resource = { type = oil amount = 8 state = 95 }
+		}
+		else = {
+			add_resource = { type = oil amount = 3 state = 95 }
+		}
+		clr_country_flag = SPR_canary_oil_strike
+	}
+}
+
+# The Andalusian Statute of Autonomy, 2007
+country_event = {
+	id = spain.592
+	title = spain.592.t
+	desc = spain.592.d
+	picture = GFX_spain_elections
+	is_triggered_only = yes
+
+	trigger = {
+		owns_state = 93
+	}
+
+	option = {
+		name = spain.592.a
+		log = "[GetDateText]: [This.GetName]: spain.592.a executed"
+		set_temp_variable = { culture_index = 3 }
+		set_temp_variable = { cultural_opinion = 8 }
+		SPR_modify_cultural_opinion = yes
+		decrease_centralization = yes
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.2 SPR_ai_nationalist_stance = yes }
+		}
+	}
+
+	option = {
+		name = spain.592.b
+		log = "[GetDateText]: [This.GetName]: spain.592.b executed"
+		set_temp_variable = { culture_index = 3 }
+		set_temp_variable = { cultural_opinion = -3 }
+		SPR_modify_cultural_opinion = yes
+		add_political_power = 25
+		ai_chance = {
+			base = 1
+			modifier = { add = 5 SPR_ai_nationalist_stance = yes }
+		}
+	}
+}
+
+# The Angrois train crash in Santiago, 2013
+country_event = {
+	id = spain.593
+	title = spain.593.t
+	desc = spain.593.d
+	picture = GFX_generic_train_event
+	is_triggered_only = yes
+
+	trigger = {
+		owns_state = 944
+	}
+
+	option = {
+		name = spain.593.a
+		log = "[GetDateText]: [This.GetName]: spain.593.a executed"
+		set_temp_variable = { treasury_change = -0.5 }
+		modify_treasury_effect = yes
+		set_temp_variable = { culture_index = 2 }
+		set_temp_variable = { cultural_opinion = 5 }
+		SPR_modify_cultural_opinion = yes
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = spain.593.b
+		log = "[GetDateText]: [This.GetName]: spain.593.b executed"
+		set_temp_variable = { culture_index = 2 }
+		set_temp_variable = { cultural_opinion = -3 }
+		SPR_modify_cultural_opinion = yes
+		add_stability = -0.02
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# ETA disarms, April 2017
+country_event = {
+	id = spain.594
+	title = spain.594.t
+	desc = spain.594.d
+	picture = GFX_eta_ceasefire
+	is_triggered_only = yes
+
+	trigger = {
+		has_country_flag = SPR_eta_ceasefire
+		owns_state = 88
+	}
+
+	option = {
+		name = spain.594.a
+		log = "[GetDateText]: [This.GetName]: spain.594.a executed"
+		set_temp_variable = { culture_index = 1 }
+		set_temp_variable = { cultural_opinion = 5 }
+		SPR_modify_cultural_opinion = yes
+		add_stability = 0.02
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.2 SPR_ai_nationalist_stance = yes }
+		}
+	}
+
+	option = {
+		name = spain.594.b
+		log = "[GetDateText]: [This.GetName]: spain.594.b executed"
+		set_temp_variable = { culture_index = 1 }
+		set_temp_variable = { cultural_opinion = -3 }
+		SPR_modify_cultural_opinion = yes
+		add_political_power = 25
+		ai_chance = {
+			base = 1
+			modifier = { add = 5 SPR_ai_nationalist_stance = yes }
+		}
+	}
+}
+
+# ETA dissolves, May 2018
+country_event = {
+	id = spain.595
+	title = spain.595.t
+	desc = spain.595.d
+	picture = GFX_eta_ceasefire
+	is_triggered_only = yes
+
+	trigger = {
+		has_country_flag = SPR_eta_ceasefire
+		owns_state = 88
+	}
+
+	option = {
+		name = spain.595.a
+		log = "[GetDateText]: [This.GetName]: spain.595.a executed"
+		set_temp_variable = { culture_index = 1 }
+		set_temp_variable = { cultural_opinion = 5 }
+		SPR_modify_cultural_opinion = yes
+		add_stability = 0.03
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.2 SPR_ai_nationalist_stance = yes }
+		}
+	}
+
+	option = {
+		name = spain.595.b
+		log = "[GetDateText]: [This.GetName]: spain.595.b executed"
+		set_temp_variable = { culture_index = 1 }
+		set_temp_variable = { cultural_opinion = -2 }
+		SPR_modify_cultural_opinion = yes
+		add_political_power = 25
+		ai_chance = {
+			base = 1
+			modifier = { add = 5 SPR_ai_nationalist_stance = yes }
+		}
+	}
+}
+
+# The 2018 Andalusian election
+country_event = {
+	id = spain.596
+	title = spain.596.t
+	desc = spain.596.d
+	picture = GFX_spain_elections
+	is_triggered_only = yes
+
+	trigger = {
+		owns_state = 93
+		has_government = democratic
+	}
+
+	option = {
+		name = spain.596.a
+		log = "[GetDateText]: [This.GetName]: spain.596.a executed"
+		set_temp_variable = { party_index = 3 }
+		set_temp_variable = { party_popularity_increase = -0.02 }
+		set_temp_variable = { temp_outlook_increase = 0 }
+		change_relative_party_popularity = yes
+		set_temp_variable = { party_index = 20 }
+		set_temp_variable = { party_popularity_increase = 0.02 }
+		set_temp_variable = { temp_outlook_increase = 0 }
+		change_relative_party_popularity = yes
+		set_temp_variable = { culture_index = 3 }
+		set_temp_variable = { cultural_opinion = -2 }
+		SPR_modify_cultural_opinion = yes
+	}
+}
+
+# Salvador Illa becomes President of Catalonia, 2024
+country_event = {
+	id = spain.597
+	title = spain.597.t
+	desc = spain.597.d
+	picture = GFX_politics_speak
+	is_triggered_only = yes
+
+	trigger = {
+		has_country_flag = SPR_amnesty_law_passed
+		owns_state = 86
+		NOT = { has_country_flag = CAT_revolted_against_spain }
+	}
+
+	option = {
+		name = spain.597.a
+		log = "[GetDateText]: [This.GetName]: spain.597.a executed"
+		set_temp_variable = { culture_index = 0 }
+		set_temp_variable = { cultural_opinion = 5 }
+		SPR_modify_cultural_opinion = yes
+		add_stability = 0.02
 	}
 }
