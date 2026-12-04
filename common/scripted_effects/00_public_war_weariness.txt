@@ -1,114 +1,64 @@
-# Author(s): AngriestBird
-#Is triggered for the first anti bully war. It will only trigger again when another anti bully war starts
-#and there is no other active anti bully war at the time of the second anti bully war
-AB_war_main = {
-	if = { #If you have an AB war continue to increase penalty
-		limit = {
-			has_an_AB_war = yes
-		}
-		add_to_variable = { penalty_factor = 2 }
-		public_war_weariness_penalty_effect = yes
-		country_event = { id = anti_bully.3 days = 45 } #delay the next increase in AB penalty for x days
-	}
-	else = {
-		if = { #No active AB war: wind the accumulated penalty back down, then stop
-			limit = { check_variable = { penalty_factor > 0 } }
-			add_to_variable = { penalty_factor = -2 }
-			if = { #Never overshoot below zero
-				limit = { check_variable = { penalty_factor < 0 } }
-				set_variable = { penalty_factor = 0 }
-			}
-			public_war_weariness_penalty_effect = yes
-			country_event = { id = anti_bully.3 days = 45 }
-			else = { #Penalty fully wound down: end the recurring event and reset the counters
-				set_variable = { penalty_factor = 0 }
-				set_variable = { anti_bully_wars = 0 }
-				set_variable = { war_support_factor_var = 0 }
-			}
-		}
-	}
-}
+# Public War Weariness: long or costly wars lower war support.
+# Runs on the monthly every_country pulse, after months_at_war updates.
+public_war_weariness_monthly = {
+	if = {
+		limit = { has_war = yes }
+		# Duration: 2 points per month after the first year of continuous war
+		set_temp_variable = { pww_new_level = months_at_war }
+		subtract_from_temp_variable = { pww_new_level = 12 }
+		multiply_temp_variable = { pww_new_level = 2 }
+		clamp_temp_variable = { var = pww_new_level min = 0 }
 
-#Second function that runs for every AB war. Will decrease total_AB_wars flag when each AB war is over
-#When total_AB_wars is 0 AB_war_main will begin to decrease AB war penalty
-AB_war_second = {
-	if = { limit = { still_in_this_AB_war = no }
-		add_to_variable = { anti_bully_wars = -2 }
-		else = {
-			country_event = { id = anti_bully.4 days = 30 } #check again in 30 days
-		}
-	}
-}
-
-public_war_weariness_effect = {
-	if = { limit = { NOT = { has_global_flag = GAME_RULE_disable_anti_bully } }
-		# Initializes the Anti-Bully (Public War Weariness) system
+		# Casualties: 10 points per 1,000 casualties per million people, after the first 1,000
 		if = {
-			limit = {
-				FROM = {
-					is_major = no
-					ic_ratio = { tag = ROOT ratio < 0.4 }
-				}
-				NOT = { has_government = fascism }
-				# TODO: Tension seems odd here. Potential look into cutting this
-				threat < 0.60
-				# TODO: Potential review this as well. I think that it would still trigger a Public War Weariness war
-				FROM = { any_owned_state = { NOT = { is_core_of = ROOT } } }
-			}
+			limit = { check_variable = { population_total_m > 0 } }
+			set_temp_variable = { pww_casualty_points = casualties_k }
+			subtract_from_temp_variable = { pww_casualty_points = pww_casualties_base }
+			divide_temp_variable = { pww_casualty_points = population_total_m }
+			subtract_from_temp_variable = { pww_casualty_points = 1 }
+			multiply_temp_variable = { pww_casualty_points = 10 }
+			clamp_temp_variable = { var = pww_casualty_points min = 0 }
+			add_to_temp_variable = { pww_new_level = pww_casualty_points }
+		}
 
-			# Initialize the System
-			if = { limit = { NOT = { has_variable = anti_bully_wars } }
-				set_variable = { anti_bully_wars = 0 }
-				set_variable = { penalty_factor = 0 }
-				set_variable = { war_support_factor_var = 0 }
-			}
-			hidden_effect = {
-				save_event_target_as = AB_ATT
-				FROM = { save_event_target_as = AB_DEFF }
-				country_event = anti_bully.1
+		if = {
+			limit = { has_offensive_war = no }
+			multiply_temp_variable = { pww_new_level = 0.5 }
+		}
+		if = {
+			limit = { NOT = { threat < 0.60 } }
+			multiply_temp_variable = { pww_new_level = 0.5 }
+		}
+		clamp_temp_variable = { var = pww_new_level max = 100 }
+
+		if = {
+			limit = { check_variable = { pww_new_level > 0 } }
+			set_variable = { pww_level = pww_new_level }
+			set_variable = { pww_war_support_factor = { value = pww_level multiply = -0.003 } }
+			if = {
+				limit = { NOT = { has_dynamic_modifier = { modifier = public_war_weariness_effect } } }
+				add_dynamic_modifier = { modifier = public_war_weariness_effect }
 			}
 		}
-	}
-}
-
-public_war_weariness_penalty_effect = {
-	if = {
-		limit = {
-			has_an_AB_war = yes
-			has_war = yes
-		}
-		set_temp_variable = { add_t = penalty_factor }
-
-		set_variable = { war_support_factor_var = add_t }
-		multiply_variable = { war_support_factor_var = -0.005 }
-
-		if = { limit = { NOT = { has_dynamic_modifier = { modifier = public_war_weariness_effect } } }
-			add_dynamic_modifier = { modifier = public_war_weariness_effect }
+		else = {
+			public_war_weariness_clear = yes
 		}
 	}
 	else = {
-		remove_public_war_weariness_effect = yes
+		# Casualties before the next war starts do not count toward it
+		set_variable = { pww_casualties_base = casualties_k }
+		public_war_weariness_clear = yes
 	}
 }
 
-remove_public_war_weariness_effect = {
+public_war_weariness_clear = {
 	if = {
-		limit = {
-			has_dynamic_modifier = { modifier = public_war_weariness_effect }
-			OR = {
-				has_war = no
-				has_an_AB_war = no
-			}
-		}
-		remove_dynamic_modifier = { modifier = public_war_weariness_effect }
-		clear_variable = war_support_factor_var
+		limit = { has_variable = pww_level }
+		clear_variable = pww_level
+		clear_variable = pww_war_support_factor
 	}
 	if = {
-		limit = {
-			has_war = no
-			has_an_AB_war = no
-		}
-		clear_variable = anti_bully_wars
-		clear_variable = penalty_factor
+		limit = { has_dynamic_modifier = { modifier = public_war_weariness_effect } }
+		remove_dynamic_modifier = { modifier = public_war_weariness_effect }
 	}
 }

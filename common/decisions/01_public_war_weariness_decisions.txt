@@ -1,54 +1,55 @@
-# Author(s): AngriestBird
 public_war_wariness_decision_category = {
 	AB_war_support_campaigns = {
-		cost = 100
+		cost = 50
 		icon = GFX_decisions_war_campaign_button
 		available = {
-			has_war_support < 0.80
+			NOT = { has_decision = AB_promises_of_peace }
 		}
-		days_remove = 90
-		days_re_enable = 30
+		days_remove = 120
+		days_re_enable = 60
 
 		modifier = {
-			stability_weekly = -0.001
-			war_support_weekly = 0.001
+			war_support_factor = 0.08
+			stability_factor = -0.03
 		}
 
 		ai_will_do = {
-			base = 5
-			modifier = {
-				add = 25
-				has_war_support < 0.20
-			}
-			modifier = {
-				add = 25
-				has_war_support < 0.35
-			}
-			modifier = {
-				add = 25
-				has_war_support < 0.50
-			}
+			base = 0
+			modifier = { add = 10 has_war_support < 0.40 }
+			modifier = { add = 20 has_war_support < 0.25 }
+			modifier = { factor = 0 has_stability < 0.30 }
 		}
 	}
+
 	AB_promises_of_peace = {
-		cost = 100
+		cost = 50
 		icon = GFX_decisions_promice_peace_button
 		available = {
-			has_stability < 0.80
+			NOT = { has_decision = AB_war_support_campaigns }
 		}
-		days_remove = 90
-		days_re_enable = 30
+		days_remove = 120
+		days_re_enable = 60
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision AB_promises_of_peace"
+			custom_effect_tooltip = AB_promises_of_peace_strength_tt
+			hidden_effect = {
+				subtract_from_variable = { protest_strength = 10 }
+				clamp_variable = { var = protest_strength min = 0 max = 100 }
+				update_protest_dirty_var = yes
+			}
+		}
 
 		modifier = {
-			stability_weekly = 0.001
-			war_support_weekly = -0.001
+			stability_factor = 0.05
+			war_support_factor = -0.05
 		}
+
 		ai_will_do = {
-			base = 5
-			modifier = {
-				add = 50
-				has_stability < 0.30
-			}
+			base = 0
+			modifier = { add = 10 has_stability < 0.40 }
+			modifier = { add = 20 has_stability < 0.25 }
+			modifier = { factor = 0 has_war_support < 0.20 }
 		}
 	}
 }
