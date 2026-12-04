@@ -1,10 +1,10 @@
 # Public War Weariness: long or costly wars lower war support.
-# Runs on the monthly every_country pulse, after months_at_war updates.
+# Runs on the monthly every_country pulse.
 public_war_weariness_monthly = {
 	if = {
 		limit = { has_war = yes }
-		# Duration: 2 points per month after the first year of continuous war
-		set_temp_variable = { pww_new_level = months_at_war }
+		# Duration: 2 points per month after the first year of the longest current war
+		set_temp_variable = { pww_new_level = longest_war_length }
 		subtract_from_temp_variable = { pww_new_level = 12 }
 		multiply_temp_variable = { pww_new_level = 2 }
 		clamp_temp_variable = { var = pww_new_level min = 0 }
@@ -38,6 +38,29 @@ public_war_weariness_monthly = {
 			if = {
 				limit = { NOT = { has_dynamic_modifier = { modifier = public_war_weariness_effect } } }
 				add_dynamic_modifier = { modifier = public_war_weariness_effect }
+			}
+
+			if = {
+				limit = {
+					check_variable = { pww_level > 24 }
+					has_war_support < 0.30
+					NOT = { has_country_flag = pww_event_cooldown }
+				}
+				random = {
+					chance = 20
+					set_country_flag = { flag = pww_event_cooldown value = 1 days = 180 }
+					random_list = {
+						10 = { country_event = war_weariness.1 }
+						10 = {
+							modifier = { add = 20 check_variable = { pww_casualty_points > 20 } }
+							country_event = war_weariness.2
+						}
+						10 = {
+							modifier = { add = 20 longest_war_length > 36 }
+							country_event = war_weariness.3
+						}
+					}
+				}
 			}
 		}
 		else = {
