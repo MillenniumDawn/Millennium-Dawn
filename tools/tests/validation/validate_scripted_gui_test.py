@@ -12,7 +12,7 @@ def test_parse_all_top_level_scripted_gui_wrappers():
     text = """scripted_gui = {
 	first_gui = {
 		context_type = player_context
-		first_button_click = { }
+		effects = { first_button_click = { } }
 	}
 }
 
@@ -20,7 +20,7 @@ scripted_gui = {
 	second_gui = {
 		context_type = invalid_context
 		window_name = missing_window
-		second_button_visible = { }
+		triggers = { second_button_visible = { } }
 	}
 }
 """
@@ -55,7 +55,7 @@ _SGUI = """scripted_gui = {
 \tparented = {
 \t\tcontext_type = player_context
 \t\tparent_window_name = parent_window
-\t\tgood_button_click = { }
+\t\teffects = { good_button_click = { } }
 \t}
 \tinstanced = {
 \t\tcontext_type = player_context
@@ -68,7 +68,7 @@ _SGUI = """scripted_gui = {
 \tlisted = {
 \t\tcontext_type = player_context
 \t\twindow_name = good_window
-\t\tentry_container = list_entry
+\t\tdynamic_lists = { grid = { entry_container = list_entry } }
 \t}
 \twritten_dirty = {
 \t\tcontext_type = player_context
@@ -233,8 +233,9 @@ def test_dead_handlers_are_reported_in_name_order(tmp_path):
         "common/scripted_guis/main.txt",
         "scripted_gui = {\n\tquiet = {\n\t\tcontext_type = player_context\n\t}\n"
         "\tdead = {\n\t\tcontext_type = player_context\n"
-        + "".join(f"\t\t{name}_click = {{ }}\n" for name in names)
-        + "\t}\n}\n",
+        + "\t\teffects = {\n"
+        + "".join(f"\t\t\t{name}_click = {{ }}\n" for name in names)
+        + "\t\t}\n\t}\n}\n",
     )
 
     validator = _run(tmp_path)
@@ -245,7 +246,7 @@ def test_dead_handlers_are_reported_in_name_order(tmp_path):
             f"Scripted GUI in 'dead' references '{name}_click' but no "
             f"button/icon named '{name}' exists in any .gui file",
             "common/scripted_guis/main.txt",
-            5,
+            8 + names.index(name),
         )
         for name in sorted(names)
     ]
@@ -333,8 +334,8 @@ def test_scripted_gui_parser_reads_every_field():
         "\t\tparent_window_token = token\n"
         "\t\tdirty = global.x\n"
         "\t\tai_test_scopes = test_self_country\n"
-        "\t\tentry_container = foo_TAG_bar\n"
-        "\t\tbutton_alt_control_click_enabled = { }\n"
+        "\t\tdynamic_lists = { grid = { entry_container = foo_TAG_bar } }\n"
+        "\t\ttriggers = { button_alt_control_click_enabled = { } }\n"
         "\t}\n}\n",
         "common/scripted_guis/x.txt",
     )
@@ -373,7 +374,7 @@ def test_full_run_reports_every_cross_reference_category(tmp_path):
 \t\twindow_name = good_window
 \t\tdirty = global.written
 \t\tai_test_scopes = test_self_country
-\t\tgood_button_click = { }
+\t\teffects = { good_button_click = { } }
 \t}
 \tbad = {
 \t\tcontext_type = invalid_context
@@ -381,9 +382,9 @@ def test_full_run_reports_every_cross_reference_category(tmp_path):
 \t\tparent_window_name = missing_parent
 \t\tdirty = local_var
 \t\tai_test_scopes = invalid_scope
-\t\tmissing_button_visible = { }
-\t\tentry_container = missing_container
-\t\tentry_container = foo_TAG_bar
+\t\ttriggers = { missing_button_visible = { } }
+\t\tdynamic_lists = { grid = { entry_container = missing_container } }
+\t\tdynamic_lists = { grid = { entry_container = foo_TAG_bar } }
 \t}
 \tplayer_scopes = {
 \t\tcontext_type = player_context
@@ -484,3 +485,39 @@ def test_button_origo_fails_strict_cli(tmp_path, monkeypatch):
         V.main()
 
     assert result.value.code == 1
+
+
+def test_inline_and_nested_handler_and_list_lookalikes_report_exact_lines(tmp_path):
+    script = """scripted_gui = { first = {} right = {
+ context_type = player_context
+ effects = { missing_click = {
+   if = { nested_click = {} }
+   log = "fake_visible = { } entry_container = quoted"
+ } }
+ # triggers = { comment_hover = {} }
+ triggers = {
+   missing_visible = {}
+ }
+ dynamic_lists = { row = {
+   entry_container = "missing_row"
+   ignored = { entry_container = nested }
+ } }
+ dynamic_lists = { live = { entry_container = "rows_[?ROOT.index]" } }
+ effects = { pro-euro_click = {} }
+ log = "entry_container = outside"
+ stray_click = {}
+ entry_container = stray
+ dynamic_lists = { scoped = { country_scope_entry_container = missing_scoped } }
+} }
+"""
+    write_under(tmp_path, "common/scripted_guis/scope.txt", script)
+    write_under(tmp_path, "interface/live.gui", 'buttonType = { name = "pro-euro" }')
+    blocks, names = _parse_scripted_gui_text(script, "scope.txt")
+    assert [block["name"] for block in blocks] == ["first", "right"]
+    assert names == {"missing_click", "missing_visible", "pro-euro_click"}
+    assert [(i.category, i.line) for i in _run(tmp_path)._issues] == [
+        ("DEAD_HANDLER", 3),
+        ("DEAD_HANDLER", 9),
+        ("MISSING_ENTRY_CONTAINER", 12),
+        ("MISSING_ENTRY_CONTAINER", 20),
+    ]

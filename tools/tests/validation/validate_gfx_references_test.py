@@ -1256,6 +1256,21 @@ _TEXTURE_FOLDER_CASES = {
         r"GFX\Interface\Ideas\x.dds",
         None,
     ),
+    "idea shares keyboard x glyph": (
+        "GFX_idea_x",
+        "gfx/texticons/keys_and_clicks/x.dds",
+        None,
+    ),
+    "x idea on a different texticon": (
+        "GFX_idea_x",
+        "gfx/texticons/keys_and_clicks/y.dds",
+        "gfx/interface/ideas/ or gfx/interface/officer_corp/",
+    ),
+    "another idea on the x glyph": (
+        "GFX_idea_other",
+        "gfx/texticons/keys_and_clicks/x.dds",
+        "gfx/interface/ideas/ or gfx/interface/officer_corp/",
+    ),
     "decision on idea art": (
         "GFX_decision_x",
         "gfx/interface/ideas/x.dds",

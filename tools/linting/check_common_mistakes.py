@@ -156,7 +156,6 @@ _RE_EQUIPMENT_EFFECT_OPEN = re.compile(
     r"add_equipment_subsidy)\s*=\s*\{"
 )
 _RE_EQUIPMENT_ENTRY = re.compile(r"^\t(\w+)\s*=\s*\{", re.M)
-_RE_DUPLICATE_ARCHETYPES_OPEN = re.compile(r"\bduplicate_archetypes\s*=\s*\{")
 _RE_ARCHETYPE = re.compile(r"\barchetype\s*=\s*([A-Za-z_]\w*)")
 _RE_ACTIVE_DECISION = re.compile(
     r"\b(has_active_mission|has_active_decision|has_active_timed_decision)"
@@ -203,6 +202,10 @@ _RE_FOCUS_ANY_BLOCK_OPEN = re.compile(
     r"^\s*(?:focus|shared_focus|joint_focus)\s*=\s*\{"
 )
 _RE_LOG_FOCUS_TOKEN = re.compile(r'log\s*=\s*"[^"]*\bFocus\s+([\w-]+)', re.IGNORECASE)
+# Run reports key focus logs on the tag; a display name is not unique.
+_RE_LOG_FOCUS_NAME = re.compile(
+    r'log\s*=\s*"\[GetDateText\]:\s*\[\w+\.(GetName)\]:\s*Focus\b', re.IGNORECASE
+)
 _LOG_NOT_NEEDED_KEYS = {"log", "custom_effect_tooltip", "effect_tooltip"}
 # "Decision <keyword...> <id>" (or "Mission ...") tolerates a chain of filler
 # words before the real id: the block-name keywords (remove/complete/completed/
@@ -517,6 +520,7 @@ from shared_utils import (
     list_files,
     print_timing_summary,
     run_with_pool,
+    strip_comments,
     strip_inline_comment,
     validation_config,
 )
@@ -2677,9 +2681,9 @@ def _direct_child_matches(body, pattern):
     return found
 
 
-def _read_dir_text(*parts):
+def _read_dir_text(*parts, root=None):
     """Concatenated text of every .txt directly under the given mod directory."""
-    directory = os.path.join(get_root_dir(), *parts)
+    directory = os.path.join(root or get_root_dir(), *parts)
     chunks = []
     try:
         filenames = sorted(os.listdir(directory))
@@ -2698,15 +2702,19 @@ def _read_dir_text(*parts):
 
 @lru_cache(maxsize=None)
 def _equipment_bonus_enum():
+    return read_equipment_bonus_enum(get_root_dir())
+
+
+def read_equipment_bonus_enum(root):
     """Tokens script_enum_equipment_bonus_type accepts, from common/script_enums.txt.
 
     Returns None when the file can't be read, which disables the check rather
     than reporting every bonus as unknown.
     """
-    path = os.path.join(get_root_dir(), "common", "script_enums.txt")
+    path = os.path.join(root, "common", "script_enums.txt")
     try:
-        with open(path, encoding="utf-8") as f:
-            text = f.read()
+        with open(path, encoding="utf-8-sig") as f:
+            text = strip_comments(f.read())
     except OSError:
         return None
     match = re.search(r"\bscript_enum_equipment_bonus_type\s*=\s*\{", text)
@@ -2717,34 +2725,41 @@ def _equipment_bonus_enum():
 
 @lru_cache(maxsize=None)
 def _equipment_names():
+    return read_equipment_names(get_root_dir())
+
+
+def read_equipment_names(root):
     """Every equipment id the engine ends up with from common/units/equipment/.
 
-    Archetypes, their numbered variants and duplicate_archetypes clone bases all
-    sit one tab in, so one pattern covers what the files spell out. A clone is
-    then generated once per variant of the archetype it copies, so
+    A clone is generated once per variant of the archetype it copies, so
     medium_tank_destroyer_chassis (cloning medium_tank_chassis) also yields
     medium_tank_destroyer_chassis_0 .. _6 -- names nothing declares but history
     files legitimately use. The directory is replace_path'd, so this is the whole
     universe. None when it can't be read.
     """
-    text = _read_dir_text("common", "units", "equipment")
+    text = _read_dir_text("common", "units", "equipment", root=root)
     if text is None:
         return None
-    declared = set(_RE_EQUIPMENT_ENTRY.findall(text))
-    names = set(declared)
-    for match in _RE_DUPLICATE_ARCHETYPES_OPEN.finditer(text):
-        body = _block_body(text, match.end())
-        for clone in _direct_child_matches(body, _RE_BLOCK_ENTRY):
-            base = _RE_ARCHETYPE.search(_block_body(body, clone.end()))
-            if not base:
-                continue
-            prefix = base.group(1) + "_"
-            names.update(
-                clone.group(1) + name[len(base.group(1)) :]
-                for name in declared
-                if name.startswith(prefix)
-            )
-    return frozenset(names)
+    text = strip_comments(text)
+    declared = set()
+    clones = {}
+    for block in _direct_child_matches(text, _RE_BLOCK_ENTRY):
+        if block[1] not in {"equipments", "duplicate_archetypes"}:
+            continue
+        body = _block_body(text, block.end())
+        for entry in _direct_child_matches(body, _RE_BLOCK_ENTRY):
+            declared.add(entry[1])
+            if block[1] == "duplicate_archetypes":
+                base = _RE_ARCHETYPE.search(_block_body(body, entry.end()))
+                if base:
+                    clones[entry[1]] = base[1]
+    generated = {
+        clone + name[len(base) :]
+        for clone, base in clones.items()
+        for name in declared
+        if name.startswith(base + "_")
+    }
+    return frozenset(declared | generated)
 
 
 @lru_cache(maxsize=None)
@@ -3110,6 +3125,9 @@ def _find_focus_log_mismatches(lines):
     focus intentionally completing or unlocking a sibling and logging the
     sibling's id, not a copy-paste bug. Shared by _check_focus_log_id and
     fix_log_ids.py so both use the same detection.
+
+    A focus log that names its country with GetName is returned the same way,
+    with GetTag as the replacement.
     """
     src = _source(lines)
     results = []
@@ -3133,16 +3151,31 @@ def _find_focus_log_mismatches(lines):
                 token = m.group(1)
                 if token != focus_id and token not in suppressed:
                     results.append((start + k, m.start(1), m.end(1), focus_id, token))
+            name = _RE_LOG_FOCUS_NAME.search(cl)
+            if name:
+                results.append(
+                    (start + k, name.start(1), name.end(1), "GetTag", name.group(1))
+                )
     return results
 
 
 def _check_focus_log_id(lines):
     """Flag log = "...Focus <token>" lines whose token doesn't match the
     enclosing focus/shared_focus/joint_focus block's own id -- almost always a
-    copy-paste leftover from duplicating a neighboring focus.
+    copy-paste leftover from duplicating a neighboring focus. Also flag a focus
+    log that names its country with GetName instead of GetTag.
     """
     issues = []
     for line_idx, _s, _e, focus_id, token in _find_focus_log_mismatches(lines):
+        if focus_id == "GetTag":
+            issues.append(
+                (
+                    line_idx + 1,
+                    f"focus log names its country with {token} -- use GetTag so "
+                    "run reports can tell countries apart",
+                )
+            )
+            continue
         issues.append(
             (
                 line_idx + 1,
@@ -3179,7 +3212,7 @@ def _find_idea_log_mismatches(lines):
     for start, end, _match in _outer_blocks(src, sorted(owners), lambda _i: True):
         for row in range(start, end):
             m = STOCK_IDEA_LOG_RE.search(src.code[row])
-            if m and m[m.lastgroup] != owners[start]:
+            if m and m.lastgroup is not None and m[m.lastgroup] != owners[start]:
                 tstart, tend = m.span(m.lastgroup)
                 results.append((row, tstart, tend, owners[start], m[m.lastgroup]))
     return results

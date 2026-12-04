@@ -81,6 +81,31 @@ def test_duplicate_focus_id_lists_every_definition(tmp_path):
     assert v._issues[0].category == "duplicate-focus-id"
 
 
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [
+        ("shared_focus", "shared_focus"),
+        ("joint_focus", "joint_focus"),
+        ("shared_focus", "joint_focus"),
+    ],
+)
+def test_duplicate_shared_definitions_keep_both_lines(tmp_path, first, second):
+    body = (
+        f"{first} = {{ id = TAG_shared_s prerequisite = {{ focus = OLD }} }}\n"
+        f"{second} = {{ id = TAG_shared_s prerequisite = {{ focus = NEW }} }}\n"
+    )
+    filepath = _focus_file(tmp_path, body)
+    validator = _validator(tmp_path)
+    validator.validate_duplicate_focus_ids()
+
+    relative = os.path.join("common", "national_focus", "test.txt")
+    assert _messages(validator) == [
+        f"Duplicate focus ID 'TAG_shared_s' defined 2 times: {relative}:1, {relative}:2"
+    ]
+    assert validator._issues[0].line == 1
+    assert validator._focus_registry()[1]["TAG_shared_s"] == (filepath, 2, [["NEW"]])
+
+
 def test_registry_keeps_the_first_definition_of_a_shared_focus(tmp_path):
     """A shared focus redefined in another file is listed twice for the
     duplicate check but resolves to its first definition everywhere else."""
@@ -386,24 +411,50 @@ ICON_TREE = """focus_tree = {
 \tfocus = { id = TAG_focus_a x = 0 y = 0 cost = 1 icon = GFX_known }
 \tfocus = { id = TAG_focus_b x = 2 y = 0 cost = 1 icon = GFX_ghost }
 \tfocus = { id = TAG_focus_c x = 4 y = 0 cost = 1 icon = "GFX_[?var]" }
+\tfocus = {
+\t\tid = TAG_focus_d x = 6 y = 0 cost = 1
+\t\ticon = { GFX_ghost = { has_country_flag = f } GFX_known = yes }
+\t}
+\tfocus = {
+\t\tid = TAG_focus_e x = 8 y = 0 cost = 1
+\t\tcompletion_reward = { icon = GFX_ghost }
+\t}
 }
 """
 
 
+def _no_vanilla(monkeypatch):
+    monkeypatch.setattr("sprite_index._vanilla_gfx_files", lambda: [])
+    monkeypatch.setattr("sprite_index._load_vanilla_sprite_manifest", frozenset)
+
+
 @pytest.mark.parametrize(
-    "sprites, expected",
+    "sprites, wip, expected",
     [
         (
             _sprite_index("GFX_known"),
-            ["Missing icon sprite 'GFX_ghost' for focus 'TAG_focus_b'"],
+            frozenset(),
+            [
+                "Missing icon sprite 'GFX_ghost' for focus 'TAG_focus_b'",
+                "Missing icon sprite 'GFX_ghost' for focus 'TAG_focus_d'",
+            ],
         ),
-        (frozenset({"GFX_a"}), []),
+        (
+            _sprite_index("GFX_known", "GFX_ghost"),
+            frozenset({"GFX_known"}),
+            [
+                "WIP icon 'GFX_known' for focus 'TAG_focus_a', pending art",
+                "WIP icon 'GFX_known' for focus 'TAG_focus_d', pending art",
+            ],
+        ),
+        (frozenset(), frozenset(), []),
     ],
-    ids=["missing sprite", "sprite index failed to load"],
+    ids=["missing sprite", "WIP art", "sprite index failed to load"],
 )
-def test_focus_icons(tmp_path, monkeypatch, sprites, expected):
+def test_focus_icons(tmp_path, monkeypatch, sprites, wip, expected):
     _focus_file(tmp_path, ICON_TREE)
-    monkeypatch.setattr(V, "build_sprite_index", lambda *a, **kw: sprites)
+    monkeypatch.setattr(V, "build_icon_sprite_index", lambda *a, **kw: sprites)
+    monkeypatch.setattr(V, "build_wip_sprite_index", lambda *a, **kw: wip)
     v = _validator(tmp_path, missing_icons=True)
     v.validate_focus_icons()
 
@@ -411,7 +462,8 @@ def test_focus_icons(tmp_path, monkeypatch, sprites, expected):
     assert {i.category for i in v._issues} <= {"missing-focus-icon"}
 
 
-def test_sprite_only_rename_checks_unchanged_focus(tmp_path):
+def test_sprite_only_rename_checks_unchanged_focus(tmp_path, monkeypatch):
+    _no_vanilla(monkeypatch)
     path = "interface/goals.gfx"
     _focus_file(tmp_path, ICON_TREE.replace("GFX_ghost", "GFX_known"))
     sprites = "\n".join(
@@ -498,7 +550,7 @@ def _problem_and_clean_mod(tmp_path, monkeypatch):
         'l_english:\n TAG_focus_clean:0 "C"\n TAG_focus_clean_desc:0 "C desc"\n',
     )
     monkeypatch.setattr(
-        V, "build_sprite_index", lambda *a, **kw: _sprite_index("GFX_known")
+        V, "build_icon_sprite_index", lambda *a, **kw: _sprite_index("GFX_known")
     )
     return staged
 
@@ -1238,7 +1290,6 @@ WORD_BOUNDARY_ORIGINALS = {
     "_FOCUS_TREE_START": r"\bfocus_tree\s*=\s*\{",
     "_SHARED_FOCUS_DEF_START": r"\b(?:shared_focus|joint_focus)\s*=\s*\{",
     "_FOCUS_ID_RE": r"\bfocus\s*=\s*\{",
-    "_ICON_LINE_RE": r'\bicon\s*=\s*(?:"([^"]*)"|([^\s{}]+))',
     "_RELATIVE_POSITION_RE": r"\brelative_position_id\s*=\s*(\S+)",
     "_PREREQ_BLOCK_RE": r"\bprerequisite\s*=\s*\{([^}]*)\}",
     "_SHARED_REF_RE": r"\bshared_focus\s*=\s*(\w+)",
@@ -1766,6 +1817,76 @@ _MONEY_COST_CASES = {
     "additional operation can reverse GDP income": (
         "set_temp_variable = { treasury_change = { value = gdp_total multiply = 0.2 subtract = 50 } }\n"
         "modify_treasury_effect = yes",
+        frozenset(),
+        (0.0, True, True),
+    ),
+    "GDP-capped debt reduction": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "multiply = 0.05 min = { value = gdp_total multiply = 0.01 } multiply = -1 } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, False, False),
+    ),
+    "nonnegative floor before debt reduction": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "max = debt multiply = -0.5 } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, False, False),
+    ),
+    "cap after debt reduction": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "multiply = -1 min = gdp_total } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, False, False),
+    ),
+    "positive floor after debt reduction": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "multiply = -1 max = gdp_total } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, True, True),
+    ),
+    "unknown debt cap": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "min = { value = unknown } multiply = -1 } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, True, True),
+    ),
+    "negative debt cap": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "min = { value = gdp_total multiply = -1 } multiply = -1 } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, True, True),
+    ),
+    "positive capped debt": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "min = debt multiply = 1 } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, True, True),
+    ),
+    "double negative debt": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "multiply = -1 multiply = -1 } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, True, True),
+    ),
+    "unsupported trailing operation": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "multiply = -1 add = debt } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, True, True),
+    ),
+    "unbounded intermediate debt cap": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "min = { value = gdp_total multiply = 100000000 } multiply = -1 } }\n"
+        "modify_debt_effect = yes",
         frozenset(),
         (0.0, True, True),
     ),
