@@ -974,3 +974,234 @@ EST_foreign_partnerships_category = {
 		}
 	}
 }
+
+EST_natural_resources_category = {
+	EST_raise_oil_shale_cap = {
+		icon = generic_construction
+
+		cost = 50
+		days_remove = 60
+
+		visible = {
+			owns_state = 105
+			check_variable = { EST_oil_shale_cap = 0 }
+		}
+
+		available = {
+			controls_state = 105
+			NOT = { has_decision = EST_lower_oil_shale_cap }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_raise_oil_shale_cap"
+			add_stability = -0.03
+			set_temp_variable = { modify_europeanism = -0.05 }
+			europeanism_change = yes
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision remove EST_raise_oil_shale_cap"
+			if = {
+				limit = { owns_state = 105 }
+				105 = { add_resource = { type = oil amount = 3 } }
+				set_variable = { EST_oil_shale_cap = 1 }
+				set_temp_variable = { EST_integration_change = 2 }
+				EST_change_russophone_integration = yes
+			}
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { add = 5 ai_has_high_deficit = yes }
+			modifier = { factor = 2 EST_ai_not_western_path = yes }
+			modifier = { factor = 0 has_stability < 0.4 }
+			modifier = { factor = 0 has_idea = EST_just_transition }
+		}
+	}
+
+	EST_lower_oil_shale_cap = {
+		icon = generic_windturbine
+
+		cost = 50
+		days_remove = 120
+
+		visible = { check_variable = { EST_oil_shale_cap > -1 } }
+
+		available = { NOT = { has_decision = EST_raise_oil_shale_cap } }
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision remove EST_lower_oil_shale_cap"
+			if = {
+				limit = {
+					check_variable = { EST_oil_shale_cap = 1 }
+					owns_state = 105
+					105 = { has_resources_amount = { resource = oil amount > 2 } }
+				}
+				105 = { add_resource = { type = oil amount = -3 } }
+			}
+			set_variable = { EST_oil_shale_cap = -1 }
+			set_temp_variable = { modify_europeanism = 0.05 }
+			europeanism_change = yes
+			if = {
+				limit = { has_idea = EST_just_transition }
+				set_temp_variable = { EST_integration_change = 3 }
+				EST_change_russophone_integration = yes
+			}
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = { add = 5 has_idea = EST_just_transition }
+			modifier = { factor = 2 EST_ai_western_path = yes }
+			modifier = { factor = 0.25 EST_ai_not_western_path = yes }
+		}
+	}
+
+	EST_narva_power_plants_sale = {
+		icon = generic_electricity
+
+		fire_only_once = yes
+
+		visible = {
+			date < 2003.1.1
+			owns_state = 105
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_narva_power_plants_sale"
+			country_event = estonia.246
+		}
+
+		ai_will_do = { base = 10 }
+	}
+
+	EST_survey_laane_viru_phosphorite = {
+		icon = tungsten
+
+		custom_cost_trigger = { check_variable = { treasury > 0.49 } }
+		custom_cost_text = cost_0_5
+		days_remove = 60
+		days_re_enable = 90
+		fixed_random_seed = no
+
+		visible = {
+			has_completed_focus = EST_phosphorite_question
+			NOT = { has_completed_focus = EST_strategic_mineral_reserve }
+			check_variable = { EST_phosphorite_tungsten_found < 6 }
+		}
+
+		available = {
+			owns_state = 105
+			controls_state = 105
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_survey_laane_viru_phosphorite"
+			set_temp_variable = { treasury_change = -0.5 }
+			modify_treasury_effect = yes
+			random = {
+				chance = 30
+				country_event = { id = estonia.250 days = 7 }
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision remove EST_survey_laane_viru_phosphorite"
+			if = {
+				limit = { owns_state = 105 }
+				if = {
+					limit = { has_tech = excavation8 }
+					set_temp_variable = { motherlode_chance = 20 }
+				}
+				else_if = {
+					limit = { has_tech = excavation7 }
+					set_temp_variable = { motherlode_chance = 17.5 }
+				}
+				else_if = {
+					limit = { has_tech = excavation6 }
+					set_temp_variable = { motherlode_chance = 15 }
+				}
+				else_if = {
+					limit = { has_tech = excavation5 }
+					set_temp_variable = { motherlode_chance = 12.5 }
+				}
+				else_if = {
+					limit = { has_tech = excavation4 }
+					set_temp_variable = { motherlode_chance = 10 }
+				}
+				else_if = {
+					limit = { has_tech = excavation3 }
+					set_temp_variable = { motherlode_chance = 7.5 }
+				}
+				else_if = {
+					limit = { has_tech = excavation2 }
+					set_temp_variable = { motherlode_chance = 5 }
+				}
+				else_if = {
+					limit = { has_tech = excavation1 }
+					set_temp_variable = { motherlode_chance = 2.5 }
+				}
+				else = { set_temp_variable = { motherlode_chance = 0 } }
+				set_temp_variable = { normal_chance = 60 }
+				subtract_from_temp_variable = { normal_chance = motherlode_chance }
+				random_list = {
+					40 = { country_event = estonia.247 }
+					normal_chance = { country_event = estonia.248 }
+					motherlode_chance = { country_event = estonia.249 }
+				}
+			}
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { add = 5 has_idea = EST_aru_louna_test_mine_idea }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_stability < 0.4 }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	EST_expand_enefit_with_foreign_partners = {
+		icon = oil
+
+		cost = 50
+		days_remove = 60
+		days_re_enable = 365
+
+		visible = { has_completed_focus = EST_shale_oil_chemicals }
+
+		available = {
+			owns_state = 105
+			controls_state = 105
+			105 = { has_resources_amount = { resource = oil amount < 10 } }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_expand_enefit_with_foreign_partners"
+			random_other_country = {
+				limit = {
+					NOT = { has_idea = non_power }
+					NOT = { has_war_with = ROOT }
+					any_owned_state = { has_resources_amount = { resource = oil amount > 0 } }
+				}
+				set_temp_variable = { percent_change = 3 }
+				set_temp_variable = { tag_index = THIS.id }
+				set_temp_variable = { influence_target = ROOT.id }
+				change_influence_percentage = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision remove EST_expand_enefit_with_foreign_partners"
+			if = {
+				limit = { owns_state = 105 }
+				105 = { add_resource = { type = oil amount = 2 } }
+			}
+		}
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0 check_variable = { domestic_influence_amount < 30 } }
+		}
+	}
+}
