@@ -2132,6 +2132,26 @@ clear_payload_types = {
 	}
 }
 
+# Only the player's launch screens read these, so they are created on first open.
+init_space_payload_arrays = {
+	if = {
+		limit = {
+			has_completed_space_program = yes
+			check_variable = { payload_types_array^num = 0 }
+		}
+		clear_payload_types = yes
+	}
+	if = {
+		limit = {
+			has_completed_space_program = yes
+			check_variable = { spp_inventory_array^num = 0 }
+		}
+		add_to_array = { array = spp_inventory_array value = 1 index = 0 }
+		add_to_array = { array = spp_inventory_array value = 30 index = 1 }
+		add_to_array = { array = spp_inventory_array value = 1 index = 2 }
+	}
+}
+
 ##################
 ### OLV launch ###
 ##################
@@ -3442,18 +3462,6 @@ setup_missile_configuration_effect = {
 		set_variable = { total_nuclear_reactor_fuel_production = 0 }
 		add_dynamic_modifier = { modifier = satellite_system }
 
-		# Configuration for Starting Payload Types
-		clear_variable = var_launch_mass
-		clear_array = payload_types_array
-		add_to_array = { payload_types_array = 1 }
-		add_to_array = { payload_types_array = 1 }
-		add_to_array = { payload_types_array = 1 }
-		add_to_array = { payload_types_array = 1 }
-
-		add_to_array = { array = spp_inventory_array value = 1 index = 0 }
-		add_to_array = { array = spp_inventory_array value = 30 index = 1 }
-		add_to_array = { array = spp_inventory_array value = 1 index = 2 }
-
 		# Every system starts on its first tier
 		set_variable = { var_GNSS_mil_system_idx = @GNSS_sat_idx_base }
 		set_variable = { var_GNSS_civ_system_idx = @GNSS_sat_idx_base }
@@ -3467,9 +3475,15 @@ setup_missile_configuration_effect = {
 		set_variable = { var_SPY_civ_system_idx = @SPY_sat_idx_base }
 		set_variable = { var_SPY_mil_sat_system_max = global.SPY_sat_system_max_array^0 }
 		set_variable = { var_SPY_civ_sat_system_max = global.SPY_sat_system_max_array^0 }
-		update_sat_systems_stats = yes
+		if = {
+			limit = { has_satellite_system_values = yes }
+			update_sat_systems_stats = yes
+		}
 	}
-	set_satellites_gui = yes
+	if = {
+		limit = { has_satellite_system_values = yes }
+		set_satellites_gui = yes
+	}
 	update_satellite_owner = yes
 	international_systems_update = yes
 }
