@@ -2739,6 +2739,170 @@ focus_tree = {
 	}
 
 	focus = {
+		id = SPR_the_floridablanca_project
+		icon = befriend_south_america
+
+		x = 1
+		y = 7
+		relative_position_id = SPR_the_old_ways
+
+		cost = 7.86
+
+		prerequisite = { focus = SPR_the_new_elections focus = SPR_the_horizon_never_sets }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_INFLUENCE }
+
+		available = {
+			OR = {
+				western_autocrats_are_in_power = yes
+				nationalist_monarchists_are_in_power = yes
+			}
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus SPR_the_floridablanca_project"
+			unlock_decision_category_tooltip = SPR_floridablanca_category
+			every_other_country = {
+				limit = { has_country_flag = spanish_speaking_flag }
+				set_temp_variable = { percent_change = 2 }
+				if = {
+					limit = { ROOT = { SPR_regions_reconciled = yes } }
+					set_temp_variable = { percent_change = 4 }
+				}
+				change_influence_percentage = yes
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 has_global_flag = SPR_MONARCHIST_FOCUS_PATH }
+			modifier = { factor = 0 SPR_ai_not_monarchist_path = yes }
+		}
+	}
+
+	focus = {
+		id = SPR_a_commonwealth_of_the_crown
+		icon = align_to_commonwealth
+
+		x = 0
+		y = 8
+		relative_position_id = SPR_the_old_ways
+
+		cost = 10
+
+		prerequisite = { focus = SPR_the_floridablanca_project }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_DIPLOMACY }
+
+		available = {
+			western_autocrats_are_in_power = yes
+			has_war = no
+			NOT = { has_idea = EU_member }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus SPR_a_commonwealth_of_the_crown"
+			if = {
+				limit = { has_faction_template = faction_template_nato }
+				NATO_leave = yes
+			}
+			else_if = {
+				limit = { is_faction_leader = yes }
+				dismantle_faction = yes
+			}
+			else_if = {
+				limit = { is_in_faction = yes }
+				leave_faction = yes
+			}
+			create_faction_from_template = faction_template_spanish_commonwealth
+			unlock_decision_tooltip = SPR_invite_to_the_commonwealth_decision
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 has_global_flag = SPR_MONARCHIST_FOCUS_PATH }
+			modifier = { factor = 0 SPR_ai_not_monarchist_path = yes }
+		}
+	}
+
+	focus = {
+		id = SPR_restore_the_viceroyalties
+		icon = ultimatum
+
+		x = 2
+		y = 8
+		relative_position_id = SPR_the_old_ways
+
+		cost = 10
+
+		prerequisite = { focus = SPR_the_floridablanca_project }
+
+		search_filters = { FOCUS_FILTER_ANNEXATION FOCUS_FILTER_WAR_SUPPORT }
+
+		available = {
+			has_war_support > 0.35
+			has_war = no
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus SPR_restore_the_viceroyalties"
+			add_war_support = 0.05
+			add_named_threat = { threat = 2 name = SPR_restore_the_viceroyalties }
+			unlock_decision_tooltip = SPR_demand_allegiance_decision
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 0.25 western_autocrats_are_in_power = yes }
+			modifier = { factor = 0.5 has_army_size = { size < 40 } }
+			modifier = { factor = 25 has_global_flag = SPR_MONARCHIST_FOCUS_PATH }
+			modifier = { factor = 0 SPR_ai_not_monarchist_path = yes }
+		}
+	}
+
+	focus = {
+		id = SPR_a_commonwealth_of_peoples
+		icon = Great_spain
+
+		x = 1
+		y = 9
+		relative_position_id = SPR_the_old_ways
+
+		cost = 10
+
+		prerequisite = { focus = SPR_a_commonwealth_of_the_crown focus = SPR_restore_the_viceroyalties }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_SPR_CULTURE }
+
+		available = {
+			OR = {
+				num_faction_members > 3
+				num_subjects > 2
+			}
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus SPR_a_commonwealth_of_peoples"
+			add_ideas = SPR_floridablanca_commonwealth_idea
+			custom_effect_tooltip = SPR_all_culture_increase_5_tt
+			hidden_effect = {
+				for_each_loop = {
+					array = SPR_culture_opinion
+					set_temp_variable = { culture_index = i }
+					set_temp_variable = { cultural_opinion = 5 }
+					SPR_modify_cultural_opinion = yes
+				}
+			}
+		}
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 25 has_global_flag = SPR_MONARCHIST_FOCUS_PATH }
+			modifier = { factor = 0 SPR_ai_not_monarchist_path = yes }
+		}
+	}
+
+	focus = {
 		id = SPR_the_throne_and_the_state
 		icon = carlism
 
