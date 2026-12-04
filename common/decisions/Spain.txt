@@ -1578,7 +1578,12 @@ SPR_monarchist_spain = {
 			western_autocrats_are_in_power = yes
 		}
 
-		available = { check_variable = { global.month = 12 } }
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = SPR_only_in_december_tt
+				check_variable = { global.month = 12 }
+			}
+		}
 
 		cost = 25
 		days_re_enable = 300
@@ -1605,7 +1610,12 @@ SPR_monarchist_spain = {
 			western_autocrats_are_in_power = yes
 		}
 
-		available = { check_variable = { global.month = 1 } }
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = SPR_only_in_january_tt
+				check_variable = { global.month = 1 }
+			}
+		}
 
 		cost = 25
 		days_re_enable = 300
@@ -1619,6 +1629,7 @@ SPR_monarchist_spain = {
 			if = { limit = { has_completed_focus = SPR_expand_royal_guard }
 				custom_effect_tooltip = SPR_if_guardia_real_formed_tt
 				army_experience = 5
+				add_command_power = 10
 				set_temp_variable = { temp_opinion = 5 }
 				change_the_military_opinion = yes
 			}
@@ -3198,9 +3209,12 @@ SPR_floridablanca_category = {
 			}
 		}
 
-		visible = { has_completed_focus = SPR_expand_royal_guard }
+		target_root_trigger = { has_completed_focus = SPR_expand_royal_guard }
 
-		available = { has_manpower > 2000 }
+		available = {
+			has_manpower > 2000
+			FROM = { NOT = { has_idea = SPR_royal_garrison_idea } }
+		}
 
 		cost = 50
 		days_re_enable = 365
@@ -3620,10 +3634,28 @@ SPR_foreign_recruitment = {
 
 		remove_effect = {
 			log = "[GetDateText]: [Root.GetName]: Decision SPR_spawn_new_regulares_decision"
-			495 = {
-				create_unit = {
-					division = " name = \"Regulares Brigade\" division_template = \"Regulares Brigade\" start_experience_factor = 0.5"
-					owner = SPR
+			if = { limit = { owns_state = 495 }
+				495 = {
+					create_unit = {
+						division = " name = \"Regulares Brigade\" division_template = \"Regulares Brigade\" start_experience_factor = 0.5"
+						owner = SPR
+					}
+				}
+			}
+			else_if = { limit = { owns_state = 632 }
+				632 = {
+					create_unit = {
+						division = " name = \"Regulares Brigade\" division_template = \"Regulares Brigade\" start_experience_factor = 0.5"
+						owner = SPR
+					}
+				}
+			}
+			else = {
+				capital_scope = {
+					create_unit = {
+						division = " name = \"Regulares Brigade\" division_template = \"Regulares Brigade\" start_experience_factor = 0.5"
+						owner = SPR
+					}
 				}
 			}
 			add_to_variable = { SPR_deployed_regulares = 1 }
