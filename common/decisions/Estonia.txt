@@ -616,3 +616,114 @@ EST_russophone_category = {
 		}
 	}
 }
+
+EST_soviet_stock_category = {
+	EST_sell_soviet_surplus = {
+		icon = export_button
+
+		days_re_enable = 180
+
+		available = { check_variable = { EST_soviet_legacy_stock > 15 } }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_sell_soviet_surplus"
+			set_temp_variable = { treasury_change = 0.25 }
+			modify_treasury_effect = yes
+			add_equipment_to_stockpile = { type = infantry_weapons_1 amount = -150 producer = SOV }
+			add_equipment_to_stockpile = { type = util_vehicle_1 amount = -40 producer = SOV }
+			set_temp_variable = { EST_legacy_change = -10 }
+			EST_change_soviet_legacy_stock = yes
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = { add = 5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 ai_is_threatened = yes }
+		}
+	}
+
+	EST_donate_soviet_stock_to_ukraine = {
+		icon = generic_military
+
+		cost = 25
+		days_re_enable = 365
+
+		visible = {
+			country_exists = UKR
+			country_exists = SOV
+			SOV = { has_war_with = UKR }
+		}
+
+		available = {
+			check_variable = { EST_soviet_legacy_stock > 20 }
+			NOT = { has_war_with = UKR }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_donate_soviet_stock_to_ukraine"
+			send_equipment = { type = infantry_weapons_1 amount = 500 target = UKR }
+			send_equipment = { type = artillery_1 amount = 15 target = UKR }
+			send_equipment = { type = util_vehicle_1 amount = 100 target = UKR }
+			set_temp_variable = { EST_legacy_change = -25 }
+			EST_change_soviet_legacy_stock = yes
+			UKR = { add_opinion_modifier = { target = ROOT modifier = medium_increase } }
+		}
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0 EST_ai_not_western_path = yes }
+			modifier = { factor = 0 has_war = yes }
+		}
+	}
+
+	EST_scrap_soviet_stock = {
+		icon = generic_factory
+
+		cost = 25
+		days_re_enable = 120
+
+		available = { check_variable = { EST_soviet_legacy_stock > 10 } }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_scrap_soviet_stock"
+			add_equipment_to_stockpile = { type = infantry_weapons_1 amount = -100 producer = SOV }
+			add_equipment_to_stockpile = { type = util_vehicle_1 amount = -30 producer = SOV }
+			set_temp_variable = { EST_legacy_change = -15 }
+			EST_change_soviet_legacy_stock = yes
+		}
+
+		ai_will_do = {
+			base = 2
+			modifier = { factor = 0 ai_is_threatened = yes }
+		}
+	}
+
+	EST_refurbish_soviet_stock = {
+		icon = military_buildup
+
+		cost = 25
+		days_re_enable = 365
+
+		available = {
+			check_variable = { EST_soviet_legacy_stock < 60 }
+			check_variable = { treasury > 0.25 }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_refurbish_soviet_stock"
+			set_temp_variable = { treasury_change = -0.25 }
+			modify_treasury_effect = yes
+			add_equipment_to_stockpile = { type = infantry_weapons_1 amount = 400 producer = SOV }
+			add_equipment_to_stockpile = { type = util_vehicle_1 amount = 60 producer = SOV }
+			set_temp_variable = { EST_legacy_change = 10 }
+			EST_change_soviet_legacy_stock = yes
+		}
+
+		ai_will_do = {
+			base = 0
+			modifier = { add = 5 has_war = yes check_variable = { EST_soviet_legacy_stock < 40 } }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+}
