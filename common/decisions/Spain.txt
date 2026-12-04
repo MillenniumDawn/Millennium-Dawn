@@ -2957,6 +2957,15 @@ SPR_floridablanca_category = {
 			}
 		}
 
+		available = {
+			FROM = {
+				custom_trigger_tooltip = {
+					tooltip = SPR_tribute_relief_tt
+					NOT = { has_country_flag = SPR_tribute_relief }
+				}
+			}
+		}
+
 		cost = 10
 		days_re_enable = 365
 
@@ -3006,26 +3015,7 @@ SPR_floridablanca_category = {
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetName]: Decision SPR_elevate_to_commonwealth_realm_decision"
-			set_autonomy = { target = FROM autonomy_state = autonomy_spanish_commonwealth_realm }
-			FROM = {
-				add_opinion_modifier = { target = ROOT modifier = SPR_commonwealth_partner }
-				add_stability = 0.05
-				SPR_drop_viceroyalty_cosmetic_tag = yes
-			}
-			if = {
-				limit = {
-					has_faction_template = faction_template_spanish_commonwealth
-					FROM = { NOT = { is_in_faction_with = ROOT } }
-				}
-				add_to_faction = FROM
-			}
-			every_other_country = {
-				limit = {
-					has_country_flag = spanish_speaking_flag
-					NOT = { tag = FROM }
-				}
-				add_opinion_modifier = { target = ROOT modifier = SPR_crown_keeps_its_word }
-			}
+			SPR_elevate_viceroyalty = yes
 		}
 
 		ai_will_do = {
@@ -3033,6 +3023,228 @@ SPR_floridablanca_category = {
 			modifier = { factor = 5 western_autocrats_are_in_power = yes }
 			modifier = { factor = 0.25 nationalist_monarchists_are_in_power = yes }
 		}
+	}
+	SPR_send_a_visitador_decision = {
+		icon = generic_police_action
+
+		targets = { ARG BOL CHL COL COS CUB DOM ECU EGU ELS GUA HON MEX NIC PAN PAR PRU URG VEN }
+		target_trigger = {
+			FROM = {
+				is_subject_of = ROOT
+				has_autonomy_state = autonomy_spanish_viceroyalty
+			}
+		}
+
+		cost = 25
+		days_re_enable = 365
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision SPR_send_a_visitador_decision"
+			FROM = {
+				add_stability = 0.03
+				add_opinion_modifier = { target = ROOT modifier = SPR_crown_heard }
+			}
+		}
+
+		ai_will_do = {
+			base = 0
+			modifier = { add = 5 FROM = { has_opinion = { target = SPR value < 0 } } }
+			modifier = { add = 5 FROM = { has_stability < 0.4 } }
+		}
+	}
+}
+
+SPR_viceregal_court_category = {
+	SPR_petition_for_development_funds = {
+		icon = generic_fundraising
+
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = SPR_viceregal_petition_cooldown_tt
+				NOT = { has_country_flag = SPR_viceregal_petition_cooldown }
+			}
+		}
+
+		cost = 25
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision SPR_petition_for_development_funds"
+			set_country_flag = { flag = SPR_viceregal_petition_cooldown days = 365 value = 1 }
+			custom_effect_tooltip = SPR_petition_sent_tt
+			OVERLORD = { country_event = { id = spain.580 days = 1 } }
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = { add = 5 ai_has_high_deficit = yes }
+		}
+	}
+
+	SPR_petition_for_a_royal_garrison = {
+		icon = generic_army_support
+
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = SPR_viceregal_petition_cooldown_tt
+				NOT = { has_country_flag = SPR_viceregal_petition_cooldown }
+			}
+		}
+
+		cost = 25
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision SPR_petition_for_a_royal_garrison"
+			set_country_flag = { flag = SPR_viceregal_petition_cooldown days = 365 value = 1 }
+			custom_effect_tooltip = SPR_petition_sent_tt
+			OVERLORD = { country_event = { id = spain.581 days = 1 } }
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { add = 5 has_war = yes }
+			modifier = { add = 3 threat > 0.3 }
+		}
+	}
+
+	SPR_petition_for_tribute_relief = {
+		icon = generic_confiscation
+
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = SPR_viceregal_petition_cooldown_tt
+				NOT = { has_country_flag = SPR_viceregal_petition_cooldown }
+			}
+			NOT = { has_country_flag = SPR_tribute_relief }
+		}
+
+		cost = 25
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision SPR_petition_for_tribute_relief"
+			set_country_flag = { flag = SPR_viceregal_petition_cooldown days = 365 value = 1 }
+			custom_effect_tooltip = SPR_petition_sent_tt
+			OVERLORD = { country_event = { id = spain.582 days = 1 } }
+		}
+
+		ai_will_do = {
+			base = 2
+			modifier = { add = 5 has_stability < 0.4 }
+		}
+	}
+
+	SPR_petition_for_trade_privileges = {
+		icon = generic_decision
+
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = SPR_viceregal_petition_cooldown_tt
+				NOT = { has_country_flag = SPR_viceregal_petition_cooldown }
+			}
+		}
+
+		cost = 25
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision SPR_petition_for_trade_privileges"
+			set_country_flag = { flag = SPR_viceregal_petition_cooldown days = 365 value = 1 }
+			custom_effect_tooltip = SPR_petition_sent_tt
+			OVERLORD = { country_event = { id = spain.583 days = 1 } }
+		}
+
+		ai_will_do = {
+			base = 2
+		}
+	}
+
+	SPR_petition_for_elevation = {
+		icon = generic_political_discourse
+
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = SPR_viceregal_petition_cooldown_tt
+				NOT = { has_country_flag = SPR_viceregal_petition_cooldown }
+			}
+			custom_trigger_tooltip = {
+				tooltip = SPR_viceroyalty_established_tt
+				NOT = { has_country_flag = SPR_viceroyalty_established }
+			}
+			SPR = { has_opinion = { target = ROOT value > 49 } }
+		}
+
+		cost = 25
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision SPR_petition_for_elevation"
+			set_country_flag = { flag = SPR_viceregal_petition_cooldown days = 365 value = 1 }
+			custom_effect_tooltip = SPR_petition_sent_tt
+			OVERLORD = { country_event = { id = spain.584 days = 1 } }
+		}
+
+		ai_will_do = {
+			base = 10
+		}
+	}
+
+	SPR_convene_the_real_audiencia = {
+		icon = generic_civil_support
+
+		cost = 50
+		days_re_enable = 365
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision SPR_convene_the_real_audiencia"
+			add_stability = 0.03
+		}
+
+		ai_will_do = {
+			base = 0
+			modifier = { add = 5 has_stability < 0.5 }
+		}
+	}
+
+	SPR_raise_the_viceregal_militia = {
+		icon = generic_army_support_new
+
+		cost = 50
+		days_re_enable = 730
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision SPR_raise_the_viceregal_militia"
+			add_timed_idea = { idea = SPR_viceregal_militia_idea days = 365 }
+		}
+
+		ai_will_do = {
+			base = 0
+			modifier = { add = 5 has_war = yes }
+			modifier = { add = 2 threat > 0.4 }
+		}
+	}
+
+	SPR_the_cry_of_independence = {
+		icon = generic_independence
+
+		visible = { has_opinion = { target = SPR value < 0 } }
+
+		available = {
+			has_war = no
+			has_opinion = { target = SPR value < -25 }
+			SPR = {
+				OR = {
+					has_war = yes
+					has_stability < 0.35
+				}
+			}
+		}
+
+		cost = 100
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision SPR_the_cry_of_independence"
+			custom_effect_tooltip = SPR_cry_of_independence_tt
+			OVERLORD = { country_event = { id = spain.586 days = 1 } }
+		}
+
+		ai_will_do = { base = 10 }
 	}
 }
 
