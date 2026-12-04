@@ -1055,9 +1055,114 @@ varyag_transit_possible = {
 	CHI = { NOT = { has_war_with = TUR } }
 }
 
+UKR_navy_khadzhybey_eligible = {
+	OR = {
+		check_variable = { UKR_navy_rebuilt_projects > 4 }
+		has_country_flag = UKR_navy_ukrayina_in_service_flag
+		has_country_flag = UKR_varyag_commissioned
+	}
+}
+
+UKR_navy_khadzhybey_can_produce = {
+	UKR_navy_mykolaiv_site = yes
+	1086 = { dockyard > 1 }
+}
+
+UKR_navy_khadzhybey_can_expand = {
+	UKR_navy_mykolaiv_site = yes
+	NOT = { has_country_flag = UKR_navy_khadzhybey_expanding_flag }
+	1086 = {
+		dockyard > 0
+		dockyard < 2
+	}
+	check_variable = { var = treasury value = 0.60 compare = greater_than_or_equals }
+}
+
+UKR_navy_missile_boat_lan_possible = {
+	UKR_navy_mykolaiv_site = yes
+	1086 = { dockyard > 0 }
+}
+
+UKR_navy_missile_boat_vespa_possible = {
+	UKR_navy_missile_boat_lan_possible = yes
+	UKR_navy_kyiv_site = yes
+	698 = { arms_factory > 0 }
+}
+
+UKR_navy_kyiv_site = {
+	owns_state = 698
+	controls_state = 698
+	controls_province = 525 #Kyiv
+}
+
+UKR_navy_mykolaiv_site = {
+	owns_state = 1086
+	controls_state = 1086
+	controls_province = 11683 #Mykolaiv
+}
+
+UKR_navy_sevastopol_site = {
+	owns_state = 669
+	controls_state = 669
+	controls_province = 3686 #Sevastopol
+}
+
+UKR_navy_feodosiya_site = {
+	owns_state = 669
+	controls_state = 669
+	controls_province = 9677 #Feodosiya
+}
+
+UKR_navy_odesa_site = {
+	owns_state = 695
+	controls_state = 695
+	controls_province = 11670 #Odesa
+}
+
+UKR_navy_kherson_site = {
+	owns_state = 1085
+	controls_state = 1085
+	controls_province = 3755 #Kherson
+}
+
+UKR_navy_lviv_site = {
+	owns_state = 700
+	controls_state = 700
+	controls_province = 11479 #Lviv
+}
+
+UKR_navy_has_shipyard = {
+	OR = {
+		AND = {
+			UKR_navy_mykolaiv_site = yes
+			1086 = { dockyard > 0 }
+		}
+		AND = {
+			UKR_navy_sevastopol_site = yes
+			669 = { dockyard > 0 }
+		}
+		AND = {
+			UKR_navy_odesa_site = yes
+			695 = { dockyard > 0 }
+		}
+		AND = {
+			UKR_navy_kherson_site = yes
+			1085 = { dockyard > 0 }
+		}
+	}
+}
+
+UKR_navy_has_black_sea_port = {
+	OR = {
+		UKR_navy_odesa_site = yes
+		UKR_navy_kherson_site = yes
+		UKR_navy_mykolaiv_site = yes
+	}
+}
+
 varyag_ukrainian_shipyard_available = {
 	UKR = {
-		controls_state = 1086
+		UKR_navy_mykolaiv_site = yes
 		NOT = { has_war_with = TUR }
 	}
 }
@@ -1066,12 +1171,14 @@ varyag_refit_shipyard_available = {
 	OR = {
 		AND = {
 			original_tag = UKR
-			controls_state = 1086
+			UKR_navy_mykolaiv_site = yes
 			1086 = { dockyard > 0 }
 		}
 		AND = {
 			original_tag = TUR
+			owns_state = 155
 			controls_state = 155
+			controls_province = 11811
 			155 = { dockyard > 0 }
 		}
 	}
@@ -1126,6 +1233,7 @@ UKR_varyag_air_group_available = {
 }
 
 UKR_varyag_can_order_rafale = {
+	varyag_refit_shipyard_available = yes
 	has_country_flag = UKR_varyag_catapult_refit
 	varyag_french_supply_available = yes
 	custom_trigger_tooltip = {
@@ -1135,6 +1243,7 @@ UKR_varyag_can_order_rafale = {
 }
 
 UKR_varyag_can_order_mig29k = {
+	varyag_refit_shipyard_available = yes
 	NOT = { has_country_flag = UKR_varyag_catapult_refit }
 	varyag_russian_supply_available = yes
 	custom_trigger_tooltip = {
@@ -1152,6 +1261,7 @@ varyag_hornet_program_available = {
 }
 
 varyag_can_order_hornets = {
+	varyag_refit_shipyard_available = yes
 	has_country_flag = UKR_varyag_catapult_refit
 	varyag_us_supply_available = yes
 	custom_trigger_tooltip = {
@@ -1161,6 +1271,7 @@ varyag_can_order_hornets = {
 }
 
 UKR_varyag_trials_available = {
+	UKR_navy_mykolaiv_site = yes
 	original_tag = UKR
 	has_country_flag = UKR_varyag_commissioned
 	NOT = { has_country_flag = UKR_varyag_deck_trials_completed }
@@ -4008,6 +4119,7 @@ UKR_varyag_restore_yak38_shown = {
 }
 
 UKR_varyag_restore_yak38_ready = {
+	UKR_navy_sevastopol_site = yes
 	NOT = { has_country_flag = UKR_storage_yak38_program_in_progress_flag }
 }
 
@@ -4020,6 +4132,7 @@ UKR_storage_yak38_monuments_shown = {
 }
 
 UKR_storage_yak38_monuments_ready = {
+	UKR_navy_sevastopol_site = yes
 	custom_trigger_tooltip = {
 		tooltip = UKR_storage_yak38_program_idle_tt
 		NOT = { has_country_flag = UKR_storage_yak38_program_in_progress_flag }
@@ -4036,6 +4149,7 @@ UKR_storage_yak38_scrap_shown = {
 }
 
 UKR_storage_yak38_scrap_ready = {
+	UKR_navy_sevastopol_site = yes
 	controls_state = 669
 	custom_trigger_tooltip = {
 		tooltip = UKR_storage_yak38_program_idle_tt
@@ -4048,6 +4162,7 @@ UKR_storage_scrap_carrier_aircraft_shown = {
 }
 
 UKR_storage_scrap_carrier_aircraft_ready = {
+	UKR_navy_sevastopol_site = yes
 	NOT = { has_active_mission = UKR_storage_sale_chi_carrier }
 }
 
@@ -4056,6 +4171,7 @@ UKR_storage_exchange_carrier_aircraft_shown = {
 }
 
 UKR_storage_exchange_carrier_aircraft_ready = {
+	UKR_navy_sevastopol_site = yes
 	NOT = { has_active_mission = UKR_storage_sale_chi_carrier }
 	varyag_russian_supply_available = yes
 }
@@ -4070,6 +4186,7 @@ UKR_storage_sell_carrier_aircraft_to_china_shown = {
 }
 
 UKR_storage_sell_carrier_aircraft_to_china_ready = {
+	UKR_navy_sevastopol_site = yes
 	country_exists = CHI
 	NOT = { has_war_with = CHI }
 	custom_trigger_tooltip = {
@@ -4089,6 +4206,7 @@ UKR_storage_prepare_carrier_aircraft_shown = {
 }
 
 UKR_storage_prepare_carrier_aircraft_ready = {
+	UKR_navy_mykolaiv_site = yes
 	UKR_storage_can_prepare_carrier_aircraft = yes
 	NOT = { has_active_mission = UKR_storage_sale_chi_carrier }
 }
@@ -5243,6 +5361,153 @@ UKR_an_71_can_buy_phalcon = {
 	}
 }
 
+UKR_helicopter_has_gen2_avionics = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		has_tech = avionics_1
+	}
+	else = { has_tech = MR_Fighter2 }
+}
+
+UKR_modernize_mi2msb_has_tech = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		UKR_helicopter_has_gen2_avionics = yes
+	}
+}
+
+UKR_modernize_mi8msb_has_tech = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		has_tech = nsb_attack_helicopter_tech_2
+		UKR_helicopter_has_gen2_avionics = yes
+	}
+}
+
+UKR_modernize_mi8msb_v_has_tech = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		has_tech = nsb_rocket_pods_tech_3
+		if = {
+			limit = { has_dlc = "By Blood Alone" }
+			has_tech = avionics_2
+		}
+		else = { has_tech = MR_Fighter3 }
+	}
+}
+
+UKR_has_msb_chassis_tech = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		has_tech = nsb_attack_helicopter_tech_3
+	}
+	else = { has_tech = transport_helicopter_3 }
+}
+
+UKR_develop_light_helicopters_kyiv_site = {
+	controls_state = 698 #Kyiv
+	698 = { arms_factory > 0 }
+}
+
+UKR_develop_light_helicopters_production_requirements = {
+	UKR_develop_light_helicopters_kyiv_site = yes
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		has_tech = nsb_attack_helicopter_tech_1
+		has_tech = nsb_engine_tech_1
+	}
+	else = { has_tech = transport_helicopter_1 }
+}
+
+UKR_develop_light_helicopters_can_fund = {
+	UKR_develop_light_helicopters_production_requirements = yes
+	custom_trigger_tooltip = {
+		tooltip = cost_0_25_tooltip
+		NOT = { check_variable = { treasury < 0.25 } }
+	}
+}
+
+UKR_develop_light_helicopters_can_fund_lev1 = {
+	UKR_develop_light_helicopters_production_requirements = yes
+	if = {
+		limit = { has_country_flag = UKR_develop_light_helicopters_kt112_funded_flag }
+		custom_trigger_tooltip = {
+			tooltip = cost_0_27_tooltip
+			NOT = { check_variable = { treasury < 0.27 } }
+		}
+	}
+	else = {
+		custom_trigger_tooltip = {
+			tooltip = cost_0_3_tooltip
+			NOT = { check_variable = { treasury < 0.3 } }
+		}
+	}
+}
+
+UKR_develop_light_helicopters_can_fund_vm4 = {
+	UKR_develop_light_helicopters_production_requirements = yes
+	if = {
+		limit = { has_country_flag = UKR_develop_light_helicopters_kt112_funded_flag }
+		custom_trigger_tooltip = {
+			tooltip = cost_0_28_tooltip
+			NOT = { check_variable = { treasury < 0.28 } }
+		}
+	}
+	else = {
+		custom_trigger_tooltip = {
+			tooltip = cost_0_35_tooltip
+			NOT = { check_variable = { treasury < 0.35 } }
+		}
+	}
+}
+
+UKR_develop_light_helicopters_gunship_requirements = {
+	UKR_develop_light_helicopters_kyiv_site = yes
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		has_tech = nsb_attack_helicopter_tech_1
+		has_tech = nsb_engine_tech_1
+		has_tech = nsb_light_nose_gun_tech_1
+		has_tech = nsb_rocket_pods_tech_1
+	}
+	else = { has_tech = attack_helicopter_1 }
+}
+
+UKR_develop_light_helicopters_can_fund_vv2 = {
+	UKR_develop_light_helicopters_gunship_requirements = yes
+	if = {
+		limit = { has_country_flag = UKR_develop_light_helicopters_kt112_funded_flag }
+		custom_trigger_tooltip = {
+			tooltip = cost_0_36_tooltip
+			NOT = { check_variable = { treasury < 0.36 } }
+		}
+	}
+	else = {
+		custom_trigger_tooltip = {
+			tooltip = cost_0_4_tooltip
+			NOT = { check_variable = { treasury < 0.4 } }
+		}
+	}
+}
+
+UKR_develop_light_helicopters_restore_mi34_site_available = {
+	country_exists = SOV
+	NOT = { has_war_with = SOV }
+	custom_trigger_tooltip = {
+		tooltip = UKR_develop_light_helicopters_restore_mi34_site_tt
+		controls_province = 6571 #Dubove area
+		controls_state = 701 #Zakarpattia
+	}
+}
+
+UKR_modernize_mi2msb_ready = {
+	controls_state = 694
+	custom_trigger_tooltip = {
+		tooltip = UKR_modernize_mi2msb_airframes_tt
+		NOT = { check_variable = { ukraine_has_mi2_stockpile < 10 } }
+	}
+}
+
 UKR_storage_ka25_ready = {
 	custom_trigger_tooltip = {
 		tooltip = UKR_storage_ka25_available_tt
@@ -5286,6 +5551,10 @@ UKR_storage_mi6a_can_offer_section = {
 		tooltip = UKR_storage_mi6a_maintenance_required_tt
 		has_country_flag = UKR_storage_mi6a_kept_flag
 	}
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_mi6a_offer_cooldown_tt
+		NOT = { has_country_flag = UKR_storage_mi6a_offer_cooldown_flag }
+	}
 	country_exists = VIE
 	NOT = { has_war_with = VIE }
 	custom_trigger_tooltip = {
@@ -5300,6 +5569,10 @@ UKR_storage_mi6a_can_offer_squadron = {
 	custom_trigger_tooltip = {
 		tooltip = UKR_storage_mi6a_maintenance_required_tt
 		has_country_flag = UKR_storage_mi6a_kept_flag
+	}
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_mi6a_offer_cooldown_tt
+		NOT = { has_country_flag = UKR_storage_mi6a_offer_cooldown_flag }
 	}
 	country_exists = VIE
 	NOT = { has_war_with = VIE }
@@ -5339,6 +5612,10 @@ UKR_storage_mi26_can_offer_section = {
 		tooltip = UKR_storage_mi26_maintenance_required_tt
 		has_country_flag = UKR_storage_mi26_kept_flag
 	}
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_mi26_offer_cooldown_tt
+		NOT = { has_country_flag = UKR_storage_mi26_offer_cooldown_flag }
+	}
 	country_exists = RAJ
 	NOT = { has_war_with = RAJ }
 	custom_trigger_tooltip = {
@@ -5353,6 +5630,10 @@ UKR_storage_mi26_can_offer_squadron = {
 	custom_trigger_tooltip = {
 		tooltip = UKR_storage_mi26_maintenance_required_tt
 		has_country_flag = UKR_storage_mi26_kept_flag
+	}
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_mi26_offer_cooldown_tt
+		NOT = { has_country_flag = UKR_storage_mi26_offer_cooldown_flag }
 	}
 	country_exists = RAJ
 	NOT = { has_war_with = RAJ }

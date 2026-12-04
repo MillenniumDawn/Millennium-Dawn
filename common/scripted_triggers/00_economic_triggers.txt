@@ -386,6 +386,44 @@ ai_is_fiscally_stressed = {
 	}
 }
 
+ai_should_delay_civilian_factory_focus = {
+	ai_is_fiscally_stressed = yes
+	check_expr = {
+		value = gdp_total
+		multiply = 0.15
+		clamp = { min = 0.5 max = 7.5 }
+		greater_than = treasury
+	}
+}
+
+generic_arms_expansion_exceeds_treasury = {
+	OR = {
+		check_variable = { treasury < 7.5 }
+		AND = {
+			num_of_factories > 20
+			check_variable = { treasury < 15 }
+		}
+		AND = {
+			num_of_factories > 44
+			check_variable = { treasury < 22.5 }
+		}
+	}
+}
+
+ai_should_delay_generic_arms_expansion = {
+	OR = {
+		AND = {
+			num_of_civilian_factories < 5
+			threat < 0.25
+			ai_is_threatened = no
+		}
+		AND = {
+			ai_is_fiscally_stressed = yes
+			generic_arms_expansion_exceeds_treasury = yes
+		}
+	}
+}
+
 # Agency upgrades charge 10 to 30 treasury when they finish; countries that need an agency accept a thinner buffer
 ai_can_afford_agency_upgrade = {
 	NOT = { has_active_mission = bankruptcy_incoming_collapse }
@@ -970,6 +1008,14 @@ gdp_total_lower_than_1000 = {
 	custom_trigger_tooltip = {
 		tooltip = gdp_total_lower_than_1000_tt
 		check_variable = { gdp_total < 1000 }
+	}
+}
+
+literacy_below_70 = {
+	custom_trigger_tooltip = {
+		tooltip = literacy_below_70_tt
+		has_variable = literacy_rate
+		check_variable = { literacy_rate < 0.7 }
 	}
 }
 

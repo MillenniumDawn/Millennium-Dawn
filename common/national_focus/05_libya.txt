@@ -3702,6 +3702,7 @@ focus_tree = {
 				has_idea = LBA_revolutionary_guard_corps
 				has_idea = LBA_revolutionary_guard_corps_expanded
 				has_idea = LBA_revolutionary_guard_corps_logistics
+				has_idea = LBA_revolutionary_guard_corps_logistics_with_research
 			}
 		}
 
@@ -4879,6 +4880,8 @@ focus_tree = {
 					OR = {
 						has_idea = LBA_revolutionary_guard_corps
 						has_idea = LBA_revolutionary_guard_corps_expanded
+						has_idea = LBA_revolutionary_guard_corps_logistics
+						has_idea = LBA_revolutionary_guard_corps_logistics_with_research
 					}
 				}
 				custom_trigger_tooltip = {
@@ -4887,6 +4890,7 @@ focus_tree = {
 					OR = {
 						has_idea = LBA_armed_forces_of_arab_jamahiriya
 						has_idea = LBA_armed_forces_of_arab_jamahiriya_expanded
+						has_idea = LBA_armed_forces_of_arab_jamahiriya_expanded_with_research
 					}
 				}
 			}
@@ -5323,6 +5327,11 @@ focus_tree = {
 				else = {
 					set_temp_variable = { tag_index = SOV.id }
 				}
+				# A supplier without the tech delivers nothing
+				if = {
+					limit = { NOT = { var:tag_index = { has_tech = mbt_tech_2 } } }
+					set_temp_variable = { tag_index = SOV.id }
+				}
 			}
 			if = {
 				limit = { has_idea = LBA_foreign_procurement_boosted }
@@ -5333,7 +5342,7 @@ focus_tree = {
 					producer = var:tag_index
 				}
 				add_equipment_to_stockpile = {
-					type = medium_tank_artillery_chassis
+					type = medium_tank_artillery_chassis_2
 					amount = 250
 					producer = var:tag_index
 				}
@@ -5345,7 +5354,7 @@ focus_tree = {
 					producer = var:tag_index
 				}
 				add_equipment_to_stockpile = {
-					type = medium_tank_artillery_chassis
+					type = medium_tank_artillery_chassis_2
 					amount = 200
 					producer = var:tag_index
 				}
@@ -5581,19 +5590,24 @@ focus_tree = {
 				else = {
 					set_temp_variable = { tag_index = SOV.id }
 				}
+				# A supplier without the tech delivers nothing
+				if = {
+					limit = { NOT = { var:tag_index = { has_tech = gen_4_light } } }
+					set_temp_variable = { tag_index = SOV.id }
+				}
 			}
 			if = {
 				limit = { has_idea = LBA_foreign_procurement_boosted }
 				custom_effect_tooltip = LBA_foreign_procurement_lines_cheap_tt
 				add_equipment_to_stockpile = {
-					type = small_plane_airframe
+					type = small_plane_airframe_2
 					amount = 30
 					producer = var:tag_index
 				}
 			}
 			else = {
 				add_equipment_to_stockpile = {
-					type = small_plane_airframe
+					type = small_plane_airframe_2
 					amount = 25
 					producer = var:tag_index
 				}
@@ -6338,50 +6352,62 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus LBA_new_officer_corps"
-			LBA_mahdi_al_arabi = {
-				add_corps_commander_role = {
-					traits = { infantry_officer commando desert_fox LBA_unit_leader_trait_tripolitania }
-					skill = 3
-					attack_skill = 2
-					defense_skill = 3
-					planning_skill = 3
-					logistics_skill = 2
-				}
-			}
-			LBA_salih_rajab_al_mismari = {
-				add_advisor_role = {
-					advisor = {
-						slot = high_command
-						idea_token = salih_rajab_al_mismari
-						ledger = army
-						traits = {
-							army_entrenchment_2
-						}
-						cost = 100
+			if = {
+				limit = { has_character = LBA_mahdi_al_arabi }
+				LBA_mahdi_al_arabi = {
+					add_corps_commander_role = {
+						traits = { infantry_officer commando desert_fox LBA_unit_leader_trait_tripolitania }
+						skill = 3
+						attack_skill = 2
+						defense_skill = 3
+						planning_skill = 3
+						logistics_skill = 2
 					}
 				}
 			}
-			LBA_al_mahdi_al_barghathi = {
-				add_advisor_role = {
-					advisor = {
-						slot = army_chief
-						idea_token = al_mahdi_al_barghathi
-						traits = {
-							army_chief_reform_2
+			if = {
+				limit = { has_character = LBA_salih_rajab_al_mismari }
+				LBA_salih_rajab_al_mismari = {
+					add_advisor_role = {
+						advisor = {
+							slot = high_command
+							idea_token = salih_rajab_al_mismari
+							ledger = army
+							traits = {
+								army_entrenchment_2
+							}
+							cost = 100
 						}
-						cost = 100
 					}
 				}
 			}
-			LBA_rida_issa = {
-				add_advisor_role = {
-					advisor = {
-						slot = navy_chief
-						idea_token = rida_issa
-						traits = {
-							navy_chief_decisive_battle_1
+			if = {
+				limit = { has_character = LBA_al_mahdi_al_barghathi }
+				LBA_al_mahdi_al_barghathi = {
+					add_advisor_role = {
+						advisor = {
+							slot = army_chief
+							idea_token = al_mahdi_al_barghathi
+							traits = {
+								army_chief_reform_2
+							}
+							cost = 100
 						}
-						cost = 100
+					}
+				}
+			}
+			if = {
+				limit = { has_character = LBA_rida_issa }
+				LBA_rida_issa = {
+					add_advisor_role = {
+						advisor = {
+							slot = navy_chief
+							idea_token = rida_issa
+							traits = {
+								navy_chief_decisive_battle_1
+							}
+							cost = 100
+						}
 					}
 				}
 			}
@@ -10058,6 +10084,7 @@ focus_tree = {
 
 		ai_will_do = {
 			base = 10
+			modifier = { factor = 0 LBA_ai_historical_path = yes }
 		}
 	}
 
@@ -10102,6 +10129,7 @@ focus_tree = {
 
 		ai_will_do = {
 			base = 10
+			modifier = { factor = 0 LBA_ai_historical_path = yes }
 			modifier = {
 				factor = 0.5
 				85 = {
@@ -10183,6 +10211,7 @@ focus_tree = {
 
 		ai_will_do = {
 			base = 10
+			modifier = { factor = 0 LBA_ai_historical_path = yes }
 			modifier = {
 				factor = 0.5
 				144 = {
@@ -10974,6 +11003,7 @@ focus_tree = {
 
 		ai_will_do = {
 			base = 10
+			modifier = { factor = 0 LBA_ai_historical_path = yes }
 			modifier = {
 				factor = 0
 				any_enemy_country = {
@@ -11175,6 +11205,7 @@ focus_tree = {
 
 		ai_will_do = {
 			base = 10
+			modifier = { factor = 0 LBA_ai_historical_path = yes }
 			modifier = {
 				factor = 0
 				any_enemy_country = {
@@ -15609,7 +15640,7 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus LBA_libyan_national_army"
 			if = {
-				limit = { has_character = LBA_fawzi_almansouri }
+				limit = { has_character = LBA_abdulrazek_alnadoori }
 				LBA_abdulrazek_alnadoori = {
 					add_corps_commander_role = {
 						traits = { politically_connected trickster LBA_unit_leader_trait_cyrenaica }
@@ -15660,7 +15691,7 @@ focus_tree = {
 				}
 			}
 			if = {
-				limit = { has_character = LBA_saqr_geroushi }
+				limit = { has_character = LBA_faraj_al_mahdawi }
 				LBA_faraj_al_mahdawi = {
 					add_advisor_role = {
 						advisor = {
@@ -16200,24 +16231,27 @@ focus_tree = {
 					}
 				}
 			}
-			LBA_mahmoud_al_wefalli = {
-				add_corps_commander_role = {
-					traits = { trait_reckless commando special_forces_trait LBA_unit_leader_trait_cyrenaica }
-					skill = 4
-					attack_skill = 5
-					defense_skill = 3
-					planning_skill = 3
-					logistics_skill = 2
-				}
-				add_advisor_role = {
-					advisor = {
-						slot = high_command
-						idea_token = mahmoud_al_wefalli
-						ledger = army
-						traits = {
-							army_commando_2
+			if = {
+				limit = { has_character = LBA_mahmoud_al_wefalli }
+				LBA_mahmoud_al_wefalli = {
+					add_corps_commander_role = {
+						traits = { trait_reckless commando special_forces_trait LBA_unit_leader_trait_cyrenaica }
+						skill = 4
+						attack_skill = 5
+						defense_skill = 3
+						planning_skill = 3
+						logistics_skill = 2
+					}
+					add_advisor_role = {
+						advisor = {
+							slot = high_command
+							idea_token = mahmoud_al_wefalli
+							ledger = army
+							traits = {
+								army_commando_2
+							}
+							cost = 100
 						}
-						cost = 100
 					}
 				}
 			}

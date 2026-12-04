@@ -14,15 +14,15 @@ news_event = {
 	title = LibyaNews.1.t
 	desc = {
 		text = LibyaNews.1.GNA.d
-		trigger = { FROM = { original_tag = GNA } }
+		trigger = { has_global_flag = LBA_second_civil_war_won_by_gna }
 	}
 	desc = {
 		text = LibyaNews.1.HOR.d
-		trigger = { FROM = { original_tag = HOR } }
+		trigger = { has_global_flag = LBA_second_civil_war_won_by_hor }
 	}
 	desc = {
 		text = LibyaNews.1.GNC.d
-		trigger = { FROM = { original_tag = GNC } }
+		trigger = { has_global_flag = LBA_second_civil_war_won_by_gnc }
 	}
 	picture = GFX_news_libyan_civil_war
 	is_triggered_only = yes
@@ -30,6 +30,17 @@ news_event = {
 
 	option = { name = LibyaNews.1.a }
 
+}
+
+news_event = {
+	id = LibyaNews.2
+	title = LibyaNews.2.t
+	desc = LibyaNews.2.d
+	picture = GFX_news_libyan_civil_war
+	is_triggered_only = yes
+	major = yes
+
+	option = { name = LibyaNews.2.a }
 }
 
 #############################
@@ -2474,7 +2485,10 @@ country_event = {
 	option = {
 		name = LibyaFocus.59.a
 		log = "[GetDateText]: [This.GetName]: LibyaFocus.59.a executed"
-		ai_chance = { base = 10 }
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0 LBA_ai_historical_path = yes }
+		}
 		custom_effect_tooltip = libya_western_sahara_peace_plan_annexation_tt
 		set_country_flag = libya_western_sahara_peace_plan_annexation
 	}
@@ -2482,6 +2496,7 @@ country_event = {
 	option = {
 		name = LibyaFocus.59.b
 		log = "[GetDateText]: [This.GetName]: LibyaFocus.59.b executed"
+		# The historical AI backs Morocco's autonomy plan; the other plans can start wars over Western Sahara
 		ai_chance = { base = 25 }
 		custom_effect_tooltip = libya_western_sahara_peace_plan_autonomy_tt
 		set_country_flag = libya_western_sahara_peace_plan_autonomy
@@ -2490,7 +2505,10 @@ country_event = {
 	option = {
 		name = LibyaFocus.59.c
 		log = "[GetDateText]: [This.GetName]: LibyaFocus.59.c executed"
-		ai_chance = { base = 60 }
+		ai_chance = {
+			base = 60
+			modifier = { factor = 0 LBA_ai_historical_path = yes }
+		}
 		custom_effect_tooltip = libya_western_sahara_peace_plan_independence_tt
 		set_country_flag = libya_western_sahara_peace_plan_independence
 	}
@@ -2506,6 +2524,7 @@ country_event = {
 					NOT = { has_government = nationalist }
 				}
 			}
+			modifier = { factor = 0 LBA_ai_historical_path = yes }
 		}
 		trigger = {
 			country_exists = MAU
@@ -2797,6 +2816,12 @@ country_event = {
 			modifier = {
 				factor = 2
 				is_in_faction = no
+			}
+			# Not against Greece's alliance
+			modifier = {
+				factor = 0
+				FROM = { is_in_faction = yes }
+				NOT = { is_in_faction_with = FROM }
 			}
 		}
 		set_temp_variable = { wargoal_on = FROM }
@@ -10983,7 +11008,7 @@ country_event = {
 	option = {
 		name = LibyaFamily.49.a
 		log = "[GetDateText]: [This.GetName]: LibyaFamily.49.a executed"
-		retire_character = LBA_saif_al_arab_dummy
+		retire_character = LBA_saif_al_arab_gaddafi_dummy
 		set_country_flag = saif_al_arab_gaddafi_dead
 		set_temp_variable = { family_instability_change = 30 }
 		libya_gaddafi_family_modify_instability = yes
@@ -11762,7 +11787,7 @@ country_event = {
 	option = {
 		name = LibyaFamily.82.a
 		log = "[GetDateText]: [This.GetName]: LibyaFamily.82.a executed"
-		retire_character = LBA_saif_al_arab_dummy
+		retire_character = LBA_saif_al_arab_gaddafi_dummy
 		set_country_flag = saif_al_arab_gaddafi_dead
 		set_temp_variable = { family_instability_change = 30 }
 		libya_gaddafi_family_modify_instability = yes
@@ -12272,6 +12297,15 @@ country_event = {
 					check_variable = { v > opposition_party_popularity }
 					NOT = { AND = { has_variable = ruling_party check_variable = { ruling_party = i } } }
 					NOT = { is_in_array = { gov_coalition_array = i } }
+					# No post-Gaddafi focus branch accepts these parties
+					NOT = {
+						OR = {
+							check_variable = { i = 8 }
+							check_variable = { i = 9 }
+							check_variable = { i = 11 }
+							check_variable = { i = 23 }
+						}
+					}
 				}
 				set_temp_variable = { opposition_party_index = i }
 				set_temp_variable = { opposition_party_popularity = v }
@@ -12434,6 +12468,7 @@ country_event = {
 		}
 		if = {
 			limit = { has_country_flag = LBA_military_used_on_protesters }
+			add_ideas = LBA_nato_air_campaign
 			hidden_effect = {
 				for_each_scope_loop = {
 					array = global.nato_members
@@ -12470,6 +12505,21 @@ country_event = {
 					check_variable = { v > opposition_party_popularity }
 					NOT = { AND = { has_variable = ruling_party check_variable = { ruling_party = i } } }
 					NOT = { is_in_array = { gov_coalition_array = i } }
+					# No post-Gaddafi focus branch accepts these parties
+					NOT = {
+						OR = {
+							check_variable = { i = 8 }
+							check_variable = { i = 9 }
+							check_variable = { i = 11 }
+							check_variable = { i = 23 }
+							# The junta's branch makes Haftar leader, which cancels Operation Dignity
+							AND = {
+								check_variable = { i = 22 }
+								is_ai = yes
+								LBA_ai_historical_path = yes
+							}
+						}
+					}
 				}
 				set_temp_variable = { opposition_party_index = i }
 				set_temp_variable = { opposition_party_popularity = v }
@@ -12511,6 +12561,29 @@ country_event = {
 				clr_country_flag = dynamic_flag
 				clr_country_flag = dynamic_rebel_flag
 				set_country_flag = LBA_this_is_gaddafi
+				if = {
+					limit = { ROOT = { has_country_flag = LBA_military_used_on_protesters } }
+					add_ideas = LBA_nato_air_campaign
+				}
+				# Gaddafi has no character token, so the loyalists recreate him as their leader
+				if = {
+					limit = { ROOT = { NOT = { has_country_flag = muammar_gaddafi_dead } } }
+					create_country_leader = {
+						name = "Muammar Gaddafi"
+						picture = "muammar_al_gaddafi.dds"
+						desc = LBA_muammar_gaddafi_desc
+						ideology = Autocracy
+						traits = {
+							emerging_Autocracy
+							military_career
+							emotional
+							political_flip_flopper
+						}
+					}
+					set_variable = { gaddafi_family_instability = ROOT.gaddafi_family_instability }
+					update_gaddafi_family_stability_effect = yes
+					add_dynamic_modifier = { modifier = libya_gaddafi_instability_dynamic_modifier }
+				}
 				PREV = {
 					hidden_effect = {
 						LBA_hasan_al_kabir_al_gaddafi = {
@@ -12610,8 +12683,93 @@ country_event = {
 			}
 		}
 		hidden_effect = { news_event = { id = LibyaFocusNews.14 hours = 6 } }
+		# The AI stalemates without NATO's air war, so the historical path ends the war on schedule
+		if = {
+			limit = {
+				is_ai = yes
+				LBA_ai_historical_path = yes
+			}
+			hidden_effect = { country_event = { id = LibyaCivilWar.16 days = 365 } }
+		}
 	}
 
+}
+
+#The fall of Tripoli ends the first civil war on the historical AI path
+country_event = {
+	id = LibyaCivilWar.16
+	title = LibyaCivilWar.16.t
+	desc = LibyaCivilWar.16.d
+	picture = GFX_libya_revolution
+	is_triggered_only = yes
+
+	trigger = {
+		has_country_flag = LBA_this_is_libyan_rebels
+		NOT = { has_global_flag = first_libyan_civil_war_over }
+		any_enemy_country = { has_country_flag = LBA_this_is_gaddafi }
+	}
+
+	option = {
+		name = LibyaCivilWar.16.a
+		log = "[GetDateText]: [This.GetName]: LibyaCivilWar.16.a executed"
+		set_country_flag = muammar_gaddafi_dead
+		random_enemy_country = {
+			limit = { has_country_flag = LBA_this_is_gaddafi }
+			ROOT = {
+				annex_country = {
+					target = PREV
+					transfer_troops = yes
+				}
+			}
+		}
+	}
+}
+
+#The historical AI signs the Libyan Political Agreement on schedule, even short of political power
+country_event = {
+	id = LibyaCivilWar.17
+	hidden = yes
+	is_triggered_only = yes
+
+	trigger = {
+		has_country_flag = LBA_this_is_GNC
+		NOT = { has_global_flag = LBA_libyan_political_agreement_signed }
+		has_war_with = HOR
+	}
+
+	immediate = {
+		log = "[GetDateText]: [Root.GetName]: LibyaCivilWar.17 signs the Libyan Political Agreement"
+		LBA_sign_libyan_political_agreement = yes
+	}
+}
+
+#Haftar's army collapses at the 2020 ceasefire and ends the second civil war on the historical AI path
+country_event = {
+	id = LibyaCivilWar.18
+	title = LibyaCivilWar.18.t
+	desc = LibyaCivilWar.18.d
+	picture = GFX_libya_victory_celebration
+	is_triggered_only = yes
+
+	trigger = {
+		has_country_flag = LBA_this_is_GNA
+		NOT = { has_global_flag = GLOBAL_libyan_civil_war_over }
+		any_enemy_country = { original_tag = LBA }
+	}
+
+	option = {
+		name = LibyaCivilWar.18.a
+		log = "[GetDateText]: [This.GetName]: LibyaCivilWar.18.a executed"
+		every_enemy_country = {
+			limit = { original_tag = LBA }
+			ROOT = {
+				annex_country = {
+					target = PREV
+					transfer_troops = yes
+				}
+			}
+		}
+	}
 }
 
 #Events that happen during the first civil war
@@ -14340,7 +14498,16 @@ country_event = {
 		log = "[GetDateText]: [This.GetName]: LibyaCivilWarContent.25.a executed"
 		custom_effect_tooltip = LibyaCivilWarContent.25.tooltip
 		if = {
-			limit = { LBA_khalifa_haftar = { is_advisor = yes } }
+			limit = {
+				OR = {
+					LBA_khalifa_haftar = { is_advisor = yes }
+					AND = {
+						is_ai = yes
+						LBA_ai_historical_path = yes
+						has_character = LBA_khalifa_haftar
+					}
+				}
+			}
 			activate_mission = LBA_operation_dignity_mission
 		}
 		custom_effect_tooltip = {
