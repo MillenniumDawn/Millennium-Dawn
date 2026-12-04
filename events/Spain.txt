@@ -3376,27 +3376,19 @@ country_event = {
 		name = spain.57.a
 		log = "[GetDateText]: [This.GetName]: spain.57.a executed"
 		set_country_flag = SPR_carlists_chosen
-		set_variable = { Monarchist_leader = 2 } # Skips Bourbon Shit
+		set_variable = { Monarchist_leader = 2 }
 		set_variable = { Western_Autocracy_leader = 2 }
 		ai_chance = {
-			base = 0
-			modifier = {
-				add = 20
-				SPR_ai_historical_path = no
-			}
+			base = 1
+			modifier = { add = 4 has_global_flag = SPR_MONARCHIST_FOCUS_PATH }
+			modifier = { factor = 0 SPR_ai_historical_path = yes }
 		}
 	}
 
 	# The House of Bourbon
 	option = {
 		name = spain.57.b
-		ai_chance = {
-			base = 1
-			modifier = {
-				factor = 0.5
-				SPR_ai_historical_path = no
-			}
-		}
+		ai_chance = { base = 3 }
 	}
 }
 
@@ -4430,7 +4422,7 @@ country_event = {
 	option = {
 		name = spain.78.b
 		log = "[GetDateText]: [This.GetName]: spain.78.b executed"
-		set_temp_variable = { party_index = 22 }
+		set_temp_variable = { party_index = 23 }
 		ban_party_scripted_call = yes
 		set_temp_variable = { party_index = 0 }
 		ban_party_scripted_call = yes
@@ -5279,8 +5271,8 @@ country_event = {
 				}
 			}
 			else = {
-				set_variable = { Monarchist_leader = 2 } # Skips Bourbon Shit
-				set_variable = { Western_Autocracy_leader = 2 }
+				set_variable = { Monarchist_leader = 3 }
+				set_variable = { Western_Autocracy_leader = 3 }
 			}
 		}
 	}
@@ -7914,4 +7906,311 @@ country_event = {
 			modifier = { add = 5 western_autocrats_are_in_power = yes }
 		}
 	}
+}
+
+# Carlists: a Carlist king takes the throne
+country_event = {
+	id = spain.530
+	title = spain.530.t
+	desc = spain.530.d
+	picture = GFX_spain_throne
+	is_triggered_only = yes
+
+	option = {
+		name = spain.530.a
+		log = "[GetDateText]: [This.GetName]: spain.530.a executed"
+		set_temp_variable = { party_index = 23 }
+		set_temp_variable = { party_popularity_increase = 0.05 }
+		set_temp_variable = { temp_outlook_increase = 0.05 }
+		change_relative_party_popularity = yes
+		add_war_support = 0.03
+		set_temp_variable = { culture_index = 1 }
+		set_temp_variable = { cultural_opinion = 5 }
+		SPR_modify_cultural_opinion = yes
+		hidden_effect = { country_event = { id = spain.531 days = 30 } }
+		ai_chance = {
+			base = 1
+			modifier = { add = 9 has_global_flag = SPR_MONARCHIST_FOCUS_PATH }
+		}
+	}
+
+	option = {
+		name = spain.530.b
+		log = "[GetDateText]: [This.GetName]: spain.530.b executed"
+		set_temp_variable = { party_index = 0 }
+		set_temp_variable = { party_popularity_increase = 0.05 }
+		set_temp_variable = { temp_outlook_increase = 0.05 }
+		change_relative_party_popularity = yes
+		add_stability = 0.03
+		set_temp_variable = { culture_index = 0 }
+		set_temp_variable = { cultural_opinion = 5 }
+		SPR_modify_cultural_opinion = yes
+		hidden_effect = { country_event = { id = spain.531 days = 30 } }
+		ai_chance = { base = 3 }
+	}
+}
+
+# Carlists: the Bourbon loyalists
+country_event = {
+	id = spain.531
+	title = spain.531.t
+	desc = spain.531.d
+	picture = GFX_politics_protest
+	is_triggered_only = yes
+
+	option = {
+		name = spain.531.a
+		log = "[GetDateText]: [This.GetName]: spain.531.a executed"
+		add_political_power = -50
+		add_stability = 0.03
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = spain.531.b
+		log = "[GetDateText]: [This.GetName]: spain.531.b executed"
+		add_stability = -0.05
+		set_temp_variable = { party_index = 23 }
+		set_temp_variable = { party_popularity_increase = 0.03 }
+		set_temp_variable = { temp_outlook_increase = 0.03 }
+		change_relative_party_popularity = yes
+		ai_chance = {
+			base = 2
+			modifier = { add = 5 has_global_flag = SPR_MONARCHIST_FOCUS_PATH }
+			modifier = { factor = 0 has_stability < 0.35 }
+		}
+	}
+}
+
+# Portugal: Spain courts the House of Braganza
+country_event = {
+	id = spain.540
+	title = spain.540.t
+	desc = spain.540.d
+	picture = GFX_politics_talks
+	is_triggered_only = yes
+
+	option = {
+		name = spain.540.a
+		log = "[GetDateText]: [This.GetName]: spain.540.a executed"
+		FROM = { set_country_flag = SPR_braganza_ties }
+		add_opinion_modifier = { target = FROM modifier = SPR_iberian_crowns }
+		reverse_add_opinion_modifier = { target = FROM modifier = SPR_iberian_crowns }
+		hidden_effect = { FROM = { country_event = { id = spain.541 days = 1 } } }
+		ai_chance = {
+			base = 5
+			modifier = { add = 10 has_opinion = { target = FROM value > 25 } }
+			modifier = { add = 5 check_variable = { party_pop_array^23 > 0.1 } }
+			modifier = { factor = 0.25 has_opinion = { target = FROM value < 0 } }
+		}
+	}
+
+	option = {
+		name = spain.540.b
+		log = "[GetDateText]: [This.GetName]: spain.540.b executed"
+		FROM = { set_country_flag = { flag = SPR_braganza_rebuffed days = 365 value = 1 } }
+		hidden_effect = { FROM = { country_event = { id = spain.541 days = 1 } } }
+		ai_chance = {
+			base = 5
+			modifier = { add = 5 has_government = communism }
+			modifier = { add = 5 has_opinion = { target = FROM value < -25 } }
+		}
+	}
+}
+
+# Portugal: answer on the Braganza overture
+country_event = {
+	id = spain.541
+	title = spain.541.t
+	desc = {
+		text = spain.541.d_accepted
+		trigger = { has_country_flag = SPR_braganza_ties }
+	}
+	desc = {
+		text = spain.541.d_rebuffed
+		trigger = { NOT = { has_country_flag = SPR_braganza_ties } }
+	}
+	picture = GFX_politics_talks
+	is_triggered_only = yes
+	minor_flavor = yes
+
+	option = { name = spain.541.a }
+}
+
+# Portugal: the monarchist cause surges
+country_event = {
+	id = spain.543
+	title = spain.543.t
+	desc = spain.543.d
+	picture = GFX_politics_speak
+	is_triggered_only = yes
+
+	option = {
+		name = spain.543.a
+		log = "[GetDateText]: [This.GetName]: spain.543.a executed"
+		add_stability = -0.05
+		set_temp_variable = { rul_party_temp = 23 }
+		set_temp_variable = { disable_elections = 0 }
+		change_ruling_party_effect = yes
+		hidden_effect = { FROM = { country_event = { id = spain.544 days = 1 } } }
+		ai_chance = {
+			base = 2
+			modifier = { add = 5 check_variable = { party_pop_array^23 > 0.4 } }
+			modifier = { add = 3 has_opinion = { target = FROM value > 50 } }
+			modifier = { factor = 0 has_stability < 0.3 }
+		}
+	}
+
+	option = {
+		name = spain.543.b
+		log = "[GetDateText]: [This.GetName]: spain.543.b executed"
+		add_stability = 0.02
+		set_temp_variable = { party_index = 23 }
+		set_temp_variable = { party_popularity_increase = -0.10 }
+		set_temp_variable = { temp_outlook_increase = -0.05 }
+		change_relative_party_popularity = yes
+		hidden_effect = { FROM = { country_event = { id = spain.544 days = 1 } } }
+		ai_chance = { base = 5 }
+	}
+}
+
+# Portugal: result of the restoration crisis
+country_event = {
+	id = spain.544
+	title = spain.544.t
+	desc = {
+		text = spain.544.d_restored
+		trigger = { FROM = { nationalist_monarchists_are_in_power = yes } }
+	}
+	desc = {
+		text = spain.544.d_republic
+		trigger = { FROM = { nationalist_monarchists_are_in_power = no } }
+	}
+	picture = GFX_politics_speak
+	is_triggered_only = yes
+	minor_flavor = yes
+
+	option = { name = spain.544.a }
+}
+
+# Portugal: a Bourbon-Braganza marriage
+country_event = {
+	id = spain.545
+	title = spain.545.t
+	desc = spain.545.d
+	picture = GFX_political_deal
+	is_triggered_only = yes
+
+	option = {
+		name = spain.545.a
+		log = "[GetDateText]: [This.GetName]: spain.545.a executed"
+		FROM = { set_country_flag = SPR_iberian_royal_marriage }
+		add_opinion_modifier = { target = FROM modifier = SPR_bourbon_braganza_marriage }
+		reverse_add_opinion_modifier = { target = FROM modifier = SPR_bourbon_braganza_marriage }
+		add_stability = 0.03
+		hidden_effect = { FROM = { country_event = { id = spain.546 days = 1 } } }
+		ai_chance = {
+			base = 10
+			modifier = { add = 10 has_opinion = { target = FROM value > 50 } }
+			modifier = { factor = 0.25 has_opinion = { target = FROM value < 0 } }
+		}
+	}
+
+	option = {
+		name = spain.545.b
+		log = "[GetDateText]: [This.GetName]: spain.545.b executed"
+		hidden_effect = { FROM = { country_event = { id = spain.546 days = 1 } } }
+		ai_chance = {
+			base = 3
+			modifier = { add = 5 has_opinion = { target = FROM value < 0 } }
+		}
+	}
+}
+
+# Portugal: answer on the royal marriage
+country_event = {
+	id = spain.546
+	title = spain.546.t
+	desc = {
+		text = spain.546.d_accepted
+		trigger = { has_country_flag = SPR_iberian_royal_marriage }
+	}
+	desc = {
+		text = spain.546.d_declined
+		trigger = { NOT = { has_country_flag = SPR_iberian_royal_marriage } }
+	}
+	picture = GFX_political_deal
+	is_triggered_only = yes
+	minor_flavor = yes
+
+	option = { name = spain.546.a }
+}
+
+# Portugal: proposal of an Iberian dual monarchy
+country_event = {
+	id = spain.547
+	title = spain.547.t
+	desc = spain.547.d
+	picture = GFX_political_deal
+	is_triggered_only = yes
+
+	option = {
+		name = spain.547.a
+		log = "[GetDateText]: [This.GetName]: spain.547.a executed"
+		pass_faction_leadership = yes
+		if = {
+			limit = {
+				has_idea = NATO_member
+				FROM = { NOT = { has_idea = NATO_member } }
+			}
+			NATO_leave = yes
+		}
+		else_if = {
+			limit = {
+				is_in_faction = yes
+				NOT = { is_in_faction_with = FROM }
+			}
+			leave_faction = yes
+		}
+		FROM = {
+			puppet = ROOT
+			set_autonomy = { target = ROOT autonomy_state = autonomy_iberian_dual_monarchy }
+		}
+		hidden_effect = { FROM = { country_event = { id = spain.548 days = 1 } } }
+		ai_chance = {
+			base = 1
+			modifier = { add = 5 has_opinion = { target = FROM value > 75 } }
+			modifier = { add = 3 check_variable = { party_pop_array^23 > 0.5 } }
+		}
+	}
+
+	option = {
+		name = spain.547.b
+		log = "[GetDateText]: [This.GetName]: spain.547.b executed"
+		add_opinion_modifier = { target = FROM modifier = SPR_dual_monarchy_refused }
+		hidden_effect = { FROM = { country_event = { id = spain.548 days = 1 } } }
+		ai_chance = { base = 5 }
+	}
+}
+
+# Portugal: answer on the dual monarchy
+country_event = {
+	id = spain.548
+	title = spain.548.t
+	desc = {
+		text = spain.548.d_accepted
+		trigger = { FROM = { is_subject_of = ROOT } }
+	}
+	desc = {
+		text = spain.548.d_declined
+		trigger = { FROM = { NOT = { is_subject_of = ROOT } } }
+	}
+	picture = GFX_political_deal
+	is_triggered_only = yes
+	minor_flavor = yes
+
+	option = { name = spain.548.a }
 }
