@@ -1098,10 +1098,13 @@ country_event = {
 	trigger = {
 		original_tag = EST
 		NOT = { is_subject_of = SOV }
-		NOT = { has_completed_focus = EST_internal_devaluation }
 	}
 
 	immediate = {
+		if = {
+			limit = { has_idea = EST_credit_boom }
+			remove_ideas = EST_credit_boom
+		}
 		hidden_effect = { country_event = { id = estonia.223 days = 150 random_days = 20 } }
 	}
 
@@ -1450,7 +1453,11 @@ country_event = {
 		country_exists = UKR
 		NOT = { is_subject_of = SOV }
 		SOV = { has_war_with = UKR }
+		NOT = { has_country_flag = EST_broadcaster_ban }
 	}
+
+	# Reserve the decision while the regulator's proposal is open.
+	immediate = { set_country_flag = EST_broadcaster_ban }
 
 	option = { # Ban the channels
 		name = estonia.208.a
@@ -1469,6 +1476,7 @@ country_event = {
 	option = { # Keep broadcasting
 		name = estonia.208.b
 		log = "[GetDateText]: [This.GetName]: event estonia.208.b executed"
+		clr_country_flag = EST_broadcaster_ban
 		add_stability = -0.02
 		add_war_support = -0.02
 		set_temp_variable = { EST_integration_change = 3 }
@@ -1768,24 +1776,24 @@ country_event = {
 
 	trigger = {
 		original_tag = EST
-		country_exists = LAT
-		country_exists = LIT
-		NOT = { is_subject_of = SOV }
-		NOT = { has_completed_focus = EST_baltic_grid_synchronisation }
-		NOT = { has_war_with = LAT }
-		NOT = { has_war_with = LIT }
-		NOT = { has_opinion = { target = LAT value < -50 } }
-		NOT = { has_opinion = { target = LIT value < -50 } }
+		EST_can_sync_baltic_grid = yes
+		NOT = { has_idea = EST_grid_synchronised }
 	}
 
 	option = { # Synchronise with the continental grid
 		name = estonia.214.a
 		log = "[GetDateText]: [This.GetName]: event estonia.214.a executed"
-		set_temp_variable = { treasury_change = -0.3 }
-		modify_treasury_effect = yes
-		add_ideas = EST_continental_grid_sync
-		add_opinion_modifier = { target = LAT modifier = EST_baltic_solidarity }
-		add_opinion_modifier = { target = LIT modifier = EST_baltic_solidarity }
+		if = {
+			limit = {
+				EST_can_sync_baltic_grid = yes
+				NOT = { has_idea = EST_grid_synchronised }
+			}
+			set_temp_variable = { treasury_change = -0.3 }
+			modify_treasury_effect = yes
+			add_ideas = EST_continental_grid_sync
+			add_opinion_modifier = { target = LAT modifier = EST_baltic_solidarity }
+			add_opinion_modifier = { target = LIT modifier = EST_baltic_solidarity }
+		}
 		ai_chance = {
 			base = 30
 			modifier = { factor = 2 EST_ai_western_path = yes }
@@ -1797,9 +1805,12 @@ country_event = {
 	option = { # Postpone the switch
 		name = estonia.214.b
 		log = "[GetDateText]: [This.GetName]: event estonia.214.b executed"
-		set_temp_variable = { treasury_change = 0.2 }
-		modify_treasury_effect = yes
-		add_stability = -0.02
+		if = {
+			limit = { NOT = { has_idea = EST_grid_synchronised } }
+			set_temp_variable = { treasury_change = 0.2 }
+			modify_treasury_effect = yes
+			add_stability = -0.02
+		}
 		ai_chance = {
 			base = 5
 			modifier = { add = 10 ai_has_high_deficit = yes }
