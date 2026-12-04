@@ -134,7 +134,7 @@ Satellites are built through the missile/space production system. Each satellite
 | COMSAT1 | 10.0%        | 120             |
 | COMSAT2 | 20.0%        | 140             |
 | COMSAT3 | 30.0%        | 160             |
-| COMSAT4 | 40.0%        | 140             |
+| COMSAT4 | 40.0%        | 180             |
 | COMSAT5 | 50.0%        | 200             |
 | COMSAT6 | 60.0%        | 220             |
 | COMSAT7 | 70.0%        | 240             |
