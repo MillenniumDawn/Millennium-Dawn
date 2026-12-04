@@ -2132,6 +2132,26 @@ clear_payload_types = {
 	}
 }
 
+# Only the player's launch screens read these, so they are created on first open.
+init_space_payload_arrays = {
+	if = {
+		limit = {
+			has_completed_space_program = yes
+			check_variable = { payload_types_array^num = 0 }
+		}
+		clear_payload_types = yes
+	}
+	if = {
+		limit = {
+			has_completed_space_program = yes
+			check_variable = { spp_inventory_array^num = 0 }
+		}
+		add_to_array = { array = spp_inventory_array value = 1 index = 0 }
+		add_to_array = { array = spp_inventory_array value = 30 index = 1 }
+		add_to_array = { array = spp_inventory_array value = 1 index = 2 }
+	}
+}
+
 ##################
 ### OLV launch ###
 ##################
@@ -2514,19 +2534,18 @@ register_satellite_in_orbit = {
 }
 
 add_new_satellite_to_orbit = {
-	# Orbit slots are allocated on the first launch. Resizing to the same size changes nothing.
-	resize_array = { array = sat_1_array value = -1 size = 180 }
-	resize_array = { array = sat_2_array value = -1 size = 400 }
-	resize_array = { array = sat_3_array value = -1 size = 336 }
-	resize_array = { array = sat_4_array value = -1 size = 400 }
-	resize_array = { array = sat_5_array value = -1 size = 180 }
+	# Rings only grow to their highest used slot, so a ring shorter than its full size has room.
+	# A taken slot falls back to the last free one, as find_lowest_in_array picks it: the ring's end while it is short.
 	if = {
 		limit = { OR = { check_variable = { var_orbit = 3 } check_variable = { var_orbit = 0 } } }
 		if = {
 			limit = {
-				any_of = {
-					array = sat_3_array
-					check_variable = { v = -1 }
+				OR = {
+					check_variable = { sat_3_array^num < 336 }
+					any_of = {
+						array = sat_3_array
+						check_variable = { v = -1 }
+					}
 				}
 			}
 			add_new_satellite_to_orbit_3 = yes
@@ -2540,9 +2559,12 @@ add_new_satellite_to_orbit = {
 		limit = { check_variable = { var_orbit = 2 } }
 		if = {
 			limit = {
-				any_of = {
-					array = sat_2_array
-					check_variable = { v = -1 }
+				OR = {
+					check_variable = { sat_2_array^num < 400 }
+					any_of = {
+						array = sat_2_array
+						check_variable = { v = -1 }
+					}
 				}
 			}
 			add_new_satellite_to_orbit_2 = yes
@@ -2556,9 +2578,12 @@ add_new_satellite_to_orbit = {
 		limit = { check_variable = { var_orbit = 4 } }
 		if = {
 			limit = {
-				any_of = {
-					array = sat_4_array
-					check_variable = { v = -1 }
+				OR = {
+					check_variable = { sat_4_array^num < 400 }
+					any_of = {
+						array = sat_4_array
+						check_variable = { v = -1 }
+					}
 				}
 			}
 			add_new_satellite_to_orbit_4 = yes
@@ -2572,9 +2597,12 @@ add_new_satellite_to_orbit = {
 		limit = { check_variable = { var_orbit = 1 } }
 		if = {
 			limit = {
-				any_of = {
-					array = sat_1_array
-					check_variable = { v = -1 }
+				OR = {
+					check_variable = { sat_1_array^num < 180 }
+					any_of = {
+						array = sat_1_array
+						check_variable = { v = -1 }
+					}
 				}
 			}
 			add_new_satellite_to_orbit_1 = yes
@@ -2588,9 +2616,12 @@ add_new_satellite_to_orbit = {
 		limit = { check_variable = { var_orbit = 5 } }
 		if = {
 			limit = {
-				any_of = {
-					array = sat_5_array
-					check_variable = { v = -1 }
+				OR = {
+					check_variable = { sat_5_array^num < 180 }
+					any_of = {
+						array = sat_5_array
+						check_variable = { v = -1 }
+					}
 				}
 			}
 			add_new_satellite_to_orbit_5 = yes
@@ -2618,8 +2649,20 @@ add_new_satellite_to_orbit_1 = {
 	}
 	clamp_temp_variable = { var = temp1 min = 0 max = 179 }
 	if = {
-		limit = { NOT = { check_variable = { sat_1_array^temp1 = -1 } } }
-		find_lowest_in_array = { array = sat_1_array value = sat_display_model index = temp1 }
+		limit = {
+			check_variable = { temp1 < sat_1_array^num }
+			NOT = { check_variable = { sat_1_array^temp1 = -1 } }
+		}
+		if = {
+			limit = { check_variable = { sat_1_array^num < 180 } }
+			set_temp_variable = { temp1 = 179 }
+		}
+		else = { find_lowest_in_array = { array = sat_1_array value = sat_display_model index = temp1 } }
+	}
+	if = {
+		limit = { NOT = { check_variable = { temp1 < sat_1_array^num } } }
+		set_temp_variable = { sat_ring_size = { value = temp1 add = 1 } }
+		resize_array = { array = sat_1_array value = -1 size = sat_ring_size }
 	}
 	set_variable = { sat_1_array^temp1 = var_orbit_display_ID }
 }
@@ -2639,8 +2682,20 @@ add_new_satellite_to_orbit_2 = {
 	}
 	clamp_temp_variable = { var = temp2 min = 0 max = 399 }
 	if = {
-		limit = { NOT = { check_variable = { sat_2_array^temp2 = -1 } } }
-		find_lowest_in_array = { array = sat_2_array value = sat_display_model index = temp2 }
+		limit = {
+			check_variable = { temp2 < sat_2_array^num }
+			NOT = { check_variable = { sat_2_array^temp2 = -1 } }
+		}
+		if = {
+			limit = { check_variable = { sat_2_array^num < 400 } }
+			set_temp_variable = { temp2 = 399 }
+		}
+		else = { find_lowest_in_array = { array = sat_2_array value = sat_display_model index = temp2 } }
+	}
+	if = {
+		limit = { NOT = { check_variable = { temp2 < sat_2_array^num } } }
+		set_temp_variable = { sat_ring_size = { value = temp2 add = 1 } }
+		resize_array = { array = sat_2_array value = -1 size = sat_ring_size }
 	}
 	set_variable = { sat_2_array^temp2 = var_orbit_display_ID }
 }
@@ -2660,8 +2715,20 @@ add_new_satellite_to_orbit_3 = {
 	}
 	clamp_temp_variable = { var = temp3 min = 0 max = 335 }
 	if = {
-		limit = { NOT = { check_variable = { sat_3_array^temp3 = -1 } } }
-		find_lowest_in_array = { array = sat_3_array value = sat_display_model index = temp3 }
+		limit = {
+			check_variable = { temp3 < sat_3_array^num }
+			NOT = { check_variable = { sat_3_array^temp3 = -1 } }
+		}
+		if = {
+			limit = { check_variable = { sat_3_array^num < 336 } }
+			set_temp_variable = { temp3 = 335 }
+		}
+		else = { find_lowest_in_array = { array = sat_3_array value = sat_display_model index = temp3 } }
+	}
+	if = {
+		limit = { NOT = { check_variable = { temp3 < sat_3_array^num } } }
+		set_temp_variable = { sat_ring_size = { value = temp3 add = 1 } }
+		resize_array = { array = sat_3_array value = -1 size = sat_ring_size }
 	}
 	set_variable = { sat_3_array^temp3 = var_orbit_display_ID }
 }
@@ -2681,8 +2748,20 @@ add_new_satellite_to_orbit_4 = {
 	}
 	clamp_temp_variable = { var = temp4 min = 0 max = 399 }
 	if = {
-		limit = { NOT = { check_variable = { sat_4_array^temp4 = -1 } } }
-		find_lowest_in_array = { array = sat_4_array value = sat_display_model index = temp4 }
+		limit = {
+			check_variable = { temp4 < sat_4_array^num }
+			NOT = { check_variable = { sat_4_array^temp4 = -1 } }
+		}
+		if = {
+			limit = { check_variable = { sat_4_array^num < 400 } }
+			set_temp_variable = { temp4 = 399 }
+		}
+		else = { find_lowest_in_array = { array = sat_4_array value = sat_display_model index = temp4 } }
+	}
+	if = {
+		limit = { NOT = { check_variable = { temp4 < sat_4_array^num } } }
+		set_temp_variable = { sat_ring_size = { value = temp4 add = 1 } }
+		resize_array = { array = sat_4_array value = -1 size = sat_ring_size }
 	}
 	set_variable = { sat_4_array^temp4 = var_orbit_display_ID }
 }
@@ -2702,8 +2781,20 @@ add_new_satellite_to_orbit_5 = {
 	}
 	clamp_temp_variable = { var = temp5 min = 0 max = 179 }
 	if = {
-		limit = { NOT = { check_variable = { sat_5_array^temp5 = -1 } } }
-		find_lowest_in_array = { array = sat_5_array value = sat_display_model index = temp5 }
+		limit = {
+			check_variable = { temp5 < sat_5_array^num }
+			NOT = { check_variable = { sat_5_array^temp5 = -1 } }
+		}
+		if = {
+			limit = { check_variable = { sat_5_array^num < 180 } }
+			set_temp_variable = { temp5 = 179 }
+		}
+		else = { find_lowest_in_array = { array = sat_5_array value = sat_display_model index = temp5 } }
+	}
+	if = {
+		limit = { NOT = { check_variable = { temp5 < sat_5_array^num } } }
+		set_temp_variable = { sat_ring_size = { value = temp5 add = 1 } }
+		resize_array = { array = sat_5_array value = -1 size = sat_ring_size }
 	}
 	set_variable = { sat_5_array^temp5 = var_orbit_display_ID }
 }
@@ -3371,18 +3462,6 @@ setup_missile_configuration_effect = {
 		set_variable = { total_nuclear_reactor_fuel_production = 0 }
 		add_dynamic_modifier = { modifier = satellite_system }
 
-		# Configuration for Starting Payload Types
-		clear_variable = var_launch_mass
-		clear_array = payload_types_array
-		add_to_array = { payload_types_array = 1 }
-		add_to_array = { payload_types_array = 1 }
-		add_to_array = { payload_types_array = 1 }
-		add_to_array = { payload_types_array = 1 }
-
-		add_to_array = { array = spp_inventory_array value = 1 index = 0 }
-		add_to_array = { array = spp_inventory_array value = 30 index = 1 }
-		add_to_array = { array = spp_inventory_array value = 1 index = 2 }
-
 		# Every system starts on its first tier
 		set_variable = { var_GNSS_mil_system_idx = @GNSS_sat_idx_base }
 		set_variable = { var_GNSS_civ_system_idx = @GNSS_sat_idx_base }
@@ -3396,9 +3475,15 @@ setup_missile_configuration_effect = {
 		set_variable = { var_SPY_civ_system_idx = @SPY_sat_idx_base }
 		set_variable = { var_SPY_mil_sat_system_max = global.SPY_sat_system_max_array^0 }
 		set_variable = { var_SPY_civ_sat_system_max = global.SPY_sat_system_max_array^0 }
-		update_sat_systems_stats = yes
+		if = {
+			limit = { has_satellite_system_values = yes }
+			update_sat_systems_stats = yes
+		}
 	}
-	set_satellites_gui = yes
+	if = {
+		limit = { has_satellite_system_values = yes }
+		set_satellites_gui = yes
+	}
 	update_satellite_owner = yes
 	international_systems_update = yes
 }
