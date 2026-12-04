@@ -2777,7 +2777,6 @@ focus_tree = {
 	}
 
 	# The Center Party
-	# TODO: Add a sub branch for the Center Party in both outlooks
 	focus = {
 		id = EST_what_if
 		icon = est_map
@@ -2796,6 +2795,7 @@ focus_tree = {
 			OR = {
 				has_government = communism
 				has_government = neutrality
+				is_in_array = { gov_coalition_array = 15 }
 			}
 		}
 
@@ -2832,6 +2832,7 @@ focus_tree = {
 			OR = {
 				has_government = communism
 				has_government = neutrality
+				is_in_array = { gov_coalition_array = 15 }
 			}
 		}
 
@@ -4265,6 +4266,333 @@ focus_tree = {
 		}
 	}
 
+	# The Two Centres
+	focus = {
+		id = EST_kolvart_tallinn
+		icon = city_fort
+
+		x = 13
+		y = 1
+		relative_position_id = EST_center_party
+
+		cost = 5
+
+		prerequisite = { focus = EST_center_party }
+		mutually_exclusive = { focus = EST_ratas_course }
+
+		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_INTERNAL_FACTION }
+
+		available = {
+			OR = {
+				has_government = communism
+				has_government = neutrality
+			}
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_kolvart_tallinn executed"
+			set_temp_variable = { party_index = 15 }
+			set_temp_variable = { party_popularity_increase = 0.04 }
+			change_relative_party_popularity = yes
+			add_political_power = 50
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 has_global_flag = EST_CENTRIST_FOCUS_PATH }
+			modifier = { factor = 0 EST_ai_not_centrist_path = yes }
+		}
+	}
+
+	focus = {
+		id = EST_ratas_course
+		icon = western_alignment
+
+		x = 17
+		y = 1
+		relative_position_id = EST_center_party
+
+		cost = 5
+
+		prerequisite = { focus = EST_center_party }
+		mutually_exclusive = { focus = EST_kolvart_tallinn }
+
+		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_INTERNAL_FACTION }
+
+		available = { EST_centre_party_governs = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_ratas_course executed"
+			add_popularity = { ideology = democratic popularity = 0.03 }
+			recalculate_party = yes
+			add_stability = 0.03
+			unlock_decision_tooltip = EST_naturalisation_campaign
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = { factor = 25 has_global_flag = EST_CENTRIST_FOCUS_PATH }
+			modifier = { factor = 0 EST_ai_not_centrist_path = yes }
+		}
+	}
+
+	focus = {
+		id = EST_free_public_transport
+		icon = blr_railways
+
+		x = -1
+		y = 1
+		relative_position_id = EST_kolvart_tallinn
+
+		cost = 5
+
+		prerequisite = { focus = EST_kolvart_tallinn }
+
+		search_filters = { FOCUS_FILTER_STABILITY FOCUS_FILTER_POLITICAL }
+
+		available = {
+			OR = {
+				has_government = communism
+				has_government = neutrality
+			}
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_free_public_transport executed"
+			add_ideas = EST_free_public_transport_idea
+			set_temp_variable = { party_index = 15 }
+			set_temp_variable = { party_popularity_increase = 0.02 }
+			change_relative_party_popularity = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 has_global_flag = EST_CENTRIST_FOCUS_PATH }
+			modifier = { factor = 0 EST_ai_not_centrist_path = yes }
+		}
+	}
+
+	focus = {
+		id = EST_russian_school_guarantees
+		icon = two_language_state
+
+		x = 1
+		y = 1
+		relative_position_id = EST_kolvart_tallinn
+
+		cost = 5
+
+		prerequisite = { focus = EST_kolvart_tallinn }
+
+		search_filters = { FOCUS_FILTER_STABILITY FOCUS_FILTER_SECTARIANISM }
+
+		available = {
+			OR = {
+				has_government = communism
+				has_government = neutrality
+			}
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_russian_school_guarantees executed"
+			add_stability = 0.03
+			set_temp_variable = { party_index = 15 }
+			set_temp_variable = { party_popularity_increase = 0.03 }
+			change_relative_party_popularity = yes
+			set_temp_variable = { EST_integration_change = -4 }
+			EST_change_russophone_integration = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 has_global_flag = EST_CENTRIST_FOCUS_PATH }
+			modifier = { factor = 0 EST_ai_not_centrist_path = yes }
+		}
+	}
+
+	focus = {
+		id = EST_united_russia_protocol
+		icon = Poland_russia_hands
+
+		x = 0
+		y = 2
+		relative_position_id = EST_kolvart_tallinn
+
+		cost = 10
+
+		prerequisite = { focus = EST_free_public_transport }
+		prerequisite = { focus = EST_russian_school_guarantees }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_TRADE }
+
+		available = {
+			country_exists = SOV
+			NOT = { has_war_with = SOV }
+			OR = {
+				has_government = communism
+				has_government = neutrality
+			}
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_united_russia_protocol executed"
+			SOV = { add_opinion_modifier = { target = ROOT modifier = large_increase } }
+			set_temp_variable = { receiver_nation = SOV.id }
+			set_temp_variable = { sender_nation = ROOT.id }
+			set_improved_trade_agreement = yes
+			every_country = {
+				limit = {
+					has_idea = NATO_member
+					NOT = { tag = ROOT }
+				}
+				add_opinion_modifier = { target = ROOT modifier = small_decrease }
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 has_global_flag = EST_CENTRIST_FOCUS_PATH }
+			modifier = { factor = 0 EST_ai_not_centrist_path = yes }
+		}
+	}
+
+	focus = {
+		id = EST_centre_in_coalition
+		icon = christian_trade_unions
+
+		x = -1
+		y = 1
+		relative_position_id = EST_ratas_course
+
+		cost = 5
+
+		prerequisite = { focus = EST_ratas_course }
+
+		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_INTERNAL_FACTION }
+
+		available = { EST_centre_party_governs = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_centre_in_coalition executed"
+			set_temp_variable = { add_col_one = 1 }
+			add_coalition_members_effect = yes
+			add_political_power = 50
+			add_stability = 0.02
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 has_global_flag = EST_CENTRIST_FOCUS_PATH }
+			modifier = { factor = 0 EST_ai_not_centrist_path = yes }
+		}
+	}
+
+	focus = {
+		id = EST_rural_centre
+		icon = farms_red_barn
+
+		x = 1
+		y = 1
+		relative_position_id = EST_ratas_course
+
+		cost = 5
+
+		prerequisite = { focus = EST_ratas_course }
+
+		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_EXPENDITURE }
+
+		available = { EST_centre_party_governs = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_rural_centre executed"
+			one_random_agriculture_district = yes
+			set_temp_variable = { temp_opinion = 10 }
+			change_landowners_opinion = yes
+			set_temp_variable = { party_index = 15 }
+			set_temp_variable = { party_popularity_increase = 0.02 }
+			change_relative_party_popularity = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 has_global_flag = EST_CENTRIST_FOCUS_PATH }
+			modifier = { factor = 0 EST_ai_not_centrist_path = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = EST_atlanticist_centre
+		icon = align_to_nato
+
+		x = 0
+		y = 2
+		relative_position_id = EST_ratas_course
+
+		cost = 5
+
+		prerequisite = { focus = EST_centre_in_coalition }
+
+		search_filters = { FOCUS_FILTER_NATO FOCUS_FILTER_FOREIGN_POLICY }
+
+		available = { EST_centre_party_governs = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_atlanticist_centre executed"
+			add_war_support = 0.03
+			if = {
+				limit = { country_exists = USA }
+				USA = { add_opinion_modifier = { target = ROOT modifier = medium_increase } }
+			}
+			if = {
+				limit = { country_exists = ENG }
+				ENG = { add_opinion_modifier = { target = ROOT modifier = medium_increase } }
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 has_global_flag = EST_CENTRIST_FOCUS_PATH }
+			modifier = { factor = 0 EST_ai_not_centrist_path = yes }
+		}
+	}
+
+	focus = {
+		id = EST_centre_for_all
+		icon = one_language_state
+
+		x = 2
+		y = 3
+		relative_position_id = EST_kolvart_tallinn
+
+		cost = 10
+
+		prerequisite = {
+			focus = EST_russian_school_guarantees
+			focus = EST_rural_centre
+		}
+
+		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_STABILITY }
+
+		available = { EST_centre_party_governs = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_centre_for_all executed"
+			set_temp_variable = { party_index = 15 }
+			set_temp_variable = { party_popularity_increase = 0.03 }
+			change_relative_party_popularity = yes
+			add_stability = 0.03
+			set_temp_variable = { EST_integration_change = 5 }
+			EST_change_russophone_integration = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 has_global_flag = EST_CENTRIST_FOCUS_PATH }
+			modifier = { factor = 0 EST_ai_not_centrist_path = yes }
+		}
+	}
+
 	# The Question of Energy sub-branch
 	focus = {
 		id = EST_energy_con
@@ -4632,7 +4960,7 @@ focus_tree = {
 		id = EST_encourage_far_right_thought
 		icon = Ultranationalism_2
 
-		x = 32
+		x = 41
 		y = 1
 		relative_position_id = EST_estonias_future
 
@@ -4706,7 +5034,7 @@ focus_tree = {
 		id = EST_the_estonian_party
 		icon = EST_estonian_independent_party
 
-		x = 34
+		x = 43
 		y = 1
 		relative_position_id = EST_estonias_future
 
@@ -6617,5 +6945,1812 @@ focus_tree = {
 			base = 1
 			modifier = { factor = 2 ai_is_threatened = yes }
 		}
+	}
+
+	# Defence Procurement
+	focus = {
+		id = EST_centre_for_defence_investment
+		icon = Generic_Support_Equipment
+
+		x = -12
+		y = 0
+		relative_position_id = EST_armed_forces
+
+		cost = 5
+
+		search_filters = { FOCUS_FILTER_EQUIPMENT FOCUS_FILTER_MILITARY_LAWS }
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_centre_for_defence_investment executed"
+			add_ideas = EST_defence_investment_centre
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = { factor = 2 ai_is_threatened = yes }
+		}
+	}
+
+	focus = {
+		id = EST_cv90_from_the_netherlands
+		icon = buying_german_tanks
+
+		x = -2
+		y = 1
+		relative_position_id = EST_centre_for_defence_investment
+
+		cost = 5
+
+		prerequisite = { focus = EST_centre_for_defence_investment }
+
+		search_filters = { FOCUS_FILTER_EQUIPMENT FOCUS_FILTER_EXPENDITURE }
+
+		available = {
+			country_exists = HOL
+			NOT = { has_war_with = HOL }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_cv90_from_the_netherlands executed"
+			set_temp_variable = { treasury_change = -1 }
+			modify_treasury_effect = yes
+			add_equipment_to_stockpile = {
+				type = medium_tank_flame_chassis
+				amount = 44
+				producer = HOL
+			}
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = EST_k9_with_finland
+		icon = artillery2
+
+		x = 0
+		y = 1
+		relative_position_id = EST_centre_for_defence_investment
+
+		cost = 5
+
+		prerequisite = { focus = EST_centre_for_defence_investment }
+
+		search_filters = { FOCUS_FILTER_EQUIPMENT FOCUS_FILTER_EXPENDITURE }
+
+		available = {
+			country_exists = KOR
+			NOT = { has_war_with = KOR }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_k9_with_finland executed"
+			set_temp_variable = { treasury_change = -0.5 }
+			modify_treasury_effect = yes
+			add_equipment_to_stockpile = {
+				type = medium_tank_artillery_chassis
+				amount = 18
+				producer = KOR
+			}
+			if = {
+				limit = { country_exists = FIN }
+				FIN = { add_opinion_modifier = { target = ROOT modifier = small_increase } }
+			}
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = EST_caesar_howitzers
+		icon = artillery3
+
+		x = 0
+		y = 2
+		relative_position_id = EST_centre_for_defence_investment
+
+		cost = 5
+
+		prerequisite = { focus = EST_k9_with_finland }
+
+		search_filters = { FOCUS_FILTER_EQUIPMENT FOCUS_FILTER_EXPENDITURE }
+
+		available = {
+			country_exists = FRA
+			NOT = { has_war_with = FRA }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_caesar_howitzers executed"
+			set_temp_variable = { treasury_change = -0.5 }
+			modify_treasury_effect = yes
+			add_equipment_to_stockpile = {
+				type = artillery_equipment
+				amount = 24
+				producer = FRA
+			}
+			add_tech_bonus = {
+				name = EST_caesar_howitzers
+				bonus = 0.5
+				uses = 1
+				category = CAT_artillery_guns
+			}
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = EST_himars_and_chunmoo
+		icon = usa_himars
+
+		x = 0
+		y = 3
+		relative_position_id = EST_centre_for_defence_investment
+
+		cost = 10
+
+		prerequisite = { focus = EST_caesar_howitzers }
+
+		search_filters = { FOCUS_FILTER_EQUIPMENT FOCUS_FILTER_EXPENDITURE }
+
+		available = {
+			OR = {
+				AND = {
+					country_exists = USA
+					has_idea = NATO_member
+				}
+				country_exists = KOR
+			}
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_himars_and_chunmoo executed"
+			set_temp_variable = { treasury_change = -1 }
+			modify_treasury_effect = yes
+			if = {
+				limit = {
+					country_exists = USA
+					has_idea = NATO_member
+				}
+				add_equipment_to_stockpile = {
+					type = medium_tank_rocket_chassis
+					amount = 6
+					producer = USA
+				}
+			}
+			else = {
+				add_equipment_to_stockpile = {
+					type = medium_tank_rocket_chassis
+					amount = 6
+					producer = KOR
+				}
+			}
+			add_tech_bonus = {
+				name = EST_himars_and_chunmoo
+				bonus = 0.5
+				uses = 1
+				category = CAT_self_propelled_artillery
+			}
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = { factor = 2 ai_is_threatened = yes }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = EST_blue_spear_batteries
+		icon = guided_missile
+
+		x = 2
+		y = 1
+		relative_position_id = EST_centre_for_defence_investment
+
+		cost = 5
+
+		prerequisite = { focus = EST_centre_for_defence_investment }
+
+		search_filters = { FOCUS_FILTER_EQUIPMENT FOCUS_FILTER_NAVY }
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_blue_spear_batteries executed"
+			add_tech_bonus = {
+				name = EST_blue_spear_batteries
+				bonus = 0.75
+				uses = 2
+				category = CAT_ground_launched_cruise_missiles
+			}
+		}
+
+		ai_will_do = { base = 2 }
+	}
+
+	focus = {
+		id = EST_iris_t_with_latvia
+		icon = air_defense2
+
+		x = 4
+		y = 1
+		relative_position_id = EST_centre_for_defence_investment
+
+		cost = 10
+
+		prerequisite = { focus = EST_centre_for_defence_investment }
+
+		search_filters = { FOCUS_FILTER_EQUIPMENT FOCUS_FILTER_EXPENDITURE }
+
+		available = {
+			country_exists = LAT
+			NOT = { has_war_with = LAT }
+			owns_state = 105
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_iris_t_with_latvia executed"
+			105 = { one_state_anti_air = yes }
+			add_tech_bonus = {
+				name = EST_iris_t_with_latvia
+				bonus = 0.5
+				uses = 2
+				category = CAT_surface_to_air_missiles
+			}
+			LAT = { add_opinion_modifier = { target = ROOT modifier = medium_increase } }
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = { factor = 2 ai_is_threatened = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = EST_counter_drone_missiles
+		icon = drone2
+
+		x = 4
+		y = 2
+		relative_position_id = EST_centre_for_defence_investment
+
+		cost = 5
+
+		prerequisite = { focus = EST_iris_t_with_latvia }
+
+		search_filters = { FOCUS_FILTER_EQUIPMENT FOCUS_FILTER_RESEARCH }
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_counter_drone_missiles executed"
+			add_tech_bonus = {
+				name = EST_counter_drone_missiles
+				bonus = 0.5
+				uses = 2
+				category = CAT_manpads
+				category = CAT_land_drones
+			}
+		}
+
+		ai_will_do = { base = 2 }
+	}
+
+	focus = {
+		id = EST_join_cavs
+		icon = apc
+
+		x = -3
+		y = 2
+		relative_position_id = EST_centre_for_defence_investment
+
+		cost = 5
+
+		prerequisite = { focus = EST_cv90_from_the_netherlands }
+		mutually_exclusive = { focus = EST_turkish_armour }
+
+		search_filters = { FOCUS_FILTER_EQUIPMENT FOCUS_FILTER_FOREIGN_POLICY }
+
+		available = {
+			country_exists = FIN
+			NOT = { has_war_with = FIN }
+			NOT = { has_idea = BALTIC_cavs_partner }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_join_cavs executed"
+			FIN = { country_event = { id = baltic_defence.10 days = 1 } }
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = {
+				add_ideas = BALTIC_cavs_partner
+				set_temp_variable = { treasury_change = -1 }
+				modify_treasury_effect = yes
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 3 EST_ai_not_historical_path = yes }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
+	}
+
+	focus = {
+		id = EST_turkish_armour
+		icon = FRA_apc
+
+		x = -1
+		y = 2
+		relative_position_id = EST_centre_for_defence_investment
+
+		cost = 5
+
+		prerequisite = { focus = EST_cv90_from_the_netherlands }
+		mutually_exclusive = { focus = EST_join_cavs }
+
+		search_filters = { FOCUS_FILTER_EQUIPMENT FOCUS_FILTER_EXPENDITURE }
+
+		available = {
+			country_exists = TUR
+			NOT = { has_war_with = TUR }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_turkish_armour executed"
+			set_temp_variable = { treasury_change = -1 }
+			modify_treasury_effect = yes
+			add_equipment_to_stockpile = {
+				type = medium_tank_amphibious_chassis
+				amount = 130
+				producer = TUR
+			}
+			add_equipment_to_stockpile = {
+				type = util_vehicle_type
+				amount = 100
+				producer = TUR
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 3 EST_ai_historical_path = yes }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = EST_ida_viru_defence_park
+		icon = army_tank_industry
+
+		x = -2
+		y = 3
+		relative_position_id = EST_centre_for_defence_investment
+
+		cost = 10
+
+		prerequisite = {
+			focus = EST_join_cavs
+			focus = EST_turkish_armour
+		}
+
+		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_EXPENDITURE }
+
+		available = {
+			owns_state = 105
+			controls_state = 105
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_ida_viru_defence_park executed"
+			add_ideas = EST_defence_industry_park
+			105 = { one_state_arms_factory = yes }
+			set_temp_variable = { EST_integration_change = 3 }
+			EST_change_russophone_integration = yes
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	# Baltic Tiger Economy
+	focus = {
+		id = EST_baltic_tiger
+		icon = economic_tech
+
+		x = 54
+		y = 0
+		relative_position_id = EST_estonias_future
+
+		cost = 5
+
+		search_filters = { FOCUS_FILTER_ECONOMY FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_baltic_tiger executed"
+			add_political_power = 50
+			set_temp_variable = { temp_productivity_change = 25 }
+			flat_productivity_change_effect = yes
+		}
+
+		ai_will_do = { base = 5 }
+	}
+
+	focus = {
+		id = EST_distributed_profit_tax
+		icon = radical_tax_reform
+
+		x = -3
+		y = 1
+		relative_position_id = EST_baltic_tiger
+
+		cost = 5
+
+		prerequisite = { focus = EST_baltic_tiger }
+
+		search_filters = { FOCUS_FILTER_ECONOMY FOCUS_FILTER_FOREIGN_INVESTMENTS }
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_distributed_profit_tax executed"
+			add_ideas = EST_retained_profit_exemption
+			set_temp_variable = { temp_opinion = 5 }
+			change_small_medium_business_owners_opinion = yes
+		}
+
+		ai_will_do = { base = 3 }
+	}
+
+	focus = {
+		id = EST_skype_dividend
+		icon = software_tech_park
+
+		x = -5
+		y = 2
+		relative_position_id = EST_baltic_tiger
+
+		cost = 5
+
+		prerequisite = { focus = EST_distributed_profit_tax }
+
+		search_filters = { FOCUS_FILTER_RESEARCH FOCUS_FILTER_EXPENDITURE }
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_skype_dividend executed"
+			add_ideas = EST_skype_mafia
+			one_office_construction = yes
+			add_tech_bonus = {
+				name = EST_skype_dividend
+				bonus = 0.5
+				uses = 1
+				category = CAT_information_technology
+			}
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = EST_swedish_credit_boom
+		icon = SCA_economy_sweden
+
+		x = -4
+		y = 2
+		relative_position_id = EST_baltic_tiger
+
+		cost = 5
+
+		prerequisite = { focus = EST_distributed_profit_tax }
+		mutually_exclusive = { focus = EST_prudent_lending }
+
+		search_filters = { FOCUS_FILTER_ECONOMY FOCUS_FILTER_FOREIGN_INVESTMENTS }
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_swedish_credit_boom executed"
+			add_timed_idea = { idea = EST_credit_boom days = 1095 }
+			set_temp_variable = { int_investment_change = 5 }
+			modify_international_investment_effect = yes
+			set_temp_variable = { temp_opinion = 10 }
+			change_international_bankers_opinion = yes
+			custom_effect_tooltip = EST_credit_boom_crash_tt
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 2 EST_ai_historical_path = yes }
+		}
+	}
+
+	focus = {
+		id = EST_prudent_lending
+		icon = EU_Banking
+
+		x = -2
+		y = 2
+		relative_position_id = EST_baltic_tiger
+
+		cost = 5
+
+		prerequisite = { focus = EST_distributed_profit_tax }
+		mutually_exclusive = { focus = EST_swedish_credit_boom }
+
+		search_filters = { FOCUS_FILTER_ECONOMY FOCUS_FILTER_STABILITY }
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_prudent_lending executed"
+			add_timed_idea = { idea = EST_prudent_lending_idea days = 1095 }
+			set_temp_variable = { temp_opinion = -5 }
+			change_international_bankers_opinion = yes
+			custom_effect_tooltip = EST_prudent_lending_crash_tt
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 2 EST_ai_not_historical_path = yes }
+		}
+	}
+
+	focus = {
+		id = EST_currency_board_discipline
+		icon = reducenumberoftaxes
+
+		x = -3
+		y = 3
+		relative_position_id = EST_baltic_tiger
+
+		cost = 5
+
+		prerequisite = {
+			focus = EST_swedish_credit_boom
+			focus = EST_prudent_lending
+		}
+
+		search_filters = { FOCUS_FILTER_ECONOMY }
+
+		bypass = { has_idea = euro }
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_currency_board_discipline executed"
+			add_ideas = EST_currency_board
+		}
+
+		ai_will_do = { base = 3 }
+	}
+
+	focus = {
+		id = EST_internal_devaluation
+		icon = sin_tax
+
+		x = -4
+		y = 4
+		relative_position_id = EST_baltic_tiger
+
+		cost = 5
+
+		prerequisite = { focus = EST_currency_board_discipline }
+
+		search_filters = { FOCUS_FILTER_ECONOMY FOCUS_FILTER_STABILITY }
+
+		available = {
+			OR = {
+				has_idea = recession
+				has_idea = depression
+				has_idea = stagnation
+			}
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_internal_devaluation executed"
+			add_timed_idea = { idea = EST_internal_devaluation_idea days = 730 }
+			increase_economic_growth = yes
+			set_temp_variable = { debt_change = -1 }
+			modify_debt_effect = yes
+		}
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0 has_stability < 0.35 }
+		}
+	}
+
+	focus = {
+		id = EST_maastricht_convergence
+		icon = EU_banking_new
+
+		x = -2
+		y = 4
+		relative_position_id = EST_baltic_tiger
+
+		cost = 5
+
+		prerequisite = { focus = EST_currency_board_discipline }
+
+		search_filters = { FOCUS_FILTER_ECONOMY FOCUS_FILTER_EUROPEAN_UNION }
+
+		bypass = { has_idea = euro }
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_maastricht_convergence executed"
+			decrease_corruption = yes
+			set_temp_variable = { debt_change = -1 }
+			modify_debt_effect = yes
+			unlock_decision_tooltip = EU_join_the_euro_decision
+		}
+
+		ai_will_do = { base = 3 }
+	}
+
+	focus = {
+		id = EST_join_the_eurozone
+		icon = European_Society
+
+		x = -2
+		y = 5
+		relative_position_id = EST_baltic_tiger
+
+		cost = 5
+
+		prerequisite = { focus = EST_maastricht_convergence }
+
+		search_filters = { FOCUS_FILTER_ECONOMY FOCUS_FILTER_EUROPEAN_UNION }
+
+		available = { has_idea = euro }
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_join_the_eurozone executed"
+			add_ideas = EST_eurozone_member
+			set_temp_variable = { int_investment_change = 5 }
+			modify_international_investment_effect = yes
+		}
+
+		ai_will_do = { base = 10 }
+	}
+
+	focus = {
+		id = EST_rail_baltica
+		icon = Generic_Railroads
+
+		x = 0
+		y = 1
+		relative_position_id = EST_baltic_tiger
+
+		cost = 10
+
+		prerequisite = { focus = EST_baltic_tiger }
+
+		search_filters = { FOCUS_FILTER_INFRASTRUCTURE FOCUS_FILTER_EXPENDITURE }
+
+		available = {
+			country_exists = LAT
+			NOT = { has_war_with = LAT }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_rail_baltica executed"
+			if = {
+				limit = { owns_state = 105 }
+				105 = { one_state_infrastructure = yes }
+			}
+			if = {
+				limit = { owns_state = 106 }
+				106 = { one_state_infrastructure = yes }
+			}
+			LAT = { add_opinion_modifier = { target = ROOT modifier = medium_increase } }
+			if = {
+				limit = { country_exists = LIT }
+				LIT = { add_opinion_modifier = { target = ROOT modifier = medium_increase } }
+			}
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = EST_estlink_interconnectors
+		icon = national_grid
+
+		x = 2
+		y = 1
+		relative_position_id = EST_baltic_tiger
+
+		cost = 10
+
+		prerequisite = { focus = EST_baltic_tiger }
+
+		search_filters = { FOCUS_FILTER_POWER_INFRASTRUCTURE FOCUS_FILTER_EXPENDITURE }
+
+		available = {
+			country_exists = FIN
+			NOT = { has_war_with = FIN }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_estlink_interconnectors executed"
+			if = {
+				limit = { owns_state = 105 }
+				105 = { one_state_energy_infrastructure = yes }
+			}
+			else = { one_random_energy_infrastructure = yes }
+			FIN = { add_opinion_modifier = { target = ROOT modifier = medium_increase } }
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = EST_baltic_grid_synchronisation
+		icon = electricity
+
+		x = 2
+		y = 2
+		relative_position_id = EST_baltic_tiger
+
+		cost = 10
+
+		prerequisite = { focus = EST_estlink_interconnectors }
+
+		search_filters = { FOCUS_FILTER_POWER_INFRASTRUCTURE FOCUS_FILTER_FOREIGN_POLICY }
+
+		available = {
+			country_exists = LAT
+			country_exists = LIT
+			NOT = { has_war_with = LAT }
+			NOT = { has_war_with = LIT }
+		}
+
+		bypass = { has_idea = EST_continental_grid_sync }
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_baltic_grid_synchronisation executed"
+			add_ideas = EST_grid_synchronised
+			if = {
+				limit = { country_exists = SOV }
+				SOV = { add_opinion_modifier = { target = ROOT modifier = medium_decrease } }
+			}
+		}
+
+		ai_will_do = { base = 3 }
+	}
+
+	focus = {
+		id = EST_ida_viru_just_transition
+		icon = oil_shales
+
+		x = 1
+		y = 3
+		relative_position_id = EST_baltic_tiger
+
+		cost = 10
+
+		prerequisite = { focus = EST_baltic_grid_synchronisation }
+
+		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_EXPENDITURE }
+
+		available = {
+			owns_state = 105
+			controls_state = 105
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_ida_viru_just_transition executed"
+			add_ideas = EST_just_transition
+			105 = { one_state_industrial_complex = yes }
+			if = {
+				limit = { has_idea = EST_crippling_unemployment }
+				remove_ideas = EST_crippling_unemployment
+			}
+			if = {
+				limit = { has_idea = EST_rural_unemployment }
+				remove_ideas = EST_rural_unemployment
+			}
+			if = {
+				limit = { has_idea = EU_member }
+				set_temp_variable = { treasury_change = 2 }
+				modify_treasury_effect = yes
+			}
+			set_temp_variable = { EST_integration_change = 6 }
+			if = {
+				limit = { has_completed_focus = EST_ida_viru_retraining }
+				set_temp_variable = { EST_integration_change = 9 }
+			}
+			EST_change_russophone_integration = yes
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = EST_rural_development_plan
+		icon = agriculture
+
+		x = 5
+		y = 1
+		relative_position_id = EST_baltic_tiger
+
+		cost = 10
+
+		prerequisite = { focus = EST_baltic_tiger }
+
+		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_EXPENDITURE }
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_rural_development_plan executed"
+			add_ideas = EST_rural_development
+			one_random_agriculture_district = yes
+			set_temp_variable = { temp_opinion = 10 }
+			change_landowners_opinion = yes
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = EST_dairy_export_diversification
+		icon = Dairy_Industry
+
+		x = 4
+		y = 2
+		relative_position_id = EST_baltic_tiger
+
+		cost = 5
+
+		prerequisite = { focus = EST_rural_development_plan }
+
+		search_filters = { FOCUS_FILTER_TRADE FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_dairy_export_diversification executed"
+			add_ideas = EST_dairy_exports
+			add_tech_bonus = {
+				name = EST_dairy_export_diversification
+				bonus = 0.5
+				uses = 1
+				category = CAT_agriculture
+			}
+		}
+
+		ai_will_do = { base = 3 }
+	}
+
+	focus = {
+		id = EST_organic_farming
+		icon = farming
+
+		x = 6
+		y = 2
+		relative_position_id = EST_baltic_tiger
+
+		cost = 5
+
+		prerequisite = { focus = EST_rural_development_plan }
+
+		search_filters = { FOCUS_FILTER_ENVIRONMENT FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_organic_farming executed"
+			add_ideas = EST_organic_farming_idea
+			set_temp_variable = { temp_opinion = 5 }
+			change_landowners_opinion = yes
+		}
+
+		ai_will_do = { base = 2 }
+	}
+
+	focus = {
+		id = EST_parental_benefit
+		icon = family
+
+		x = 8
+		y = 1
+		relative_position_id = EST_baltic_tiger
+
+		cost = 5
+
+		prerequisite = { focus = EST_baltic_tiger }
+
+		search_filters = { FOCUS_FILTER_COUNTER_DEBUFF FOCUS_FILTER_ECONOMY }
+
+		bypass = { NOT = { has_idea = EST_population_decline } }
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_parental_benefit executed"
+			if = {
+				limit = { has_idea = EST_population_decline }
+				swap_ideas = {
+					remove_idea = EST_population_decline
+					add_idea = EST_parental_benefit_idea
+				}
+			}
+		}
+
+		ai_will_do = { base = 5 }
+	}
+
+	focus = {
+		id = EST_alcohol_excise_reform
+		icon = sin_tax
+
+		x = 8
+		y = 2
+		relative_position_id = EST_baltic_tiger
+
+		cost = 5
+
+		prerequisite = { focus = EST_parental_benefit }
+
+		search_filters = { FOCUS_FILTER_COUNTER_DEBUFF FOCUS_FILTER_STABILITY }
+
+		bypass = { NOT = { has_idea = EST_widespread_alcoholism } }
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_alcohol_excise_reform executed"
+			if = {
+				limit = { has_idea = EST_widespread_alcoholism }
+				swap_ideas = {
+					remove_idea = EST_widespread_alcoholism
+					add_idea = EST_taxed_alc_consumpt
+				}
+			}
+		}
+
+		ai_will_do = { base = 5 }
+	}
+
+	# Estonia in the World
+	focus = {
+		id = EST_estonia_in_the_world
+		icon = Western_Europe
+
+		x = 71
+		y = 0
+		relative_position_id = EST_estonias_future
+
+		cost = 5
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_POLITICAL }
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_estonia_in_the_world executed"
+			add_political_power = 75
+		}
+
+		ai_will_do = { base = 5 }
+	}
+
+	# Nordic
+	focus = {
+		id = EST_nordic_identity
+		icon = nordic_council2
+
+		x = -5
+		y = 1
+		relative_position_id = EST_estonia_in_the_world
+
+		cost = 5
+
+		prerequisite = { focus = EST_estonia_in_the_world }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY }
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_nordic_identity executed"
+			every_country = {
+				limit = {
+					OR = {
+						original_tag = FIN
+						original_tag = SWE
+						original_tag = DEN
+						original_tag = NRY
+					}
+					NOT = { has_war_with = ROOT }
+				}
+				add_opinion_modifier = { target = ROOT modifier = small_increase }
+			}
+			add_political_power = 50
+		}
+
+		ai_will_do = { base = 3 }
+	}
+
+	focus = {
+		id = EST_nordic_baltic_eight
+		icon = baltic_nordic_ebla
+
+		x = -6
+		y = 2
+		relative_position_id = EST_estonia_in_the_world
+
+		cost = 5
+
+		prerequisite = { focus = EST_nordic_identity }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_INFLUENCE }
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_nordic_baltic_eight executed"
+			every_country = {
+				limit = {
+					OR = {
+						original_tag = FIN
+						original_tag = SWE
+						original_tag = DEN
+						original_tag = NRY
+						original_tag = ICE
+						original_tag = LAT
+						original_tag = LIT
+					}
+					NOT = { has_war_with = ROOT }
+				}
+				add_opinion_modifier = { target = ROOT modifier = medium_increase }
+			}
+			set_temp_variable = { int_investment_change = 5 }
+			modify_international_investment_effect = yes
+		}
+
+		ai_will_do = { base = 3 }
+	}
+
+	focus = {
+		id = EST_finnish_partnership
+		icon = align_to_finland
+
+		x = -4
+		y = 2
+		relative_position_id = EST_estonia_in_the_world
+
+		cost = 5
+
+		prerequisite = { focus = EST_nordic_identity }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_TRADE }
+
+		available = {
+			country_exists = FIN
+			NOT = { has_war_with = FIN }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_finnish_partnership executed"
+			FIN = { add_opinion_modifier = { target = ROOT modifier = large_increase } }
+			set_temp_variable = { receiver_nation = FIN.id }
+			set_temp_variable = { sender_nation = ROOT.id }
+			set_improved_trade_agreement = yes
+		}
+
+		ai_will_do = { base = 3 }
+	}
+
+	focus = {
+		id = EST_tallinn_helsinki_tunnel
+		icon = Focus_ireland_railroad_1
+
+		x = -5
+		y = 3
+		relative_position_id = EST_estonia_in_the_world
+
+		cost = 10
+
+		prerequisite = { focus = EST_finnish_partnership }
+
+		search_filters = { FOCUS_FILTER_INFRASTRUCTURE FOCUS_FILTER_FOREIGN_POLICY }
+
+		available = {
+			country_exists = FIN
+			NOT = { has_war_with = FIN }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_tallinn_helsinki_tunnel executed"
+			FIN = { country_event = { id = estonia_diplomacy.4 days = 1 } }
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = {
+				add_tech_bonus = {
+					name = EST_tallinn_helsinki_tunnel
+					bonus = 1
+					uses = 1
+					category = CAT_construction
+				}
+				set_temp_variable = { treasury_change = -0.5 }
+				modify_treasury_effect = yes
+			}
+		}
+
+		ai_will_do = {
+			base = 2
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = EST_gulf_of_finland_lock
+		icon = coastal_fort
+
+		x = -3
+		y = 3
+		relative_position_id = EST_estonia_in_the_world
+
+		cost = 10
+
+		prerequisite = { focus = EST_finnish_partnership }
+
+		search_filters = { FOCUS_FILTER_NAVY FOCUS_FILTER_FOREIGN_POLICY }
+
+		available = {
+			country_exists = FIN
+			OR = {
+				FIN = { has_idea = NATO_member }
+				is_in_faction_with = FIN
+			}
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_gulf_of_finland_lock executed"
+			add_tech_bonus = {
+				name = EST_gulf_of_finland_lock
+				bonus = 0.5
+				uses = 2
+				category = CAT_naval_anti_ship_missiles
+			}
+			navy_experience = 25
+			FIN = { add_opinion_modifier = { target = ROOT modifier = medium_increase } }
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = { factor = 2 ai_is_threatened = yes }
+		}
+	}
+
+	focus = {
+		id = EST_swedish_ties
+		icon = align_to_sweden
+
+		x = -7
+		y = 3
+		relative_position_id = EST_estonia_in_the_world
+
+		cost = 5
+
+		prerequisite = { focus = EST_nordic_baltic_eight }
+
+		search_filters = { FOCUS_FILTER_TRADE FOCUS_FILTER_FOREIGN_INVESTMENTS }
+
+		available = {
+			country_exists = SWE
+			NOT = { has_war_with = SWE }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_swedish_ties executed"
+			SWE = { add_opinion_modifier = { target = ROOT modifier = medium_increase } }
+			set_temp_variable = { receiver_nation = SWE.id }
+			set_temp_variable = { sender_nation = ROOT.id }
+			set_improved_trade_agreement = yes
+			set_temp_variable = { int_investment_change = 5 }
+			modify_international_investment_effect = yes
+		}
+
+		ai_will_do = { base = 3 }
+	}
+
+	# Baltic
+	focus = {
+		id = EST_baltic_assembly
+		icon = align_to_baltic_assembly
+
+		x = -1
+		y = 1
+		relative_position_id = EST_estonia_in_the_world
+
+		cost = 5
+
+		prerequisite = { focus = EST_estonia_in_the_world }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY }
+
+		available = {
+			OR = {
+				country_exists = LAT
+				country_exists = LIT
+			}
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_baltic_assembly executed"
+			if = {
+				limit = { country_exists = LAT }
+				LAT = { add_opinion_modifier = { target = ROOT modifier = medium_increase } }
+			}
+			if = {
+				limit = { country_exists = LIT }
+				LIT = { add_opinion_modifier = { target = ROOT modifier = medium_increase } }
+			}
+			add_political_power = 50
+		}
+
+		ai_will_do = { base = 4 }
+	}
+
+	focus = {
+		id = EST_baltic_defence_cooperation
+		icon = baltic_defence_college
+
+		x = -1
+		y = 2
+		relative_position_id = EST_estonia_in_the_world
+
+		cost = 10
+
+		prerequisite = { focus = EST_baltic_assembly }
+
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_FOREIGN_POLICY }
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_baltic_defence_cooperation executed"
+			BALTIC_join_defence_cooperation = yes
+			if = {
+				limit = {
+					country_exists = LAT
+					LAT = { NOT = { BALTIC_is_defence_member = yes } }
+				}
+				LAT = { country_event = { id = baltic_defence.1 days = 1 } }
+			}
+			if = {
+				limit = {
+					country_exists = LIT
+					LIT = { NOT = { BALTIC_is_defence_member = yes } }
+				}
+				LIT = { country_event = { id = baltic_defence.1 days = 1 } }
+			}
+			custom_effect_tooltip = EST_baltic_defence_invite_tt
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { factor = 2 ai_is_threatened = yes }
+		}
+	}
+
+	focus = {
+		id = EST_baltic_defence_line
+		icon = border
+
+		x = -1
+		y = 3
+		relative_position_id = EST_estonia_in_the_world
+
+		cost = 10
+
+		prerequisite = { focus = EST_baltic_defence_cooperation }
+
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_ARMY }
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_baltic_defence_line executed"
+			set_temp_variable = { BALTIC_posture_change = 1 }
+			BALTIC_add_defence_posture = yes
+			add_war_support = 0.03
+		}
+
+		ai_will_do = {
+			base = 4
+			modifier = { factor = 2 ai_is_threatened = yes }
+		}
+	}
+
+	focus = {
+		id = EST_suwalki_corridor
+		icon = align_to_poland
+
+		x = 0
+		y = 3
+		relative_position_id = EST_estonia_in_the_world
+
+		cost = 5
+
+		prerequisite = { focus = EST_baltic_defence_cooperation }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_ARMY_XP }
+
+		available = {
+			country_exists = POL
+			NOT = { has_war_with = POL }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_suwalki_corridor executed"
+			POL = { add_opinion_modifier = { target = ROOT modifier = medium_increase } }
+			if = {
+				limit = { country_exists = LIT }
+				LIT = { add_opinion_modifier = { target = ROOT modifier = small_increase } }
+			}
+			army_experience = 25
+		}
+
+		ai_will_do = { base = 3 }
+	}
+
+	# Russia
+	focus = {
+		id = EST_question_of_the_border
+		icon = border_conflict_bunker
+
+		x = 3
+		y = 1
+		relative_position_id = EST_estonia_in_the_world
+
+		cost = 5
+
+		prerequisite = { focus = EST_estonia_in_the_world }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY }
+
+		available = { country_exists = SOV }
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_question_of_the_border executed"
+			add_political_power = 50
+		}
+
+		ai_will_do = { base = 3 }
+	}
+
+	focus = {
+		id = EST_tartu_treaty_preamble
+		icon = Generic_Redraw_Borders
+
+		x = 2
+		y = 2
+		relative_position_id = EST_estonia_in_the_world
+
+		cost = 5
+
+		prerequisite = { focus = EST_question_of_the_border }
+		mutually_exclusive = { focus = EST_pragmatic_border_treaty }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_WAR_SUPPORT }
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_tartu_treaty_preamble executed"
+			add_war_support = 0.03
+			set_temp_variable = { party_index = 1 }
+			set_temp_variable = { party_popularity_increase = 0.02 }
+			change_relative_party_popularity = yes
+			if = {
+				limit = { country_exists = SOV }
+				SOV = { add_opinion_modifier = { target = ROOT modifier = medium_decrease } }
+			}
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = { factor = 0.2 has_global_flag = EST_CENTRIST_FOCUS_PATH }
+		}
+	}
+
+	focus = {
+		id = EST_pragmatic_border_treaty
+		icon = negotiations_about_gas_price
+
+		x = 4
+		y = 2
+		relative_position_id = EST_estonia_in_the_world
+
+		cost = 5
+
+		prerequisite = { focus = EST_question_of_the_border }
+		mutually_exclusive = { focus = EST_tartu_treaty_preamble }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_STABILITY }
+
+		available = {
+			country_exists = SOV
+			NOT = { has_war_with = SOV }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_pragmatic_border_treaty executed"
+			SOV = { country_event = { id = estonia_diplomacy.1 days = 1 } }
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = { add_ideas = EST_border_settled }
+			custom_effect_tooltip = TT_IF_THEY_REJECT
+			effect_tooltip = {
+				set_temp_variable = { party_index = 1 }
+				set_temp_variable = { party_popularity_increase = 0.02 }
+				change_relative_party_popularity = yes
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 10 has_global_flag = EST_CENTRIST_FOCUS_PATH }
+		}
+	}
+
+	focus = {
+		id = EST_counter_hybrid_threats
+		icon = cyber_police
+
+		x = 3
+		y = 3
+		relative_position_id = EST_estonia_in_the_world
+
+		cost = 5
+
+		prerequisite = {
+			focus = EST_tartu_treaty_preamble
+			focus = EST_pragmatic_border_treaty
+		}
+
+		search_filters = { FOCUS_FILTER_STABILITY FOCUS_FILTER_INTERNAL_AFFAIRS }
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_counter_hybrid_threats executed"
+			add_stability = 0.03
+			add_tech_bonus = {
+				name = EST_counter_hybrid_threats
+				bonus = 0.5
+				uses = 1
+				category = CAT_encryption
+			}
+			unlock_decision_tooltip = EST_ban_kremlin_broadcasters
+		}
+
+		ai_will_do = { base = 3 }
+	}
+
+	focus = {
+		id = EST_energy_independence
+		icon = generic_gas
+
+		x = 2
+		y = 4
+		relative_position_id = EST_estonia_in_the_world
+
+		cost = 10
+
+		prerequisite = { focus = EST_counter_hybrid_threats }
+
+		search_filters = { FOCUS_FILTER_RENEWABLE_ENERGY_INFRASTRUCTURE FOCUS_FILTER_EXPENDITURE }
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_energy_independence executed"
+			one_random_renewable_energy_infra = yes
+			add_stability = 0.02
+			if = {
+				limit = { country_exists = SOV }
+				SOV = { add_opinion_modifier = { target = ROOT modifier = small_decrease } }
+			}
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = EST_close_the_eastern_border
+		icon = border_patrol_increase
+
+		x = 4
+		y = 4
+		relative_position_id = EST_estonia_in_the_world
+
+		cost = 5
+
+		prerequisite = { focus = EST_counter_hybrid_threats }
+
+		search_filters = { FOCUS_FILTER_MIGRANT_CRISIS FOCUS_FILTER_WAR_SUPPORT }
+
+		available = {
+			country_exists = SOV
+			OR = {
+				has_war_with = SOV
+				SOV = { has_war_with = UKR }
+				has_opinion = { target = SOV value < -25 }
+			}
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_close_the_eastern_border executed"
+			add_war_support = 0.05
+			add_stability = 0.02
+			set_temp_variable = { EST_integration_change = -3 }
+			EST_change_russophone_integration = yes
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = { factor = 2 ai_is_threatened = yes }
+		}
+	}
+
+	# The West
+	focus = {
+		id = EST_atlantic_anchor
+		icon = align_to_nato
+
+		x = 8
+		y = 1
+		relative_position_id = EST_estonia_in_the_world
+
+		cost = 5
+
+		prerequisite = { focus = EST_estonia_in_the_world }
+
+		search_filters = { FOCUS_FILTER_NATO FOCUS_FILTER_FOREIGN_POLICY }
+
+		available = {
+			OR = {
+				has_government = democratic
+				has_completed_focus = EST_ratas_course
+			}
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_atlantic_anchor executed"
+			if = {
+				limit = { country_exists = USA }
+				USA = { add_opinion_modifier = { target = ROOT modifier = medium_increase } }
+			}
+			add_political_power = 50
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { factor = 0 EST_ai_not_western_path = yes }
+		}
+	}
+
+	focus = {
+		id = EST_host_ccdcoe
+		icon = cyberspace_protection
+
+		x = 6
+		y = 2
+		relative_position_id = EST_estonia_in_the_world
+
+		cost = 10
+
+		prerequisite = { focus = EST_atlantic_anchor }
+
+		search_filters = { FOCUS_FILTER_NATO FOCUS_FILTER_RESEARCH }
+
+		available = { has_idea = NATO_member }
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_host_ccdcoe executed"
+			add_ideas = EST_cyber_defence_centre
+			add_tech_bonus = {
+				name = EST_host_ccdcoe
+				bonus = 0.5
+				uses = 2
+				category = CAT_encryption
+				category = CAT_decryption
+			}
+		}
+
+		ai_will_do = { base = 4 }
+	}
+
+	focus = {
+		id = EST_amari_air_policing
+		icon = air_defense
+
+		x = 8
+		y = 2
+		relative_position_id = EST_estonia_in_the_world
+
+		cost = 10
+
+		prerequisite = { focus = EST_atlantic_anchor }
+
+		search_filters = { FOCUS_FILTER_NATO FOCUS_FILTER_EXPENDITURE }
+
+		available = {
+			has_idea = NATO_member
+			owns_state = 105
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_amari_air_policing executed"
+			105 = { one_state_air_base = yes }
+			air_experience = 25
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = EST_host_efp_battlegroup
+		icon = nato
+
+		x = 10
+		y = 2
+		relative_position_id = EST_estonia_in_the_world
+
+		cost = 10
+
+		prerequisite = { focus = EST_atlantic_anchor }
+
+		search_filters = { FOCUS_FILTER_NATO FOCUS_FILTER_WAR_SUPPORT }
+
+		available = {
+			has_idea = NATO_member
+			country_exists = ENG
+			ENG = { has_idea = NATO_member }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_host_efp_battlegroup executed"
+			add_ideas = EST_efp_host
+			ENG = { add_opinion_modifier = { target = ROOT modifier = medium_increase } }
+			set_temp_variable = { BALTIC_posture_change = 1 }
+			if = {
+				limit = { BALTIC_is_defence_member = yes }
+				BALTIC_add_defence_posture = yes
+			}
+		}
+
+		ai_will_do = {
+			base = 4
+			modifier = { factor = 2 ai_is_threatened = yes }
+		}
+	}
+
+	focus = {
+		id = EST_data_embassy
+		icon = software_tech_park
+
+		x = 6
+		y = 3
+		relative_position_id = EST_estonia_in_the_world
+
+		cost = 5
+
+		prerequisite = { focus = EST_host_ccdcoe }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_STABILITY }
+
+		available = {
+			country_exists = LUX
+			NOT = { has_war_with = LUX }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_data_embassy executed"
+			LUX = { country_event = { id = estonia_diplomacy.7 days = 1 } }
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = { add_ideas = EST_data_embassy_idea }
+		}
+
+		ai_will_do = { base = 3 }
+	}
+
+	focus = {
+		id = EST_unsc_seat
+		icon = EU_UNSC
+
+		x = 6
+		y = 4
+		relative_position_id = EST_estonia_in_the_world
+
+		cost = 10
+
+		prerequisite = { focus = EST_data_embassy }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_INFLUENCE }
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_unsc_seat executed"
+			add_political_power = 100
+			add_stability = 0.02
+			every_country = {
+				limit = {
+					has_idea = EU_member
+					NOT = { has_war_with = ROOT }
+				}
+				add_opinion_modifier = { target = ROOT modifier = small_increase }
+			}
+		}
+
+		ai_will_do = { base = 2 }
+	}
+
+	focus = {
+		id = EST_stand_with_ukraine
+		icon = align_to_ukraine
+
+		x = 9
+		y = 3
+		relative_position_id = EST_estonia_in_the_world
+
+		cost = 5
+
+		prerequisite = { focus = EST_host_efp_battlegroup }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_DIPLOMACY }
+
+		available = {
+			country_exists = UKR
+			NOT = { has_war_with = UKR }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_stand_with_ukraine executed"
+			UKR = { add_opinion_modifier = { target = ROOT modifier = large_increase } }
+			if = {
+				limit = {
+					country_exists = SOV
+					UKR = { has_war_with = SOV }
+				}
+				send_equipment = { type = infantry_weapons_type amount = 1000 target = UKR }
+				send_equipment = { type = artillery_equipment amount = 20 target = UKR }
+				add_war_support = 0.03
+			}
+		}
+
+		ai_will_do = { base = 3 }
+	}
+
+	focus = {
+		id = EST_three_seas_initiative
+		icon = align_to_poland2
+
+		x = 11
+		y = 3
+		relative_position_id = EST_estonia_in_the_world
+
+		cost = 5
+
+		prerequisite = { focus = EST_host_efp_battlegroup }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS FOCUS_FILTER_FOREIGN_POLICY }
+
+		available = {
+			country_exists = POL
+			NOT = { has_war_with = POL }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [This.GetTag]: focus EST_three_seas_initiative executed"
+			POL = { add_opinion_modifier = { target = ROOT modifier = medium_increase } }
+			set_temp_variable = { int_investment_change = 5 }
+			modify_international_investment_effect = yes
+		}
+
+		ai_will_do = { base = 3 }
 	}
 }

@@ -377,6 +377,8 @@ country_event = {
 		add_war_support = 0.025
 		add_popularity = { ideology = democratic popularity = 0.05 }
 		recalculate_party = yes
+		set_temp_variable = { EST_integration_change = -8 }
+		EST_change_russophone_integration = yes
 		ai_chance = {
 			base = 1
 			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
@@ -391,6 +393,8 @@ country_event = {
 		add_war_support = -0.03
 		add_popularity = { ideology = communism popularity = 0.09 }
 		recalculate_party = yes
+		set_temp_variable = { EST_integration_change = 5 }
+		EST_change_russophone_integration = yes
 		ai_chance = {
 			base = 1
 			modifier = { factor = 0.25 has_war_support < 0.3 }
@@ -741,5 +745,885 @@ country_event = {
 		add_popularity = { ideology = nationalist popularity = 0.02 }
 		recalculate_party = yes
 		set_country_flag = EST_ekre_has_formed
+	}
+}
+
+
+### Historical Events
+# 2005 - Skype is sold to eBay
+country_event = {
+	id = estonia.200
+	title = estonia.200.t
+	desc = estonia.200.d
+	picture = GFX_computer
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = EST
+		NOT = { is_subject_of = SOV }
+	}
+
+	option = { # Reinvest in the startup scene
+		name = estonia.200.a
+		log = "[GetDateText]: [This.GetName]: event estonia.200.a executed"
+		set_temp_variable = { treasury_change = -0.1 }
+		modify_treasury_effect = yes
+		add_tech_bonus = {
+			name = estonia.200.t
+			bonus = 0.15
+			uses = 1
+			category = CAT_information_technology
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
+	}
+
+	option = { # Bank the tax windfall
+		name = estonia.200.b
+		log = "[GetDateText]: [This.GetName]: event estonia.200.b executed"
+		set_temp_variable = { treasury_change = 0.4 }
+		modify_treasury_effect = yes
+		ai_chance = {
+			base = 10
+			modifier = { add = 15 ai_has_high_deficit = yes }
+		}
+	}
+}
+
+# 2008 - The Baltic credit bust
+country_event = {
+	id = estonia.201
+	title = estonia.201.t
+	desc = {
+		text = estonia.201.d_boom
+		trigger = { has_completed_focus = EST_swedish_credit_boom }
+	}
+	desc = {
+		text = estonia.201.d_prudent
+		trigger = {
+			has_completed_focus = EST_prudent_lending
+			NOT = { has_completed_focus = EST_swedish_credit_boom }
+		}
+	}
+	desc = {
+		text = estonia.201.d_default
+		trigger = {
+			NOT = { has_completed_focus = EST_swedish_credit_boom }
+			NOT = { has_completed_focus = EST_prudent_lending }
+		}
+	}
+	picture = GFX_economy_crisis
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		original_tag = EST
+		NOT = { is_subject_of = SOV }
+		NOT = { has_completed_focus = EST_internal_devaluation }
+	}
+
+	option = { # Internal devaluation, keep the peg
+		name = estonia.201.a
+		log = "[GetDateText]: [This.GetName]: event estonia.201.a executed"
+		add_stability = -0.06
+		set_temp_variable = { treasury_change = 0.25 }
+		modify_treasury_effect = yes
+		if = {
+			limit = { has_completed_focus = EST_swedish_credit_boom }
+			add_stability = -0.03
+			add_timed_idea = { idea = EST_baltic_bust days = 730 }
+		}
+		else_if = {
+			limit = { has_completed_focus = EST_prudent_lending }
+			add_timed_idea = { idea = EST_baltic_bust days = 365 }
+		}
+		else = {
+			add_timed_idea = { idea = EST_baltic_bust days = 540 }
+		}
+		ai_chance = {
+			base = 25
+			modifier = { factor = 2 EST_ai_western_path = yes }
+			modifier = { factor = 0.25 has_stability < 0.35 }
+		}
+	}
+
+	option = { # Devalue the kroon
+		name = estonia.201.b
+		log = "[GetDateText]: [This.GetName]: event estonia.201.b executed"
+		add_stability = -0.03
+		set_country_flag = EST_devalued_kroon
+		if = {
+			limit = { has_completed_focus = EST_swedish_credit_boom }
+			set_temp_variable = { debt_change = 0.6 }
+		}
+		else_if = {
+			limit = { has_completed_focus = EST_prudent_lending }
+			set_temp_variable = { debt_change = 0.25 }
+		}
+		else = {
+			set_temp_variable = { debt_change = 0.4 }
+		}
+		modify_debt_effect = yes
+		add_timed_idea = { idea = EST_baltic_bust days = 365 }
+		add_timed_idea = { idea = EST_kroon_devaluation_costs days = 730 }
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0.25 has_stability < 0.35 }
+		}
+	}
+}
+
+# 2014 - Russia bans Western food imports
+country_event = {
+	id = estonia.202
+	title = estonia.202.t
+	desc = estonia.202.d
+	picture = GFX_generic_grain_silo
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		original_tag = EST
+		country_exists = SOV
+		has_idea = EU_member
+		NOT = { is_subject_of = SOV }
+	}
+
+	option = { # Crisis aid for dairy farmers
+		name = estonia.202.a
+		log = "[GetDateText]: [This.GetName]: event estonia.202.a executed"
+		set_temp_variable = { treasury_change = -0.15 }
+		modify_treasury_effect = yes
+		add_stability = 0.01
+		ai_chance = {
+			base = 20
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
+	}
+
+	option = { # Let the market adjust
+		name = estonia.202.b
+		log = "[GetDateText]: [This.GetName]: event estonia.202.b executed"
+		add_stability = -0.01
+		if = {
+			limit = { has_completed_focus = EST_dairy_export_diversification }
+			add_timed_idea = { idea = EST_milk_embargo_losses days = 180 }
+		}
+		else = {
+			add_timed_idea = { idea = EST_milk_embargo_losses days = 540 }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { add = 20 has_completed_focus = EST_dairy_export_diversification }
+			modifier = { add = 10 ai_has_high_deficit = yes }
+			modifier = { factor = 0.25 has_stability < 0.3 }
+		}
+	}
+}
+
+# 2014 - KAPO officer Eston Kohver is abducted
+country_event = {
+	id = estonia.203
+	title = estonia.203.t
+	desc = estonia.203.d
+	picture = GFX_report_event_Arrest_3
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		original_tag = EST
+		country_exists = SOV
+		NOT = { is_subject_of = SOV }
+		NOT = { has_war_with = SOV }
+	}
+
+	immediate = {
+		hidden_effect = {
+			country_event = { id = estonia.204 days = 386 }
+		}
+	}
+
+	option = { # Protest through NATO and the EU
+		name = estonia.203.a
+		log = "[GetDateText]: [This.GetName]: event estonia.203.a executed"
+		add_war_support = 0.02
+		add_opinion_modifier = { target = SOV modifier = diplomatic_insults }
+		reverse_add_opinion_modifier = { target = SOV modifier = diplomatic_insults }
+		ai_chance = {
+			base = 15
+			modifier = { add = 15 has_opinion = { target = SOV value < -50 } }
+		}
+	}
+
+	option = { # Negotiate quietly
+		name = estonia.203.b
+		log = "[GetDateText]: [This.GetName]: event estonia.203.b executed"
+		add_stability = 0.01
+		add_political_power = 25
+		add_opinion_modifier = { target = SOV modifier = tensions_eased }
+		reverse_add_opinion_modifier = { target = SOV modifier = tensions_eased }
+		ai_chance = {
+			base = 15
+			modifier = { add = 15 has_opinion = { target = SOV value > -20 } }
+		}
+	}
+}
+
+# 2015 - Kohver is exchanged on the Piusa bridge
+country_event = {
+	id = estonia.204
+	title = estonia.204.t
+	desc = estonia.204.d
+	picture = GFX_swap_american_spies_country
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		original_tag = EST
+		country_exists = SOV
+		NOT = { is_subject_of = SOV }
+		NOT = { has_war_with = SOV }
+	}
+
+	option = { # Accept the exchange
+		name = estonia.204.a
+		log = "[GetDateText]: [This.GetName]: event estonia.204.a executed"
+		add_stability = 0.02
+		add_political_power = 25
+		add_opinion_modifier = { target = SOV modifier = tensions_eased }
+		reverse_add_opinion_modifier = { target = SOV modifier = tensions_eased }
+		ai_chance = { base = 30 }
+	}
+
+	option = { # Refuse the exchange
+		name = estonia.204.b
+		log = "[GetDateText]: [This.GetName]: event estonia.204.b executed"
+		add_stability = -0.02
+		add_war_support = 0.02
+		add_opinion_modifier = { target = SOV modifier = diplomatic_insults }
+		reverse_add_opinion_modifier = { target = SOV modifier = diplomatic_insults }
+		ai_chance = {
+			base = 5
+			modifier = { add = 10 has_opinion = { target = SOV value < -75 } }
+			modifier = { factor = 0.25 has_stability < 0.3 }
+		}
+	}
+}
+
+# 2015 - African swine fever reaches Estonian farms
+country_event = {
+	id = estonia.205
+	title = estonia.205.t
+	desc = estonia.205.d
+	picture = GFX_report_event_Sicily_Farms
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		original_tag = EST
+		NOT = { is_subject_of = SOV }
+	}
+
+	option = { # Compensate the farmers
+		name = estonia.205.a
+		log = "[GetDateText]: [This.GetName]: event estonia.205.a executed"
+		set_temp_variable = { treasury_change = -0.1 }
+		modify_treasury_effect = yes
+		add_stability = 0.01
+		ai_chance = {
+			base = 20
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
+	}
+
+	option = { # Cull without compensation
+		name = estonia.205.b
+		log = "[GetDateText]: [This.GetName]: event estonia.205.b executed"
+		set_temp_variable = { party_index = 20 }
+		set_temp_variable = { party_popularity_increase = -0.02 }
+		change_relative_party_popularity = yes
+		if = {
+			limit = { has_completed_focus = EST_rural_development_plan }
+			add_timed_idea = { idea = EST_asf_farm_losses days = 180 }
+		}
+		else = {
+			add_timed_idea = { idea = EST_asf_farm_losses days = 365 }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { add = 15 has_completed_focus = EST_rural_development_plan }
+			modifier = { add = 10 ai_has_high_deficit = yes }
+		}
+	}
+}
+
+# 2017 - The NATO battlegroup arrives at Tapa
+country_event = {
+	id = estonia.206
+	title = estonia.206.t
+	desc = estonia.206.d
+	picture = GFX_NATO_picture
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		original_tag = EST
+		has_idea = NATO_member
+		country_exists = ENG
+		NOT = { has_completed_focus = EST_host_efp_battlegroup }
+	}
+
+	option = { # Welcome them openly
+		name = estonia.206.a
+		log = "[GetDateText]: [This.GetName]: event estonia.206.a executed"
+		set_temp_variable = { treasury_change = -0.1 }
+		modify_treasury_effect = yes
+		add_war_support = 0.03
+		add_opinion_modifier = { target = ENG modifier = EST_efp_gratitude }
+		ai_chance = {
+			base = 20
+			modifier = { add = 10 has_war_support < 0.3 }
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
+	}
+
+	option = { # Keep it low-key
+		name = estonia.206.b
+		log = "[GetDateText]: [This.GetName]: event estonia.206.b executed"
+		add_stability = 0.01
+		add_political_power = 30
+		ai_chance = {
+			base = 10
+			modifier = { add = 10 has_war_support > 0.7 }
+		}
+	}
+}
+
+# 2018 - Danske Bank money laundering scandal
+country_event = {
+	id = estonia.207
+	title = estonia.207.t
+	desc = estonia.207.d
+	picture = GFX_euro
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		original_tag = EST
+		NOT = { is_subject_of = SOV }
+	}
+
+	option = { # Crack down on the banks
+		name = estonia.207.a
+		log = "[GetDateText]: [This.GetName]: event estonia.207.a executed"
+		set_temp_variable = { treasury_change = -0.25 }
+		modify_treasury_effect = yes
+		decrease_corruption = yes
+		add_stability = 0.02
+		ai_chance = {
+			base = 20
+			modifier = { factor = 2 EST_ai_western_path = yes }
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
+	}
+
+	option = { # Downplay the scandal
+		name = estonia.207.b
+		log = "[GetDateText]: [This.GetName]: event estonia.207.b executed"
+		add_stability = -0.03
+		increase_corruption = yes
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.25 has_stability < 0.3 }
+		}
+	}
+}
+
+# 2022 - Russian television channels are banned
+country_event = {
+	id = estonia.208
+	title = estonia.208.t
+	desc = estonia.208.d
+	picture = GFX_politics_censorship
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		original_tag = EST
+		country_exists = SOV
+		country_exists = UKR
+		NOT = { is_subject_of = SOV }
+		SOV = { has_war_with = UKR }
+	}
+
+	option = { # Ban the channels
+		name = estonia.208.a
+		log = "[GetDateText]: [This.GetName]: event estonia.208.a executed"
+		add_stability = 0.02
+		add_opinion_modifier = { target = SOV modifier = EST_media_ban }
+		set_temp_variable = { EST_integration_change = -4 }
+		EST_change_russophone_integration = yes
+		ai_chance = {
+			base = 30
+			modifier = { add = 15 check_variable = { EST_russophone_integration < 35 } }
+			modifier = { factor = 0.5 check_variable = { EST_russophone_integration > 65 } }
+		}
+	}
+
+	option = { # Keep broadcasting
+		name = estonia.208.b
+		log = "[GetDateText]: [This.GetName]: event estonia.208.b executed"
+		add_stability = -0.02
+		add_war_support = -0.02
+		set_temp_variable = { EST_integration_change = 3 }
+		EST_change_russophone_integration = yes
+		ai_chance = {
+			base = 5
+			modifier = { add = 15 check_variable = { EST_russophone_integration > 65 } }
+			modifier = { factor = 0.25 has_stability < 0.3 }
+			modifier = { factor = 0.25 has_war_support < 0.3 }
+		}
+	}
+}
+
+# 2022 - The Narva T-34 monument is removed
+country_event = {
+	id = estonia.209
+	title = estonia.209.t
+	desc = estonia.209.d
+	picture = GFX_bronze_night
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		original_tag = EST
+		NOT = { is_subject_of = SOV }
+	}
+
+	option = { # Remove it under police guard
+		name = estonia.209.a
+		log = "[GetDateText]: [This.GetName]: event estonia.209.a executed"
+		add_stability = -0.02
+		set_temp_variable = { party_index = 1 }
+		set_temp_variable = { party_popularity_increase = 0.02 }
+		change_relative_party_popularity = yes
+		set_temp_variable = { party_index = 21 }
+		set_temp_variable = { party_popularity_increase = 0.02 }
+		change_relative_party_popularity = yes
+		add_opinion_modifier = { target = SOV modifier = EST_monument_removal }
+		set_temp_variable = { EST_integration_change = -6 }
+		EST_change_russophone_integration = yes
+		ai_chance = {
+			base = 20
+			modifier = { add = 15 check_variable = { EST_russophone_integration < 35 } }
+			modifier = { add = 10 western_conservatism_are_in_power = yes }
+			modifier = { factor = 0.5 check_variable = { EST_russophone_integration > 65 } }
+			modifier = { factor = 0.25 has_stability < 0.3 }
+		}
+	}
+
+	option = { # Leave the monument standing
+		name = estonia.209.b
+		log = "[GetDateText]: [This.GetName]: event estonia.209.b executed"
+		add_stability = 0.01
+		set_temp_variable = { party_index = 1 }
+		set_temp_variable = { party_popularity_increase = -0.03 }
+		change_relative_party_popularity = yes
+		set_temp_variable = { EST_integration_change = 3 }
+		EST_change_russophone_integration = yes
+		ai_chance = {
+			base = 10
+			modifier = { add = 15 check_variable = { EST_russophone_integration > 65 } }
+		}
+	}
+}
+
+# 2023 - Anchor drags cut the Balticconnector pipeline and cables
+country_event = {
+	id = estonia.210
+	title = estonia.210.t
+	desc = estonia.210.d
+	picture = GFX_cargo_ship
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		original_tag = EST
+		country_exists = FIN
+		NOT = { is_subject_of = SOV }
+		NOT = { has_war_with = SOV }
+	}
+
+	option = { # Patrol the Gulf with Finland
+		name = estonia.210.a
+		log = "[GetDateText]: [This.GetName]: event estonia.210.a executed"
+		set_temp_variable = { treasury_change = -0.15 }
+		modify_treasury_effect = yes
+		add_war_support = 0.02
+		add_opinion_modifier = { target = FIN modifier = EST_baltic_patrols }
+		ai_chance = {
+			base = 20
+			modifier = { add = 10 has_opinion = { target = FIN value > 50 } }
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
+	}
+
+	option = { # Lodge a diplomatic protest
+		name = estonia.210.b
+		log = "[GetDateText]: [This.GetName]: event estonia.210.b executed"
+		add_political_power = 15
+		add_stability = -0.01
+		ai_chance = {
+			base = 10
+			modifier = { add = 10 has_war = yes }
+			modifier = { factor = 0.25 has_stability < 0.3 }
+		}
+	}
+}
+
+# 2023 - The Centre Party splits
+country_event = {
+	id = estonia.211
+	title = estonia.211.t
+	desc = estonia.211.d
+	picture = GFX_political_deal
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		original_tag = EST
+		NOT = { neutrality_neutral_oligarch_are_in_power = yes }
+		NOT = { has_completed_focus = EST_kolvart_tallinn }
+		NOT = { has_completed_focus = EST_ratas_course }
+	}
+
+	option = { # The Russian-speaking wing keeps the party
+		name = estonia.211.a
+		log = "[GetDateText]: [This.GetName]: event estonia.211.a executed"
+		set_temp_variable = { party_index = 15 }
+		set_temp_variable = { party_popularity_increase = 0.03 }
+		change_relative_party_popularity = yes
+		set_temp_variable = { EST_integration_change = -4 }
+		EST_change_russophone_integration = yes
+		ai_chance = {
+			base = 10
+			modifier = { add = 30 has_global_flag = EST_CENTRIST_FOCUS_PATH }
+			modifier = { factor = 0.5 EST_ai_western_path = yes }
+		}
+	}
+
+	option = { # The Estonian centrists keep the party
+		name = estonia.211.b
+		log = "[GetDateText]: [This.GetName]: event estonia.211.b executed"
+		set_temp_variable = { party_index = 15 }
+		set_temp_variable = { party_popularity_increase = -0.03 }
+		change_relative_party_popularity = yes
+		set_temp_variable = { party_index = 3 }
+		set_temp_variable = { party_popularity_increase = 0.02 }
+		change_relative_party_popularity = yes
+		set_temp_variable = { party_index = 1 }
+		set_temp_variable = { party_popularity_increase = 0.01 }
+		change_relative_party_popularity = yes
+		ai_chance = {
+			base = 10
+			modifier = { add = 20 EST_ai_western_path = yes }
+			modifier = { factor = 0.5 has_global_flag = EST_CENTRIST_FOCUS_PATH }
+		}
+	}
+}
+
+# 2024 - Russian border guards remove the Narva River buoys
+country_event = {
+	id = estonia.212
+	title = estonia.212.t
+	desc = estonia.212.d
+	picture = GFX_generic_soldiers
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		original_tag = EST
+		country_exists = SOV
+		NOT = { is_subject_of = SOV }
+		NOT = { has_war_with = SOV }
+	}
+
+	option = { # Protest only
+		name = estonia.212.a
+		log = "[GetDateText]: [This.GetName]: event estonia.212.a executed"
+		add_political_power = 20
+		add_stability = -0.01
+		ai_chance = {
+			base = 15
+			modifier = { add = 15 has_war = yes }
+			modifier = { factor = 0.25 has_stability < 0.3 }
+		}
+	}
+
+	option = { # Re-lay the buoys
+		name = estonia.212.b
+		log = "[GetDateText]: [This.GetName]: event estonia.212.b executed"
+		random_list = {
+			70 = {
+				add_war_support = 0.03
+				add_stability = 0.01
+			}
+			30 = {
+				add_stability = -0.03
+				add_opinion_modifier = { target = SOV modifier = diplomatic_insults }
+				reverse_add_opinion_modifier = { target = SOV modifier = diplomatic_insults }
+			}
+		}
+		ai_chance = {
+			base = 10
+			modifier = { add = 10 has_opinion = { target = SOV value < -75 } }
+			modifier = { factor = 0.5 has_idea = NATO_member }
+			modifier = { factor = 0.25 has_stability < 0.3 }
+			modifier = { factor = 0.25 has_war = yes }
+		}
+	}
+
+	option = { # Call in our allies
+		name = estonia.212.c
+		log = "[GetDateText]: [This.GetName]: event estonia.212.c executed"
+		trigger = { has_idea = NATO_member }
+		add_political_power = -25
+		add_stability = 0.01
+		hidden_effect = {
+			for_each_scope_loop = {
+				array = global.nato_members
+				if = {
+					limit = { NOT = { tag = ROOT } }
+					add_opinion_modifier = { target = ROOT modifier = EST_nato_solidarity }
+				}
+			}
+		}
+		custom_effect_tooltip = EST_nato_opinion_up_tt
+		ai_chance = {
+			base = 25
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+}
+
+# 2024 - The Estlink 2 cable fails and the Eagle S is seized
+country_event = {
+	id = estonia.213
+	title = estonia.213.t
+	desc = estonia.213.d
+	picture = GFX_powerplant
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		original_tag = EST
+		country_exists = FIN
+		NOT = { is_subject_of = SOV }
+	}
+
+	option = { # Join the patrols
+		name = estonia.213.a
+		log = "[GetDateText]: [This.GetName]: event estonia.213.a executed"
+		set_temp_variable = { treasury_change = -0.1 }
+		modify_treasury_effect = yes
+		add_opinion_modifier = { target = FIN modifier = EST_baltic_patrols }
+		if = {
+			limit = { has_completed_focus = EST_estlink_interconnectors }
+			add_timed_idea = { idea = EST_estlink_outage days = 60 }
+		}
+		else = {
+			add_timed_idea = { idea = EST_estlink_outage days = 120 }
+		}
+		ai_chance = {
+			base = 20
+			modifier = { add = 10 has_opinion = { target = FIN value > 50 } }
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
+	}
+
+	option = { # Leave it to the Finnish investigation
+		name = estonia.213.b
+		log = "[GetDateText]: [This.GetName]: event estonia.213.b executed"
+		add_political_power = 25
+		if = {
+			limit = { has_completed_focus = EST_estlink_interconnectors }
+			add_timed_idea = { idea = EST_estlink_outage days = 60 }
+		}
+		else = {
+			add_timed_idea = { idea = EST_estlink_outage days = 120 }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { add = 10 has_war = yes }
+		}
+	}
+}
+
+# 2025 - The Baltic grid leaves BRELL
+country_event = {
+	id = estonia.214
+	title = estonia.214.t
+	desc = estonia.214.d
+	picture = GFX_generic_offshore_wind_farm
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		original_tag = EST
+		country_exists = LAT
+		country_exists = LIT
+		NOT = { is_subject_of = SOV }
+		NOT = { has_completed_focus = EST_baltic_grid_synchronisation }
+		NOT = { has_war_with = LAT }
+		NOT = { has_war_with = LIT }
+		NOT = { has_opinion = { target = LAT value < -50 } }
+		NOT = { has_opinion = { target = LIT value < -50 } }
+	}
+
+	option = { # Synchronise with the continental grid
+		name = estonia.214.a
+		log = "[GetDateText]: [This.GetName]: event estonia.214.a executed"
+		set_temp_variable = { treasury_change = -0.3 }
+		modify_treasury_effect = yes
+		add_ideas = EST_continental_grid_sync
+		add_opinion_modifier = { target = LAT modifier = EST_baltic_solidarity }
+		add_opinion_modifier = { target = LIT modifier = EST_baltic_solidarity }
+		ai_chance = {
+			base = 30
+			modifier = { factor = 2 EST_ai_western_path = yes }
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
+	}
+
+	option = { # Postpone the switch
+		name = estonia.214.b
+		log = "[GetDateText]: [This.GetName]: event estonia.214.b executed"
+		set_temp_variable = { treasury_change = 0.2 }
+		modify_treasury_effect = yes
+		add_stability = -0.02
+		ai_chance = {
+			base = 5
+			modifier = { add = 10 ai_has_high_deficit = yes }
+			modifier = { factor = 0.25 has_stability < 0.3 }
+		}
+	}
+}
+
+# 2025 - Third-country nationals lose the local vote
+country_event = {
+	id = estonia.215
+	title = estonia.215.t
+	desc = estonia.215.d
+	picture = GFX_election_day
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		original_tag = EST
+		NOT = { is_subject_of = SOV }
+	}
+
+	option = { # Pass the amendment
+		name = estonia.215.a
+		log = "[GetDateText]: [This.GetName]: event estonia.215.a executed"
+		add_stability = 0.03
+		set_temp_variable = { party_index = 21 }
+		set_temp_variable = { party_popularity_increase = 0.01 }
+		change_relative_party_popularity = yes
+		set_temp_variable = { EST_integration_change = -6 }
+		EST_change_russophone_integration = yes
+		ai_chance = {
+			base = 25
+			modifier = { add = 15 check_variable = { EST_russophone_integration < 35 } }
+			modifier = { factor = 0.5 check_variable = { EST_russophone_integration > 65 } }
+			modifier = { factor = 0.5 western_liberals_are_in_power = yes }
+		}
+	}
+
+	option = { # Reject the amendment
+		name = estonia.215.b
+		log = "[GetDateText]: [This.GetName]: event estonia.215.b executed"
+		set_temp_variable = { party_index = 1 }
+		set_temp_variable = { party_popularity_increase = -0.02 }
+		change_relative_party_popularity = yes
+		set_temp_variable = { party_index = 21 }
+		set_temp_variable = { party_popularity_increase = -0.02 }
+		change_relative_party_popularity = yes
+		add_stability = -0.01
+		set_temp_variable = { EST_integration_change = 3 }
+		EST_change_russophone_integration = yes
+		ai_chance = {
+			base = 10
+			modifier = { add = 15 check_variable = { EST_russophone_integration > 65 } }
+			modifier = { add = 10 western_liberals_are_in_power = yes }
+			modifier = { factor = 0.25 has_stability < 0.3 }
+		}
+	}
+}
+
+# 2025 - Russian jets violate Estonian airspace
+country_event = {
+	id = estonia.216
+	title = estonia.216.t
+	desc = estonia.216.d
+	picture = GFX_fighter_jet
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		original_tag = EST
+		has_idea = NATO_member
+		country_exists = SOV
+		NOT = { is_subject_of = SOV }
+	}
+
+	option = { # Request Article 4 consultations
+		name = estonia.216.a
+		log = "[GetDateText]: [This.GetName]: event estonia.216.a executed"
+		add_war_support = 0.03
+		add_tech_bonus = {
+			name = estonia.216.t
+			bonus = 0.15
+			uses = 1
+			category = CAT_surface_to_air_missiles
+		}
+		hidden_effect = {
+			for_each_scope_loop = {
+				array = global.nato_members
+				if = {
+					limit = { NOT = { tag = ROOT } }
+					add_opinion_modifier = { target = ROOT modifier = EST_nato_solidarity }
+				}
+			}
+		}
+		custom_effect_tooltip = EST_nato_opinion_up_tt
+		ai_chance = {
+			base = 30
+			modifier = { add = 15 has_opinion = { target = SOV value < -75 } }
+		}
+	}
+
+	option = { # Send a diplomatic protest
+		name = estonia.216.b
+		log = "[GetDateText]: [This.GetName]: event estonia.216.b executed"
+		add_political_power = 20
+		add_stability = -0.01
+		ai_chance = {
+			base = 10
+			modifier = { add = 10 has_war = yes }
+			modifier = { factor = 0.25 has_stability < 0.3 }
+		}
 	}
 }

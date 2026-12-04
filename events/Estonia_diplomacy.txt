@@ -1,0 +1,203 @@
+add_namespace = estonia_diplomacy
+
+# Russia receives the border treaty without the Tartu preamble
+country_event = {
+	id = estonia_diplomacy.1
+	title = estonia_diplomacy.1.t
+	desc = estonia_diplomacy.1.d
+	picture = GFX_message_signing
+	is_triggered_only = yes
+
+	option = {
+		name = estonia_diplomacy.1.a
+		log = "[GetDateText]: [This.GetName]: estonia_diplomacy.1.a executed"
+		custom_effect_tooltip = TT_IF_WE_ACCEPT
+		add_opinion_modifier = { target = FROM modifier = medium_increase }
+		FROM = {
+			add_ideas = EST_border_settled
+			country_event = { id = estonia_diplomacy.2 days = 1 }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { add = 10 has_opinion = { target = FROM value > 0 } }
+			modifier = { factor = 0.25 has_opinion = { target = FROM value < -25 } }
+			modifier = { factor = 0.5 FROM = { has_idea = NATO_member } }
+			modifier = { factor = 0 has_war_with = FROM }
+		}
+	}
+
+	option = {
+		name = estonia_diplomacy.1.b
+		log = "[GetDateText]: [This.GetName]: estonia_diplomacy.1.b executed"
+		custom_effect_tooltip = TT_IF_WE_DECLINE
+		FROM = { country_event = { id = estonia_diplomacy.3 days = 1 } }
+		ai_chance = {
+			base = 10
+			modifier = { add = 10 has_opinion = { target = FROM value < -25 } }
+			modifier = { add = 5 FROM = { has_idea = NATO_member } }
+			modifier = { factor = 0.5 has_opinion = { target = FROM value > 25 } }
+		}
+	}
+}
+
+country_event = {
+	id = estonia_diplomacy.2
+	title = estonia_diplomacy.2.t
+	desc = estonia_diplomacy.2.d
+	picture = GFX_handshake_black
+	is_triggered_only = yes
+
+	option = {
+		name = estonia_diplomacy.2.a
+		effect_tooltip = { add_ideas = EST_border_settled }
+	}
+}
+
+country_event = {
+	id = estonia_diplomacy.3
+	title = estonia_diplomacy.3.t
+	desc = estonia_diplomacy.3.d
+	picture = GFX_message_signing
+	is_triggered_only = yes
+
+	option = {
+		name = estonia_diplomacy.3.a
+		log = "[GetDateText]: [This.GetName]: estonia_diplomacy.3.a executed"
+		set_temp_variable = { party_index = 1 }
+		set_temp_variable = { party_popularity_increase = 0.02 }
+		change_relative_party_popularity = yes
+	}
+}
+
+# Finland is asked to co-fund a Tallinn-Helsinki tunnel study
+country_event = {
+	id = estonia_diplomacy.4
+	title = estonia_diplomacy.4.t
+	desc = estonia_diplomacy.4.d
+	picture = GFX_handshake_black
+	is_triggered_only = yes
+
+	option = {
+		name = estonia_diplomacy.4.a
+		log = "[GetDateText]: [This.GetName]: estonia_diplomacy.4.a executed"
+		custom_effect_tooltip = TT_IF_WE_ACCEPT
+		set_temp_variable = { treasury_change = -0.25 }
+		modify_treasury_effect = yes
+		add_opinion_modifier = { target = FROM modifier = small_increase }
+		FROM = { country_event = { id = estonia_diplomacy.5 days = 1 } }
+		ai_chance = {
+			base = 10
+			modifier = { add = 10 has_opinion = { target = FROM value > 25 } }
+			modifier = { factor = 0.5 has_war = yes }
+			modifier = { factor = 0.25 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = estonia_diplomacy.4.b
+		log = "[GetDateText]: [This.GetName]: estonia_diplomacy.4.b executed"
+		custom_effect_tooltip = TT_IF_WE_DECLINE
+		FROM = { country_event = { id = estonia_diplomacy.6 days = 1 } }
+		ai_chance = {
+			base = 5
+			modifier = { add = 10 has_opinion = { target = FROM value < 0 } }
+		}
+	}
+}
+
+country_event = {
+	id = estonia_diplomacy.5
+	title = estonia_diplomacy.5.t
+	desc = estonia_diplomacy.5.d
+	picture = GFX_handshake_black
+	is_triggered_only = yes
+
+	option = {
+		name = estonia_diplomacy.5.a
+		log = "[GetDateText]: [This.GetName]: estonia_diplomacy.5.a executed"
+		set_temp_variable = { treasury_change = -0.5 }
+		modify_treasury_effect = yes
+		add_tech_bonus = {
+			name = EST_tallinn_helsinki_tunnel
+			bonus = 1
+			uses = 1
+			category = CAT_construction
+		}
+	}
+}
+
+country_event = {
+	id = estonia_diplomacy.6
+	title = estonia_diplomacy.6.t
+	desc = estonia_diplomacy.6.d
+	picture = GFX_message_signing
+	is_triggered_only = yes
+
+	option = {
+		name = estonia_diplomacy.6.a
+	}
+}
+
+# Luxembourg is asked to host an Estonian data embassy
+country_event = {
+	id = estonia_diplomacy.7
+	title = estonia_diplomacy.7.t
+	desc = estonia_diplomacy.7.d
+	picture = GFX_message_signing
+	is_triggered_only = yes
+
+	option = {
+		name = estonia_diplomacy.7.a
+		log = "[GetDateText]: [This.GetName]: estonia_diplomacy.7.a executed"
+		custom_effect_tooltip = TT_IF_WE_ACCEPT
+		add_opinion_modifier = { target = FROM modifier = small_increase }
+		FROM = {
+			add_ideas = EST_data_embassy_idea
+			country_event = { id = estonia_diplomacy.8 days = 1 }
+		}
+		ai_chance = {
+			base = 15
+			modifier = { factor = 0.25 has_opinion = { target = FROM value < -25 } }
+			modifier = { factor = 0 has_war_with = FROM }
+		}
+	}
+
+	option = {
+		name = estonia_diplomacy.7.b
+		log = "[GetDateText]: [This.GetName]: estonia_diplomacy.7.b executed"
+		custom_effect_tooltip = TT_IF_WE_DECLINE
+		FROM = { country_event = { id = estonia_diplomacy.9 days = 1 } }
+		ai_chance = {
+			base = 2
+			modifier = { add = 10 has_opinion = { target = FROM value < -25 } }
+		}
+	}
+}
+
+country_event = {
+	id = estonia_diplomacy.8
+	title = estonia_diplomacy.8.t
+	desc = estonia_diplomacy.8.d
+	picture = GFX_handshake_black
+	is_triggered_only = yes
+
+	option = {
+		name = estonia_diplomacy.8.a
+		effect_tooltip = { add_ideas = EST_data_embassy_idea }
+	}
+}
+
+country_event = {
+	id = estonia_diplomacy.9
+	title = estonia_diplomacy.9.t
+	desc = estonia_diplomacy.9.d
+	picture = GFX_message_signing
+	is_triggered_only = yes
+
+	option = {
+		name = estonia_diplomacy.9.a
+		log = "[GetDateText]: [This.GetName]: estonia_diplomacy.9.a executed"
+		add_political_power = 50
+	}
+}
