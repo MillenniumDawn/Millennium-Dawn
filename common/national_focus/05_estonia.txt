@@ -4297,12 +4297,7 @@ focus_tree = {
 
 		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_INTERNAL_FACTION }
 
-		available = {
-			OR = {
-				has_government = communism
-				has_government = neutrality
-			}
-		}
+		available = { EST_centre_party_governs = yes }
 
 		completion_reward = {
 			log = "[GetDateText]: [This.GetTag]: focus EST_kolvart_tallinn executed"
@@ -4365,12 +4360,7 @@ focus_tree = {
 
 		search_filters = { FOCUS_FILTER_STABILITY FOCUS_FILTER_POLITICAL }
 
-		available = {
-			OR = {
-				has_government = communism
-				has_government = neutrality
-			}
-		}
+		available = { EST_centre_party_governs = yes }
 
 		completion_reward = {
 			log = "[GetDateText]: [This.GetTag]: focus EST_free_public_transport executed"
@@ -4401,12 +4391,7 @@ focus_tree = {
 
 		search_filters = { FOCUS_FILTER_STABILITY FOCUS_FILTER_SECTARIANISM }
 
-		available = {
-			OR = {
-				has_government = communism
-				has_government = neutrality
-			}
-		}
+		available = { EST_centre_party_governs = yes }
 
 		completion_reward = {
 			log = "[GetDateText]: [This.GetTag]: focus EST_russian_school_guarantees executed"
@@ -4443,10 +4428,7 @@ focus_tree = {
 		available = {
 			country_exists = SOV
 			NOT = { has_war_with = SOV }
-			OR = {
-				has_government = communism
-				has_government = neutrality
-			}
+			EST_centre_party_governs = yes
 		}
 
 		completion_reward = {
@@ -8354,6 +8336,8 @@ focus_tree = {
 
 		search_filters = { FOCUS_FILTER_ECONOMY FOCUS_FILTER_FOREIGN_INVESTMENTS }
 
+		available = { date < 2008.10.1 }
+
 		completion_reward = {
 			log = "[GetDateText]: [This.GetTag]: focus EST_swedish_credit_boom executed"
 			add_timed_idea = { idea = EST_credit_boom days = 1095 }
@@ -8418,7 +8402,10 @@ focus_tree = {
 			add_timed_idea = { idea = EST_prudent_lending_idea days = 1095 }
 			set_temp_variable = { temp_opinion = -5 }
 			change_international_bankers_opinion = yes
-			custom_effect_tooltip = EST_prudent_lending_crash_tt
+			if = {
+				limit = { date < 2008.10.1 }
+				custom_effect_tooltip = EST_prudent_lending_crash_tt
+			}
 			newline = yes
 			if = {
 				limit = { has_idea = international_bankers }
@@ -8501,7 +8488,9 @@ focus_tree = {
 				has_idea = recession
 				has_idea = depression
 				has_idea = stagnation
+				has_idea = EST_baltic_bust
 			}
+			NOT = { has_idea = EST_kroon_devaluation_costs }
 		}
 
 		completion_reward = {
@@ -8591,7 +8580,10 @@ focus_tree = {
 
 		cost = 5
 
-		prerequisite = { focus = EST_maastricht_convergence }
+		prerequisite = {
+			focus = EST_maastricht_convergence
+			focus = EST_postpone_the_euro
+		}
 
 		search_filters = { FOCUS_FILTER_ECONOMY FOCUS_FILTER_EUROPEAN_UNION }
 
@@ -8733,14 +8725,7 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [This.GetTag]: focus EST_baltic_grid_synchronisation executed"
 			if = {
-				limit = {
-					country_exists = LAT
-					country_exists = LIT
-					NOT = { has_war_with = LAT }
-					NOT = { has_war_with = LIT }
-					LAT = { NOT = { has_opinion = { target = ROOT value < 0 } } }
-					LIT = { NOT = { has_opinion = { target = ROOT value < 0 } } }
-				}
+				limit = { EST_can_sync_baltic_grid = yes }
 				add_ideas = EST_grid_synchronised
 				if = {
 					limit = { country_exists = SOV }
@@ -8779,6 +8764,10 @@ focus_tree = {
 		available = {
 			owns_state = 105
 			controls_state = 105
+			OR = {
+				has_completed_focus = EST_ida_viru_retraining
+				has_completed_focus = EST_ida_viru_storage_pilot
+			}
 		}
 
 		completion_reward = {
