@@ -668,6 +668,29 @@ on_actions = {
 					divide_variable = { SPR_regulare_cap = SPR_regulare_cap_ratio }
 					round_variable = SPR_regulare_cap
 				}
+
+				set_temp_variable = { enclave_regulares = 2 }
+				if = { limit = { has_completed_focus = SPR_fiel_regular_hasta_morir }
+					set_temp_variable = { enclave_regulares = 3 }
+				}
+				if = { limit = { owns_state = 495 }
+					add_to_variable = { SPR_regulare_cap = enclave_regulares }
+				}
+				if = { limit = { owns_state = 632 }
+					add_to_variable = { SPR_regulare_cap = enclave_regulares }
+				}
+				every_subject_country = {
+					limit = { has_autonomy_state = autonomy_spanish_viceroyalty }
+					add_to_variable = { PREV.SPR_regulare_cap = 1 }
+				}
+				if = {
+					limit = {
+						has_completed_focus = SPR_morocco_first
+						country_exists = MOR
+						NOT = { has_war_with = MOR }
+					}
+					add_to_variable = { SPR_regulare_cap = 2 }
+				}
 			}
 
 			if = { limit = { has_completed_focus = SPR_the_foreign_legion }
@@ -704,6 +727,37 @@ on_actions = {
 	# Custom Monthly Pulses for SPR
 	on_monthly_SPR = {
 		effect = {
+			if = { limit = { nationalist_fascists_are_in_power_or_coalition = yes }
+				if = { limit = { check_variable = { SPR_culture_opinion^1 > 21 } }
+					set_temp_variable = { culture_index = 1 }
+					set_temp_variable = { cultural_opinion = -1 }
+					SPR_modify_cultural_opinion = yes
+				}
+				if = {
+					limit = {
+						check_variable = { SPR_culture_opinion^1 < 25 }
+						owns_state = 88
+						NOT = { has_country_flag = SPR_basque_general_strike }
+					}
+					set_country_flag = SPR_basque_general_strike
+					country_event = { id = spain.598 days = 3 }
+				}
+			}
+
+			if = {
+				limit = {
+					has_completed_focus = SPR_constitutional_monarchy
+					western_autocrats_are_in_power = yes
+					NOT = { has_country_flag = SPR_new_23f }
+					check_variable = { party_pop_array^21 > 0.15 }
+					has_stability < 0.5
+				}
+				random = {
+					chance = 10
+					country_event = { id = spain.600 days = 7 }
+				}
+			}
+
 			# Pulse Check for Yearly Flavor Events
 			if = { limit = { check_variable = { global.month = 1 } }
 

@@ -3376,27 +3376,19 @@ country_event = {
 		name = spain.57.a
 		log = "[GetDateText]: [This.GetName]: spain.57.a executed"
 		set_country_flag = SPR_carlists_chosen
-		set_variable = { Monarchist_leader = 2 } # Skips Bourbon Shit
+		set_variable = { Monarchist_leader = 2 }
 		set_variable = { Western_Autocracy_leader = 2 }
 		ai_chance = {
-			base = 0
-			modifier = {
-				add = 20
-				SPR_ai_historical_path = no
-			}
+			base = 1
+			modifier = { add = 4 has_global_flag = SPR_MONARCHIST_FOCUS_PATH }
+			modifier = { factor = 0 SPR_ai_historical_path = yes }
 		}
 	}
 
 	# The House of Bourbon
 	option = {
 		name = spain.57.b
-		ai_chance = {
-			base = 1
-			modifier = {
-				factor = 0.5
-				SPR_ai_historical_path = no
-			}
-		}
+		ai_chance = { base = 3 }
 	}
 }
 
@@ -4430,7 +4422,7 @@ country_event = {
 	option = {
 		name = spain.78.b
 		log = "[GetDateText]: [This.GetName]: spain.78.b executed"
-		set_temp_variable = { party_index = 22 }
+		set_temp_variable = { party_index = 23 }
 		ban_party_scripted_call = yes
 		set_temp_variable = { party_index = 0 }
 		ban_party_scripted_call = yes
@@ -5279,8 +5271,8 @@ country_event = {
 				}
 			}
 			else = {
-				set_variable = { Monarchist_leader = 2 } # Skips Bourbon Shit
-				set_variable = { Western_Autocracy_leader = 2 }
+				set_variable = { Monarchist_leader = 3 }
+				set_variable = { Western_Autocracy_leader = 3 }
 			}
 		}
 	}
@@ -5679,7 +5671,11 @@ country_event = {
 		name = spain.221.a
 		log = "[GetDateText]: [This.GetName]: spain.221.a executed"
 		add_political_power = -25
+		remove_ideas = SPR_idea_the_eta_1
+		remove_ideas = SPR_idea_the_eta_2
+		remove_ideas = SPR_idea_the_eta_3
 		remove_ideas = SPR_idea_the_eta_4
+		set_country_flag = SPR_eta_ceasefire
 		set_temp_variable = { culture_index = 1 }
 		set_temp_variable = { cultural_opinion = 5 }
 		SPR_modify_cultural_opinion = yes
@@ -6270,6 +6266,7 @@ country_event = {
 	option = {
 		name = spain.238.b
 		log = "[GetDateText]: [This.GetName]: spain.238.b executed"
+		set_country_flag = SPR_catalan_declaration_suppressed
 		set_temp_variable = { party_popularity_increase = 0.02 }
 		set_temp_variable = { temp_outlook_increase = 0.02 }
 		change_relative_party_popularity = yes
@@ -6318,6 +6315,7 @@ country_event = {
 	is_triggered_only = yes
 
 	trigger = {
+		has_country_flag = SPR_catalan_declaration_suppressed
 		original_tag = SPR
 		owns_state = 86
 		NOT = { CAT = { is_subject_of = SPR } }
@@ -6413,6 +6411,7 @@ country_event = {
 	is_triggered_only = yes
 
 	trigger = {
+		has_country_flag = SPR_catalan_declaration_suppressed
 		original_tag = SPR
 		owns_state = 86
 		NOT = { CAT = { is_subject_of = SPR } }
@@ -7740,5 +7739,2348 @@ country_event = {
 			set_elections_48_months = yes
 		}
 		else = { set_leader = yes }
+	}
+}
+
+# Floridablanca Project: invitation to the Commonwealth
+country_event = {
+	id = spain.520
+	title = spain.520.t
+	desc = spain.520.d
+	picture = GFX_politics_talks
+	is_triggered_only = yes
+
+	option = {
+		name = spain.520.a
+		log = "[GetDateText]: [This.GetName]: spain.520.a executed"
+		clr_country_flag = SPR_commonwealth_invite_pending
+		if = {
+			limit = { has_idea = NATO_member }
+			NATO_leave = yes
+		}
+		else_if = {
+			limit = { is_in_faction = yes }
+			leave_faction = yes
+		}
+		FROM = { add_to_faction = ROOT }
+		add_opinion_modifier = { target = FROM modifier = SPR_commonwealth_partner }
+		reverse_add_opinion_modifier = { target = FROM modifier = SPR_commonwealth_partner }
+		hidden_effect = { FROM = { country_event = { id = spain.521 days = 1 } } }
+		ai_chance = {
+			base = 5
+			modifier = { add = 5 has_opinion = { target = FROM value > 25 } }
+			modifier = { add = 10 has_opinion = { target = FROM value > 50 } }
+			modifier = { add = 10 sender_influence_higher_30 = yes }
+			modifier = { add = 5 has_government = democratic }
+			modifier = { add = 5 FROM = { SPR_regions_reconciled = yes } }
+			modifier = { factor = 0.5 is_in_faction = yes }
+			modifier = { factor = 0.25 has_opinion = { target = FROM value < 0 } }
+		}
+	}
+
+	option = {
+		name = spain.520.b
+		log = "[GetDateText]: [This.GetName]: spain.520.b executed"
+		clr_country_flag = SPR_commonwealth_invite_pending
+		set_country_flag = { flag = SPR_commonwealth_declined days = 365 value = 1 }
+		hidden_effect = { FROM = { country_event = { id = spain.522 days = 1 } } }
+		ai_chance = {
+			base = 10
+			modifier = { add = 10 has_opinion = { target = FROM value < -25 } }
+			modifier = { add = 5 has_government = communism }
+			modifier = { factor = 0.5 sender_influence_higher_50 = yes }
+		}
+	}
+}
+
+# Floridablanca Project: our invitation was accepted
+country_event = {
+	id = spain.521
+	title = spain.521.t
+	desc = spain.521.d
+	picture = GFX_political_deal
+	is_triggered_only = yes
+	minor_flavor = yes
+
+	option = { name = spain.521.a }
+}
+
+# Floridablanca Project: our invitation was declined
+country_event = {
+	id = spain.522
+	title = spain.522.t
+	desc = spain.522.d
+	picture = GFX_politics_talks
+	is_triggered_only = yes
+	minor_flavor = yes
+
+	option = { name = spain.522.a }
+}
+
+# Restore the Viceroyalties: Spanish ultimatum
+country_event = {
+	id = spain.523
+	title = spain.523.t
+	desc = spain.523.d
+	picture = GFX_politics_demands
+	is_triggered_only = yes
+
+	option = {
+		name = spain.523.a
+		log = "[GetDateText]: [This.GetName]: spain.523.a executed"
+		clr_country_flag = SPR_ultimatum_pending
+		pass_faction_leadership = yes
+		if = {
+			limit = { is_in_faction = yes }
+			leave_faction = yes
+		}
+		FROM = {
+			puppet = ROOT
+			set_autonomy = { target = ROOT autonomy_state = autonomy_spanish_viceroyalty }
+		}
+		set_country_flag = { flag = SPR_viceroyalty_established days = 730 value = 1 }
+		SPR_establish_viceroyalty = yes
+		if = {
+			limit = {
+				FROM = { has_faction_template = faction_template_spanish_commonwealth }
+				NOT = { is_in_faction_with = FROM }
+			}
+			FROM = { add_to_faction = ROOT }
+		}
+		hidden_effect = { FROM = { country_event = { id = spain.524 days = 1 } } }
+		ai_chance = {
+			base = 1
+			modifier = { add = 10 strength_ratio = { tag = FROM ratio < 0.25 } }
+			modifier = { add = 5 has_opinion = { target = FROM value > 25 } }
+			modifier = { factor = 0.25 has_opinion = { target = FROM value < -50 } }
+		}
+	}
+
+	option = {
+		name = spain.523.b
+		log = "[GetDateText]: [This.GetName]: spain.523.b executed"
+		clr_country_flag = SPR_ultimatum_pending
+		add_war_support = 0.05
+		hidden_effect = { FROM = { country_event = { id = spain.525 days = 1 } } }
+		ai_chance = {
+			base = 5
+			modifier = { add = 5 has_war_support > 0.5 }
+			modifier = { factor = 0.5 strength_ratio = { tag = FROM ratio < 0.25 } }
+		}
+	}
+}
+
+# Restore the Viceroyalties: the ultimatum was accepted
+country_event = {
+	id = spain.524
+	title = spain.524.t
+	desc = spain.524.d
+	picture = GFX_political_deal
+	is_triggered_only = yes
+	minor_flavor = yes
+
+	option = { name = spain.524.a }
+}
+
+# Restore the Viceroyalties: the ultimatum was rejected
+country_event = {
+	id = spain.525
+	title = spain.525.t
+	desc = spain.525.d
+	picture = GFX_politics_demands
+	is_triggered_only = yes
+
+	option = {
+		name = spain.525.a
+		log = "[GetDateText]: [This.GetName]: spain.525.a executed"
+		if = {
+			limit = { FROM = { exists = yes } }
+			create_wargoal = { type = puppet_wargoal_focus target = FROM }
+		}
+		ai_chance = {
+			base = 5
+			modifier = { add = 5 nationalist_monarchists_are_in_power = yes }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_war = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = spain.525.b
+		ai_chance = {
+			base = 1
+			modifier = { add = 5 western_autocrats_are_in_power = yes }
+		}
+	}
+}
+
+# Carlists: a Carlist king takes the throne
+country_event = {
+	id = spain.530
+	title = spain.530.t
+	desc = spain.530.d
+	picture = GFX_spain_throne
+	is_triggered_only = yes
+
+	option = {
+		name = spain.530.a
+		log = "[GetDateText]: [This.GetName]: spain.530.a executed"
+		set_temp_variable = { party_index = 23 }
+		set_temp_variable = { party_popularity_increase = 0.05 }
+		set_temp_variable = { temp_outlook_increase = 0.05 }
+		change_relative_party_popularity = yes
+		add_war_support = 0.03
+		set_temp_variable = { culture_index = 1 }
+		set_temp_variable = { cultural_opinion = 5 }
+		SPR_modify_cultural_opinion = yes
+		hidden_effect = { country_event = { id = spain.531 days = 30 } }
+		ai_chance = {
+			base = 1
+			modifier = { add = 9 has_global_flag = SPR_MONARCHIST_FOCUS_PATH }
+		}
+	}
+
+	option = {
+		name = spain.530.b
+		log = "[GetDateText]: [This.GetName]: spain.530.b executed"
+		set_temp_variable = { party_index = 0 }
+		set_temp_variable = { party_popularity_increase = 0.05 }
+		set_temp_variable = { temp_outlook_increase = 0.05 }
+		change_relative_party_popularity = yes
+		add_stability = 0.03
+		set_temp_variable = { culture_index = 0 }
+		set_temp_variable = { cultural_opinion = 5 }
+		SPR_modify_cultural_opinion = yes
+		hidden_effect = { country_event = { id = spain.531 days = 30 } }
+		ai_chance = { base = 3 }
+	}
+}
+
+# Carlists: the Bourbon loyalists
+country_event = {
+	id = spain.531
+	title = spain.531.t
+	desc = spain.531.d
+	picture = GFX_politics_protest
+	is_triggered_only = yes
+
+	option = {
+		name = spain.531.a
+		log = "[GetDateText]: [This.GetName]: spain.531.a executed"
+		add_political_power = -50
+		add_stability = 0.03
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = spain.531.b
+		log = "[GetDateText]: [This.GetName]: spain.531.b executed"
+		add_stability = -0.05
+		set_temp_variable = { party_index = 23 }
+		set_temp_variable = { party_popularity_increase = 0.03 }
+		set_temp_variable = { temp_outlook_increase = 0.03 }
+		change_relative_party_popularity = yes
+		ai_chance = {
+			base = 2
+			modifier = { add = 5 has_global_flag = SPR_MONARCHIST_FOCUS_PATH }
+			modifier = { factor = 0 has_stability < 0.35 }
+		}
+	}
+}
+
+# Portugal: Spain courts the House of Braganza
+country_event = {
+	id = spain.540
+	title = spain.540.t
+	desc = spain.540.d
+	picture = GFX_politics_talks
+	is_triggered_only = yes
+
+	option = {
+		name = spain.540.a
+		log = "[GetDateText]: [This.GetName]: spain.540.a executed"
+		FROM = { set_country_flag = SPR_braganza_ties }
+		add_opinion_modifier = { target = FROM modifier = SPR_iberian_crowns }
+		reverse_add_opinion_modifier = { target = FROM modifier = SPR_iberian_crowns }
+		hidden_effect = { FROM = { country_event = { id = spain.541 days = 1 } } }
+		ai_chance = {
+			base = 5
+			modifier = { add = 10 has_opinion = { target = FROM value > 25 } }
+			modifier = { add = 5 check_variable = { party_pop_array^23 > 0.1 } }
+			modifier = { factor = 0.25 has_opinion = { target = FROM value < 0 } }
+		}
+	}
+
+	option = {
+		name = spain.540.b
+		log = "[GetDateText]: [This.GetName]: spain.540.b executed"
+		FROM = { set_country_flag = { flag = SPR_braganza_rebuffed days = 365 value = 1 } }
+		hidden_effect = { FROM = { country_event = { id = spain.541 days = 1 } } }
+		ai_chance = {
+			base = 5
+			modifier = { add = 5 has_government = communism }
+			modifier = { add = 5 has_opinion = { target = FROM value < -25 } }
+		}
+	}
+}
+
+# Portugal: answer on the Braganza overture
+country_event = {
+	id = spain.541
+	title = spain.541.t
+	desc = {
+		text = spain.541.d_accepted
+		trigger = { has_country_flag = SPR_braganza_ties }
+	}
+	desc = {
+		text = spain.541.d_rebuffed
+		trigger = { NOT = { has_country_flag = SPR_braganza_ties } }
+	}
+	picture = GFX_politics_talks
+	is_triggered_only = yes
+	minor_flavor = yes
+
+	option = { name = spain.541.a }
+}
+
+# Portugal: the monarchist cause surges
+country_event = {
+	id = spain.543
+	title = spain.543.t
+	desc = spain.543.d
+	picture = GFX_politics_speak
+	is_triggered_only = yes
+
+	option = {
+		name = spain.543.a
+		log = "[GetDateText]: [This.GetName]: spain.543.a executed"
+		add_stability = -0.05
+		set_temp_variable = { rul_party_temp = 23 }
+		set_temp_variable = { disable_elections = 0 }
+		change_ruling_party_effect = yes
+		hidden_effect = { FROM = { country_event = { id = spain.544 days = 1 } } }
+		ai_chance = {
+			base = 2
+			modifier = { add = 5 check_variable = { party_pop_array^23 > 0.4 } }
+			modifier = { add = 3 has_opinion = { target = FROM value > 50 } }
+			modifier = { factor = 0 has_stability < 0.3 }
+		}
+	}
+
+	option = {
+		name = spain.543.b
+		log = "[GetDateText]: [This.GetName]: spain.543.b executed"
+		add_stability = 0.02
+		set_temp_variable = { party_index = 23 }
+		set_temp_variable = { party_popularity_increase = -0.10 }
+		set_temp_variable = { temp_outlook_increase = -0.05 }
+		change_relative_party_popularity = yes
+		hidden_effect = { FROM = { country_event = { id = spain.544 days = 1 } } }
+		ai_chance = { base = 5 }
+	}
+}
+
+# Portugal: result of the restoration crisis
+country_event = {
+	id = spain.544
+	title = spain.544.t
+	desc = {
+		text = spain.544.d_restored
+		trigger = { FROM = { nationalist_monarchists_are_in_power = yes } }
+	}
+	desc = {
+		text = spain.544.d_republic
+		trigger = { FROM = { nationalist_monarchists_are_in_power = no } }
+	}
+	picture = GFX_politics_speak
+	is_triggered_only = yes
+	minor_flavor = yes
+
+	option = { name = spain.544.a }
+}
+
+# Portugal: a Bourbon-Braganza marriage
+country_event = {
+	id = spain.545
+	title = spain.545.t
+	desc = spain.545.d
+	picture = GFX_political_deal
+	is_triggered_only = yes
+
+	option = {
+		name = spain.545.a
+		log = "[GetDateText]: [This.GetName]: spain.545.a executed"
+		FROM = { set_country_flag = SPR_iberian_royal_marriage }
+		add_opinion_modifier = { target = FROM modifier = SPR_bourbon_braganza_marriage }
+		reverse_add_opinion_modifier = { target = FROM modifier = SPR_bourbon_braganza_marriage }
+		add_stability = 0.03
+		hidden_effect = { FROM = { country_event = { id = spain.546 days = 1 } } }
+		ai_chance = {
+			base = 10
+			modifier = { add = 10 has_opinion = { target = FROM value > 50 } }
+			modifier = { factor = 0.25 has_opinion = { target = FROM value < 0 } }
+		}
+	}
+
+	option = {
+		name = spain.545.b
+		log = "[GetDateText]: [This.GetName]: spain.545.b executed"
+		hidden_effect = { FROM = { country_event = { id = spain.546 days = 1 } } }
+		ai_chance = {
+			base = 3
+			modifier = { add = 5 has_opinion = { target = FROM value < 0 } }
+		}
+	}
+}
+
+# Portugal: answer on the royal marriage
+country_event = {
+	id = spain.546
+	title = spain.546.t
+	desc = {
+		text = spain.546.d_accepted
+		trigger = { has_country_flag = SPR_iberian_royal_marriage }
+	}
+	desc = {
+		text = spain.546.d_declined
+		trigger = { NOT = { has_country_flag = SPR_iberian_royal_marriage } }
+	}
+	picture = GFX_political_deal
+	is_triggered_only = yes
+	minor_flavor = yes
+
+	option = { name = spain.546.a }
+}
+
+# Portugal: proposal of an Iberian dual monarchy
+country_event = {
+	id = spain.547
+	title = spain.547.t
+	desc = spain.547.d
+	picture = GFX_political_deal
+	is_triggered_only = yes
+
+	option = {
+		name = spain.547.a
+		log = "[GetDateText]: [This.GetName]: spain.547.a executed"
+		pass_faction_leadership = yes
+		if = {
+			limit = {
+				has_idea = NATO_member
+				FROM = { NOT = { has_idea = NATO_member } }
+			}
+			NATO_leave = yes
+		}
+		else_if = {
+			limit = {
+				is_in_faction = yes
+				NOT = { is_in_faction_with = FROM }
+			}
+			leave_faction = yes
+		}
+		FROM = {
+			puppet = ROOT
+			set_autonomy = { target = ROOT autonomy_state = autonomy_iberian_dual_monarchy }
+		}
+		hidden_effect = { FROM = { country_event = { id = spain.548 days = 1 } } }
+		ai_chance = {
+			base = 1
+			modifier = { add = 5 has_opinion = { target = FROM value > 75 } }
+			modifier = { add = 3 check_variable = { party_pop_array^23 > 0.5 } }
+		}
+	}
+
+	option = {
+		name = spain.547.b
+		log = "[GetDateText]: [This.GetName]: spain.547.b executed"
+		add_opinion_modifier = { target = FROM modifier = SPR_dual_monarchy_refused }
+		hidden_effect = { FROM = { country_event = { id = spain.548 days = 1 } } }
+		ai_chance = { base = 5 }
+	}
+}
+
+# Portugal: answer on the dual monarchy
+country_event = {
+	id = spain.548
+	title = spain.548.t
+	desc = {
+		text = spain.548.d_accepted
+		trigger = { FROM = { is_subject_of = ROOT } }
+	}
+	desc = {
+		text = spain.548.d_declined
+		trigger = { FROM = { NOT = { is_subject_of = ROOT } } }
+	}
+	picture = GFX_political_deal
+	is_triggered_only = yes
+	minor_flavor = yes
+
+	option = { name = spain.548.a }
+}
+
+# Immigration: the 2005 regularisation
+country_event = {
+	id = spain.550
+	title = spain.550.t
+	desc = spain.550.d
+	picture = GFX_politics_talks
+	is_triggered_only = yes
+
+	option = {
+		name = spain.550.a
+		log = "[GetDateText]: [This.GetName]: spain.550.a executed"
+		add_stability = -0.02
+		add_manpower = 20000
+		set_temp_variable = { temp_productivity_change = 0.01 }
+		flat_productivity_change_effect = yes
+		set_temp_variable = { party_index = 20 }
+		set_temp_variable = { party_popularity_increase = 0.02 }
+		set_temp_variable = { temp_outlook_increase = 0.02 }
+		change_relative_party_popularity = yes
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0 SPR_ai_nationalist_stance = yes }
+		}
+	}
+
+	option = {
+		name = spain.550.b
+		log = "[GetDateText]: [This.GetName]: spain.550.b executed"
+		add_stability = 0.01
+		add_political_power = 25
+		ai_chance = {
+			base = 2
+			modifier = { add = 10 SPR_ai_nationalist_stance = yes }
+		}
+	}
+}
+
+# Immigration: the 2006 cayuco crisis in the Canary Islands
+country_event = {
+	id = spain.551
+	title = spain.551.t
+	desc = spain.551.d
+	picture = GFX_migrants_caught
+	is_triggered_only = yes
+
+	trigger = {
+		owns_state = 95
+	}
+
+	option = {
+		name = spain.551.a
+		log = "[GetDateText]: [This.GetName]: spain.551.a executed"
+		set_temp_variable = { culture_index = 4 }
+		set_temp_variable = { cultural_opinion = 5 }
+		SPR_modify_cultural_opinion = yes
+		add_political_power = -25
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = spain.551.b
+		log = "[GetDateText]: [This.GetName]: spain.551.b executed"
+		set_temp_variable = { treasury_change = -1 }
+		modify_treasury_effect = yes
+		set_temp_variable = { culture_index = 4 }
+		set_temp_variable = { cultural_opinion = 8 }
+		SPR_modify_cultural_opinion = yes
+		ai_chance = {
+			base = 3
+			modifier = { add = 5 check_variable = { SPR_culture_opinion^4 < 40 } }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = spain.551.c
+		log = "[GetDateText]: [This.GetName]: spain.551.c executed"
+		set_temp_variable = { culture_index = 4 }
+		set_temp_variable = { cultural_opinion = -5 }
+		SPR_modify_cultural_opinion = yes
+		ai_chance = {
+			base = 1
+			modifier = { factor = 0 check_variable = { SPR_culture_opinion^4 < 40 } }
+		}
+	}
+}
+
+# Roma: the National Roma Integration Strategy
+country_event = {
+	id = spain.552
+	title = spain.552.t
+	desc = spain.552.d
+	picture = GFX_politics_speak
+	is_triggered_only = yes
+
+	trigger = {
+		has_idea = EU_member
+	}
+
+	option = {
+		name = spain.552.a
+		log = "[GetDateText]: [This.GetName]: spain.552.a executed"
+		set_temp_variable = { treasury_change = -0.5 }
+		modify_treasury_effect = yes
+		add_stability = 0.02
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = spain.552.b
+		log = "[GetDateText]: [This.GetName]: spain.552.b executed"
+		add_political_power = 15
+		ai_chance = { base = 2 }
+	}
+}
+
+# Immigration: the Aquarius docks in Valencia
+country_event = {
+	id = spain.553
+	title = spain.553.t
+	desc = spain.553.d
+	picture = GFX_european_migrant_crisis
+	is_triggered_only = yes
+
+	trigger = {
+		has_idea = EU_member
+		country_exists = ITA
+	}
+
+	option = {
+		name = spain.553.a
+		log = "[GetDateText]: [This.GetName]: spain.553.a executed"
+		set_temp_variable = { modify_europeanism = 0.02 }
+		europeanism_change = yes
+		set_temp_variable = { party_index = 20 }
+		set_temp_variable = { party_popularity_increase = 0.02 }
+		set_temp_variable = { temp_outlook_increase = 0.02 }
+		change_relative_party_popularity = yes
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0 SPR_ai_nationalist_stance = yes }
+		}
+	}
+
+	option = {
+		name = spain.553.b
+		log = "[GetDateText]: [This.GetName]: spain.553.b executed"
+		set_temp_variable = { modify_europeanism = -0.02 }
+		europeanism_change = yes
+		add_stability = 0.01
+		ai_chance = {
+			base = 2
+			modifier = { add = 10 SPR_ai_nationalist_stance = yes }
+		}
+	}
+}
+
+# Ceuta: the May 2021 border crisis
+country_event = {
+	id = spain.554
+	title = spain.554.t
+	desc = spain.554.d
+	picture = GFX_spain_ceuta_melilla
+	is_triggered_only = yes
+
+	trigger = {
+		owns_state = 495
+		country_exists = MOR
+		MOR = { owns_state = 373 }
+		NOT = { has_war_with = MOR }
+		NOT = { MOR = { is_subject_of = SPR } }
+		NOT = { is_in_faction_with = MOR }
+	}
+
+	option = {
+		name = spain.554.a
+		log = "[GetDateText]: [This.GetName]: spain.554.a executed"
+		add_war_support = 0.03
+		if = {
+			limit = { country_exists = MOR }
+			MOR = { add_opinion_modifier = { target = ROOT modifier = SPR_ceuta_deployment } }
+		}
+		ai_chance = {
+			base = 3
+			modifier = { add = 5 SPR_ai_nationalist_stance = yes }
+		}
+	}
+
+	option = {
+		name = spain.554.b
+		log = "[GetDateText]: [This.GetName]: spain.554.b executed"
+		add_political_power = -30
+		if = {
+			limit = { country_exists = MOR }
+			MOR = { add_opinion_modifier = { target = ROOT modifier = SPR_diplomatic_overture } }
+		}
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0 SPR_ai_nationalist_stance = yes }
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = spain.554.c
+		log = "[GetDateText]: [This.GetName]: spain.554.c executed"
+		trigger = { has_completed_focus = SPR_the_regulares }
+		add_war_support = 0.02
+		add_stability = 0.02
+		if = {
+			limit = { country_exists = MOR }
+			MOR = { add_opinion_modifier = { target = ROOT modifier = SPR_diplomatic_snub } }
+		}
+		ai_chance = {
+			base = 5
+			modifier = { add = 3 SPR_ai_nationalist_stance = yes }
+		}
+	}
+}
+
+# Perejil Island crisis, July 2002
+country_event = {
+	id = spain.560
+	title = spain.560.t
+	desc = spain.560.d
+	picture = GFX_spain_ceuta_melilla
+	is_triggered_only = yes
+
+	trigger = {
+		owns_state = 495
+		NOT = { MOR = { is_subject_of = SPR } }
+		NOT = { is_in_faction_with = MOR }
+		country_exists = MOR
+		has_war = no
+		NOT = { has_war_with = MOR }
+	}
+
+	option = {
+		name = spain.560.a
+		log = "[GetDateText]: [This.GetName]: spain.560.a executed"
+		add_war_support = 0.03
+		army_experience = 10
+		navy_experience = 10
+		MOR = { add_opinion_modifier = { target = ROOT modifier = SPR_perejil_crisis } }
+		ai_chance = { base = 5 }
+	}
+
+	option = {
+		name = spain.560.b
+		log = "[GetDateText]: [This.GetName]: spain.560.b executed"
+		add_political_power = -25
+		add_war_support = -0.02
+		ai_chance = {
+			base = 2
+			modifier = { factor = 0 SPR_ai_nationalist_stance = yes }
+		}
+	}
+}
+
+# Withdrawal from Iraq, April 2004
+country_event = {
+	id = spain.561
+	title = spain.561.t
+	desc = spain.561.d
+	picture = GFX_american_troops
+	is_triggered_only = yes
+
+	trigger = {
+		has_country_flag = wot_sent_troops_to_iraq
+		country_exists = USA
+	}
+
+	option = {
+		name = spain.561.a
+		log = "[GetDateText]: [This.GetName]: spain.561.a executed"
+		add_stability = 0.03
+		add_war_support = -0.03
+		USA = { add_opinion_modifier = { target = ROOT modifier = SPR_iraq_withdrawal } }
+		clr_country_flag = wot_sent_troops_to_iraq
+		if = {
+			limit = { is_ai = yes }
+			add_ai_strategy = { type = send_volunteers_desire id = USA value = -200 }
+		}
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.2 check_variable = { ruling_party = 1 } }
+		}
+	}
+
+	option = {
+		name = spain.561.b
+		log = "[GetDateText]: [This.GetName]: spain.561.b executed"
+		add_stability = -0.03
+		army_experience = 10
+		USA = { add_opinion_modifier = { target = ROOT modifier = SPR_diplomatic_overture } }
+		ai_chance = {
+			base = 1
+			modifier = { add = 4 check_variable = { ruling_party = 1 } }
+		}
+	}
+}
+
+# The Alakrana hijacking, October 2009
+country_event = {
+	id = spain.562
+	title = spain.562.t
+	desc = spain.562.d
+	picture = GFX_HOL_event_navy
+	is_triggered_only = yes
+
+	trigger = {
+		owns_state = 88
+		country_exists = SOM
+	}
+
+	option = {
+		name = spain.562.a
+		log = "[GetDateText]: [This.GetName]: spain.562.a executed"
+		set_temp_variable = { treasury_change = -0.4 }
+		modify_treasury_effect = yes
+		add_stability = 0.01
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = spain.562.b
+		log = "[GetDateText]: [This.GetName]: spain.562.b executed"
+		navy_experience = 15
+		add_war_support = 0.02
+		add_stability = -0.02
+		ai_chance = {
+			base = 3
+			modifier = { add = 5 SPR_ai_nationalist_stance = yes }
+		}
+	}
+}
+
+# Gürtel verdict, May 2018
+country_event = {
+	id = spain.563
+	title = spain.563.t
+	desc = spain.563.d
+	picture = GFX_const_court_spain
+	is_triggered_only = yes
+
+	trigger = { check_variable = { ruling_party = 1 } }
+
+	option = {
+		name = spain.563.a
+		log = "[GetDateText]: [This.GetName]: spain.563.a executed"
+		add_stability = -0.03
+		set_temp_variable = { party_index = 1 }
+		set_temp_variable = { party_popularity_increase = -0.04 }
+		set_temp_variable = { temp_outlook_increase = 0 }
+		change_relative_party_popularity = yes
+		ai_chance = { base = 5 }
+	}
+
+	option = {
+		name = spain.563.b
+		log = "[GetDateText]: [This.GetName]: spain.563.b executed"
+		add_political_power = -75
+		set_temp_variable = { party_index = 1 }
+		set_temp_variable = { party_popularity_increase = -0.01 }
+		set_temp_variable = { temp_outlook_increase = 0 }
+		change_relative_party_popularity = yes
+		ai_chance = {
+			base = 2
+			modifier = { factor = 0 has_political_power < 100 }
+		}
+	}
+}
+
+# Franco is exhumed from the Valley of the Fallen, October 2019
+country_event = {
+	id = spain.564
+	title = spain.564.t
+	desc = spain.564.d
+	picture = GFX_spain_throne
+	is_triggered_only = yes
+
+	trigger = {
+		NOT = { has_government = nationalist }
+		NOT = { has_completed_focus = SPR_return_of_francoism }
+	}
+
+	option = {
+		name = spain.564.a
+		log = "[GetDateText]: [This.GetName]: spain.564.a executed"
+		add_stability = 0.02
+		set_temp_variable = { party_index = 21 }
+		set_temp_variable = { party_popularity_increase = 0.01 }
+		set_temp_variable = { temp_outlook_increase = 0 }
+		change_relative_party_popularity = yes
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0 SPR_ai_nationalist_stance = yes }
+		}
+	}
+
+	option = {
+		name = spain.564.b
+		log = "[GetDateText]: [This.GetName]: spain.564.b executed"
+		add_political_power = 25
+		set_temp_variable = { party_index = 3 }
+		set_temp_variable = { party_popularity_increase = -0.02 }
+		set_temp_variable = { temp_outlook_increase = 0 }
+		change_relative_party_popularity = yes
+		ai_chance = {
+			base = 1
+			modifier = { add = 10 SPR_ai_nationalist_stance = yes }
+		}
+	}
+}
+
+# Juan Carlos leaves for Abu Dhabi, August 2020
+country_event = {
+	id = spain.565
+	title = spain.565.t
+	desc = spain.565.d
+	picture = GFX_spain_royal_corruption_trial
+	is_triggered_only = yes
+
+	trigger = {
+		has_country_flag = SPR_abdication_of_juan_carlos
+		NOT = { has_country_flag = SPR_carlists_chosen }
+		NOT = { has_global_flag = SPR_chavy_deposition_of_monarchs_flag }
+	}
+
+	option = {
+		name = spain.565.a
+		log = "[GetDateText]: [This.GetName]: spain.565.a executed"
+		add_stability = -0.01
+		set_temp_variable = { party_index = 23 }
+		set_temp_variable = { party_popularity_increase = -0.02 }
+		set_temp_variable = { temp_outlook_increase = 0 }
+		change_relative_party_popularity = yes
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0 has_global_flag = SPR_MONARCHIST_FOCUS_PATH }
+		}
+	}
+
+	option = {
+		name = spain.565.b
+		log = "[GetDateText]: [This.GetName]: spain.565.b executed"
+		add_stability = -0.04
+		set_temp_variable = { party_index = 23 }
+		set_temp_variable = { party_popularity_increase = 0.02 }
+		set_temp_variable = { temp_outlook_increase = 0 }
+		change_relative_party_popularity = yes
+		ai_chance = {
+			base = 0
+			modifier = { add = 10 has_global_flag = SPR_MONARCHIST_FOCUS_PATH }
+		}
+	}
+}
+
+# The Cumbre Vieja eruption on La Palma, September 2021
+country_event = {
+	id = spain.566
+	title = spain.566.t
+	desc = spain.566.d
+	picture = GFX_volcano
+	is_triggered_only = yes
+
+	trigger = {
+		owns_state = 95
+	}
+
+	option = {
+		name = spain.566.a
+		log = "[GetDateText]: [This.GetName]: spain.566.a executed"
+		set_temp_variable = { treasury_change = -1 }
+		modify_treasury_effect = yes
+		set_temp_variable = { culture_index = 4 }
+		set_temp_variable = { cultural_opinion = 8 }
+		SPR_modify_cultural_opinion = yes
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.25 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = spain.566.b
+		log = "[GetDateText]: [This.GetName]: spain.566.b executed"
+		set_temp_variable = { culture_index = 4 }
+		set_temp_variable = { cultural_opinion = -5 }
+		SPR_modify_cultural_opinion = yes
+		ai_chance = {
+			base = 1
+			modifier = { factor = 0 check_variable = { SPR_culture_opinion^4 < 35 } }
+		}
+	}
+}
+
+# Spain backs Morocco's autonomy plan for Western Sahara, March 2022
+country_event = {
+	id = spain.567
+	title = spain.567.t
+	desc = spain.567.d
+	picture = GFX_spain_ceuta_melilla
+	is_triggered_only = yes
+
+	trigger = {
+		country_exists = MOR
+		MOR = { owns_state = 373 }
+		country_exists = ALG
+		NOT = { has_war_with = MOR }
+		NOT = { has_completed_focus = SPR_morocco_first }
+		NOT = { has_completed_focus = SPR_algerian_gas_partnership }
+	}
+
+	option = {
+		name = spain.567.a
+		log = "[GetDateText]: [This.GetName]: spain.567.a executed"
+		set_country_flag = SPR_backed_moroccan_autonomy
+		MOR = { add_opinion_modifier = { target = ROOT modifier = SPR_sahara_autonomy_backed } }
+		if = {
+			limit = { country_exists = ALG }
+			ALG = { add_opinion_modifier = { target = ROOT modifier = SPR_sahara_betrayal } }
+		}
+		ai_chance = { base = 5 }
+	}
+
+	option = {
+		name = spain.567.b
+		log = "[GetDateText]: [This.GetName]: spain.567.b executed"
+		add_political_power = 25
+		MOR = { add_opinion_modifier = { target = ROOT modifier = SPR_diplomatic_rift } }
+		ai_chance = { base = 2 }
+	}
+}
+
+# The NATO Madrid Summit, June 2022
+country_event = {
+	id = spain.568
+	title = spain.568.t
+	desc = spain.568.d
+	picture = GFX_NATO_picture
+	is_triggered_only = yes
+
+	trigger = {
+		has_faction_template = faction_template_nato
+		NATO_currently_exists = yes
+	}
+
+	option = {
+		name = spain.568.a
+		log = "[GetDateText]: [This.GetName]: spain.568.a executed"
+		add_war_support = 0.03
+		army_experience = 10
+		ai_chance = { base = 5 }
+	}
+
+	option = {
+		name = spain.568.b
+		log = "[GetDateText]: [This.GetName]: spain.568.b executed"
+		add_political_power = 50
+		ai_chance = {
+			base = 2
+			modifier = { add = 3 has_political_power < 50 }
+		}
+	}
+}
+
+# Princess Leonor swears allegiance to the Constitution, October 2023
+country_event = {
+	id = spain.569
+	title = spain.569.t
+	desc = spain.569.d
+	picture = GFX_spain_throne
+	is_triggered_only = yes
+
+	trigger = {
+		has_country_flag = SPR_abdication_of_juan_carlos
+		NOT = { has_country_flag = SPR_carlists_chosen }
+		NOT = { has_global_flag = SPR_chavy_deposition_of_monarchs_flag }
+	}
+
+	option = {
+		name = spain.569.a
+		log = "[GetDateText]: [This.GetName]: spain.569.a executed"
+		add_stability = 0.02
+		set_temp_variable = { party_index = 23 }
+		set_temp_variable = { party_popularity_increase = 0.01 }
+		set_temp_variable = { temp_outlook_increase = 0 }
+		change_relative_party_popularity = yes
+	}
+}
+
+# The Amnesty Law, May 2024
+country_event = {
+	id = spain.570
+	title = spain.570.t
+	desc = spain.570.d
+	picture = GFX_const_court_spain
+	is_triggered_only = yes
+
+	trigger = {
+		has_country_flag = SPR_catalan_declaration_suppressed
+		nationalist_fascists_are_in_power_or_coalition = no
+		nationalist_right_wing_populists_are_in_power_or_coalition = no
+		owns_state = 86
+		NOT = { has_country_flag = CAT_revolted_against_spain }
+	}
+
+	option = {
+		name = spain.570.a
+		log = "[GetDateText]: [This.GetName]: spain.570.a executed"
+		set_country_flag = SPR_amnesty_law_passed
+		add_stability = -0.03
+		set_temp_variable = { culture_index = 0 }
+		set_temp_variable = { cultural_opinion = 10 }
+		SPR_modify_cultural_opinion = yes
+		set_temp_variable = { party_index = 20 }
+		set_temp_variable = { party_popularity_increase = 0.02 }
+		set_temp_variable = { temp_outlook_increase = 0 }
+		change_relative_party_popularity = yes
+		ai_chance = {
+			base = 3
+			modifier = { add = 5 check_variable = { SPR_culture_opinion^0 < 35 } }
+			modifier = { factor = 0 SPR_ai_nationalist_stance = yes }
+		}
+	}
+
+	option = {
+		name = spain.570.b
+		log = "[GetDateText]: [This.GetName]: spain.570.b executed"
+		add_stability = 0.01
+		set_temp_variable = { culture_index = 0 }
+		set_temp_variable = { cultural_opinion = -5 }
+		SPR_modify_cultural_opinion = yes
+		ai_chance = {
+			base = 3
+			modifier = { add = 10 SPR_ai_nationalist_stance = yes }
+			modifier = { factor = 0 check_variable = { SPR_culture_opinion^0 < 26 } }
+		}
+	}
+}
+
+# The Valencia floods, October 2024
+country_event = {
+	id = spain.571
+	title = spain.571.t
+	desc = spain.571.d
+	picture = GFX_czech_flooding
+	is_triggered_only = yes
+
+	trigger = {
+		owns_state = 92
+	}
+
+	option = {
+		name = spain.571.a
+		log = "[GetDateText]: [This.GetName]: spain.571.a executed"
+		set_temp_variable = { treasury_change = -1.5 }
+		modify_treasury_effect = yes
+		add_stability = 0.01
+		army_experience = 5
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.25 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = spain.571.b
+		log = "[GetDateText]: [This.GetName]: spain.571.b executed"
+		add_stability = -0.04
+		ai_chance = { base = 1 }
+	}
+}
+
+# The Iberian blackout, April 2025
+country_event = {
+	id = spain.572
+	title = spain.572.t
+	desc = {
+		text = spain.572.d
+		trigger = { country_exists = POR }
+	}
+	desc = {
+		text = spain.572.d_union
+		trigger = { NOT = { country_exists = POR } }
+	}
+	picture = GFX_powerplant
+	is_triggered_only = yes
+
+	option = {
+		name = spain.572.a
+		log = "[GetDateText]: [This.GetName]: spain.572.a executed"
+		set_temp_variable = { treasury_change = -1 }
+		modify_treasury_effect = yes
+		add_stability = 0.01
+		if = {
+			limit = { country_exists = POR }
+			POR = { add_opinion_modifier = { target = ROOT modifier = SPR_goodwill } }
+		}
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.25 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = spain.572.b
+		log = "[GetDateText]: [This.GetName]: spain.572.b executed"
+		add_stability = -0.03
+		ai_chance = { base = 1 }
+	}
+}
+
+# The NATO five percent target, June 2025
+country_event = {
+	id = spain.573
+	title = spain.573.t
+	desc = spain.573.d
+	picture = GFX_NATO_picture
+	is_triggered_only = yes
+
+	trigger = {
+		has_faction_template = faction_template_nato
+		country_exists = USA
+		is_in_faction_with = USA
+	}
+
+	option = {
+		name = spain.573.a
+		log = "[GetDateText]: [This.GetName]: spain.573.a executed"
+		add_political_power = 50
+		USA = { add_opinion_modifier = { target = ROOT modifier = SPR_nato_target_exemption } }
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0 SPR_ai_nationalist_stance = yes }
+		}
+	}
+
+	option = {
+		name = spain.573.b
+		log = "[GetDateText]: [This.GetName]: spain.573.b executed"
+		add_war_support = 0.05
+		add_stability = -0.03
+		ai_chance = {
+			base = 2
+			modifier = { add = 5 SPR_ai_nationalist_stance = yes }
+		}
+	}
+}
+
+# Viceroyalty petition
+country_event = {
+	id = spain.580
+	title = spain.580.t
+	desc = spain.580.d
+	picture = GFX_politics_talks
+	is_triggered_only = yes
+
+	trigger = { FROM = { is_subject_of = ROOT } }
+
+	option = {
+		name = spain.580.a
+		log = "[GetDateText]: [This.GetName]: spain.580.a executed"
+		set_temp_variable = { treasury_change = -1 }
+		modify_treasury_effect = yes
+		FROM = {
+			set_temp_variable = { treasury_change = 1 }
+			modify_treasury_effect = yes
+			add_opinion_modifier = { target = ROOT modifier = SPR_crown_heard }
+			set_country_flag = { flag = SPR_petition_granted days = 2 value = 1 }
+			country_event = { id = spain.585 days = 1 }
+		}
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.25 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = spain.580.b
+		log = "[GetDateText]: [This.GetName]: spain.580.b executed"
+		FROM = {
+			add_opinion_modifier = { target = ROOT modifier = SPR_crown_ignored }
+			add_stability = -0.02
+			clr_country_flag = SPR_petition_granted
+			country_event = { id = spain.585 days = 1 }
+		}
+		ai_chance = {
+			base = 2
+			modifier = { add = 3 nationalist_monarchists_are_in_power = yes }
+		}
+	}
+}
+
+# Viceroyalty petition
+country_event = {
+	id = spain.581
+	title = spain.581.t
+	desc = spain.581.d
+	picture = GFX_politics_talks
+	is_triggered_only = yes
+
+	trigger = { FROM = { is_subject_of = ROOT } }
+
+	option = {
+		name = spain.581.a
+		log = "[GetDateText]: [This.GetName]: spain.581.a executed"
+		add_political_power = -25
+		FROM = {
+			add_timed_idea = { idea = SPR_royal_garrison_idea days = 365 }
+			army_experience = 10
+			add_opinion_modifier = { target = ROOT modifier = SPR_crown_heard }
+			set_country_flag = { flag = SPR_petition_granted days = 2 value = 1 }
+			country_event = { id = spain.585 days = 1 }
+		}
+		ai_chance = {
+			base = 3
+			modifier = { add = 3 FROM = { has_war = yes } }
+			modifier = { factor = 0.25 has_war = yes }
+		}
+	}
+
+	option = {
+		name = spain.581.b
+		log = "[GetDateText]: [This.GetName]: spain.581.b executed"
+		FROM = {
+			add_opinion_modifier = { target = ROOT modifier = SPR_crown_ignored }
+			add_stability = -0.02
+			clr_country_flag = SPR_petition_granted
+			country_event = { id = spain.585 days = 1 }
+		}
+		ai_chance = {
+			base = 2
+			modifier = { factor = 0 FROM = { has_war = yes } NOT = { has_war = yes } }
+		}
+	}
+}
+
+# Viceroyalty petition
+country_event = {
+	id = spain.582
+	title = spain.582.t
+	desc = spain.582.d
+	picture = GFX_politics_talks
+	is_triggered_only = yes
+
+	trigger = { FROM = { is_subject_of = ROOT } }
+
+	option = {
+		name = spain.582.a
+		log = "[GetDateText]: [This.GetName]: spain.582.a executed"
+		add_political_power = -15
+		FROM = {
+			set_country_flag = { flag = SPR_tribute_relief days = 365 value = 1 }
+			add_opinion_modifier = { target = ROOT modifier = SPR_crown_heard }
+			set_country_flag = { flag = SPR_petition_granted days = 2 value = 1 }
+			country_event = { id = spain.585 days = 1 }
+		}
+		ai_chance = {
+			base = 3
+			modifier = { add = 3 FROM = { has_stability < 0.3 } }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
+	}
+
+	option = {
+		name = spain.582.b
+		log = "[GetDateText]: [This.GetName]: spain.582.b executed"
+		FROM = {
+			add_opinion_modifier = { target = ROOT modifier = SPR_crown_ignored }
+			add_stability = -0.02
+			clr_country_flag = SPR_petition_granted
+			country_event = { id = spain.585 days = 1 }
+		}
+		ai_chance = {
+			base = 2
+			modifier = { add = 5 nationalist_monarchists_are_in_power = yes }
+		}
+	}
+}
+
+# Viceroyalty petition
+country_event = {
+	id = spain.583
+	title = spain.583.t
+	desc = spain.583.d
+	picture = GFX_politics_talks
+	is_triggered_only = yes
+
+	trigger = { FROM = { is_subject_of = ROOT } }
+
+	option = {
+		name = spain.583.a
+		log = "[GetDateText]: [This.GetName]: spain.583.a executed"
+		add_timed_idea = { idea = SPR_viceregal_trade_privileges_idea days = 365 }
+		FROM = {
+			add_timed_idea = { idea = SPR_viceregal_trade_privileges_idea days = 365 }
+			add_opinion_modifier = { target = ROOT modifier = SPR_crown_heard }
+			set_country_flag = { flag = SPR_petition_granted days = 2 value = 1 }
+			country_event = { id = spain.585 days = 1 }
+		}
+		ai_chance = {
+			base = 5
+		}
+	}
+
+	option = {
+		name = spain.583.b
+		log = "[GetDateText]: [This.GetName]: spain.583.b executed"
+		FROM = {
+			add_opinion_modifier = { target = ROOT modifier = SPR_crown_ignored }
+			add_stability = -0.02
+			clr_country_flag = SPR_petition_granted
+			country_event = { id = spain.585 days = 1 }
+		}
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# Viceroyalty petition
+country_event = {
+	id = spain.584
+	title = spain.584.t
+	desc = spain.584.d
+	picture = GFX_politics_speak
+	is_triggered_only = yes
+
+	trigger = {
+		FROM = {
+			is_subject_of = ROOT
+			has_autonomy_state = autonomy_spanish_viceroyalty
+		}
+	}
+
+	option = {
+		name = spain.584.a
+		log = "[GetDateText]: [This.GetName]: spain.584.a executed"
+		SPR_elevate_viceroyalty = yes
+		FROM = {
+			set_country_flag = { flag = SPR_petition_granted days = 2 value = 1 }
+			country_event = { id = spain.585 days = 1 }
+		}
+		ai_chance = {
+			base = 3
+			modifier = { add = 5 western_autocrats_are_in_power = yes }
+		}
+	}
+
+	option = {
+		name = spain.584.b
+		log = "[GetDateText]: [This.GetName]: spain.584.b executed"
+		FROM = {
+			add_opinion_modifier = { target = ROOT modifier = SPR_elevation_refused }
+			add_stability = -0.03
+			clr_country_flag = SPR_petition_granted
+			country_event = { id = spain.585 days = 1 }
+		}
+		ai_chance = {
+			base = 2
+			modifier = { add = 5 nationalist_monarchists_are_in_power = yes }
+		}
+	}
+}
+
+# The Crown answers a viceroyalty petition
+country_event = {
+	id = spain.585
+	title = spain.585.t
+	desc = {
+		text = spain.585.d_granted
+		trigger = { has_country_flag = SPR_petition_granted }
+	}
+	desc = {
+		text = spain.585.d_refused
+		trigger = { NOT = { has_country_flag = SPR_petition_granted } }
+	}
+	picture = GFX_politics_speak
+	is_triggered_only = yes
+	minor_flavor = yes
+
+	option = {
+		name = spain.585.a
+	}
+}
+
+# Viceroyalty petition
+country_event = {
+	id = spain.586
+	title = spain.586.t
+	desc = spain.586.d
+	picture = GFX_politics_protest
+	is_triggered_only = yes
+
+	trigger = { FROM = { is_subject_of = ROOT } }
+
+	option = {
+		name = spain.586.a
+		log = "[GetDateText]: [This.GetName]: spain.586.a executed"
+		end_puppet = FROM
+		add_stability = -0.03
+		FROM = {
+			SPR_drop_viceroyalty_cosmetic_tag = yes
+			clr_country_flag = SPR_independence_contested
+			country_event = { id = spain.587 days = 1 }
+		}
+		ai_chance = {
+			base = 3
+			modifier = { add = 5 has_war = yes }
+			modifier = { add = 5 western_autocrats_are_in_power = yes }
+		}
+	}
+
+	option = {
+		name = spain.586.b
+		log = "[GetDateText]: [This.GetName]: spain.586.b executed"
+		end_puppet = FROM
+		FROM = {
+			SPR_drop_viceroyalty_cosmetic_tag = yes
+			set_country_flag = SPR_independence_contested
+			country_event = { id = spain.587 days = 1 }
+		}
+		declare_war_on = { target = FROM type = puppet_wargoal_focus }
+		ai_chance = {
+			base = 2
+			modifier = { factor = 0 has_war = yes }
+			modifier = { add = 5 strength_ratio = { tag = FROM ratio > 2 } }
+		}
+	}
+}
+
+# Spain answers the cry of independence
+country_event = {
+	id = spain.587
+	title = spain.587.t
+	desc = {
+		text = spain.587.d_free
+		trigger = { NOT = { has_country_flag = SPR_independence_contested } }
+	}
+	desc = {
+		text = spain.587.d_war
+		trigger = { has_country_flag = SPR_independence_contested }
+	}
+	picture = GFX_politics_protest
+	is_triggered_only = yes
+
+	option = {
+		name = spain.587.a
+		log = "[GetDateText]: [This.GetName]: spain.587.a executed"
+		add_stability = 0.05
+		add_war_support = 0.05
+	}
+}
+
+# The Canarian consultation on oil drilling, 2014
+country_event = {
+	id = spain.590
+	title = spain.590.t
+	desc = spain.590.d
+	picture = GFX_politics_protest
+	is_triggered_only = yes
+
+	trigger = {
+		owns_state = 95
+	}
+
+	option = {
+		name = spain.590.a
+		log = "[GetDateText]: [This.GetName]: spain.590.a executed"
+		set_temp_variable = { culture_index = 4 }
+		set_temp_variable = { cultural_opinion = 10 }
+		SPR_modify_cultural_opinion = yes
+		add_political_power = -50
+		set_temp_variable = { temp_opinion = -5 }
+		change_fossil_fuel_industry_opinion = yes
+		ai_chance = {
+			base = 3
+			modifier = { add = 5 check_variable = { SPR_culture_opinion^4 < 35 } }
+			modifier = { factor = 0 SPR_ai_nationalist_stance = yes }
+		}
+	}
+
+	option = {
+		name = spain.590.b
+		log = "[GetDateText]: [This.GetName]: spain.590.b executed"
+		set_temp_variable = { culture_index = 4 }
+		set_temp_variable = { cultural_opinion = -5 }
+		SPR_modify_cultural_opinion = yes
+		add_stability = -0.02
+		ai_chance = {
+			base = 3
+			modifier = { factor = 0 check_variable = { SPR_culture_opinion^4 < 30 } }
+		}
+	}
+}
+
+# Results from the Canary wells
+country_event = {
+	id = spain.591
+	title = spain.591.t
+	desc = {
+		text = spain.591.d_strike
+		trigger = { has_country_flag = SPR_canary_oil_strike }
+	}
+	desc = {
+		text = spain.591.d_dry
+		trigger = { NOT = { has_country_flag = SPR_canary_oil_strike } }
+	}
+	picture = GFX_generic_oil_field
+	is_triggered_only = yes
+
+	trigger = {
+		owns_state = 95
+	}
+
+	immediate = {
+		random_list = {
+			50 = { set_country_flag = SPR_canary_oil_strike }
+			50 = { clr_country_flag = SPR_canary_oil_strike }
+		}
+	}
+
+	option = {
+		name = spain.591.a
+		log = "[GetDateText]: [This.GetName]: spain.591.a executed"
+		if = {
+			limit = { has_country_flag = SPR_canary_oil_strike }
+			add_resource = { type = oil amount = 8 state = 95 }
+		}
+		else = {
+			add_resource = { type = oil amount = 3 state = 95 }
+		}
+		clr_country_flag = SPR_canary_oil_strike
+	}
+}
+
+# The Andalusian Statute of Autonomy, 2007
+country_event = {
+	id = spain.592
+	title = spain.592.t
+	desc = spain.592.d
+	picture = GFX_spain_elections
+	is_triggered_only = yes
+
+	trigger = {
+		owns_state = 93
+	}
+
+	option = {
+		name = spain.592.a
+		log = "[GetDateText]: [This.GetName]: spain.592.a executed"
+		set_temp_variable = { culture_index = 3 }
+		set_temp_variable = { cultural_opinion = 8 }
+		SPR_modify_cultural_opinion = yes
+		decrease_centralization = yes
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.2 SPR_ai_nationalist_stance = yes }
+		}
+	}
+
+	option = {
+		name = spain.592.b
+		log = "[GetDateText]: [This.GetName]: spain.592.b executed"
+		set_temp_variable = { culture_index = 3 }
+		set_temp_variable = { cultural_opinion = -3 }
+		SPR_modify_cultural_opinion = yes
+		add_political_power = 25
+		ai_chance = {
+			base = 1
+			modifier = { add = 5 SPR_ai_nationalist_stance = yes }
+		}
+	}
+}
+
+# The Angrois train crash in Santiago, 2013
+country_event = {
+	id = spain.593
+	title = spain.593.t
+	desc = spain.593.d
+	picture = GFX_generic_train_event
+	is_triggered_only = yes
+
+	trigger = {
+		owns_state = 944
+	}
+
+	option = {
+		name = spain.593.a
+		log = "[GetDateText]: [This.GetName]: spain.593.a executed"
+		set_temp_variable = { treasury_change = -0.5 }
+		modify_treasury_effect = yes
+		set_temp_variable = { culture_index = 2 }
+		set_temp_variable = { cultural_opinion = 5 }
+		SPR_modify_cultural_opinion = yes
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = spain.593.b
+		log = "[GetDateText]: [This.GetName]: spain.593.b executed"
+		set_temp_variable = { culture_index = 2 }
+		set_temp_variable = { cultural_opinion = -3 }
+		SPR_modify_cultural_opinion = yes
+		add_stability = -0.02
+		ai_chance = {
+			base = 1
+		}
+	}
+}
+
+# ETA disarms, April 2017
+country_event = {
+	id = spain.594
+	title = spain.594.t
+	desc = spain.594.d
+	picture = GFX_eta_ceasefire
+	is_triggered_only = yes
+
+	trigger = {
+		has_country_flag = SPR_eta_ceasefire
+		owns_state = 88
+	}
+
+	option = {
+		name = spain.594.a
+		log = "[GetDateText]: [This.GetName]: spain.594.a executed"
+		set_temp_variable = { culture_index = 1 }
+		set_temp_variable = { cultural_opinion = 5 }
+		SPR_modify_cultural_opinion = yes
+		add_stability = 0.02
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.2 SPR_ai_nationalist_stance = yes }
+		}
+	}
+
+	option = {
+		name = spain.594.b
+		log = "[GetDateText]: [This.GetName]: spain.594.b executed"
+		set_temp_variable = { culture_index = 1 }
+		set_temp_variable = { cultural_opinion = -3 }
+		SPR_modify_cultural_opinion = yes
+		add_political_power = 25
+		ai_chance = {
+			base = 1
+			modifier = { add = 5 SPR_ai_nationalist_stance = yes }
+		}
+	}
+}
+
+# ETA dissolves, May 2018
+country_event = {
+	id = spain.595
+	title = spain.595.t
+	desc = spain.595.d
+	picture = GFX_eta_ceasefire
+	is_triggered_only = yes
+
+	trigger = {
+		has_country_flag = SPR_eta_ceasefire
+		owns_state = 88
+	}
+
+	option = {
+		name = spain.595.a
+		log = "[GetDateText]: [This.GetName]: spain.595.a executed"
+		set_temp_variable = { culture_index = 1 }
+		set_temp_variable = { cultural_opinion = 5 }
+		SPR_modify_cultural_opinion = yes
+		add_stability = 0.03
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.2 SPR_ai_nationalist_stance = yes }
+		}
+	}
+
+	option = {
+		name = spain.595.b
+		log = "[GetDateText]: [This.GetName]: spain.595.b executed"
+		set_temp_variable = { culture_index = 1 }
+		set_temp_variable = { cultural_opinion = -2 }
+		SPR_modify_cultural_opinion = yes
+		add_political_power = 25
+		ai_chance = {
+			base = 1
+			modifier = { add = 5 SPR_ai_nationalist_stance = yes }
+		}
+	}
+}
+
+# The 2018 Andalusian election
+country_event = {
+	id = spain.596
+	title = spain.596.t
+	desc = spain.596.d
+	picture = GFX_spain_elections
+	is_triggered_only = yes
+
+	trigger = {
+		owns_state = 93
+		has_government = democratic
+	}
+
+	option = {
+		name = spain.596.a
+		log = "[GetDateText]: [This.GetName]: spain.596.a executed"
+		set_temp_variable = { party_index = 3 }
+		set_temp_variable = { party_popularity_increase = -0.02 }
+		set_temp_variable = { temp_outlook_increase = 0 }
+		change_relative_party_popularity = yes
+		set_temp_variable = { party_index = 20 }
+		set_temp_variable = { party_popularity_increase = 0.02 }
+		set_temp_variable = { temp_outlook_increase = 0 }
+		change_relative_party_popularity = yes
+		set_temp_variable = { culture_index = 3 }
+		set_temp_variable = { cultural_opinion = -2 }
+		SPR_modify_cultural_opinion = yes
+	}
+}
+
+# Salvador Illa becomes President of Catalonia, 2024
+country_event = {
+	id = spain.597
+	title = spain.597.t
+	desc = spain.597.d
+	picture = GFX_politics_speak
+	is_triggered_only = yes
+
+	trigger = {
+		has_country_flag = SPR_amnesty_law_passed
+		owns_state = 86
+		NOT = { has_country_flag = CAT_revolted_against_spain }
+	}
+
+	option = {
+		name = spain.597.a
+		log = "[GetDateText]: [This.GetName]: spain.597.a executed"
+		set_temp_variable = { culture_index = 0 }
+		set_temp_variable = { cultural_opinion = 5 }
+		SPR_modify_cultural_opinion = yes
+		add_stability = 0.02
+	}
+}
+
+# The Basque General Strike
+country_event = {
+	id = spain.598
+	title = spain.598.t
+	desc = spain.598.d
+	picture = GFX_politics_autocracy
+	is_triggered_only = yes
+
+	trigger = { original_tag = SPR }
+
+	option = {
+		name = spain.598.a
+		log = "[GetDateText]: [This.GetName]: spain.598.a executed"
+		add_stability = -0.04
+		add_war_support = 0.02
+		set_temp_variable = { culture_index = 1 }
+		set_temp_variable = { cultural_opinion = -5 }
+		SPR_modify_cultural_opinion = yes
+		set_temp_variable = { party_index = 21 }
+		set_temp_variable = { party_popularity_increase = 0.02 }
+		set_temp_variable = { temp_outlook_increase = 0.01 }
+		change_relative_party_popularity = yes
+		ai_chance = {
+			base = 1
+			modifier = { factor = 3 has_global_flag = SPR_FALANGIST_FOCUS_PATH }
+			modifier = { factor = 0.25 has_stability < 0.4 }
+		}
+	}
+
+	option = {
+		name = spain.598.b
+		log = "[GetDateText]: [This.GetName]: spain.598.b executed"
+		trigger = { is_in_array = { gov_coalition_array = 21 } }
+		set_temp_variable = { remove_col_one = 21 }
+		remove_coalition_members_effect = yes
+		set_temp_variable = { culture_index = 1 }
+		set_temp_variable = { cultural_opinion = 10 }
+		SPR_modify_cultural_opinion = yes
+		set_temp_variable = { party_index = 21 }
+		set_temp_variable = { party_popularity_increase = -0.03 }
+		set_temp_variable = { temp_outlook_increase = -0.01 }
+		change_relative_party_popularity = yes
+		ai_chance = {
+			base = 3
+			modifier = { factor = 0 has_global_flag = SPR_FALANGIST_FOCUS_PATH }
+		}
+	}
+
+	option = {
+		name = spain.598.c
+		log = "[GetDateText]: [This.GetName]: spain.598.c executed"
+		trigger = { check_variable = { ruling_party = 21 } }
+		add_political_power = -100
+		add_stability = 0.02
+		set_temp_variable = { culture_index = 1 }
+		set_temp_variable = { cultural_opinion = 10 }
+		SPR_modify_cultural_opinion = yes
+		set_temp_variable = { party_index = 21 }
+		set_temp_variable = { party_popularity_increase = -0.02 }
+		set_temp_variable = { temp_outlook_increase = -0.01 }
+		change_relative_party_popularity = yes
+		ai_chance = {
+			base = 2
+			modifier = { factor = 2 check_variable = { SPR_culture_opinion^1 < 10 } }
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+}
+
+# The Regulares and the Army of Africa
+country_event = {
+	id = spain.599
+	title = spain.599.t
+	desc = spain.599.d
+	picture = GFX_spain_ceuta_melilla
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = SPR
+		nationalist_fascists_are_in_power_or_coalition = yes
+	}
+
+	option = {
+		name = spain.599.a
+		log = "[GetDateText]: [This.GetName]: spain.599.a executed"
+		add_stability = -0.02
+		add_war_support = 0.02
+		army_experience = 5
+		set_temp_variable = { temp_opinion = 10 }
+		change_the_military_opinion = yes
+		set_temp_variable = { party_index = 21 }
+		set_temp_variable = { party_popularity_increase = 0.02 }
+		set_temp_variable = { temp_outlook_increase = 0.01 }
+		change_relative_party_popularity = yes
+		if = {
+			limit = { country_exists = MOR }
+			MOR = { add_opinion_modifier = { target = ROOT modifier = SPR_diplomatic_rift } }
+		}
+		ai_chance = {
+			base = 1
+			modifier = { factor = 3 has_global_flag = SPR_FALANGIST_FOCUS_PATH }
+			modifier = { factor = 0 has_stability < 0.3 }
+		}
+	}
+
+	option = {
+		name = spain.599.b
+		log = "[GetDateText]: [This.GetName]: spain.599.b executed"
+		add_stability = 0.02
+		add_war_support = -0.02
+		add_command_power = -10
+		set_temp_variable = { temp_opinion = -5 }
+		change_the_military_opinion = yes
+		set_temp_variable = { party_index = 21 }
+		set_temp_variable = { party_popularity_increase = -0.02 }
+		set_temp_variable = { temp_outlook_increase = -0.01 }
+		change_relative_party_popularity = yes
+		ai_chance = { base = 2 }
+	}
+}
+
+# A New 23-F
+country_event = {
+	id = spain.600
+	title = spain.600.t
+	desc = spain.600.d
+	picture = GFX_spain_throne
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = SPR
+		western_autocrats_are_in_power = yes
+	}
+
+	immediate = { set_country_flag = SPR_new_23f }
+
+	option = {
+		name = spain.600.a
+		log = "[GetDateText]: [This.GetName]: spain.600.a executed"
+		trigger = { has_completed_focus = SPR_expand_royal_guard }
+		add_stability = 0.05
+		set_temp_variable = { party_index = 0 }
+		set_temp_variable = { party_popularity_increase = 0.05 }
+		set_temp_variable = { temp_outlook_increase = 0.02 }
+		change_relative_party_popularity = yes
+		set_temp_variable = { party_index = 21 }
+		set_temp_variable = { party_popularity_increase = -0.05 }
+		set_temp_variable = { temp_outlook_increase = -0.02 }
+		change_relative_party_popularity = yes
+		set_temp_variable = { remove_col_one = 21 }
+		remove_coalition_members_effect = yes
+		add_command_power = -20
+		set_temp_variable = { temp_opinion = -10 }
+		change_the_military_opinion = yes
+		ai_chance = { base = 10 }
+	}
+
+	option = {
+		name = spain.600.b
+		log = "[GetDateText]: [This.GetName]: spain.600.b executed"
+		add_stability = -0.03
+		add_political_power = -50
+		set_temp_variable = { party_index = 0 }
+		set_temp_variable = { party_popularity_increase = 0.03 }
+		set_temp_variable = { temp_outlook_increase = 0.01 }
+		change_relative_party_popularity = yes
+		set_temp_variable = { party_index = 21 }
+		set_temp_variable = { party_popularity_increase = -0.03 }
+		set_temp_variable = { temp_outlook_increase = -0.01 }
+		change_relative_party_popularity = yes
+		set_temp_variable = { remove_col_one = 21 }
+		remove_coalition_members_effect = yes
+		add_command_power = -10
+		set_temp_variable = { temp_opinion = -5 }
+		change_the_military_opinion = yes
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = spain.600.c
+		log = "[GetDateText]: [This.GetName]: spain.600.c executed"
+		add_stability = -0.05
+		add_war_support = 0.03
+		set_temp_variable = { party_index = 21 }
+		set_temp_variable = { party_popularity_increase = 0.05 }
+		set_temp_variable = { temp_outlook_increase = 0.02 }
+		change_relative_party_popularity = yes
+		add_command_power = 20
+		set_temp_variable = { temp_opinion = 10 }
+		change_the_military_opinion = yes
+		set_temp_variable = { culture_index = 0 }
+		set_temp_variable = { cultural_opinion = -5 }
+		SPR_modify_cultural_opinion = yes
+		set_temp_variable = { culture_index = 1 }
+		set_temp_variable = { cultural_opinion = -10 }
+		SPR_modify_cultural_opinion = yes
+		ai_chance = {
+			base = 1
+			modifier = { factor = 0 has_stability < 0.3 }
+		}
+	}
+}
+
+# IGME survey: nothing found
+country_event = {
+	id = spain.610
+	title = spain.610.t
+	desc = spain.610.d
+	picture = GFX_mining
+	is_triggered_only = yes
+
+	trigger = { original_tag = SPR }
+
+	option = {
+		name = spain.610.a
+	}
+}
+
+# IGME survey: a workable deposit
+country_event = {
+	id = spain.611
+	title = spain.611.t
+	desc = spain.611.d
+	picture = GFX_mining
+	is_triggered_only = yes
+
+	trigger = { original_tag = SPR }
+
+	option = {
+		name = spain.611.a
+		log = "[GetDateText]: [This.GetName]: spain.611.a executed"
+		random_owned_controlled_state = {
+			limit = {
+				is_core_of = ROOT
+				OR = {
+					state = 88
+					state = 89
+					state = 93
+					state = 944
+					state = 968
+					state = 969
+					state = 970
+					state = 971
+				}
+			}
+			random_list = {
+				25 = { add_resource = { type = steel amount = 3 } }
+				25 = { add_resource = { type = tungsten amount = 3 } }
+				25 = { add_resource = { type = chromium amount = 3 } }
+				25 = { add_resource = { type = aluminium amount = 3 } }
+			}
+		}
+	}
+}
+
+# IGME survey: a major discovery
+country_event = {
+	id = spain.612
+	title = spain.612.t
+	desc = spain.612.d
+	picture = GFX_mining_night_event
+	is_triggered_only = yes
+
+	trigger = { original_tag = SPR }
+
+	option = {
+		name = spain.612.a
+		log = "[GetDateText]: [This.GetName]: spain.612.a executed"
+		add_stability = 0.01
+		random_owned_controlled_state = {
+			limit = {
+				is_core_of = ROOT
+				OR = {
+					state = 88
+					state = 89
+					state = 93
+					state = 944
+					state = 968
+					state = 969
+					state = 970
+					state = 971
+				}
+			}
+			random_list = {
+				25 = { add_resource = { type = steel amount = 8 } }
+				25 = { add_resource = { type = tungsten amount = 8 } }
+				25 = { add_resource = { type = chromium amount = 8 } }
+				25 = { add_resource = { type = aluminium amount = 8 } }
+			}
+		}
+	}
+}
+
+# The end of Asturian coal, October 2018
+country_event = {
+	id = spain.613
+	title = spain.613.t
+	desc = spain.613.d
+	picture = GFX_mining
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = SPR
+		owns_state = 89
+	}
+
+	option = {
+		name = spain.613.a
+		log = "[GetDateText]: [This.GetName]: spain.613.a executed"
+		set_temp_variable = { treasury_change = -3 }
+		modify_treasury_effect = yes
+		add_stability = 0.01
+		set_temp_variable = { temp_opinion = 5 }
+		change_labour_unions_opinion = yes
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = spain.613.b
+		log = "[GetDateText]: [This.GetName]: spain.613.b executed"
+		add_stability = -0.03
+		set_temp_variable = { temp_opinion = -10 }
+		change_labour_unions_opinion = yes
+		ai_chance = {
+			base = 2
+			modifier = { factor = 0 has_stability < 0.3 }
+		}
+	}
+
+	option = {
+		name = spain.613.c
+		log = "[GetDateText]: [This.GetName]: spain.613.c executed"
+		add_political_power = -50
+		set_temp_variable = { treasury_change = -1.5 }
+		modify_treasury_effect = yes
+		set_temp_variable = { temp_opinion = 10 }
+		change_labour_unions_opinion = yes
+		ai_chance = {
+			base = 1
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+}
+
+# The Valdeflores lithium mine, Cáceres
+country_event = {
+	id = spain.614
+	title = spain.614.t
+	desc = spain.614.d
+	picture = GFX_mining
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = SPR
+		owns_state = 968
+	}
+
+	option = {
+		name = spain.614.a
+		log = "[GetDateText]: [This.GetName]: spain.614.a executed"
+		add_stability = -0.02
+		if = {
+			limit = { has_tech = excavation6 }
+			add_resource = { type = tungsten amount = 6 state = 968 }
+		}
+		else = {
+			add_resource = { type = tungsten amount = 4 state = 968 }
+		}
+		ai_chance = {
+			base = 5
+			modifier = { add = 5 check_variable = { resource_imported@tungsten > 7 } }
+			modifier = { factor = 0 has_stability < 0.3 }
+		}
+	}
+
+	option = {
+		name = spain.614.b
+		log = "[GetDateText]: [This.GetName]: spain.614.b executed"
+		add_stability = 0.02
+		ai_chance = { base = 3 }
+	}
+}
+
+# The Retortillo uranium mine, Salamanca
+country_event = {
+	id = spain.615
+	title = spain.615.t
+	desc = spain.615.d
+	picture = GFX_areva_mining
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = SPR
+		owns_state = 971
+	}
+
+	option = {
+		name = spain.615.a
+		log = "[GetDateText]: [This.GetName]: spain.615.a executed"
+		add_stability = -0.02
+		add_timed_idea = { idea = SPR_retortillo_uranium_idea days = 1825 }
+		ai_chance = {
+			base = 3
+			modifier = { factor = 0 has_stability < 0.3 }
+		}
+	}
+
+	option = {
+		name = spain.615.b
+		log = "[GetDateText]: [This.GetName]: spain.615.b executed"
+		add_stability = 0.01
+		ai_chance = { base = 3 }
+	}
+}
+
+# The Matamulas rare earth project, Ciudad Real
+country_event = {
+	id = spain.616
+	title = spain.616.t
+	desc = spain.616.d
+	picture = GFX_mining
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = SPR
+		owns_state = 970
+	}
+
+	option = {
+		name = spain.616.a
+		log = "[GetDateText]: [This.GetName]: spain.616.a executed"
+		set_temp_variable = { temp_opinion = -5 }
+		change_farmers_opinion = yes
+		if = {
+			limit = { has_tech = excavation6 }
+			add_resource = { type = tungsten amount = 5 state = 970 }
+		}
+		else = {
+			add_resource = { type = tungsten amount = 3 state = 970 }
+		}
+		ai_chance = {
+			base = 4
+			modifier = { add = 4 check_variable = { resource_imported@tungsten > 7 } }
+		}
+	}
+
+	option = {
+		name = spain.616.b
+		log = "[GetDateText]: [This.GetName]: spain.616.b executed"
+		set_temp_variable = { temp_opinion = 5 }
+		change_farmers_opinion = yes
+		ai_chance = { base = 3 }
+	}
+}
+
+# Reopening Los Frailes at Aznalcóllar
+country_event = {
+	id = spain.617
+	title = spain.617.t
+	desc = spain.617.d
+	picture = GFX_mining
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = SPR
+		owns_state = 93
+	}
+
+	option = {
+		name = spain.617.a
+		log = "[GetDateText]: [This.GetName]: spain.617.a executed"
+		add_resource = { type = chromium amount = 5 state = 93 }
+		set_temp_variable = { culture_index = 3 }
+		set_temp_variable = { cultural_opinion = -5 }
+		SPR_modify_cultural_opinion = yes
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.5 check_variable = { SPR_culture_opinion^3 < 50 } }
+		}
+	}
+
+	option = {
+		name = spain.617.b
+		log = "[GetDateText]: [This.GetName]: spain.617.b executed"
+		set_temp_variable = { culture_index = 3 }
+		set_temp_variable = { cultural_opinion = 3 }
+		SPR_modify_cultural_opinion = yes
+		ai_chance = { base = 3 }
 	}
 }
