@@ -231,18 +231,42 @@ def long_added_entries(lines, added):
     return errors
 
 
-def staged_added_lines(path: Path):
-    """Line numbers this commit adds to path, empty when git cannot tell."""
+def staged_diff_added_lines(path: Path, *revision):
+    """Index lines added against revision (default HEAD), or None when git fails."""
     try:
         diff = subprocess.run(
-            ["git", "diff", "--cached", "--unified=0", "--no-color", "--", str(path)],
+            [
+                "git",
+                "diff",
+                "--cached",
+                "--unified=0",
+                "--no-color",
+                *revision,
+                "--",
+                str(path),
+            ],
             capture_output=True,
             text=True,
             check=False,
         )
     except OSError:
+        return None
+    return added_line_numbers(diff.stdout) if diff.returncode == 0 else None
+
+
+def staged_added_lines(path: Path):
+    """Line numbers this commit adds to path, empty when git cannot tell.
+
+    During a merge, a line counts only when MERGE_HEAD lacks it too, so the
+    merged branch's existing entries are not measured again.
+    """
+    added = staged_diff_added_lines(path)
+    if added is None:
         return []
-    return added_line_numbers(diff.stdout) if diff.returncode == 0 else []
+    merged = staged_diff_added_lines(path, "MERGE_HEAD")
+    if merged is None:
+        return added
+    return sorted(set(added) & set(merged))
 
 
 def committed_added_lines(path: Path, base_ref: str):
