@@ -101,6 +101,7 @@ are under `.claude/docs/`.
 - Ideas: `idea-reference.md`. MIOs: `mio-reference.md`.
 - AI strategies, templates, equipment: `ai-strategy-reference.md` and
   `ai-equipment-reference.md`.
+- Land orders of battle: `oob-design-reference.md` and `oob-variants-reference.md`.
 - English strings: `localisation-rules.md`; party keys also need `party-loc-reference.md`.
 - GUI: `scripted-gui-rules.md` and `scripted-gui-patterns.md`.
 - Map modes and their colorblind palettes: `map-mode-reference.md`.
