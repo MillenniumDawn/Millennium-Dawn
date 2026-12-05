@@ -32,9 +32,23 @@ opec_remove_dead_countries = {
 			add_to_temp_array = { opec_dead_members = v }
 		}
 	}
-	for_each_loop = {
-		array = opec_dead_members
-		remove_from_array = { global.opec_members = v }
+	if = { limit = { check_variable = { opec_dead_members^num > 0 } }
+		for_each_loop = {
+			array = opec_dead_members
+			if = { limit = { check_variable = { global.opec_conference_president = v } }
+				set_temp_variable = { opec_president_dead = 1 }
+			}
+			remove_from_array = { global.opec_members = v }
+		}
+		clear_variable = global.opec_world_share_baseline
+		if = {
+			limit = {
+				check_variable = { opec_president_dead = 1 }
+				check_variable = { global.opec_members^num > 0 }
+			}
+			opec_rotate_presidency = yes
+		}
+		opec_reset_if_empty = yes
 	}
 	for_each_loop = {
 		array = global.opec_applicants
@@ -467,9 +481,16 @@ opec_review_applications = {
 			}
 		}
 		set_temp_variable = { opec_required_production = { value = opec_total_production multiply = 0.75 } }
+		# An empty OPEC takes its first applicant back as a founding member
 		if = {
 			limit = {
-				check_variable = { var = opec_approving_production value = opec_required_production compare = greater_than_or_equals }
+				OR = {
+					check_variable = { global.opec_members^num = 0 }
+					AND = {
+						check_variable = { opec_approving_production > 0 }
+						check_variable = { var = opec_approving_production value = opec_required_production compare = greater_than_or_equals }
+					}
+				}
 			}
 			add_to_temp_array = { opec_admitted = THIS }
 		}
@@ -478,6 +499,9 @@ opec_review_applications = {
 	for_each_loop = {
 		array = opec_admitted
 		add_to_array = { global.opec_members = v }
+		if = { limit = { NOT = { has_variable = global.opec_conference_president } }
+			set_variable = { global.opec_conference_president = v }
+		}
 		clear_variable = global.opec_world_share_baseline
 		var:v = { country_event = opec.4 }
 	}
@@ -518,6 +542,16 @@ opec_leave = {
 	}
 	set_country_flag = { flag = opec_left_recently days = 365 value = 1 }
 	clear_variable = global.opec_world_share_baseline
+	opec_reset_if_empty = yes
 	country_event = opec.5
 	opec_count_votes = yes
+}
+
+opec_reset_if_empty = {
+	if = { limit = { check_variable = { global.opec_members^num = 0 } }
+		set_variable = { global.opec_stance = 3 }
+		clear_variable = global.opec_conference_president
+		opec_apply_stance = yes
+		recalculate_resources_price = yes
+	}
 }
