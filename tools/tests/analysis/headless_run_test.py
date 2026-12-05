@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from shared.suite import initialize_git_repository, run_git
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(REPO_ROOT))
@@ -182,34 +183,64 @@ def test_probe_real_files(tmp_path, monkeypatch, every):
     )
 
 
-# case: (files in the HOI4 user folder, exit code, files the run folder must hold)
+_RUN_FILES = ["logs/game.log", "logs/error.log", "save games/new.hoi4"]
+_RUN_COPIES = ["commit.txt", "error.log", "game.log", "new.hoi4"]
+
+# case: (files in the HOI4 user folder, oldest first; mod is a git checkout;
+#        exit code; files the run folder must hold)
 _SAVE_CASES = {
-    "copies logs and the newest save": (
-        [
-            "logs/game.log",
-            "logs/error.log",
-            "save games/old.hoi4",
-            "save games/new.hoi4",
-        ],
+    "copies logs, the newest save and the commit": (
+        ["save games/old.hoi4", *_RUN_FILES],
+        True,
         0,
-        ["game.log", "error.log", "new.hoi4"],
+        _RUN_COPIES,
     ),
-    "missing log": (["logs/game.log", "save games/new.hoi4"], 1, []),
+    "a newer TEST_FAIL snapshot is not the save": (
+        [*_RUN_FILES, "save games/TEST_FAIL_snapshot_2005_01.hoi4"],
+        True,
+        0,
+        _RUN_COPIES,
+    ),
+    "newest test report and the crashes after it": (
+        [
+            "logs/tests/tests_2026_12_03_14_25_32.log",
+            "logs/tests/tests_2026_12_03_09_00_00.log",
+            "crashes/hoi4_20261203_101017/exception.txt",
+            "crashes/hoi4_20261203_142600/exception.txt",
+            *_RUN_FILES,
+        ],
+        True,
+        0,
+        [
+            *_RUN_COPIES,
+            "crashes/hoi4_20261203_142600/exception.txt",
+            "tests_2026_12_03_14_25_32.log",
+        ],
+    ),
+    "missing log": (["logs/game.log", "save games/new.hoi4"], True, 1, []),
+    "mod is not a git checkout": (_RUN_FILES, False, 1, []),
 }
 
 
-@pytest.mark.parametrize("present, code, copied", _SAVE_CASES.values(), ids=_SAVE_CASES)
-def test_save(tmp_path, monkeypatch, present, code, copied):
+@pytest.mark.parametrize(
+    "present, git, code, copied", _SAVE_CASES.values(), ids=_SAVE_CASES
+)
+def test_save(tmp_path, monkeypatch, present, git, code, copied):
     user = tmp_path / "user"
     for age, name in enumerate(reversed(present)):
-        path = user / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        with open(path, "w", encoding="utf-8", newline="") as handle:
-            handle.write(name)
-        os.utime(path, (1_000_000 - age, 1_000_000 - age))
+        _put(user / name, name)
+        os.utime(user / name, (1_000_000 - age, 1_000_000 - age))
+    mod = tmp_path / "mod"
+    _put(mod / "descriptor.mod", 'name="test"\n')
+    if git:
+        initialize_git_repository(mod, "descriptor.mod")
+        run_git(mod, "tag", "-a", "v1.0", "-m", "release")
     run = tmp_path / "run"
-    argv = ["headless_run.py", "save", str(run), "--user-dir", str(user)]
-    monkeypatch.setattr(sys, "argv", argv)
+    argv = ["headless_run.py", "--path", str(mod), "save", str(run)]
+    monkeypatch.setattr(sys, "argv", [*argv, "--user-dir", str(user)])
     assert headless_run.main() == code
-    held = sorted(os.listdir(run)) if run.exists() else []
+    held = sorted(path.relative_to(run).as_posix() for path in run.rglob("*.*"))
     assert held == sorted(copied)
+    if copied:
+        head = run_git(mod, "rev-parse", "HEAD").stdout
+        assert (run / "commit.txt").read_text(encoding="utf-8") == head
