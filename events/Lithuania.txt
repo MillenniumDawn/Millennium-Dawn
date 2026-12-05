@@ -361,6 +361,225 @@ country_event = {
 	}
 }
 
+### Hybrid Threats ###
+
+# EU sanctions halt rail freight to Kaliningrad, June 2022
+country_event = {
+	id = lithuania.20
+	title = lithuania.20.t
+	desc = lithuania.20.d
+	picture = GFX_generic_train_event
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		original_tag = LIT
+		country_exists = SOV
+		NOT = { has_war_with = SOV }
+	}
+
+	option = { # Enforce the sanctions in full
+		name = lithuania.20.a
+		log = "[GetDateText]: [This.GetName]: event lithuania.20.a executed"
+		add_war_support = 0.03
+		set_temp_variable = { party_index = 1 }
+		set_temp_variable = { party_popularity_increase = 0.02 }
+		set_temp_variable = { temp_outlook_increase = 0.02 }
+		change_relative_party_popularity = yes
+		set_temp_variable = { temp_opinion = -5 }
+		change_industrial_conglomerates_opinion = yes
+		for_each_scope_loop = {
+			array = global.EU_member
+			if = {
+				limit = { NOT = { tag = ROOT } }
+				add_opinion_modifier = { target = ROOT modifier = small_increase }
+			}
+		}
+		SOV = { add_opinion_modifier = { target = ROOT modifier = medium_decrease } }
+		custom_effect_tooltip = BALTIC_russia_may_retaliate_tt
+		SOV = { country_event = { id = baltic_hybrid.1 days = 7 random_days = 3 } }
+		ai_chance = {
+			base = 10
+			modifier = { factor = 2 has_idea = NATO_member }
+		}
+	}
+
+	option = { # Accept Brussels' transit compromise
+		name = lithuania.20.b
+		log = "[GetDateText]: [This.GetName]: event lithuania.20.b executed"
+		add_stability = 0.02
+		add_war_support = -0.02
+		set_temp_variable = { temp_opinion = 5 }
+		change_industrial_conglomerates_opinion = yes
+		ai_chance = {
+			base = 5
+			modifier = { factor = 2 has_stability < 0.4 }
+		}
+	}
+}
+
+# Russia decides whether to hire proxies in Lithuania, spring 2024
+country_event = {
+	id = lithuania.21
+	title = lithuania.21.t
+	desc = lithuania.21.d
+	picture = GFX_report_event_Arrest_3
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		country_exists = LIT
+		NOT = { has_war_with = LIT }
+	}
+
+	option = { # Recruit them over Telegram
+		name = lithuania.21.a
+		log = "[GetDateText]: [This.GetName]: lithuania.21.a executed"
+		add_political_power = -15
+		custom_effect_tooltip = LIT_sabotage_launched_tt
+		LIT = { country_event = { id = lithuania.22 days = 30 random_days = 10 } }
+		ai_chance = {
+			base = 15
+			modifier = { factor = 0.2 has_opinion = { target = LIT value > 25 } }
+		}
+	}
+
+	option = { # Not worth the exposure
+		name = lithuania.21.b
+		log = "[GetDateText]: [This.GetName]: lithuania.21.b executed"
+		add_political_power = 10
+		ai_chance = {
+			base = 5
+			modifier = { factor = 3 has_opinion = { target = LIT value > 25 } }
+		}
+	}
+}
+
+# The IKEA Vilnius arson, May 2024 (FROM is Russia)
+country_event = {
+	id = lithuania.22
+	title = lithuania.22.t
+	desc = lithuania.22.d
+	picture = GFX_raid_city_fire
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = { NOT = { has_war_with = FROM } }
+
+	option = { # Give the security service more reach
+		name = lithuania.22.a
+		log = "[GetDateText]: [This.GetName]: lithuania.22.a executed"
+		add_political_power = -50
+		set_temp_variable = { defense_var = 3 }
+		add_to_variable = { ct_home_defense_var = defense_var }
+		set_temp_variable = { intel_gain_var = 3 }
+		add_to_variable = { ct_global_base_detect_var = intel_gain_var }
+		custom_effect_tooltip = is_ct_dom_suv_tt
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 has_political_power < 75 }
+		}
+	}
+
+	option = { # Expel the diplomats who ran them
+		name = lithuania.22.b
+		log = "[GetDateText]: [This.GetName]: lithuania.22.b executed"
+		add_war_support = 0.02
+		FROM = { add_opinion_modifier = { target = ROOT modifier = medium_decrease } }
+		set_temp_variable = { percent_change = -3 }
+		set_temp_variable = { tag_index = FROM.id }
+		change_influence_percentage = yes
+		ai_chance = { base = 5 }
+	}
+}
+
+# Belarus decides whether to steer migrants to the Lithuanian border, summer 2021
+country_event = {
+	id = lithuania.23
+	title = lithuania.23.t
+	desc = lithuania.23.d
+	picture = GFX_european_migrant_crisis
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		country_exists = LIT
+		NOT = { has_war_with = LIT }
+	}
+
+	option = { # Open the route west
+		name = lithuania.23.a
+		log = "[GetDateText]: [This.GetName]: lithuania.23.a executed"
+		add_political_power = -15
+		custom_effect_tooltip = LIT_migrant_route_opened_tt
+		LIT = { country_event = { id = lithuania.24 days = 30 random_days = 5 } }
+		ai_chance = {
+			base = 15
+			modifier = { factor = 0.2 has_opinion = { target = LIT value > 25 } }
+		}
+	}
+
+	option = { # Keep the border closed
+		name = lithuania.23.b
+		log = "[GetDateText]: [This.GetName]: lithuania.23.b executed"
+		add_political_power = 10
+		ai_chance = {
+			base = 5
+			modifier = { factor = 3 has_opinion = { target = LIT value > 25 } }
+		}
+	}
+}
+
+# Migrants pushed across from Belarus (FROM is Belarus)
+country_event = {
+	id = lithuania.24
+	title = lithuania.24.t
+	desc = lithuania.24.d
+	picture = GFX_migrants_caught
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = { NOT = { has_war_with = FROM } }
+
+	option = { # Build a fence along the border
+		name = lithuania.24.a
+		log = "[GetDateText]: [This.GetName]: event lithuania.24.a executed"
+		set_temp_variable = { treasury_change = -0.5 }
+		modify_treasury_effect = yes
+		add_stability = 0.02
+		FROM = { add_opinion_modifier = { target = ROOT modifier = medium_decrease } }
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = { # Turn them back at the line
+		name = lithuania.24.b
+		log = "[GetDateText]: [This.GetName]: event lithuania.24.b executed"
+		add_political_power = -25
+		add_war_support = 0.02
+		increase_migration_law = yes
+		ai_chance = { base = 5 }
+	}
+
+	option = { # Process every asylum claim
+		name = lithuania.24.c
+		log = "[GetDateText]: [This.GetName]: event lithuania.24.c executed"
+		add_stability = -0.04
+		add_political_power = 25
+		set_temp_variable = { party_index = 1 }
+		set_temp_variable = { party_popularity_increase = -0.02 }
+		set_temp_variable = { temp_outlook_increase = -0.02 }
+		change_relative_party_popularity = yes
+		ai_chance = {
+			base = 2
+			modifier = { factor = 0 has_stability < 0.45 }
+		}
+	}
+}
+
 ### News Events ###
 
 news_event = {

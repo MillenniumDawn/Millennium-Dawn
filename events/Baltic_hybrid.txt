@@ -1,0 +1,114 @@
+add_namespace = baltic_hybrid
+
+# Russia decides how to answer a Baltic state that defied it (FROM is the Baltic state)
+country_event = {
+	id = baltic_hybrid.1
+	title = baltic_hybrid.1.t
+	desc = {
+		text = baltic_hybrid.1.d_lat
+		trigger = { FROM = { original_tag = LAT } }
+	}
+	desc = {
+		text = baltic_hybrid.1.d_lit
+		trigger = { FROM = { NOT = { original_tag = LAT } } }
+	}
+	picture = GFX_cyber_attack
+	is_triggered_only = yes
+
+	trigger = { NOT = { has_war_with = FROM } }
+
+	option = { # Let the patriotic hackers loose
+		name = baltic_hybrid.1.a
+		log = "[GetDateText]: [This.GetName]: baltic_hybrid.1.a executed"
+		add_war_support = 0.01
+		custom_effect_tooltip = BALTIC_cyber_attack_launched_tt
+		FROM = { country_event = { id = baltic_hybrid.2 days = 7 random_days = 3 } }
+		ai_chance = {
+			base = 15
+			modifier = { factor = 0.2 has_opinion = { target = FROM value > 25 } }
+		}
+	}
+
+	option = { # Protest through diplomatic channels
+		name = baltic_hybrid.1.b
+		log = "[GetDateText]: [This.GetName]: baltic_hybrid.1.b executed"
+		add_political_power = 15
+		FROM = { country_event = { id = baltic_hybrid.3 days = 2 } }
+		ai_chance = {
+			base = 5
+			modifier = { factor = 3 has_opinion = { target = FROM value > 25 } }
+		}
+	}
+}
+
+# A Baltic state is hit by Russian cyber attacks (FROM is Russia)
+country_event = {
+	id = baltic_hybrid.2
+	title = baltic_hybrid.2.t
+	desc = baltic_hybrid.2.d
+	picture = GFX_cyber_attack
+	is_triggered_only = yes
+
+	immediate = {
+		log = "[GetDateText]: [This.GetName]: event baltic_hybrid.2 immediate"
+		if = {
+			limit = { has_idea = cyber_economic_disruption_malus }
+			modify_timed_idea = { idea = cyber_economic_disruption_malus days = 90 }
+		}
+		else = {
+			add_timed_idea = { idea = cyber_economic_disruption_malus days = 120 }
+		}
+		FROM = { ROOT = { set_country_flag = { flag = recent_cyber_attack_from_@PREV days = 90 value = 1 } } }
+		set_temp_variable = { temp_opinion = -5 }
+		change_international_bankers_opinion = yes
+	}
+
+	option = { # Name Moscow publicly
+		name = baltic_hybrid.2.a
+		log = "[GetDateText]: [This.GetName]: event baltic_hybrid.2.a executed"
+		add_war_support = 0.02
+		add_stability = -0.02
+		FROM = { add_opinion_modifier = { target = ROOT modifier = medium_decrease } }
+		set_temp_variable = { percent_change = -3 }
+		set_temp_variable = { tag_index = FROM.id }
+		change_influence_percentage = yes
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.25 has_stability < 0.3 }
+		}
+	}
+
+	option = { # Ask NATO to help harden our networks
+		name = baltic_hybrid.2.b
+		log = "[GetDateText]: [This.GetName]: event baltic_hybrid.2.b executed"
+		set_temp_variable = { treasury_change = -0.25 }
+		modify_treasury_effect = yes
+		add_timed_idea = { idea = cyber_network_hardening_active days = 180 }
+		if = {
+			limit = { BALTIC_is_defence_member = yes }
+			set_temp_variable = { BALTIC_posture_change = 1 }
+			BALTIC_add_defence_posture = yes
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 2 has_idea = NATO_member }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+}
+
+# Moscow protests but holds back
+country_event = {
+	id = baltic_hybrid.3
+	title = baltic_hybrid.3.t
+	desc = baltic_hybrid.3.d
+	picture = GFX_handshake_black
+	is_triggered_only = yes
+
+	option = {
+		name = baltic_hybrid.3.a
+		log = "[GetDateText]: [This.GetName]: event baltic_hybrid.3.a executed"
+		add_stability = 0.01
+	}
+}

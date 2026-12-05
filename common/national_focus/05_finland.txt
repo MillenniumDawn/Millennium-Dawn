@@ -1061,6 +1061,199 @@ focus_tree = {
 	}
 
 	focus = {
+		id = FIN_kindred_peoples_day
+		icon = improve_relations_blue
+
+		x = 4
+		y = 1
+		relative_position_id = FIN_proximity_to_the_baltic_states
+
+		cost = 5
+
+		prerequisite = { focus = FIN_proximity_to_the_baltic_states }
+
+		search_filters = { FOCUS_FILTER_POLITICAL }
+
+		available = {
+			country_exists = EST
+			NOT = { has_war_with = EST }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus FIN_kindred_peoples_day"
+			add_stability = 0.02
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = {
+				add_opinion_modifier = { target = EST modifier = medium_increase }
+				add_political_power = 25
+			}
+			EST = { country_event = { id = estonia_diplomacy.13 days = 1 } }
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 FIN_ai_western_path = yes }
+			modifier = { factor = 0 FIN_ai_not_western_path = yes }
+		}
+	}
+
+	focus = {
+		id = FIN_twin_capitals
+		icon = construct_infrastructure
+
+		x = 4
+		y = 2
+		relative_position_id = FIN_proximity_to_the_baltic_states
+
+		cost = 10
+
+		prerequisite = { focus = FIN_kindred_peoples_day }
+
+		search_filters = { FOCUS_FILTER_INDUSTRY }
+
+		available = {
+			country_exists = EST
+			NOT = { has_war_with = EST }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus FIN_twin_capitals"
+			add_ideas = FIN_twin_capitals_idea
+			if = {
+				limit = { EST = { has_completed_focus = EST_finnish_partnership } }
+				EST = { add_ideas = FIN_twin_capitals_idea }
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 FIN_ai_western_path = yes }
+			modifier = { factor = 0 FIN_ai_not_western_path = yes }
+		}
+	}
+
+	focus = {
+		id = FIN_pohjan_pojat
+		icon = volunteer_alliance
+
+		x = 6
+		y = 2
+		relative_position_id = FIN_proximity_to_the_baltic_states
+
+		cost = 10
+
+		prerequisite = { focus = FIN_kindred_peoples_day }
+
+		search_filters = { FOCUS_FILTER_MILITARY }
+
+		available = {
+			country_exists = EST
+			NOT = { has_war_with = EST }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus FIN_pohjan_pojat"
+			add_ideas = FIN_pohjan_pojat_idea
+			EST = {
+				add_opinion_modifier = { target = ROOT modifier = medium_increase }
+				set_temp_variable = { EST_wtd_change = 5 }
+				EST_change_will_to_defend = yes
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 FIN_ai_western_path = yes }
+			modifier = { factor = 0 FIN_ai_not_western_path = yes }
+		}
+	}
+
+	focus = {
+		id = FIN_joint_k9_fleet
+		icon = artillery2
+
+		x = 6
+		y = 3
+		relative_position_id = FIN_proximity_to_the_baltic_states
+
+		cost = 10
+
+		prerequisite = { focus = FIN_pohjan_pojat }
+
+		search_filters = { FOCUS_FILTER_RESEARCH FOCUS_FILTER_EXPENDITURE }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus FIN_joint_k9_fleet"
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				add_tech_bonus = {
+					name = FIN_joint_k9_fleet
+					bonus = 0.5
+					uses = 1
+					category = CAT_artillery_guns
+				}
+			}
+			else = {
+				add_tech_bonus = {
+					name = FIN_joint_k9_fleet
+					bonus = 0.5
+					uses = 1
+					category = CAT_artillery
+				}
+			}
+			if = {
+				limit = {
+					country_exists = EST
+					EST = { has_completed_focus = EST_k9_with_finland }
+				}
+				set_temp_variable = { treasury_change = -0.6 }
+				modify_treasury_effect = yes
+				if = {
+					limit = { country_exists = KOR }
+					add_equipment_to_stockpile = {
+						type = medium_tank_artillery_chassis
+						amount = 24
+						producer = KOR
+					}
+				}
+				else = {
+					add_equipment_to_stockpile = {
+						type = medium_tank_artillery_chassis
+						amount = 24
+					}
+				}
+				EST = {
+					if = {
+						limit = { has_dlc = "No Step Back" }
+						add_tech_bonus = {
+							name = FIN_joint_k9_fleet
+							bonus = 0.5
+							uses = 1
+							category = CAT_artillery_guns
+						}
+					}
+					else = {
+						add_tech_bonus = {
+							name = FIN_joint_k9_fleet
+							bonus = 0.5
+							uses = 1
+							category = CAT_artillery
+						}
+					}
+				}
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 FIN_ai_western_path = yes }
+			modifier = { factor = 0 FIN_ai_not_western_path = yes }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
 		id = FIN_distance_from_the_baltic_states
 		icon = GFX_focus_FIN_keepers_of_the_baltic_countries
 
@@ -2004,9 +2197,7 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus FIN_remilitarize_aland"
-			104 = {
-				set_demilitarized_zone = no
-			}
+			104 = { set_demilitarized_zone = no }
 		}
 
 		ai_will_do = {
@@ -2364,9 +2555,7 @@ focus_tree = {
 			give_guarantee = SWE
 			SWE = { country_event = Finland.9 }
 			custom_effect_tooltip = TT_IF_THEY_ACCEPT
-			effect_tooltip = {
-				SWE = { give_guarantee = FIN }
-			}
+			effect_tooltip = { SWE = { give_guarantee = FIN } }
 		}
 
 		ai_will_do = {
@@ -2827,9 +3016,7 @@ focus_tree = {
 				add_idea = sisu
 			}
 			if = {
-				limit = {
-					NRY = { NOT = { is_in_faction_with = SOV } }
-				}
+				limit = { NRY = { NOT = { is_in_faction_with = SOV } } }
 				NRY = {
 					add_opinion_modifier = {
 						target = FIN
@@ -2838,9 +3025,7 @@ focus_tree = {
 				}
 			}
 			if = {
-				limit = {
-					DEN = { NOT = { is_in_faction_with = SOV } }
-				}
+				limit = { DEN = { NOT = { is_in_faction_with = SOV } } }
 				DEN = {
 					add_opinion_modifier = {
 						target = FIN
@@ -2849,9 +3034,7 @@ focus_tree = {
 				}
 			}
 			if = {
-				limit = {
-					SWE = { NOT = { is_in_faction_with = SOV } }
-				}
+				limit = { SWE = { NOT = { is_in_faction_with = SOV } } }
 				SWE = {
 					add_opinion_modifier = {
 						target = FIN
@@ -2860,9 +3043,7 @@ focus_tree = {
 				}
 			}
 			if = {
-				limit = {
-					EST = { NOT = { is_in_faction_with = SOV } }
-				}
+				limit = { EST = { NOT = { is_in_faction_with = SOV } } }
 				EST = {
 					add_opinion_modifier = {
 						target = FIN

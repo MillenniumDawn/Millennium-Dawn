@@ -1,0 +1,206 @@
+add_namespace = baltic_defence
+
+# Invitation to join Baltic Defence Cooperation (FROM = inviter)
+country_event = {
+	id = baltic_defence.1
+	title = baltic_defence.1.t
+	desc = baltic_defence.1.d
+	picture = GFX_message_signing
+	is_triggered_only = yes
+
+	trigger = { BALTIC_is_defence_member = no }
+
+	immediate = {
+		set_country_flag = BALTIC_defence_invited
+	}
+
+	option = { # Join
+		name = baltic_defence.1.a
+		log = "[GetDateText]: [This.GetName]: baltic_defence.1.a executed"
+		BALTIC_join_defence_cooperation = yes
+		add_opinion_modifier = { target = FROM modifier = joint_infrastructure_projects }
+		reverse_add_opinion_modifier = { target = FROM modifier = joint_infrastructure_projects }
+		ai_chance = {
+			base = 30
+			modifier = {
+				add = 20
+				BALTIC_east_threat = yes
+			}
+			modifier = {
+				add = 10
+				has_idea = NATO_member
+			}
+			modifier = {
+				add = 20
+				has_opinion = { target = FROM value > 25 }
+			}
+			modifier = {
+				factor = 0.25
+				has_opinion = { target = FROM value < -25 }
+			}
+		}
+	}
+
+	option = { # Decline
+		name = baltic_defence.1.b
+		log = "[GetDateText]: [This.GetName]: baltic_defence.1.b executed"
+		add_opinion_modifier = { target = FROM modifier = declined_faction_request }
+		ai_chance = {
+			base = 5
+			modifier = {
+				add = 20
+				has_opinion = { target = FROM value < -25 }
+			}
+			modifier = {
+				add = 5
+				BALTIC_east_threat = no
+			}
+		}
+	}
+}
+
+# CAVS application (FROM = applicant)
+country_event = {
+	id = baltic_defence.10
+	title = baltic_defence.10.t
+	desc = baltic_defence.10.d
+	picture = GFX_generic_soldiers
+	is_triggered_only = yes
+
+	option = { # Accept
+		name = baltic_defence.10.a
+		log = "[GetDateText]: [This.GetName]: baltic_defence.10.a executed"
+		if = {
+			limit = { NOT = { has_idea = BALTIC_cavs_partner } }
+			add_ideas = BALTIC_cavs_partner
+		}
+		set_temp_variable = { treasury_change = 0.5 }
+		modify_treasury_effect = yes
+		add_opinion_modifier = { target = FROM modifier = joint_infrastructure_projects }
+		reverse_add_opinion_modifier = { target = FROM modifier = joint_infrastructure_projects }
+		FROM = {
+			add_ideas = BALTIC_cavs_partner
+			set_temp_variable = { treasury_change = -1 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { original_tag = EST }
+				set_temp_variable = { EST_legacy_change = -12 }
+				EST_change_soviet_legacy_stock = yes
+			}
+			country_event = { id = baltic_defence.11 days = 1 }
+		}
+		ai_chance = {
+			base = 30
+			modifier = {
+				add = 20
+				has_opinion = { target = FROM value > 25 }
+			}
+			modifier = {
+				add = 15
+				is_in_faction_with = FROM
+			}
+			modifier = {
+				add = 10
+				BALTIC_east_threat = yes
+			}
+			modifier = {
+				factor = 0.25
+				has_opinion = { target = FROM value < -25 }
+			}
+		}
+	}
+
+	option = { # Decline
+		name = baltic_defence.10.b
+		log = "[GetDateText]: [This.GetName]: baltic_defence.10.b executed"
+		FROM = { country_event = { id = baltic_defence.12 days = 1 } }
+		ai_chance = {
+			base = 5
+			modifier = {
+				add = 20
+				has_opinion = { target = FROM value < -25 }
+			}
+		}
+	}
+}
+
+# CAVS application accepted (FROM = Finland)
+country_event = {
+	id = baltic_defence.11
+	title = baltic_defence.11.t
+	desc = baltic_defence.11.d
+	picture = GFX_handshake_black
+	is_triggered_only = yes
+
+	option = {
+		name = baltic_defence.11.a
+		ai_chance = { base = 1 }
+	}
+}
+
+# CAVS application declined (FROM = Finland)
+country_event = {
+	id = baltic_defence.12
+	title = baltic_defence.12.t
+	desc = baltic_defence.12.d
+	picture = GFX_military_loss
+	is_triggered_only = yes
+
+	option = {
+		name = baltic_defence.12.a
+		ai_chance = { base = 1 }
+	}
+}
+
+# Request for NATO forward presence (FROM = requester)
+country_event = {
+	id = baltic_defence.20
+	title = baltic_defence.20.t
+	desc = baltic_defence.20.d
+	picture = GFX_generic_soldiers
+	is_triggered_only = yes
+
+	option = { # Accept
+		name = baltic_defence.20.a
+		log = "[GetDateText]: [This.GetName]: baltic_defence.20.a executed"
+		add_opinion_modifier = { target = FROM modifier = military_aid }
+		reverse_add_opinion_modifier = { target = FROM modifier = military_aid }
+		FROM = {
+			add_timed_idea = { idea = BALTIC_nato_forward_presence days = 730 }
+			set_temp_variable = { BALTIC_posture_change = 1 }
+			BALTIC_add_defence_posture = yes
+		}
+		ai_chance = {
+			base = 30
+			modifier = {
+				add = 20
+				has_opinion = { target = FROM value > 25 }
+			}
+			modifier = {
+				add = 10
+				FROM = { BALTIC_east_threat = yes }
+			}
+			modifier = {
+				factor = 0.5
+				has_war = yes
+			}
+		}
+	}
+
+	option = { # Decline
+		name = baltic_defence.20.b
+		log = "[GetDateText]: [This.GetName]: baltic_defence.20.b executed"
+		add_opinion_modifier = { target = FROM modifier = military_aid_denied }
+		ai_chance = {
+			base = 5
+			modifier = {
+				add = 15
+				has_opinion = { target = FROM value < -25 }
+			}
+			modifier = {
+				add = 10
+				has_war = yes
+			}
+		}
+	}
+}

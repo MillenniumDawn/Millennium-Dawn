@@ -454,3 +454,754 @@ EST_baltictram_category = {
 		}
 	}
 }
+
+EST_russophone_category = {
+	EST_naturalisation_campaign = {
+		icon = generic_civil_support
+
+		cost = 50
+		days_re_enable = 180
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_naturalisation_campaign"
+			set_temp_variable = { EST_integration_change = 4 }
+			EST_change_russophone_integration = yes
+			set_temp_variable = { party_index = 21 }
+			set_temp_variable = { party_popularity_increase = 0.01 }
+			change_relative_party_popularity = yes
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { add = 10 check_variable = { EST_russophone_integration < 40 } }
+			modifier = { factor = 0 check_variable = { EST_russophone_integration > 79 } }
+		}
+	}
+
+	EST_narva_regional_investment = {
+		icon = generic_factory
+
+		custom_cost_trigger = { check_variable = { treasury > 0.99 } }
+		custom_cost_text = cost_1_0
+		days_re_enable = 365
+
+		visible = { owns_state = 105 }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_narva_regional_investment"
+			set_temp_variable = { treasury_change = -1 }
+			modify_treasury_effect = yes
+			set_temp_variable = { EST_integration_change = 5 }
+			EST_change_russophone_integration = yes
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { add = 10 check_variable = { EST_russophone_integration < 30 } }
+			modifier = { factor = 0 check_variable = { EST_russophone_integration > 79 } }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	EST_russian_language_public_channel = {
+		icon = generic_speech
+
+		cost = 75
+		fire_only_once = yes
+
+		available = {
+			OR = {
+				date > 2015.9.27
+				has_completed_focus = EST_counter_hybrid_threats
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_russian_language_public_channel"
+			set_temp_variable = { EST_integration_change = 8 }
+			EST_change_russophone_integration = yes
+		}
+
+		ai_will_do = { base = 10 }
+	}
+
+	EST_ban_kremlin_broadcasters = {
+		icon = generic_police_action
+
+		cost = 50
+
+		visible = {
+			country_exists = SOV
+			NOT = { has_country_flag = EST_broadcaster_ban }
+		}
+
+		available = {
+			OR = {
+				has_war_with = SOV
+				SOV = { has_war_with = UKR }
+				has_completed_focus = EST_counter_hybrid_threats
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_ban_kremlin_broadcasters"
+			set_country_flag = EST_broadcaster_ban
+			add_stability = 0.03
+			set_temp_variable = { EST_integration_change = -3 }
+			EST_change_russophone_integration = yes
+			SOV = { add_opinion_modifier = { target = ROOT modifier = EST_suppressing_russian_language } }
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { add = 10 SOV = { has_war_with = UKR } }
+			modifier = { factor = 0 has_global_flag = EST_CENTRIST_FOCUS_PATH }
+		}
+	}
+
+	EST_estonian_language_schooling = {
+		icon = generic_research
+
+		cost = 100
+		fire_only_once = yes
+
+		available = {
+			OR = {
+				date > 2022.12.13
+				has_completed_focus = EST_intigrate_minorities
+				has_completed_focus = EST_centre_for_all
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_estonian_language_schooling"
+			add_stability = -0.03
+			set_temp_variable = { EST_integration_change = 12 }
+			EST_change_russophone_integration = yes
+		}
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0 has_stability < 0.35 }
+		}
+	}
+
+	EST_narva_discontent_mission = {
+		icon = generic_prepare_civil_war_new
+
+		available = { custom_trigger_tooltip = { tooltip = EST_integration_above_24_tt check_variable = { EST_russophone_integration > 24 } } }
+
+		activation = {
+			check_variable = { EST_russophone_integration < 20 }
+			country_exists = SOV
+			NOT = { has_war_with = SOV }
+			NOT = { is_subject_of = SOV }
+			NOT = { has_country_flag = EST_narva_discontent_cooldown }
+		}
+
+		highlight_states = { highlight_states_trigger = { state = 105 } }
+		days_mission_timeout = 120
+		is_good = no
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: mission complete_effect EST_narva_discontent_mission"
+			add_political_power = 25
+			set_country_flag = { flag = EST_narva_discontent_cooldown days = 365 value = 1 }
+		}
+
+		timeout_effect = {
+			log = "[GetDateText]: [Root.GetName]: mission timeout_effect EST_narva_discontent_mission"
+			add_stability = -0.05
+			add_war_support = -0.03
+			SOV = { add_opinion_modifier = { target = ROOT modifier = EST_suppressing_russian_language } }
+			set_country_flag = { flag = EST_narva_discontent_cooldown days = 365 value = 1 }
+		}
+	}
+}
+
+EST_soviet_stock_category = {
+	EST_sell_soviet_surplus = {
+		icon = export_button
+
+		days_re_enable = 180
+
+		available = {
+			custom_trigger_tooltip = { tooltip = EST_legacy_stock_above_15_tt check_variable = { EST_soviet_legacy_stock > 15 } }
+			has_equipment = { infantry_weapons_1 > 149 }
+			has_equipment = { util_vehicle_1 > 39 }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_sell_soviet_surplus"
+			set_temp_variable = { treasury_change = 0.25 }
+			modify_treasury_effect = yes
+			add_equipment_to_stockpile = { type = infantry_weapons_1 amount = -150 }
+			add_equipment_to_stockpile = { type = util_vehicle_1 amount = -40 }
+			set_temp_variable = { EST_legacy_change = -10 }
+			EST_change_soviet_legacy_stock = yes
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = { add = 5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 ai_is_threatened = yes }
+		}
+	}
+
+	EST_donate_soviet_stock_to_ukraine = {
+		icon = generic_military
+
+		cost = 25
+		days_re_enable = 365
+
+		visible = {
+			country_exists = UKR
+			country_exists = SOV
+			SOV = { has_war_with = UKR }
+		}
+
+		available = {
+			custom_trigger_tooltip = { tooltip = EST_legacy_stock_above_20_tt check_variable = { EST_soviet_legacy_stock > 20 } }
+			has_equipment = { infantry_weapons_1 > 499 }
+			has_equipment = { artillery_1 > 14 }
+			has_equipment = { util_vehicle_1 > 99 }
+			NOT = { has_war_with = UKR }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_donate_soviet_stock_to_ukraine"
+			send_equipment = { type = infantry_weapons_1 amount = 500 target = UKR }
+			send_equipment = { type = artillery_1 amount = 15 target = UKR }
+			send_equipment = { type = util_vehicle_1 amount = 100 target = UKR }
+			set_temp_variable = { EST_legacy_change = -25 }
+			EST_change_soviet_legacy_stock = yes
+			UKR = { add_opinion_modifier = { target = ROOT modifier = medium_increase } }
+		}
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0 EST_ai_not_western_path = yes }
+			modifier = { factor = 0 has_war = yes }
+		}
+	}
+
+	EST_scrap_soviet_stock = {
+		icon = generic_factory
+
+		cost = 25
+		days_re_enable = 120
+
+		available = {
+			custom_trigger_tooltip = { tooltip = EST_legacy_stock_above_10_tt check_variable = { EST_soviet_legacy_stock > 10 } }
+			has_equipment = { infantry_weapons_1 > 99 }
+			has_equipment = { util_vehicle_1 > 29 }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_scrap_soviet_stock"
+			add_equipment_to_stockpile = { type = infantry_weapons_1 amount = -100 }
+			add_equipment_to_stockpile = { type = util_vehicle_1 amount = -30 }
+			set_temp_variable = { EST_legacy_change = -15 }
+			EST_change_soviet_legacy_stock = yes
+		}
+
+		ai_will_do = {
+			base = 2
+			modifier = { factor = 0 ai_is_threatened = yes }
+		}
+	}
+
+	EST_refurbish_soviet_stock = {
+		icon = military_buildup
+
+		cost = 25
+		days_re_enable = 365
+
+		available = {
+			custom_trigger_tooltip = { tooltip = EST_legacy_stock_below_60_tt check_variable = { EST_soviet_legacy_stock < 60 } }
+			custom_trigger_tooltip = { tooltip = EST_treasury_above_quarter_tt check_variable = { treasury > 0.25 } }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_refurbish_soviet_stock"
+			set_temp_variable = { treasury_change = -0.25 }
+			modify_treasury_effect = yes
+			add_equipment_to_stockpile = { type = infantry_weapons_1 amount = 400 producer = SOV }
+			add_equipment_to_stockpile = { type = util_vehicle_1 amount = 60 producer = SOV }
+			set_temp_variable = { EST_legacy_change = 10 }
+			EST_change_soviet_legacy_stock = yes
+		}
+
+		ai_will_do = {
+			base = 0
+			modifier = { add = 5 has_war = yes check_variable = { EST_soviet_legacy_stock < 40 } }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	EST_rally_the_will_to_defend = {
+		icon = generic_army_support
+
+		cost = 50
+		days_re_enable = 365
+
+		available = {
+			has_defensive_war = yes
+			custom_trigger_tooltip = { tooltip = EST_will_to_defend_above_39_tt check_variable = { EST_will_to_defend > 39 } }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_rally_the_will_to_defend"
+			add_timed_idea = { idea = EST_kaitsetahe_mobilisation_idea days = 180 }
+			set_temp_variable = { EST_wtd_change = -20 }
+			EST_change_will_to_defend = yes
+		}
+
+		ai_will_do = {
+			base = 0
+			modifier = { add = 10 has_defensive_war = yes }
+		}
+	}
+}
+
+EST_foreign_partnerships_category = {
+	EST_lease_tartu_prison = {
+		icon = generic_police_action
+
+		days_re_enable = 90
+
+		visible = {
+			has_completed_focus = EST_swedish_ties
+			country_exists = SWE
+		}
+
+		available = {
+			date > 2025.6.18
+			NOT = { has_war_with = SWE }
+			has_stability > 0.4
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_lease_tartu_prison"
+			set_temp_variable = { treasury_change = 0.25 }
+			modify_treasury_effect = yes
+			add_stability = -0.005
+			SWE = { add_opinion_modifier = { target = ROOT modifier = small_increase } }
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { add = 5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_stability < 0.45 }
+		}
+	}
+
+	EST_open_talsinki_labour_market = {
+		icon = generic_civil_support
+
+		cost = 25
+
+		visible = {
+			has_completed_focus = EST_finnish_partnership
+			NOT = { has_idea = EST_talsinki_commuters_idea }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_open_talsinki_labour_market"
+			add_ideas = EST_talsinki_commuters_idea
+		}
+
+		ai_will_do = {
+			base = 2
+			modifier = { add = 3 ai_has_high_deficit = yes }
+		}
+	}
+
+	EST_invite_talsinki_workers_home = {
+		icon = generic_civil_support
+
+		custom_cost_trigger = { check_variable = { treasury > 0.49 } }
+		custom_cost_text = cost_0_5
+		days_re_enable = 365
+
+		visible = { has_idea = EST_talsinki_commuters_idea }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_invite_talsinki_workers_home"
+			set_temp_variable = { treasury_change = -0.5 }
+			modify_treasury_effect = yes
+			remove_ideas = EST_talsinki_commuters_idea
+		}
+
+		ai_will_do = { base = 0 }
+	}
+
+	EST_shadow_fleet_interdiction = {
+		icon = generic_military
+
+		cost = 25
+		days_re_enable = 150
+
+		visible = {
+			has_completed_focus = EST_baltic_sentry
+			country_exists = SOV
+		}
+
+		available = {
+			NOT = { has_war_with = SOV }
+			NOT = { is_subject_of = SOV }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_shadow_fleet_interdiction"
+			country_event = { id = estonia.227 days = 1 }
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = { factor = 0 EST_ai_not_western_path = yes }
+			modifier = { factor = 0 has_war = yes }
+		}
+	}
+
+	EST_ban_russian_tourist_visas = {
+		icon = generic_police_action
+
+		cost = 25
+		fire_only_once = yes
+
+		visible = {
+			has_completed_focus = EST_counter_hybrid_threats
+			country_exists = SOV
+		}
+
+		available = {
+			NOT = { has_war_with = SOV }
+			OR = {
+				date > 2022.9.18
+				SOV = { has_war_with = UKR }
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_ban_russian_tourist_visas"
+			every_country = {
+				limit = {
+					OR = {
+						original_tag = POL
+						original_tag = LAT
+						original_tag = LIT
+					}
+					NOT = { has_war_with = ROOT }
+				}
+				add_opinion_modifier = { target = ROOT modifier = small_increase }
+			}
+			SOV = { add_opinion_modifier = { target = ROOT modifier = medium_decrease } }
+			set_temp_variable = { EST_integration_change = -2 }
+			EST_change_russophone_integration = yes
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { add = 5 SOV = { has_war_with = UKR } }
+			modifier = { factor = 0 has_global_flag = EST_CENTRIST_FOCUS_PATH }
+		}
+	}
+
+	EST_cut_russian_rare_earth_feedstock = {
+		icon = GFX_decision_tungsten
+
+		cost = 50
+		fire_only_once = yes
+
+		custom_cost_trigger = { check_variable = { treasury > 0.49 } }
+		custom_cost_text = cost_0_5
+
+		visible = {
+			has_completed_focus = EST_silmet_strategic_project
+			country_exists = SOV
+		}
+
+		available = { NOT = { has_war_with = SOV } }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_cut_russian_rare_earth_feedstock"
+			set_temp_variable = { treasury_change = -0.5 }
+			modify_treasury_effect = yes
+			add_ideas = EST_silmet_feedstock_independence
+			SOV = { add_opinion_modifier = { target = ROOT modifier = medium_decrease } }
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 EST_ai_not_western_path = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	EST_social_partnership_accord = {
+		icon = generic_civil_support
+
+		cost = 50
+		days_re_enable = 365
+
+		visible = {
+			has_idea = small_medium_business_owners
+			has_idea = landowners
+			has_idea = international_bankers
+		}
+
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = EST_social_partnership_accord_opinion_tt
+				check_variable = { small_medium_business_owners_opinion > 59.99 }
+				check_variable = { landowners_opinion > 59.99 }
+				check_variable = { international_bankers_opinion > 59.99 }
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_social_partnership_accord"
+			add_timed_idea = { idea = EST_social_partnership_idea days = 365 }
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { add = 5 has_stability < 0.6 }
+		}
+	}
+}
+
+EST_natural_resources_category = {
+	EST_raise_oil_shale_cap = {
+		icon = generic_construction
+
+		cost = 50
+		days_remove = 60
+
+		visible = {
+			owns_state = 105
+			check_variable = { EST_oil_shale_cap = 0 }
+		}
+
+		available = {
+			controls_state = 105
+			NOT = { has_decision = EST_lower_oil_shale_cap }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_raise_oil_shale_cap"
+			add_stability = -0.03
+			set_temp_variable = { modify_europeanism = -0.05 }
+			europeanism_change = yes
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision remove EST_raise_oil_shale_cap"
+			if = {
+				limit = { owns_state = 105 }
+				105 = { add_resource = { type = oil amount = 3 } }
+				set_variable = { EST_oil_shale_cap = 1 }
+				set_temp_variable = { EST_integration_change = 2 }
+				EST_change_russophone_integration = yes
+			}
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { add = 5 ai_has_high_deficit = yes }
+			modifier = { factor = 2 EST_ai_not_western_path = yes }
+			modifier = { factor = 0 has_stability < 0.4 }
+			modifier = { factor = 0 has_idea = EST_just_transition }
+		}
+	}
+
+	EST_lower_oil_shale_cap = {
+		icon = generic_windturbine
+
+		cost = 50
+		days_remove = 120
+
+		visible = { check_variable = { EST_oil_shale_cap > -1 } }
+
+		available = { NOT = { has_decision = EST_raise_oil_shale_cap } }
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision remove EST_lower_oil_shale_cap"
+			if = {
+				limit = {
+					check_variable = { EST_oil_shale_cap = 1 }
+					owns_state = 105
+					105 = { has_resources_amount = { resource = oil amount > 2 } }
+				}
+				105 = { add_resource = { type = oil amount = -3 } }
+			}
+			set_variable = { EST_oil_shale_cap = -1 }
+			set_temp_variable = { modify_europeanism = 0.05 }
+			europeanism_change = yes
+			if = {
+				limit = { has_idea = EST_just_transition }
+				set_temp_variable = { EST_integration_change = 3 }
+				EST_change_russophone_integration = yes
+			}
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = { add = 5 has_idea = EST_just_transition }
+			modifier = { factor = 2 EST_ai_western_path = yes }
+			modifier = { factor = 0.25 EST_ai_not_western_path = yes }
+		}
+	}
+
+	EST_narva_power_plants_sale = {
+		icon = generic_electricity
+
+		fire_only_once = yes
+
+		visible = {
+			date < 2003.1.1
+			owns_state = 105
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_narva_power_plants_sale"
+			country_event = estonia.246
+		}
+
+		ai_will_do = { base = 10 }
+	}
+
+	EST_survey_laane_viru_phosphorite = {
+		icon = tungsten
+
+		custom_cost_trigger = { check_variable = { treasury > 0.49 } }
+		custom_cost_text = cost_0_5
+		days_remove = 60
+		days_re_enable = 90
+		fixed_random_seed = no
+
+		visible = {
+			has_completed_focus = EST_phosphorite_question
+			NOT = { has_completed_focus = EST_strategic_mineral_reserve }
+			check_variable = { EST_phosphorite_tungsten_found < 6 }
+		}
+
+		available = {
+			owns_state = 105
+			controls_state = 105
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_survey_laane_viru_phosphorite"
+			set_temp_variable = { treasury_change = -0.5 }
+			modify_treasury_effect = yes
+			random = {
+				chance = 30
+				country_event = { id = estonia.250 days = 7 }
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision remove EST_survey_laane_viru_phosphorite"
+			if = {
+				limit = { owns_state = 105 }
+				if = {
+					limit = { has_tech = excavation8 }
+					set_temp_variable = { motherlode_chance = 20 }
+				}
+				else_if = {
+					limit = { has_tech = excavation7 }
+					set_temp_variable = { motherlode_chance = 17.5 }
+				}
+				else_if = {
+					limit = { has_tech = excavation6 }
+					set_temp_variable = { motherlode_chance = 15 }
+				}
+				else_if = {
+					limit = { has_tech = excavation5 }
+					set_temp_variable = { motherlode_chance = 12.5 }
+				}
+				else_if = {
+					limit = { has_tech = excavation4 }
+					set_temp_variable = { motherlode_chance = 10 }
+				}
+				else_if = {
+					limit = { has_tech = excavation3 }
+					set_temp_variable = { motherlode_chance = 7.5 }
+				}
+				else_if = {
+					limit = { has_tech = excavation2 }
+					set_temp_variable = { motherlode_chance = 5 }
+				}
+				else_if = {
+					limit = { has_tech = excavation1 }
+					set_temp_variable = { motherlode_chance = 2.5 }
+				}
+				else = { set_temp_variable = { motherlode_chance = 0 } }
+				set_temp_variable = { normal_chance = 60 }
+				subtract_from_temp_variable = { normal_chance = motherlode_chance }
+				random_list = {
+					40 = { country_event = estonia.247 }
+					normal_chance = { country_event = estonia.248 }
+					motherlode_chance = { country_event = estonia.249 }
+				}
+			}
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { add = 5 has_idea = EST_aru_louna_test_mine_idea }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_stability < 0.4 }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	EST_expand_enefit_with_foreign_partners = {
+		icon = oil
+
+		cost = 50
+		days_remove = 60
+		days_re_enable = 365
+
+		visible = { has_completed_focus = EST_shale_oil_chemicals }
+
+		available = {
+			owns_state = 105
+			controls_state = 105
+			105 = { has_resources_amount = { resource = oil amount < 10 } }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EST_expand_enefit_with_foreign_partners"
+			random_other_country = {
+				limit = {
+					NOT = { has_idea = non_power }
+					NOT = { has_war_with = ROOT }
+					any_owned_state = { has_resources_amount = { resource = oil amount > 0 } }
+				}
+				set_temp_variable = { percent_change = 3 }
+				set_temp_variable = { tag_index = THIS.id }
+				set_temp_variable = { influence_target = ROOT.id }
+				change_influence_percentage = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision remove EST_expand_enefit_with_foreign_partners"
+			if = {
+				limit = { owns_state = 105 }
+				105 = { add_resource = { type = oil amount = 2 } }
+			}
+		}
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0 check_variable = { domestic_influence_amount < 30 } }
+		}
+	}
+}
