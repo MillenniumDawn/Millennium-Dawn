@@ -152,10 +152,14 @@ decisions the AI takes thousands of times.
   `Income` and `Expense`. Use `series` for one country. Compute debt/GDP and growth per
   year from the same lines.
 - **Run comparison:** `python3 tools/analysis/benchmark_report.py compare A=<log> B=<log>`.
+  With three or more runs, `vote A=<log> B=<log> C=<log>` (add `--who TAG` for one
+  country) marks the odd run out per metric, for "reproduced in N of M runs".
 - **Focus pacing:** `python3 tools/analysis/focus_pacing.py --log <game.log> --save <snapshot> --save <snapshot> --mod-root <run tree> --gap-days 180`.
-  Exit 2 means some log lines could not be tied to a tag. Exit 1 means gaps over
-  `--max-gaps`.
-- **Mechanics:** `python3 tools/analysis/report_mechanic_usage.py <spec.json> <snapshots>`.
+  Exit 1 means gaps over `--max-gaps` even if every unattributed line closed one.
+  Otherwise exit 2 means some log lines could not be tied to a tag. A last gap after
+  an exhausted tree does not count.
+- **Mechanics:** `python3 tools/analysis/report_mechanic_usage.py tools/analysis/mechanic_usage_spec.json <snapshots>`.
+  Add new signals to that spec rather than a private copy, so runs stay comparable.
 - **Content reached:** `python3 tools/analysis/content_coverage.py --tag <TAG> --log <game.log>`.
 - **Errors:** `python3 tools/analysis/benchmark_report.py errors <error.log>`. Compare the
   shapes with the last run's.
