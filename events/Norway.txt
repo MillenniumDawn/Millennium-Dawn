@@ -2353,3 +2353,179 @@ country_event = {
 		}
 	}
 }
+
+# After a Storting election the parties bargain over who leads the cabinet
+country_event = {
+	id = norway.191
+	title = norway.191.t
+	desc = norway.191.d
+	picture = GFX_politics_negotiations
+	is_triggered_only = yes
+
+	immediate = {
+		hidden_effect = {
+			set_variable = { NRY_pop_hoyre = party_pop_array^1 }
+			set_variable = { NRY_pop_krf = party_pop_array^14 }
+			set_variable = { NRY_pop_progress = party_pop_array^20 }
+			set_variable = { NRY_left_bloc = { value = party_pop_array^3 add = party_pop_array^18 add = party_pop_array^5 } }
+			set_variable = { NRY_red_green_bloc = { value = NRY_left_bloc add = party_pop_array^15 } }
+			set_variable = { NRY_right_bloc = { value = party_pop_array^1 add = party_pop_array^2 add = party_pop_array^14 add = party_pop_array^20 } }
+			set_variable = { NRY_non_socialist_bloc = { value = NRY_right_bloc add = party_pop_array^15 } }
+		}
+	}
+
+	# Labour leads a red-green cabinet
+	option = {
+		name = norway.191.a
+		trigger = {
+			OR = {
+				check_variable = { var = NRY_red_green_bloc value = NRY_right_bloc compare = greater_than }
+				AND = {
+					is_ai = yes
+					NRY_ai_historical_path = yes
+					OR = {
+						AND = { date > 2005.1.1 date < 2013.1.1 }
+						date > 2021.1.1
+					}
+				}
+			}
+		}
+		log = "[GetDateText]: [Root.GetName]: norway.191.a executed"
+		if = {
+			limit = { NOT = { check_variable = { ruling_party = 3 } } }
+			set_variable = { current_term = 1 }
+		}
+		set_temp_variable = { rul_party_temp = 3 }
+		set_temp_variable = { col_one = 18 }
+		set_temp_variable = { col_two = 15 }
+		set_temp_variable = { disable_elections = 0 }
+		change_ruling_party_effect = yes
+		hidden_effect = { NRY_restore_election_schedule = yes }
+		ai_chance = {
+			base = 0
+			modifier = { add = 1000 NRY_ai_historical_path = yes OR = { AND = { date > 2005.1.1 date < 2013.1.1 } date > 2021.1.1 } }
+			modifier = { factor = 0 NRY_ai_not_historical_path = yes }
+		}
+	}
+
+	# The Christian People's Party leads a centre-right cabinet
+	option = {
+		name = norway.191.b
+		trigger = {
+			OR = {
+				AND = {
+					check_variable = { NRY_pop_krf > 0.08 }
+					check_variable = { var = NRY_non_socialist_bloc value = NRY_left_bloc compare = greater_than }
+				}
+				AND = {
+					is_ai = yes
+					NRY_ai_historical_path = yes
+					date < 2005.1.1
+				}
+			}
+		}
+		log = "[GetDateText]: [Root.GetName]: norway.191.b executed"
+		if = {
+			limit = { NOT = { check_variable = { ruling_party = 14 } } }
+			set_variable = { current_term = 1 }
+		}
+		set_temp_variable = { rul_party_temp = 14 }
+		set_temp_variable = { col_one = 1 }
+		set_temp_variable = { col_two = 2 }
+		set_temp_variable = { disable_elections = 0 }
+		change_ruling_party_effect = yes
+		hidden_effect = { NRY_restore_election_schedule = yes }
+		ai_chance = {
+			base = 0
+			modifier = { add = 1000 has_global_flag = NRY_CHRISTIAN_PEOPLES_FOCUS_PATH }
+			modifier = { add = 1000 NRY_ai_historical_path = yes NRY_ai_not_historical_path = no date < 2005.1.1 }
+			modifier = { factor = 0 has_global_flag = NRY_PROGRESS_FOCUS_PATH }
+		}
+	}
+
+	# Høyre forms the cabinet
+	option = {
+		name = norway.191.c
+		trigger = {
+			OR = {
+				AND = {
+					check_variable = { var = NRY_pop_hoyre value = NRY_pop_progress compare = greater_than_or_equals }
+					check_variable = { var = NRY_pop_hoyre value = NRY_pop_krf compare = greater_than_or_equals }
+					check_variable = { var = NRY_non_socialist_bloc value = NRY_left_bloc compare = greater_than }
+				}
+				AND = {
+					is_ai = yes
+					NRY_ai_historical_path = yes
+					date > 2013.1.1
+					date < 2021.1.1
+				}
+			}
+		}
+		log = "[GetDateText]: [Root.GetName]: norway.191.c executed"
+		if = {
+			limit = { NOT = { check_variable = { ruling_party = 1 } } }
+			set_variable = { current_term = 1 }
+		}
+		set_temp_variable = { rul_party_temp = 1 }
+		set_temp_variable = { disable_elections = 0 }
+		change_ruling_party_effect = yes
+		hidden_effect = { NRY_restore_election_schedule = yes }
+		ai_chance = {
+			base = 0
+			modifier = { add = 1000 NRY_ai_historical_path = yes date > 2013.1.1 date < 2021.1.1 }
+			modifier = { factor = 0 NRY_ai_not_historical_path = yes }
+		}
+	}
+
+	# The Progress Party leads a cabinet with Høyre
+	option = {
+		name = norway.191.e
+		trigger = {
+			check_variable = { var = NRY_pop_progress value = NRY_pop_hoyre compare = greater_than_or_equals }
+			check_variable = { var = NRY_pop_progress value = NRY_pop_krf compare = greater_than_or_equals }
+			check_variable = { var = NRY_non_socialist_bloc value = NRY_left_bloc compare = greater_than }
+		}
+		log = "[GetDateText]: [Root.GetName]: norway.191.e executed"
+		if = {
+			limit = { NOT = { check_variable = { ruling_party = 20 } } }
+			set_variable = { current_term = 1 }
+		}
+		set_temp_variable = { rul_party_temp = 20 }
+		set_temp_variable = { col_one = 1 }
+		set_temp_variable = { disable_elections = 0 }
+		change_ruling_party_effect = yes
+		hidden_effect = { NRY_restore_election_schedule = yes }
+		ai_chance = {
+			base = 0
+			modifier = { add = 1000 has_global_flag = NRY_PROGRESS_FOCUS_PATH }
+		}
+	}
+
+	# The government the election produced stays in office
+	option = {
+		name = norway.191.f
+		ai_chance = { base = 1 }
+	}
+}
+
+# Waits until the election and any coalition talks finish, then opens government formation
+country_event = {
+	id = norway.192
+	hidden = yes
+	is_triggered_only = yes
+
+	immediate = {
+		if = {
+			limit = {
+				OR = {
+					has_country_flag = elections_in_progress
+					has_country_flag = coalition_forming
+				}
+			}
+			country_event = { id = norway.192 days = 7 }
+		}
+		else = {
+			country_event = norway.191
+		}
+	}
+}
