@@ -191,14 +191,16 @@ def test_optional_weapon_omission_can_leave_ammunition_without_provider(tmp_path
         "main_armament_slot = { required = yes ", "main_armament_slot = { "
     )
     optional = "{ any_of = { afv_machine_gun_3 empty } }"
-    designs = _design(
+    one = _design(
         "one_optional",
         f"main_armament_slot = {optional} ammunition_load_slot = machine_gun_ammo",
-    ) + _design(
+    )
+    both = _design(
         "both_optional",
         f"main_armament_slot = {optional} secondary_armament_slot = {optional} "
         "ammunition_load_slot = machine_gun_ammo",
-    ) + _design(
+    )
+    fallback = _design(
         "fixed_fallback",
         f"main_armament_slot = {optional} secondary_armament_slot = afv_machine_gun_3 "
         "ammunition_load_slot = machine_gun_ammo",
@@ -206,7 +208,7 @@ def test_optional_weapon_omission_can_leave_ammunition_without_provider(tmp_path
     _tree(
         tmp_path,
         {
-            "groups": _group(designs),
+            "groups": _group(one + both + fallback),
             "hulls": hulls,
             "files": {"common/units/equipment/modules/test.txt": _AMMO_MODULES},
         },

@@ -402,13 +402,14 @@ def check_ammunition_compatibility(designs, index):
                 for source, granted in grants.items()
                 if source != ammo_slot and categories & granted
             )
-            if not categories & entry.allowed and providers and all(
+            all_can_be_empty = all(
                 source in slots
                 and slots[source] is not None
                 and not slots[source].required
                 and "empty" in domains[source]
                 for source in providers
-            ):
+            )
+            if providers and not categories & entry.allowed and all_can_be_empty:
                 record["reason"] = "all compatible ammunition providers can be empty"
                 record["empty_provider_slots"] = providers
                 findings.append(
