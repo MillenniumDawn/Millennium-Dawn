@@ -458,7 +458,6 @@ startup_politics = {
 	store_election_values = yes #add to election array
 	update_majority_threshold = yes
 	update_government_coalition_strength = yes
-	gov_pop_calculation = yes
 	update_party_name = yes
 	find_two_highest_parties = yes
 	if = { limit = { is_debug = yes }
@@ -710,24 +709,6 @@ update_party_name = {
 	}
 }
 
-# Effect: gov_pop_calculation
-# Purpose: The gov pop calculation is to calculate the penalty from your government popularity swinging
-# from -100% to 100% of their current popularity
-# How-to Adjust: Change the 0.002 multiplier; all three factors copy it
-gov_pop_calculation = {
-	set_variable = {
-		gov_pop_stability_factor = {
-			value = government_coalition_differential
-			multiply = 100
-			clamp = { min = -100 max = 100 }
-			multiply = 0.002
-		}
-	}
-
-	set_variable = { gov_pop_political_power_factor = gov_pop_stability_factor }
-	set_variable = { gov_pop_drift_defence_factor = gov_pop_stability_factor }
-}
-
 set_coalition_drift = {
 	update_government_ideology_drift = yes
 	update_coalition_diplomatic_acceptance = yes
@@ -757,6 +738,15 @@ update_government_coalition_strength = {
 
 	#find the differentials
 	set_variable = { government_coalition_differential = { value = government_coalition_strength subtract = government_coalition_strength_elect } }
+	# Shared stability, political power, and drift defense factor of government_popularity_modifier
+	set_variable = {
+		gov_pop_factor = {
+			value = government_coalition_differential
+			multiply = 100
+			clamp = { min = -100 max = 100 }
+			multiply = 0.002
+		}
+	}
 	set_coalition_drift = yes
 
 	# opposition strenght
