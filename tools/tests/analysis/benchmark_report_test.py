@@ -388,17 +388,21 @@ _REPORT_CASES = {
         ],
         "| Alpha Land | 2000-02-14 | Treasury Rate | 0.1 | 3 |\n\n1 jumps",
     ),
-    "spread: quartiles and count below": (
+    "spread: quartiles, total and count below": (
         ["spread", "x={a}", "GDP", "--below", "150"],
-        "| 2000-02 | 150.0/200.0/250.0 (n=3, 1 below 150) |",
+        "| 2000-02 | 150/200/250 (n=3, total 600, 1 below 150) |",
     ),
     "spread: one country in a month": (
         ["spread", "x={a}", "GDP", "--below", "150"],
-        "| 2000-05 | 160.0/160.0/160.0 (n=1, 0 below 150) |",
+        "| 2000-05 | 160/160/160 (n=1, total 160, 0 below 150) |",
     ),
     "spread: country without states is left out": (
         ["spread", "x={b}", "GDP"],
-        "| 2000-02 | 150.0/200.0/250.0 (n=3) |",
+        "| 2000-02 | 150/200/250 (n=3, total 600) |",
+    ),
+    "spread: weekly label counts each country once, with fractions": (
+        ["spread", "x={a}", "Treasury Rate", "--label", "Weekly Economic Update"],
+        "| 2000-02 | 2.35/3.5/6.25 (n=3, total 13.7) |",
     ),
     "wars: spell from the first to the last war month, short spell dropped": (
         ["wars", "{a}"],
@@ -579,7 +583,53 @@ def test_spread_quartiles_stay_within_two_samples(tmp_path, monkeypatch, capsys)
         sys, "argv", ["benchmark_report.py", "spread", f"run={log}", "GDP"]
     )
     assert benchmark_report.main() == 0
-    assert "| 2000-02 | 125.0/150.0/175.0 (n=2) |" in capsys.readouterr().out
+    assert "| 2000-02 | 125/150/175 (n=2, total 300) |" in capsys.readouterr().out
+
+
+def _vote_logs(tmp_path: Path) -> dict[str, str]:
+    """Runs x and y match; z has a larger AAA economy in the last month."""
+    paths = {}
+    for label, gdp in (("x", 100), ("y", 100), ("z", 700)):
+        lines = [_monthly(2, tag, 10, 4, 100, 5.5) for tag in ("AAA", "BBB")]
+        lines += [_monthly(3, "AAA", 10, 4, gdp, 5.5), _monthly(3, "BBB", 5, 1, 200, 3)]
+        _write(tmp_path / f"{label}.log", lines)
+        paths[label] = str(tmp_path / f"{label}.log")
+    return paths
+
+
+_VOTE = ["vote", "x={x}", "y={y}", "z={z}"]
+
+# case: (arguments, exit code, fragment of stdout or stderr)
+_VOTE_CASES = {
+    "world total off the median": (
+        _VOTE,
+        0,
+        "| World GDP | 300 | 300 | 300 | 900 * | 2 of 3 |",
+    ),
+    "odd run counted": (_VOTE, 0, "Odd one out: z 1, x 0, y 0"),
+    "one tag's fields": (
+        [*_VOTE, "--who", "AAA"],
+        0,
+        "| GDP | 100 | 100 | 100 | 700 * | 2 of 3 |",
+    ),
+    "a run exactly at the tolerance agrees": (
+        [*_VOTE, "--tolerance", "2"],
+        0,
+        "| World GDP | 300 | 300 | 300 | 900 | 3 of 3 |",
+    ),
+    "tag missing from a run": ([*_VOTE, "--who", "CCC"], 1, "no CCC row in 2000-03"),
+    "two runs are not a vote": (["vote", "x={x}", "y={y}"], 2, "three or more runs"),
+}
+
+
+@pytest.mark.parametrize("args, code, fragment", _VOTE_CASES.values(), ids=_VOTE_CASES)
+def test_vote(tmp_path, monkeypatch, capsys, args, code, fragment):
+    paths = _vote_logs(tmp_path)
+    argv = ["benchmark_report.py", *(arg.format(**paths) for arg in args)]
+    monkeypatch.setattr(sys, "argv", argv)
+    assert benchmark_report.main() == code
+    captured = capsys.readouterr()
+    assert fragment in captured.out + captured.err
 
 
 def test_missing_log_is_reported(tmp_path, monkeypatch, capsys):
