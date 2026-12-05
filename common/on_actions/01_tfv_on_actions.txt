@@ -6,6 +6,9 @@ on_actions = {
 				calculate_influence_percentage = yes #set alignment drifts from influence
 				startup_politics = yes
 				set_law_vars = yes 	#vars for change laws secondary effects
+				if = { limit = { has_country_flag = overlord_subsidies }
+					FROM = { prune_overlord_subsidies = yes }
+				}
 				ingame_update_setup = yes 	#money system
 				setup_init_factions = yes 	#flags for int. factions
 				update_neighbors_effects = yes # Updates Neighbor Effects
@@ -73,11 +76,6 @@ on_actions = {
 				}
 				FROM = {
 					if = {
-						limit = { ROOT = { has_country_flag = overlord_subsidies } }
-						clr_country_flag = overlord_subsidies
-						clr_country_flag = overlord_is_subsidizing_us_@ROOT
-					}
-					if = {
 						limit = {
 							has_country_flag = CHI_sco_joint_exercises_offered
 						}
@@ -86,12 +84,10 @@ on_actions = {
 					add_to_variable = { treasury = ROOT.treasury }
 					add_to_variable = { debt = ROOT.debt }
 					add_to_variable = { int_investments = ROOT.int_investments }
-					inherit_technology = ROOT
+					begin_research_transfer = yes
+					ROOT = { collect_research_transfer = yes }
+					apply_research_transfer = yes
 					research_slot_init_for_country = yes
-					# Rocket site levels come over as hidden techs, the counter does not
-					if = { limit = { check_variable = { num_launchers_set < ROOT.num_launchers_set } }
-						set_variable = { num_launchers_set = ROOT.num_launchers_set }
-					}
 					inherit_special_projects_from_prev = yes
 
 					country_event = overlord.1

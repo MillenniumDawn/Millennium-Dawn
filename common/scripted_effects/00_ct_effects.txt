@@ -73,6 +73,14 @@ add_on_creation = {
 			add_to_array = { global.ct_last_week = THIS }
 		}
 	}
+	# A reused dynamic tag keeps its old bucket but starts with no arrays
+	else_if = {
+		limit = {
+			country_exists = THIS
+			NOT = { check_variable = { ct_attacked_by_org_arr^num = 10 } }
+		}
+		counter_terror_nation_startup = yes
+	}
 }
 
 ct_staggered_country_tick = {
@@ -210,21 +218,46 @@ remove_org = {
 		else = {
 			var:ct_removed_org_hq = { clr_state_flag = is_regional_terror_base }
 		}
-		for_each_scope_loop = {
+		# A dead tag's entry resolves to its live dynamic country; a second pass would remove another slot
+		for_each_loop = {
 			array = global.ct_first_week
-			ct_remove_nation_org_state = yes
+			value = ct_bucket_entry
+			var:ct_bucket_entry = {
+				if = {
+					limit = { check_variable = { ct_bucket_entry = THIS } }
+					ct_remove_nation_org_state = yes
+				}
+			}
 		}
-		for_each_scope_loop = {
+		for_each_loop = {
 			array = global.ct_second_week
-			ct_remove_nation_org_state = yes
+			value = ct_bucket_entry
+			var:ct_bucket_entry = {
+				if = {
+					limit = { check_variable = { ct_bucket_entry = THIS } }
+					ct_remove_nation_org_state = yes
+				}
+			}
 		}
-		for_each_scope_loop = {
+		for_each_loop = {
 			array = global.ct_third_week
-			ct_remove_nation_org_state = yes
+			value = ct_bucket_entry
+			var:ct_bucket_entry = {
+				if = {
+					limit = { check_variable = { ct_bucket_entry = THIS } }
+					ct_remove_nation_org_state = yes
+				}
+			}
 		}
-		for_each_scope_loop = {
+		for_each_loop = {
 			array = global.ct_last_week
-			ct_remove_nation_org_state = yes
+			value = ct_bucket_entry
+			var:ct_bucket_entry = {
+				if = {
+					limit = { check_variable = { ct_bucket_entry = THIS } }
+					ct_remove_nation_org_state = yes
+				}
+			}
 		}
 		international_systems_force_update = yes
 	}
@@ -414,10 +447,11 @@ ct_pick_starting_hq = {
 		max = max_pick
 		integer = yes
 	}
+	# Store THIS like the other HQ writers; a raw state id never matches the HQ lookups
 	var:ct_org_start_pool^start_spot = {
 		set_state_flag = is_regional_terror_base
+		add_to_array = { global.active_terror_hq = THIS }
 	}
-	add_to_array = { global.active_terror_hq = ct_org_start_pool^start_spot }
 	resize_temp_array = { ct_org_start_pool = 0 }
 }
 
@@ -568,7 +602,10 @@ social_conservatism_adjust = {
 		country_event = { id = radicalization.1 random_hours = 24 }
 	}
 
-	update_social_conservatism_idea = yes
+	if = {
+		limit = { has_dynamic_modifier = social_conservatism_modifier }
+		update_social_conservatism_modifier = yes
+	}
 }
 
 calculate_national_global_threat_detection = {
