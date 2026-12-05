@@ -7073,6 +7073,7 @@ UKR_reorganize_navy_category = {
 			log = "[GetDateText]: [Root.GetName]: Decision UKR_reorganize_navy_maintain_1135 removed"
 			navy_experience = 1
 			country_event = ukraine_reorganize_navy_maintain_1135.1
+			set_country_flag = UKR_reorganize_navy_maintain_1135_flag
 		}
 	}
 
@@ -8636,6 +8637,53 @@ UKR_modernize_sov_category = {
 				add_state_modifier = { modifier = { state_productivity_growth_modifier = 0.05 } }
 			}
 			set_country_flag = UKR_modernize_bmp1u_flag
+		}
+	}
+
+	UKR_independence_parade_mission = {
+		icon = GFX_decision_icon_UKR_independence_parade
+		activation = { always = no }
+
+		available = {
+			date > 2001.08.23
+			custom_trigger_tooltip = {
+				tooltip = UKR_parade_bmp1u_tt
+				has_country_flag = UKR_modernize_bmp1u_flag
+			}
+			custom_trigger_tooltip = {
+				tooltip = UKR_parade_mrls_tt
+				OR = {
+					has_country_flag = UKR_modernize_or_develop_mrls_bm21k_flag
+					has_country_flag = UKR_modernize_or_develop_mrls_bastion01_flag
+				}
+			}
+			custom_trigger_tooltip = {
+				tooltip = UKR_parade_bulat_tt
+				has_country_flag = UKR_develop_t64bm_bulat_flag
+			}
+			custom_trigger_tooltip = {
+				tooltip = UKR_parade_oplot_tt
+				has_country_flag = UKR_develop_t84u_flag
+			}
+			custom_trigger_tooltip = {
+				tooltip = UKR_parade_btr3u_tt
+				has_country_flag = UKR_develop_btr3u_flag
+			}
+		}
+
+		days_mission_timeout = 601
+		days_remove = 1
+		selectable_mission = no
+		is_good = yes
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision UKR_independence_parade_mission"
+			country_event = ukraine_parade.1
+		}
+
+		timeout_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision timeout UKR_independence_parade_mission"
+			country_event = ukraine_parade.2
 		}
 	}
 
@@ -30276,6 +30324,53 @@ UKR_war_trophies_category = {
 }
 
 UKR_modernize_planes_category = {
+	UKR_parade_repair_bombers = {
+		icon = GFX_decision_icon_UKR_strat_aviation
+		fire_only_once = yes
+
+		ai_will_do = {
+			base = 3
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			has_country_flag = UKR_strat_bombers_problem_known_flag
+			date < 2001.02.25
+		}
+
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = UKR_parade_tu160_left_tt
+				check_variable = { tu160_storage > 0 }
+			}
+		}
+
+		custom_cost_trigger = {
+			check_variable = { treasury > 0.5 }
+			has_political_power > 25
+		}
+		custom_cost_text = cost_0_50_pp_25
+		ai_hint_pp_cost = 25
+
+		days_remove = 180
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision UKR_parade_repair_bombers"
+			hidden_effect = {
+				add_political_power = -25
+				set_temp_variable = { treasury_change = -0.5 }
+				modify_treasury_effect = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision remove UKR_parade_repair_bombers"
+			set_country_flag = UKR_parade_bombers_flag
+			custom_effect_tooltip = UKR_parade_bombers_ready_tt
+		}
+	}
+
 	UKR_restore_an_71_with_project = {
 		icon = GFX_decision_icon_UKR_modernize_planes_antonov_logo
 		fire_only_once = yes
@@ -35487,6 +35582,7 @@ UKR_develop_domestic_equipment_decision_category = {
 
 		remove_effect = {
 			log = "[GetDateText]: [Root.GetName]: Decision remove UKR_develop_donets_spaa"
+			set_country_flag = UKR_donets_done_flag
 			UKR_count_domestic_development = yes
 			army_experience = 4
 			create_equipment_variant = {
@@ -35760,6 +35856,7 @@ UKR_develop_domestic_equipment_decision_category = {
 			UKR_count_domestic_development = yes
 			army_experience = 2
 			set_technology = { nsb_artillery_2 = 1 }
+			set_country_flag = UKR_develop_kba27_flag
 		}
 	}
 
