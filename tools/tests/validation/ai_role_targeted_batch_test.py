@@ -5,7 +5,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from shared.suite import write_under_str
+from shared.suite import initialize_git_repository, run_git, write_under_str
 
 
 def test_equipment_role_rename_runs_targeted_ai_role_check(tmp_path):
@@ -90,3 +90,54 @@ def test_equipment_role_rename_runs_targeted_ai_role_check(tmp_path):
     assert "ai-roles" not in manifest["selected"]
     assert all(run["name"] != "ai-roles" for run in manifest["results"])
     assert not (unrelated / "validation-ai-roles.json").exists()
+
+
+def test_staged_role_definition_change_rechecks_unchanged_plans(tmp_path):
+    producer = "common/ai_equipment/naval.txt"
+    plan = "common/ai_strategy_plans/plan.txt"
+    write_under_str(tmp_path, producer, "generic = { roles = { naval_old } }\n")
+    write_under_str(
+        tmp_path,
+        plan,
+        "plan = { ai_strategy = { type = build_army id = naval_old } }\n",
+    )
+    initialize_git_repository(tmp_path, producer, plan)
+    runner = Path(__file__).resolve().parents[3]
+    validator = runner / "tools/validation/validate_ai_roles.py"
+    output = tmp_path / "roles.json"
+
+    def validate():
+        output.unlink(missing_ok=True)
+        result = subprocess.run(
+            [
+                sys.executable,
+                str(validator),
+                "--path",
+                str(tmp_path),
+                "--staged",
+                "--strict",
+                "--no-color",
+                "--output",
+                str(output),
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert output.is_file(), result.stdout + result.stderr
+        return result.returncode, json.loads(output.read_text(encoding="utf-8"))
+
+    run_git(tmp_path, "rm", producer)
+    code, issues = validate()
+    assert code == 1
+    assert [issue["message"] for issue in issues] == ["unknown role 'naval_old'"]
+    assert [issue["file"] for issue in issues] == ["plan.txt"]
+
+    write_under_str(tmp_path, producer, "generic = { roles = { naval_new } }\n")
+    run_git(tmp_path, "add", producer)
+    code, issues = validate()
+    assert code == 1
+    assert issues[0]["message"].startswith("unknown role 'naval_old'")
+
+    run_git(tmp_path, "restore", "--staged", "--worktree", producer)
+    assert validate() == (0, [])
