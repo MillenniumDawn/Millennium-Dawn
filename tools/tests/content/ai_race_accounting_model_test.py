@@ -698,7 +698,8 @@ def test_script_readiness_uses_all_six_clamped_ratios_and_scales_power_units(
         )
         assert f"value = ai_race_{scope}_readiness min = {prefix}_ratio" in body
     assert (
-        f"multiply_variable = {{ ai_race_{scope}_power_required = ai_race_power_multiplier }}"
+        f"set_variable = {{ ai_race_{scope}_power_required = {{ "
+        "value = ai_race_requirement_power multiply = ai_race_power_multiplier } }"
         in body
     )
     assert "ai_race_create_financing = yes" not in body
