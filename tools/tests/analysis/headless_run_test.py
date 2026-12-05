@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 from pathlib import Path
@@ -184,7 +185,8 @@ def test_probe_real_files(tmp_path, monkeypatch, every):
 
 
 _RUN_FILES = ["logs/game.log", "logs/error.log", "save games/new.hoi4"]
-_RUN_COPIES = ["commit.txt", "error.log", "game.log", "new.hoi4"]
+_LOG_COPIES = ["commit.txt", "error.log", "game.log", "save_source.json"]
+_RUN_COPIES = [*_LOG_COPIES, "new.hoi4"]
 
 # case: (files in the HOI4 user folder, oldest first; mod is a git checkout;
 #        exit code; files the run folder must hold)
@@ -244,3 +246,64 @@ def test_save(tmp_path, monkeypatch, present, git, code, copied):
     if copied:
         head = run_git(mod, "rev-parse", "HEAD").stdout
         assert (run / "commit.txt").read_text(encoding="utf-8") == head
+        assert json.loads((run / "save_source.json").read_text(encoding="utf-8")) == {
+            "save_file": str(user / "save games" / "new.hoi4"),
+            "selection": "newest",
+            "user_dir": str(user),
+        }
+
+
+@pytest.mark.parametrize(
+    "filename",
+    ["old.hoi4", "TEST_FAIL_snapshot_2005_01.hoi4", "missing.hoi4", "not-a-save.log"],
+)
+def test_save_explicit(tmp_path, monkeypatch, capsys, filename):
+    user = tmp_path / "user"
+    for mtime, name in enumerate(
+        [
+            "save games/old.hoi4",
+            *_RUN_FILES,
+            "save games/TEST_FAIL_snapshot_2005_01.hoi4",
+            "logs/tests/tests_2026_12_03_14_25_32.log",
+            "save games/not-a-save.log",
+        ],
+        1_000_000,
+    ):
+        _put(user / name, name)
+        os.utime(user / name, (mtime, mtime))
+    mod = tmp_path / "mod"
+    _put(mod / "descriptor.mod", 'name="test"\n')
+    initialize_git_repository(mod, "descriptor.mod")
+    run = tmp_path / "run"
+    source = user / "save games" / filename
+    monkeypatch.setattr(
+        sys,
+        "argv",
+        [
+            "headless_run.py",
+            "--path",
+            str(mod),
+            "save",
+            str(run),
+            "--user-dir",
+            str(user),
+            "--save-file",
+            str(source),
+        ],
+    )
+    if filename in ("missing.hoi4", "not-a-save.log"):
+        assert headless_run.main() == 1
+        assert str(source) in capsys.readouterr().err
+        assert not run.exists()
+        return
+
+    assert headless_run.main() == 0
+    assert sorted(path.name for path in run.iterdir()) == sorted(
+        [*_LOG_COPIES, filename, "tests_2026_12_03_14_25_32.log"]
+    )
+    assert (run / filename).read_bytes() == source.read_bytes()
+    assert json.loads((run / "save_source.json").read_text(encoding="utf-8")) == {
+        "save_file": str(source),
+        "selection": "explicit",
+        "user_dir": str(user),
+    }
