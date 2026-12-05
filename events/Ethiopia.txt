@@ -1295,6 +1295,221 @@ country_event = {
 	}
 }
 
+# Historical EPRDF succession: Meles Zenawi dies in 2012, Hailemariam Desalegn resigns in 2018
+country_event = {
+	id = ethiopia.34
+	hidden = yes
+	is_triggered_only = yes
+
+	trigger = {
+		is_ai = yes
+		has_civil_war = no
+		ETH_ai_historical_path = yes
+		check_variable = { ruling_party = 5 }
+	}
+
+	immediate = {
+		log = "[GetDateText]: [Root.GetName]: event ethiopia.34"
+		if = {
+			limit = { date > 2018.4.1 }
+			set_variable = { anarchist_communism_leader = 2 }
+		}
+		else = {
+			set_variable = { anarchist_communism_leader = 1 }
+		}
+		set_leader = yes
+	}
+}
+
+# Algiers Agreement: the historical AI offers Eritrea the June 2000 ceasefire
+country_event = {
+	id = ethiopia.35
+	hidden = yes
+	is_triggered_only = yes
+
+	trigger = {
+		is_ai = yes
+		ETH_ai_historical_path = yes
+		has_war_with = ERI
+		NOT = { has_country_flag = ETH_proposes_ceasefire }
+	}
+
+	immediate = {
+		log = "[GetDateText]: [Root.GetName]: event ethiopia.35"
+		set_country_flag = ETH_proposes_ceasefire
+		ERI = { country_event = { id = ethiopia.22 days = 2 } }
+	}
+}
+
+# The Islamic Courts take Mogadishu
+country_event = {
+	id = ethiopia.36
+	title = ethiopia.36.t
+	desc = ethiopia.36.d
+	picture = GFX_10_SOM
+	is_triggered_only = yes
+
+	trigger = {
+		country_exists = SHB
+		country_exists = SOM
+		SHB = { has_war_with = SOM }
+		NOT = { has_war_with = SHB }
+		NOT = { has_war_with = SOM }
+		is_subject = no
+	}
+
+	# Send in the army
+	option = {
+		name = ethiopia.36.a
+		log = "[GetDateText]: [This.GetName]: ethiopia.36.a executed"
+		add_to_war = {
+			targeted_alliance = SOM
+			enemy = SHB
+			hostility_reason = asked_to_join
+		}
+		SOM = {
+			add_opinion_modifier = { target = ETH modifier = declaration_of_friendship }
+		}
+		ai_chance = {
+			base = 40
+			modifier = { factor = 3 ETH_ai_historical_path = yes }
+			modifier = { factor = 0 has_war = yes }
+		}
+	}
+
+	# Arm the Transitional Government
+	option = {
+		name = ethiopia.36.b
+		log = "[GetDateText]: [This.GetName]: ethiopia.36.b executed"
+		send_equipment = {
+			equipment = infantry_weapons_type
+			amount = 1500
+			target = SOM
+		}
+		ai_chance = { base = 60 }
+	}
+}
+
+# The disputed 2005 election
+country_event = {
+	id = ethiopia.37
+	title = ethiopia.37.t
+	desc = ethiopia.37.d
+	picture = GFX_election_rally
+	is_triggered_only = yes
+
+	trigger = {
+		has_civil_war = no
+		check_variable = { ruling_party = 5 }
+	}
+
+	# Crack down on the protests
+	option = {
+		name = ethiopia.37.a
+		log = "[GetDateText]: [This.GetName]: ethiopia.37.a executed"
+		add_stability = -0.03
+		add_political_power = 50
+		set_temp_variable = { party_index = 2 }
+		set_temp_variable = { party_popularity_increase = -0.05 }
+		set_temp_variable = { temp_outlook_increase = -0.05 }
+		change_relative_party_popularity = yes
+		ai_chance = {
+			base = 50
+			modifier = { factor = 3 ETH_ai_historical_path = yes }
+			modifier = { factor = 0 has_stability < 0.3 }
+		}
+	}
+
+	# Negotiate with the opposition
+	option = {
+		name = ethiopia.37.b
+		log = "[GetDateText]: [This.GetName]: ethiopia.37.b executed"
+		add_stability = 0.02
+		add_political_power = -50
+		set_temp_variable = { party_index = 2 }
+		set_temp_variable = { party_popularity_increase = 0.05 }
+		set_temp_variable = { temp_outlook_increase = 0.05 }
+		change_relative_party_popularity = yes
+		ai_chance = {
+			base = 50
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+}
+
+# Ethiopia accepts the boundary ruling and reaches out to Asmara
+country_event = {
+	id = ethiopia.38
+	title = ethiopia.38.t
+	desc = ethiopia.38.d
+	picture = GFX_ETH_ELF
+	is_triggered_only = yes
+
+	trigger = {
+		country_exists = ERI
+		NOT = { has_war_with = ERI }
+		ERI = { is_subject = no }
+	}
+
+	# Offer peace
+	option = {
+		name = ethiopia.38.a
+		log = "[GetDateText]: [This.GetName]: ethiopia.38.a executed"
+		add_political_power = -50
+		ERI = { country_event = { id = ethiopia.39 days = 7 } }
+		custom_effect_tooltip = TT_IF_THEY_ACCEPT
+		effect_tooltip = {
+			add_opinion_modifier = { target = ERI modifier = declaration_of_friendship }
+		}
+		ai_chance = {
+			base = 60
+			modifier = { factor = 3 ETH_ai_historical_path = yes }
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	# Keep the border closed
+	option = {
+		name = ethiopia.38.b
+		ai_chance = { base = 40 }
+	}
+}
+
+# Eritrea answers Ethiopia's peace offer
+country_event = {
+	id = ethiopia.39
+	title = ethiopia.39.t
+	desc = ethiopia.39.d
+	picture = GFX_ETH_ELF
+	is_triggered_only = yes
+
+	# Sign the peace
+	option = {
+		name = ethiopia.39.a
+		log = "[GetDateText]: [This.GetName]: ethiopia.39.a executed"
+		add_opinion_modifier = { target = FROM modifier = declaration_of_friendship }
+		FROM = {
+			add_opinion_modifier = { target = ROOT modifier = declaration_of_friendship }
+		}
+		diplomatic_relation = {
+			country = FROM
+			relation = non_aggression_pact
+			active = yes
+		}
+		news_event = { id = ethiopia_news.12 hours = 12 }
+		ai_chance = {
+			base = 70
+			modifier = { factor = 2 is_historical_focus_on = yes }
+		}
+	}
+
+	# Refuse
+	option = {
+		name = ethiopia.39.b
+		ai_chance = { base = 30 }
+	}
+}
+
 
 ### NEWS EVENTS ###
 #Ethiopia gains Chinese Military Assistance
@@ -1459,6 +1674,21 @@ news_event = {
 
 	option = {
 		name = ethiopia_news.11.a
+	}
+}
+
+#Ethiopia and Eritrea make peace
+news_event = {
+	id = ethiopia_news.12
+	title = ethiopia_news.12.t
+	desc = ethiopia_news.12.d
+	picture = GFX_news_ethiopian_military
+
+	major = yes
+	is_triggered_only = yes
+
+	option = {
+		name = ethiopia_news.12.a
 	}
 }
 
