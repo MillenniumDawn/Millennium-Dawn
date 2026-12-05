@@ -1153,6 +1153,7 @@ def test_a_staged_equipment_edit_rescans_every_org(tmp_path, monkeypatch):
     assert sorted(i.category for i in v._issues) == [
         "mio-bonus-no-base-stat",
         "mio-bonus-no-base-stat",
+        "mio-reference-unknown",
     ]
 
 
