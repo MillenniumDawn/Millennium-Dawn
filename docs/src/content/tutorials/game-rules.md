@@ -109,7 +109,7 @@ See the [Economy Guide](/player-tutorials/economy-guide/), the [Investments Guid
 
 - **Allow Cheat Decisions**: No (default), Yes. See [Unique Cheats](/player-tutorials/unique-cheats/).
 - **(Multiplayer) Allow Toggling Cheat Decisions Globally**: No (default), Yes. Yes lets any country toggle the cheat decisions for everyone. It also needs Allow Cheat Decisions.
-- **Disable Public War Weariness**: No (default), Yes.
+- **Disable Public War Weariness**: No (default), Yes. See [Public War Weariness](/player-tutorials/public-war-weariness/).
 - **Instant War Goal Justification (Players Only)**: No (default), Yes. Yes gives every human player the Case for War spirit, which removes the justification time.
 
 ## Randomize Game Rules
