@@ -4,8 +4,14 @@
 Run with --log game.log --save snapshot.hoi4 --mod-root /path/to/mod.
 JSON distinguishes log-derived silence from snapshot-observed idle state.
 Adjacent idle observations do not establish continuous inactivity.
-Only gaps strictly longer than --gap-days count. Exit 2 if attribution is
-incomplete, otherwise exit 1 if --max-gaps is exceeded.
+Only gaps strictly longer than --gap-days count. A country's last gap does not
+count when a save from after its last completion shows its tree exhausted: no
+focus left whose prerequisites are met and whose mutually exclusive focuses are
+not done. `available` and `allow_branch` are not read, so an exhausted tree is
+finished, while a tree with a focus left may still be blocked.
+
+Exit 1 when more than --max-gaps gaps remain even if each unattributed line
+closed one, otherwise exit 2 when a line could not be attributed.
 """
 
 from __future__ import annotations
@@ -16,6 +22,7 @@ import re
 from collections import defaultdict
 from datetime import date
 from pathlib import Path
+from typing import NamedTuple
 
 from benchmark_report import iter_records
 from content_coverage import block_id, split_block, texts_mentioning
@@ -23,25 +30,88 @@ from inspect_save import _block, _value, read_save
 
 TAG = re.compile(r"[A-Z0-9]{3}")
 FOCUS = re.compile(r"(?ai:Focus) ([\w.]+)(?=[:\s]|$)")
-VALUE = re.compile(r'"([^"\n]*)"|([\w.-]+)')
+FOCUS_REF = re.compile(r"\bfocus\s*=\s*([\w.-]+)")
+# Outer tree text keeps the name of each nested block, as in `focus = `.
+SHARED_REF = re.compile(r"\bshared_focus\s*=\s*([\w.-]++)(?!\s*=)")
+COMPLETED = re.compile(r'^\t\t\tcompleted="?([^"\n]+)"?$', re.M)
 
 
-def scan_trees(root: Path) -> dict[str, int]:
-    """Count the direct focuses of each uniquely named tree."""
-    sizes: dict[str, int] = {}
+class Focus(NamedTuple):
+    prerequisites: list[frozenset[str]]
+    exclusive: frozenset[str]
+
+
+class Tree(NamedTuple):
+    direct: int
+    # None when the tree imports a shared focus that was not found.
+    focuses: dict[str, Focus] | None
+
+
+def read_focus(block: str) -> Focus:
+    nested = split_block(block)[1]
+    return Focus(
+        [frozenset(FOCUS_REF.findall(b)) for k, b in nested if k == "prerequisite"],
+        frozenset(
+            ref
+            for k, b in nested
+            if k == "mutually_exclusive"
+            for ref in FOCUS_REF.findall(b)
+        ),
+    )
+
+
+def scan_trees(root: Path) -> dict[str, Tree]:
+    """Each uniquely named tree's focuses, with the shared focuses it imports."""
+    found: dict[str, tuple[dict[str, Focus], list[str]]] = {}
     duplicates: set[str] = set()
+    shared: dict[str, Focus] = {}
     for source in texts_mentioning(root / "common" / "national_focus", ""):
         for kind, block in split_block(source)[1]:
-            tree_id = block_id(block) if kind == "focus_tree" else None
-            if not tree_id:
+            block_name = block_id(block)
+            if kind in {"shared_focus", "joint_focus"} and block_name:
+                shared[block_name] = read_focus(block)
+            if kind != "focus_tree" or not block_name:
                 continue
-            if tree_id in sizes:
-                duplicates.add(tree_id)
-            sizes[tree_id] = sum(
-                k == "focus" and block_id(b) is not None
-                for k, b in split_block(block)[1]
-            )
-    return {key: size for key, size in sizes.items() if key not in duplicates}
+            if block_name in found:
+                duplicates.add(block_name)
+            outer, nested = split_block(block)
+            focuses = {
+                focus_id: read_focus(body)
+                for k, body in nested
+                if k == "focus" and (focus_id := block_id(body))
+            }
+            found[block_name] = focuses, SHARED_REF.findall(outer)
+    # Importing a shared focus also imports every shared focus that follows it.
+    children: dict[str, list[str]] = defaultdict(list)
+    for child, focus in shared.items():
+        for parent in set().union(*focus.prerequisites):
+            children[parent].append(child)
+    trees = {}
+    for tree_id, (focuses, imports) in found.items():
+        if tree_id in duplicates:
+            continue
+        direct = len(focuses)
+        if any(name not in shared for name in imports):
+            trees[tree_id] = Tree(direct, None)
+            continue
+        pending = list(imports)
+        while pending:
+            name = pending.pop()
+            if name not in focuses:
+                focuses[name] = shared[name]
+                pending += children[name]
+        trees[tree_id] = Tree(direct, focuses)
+    return trees
+
+
+def exhausted(focuses: dict[str, Focus], completed: set[str]) -> bool:
+    """No focus is left to take, ignoring `available` and `allow_branch`."""
+    return not any(
+        focus_id not in completed and not focus.exclusive & completed
+        # An empty group is a reference this scan could not read: assume it is met.
+        and all(not group or group & completed for group in focus.prerequisites)
+        for focus_id, focus in focuses.items()
+    )
 
 
 def game_date(raw: str) -> date:
@@ -51,34 +121,20 @@ def game_date(raw: str) -> date:
     return date(*(int(part) for part in parts[:3]))
 
 
-def focus_state(country: str, sizes: dict[str, int]) -> dict:
-    """Do not interpret absent/unrecognized save fields as idle."""
+def focus_state(country: str, trees: dict[str, Tree]) -> dict:
+    """A save writes `completed="ID"` lines and drops `current` when no focus runs."""
     focus = _block(country, "focus", 2)
     current = _value(focus, "current", 3)
     progress = _value(focus, "progress", 3)
     paused = _value(focus, "paused", 3)
-    tree = _value(country, "focus_tree", 2)
-    completed_raw = _block(focus, "completed", 3)
-    completed_inline = re.search(
-        r"^\t\t\tcompleted\s*=\s*\{([^{}\n]*)\}\s*$", focus, re.M
-    )
-    if completed_raw:
-        completed_body = completed_raw.split("{", 1)[1]
-    else:
-        completed_body = completed_inline[1] if completed_inline else ""
-    completed_body = re.sub(r"#.*", "", completed_body)
-    completed = (
-        sorted({q or bare for q, bare in VALUE.findall(completed_body) if q or bare})
-        if completed_raw or completed_inline
-        else None
-    )
+    tree_id = _value(country, "focus_tree", 2)
+    tree = trees.get(tree_id) if tree_id else None
+    completed = sorted(set(COMPLETED.findall(focus))) if focus else None
     status = "unknown"
-    if paused == "yes" and current not in {None, "", "none", "0", "-1"}:
-        status = "paused"
-    elif current == "none":
+    if focus and current is None:
         status = "idle"
-    elif current not in {None, "", "0", "-1"}:
-        status = "active"
+    elif current:
+        status = "paused" if paused == "yes" else "active"
     return {
         "current": current,
         "progress_days": (
@@ -88,15 +144,19 @@ def focus_state(country: str, sizes: dict[str, int]) -> dict:
         ),
         "paused": {"yes": True, "no": False}.get(paused),
         "status": status,
-        "status_inference": "current=none sentinel" if status == "idle" else None,
         "completed": completed,
-        "focus_tree": tree,
-        "tree_direct_focus_count": sizes.get(tree) if tree else None,
+        "focus_tree": tree_id,
+        "tree_direct_focus_count": tree.direct if tree else None,
+        "tree_exhausted": (
+            exhausted(tree.focuses, set(completed))
+            if tree and tree.focuses is not None and completed is not None
+            else None
+        ),
     }
 
 
 def snapshot_state(
-    paths: list[Path], tags: set[str], sizes: dict[str, int]
+    paths: list[Path], tags: set[str], trees: dict[str, Tree]
 ) -> dict[str, list[tuple[date, dict]]]:
     snapshots: dict[str, list[tuple[date, dict]]] = defaultdict(list)
     last = date.min
@@ -107,12 +167,12 @@ def snapshot_state(
             raise ValueError(f"{path}: saves must have strictly increasing game dates")
         last = when
         for tag, body in save.countries.items():
-            snapshots[tag].append((when, focus_state(body, sizes)))
+            snapshots[tag].append((when, focus_state(body, trees)))
     return snapshots
 
 
 def report(args: argparse.Namespace) -> dict:
-    sizes = scan_trees(args.mod_root)
+    trees = scan_trees(args.mod_root)
     windows: dict[str, list[date]] = defaultdict(list)
     focus_rows = []
     for row in iter_records(args.log):
@@ -124,17 +184,17 @@ def report(args: argparse.Namespace) -> dict:
         raise ValueError("no tagged Monthly Benchmark lines")
     starts = {tag: min(months) for tag, months in windows.items()}
     ends = {tag: max(months) for tag, months in windows.items()}
-    snapshots = snapshot_state(args.save, set(windows), sizes)
+    snapshots = snapshot_state(args.save, set(windows), trees)
     completions: dict[str, set[tuple[date, str]]] = defaultdict(set)
     unresolved = []
-    incomplete = False
+    material_lines = 0
     for when, who, focus in focus_rows:
         if who in windows and starts[who] <= when <= ends[who]:
             completions[who].add((when, focus))
             continue
         # A display name comes from a log older than the GetTag focus lines.
         material = not TAG.fullmatch(who)
-        incomplete |= material
+        material_lines += material
         unresolved.append(
             {
                 "date": str(when),
@@ -155,17 +215,21 @@ def report(args: argparse.Namespace) -> dict:
         ]
         rows = sorted(completions[tag])
         anchors = [start, *(when for when, _ in rows), end]
+        finished = bool(
+            states and states[-1][0] >= anchors[-2] and states[-1][1]["tree_exhausted"]
+        )
         gaps = [
             {
                 "start": str(left),
                 "end": str(right),
                 "days": (right - left).days,
                 "right_censored": index == len(anchors) - 2,
+                "tree_exhausted": finished and index == len(anchors) - 2,
             }
             for index, (left, right) in enumerate(zip(anchors, anchors[1:]))
             if (right - left).days > args.gap_days
         ]
-        total_gaps += len(gaps)
+        total_gaps += sum(not gap["tree_exhausted"] for gap in gaps)
         completions_json = [{"date": str(when), "focus": focus} for when, focus in rows]
         save_observations = [{"date": str(when), **state} for when, state in states]
         countries[tag] = {
@@ -192,18 +256,25 @@ def report(args: argparse.Namespace) -> dict:
             ),
         }
     over_threshold = total_gaps > args.max_gaps
-    threshold_verdict = "fail" if over_threshold else "pass"
+    # An unattributed completion splits at most one gap, so this many gaps are proven.
+    if total_gaps - material_lines > args.max_gaps:
+        verdict = "fail"
+    elif material_lines:
+        verdict = "incomplete"
+    else:
+        verdict = "pass"
     return {
         "countries": countries,
         "unattributed": unresolved,
         "gap_count": total_gaps,
         "observed_threshold_exceeded": over_threshold,
-        "verdict": "incomplete" if incomplete else threshold_verdict,
+        "verdict": verdict,
         "limits": [
             "Windows use first and last tagged monthly benchmark, not survival data.",
             "Focus lines are attributed by tag; display-name lines stay unattributed.",
             "Adjacent idle snapshots do not prove continuous inactivity.",
             "Tree counts omit imported shared focuses.",
+            "An exhausted tree ignores `available` and `allow_branch`.",
         ],
     }
 
