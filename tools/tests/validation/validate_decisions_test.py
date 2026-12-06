@@ -4375,3 +4375,45 @@ def test_static_visible_exclusions(tmp_path, body, flagged):
     assert issue_rows(validator) == (expected if flagged else [])
     if flagged:
         assert {issue.severity for issue in validator._issues} == {V.Severity.WARNING}
+
+
+@pytest.mark.parametrize(
+    "visible, available, flagged",
+    [
+        ("has_idea = example_idea is_ai = no", "has_idea = example_idea", True),
+        ("has_idea = example_idea", "has_idea = example_idea is_ai = no", True),
+        ("has_idea = example_idea", "has_idea = example_idea", False),
+        ("has_idea = example_idea", "has_idea = another_idea", False),
+        ("OR = { has_idea = example_idea }", "has_idea = example_idea", False),
+        ("has_idea = example_idea", "FROM = { has_idea = example_idea }", False),
+        ("has_idea = example_idea", "NOT = { has_idea = example_idea }", False),
+        ("has_idea = x", "hidden_trigger = { has_idea = x }", False),
+    ],
+)
+def test_available_repeats_visible_idea(tmp_path, visible, available, flagged):
+    body = _block("visible", visible) + _block("available", available)
+    validator = _mod(
+        tmp_path,
+        {
+            "common/decisions/Example.txt": "example_category = {\n"
+            + _nested("example_decision", body)
+            + "}\n",
+        },
+    )
+
+    validator.validate_visible_equals_available()
+
+    rows = [
+        row
+        for row in issue_rows(validator)
+        if row[0] == "decision-available-repeats-visible-idea"
+    ]
+    expected = [
+        (
+            "decision-available-repeats-visible-idea",
+            "example_decision - available repeats visible: has_idea = example_idea",
+            "common/decisions/Example.txt",
+            2,
+        )
+    ]
+    assert rows == (expected if flagged else [])

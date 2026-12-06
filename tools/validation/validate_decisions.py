@@ -3270,12 +3270,15 @@ class Validator(BaseValidator):
         in the UI, then checks ``available`` to determine if it's clickable. If both
         blocks are identical, one is redundant. We move available -> visible since
         it's more efficient (only one check instead of two identical checks).
+        Also report literal idea checks repeated as top-level conditions when only
+        part of the two blocks matches. Partial findings do not auto-fix.
         """
         self._log_section("Checking decisions with identical visible and available...")
 
         factories = parse_all_decision_factories(self.mod_path)
         results = []
         fixes_needed = []
+        repeated_ideas = []
 
         for d in factories:
             if not d.visible or not d.available:
@@ -3292,11 +3295,34 @@ class Validator(BaseValidator):
                 results.append(f"{d.token:<55}{d.source_basename}")
                 if self.fix:
                     fixes_needed.append((d.token, d.source_basename))
+                continue
+
+            if d.mission_subtype or "has_idea" not in d.available:
+                continue
+            visible = _trigger_statements(blank_quoted_strings(d.visible))
+            available = _trigger_statements(blank_quoted_strings(d.available))
+            for statement in sorted(visible & available):
+                if re.fullmatch(r"has_idea = [A-Za-z_][\w.-]*", statement):
+                    repeated_ideas.append(
+                        (
+                            f"{d.token} - available repeats visible: {statement}",
+                            d.source_path,
+                            d.line,
+                        )
+                    )
 
         self._report(
             results,
             "✓ No decisions with identical visible and available",
             "Decisions with identical visible and available:",
+        )
+
+        self._report(
+            repeated_ideas,
+            "✓ No idea checks repeated in decision visibility and availability",
+            "Decisions checking the same idea in visible and available:",
+            Severity.WARNING,
+            category="decision-available-repeats-visible-idea",
         )
 
         if self.fix and fixes_needed:
