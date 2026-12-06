@@ -4304,6 +4304,7 @@ def test_missing_bop_directory_is_reported(tmp_path):
 
     assert any("No BOP files found" in line for line in validator.output_lines)
 
+
 @pytest.mark.parametrize(
     "body, flagged",
     [
@@ -4374,4 +4375,3 @@ def test_static_visible_exclusions(tmp_path, body, flagged):
     assert issue_rows(validator) == (expected if flagged else [])
     if flagged:
         assert {issue.severity for issue in validator._issues} == {V.Severity.WARNING}
-
