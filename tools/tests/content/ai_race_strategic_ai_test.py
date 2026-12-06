@@ -1257,49 +1257,101 @@ def test_exact_declarative_build_targets_match_shared_stage_requirements(
     ]
 
 
-def test_every_research_strategy_matches_technology_year_and_has_live_abort_gates():
+def test_strategies_have_live_abort_gates_and_do_not_duplicate_research_weights():
     strategies = _parse_race_script(AI_STRATEGIES.read_text(encoding="utf-8"))
-    industry = "\n".join(
-        (ROOT / "common/technologies" / filename).read_text(encoding="utf-8")
-        for filename in ("industry.txt", "engineering.txt")
-    )
-    race, country = _planner(year=2090)
-    country["vars"]["ai_race_ai_target_stage"] = 1
-    visited = 0
     for name, statements in strategies.items():
         data = {key: value for key, _, value in statements}
         assert data["abort_when_not_enabled"] == "yes", name
         payload = {key: value for key, _, value in data["ai_strategy"]}
-        if payload["type"] != "research_weight_factor":
-            continue
-        technology = payload["id"]
-        start_year = re.search(
-            r"\bstart_year\s*=\s*(\d+)", _named_block(industry, technology)
+        assert payload["type"] != "research_weight_factor", name
+
+
+def test_research_weight_modifiers_match_planner_selection_and_live_gates():
+    technology_text = "\n".join(
+        (ROOT / "common/technologies" / filename).read_text(encoding="utf-8")
+        for filename in ("industry.txt", "engineering.txt")
+    )
+    effects = _race_text("common/scripted_effects")
+    selectors = {}
+    for technology, year, variable, slot in re.findall(
+        r"can_research\s*=\s*(\w+)\s+check_variable\s*=\s*"
+        r"\{\s*var\s*=\s*global\.year\s+value\s*=\s*(\d+)\s+"
+        r"compare\s*=\s*greater_than_or_equals\s*\}\s*\}\s*"
+        r"set_variable\s*=\s*\{\s*(ai_race_ai_(?:research_target|support_tech))"
+        r"\s*=\s*(\d+)\s*\}",
+        effects,
+    ):
+        selection = (int(year), variable, slot)
+        assert selectors.setdefault(technology, selection) == selection, technology
+    assert len(selectors) == 111
+
+    race, country = _planner(year=2090)
+    variables = country["vars"]
+    variables["ai_race_ai_target_stage"] = 1
+    for technology, (year, variable, slot) in selectors.items():
+        block = _named_block(technology_text, technology)
+        start_year = re.search(r"\bstart_year\s*=\s*(\d+)", block)
+        assert start_year and year == int(start_year[1]) - 1, technology
+        weights = _parse_race_script(_named_block(block, "ai_will_do"))["ai_will_do"]
+        bonus = [
+            clause
+            for key, _, clause in weights
+            if key == "modifier" and ("ai_race_full_mode", "=", "yes") in clause
+        ]
+        assert len(bonus) == 1, technology
+        factor, *conditions = bonus[0]
+        assert factor == ("factor", "=", "2"), technology
+        # Core, construction and network are expansion-only; the rest can
+        # recover paid capacity in wartime.
+        expansion_only = variable == "ai_race_ai_research_target" or int(slot) < 200
+        gate = (
+            "ai_race_ai_expansion_permitted"
+            if expansion_only
+            else "ai_race_ai_support_permitted"
         )
-        assert start_year, technology
+        assert conditions == [
+            ("ai_race_full_mode", "=", "yes"),
+            ("check_variable", "=", [("ai_race_ai_target_stage", ">", "0")]),
+            ("check_variable", "=", [(variable, "=", slot)]),
+            ("can_research", "=", technology),
+            (
+                "check_variable",
+                "=",
+                [
+                    ("var", "=", "global.year"),
+                    ("value", "=", str(year)),
+                    ("compare", "=", "greater_than_or_equals"),
+                ],
+            ),
+            (gate, "=", "yes"),
+        ], technology
+
         country["researchable"] = {technology}
         country["techs"].discard(technology)
-        country["vars"].update(ai_race_ai_support_tech=0, ai_race_ai_research_target=0)
-        year_limit = None
-        for key, _, operand in data["enable"]:
-            if key == "check_variable":
-                check = {key: value for key, _, value in operand}
-                if check.get("var") == "global.year":
-                    year_limit = int(check["value"])
-                elif operand[0][0] in {
-                    "ai_race_ai_research_target",
-                    "ai_race_ai_support_tech",
-                }:
-                    country["vars"][operand[0][0]] = float(operand[0][2])
-        assert year_limit is not None, technology
-        assert year_limit == int(start_year[1]) - 1, technology
-        race.goto(max(year_limit, 2013), 1)
-        assert race.condition(data["enable"], 1), name
+        variables.update(ai_race_ai_support_tech=0, ai_race_ai_research_target=0)
+        race.goto(max(year, 2013), 1)
+        assert not race.condition(conditions, 1), technology
+        variables[variable] = float(slot)
+        assert race.condition(conditions, 1), technology
+
+        country["researchable"].clear()
+        assert not race.condition(conditions, 1), technology
+        country["researchable"].add(technology)
+        race.goto(year - 1, 1)
+        assert not race.condition(conditions, 1), technology
+        race.goto(max(year, 2013), 1)
+
         country["war"] = True
-        assert not race.condition(data["enable"], 1), name
+        assert not race.condition(conditions, 1), technology
+        variables.update(ai_race_stage=1, ai_race_ai_recovery=1)
+        assert race.condition(conditions, 1) == (not expansion_only), technology
+        variables.update(ai_race_stage=0, ai_race_ai_recovery=0)
         country["war"] = False
-        visited += 1
-    assert visited >= 80
+
+        for mode in ("disabled", "outcomes_only"):
+            race.mode = mode
+            assert not race.condition(conditions, 1), technology
+        race.mode = "full"
 
 
 def test_monthly_planner_replay_and_reload_do_not_mutate_paid_state_or_money():
