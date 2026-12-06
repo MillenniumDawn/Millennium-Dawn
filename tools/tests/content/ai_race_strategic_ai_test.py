@@ -32,7 +32,6 @@ class StrategicRaceScript(RaceScript):
         self.effects["calculate_investment_spendable_treasury"] = _parse_race_script(
             INVESTMENT_EFFECTS.read_text(encoding="utf-8")
         )["calculate_investment_spendable_treasury"]
-        self.triggers.update(_parse_race_script(_race_text("common/scripted_triggers")))
         economic_triggers = _parse_race_script(
             ECONOMIC_TRIGGERS.read_text(encoding="utf-8")
         )
@@ -1490,19 +1489,19 @@ def test_refinery_repairs_rubber_dependency_for_composites_without_creating_oil(
     variables = country["vars"]
     assert variables["ai_race_ai_priority"] == 5
     assert variables["ai_race_ai_support_tech"] == 321
-    assert race.condition(race.triggers["ai_race_ai_refinery_priority_active"], 1)
     assert variables["resource@oil"] == oil
     assert variables["ai_race_ai_oil_ratio"] == 1
     country["vars"]["resource@oil"] = 0
     race.run("ai_race_ai_update_plan", 1)
     assert variables["ai_race_ai_oil_ratio"] == 0
     if not project:
-        assert not race.condition(
-            race.triggers["ai_race_ai_refinery_priority_active"], 1
-        )
+        assert variables["ai_race_ai_priority"] != 5
 
 
-def test_refinery_fuel_support_requires_existing_fossil_capacity_and_positive_oil():
+@pytest.mark.parametrize("resource", ["number_of_fossil_pps", "resource@oil"])
+def test_refinery_fuel_support_requires_existing_fossil_capacity_and_positive_oil(
+    resource,
+):
     race, country = _planner(stage=1, year=2019)
     _capacity(race, country, 2, [1, 1, 0.625, 1, 1, 1])
     country["vars"].update(fuel_k=1, number_of_fossil_pps=1)
@@ -1515,12 +1514,9 @@ def test_refinery_fuel_support_requires_existing_fossil_capacity_and_positive_oi
     assert variables["ai_race_ai_power_source"] == 0
     assert variables["ai_race_ai_priority"] == 3
     assert variables["ai_race_ai_support_tech"] == 381
-    assert race.condition(race.triggers["ai_race_ai_refinery_priority_active"], 1)
-    variables["number_of_fossil_pps"] = 0
-    assert not race.condition(race.triggers["ai_race_ai_refinery_priority_active"], 1)
-    variables["number_of_fossil_pps"] = 1
-    variables["resource@oil"] = 0
-    assert not race.condition(race.triggers["ai_race_ai_refinery_priority_active"], 1)
+    variables[resource] = 0
+    race.run("ai_race_ai_choose_construction", 1)
+    assert variables["ai_race_ai_priority"] != 3
 
 
 @pytest.mark.parametrize(
@@ -1531,8 +1527,8 @@ def test_refinery_cannot_be_selected_without_real_build_capacity(constraint):
     _capacity(race, country, 1, [1, 1, 1, 1, 0.5, 1])
     country["vars"]["resource@rubber"] = 0
     _construction_plan(race)
-    assert race.condition(race.triggers["ai_race_ai_refinery_priority_active"], 1)
     variables = country["vars"]
+    assert variables["ai_race_ai_priority"] == 5
     if constraint == "slots":
         variables["ai_race_ai_slots_refinery"] = 0
     elif constraint == "staff":
@@ -1543,32 +1539,16 @@ def test_refinery_cannot_be_selected_without_real_build_capacity(constraint):
         country["techs"].discard("fuel_silos")
     else:
         variables["num_of_available_civilian_factories"] = 0
-    assert not race.condition(race.triggers["ai_race_ai_refinery_priority_active"], 1)
+    race.run("ai_race_ai_choose_construction", 1)
+    assert variables["ai_race_ai_priority"] != 5
 
 
-@pytest.mark.parametrize("stage,weight", [(0, "25"), (1, "50")])
-def test_refinery_strategy_uses_prepare_or_recovery_weight_and_aborts_for_humans(
-    stage, weight
-):
-    race, country = _planner(stage=stage, year=2019)
-    _capacity(race, country, 1, [1, 1, 1.5, 1, 0.5, 2])
-    country["vars"]["resource@rubber"] = 0
-    country["war"] = bool(stage)
-    race.run("ai_race_ai_update_plan", 1)
+def test_ai_race_leaves_weighted_construction_to_the_general_ai():
     strategies = _parse_race_script(AI_STRATEGIES.read_text(encoding="utf-8"))
-    refinery = [
-        dict((key, value) for key, _, value in strategies[name])
-        for name in ("ai_race_ai_prepare_refinery", "ai_race_ai_recover_refinery")
-    ]
-    active = [entry for entry in refinery if race.condition(entry["enable"], 1)]
-    assert len(active) == 1
-    assert dict((key, value) for key, _, value in active[0]["ai_strategy"]) == {
-        "type": "build_building",
-        "id": "synthetic_refinery",
-        "value": weight,
-    }
-    country["ai"] = False
-    assert not any(race.condition(entry["enable"], 1) for entry in refinery)
+    for name, statements in strategies.items():
+        data = {key: value for key, _, value in statements}
+        payload = {key: value for key, _, value in data["ai_strategy"]}
+        assert payload["type"] != "build_building", name
 
 
 @pytest.mark.parametrize("plan", ["missing", "dormant"])
@@ -1580,11 +1560,7 @@ def test_every_strategy_is_installed_only_in_full_mode_and_gated_on_an_active_pl
     for name, statements in strategies.items():
         data = dict((key, value) for key, _, value in statements)
         assert data["allowed"] == [("ai_race_full_mode", "=", "yes")], name
-        enable = data["enable"]
-        key, _, operand = enable[0]
-        assert key == "check_variable", name
-        assert tuple(operand[0]) == ("ai_race_ai_target_stage", ">", "0"), name
-        enables[name] = enable
+        enables[name] = data["enable"]
     race, country = _planner(year=2019)
     _capacity(race, country, 1, [1, 0.5, 1, 1, 1, 1])
     race.run("ai_race_ai_update_plan", 1)
@@ -1620,28 +1596,19 @@ def test_material_special_project_weights_require_an_active_plan(
     assert not race.condition(race.triggers[trigger], 1)
 
 
-@pytest.mark.parametrize("stage,weight", [(0, "25"), (1, "50")])
-def test_network_strategy_uses_prepare_or_recovery_weight_and_aborts_for_humans(
-    stage, weight
-):
-    race, country = _planner(stage=stage, year=2019)
+@pytest.mark.parametrize("change", [{"war": True}, {"ai": False}], ids=["war", "human"])
+def test_network_floor_disables_when_expansion_permission_is_lost(change):
+    race, country = _planner(year=2019)
     _capacity(race, country, 1, [1, 0.5, 1, 1, 1, 1])
-    country["war"] = bool(stage)
     race.run("ai_race_ai_update_plan", 1)
-    assert country["vars"]["ai_race_ai_priority"] == 2
     strategies = _parse_race_script(AI_STRATEGIES.read_text(encoding="utf-8"))
     network = [
-        dict((key, value) for key, _, value in strategies[name])
-        for name in ("ai_race_ai_prepare_network", "ai_race_ai_recover_network")
+        {key: value for key, _, value in statements}
+        for name, statements in strategies.items()
+        if name.startswith("ai_race_ai_network_stage_")
     ]
-    active = [entry for entry in network if race.condition(entry["enable"], 1)]
-    assert len(active) == 1
-    assert dict((key, value) for key, _, value in active[0]["ai_strategy"]) == {
-        "type": "build_building",
-        "id": "internet_station",
-        "value": weight,
-    }
-    country["ai"] = False
+    assert any(race.condition(entry["enable"], 1) for entry in network)
+    country.update(change)
     assert not any(race.condition(entry["enable"], 1) for entry in network)
 
 
