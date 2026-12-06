@@ -52,6 +52,11 @@ on_actions = {
 			# Per-week decay; must stay out of ingame_update_setup, which re-runs on demand (focuses, events, economy refresh button)
 			update_tension_premium = yes
 			ingame_update_setup = yes
+			# Here, not in ingame_update_setup, so startup and on-demand refreshes do not add lines
+			if = { limit = { OR = { is_debug = yes has_global_flag = GLOBAL_md_benchmark_logging } }
+				log = "[GetDateText]: [THIS.GetTag]: Weekly Economic Update: Treasury: [?THIS.treasury] Treasury Rate: [?THIS.treasury_rate] Debt: [?THIS.debt] Interest Rate: [?THIS.interest_rate] Population Tax Rate: [?THIS.population_tax_rate] Corporate Tax Rate: [?THIS.corporate_tax_rate]"
+				log = "[GetDateText]: [THIS.GetTag]: Economy Breakdown: GDP: [?THIS.gdp_total] Income: [?THIS.display_income] (Tax: [?THIS.tax_gain] Resources: [?THIS.resource_sale_rate] Investments: [?THIS.int_investments_collected_rate] Other: [?THIS.additional_income_rate]) Expense: [?THIS.potential_expense] (Bureaucracy: [?THIS.bureaucracy_gain] Defence: [?THIS.defence_gain] Security: [?THIS.security_gain] Education: [?THIS.education_gain] Health: [?THIS.health_gain] Welfare: [?THIS.welfare_gain] Infrastructure: [?THIS.infra_gain] Other Expense: [?THIS.additional_expenses_rate] Border: [?THIS.border_control_gain] UN: [?THIS.united_nations_expenses] Debt Service: [?THIS.debt_rate]) Defence Law: [?THIS.military_law] Expected Defence Law: [?THIS.expected_military_law] Political Power: [?THIS.political_power]"
+			}
 			if = { limit = { NOT = { MD_special_countries = yes } }
 				activate_research_slot_loss_missions = yes
 			}
@@ -1043,7 +1048,6 @@ on_actions = {
 				# Monthly Single Fire Check
 				every_country = {
 					recalculate_party = yes
-					gov_pop_calculation = yes
 					update_neighbors_effects = yes
 
 					civilian_microchip_consumption = yes
@@ -1051,22 +1055,7 @@ on_actions = {
 					AGRI_plow_the_fields = yes
 					monthly_tick_internal_factions_opinion = yes
 					if = {
-						limit = {
-							OR = {
-								has_completed_space_program = yes
-								check_variable = { var_GNSS_sat_total > 0 }
-								check_variable = { var_COM_sat_total > 0 }
-								check_variable = { var_SPY_sat_total > 0 }
-								check_variable = { var_KILL_sat_total > 0 }
-								check_variable = { GNSS_mil_access_array^num > 0 }
-								check_variable = { GNSS_civ_access_array^num > 0 }
-								check_variable = { COM_mil_access_array^num > 0 }
-								check_variable = { COM_civ_access_array^num > 0 }
-								check_variable = { SPY_mil_access_array^num > 0 }
-								check_variable = { SPY_civ_access_array^num > 0 }
-								check_variable = { spy_mission_array^num > 0 }
-							}
-						}
+						limit = { has_satellite_system_values = yes }
 						country_event = satellites.9
 					}
 
