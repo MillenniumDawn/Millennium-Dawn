@@ -5756,7 +5756,7 @@ focus_tree = {
 		search_filters = { FOCUS_FILTER_ARMY }
 
 		available = {
-			has_tech = ballistic_missile
+			has_tech = missile_site_infrastructure
 			1124 = {
 				is_owned_and_controlled_by = IRQ
 			}
@@ -5814,33 +5814,38 @@ focus_tree = {
 
 		cost = 5.72
 
-		allow_branch = { NOT = { has_game_rule = { rule = rule_nuclear_weapons option = disabled } } }
+		allow_branch = {
+			OR = {
+				NOT = { has_dlc = "Gotterdammerung" }
+				NOT = { has_game_rule = { rule = rule_nuclear_weapons option = disabled } }
+			}
+		}
 
 		prerequisite = { focus = IRQ_domestic_program }
 		prerequisite = { focus = IRQ_expansion_of_missile_program }
 
-		search_filters = { FOCUS_FILTER_ARMY }
+		search_filters = { FOCUS_FILTER_EQUIPMENT FOCUS_FILTER_EXPENDITURE }
 
 		available = {
 			if = {
 				limit = { has_dlc = "Gotterdammerung" }
+				nuclear_grant_allowed = yes
 				has_tech = ballistic_missile
 				has_tech = ICBM
 				has_tech = ICBM1
 			}
-			else = {
-				has_tech = TEL_launched_missiles
-			}
+			else = { has_tech = GLCM1 }
 		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus IRQ_al_samoud_missile"
 			if = {
 				limit = { has_dlc = "Gotterdammerung" nuclear_grant_allowed = yes }
-				add_equipment_to_stockpile = {
-					type = nuclear_missile_equipment_1
-					amount = 120
-				}
+				add_equipment_to_stockpile = { type = nuclear_missile_equipment_1 amount = 120 }
+			}
+			else_if = {
+				limit = { NOT = { has_dlc = "Gotterdammerung" } }
+				add_equipment_to_stockpile = { type = guided_missile_equipment_1 amount = 120 }
 			}
 			newline = yes
 			set_temp_variable = { treasury_change = -14.50 }
