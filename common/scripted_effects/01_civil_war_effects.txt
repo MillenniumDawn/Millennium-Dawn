@@ -39,163 +39,94 @@ put_the_largest_opposition_party_in_power = {
 }
 
 start_civil_war_against_the_strongest_opposition = {
-	#Find the strongest non-government party
-	set_temp_variable = { opposition_party_index = 0 }
-	set_temp_variable = { opposition_party_popularity = 0 }
-	for_each_loop = {
-		array = party_pop_array
-		value = v
-		index = i
-		break = break
-		if = {
-			limit = {
-				check_variable = { v > opposition_party_popularity }
-				NOT = { AND = { has_variable = ruling_party check_variable = { ruling_party = i } } }
-				NOT = { is_in_array = { gov_coalition_array = i } }
+	if = {
+		limit = { has_civil_war = no }
+		custom_effect_tooltip = start_civil_war_against_the_strongest_opposition_tt
+		hidden_effect = {
+			set_temp_variable = { opposition_party_index = 0 }
+			set_temp_variable = { opposition_party_popularity = 0 }
+			for_each_loop = {
+				array = party_pop_array
+				value = v
+				index = i
+				break = break
+				if = {
+					limit = {
+						check_variable = { v > opposition_party_popularity }
+						NOT = { AND = { has_variable = ruling_party check_variable = { ruling_party = i } } }
+						NOT = { is_in_array = { gov_coalition_array = i } }
+					}
+					set_temp_variable = { opposition_party_index = i }
+					set_temp_variable = { opposition_party_popularity = v }
+				}
 			}
-			set_temp_variable = { opposition_party_index = i }
-			set_temp_variable = { opposition_party_popularity = v }
-		}
-	}
-
-	#Set size for the civil war (2xpopularity)
-	multiply_temp_variable = { opposition_party_popularity = 2 }
-	clamp_temp_variable = {
-		var = opposition_party_popularity
-		min = 0
-		max = 1
-	}
-	custom_effect_tooltip = start_civil_war_against_the_strongest_opposition_tt
-
-	hidden_effect = {
-		#Start the civil war
-		set_temp_variable = { outlook_party_index = opposition_party_index }
-		set_outlook_from_party_index = yes
-		if = {
-			limit = {
-				check_variable = { outlook_id = 0 }
+			multiply_temp_variable = { opposition_party_popularity = 2 }
+			clamp_temp_variable = { var = opposition_party_popularity min = 0 max = 1 }
+			set_temp_variable = { outlook_party_index = opposition_party_index }
+			set_outlook_from_party_index = yes
+			if = {
+				limit = { check_variable = { outlook_id = 0 } }
+				start_civil_war = { ideology = democratic size = opposition_party_popularity }
 			}
-			start_civil_war = {
-				ideology = democratic
-				size = opposition_party_popularity
+			else_if = {
+				limit = { check_variable = { outlook_id = 1 } }
+				start_civil_war = { ideology = communism size = opposition_party_popularity }
 			}
-		}
-		else_if = {
-			limit = {
-				check_variable = { outlook_id = 1 }
+			else_if = {
+				limit = { check_variable = { outlook_id = 2 } }
+				start_civil_war = { ideology = fascism size = opposition_party_popularity }
 			}
-			start_civil_war = {
-				ideology = communism
-				size = opposition_party_popularity
+			else_if = {
+				limit = { check_variable = { outlook_id = 3 } }
+				start_civil_war = { ideology = neutrality size = opposition_party_popularity }
 			}
-		}
-		else_if = {
-			limit = {
-				check_variable = { outlook_id = 2 }
-			}
-			start_civil_war = {
-				ideology = fascism
-				size = opposition_party_popularity
-			}
-		}
-		else_if = {
-			limit = {
-				check_variable = { outlook_id = 3 }
-			}
-			start_civil_war = {
-				ideology = neutrality
-				size = opposition_party_popularity
-			}
-		}
-		else = {
-			start_civil_war = {
-				ideology = nationalist
-				size = opposition_party_popularity
-			}
-		}
-
-		#Set the revolting side correctly
-		random_enemy_country = {
-			limit = { original_tag = ROOT }
-			set_temp_variable = { rul_party_temp = opposition_party_index }
-			change_ruling_party_effect = yes
-			hidden_effect = {
-				set_variable = { current_term = 0 } #not a full term
+			else = { start_civil_war = { ideology = nationalist size = opposition_party_popularity } }
+			random_enemy_country = {
+				limit = { original_tag = ROOT }
+				set_temp_variable = { rul_party_temp = opposition_party_index }
+				change_ruling_party_effect = yes
+				set_variable = { current_term = 0 }
 			}
 		}
 	}
-
 }
 
 start_civil_war_as_the_strongest_opposition = {
-
-	hidden_effect = { put_the_largest_opposition_party_in_power = yes }
-
-	#Set size for the civil war (2xpopularity)
-	multiply_temp_variable = { current_ruling_popularity = 2 }
-	clamp_temp_variable = {
-		var = current_ruling_popularity
-		min = 0
-		max = 1
+	if = {
+		limit = { has_civil_war = no }
+		custom_effect_tooltip = start_civil_war_as_the_strongest_opposition_tt
+		hidden_effect = {
+			put_the_largest_opposition_party_in_power = yes
+			multiply_temp_variable = { current_ruling_popularity = 2 }
+			clamp_temp_variable = { var = current_ruling_popularity min = 0 max = 1 }
+			set_country_flag = no_leader_change
+			set_temp_variable = { outlook_party_index = party_index }
+			set_outlook_from_party_index = yes
+			if = {
+				limit = { check_variable = { outlook_id = 0 } }
+				start_civil_war = { ideology = democratic size = current_ruling_popularity }
+			}
+			else_if = {
+				limit = { check_variable = { outlook_id = 1 } }
+				start_civil_war = { ideology = communism size = current_ruling_popularity }
+			}
+			else_if = {
+				limit = { check_variable = { outlook_id = 2 } }
+				start_civil_war = { ideology = fascism size = current_ruling_popularity }
+			}
+			else_if = {
+				limit = { check_variable = { outlook_id = 3 } }
+				start_civil_war = { ideology = neutrality size = current_ruling_popularity }
+			}
+			else = { start_civil_war = { ideology = nationalist size = current_ruling_popularity } }
+			random_enemy_country = {
+				limit = { original_tag = ROOT }
+				set_temp_variable = { rul_party_temp = party_index }
+				change_ruling_party_effect = yes
+			}
+			clr_country_flag = no_leader_change
+		}
 	}
-
-	custom_effect_tooltip = start_civil_war_as_the_strongest_opposition_tt
-
-	hidden_effect = {
-		#Start the civil war
-		set_country_flag = no_leader_change
-		set_temp_variable = { outlook_party_index = party_index }
-		set_outlook_from_party_index = yes
-		if = {
-			limit = {
-				check_variable = { outlook_id = 0 }
-			}
-			start_civil_war = {
-				ideology = democratic
-				size = current_ruling_popularity
-			}
-		}
-		else_if = {
-			limit = {
-				check_variable = { outlook_id = 1 }
-			}
-			start_civil_war = {
-				ideology = communism
-				size = current_ruling_popularity
-			}
-		}
-		else_if = {
-			limit = {
-				check_variable = { outlook_id = 2 }
-			}
-			start_civil_war = {
-				ideology = fascism
-				size = current_ruling_popularity
-			}
-		}
-		else_if = {
-			limit = {
-				check_variable = { outlook_id = 3 }
-			}
-			start_civil_war = {
-				ideology = neutrality
-				size = current_ruling_popularity
-			}
-		}
-		else = {
-			start_civil_war = {
-				ideology = nationalist
-				size = current_ruling_popularity
-			}
-		}
-		random_enemy_country = {
-			limit = { original_tag = ROOT }
-			set_temp_variable = { rul_party_temp = party_index }
-			change_ruling_party_effect = yes
-		}
-		clr_country_flag = no_leader_change
-	}
-
 }
 
 add_civil_war_debuff = {
