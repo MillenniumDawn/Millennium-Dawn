@@ -9,6 +9,14 @@ update_eu_dirty_variable = {
 		set_variable = { global.EU_dirty_update_var = 1 }
 	}
 }
+EU_open_council = {
+	eu_screen_selection = yes
+	set_country_flag = show_EU_council
+	set_country_flag = EU_display_all_potential_members
+	clr_country_flag = EU_display_fulfilled_potential_members
+	clr_country_flag = EU_display_historical_potential_members
+	EU_enlargement_display_constructor = yes
+}
 eu_screen_selection = {
 	clr_country_flag = show_EU_offices
 	clr_country_flag = show_EU_parliament
@@ -866,7 +874,7 @@ on_startup_euu_action = {
 
 			random_scope_in_array = {
 				array = global.EU_potential
-				limit = { is_ai = yes }
+				limit = { exists = yes is_ai = yes }
 				add_ideas = EUU_monitor
 				country_event = EUelection.2
 			}
@@ -1789,8 +1797,7 @@ election_EU_Parliament = {
 
 	set_variable = { var = global.MEP_Majority value = { value = global.MEP_Total multiply = 0.5 add = 1 } }
 
-	for_each_scope_loop = {
-		array = global.EU_potential
+	every_country = {
 		limit = { has_country_flag = eu_party_detail_open }
 		EU_select_party_members = yes
 	}
@@ -1845,11 +1852,9 @@ election_EU_Parliament_in_member_state = {
 	}
 }
 
-# Rebuilds the member list shown in the EU Parliament party-detail panel.
-# Runs after EU_selected_party is set by a party-row button click; the
-# viewer's EU_MEP_members_current array feeds the eu_party_members_list gridbox.
 EU_select_party_members = {
 	clear_array = EU_MEP_members_current
+	clear_array = EU_MEP_seats_current
 	set_temp_variable = { sel_party = EU_selected_party }
 	for_each_scope_loop = {
 		array = global.EU_member
@@ -1861,8 +1866,8 @@ EU_select_party_members = {
 					compare = greater_than
 				}
 			}
-			set_variable = { THIS.MEP_party_selected_display = THIS.MEP_party_array^sel_party }
-			add_to_array = { ROOT.EU_MEP_members_current = THIS }
+			add_to_array = { PREV.EU_MEP_members_current = THIS }
+			add_to_array = { PREV.EU_MEP_seats_current = MEP_party_array^sel_party }
 		}
 	}
 }
