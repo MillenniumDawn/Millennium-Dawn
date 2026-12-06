@@ -261,6 +261,18 @@ EU_update_AI_focus_voting_modifier = {
 		add_to_temp_variable = { EU_AI_focus_modifier_yes_vote = global.EU_vote_hist^focus_index }
 	}
 
+	if = {
+		limit = { check_variable = { focus_index = 111 } }
+		if = {
+			limit = { check_variable = { europeanism < 0.75 } }
+			add_to_temp_variable = { EU_AI_focus_modifier_yes_vote = -25 }
+		}
+		if = {
+			limit = { threat > 0.50 }
+			add_to_temp_variable = { EU_AI_focus_modifier_yes_vote = 15 }
+		}
+	}
+
 	# EU202: low-stability bonus
 	if = {
 		limit = { check_variable = { focus_index = 202 } }
@@ -417,8 +429,23 @@ EU_drop_rival_endgame = {
 
 ### EU111 - United States of Europe ###
 focus_EU111_QMV_result = {
+	# Removing EU_member changes the member array, so collect withdrawals first.
+	clear_temp_array = usoe_withdrawals
 	for_each_scope_loop = {
-		array = global.EU_active_vote_rejecters
+		array = global.EU_member
+		if = {
+			limit = {
+				NOT = { tag = ROOT }
+				OR = {
+					has_idea = EUU_voting_rights_suspended
+					is_in_array = { global.EU_active_vote_rejecters = THIS }
+				}
+			}
+			add_to_temp_array = { usoe_withdrawals = THIS }
+		}
+	}
+	for_each_scope_loop = {
+		array = usoe_withdrawals
 		remove_ideas = EU_member
 	}
 
