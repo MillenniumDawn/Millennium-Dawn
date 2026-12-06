@@ -145,7 +145,7 @@ _DEC_PICTURE_RE = re.compile(
     r"^[ \t]*picture\s*=\s*" + _SPRITE_VALUE + r"[ \t]*\r?$", re.MULTILINE
 )
 # The token naming a block, read backwards from its opening brace.
-_DEC_OWNER_RE = re.compile(r"([A-Za-z0-9_.]+)\s*=\s*$")
+_DEC_OWNER_RE = re.compile(r"([A-Za-z0-9_.-]+)\s*=\s*$")
 
 
 def _owner_spans(text: str, want_depth: int) -> List[Tuple[int, int, str]]:
@@ -792,6 +792,47 @@ def _top_level_lines(block: str) -> List[str]:
     return lines
 
 
+_DECISION_GATE_TOKEN = re.compile(r'"(?:\\.|[^"\\])*"|[{}"]|[<>=!]=?|[^\s{}"<>=!]+')
+_DECISION_GATE_OPERATORS = {"=", "==", "!=", "<", ">", "<=", ">="}
+_DECISION_GATE_BRANCHES = {
+    "if",
+    "else_if",
+    "else",
+    "trigger_if",
+    "trigger_else_if",
+    "trigger_else",
+}
+
+
+def _decision_gate_conjuncts(tokens: Tuple[str, ...]) -> Set[Tuple[str, ...]]:
+    """Return complete top-level conditions without unwrapping their scopes."""
+    results = set()
+    i = 0
+    while i < len(tokens):
+        start = i
+        if i + 2 >= len(tokens) or tokens[i + 1] not in _DECISION_GATE_OPERATORS:
+            return set()
+        key = tokens[i]
+        if key in {"{", "}", '"'} or key in _DECISION_GATE_OPERATORS:
+            return set()
+        i += 2
+        if tokens[i] == "{":
+            depth = 1
+            i += 1
+            while i < len(tokens) and depth:
+                depth += (tokens[i] == "{") - (tokens[i] == "}")
+                i += 1
+            if depth:
+                return set()
+        elif tokens[i] in {"}", '"'} or tokens[i] in _DECISION_GATE_OPERATORS:
+            return set()
+        else:
+            i += 1
+        if key not in _DECISION_GATE_BRANCHES:
+            results.add(tokens[start:i])
+    return results
+
+
 def _extract_from_blocks(block: str) -> List[str]:
     """Return the brace-balanced body text of every ``FROM = { ... }`` in *block*.
 
@@ -818,6 +859,9 @@ def _extract_from_blocks(block: str) -> List[str]:
 
 
 _TRIGGER_CALL_RE = re.compile(r"\b([A-Za-z_]\w*)\s*=\s*(?:yes|no)\b")
+_TEMP_WRITE_RE = re.compile(
+    r"\b(?:\w+_temp_(?:variable(?:_to_random)?|playthrough_variable|array)|get_\w+_temp)\s*="
+)
 
 
 def _called_triggers(block: str, names: AbstractSet[str]) -> List[str]:
@@ -825,9 +869,9 @@ def _called_triggers(block: str, names: AbstractSet[str]) -> List[str]:
     return [m[1] for m in _TRIGGER_CALL_RE.finditer(block) if m[1] in names]
 
 
-def _from_reading_triggers(triggers: Mapping[str, str]) -> Set[str]:
-    """Scripted triggers whose body reads FROM, directly or through the triggers it calls."""
-    reading = {name for name, body in triggers.items() if _FROM_WORD_RE.search(body)}
+def _matching_triggers(triggers: Mapping[str, str], pattern: re.Pattern) -> Set[str]:
+    """Triggers that match the pattern directly or call a matching trigger."""
+    matches = {name for name, body in triggers.items() if pattern.search(body)}
     callees = {
         name: _called_triggers(body, triggers.keys()) for name, body in triggers.items()
     }
@@ -835,10 +879,10 @@ def _from_reading_triggers(triggers: Mapping[str, str]) -> Set[str]:
     while grew:
         grew = False
         for name, called in callees.items():
-            if name not in reading and reading.intersection(called):
-                reading.add(name)
+            if name not in matches and matches.intersection(called):
+                matches.add(name)
                 grew = True
-    return reading
+    return matches
 
 
 # Flags and ideas are the target state a decision's own effect changes.
@@ -1645,16 +1689,23 @@ class DecisionFactory:
         self.target_root_trigger = blocks.get("target_root_trigger", "")
         self.target_trigger = blocks.get("target_trigger", "")
         self.targets = blocks.get("targets", "")
-        self.target_array = extract_value_single_line(dec, "target_array")
+        self.target_array = (
+            _top_level_field_value(blank_quoted_strings(dec), "target_array")
+            if "target_array" in dec
+            else None
+        )
         _st_match = re.search(r"\bstate_target\s*=\s*(\w+)", dec)
         self.state_target_value = _st_match.group(1) if _st_match else None
         self.state_target = (
             self.state_target_value is not None and self.state_target_value != "no"
         )
         self.map_only = "on_map_mode = map_only" in dec
-        self.mission_subtype = "\tdays_mission_timeout =" in dec
+        self.mission_subtype = "days_mission_timeout" in dec and (
+            _top_level_field_value(blank_quoted_strings(dec), "days_mission_timeout")
+            is not None
+        )
         self.selectable_mission = (
-            "\tdays_mission_timeout =" in dec and "selectable_mission = yes" in dec
+            self.mission_subtype and "selectable_mission = yes" in dec
         )
         self.ai_factor = blocks.get("ai_will_do", "")
         self.custom_cost_trigger = blocks.get("custom_cost_trigger", "")
@@ -2665,7 +2716,7 @@ class Validator(BaseValidator):
         """
         self._log_section("Checking target_root_trigger blocks that read FROM...")
         triggers = self._get_scripted_triggers()
-        reading = _from_reading_triggers(triggers)
+        reading = _matching_triggers(triggers, _FROM_WORD_RE)
         results = []
 
         for d in parse_all_decision_factories(self.mod_path):
@@ -2908,6 +2959,50 @@ class Validator(BaseValidator):
             "Decisions in categories without allowed check that also lack their own allowed trigger:",
         )
 
+    def validate_static_visible_exclusions(self):
+        """Find top-level NOT/OR lists made entirely of literal original tags."""
+        results = []
+        for d in parse_all_decision_factories(self.mod_path):
+            if (
+                not d.movable_visible
+                or d.state_target
+                or d.map_only
+                or _is_targeted_decision(d)
+                or d.mission_subtype
+                or "always = no" in _trigger_statements(d.allowed)
+            ):
+                continue
+
+            body = flat_block_text(blank_quoted_strings(d.movable_visible))
+            for match, opening, closing in iter_direct_child_blocks(
+                body, _NAMED_BLOCK_RE
+            ):
+                if match.group(1) != "NOT":
+                    continue
+                tags = re.fullmatch(
+                    r"\s*OR\s*=\s*\{"
+                    r"(?:\s*original_tag\s*=\s*[A-Z][A-Z0-9]{2}\b)+"
+                    r"\s*\}\s*",
+                    body[opening + 1 : closing],
+                )
+                if tags:
+                    results.append(
+                        (
+                            f"{d.token} - move the original-tag exclusion from visible to allowed",
+                            d.source_path,
+                            d.line,
+                        )
+                    )
+                    break
+
+        self._report(
+            results,
+            "✓ No static original-tag exclusions in decision visibility",
+            "Move top-level NOT/OR lists of original tags from visible to allowed:",
+            Severity.WARNING,
+            category="decision-static-visible-exclusion",
+        )
+
     def validate_allowed_country_flag(self):
         results = [
             f"{d.token:<55}{d.source_basename}"
@@ -2919,6 +3014,42 @@ class Validator(BaseValidator):
             "✓ No unsupported country flags in decision allowed blocks",
             "Decision allowed blocks with has_country_flag (unsupported by the engine; move the check to visible or available):",
             category="unsupported-decision-allowed-flag",
+        )
+
+    def validate_allowed_game_rule(self):
+        """Keep rule reads out of allowed unless the gate is player-only."""
+        self._log_section("Checking allowed blocks for game rules...")
+        rule = re.compile(r"\bhas_game_rule\s*=\s*\{")
+        readers = _matching_triggers(self._get_scripted_triggers(), rule)
+        results = []
+        for path in self._collect_files(["common/decisions/**/*.txt"]):
+            text = read_script(path)
+            if not rule.search(text) and not _called_triggers(text, readers):
+                continue
+            depth = 0 if _is_category_file(path) else 1
+            for start, end, name in _owner_spans(text, depth):
+                allowed = direct_child_block(text[start + 1 : end], "allowed")
+                if guard := first_flat_match(allowed, IS_AI_NO_RE):
+                    allowed = guard.string[: guard.start()]
+                if rule.search(allowed):
+                    reason = "reads has_game_rule"
+                elif called := _called_triggers(allowed, readers):
+                    reason = f"calls {called[0]}, which reads has_game_rule"
+                else:
+                    continue
+                results.append(
+                    (
+                        f"{name} - allowed {reason}; move the rule check to visible",
+                        os.path.relpath(path, self.mod_path),
+                        line_of(text, start),
+                    )
+                )
+
+        self._report(
+            results,
+            "✓ No game rules in AI-evaluated decision allowed blocks",
+            "Decision or category allowed blocks that read a game rule before excluding the AI:",
+            category="decision-allowed-game-rule",
         )
 
     def validate_random_seed(self):
@@ -3219,39 +3350,64 @@ class Validator(BaseValidator):
         return normalized.strip()
 
     def validate_visible_equals_available(self):
-        """Flag decisions where ``visible`` and ``available`` are functionally identical.
+        """Report repeated conditions on ordinary decisions; fix only identical gates.
 
-        In HOI4, the engine checks ``visible`` first to determine if a decision appears
-        in the UI, then checks ``available`` to determine if it's clickable. If both
-        blocks are identical, one is redundant. We move available -> visible since
-        it's more efficient (only one check instead of two identical checks).
+        Mission availability controls completion, and temp writes can give identical
+        checks different values in each gate.
         """
         self._log_section("Checking decisions with identical visible and available...")
 
         factories = parse_all_decision_factories(self.mod_path)
         results = []
         fixes_needed = []
+        repeated = []
+        temp_writers = _matching_triggers(self._get_scripted_triggers(), _TEMP_WRITE_RE)
 
         for d in factories:
-            if not d.visible or not d.available:
+            if d.mission_subtype or not d.visible or not d.available:
+                continue
+            gates = blank_quoted_strings(d.visible + "\n" + d.available)
+            if _TEMP_WRITE_RE.search(gates) or _called_triggers(gates, temp_writers):
                 continue
 
-            vis_normalized = self._normalize_block(d.visible)
-            avail_normalized = self._normalize_block(d.available)
+            visible = tuple(_DECISION_GATE_TOKEN.findall(flat_block_text(d.visible)))
+            available = tuple(
+                _DECISION_GATE_TOKEN.findall(flat_block_text(d.available))
+            )
+            if '"' in visible or '"' in available:
+                continue
 
-            if (
-                vis_normalized
-                and avail_normalized
-                and vis_normalized == avail_normalized
-            ):
+            if visible and visible == available:
                 results.append(f"{d.token:<55}{d.source_basename}")
                 if self.fix:
                     fixes_needed.append((d.token, d.source_basename))
+                continue
+
+            shared = _decision_gate_conjuncts(visible) & _decision_gate_conjuncts(
+                available
+            )
+            for statement in sorted(shared):
+                trigger = " ".join(statement)
+                repeated.append(
+                    (
+                        f"{d.token} - remove from available (already in visible): {trigger}",
+                        d.source_path,
+                        d.line,
+                    )
+                )
 
         self._report(
             results,
             "✓ No decisions with identical visible and available",
             "Decisions with identical visible and available:",
+        )
+
+        self._report(
+            repeated,
+            "✓ No conditions repeated in decision visibility and availability",
+            "Decisions with available conditions already checked in visible:",
+            Severity.WARNING,
+            category="decision-available-repeats-visible",
         )
 
         if self.fix and fixes_needed:
@@ -3478,7 +3634,7 @@ class Validator(BaseValidator):
             validation_config("validate_decisions", "id_case_abbreviations")
         )
 
-        party_labels = set()
+        party_labels: set[str] = set()
         for path in self._collect_files([PARTY_LOC_PATH], ignore_staged=True):
             parties = FileOpener.open_text_file(path, strip_comments_flag=True)
             party_keys, _ = parse_party_keys(parties)
@@ -4758,6 +4914,8 @@ class Validator(BaseValidator):
         self.validate_from_without_targets()
         self.validate_without_allowed_check()
         self.validate_allowed_country_flag()
+        self.validate_allowed_game_rule()
+        self.validate_static_visible_exclusions()
         self.validate_random_seed()
         self.validate_redundant_tag_checks()
         self.validate_allowed_redundant_with_category()
