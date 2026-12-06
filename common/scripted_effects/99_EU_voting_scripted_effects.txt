@@ -368,7 +368,16 @@ apply_EU_QMV_result = {
 		}
 		if = {
 			limit = { check_variable = { usoe_vote_margin > 0 } }
-			focus_EU111_QMV_result = yes
+			if = {
+				limit = { is_in_array = { global.EU_active_vote_rejecters = THIS } }
+				# Formation uses event ROOT for annexations, research and the new country's identity.
+				random_scope_in_array = {
+					array = global.EU_active_vote_supporters
+					limit = { exists = yes EU_can_vote_in_council = yes }
+					country_event = EUvote.7
+				}
+			}
+			else = { focus_EU111_QMV_result = yes }
 		}
 		else = {
 			remove_from_array = { global.EU_council_votes = 111 }
