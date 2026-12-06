@@ -3615,6 +3615,26 @@ def test_decision_file_fixes_report_what_they_cannot_apply(tmp_path):
     )
 
 
+@pytest.mark.parametrize(
+    "fields,gate",
+    [
+        ("\t\tdays_mission_timeout=30\n", "has_war = yes"),
+        ("", "set_temp_variable_to_random = x check_variable = { x > 0.5 }"),
+    ],
+    ids=("mission completion", "temp writer"),
+)
+def test_fix_preserves_required_available(tmp_path, fields, gate):
+    path = "common/decisions/example.txt"
+    body = fields + _block("visible", gate) + _block("available", gate)
+    source = "cat = {\n" + _nested("example", body) + "}\n"
+    validator = _mod(tmp_path, {path: source}, fix=True)
+
+    validator.validate_visible_equals_available()
+
+    assert not issue_rows(validator)
+    assert (tmp_path / path).read_text() == source
+
+
 def test_fix_rewrites_missing_ai_factors_and_duplicate_available(tmp_path):
     validator = _mod(
         tmp_path,
@@ -4336,6 +4356,18 @@ def test_missing_bop_directory_is_reported(tmp_path):
             False,
         ),
         (
+            "visible = { NOT = { OR = { original_tag = AAA } } }\n\t\ttarget_array=subjects",
+            False,
+        ),
+        (
+            "visible = { NOT = { OR = { original_tag = AAA } } }\n\t\ttarget_trigger = { always = yes }",
+            False,
+        ),
+        (
+            "visible = { NOT = { OR = { original_tag = AAA } } }\n\t\ttarget_root_trigger = { always = yes }",
+            False,
+        ),
+        (
             "visible = { NOT = { OR = { original_tag = AAA } } }\n\t\tstate_target = yes",
             False,
         ),
@@ -4392,6 +4424,21 @@ def test_static_visible_exclusions(tmp_path, body, flagged):
         ),
         ("stability > 0.5 is_ai = no", "stability >= 0.5", None),
         (
+            "set_temp_variable = { x = 1 } check_variable = { x > 0 }",
+            "set_temp_variable = { x = 0 } check_variable = { x > 0 }",
+            None,
+        ),
+        (
+            "check_variable = { x > 0 }",
+            "prepare_gate = yes check_variable = { x > 0 }",
+            None,
+        ),
+        (
+            "clear_temp_array = items check_variable = { items^num = 0 }",
+            "check_variable = { items^num = 0 }",
+            None,
+        ),
+        (
             'has_dlc = "No Step Back" is_ai = no',
             'has_dlc="No Step Back"',
             'has_dlc = "No Step Back"',
@@ -4419,6 +4466,8 @@ def test_available_repeats_visible_trigger(tmp_path, visible, available, trigger
             "common/decisions/Example.txt": "example_category = {\n"
             + _nested("example_decision", body)
             + "}\n",
+            "common/scripted_triggers/example.txt": "prepare_gate = { calculate_gate = yes }\n"
+            "calculate_gate = { set_temp_variable = { x = 0 } }\n",
         },
     )
 

@@ -859,6 +859,9 @@ def _extract_from_blocks(block: str) -> List[str]:
 
 
 _TRIGGER_CALL_RE = re.compile(r"\b([A-Za-z_]\w*)\s*=\s*(?:yes|no)\b")
+_TEMP_WRITE_RE = re.compile(
+    r"\b(?:\w+_temp_(?:variable(?:_to_random)?|playthrough_variable|array)|get_\w+_temp)\s*="
+)
 
 
 def _called_triggers(block: str, names: AbstractSet[str]) -> List[str]:
@@ -866,9 +869,9 @@ def _called_triggers(block: str, names: AbstractSet[str]) -> List[str]:
     return [m[1] for m in _TRIGGER_CALL_RE.finditer(block) if m[1] in names]
 
 
-def _from_reading_triggers(triggers: Mapping[str, str]) -> Set[str]:
-    """Scripted triggers whose body reads FROM, directly or through the triggers it calls."""
-    reading = {name for name, body in triggers.items() if _FROM_WORD_RE.search(body)}
+def _matching_triggers(triggers: Mapping[str, str], pattern: re.Pattern) -> Set[str]:
+    """Triggers that match the pattern directly or call a matching trigger."""
+    matches = {name for name, body in triggers.items() if pattern.search(body)}
     callees = {
         name: _called_triggers(body, triggers.keys()) for name, body in triggers.items()
     }
@@ -876,10 +879,10 @@ def _from_reading_triggers(triggers: Mapping[str, str]) -> Set[str]:
     while grew:
         grew = False
         for name, called in callees.items():
-            if name not in reading and reading.intersection(called):
-                reading.add(name)
+            if name not in matches and matches.intersection(called):
+                matches.add(name)
                 grew = True
-    return reading
+    return matches
 
 
 # Flags and ideas are the target state a decision's own effect changes.
@@ -1686,16 +1689,23 @@ class DecisionFactory:
         self.target_root_trigger = blocks.get("target_root_trigger", "")
         self.target_trigger = blocks.get("target_trigger", "")
         self.targets = blocks.get("targets", "")
-        self.target_array = extract_value_single_line(dec, "target_array")
+        self.target_array = (
+            _top_level_field_value(blank_quoted_strings(dec), "target_array")
+            if "target_array" in dec
+            else None
+        )
         _st_match = re.search(r"\bstate_target\s*=\s*(\w+)", dec)
         self.state_target_value = _st_match.group(1) if _st_match else None
         self.state_target = (
             self.state_target_value is not None and self.state_target_value != "no"
         )
         self.map_only = "on_map_mode = map_only" in dec
-        self.mission_subtype = "\tdays_mission_timeout =" in dec
+        self.mission_subtype = "days_mission_timeout" in dec and (
+            _top_level_field_value(blank_quoted_strings(dec), "days_mission_timeout")
+            is not None
+        )
         self.selectable_mission = (
-            "\tdays_mission_timeout =" in dec and "selectable_mission = yes" in dec
+            self.mission_subtype and "selectable_mission = yes" in dec
         )
         self.ai_factor = blocks.get("ai_will_do", "")
         self.custom_cost_trigger = blocks.get("custom_cost_trigger", "")
@@ -2706,7 +2716,7 @@ class Validator(BaseValidator):
         """
         self._log_section("Checking target_root_trigger blocks that read FROM...")
         triggers = self._get_scripted_triggers()
-        reading = _from_reading_triggers(triggers)
+        reading = _matching_triggers(triggers, _FROM_WORD_RE)
         results = []
 
         for d in parse_all_decision_factories(self.mod_path):
@@ -2957,8 +2967,7 @@ class Validator(BaseValidator):
                 not d.movable_visible
                 or d.state_target
                 or d.map_only
-                or d.targets
-                or d.target_array
+                or _is_targeted_decision(d)
                 or d.mission_subtype
                 or "always = no" in _trigger_statements(d.allowed)
             ):
@@ -3305,14 +3314,10 @@ class Validator(BaseValidator):
         return normalized.strip()
 
     def validate_visible_equals_available(self):
-        """Flag decisions where ``visible`` and ``available`` are functionally identical.
+        """Report repeated conditions on ordinary decisions; fix only identical gates.
 
-        In HOI4, the engine checks ``visible`` first to determine if a decision appears
-        in the UI, then checks ``available`` to determine if it's clickable. If both
-        blocks are identical, one is redundant. We move available -> visible since
-        it's more efficient (only one check instead of two identical checks).
-        Also report exact top-level conditions repeated in only part of the blocks.
-        Keep other availability checks intact; partial findings do not auto-fix.
+        Mission availability controls completion, and temp writes can give identical
+        checks different values in each gate.
         """
         self._log_section("Checking decisions with identical visible and available...")
 
@@ -3320,9 +3325,13 @@ class Validator(BaseValidator):
         results = []
         fixes_needed = []
         repeated = []
+        temp_writers = _matching_triggers(self._get_scripted_triggers(), _TEMP_WRITE_RE)
 
         for d in factories:
-            if not d.visible or not d.available:
+            if d.mission_subtype or not d.visible or not d.available:
+                continue
+            gates = blank_quoted_strings(d.visible + "\n" + d.available)
+            if _TEMP_WRITE_RE.search(gates) or _called_triggers(gates, temp_writers):
                 continue
 
             visible = tuple(_DECISION_GATE_TOKEN.findall(flat_block_text(d.visible)))
@@ -3338,8 +3347,6 @@ class Validator(BaseValidator):
                     fixes_needed.append((d.token, d.source_basename))
                 continue
 
-            if d.mission_subtype:
-                continue
             shared = _decision_gate_conjuncts(visible) & _decision_gate_conjuncts(
                 available
             )
@@ -3591,7 +3598,7 @@ class Validator(BaseValidator):
             validation_config("validate_decisions", "id_case_abbreviations")
         )
 
-        party_labels = set()
+        party_labels: set[str] = set()
         for path in self._collect_files([PARTY_LOC_PATH], ignore_staged=True):
             parties = FileOpener.open_text_file(path, strip_comments_flag=True)
             party_keys, _ = parse_party_keys(parties)
