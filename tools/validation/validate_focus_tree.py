@@ -1182,7 +1182,7 @@ def _scan_focus_icons(source: _FocusFile) -> List[Tuple[str, str, str, int]]:
             out.extend(
                 (focus_id, name, source.filepath, line)
                 for name in names
-                if "[" not in name and "]" not in name
+                if name is not None and "[" not in name and "]" not in name
             )
     return out
 
