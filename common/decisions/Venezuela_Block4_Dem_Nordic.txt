@@ -1,0 +1,218 @@
+﻿# ============================================================================
+# FILE:    common/decisions/Venezuela_Block4_Dem_Nordic.txt
+# PURPOSE: Interactive Decisions for Venezuela.
+# GUIDE:   Always guard treasury costs in available = { check_variable = { treasury > X } } and set fire_only_once or days_remove to prevent zombie decisions.
+# ============================================================================
+
+VEN_republic_pact_cat = {
+	VEN_dec_toggle_republic_drawer = {
+		icon = generic_democracy
+		cost = 0
+		days_re_enable = 1
+		visible = {
+			has_country_flag = VEN_flag_republic_drawer_unlocked
+		}
+		complete_effect = {
+			if = {
+				limit = { OR = { has_country_flag = VEN_flag_republic_drawer_open is_ai = yes } }
+				clr_country_flag = VEN_flag_republic_drawer_open
+			}
+			else = {
+				set_country_flag = VEN_flag_republic_drawer_open
+			}
+		}
+		ai_will_do = { factor = 0 }
+	}
+
+	VEN_dec_rep_comptroller_audit = {
+		icon = generic_political_discourse
+		available = { check_variable = { VEN_rep_audit_uses < 6 } }
+		cost = 35
+		days_re_enable = 180
+		visible = {
+			check_variable = { VEN_rep_audit_uses < 6 }
+			OR = { has_country_flag = VEN_flag_republic_drawer_open is_ai = yes }
+			has_country_flag = VEN_flag_rep_zero_corruption_active
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_rep_comptroller_audit"
+			decrease_corruption = yes
+			add_to_variable = { VEN_rep_tax_gain = 0.02 }
+			add_to_variable = { VEN_rep_audit_uses = 1 }
+			add_to_variable = { VEN_rep_prod_growth = 0.02 }
+		}
+		ai_will_do = { factor = 25 }
+	}
+
+	VEN_dec_rep_cartel_border_sweep = {
+		icon = generic_operation
+		cost = 30
+		days_remove = 60
+		days_re_enable = 120
+		visible = {
+			check_variable = { VEN_rep_sweep_uses < 6 }
+			OR = { has_country_flag = VEN_flag_republic_drawer_open is_ai = yes }
+			has_country_flag = VEN_flag_rep_cartel_war_unlocked
+		}
+		complete_effect = {
+			add_to_variable = { VEN_rep_sweep_uses = 1 }
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_rep_cartel_border_sweep"
+			army_experience = 15
+			add_war_support = 0.03
+			if = {
+				limit = { check_variable = { strength_of_cartels > 0 } }
+				set_temp_variable = { cart_strength_change = -15 }
+			set_temp_variable = { cart_influence_change = -10 }
+				VEN_modify_cartel_effect = yes
+			}
+		}
+		remove_effect = {
+			add_stability = 0.03
+			set_temp_variable = { treasury_change = 12 }
+			modify_treasury_effect = yes
+		}
+		ai_will_do = { factor = 20 }
+	}
+
+	VEN_dec_rep_oas_liberation_cuba = {
+		icon = generic_prepare_civil_war
+		cost = 50
+		fire_only_once = yes
+		visible = {
+			OR = { has_country_flag = VEN_flag_republic_drawer_open is_ai = yes }
+			has_country_flag = VEN_flag_caribbean_liberation_authorized
+			country_exists = CUB
+			CUB = { NOT = { has_government = democratic } }
+			NOT = { has_war_with = CUB }
+		}
+		available = {
+			has_war_support > 0.35
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_rep_oas_liberation_cuba"
+			declare_war_on = {
+				target = CUB
+				type = topple_government
+			}
+		}
+		ai_will_do = { factor = 10 }
+	}
+
+	VEN_dec_rep_oas_liberation_nicaragua = {
+		icon = generic_prepare_civil_war
+		cost = 50
+		fire_only_once = yes
+		visible = {
+			OR = { has_country_flag = VEN_flag_republic_drawer_open is_ai = yes }
+			has_country_flag = VEN_flag_caribbean_liberation_authorized
+			country_exists = NIC
+			NIC = { NOT = { has_government = democratic } }
+			NOT = { has_war_with = NIC }
+		}
+		available = {
+			has_war_support > 0.35
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_rep_oas_liberation_nicaragua"
+			declare_war_on = {
+				target = NIC
+				type = topple_government
+			}
+		}
+		ai_will_do = { factor = 10 }
+	}
+}
+
+VEN_nordic_green_shield_cat = {
+	VEN_dec_toggle_nordic_drawer = {
+		icon = generic_industry
+		cost = 0
+		days_re_enable = 1
+		visible = {
+			has_country_flag = VEN_flag_nordic_drawer_unlocked
+		}
+		complete_effect = {
+			if = {
+				limit = { OR = { has_country_flag = VEN_flag_nordic_drawer_open is_ai = yes } }
+				clr_country_flag = VEN_flag_nordic_drawer_open
+			}
+			else = {
+				set_country_flag = VEN_flag_nordic_drawer_open
+			}
+		}
+		ai_will_do = { factor = 0 }
+	}
+
+	VEN_dec_nordic_avila_extra_injection = {
+
+		icon = generic_industry
+		cost = 0
+		days_re_enable = 180
+		visible = {
+			check_variable = { VEN_nordic_inj_uses < 6 }
+			OR = { has_country_flag = VEN_flag_nordic_drawer_open is_ai = yes }
+			has_country_flag = VEN_flag_nordic_avila_overdrive
+		}
+		available = {
+			check_variable = { VEN_nordic_inj_uses < 6 }
+			check_variable = { treasury > 35 }
+		}
+		complete_effect = {
+			add_to_variable = { VEN_nordic_inj_uses = 1 }
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_nordic_avila_extra_injection"
+			set_temp_variable = { treasury_change = -35 }
+			modify_treasury_effect = yes
+			set_temp_variable = { int_investment_change = 40 }
+			modify_international_investment_effect = yes
+			add_to_variable = { VEN_nordic_roi = 0.02 }
+		}
+		ai_will_do = { factor = 30 }
+	}
+
+	VEN_dec_nordic_amazonas_garimpeiro_offensive = {
+		icon = generic_operation
+		cost = 35
+		days_remove = 75
+		days_re_enable = 120
+		visible = {
+			OR = { has_country_flag = VEN_flag_nordic_drawer_open is_ai = yes }
+			has_country_flag = VEN_flag_amazonas_war_active
+		}
+		available = {
+			876 = { is_owned_and_controlled_by = ROOT }
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_nordic_amazonas_garimpeiro_offensive"
+			army_experience = 20
+			add_war_support = 0.04
+		}
+		remove_effect = {
+			add_stability = 0.04
+			876 = {
+				add_resource = { type = chromium amount = 4 }
+			}
+			set_temp_variable = { int_investment_change = 15 }
+			modify_international_investment_effect = yes
+		}
+		ai_will_do = { factor = 25 }
+	}
+
+	VEN_dec_nordic_caribbean_energy_patrol = {
+		icon = generic_naval
+		cost = 30
+		days_re_enable = 150
+		visible = {
+			check_variable = { VEN_nordic_patrol_uses < 4 }
+			OR = { has_country_flag = VEN_flag_nordic_drawer_open is_ai = yes }
+			has_country_flag = VEN_flag_caribbean_deterrence_active
+		}
+		complete_effect = {
+			add_to_variable = { VEN_nordic_patrol_uses = 1 }
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_nordic_caribbean_energy_patrol"
+			navy_experience = 20
+			air_experience = 10
+			add_to_variable = { VEN_nordic_oil_export = 0.03 }
+		}
+		ai_will_do = { factor = 20 }
+	}
+}

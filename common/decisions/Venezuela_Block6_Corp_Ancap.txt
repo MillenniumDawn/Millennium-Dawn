@@ -1,0 +1,125 @@
+﻿# ============================================================================
+# FILE:    common/decisions/Venezuela_Block6_Corp_Ancap.txt
+# PURPOSE: Interactive Decisions for Venezuela.
+# GUIDE:   Always guard treasury costs in available = { check_variable = { treasury > X } } and set fire_only_once or days_remove to prevent zombie decisions.
+# ============================================================================
+
+VEN_corp_directives_cat = {
+	# --- BLOCK 6 VEN_CORP PAID PROCUREMENT & BUYOUT DECISIONS ---
+
+	VEN_dec_b6_corp_drone_procurement = {
+		icon = generic_operation
+		cost = 0
+		days_remove = 180
+		days_re_enable = 360
+		visible = {
+			has_country_flag = VEN_flag_b6_corp_drone_network
+		}
+		available = {
+			check_variable = { treasury > 18.5 }
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_b6_corp_drone_procurement"
+			set_temp_variable = { treasury_change = -18.0 }
+			modify_treasury_effect = yes
+			custom_effect_tooltip = VEN_dec_b6_corp_drone_procurement_tt
+		}
+		remove_effect = {
+			add_equipment_to_stockpile = {
+				type = cnc_equipment_2
+				amount = 150
+				producer = VEN
+			}
+			army_experience = 10
+			air_experience = 10
+		}
+		ai_will_do = { factor = 15
+			modifier = { factor = 0 check_variable = { treasury < 18 } } }
+	}
+
+	VEN_dec_b6_corp_regional_buyout = {
+		icon = generic_industry
+		cost = 25
+		days_remove = 120
+		days_re_enable = 270
+		visible = {
+			check_variable = { VEN_corp_buyout_uses < 5 }
+			has_country_flag = VEN_flag_b6_corp_venture_fund
+		}
+		available = {
+			check_variable = { treasury > 15.5 }
+		}
+		complete_effect = {
+			add_to_variable = { VEN_corp_buyout_uses = 1 }
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_b6_corp_regional_buyout"
+			set_temp_variable = { treasury_change = -15.0 }
+			modify_treasury_effect = yes
+			custom_effect_tooltip = VEN_dec_b6_corp_regional_buyout_tt
+		}
+		remove_effect = {
+			set_temp_variable = { treasury_change = 20.0 }
+			modify_treasury_effect = yes
+			set_temp_variable = { int_investment_change = 22 }
+			modify_international_investment_effect = yes
+		}
+		ai_will_do = { factor = 18
+			modifier = { factor = 0 check_variable = { treasury < 15 } } }
+	}
+}
+
+VEN_ancap_afuera_cat = {
+	# --- BLOCK 6 ANCAP PAID PMC CONTRACTS & PRIVATIZATION AUCTIONS ---
+
+	VEN_dec_b6_ancap_pmc_retainer_contract = {
+		icon = generic_operation
+		cost = 0
+		days_remove = 180
+		days_re_enable = 360
+		visible = {
+			has_country_flag = VEN_flag_b6_ancap_pmc_contracts
+		}
+		available = {
+			check_variable = { treasury > 16.5 }
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_b6_ancap_pmc_retainer_contract"
+			set_temp_variable = { treasury_change = -16.0 }
+			modify_treasury_effect = yes
+			add_to_variable = { VEN_ancap_initiative = 0.06 }
+			custom_effect_tooltip = VEN_dec_b6_ancap_pmc_retainer_contract_tt
+		}
+		remove_effect = {
+			add_to_variable = { VEN_ancap_initiative = -0.06 }
+			add_equipment_to_stockpile = {
+				type = infantry_weapons_1
+				amount = 500
+				producer = VEN
+			}
+			army_experience = 15
+		}
+		ai_will_do = { factor = 15
+			modifier = { factor = 0 check_variable = { treasury < 16 } } }
+	}
+
+	VEN_dec_b6_ancap_zede_land_auction = {
+		icon = generic_industry
+		cost = 25
+		days_re_enable = 270
+		visible = {
+			check_variable = { VEN_ancap_auc_uses < 5 }
+			has_country_flag = VEN_flag_b6_ancap_zede_active
+		}
+		complete_effect = {
+			add_to_variable = { VEN_ancap_auc_uses = 1 }
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_b6_ancap_zede_land_auction"
+			add_stability = -0.02
+			set_temp_variable = { treasury_change = 16.0 }
+			modify_treasury_effect = yes
+			set_temp_variable = { int_investment_change = 12 }
+			modify_international_investment_effect = yes
+			custom_effect_tooltip = VEN_dec_b6_ancap_zede_land_auction_tt
+		}
+		ai_will_do = {
+			modifier = { factor = 0 has_stability < 0.45 } factor = 18 }
+	}
+}

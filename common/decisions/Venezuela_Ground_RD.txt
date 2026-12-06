@@ -1,0 +1,262 @@
+﻿# ============================================================================
+# FILE:    common/decisions/Venezuela_Ground_RD.txt
+# PURPOSE: Interactive Decisions for Venezuela.
+# GUIDE:   Always guard treasury costs in available = { check_variable = { treasury > X } } and set fire_only_once or days_remove to prevent zombie decisions.
+# ============================================================================
+
+# ==============================================================================
+# NATIONAL GROUND SYSTEMS ENGINEERING & PROVING-GROUND CENTER (VEN_ground_rd_cat)
+# Target file: common/decisions/Venezuela_Ground_RD.txt
+# Progressive scale: BN-10 Centauro (2x 90d) -> BC-30 Hercules (4x 120d) -> BO-50X Cerbero (5x 180d)
+# Companion artillery line: BO-20 Vulcano (120d)
+# Zero on_daily / on_monthly polling; zero free equipment dumps.
+#
+# Category snippet for common/decisions/categories/99_VEN_decision_categories.txt:
+# VEN_ground_rd_cat = {
+# 	icon = GFX_decision_generic_army_support
+# 	priority = 87
+# 	allowed = { original_tag = VEN }
+# 	visible = {
+# 		has_completed_focus = VEN_4a_cavim_arsenal_expansion
+# 	}
+# }
+# ==============================================================================
+
+VEN_ground_rd_cat = {
+
+	# --- LEVEL 1: BN-10 CENTAURO 8x8 WHEELED IFV / RECON (2 campaigns x 90d = 100%) ---
+	# MIO Consortium: Bastion (VEN_bastion_armor_mio) + Nomada (VEN_nomada_mobility_mio)
+	VEN_ground_test_bn10 = {
+		icon = GFX_decision_generic_army_support
+		allowed = { original_tag = VEN }
+		visible = {
+			check_variable = { VEN_bn10_maturity < 100 }
+			has_completed_focus = VEN_4a_cavim_arsenal_expansion
+			NOT = { has_country_flag = VEN_flag_bn10_certified }
+		}
+		available = {
+			has_completed_focus = VEN_4a_cavim_arsenal_expansion
+			check_variable = { treasury > 2.0 }
+			num_of_military_factories > 5
+		}
+		cost = 0
+		days_remove = 90
+		days_re_enable = 5
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_ground_test_bn10"
+			set_temp_variable = { treasury_change = -1.8 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			add_to_variable = { VEN_bn10_maturity = 50 }
+			army_experience = 15
+			custom_effect_tooltip = VEN_ground_test_bn10_tt
+			if = {
+				limit = { check_variable = { VEN_bn10_maturity > 99 } }
+				country_event = { id = ven_ground.1 days = 2 }
+			}
+		}
+		ai_will_do = { factor = 25 }
+	}
+
+	# --- LEVEL 2: BC-30 HERCULES NATIONAL MAIN BATTLE TANK (4 campaigns x 120d = 100%) ---
+	# MIO Consortium: Bastion (VEN_bastion_armor_mio) + CAVIM
+	VEN_ground_test_bc30 = {
+		icon = GFX_decision_generic_army_support
+		allowed = { original_tag = VEN }
+		visible = {
+			check_variable = { VEN_bc30_maturity < 100 }
+			has_country_flag = VEN_flag_bn10_certified
+			NOT = { has_country_flag = VEN_flag_bc30_certified }
+		}
+		available = {
+			has_country_flag = VEN_flag_bn10_certified
+			check_variable = { treasury > 3.5 }
+			num_of_military_factories > 10
+		}
+		cost = 0
+		days_remove = 120
+		days_re_enable = 5
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_ground_test_bc30"
+			set_temp_variable = { treasury_change = -3.0 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			add_to_variable = { VEN_bc30_maturity = 25 }
+			army_experience = 20
+			if = {
+				limit = { has_completed_focus = VEN_ind_guayana_defense_alloys }
+				if = { limit = { has_dlc = "Arms Against Tyranny" } mio:VEN_bastion_armor_mio = { add_mio_funds = 150 } }
+			}
+			custom_effect_tooltip = VEN_ground_test_bc30_tt
+			if = {
+				limit = {
+					check_variable = { VEN_bc30_maturity > 49 }
+					NOT = { has_country_flag = VEN_flag_bc30_crisis_fired }
+				}
+				set_country_flag = VEN_flag_bc30_crisis_fired
+				country_event = { id = ven_ground.2 days = 3 }
+			}
+			if = {
+				limit = { check_variable = { VEN_bc30_maturity > 99 } }
+				if = { limit = { NOT = { has_country_flag = VEN_flag_ground_bc30_cert_fired } } set_country_flag = VEN_flag_ground_bc30_cert_fired country_event = { id = ven_ground.3 days = 2 } }
+			}
+		}
+		ai_will_do = { factor = 20 }
+	}
+
+	# --- OPTIONAL SHORTCUT: FOREIGN POWERPACK LICENSE FOR BC-30 (+25% Maturity, Costs $2.5B, 60d) ---
+	VEN_ground_bc30_powerpack_shortcut = {
+		icon = GFX_decision_generic_army_support
+		allowed = { original_tag = VEN }
+		fire_only_once = yes
+		visible = {
+			has_country_flag = VEN_flag_bn10_certified
+			NOT = { has_country_flag = VEN_flag_bc30_certified }
+		}
+		available = {
+			check_variable = { treasury > 2.8 }
+		}
+		cost = 0
+		days_remove = 60
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_ground_bc30_powerpack_shortcut"
+			set_temp_variable = { treasury_change = -2.5 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			add_to_variable = { VEN_bc30_maturity = 25 }
+			custom_effect_tooltip = VEN_ground_bc30_shortcut_tt
+			if = {
+				limit = {
+					check_variable = { VEN_bc30_maturity > 49 }
+					NOT = { has_country_flag = VEN_flag_bc30_crisis_fired }
+				}
+				set_country_flag = VEN_flag_bc30_crisis_fired
+				country_event = { id = ven_ground.2 days = 3 }
+			}
+			if = {
+				limit = { check_variable = { VEN_bc30_maturity > 99 } }
+				if = { limit = { NOT = { has_country_flag = VEN_flag_ground_bc30_cert_fired } } set_country_flag = VEN_flag_ground_bc30_cert_fired country_event = { id = ven_ground.3 days = 2 } }
+			}
+		}
+		ai_will_do = { factor = 10 }
+	}
+
+	# --- LEVEL 2 ARTILLERY: BO-20 VULCANO 155MM SPG / MLRS CERTIFICATION (120d, -$3.0B) ---
+	# MIO Consortium: Bastion (VEN_bastion_armor_mio) + Orion (VEN_orion_codai_mio) / Lancero (VEN_lancero_fire_mio)
+	VEN_ground_certify_bo20 = {
+		icon = GFX_decision_generic_army_support
+		allowed = { original_tag = VEN }
+		fire_only_once = yes
+		visible = {
+			has_completed_focus = VEN_4a_41_44_blindada_mlrs
+			NOT = { has_country_flag = VEN_flag_bo20_certified }
+		}
+		available = {
+			has_completed_focus = VEN_4a_41_44_blindada_mlrs
+			check_variable = { treasury > 3.5 }
+			num_of_military_factories > 8
+		}
+		cost = 0
+		days_remove = 120
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_ground_certify_bo20"
+			set_temp_variable = { treasury_change = -3.0 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			set_country_flag = VEN_flag_bo20_certified
+			add_ideas = VEN_bo20_vulcano_artillery_idea
+			army_experience = 20
+			if = { limit = { has_dlc = "Arms Against Tyranny" } mio:VEN_lancero_fire_mio = { add_mio_funds = 400 } }
+			if = { limit = { has_dlc = "Arms Against Tyranny" } mio:VEN_orion_codai_mio = { add_mio_funds = 300 } }
+			add_tech_bonus = { name = VEN_bo20_vulcano_bonus bonus = 0.75 uses = 1 category = CAT_artillery }
+		}
+		ai_will_do = { factor = 15 }
+	}
+
+	# --- LEVEL 3: BO-50X CERBERO AUTONOMOUS UGV & HARD-KILL APS (5 campaigns x 180d = 100%) ---
+	# MIO Consortium: Bastion (VEN_bastion_armor_mio) + Orion (VEN_orion_codai_mio) + Ayacucho (VEN_ayacucho_ugv_mio)
+	VEN_ground_test_bo50x = {
+		icon = GFX_decision_generic_army_support
+		allowed = { original_tag = VEN }
+		visible = {
+			check_variable = { VEN_bo50x_maturity < 100 }
+			has_completed_focus = VEN_4a_ayacucho_ugv_swarms
+			NOT = { has_country_flag = VEN_flag_bo50x_certified }
+		}
+		available = {
+			has_country_flag = VEN_flag_bc30_certified
+			has_completed_focus = VEN_4a_ayacucho_ugv_swarms
+			check_variable = { treasury > 5.0 }
+			num_of_military_factories > 15
+		}
+		cost = 0
+		days_remove = 180
+		days_re_enable = 5
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_ground_test_bo50x"
+			set_temp_variable = { treasury_change = -4.5 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			add_to_variable = { VEN_bo50x_maturity = 20 }
+			army_experience = 25
+			if = {
+				limit = { has_completed_focus = VEN_p3_paraguana_chips_act }
+				if = { limit = { has_dlc = "Arms Against Tyranny" } mio:VEN_orion_codai_mio = { add_mio_funds = 150 } }
+			}
+			custom_effect_tooltip = VEN_ground_test_bo50x_tt
+			if = {
+				limit = {
+					check_variable = { VEN_bo50x_maturity > 59 }
+					NOT = { has_country_flag = VEN_flag_bo50x_crisis_fired }
+				}
+				set_country_flag = VEN_flag_bo50x_crisis_fired
+				country_event = { id = ven_ground.4 days = 3 }
+			}
+			if = {
+				limit = { check_variable = { VEN_bo50x_maturity > 99 } }
+				country_event = { id = ven_ground.5 days = 2 }
+			}
+		}
+		ai_will_do = { factor = 20 }
+	}
+
+	# --- GROUND SYSTEMS EXPORT CONTRACTS (Sell Certified BN-10 / BC-30 / BO-20 to Regional Allies) ---
+	VEN_ground_export_contract = {
+		icon = GFX_decision_generic_army_support
+		allowed = { original_tag = VEN }
+		visible = {
+			OR = {
+				has_country_flag = VEN_flag_bn10_certified
+				has_country_flag = VEN_flag_bc30_certified
+				has_country_flag = VEN_flag_bo20_certified
+			}
+		}
+		available = {
+			has_war = no
+			num_of_military_factories > 10
+		}
+		cost = 35
+		days_remove = 180
+		days_re_enable = 180
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_ground_export_contract"
+		}
+		remove_effect = {
+			set_temp_variable = { treasury_change = 3.5 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { NOT = { has_country_flag = VEN_ground_export_stream_active } }
+				set_country_flag = VEN_ground_export_stream_active
+				set_temp_variable = { treasury_change = 2 }
+				modify_treasury_effect = yes
+				ingame_update_setup = yes
+			}
+		}
+		ai_will_do = { factor = 15 }
+	}
+}

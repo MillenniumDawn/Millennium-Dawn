@@ -1,0 +1,230 @@
+﻿# ============================================================================
+# FILE:    common/decisions/Venezuela_Block4_Bolivarian.txt
+# PURPOSE: Interactive Decisions for Venezuela.
+# GUIDE:   Always guard treasury costs in available = { check_variable = { treasury > X } } and set fire_only_once or days_remove to prevent zombie decisions.
+# ============================================================================
+
+VEN_fortress_bolivariana_cat = {
+
+	VEN_dec_empower_comunas = {
+		icon = generic_political_discourse
+		cost = 35
+		days_re_enable = 120
+
+		visible = {
+			has_power_balance = { id = VEN_fortress_bop }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_empower_comunas"
+			add_power_balance_value = {
+				id = VEN_fortress_bop
+				value = -0.15
+			}
+			add_manpower = 8000
+			add_war_support = 0.03
+		}
+
+		ai_will_do = {
+			factor = 10
+			modifier = {
+				factor = 0
+				has_country_flag = VEN_flag_bol_rodriguez
+			}
+		}
+	}
+
+	VEN_dec_expand_bodegones_zee = {
+		icon = generic_industry
+		cost = 35
+		days_re_enable = 120
+
+		visible = {
+			has_power_balance = { id = VEN_fortress_bop }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_expand_bodegones_zee"
+			add_power_balance_value = {
+				id = VEN_fortress_bop
+				value = 0.15
+			}
+			set_temp_variable = { treasury_change = 10 }
+			modify_treasury_effect = yes
+			add_stability = 0.02
+		}
+
+		ai_will_do = {
+			factor = 10
+			modifier = {
+				factor = 0
+				has_country_flag = VEN_flag_bol_orthodox
+			}
+		}
+	}
+
+	VEN_dec_alba_client_integration = {
+		icon = generic_decision
+		cost = 50
+		days_re_enable = 180
+
+		visible = {
+			has_country_flag = VEN_flag_alba_client_bloc_unlocked
+			any_subject_country = {
+				NOT = { has_autonomy_state = autonomy_alba_client }
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_alba_client_integration"
+			random_subject_country = {
+				limit = { NOT = { has_autonomy_state = autonomy_alba_client } }
+				ROOT = {
+					set_autonomy = {
+						target = PREV
+						autonomy_state = autonomy_alba_client
+					}
+				}
+			}
+			add_political_power = 25
+		}
+
+		ai_will_do = {
+			factor = 15
+		}
+	}
+
+	VEN_dec_alba_proxy_arms_shipment = {
+		icon = generic_prepare_civil_war
+		cost = 0
+		days_re_enable = 150
+
+		visible = {
+			has_country_flag = VEN_flag_alba_proxy_ops_unlocked
+		}
+
+		available = {
+			check_variable = { treasury > 6.5 }
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_alba_proxy_arms_shipment"
+			set_temp_variable = { treasury_change = -6 }
+			modify_treasury_effect = yes
+			army_experience = 15
+			add_war_support = 0.04
+			every_country = {
+				limit = {
+					is_in_faction_with = ROOT
+					NOT = { tag = ROOT }
+				}
+				add_equipment_to_stockpile = {
+					type = infantry_weapons_1
+					amount = 1000
+					producer = VEN
+				}
+			}
+		}
+
+		ai_will_do = {
+			factor = 12
+			modifier = { factor = 0 check_variable = { treasury < 6 } }
+		}
+	}
+}
+
+VEN_cartel_soles_cat = {
+
+	VEN_dec_cartel_drug_trade_money = {
+		icon = generic_operation
+		cost = 25
+		days_re_enable = 90
+
+		visible = {
+			has_country_flag = VEN_flag_cartel_shadow_treasury_unlocked
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_cartel_drug_trade_money"
+			set_temp_variable = { treasury_change = 18 }
+			modify_treasury_effect = yes
+			add_stability = -0.02
+			set_temp_variable = { cart_strength_change = 4 }
+			set_temp_variable = { cart_influence_change = 3 }
+			VEN_modify_cartel_effect = yes
+			if = {
+				limit = { country_exists = USA }
+				USA = {
+					add_opinion_modifier = { target = ROOT modifier = hostile_status }
+				}
+			}
+			custom_effect_tooltip = VEN_dec_cartel_drug_trade_money_tt
+		}
+
+		ai_will_do = {
+			factor = 20
+		}
+	}
+
+	VEN_dec_narco_corridor_tribute = {
+		icon = generic_industry
+		cost = 35
+		days_re_enable = 180
+
+		visible = {
+			has_country_flag = VEN_flag_narco_corridor_vassals_unlocked
+			num_subjects > 0
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_narco_corridor_tribute"
+			every_subject_country = {
+				if = {
+					limit = { NOT = { has_autonomy_state = autonomy_narco_corridor } }
+					ROOT = {
+						set_autonomy = {
+							target = PREV
+							autonomy_state = autonomy_narco_corridor
+						}
+					}
+				}
+				ROOT = {
+					set_temp_variable = { treasury_change = 12 }
+					modify_treasury_effect = yes
+				}
+			}
+			set_temp_variable = { int_investment_change = 8 }
+			modify_international_investment_effect = yes
+		}
+
+		ai_will_do = {
+			factor = 20
+		}
+	}
+
+	VEN_dec_cartel_offshore_launder = {
+		icon = generic_decision
+		cost = 0
+		days_re_enable = 180
+
+		visible = {
+			has_completed_focus = VEN_4_nj_global_syndicate_laundering
+		}
+
+		available = {
+			check_variable = { treasury > 10.5 }
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_cartel_offshore_launder"
+			set_temp_variable = { treasury_change = -10 }
+			modify_treasury_effect = yes
+			set_temp_variable = { int_investment_change = 18 }
+			modify_international_investment_effect = yes
+			add_stability = 0.02
+		}
+
+		ai_will_do = {
+			factor = 15
+			modifier = { factor = 0 check_variable = { treasury < 10 } }
+		}
+	}
+}

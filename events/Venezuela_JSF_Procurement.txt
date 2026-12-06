@@ -1,0 +1,83 @@
+﻿# ============================================================================
+# FILE:    events/Venezuela_JSF_Procurement.txt
+# PURPOSE: Narrative and Gameplay Events for Venezuela.
+# GUIDE:   Always set is_triggered_only = yes (no MTTH). Ensure every picture = GFX_* exists and every title/desc/option is localized.
+# ============================================================================
+
+add_namespace = ven_jsf
+
+# USA receives Venezuela's $4B Tier-3 JSF Partner enrollment request
+country_event = {
+	id = ven_jsf.1
+	title = ven_jsf.1.t
+	desc = ven_jsf.1.d
+	picture = GFX_VEN_event_jsf_f35
+	is_triggered_only = yes
+
+	option = {
+		name = ven_jsf.1.a
+		ai_chance = {
+			base = 80
+			modifier = {
+				factor = 0.1
+				FROM = { has_government = communism }
+			}
+		}
+		FROM = {
+			country_event = { id = ven_jsf.2 days = 2 }
+		}
+	}
+
+	option = {
+		name = ven_jsf.1.b
+		ai_chance = {
+			base = 20
+			modifier = {
+				factor = 5
+				FROM = { has_government = communism }
+			}
+		}
+		set_temp_variable = { treasury_change = -4.0 }
+		modify_treasury_effect = yes
+		FROM = {
+			country_event = { id = ven_jsf.3 days = 2 }
+		}
+	}
+}
+
+# Venezuela admitted into the Joint Strike Fighter (F-35) Program
+country_event = {
+	id = ven_jsf.2
+	title = ven_jsf.2.t
+	desc = ven_jsf.2.d
+	picture = GFX_VEN_event_jsf_f35
+	is_triggered_only = yes
+
+	option = {
+		name = ven_jsf.2.a
+		if = {
+			limit = { NOT = { is_in_array = { global.f35_members = ROOT } } }
+			add_to_array = { global.f35_members = ROOT }
+		}
+		set_country_flag = VEN_flag_jsf_partner_admitted
+		set_country_flag = USA_accepted_into_f35_program
+		add_political_power = 25
+		air_experience = 25
+	}
+}
+
+# Washington declines Venezuelan JSF entry and refunds deposit
+country_event = {
+	id = ven_jsf.3
+	title = ven_jsf.3.t
+	desc = ven_jsf.3.d
+	picture = GFX_VEN_event_jsf_f35
+	is_triggered_only = yes
+
+	option = {
+		name = ven_jsf.3.a
+		set_temp_variable = { treasury_change = 4.0 }
+		modify_treasury_effect = yes
+		add_political_power = -15
+	}
+}

@@ -1,0 +1,314 @@
+﻿# ============================================================================
+# FILE:    common/decisions/Venezuela_Block4_Mechanics.txt
+# PURPOSE: Interactive Decisions for Venezuela.
+# GUIDE:   Always guard treasury costs in available = { check_variable = { treasury > X } } and set fire_only_once or days_remove to prevent zombie decisions.
+# ============================================================================
+
+# ==============================================================================
+# BLOCK 4 LIGHTWEIGHT ZERO-CPU NATIVE MECHANICS (v4.2.1)
+# Event/Decision-driven only (zero on_daily/on_monthly polling)
+# ==============================================================================
+
+# 2A-1: REPUBLICA CONSTITUCIONAL — OAS Collective Defense & Trade Summit
+VEN_republic_pact_cat = {
+	VEN_dec_rep_invite_oas_ally = {
+		allowed = { original_tag = VEN }
+		icon = generic_political_discourse
+		target_array = global.countries
+		target_trigger = {
+			FROM = {
+				OR = { tag = COL tag = PAN tag = DOM tag = COS tag = ECU tag = PRU tag = CHL tag = URG }
+				has_government = democratic
+				is_in_faction = no
+			}
+		}
+		visible = {
+			has_completed_focus = VEN_b4_rep_hemispheric_defense_pact
+			is_faction_leader = yes
+		}
+		cost = 25
+		fire_only_once = yes
+		complete_effect = {
+			add_to_faction = FROM
+			add_political_power = 15
+		}
+		ai_will_do = { base = 10 }
+	}
+	VEN_dec_rep_oas_trade_summit = {
+		icon = generic_industry
+		visible = {
+			has_completed_focus = VEN_b4_rep_hemispheric_defense_pact
+			is_faction_leader = yes
+			num_faction_members > 1
+		}
+		cost = 35
+		days_re_enable = 365
+		complete_effect = {
+			set_temp_variable = { int_investment_change = 12 }
+			modify_international_investment_effect = yes
+			add_stability = 0.03
+			every_allied_country = {
+				add_opinion_modifier = { target = ROOT modifier = medium_increase }
+			}
+		}
+		ai_will_do = { base = 8 }
+	}
+}
+
+# 2A-2: MODELO NORDICO VERDE — AVILA Risk-Control Capital Portfolio (Wired to 180d Dividend Tick!)
+VEN_nordic_green_shield_cat = {
+	VEN_dec_nordic_mode_oslo = {
+		icon = generic_industry
+		visible = { has_completed_focus = VEN_b4_nordic_avila_overdrive NOT = { has_idea = VEN_avila_mode_oslo_idea } }
+		cost = 20
+		days_re_enable = 180
+		complete_effect = {
+			remove_ideas = { VEN_avila_mode_venture_idea VEN_avila_mode_highrisk_idea VEN_avila_mode_war_idea }
+			add_ideas = VEN_avila_mode_oslo_idea
+		}
+		ai_will_do = { base = 5 }
+	}
+	VEN_dec_nordic_mode_venture = {
+		icon = generic_research
+		visible = { has_completed_focus = VEN_b4_nordic_avila_overdrive NOT = { has_idea = VEN_avila_mode_venture_idea } }
+		cost = 20
+		days_re_enable = 180
+		complete_effect = {
+			remove_ideas = { VEN_avila_mode_oslo_idea VEN_avila_mode_highrisk_idea VEN_avila_mode_war_idea }
+			add_ideas = VEN_avila_mode_venture_idea
+		}
+		ai_will_do = { base = 5 }
+	}
+	VEN_dec_nordic_mode_highrisk = {
+		icon = generic_industry
+		visible = { has_completed_focus = VEN_b4_nordic_avila_overdrive NOT = { has_idea = VEN_avila_mode_highrisk_idea } }
+		cost = 25
+		days_re_enable = 180
+		complete_effect = {
+			remove_ideas = { VEN_avila_mode_oslo_idea VEN_avila_mode_venture_idea VEN_avila_mode_war_idea }
+			add_ideas = VEN_avila_mode_highrisk_idea
+		}
+		ai_will_do = { base = 3 }
+	}
+	VEN_dec_nordic_mode_war = {
+		icon = generic_prepare_civil_war
+		visible = { has_completed_focus = VEN_b4_nordic_avila_overdrive has_war = yes NOT = { has_idea = VEN_avila_mode_war_idea } }
+		cost = 20
+		days_re_enable = 180
+		complete_effect = {
+			remove_ideas = { VEN_avila_mode_oslo_idea VEN_avila_mode_venture_idea VEN_avila_mode_highrisk_idea }
+			add_ideas = VEN_avila_mode_war_idea
+		}
+		ai_will_do = { base = 15 }
+	}
+}
+
+# 2A-3: VENCOM ATLANTICO — SOUTHCOM Exercises & Full Pentagon FMS Equipment Catalog
+VEN_vencom_ops_cat = {
+	VEN_dec_atl_southcom_joint_exercises = {
+		icon = generic_army_support
+		visible = { has_completed_focus = VEN_b4_atl_vencom_command }
+		available = { check_variable = { var = VEN_washington_favor value = 2 compare = greater_than_or_equals } }
+		cost = 20
+		days_re_enable = 240
+		complete_effect = {
+			subtract_from_variable = { VEN_washington_favor = 2 }
+			army_experience = 35
+			air_experience = 25
+			navy_experience = 25
+		}
+		ai_will_do = { base = 10 }
+	}
+	VEN_dec_atl_fms_ground_package = {
+		icon = generic_army_support
+		visible = { has_completed_focus = VEN_b4_atl_nato_standardization }
+		available = {
+			check_variable = { treasury > 8.5 } check_variable = { var = VEN_washington_favor value = 3 compare = greater_than_or_equals } }
+		cost = 0
+		days_re_enable = 270
+		complete_effect = {
+			subtract_from_variable = { VEN_washington_favor = 3 }
+			set_temp_variable = { treasury_change = -8 }
+			modify_treasury_effect = yes
+			add_equipment_to_stockpile = { type = infantry_weapons_1 amount = 3500 producer = USA }
+			add_equipment_to_stockpile = { type = cnc_equipment_2 amount = 180 producer = USA }
+			add_equipment_to_stockpile = { type = util_vehicle_1 amount = 120 producer = USA }
+		}
+		ai_will_do = { base = 10
+			modifier = { factor = 0 check_variable = { treasury < 8 } } }
+	}
+	VEN_dec_atl_fms_air_ad_package = {
+		icon = generic_air
+		visible = { has_completed_focus = VEN_b4_atl_nato_standardization }
+		available = {
+			check_variable = { treasury > 12.5 } check_variable = { var = VEN_washington_favor value = 4 compare = greater_than_or_equals } }
+		cost = 0
+		days_re_enable = 365
+		complete_effect = {
+			subtract_from_variable = { VEN_washington_favor = 4 }
+			set_temp_variable = { treasury_change = -12 }
+			modify_treasury_effect = yes
+			add_tech_bonus = { name = VEN_us_ad_package bonus = 0.50 uses = 1 category = CAT_anti_air }
+			army_experience = 20
+			air_experience = 30
+		}
+		ai_will_do = { base = 10
+			modifier = { factor = 0 check_variable = { treasury < 12 } } }
+	}
+	VEN_dec_atl_fms_naval_package = {
+		icon = generic_naval
+		visible = {
+			check_variable = { VEN_fms_naval_uses < 3 } has_completed_focus = VEN_b4_atl_southcom_carrier_hub }
+		available = {
+			check_variable = { treasury > 15.5 } check_variable = { var = VEN_washington_favor value = 5 compare = greater_than_or_equals } }
+		cost = 0
+		days_re_enable = 365
+		complete_effect = {
+			add_to_variable = { VEN_fms_naval_uses = 1 }
+			subtract_from_variable = { VEN_washington_favor = 5 }
+			set_temp_variable = { treasury_change = -15 }
+			modify_treasury_effect = yes
+			add_tech_bonus = {
+				name = VEN_aegis_destroyer_coprod
+				bonus = 0.50
+				uses = 1
+				category = CAT_naval_cannons
+			}
+			add_to_variable = { VEN_navy_dockyard_cap = 0.08 }
+			add_to_variable = { VEN_navy_screen_atk = 0.06 }
+			navy_experience = 50
+			875 = {
+				add_extra_state_shared_building_slots = 1
+				add_building_construction = { type = dockyard level = 1 instant_build = yes }
+			}
+		}
+		ai_will_do = { base = 8
+			modifier = { factor = 0 check_variable = { treasury < 15 } } }
+	}
+}
+
+# 2A-5: VEN_CORP — Global Strategic Market Acquisitions (Americas, Europe, Asia-Pacific & Gulf)
+VEN_corp_directives_cat = {
+	VEN_dec_corp_hostile_resource_buyout = {
+		allowed = { original_tag = VEN }
+		icon = generic_industry
+		target_array = global.countries
+		target_trigger = {
+			FROM = {
+				OR = {
+					tag = USA tag = CAN tag = BRA tag = MEX tag = COL tag = CHL tag = PRU tag = GUY tag = PAN
+					tag = GER tag = FRA tag = ENG tag = SPR tag = ITA
+					tag = CHI tag = JAP tag = KOR tag = TAI tag = SIN tag = RAJ tag = UAE
+				}
+				NOT = { has_war_with = ROOT }
+			}
+		}
+		visible = {
+			has_country_flag = VEN_flag_corp_resource_wars_unlocked
+			check_variable = { VEN_corp_buyouts_done < 8 }
+		}
+		available = { check_variable = { int_investments > 100 } }
+		cost = 35
+		fire_only_once = yes
+		complete_effect = {
+			add_to_variable = { VEN_corp_buyouts_done = 1 }
+			set_temp_variable = { int_investment_change = -20 }
+			modify_international_investment_effect = yes
+			if = {
+				limit = { FROM = { OR = { tag = KOR tag = TAI tag = JAP tag = GER tag = USA } } }
+				add_to_variable = { VEN_corp_research = 0.03 }
+				add_to_variable = { VEN_corp_chip_speed = 0.04 }
+			}
+			else_if = {
+				limit = { FROM = { OR = { tag = SIN tag = ENG tag = SPR tag = UAE tag = FRA } } }
+				add_to_variable = { VEN_corp_office_speed = 0.04 }
+				add_to_variable = { VEN_corp_prod_growth = 0.02 }
+			}
+			else = {
+				add_to_variable = { VEN_corp_prod_growth = 0.02 }
+				add_to_variable = { VEN_corp_factory_output = 0.03 }
+			}
+			FROM = { add_opinion_modifier = { target = ROOT modifier = medium_increase } }
+		}
+		ai_will_do = { base = 5 }
+	}
+}
+
+# 2A-6: ANCAP "AFUERA" — Cacerolazo Clock + Direct Private Internal Investments (No Auctions!)
+VEN_ancap_afuera_cat = {
+	VEN_mission_ancap_general_strike = {
+		icon = generic_civil_support
+		allowed = { tag = VEN }
+		available = { has_completed_focus = VEN_b4_ancap_abolish_bcv_dollarize }
+		activation = { always = no }
+		is_good = no
+		days_mission_timeout = 180
+		complete_effect = {
+			add_stability = 0.08
+			add_political_power = 50
+		}
+		timeout_effect = {
+			add_stability = -0.06
+			add_political_power = -40
+		}
+	}
+	VEN_dec_ancap_private_office_boom = {
+		icon = generic_industry
+		visible = { has_completed_focus = VEN_b4_ancap_privatize_everything }
+		available = { check_variable = { treasury > 18.5 } }
+		cost = 0
+		days_remove = 60
+		days_re_enable = 120
+		complete_effect = {
+			set_temp_variable = { treasury_change = -18 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			random_owned_controlled_state = {
+				limit = { is_core_of = ROOT }
+				add_extra_state_shared_building_slots = 1
+				add_building_construction = { type = offices level = 1 instant_build = yes }
+			}
+		}
+		ai_will_do = { base = 10 }
+	}
+	VEN_dec_ancap_private_infra_fiber = {
+		icon = generic_construction
+		visible = { has_completed_focus = VEN_b4_ancap_special_charter_cities }
+		available = { check_variable = { treasury > 12.5 } }
+		cost = 0
+		days_remove = 50
+		days_re_enable = 120
+		complete_effect = {
+			set_temp_variable = { treasury_change = -12 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			random_owned_controlled_state = {
+				limit = { is_core_of = ROOT }
+				add_building_construction = { type = infrastructure level = 1 instant_build = yes }
+				add_building_construction = { type = internet_station level = 1 instant_build = yes }
+			}
+		}
+		ai_will_do = { base = 8 }
+	}
+	VEN_dec_ancap_private_green_energy = {
+		icon = generic_industry
+		visible = { has_completed_focus = VEN_b4_ancap_privatize_everything }
+		available = { check_variable = { treasury > 14.5 } }
+		cost = 0
+		days_remove = 50
+		days_re_enable = 150
+		complete_effect = {
+			set_temp_variable = { treasury_change = -14 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			random_owned_controlled_state = {
+				limit = { is_core_of = ROOT }
+				add_building_construction = { type = renewable_powerplant level = 1 instant_build = yes }
+			}
+		}
+		ai_will_do = { base = 8 }
+	}
+}

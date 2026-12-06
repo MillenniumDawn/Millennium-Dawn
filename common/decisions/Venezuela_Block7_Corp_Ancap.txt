@@ -1,0 +1,136 @@
+﻿# ============================================================================
+# FILE:    common/decisions/Venezuela_Block7_Corp_Ancap.txt
+# PURPOSE: Interactive Decisions for Venezuela.
+# GUIDE:   Always guard treasury costs in available = { check_variable = { treasury > X } } and set fire_only_once or days_remove to prevent zombie decisions.
+# ============================================================================
+
+VEN_corp_directives_cat = {
+	# --- BLOCK 7 VEN_CORP ALGORITHMIC ARBITRAGE & AUDIT DECISIONS ---
+
+	VEN_dec_b7_corp_arbitrage_rebalance = {
+		icon = generic_industry
+		cost = 25
+		days_remove = 150
+		days_re_enable = 300
+		visible = {
+			check_variable = { VEN_corp_arb_uses < 5 }
+			has_country_flag = VEN_flag_b7_corp_sovereign_arbitrage
+		}
+		available = {
+			check_variable = { treasury > 18.5 }
+		}
+		complete_effect = {
+			add_to_variable = { VEN_corp_arb_uses = 1 }
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_b7_corp_arbitrage_rebalance"
+			set_temp_variable = { treasury_change = -18.0 }
+			modify_treasury_effect = yes
+			custom_effect_tooltip = VEN_dec_b7_corp_arbitrage_rebalance_tt
+		}
+		remove_effect = {
+			set_temp_variable = { treasury_change = 24.0 }
+			modify_treasury_effect = yes
+			set_temp_variable = { int_investment_change = 20 }
+			modify_international_investment_effect = yes
+		}
+		ai_will_do = { factor = 18
+			modifier = { factor = 0 check_variable = { treasury < 18 } } }
+	}
+
+	VEN_dec_b7_corp_autonomous_wargame = {
+		icon = generic_operation
+		cost = 0
+		days_remove = 120
+		days_re_enable = 360
+		visible = {
+			check_variable = { VEN_corp_wargame_uses < 4 }
+			has_country_flag = VEN_flag_b7_corp_autonomous_doctrine
+		}
+		available = {
+			check_variable = { treasury > 14.5 }
+		}
+		complete_effect = {
+			add_to_variable = { VEN_corp_wargame_uses = 1 }
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_b7_corp_autonomous_wargame"
+			set_temp_variable = { treasury_change = -14.0 }
+			modify_treasury_effect = yes
+			custom_effect_tooltip = VEN_dec_b7_corp_autonomous_wargame_tt
+		}
+		remove_effect = {
+			army_experience = 20
+			air_experience = 20
+			add_to_variable = { VEN_corp_planning = 0.02 }
+		}
+		ai_will_do = { factor = 15
+			modifier = { factor = 0 check_variable = { treasury < 14 } } }
+	}
+}
+
+VEN_ancap_afuera_cat = {
+	# --- BLOCK 7 ANCAP TAX-ARBITRATION & PMC BONDING DECISIONS ---
+
+	VEN_dec_b7_ancap_oecd_treaty_negotiation = {
+		icon = generic_political_discourse
+		cost = 0
+		days_remove = 120
+		days_re_enable = 360
+		visible = {
+			has_country_flag = VEN_flag_b7_ancap_oecd_arbitration
+		}
+		available = {
+			check_variable = { treasury > 12.5 }
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_b7_ancap_oecd_treaty_negotiation"
+			set_temp_variable = { treasury_change = -12.0 }
+			modify_treasury_effect = yes
+			custom_effect_tooltip = VEN_dec_b7_ancap_oecd_treaty_negotiation_tt
+		}
+		remove_effect = {
+			set_temp_variable = { int_investment_change = 18 }
+			modify_international_investment_effect = yes
+			every_country = {
+				limit = {
+					OR = {
+						original_tag = USA
+						original_tag = ENG
+						original_tag = FRA
+						original_tag = GER
+					}
+					NOT = { has_war_with = ROOT }
+				}
+				add_opinion_modifier = {
+					target = ROOT
+					modifier = diplomatic_support
+				}
+			}
+		}
+		ai_will_do = { factor = 16
+			modifier = { factor = 0 check_variable = { treasury < 12 } } }
+	}
+
+	VEN_dec_b7_ancap_pmc_liability_audit = {
+		icon = generic_operation
+		cost = 0
+		days_remove = 90
+		days_re_enable = 300
+		visible = {
+			has_country_flag = VEN_flag_b7_ancap_pmc_charter
+		}
+		available = {
+			check_variable = { treasury > 10.5 }
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_b7_ancap_pmc_liability_audit"
+			set_temp_variable = { treasury_change = -10.0 }
+			modify_treasury_effect = yes
+			custom_effect_tooltip = VEN_dec_b7_ancap_pmc_liability_audit_tt
+		}
+		remove_effect = {
+			add_stability = 0.03
+			army_experience = 15
+			add_war_support = 0.02
+		}
+		ai_will_do = { factor = 15
+			modifier = { factor = 0 check_variable = { treasury < 10 } } }
+	}
+}
