@@ -78,6 +78,7 @@ jobs:
       characters: ${{ steps.groups.outputs.characters }}
       scientist-traits: ${{ steps.groups.outputs.scientist-traits }}
       oob: ${{ steps.groups.outputs.oob }}
+      entity-definitions: ${{ steps.groups.outputs.entity-definitions }}
       decisions: ${{ steps.groups.outputs.decisions }}
       scripted-loc: ${{ steps.groups.outputs.scripted-loc }}
       scripted-guis: ${{ steps.groups.outputs.scripted-guis }}
@@ -97,6 +98,7 @@ jobs:
       style_files: ${{ steps.groups.outputs.style_files }}
       style_config: ${{ steps.groups.outputs.style_config }}
       tools: ${{ steps.groups.outputs.tools }}
+      offline-report-only: ${{ steps.groups.outputs.offline-report-only }}
       file-paths: ${{ steps.groups.outputs.file-paths }}
       full_suite: ${{ steps.groups.outputs.full_suite }}
       head-sha: ${{ steps.resolve-ref.outputs.head-sha }}
@@ -257,6 +259,16 @@ jobs:
               --no-ext-diff "$merge_base" "$HEAD_SHA" \
             | awk '/^(diff --git |\+\+\+ |@@ )/' > hunks.txt
 
+      - name: Derive changed DDS paths
+        env:
+          MERGE_BASE: ${{ steps.changed.outputs.merge-base }}
+          HEAD_SHA: ${{ steps.resolve-ref.outputs.head-sha }}
+        run: |
+          git diff --no-renames --diff-filter=AMT --name-only -z \
+            "$MERGE_BASE" "$HEAD_SHA" -- \
+            ':(icase,glob)gfx/**/*.dds' ':(icase,glob)map/**/*.dds' \
+            > changed-dds.nul
+
       # The comparison scans both commits with this PR's validators, so it
       # cannot show what changed validator code does to main's findings.
       - name: Check validator tooling against the base
@@ -295,6 +307,7 @@ jobs:
             renames.txt
             hunks.txt
             party-loc-scope.diff
+            changed-dds.nul
           if-no-files-found: warn
           retention-days: 7
 
@@ -334,6 +347,27 @@ jobs:
         with:
           install: "false"
 
+      - name: Download changed paths
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: changed-files
+          path: changed-files
+
+      - name: Check changed DDS files
+        run: |
+          paths=changed-files/changed-dds.nul
+          test -f "$paths"
+          if [ ! -s "$paths" ]; then
+            exit 0
+          fi
+          git --literal-pathspecs checkout --ignore-skip-worktree-bits \
+            --pathspec-from-file="$paths" --pathspec-file-nul
+          python3 tools/validation/validate_asset_data.py --path . \
+            --texture-paths-from "$paths" --strict --no-color \
+            --output validation-dds.log
+          test -f validation-dds.log
+          test -f validation-dds.json
+
       - name: Run file-path validation
         if: always() && !cancelled() && steps.setup-python.outcome == 'success'
         run: >-
@@ -354,6 +388,8 @@ jobs:
           path: |
             validation-file-paths.log
             validation-file-paths.json
+            validation-dds.log
+            validation-dds.json
           if-no-files-found: error
           retention-days: 7
 
@@ -451,20 +487,15 @@ jobs:
     if: >-
       needs.detect-changes.outputs.full_suite == 'true' ||
       needs.detect-changes.outputs.tools == 'true'
-    runs-on: ${{ matrix.runner }}
+    runs-on: >-
+      ${{ matrix.os == 'Linux' && 'ubuntu-latest' ||
+          matrix.os == 'Windows' && 'windows-latest' || 'macos-latest' }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: Linux
-            runner: ubuntu-latest
-            coverage: true
-          - os: macOS
-            runner: macos-latest
-            coverage: false
-          - os: Windows
-            runner: windows-latest
-            coverage: false
+        os: >-
+          ${{ fromJSON(needs.detect-changes.outputs.offline-report-only == 'true' &&
+          '["Linux","Windows"]' || '["Linux","macOS","Windows"]') }}
     steps:
       - name: Checkout tools test tree
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -509,7 +540,7 @@ jobs:
         id: dependencies
         uses: ./.github/actions/setup-md-python
         with:
-          analysis: ${{ matrix.coverage }}
+          analysis: ${{ matrix.os == 'Linux' }}
           group: test
 
       - name: Verify pytest collection configuration
@@ -522,7 +553,7 @@ jobs:
       - name: Run unit tests with coverage
         id: unit
         if: >-
-          always() && !cancelled() && matrix.coverage == true &&
+          always() && !cancelled() && matrix.os == 'Linux' &&
           steps.dependencies.outcome == 'success'
         # coverage report below owns the threshold, so pytest-cov only collects.
         run: >-
@@ -533,14 +564,14 @@ jobs:
       - name: Report coverage
         id: coverage-report
         if: >-
-          always() && !cancelled() && matrix.coverage == true &&
+          always() && !cancelled() && matrix.os == 'Linux' &&
           steps.dependencies.outcome == 'success'
         run: python -m coverage report
 
       - name: Run cross-platform unit tests
         id: cross-platform
         if: >-
-          always() && !cancelled() && matrix.coverage == false &&
+          always() && !cancelled() && matrix.os != 'Linux' &&
           steps.dependencies.outcome == 'success'
         run: >-
           python -m pytest tools/tests --ignore=tools/tests/content
@@ -598,7 +629,8 @@ jobs:
     if: >-
       needs.detect-changes.outputs.full_suite == 'true' ||
       needs.detect-changes.outputs.content == 'true' ||
-      needs.detect-changes.outputs.tools == 'true'
+      (needs.detect-changes.outputs.tools == 'true' &&
+      needs.detect-changes.outputs.offline-report-only != 'true')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout content test tree
@@ -916,6 +948,8 @@ jobs:
           G_MAP_DEFINITION: ${{ needs.detect-changes.outputs.map-definition }}
           G_DECISIONS: ${{ needs.detect-changes.outputs.decisions }}
           G_OOB: ${{ needs.detect-changes.outputs.oob }}
+          G_ENTITY_DEFINITIONS: >-
+            ${{ needs.detect-changes.outputs.entity-definitions }}
           G_AI_STRATEGY: ${{ needs.detect-changes.outputs.ai-strategy }}
           G_AI_NAVY: ${{ needs.detect-changes.outputs.ai-navy }}
           G_AI_EQUIPMENT: ${{ needs.detect-changes.outputs.ai-equipment }}
@@ -932,15 +966,16 @@ jobs:
         run: |
           changed=()
           if [ "$G_FULL_SUITE" = "true" ]; then
-            changed=(common events history localisation interface \
-              graphic-db map-adjacency map-definition decisions oob \
+            changed=(common events history localisation interface graphic-db \
+              map-adjacency map-definition decisions oob entity-definitions \
               ai-strategy ai-navy ai-equipment factions characters \
               scientist-traits scripted-guis national-focus on-actions \
               scripted-effects mios music)
           else
             for group in common events history localisation interface \
                 graphic-db map-adjacency map-definition decisions oob \
-                ai-strategy ai-navy ai-equipment factions characters \
+                entity-definitions ai-strategy ai-navy ai-equipment factions \
+                characters \
                 scientist-traits scripted-guis national-focus on-actions \
                 scripted-effects mios music; do
               var="G_${group^^}"
@@ -1023,7 +1058,7 @@ jobs:
           steps.setup-python.outcome == 'success'
         run: |
           find common descriptions events gfx history localisation map music \
-            portraits scenario_tests sound tutorial -name '*.txt' -print0 \
+            portraits sound tests tutorial -name '*.txt' -print0 \
             | xargs -0 -r python3 tools/linting/validate_txt_encoding.py
 
       - name: Check mod descriptor replace_path sync
@@ -1391,6 +1426,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  # The comparison report stays visible without delaying the gate.
   gate:
     name: Test suite gate
     needs:
@@ -1402,7 +1438,6 @@ jobs:
       - tools-quality
       - mod-tests
       - docs-quality
-      - report
     if: ${{ always() }}
     runs-on: ubuntu-latest
     steps:
@@ -1422,8 +1457,7 @@ jobs:
           (needs.mod-tests.result != 'success' &&
           needs.mod-tests.result != 'skipped') ||
           (needs.docs-quality.result != 'success' &&
-          needs.docs-quality.result != 'skipped') ||
-          needs.report.result != 'success'
+          needs.docs-quality.result != 'skipped')
         run: exit 1
 
       - name: Confirm validation result

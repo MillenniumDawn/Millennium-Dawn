@@ -68,6 +68,10 @@ These guidelines help keep the mod running smoothly:
 
 ---
 
+## Scripted Localisation File Names
+
+In `common/scripted_localisation/`, use `NN_<system>_scripted_localisation.txt` for shared systems and `99_<TAG>_scripted_localisation.txt` for country files. `NN` is `00` through `98`. Country files can add a topic after the tag, which must match a tag in `common/country_tags/`. CI checks these names.
+
 # Focus Trees
 
 > **Reference**: [HOI4 Wiki - National Focus Modding](https://hoi4.paradoxwikis.com/National_focus_modding)
@@ -149,7 +153,7 @@ example `AFG_civil_war_shortcut`. Custom keys go in that country's `MD_focus_TAG
 - Use `relative_position_id` for tree positioning
 - Lay branches out in horizontal lanes and give every branch a `shortcut`, reusing the standard
   shortcut tooltip keys where they fit
-- Add logging: `log = "[GetDateText]: [Root.GetName]: Focus TAG_focus_name"`
+- Add logging: `log = "[GetDateText]: [Root.GetTag]: Focus TAG_focus_name"`
 - Omit default values: `cancel_if_invalid = yes`, `continue_if_invalid = no`
 - Include `ai_will_do` with game options checks
 - Add `search_filters` for all focuses
@@ -176,7 +180,7 @@ focus = {
     available = { western_liberals_are_in_power = yes }
 
     completion_reward = {
-        log = "[GetDateText]: [Root.GetName]: Focus SER_free_market_capitalism"
+        log = "[GetDateText]: [Root.GetTag]: Focus SER_free_market_capitalism"
         add_ideas = SER_free_market_idea
     }
 
@@ -200,8 +204,7 @@ Write only the properties the focus uses. An empty commented-out slot marker
 
 ## Naming
 
-- Name decisions and categories `TAG_lowercase_words`. Keep everything after the prefix
-  lowercase, even a wrapped tag: `SER_invite_kos`, not `SER_invite_KOS`.
+- Start decision and category IDs with a country tag or a shared system directive. Keep ordinary words lowercase. Use the established spelling of registered country tags and known abbreviations for parties, organizations, and common terms, as in `MERCOSUR_invite_CHL` or `GER_expand_TV_network`.
 - Start each effect block's log with `Decision <id>` (`Mission <id>` in a mission),
   naming the decision the block sits in.
 - Do not rename existing ids to fit these rules.
@@ -307,15 +310,16 @@ BRA_idea_higher_minimum_wage_1 = {
 
 ## Removable Spirit Footer
 
-Every starting national spirit the player can fix ends its description with a footer that says how. Good examples are Armenia, Transnistria, and Iran.
+Every starting national spirit the player can fix ends its description with a footer that says how. So does every visible idea with a `cancel` block, because the game never shows `cancel` in the idea tooltip. Good examples are Armenia, Transnistria, and Iran.
 
 ```yaml
-TAG_spirit_desc: "Last flavour sentence.\n§W--------------§!\nThis national spirit will be §RRemoved§! if we complete the §Y$TAG_focus_id$§! focus."
+TAG_spirit_desc: "Last flavour sentence.\n§W--------------§!\nThis national spirit will be §RRemoved§! if we complete the §H$TAG_focus_id$§! focus."
 ```
 
 - Use the fixed wording: `will be §RRemoved§!`, `will §GImprove§!`, `will §RWorsen§!`, or `will never be §RRemoved§!`
-- Name the source as `the §Y$focus_id$§! focus`, `the §Y$decision_id$§! decision`, or a `§Y<threshold>§!` for a variable. An event fired by a focus names the focus
+- Name the source as `the §H$focus_id$§! focus`, `the §H$decision_id$§! decision`, or a `§H<threshold>§!` for a variable or `cancel` threshold. An event fired by a focus names the focus
 - List up to three sources. With more, name the branch by its root focus
+- A spirit removed by a changing value gets two blocks: what drives it, then the removal condition. See `PER_us_sanctions_desc`
 - Tiered spirits get the footer on every tier
 - Skip the footer on spirits nothing ever changes: permanent spirits, positive flavour spirits, hidden ideas, and dynamic modifiers that only give bonuses
 

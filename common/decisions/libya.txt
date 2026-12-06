@@ -1,5 +1,5 @@
-libya_oil_nationalisation = {
-	libya_nationalise_oil_fields = {
+LBA_oil_nationalisation = {
+	LBA_nationalise_oil_fields = {
 		icon = eng_trade_unions_demand
 		cost = 50
 		days_remove = 30
@@ -10,17 +10,17 @@ libya_oil_nationalisation = {
 			NOT = { has_country_flag = libya_noc_dismantled }
 		}
 
-		available = { NOT = { has_decision = libya_sell_oil_fields } }
+		available = { NOT = { has_decision = LBA_sell_oil_fields } }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_nationalise_oil_fields"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_nationalise_oil_fields"
 			set_temp_variable = { treasury_change = gdp_total }
 			multiply_temp_variable = { treasury_change = -0.1 }
 			modify_treasury_effect = yes
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove libya_nationalise_oil_fields"
+			log = "[GetDateText]: [Root.GetName]: Decision remove LBA_nationalise_oil_fields"
 			set_temp_variable = { percent_change = 3 }
 			change_domestic_influence_percentage = yes
 			libya_increase_nationalisation_5 = yes
@@ -57,12 +57,28 @@ libya_oil_nationalisation = {
 				factor = 5
 				check_variable = { domestic_influence_amount < 30 }
 			}
+			#Otherwise don't spend a tenth of GDP on it
+			modifier = {
+				factor = 0
+				NOT = { check_variable = { interest_rate < 2.5 } }
+				NOT = { check_variable = { domestic_influence_amount < 30 } }
+				NOT = {
+					AND = {
+						OR = {
+							check_variable = { ruling_party = 4 }
+							check_variable = { ruling_party = 19 }
+							check_variable = { ruling_party = 21 }
+						}
+						check_variable = { interest_rate < 8 }
+					}
+				}
+			}
 			modifier = { factor = 0.5 ai_has_high_deficit = yes }
 			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
 		}
 	}
 
-	libya_sell_oil_fields = {
+	LBA_sell_oil_fields = {
 		icon = gre_paying_ifc_debt
 		cost = 50
 		days_remove = 30
@@ -73,17 +89,17 @@ libya_oil_nationalisation = {
 			NOT = { has_country_flag = libya_noc_dismantled }
 		}
 
-		available = { NOT = { has_decision = libya_nationalise_oil_fields } }
+		available = { NOT = { has_decision = LBA_nationalise_oil_fields } }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_sell_oil_fields"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_sell_oil_fields"
 			set_temp_variable = { treasury_change = gdp_total }
 			multiply_temp_variable = { treasury_change = 0.075 }
 			modify_treasury_effect = yes
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove libya_sell_oil_fields"
+			log = "[GetDateText]: [Root.GetName]: Decision remove LBA_sell_oil_fields"
 			random_other_country = {
 				limit = {
 					any_owned_state = { oil > 0 }
@@ -122,6 +138,18 @@ libya_oil_nationalisation = {
 					check_variable = { ruling_party = 21 }
 				}
 			}
+			#Otherwise sell only when broke, so the AI doesn't buy the fields back and sell them again
+			modifier = {
+				factor = 0
+				NOT = { check_variable = { interest_rate > 9 } }
+				NOT = {
+					OR = {
+						check_variable = { ruling_party = 2 }
+						check_variable = { ruling_party = 15 }
+						check_variable = { ruling_party = 16 }
+					}
+				}
+			}
 			#Don't sell if our influence is too low
 			modifier = {
 				factor = 0
@@ -130,7 +158,7 @@ libya_oil_nationalisation = {
 		}
 	}
 
-	libya_develop_el_sahara_fields_1 = {
+	LBA_develop_el_sahara_fields_1 = {
 		name = libya_develop_el_sahara_fields
 		desc = libya_develop_el_sahara_fields_desc
 		icon = oil
@@ -149,7 +177,7 @@ libya_oil_nationalisation = {
 		highlight_states = { highlight_state_targets = { state = 392 } }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_develop_el_sahara_fields_1"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_develop_el_sahara_fields_1"
 			custom_effect_tooltip = libya_develop_oil_field_cost_bad_tt
 			set_temp_variable = { treasury_change = 1 }
 			add_to_temp_variable = { treasury_change = lba_oil_nationalisation }
@@ -166,7 +194,7 @@ libya_oil_nationalisation = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove libya_develop_el_sahara_fields_1"
+			log = "[GetDateText]: [Root.GetName]: Decision remove LBA_develop_el_sahara_fields_1"
 			add_resource = {
 				type = oil
 				amount = 3
@@ -203,7 +231,7 @@ libya_oil_nationalisation = {
 		}
 	}
 
-	libya_develop_el_sahara_fields_2 = {
+	LBA_develop_el_sahara_fields_2 = {
 		name = libya_develop_el_sahara_fields
 		desc = libya_develop_el_sahara_fields_desc
 		icon = oil
@@ -226,7 +254,7 @@ libya_oil_nationalisation = {
 		highlight_states = { highlight_state_targets = { state = 392 } }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_develop_el_sahara_fields_2"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_develop_el_sahara_fields_2"
 			custom_effect_tooltip = libya_develop_oil_field_cost_bad_tt
 			set_temp_variable = { treasury_change = 1 }
 			add_to_temp_variable = { treasury_change = lba_oil_nationalisation }
@@ -243,7 +271,7 @@ libya_oil_nationalisation = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove libya_develop_el_sahara_fields_2"
+			log = "[GetDateText]: [Root.GetName]: Decision remove LBA_develop_el_sahara_fields_2"
 			add_resource = {
 				type = oil
 				amount = 3
@@ -280,7 +308,7 @@ libya_oil_nationalisation = {
 		}
 	}
 
-	libya_develop_el_sahara_fields_3 = {
+	LBA_develop_el_sahara_fields_3 = {
 		name = libya_develop_el_sahara_fields
 		desc = libya_develop_el_sahara_fields_desc
 		icon = oil
@@ -303,7 +331,7 @@ libya_oil_nationalisation = {
 		highlight_states = { highlight_state_targets = { state = 392 } }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_develop_el_sahara_fields_3"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_develop_el_sahara_fields_3"
 			custom_effect_tooltip = libya_develop_oil_field_cost_bad_tt
 			set_temp_variable = { treasury_change = 1 }
 			add_to_temp_variable = { treasury_change = lba_oil_nationalisation }
@@ -320,7 +348,7 @@ libya_oil_nationalisation = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove libya_develop_el_sahara_fields_3"
+			log = "[GetDateText]: [Root.GetName]: Decision remove LBA_develop_el_sahara_fields_3"
 			add_resource = {
 				type = oil
 				amount = 3
@@ -357,7 +385,7 @@ libya_oil_nationalisation = {
 		}
 	}
 
-	libya_develop_el_sahara_fields_4 = {
+	LBA_develop_el_sahara_fields_4 = {
 		name = libya_develop_el_sahara_fields
 		desc = libya_develop_el_sahara_fields_desc
 		icon = oil
@@ -380,7 +408,7 @@ libya_oil_nationalisation = {
 		highlight_states = { highlight_state_targets = { state = 392 } }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_develop_el_sahara_fields_4"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_develop_el_sahara_fields_4"
 			custom_effect_tooltip = libya_develop_oil_field_cost_bad_tt
 			set_temp_variable = { treasury_change = 1 }
 			add_to_temp_variable = { treasury_change = lba_oil_nationalisation }
@@ -397,7 +425,7 @@ libya_oil_nationalisation = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove libya_develop_el_sahara_fields_4"
+			log = "[GetDateText]: [Root.GetName]: Decision remove LBA_develop_el_sahara_fields_4"
 			add_resource = {
 				type = oil
 				amount = 3
@@ -434,7 +462,7 @@ libya_oil_nationalisation = {
 		}
 	}
 
-	libya_develop_el_sahara_fields_5 = {
+	LBA_develop_el_sahara_fields_5 = {
 		name = libya_develop_el_sahara_fields
 		desc = libya_develop_el_sahara_fields_desc
 		icon = oil
@@ -457,7 +485,7 @@ libya_oil_nationalisation = {
 		highlight_states = { highlight_state_targets = { state = 392 } }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_develop_el_sahara_fields_5"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_develop_el_sahara_fields_5"
 			custom_effect_tooltip = libya_develop_oil_field_cost_bad_tt
 			set_temp_variable = { treasury_change = 1 }
 			add_to_temp_variable = { treasury_change = lba_oil_nationalisation }
@@ -474,7 +502,7 @@ libya_oil_nationalisation = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove libya_develop_el_sahara_fields_5"
+			log = "[GetDateText]: [Root.GetName]: Decision remove LBA_develop_el_sahara_fields_5"
 			add_resource = {
 				type = oil
 				amount = 3
@@ -510,7 +538,7 @@ libya_oil_nationalisation = {
 		}
 	}
 
-	libya_develop_west_waha_fields_1 = {
+	LBA_develop_west_waha_fields_1 = {
 		name = libya_develop_west_waha_fields
 		desc = libya_develop_west_waha_fields_desc
 		icon = oil
@@ -529,7 +557,7 @@ libya_oil_nationalisation = {
 		highlight_states = { highlight_state_targets = { state = 919 } }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_develop_west_waha_fields_1"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_develop_west_waha_fields_1"
 			custom_effect_tooltip = libya_develop_oil_field_cost_tt
 			set_temp_variable = { treasury_change = 1 }
 			add_to_temp_variable = { treasury_change = lba_oil_nationalisation }
@@ -546,7 +574,7 @@ libya_oil_nationalisation = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove libya_develop_west_waha_fields_1"
+			log = "[GetDateText]: [Root.GetName]: Decision remove LBA_develop_west_waha_fields_1"
 			add_resource = {
 				type = oil
 				amount = 8
@@ -584,7 +612,7 @@ libya_oil_nationalisation = {
 		}
 	}
 
-	libya_develop_west_waha_fields_2 = {
+	LBA_develop_west_waha_fields_2 = {
 		name = libya_develop_west_waha_fields
 		desc = libya_develop_west_waha_fields_desc
 		icon = oil
@@ -607,7 +635,7 @@ libya_oil_nationalisation = {
 		highlight_states = { highlight_state_targets = { state = 919 } }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_develop_west_waha_fields_2"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_develop_west_waha_fields_2"
 			custom_effect_tooltip = libya_develop_oil_field_cost_tt
 			set_temp_variable = { treasury_change = 1 }
 			add_to_temp_variable = { treasury_change = lba_oil_nationalisation }
@@ -624,7 +652,7 @@ libya_oil_nationalisation = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove libya_develop_west_waha_fields_2"
+			log = "[GetDateText]: [Root.GetName]: Decision remove LBA_develop_west_waha_fields_2"
 			add_resource = {
 				type = oil
 				amount = 8
@@ -662,7 +690,7 @@ libya_oil_nationalisation = {
 		}
 	}
 
-	libya_develop_west_waha_fields_3 = {
+	LBA_develop_west_waha_fields_3 = {
 		name = libya_develop_west_waha_fields
 		desc = libya_develop_west_waha_fields_desc
 		icon = oil
@@ -685,7 +713,7 @@ libya_oil_nationalisation = {
 		highlight_states = { highlight_state_targets = { state = 919 } }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_develop_west_waha_fields_3"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_develop_west_waha_fields_3"
 			custom_effect_tooltip = libya_develop_oil_field_cost_tt
 			set_temp_variable = { treasury_change = 1 }
 			add_to_temp_variable = { treasury_change = lba_oil_nationalisation }
@@ -702,7 +730,7 @@ libya_oil_nationalisation = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove libya_develop_west_waha_fields_3"
+			log = "[GetDateText]: [Root.GetName]: Decision remove LBA_develop_west_waha_fields_3"
 			add_resource = {
 				type = oil
 				amount = 8
@@ -740,7 +768,7 @@ libya_oil_nationalisation = {
 		}
 	}
 
-	libya_develop_west_waha_fields_4 = {
+	LBA_develop_west_waha_fields_4 = {
 		name = libya_develop_west_waha_fields
 		desc = libya_develop_west_waha_fields_desc
 		icon = oil
@@ -763,7 +791,7 @@ libya_oil_nationalisation = {
 		highlight_states = { highlight_state_targets = { state = 919 } }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_develop_west_waha_fields_4"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_develop_west_waha_fields_4"
 			custom_effect_tooltip = libya_develop_oil_field_cost_tt
 			set_temp_variable = { treasury_change = 1 }
 			add_to_temp_variable = { treasury_change = lba_oil_nationalisation }
@@ -780,7 +808,7 @@ libya_oil_nationalisation = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove libya_develop_west_waha_fields_4"
+			log = "[GetDateText]: [Root.GetName]: Decision remove LBA_develop_west_waha_fields_4"
 			add_resource = {
 				type = oil
 				amount = 8
@@ -818,7 +846,7 @@ libya_oil_nationalisation = {
 		}
 	}
 
-	libya_develop_west_waha_fields_5 = {
+	LBA_develop_west_waha_fields_5 = {
 		name = libya_develop_west_waha_fields
 		desc = libya_develop_west_waha_fields_desc
 		icon = oil
@@ -841,7 +869,7 @@ libya_oil_nationalisation = {
 		highlight_states = { highlight_state_targets = { state = 919 } }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_develop_west_waha_fields_5"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_develop_west_waha_fields_5"
 			custom_effect_tooltip = libya_develop_oil_field_cost_tt
 			set_temp_variable = { treasury_change = 1 }
 			add_to_temp_variable = { treasury_change = lba_oil_nationalisation }
@@ -858,7 +886,7 @@ libya_oil_nationalisation = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove libya_develop_west_waha_fields_5"
+			log = "[GetDateText]: [Root.GetName]: Decision remove LBA_develop_west_waha_fields_5"
 			add_resource = {
 				type = oil
 				amount = 8
@@ -895,7 +923,7 @@ libya_oil_nationalisation = {
 		}
 	}
 
-	libya_develop_east_waha_fields_1 = {
+	LBA_develop_east_waha_fields_1 = {
 		name = libya_develop_east_waha_fields
 		desc = libya_develop_east_waha_fields_desc
 		icon = oil
@@ -914,7 +942,7 @@ libya_oil_nationalisation = {
 		highlight_states = { highlight_state_targets = { state = 397 } }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_develop_east_waha_fields_1"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_develop_east_waha_fields_1"
 			custom_effect_tooltip = libya_develop_oil_field_cost_tt
 			set_temp_variable = { treasury_change = 1 }
 			add_to_temp_variable = { treasury_change = lba_oil_nationalisation }
@@ -931,7 +959,7 @@ libya_oil_nationalisation = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove libya_develop_east_waha_fields_1"
+			log = "[GetDateText]: [Root.GetName]: Decision remove LBA_develop_east_waha_fields_1"
 			add_resource = {
 				type = oil
 				amount = 8
@@ -969,7 +997,7 @@ libya_oil_nationalisation = {
 		}
 	}
 
-	libya_develop_east_waha_fields_2 = {
+	LBA_develop_east_waha_fields_2 = {
 		name = libya_develop_east_waha_fields
 		desc = libya_develop_east_waha_fields_desc
 		icon = oil
@@ -992,7 +1020,7 @@ libya_oil_nationalisation = {
 		highlight_states = { highlight_state_targets = { state = 397 } }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_develop_east_waha_fields_2"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_develop_east_waha_fields_2"
 			custom_effect_tooltip = libya_develop_oil_field_cost_tt
 			set_temp_variable = { treasury_change = 1 }
 			add_to_temp_variable = { treasury_change = lba_oil_nationalisation }
@@ -1009,7 +1037,7 @@ libya_oil_nationalisation = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove libya_develop_east_waha_fields_2"
+			log = "[GetDateText]: [Root.GetName]: Decision remove LBA_develop_east_waha_fields_2"
 			add_resource = {
 				type = oil
 				amount = 8
@@ -1047,7 +1075,7 @@ libya_oil_nationalisation = {
 		}
 	}
 
-	libya_develop_east_waha_fields_3 = {
+	LBA_develop_east_waha_fields_3 = {
 		name = libya_develop_east_waha_fields
 		desc = libya_develop_east_waha_fields_desc
 		icon = oil
@@ -1070,7 +1098,7 @@ libya_oil_nationalisation = {
 		highlight_states = { highlight_state_targets = { state = 397 } }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_develop_east_waha_fields_3"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_develop_east_waha_fields_3"
 			custom_effect_tooltip = libya_develop_oil_field_cost_tt
 			set_temp_variable = { treasury_change = 1 }
 			add_to_temp_variable = { treasury_change = lba_oil_nationalisation }
@@ -1087,7 +1115,7 @@ libya_oil_nationalisation = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove libya_develop_east_waha_fields_3"
+			log = "[GetDateText]: [Root.GetName]: Decision remove LBA_develop_east_waha_fields_3"
 			add_resource = {
 				type = oil
 				amount = 8
@@ -1125,7 +1153,7 @@ libya_oil_nationalisation = {
 		}
 	}
 
-	libya_develop_east_waha_fields_4 = {
+	LBA_develop_east_waha_fields_4 = {
 		name = libya_develop_east_waha_fields
 		desc = libya_develop_east_waha_fields_desc
 		icon = oil
@@ -1148,7 +1176,7 @@ libya_oil_nationalisation = {
 		highlight_states = { highlight_state_targets = { state = 397 } }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_develop_east_waha_fields_4"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_develop_east_waha_fields_4"
 			custom_effect_tooltip = libya_develop_oil_field_cost_tt
 			set_temp_variable = { treasury_change = 1 }
 			add_to_temp_variable = { treasury_change = lba_oil_nationalisation }
@@ -1165,7 +1193,7 @@ libya_oil_nationalisation = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove libya_develop_east_waha_fields_4"
+			log = "[GetDateText]: [Root.GetName]: Decision remove LBA_develop_east_waha_fields_4"
 			add_resource = {
 				type = oil
 				amount = 8
@@ -1203,7 +1231,7 @@ libya_oil_nationalisation = {
 		}
 	}
 
-	libya_develop_east_waha_fields_5 = {
+	LBA_develop_east_waha_fields_5 = {
 		name = libya_develop_east_waha_fields
 		desc = libya_develop_east_waha_fields_desc
 		icon = oil
@@ -1226,7 +1254,7 @@ libya_oil_nationalisation = {
 		highlight_states = { highlight_state_targets = { state = 397 } }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_develop_east_waha_fields_5"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_develop_east_waha_fields_5"
 			custom_effect_tooltip = libya_develop_oil_field_cost_tt
 			set_temp_variable = { treasury_change = 1 }
 			add_to_temp_variable = { treasury_change = lba_oil_nationalisation }
@@ -1243,7 +1271,7 @@ libya_oil_nationalisation = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove libya_develop_east_waha_fields_5"
+			log = "[GetDateText]: [Root.GetName]: Decision remove LBA_develop_east_waha_fields_5"
 			add_resource = {
 				type = oil
 				amount = 8
@@ -1280,7 +1308,7 @@ libya_oil_nationalisation = {
 		}
 	}
 
-	libya_develop_oil_fields_with_foreign_aid = {
+	LBA_develop_oil_fields_with_foreign_aid = {
 		icon = oil
 		cost = 50
 		days_remove = 30
@@ -1288,7 +1316,7 @@ libya_oil_nationalisation = {
 		visible = { has_completed_focus = LBA_attract_private_oil_companies }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_develop_oil_fields_with_foreign_aid"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_develop_oil_fields_with_foreign_aid"
 			random_other_country = {
 				limit = {
 					any_owned_state = { oil > 0 }
@@ -1302,7 +1330,7 @@ libya_oil_nationalisation = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove libya_develop_oil_fields_with_foreign_aid"
+			log = "[GetDateText]: [Root.GetName]: Decision remove LBA_develop_oil_fields_with_foreign_aid"
 			random_owned_state = {
 				limit = { NOT = { has_state_category = state_inhospitable } }
 				add_resource = {
@@ -1322,7 +1350,7 @@ libya_oil_nationalisation = {
 		}
 	}
 
-	libya_dig_wadi_ash_shati = {
+	LBA_dig_wadi_ash_shati = {
 		icon = steel
 		cost = 50
 		days_remove = 60
@@ -1346,7 +1374,7 @@ libya_oil_nationalisation = {
 		highlight_states = { highlight_state_targets = { state = 392 } }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_dig_wadi_ash_shati"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_dig_wadi_ash_shati"
 			custom_effect_tooltip = libya_dig_wadi_ash_shati_tt
 			set_temp_variable = { treasury_change = -4 }
 			modify_treasury_effect = yes
@@ -1361,7 +1389,7 @@ libya_oil_nationalisation = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove libya_dig_wadi_ash_shati"
+			log = "[GetDateText]: [Root.GetName]: Decision remove LBA_dig_wadi_ash_shati"
 			if = {
 				limit = { has_tech = excavation8 }
 				set_temp_variable = { motherlode_chance = 20 }
@@ -1433,8 +1461,8 @@ libya_oil_nationalisation = {
 	}
 }
 
-libya_gaddafi_family = {
-	libya_gaddafi_family_exile_muhammad_muammar = {
+LBA_gaddafi_family = {
+	LBA_gaddafi_family_exile_muhammad_muammar = {
 		icon = GFX_decision_generic_decision
 		desc = libya_gaddafi_family_exile_desc
 		cost = 25
@@ -1456,7 +1484,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_exile_muhammad_muammar"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_exile_muhammad_muammar"
 			set_temp_variable = { family_instability_change = 30 }
 			libya_gaddafi_family_modify_instability = yes
 			set_country_flag = muhammad_muammar_gaddafi_exile
@@ -1468,7 +1496,7 @@ libya_gaddafi_family = {
 		ai_will_do = { base = 0 }
 	}
 
-	libya_gaddafi_family_recall_muhammad_muammar = {
+	LBA_gaddafi_family_recall_muhammad_muammar = {
 		icon = GFX_decision_generic_decision
 		desc = libya_gaddafi_family_recall_desc
 		cost = 25
@@ -1490,7 +1518,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_recall_muhammad_muammar"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_recall_muhammad_muammar"
 			set_temp_variable = { family_instability_change = 20 }
 			libya_gaddafi_family_modify_instability = yes
 			clr_country_flag = muhammad_muammar_gaddafi_exile
@@ -1502,7 +1530,7 @@ libya_gaddafi_family = {
 		ai_will_do = { base = 0 }
 	}
 
-	libya_gaddafi_family_father_to_son_talk_muhammad_muammar = {
+	LBA_gaddafi_family_father_to_son_talk_muhammad_muammar = {
 		icon = GFX_decision_generic_decision
 		fixed_random_seed = no
 		days_re_enable = 90
@@ -1535,7 +1563,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_father_to_son_talk_muhammad_muammar"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_father_to_son_talk_muhammad_muammar"
 			random_list = {
 				25 = {
 					effect_tooltip = {
@@ -1567,10 +1595,14 @@ libya_gaddafi_family = {
 				factor = 0
 				has_stability < 0.25
 			}
+			modifier = {
+				factor = 0
+				check_variable = { gaddafi_family_instability > 20 }
+			}
 		}
 	}
 
-	libya_gaddafi_family_sensor_internet_muhammad_muammar = {
+	LBA_gaddafi_family_sensor_internet_muhammad_muammar = {
 		icon = GFX_decision_generic_decision
 		fixed_random_seed = no
 		days_re_enable = 90
@@ -1599,7 +1631,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_sensor_internet_muhammad_muammar"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_sensor_internet_muhammad_muammar"
 			random_list = {
 				25 = {
 					set_temp_variable = { family_instability_change = 5 }
@@ -1625,10 +1657,14 @@ libya_gaddafi_family = {
 				factor = 0
 				has_stability < 0.25
 			}
+			modifier = {
+				factor = 0
+				check_variable = { gaddafi_family_instability > 20 }
+			}
 		}
 	}
 
-	libya_gaddafi_family_exile_saif_al_islam = {
+	LBA_gaddafi_family_exile_saif_al_islam = {
 		icon = GFX_decision_generic_decision
 		desc = libya_gaddafi_family_exile_desc
 		cost = 25
@@ -1649,7 +1685,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_exile_saif_al_islam"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_exile_saif_al_islam"
 			set_temp_variable = { family_instability_change = 30 }
 			libya_gaddafi_family_modify_instability = yes
 			set_country_flag = saif_al_islam_gaddafi_exile
@@ -1661,7 +1697,7 @@ libya_gaddafi_family = {
 		ai_will_do = { base = 0 }
 	}
 
-	libya_gaddafi_family_recall_saif_al_islam = {
+	LBA_gaddafi_family_recall_saif_al_islam = {
 		icon = GFX_decision_generic_decision
 		desc = libya_gaddafi_family_recall_desc
 		cost = 25
@@ -1682,7 +1718,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_recall_saif_al_islam"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_recall_saif_al_islam"
 			set_temp_variable = { family_instability_change = 20 }
 			libya_gaddafi_family_modify_instability = yes
 			clr_country_flag = saif_al_islam_gaddafi_exile
@@ -1697,10 +1733,14 @@ libya_gaddafi_family = {
 				factor = 0
 				has_stability < 0.25
 			}
+			modifier = {
+				factor = 0
+				check_variable = { gaddafi_family_instability > 20 }
+			}
 		}
 	}
 
-	libya_gaddafi_family_showcase_art_saif_al_islam = {
+	LBA_gaddafi_family_showcase_art_saif_al_islam = {
 		icon = GFX_decision_generic_decision
 		fixed_random_seed = no
 		days_re_enable = 90
@@ -1729,7 +1769,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_showcase_art_saif_al_islam"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_showcase_art_saif_al_islam"
 			random_list = {
 				25 = {
 					effect_tooltip = {
@@ -1764,10 +1804,14 @@ libya_gaddafi_family = {
 				factor = 0
 				has_stability < 0.25
 			}
+			modifier = {
+				factor = 0
+				check_variable = { gaddafi_family_instability > 20 }
+			}
 		}
 	}
 
-	libya_gaddafi_family_discuss_succession_saif_al_islam = {
+	LBA_gaddafi_family_discuss_succession_saif_al_islam = {
 		icon = GFX_decision_generic_decision
 		fixed_random_seed = no
 		days_re_enable = 90
@@ -1801,7 +1845,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_discuss_succession_saif_al_islam"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_discuss_succession_saif_al_islam"
 			random_list = {
 				25 = {
 					effect_tooltip = {
@@ -1835,10 +1879,14 @@ libya_gaddafi_family = {
 				factor = 0
 				has_stability < 0.25
 			}
+			modifier = {
+				factor = 0
+				check_variable = { gaddafi_family_instability > 20 }
+			}
 		}
 	}
 
-	libya_gaddafi_family_sue_sunday_telegraph_saif_al_islam = {
+	LBA_gaddafi_family_sue_sunday_telegraph_saif_al_islam = {
 		icon = GFX_decision_generic_decision
 		fixed_random_seed = no
 		fire_only_once = yes
@@ -1866,7 +1914,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_sue_sunday_telegraph_saif_al_islam"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_sue_sunday_telegraph_saif_al_islam"
 			random_list = {
 				25 = {
 					effect_tooltip = {
@@ -1906,7 +1954,7 @@ libya_gaddafi_family = {
 		}
 	}
 
-	libya_gaddafi_family_exile_al_saadi = {
+	LBA_gaddafi_family_exile_al_saadi = {
 		icon = GFX_decision_generic_decision
 		desc = libya_gaddafi_family_exile_desc
 		cost = 25
@@ -1927,7 +1975,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_exile_al_saadi"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_exile_al_saadi"
 			set_temp_variable = { family_instability_change = 30 }
 			libya_gaddafi_family_modify_instability = yes
 			set_country_flag = al_saadi_gaddafi_exile
@@ -1939,7 +1987,7 @@ libya_gaddafi_family = {
 		ai_will_do = { base = 0 }
 	}
 
-	libya_gaddafi_family_recall_al_saadi = {
+	LBA_gaddafi_family_recall_al_saadi = {
 		icon = GFX_decision_generic_decision
 		desc = libya_gaddafi_family_recall_desc
 		cost = 25
@@ -1960,7 +2008,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_recall_al_saadi"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_recall_al_saadi"
 			set_temp_variable = { family_instability_change = 20 }
 			libya_gaddafi_family_modify_instability = yes
 			clr_country_flag = al_saadi_gaddafi_exile
@@ -1972,7 +2020,7 @@ libya_gaddafi_family = {
 		ai_will_do = { base = 0 }
 	}
 
-	libya_gaddafi_family_improve_football_career_al_saadi = {
+	LBA_gaddafi_family_improve_football_career_al_saadi = {
 		icon = GFX_decision_generic_decision
 		fixed_random_seed = no
 		days_re_enable = 90
@@ -2002,7 +2050,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_improve_football_career_al_saadi"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_improve_football_career_al_saadi"
 			random_list = {
 				25 = {
 					effect_tooltip = {
@@ -2036,10 +2084,14 @@ libya_gaddafi_family = {
 				factor = 0
 				has_stability < 0.25
 			}
+			modifier = {
+				factor = 0
+				check_variable = { gaddafi_family_instability > 20 }
+			}
 		}
 	}
 
-	libya_gaddafi_family_create_new_city_al_saadi = {
+	LBA_gaddafi_family_create_new_city_al_saadi = {
 		icon = GFX_decision_generic_decision
 		fixed_random_seed = no
 		days_re_enable = 90
@@ -2068,7 +2120,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_create_new_city_al_saadi"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_create_new_city_al_saadi"
 			random_list = {
 				25 = {
 					set_temp_variable = { family_instability_change = 5 }
@@ -2094,10 +2146,14 @@ libya_gaddafi_family = {
 				factor = 0
 				has_stability < 0.25
 			}
+			modifier = {
+				factor = 0
+				check_variable = { gaddafi_family_instability > 20 }
+			}
 		}
 	}
 
-	libya_gaddafi_family_send_to_rehab_al_saadi = {
+	LBA_gaddafi_family_send_to_rehab_al_saadi = {
 		icon = GFX_decision_generic_decision
 		fixed_random_seed = no
 		days_re_enable = 90
@@ -2126,7 +2182,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_send_to_rehab_al_saadi"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_send_to_rehab_al_saadi"
 			random_list = {
 				25 = {
 					effect_tooltip = {
@@ -2160,10 +2216,14 @@ libya_gaddafi_family = {
 				factor = 0
 				has_stability < 0.25
 			}
+			modifier = {
+				factor = 0
+				check_variable = { gaddafi_family_instability > 20 }
+			}
 		}
 	}
 
-	libya_gaddafi_family_exile_mutassim = {
+	LBA_gaddafi_family_exile_mutassim = {
 		icon = GFX_decision_generic_decision
 		desc = libya_gaddafi_family_exile_desc
 		cost = 25
@@ -2184,7 +2244,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_exile_mutassim"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_exile_mutassim"
 			set_temp_variable = { family_instability_change = 30 }
 			libya_gaddafi_family_modify_instability = yes
 			if = {
@@ -2206,7 +2266,7 @@ libya_gaddafi_family = {
 		ai_will_do = { base = 0 }
 	}
 
-	libya_gaddafi_family_recall_mutassim = {
+	LBA_gaddafi_family_recall_mutassim = {
 		icon = GFX_decision_generic_decision
 		desc = libya_gaddafi_family_recall_desc
 		cost = 25
@@ -2227,7 +2287,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_recall_mutassim"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_recall_mutassim"
 			set_temp_variable = { family_instability_change = 20 }
 			libya_gaddafi_family_modify_instability = yes
 			clr_country_flag = mutassim_gaddafi_exile
@@ -2239,7 +2299,7 @@ libya_gaddafi_family = {
 		ai_will_do = { base = 0 }
 	}
 
-	libya_gaddafi_family_national_security_advisor_mutassim = {
+	LBA_gaddafi_family_national_security_advisor_mutassim = {
 		icon = GFX_decision_generic_decision
 		days_re_enable = 90
 		cost = 25
@@ -2271,7 +2331,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_national_security_advisor_mutassim"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_national_security_advisor_mutassim"
 			set_temp_variable = { family_instability_change = 15 }
 			libya_gaddafi_family_modify_instability = yes
 			set_country_flag = mutassim_gaddafi_national_security_advisor
@@ -2285,10 +2345,14 @@ libya_gaddafi_family = {
 				factor = 0
 				has_stability < 0.25
 			}
+			modifier = {
+				factor = 0
+				check_variable = { gaddafi_family_instability > 20 }
+			}
 		}
 	}
 
-	libya_gaddafi_family_additional_equipment_mutassim = {
+	LBA_gaddafi_family_additional_equipment_mutassim = {
 		icon = GFX_decision_generic_decision
 		fixed_random_seed = no
 		days_re_enable = 90
@@ -2320,7 +2384,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_additional_equipment_mutassim"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_additional_equipment_mutassim"
 			random_list = {
 				25 = {
 					effect_tooltip = {
@@ -2352,10 +2416,14 @@ libya_gaddafi_family = {
 				factor = 0
 				has_stability < 0.25
 			}
+			modifier = {
+				factor = 0
+				check_variable = { gaddafi_family_instability > 20 }
+			}
 		}
 	}
 
-	libya_gaddafi_family_exile_hannibal = {
+	LBA_gaddafi_family_exile_hannibal = {
 		icon = GFX_decision_generic_decision
 		desc = libya_gaddafi_family_exile_desc
 		cost = 25
@@ -2376,7 +2444,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_exile_hannibal"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_exile_hannibal"
 			set_temp_variable = { family_instability_change = 30 }
 			libya_gaddafi_family_modify_instability = yes
 			set_country_flag = hannibal_gaddafi_exile
@@ -2388,7 +2456,7 @@ libya_gaddafi_family = {
 		ai_will_do = { base = 0 }
 	}
 
-	libya_gaddafi_family_recall_hannibal = {
+	LBA_gaddafi_family_recall_hannibal = {
 		icon = GFX_decision_generic_decision
 		desc = libya_gaddafi_family_recall_desc
 		cost = 25
@@ -2409,7 +2477,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_recall_hannibal"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_recall_hannibal"
 			set_temp_variable = { family_instability_change = 20 }
 			libya_gaddafi_family_modify_instability = yes
 			clr_country_flag = hannibal_gaddafi_exile
@@ -2421,7 +2489,7 @@ libya_gaddafi_family = {
 		ai_will_do = { base = 0 }
 	}
 
-	libya_gaddafi_family_civilian_education_hannibal = {
+	LBA_gaddafi_family_civilian_education_hannibal = {
 		icon = GFX_decision_generic_decision
 		fixed_random_seed = no
 		days_re_enable = 90
@@ -2455,7 +2523,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_civilian_education_hannibal"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_civilian_education_hannibal"
 			clr_country_flag = hannibal_gaddafi_bachelor_of_marine_navigation
 			set_country_flag = hannibal_gaddafi_master_of_shipping_economics_and_logistics
 			LBA_hannibal_gaddafi_dummy = { custom_effect_tooltip = gaddafi_family_lose_bachelor_of_marine_navigation_tt }
@@ -2466,12 +2534,12 @@ libya_gaddafi_family = {
 					libya_gaddafi_family_modify_instability = yes
 					random_owned_state = {
 						limit = { is_coastal = yes }
+						add_extra_state_shared_building_slots = 1
 						add_building_construction = {
 							type = dockyard
 							level = 1
 							instant_build = yes
 						}
-						add_extra_state_shared_building_slots = 1
 					}
 				}
 				60 = {
@@ -2493,10 +2561,14 @@ libya_gaddafi_family = {
 				factor = 0
 				has_stability < 0.25
 			}
+			modifier = {
+				factor = 0
+				check_variable = { gaddafi_family_instability > 20 }
+			}
 		}
 	}
 
-	libya_gaddafi_family_military_education_hannibal = {
+	LBA_gaddafi_family_military_education_hannibal = {
 		icon = GFX_decision_generic_decision
 		fixed_random_seed = no
 		days_re_enable = 90
@@ -2530,7 +2602,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_military_education_hannibal"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_military_education_hannibal"
 			clr_country_flag = hannibal_gaddafi_bachelor_of_marine_navigation
 			set_country_flag = hannibal_gaddafi_graduate_of_kuznetsov
 			LBA_hannibal_gaddafi_dummy = { custom_effect_tooltip = gaddafi_family_lose_bachelor_of_marine_navigation_tt }
@@ -2560,10 +2632,14 @@ libya_gaddafi_family = {
 				factor = 0
 				has_stability < 0.25
 			}
+			modifier = {
+				factor = 0
+				check_variable = { gaddafi_family_instability > 20 }
+			}
 		}
 	}
 
-	libya_gaddafi_family_exile_ayesha = {
+	LBA_gaddafi_family_exile_ayesha = {
 		icon = GFX_decision_generic_decision
 		desc = libya_gaddafi_family_exile_desc
 		cost = 25
@@ -2584,7 +2660,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_exile_ayesha"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_exile_ayesha"
 			set_temp_variable = { family_instability_change = 30 }
 			libya_gaddafi_family_modify_instability = yes
 			set_country_flag = ayesha_gaddafi_exile
@@ -2596,7 +2672,7 @@ libya_gaddafi_family = {
 		ai_will_do = { base = 0 }
 	}
 
-	libya_gaddafi_family_recall_ayesha = {
+	LBA_gaddafi_family_recall_ayesha = {
 		icon = GFX_decision_generic_decision
 		desc = libya_gaddafi_family_recall_desc
 		cost = 25
@@ -2617,7 +2693,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_recall_ayesha"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_recall_ayesha"
 			set_temp_variable = { family_instability_change = 20 }
 			libya_gaddafi_family_modify_instability = yes
 			clr_country_flag = ayesha_gaddafi_exile
@@ -2629,7 +2705,7 @@ libya_gaddafi_family = {
 		ai_will_do = { base = 0 }
 	}
 
-	libya_gaddafi_family_send_legal_aid_ayesha = {
+	LBA_gaddafi_family_send_legal_aid_ayesha = {
 		icon = GFX_decision_generic_decision
 		fixed_random_seed = no
 		days_re_enable = 90
@@ -2657,7 +2733,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_send_legal_aid_ayesha"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_send_legal_aid_ayesha"
 			hidden_effect = {
 				random_other_country = {
 					limit = {
@@ -2694,10 +2770,14 @@ libya_gaddafi_family = {
 				factor = 0
 				has_stability < 0.25
 			}
+			modifier = {
+				factor = 0
+				check_variable = { gaddafi_family_instability > 20 }
+			}
 		}
 	}
 
-	libya_gaddafi_family_military_training_aid_ayesha = {
+	LBA_gaddafi_family_military_training_aid_ayesha = {
 		icon = GFX_decision_generic_decision
 		fixed_random_seed = no
 		fire_only_once = yes
@@ -2725,7 +2805,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_military_training_aid_ayesha"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_military_training_aid_ayesha"
 			random_list = {
 				25 = {
 					effect_tooltip = {
@@ -2760,10 +2840,14 @@ libya_gaddafi_family = {
 				factor = 0
 				has_stability < 0.25
 			}
+			modifier = {
+				factor = 0
+				check_variable = { gaddafi_family_instability > 20 }
+			}
 		}
 	}
 
-	libya_gaddafi_family_exile_saif_al_arab = {
+	LBA_gaddafi_family_exile_saif_al_arab = {
 		icon = GFX_decision_generic_decision
 		desc = libya_gaddafi_family_exile_desc
 		cost = 25
@@ -2784,7 +2868,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_exile_saif_al_arab"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_exile_saif_al_arab"
 			set_temp_variable = { family_instability_change = 30 }
 			libya_gaddafi_family_modify_instability = yes
 			set_country_flag = saif_al_arab_gaddafi_exile
@@ -2796,7 +2880,7 @@ libya_gaddafi_family = {
 		ai_will_do = { base = 0 }
 	}
 
-	libya_gaddafi_family_recall_saif_al_arab = {
+	LBA_gaddafi_family_recall_saif_al_arab = {
 		icon = GFX_decision_generic_decision
 		desc = libya_gaddafi_family_recall_desc
 		cost = 25
@@ -2817,7 +2901,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_recall_saif_al_arab"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_recall_saif_al_arab"
 			set_temp_variable = { family_instability_change = 20 }
 			libya_gaddafi_family_modify_instability = yes
 			clr_country_flag = saif_al_arab_gaddafi_exile
@@ -2829,7 +2913,7 @@ libya_gaddafi_family = {
 		ai_will_do = { base = 0 }
 	}
 
-	libya_gaddafi_family_business_trip_saif_al_arab = {
+	LBA_gaddafi_family_business_trip_saif_al_arab = {
 		icon = GFX_decision_generic_decision
 		fixed_random_seed = no
 		days_re_enable = 90
@@ -2858,7 +2942,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_business_trip_saif_al_arab"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_business_trip_saif_al_arab"
 			random_list = {
 				25 = {
 					set_temp_variable = { family_instability_change = 5 }
@@ -2887,10 +2971,14 @@ libya_gaddafi_family = {
 				factor = 0
 				has_stability < 0.25
 			}
+			modifier = {
+				factor = 0
+				check_variable = { gaddafi_family_instability > 20 }
+			}
 		}
 	}
 
-	libya_gaddafi_family_tech_seminar_saif_al_arab = {
+	LBA_gaddafi_family_tech_seminar_saif_al_arab = {
 		icon = GFX_decision_generic_decision
 		fixed_random_seed = no
 		days_re_enable = 90
@@ -2919,13 +3007,13 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_tech_seminar_saif_al_arab"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_tech_seminar_saif_al_arab"
 			random_list = {
 				25 = {
 					set_temp_variable = { family_instability_change = 5 }
 					libya_gaddafi_family_modify_instability = yes
 					add_tech_bonus = {
-						name = libya_gaddafi_family_tech_seminar_saif_al_arab
+						name = LBA_gaddafi_family_tech_seminar_saif_al_arab
 						bonus = 0.50
 						uses = 2
 						category = CAT_industry
@@ -2935,7 +3023,7 @@ libya_gaddafi_family = {
 					set_temp_variable = { family_instability_change = 10 }
 					libya_gaddafi_family_modify_instability = yes
 					add_tech_bonus = {
-						name = libya_gaddafi_family_tech_seminar_saif_al_arab
+						name = LBA_gaddafi_family_tech_seminar_saif_al_arab
 						bonus = 0.50
 						uses = 1
 						category = CAT_industry
@@ -2954,10 +3042,14 @@ libya_gaddafi_family = {
 				factor = 0
 				has_stability < 0.25
 			}
+			modifier = {
+				factor = 0
+				check_variable = { gaddafi_family_instability > 20 }
+			}
 		}
 	}
 
-	libya_gaddafi_family_military_expo_saif_al_arab = {
+	LBA_gaddafi_family_military_expo_saif_al_arab = {
 		icon = GFX_decision_generic_decision
 		fixed_random_seed = no
 		days_re_enable = 90
@@ -2986,7 +3078,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_military_expo_saif_al_arab"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_military_expo_saif_al_arab"
 			random_list = {
 				25 = {
 					set_temp_variable = { family_instability_change = 5 }
@@ -3012,10 +3104,14 @@ libya_gaddafi_family = {
 				factor = 0
 				has_stability < 0.25
 			}
+			modifier = {
+				factor = 0
+				check_variable = { gaddafi_family_instability > 20 }
+			}
 		}
 	}
 
-	libya_gaddafi_family_exile_khamis = {
+	LBA_gaddafi_family_exile_khamis = {
 		icon = GFX_decision_generic_decision
 		desc = libya_gaddafi_family_exile_desc
 		cost = 25
@@ -3043,7 +3139,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_exile_khamis"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_exile_khamis"
 			set_temp_variable = { family_instability_change = 30 }
 			libya_gaddafi_family_modify_instability = yes
 			set_country_flag = khamis_gaddafi_exile
@@ -3055,7 +3151,7 @@ libya_gaddafi_family = {
 		ai_will_do = { base = 0 }
 	}
 
-	libya_gaddafi_family_recall_khamis = {
+	LBA_gaddafi_family_recall_khamis = {
 		icon = GFX_decision_generic_decision
 		desc = libya_gaddafi_family_recall_desc
 		cost = 25
@@ -3076,7 +3172,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_recall_khamis"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_recall_khamis"
 			set_temp_variable = { family_instability_change = 20 }
 			libya_gaddafi_family_modify_instability = yes
 			clr_country_flag = khamis_gaddafi_exile
@@ -3088,7 +3184,7 @@ libya_gaddafi_family = {
 		ai_will_do = { base = 0 }
 	}
 
-	libya_gaddafi_family_give_military_command_khamis = {
+	LBA_gaddafi_family_give_military_command_khamis = {
 		fixed_random_seed = no
 		icon = GFX_decision_generic_decision
 		fire_only_once = yes
@@ -3117,7 +3213,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_give_military_command_khamis"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_give_military_command_khamis"
 			random_list = {
 				25 = {
 					set_temp_variable = { family_instability_change = 5 }
@@ -3179,10 +3275,14 @@ libya_gaddafi_family = {
 				factor = 0
 				has_stability < 0.25
 			}
+			modifier = {
+				factor = 0
+				check_variable = { gaddafi_family_instability > 20 }
+			}
 		}
 	}
 
-	libya_gaddafi_family_khamis_brigade_khamis = {
+	LBA_gaddafi_family_khamis_brigade_khamis = {
 		icon = GFX_decision_generic_decision
 		fire_only_once = yes
 		cost = 25
@@ -3213,7 +3313,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_khamis_brigade_khamis"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_khamis_brigade_khamis"
 			set_temp_variable = { family_instability_change = 15 }
 			libya_gaddafi_family_modify_instability = yes
 			if = {
@@ -3241,10 +3341,14 @@ libya_gaddafi_family = {
 				factor = 0
 				has_stability < 0.25
 			}
+			modifier = {
+				factor = 0
+				check_variable = { gaddafi_family_instability > 20 }
+			}
 		}
 	}
 
-	libya_gaddafi_family_aecom_khamis = {
+	LBA_gaddafi_family_aecom_khamis = {
 		fixed_random_seed = no
 		icon = GFX_decision_generic_decision
 		fire_only_once = yes
@@ -3274,7 +3378,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_aecom_khamis"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_aecom_khamis"
 			random_list = {
 				25 = {
 					set_temp_variable = { family_instability_change = 5 }
@@ -3306,10 +3410,14 @@ libya_gaddafi_family = {
 				factor = 0
 				has_stability < 0.25
 			}
+			modifier = {
+				factor = 0
+				check_variable = { gaddafi_family_instability > 20 }
+			}
 		}
 	}
 
-	libya_gaddafi_family_hold_un_speech_gaddafi = {
+	LBA_gaddafi_family_hold_un_speech_gaddafi = {
 		icon = GFX_decision_generic_decision
 		fixed_random_seed = no
 		days_re_enable = 180
@@ -3333,7 +3441,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_hold_un_speech_gaddafi"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_hold_un_speech_gaddafi"
 			random_list = {
 				25 = {
 					effect_tooltip = {
@@ -3375,10 +3483,14 @@ libya_gaddafi_family = {
 				factor = 0
 				has_stability < 0.25
 			}
+			modifier = {
+				factor = 0
+				check_variable = { gaddafi_family_instability > 20 }
+			}
 		}
 	}
 
-	libya_gaddafi_family_throw_money_gaddafi = {
+	LBA_gaddafi_family_throw_money_gaddafi = {
 		icon = GFX_decision_generic_decision
 		fixed_random_seed = no
 		days_re_enable = 180
@@ -3401,7 +3513,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_throw_money_gaddafi"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_throw_money_gaddafi"
 			random_list = {
 				25 = {
 					effect_tooltip = {
@@ -3442,10 +3554,14 @@ libya_gaddafi_family = {
 				factor = 0
 				has_stability < 0.25
 			}
+			modifier = {
+				factor = 0
+				check_variable = { gaddafi_family_instability > 20 }
+			}
 		}
 	}
 
-	libya_gaddafi_family_design_car_gaddafi = {
+	LBA_gaddafi_family_design_car_gaddafi = {
 		icon = GFX_decision_generic_decision
 		fixed_random_seed = no
 		days_re_enable = 180
@@ -3470,7 +3586,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_design_car_gaddafi"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_design_car_gaddafi"
 			random_list = {
 				25 = {
 					effect_tooltip = {
@@ -3485,7 +3601,7 @@ libya_gaddafi_family = {
 						set_temp_variable = { family_instability_change = 15 }
 						libya_gaddafi_family_modify_instability = yes
 						add_tech_bonus = {
-							name = libya_gaddafi_family_design_car_gaddafi
+							name = LBA_gaddafi_family_design_car_gaddafi
 							category = CAT_utility_vehicles
 							bonus = 0.50
 							uses = 1
@@ -3513,10 +3629,14 @@ libya_gaddafi_family = {
 				factor = 0
 				has_stability < 0.25
 			}
+			modifier = {
+				factor = 0
+				check_variable = { gaddafi_family_instability > 20 }
+			}
 		}
 	}
 
-	libya_gaddafi_family_state_visit_gaddafi = {
+	LBA_gaddafi_family_state_visit_gaddafi = {
 		icon = GFX_decision_generic_decision
 		fixed_random_seed = no
 		days_re_enable = 180
@@ -3540,7 +3660,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_state_visit_gaddafi"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_state_visit_gaddafi"
 			hidden_effect = {
 				random_other_country = {
 					limit = {
@@ -3593,10 +3713,14 @@ libya_gaddafi_family = {
 				factor = 0
 				has_stability < 0.25
 			}
+			modifier = {
+				factor = 0
+				check_variable = { gaddafi_family_instability > 20 }
+			}
 		}
 	}
 
-	libya_gaddafi_family_do_black_magic_gaddafi = {
+	LBA_gaddafi_family_do_black_magic_gaddafi = {
 		icon = GFX_decision_generic_decision
 		fixed_random_seed = no
 		days_re_enable = 180
@@ -3626,7 +3750,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_do_black_magic_gaddafi"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_do_black_magic_gaddafi"
 			random_list = {
 				25 = {
 					effect_tooltip = {
@@ -3667,10 +3791,14 @@ libya_gaddafi_family = {
 				factor = 0
 				has_stability < 0.25
 			}
+			modifier = {
+				factor = 0
+				check_variable = { gaddafi_family_instability > 20 }
+			}
 		}
 	}
 
-	libya_gaddafi_family_meet_women_gaddafi = {
+	LBA_gaddafi_family_meet_women_gaddafi = {
 		icon = GFX_decision_generic_decision
 		fixed_random_seed = no
 		days_re_enable = 180
@@ -3693,7 +3821,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_meet_women_gaddafi"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_meet_women_gaddafi"
 			random_list = {
 				25 = {
 					effect_tooltip = {
@@ -3739,10 +3867,14 @@ libya_gaddafi_family = {
 				factor = 0
 				has_stability < 0.25
 			}
+			modifier = {
+				factor = 0
+				check_variable = { gaddafi_family_instability > 20 }
+			}
 		}
 	}
 
-	libya_gaddafi_family_hold_tv_speech_gaddafi = {
+	LBA_gaddafi_family_hold_tv_speech_gaddafi = {
 		icon = GFX_decision_generic_decision
 		fixed_random_seed = no
 		days_re_enable = 180
@@ -3760,7 +3892,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_hold_tv_speech_gaddafi"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_hold_tv_speech_gaddafi"
 			random_list = {
 				30 = {
 					set_temp_variable = { family_instability_change = -10 }
@@ -3799,7 +3931,7 @@ libya_gaddafi_family = {
 		}
 	}
 
-	libya_gaddafi_family_abolish_switzerland_gaddafi = {
+	LBA_gaddafi_family_abolish_switzerland_gaddafi = {
 		icon = GFX_decision_generic_decision
 		fire_only_once = yes
 		cost = 25
@@ -3818,7 +3950,7 @@ libya_gaddafi_family = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_abolish_switzerland_gaddafi"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_abolish_switzerland_gaddafi"
 			ITA = {
 				if = {
 					limit = {
@@ -3872,7 +4004,7 @@ libya_gaddafi_family = {
 		}
 	}
 
-	libya_gaddafi_family_anti_government_protests = {
+	LBA_gaddafi_family_anti_government_protests = {
 		icon = GFX_decision_zsr_unrest
 		days_mission_timeout = 180
 
@@ -3895,7 +4027,7 @@ libya_gaddafi_family = {
 		available = { has_stability > 0.199 }
 
 		timeout_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision timeout libya_gaddafi_family_anti_government_protests"
+			log = "[GetDateText]: [Root.GetName]: Decision timeout LBA_gaddafi_family_anti_government_protests"
 			custom_effect_tooltip = libya_gaddafi_family_anti_government_protests_tt
 			if = {
 				limit = {
@@ -3912,19 +4044,19 @@ libya_gaddafi_family = {
 		}
 	}
 
-	libya_gaddafi_family_deploy_military = {
+	LBA_gaddafi_family_deploy_military = {
 		icon = GFX_decision_generic_army_support_new
 		cost = 50
 
 		visible = {
-			has_active_mission = libya_gaddafi_family_anti_government_protests
+			has_active_mission = LBA_gaddafi_family_anti_government_protests
 			NOT = { has_country_flag = LBA_military_used_on_protesters }
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_gaddafi_family_deploy_military"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_gaddafi_family_deploy_military"
 			add_days_mission_timeout = {
-				mission = libya_gaddafi_family_anti_government_protests
+				mission = LBA_gaddafi_family_anti_government_protests
 				days = 60
 			}
 			set_country_flag = LBA_military_used_on_protesters
@@ -3945,15 +4077,15 @@ libya_gaddafi_family = {
 	}
 }
 
-libya_libyan_tribalism = {
-	libya_tribalism_decentralise_state = {
+LBA_libyan_tribalism = {
+	LBA_tribalism_decentralise_state = {
 		icon = GFX_decision_generic_political_discourse
 		cost = 50
 		days_re_enable = 180
 		available = { NOT = { has_idea = bureau_01 } }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_tribalism_decentralise_state"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_tribalism_decentralise_state"
 			decrease_centralization = yes
 			block_bureau_increase = yes
 			set_temp_variable = { loyalty_change = 0.10 }
@@ -3992,7 +4124,7 @@ libya_libyan_tribalism = {
 		}
 	}
 
-	libya_tribalism_placate_tripolitanians = {
+	LBA_tribalism_placate_tripolitanians = {
 		icon = decision_generic_decision
 		cost = 50
 		fixed_random_seed = no
@@ -4013,7 +4145,7 @@ libya_libyan_tribalism = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_tribalism_placate_tripolitanians"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_tribalism_placate_tripolitanians"
 			set_temp_variable = { loyalty_change = 0.10 }
 			libya_change_tripolitania_loyalty = yes
 			set_temp_variable = { loyalty_change = -0.05 }
@@ -4063,7 +4195,7 @@ libya_libyan_tribalism = {
 		}
 	}
 
-	libya_tribalism_placate_cyrenaicans = {
+	LBA_tribalism_placate_cyrenaicans = {
 		icon = decision_generic_decision
 		cost = 50
 		fixed_random_seed = no
@@ -4085,7 +4217,7 @@ libya_libyan_tribalism = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_tribalism_placate_cyrenaicans"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_tribalism_placate_cyrenaicans"
 			set_temp_variable = { loyalty_change = -0.05 }
 			libya_change_tripolitania_loyalty = yes
 			set_temp_variable = { loyalty_change = 0.10 }
@@ -4135,7 +4267,7 @@ libya_libyan_tribalism = {
 		}
 	}
 
-	libya_tribalism_placate_fezzans = {
+	LBA_tribalism_placate_fezzans = {
 		icon = decision_generic_decision
 		cost = 50
 		fixed_random_seed = no
@@ -4156,7 +4288,7 @@ libya_libyan_tribalism = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_tribalism_placate_fezzans"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_tribalism_placate_fezzans"
 			set_temp_variable = { loyalty_change = -0.05 }
 			libya_change_tripolitania_loyalty = yes
 			set_temp_variable = { loyalty_change = -0.05 }
@@ -4206,7 +4338,7 @@ libya_libyan_tribalism = {
 		}
 	}
 
-	libya_tribalism_military_crackdown = {
+	LBA_tribalism_military_crackdown = {
 		icon = oppression
 		state_target = yes
 		targets = { 391 918 395 }
@@ -4224,11 +4356,11 @@ libya_libyan_tribalism = {
 			}
 		}
 
-		target_trigger = { FROM = { NOT = { is_core_of = ROOT } } }
+		target_trigger = { FROM = { is_owned_by = ROOT } }
 		modifier = { personnel_cost_multiplier_modifier = 0.075 }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_tribalism_military_crackdown"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_tribalism_military_crackdown"
 			add_command_power = -50
 			if = {
 				limit = { FROM = { state = 391 } }
@@ -4265,7 +4397,7 @@ libya_libyan_tribalism = {
 		ai_will_do = { base = 10 }
 	}
 
-	libya_tribalism_use_military_as_workforce = {
+	LBA_tribalism_use_military_as_workforce = {
 		icon = GFX_decision_generic_factory
 		state_target = yes
 		targets = { 391 918 395 }
@@ -4296,7 +4428,7 @@ libya_libyan_tribalism = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_tribalism_use_military_as_workforce"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_tribalism_use_military_as_workforce"
 			add_command_power = -50
 			if = {
 				limit = { FROM = { state = 391 } }
@@ -4342,7 +4474,7 @@ libya_libyan_tribalism = {
 		ai_will_do = { base = 10 }
 	}
 
-	libya_tribalism_use_military_as_security = {
+	LBA_tribalism_use_military_as_security = {
 		icon = generic_military
 		state_target = yes
 		targets = { 391 918 395 }
@@ -4362,7 +4494,7 @@ libya_libyan_tribalism = {
 		modifier = { personnel_cost_multiplier_modifier = 0.10 }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_tribalism_use_military_as_security"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_tribalism_use_military_as_security"
 			add_command_power = -50
 			if = {
 				limit = { FROM = { state = 391 } }
@@ -4399,7 +4531,7 @@ libya_libyan_tribalism = {
 		ai_will_do = { base = 10 }
 	}
 
-	libya_tribalism_demobilise_soldiers = {
+	LBA_tribalism_demobilise_soldiers = {
 		icon = eng_blackshirt_march
 		state_target = yes
 		targets = { 391 918 395 }
@@ -4425,7 +4557,7 @@ libya_libyan_tribalism = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_tribalism_demobilise_soldiers"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_tribalism_demobilise_soldiers"
 			add_command_power = -50
 			add_manpower = -500
 			if = {
@@ -4463,7 +4595,7 @@ libya_libyan_tribalism = {
 		ai_will_do = { base = 10 }
 	}
 
-	libya_tribalism_end_tribalism = {
+	LBA_tribalism_end_tribalism = {
 		icon = GFX_decision_generic_political_discourse
 		cost = 50
 
@@ -4483,7 +4615,7 @@ libya_libyan_tribalism = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_tribalism_end_tribalism"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_tribalism_end_tribalism"
 			custom_effect_tooltip = LBA_federation_tt
 			hidden_effect = { lba_disable_tribalism = yes }
 		}
@@ -4491,7 +4623,7 @@ libya_libyan_tribalism = {
 		ai_will_do = { base = 10 }
 	}
 
-	libya_tribalism_tripolitanian_revolt = {
+	LBA_tribalism_tripolitanian_revolt = {
 		icon = GFX_decision_zsr_unrest
 		war_with_on_timeout = TRP
 		days_mission_timeout = 90
@@ -4527,7 +4659,7 @@ libya_libyan_tribalism = {
 		}
 
 		timeout_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision timeout libya_tribalism_tripolitanian_revolt"
+			log = "[GetDateText]: [Root.GetName]: Decision timeout LBA_tribalism_tripolitanian_revolt"
 			release = TRP
 			transfer_units_fraction = {
 				target = TRP
@@ -4554,7 +4686,7 @@ libya_libyan_tribalism = {
 		}
 	}
 
-	libya_tribalism_cyrenaica_revolt = {
+	LBA_tribalism_cyrenaica_revolt = {
 		icon = GFX_decision_zsr_unrest
 		war_with_on_timeout = CYR
 		days_mission_timeout = 90
@@ -4590,7 +4722,7 @@ libya_libyan_tribalism = {
 		}
 
 		timeout_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision timeout libya_tribalism_cyrenaica_revolt"
+			log = "[GetDateText]: [Root.GetName]: Decision timeout LBA_tribalism_cyrenaica_revolt"
 			release = CYR
 			transfer_units_fraction = {
 				target = CYR
@@ -4616,7 +4748,7 @@ libya_libyan_tribalism = {
 		}
 	}
 
-	libya_tribalism_fezzan_revolt = {
+	LBA_tribalism_fezzan_revolt = {
 		icon = GFX_decision_zsr_unrest
 		war_with_on_timeout = FEZ
 		days_mission_timeout = 90
@@ -4652,7 +4784,7 @@ libya_libyan_tribalism = {
 		}
 
 		timeout_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision timeout libya_tribalism_fezzan_revolt"
+			log = "[GetDateText]: [Root.GetName]: Decision timeout LBA_tribalism_fezzan_revolt"
 			release = FEZ
 			transfer_units_fraction = {
 				target = FEZ
@@ -4677,7 +4809,7 @@ libya_libyan_tribalism = {
 		}
 	}
 
-	libya_tribalism_dismantle_libya = {
+	LBA_tribalism_dismantle_libya = {
 		icon = break_treaty
 
 		visible = {
@@ -4700,7 +4832,7 @@ libya_libyan_tribalism = {
 		available = { has_war = no }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_tribalism_dismantle_libya"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_tribalism_dismantle_libya"
 			clr_country_flag = dynamic_flag
 			clr_country_flag = dynamic_rebel_flag
 			if = {
@@ -4739,8 +4871,8 @@ libya_libyan_tribalism = {
 	}
 }
 
-libya_libyan_foreign_policy = {
-	libya_core_northern_chad = {
+LBA_libyan_foreign_policy = {
+	LBA_core_northern_chad = {
 		icon = generic_nationalism
 		cost = 45
 		days_remove = 55
@@ -4756,13 +4888,13 @@ libya_libyan_foreign_policy = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_core_northern_chad"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_core_northern_chad"
 			set_temp_variable = { treasury_change = -4 }
 			modify_treasury_effect = yes
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove libya_core_northern_chad"
+			log = "[GetDateText]: [Root.GetName]: Decision remove LBA_core_northern_chad"
 			add_state_core = 580
 			add_state_core = 327
 		}
@@ -4778,7 +4910,7 @@ libya_libyan_foreign_policy = {
 		}
 	}
 
-	libya_core_northern_niger = {
+	LBA_core_northern_niger = {
 		icon = generic_nationalism
 		cost = 300
 		days_remove = 365
@@ -4795,13 +4927,13 @@ libya_libyan_foreign_policy = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_core_northern_niger"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_core_northern_niger"
 			set_temp_variable = { treasury_change = -25 }
 			modify_treasury_effect = yes
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove libya_core_northern_niger"
+			log = "[GetDateText]: [Root.GetName]: Decision remove LBA_core_northern_niger"
 			add_state_core = 330
 			add_state_core = 329
 			add_state_core = 1108
@@ -4818,7 +4950,7 @@ libya_libyan_foreign_policy = {
 		}
 	}
 
-	libya_core_algerian_sahara = {
+	LBA_core_algerian_sahara = {
 		icon = generic_nationalism
 		cost = 40
 		days_remove = 45
@@ -4836,13 +4968,13 @@ libya_libyan_foreign_policy = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_core_algerian_sahara"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_core_algerian_sahara"
 			set_temp_variable = { treasury_change = -3 }
 			modify_treasury_effect = yes
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove libya_core_algerian_sahara"
+			log = "[GetDateText]: [Root.GetName]: Decision remove LBA_core_algerian_sahara"
 			add_state_core = 381
 			add_state_core = 382
 			add_state_core = 394
@@ -4860,7 +4992,7 @@ libya_libyan_foreign_policy = {
 		}
 	}
 
-	libya_core_northern_mali = {
+	LBA_core_northern_mali = {
 		icon = generic_nationalism
 		cost = 100
 		days_remove = 120
@@ -4880,13 +5012,13 @@ libya_libyan_foreign_policy = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_core_northern_mali"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_core_northern_mali"
 			set_temp_variable = { treasury_change = -7.5 }
 			modify_treasury_effect = yes
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove libya_core_northern_mali"
+			log = "[GetDateText]: [Root.GetName]: Decision remove LBA_core_northern_mali"
 			add_state_core = 366
 			add_state_core = 187
 			add_state_core = 1167
@@ -4906,7 +5038,7 @@ libya_libyan_foreign_policy = {
 		}
 	}
 
-	libya_core_mauritanian_sahara = {
+	LBA_core_mauritanian_sahara = {
 		icon = generic_nationalism
 		cost = 140
 		days_remove = 170
@@ -4922,13 +5054,13 @@ libya_libyan_foreign_policy = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_core_mauritanian_sahara"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_core_mauritanian_sahara"
 			set_temp_variable = { treasury_change = -12 }
 			modify_treasury_effect = yes
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove libya_core_mauritanian_sahara"
+			log = "[GetDateText]: [Root.GetName]: Decision remove LBA_core_mauritanian_sahara"
 			add_state_core = 370
 			add_state_core = 413
 		}
@@ -4944,7 +5076,7 @@ libya_libyan_foreign_policy = {
 		}
 	}
 
-	libya_core_palestine = {
+	LBA_core_PAL = {
 		icon = generic_nationalism
 		cost = 300
 		days_remove = 360
@@ -4959,13 +5091,13 @@ libya_libyan_foreign_policy = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_core_palestine"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_core_PAL"
 			set_temp_variable = { treasury_change = -25 }
 			modify_treasury_effect = yes
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove libya_core_palestine"
+			log = "[GetDateText]: [Root.GetName]: Decision remove LBA_core_PAL"
 			PAL = { every_core_state = { add_core_of = LBA } }
 		}
 
@@ -4980,7 +5112,7 @@ libya_libyan_foreign_policy = {
 		}
 	}
 
-	libya_pacify_cyrenaica = {
+	LBA_pacify_CYR = {
 		icon = generic_nationalism
 
 		visible = {
@@ -4999,7 +5131,7 @@ libya_libyan_foreign_policy = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_pacify_cyrenaica"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_pacify_CYR"
 			every_owned_state = {
 				limit = {
 					is_core_of = CYR
@@ -5017,7 +5149,7 @@ libya_libyan_foreign_policy = {
 		ai_will_do = { base = 1000 }
 	}
 
-	libya_pacify_tripolitania = {
+	LBA_pacify_TRP = {
 		icon = generic_nationalism
 
 		visible = {
@@ -5036,7 +5168,7 @@ libya_libyan_foreign_policy = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_pacify_tripolitania"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_pacify_TRP"
 			every_owned_state = {
 				limit = {
 					is_core_of = TRP
@@ -5058,7 +5190,7 @@ libya_libyan_foreign_policy = {
 		ai_will_do = { base = 1000 }
 	}
 
-	libya_pacify_fezzan = {
+	LBA_pacify_FEZ = {
 		icon = generic_nationalism
 
 		visible = {
@@ -5077,7 +5209,7 @@ libya_libyan_foreign_policy = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_pacify_fezzan"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_pacify_FEZ"
 			every_owned_state = {
 				limit = {
 					is_core_of = FEZ
@@ -5095,7 +5227,7 @@ libya_libyan_foreign_policy = {
 		ai_will_do = { base = 1000 }
 	}
 
-	libya_pacify_tuaregs = {
+	LBA_pacify_tuaregs = {
 		icon = generic_nationalism
 
 		visible = {
@@ -5106,14 +5238,14 @@ libya_libyan_foreign_policy = {
 		available = { 918 = { compliance > 30 } }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_pacify_tuaregs"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_pacify_tuaregs"
 			918 = { add_core_of = ROOT }
 		}
 
 		ai_will_do = { base = 1000 }
 	}
 
-	libya_pacify_toubou = {
+	LBA_pacify_toubou = {
 		icon = generic_nationalism
 
 		visible = {
@@ -5169,7 +5301,7 @@ libya_libyan_foreign_policy = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_pacify_toubou"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_pacify_toubou"
 			if = {
 				limit = {
 					owns_state = 920
@@ -5203,7 +5335,7 @@ libya_libyan_foreign_policy = {
 		ai_will_do = { base = 1000 }
 	}
 
-	libya_liberate_minorities = {
+	LBA_liberate_minorities = {
 		icon = generic_independence
 		cost = 100
 		days_remove = 30
@@ -5244,7 +5376,7 @@ libya_libyan_foreign_policy = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove libya_liberate_minorities"
+			log = "[GetDateText]: [Root.GetName]: Decision remove LBA_liberate_minorities"
 			FROM = { country_event = { id = LibyaFocus.26 hours = 6 } }
 			custom_effect_tooltip = libya_liberate_minorities_tt
 			FROM = {
@@ -5327,7 +5459,7 @@ libya_libyan_foreign_policy = {
 		}
 	}
 
-	libya_launch_oef = {
+	LBA_launch_oef = {
 		icon = decision_humvee
 		cost = 100
 		days_remove = 30
@@ -5362,7 +5494,7 @@ libya_libyan_foreign_policy = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove libya_launch_oef"
+			log = "[GetDateText]: [Root.GetName]: Decision remove LBA_launch_oef"
 			declare_war_on = {
 				target = FROM
 				type = topple_government
@@ -5385,7 +5517,7 @@ libya_libyan_foreign_policy = {
 		}
 	}
 
-	libya_build_rail_to_tunisia = {
+	LBA_build_rail_to_TUN = {
 		icon = border_war
 		cost = 100
 		fire_only_once = yes
@@ -5406,7 +5538,7 @@ libya_libyan_foreign_policy = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_build_rail_to_tunisia"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_build_rail_to_TUN"
 			set_variable = { LBA_cost_of_rail_project = -4 }
 			set_variable = { LBA_target_of_rail_project = TUN.id }
 			set_variable = { LBA_influence_gain_from_rails = 2 }
@@ -5433,7 +5565,7 @@ libya_libyan_foreign_policy = {
 		}
 	}
 
-	libya_build_rail_to_egypt = {
+	LBA_build_rail_to_EGY = {
 		icon = border_war
 		cost = 100
 		fire_only_once = yes
@@ -5454,7 +5586,7 @@ libya_libyan_foreign_policy = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_build_rail_to_egypt"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_build_rail_to_EGY"
 			set_variable = { LBA_cost_of_rail_project = -2 }
 			set_variable = { LBA_target_of_rail_project = EGY.id }
 			set_variable = { LBA_influence_gain_from_rails = 2 }
@@ -5481,7 +5613,7 @@ libya_libyan_foreign_policy = {
 		}
 	}
 
-	libya_build_rail_to_niger = {
+	LBA_build_rail_to_NGR = {
 		icon = border_war
 		cost = 100
 		fire_only_once = yes
@@ -5511,7 +5643,7 @@ libya_libyan_foreign_policy = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_build_rail_to_niger"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_build_rail_to_NGR"
 			set_variable = { LBA_cost_of_rail_project = -24 }
 			set_variable = { LBA_target_of_rail_project = NGR.id }
 			set_variable = { LBA_influence_gain_from_rails = 5 }
@@ -5530,7 +5662,7 @@ libya_libyan_foreign_policy = {
 		}
 	}
 
-	libya_build_rail_to_chad = {
+	LBA_build_rail_to_CHA = {
 		icon = border_war
 		cost = 100
 		fire_only_once = yes
@@ -5556,7 +5688,7 @@ libya_libyan_foreign_policy = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_build_rail_to_chad"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_build_rail_to_CHA"
 			set_variable = { LBA_cost_of_rail_project = -20 }
 			set_variable = { LBA_target_of_rail_project = CHA.id }
 			set_variable = { LBA_influence_gain_from_rails = 5 }
@@ -5575,7 +5707,7 @@ libya_libyan_foreign_policy = {
 		}
 	}
 
-	libya_negotiations_with_un = {
+	LBA_negotiations_with_UN_mission = {
 		icon = political_discourse
 		fire_only_once = yes
 		days_mission_timeout = 730
@@ -5585,14 +5717,14 @@ libya_libyan_foreign_policy = {
 		available = { always = no }
 
 		timeout_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision timeout libya_negotiations_with_un"
+			log = "[GetDateText]: [Root.GetName]: Decision timeout LBA_negotiations_with_UN_mission"
 			custom_effect_tooltip = libya_negotiations_with_un_tt
 		}
 
 		ai_will_do = { base = 5 }
 	}
 
-	libya_casablanca_accords = {
+	LBA_casablanca_accords_mission = {
 		icon = political_discourse
 		fire_only_once = yes
 		days_mission_timeout = 365
@@ -5615,7 +5747,7 @@ libya_libyan_foreign_policy = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_casablanca_accords"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_casablanca_accords_mission"
 			hidden_effect = { news_event = { id = LibyaFocusNews.16 hours = 12 } }
 			if = {
 				limit = { has_country_flag = libya_western_sahara_peace_plan_annexation }
@@ -5745,41 +5877,42 @@ libya_libyan_foreign_policy = {
 		}
 
 		timeout_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision timeout libya_casablanca_accords"
+			log = "[GetDateText]: [Root.GetName]: Decision timeout LBA_casablanca_accords_mission"
 			hidden_effect = { news_event = { id = LibyaFocusNews.17 hours = 12 } }
 		}
 
 		cancel_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision cancel libya_casablanca_accords"
+			log = "[GetDateText]: [Root.GetName]: Decision cancel LBA_casablanca_accords_mission"
 			hidden_effect = { news_event = { id = LibyaFocusNews.18 hours = 12 } }
 		}
 
 		ai_will_do = { base = 100 }
 	}
 
-	libya_casablanca_accords_draft_solution = {
+	LBA_casablanca_accords_draft_solution = {
 		icon = political_discourse
 		fire_only_once = yes
 
 		visible = {
 			has_completed_focus = LBA_casablanca_accords
-			has_active_mission = libya_casablanca_accords
+			has_active_mission = LBA_casablanca_accords_mission
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_casablanca_accords_draft_solution"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_casablanca_accords_draft_solution"
 			country_event = LibyaFocus.59
 		}
 
 		ai_will_do = { base = 100 }
 	}
 
-	libya_casablanca_accords_hold_negotiations = {
+	LBA_casablanca_accords_hold_negotiations = {
 		icon = political_discourse
+		days_re_enable = 30
 
 		visible = {
 			has_completed_focus = LBA_casablanca_accords
-			has_active_mission = libya_casablanca_accords
+			has_active_mission = LBA_casablanca_accords_mission
 		}
 
 		available = {
@@ -5795,7 +5928,7 @@ libya_libyan_foreign_policy = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_casablanca_accords_hold_negotiations"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_casablanca_accords_hold_negotiations"
 			if = {
 				limit = { NOT = { has_country_flag = libya_casablanca_accords_at_least_one_neg } }
 				set_country_flag = libya_casablanca_accords_at_least_one_neg
@@ -5807,7 +5940,7 @@ libya_libyan_foreign_policy = {
 		ai_will_do = { base = 100 }
 	}
 
-	libya_casablanca_accords_convince_morocco = {
+	LBA_casablanca_accords_convince_MOR = {
 		fixed_random_seed = no
 		icon = political_discourse
 		cost = 50
@@ -5820,7 +5953,7 @@ libya_libyan_foreign_policy = {
 				NOT = { has_country_flag = libya_casablanca_accords_signed_by_@MOR }
 				has_country_flag = libya_casablanca_accords_left_@MOR
 			}
-			has_active_mission = libya_casablanca_accords
+			has_active_mission = LBA_casablanca_accords_mission
 		}
 
 		available = {
@@ -5831,7 +5964,7 @@ libya_libyan_foreign_policy = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_casablanca_accords_convince_morocco"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_casablanca_accords_convince_MOR"
 			custom_effect_tooltip = libya_casablanca_accords_convince_target_tt
 			set_temp_variable = { influence_target = MOR }
 			set_temp_variable = { percent_change = -10 }
@@ -5852,7 +5985,7 @@ libya_libyan_foreign_policy = {
 		ai_will_do = { base = 100 }
 	}
 
-	libya_casablanca_accords_convince_sahrawi = {
+	LBA_casablanca_accords_convince_SHA = {
 		fixed_random_seed = no
 		icon = political_discourse
 		cost = 50
@@ -5865,7 +5998,7 @@ libya_libyan_foreign_policy = {
 				NOT = { has_country_flag = libya_casablanca_accords_signed_by_@SHA }
 				has_country_flag = libya_casablanca_accords_left_@SHA
 			}
-			has_active_mission = libya_casablanca_accords
+			has_active_mission = LBA_casablanca_accords_mission
 		}
 
 		available = {
@@ -5876,7 +6009,7 @@ libya_libyan_foreign_policy = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_casablanca_accords_convince_sahrawi"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_casablanca_accords_convince_SHA"
 			custom_effect_tooltip = libya_casablanca_accords_convince_target_tt
 			set_temp_variable = { influence_target = SHA }
 			set_temp_variable = { percent_change = -10 }
@@ -5897,7 +6030,7 @@ libya_libyan_foreign_policy = {
 		ai_will_do = { base = 100 }
 	}
 
-	libya_casablanca_accords_convince_algeria = {
+	LBA_casablanca_accords_convince_ALG = {
 		fixed_random_seed = no
 		icon = political_discourse
 		cost = 50
@@ -5910,7 +6043,7 @@ libya_libyan_foreign_policy = {
 				NOT = { has_country_flag = libya_casablanca_accords_signed_by_@ALG }
 				has_country_flag = libya_casablanca_accords_left_@ALG
 			}
-			has_active_mission = libya_casablanca_accords
+			has_active_mission = LBA_casablanca_accords_mission
 		}
 
 		available = {
@@ -5921,7 +6054,7 @@ libya_libyan_foreign_policy = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_casablanca_accords_convince_algeria"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_casablanca_accords_convince_ALG"
 			custom_effect_tooltip = libya_casablanca_accords_convince_target_tt
 			set_temp_variable = { influence_target = ALG }
 			set_temp_variable = { percent_change = -10 }
@@ -5942,7 +6075,7 @@ libya_libyan_foreign_policy = {
 		ai_will_do = { base = 100 }
 	}
 
-	libya_casablanca_accords_convince_mauritania = {
+	LBA_casablanca_accords_convince_MAU = {
 		fixed_random_seed = no
 		icon = political_discourse
 		cost = 50
@@ -5955,7 +6088,7 @@ libya_libyan_foreign_policy = {
 				NOT = { has_country_flag = libya_casablanca_accords_signed_by_@MAU }
 				has_country_flag = libya_casablanca_accords_left_@MAU
 			}
-			has_active_mission = libya_casablanca_accords
+			has_active_mission = LBA_casablanca_accords_mission
 		}
 
 		available = {
@@ -5966,7 +6099,7 @@ libya_libyan_foreign_policy = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_casablanca_accords_convince_mauritania"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_casablanca_accords_convince_MAU"
 			custom_effect_tooltip = libya_casablanca_accords_convince_target_tt
 			set_temp_variable = { influence_target = MAU }
 			set_temp_variable = { percent_change = -10 }
@@ -5987,7 +6120,7 @@ libya_libyan_foreign_policy = {
 		ai_will_do = { base = 100 }
 	}
 
-	libya_anti_colonial_start_revolution = {
+	LBA_anti_colonial_start_revolution = {
 		icon = GFX_decision_zsr_revol
 		cost = 200
 		days_re_enable = 720
@@ -6023,7 +6156,7 @@ libya_libyan_foreign_policy = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_anti_colonial_start_revolution [FROM.GetName]"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_anti_colonial_start_revolution [FROM.GetName]"
 			set_temp_variable = { treasury_change = FROM.gdp_total }
 			multiply_temp_variable = { treasury_change = -0.25 }
 			modify_treasury_effect = yes
@@ -6036,7 +6169,7 @@ libya_libyan_foreign_policy = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove libya_anti_colonial_start_revolution [FROM.GetName]"
+			log = "[GetDateText]: [Root.GetName]: Decision remove LBA_anti_colonial_start_revolution [FROM.GetName]"
 			FROM = {
 				start_civil_war = {
 					ideology = communism
@@ -6063,7 +6196,7 @@ libya_libyan_foreign_policy = {
 		}
 	}
 
-	libya_demand_tuareg_territory = {
+	LBA_demand_tuareg_territory = {
 		icon = generic_independence
 		cost = 100
 		days_remove = 30
@@ -6089,7 +6222,7 @@ libya_libyan_foreign_policy = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove libya_demand_tuareg_territory"
+			log = "[GetDateText]: [Root.GetName]: Decision remove LBA_demand_tuareg_territory"
 			FROM = { country_event = { id = LibyaFocus.109 hours = 6 } }
 			custom_effect_tooltip = libya_liberate_minorities_tt
 			FROM = {
@@ -6118,7 +6251,7 @@ libya_libyan_foreign_policy = {
 		}
 	}
 
-	libya_demand_toubou_territory = {
+	LBA_demand_toubou_territory = {
 		icon = generic_independence
 		cost = 100
 		days_remove = 30
@@ -6144,7 +6277,7 @@ libya_libyan_foreign_policy = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove libya_demand_toubou_territory"
+			log = "[GetDateText]: [Root.GetName]: Decision remove LBA_demand_toubou_territory"
 			FROM = { country_event = { id = LibyaFocus.112 hours = 6 } }
 			custom_effect_tooltip = libya_liberate_minorities_tt
 			FROM = {
@@ -6177,14 +6310,6 @@ libya_libyan_foreign_policy = {
 aozou_strip_occupation_decisions = {
 	generic_occupy_aouzou_strip = {
 		icon = conter_send_button
-
-		allowed = {
-			OR = {
-				original_tag = LBA
-				original_tag = CHA
-				original_tag = TIE
-			}
-		}
 
 		visible = {
 			NOT = { owns_state = 580 }
@@ -6234,8 +6359,8 @@ aozou_strip_occupation_decisions = {
 	}
 }
 
-libya_aftermath_of_civil_war = {
-	libya_integrate_militias_mission = {
+LBA_aftermath_of_civil_war = {
+	LBA_integrate_militias_mission = {
 		fixed_random_seed = no
 
 		activation = {
@@ -6256,7 +6381,7 @@ libya_aftermath_of_civil_war = {
 		days_mission_timeout = 90
 
 		timeout_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision libya_integrate_militias_mission"
+			log = "[GetDateText]: [Root.GetName]: Decision LBA_integrate_militias_mission"
 			if = {
 				limit = { NOT = { has_country_flag = libya_LNA_formed } }
 				set_country_flag = libya_LNA_formed
@@ -6302,7 +6427,7 @@ libya_aftermath_of_civil_war = {
 		}
 	}
 
-	libya_attack_ansar_al_sharia_in_benghazi = {
+	LBA_attack_ansar_al_sharia_in_benghazi = {
 		icon = GFX_decision_infiltrate_state
 		days_re_enable = 60
 		days_remove = 14
@@ -6339,13 +6464,13 @@ libya_aftermath_of_civil_war = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_attack_ansar_al_sharia_in_benghazi"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_attack_ansar_al_sharia_in_benghazi"
 			add_command_power = -50
 			add_manpower = -1000
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove libya_attack_ansar_al_sharia_in_benghazi [FROM.GetName]"
+			log = "[GetDateText]: [Root.GetName]: Decision remove LBA_attack_ansar_al_sharia_in_benghazi [FROM.GetName]"
 			if = {
 				limit = {
 					set_temp_variable = { border_war_attacker_state = 396 }
@@ -6390,7 +6515,7 @@ libya_aftermath_of_civil_war = {
 		ai_will_do = { base = 0 }
 	}
 
-	libya_attack_ansar_al_sharia_in_derna = {
+	LBA_attack_ansar_al_sharia_in_derna = {
 		fixed_random_seed = no
 		icon = GFX_decision_infiltrate_state
 		days_re_enable = 60
@@ -6414,13 +6539,13 @@ libya_aftermath_of_civil_war = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_attack_ansar_al_sharia_in_derna"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_attack_ansar_al_sharia_in_derna"
 			add_command_power = -50
 			add_manpower = -1000
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove libya_attack_ansar_al_sharia_in_derna [FROM.GetName]"
+			log = "[GetDateText]: [Root.GetName]: Decision remove LBA_attack_ansar_al_sharia_in_derna [FROM.GetName]"
 			if = {
 				limit = { NOT = { has_country_flag = LBA_tribalism_disabled } }
 				custom_effect_tooltip = libya_attack_ansar_al_sharia_in_derna_tt
@@ -6446,7 +6571,7 @@ libya_aftermath_of_civil_war = {
 		ai_will_do = { base = 0 }
 	}
 
-	libya_attack_ansar_al_sharia_in_ajdabiya = {
+	LBA_attack_ansar_al_sharia_in_ajdabiya = {
 		fixed_random_seed = no
 		icon = GFX_decision_infiltrate_state
 		days_re_enable = 60
@@ -6474,13 +6599,13 @@ libya_aftermath_of_civil_war = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_attack_ansar_al_sharia_in_ajdabiya"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_attack_ansar_al_sharia_in_ajdabiya"
 			add_command_power = -50
 			add_manpower = -1000
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove libya_attack_ansar_al_sharia_in_ajdabiya [FROM.GetName]"
+			log = "[GetDateText]: [Root.GetName]: Decision remove LBA_attack_ansar_al_sharia_in_ajdabiya [FROM.GetName]"
 			if = {
 				limit = { NOT = { has_country_flag = LBA_tribalism_disabled } }
 				custom_effect_tooltip = libya_attack_ansar_al_sharia_in_ajdabiya_tt
@@ -6506,7 +6631,7 @@ libya_aftermath_of_civil_war = {
 		ai_will_do = { base = 0 }
 	}
 
-	libya_attack_ansar_al_sharia_in_kufra = {
+	LBA_attack_ansar_al_sharia_in_kufra = {
 		icon = GFX_decision_infiltrate_state
 		days_remove = 90
 		custom_cost_trigger = { command_power > 50 }
@@ -6530,12 +6655,12 @@ libya_aftermath_of_civil_war = {
 		modifier = { personnel_cost_multiplier_modifier = 0.10 }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_attack_ansar_al_sharia_in_kufra"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_attack_ansar_al_sharia_in_kufra"
 			add_command_power = -50
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove libya_attack_ansar_al_sharia_in_kufra [FROM.GetName]"
+			log = "[GetDateText]: [Root.GetName]: Decision remove LBA_attack_ansar_al_sharia_in_kufra [FROM.GetName]"
 			1100 = {
 				if = { limit = { has_dynamic_modifier = { modifier = LBA_southern_insurgency } } remove_dynamic_modifier = { modifier = LBA_southern_insurgency } }
 			}
@@ -6544,7 +6669,7 @@ libya_aftermath_of_civil_war = {
 		ai_will_do = { base = 0 }
 	}
 
-	libya_attack_ansar_al_sharia_in_sirte = {
+	LBA_attack_ansar_al_sharia_in_sirte = {
 		icon = GFX_decision_infiltrate_state
 		days_re_enable = 60
 		days_remove = 14
@@ -6580,13 +6705,13 @@ libya_aftermath_of_civil_war = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_attack_ansar_al_sharia_in_sirte"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_attack_ansar_al_sharia_in_sirte"
 			add_command_power = -50
 			add_manpower = -1000
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove libya_attack_ansar_al_sharia_in_sirte [FROM.GetName]"
+			log = "[GetDateText]: [Root.GetName]: Decision remove LBA_attack_ansar_al_sharia_in_sirte [FROM.GetName]"
 			if = {
 				limit = { 392 = { is_demilitarized_zone = yes } }
 				custom_effect_tooltip = libya_attack_ansar_al_sharia_in_sirte_tooltip
@@ -6676,7 +6801,7 @@ libya_aftermath_of_civil_war = {
 		ai_will_do = { base = 0 }
 	}
 
-	libya_attack_ansar_al_sharia_in_sabha = {
+	LBA_attack_ansar_al_sharia_in_sabha = {
 		fixed_random_seed = no
 		icon = GFX_decision_infiltrate_state
 		days_re_enable = 60
@@ -6718,12 +6843,12 @@ libya_aftermath_of_civil_war = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_attack_ansar_al_sharia_in_sabha"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_attack_ansar_al_sharia_in_sabha"
 			add_command_power = -50
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove libya_attack_ansar_al_sharia_in_sabha [FROM.GetName]"
+			log = "[GetDateText]: [Root.GetName]: Decision remove LBA_attack_ansar_al_sharia_in_sabha [FROM.GetName]"
 			if = {
 				limit = { NOT = { has_country_flag = LBA_tribalism_disabled } }
 				custom_effect_tooltip = libya_attack_ansar_al_sharia_in_sabha_tt
@@ -6756,7 +6881,7 @@ libya_aftermath_of_civil_war = {
 		ai_will_do = { base = 0 }
 	}
 
-	libya_operation_dignity_mission = {
+	LBA_operation_dignity_mission = {
 		icon = GFX_decision_infiltrate_state
 		activation = { always = no }
 		available = { NOT = { country_exists = ASL } }
@@ -6777,7 +6902,7 @@ libya_aftermath_of_civil_war = {
 		days_mission_timeout = 600
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision complete libya_operation_dignity_mission"
+			log = "[GetDateText]: [Root.GetName]: Decision complete LBA_operation_dignity_mission"
 			add_popularity = {
 				ideology = fascism
 				popularity = -0.15
@@ -6788,7 +6913,7 @@ libya_aftermath_of_civil_war = {
 		}
 
 		timeout_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision timeout libya_operation_dignity_mission [FROM.GetName]"
+			log = "[GetDateText]: [Root.GetName]: Decision timeout LBA_operation_dignity_mission [FROM.GetName]"
 			custom_effect_tooltip = libya_operation_dignity_mission_tooltip
 			if = {
 				limit = { has_dynamic_modifier = { modifier = LBA_secularist_militias } }
@@ -6801,134 +6926,37 @@ libya_aftermath_of_civil_war = {
 					disband = no
 				}
 			}
-			set_cosmetic_tag = LBA_GENERAL_NATIONAL_CONGRESS
-			clr_country_flag = dynamic_flag
-			clr_country_flag = dynamic_rebel_flag
-			hidden_effect = {
-				if = {
-					limit = {
-						has_war = no
-						country_exists = ASL
-						ASL = { has_war = no }
-					}
-					hidden_effect = {
-						start_civil_war = {
-							ruling_party = ROOT
-							ideology = nationalist
-							army_ratio = 0
-							states = all
-							states_filter = {
-								is_owned_by = ROOT
-								OR = {
-									state = 395
-									state = 396
-									state = 397
-									state = 579
-								}
-							}
-							set_country_flag = LBA_this_is_LNA
-							set_cosmetic_tag = LBA_LIBYAN_NATIONAL_ARMY
-							clr_country_flag = dynamic_flag
-							clr_country_flag = dynamic_rebel_flag
-							set_temp_variable = { rul_party_temp = 22 }
-							set_temp_variable = { disable_elections = 1 }
-							change_ruling_party_effect = yes
-							LBA = {
-								LBA_khalifa_haftar = { set_nationality = PREV.PREV }
-								LBA_abdulrazek_alnadoori = { set_nationality = PREV.PREV }
-								LBA_fawzi_almansouri = { set_nationality = PREV.PREV }
-								LBA_saqr_geroushi = { set_nationality = PREV.PREV }
-								LBA_faraj_al_mahdawi = { set_nationality = PREV.PREV }
-							}
-							if = {
-								limit = { ROOT = { has_completed_focus = LBA_libyan_national_army } }
-								unlock_national_focus = LBA_libyan_national_army
-							}
-							else = { complete_national_focus = LBA_libyan_national_army }
-							complete_national_focus = LBA_call_back_haftar
-							if = {
-								limit = { has_dlc = "No Step Back" }
-								load_oob = "LBA_LNA_forces_nsb"
-							} else = {
-								load_oob = "LBA_LNA_forces_nonnsb"
-							}
-						}
-						if = {
-							limit = { country_exists = LNA }
-							LNA = {
-								declare_war_on = {
-									target = ASL
-									type = civil_war
-								}
-								add_civil_war_target = ASL
-							}
-						}
-						declare_war_on = {
-							target = ASL
-							type = civil_war
-						}
-						add_civil_war_target = ASL
-						if = {
-							limit = { ASL = { NOT = { has_template = "Liwa al-Shuhada" } } }
-							ASL = {
-								division_template = {
-									name = "Liwa al-Shuhada"
-									regiments = {
-										Mot_Militia_Bat = { x = 0 y = 0 }
-										Mot_Militia_Bat = { x = 0 y = 1 }
-										Mot_Militia_Bat = { x = 0 y = 2 }
-									}
-									support = {
-										L_Recce_Comp = { x = 0 y = 0 }
-									}
-								}
-							}
-						}
-						if = {
-							limit = { 396 = { has_dynamic_modifier = { modifier = LBA_shura_council_of_derna } } }
-							ASL = {
-								set_province_controller = 1204
-								396 = {
-									create_unit = {
-										division = "name = \"Quat Himayat Darnah\" division_template = \"Liwa al-Shuhada\" start_experience_factor = 0.1 start_equipment_factor = 0.75"
-										owner = ASL
-										id = 1204
-										allow_spawning_on_enemy_provs = yes
-									}
-								}
-							}
-						}
-						if = {
-							limit = { 397 = { has_dynamic_modifier = { modifier = LBA_shura_council_of_ajdabiya } } }
-							ASL = {
-								set_province_controller = 1127
-								397 = {
-									create_unit = {
-										division = "name = \"Quat Himayat Agdabiya\" division_template = \"Liwa al-Shuhada\" start_experience_factor = 0.1 start_equipment_factor = 0.75"
-										owner = ASL
-										id = 1127
-										allow_spawning_on_enemy_provs = yes
-									}
-								}
-							}
-						}
-						if = {
-							limit = { 1100 = { has_dynamic_modifier = { modifier = LBA_southern_insurgency } } }
-							ASL = {
-								set_province_controller = 1057
-								1100 = {
-									create_unit = {
-										division = "name = \"Katibat Rafallah al-Sihatiu\" division_template = \"Liwa al-Shuhada\" start_experience_factor = 0.1 start_equipment_factor = 0.75"
-										owner = ASL
-										id = 1057
-										allow_spawning_on_enemy_provs = yes
-									}
-								}
-							}
-						}
-					}
-				}
+			LBA_start_second_civil_war = yes
+		}
+	}
+
+	LBA_libyan_political_agreement = {
+		icon = generic_political_discourse
+		cost = 50
+		fire_only_once = yes
+
+		visible = {
+			NOT = { has_global_flag = LBA_libyan_political_agreement_signed }
+			has_country_flag = LBA_this_is_GNC
+			has_war_with = HOR
+		}
+
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = LBA_libyan_political_agreement_talks_tt
+				has_global_flag = { flag = LBA_second_civil_war_started days > 540 }
 			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision LBA_libyan_political_agreement"
+			LBA_sign_libyan_political_agreement = yes
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { factor = 20 LBA_ai_historical_path = yes }
+			modifier = { factor = 0 LBA_ai_islamist_path = yes }
 		}
 	}
 }
@@ -6938,7 +6966,6 @@ LBA_ai_path_category = {
 		icon = generic_decision
 		cost = 25
 		days_re_enable = 30
-		visible = { has_global_flag = LBA_GRAND_MUFTI_FOCUS_PATH }
 
 		available = {
 			has_civil_war = no

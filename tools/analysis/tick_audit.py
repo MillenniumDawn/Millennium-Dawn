@@ -6,7 +6,7 @@ in-game day / week / month.
 HOI4 only auto-fires six recurring on_action hooks per country:
 
     on_daily   on_weekly   on_monthly            (GLOBAL — run for every country,
-    on_daily_<TAG>   on_weekly_<TAG>   on_monthly_<TAG>   staggered across the period)
+    on_daily_<TAG>   on_weekly_<TAG>   on_monthly_<TAG>   all in the same game hour)
 
 Everything that "runs daily/weekly/monthly" ultimately hangs off one of those
 hooks. This tool traces that graph and reports the cost, with one hard rule:
@@ -329,35 +329,37 @@ def extract_plain_events_block(body):
 # --- transitive expansion ---------------------------------------------------
 
 
-def expand_effect(name, effects, cache, _stack):
-    """Transitive closure of scripted_effect calls from `name`.
+def expand_effect(name, effects, cache):
+    """Walk known callees; repeated calls to one callee in one body count once."""
+    stack = set()
 
-    Returns (reached_effects, call_edges) where reached_effects is the set of
-    scripted_effects invoked (excluding `name` itself) and call_edges is the
-    total number of call sites walked — a proxy for per-tick work volume.
-    Recursion is bounded and cycle-safe.
-    """
-    if name in cache:
-        return cache[name]
-    if name in _stack or len(_stack) > MAX_DEPTH:
-        return set(), 0
-    body = effects.get(name)
-    if body is None:
-        return set(), 0
-    _stack.add(name)
-    reached = set()
-    edges = 0
-    for callee in extract_scripted_calls(body, effects):
-        edges += 1
-        reached.add(callee)
-        sub_reached, sub_edges = expand_effect(callee, effects, cache, _stack)
-        reached |= sub_reached
-        edges += sub_edges
-    _stack.discard(name)
-    result = (reached, edges)
-    # Only memoize acyclic results (stack empty of this name already handled).
-    cache[name] = result
-    return result
+    def walk(current, remaining):
+        if current in stack or remaining < 0 or current not in effects:
+            return set(), 0, None
+        if current in cache and cache[current][2] <= remaining:
+            return cache[current]
+
+        stack.add(current)
+        reached = set()
+        edges = 0
+        height = 0
+        for callee in extract_scripted_calls(effects[current], effects):
+            children, count, child_height = walk(callee, remaining - 1)
+            reached.add(callee)
+            reached.update(children)
+            edges += 1 + count
+            if height is not None:
+                height = None if child_height is None else max(height, child_height + 1)
+        stack.remove(current)
+
+        result = (reached, edges, height)
+        # Only complete subtrees can be reused from a different root or depth.
+        if height is not None:
+            cache[current] = result
+        return result
+
+    reached, edges, _ = walk(name, MAX_DEPTH)
+    return reached, edges
 
 
 def _named_subblock(body, key):
@@ -381,7 +383,7 @@ def collect_hooks(effects, events, effect_cache):
         edges = 0
         for name in direct_calls:
             reached.add(name)
-            sub, sub_edges = expand_effect(name, effects, effect_cache, set())
+            sub, sub_edges = expand_effect(name, effects, effect_cache)
             reached |= sub
             edges += 1 + sub_edges
         # Work proxy: inline statements in the hook (effects + checks + event
@@ -894,9 +896,9 @@ def render_text(report, top, cadence_filter, use_colors):
     out.append(
         _c(
             DIM,
-            "Notes: GLOBAL hooks fire once per country per period, "
-            "staggered by the engine across the period (they are not all "
-            "spent on the same day). 'ops' counts `key = ...` statements "
+            "Notes: GLOBAL hooks fire once per country per period, all in "
+            "the same game hour (on_monthly at 1:00 on the 1st), so a "
+            "period's work lands in one tick. 'ops' counts `key = ...` statements "
             "(effects + limit/trigger checks) in each hook plus every "
             "scripted_effect it reaches - a work proxy, not CPU time. "
             "`country_event ... days=N` is a one-shot delay unless the event "
@@ -1127,7 +1129,7 @@ function tipText(node,ctx,share){
       '% of all recurring work.';
   }else if(node.kind==='hook'){
     const who=node.scope==='GLOBAL'
-      ? 'for <b>every country</b> (the engine spreads it out across the '+per+')'
+      ? 'for <b>every country</b> (all in the same game hour)'
       : 'only for <b>'+node.scope+'</b>';
     s='<b>'+node.name+'</b> — an on_action that runs each in-game '+per+', '+who+
       '.<br>About '+ops+' per '+per+' ('+self+

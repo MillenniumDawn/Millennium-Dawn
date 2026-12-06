@@ -9,8 +9,9 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
 
 ## Hard gate
 
-- `python -m pytest` must stay green. CI runs it on every PR touching `tools/`, on
-  Linux, macOS, and Windows. Run it locally before merging any `tools/` change.
+- `python -m pytest` must stay green. CI runs it on every PR touching `tools/` on
+  Linux and Windows, and on macOS except for the narrow offline-report lane below.
+  Run it locally before merging any `tools/` change.
 - A validator change and its regression tests are one change. Update a `*_test.py` to
   the new correct behavior in the same commit. If the test holds the correct invariant,
   fix the validator. Never delete or weaken a test to pass. Removing a test is a
@@ -23,11 +24,18 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
 - Worker pools in tests start with `spawn` on every OS. A pool worker sees what it
   imports and what it is passed, not state a test patched in the parent.
 - Tests that read live game files live in `tools/tests/content/`. The `Content tests`
-  job runs them once, on tools or game content changes. The tools test jobs skip
-  that directory and check out only the few game files named in the workflow.
+  job runs them once on tools or game content changes, except for the offline-report
+  lane. The tools test jobs skip that directory and check out only the few game files
+  named in the workflow.
+- The offline-report lane applies only when every changed path is in the explicit
+  allowlist in `tools/validation/change_groups.py`. It keeps Linux coverage,
+  Windows tools tests, and tools quality, but omits macOS and Content tests. A
+  mixed change or manual/nightly dispatch retains the existing checks.
 - `.jscpd.json` fails the quality job on one pasted block. Factor shared test setup into
   a helper.
-- The repository ruleset requires the `Test suite gate` check.
+- The `Test suite gate` check waits for validation jobs, not the baseline scan
+  or comparison report. Reporting failures stay visible in Actions but do not
+  fail the gate.
 
 ## Where a check runs
 
@@ -43,16 +51,18 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
 - `git commit` runs only the fast subset: the `md-validate-content` dispatcher
   (`tools/precommit_validate.py`), `validate_defines.py`, `validate_mesh_textures.py`
   on any staged `gfx/` path, and `validate_asset_data.py` on
-  staged `.dds` files under `gfx/` or `map/` and `.mesh` files under `gfx/models/`. The
-  model checks never run in CI.
+  staged `.dds` files under `gfx/` or `map/` and `.mesh` files under `gfx/models/`. In CI,
+  the file-path job checks out only DDS additions, edits and rename destinations from
+  the pinned PR head. The shared workspace stays sparse, and mesh audits remain local.
   On a merge commit the dispatcher checks only the conflicted files pre-commit passes,
   plus staged deletions and rename origins.
 - Run a CI-only validator locally with
   `python3 tools/validation/validate_<topic>.py --staged --no-color`. Drop `--staged`
   for a full-repo scan.
 - `--strict` gates on ERROR only. A check with a standing backlog ships as WARNING until
-  the backlog is cleared. A new strict check needs a baseline audit first, see the
-  review checklist in `tools/README.md`.
+  the backlog is cleared. The DDS art-standard check gates only changed textures;
+  a manual scan reports existing art-standard violations as warnings. A new strict
+  check needs a baseline audit first, see the review checklist in `tools/README.md`.
 - The events batch enables `--check-ai-chance-costs` as WARNING while the existing
   backlog is reviewed. It checks relevant AI modifiers, not just their presence, and
   ignores display-only `effect_tooltip` costs. Commit hooks leave this cross-reference
@@ -60,8 +70,11 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
 - Strictness can differ by stage. `validate_ai_equipment.py` runs without `--strict`
   locally and with it in CI.
 - `git push` runs the full tools suite (`tools-pytest`, about a minute) only when the
-  push changes `tools/` or config files. `pre-commit install` and
-  `tools/dev_setup.py` install the push hook. Older clones need one re-run of either.
+  push changes `tools/` or config files. `tools/run_suite.py` runs it with the repo
+  `.venv` interpreter when one exists; a linked worktree uses the main checkout's.
+  Run `tools/dev_setup.py` to also install
+  the standalone history guard as `pre-push.legacy`. It sees all branch tips in
+  the push before pre-commit selects a diff.
 - `validate_unused_textures.py` is a `stages: [manual]` hook. `validate_standardization.py`
   is unwired and run by hand. The `md-standardize` auto-fixer hook stays disabled.
 - The Test Suite runs on every PR to `main`, drafts included. Changes under
@@ -72,22 +85,30 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
   definition surface on the nightly run. Common mistakes run full-repo in the core batch
   over `common`, `events`, `history`, and `music`. A `music/*.txt` change selects only
   that validator, through the `music` group.
-- `validate_graphical_cultures.py` runs in the targeted-b batch for `common` changes,
-  in warning mode while the standing backlog is triaged. It compares top-level country
-  `graphical_culture` assignments with bare identifier values, matching current country
-  file syntax, against entries in MD's
-  `common/graphicalculturetype.txt`. The CI workspace profile includes `/common/`,
-  which supplies both inputs. No local HOI4 install or vanilla culture registry was
-  available to verify base-game-only fallback behavior, so the check does not add a
-  guessed vanilla allowlist. Resolve this source/policy question before making the
-  check strict.
-- Remaining phases of [#5383](https://github.com/MillenniumDawn/Millennium-Dawn/issues/5383):
-  confirm the vanilla culture source/policy; validate entity
-  clone parents and `attach` targets (including vanilla entities); check that cultural
-  sprite sets cover `_1` through `_7`, including the known tierless-only
-  `northamerican_gfx` entries; validate cross-file clone load order; and report
-  cosmetic-tag users of tag-prefixed entity sets. Those checks depend on entity parsing
-  and/or game lookup behavior and are not covered by the country registration milestone.
+- `validate_countries.py` runs in the core batch for any `common`, `history` or
+  `localisation` change. It reads each tag once and checks the minimum configuration:
+  duplicate, script-keyword or all-digit tags; the country definition its
+  `common/country_tags/` entry names, including a `graphical_culture` present and
+  listed in `common/graphicalculturetype.txt`; a history file; flag art at all three
+  sizes; an English name key; a `common/names/` block; and Power Status region
+  membership for every tag, landless release tags included, since a released tag
+  joins only the region its `original_tag` is listed in. Country files, history files,
+  names, names blocks and regions are ERROR. A missing culture, unregistered culture or missing flag art is
+  WARNING: a tag MD never restyles keeps its vanilla flag, and no local HOI4 install was
+  available to verify base-game-only culture fallback, so no guessed vanilla allowlist
+  is used. Resolve that source/policy question before promoting either to ERROR.
+- `validate_entity_references.py` warns on missing `clone` and `attach` targets when
+  entity definition files change. It looks in `gfx/entities/`, `gfx/models/`, and
+  the lowercased base-game and DLC manifest. It does not check clone load order,
+  cultural sprite tier coverage, cosmetic-tag fallback, or whether a mod override
+  hides a definition listed in the vanilla manifest.
+- `validate_file_naming.py` warns on scripted localisation filename prefixes, suffixes,
+  and country tags. In events and the opted-in country script directories, it also
+  warns on a bare `TAG.txt` when the same folder has a `TAG_<topic>.txt` sibling.
+  A standalone `TAG.txt`, the numbered naming rules, and files in other folders
+  are unaffected.
+- Interface changes select the focus-tree validator so removing or renaming a sprite
+  can report a missing focus icon even when the focus is unchanged.
 - Everything that fans out shares `cpu_budget()` in `tools/shared_utils.py`: 75% of the
   cores locally, all of them on CI. `MD_MAX_WORKERS=N` overrides it.
 
@@ -102,10 +123,10 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
   flag joins the contract.
 - `detect-changes` uses `collect_changed_files.py` and `change_groups.py`.
   `validate-paths` reads the git index. `prepare-workspace` shares one sparse artifact
-  across the core, targeted-a, and targeted-b batches. It has no `.git`, no `map/`,
-  and only `gfx/flags`, `gfx/interface/decisions`, and `gfx/texticons` from the art
-  trees, plus the entity definitions in `gfx/entities` and `gfx/models`. Size checks
-  report art outside them as `decision-icon-unmeasured`.
+  across the core, targeted-a, and targeted-b batches. It has no `.git`, includes
+  only `map/definition.csv` and `map/adjacency_rules.txt` from `map/`, and ships
+  entity definitions from `gfx/entities/` and `gfx/models/` without the model binaries.
+  Decision-icon sizes are checked only where the texture is available.
 - `tools-quality` runs Ruff, Black, pylint, mypy, jscpd, the staged-validator
   integration, and `validate_tools.py`. Coverage runs on Linux only.
 - `workflow_dispatch` takes `pr_number`, `head_sha`, and `base_sha`, and skips
@@ -181,13 +202,14 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
 
 - Shape: `version`, then one object per validator script (`validate_ideas`, `check_common_mistakes`, ...), each holding named lists. A list maps each entry to the reason it is exempt. Leave the reason empty only when nobody knows it.
 - Matching depends on the list. Most match whole names, `*_prefixes` and `equipment_bonus_instant_exempt` match name starts, the `validate_variables`, `validate_set_variables`, and `validate_scripted_localisation` lists match substrings (so a short entry can swallow real names), and `false_positive_patterns` holds regexes.
+- `missing_auto_icon_exempt_categories` matches exact scripted-panel idea categories. It suppresses only absent implicit icons; explicit pictures, case mismatches, and WIP icons pending art are still checked.
 - `shared_utils.validation_config(validator, key)` returns one list. A missing file, section, or key raises, and so does a `version` other than 1.
 - Rule sets that describe the engine (block keywords, vanilla loc keys, placeholder textures, naming-convention prefixes) stay in code. Only lists that silence findings on specific content belong in the config.
 - A config edit behaves like a validator edit. The file is in every disk-cache fingerprint and the CI validator hash, `change_groups.py` runs the full suite for it, and every CI checkout plus `staged_sparse_profile.txt` includes it. CI also scans existing focus files when the config changes; style checks on other files remain diff-scoped. `config_drift_test.py` pins that wiring. The workshop publisher excludes it.
 
 ## Refreshing vanilla-derived data
 
-CI has no HOI4 install, so seven checked-in files stand in for the game. `tools/validation/refresh_vanilla_data.py` rebuilds all of them from a local install (`$HOI4_PATH`, else auto-detected from Steam's `libraryfolders.vdf` or the VS Code HOI4 extension `installPath` settings):
+CI has no HOI4 install, so eight checked-in files stand in for the game. `tools/validation/refresh_vanilla_data.py` rebuilds all of them from a local install (`$HOI4_PATH`, else auto-detected from Steam's `libraryfolders.vdf` or the VS Code HOI4 extension `installPath` settings):
 
 Files live under `tools/validation/` except the `docs` target.
 
@@ -195,14 +217,16 @@ Files live under `tools/validation/` except the `docs` target.
 | ---------- | ------------------------------ | ---------------------------- |
 | `defines`  | `vanilla_defines.txt`          | `validate_defines.py`        |
 | `docs`     | `resources/documentation/*.md` | `validate_modifiers.py`      |
-| `entities` | `vanilla_entities.txt`         | `validate_oob_units.py`      |
+| `entities` | `vanilla_entities.txt`         | OOB and entity checks        |
 | `fonts`    | `vanilla_fonts.txt`            | `validate_gfx_references.py` |
 | `gui`      | `vanilla_gui_files.txt`        | `validate_gfx_references.py` |
 | `paths`    | `vanilla_paths.txt`            | `validate_file_paths.py`     |
 | `sprites`  | `vanilla_sprites.txt`          | `validate_gfx_references.py` |
+| `ui-paths` | `vanilla_ui_paths.txt`         | `validate_gfx_references.py` |
 
 - `docs` files are verbatim copies of the game's own `documentation/`.
 - `fonts` feeds the undefined-font check; `gui` the MD-authored vs vanilla override split (ERROR/WARNING).
+- `ui-paths` groups vanilla interface files by the path the game loads them from, for the check on what an MD file at the same path drops. It also reads the game binary (`hoi4` or `hoi4.exe`) to mark the names the engine looks up. The validator reads only the manifest, even with an install present.
 - `sprites` is also read by `validate_ideas.py` (names) and `validate_decisions.py` (sizes). Lines are `GFX_name WxH`; the size is the texture's header dimensions and is absent when the sprite has no `texturefile` or the file is unreadable. Names come first so every reader that only wants names keeps working. The refresh reads ~30k texture headers and takes about a minute. Sprites from DLCs the refreshing machine does not own would drop out of the manifest; the ten music-pack sprites (`GFX_sabaton_album_art`, `GFX_*_comintern`, …) were kept by hand for that reason, so check the name diff before committing a refresh.
 
 ```bash

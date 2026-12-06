@@ -295,6 +295,33 @@ EU_update_AI_focus_voting_modifier = {
 	EU_update_AI_general_voting_modifiers = yes
 }
 
+# Shared by the Council ballot buttons and the EUvote.5 popup, so a country is never on both lists.
+EU_cast_council_support_vote = {
+	add_to_array = { global.EU_active_vote_supporters = THIS }
+	set_temp_variable = { add_ratio_value = THIS.EU_pop_ratio }
+	add_to_variable = { global.EU_pop_ratio_yes = add_ratio_value }
+	if = {
+		limit = { is_in_array = { array = global.EU_active_vote_rejecters value = THIS } }
+		remove_from_array = { array = global.EU_active_vote_rejecters value = THIS }
+		subtract_from_variable = { global.EU_pop_ratio_no = add_ratio_value }
+	}
+	md_check_eu_council_vote_alert = yes
+	update_eu_dirty_variable = yes
+}
+
+EU_cast_council_reject_vote = {
+	add_to_array = { global.EU_active_vote_rejecters = THIS }
+	set_temp_variable = { add_ratio_value = THIS.EU_pop_ratio }
+	add_to_variable = { global.EU_pop_ratio_no = add_ratio_value }
+	if = {
+		limit = { is_in_array = { array = global.EU_active_vote_supporters value = THIS } }
+		remove_from_array = { array = global.EU_active_vote_supporters value = THIS }
+		subtract_from_variable = { global.EU_pop_ratio_yes = add_ratio_value }
+	}
+	md_check_eu_council_vote_alert = yes
+	update_eu_dirty_variable = yes
+}
+
 
 # QMV Results Section
 
@@ -402,16 +429,19 @@ focus_EU111_QMV_result = {
 		set_temp_variable = { rival_endgame_id = 112 }
 		EU_drop_rival_endgame = yes
 		set_variable = { global.current_active_vote_disp = 0 }
+		md_refresh_eu_council_vote_alerts = yes
 
 		# Snapshot members before annexing: annex_country fires on_annex, which removes each
 		# annexed member from global.EU_member. Looping global.EU_member live would mutate it
 		# mid-iteration and skip most members, leaving them independent instead of forming USoE.
 		clear_array = global.USoE_formation_members
+		begin_research_transfer = yes
 		set_temp_variable = { usoe_inherits_un_membership = 0 }
 		set_temp_variable = { usoe_inherits_permanent_unsc_seat = 0 }
 		for_each_scope_loop = {
 			array = global.EU_member
 			add_to_array = { global.USoE_formation_members = THIS }
+			collect_research_transfer = yes
 			if = {
 				limit = { has_dynamic_modifier = { modifier = united_nations_member } }
 				set_temp_variable = { usoe_inherits_un_membership = 1 }
@@ -432,7 +462,6 @@ focus_EU111_QMV_result = {
 
 		for_each_scope_loop = {
 			array = global.USoE_formation_members
-			EUU = { inherit_technology = THIS }
 			set_country_flag = USoE_member
 			set_country_flag = USoE
 			every_unit_leader = {
@@ -477,7 +506,7 @@ focus_EU111_QMV_result = {
 			}
 		}
 		clear_array = global.USoE_formation_members
-		apply_USoE_technologies = yes
+		apply_research_transfer = yes
 	}
 	ROOT = {
 		if = {
@@ -507,7 +536,7 @@ focus_EU111_QMV_result = {
 		commit_special_formable = yes
 		clr_country_flag = dynamic_flag
 		set_country_flag = USoE
-		unlock_decision_category_tooltip = USoE_Flag_Reset_Flag_category
+		unlock_decision_category_tooltip = USoE_flag_reset_flag_category
 		set_variable = { global.united_states_of_europe = THIS.id }
 		clr_country_flag = GER_Final_settlement
 		if = {
@@ -1225,6 +1254,7 @@ cleanup_european_union_voting = {
 			clr_country_flag = current_vote_influenced
 		}
 	}
+	hidden_effect = { md_refresh_eu_council_vote_alerts = yes }
 }
 
 EU_show_display_effects_for_law = {
@@ -1511,4 +1541,5 @@ EU_emergency_vote_clear = {
 	set_variable = { global.EU_pop_ratio_yes = 0 }
 	clear_array = global.EU_active_vote_supporters
 	clear_array = global.EU_active_vote_rejecters
+	hidden_effect = { md_refresh_eu_council_vote_alerts = yes }
 }

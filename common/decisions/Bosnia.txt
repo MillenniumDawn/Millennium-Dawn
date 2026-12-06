@@ -27,11 +27,6 @@ BOS_peacekeeper_oversight = {
 		icon = GFX_decision_eng_trade_unions_demand
 		cost = 75
 
-		available = {
-			has_idea = BOS_EUFOR
-			has_completed_focus = BOS_bosnian_revanchism
-		}
-
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetName]: Decision BOS_demand_eufor_withdrawal"
 			remove_ideas = BOS_EUFOR
@@ -877,7 +872,6 @@ BOS_internal_factions = {
 				has_idea = BOS_rotating_presidency3
 			}
 			NOT = { has_country_flag = BOS_presidency_rotation_cooldown }
-			NOT = { has_idea = formed_yugoslavia }
 			custom_trigger_tooltip = {
 				tooltip = BOS_rotation_branch_available_tt
 				date > 2000.01.01
@@ -1306,7 +1300,7 @@ BOS_internal_factions = {
 						change_relative_party_popularity = yes
 						create_country_leader = {
 							name = "Mladen Ivanić"
-							picture = "gfx/leaders/generic_politicians/white_004.dds"
+							picture = "gfx/leaders/BOS/mladen_ivanic.dds"
 							ideology = Neutral_conservatism
 							traits = {
 								western_conservatism
@@ -2747,6 +2741,7 @@ BOS_economic_development = {
 	BOS_host_sarajevo_film_festival = {
 		icon = GFX_decision_arm_tourism_button
 		cost = 20
+		days_re_enable = 365
 
 		available = {
 			has_war = no
@@ -2922,7 +2917,6 @@ BOS_srpska_supremacy_measures = {
 		icon = GFX_decision_generic_political_discourse
 		cost = 40
 		days_re_enable = 120
-		available = { has_war = no }
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetName]: Decision BOS_canton_pressure_campaign"
@@ -2940,7 +2934,6 @@ BOS_srpska_supremacy_measures = {
 		days_re_enable = 120
 
 		available = {
-			has_war = no
 			country_exists = SER
 		}
 
@@ -2966,10 +2959,7 @@ BOS_civil_war_operations = {
 
 		visible = {
 			original_tag = RSK
-			has_war = yes
 		}
-
-		available = { has_war = yes }
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetName]: Decision RSK_requisition_the_mines"
@@ -2994,7 +2984,6 @@ BOS_civil_war_operations = {
 
 		visible = {
 			original_tag = RSK
-			has_war = yes
 		}
 
 		available = {
@@ -3028,10 +3017,7 @@ BOS_civil_war_operations = {
 
 		visible = {
 			original_tag = HZG
-			has_war = yes
 		}
-
-		available = { has_war = yes }
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetName]: Decision HZG_war_levy"
@@ -3056,7 +3042,6 @@ BOS_civil_war_operations = {
 
 		visible = {
 			original_tag = HZG
-			has_war = yes
 		}
 
 		available = {
@@ -3081,5 +3066,42 @@ BOS_civil_war_operations = {
 				has_war = no
 			}
 		}
+	}
+}
+
+BOS_landmine_clearance = {
+	BOS_clear_state_landmines = {
+		icon = generic_construction
+		cost = 50
+		state_target = yes
+		on_map_mode = map_and_decisions_view
+		targets = { 128 129 1051 1052 1054 }
+		days_remove = 60
+
+		target_root_trigger = {
+			OR = { original_tag = RSK original_tag = HZG }
+		}
+
+		target_trigger = {
+			FROM = {
+				is_owned_by = ROOT
+				has_dynamic_modifier = { modifier = BOS_landmine_contamination }
+			}
+		}
+
+		available = {
+			FROM = { is_fully_controlled_by = ROOT }
+		}
+
+		cancel_trigger = {
+			NOT = { FROM = { is_owned_by = ROOT } }
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision BOS_clear_state_landmines in [FROM.GetName]"
+			FROM = { if = { limit = { has_dynamic_modifier = { modifier = BOS_landmine_contamination } } remove_dynamic_modifier = { modifier = BOS_landmine_contamination } } }
+		}
+
+		ai_will_do = { base = 10 }
 	}
 }

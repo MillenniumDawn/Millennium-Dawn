@@ -9,6 +9,9 @@ variants for refs inherited from the specific vanilla file they copy.
 
 Also checks .gui `font = "x"` against the bitmapfonts declared in interface/*.gfx
 (mod plus vanilla) — an unresolved font silently falls back to the default face.
+
+Also reports vanilla sprites, windows and elements that an MD file at a vanilla
+interface path drops, from vanilla_ui_paths.txt.
 """
 
 import glob
@@ -29,6 +32,7 @@ from shared_utils import (
     list_files,
     strip_comments,
     strip_inline_comment,
+    validation_config,
 )
 from validator_common import (
     BaseValidator,
@@ -191,6 +195,12 @@ _FONT_DEF = re.compile(r"\bbitmapfont\s*=\s*\{")
 _FONT_NAME = re.compile(r'\bname\s*=\s*"([^"]+)"')
 _FONT_REF = re.compile(r'\bfont\s*=\s*"([^"\[]+)"')
 
+_GUI_TYPES = re.compile(r"\bguiTypes\s*=\s*\{", re.IGNORECASE)
+_GUI_BLOCK = re.compile(r"\b\w+\s*=\s*\{")
+_GUI_NAME_OR_BRACE = re.compile(
+    r'[{}]|\bname\s*=\s*(?:"([^"]*)"|([^\s{}"]+))', re.IGNORECASE
+)
+
 # Localisation sprite reference: `£name` renders the sprite `GFX_name` (an
 # optional `|frame` suffix may follow). Party, idea and money icons are often
 # referenced this way and nowhere else, so skipping .yml mis-reports them as
@@ -205,6 +215,24 @@ _IDEA_PICTURE_REF = re.compile(r"^\s*picture\s*=\s*([A-Za-z0-9_.\-]+)", re.MULTI
 # GFX_decision_X, or GFX_decision_category_X on a category.
 _DECISION_ICON_REF = re.compile(
     r"^\s*(?:icon|key)\s*=\s*(?!GFX_)([A-Za-z0-9_.\-]+)", re.MULTILINE
+)
+_SCRIPT_ASSIGNMENT = re.compile(
+    r'#[^\n]*|"(?:\\.|[^"\\])*"|[{}]|'
+    r"(?<![\w@.\-])(?P<key>[\w.\-]+)\s*=(?!=)\s*"
+    r'(?P<value>\{|"(?:\\.|[^"\\])*"|[^\s{}"#=<>]+)'
+)
+_RENDER_FIELDS = frozenset(
+    {
+        "picture",
+        "icon",
+        "image",
+        "sprite",
+        "spriteType",
+        "quadTextureSprite",
+        "background",
+        "localization_key",
+        "portrait",
+    }
 )
 
 # Auto-generated flag sprites — never defined in .gfx, built by the engine.
@@ -267,6 +295,27 @@ def _load_vanilla_font_manifest() -> FrozenSet[str]:
             )
     except (OSError, UnicodeDecodeError):
         return frozenset()
+
+
+_VANILLA_UI_PATHS_MANIFEST = os.path.join(
+    os.path.dirname(__file__), "vanilla_ui_paths.txt"
+)
+
+
+def _load_vanilla_ui_paths() -> Dict[str, List[List[str]]]:
+    """Return vanilla interface path -> its manifest entries, split into fields."""
+    paths: Dict[str, List[List[str]]] = {}
+    entries: List[List[str]] = []
+    try:
+        with open(_VANILLA_UI_PATHS_MANIFEST, encoding="utf-8") as fh:
+            for line in fh:
+                if line.startswith("\t"):
+                    entries.append(line.split())
+                elif line.strip() and not line.startswith("#"):
+                    entries = paths.setdefault(line.strip(), [])
+    except (OSError, UnicodeDecodeError):
+        return {}
+    return paths
 
 
 _VANILLA_PREFIXES = (
@@ -820,6 +869,36 @@ def font_names_from_gfx_text(raw: str) -> Set[str]:
     return names
 
 
+def gui_windows_from_text(raw: str) -> Dict[str, Set[str]]:
+    """Return each top-level guiTypes window name -> every element name inside it.
+
+    Shared with refresh_vanilla_data.py so the manifest and mod files share one parse.
+    """
+    text = _strip_comments(raw)
+    windows: Dict[str, Set[str]] = {}
+    for gui_types in _GUI_TYPES.finditer(text):
+        body, _end = extract_block_from_text(text, gui_types.end() - 1)
+        pos = 0
+        while block := _GUI_BLOCK.search(body, pos):
+            inner, pos = extract_block_from_text(body, block.end() - 1)
+            if pos == -1:
+                break
+            own, depth, elements = None, 0, set()
+            for token in _GUI_NAME_OR_BRACE.finditer(inner):
+                mark = token.group(0)
+                if mark == "{":
+                    depth += 1
+                elif mark == "}":
+                    depth -= 1
+                elif depth or own is not None:
+                    elements.add(_quoted_or_bare(token))
+                else:
+                    own = _quoted_or_bare(token)
+            if own:
+                windows.setdefault(own, set()).update(elements)
+    return windows
+
+
 def sprite_names_from_gfx_text(raw: str) -> Set[str]:
     """Return the set of GFX sprite names defined in raw .gfx file content.
 
@@ -860,6 +939,21 @@ def _parse_gui_file(args: Tuple[str, str]) -> List[Tuple[str, str, int]]:
         filepath,
         raw,
         lambda: _sprite_refs(_strip_comments(raw), filepath, _GUI_REF),
+    )
+
+
+def _parse_gui_windows(args: Tuple[str, str]) -> Dict[str, Set[str]]:
+    """Return each top-level window in a .gui file -> its element names."""
+    filepath, mod_path = args
+    raw = _read_raw(filepath)
+    if raw is None:
+        return {}
+    return disk_cache.per_file_cached_by_content(
+        mod_path,
+        "gfx_ref.gui_windows",
+        filepath,
+        raw,
+        lambda: gui_windows_from_text(raw),
     )
 
 
@@ -979,7 +1073,56 @@ def _parse_sgui_file(args: Tuple[str, str]) -> List[Tuple[str, str, int]]:
     )
 
 
-def _parse_script_refs(args: Tuple[str, str]) -> List[str]:
+def _rendered_script_refs(raw: str, filepath: str) -> Set[str]:
+    """Return sprite values in render fields, not arbitrary script mentions."""
+    parts = filepath.split(os.sep)
+    decision_file = parts[:2] == ["common", "decisions"]
+    idea_file = parts[:2] == ["common", "ideas"]
+    category_file = parts[2:3] == ["categories"]
+    prefix = "GFX_decision_category_" if category_file else "GFX_decision_"
+    if "GFX_" not in raw and not (decision_file or idea_file):
+        return set()
+
+    refs: Set[str] = set()
+    if parts[:4] == ["gfx", "interface", "equipmentdesigner", "graphic_db"]:
+        refs.update(
+            value
+            for value, _line in _values_in_blocks(
+                raw,
+                _ICONS_BLOCK,
+                _BLOCK_TOKEN,
+                lambda value: bool(_GFX_TOKEN_REF.fullmatch(value)),
+            )
+        )
+    blocks: List[str] = []
+    for token in _SCRIPT_ASSIGNMENT.finditer(raw):
+        key, value = token.group("key", "value")
+        if value == "{" or token.group() == "{":
+            blocks.append(key or "")
+            continue
+        if token.group() == "}":
+            if blocks:
+                blocks.pop()
+            continue
+        if not key or not value:
+            continue
+        icon_key = decision_file and key == "key" and blocks[-1:] == ["icon"]
+        if key not in _RENDER_FIELDS and not icon_key:
+            continue
+        name = value.strip('"')
+        if _GFX_TOKEN_REF.fullmatch(name):
+            refs.add(name)
+        elif re.fullmatch(r"[A-Za-z0-9_.\-]+", name):
+            if key == "picture" and idea_file:
+                refs.add("GFX_idea_" + name)
+            elif (decision_file and key == "icon") or icon_key:
+                refs.add(prefix + name)
+    return refs
+
+
+def _parse_script_refs(
+    args: Tuple[str, str], *, rendered_only: bool = False
+) -> List[str]:
     """Return every GFX sprite a game-script .txt file references.
 
     Picks up literal `GFX_xxx` tokens (event pictures, focus/decision icons,
@@ -992,6 +1135,16 @@ def _parse_script_refs(args: Tuple[str, str]) -> List[str]:
     raw = _read_raw(filepath)
     if raw is None:
         return []
+
+    if rendered_only:
+        relative = os.path.relpath(filepath, mod_path)
+        return disk_cache.per_file_cached_by_content(
+            mod_path,
+            "gfx_ref.rendered_script",
+            filepath,
+            raw,
+            lambda: sorted(_rendered_script_refs(raw, relative)),
+        )
 
     def _compute() -> List[str]:
         text = _HASH_COMMENT.sub("", raw)
@@ -1008,6 +1161,10 @@ def _parse_script_refs(args: Tuple[str, str]) -> List[str]:
     return disk_cache.per_file_cached_by_content(
         mod_path, "gfx_ref.script", filepath, raw, _compute
     )
+
+
+def _parse_rendered_script_refs(args: Tuple[str, str]) -> List[str]:
+    return _parse_script_refs(args, rendered_only=True)
 
 
 def _parse_loc_refs(args: Tuple[str, str]) -> List[Tuple[str, str, int]]:
@@ -1071,6 +1228,29 @@ def _parse_sloc_file(args: Tuple[str, str]) -> List[Tuple[str, str, int]]:
         raw,
         lambda: _sprite_refs(strip_comments(raw), filepath, _SLOC_KEY_REF),
     )
+
+
+# Sprite name prefix -> texture folders its art must live in. An idea sprite on
+# focus or decision art renders at the wrong size and style.
+_SPRITE_TEXTURE_FOLDERS: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
+    ("gfx_idea_", ("gfx/interface/ideas/", "gfx/interface/officer_corp/")),
+    ("gfx_decision_", ("gfx/interface/decisions/", "gfx/texticons/")),
+)
+
+
+def sprite_texture_folder_mismatch(name: str, texture: str) -> Optional[str]:
+    """Return the expected folders when `texture` is outside them, else None."""
+    lower = name.lower()
+    path = texture.replace("\\", "/").lower()
+    # Ideas and the keyboard X sprite share the same glyph.
+    if (lower, path) == ("gfx_idea_x", "gfx/texticons/keys_and_clicks/x.dds"):
+        return None
+    for prefix, folders in _SPRITE_TEXTURE_FOLDERS:
+        if lower.startswith(prefix):
+            if path.startswith(folders):
+                return None
+            return " or ".join(folders)
+    return None
 
 
 class Validator(BaseValidator):
@@ -1170,8 +1350,8 @@ class Validator(BaseValidator):
         )
         return all_refs
 
-    def _collect_script_refs(self) -> Set[str]:
-        """Return every GFX sprite referenced from game script (events, common, history, gfx).
+    def _collect_script_refs(self, *, rendered_only: bool = False) -> Dict[str, str]:
+        """Return every GFX sprite referenced from game script -> the first file naming it.
 
         Feeds the unused-sprite check so sprites used as event pictures, focus or
         decision icons, MIO/agency logos, portraits, etc. are not mis-reported as
@@ -1187,9 +1367,17 @@ class Validator(BaseValidator):
         # should_skip_file ignores gfx/ wholesale, so _collect_files can't reach
         # the equipment-designer graphic_db there — and it names sprites literally.
         files.extend(list_files(os.path.join(self.mod_path, "gfx")))
-        refs = set(
-            self._pool_flat_map(_parse_script_refs, [(f, self.mod_path) for f in files])
-        )
+        refs: Dict[str, str] = {}
+        for filepath, names in zip(
+            files,
+            self._pool_map(
+                _parse_rendered_script_refs if rendered_only else _parse_script_refs,
+                [(f, self.mod_path) for f in files],
+            ),
+        ):
+            rel = os.path.relpath(filepath, self.mod_path)
+            for name in names:
+                refs.setdefault(name, rel)
         self.log(
             f"  Scanned {len(files)} script files; found {len(refs)} distinct GFX references"
         )
@@ -1500,6 +1688,31 @@ class Validator(BaseValidator):
             category="case-variant-sprite",
         )
 
+    def _check_sprite_texture_folders(self) -> None:
+        """Report idea and decision sprites whose texture sits in another art folder.
+
+        Under --staged, only definitions in staged files report.
+        """
+        self._log_section("Checking idea and decision sprite texture folders")
+        staged_rel = self._staged_rel()
+        findings = []
+        for name, filepath, texture, line in self._mod_defs:
+            rel = os.path.relpath(filepath, self.mod_path)
+            if staged_rel is not None and rel not in staged_rel:
+                continue
+            expected = sprite_texture_folder_mismatch(name, texture)
+            if expected:
+                findings.append(
+                    (f"{name} -> {texture} (expected {expected})", rel, line)
+                )
+        self._report(
+            findings,
+            ok_msg="Idea and decision sprites use matching art folders.",
+            fail_msg=f"Sprites on art from the wrong folder ({len(findings)} total):",
+            severity=Severity.WARNING,
+            category="sprite-texture-folder",
+        )
+
     def _check_undefined_fonts(self) -> None:
         """Report .gui `font = "x"` naming a bitmapfont nothing declares.
 
@@ -1620,6 +1833,115 @@ class Validator(BaseValidator):
             fail_msg="Undefined £sprite references in localisation:",
             severity=Severity.ERROR,
             category="undefined-loc-sprite",
+        )
+
+    def _check_dropped_vanilla_ui(
+        self, mod_defined: Set[str], ref_sites: Dict[str, str]
+    ) -> None:
+        """Report vanilla UI names that an MD file at a vanilla path drops.
+
+        The game loads one file per path, so vanilla's copy of an overridden path
+        defines nothing. A sprite no loaded file defines renders nothing where MD
+        uses it (ERROR). A sprite, window or element the game binary names is one
+        the engine looks up itself (WARNING). Findings sit on the override file.
+        Skipped under --staged: the refs and windows come from the whole repo.
+        """
+        self._log_section("Checking vanilla UI names dropped by interface overrides")
+        if self.staged_only:
+            self.log("  Skipping the override check in staged mode.")
+            return
+        manifest = _load_vanilla_ui_paths()
+        if not manifest:
+            self.log("  No vanilla_ui_paths.txt manifest — skipping the override check")
+            return
+        mod_files = self._collect_files(
+            ["interface/**/*.gfx", "interface/**/*.gui"], ignore_staged=True
+        )
+        mod_paths = {
+            os.path.relpath(f, self.mod_path).replace(os.sep, "/") for f in mod_files
+        }
+        overridden = sorted(p for p in manifest if p in mod_paths)
+        loaded = set(mod_defined)
+        for path, entries in manifest.items():
+            if path.endswith(".gfx") and path not in mod_paths:
+                loaded.update(entry[0] for entry in entries)
+
+        used, engine_sprites = [], []
+        for path in overridden:
+            if not path.endswith(".gfx"):
+                continue
+            for entry in manifest[path]:
+                name = entry[0]
+                if name in loaded:
+                    continue
+                loaded.add(name)
+                lost = (
+                    f"Sprite '{name}' is defined in no loaded file: this file"
+                    f" replaces vanilla's {path}, which defined it"
+                )
+                if name in ref_sites:
+                    used.append((f"{lost}, and {ref_sites[name]} uses it", path, 0))
+                elif len(entry) > 1:
+                    engine_sprites.append(
+                        (f"{lost}, and the game binary names it", path, 0)
+                    )
+
+        windows: Dict[str, Set[str]] = {}
+        gui_files = [f for f in mod_files if f.endswith(".gui")]
+        for parsed in self._pool_map(
+            _parse_gui_windows, [(f, self.mod_path) for f in gui_files]
+        ):
+            for window, elements in parsed.items():
+                windows.setdefault(window, set()).update(elements)
+        exempt = validation_config("validate_gfx_references", "dropped_gui_elements")
+        elements = []
+        for path in overridden:
+            if not path.endswith(".gui"):
+                continue
+            for entry in manifest[path]:
+                window = entry[0]
+                if " ".join(entry) in exempt:
+                    continue
+                if len(entry) == 1 and window not in windows:
+                    missing = f"Window '{window}' is missing"
+                elif (
+                    len(entry) > 1
+                    and window in windows
+                    and entry[1] not in windows[window]
+                ):
+                    missing = f"Window '{window}' has no element '{entry[1]}'"
+                else:
+                    continue
+                elements.append(
+                    (
+                        f"{missing}: this file replaces vanilla's {path},"
+                        " and the game binary names it",
+                        path,
+                        0,
+                    )
+                )
+
+        self.log(f"  {len(overridden)} MD interface files replace a vanilla path")
+        self._report(
+            used,
+            ok_msg="Every vanilla sprite MD uses is still defined.",
+            fail_msg="Vanilla sprites MD uses but an override drops:",
+            severity=Severity.ERROR,
+            category="dropped-vanilla-sprite",
+        )
+        self._report(
+            engine_sprites,
+            ok_msg="No override drops a sprite the game binary names.",
+            fail_msg="Engine-named vanilla sprites an override drops:",
+            severity=Severity.WARNING,
+            category="dropped-engine-sprite",
+        )
+        self._report(
+            elements,
+            ok_msg="No override drops a window or element the game binary names.",
+            fail_msg="Engine-named vanilla GUI windows and elements an override drops:",
+            severity=Severity.WARNING,
+            category="dropped-engine-gui-element",
         )
 
     def _check_unused_sprites(
@@ -1750,26 +2072,6 @@ class Validator(BaseValidator):
             category="unused-sprite",
         )
 
-    def _graphic_db_files(self) -> List[str]:
-        files = list_files(
-            os.path.join(
-                self.mod_path,
-                "gfx",
-                "interface",
-                "equipmentdesigner",
-                "graphic_db",
-            ),
-            recursive=False,
-        )
-        if not self.staged_only:
-            return files
-        # join() leaves an absolute staged path as it is.
-        staged = {
-            os.path.abspath(os.path.join(self.mod_path, f))
-            for f in self.staged_files or []
-        }
-        return [f for f in files if os.path.abspath(f) in staged]
-
     def _check_raw_icon_paths(self) -> None:
         self._log_section("Checking for raw texture paths in unit icons")
         variant_files = self._collect_files(
@@ -1784,7 +2086,7 @@ class Validator(BaseValidator):
             ),
             (
                 _parse_raw_graphic_db_icons,
-                self._graphic_db_files(),
+                self.graphic_db_files(),
                 "graphic_db icons entry",
                 "graphic_db icons blocks",
             ),
@@ -1812,6 +2114,7 @@ class Validator(BaseValidator):
         mod_defined_ci = casefold_index(mod_defined)
 
         self._check_duplicate_definitions()
+        self._check_sprite_texture_folders()
         self._check_undefined_fonts()
 
         gui_refs = self._collect_gui_refs(defined)
@@ -1859,15 +2162,28 @@ class Validator(BaseValidator):
         variant_files = self._collect_files(
             ["events/**/*.txt", "common/**/*.txt", "history/**/*.txt"]
         )
+        variant_refs = self._pool_flat_map(
+            _parse_variant_icon_sprites, [(f, self.mod_path) for f in variant_files]
+        )
         self._check_undefined_refs(
-            self._pool_flat_map(
-                _parse_variant_icon_sprites, [(f, self.mod_path) for f in variant_files]
-            ),
+            variant_refs,
             defined,
             source_label="create_equipment_variant icons",
             category="undefined-sprite",
             mod_defined_ci=mod_defined_ci,
         )
+
+        english_loc_refs = [r for r in loc_refs if os.sep + "english" + os.sep in r[1]]
+        ref_sites: Dict[str, str] = {}
+        for sprite, filepath, line in sorted(
+            gui_refs + sgui_refs + sloc_refs + english_loc_refs + variant_refs
+        ):
+            rel = os.path.relpath(filepath, self.mod_path)
+            ref_sites.setdefault(sprite, f"{rel}:{line}".replace(os.sep, "/"))
+        if not self.staged_only:
+            for sprite, rel in self._collect_script_refs(rendered_only=True).items():
+                ref_sites.setdefault(sprite, rel.replace(os.sep, "/"))
+        self._check_dropped_vanilla_ui(mod_defined, ref_sites)
 
         if not self.report_unused:
             self._log_section(
@@ -1879,7 +2195,7 @@ class Validator(BaseValidator):
         # A sprite is "used" if referenced anywhere — interface/ or game script.
         all_referenced: Set[str] = {r[0] for r in gui_refs + sgui_refs + sloc_refs}
         if not self.staged_only:
-            all_referenced |= self._collect_script_refs()
+            all_referenced.update(self._collect_script_refs())
             all_referenced |= {r[0] for r in loc_refs}
             all_referenced |= self._resolve_engine_refs(mod_defined)
         self._check_unused_sprites(mod_defined, all_referenced)

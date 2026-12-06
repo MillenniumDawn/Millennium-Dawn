@@ -125,7 +125,7 @@ def test_apply_rewrites_focus_log_token(tmp_path):
             "    id = TST_correct_focus\n"
             "    focus = {\n"
             "        id = TST_correct_focus\n"
-            '        log = "[GetDateText]: [Root.GetName]: Focus TST_wrong_focus"\n'
+            '        log = "[GetDateText]: [Root.GetTag]: Focus TST_wrong_focus"\n'
             "    }\n"
             "}\n"
         ),
@@ -139,6 +139,27 @@ def test_apply_rewrites_focus_log_token(tmp_path):
     assert "TST_wrong_focus" not in body
 
 
+def test_apply_rewrites_focus_log_name_to_tag(tmp_path):
+    from fix_log_ids import fix_file
+
+    root = _shared_tree(tmp_path)
+    focus = root / "common/national_focus/name.txt"
+    _write(
+        focus,
+        (
+            "focus = {\n"
+            "    id = TST_named\n"
+            '    log = "[GetDateText]: [This.GetName]: focus TST_named executed"\n'
+            "}\n"
+        ),
+    )
+
+    assert fix_file(str(focus)) == (str(focus), 1)
+    assert "[This.GetTag]: focus TST_named executed" in focus.read_text(
+        encoding="utf-8"
+    )
+
+
 def test_apply_dry_run_does_not_write(tmp_path):
     from fix_log_ids import fix_file_dry_run
 
@@ -149,7 +170,7 @@ def test_apply_dry_run_does_not_write(tmp_path):
         "    id = TST_dry_focus\n"
         "    focus = {\n"
         "        id = TST_dry_focus\n"
-        '        log = "[GetDateText]: [Root.GetName]: Focus TST_other"\n'
+        '        log = "[GetDateText]: [Root.GetTag]: Focus TST_other"\n'
         "    }\n"
         "}\n"
     )
@@ -173,7 +194,7 @@ def test_apply_returns_zero_when_no_mismatch(tmp_path):
             "    id = TST_clean\n"
             "    focus = {\n"
             "        id = TST_clean\n"
-            '        log = "[GetDateText]: [Root.GetName]: Focus TST_clean"\n'
+            '        log = "[GetDateText]: [Root.GetTag]: Focus TST_clean"\n'
             "    }\n"
             "}\n"
         ),
@@ -356,7 +377,7 @@ def test_cli_writes_fix_across_the_mod_root(tmp_path, monkeypatch):
             "    id = TST_log_id_fix\n"
             "    focus = {\n"
             "        id = TST_log_id_fix\n"
-            '        log = "[GetDateText]: [Root.GetName]: Focus TST_other_id"\n'
+            '        log = "[GetDateText]: [Root.GetTag]: Focus TST_other_id"\n'
             "    }\n"
             "}\n"
         ),
