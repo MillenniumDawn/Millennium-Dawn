@@ -145,7 +145,7 @@ _DEC_PICTURE_RE = re.compile(
     r"^[ \t]*picture\s*=\s*" + _SPRITE_VALUE + r"[ \t]*\r?$", re.MULTILINE
 )
 # The token naming a block, read backwards from its opening brace.
-_DEC_OWNER_RE = re.compile(r"([A-Za-z0-9_.]+)\s*=\s*$")
+_DEC_OWNER_RE = re.compile(r"([A-Za-z0-9_.-]+)\s*=\s*$")
 
 
 def _owner_spans(text: str, want_depth: int) -> List[Tuple[int, int, str]]:
@@ -3016,6 +3016,42 @@ class Validator(BaseValidator):
             category="unsupported-decision-allowed-flag",
         )
 
+    def validate_allowed_game_rule(self):
+        """Keep rule reads out of allowed unless the gate is player-only."""
+        self._log_section("Checking allowed blocks for game rules...")
+        rule = re.compile(r"\bhas_game_rule\s*=\s*\{")
+        readers = _matching_triggers(self._get_scripted_triggers(), rule)
+        results = []
+        for path in self._collect_files(["common/decisions/**/*.txt"]):
+            text = read_script(path)
+            if not rule.search(text) and not _called_triggers(text, readers):
+                continue
+            depth = 0 if _is_category_file(path) else 1
+            for start, end, name in _owner_spans(text, depth):
+                allowed = direct_child_block(text[start + 1 : end], "allowed")
+                if guard := first_flat_match(allowed, IS_AI_NO_RE):
+                    allowed = guard.string[: guard.start()]
+                if rule.search(allowed):
+                    reason = "reads has_game_rule"
+                elif called := _called_triggers(allowed, readers):
+                    reason = f"calls {called[0]}, which reads has_game_rule"
+                else:
+                    continue
+                results.append(
+                    (
+                        f"{name} - allowed {reason}; move the rule check to visible",
+                        os.path.relpath(path, self.mod_path),
+                        line_of(text, start),
+                    )
+                )
+
+        self._report(
+            results,
+            "✓ No game rules in AI-evaluated decision allowed blocks",
+            "Decision or category allowed blocks that read a game rule before excluding the AI:",
+            category="decision-allowed-game-rule",
+        )
+
     def validate_random_seed(self):
         """Flag repeatable decisions rolling randomness without an explicit ``fixed_random_seed``.
 
@@ -4878,6 +4914,7 @@ class Validator(BaseValidator):
         self.validate_from_without_targets()
         self.validate_without_allowed_check()
         self.validate_allowed_country_flag()
+        self.validate_allowed_game_rule()
         self.validate_static_visible_exclusions()
         self.validate_random_seed()
         self.validate_redundant_tag_checks()

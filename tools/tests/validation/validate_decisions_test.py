@@ -4409,6 +4409,56 @@ def test_static_visible_exclusions(tmp_path, body, flagged):
         assert {issue.severity for issue in validator._issues} == {V.Severity.WARNING}
 
 
+_GAME_RULE = "has_game_rule = { rule = example_rule option = yes }"
+
+
+@pytest.mark.parametrize("category", [False, True], ids=["decision", "category"])
+@pytest.mark.parametrize(
+    "gate, reason",
+    [
+        (f"allowed = {{ NOT = {{ {_GAME_RULE} }} }}", "reads has_game_rule"),
+        (
+            "allowed = { OR = { is_ai = no outer_gate = no } }",
+            "calls outer_gate, which reads has_game_rule",
+        ),
+        (
+            f"visible = {{ is_ai = no }} allowed = {{ {_GAME_RULE} }}",
+            "reads has_game_rule",
+        ),
+        (f"allowed = {{ {_GAME_RULE} is_ai = no }}", "reads has_game_rule"),
+        (f"allowed = {{ is_ai = no {_GAME_RULE} }}", None),
+        ("allowed = { is_ai = no outer_gate = yes }", None),
+        (f"visible = {{ {_GAME_RULE} }} available = {{ outer_gate = yes }}", None),
+        ('allowed = { has_dlc = "outer_gate = yes" } # outer_gate = yes\n', None),
+    ],
+)
+def test_allowed_game_rule(tmp_path, category, gate, reason):
+    folder = "common/decisions/categories" if category else "common/decisions"
+    path = f"{folder}/Example.txt"
+    owner = f"example-entry = {{ {gate} }}\n"
+    content = owner if category else f"example_category = {{\n\t{owner}}}\n"
+    validator = _mod(
+        tmp_path,
+        {
+            path: content,
+            "common/scripted_triggers/Example.txt": "outer_gate = { inner_gate = no }\n"
+            f"inner_gate = {{ {_GAME_RULE} }}\n",
+        },
+    )
+
+    validator.validate_allowed_game_rule()
+
+    expected = [
+        (
+            "decision-allowed-game-rule",
+            f"example-entry - allowed {reason}; move the rule check to visible",
+            path,
+            1 if category else 2,
+        )
+    ]
+    assert issue_rows(validator) == (expected if reason else [])
+
+
 @pytest.mark.parametrize(
     "visible, available, trigger",
     [
