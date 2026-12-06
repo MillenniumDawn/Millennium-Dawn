@@ -2078,7 +2078,11 @@ unban_party_scripted_call = {
 	}
 }
 
-# Leaves slots in ban_except_array unbanned. Tallies pp_cost (10 per newly banned slot) for the caller to spend. No partyall_banned flag.
+# Effect: ban_all_parties_except_array
+# Purpose: Lifts bans on the listed parties and bans all others without setting partyall_banned.
+# Output: Adds 10 to pp_cost per newly banned party.
+# Parameters:
+# - ban_except_array (optional): allowed party slots (0-23), cleared after use. With no exceptions, all parties are banned.
 ban_all_parties_except_array = {
 	hidden_effect = {
 		for_loop_effect = {
@@ -2086,12 +2090,13 @@ ban_all_parties_except_array = {
 			end = 24
 			value = ban_i
 			if = {
-				limit = { NOT = { is_in_array = { ban_except_array = ban_i } } }
-				if = {
-					limit = { NOT = { check_variable = { party_banned_array^ban_i = 1 } } }
-					add_to_temp_variable = { pp_cost = 10 }
-					set_variable = { party_banned_array^ban_i = 1 }
-				}
+				limit = { is_in_array = { ban_except_array = ban_i } }
+				set_variable = { party_banned_array^ban_i = 0 }
+			}
+			else_if = {
+				limit = { NOT = { check_variable = { party_banned_array^ban_i = 1 } } }
+				add_to_temp_variable = { pp_cost = 10 }
+				set_variable = { party_banned_array^ban_i = 1 }
 			}
 		}
 		clear_temp_array = ban_except_array
