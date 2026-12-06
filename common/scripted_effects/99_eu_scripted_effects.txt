@@ -1789,6 +1789,12 @@ election_EU_Parliament = {
 
 	set_variable = { var = global.MEP_Majority value = { value = global.MEP_Total multiply = 0.5 add = 1 } }
 
+	for_each_scope_loop = {
+		array = global.EU_potential
+		limit = { has_country_flag = eu_party_detail_open }
+		EU_select_party_members = yes
+	}
+
 	update_eu_dirty_variable = yes
 }
 election_EU_Parliament_in_member_state = {
@@ -1840,11 +1846,11 @@ election_EU_Parliament_in_member_state = {
 }
 
 # Rebuilds the member list shown in the EU Parliament party-detail panel.
-# Runs after global.EU_selected_party is set by a party-row button click; the
-# resulting global.EU_MEP_members_current array feeds the eu_party_members_list gridbox.
+# Runs after EU_selected_party is set by a party-row button click; the
+# viewer's EU_MEP_members_current array feeds the eu_party_members_list gridbox.
 EU_select_party_members = {
-	clear_array = global.EU_MEP_members_current
-	set_temp_variable = { sel_party = global.EU_selected_party }
+	clear_array = EU_MEP_members_current
+	set_temp_variable = { sel_party = EU_selected_party }
 	for_each_scope_loop = {
 		array = global.EU_member
 		if = {
@@ -1856,7 +1862,7 @@ EU_select_party_members = {
 				}
 			}
 			set_variable = { THIS.MEP_party_selected_display = THIS.MEP_party_array^sel_party }
-			add_to_array = { global.EU_MEP_members_current = THIS }
+			add_to_array = { ROOT.EU_MEP_members_current = THIS }
 		}
 	}
 }
