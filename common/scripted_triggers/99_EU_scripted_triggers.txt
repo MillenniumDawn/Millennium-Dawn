@@ -875,6 +875,35 @@ EU_can_vote_in_council = {
 	NOT = { has_idea = EUU_voting_rights_suspended }
 }
 
+EU_council_law_proposal_available = {
+	has_idea = EU_member
+	NOT = { has_global_flag = delay_next_council_vote }
+	NOT = { has_country_flag = delay_player_next_council_vote }
+	ROOT = {
+		OR = {
+			has_political_power > 500
+			has_idea = EU_commission_office_idea
+			has_idea = EU_council_office_idea
+			has_idea = EU_parliament_office_idea
+			EU_influence_on_all_other_members_3_percent = yes
+		}
+	}
+	OR = {
+		AND = {
+			NOT = { check_variable = { global.eu_commission = EUU.id } }
+			var:global.eu_commission = { has_idea = EU_commission_office_idea }
+		}
+		check_variable = { global.EU_member^num < 2 }
+	}
+	check_variable = { global.current_active_vote_disp = 0 }
+	EU_external_chi_influence_15 = no
+	OR = {
+		EU_external_sov_influence_15 = no
+		SOV = { has_idea = EU_member }
+	}
+	NOT = { check_variable = { var = THIS.europeanism value = 0.6 compare = less_than_or_equals } }
+}
+
 EU_european_union_euro_fiscal_trigger = {
 	OR = {
 		AND = {
@@ -1316,6 +1345,82 @@ focus_EU107_accepted = {
 		is_in_array = { array = global.EU_passed_votes value = 107 }
 	}
 }
+EU_historical_accession_common_available = {
+	EU_can_vote_in_council = yes
+	NOT = { has_global_flag = EU_candidates_vote }
+	check_variable = { global.EU_candidates_selected_count = 0 }
+	check_variable = { global.current_active_vote_disp = 0 }
+	if = {
+		limit = { has_global_flag = delay_next_council_vote }
+		custom_trigger_tooltip = {
+			tooltip = con_vote_wait
+			NOT = { has_global_flag = delay_next_council_vote }
+			NOT = { has_country_flag = delay_player_next_council_vote }
+		}
+	}
+	else = {
+		custom_trigger_tooltip = {
+			tooltip = con_vote_wait_no_flag
+			NOT = { has_global_flag = delay_next_council_vote }
+			NOT = { has_country_flag = delay_player_next_council_vote }
+		}
+	}
+	custom_trigger_tooltip = {
+		tooltip = eu_commission_office_taken
+		OR = {
+			AND = {
+				NOT = { check_variable = { global.eu_commission = EUU.id } }
+				var:global.eu_commission = { has_idea = EU_commission_office_idea }
+			}
+			check_variable = { global.EU_member^num < 2 }
+		}
+	}
+	custom_trigger_tooltip = {
+		tooltip = no_council_vote_tt
+		check_variable = { global.current_active_vote_disp = 0 }
+	}
+	custom_trigger_tooltip = {
+		tooltip = EU_no_external_chi_influence_15_tt
+		EU_external_chi_influence_15 = no
+	}
+	custom_trigger_tooltip = {
+		tooltip = EU_no_external_sov_influence_15_tt
+		OR = {
+			EU_external_sov_influence_15 = no
+			SOV = { has_idea = EU_member }
+		}
+	}
+	custom_trigger_tooltip = {
+		tooltip = no_high_sceptics_tt
+		NOT = { check_variable = { var = THIS.europeanism value = 0.6 compare = less_than_or_equals } }
+	}
+}
+EU_historical_accession_2004_available = {
+	EU_historical_accession_common_available = yes
+	focus_EU601_accepted = no
+	has_political_power > 1000
+	any_of_scopes = {
+		array = global.EU_historical_potential_members
+		OR = { tag = CYP tag = CZE tag = EST tag = HUN tag = LAT tag = LIT tag = MLT tag = POL tag = SLO tag = SLV }
+		EU_historical_candidate_available = yes
+	}
+}
+EU_historical_accession_2008_available = {
+	EU_historical_accession_common_available = yes
+	focus_EU602_accepted = no
+	has_political_power > 200
+	OR = {
+		BUL = { EU_historical_candidate_available = yes }
+		ROM = { EU_historical_candidate_available = yes }
+	}
+}
+EU_historical_accession_2013_available = {
+	EU_historical_accession_common_available = yes
+	focus_EU603_accepted = no
+	has_political_power > 100
+	CRO = { EU_historical_candidate_available = yes }
+}
+
 EU_historical_candidate_available = {
 	exists = yes
 	is_in_array = { global.EU_historical_potential_members = THIS }

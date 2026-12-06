@@ -325,6 +325,238 @@ EU_queue_historical_candidate = {
 	}
 }
 
+EU_start_historical_enlargement_2004 = {
+	CYP = { EU_queue_historical_candidate = yes }
+	CZE = { EU_queue_historical_candidate = yes }
+	EST = { EU_queue_historical_candidate = yes }
+	HUN = { EU_queue_historical_candidate = yes }
+	LAT = { EU_queue_historical_candidate = yes }
+	LIT = { EU_queue_historical_candidate = yes }
+	MLT = { EU_queue_historical_candidate = yes }
+	POL = { EU_queue_historical_candidate = yes }
+	SLO = { EU_queue_historical_candidate = yes }
+	SLV = { EU_queue_historical_candidate = yes }
+	if = {
+		limit = { check_variable = { global.EU_enlargement_query^num > 0 } }
+		add_political_power = -1000
+		set_temp_variable = { focus_index = 601 }
+		EU_start_enlargement_vote = yes
+	}
+}
+EU_start_historical_enlargement_2008 = {
+	BUL = { EU_queue_historical_candidate = yes }
+	ROM = { EU_queue_historical_candidate = yes }
+	if = {
+		limit = { check_variable = { global.EU_enlargement_query^num > 0 } }
+		add_political_power = -200
+		set_temp_variable = { focus_index = 602 }
+		EU_start_enlargement_vote = yes
+	}
+}
+EU_start_historical_enlargement_2013 = {
+	CRO = { EU_queue_historical_candidate = yes }
+	if = {
+		limit = { check_variable = { global.EU_enlargement_query^num > 0 } }
+		add_political_power = -100
+		set_temp_variable = { focus_index = 603 }
+		EU_start_enlargement_vote = yes
+	}
+}
+
+EU_ai_historical_enlargement_pulse = {
+	if = {
+		limit = {
+			is_ai = yes
+			is_historical_focus_on = yes
+			NOT = { has_global_flag = delay_next_council_vote_ai }
+		}
+		if = {
+			limit = {
+				date > 2004.1.1
+				EU_historical_accession_2004_available = yes
+			}
+			EU_start_historical_enlargement_2004 = yes
+		}
+		else_if = {
+			limit = {
+				date > 2007.1.1
+				EU_historical_accession_2008_available = yes
+			}
+			EU_start_historical_enlargement_2008 = yes
+		}
+		else_if = {
+			limit = {
+				date > 2013.1.1
+				EU_historical_accession_2013_available = yes
+			}
+			EU_start_historical_enlargement_2013 = yes
+		}
+	}
+}
+
+EU_ai_council_law_proposal_pulse = {
+	if = {
+		limit = {
+			is_ai = yes
+			EU_council_law_proposal_available = yes
+			NOT = { has_global_flag = delay_next_council_vote_ai }
+		}
+		set_temp_variable = { EU_AI_law_weight_total = 0 }
+		set_temp_variable = { EU_AI_selected_law = 0 }
+		for_each_loop = {
+			array = global.EU_council_votes
+			value = v
+			set_temp_variable = { EU_AI_law_weight = 1 }
+			if = {
+				limit = {
+					NOT = { check_variable = { v = 111 } }
+					check_variable = { THIS.europeanism < 0.50 }
+				}
+				add_to_temp_variable = { EU_AI_law_weight = -100 }
+			}
+			if = {
+				limit = {
+					NOT = { check_variable = { v = 111 } }
+					check_variable = { THIS.europeanism < 0.75 }
+				}
+				add_to_temp_variable = { EU_AI_law_weight = -50 }
+			}
+			if = {
+				limit = {
+					NOT = { check_variable = { v = 111 } }
+					check_variable = { THIS.europeanism < 0.85 }
+				}
+				add_to_temp_variable = { EU_AI_law_weight = -10 }
+			}
+			if = {
+				limit = {
+					check_variable = { v = 111 }
+					check_variable = { var = global.var_europeanism value = 0.75 compare = greater_than_or_equals }
+				}
+				add_to_temp_variable = { EU_AI_law_weight = 25 }
+			}
+			if = {
+				limit = { check_variable = { v = 111 } threat > 0.50 }
+				add_to_temp_variable = { EU_AI_law_weight = 10 }
+			}
+			if = {
+				limit = {
+					has_global_flag = USA_great_financial_crisis
+					OR = {
+						check_variable = { v = 203 }
+						check_variable = { v = 204 }
+						check_variable = { v = 205 }
+					}
+				}
+				multiply_temp_variable = { EU_AI_law_weight = 3 }
+			}
+			if = {
+				limit = { check_variable = { v = 111 } }
+				if = {
+					limit = {
+						OR = {
+							EU_usoe_retry_available = no
+							is_in_array = { global.EU_passed_votes = 112 }
+							has_global_flag = european_federation
+						}
+					}
+					set_temp_variable = { EU_AI_law_weight = 0 }
+				}
+			}
+			if = {
+				limit = {
+					check_variable = { v = 112 }
+					is_in_array = { global.EU_passed_votes = 111 }
+				}
+				set_temp_variable = { EU_AI_law_weight = 0 }
+			}
+			if = {
+				limit = {
+					OR = {
+						check_variable = { v = 110 }
+						check_variable = { v = 111 }
+						check_variable = { v = 112 }
+					}
+					has_game_rule = { rule = rule_enable_ai_european_union_end_game_paths option = no }
+				}
+				set_temp_variable = { EU_AI_law_weight = 0 }
+			}
+			if = {
+				limit = {
+					NOT = { check_variable = { global.EUU_recently_failed_vote = -1 } }
+					check_variable = { global.EUU_recently_failed_vote = v }
+				}
+				set_temp_variable = { EU_AI_law_weight = 0 }
+			}
+			if = {
+				limit = { has_global_flag = delay_next_council_vote_ai }
+				set_temp_variable = { EU_AI_law_weight = 0 }
+			}
+			if = {
+				limit = {
+					check_variable = { EU_AI_law_weight > 0 }
+				}
+				add_to_temp_variable = {
+					EU_AI_law_weight_total = EU_AI_law_weight
+				}
+				set_temp_variable_to_random = {
+					var = EU_AI_law_roll
+					min = 1
+					max = EU_AI_law_weight_total
+					integer = yes
+				}
+				if = {
+					limit = { check_variable = { var = EU_AI_law_roll value = EU_AI_law_weight compare = less_than_or_equals } }
+					set_temp_variable = { EU_AI_selected_law = v }
+				}
+			}
+		}
+		if = {
+			limit = { check_variable = { EU_AI_selected_law > 0 } }
+			EU_start_council_law_vote = yes
+		}
+	}
+}
+
+EU_start_council_law_vote = {
+	log = "[GetDateText]: [ROOT.GetTag]: Enacted an EU Wide Vote with the id of [?EU_AI_selected_law]."
+	set_variable = { global.current_active_vote_disp = EU_AI_selected_law }
+	set_variable = { global.EUXXX_council_agenda = global.current_active_vote_disp }
+	clear_array = global.EU_active_vote_supporters
+	clear_array = global.EU_active_vote_rejecters
+	set_variable = { global.EU_council_proposer = ROOT.id }
+	ROOT = {
+		if = {
+			limit = {
+				NOT = { has_idea = EU_commission_office_idea }
+				NOT = { has_idea = EU_council_office_idea }
+				NOT = { has_idea = EU_parliament_office_idea }
+				NOT = { EU_influence_on_all_other_members_3_percent = yes }
+			}
+			add_political_power = -500
+		}
+	}
+	hidden_effect = {
+		for_each_scope_loop = {
+			array = global.EU_member
+			if = { limit = { is_ai = no }
+				if = { limit = { check_variable = { global.EUXXX_council_agenda = 111 } }
+					country_event = EUvote.5
+				}
+				else = { country_event = EUvote.2 }
+				md_check_eu_council_vote_alert = yes
+			}
+			activate_mission = EU_voting_mission_focus_EUXXX_QMV_result
+		}
+		for_each_scope_loop = {
+			array = global.EU_member
+			EU_cast_missing_ai_council_vote = yes
+		}
+	}
+	EU_show_display_effects_for_law = yes
+	update_eu_dirty_variable = yes
+}
+
 # focus_index: Council agenda ID (600–603). The caller prepares the candidate array.
 EU_start_enlargement_vote = {
 	hidden_effect = {
