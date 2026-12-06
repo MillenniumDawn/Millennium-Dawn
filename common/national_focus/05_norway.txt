@@ -5220,7 +5220,7 @@ focus_tree = {
 
 		prerequisite = { focus = NRY_modernization_of_the_welfare_state }
 
-		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_EXPENDITURE }
 
 		available = {
 			western_social_democrats_are_in_power = yes
@@ -5242,12 +5242,7 @@ focus_tree = {
 						is_owned_and_controlled_by = NRY
 					}
 				}
-				32 = {
-					add_building_construction = {
-						type = offices
-						level = 1
-					}
-				}
+				32 = { one_state_office_construction = yes }
 				newline = yes
 			}
 			if = {
@@ -5256,16 +5251,8 @@ focus_tree = {
 						is_owned_and_controlled_by = NRY
 					}
 				}
-				30 = {
-					add_building_construction = {
-						type = offices
-						level = 1
-					}
-				}
-				newline = yes
+				30 = { one_state_office_construction = yes }
 			}
-			set_temp_variable = { treasury_change = -19.50 }
-			modify_treasury_effect = yes
 		}
 
 		ai_will_do = {
@@ -5295,7 +5282,7 @@ focus_tree = {
 
 		prerequisite = { focus = NRY_modernization_of_the_welfare_state }
 
-		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_EXPENDITURE }
+		search_filters = { FOCUS_FILTER_ENVIRONMENT FOCUS_FILTER_EXPENDITURE }
 
 		available = {
 			western_social_democrats_are_in_power = yes
@@ -5304,24 +5291,21 @@ focus_tree = {
 			}
 		}
 
-		bypass = { NOT = { 542 = { is_owned_and_controlled_by = NRY } } }
+		bypass = {
+			OR = {
+				has_idea = full_environmental_protections
+				NOT = { 542 = { is_owned_and_controlled_by = NRY } }
+			}
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus NRY_forest_conservation_plans"
-			set_temp_variable = { party_popularity_increase = 0.02 }
-			set_temp_variable = { temp_outlook_increase = 0.015 }
-			change_relative_party_popularity = yes
-			newline = yes
-			add_stability = 0.01
-			newline = yes
-			add_resource = {
-				type = rubber
-				amount = 7
-				state = 542
+			small_expenditure = yes
+			if = {
+				limit = { NOT = { has_idea = full_environmental_protections } }
+				increase_mining_policy = yes
 			}
-			newline = yes
-			set_temp_variable = { treasury_change = -9.58 }
-			modify_treasury_effect = yes
+			add_stability = 0.01
 		}
 
 		ai_will_do = {
@@ -5347,21 +5331,22 @@ focus_tree = {
 
 		prerequisite = { focus = NRY_forest_conservation_plans }
 
-		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_EXPENDITURE }
+		search_filters = { FOCUS_FILTER_RENEWABLE_ENERGY_INFRASTRUCTURE FOCUS_FILTER_EXPENDITURE }
 
 		available = { western_social_democrats_are_in_power = yes }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus NRY_solar_investments"
-			every_owned_state = {
-				add_building_construction = {
-					type = renewable_energy_infra
-					level = 2
-				}
+			add_tech_bonus = {
+				name = NRY_solar_investments
+				bonus = 0.25
+				uses = 1
+				category = CAT_renewable_energy
 			}
-			newline = yes
-			set_temp_variable = { treasury_change = -68.00 }
-			modify_treasury_effect = yes
+			if = {
+				limit = { any_controlled_state = { renewable_energy_infra_random_build_loc = yes } }
+				one_random_renewable_energy_infra = yes
+			}
 		}
 
 		ai_will_do = {
@@ -5806,10 +5791,6 @@ focus_tree = {
 			log = "[GetDateText]: [Root.GetTag]: Focus NRY_full_employment"
 			add_ideas = NRY_full_employment_idea
 			newline = yes
-			set_temp_variable = { party_popularity_increase = 0.025 }
-			set_temp_variable = { temp_outlook_increase = 0.015 }
-			change_relative_party_popularity = yes
-			newline = yes
 			set_temp_variable = { temp_opinion = 5 }
 			change_labour_unions_opinion = yes
 		}
@@ -5840,12 +5821,6 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus NRY_universal_kindergartens"
 			add_ideas = NRY_universal_kindergartens_idea
-			newline = yes
-			set_temp_variable = { party_popularity_increase = 0.02 }
-			set_temp_variable = { temp_outlook_increase = 0.015 }
-			change_relative_party_popularity = yes
-			newline = yes
-			add_stability = 0.01
 		}
 
 		ai_will_do = {
@@ -5873,13 +5848,11 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus NRY_healthcare_guarantee"
-			increase_healthcare_budget = yes
-			newline = yes
-			set_temp_variable = { party_popularity_increase = 0.02 }
-			set_temp_variable = { temp_outlook_increase = 0.015 }
-			change_relative_party_popularity = yes
-			newline = yes
-			add_stability = 0.01
+			if = {
+				limit = { NOT = { has_idea = health_06 } }
+				increase_healthcare_budget = yes
+			}
+			grant_reform_mandate = yes
 		}
 
 		ai_will_do = {
@@ -6450,12 +6423,6 @@ focus_tree = {
 			medium_expenditure = yes
 			newline = yes
 			add_ideas = NRY_child_benefit_idea
-			newline = yes
-			set_temp_variable = { party_popularity_increase = 0.02 }
-			set_temp_variable = { temp_outlook_increase = 0.015 }
-			change_relative_party_popularity = yes
-			newline = yes
-			add_stability = 0.01
 		}
 
 		ai_will_do = {
@@ -6484,12 +6451,6 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus NRY_cash_for_care"
 			add_ideas = NRY_cash_for_care_idea
-			newline = yes
-			set_temp_variable = { party_popularity_increase = 0.02 }
-			set_temp_variable = { temp_outlook_increase = 0.015 }
-			change_relative_party_popularity = yes
-			newline = yes
-			add_stability = 0.01
 		}
 
 		ai_will_do = {
