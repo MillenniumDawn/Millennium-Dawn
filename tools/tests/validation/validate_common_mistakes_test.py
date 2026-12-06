@@ -34,6 +34,56 @@ def test_mistake_is_reported_with_relative_path_and_line(tmp_path):
     assert validator.errors_found == 1
 
 
+@pytest.mark.parametrize(
+    "path, script, expected_lines",
+    [
+        (
+            "events/character.txt",
+            "country_event = { immediate = { recruit_character = TST_leader } }\n",
+            [1],
+        ),
+        (
+            "common/scripted_effects/history/character.txt",
+            "test_effect = {\n\trecruit_character # comment\n"
+            "\t= TST_leader\n\trecruit_character = TST_other\n}\n",
+            [2, 4],
+        ),
+        (
+            "history/countries/character.txt",
+            "2000.1.1 = { recruit_character = TST_leader }\n",
+            [],
+        ),
+        (
+            "events/mentions.txt",
+            'test_effect = { log = "recruit_character = TST_leader"\n'
+            "\t# recruit_character = TST_leader\n"
+            "\tmy_recruit_character = yes\n"
+            "\tset_country_flag = recruit_character\n}\n",
+            [],
+        ),
+    ],
+)
+def test_recruit_character_is_history_only(tmp_path, path, script, expected_lines):
+    mod = tmp_path / "history" / "mod"
+    _write(mod, path, script)
+
+    validator = _validator(mod)
+    validator.run_validations()
+
+    assert [
+        (i.category, i.severity, i.file, i.line, i.message) for i in validator._issues
+    ] == [
+        (
+            "common-mistakes",
+            "error",
+            path,
+            line,
+            "recruit_character is only allowed in history/ files",
+        )
+        for line in expected_lines
+    ]
+
+
 def test_shadowed_branch_is_its_own_error_category(tmp_path):
     _write(
         tmp_path,
@@ -120,7 +170,7 @@ def test_cached_findings_follow_flags_set_in_other_files(tmp_path, monkeypatch):
     monkeypatch.setattr(
         common_mistakes,
         "check_file",
-        lambda path: checked.append(path) or real_check(path),
+        lambda path, **kwargs: checked.append(path) or real_check(path, **kwargs),
     )
     _write(
         tmp_path,

@@ -99,7 +99,7 @@ The War on Terror is primarily a USA-focused system that activates around the ev
 
 - **Intelligence Spending**: The USA can increase intelligence spending to detect terrorist threats (costs treasury funds and political power).
 - **Afghanistan Storyline**: After 9/11, the USA can demand extradition of Bin Laden, leading to potential military intervention.
-- **Counter-Terrorism Operations**: Various decisions for conducting counter-terrorism operations globally.
+- **Counter-Terror Operations**: The [Counter-Terrorism guide](/player-tutorials/counter-terrorism/) explains how to track an organization, adjust domestic spending, and work with a foreign partner.
 
 Other nations can participate through their own focus trees and decisions related to terrorism and security.
 
