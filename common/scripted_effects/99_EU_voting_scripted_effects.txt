@@ -3,21 +3,27 @@
 
 # Utils for the common sections
 EU_update_AI_general_voting_modifiers = {
-	### modifiers for influence of ROOT on all other EU members
-	if = { limit = { influence_higher_5 = yes }
-		add_to_temp_variable = { var = EU_AI_focus_modifier_yes_vote value = 5 }
-	}
-	if = { limit = { influence_higher_10 = yes }
-		add_to_temp_variable = { var = EU_AI_focus_modifier_yes_vote value = 5 }
-	}
-	if = { limit = { influence_higher_20 = yes }
-		add_to_temp_variable = { var = EU_AI_focus_modifier_yes_vote value = 10 }
-	}
-	if = { limit = { influence_higher_30 = yes }
-		add_to_temp_variable = { var = EU_AI_focus_modifier_yes_vote value = 10 }
-	}
-	if = { limit = { influence_higher_50 = yes }
-		add_to_temp_variable = { var = EU_AI_focus_modifier_yes_vote value = 15 }
+	# ROOT can be the country restoring voting rights rather than the country that proposed the law.
+	for_each_loop = {
+		array = influence_array
+		value = influencer
+		index = slot
+		if = {
+			limit = { check_variable = { influencer = global.EU_council_proposer } }
+			add_to_temp_variable = {
+				EU_AI_focus_modifier_yes_vote = {
+					value = 0
+					add = { value = influence_array_val^slot greater_than_or_equals = 5 multiply = 5 }
+					add = { value = influence_array_val^slot greater_than_or_equals = 10 multiply = 5 }
+					add = { value = influence_array_val^slot greater_than_or_equals = 20 multiply = 10 }
+					add = { value = influence_array_val^slot greater_than_or_equals = 30 multiply = 10 }
+				}
+			}
+			if = {
+				limit = { check_variable = { slot = 0 } check_variable = { influence_array_val^0 > 49.999 } }
+				add_to_temp_variable = { EU_AI_focus_modifier_yes_vote = 15 }
+			}
+		}
 	}
 	# Modifiers for Europeanism
 	# The intent is that strongly pro-European members are more likely to support the EU; support scales down as europeanism falls
@@ -54,7 +60,7 @@ EU_update_AI_general_voting_modifiers = {
 	}
 
 	# AI Difficulty check
-	if = { limit = { has_global_flag = EUU_player_proposed_law }
+	if = { limit = { var:global.EU_council_proposer = { is_ai = no } }
 		if = { limit = { difficulty > 1 }
 			add_to_temp_variable = { var = EU_AI_focus_modifier_yes_vote value = -10 }
 		}
@@ -96,7 +102,7 @@ EU_update_AI_general_voting_modifiers = {
 		}
 	}
 	if = { limit = { is_debug = yes }
-		log = "[GetDateText]: [THIS.GetName]: AI Voting Weight on EU Law Index: [?v], AI Weight: [?EU_AI_focus_modifier_yes_vote]"
+		log = "[GetDateText]: [THIS.GetName]: AI Voting Weight on EU Law Index: [?focus_index], AI Weight: [?EU_AI_focus_modifier_yes_vote]"
 	}
 }
 
@@ -211,6 +217,14 @@ EU_init_focus_vote_weights = {
 	set_variable = { global.EU_vote_w1^108 = -25 } set_variable = { global.EU_vote_w2^108 = 25 } set_variable = { global.EU_vote_w3^108 = 25 } set_variable = { global.EU_vote_w4^108 = 25 } set_variable = { global.EU_vote_w5^108 = 25 } set_variable = { global.EU_vote_w6^108 = -25 } set_variable = { global.EU_vote_hist^108 = 0 }
 }
 
+EU_cast_missing_ai_council_vote = {
+	if = {
+		limit = { is_ai = yes md_can_cast_eu_council_vote = yes }
+		set_temp_variable = { focus_index = global.current_active_vote_disp }
+		EU_update_AI_focus_voting_modifier = yes
+	}
+}
+
 EU_update_AI_focus_voting_modifier = {
 	# focus_index (numeric agenda id) set by caller; weights from EU_init_focus_vote_weights.
 	set_temp_variable = { EU_AI_focus_modifier_yes_vote = 0 }
@@ -225,6 +239,18 @@ EU_update_AI_focus_voting_modifier = {
 	if = {
 		limit = { is_historical_focus_on = yes }
 		add_to_temp_variable = { EU_AI_focus_modifier_yes_vote = global.EU_vote_hist^focus_index }
+	}
+
+	if = {
+		limit = { check_variable = { focus_index = 111 } }
+		if = {
+			limit = { check_variable = { europeanism < 0.75 } }
+			add_to_temp_variable = { EU_AI_focus_modifier_yes_vote = -25 }
+		}
+		if = {
+			limit = { threat > 0.50 }
+			add_to_temp_variable = { EU_AI_focus_modifier_yes_vote = 15 }
+		}
 	}
 
 	# EU202: low-stability bonus
@@ -308,10 +334,7 @@ EU_start_enlargement_vote = {
 		set_global_flag = EU_candidates_vote
 		clear_array = global.EU_active_vote_supporters
 		clear_array = global.EU_active_vote_rejecters
-		if = {
-			limit = { is_ai = no }
-			set_global_flag = EUU_player_proposed_law
-		}
+		set_variable = { global.EU_council_proposer = THIS.id }
 		for_each_scope_loop = {
 			array = global.EU_member
 			if = {
@@ -322,13 +345,9 @@ EU_start_enlargement_vote = {
 					country_event = EUvote.2
 					md_check_eu_council_vote_alert = yes
 				}
-				else_if = {
-					limit = { EU_can_vote_in_council = yes }
-					EU_update_AI_focus_voting_modifier = yes
-				}
+				else = { EU_cast_missing_ai_council_vote = yes }
 			}
 		}
-		clr_global_flag = EUU_player_proposed_law
 		EU_refresh_open_enlargement_lists = yes
 		update_eu_dirty_variable = yes
 	}
@@ -336,10 +355,28 @@ EU_start_enlargement_vote = {
 
 # Dispatches the council QMV outcome to the agenda-specific focus_EU<n>_QMV_result handler.
 apply_EU_QMV_result = {
-	# EU111 is handled separately until the USoE majority fix lands.
 	if = {
-		limit = { check_variable = { global.EUXXX_council_agenda = 111 } }
-		focus_EU111_QMV_result = yes
+		limit = { check_variable = { global.current_active_vote_disp = 111 } }
+		set_temp_variable = { usoe_vote_margin = 0 }
+		every_country = {
+			limit = { EU_can_vote_in_council = yes }
+			if = {
+				limit = { is_in_array = { global.EU_active_vote_supporters = THIS } }
+				add_to_temp_variable = { usoe_vote_margin = 1 }
+			}
+			else = { subtract_from_temp_variable = { usoe_vote_margin = 1 } }
+		}
+		if = {
+			limit = { check_variable = { usoe_vote_margin > 0 } }
+			focus_EU111_QMV_result = yes
+		}
+		else = {
+			remove_from_array = { global.EU_council_votes = 111 }
+			add_to_array = { global.EU_potential_votes = 111 }
+			set_global_flag = { flag = EU_usoe_retry_cooldown days = 365 value = 1 }
+			set_variable = { global.EUU_recently_failed_vote = -1 }
+			EU_finish_council_vote = yes
+		}
 	}
 	else_if = {
 		limit = { has_global_flag = EU_candidates_vote }
@@ -378,8 +415,14 @@ apply_EU_QMV_result = {
 }
 
 EU_drop_rival_endgame = {
-	remove_from_array = { array = global.EU_council_votes value = rival_endgame_id }
-	remove_from_array = { array = global.EU_potential_votes value = rival_endgame_id }
+	if = {
+		limit = { is_in_array = { global.EU_council_votes = rival_endgame_id } }
+		remove_from_array = { global.EU_council_votes = rival_endgame_id }
+	}
+	if = {
+		limit = { is_in_array = { global.EU_potential_votes = rival_endgame_id } }
+		remove_from_array = { global.EU_potential_votes = rival_endgame_id }
+	}
 	if = {
 		limit = { check_variable = { global.current_active_agenda_disp = rival_endgame_id } }
 		clr_global_flag = EU_active_EP_agenda_holder
@@ -399,15 +442,33 @@ EU_drop_rival_endgame = {
 
 ### EU111 - United States of Europe ###
 focus_EU111_QMV_result = {
+	# Removing EU_member changes the member array, so collect withdrawals first.
+	clear_temp_array = usoe_withdrawals
 	for_each_scope_loop = {
-		array = global.EU_active_vote_rejecters
+		array = global.EU_member
+		if = {
+			limit = {
+				NOT = { tag = ROOT }
+				OR = {
+					has_idea = EUU_voting_rights_suspended
+					is_in_array = { global.EU_active_vote_rejecters = THIS }
+				}
+			}
+			add_to_temp_array = { usoe_withdrawals = THIS }
+		}
+	}
+	for_each_scope_loop = {
+		array = usoe_withdrawals
 		remove_ideas = EU_member
 	}
 
 	hidden_effect = {
 		# Record the vote before annexations — on_annex resets current_active_vote_disp to 0
 		add_to_array = { array = global.EU_passed_votes value = 111 }
-		remove_from_array = { array = global.EU_council_votes value = 111 }
+		if = {
+			limit = { is_in_array = { global.EU_council_votes = 111 } }
+			remove_from_array = { global.EU_council_votes = 111 }
+		}
 		set_temp_variable = { rival_endgame_id = 112 }
 		EU_drop_rival_endgame = yes
 		set_variable = { global.current_active_vote_disp = 0 }
@@ -544,8 +605,8 @@ focus_EU111_QMV_result = {
 		add_ideas = multi_ethnic_state_idea
 	}
 	custom_effect_tooltip = form_USoE_tt
-	set_temp_variable = { vote_passed = 1 }
-	cleanup_european_union_voting = yes
+	set_variable = { global.EUU_recently_failed_vote = -1 }
+	EU_finish_council_vote = yes
 }
 # EU101 - Charter of Fundamental Rights of the European Union
 focus_EU101_QMV_result = {
@@ -1188,6 +1249,11 @@ cleanup_european_union_voting = {
 	else = {
 		set_variable = { global.EUU_recently_failed_vote = global.current_active_vote_disp }
 	}
+	EU_finish_council_vote = yes
+}
+
+EU_finish_council_vote = {
+	clear_variable = global.EU_council_proposer
 	set_variable = { global.current_active_vote_disp = 0 }
 	set_variable = { global.EU_pop_ratio_no = 0 }
 	set_variable = { global.EU_pop_ratio_yes = 0 }
@@ -1427,6 +1493,7 @@ EU_show_display_effects_for_law = {
 }
 
 EU_emergency_vote_clear = {
+	clear_variable = global.EU_council_proposer
 	set_variable = { global.EUU_recently_failed_vote = global.current_active_vote_disp }
 	set_variable = { global.current_active_vote_disp = 0 }
 	set_variable = { global.EU_pop_ratio_no = 0 }
