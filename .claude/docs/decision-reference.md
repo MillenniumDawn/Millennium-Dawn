@@ -39,6 +39,9 @@ A decision is targeted when it has `targets`, `target_array`, `target_trigger`, 
   `NOT = { tag = ROOT }` is a dead condition evaluated per target per day.
 - Do not repeat the category's `allowed` on each decision. Restrict the nation once on
   the category and put dynamic conditions in `available` or `visible`.
+- Keep `has_game_rule` in `visible`, not in a decision or category's `allowed`, even
+  through a scripted trigger. A player-only `allowed` can check a rule after a
+  top-level `is_ai = no`, as the multiplayer categories do.
 
 ```
 targets = { TAG TAG ... }        # Explicit list
