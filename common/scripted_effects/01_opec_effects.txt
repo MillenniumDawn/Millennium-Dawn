@@ -405,7 +405,9 @@ opec_resolve_conference = {
 			set_temp_variable = { opec_winning_weight = opec_ballot_weight^v }
 		}
 	}
-	set_variable = { global.opec_stance = opec_winning_stance }
+	if = { limit = { check_variable = { opec_winning_weight > 0 } }
+		set_variable = { global.opec_stance = opec_winning_stance }
+	}
 	set_variable = { global.opec_result_share = 0 }
 	if = { limit = { check_variable = { opec_total_production > 0 } }
 		set_variable = { global.opec_result_share = { value = opec_winning_weight multiply = 100 divide = opec_total_production } }
@@ -467,38 +469,41 @@ opec_apply_stance = {
 opec_review_applications = {
 	for_each_scope_loop = {
 		array = global.opec_applicants
-		set_temp_variable = { opec_total_production = 0 }
-		set_temp_variable = { opec_approving_production = 0 }
-		for_each_scope_loop = {
-			array = global.opec_members
-			add_to_temp_variable = { opec_total_production = resource_produced@oil }
+		# An empty OPEC takes its first applicant as a founder, who then reviews the rest
+		if = { limit = { check_variable = { global.opec_members^num = 0 } }
+			add_to_array = { global.opec_members = THIS }
+			add_to_temp_array = { opec_admitted = THIS }
+		}
+		else = {
+			set_temp_variable = { opec_total_production = 0 }
+			set_temp_variable = { opec_approving_production = 0 }
+			for_each_scope_loop = {
+				array = global.opec_members
+				add_to_temp_variable = { opec_total_production = resource_produced@oil }
+				if = {
+					limit = {
+						NOT = { has_war_with = PREV }
+						has_opinion = { target = PREV value > -25 }
+					}
+					add_to_temp_variable = { opec_approving_production = resource_produced@oil }
+				}
+			}
+			set_temp_variable = { opec_required_production = { value = opec_total_production multiply = 0.75 } }
 			if = {
 				limit = {
-					NOT = { has_war_with = PREV }
-					has_opinion = { target = PREV value > -25 }
+					check_variable = { opec_approving_production > 0 }
+					check_variable = { var = opec_approving_production value = opec_required_production compare = greater_than_or_equals }
 				}
-				add_to_temp_variable = { opec_approving_production = resource_produced@oil }
+				add_to_temp_array = { opec_admitted = THIS }
 			}
-		}
-		set_temp_variable = { opec_required_production = { value = opec_total_production multiply = 0.75 } }
-		# An empty OPEC takes its first applicant back as a founding member
-		if = {
-			limit = {
-				OR = {
-					check_variable = { global.opec_members^num = 0 }
-					AND = {
-						check_variable = { opec_approving_production > 0 }
-						check_variable = { var = opec_approving_production value = opec_required_production compare = greater_than_or_equals }
-					}
-				}
-			}
-			add_to_temp_array = { opec_admitted = THIS }
 		}
 	}
 	clear_array = global.opec_applicants
 	for_each_loop = {
 		array = opec_admitted
-		add_to_array = { global.opec_members = v }
+		if = { limit = { NOT = { is_in_array = { array = global.opec_members value = v } } }
+			add_to_array = { global.opec_members = v }
+		}
 		if = { limit = { NOT = { has_variable = global.opec_conference_president } }
 			set_variable = { global.opec_conference_president = v }
 		}
