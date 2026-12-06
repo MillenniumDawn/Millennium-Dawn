@@ -291,86 +291,90 @@ EU_cast_council_reject_vote = {
 
 # QMV Results Section
 
-# Dispatches the council QMV outcome to the agenda-specific focus_EU<n>_QMV_result handler.
-apply_EU_QMV_result = {
-	# EU111 (form United States of Europe) applies on QMV regardless of the result trigger.
-	meta_effect = {
-		text = {
+EU_queue_historical_candidate = {
+	if = {
+		limit = { EU_historical_candidate_available = yes }
+		add_to_array = { global.EU_enlargement_query = THIS }
+		remove_from_array = { global.EU_all_potential_members = THIS }
+		remove_from_array = { global.EU_historical_potential_members = THIS }
+	}
+}
+
+# focus_index: Council agenda ID (600–603). The caller prepares the candidate array.
+EU_start_enlargement_vote = {
+	hidden_effect = {
+		log = "[GetDateText]: [ROOT.GetTag]: Enacted an EU Wide Vote with the id of [?focus_index]."
+		set_variable = { global.current_active_vote_disp = focus_index }
+		set_variable = { global.EUXXX_council_agenda = focus_index }
+		set_global_flag = EU_candidates_vote
+		clear_array = global.EU_active_vote_supporters
+		clear_array = global.EU_active_vote_rejecters
+		if = {
+			limit = { is_ai = no }
+			set_global_flag = EUU_player_proposed_law
+		}
+		for_each_scope_loop = {
+			array = global.EU_member
 			if = {
-				limit = { check_variable = { global.EUXXX_council_agenda = 111 } }
-				focus_EU111_QMV_result = yes
-			}
-			else_if = {
-				limit = { check_variable = { global.EUXXX_council_agenda = 600 } }
+				limit = { exists = yes }
+				activate_mission = EU_voting_mission_focus_EUXXX_QMV_result
 				if = {
-					limit = { EU_voting_decision_result_trigger = yes }
-					focus_EU600_QMV_result = yes
-					set_temp_variable = { vote_passed = 1 }
+					limit = { is_ai = no }
+					country_event = EUvote.2
+					md_check_eu_council_vote_alert = yes
 				}
-				else = {
-					for_each_scope_loop = {
-						array = global.EU_enlargement_query
-						add_to_array = { global.EU_all_potential_members = THIS }
-					}
-					clear_array = global.EU_enlargement_query
-					set_temp_variable = { vote_passed = 0 }
+				else_if = {
+					limit = { EU_can_vote_in_council = yes }
+					EU_update_AI_focus_voting_modifier = yes
 				}
-				clr_global_flag = EU_candidates_vote
-				set_variable = { global.EU_candidates_selected_count = 0 }
-				cleanup_european_union_voting = yes
-			}
-			else_if = {
-				limit = {
-					OR = {
-						check_variable = { global.EUXXX_council_agenda = 601 }
-						check_variable = { global.EUXXX_council_agenda = 602 }
-						check_variable = { global.EUXXX_council_agenda = 603 }
-					}
-				}
-				if = {
-					limit = { EU_voting_decision_result_trigger = yes }
-					# agenda-specific reward; agendas without a reward fall through to cleanup
-					if = { limit = { check_variable = { global.EUXXX_council_agenda = [EUXXX] } } focus_EU[EUXXX]_QMV_result = yes }
-					set_temp_variable = { vote_passed = 1 }
-				}
-				else = {
-					for_each_scope_loop = {
-						array = global.EU_enlargement_query
-						add_to_array = { global.EU_all_potential_members = THIS }
-					}
-					clear_array = global.EU_enlargement_query
-					set_temp_variable = { vote_passed = 0 }
-					if = {
-						limit = { check_variable = { global.EUXXX_council_agenda = 601 } }
-						clr_global_flag = EU_2004_historical_enlargement
-					}
-					if = {
-						limit = { check_variable = { global.EUXXX_council_agenda = 602 } }
-						clr_global_flag = EU_2008_historical_enlargement
-					}
-					if = {
-						limit = { check_variable = { global.EUXXX_council_agenda = 603 } }
-						clr_global_flag = EU_2013_historical_enlargement
-					}
-				}
-				clr_global_flag = EU_candidates_vote
-				set_variable = { global.EU_candidates_selected_count = 0 }
-				cleanup_european_union_voting = yes
-			}
-			else = {
-				if = {
-					limit = { EU_voting_decision_result_trigger = yes }
-					# agenda-specific reward; agendas without a reward fall through to cleanup
-					if = { limit = { check_variable = { global.EUXXX_council_agenda = [EUXXX] } } focus_EU[EUXXX]_QMV_result = yes }
-					set_temp_variable = { vote_passed = 1 }
-				}
-				else = {
-					set_temp_variable = { vote_passed = 0 }
-				}
-				cleanup_european_union_voting = yes
 			}
 		}
-		EUXXX = "[?global.EUXXX_council_agenda]"
+		clr_global_flag = EUU_player_proposed_law
+		EU_refresh_open_enlargement_lists = yes
+		update_eu_dirty_variable = yes
+	}
+}
+
+# Dispatches the council QMV outcome to the agenda-specific focus_EU<n>_QMV_result handler.
+apply_EU_QMV_result = {
+	# EU111 is handled separately until the USoE majority fix lands.
+	if = {
+		limit = { check_variable = { global.EUXXX_council_agenda = 111 } }
+		focus_EU111_QMV_result = yes
+	}
+	else_if = {
+		limit = { has_global_flag = EU_candidates_vote }
+		if = {
+			limit = { EU_voting_decision_result_trigger = yes }
+			focus_EU600_QMV_result = yes
+			set_temp_variable = { vote_passed = 1 }
+		}
+		else = {
+			for_each_scope_loop = {
+				array = global.EU_enlargement_query
+				add_to_array = { global.EU_all_potential_members = THIS }
+			}
+			set_temp_variable = { vote_passed = 0 }
+		}
+		clear_array = global.EU_enlargement_query
+		clr_global_flag = EU_candidates_vote
+		set_variable = { global.EU_candidates_selected_count = 0 }
+		cleanup_european_union_voting = yes
+		EU_refresh_open_enlargement_lists = yes
+	}
+	else = {
+		if = {
+			limit = { EU_voting_decision_result_trigger = yes }
+			meta_effect = {
+				text = { focus_EU[EUXXX]_QMV_result = yes }
+				EUXXX = "[?global.EUXXX_council_agenda]"
+			}
+			set_temp_variable = { vote_passed = 1 }
+		}
+		else = {
+			set_temp_variable = { vote_passed = 0 }
+		}
+		cleanup_european_union_voting = yes
 	}
 }
 
@@ -615,6 +619,7 @@ focus_EU104_QMV_result = {
 		}
 	}
 	set_global_flag = treaty_of_lisbon
+	add_to_array = { global.EU_potential_votes = 107 }
 	if = {
 		limit = { is_in_array = { global.EU_passed_votes = 202 } }
 		add_to_array = { global.EU_potential_votes = 105 }
@@ -659,8 +664,14 @@ focus_EU106_QMV_result = {
 	add_to_array = { global.EU_all_potential_members = SOV }
 	add_to_array = { global.EU_all_potential_members = TAT }
 	add_to_array = { global.EU_all_potential_members = UDM }
+	EU_refresh_open_enlargement_lists = yes
 }
-# EU105 - European External Action Service
+
+focus_EU107_QMV_result = {
+	custom_effect_tooltip = tooltip_EU_parliament_focus_EU107_EP_agenda_additional
+}
+
+# EU110 - Federalisation of the European Union
 focus_EU110_QMV_result = {
 	add_to_array = { global.EU_potential_votes = 111 }
 	add_to_array = { global.EU_potential_votes = 112 }
@@ -1028,9 +1039,6 @@ focus_EU501_QMV_result = {
 			add_ideas = EUU_idea_gdpr
 		}
 	}
-	#add_to_array = { global.EU_potential_votes = 507 }
-}
-focus_EU502_QMV_result = {
 	add_to_array = { global.EU_potential_votes = 506 }
 }
 focus_EU503_QMV_result = {
@@ -1079,41 +1087,12 @@ focus_EU600_QMV_result = {
 	newline = yes
 	for_each_scope_loop = {
 		array = global.EU_enlargement_query
-		set_country_flag = EU_candidate
-		set_eu_candidate_europeanism_floor = yes
+		if = {
+			limit = { exists = yes NOT = { has_idea = EU_member } }
+			set_country_flag = EU_candidate
+			set_eu_candidate_europeanism_floor = yes
+		}
 	}
-	clear_array = global.EU_enlargement_query
-}
-focus_EU601_QMV_result = {
-	set_temp_variable = { modify_europeanism = 0.03 }
-	EU_potential_europeanism_change = yes
-	newline = yes
-	CYP = { set_country_flag = EU_candidate set_eu_candidate_europeanism_floor = yes }
-	CZE = { set_country_flag = EU_candidate set_eu_candidate_europeanism_floor = yes }
-	EST = { set_country_flag = EU_candidate set_eu_candidate_europeanism_floor = yes }
-	HUN = { set_country_flag = EU_candidate set_eu_candidate_europeanism_floor = yes }
-	LAT = { set_country_flag = EU_candidate set_eu_candidate_europeanism_floor = yes }
-	LIT = { set_country_flag = EU_candidate set_eu_candidate_europeanism_floor = yes }
-	MLT = { set_country_flag = EU_candidate set_eu_candidate_europeanism_floor = yes }
-	POL = { set_country_flag = EU_candidate set_eu_candidate_europeanism_floor = yes }
-	SLO = { set_country_flag = EU_candidate set_eu_candidate_europeanism_floor = yes }
-	SLV = { set_country_flag = EU_candidate set_eu_candidate_europeanism_floor = yes }
-	clear_array = global.EU_enlargement_query
-}
-focus_EU602_QMV_result = {
-	set_temp_variable = { modify_europeanism = 0.03 }
-	EU_potential_europeanism_change = yes
-	newline = yes
-	BUL = { set_country_flag = EU_candidate set_eu_candidate_europeanism_floor = yes }
-	ROM = { set_country_flag = EU_candidate set_eu_candidate_europeanism_floor = yes }
-	clear_array = global.EU_enlargement_query
-}
-focus_EU603_QMV_result = {
-	set_temp_variable = { modify_europeanism = 0.03 }
-	EU_potential_europeanism_change = yes
-	newline = yes
-	CRO = { set_country_flag = EU_candidate set_eu_candidate_europeanism_floor = yes }
-	clear_array = global.EU_enlargement_query
 }
 
 # Shared finalize for a passed EP agenda (mission complete + timeout-success branch).

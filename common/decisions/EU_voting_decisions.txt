@@ -1868,6 +1868,7 @@ EU_apply_for_membership_category = {
 			is_ai = no
 			NOT = { has_country_flag = EU_candidate }
 			NOT = { has_idea = EU_member }
+			NOT = { has_active_mission = EU_player_negotiations_ongoing }
 		}
 		available = {
 			custom_trigger_tooltip = {
@@ -1889,16 +1890,19 @@ EU_apply_for_membership_category = {
 		days_mission_timeout = 365
 		timeout_effect = {
 			log = "[GetDateText]: [Root.GetName]: Decision EU_player_negotiations_ongoing"
-			set_country_flag = EU_candidate
-			remove_from_array = { global.EU_all_potential_members = ROOT }
-			remove_from_array = { global.EU_fulfilled_potential_members = ROOT }
-			remove_from_array = { global.EU_historical_potential_members = ROOT }
-			for_each_scope_loop = {
-				array = global.EU_member
+			if = {
+				limit = { NOT = { has_idea = EU_member } }
+				set_country_flag = EU_candidate
+				set_eu_candidate_europeanism_floor = yes
 				if = {
-					limit = { has_country_flag = show_EU_council }
-					EU_enlargement_display_constructor = yes
+					limit = { is_in_array = { global.EU_all_potential_members = THIS } }
+					remove_from_array = { global.EU_all_potential_members = THIS }
 				}
+				if = {
+					limit = { is_in_array = { global.EU_historical_potential_members = THIS } }
+					remove_from_array = { global.EU_historical_potential_members = THIS }
+				}
+				EU_refresh_open_enlargement_lists = yes
 			}
 		}
 	}
