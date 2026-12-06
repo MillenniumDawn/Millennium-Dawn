@@ -217,38 +217,30 @@ NATO_leave = {
 }
 
 # Effect: NATO_CSTO_calculate_number_of_batallions
-# Purpose: Tallies European-based infantry and tank battalions across both global.nato_members and global.CSTO_member; when either side exceeds the 1000-infantry / 400-tank limits it flags the European members as in breach and activates NATO_CSTO_breach_mission on the faction leader.
+# Purpose: Counts battalions for European-capital NATO members and all CSTO members. Breaches flag European members and activate the faction leader's mission.
 NATO_CSTO_calculate_number_of_batallions = {
-	set_variable = { global.var_nato_inf_count = 0 }
-	set_variable = { global.var_csto_inf_count = 0 }
-	set_variable = { global.var_nato_tank_count = 0 }
-	set_variable = { global.var_csto_tank_count = 0 }
-
-	for_each_scope_loop = {
-		array = global.nato_members
-		if = {
-			limit = { capital_scope = { is_on_continent = europe } }
-
-			add_to_variable = {
-				var = global.var_nato_inf_count
-				value = {
-					value = 0
-					add = num_battalions_with_type@Mech_Air_Inf_Bat
-					add = num_battalions_with_type@Mech_Marine_Bat
-					add = num_battalions_with_type@Arm_Air_Inf_Bat
-					add = num_battalions_with_type@Arm_Marine_Bat
-					add = num_battalions_with_type@Mech_Inf_Bat
-					add = num_battalions_with_type@Arm_Inf_Bat
-				}
+	set_variable = {
+		global.var_nato_inf_count = {
+			value = 0
+			every_collection = {
+				named_collection = nato_european_treaty_members_collection
+				add = num_battalions_with_type@Mech_Air_Inf_Bat
+				add = num_battalions_with_type@Mech_Marine_Bat
+				add = num_battalions_with_type@Arm_Air_Inf_Bat
+				add = num_battalions_with_type@Arm_Marine_Bat
+				add = num_battalions_with_type@Mech_Inf_Bat
+				add = num_battalions_with_type@Arm_Inf_Bat
 			}
+		}
+	}
 
-			add_to_variable = {
-				var = global.var_nato_tank_count
-				value = {
-					value = 0
-					add = num_battalions_with_type@armor_Bat
-					add = num_battalions_with_type@L_arm_Bat
-				}
+	set_variable = {
+		global.var_nato_tank_count = {
+			value = 0
+			every_collection = {
+				named_collection = nato_european_treaty_members_collection
+				add = num_battalions_with_type@armor_Bat
+				add = num_battalions_with_type@L_arm_Bat
 			}
 		}
 	}
@@ -278,12 +270,11 @@ NATO_CSTO_calculate_number_of_batallions = {
 		}
 	}
 
-	for_each_scope_loop = {
-		array = global.CSTO_member
-		add_to_variable = {
-			var = global.var_csto_inf_count
-			value = {
-				value = 0
+	set_variable = {
+		global.var_csto_inf_count = {
+			value = 0
+			every_collection = {
+				named_collection = csto_treaty_members_collection
 				add = num_battalions_with_type@Mech_Air_Inf_Bat
 				add = num_battalions_with_type@Mech_Marine_Bat
 				add = num_battalions_with_type@Arm_Air_Inf_Bat
@@ -292,11 +283,13 @@ NATO_CSTO_calculate_number_of_batallions = {
 				add = num_battalions_with_type@Arm_Inf_Bat
 			}
 		}
+	}
 
-		add_to_variable = {
-			var = global.var_csto_tank_count
-			value = {
-				value = 0
+	set_variable = {
+		global.var_csto_tank_count = {
+			value = 0
+			every_collection = {
+				named_collection = csto_treaty_members_collection
 				add = num_battalions_with_type@armor_Bat
 				add = num_battalions_with_type@L_arm_Bat
 			}
