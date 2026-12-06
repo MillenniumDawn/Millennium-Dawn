@@ -3033,30 +3033,44 @@ update_canal_blockage_flags = {
 	else = { clr_global_flag = GLOBAL_KIEL_CANAL_BLOCKED }
 }
 
-# Purpose: Resyncs the diplomatic actions arrays for use in replacing various functions
-diplomatic_action_cached_array_resync = {
-	clear_array = guaranteeing_nations
-	clear_array = nations_with_military_access
-	clear_array = nations_we_sent_volunteers_to
-	every_country = {
-		limit = {
-			OR = {
-				has_guaranteed = PREV
-				has_military_access_to = PREV
-				has_volunteers_amount_from = { tag = PREV count > 0 }
-			}
-		}
-		if = {
+refresh_guarantor_cache = {
+	if = {
+		limit = { uses_guarantor_cache = yes }
+		clear_array = guaranteeing_nations
+		every_country = {
 			limit = { has_guaranteed = PREV }
 			add_to_array = { PREV.guaranteeing_nations = THIS.id }
 		}
+	}
+}
+
+rebuild_volunteer_destinations = {
+	clear_array = nations_we_sent_volunteers_to
+	every_country = {
+		limit = { has_volunteers_amount_from = { tag = PREV count > 0 } }
+		add_to_array = { PREV.nations_we_sent_volunteers_to = THIS.id }
+	}
+}
+
+prune_volunteer_destinations = {
+	# Walk backward so removing a destination cannot skip its neighbor.
+	set_temp_variable = { last_destination = { value = nations_we_sent_volunteers_to^num subtract = 1 } }
+	for_loop_effect = {
+		start = last_destination
+		end = 0
+		compare = greater_than_or_equals
+		add = -1
+		value = destination_index
 		if = {
-			limit = { has_military_access_to = PREV }
-			add_to_array = { PREV.nations_with_military_access = THIS.id }
-		}
-		if = {
-			limit = { has_volunteers_amount_from = { tag = PREV count > 0 } }
-			add_to_array = { PREV.nations_we_sent_volunteers_to = THIS.id }
+			limit = {
+				NOT = {
+					var:nations_we_sent_volunteers_to^destination_index = {
+						exists = yes
+						has_volunteers_amount_from = { tag = PREV count > 0 }
+					}
+				}
+			}
+			remove_from_array = { array = nations_we_sent_volunteers_to index = destination_index }
 		}
 	}
 }
