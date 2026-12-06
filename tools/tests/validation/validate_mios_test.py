@@ -1153,6 +1153,7 @@ def test_a_staged_equipment_edit_rescans_every_org(tmp_path, monkeypatch):
     assert sorted(i.category for i in v._issues) == [
         "mio-bonus-no-base-stat",
         "mio-bonus-no-base-stat",
+        "mio-reference-unknown",
     ]
 
 
@@ -1191,6 +1192,38 @@ def test_a_staged_scripted_trigger_rescans_orgs_and_references(tmp_path, monkeyp
         "mio-reference-wrong-tag",
         "org-allowed-tag",
     ]
+
+
+def test_staged_deleted_org_reports_only_dangling_callers(tmp_path, monkeypatch):
+    import validate_mio_references as references
+
+    removed = f"{V.ORG_DIR}/removed.txt"
+    write_under(tmp_path, f"{V.ORG_DIR}/kept.txt", "GENERIC_kept = { }\n")
+    write_under(tmp_path, removed, "GENERIC_removed = { }\n")
+    write_under(tmp_path, "events/valid.txt", "design_team = mio:GENERIC_kept\n")
+    write_under(tmp_path, "events/broken.txt", "design_team = mio:GENERIC_removed\n")
+    (tmp_path / removed).unlink()
+    monkeypatch.setenv("MD_STAGED_FILES", removed)
+
+    for cls in (references.Validator, V.Validator):
+        validator = cls(str(tmp_path), staged_only=True, workers=1)
+        validator.run_validations()
+        assert [i.category for i in validator._issues] == ["mio-reference-unknown"]
+        assert "GENERIC_removed" in validator._issues[0].message
+
+
+def test_staged_caller_edit_does_not_scan_unrelated_callers(tmp_path, monkeypatch):
+    import validate_mio_references as references
+
+    caller = "events/changed.txt"
+    write_under(tmp_path, f"{V.ORG_DIR}/kept.txt", "GENERIC_kept = { }\n")
+    write_under(tmp_path, caller, "design_team = mio:GENERIC_kept\n")
+    write_under(tmp_path, "events/other.txt", "design_team = mio:not_in_mod\n")
+    monkeypatch.setenv("MD_STAGED_FILES", caller)
+
+    validator = references.Validator(str(tmp_path), staged_only=True, workers=1)
+    validator.run_validations()
+    assert validator._issues == []
 
 
 def test_staged_run_with_no_mio_input_skips(tmp_path, monkeypatch):

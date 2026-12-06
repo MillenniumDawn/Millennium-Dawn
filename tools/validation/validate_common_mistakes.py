@@ -67,13 +67,13 @@ def _check_file_cached(filepath):
         with open(filepath, "r", encoding="utf-8", errors="replace") as handle:
             text = handle.read()
     except OSError:
-        return check_file(filepath)
+        return check_file(filepath, mod_path=_W_MOD_PATH)
     return disk_cache.per_file_cached_by_content(
         _W_MOD_PATH,
         "common_mistakes",
         filepath,
         f"{text}\x00{_W_DIGEST}",
-        lambda: check_file(filepath),
+        lambda: check_file(filepath, mod_path=_W_MOD_PATH),
     )
 
 
