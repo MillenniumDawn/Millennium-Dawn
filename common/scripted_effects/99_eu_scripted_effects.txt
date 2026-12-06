@@ -269,6 +269,17 @@ invest_in_EU_single_market_infra = {
 ### ECB OMT scripted effects ###
 ################################
 
+EU_start_omt = {
+	set_variable = { global.OMT_size_limit = 400 }
+	set_global_flag = omt_started
+	execute_OMT = yes
+	for_each_scope_loop = {
+		array = global.EU_member
+		tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+		news_event = EU_news.32
+	}
+}
+
 execute_OMT = {
 	custom_effect_tooltip = tooltip_ECB_Outright_Monetary_Transactions_complete_effect
 	hidden_effect = {
@@ -280,19 +291,18 @@ execute_OMT = {
 			else_if = { limit = { has_idea = euro check_variable = { debt > 999.999 } } set_temp_variable = { step = 100.0 } }
 			else_if = { limit = { has_idea = euro check_variable = { debt > 99.999 } } set_temp_variable = { step = 10.0 } }
 			else_if = { limit = { has_idea = euro check_variable = { debt > 9.999 } } set_temp_variable = { step = 1.0 } }
-			else_if = { limit = { has_idea = euro check_variable = { debt > 0.999 } } set_temp_variable = { step = 0.1 } }
+			else_if = { limit = { has_idea = euro check_variable = { debt > 0 } } set_temp_variable = { step = 0.1 } }
 			if = { limit = { check_variable = { step > 0 } }
-				set_variable = { OMT_account = 0 }
 				while_loop_effect = {
 					limit = {
 						check_variable = { interest_rate > 4.0 }
 						check_variable = { global.OMT_size_limit > global.OMT_total_value }
 						check_variable = { debt > 0 }
 					}
-					subtract_from_variable = { debt = step }
-					clamp_variable = { var = debt min = 0 }
-					add_to_variable = { OMT_account = step }
-					add_to_variable = { global.OMT_total_value = step }
+					set_temp_variable = { purchase = { value = global.OMT_size_limit subtract = global.OMT_total_value min = step min = debt } }
+					subtract_from_variable = { debt = purchase }
+					add_to_variable = { OMT_account = purchase }
+					add_to_variable = { global.OMT_total_value = purchase }
 					calculate_interest_rate = yes
 				}
 			}
@@ -301,19 +311,24 @@ execute_OMT = {
 	update_eu_dirty_variable = yes
 }
 
+EU_repay_omt_account = {
+	add_to_variable = { debt = OMT_account }
+	subtract_from_variable = { global.OMT_total_value = OMT_account }
+	clear_variable = OMT_account
+	calculate_interest_rate = yes
+}
+
 remove_OMT = {
 	custom_effect_tooltip = tooltip_ECB_Outright_Monetary_Transactions_remove_effect
 	hidden_effect = {
 		for_each_scope_loop = {
 			array = global.EU_member
 			if = {
-				limit = { has_idea = euro }
-				add_to_variable = { debt = OMT_account }
-				clear_variable = OMT_account
+				limit = { check_variable = { OMT_account > 0 } }
+				EU_repay_omt_account = yes
 				news_event = EU_news.33
 			}
 		}
-		clear_variable = global.OMT_total_value
 	}
 	update_eu_dirty_variable = yes
 }

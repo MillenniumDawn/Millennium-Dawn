@@ -1965,6 +1965,7 @@ scripted_gui = {
 				EU_european_union_euro_fiscal_trigger = yes
 			}
 			EU_adjust_omt_program_click_enabled = {
+				has_global_flag = omt_started
 				has_idea = EU_member
 				has_idea = EU_ECB_office_idea
 				has_idea = ECB_zero_interest_rate_policy
@@ -1986,7 +1987,13 @@ scripted_gui = {
 				has_idea = ECB_zero_interest_rate_policy
 				custom_trigger_tooltip = {
 					tooltip = tooltip_ECB_Outright_Monetary_Transactions_available
-					check_variable = { global.OMT_size_limit > 0 }
+					check_variable = { global.OMT_size_limit > global.OMT_total_value }
+					any_of_scopes = {
+						array = global.EU_member
+						has_idea = euro
+						check_variable = { interest_rate > 4 }
+						check_variable = { debt > 0 }
+					}
 				}
 			}
 
@@ -3435,29 +3442,8 @@ scripted_gui = {
 				add_to_variable = { global.EU_draft_party_array^19 = -1 }
 				update_eu_dirty_variable = yes
 			}
-			EU_run_omt_program_click = {
-				custom_effect_tooltip = tooltip_ECB_Start_OMT_effect
-				hidden_effect = {
-					set_variable = {
-						var = global.OMT_size_limit
-						value = 400
-					}
-					set_variable = {
-						var = global.OMT_total_value
-						value = 0
-					}
-				}
-				set_global_flag = omt_started
-				update_eu_dirty_variable = yes
-			}
+			EU_run_omt_program_click = { EU_start_omt = yes }
 			EU_adjust_omt_program_click = {
-				if = {
-					limit = {
-						has_global_flag = active_OMT
-					}
-					custom_effect_tooltip = EU_if_has_active_omt
-					remove_OMT = yes
-				}
 				hidden_effect = {
 					add_to_variable = { var = global.OMT_size_limit value = 200 }
 					for_each_scope_loop = { ### contra OMT
@@ -3484,17 +3470,9 @@ scripted_gui = {
 						}
 					}
 				}
-				if = { limit = { has_global_flag = active_OMT }
-					custom_effect_tooltip = EU_if_has_active_omt
-					execute_OMT = yes
-				}
-				update_eu_dirty_variable = yes
+				execute_OMT = yes
 			}
 			EU_adjust_omt_program_right_click = {
-				if = { limit = { has_global_flag = active_OMT }
-					custom_effect_tooltip = EU_if_has_active_omt
-					remove_OMT = yes
-				}
 				hidden_effect = {
 					set_variable = { global.OMT_size_limit = { value = global.OMT_size_limit subtract = 200 clamp = { min = 0 max = global.OMT_size_limit } } }
 					for_each_scope_loop = { ### contra OMT
@@ -3522,24 +3500,12 @@ scripted_gui = {
 					}
 				}
 				if = {
-					limit = {
-						has_global_flag = active_OMT
-					}
-					custom_effect_tooltip = EU_if_has_active_omt
-					execute_OMT = yes
+					limit = { check_variable = { global.OMT_total_value > global.OMT_size_limit } }
+					remove_OMT = yes
 				}
-				update_eu_dirty_variable = yes
-			}
-			EU_run_omt_program_right_click = {
-				set_global_flag = active_OMT
 				execute_OMT = yes
-				for_each_scope_loop = {
-					array = global.EU_member
-					tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-					news_event = EU_news.32
-				}
-				update_eu_dirty_variable = yes
 			}
+			EU_run_omt_program_right_click = { execute_OMT = yes }
 		}
 
 		ai_weights = {
