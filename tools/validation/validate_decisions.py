@@ -792,6 +792,47 @@ def _top_level_lines(block: str) -> List[str]:
     return lines
 
 
+_DECISION_GATE_TOKEN = re.compile(r'"(?:\\.|[^"\\])*"|[{}"]|[<>=!]=?|[^\s{}"<>=!]+')
+_DECISION_GATE_OPERATORS = {"=", "==", "!=", "<", ">", "<=", ">="}
+_DECISION_GATE_BRANCHES = {
+    "if",
+    "else_if",
+    "else",
+    "trigger_if",
+    "trigger_else_if",
+    "trigger_else",
+}
+
+
+def _decision_gate_conjuncts(tokens: Tuple[str, ...]) -> Set[Tuple[str, ...]]:
+    """Return complete top-level conditions without unwrapping their scopes."""
+    results = set()
+    i = 0
+    while i < len(tokens):
+        start = i
+        if i + 2 >= len(tokens) or tokens[i + 1] not in _DECISION_GATE_OPERATORS:
+            return set()
+        key = tokens[i]
+        if key in {"{", "}", '"'} or key in _DECISION_GATE_OPERATORS:
+            return set()
+        i += 2
+        if tokens[i] == "{":
+            depth = 1
+            i += 1
+            while i < len(tokens) and depth:
+                depth += (tokens[i] == "{") - (tokens[i] == "}")
+                i += 1
+            if depth:
+                return set()
+        elif tokens[i] in {"}", '"'} or tokens[i] in _DECISION_GATE_OPERATORS:
+            return set()
+        else:
+            i += 1
+        if key not in _DECISION_GATE_BRANCHES:
+            results.add(tokens[start:i])
+    return results
+
+
 def _extract_from_blocks(block: str) -> List[str]:
     """Return the brace-balanced body text of every ``FROM = { ... }`` in *block*.
 
@@ -3270,46 +3311,47 @@ class Validator(BaseValidator):
         in the UI, then checks ``available`` to determine if it's clickable. If both
         blocks are identical, one is redundant. We move available -> visible since
         it's more efficient (only one check instead of two identical checks).
-        Also report literal idea checks repeated as top-level conditions when only
-        part of the two blocks matches. Partial findings do not auto-fix.
+        Also report exact top-level conditions repeated in only part of the blocks.
+        Keep other availability checks intact; partial findings do not auto-fix.
         """
         self._log_section("Checking decisions with identical visible and available...")
 
         factories = parse_all_decision_factories(self.mod_path)
         results = []
         fixes_needed = []
-        repeated_ideas = []
+        repeated = []
 
         for d in factories:
             if not d.visible or not d.available:
                 continue
 
-            vis_normalized = self._normalize_block(d.visible)
-            avail_normalized = self._normalize_block(d.available)
+            visible = tuple(_DECISION_GATE_TOKEN.findall(flat_block_text(d.visible)))
+            available = tuple(
+                _DECISION_GATE_TOKEN.findall(flat_block_text(d.available))
+            )
+            if '"' in visible or '"' in available:
+                continue
 
-            if (
-                vis_normalized
-                and avail_normalized
-                and vis_normalized == avail_normalized
-            ):
+            if visible and visible == available:
                 results.append(f"{d.token:<55}{d.source_basename}")
                 if self.fix:
                     fixes_needed.append((d.token, d.source_basename))
                 continue
 
-            if d.mission_subtype or "has_idea" not in d.available:
+            if d.mission_subtype:
                 continue
-            visible = _trigger_statements(blank_quoted_strings(d.visible))
-            available = _trigger_statements(blank_quoted_strings(d.available))
-            for statement in sorted(visible & available):
-                if re.fullmatch(r"has_idea = [A-Za-z_][\w.-]*", statement):
-                    repeated_ideas.append(
-                        (
-                            f"{d.token} - available repeats visible: {statement}",
-                            d.source_path,
-                            d.line,
-                        )
+            shared = _decision_gate_conjuncts(visible) & _decision_gate_conjuncts(
+                available
+            )
+            for statement in sorted(shared):
+                trigger = " ".join(statement)
+                repeated.append(
+                    (
+                        f"{d.token} - remove from available (already in visible): {trigger}",
+                        d.source_path,
+                        d.line,
                     )
+                )
 
         self._report(
             results,
@@ -3318,11 +3360,11 @@ class Validator(BaseValidator):
         )
 
         self._report(
-            repeated_ideas,
-            "✓ No idea checks repeated in decision visibility and availability",
-            "Decisions checking the same idea in visible and available:",
+            repeated,
+            "✓ No conditions repeated in decision visibility and availability",
+            "Decisions with available conditions already checked in visible:",
             Severity.WARNING,
-            category="decision-available-repeats-visible-idea",
+            category="decision-available-repeats-visible",
         )
 
         if self.fix and fixes_needed:

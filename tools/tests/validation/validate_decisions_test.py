@@ -4378,19 +4378,40 @@ def test_static_visible_exclusions(tmp_path, body, flagged):
 
 
 @pytest.mark.parametrize(
-    "visible, available, flagged",
+    "visible, available, trigger",
     [
-        ("has_idea = example_idea is_ai = no", "has_idea = example_idea", True),
-        ("has_idea = example_idea", "has_idea = example_idea is_ai = no", True),
-        ("has_idea = example_idea", "has_idea = example_idea", False),
-        ("has_idea = example_idea", "has_idea = another_idea", False),
-        ("OR = { has_idea = example_idea }", "has_idea = example_idea", False),
-        ("has_idea = example_idea", "FROM = { has_idea = example_idea }", False),
-        ("has_idea = example_idea", "NOT = { has_idea = example_idea }", False),
-        ("has_idea = x", "hidden_trigger = { has_idea = x }", False),
+        ("has_idea = x is_ai = no", "has_idea = x", "has_idea = x"),
+        ("has_idea = x", "has_idea = x is_ai = no", "has_idea = x"),
+        ("has_idea = x", "has_idea = x", None),
+        ("has_idea = x", "has_idea = y", None),
+        ("has_war = no is_ai = no", "has_war=no", "has_war = no"),
+        (
+            "has_country_flag = x",
+            "has_country_flag = x is_ai = no",
+            "has_country_flag = x",
+        ),
+        ("stability > 0.5 is_ai = no", "stability >= 0.5", None),
+        (
+            'has_dlc = "No Step Back" is_ai = no',
+            'has_dlc="No Step Back"',
+            'has_dlc = "No Step Back"',
+        ),
+        ('has_dlc = "No Step Back" is_ai = no', 'has_dlc="No  Step Back"', None),
+        ("OR = { has_idea = x }", "has_idea = x", None),
+        ("has_idea = x", "FROM = { has_idea = x }", None),
+        ("ROOT = { has_idea = x } is_ai = no", "FROM = { has_idea = x }", None),
+        (
+            "FROM = { has_idea = x } is_ai = no",
+            "FROM={has_idea=x}",
+            "FROM = { has_idea = x }",
+        ),
+        ("has_idea = x", "NOT = { has_idea = x }", None),
+        ("has_idea = x", "hidden_trigger = { has_idea = x }", None),
+        ("123 = { has_idea = x }", "has_idea = x", None),
+        ("trigger_if = { limit = { is_ai = no } has_idea = x }", "has_idea = x", None),
     ],
 )
-def test_available_repeats_visible_idea(tmp_path, visible, available, flagged):
+def test_available_repeats_visible_trigger(tmp_path, visible, available, trigger):
     body = _block("visible", visible) + _block("available", available)
     validator = _mod(
         tmp_path,
@@ -4406,14 +4427,14 @@ def test_available_repeats_visible_idea(tmp_path, visible, available, flagged):
     rows = [
         row
         for row in issue_rows(validator)
-        if row[0] == "decision-available-repeats-visible-idea"
+        if row[0] == "decision-available-repeats-visible"
     ]
     expected = [
         (
-            "decision-available-repeats-visible-idea",
-            "example_decision - available repeats visible: has_idea = example_idea",
+            "decision-available-repeats-visible",
+            f"example_decision - remove from available (already in visible): {trigger}",
             "common/decisions/Example.txt",
             2,
         )
     ]
-    assert rows == (expected if flagged else [])
+    assert rows == (expected if trigger else [])
