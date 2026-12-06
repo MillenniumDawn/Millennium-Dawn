@@ -4303,3 +4303,75 @@ def test_missing_bop_directory_is_reported(tmp_path):
     validator.validate_unused_categories()
 
     assert any("No BOP files found" in line for line in validator.output_lines)
+
+@pytest.mark.parametrize(
+    "body, flagged",
+    [
+        (
+            "visible = { NOT = { OR = { original_tag = AAA original_tag = BBB } } }",
+            True,
+        ),
+        ("visible = { NOT = { OR = { original_tag = AAA } } has_idea = active }", True),
+        ("allowed = { NOT = { OR = { original_tag = AAA } } }", False),
+        (
+            "visible = { NOT = { OR = { original_tag = AAA has_country_flag = active } } }",
+            False,
+        ),
+        (
+            "visible = { NOT = { OR = { original_tag = AAA regional_trigger = yes } } }",
+            False,
+        ),
+        ("visible = { NOT = { OR = { tag = AAA } } }", False),
+        ("visible = { NOT = { OR = { original_tag = FROM } } }", False),
+        ("visible = { 123 = { NOT = { OR = { original_tag = AAA } } } }", False),
+        ("visible = { OR = { NOT = { OR = { original_tag = AAA } } } }", False),
+        (
+            'visible = { custom_trigger_tooltip = { tooltip = "NOT = { OR = { original_tag = AAA } }" } }',
+            False,
+        ),
+        ("visible = { # NOT = { OR = { original_tag = AAA } }\n always = yes }", False),
+        (
+            "visible = { NOT = { OR = { original_tag = AAA } } }\n\t\ttargets = { BBB }",
+            False,
+        ),
+        (
+            "visible = { NOT = { OR = { original_tag = AAA } } }\n\t\tstate_target = yes",
+            False,
+        ),
+        (
+            "visible = { NOT = { OR = { original_tag = AAA } } }\n\t\tcancel_if_not_visible = yes",
+            False,
+        ),
+        (
+            "visible = { NOT = { OR = { original_tag = AAA } } }\n\t\tdays_mission_timeout = 10",
+            False,
+        ),
+        (
+            "allowed = { always = no }\n\t\tvisible = { NOT = { OR = { original_tag = AAA } } }",
+            False,
+        ),
+    ],
+)
+def test_static_visible_exclusions(tmp_path, body, flagged):
+    validator = _mod(
+        tmp_path,
+        {
+            "common/decisions/Example.txt": "example_category = {\n"
+            + _nested("example_decision", "\t\t" + body + "\n")
+            + "}\n",
+        },
+    )
+    validator.validate_static_visible_exclusions()
+
+    expected = [
+        (
+            "decision-static-visible-exclusion",
+            "example_decision - move the original-tag exclusion from visible to allowed",
+            "common/decisions/Example.txt",
+            2,
+        )
+    ]
+    assert issue_rows(validator) == (expected if flagged else [])
+    if flagged:
+        assert {issue.severity for issue in validator._issues} == {V.Severity.WARNING}
+

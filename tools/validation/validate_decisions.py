@@ -2908,6 +2908,51 @@ class Validator(BaseValidator):
             "Decisions in categories without allowed check that also lack their own allowed trigger:",
         )
 
+    def validate_static_visible_exclusions(self):
+        """Find top-level NOT/OR lists made entirely of literal original tags."""
+        results = []
+        for d in parse_all_decision_factories(self.mod_path):
+            if (
+                not d.movable_visible
+                or d.state_target
+                or d.map_only
+                or d.targets
+                or d.target_array
+                or d.mission_subtype
+                or "always = no" in _trigger_statements(d.allowed)
+            ):
+                continue
+
+            body = flat_block_text(blank_quoted_strings(d.movable_visible))
+            for match, opening, closing in iter_direct_child_blocks(
+                body, _NAMED_BLOCK_RE
+            ):
+                if match.group(1) != "NOT":
+                    continue
+                tags = re.fullmatch(
+                    r"\s*OR\s*=\s*\{"
+                    r"(?:\s*original_tag\s*=\s*[A-Z][A-Z0-9]{2}\b)+"
+                    r"\s*\}\s*",
+                    body[opening + 1 : closing],
+                )
+                if tags:
+                    results.append(
+                        (
+                            f"{d.token} - move the original-tag exclusion from visible to allowed",
+                            d.source_path,
+                            d.line,
+                        )
+                    )
+                    break
+
+        self._report(
+            results,
+            "✓ No static original-tag exclusions in decision visibility",
+            "Move top-level NOT/OR lists of original tags from visible to allowed:",
+            Severity.WARNING,
+            category="decision-static-visible-exclusion",
+        )
+
     def validate_allowed_country_flag(self):
         results = [
             f"{d.token:<55}{d.source_basename}"
@@ -4758,6 +4803,7 @@ class Validator(BaseValidator):
         self.validate_from_without_targets()
         self.validate_without_allowed_check()
         self.validate_allowed_country_flag()
+        self.validate_static_visible_exclusions()
         self.validate_random_seed()
         self.validate_redundant_tag_checks()
         self.validate_allowed_redundant_with_category()
