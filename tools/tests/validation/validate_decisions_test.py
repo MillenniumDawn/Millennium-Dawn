@@ -3615,6 +3615,26 @@ def test_decision_file_fixes_report_what_they_cannot_apply(tmp_path):
     )
 
 
+@pytest.mark.parametrize(
+    "fields,gate",
+    [
+        ("\t\tdays_mission_timeout=30\n", "has_war = yes"),
+        ("", "set_temp_variable_to_random = x check_variable = { x > 0.5 }"),
+    ],
+    ids=("mission completion", "temp writer"),
+)
+def test_fix_preserves_required_available(tmp_path, fields, gate):
+    path = "common/decisions/example.txt"
+    body = fields + _block("visible", gate) + _block("available", gate)
+    source = "cat = {\n" + _nested("example", body) + "}\n"
+    validator = _mod(tmp_path, {path: source}, fix=True)
+
+    validator.validate_visible_equals_available()
+
+    assert not issue_rows(validator)
+    assert (tmp_path / path).read_text() == source
+
+
 def test_fix_rewrites_missing_ai_factors_and_duplicate_available(tmp_path):
     validator = _mod(
         tmp_path,
@@ -4303,3 +4323,217 @@ def test_missing_bop_directory_is_reported(tmp_path):
     validator.validate_unused_categories()
 
     assert any("No BOP files found" in line for line in validator.output_lines)
+
+
+@pytest.mark.parametrize(
+    "body, flagged",
+    [
+        (
+            "visible = { NOT = { OR = { original_tag = AAA original_tag = BBB } } }",
+            True,
+        ),
+        ("visible = { NOT = { OR = { original_tag = AAA } } has_idea = active }", True),
+        ("allowed = { NOT = { OR = { original_tag = AAA } } }", False),
+        (
+            "visible = { NOT = { OR = { original_tag = AAA has_country_flag = active } } }",
+            False,
+        ),
+        (
+            "visible = { NOT = { OR = { original_tag = AAA regional_trigger = yes } } }",
+            False,
+        ),
+        ("visible = { NOT = { OR = { tag = AAA } } }", False),
+        ("visible = { NOT = { OR = { original_tag = FROM } } }", False),
+        ("visible = { 123 = { NOT = { OR = { original_tag = AAA } } } }", False),
+        ("visible = { OR = { NOT = { OR = { original_tag = AAA } } } }", False),
+        (
+            'visible = { custom_trigger_tooltip = { tooltip = "NOT = { OR = { original_tag = AAA } }" } }',
+            False,
+        ),
+        ("visible = { # NOT = { OR = { original_tag = AAA } }\n always = yes }", False),
+        (
+            "visible = { NOT = { OR = { original_tag = AAA } } }\n\t\ttargets = { BBB }",
+            False,
+        ),
+        (
+            "visible = { NOT = { OR = { original_tag = AAA } } }\n\t\ttarget_array=subjects",
+            False,
+        ),
+        (
+            "visible = { NOT = { OR = { original_tag = AAA } } }\n\t\ttarget_trigger = { always = yes }",
+            False,
+        ),
+        (
+            "visible = { NOT = { OR = { original_tag = AAA } } }\n\t\ttarget_root_trigger = { always = yes }",
+            False,
+        ),
+        (
+            "visible = { NOT = { OR = { original_tag = AAA } } }\n\t\tstate_target = yes",
+            False,
+        ),
+        (
+            "visible = { NOT = { OR = { original_tag = AAA } } }\n\t\tcancel_if_not_visible = yes",
+            False,
+        ),
+        (
+            "visible = { NOT = { OR = { original_tag = AAA } } }\n\t\tdays_mission_timeout = 10",
+            False,
+        ),
+        (
+            "allowed = { always = no }\n\t\tvisible = { NOT = { OR = { original_tag = AAA } } }",
+            False,
+        ),
+    ],
+)
+def test_static_visible_exclusions(tmp_path, body, flagged):
+    validator = _mod(
+        tmp_path,
+        {
+            "common/decisions/Example.txt": "example_category = {\n"
+            + _nested("example_decision", "\t\t" + body + "\n")
+            + "}\n",
+        },
+    )
+    validator.validate_static_visible_exclusions()
+
+    expected = [
+        (
+            "decision-static-visible-exclusion",
+            "example_decision - move the original-tag exclusion from visible to allowed",
+            "common/decisions/Example.txt",
+            2,
+        )
+    ]
+    assert issue_rows(validator) == (expected if flagged else [])
+    if flagged:
+        assert {issue.severity for issue in validator._issues} == {V.Severity.WARNING}
+
+
+_GAME_RULE = "has_game_rule = { rule = example_rule option = yes }"
+
+
+@pytest.mark.parametrize("category", [False, True], ids=["decision", "category"])
+@pytest.mark.parametrize(
+    "gate, reason",
+    [
+        (f"allowed = {{ NOT = {{ {_GAME_RULE} }} }}", "reads has_game_rule"),
+        (
+            "allowed = { OR = { is_ai = no outer_gate = no } }",
+            "calls outer_gate, which reads has_game_rule",
+        ),
+        (
+            f"visible = {{ is_ai = no }} allowed = {{ {_GAME_RULE} }}",
+            "reads has_game_rule",
+        ),
+        (f"allowed = {{ {_GAME_RULE} is_ai = no }}", "reads has_game_rule"),
+        (f"allowed = {{ is_ai = no {_GAME_RULE} }}", None),
+        ("allowed = { is_ai = no outer_gate = yes }", None),
+        (f"visible = {{ {_GAME_RULE} }} available = {{ outer_gate = yes }}", None),
+        ('allowed = { has_dlc = "outer_gate = yes" } # outer_gate = yes\n', None),
+    ],
+)
+def test_allowed_game_rule(tmp_path, category, gate, reason):
+    folder = "common/decisions/categories" if category else "common/decisions"
+    path = f"{folder}/Example.txt"
+    owner = f"example-entry = {{ {gate} }}\n"
+    content = owner if category else f"example_category = {{\n\t{owner}}}\n"
+    validator = _mod(
+        tmp_path,
+        {
+            path: content,
+            "common/scripted_triggers/Example.txt": "outer_gate = { inner_gate = no }\n"
+            f"inner_gate = {{ {_GAME_RULE} }}\n",
+        },
+    )
+
+    validator.validate_allowed_game_rule()
+
+    expected = [
+        (
+            "decision-allowed-game-rule",
+            f"example-entry - allowed {reason}; move the rule check to visible",
+            path,
+            1 if category else 2,
+        )
+    ]
+    assert issue_rows(validator) == (expected if reason else [])
+
+
+@pytest.mark.parametrize(
+    "visible, available, trigger",
+    [
+        ("has_idea = x is_ai = no", "has_idea = x", "has_idea = x"),
+        ("has_idea = x", "has_idea = x is_ai = no", "has_idea = x"),
+        ("has_idea = x", "has_idea = x", None),
+        ("has_idea = x", "has_idea = y", None),
+        ("has_war = no is_ai = no", "has_war=no", "has_war = no"),
+        (
+            "has_country_flag = x",
+            "has_country_flag = x is_ai = no",
+            "has_country_flag = x",
+        ),
+        ("stability > 0.5 is_ai = no", "stability >= 0.5", None),
+        (
+            "set_temp_variable = { x = 1 } check_variable = { x > 0 }",
+            "set_temp_variable = { x = 0 } check_variable = { x > 0 }",
+            None,
+        ),
+        (
+            "check_variable = { x > 0 }",
+            "prepare_gate = yes check_variable = { x > 0 }",
+            None,
+        ),
+        (
+            "clear_temp_array = items check_variable = { items^num = 0 }",
+            "check_variable = { items^num = 0 }",
+            None,
+        ),
+        (
+            'has_dlc = "No Step Back" is_ai = no',
+            'has_dlc="No Step Back"',
+            'has_dlc = "No Step Back"',
+        ),
+        ('has_dlc = "No Step Back" is_ai = no', 'has_dlc="No  Step Back"', None),
+        ("OR = { has_idea = x }", "has_idea = x", None),
+        ("has_idea = x", "FROM = { has_idea = x }", None),
+        ("ROOT = { has_idea = x } is_ai = no", "FROM = { has_idea = x }", None),
+        (
+            "FROM = { has_idea = x } is_ai = no",
+            "FROM={has_idea=x}",
+            "FROM = { has_idea = x }",
+        ),
+        ("has_idea = x", "NOT = { has_idea = x }", None),
+        ("has_idea = x", "hidden_trigger = { has_idea = x }", None),
+        ("123 = { has_idea = x }", "has_idea = x", None),
+        ("trigger_if = { limit = { is_ai = no } has_idea = x }", "has_idea = x", None),
+    ],
+)
+def test_available_repeats_visible_trigger(tmp_path, visible, available, trigger):
+    body = _block("visible", visible) + _block("available", available)
+    validator = _mod(
+        tmp_path,
+        {
+            "common/decisions/Example.txt": "example_category = {\n"
+            + _nested("example_decision", body)
+            + "}\n",
+            "common/scripted_triggers/example.txt": "prepare_gate = { calculate_gate = yes }\n"
+            "calculate_gate = { set_temp_variable = { x = 0 } }\n",
+        },
+    )
+
+    validator.validate_visible_equals_available()
+
+    rows = [
+        row
+        for row in issue_rows(validator)
+        if row[0] == "decision-available-repeats-visible"
+    ]
+    expected = [
+        (
+            "decision-available-repeats-visible",
+            f"example_decision - remove from available (already in visible): {trigger}",
+            "common/decisions/Example.txt",
+            2,
+        )
+    ]
+    assert rows == (expected if trigger else [])
