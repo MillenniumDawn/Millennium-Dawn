@@ -1,0 +1,562 @@
+update_opec_dirty_variable = {
+	if = { limit = { check_variable = { global.opec_dirty_update_var < 10000 } }
+		add_to_variable = { global.opec_dirty_update_var = 1 }
+	}
+	else = {
+		set_variable = { global.opec_dirty_update_var = 1 }
+	}
+}
+
+# Stance ids: 1 Deep Cut, 2 Cut, 3 Hold, 4 Raise, 5 Price War
+opec_monthly_update = {
+	opec_remove_dead_countries = yes
+	opec_ai_review_membership = yes
+	opec_update_market_share = yes
+	opec_ai_choose_proposals = yes
+	opec_count_votes = yes
+
+	set_temp_variable = { opec_cycle_month = global.month }
+	modulo_temp_variable = { opec_cycle_month = 6 }
+	set_variable = { global.opec_months_to_conference = { value = 6 subtract = opec_cycle_month } }
+	if = { limit = { check_variable = { opec_cycle_month = 0 } }
+		opec_open_conference = yes
+	}
+
+	update_opec_dirty_variable = yes
+}
+
+opec_remove_dead_countries = {
+	for_each_loop = {
+		array = global.opec_members
+		if = { limit = { var:v = { exists = no } }
+			add_to_temp_array = { opec_dead_members = v }
+		}
+	}
+	if = { limit = { check_variable = { opec_dead_members^num > 0 } }
+		for_each_loop = {
+			array = opec_dead_members
+			if = { limit = { check_variable = { global.opec_conference_president = v } }
+				set_temp_variable = { opec_president_dead = 1 }
+			}
+			remove_from_array = { global.opec_members = v }
+		}
+		clear_variable = global.opec_world_share_baseline
+		if = {
+			limit = {
+				check_variable = { opec_president_dead = 1 }
+				check_variable = { global.opec_members^num > 0 }
+			}
+			opec_rotate_presidency = yes
+		}
+		opec_reset_if_empty = yes
+	}
+	for_each_loop = {
+		array = global.opec_applicants
+		if = { limit = { var:v = { exists = no } }
+			add_to_temp_array = { opec_dead_applicants = v }
+		}
+	}
+	for_each_loop = {
+		array = opec_dead_applicants
+		remove_from_array = { global.opec_applicants = v }
+	}
+}
+
+# Finds the largest member producer and OPEC's share of world oil production
+opec_update_market_share = {
+	clear_variable = global.opec_leader
+	set_temp_variable = { opec_member_production = 0 }
+	set_temp_variable = { opec_leader_production = 0 }
+	for_each_scope_loop = {
+		array = global.opec_members
+		add_to_temp_variable = { opec_member_production = resource_produced@oil }
+		if = { limit = { check_variable = { resource_produced@oil > opec_leader_production } }
+			set_temp_variable = { opec_leader_production = resource_produced@oil }
+			set_variable = { global.opec_leader = THIS.id }
+		}
+	}
+
+	set_temp_variable = { opec_world_production = { value = 0 every_collection = { named_collection = all_countries_collection add = resource_produced@oil } } }
+	if = { limit = { check_variable = { opec_world_production > 0 } }
+		set_variable = { global.opec_world_share = { value = opec_member_production divide = opec_world_production } }
+		# Reset whenever membership changes, so a departure is not read as lost market share
+		if = { limit = { NOT = { has_variable = global.opec_world_share_baseline } }
+			set_variable = { global.opec_world_share_baseline = global.opec_world_share }
+		}
+	}
+}
+
+opec_ai_choose_proposals = {
+	for_each_scope_loop = {
+		array = global.opec_members
+		if = { limit = { is_ai = yes }
+			opec_ai_score_stances = yes
+		}
+	}
+
+	# Allies of the largest producer back its proposal; rivals oppose it
+	if = { limit = { has_variable = global.opec_leader }
+		var:global.opec_leader = {
+			if = { limit = { check_variable = { opec_vote > 0 } }
+				set_temp_variable = { opec_leader_vote = opec_vote }
+				for_each_scope_loop = {
+					array = global.opec_members
+					if = {
+						limit = {
+							is_ai = yes
+							NOT = { tag = PREV }
+						}
+						if = { limit = { has_opinion = { target = PREV value > 50 } }
+							add_to_variable = { opec_stance_score^opec_leader_vote = 15 }
+							opec_ai_pick_proposal = yes
+						}
+						else_if = { limit = { has_opinion = { target = PREV value < -25 } }
+							add_to_variable = { opec_stance_score^opec_leader_vote = -15 }
+							opec_ai_pick_proposal = yes
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+# Country scope: an AI member. Scores each stance in opec_stance_score^1-5 from its own interests.
+opec_ai_score_stances = {
+	clear_array = opec_stance_score
+	resize_array = { array = opec_stance_score value = 0 size = 6 }
+	set_variable = { opec_stance_score^3 = 10 }
+
+	# Cut into a weak market, pump into a strong one. Judges the price without OPEC's own adjustment, so a cut that worked is not reversed.
+	set_temp_variable = { opec_price_ratio = { value = global.oil_price divide = global.starting_oil_price } }
+	set_temp_variable = { opec_shift_factor = { value = 1 add = global.opec_price_shift } }
+	divide_temp_variable = { opec_price_ratio = opec_shift_factor }
+	if = { limit = { check_variable = { opec_price_ratio < 0.7 } }
+		add_to_variable = { opec_stance_score^1 = 30 }
+		add_to_variable = { opec_stance_score^2 = 20 }
+	}
+	else_if = { limit = { check_variable = { opec_price_ratio < 0.9 } }
+		add_to_variable = { opec_stance_score^1 = 5 }
+		add_to_variable = { opec_stance_score^2 = 20 }
+	}
+	else_if = { limit = { check_variable = { opec_price_ratio > 1.5 } }
+		add_to_variable = { opec_stance_score^4 = 25 }
+	}
+	else_if = { limit = { check_variable = { opec_price_ratio > 1.2 } }
+		add_to_variable = { opec_stance_score^4 = 10 }
+	}
+
+	# Poorer, populous members chase revenue per barrel; rich members protect long-term demand
+	if = { limit = { check_variable = { gdp_per_capita < 15 } }
+		add_to_variable = { opec_stance_score^1 = 5 }
+		add_to_variable = { opec_stance_score^2 = 10 }
+		add_to_variable = { opec_stance_score^4 = -5 }
+	}
+	else_if = { limit = { check_variable = { gdp_per_capita > 30 } }
+		add_to_variable = { opec_stance_score^1 = -5 }
+		add_to_variable = { opec_stance_score^3 = 10 }
+	}
+
+	# Members short of money need export volume now
+	if = {
+		limit = {
+			OR = {
+				check_variable = { treasury_rate < 0 }
+				check_variable = { debt_ratio > 0.5 }
+			}
+		}
+		add_to_variable = { opec_stance_score^1 = -10 }
+		add_to_variable = { opec_stance_score^4 = 15 }
+	}
+	if = { limit = { has_war = yes }
+		add_to_variable = { opec_stance_score^1 = -10 }
+		add_to_variable = { opec_stance_score^2 = -5 }
+		add_to_variable = { opec_stance_score^4 = 20 }
+	}
+
+	# Partners of the largest consumer answer its calls for moderate prices
+	if = {
+		limit = {
+			country_exists = USA
+			OR = {
+				is_in_faction_with = USA
+				has_opinion = { target = USA value > 50 }
+			}
+		}
+		add_to_variable = { opec_stance_score^1 = -10 }
+		add_to_variable = { opec_stance_score^3 = 5 }
+		add_to_variable = { opec_stance_score^4 = 10 }
+	}
+
+	# The largest producer is the swing producer and floods the market when OPEC loses share
+	if = { limit = { check_variable = { global.opec_leader = THIS.id } }
+		add_to_variable = { opec_stance_score^3 = 10 }
+		set_temp_variable = { opec_share_floor = { value = global.opec_world_share_baseline multiply = 0.85 } }
+		if = { limit = { check_variable = { global.opec_world_share < opec_share_floor } }
+			add_to_variable = { opec_stance_score^4 = 10 }
+			add_to_variable = { opec_stance_score^5 = 40 }
+		}
+	}
+	else = {
+		add_to_variable = { opec_stance_score^5 = -20 }
+	}
+
+	for_loop_effect = {
+		start = 1
+		end = 6
+		value = stance
+		set_temp_variable_to_random = { var = opec_noise min = 0 max = 8 integer = yes }
+		add_to_variable = { opec_stance_score^stance = opec_noise }
+	}
+	opec_ai_pick_proposal = yes
+}
+
+# Country scope: proposes the highest-scoring stance, Hold on a tie
+opec_ai_pick_proposal = {
+	set_variable = { opec_vote = 3 }
+	set_temp_variable = { opec_best_score = opec_stance_score^3 }
+	for_loop_effect = {
+		start = 1
+		end = 6
+		value = stance
+		if = { limit = { check_variable = { opec_stance_score^stance > opec_best_score } }
+			set_variable = { opec_vote = stance }
+			set_temp_variable = { opec_best_score = opec_stance_score^stance }
+		}
+	}
+}
+
+# Country scope: an AI member at the conference. Votes for the ballot entry it scores highest.
+opec_ai_choose_ballot = {
+	set_variable = { opec_ai_ballot_choice = 0 }
+	set_temp_variable = { opec_first_stance = global.opec_ballot^0 }
+	set_temp_variable = { opec_best_score = opec_stance_score^opec_first_stance }
+	for_each_loop = {
+		array = global.opec_ballot
+		if = { limit = { check_variable = { opec_stance_score^v > opec_best_score } }
+			set_variable = { opec_ai_ballot_choice = i }
+			set_temp_variable = { opec_best_score = opec_stance_score^v }
+		}
+	}
+}
+
+# AI members outvoted on a stance they strongly oppose build a grievance; agreement wears it down
+opec_ai_update_grievances = {
+	set_temp_variable = { opec_adopted_stance = global.opec_stance }
+	for_each_scope_loop = {
+		array = global.opec_members
+		if = {
+			limit = {
+				is_ai = yes
+				check_variable = { opec_vote > 0 }
+			}
+			set_temp_variable = { opec_own_vote = opec_vote }
+			set_temp_variable = { opec_vote_gap = { value = opec_stance_score^opec_own_vote subtract = opec_stance_score^opec_adopted_stance } }
+			if = { limit = { check_variable = { opec_vote_gap > 29 } }
+				add_to_variable = { opec_ai_grievance = 1 }
+			}
+			else_if = { limit = { check_variable = { opec_ai_grievance > 0 } }
+				add_to_variable = { opec_ai_grievance = -1 }
+			}
+		}
+	}
+}
+
+# AI members leave when they become net importers or after two years of being outvoted.
+# AI oil exporters apply when oil is at least 20% of GDP and they are not a major power or NATO member.
+opec_ai_review_membership = {
+	for_each_scope_loop = {
+		array = global.opec_members
+		if = {
+			limit = {
+				is_ai = yes
+				OR = {
+					AND = {
+						has_war = no
+						check_variable = { resource_consumed@oil > resource_produced@oil }
+					}
+					check_variable = { opec_ai_grievance > 3 }
+				}
+			}
+			random = {
+				chance = 10
+				add_to_temp_array = { opec_leavers = THIS.id }
+			}
+		}
+	}
+	for_each_loop = {
+		array = opec_leavers
+		var:v = { opec_leave = yes }
+	}
+
+	every_country = {
+		limit = {
+			is_ai = yes
+			check_variable = { resource_produced@oil > 15 }
+			NOT = { is_in_array = { global.opec_members = THIS } }
+			NOT = { is_in_array = { global.opec_applicants = THIS } }
+			is_major = no
+			NOT = { is_in_array = { global.nato_members = THIS } }
+			opec_can_apply = yes
+			set_temp_variable = { opec_ai_export_floor = { value = gdp_total multiply = 0.2 divide = 52 } }
+			check_variable = { oil_exports > opec_ai_export_floor }
+		}
+		random = {
+			chance = 10
+			add_to_array = { global.opec_applicants = THIS }
+		}
+	}
+}
+
+# Tallies each stance's backing as a share of total member oil production, then ranks the top three
+opec_count_votes = {
+	clear_array = global.opec_vote_count
+	resize_array = { array = global.opec_vote_count value = 0 size = 6 }
+	clear_array = global.opec_vote_share
+	resize_array = { array = global.opec_vote_share value = 0 size = 6 }
+
+	set_temp_variable = { opec_total_production = 0 }
+	for_each_scope_loop = {
+		array = global.opec_members
+		add_to_temp_variable = { opec_total_production = resource_produced@oil }
+		if = { limit = { check_variable = { opec_vote > 0 } }
+			set_temp_variable = { opec_member_vote = opec_vote }
+			add_to_variable = { global.opec_vote_count^opec_member_vote = 1 }
+			add_to_variable = { global.opec_vote_share^opec_member_vote = resource_produced@oil }
+		}
+	}
+	if = { limit = { check_variable = { opec_total_production > 0 } }
+		for_loop_effect = {
+			start = 1
+			end = 6
+			value = stance
+			set_variable = { global.opec_vote_share^stance = { value = global.opec_vote_share^stance multiply = 100 divide = opec_total_production } }
+		}
+	}
+
+	clear_array = global.opec_top_proposals
+	for_loop_effect = {
+		start = 0
+		end = 3
+		set_temp_variable = { opec_best_stance = 0 }
+		set_temp_variable = { opec_best_share = 0 }
+		for_loop_effect = {
+			start = 1
+			end = 6
+			value = stance
+			if = {
+				limit = {
+					check_variable = { global.opec_vote_share^stance > opec_best_share }
+					NOT = { is_in_array = { global.opec_top_proposals = stance } }
+				}
+				set_temp_variable = { opec_best_stance = stance }
+				set_temp_variable = { opec_best_share = global.opec_vote_share^stance }
+			}
+		}
+		if = { limit = { check_variable = { opec_best_stance > 0 } }
+			add_to_array = { global.opec_top_proposals = opec_best_stance }
+		}
+	}
+}
+
+# Freezes the top three proposals into the ballot and asks every member to vote
+opec_open_conference = {
+	clear_array = global.opec_ballot
+	clear_array = global.opec_ballot_shares
+	for_each_loop = {
+		array = global.opec_top_proposals
+		add_to_array = { global.opec_ballot = v }
+		add_to_array = { global.opec_ballot_shares = global.opec_vote_share^v }
+	}
+	if = { limit = { check_variable = { global.opec_ballot^num = 0 } }
+		add_to_array = { global.opec_ballot = global.opec_stance }
+		add_to_array = { global.opec_ballot_shares = 0 }
+	}
+
+	set_global_flag = opec_conference_in_session
+	for_each_scope_loop = {
+		array = global.opec_members
+		clear_variable = opec_conference_vote
+		country_event = opec.1
+	}
+	country_event = { id = opec.2 days = 7 }
+}
+
+# Adopts the ballot entry with the most member oil production behind it
+opec_resolve_conference = {
+	set_temp_variable = { opec_total_production = 0 }
+	clear_temp_array = opec_ballot_weight
+	resize_temp_array = { array = opec_ballot_weight size = 6 }
+	for_each_scope_loop = {
+		array = global.opec_members
+		add_to_temp_variable = { opec_total_production = resource_produced@oil }
+		if = { limit = { check_variable = { opec_conference_vote > 0 } }
+			set_temp_variable = { opec_member_vote = opec_conference_vote }
+			add_to_temp_variable = { opec_ballot_weight^opec_member_vote = resource_produced@oil }
+		}
+	}
+
+	set_temp_variable = { opec_winning_stance = global.opec_ballot^0 }
+	set_temp_variable = { opec_winning_weight = opec_ballot_weight^opec_winning_stance }
+	for_each_loop = {
+		array = global.opec_ballot
+		if = { limit = { check_variable = { opec_ballot_weight^v > opec_winning_weight } }
+			set_temp_variable = { opec_winning_stance = v }
+			set_temp_variable = { opec_winning_weight = opec_ballot_weight^v }
+		}
+	}
+	if = { limit = { check_variable = { opec_winning_weight > 0 } }
+		set_variable = { global.opec_stance = opec_winning_stance }
+	}
+	set_variable = { global.opec_result_share = 0 }
+	if = { limit = { check_variable = { opec_total_production > 0 } }
+		set_variable = { global.opec_result_share = { value = opec_winning_weight multiply = 100 divide = opec_total_production } }
+	}
+
+	opec_ai_update_grievances = yes
+	opec_review_applications = yes
+	opec_apply_stance = yes
+	recalculate_resources_price = yes
+	if = { limit = { check_variable = { global.month = 12 } check_variable = { global.opec_members^num > 0 } }
+		opec_rotate_presidency = yes
+	}
+
+	clr_global_flag = opec_conference_in_session
+	for_each_scope_loop = {
+		array = global.opec_members
+		clear_variable = opec_vote
+		clear_variable = opec_pending_vote
+		clear_variable = opec_conference_vote
+		clear_variable = opec_ai_ballot_choice
+		country_event = opec.3
+	}
+	opec_count_votes = yes
+	update_opec_dirty_variable = yes
+}
+
+opec_apply_stance = {
+	if = { limit = { check_variable = { global.opec_stance = 1 } }
+		set_variable = { global.opec_price_shift = 0.30 }
+		set_variable = { global.opec_member_oil_export_modifier = -0.20 }
+	}
+	else_if = { limit = { check_variable = { global.opec_stance = 2 } }
+		set_variable = { global.opec_price_shift = 0.15 }
+		set_variable = { global.opec_member_oil_export_modifier = -0.10 }
+	}
+	else_if = { limit = { check_variable = { global.opec_stance = 4 } }
+		set_variable = { global.opec_price_shift = -0.10 }
+		set_variable = { global.opec_member_oil_export_modifier = 0.05 }
+	}
+	else_if = { limit = { check_variable = { global.opec_stance = 5 } }
+		set_variable = { global.opec_price_shift = -0.30 }
+		set_variable = { global.opec_member_oil_export_modifier = 0.15 }
+	}
+	else = {
+		set_variable = { global.opec_price_shift = 0 }
+		set_variable = { global.opec_member_oil_export_modifier = 0 }
+	}
+
+	for_each_scope_loop = {
+		array = global.opec_members
+		if = { limit = { NOT = { has_dynamic_modifier = { modifier = opec_member_modifier } } }
+			add_dynamic_modifier = { modifier = opec_member_modifier }
+		}
+		force_update_dynamic_modifier = yes
+	}
+}
+
+# Members approve unless at war with the applicant or holding a poor opinion of it. Admission needs 75% of member oil production.
+opec_review_applications = {
+	for_each_scope_loop = {
+		array = global.opec_applicants
+		# An empty OPEC takes its first applicant as a founder, who then reviews the rest
+		if = { limit = { check_variable = { global.opec_members^num = 0 } }
+			add_to_array = { global.opec_members = THIS }
+			add_to_temp_array = { opec_admitted = THIS }
+		}
+		else = {
+			set_temp_variable = { opec_total_production = 0 }
+			set_temp_variable = { opec_approving_production = 0 }
+			for_each_scope_loop = {
+				array = global.opec_members
+				add_to_temp_variable = { opec_total_production = resource_produced@oil }
+				if = {
+					limit = {
+						NOT = { has_war_with = PREV }
+						has_opinion = { target = PREV value > -25 }
+					}
+					add_to_temp_variable = { opec_approving_production = resource_produced@oil }
+				}
+			}
+			set_temp_variable = { opec_required_production = { value = opec_total_production multiply = 0.75 } }
+			if = {
+				limit = {
+					check_variable = { opec_approving_production > 0 }
+					check_variable = { var = opec_approving_production value = opec_required_production compare = greater_than_or_equals }
+				}
+				add_to_temp_array = { opec_admitted = THIS }
+			}
+		}
+	}
+	clear_array = global.opec_applicants
+	for_each_loop = {
+		array = opec_admitted
+		if = { limit = { NOT = { is_in_array = { array = global.opec_members value = v } } }
+			add_to_array = { global.opec_members = v }
+		}
+		if = { limit = { NOT = { has_variable = global.opec_conference_president } }
+			set_variable = { global.opec_conference_president = v }
+		}
+		clear_variable = global.opec_world_share_baseline
+		var:v = { country_event = opec.4 }
+	}
+}
+
+opec_rotate_presidency = {
+	set_temp_variable = { opec_next_president_index = 0 }
+	for_each_loop = {
+		array = global.opec_members
+		if = { limit = { check_variable = { v = global.opec_conference_president } }
+			set_temp_variable = { opec_next_president_index = { value = i add = 1 } }
+			set_temp_variable = { break = 1 }
+		}
+	}
+	set_temp_variable = { opec_member_count = global.opec_members^num }
+	modulo_temp_variable = { opec_next_president_index = opec_member_count }
+	set_variable = { global.opec_conference_president = global.opec_members^opec_next_president_index }
+}
+
+# Country scope: the leaving member
+opec_leave = {
+	set_temp_variable = { opec_leaver = THIS.id }
+	if = {
+		limit = {
+			check_variable = { global.opec_conference_president = opec_leaver }
+			check_variable = { global.opec_members^num > 1 }
+		}
+		opec_rotate_presidency = yes
+	}
+	remove_from_array = { global.opec_members = THIS }
+	clear_variable = opec_vote
+	clear_variable = opec_pending_vote
+	clear_variable = opec_conference_vote
+	clear_variable = opec_ai_grievance
+	clear_array = opec_stance_score
+	if = { limit = { has_dynamic_modifier = { modifier = opec_member_modifier } }
+		remove_dynamic_modifier = { modifier = opec_member_modifier }
+	}
+	set_country_flag = { flag = opec_left_recently days = 365 value = 1 }
+	clear_variable = global.opec_world_share_baseline
+	opec_reset_if_empty = yes
+	country_event = opec.5
+	opec_count_votes = yes
+}
+
+opec_reset_if_empty = {
+	if = { limit = { check_variable = { global.opec_members^num = 0 } }
+		set_variable = { global.opec_stance = 3 }
+		clear_variable = global.opec_conference_president
+		opec_apply_stance = yes
+		recalculate_resources_price = yes
+	}
+}
