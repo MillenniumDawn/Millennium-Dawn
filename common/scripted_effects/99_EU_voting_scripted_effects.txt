@@ -341,15 +341,15 @@ apply_EU_QMV_result = {
 					clear_array = global.EU_enlargement_query
 					set_temp_variable = { vote_passed = 0 }
 					if = {
-						limit = { check_variable = global.EUXXX_council_agenda = 601 }
+						limit = { check_variable = { global.EUXXX_council_agenda = 601 } }
 						clr_global_flag = EU_2004_historical_enlargement
 					}
 					if = {
-						limit = { check_variable = global.EUXXX_council_agenda = 602 }
+						limit = { check_variable = { global.EUXXX_council_agenda = 602 } }
 						clr_global_flag = EU_2008_historical_enlargement
 					}
 					if = {
-						limit = { check_variable = global.EUXXX_council_agenda = 603 }
+						limit = { check_variable = { global.EUXXX_council_agenda = 603 } }
 						clr_global_flag = EU_2013_historical_enlargement
 					}
 				}
@@ -1197,8 +1197,14 @@ EU_finalize_passed_agenda = {
 cleanup_european_union_voting = {
 	if = {
 		limit = { check_variable = { vote_passed = 1 } }
-		add_to_array = { array = global.EU_passed_votes value = global.current_active_vote_disp }
-		remove_from_array = { array = global.EU_council_votes value = global.current_active_vote_disp }
+		if = {
+			limit = { NOT = { is_in_array = { global.EU_passed_votes = global.current_active_vote_disp } } }
+			add_to_array = { global.EU_passed_votes = global.current_active_vote_disp }
+		}
+		if = {
+			limit = { is_in_array = { global.EU_council_votes = global.current_active_vote_disp } }
+			remove_from_array = { global.EU_council_votes = global.current_active_vote_disp }
+		}
 		set_variable = { global.EUU_recently_failed_vote = -1 }
 	}
 	else = {
