@@ -2569,3 +2569,91 @@ country_event = {
 		}
 	}
 }
+
+# 22 July 2011: the bombing of the government quarter and the shooting on Utøya
+country_event = {
+	id = norway.193
+	title = norway.193.t
+	desc = norway.193.d
+	picture = GFX_terrorist_attack
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = { original_tag = NRY }
+
+	# More democracy, more openness
+	option = {
+		name = norway.193.a
+		log = "[GetDateText]: [Root.GetName]: norway.193.a executed"
+		add_stability = 0.03
+		add_timed_idea = { idea = NRY_more_democracy_idea days = 730 }
+		ai_chance = {
+			base = 10
+			modifier = { add = 30 NRY_ai_historical_path = yes }
+		}
+	}
+
+	# Rebuild police preparedness
+	option = {
+		name = norway.193.b
+		log = "[GetDateText]: [Root.GetName]: norway.193.b executed"
+		medium_expenditure = yes
+		add_ideas = NRY_police_preparedness_idea
+		ai_chance = {
+			base = 10
+			modifier = { add = 10 has_stability < 0.5 }
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
+	}
+}
+
+# March 2018: Statoil takes the name Equinor
+country_event = {
+	id = norway.194
+	title = norway.194.t
+	desc = norway.194.d
+	picture = GFX_oil_refinery
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		OR = {
+			has_idea = NRY_statoil_idea
+			has_idea = NRY_statoil_idea2
+		}
+	}
+
+	# Approve the new name
+	option = {
+		name = norway.194.a
+		log = "[GetDateText]: [Root.GetName]: norway.194.a executed"
+		if = {
+			limit = { has_idea = NRY_statoilhydro_idea }
+			swap_ideas = {
+				remove_idea = NRY_statoilhydro_idea
+				add_idea = NRY_equinor_idea
+			}
+		}
+		else = { add_ideas = NRY_equinor_idea }
+		set_temp_variable = { temp_opinion = -3 }
+		change_fossil_fuel_industry_opinion = yes
+		ai_chance = {
+			base = 10
+			modifier = { add = 30 NRY_ai_historical_path = yes }
+			modifier = { factor = 0.5 has_global_flag = NRY_PROGRESS_FOCUS_PATH }
+		}
+	}
+
+	# Keep the Statoil name
+	option = {
+		name = norway.194.b
+		log = "[GetDateText]: [Root.GetName]: norway.194.b executed"
+		set_temp_variable = { temp_opinion = 5 }
+		change_fossil_fuel_industry_opinion = yes
+		ai_chance = {
+			base = 5
+			modifier = { add = 15 has_global_flag = NRY_PROGRESS_FOCUS_PATH }
+		}
+	}
+}
