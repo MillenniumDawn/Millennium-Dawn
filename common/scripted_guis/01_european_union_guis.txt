@@ -1610,49 +1610,13 @@ scripted_gui = {
 			EU_run_omt_program_visible = {
 				EU_european_union_euro_fiscal_trigger = yes
 			}
-			EU_run_omt_program_click_enabled = {
-				has_idea = ECB_zero_interest_rate_policy
-				has_idea = EU_ECB_office_idea
-				custom_trigger_tooltip = {
-					tooltip = not_omt_start
-					NOT = { has_global_flag = omt_started }
-				}
-			}
+			EU_run_omt_program_click_enabled = { EU_can_start_omt = yes }
 			EU_adjust_omt_program_visible = {
 				EU_european_union_euro_fiscal_trigger = yes
 			}
-			EU_adjust_omt_program_click_enabled = {
-				has_global_flag = omt_started
-				has_idea = EU_member
-				has_idea = EU_ECB_office_idea
-				has_idea = ECB_zero_interest_rate_policy
-				any_of_scopes = {
-					array = global.EU_member
-					has_idea = euro
-					check_variable = { THIS.interest_rate > 4.0 }
-				}
-			}
-			EU_adjust_omt_program_right_click_enabled = {
-				has_idea = EU_member
-				has_idea = EU_ECB_office_idea
-				has_idea = ECB_zero_interest_rate_policy
-				check_variable = { global.OMT_size_limit > 0 }
-			}
-			EU_run_omt_program_right_click_enabled = {
-				has_idea = EU_member
-				has_idea = EU_ECB_office_idea
-				has_idea = ECB_zero_interest_rate_policy
-				custom_trigger_tooltip = {
-					tooltip = tooltip_ECB_Outright_Monetary_Transactions_available
-					check_variable = { global.OMT_size_limit > global.OMT_total_value }
-					any_of_scopes = {
-						array = global.EU_member
-						has_idea = euro
-						check_variable = { interest_rate > 4 }
-						check_variable = { debt > 0 }
-					}
-				}
-			}
+			EU_adjust_omt_program_click_enabled = { EU_can_raise_omt_limit = yes }
+			EU_adjust_omt_program_right_click_enabled = { EU_can_lower_omt_limit = yes }
+			EU_run_omt_program_right_click_enabled = { EU_can_buy_omt_debt = yes }
 
 			# European Parliament
 			eu_political_parties_header_visible = {
@@ -2550,68 +2514,8 @@ scripted_gui = {
 				update_eu_dirty_variable = yes
 			}
 			EU_run_omt_program_click = { EU_start_omt = yes }
-			EU_adjust_omt_program_click = {
-				hidden_effect = {
-					add_to_variable = { var = global.OMT_size_limit value = 200 }
-					for_each_scope_loop = { ### contra OMT
-						array = global.EU_member
-						if = {
-							limit = {
-								has_idea = euro
-							}
-							if = {
-								limit = {
-									check_variable = { THIS.interest_rate < 4.0 }
-								}
-								set_temp_variable = { modify_europeanism = -0.05 }
-								set_temp_variable = { modify_europeanism_target = THIS }
-								europeanism_change = yes
-								news_event = EU_news.46
-							}
-							else = {
-								set_temp_variable = { modify_europeanism = 0.05 }
-								set_temp_variable = { modify_europeanism_target = THIS }
-								europeanism_change = yes
-								news_event = EU_news.46
-							}
-						}
-					}
-				}
-				execute_OMT = yes
-			}
-			EU_adjust_omt_program_right_click = {
-				hidden_effect = {
-					set_variable = { global.OMT_size_limit = { value = global.OMT_size_limit subtract = 200 clamp = { min = 0 max = global.OMT_size_limit } } }
-					for_each_scope_loop = { ### contra OMT
-						array = global.EU_member
-						if = {
-							limit = {
-								has_idea = euro
-							}
-							if = {
-								limit = {
-									check_variable = { THIS.interest_rate < 4.0 }
-								}
-								set_temp_variable = { modify_europeanism = 0.05 }
-								set_temp_variable = { modify_europeanism_target = THIS }
-								europeanism_change = yes
-								news_event = EU_news.45
-							}
-							else = {
-								set_temp_variable = { modify_europeanism = -0.05 }
-								set_temp_variable = { modify_europeanism_target = THIS }
-								europeanism_change = yes
-								news_event = EU_news.45
-							}
-						}
-					}
-				}
-				if = {
-					limit = { check_variable = { global.OMT_total_value > global.OMT_size_limit } }
-					remove_OMT = yes
-				}
-				execute_OMT = yes
-			}
+			EU_adjust_omt_program_click = { EU_raise_omt_limit = yes }
+			EU_adjust_omt_program_right_click = { EU_lower_omt_limit = yes }
 			EU_run_omt_program_right_click = { execute_OMT = yes }
 		}
 

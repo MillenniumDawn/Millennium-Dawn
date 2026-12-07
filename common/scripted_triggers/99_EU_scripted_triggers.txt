@@ -1255,6 +1255,50 @@ EU_ongoing_budget_draft_trigger = {
 	}
 }
 
+EU_can_start_omt = {
+	has_idea = ECB_zero_interest_rate_policy
+	has_idea = EU_ECB_office_idea
+	custom_trigger_tooltip = {
+		tooltip = not_omt_start
+		NOT = { has_global_flag = omt_started }
+	}
+}
+
+EU_can_manage_omt = {
+	has_idea = EU_member
+	has_idea = EU_ECB_office_idea
+	has_idea = ECB_zero_interest_rate_policy
+}
+
+EU_can_raise_omt_limit = {
+	EU_can_manage_omt = yes
+	has_global_flag = omt_started
+	any_of_scopes = {
+		array = global.EU_member
+		has_idea = euro
+		check_variable = { interest_rate > 4 }
+	}
+}
+
+EU_can_lower_omt_limit = {
+	EU_can_manage_omt = yes
+	check_variable = { global.OMT_size_limit > 0 }
+}
+
+EU_can_buy_omt_debt = {
+	EU_can_manage_omt = yes
+	custom_trigger_tooltip = {
+		tooltip = tooltip_ECB_Outright_Monetary_Transactions_available
+		check_variable = { global.OMT_size_limit > global.OMT_total_value }
+		any_of_scopes = {
+			array = global.EU_member
+			has_idea = euro
+			check_variable = { interest_rate > 4 }
+			check_variable = { debt > 0 }
+		}
+	}
+}
+
 EU_ongoing_mff_draft_trigger = {
 	has_global_flag = EU_ongoing_mff_draft
 }

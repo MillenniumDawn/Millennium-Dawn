@@ -290,6 +290,43 @@ EU_start_omt = {
 	}
 }
 
+EU_raise_omt_limit = {
+	hidden_effect = {
+		add_to_variable = { global.OMT_size_limit = 200 }
+		for_each_scope_loop = {
+			array = global.EU_member
+			if = {
+				limit = { has_idea = euro }
+				set_temp_variable = { modify_europeanism = 0.05 }
+				if = { limit = { check_variable = { interest_rate < 4 } } set_temp_variable = { modify_europeanism = -0.05 } }
+				set_temp_variable = { modify_europeanism_target = THIS }
+				europeanism_change = yes
+				news_event = EU_news.46
+			}
+		}
+	}
+	execute_OMT = yes
+}
+
+EU_lower_omt_limit = {
+	hidden_effect = {
+		set_variable = { global.OMT_size_limit = { value = global.OMT_size_limit subtract = 200 max = 0 } }
+		for_each_scope_loop = {
+			array = global.EU_member
+			if = {
+				limit = { has_idea = euro }
+				set_temp_variable = { modify_europeanism = -0.05 }
+				if = { limit = { check_variable = { interest_rate < 4 } } set_temp_variable = { modify_europeanism = 0.05 } }
+				set_temp_variable = { modify_europeanism_target = THIS }
+				europeanism_change = yes
+				news_event = EU_news.45
+			}
+		}
+	}
+	if = { limit = { check_variable = { global.OMT_total_value > global.OMT_size_limit } } remove_OMT = yes }
+	execute_OMT = yes
+}
+
 execute_OMT = {
 	custom_effect_tooltip = tooltip_ECB_Outright_Monetary_Transactions_complete_effect
 	hidden_effect = {
