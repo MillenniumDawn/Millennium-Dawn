@@ -1,0 +1,274 @@
+﻿# ============================================================================
+# FILE:    common/ai_strategy/99_VEN_performance_ai.txt
+# PURPOSE: Venezuela Rework 2026 submod script.
+# GUIDE:   Keep { } braces balanced and follow CONTRIBUTING.md guidelines.
+# ============================================================================
+
+# ==============================================================================
+# Venezuela Rework 2026 (v0.9.9) — Performance-Optimized AI Strategies
+# Staging target: common/ai_strategy/99_VEN_performance_ai.txt
+#
+# Architecture & Performance Guarantees (8 GB RAM / Clausewitz Max Tick Speed):
+#   1. EVERY block is strictly gated by `allowed = { original_tag = VEN }`,
+#      so the other 180+ nations in Millennium Dawn NEVER evaluate them.
+#   2. Zero periodic tick polling and zero global country/state sweeps;
+#      only O(1) flags, division counts, and targeted strength checks.
+#   3. Canonical Millennium Dawn v2.1 tags and building/role IDs only.
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. ANTI-DIVISION-SPAM & LEAN FORCE STRUCTURE (PERFORMANCE CAP)
+# ------------------------------------------------------------------------------
+
+# Maintain a lean, high-quality combined-arms ratio rather than militia bloat
+VEN_perf_lean_force_structure = {
+	allowed = { original_tag = VEN }
+	enable = {
+		always = yes
+	}
+	abort_when_not_enabled = yes
+
+	ai_strategy = { type = role_ratio id = L_Inf value = 45 }
+	ai_strategy = { type = role_ratio id = ifv_mechanized value = 25 }
+	ai_strategy = { type = role_ratio id = armor value = 15 }
+	ai_strategy = { type = role_ratio id = Special_Forces value = 10 }
+	ai_strategy = { type = role_ratio id = marines value = 5 }
+
+	# Balanced regional air wing ratios
+	ai_strategy = { type = unit_ratio id = fighter value = 15 }
+	ai_strategy = { type = unit_ratio id = cas value = 8 }
+	ai_strategy = { type = unit_ratio id = interceptor value = 4 }
+	ai_strategy = { type = unit_ratio id = naval_bomber value = 4 }
+	ai_strategy = { type = unit_ratio id = scout_plane value = 1 }
+}
+
+# Peacetime soft cap: stop recruiting once AI Venezuela holds a solid ~28-division force
+VEN_perf_peacetime_division_cap = {
+	allowed = { original_tag = VEN }
+	enable = {
+		has_war = no
+		num_divisions > 28
+	}
+	abort_when_not_enabled = yes
+
+	ai_strategy = { type = force_build_armies value = -200 }
+	ai_strategy = { type = build_army id = L_Inf value = -500 }
+	ai_strategy = { type = build_army id = ifv_mechanized value = -500 }
+	ai_strategy = { type = build_army id = armor value = -500 }
+	ai_strategy = { type = build_army id = Special_Forces value = -500 }
+	ai_strategy = { type = build_army id = marines value = -500 }
+}
+
+# Wartime hard cap: prevent late-game 150-200 division lag spam on 8 GB RAM systems
+VEN_perf_wartime_division_hard_cap = {
+	allowed = { original_tag = VEN }
+	enable = {
+		has_war = yes
+		num_divisions > 60
+	}
+	abort_when_not_enabled = yes
+
+	ai_strategy = { type = force_build_armies value = -300 }
+	ai_strategy = { type = build_army id = L_Inf value = -500 }
+	ai_strategy = { type = build_army id = ifv_mechanized value = -500 }
+	ai_strategy = { type = build_army id = armor value = -500 }
+	ai_strategy = { type = build_army id = Special_Forces value = -500 }
+	ai_strategy = { type = build_army id = marines value = -500 }
+}
+
+# ------------------------------------------------------------------------------
+# 2. FISCAL & ECONOMIC STABILITY GUARD
+# ------------------------------------------------------------------------------
+
+# Prioritize civilian industry, offices, and power capacity early to stay solvent
+VEN_perf_early_economic_foundation = {
+	allowed = { original_tag = VEN }
+	enable = {
+		has_war = no
+		date < 2016.1.1
+	}
+	abort_when_not_enabled = yes
+
+	ai_strategy = { type = building_target id = industrial_complex value = 12 }
+	ai_strategy = { type = building_target id = offices value = 8 }
+	ai_strategy = { type = building_target id = fossil_powerplant value = 6 }
+	ai_strategy = { type = building_target id = infrastructure value = 6 }
+	ai_strategy = { type = added_military_to_civilian_factory_ratio value = -25 }
+	ai_strategy = { type = dockyard_to_military_factory_ratio value = -30 }
+}
+
+# Prevent bankrupting garrison and capital-ship spam before Blue-Water Projection (Theater 5)
+VEN_perf_anti_naval_garrison_bankruptcy = {
+	allowed = { original_tag = VEN }
+	enable = {
+		NOT = { has_country_flag = VEN_flag_theater5_power_projection_unlocked }
+	}
+	abort_when_not_enabled = yes
+
+	# Lean homeland garrison
+	ai_strategy = { type = garrison value = -30 }
+
+	# Keep naval construction on affordable coastal/littoral hulls
+	ai_strategy = { type = role_ratio id = naval_corvettes value = 30 }
+	ai_strategy = { type = role_ratio id = naval_frigate value = 15 }
+	ai_strategy = { type = role_ratio id = naval_attack_submarine value = 10 }
+	ai_strategy = { type = role_ratio id = naval_carrier value = -100 }
+	ai_strategy = { type = role_ratio id = naval_battleship value = -100 }
+	ai_strategy = { type = role_ratio id = naval_battlecruiser value = -100 }
+	ai_strategy = { type = role_ratio id = naval_cruiser value = -50 }
+	ai_strategy = { type = role_ratio id = naval_missile_submarine value = -50 }
+
+	# Focus theater AI on South America & Caribbean to minimize distant pathfinding overhead
+	ai_strategy = { type = area_priority id = south_america value = 150 }
+	ai_strategy = { type = area_priority id = caribbean value = 100 }
+	ai_strategy = { type = area_priority id = europe value = -100 }
+	ai_strategy = { type = area_priority id = asia value = -100 }
+	ai_strategy = { type = area_priority id = pacific value = -100 }
+	ai_strategy = { type = area_priority id = oceania value = -100 }
+	ai_strategy = { type = area_priority id = africa value = -50 }
+	ai_strategy = { type = area_priority id = middle_east value = -50 }
+}
+
+# ------------------------------------------------------------------------------
+# 3. POST-2026 STABLE RANDOM GEOPOLITICS & ANTI-SUICIDE WAR GUARD
+# ------------------------------------------------------------------------------
+
+# Prevent suicidal AI war declarations against the United States without faction backing or parity
+VEN_perf_no_suicide_war_usa = {
+	allowed = { original_tag = VEN }
+	enable = {
+		country_exists = USA
+		NOT = { has_war_with = USA }
+		OR = {
+			is_in_faction = no
+			strength_ratio = { tag = USA ratio < 0.75 }
+		}
+	}
+	abort_when_not_enabled = yes
+
+	ai_strategy = { type = declare_war id = "USA" value = -4000 }
+	ai_strategy = { type = conquer id = "USA" value = -200 }
+	ai_strategy = { type = antagonize id = "USA" value = -50 }
+}
+
+# Prevent suicidal AI war declarations against Brazil unless Roraima Clash is active with parity
+VEN_perf_no_suicide_war_bra = {
+	allowed = { original_tag = VEN }
+	enable = {
+		country_exists = BRA
+		NOT = { has_war_with = BRA }
+		NOT = { has_country_flag = VEN_flag_b8_roraima_clash_active }
+		OR = {
+			is_in_faction = no
+			strength_ratio = { tag = BRA ratio < 0.85 }
+		}
+	}
+	abort_when_not_enabled = yes
+
+	ai_strategy = { type = declare_war id = "BRA" value = -4000 }
+	ai_strategy = { type = conquer id = "BRA" value = -200 }
+}
+
+# Prevent unbacked AI wars against NATO Atlantic powers (HOL/ENG/FRA) and ABC Islands (NLA)
+VEN_perf_no_suicide_war_nato_atlantic = {
+	allowed = { original_tag = VEN }
+	enable = {
+		is_in_faction = no
+		NOT = { has_war_with = HOL }
+		NOT = { has_war_with = ENG }
+		NOT = { has_war_with = FRA }
+	}
+	abort_when_not_enabled = yes
+
+	ai_strategy = { type = declare_war id = "HOL" value = -4000 }
+	ai_strategy = { type = declare_war id = "ENG" value = -4000 }
+	ai_strategy = { type = declare_war id = "FRA" value = -4000 }
+	ai_strategy = { type = declare_war id = "NLA" value = -2000 }
+}
+
+# Post-2026 Pragmatic / Dual-Hedging Stabilization Guard (Block 7A)
+VEN_perf_post2026_pragmatic_hedging = {
+	allowed = { original_tag = VEN }
+	enable = {
+		has_war = no
+		OR = {
+			has_country_flag = VEN_flag_b7_6a_dual_hedging_active
+			has_country_flag = VEN_flag_b7_6a_western_reintegrated
+			has_country_flag = VEN_flag_b7_6a_democratic_transition
+		}
+	}
+	abort_when_not_enabled = yes
+
+	ai_strategy = { type = avoid_starting_wars value = 150 }
+	ai_strategy = { type = befriend id = "USA" value = 50 }
+	ai_strategy = { type = befriend id = "CHI" value = 35 }
+	ai_strategy = { type = befriend id = "BRA" value = 40 }
+	ai_strategy = { type = befriend id = "COL" value = 40 }
+}
+
+# Realistic Essequibo (GUY) border posturing when Theater 1 is active and military is ready
+VEN_perf_essequibo_realistic_posture = {
+	allowed = { original_tag = VEN }
+	enable = {
+		country_exists = GUY
+		has_war = no
+		num_divisions > 14
+		OR = {
+			has_country_flag = VEN_flag_b8_essequibo_theater_active
+			has_country_flag = VEN_flag_b8_operation_roraima_launched
+		}
+	}
+	abort_when_not_enabled = yes
+
+	ai_strategy = { type = prepare_for_war id = "GUY" value = 100 }
+	ai_strategy = { type = antagonize id = "GUY" value = 75 }
+	ai_strategy = { type = contain id = "GUY" value = 75 }
+}
+
+# Realistic Colombia (COL) border posturing when Theater 2 is active and force is sufficient
+VEN_perf_colombia_border_posture = {
+	allowed = { original_tag = VEN }
+	enable = {
+		country_exists = COL
+		has_war = no
+		num_divisions > 20
+		has_country_flag = VEN_flag_b8_colombia_theater_active
+		NOT = { has_country_flag = VEN_flag_b8_amazonian_pact_signed }
+	}
+	abort_when_not_enabled = yes
+
+	ai_strategy = { type = prepare_for_war id = "COL" value = 75 }
+	ai_strategy = { type = contain id = "COL" value = 50 }
+}
+
+# Caribbean Arc (CUB / HAI) posture when Theater 3 is active
+VEN_perf_caribbean_arc_posture = {
+	allowed = { original_tag = VEN }
+	enable = {
+		has_war = no
+		num_divisions > 16
+		has_country_flag = VEN_flag_b8_caribbean_doctrine_active
+	}
+	abort_when_not_enabled = yes
+
+	ai_strategy = { type = area_priority id = caribbean value = 150 }
+	ai_strategy = { type = influence id = "CUB" value = 40 }
+	ai_strategy = { type = influence id = "HAI" value = 40 }
+}
+
+# Global Energy Arbiter / Theater 5 diplomatic & energy partner alignment (MD v2.1 canonical tags)
+VEN_perf_energy_partners_alignment = {
+	allowed = { original_tag = VEN }
+	enable = {
+		has_country_flag = VEN_flag_theater5_power_projection_unlocked
+	}
+	abort_when_not_enabled = yes
+
+	ai_strategy = { type = befriend id = "AGL" value = 35 }
+	ai_strategy = { type = befriend id = "EGU" value = 35 }
+	ai_strategy = { type = befriend id = "NRY" value = 30 }
+	ai_strategy = { type = befriend id = "PRU" value = 30 }
+	ai_strategy = { type = befriend id = "PER" value = 25 }
+	ai_strategy = { type = befriend id = "SOV" value = 25 }
+	ai_strategy = { type = befriend id = "CHI" value = 35 }
+}

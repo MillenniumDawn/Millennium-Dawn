@@ -1,0 +1,1146 @@
+﻿# ============================================================================
+# FILE:    common/decisions/Venezuela_Arms_Procurement.txt
+# PURPOSE: Interactive Decisions for Venezuela.
+# GUIDE:   Always guard treasury costs in available = { check_variable = { treasury > X } } and set fire_only_once or days_remove to prevent zombie decisions.
+# ============================================================================
+
+# ==============================================================================
+# VENEZUELA GROWING ARMS PROCUREMENT & JSF (F-35) CENTER
+# - 1-Click Batch Selector (12 / 24 / 48 / 96)
+# - Uncapped for Player | Real Treasury Transfer to Seller (USA/SOV/SWE/CHI)
+# - Native MD F-35 Program Integration (global.f35_members / USA_f35_progress)
+# - Zero on_daily / on_monthly polling
+# ==============================================================================
+
+VEN_arms_procurement_cat = {
+
+	# --- 1-CLICK BATCH SIZE SELECTOR (12 -> 24 -> 48 -> 96 -> 12) ---
+	VEN_proc_cycle_batch_size = {
+		icon = GFX_decision_generic_army_support
+		allowed = { original_tag = VEN }
+		visible = { always = yes }
+		available = { always = yes }
+		cost = 0
+		days_re_enable = 1
+		complete_effect = {
+			if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 12 } }
+				set_variable = { VEN_proc_batch_qty = 24 }
+			}
+			else_if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 24 } }
+				set_variable = { VEN_proc_batch_qty = 48 }
+			}
+			else_if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 48 } }
+				set_variable = { VEN_proc_batch_qty = 96 }
+			}
+			else = {
+				set_variable = { VEN_proc_batch_qty = 12 }
+			}
+			custom_effect_tooltip = VEN_proc_cycle_batch_size_tt
+		}
+		ai_will_do = { factor = 0 }
+	}
+
+	# --- NATIVE MD F-35 (JSF) CO-INVESTMENT (Pushes USA_f35_progress -> 100) ---
+	VEN_jsf_contribute_rd_funding = {
+		icon = GFX_decision_generic_army_support
+		allowed = { original_tag = VEN }
+		visible = {
+			OR = {
+				has_country_flag = USA_f35_program_member_new
+				has_country_flag = USA_accepted_into_f35_program
+			}
+			NOT = { has_global_flag = USA_f35_designed }
+			USA = { NOT = { has_country_flag = USA_f35_designed } }
+		}
+		available = {
+			country_exists = USA
+			NOT = { has_war_with = USA }
+			check_variable = { treasury > 3.0 }
+		}
+		cost = 0
+		days_remove = 180
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_jsf_contribute_rd_funding"
+			set_temp_variable = { treasury_change = -2.5 }
+			modify_treasury_effect = yes
+			USA = {
+				set_temp_variable = { treasury_change = 2.5 }
+				modify_treasury_effect = yes
+				add_to_variable = { USA_f35_progress = 8 }
+			}
+			add_to_variable = { global.USA_f35_progress = 8 }
+			custom_effect_tooltip = VEN_jsf_contribute_rd_funding_tt
+		}
+		remove_effect = {
+			air_experience = 15
+			add_tech_bonus = { name = VEN_jsf_rd_bonus bonus = 0.50 uses = 1 category = CAT_aircraft }
+		}
+		ai_will_do = {
+			factor = 15
+			modifier = { factor = 0 check_variable = { treasury < 12.0 } }
+		}
+	}
+
+	# --- LOCKHEED-VERTICE F-35 TIER-3 AVIONICS OFFSET ---
+	VEN_jsf_local_avionics_offset = {
+		icon = GFX_decision_generic_army_support
+		allowed = { original_tag = VEN }
+		fire_only_once = yes
+		visible = {
+			OR = {
+				has_country_flag = USA_f35_program_member_new
+				has_country_flag = USA_accepted_into_f35_program
+			}
+			NOT = { has_government = communism }
+		}
+		available = {
+			country_exists = USA
+			NOT = { has_war_with = USA }
+			OR = {
+				has_completed_focus = VEN_p3_paraguana_chips_act
+				has_completed_focus = VEN_b6_atl_f35_sustainment_depot
+				has_completed_focus = VEN_4b_eansa_maracay_hangars
+			}
+			check_variable = { treasury > 6.5 }
+		}
+		cost = 0
+		days_remove = 180
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_jsf_local_avionics_offset"
+			set_temp_variable = { treasury_change = -6.0 }
+			modify_treasury_effect = yes
+			USA = { set_temp_variable = { treasury_change = 2.0 } modify_treasury_effect = yes }
+		}
+		remove_effect = {
+			add_ideas = VEN_jsf_avionics_offset_idea
+			set_temp_variable = { treasury_change = 2 }
+			modify_treasury_effect = yes
+			ingame_update_setup = yes
+		}
+		ai_will_do = { factor = 15 }
+	}
+
+	VEN_proc_usa_f16v = {
+		icon = GFX_decision_generic_army_support
+		allowed = { original_tag = VEN }
+		visible = {
+			NOT = { has_country_flag = VEN_flag_route_nuevo_ideal }
+			has_country_flag = VEN_proc_usa_f16_unlocked
+			NOT = { has_government = communism }
+		}
+		available = {
+			country_exists = USA
+			NOT = { has_war_with = USA }
+			OR = { has_idea = Major_Non_NATO_Ally has_idea = NATO_member has_completed_focus = VEN_2a_us_fms_tech_share }
+			if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 96 } }
+				check_variable = { treasury > 13.05 }
+			}
+			else_if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 48 } }
+				check_variable = { treasury > 6.75 }
+			}
+			else_if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 24 } }
+				check_variable = { treasury > 3.46 }
+			}
+			else = {
+				check_variable = { treasury > 1.8 }
+			}
+		}
+		cost = 0
+		days_remove = 210
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_proc_usa_f16v"
+			if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 96 } }
+				set_variable = { VEN_proc_usa_f16v_ordered_qty = 96 }
+				set_temp_variable = { treasury_change = -13.05 }
+				modify_treasury_effect = yes
+				USA = { set_temp_variable = { treasury_change = 13.05 } modify_treasury_effect = yes }
+			}
+			else_if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 48 } }
+				set_variable = { VEN_proc_usa_f16v_ordered_qty = 48 }
+				set_temp_variable = { treasury_change = -6.75 }
+				modify_treasury_effect = yes
+				USA = { set_temp_variable = { treasury_change = 6.75 } modify_treasury_effect = yes }
+			}
+			else_if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 24 } }
+				set_variable = { VEN_proc_usa_f16v_ordered_qty = 24 }
+				set_temp_variable = { treasury_change = -3.46 }
+				modify_treasury_effect = yes
+				USA = { set_temp_variable = { treasury_change = 3.46 } modify_treasury_effect = yes }
+			}
+			else = {
+				set_variable = { VEN_proc_usa_f16v_ordered_qty = 12 }
+				set_temp_variable = { treasury_change = -1.8 }
+				modify_treasury_effect = yes
+				USA = { set_temp_variable = { treasury_change = 1.8 } modify_treasury_effect = yes }
+			}
+		}
+		remove_effect = {
+			if = {
+				limit = { has_dlc = "By Blood Alone" }
+				add_equipment_to_stockpile = {
+					type = small_plane_strike_airframe_2
+					amount = VEN_proc_usa_f16v_ordered_qty
+					producer = USA
+				}
+			}
+			else = {
+				add_equipment_to_stockpile = {
+					type = MR_Fighter3
+					amount = VEN_proc_usa_f16v_ordered_qty
+					producer = USA
+				}
+			}
+			air_experience = 10
+		}
+		ai_will_do = {
+			factor = 8
+			modifier = {
+				factor = 0
+				check_variable = { treasury < 25.0 }
+			}
+		}
+	}
+	VEN_proc_usa_f35a = {
+		icon = GFX_decision_generic_army_support
+		allowed = { original_tag = VEN }
+		visible = {
+			NOT = { has_country_flag = VEN_flag_route_nuevo_ideal }
+			OR = { has_country_flag = USA_f35_program_member_new has_country_flag = USA_accepted_into_f35_program }
+			NOT = { has_government = communism }
+		}
+		available = {
+			country_exists = USA
+			NOT = { has_war_with = USA }
+			OR = { has_global_flag = USA_f35_designed USA = { has_country_flag = USA_f35_designed } date > 2016.1.1 }
+			if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 96 } }
+				check_variable = { treasury > 23.2 }
+			}
+			else_if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 48 } }
+				check_variable = { treasury > 12.0 }
+			}
+			else_if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 24 } }
+				check_variable = { treasury > 6.14 }
+			}
+			else = {
+				check_variable = { treasury > 3.2 }
+			}
+		}
+		cost = 0
+		days_remove = 330
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_proc_usa_f35a"
+			if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 96 } }
+				set_variable = { VEN_proc_usa_f35a_ordered_qty = 96 }
+				set_temp_variable = { treasury_change = -23.2 }
+				modify_treasury_effect = yes
+				USA = { set_temp_variable = { treasury_change = 23.2 } modify_treasury_effect = yes }
+			}
+			else_if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 48 } }
+				set_variable = { VEN_proc_usa_f35a_ordered_qty = 48 }
+				set_temp_variable = { treasury_change = -12.0 }
+				modify_treasury_effect = yes
+				USA = { set_temp_variable = { treasury_change = 12.0 } modify_treasury_effect = yes }
+			}
+			else_if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 24 } }
+				set_variable = { VEN_proc_usa_f35a_ordered_qty = 24 }
+				set_temp_variable = { treasury_change = -6.14 }
+				modify_treasury_effect = yes
+				USA = { set_temp_variable = { treasury_change = 6.14 } modify_treasury_effect = yes }
+			}
+			else = {
+				set_variable = { VEN_proc_usa_f35a_ordered_qty = 12 }
+				set_temp_variable = { treasury_change = -3.2 }
+				modify_treasury_effect = yes
+				USA = { set_temp_variable = { treasury_change = 3.2 } modify_treasury_effect = yes }
+			}
+		}
+		remove_effect = {
+			if = {
+				limit = { has_dlc = "By Blood Alone" }
+				add_equipment_to_stockpile = {
+					type = small_plane_strike_airframe_3
+					amount = VEN_proc_usa_f35a_ordered_qty variant_name = "F-35A Lightning II"
+					producer = USA
+				}
+			}
+			else = {
+				add_equipment_to_stockpile = {
+					type = L_Strike_fighter4
+					amount = VEN_proc_usa_f35a_ordered_qty
+					producer = USA
+				}
+			}
+			air_experience = 10
+		}
+		ai_will_do = {
+			factor = 8
+			modifier = {
+				factor = 0
+				check_variable = { treasury < 25.0 }
+			}
+		}
+	}
+	VEN_proc_usa_f35bc = {
+		icon = GFX_decision_generic_army_support
+		allowed = { original_tag = VEN }
+		visible = {
+			NOT = { has_country_flag = VEN_flag_route_nuevo_ideal }
+			OR = { has_country_flag = USA_f35_program_member_new has_country_flag = USA_accepted_into_f35_program }
+			OR = { has_completed_focus = VEN_4c_lhd_simon_bolivar_meu has_completed_focus = VEN_4c_caribbean_carrier_group }
+			NOT = { has_government = communism }
+		}
+		available = {
+			country_exists = USA
+			NOT = { has_war_with = USA }
+			OR = { has_global_flag = USA_f35_designed USA = { has_country_flag = USA_f35_designed } date > 2016.1.1 }
+			if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 96 } }
+				check_variable = { treasury > 27.55 }
+			}
+			else_if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 48 } }
+				check_variable = { treasury > 14.25 }
+			}
+			else_if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 24 } }
+				check_variable = { treasury > 7.3 }
+			}
+			else = {
+				check_variable = { treasury > 3.8 }
+			}
+		}
+		cost = 0
+		days_remove = 330
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_proc_usa_f35bc"
+			if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 96 } }
+				set_variable = { VEN_proc_usa_f35bc_ordered_qty = 96 }
+				set_temp_variable = { treasury_change = -27.55 }
+				modify_treasury_effect = yes
+				USA = { set_temp_variable = { treasury_change = 27.55 } modify_treasury_effect = yes }
+			}
+			else_if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 48 } }
+				set_variable = { VEN_proc_usa_f35bc_ordered_qty = 48 }
+				set_temp_variable = { treasury_change = -14.25 }
+				modify_treasury_effect = yes
+				USA = { set_temp_variable = { treasury_change = 14.25 } modify_treasury_effect = yes }
+			}
+			else_if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 24 } }
+				set_variable = { VEN_proc_usa_f35bc_ordered_qty = 24 }
+				set_temp_variable = { treasury_change = -7.3 }
+				modify_treasury_effect = yes
+				USA = { set_temp_variable = { treasury_change = 7.3 } modify_treasury_effect = yes }
+			}
+			else = {
+				set_variable = { VEN_proc_usa_f35bc_ordered_qty = 12 }
+				set_temp_variable = { treasury_change = -3.8 }
+				modify_treasury_effect = yes
+				USA = { set_temp_variable = { treasury_change = 3.8 } modify_treasury_effect = yes }
+			}
+		}
+		remove_effect = {
+			if = {
+				limit = { has_dlc = "By Blood Alone" }
+				add_equipment_to_stockpile = {
+					type = cv_small_plane_strike_airframe_3
+					amount = VEN_proc_usa_f35bc_ordered_qty variant_name = "F-35B Lightning II"
+					producer = USA
+				}
+			}
+			else = {
+				add_equipment_to_stockpile = {
+					type = CV_L_Strike_fighter4
+					amount = VEN_proc_usa_f35bc_ordered_qty
+					producer = USA
+				}
+			}
+			air_experience = 10
+		}
+		ai_will_do = {
+			factor = 8
+			modifier = {
+				factor = 0
+				check_variable = { treasury < 25.0 }
+			}
+		}
+	}
+	VEN_proc_sov_su30 = {
+		icon = GFX_decision_generic_army_support
+		allowed = { original_tag = VEN }
+		visible = {
+			has_country_flag = VEN_proc_sov_su30_unlocked
+		}
+		available = {
+			country_exists = SOV
+			NOT = { has_war_with = SOV }
+			if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 96 } }
+				check_variable = { treasury > 11.6 }
+			}
+			else_if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 48 } }
+				check_variable = { treasury > 6.0 }
+			}
+			else_if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 24 } }
+				check_variable = { treasury > 3.07 }
+			}
+			else = {
+				check_variable = { treasury > 1.6 }
+			}
+		}
+		cost = 0
+		days_remove = 240
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_proc_sov_su30"
+			if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 96 } }
+				set_variable = { VEN_proc_sov_su30_ordered_qty = 96 }
+				set_temp_variable = { treasury_change = -11.6 }
+				modify_treasury_effect = yes
+				SOV = { set_temp_variable = { treasury_change = 11.6 } modify_treasury_effect = yes }
+			}
+			else_if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 48 } }
+				set_variable = { VEN_proc_sov_su30_ordered_qty = 48 }
+				set_temp_variable = { treasury_change = -6.0 }
+				modify_treasury_effect = yes
+				SOV = { set_temp_variable = { treasury_change = 6.0 } modify_treasury_effect = yes }
+			}
+			else_if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 24 } }
+				set_variable = { VEN_proc_sov_su30_ordered_qty = 24 }
+				set_temp_variable = { treasury_change = -3.07 }
+				modify_treasury_effect = yes
+				SOV = { set_temp_variable = { treasury_change = 3.07 } modify_treasury_effect = yes }
+			}
+			else = {
+				set_variable = { VEN_proc_sov_su30_ordered_qty = 12 }
+				set_temp_variable = { treasury_change = -1.6 }
+				modify_treasury_effect = yes
+				SOV = { set_temp_variable = { treasury_change = 1.6 } modify_treasury_effect = yes }
+			}
+		}
+		remove_effect = {
+			if = {
+				limit = { has_dlc = "By Blood Alone" }
+				add_equipment_to_stockpile = {
+					type = medium_plane_airframe_2
+					amount = VEN_proc_sov_su30_ordered_qty
+					producer = SOV
+				}
+			}
+			else = {
+				add_equipment_to_stockpile = {
+					type = Strike_fighter3
+					amount = VEN_proc_sov_su30_ordered_qty
+					producer = SOV
+				}
+			}
+			air_experience = 10
+		}
+		ai_will_do = {
+			factor = 8
+			modifier = {
+				factor = 0
+				check_variable = { treasury < 25.0 }
+			}
+		}
+	}
+	VEN_proc_swe_gripen = {
+		icon = GFX_decision_generic_army_support
+		allowed = { original_tag = VEN }
+		visible = {
+			NOT = { has_country_flag = VEN_flag_narco_state_active }
+			has_country_flag = VEN_proc_swe_gripen_unlocked
+		}
+		available = {
+			country_exists = SWE
+			NOT = { has_war_with = SWE }
+			if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 96 } }
+				check_variable = { treasury > 14.5 }
+			}
+			else_if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 48 } }
+				check_variable = { treasury > 7.5 }
+			}
+			else_if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 24 } }
+				check_variable = { treasury > 3.84 }
+			}
+			else = {
+				check_variable = { treasury > 2.0 }
+			}
+		}
+		cost = 0
+		days_remove = 270
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_proc_swe_gripen"
+			if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 96 } }
+				set_variable = { VEN_proc_swe_gripen_ordered_qty = 96 }
+				set_temp_variable = { treasury_change = -14.5 }
+				modify_treasury_effect = yes
+				SWE = { set_temp_variable = { treasury_change = 14.5 } modify_treasury_effect = yes }
+			}
+			else_if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 48 } }
+				set_variable = { VEN_proc_swe_gripen_ordered_qty = 48 }
+				set_temp_variable = { treasury_change = -7.5 }
+				modify_treasury_effect = yes
+				SWE = { set_temp_variable = { treasury_change = 7.5 } modify_treasury_effect = yes }
+			}
+			else_if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 24 } }
+				set_variable = { VEN_proc_swe_gripen_ordered_qty = 24 }
+				set_temp_variable = { treasury_change = -3.84 }
+				modify_treasury_effect = yes
+				SWE = { set_temp_variable = { treasury_change = 3.84 } modify_treasury_effect = yes }
+			}
+			else = {
+				set_variable = { VEN_proc_swe_gripen_ordered_qty = 12 }
+				set_temp_variable = { treasury_change = -2.0 }
+				modify_treasury_effect = yes
+				SWE = { set_temp_variable = { treasury_change = 2.0 } modify_treasury_effect = yes }
+			}
+		}
+		remove_effect = {
+			if = {
+				limit = { has_dlc = "By Blood Alone" }
+				add_equipment_to_stockpile = {
+					type = small_plane_strike_airframe_2
+					amount = VEN_proc_swe_gripen_ordered_qty
+					producer = SWE
+				}
+			}
+			else = {
+				add_equipment_to_stockpile = {
+					type = MR_Fighter3
+					amount = VEN_proc_swe_gripen_ordered_qty
+					producer = SWE
+				}
+			}
+			air_experience = 10
+		}
+		ai_will_do = {
+			factor = 8
+			modifier = {
+				factor = 0
+				check_variable = { treasury < 25.0 }
+			}
+		}
+	}
+	VEN_proc_chi_j10ce = {
+		icon = GFX_decision_generic_army_support
+		allowed = { original_tag = VEN }
+		visible = {
+			has_country_flag = VEN_proc_chi_avic_unlocked
+		}
+		available = {
+			country_exists = CHI
+			NOT = { has_war_with = CHI }
+			if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 96 } }
+				check_variable = { treasury > 9.43 }
+			}
+			else_if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 48 } }
+				check_variable = { treasury > 4.88 }
+			}
+			else_if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 24 } }
+				check_variable = { treasury > 2.5 }
+			}
+			else = {
+				check_variable = { treasury > 1.3 }
+			}
+		}
+		cost = 0
+		days_remove = 210
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_proc_chi_j10ce"
+			if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 96 } }
+				set_variable = { VEN_proc_chi_j10ce_ordered_qty = 96 }
+				set_temp_variable = { treasury_change = -9.43 }
+				modify_treasury_effect = yes
+				CHI = { set_temp_variable = { treasury_change = 9.43 } modify_treasury_effect = yes }
+			}
+			else_if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 48 } }
+				set_variable = { VEN_proc_chi_j10ce_ordered_qty = 48 }
+				set_temp_variable = { treasury_change = -4.88 }
+				modify_treasury_effect = yes
+				CHI = { set_temp_variable = { treasury_change = 4.88 } modify_treasury_effect = yes }
+			}
+			else_if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 24 } }
+				set_variable = { VEN_proc_chi_j10ce_ordered_qty = 24 }
+				set_temp_variable = { treasury_change = -2.5 }
+				modify_treasury_effect = yes
+				CHI = { set_temp_variable = { treasury_change = 2.5 } modify_treasury_effect = yes }
+			}
+			else = {
+				set_variable = { VEN_proc_chi_j10ce_ordered_qty = 12 }
+				set_temp_variable = { treasury_change = -1.3 }
+				modify_treasury_effect = yes
+				CHI = { set_temp_variable = { treasury_change = 1.3 } modify_treasury_effect = yes }
+			}
+		}
+		remove_effect = {
+			if = {
+				limit = { has_dlc = "By Blood Alone" }
+				add_equipment_to_stockpile = {
+					type = small_plane_strike_airframe_2
+					amount = VEN_proc_chi_j10ce_ordered_qty
+					producer = CHI
+				}
+			}
+			else = {
+				add_equipment_to_stockpile = {
+					type = MR_Fighter3
+					amount = VEN_proc_chi_j10ce_ordered_qty
+					producer = CHI
+				}
+			}
+			air_experience = 10
+		}
+		ai_will_do = {
+			factor = 8
+			modifier = {
+				factor = 0
+				check_variable = { treasury < 25.0 }
+			}
+		}
+	}
+	VEN_proc_chi_j35a = {
+		icon = GFX_decision_generic_army_support
+		allowed = { original_tag = VEN }
+		visible = {
+			has_country_flag = VEN_proc_chi_avic_unlocked
+			date > 2020.1.1
+		}
+		available = {
+			country_exists = CHI
+			NOT = { has_war_with = CHI }
+			date > 2022.1.1
+			if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 96 } }
+				check_variable = { treasury > 18.85 }
+			}
+			else_if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 48 } }
+				check_variable = { treasury > 9.75 }
+			}
+			else_if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 24 } }
+				check_variable = { treasury > 4.99 }
+			}
+			else = {
+				check_variable = { treasury > 2.6 }
+			}
+		}
+		cost = 0
+		days_remove = 330
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_proc_chi_j35a"
+			if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 96 } }
+				set_variable = { VEN_proc_chi_j35a_ordered_qty = 96 }
+				set_temp_variable = { treasury_change = -18.85 }
+				modify_treasury_effect = yes
+				CHI = { set_temp_variable = { treasury_change = 18.85 } modify_treasury_effect = yes }
+			}
+			else_if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 48 } }
+				set_variable = { VEN_proc_chi_j35a_ordered_qty = 48 }
+				set_temp_variable = { treasury_change = -9.75 }
+				modify_treasury_effect = yes
+				CHI = { set_temp_variable = { treasury_change = 9.75 } modify_treasury_effect = yes }
+			}
+			else_if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 24 } }
+				set_variable = { VEN_proc_chi_j35a_ordered_qty = 24 }
+				set_temp_variable = { treasury_change = -4.99 }
+				modify_treasury_effect = yes
+				CHI = { set_temp_variable = { treasury_change = 4.99 } modify_treasury_effect = yes }
+			}
+			else = {
+				set_variable = { VEN_proc_chi_j35a_ordered_qty = 12 }
+				set_temp_variable = { treasury_change = -2.6 }
+				modify_treasury_effect = yes
+				CHI = { set_temp_variable = { treasury_change = 2.6 } modify_treasury_effect = yes }
+			}
+		}
+		remove_effect = {
+			if = {
+				limit = { has_dlc = "By Blood Alone" }
+				add_equipment_to_stockpile = {
+					type = small_plane_strike_airframe_3
+					amount = VEN_proc_chi_j35a_ordered_qty
+					producer = CHI
+				}
+			}
+			else = {
+				add_equipment_to_stockpile = {
+					type = L_Strike_fighter4
+					amount = VEN_proc_chi_j35a_ordered_qty
+					producer = CHI
+				}
+			}
+			air_experience = 10
+		}
+		ai_will_do = {
+			factor = 8
+			modifier = {
+				factor = 0
+				check_variable = { treasury < 25.0 }
+			}
+		}
+	}
+	# --- USA STRATEGIC C4ISR / P-8A / MQ-9 PACKAGE ---
+	VEN_proc_usa_awacs_p8_pkg = {
+		icon = GFX_decision_generic_army_support
+		allowed = { original_tag = VEN }
+		visible = {
+			NOT = { has_country_flag = VEN_flag_route_nuevo_ideal }
+			OR = {
+				has_country_flag = VEN_proc_usa_c4isr_unlocked
+				has_country_flag = VEN_proc_usa_p8_unlocked
+			}
+			NOT = { has_government = communism }
+		}
+		available = {
+			country_exists = USA
+			NOT = { has_war_with = USA }
+			check_variable = { treasury > 2.5 }
+		}
+		cost = 0
+		days_remove = 270
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_proc_usa_awacs_p8_pkg"
+			set_temp_variable = { treasury_change = -2.4 }
+			modify_treasury_effect = yes
+			USA = { set_temp_variable = { treasury_change = 2.4 } modify_treasury_effect = yes }
+		}
+		remove_effect = {
+			if = {
+				limit = { has_dlc = "By Blood Alone" }
+				add_equipment_to_stockpile = { type = large_plane_awacs_airframe_2 amount = 2 producer = USA }
+				add_equipment_to_stockpile = { type = large_plane_maritime_patrol_airframe_1 amount = 6 producer = USA }
+				add_equipment_to_stockpile = { type = small_plane_suicide_airframe_2 amount = 12 producer = USA }
+			}
+			else = {
+				add_equipment_to_stockpile = { type = naval_plane2 amount = 6 producer = USA }
+				add_equipment_to_stockpile = { type = Air_UAV1 amount = 12 producer = USA }
+			}
+			air_experience = 10
+		}
+		ai_will_do = {
+			factor = 6
+			modifier = { factor = 0 check_variable = { treasury < 20.0 } }
+		}
+	}
+
+	# --- ROTARY WING CONTRACT (TRANSPORT & ATTACK HELICOPTERS, SCALES WITH BATCH) ---
+	VEN_proc_rotary_wing = {
+		icon = GFX_decision_generic_army_support
+		allowed = { original_tag = VEN }
+		visible = { has_country_flag = VEN_proc_rotary_unlocked }
+		available = {
+			if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 96 } }
+				check_variable = { treasury > 8.4 }
+			}
+			else_if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 48 } }
+				check_variable = { treasury > 4.4 }
+			}
+			else_if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 24 } }
+				check_variable = { treasury > 2.3 }
+			}
+			else = {
+				check_variable = { treasury > 1.2 }
+			}
+		}
+		cost = 0
+		days_remove = 180
+		complete_effect = {
+			if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 96 } }
+				set_variable = { VEN_proc_rotary_qty = 48 }
+				set_temp_variable = { treasury_change = -8.4 }
+				modify_treasury_effect = yes
+			}
+			else_if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 48 } }
+				set_variable = { VEN_proc_rotary_qty = 24 }
+				set_temp_variable = { treasury_change = -4.4 }
+				modify_treasury_effect = yes
+			}
+			else_if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 24 } }
+				set_variable = { VEN_proc_rotary_qty = 12 }
+				set_temp_variable = { treasury_change = -2.3 }
+				modify_treasury_effect = yes
+			}
+			else = {
+				set_variable = { VEN_proc_rotary_qty = 6 }
+				set_temp_variable = { treasury_change = -1.2 }
+				modify_treasury_effect = yes
+			}
+		}
+		remove_effect = {
+			add_equipment_to_stockpile = { type = transport_helicopter_2 amount = VEN_proc_rotary_qty producer = VEN }
+			if = { limit = { has_dlc = "No Step Back" } add_equipment_to_stockpile = { type = heavy_tank_chassis_2 amount = VEN_proc_rotary_qty producer = VEN } }
+			else = { add_equipment_to_stockpile = { type = attack_helicopter_2 amount = VEN_proc_rotary_qty producer = VEN } }
+		}
+		ai_will_do = {
+			factor = 5
+			modifier = { factor = 0 check_variable = { treasury < 18.0 } }
+		}
+	}
+
+	# --- AMPHIBIOUS ARMOR CONTRACT (AAV7A1 USA OR VN-16 CHI) ---
+	VEN_proc_amphibious_armor = {
+		icon = GFX_decision_generic_army_support
+		allowed = { original_tag = VEN }
+		visible = { has_country_flag = VEN_proc_amphib_unlocked }
+		available = {
+			if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 96 } }
+				check_variable = { treasury > 3.6 }
+			}
+			else_if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 48 } }
+				check_variable = { treasury > 1.9 }
+			}
+			else = {
+				check_variable = { treasury > 1.0 }
+			}
+		}
+		cost = 0
+		days_remove = 180
+		complete_effect = {
+			if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 96 } }
+				set_variable = { VEN_proc_amphib_qty = 96 }
+				set_temp_variable = { treasury_change = -3.6 }
+				modify_treasury_effect = yes
+			}
+			else_if = {
+				limit = { check_variable = { VEN_proc_batch_qty = 48 } }
+				set_variable = { VEN_proc_amphib_qty = 48 }
+				set_temp_variable = { treasury_change = -1.9 }
+				modify_treasury_effect = yes
+			}
+			else = {
+				set_variable = { VEN_proc_amphib_qty = 24 }
+				set_temp_variable = { treasury_change = -1.0 }
+				modify_treasury_effect = yes
+			}
+		}
+		remove_effect = {
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				if = {
+					limit = { NOT = { has_government = communism } country_exists = USA NOT = { has_war_with = USA } }
+					add_equipment_to_stockpile = { type = medium_tank_flame_chassis_2 amount = VEN_proc_amphib_qty producer = USA }
+				}
+				else = {
+					add_equipment_to_stockpile = { type = medium_tank_flame_chassis_2 amount = VEN_proc_amphib_qty producer = CHI }
+				}
+			}
+			else = {
+				if = {
+					limit = { NOT = { has_government = communism } country_exists = USA NOT = { has_war_with = USA } }
+					add_equipment_to_stockpile = { type = IFV_3 amount = VEN_proc_amphib_qty producer = USA }
+				}
+				else = {
+					add_equipment_to_stockpile = { type = IFV_3 amount = VEN_proc_amphib_qty producer = CHI }
+				}
+			}
+		}
+		ai_will_do = {
+			factor = 5
+			modifier = { factor = 0 check_variable = { treasury < 18.0 } }
+		}
+	}
+
+	# --- S-300VM "ANTEY-2500" TIMED ACQUISITION CONTRACT (CODAI -> SOV) ---
+	VEN_proc_sov_s300vm = {
+		icon = GFX_decision_generic_army_support
+		allowed = { original_tag = VEN }
+		visible = {
+			has_country_flag = VEN_proc_sov_s300vm_unlocked
+		}
+		available = {
+			country_exists = SOV
+			NOT = { has_war_with = SOV }
+			check_variable = { treasury > 4.8 }
+		}
+		cost = 0
+		days_remove = 180
+		days_re_enable = 365
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_proc_sov_s300vm"
+			set_temp_variable = { treasury_change = -4.5 }
+			modify_treasury_effect = yes
+			SOV = {
+				set_temp_variable = { treasury_change = 4.5 }
+				modify_treasury_effect = yes
+			}
+			custom_effect_tooltip = VEN_proc_sov_s300vm_tt
+		}
+		remove_effect = {
+			add_equipment_to_stockpile = {
+				type = sam_missile_equipment_3
+				amount = 36
+				producer = SOV
+			}
+			875 = {
+				add_building_construction = { type = anti_air_building level = 1 instant_build = yes }
+			}
+			if = {
+				limit = {
+					NOT = { has_idea = VEN_codai_s300vm_shield_idea }
+					NOT = { has_idea = VEN_codai_s400_triumf_idea }
+				}
+				add_ideas = VEN_codai_s300vm_shield_idea
+			}
+			air_experience = 15
+		}
+		ai_will_do = {
+			factor = 15
+			modifier = { factor = 0 check_variable = { treasury < 12.0 } }
+		}
+	}
+
+	# --- S-400 "TRIUMF" STRATEGIC IADS CONTRACT (240d -> SOV) ---
+	VEN_proc_sov_s400_triumf = {
+		icon = GFX_decision_generic_army_support
+		allowed = { original_tag = VEN }
+		fire_only_once = yes
+		visible = {
+			has_country_flag = VEN_proc_sov_s400_unlocked
+		}
+		available = {
+			country_exists = SOV
+			NOT = { has_war_with = SOV }
+			check_variable = { treasury > 12.5 }
+		}
+		cost = 0
+		days_remove = 240
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_proc_sov_s400_triumf"
+			set_temp_variable = { treasury_change = -12.0 }
+			modify_treasury_effect = yes
+			SOV = {
+				set_temp_variable = { treasury_change = 12.0 }
+				modify_treasury_effect = yes
+			}
+			custom_effect_tooltip = VEN_proc_sov_s400_triumf_tt
+		}
+		remove_effect = {
+			add_equipment_to_stockpile = {
+				type = sam_missile_equipment_4
+				amount = 48
+				producer = SOV
+			}
+			875 = {
+				add_building_construction = { type = anti_air_building level = 2 instant_build = yes }
+				add_building_construction = { type = radar_station level = 1 instant_build = yes }
+			}
+			876 = {
+				add_building_construction = { type = anti_air_building level = 2 instant_build = yes }
+				add_building_construction = { type = radar_station level = 1 instant_build = yes }
+			}
+			if = {
+				limit = { has_idea = VEN_codai_s300vm_shield_idea }
+				swap_ideas = {
+					remove_idea = VEN_codai_s300vm_shield_idea
+					add_idea = VEN_codai_s400_triumf_idea
+				}
+			}
+			else = {
+				add_ideas = VEN_codai_s400_triumf_idea
+			}
+			add_to_variable = { VEN_air_iads_def = 0.15 }
+			add_to_variable = { VEN_air_enemy_sup = -0.10 }
+			air_experience = 25
+		}
+		ai_will_do = {
+			factor = 20
+			modifier = { factor = 0 check_variable = { treasury < 20.0 } }
+		}
+	}
+
+	# --- USA ARLEIGH BURKE FLIGHT IIA AEGIS DESTROYER CONTRACT (PAYS USA) ---
+	VEN_proc_usa_aegis_destroyer = {
+		icon = GFX_decision_generic_army_support
+		allowed = { original_tag = VEN }
+		visible = {
+			has_country_flag = VEN_proc_usa_aegis_unlocked
+			NOT = { has_government = communism }
+		}
+		available = {
+			country_exists = USA
+			NOT = { has_war_with = USA }
+			OR = {
+				has_completed_focus = VEN_2a_us_fms_tech_share
+				has_idea = Major_Non_NATO_Ally
+				has_idea = NATO_member
+			}
+			check_variable = { treasury > 9.5 }
+		}
+		cost = 0
+		days_remove = 365
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_proc_usa_aegis_destroyer"
+			set_temp_variable = { treasury_change = -9.0 }
+			modify_treasury_effect = yes
+			USA = {
+				set_temp_variable = { treasury_change = 9.0 }
+				modify_treasury_effect = yes
+			}
+			custom_effect_tooltip = VEN_proc_usa_aegis_destroyer_tt
+		}
+		remove_effect = {
+			if = {
+				limit = { has_dlc = "Man the Guns" }
+				create_ship = {
+					name = "ARV Almirante Brión (DDG)"
+					type = destroyer_hull_3
+					equipment_variant = "Clase Arleigh Burke-V"
+					creator = VEN
+				}
+			}
+			navy_experience = 25
+		}
+		ai_will_do = {
+			factor = 5
+			modifier = {
+				factor = 0
+				check_variable = { treasury < 30.0 }
+			}
+		}
+	}
+
+	# --- NAVANTIA SPAIN AVANTE 2200/2400 FRIGATE & OPV CONTRACT (PAYS SPR) ---
+	VEN_proc_spr_navantia_avante = {
+		icon = GFX_decision_generic_army_support
+		allowed = { original_tag = VEN }
+		visible = {
+			has_country_flag = VEN_proc_spr_navantia_unlocked
+		}
+		available = {
+			country_exists = SPR
+			NOT = { has_war_with = SPR }
+			check_variable = { treasury > 5.0 }
+		}
+		cost = 0
+		days_remove = 270
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_proc_spr_navantia_avante"
+			set_temp_variable = { treasury_change = -4.5 }
+			modify_treasury_effect = yes
+			SPR = {
+				set_temp_variable = { treasury_change = 4.5 }
+				modify_treasury_effect = yes
+			}
+			custom_effect_tooltip = VEN_proc_spr_navantia_avante_tt
+		}
+		remove_effect = {
+			if = {
+				limit = { has_dlc = "Man the Guns" }
+				create_ship = {
+					name = "ARV Guaiquerí Avante (F-24)"
+					type = frigate_hull_3
+					equipment_variant = "Clase Guaiquerí Avante 2400"
+					creator = VEN
+				}
+			}
+			if = {
+				limit = { has_dlc = "Arms Against Tyranny" }
+				mio:VEN_estela_naval_mio = {
+					add_mio_funds = 300
+				}
+			}
+			navy_experience = 20
+		}
+		ai_will_do = {
+			factor = 6
+			modifier = {
+				factor = 0
+				check_variable = { treasury < 20.0 }
+			}
+		}
+	}
+
+	# --- CHINA CSSC TYPE 054A / TYPE 052D WARSHIP CONTRACT (PAYS CHI) ---
+	VEN_proc_chi_cssc_destroyers = {
+		icon = GFX_decision_generic_army_support
+		allowed = { original_tag = VEN }
+		visible = {
+			has_country_flag = VEN_proc_chi_cssc_unlocked
+		}
+		available = {
+			country_exists = CHI
+			NOT = { has_war_with = CHI }
+			check_variable = { treasury > 7.0 }
+		}
+		cost = 0
+		days_remove = 330
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_proc_chi_cssc_destroyers"
+			set_temp_variable = { treasury_change = -6.5 }
+			modify_treasury_effect = yes
+			CHI = {
+				set_temp_variable = { treasury_change = 6.5 }
+				modify_treasury_effect = yes
+			}
+			custom_effect_tooltip = VEN_proc_chi_cssc_destroyers_tt
+		}
+		remove_effect = {
+			if = {
+				limit = { has_dlc = "Man the Guns" }
+				create_ship = {
+					name = "ARV Libertadores (DDG-052)"
+					type = destroyer_hull_3
+					equipment_variant = "Clase Type 052D-V Bolívar"
+					creator = VEN
+				}
+			}
+			navy_experience = 25
+			add_tech_bonus = { name = VEN_cssc_delivery_bonus bonus = 0.35 uses = 1 category = CAT_naval_electronics }
+		}
+		ai_will_do = {
+			factor = 6
+			modifier = {
+				factor = 0
+				check_variable = { treasury < 24.0 }
+			}
+		}
+
+}
+}

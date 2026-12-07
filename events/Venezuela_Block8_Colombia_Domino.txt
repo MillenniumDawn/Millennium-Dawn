@@ -1,0 +1,760 @@
+﻿# ============================================================================
+# FILE:    events/Venezuela_Block8_Colombia_Domino.txt
+# PURPOSE: Narrative and Gameplay Events for Venezuela.
+# GUIDE:   Always set is_triggered_only = yes (no MTTH). Ensure every picture = GFX_* exists and every title/desc/option is localized.
+# ============================================================================
+
+add_namespace = venezuela_block8_cd
+
+# Event 1: Historical Territorial Memorandum & Border Dossier (ALL 8 Ideologies including Bolivarian)
+country_event = {
+	id = venezuela_block8_cd.1
+	title = venezuela_block8_cd.1.t
+	desc = venezuela_block8_cd.1.d
+	picture = GFX_VEN_event_b8_gran_colombia
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = VEN
+	}
+
+	# Option A: Bolivarian — Historic La Guajira, Los Monjes & Meta-Orinoco Claims + Cross-Border Guerrilla/Paramilitary Spillover
+	option = {
+		name = venezuela_block8_cd.1.a
+		trigger = {
+			OR = {
+				has_cosmetic_tag = VEN_bolivarian_2006
+				has_government = communism
+			}
+		}
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_block8_cd.1 (Bolivarian Territorial & Border Mandate)"
+		add_war_support = 0.04
+		add_stability = 0.02
+		ai_chance = { base = 100 }
+	}
+
+	# Option B: Cartel of the Suns / New National Ideal — Martial Territorial Reclamation & Border Enforcement
+	option = {
+		name = venezuela_block8_cd.1.b
+		trigger = {
+			OR = {
+				has_cosmetic_tag = VEN_narco_junta
+				has_cosmetic_tag = VEN_nuevo_ideal
+				has_country_flag = VEN_flag_narco_state_active
+				has_government = nationalist
+			}
+		}
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_block8_cd.1 (Martial Territorial Reclamation)"
+		add_war_support = 0.05
+		army_experience = 10
+		ai_chance = { base = 100 }
+	}
+
+	# Option C: Constitutional Republic, Nordic Green & Atlantic Nationalist — Treaty Redress & Maritime Rule-of-Law
+	option = {
+		name = venezuela_block8_cd.1.c
+		trigger = {
+			OR = {
+				has_cosmetic_tag = VEN_republic
+				has_cosmetic_tag = VEN_nordic_green
+				has_cosmetic_tag = VEN_atlantic_nationalist
+				has_government = democratic
+			}
+		}
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_block8_cd.1 (Constitutional & Maritime Redress)"
+		add_stability = 0.04
+		add_war_support = 0.02
+		ai_chance = { base = 100 }
+	}
+
+	# Option D: VEN_CORP & VEN_ANCAP — Sovereign Frontier Arbitration & Asset Recovery
+	option = {
+		name = venezuela_block8_cd.1.e
+		trigger = {
+			OR = {
+				has_cosmetic_tag = VEN_CORP
+				has_cosmetic_tag = VEN_ANCAP
+				has_country_flag = VEN_flag_corp_directives_unlocked
+				has_country_flag = VEN_flag_afuera_decisions_unlocked
+			}
+		}
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_block8_cd.1 (Corporate-Libertarian Frontier Redress)"
+		add_stability = 0.03
+		army_experience = 10
+		ai_chance = { base = 100 }
+	}
+
+	# Fallback option for any transitional / pre-cosmetic regime state
+	option = {
+		name = venezuela_block8_cd.1.f
+		trigger = {
+			NOT = { has_cosmetic_tag = VEN_bolivarian_2006 }
+			NOT = { has_cosmetic_tag = VEN_narco_junta }
+			NOT = { has_cosmetic_tag = VEN_nuevo_ideal }
+			NOT = { has_cosmetic_tag = VEN_republic }
+			NOT = { has_cosmetic_tag = VEN_nordic_green }
+			NOT = { has_cosmetic_tag = VEN_atlantic_nationalist }
+			NOT = { has_cosmetic_tag = VEN_CORP }
+			NOT = { has_cosmetic_tag = VEN_ANCAP }
+			NOT = { has_government = communism }
+			NOT = { has_government = nationalist }
+			NOT = { has_government = democratic }
+			NOT = { has_country_flag = VEN_flag_narco_state_active }
+			NOT = { has_country_flag = VEN_flag_corp_directives_unlocked }
+			NOT = { has_country_flag = VEN_flag_afuera_decisions_unlocked }
+		}
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_block8_cd.1 (General National Territorial Redress)"
+		add_war_support = 0.03
+		add_stability = 0.02
+		ai_chance = { base = 100 }
+	}
+}
+
+# Event 2: Bilateral Bogota Demarche / Hot-Pursuit Ultimatum (COL Actually Responds)
+country_event = {
+	id = venezuela_block8_cd.2
+	title = venezuela_block8_cd.2.t
+	desc = venezuela_block8_cd.2.d
+	picture = GFX_VEN_event_b8_gran_colombia
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = COL
+	}
+
+	# Option A: Reject Caracas's Demands & Mobilize Along the Frontier
+	option = {
+		name = venezuela_block8_cd.2.a
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_block8_cd.2 (COL Rejects & Mobilizes)"
+		add_war_support = 0.06
+		add_opinion_modifier = {
+			target = VEN
+			modifier = hostile_status
+		}
+		VEN = {
+			set_country_flag = VEN_b8_colombia_crisis_escalated
+			country_event = { id = venezuela_block8_cd.12 days = 2 }
+		}
+		ai_chance = {
+			base = 70
+			modifier = {
+				factor = 1.4
+				has_opinion = { target = VEN value < -15 }
+			}
+			modifier = {
+				factor = 1.3
+				is_guaranteed_by = USA
+			}
+			modifier = {
+				factor = 0.5
+				has_war = yes
+			}
+		}
+	}
+
+	# Option B: Accept Joint Border Pacification & Binding Territorial Arbitration
+	option = {
+		name = venezuela_block8_cd.2.b
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_block8_cd.2 (COL Accepts Pacification & Arbitration)"
+		add_political_power = -40
+		add_stability = 0.02
+		add_opinion_modifier = {
+			target = VEN
+			modifier = diplomatic_support
+		}
+		diplomatic_relation = {
+			country = VEN
+			relation = non_aggression_pact
+			active = yes
+		}
+		VEN = {
+			set_country_flag = VEN_flag_colombia_theater_resolved
+			country_event = { id = venezuela_block8_cd.11 days = 2 }
+		}
+		ai_chance = {
+			base = 30
+			modifier = {
+				factor = 2.0
+				has_opinion = { target = VEN value > 25 }
+			}
+			modifier = {
+				factor = 1.8
+				has_war = yes
+			}
+			modifier = {
+				factor = 1.5
+				OR = {
+					AND = { has_government = communism VEN = { has_government = communism } }
+					AND = { has_government = democratic VEN = { has_government = democratic } }
+				}
+			}
+		}
+	}
+}
+
+# Event 11: Bogota Accepts Joint Pacification & Territorial Arbitration (VEN Follow-up)
+country_event = {
+	id = venezuela_block8_cd.11
+	title = venezuela_block8_cd.11.t
+	desc = venezuela_block8_cd.11.d
+	picture = GFX_VEN_event_b8_gran_colombia
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = VEN
+	}
+
+	# Ratify Bilateral Arbitration & De-escalate (Operation Boyaca Bypasses)
+	option = {
+		name = venezuela_block8_cd.11.a
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_block8_cd.11 (VEN Ratifies Bilateral Arbitration)"
+		set_country_flag = VEN_flag_colombia_theater_resolved
+		add_stability = 0.05
+		add_political_power = 40
+		if = {
+			limit = { has_idea = VEN_b8_border_security_doctrine }
+			swap_ideas = {
+				remove_idea = VEN_b8_border_security_doctrine
+				add_idea = VEN_b8_andean_accord_spirit
+			}
+		}
+		custom_effect_tooltip = venezuela_block8_cd.11.a_tt
+		ai_chance = {
+			base = 65
+			modifier = {
+				factor = 1.8
+				has_government = democratic
+			}
+			modifier = {
+				factor = 0.4
+				has_government = nationalist
+			}
+		}
+	}
+
+	# Reject Half-Measures — Escalate to Full Frontier Rupture
+	option = {
+		name = venezuela_block8_cd.11.b
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_block8_cd.11 (VEN Rejects Half-Measures & Escalates)"
+		clr_country_flag = VEN_flag_colombia_theater_resolved
+		set_country_flag = VEN_b8_colombia_crisis_escalated
+		add_political_power = -35
+		add_war_support = 0.05
+		if = {
+			limit = { country_exists = COL }
+			diplomatic_relation = {
+				country = COL
+				relation = non_aggression_pact
+				active = no
+			}
+			COL = {
+				add_opinion_modifier = {
+					target = ROOT
+					modifier = hostile_status
+				}
+			}
+		}
+		custom_effect_tooltip = venezuela_block8_cd.11.b_tt
+		ai_chance = {
+			base = 35
+			modifier = {
+				factor = 2.0
+				OR = {
+					has_government = nationalist
+					has_country_flag = VEN_flag_narco_state_active
+				}
+			}
+		}
+	}
+}
+
+# Event 12: Bogota Rejects the Ultimatum & Mobilizes (VEN Follow-up — Unlocks Operation Boyaca)
+country_event = {
+	id = venezuela_block8_cd.12
+	title = venezuela_block8_cd.12.t
+	desc = venezuela_block8_cd.12.d
+	picture = GFX_VEN_event_b8_gran_colombia
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = VEN
+	}
+
+	option = {
+		name = venezuela_block8_cd.12.a
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_block8_cd.12 (Operation Boyaca Ready)"
+		set_country_flag = VEN_b8_colombia_crisis_escalated
+		add_war_support = 0.05
+		army_experience = 10
+		custom_effect_tooltip = venezuela_block8_cd.12.a_tt
+		ai_chance = { base = 100 }
+	}
+}
+
+# Event 3: Operation Boyaca Triggers the South American Domino Chain
+country_event = {
+	id = venezuela_block8_cd.3
+	title = venezuela_block8_cd.3.t
+	desc = venezuela_block8_cd.3.d
+	picture = GFX_VEN_event_b8_gran_colombia
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = VEN
+	}
+
+	option = {
+		name = venezuela_block8_cd.3.a
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_block8_cd.3 (South American Domino Chain Initiated)"
+		set_country_flag = VEN_flag_b8_domino_chain_fired
+		if = {
+			limit = { country_exists = ECU NOT = { ECU = { is_subject_of = ROOT } } }
+			ECU = { country_event = { id = venezuela_block8_cd.4 days = 3 } }
+		}
+		if = {
+			limit = { country_exists = PRU NOT = { PRU = { is_subject_of = ROOT } } }
+			PRU = { country_event = { id = venezuela_block8_cd.4 days = 4 } }
+		}
+		if = {
+			limit = { country_exists = BOL NOT = { BOL = { is_subject_of = ROOT } } }
+			BOL = { country_event = { id = venezuela_block8_cd.5 days = 5 } }
+		}
+		if = {
+			limit = { country_exists = ARG NOT = { ARG = { is_subject_of = ROOT } } }
+			ARG = { country_event = { id = venezuela_block8_cd.5 days = 6 } }
+		}
+		if = {
+			limit = { country_exists = CHL NOT = { CHL = { is_subject_of = ROOT } } }
+			CHL = { country_event = { id = venezuela_block8_cd.5 days = 6 } }
+		}
+		if = {
+			limit = { country_exists = BRA NOT = { BRA = { is_subject_of = ROOT } } }
+			BRA = { country_event = { id = venezuela_block8_cd.6 days = 7 } }
+		}
+		if = {
+			limit = { country_exists = USA NOT = { USA = { is_subject_of = ROOT } } }
+			USA = { country_event = { id = venezuela_block8_cd.7 days = 8 } }
+		}
+		country_event = { id = venezuela_block8_cd.8 days = 12 }
+		ai_chance = { base = 100 }
+	}
+}
+
+# Event 4: Andean Domino Reaction (ECU & PRU — Weigh Ideology & Bilateral Relations)
+country_event = {
+	id = venezuela_block8_cd.4
+	title = venezuela_block8_cd.4.t
+	desc = venezuela_block8_cd.4.d
+	picture = GFX_VEN_event_b8_gran_colombia
+
+	is_triggered_only = yes
+
+	# Defend Bogota / Condemn Caracas
+	option = {
+		name = venezuela_block8_cd.4.a
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_block8_cd.4 (Defend Bogota)"
+		add_opinion_modifier = {
+			target = VEN
+			modifier = hostile_status
+		}
+		if = {
+			limit = { country_exists = COL NOT = { has_war_with = COL } }
+			COL = {
+				add_opinion_modifier = {
+					target = ROOT
+					modifier = diplomatic_support
+				}
+			}
+			give_guarantee = COL
+		}
+		VEN = { set_country_flag = VEN_flag_b8_andean_backlash }
+		ai_chance = {
+			base = 35
+			modifier = {
+				factor = 1.6
+				has_opinion = { target = VEN value < -20 }
+			}
+			modifier = {
+				factor = 1.5
+				has_opinion = { target = COL value > 30 }
+			}
+			modifier = {
+				factor = 1.5
+				has_government = democratic
+				NOT = { VEN = { has_government = democratic } }
+			}
+			modifier = {
+				factor = 0.2
+				is_in_faction_with = VEN
+			}
+		}
+	}
+
+	# Stay Opportunistically Neutral
+	option = {
+		name = venezuela_block8_cd.4.b
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_block8_cd.4 (Armed Neutrality)"
+		add_political_power = 25
+		ai_chance = {
+			base = 45
+			modifier = {
+				factor = 1.3
+				has_war = yes
+			}
+		}
+	}
+
+	# Back Caracas
+	option = {
+		name = venezuela_block8_cd.4.c
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_block8_cd.4 (Back Caracas)"
+		add_opinion_modifier = {
+			target = VEN
+			modifier = diplomatic_support
+		}
+		if = {
+			limit = { original_tag = PRU }
+			VEN = { set_country_flag = VEN_flag_b8_pru_aligned_caracas }
+		}
+		if = {
+			limit = { original_tag = ECU }
+			VEN = { set_country_flag = VEN_flag_b8_ecu_aligned_caracas }
+		}
+		ai_chance = {
+			base = 20
+			modifier = {
+				factor = 2.5
+				has_opinion = { target = VEN value > 40 }
+			}
+			modifier = {
+				factor = 2.5
+				OR = {
+					AND = { has_government = communism VEN = { has_government = communism } }
+					AND = { has_government = nationalist VEN = { has_government = nationalist } }
+				}
+			}
+			modifier = {
+				factor = 3.0
+				is_in_faction_with = VEN
+			}
+		}
+	}
+}
+
+# Event 5: Altiplano & Southern Cone Domino Reaction (BOL, ARG, CHL — Weigh Ideology & Relations)
+country_event = {
+	id = venezuela_block8_cd.5
+	title = venezuela_block8_cd.5.t
+	desc = venezuela_block8_cd.5.d
+	picture = GFX_VEN_event_b8_gran_colombia
+
+	is_triggered_only = yes
+
+	# Issue Diplomatic Condemnation
+	option = {
+		name = venezuela_block8_cd.5.a
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_block8_cd.5 (Condemn Escalation)"
+		add_opinion_modifier = {
+			target = VEN
+			modifier = hostile_status
+		}
+		ai_chance = {
+			base = 30
+			modifier = {
+				factor = 1.5
+				original_tag = CHL
+			}
+			modifier = {
+				factor = 1.6
+				has_opinion = { target = VEN value < -20 }
+			}
+			modifier = {
+				factor = 1.4
+				has_government = democratic
+				NOT = { VEN = { has_government = democratic } }
+			}
+			modifier = {
+				factor = 0.2
+				is_in_faction_with = VEN
+			}
+		}
+	}
+
+	# Maintain Pragmatic Neutrality & Trade Channels
+	option = {
+		name = venezuela_block8_cd.5.b
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_block8_cd.5 (Pragmatic Neutrality)"
+		add_political_power = 20
+		ai_chance = {
+			base = 50
+		}
+	}
+
+	# Express Solidarity with Caracas
+	option = {
+		name = venezuela_block8_cd.5.c
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_block8_cd.5 (Back Caracas)"
+		add_opinion_modifier = {
+			target = VEN
+			modifier = diplomatic_support
+		}
+		ai_chance = {
+			base = 20
+			modifier = {
+				factor = 2.5
+				has_opinion = { target = VEN value > 40 }
+			}
+			modifier = {
+				factor = 3.0
+				original_tag = BOL
+				has_government = communism
+				VEN = { has_government = communism }
+			}
+			modifier = {
+				factor = 2.0
+				OR = {
+					AND = { has_government = communism VEN = { has_government = communism } }
+					AND = { has_government = nationalist VEN = { has_government = nationalist } }
+				}
+			}
+		}
+	}
+}
+
+# Event 6: Brasilia's Calculus (BRA Reaction — Weigh Ideology, Relations & Roraima Frontier)
+country_event = {
+	id = venezuela_block8_cd.6
+	title = venezuela_block8_cd.6.t
+	desc = venezuela_block8_cd.6.d
+	picture = GFX_VEN_event_b8_gran_colombia
+
+	is_triggered_only = yes
+
+	# Fortify Roraima & Warn Caracas
+	option = {
+		name = venezuela_block8_cd.6.a
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_block8_cd.6 (Fortify Roraima)"
+		add_war_support = 0.05
+		add_opinion_modifier = {
+			target = VEN
+			modifier = hostile_status
+		}
+		VEN = { set_country_flag = VEN_flag_b8_bra_hostile_posture }
+		ai_chance = {
+			base = 40
+			modifier = {
+				factor = 1.6
+				has_opinion = { target = VEN value < -15 }
+			}
+			modifier = {
+				factor = 1.5
+				NOT = { has_government = communism }
+				VEN = { has_government = nationalist }
+			}
+			modifier = {
+				factor = 0.25
+				is_in_faction_with = VEN
+			}
+		}
+	}
+
+	# Armed Neutrality & Amazonian Border Mediation
+	option = {
+		name = venezuela_block8_cd.6.b
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_block8_cd.6 (Amazonian Mediation)"
+		add_political_power = 35
+		ai_chance = {
+			base = 40
+			modifier = {
+				factor = 1.4
+				has_opinion = { target = VEN value > 10 }
+			}
+		}
+	}
+
+	# Pragmatic Understanding with Caracas
+	option = {
+		name = venezuela_block8_cd.6.c
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_block8_cd.6 (Pragmatic Understanding)"
+		add_opinion_modifier = {
+			target = VEN
+			modifier = diplomatic_support
+		}
+		ai_chance = {
+			base = 20
+			modifier = {
+				factor = 2.5
+				has_opinion = { target = VEN value > 40 }
+			}
+			modifier = {
+				factor = 2.0
+				OR = {
+					AND = { has_government = communism VEN = { has_government = communism } }
+					AND = { has_government = democratic VEN = { has_government = democratic } }
+				}
+			}
+		}
+	}
+}
+
+# Event 7: Washington's Southern Command Alert (USA Reaction — Weigh Ideology, Faction & Relations)
+country_event = {
+	id = venezuela_block8_cd.7
+	title = venezuela_block8_cd.7.t
+	desc = venezuela_block8_cd.7.d
+	picture = GFX_VEN_event_b8_gran_colombia
+
+	is_triggered_only = yes
+
+	# Condemn Caracas & Back Bogota
+	option = {
+		name = venezuela_block8_cd.7.a
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_block8_cd.7 (Condemn & Back Bogota)"
+		add_opinion_modifier = {
+			target = VEN
+			modifier = hostile_status
+		}
+		if = {
+			limit = { country_exists = COL NOT = { has_war_with = COL } }
+			COL = {
+				add_opinion_modifier = {
+					target = USA
+					modifier = diplomatic_support
+				}
+			}
+		}
+		VEN = { set_country_flag = VEN_flag_b8_usa_condemned_boyaca }
+		ai_chance = {
+			base = 60
+			modifier = {
+				factor = 1.5
+				has_opinion = { target = VEN value < -20 }
+			}
+			modifier = {
+				factor = 0.2
+				VEN = {
+					OR = {
+						is_in_faction_with = USA
+						has_cosmetic_tag = VEN_atlantic_nationalist
+						has_opinion = { target = USA value > 50 }
+					}
+				}
+			}
+		}
+	}
+
+	# Urge Rapid Stabilization & Avoid Direct Intervention
+	option = {
+		name = venezuela_block8_cd.7.b
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_block8_cd.7 (Avoid Direct Intervention)"
+		add_political_power = 25
+		ai_chance = {
+			base = 40
+			modifier = {
+				factor = 2.5
+				VEN = {
+					OR = {
+						is_in_faction_with = USA
+						has_cosmetic_tag = VEN_atlantic_nationalist
+						has_opinion = { target = USA value > 50 }
+					}
+				}
+			}
+		}
+	}
+}
+
+# Event 8: Caracas Situation Room — Regional Domino Assessment (No Extra Spirit Clutter)
+country_event = {
+	id = venezuela_block8_cd.8
+	title = venezuela_block8_cd.8.t
+	desc = venezuela_block8_cd.8.d
+	picture = GFX_VEN_event_b8_gran_colombia
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = VEN
+	}
+
+	option = {
+		name = venezuela_block8_cd.8.a
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_block8_cd.8 (Continental Domino Assessment)"
+		if = {
+			limit = {
+				OR = {
+					has_country_flag = VEN_flag_b8_andean_backlash
+					has_country_flag = VEN_flag_b8_bra_hostile_posture
+					has_country_flag = VEN_flag_b8_usa_condemned_boyaca
+				}
+			}
+			add_war_support = 0.04
+			add_political_power = -30
+			custom_effect_tooltip = venezuela_block8_cd.8.backlash_tt
+		}
+		else = {
+			add_political_power = 40
+			add_stability = 0.03
+			custom_effect_tooltip = venezuela_block8_cd.8.accommodated_tt
+		}
+		ai_chance = { base = 100 }
+	}
+}
+
+# Event 9: Darien-Panama Isthmus Projection
+country_event = {
+	id = venezuela_block8_cd.9
+	title = venezuela_block8_cd.9.t
+	desc = venezuela_block8_cd.9.d
+	picture = GFX_VEN_event_b8_gran_colombia
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = VEN
+	}
+
+	option = {
+		name = venezuela_block8_cd.9.a
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_block8_cd.9 (Assert Isthmian Security Corridor)"
+		add_war_support = 0.04
+		navy_experience = 15
+		ai_chance = { base = 70 }
+	}
+
+	option = {
+		name = venezuela_block8_cd.9.b
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_block8_cd.9 (Guarantee Canal Transit Neutrality)"
+		add_political_power = 35
+		add_stability = 0.02
+		ai_chance = { base = 30 }
+	}
+}
+
+# Event 10: Proclamation of Gran Colombia
+country_event = {
+	id = venezuela_block8_cd.10
+	title = venezuela_block8_cd.10.t
+	desc = venezuela_block8_cd.10.d
+	picture = GFX_VEN_event_b8_gran_colombia
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = VEN
+	}
+
+	option = {
+		name = venezuela_block8_cd.10.a
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_block8_cd.10 (Long Live Gran Colombia)"
+		add_stability = 0.05
+		add_war_support = 0.03
+		custom_effect_tooltip = VEN_b8_gran_colombia_coring_unlocked_tt
+		ai_chance = { base = 100 }
+	}
+}

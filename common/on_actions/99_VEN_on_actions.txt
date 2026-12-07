@@ -1,0 +1,113 @@
+﻿# ============================================================================
+# FILE:    common/on_actions/99_VEN_on_actions.txt
+# PURPOSE: Scheduled Historical Triggers (zero polling, exact day offsets from 2000.1.1).
+# GUIDE:   Never add MTTH events or daily loops here; schedule one-shot events on_startup to keep 8 GB RAM performance fast.
+# ============================================================================
+
+# Venezuela On Actions - Block 1 (2000-2004)
+# Zero polling: April 11, 2002 (days = 830) and August 15, 2004 (days = 1686) scheduled once in on_startup (2000 bookmark only)
+
+on_actions = {
+	on_startup = {
+		effect = {
+			if = {
+				limit = {
+					has_start_date < 2001.1.1
+					country_exists = VEN
+				}
+				VEN = {
+					# Align presidential election cycle to the 1999 Constitution (4-year cycle synced with April 11, 2002 crisis -> 2006)
+					set_politics = {
+						ruling_party = communism
+						last_election = "2000.1.1"
+						election_frequency = 72
+						elections_allowed = yes
+					}
+					# Initialize Cartel & Graduated Tutelage systems cleanly
+					set_country_flag = is_cartel_nation
+					calculate_cartel_penalty = yes
+					set_variable = { VEN_us_tutelage_level = 0 }
+					set_variable = { VEN_tutelage_pp = 0 }
+					set_variable = { VEN_tutelage_cg = 0 }
+					set_variable = { VEN_tutelage_res = 0 }
+					set_variable = { VEN_tutelage_intel = 0 }
+					set_variable = { VEN_tutelage_drift = 0 }
+					set_variable = { VEN_tutelage_research = 0 }
+					set_variable = { VEN_tutelage_build = 0 }
+					set_variable = { VEN_fiscal_overhang = 0 }
+					set_variable = { VEN_bonanza_stab = 0 }
+					set_variable = { VEN_bonanza_build = 0 }
+					set_variable = { VEN_bonanza_res = 0 }
+					set_variable = { VEN_bonanza_eff_drag = 0 }
+					set_variable = { VEN_bonanza_cg_drag = 0 }
+					# v1.0.0 Day-1 Onboarding: Instant Crisis BoP & Briefing Event
+					set_power_balance = {
+						id = VEN_crisis_bop
+						left_side = VEN_bop_chavismo_side
+						right_side = VEN_bop_resistance_side
+						set_value = -0.35
+					}
+					country_event = { id = venezuela_crisis.1 days = 1 }
+					# Schedule historical April 11, 2002 crisis (830 days, zero polling)
+					country_event = { id = venezuela_crisis.5 days = 830 }
+					# Schedule exact historical date: August 15, 2004 (1686 days, zero polling)
+					country_event = { id = venezuela_crisis.10 days = 1686 }
+					# v0.9.25 Performance: O(1) structural decay flag & zero-MTTH scheduled events
+					set_country_flag = VEN_flag_structural_decay_active
+					country_event = { id = ven_politics.4 days = 4809 }
+					country_event = { id = ven_politics.1 days = 5813 }
+					country_event = { id = ven_politics.2 days = 6959 }
+					country_event = { id = ven_politics.3 days = 9492 }
+					country_event = { id = ven_politics.20 days = 4383 }
+					country_event = { id = ven_politics.21 days = 7305 }
+					country_event = { id = ven_politics.14 days = 8035 }
+					country_event = { id = ven_politics.22 days = 8766 }
+				}
+			}
+		}
+	}
+
+	on_civil_war_end = {
+		effect = {
+			# Hardened check covering both ROOT (winner) and FROM (loser)
+			if = {
+				limit = {
+					has_global_flag = VEN_2004_civil_war_active
+					OR = {
+						original_tag = VEN
+						FROM = { original_tag = VEN }
+					}
+				}
+				clr_global_flag = VEN_2004_civil_war_active
+				if = {
+					limit = { original_tag = VEN }
+					VEN_cleanup_phase1_crisis_effect = yes
+					VEN_clear_civil_war_ai_strategies_effect = yes
+					if = {
+						limit = { has_country_flag = VEN_flag_2004_resistance_player }
+						set_country_flag = VEN_flag_2004_resistance_won
+						mark_focus_tree_layout_dirty = yes
+						VEN_remove_chavismo_ideas_effect = yes
+						VEN_reassert_us_resource_rights_effect = yes
+						add_ideas = VEN_postwar_ruin_idea
+						ingame_update_setup = yes
+						recalculate_party = yes
+						update_protest_dirty_var = yes
+						country_event = { id = venezuela_crisis.20 days = 1 }
+					}
+					else = {
+						set_country_flag = VEN_flag_2004_chavismo_won
+						mark_focus_tree_layout_dirty = yes
+						set_country_flag = VEN_flag_2004_chavismo_civil_war
+						VEN_remove_resistance_ideas_effect = yes
+						VEN_revoke_us_concessions_effect = yes
+						ingame_update_setup = yes
+						recalculate_party = yes
+						update_protest_dirty_var = yes
+						country_event = { id = venezuela_crisis.21 days = 1 }
+					}
+				}
+			}
+		}
+	}
+}

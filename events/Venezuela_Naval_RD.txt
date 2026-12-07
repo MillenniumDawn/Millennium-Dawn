@@ -1,0 +1,160 @@
+﻿# ============================================================================
+# FILE:    events/Venezuela_Naval_RD.txt
+# PURPOSE: Narrative and Gameplay Events for Venezuela.
+# GUIDE:   Always set is_triggered_only = yes (no MTTH). Ensure every picture = GFX_* exists and every title/desc/option is localized.
+# ============================================================================
+
+add_namespace = ven_naval
+
+# ==============================================================================
+# NATIONAL NAVAL ENGINEERING & SEA-TRIALS CENTER EVENTS (ven_naval.1 - .5)
+# Target: events/Venezuela_Naval_RD.txt
+# Zero free equipment dumps. Grants permanent naval modifiers, ideas, and MIO funds.
+# ==============================================================================
+
+# Level 1 Certification: EP-100 Escila Fast Missile Corvette
+country_event = {
+	id = ven_naval.1
+	title = ven_naval.1.t
+	desc = ven_naval.1.d
+	picture = GFX_VEN_event_naval_rd
+	is_triggered_only = yes
+
+	option = {
+		name = ven_naval.1.a
+		set_country_flag = VEN_flag_ep100_certified
+		add_ideas = VEN_ep100_escila_corvette_idea
+		add_to_variable = { VEN_navy_screen_atk = 0.06 }
+		add_to_variable = { VEN_navy_retreat_spd = 0.05 }
+		navy_experience = 25
+		if = { limit = { has_dlc = "Arms Against Tyranny" } mio:VEN_estela_naval_mio = { add_mio_funds = 600 } }
+		if = { limit = { has_dlc = "Arms Against Tyranny" } mio:VEN_paria_marine_mio = { add_mio_funds = 400 } }
+		add_tech_bonus = { name = VEN_ep100_cert_bonus bonus = 0.75 uses = 1 category = CAT_corvettes }
+		custom_effect_tooltip = ven_naval.1.a.tt
+	}
+}
+
+# Level 2 Sea-Trial Crisis (50%): EO-200 Poseidon Cavitation & VLS Mast Vibration
+country_event = {
+	id = ven_naval.2
+	title = ven_naval.2.t
+	desc = ven_naval.2.d
+	picture = GFX_VEN_event_naval_rd
+	is_triggered_only = yes
+
+	# Full Hydrodynamic & Acoustic Mast Redesign (-$4.0B -> Stealth & ASW Mastery)
+	option = {
+		name = ven_naval.2.a
+		set_temp_variable = { treasury_change = -4.0 }
+		modify_treasury_effect = yes
+		set_country_flag = VEN_flag_eo200_acoustic_mastery
+		add_ideas = VEN_eo200_silent_hull_idea
+		add_to_variable = { VEN_navy_sub_det = 0.08 }
+		add_to_variable = { VEN_navy_spotting = 0.06 }
+		navy_experience = 20
+	}
+
+	# Pragmatic Hull Reinforcement (No extra cost -> Lower dockyard IC burden)
+	option = {
+		name = ven_naval.2.b
+		set_country_flag = VEN_flag_eo200_cost_optimized
+		add_ideas = VEN_eo200_streamlined_hull_idea
+		add_to_variable = { VEN_navy_dockyard_cap = 0.05 }
+	}
+}
+
+# Level 2 Final Commissioning Baseline (100%): EO-200 Poseidon Stealth Frigate
+country_event = {
+	id = ven_naval.3
+	title = ven_naval.3.t
+	desc = ven_naval.3.d
+	picture = GFX_VEN_event_naval_rd
+	is_triggered_only = yes
+
+	# Area Air-Defense (AAW) Baseline (Estela–Orion AESA & Long-Range VLS SAMs)
+	option = {
+		name = ven_naval.3.a
+		set_country_flag = VEN_flag_eo200_certified
+		set_country_flag = VEN_flag_eo200_aaw_baseline
+		add_ideas = VEN_eo200_poseidon_aaw_idea
+		add_to_variable = { VEN_navy_aa_atk = 0.12 }
+		add_to_variable = { VEN_navy_screening = 0.06 }
+		navy_experience = 35
+		if = { limit = { has_dlc = "Arms Against Tyranny" } mio:VEN_estela_naval_mio = { add_mio_funds = 800 } }
+		if = { limit = { has_dlc = "Arms Against Tyranny" } mio:VEN_orion_codai_mio = { add_mio_funds = 800 } }
+		add_tech_bonus = { name = VEN_eo200_cert_bonus bonus = 1.0 uses = 1 category = CAT_frigates }
+	}
+
+	# Anti-Submarine / Surface Strike Baseline (Towed-Array Sonar & Sea-Skimming AShMs)
+	option = {
+		name = ven_naval.3.b
+		set_country_flag = VEN_flag_eo200_certified
+		set_country_flag = VEN_flag_eo200_asw_strike_baseline
+		add_ideas = VEN_eo200_poseidon_asw_strike_idea
+		add_to_variable = { VEN_navy_sub_det = 0.10 }
+		add_to_variable = { VEN_navy_screen_atk = 0.08 }
+		navy_experience = 35
+		if = { limit = { has_dlc = "Arms Against Tyranny" } mio:VEN_estela_naval_mio = { add_mio_funds = 1000 } }
+		if = { limit = { has_dlc = "Arms Against Tyranny" } mio:VEN_orion_codai_mio = { add_mio_funds = 600 } }
+		add_tech_bonus = { name = VEN_eo200_cert_bonus bonus = 1.0 uses = 1 category = CAT_frigates }
+	}
+}
+
+# Level 3 Sea-Trial Crisis (60%): EP-500 Kraken Compact SMR Reactor Acoustic/Shielding Crisis
+country_event = {
+	id = ven_naval.4
+	title = ven_naval.4.t
+	desc = ven_naval.4.d
+	picture = GFX_VEN_event_naval_rd
+	is_triggered_only = yes
+
+	# Invest in Acoustic Rafting & Lead-Boron Shielding (-$6.0B, or -$3.0B with Pillar 2 IVIC SMR Program)
+	option = {
+		name = ven_naval.4.a
+		if = {
+			limit = { has_completed_focus = VEN_ind_ivic_smr_program }
+			set_temp_variable = { treasury_change = -3.0 }
+			modify_treasury_effect = yes
+			custom_effect_tooltip = ven_naval.4.a.smr_discount_tt
+		}
+		else = {
+			set_temp_variable = { treasury_change = -6.0 }
+			modify_treasury_effect = yes
+		}
+		set_country_flag = VEN_flag_ep500_whisper_core
+		add_ideas = VEN_ep500_whisper_reactor_idea
+		add_to_variable = { VEN_navy_sub_vis = -0.10 }
+		add_to_variable = { VEN_navy_accidents = -0.10 }
+	}
+
+	# Accept Louder High-Output Core (No extra cost -> Higher speed/strike power, louder acoustic signature)
+	option = {
+		name = ven_naval.4.b
+		set_country_flag = VEN_flag_ep500_high_output_core
+		add_ideas = VEN_ep500_high_output_reactor_idea
+		add_to_variable = { VEN_navy_sub_atk = 0.10 }
+		add_to_variable = { VEN_navy_sub_vis = 0.04 }
+	}
+}
+
+# Level 3 Final Certification (100%): EP-500 Kraken Nuclear Attack Submarine
+country_event = {
+	id = ven_naval.5
+	title = ven_naval.5.t
+	desc = ven_naval.5.d
+	picture = GFX_VEN_event_naval_rd
+	is_triggered_only = yes
+
+	option = {
+		name = ven_naval.5.a
+		set_country_flag = VEN_flag_ep500_certified
+		add_ideas = VEN_ep500_kraken_ssn_idea
+		add_to_variable = { VEN_navy_max_range = 0.20 }
+		add_to_variable = { VEN_navy_sub_atk = 0.12 }
+		add_to_variable = { VEN_navy_sub_vis = -0.08 }
+		navy_experience = 60
+		if = { limit = { has_dlc = "Arms Against Tyranny" } mio:VEN_estela_naval_mio = { add_mio_funds = 1500 } }
+		if = { limit = { has_dlc = "Arms Against Tyranny" } mio:VEN_paria_marine_mio = { add_mio_funds = 1000 } }
+		add_tech_bonus = { name = VEN_ep500_cert_bonus bonus = 1.0 uses = 2 category = CAT_submarines }
+	}
+}

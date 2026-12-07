@@ -1,0 +1,221 @@
+﻿# ============================================================================
+# FILE:    common/decisions/Venezuela_Block4_Corp_Ancap.txt
+# PURPOSE: Interactive Decisions for Venezuela.
+# GUIDE:   Always guard treasury costs in available = { check_variable = { treasury > X } } and set fire_only_once or days_remove to prevent zombie decisions.
+# ============================================================================
+
+VEN_corp_directives_cat = {
+	VEN_dec_corp_overclock_avila_compute = {
+		icon = generic_research
+		cost = 0
+		days_remove = 120
+		days_re_enable = 240
+		visible = {
+			has_country_flag = VEN_flag_avila_prime_online
+		}
+		available = {
+			check_variable = { treasury > 8.5 }
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_corp_overclock_avila_compute"
+			set_temp_variable = { treasury_change = -8 }
+			modify_treasury_effect = yes
+			add_to_variable = { VEN_corp_research = 0.12 }
+			add_to_variable = { VEN_corp_prod_growth = 0.02 }
+		}
+		remove_effect = {
+			add_to_variable = { VEN_corp_research = -0.12 }
+			add_to_variable = { VEN_corp_prod_growth = -0.02 }
+		}
+		ai_will_do = {
+			factor = 5
+			modifier = { factor = 0 check_variable = { treasury < 20 } }
+		}
+	}
+
+	VEN_dec_corp_deploy_ugv_taskforce = {
+		icon = generic_military
+		cost = 0
+		days_re_enable = 365
+		visible = {
+			has_completed_focus = VEN_b4_corp_automated_enforcement
+		}
+		available = {
+			check_variable = { treasury > 12.5 }
+			875 = { is_owned_and_controlled_by = ROOT }
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_corp_deploy_ugv_taskforce"
+			set_temp_variable = { treasury_change = -12 }
+			modify_treasury_effect = yes
+			875 = {
+				create_unit = {
+					division = "name = \"ÁVILA Autonomous Strike Detachment\" division_template = \"Corporate Autonomous Enforcement Unit\" start_experience_factor = 0.75 start_equipment_factor = 1.0"
+					owner = ROOT
+					count = 2
+				}
+			}
+		}
+		ai_will_do = {
+			factor = 4
+			modifier = { factor = 0 has_war = no }
+		}
+	}
+
+	VEN_dec_corp_cyber_grid_blackout = {
+		icon = generic_operation
+		cost = 25
+		days_remove = 90
+		days_re_enable = 180
+		visible = {
+			has_completed_focus = VEN_b4_corp_cyber_warfare_command
+		}
+		available = {
+			has_war = yes
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_corp_cyber_grid_blackout"
+			add_to_variable = { VEN_corp_army_atk = 0.12 }
+			add_to_variable = { VEN_corp_dec = 0.20 }
+		}
+		remove_effect = {
+			add_to_variable = { VEN_corp_army_atk = -0.12 }
+			add_to_variable = { VEN_corp_dec = -0.20 }
+		}
+		ai_will_do = { factor = 8 }
+	}
+}
+
+VEN_ancap_afuera_cat = {
+	# === "AFUERA" MINISTRY-SLASHING DECISIONS ===
+	VEN_dec_afuera_ministry_public_works = {
+		icon = generic_construction
+		cost = 20
+		fire_only_once = yes
+		visible = {
+			has_country_flag = VEN_flag_afuera_decisions_unlocked
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_afuera_ministry_public_works"
+			set_temp_variable = { treasury_change = 12 }
+			modify_treasury_effect = yes
+			add_to_variable = { VEN_ancap_bureaucracy = -0.12 }
+			add_to_variable = { VEN_ancap_build_speed = 0.12 }
+			add_to_variable = { VEN_ancap_civ_speed = 0.10 }
+			add_stability = -0.04
+			custom_effect_tooltip = VEN_dec_afuera_ministry_public_works_tt
+		}
+		ai_will_do = { factor = 10 }
+	}
+
+	VEN_dec_afuera_ministry_commerce_planning = {
+		icon = generic_industry
+		cost = 20
+		fire_only_once = yes
+		visible = {
+			has_country_flag = VEN_flag_afuera_decisions_unlocked
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_afuera_ministry_commerce_planning"
+			set_temp_variable = { treasury_change = 14 }
+			modify_treasury_effect = yes
+			add_to_variable = { VEN_ancap_bureaucracy = -0.15 }
+			add_to_variable = { VEN_ancap_office_speed = 0.15 }
+			add_to_variable = { VEN_ancap_prod_growth = 0.015 }
+			add_stability = -0.04
+			custom_effect_tooltip = VEN_dec_afuera_ministry_commerce_planning_tt
+		}
+		ai_will_do = { factor = 10 }
+	}
+
+	VEN_dec_afuera_state_subsidies_communes = {
+		icon = generic_political_discourse
+		cost = 20
+		fire_only_once = yes
+		visible = {
+			has_country_flag = VEN_flag_afuera_decisions_unlocked
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_afuera_state_subsidies_communes"
+			set_temp_variable = { treasury_change = 18 }
+			modify_treasury_effect = yes
+			add_to_variable = { VEN_ancap_cg = -0.05 }
+			add_to_variable = { VEN_ancap_corruption = -0.15 }
+			add_to_variable = { VEN_ancap_factory_output = 0.08 }
+			add_stability = -0.06
+			custom_effect_tooltip = VEN_dec_afuera_state_subsidies_communes_tt
+		}
+		ai_will_do = { factor = 8 }
+	}
+
+	VEN_dec_afuera_ministry_culture_media = {
+		icon = generic_political_discourse
+		cost = 15
+		fire_only_once = yes
+		visible = {
+			has_country_flag = VEN_flag_afuera_decisions_unlocked
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_afuera_ministry_culture_media"
+			set_temp_variable = { treasury_change = 8 }
+			modify_treasury_effect = yes
+			add_to_variable = { VEN_ancap_bureaucracy = -0.10 }
+			add_to_variable = { VEN_ancap_pp = 0.10 }
+			add_stability = -0.03
+			custom_effect_tooltip = VEN_dec_afuera_ministry_culture_media_tt
+		}
+		ai_will_do = { factor = 10 }
+	}
+
+	VEN_dec_ancap_hire_pmc_brigade = {
+		icon = generic_military
+		cost = 0
+		days_re_enable = 270
+		visible = {
+			has_completed_focus = VEN_b4_ancap_pmc_mercenary_legions
+		}
+		available = {
+			check_variable = { treasury > 10.5 }
+			875 = { is_owned_and_controlled_by = ROOT }
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_ancap_hire_pmc_brigade"
+			set_temp_variable = { treasury_change = -10 }
+			modify_treasury_effect = yes
+			875 = {
+				create_unit = {
+					division = "name = \"Contracted Liberty PMC Brigade\" division_template = \"Libertarian PMC Legion\" start_experience_factor = 0.85 start_equipment_factor = 1.0"
+					owner = ROOT
+					count = 2
+				}
+			}
+		}
+		ai_will_do = {
+			factor = 6
+			modifier = { factor = 0 has_war = no }
+		}
+	}
+
+	VEN_dec_ancap_liberty_crusade_offensive = {
+		icon = generic_operation
+		cost = 25
+		days_remove = 90
+		days_re_enable = 180
+		visible = {
+			has_country_flag = VEN_flag_liberty_crusade_unlocked
+		}
+		available = {
+			has_war = yes
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_ancap_liberty_crusade_offensive"
+			add_to_variable = { VEN_ancap_army_atk = 0.12 }
+			add_to_variable = { VEN_ancap_initiative = 0.15 }
+		}
+		remove_effect = {
+			add_to_variable = { VEN_ancap_army_atk = -0.12 }
+			add_to_variable = { VEN_ancap_initiative = -0.15 }
+		}
+		ai_will_do = { factor = 8 }
+	}
+}

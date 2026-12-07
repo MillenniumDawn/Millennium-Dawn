@@ -1,0 +1,1513 @@
+﻿# ============================================================================
+# FILE:    common/scripted_effects/99_VEN_scripted_effects.txt
+# PURPOSE: Reusable Scripted Effects for Venezuela.
+# GUIDE:   Use set_temp_variable = { treasury_change = X } + modify_treasury_effect = yes for money (NEVER use dead additional_income_base).
+# ============================================================================
+
+# Venezuela Scripted Effects - Block 1: Phase 1 (2000-2004) & Deep Graduated Tutelage
+# Refactored v1.0.0: unified coastal USMC MEU spawner, exact AI strategy mirroring, preserved Hugo Chavez leader, escaped prelude quotes
+
+# Effect: VEN_modify_cartel_effect
+# Purpose: Polarity-safe cartel modifier wrapper preventing MD core from overwriting narco_state_bonuses with cartel_penalties.
+VEN_modify_cartel_effect = {
+	if = {
+		limit = { NOT = { check_variable = { cart_strength_change = 0 } } }
+		round_variable = cart_strength_change
+		add_to_variable = { strength_of_cartels = cart_strength_change }
+		custom_effect_tooltip = modify_cartel_strength_effect_tt
+	}
+	if = {
+		limit = { NOT = { check_variable = { cart_influence_change = 0 } } }
+		round_variable = cart_influence_change
+		add_to_variable = { cartel_political_influence = cart_influence_change }
+		custom_effect_tooltip = modify_cartel_political_influence_effect_tt
+	}
+	round_variable = cartel_political_influence
+	round_variable = strength_of_cartels
+	clamp_variable = { var = strength_of_cartels min = 0 max = 100 }
+	clamp_variable = { var = cartel_political_influence min = 0 max = 100 }
+	if = {
+		limit = { has_country_flag = CARTEL_defeated_the_cartels }
+		# Cartels eradicated: do not reapply
+	}
+	else_if = {
+		limit = { has_dynamic_modifier = { modifier = narco_state_bonuses } }
+		calculate_cartel_bonuses = yes
+	}
+	else = {
+		if = { limit = { check_variable = { strength_of_cartels < 1 } has_country_flag = is_cartel_nation } clr_country_flag = is_cartel_nation }
+	calculate_cartel_penalty = yes
+	}
+}
+
+# Effect: VEN_cleanup_phase1_crisis_effect
+# Purpose: Removes Phase 1 BoP, wartime expeditionary support, and locked USMC MEU templates after civil war.
+VEN_cleanup_phase1_crisis_effect = {
+	if = { limit = { has_idea = VEN_1999_constituent_mandate } remove_ideas = VEN_1999_constituent_mandate }
+	if = { limit = { has_idea = VEN_divided_barracks_2000 } remove_ideas = VEN_divided_barracks_2000 }
+	if = {
+		limit = { has_power_balance = { id = VEN_crisis_bop } }
+		remove_power_balance = { id = VEN_crisis_bop }
+	}
+	if = {
+		limit = { has_idea = VEN_us_expeditionary_support_idea }
+		remove_ideas = VEN_us_expeditionary_support_idea
+	}
+	if = {
+		limit = { has_template = "USMC Marine Expeditionary Unit" }
+		delete_unit_template_and_units = { division_template = "USMC Marine Expeditionary Unit" }
+	}
+	if = { limit = { has_idea = VEN_chavista_core_defense_idea } remove_ideas = VEN_chavista_core_defense_idea }
+}
+
+# Effect: VEN_clear_civil_war_ai_strategies_effect
+# Purpose: Neutralizes only the exact send_volunteers_desire values added during the 2004 Civil War (zero permanent leak).
+VEN_clear_civil_war_ai_strategies_effect = {
+	if = {
+		limit = {
+			has_country_flag = VEN_flag_2004_resistance_player
+			has_country_flag = VEN_flag_2004_usa_backed
+			country_exists = USA
+		}
+		if = {
+			limit = { has_country_flag = VEN_flag_cw_tier_3_usa }
+			USA = {
+				add_ai_strategy = {
+					type = send_volunteers_desire
+					id = ROOT
+					value = -250
+				}
+			}
+		}
+		else_if = {
+			limit = { has_country_flag = VEN_flag_cw_tier_2_usa }
+			USA = {
+				add_ai_strategy = {
+					type = send_volunteers_desire
+					id = ROOT
+					value = -450
+				}
+			}
+		}
+		else_if = {
+			limit = { has_country_flag = VEN_flag_cw_tier_1_usa }
+			USA = {
+				add_ai_strategy = {
+					type = send_volunteers_desire
+					id = ROOT
+					value = -700
+				}
+			}
+		}
+	}
+	else_if = {
+		limit = { has_country_flag = VEN_flag_2004_chavismo_rebel }
+		if = {
+			limit = {
+				has_global_flag = VEN_cw_tier3_alone_active
+				country_exists = CUB
+			}
+			CUB = {
+				add_ai_strategy = {
+					type = send_volunteers_desire
+					id = ROOT
+					value = -500
+				}
+			}
+		}
+		else_if = {
+			limit = {
+				has_global_flag = VEN_cw_tier2_alone_active
+				country_exists = CUB
+			}
+			CUB = {
+				add_ai_strategy = {
+					type = send_volunteers_desire
+					id = ROOT
+					value = -350
+				}
+			}
+		}
+		else_if = {
+			limit = {
+				has_global_flag = VEN_cw_usa_active
+				country_exists = CUB
+			}
+			CUB = {
+				add_ai_strategy = {
+					type = send_volunteers_desire
+					id = ROOT
+					value = -400
+				}
+			}
+		}
+		if = {
+			limit = {
+				has_global_flag = VEN_cw_tier3_alone_active
+				country_exists = SOV
+			}
+			SOV = {
+				add_ai_strategy = {
+					type = send_volunteers_desire
+					id = ROOT
+					value = -400
+				}
+			}
+		}
+	}
+	clr_global_flag = VEN_cw_tier3_alone_active
+	clr_global_flag = VEN_cw_tier2_alone_active
+	clr_global_flag = VEN_cw_usa_active
+}
+
+# Effect: VEN_revoke_us_concessions_effect
+# Purpose: Strips all U.S. tutelage, variables, military access, and resource rights if Chavismo wins the 2004 Civil War.
+VEN_revoke_us_concessions_effect = {
+	set_variable = { VEN_us_tutelage_level = 0 }
+	set_variable = { VEN_tutelage_pp = 0 }
+	set_variable = { VEN_tutelage_cg = 0 }
+	set_variable = { VEN_tutelage_res = 0 }
+	set_variable = { VEN_tutelage_intel = 0 }
+	set_variable = { VEN_tutelage_drift = 0 }
+	if = {
+		limit = { has_dynamic_modifier = { modifier = VEN_us_tutelage_modifier } }
+		remove_dynamic_modifier = { modifier = VEN_us_tutelage_modifier }
+	}
+	if = {
+		limit = { country_exists = USA }
+		diplomatic_relation = {
+			country = USA
+			relation = military_access
+			active = no
+		}
+		if = {
+			limit = { 874 = { is_owned_by = ROOT } }
+			USA = { remove_resource_rights = 874 }
+		}
+		if = {
+			limit = { 916 = { is_owned_by = ROOT } }
+			USA = { remove_resource_rights = 916 }
+		}
+	}
+	# preserve active route cosmetic tag
+	clr_country_flag = VEN_flag_usa_big_brother_pact
+	clr_country_flag = VEN_flag_usa_royalties_active
+	remove_ideas = VEN_usa_fms_licensing_idea
+}
+
+# Effect: VEN_remove_chavismo_ideas_effect
+# Purpose: Explicitly strips all Chavista regime pillars if the Resistance wins the 2004 Civil War.
+VEN_remove_chavismo_ideas_effect = {
+	if = {
+		limit = { has_idea = VEN_constituent_hegemony }
+		remove_ideas = VEN_constituent_hegemony
+	}
+	if = {
+		limit = { has_idea = VEN_red_pdvsa_idea }
+		remove_ideas = VEN_red_pdvsa_idea
+	}
+	if = {
+		limit = { has_idea = VEN_bolivarian_missions_idea }
+		remove_ideas = VEN_bolivarian_missions_idea
+	}
+	if = {
+		limit = { has_idea = VEN_cuban_military_tutelage }
+		remove_ideas = VEN_cuban_military_tutelage
+	}
+	if = {
+		limit = { has_idea = VEN_tascon_blacklist_idea }
+		remove_ideas = VEN_tascon_blacklist_idea
+	}
+	if = {
+		limit = { has_idea = VEN_vietnam_bolivariano }
+		remove_ideas = VEN_vietnam_bolivariano
+	}
+}
+
+# Effect: VEN_remove_resistance_ideas_effect
+# Purpose: Explicitly strips Resistance ideas if Chavismo wins or consolidates power in 2004.
+VEN_remove_resistance_ideas_effect = {
+	if = {
+		limit = { has_idea = VEN_underground_engineers_idea }
+		remove_ideas = VEN_underground_engineers_idea
+	}
+	if = {
+		limit = { has_idea = VEN_cia_covert_network_idea }
+		remove_ideas = VEN_cia_covert_network_idea
+	}
+}
+
+# Effect: VEN_reassert_us_resource_rights_effect
+# Purpose: Re-asserts literal oil resource rights for USA after Resistance wins the 2004 Civil War.
+VEN_reassert_us_resource_rights_effect = {
+	if = {
+		limit = {
+			country_exists = USA
+			check_variable = { VEN_us_tutelage_level > 1 }
+		}
+		if = {
+			limit = { 916 = { is_owned_by = ROOT } }
+			give_resource_rights = {
+				receiver = USA
+				state = 916
+			}
+		}
+		if = {
+			limit = {
+				check_variable = { VEN_us_tutelage_level > 2 }
+				874 = { is_owned_by = ROOT }
+			}
+			give_resource_rights = {
+				receiver = USA
+				state = 874
+			}
+		}
+	}
+}
+
+# Effect: VEN_apply_us_tutelage_effect
+# Purpose: Applies or updates VEN_us_tutelage_modifier based on VEN_us_tutelage_level (1-3).
+VEN_apply_us_tutelage_effect = {
+	if = {
+		limit = { check_variable = { VEN_us_tutelage_level = 1 } }
+		set_variable = { VEN_tutelage_pp = -0.05 }
+		set_variable = { VEN_tutelage_cg = 0.02 }
+		set_variable = { VEN_tutelage_res = -0.05 }
+		set_variable = { VEN_tutelage_intel = 15 }
+		set_variable = { VEN_tutelage_drift = 0.02 }
+	}
+	else_if = {
+		limit = { check_variable = { VEN_us_tutelage_level = 2 } }
+		set_variable = { VEN_tutelage_pp = -0.12 }
+		set_variable = { VEN_tutelage_cg = 0.05 }
+		set_variable = { VEN_tutelage_res = -0.12 }
+		set_variable = { VEN_tutelage_intel = 35 }
+		set_variable = { VEN_tutelage_drift = 0.04 }
+	}
+	else_if = {
+		limit = { check_variable = { VEN_us_tutelage_level = 3 } }
+		set_variable = { VEN_tutelage_pp = -0.20 }
+		set_variable = { VEN_tutelage_cg = 0.10 }
+		set_variable = { VEN_tutelage_res = -0.22 }
+		set_variable = { VEN_tutelage_intel = 60 }
+		set_variable = { VEN_tutelage_drift = 0.06 }
+	}
+	else = {
+		set_variable = { VEN_tutelage_pp = 0 }
+		set_variable = { VEN_tutelage_cg = 0 }
+		set_variable = { VEN_tutelage_res = 0 }
+		set_variable = { VEN_tutelage_intel = 0 }
+		set_variable = { VEN_tutelage_drift = 0 }
+		if = {
+			limit = { has_dynamic_modifier = { modifier = VEN_us_tutelage_modifier } }
+			remove_dynamic_modifier = { modifier = VEN_us_tutelage_modifier }
+		}
+	}
+	if = {
+		limit = {
+			check_variable = { VEN_us_tutelage_level > 0 }
+			NOT = { has_dynamic_modifier = { modifier = VEN_us_tutelage_modifier } }
+		}
+		add_dynamic_modifier = { modifier = VEN_us_tutelage_modifier }
+	}
+}
+
+# Effect: VEN_ensure_usmc_meu_template_effect
+# Purpose: Authentic MD USMC Marine Expeditionary Unit (based on USA_2000_nsb.txt + Force Recon, locked expeditionary force).
+VEN_ensure_usmc_meu_template_effect = {
+	if = {
+		limit = { NOT = { has_template = "USMC Marine Expeditionary Unit" } }
+		division_template = {
+			name = "USMC Marine Expeditionary Unit"
+			is_locked = yes
+			regiments = {
+				Mot_Marine_Bat = { x = 0 y = 0 }
+				Mot_Marine_Bat = { x = 0 y = 1 }
+				Mot_Marine_Bat = { x = 0 y = 2 }
+				Special_Forces = { x = 1 y = 0 }
+				Arty_Bat = { x = 2 y = 0 }
+			}
+			support = {
+				helicopter_combat_service_support = { x = 0 y = 0 }
+				L_Engi_Comp = { x = 0 y = 1 }
+			}
+		}
+	}
+}
+
+# Effect: VEN_ensure_cuban_militia_template_effect
+# Purpose: Creates a low-experience, high-volume Cuban-advised Bolivarian Militia template for Chavismo.
+VEN_ensure_cuban_militia_template_effect = {
+	if = {
+		limit = { NOT = { has_template = "Cuban-Advised Bolivarian Militia" } }
+		division_template = {
+			name = "Cuban-Advised Bolivarian Militia"
+			is_locked = no
+			regiments = {
+				Militia_Bat = { x = 0 y = 0 }
+				Militia_Bat = { x = 0 y = 1 }
+				Militia_Bat = { x = 0 y = 2 }
+				L_Inf_Bat = { x = 1 y = 0 }
+			}
+		}
+	}
+}
+
+# Effect: VEN_spawn_usmc_meu_effect
+# Purpose: Unified coastal landing hub selector (875 -> 874 -> 916) spawning 2 / 4 / 6 elite USMC MEUs (0.85 exp).
+VEN_spawn_usmc_meu_effect = {
+	VEN_ensure_usmc_meu_template_effect = yes
+	if = {
+		limit = { 875 = { is_owned_and_controlled_by = ROOT } }
+		875 = { save_event_target_as = VEN_usmc_landing_hub }
+	}
+	else_if = {
+		limit = { 874 = { is_owned_and_controlled_by = ROOT } }
+		874 = { save_event_target_as = VEN_usmc_landing_hub }
+	}
+	else_if = {
+		limit = { 916 = { is_owned_and_controlled_by = ROOT } }
+		916 = { save_event_target_as = VEN_usmc_landing_hub }
+	}
+	else_if = {
+		limit = { any_owned_state = { is_controlled_by = ROOT } }
+		random_owned_controlled_state = { save_event_target_as = VEN_usmc_landing_hub }
+	}
+	if = {
+		limit = { has_event_target = VEN_usmc_landing_hub }
+		event_target:VEN_usmc_landing_hub = {
+			if = {
+				limit = { ROOT = { check_variable = { VEN_us_tutelage_level = 1 } } }
+				create_unit = {
+					division = "name = \"22nd MEU (SOC)\" division_template = \"USMC Marine Expeditionary Unit\" start_experience_factor = 0.85 start_equipment_factor = 1.0"
+					owner = ROOT
+					count = 2
+				}
+			}
+			else_if = {
+				limit = { ROOT = { check_variable = { VEN_us_tutelage_level = 2 } } }
+				create_unit = {
+					division = "name = \"24th MEU (SOC)\" division_template = \"USMC Marine Expeditionary Unit\" start_experience_factor = 0.85 start_equipment_factor = 1.0"
+					owner = ROOT
+					count = 4
+				}
+			}
+			else = {
+				create_unit = {
+					division = "name = \"26th MEU (SOC)\" division_template = \"USMC Marine Expeditionary Unit\" start_experience_factor = 0.85 start_equipment_factor = 1.0"
+					owner = ROOT
+					count = 6
+				}
+			}
+		}
+	}
+}
+
+# Effect: VEN_deliver_usmc_rescue_package_effect
+# Purpose: Called directly by event venezuela_crisis.12 (Day 3) to land elite USMC MEUs & deliver USA Humvees/Bradleys safely after civil war state split.
+VEN_deliver_usmc_rescue_package_effect = {
+	add_ideas = VEN_us_expeditionary_support_idea
+	VEN_spawn_usmc_meu_effect = yes
+	if = {
+		limit = { check_variable = { VEN_us_tutelage_level = 1 } }
+		if = {
+			limit = { country_exists = USA }
+			add_equipment_to_stockpile = {
+				type = infantry_weapons_1
+				amount = 500
+				producer = USA
+			}
+			add_equipment_to_stockpile = {
+				type = cnc_equipment_2
+				amount = 100
+				producer = USA
+			}
+			add_equipment_to_stockpile = {
+				type = util_vehicle_3
+				amount = 80
+				producer = USA
+			}
+			USA = {
+				add_ai_strategy = {
+					type = send_volunteers_desire
+					id = ROOT
+					value = 250
+				}
+			}
+		}
+	}
+	else_if = {
+		limit = { check_variable = { VEN_us_tutelage_level = 2 } }
+		if = {
+			limit = { country_exists = USA }
+			add_equipment_to_stockpile = {
+				type = infantry_weapons_1
+				amount = 1500
+				producer = USA
+			}
+			add_equipment_to_stockpile = {
+				type = cnc_equipment_2
+				amount = 200
+				producer = USA
+			}
+			add_equipment_to_stockpile = {
+				type = util_vehicle_3
+				amount = 160
+				producer = USA
+			}
+			add_equipment_to_stockpile = {
+				type = Heavy_Anti_tank_2
+				amount = 80
+				producer = USA
+			}
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				add_equipment_to_stockpile = {
+					type = medium_tank_flame_chassis_2
+					amount = 60
+					producer = USA
+				}
+			}
+			else = {
+				add_equipment_to_stockpile = {
+					type = IFV_3
+					amount = 60
+					producer = USA
+				}
+			}
+			USA = {
+				add_ai_strategy = {
+					type = send_volunteers_desire
+					id = ROOT
+					value = 450
+				}
+			}
+		}
+	}
+	else = {
+		if = {
+			limit = { country_exists = USA }
+			add_equipment_to_stockpile = {
+				type = infantry_weapons_1
+				amount = 3000
+				producer = USA
+			}
+			add_equipment_to_stockpile = {
+				type = cnc_equipment_2
+				amount = 400
+				producer = USA
+			}
+			add_equipment_to_stockpile = {
+				type = util_vehicle_4
+				amount = 300
+				producer = USA
+			}
+			add_equipment_to_stockpile = {
+				type = Heavy_Anti_tank_2
+				amount = 150
+				producer = USA
+			}
+			add_equipment_to_stockpile = {
+				type = Anti_Air_1
+				amount = 150
+				producer = USA
+			}
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				add_equipment_to_stockpile = {
+					type = medium_tank_flame_chassis_2
+					amount = 120
+					producer = USA
+				}
+			}
+			else = {
+				add_equipment_to_stockpile = {
+					type = IFV_3
+					amount = 120
+					producer = USA
+				}
+			}
+			USA = {
+				add_ai_strategy = {
+					type = send_volunteers_desire
+					id = ROOT
+					value = 700
+				}
+			}
+		}
+	}
+}
+
+# Effect: VEN_install_molina_tamayo_junta_effect
+# Purpose: Cleanly transitions VEN to Rear Adm. Carlos Molina Tamayo using MD's 24-subparty politics engine.
+VEN_install_molina_tamayo_junta_effect = {
+	set_cosmetic_tag = VEN_republic
+	set_temp_variable = { rul_party_temp = 0 }
+	set_temp_variable = { disable_elections = 1 }
+	set_temp_variable = { change_leader_temp = 1 }
+	change_ruling_party_effect = yes
+	create_country_leader = {
+		name = "Rear Adm. Carlos Molina Tamayo"
+		picture = "gfx/leaders/VEN/carlos_molina_tamayo.dds"
+		ideology = Western_Autocracy
+		traits = {
+			western_Western_Autocracy
+			military_career
+		}
+	}
+}
+
+# Effect: VEN_setup_chavismo_rebel_politics_effect
+# Purpose: Syncs the Chavista civil war tag cleanly into MD's 24-subparty engine, restores Hugo Chavez, and grants VEN_vietnam_bolivariano.
+VEN_setup_chavismo_rebel_politics_effect = {
+	add_ideas = VEN_chavista_core_defense_idea
+	set_country_flag = VEN_flag_2004_chavismo_rebel
+	set_temp_variable = { rul_party_temp = 5 }
+	set_temp_variable = { disable_elections = 0 }
+	change_ruling_party_effect = yes
+	create_country_leader = {
+		name = "Hugo Chávez"
+		picture = "hugo_chavez.dds"
+		ideology = anarchist_communism
+		traits = {
+			emerging_anarchist_communism
+			military_career
+			silent_workhorse
+			populist_president
+		}
+	}
+	add_ideas = VEN_vietnam_bolivariano
+}
+
+# Effect: VEN_apply_april_2002_prelude_effect
+# Purpose: Applies the 2004 Civil War consequence of the April 11, 2002 Puente Llaguno prelude (Altamira Trio defection vs. Chavista purge).
+VEN_apply_april_2002_prelude_effect = {
+	if = {
+		limit = { has_country_flag = VEN_flag_altamira_trio_saved }
+		if = {
+			limit = { NOT = { has_template = "Altamira Constitutional Brigade" } }
+			division_template = {
+				name = "Altamira Constitutional Brigade"
+				is_locked = no
+				regiments = {
+					L_Inf_Bat = { x = 0 y = 0 }
+					L_Inf_Bat = { x = 0 y = 1 }
+					L_Inf_Bat = { x = 0 y = 2 }
+					Mot_Inf_Bat = { x = 1 y = 0 }
+				}
+			}
+		}
+		if = {
+			limit = { any_owned_state = { is_controlled_by = ROOT } }
+			random_owned_controlled_state = {
+				create_unit = {
+					division = "name = \"Altamira Constitutional Brigade\" division_template = \"Altamira Constitutional Brigade\" start_experience_factor = 0.55 start_equipment_factor = 1.0"
+					owner = ROOT
+					count = 2
+				}
+			}
+		}
+		add_equipment_to_stockpile = {
+			type = infantry_weapons_1
+			amount = 500
+			producer = VEN
+		}
+	}
+	else_if = {
+		limit = { has_country_flag = VEN_flag_april_chavismo_purge }
+		hidden_effect = {
+			random_enemy_country = {
+				limit = { original_tag = VEN }
+				VEN_ensure_cuban_militia_template_effect = yes
+				if = {
+					limit = { any_owned_state = { is_controlled_by = PREV } }
+					random_owned_controlled_state = {
+						create_unit = {
+							division = "name = \"April 13 Loyalist Guard\" division_template = \"Cuban-Advised Bolivarian Militia\" start_experience_factor = 0.35 start_equipment_factor = 0.90"
+							owner = PREV
+							count = 2
+						}
+					}
+				}
+			}
+		}
+	}
+}
+
+# Effect: VEN_start_2004_civil_war_alone_effect
+# Purpose: Launches a hard solo 2004 Civil War (Chavismo holds 35% / 52% + 8 / 6 Cuban-advised militias + VEN_vietnam_bolivariano).
+VEN_start_2004_civil_war_alone_effect = {
+	set_global_flag = VEN_2004_civil_war_active
+	set_country_flag = VEN_flag_2004_resistance_player
+	set_country_flag = VEN_flag_2004_sovereign_victory_path
+	set_variable = { VEN_us_tutelage_level = 0 }
+	VEN_install_molina_tamayo_junta_effect = yes
+
+	if = {
+		limit = { VEN_bop_tier_3_strong_opposition = yes }
+		set_global_flag = VEN_cw_tier3_alone_active
+		set_country_flag = VEN_flag_cw_tier_3_alone
+		start_civil_war = {
+			ideology = communism
+			size = 0.40
+		}
+		hidden_effect = {
+			random_enemy_country = {
+				limit = { original_tag = VEN }
+				VEN_setup_chavismo_rebel_politics_effect = yes
+				VEN_ensure_cuban_militia_template_effect = yes
+				if = {
+					limit = { any_owned_state = { is_controlled_by = PREV } }
+					random_owned_controlled_state = {
+						create_unit = {
+							division = "name = \"Cuban-Advised Bolivarian Militia\" division_template = \"Cuban-Advised Bolivarian Militia\" start_experience_factor = 0.25 start_equipment_factor = 0.85"
+							owner = PREV
+							count = 8
+						}
+					}
+				}
+				if = {
+					limit = { country_exists = CUB }
+					add_equipment_to_stockpile = {
+						type = infantry_weapons_1
+						amount = 2000
+						producer = SOV
+					}
+					CUB = {
+						add_ai_strategy = {
+							type = send_volunteers_desire
+							id = PREV
+							value = 500
+						}
+					}
+				}
+				if = {
+					limit = { country_exists = SOV }
+					add_equipment_to_stockpile = {
+						type = infantry_weapons_1
+						amount = 2500
+						producer = SOV
+					}
+					add_equipment_to_stockpile = {
+						type = Anti_tank_1
+						amount = 250
+						producer = SOV
+					}
+					add_equipment_to_stockpile = {
+						type = util_vehicle_1
+						amount = 100
+						producer = SOV
+					}
+					SOV = {
+						add_ai_strategy = {
+							type = send_volunteers_desire
+							id = PREV
+							value = 400
+						}
+					}
+				}
+			}
+		}
+	}
+	else = {
+		set_global_flag = VEN_cw_tier2_alone_active
+		set_country_flag = VEN_flag_cw_tier_2_alone
+		start_civil_war = {
+			ideology = communism
+			size = 0.55
+		}
+		hidden_effect = {
+			random_enemy_country = {
+				limit = { original_tag = VEN }
+				VEN_setup_chavismo_rebel_politics_effect = yes
+				VEN_ensure_cuban_militia_template_effect = yes
+				if = {
+					limit = { any_owned_state = { is_controlled_by = PREV } }
+					random_owned_controlled_state = {
+						create_unit = {
+							division = "name = \"Cuban-Advised Bolivarian Militia\" division_template = \"Cuban-Advised Bolivarian Militia\" start_experience_factor = 0.22 start_equipment_factor = 0.75"
+							owner = PREV
+							count = 6
+						}
+					}
+				}
+				if = {
+					limit = { country_exists = CUB }
+					add_equipment_to_stockpile = {
+						type = infantry_weapons_1
+						amount = 1200
+						producer = SOV
+					}
+					add_equipment_to_stockpile = {
+						type = Anti_tank_1
+						amount = 100
+						producer = SOV
+					}
+					CUB = {
+						add_ai_strategy = {
+							type = send_volunteers_desire
+							id = PREV
+							value = 350
+						}
+					}
+				}
+			}
+		}
+	}
+	VEN_apply_april_2002_prelude_effect = yes
+	country_event = { id = venezuela_crisis.13 days = 3 }
+	if = { limit = { has_power_balance = { id = VEN_crisis_bop } } remove_power_balance = { id = VEN_crisis_bop } }
+}
+
+# Effect: VEN_start_2004_civil_war_usa_effect
+# Purpose: Launches the 2004 Civil War with Washington's Graduated Tutelage (Chavismo holds 58%/70%/80% + VEN_vietnam_bolivariano; USMC MEUs land via event 12 on Day 3).
+VEN_start_2004_civil_war_usa_effect = {
+	set_global_flag = VEN_2004_civil_war_active
+	set_global_flag = VEN_cw_usa_active
+	set_country_flag = VEN_flag_2004_resistance_player
+	set_country_flag = VEN_flag_2004_usa_backed
+	VEN_install_molina_tamayo_junta_effect = yes
+
+	if = {
+		limit = { VEN_bop_tier_3_strong_opposition = yes }
+		set_country_flag = VEN_flag_cw_tier_3_usa
+		set_variable = { VEN_us_tutelage_level = 1 }
+		if = {
+			limit = { country_exists = USA }
+			give_military_access = USA
+			set_temp_variable = { percent_change = 10 }
+			set_temp_variable = { tag_index = USA.id }
+			set_temp_variable = { influence_target = ROOT.id }
+			change_influence_percentage = yes
+		}
+		start_civil_war = {
+			ideology = communism
+			size = 0.58
+		}
+	}
+	else_if = {
+		limit = { VEN_bop_tier_2_intermediate_opposition = yes }
+		set_country_flag = VEN_flag_cw_tier_2_usa
+		set_variable = { VEN_us_tutelage_level = 2 }
+		if = {
+			limit = { country_exists = USA }
+			give_military_access = USA
+			if = {
+				limit = { 916 = { is_owned_by = ROOT } }
+				give_resource_rights = {
+					receiver = USA
+					state = 916
+				}
+			}
+			set_temp_variable = { percent_change = 25 }
+			set_temp_variable = { tag_index = USA.id }
+			set_temp_variable = { influence_target = ROOT.id }
+			change_influence_percentage = yes
+		}
+		start_civil_war = {
+			ideology = communism
+			size = 0.70
+		}
+	}
+	else = {
+		set_country_flag = VEN_flag_cw_tier_1_usa
+		set_variable = { VEN_us_tutelage_level = 3 }
+		if = {
+			limit = { country_exists = USA }
+			give_military_access = USA
+			if = {
+				limit = { 874 = { is_owned_by = ROOT } }
+				give_resource_rights = {
+					receiver = USA
+					state = 874
+				}
+			}
+			if = {
+				limit = { 916 = { is_owned_by = ROOT } }
+				give_resource_rights = {
+					receiver = USA
+					state = 916
+				}
+			}
+			set_temp_variable = { percent_change = 40 }
+			set_temp_variable = { tag_index = USA.id }
+			set_temp_variable = { influence_target = ROOT.id }
+			change_influence_percentage = yes
+		}
+		start_civil_war = {
+			ideology = communism
+			size = 0.80
+		}
+	}
+
+	VEN_apply_us_tutelage_effect = yes
+	VEN_apply_april_2002_prelude_effect = yes
+	country_event = { id = venezuela_crisis.12 days = 3 }
+
+	hidden_effect = {
+		random_enemy_country = {
+			limit = { original_tag = VEN }
+			VEN_setup_chavismo_rebel_politics_effect = yes
+			VEN_ensure_cuban_militia_template_effect = yes
+			if = {
+				limit = { any_owned_state = { is_controlled_by = PREV } }
+				random_owned_controlled_state = {
+					create_unit = {
+						division = "name = \"Cuban-Advised Bolivarian Militia\" division_template = \"Cuban-Advised Bolivarian Militia\" start_experience_factor = 0.22 start_equipment_factor = 0.75"
+						owner = PREV
+						count = 6
+					}
+				}
+			}
+			if = {
+				limit = { country_exists = CUB }
+				add_equipment_to_stockpile = {
+					type = infantry_weapons_1
+					amount = 1000
+					producer = SOV
+				}
+				CUB = {
+					add_ai_strategy = {
+						type = send_volunteers_desire
+						id = PREV
+						value = 400
+					}
+				}
+			}
+		}
+	}
+	if = { limit = { has_power_balance = { id = VEN_crisis_bop } } remove_power_balance = { id = VEN_crisis_bop } }
+}
+
+### BLOCK 2 SCRIPTED EFFECTS (2A BIG BROTHER USA ROYALTIES & 2B BOLIVARIAN BONANZA) ###
+
+# Effect: VEN_activate_usa_big_brother_pact_effect
+# Purpose: Activates USA Big Brother partnership: guarantee, investment target, positive Tutelage perks, and anti-exploitation shield.
+VEN_activate_usa_big_brother_pact_effect = {
+	set_country_flag = VEN_flag_usa_big_brother_pact
+	if = {
+		limit = { check_variable = { VEN_us_tutelage_level = 1 } }
+		set_variable = { VEN_tutelage_research = 0.05 }
+		set_variable = { VEN_tutelage_build = 0.05 }
+	}
+	else_if = {
+		limit = { check_variable = { VEN_us_tutelage_level = 2 } }
+		set_variable = { VEN_tutelage_research = 0.10 }
+		set_variable = { VEN_tutelage_build = 0.10 }
+	}
+	else_if = {
+		limit = { check_variable = { VEN_us_tutelage_level = 3 } }
+		set_variable = { VEN_tutelage_research = 0.15 }
+		set_variable = { VEN_tutelage_build = 0.15 }
+	}
+	VEN_apply_us_tutelage_effect = yes
+	if = {
+		limit = {
+			country_exists = USA
+			NOT = { has_war_with = USA }
+		}
+		give_military_access = USA
+		USA = {
+			give_guarantee = ROOT
+			add_opinion_modifier = {
+				target = ROOT
+				modifier = large_increase
+			}
+		}
+		add_opinion_modifier = {
+			target = USA
+			modifier = large_increase
+		}
+		if = {
+			limit = { check_variable = { VEN_us_tutelage_level > 1 } }
+			diplomatic_relation = {
+				country = USA
+				relation = non_aggression_pact
+				active = yes
+			}
+		}
+		set_temp_variable = { target_nation = USA.id }
+		set_temp_variable = { adding_nation = ROOT.id }
+		change_permanent_investment_target = yes
+	}
+}
+
+# Effect: VEN_usa_royalty_payout_effect
+# Purpose: Pays realistic random quarterly oil royalties (14B-42B + int_investments) without hurting USA treasury, and keeps USA influence safely below 80% puppet threshold.
+VEN_usa_royalty_payout_effect = {
+	if = {
+		limit = { check_variable = { VEN_us_tutelage_level = 1 } }
+		random_list = {
+			33 = {
+				set_temp_variable = { treasury_change = 14 }
+				modify_treasury_effect = yes
+			}
+			34 = {
+				set_temp_variable = { treasury_change = 17 }
+				modify_treasury_effect = yes
+			}
+			33 = {
+				set_temp_variable = { treasury_change = 20 }
+				modify_treasury_effect = yes
+			}
+		}
+		set_temp_variable = { int_investment_change = 2 }
+		modify_international_investment_effect = yes
+	}
+	else_if = {
+		limit = { check_variable = { VEN_us_tutelage_level = 2 } }
+		random_list = {
+			33 = {
+				set_temp_variable = { treasury_change = 24 }
+				modify_treasury_effect = yes
+			}
+			34 = {
+				set_temp_variable = { treasury_change = 28 }
+				modify_treasury_effect = yes
+			}
+			33 = {
+				set_temp_variable = { treasury_change = 32 }
+				modify_treasury_effect = yes
+			}
+		}
+		set_temp_variable = { int_investment_change = 4 }
+		modify_international_investment_effect = yes
+	}
+	else_if = {
+		limit = { check_variable = { VEN_us_tutelage_level = 3 } }
+		random_list = {
+			33 = {
+				set_temp_variable = { treasury_change = 30 }
+				modify_treasury_effect = yes
+			}
+			34 = {
+				set_temp_variable = { treasury_change = 36 }
+				modify_treasury_effect = yes
+			}
+			33 = {
+				set_temp_variable = { treasury_change = 42 }
+				modify_treasury_effect = yes
+			}
+		}
+		set_temp_variable = { int_investment_change = 6 }
+		modify_international_investment_effect = yes
+	}
+	# Anti-puppet soft cap: keeps USA as protective Big Brother inside sphere without crossing >80% instant puppet
+	if = {
+		limit = {
+			country_exists = USA
+			check_variable = { influence_array^0 = USA }
+			check_variable = { influence_array_val^0 > 69.9 }
+		}
+		set_temp_variable = { percent_change = 6 }
+		change_domestic_influence_percentage = yes
+	}
+}
+
+# Effect: VEN_update_bonanza_overhang_effect
+# Purpose: Updates VEN_bolivarian_bonanza_modifier; boom feels like endless money while VEN_fiscal_overhang quietly builds the 2013 time-bomb.
+VEN_update_bonanza_overhang_effect = {
+	clamp_variable = { var = VEN_fiscal_overhang min = 0 max = 100 }
+	set_variable = { VEN_bonanza_stab = 0.12 }
+	set_variable = { VEN_bonanza_build = 0.15 }
+	set_variable = { VEN_bonanza_res = 0.20 }
+	# Hidden structural drag scales quietly with reckless spending
+	set_variable = { VEN_bonanza_eff_drag = VEN_fiscal_overhang }
+	multiply_variable = { VEN_bonanza_eff_drag = -0.0015 }
+	set_variable = { VEN_bonanza_cg_drag = VEN_fiscal_overhang }
+	multiply_variable = { VEN_bonanza_cg_drag = 0.0012 }
+	if = {
+		limit = { NOT = { has_dynamic_modifier = { modifier = VEN_bolivarian_bonanza_modifier } } }
+		add_dynamic_modifier = { modifier = VEN_bolivarian_bonanza_modifier }
+	}
+}
+
+# Effect: VEN_bonanza_payout_effect
+# Purpose: Quarterly Petro-Bonanza windfall (26B-38B) feeding the illusion of endless money while silently adding fiscal overhang.
+VEN_bonanza_payout_effect = {
+	random_list = {
+		33 = {
+			set_temp_variable = { treasury_change = 26 }
+			modify_treasury_effect = yes
+		}
+		34 = {
+			set_temp_variable = { treasury_change = 32 }
+			modify_treasury_effect = yes
+		}
+		33 = {
+			set_temp_variable = { treasury_change = 38 }
+			modify_treasury_effect = yes
+		}
+	}
+	set_temp_variable = { int_investment_change = 3 }
+	modify_international_investment_effect = yes
+	add_to_variable = { VEN_fiscal_overhang = 4 }
+	VEN_update_bonanza_overhang_effect = yes
+}
+# ============================================================
+# SHARED PILLARS 1, 2 & 3 SCRIPTED EFFECTS (v2.2)
+# ============================================================
+
+VEN_init_p1_vars_effect = {
+	set_variable = { VEN_fsv_tier = 0 }
+	set_variable = { VEN_sovereign_dev_tier = 1 }
+	set_variable = { VEN_megatower_tier = 0 }
+	set_variable = { VEN_oil_injection_lvl = 0 }
+	set_variable = { VEN_p1_oil_export = 0 }
+	set_variable = { VEN_p1_resource_gdp = 0 }
+	set_variable = { VEN_p1_roi = 0 }
+	set_variable = { VEN_p1_corp_tax = 0 }
+	set_variable = { VEN_p1_tax_gain = 0 }
+	set_variable = { VEN_p1_oil_res = 0 }
+	set_variable = { VEN_p1_build_speed = 0 }
+	set_variable = { VEN_p1_office_speed = 0 }
+	set_variable = { VEN_p1_infra_speed = 0 }
+	set_variable = { VEN_p1_recv_inv_cost = 0 }
+	set_variable = { VEN_p1_prod_growth = 0 }
+	set_variable = { VEN_p1_research = 0 }
+	set_variable = { VEN_p1_energy_gain = 0 }
+	set_variable = { VEN_p1_corruption = 0 }
+	set_variable = { VEN_p1_cg = 0 }
+	set_variable = { VEN_prospect_maracaibo_lvl = 0 }
+	set_variable = { VEN_prospect_paria_lvl = 0 }
+	set_variable = { VEN_prospect_gold_lvl = 0 }
+	set_variable = { VEN_prospect_coltan_lvl = 0 }
+	if = {
+		limit = { NOT = { has_dynamic_modifier = { modifier = VEN_sovereign_wealth_modifier } } }
+		add_dynamic_modifier = { modifier = VEN_sovereign_wealth_modifier }
+	}
+}
+
+VEN_fsv_quarterly_dividend_effect = {
+	# Fondo Soberano AVILA - True Norway GPFG Compounding Engine (Zero-Polling, every 180d)
+	# Pays 3% Norway Fiscal Rule dividend from actual int_investments + base tier payout
+	# AND compounds 4% to 6% semi-annually back into int_investments toward $3 Trillion!
+	set_temp_variable = { avila_base = VEN_fsv_tier }
+	multiply_temp_variable = { avila_base = 2.5 }
+	clamp_temp_variable = { var = avila_base min = 0 max = 40 }
+
+	set_temp_variable = { avila_cap = int_investments }
+	clamp_temp_variable = { var = avila_cap min = 0 max = 800 }
+
+	# 3% semi-annual fiscal dividend to Treasury
+	set_temp_variable = { avila_div = avila_cap }
+	multiply_temp_variable = { avila_div = 0.03 }
+	add_to_temp_variable = { avila_div = avila_base }
+	if = {
+		limit = {
+			has_country_flag = VEN_flag_nordic_avila_overdrive
+		}
+		multiply_temp_variable = { avila_div = 1.35 }
+	}
+	# AVILA Portfolio Risk-Control Multiplier (Zero-CPU, runs only on 180d tick!)
+	set_temp_variable = { avila_compound_mult = 1.0 }
+	if = {
+		limit = { has_idea = VEN_avila_mode_venture_idea }
+		multiply_temp_variable = { avila_div = 1.25 }
+		set_temp_variable = { avila_compound_mult = 1.20 }
+		random_list = {
+			85 = { }
+			15 = {
+				set_temp_variable = { risk_loss = avila_cap }
+				multiply_temp_variable = { risk_loss = -0.03 }
+				set_temp_variable = { int_investment_change = risk_loss }
+				modify_international_investment_effect = yes
+			}
+		}
+	}
+	else_if = {
+		limit = { has_idea = VEN_avila_mode_highrisk_idea }
+		multiply_temp_variable = { avila_div = 1.60 }
+		set_temp_variable = { avila_compound_mult = 1.40 }
+		random_list = {
+			75 = { }
+			25 = {
+				set_temp_variable = { risk_loss = avila_cap }
+				multiply_temp_variable = { risk_loss = -0.08 }
+				set_temp_variable = { int_investment_change = risk_loss }
+				modify_international_investment_effect = yes
+				add_stability = -0.03
+			}
+		}
+	}
+	set_temp_variable = { treasury_change = avila_div }
+	modify_treasury_effect = yes
+
+	# True Compounding Reinvestment (5% semi-annual growth on Fund capital + 35% of base)
+	set_temp_variable = { avila_compound = avila_cap }
+	multiply_temp_variable = { avila_compound = avila_compound_mult }
+	multiply_temp_variable = { avila_compound = 0.05 }
+	set_temp_variable = { avila_base_reinv = avila_base }
+	multiply_temp_variable = { avila_base_reinv = 0.35 }
+	add_to_temp_variable = { avila_compound = avila_base_reinv }
+	if = {
+		limit = {
+			has_country_flag = VEN_flag_nordic_avila_overdrive
+		}
+		multiply_temp_variable = { avila_compound = 1.15 }
+	}
+	if = {
+		limit = {
+			has_country_flag = VEN_flag_nordic_avila_overdrive
+			has_completed_focus = VEN_b4_nordic_avila_overdrive
+		}
+		multiply_temp_variable = { avila_compound = 1.08 }
+	}
+	set_temp_variable = { int_investment_change = avila_compound }
+	modify_international_investment_effect = yes
+}
+
+VEN_init_p2_vars_effect = {
+	set_variable = { VEN_ind_grid_overdrive_lvl = 0 }
+	set_variable = { VEN_ind_slot_reclaim_lvl = 0 }
+	set_variable = { VEN_ind_build_speed = 0 }
+	set_variable = { VEN_ind_infra_speed = 0 }
+	set_variable = { VEN_ind_nuclear_build_speed = 0 }
+	set_variable = { VEN_ind_mil_build_speed = 0 }
+	set_variable = { VEN_ind_office_build_speed = 0 }
+	set_variable = { VEN_ind_prod_growth = 0 }
+	set_variable = { VEN_ind_projects_cost = 0 }
+	set_variable = { VEN_ind_factory_output = 0 }
+	set_variable = { VEN_ind_max_eff = 0 }
+	set_variable = { VEN_ind_eff_gain = 0 }
+	set_variable = { VEN_ind_steel_res = 0 }
+	set_variable = { VEN_ind_steel_export = 0 }
+	set_variable = { VEN_ind_oil_export = 0 }
+	set_variable = { VEN_ind_chrom_export = 0 }
+	set_variable = { VEN_ind_res_gdp = 0 }
+	set_variable = { VEN_ind_energy_gain = 0 }
+	set_variable = { VEN_ind_energy_use = 0 }
+	set_variable = { VEN_ind_pop_energy_use = 0 }
+	set_variable = { VEN_ind_civ_energy_use = 0 }
+	set_variable = { VEN_ind_nuclear_gen = 0 }
+	set_variable = { VEN_ind_agro_prod = 0 }
+	set_variable = { VEN_ind_agro_tax = 0 }
+	set_variable = { VEN_ind_office_tax = 0 }
+	set_variable = { VEN_ind_corp_tax = 0 }
+	if = {
+		limit = { NOT = { has_dynamic_modifier = { modifier = VEN_industrial_backbone_modifier } } }
+		add_dynamic_modifier = { modifier = VEN_industrial_backbone_modifier }
+	}
+}
+
+VEN_apply_ideology_megaproject_overdrive_effect = {
+	if = {
+		limit = { has_cosmetic_tag = VEN_nuevo_ideal }
+		add_to_variable = { VEN_ind_mil_build_speed = 0.20 }
+		add_to_variable = { VEN_ind_factory_output = 0.15 }
+		add_to_variable = { VEN_ind_max_eff = 0.10 }
+	}
+	else_if = {
+		limit = { has_cosmetic_tag = VEN_nordic_green }
+		add_to_variable = { VEN_ind_energy_gain = 0.20 }
+		add_to_variable = { VEN_ind_pop_energy_use = -0.15 }
+		add_to_variable = { VEN_ind_prod_growth = 0.12 }
+	}
+	else_if = {
+		limit = { has_cosmetic_tag = VEN_CORP }
+		add_to_variable = { VEN_ind_office_build_speed = 0.20 }
+		add_to_variable = { VEN_ind_office_tax = 0.15 }
+		add_to_variable = { VEN_ind_prod_growth = 0.15 }
+	}
+	else_if = {
+		limit = { has_cosmetic_tag = VEN_ANCAP }
+		add_to_variable = { VEN_ind_corp_tax = 0.15 }
+		add_to_variable = { VEN_ind_build_speed = 0.15 }
+		add_to_variable = { VEN_ind_steel_export = 0.15 }
+	}
+	else_if = {
+		limit = { has_cosmetic_tag = VEN_atlantic_nationalist }
+		add_to_variable = { VEN_ind_mil_build_speed = 0.12 }
+		add_to_variable = { VEN_ind_oil_export = 0.12 }
+		add_to_variable = { VEN_ind_factory_output = 0.10 }
+	}
+	else_if = {
+		limit = { has_cosmetic_tag = VEN_narco_junta }
+		add_to_variable = { VEN_ind_chrom_export = 0.20 }
+		add_to_variable = { VEN_ind_oil_export = 0.15 }
+		add_to_variable = { VEN_ind_mil_build_speed = 0.10 }
+	}
+	else = {
+		add_to_variable = { VEN_ind_build_speed = 0.10 }
+		add_to_variable = { VEN_ind_factory_output = 0.10 }
+		add_to_variable = { VEN_ind_prod_growth = 0.10 }
+	}
+}
+
+VEN_init_p3_vars_effect = {
+	set_variable = { VEN_nobel_poach_lvl = 0 }
+	set_variable = { VEN_spaceport_pad_lvl = 0 }
+	set_variable = { VEN_tech_research = 0 }
+	set_variable = { VEN_tech_prod = 0 }
+	set_variable = { VEN_tech_enc = 0 }
+	set_variable = { VEN_tech_dec = 0 }
+	set_variable = { VEN_tech_bureaucracy = 0 }
+	set_variable = { VEN_tech_edu = 0 }
+	set_variable = { VEN_tech_office_tax = 0 }
+	set_variable = { VEN_tech_net_speed = 0 }
+	set_variable = { VEN_tech_chip_speed = 0 }
+	set_variable = { VEN_tech_chip_workers = 0 }
+	set_variable = { VEN_tech_chip_prod = 0 }
+	set_variable = { VEN_tech_chip_energy = 0 }
+	set_variable = { VEN_space_gnss_speed = 0 }
+	set_variable = { VEN_space_spysat_speed = 0 }
+	set_variable = { VEN_space_killsat_speed = 0 }
+	if = {
+		limit = { NOT = { has_dynamic_modifier = { modifier = VEN_technopole_modifier } } }
+		add_dynamic_modifier = { modifier = VEN_technopole_modifier }
+	}
+}
+# ============================================================
+# PILLAR 4: FANB INITIALIZERS & REGIME DOCTRINE SYNCHRONIZER (v2.3)
+# ============================================================
+
+VEN_init_p4a_vars_effect = {
+	set_variable = { VEN_land_speed = 0 }
+	set_variable = { VEN_land_org = 0 }
+	set_variable = { VEN_land_attack = 0 }
+	set_variable = { VEN_land_defence = 0 }
+	set_variable = { VEN_land_core_attack = 0 }
+	set_variable = { VEN_land_core_defence = 0 }
+	set_variable = { VEN_land_arty_attack = 0 }
+	set_variable = { VEN_land_armor_attack = 0 }
+	set_variable = { VEN_land_mech_attack = 0 }
+	set_variable = { VEN_land_mot_attack = 0 }
+	set_variable = { VEN_land_max_planning = 0 }
+	set_variable = { VEN_land_planning_speed = 0 }
+	set_variable = { VEN_land_initiative = 0 }
+	set_variable = { VEN_land_org_loss_move = 0 }
+	set_variable = { VEN_land_night_attack = 0 }
+	set_variable = { VEN_land_terrain_pen = 0 }
+	set_variable = { VEN_land_river = 0 }
+	set_variable = { VEN_land_hot_acclim = 0 }
+	set_variable = { VEN_land_attrition = 0 }
+	set_variable = { VEN_land_pocket_pen = 0 }
+	set_variable = { VEN_land_supply_cons = 0 }
+	set_variable = { VEN_land_core_supply_pen = 0 }
+	set_variable = { VEN_land_out_of_supply = 0 }
+	set_variable = { VEN_land_fuel_cons = 0 }
+	set_variable = { VEN_land_sf_cap = 0 }
+	set_variable = { VEN_land_paradrop_org = 0 }
+	set_variable = { VEN_land_paradrop_grace = 0 }
+	set_variable = { VEN_land_max_dig_in = 0 }
+	set_variable = { VEN_land_dig_in_speed = 0 }
+	set_variable = { VEN_land_static_aa_dmg = 0 }
+	set_variable = { VEN_land_static_aa_hit = 0 }
+	set_variable = { VEN_land_conscription = 0 }
+	set_variable = { VEN_land_personnel_cost = 0 }
+	set_variable = { VEN_land_garrison_dmg = 0 }
+	set_variable = { VEN_land_amphib = 0 }
+	set_variable = { VEN_land_naval_inv_pen = 0 }
+	if = {
+		limit = { NOT = { has_dynamic_modifier = { modifier = VEN_land_doctrine_modifier } } }
+		add_dynamic_modifier = { modifier = VEN_land_doctrine_modifier }
+	}
+}
+
+VEN_init_p4b_vars_effect = {
+	if = {
+		limit = { NOT = { has_country_flag = VEN_p4b_vars_initialized } }
+		set_country_flag = VEN_p4b_vars_initialized
+		set_variable = { VEN_air_agility_bonus = 0 }
+		set_variable = { VEN_air_iads_def = 0 }
+		set_variable = { VEN_air_mission_eff = 0 }
+		set_variable = { VEN_air_ace_chance = 0 }
+		set_variable = { VEN_air_sup_eff = 0 }
+		set_variable = { VEN_air_cas_eff = 0 }
+		set_variable = { VEN_air_cas_present = 0 }
+		set_variable = { VEN_air_cas_org_dmg = 0 }
+		set_variable = { VEN_air_ground_attack = 0 }
+		set_variable = { VEN_air_range = 0 }
+		set_variable = { VEN_air_detection = 0 }
+		set_variable = { VEN_air_escort_eff = 0 }
+		set_variable = { VEN_air_home_def = 0 }
+		set_variable = { VEN_air_weather_pen = 0 }
+		set_variable = { VEN_air_night_pen = 0 }
+		set_variable = { VEN_air_naval_strike = 0 }
+		set_variable = { VEN_air_naval_target = 0 }
+		set_variable = { VEN_air_manpower = 0 }
+		set_variable = { VEN_air_army_sup = 0 }
+		set_variable = { VEN_air_enemy_sup = 0 }
+		set_variable = { VEN_air_cas_red = 0 }
+		set_variable = { VEN_air_coordination = 0 }
+		if = {
+			limit = { NOT = { has_dynamic_modifier = { modifier = VEN_fanb_air_modifier } } }
+			add_dynamic_modifier = { modifier = VEN_fanb_air_modifier }
+		}
+	}
+	if = {
+		limit = { NOT = { has_dynamic_modifier = { modifier = VEN_fanb_air_modifier } } }
+		add_dynamic_modifier = { modifier = VEN_fanb_air_modifier }
+	}
+}
+
+VEN_init_p4c_vars_effect = {
+	set_variable = { VEN_navy_dockyard_cap = 0 }
+	set_variable = { VEN_navy_accidents = 0 }
+	set_variable = { VEN_navy_coordination = 0 }
+	set_variable = { VEN_navy_screening = 0 }
+	set_variable = { VEN_navy_positioning = 0 }
+	set_variable = { VEN_navy_max_range = 0 }
+	set_variable = { VEN_navy_capital_atk = 0 }
+	set_variable = { VEN_navy_screen_atk = 0 }
+	set_variable = { VEN_navy_aa_atk = 0 }
+	set_variable = { VEN_navy_sub_det = 0 }
+	set_variable = { VEN_navy_spotting = 0 }
+	set_variable = { VEN_navy_sub_vis = 0 }
+	set_variable = { VEN_navy_retreat_spd = 0 }
+	set_variable = { VEN_navy_mine_plant = 0 }
+	set_variable = { VEN_navy_mine_dmg = 0 }
+	set_variable = { VEN_navy_amphib = 0 }
+	set_variable = { VEN_navy_inv_pen = 0 }
+	set_variable = { VEN_navy_inv_cap = 0 }
+	set_variable = { VEN_navy_inv_prep = 0 }
+	set_variable = { VEN_navy_sub_atk = 0 }
+	set_variable = { VEN_navy_convoy_raid = 0 }
+	set_variable = { VEN_navy_sortie_eff = 0 }
+	if = {
+		limit = { NOT = { has_dynamic_modifier = { modifier = VEN_armada_modifier } } }
+		add_dynamic_modifier = { modifier = VEN_armada_modifier }
+	}
+}
+
+VEN_sync_military_doctrine_flavor_effect = {
+	remove_ideas = {
+		VEN_flavor_cazadores_andres_rojas
+		VEN_flavor_brigadas_caribes
+		VEN_flavor_cazadores_miranda
+		VEN_flavor_legion_ribas
+		VEN_flavor_destacamento_eldorado
+		VEN_flavor_sombra_arauca
+	}
+	if = {
+		limit = {
+			OR = {
+				has_country_flag = VEN_flag_doc_espada_ligera
+				has_country_flag = VEN_flag_doc_coraza_fuerza
+				has_country_flag = VEN_flag_doc_escudo_carabobo
+			}
+		}
+		if = {
+			limit = { has_cosmetic_tag = VEN_narco_junta }
+			add_ideas = VEN_flavor_sombra_arauca
+		}
+		else_if = {
+			limit = {
+				OR = {
+					has_country_flag = VEN_flag_2004_chavismo_won
+					has_government = communism
+				}
+			}
+			add_ideas = VEN_flavor_brigadas_caribes
+		}
+		else_if = {
+			limit = { has_cosmetic_tag = VEN_atlantic_nationalist }
+			add_ideas = VEN_flavor_cazadores_miranda
+		}
+		else_if = {
+			limit = { has_cosmetic_tag = VEN_nuevo_ideal }
+			add_ideas = VEN_flavor_legion_ribas
+		}
+		else_if = {
+			limit = {
+				OR = {
+					has_cosmetic_tag = VEN_CORP
+					has_cosmetic_tag = VEN_ANCAP
+				}
+			}
+			add_ideas = VEN_flavor_destacamento_eldorado
+		}
+		else = {
+			add_ideas = VEN_flavor_cazadores_andres_rojas
+		}
+	}
+}
+
+# ==============================================================================
+# BLOCK 4 SCRIPTED EFFECTS
+# ==============================================================================
+
+# --- Block 4 Batch 1 ---
+VEN_init_cartel_state_modifier_effect = {
+	set_variable = { VEN_cartel_oil_export = 0.05 }
+	set_variable = { VEN_cartel_res_factor = 0.05 }
+	set_variable = { VEN_cartel_tax_gain = 0.08 }
+	set_variable = { VEN_cartel_cg = -0.04 }
+	set_variable = { VEN_cartel_stab = -0.08 }
+	set_variable = { VEN_cartel_army_atk = 0.04 }
+	set_variable = { VEN_cartel_army_def = 0.04 }
+	set_variable = { VEN_cartel_conscription = 0.05 }
+	set_variable = { VEN_cartel_supply = -0.04 }
+	if = {
+		limit = { NOT = { has_dynamic_modifier = { modifier = VEN_cartel_state_modifier } } }
+		add_dynamic_modifier = { modifier = VEN_cartel_state_modifier }
+	}
+}
+
+# --- Block 4 Batch 2 ---
+VEN_init_republic_vars_effect = {
+	set_variable = { VEN_rep_pp = 0.05 }
+	set_variable = { VEN_rep_stab = 0.05 }
+	set_variable = { VEN_rep_corruption = -0.10 }
+	set_variable = { VEN_rep_bureaucracy = 0 }
+	set_variable = { VEN_rep_edu_cost = 0 }
+	set_variable = { VEN_rep_cg = 0 }
+	set_variable = { VEN_rep_build_speed = 0 }
+	set_variable = { VEN_rep_infra_speed = 0 }
+	set_variable = { VEN_rep_office_speed = 0 }
+	set_variable = { VEN_rep_tax_gain = 0 }
+	set_variable = { VEN_rep_corp_tax = 0 }
+	set_variable = { VEN_rep_roi = 0 }
+	set_variable = { VEN_rep_recv_inv_cost = 0 }
+	set_variable = { VEN_rep_prod_growth = 0 }
+	set_variable = { VEN_rep_research = 0 }
+	set_variable = { VEN_rep_factory_out = 0 }
+	set_variable = { VEN_rep_dockyard_out = 0 }
+	set_variable = { VEN_rep_army_org = 0 }
+	set_variable = { VEN_rep_planning = 0 }
+	set_variable = { VEN_rep_coord = 0 }
+	set_variable = { VEN_rep_army_attack = 0 }
+	set_variable = { VEN_rep_specops_cap = 0 }
+	set_variable = { VEN_rep_hot_acclim = 0 }
+	if = {
+		limit = { NOT = { has_dynamic_modifier = { modifier = VEN_republic_integrity_modifier } } }
+		add_dynamic_modifier = { modifier = VEN_republic_integrity_modifier }
+	}
+}
+
+VEN_init_nordic_vars_effect = {
+	set_variable = { VEN_nordic_stab = 0.05 }
+	set_variable = { VEN_nordic_corruption = -0.10 }
+	set_variable = { VEN_nordic_edu_cost = 0 }
+	set_variable = { VEN_nordic_cg = 0 }
+	set_variable = { VEN_nordic_roi = 0.05 }
+	set_variable = { VEN_nordic_tax_gain = 0 }
+	set_variable = { VEN_nordic_oil_export = 0 }
+	set_variable = { VEN_nordic_oil_res = 0 }
+	set_variable = { VEN_nordic_res_gdp = 0 }
+	set_variable = { VEN_nordic_prod_growth = 0 }
+	set_variable = { VEN_nordic_prod_growth = 0 }
+	set_variable = { VEN_nordic_eff_gain = 0 }
+	set_variable = { VEN_nordic_build_speed = 0 }
+	set_variable = { VEN_nordic_nuclear_speed = 0 }
+	set_variable = { VEN_nordic_research = 0 }
+	set_variable = { VEN_nordic_energy_gain = 0 }
+	set_variable = { VEN_nordic_nuclear_gen = 0 }
+	set_variable = { VEN_nordic_pop_energy = 0 }
+	set_variable = { VEN_nordic_energy_use = 0 }
+	set_variable = { VEN_nordic_agro_prod = 0 }
+	set_variable = { VEN_nordic_air_sup = 0 }
+	set_variable = { VEN_nordic_sortie = 0 }
+	set_variable = { VEN_nordic_core_def = 0 }
+	set_variable = { VEN_nordic_dig_in = 0 }
+	set_variable = { VEN_nordic_hot_acclim = 0 }
+	set_variable = { VEN_nordic_attrition = 0 }
+	set_variable = { VEN_nordic_specops_cap = 0 }
+	set_variable = { VEN_nordic_screen_atk = 0 }
+	set_variable = { VEN_nordic_sub_atk = 0 }
+	set_variable = { VEN_nordic_spotting = 0 }
+	if = {
+		limit = { NOT = { has_dynamic_modifier = { modifier = VEN_nordic_welfare_modifier } } }
+		add_dynamic_modifier = { modifier = VEN_nordic_welfare_modifier }
+	}
+}

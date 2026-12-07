@@ -1,0 +1,779 @@
+﻿# ============================================================================
+# FILE:    common/decisions/Venezuela_Shared_Pillars.txt
+# PURPOSE: Interactive Decisions for Venezuela.
+# GUIDE:   Always guard treasury costs in available = { check_variable = { treasury > X } } and set fire_only_once or days_remove to prevent zombie decisions.
+# ============================================================================
+
+# Venezuela Shared Pillars 1, 2 & 3 Decisions (Zero-Polling Collapsible Drawers)
+
+VEN_sovereign_engine_cat = {
+	VEN_dec_toggle_sovereign_drawer = {
+		icon = generic_industry
+		cost = 0
+		days_re_enable = 1
+		visible = {
+			OR = {
+				check_variable = { var = VEN_sovereign_dev_tier value = 2 compare = greater_than_or_equals }
+				has_country_flag = VEN_flag_fsv_active
+				has_country_flag = VEN_flag_p2_sinks_unlocked
+				has_completed_focus = VEN_p3_stem_diaspora_return
+			}
+		}
+		complete_effect = {
+			if = {
+				limit = { has_country_flag = VEN_flag_sovereign_drawer_open }
+				clr_country_flag = VEN_flag_sovereign_drawer_open
+			}
+			else = { set_country_flag = VEN_flag_sovereign_drawer_open }
+		}
+		ai_will_do = { factor = 0 }
+	}
+
+	VEN_mission_fsv_global_dividends = {
+		icon = generic_industry
+		available = { always = no }
+		activation = { has_country_flag = VEN_flag_fsv_active }
+		is_good = yes
+		days_mission_timeout = 180
+		timeout_effect = {
+			log = "[GetDateText]: [Root.GetName]: Mission VEN_mission_fsv_global_dividends"
+			VEN_fsv_quarterly_dividend_effect = yes
+		}
+	}
+
+	VEN_dec_sde_buy_civ = {
+		icon = generic_construction
+		cost = 0
+		days_remove = 90
+		days_re_enable = 90
+		visible = {
+			check_variable = { VEN_sde_civ_uses < 10 }
+			has_country_flag = VEN_flag_sovereign_drawer_open
+			check_variable = { var = VEN_sovereign_dev_tier value = 2 compare = greater_than_or_equals }
+		}
+		available = {
+			check_variable = { treasury > 12.5 }
+			876 = { is_owned_and_controlled_by = ROOT }
+		}
+		complete_effect = {
+			add_to_variable = { VEN_sde_civ_uses = 1 }
+			set_temp_variable = { treasury_change = -12 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			876 = {
+				if = {
+					limit = { is_owned_and_controlled_by = ROOT }
+					add_extra_state_shared_building_slots = 1
+					if = {
+						limit = { free_building_slots = { building = industrial_complex size > 0 include_locked = yes } }
+						add_building_construction = { type = industrial_complex level = 1 instant_build = yes }
+					}
+				}
+			}
+			set_temp_variable = { temp_productivity_change = 8 }
+			flat_productivity_change_effect = yes
+		}
+		ai_will_do = {
+			factor = 3
+			modifier = { factor = 0 check_variable = { treasury < 30 } }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	VEN_dec_sde_buy_office = {
+		icon = generic_industry
+		cost = 0
+		days_remove = 90
+		days_re_enable = 90
+		visible = {
+			check_variable = { VEN_sde_off_uses < 10 }
+			has_country_flag = VEN_flag_sovereign_drawer_open
+			check_variable = { var = VEN_sovereign_dev_tier value = 2 compare = greater_than_or_equals }
+		}
+		available = {
+			check_variable = { treasury > 14.5 }
+			875 = { is_owned_and_controlled_by = ROOT }
+		}
+		complete_effect = {
+			add_to_variable = { VEN_sde_off_uses = 1 }
+			set_temp_variable = { treasury_change = -14 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			875 = {
+				if = {
+					limit = { is_owned_and_controlled_by = ROOT }
+					add_extra_state_shared_building_slots = 1
+					if = {
+						limit = { free_building_slots = { building = offices size > 0 include_locked = yes } }
+						add_building_construction = { type = offices level = 1 instant_build = yes }
+					}
+				}
+			}
+		}
+		ai_will_do = {
+			factor = 3
+			modifier = { factor = 0 check_variable = { treasury < 35 } }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	VEN_dec_sde_buy_microchip_fab = {
+		icon = generic_construction
+		cost = 0
+		days_remove = 120
+		days_re_enable = 120
+		visible = {
+			check_variable = { VEN_sde_fab_uses < 8 }
+			has_country_flag = VEN_flag_sovereign_drawer_open
+			check_variable = { var = VEN_sovereign_dev_tier value = 3 compare = greater_than_or_equals }
+		}
+		available = {
+			check_variable = { treasury > 28.5 }
+			874 = { is_owned_and_controlled_by = ROOT }
+		}
+		complete_effect = {
+			add_to_variable = { VEN_sde_fab_uses = 1 }
+			set_temp_variable = { treasury_change = -28 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			874 = {
+				if = {
+					limit = { is_owned_and_controlled_by = ROOT }
+					add_extra_state_shared_building_slots = 1
+					if = {
+						limit = { free_building_slots = { building = industrial_complex size > 0 include_locked = yes } }
+						add_building_construction = { type = industrial_complex level = 1 instant_build = yes }
+					}
+				}
+			}
+		}
+		ai_will_do = {
+			factor = 2
+			modifier = { factor = 0 check_variable = { treasury < 50 } }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	VEN_dec_sde_deploy_fsv_capital = {
+		icon = generic_industry
+		cost = 0
+		days_remove = 60
+		days_re_enable = 90
+		visible = {
+			check_variable = { VEN_fsv_deploy_uses < 5 }
+			has_country_flag = VEN_flag_sovereign_drawer_open
+			check_variable = { var = VEN_sovereign_dev_tier value = 4 compare = greater_than_or_equals }
+		}
+		available = { check_variable = { treasury > 25.5 } }
+		complete_effect = {
+			add_to_variable = { VEN_fsv_deploy_uses = 1 }
+			set_temp_variable = { treasury_change = -25 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			set_temp_variable = { int_investment_change = 22 }
+			modify_international_investment_effect = yes
+			add_to_variable = { VEN_p1_roi = 0.01 }
+		}
+		ai_will_do = {
+			factor = 3
+			modifier = { factor = 0 check_variable = { treasury < 55 } }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	# === HIGH-TICKET UAE-STYLE CAPITAL SINKS (DEBT-TOLERANT, ZERO-POLLING) ===
+	VEN_dec_uae_burj_caracas_skyline = {
+		icon = generic_industry
+		cost = 0
+		days_remove = 120
+		days_re_enable = 90
+		visible = {
+			has_country_flag = VEN_flag_sovereign_drawer_open
+			check_variable = { var = VEN_sovereign_dev_tier value = 3 compare = greater_than_or_equals }
+			check_variable = { VEN_megatower_tier < 5 }
+		}
+		available = {
+			check_variable = { treasury > 30.5 } 875 = { is_owned_and_controlled_by = ROOT } }
+		complete_effect = {
+			set_temp_variable = { treasury_change = -30 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			add_to_variable = { VEN_megatower_tier = 1 }
+			875 = {
+				add_extra_state_shared_building_slots = 3
+				add_building_construction = { type = offices level = 2 instant_build = yes }
+				add_building_construction = { type = internet_station level = 1 instant_build = yes }
+			}
+			set_temp_variable = { temp_productivity_change = 25 }
+			flat_productivity_change_effect = yes
+			add_to_variable = { VEN_p1_corp_tax = 0.03 }
+			add_to_variable = { VEN_p1_prod_growth = 0.02 }
+		}
+		ai_will_do = { factor = 3 modifier = { factor = 0 check_variable = { treasury < 60 } } }
+	}
+
+	VEN_dec_uae_sovereign_oilfield_injection = {
+		icon = oil
+		cost = 0
+		days_remove = 90
+		days_re_enable = 120
+		visible = {
+			has_country_flag = VEN_flag_sovereign_drawer_open
+			check_variable = { var = VEN_sovereign_dev_tier value = 2 compare = greater_than_or_equals }
+			check_variable = { VEN_oil_injection_lvl < 6 }
+		}
+		available = {
+			check_variable = { treasury > 25.5 }
+			876 = { is_owned_and_controlled_by = ROOT }
+			916 = { is_owned_and_controlled_by = ROOT }
+		}
+		complete_effect = {
+			set_temp_variable = { treasury_change = -25 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			add_to_variable = { VEN_oil_injection_lvl = 1 }
+			876 = { add_resource = { type = oil amount = 45 } }
+			916 = {
+				add_extra_state_shared_building_slots = 2
+				add_building_construction = { type = synthetic_refinery level = 1 instant_build = yes }
+				add_building_construction = { type = fuel_silo level = 1 instant_build = yes }
+			}
+			add_to_variable = { VEN_p1_oil_export = 0.04 }
+			add_to_variable = { VEN_p1_oil_res = 0.03 }
+		}
+		ai_will_do = { factor = 3 modifier = { factor = 0 check_variable = { treasury < 55 } } }
+	}
+
+		VEN_dec_avila_trillion_mega_injection = {
+		icon = generic_industry
+		cost = 40
+		days_remove = 90
+		days_re_enable = 365
+		visible = {
+			check_variable = { VEN_avila_mega_inj_uses < 3 }
+			has_country_flag = VEN_flag_sovereign_drawer_open
+			check_variable = { var = VEN_sovereign_dev_tier value = 4 compare = greater_than_or_equals }
+		}
+		available = {
+			check_variable = { treasury > 150.5 }
+			check_variable = { VEN_avila_mega_inj_uses < 3 }
+		}
+		complete_effect = {
+			add_to_variable = { VEN_avila_mega_inj_uses = 1 }
+			set_temp_variable = { treasury_change = -150 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			set_temp_variable = { int_investment_change = 165 }
+			modify_international_investment_effect = yes
+			add_to_variable = { VEN_fsv_tier = 2 }
+			add_to_variable = { VEN_p1_roi = 0.03 }
+			set_temp_variable = { temp_productivity_change = 25 }
+			flat_productivity_change_effect = yes
+		}
+		ai_will_do = { factor = 2 modifier = { factor = 0 check_variable = { treasury < 250 } } }
+	}
+
+	VEN_dec_uae_global_sovereign_acquisition = {
+		icon = generic_industry
+		cost = 0
+		days_remove = 90
+		days_re_enable = 365
+		visible = {
+			check_variable = { VEN_uae_acq_uses < 4 }
+			has_country_flag = VEN_flag_sovereign_drawer_open
+			check_variable = { var = VEN_sovereign_dev_tier value = 4 compare = greater_than_or_equals }
+		}
+		available = {
+			check_variable = { treasury > 50.5 }
+			check_variable = { VEN_uae_acq_uses < 4 }
+		}
+		complete_effect = {
+			add_to_variable = { VEN_uae_acq_uses = 1 }
+			set_temp_variable = { treasury_change = -50 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			set_temp_variable = { int_investment_change = 55 }
+			modify_international_investment_effect = yes
+			add_to_variable = { VEN_fsv_tier = 1 }
+			add_to_variable = { VEN_p1_roi = 0.02 }
+			set_temp_variable = { temp_productivity_change = 15 }
+			flat_productivity_change_effect = yes
+		}
+		ai_will_do = { factor = 3 modifier = { factor = 0 check_variable = { treasury < 90 } } }
+	}
+
+	VEN_dec_ind_guayana_park_crashbuild = {
+		icon = generic_construction
+		cost = 0
+		days_remove = 90
+		days_re_enable = 90
+		visible = {
+			check_variable = { VEN_guayana_crash_uses < 6 }
+			has_country_flag = VEN_flag_sovereign_drawer_open
+			has_country_flag = VEN_flag_p2_sinks_unlocked
+		}
+		available = {
+			check_variable = { treasury > 40.5 } 876 = { is_owned_and_controlled_by = ROOT } }
+		complete_effect = {
+			add_to_variable = { VEN_guayana_crash_uses = 1 }
+			set_temp_variable = { treasury_change = -40 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			876 = {
+				add_extra_state_shared_building_slots = 4
+				add_building_construction = { type = industrial_complex level = 2 instant_build = yes }
+				add_building_construction = { type = arms_factory level = 1 instant_build = yes }
+				add_resource = { type = steel amount = 15 }
+				add_resource = { type = aluminium amount = 10 }
+			}
+			set_temp_variable = { temp_productivity_change = 18 }
+			flat_productivity_change_effect = yes
+		}
+		ai_will_do = { factor = 3 modifier = { factor = 0 check_variable = { treasury < 70 } } }
+	}
+
+	VEN_dec_ind_national_grid_overdrive = {
+		icon = generic_construction
+		cost = 0
+		days_remove = 90
+		days_re_enable = 120
+		visible = {
+			has_country_flag = VEN_flag_sovereign_drawer_open
+			has_completed_focus = VEN_ind_finish_tocoma_dam
+			check_variable = { VEN_ind_grid_overdrive_lvl < 5 }
+		}
+		available = {
+			check_variable = { treasury > 35.5 } 876 = { is_owned_and_controlled_by = ROOT } }
+		complete_effect = {
+			set_temp_variable = { treasury_change = -35 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			add_to_variable = { VEN_ind_grid_overdrive_lvl = 1 }
+			add_to_variable = { VEN_caroni_hydro_gw = 1.5 }
+			876 = {
+				add_extra_state_shared_building_slots = 3
+				add_building_construction = { type = renewable_powerplant level = 2 instant_build = yes }
+			}
+			add_to_variable = { VEN_ind_energy_gain = 0.05 }
+			add_to_variable = { VEN_ind_energy_use = -0.02 }
+		}
+		ai_will_do = { factor = 2 modifier = { factor = 0 check_variable = { treasury < 65 } } }
+	}
+
+	VEN_dec_ind_sovereign_slot_reclamation = {
+		icon = generic_industry
+		cost = 0
+		days_remove = 120
+		days_re_enable = 120
+		visible = {
+			has_country_flag = VEN_flag_sovereign_drawer_open
+			has_completed_focus = VEN_ind_tier2_sovereign_grid
+			check_variable = { VEN_ind_slot_reclaim_lvl < 5 }
+		}
+		available = {
+			check_variable = { treasury > 50.5 } 875 = { is_owned_and_controlled_by = ROOT } }
+		complete_effect = {
+			set_temp_variable = { treasury_change = -50 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			add_to_variable = { VEN_ind_slot_reclaim_lvl = 1 }
+			every_owned_state = {
+				limit = { is_core_of = VEN }
+				add_extra_state_shared_building_slots = 2
+			}
+			875 = {
+				add_building_construction = { type = offices level = 1 instant_build = yes }
+				add_building_construction = { type = infrastructure level = 1 instant_build = yes }
+			}
+			set_temp_variable = { temp_productivity_change = 25 }
+			flat_productivity_change_effect = yes
+			add_to_variable = { VEN_ind_build_speed = 0.03 }
+		}
+		ai_will_do = { factor = 2 modifier = { factor = 0 check_variable = { treasury < 90 } } }
+	}
+
+	VEN_dec_global_nobel_stem_poaching = {
+		icon = generic_research
+		cost = 0
+		days_remove = 180
+		days_re_enable = 180
+		fixed_random_seed = no
+		visible = {
+			has_country_flag = VEN_flag_sovereign_drawer_open
+			has_completed_focus = VEN_p3_stem_diaspora_return
+			check_variable = { VEN_nobel_poach_lvl < 5 }
+		}
+		available = {
+			check_variable = { treasury > 30.5 } 875 = { is_owned_and_controlled_by = ROOT } }
+		complete_effect = {
+			set_temp_variable = { treasury_change = -30 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			add_to_variable = { VEN_nobel_poach_lvl = 1 }
+			add_to_variable = { VEN_tech_research = 0.04 }
+			add_to_variable = { VEN_tech_prod = 0.015 }
+			set_temp_variable = { temp_productivity_change = 15 }
+			flat_productivity_change_effect = yes
+			random_list = {
+				34 = { add_tech_bonus = { name = VEN_nobel_comp bonus = 0.75 uses = 1 category = CAT_computing } }
+				33 = { add_tech_bonus = { name = VEN_nobel_ai bonus = 0.75 uses = 1 category = CAT_ai } }
+				33 = { add_tech_bonus = { name = VEN_nobel_chip bonus = 0.75 uses = 1 category = CAT_computing } }
+			}
+		}
+		ai_will_do = { factor = 3 modifier = { factor = 0 check_variable = { treasury < 60 } } }
+	}
+
+	VEN_dec_megafab_silicon_expansion = {
+		icon = generic_construction
+		cost = 0
+		days_remove = 150
+		days_re_enable = 120
+		visible = {
+			check_variable = { VEN_megafab_exp_uses < 4 }
+			has_country_flag = VEN_flag_sovereign_drawer_open
+			has_completed_focus = VEN_p3_paraguana_chips_act
+		}
+		available = {
+			check_variable = { treasury > 45.5 } 874 = { is_owned_and_controlled_by = ROOT } }
+		complete_effect = {
+			add_to_variable = { VEN_megafab_exp_uses = 1 }
+			set_temp_variable = { treasury_change = -45 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			874 = {
+				add_extra_state_shared_building_slots = 3
+				add_building_construction = { type = industrial_complex level = 2 instant_build = yes }
+			}
+			add_to_variable = { VEN_tech_chip_prod = 0.04 }
+			add_to_variable = { VEN_tech_chip_energy = -0.03 }
+			set_temp_variable = { temp_productivity_change = 12 }
+			flat_productivity_change_effect = yes
+		}
+		ai_will_do = { factor = 2 modifier = { factor = 0 check_variable = { treasury < 85 } } }
+	}
+}
+
+VEN_prospecting_and_resources_cat = {
+	VEN_dec_toggle_prospecting_drawer = {
+		icon = oil
+		cost = 0
+		days_re_enable = 1
+		visible = {
+			OR = { check_variable = { VEN_prospect_maracaibo_lvl < 3 } check_variable = { VEN_prospect_paria_lvl < 3 } check_variable = { VEN_prospect_gold_lvl < 3 } check_variable = { VEN_prospect_coltan_lvl < 3 } } has_country_flag = VEN_flag_prospecting_unlocked }
+		complete_effect = {
+			if = {
+				limit = { has_country_flag = VEN_flag_prospecting_drawer_open }
+				clr_country_flag = VEN_flag_prospecting_drawer_open
+			}
+			else = { set_country_flag = VEN_flag_prospecting_drawer_open }
+		}
+		ai_will_do = { factor = 0 }
+	}
+
+	VEN_dec_prospect_maracaibo_deep = {
+		icon = oil
+		cost = 0
+		days_remove = 90
+		days_re_enable = 180
+		fixed_random_seed = no
+		visible = {
+			has_country_flag = VEN_flag_prospecting_drawer_open
+			check_variable = { VEN_prospect_maracaibo_lvl < 3 }
+		}
+		available = {
+			check_variable = { treasury > 10.5 }
+			874 = { is_owned_and_controlled_by = ROOT }
+		}
+		complete_effect = {
+			set_temp_variable = { treasury_change = -10 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			add_to_variable = { VEN_prospect_maracaibo_lvl = 1 }
+			random_list = {
+				65 = { 874 = { add_resource = { type = oil amount = 25 } } }
+				35 = {
+					874 = { add_resource = { type = oil amount = 40 } }
+					set_temp_variable = { treasury_change = 12 }
+					modify_treasury_effect = yes
+				}
+			}
+		}
+		ai_will_do = {
+			factor = 3
+			modifier = { factor = 0 check_variable = { treasury < 25 } }
+		}
+	}
+
+	VEN_dec_prospect_paria_gas = {
+		icon = oil
+		cost = 0
+		days_remove = 90
+		days_re_enable = 180
+		fixed_random_seed = no
+		visible = {
+			has_country_flag = VEN_flag_prospecting_drawer_open
+			check_variable = { VEN_prospect_paria_lvl < 3 }
+		}
+		available = {
+			check_variable = { treasury > 10.5 }
+			916 = { is_owned_and_controlled_by = ROOT }
+		}
+		complete_effect = {
+			set_temp_variable = { treasury_change = -10 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			add_to_variable = { VEN_prospect_paria_lvl = 1 }
+			random_list = {
+				65 = { 916 = { add_resource = { type = oil amount = 25 } } }
+				35 = { 916 = { add_resource = { type = oil amount = 40 } } }
+			}
+		}
+		ai_will_do = {
+			factor = 3
+			modifier = { factor = 0 check_variable = { treasury < 25 } }
+		}
+	}
+
+	VEN_dec_prospect_arco_minero_gold = {
+		icon = generic_industry
+		cost = 0
+		days_remove = 120
+		days_re_enable = 180
+		fixed_random_seed = no
+		visible = {
+			has_country_flag = VEN_flag_prospecting_drawer_open
+			check_variable = { VEN_prospect_gold_lvl < 3 }
+		}
+		available = {
+			check_variable = { treasury > 12.5 }
+			876 = { is_owned_and_controlled_by = ROOT }
+		}
+		complete_effect = {
+			set_temp_variable = { treasury_change = -12 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			add_to_variable = { VEN_prospect_gold_lvl = 1 }
+			random_list = {
+				65 = {
+					set_temp_variable = { treasury_change = 28 }
+					modify_treasury_effect = yes
+				}
+				35 = {
+					set_temp_variable = { treasury_change = 45 }
+					modify_treasury_effect = yes
+				}
+			}
+		}
+		ai_will_do = {
+			factor = 4
+			modifier = { factor = 0 check_variable = { treasury < 20 } }
+		}
+	}
+
+	VEN_dec_prospect_amazonas_coltan = {
+		icon = generic_construction
+		cost = 0
+		days_remove = 120
+		days_re_enable = 180
+		fixed_random_seed = no
+		visible = {
+			has_country_flag = VEN_flag_prospecting_drawer_open
+			check_variable = { VEN_prospect_coltan_lvl < 3 }
+		}
+		available = {
+			check_variable = { treasury > 12.5 }
+			917 = { is_owned_and_controlled_by = ROOT }
+		}
+		complete_effect = {
+			set_temp_variable = { treasury_change = -12 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			add_to_variable = { VEN_prospect_coltan_lvl = 1 }
+			random_list = {
+				65 = {
+					917 = {
+						add_resource = { type = tungsten amount = 18 }
+						add_resource = { type = chromium amount = 15 }
+						add_resource = { type = rubber amount = 12 }
+					}
+				}
+				35 = {
+					917 = {
+						add_resource = { type = tungsten amount = 28 }
+						add_resource = { type = chromium amount = 22 }
+					}
+					set_temp_variable = { treasury_change = 10 }
+					modify_treasury_effect = yes
+				}
+			}
+		}
+		ai_will_do = {
+			factor = 2
+			modifier = { factor = 0 check_variable = { treasury < 25 } }
+		}
+	}
+}
+
+VEN_paraguana_spaceport_cat = {
+	VEN_paraguana_orbital_yield_mission = {
+		icon = generic_air
+		available = { always = no }
+		activation = {
+			has_country_flag = VEN_paraguana_spaceport_operational
+			874 = { is_owned_and_controlled_by = ROOT }
+		}
+		is_good = yes
+		days_mission_timeout = 180
+		timeout_effect = {
+			log = "[GetDateText]: [Root.GetName]: Mission VEN_paraguana_orbital_yield_mission"
+			set_temp_variable = { ven_space_payout = VEN_orbital_yield }
+			multiply_temp_variable = { ven_space_payout = 0.5 }
+			set_temp_variable = { treasury_change = ven_space_payout }
+			modify_treasury_effect = yes
+			set_temp_variable = { int_investment_change = ven_space_payout }
+			multiply_temp_variable = { int_investment_change = 0.25 }
+			modify_international_investment_effect = yes
+		}
+	}
+
+	VEN_paraguana_launch_leo_rideshare = {
+		icon = generic_air
+		cost = 0
+		days_remove = 90
+		days_re_enable = 30
+		fixed_random_seed = no
+		visible = { has_country_flag = VEN_paraguana_spaceport_operational }
+		available = {
+			check_variable = { VEN_orbital_yield < 200 }
+			check_variable = { treasury > 8.5 }
+			874 = { is_owned_and_controlled_by = ROOT }
+		}
+		complete_effect = {
+			set_temp_variable = { treasury_change = -8 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			random_list = {
+				50 = { add_to_variable = { VEN_orbital_yield = 2 }
+			clamp_variable = { var = VEN_orbital_yield min = 0 max = 220 } }
+				35 = { add_to_variable = { VEN_orbital_yield = 3 }
+			clamp_variable = { var = VEN_orbital_yield min = 0 max = 220 } }
+				15 = { add_to_variable = { VEN_orbital_yield = 5 }
+			clamp_variable = { var = VEN_orbital_yield min = 0 max = 220 } }
+			}
+		}
+		ai_will_do = {
+			factor = 2
+			modifier = { factor = 0 check_variable = { treasury < 30 } }
+		}
+	}
+
+	VEN_paraguana_launch_gto_heavy = {
+		icon = generic_air
+		cost = 0
+		days_remove = 150
+		days_re_enable = 45
+		fixed_random_seed = no
+		visible = { has_completed_focus = VEN_p3_reusable_heavy_lift }
+		available = {
+			check_variable = { VEN_orbital_yield < 200 }
+			check_variable = { treasury > 20.5 }
+			874 = { is_owned_and_controlled_by = ROOT }
+		}
+		complete_effect = {
+			set_temp_variable = { treasury_change = -20 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			random_list = {
+				50 = { add_to_variable = { VEN_orbital_yield = 6 }
+			clamp_variable = { var = VEN_orbital_yield min = 0 max = 220 } }
+				35 = { add_to_variable = { VEN_orbital_yield = 9 }
+			clamp_variable = { var = VEN_orbital_yield min = 0 max = 220 } }
+				15 = { add_to_variable = { VEN_orbital_yield = 12 }
+			clamp_variable = { var = VEN_orbital_yield min = 0 max = 220 } }
+			}
+		}
+		ai_will_do = {
+			factor = 2
+			modifier = { factor = 0 check_variable = { treasury < 50 } }
+		}
+	}
+
+	VEN_paraguana_orbital_resource_return = {
+		icon = generic_air
+		cost = 0
+		days_remove = 210
+		days_re_enable = 90
+		fixed_random_seed = no
+		visible = { has_completed_focus = VEN_p3_orbital_compute_ring }
+		available = {
+			check_variable = { treasury > 45.5 }
+			874 = { is_owned_and_controlled_by = ROOT }
+		}
+		complete_effect = {
+			set_temp_variable = { treasury_change = -45 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			874 = {
+				random = { chance = 50 add_resource = { type = tungsten amount = 2 } }
+				random = { chance = 50 add_resource = { type = aluminium amount = 2 } }
+			}
+			add_to_variable = { VEN_orbital_yield = 15 }
+			clamp_variable = { var = VEN_orbital_yield min = 0 max = 220 }
+		}
+		ai_will_do = {
+			factor = 1
+			modifier = { factor = 0 check_variable = { treasury < 80 } }
+		}
+	}
+
+	VEN_dec_paraguana_commercial_spaceport_expansion = {
+		icon = generic_air
+		cost = 0
+		days_remove = 180
+		days_re_enable = 150
+		visible = {
+			has_country_flag = VEN_paraguana_spaceport_operational
+			check_variable = { VEN_spaceport_pad_lvl < 4 }
+		}
+		available = {
+			check_variable = { treasury > 55.5 } 874 = { is_owned_and_controlled_by = ROOT } }
+		complete_effect = {
+			set_temp_variable = { treasury_change = -55 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			add_to_variable = { VEN_spaceport_pad_lvl = 1 }
+			874 = {
+				add_extra_state_shared_building_slots = 3
+				add_building_construction = { type = rocket_site level = 2 instant_build = yes }
+				add_building_construction = { type = offices level = 1 instant_build = yes }
+			}
+			add_to_variable = { VEN_orbital_yield = 20 }
+			clamp_variable = { var = VEN_orbital_yield min = 0 max = 220 }
+			add_to_variable = { VEN_space_gnss_speed = 0.10 }
+			add_to_variable = { VEN_space_spysat_speed = 0.10 }
+			add_to_variable = { VEN_space_killsat_speed = 0.10 }
+		}
+		ai_will_do = { factor = 2 modifier = { factor = 0 check_variable = { treasury < 100 } } }
+	}
+}

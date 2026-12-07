@@ -1,0 +1,572 @@
+﻿# ============================================================================
+# FILE:    common/decisions/Venezuela_Block8_Global.txt
+# PURPOSE: Interactive Decisions for Venezuela.
+# GUIDE:   Always guard treasury costs in available = { check_variable = { treasury > X } } and set fire_only_once or days_remove to prevent zombie decisions.
+# ============================================================================
+
+VEN_theater5_power_projection_cat = {
+
+	# --------------------------------------------------------------------------
+	# STAGE I: DIPLOMATIC STEPPING-STONE TALKS (PP ONLY, ZERO TREASURY)
+	# --------------------------------------------------------------------------
+	VEN_b8_dec_stepping_stone_talks = {
+		icon = GFX_decision_generic_army_support
+		cost = 40
+		days_re_enable = 365
+
+		targets = { VER POR SPR GUB EGU AGL NIG EGY PER LBA SYR IRQ YEM }
+		targets_dynamic = no
+
+		target_trigger = {
+			FROM = {
+				exists = yes
+				NOT = { has_war_with = VEN }
+				NOT = { is_subject_of = VEN }
+				NOT = { has_country_flag = VEN_flag_b8_diplomatic_accord_ven }
+				OR = {
+					AND = {
+						OR = { original_tag = VER original_tag = GUB }
+						VEN = { has_country_flag = VEN_flag_b8_west_africa_access_unlocked }
+					}
+					AND = {
+						OR = { original_tag = POR original_tag = SPR }
+						VEN = {
+							has_country_flag = VEN_flag_b8_med_suez_gateway_unlocked
+							has_country_flag = VEN_flag_b8_euro_atlantic_basing
+						}
+					}
+					AND = {
+						OR = { original_tag = EGU original_tag = AGL original_tag = NIG }
+						VEN = { has_country_flag = VEN_flag_b8_gulf_of_guinea_unlocked }
+					}
+					AND = {
+						original_tag = EGY
+						VEN = { has_country_flag = VEN_flag_b8_med_suez_gateway_unlocked }
+					}
+					AND = {
+						OR = { original_tag = PER original_tag = IRQ }
+						VEN = { has_country_flag = VEN_flag_b8_persian_gulf_active }
+					}
+					AND = {
+						OR = { original_tag = LBA original_tag = SYR original_tag = YEM }
+						VEN = {
+							OR = {
+								has_country_flag = VEN_flag_b8_med_suez_gateway_unlocked
+								has_country_flag = VEN_flag_b8_levant_libya_unlocked
+							}
+						}
+					}
+				}
+			}
+		}
+
+		available = {
+			NOT = { has_war_with = FROM }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_b8_dec_stepping_stone_talks -> [From.GetName]"
+			FROM = {
+				country_event = { id = venezuela_block8_gl.2 days = 2 }
+			}
+			custom_effect_tooltip = VEN_b8_dec_stepping_stone_talks_tt
+		}
+
+		ai_will_do = {
+			factor = 16
+		}
+	}
+
+	# --------------------------------------------------------------------------
+	# STAGE II-A: PHYSICAL FOB PORT & AIRBASE CONSTRUCTION (TREASURY LOGISTICS)
+	# --------------------------------------------------------------------------
+	VEN_b8_dec_fob_port_airbase_buildout = {
+		icon = GFX_decision_generic_army_support
+		cost = 0
+		days_re_enable = 180
+
+		targets = { VER POR SPR GUB EGU AGL EGY PER LBA SYR }
+		targets_dynamic = no
+
+		target_trigger = {
+			FROM = {
+				exists = yes
+				NOT = { has_war_with = VEN }
+				has_country_flag = VEN_flag_b8_diplomatic_accord_ven
+				NOT = { has_country_flag = VEN_flag_b8_fob_built_for_ven }
+			}
+		}
+
+		available = {
+			check_variable = { treasury > 8.5 }
+			NOT = { has_war_with = FROM }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_b8_dec_fob_port_airbase_buildout -> [From.GetName]"
+			set_temp_variable = { treasury_change = -8.0 }
+			modify_treasury_effect = yes
+			FROM = {
+				set_country_flag = VEN_flag_b8_fob_built_for_ven
+				give_military_access = VEN
+				random_owned_controlled_state = {
+					limit = { is_coastal = yes }
+					add_building_construction = {
+						type = naval_base
+						level = 2
+						instant_build = yes
+					province = { all_provinces = yes limit_to_naval_base = yes }
+					}
+					add_building_construction = {
+						type = air_base
+						level = 1
+						instant_build = yes
+					}
+				}
+				set_temp_variable = { treasury_change = 4.0 }
+				modify_treasury_effect = yes
+			}
+			navy_experience = 10
+			custom_effect_tooltip = VEN_b8_dec_fob_port_airbase_buildout_tt
+		}
+
+		ai_will_do = {
+			factor = 18
+		}
+	}
+
+	# --------------------------------------------------------------------------
+	# STAGE II-B: TIMED 120-DAY NAVAL PATROL & ATTACHE PRESENCE
+	# --------------------------------------------------------------------------
+	VEN_b8_dec_naval_patrol_presence = {
+		icon = GFX_decision_generic_army_support
+		cost = 0
+		days_remove = 120
+		days_re_enable = 180
+
+		visible = {
+			has_country_flag = VEN_flag_theater5_power_projection_unlocked
+			OR = {
+				has_country_flag = VEN_flag_b8_west_africa_access_unlocked
+				has_country_flag = VEN_flag_b8_med_suez_gateway_unlocked
+				has_country_flag = VEN_flag_b8_red_sea_posture_unlocked
+			}
+		}
+
+		available = {
+			has_navy_size = { size > 10 }
+			check_variable = { treasury > 4.5 }
+			fuel_ratio > 0.35
+			any_other_country = {
+				has_country_flag = VEN_flag_b8_diplomatic_accord_ven
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_b8_dec_naval_patrol_presence (Started)"
+			set_temp_variable = { treasury_change = -4.0 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { NOT = { has_idea = VEN_b8_overseas_deployment_upkeep } }
+				add_ideas = VEN_b8_overseas_deployment_upkeep
+			}
+			custom_effect_tooltip = VEN_b8_dec_naval_patrol_presence_tt
+		}
+
+		cancel_effect = {
+			if = {
+				limit = {
+					NOT = { has_decision = VEN_b8_dec_maritime_security_escort }
+					NOT = { has_decision = VEN_b8_dec_shadow_fleet_escort }
+					NOT = { has_decision = VEN_b8_dec_stage3_expeditionary_intervention }
+				}
+				remove_ideas = VEN_b8_overseas_deployment_upkeep
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_b8_dec_naval_patrol_presence (Completed)"
+			set_country_flag = VEN_flag_b8_naval_presence_established
+			navy_experience = 15
+			add_command_power = 15
+			if = {
+				limit = {
+					NOT = { has_decision = VEN_b8_dec_maritime_security_escort }
+					NOT = { has_decision = VEN_b8_dec_shadow_fleet_escort }
+					NOT = { has_decision = VEN_b8_dec_stage3_expeditionary_intervention }
+				}
+				remove_ideas = VEN_b8_overseas_deployment_upkeep
+			}
+		}
+
+		ai_will_do = {
+			factor = 20
+		}
+	}
+
+	# --------------------------------------------------------------------------
+	# STAGE II-C: TIMED 180-DAY MARITIME SECURITY ESCORT (COALITION / COMMERCIAL)
+	# --------------------------------------------------------------------------
+	VEN_b8_dec_maritime_security_escort = {
+		icon = GFX_decision_generic_army_support
+		cost = 0
+		days_remove = 180
+		days_re_enable = 180
+
+		visible = {
+			OR = {
+				has_country_flag = VEN_flag_b8_gulf_of_guinea_unlocked
+				has_country_flag = VEN_flag_b8_red_sea_ctf153
+			}
+			NOT = { has_country_flag = VEN_flag_b8_red_sea_opec_shield }
+		}
+
+		available = {
+			has_navy_size = { size > 12 }
+			check_variable = { treasury > 6.5 }
+			fuel_ratio > 0.4
+		}
+
+		modifier = {
+			convoy_escort_efficiency = 0.15
+			trade_opinion_factor = 0.10
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_b8_dec_maritime_security_escort (Started)"
+			set_temp_variable = { treasury_change = -6.0 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { NOT = { has_idea = VEN_b8_overseas_deployment_upkeep } }
+				add_ideas = VEN_b8_overseas_deployment_upkeep
+			}
+			custom_effect_tooltip = VEN_b8_dec_maritime_security_escort_tt
+		}
+
+		cancel_effect = {
+			if = {
+				limit = {
+					NOT = { has_decision = VEN_b8_dec_naval_patrol_presence }
+					NOT = { has_decision = VEN_b8_dec_shadow_fleet_escort }
+					NOT = { has_decision = VEN_b8_dec_stage3_expeditionary_intervention }
+				}
+				remove_ideas = VEN_b8_overseas_deployment_upkeep
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_b8_dec_maritime_security_escort (Completed)"
+			set_country_flag = VEN_flag_b8_naval_presence_established
+			navy_experience = 20
+			add_command_power = 20
+			if = {
+				limit = { NOT = { has_country_flag = VEN_flag_b8_escort_income_claimed } }
+				set_country_flag = VEN_flag_b8_escort_income_claimed
+				set_temp_variable = { treasury_change = 2 }
+				modify_treasury_effect = yes
+				ingame_update_setup = yes
+			}
+			if = {
+				limit = { country_exists = EGY NOT = { has_war_with = EGY } }
+				EGY = { add_opinion_modifier = { target = VEN modifier = diplomatic_support } }
+			}
+			if = {
+				limit = { country_exists = SAU NOT = { has_war_with = SAU } }
+				SAU = { add_opinion_modifier = { target = VEN modifier = diplomatic_support } }
+			}
+			if = {
+				limit = { country_exists = UAE NOT = { has_war_with = UAE } }
+				UAE = { add_opinion_modifier = { target = VEN modifier = diplomatic_support } }
+			}
+			if = {
+				limit = {
+					NOT = { has_decision = VEN_b8_dec_naval_patrol_presence }
+					NOT = { has_decision = VEN_b8_dec_shadow_fleet_escort }
+					NOT = { has_decision = VEN_b8_dec_stage3_expeditionary_intervention }
+				}
+				remove_ideas = VEN_b8_overseas_deployment_upkeep
+			}
+		}
+
+		ai_will_do = {
+			factor = 16
+		}
+	}
+
+	# --------------------------------------------------------------------------
+	# STAGE II-D: TIMED 180-DAY SHADOW-FLEET TANKER ESCORT (OPEC+ / SANCTIONS)
+	# --------------------------------------------------------------------------
+	VEN_b8_dec_shadow_fleet_escort = {
+		icon = GFX_decision_generic_army_support
+		cost = 0
+		days_remove = 180
+		days_re_enable = 180
+
+		visible = {
+			OR = {
+				has_country_flag = VEN_flag_b8_red_sea_opec_shield
+				has_country_flag = VEN_flag_route_bolivarian_2006
+				has_country_flag = VEN_flag_block5_maduro_active
+				has_country_flag = VEN_flag_narco_state_active
+				has_country_flag = VEN_flag_route_nuevo_ideal
+			}
+		}
+
+		available = {
+			has_navy_size = { size > 12 }
+			check_variable = { treasury > 6.5 }
+			fuel_ratio > 0.4
+		}
+
+		modifier = {
+			convoy_raiding_efficiency_factor = 0.15
+			oil_export_multiplier_modifier = 0.10
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_b8_dec_shadow_fleet_escort (Started)"
+			set_temp_variable = { treasury_change = -6.0 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { NOT = { has_idea = VEN_b8_overseas_deployment_upkeep } }
+				add_ideas = VEN_b8_overseas_deployment_upkeep
+			}
+			custom_effect_tooltip = VEN_b8_dec_shadow_fleet_escort_tt
+		}
+
+		cancel_effect = {
+			if = {
+				limit = {
+					NOT = { has_decision = VEN_b8_dec_naval_patrol_presence }
+					NOT = { has_decision = VEN_b8_dec_maritime_security_escort }
+					NOT = { has_decision = VEN_b8_dec_stage3_expeditionary_intervention }
+				}
+				remove_ideas = VEN_b8_overseas_deployment_upkeep
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_b8_dec_shadow_fleet_escort (Completed)"
+			set_country_flag = VEN_flag_b8_naval_presence_established
+			navy_experience = 20
+			set_temp_variable = { treasury_change = 10.0 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { country_exists = PER NOT = { has_war_with = PER } }
+				PER = { add_opinion_modifier = { target = VEN modifier = diplomatic_support } }
+			}
+			if = {
+				limit = { country_exists = SYR NOT = { has_war_with = SYR } }
+				SYR = { add_opinion_modifier = { target = VEN modifier = diplomatic_support } }
+			}
+			if = {
+				limit = { country_exists = LBA NOT = { has_war_with = LBA } }
+				LBA = { add_opinion_modifier = { target = VEN modifier = diplomatic_support } }
+			}
+			if = {
+				limit = {
+					NOT = { has_decision = VEN_b8_dec_naval_patrol_presence }
+					NOT = { has_decision = VEN_b8_dec_maritime_security_escort }
+					NOT = { has_decision = VEN_b8_dec_stage3_expeditionary_intervention }
+				}
+				remove_ideas = VEN_b8_overseas_deployment_upkeep
+			}
+		}
+
+		ai_will_do = {
+			factor = 16
+		}
+	}
+
+	# --------------------------------------------------------------------------
+	# STAGE III: OVERSEAS EXPEDITIONARY INTERVENTION
+	# Unlocks ONLY if flashpoint crisis flag is active OR target rejected talks
+	# --------------------------------------------------------------------------
+	VEN_b8_dec_stage3_expeditionary_intervention = {
+		icon = GFX_VEN_specops__army
+		cost = 0
+		days_remove = 45
+		days_re_enable = 365
+
+		targets = { EGU NIG AGL LBA SYR YEM IRQ }
+		targets_dynamic = no
+
+		target_trigger = {
+			VEN = {
+				has_completed_focus = VEN_b8_expeditionary_corps_command
+				has_country_flag = VEN_flag_b8_naval_presence_established
+			}
+			FROM = {
+				exists = yes
+				NOT = { is_in_faction_with = VEN }
+				NOT = { is_subject_of = VEN }
+				NOT = { has_war_with = VEN }
+				NOT = { has_country_flag = VEN_flag_b8_diplomatic_accord_ven }
+				OR = {
+					has_country_flag = VEN_flag_b8_rejected_ven_concessions
+					AND = {
+						OR = { original_tag = EGU original_tag = NIG original_tag = AGL }
+						VEN = {
+							has_country_flag = VEN_flag_b8_lane_west_africa_done
+							has_country_flag = VEN_flag_b8_flashpoint_gulf_of_guinea
+						}
+					}
+					AND = {
+						OR = { original_tag = LBA original_tag = SYR original_tag = YEM original_tag = IRQ }
+						VEN = {
+							has_country_flag = VEN_flag_b8_lane_mideast_done
+							has_country_flag = VEN_flag_b8_flashpoint_red_sea_levant
+						}
+					}
+				}
+			}
+		}
+
+		available = {
+			check_variable = { treasury > 10.5 }
+			fuel_ratio > 0.45
+			has_navy_size = { size > 15 }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_b8_dec_stage3_expeditionary_intervention (Staging) -> [From.GetName]"
+			set_temp_variable = { treasury_change = -10.0 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { NOT = { has_idea = VEN_b8_overseas_deployment_upkeep } }
+				add_ideas = VEN_b8_overseas_deployment_upkeep
+			}
+			custom_effect_tooltip = VEN_b8_dec_stage3_expeditionary_intervention_tt
+		}
+
+		cancel_effect = {
+			if = {
+				limit = {
+					NOT = { has_decision = VEN_b8_dec_naval_patrol_presence }
+					NOT = { has_decision = VEN_b8_dec_maritime_security_escort }
+					NOT = { has_decision = VEN_b8_dec_shadow_fleet_escort }
+				}
+				remove_ideas = VEN_b8_overseas_deployment_upkeep
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_b8_dec_stage3_expeditionary_intervention (Authorized) -> [From.GetName]"
+			if = {
+				limit = {
+					FROM = {
+						exists = yes
+						NOT = { is_in_faction_with = VEN }
+						NOT = { is_subject_of = VEN }
+						NOT = { has_war_with = VEN }
+					}
+				}
+				create_wargoal = {
+					type = puppet_wargoal_focus
+					target = FROM
+				}
+			}
+			if = {
+				limit = {
+					NOT = { has_decision = VEN_b8_dec_naval_patrol_presence }
+					NOT = { has_decision = VEN_b8_dec_maritime_security_escort }
+					NOT = { has_decision = VEN_b8_dec_shadow_fleet_escort }
+				}
+				remove_ideas = VEN_b8_overseas_deployment_upkeep
+			}
+		}
+
+		ai_will_do = {
+			factor = 5
+		}
+	}
+
+	# --------------------------------------------------------------------------
+	# STAGE IV: POST-WAR IDEOLOGICAL OVERSEAS PROTECTORATE CHARTER (PP ONLY)
+	# --------------------------------------------------------------------------
+	VEN_b8_dec_establish_overseas_protectorate = {
+		icon = GFX_decision_generic_army_support
+		cost = 50
+		days_re_enable = 180
+
+		targets = { VER GUB EGU NIG AGL LBA SYR YEM IRQ }
+		targets_dynamic = no
+
+		target_trigger = {
+			VEN = {
+				has_country_flag = VEN_flag_b8_protectorate_framework_unlocked
+			}
+			FROM = {
+				exists = yes
+				is_subject_of = VEN
+				NOT = { has_country_flag = VEN_flag_b8_protectorate_formalized }
+			}
+		}
+
+		available = {
+			FROM = { is_subject_of = VEN }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_b8_dec_establish_overseas_protectorate -> [From.GetName]"
+			FROM = {
+				set_country_flag = VEN_flag_b8_protectorate_formalized
+				every_owned_state = {
+					limit = {
+						has_resources_amount = {
+							resource = oil
+							amount > 0
+						}
+					}
+					FROM = {
+						give_resource_rights = {
+							receiver = VEN
+							state = PREV
+						}
+					}
+				}
+			}
+			set_autonomy = {
+				target = FROM
+				autonomy_state = autonomy_associated_state
+			}
+			if = {
+				limit = {
+					OR = {
+						has_country_flag = VEN_flag_route_bolivarian_2006
+						has_country_flag = VEN_flag_block5_maduro_active
+						has_country_flag = VEN_flag_narco_state_active
+					}
+				}
+				add_war_support = 0.02
+				FROM = { add_opinion_modifier = { target = VEN modifier = diplomatic_support } }
+			}
+			else_if = {
+				limit = {
+					OR = {
+						has_country_flag = VEN_flag_route_republic
+						has_country_flag = VEN_flag_route_nordic
+						has_country_flag = VEN_flag_route_atlantic_nationalist
+					}
+				}
+				add_stability = 0.02
+				FROM = { add_opinion_modifier = { target = VEN modifier = diplomatic_support } }
+			}
+			else = {
+				add_command_power = 15
+			}
+			if = {
+				limit = { NOT = { has_country_flag = VEN_flag_b8_protectorate_dividend_claimed } }
+				set_country_flag = VEN_flag_b8_protectorate_dividend_claimed
+				set_temp_variable = { treasury_change = 2 }
+				modify_treasury_effect = yes
+				ingame_update_setup = yes
+			}
+			custom_effect_tooltip = VEN_b8_dec_establish_overseas_protectorate_tt
+		}
+
+		ai_will_do = {
+			factor = 25
+		}
+	}
+}

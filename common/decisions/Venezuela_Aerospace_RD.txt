@@ -1,0 +1,249 @@
+﻿# ============================================================================
+# FILE:    common/decisions/Venezuela_Aerospace_RD.txt
+# PURPOSE: Interactive Decisions for Venezuela.
+# GUIDE:   Always guard treasury costs in available = { check_variable = { treasury > X } } and set fire_only_once or days_remove to prevent zombie decisions.
+# ============================================================================
+
+# ==============================================================================
+# NATIONAL AEROSPACE ENGINEERING & PROGRESSIVE FLIGHT-TEST CENTER
+# Progressive scale: EA-26M (2x 90d) -> CV-38 (4x 120d) -> VX-50 (5x 180d)
+# Zero on_daily / on_monthly polling
+# ==============================================================================
+
+VEN_aerospace_rd_cat = {
+
+	# --- LEVEL 1: EA-26M TRAINER / LIGHT ATTACK (2 campaigns x 90d = 100%) ---
+	VEN_aero_test_ea26m = {
+		icon = GFX_decision_generic_army_support
+		allowed = { original_tag = VEN }
+		visible = {
+			check_variable = { VEN_ea26m_maturity < 100 }
+			has_completed_focus = VEN_p3b_ea26m_trainer
+			NOT = { has_country_flag = VEN_flag_ea26m_certified }
+		}
+		available = {
+			check_variable = { treasury > 2.2 }
+			num_of_military_factories > 5
+		}
+		cost = 0
+		days_remove = 90
+		days_re_enable = 5
+		complete_effect = {
+			set_temp_variable = { treasury_change = -2.0 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			add_to_variable = { VEN_ea26m_maturity = 50 }
+			air_experience = 15
+			custom_effect_tooltip = VEN_aero_test_ea26m_tt
+			if = {
+				limit = { check_variable = { VEN_ea26m_maturity > 99 } }
+				country_event = { id = ven_aero.1 days = 2 }
+			}
+		}
+		ai_will_do = { factor = 25 }
+	}
+
+	# --- LEVEL 2: CV-38 BLOCK I/II (4 campaigns x 120d = 100%) ---
+	VEN_aero_test_cv38 = {
+		icon = GFX_decision_generic_army_support
+		allowed = { original_tag = VEN }
+		visible = {
+			check_variable = { VEN_cv38_maturity < 100 }
+			has_completed_focus = VEN_p3b_cv38_multirole
+			NOT = { has_country_flag = VEN_flag_cv38_certified }
+		}
+		available = {
+			has_country_flag = VEN_flag_ea26m_certified
+			check_variable = { treasury > 4.0 }
+			num_of_military_factories > 10
+		}
+		cost = 0
+		days_remove = 120
+		days_re_enable = 5
+		complete_effect = {
+			set_temp_variable = { treasury_change = -3.5 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			add_to_variable = { VEN_cv38_maturity = 25 }
+			air_experience = 20
+			custom_effect_tooltip = VEN_aero_test_cv38_tt
+			if = {
+				limit = {
+					check_variable = { VEN_cv38_maturity > 49 }
+					NOT = { has_country_flag = VEN_flag_cv38_crisis_fired }
+				}
+				set_country_flag = VEN_flag_cv38_crisis_fired
+				country_event = { id = ven_aero.2 days = 3 }
+			}
+			if = {
+				limit = { check_variable = { VEN_cv38_maturity > 99 } }
+				if = { limit = { NOT = { has_country_flag = VEN_flag_aero_cv38_cert_fired } } set_country_flag = VEN_flag_aero_cv38_cert_fired country_event = { id = ven_aero.3 days = 2 } }
+			}
+		}
+		ai_will_do = { factor = 20 }
+	}
+
+	# --- OPTIONAL SHORTCUT: FOREIGN ENGINE LICENSE FOR CV-38 (+25% Maturity, Costs $3.0B) ---
+	VEN_aero_cv38_foreign_engine_shortcut = {
+		icon = GFX_decision_generic_army_support
+		allowed = { original_tag = VEN }
+		fire_only_once = yes
+		visible = {
+			has_completed_focus = VEN_p3b_cv38_multirole
+			NOT = { has_country_flag = VEN_flag_cv38_certified }
+			NOT = { has_completed_focus = VEN_p3b_national_turbofan_engine }
+		}
+		available = {
+			check_variable = { treasury > 3.5 }
+		}
+		cost = 0
+		days_remove = 60
+		complete_effect = {
+			set_temp_variable = { treasury_change = -3.0 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			add_to_variable = { VEN_cv38_maturity = 25 }
+			custom_effect_tooltip = VEN_aero_cv38_shortcut_tt
+			if = {
+				limit = {
+					check_variable = { VEN_cv38_maturity > 49 }
+					NOT = { has_country_flag = VEN_flag_cv38_crisis_fired }
+				}
+				set_country_flag = VEN_flag_cv38_crisis_fired
+				country_event = { id = ven_aero.2 days = 3 }
+			}
+			if = {
+				limit = { check_variable = { VEN_cv38_maturity > 99 } }
+				if = { limit = { NOT = { has_country_flag = VEN_flag_aero_cv38_cert_fired } } set_country_flag = VEN_flag_aero_cv38_cert_fired country_event = { id = ven_aero.3 days = 2 } }
+			}
+		}
+		ai_will_do = { factor = 10 }
+	}
+
+	# --- LEVEL 3: VX-50 5TH/6TH-GEN STEALTH (5 campaigns x 180d = 100%) ---
+	VEN_aero_test_vx50 = {
+		icon = GFX_decision_generic_army_support
+		allowed = { original_tag = VEN }
+		visible = {
+			check_variable = { VEN_vx50_maturity < 100 }
+			has_completed_focus = VEN_p3b_vx50_stealth_program
+			NOT = { has_country_flag = VEN_flag_vx50_certified }
+		}
+		available = {
+			has_country_flag = VEN_flag_cv38_certified
+			has_completed_focus = VEN_p3b_national_turbofan_engine
+			has_completed_focus = VEN_p3b_aesa_avionics_suite
+			check_variable = { treasury > 5.5 }
+			num_of_military_factories > 16
+		}
+		cost = 0
+		days_remove = 180
+		days_re_enable = 5
+		complete_effect = {
+			set_temp_variable = { treasury_change = -5.0 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			add_to_variable = { VEN_vx50_maturity = 20 }
+			air_experience = 25
+			custom_effect_tooltip = VEN_aero_test_vx50_tt
+			if = {
+				limit = {
+					check_variable = { VEN_vx50_maturity = 60 }
+					NOT = { has_country_flag = VEN_flag_vx50_crisis_fired }
+				}
+				set_country_flag = VEN_flag_vx50_crisis_fired
+				country_event = { id = ven_aero.4 days = 3 }
+			}
+			if = {
+				limit = { check_variable = { VEN_vx50_maturity > 99 } }
+				country_event = { id = ven_aero.5 days = 2 }
+			}
+		}
+		ai_will_do = { factor = 20 }
+	}
+
+	# --- ROTARY & C-290 CERTIFICATION CAMPAIGNS ---
+	VEN_aero_certify_hu200_ha240 = {
+		icon = GFX_decision_generic_army_support
+		allowed = { original_tag = VEN }
+		fire_only_once = yes
+		visible = {
+			has_completed_focus = VEN_p3b_ha240_attack_helo
+		}
+		available = { check_variable = { treasury > 4.0 } }
+		cost = 0
+		days_remove = 120
+		complete_effect = {
+			set_temp_variable = { treasury_change = -3.5 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			add_ideas = VEN_rotary_domestic_series_idea
+			army_experience = 15
+			air_experience = 15
+		}
+		ai_will_do = { factor = 15 }
+	}
+
+	VEN_aero_certify_c290_family = {
+		icon = GFX_decision_generic_army_support
+		allowed = { original_tag = VEN }
+		fire_only_once = yes
+		visible = {
+			has_completed_focus = VEN_p3b_c290_common_airframe
+		}
+		available = { check_variable = { treasury > 4.5 } }
+		cost = 0
+		days_remove = 120
+		complete_effect = {
+			set_temp_variable = { treasury_change = -4.0 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			set_country_flag = VEN_flag_c290_certified
+			add_ideas = VEN_c290_airlift_backbone_idea
+			air_experience = 20
+		}
+		ai_will_do = { factor = 15 }
+	}
+
+	# --- AEROSPACE EXPORT CONTRACT (Sell Certified Venezuelan Aircraft Abroad) ---
+	VEN_aero_export_contract = {
+		icon = GFX_decision_generic_army_support
+		allowed = { original_tag = VEN }
+		visible = {
+			has_completed_focus = VEN_p3b_aerospace_export_consortium
+			OR = {
+				has_country_flag = VEN_flag_ea26m_certified
+				has_country_flag = VEN_flag_cv38_certified
+				has_country_flag = VEN_flag_c290_certified
+			}
+		}
+		available = {
+			has_war = no
+			num_of_military_factories > 12
+		}
+		cost = 40
+		days_remove = 180
+		days_re_enable = 180
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_aero_export_contract"
+		}
+		remove_effect = {
+			set_temp_variable = { treasury_change = 4.5 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { NOT = { has_country_flag = VEN_aero_export_stream_active } }
+				set_country_flag = VEN_aero_export_stream_active
+				set_temp_variable = { treasury_change = 3 }
+				modify_treasury_effect = yes
+				ingame_update_setup = yes
+			}
+		}
+		ai_will_do = { factor = 15 }
+	}
+}

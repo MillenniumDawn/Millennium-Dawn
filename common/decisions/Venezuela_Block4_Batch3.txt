@@ -1,0 +1,409 @@
+﻿# ============================================================================
+# FILE:    common/decisions/Venezuela_Block4_Batch3.txt
+# PURPOSE: Interactive Decisions for Venezuela.
+# GUIDE:   Always guard treasury costs in available = { check_variable = { treasury > X } } and set fire_only_once or days_remove to prevent zombie decisions.
+# ============================================================================
+
+# Route 2A-3: VENCOM Operations — Internal Anti-Narco, External DEA/SOUTHCOM & USA Coalition Wars
+VEN_vencom_ops_cat = {
+
+	# --- INTERNAL WAR ON NARCOTRAFFICKING (APURE, ZULIA, AMAZONAS) ---
+	VEN_dec_atl_narco_sweep_apure = {
+		icon = generic_military
+		cost = 0
+		days_remove = 45
+		fire_only_once = yes
+		visible = {
+			has_country_flag = VEN_flag_atl_internal_narco_unlocked
+			915 = { is_owned_and_controlled_by = ROOT }
+		}
+		available = {
+			check_variable = { treasury > 1.5 }
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_atl_narco_sweep_apure"
+			set_temp_variable = { treasury_change = -1.5 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			set_temp_variable = { cart_strength_change = -12 }
+			set_temp_variable = { cart_influence_change = -8 }
+			VEN_modify_cartel_effect = yes
+			army_experience = 20
+			add_stability = 0.04
+			915 = {
+				add_building_construction = { type = infrastructure level = 1 instant_build = yes }
+			}
+			add_to_variable = { VEN_washington_favor = 1 }
+		}
+		ai_will_do = { factor = 20 }
+	}
+
+	VEN_dec_atl_narco_sweep_zulia = {
+		icon = generic_military
+		cost = 0
+		days_remove = 45
+		fire_only_once = yes
+		visible = {
+			has_country_flag = VEN_flag_atl_internal_narco_unlocked
+			874 = { is_owned_and_controlled_by = ROOT }
+		}
+		available = {
+			check_variable = { treasury > 1.5 }
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_atl_narco_sweep_zulia"
+			set_temp_variable = { treasury_change = -1.5 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			set_temp_variable = { cart_strength_change = -12 }
+			set_temp_variable = { cart_influence_change = -8 }
+			VEN_modify_cartel_effect = yes
+			army_experience = 20
+			add_stability = 0.04
+			874 = {
+				add_building_construction = { type = infrastructure level = 1 instant_build = yes }
+			}
+			add_to_variable = { VEN_washington_favor = 1 }
+		}
+		ai_will_do = { factor = 20 }
+	}
+
+	VEN_dec_atl_narco_sweep_amazonas = {
+		icon = generic_military
+		cost = 0
+		days_remove = 45
+		fire_only_once = yes
+		visible = {
+			has_country_flag = VEN_flag_atl_internal_narco_unlocked
+			917 = { is_owned_and_controlled_by = ROOT }
+		}
+		available = {
+			check_variable = { treasury > 1.5 }
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_atl_narco_sweep_amazonas"
+			set_temp_variable = { treasury_change = -1.5 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			set_temp_variable = { cart_strength_change = -12 }
+			set_temp_variable = { cart_influence_change = -8 }
+			VEN_modify_cartel_effect = yes
+			if = {
+				limit = { check_variable = { strength_of_cartels < 10 } }
+				set_country_flag = CARTEL_defeated_the_cartels
+			}
+			army_experience = 20
+			add_stability = 0.05
+			917 = {
+				add_building_construction = { type = infrastructure level = 1 instant_build = yes }
+			}
+			add_to_variable = { VEN_washington_favor = 1 }
+		}
+		ai_will_do = { factor = 20 }
+	}
+
+	# --- EXTERNAL DEA/SOUTHCOM ANTI-NARCO INTERVENTIONS ---
+	VEN_dec_atl_dea_caribbean_patrol = {
+		icon = generic_naval
+		cost = 20
+		days_remove = 60
+		days_re_enable = 180
+		visible = {
+			has_country_flag = VEN_flag_atl_external_narco_unlocked
+			country_exists = USA
+			NOT = { has_war_with = USA }
+		}
+		available = {
+			has_manpower > 1000
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_atl_dea_caribbean_patrol"
+			add_manpower = -500
+		}
+		remove_effect = {
+			navy_experience = 25
+			air_experience = 20
+			add_stability = 0.03
+			set_temp_variable = { treasury_change = 4 }
+			modify_treasury_effect = yes
+			add_to_variable = { VEN_washington_favor = 1 }
+			USA = { add_opinion_modifier = { target = ROOT modifier = small_increase } }
+		}
+		ai_will_do = { factor = 15 }
+	}
+
+	VEN_dec_atl_dea_colombia_joint_op = {
+		icon = generic_military
+		cost = 25
+		days_remove = 60
+		days_re_enable = 180
+		visible = {
+			has_country_flag = VEN_flag_atl_external_narco_unlocked
+			country_exists = USA
+			NOT = { has_war_with = USA }
+			country_exists = COL
+			NOT = { has_war_with = COL }
+		}
+		available = {
+			has_manpower > 1500
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_atl_dea_colombia_joint_op"
+			add_manpower = -800
+		}
+		remove_effect = {
+			army_experience = 30
+			air_experience = 15
+			set_temp_variable = { cart_strength_change = -8 }
+			set_temp_variable = { cart_influence_change = -5 }
+			VEN_modify_cartel_effect = yes
+			set_temp_variable = { treasury_change = 5 }
+			modify_treasury_effect = yes
+			add_to_variable = { VEN_washington_favor = 1 }
+		}
+		ai_will_do = { factor = 15 }
+	}
+
+	VEN_dec_atl_dea_central_america_op = {
+		icon = generic_air
+		cost = 25
+		days_remove = 60
+		days_re_enable = 180
+		visible = {
+			has_country_flag = VEN_flag_atl_external_narco_unlocked
+			country_exists = USA
+			NOT = { has_war_with = USA }
+		}
+		available = {
+			has_manpower > 1500
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_atl_dea_central_america_op"
+			add_manpower = -700
+		}
+		remove_effect = {
+			army_experience = 20
+			air_experience = 20
+			navy_experience = 15
+			set_temp_variable = { treasury_change = 6 }
+			modify_treasury_effect = yes
+			add_to_variable = { VEN_washington_favor = 1 }
+		}
+		ai_will_do = { factor = 15 }
+	}
+
+	# --- USA COALITION WARS EXPEDITIONARY DEPLOYMENT SYSTEM ---
+	VEN_dec_atl_deploy_coalition_expedition = {
+		icon = generic_military
+		cost = 30
+		days_remove = 90
+		days_re_enable = 270
+		visible = {
+			has_country_flag = VEN_flag_atl_coalition_wars_unlocked
+			country_exists = USA
+			NOT = { has_war_with = USA }
+		}
+		available = {
+			USA = { has_war = yes }
+			has_manpower > 2500
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_atl_deploy_coalition_expedition"
+			add_manpower = -1500
+			add_equipment_to_stockpile = { type = infantry_weapons_1 amount = -500 }
+		}
+		remove_effect = {
+			set_temp_variable = { treasury_change = 25 }
+			modify_treasury_effect = yes
+			army_experience = 35
+			air_experience = 25
+			navy_experience = 20
+			add_equipment_to_stockpile = { type = infantry_weapons_1 amount = 2500 producer = USA }
+			add_equipment_to_stockpile = { type = Anti_tank_2 amount = 250 producer = USA }
+			add_equipment_to_stockpile = { type = Anti_Air_2 amount = 200 producer = USA }
+			add_to_variable = { VEN_washington_favor = 2 }
+			USA = { add_opinion_modifier = { target = ROOT modifier = large_increase } }
+			custom_effect_tooltip = VEN_dec_atl_deploy_coalition_expedition_tt
+		}
+		ai_will_do = { factor = 35 }
+	}
+
+	VEN_dec_atl_request_fms_arsenal = {
+		icon = generic_industry
+		cost = 15
+		days_re_enable = 180
+		visible = {
+			has_country_flag = VEN_flag_atl_coalition_wars_unlocked
+			country_exists = USA
+			NOT = { has_war_with = USA }
+		}
+		available = {
+			check_variable = { VEN_washington_favor > 0 }
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_atl_request_fms_arsenal"
+			add_to_variable = { VEN_washington_favor = -1 }
+			add_equipment_to_stockpile = { type = infantry_weapons_1 amount = 4000 producer = USA }
+			add_equipment_to_stockpile = { type = cnc_equipment_2 amount = 500 producer = USA }
+			add_equipment_to_stockpile = { type = Anti_tank_2 amount = 350 producer = USA }
+			add_equipment_to_stockpile = { type = Anti_Air_2 amount = 300 producer = USA }
+		}
+		ai_will_do = { factor = 10 }
+	}
+}
+
+# Route 2A-4: New National Ideal — Heavy Industry Overdrive & Continental Conquest
+VEN_nuevo_ideal_cat = {
+
+	VEN_dec_ideal_iron_works_drive = {
+
+		icon = generic_industry
+		cost = 0
+		days_remove = 60
+		days_re_enable = 180
+		visible = {
+			check_variable = { VEN_ideal_iron_uses < 8 }
+			has_country_flag = VEN_flag_nuevo_ideal_ops_unlocked
+			876 = { is_owned_and_controlled_by = ROOT }
+		}
+		available = {
+			check_variable = { VEN_ideal_iron_uses < 8 }
+			check_variable = { treasury > 6 }
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_ideal_iron_works_drive"
+			set_temp_variable = { treasury_change = -6 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			876 = {
+				add_extra_state_shared_building_slots = 1
+				add_building_construction = { type = arms_factory level = 1 instant_build = yes }
+				add_resource = { type = steel amount = 8 }
+			}
+			add_to_variable = { VEN_ideal_factory_out = 0.03 }
+			add_to_variable = { VEN_ideal_iron_uses = 1 }
+		}
+		ai_will_do = { factor = 20 }
+	}
+
+	VEN_dec_ideal_legion_conscription = {
+		icon = generic_military
+		cost = 20
+		days_remove = 45
+		days_re_enable = 180
+		visible = {
+			has_country_flag = VEN_flag_legion_ribas_formed
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_ideal_legion_conscription"
+			add_war_support = 0.03
+		}
+		remove_effect = {
+			add_manpower = 12000
+			army_experience = 20
+			add_equipment_to_stockpile = { type = infantry_weapons_1 amount = 2500 producer = VEN }
+		}
+		ai_will_do = { factor = 20 }
+	}
+
+	VEN_dec_ideal_integrate_essequibo = {
+		icon = generic_nationalism
+		cost = 35
+		days_remove = 60
+		fire_only_once = yes
+		visible = {
+			OR = { has_country_flag = VEN_flag_ideal_essequibo_war has_country_flag = VEN_flag_b6_ideal_essequibo_pressure }
+			any_owned_state = {
+				is_core_of = GUY
+				NOT = { is_core_of = ROOT }
+			}
+		}
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_ideal_integrate_essequibo"
+			every_owned_state = {
+				limit = { is_core_of = GUY }
+				add_core_of = ROOT
+				add_building_construction = { type = infrastructure level = 2 instant_build = yes }
+			}
+			add_stability = 0.06
+			add_war_support = 0.05
+		}
+		ai_will_do = { factor = 50 }
+	}
+
+	VEN_dec_ideal_integrate_gran_colombia = {
+		icon = generic_nationalism
+		cost = 50
+		days_remove = 90
+		fire_only_once = yes
+		visible = {
+			has_country_flag = VEN_flag_ideal_gran_colombia_war
+			any_owned_state = {
+				OR = {
+					is_core_of = COL
+					is_core_of = ECU
+					is_core_of = PAN
+				}
+				NOT = { is_core_of = ROOT }
+			}
+		}
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_ideal_integrate_gran_colombia"
+			every_owned_state = {
+				limit = {
+					OR = {
+						is_core_of = COL
+						is_core_of = ECU
+						is_core_of = PAN
+					}
+				}
+				add_core_of = ROOT
+			}
+			add_stability = 0.08
+			add_political_power = 100
+		}
+		ai_will_do = { factor = 50 }
+	}
+
+	VEN_dec_ideal_caribbean_dominance_cub = {
+		icon = generic_military
+		cost = 35
+		fire_only_once = yes
+		visible = {
+			has_country_flag = VEN_flag_ideal_caribbean_imperium
+			country_exists = CUB
+			NOT = { has_war_with = CUB }
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_ideal_caribbean_dominance_cub"
+			create_wargoal = {
+				type = annex_everything
+				target = CUB
+			}
+		}
+		ai_will_do = { factor = 15 }
+	}
+
+	VEN_dec_ideal_caribbean_dominance_dom = {
+		icon = generic_military
+		cost = 35
+		fire_only_once = yes
+		visible = {
+			has_country_flag = VEN_flag_ideal_caribbean_imperium
+			country_exists = DOM
+			NOT = { has_war_with = DOM }
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_ideal_caribbean_dominance_dom"
+			create_wargoal = {
+				type = annex_everything
+				target = DOM
+			}
+		}
+		ai_will_do = { factor = 15 }
+	}
+}

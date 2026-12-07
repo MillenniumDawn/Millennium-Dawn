@@ -1,1222 +1,455 @@
-add_namespace = venezuela
-add_namespace = venezuela_news
-add_namespace = gca
+﻿# ============================================================================
+# FILE:    events/Venezuela.txt
+# PURPOSE: Narrative and Gameplay Events for Venezuela.
+# GUIDE:   Always set is_triggered_only = yes (no MTTH). Ensure every picture = GFX_* exists and every title/desc/option is localized.
+# ============================================================================
 
-# 2004 - The Recall Elections
-# TODO: Setup historical event chains to give Venezuela some flavour uwu
+# Venezuela Events - Block 1: Phase 1 Crisis (2000-2004) & Deep Graduated Tutelage
+# AI is strictly locked out of triggering the 2004 Civil War (historical behavior)
+
+add_namespace = venezuela_crisis
+
+# Event: Dawn of the Fifth Republic - Historical Opening & Diegetic Onboarding Briefing
 country_event = {
-	id = venezuela.1
-	title = venezuela.1.t
-	desc = venezuela.1.d
-	picture = GFX_election_day
+	id = venezuela_crisis.1
+	title = venezuela_crisis.1.t
+	desc = venezuela_crisis.1.d
+	picture = GFX_VEN_event_mandate_2000
+
 	is_triggered_only = yes
-	fire_only_once = yes
 
 	trigger = {
 		original_tag = VEN
-		date < 2016.1.1
-		emerging_anarchist_communism_in_power_or_coalition = yes
-		has_country_leader = { name = "Hugo Chávez" ruling_only = yes }
-		has_country_flag = VEN_2004_recall_referendum_engaged
 	}
 
-	# Schedule the Election
+	# Option A: Lean into the Bolivarian Revolution
 	option = {
-		name = venezuela.1.a
-		log = "[GetDateText]: [This.GetName]: venezuela.1.a executed"
-		country_event = { id = venezuela.2 days = 15 }
-		ai_chance = { base = 10 }
-	}
-
-	# Denounce the Recall Election
-	option = {
-		name = venezuela.1.b
-		ai_chance = {
-			base = 1
-			modifier = {
-				factor = 0
-				VEN_ai_historical_path = yes
+		name = venezuela_crisis.1.a
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_crisis.1 (Bolivarian Mandate)"
+		add_political_power = 25
+		if = {
+			limit = { has_power_balance = { id = VEN_crisis_bop } }
+			add_power_balance_value = {
+				id = VEN_crisis_bop
+				value = -0.05
 			}
 		}
+		custom_effect_tooltip = VEN_crisis_onboarding_guide_tt
+		ai_chance = { base = 100 }
+	}
+
+	# Option B: Cultivate the Constitutionalist Opposition
+	option = {
+		name = venezuela_crisis.1.b
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_crisis.1 (Constitutionalist Resistance)"
+		add_political_power = 25
+		if = {
+			limit = { has_power_balance = { id = VEN_crisis_bop } }
+			add_power_balance_value = {
+				id = VEN_crisis_bop
+				value = 0.03
+			}
+		}
+		custom_effect_tooltip = VEN_crisis_onboarding_guide_tt
+		ai_chance = { base = 0 }
+	}
+
+	# Option C: Keep all channels open
+	option = {
+		name = venezuela_crisis.1.c
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_crisis.1 (Hold Balance)"
+		add_political_power = 25
+		custom_effect_tooltip = VEN_crisis_onboarding_guide_tt
+		ai_chance = { base = 0 }
 	}
 }
 
-# 2004 - Recall Referendum Results
+# Event: February 2002 - The Soto Effect (Col. Pedro Luis Soto & Capt. Pedro Flores)
 country_event = {
-	id = venezuela.2
-	title = venezuela.2.t
-	desc = {
-		text = venezuela.2.d1
-		trigger = { has_country_flag = VEN_2004_recall_chavez_survives }
-	}
-	desc = {
-		text = venezuela.2.d2
-		trigger = { has_country_flag = VEN_2004_recall_chavez_recalled }
-	}
-	picture = GFX_election_day
+	id = venezuela_crisis.2
+	title = venezuela_crisis.2.t
+	desc = venezuela_crisis.2.d
+	picture = GFX_VEN_event_soto_altamira
+
 	is_triggered_only = yes
-	fire_only_once = yes
 
 	trigger = {
 		original_tag = VEN
-		date < 2016.1.1
-		emerging_anarchist_communism_in_power_or_coalition = yes
-		has_country_leader = { name = "Hugo Chávez" ruling_only = yes }
-		has_country_flag = VEN_2004_recall_referendum_engaged
+	}
+
+	option = {
+		name = venezuela_crisis.2.a
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_crisis.2"
+		set_country_flag = VEN_flag_soto_flores_active
+		add_war_support = 0.05
+		custom_effect_tooltip = VEN_soto_flores_joined_tt
+	}
+}
+
+# Event: April 11, 2002 - Puente Llaguno & The 47-Hour Coup (Chavez always returns to Miraflores)
+country_event = {
+	id = venezuela_crisis.5
+	title = venezuela_crisis.5.t
+	desc = venezuela_crisis.5.d
+	picture = GFX_VEN_event_april_2002
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = VEN
+		NOT = { has_country_flag = VEN_flag_2004_referendum_resolved }
+	}
+
+	# Option A: Chavez Returns Triumphant — Purge the Altamira Trio & Fortify Barracks (AI 100%)
+	option = {
+		name = venezuela_crisis.5.a
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_crisis.5 (Bolivarian Return & Purge)"
+		set_country_flag = VEN_flag_april_2002_happened
+		set_country_flag = VEN_flag_april_chavismo_purge
+		add_political_power = 60
+		set_temp_variable = { treasury_change = 5 }
+		modify_treasury_effect = yes
+		add_to_variable = { protest_strength = 15 }
+		clamp_variable = { var = protest_strength min = 0 max = 100 }
+		add_to_variable = { protest_radicalisation = 2 }
+		clamp_variable = { var = protest_radicalisation min = 0 max = 10 }
+		update_protest_dirty_var = yes
+		if = {
+			limit = { has_power_balance = { id = VEN_crisis_bop } }
+			add_power_balance_value = {
+				id = VEN_crisis_bop
+				value = -0.12
+			}
+		}
+		custom_effect_tooltip = VEN_april_2002_chavismo_prelude_tt
+		ai_chance = { base = 100 }
+	}
+
+	# Option B: Chavez Returns, But Shelter the Altamira Trio (Molina Tamayo, Soto & Flores) for 2004
+	option = {
+		name = venezuela_crisis.5.b
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_crisis.5 (Shelter Altamira Trio)"
+		trigger = {
+			is_ai = no
+		}
+		set_country_flag = VEN_flag_april_2002_happened
+		set_country_flag = VEN_flag_altamira_trio_saved
+		army_experience = 20
+		air_experience = 15
+		add_to_variable = { protest_strength = 20 }
+		clamp_variable = { var = protest_strength min = 0 max = 100 }
+		add_to_variable = { protest_radicalisation = 2 }
+		clamp_variable = { var = protest_radicalisation min = 0 max = 10 }
+		update_protest_dirty_var = yes
+		set_temp_variable = { temp_opinion = 10 }
+		change_the_military_opinion = yes
+		if = {
+			limit = { has_power_balance = { id = VEN_crisis_bop } }
+			add_power_balance_value = {
+				id = VEN_crisis_bop
+				value = 0.15
+			}
+		}
+		custom_effect_tooltip = VEN_april_2002_trio_prelude_tt
+		ai_chance = { base = 0 }
+	}
+}
+
+# Event: August 15, 2004 Recall Referendum (auto-fired via on_startup schedule or early via focus)
+country_event = {
+	id = venezuela_crisis.10
+	title = venezuela_crisis.10.t
+	desc = venezuela_crisis.10.d
+	picture = GFX_VEN_event_referendum_2004
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = VEN
+		NOT = { has_country_flag = VEN_flag_2004_referendum_resolved }
 	}
 
 	immediate = {
-		random_list = {
-			60 = {
-				modifier = {
-					add = 40
-					has_completed_focus = VEN_mission_florentino
-				}
-				modifier = {
-					factor = 0.6
-					has_idea = VEN_opposition_strengthened
-				}
-				modifier = {
-					factor = 0.75
-					check_variable = { party_pop_array^2 > 0.20 }
-				}
-				set_country_flag = VEN_2004_recall_chavez_survives
-			}
-			40 = {
-				modifier = {
-					add = 20
-					has_idea = VEN_opposition_strengthened
-				}
-				modifier = {
-					add = 15
-					check_variable = { party_pop_array^2 > 0.20 }
-				}
-				modifier = {
-					factor = 0
-					is_ai = yes
-					VEN_ai_historical_path = yes
-				}
-				set_country_flag = VEN_2004_recall_chavez_recalled
+		set_country_flag = VEN_flag_2004_referendum_fired
+		if = {
+			limit = { NOT = { has_completed_focus = VEN_recall_referendum_2004 } }
+			unlock_national_focus = VEN_recall_referendum_2004
+		}
+		if = {
+			limit = { NOT = { has_power_balance = { id = VEN_crisis_bop } } }
+			set_power_balance = {
+				id = VEN_crisis_bop
+				left_side = VEN_bop_chavismo_side
+				right_side = VEN_bop_resistance_side
+				set_default = yes
 			}
 		}
 	}
 
+	# Option A: Accept the Official Result (Historical - AI always takes this)
 	option = {
-		name = venezuela.2.a
-		trigger = { has_country_flag = VEN_2004_recall_chavez_survives }
-		log = "[GetDateText]: [This.GetName]: venezuela.2.a executed"
+		name = venezuela_crisis.10.a
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_crisis.10 (Accept Result)"
+		set_country_flag = VEN_flag_2004_referendum_resolved
+		mark_focus_tree_layout_dirty = yes
+		set_country_flag = VEN_flag_2004_chavismo_won
+		set_country_flag = VEN_flag_2004_chavismo_peaceful
+		VEN_cleanup_phase1_crisis_effect = yes
+		VEN_remove_resistance_ideas_effect = yes
+		increase_economic_growth = yes
+		add_to_variable = { currency_strength = 0.05 }
+		clamp_currency_strength = yes
+		refresh_currency_inflation_effects = yes
+		subtract_from_variable = { protest_strength = 25 }
+		clamp_variable = { var = protest_strength min = 0 max = 100 }
+		update_protest_dirty_var = yes
+		set_temp_variable = { treasury_change = 5.2 }
+		modify_treasury_effect = yes
+		ingame_update_setup = yes
+		custom_effect_tooltip = VEN_2004_chavismo_consolidated_tt
+		ai_chance = { base = 100 }
+	}
+
+	# Option B: Reject the Fraud & Launch 2004 Civil War (Requires Barracks Fracture or BoP > 0%)
+	option = {
+		name = venezuela_crisis.10.b
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_crisis.10 (Reject Fraud)"
+		trigger = {
+			is_ai = no
+			OR = {
+				has_completed_focus = VEN_altamira_command_focus
+				has_completed_focus = VEN_patriotic_conspiracy_focus
+				power_balance_value = { id = VEN_crisis_bop value > 0.0 }
+			}
+		}
+		set_country_flag = VEN_flag_2004_referendum_resolved
+		mark_focus_tree_layout_dirty = yes
+		country_event = { id = venezuela_crisis.11 days = 1 }
+		custom_effect_tooltip = VEN_2004_reject_fraud_tt
+		ai_chance = { base = 0 }
+	}
+
+	# Option C: Clean Electoral Recall (3-Pillar Lock: BoP > +75%, Chavismo < 45% pop, Reafirmazo + Media Front)
+	option = {
+		name = venezuela_crisis.10.c
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_crisis.10 (Clean Electoral Recall)"
+		trigger = {
+			is_ai = no
+			power_balance_value = { id = VEN_crisis_bop value > 0.60 }
+			communism < 0.45
+			has_completed_focus = VEN_reafirmazo_civic_front_focus
+		}
+		set_country_flag = VEN_flag_2004_referendum_resolved
+		mark_focus_tree_layout_dirty = yes
+		set_country_flag = VEN_flag_2004_resistance_won
+		set_country_flag = VEN_flag_2004_sovereign_victory_path
+		set_variable = { VEN_us_tutelage_level = 0 }
+		VEN_install_molina_tamayo_junta_effect = yes
+		VEN_remove_chavismo_ideas_effect = yes
+		ingame_update_setup = yes
+		recalculate_party = yes
+		update_protest_dirty_var = yes
+		VEN_cleanup_phase1_crisis_effect = yes
 		add_stability = 0.05
-		add_political_power = 50
-		set_party_index_to_ruling_party = yes
-		set_temp_variable = { party_popularity_increase = 0.05 }
-		change_relative_party_popularity = yes
-		hidden_effect = {
-			clr_country_flag = VEN_2004_recall_referendum_engaged
-			clr_country_flag = VEN_2004_recall_campaign_active
-			clr_country_flag = VEN_2004_recall_chavez_survives
-		}
-	}
-
-	option = {
-		name = venezuela.2.b
-		trigger = { NOT = { has_country_flag = VEN_2004_recall_chavez_survives } }
-		log = "[GetDateText]: [This.GetName]: venezuela.2.b executed"
-		add_stability = -0.10
-		add_political_power = -50
-		country_event = { id = MD4_election_campaign.0 days = 1 }
-		hidden_effect = {
-			clr_country_flag = VEN_2004_recall_referendum_engaged
-			clr_country_flag = VEN_2004_recall_campaign_active
-			clr_country_flag = VEN_2004_recall_chavez_recalled
-		}
-		ai_chance = {
-			base = 1
-			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
-			modifier = { factor = 0 has_stability < 0.3 }
-		}
+		custom_effect_tooltip = VEN_2004_peaceful_recall_tt
+		ai_chance = { base = 0 }
 	}
 }
 
-# US import policy
+# Event: Graduated Tutelage - The Call to Arms (2004 Civil War)
 country_event = {
-	id = venezuela.50
-	title = venezuela.50.t
-	desc = venezuela.50.d
-	picture = GFX_generic_soldiers
-	is_triggered_only = yes
-	fire_only_once = yes
-
-	option = {
-		name = venezuela.50.o1
-		log = "[GetDateText]: [This.GetName]: venezuela.50.o1 executed"
-		set_variable = { VEN.var_us_import_policy = 1 }
-		custom_effect_tooltip = VEN_us_import_policy_loc1
-	}
-
-	option = {
-		name = venezuela.50.o2
-		log = "[GetDateText]: [This.GetName]: venezuela.50.o2 executed"
-		set_variable = { VEN.var_us_import_policy = 2 }
-		custom_effect_tooltip = VEN_us_import_policy_loc2
-	}
-
-	option = {
-		name = venezuela.50.o3
-		log = "[GetDateText]: [This.GetName]: venezuela.50.o3 executed"
-		set_variable = { VEN.var_us_import_policy = 3 }
-		custom_effect_tooltip = VEN_us_import_policy_loc3
-	}
-
-	option = {
-		name = venezuela.50.o4
-		log = "[GetDateText]: [This.GetName]: venezuela.50.o4 executed"
-		set_variable = { VEN.var_us_import_policy = 4 }
-		custom_effect_tooltip = VEN_us_import_policy_loc4
-	}
-}
-
-# Offer to Join the Gran-Colombia Alliance
-country_event = {
-	id = gca.1
-	title = gca.1.t
-	desc = gca.1.d
-	picture = GFX_grancolo
-	is_triggered_only = yes
-
-	# We will join
-	option = {
-		name = gca.1.a
-		log = "[GetDateText]: [This.GetName]: gca.1.a executed"
-		VEN = {
-			country_event = { id = gca.2 days = 1 }
-			if = {
-				limit = {
-					is_faction_leader = yes
-					PREV = { is_in_faction = no }
-				}
-				add_to_faction = PREV
-			}
-		}
-		ai_chance = {
-			base = 5
-			modifier = {
-				factor = 3
-				OR = {
-					check_variable = { influence_array^0 = VEN.id }
-					check_variable = { influence_array^1 = VEN.id }
-					check_variable = { influence_array^2 = VEN.id }
-				}
-			}
-			modifier = {
-				add = 5
-				has_opinion = {
-					target = VEN
-					value > 49
-				}
-			}
-		}
-	}
-
-	# No we wont join
-	option = {
-		name = gca.1.b
-		log = "[GetDateText]: [This.GetName]: gca.1.b executed"
-		VEN = {
-			country_event = { id = gca.3 days = 1 }
-		}
-		ai_chance = {
-			base = 0
-			modifier = {
-				add = 5
-				has_opinion = {
-					target = VEN
-					value < 0
-				}
-			}
-		}
-	}
-}
-
-# [FROM.GetName] Joins the GCA
-country_event = {
-	id = gca.2
-	title = gca.2.t
-	desc = gca.2.d
-	picture = GFX_handshake_black
-	is_triggered_only = yes
-
-	# Great they joined
-	option = {
-		name = gca.2.a
-		log = "[GetDateText]: [This.GetName]: gca.2.a executed"
-		effect_tooltip = { VEN = { add_to_faction = FROM } }
-	}
-}
-
-# [FROM.GetName] Refuses to Join the GCA
-country_event = {
-	id = gca.3
-	title = gca.3.t
-	desc = gca.3.d
-	picture = GFX_handshake_black
-	is_triggered_only = yes
-
-	option = { name = gca.3.a }
-}
-# Curacao Return
-country_event = {
-	id = venezuela.8
-	title = venezuela.8.t
-	desc = venezuela.8.d
-	picture = GFX_venez_carac
-	is_triggered_only = yes
-
-	# Will give the state option
-	option = {
-		name = venezuela.8.a
-		log = "[GetDateText]: [This.GetName]: venezuela.8.a executed"
-		VEN = { country_event = venezuela.9 }
-		ai_chance = {
-			base = 5
-			modifier = {
-				has_opinion = { target = VEN value > 49 }
-				add = 10
-			}
-		}
-		VEN = { add_state_claim = 49 }
-	}
-
-	# Will not give the state option
-	option = {
-		name = venezuela.8.b
-		log = "[GetDateText]: [This.GetName]: venezuela.8.b executed"
-		VEN = { country_event = venezuela.10 }
-		ai_chance = { base = 5 }
-		VEN = { add_state_claim = 49 }
-	}
-}
-
-# Does give you the state
-country_event = {
-	id = venezuela.9
-	title = venezuela.9.t
-	desc = venezuela.9.d
-	picture = GFX_treaty
-	is_triggered_only = yes
-
-	option = {
-		name = venezuela.9.a
-		log = "[GetDateText]: [This.GetName]: venezuela.9.a executed"
-		49 = { transfer_state_to = VEN }
-		ai_chance = { base = 5 }
-	}
-}
-
-# Doesn't give you the state
-country_event = {
-	id = venezuela.10
-	title = venezuela.10.t
-	desc = venezuela.10.d
-	picture = GFX_treaty_rejected
-	is_triggered_only = yes
-
-	option = {
-		name = venezuela.10.a
-		log = "[GetDateText]: [This.GetName]: venezuela.10.a executed"
-		set_temp_variable = { wargoal_on = HOL }
-		set_temp_variable = { wargoal_type = 2 }
-		add_threat_from_wargoal_effect = yes
-		create_wargoal = {
-			type = annex_everything
-			target = HOL
-		}
-		ai_chance = {
-			base = 1
-			modifier = {
-				add = 10
-				has_global_flag = VEN_MILITARY_JUNTA_FOCUS_PATH
-			}
-			modifier = {
-				factor = 0
-				HOL = { has_idea = NATO_member }
-			}
-		}
-		HOL = {
-			add_opinion_modifier = {
-				target = VEN
-				modifier = imminent_danger_to_national_security
-			}
-		}
-	}
-
-	option = {
-		name = venezuela.10.b
-		ai_chance = { base = 5 }
-	}
-}
-
-# Peru becoming a puppet
-country_event = {
-	id = venezuela.11
-	title = venezuela.11.t
-	desc = venezuela.11.d
-	picture = GFX_venez_capt
-	is_triggered_only = yes
-	fire_only_once = yes
-
-	# Accepts becoming a puppet
-	option = {
-		name = venezuela.11.o1
-		log = "[GetDateText]: [This.GetName]: venezuela.11.o1 executed"
-		VEN = { country_event = { id = venezuela.12 days = 1 } }
-		ai_chance = { base = 75 }
-	}
-
-	# Peru Refuses!
-	option = {
-		name = venezuela.11.o2
-		log = "[GetDateText]: [This.GetName]: venezuela.11.o2 executed"
-		VEN = { country_event = { id = venezuela.13 days = 1 } }
-		ai_chance = { base = 25 }
-	}
-}
-
-
-
-# Good Choice
-country_event = {
-	id = venezuela.12
-	title = venezuela.12.t
-	desc = venezuela.12.d
-	picture = GFX_treaty
-	is_triggered_only = yes
-
-	option = {
-		name = venezuela.12.o1
-		log = "[GetDateText]: [This.GetName]: venezuela.12.o1 executed"
-		if = {
-			limit = { PRU = { NOT = { is_subject_of = VEN } } }
-			VEN = { puppet = PRU }
-		}
-		ai_chance = { base = 75 }
-	}
-}
-# That was a mistake
-country_event = {
-	id = venezuela.13
-	title = venezuela.13.t
-	desc = venezuela.13.d
-	picture = GFX_treaty_rejected
-	is_triggered_only = yes
-
-	option = {
-		name = venezuela.13.o1
-		log = "[GetDateText]: [This.GetName]: venezuela.13.o1 executed"
-		if = {
-			limit = { PRU = { NOT = { is_subject_of = VEN } } }
-			VEN = {
-				set_temp_variable = { wargoal_on = PRU }
-				add_threat_from_wargoal_effect = yes
-				create_wargoal = {
-					target = PRU
-					type = puppet_wargoal_focus
-				}
-				add_opinion_modifier = { target = PRU modifier = threat_to_our_independence }
-			}
-		}
-		ai_chance = { base = 25 }
-	}
-}
-
-# Demanding the Canal
-country_event = {
-	id = venezuela.16
-	title = venezuela.16.t
-	desc = venezuela.16.d
-	picture = GFX_venez_canal
-	is_triggered_only = yes
-	fire_only_once = yes
-
-	# Accepts becoming a puppet and offering the canal
-	option = {
-		name = venezuela.16.o1
-		log = "[GetDateText]: [This.GetName]: venezuela.16.o1 executed"
-		VEN = { country_event = { id = venezuela.17 days = 1 } }
-		ai_chance = { base = 50 }
-	}
-
-	# Panama Refuses!
-	option = {
-		name = venezuela.16.o2
-		log = "[GetDateText]: [This.GetName]: venezuela.16.o2 executed"
-		VEN = { country_event = { id = venezuela.18 days = 1 } }
-		ai_chance = { base = 50 }
-	}
-}
-
-# Good Choice
-country_event = {
-	id = venezuela.17
-	title = venezuela.17.t
-	desc = venezuela.17.d
-	picture = GFX_treaty
-	is_triggered_only = yes
-
-	option = {
-		name = venezuela.17.o1
-		log = "[GetDateText]: [This.GetName]: venezuela.17.o1 executed"
-		if = {
-			limit = { PAN = { NOT = { is_subject_of = VEN } } }
-			VEN = { puppet = PAN }
-		}
-		ai_chance = { base = 50 }
-	}
-}
-# That was a mistake
-country_event = {
-	id = venezuela.18
-	title = venezuela.18.t
-	desc = venezuela.18.d
-	picture = GFX_treaty
-	is_triggered_only = yes
-
-	option = {
-		name = venezuela.18.o1
-		log = "[GetDateText]: [This.GetName]: venezuela.18.o1 executed"
-		if = {
-			limit = { PAN = { NOT = { is_subject_of = VEN } } }
-			VEN = {
-				set_temp_variable = { wargoal_on = PAN }
-				add_threat_from_wargoal_effect = yes
-				create_wargoal = {
-					target = PAN
-					type = puppet_wargoal_focus
-				}
-				add_opinion_modifier = { target = PAN modifier = threat_to_our_independence }
-			}
-		}
-		ai_chance = { base = 50 }
-	}
-}
-#
-country_event = {
-	id = venezuela.19
-	title = venezuela.19.t
-	desc = venezuela.19.d
-	picture = GFX_treaty
-	is_triggered_only = yes
-
-	option = {
-		name = venezuela.19.a
-		log = "[GetDateText]: [This.GetName]: venezuela.19.a executed"
-		VEN = {
-			country_event = {
-				id = venezuela.20
-				days = 2
-			}
-		}
-		USA = {
-			diplomatic_relation = {
-				country = VEN
-				relation = guarantee
-				active = yes
-			}
-		}
-		set_temp_variable = { percent_change = 4 }
-		set_temp_variable = { tag_index = USA }
-		set_temp_variable = { influence_target = VEN }
-		change_influence_percentage = yes
-		ai_chance = {
-			base = 5
-			modifier = {
-				has_opinion = { target = VEN value > 30 }
-				add = 20
-			}
-		}
-	}
-
-	option = {
-		name = venezuela.19.b
-		log = "[GetDateText]: [This.GetName]: venezuela.19.b executed"
-		VEN = {
-			country_event = {
-				id = venezuela.21
-				days = 2
-			}
-		}
-		ai_chance = {
-			base = 5
-			modifier = {
-				has_opinion = { target = VEN value < 0 }
-				add = 20
-			}
-		}
-	}
-}
-#
-country_event = {
-	id = venezuela.20
-	title = venezuela.20.t
-	desc = venezuela.20.d
-	picture = GFX_treaty
-	is_triggered_only = yes
-
-	option = {
-		name = venezuela.20.a
-		log = "[GetDateText]: [This.GetName]: venezuela.20.a executed"
-		VEN = {
-			diplomatic_relation = {
-				country = USA
-				relation = guarantee
-				active = yes
-			}
-		}
-		ai_chance = { base = 50 }
-	}
-}
-#
-country_event = {
-	id = venezuela.21
-	title = venezuela.21.t
-	desc = venezuela.21.d
-	picture = GFX_treaty_rejected
-	is_triggered_only = yes
-
-	option = {
-		name = venezuela.21.a
-		ai_chance = { base = 50 }
-	}
-}
-# Venezuela asks us to establish military bases
-country_event = {
-	id = venezuela.22
-	title = venezuela.22.t
-	desc = venezuela.22.d
-	picture = GFX_generic_soldiers
-	is_triggered_only = yes
-
-	option = {
-		name = venezuela.22.a
-		log = "[GetDateText]: [This.GetName]: venezuela.22.a executed"
-		VEN = { give_military_access = USA }
-		USA = { give_military_access = VEN }
-		ai_chance = {
-			base = 5
-			modifier = {
-				has_opinion = { target = VEN value > 30 }
-				add = 20
-			}
-		}
-	}
-
-	#
-	option = {
-		name = venezuela.22.b
-		log = "[GetDateText]: [This.GetName]: venezuela.22.b executed"
-		VEN = {
-			country_event = {
-				id = venezuela.23
-				days = 1
-			}
-		}
-		ai_chance = {
-			base = 5
-			modifier = {
-				has_opinion = { target = VEN value < 0 }
-				add = 20
-			}
-		}
-	}
-}
-
-# United States Refuses Bases
-country_event = {
-	id = venezuela.23
-	title = venezuela.23.t
-	desc = venezuela.23.d
-	picture = GFX_generic_soldiers
-	is_triggered_only = yes
-
-	option = {
-		name = venezuela.23.a
-		ai_chance = { base = 50 }
-	}
-}
-
-# Death of Hugo Chávez
-country_event = {
-	id = venezuela.24
-	title = venezuela.24.t
-	desc = venezuela.24.d
-	is_triggered_only = yes
-
-	trigger = {
-		original_tag = VEN
-		has_country_leader = { name = "Hugo Chávez" ruling_only = yes }
-	}
-
-	# A Hero of the Bolivarian Revolution
-	option = {
-		name = venezuela.24.a
-		log = "[GetDateText]: [This.GetName]: venezuela.24.a executed"
-		create_country_leader = {
-			name = "Nicolás Maduro"
-			picture = "Nicolas_Maduro.dds"
-			ideology = anarchist_communism
-			traits = {
-				emerging_anarchist_communism
-				union_man
-				career_politician
-			}
-		}
-		ai_chance = { base = 1 }
-	}
-}
-
-
-# 2000 Elections
-country_event = {
-	id = venezuela.100
-	title = venezuela.100.t
-	desc = venezuela.100.d
-	picture = GFX_election_day
-	is_triggered_only = yes
-
-	trigger = {
-		original_tag = VEN
-		emerging_anarchist_communism_in_power_or_coalition = yes
-	}
-
-	# So they begin...
-	option = {
-		name = venezuela.100.a
-		log = "[GetDateText]: [This.GetName]: venezuela.100.a executed"
-		country_event = MD4_election_campaign.0
-		hidden_effect = { set_elections_72_months = yes }
-		ai_chance = { base = 50 }
-	}
-}
-
-# 2003 - Signatures Collected
-country_event = {
-	id = venezuela.101
-	title = venezuela.101.t
-	desc = venezuela.101.d
-	picture = GFX_election_day
-	is_triggered_only = yes
-	fire_only_once = yes
-
-	# picture =
-	trigger = {
-		original_tag = VEN
-		emerging_anarchist_communism_in_power_or_coalition = yes
-		has_country_leader = { name = "Hugo Chávez" ruling_only = yes }
-		NOT = { has_country_flag = VEN_2004_recall_referendum_engaged }
-	}
-
-	# Signatures Collected... a crisis is coming
-	option = {
-		name = venezuela.101.a
-		log = "[GetDateText]: [This.GetName]: venezuela.101.a executed"
-		set_temp_variable = { party_index = 2 }
-		set_temp_variable = { party_popularity_increase = 0.03 }
-		set_temp_variable = { temp_outlook_increase = 0.03 }
-		change_relative_party_popularity = yes
-		set_country_flag = VEN_2004_recall_referendum_engaged
-		set_country_flag = { flag = VEN_2004_recall_campaign_active days = 240 value = 1 }
-		country_event = { id = venezuela.1 days = 245 }
-	}
-}
-
-# Trade Deal with China
-country_event = {
-	id = venezuela.200
-	title = venezuela.200.t
-	desc = venezuela.200.d
-	picture = GFX_stock_market
-	is_triggered_only = yes
-
-	option = {
-		name = venezuela.200.a
-		log = "[GetDateText]: [This.GetName]: venezuela.200.a executed"
-		if = { limit = { original_tag = SOV }
-			SOV = {
-				add_opinion_modifier = { target = ROOT modifier = economic_mission }
-				add_ideas = russian_trade_deal
-				set_temp_variable = { int_investment_change = 35 }
-				modify_international_investment_effect = yes
-				set_temp_variable = { treasury_change = -35 }
-				modify_treasury_effect = yes
-			}
-			VEN = {
-				set_temp_variable = { percent_change = 2 }
-				set_temp_variable = { tag_index = SOV.id }
-				change_influence_percentage = yes
-				add_ideas = russian_trade_deal
-				875 = {
-					add_extra_state_shared_building_slots = 2
-					add_building_construction = {
-						type = industrial_complex
-						level = 2
-						instant_build = yes
-					}
-				}
-			}
-			set_temp_variable = { receiver_nation = SOV.id }
-			set_temp_variable = { sender_nation = VEN.id }
-			set_improved_trade_agreement = yes
-		}
-		else_if = { limit = { original_tag = CHI }
-			CHI = {
-				add_ideas = china_trade_deal
-				add_opinion_modifier = {
-					target = ROOT
-					modifier = economic_mission
-				}
-				create_import = {
-					resource = oil
-					amount = 10
-					exporter = VEN
-				}
-			}
-			VEN = {
-				add_ideas = china_trade_deal
-				set_temp_variable = { percent_change = 2 }
-				set_temp_variable = { tag_index = CHI.id }
-				change_influence_percentage = yes
-				create_import = {
-					resource = steel
-					amount = 10
-					exporter = CHI
-				}
-			}
-			set_temp_variable = { receiver_nation = CHI.id }
-			set_temp_variable = { sender_nation = VEN.id }
-			set_improved_trade_agreement = yes
-		}
-		set_country_flag = VEN_accepted_deal
-		VEN = { country_event = venezuela.201 }
-	}
-
-	option = {
-		name = venezuela.200.b
-		log = "[GetDateText]: [This.GetName]: venezuela.200.b executed"
-		set_country_flag = VEN_refused_deal
-		VEN = { country_event = venezuela.201 }
-	}
-}
-
-country_event = {
-	id = venezuela.201
-	title = {
-		trigger = { FROM = { has_country_flag = VEN_accepted_deal } }
-		text = venezuela.201.t1
-	}
-	title = {
-		trigger = { FROM = { has_country_flag = VEN_refused_deal } }
-		text = venezuela.201.t2
+	id = venezuela_crisis.11
+	title = venezuela_crisis.11.t
+	desc = {
+		text = venezuela_crisis.11.d_tier3
+		trigger = { VEN_bop_tier_3_strong_opposition = yes }
 	}
 	desc = {
-		trigger = { FROM = { has_country_flag = VEN_accepted_deal } }
-		text = venezuela.201.d1
+		text = venezuela_crisis.11.d_tier2
+		trigger = { VEN_bop_tier_2_intermediate_opposition = yes }
 	}
 	desc = {
-		trigger = { FROM = { has_country_flag = VEN_refused_deal } }
-		text = venezuela.201.d2
+		text = venezuela_crisis.11.d_tier1
+		trigger = { VEN_bop_tier_1_weak_opposition = yes }
 	}
-	picture = GFX_stock_market
+	desc = venezuela_crisis.11.d_tier2
+	picture = GFX_VEN_event_referendum_2004
+
 	is_triggered_only = yes
-
-	option = {
-		name = venezuela.201.a
-		log = "[GetDateText]: [This.GetName]: venezuela.201.a executed"
-		trigger = { FROM = { has_country_flag = VEN_accepted_deal } }
-		effect_tooltip = {
-			if = { limit = { FROM = { original_tag = SOV } }
-				SOV = {
-					add_opinion_modifier = { target = ROOT modifier = economic_mission }
-					add_ideas = russian_trade_deal
-					set_temp_variable = { int_investment_change = 35 }
-					modify_international_investment_effect = yes
-				}
-				VEN = {
-					set_temp_variable = { percent_change = 2 }
-					set_temp_variable = { tag_index = SOV.id }
-					change_influence_percentage = yes
-					add_ideas = russian_trade_deal
-					875 = {
-						add_extra_state_shared_building_slots = 2
-						add_building_construction = {
-							type = industrial_complex
-							level = 2
-							instant_build = yes
-						}
-					}
-				}
-				set_temp_variable = { receiver_nation = SOV.id }
-				set_temp_variable = { sender_nation = VEN.id }
-				set_improved_trade_agreement = yes
-			}
-			else_if = { limit = { FROM = { original_tag = CHI } }
-				CHI = {
-					add_ideas = china_trade_deal
-					add_opinion_modifier = {
-						target = ROOT
-						modifier = economic_mission
-					}
-					create_import = {
-						resource = oil
-						amount = 10
-						exporter = VEN
-					}
-				}
-				VEN = {
-					add_ideas = china_trade_deal
-					set_temp_variable = { percent_change = 2 }
-					set_temp_variable = { tag_index = CHI.id }
-					change_influence_percentage = yes
-					create_import = {
-						resource = steel
-						amount = 10
-						exporter = CHI
-					}
-				}
-				set_temp_variable = { receiver_nation = CHI.id }
-				set_temp_variable = { sender_nation = VEN.id }
-				set_improved_trade_agreement = yes
-			}
-		}
-		hidden_effect = {
-			FROM = {
-				clr_country_flag = VEN_accepted_deal
-				clr_country_flag = VEN_refused_deal
-			}
-		}
-	}
-
-	option = {
-		name = venezuela.201.b
-		log = "[GetDateText]: [This.GetName]: venezuela.201.b executed"
-		trigger = { FROM = { has_country_flag = VEN_refused_deal } }
-		hidden_effect = {
-			FROM = {
-				clr_country_flag = VEN_accepted_deal
-				clr_country_flag = VEN_refused_deal
-			}
-		}
-	}
-}
-
-# Decree 1787 claims the waters off Essequibo, 26 May 2015. Scheduled in trigger_year_2015_events. ROOT = Venezuela.
-country_event = {
-	id = venezuela.202
-	title = venezuela.202.t
-	desc = venezuela.202.d
-	picture = GFX_generic_oil_field
-	is_triggered_only = yes
-	fire_only_once = yes
 
 	trigger = {
 		original_tag = VEN
-		country_exists = GUY
-		NOT = { has_war_with = GUY }
-		NOT = { is_in_faction_with = GUY }
-		GUY = {
-			owns_state = 1005
-			NOT = { is_subject_of = VEN }
-		}
 	}
 
-	# Issue the decree
+	# Option A: Fight Alone & Preserve Sovereignty
 	option = {
-		name = venezuela.202.a
-		log = "[GetDateText]: [This.GetName]: venezuela.202.a executed"
-		add_political_power = 25
-		reverse_add_opinion_modifier = { target = GUY modifier = border_tensions }
-		hidden_effect = { GUY = { country_event = { id = guyana_essequibo.1 days = 1 } } }
-		ai_chance = {
-			base = 6
-			modifier = { factor = 2.5 VEN_ai_chavista_path = yes }
-			modifier = { factor = 2.5 has_global_flag = VEN_MILITARY_JUNTA_FOCUS_PATH }
-			modifier = {
-				factor = 2
-				VEN_ai_alt_path = no
-				VEN_ai_historical_path = no
-				emerging_anarchist_communism_are_in_power = yes
+		name = venezuela_crisis.11.a
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_crisis.11 (Fight Alone)"
+		trigger = {
+			OR = {
+				VEN_bop_tier_3_strong_opposition = yes
+				VEN_bop_tier_2_intermediate_opposition = yes
+				NOT = { VEN_usa_can_intervene_2004 = yes }
 			}
-			modifier = { factor = 0.3 VEN_ai_pdvsa_path = yes }
-			modifier = { factor = 0.3 has_global_flag = VEN_DEMOCRATIC_OPPOSITION_FOCUS_PATH }
-			modifier = { factor = 0.5 has_war = yes }
 		}
+		VEN_start_2004_civil_war_alone_effect = yes
+		ai_chance = { base = 0 }
 	}
 
-	# Offer talks under the Geneva Agreement
+	# Option B: Request Washington's Intervention (USMC MEUs land via event venezuela_crisis.12 on Day 3)
 	option = {
-		name = venezuela.202.b
-		log = "[GetDateText]: [This.GetName]: venezuela.202.b executed"
-		add_opinion_modifier = { target = GUY modifier = peace_talks }
-		reverse_add_opinion_modifier = { target = GUY modifier = peace_talks }
-		ai_chance = {
-			base = 3
-			modifier = { factor = 3 VEN_ai_pdvsa_path = yes }
-			modifier = { factor = 3 has_global_flag = VEN_DEMOCRATIC_OPPOSITION_FOCUS_PATH }
-			modifier = {
-				factor = 2
-				VEN_ai_alt_path = no
-				VEN_ai_historical_path = no
-				OR = {
-					western_liberals_are_in_power = yes
-					western_social_democrats_are_in_power = yes
-					western_conservatism_are_in_power = yes
-				}
-			}
-			modifier = { factor = 0.5 VEN_ai_chavista_path = yes }
+		name = venezuela_crisis.11.b
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_crisis.11 (Washington Intervention)"
+		trigger = {
+			VEN_usa_can_intervene_2004 = yes
 		}
+		VEN_start_2004_civil_war_usa_effect = yes
+		ai_chance = { base = 100 }
 	}
 }
 
-# The ICJ rules it can hear Guyana's case, 18 December 2020. Scheduled in trigger_year_2020_events. ROOT = Venezuela.
+# Event: Operation Caribbean Shield - USMC MEU Amphibious Landing & Equipment Delivery (Day 3)
 country_event = {
-	id = venezuela.203
-	title = venezuela.203.t
-	desc = venezuela.203.d
-	picture = GFX_court
+	id = venezuela_crisis.12
+	title = venezuela_crisis.12.t
+	desc = {
+		text = venezuela_crisis.12.d_lvl1
+		trigger = { check_variable = { VEN_us_tutelage_level = 1 } }
+	}
+	desc = {
+		text = venezuela_crisis.12.d_lvl2
+		trigger = { check_variable = { VEN_us_tutelage_level = 2 } }
+	}
+	desc = {
+		text = venezuela_crisis.12.d_lvl3
+		trigger = { check_variable = { VEN_us_tutelage_level = 3 } }
+	}
+	desc = venezuela_crisis.12.d_lvl2
+	picture = GFX_VEN_event_usmc_landing
+
 	is_triggered_only = yes
-	fire_only_once = yes
 
 	trigger = {
 		original_tag = VEN
-		country_exists = GUY
-		NOT = { has_war_with = GUY }
-		GUY = {
-			owns_state = 1005
-			has_country_flag = GUY_essequibo_icj_filed
-		}
+		has_civil_war = yes
+		has_country_flag = VEN_flag_2004_usa_backed
 	}
 
-	# Reject the Court's jurisdiction
 	option = {
-		name = venezuela.203.a
-		log = "[GetDateText]: [This.GetName]: venezuela.203.a executed"
-		add_war_support = 0.03
-		reverse_add_opinion_modifier = { target = GUY modifier = small_decrease }
-		ai_chance = {
-			base = 6
-			modifier = { factor = 2.5 VEN_ai_chavista_path = yes }
-			modifier = { factor = 2.5 has_global_flag = VEN_MILITARY_JUNTA_FOCUS_PATH }
-			modifier = {
-				factor = 2
-				VEN_ai_alt_path = no
-				VEN_ai_historical_path = no
-				emerging_anarchist_communism_are_in_power = yes
-			}
-			modifier = { factor = 0.3 VEN_ai_pdvsa_path = yes }
-			modifier = { factor = 0.3 has_global_flag = VEN_DEMOCRATIC_OPPOSITION_FOCUS_PATH }
-		}
-	}
-
-	# Appear and argue our case
-	option = {
-		name = venezuela.203.b
-		log = "[GetDateText]: [This.GetName]: venezuela.203.b executed"
-		add_stability = -0.01
-		reverse_add_opinion_modifier = { target = GUY modifier = small_increase }
-		ai_chance = {
-			base = 3
-			modifier = { factor = 3 VEN_ai_pdvsa_path = yes }
-			modifier = { factor = 3 has_global_flag = VEN_DEMOCRATIC_OPPOSITION_FOCUS_PATH }
-			modifier = {
-				factor = 2
-				VEN_ai_alt_path = no
-				VEN_ai_historical_path = no
-				OR = {
-					western_liberals_are_in_power = yes
-					western_social_democrats_are_in_power = yes
-					western_conservatism_are_in_power = yes
-				}
-			}
-			modifier = { factor = 0.5 VEN_ai_chavista_path = yes }
-			modifier = { factor = 0.25 has_stability < 0.3 }
-		}
+		name = venezuela_crisis.12.a
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_crisis.12 (USMC MEU Landing)"
+		VEN_deliver_usmc_rescue_package_effect = yes
 	}
 }
 
-# The Essequibo referendum, 3 December 2023. Scheduled in trigger_year_2023_events. ROOT = Venezuela.
+# Event: Havana-Moscow Emergency Airlift (Day 3 notification when fighting alone)
 country_event = {
-	id = venezuela.204
-	title = venezuela.204.t
+	id = venezuela_crisis.13
+	title = venezuela_crisis.13.t
 	desc = {
-		text = venezuela.204.d_war
-		trigger = { has_wargoal_against = GUY }
+		text = venezuela_crisis.13.d_tier3
+		trigger = { has_country_flag = VEN_flag_cw_tier_3_alone }
 	}
-	desc = {
-		text = venezuela.204.d
-	}
-	picture = GFX_election_day
+	desc = venezuela_crisis.13.d_tier2
+	picture = GFX_VEN_event_havana_airlift
+
 	is_triggered_only = yes
-	fire_only_once = yes
 
 	trigger = {
 		original_tag = VEN
-		country_exists = GUY
-		NOT = { has_war_with = GUY }
-		NOT = { is_in_faction_with = GUY }
-		GUY = {
-			owns_state = 1005
-			NOT = { is_subject_of = VEN }
-		}
+		has_civil_war = yes
+		has_country_flag = VEN_flag_2004_sovereign_victory_path
 	}
 
-	# Proclaim the Guayana Esequiba state
 	option = {
-		name = venezuela.204.a
-		log = "[GetDateText]: [This.GetName]: venezuela.204.a executed"
-		add_political_power = 25
-		reverse_add_opinion_modifier = { target = GUY modifier = border_tensions }
-		set_country_flag = { flag = VEN_essequibo_state_proclaimed days = 40 value = 1 }
-		hidden_effect = {
-			GUY = { country_event = { id = guyana_essequibo.4 days = 1 } }
-			if = {
-				limit = { country_exists = BRA }
-				BRA = { country_event = { id = brazil.134 days = 2 } }
-			}
-			country_event = { id = venezuela.205 days = 11 }
-		}
-		ai_chance = {
-			base = 6
-			modifier = { factor = 2.5 VEN_ai_chavista_path = yes }
-			modifier = { factor = 2 has_global_flag = VEN_MILITARY_JUNTA_FOCUS_PATH }
-			modifier = {
-				factor = 2
-				VEN_ai_alt_path = no
-				VEN_ai_historical_path = no
-				emerging_anarchist_communism_are_in_power = yes
-			}
-			modifier = { factor = 0.3 VEN_ai_pdvsa_path = yes }
-			modifier = { factor = 0.3 has_global_flag = VEN_DEMOCRATIC_OPPOSITION_FOCUS_PATH }
-			modifier = { factor = 0.5 has_war = yes }
-		}
-	}
-
-	# Take the mandate to the negotiating table
-	option = {
-		name = venezuela.204.b
-		log = "[GetDateText]: [This.GetName]: venezuela.204.b executed"
-		add_opinion_modifier = { target = GUY modifier = peace_talks }
-		reverse_add_opinion_modifier = { target = GUY modifier = peace_talks }
-		hidden_effect = { country_event = { id = venezuela.205 days = 11 } }
-		ai_chance = {
-			base = 3
-			modifier = { factor = 3 VEN_ai_pdvsa_path = yes }
-			modifier = { factor = 3 has_global_flag = VEN_DEMOCRATIC_OPPOSITION_FOCUS_PATH }
-			modifier = {
-				factor = 2
-				VEN_ai_alt_path = no
-				VEN_ai_historical_path = no
-				OR = {
-					western_liberals_are_in_power = yes
-					western_social_democrats_are_in_power = yes
-					western_conservatism_are_in_power = yes
-				}
-			}
-			modifier = { factor = 0.5 VEN_ai_chavista_path = yes }
-		}
-	}
-
-	# Mobilize to take Essequibo by force
-	option = {
-		name = venezuela.204.c
-		log = "[GetDateText]: [This.GetName]: venezuela.204.c executed"
-		add_political_power = 25
-		add_war_support = 0.03
-		reverse_add_opinion_modifier = { target = GUY modifier = threat_to_our_independence }
-		set_country_flag = { flag = VEN_essequibo_state_proclaimed days = 40 value = 1 }
-		if = {
-			limit = { NOT = { has_wargoal_against = GUY } }
-			set_temp_variable = { wargoal_on = GUY }
-			add_threat_from_wargoal_effect = yes
-			create_wargoal = {
-				type = take_state_focus
-				target = GUY
-				generator = { 1005 }
-			}
-		}
-		hidden_effect = {
-			GUY = { country_event = { id = guyana_essequibo.4 days = 1 } }
-			if = {
-				limit = { country_exists = BRA }
-				BRA = { country_event = { id = brazil.134 days = 2 } }
-			}
-			country_event = { id = venezuela.205 days = 11 }
-		}
-		ai_chance = {
-			base = 1
-			modifier = { factor = 4 has_global_flag = VEN_MILITARY_JUNTA_FOCUS_PATH }
-			modifier = { factor = 4 has_global_flag = VEN_WORLD_REVOLUTION_FOCUS_PATH }
-			modifier = {
-				factor = 3
-				VEN_ai_alt_path = no
-				VEN_ai_historical_path = no
-				nationalist_military_junta_are_in_power = yes
-			}
-			modifier = { factor = 0 VEN_ai_historical_path = yes }
-			modifier = { factor = 0 has_war = yes }
-			modifier = { factor = 0 has_war_support < 0.25 }
-		}
+		name = venezuela_crisis.13.a
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_crisis.13 (Cuban-Russian Airlift)"
+		add_war_support = 0.05
 	}
 }
 
-# The Argyle meeting, 14 December 2023. Fired 11 days after venezuela.204. ROOT = Venezuela.
+# Event: Resistance Victory in the 2004 Civil War (4 dynamic post-war debriefs by Tutelage level)
 country_event = {
-	id = venezuela.205
-	title = venezuela.205.t
+	id = venezuela_crisis.20
+	title = venezuela_crisis.20.t
 	desc = {
-		text = venezuela.205.d_proclaimed
-		trigger = { has_country_flag = VEN_essequibo_state_proclaimed }
+		text = venezuela_crisis.20.d_lvl0
+		trigger = { check_variable = { VEN_us_tutelage_level = 0 } }
 	}
 	desc = {
-		text = venezuela.205.d
+		text = venezuela_crisis.20.d_lvl1
+		trigger = { check_variable = { VEN_us_tutelage_level = 1 } }
 	}
-	picture = GFX_peace_plan_signing
+	desc = {
+		text = venezuela_crisis.20.d_lvl2
+		trigger = { check_variable = { VEN_us_tutelage_level = 2 } }
+	}
+	desc = {
+		text = venezuela_crisis.20.d_lvl3
+		trigger = { check_variable = { VEN_us_tutelage_level = 3 } }
+	}
+	desc = venezuela_crisis.20.d_lvl0
+	picture = GFX_VEN_event_soto_altamira
+
 	is_triggered_only = yes
-	fire_only_once = yes
 
 	trigger = {
 		original_tag = VEN
-		country_exists = GUY
-		NOT = { has_war_with = GUY }
-		GUY = { owns_state = 1005 }
 	}
 
-	# Sign the Joint Declaration of Argyle
 	option = {
-		name = venezuela.205.a
-		log = "[GetDateText]: [This.GetName]: venezuela.205.a executed"
-		add_war_support = -0.02
-		add_opinion_modifier = { target = GUY modifier = eased_border_tensions }
-		reverse_add_opinion_modifier = { target = GUY modifier = eased_border_tensions }
-		hidden_effect = { GUY = { country_event = { id = guyana_essequibo.6 days = 1 } } }
-		ai_chance = {
-			base = 8
-			modifier = { factor = 0.3 has_global_flag = VEN_MILITARY_JUNTA_FOCUS_PATH }
-			modifier = { factor = 0.3 has_global_flag = VEN_WORLD_REVOLUTION_FOCUS_PATH }
-			modifier = { factor = 1.5 VEN_ai_historical_path = yes }
-			modifier = { factor = 1.5 has_war = yes }
-			modifier = { factor = 0.5 has_war_support < 0.3 }
-		}
+		name = venezuela_crisis.20.a
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_crisis.20"
+		add_stability = 0.10
+		add_political_power = 100
+		subtract_from_variable = { protest_strength = 20 }
+		clamp_variable = { var = protest_strength min = 0 max = 100 }
+		update_protest_dirty_var = yes
+		custom_effect_tooltip = VEN_2004_transition_ready_tt
+	}
+}
+
+# Event: Chavismo Victory in the 2004 Civil War (Institutional Consolidation vs. Military-Cartel State)
+country_event = {
+	id = venezuela_crisis.21
+	title = venezuela_crisis.21.t
+	desc = venezuela_crisis.21.d
+	picture = GFX_VEN_event_mandate_2000
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = VEN
 	}
 
-	# Walk out and keep the claim alive
+	# Option A: Restore Institutional Bolivarianism (bridge to VEN_bolivarian_2006)
 	option = {
-		name = venezuela.205.b
-		log = "[GetDateText]: [This.GetName]: venezuela.205.b executed"
-		add_war_support = 0.02
-		reverse_add_opinion_modifier = { target = GUY modifier = border_tensions }
-		ai_chance = {
-			base = 1
-			modifier = { factor = 4 has_global_flag = VEN_MILITARY_JUNTA_FOCUS_PATH }
-			modifier = { factor = 4 has_global_flag = VEN_WORLD_REVOLUTION_FOCUS_PATH }
-			modifier = { factor = 0.3 VEN_ai_historical_path = yes }
-		}
+		name = venezuela_crisis.21.a
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_crisis.21 (Institutional Consolidation)"
+		set_country_flag = VEN_flag_chavismo_institutional
+		add_stability = 0.10
+		add_political_power = 100
+		subtract_from_variable = { protest_strength = 15 }
+		clamp_variable = { var = protest_strength min = 0 max = 100 }
+		update_protest_dirty_var = yes
+		custom_effect_tooltip = VEN_2004_chavismo_consolidated_tt
+		ai_chance = { base = 85 }
+	}
+
+	# Option B: Permanent Military State of Exception (seeds VEN_narco_junta / Cartel of the Suns)
+	option = {
+		name = venezuela_crisis.21.b
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_crisis.21 (Military-Cartel Exception)"
+		set_country_flag = VEN_flag_chavismo_militarized
+		increase_centralization = yes
+		add_political_power = 150
+		subtract_from_variable = { protest_strength = 25 }
+		clamp_variable = { var = protest_strength min = 0 max = 100 }
+		update_protest_dirty_var = yes
+		set_temp_variable = { cart_strength_change = 12 }
+		set_temp_variable = { cart_influence_change = 10 }
+		VEN_modify_cartel_effect = yes
+		custom_effect_tooltip = VEN_2004_narco_junta_seeded_tt
+		ai_chance = { base = 15 }
 	}
 }

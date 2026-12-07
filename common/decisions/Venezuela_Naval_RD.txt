@@ -1,0 +1,281 @@
+﻿# ============================================================================
+# FILE:    common/decisions/Venezuela_Naval_RD.txt
+# PURPOSE: Interactive Decisions for Venezuela.
+# GUIDE:   Always guard treasury costs in available = { check_variable = { treasury > X } } and set fire_only_once or days_remove to prevent zombie decisions.
+# ============================================================================
+
+# ==============================================================================
+# NATIONAL NAVAL ENGINEERING & SEA-TRIALS CENTER (VEN_naval_rd_cat)
+# Target: common/decisions/Venezuela_Naval_RD.txt
+# Category Hook (for common/decisions/categories/99_VEN_decision_categories.txt):
+#   VEN_naval_rd_cat = {
+#       icon = GFX_decision_generic_army_support
+#       priority = 86
+#       allowed = { original_tag = VEN }
+#       visible = { has_completed_focus = VEN_4c_dianca_national_shipyards }
+#   }
+#
+# MIO Consortium Nomenclature:
+#   EP- = Estela–Paria Consortium (VEN_estela_naval_mio + VEN_paria_marine_mio)
+#   EO- = Estela–Orion Consortium (VEN_estela_naval_mio + VEN_orion_codai_mio)
+#   EN- = Estela–Navantia/CSSC/US Partner Combat-System Bridge (Optional Shortcut)
+#
+# Progressive Scale:
+#   Level 1: EP-100 Escila (2x 90d, -$2.0B)
+#   Level 2: EO-200 Poseidon (4x 120d, -$3.5B + crisis at 50% + EN- shortcut) & EP-220 Leviatan (AIP Sub, 120d, -$4.0B)
+#   Level 3: EP-500 Kraken (5x 180d, -$5.5B + SMR crisis at 60%) & EO-50X Sirena (USV Swarm, 120d, -$3.0B)
+# Zero on_daily / on_monthly polling. Zero free equipment dumps.
+# ==============================================================================
+
+VEN_naval_rd_cat = {
+
+	# --- LEVEL 1: EP-100 ESCILA FAST MISSILE CORVETTE (2 campaigns x 90d = 100%) ---
+	VEN_naval_test_ep100 = {
+		icon = GFX_decision_generic_army_support
+		allowed = { original_tag = VEN }
+		visible = {
+			check_variable = { VEN_ep100_maturity < 100 }
+			has_completed_focus = VEN_4c_dianca_national_shipyards
+			NOT = { has_country_flag = VEN_flag_ep100_certified }
+		}
+		available = {
+			check_variable = { treasury > 2.2 }
+			num_of_naval_factories > 4
+		}
+		cost = 0
+		days_remove = 90
+		days_re_enable = 5
+		complete_effect = {
+			set_temp_variable = { treasury_change = -2.0 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			add_to_variable = { VEN_ep100_maturity = 50 }
+			navy_experience = 15
+			custom_effect_tooltip = VEN_naval_test_ep100_tt
+			if = {
+				limit = { check_variable = { VEN_ep100_maturity > 99 } }
+				country_event = { id = ven_naval.1 days = 2 }
+			}
+		}
+		ai_will_do = { factor = 25 }
+	}
+
+	# --- LEVEL 2: EO-200 POSEIDON STEALTH GUIDED-MISSILE FRIGATE (4 campaigns x 120d = 100%) ---
+	VEN_naval_test_eo200 = {
+		icon = GFX_decision_generic_army_support
+		allowed = { original_tag = VEN }
+		visible = {
+			check_variable = { VEN_eo200_maturity < 100 }
+			has_completed_focus = VEN_4c_dianca_national_shipyards
+			NOT = { has_country_flag = VEN_flag_eo200_certified }
+		}
+		available = {
+			has_country_flag = VEN_flag_ep100_certified
+			check_variable = { treasury > 4.0 }
+			num_of_naval_factories > 7
+		}
+		cost = 0
+		days_remove = 120
+		days_re_enable = 5
+		complete_effect = {
+			set_temp_variable = { treasury_change = -3.5 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			add_to_variable = { VEN_eo200_maturity = 25 }
+			navy_experience = 20
+			custom_effect_tooltip = VEN_naval_test_eo200_tt
+			if = {
+				limit = {
+					check_variable = { VEN_eo200_maturity > 49 }
+					NOT = { has_country_flag = VEN_flag_eo200_crisis_fired }
+				}
+				set_country_flag = VEN_flag_eo200_crisis_fired
+				country_event = { id = ven_naval.2 days = 3 }
+			}
+			if = {
+				limit = { check_variable = { VEN_eo200_maturity > 99 } }
+				if = { limit = { NOT = { has_country_flag = VEN_flag_naval_eo200_cert_fired } } set_country_flag = VEN_flag_naval_eo200_cert_fired country_event = { id = ven_naval.3 days = 2 } }
+			}
+		}
+		ai_will_do = { factor = 20 }
+	}
+
+	# --- OPTIONAL SHORTCUT: EN- FOREIGN SONAR & COMBAT-SYSTEM LICENSE (+25% EO-200 Maturity, -$3.0B, 60d) ---
+	VEN_naval_eo200_foreign_sonar_shortcut = {
+		icon = GFX_decision_generic_army_support
+		allowed = { original_tag = VEN }
+		fire_only_once = yes
+		visible = {
+			has_completed_focus = VEN_4c_dianca_national_shipyards
+			has_country_flag = VEN_flag_ep100_certified
+			NOT = { has_country_flag = VEN_flag_eo200_certified }
+		}
+		available = {
+			check_variable = { treasury > 3.5 }
+		}
+		cost = 0
+		days_remove = 60
+		complete_effect = {
+			set_temp_variable = { treasury_change = -3.0 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			add_to_variable = { VEN_eo200_maturity = 25 }
+			custom_effect_tooltip = VEN_naval_eo200_shortcut_tt
+			if = {
+				limit = {
+					check_variable = { VEN_eo200_maturity > 49 }
+					NOT = { has_country_flag = VEN_flag_eo200_crisis_fired }
+				}
+				set_country_flag = VEN_flag_eo200_crisis_fired
+				country_event = { id = ven_naval.2 days = 3 }
+			}
+			if = {
+				limit = { check_variable = { VEN_eo200_maturity > 99 } }
+				if = { limit = { NOT = { has_country_flag = VEN_flag_naval_eo200_cert_fired } } set_country_flag = VEN_flag_naval_eo200_cert_fired country_event = { id = ven_naval.3 days = 2 } }
+			}
+		}
+		ai_will_do = { factor = 10 }
+	}
+
+	# --- LEVEL 2 COMPANION: EP-220 LEVIATAN AIP ATTACK SUBMARINE SEA TRIALS (120d, -$4.0B) ---
+	VEN_naval_certify_ep220_leviatan = {
+		icon = GFX_decision_generic_army_support
+		allowed = { original_tag = VEN }
+		fire_only_once = yes
+		visible = {
+			has_completed_focus = VEN_4c_aip_attack_submarines
+		}
+		available = {
+			check_variable = { treasury > 4.5 }
+			num_of_naval_factories > 7
+		}
+		cost = 0
+		days_remove = 120
+		complete_effect = {
+			set_temp_variable = { treasury_change = -4.0 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			set_country_flag = VEN_flag_ep220_certified
+			add_ideas = VEN_ep220_leviatan_aip_idea
+			add_to_variable = { VEN_navy_sub_vis = -0.05 }
+			add_to_variable = { VEN_navy_sub_atk = 0.06 }
+			navy_experience = 25
+			if = { limit = { has_dlc = "Arms Against Tyranny" } mio:VEN_estela_naval_mio = { add_mio_funds = 600 } }
+			custom_effect_tooltip = VEN_naval_certify_ep220_tt
+		}
+		ai_will_do = { factor = 18 }
+	}
+
+	# --- LEVEL 3: EP-500 KRAKEN NUCLEAR ATTACK SUBMARINE (5 campaigns x 180d = 100%) ---
+	VEN_naval_test_ep500 = {
+		icon = GFX_ven_focus_ivic_nuclear
+		allowed = { original_tag = VEN }
+		visible = {
+			check_variable = { VEN_ep500_maturity < 100 }
+			has_completed_focus = VEN_4c_nuclear_ssn_capstone
+			NOT = { has_country_flag = VEN_flag_ep500_certified }
+		}
+		available = {
+			has_country_flag = VEN_flag_eo200_certified
+			has_completed_focus = VEN_4c_nuclear_ssn_capstone
+			check_variable = { treasury > 6.0 }
+			num_of_naval_factories > 10
+		}
+		cost = 0
+		days_remove = 180
+		days_re_enable = 5
+		complete_effect = {
+			set_temp_variable = { treasury_change = -5.5 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			add_to_variable = { VEN_ep500_maturity = 20 }
+			navy_experience = 30
+			custom_effect_tooltip = VEN_naval_test_ep500_tt
+			if = {
+				limit = {
+					check_variable = { VEN_ep500_maturity > 59 }
+					NOT = { has_country_flag = VEN_flag_ep500_crisis_fired }
+				}
+				set_country_flag = VEN_flag_ep500_crisis_fired
+				country_event = { id = ven_naval.4 days = 3 }
+			}
+			if = {
+				limit = { check_variable = { VEN_ep500_maturity > 99 } }
+				country_event = { id = ven_naval.5 days = 2 }
+			}
+		}
+		ai_will_do = { factor = 20 }
+	}
+
+	# --- LEVEL 3 COMPANION: EO-50X SIRENA AUTONOMOUS USV SWARM CERTIFICATION (120d, -$3.0B) ---
+	VEN_naval_certify_eo50x_sirena = {
+		icon = GFX_decision_generic_army_support
+		allowed = { original_tag = VEN }
+		fire_only_once = yes
+		visible = {
+			has_completed_focus = VEN_4c_autonomous_usv_swarms
+		}
+		available = {
+			check_variable = { treasury > 3.5 }
+			num_of_naval_factories > 7
+		}
+		cost = 0
+		days_remove = 120
+		complete_effect = {
+			set_temp_variable = { treasury_change = -3.0 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			set_country_flag = VEN_flag_eo50x_certified
+			add_ideas = VEN_eo50x_sirena_usv_idea
+			add_to_variable = { VEN_navy_spotting = 0.08 }
+			add_to_variable = { VEN_navy_sub_det = 0.08 }
+			navy_experience = 25
+			if = { limit = { has_dlc = "Arms Against Tyranny" } mio:VEN_estela_naval_mio = { add_mio_funds = 500 } }
+			if = { limit = { has_dlc = "Arms Against Tyranny" } mio:VEN_orion_codai_mio = { add_mio_funds = 500 } }
+			custom_effect_tooltip = VEN_naval_certify_eo50x_tt
+		}
+		ai_will_do = { factor = 18 }
+	}
+
+	# --- SHIPYARD EXPORT CONTRACTS (Build Corvettes & OPVs for Caribbean / Latin American Clients) ---
+	VEN_naval_export_contract = {
+		icon = GFX_decision_generic_army_support
+		allowed = { original_tag = VEN }
+		visible = {
+			has_completed_focus = VEN_4c_dianca_national_shipyards
+			OR = {
+				has_country_flag = VEN_flag_ep100_certified
+				has_country_flag = VEN_flag_eo200_certified
+			}
+		}
+		available = {
+			has_war = no
+			num_of_naval_factories > 5
+		}
+		cost = 40
+		days_remove = 180
+		days_re_enable = 180
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_naval_export_contract"
+		}
+		remove_effect = {
+			set_temp_variable = { treasury_change = 4.0 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { NOT = { has_country_flag = VEN_naval_export_stream_active } }
+				set_country_flag = VEN_naval_export_stream_active
+				set_temp_variable = { treasury_change = 2 }
+				modify_treasury_effect = yes
+				ingame_update_setup = yes
+			}
+			custom_effect_tooltip = VEN_naval_export_contract_tt
+		}
+		ai_will_do = { factor = 15 }
+	}
+}

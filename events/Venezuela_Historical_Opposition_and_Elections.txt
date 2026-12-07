@@ -1,0 +1,404 @@
+﻿# ============================================================================
+# FILE:    events/Venezuela_Historical_Opposition_and_Elections.txt
+# PURPOSE: Narrative and Gameplay Events for Venezuela.
+# GUIDE:   Always set is_triggered_only = yes (no MTTH). Ensure every picture = GFX_* exists and every title/desc/option is localized.
+# ============================================================================
+
+add_namespace = ven_politics
+
+# ==============================================================================
+# HISTORICAL BOLIVARIAN PATH: STRONG MADURISMO (2015-2025) & OPERATION ABSOLUTE RESOLVE (2026)
+# ==============================================================================
+
+# 1. December 2015: MUD Wins the National Assembly -> Maduro Neutralizes It & Gains Control
+country_event = {
+	id = ven_politics.1
+	title = ven_politics.1.t
+	desc = ven_politics.1.d
+	picture = GFX_VEN_event_constitutional_convention
+	fire_only_once = yes
+	trigger = {
+		original_tag = VEN
+		date > 2015.12.1
+		has_country_flag = VEN_flag_2004_chavismo_won
+		NOT = { has_country_flag = VEN_flag_chavismo_outlawed }
+		NOT = { has_country_flag = VEN_flag_narco_state_active }
+	}
+	is_triggered_only = yes
+
+	option = {
+		name = ven_politics.1.a # Historical: Convene Parallel Constituent Assembly (ANC) -> Strengthens Madurismo!
+		ai_chance = { base = 95 }
+		add_political_power = 100
+		add_stability = 0.04
+		add_ideas = VEN_madurismo_consolidado_idea
+		set_country_flag = VEN_flag_maduro_anc_hegemony
+	}
+	option = {
+		name = ven_politics.1.b # Rare Alt-History: Accept Parliamentary Cohabitation
+		ai_chance = { base = 5 }
+		add_political_power = -50
+		add_stability = 0.03
+	}
+}
+
+# 2. 2017-2019: Street Protests & Interim Crisis -> Full Security Consolidation for Maduro
+country_event = {
+	id = ven_politics.2
+	title = ven_politics.2.t
+	desc = ven_politics.2.d
+	picture = GFX_VEN_event_apure_border
+	fire_only_once = yes
+	trigger = {
+		original_tag = VEN
+		date > 2019.1.20
+		has_country_flag = VEN_flag_2004_chavismo_won
+		NOT = { has_country_flag = VEN_flag_chavismo_outlawed }
+		NOT = { has_country_flag = VEN_flag_narco_state_active }
+	}
+	is_triggered_only = yes
+
+	option = {
+		name = ven_politics.2.a # Historical: Crush Protests & Outlast the Interim Presidency
+		ai_chance = { base = 95 }
+		add_political_power = 75
+		add_war_support = 0.05
+		add_stability = 0.03
+		set_country_flag = VEN_flag_maduro_survived_2019
+	}
+	option = {
+		name = ven_politics.2.b # Concede Supervised Electoral Reforms
+		ai_chance = { base = 5 }
+		add_political_power = -60
+		add_stability = 0.02
+	}
+}
+
+# 3. January 3, 2026: Operation Absolute Resolve (USA Raid) & The Rodriguez Brothers Transition
+country_event = {
+	id = ven_politics.3
+	title = ven_politics.3.t
+	desc = ven_politics.3.d
+	picture = GFX_VEN_event_maduro_dea
+	fire_only_once = yes
+	trigger = {
+		NOT = { has_country_flag = VEN_flag_absolute_resolve_occurred }
+		NOT = { has_country_flag = VEN_flag_absolute_resolve_repelled }
+		original_tag = VEN
+		date > 2026.1.1
+		has_country_flag = VEN_flag_2004_chavismo_won
+		NOT = { has_country_flag = VEN_flag_chavismo_outlawed }
+		NOT = { has_country_flag = VEN_flag_narco_state_active }
+		country_exists = USA
+	}
+	is_triggered_only = yes
+
+	option = {
+		name = ven_politics.3.a # Historical (Jan 2026): Maduro Captured -> Acting President Delcy Rodriguez & US Energy Transition
+		ai_chance = { base = 80 }
+		set_country_flag = VEN_flag_absolute_resolve_occurred
+		if = {
+			limit = { has_character = VEN_usa_hermanos_rodriguez }
+			promote_character = VEN_usa_hermanos_rodriguez
+		}
+		set_temp_variable = { treasury_change = 7 }
+		modify_treasury_effect = yes
+		add_stability = -0.05
+		USA = {
+			add_opinion_modifier = { target = VEN modifier = large_increase }
+		}
+	}
+	option = {
+		name = ven_politics.3.b # Defy Washington: FANB Repels the Raid, Maduro/Diosdado Dig In
+		ai_chance = { base = 20 }
+		set_country_flag = VEN_flag_absolute_resolve_repelled
+		if = {
+			limit = { has_character = VEN_cartel_de_los_soles }
+			promote_character = VEN_cartel_de_los_soles
+		}
+		add_war_support = 0.12
+		add_political_power = 100
+		USA = {
+			add_opinion_modifier = { target = VEN modifier = large_decrease }
+		}
+	}
+}
+
+# ==============================================================================
+# DETERMINISTIC REAL-LEADER ELECTIONS (4-YEAR TERMS, MAX 2 TERMS = 8 YEARS)
+# ZERO RANDOM GENERIC LEADERS & GENERATIONAL ACCURACY (2006 vs 2022+)
+# ==============================================================================
+
+# 10. Constitutional Republic (2A-1) — Real 4-Year Presidential Elections (2-Term / 8-Year Cap)
+country_event = {
+	id = ven_politics.10
+	title = ven_politics.10.t
+	desc = ven_politics.10.d
+	picture = GFX_VEN_event_constitutional_convention
+	is_triggered_only = yes
+	trigger = {
+		original_tag = VEN
+		has_country_flag = VEN_flag_2004_resistance_won
+		has_government = democratic
+		is_subject = no
+	}
+
+	option = {
+		name = ven_politics.10.a # Enrique Mendoza / Henrique Salas Romer (Early Era Consensus)
+		ai_chance = { base = 30 }
+		if = { limit = { has_character = VEN_enrique_mendoza } promote_character = VEN_enrique_mendoza }
+		add_political_power = 35
+		country_event = { id = ven_politics.10 days = 1460 } # Next 4-year election
+	}
+	option = {
+		name = ven_politics.10.b # Leopoldo Lopez (Civic Reformist)
+		ai_chance = { base = 35 }
+		if = { limit = { has_character = VEN_leopoldo_lopez } promote_character = VEN_leopoldo_lopez }
+		add_stability = 0.03
+		country_event = { id = ven_politics.10 days = 1460 }
+	}
+	option = {
+		name = ven_politics.10.c # Maria Corina Machado (Liberal Republican — never mixed with Bittar/Menoni)
+		ai_chance = { base = 35 }
+		if = { limit = { has_character = VEN_maria_corina_machado } promote_character = { character = VEN_maria_corina_machado ideology = Neutral_Libertarian } }
+		add_political_power = 25
+		add_stability = 0.02
+		country_event = { id = ven_politics.10 days = 1460 }
+	}
+}
+
+# 11A. VENCOM / Atlantic Nationalist (2A-3) — 2006-2021 Founding Command (Real Heavyweights of the Era)
+country_event = {
+	id = ven_politics.11
+	title = ven_politics.11.t
+	desc = ven_politics.11.d
+	picture = GFX_VEN_event_washington_pact
+	fire_only_once = yes
+	trigger = {
+		original_tag = VEN
+		has_completed_focus = VEN_b4_atl_washington_treaty
+	}
+	is_triggered_only = yes
+
+	option = {
+		name = ven_politics.11.a # Rear Adm. Carlos Molina Tamayo (Founding VENCOM Commander)
+		ai_chance = { base = 50 }
+		if = { limit = { has_character = VEN_carlos_molina_tamayo } promote_character = VEN_carlos_molina_tamayo }
+		add_war_support = 0.05
+		add_political_power = 40
+	}
+	option = {
+		name = ven_politics.11.b # Henrique Salas Romer (Conservative Atlantic Statesman)
+		ai_chance = { base = 50 }
+		if = { limit = { has_character = VEN_henrique_salas_romer } promote_character = VEN_henrique_salas_romer }
+		add_stability = 0.05
+		add_political_power = 40
+	}
+}
+
+# 11B. VENCOM / Atlantic Nationalist (2A-3) — 2022+ Generational Relay: Eduardo Bittar vs Eduardo Menoni (Zero MCM!)
+country_event = {
+	id = ven_politics.14
+	title = ven_politics.14.t
+	desc = ven_politics.14.d
+	picture = GFX_VEN_event_washington_pact
+	fire_only_once = yes
+	trigger = {
+		original_tag = VEN
+		date > 2022.1.1
+		has_completed_focus = VEN_b4_atl_washington_treaty
+	}
+	is_triggered_only = yes
+
+	option = {
+		name = ven_politics.14.a # Eduardo Bittar (Rumbo Libertad — Patriotic Order & Atlantic Pact)
+		ai_chance = { base = 55 }
+		if = { limit = { has_character = VEN_eduardo_bittar } promote_character = VEN_eduardo_bittar }
+		add_war_support = 0.05
+		add_political_power = 50
+	}
+	option = {
+		name = ven_politics.14.b # Eduardo Menoni (Libertad Media — Hard-Right Atlantic Vanguard)
+		ai_chance = { base = 45 }
+		if = { limit = { has_character = VEN_eduardo_menoni } promote_character = VEN_eduardo_menoni }
+		add_political_power = 60
+		add_stability = 0.03
+	}
+}
+
+# 12. New National Ideal (2A-4 "Pequena Alemania") — Real Venezuelan Military Heavyweights (NO ORDEN!)
+country_event = {
+	id = ven_politics.12
+	title = ven_politics.12.t
+	desc = ven_politics.12.d
+	picture = GFX_VEN_event_apure_border
+	fire_only_once = yes
+	trigger = {
+		original_tag = VEN
+		has_completed_focus = VEN_b4_ideal_national_rebirth
+	}
+	is_triggered_only = yes
+
+	option = {
+		name = ven_politics.12.a # Gen. Raul Isaias Baduel (Iron Developmentalism & National Sovereignty)
+		ai_chance = { base = 45 }
+		if = { limit = { has_character = VEN_raul_isaias_baduel } promote_character = VEN_raul_isaias_baduel }
+		add_war_support = 0.08
+		add_political_power = 50
+	}
+	option = {
+		name = ven_politics.12.b # Gen. Efrain Vasquez Velasco (High Command Iron State)
+		ai_chance = { base = 30 }
+		if = { limit = { has_character = VEN_efrain_vasquez_velasco } promote_character = VEN_efrain_vasquez_velasco }
+		add_stability = 0.04
+		add_war_support = 0.06
+	}
+	option = {
+		name = ven_politics.12.c # Rear Adm. Carlos Molina Tamayo (Naval-Industrial Directorate)
+		ai_chance = { base = 25 }
+		if = { limit = { has_character = VEN_carlos_molina_tamayo } promote_character = VEN_carlos_molina_tamayo }
+		add_war_support = 0.06
+		navy_experience = 25
+	}
+}
+
+# 13. ANCAP " Afuera!" (2A-6) — Free-Market Shock Leadership (Carmona -> MCM, strictly separated from Bittar/Menoni)
+country_event = {
+	id = ven_politics.13
+	title = ven_politics.13.t
+	desc = ven_politics.13.d
+	picture = GFX_VEN_event_bonanza_2006
+	fire_only_once = yes
+	trigger = {
+		original_tag = VEN
+		has_completed_focus = VEN_b4_ancap_afuera_decree
+	}
+	is_triggered_only = yes
+
+	option = {
+		name = ven_politics.13.a # Maria Corina Machado (Radical Free-Market & Deregulation Mandate)
+		ai_chance = { base = 60 }
+		if = { limit = { has_character = VEN_maria_corina_machado } promote_character = { character = VEN_maria_corina_machado ideology = Neutral_Libertarian } }
+		add_political_power = 50
+	}
+	option = {
+		name = ven_politics.13.b # Diego Arria (Anti-Establishment Classical Liberal)
+		ai_chance = { base = 40 }
+		if = { limit = { has_character = VEN_diego_arria } promote_character = { character = VEN_diego_arria ideology = Neutral_Libertarian } }
+		add_stability = 0.04
+	}
+}
+
+# 4. March 5, 2013: Death of Hugo Chavez & The Rigged April 2013 Election -> Nicolas Maduro (Bridge to Block 5)
+country_event = {
+	id = ven_politics.4
+	title = ven_politics.4.t
+	desc = ven_politics.4.d
+	picture = GFX_VEN_event_bonanza_2006
+	fire_only_once = yes
+	trigger = {
+		original_tag = VEN
+		date > 2013.3.5
+		has_country_flag = VEN_flag_2004_chavismo_won
+		NOT = { has_country_flag = VEN_flag_chavismo_outlawed }
+		NOT = { has_completed_focus = VEN_4_bol_rodriguez_pragmatism }
+		NOT = { has_country_flag = VEN_flag_narco_state_active }
+	}
+	is_triggered_only = yes
+
+	option = {
+		name = ven_politics.4.a # Historical: Rigged April Election Installs Nicolas Maduro (Block 5 Era Begins)
+		ai_chance = { base = 100 }
+		set_country_flag = VEN_flag_chavez_dead_2013
+		set_country_flag = VEN_flag_maduro_era_begun
+		promote_character = VEN_nicolas_maduro
+		add_stability = -0.04
+		add_political_power = 50
+	}
+}
+
+# 20. VEN_CORP (2A-5) Gen 2 (2012+): Corporate Chaebol & Banking Peak — Lorenzo Mendoza vs Juan Carlos Escotet
+country_event = {
+	id = ven_politics.20
+	title = ven_politics.20.t
+	desc = ven_politics.20.d
+	picture = GFX_VEN_event_constitutional_convention
+	fire_only_once = yes
+	trigger = {
+		original_tag = VEN
+		date > 2012.1.1
+		has_completed_focus = VEN_b4_corp_caracas_chaebol
+		NOT = { has_completed_focus = VEN_b4_corp_sovereign_ai_state }
+	}
+	is_triggered_only = yes
+
+	option = {
+		name = ven_politics.20.a # Lorenzo Mendoza (Empresas Polar Industrial Chaebol)
+		ai_chance = { base = 60 }
+		if = { limit = { has_character = VEN_lorenzo_mendoza } promote_character = VEN_lorenzo_mendoza }
+		add_political_power = 40
+	}
+	option = {
+		name = ven_politics.20.b # Juan Carlos Escotet (Banesco / Singapore Financial Dynasty)
+		ai_chance = { base = 40 }
+		if = { limit = { has_character = VEN_juan_carlos_escotet } promote_character = VEN_juan_carlos_escotet }
+		add_to_variable = { int_investments = 15 }
+	}
+}
+
+# 21. VEN_CORP (2A-5) Gen 3 (2020+): Cyber-Oligarchy — Alejandro Betancourt Prepares AVILA-PRIME AI
+country_event = {
+	id = ven_politics.21
+	title = ven_politics.21.t
+	desc = ven_politics.21.d
+	picture = GFX_VEN_event_washington_pact
+	fire_only_once = yes
+	trigger = {
+		original_tag = VEN
+		date > 2020.1.1
+		has_completed_focus = VEN_b4_corp_caracas_chaebol
+		NOT = { has_completed_focus = VEN_b4_corp_sovereign_ai_state }
+	}
+	is_triggered_only = yes
+
+	option = {
+		name = ven_politics.21.a # Alejandro Betancourt Takes the Corporate Boardroom
+		ai_chance = { base = 70 }
+		if = { limit = { has_character = VEN_alejandro_betancourt } promote_character = VEN_alejandro_betancourt }
+		set_temp_variable = { treasury_change = 7 }
+		modify_treasury_effect = yes
+		add_political_power = 35
+	}
+	option = {
+		name = ven_politics.21.b # Retain the Old-Guard Industrial Board
+		ai_chance = { base = 30 }
+		add_stability = 0.04
+	}
+}
+
+# 22. VEN_ANCAP (2A-6) Gen 3 (2024+): Next-Gen Classical Liberal Relay — Pedro Urruchurtu
+country_event = {
+	id = ven_politics.22
+	title = ven_politics.22.t
+	desc = ven_politics.22.d
+	picture = GFX_VEN_event_bonanza_2006
+	fire_only_once = yes
+	trigger = {
+		original_tag = VEN
+		date > 2024.1.1
+		has_completed_focus = VEN_b4_ancap_afuera_decree
+	}
+	is_triggered_only = yes
+
+	option = {
+		name = ven_politics.22.a # Pedro Urruchurtu Leads the Free-Banking Era
+		ai_chance = { base = 60 }
+		if = { limit = { has_character = VEN_pedro_urruchurtu } promote_character = VEN_pedro_urruchurtu }
+		add_political_power = 40
+	}
+	option = {
+		name = ven_politics.22.b # Maria Corina Machado Continues the Mandate
+		ai_chance = { base = 40 }
+		add_stability = 0.03
+	}
+}

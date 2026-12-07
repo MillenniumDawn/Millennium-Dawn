@@ -1,499 +1,1256 @@
-# Author(s): AngriestBird, Aglitternote
-VEN_destroy_farc = {
-	VEN_prepare_army = {
-		cost = 100
+﻿# ============================================================================
+# FILE:    common/decisions/Venezuela.txt
+# PURPOSE: Interactive Decisions for Venezuela.
+# GUIDE:   Always guard treasury costs in available = { check_variable = { treasury > X } } and set fire_only_once or days_remove to prevent zombie decisions.
+# ============================================================================
 
-		fire_only_once = yes
-		days_remove = 60
+# Venezuela Decisions - Block 1: Mathematically Balanced & High-Impact Tactical Operations (2000-2004)
+# Category VEN_phase1_crisis_cat disappears automatically once VEN_flag_2004_referendum_fired is set.
+# Note: HOI4 automatically prepends GFX_decision_ to icon names.
 
-		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision VEN_prepare_army"
-			custom_effect_tooltip = VEN_farc_war_begins
-			set_country_flag = VEN_farc_war
-			set_country_flag = VEN_do_mission1
-			set_country_flag = VEN_do_mission2
-			set_country_flag = VEN_do_mission3
+VEN_phase1_crisis_cat = {
+
+	# === v0.9.25 BALANCED OPPOSITION TOOLS (Push BoP Right & Erode MVR Popularity) ===
+	VEN_dec_sumate_signature_drive = {
+		icon = generic_political_discourse
+		allowed = { original_tag = VEN }
+		visible = {
+			has_power_balance = { id = VEN_crisis_bop }
+			NOT = { has_country_flag = VEN_flag_2004_referendum_resolved }
 		}
+		available = {
+			check_variable = { treasury > 3.0 }
+		}
+		cost = 15
+		days_re_enable = 150
+		complete_effect = {
+			set_temp_variable = { treasury_change = -2.5 }
+			modify_treasury_effect = yes
+			add_power_balance_value = { id = VEN_crisis_bop value = 0.035 }
+			set_temp_variable = { party_index = 5 }
+			set_temp_variable = { target_party_index = 1 }
+			set_temp_variable = { party_popularity_fraction = 0.03 }
+			move_party_popularity = yes
+			add_stability = -0.01
+		}
+		ai_will_do = { factor = 0 }
+	}
+	VEN_dec_private_media_offensive = {
+		icon = generic_political_discourse
+		allowed = { original_tag = VEN }
+		visible = {
+			has_power_balance = { id = VEN_crisis_bop }
+			NOT = { has_country_flag = VEN_flag_2004_referendum_resolved }
+		}
+		available = {
+			check_variable = { treasury > 3.0 }
+		}
+		cost = 15
+		days_re_enable = 150
+		complete_effect = {
+			set_temp_variable = { treasury_change = -2.5 }
+			modify_treasury_effect = yes
+			add_power_balance_value = { id = VEN_crisis_bop value = 0.035 }
+			set_temp_variable = { party_index = 5 }
+			set_temp_variable = { target_party_index = 1 }
+			set_temp_variable = { party_popularity_fraction = 0.03 }
+			move_party_popularity = yes
+		}
+		ai_will_do = { factor = 0 }
+	}
+	VEN_dec_fedecamaras_ctv_lockout = {
+		icon = generic_fundraising
+		allowed = { original_tag = VEN }
+		visible = {
+			has_power_balance = { id = VEN_crisis_bop }
+			NOT = { has_country_flag = VEN_flag_2004_referendum_resolved }
+		}
+		available = {
+			has_completed_focus = VEN_pdvsa_oil_strike_focus
+			check_variable = { treasury > 4.0 }
+		}
+		cost = 20
+		days_re_enable = 165
+		complete_effect = {
+			set_temp_variable = { treasury_change = -3.5 }
+			modify_treasury_effect = yes
+			add_power_balance_value = { id = VEN_crisis_bop value = 0.045 }
+			set_temp_variable = { party_index = 5 }
+			set_temp_variable = { target_party_index = 1 }
+			set_temp_variable = { party_popularity_fraction = 0.04 }
+			move_party_popularity = yes
+		}
+		ai_will_do = { factor = 0 }
+	}
+	VEN_dec_oas_carter_audit_push = {
+		icon = generic_political_discourse
+		allowed = { original_tag = VEN }
+		visible = {
+			has_power_balance = { id = VEN_crisis_bop }
+			NOT = { has_country_flag = VEN_flag_2004_referendum_resolved }
+		}
+		available = {
+			has_completed_focus = VEN_reafirmazo_civic_front_focus
+			check_variable = { treasury > 3.5 }
+		}
+		cost = 20
+		days_re_enable = 165
+		complete_effect = {
+			set_temp_variable = { treasury_change = -3.0 }
+			modify_treasury_effect = yes
+			add_power_balance_value = { id = VEN_crisis_bop value = 0.045 }
+			set_temp_variable = { party_index = 5 }
+			set_temp_variable = { target_party_index = 1 }
+			set_temp_variable = { party_popularity_fraction = 0.04 }
+			move_party_popularity = yes
+		}
+		ai_will_do = { factor = 0 }
+	}
 
+
+	# v0.9.22 Anti-Softlock: Manual 2004 Recall Referendum trigger (guarantees progression even if popups were muted)
+	VEN_dec_convene_2004_referendum = {
+		icon = generic_political_discourse
+		allowed = { original_tag = VEN }
+		visible = {
+			NOT = { has_country_flag = VEN_flag_2004_referendum_resolved }
+			OR = {
+				date > 2004.1.1
+				AND = {
+					date > 2003.1.1
+					OR = {
+						power_balance_value = { id = VEN_crisis_bop value > 0.60 }
+						power_balance_value = { id = VEN_crisis_bop value < -0.60 }
+					}
+				}
+			}
+		}
+		available = {
+			OR = { has_completed_focus = VEN_lista_tascon_focus has_completed_focus = VEN_reafirmazo_civic_front_focus date > 2004.8.15 }
+			NOT = { has_country_flag = VEN_flag_2004_referendum_resolved }
+		}
+		cost = 0
+		fire_only_once = no
+		days_re_enable = 30
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_convene_2004_referendum"
+			clr_country_flag = VEN_flag_2004_referendum_fired
+			if = {
+				limit = { NOT = { has_completed_focus = VEN_recall_referendum_2004 } }
+				unlock_national_focus = VEN_recall_referendum_2004
+			}
+			country_event = { id = venezuela_crisis.10 }
+		}
 		ai_will_do = {
-			base = 10
+			factor = 100
+			modifier = { factor = 0 date < 2004.8.15 }
 		}
 	}
-	VEN_fortify_border = {
-		cost = 100
+
+	# Base Chavismo tactical operation
+
+	# Base Resistance tactical operation
+	VEN_dec_civic_military_pronouncement = {
+		icon = generic_military
+		cost = 40
+		days_re_enable = 90
+
 		visible = {
-			has_country_flag = VEN_farc_war
+			has_completed_focus = VEN_mandate_2000
+			has_power_balance = { id = VEN_crisis_bop }
 		}
-		fire_only_once = yes
-		days_remove = 90
+
+		available = {
+			check_variable = { treasury > 1.5 }
+		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision VEN_fortify_border"
-			set_temp_variable = { treasury_change = -0.6 }
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_civic_military_pronouncement"
+			set_temp_variable = { treasury_change = -1.5 }
 			modify_treasury_effect = yes
-		}
-
-		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision VEN_fortify_border"
-			set_country_flag = VEN_done_mission1
-			clr_country_flag = VEN_do_mission1
-			915 = {
-				add_building_construction = {
-					type = bunker
-					level = 2
-					province = 4892
-					instant_build = yes
-				}
-				add_building_construction = {
-					type = bunker
-					level = 2
-					province = 12143
-					instant_build = yes
-				}
+			add_power_balance_value = {
+				id = VEN_crisis_bop
+				value = 0.04
 			}
-			873 = {
-				add_building_construction = {
-					type = bunker
-					level = 2
-					province = 2052
-					instant_build = yes
-				}
-				add_building_construction = {
-					type = bunker
-					level = 2
-					province = 12227
-					instant_build = yes
-				}
-				add_building_construction = {
-					type = bunker
-					level = 2
-					province = 12772
-					instant_build = yes
-				}
-				add_building_construction = {
-					type = bunker
-					level = 2
-					province = 1944
-					instant_build = yes
-				}
-			}
+			army_experience = 15
+			set_temp_variable = { temp_opinion = 8 }
+			change_the_military_opinion = yes
+			set_temp_variable = { party_index = 5 }
+			set_temp_variable = { target_party_index = 1 }
+			set_temp_variable = { party_popularity_fraction = 0.08 }
+			move_party_popularity = yes
+			add_to_variable = { protest_strength = 8 }
+			clamp_variable = { var = protest_strength min = 0 max = 100 }
+			update_protest_dirty_var = yes
+			add_to_variable = { currency_strength = -0.02 }
+			clamp_currency_strength = yes
+			refresh_currency_inflation_effects = yes
 		}
 
 		ai_will_do = {
-			base = 10
-			modifier = { factor = 0.5 ai_has_high_deficit = yes }
-			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			factor = 0
 		}
 	}
-	VEN_infiltrate_farc_ranks = {
-		cost = 100
-		visible = {
-			has_country_flag = VEN_farc_war
-		}
-		fire_only_once = yes
-		days_remove = 60
 
-		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision VEN_infiltrate_farc_ranks"
-			set_country_flag = VEN_done_mission2
-			clr_country_flag = VEN_do_mission2
+	# Focus-unlocked: PDVSA Social Disbursement (Expensive cash + debt -> huge stability, manpower & BoP swing)
+	VEN_dec_pdvsa_social_disbursement = {
+		icon = oil
+		cost = 35
+		days_re_enable = 90
+
+		visible = {
+			has_completed_focus = VEN_red_pdvsa_focus
+			has_power_balance = { id = VEN_crisis_bop }
+		}
+
+		available = {
+			check_variable = { treasury > 6 }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_pdvsa_social_disbursement"
+			set_temp_variable = { treasury_change = -6 }
+			modify_treasury_effect = yes
+			set_temp_variable = { debt_change = 2 }
+			modify_debt_effect = yes
+			add_power_balance_value = {
+				id = VEN_crisis_bop
+				value = -0.06
+			}
+			add_manpower = 15000
+			add_stability = 0.05
+			subtract_from_variable = { protest_strength = 18 }
+			clamp_variable = { var = protest_strength min = 0 max = 100 }
+			update_protest_dirty_var = yes
+			set_temp_variable = { temp_opinion = 8 }
+			change_labour_unions_opinion = yes
+			set_temp_variable = { temp_opinion = -5 }
+			change_fossil_fuel_industry_opinion = yes
+			add_to_variable = { currency_strength = -0.02 }
+			clamp_currency_strength = yes
+			refresh_currency_inflation_effects = yes
+		}
+
+		ai_will_do = {
+			factor = 10
+		}
+	}
+
+	# Focus-unlocked: Cuban Counter-Intelligence Sweep (Russian rifles + XP + crush protests vs. cartel bleed)
+	VEN_dec_cuban_counterintel_sweep = {
+		icon = infiltrate_state
+		cost = 45
+		days_re_enable = 90
+
+		visible = {
+			has_completed_focus = VEN_purge_fan_cuba_focus
+			has_power_balance = { id = VEN_crisis_bop }
+		}
+
+		available = {
+			country_exists = CUB
+			check_variable = { treasury > 2 }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_cuban_counterintel_sweep"
+			set_temp_variable = { treasury_change = -2 }
+			modify_treasury_effect = yes
+			add_power_balance_value = {
+				id = VEN_crisis_bop
+				value = -0.05
+			}
+			army_experience = 15
+			add_equipment_to_stockpile = {
+				type = infantry_weapons_1
+				amount = 500
+				producer = SOV
+			}
 			set_temp_variable = { percent_change = 4 }
-			set_temp_variable = { influence_target = COL }
+			set_temp_variable = { tag_index = CUB.id }
+			set_temp_variable = { influence_target = ROOT.id }
 			change_influence_percentage = yes
+			set_temp_variable = { temp_opinion = 10 }
+			change_intelligence_community_opinion = yes
+			set_temp_variable = { temp_opinion = -5 }
+			change_the_military_opinion = yes
+			subtract_from_variable = { protest_strength = 15 }
+			clamp_variable = { var = protest_strength min = 0 max = 100 }
+			add_to_variable = { protest_radicalisation = 1 }
+			clamp_variable = { var = protest_radicalisation min = 0 max = 10 }
+			update_protest_dirty_var = yes
+			set_temp_variable = { cart_strength_change = 3 }
+			set_temp_variable = { cart_influence_change = 2 }
+			VEN_modify_cartel_effect = yes
 		}
 
 		ai_will_do = {
-			base = 10
+			factor = 8
 		}
 	}
-	VEN_train_colombian_police = {
-		cost = 100
-		visible = {
-			has_country_flag = VEN_farc_war
-		}
-		fire_only_once = yes
-		days_remove = 60
 
-		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision VEN_train_colombian_police"
-			clr_country_flag = VEN_do_mission3
-			set_country_flag = VEN_done_mission3
-			COL = {
-				increase_policing_budget = yes
+	# Focus-unlocked: Sabotage Oil Export Terminals (Heavy economic warfare + big Resistance BoP surge)
+	VEN_dec_sabotage_oil_exports = {
+		icon = generic_ignite_civil_war
+		cost = 35
+		days_re_enable = 90
+
+		visible = {
+			has_completed_focus = VEN_pdvsa_oil_strike_focus
+			has_power_balance = { id = VEN_crisis_bop }
+		}
+
+		available = {
+			check_variable = { treasury > 6 }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_sabotage_oil_exports"
+			set_temp_variable = { treasury_change = -6 }
+			modify_treasury_effect = yes
+			add_power_balance_value = {
+				id = VEN_crisis_bop
+				value = 0.06
 			}
+			set_temp_variable = { temp_productivity_change = -15 }
+			flat_productivity_change_effect = yes
+			add_to_variable = { currency_strength = -0.04 }
+			clamp_currency_strength = yes
+			refresh_currency_inflation_effects = yes
+			add_to_variable = { protest_strength = 15 }
+			clamp_variable = { var = protest_strength min = 0 max = 100 }
+			update_protest_dirty_var = yes
 		}
 
 		ai_will_do = {
-			base = 10
+			factor = 0
 		}
 	}
-	####
-	VEN_attack_farc = {
-		cost = 100
+
+	# Focus-unlocked: Expand Plaza Altamira Officer Network (Manpower + XP + clandestine US rifles + anti-cartel)
+	VEN_dec_expand_altamira_network = {
+		icon = generic_army_support
+		cost = 45
+		days_re_enable = 90
+
 		visible = {
-			has_country_flag = VEN_done_mission1
-			has_country_flag = VEN_done_mission2
-			has_country_flag = VEN_done_mission3
-			NOT = {
-				OR = {
-					has_country_flag = VEN_do_mission1
-					has_country_flag = VEN_do_mission2
-					has_country_flag = VEN_do_mission3
+			has_completed_focus = VEN_patriotic_conspiracy_focus
+			has_power_balance = { id = VEN_crisis_bop }
+		}
+
+		available = {
+			check_variable = { treasury > 4 }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_expand_altamira_network"
+			set_temp_variable = { treasury_change = -4 }
+			modify_treasury_effect = yes
+			add_power_balance_value = {
+				id = VEN_crisis_bop
+				value = 0.06
+			}
+			add_manpower = 15000
+			army_experience = 25
+			air_experience = 15
+			add_equipment_to_stockpile = {
+				type = infantry_weapons_1
+				amount = 400
+				producer = USA
+			}
+			set_temp_variable = { temp_opinion = 10 }
+			change_the_military_opinion = yes
+			set_temp_variable = { temp_opinion = -5 }
+			change_intelligence_community_opinion = yes
+			set_temp_variable = { cart_strength_change = -5 }
+			set_temp_variable = { cart_influence_change = -4 }
+			VEN_modify_cartel_effect = yes
+		}
+
+		ai_will_do = {
+			factor = 0
+		}
+	}
+
+	# Focus-unlocked: Coordinate Washington Backchannels (Foreign investment + currency + clandestine Humvees)
+	VEN_dec_washington_backchannels = {
+		icon = generic_operation
+		cost = 40
+		days_re_enable = 105
+
+		visible = {
+			has_completed_focus = VEN_altamira_command_focus
+			has_power_balance = { id = VEN_crisis_bop }
+		}
+
+		available = {
+			VEN_usa_can_intervene_2004 = yes
+			check_variable = { treasury > 3 }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_washington_backchannels"
+			set_temp_variable = { treasury_change = -3 }
+			modify_treasury_effect = yes
+			add_power_balance_value = {
+				id = VEN_crisis_bop
+				value = 0.05
+			}
+			if = {
+				limit = { country_exists = USA }
+				USA = {
+					add_opinion_modifier = {
+						target = ROOT
+						modifier = medium_increase
+					}
+				}
+				set_temp_variable = { percent_change = 4 }
+				set_temp_variable = { tag_index = USA.id }
+				set_temp_variable = { influence_target = ROOT.id }
+				change_influence_percentage = yes
+				add_equipment_to_stockpile = {
+					type = util_vehicle_3
+					amount = 30
+					producer = USA
 				}
 			}
-		}
-		fire_only_once = yes
-		days_remove = 180
-
-		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision VEN_attack_farc"
-			swap_ideas = {
-				remove_idea = VEN_FARC_active
-				add_idea = VEN_FARC_weak
-			}
+			set_temp_variable = { int_investment_change = 4 }
+			modify_international_investment_effect = yes
+			set_temp_variable = { temp_opinion = 8 }
+			change_international_bankers_opinion = yes
+			add_to_variable = { currency_strength = 0.05 }
+			clamp_currency_strength = yes
+			refresh_currency_inflation_effects = yes
 		}
 
 		ai_will_do = {
-			base = 10
-		}
-	}
-	VEN_campaign_against_farc = {
-		cost = 100
-		visible = {
-			has_idea = VEN_FARC_weak
-		}
-		fire_only_once = yes
-		days_remove = 90
-
-		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision VEN_campaign_against_farc"
-			swap_ideas = {
-				remove_idea = VEN_FARC_weak
-				add_idea = VEN_FARC_weakened
-			}
-		}
-
-		ai_will_do = {
-			base = 10
-		}
-	}
-	VEN_destroy_farc_influence = {
-		cost = 100
-		visible = {
-			has_idea = VEN_FARC_weakened
-		}
-		fire_only_once = yes
-		days_remove = 180
-
-		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision VEN_destroy_farc_influence"
-			remove_ideas = VEN_FARC_weakened
-		}
-
-		ai_will_do = {
-			base = 10
+			factor = 0
 		}
 	}
 }
 
-VEN_exploit_our_oil_reserves = {
+### BLOCK 2: URBAN SLOT EXPANSION (FIXED COST, SCALABLE FOR FUTURE BLOCKS) ###
 
-	VEN_exploit_eastern_anzoategui_venezuelan_oil_reserves = {
-		icon = GFX_decision_oil
+VEN_urban_development_cat = {
 
-		cost = 50
-		fire_only_once = yes
+	# === v0.9.23 DOMESTIC CAPITAL SINKS (10 Pure-Treasury Home Investments, cost = 0 PP) ===
+	VEN_dec_sink_industrial_corridors = {
+		icon = generic_construction
+		allowed = { original_tag = VEN }
+		visible = { check_variable = { treasury > 25 } }
+		available = {
+			check_variable = { treasury > 35.5 }
+			NOT = { has_active_mission = bankruptcy_incoming_collapse }
+		}
+		cost = 0
+		days_remove = 120
+		days_re_enable = 150
+		complete_effect = {
+			set_temp_variable = { treasury_change = -35.0 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			random_owned_controlled_state = {
+				limit = { OR = { state = 876 state = 875 state = 874 } }
+				add_extra_state_shared_building_slots = 2
+				add_building_construction = { type = industrial_complex level = 2 instant_build = yes }
+				set_temp_variable = { temp_productivity_change = 10 }
+				state_flat_productivity_change_effect = yes
+			}
+		}
+		ai_will_do = { factor = 5 modifier = { factor = 0 check_variable = { treasury < 50 } } }
+	}
+	VEN_dec_sink_financial_office_hubs = {
+		icon = generic_factory
+		allowed = { original_tag = VEN }
+		visible = { check_variable = { treasury > 35 } }
+		available = {
+			check_variable = { treasury > 45.5 }
+			NOT = { has_active_mission = bankruptcy_incoming_collapse }
+		}
+		cost = 0
+		days_remove = 120
+		days_re_enable = 150
+		complete_effect = {
+			set_temp_variable = { treasury_change = -45.0 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			random_owned_controlled_state = {
+				limit = { OR = { state = 875 state = 874 } }
+				add_extra_state_shared_building_slots = 2
+				add_building_construction = { type = offices level = 2 instant_build = yes }
+				set_temp_variable = { temp_productivity_change = 15 }
+				state_flat_productivity_change_effect = yes
+			}
+		}
+		ai_will_do = { factor = 5 modifier = { factor = 0 check_variable = { treasury < 60 } } }
+	}
+	VEN_dec_sink_transvenezuelan_infra = {
+		icon = generic_construction
+		allowed = { original_tag = VEN }
+		visible = { check_variable = { treasury > 22 } }
+		available = {
+			check_variable = { treasury > 30.5 }
+			NOT = { has_idea = VEN_infra_blitz_idea }
+			NOT = { has_active_mission = bankruptcy_incoming_collapse }
+		}
+		cost = 0
 		days_remove = 90
+		days_re_enable = 180
+		complete_effect = {
+			set_temp_variable = { treasury_change = -30.0 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			random_owned_controlled_state = {
+				limit = { free_building_slots = { building = infrastructure size > 0 } }
+				add_building_construction = { type = infrastructure level = 2 instant_build = yes }
+			}
+			add_timed_idea = { idea = VEN_infra_blitz_idea days = 180 }
+		}
+		ai_will_do = { factor = 4 modifier = { factor = 0 check_variable = { treasury < 45 } } }
+	}
+	VEN_dec_sink_guri_grid_overhaul = {
+		icon = generic_construction
+		allowed = { original_tag = VEN }
+		visible = { check_variable = { treasury > 25 } }
+		available = {
+			check_variable = { treasury > 35.5 }
+			NOT = { has_active_mission = bankruptcy_incoming_collapse }
+		}
+		cost = 0
+		days_remove = 120
+		days_re_enable = 180
+		complete_effect = {
+			set_temp_variable = { treasury_change = -35.0 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			random_owned_controlled_state = {
+				limit = { OR = { state = 876 state = 916 state = 874 } }
+				add_extra_state_shared_building_slots = 2
+				add_building_construction = { type = renewable_powerplant level = 2 instant_build = yes }
+			}
+		}
+		ai_will_do = { factor = 4 modifier = { factor = 0 check_variable = { treasury < 50 } } }
+	}
+	VEN_dec_sink_ivic_rd_grants = {
+		icon = generic_research
+		allowed = { original_tag = VEN }
+		visible = { check_variable = { treasury > 30 } }
+		available = {
+			check_variable = { treasury > 40.5 }
+			NOT = { has_idea = VEN_ivic_crash_rd_idea }
+			NOT = { has_active_mission = bankruptcy_incoming_collapse }
+		}
+		cost = 0
+		days_remove = 180
+		days_re_enable = 180
+		complete_effect = {
+			set_temp_variable = { treasury_change = -40.0 }
+			modify_treasury_effect = yes
+			add_timed_idea = { idea = VEN_ivic_crash_rd_idea days = 180 }
+		}
+		remove_effect = {
+			add_tech_bonus = {
+				name = VEN_dec_sink_ivic_rd_grants
+				bonus = 0.50
+				uses = 1
+				category = CAT_computing
+				category = CAT_industry
+			}
+		}
+		ai_will_do = { factor = 4 modifier = { factor = 0 check_variable = { treasury < 55 } } }
+	}
+	VEN_dec_sink_national_automation = {
+		icon = generic_factory
+		allowed = { original_tag = VEN }
+		visible = { check_variable = { treasury > 45 } }
+		available = {
+			check_variable = { treasury > 60.5 }
+			NOT = { has_active_mission = bankruptcy_incoming_collapse }
+		}
+		cost = 0
+		days_remove = 150
+		days_re_enable = 210
+		complete_effect = {
+			set_temp_variable = { treasury_change = -60.0 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			set_temp_variable = { temp_productivity_change = 25 }
+			flat_productivity_change_effect = yes
+		}
+		ai_will_do = { factor = 4 modifier = { factor = 0 check_variable = { treasury < 75 } } }
+	}
+	VEN_dec_sink_human_capital_endowment = {
+		icon = generic_fundraising
+		allowed = { original_tag = VEN }
+		visible = { check_variable = { treasury > 35 } }
+		available = {
+			check_variable = { treasury > 45.5 }
+			NOT = { has_idea = VEN_human_capital_endowment_idea }
+			NOT = { has_active_mission = bankruptcy_incoming_collapse }
+		}
+		cost = 0
+		days_re_enable = 365
+		complete_effect = {
+			set_temp_variable = { treasury_change = -45.0 }
+			modify_treasury_effect = yes
+			add_timed_idea = { idea = VEN_human_capital_endowment_idea days = 365 }
+		}
+		ai_will_do = { factor = 4 modifier = { factor = 0 check_variable = { treasury < 60 } } }
+	}
+	VEN_dec_sink_retire_debt = {
+		icon = generic_fundraising
+		allowed = { original_tag = VEN }
+		visible = { check_variable = { treasury > 40 } check_variable = { debt > 49.5 } }
+		available = {
+			check_variable = { treasury > 50.5 }
+			NOT = { has_active_mission = bankruptcy_incoming_collapse }
+		}
+		cost = 0
+		days_re_enable = 60
+		complete_effect = {
+			set_temp_variable = { treasury_change = -50.0 }
+			modify_treasury_effect = yes
+			set_temp_variable = { debt_change = -50.0 }
+			modify_debt_effect = yes
+			add_stability = 0.015
+		}
+		ai_will_do = { factor = 6 modifier = { factor = 0 check_variable = { treasury < 60 } } }
+	}
+	VEN_dec_sink_domestic_industrial_bonds = {
+		icon = generic_fundraising
+		allowed = { original_tag = VEN }
+		visible = {
+			check_variable = { treasury > 60 }
+			check_variable = { VEN_domestic_bond_tranches < 10 }
+		}
+		available = {
+			check_variable = { treasury > 75.5 }
+			check_variable = { VEN_domestic_bond_tranches < 10 }
+			NOT = { has_active_mission = bankruptcy_incoming_collapse }
+		}
+		cost = 0
+		days_remove = 120
+		days_re_enable = 120
+		complete_effect = {
+			set_temp_variable = { treasury_change = -75.0 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			if = {
+				limit = { NOT = { has_dynamic_modifier = { modifier = VEN_domestic_bonds_modifier } } }
+				set_variable = { VEN_domestic_bond_tranches = 0 }
+				set_variable = { VEN_dom_bond_tax = 0 }
+				set_variable = { VEN_dom_bond_ind = 0 }
+				add_dynamic_modifier = { modifier = VEN_domestic_bonds_modifier }
+			}
+			add_to_variable = { VEN_domestic_bond_tranches = 1 }
+			add_to_variable = { VEN_dom_bond_tax = 0.02 }
+			add_to_variable = { VEN_dom_bond_ind = 0.02 }
+			random_owned_controlled_state = {
+				limit = { OR = { state = 875 state = 876 state = 874 } }
+				add_extra_state_shared_building_slots = 2
+				add_building_construction = { type = industrial_complex level = 1 instant_build = yes }
+				add_building_construction = { type = offices level = 1 instant_build = yes }
+			}
+			set_temp_variable = { int_investment_change = 35.0 }
+			modify_international_investment_effect = yes
+			set_temp_variable = { percent_change = 4 }
+			change_domestic_influence_percentage = yes
+		}
+		ai_will_do = { factor = 5 modifier = { factor = 0 check_variable = { treasury < 90 } } }
+	}
+	VEN_dec_sink_defense_modernization_bond = {
+		icon = generic_army_support
+		allowed = { original_tag = VEN }
+		visible = { check_variable = { treasury > 30 } }
+		available = {
+			check_variable = { treasury > 40.5 }
+			NOT = { has_active_mission = bankruptcy_incoming_collapse }
+		}
+		cost = 0
+		days_remove = 120
+		days_re_enable = 180
+		complete_effect = {
+			set_temp_variable = { treasury_change = -40.0 }
+			modify_treasury_effect = yes
+		}
+		remove_effect = {
+			random_owned_controlled_state = {
+				limit = { is_coastal = yes }
+				add_extra_state_shared_building_slots = 2
+				add_building_construction = { type = arms_factory level = 1 instant_build = yes }
+				add_building_construction = { type = dockyard level = 1 instant_build = yes }
+			}
+			army_experience = 15
+			air_experience = 10
+			navy_experience = 10
+		}
+		ai_will_do = { factor = 4 modifier = { factor = 0 check_variable = { treasury < 55 } } }
+	}
+
+
+	VEN_dec_expand_slots_caracas = {
+		icon = generic_construction
+		cost = 0
+		days_re_enable = 90
 
 		available = {
-			916 = { is_owned_and_controlled_by = ROOT }
+			check_variable = { treasury > 8 }
+			875 = { is_owned_and_controlled_by = ROOT }
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision VEN_exploit_eastern_anzoategui_venezuelan_oil_reserves"
-			set_temp_variable = { treasury_change = -7.5 }
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_expand_slots_caracas"
+			set_temp_variable = { treasury_change = -8 }
 			modify_treasury_effect = yes
-		}
-
-		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision VEN_exploit_eastern_anzoategui_venezuelan_oil_reserves"
-			add_resource = {
-				type = oil
-				amount = 8
-				state = 916
+			875 = {
+				add_extra_state_shared_building_slots = 2
 			}
 		}
 
 		ai_will_do = {
-			base = 1
-			modifier = {
-				add = 10
-				has_tech = excavation2
-			}
-			modifier = {
-				factor = 5
-				check_variable = { interest_rate < 10 }
-			}
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
+			factor = 5
 		}
 	}
 
-	VEN_exploit_eastern_bolivar_venezuelan_oil_reserves = {
-		icon = GFX_decision_oil
-
-		cost = 50
-		fire_only_once = yes
-		days_remove = 90
+	VEN_dec_expand_slots_maracaibo = {
+		icon = generic_construction
+		cost = 0
+		days_re_enable = 90
 
 		available = {
+			check_variable = { treasury > 8 }
+			874 = { is_owned_and_controlled_by = ROOT }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_expand_slots_maracaibo"
+			set_temp_variable = { treasury_change = -8 }
+			modify_treasury_effect = yes
+			874 = {
+				add_extra_state_shared_building_slots = 2
+			}
+		}
+
+		ai_will_do = {
+			factor = 3
+		}
+	}
+
+	VEN_dec_expand_slots_guayana = {
+		icon = generic_construction
+		cost = 0
+		days_re_enable = 90
+
+		available = {
+			check_variable = { treasury > 8 }
 			876 = { is_owned_and_controlled_by = ROOT }
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision VEN_exploit_eastern_bolivar_venezuelan_oil_reserves"
-			set_temp_variable = { treasury_change = -7.5 }
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_expand_slots_guayana"
+			set_temp_variable = { treasury_change = -8 }
 			modify_treasury_effect = yes
-		}
-
-		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision VEN_exploit_eastern_bolivar_venezuelan_oil_reserves"
-			add_resource = {
-				type = oil
-				amount = 8
-				state = 876
+			876 = {
+				add_extra_state_shared_building_slots = 2
 			}
 		}
 
 		ai_will_do = {
-			base = 1
-			modifier = {
-				add = 10
-				has_tech = excavation2
+			factor = 3
+		}
+	}
+
+	VEN_dec_expand_slots_anzoategui = {
+		icon = generic_construction
+		cost = 0
+		days_re_enable = 90
+
+		available = {
+			check_variable = { treasury > 8 }
+			916 = { is_owned_and_controlled_by = ROOT }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_expand_slots_anzoategui"
+			set_temp_variable = { treasury_change = -8 }
+			modify_treasury_effect = yes
+			916 = {
+				add_extra_state_shared_building_slots = 2
 			}
-			modifier = {
-				factor = 5
-				check_variable = { interest_rate < 10 }
+		}
+
+		ai_will_do = {
+			factor = 2
+		}
+	}
+
+	VEN_dec_expand_slots_llanos = {
+		icon = generic_construction
+		cost = 0
+		days_re_enable = 90
+
+		available = {
+			check_variable = { treasury > 8 }
+			915 = { is_owned_and_controlled_by = ROOT }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_expand_slots_llanos"
+			set_temp_variable = { treasury_change = -8 }
+			modify_treasury_effect = yes
+			915 = {
+				add_extra_state_shared_building_slots = 2
 			}
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
+		}
+
+		ai_will_do = {
+			factor = 2
 		}
 	}
 }
 
-VEN_hydroelectric_decision_category = {
+### BLOCK 2A: BIG BROTHER USA ROYALTIES, FOREIGN INVESTMENT & FMS PURCHASES ###
 
-	VEN_construct_the_tocoma_hydro_power_plant = {
-		icon = GFX_decision_generic_construction
-
-		custom_cost_trigger = {
-			check_variable = { treasury > 1.49 }
+VEN_usa_partnership_cat = {
+	# 90-day self-renewing Oil Royalties mission (14B-42B random payout + int_investments, zero harm to USA treasury)
+	VEN_mission_usa_oil_royalties = {
+		icon = oil
+		allowed = { original_tag = VEN }
+		available = { always = no }
+		activation = {
+			has_country_flag = VEN_flag_usa_royalties_active
+			country_exists = USA
+			NOT = { has_war_with = USA }
+			check_variable = { VEN_us_tutelage_level > 0 }
 		}
-		custom_cost_text = cost_1_5
-
-		days_remove = 730
-		fire_only_once = yes
-
-		highlight_states = {
-			highlight_states_trigger = {
-				state = 876
+		cancel_trigger = {
+			OR = {
+				NOT = { country_exists = USA }
+				has_war_with = USA
+				NOT = { check_variable = { VEN_us_tutelage_level > 0 } }
 			}
 		}
+		is_good = yes
+		days_mission_timeout = 90
 
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision VEN_construct_the_tocoma_hydro_power_plant"
-			set_temp_variable = { treasury_change = -1.5 }
-			modify_treasury_effect = yes
-		}
-
-		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision VEN_construct_the_tocoma_hydro_power_plant"
-			876 = {
-				set_temp_variable = { electric_addition = 1.415 }
-				set_temp_variable = { storage_addition = 3.6 }
-				add_hydroelectric_energy_production_effect = yes
+		timeout_effect = {
+			log = "[GetDateText]: [Root.GetName]: Mission VEN_mission_usa_oil_royalties"
+			VEN_usa_royalty_payout_effect = yes
+			if = {
+				limit = {
+					country_exists = USA
+					NOT = { has_war_with = USA }
+					check_variable = { VEN_us_tutelage_level > 0 }
+				}
+				activate_mission = VEN_mission_usa_oil_royalties
 			}
-		}
-
-		ai_will_do = {
-			base = 15
-			modifier = {
-				factor = 5
-				has_an_energy_deficit = yes
-			}
-			modifier = {
-				factor = 0
-				check_variable = { interest_rate > 8 }
-			}
-			modifier = { factor = 0.5 ai_has_high_deficit = yes }
-			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
 		}
 	}
 
-	VEN_construct_caruachi_hydro_power_plant = {
-		icon = GFX_decision_generic_construction
+	# Real 3-step MD Foreign Investment: USA invests treasury to build offices/infra in Venezuela
+	VEN_dec_usa_direct_investment = {
+		icon = generic_construction
+		cost = 0
+		days_re_enable = 180
 
-		custom_cost_trigger = {
-			check_variable = { treasury > 2.49 }
+		visible = {
+			has_completed_focus = VEN_2a_washington_royalties
 		}
-		custom_cost_text = cost_2_5
 
-		days_remove = 730
-		fire_only_once = yes
-
-		highlight_states = {
-			highlight_states_trigger = {
-				state = 876
+		available = {
+			check_variable = { treasury > 12.5 }
+			country_exists = USA
+			NOT = { has_war_with = USA }
+			875 = {
+				is_owned_and_controlled_by = ROOT
+				free_building_slots = {
+					building = offices
+					size > 0
+					include_locked = yes
+				}
 			}
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision VEN_construct_caruachi_hydro_power_plant"
-			set_temp_variable = { treasury_change = -2.5 }
-			modify_treasury_effect = yes
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_usa_direct_investment"
+			USA = {
+				set_temp_variable = { treasury_change = -12 }
+				modify_treasury_effect = yes
+			}
+			875 = {
+				if = {
+					limit = {
+						is_owned_and_controlled_by = ROOT
+					}
+					add_extra_state_shared_building_slots = 1
+					add_building_construction = {
+						type = offices
+						level = 1
+						instant_build = yes
+					}
+				}
+			}
+			set_temp_variable = { percent_change = 3 }
+			set_temp_variable = { tag_index = USA.id }
+			set_temp_variable = { influence_target = ROOT.id }
+			change_influence_percentage = yes
 		}
 
-		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision VEN_construct_caruachi_hydro_power_plant"
-			876 = {
-				set_temp_variable = { electric_addition = 1.415 }
-				set_temp_variable = { storage_addition = 3.6 }
-				add_hydroelectric_energy_production_effect = yes
+		ai_will_do = {
+			factor = 6
+			modifier = { factor = 0 check_variable = { treasury < 12 } }
+		}
+	}
+
+	# FMS Purchase: M2 Bradley & M1114 Humvees
+	VEN_dec_fms_buy_bradleys = {
+		icon = generic_tank
+		cost = 0
+		days_re_enable = 150
+
+		visible = {
+			has_completed_focus = VEN_2a_us_fms_tech_share
+			has_country_flag = VEN_flag_usa_big_brother_pact
+		}
+
+		available = {
+			country_exists = USA
+			NOT = { has_war_with = USA }
+			check_variable = { treasury > 10 }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_fms_buy_bradleys"
+			set_temp_variable = { treasury_change = -10 }
+			modify_treasury_effect = yes
+			add_equipment_to_stockpile = {
+				type = util_vehicle_4
+				amount = 100
+				producer = USA
+			}
+			add_equipment_to_stockpile = {
+				type = Heavy_Anti_tank_2
+				amount = 60
+				producer = USA
+			}
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				add_equipment_to_stockpile = {
+					type = medium_tank_flame_chassis_2
+					amount = 45
+					producer = USA
+				}
+			}
+			else = {
+				add_equipment_to_stockpile = {
+					type = IFV_3
+					amount = 45
+					producer = USA
+				}
 			}
 		}
 
 		ai_will_do = {
-			base = 15
-			modifier = {
-				factor = 5
-				has_an_energy_deficit = yes
+			factor = 4
+		}
+	}
+
+	# FMS Purchase: F-16C Block 50/52 Squadron
+	VEN_dec_fms_buy_f16 = {
+		icon = generic_air
+		cost = 0
+		days_re_enable = 180
+
+		visible = {
+			has_completed_focus = VEN_2a_us_fms_tech_share
+			has_country_flag = VEN_flag_usa_big_brother_pact
+		}
+
+		available = {
+			country_exists = USA
+			NOT = { has_war_with = USA }
+			check_variable = { treasury > 14 }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_fms_buy_f16"
+			set_temp_variable = { treasury_change = -14 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { has_dlc = "By Blood Alone" }
+				add_equipment_to_stockpile = {
+					type = small_plane_strike_airframe_2
+					variant_name = "F-16C Blk 50/52"
+					amount = 12
+					producer = USA
+				}
 			}
-			modifier = {
-				factor = 0
-				check_variable = { interest_rate > 8 }
+			else = {
+				add_equipment_to_stockpile = {
+					type = MR_Fighter2
+					amount = 12
+					producer = USA
+				}
 			}
-			modifier = { factor = 0.5 ai_has_high_deficit = yes }
-			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		ai_will_do = {
+			factor = 4
 		}
 	}
 }
 
-VEN_ai_path_category = {
-	VEN_rally_the_opposition = {
+### BLOCK 2B: BOLIVARIAN PETRO-BONANZA ("ENDLESS MONEY" + HIDDEN FISCAL OVERHANG + PETROCARIBE) ###
 
-		icon = generic_decision
+VEN_bonanza_cat = {
+	# 90-day self-renewing Petro-Bonanza windfall (26B-38B random payout + hidden fiscal overhang)
+	VEN_mission_bolivarian_bonanza = {
+		icon = oil
+		allowed = { original_tag = VEN }
+		available = { always = no }
+		activation = {
+			has_completed_focus = VEN_2b_bolivarian_bonanza
+			has_government = communism
+			date < 2013.1.1
+		}
+		cancel_trigger = {
+			OR = {
+				NOT = { has_government = communism }
+				date > 2013.1.1
+			}
+		}
+		is_good = yes
+		days_mission_timeout = 90
 
+		timeout_effect = {
+			log = "[GetDateText]: [Root.GetName]: Mission VEN_mission_bolivarian_bonanza"
+			VEN_bonanza_payout_effect = yes
+			if = {
+				limit = {
+					has_government = communism
+					date < 2013.1.1
+				}
+				activate_mission = VEN_mission_bolivarian_bonanza
+			}
+		}
+	}
+
+	# FONDEN Endless Spending Spree (Huge immediate dopamine, quietly loads the 2013 fiscal bomb)
+	VEN_dec_fonden_spending_spree = {
+		icon = generic_industry
 		cost = 25
-
-		days_re_enable = 45
+		days_re_enable = 120
 
 		visible = {
-			NOT = { has_completed_focus = VEN_pdvsa_takeover }
-			OR = {
-				has_global_flag = VEN_DEMOCRATIC_OPPOSITION_FOCUS_PATH
-				VEN_ai_pdvsa_path = yes
-			}
+			has_completed_focus = VEN_2b_fonden_endless_spending
 		}
 
 		available = {
-			check_variable = { party_pop_array^2 < 0.55 }
+			check_variable = { treasury > 20 }
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision VEN_rally_the_opposition"
-			set_temp_variable = { party_index = 2 }
-			set_temp_variable = { party_popularity_increase = 0.03 }
-			set_temp_variable = { temp_outlook_increase = 0.03 }
-			change_relative_party_popularity = yes
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_fonden_spending_spree"
+			set_temp_variable = { treasury_change = -20 }
+			modify_treasury_effect = yes
+			add_stability = 0.06
+			add_political_power = 75
+			subtract_from_variable = { protest_strength = 20 }
+			clamp_variable = { var = protest_strength min = 0 max = 100 }
+			update_protest_dirty_var = yes
+			set_temp_variable = { debt_change = 6 }
+			modify_debt_effect = yes
+			add_to_variable = { currency_strength = -0.03 }
+			clamp_currency_strength = yes
+			refresh_currency_inflation_effects = yes
+			add_to_variable = { VEN_fiscal_overhang = 12 }
+			VEN_update_bonanza_overhang_effect = yes
 		}
 
-		ai_will_do = { base = 100 }
+		ai_will_do = {
+			factor = 8
+		}
 	}
 
-	VEN_opposition_takes_the_country = {
+	# Petrocaribe: Buy Regional Influence & Trade Agreements with Oil Money
+	VEN_dec_petrocaribe_influence_drive = {
+		icon = oil
+		cost = 30
+		days_re_enable = 120
 
-		icon = generic_decision
+		visible = {
+			has_completed_focus = VEN_2b_petrocaribe_hegemony
+		}
 
-		cost = 150
+		available = {
+			check_variable = { treasury > 14 }
+		}
 
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_petrocaribe_influence_drive"
+			set_temp_variable = { treasury_change = -14 }
+			modify_treasury_effect = yes
+			set_temp_variable = { int_investment_change = 4 }
+			modify_international_investment_effect = yes
+			if = {
+				limit = { country_exists = CUB }
+				set_temp_variable = { percent_change = 6 }
+				set_temp_variable = { tag_index = ROOT.id }
+				set_temp_variable = { influence_target = CUB.id }
+				change_influence_percentage = yes
+			}
+			if = {
+				limit = { country_exists = BOL }
+				set_temp_variable = { percent_change = 6 }
+				set_temp_variable = { tag_index = ROOT.id }
+				set_temp_variable = { influence_target = BOL.id }
+				change_influence_percentage = yes
+			}
+			if = {
+				limit = { country_exists = NIC }
+				set_temp_variable = { percent_change = 6 }
+				set_temp_variable = { tag_index = ROOT.id }
+				set_temp_variable = { influence_target = NIC.id }
+				change_influence_percentage = yes
+			}
+			add_to_variable = { VEN_fiscal_overhang = 8 }
+			VEN_update_bonanza_overhang_effect = yes
+		}
+
+		ai_will_do = {
+			factor = 6
+		}
+	}
+
+	# Real 3-step MD Foreign Investment: China invests in Orinoco-Llanos infrastructure
+	VEN_dec_chinese_orinoco_investment = {
+		icon = generic_construction
+		cost = 0
 		days_re_enable = 180
 
 		visible = {
-			NOT = { has_completed_focus = VEN_pdvsa_takeover }
-			OR = {
-				has_global_flag = VEN_DEMOCRATIC_OPPOSITION_FOCUS_PATH
-				VEN_ai_pdvsa_path = yes
+			has_completed_focus = VEN_2b_orinoco_nationalizations
+		}
+
+		available = {
+			check_variable = { treasury > 10.5 }
+			country_exists = CHI
+			NOT = { has_war_with = CHI }
+			876 = {
+				is_owned_and_controlled_by = ROOT
+				free_building_slots = {
+					building = infrastructure
+					size > 0
+				}
 			}
 		}
 
-		available = {
-			has_completed_focus = VEN_our_president
-			western_liberals_are_in_power = no
-			check_variable = { party_pop_array^2 > 0.5 }
-		}
-
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision VEN_opposition_takes_the_country"
-			set_temp_variable = { rul_party_temp = 2 }
-			set_temp_variable = { disable_elections = 0 }
-			change_ruling_party_effect = yes
+			log = "[GetDateText]: [Root.GetName]: Decision VEN_dec_chinese_orinoco_investment"
+			CHI = {
+				set_temp_variable = { treasury_change = -10 }
+				modify_treasury_effect = yes
+			}
+			876 = {
+				if = {
+					limit = {
+						is_owned_and_controlled_by = ROOT
+						free_building_slots = {
+							building = infrastructure
+							size > 0
+						}
+					}
+					add_building_construction = {
+						type = infrastructure
+						level = 1
+						instant_build = yes
+					}
+				}
+			}
+			set_temp_variable = { percent_change = 4 }
+			set_temp_variable = { tag_index = CHI.id }
+			set_temp_variable = { influence_target = ROOT.id }
+			change_influence_percentage = yes
+			add_to_variable = { VEN_fiscal_overhang = 6 }
+			VEN_update_bonanza_overhang_effect = yes
 		}
 
-		ai_will_do = { base = 100 }
+		ai_will_do = {
+			factor = 5
+			modifier = { factor = 0 check_variable = { treasury < 10 } }
+		}
 	}
+}
 
-	VEN_rally_the_officers = {
-
-		icon = generic_decision
-
-		cost = 25
-
-		days_re_enable = 45
-
-		visible = { has_global_flag = VEN_MILITARY_JUNTA_FOCUS_PATH }
-
-		available = {
-			check_variable = { party_pop_array^22 < 0.55 }
-		}
-
+# === v1.0.1 VENEZUELAN DOMESTIC POLITICAL DECISIONS (Native political_actions category) ===
+VEN_domestic_politics_cat = {
+	VEN_dec_pol_cne_electoral_audit = {
+		icon = generic_political_discourse
+		allowed = { original_tag = VEN }
+		visible = { original_tag = VEN }
+		available = { check_variable = { treasury > 2.5 } }
+		cost = 50
+		days_re_enable = 365
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision VEN_rally_the_officers"
-			set_temp_variable = { party_index = 22 }
-			set_temp_variable = { party_popularity_increase = 0.03 }
-			set_temp_variable = { temp_outlook_increase = 0.03 }
-			change_relative_party_popularity = yes
+			set_temp_variable = { treasury_change = -2.0 }
+			modify_treasury_effect = yes
+			add_stability = 0.04
+			add_political_power = 25
 		}
-
-		ai_will_do = { base = 100 }
+		ai_will_do = { factor = 2 }
 	}
-
-	VEN_officers_take_the_country = {
-
-		icon = generic_decision
-
-		cost = 150
-
-		days_re_enable = 180
-
-		visible = { has_global_flag = VEN_MILITARY_JUNTA_FOCUS_PATH }
-
-		available = {
-			has_completed_focus = VEN_our_president
-			nationalist_military_junta_are_in_power = no
-			check_variable = { party_pop_array^22 > 0.5 }
-		}
-
+	VEN_dec_pol_federal_governors_council = {
+		icon = generic_political_discourse
+		allowed = { original_tag = VEN }
+		visible = { original_tag = VEN }
+		available = { check_variable = { treasury > 4.0 } }
+		cost = 40
+		days_re_enable = 270
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision VEN_officers_take_the_country"
-			set_temp_variable = { rul_party_temp = 22 }
-			set_temp_variable = { disable_elections = 1 }
-			change_ruling_party_effect = yes
+			set_temp_variable = { treasury_change = -3.5 }
+			modify_treasury_effect = yes
+			add_stability = 0.03
+			add_to_variable = { protest_strength = -10 }
+			clamp_variable = { var = protest_strength min = 0 max = 100 }
+			update_protest_dirty_var = yes
 		}
-
-		ai_will_do = { base = 100 }
+		ai_will_do = { factor = 2 }
+	}
+	VEN_dec_pol_pdvsa_fuel_subsidy_review = {
+		icon = generic_fundraising
+		allowed = { original_tag = VEN }
+		visible = { original_tag = VEN }
+		available = { has_stability > 0.35 }
+		cost = 60
+		days_re_enable = 365
+		complete_effect = {
+			set_temp_variable = { treasury_change = 12.0 }
+			modify_treasury_effect = yes
+			add_stability = -0.05
+		}
+		ai_will_do = { factor = 1 modifier = { factor = 5 check_variable = { treasury < 5 } } }
+	}
+	VEN_dec_pol_comptroller_anticorruption_purge = {
+		icon = generic_police_action
+		allowed = { original_tag = VEN }
+		visible = { original_tag = VEN }
+		available = { check_variable = { treasury > 3.5 } }
+		cost = 55
+		days_re_enable = 365
+		complete_effect = {
+			set_temp_variable = { treasury_change = -3.0 }
+			modify_treasury_effect = yes
+			set_temp_variable = { cart_strength_change = -6 }
+			set_temp_variable = { cart_influence_change = -5 }
+			VEN_modify_cartel_effect = yes
+			add_stability = 0.02
+		}
+		ai_will_do = { factor = 2 }
 	}
 }

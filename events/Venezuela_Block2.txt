@@ -1,0 +1,259 @@
+﻿# ============================================================================
+# FILE:    events/Venezuela_Block2.txt
+# PURPOSE: Narrative and Gameplay Events for Venezuela.
+# GUIDE:   Always set is_triggered_only = yes (no MTTH). Ensure every picture = GFX_* exists and every title/desc/option is localized.
+# ============================================================================
+
+# Venezuela Events - Block 2: Post-2004 Opposition Tutelage (2A) & Bolivarian Bonanza (2B)
+
+add_namespace = venezuela_block2
+
+# Event 2A.1: Level 0 Sovereign Choice - Voluntary Strategic Pact with Washington vs. 100% Sovereign Path
+country_event = {
+	id = venezuela_block2.1
+	title = venezuela_block2.1.t
+	desc = venezuela_block2.1.d
+	picture = GFX_VEN_event_washington_pact
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = VEN
+	}
+
+	# Option A: Sign Voluntary Level 1 Strategic Partnership (Keep 100% oil, gain USA tech-sharing, F-16s & investment)
+	option = {
+		name = venezuela_block2.1.a
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_block2.1 (Voluntary US Pact)"
+		set_variable = { VEN_us_tutelage_level = 1 }
+		VEN_activate_usa_big_brother_pact_effect = yes
+		custom_effect_tooltip = VEN_2a_voluntary_pact_tt
+		ai_chance = { base = 60 }
+	}
+
+	# Option B: Pure Sovereignty - Attract European & Brazilian Capital Instead
+	option = {
+		name = venezuela_block2.1.b
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_block2.1 (Pure Sovereignty)"
+		set_country_flag = VEN_flag_2a_pure_sovereign
+		add_ideas = VEN_sovereign_diversification_idea
+		set_temp_variable = { percent_change = 8 }
+		change_domestic_influence_percentage = yes
+		if = {
+			limit = {
+				country_exists = BRA
+				NOT = { has_war_with = BRA }
+			}
+			BRA = {
+				set_temp_variable = { treasury_change = -10 }
+				modify_treasury_effect = yes
+			}
+			if = {
+				limit = {
+					876 = {
+						is_owned_and_controlled_by = ROOT
+						free_building_slots = {
+							building = infrastructure
+							size > 0
+						}
+					}
+				}
+				876 = {
+					add_building_construction = {
+						type = infrastructure
+						level = 1
+						instant_build = yes
+					}
+				}
+			}
+			set_temp_variable = { percent_change = 4 }
+			set_temp_variable = { tag_index = BRA.id }
+			set_temp_variable = { influence_target = ROOT.id }
+			change_influence_percentage = yes
+		}
+		ai_chance = { base = 40 }
+	}
+}
+
+# Event 2A.2: F-16C Block 50/52 Fleet Modernization & Bilateral Tech Sharing
+country_event = {
+	id = venezuela_block2.2
+	title = venezuela_block2.2.t
+	desc = venezuela_block2.2.d
+	picture = GFX_VEN_event_f16_modernization
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = VEN
+	}
+
+	option = {
+		name = venezuela_block2.2.a
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_block2.2 (F-16C Blk 50/52 Upgrade)"
+		air_experience = 30
+		if = {
+			limit = { has_dlc = "By Blood Alone" }
+			add_equipment_to_stockpile = {
+				type = small_plane_strike_airframe_2
+				variant_name = "F-16C Blk 50/52"
+				amount = 24
+				producer = USA
+			}
+		}
+		else = {
+			add_equipment_to_stockpile = {
+				type = MR_Fighter2
+				amount = 24
+				producer = USA
+			}
+		}
+	}
+}
+
+# Event 2A.5: The Constitutional Convention (Opens Block 3 - 6 Opposition Routes)
+country_event = {
+	id = venezuela_block2.5
+	title = venezuela_block2.5.t
+	desc = venezuela_block2.5.d
+	picture = GFX_VEN_event_constitutional_convention
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = VEN
+	}
+
+	option = {
+		name = venezuela_block2.5.a
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_block2.5 (Constitutional Convention)"
+		set_country_flag = VEN_flag_block2a_complete
+		add_stability = 0.08
+		add_political_power = 100
+		custom_effect_tooltip = VEN_block3_opposition_ready_tt
+	}
+}
+
+# Event 2B.10: 2006 Eight-Star Flag & The Bolivarian Oil Bonanza
+country_event = {
+	id = venezuela_block2.10
+	title = venezuela_block2.10.t
+	desc = venezuela_block2.10.d
+	picture = GFX_VEN_event_bonanza_2006
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = VEN
+	}
+
+	option = {
+		name = venezuela_block2.10.a
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_block2.10 (Eight-Star Bonanza)"
+		set_cosmetic_tag = VEN_bolivarian_2006
+		add_political_power = 75
+		add_stability = 0.05
+	}
+}
+
+# Event 2B.11: The Moscow Arms Contract (24x Su-30MK2V, 100,000 AK-103s, Igla-S & Mi-8/Mi-24)
+country_event = {
+	id = venezuela_block2.11
+	title = venezuela_block2.11.t
+	desc = venezuela_block2.11.d
+	picture = GFX_VEN_event_su30_moscow
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = VEN
+	}
+
+	option = {
+		name = venezuela_block2.11.a
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_block2.11 (Moscow Arms Deal)"
+		set_temp_variable = { treasury_change = -12 }
+		modify_treasury_effect = yes
+		air_experience = 35
+		army_experience = 25
+		if = {
+			limit = { has_dlc = "By Blood Alone" }
+			add_equipment_to_stockpile = {
+				type = medium_plane_airframe_2
+				variant_name = "Su-30MK2"
+				amount = 24
+				producer = SOV
+			}
+		}
+		else = {
+			add_equipment_to_stockpile = {
+				type = AS_Fighter2
+				amount = 24
+				producer = SOV
+			}
+		}
+		add_equipment_to_stockpile = {
+			type = infantry_weapons_5
+			amount = 5000
+			producer = SOV
+		}
+		add_equipment_to_stockpile = {
+			type = Anti_Air_1
+			amount = 300
+			producer = SOV
+		}
+		add_equipment_to_stockpile = {
+			type = transport_helicopter_1
+			amount = 24
+			producer = SOV
+		}
+		if = { limit = { has_dlc = "No Step Back" } add_equipment_to_stockpile = { type = heavy_tank_chassis_1 amount = 12 producer = SOV } }
+		else = { add_equipment_to_stockpile = { type = attack_helicopter_1 amount = 12 producer = SOV } }
+	}
+}
+
+# Event 2B.12: Apure Border Sanctuary & The Angostura Crisis (FARC Historical Seeds)
+country_event = {
+	id = venezuela_block2.12
+	title = venezuela_block2.12.t
+	desc = venezuela_block2.12.d
+	picture = GFX_VEN_event_apure_border
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = VEN
+	}
+
+	# Option A: Quiet Border Sanctuary & Mobilize Divisions to the Colombian Border
+	option = {
+		name = venezuela_block2.12.a
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_block2.12 (FARC Border Sanctuary)"
+		set_country_flag = VEN_flag_farc_border_seeds
+		add_war_support = 0.08
+		set_temp_variable = { cart_strength_change = 8 }
+		set_temp_variable = { cart_influence_change = 6 }
+		VEN_modify_cartel_effect = yes
+		if = {
+			limit = { country_exists = COL }
+			COL = {
+				add_opinion_modifier = {
+					target = ROOT
+					modifier = medium_decrease
+				}
+			}
+		}
+		ai_chance = { base = 85 }
+	}
+
+	# Option B: Keep the Border Tightly Policed
+	option = {
+		name = venezuela_block2.12.b
+		log = "[GetDateText]: [Root.GetName]: Event venezuela_block2.12 (Border Discipline)"
+		add_political_power = -50
+		set_temp_variable = { cart_strength_change = -4 }
+		set_temp_variable = { cart_influence_change = -3 }
+		VEN_modify_cartel_effect = yes
+		ai_chance = { base = 15 }
+	}
+}
