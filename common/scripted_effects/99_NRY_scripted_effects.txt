@@ -153,6 +153,20 @@ NRY_boost_agri_opinions = {
 	change_relative_party_popularity = yes
 }
 
+NRY_confirm_haakon_marriage = {
+	set_country_flag = NRY_haakon_married
+	clr_country_flag = NRY_royal_courtship_pending
+}
+
+NRY_swedish_marriage_agreement = {
+	set_temp_variable = { receiver_nation = NRY.id }
+	set_temp_variable = { sender_nation = SWE.id }
+	set_improved_trade_agreement = yes
+	set_temp_variable = { percent_change = 3 }
+	set_temp_variable = { tag_index = NRY.id }
+	change_influence_percentage = yes
+}
+
 NRY_end_four_percent_rule = {
 	if = {
 		limit = { has_country_flag = NRY_four_percent_rule_adopted }
@@ -160,6 +174,22 @@ NRY_end_four_percent_rule = {
 		custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = NRY_petroleum_fund_modifier }
 		add_to_variable = { NRY_fund_roi_modifier = -0.01 tooltip = return_on_investment_modifier_tt }
 	}
+}
+
+# Effect: NRY_form_elected_cabinet
+# Purpose: Forms the agreed cabinet without replacing a returning prime minister.
+# Parameters:
+# - rul_party_temp: elected party leading the cabinet
+# - col_one, col_two (optional): elected coalition partners
+NRY_form_elected_cabinet = {
+	set_temp_variable = { retain_coalition_leader = { value = ruling_party equals = rul_party_temp } }
+	if = {
+		limit = { check_variable = { retain_coalition_leader = 0 } }
+		set_variable = { current_term = 1 }
+	}
+	set_temp_variable = { disable_elections = 0 }
+	change_ruling_party_effect = yes
+	hidden_effect = { NRY_restore_election_schedule = yes }
 }
 
 # A cabinet change restarts the election clock; put it back on the four-year Storting cycle.
