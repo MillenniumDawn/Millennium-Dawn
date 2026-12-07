@@ -30616,6 +30616,12 @@ country_event = {
 		country_exists = SOV
 	}
 
+	immediate = {
+		set_country_flag = UKR_reorganize_navy_maintain_1135_flag
+		set_variable = { UKR_parade_frigates_at_order = num_ships_with_type@frigate }
+		set_variable = { UKR_parade_heavy_frigates_at_order = num_ships_with_type@heavy_frigate }
+	}
+
 	option = {
 		name = ukraine_reorganize_navy_maintain_1135.1.a
 		log = "[GetDateText]: [Root.GetName]: ukraine_reorganize_navy_maintain_1135.1.a executed"
@@ -40768,22 +40774,14 @@ country_event = {
 		set_variable = { UKR_parade_conscription = 0.005 }
 		set_variable = { UKR_parade_conscription_factor = 0 }
 		if = {
-			limit = {
-				OR = {
-					has_country_flag = UKR_utility_vehicle_tender_luaz_1901_heoloh_flag
-					has_country_flag = UKR_utility_vehicle_tender_d041_step_flag
-					has_country_flag = UKR_utility_vehicle_tender_dozor_a_flag
-				}
-				has_country_flag = UKR_develop_kba27_flag
-				has_country_flag = UKR_donets_done_flag
-			}
+			limit = { UKR_parade_full_ready = yes }
 			custom_effect_tooltip = UKR_parade_full_tt
 			set_variable = { UKR_parade_stability = 0.08 }
 			set_variable = { UKR_parade_conscription_factor = 0.02 }
 			army_experience = 5
 		}
 		if = {
-			limit = { has_country_flag = UKR_parade_bombers_flag }
+			limit = { UKR_parade_bombers_ready = yes }
 			custom_effect_tooltip = UKR_parade_bombers_tt
 			add_political_power = 50
 			air_experience = 10
@@ -40791,10 +40789,7 @@ country_event = {
 			add_to_variable = { UKR_parade_conscription_factor = 0.03 tooltip = conscription_factor_tt }
 		}
 		if = {
-			limit = {
-				has_country_flag = UKR_reorganize_navy_finish_ternopil_construction_flag
-				has_country_flag = UKR_reorganize_navy_maintain_1135_flag
-			}
+			limit = { UKR_parade_ships_ready = yes }
 			custom_effect_tooltip = UKR_parade_navy_tt
 			navy_experience = 15
 			add_political_power = 15
@@ -40802,41 +40797,33 @@ country_event = {
 		}
 		if = {
 			limit = {
-				OR = {
-					has_country_flag = UKR_utility_vehicle_tender_luaz_1901_heoloh_flag
-					has_country_flag = UKR_utility_vehicle_tender_d041_step_flag
-					has_country_flag = UKR_utility_vehicle_tender_dozor_a_flag
-				}
-				has_country_flag = UKR_develop_kba27_flag
-				has_country_flag = UKR_donets_done_flag
-				has_country_flag = UKR_parade_bombers_flag
-				has_country_flag = UKR_reorganize_navy_finish_ternopil_construction_flag
-				has_country_flag = UKR_reorganize_navy_maintain_1135_flag
+				UKR_parade_full_ready = yes
+				UKR_parade_bombers_ready = yes
+				UKR_parade_ships_ready = yes
 			}
 			custom_effect_tooltip = UKR_parade_everything_tt
 			add_command_power = 10
 		}
 		if = {
-			limit = { has_country_flag = UKR_parade_bombers_flag }
+			limit = {
+				owns_state = 698
+				UKR_parade_bombers_ready = yes
+			}
 			698 = { add_dynamic_modifier = { modifier = UKR_parade_kyiv_flypast days = 365 } }
 		}
-		else = {
+		else_if = {
+			limit = { owns_state = 698 }
 			698 = { add_dynamic_modifier = { modifier = UKR_parade_kyiv days = 365 } }
 		}
 		if = {
 			limit = {
-				has_country_flag = UKR_reorganize_navy_finish_ternopil_construction_flag
-				has_country_flag = UKR_reorganize_navy_maintain_1135_flag
 				owns_state = 669
+				UKR_parade_ships_ready = yes
 			}
 			669 = { add_dynamic_modifier = { modifier = UKR_parade_crimea days = 365 } }
 		}
 		if = {
-			limit = {
-				has_country_flag = UKR_develop_t64bm_bulat_flag
-				has_country_flag = UKR_develop_t84u_flag
-				owns_state = 696
-			}
+			limit = { owns_state = 696 }
 			696 = { add_dynamic_modifier = { modifier = UKR_parade_kharkiv days = 365 } }
 		}
 		add_dynamic_modifier = { modifier = UKR_independence_parade days = 730 }
@@ -40861,17 +40848,16 @@ country_event = {
 		add_war_support = -0.05
 		if = {
 			limit = {
-				has_country_flag = UKR_reorganize_navy_finish_ternopil_construction_flag
-				has_country_flag = UKR_reorganize_navy_maintain_1135_flag
 				owns_state = 669
+				UKR_parade_ships_ready = yes
 			}
 			669 = { add_dynamic_modifier = { modifier = UKR_parade_crimea days = 365 } }
 		}
 		if = {
 			limit = {
+				owns_state = 696
 				has_country_flag = UKR_develop_t64bm_bulat_flag
 				has_country_flag = UKR_develop_t84u_flag
-				owns_state = 696
 			}
 			696 = { add_dynamic_modifier = { modifier = UKR_parade_kharkiv days = 365 } }
 		}
@@ -45469,6 +45455,10 @@ country_event = {
 		log = "[GetDateText]: [This.GetName]: ukraine_modernize_or_develop_mrls.1.e executed"
 		ai_chance = { base = 5 }
 		custom_effect_tooltip = UKR_modernize_or_develop_mrls_cancel_tt
+		if = {
+			limit = { has_active_mission = UKR_independence_parade_mission }
+			custom_effect_tooltip = UKR_parade_mrls_cancel_tt
+		}
 		custom_effect_tooltip = {
 			localization_key = modifies_dynamic_modifier_tt
 			MODIFIER = UKR_modernize_sov_equipment_effect
