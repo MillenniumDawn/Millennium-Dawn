@@ -16,6 +16,7 @@ wars, decisions, event options, ideas and investments are the exceptions.
     python tools/analysis/benchmark_report.py vote a=a/game.log b=b/game.log c=c/game.log --who SAU
     python tools/analysis/benchmark_report.py wars game.log
     python tools/analysis/benchmark_report.py counts a=a/game.log b=b/game.log --who Italy --before 2002
+    python tools/analysis/benchmark_report.py counts a=game.log --kind label --match "CT AI [a-z]+"
     python tools/analysis/benchmark_report.py laws game.log --law Defence
     python tools/analysis/benchmark_report.py errors error.log
     python tools/analysis/benchmark_report.py volume game.log
@@ -1042,7 +1043,14 @@ def cmd_wars(args: argparse.Namespace) -> int:
 # counts
 
 
-def count_item(kind: str, record: Record) -> str | None:
+def count_item(
+    kind: str, record: Record, pattern: re.Pattern[str] | None = None
+) -> str | None:
+    if kind == "label":
+        if pattern is None:
+            return split_message(record.message)[0]
+        match = pattern.search(record.message)
+        return match[0] if match else None
     match = _COUNT_KINDS[kind].match(record.message)
     if not match:
         return None
@@ -1063,8 +1071,10 @@ def cmd_counts(args: argparse.Namespace) -> int:
                 continue
             if args.before and record.date[:2] >= args.before:
                 continue
-            item = count_item(args.kind, record)
-            if item is not None and (not pattern or pattern.search(item)):
+            item = count_item(args.kind, record, pattern)
+            if item is not None and (
+                args.kind == "label" or not pattern or pattern.search(item)
+            ):
                 tally[(item, record.date[0])] += 1
         tallies[label] = tally
     if args.by_year:
@@ -1385,10 +1395,12 @@ def build_parser() -> argparse.ArgumentParser:
         "counts", cmd_counts, "Count logged items per run and show the differences."
     )
     cmd.add_argument("runs", nargs="+", type=run_arg, metavar="LABEL=LOG")
-    cmd.add_argument("--kind", choices=sorted(_COUNT_KINDS), default="decision")
+    cmd.add_argument("--kind", choices=sorted((*_COUNT_KINDS, "label")), default="decision")
     cmd.add_argument("--who", help="only this country name")
     cmd.add_argument("--before", type=cutoff_arg, metavar="YYYY[.MM]")
-    cmd.add_argument("--match", help="only items matching this regex")
+    cmd.add_argument(
+        "--match", help="filter items by regex; for --kind label, group by matched message text"
+    )
     cmd.add_argument(
         "--diff", action="store_true", help="only rows that differ between runs"
     )
