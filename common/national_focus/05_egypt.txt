@@ -3559,7 +3559,7 @@ focus_tree = {
 
 	focus = {
 		id = EGY_the_generals_succession
-		icon = mubarakg
+		icon = GFX_focus_BRA_reach_out_to_military_dem
 
 		x = 30
 		y = 1
@@ -3589,6 +3589,30 @@ focus_tree = {
 			change_intelligence_community_opinion = yes
 			set_temp_variable = { temp_influence = 5 }
 			EGY_change_military_influence = yes
+			newline = yes
+			if = {
+				limit = {
+					has_character = EGY_hussein_tantawi
+					NOT = { EGY_tantawi_on_council = yes }
+				}
+				activate_advisor = hussein_tantawi
+			}
+			if = {
+				limit = {
+					has_character = EGY_murad_muwafi
+					NOT = { EGY_muwafi_on_council = yes }
+				}
+				activate_advisor = murad_muwafi
+			}
+			if = {
+				limit = { has_character = EGY_sami_hafez_anan }
+				remove_trait = { character = EGY_sami_hafez_anan slot = high_command trait = air_high_command_night_operations_2 }
+				add_trait = { character = EGY_sami_hafez_anan slot = high_command trait = EGY_anan_chief_of_staff }
+				if = {
+					limit = { NOT = { EGY_anan_on_council = yes } }
+					activate_advisor = sami_hafez_anan
+				}
+			}
 			newline = yes
 			unlock_decision_tooltip = EGY_decree_cabinet_reshuffle
 			unlock_decision_tooltip = EGY_decree_price_controls
@@ -9128,70 +9152,22 @@ focus_tree = {
 	}
 
 	focus = {
-		id = EGY_the_security_establishment_rules
+		id = EGY_tantawi_stays_at_defence
 		icon = mubarakg
 
-		x = -12
+		x = 19
 		y = 1
 		relative_position_id = EGY_the_generals_succession
 
 		cost = 5
 
 		prerequisite = { focus = EGY_the_generals_succession }
-		search_filters = { FOCUS_FILTER_INTERNAL_FACTION FOCUS_FILTER_POLITICAL }
-
-		available = { EGY_suleiman_in_power = yes }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetName]: Focus EGY_the_security_establishment_rules"
-			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_suleiman_modifier }
-			add_to_variable = { EGY_suleiman_drift_defence_factor = 0.03 tooltip = drift_defence_factor_tt }
-			newline = yes
-			country_event = { id = egypt_mubarak.202 days = 3 }
-			custom_effect_tooltip = TT_EFFECTS_FROM_EVENT
-			effect_tooltip = {
-				custom_effect_tooltip = egypt_mubarak.202.a_tt
-				set_temp_variable = { temp_influence = 3 }
-				EGY_change_military_influence = yes
-				set_temp_variable = { temp_opinion = 5 }
-				change_the_military_opinion = yes
-				custom_effect_tooltip = EGY_ndc_army_tt
-				newline = yes
-				custom_effect_tooltip = egypt_mubarak.202.b_tt
-				set_temp_variable = { temp_influence = 3 }
-				EGY_change_security_influence = yes
-				set_temp_variable = { temp_opinion = 5 }
-				change_intelligence_community_opinion = yes
-				custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_suleiman_modifier }
-				add_to_variable = { EGY_suleiman_foreign_influence_defense_modifier = 0.05 tooltip = foreign_influence_defense_modifier_tt }
-				custom_effect_tooltip = EGY_ndc_gis_tt
-				newline = yes
-				custom_effect_tooltip = egypt_mubarak.202.c_tt
-				set_temp_variable = { temp_authority = 2 }
-				EGY_change_mubarak_authority = yes
-				set_temp_variable = { temp_health = 1 }
-				EGY_change_suleiman_health_risk = yes
-				custom_effect_tooltip = EGY_ndc_presidency_tt
-			}
-		}
-
-		ai_will_do = { base = 5 }
-	}
-
-	focus = {
-		id = EGY_tantawi_stays_at_defence
-		icon = mubarakg
-
-		x = -14
-		y = 2
-		relative_position_id = EGY_the_generals_succession
-
-		cost = 5
-
-		prerequisite = { focus = EGY_the_security_establishment_rules }
 		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_INTERNAL_FACTION }
 
-		available = { EGY_suleiman_in_power = yes }
+		available = {
+			EGY_suleiman_in_power = yes
+			EGY_tantawi_on_council = yes
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetName]: Focus EGY_tantawi_stays_at_defence"
@@ -9199,9 +9175,6 @@ focus_tree = {
 			change_the_military_opinion = yes
 			set_temp_variable = { temp_influence = 3 }
 			EGY_change_military_influence = yes
-			newline = yes
-			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
-			add_to_variable = { EGY_political_if_the_military_minimum_opinion = 5 tooltip = if_the_military_minimum_opinion_tt }
 			newline = yes
 			set_temp_variable = { temp_opinion = -5 }
 			change_intelligence_community_opinion = yes
@@ -9236,16 +9209,19 @@ focus_tree = {
 		id = EGY_muwafi_takes_the_gis
 		icon = mubarakg
 
-		x = -12
-		y = 2
+		x = -8
+		y = 1
 		relative_position_id = EGY_the_generals_succession
 
 		cost = 5
 
-		prerequisite = { focus = EGY_the_security_establishment_rules }
+		prerequisite = { focus = EGY_the_generals_succession }
 		search_filters = { FOCUS_FILTER_INTERNAL_FACTION FOCUS_FILTER_INFLUENCE }
 
-		available = { EGY_suleiman_in_power = yes }
+		available = {
+			EGY_suleiman_in_power = yes
+			EGY_muwafi_on_council = yes
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetName]: Focus EGY_muwafi_takes_the_gis"
@@ -9280,16 +9256,19 @@ focus_tree = {
 		id = EGY_the_trial_of_habib_el_adly
 		icon = mubarakg
 
-		x = -10
+		x = -14
 		y = 2
 		relative_position_id = EGY_the_generals_succession
 
 		cost = 5
 
-		prerequisite = { focus = EGY_the_security_establishment_rules }
+		prerequisite = { focus = EGY_muwafi_takes_the_gis }
 		search_filters = { FOCUS_FILTER_STABILITY FOCUS_FILTER_CORRUPTION }
 
-		available = { EGY_suleiman_in_power = yes }
+		available = {
+			EGY_suleiman_in_power = yes
+			EGY_muwafi_on_council = yes
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetName]: Focus EGY_the_trial_of_habib_el_adly"
@@ -9327,23 +9306,23 @@ focus_tree = {
 		id = EGY_sami_anan_as_chief_of_staff
 		icon = mubarakg
 
-		x = -15
-		y = 3
+		x = 27
+		y = 1
 		relative_position_id = EGY_the_generals_succession
 
 		cost = 5
 
-		prerequisite = { focus = EGY_tantawi_stays_at_defence }
+		prerequisite = { focus = EGY_the_generals_succession }
 		search_filters = { FOCUS_FILTER_ARMY_XP FOCUS_FILTER_MILITARY_LAWS }
 
-		available = { EGY_suleiman_in_power = yes }
+		available = {
+			EGY_suleiman_in_power = yes
+			EGY_anan_on_council = yes
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetName]: Focus EGY_sami_anan_as_chief_of_staff"
 			army_experience = 10
-			newline = yes
-			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_military_modifier }
-			add_to_variable = { EGY_military_air_mission_efficiency = 0.05 tooltip = air_mission_efficiency_tt }
 			newline = yes
 			set_temp_variable = { temp_influence = 2 }
 			EGY_change_military_influence = yes
@@ -9372,8 +9351,8 @@ focus_tree = {
 		id = EGY_the_military_economy_untouched
 		icon = mubarakg
 
-		x = -13
-		y = 3
+		x = 21
+		y = 2
 		relative_position_id = EGY_the_generals_succession
 
 		cost = 7
@@ -9381,16 +9360,19 @@ focus_tree = {
 		prerequisite = { focus = EGY_tantawi_stays_at_defence }
 		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_INTERNAL_FACTION }
 
-		available = { EGY_suleiman_in_power = yes }
+		available = {
+			EGY_suleiman_in_power = yes
+			EGY_tantawi_on_council = yes
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetName]: Focus EGY_the_military_economy_untouched"
+			remove_trait = { character = EGY_hussein_tantawi slot = high_command trait = EGY_the_old_marshal }
+			add_trait = { character = EGY_hussein_tantawi slot = high_command trait = EGY_marshal_of_the_army_economy }
+			newline = yes
 			custom_effect_tooltip = EGY_nspo_pays_tt
 			set_temp_variable = { skip_payment = 1 }
 			one_random_industrial_complex = yes
-			newline = yes
-			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
-			add_to_variable = { EGY_political_production_speed_industrial_complex_factor = 0.05 tooltip = production_speed_industrial_complex_factor_tt }
 			newline = yes
 			set_temp_variable = { temp_opinion = -5 }
 			change_intelligence_community_opinion = yes
@@ -9429,20 +9411,26 @@ focus_tree = {
 		id = EGY_the_national_security_sector
 		icon = mubarakg
 
-		x = -11
+		x = -15
 		y = 3
 		relative_position_id = EGY_the_generals_succession
 
 		cost = 5
 
-		prerequisite = { focus = EGY_muwafi_takes_the_gis focus = EGY_the_trial_of_habib_el_adly }
+		prerequisite = { focus = EGY_the_trial_of_habib_el_adly }
 		mutually_exclusive = { focus = EGY_keep_state_security }
 		search_filters = { FOCUS_FILTER_STABILITY FOCUS_FILTER_INTERNAL_FACTION }
 
-		available = { EGY_suleiman_in_power = yes }
+		available = {
+			EGY_suleiman_in_power = yes
+			EGY_muwafi_on_council = yes
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetName]: Focus EGY_the_national_security_sector"
+			remove_trait = { character = EGY_murad_muwafi slot = high_command trait = EGY_muwafi_gis_director }
+			add_trait = { character = EGY_murad_muwafi slot = high_command trait = EGY_muwafi_service_reformer }
+			newline = yes
 			if = {
 				limit = { has_idea = EGY_unleashed_ssi_idea }
 				remove_ideas = EGY_unleashed_ssi_idea
@@ -9501,22 +9489,26 @@ focus_tree = {
 		id = EGY_keep_state_security
 		icon = mubarakg
 
-		x = -9
+		x = -13
 		y = 3
 		relative_position_id = EGY_the_generals_succession
 
 		cost = 5
 
-		prerequisite = { focus = EGY_muwafi_takes_the_gis focus = EGY_the_trial_of_habib_el_adly }
+		prerequisite = { focus = EGY_the_trial_of_habib_el_adly }
 		mutually_exclusive = { focus = EGY_the_national_security_sector }
 		search_filters = { FOCUS_FILTER_INTERNAL_FACTION FOCUS_FILTER_POLITICAL }
 
-		available = { EGY_suleiman_in_power = yes }
+		available = {
+			EGY_suleiman_in_power = yes
+			EGY_muwafi_on_council = yes
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetName]: Focus EGY_keep_state_security"
-			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_suleiman_modifier }
-			add_to_variable = { EGY_suleiman_police_cost_multiplier_modifier = -0.1 tooltip = police_cost_multiplier_modifier_tt }
+			remove_trait = { character = EGY_murad_muwafi slot = high_command trait = EGY_muwafi_gis_director }
+			add_trait = { character = EGY_murad_muwafi slot = high_command trait = EGY_muwafi_iron_fist }
+			newline = yes
 			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
 			add_to_variable = { EGY_political_if_intelligence_community_minimum_opinion = 5 tooltip = if_intelligence_community_minimum_opinion_tt }
 			newline = yes
@@ -9569,8 +9561,8 @@ focus_tree = {
 		id = EGY_guard_the_arish_pipeline
 		icon = mubarakg
 
-		x = -15
-		y = 4
+		x = 25
+		y = 2
 		relative_position_id = EGY_the_generals_succession
 
 		cost = 5
@@ -9578,7 +9570,10 @@ focus_tree = {
 		prerequisite = { focus = EGY_sami_anan_as_chief_of_staff }
 		search_filters = { FOCUS_FILTER_INSURGENCY FOCUS_FILTER_RESOURCE }
 
-		available = { EGY_suleiman_in_power = yes }
+		available = {
+			EGY_suleiman_in_power = yes
+			EGY_anan_on_council = yes
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetName]: Focus EGY_guard_the_arish_pipeline"
@@ -9633,7 +9628,7 @@ focus_tree = {
 		id = EGY_the_brotherhood_at_the_table
 		icon = mubarakg
 
-		x = -12
+		x = -15
 		y = 4
 		relative_position_id = EGY_the_generals_succession
 
@@ -9643,7 +9638,10 @@ focus_tree = {
 		mutually_exclusive = { focus = EGY_ban_the_guidance_bureau }
 		search_filters = { FOCUS_FILTER_INTERNAL_FACTION FOCUS_FILTER_STABILITY }
 
-		available = { EGY_suleiman_in_power = yes }
+		available = {
+			EGY_suleiman_in_power = yes
+			EGY_muwafi_on_council = yes
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetName]: Focus EGY_the_brotherhood_at_the_table"
@@ -9711,7 +9709,7 @@ focus_tree = {
 		id = EGY_ban_the_guidance_bureau
 		icon = mubarakg
 
-		x = -10
+		x = -13
 		y = 4
 		relative_position_id = EGY_the_generals_succession
 
@@ -9721,7 +9719,10 @@ focus_tree = {
 		mutually_exclusive = { focus = EGY_the_brotherhood_at_the_table }
 		search_filters = { FOCUS_FILTER_INTERNAL_FACTION FOCUS_FILTER_RADICALIZATION }
 
-		available = { EGY_suleiman_in_power = yes }
+		available = {
+			EGY_suleiman_in_power = yes
+			EGY_muwafi_on_council = yes
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetName]: Focus EGY_ban_the_guidance_bureau"
@@ -9780,8 +9781,8 @@ focus_tree = {
 		id = EGY_operation_sinai
 		icon = mubarakg
 
-		x = -15
-		y = 5
+		x = 25
+		y = 3
 		relative_position_id = EGY_the_generals_succession
 
 		cost = 7
@@ -9789,10 +9790,16 @@ focus_tree = {
 		prerequisite = { focus = EGY_guard_the_arish_pipeline }
 		search_filters = { FOCUS_FILTER_INSURGENCY FOCUS_FILTER_ARMY_XP }
 
-		available = { EGY_suleiman_in_power = yes }
+		available = {
+			EGY_suleiman_in_power = yes
+			EGY_anan_on_council = yes
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetName]: Focus EGY_operation_sinai"
+			remove_trait = { character = EGY_sami_hafez_anan slot = high_command trait = EGY_anan_chief_of_staff }
+			add_trait = { character = EGY_sami_hafez_anan slot = high_command trait = EGY_anan_sinai_commander }
+			newline = yes
 			add_timed_idea = { idea = EGY_sinai_offensive_idea days = 240 }
 			custom_effect_tooltip = on_cancel_idea_tt
 			effect_tooltip = {
@@ -9846,8 +9853,8 @@ focus_tree = {
 		id = EGY_settle_the_bedouin_question
 		icon = mubarakg
 
-		x = -14
-		y = 6
+		x = 25
+		y = 4
 		relative_position_id = EGY_the_generals_succession
 
 		cost = 5
@@ -9855,7 +9862,10 @@ focus_tree = {
 		prerequisite = { focus = EGY_operation_sinai }
 		search_filters = { FOCUS_FILTER_STABILITY FOCUS_FILTER_INSURGENCY }
 
-		available = { EGY_suleiman_in_power = yes }
+		available = {
+			EGY_suleiman_in_power = yes
+			EGY_anan_on_council = yes
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetName]: Focus EGY_settle_the_bedouin_question"
@@ -9898,82 +9908,174 @@ focus_tree = {
 	}
 
 	focus = {
-		id = EGY_the_guardians_of_the_state
+		id = EGY_a_minister_not_a_ruler
 		icon = mubarakg
 
-		x = -12
-		y = 7
+		x = 21
+		y = 5
+		relative_position_id = EGY_the_generals_succession
+
+		cost = 5
+
+		prerequisite = { focus = EGY_the_military_economy_untouched }
+		prerequisite = { focus = EGY_restart_the_factories }
+		mutually_exclusive = { focus = EGY_the_marshals_council_seat }
+		search_filters = { FOCUS_FILTER_ARMY_XP FOCUS_FILTER_INTERNAL_FACTION }
+
+		available = {
+			EGY_suleiman_in_power = yes
+			EGY_tantawi_on_council = yes
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetName]: Focus EGY_a_minister_not_a_ruler"
+			remove_trait = { character = EGY_hussein_tantawi slot = high_command trait = EGY_marshal_of_the_army_economy }
+			add_trait = { character = EGY_hussein_tantawi slot = high_command trait = EGY_the_ministers_marshal }
+			newline = yes
+			army_experience = 15
+			newline = yes
+			set_temp_variable = { temp_influence = -2 }
+			EGY_change_military_influence = yes
+			set_temp_variable = { temp_authority = 2 }
+			EGY_change_mubarak_authority = yes
+		}
+
+		ai_will_do = { base = 5 }
+	}
+
+	focus = {
+		id = EGY_the_marshals_council_seat
+		icon = mubarakg
+
+		x = 23
+		y = 5
+		relative_position_id = EGY_the_generals_succession
+
+		cost = 5
+
+		prerequisite = { focus = EGY_the_military_economy_untouched }
+		prerequisite = { focus = EGY_restart_the_factories }
+		mutually_exclusive = { focus = EGY_a_minister_not_a_ruler }
+		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_INTERNAL_FACTION }
+
+		available = {
+			EGY_suleiman_in_power = yes
+			EGY_tantawi_on_council = yes
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetName]: Focus EGY_the_marshals_council_seat"
+			remove_trait = { character = EGY_hussein_tantawi slot = high_command trait = EGY_marshal_of_the_army_economy }
+			add_trait = { character = EGY_hussein_tantawi slot = high_command trait = EGY_the_councils_marshal }
+			newline = yes
+			set_temp_variable = { temp_influence = 4 }
+			EGY_change_military_influence = yes
+			set_temp_variable = { temp_opinion = 5 }
+			change_the_military_opinion = yes
+			newline = yes
+			set_temp_variable = { temp_authority = -2 }
+			EGY_change_mubarak_authority = yes
+		}
+
+		ai_will_do = { base = 4 }
+	}
+
+	focus = {
+		id = EGY_the_marshals_word
+		icon = mubarakg
+
+		x = 22
+		y = 6
+		relative_position_id = EGY_the_generals_succession
+
+		cost = 7
+
+		prerequisite = { focus = EGY_a_minister_not_a_ruler focus = EGY_the_marshals_council_seat }
+		search_filters = { FOCUS_FILTER_ARMY_XP FOCUS_FILTER_POLITICAL }
+
+		available = {
+			EGY_suleiman_in_power = yes
+			EGY_tantawi_on_council = yes
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetName]: Focus EGY_the_marshals_word"
+			set_temp_variable = { temp_opinion = 10 }
+			change_the_military_opinion = yes
+			newline = yes
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_military_modifier }
+			add_to_variable = { EGY_military_army_org_factor = 0.03 tooltip = army_org_factor_tt }
+			newline = yes
+			custom_effect_tooltip = EGY_marshals_word_heir_tt
+		}
+
+		ai_will_do = { base = 5 }
+	}
+
+	focus = {
+		id = EGY_washingtons_general
+		icon = mubarakg
+
+		x = 27
+		y = 5
 		relative_position_id = EGY_the_generals_succession
 
 		cost = 7
 
 		prerequisite = { focus = EGY_settle_the_bedouin_question }
-		prerequisite = { focus = EGY_the_brotherhood_at_the_table focus = EGY_ban_the_guidance_bureau }
-		prerequisite = { focus = EGY_the_military_economy_untouched }
-		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_INTERNAL_FACTION }
+		prerequisite = { focus = EGY_back_the_colonel focus = EGY_back_the_national_transitional_council }
+		search_filters = { FOCUS_FILTER_ARMY_XP FOCUS_FILTER_FOREIGN_POLICY }
 
-		available = { EGY_suleiman_in_power = yes }
+		available = {
+			EGY_suleiman_in_power = yes
+			EGY_anan_on_council = yes
+		}
 
 		completion_reward = {
-			log = "[GetDateText]: [Root.GetName]: Focus EGY_the_guardians_of_the_state"
-			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_suleiman_modifier }
-			add_to_variable = { EGY_suleiman_political_power_factor = 0.05 tooltip = political_power_factor_tt }
+			log = "[GetDateText]: [Root.GetName]: Focus EGY_washingtons_general"
+			remove_trait = { character = EGY_sami_hafez_anan slot = high_command trait = EGY_anan_sinai_commander }
+			add_trait = { character = EGY_sami_hafez_anan slot = high_command trait = EGY_anan_the_americans_general }
 			newline = yes
+			army_experience = 15
 			if = {
-				limit = { has_country_flag = EGY_ndc_army_flag }
-				custom_effect_tooltip = EGY_ndc_army_synergy_tt
-				custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
-				add_to_variable = { EGY_political_if_the_military_monthly_opinion = 0.5 tooltip = if_the_military_monthly_opinion_tt }
-			}
-			else_if = {
-				limit = { has_country_flag = EGY_ndc_gis_flag }
-				custom_effect_tooltip = EGY_ndc_gis_synergy_tt
-				custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
-				add_to_variable = { EGY_political_if_intelligence_community_monthly_opinion = 0.5 tooltip = if_intelligence_community_monthly_opinion_tt }
-			}
-			else = {
-				custom_effect_tooltip = EGY_ndc_presidency_synergy_tt
-				set_temp_variable = { temp_authority = 3 }
-				EGY_change_mubarak_authority = yes
-			}
-			newline = yes
-			set_temp_variable = { temp_health = 1 }
-			EGY_change_suleiman_health_risk = yes
-			newline = yes
-			set_variable = { EGY_charter_signatories = 0 }
-			custom_effect_tooltip = EGY_security_charter_invitations_tt
-			hidden_effect = {
-				for_each_scope_loop = {
-					array = global.arab_league_members
-					if = {
-						limit = {
-							NOT = { tag = ROOT }
-							exists = yes
-							NOT = { has_war_with = ROOT }
-						}
-						country_event = { id = egypt_mubarak.223 days = 2 }
-					}
-				}
-				country_event = { id = egypt_mubarak.224 days = 21 }
-			}
-			custom_effect_tooltip = TT_IF_EACH_ACCEPTS
-			effect_tooltip = { custom_effect_tooltip = EGY_signed_security_charter_tt }
-			newline = yes
-			custom_effect_tooltip = EGY_security_charter_closes_tt
-			effect_tooltip = {
-				custom_effect_tooltip = EGY_charter_tier_high_tt
-				custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
-				add_to_variable = { EGY_political_foreign_influence_modifier = 0.05 tooltip = foreign_influence_modifier_tt }
-				custom_effect_tooltip = EGY_charter_signatories_influence_tt
+				limit = { country_exists = USA }
 				newline = yes
-				custom_effect_tooltip = EGY_charter_tier_mid_tt
-				set_temp_variable = { temp_authority = 2 }
-				EGY_change_mubarak_authority = yes
-				newline = yes
-				custom_effect_tooltip = EGY_charter_tier_low_tt
-				set_temp_variable = { temp_authority = -1 }
-				EGY_change_mubarak_authority = yes
+				USA = { add_opinion_modifier = { target = ROOT modifier = small_increase } }
 			}
+			newline = yes
+			custom_effect_tooltip = EGY_washingtons_general_heir_tt
+		}
+
+		ai_will_do = { base = 5 }
+	}
+
+	focus = {
+		id = EGY_the_gis_file_room
+		icon = intelligence_exchange
+
+		x = -12
+		y = 5
+		relative_position_id = EGY_the_generals_succession
+
+		cost = 7
+
+		prerequisite = { focus = EGY_the_brotherhood_at_the_table focus = EGY_ban_the_guidance_bureau }
+		prerequisite = { focus = EGY_open_rafah focus = EGY_seal_the_tunnels }
+		search_filters = { FOCUS_FILTER_INTERNAL_FACTION FOCUS_FILTER_INFLUENCE }
+
+		available = {
+			EGY_suleiman_in_power = yes
+			EGY_muwafi_on_council = yes
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetName]: Focus EGY_the_gis_file_room"
+			add_trait = { character = EGY_murad_muwafi slot = high_command trait = EGY_muwafi_master_of_the_files }
+			newline = yes
+			set_temp_variable = { temp_influence = 3 }
+			EGY_change_security_influence = yes
+			set_temp_variable = { temp_opinion = 5 }
+			change_intelligence_community_opinion = yes
 		}
 
 		ai_will_do = { base = 5 }
@@ -9983,7 +10085,7 @@ focus_tree = {
 		id = EGY_the_suleiman_roadmap
 		icon = mubarakg
 
-		x = -4
+		x = 6
 		y = 1
 		relative_position_id = EGY_the_generals_succession
 
@@ -10010,9 +10112,9 @@ focus_tree = {
 		id = EGY_the_constitutional_amendments_committee
 		icon = mubarakg
 
-		x = -6
-		y = 2
-		relative_position_id = EGY_the_generals_succession
+		x = -4
+		y = 1
+		relative_position_id = EGY_the_suleiman_roadmap
 
 		cost = 5
 
@@ -10037,9 +10139,9 @@ focus_tree = {
 		id = EGY_the_national_dialogue
 		icon = mubarakg
 
-		x = -2
-		y = 2
-		relative_position_id = EGY_the_generals_succession
+		x = 0
+		y = 1
+		relative_position_id = EGY_the_suleiman_roadmap
 
 		cost = 5
 
@@ -10066,9 +10168,9 @@ focus_tree = {
 		id = EGY_purge_the_new_guard
 		icon = mubarakg
 
-		x = -7
-		y = 3
-		relative_position_id = EGY_the_generals_succession
+		x = -1
+		y = 1
+		relative_position_id = EGY_the_constitutional_amendments_committee
 
 		cost = 5
 
@@ -10100,9 +10202,9 @@ focus_tree = {
 		id = EGY_amend_articles_76_and_77
 		icon = mubarakg
 
-		x = -5
-		y = 3
-		relative_position_id = EGY_the_generals_succession
+		x = 1
+		y = 1
+		relative_position_id = EGY_the_constitutional_amendments_committee
 
 		cost = 5
 
@@ -10129,9 +10231,9 @@ focus_tree = {
 		id = EGY_the_shafik_cabinet
 		icon = mubarakg
 
-		x = -3
-		y = 3
-		relative_position_id = EGY_the_generals_succession
+		x = -1
+		y = 1
+		relative_position_id = EGY_the_national_dialogue
 
 		cost = 5
 
@@ -10158,9 +10260,9 @@ focus_tree = {
 		id = EGY_ease_the_emergency_law
 		icon = mubarakg
 
-		x = -1
-		y = 3
-		relative_position_id = EGY_the_generals_succession
+		x = 1
+		y = 1
+		relative_position_id = EGY_the_national_dialogue
 
 		cost = 5
 
@@ -10188,9 +10290,9 @@ focus_tree = {
 		id = EGY_the_constitutional_referendum
 		icon = mubarakg
 
-		x = -6
-		y = 4
-		relative_position_id = EGY_the_generals_succession
+		x = 0
+		y = 2
+		relative_position_id = EGY_the_constitutional_amendments_committee
 
 		cost = 7
 
@@ -10215,9 +10317,9 @@ focus_tree = {
 		id = EGY_a_strong_presidency
 		icon = mubarakg
 
-		x = -5
-		y = 5
-		relative_position_id = EGY_the_generals_succession
+		x = -3
+		y = 3
+		relative_position_id = EGY_the_national_dialogue
 
 		cost = 7
 
@@ -10244,9 +10346,9 @@ focus_tree = {
 		id = EGY_a_mixed_system
 		icon = mubarakg
 
-		x = -3
-		y = 5
-		relative_position_id = EGY_the_generals_succession
+		x = -1
+		y = 3
+		relative_position_id = EGY_the_national_dialogue
 
 		cost = 7
 
@@ -10275,9 +10377,9 @@ focus_tree = {
 		id = EGY_the_peoples_assembly_elections
 		icon = mubarakg
 
-		x = -4
-		y = 6
-		relative_position_id = EGY_the_generals_succession
+		x = -2
+		y = 4
+		relative_position_id = EGY_the_national_dialogue
 
 		cost = 5
 
@@ -10305,9 +10407,9 @@ focus_tree = {
 		id = EGY_a_new_constitution
 		icon = mubarakg
 
-		x = -4
-		y = 7
-		relative_position_id = EGY_the_generals_succession
+		x = -2
+		y = 5
+		relative_position_id = EGY_the_national_dialogue
 
 		cost = 7
 
@@ -10331,9 +10433,9 @@ focus_tree = {
 		id = EGY_the_security_republic
 		icon = mubarakg
 
-		x = -5
-		y = 8
-		relative_position_id = EGY_the_generals_succession
+		x = -3
+		y = 6
+		relative_position_id = EGY_the_national_dialogue
 
 		cost = 7
 
@@ -10367,9 +10469,9 @@ focus_tree = {
 		id = EGY_the_managed_transition
 		icon = mubarakg
 
-		x = -3
-		y = 8
-		relative_position_id = EGY_the_generals_succession
+		x = -1
+		y = 6
+		relative_position_id = EGY_the_national_dialogue
 
 		cost = 7
 
@@ -10402,13 +10504,13 @@ focus_tree = {
 		id = EGY_order_first
 		icon = mubarakg
 
-		x = 3
-		y = 1
+		x = 16
+		y = 2
 		relative_position_id = EGY_the_generals_succession
 
 		cost = 5
 
-		prerequisite = { focus = EGY_the_generals_succession }
+		prerequisite = { focus = EGY_tantawi_stays_at_defence }
 		search_filters = { FOCUS_FILTER_STABILITY FOCUS_FILTER_ECONOMY }
 
 		available = { EGY_suleiman_in_power = yes }
@@ -10429,8 +10531,8 @@ focus_tree = {
 		id = EGY_bring_back_the_tourists
 		icon = mubarakg
 
-		x = 1
-		y = 2
+		x = 15
+		y = 3
 		relative_position_id = EGY_the_generals_succession
 
 		cost = 5
@@ -10461,8 +10563,8 @@ focus_tree = {
 		id = EGY_recover_the_stolen_billions
 		icon = mubarakg
 
-		x = 3
-		y = 2
+		x = 17
+		y = 3
 		relative_position_id = EGY_the_generals_succession
 
 		cost = 5
@@ -10487,16 +10589,19 @@ focus_tree = {
 		id = EGY_the_gulf_lifeline
 		icon = mubarakg
 
-		x = 5
+		x = 23
 		y = 2
 		relative_position_id = EGY_the_generals_succession
 
 		cost = 7
 
-		prerequisite = { focus = EGY_order_first }
+		prerequisite = { focus = EGY_tantawi_stays_at_defence }
 		search_filters = { FOCUS_FILTER_ECONOMY FOCUS_FILTER_FOREIGN_POLICY }
 
-		available = { EGY_suleiman_in_power = yes }
+		available = {
+			EGY_suleiman_in_power = yes
+			EGY_tantawi_on_council = yes
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetName]: Focus EGY_the_gulf_lifeline"
@@ -10528,13 +10633,13 @@ focus_tree = {
 		id = EGY_the_imf_standby
 		icon = mubarakg
 
-		x = 2
-		y = 3
+		x = 17
+		y = 4
 		relative_position_id = EGY_the_generals_succession
 
 		cost = 7
 
-		prerequisite = { focus = EGY_recover_the_stolen_billions focus = EGY_the_gulf_lifeline }
+		prerequisite = { focus = EGY_recover_the_stolen_billions }
 		mutually_exclusive = { focus = EGY_the_armys_billion }
 		search_filters = { FOCUS_FILTER_ECONOMY FOCUS_FILTER_FOREIGN_INVESTMENTS }
 
@@ -10557,17 +10662,20 @@ focus_tree = {
 		id = EGY_the_armys_billion
 		icon = mubarakg
 
-		x = 4
-		y = 3
+		x = 20
+		y = 4
 		relative_position_id = EGY_the_generals_succession
 
 		cost = 7
 
-		prerequisite = { focus = EGY_recover_the_stolen_billions focus = EGY_the_gulf_lifeline }
+		prerequisite = { focus = EGY_the_military_economy_untouched }
 		mutually_exclusive = { focus = EGY_the_imf_standby }
 		search_filters = { FOCUS_FILTER_ECONOMY FOCUS_FILTER_INTERNAL_FACTION }
 
-		available = { EGY_suleiman_in_power = yes }
+		available = {
+			EGY_suleiman_in_power = yes
+			EGY_tantawi_on_council = yes
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetName]: Focus EGY_the_armys_billion"
@@ -10588,7 +10696,7 @@ focus_tree = {
 		id = EGY_east_port_said
 		icon = mubarakg
 
-		x = 6
+		x = 23
 		y = 3
 		relative_position_id = EGY_the_generals_succession
 
@@ -10597,7 +10705,10 @@ focus_tree = {
 		prerequisite = { focus = EGY_the_gulf_lifeline }
 		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_TRADE }
 
-		available = { EGY_suleiman_in_power = yes }
+		available = {
+			EGY_suleiman_in_power = yes
+			EGY_tantawi_on_council = yes
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetName]: Focus EGY_east_port_said"
@@ -10624,7 +10735,7 @@ focus_tree = {
 		id = EGY_the_minimum_wage
 		icon = mubarakg
 
-		x = 1
+		x = 15
 		y = 4
 		relative_position_id = EGY_the_generals_succession
 
@@ -10659,8 +10770,8 @@ focus_tree = {
 		id = EGY_bread_before_reform
 		icon = mubarakg
 
-		x = 3
-		y = 4
+		x = 18
+		y = 5
 		relative_position_id = EGY_the_generals_succession
 
 		cost = 5
@@ -10685,17 +10796,19 @@ focus_tree = {
 		id = EGY_restart_the_factories
 		icon = mubarakg
 
-		x = 5
+		x = 23
 		y = 4
 		relative_position_id = EGY_the_generals_succession
 
 		cost = 7
 
 		prerequisite = { focus = EGY_east_port_said }
-		prerequisite = { focus = EGY_the_armys_billion focus = EGY_the_imf_standby }
 		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_ECONOMY }
 
-		available = { EGY_suleiman_in_power = yes }
+		available = {
+			EGY_suleiman_in_power = yes
+			EGY_tantawi_on_council = yes
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetName]: Focus EGY_restart_the_factories"
@@ -10722,7 +10835,7 @@ focus_tree = {
 		id = EGY_the_independent_unions
 		icon = mubarakg
 
-		x = 1
+		x = 14
 		y = 5
 		relative_position_id = EGY_the_generals_succession
 
@@ -10752,7 +10865,7 @@ focus_tree = {
 		id = EGY_decree_law_34
 		icon = mubarakg
 
-		x = 3
+		x = 16
 		y = 5
 		relative_position_id = EGY_the_generals_succession
 
@@ -10783,7 +10896,7 @@ focus_tree = {
 		id = EGY_stability_and_bread
 		icon = mubarakg
 
-		x = 3
+		x = 16
 		y = 6
 		relative_position_id = EGY_the_generals_succession
 
@@ -10791,7 +10904,6 @@ focus_tree = {
 
 		prerequisite = { focus = EGY_bread_before_reform }
 		prerequisite = { focus = EGY_the_independent_unions focus = EGY_decree_law_34 }
-		prerequisite = { focus = EGY_restart_the_factories }
 		search_filters = { FOCUS_FILTER_STABILITY FOCUS_FILTER_ECONOMY }
 
 		available = { EGY_suleiman_in_power = yes }
@@ -10815,13 +10927,13 @@ focus_tree = {
 		id = EGY_the_brokers_hand
 		icon = mubarakg
 
-		x = 11
-		y = 1
+		x = -3
+		y = 2
 		relative_position_id = EGY_the_generals_succession
 
 		cost = 5
 
-		prerequisite = { focus = EGY_the_generals_succession }
+		prerequisite = { focus = EGY_muwafi_takes_the_gis }
 		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_INFLUENCE }
 
 		available = { EGY_suleiman_in_power = yes }
@@ -10841,16 +10953,19 @@ focus_tree = {
 		id = EGY_the_cairo_reconciliation
 		icon = mubarakg
 
-		x = 8
+		x = -10
 		y = 2
 		relative_position_id = EGY_the_generals_succession
 
 		cost = 5
 
-		prerequisite = { focus = EGY_the_brokers_hand }
+		prerequisite = { focus = EGY_muwafi_takes_the_gis }
 		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_DIPLOMACY }
 
-		available = { EGY_suleiman_in_power = yes }
+		available = {
+			EGY_suleiman_in_power = yes
+			EGY_muwafi_on_council = yes
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetName]: Focus EGY_the_cairo_reconciliation"
@@ -10879,8 +10994,8 @@ focus_tree = {
 		id = EGY_the_camp_david_annex
 		icon = mubarakg
 
-		x = 10
-		y = 2
+		x = -4
+		y = 3
 		relative_position_id = EGY_the_generals_succession
 
 		cost = 5
@@ -10911,16 +11026,19 @@ focus_tree = {
 		id = EGY_the_langley_channel
 		icon = mubarakg
 
-		x = 12
+		x = -7
 		y = 2
 		relative_position_id = EGY_the_generals_succession
 
 		cost = 5
 
-		prerequisite = { focus = EGY_the_brokers_hand }
+		prerequisite = { focus = EGY_muwafi_takes_the_gis }
 		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_INTERNAL_FACTION }
 
-		available = { EGY_suleiman_in_power = yes }
+		available = {
+			EGY_suleiman_in_power = yes
+			EGY_muwafi_on_council = yes
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetName]: Focus EGY_the_langley_channel"
@@ -10942,8 +11060,8 @@ focus_tree = {
 		id = EGY_the_two_sudans
 		icon = mubarakg
 
-		x = 15
-		y = 2
+		x = -2
+		y = 3
 		relative_position_id = EGY_the_generals_succession
 
 		cost = 5
@@ -10980,17 +11098,19 @@ focus_tree = {
 		id = EGY_the_shalit_exchange
 		icon = mubarakg
 
-		x = 9
+		x = -10
 		y = 3
 		relative_position_id = EGY_the_generals_succession
 
 		cost = 7
 
 		prerequisite = { focus = EGY_the_cairo_reconciliation }
-		prerequisite = { focus = EGY_the_camp_david_annex }
 		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_DIPLOMACY }
 
-		available = { EGY_suleiman_in_power = yes }
+		available = {
+			EGY_suleiman_in_power = yes
+			EGY_muwafi_on_council = yes
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetName]: Focus EGY_the_shalit_exchange"
@@ -11017,17 +11137,20 @@ focus_tree = {
 		id = EGY_honor_the_gas_contract
 		icon = mubarakg
 
-		x = 11
+		x = -8
 		y = 3
 		relative_position_id = EGY_the_generals_succession
 
 		cost = 5
 
-		prerequisite = { focus = EGY_the_camp_david_annex focus = EGY_the_langley_channel }
+		prerequisite = { focus = EGY_the_langley_channel }
 		mutually_exclusive = { focus = EGY_cancel_the_emg_contract }
 		search_filters = { FOCUS_FILTER_RESOURCE FOCUS_FILTER_FOREIGN_POLICY }
 
-		available = { EGY_suleiman_in_power = yes }
+		available = {
+			EGY_suleiman_in_power = yes
+			EGY_muwafi_on_council = yes
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetName]: Focus EGY_honor_the_gas_contract"
@@ -11050,17 +11173,20 @@ focus_tree = {
 		id = EGY_cancel_the_emg_contract
 		icon = mubarakg
 
-		x = 13
+		x = -6
 		y = 3
 		relative_position_id = EGY_the_generals_succession
 
 		cost = 5
 
-		prerequisite = { focus = EGY_the_camp_david_annex focus = EGY_the_langley_channel }
+		prerequisite = { focus = EGY_the_langley_channel }
 		mutually_exclusive = { focus = EGY_honor_the_gas_contract }
 		search_filters = { FOCUS_FILTER_RESOURCE FOCUS_FILTER_STABILITY }
 
-		available = { EGY_suleiman_in_power = yes }
+		available = {
+			EGY_suleiman_in_power = yes
+			EGY_muwafi_on_council = yes
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetName]: Focus EGY_cancel_the_emg_contract"
@@ -11082,8 +11208,8 @@ focus_tree = {
 		id = EGY_the_nile_waters
 		icon = mubarakg
 
-		x = 15
-		y = 3
+		x = -2
+		y = 4
 		relative_position_id = EGY_the_generals_succession
 
 		cost = 5
@@ -11110,7 +11236,7 @@ focus_tree = {
 		id = EGY_open_rafah
 		icon = mubarakg
 
-		x = 8
+		x = -11
 		y = 4
 		relative_position_id = EGY_the_generals_succession
 
@@ -11120,7 +11246,10 @@ focus_tree = {
 		mutually_exclusive = { focus = EGY_seal_the_tunnels }
 		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_INFLUENCE }
 
-		available = { EGY_suleiman_in_power = yes }
+		available = {
+			EGY_suleiman_in_power = yes
+			EGY_muwafi_on_council = yes
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetName]: Focus EGY_open_rafah"
@@ -11152,7 +11281,7 @@ focus_tree = {
 		id = EGY_seal_the_tunnels
 		icon = mubarakg
 
-		x = 10
+		x = -9
 		y = 4
 		relative_position_id = EGY_the_generals_succession
 
@@ -11162,7 +11291,10 @@ focus_tree = {
 		mutually_exclusive = { focus = EGY_open_rafah }
 		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_INSURGENCY }
 
-		available = { EGY_suleiman_in_power = yes }
+		available = {
+			EGY_suleiman_in_power = yes
+			EGY_muwafi_on_council = yes
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetName]: Focus EGY_seal_the_tunnels"
@@ -11192,17 +11324,18 @@ focus_tree = {
 		id = EGY_back_the_colonel
 		icon = mubarakg
 
-		x = 12
-		y = 4
+		x = 27
+		y = 2
 		relative_position_id = EGY_the_generals_succession
 
 		cost = 5
 
-		prerequisite = { focus = EGY_the_langley_channel }
+		prerequisite = { focus = EGY_sami_anan_as_chief_of_staff }
 		mutually_exclusive = { focus = EGY_back_the_national_transitional_council }
 		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_INFLUENCE }
 
 		available = {
+			EGY_anan_on_council = yes
 			EGY_suleiman_in_power = yes
 			country_exists = LBA
 		}
@@ -11229,17 +11362,20 @@ focus_tree = {
 		id = EGY_back_the_national_transitional_council
 		icon = mubarakg
 
-		x = 14
-		y = 4
+		x = 29
+		y = 2
 		relative_position_id = EGY_the_generals_succession
 
 		cost = 5
 
-		prerequisite = { focus = EGY_the_langley_channel }
+		prerequisite = { focus = EGY_sami_anan_as_chief_of_staff }
 		mutually_exclusive = { focus = EGY_back_the_colonel }
 		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_ARMY_XP }
 
-		available = { EGY_suleiman_in_power = yes }
+		available = {
+			EGY_suleiman_in_power = yes
+			EGY_anan_on_council = yes
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetName]: Focus EGY_back_the_national_transitional_council"
@@ -11266,15 +11402,15 @@ focus_tree = {
 		id = EGY_the_indispensable_spymaster
 		icon = mubarakg
 
-		x = 11
+		x = -3
 		y = 5
 		relative_position_id = EGY_the_generals_succession
 
 		cost = 7
 
-		prerequisite = { focus = EGY_open_rafah focus = EGY_seal_the_tunnels }
+		prerequisite = { focus = EGY_the_camp_david_annex }
+		prerequisite = { focus = EGY_the_nile_waters }
 		prerequisite = { focus = EGY_honor_the_gas_contract focus = EGY_cancel_the_emg_contract }
-		prerequisite = { focus = EGY_back_the_colonel focus = EGY_back_the_national_transitional_council }
 		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_INFLUENCE }
 
 		available = { EGY_suleiman_in_power = yes }
@@ -11296,13 +11432,13 @@ focus_tree = {
 		id = EGY_the_presidents_heart
 		icon = mubarakg
 
-		x = 18
-		y = 1
+		x = 10
+		y = 2
 		relative_position_id = EGY_the_generals_succession
 
 		cost = 5
 
-		prerequisite = { focus = EGY_the_generals_succession }
+		prerequisite = { focus = EGY_the_suleiman_roadmap }
 		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_STABILITY }
 
 		available = { EGY_suleiman_in_power = yes }
@@ -11322,9 +11458,9 @@ focus_tree = {
 		id = EGY_treatment_in_cleveland
 		icon = mubarakg
 
-		x = 17
-		y = 2
-		relative_position_id = EGY_the_generals_succession
+		x = -1
+		y = 1
+		relative_position_id = EGY_the_presidents_heart
 
 		cost = 5
 
@@ -11355,9 +11491,9 @@ focus_tree = {
 		id = EGY_the_maadi_cardiac_unit
 		icon = mubarakg
 
-		x = 19
-		y = 2
-		relative_position_id = EGY_the_generals_succession
+		x = 1
+		y = 1
+		relative_position_id = EGY_the_presidents_heart
 
 		cost = 5
 
@@ -11382,9 +11518,9 @@ focus_tree = {
 		id = EGY_a_vice_president_at_last
 		icon = mubarakg
 
-		x = 18
-		y = 3
-		relative_position_id = EGY_the_generals_succession
+		x = 0
+		y = 2
+		relative_position_id = EGY_the_presidents_heart
 
 		cost = 5
 
@@ -11408,8 +11544,8 @@ focus_tree = {
 		id = EGY_the_field_marshal_as_heir
 		icon = mubarakg
 
-		x = 16
-		y = 4
+		x = 8
+		y = 5
 		relative_position_id = EGY_the_generals_succession
 
 		cost = 5
@@ -11418,7 +11554,10 @@ focus_tree = {
 		mutually_exclusive = { focus = EGY_sami_anan_as_heir focus = EGY_el_sisi_as_heir }
 		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_INTERNAL_FACTION }
 
-		available = { EGY_suleiman_in_power = yes }
+		available = {
+			EGY_suleiman_in_power = yes
+			has_completed_focus = EGY_the_marshals_word
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetName]: Focus EGY_the_field_marshal_as_heir"
@@ -11435,8 +11574,8 @@ focus_tree = {
 		id = EGY_sami_anan_as_heir
 		icon = mubarakg
 
-		x = 18
-		y = 4
+		x = 10
+		y = 5
 		relative_position_id = EGY_the_generals_succession
 
 		cost = 5
@@ -11445,7 +11584,10 @@ focus_tree = {
 		mutually_exclusive = { focus = EGY_the_field_marshal_as_heir focus = EGY_el_sisi_as_heir }
 		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_INTERNAL_FACTION }
 
-		available = { EGY_suleiman_in_power = yes }
+		available = {
+			EGY_suleiman_in_power = yes
+			has_completed_focus = EGY_washingtons_general
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetName]: Focus EGY_sami_anan_as_heir"
@@ -11468,8 +11610,8 @@ focus_tree = {
 		id = EGY_el_sisi_as_heir
 		icon = mubarakg
 
-		x = 20
-		y = 4
+		x = 12
+		y = 5
 		relative_position_id = EGY_the_generals_succession
 
 		cost = 5
@@ -11499,8 +11641,8 @@ focus_tree = {
 		id = EGY_secure_the_line_of_succession
 		icon = mubarakg
 
-		x = 18
-		y = 5
+		x = 10
+		y = 6
 		relative_position_id = EGY_the_generals_succession
 
 		cost = 5
@@ -11526,8 +11668,8 @@ focus_tree = {
 		id = EGY_the_state_outlives_the_man
 		icon = mubarakg
 
-		x = 18
-		y = 6
+		x = 10
+		y = 7
 		relative_position_id = EGY_the_generals_succession
 
 		cost = 7
