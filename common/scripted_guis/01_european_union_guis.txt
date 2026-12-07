@@ -1257,55 +1257,8 @@ scripted_gui = {
 			}
 			EU_council_submit_candidates_button_click_enabled = {
 				EU_can_vote_in_council = yes
-				NOT = { has_global_flag = EU_candidates_vote }
 				check_variable = { global.EU_candidates_selected_count > 0 }
-				check_variable = { global.current_active_vote_disp = 0 }
-				if = {
-					limit = { has_global_flag = delay_next_council_vote }
-					custom_trigger_tooltip = {
-						tooltip = con_vote_wait
-						NOT = { has_global_flag = delay_next_council_vote }
-						NOT = { has_country_flag = delay_player_next_council_vote }
-					}
-				}
-				else = {
-					custom_trigger_tooltip = {
-						tooltip = con_vote_wait_no_flag
-						NOT = { has_global_flag = delay_next_council_vote }
-						NOT = { has_country_flag = delay_player_next_council_vote }
-					}
-				}
-				custom_trigger_tooltip = {
-					tooltip = eu_commission_office_taken
-					OR = {
-						AND = {
-							NOT = { check_variable = { global.eu_commission = EUU.id } }
-							var:global.eu_commission = { has_idea = EU_commission_office_idea }
-						}
-						check_variable = { global.EU_member^num < 2 }
-					}
-				}
-				custom_trigger_tooltip = {
-					tooltip = no_council_vote_tt
-					check_variable = { global.current_active_vote_disp = 0 }
-				}
-				custom_trigger_tooltip = {
-					tooltip = EU_no_external_chi_influence_15_tt
-					EU_external_chi_influence_15 = no
-				}
-				custom_trigger_tooltip = {
-					tooltip = EU_no_external_sov_influence_15_tt
-					OR = {
-						EU_external_sov_influence_15 = no
-						SOV = { has_idea = EU_member }
-					}
-				}
-				custom_trigger_tooltip = {
-					tooltip = no_high_sceptics_tt
-					NOT = {
-						check_variable = { var = THIS.europeanism value = 0.6 compare = less_than_or_equals }
-					}
-				}
+				EU_council_session_open = yes
 			}
 			support_council_vote_button_visible = {
 				EU_european_union_council_voting_trigger = yes
@@ -1819,117 +1772,11 @@ scripted_gui = {
 			# Voting Buttons
 			pass_vote_button_click = {
 				log = "[GetDateText]: [Root.GetName]: EU Pass EP Agenda Button"
-				custom_effect_tooltip = EU_parliament_approve_agenda_tt
-				hidden_effect = {
-					clr_global_flag = EU_active_EP_agenda_holder
-					clr_global_flag_PG_X_support = yes
-					if = {
-						limit = { is_in_array = { array = global.EU_potential_votes value = global.current_active_agenda_disp } }
-						remove_from_array = {
-							array = global.EU_potential_votes
-							value = global.current_active_agenda_disp
-						}
-					}
-					if = {
-						limit = {
-							NOT = {
-								OR = {
-									check_variable = { global.current_active_agenda_disp = 0 }
-									check_variable = { global.current_active_agenda_disp = 998 }
-									check_variable = { global.current_active_agenda_disp = 999 }
-								}
-							}
-						}
-						add_to_array = { global.EU_council_votes = global.current_active_agenda_disp }
-						set_variable = { global.pass_vote_mission_ender = 1 }
-					}
-					set_variable = { global.active_MEP_Support = 0 }
-					if = {
-						limit = {
-							has_global_flag = EU_budget_EP_block
-							check_variable = { global.current_active_agenda_disp = 999 }
-						}
-						clr_global_flag = EU_budget_EP_block
-					}
-					if = {
-						limit = {
-							has_global_flag = EU_mff_EP_block
-							check_variable = { global.current_active_agenda_disp = 998 }
-						}
-						clr_global_flag = EU_mff_EP_block
-					}
-					if = {
-						limit = {
-							NOT = {
-								OR = {
-									check_variable = { global.current_active_agenda_disp = 998 }
-									check_variable = { global.current_active_agenda_disp = 999 }
-								}
-							}
-						}
-						set_the_eu_parliament_delay = yes
-					}
-					for_each_scope_loop = {
-						array = global.EU_member
-						if = {
-							limit = { has_active_mission = EU_parliament_focus_EUXXX_approve }
-							remove_mission = EU_parliament_focus_EUXXX_approve
-						}
-					}
-					set_variable = { global.current_active_agenda_disp = 0 }
-					update_eu_dirty_variable = yes
-				}
+				EU_finalize_passed_agenda = yes
 			}
 			remove_vote_button_click = {
 				log = "[GetDateText]: [Root.GetName]: EU Remove EP Agenda Button"
-				custom_effect_tooltip = EU_parliament_remove_agenda_tt
-				hidden_effect = {
-					clr_global_flag = EU_active_EP_agenda_holder
-					clr_global_flag_PG_X_support = yes
-					set_variable = { global.active_MEP_Support = 0 }
-					if = {
-						limit = { check_variable = { global.current_active_agenda_disp = 999 } }
-						EU_rollback_budget_values = yes
-					}
-					if = {
-						limit = { check_variable = { global.current_active_agenda_disp = 998 } }
-						EU_rollback_mff_values = yes
-					}
-					if = {
-						limit = {
-							has_global_flag = EU_budget_EP_block
-							check_variable = { global.current_active_agenda_disp = 999 }
-						}
-						clr_global_flag = EU_budget_EP_block
-					}
-					if = {
-						limit = {
-							has_global_flag = EU_mff_EP_block
-							check_variable = { global.current_active_agenda_disp = 998 }
-						}
-						clr_global_flag = EU_mff_EP_block
-					}
-					if = {
-						limit = {
-							NOT = {
-								OR = {
-									check_variable = { global.current_active_agenda_disp = 998 }
-									check_variable = { global.current_active_agenda_disp = 999 }
-								}
-							}
-						}
-						set_the_eu_parliament_delay = yes
-					}
-					for_each_scope_loop = {
-						array = global.EU_member
-						if = {
-							limit = { has_active_mission = EU_parliament_focus_EUXXX_approve }
-							remove_mission = EU_parliament_focus_EUXXX_approve
-						}
-					}
-					set_variable = { global.current_active_agenda_disp = 0 }
-					update_eu_dirty_variable = yes
-				}
+				EU_drop_parliament_agenda = yes
 			}
 
 			approve_IPA_button_click = {
@@ -2124,7 +1971,7 @@ scripted_gui = {
 					has_political_power > 100
 				}
 				EU_enlargement_pick_eligible = yes
-				NOT = { has_global_flag = EU_candidates_vote }
+				NOT = { EU_candidates_vote_active = yes }
 				check_variable = { global.EU_candidates_selected_count < 9.9 }
 			}
 			EU_council_candidate_removal_button_click_enabled = {
@@ -2133,7 +1980,7 @@ scripted_gui = {
 					has_political_power > 100
 				}
 				is_in_array = { global.EU_enlargement_query = THIS }
-				NOT = { has_global_flag = EU_candidates_vote }
+				NOT = { EU_candidates_vote_active = yes }
 			}
 		}
 		effects = {

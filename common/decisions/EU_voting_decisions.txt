@@ -4,37 +4,12 @@ EU_voting_category = {
 	#############
 	EU_parliament_focus_EUXXX_approve = {
 		allowed = { always = yes }
-
-		available = {
-			custom_trigger_tooltip = {
-				tooltip = EU_parliament_vote_passed_tt
-				check_variable = { global.pass_vote_mission_ender = 1 }
-			}
-		}
-
+		available = { always = no }
 		activation = { always = no }
 		is_good = yes
 		days_mission_timeout = 14
 		selectable_mission = no
 		fire_only_once = yes
-
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision EU_parliament_focus_EUXXX_approve"
-			if = {
-				limit = { var:global.eu_commission = { tag = ROOT } }
-				log = "[GetDateText]: [ROOT.GetName]: mission complete_effect EU_parliament_focus_EUXXX_approve"
-				EU_finalize_passed_agenda = yes
-			}
-			else_if = {
-				limit = {
-					EU_is_commission_caretaker = yes
-					NOT = { has_global_flag = EU_vacant_agenda_finalized }
-				}
-				set_global_flag = { flag = EU_vacant_agenda_finalized value = 1 days = 2 }
-				log = "[GetDateText]: [ROOT.GetName]: mission complete_effect EU_parliament_focus_EUXXX_approve (caretaker)"
-				EU_finalize_passed_agenda = yes
-			}
-		}
 
 		timeout_effect = {
 			log = "[GetDateText]: [Root.GetName]: Decision EU_parliament_focus_EUXXX_approve"
@@ -52,57 +27,12 @@ EU_voting_category = {
 					limit = { check_variable = { global.eu_commission = EUU.id } }
 					set_global_flag = { flag = EU_vacant_agenda_finalized value = 1 days = 2 }
 				}
+				# Only this single finalizer (commission president, or the caretaker during a vacancy) resolves the agenda
 				if = {
 					limit = { check_variable = { var = global.active_MEP_Support value = global.MEP_Majority compare = greater_than_or_equals } }
 					EU_finalize_passed_agenda = yes
 				}
-				else = {
-					custom_effect_tooltip = EU_parliament_remove_agenda_tt
-					hidden_effect = {
-						log = "[GetDateText]: [ROOT.GetName]: mission timeout_effect EU_parliament_focus_EU[?global.current_active_agenda_disp]_remove"
-						clr_global_flag = EU_active_EP_agenda_holder
-						clr_global_flag_PG_X_support = yes
-						reset_MEP_support_party_x = yes
-						set_variable = { global.active_MEP_Support = 0 }
-						set_variable = { global.pass_vote_mission_ender = 0 }
-						if = {
-							limit = {
-								NOT = { has_global_flag = EU_ongoing_budget_draft }
-								NOT = { has_global_flag = EU_ongoing_mff_draft }
-							}
-							set_the_eu_parliament_delay = yes
-						}
-						if = {
-							limit = {
-								has_global_flag = EU_budget_EP_block
-								NOT = { has_active_mission = EU_budget_draft_ongoing }
-								NOT = { has_active_mission = EU_budget_draft_preparations }
-							}
-							clr_global_flag = EU_budget_EP_block
-							EU_rollback_budget_values = yes
-						}
-						if = {
-							limit = {
-								has_global_flag = EU_mff_EP_block
-								NOT = { has_active_mission = EU_mff_draft_ongoing }
-								NOT = { has_active_mission = EU_mff_draft_preparations }
-							}
-							clr_global_flag = EU_mff_EP_block
-							EU_rollback_mff_values = yes
-						}
-					}
-					set_variable = { global.current_active_agenda_disp = 0 }
-				}
-				# Only the single finalizer (commission president, or the caretaker during a
-				# vacancy) drives cross-member cleanup; the gate above ensures exactly one member
-				# reaches here, so it does not remove everyone's mission before the driver runs.
-				for_each_scope_loop = {
-					array = global.EU_member
-					if = {
-						limit = { has_active_mission = EU_parliament_focus_EUXXX_approve }
-						remove_mission = EU_parliament_focus_EUXXX_approve
-					}
-				}
+				else = { EU_drop_parliament_agenda = yes }
 			}
 		}
 	}
@@ -760,7 +690,6 @@ EU_exit_category = {
 				ROOT = {
 					clr_country_flag = Article_50
 					news_event = EU_news.22
-					set_country_flag = { flag = recently_revoked_article_50 days = 180 value = 1 }
 				}
 			}
 		}
