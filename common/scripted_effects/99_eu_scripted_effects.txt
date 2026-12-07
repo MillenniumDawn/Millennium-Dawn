@@ -727,61 +727,6 @@ on_startup_euu_action = {
 		set_global_flag = GAME_RULE_eu_disabled
 	}
 
-	if = {
-		limit = {
-			has_game_rule = {
-				rule = rule_european_union_voting_limits
-				option = one
-			}
-		}
-		set_global_flag = GAME_RULE_eu_one_cooldown
-	}
-	if = {
-		limit = {
-			has_game_rule = {
-				rule = rule_european_union_voting_limits
-				option = sixty
-			}
-		}
-		set_global_flag = GAME_RULE_eu_sixty_cooldown
-	}
-	if = {
-		limit = {
-			has_game_rule = {
-				rule = rule_european_union_voting_limits
-				option = ninety
-			}
-		}
-		set_global_flag = GAME_RULE_eu_ninety_cooldown
-	}
-	if = {
-		limit = {
-			has_game_rule = {
-				rule = rule_european_union_voting_limits
-				option = two_hundred_ten
-			}
-		}
-		set_global_flag = GAME_RULE_eu_two_hundred_ten_cooldown
-	}
-	if = {
-		limit = {
-			has_game_rule = {
-				rule = rule_european_union_voting_limits
-				option = one_hundred_eighty
-			}
-		}
-		set_global_flag = GAME_RULE_eu_one_hundred_eighty_cooldown
-	}
-	if = {
-		limit = {
-			has_game_rule = {
-				rule = rule_european_union_voting_limits
-				option = one_hundred_twenty
-			}
-		}
-		set_global_flag = GAME_RULE_eu_one_hundred_twenty_cooldown
-	}
-
 	# Configure European Union startup values and information
 	if = {
 		limit = {
@@ -1039,23 +984,25 @@ EU_refresh_open_enlargement_lists = {
 	}
 }
 
-# Cooldown length comes from the game rule; the AI holds off 14 days longer unless the rule is one day
+# Sets temp eu_delay_days from the EU voting limits game rule (0 = no cooldown) and
+# eu_ai_delay_days, which holds the AI off 14 days longer unless the rule is one day.
+EU_set_vote_cooldown_days = {
+	set_temp_variable = { eu_delay_days = 0 }
+	if = { limit = { has_game_rule = { rule = rule_european_union_voting_limits option = one } } set_temp_variable = { eu_delay_days = 1 } }
+	else_if = { limit = { has_game_rule = { rule = rule_european_union_voting_limits option = sixty } } set_temp_variable = { eu_delay_days = 60 } }
+	else_if = { limit = { has_game_rule = { rule = rule_european_union_voting_limits option = ninety } } set_temp_variable = { eu_delay_days = 90 } }
+	else_if = { limit = { has_game_rule = { rule = rule_european_union_voting_limits option = one_hundred_twenty } } set_temp_variable = { eu_delay_days = 120 } }
+	else_if = { limit = { has_game_rule = { rule = rule_european_union_voting_limits option = one_hundred_eighty } } set_temp_variable = { eu_delay_days = 180 } }
+	else_if = { limit = { has_game_rule = { rule = rule_european_union_voting_limits option = two_hundred_ten } } set_temp_variable = { eu_delay_days = 210 } }
+	set_temp_variable = { eu_ai_delay_days = eu_delay_days }
+	if = { limit = { check_variable = { eu_delay_days > 1 } } add_to_temp_variable = { eu_ai_delay_days = 14 } }
+}
+
 set_the_eu_parliament_delay = {
 	hidden_effect = {
-		set_temp_variable = { eu_delay_days = 0 }
-		if = { limit = { has_global_flag = GAME_RULE_eu_one_cooldown } set_temp_variable = { eu_delay_days = 1 } }
-		else_if = { limit = { has_global_flag = GAME_RULE_eu_sixty_cooldown } set_temp_variable = { eu_delay_days = 60 } }
-		else_if = { limit = { has_global_flag = GAME_RULE_eu_ninety_cooldown } set_temp_variable = { eu_delay_days = 90 } }
-		else_if = { limit = { has_global_flag = GAME_RULE_eu_one_hundred_twenty_cooldown } set_temp_variable = { eu_delay_days = 120 } }
-		else_if = { limit = { has_global_flag = GAME_RULE_eu_one_hundred_eighty_cooldown } set_temp_variable = { eu_delay_days = 180 } }
-		else_if = { limit = { has_global_flag = GAME_RULE_eu_two_hundred_ten_cooldown } set_temp_variable = { eu_delay_days = 210 } }
+		EU_set_vote_cooldown_days = yes
 		if = {
 			limit = { check_variable = { eu_delay_days > 0 } }
-			set_temp_variable = { eu_ai_delay_days = eu_delay_days }
-			if = {
-				limit = { check_variable = { eu_delay_days > 1 } }
-				add_to_temp_variable = { eu_ai_delay_days = 14 }
-			}
 			for_each_scope_loop = {
 				array = global.EU_member
 				set_country_flag = { flag = delay_next_parliament_vote value = 1 days = eu_delay_days }
@@ -1069,23 +1016,12 @@ set_the_eu_parliament_delay = {
 	}
 }
 
-# Same cooldown ladder as the Parliament; sets the Council flags once and loops the members itself
+# Sets the Council flags once and loops the members itself
 set_the_eu_council_delay = {
 	hidden_effect = {
-		set_temp_variable = { eu_delay_days = 0 }
-		if = { limit = { has_global_flag = GAME_RULE_eu_one_cooldown } set_temp_variable = { eu_delay_days = 1 } }
-		else_if = { limit = { has_global_flag = GAME_RULE_eu_sixty_cooldown } set_temp_variable = { eu_delay_days = 60 } }
-		else_if = { limit = { has_global_flag = GAME_RULE_eu_ninety_cooldown } set_temp_variable = { eu_delay_days = 90 } }
-		else_if = { limit = { has_global_flag = GAME_RULE_eu_one_hundred_twenty_cooldown } set_temp_variable = { eu_delay_days = 120 } }
-		else_if = { limit = { has_global_flag = GAME_RULE_eu_one_hundred_eighty_cooldown } set_temp_variable = { eu_delay_days = 180 } }
-		else_if = { limit = { has_global_flag = GAME_RULE_eu_two_hundred_ten_cooldown } set_temp_variable = { eu_delay_days = 210 } }
+		EU_set_vote_cooldown_days = yes
 		if = {
 			limit = { check_variable = { eu_delay_days > 0 } }
-			set_temp_variable = { eu_ai_delay_days = eu_delay_days }
-			if = {
-				limit = { check_variable = { eu_delay_days > 1 } }
-				add_to_temp_variable = { eu_ai_delay_days = 14 }
-			}
 			set_global_flag = { flag = delay_next_council_vote value = 1 days = eu_delay_days }
 			set_global_flag = { flag = delay_next_council_vote_ai value = 1 days = eu_ai_delay_days }
 			for_each_scope_loop = {
