@@ -1,0 +1,46 @@
+# Effect: AGL_add_electrification
+# Purpose: Raises Angola's electrification rate and updates the power shortage spirit
+# Parameters:
+# - electrification_change: percentage points added to AGL_electrification_rate
+AGL_add_electrification = {
+	add_to_variable = { AGL_electrification_rate = electrification_change }
+	clamp_variable = { var = AGL_electrification_rate min = 0 max = 100 }
+	custom_effect_tooltip = AGL_add_electrification_tt
+	AGL_evaluate_power_shortage = yes
+}
+
+AGL_evaluate_power_shortage = {
+	if = {
+		limit = { check_variable = { AGL_electrification_rate > 59 } }
+		if = {
+			limit = { has_idea = AGL_power_shortage_1 }
+			remove_ideas = AGL_power_shortage_1
+		}
+		else_if = {
+			limit = { has_idea = AGL_power_shortage_2 }
+			remove_ideas = AGL_power_shortage_2
+		}
+		else_if = {
+			limit = { has_idea = AGL_power_shortage_3 }
+			remove_ideas = AGL_power_shortage_3
+		}
+	}
+	else_if = {
+		limit = { check_variable = { AGL_electrification_rate > 49 } }
+		if = {
+			limit = { has_idea = AGL_power_shortage_1 }
+			swap_ideas = { remove_idea = AGL_power_shortage_1 add_idea = AGL_power_shortage_3 }
+		}
+		else_if = {
+			limit = { has_idea = AGL_power_shortage_2 }
+			swap_ideas = { remove_idea = AGL_power_shortage_2 add_idea = AGL_power_shortage_3 }
+		}
+	}
+	else_if = {
+		limit = {
+			check_variable = { AGL_electrification_rate > 34 }
+			has_idea = AGL_power_shortage_1
+		}
+		swap_ideas = { remove_idea = AGL_power_shortage_1 add_idea = AGL_power_shortage_2 }
+	}
+}
