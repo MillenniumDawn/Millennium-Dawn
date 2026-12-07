@@ -363,45 +363,43 @@ EU_start_historical_enlargement_2013 = {
 	}
 }
 
+EU_ai_add_monthly_policy_candidates = {
+	if = {
+		limit = { is_historical_focus_on = yes NOT = { has_global_flag = delay_next_council_vote_ai } }
+		set_temp_variable = { EU_AI_panel_action_candidate_weight = 250 }
+		if = {
+			limit = { date > 2004.1.1 EU_historical_accession_2004_available = yes }
+			set_temp_variable = { EU_AI_panel_action_candidate_id = 6001 }
+			EU_ai_consider_panel_action = yes
+		}
+		if = {
+			limit = { date > 2007.1.1 EU_historical_accession_2008_available = yes }
+			set_temp_variable = { EU_AI_panel_action_candidate_id = 6002 }
+			EU_ai_consider_panel_action = yes
+		}
+		if = {
+			limit = { date > 2013.1.1 EU_historical_accession_2013_available = yes }
+			set_temp_variable = { EU_AI_panel_action_candidate_id = 6003 }
+			EU_ai_consider_panel_action = yes
+		}
+	}
+	if = {
+		limit = { EU_approve_IPA_action_available = yes }
+		set_temp_variable = { EU_AI_panel_action_candidate_id = 2000 }
+		# An eligible IPA grant always has a nonmember candidate: 250 times 1.5.
+		set_temp_variable = { EU_AI_panel_action_candidate_weight = 375 }
+		EU_ai_consider_panel_action = yes
+	}
+}
+
 EU_ai_main_gui_pulse = {
 	set_temp_variable = { EU_AI_panel_action_total_weight = 0 }
 	set_temp_variable = { EU_AI_panel_action_selected = 0 }
-	set_temp_variable = { EU_AI_panel_action_candidate_id = 6001 }
-	set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 }
 	if = {
-		limit = {
-			is_historical_focus_on = yes
-			date > 2004.1.1
-			NOT = { has_global_flag = delay_next_council_vote_ai }
-			EU_historical_accession_2004_available = yes
-		}
-		set_temp_variable = { EU_AI_panel_action_candidate_weight = 250 }
+		limit = { NOT = { has_country_flag = eu_monthly_policy_considered } }
+		set_country_flag = eu_monthly_policy_considered
+		EU_ai_add_monthly_policy_candidates = yes
 	}
-	EU_ai_consider_panel_action = yes
-	set_temp_variable = { EU_AI_panel_action_candidate_id = 6002 }
-	set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 }
-	if = {
-		limit = {
-			is_historical_focus_on = yes
-			date > 2007.1.1
-			NOT = { has_global_flag = delay_next_council_vote_ai }
-			EU_historical_accession_2008_available = yes
-		}
-		set_temp_variable = { EU_AI_panel_action_candidate_weight = 250 }
-	}
-	EU_ai_consider_panel_action = yes
-	set_temp_variable = { EU_AI_panel_action_candidate_id = 6003 }
-	set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 }
-	if = {
-		limit = {
-			is_historical_focus_on = yes
-			date > 2013.1.1
-			NOT = { has_global_flag = delay_next_council_vote_ai }
-			EU_historical_accession_2013_available = yes
-		}
-		set_temp_variable = { EU_AI_panel_action_candidate_weight = 250 }
-	}
-	EU_ai_consider_panel_action = yes
 	if = {
 		limit = { has_idea = EU_member }
 		EU_ai_add_office_action_candidates = yes
@@ -493,10 +491,12 @@ EU_ai_add_omt_candidates = {
 }
 
 EU_schedule_panel_ai_day = {
+	# Offset Council from Parliament so a country does not propose in both on the same day.
 	set_temp_variable = { eu_slot = global.num_days }
-	modulo_temp_variable = { eu_slot = 4 }
+	add_to_temp_variable = { eu_slot = 3 }
+	modulo_temp_variable = { eu_slot = 7 }
 	for_loop_effect = {
-		start = eu_slot end = global.EU_potential^num add = 4 value = eu_i
+		start = eu_slot end = global.EU_potential^num add = 7 value = eu_i
 		set_temp_variable = { eu_actor = global.EU_potential^eu_i }
 		var:eu_actor = {
 			if = { limit = { exists = yes check_variable = { eu_actor = THIS.id } } country_event = { id = EUvote.51 hours = 5 } }
@@ -982,14 +982,6 @@ EU_ai_add_party_influence_candidates = {
 }
 
 EU_ai_add_campaign_action_candidates = {
-	if = {
-		limit = { EU_approve_IPA_action_available = yes }
-		set_temp_variable = { EU_AI_panel_action_candidate_id = 2000 }
-		# An eligible IPA grant always has a nonmember candidate: 250 times 1.5.
-		set_temp_variable = { EU_AI_panel_action_candidate_weight = 375 }
-		EU_ai_consider_panel_action = yes
-	}
-
 	set_temp_variable = { EU_AI_panel_action_candidate_id = 2001 }
 	set_temp_variable = { EU_AI_panel_action_candidate_weight = 10 }
 	if = { limit = { NOT = { gov_is_eurosceptical = yes } } add_to_temp_variable = { EU_AI_panel_action_candidate_weight = -40 } }
