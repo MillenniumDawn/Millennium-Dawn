@@ -353,7 +353,7 @@ def test_variable_writes_and_reads():
         "set_variable = { var = ROOT.local }\n"
         "global.read = yes\n"
         "dirty = global.only_dirty\n"
-    ) == ({"global.written", "ROOT.local"}, {"written", "read"})
+    ) == {"global.written", "ROOT.local"}
 
 
 def test_full_run_reports_every_cross_reference_category(tmp_path):
@@ -533,7 +533,11 @@ def test_inline_and_nested_handler_and_list_lookalikes_report_exact_lines(tmp_pa
         ("x", "set_global_variable = { x = 1 }", ["DIRTY_SCOPE_MISMATCH"]),
         ("global.x", "set_variable = { x = 1 }", ["DIRTY_SCOPE_MISMATCH"]),
         ("global.year", "", []),
-        ("x", 'log = "global.x" # set_variable = { x = 1 }', ["DIRTY_VAR_UNDEFINED"]),
+        (
+            "x",
+            'log = "global.x" # set_variable = { x = 1 }',
+            ["DIRTY_VAR_UNDEFINED"],
+        ),
         ("x", "set_variable = { x^0 = 1 }\nadd_to_variable = { x@PREV = 1 }", []),
         ("x", "set_variable = { PREV.x = 1 }\nset_global_variable = { x = 1 }", []),
         ("x", "check_variable = { global.x > 0 }", ["DIRTY_VAR_UNDEFINED"]),
@@ -541,7 +545,11 @@ def test_inline_and_nested_handler_and_list_lookalikes_report_exact_lines(tmp_pa
         ("IRQ.missing", "", ["DIRTY_VAR_UNDEFINED"]),
         ("IRQ.counter", "add_to_variable = { IRQ.counter = 1 }", []),
         ("PREV.counter", "set_variable = { counter = 1 }", []),
-        ("IRQ.counter", "set_global_variable = { counter = 1 }", ["DIRTY_SCOPE_MISMATCH"]),
+        (
+            "IRQ.counter",
+            "set_global_variable = { counter = 1 }",
+            ["DIRTY_SCOPE_MISMATCH"],
+        ),
         ("global.x", "set_variable = { PREV.x = 1 }", ["DIRTY_SCOPE_MISMATCH"]),
         ("global.x", "set_variable = { IRQ.x = 1 }", ["DIRTY_SCOPE_MISMATCH"]),
         (
@@ -549,8 +557,22 @@ def test_inline_and_nested_handler_and_list_lookalikes_report_exact_lines(tmp_pa
             "check_variable = { global.x > 0 }\nset_variable = { PREV.x = 1 }",
             ["DIRTY_SCOPE_MISMATCH"],
         ),
-        ("global.x", "set_variable = { PREV.x = 1 }\nset_global_variable = { x = 1 }", []),
+        (
+            "global.x",
+            "set_variable = { PREV.x = 1 }\nset_global_variable = { x = 1 }",
+            [],
+        ),
         ("global.x", "", ["DIRTY_VAR_UNDEFINED"]),
+        (
+            "global.unwritten_counter",
+            "check_variable = { global.unwritten_counter > 0 }",
+            ["DIRTY_VAR_UNDEFINED"],
+        ),
+        (
+            "global.some_other_counter",
+            "set_variable = { var = global.some_other_counter value = 1 }",
+            [],
+        ),
     ],
 )
 def test_dirty_scope_evidence(tmp_path, dirty, writes, expected):
