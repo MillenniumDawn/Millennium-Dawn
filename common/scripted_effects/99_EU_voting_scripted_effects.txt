@@ -363,6 +363,78 @@ EU_start_historical_enlargement_2013 = {
 	}
 }
 
+EU_ai_main_gui_pulse = {
+	set_temp_variable = { EU_AI_panel_action_total_weight = 0 }
+	set_temp_variable = { EU_AI_panel_action_selected = 0 }
+	set_temp_variable = { EU_AI_panel_action_candidate_id = 6001 }
+	set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 }
+	if = {
+		limit = {
+			is_historical_focus_on = yes
+			date > 2004.1.1
+			NOT = { has_global_flag = delay_next_council_vote_ai }
+			EU_historical_accession_2004_available = yes
+		}
+		set_temp_variable = { EU_AI_panel_action_candidate_weight = 250 }
+	}
+	EU_ai_consider_panel_action = yes
+	set_temp_variable = { EU_AI_panel_action_candidate_id = 6002 }
+	set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 }
+	if = {
+		limit = {
+			is_historical_focus_on = yes
+			date > 2007.1.1
+			NOT = { has_global_flag = delay_next_council_vote_ai }
+			EU_historical_accession_2008_available = yes
+		}
+		set_temp_variable = { EU_AI_panel_action_candidate_weight = 250 }
+	}
+	EU_ai_consider_panel_action = yes
+	set_temp_variable = { EU_AI_panel_action_candidate_id = 6003 }
+	set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 }
+	if = {
+		limit = {
+			is_historical_focus_on = yes
+			date > 2013.1.1
+			NOT = { has_global_flag = delay_next_council_vote_ai }
+			EU_historical_accession_2013_available = yes
+		}
+		set_temp_variable = { EU_AI_panel_action_candidate_weight = 250 }
+	}
+	EU_ai_consider_panel_action = yes
+	EU_ai_add_office_action_candidates = yes
+	EU_ai_add_party_influence_candidates = yes
+	EU_ai_add_campaign_action_candidates = yes
+	if = {
+		limit = { check_variable = { EU_AI_panel_action_selected = 6001 } }
+		EU_start_historical_enlargement_2004 = yes
+	}
+	else_if = { limit = { check_variable = { EU_AI_panel_action_selected = 6002 } } EU_start_historical_enlargement_2008 = yes }
+	else_if = { limit = { check_variable = { EU_AI_panel_action_selected = 6003 } } EU_start_historical_enlargement_2013 = yes }
+	else_if = { limit = { check_variable = { EU_AI_panel_action_selected = 18 } } EU_start_article_50 = yes }
+	else_if = { limit = { check_variable = { EU_AI_panel_action_selected = 17 } } EU_retire_office = yes }
+	else_if = {
+		limit = {
+			check_variable = { EU_AI_panel_action_selected > 0 }
+			check_variable = { EU_AI_panel_action_selected < 17 }
+		}
+		EU_start_office_action = yes
+	}
+	else_if = {
+		limit = {
+			check_variable = { EU_AI_panel_action_selected > 999 }
+			check_variable = { EU_AI_panel_action_selected < 1024 }
+		}
+		set_temp_variable = { EU_AI_party_index = { value = EU_AI_panel_action_selected subtract = 1000 } }
+		EU_apply_party_influence = yes
+	}
+	else_if = { limit = { check_variable = { EU_AI_panel_action_selected = 2000 } } EU_approve_pre_accession_assistance = yes }
+	else_if = { limit = { check_variable = { EU_AI_panel_action_selected = 2001 } } EU_start_euroscepticism_country_campaign = yes }
+	else_if = { limit = { check_variable = { EU_AI_panel_action_selected = 2002 } } EU_start_euroscepticism_euwide_campaign = yes }
+	else_if = { limit = { check_variable = { EU_AI_panel_action_selected = 2003 } } EU_start_proeuro_country_campaign = yes }
+	else_if = { limit = { check_variable = { EU_AI_panel_action_selected = 2004 } } EU_start_proeuro_euwide_campaign = yes }
+}
+
 EU_ai_historical_enlargement_pulse = {
 	if = {
 		limit = {
@@ -699,6 +771,290 @@ EU_ai_consider_panel_action = {
 	}
 }
 
+EU_approve_pre_accession_assistance = {
+	set_country_flag = { flag = instrument_for_pre_accession_assistance days = 180 value = 1 }
+	custom_effect_tooltip = instrument_for_pre_accession_assistance_tt
+	for_each_scope_loop = {
+		array = global.EU_potential
+		if = {
+			limit = { has_country_flag = EU_candidate NOT = { has_idea = EU_member } }
+			activate_mission = pre_accession_assistance_program
+			add_timed_idea = { idea = EU_pre_accession_assistance days = 180 }
+			set_variable = { var_IPA = ROOT.id }
+		}
+	}
+	update_eu_dirty_variable = yes
+}
+EU_start_euroscepticism_country_campaign = {
+	log = "[GetDateText]: [ROOT.GetName]: EU GUI root_pro_european_campaign"
+	set_temp_variable = { var = treasury_change value = { value = gdp_total multiply = -0.003 } }
+	modify_treasury_effect = yes
+	add_political_power = -100
+	random_list = {
+		70 = {
+			modifier = { add = 10 OR = { has_idea = EU_commission_office_idea has_idea = EU_council_office_idea has_idea = EU_parliament_office_idea has_idea = EU_EF_president } }
+			set_temp_variable = { modify_europeanism = -0.05 }
+			set_temp_variable = { modify_europeanism_target = ROOT }
+			europeanism_change = yes
+			news_event = EU_news.43
+		}
+		30 = {
+			modifier = { add = -10 OR = { has_idea = EU_commission_office_idea has_idea = EU_council_office_idea has_idea = EU_parliament_office_idea has_idea = EU_EF_president } }
+			news_event = EU_news.44
+		}
+	}
+	set_country_flag = { flag = euroscepticism_country_button_click_cooldown days = 120 value = 1 }
+	update_eu_dirty_variable = yes
+}
+EU_start_euroscepticism_euwide_campaign = {
+	log = "[GetDateText]: [ROOT.GetName]: EU GUI euroscepticism_campaign"
+	set_temp_variable = { treasury_change = global.EU_gdp }
+	if = {
+		limit = { NOT = { has_idea = EU_member } }
+		set_temp_variable = { var = treasury_change value = { value = treasury_change add = ROOT.gdp_total multiply = -0.004 } }
+	}
+	else = { multiply_temp_variable = { treasury_change = -0.001 } }
+	modify_treasury_effect = yes
+	set_temp_variable = { the_cost = global.EU_15_per_member_cost }
+	if = { limit = { NOT = { has_idea = EU_member } } multiply_temp_variable = { the_cost = 1.5 } }
+	multiply_temp_variable = { the_cost = -1 }
+	add_political_power = the_cost
+	random_list = {
+		50 = {
+			modifier = { add = -10 OR = { has_idea = EU_commission_office_idea has_idea = EU_council_office_idea has_idea = EU_parliament_office_idea has_idea = EU_EF_president } }
+			set_temp_variable = { modify_europeanism = -0.03 }
+			EU_potential_europeanism_change = yes
+			for_each_scope_loop = { array = global.EU_member tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN news_event = EU_news.38 }
+		}
+		40 = {
+			modifier = { add = 20 OR = { has_idea = EU_commission_office_idea has_idea = EU_council_office_idea has_idea = EU_parliament_office_idea has_idea = EU_EF_president } }
+			set_temp_variable = { modify_europeanism = -0.05 }
+			EU_potential_europeanism_change = yes
+			for_each_scope_loop = { array = global.EU_member tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN news_event = EU_news.39 }
+		}
+		10 = {
+			modifier = { add = -10 OR = { has_idea = EU_commission_office_idea has_idea = EU_council_office_idea has_idea = EU_parliament_office_idea has_idea = EU_EF_president } }
+			for_each_scope_loop = { array = global.EU_member tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN news_event = EU_news.40 }
+		}
+	}
+	set_country_flag = { flag = euroscepticism_euwide_button_click_cooldown days = 120 value = 1 }
+	update_eu_dirty_variable = yes
+}
+EU_start_proeuro_country_campaign = {
+	log = "[GetDateText]: [ROOT.GetName]: EU GUI root_pro_european_campaign"
+	set_temp_variable = { var = treasury_change value = { value = gdp_total multiply = -0.002 } }
+	modify_treasury_effect = yes
+	add_political_power = -50
+	random_list = {
+		70 = {
+			modifier = { add = 10 OR = { has_idea = EU_commission_office_idea has_idea = EU_council_office_idea has_idea = EU_parliament_office_idea has_idea = EU_EF_president } }
+			set_temp_variable = { modify_europeanism = 0.05 }
+			set_temp_variable = { modify_europeanism_target = ROOT }
+			europeanism_change = yes
+			news_event = EU_news.41
+		}
+		30 = {
+			modifier = { add = -10 OR = { has_idea = EU_commission_office_idea has_idea = EU_council_office_idea has_idea = EU_parliament_office_idea has_idea = EU_EF_president } }
+			news_event = EU_news.42
+		}
+	}
+	set_country_flag = { flag = proeuro_country_button_click_cooldown days = 120 value = 1 }
+	update_eu_dirty_variable = yes
+}
+EU_start_proeuro_euwide_campaign = {
+	log = "[GetDateText]: [ROOT.GetName]: EU GUI pro_european_campaign"
+	set_temp_variable = { treasury_change = { value = global.EU_gdp multiply = -0.0005 } }
+	modify_treasury_effect = yes
+	set_temp_variable = { the_cost = { value = global.EU_15_per_member_cost multiply = -0.5 } }
+	add_political_power = the_cost
+	random_list = {
+		50 = {
+			modifier = { add = -10 OR = { has_idea = EU_commission_office_idea has_idea = EU_council_office_idea has_idea = EU_parliament_office_idea has_idea = EU_EF_president } }
+			set_temp_variable = { modify_europeanism = 0.03 }
+			EU_potential_europeanism_change = yes
+			for_each_scope_loop = { array = global.EU_member tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN news_event = EU_news.35 }
+		}
+		40 = {
+			modifier = { add = 20 OR = { has_idea = EU_commission_office_idea has_idea = EU_council_office_idea has_idea = EU_parliament_office_idea has_idea = EU_EF_president } }
+			set_temp_variable = { modify_europeanism = 0.05 }
+			EU_potential_europeanism_change = yes
+			for_each_scope_loop = { array = global.EU_member tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN news_event = EU_news.36 }
+		}
+		10 = {
+			modifier = { add = -10 OR = { has_idea = EU_commission_office_idea has_idea = EU_council_office_idea has_idea = EU_parliament_office_idea has_idea = EU_EF_president } }
+			for_each_scope_loop = { array = global.EU_member tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN news_event = EU_news.37 }
+		}
+	}
+	set_country_flag = { flag = proeuro_euwide_button_click_cooldown days = 120 value = 1 }
+	update_eu_dirty_variable = yes
+}
+
+EU_apply_party_influence = {
+	hidden_effect = {
+		log = "[GetDateText]: [ROOT.GetName]: Decision EU_parl_PG_party_[?EU_AI_party_index]_influence"
+		set_variable = { global.PG_party_support_array^EU_AI_party_index = 1 }
+		add_to_variable = { global.active_MEP_Support = global.MEP_PG_party_array^EU_AI_party_index }
+		set_temp_variable = { temp_pp_mod = { value = global.MEP_PG_party_array^EU_AI_party_index multiply = -2 } }
+		add_political_power = temp_pp_mod
+	}
+	update_eu_dirty_variable = yes
+}
+
+EU_ai_add_party_influence_candidates = {
+	set_temp_variable = { EU_AI_party_index = 0 }
+	for_each_loop = {
+		array = global.PG_party_support_array
+		value = EU_AI_party_support
+		set_temp_variable = { EU_AI_panel_action_candidate_weight = 1 }
+		if = {
+			limit = { EU_parliament_party_influence_available = no }
+			set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 }
+		}
+		if = {
+			limit = { check_variable = { global.active_MEP_Support > global.MEP_Majority } }
+			set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 }
+		}
+		set_temp_variable = {
+			EU_AI_panel_action_candidate_id = {
+				value = EU_AI_party_index
+				add = 1000
+			}
+		}
+		EU_ai_consider_panel_action = yes
+		add_to_temp_variable = { EU_AI_party_index = 1 }
+	}
+}
+
+EU_ai_add_campaign_action_candidates = {
+	set_temp_variable = { EU_AI_panel_action_candidate_id = 2000 }
+	set_temp_variable = { EU_AI_panel_action_candidate_weight = 250 }
+	if = { limit = { EU_approve_IPA_action_available = no } set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 } }
+	if = {
+		limit = {
+			any_of = {
+				array = global.EU_potential
+				value = v
+				index = i
+				var:global.EU_potential^i = { has_country_flag = EU_candidate NOT = { has_idea = EU_member } }
+			}
+		}
+		multiply_temp_variable = { EU_AI_panel_action_candidate_weight = 1.5 }
+	}
+	if = {
+		limit = {
+			all_of = {
+				array = global.EU_potential
+				value = v
+				index = i
+				var:global.EU_potential^i = { has_country_flag = EU_candidate has_idea = EU_member }
+			}
+		}
+		set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 }
+	}
+	if = { limit = { EU_approve_IPA_action_available = no } set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 } }
+	EU_ai_consider_panel_action = yes
+
+	set_temp_variable = { EU_AI_panel_action_candidate_id = 2001 }
+	set_temp_variable = { EU_AI_panel_action_candidate_weight = 10 }
+	if = { limit = { NOT = { gov_is_eurosceptical = yes } } add_to_temp_variable = { EU_AI_panel_action_candidate_weight = -40 } }
+	if = { limit = { gov_is_eurosceptical = yes } add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 1 } }
+	if = { limit = { stop_euroscepticism_campaign = yes } add_to_temp_variable = { EU_AI_panel_action_candidate_weight = -40 } }
+	if = {
+		limit = {
+			has_idea = EU_member
+			OR = {
+				AND = { gov_is_eurosceptical = yes check_variable = { europeanism < 0.05 } }
+				has_political_power < 300
+				check_variable = { interest_rate > 9 }
+			}
+		}
+		set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 }
+	}
+	if = { limit = { EU_euroscepticism_country_action_available = no } set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 } }
+	EU_ai_consider_panel_action = yes
+
+	set_temp_variable = { EU_AI_panel_action_candidate_id = 2002 }
+	set_temp_variable = { EU_AI_panel_action_candidate_weight = 10 }
+	if = { limit = { NOT = { gov_is_eurosceptical = yes } } add_to_temp_variable = { EU_AI_panel_action_candidate_weight = -40 } }
+	if = { limit = { gov_is_eurosceptical = yes } add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 1 } }
+	if = { limit = { stop_euroscepticism_campaign = yes } add_to_temp_variable = { EU_AI_panel_action_candidate_weight = -40 } }
+	if = {
+		limit = {
+			original_tag = SOV
+			date > 2004.1.1
+			has_political_power > 450
+			NOT = { has_government = democratic }
+		}
+		add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 15 }
+	}
+	if = {
+		limit = {
+			has_idea = EU_member
+			OR = {
+				AND = { gov_is_eurosceptical = yes check_variable = { europeanism < 0.05 } }
+				has_political_power < 300
+				check_variable = { interest_rate > 9 }
+			}
+		}
+		set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 }
+	}
+	if = { limit = { EU_euroscepticism_euwide_action_available = no } set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 } }
+	EU_ai_consider_panel_action = yes
+
+	set_temp_variable = { EU_AI_panel_action_candidate_id = 2003 }
+	set_temp_variable = { EU_AI_panel_action_candidate_weight = 5 }
+	if = { limit = { NOT = { gov_is_eurosceptical = yes } } add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 1 } }
+	if = {
+		limit = {
+			NOT = { gov_is_eurosceptical = yes }
+			slowdown_european_integration = yes
+		}
+		add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 1 }
+	}
+	if = { limit = { has_country_flag = EU_candidate NOT = { has_idea = EU_member } } add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 20 } }
+	if = { limit = { gov_is_eurosceptical = yes } add_to_temp_variable = { EU_AI_panel_action_candidate_weight = -40 } }
+	if = { limit = { stop_pro_european_campaign = yes } add_to_temp_variable = { EU_AI_panel_action_candidate_weight = -40 } }
+	if = {
+		limit = {
+			OR = { has_country_flag = EU_candidate has_idea = EU_member }
+			OR = {
+				AND = { NOT = { gov_is_eurosceptical = yes } check_variable = { europeanism > 0.89 } }
+				has_political_power < 50
+				check_variable = { interest_rate > 9 }
+			}
+		}
+		set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 }
+	}
+	if = { limit = { EU_proeuro_country_action_available = no } set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 } }
+	EU_ai_consider_panel_action = yes
+
+	set_temp_variable = { EU_AI_panel_action_candidate_id = 2004 }
+	set_temp_variable = { EU_AI_panel_action_candidate_weight = 5 }
+	if = { limit = { NOT = { gov_is_eurosceptical = yes } } add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 1 } }
+	if = {
+		limit = {
+			NOT = { gov_is_eurosceptical = yes }
+			slowdown_european_integration = yes
+		}
+		add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 1 }
+	}
+	if = { limit = { gov_is_eurosceptical = yes } add_to_temp_variable = { EU_AI_panel_action_candidate_weight = -40 } }
+	if = { limit = { stop_pro_european_campaign = yes } add_to_temp_variable = { EU_AI_panel_action_candidate_weight = -40 } }
+	if = {
+		limit = {
+			OR = { has_country_flag = EU_candidate has_idea = EU_member }
+			OR = {
+				AND = { NOT = { gov_is_eurosceptical = yes } check_variable = { europeanism > 0.89 } }
+				has_political_power < 50
+				check_variable = { interest_rate > 9 }
+			}
+		}
+		set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 }
+	}
+	if = { limit = { EU_proeuro_euwide_action_available = no } set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 } }
+	EU_ai_consider_panel_action = yes
+}
+
 EU_ai_consider_office_action = {
 	if = { limit = { check_variable = { THIS.EU_pop_ratio > 0.05 } } add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 30 } }
 	if = { limit = { check_variable = { THIS.EU_pop_ratio > 0.1 } } add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 30 } }
@@ -755,9 +1111,7 @@ EU_ai_consider_retire_office = {
 	if = { limit = { EU_retire_office_action_available = no } set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 } }
 	EU_ai_consider_panel_action = yes
 }
-EU_ai_office_action_pulse = {
-	set_temp_variable = { EU_AI_panel_action_total_weight = 0 }
-	set_temp_variable = { EU_AI_panel_action_selected = 0 }
+EU_ai_add_office_action_candidates = {
 	set_temp_variable = { EU_AI_panel_action_candidate_id = 18 }
 	set_temp_variable = { EU_AI_panel_action_candidate_weight = 1 }
 	if = { limit = { EU_article_50_action_available = no } set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 } }
@@ -817,15 +1171,6 @@ EU_ai_office_action_pulse = {
 	set_temp_variable = { EU_AI_panel_action_candidate_id = 17 }
 	set_temp_variable = { EU_AI_panel_action_candidate_weight = 1 }
 	EU_ai_consider_retire_office = yes
-	if = { limit = { check_variable = { EU_AI_panel_action_selected = 18 } } EU_start_article_50 = yes }
-	else_if = { limit = { check_variable = { EU_AI_panel_action_selected = 17 } } EU_retire_office = yes }
-	else_if = {
-		limit = {
-			check_variable = { EU_AI_panel_action_selected > 0 }
-			check_variable = { EU_AI_panel_action_selected < 17 }
-		}
-		EU_start_office_action = yes
-	}
 }
 
 EU_ai_parliament_law_proposal_pulse = {

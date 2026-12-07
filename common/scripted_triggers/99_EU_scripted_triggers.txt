@@ -1175,6 +1175,69 @@ EU_article_50_action_available = {
 	}
 }
 
+EU_parliament_party_influence_available = {
+	EU_parliament_in_session = yes
+	NOT = { check_variable = { global.PG_party_support_array^EU_AI_party_index > 0 } }
+	check_variable = { global.MEP_PG_party_array^EU_AI_party_index > 0 }
+	set_temp_variable = { EU_parliament_influence_cost = { value = global.MEP_PG_party_array^EU_AI_party_index multiply = 2 } }
+	check_expr = {
+		value = political_power
+		greater_than = EU_parliament_influence_cost
+	}
+}
+
+EU_euroscepticism_country_action_available = {
+	NOT = { has_country_flag = euroscepticism_country_button_click_cooldown }
+	has_idea = EU_member
+	has_political_power > 100
+}
+EU_euroscepticism_euwide_action_available = {
+	NOT = { has_country_flag = euroscepticism_euwide_button_click_cooldown }
+	set_temp_variable = { the_cost = 200 }
+	if = {
+		limit = { NOT = { has_idea = EU_member } }
+		add_to_temp_variable = { the_cost = 100 }
+	}
+	has_political_power > the_cost
+}
+EU_proeuro_country_action_available = {
+	NOT = { has_country_flag = proeuro_country_button_click_cooldown }
+	OR = {
+		has_idea = EU_member
+		has_country_flag = EU_candidate
+	}
+	has_political_power > 50
+}
+EU_proeuro_euwide_action_available = {
+	NOT = { has_country_flag = proeuro_euwide_button_click_cooldown }
+	has_idea = EU_member
+	set_temp_variable = { the_cost = { value = global.EU_15_per_member_cost multiply = 0.5 } }
+	has_political_power > the_cost
+}
+EU_approve_IPA_action_available = {
+	custom_trigger_tooltip = {
+		tooltip = EU_no_ongoing_ipa
+		NOT = { has_country_flag = instrument_for_pre_accession_assistance }
+	}
+	OR = {
+		has_idea = EU_commission_office_idea
+		has_idea = EU_council_office_idea
+		has_idea = EU_high_repr_office_idea
+		has_idea = EU_parliament_office_idea
+		has_idea = EU_ECOFIN_office_idea
+	}
+	custom_trigger_tooltip = {
+		tooltip = EU_any_current_eu_candidates
+		any_of = {
+			array = global.EU_potential
+			var:global.EU_potential^i = {
+				has_country_flag = EU_candidate
+				NOT = { has_idea = EU_member }
+			}
+		}
+	}
+}
+
 EU_european_union_euro_fiscal_trigger = {
 	OR = {
 		AND = {
