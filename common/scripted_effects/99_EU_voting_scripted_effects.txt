@@ -402,8 +402,14 @@ EU_ai_main_gui_pulse = {
 		set_temp_variable = { EU_AI_panel_action_candidate_weight = 250 }
 	}
 	EU_ai_consider_panel_action = yes
-	EU_ai_add_office_action_candidates = yes
-	EU_ai_add_party_influence_candidates = yes
+	if = {
+		limit = { has_idea = EU_member }
+		EU_ai_add_office_action_candidates = yes
+		if = {
+			limit = { EU_parliament_in_session = yes NOT = { check_variable = { global.active_MEP_Support > global.MEP_Majority } } }
+			EU_ai_add_party_influence_candidates = yes
+		}
+	}
 	EU_ai_add_campaign_action_candidates = yes
 	if = {
 		limit = { has_idea = EU_ECB_office_idea has_idea = ECB_zero_interest_rate_policy }
@@ -926,10 +932,6 @@ EU_ai_add_party_influence_candidates = {
 			limit = { EU_parliament_party_influence_available = no }
 			set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 }
 		}
-		if = {
-			limit = { check_variable = { global.active_MEP_Support > global.MEP_Majority } }
-			set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 }
-		}
 		set_temp_variable = {
 			EU_AI_panel_action_candidate_id = {
 				value = EU_AI_party_index
@@ -942,33 +944,13 @@ EU_ai_add_party_influence_candidates = {
 }
 
 EU_ai_add_campaign_action_candidates = {
-	set_temp_variable = { EU_AI_panel_action_candidate_id = 2000 }
-	set_temp_variable = { EU_AI_panel_action_candidate_weight = 250 }
-	if = { limit = { EU_approve_IPA_action_available = no } set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 } }
 	if = {
-		limit = {
-			any_of = {
-				array = global.EU_potential
-				value = v
-				index = i
-				var:global.EU_potential^i = { has_country_flag = EU_candidate NOT = { has_idea = EU_member } }
-			}
-		}
-		multiply_temp_variable = { EU_AI_panel_action_candidate_weight = 1.5 }
+		limit = { EU_approve_IPA_action_available = yes }
+		set_temp_variable = { EU_AI_panel_action_candidate_id = 2000 }
+		# An eligible IPA grant always has a nonmember candidate: 250 times 1.5.
+		set_temp_variable = { EU_AI_panel_action_candidate_weight = 375 }
+		EU_ai_consider_panel_action = yes
 	}
-	if = {
-		limit = {
-			all_of = {
-				array = global.EU_potential
-				value = v
-				index = i
-				var:global.EU_potential^i = { has_country_flag = EU_candidate has_idea = EU_member }
-			}
-		}
-		set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 }
-	}
-	if = { limit = { EU_approve_IPA_action_available = no } set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 } }
-	EU_ai_consider_panel_action = yes
 
 	set_temp_variable = { EU_AI_panel_action_candidate_id = 2001 }
 	set_temp_variable = { EU_AI_panel_action_candidate_weight = 10 }
@@ -1112,7 +1094,6 @@ EU_ai_consider_office_action = {
 	EU_ai_consider_panel_action = yes
 }
 EU_ai_consider_retire_office = {
-	if = { limit = { EU_retire_office_action_available = no } set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 } }
 	if = { limit = { check_variable = { THIS.europeanism < 0.70 } } add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 5 } }
 	if = { limit = { check_variable = { THIS.europeanism > 0.70 } } set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 } }
 	if = {
@@ -1130,7 +1111,6 @@ EU_ai_consider_retire_office = {
 EU_ai_add_office_action_candidates = {
 	set_temp_variable = { EU_AI_panel_action_candidate_id = 18 }
 	set_temp_variable = { EU_AI_panel_action_candidate_weight = 1 }
-	if = { limit = { EU_article_50_action_available = no } set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 } }
 	if = { limit = { check_variable = { THIS.europeanism < 0.70 } } add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 25 } }
 	if = { limit = { check_variable = { THIS.europeanism < 0.50 } } add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 25 } }
 	if = { limit = { gov_is_EUexiteer = yes } add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 10 } }
