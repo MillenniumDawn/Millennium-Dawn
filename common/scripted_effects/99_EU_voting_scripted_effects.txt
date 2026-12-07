@@ -558,6 +558,62 @@ EU_schedule_external_panel_ai_day = {
 	else_if = { limit = { check_variable = { eu_slot = 1 } } country_event = { id = EUvote.53 hours = 13 } }
 }
 
+# Effect: EU_ai_apply_law_base_weight
+# Purpose: Adds the europeanism, USoE, financial crisis and end game rule weighting shared by the Council and Parliament AI pulses
+# Output: EU_AI_law_weight
+# Parameters:
+# - v: agenda id being weighed
+# - EU_AI_law_weight: weight so far, including any caller-specific additions
+EU_ai_apply_law_base_weight = {
+	if = {
+		limit = {
+			NOT = { check_variable = { v = 111 } }
+			check_variable = { THIS.europeanism < 0.50 }
+		}
+		add_to_temp_variable = { EU_AI_law_weight = -100 }
+	}
+	if = {
+		limit = {
+			NOT = { check_variable = { v = 111 } }
+			check_variable = { THIS.europeanism < 0.65 }
+		}
+		add_to_temp_variable = { EU_AI_law_weight = -50 }
+	}
+	if = {
+		limit = {
+			check_variable = { v = 111 }
+			check_variable = { var = global.var_europeanism value = 0.75 compare = greater_than_or_equals }
+		}
+		add_to_temp_variable = { EU_AI_law_weight = 25 }
+	}
+	if = {
+		limit = { check_variable = { v = 111 } threat > 0.50 }
+		add_to_temp_variable = { EU_AI_law_weight = 10 }
+	}
+	if = {
+		limit = {
+			has_global_flag = USA_great_financial_crisis
+			OR = {
+				check_variable = { v = 203 }
+				check_variable = { v = 204 }
+				check_variable = { v = 205 }
+			}
+		}
+		multiply_temp_variable = { EU_AI_law_weight = 3 }
+	}
+	if = {
+		limit = {
+			OR = {
+				check_variable = { v = 110 }
+				check_variable = { v = 111 }
+				check_variable = { v = 112 }
+			}
+			has_game_rule = { rule = rule_enable_ai_european_union_end_game_paths option = no }
+		}
+		set_temp_variable = { EU_AI_law_weight = 0 }
+	}
+}
+
 EU_ai_council_law_proposal_pulse = {
 	if = {
 		limit = {
@@ -571,62 +627,12 @@ EU_ai_council_law_proposal_pulse = {
 			array = global.EU_council_votes
 			value = v
 			set_temp_variable = { EU_AI_law_weight = 1 }
-			if = {
-				limit = {
-					NOT = { check_variable = { v = 111 } }
-					check_variable = { THIS.europeanism < 0.50 }
-				}
-				add_to_temp_variable = { EU_AI_law_weight = -100 }
-			}
-			if = {
-				limit = {
-					NOT = { check_variable = { v = 111 } }
-					check_variable = { THIS.europeanism < 0.65 }
-				}
-				add_to_temp_variable = { EU_AI_law_weight = -50 }
-			}
-			if = {
-				limit = {
-					check_variable = { v = 111 }
-					check_variable = { var = global.var_europeanism value = 0.75 compare = greater_than_or_equals }
-				}
-				add_to_temp_variable = { EU_AI_law_weight = 25 }
-			}
-			if = {
-				limit = { check_variable = { v = 111 } threat > 0.50 }
-				add_to_temp_variable = { EU_AI_law_weight = 10 }
-			}
-			if = {
-				limit = {
-					has_global_flag = USA_great_financial_crisis
-					OR = {
-						check_variable = { v = 203 }
-						check_variable = { v = 204 }
-						check_variable = { v = 205 }
-					}
-				}
-				multiply_temp_variable = { EU_AI_law_weight = 3 }
-			}
-			if = {
-				limit = {
-					OR = {
-						check_variable = { v = 110 }
-						check_variable = { v = 111 }
-						check_variable = { v = 112 }
-					}
-					has_game_rule = { rule = rule_enable_ai_european_union_end_game_paths option = no }
-				}
-				set_temp_variable = { EU_AI_law_weight = 0 }
-			}
+			EU_ai_apply_law_base_weight = yes
 			if = {
 				limit = {
 					NOT = { check_variable = { global.EUU_recently_failed_vote = -1 } }
 					check_variable = { global.EUU_recently_failed_vote = v }
 				}
-				set_temp_variable = { EU_AI_law_weight = 0 }
-			}
-			if = {
-				limit = { has_global_flag = delay_next_council_vote_ai }
 				set_temp_variable = { EU_AI_law_weight = 0 }
 			}
 			if = {
@@ -1244,41 +1250,17 @@ EU_ai_parliament_law_proposal_pulse = {
 			is_in_array = { array = global.EU_potential value = THIS.id }
 			check_variable = { global.current_active_agenda_disp = 0 }
 			NOT = { has_country_flag = delay_next_parliament_vote }
+			NOT = { has_global_flag = EP_AI_hold_their_vote }
 		}
-		set_temp_variable = { EU_AI_parliament_weight_total = 0 }
+		set_temp_variable = { EU_AI_law_weight_total = 0 }
 		set_temp_variable = { EU_AI_selected_parliament_law = 0 }
 		for_each_loop = {
 			array = global.EU_potential_votes
 			value = v
-			set_temp_variable = { EU_AI_parliament_weight = 1 }
-			if = {
-				limit = {
-					NOT = { check_variable = { v = 111 } }
-					check_variable = { THIS.europeanism < 0.50 }
-				}
-				add_to_temp_variable = { EU_AI_parliament_weight = -100 }
-			}
-			if = {
-				limit = {
-					NOT = { check_variable = { v = 111 } }
-					check_variable = { THIS.europeanism < 0.65 }
-				}
-				add_to_temp_variable = { EU_AI_parliament_weight = -50 }
-			}
-			if = {
-				limit = {
-					check_variable = { v = 111 }
-					check_variable = { var = global.var_europeanism value = 0.75 compare = greater_than_or_equals }
-				}
-				add_to_temp_variable = { EU_AI_parliament_weight = 25 }
-			}
-			if = {
-				limit = { check_variable = { v = 111 } threat > 0.50 }
-				add_to_temp_variable = { EU_AI_parliament_weight = 10 }
-			}
+			set_temp_variable = { EU_AI_law_weight = 1 }
 			if = {
 				limit = { is_socialist_block = yes }
-				add_to_temp_variable = { EU_AI_parliament_weight = 25 }
+				add_to_temp_variable = { EU_AI_law_weight = 25 }
 			}
 			if = {
 				limit = {
@@ -1289,7 +1271,7 @@ EU_ai_parliament_law_proposal_pulse = {
 						NOT = { has_idea = EU_council_office_idea }
 					}
 				}
-				add_to_temp_variable = { EU_AI_parliament_weight = -10 }
+				add_to_temp_variable = { EU_AI_law_weight = -10 }
 			}
 			if = {
 				limit = {
@@ -1299,50 +1281,20 @@ EU_ai_parliament_law_proposal_pulse = {
 						check_variable = { v = 103 }
 					}
 				}
-				add_to_temp_variable = { EU_AI_parliament_weight = 250 }
+				add_to_temp_variable = { EU_AI_law_weight = 250 }
 			}
+			EU_ai_apply_law_base_weight = yes
 			if = {
-				limit = {
-					has_global_flag = USA_great_financial_crisis
-					OR = {
-						check_variable = { v = 203 }
-						check_variable = { v = 204 }
-						check_variable = { v = 205 }
-					}
-				}
-				multiply_temp_variable = { EU_AI_parliament_weight = 3 }
-			}
-			if = {
-				limit = {
-					OR = {
-						check_variable = { v = 110 }
-						check_variable = { v = 111 }
-						check_variable = { v = 112 }
-					}
-					has_game_rule = { rule = rule_enable_ai_european_union_end_game_paths option = no }
-				}
-				set_temp_variable = { EU_AI_parliament_weight = 0 }
-			}
-			if = {
-				limit = {
-					OR = {
-						has_global_flag = EP_AI_hold_their_vote
-						NOT = { check_variable = { global.current_active_agenda_disp = 0 } }
-					}
-				}
-				set_temp_variable = { EU_AI_parliament_weight = 0 }
-			}
-			if = {
-				limit = { check_variable = { EU_AI_parliament_weight > 0 } EU_parliament_law_proposal_available = yes }
-				add_to_temp_variable = { EU_AI_parliament_weight_total = EU_AI_parliament_weight }
+				limit = { check_variable = { EU_AI_law_weight > 0 } EU_parliament_law_proposal_available = yes }
+				add_to_temp_variable = { EU_AI_law_weight_total = EU_AI_law_weight }
 				set_temp_variable_to_random = {
 					var = EU_AI_parliament_roll
 					min = 0
-					max = EU_AI_parliament_weight_total
+					max = EU_AI_law_weight_total
 					integer = yes
 				}
 				if = {
-					limit = { check_variable = { var = EU_AI_parliament_roll value = EU_AI_parliament_weight compare = less_than } }
+					limit = { check_variable = { var = EU_AI_parliament_roll value = EU_AI_law_weight compare = less_than } }
 					set_temp_variable = { EU_AI_selected_parliament_law = v }
 				}
 			}
@@ -2210,8 +2162,7 @@ focus_EU600_QMV_result = {
 	}
 }
 
-# Effect: EU_finalize_passed_agenda
-# Purpose: Passes the active EP agenda to the Council (pass button and mission timeout)
+# Passes the active EP agenda to the Council (pass button and mission timeout)
 EU_finalize_passed_agenda = {
 	custom_effect_tooltip = EU_parliament_approve_agenda_tt
 	hidden_effect = {
@@ -2239,8 +2190,7 @@ EU_finalize_passed_agenda = {
 	}
 }
 
-# Effect: EU_drop_parliament_agenda
-# Purpose: Removes the active EP agenda without passing it (remove button, failed timeout, rival endgame)
+# Removes the active EP agenda without passing it (remove button, failed timeout, rival endgame, member annexed)
 EU_drop_parliament_agenda = {
 	custom_effect_tooltip = EU_parliament_remove_agenda_tt
 	hidden_effect = {
