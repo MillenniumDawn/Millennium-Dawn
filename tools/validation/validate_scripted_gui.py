@@ -56,11 +56,10 @@ _SGUI_HANDLER = re.compile(
 # optionally scope-qualified. Used to tell whether a dirty var is ever written and
 # in which namespace it lives.
 _VAR_WRITE = re.compile(
-    r"\b(?:set_global_variable|set_variable|add_to_variable|subtract_from_variable|"
+    r"\b(set_global_variable|set_variable|add_to_variable|subtract_from_variable|"
     r"multiply_variable|divide_variable|clamp_variable|round_variable)\s*=\s*\{\s*"
     r"(?:var\s*=\s*)?"
-    r"((?:global\.|ROOT\.|PREV\.|THIS\.|FROM\.|OWNER\.|CONTROLLER\.|[A-Z]{2,4}\.)?"
-    r"[A-Za-z_][A-Za-z0-9_]*)"
+    r"([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)(?=[\s=}])"
 )
 
 # Timer-driven engine globals documented as a performance trap in
@@ -338,13 +337,15 @@ def _parse_scripted_gui_text(text: str, rel: str) -> Tuple[List[Dict], Set[str]]
 
 
 def _parse_var_writes_text(text: str) -> Tuple[Set[str], Set[str]]:
-    """Parse one .txt file's text for variable writes. Returns
-    (written_var_names, global_ref_names) with scope prefixes stripped to the
-    bare variable name. Mutates nothing."""
+    """Preserve write qualifiers; a dirty declaration is not evidence of a write."""
+    text = blank_quoted_strings(strip_comments(text))
     written: Set[str] = set()
     global_refs: Set[str] = set()
-    for m in _VAR_WRITE.finditer(text):
-        written.add(m.group(1).rsplit(".", 1)[-1])
+    for match in _VAR_WRITE.finditer(text):
+        operation, target = match.groups()
+        if operation == "set_global_variable" and "." not in target:
+            target = f"global.{target}"
+        written.add(target)
     scan = _SGUI_DIRTY_GLOBAL.sub("", text)
     for m in _GLOBAL_REF.finditer(scan):
         global_refs.add(m.group(1))
@@ -524,7 +525,7 @@ class Validator(BaseValidator):
                 continue
             written, global_refs = disk_cache.per_file_cached_by_content(
                 self.mod_path,
-                "sgui.varwrites2",
+                "sgui.varwrites3",
                 filepath,
                 text,
                 lambda: _parse_var_writes_text(text),
@@ -709,6 +710,13 @@ class Validator(BaseValidator):
         shared mechanic's updates. A scripted_gui without a dirty var is fine —
         only declared dirty vars are checked."""
         self._log_section("Checking dirty variable scope / definition")
+        # A scoped target such as PREV.x cannot be resolved to a GUI's scope
+        # statically. Do not turn it into evidence of an opposite-scope write.
+        unresolved = {
+            name.rsplit(".", 1)[-1]
+            for name in self._written_names
+            if "." in name and not name.startswith(("global.", "ROOT."))
+        }
         for block in self._sgui_blocks:
             d = block["dirty"]
             if not d or d in ("yes", "no"):
@@ -727,35 +735,34 @@ class Validator(BaseValidator):
                     line=block["line"],
                 )
                 continue
-            base = d.rsplit(".", 1)[-1]
-            if d.startswith("global."):
-                # A global dirty var is live if anything writes it or reads it as
-                # global.X (engine-provided globals like global.year are only read).
-                if (
-                    base not in self._written_names
-                    and base not in self._global_ref_names
-                ):
-                    self.add_issue(
-                        Severity.WARNING,
-                        "DIRTY_VAR_UNDEFINED",
-                        f"Scripted GUI '{block['name']}' has dirty = {d} but no "
-                        f"effect ever writes or reads that variable — the GUI "
-                        f"never refreshes",
-                        file=block["file"],
-                        line=block["line"],
-                    )
-            elif base in self._global_ref_names:
+            prefix, _, base = d.rpartition(".")
+            if prefix not in ("", "ROOT", "global"):
+                continue
+            global_write = f"global.{base}" in self._written_names
+            local_write = (
+                base in self._written_names or f"ROOT.{base}" in self._written_names
+            )
+            if prefix == "global":
+                # Built-in date components need no script-side writer.
+                if global_write or base in self._global_ref_names or base == "year":
+                    continue
+            elif local_write:
+                continue
+            if base in unresolved:
+                continue
+            if (local_write if prefix == "global" else global_write):
                 self.add_issue(
                     Severity.WARNING,
                     "DIRTY_SCOPE_MISMATCH",
-                    f"Scripted GUI '{block['name']}' has dirty = {d} (country "
-                    f"scope) but '{base}' is a global variable (global.{base}); a "
-                    f"shared mechanic should use dirty = global.{base} so every "
-                    f"open instance refreshes",
+                    f"Scripted GUI '{block['name']}' has dirty = {d}, but the "
+                    f"indexed writes for '{base}' are in the other namespace",
                     file=block["file"],
                     line=block["line"],
                 )
-            elif base not in self._written_names:
+            elif prefix != "global" and base in self._global_ref_names:
+                # A read alone does not establish which counter is being updated.
+                continue
+            else:
                 self.add_issue(
                     Severity.WARNING,
                     "DIRTY_VAR_UNDEFINED",
