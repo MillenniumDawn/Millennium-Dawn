@@ -23,7 +23,6 @@ eu_screen_selection = {
 	clr_country_flag = show_EU_council
 	clr_country_flag = show_EU_members
 	clr_country_flag = show_EU_bank
-#	clr_country_flag = show_EU_agencies
 	clr_country_flag = eu_party_detail_open # close the party MEP breakdown panel on any tab switch
 	clr_country_flag = eu_fiscal_distrib_view # reset the fiscal side panel to the contributions view on any tab switch
 	update_eu_dirty_variable = yes
@@ -35,22 +34,36 @@ eu_screen_selection = {
 ##############################################
 ##############################################
 
+# Effect: EU_update_weighted_europeanism
+# Purpose: Recomputes the population-weighted EU europeanism from the current member values and EU_pop_ratio
+EU_update_weighted_europeanism = {
+	hidden_effect = {
+		set_variable = { var = global.var_europeanism value = 0 }
+		for_each_scope_loop = {
+			array = global.EU_member
+			clamp_variable = { var = THIS.europeanism min = 0 max = 1 }
+			add_to_variable = {
+				global.var_europeanism = {
+					value = THIS.europeanism
+					multiply = THIS.EU_pop_ratio
+				}
+			}
+		}
+	}
+	update_eu_dirty_variable = yes
+}
+
 EU_update_vars = {
 	hidden_effect = {
 		# EU population vars update
 		# Sets Global EU Population and Country Population
 		# population_total_m, not max_manpower_k: the engine value wraps negative above ~922M people (#4879)
-		set_variable = {
-			global.var_EUpopTotal = {
-				value = 0
-				every_collection = {
-					named_collection = eu_members_collection
-					add = population_total_m
-				}
-			}
+		set_variable = { global.var_EUpopTotal = 0 }
+		for_each_scope_loop = {
+			array = global.EU_member
+			add_to_variable = { global.var_EUpopTotal = THIS.population_total_m }
 		}
 
-		set_variable = { var = global.var_europeanism value = 0 }
 		set_variable = { global.EU_pop_ratio_sum = 0 }
 		for_each_scope_loop = {
 			array = global.EU_member
@@ -65,16 +78,9 @@ EU_update_vars = {
 			}
 			# The vote threshold compares against this, so rounded shares cannot fall short of 100%
 			add_to_variable = { global.EU_pop_ratio_sum = THIS.EU_pop_ratio }
-			# Population-weighted europeanism: EU_pop_ratio already normalizes, so no final divide
 			EU_init_default_europeanism = yes
-			clamp_variable = { var = THIS.europeanism min = 0 max = 1 }
-			add_to_variable = {
-				global.var_europeanism = {
-					value = THIS.europeanism
-					multiply = THIS.EU_pop_ratio
-				}
-			}
 		}
+		EU_update_weighted_europeanism = yes
 
 		# Failsafe: lift a stuck budget/MFF proposal block once its whole draft cycle is idle
 		if = {
@@ -157,7 +163,7 @@ europeanism_change = {
 			hidden_effect = {
 				log = "[GetDateText]: [FROM.GetTag]: 99_EU_scripted_effects [?modify_europeanism_target] europeanism_change [?modify_europeanism]"
 				var:modify_europeanism_target = { add_to_variable = { THIS.europeanism = modify_europeanism } }
-				EU_update_vars = yes
+				EU_update_weighted_europeanism = yes
 			}
 		}
 	}
@@ -190,7 +196,7 @@ EU_europeanism_change = {
 					array = global.EU_member
 					add_to_variable = { THIS.europeanism = modify_europeanism }
 				}
-				EU_update_vars = yes
+				EU_update_weighted_europeanism = yes
 			}
 		}
 	}
@@ -215,7 +221,7 @@ EU_potential_europeanism_change = {
 					array = global.EU_potential
 					add_to_variable = { THIS.europeanism = modify_europeanism }
 				}
-				EU_update_vars = yes
+				EU_update_weighted_europeanism = yes
 			}
 		}
 	}
@@ -297,11 +303,11 @@ EU_raise_omt_limit = {
 				limit = { has_idea = euro }
 				set_temp_variable = { modify_europeanism = 0.05 }
 				if = { limit = { check_variable = { interest_rate < 4 } } set_temp_variable = { modify_europeanism = -0.05 } }
-				set_temp_variable = { modify_europeanism_target = THIS }
-				europeanism_change = yes
+				add_to_variable = { THIS.europeanism = modify_europeanism }
 				news_event = EU_news.46
 			}
 		}
+		EU_update_weighted_europeanism = yes
 	}
 	execute_OMT = yes
 }
@@ -315,11 +321,11 @@ EU_lower_omt_limit = {
 				limit = { has_idea = euro }
 				set_temp_variable = { modify_europeanism = -0.05 }
 				if = { limit = { check_variable = { interest_rate < 4 } } set_temp_variable = { modify_europeanism = 0.05 } }
-				set_temp_variable = { modify_europeanism_target = THIS }
-				europeanism_change = yes
+				add_to_variable = { THIS.europeanism = modify_europeanism }
 				news_event = EU_news.45
 			}
 		}
+		EU_update_weighted_europeanism = yes
 	}
 	if = { limit = { check_variable = { global.OMT_total_value > global.OMT_size_limit } } remove_OMT = yes }
 	execute_OMT = yes
@@ -389,7 +395,6 @@ EU_vacate_offices = {
 	}
 	if = { limit = { has_idea = EU_council_office_idea }
 		remove_ideas = EU_council_office_idea
-		# clr_global_flag = EU_council_taken_flag
 	}
 	if = { limit = { has_idea = EU_high_repr_office_idea }
 		remove_ideas = EU_high_repr_office_idea
@@ -399,26 +404,21 @@ EU_vacate_offices = {
 	}
 	if = { limit = { has_idea = EU_ECB_office_idea }
 		remove_ideas = EU_ECB_office_idea
-		# clr_global_flag = EU_bank_taken_flag
 	}
 	if = { limit = { has_idea = EU_ECOFIN_office_idea }
 		remove_ideas = EU_ECOFIN_office_idea
-		# clr_global_flag = EU_finance_taken_flag
 	}
 	if = { limit = { has_idea = EU_frontex_office_idea }
 		remove_ideas = EU_frontex_office_idea
 	}
 	if = { limit = { has_idea = EU_navy_office_idea }
 		remove_ideas = EU_navy_office_idea
-		# clr_global_flag = EU_euronavy_taken_flag
 	}
 	if = { limit = { has_idea = EU_army_office_idea }
 		remove_ideas = EU_army_office_idea
-		# clr_global_flag = EU_euroarmy_taken_flag
 	}
 	if = { limit = { has_idea = EU_UN_ambassador_office_idea }
 		remove_ideas = EU_UN_ambassador_office_idea
-		# clr_global_flag = EU_ambassador_taken_flag
 	}
 	if = { limit = { has_idea = EU_EF_president }
 		remove_ideas = EU_EF_president
@@ -800,21 +800,14 @@ on_startup_euu_action = {
 			add_to_array = { array = global.starting_mep_support_parliament value = 50 }
 			add_to_array = { array = global.starting_mep_support_parliament value = 100 }
 
-			add_to_array = { global.EU_member = AUS }
-			add_to_array = { global.EU_member = BEL }
-			add_to_array = { global.EU_member = DEN }
-			add_to_array = { global.EU_member = ENG }
-			add_to_array = { global.EU_member = FIN }
-			add_to_array = { global.EU_member = FRA }
-			add_to_array = { global.EU_member = GER }
-			add_to_array = { global.EU_member = GRE }
-			add_to_array = { global.EU_member = HOL }
-			add_to_array = { global.EU_member = IRE }
-			add_to_array = { global.EU_member = ITA }
-			add_to_array = { global.EU_member = LUX }
-			add_to_array = { global.EU_member = POR }
-			add_to_array = { global.EU_member = SPR }
-			add_to_array = { global.EU_member = SWE }
+			# Founders hold EU_member from their history files
+			every_country = {
+				limit = {
+					has_idea = EU_member
+					NOT = { is_in_array = { global.EU_member = THIS } }
+				}
+				add_to_array = { global.EU_member = THIS }
+			}
 
 			add_to_array = { global.EU_all_potential_members = ADO }
 			add_to_array = { global.EU_all_potential_members = ADJ }
@@ -916,7 +909,7 @@ on_startup_euu_action = {
 				country_event = EUelection.2
 			}
 
-			set_global_flag = { flag = eu_commission_president_ai value = 1 days = 10 }
+			set_global_flag = { flag = eu_commission_office_ai value = 1 days = 10 }
 			set_global_flag = { flag = EU_ECB_office_ai value = 1 days = 10 }
 
 			# Starting europeanism for members and candidates. Set before EU_update_vars so the
@@ -947,10 +940,6 @@ on_startup_euu_action = {
 
 			EU_update_vars = yes
 			EU_init_focus_vote_weights = yes
-			#if = {
-			#	limit = { has_game_rule = { rule = rule_european_union_expansion_focus option = yes } }
-			#	EU_apply_expansion_focus_weights = yes
-			#}
 			for_each_scope_loop = {
 				array = global.EU_member
 				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
@@ -960,11 +949,8 @@ on_startup_euu_action = {
 			}
 			set_global_flag = EU_budget_EP_block
 			set_variable = { global.EU_budget_min_call_rate = 1 }
-			set_EU_gdp = yes
-			EU_global_click_cost = yes
 			set_EU_expenditure = yes
-			update_EU_budget_call_rate = yes
-			update_EU_average_eco_lvl = yes
+			EU_recalculate_budget = yes
 		}
 
 		set_variable = { global.eu_commission = EUU.id }
@@ -982,7 +968,6 @@ on_startup_euu_action = {
 		set_variable = { global.eu_army = EUU.id }
 		set_variable = { global.eu_navy = EUU.id }
 		set_variable = { global.eu_air = EUU.id }
-		set_variable = { global.eu_ambassador = EUU.id }
 		set_variable = { global.eu_pres_federation = EUU.id }
 
 		clear_array = global.MEP_PG_party_array
@@ -1004,27 +989,7 @@ EU_enlargement_fulfilled_statuses_refresh = {
 		if = {
 			limit = {
 				EU_enlargement_pick_eligible = yes
-				check_variable = { THIS.breach_of_EU_value < 3 }
-				NOT = { has_war = yes }
-				EU_external_chi_influence_15 = no
-				OR = {
-					EU_external_sov_influence_15 = no
-					SOV = { has_country_flag = EU_candidate }
-				}
-				OR = {
-					AND = {
-						is_ai = no
-						check_variable = { europeanism > 0.79 }
-					}
-					AND = {
-						is_ai = yes
-						check_variable = { europeanism > 0.69 }
-					}
-				}
-				is_puppet = no
-				NOT = { is_in_array = { global.Unrecognised_States = THIS } }
-				NOT = { has_idea = non_state_actor }
-				NOT = { has_idea = lacks_international_recognition }
+				EU_accession_requirements_met = yes
 			}
 			add_to_array = { PREV.EU_display_potential_members = THIS }
 		}
@@ -1312,7 +1277,21 @@ update_EU_average_gdpc_lvl = { # Reads the total from the last set_EU_gdp
 			}
 		}
 	}
-	update_eu_dirty_variable = yes
+}
+
+# Effect: EU_get_economic_cycle_score
+# Purpose: Maps the scoped country's economic-cycle idea to a score, 6 = economic_boom down to 1 = depression, 0 = none
+# Scope: country
+# Output:
+# - eco_score: temp variable
+EU_get_economic_cycle_score = {
+	set_temp_variable = { eco_score = 0 }
+	if = { limit = { has_idea = economic_boom } set_temp_variable = { eco_score = 6 } }
+	else_if = { limit = { has_idea = fast_growth } set_temp_variable = { eco_score = 5 } }
+	else_if = { limit = { has_idea = stable_growth } set_temp_variable = { eco_score = 4 } }
+	else_if = { limit = { has_idea = stagnation } set_temp_variable = { eco_score = 3 } }
+	else_if = { limit = { has_idea = recession } set_temp_variable = { eco_score = 2 } }
+	else_if = { limit = { has_idea = depression } set_temp_variable = { eco_score = 1 } }
 }
 
 update_EU_average_eco_lvl = {
@@ -1320,14 +1299,7 @@ update_EU_average_eco_lvl = {
 	for_each_scope_loop = {
 		array = global.EU_member
 		tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-		# Map the country's mutually exclusive economic-cycle idea to its score.
-		set_temp_variable = { eco_score = 0 }
-		if = { limit = { has_idea = economic_boom } set_temp_variable = { eco_score = 6 } }
-		else_if = { limit = { has_idea = fast_growth } set_temp_variable = { eco_score = 5 } }
-		else_if = { limit = { has_idea = stable_growth } set_temp_variable = { eco_score = 4 } }
-		else_if = { limit = { has_idea = stagnation } set_temp_variable = { eco_score = 3 } }
-		else_if = { limit = { has_idea = recession } set_temp_variable = { eco_score = 2 } }
-		else_if = { limit = { has_idea = depression } set_temp_variable = { eco_score = 1 } }
+		EU_get_economic_cycle_score = yes
 		set_variable = { EU_average_eco_lvl = eco_score }
 		add_to_variable = { global.EU_average_eco_lvl = eco_score }
 	}
@@ -1335,21 +1307,16 @@ update_EU_average_eco_lvl = {
 		limit = { check_variable = { global.EU_member^num > 0 } }
 		divide_variable = { global.EU_average_eco_lvl = global.EU_member^num }
 	}
-	update_eu_dirty_variable = yes
 }
 
 set_EU_gdp = {
 	# Calculate the EU Total GDP
-	set_variable = {
-		global.EU_gdp = {
-			value = 0
-			every_collection = {
-				named_collection = eu_members_collection
-				add = gdp_total
-			}
-			max = 0.001
-		}
+	set_variable = { global.EU_gdp = 0 }
+	for_each_scope_loop = {
+		array = global.EU_member
+		add_to_variable = { global.EU_gdp = THIS.gdp_total }
 	}
+	clamp_variable = { var = global.EU_gdp min = 0.001 }
 
 	# Calculate the individual ratio of GDP per nation
 	for_each_scope_loop = {
@@ -1362,8 +1329,9 @@ set_EU_gdp = {
 		}
 	}
 
-	# Calculate the EU GDP/C
+	# Calculate the EU GDP/C and the average economic level the AI reads
 	update_EU_average_gdpc_lvl = yes
+	update_EU_average_eco_lvl = yes
 
 	update_eu_dirty_variable = yes
 }
@@ -1505,7 +1473,6 @@ update_EU_expenditure = {
 	set_variable = { global.EU_natural_exp_total = { value = global.EU_natural_exp_ratio multiply = global.EU_total_exp } }
 	set_variable = { global.EU_global_exp_total = { value = global.EU_global_exp_ratio multiply = global.EU_total_exp } }
 	set_variable = { global.EU_admin_exp_total = { value = global.EU_admin_exp_ratio multiply = global.EU_total_exp } }
-	update_eu_dirty_variable = yes
 }
 
 
@@ -1522,14 +1489,10 @@ distribute_EU_growth_exp = {
 	for_each_scope_loop = {
 		array = global.EU_member
 		tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-		# Map the country's mutually exclusive economic-cycle idea to a tier; tier = 0 means no recognized idea and no share.
+		EU_get_economic_cycle_score = yes
+		# tier = 0 means no recognized idea and no share
 		set_temp_variable = { tier = 0 }
-		if = { limit = { has_idea = economic_boom } set_temp_variable = { tier = 1 } }
-		else_if = { limit = { has_idea = fast_growth } set_temp_variable = { tier = 2 } }
-		else_if = { limit = { has_idea = stable_growth } set_temp_variable = { tier = 3 } }
-		else_if = { limit = { has_idea = stagnation } set_temp_variable = { tier = 4 } }
-		else_if = { limit = { has_idea = recession } set_temp_variable = { tier = 5 } }
-		else_if = { limit = { has_idea = depression } set_temp_variable = { tier = 6 } }
+		if = { limit = { check_variable = { eco_score > 0 } } set_temp_variable = { tier = 7 } subtract_from_temp_variable = { tier = eco_score } }
 		set_variable = { var = EU_growth_subsidies value = { value = tier multiply = EU_pop_ratio } }
 		add_to_variable = { global.EU_growth_subsidies_total = EU_growth_subsidies }
 	}
@@ -1546,7 +1509,6 @@ distribute_EU_growth_exp = {
 			}
 		}
 	}
-	update_eu_dirty_variable = yes
 }
 
 distribute_EU_natural_exp = {
@@ -1583,7 +1545,6 @@ distribute_EU_natural_exp = {
 			}
 		}
 	}
-	update_eu_dirty_variable = yes
 }
 
 
@@ -1621,7 +1582,6 @@ distribute_eu_office_exp = {
 			set_variable = { EU_admin_subsidies = { value = global.EU_admin_exp_total divide = admin_holders } }
 		}
 	}
-	update_eu_dirty_variable = yes
 }
 
 EU_budget_total_gain = {
@@ -1638,7 +1598,6 @@ EU_budget_total_gain = {
 		}
 		set_variable = { var = THIS.EU_budget_net value = { value = THIS.EU_budget_total_gain subtract = THIS.EU_budget_contribution } }
 	}
-	update_eu_dirty_variable = yes
 }
 
 ######################
