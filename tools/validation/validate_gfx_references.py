@@ -868,9 +868,20 @@ def raw_leader_portrait_paths(text: str) -> List[Tuple[str, int]]:
     return hits
 
 
+def _split_gfx_paths(data: bytes) -> List[str]:
+    return data.decode("utf-8", errors="surrogateescape").split("\0")
+
+
 def _portrait_texture_paths(root: str, *, use_git: bool = False) -> Set[str]:
     if use_git:
-        # Hosted validation can use a sparse checkout without the art.
+        # Prepared CI workspaces contain neither the full art nor a Git index.
+        manifest = os.path.join(root, ".gfx-paths")
+        if os.path.isfile(manifest):
+            with open(manifest, "rb") as stream:
+                names = _split_gfx_paths(stream.read())
+            return {name for name in names if _LEADER_PICTURE_FILE.search(name)}
+
+        # Git-backed sparse checkouts still have a complete index.
         try:
             result = subprocess.run(
                 ["git", "-C", root, "ls-files", "-z", "--cached", "--", "gfx/"],
@@ -880,7 +891,7 @@ def _portrait_texture_paths(root: str, *, use_git: bool = False) -> Set[str]:
         except (OSError, subprocess.CalledProcessError):
             pass
         else:
-            names = result.stdout.decode("utf-8", errors="surrogateescape").split("\0")
+            names = _split_gfx_paths(result.stdout)
             return {name for name in names if _LEADER_PICTURE_FILE.search(name)}
     return {
         os.path.relpath(os.path.join(directory, name), root).replace(os.sep, "/")
