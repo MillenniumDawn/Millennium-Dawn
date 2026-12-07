@@ -539,7 +539,9 @@ EU_schedule_external_panel_ai_day = {
 	modulo_temp_variable = { eu_slot = 9 }
 	multiply_temp_variable = { eu_slot = -2 }
 	add_to_temp_variable = { eu_slot = 18 }
-	add_to_temp_variable = { eu_slot = THIS.id }
+	# Country ids are fractional scope refs, so offset each caller by a fixed integer.
+	if = { limit = { original_tag = USA } add_to_temp_variable = { eu_slot = 3 } }
+	else = { add_to_temp_variable = { eu_slot = 7 } }
 	modulo_temp_variable = { eu_slot = 9 }
 	if = { limit = { check_variable = { eu_slot = 0 } } country_event = { id = EUvote.53 hours = 1 } }
 	else_if = { limit = { check_variable = { eu_slot = 1 } } country_event = { id = EUvote.53 hours = 13 } }
@@ -650,6 +652,10 @@ EU_ai_council_law_proposal_pulse = {
 	}
 }
 
+# Effect: EU_start_parliament_law_vote
+# Purpose: Puts a law on the Parliament agenda for a player button or the AI pulse
+# Parameters:
+# - EU_AI_selected_parliament_law: agenda id of the law
 EU_start_parliament_law_vote = {
 	set_variable = { global.current_active_agenda_disp = EU_AI_selected_parliament_law }
 	set_variable = { global.active_MEP_Support = 0 }
@@ -679,7 +685,10 @@ EU_start_parliament_law_vote = {
 	update_eu_dirty_variable = yes
 }
 
-# Caller sets EU_AI_panel_action_selected to the shared office action ID.
+# Effect: EU_start_office_action
+# Purpose: Takes the EU office picked by a player button or the AI panel pulse
+# Parameters:
+# - EU_AI_panel_action_selected: office action id, 1 to 16
 EU_start_office_action = {
 	if = {
 		limit = { check_variable = { EU_AI_panel_action_selected = 1 } }
@@ -814,6 +823,14 @@ EU_retire_office = {
 	update_eu_dirty_variable = yes
 }
 
+# Effect: EU_ai_consider_panel_action
+# Purpose: Adds one candidate to the AI panel pulse's weighted random pick
+# Output: EU_AI_panel_action_selected, EU_AI_panel_action_total_weight
+# Parameters:
+# - EU_AI_panel_action_candidate_id (set by the calling candidate builder): action id
+# - EU_AI_panel_action_candidate_weight (set by the calling candidate builder): weight; 0 or less skips it
+# - EU_AI_panel_action_total_weight (set by EU_ai_main_gui_pulse): running weight total
+# - EU_AI_panel_action_selected (set by EU_ai_main_gui_pulse): action picked so far
 EU_ai_consider_panel_action = {
 	if = {
 		limit = { check_variable = { EU_AI_panel_action_candidate_weight > 0 } }
@@ -949,6 +966,10 @@ EU_start_proeuro_euwide_campaign = {
 	update_eu_dirty_variable = yes
 }
 
+# Effect: EU_apply_party_influence
+# Purpose: Wins a Parliament group's support for the active agenda
+# Parameters:
+# - EU_AI_party_index: party group slot, 0 to 23
 EU_apply_party_influence = {
 	hidden_effect = {
 		log = "[GetDateText]: [ROOT.GetName]: Decision EU_parl_PG_party_[?EU_AI_party_index]_influence"
@@ -1083,6 +1104,11 @@ EU_ai_add_campaign_action_candidates = {
 	EU_ai_consider_panel_action = yes
 }
 
+# Effect: EU_ai_consider_office_action
+# Purpose: Scores one EU office for the AI panel pulse, then offers it
+# Parameters:
+# - EU_AI_panel_action_candidate_id (set by EU_ai_add_office_action_candidates): office action id
+# - EU_AI_panel_action_candidate_weight (set by EU_ai_add_office_action_candidates): base weight
 EU_ai_consider_office_action = {
 	if = { limit = { check_variable = { THIS.EU_pop_ratio > 0.05 } } add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 30 } }
 	if = { limit = { check_variable = { THIS.EU_pop_ratio > 0.1 } } add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 30 } }
@@ -1090,16 +1116,16 @@ EU_ai_consider_office_action = {
 	if = {
 		limit = {
 			OR = {
-				AND = { check_variable = { var = EU_AI_panel_action_candidate_id value = 1 } EU_commission_office_action_available = no }
-				AND = { check_variable = { var = EU_AI_panel_action_candidate_id value = 2 } EU_high_repr_office_action_available = no }
-				AND = { check_variable = { var = EU_AI_panel_action_candidate_id value = 13 } EU_army_office_action_available = no }
-				AND = { check_variable = { var = EU_AI_panel_action_candidate_id value = 14 } EU_navy_office_action_available = no }
-				AND = { check_variable = { var = EU_AI_panel_action_candidate_id value = 6 } EU_parliament_office_action_available = no }
-				AND = { check_variable = { var = EU_AI_panel_action_candidate_id value = 7 } EU_council_office_action_available = no }
-				AND = { check_variable = { var = EU_AI_panel_action_candidate_id value = 4 } EU_ecb_office_action_available = no }
-				AND = { check_variable = { var = EU_AI_panel_action_candidate_id value = 8 } EU_ecofin_office_action_available = no }
-				AND = { check_variable = { var = EU_AI_panel_action_candidate_id value = 9 } EU_ambassador_office_action_available = no }
-				AND = { check_variable = { var = EU_AI_panel_action_candidate_id value = 5 } EU_frontex_office_action_available = no }
+				AND = { check_variable = { EU_AI_panel_action_candidate_id = 1 } EU_commission_office_action_available = no }
+				AND = { check_variable = { EU_AI_panel_action_candidate_id = 2 } EU_high_repr_office_action_available = no }
+				AND = { check_variable = { EU_AI_panel_action_candidate_id = 13 } EU_army_office_action_available = no }
+				AND = { check_variable = { EU_AI_panel_action_candidate_id = 14 } EU_navy_office_action_available = no }
+				AND = { check_variable = { EU_AI_panel_action_candidate_id = 6 } EU_parliament_office_action_available = no }
+				AND = { check_variable = { EU_AI_panel_action_candidate_id = 7 } EU_council_office_action_available = no }
+				AND = { check_variable = { EU_AI_panel_action_candidate_id = 4 } EU_ecb_office_action_available = no }
+				AND = { check_variable = { EU_AI_panel_action_candidate_id = 8 } EU_ecofin_office_action_available = no }
+				AND = { check_variable = { EU_AI_panel_action_candidate_id = 9 } EU_ambassador_office_action_available = no }
+				AND = { check_variable = { EU_AI_panel_action_candidate_id = 5 } EU_frontex_office_action_available = no }
 			}
 		}
 		set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 }
@@ -1107,22 +1133,27 @@ EU_ai_consider_office_action = {
 	if = {
 		limit = {
 			OR = {
-				AND = { check_variable = { var = EU_AI_panel_action_candidate_id value = 1 } has_global_flag = eu_commission_office_ai }
-				AND = { check_variable = { var = EU_AI_panel_action_candidate_id value = 2 } has_global_flag = EU_high_repr_office_unlocked_ai }
-				AND = { check_variable = { var = EU_AI_panel_action_candidate_id value = 13 } has_global_flag = EU_army_office_ai }
-				AND = { check_variable = { var = EU_AI_panel_action_candidate_id value = 14 } has_global_flag = EU_navy_office_ai }
-				AND = { check_variable = { var = EU_AI_panel_action_candidate_id value = 6 } has_global_flag = EU_parliament_office_ai }
-				AND = { check_variable = { var = EU_AI_panel_action_candidate_id value = 7 } has_global_flag = EU_council_president_ai }
-				AND = { check_variable = { var = EU_AI_panel_action_candidate_id value = 4 } has_global_flag = EU_ECB_office_ai }
-				AND = { check_variable = { var = EU_AI_panel_action_candidate_id value = 8 } has_global_flag = EU_ecofin_office_open_ai }
-				AND = { check_variable = { var = EU_AI_panel_action_candidate_id value = 9 } has_global_flag = EUU_ambassador_unsc_ai }
-				AND = { check_variable = { var = EU_AI_panel_action_candidate_id value = 5 } has_global_flag = EU_frontex_office_ai }
+				AND = { check_variable = { EU_AI_panel_action_candidate_id = 1 } has_global_flag = eu_commission_office_ai }
+				AND = { check_variable = { EU_AI_panel_action_candidate_id = 2 } has_global_flag = EU_high_repr_office_unlocked_ai }
+				AND = { check_variable = { EU_AI_panel_action_candidate_id = 13 } has_global_flag = EU_army_office_ai }
+				AND = { check_variable = { EU_AI_panel_action_candidate_id = 14 } has_global_flag = EU_navy_office_ai }
+				AND = { check_variable = { EU_AI_panel_action_candidate_id = 6 } has_global_flag = EU_parliament_office_ai }
+				AND = { check_variable = { EU_AI_panel_action_candidate_id = 7 } has_global_flag = EU_council_president_ai }
+				AND = { check_variable = { EU_AI_panel_action_candidate_id = 4 } has_global_flag = EU_ECB_office_ai }
+				AND = { check_variable = { EU_AI_panel_action_candidate_id = 8 } has_global_flag = EU_ecofin_office_open_ai }
+				AND = { check_variable = { EU_AI_panel_action_candidate_id = 9 } has_global_flag = EUU_ambassador_unsc_ai }
+				AND = { check_variable = { EU_AI_panel_action_candidate_id = 5 } has_global_flag = EU_frontex_office_ai }
 			}
 		}
 		set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 }
 	}
 	EU_ai_consider_panel_action = yes
 }
+# Effect: EU_ai_consider_retire_office
+# Purpose: Scores retiring from an EU office for the AI panel pulse, then offers it
+# Parameters:
+# - EU_AI_panel_action_candidate_id (set by EU_ai_add_office_action_candidates): retire action id
+# - EU_AI_panel_action_candidate_weight (set by EU_ai_add_office_action_candidates): base weight
 EU_ai_consider_retire_office = {
 	if = { limit = { check_variable = { THIS.europeanism < 0.70 } } add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 5 } }
 	if = { limit = { check_variable = { THIS.europeanism > 0.70 } } set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 } }
@@ -1326,6 +1357,10 @@ EU_ai_parliament_law_proposal_pulse = {
 	}
 }
 
+# Effect: EU_start_council_law_vote
+# Purpose: Opens a Council vote for a player button or the AI pulse
+# Parameters:
+# - EU_AI_selected_law: agenda id of the law
 EU_start_council_law_vote = {
 	log = "[GetDateText]: [ROOT.GetTag]: Enacted an EU Wide Vote with the id of [?EU_AI_selected_law]."
 	set_variable = { global.current_active_vote_disp = EU_AI_selected_law }
@@ -1365,7 +1400,10 @@ EU_start_council_law_vote = {
 	update_eu_dirty_variable = yes
 }
 
-# focus_index: Council agenda ID (600–603). The caller prepares the candidate array.
+# Effect: EU_start_enlargement_vote
+# Purpose: Opens a Council enlargement vote on the candidates the caller queued
+# Parameters:
+# - focus_index: Council agenda id, 600 to 603
 EU_start_enlargement_vote = {
 	hidden_effect = {
 		log = "[GetDateText]: [ROOT.GetTag]: Enacted an EU Wide Vote with the id of [?focus_index]."
