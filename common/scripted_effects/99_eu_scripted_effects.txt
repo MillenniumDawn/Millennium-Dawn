@@ -58,14 +58,10 @@ EU_update_vars = {
 		# EU population vars update
 		# Sets Global EU Population and Country Population
 		# population_total_m, not max_manpower_k: the engine value wraps negative above ~922M people (#4879)
-		set_variable = {
-			global.var_EUpopTotal = {
-				value = 0
-				every_collection = {
-					named_collection = eu_members_collection
-					add = population_total_m
-				}
-			}
+		set_variable = { global.var_EUpopTotal = 0 }
+		for_each_scope_loop = {
+			array = global.EU_member
+			add_to_variable = { global.var_EUpopTotal = THIS.population_total_m }
 		}
 
 		set_variable = { global.EU_pop_ratio_sum = 0 }
@@ -1423,16 +1419,12 @@ update_EU_average_eco_lvl = {
 
 set_EU_gdp = {
 	# Calculate the EU Total GDP
-	set_variable = {
-		global.EU_gdp = {
-			value = 0
-			every_collection = {
-				named_collection = eu_members_collection
-				add = gdp_total
-			}
-			max = 0.001
-		}
+	set_variable = { global.EU_gdp = 0 }
+	for_each_scope_loop = {
+		array = global.EU_member
+		add_to_variable = { global.EU_gdp = THIS.gdp_total }
 	}
+	clamp_variable = { var = global.EU_gdp min = 0.001 }
 
 	# Calculate the individual ratio of GDP per nation
 	for_each_scope_loop = {
