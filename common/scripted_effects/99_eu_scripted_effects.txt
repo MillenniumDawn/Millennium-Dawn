@@ -229,7 +229,6 @@ set_eu_candidate_europeanism_floor = {
 		set_variable = { THIS.europeanism = 0.50 }
 		update_eu_dirty_variable = yes
 	}
-	EU_ensure_eu_voting_ai_streams = yes
 }
 
 EU_init_default_europeanism = {
@@ -237,7 +236,6 @@ EU_init_default_europeanism = {
 		limit = { NOT = { has_variable = europeanism } }
 		set_variable = { europeanism = 0.3 }
 	}
-	EU_ensure_eu_voting_ai_streams = yes
 }
 
 # THIS is the recipient country and ROOT is the EU donor. This is an instant grant.
@@ -288,43 +286,6 @@ EU_start_omt = {
 		tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
 		news_event = EU_news.32
 	}
-}
-
-EU_raise_omt_limit = {
-	hidden_effect = {
-		add_to_variable = { global.OMT_size_limit = 200 }
-		for_each_scope_loop = {
-			array = global.EU_member
-			if = {
-				limit = { has_idea = euro }
-				set_temp_variable = { modify_europeanism = 0.05 }
-				if = { limit = { check_variable = { interest_rate < 4 } } set_temp_variable = { modify_europeanism = -0.05 } }
-				set_temp_variable = { modify_europeanism_target = THIS }
-				europeanism_change = yes
-				news_event = EU_news.46
-			}
-		}
-	}
-	execute_OMT = yes
-}
-
-EU_lower_omt_limit = {
-	hidden_effect = {
-		set_variable = { global.OMT_size_limit = { value = global.OMT_size_limit subtract = 200 max = 0 } }
-		for_each_scope_loop = {
-			array = global.EU_member
-			if = {
-				limit = { has_idea = euro }
-				set_temp_variable = { modify_europeanism = -0.05 }
-				if = { limit = { check_variable = { interest_rate < 4 } } set_temp_variable = { modify_europeanism = 0.05 } }
-				set_temp_variable = { modify_europeanism_target = THIS }
-				europeanism_change = yes
-				news_event = EU_news.45
-			}
-		}
-	}
-	if = { limit = { check_variable = { global.OMT_total_value > global.OMT_size_limit } } remove_OMT = yes }
-	execute_OMT = yes
 }
 
 execute_OMT = {
@@ -956,7 +917,6 @@ on_startup_euu_action = {
 			for_each_scope_loop = {
 				array = global.EU_member
 				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				EU_ensure_eu_voting_ai_streams = yes
 				activate_mission = EU_budget_draft_preparations
 				activate_mission = EU_mff_draft_preparations
 				set_variable = { THIS.EU_budget_call_rate = 1 }
