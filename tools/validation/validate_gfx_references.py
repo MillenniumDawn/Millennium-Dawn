@@ -2187,6 +2187,10 @@ class Validator(BaseValidator):
 
         self._log_section("Checking literal country leader portrait files")
         paths = _portrait_texture_paths(self.mod_path, use_git=True)
+        # CI mod tests unpack a workspace with no .git and no leader art.
+        if not any(p.startswith("gfx/leaders/") for p in paths):
+            self.log("  No mod leader portraits found — skipping the portrait check")
+            return
         vanilla = find_hoi4_install()
         if vanilla:
             paths.update(_portrait_texture_paths(vanilla))

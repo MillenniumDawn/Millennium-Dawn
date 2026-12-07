@@ -1893,6 +1893,19 @@ def test_literal_country_leader_portrait_lookup(tmp_path, monkeypatch):
     assert "missing.dds" in findings[2].message
 
 
+def test_literal_country_leader_portrait_check_skips_without_leader_art(
+    tmp_path, monkeypatch
+):
+    monkeypatch.setattr(vg, "find_hoi4_install", lambda: None)
+    path = _write(
+        tmp_path / "common/national_focus/01_example.txt",
+        "create_country_leader = { picture = missing.dds }\n",
+    )
+    validator = _validator(tmp_path, workers=1, no_cache=True)
+    validator._check_raw_leader_portraits([path])
+    assert not _categories(validator, "unresolved-leader-portrait-file")
+
+
 def test_country_leader_portrait_index_handles_sparse_checkout(tmp_path):
     portrait = "gfx/leaders/AAA/Indexed.dds"
     file = tmp_path / portrait
