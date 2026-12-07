@@ -1395,11 +1395,14 @@ def build_parser() -> argparse.ArgumentParser:
         "counts", cmd_counts, "Count logged items per run and show the differences."
     )
     cmd.add_argument("runs", nargs="+", type=run_arg, metavar="LABEL=LOG")
-    cmd.add_argument("--kind", choices=sorted((*_COUNT_KINDS, "label")), default="decision")
+    cmd.add_argument(
+        "--kind", choices=sorted((*_COUNT_KINDS, "label")), default="decision"
+    )
     cmd.add_argument("--who", help="only this country name")
     cmd.add_argument("--before", type=cutoff_arg, metavar="YYYY[.MM]")
     cmd.add_argument(
-        "--match", help="filter items by regex; for --kind label, group by matched message text"
+        "--match",
+        help="filter items by regex; for --kind label, group by matched message text",
     )
     cmd.add_argument(
         "--diff", action="store_true", help="only rows that differ between runs"
