@@ -2,64 +2,245 @@ on_actions = {
 	on_monthly_EGY = {
 		effect = {
 			coptic_events = yes
-		}
-	}
-	on_weekly_EGY = {
-		effect = {
-			if = { limit = { has_idea = the_military }
-				# Calculate current tier
-				set_temp_variable = {
-					EGY_mil_tier = {
-						value = 1
-						add = { value = EGY_military_standing_value less_than = -1 }
-						add = { value = EGY_military_standing_value less_than = -49 }
-						add = { value = EGY_military_standing_value less_than = -99 }
-						add = { value = EGY_military_standing_value less_than = -149 }
-						add = { value = EGY_military_standing_value less_than = -199 }
+			if = {
+				limit = {
+					has_country_flag = EGY_western_desert_watch
+					NOT = { has_country_flag = EGY_western_desert_attack_fired }
+					EGY_libya_is_unstable = yes
+				}
+				set_country_flag = EGY_western_desert_attack_fired
+				country_event = { id = egypt_mubarak.148 days = 1 }
+			}
+			if = {
+				limit = {
+					has_completed_focus = EGY_tantawis_barracks_bargain
+					OR = {
+						has_idea = defence_00
+						has_idea = defence_01
+						has_idea = defence_02
 					}
 				}
-
-				# Only swap ideas if the tier changed
+				set_temp_variable = { temp_opinion = -2 }
+				change_the_military_opinion = yes
+			}
+			if = {
+				limit = {
+					EGY_mubarak_regime_continues = yes
+					date > 2004.10.1
+					NOT = { has_country_flag = EGY_sinai_bombing_recent }
+				}
+				set_temp_variable_to_random = { var = r min = 0 max = 100 }
 				if = {
-					limit = { NOT = { check_variable = { EGY_current_mil_tier = EGY_mil_tier } } }
-					set_variable = { EGY_current_mil_tier = EGY_mil_tier }
-
-					remove_ideas = {
-						EGY_military_happy
-						EGY_military_anger1
-						EGY_military_anger2
-						EGY_military_anger3
-						EGY_military_anger4
-						EGY_military_anger5
-					}
-
+					limit = { check_variable = { r < EGY_sinai_bombing_risk } }
+					set_country_flag = { flag = EGY_sinai_bombing_recent days = 365 value = 1 }
 					if = {
-						limit = { check_variable = { EGY_current_mil_tier = 6 } }
-						add_ideas = EGY_military_anger5
-						remove_ideas = the_military
+						limit = {
+							EGY_mubarak_in_power = yes
+							NOT = { has_country_flag = EGY_sharm_bombed }
+							date > 2005.1.1
+						}
+						country_event = { id = egypt_mubarak.80 days = 1 }
 					}
 					else_if = {
-						limit = { check_variable = { EGY_current_mil_tier = 5 } }
-						add_ideas = EGY_military_anger4
-					}
-					else_if = {
-						limit = { check_variable = { EGY_current_mil_tier = 4 } }
-						add_ideas = EGY_military_anger3
-					}
-					else_if = {
-						limit = { check_variable = { EGY_current_mil_tier = 3 } }
-						add_ideas = EGY_military_anger2
-					}
-					else_if = {
-						limit = { check_variable = { EGY_current_mil_tier = 2 } }
-						add_ideas = EGY_military_anger1
+						limit = {
+							EGY_mubarak_in_power = yes
+							has_country_flag = EGY_sharm_bombed
+							NOT = { has_country_flag = EGY_dahab_bombed }
+							date > 2006.1.1
+						}
+						country_event = { id = egypt_mubarak.81 days = 1 }
 					}
 					else = {
-						add_ideas = EGY_military_happy
+						country_event = { id = egypt_mubarak.7 days = 1 }
 					}
 				}
 			}
-			EGY_update_military_standing = yes
+			if = {
+				limit = {
+					EGY_mubarak_in_power = yes
+					date > 2007.6.1
+					NOT = { has_completed_focus = EGY_rafah_on_egyptian_terms }
+					NOT = { has_country_flag = EGY_rafah_breach_recent }
+				}
+				if = {
+					limit = { has_completed_focus = EGY_seal_the_rafah_crossing }
+					random = {
+						chance = 1
+						set_country_flag = { flag = EGY_rafah_breach_recent days = 365 value = 1 }
+						country_event = { id = egypt_mubarak.10 days = 1 }
+					}
+				}
+				else = {
+					random = {
+						chance = 3
+						set_country_flag = { flag = EGY_rafah_breach_recent days = 365 value = 1 }
+						country_event = { id = egypt_mubarak.10 days = 1 }
+					}
+				}
+			}
+			if = {
+				limit = {
+					has_completed_focus = EGY_partner_the_tycoons
+					NOT = { has_country_flag = EGY_tycoon_trial_fired }
+					OR = {
+						has_idea = corruption_level_05
+						has_idea = corruption_level_06
+						has_idea = corruption_level_07
+						has_idea = corruption_level_08
+						has_idea = corruption_level_09
+						has_idea = corruption_level_10
+					}
+				}
+				set_country_flag = EGY_tycoon_trial_fired
+				country_event = { id = egypt_mubarak.11 days = 7 random_days = 30 }
+			}
+			EGY_end_libyan_plan_sides = yes
+			if = {
+				limit = { country_exists = LBA }
+				LBA = { EGY_end_libyan_plan_sides = yes }
+			}
+			if = {
+				limit = {
+					date > 2011.1.24
+					EGY_mubarak_in_power = yes
+					NOT = { has_country_flag = EGY_2011_crisis_fired }
+				}
+				country_event = egypt_mubarak.92
+			}
+			if = {
+				limit = {
+					EGY_gamal_in_power = yes
+					NOT = { has_completed_focus = EGY_the_generals_accept_the_heir }
+					NOT = { has_country_flag = EGY_generals_lose_patience_recent }
+					power_balance_value = { id = EGY_succession_bop value > 0.59 }
+					check_variable = { the_military_opinion < 30 }
+				}
+				set_country_flag = { flag = EGY_generals_lose_patience_recent days = 365 value = 1 }
+				country_event = { id = egypt_mubarak.96 days = 1 }
+			}
+			if = {
+				limit = { EGY_suleiman_in_power = yes }
+				EGY_update_heir_scores = yes
+				if = {
+					limit = {
+						has_country_flag = EGY_vice_presidency_open
+						NOT = { has_country_flag = EGY_heir_locked }
+					}
+					if = {
+						limit = { check_variable = { EGY_heir_margin > 14 } }
+						add_to_variable = { EGY_council_consensus_months = 1 }
+					}
+					else = { set_variable = { EGY_council_consensus_months = 0 } }
+					if = {
+						limit = { check_variable = { EGY_council_consensus_months > 2 } }
+						set_variable = { EGY_council_consensus_months = 0 }
+						country_event = { id = egypt_mubarak.289 days = 1 }
+					}
+				}
+				else_if = {
+					limit = {
+						has_country_flag = EGY_heir_locked
+						OR = {
+							AND = {
+								has_country_flag = EGY_heir_tantawi
+								NOT = { has_idea = hussein_tantawi }
+							}
+							AND = {
+								has_country_flag = EGY_heir_anan
+								NOT = { has_idea = sami_hafez_anan }
+							}
+						}
+					}
+					clr_country_flag = EGY_heir_locked
+					set_variable = { EGY_council_consensus_months = 0 }
+					country_event = { id = egypt_mubarak.290 days = 1 }
+				}
+			}
+			if = {
+				limit = {
+					EGY_suleiman_in_power = yes
+					date > 2012.1.1
+					NOT = { has_country_flag = EGY_suleiman_heart_recent }
+				}
+				set_temp_variable_to_random = { var = r min = 0 max = 100 }
+				if = {
+					limit = { check_variable = { r < EGY_suleiman_health_risk } }
+					set_country_flag = { flag = EGY_suleiman_heart_recent days = 180 value = 1 }
+					if = {
+						limit = { NOT = { has_country_flag = EGY_suleiman_heart_warning } }
+						set_country_flag = EGY_suleiman_heart_warning
+						country_event = { id = egypt_mubarak.105 days = 1 }
+					}
+					else = {
+						EGY_choose_suleiman_heir = yes
+						country_event = { id = egypt_mubarak.106 days = 1 }
+					}
+				}
+			}
+			EGY_bread_monthly_tick = yes
+			EGY_informal_cairo_monthly_tick = yes
+		}
+	}
+
+	on_weekly_EGY = {
+		effect = {
+			if = { limit = { has_country_flag = EGY_regime_balance_active } EGY_recalculate_regime_balance = yes }
+			else = {
+				if = { limit = { has_idea = the_military }
+					# Calculate current tier
+					set_temp_variable = {
+						EGY_mil_tier = {
+							value = 1
+							add = { value = EGY_military_standing_value less_than = -1 }
+							add = { value = EGY_military_standing_value less_than = -49 }
+							add = { value = EGY_military_standing_value less_than = -99 }
+							add = { value = EGY_military_standing_value less_than = -149 }
+							add = { value = EGY_military_standing_value less_than = -199 }
+						}
+					}
+
+					# Only swap ideas if the tier changed
+					if = {
+						limit = { NOT = { check_variable = { EGY_current_mil_tier = EGY_mil_tier } } }
+						set_variable = { EGY_current_mil_tier = EGY_mil_tier }
+
+						remove_ideas = {
+							EGY_military_happy
+							EGY_military_anger1
+							EGY_military_anger2
+							EGY_military_anger3
+							EGY_military_anger4
+							EGY_military_anger5
+						}
+
+						if = {
+							limit = { check_variable = { EGY_current_mil_tier = 6 } }
+							add_ideas = EGY_military_anger5
+							remove_ideas = the_military
+						}
+						else_if = {
+							limit = { check_variable = { EGY_current_mil_tier = 5 } }
+							add_ideas = EGY_military_anger4
+						}
+						else_if = {
+							limit = { check_variable = { EGY_current_mil_tier = 4 } }
+							add_ideas = EGY_military_anger3
+						}
+						else_if = {
+							limit = { check_variable = { EGY_current_mil_tier = 3 } }
+							add_ideas = EGY_military_anger2
+						}
+						else_if = {
+							limit = { check_variable = { EGY_current_mil_tier = 2 } }
+							add_ideas = EGY_military_anger1
+						}
+						else = {
+							add_ideas = EGY_military_happy
+						}
+					}
+				}
+				EGY_update_military_standing = yes
+			}
 
 			if = {
 				limit = {
