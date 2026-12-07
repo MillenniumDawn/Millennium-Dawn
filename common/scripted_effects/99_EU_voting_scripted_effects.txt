@@ -1368,7 +1368,6 @@ EU_ai_parliament_law_proposal_pulse = {
 EU_start_council_law_vote = {
 	log = "[GetDateText]: [ROOT.GetTag]: Enacted an EU Wide Vote with the id of [?EU_AI_selected_law]."
 	set_variable = { global.current_active_vote_disp = EU_AI_selected_law }
-	set_variable = { global.EUXXX_council_agenda = global.current_active_vote_disp }
 	clear_array = global.EU_active_vote_supporters
 	clear_array = global.EU_active_vote_rejecters
 	set_variable = { global.EU_council_proposer = ROOT.id }
@@ -1387,7 +1386,7 @@ EU_start_council_law_vote = {
 		for_each_scope_loop = {
 			array = global.EU_member
 			if = { limit = { is_ai = no }
-				if = { limit = { check_variable = { global.EUXXX_council_agenda = 111 } }
+				if = { limit = { check_variable = { global.current_active_vote_disp = 111 } }
 					country_event = EUvote.5
 				}
 				else = { country_event = EUvote.2 }
@@ -1412,8 +1411,6 @@ EU_start_enlargement_vote = {
 	hidden_effect = {
 		log = "[GetDateText]: [ROOT.GetTag]: Enacted an EU Wide Vote with the id of [?focus_index]."
 		set_variable = { global.current_active_vote_disp = focus_index }
-		set_variable = { global.EUXXX_council_agenda = focus_index }
-		set_global_flag = EU_candidates_vote
 		clear_array = global.EU_active_vote_supporters
 		clear_array = global.EU_active_vote_rejecters
 		set_variable = { global.EU_council_proposer = THIS.id }
@@ -1433,6 +1430,16 @@ EU_start_enlargement_vote = {
 		EU_refresh_open_enlargement_lists = yes
 		update_eu_dirty_variable = yes
 	}
+}
+
+# Puts the queued enlargement candidates back in the pool and resets the selection
+EU_return_queued_candidates = {
+	for_each_scope_loop = {
+		array = global.EU_enlargement_query
+		add_to_array = { global.EU_all_potential_members = THIS }
+	}
+	clear_array = global.EU_enlargement_query
+	set_variable = { global.EU_candidates_selected_count = 0 }
 }
 
 # Dispatches the council QMV outcome to the agenda-specific focus_EU<n>_QMV_result handler.
@@ -1470,22 +1477,18 @@ apply_EU_QMV_result = {
 		}
 	}
 	else_if = {
-		limit = { has_global_flag = EU_candidates_vote }
+		limit = { EU_candidates_vote_active = yes }
 		if = {
 			limit = { EU_voting_decision_result_trigger = yes }
 			focus_EU600_QMV_result = yes
+			clear_array = global.EU_enlargement_query
+			set_variable = { global.EU_candidates_selected_count = 0 }
 			set_temp_variable = { vote_passed = 1 }
 		}
 		else = {
-			for_each_scope_loop = {
-				array = global.EU_enlargement_query
-				add_to_array = { global.EU_all_potential_members = THIS }
-			}
+			EU_return_queued_candidates = yes
 			set_temp_variable = { vote_passed = 0 }
 		}
-		clear_array = global.EU_enlargement_query
-		clr_global_flag = EU_candidates_vote
-		set_variable = { global.EU_candidates_selected_count = 0 }
 		cleanup_european_union_voting = yes
 		EU_refresh_open_enlargement_lists = yes
 	}
@@ -1494,7 +1497,7 @@ apply_EU_QMV_result = {
 			limit = { EU_voting_decision_result_trigger = yes }
 			meta_effect = {
 				text = { focus_EU[EUXXX]_QMV_result = yes }
-				EUXXX = "[?global.EUXXX_council_agenda]"
+				EUXXX = "[?global.current_active_vote_disp]"
 			}
 			set_temp_variable = { vote_passed = 1 }
 		}
@@ -1516,17 +1519,7 @@ EU_drop_rival_endgame = {
 	}
 	if = {
 		limit = { check_variable = { global.current_active_agenda_disp = rival_endgame_id } }
-		clr_global_flag = EU_active_EP_agenda_holder
-		set_variable = { global.current_active_agenda_disp = 0 }
-		set_variable = { global.active_MEP_Support = 0 }
-		set_variable = { global.pass_vote_mission_ender = 0 }
-		for_each_scope_loop = {
-			array = global.EU_member
-			if = {
-				limit = { has_active_mission = EU_parliament_focus_EUXXX_approve }
-				remove_mission = EU_parliament_focus_EUXXX_approve
-			}
-		}
+		EU_drop_parliament_agenda = yes
 	}
 	update_eu_dirty_variable = yes
 }
@@ -2236,13 +2229,12 @@ focus_EU600_QMV_result = {
 	}
 }
 
-# Shared finalize for a passed EP agenda (mission complete + timeout-success branch).
+# Effect: EU_finalize_passed_agenda
+# Purpose: Passes the active EP agenda to the Council (pass button and mission timeout)
 EU_finalize_passed_agenda = {
 	custom_effect_tooltip = EU_parliament_approve_agenda_tt
 	hidden_effect = {
-		log = "[GetDateText]: [ROOT.GetName]: mission complete_effect EU_parliament_focus_EU[?global.current_active_agenda_disp]_approve"
-		clr_global_flag = EU_active_EP_agenda_holder
-		clr_global_flag_PG_X_support = yes
+		log = "[GetDateText]: [ROOT.GetName]: EP agenda [?global.current_active_agenda_disp] passed"
 		if = {
 			limit = { is_in_array = { array = global.EU_potential_votes value = global.current_active_agenda_disp } }
 			remove_from_array = {
@@ -2262,48 +2254,61 @@ EU_finalize_passed_agenda = {
 			}
 			add_to_array = { global.EU_council_votes = global.current_active_agenda_disp }
 		}
-		if = {
-			limit = {
-				has_global_flag = EU_budget_EP_block
-				NOT = {
-					any_of_scopes = {
-						array = global.EU_member
-						OR = {
-							has_active_mission = EU_budget_draft_ongoing
-							has_active_mission = EU_budget_draft_preparations
-						}
-					}
-				}
-			}
-			clr_global_flag = EU_budget_EP_block
-		}
-		if = {
-			limit = {
-				has_global_flag = EU_mff_EP_block
-				NOT = {
-					any_of_scopes = {
-						array = global.EU_member
-						OR = {
-							has_active_mission = EU_mff_draft_ongoing
-							has_active_mission = EU_mff_draft_preparations
-						}
-					}
-				}
-			}
-			clr_global_flag = EU_mff_EP_block
-		}
-		set_variable = { global.current_active_agenda_disp = 0 }
-		set_variable = { global.active_MEP_Support = 0 }
-		set_variable = { global.pass_vote_mission_ender = 0 }
-		# THIS IS A FAILGATE ###########################
-		if = { limit = { is_in_array = { array = global.EU_council_votes value = 999 } }
-			remove_from_array = { array = global.EU_council_votes value = 999 }
-		}
-		if = { limit = { is_in_array = { array = global.EU_council_votes value = 998 } }
-			remove_from_array = { array = global.EU_council_votes value = 998 }
-		}
-		#################################################
+		EU_close_parliament_agenda = yes
 	}
+}
+
+# Effect: EU_drop_parliament_agenda
+# Purpose: Removes the active EP agenda without passing it (remove button, failed timeout, rival endgame)
+EU_drop_parliament_agenda = {
+	custom_effect_tooltip = EU_parliament_remove_agenda_tt
+	hidden_effect = {
+		log = "[GetDateText]: [ROOT.GetName]: EP agenda [?global.current_active_agenda_disp] dropped"
+		if = {
+			limit = { check_variable = { global.current_active_agenda_disp = 999 } }
+			EU_rollback_budget_values = yes
+		}
+		if = {
+			limit = { check_variable = { global.current_active_agenda_disp = 998 } }
+			EU_rollback_mff_values = yes
+		}
+		EU_close_parliament_agenda = yes
+	}
+}
+
+# Shared tail of EU_finalize_passed_agenda and EU_drop_parliament_agenda; reads the agenda id before clearing it.
+EU_close_parliament_agenda = {
+	clr_global_flag = EU_active_EP_agenda_holder
+	clr_global_flag_PG_X_support = yes
+	reset_MEP_support_party_x = yes
+	set_variable = { global.active_MEP_Support = 0 }
+	if = {
+		limit = {
+			NOT = {
+				OR = {
+					check_variable = { global.current_active_agenda_disp = 0 }
+					check_variable = { global.current_active_agenda_disp = 998 }
+					check_variable = { global.current_active_agenda_disp = 999 }
+				}
+			}
+		}
+		set_the_eu_parliament_delay = yes
+	}
+	if = {
+		limit = {
+			has_global_flag = EU_budget_EP_block
+			check_variable = { global.current_active_agenda_disp = 999 }
+		}
+		clr_global_flag = EU_budget_EP_block
+	}
+	if = {
+		limit = {
+			has_global_flag = EU_mff_EP_block
+			check_variable = { global.current_active_agenda_disp = 998 }
+		}
+		clr_global_flag = EU_mff_EP_block
+	}
+	set_variable = { global.current_active_agenda_disp = 0 }
 	for_each_scope_loop = {
 		array = global.EU_member
 		if = {
@@ -2311,6 +2316,7 @@ EU_finalize_passed_agenda = {
 			remove_mission = EU_parliament_focus_EUXXX_approve
 		}
 	}
+	update_eu_dirty_variable = yes
 }
 
 # Caller sets vote_passed = 1 for a passing vote, 0 for a failed one.
@@ -2571,15 +2577,4 @@ EU_show_display_effects_for_law = {
 			custom_effect_tooltip = EU_show_display_effects_for_law_no_effect_tt
 		}
 	}
-}
-
-EU_emergency_vote_clear = {
-	clear_variable = global.EU_council_proposer
-	set_variable = { global.EUU_recently_failed_vote = global.current_active_vote_disp }
-	set_variable = { global.current_active_vote_disp = 0 }
-	set_variable = { global.EU_pop_ratio_no = 0 }
-	set_variable = { global.EU_pop_ratio_yes = 0 }
-	clear_array = global.EU_active_vote_supporters
-	clear_array = global.EU_active_vote_rejecters
-	hidden_effect = { md_refresh_eu_council_vote_alerts = yes }
 }
