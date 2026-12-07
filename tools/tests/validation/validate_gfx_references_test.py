@@ -6,7 +6,7 @@ import sys
 
 import pytest
 import validate_gfx_references as vg
-from shared.suite import broken_symlink, run_validator, write_under
+from shared.suite import broken_symlink, run_git, run_validator, write_under
 from shared_utils import extract_block_from_text
 from validate_gfx_references import Validator as GfxReferenceValidator
 from validator_common import Severity
@@ -1838,3 +1838,68 @@ def test_main_exits_zero_on_a_clean_mod(tmp_path, monkeypatch):
     with pytest.raises(SystemExit) as exit_info:
         vg.main()
     assert exit_info.value.code == 0
+
+
+def test_literal_country_leader_portrait_parser():
+    text = (
+        '# create_country_leader = { picture = "comment.dds" }\n'
+        'log = "create_country_leader = { picture = fake.dds }"\n'
+        'other = { picture = "other.dds" }\n'
+        'AAA = { create_country_leader = {\n'
+        '    name = "A # comment-looking { picture = nope.dds } leader"\n'
+        '    traits = { picture = nested.dds }\n'
+        '    picture = "missing.dds" # picture = not_this.dds\n'
+        '} }\n'
+        'create_country_leader = { picture = GFX_portrait_AAA }\n'
+        'create_country_leader = { picture = "[Root.GetName].dds" }\n'
+        'create_country_leader = { picture = "$PORTRAIT$.dds" }\n'
+        'create_country_leader = { picture = gfx\\leaders\\AAA\\other.dds }\n'
+    )
+    assert vg.raw_leader_portrait_paths(text) == [
+        ("missing.dds", 7),
+        ("gfx/leaders/AAA/other.dds", 12),
+    ]
+
+
+def test_literal_country_leader_portrait_lookup(tmp_path, monkeypatch):
+    vanilla = tmp_path / "vanilla"
+    mod = tmp_path / "mod"
+    _write(vanilla / "gfx" / "leaders" / "AAA" / "vanilla.dds", "")
+    monkeypatch.setattr(vg, "find_hoi4_install", lambda: str(vanilla))
+    _write(mod / "gfx" / "leaders" / "AAA" / "Exact.dds", "")
+    _write(mod / "gfx" / "leaders" / "BBB" / "Elsewhere.dds", "")
+    relative = "common/national_focus/01_example.txt"
+    path = _write(
+        mod / relative,
+        "create_country_leader = { picture = vanilla.dds }\n"
+        "create_country_leader = { picture = Exact.dds }\n"
+        "create_country_leader = { picture = Elsewhere.dds }\n"
+        "create_country_leader = { picture = exact.dds }\n"
+        "create_country_leader = { picture = gfx/leaders/AAA/Elsewhere.dds }\n"
+        "create_country_leader = { picture = missing.dds }\n"
+        "create_country_leader = { picture = GFX_portrait_AAA }\n",
+    )
+    validator = _validator(mod, workers=1, no_cache=True)
+    validator._check_raw_leader_portraits([path])
+    findings = _categories(validator, "unresolved-leader-portrait-file")
+    assert [(item.file, item.line) for item in findings] == [
+        (relative, 4),
+        (relative, 5),
+        (relative, 6),
+    ]
+    assert all(item.severity == Severity.WARNING for item in findings)
+    assert "differs in case" in findings[0].message
+    assert "Elsewhere.dds" in findings[1].message
+    assert "missing.dds" in findings[2].message
+
+
+def test_country_leader_portrait_index_handles_sparse_checkout(tmp_path):
+    portrait = "gfx/leaders/AAA/Indexed.dds"
+    file = tmp_path / portrait
+    _write(file, "")
+    run_git(tmp_path, "init")
+    run_git(tmp_path, "add", portrait)
+    file.unlink()
+    assert portrait in vg._portrait_texture_paths(str(tmp_path), use_git=True)
+    run_git(tmp_path, "add", "-u")
+    assert portrait not in vg._portrait_texture_paths(str(tmp_path), use_git=True)

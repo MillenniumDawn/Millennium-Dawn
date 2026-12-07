@@ -10,6 +10,8 @@ variants for refs inherited from the specific vanilla file they copy.
 Also checks .gui `font = "x"` against the bitmapfonts declared in interface/*.gfx
 (mod plus vanilla) — an unresolved font silently falls back to the default face.
 
+Checks literal portrait filenames and gfx paths on create_country_leader.
+
 Also reports vanilla sprites, windows and elements that an MD file at a vanilla
 interface path drops, from vanilla_ui_paths.txt.
 """
@@ -17,6 +19,7 @@ interface path drops, from vanilla_ui_paths.txt.
 import glob
 import os
 import re
+import subprocess
 import sys
 from typing import Callable, Dict, FrozenSet, List, Optional, Set, Tuple
 
@@ -25,9 +28,11 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import disk_cache
 from shared_utils import COUNTRY_TAG_ASSIGNMENT_LINE_RE as _COUNTRY_TAG_RE
 from shared_utils import (
+    blank_quoted_strings,
     compute_line_offsets,
     extract_block_from_text,
     find_hoi4_install,
+    first_flat_match,
     line_for_offset,
     list_files,
     strip_comments,
@@ -151,6 +156,10 @@ _GFX_TEXTUREFILE = re.compile(
     re.IGNORECASE,
 )
 _CREATE_EQUIPMENT_VARIANT = re.compile(r"\bcreate_equipment_variant\s*=\s*\{")
+_CREATE_COUNTRY_LEADER = re.compile(r"\bcreate_country_leader\s*=\s*\{")
+_LEADER_PICTURE_KEY = re.compile(r"picture\s*=\s*")
+_LEADER_PICTURE_FILE = re.compile(r"\.(?:dds|tga|png)\Z", re.IGNORECASE)
+_LEADER_PICTURE_VALUE = re.compile(r'"([^"]+)"|([^\s#{}"]+)')
 _VARIANT_ICON = re.compile(r'\bicon\s*=\s*(?:"([^"]*)"|([^\s#{}]+))')
 _ICONS_BLOCK = re.compile(r"\bicons\s*=\s*\{")
 _BLOCK_TOKEN = re.compile(r'"([^"]+)"|([^\s#{}]+)')
@@ -828,6 +837,59 @@ def _values_in_blocks(
     return hits
 
 
+def raw_leader_portrait_paths(text: str) -> List[Tuple[str, int]]:
+    """Literal picture files in legacy country leader creation effects."""
+    raw = strip_comments(text)
+    script = blank_quoted_strings(raw)
+    offsets = compute_line_offsets(raw)
+    hits = []
+    for opener in _CREATE_COUNTRY_LEADER.finditer(script):
+        body, end = extract_block_from_text(script, opener.end() - 1)
+        if end == -1:
+            continue
+        # Keep the offsets into the original body while skipping nested fields.
+        body_offset = opener.end() + len(body) - len(body.lstrip())
+        picture = first_flat_match(body, _LEADER_PICTURE_KEY)
+        if not picture:
+            continue
+        match = _LEADER_PICTURE_VALUE.match(raw, body_offset + picture.end())
+        if not match:
+            continue
+        value = _quoted_or_bare(match).replace("\\", "/")
+        if (
+            _LEADER_PICTURE_FILE.search(value)
+            and not any(c in value for c in "$[]@")
+            and ("/" not in value or value.casefold().startswith("gfx/"))
+            and ".." not in value.split("/")
+        ):
+            hits.append(
+                (value, line_for_offset(offsets, body_offset + picture.start()))
+            )
+    return hits
+
+
+def _portrait_texture_paths(root: str, *, use_git: bool = False) -> Set[str]:
+    if use_git:
+        # Hosted validation can use a sparse checkout without the art.
+        try:
+            result = subprocess.run(
+                ["git", "-C", root, "ls-files", "-z", "--cached", "--", "gfx/"],
+                capture_output=True,
+                check=True,
+            )
+        except (OSError, subprocess.CalledProcessError):
+            pass
+        else:
+            names = result.stdout.decode("utf-8", errors="surrogateescape").split("\0")
+            return {name for name in names if _LEADER_PICTURE_FILE.search(name)}
+    return {
+        os.path.relpath(os.path.join(directory, name), root).replace(os.sep, "/")
+        for directory, _, names in os.walk(os.path.join(root, "gfx"))
+        for name in names
+        if _LEADER_PICTURE_FILE.search(name)
+    }
+
+
 def raw_variant_icon_paths(text: str) -> List[Tuple[str, int]]:
     """Return (value, line) for raw `icon =` paths in create_equipment_variant."""
     return _values_in_blocks(text, _CREATE_EQUIPMENT_VARIANT, _VARIANT_ICON)
@@ -1009,6 +1071,15 @@ def _parse_raw_icon_hits(
         filepath,
         raw,
         lambda: [(value, filepath, line) for value, line in extract(raw)],
+    )
+
+
+def _parse_raw_leader_portraits(args: Tuple[str, str]) -> List[Tuple[str, str, int]]:
+    return _parse_raw_icon_hits(
+        args,
+        "gfx_ref.raw_leader_portrait",
+        "create_country_leader",
+        raw_leader_portrait_paths,
     )
 
 
@@ -2107,6 +2178,54 @@ class Validator(BaseValidator):
                 category="raw-icon-path",
             )
 
+    def _check_raw_leader_portraits(self, files: List[str]) -> None:
+        hits = self._pool_flat_map(
+            _parse_raw_leader_portraits, [(f, self.mod_path) for f in files]
+        )
+        if not hits:
+            return
+
+        self._log_section("Checking literal country leader portrait files")
+        paths = _portrait_texture_paths(self.mod_path, use_git=True)
+        vanilla = find_hoi4_install()
+        if vanilla:
+            paths.update(_portrait_texture_paths(vanilla))
+        # A bare filename is resolved relative to the leader's country, which
+        # may change with effect scope. Don't infer that country from the file.
+        basenames = {
+            p.rsplit("/", 1)[-1] for p in paths if p.startswith("gfx/leaders/")
+        }
+        paths_ci = casefold_index(sorted(paths))
+        basenames_ci = casefold_index(sorted(basenames))
+        findings = []
+        for value, filepath, line in hits:
+            full_path = "/" in value
+            exact, folded = (
+                (paths, paths_ci) if full_path else (basenames, basenames_ci)
+            )
+            if value in exact:
+                continue
+            canonical = case_mismatch(value, folded)
+            if canonical:
+                message = (
+                    f"Leader portrait '{value}' differs in case from '{canonical}'"
+                )
+            else:
+                message = (
+                    f"Leader portrait path '{value}' was not found"
+                    if full_path
+                    else f"Leader portrait '{value}' was not found under gfx/leaders/"
+                )
+            findings.append((message, os.path.relpath(filepath, self.mod_path), line))
+        # A local vanilla install may be absent or omit packaged DLC assets.
+        self._report(
+            findings,
+            ok_msg="No unresolved literal country leader portrait files",
+            fail_msg="Unresolved literal country leader portrait files:",
+            severity=Severity.WARNING,
+            category="unresolved-leader-portrait-file",
+        )
+
     def run_validations(self) -> None:
         defined, mod_defined = self._build_gfx_definitions()
         # Case-insensitive index of mod-only sprites — never suggest a
@@ -2162,6 +2281,7 @@ class Validator(BaseValidator):
         variant_files = self._collect_files(
             ["events/**/*.txt", "common/**/*.txt", "history/**/*.txt"]
         )
+        self._check_raw_leader_portraits(variant_files)
         variant_refs = self._pool_flat_map(
             _parse_variant_icon_sprites, [(f, self.mod_path) for f in variant_files]
         )
