@@ -4,6 +4,7 @@ add_namespace = ukraine_varyag
 add_namespace = ukraine_s200
 add_namespace = ukraine_aa
 add_namespace = ukraine_aa_production
+add_namespace = ukraine_aa_site
 add_namespace = ukraine_stylet
 add_namespace = ukraine_revolution
 add_namespace = ukraine_coup
@@ -14727,73 +14728,6 @@ country_event = {
 
 	immediate = {
 		UKR_sov_build_production_line_698 = yes
-
-		# Air defence
-		if = {
-			limit = { has_country_flag = ukraine_sov_factory_rokach_m_flag }
-			clr_country_flag = ukraine_sov_factory_rokach_m_flag
-			UKR_sov_production_rokach_m = yes
-		}
-
-		if = {
-			limit = { has_country_flag = ukraine_sov_factory_rokach_flag }
-			clr_country_flag = ukraine_sov_factory_rokach_flag
-			UKR_sov_production_rokach = yes
-		}
-
-		if = {
-			limit = { has_country_flag = ukraine_sov_factory_kvadrat_flag }
-			clr_country_flag = ukraine_sov_factory_kvadrat_flag
-			UKR_sov_production_kvadrat = yes
-		}
-
-		if = {
-			limit = { has_country_flag = ukraine_sov_factory_ryf_flag }
-			clr_country_flag = ukraine_sov_factory_ryf_flag
-			UKR_sov_production_ryf = yes
-		}
-
-		if = {
-			limit = { has_country_flag = ukraine_sov_factory_ryf_varta_flag }
-			clr_country_flag = ukraine_sov_factory_ryf_varta_flag
-			UKR_sov_production_ryf_varta = yes
-		}
-
-		if = {
-			limit = { has_country_flag = ukraine_sov_factory_osa_rk19_flag }
-			clr_country_flag = ukraine_sov_factory_osa_rk19_flag
-			UKR_sov_production_osa_rk19 = yes
-		}
-
-		if = {
-			limit = { has_country_flag = ukraine_sov_factory_btr4_oerlikon_flag }
-			clr_country_flag = ukraine_sov_factory_btr4_oerlikon_flag
-			UKR_sov_production_btr4_oerlikon = yes
-		}
-
-		if = {
-			limit = { has_country_flag = ukraine_sov_factory_strela2mm_flag }
-			clr_country_flag = ukraine_sov_factory_strela2mm_flag
-			UKR_sov_production_strela2mm = yes
-		}
-
-		if = {
-			limit = { has_country_flag = ukraine_sov_factory_igla1m_flag }
-			clr_country_flag = ukraine_sov_factory_igla1m_flag
-			UKR_sov_production_igla1m = yes
-		}
-
-		if = {
-			limit = { has_country_flag = ukraine_sov_factory_kolibri_flag }
-			clr_country_flag = ukraine_sov_factory_kolibri_flag
-			UKR_sov_production_kolibri = yes
-		}
-
-		if = {
-			limit = { has_country_flag = ukraine_sov_factory_bars_flag }
-			clr_country_flag = ukraine_sov_factory_bars_flag
-			UKR_sov_production_bars = yes
-		}
 
 		if = {
 			limit = { has_country_flag = ukraine_sov_factory_btr_60mk_flag }
@@ -44269,7 +44203,7 @@ country_event = {
 		}
 		trigger = {
 			UKR_btr4_finished = yes
-			check_variable = { treasury > 0.08 }
+			check_variable = { treasury > 0.11 }
 			OR = {
 				NOT = { has_dlc = "No Step Back" }
 				has_tech = nsb_AA_autocannon_3
@@ -44277,10 +44211,10 @@ country_event = {
 		}
 		custom_effect_tooltip = ukraine_aa_image_btr4_oerlikon_tt
 		set_country_flag = UKR_german_shorad_done_flag
-		set_temp_variable = { treasury_change = -0.08 }
+		set_temp_variable = { treasury_change = -0.11 }
 		modify_treasury_effect = yes
-		custom_effect_tooltip = { localization_key = UKR_german_shorad_days_tt DAYS = 240 }
-		hidden_effect = { country_event = { id = ukraine_aa.2 days = 240 } }
+		custom_effect_tooltip = { localization_key = UKR_german_shorad_days_tt DAYS = 325 }
+		hidden_effect = { country_event = { id = ukraine_aa.2 days = 325 } }
 	}
 
 	option = {
@@ -44373,7 +44307,14 @@ country_event = {
 
 country_event = {
 	id = ukraine_aa_production.1
-	title = ukraine_aa_production.1.name
+	title = {
+		text = ukraine_aa_production.1.name
+		trigger = { UKR_aa_kyiv_site_controlled = yes }
+	}
+	title = {
+		text = ukraine_aa_production.site_lost.name
+		trigger = { NOT = { UKR_aa_kyiv_site_controlled = yes } }
+	}
 	desc = ukraine_aa_production.1.desc
 	picture = GFX_generic_factory
 
@@ -44381,59 +44322,84 @@ country_event = {
 
 	trigger = {
 		original_tag = UKR
-	}
-
-	option = {
-		name = ukraine_aa_production.1.a_production
-		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.1.a_production executed"
-
-		ai_chance = { base = 2 }
-
-		trigger = {
-			controls_state = 698 #Kyiv
-			698 = { arms_factory > 1 }
-		}
-
-		custom_effect_tooltip = ukraine_aa_production_image_strela2mm_tt
-
-		UKR_sov_production_strela2mm = yes
-	}
-
-	option = {
-		name = ukraine_aa_production.1.a_factory
-		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.1.a_factory executed"
-
-		ai_chance = {
-			base = 1
-			modifier = { factor = 0.5 ai_has_high_deficit = yes }
-			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
-		}
-
-		trigger = {
-			controls_state = 698 #Kyiv
-			NOT = { 698 = { arms_factory > 1 } }
-		}
-
-		custom_effect_tooltip = ukraine_aa_production_image_strela2mm_tt
-
-		set_country_flag = ukraine_sov_factory_strela2mm_flag
-		set_temp_variable = { ukr_sov_line_cost = -2.5 }
-		UKR_sov_order_production_line_698 = yes
+		NOT = { has_country_flag = UKR_aa_strela2mm_produced_flag }
+		NOT = { has_country_flag = UKR_aa_strela2mm_waiting_flag }
+		NOT = { has_country_flag = UKR_aa_strela2mm_cancelled_flag }
 	}
 
 	option = {
 		name = ukraine_aa_production.1.a
 		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.1.a executed"
-
-		ai_chance = { base = 1 }
-
+		trigger = {
+			UKR_aa_kyiv_site_controlled = yes
+			UKR_aa_kyiv_site_has_factory = yes
+		}
+		ai_chance = { base = 10 }
 		custom_effect_tooltip = ukraine_aa_production_image_strela2mm_tt
+		UKR_sov_production_strela2mm = yes
+	}
+
+	option = {
+		name = ukraine_aa_production.1.b
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.1.b executed"
+		trigger = {
+			UKR_aa_kyiv_site_controlled = yes
+			NOT = { UKR_aa_kyiv_site_has_factory = yes }
+			OR = {
+				has_country_flag = UKR_aa_kyiv_building_flag
+				check_variable = { treasury > 0.5 }
+			}
+		}
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		custom_effect_tooltip = ukraine_aa_production_image_strela2mm_tt
+		set_country_flag = UKR_aa_strela2mm_waiting_flag
+		if = {
+			limit = { has_country_flag = UKR_aa_kyiv_building_flag }
+			custom_effect_tooltip = UKR_aa_production_join_kyiv_tt
+		}
+		else = {
+			set_temp_variable = { ukr_aa_build_cost = 0.5 }
+			set_temp_variable = { ukr_aa_build_months = 6 }
+			UKR_aa_kyiv_order_build = yes
+		}
+	}
+
+	option = {
+		name = ukraine_aa_production.1.c
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.1.c executed"
+		trigger = {
+			OR = {
+				NOT = { UKR_aa_kyiv_site_controlled = yes }
+				NOT = { UKR_aa_kyiv_site_has_factory = yes }
+			}
+		}
+		ai_chance = { base = 2 }
+		custom_effect_tooltip = UKR_aa_production_postpone_tt
+		hidden_effect = { country_event = { id = ukraine_aa_production.1 days = 300 random_days = 60 } }
+	}
+
+	option = {
+		name = ukraine_aa_production.1.d
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.1.d executed"
+		ai_chance = { base = 1 }
+		custom_effect_tooltip = UKR_aa_production_refuse_tt
 	}
 }
 
 country_event = {
 	id = ukraine_aa_production.2
-	title = ukraine_aa_production.2.name
+	title = {
+		text = ukraine_aa_production.2.name
+		trigger = { UKR_aa_kyiv_site_controlled = yes }
+	}
+	title = {
+		text = ukraine_aa_production.site_lost.name
+		trigger = { NOT = { UKR_aa_kyiv_site_controlled = yes } }
+	}
 	desc = ukraine_aa_production.2.desc
 	picture = GFX_generic_factory
 
@@ -44441,59 +44407,84 @@ country_event = {
 
 	trigger = {
 		original_tag = UKR
-	}
-
-	option = {
-		name = ukraine_aa_production.2.a_production
-		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.2.a_production executed"
-
-		ai_chance = { base = 2 }
-
-		trigger = {
-			controls_state = 698 #Kyiv
-			698 = { arms_factory > 1 }
-		}
-
-		custom_effect_tooltip = ukraine_aa_production_image_igla1m_tt
-
-		UKR_sov_production_igla1m = yes
-	}
-
-	option = {
-		name = ukraine_aa_production.2.a_factory
-		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.2.a_factory executed"
-
-		ai_chance = {
-			base = 1
-			modifier = { factor = 0.5 ai_has_high_deficit = yes }
-			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
-		}
-
-		trigger = {
-			controls_state = 698 #Kyiv
-			NOT = { 698 = { arms_factory > 1 } }
-		}
-
-		custom_effect_tooltip = ukraine_aa_production_image_igla1m_tt
-
-		set_country_flag = ukraine_sov_factory_igla1m_flag
-		set_temp_variable = { ukr_sov_line_cost = -2.5 }
-		UKR_sov_order_production_line_698 = yes
+		NOT = { has_country_flag = UKR_aa_igla1m_produced_flag }
+		NOT = { has_country_flag = UKR_aa_igla1m_waiting_flag }
+		NOT = { has_country_flag = UKR_aa_igla1m_cancelled_flag }
 	}
 
 	option = {
 		name = ukraine_aa_production.2.a
 		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.2.a executed"
-
-		ai_chance = { base = 1 }
-
+		trigger = {
+			UKR_aa_kyiv_site_controlled = yes
+			UKR_aa_kyiv_site_has_factory = yes
+		}
+		ai_chance = { base = 10 }
 		custom_effect_tooltip = ukraine_aa_production_image_igla1m_tt
+		UKR_sov_production_igla1m = yes
+	}
+
+	option = {
+		name = ukraine_aa_production.2.b
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.2.b executed"
+		trigger = {
+			UKR_aa_kyiv_site_controlled = yes
+			NOT = { UKR_aa_kyiv_site_has_factory = yes }
+			OR = {
+				has_country_flag = UKR_aa_kyiv_building_flag
+				check_variable = { treasury > 0.5 }
+			}
+		}
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		custom_effect_tooltip = ukraine_aa_production_image_igla1m_tt
+		set_country_flag = UKR_aa_igla1m_waiting_flag
+		if = {
+			limit = { has_country_flag = UKR_aa_kyiv_building_flag }
+			custom_effect_tooltip = UKR_aa_production_join_kyiv_tt
+		}
+		else = {
+			set_temp_variable = { ukr_aa_build_cost = 0.5 }
+			set_temp_variable = { ukr_aa_build_months = 6 }
+			UKR_aa_kyiv_order_build = yes
+		}
+	}
+
+	option = {
+		name = ukraine_aa_production.2.c
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.2.c executed"
+		trigger = {
+			OR = {
+				NOT = { UKR_aa_kyiv_site_controlled = yes }
+				NOT = { UKR_aa_kyiv_site_has_factory = yes }
+			}
+		}
+		ai_chance = { base = 2 }
+		custom_effect_tooltip = UKR_aa_production_postpone_tt
+		hidden_effect = { country_event = { id = ukraine_aa_production.2 days = 300 random_days = 60 } }
+	}
+
+	option = {
+		name = ukraine_aa_production.2.d
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.2.d executed"
+		ai_chance = { base = 1 }
+		custom_effect_tooltip = UKR_aa_production_refuse_tt
 	}
 }
 
 country_event = {
 	id = ukraine_aa_production.3
-	title = ukraine_aa_production.3.name
+	title = {
+		text = ukraine_aa_production.3.name
+		trigger = { UKR_aa_kyiv_site_controlled = yes }
+	}
+	title = {
+		text = ukraine_aa_production.site_lost.name
+		trigger = { NOT = { UKR_aa_kyiv_site_controlled = yes } }
+	}
 	desc = ukraine_aa_production.3.desc
 	picture = GFX_generic_factory
 
@@ -44501,59 +44492,84 @@ country_event = {
 
 	trigger = {
 		original_tag = UKR
-	}
-
-	option = {
-		name = ukraine_aa_production.3.a_production
-		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.3.a_production executed"
-
-		ai_chance = { base = 2 }
-
-		trigger = {
-			controls_state = 698 #Kyiv
-			698 = { arms_factory > 1 }
-		}
-
-		custom_effect_tooltip = ukraine_aa_production_image_kolibri_tt
-
-		UKR_sov_production_kolibri = yes
-	}
-
-	option = {
-		name = ukraine_aa_production.3.a_factory
-		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.3.a_factory executed"
-
-		ai_chance = {
-			base = 1
-			modifier = { factor = 0.5 ai_has_high_deficit = yes }
-			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
-		}
-
-		trigger = {
-			controls_state = 698 #Kyiv
-			NOT = { 698 = { arms_factory > 1 } }
-		}
-
-		custom_effect_tooltip = ukraine_aa_production_image_kolibri_tt
-
-		set_country_flag = ukraine_sov_factory_kolibri_flag
-		set_temp_variable = { ukr_sov_line_cost = -2.5 }
-		UKR_sov_order_production_line_698 = yes
+		NOT = { has_country_flag = UKR_aa_kolibri_produced_flag }
+		NOT = { has_country_flag = UKR_aa_kolibri_waiting_flag }
+		NOT = { has_country_flag = UKR_aa_kolibri_cancelled_flag }
 	}
 
 	option = {
 		name = ukraine_aa_production.3.a
 		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.3.a executed"
-
-		ai_chance = { base = 1 }
-
+		trigger = {
+			UKR_aa_kyiv_site_controlled = yes
+			UKR_aa_kyiv_site_has_factory = yes
+		}
+		ai_chance = { base = 10 }
 		custom_effect_tooltip = ukraine_aa_production_image_kolibri_tt
+		UKR_sov_production_kolibri = yes
+	}
+
+	option = {
+		name = ukraine_aa_production.3.b
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.3.b executed"
+		trigger = {
+			UKR_aa_kyiv_site_controlled = yes
+			NOT = { UKR_aa_kyiv_site_has_factory = yes }
+			OR = {
+				has_country_flag = UKR_aa_kyiv_building_flag
+				check_variable = { treasury > 0.5 }
+			}
+		}
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		custom_effect_tooltip = ukraine_aa_production_image_kolibri_tt
+		set_country_flag = UKR_aa_kolibri_waiting_flag
+		if = {
+			limit = { has_country_flag = UKR_aa_kyiv_building_flag }
+			custom_effect_tooltip = UKR_aa_production_join_kyiv_tt
+		}
+		else = {
+			set_temp_variable = { ukr_aa_build_cost = 0.5 }
+			set_temp_variable = { ukr_aa_build_months = 6 }
+			UKR_aa_kyiv_order_build = yes
+		}
+	}
+
+	option = {
+		name = ukraine_aa_production.3.c
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.3.c executed"
+		trigger = {
+			OR = {
+				NOT = { UKR_aa_kyiv_site_controlled = yes }
+				NOT = { UKR_aa_kyiv_site_has_factory = yes }
+			}
+		}
+		ai_chance = { base = 2 }
+		custom_effect_tooltip = UKR_aa_production_postpone_tt
+		hidden_effect = { country_event = { id = ukraine_aa_production.3 days = 300 random_days = 60 } }
+	}
+
+	option = {
+		name = ukraine_aa_production.3.d
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.3.d executed"
+		ai_chance = { base = 1 }
+		custom_effect_tooltip = UKR_aa_production_refuse_tt
 	}
 }
 
 country_event = {
 	id = ukraine_aa_production.4
-	title = ukraine_aa_production.4.name
+	title = {
+		text = ukraine_aa_production.4.name
+		trigger = { UKR_aa_kyiv_site_controlled = yes }
+	}
+	title = {
+		text = ukraine_aa_production.site_lost.name
+		trigger = { NOT = { UKR_aa_kyiv_site_controlled = yes } }
+	}
 	desc = ukraine_aa_production.4.desc
 	picture = GFX_generic_factory
 
@@ -44561,59 +44577,84 @@ country_event = {
 
 	trigger = {
 		original_tag = UKR
-	}
-
-	option = {
-		name = ukraine_aa_production.4.a_production
-		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.4.a_production executed"
-
-		ai_chance = { base = 2 }
-
-		trigger = {
-			controls_state = 698 #Kyiv
-			698 = { arms_factory > 1 }
-		}
-
-		custom_effect_tooltip = ukraine_aa_production_image_bars_tt
-
-		UKR_sov_production_bars = yes
-	}
-
-	option = {
-		name = ukraine_aa_production.4.a_factory
-		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.4.a_factory executed"
-
-		ai_chance = {
-			base = 1
-			modifier = { factor = 0.5 ai_has_high_deficit = yes }
-			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
-		}
-
-		trigger = {
-			controls_state = 698 #Kyiv
-			NOT = { 698 = { arms_factory > 1 } }
-		}
-
-		custom_effect_tooltip = ukraine_aa_production_image_bars_tt
-
-		set_country_flag = ukraine_sov_factory_bars_flag
-		set_temp_variable = { ukr_sov_line_cost = -2.5 }
-		UKR_sov_order_production_line_698 = yes
+		NOT = { has_country_flag = UKR_aa_bars_produced_flag }
+		NOT = { has_country_flag = UKR_aa_bars_waiting_flag }
+		NOT = { has_country_flag = UKR_aa_bars_cancelled_flag }
 	}
 
 	option = {
 		name = ukraine_aa_production.4.a
 		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.4.a executed"
-
-		ai_chance = { base = 1 }
-
+		trigger = {
+			UKR_aa_kyiv_site_controlled = yes
+			UKR_aa_kyiv_site_has_factory = yes
+		}
+		ai_chance = { base = 10 }
 		custom_effect_tooltip = ukraine_aa_production_image_bars_tt
+		UKR_sov_production_bars = yes
+	}
+
+	option = {
+		name = ukraine_aa_production.4.b
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.4.b executed"
+		trigger = {
+			UKR_aa_kyiv_site_controlled = yes
+			NOT = { UKR_aa_kyiv_site_has_factory = yes }
+			OR = {
+				has_country_flag = UKR_aa_kyiv_building_flag
+				check_variable = { treasury > 0.5 }
+			}
+		}
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		custom_effect_tooltip = ukraine_aa_production_image_bars_tt
+		set_country_flag = UKR_aa_bars_waiting_flag
+		if = {
+			limit = { has_country_flag = UKR_aa_kyiv_building_flag }
+			custom_effect_tooltip = UKR_aa_production_join_kyiv_tt
+		}
+		else = {
+			set_temp_variable = { ukr_aa_build_cost = 0.5 }
+			set_temp_variable = { ukr_aa_build_months = 6 }
+			UKR_aa_kyiv_order_build = yes
+		}
+	}
+
+	option = {
+		name = ukraine_aa_production.4.c
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.4.c executed"
+		trigger = {
+			OR = {
+				NOT = { UKR_aa_kyiv_site_controlled = yes }
+				NOT = { UKR_aa_kyiv_site_has_factory = yes }
+			}
+		}
+		ai_chance = { base = 2 }
+		custom_effect_tooltip = UKR_aa_production_postpone_tt
+		hidden_effect = { country_event = { id = ukraine_aa_production.4 days = 300 random_days = 60 } }
+	}
+
+	option = {
+		name = ukraine_aa_production.4.d
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.4.d executed"
+		ai_chance = { base = 1 }
+		custom_effect_tooltip = UKR_aa_production_refuse_tt
 	}
 }
 
 country_event = {
 	id = ukraine_aa_production.5
-	title = ukraine_aa_production.5.name
+	title = {
+		text = ukraine_aa_production.5.name
+		trigger = { UKR_aa_kyiv_site_controlled = yes }
+	}
+	title = {
+		text = ukraine_aa_production.site_lost.name
+		trigger = { NOT = { UKR_aa_kyiv_site_controlled = yes } }
+	}
 	desc = ukraine_aa_production.5.desc
 	picture = GFX_generic_factory
 
@@ -44621,59 +44662,84 @@ country_event = {
 
 	trigger = {
 		original_tag = UKR
-	}
-
-	option = {
-		name = ukraine_aa_production.5.a_production
-		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.5.a_production executed"
-
-		ai_chance = { base = 2 }
-
-		trigger = {
-			controls_state = 698 #Kyiv
-			698 = { arms_factory > 1 }
-		}
-
-		custom_effect_tooltip = ukraine_aa_production_image_rokach_m_tt
-
-		UKR_sov_production_rokach_m = yes
-	}
-
-	option = {
-		name = ukraine_aa_production.5.a_factory
-		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.5.a_factory executed"
-
-		ai_chance = {
-			base = 1
-			modifier = { factor = 0.5 ai_has_high_deficit = yes }
-			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
-		}
-
-		trigger = {
-			controls_state = 698 #Kyiv
-			NOT = { 698 = { arms_factory > 1 } }
-		}
-
-		custom_effect_tooltip = ukraine_aa_production_image_rokach_m_tt
-
-		set_country_flag = ukraine_sov_factory_rokach_m_flag
-		set_temp_variable = { ukr_sov_line_cost = -2.5 }
-		UKR_sov_order_production_line_698 = yes
+		NOT = { has_country_flag = UKR_aa_rokach_m_produced_flag }
+		NOT = { has_country_flag = UKR_aa_rokach_m_waiting_flag }
+		NOT = { has_country_flag = UKR_aa_rokach_m_cancelled_flag }
 	}
 
 	option = {
 		name = ukraine_aa_production.5.a
 		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.5.a executed"
-
-		ai_chance = { base = 1 }
-
+		trigger = {
+			UKR_aa_kyiv_site_controlled = yes
+			UKR_aa_kyiv_site_has_factory = yes
+		}
+		ai_chance = { base = 10 }
 		custom_effect_tooltip = ukraine_aa_production_image_rokach_m_tt
+		UKR_sov_production_rokach_m = yes
+	}
+
+	option = {
+		name = ukraine_aa_production.5.b
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.5.b executed"
+		trigger = {
+			UKR_aa_kyiv_site_controlled = yes
+			NOT = { UKR_aa_kyiv_site_has_factory = yes }
+			OR = {
+				has_country_flag = UKR_aa_kyiv_building_flag
+				check_variable = { treasury > 1.0 }
+			}
+		}
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		custom_effect_tooltip = ukraine_aa_production_image_rokach_m_tt
+		set_country_flag = UKR_aa_rokach_m_waiting_flag
+		if = {
+			limit = { has_country_flag = UKR_aa_kyiv_building_flag }
+			custom_effect_tooltip = UKR_aa_production_join_kyiv_tt
+		}
+		else = {
+			set_temp_variable = { ukr_aa_build_cost = 1.0 }
+			set_temp_variable = { ukr_aa_build_months = 12 }
+			UKR_aa_kyiv_order_build = yes
+		}
+	}
+
+	option = {
+		name = ukraine_aa_production.5.c
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.5.c executed"
+		trigger = {
+			OR = {
+				NOT = { UKR_aa_kyiv_site_controlled = yes }
+				NOT = { UKR_aa_kyiv_site_has_factory = yes }
+			}
+		}
+		ai_chance = { base = 2 }
+		custom_effect_tooltip = UKR_aa_production_postpone_tt
+		hidden_effect = { country_event = { id = ukraine_aa_production.5 days = 300 random_days = 60 } }
+	}
+
+	option = {
+		name = ukraine_aa_production.5.d
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.5.d executed"
+		ai_chance = { base = 1 }
+		custom_effect_tooltip = UKR_aa_production_refuse_tt
 	}
 }
 
 country_event = {
 	id = ukraine_aa_production.6
-	title = ukraine_aa_production.6.name
+	title = {
+		text = ukraine_aa_production.6.name
+		trigger = { UKR_aa_kyiv_site_controlled = yes }
+	}
+	title = {
+		text = ukraine_aa_production.site_lost.name
+		trigger = { NOT = { UKR_aa_kyiv_site_controlled = yes } }
+	}
 	desc = ukraine_aa_production.6.desc
 	picture = GFX_generic_factory
 
@@ -44681,59 +44747,84 @@ country_event = {
 
 	trigger = {
 		original_tag = UKR
-	}
-
-	option = {
-		name = ukraine_aa_production.6.a_production
-		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.6.a_production executed"
-
-		ai_chance = { base = 2 }
-
-		trigger = {
-			controls_state = 698 #Kyiv
-			698 = { arms_factory > 1 }
-		}
-
-		custom_effect_tooltip = ukraine_aa_production_image_rokach_tt
-
-		UKR_sov_production_rokach = yes
-	}
-
-	option = {
-		name = ukraine_aa_production.6.a_factory
-		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.6.a_factory executed"
-
-		ai_chance = {
-			base = 1
-			modifier = { factor = 0.5 ai_has_high_deficit = yes }
-			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
-		}
-
-		trigger = {
-			controls_state = 698 #Kyiv
-			NOT = { 698 = { arms_factory > 1 } }
-		}
-
-		custom_effect_tooltip = ukraine_aa_production_image_rokach_tt
-
-		set_country_flag = ukraine_sov_factory_rokach_flag
-		set_temp_variable = { ukr_sov_line_cost = -2.5 }
-		UKR_sov_order_production_line_698 = yes
+		NOT = { has_country_flag = UKR_aa_rokach_produced_flag }
+		NOT = { has_country_flag = UKR_aa_rokach_waiting_flag }
+		NOT = { has_country_flag = UKR_aa_rokach_cancelled_flag }
 	}
 
 	option = {
 		name = ukraine_aa_production.6.a
 		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.6.a executed"
-
-		ai_chance = { base = 1 }
-
+		trigger = {
+			UKR_aa_kyiv_site_controlled = yes
+			UKR_aa_kyiv_site_has_factory = yes
+		}
+		ai_chance = { base = 10 }
 		custom_effect_tooltip = ukraine_aa_production_image_rokach_tt
+		UKR_sov_production_rokach = yes
+	}
+
+	option = {
+		name = ukraine_aa_production.6.b
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.6.b executed"
+		trigger = {
+			UKR_aa_kyiv_site_controlled = yes
+			NOT = { UKR_aa_kyiv_site_has_factory = yes }
+			OR = {
+				has_country_flag = UKR_aa_kyiv_building_flag
+				check_variable = { treasury > 1.0 }
+			}
+		}
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		custom_effect_tooltip = ukraine_aa_production_image_rokach_tt
+		set_country_flag = UKR_aa_rokach_waiting_flag
+		if = {
+			limit = { has_country_flag = UKR_aa_kyiv_building_flag }
+			custom_effect_tooltip = UKR_aa_production_join_kyiv_tt
+		}
+		else = {
+			set_temp_variable = { ukr_aa_build_cost = 1.0 }
+			set_temp_variable = { ukr_aa_build_months = 12 }
+			UKR_aa_kyiv_order_build = yes
+		}
+	}
+
+	option = {
+		name = ukraine_aa_production.6.c
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.6.c executed"
+		trigger = {
+			OR = {
+				NOT = { UKR_aa_kyiv_site_controlled = yes }
+				NOT = { UKR_aa_kyiv_site_has_factory = yes }
+			}
+		}
+		ai_chance = { base = 2 }
+		custom_effect_tooltip = UKR_aa_production_postpone_tt
+		hidden_effect = { country_event = { id = ukraine_aa_production.6 days = 300 random_days = 60 } }
+	}
+
+	option = {
+		name = ukraine_aa_production.6.d
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.6.d executed"
+		ai_chance = { base = 1 }
+		custom_effect_tooltip = UKR_aa_production_refuse_tt
 	}
 }
 
 country_event = {
 	id = ukraine_aa_production.7
-	title = ukraine_aa_production.7.name
+	title = {
+		text = ukraine_aa_production.7.name
+		trigger = { UKR_aa_kyiv_site_controlled = yes }
+	}
+	title = {
+		text = ukraine_aa_production.site_lost.name
+		trigger = { NOT = { UKR_aa_kyiv_site_controlled = yes } }
+	}
 	desc = ukraine_aa_production.7.desc
 	picture = GFX_generic_factory
 
@@ -44741,59 +44832,84 @@ country_event = {
 
 	trigger = {
 		original_tag = UKR
-	}
-
-	option = {
-		name = ukraine_aa_production.7.a_production
-		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.7.a_production executed"
-
-		ai_chance = { base = 2 }
-
-		trigger = {
-			controls_state = 698 #Kyiv
-			698 = { arms_factory > 1 }
-		}
-
-		custom_effect_tooltip = ukraine_aa_production_image_kvadrat_tt
-
-		UKR_sov_production_kvadrat = yes
-	}
-
-	option = {
-		name = ukraine_aa_production.7.a_factory
-		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.7.a_factory executed"
-
-		ai_chance = {
-			base = 1
-			modifier = { factor = 0.5 ai_has_high_deficit = yes }
-			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
-		}
-
-		trigger = {
-			controls_state = 698 #Kyiv
-			NOT = { 698 = { arms_factory > 1 } }
-		}
-
-		custom_effect_tooltip = ukraine_aa_production_image_kvadrat_tt
-
-		set_country_flag = ukraine_sov_factory_kvadrat_flag
-		set_temp_variable = { ukr_sov_line_cost = -2.5 }
-		UKR_sov_order_production_line_698 = yes
+		NOT = { has_country_flag = UKR_aa_kvadrat_produced_flag }
+		NOT = { has_country_flag = UKR_aa_kvadrat_waiting_flag }
+		NOT = { has_country_flag = UKR_aa_kvadrat_cancelled_flag }
 	}
 
 	option = {
 		name = ukraine_aa_production.7.a
 		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.7.a executed"
-
-		ai_chance = { base = 1 }
-
+		trigger = {
+			UKR_aa_kyiv_site_controlled = yes
+			UKR_aa_kyiv_site_has_factory = yes
+		}
+		ai_chance = { base = 10 }
 		custom_effect_tooltip = ukraine_aa_production_image_kvadrat_tt
+		UKR_sov_production_kvadrat = yes
+	}
+
+	option = {
+		name = ukraine_aa_production.7.b
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.7.b executed"
+		trigger = {
+			UKR_aa_kyiv_site_controlled = yes
+			NOT = { UKR_aa_kyiv_site_has_factory = yes }
+			OR = {
+				has_country_flag = UKR_aa_kyiv_building_flag
+				check_variable = { treasury > 1.0 }
+			}
+		}
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		custom_effect_tooltip = ukraine_aa_production_image_kvadrat_tt
+		set_country_flag = UKR_aa_kvadrat_waiting_flag
+		if = {
+			limit = { has_country_flag = UKR_aa_kyiv_building_flag }
+			custom_effect_tooltip = UKR_aa_production_join_kyiv_tt
+		}
+		else = {
+			set_temp_variable = { ukr_aa_build_cost = 1.0 }
+			set_temp_variable = { ukr_aa_build_months = 12 }
+			UKR_aa_kyiv_order_build = yes
+		}
+	}
+
+	option = {
+		name = ukraine_aa_production.7.c
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.7.c executed"
+		trigger = {
+			OR = {
+				NOT = { UKR_aa_kyiv_site_controlled = yes }
+				NOT = { UKR_aa_kyiv_site_has_factory = yes }
+			}
+		}
+		ai_chance = { base = 2 }
+		custom_effect_tooltip = UKR_aa_production_postpone_tt
+		hidden_effect = { country_event = { id = ukraine_aa_production.7 days = 300 random_days = 60 } }
+	}
+
+	option = {
+		name = ukraine_aa_production.7.d
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.7.d executed"
+		ai_chance = { base = 1 }
+		custom_effect_tooltip = UKR_aa_production_refuse_tt
 	}
 }
 
 country_event = {
 	id = ukraine_aa_production.8
-	title = ukraine_aa_production.8.name
+	title = {
+		text = ukraine_aa_production.8.name
+		trigger = { UKR_aa_kyiv_site_controlled = yes }
+	}
+	title = {
+		text = ukraine_aa_production.site_lost.name
+		trigger = { NOT = { UKR_aa_kyiv_site_controlled = yes } }
+	}
 	desc = ukraine_aa_production.8.desc
 	picture = GFX_generic_factory
 
@@ -44801,59 +44917,84 @@ country_event = {
 
 	trigger = {
 		original_tag = UKR
-	}
-
-	option = {
-		name = ukraine_aa_production.8.a_production
-		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.8.a_production executed"
-
-		ai_chance = { base = 2 }
-
-		trigger = {
-			controls_state = 698 #Kyiv
-			698 = { arms_factory > 1 }
-		}
-
-		custom_effect_tooltip = ukraine_aa_production_image_ryf_tt
-
-		UKR_sov_production_ryf = yes
-	}
-
-	option = {
-		name = ukraine_aa_production.8.a_factory
-		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.8.a_factory executed"
-
-		ai_chance = {
-			base = 1
-			modifier = { factor = 0.5 ai_has_high_deficit = yes }
-			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
-		}
-
-		trigger = {
-			controls_state = 698 #Kyiv
-			NOT = { 698 = { arms_factory > 1 } }
-		}
-
-		custom_effect_tooltip = ukraine_aa_production_image_ryf_tt
-
-		set_country_flag = ukraine_sov_factory_ryf_flag
-		set_temp_variable = { ukr_sov_line_cost = -2.5 }
-		UKR_sov_order_production_line_698 = yes
+		NOT = { has_country_flag = UKR_aa_ryf_produced_flag }
+		NOT = { has_country_flag = UKR_aa_ryf_waiting_flag }
+		NOT = { has_country_flag = UKR_aa_ryf_cancelled_flag }
 	}
 
 	option = {
 		name = ukraine_aa_production.8.a
 		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.8.a executed"
-
-		ai_chance = { base = 1 }
-
+		trigger = {
+			UKR_aa_kyiv_site_controlled = yes
+			UKR_aa_kyiv_site_has_factory = yes
+		}
+		ai_chance = { base = 10 }
 		custom_effect_tooltip = ukraine_aa_production_image_ryf_tt
+		UKR_sov_production_ryf = yes
+	}
+
+	option = {
+		name = ukraine_aa_production.8.b
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.8.b executed"
+		trigger = {
+			UKR_aa_kyiv_site_controlled = yes
+			NOT = { UKR_aa_kyiv_site_has_factory = yes }
+			OR = {
+				has_country_flag = UKR_aa_kyiv_building_flag
+				check_variable = { treasury > 1.0 }
+			}
+		}
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		custom_effect_tooltip = ukraine_aa_production_image_ryf_tt
+		set_country_flag = UKR_aa_ryf_waiting_flag
+		if = {
+			limit = { has_country_flag = UKR_aa_kyiv_building_flag }
+			custom_effect_tooltip = UKR_aa_production_join_kyiv_tt
+		}
+		else = {
+			set_temp_variable = { ukr_aa_build_cost = 1.0 }
+			set_temp_variable = { ukr_aa_build_months = 12 }
+			UKR_aa_kyiv_order_build = yes
+		}
+	}
+
+	option = {
+		name = ukraine_aa_production.8.c
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.8.c executed"
+		trigger = {
+			OR = {
+				NOT = { UKR_aa_kyiv_site_controlled = yes }
+				NOT = { UKR_aa_kyiv_site_has_factory = yes }
+			}
+		}
+		ai_chance = { base = 2 }
+		custom_effect_tooltip = UKR_aa_production_postpone_tt
+		hidden_effect = { country_event = { id = ukraine_aa_production.8 days = 300 random_days = 60 } }
+	}
+
+	option = {
+		name = ukraine_aa_production.8.d
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.8.d executed"
+		ai_chance = { base = 1 }
+		custom_effect_tooltip = UKR_aa_production_refuse_tt
 	}
 }
 
 country_event = {
 	id = ukraine_aa_production.9
-	title = ukraine_aa_production.9.name
+	title = {
+		text = ukraine_aa_production.9.name
+		trigger = { UKR_aa_kyiv_site_controlled = yes }
+	}
+	title = {
+		text = ukraine_aa_production.site_lost.name
+		trigger = { NOT = { UKR_aa_kyiv_site_controlled = yes } }
+	}
 	desc = ukraine_aa_production.9.desc
 	picture = GFX_generic_factory
 
@@ -44861,59 +45002,84 @@ country_event = {
 
 	trigger = {
 		original_tag = UKR
-	}
-
-	option = {
-		name = ukraine_aa_production.9.a_production
-		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.9.a_production executed"
-
-		ai_chance = { base = 2 }
-
-		trigger = {
-			controls_state = 698 #Kyiv
-			698 = { arms_factory > 1 }
-		}
-
-		custom_effect_tooltip = ukraine_aa_production_image_ryf_varta_tt
-
-		UKR_sov_production_ryf_varta = yes
-	}
-
-	option = {
-		name = ukraine_aa_production.9.a_factory
-		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.9.a_factory executed"
-
-		ai_chance = {
-			base = 1
-			modifier = { factor = 0.5 ai_has_high_deficit = yes }
-			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
-		}
-
-		trigger = {
-			controls_state = 698 #Kyiv
-			NOT = { 698 = { arms_factory > 1 } }
-		}
-
-		custom_effect_tooltip = ukraine_aa_production_image_ryf_varta_tt
-
-		set_country_flag = ukraine_sov_factory_ryf_varta_flag
-		set_temp_variable = { ukr_sov_line_cost = -2.5 }
-		UKR_sov_order_production_line_698 = yes
+		NOT = { has_country_flag = UKR_aa_ryf_varta_produced_flag }
+		NOT = { has_country_flag = UKR_aa_ryf_varta_waiting_flag }
+		NOT = { has_country_flag = UKR_aa_ryf_varta_cancelled_flag }
 	}
 
 	option = {
 		name = ukraine_aa_production.9.a
 		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.9.a executed"
-
-		ai_chance = { base = 1 }
-
+		trigger = {
+			UKR_aa_kyiv_site_controlled = yes
+			UKR_aa_kyiv_site_has_factory = yes
+		}
+		ai_chance = { base = 10 }
 		custom_effect_tooltip = ukraine_aa_production_image_ryf_varta_tt
+		UKR_sov_production_ryf_varta = yes
+	}
+
+	option = {
+		name = ukraine_aa_production.9.b
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.9.b executed"
+		trigger = {
+			UKR_aa_kyiv_site_controlled = yes
+			NOT = { UKR_aa_kyiv_site_has_factory = yes }
+			OR = {
+				has_country_flag = UKR_aa_kyiv_building_flag
+				check_variable = { treasury > 1.0 }
+			}
+		}
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		custom_effect_tooltip = ukraine_aa_production_image_ryf_varta_tt
+		set_country_flag = UKR_aa_ryf_varta_waiting_flag
+		if = {
+			limit = { has_country_flag = UKR_aa_kyiv_building_flag }
+			custom_effect_tooltip = UKR_aa_production_join_kyiv_tt
+		}
+		else = {
+			set_temp_variable = { ukr_aa_build_cost = 1.0 }
+			set_temp_variable = { ukr_aa_build_months = 12 }
+			UKR_aa_kyiv_order_build = yes
+		}
+	}
+
+	option = {
+		name = ukraine_aa_production.9.c
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.9.c executed"
+		trigger = {
+			OR = {
+				NOT = { UKR_aa_kyiv_site_controlled = yes }
+				NOT = { UKR_aa_kyiv_site_has_factory = yes }
+			}
+		}
+		ai_chance = { base = 2 }
+		custom_effect_tooltip = UKR_aa_production_postpone_tt
+		hidden_effect = { country_event = { id = ukraine_aa_production.9 days = 300 random_days = 60 } }
+	}
+
+	option = {
+		name = ukraine_aa_production.9.d
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.9.d executed"
+		ai_chance = { base = 1 }
+		custom_effect_tooltip = UKR_aa_production_refuse_tt
 	}
 }
 
 country_event = {
 	id = ukraine_aa_production.10
-	title = ukraine_aa_production.10.name
+	title = {
+		text = ukraine_aa_production.10.name
+		trigger = { UKR_aa_kyiv_site_controlled = yes }
+	}
+	title = {
+		text = ukraine_aa_production.site_lost.name
+		trigger = { NOT = { UKR_aa_kyiv_site_controlled = yes } }
+	}
 	desc = ukraine_aa_production.10.desc
 	picture = GFX_generic_factory
 
@@ -44921,59 +45087,84 @@ country_event = {
 
 	trigger = {
 		original_tag = UKR
-	}
-
-	option = {
-		name = ukraine_aa_production.10.a_production
-		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.10.a_production executed"
-
-		ai_chance = { base = 2 }
-
-		trigger = {
-			controls_state = 698 #Kyiv
-			698 = { arms_factory > 1 }
-		}
-
-		custom_effect_tooltip = ukraine_aa_production_image_osa_rk19_tt
-
-		UKR_sov_production_osa_rk19 = yes
-	}
-
-	option = {
-		name = ukraine_aa_production.10.a_factory
-		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.10.a_factory executed"
-
-		ai_chance = {
-			base = 1
-			modifier = { factor = 0.5 ai_has_high_deficit = yes }
-			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
-		}
-
-		trigger = {
-			controls_state = 698 #Kyiv
-			NOT = { 698 = { arms_factory > 1 } }
-		}
-
-		custom_effect_tooltip = ukraine_aa_production_image_osa_rk19_tt
-
-		set_country_flag = ukraine_sov_factory_osa_rk19_flag
-		set_temp_variable = { ukr_sov_line_cost = -2.5 }
-		UKR_sov_order_production_line_698 = yes
+		NOT = { has_country_flag = UKR_aa_osa_rk19_produced_flag }
+		NOT = { has_country_flag = UKR_aa_osa_rk19_waiting_flag }
+		NOT = { has_country_flag = UKR_aa_osa_rk19_cancelled_flag }
 	}
 
 	option = {
 		name = ukraine_aa_production.10.a
 		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.10.a executed"
-
-		ai_chance = { base = 1 }
-
+		trigger = {
+			UKR_aa_kyiv_site_controlled = yes
+			UKR_aa_kyiv_site_has_factory = yes
+		}
+		ai_chance = { base = 10 }
 		custom_effect_tooltip = ukraine_aa_production_image_osa_rk19_tt
+		UKR_sov_production_osa_rk19 = yes
+	}
+
+	option = {
+		name = ukraine_aa_production.10.b
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.10.b executed"
+		trigger = {
+			UKR_aa_kyiv_site_controlled = yes
+			NOT = { UKR_aa_kyiv_site_has_factory = yes }
+			OR = {
+				has_country_flag = UKR_aa_kyiv_building_flag
+				check_variable = { treasury > 1.0 }
+			}
+		}
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		custom_effect_tooltip = ukraine_aa_production_image_osa_rk19_tt
+		set_country_flag = UKR_aa_osa_rk19_waiting_flag
+		if = {
+			limit = { has_country_flag = UKR_aa_kyiv_building_flag }
+			custom_effect_tooltip = UKR_aa_production_join_kyiv_tt
+		}
+		else = {
+			set_temp_variable = { ukr_aa_build_cost = 1.0 }
+			set_temp_variable = { ukr_aa_build_months = 12 }
+			UKR_aa_kyiv_order_build = yes
+		}
+	}
+
+	option = {
+		name = ukraine_aa_production.10.c
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.10.c executed"
+		trigger = {
+			OR = {
+				NOT = { UKR_aa_kyiv_site_controlled = yes }
+				NOT = { UKR_aa_kyiv_site_has_factory = yes }
+			}
+		}
+		ai_chance = { base = 2 }
+		custom_effect_tooltip = UKR_aa_production_postpone_tt
+		hidden_effect = { country_event = { id = ukraine_aa_production.10 days = 300 random_days = 60 } }
+	}
+
+	option = {
+		name = ukraine_aa_production.10.d
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.10.d executed"
+		ai_chance = { base = 1 }
+		custom_effect_tooltip = UKR_aa_production_refuse_tt
 	}
 }
 
 country_event = {
 	id = ukraine_aa_production.11
-	title = ukraine_aa_production.11.name
+	title = {
+		text = ukraine_aa_production.11.name
+		trigger = { UKR_aa_kyiv_site_controlled = yes }
+	}
+	title = {
+		text = ukraine_aa_production.site_lost.name
+		trigger = { NOT = { UKR_aa_kyiv_site_controlled = yes } }
+	}
 	desc = ukraine_aa_production.11.desc
 	picture = GFX_generic_factory
 
@@ -44981,119 +45172,784 @@ country_event = {
 
 	trigger = {
 		original_tag = UKR
-	}
-
-	option = {
-		name = ukraine_aa_production.11.a_production
-		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.11.a_production executed"
-
-		ai_chance = { base = 2 }
-
-		trigger = {
-			controls_state = 698 #Kyiv
-			698 = { arms_factory > 1 }
-		}
-
-		custom_effect_tooltip = ukraine_aa_production_image_btr4_oerlikon_tt
-
-		UKR_sov_production_btr4_oerlikon = yes
-	}
-
-	option = {
-		name = ukraine_aa_production.11.a_factory
-		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.11.a_factory executed"
-
-		ai_chance = {
-			base = 1
-			modifier = { factor = 0.5 ai_has_high_deficit = yes }
-			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
-		}
-
-		trigger = {
-			controls_state = 698 #Kyiv
-			NOT = { 698 = { arms_factory > 1 } }
-		}
-
-		custom_effect_tooltip = ukraine_aa_production_image_btr4_oerlikon_tt
-
-		set_country_flag = ukraine_sov_factory_btr4_oerlikon_flag
-		set_temp_variable = { ukr_sov_line_cost = -2.5 }
-		UKR_sov_order_production_line_698 = yes
+		NOT = { has_country_flag = UKR_aa_btr4_oerlikon_produced_flag }
+		NOT = { has_country_flag = UKR_aa_btr4_oerlikon_waiting_flag }
+		NOT = { has_country_flag = UKR_aa_btr4_oerlikon_cancelled_flag }
 	}
 
 	option = {
 		name = ukraine_aa_production.11.a
 		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.11.a executed"
-
-		ai_chance = { base = 1 }
-
+		trigger = {
+			UKR_aa_kyiv_site_controlled = yes
+			UKR_aa_kyiv_site_has_factory = yes
+			UKR_aa_kharkiv_site_controlled = yes
+		}
+		ai_chance = { base = 10 }
 		custom_effect_tooltip = ukraine_aa_production_image_btr4_oerlikon_tt
+		UKR_sov_production_btr4_oerlikon = yes
+	}
+
+	option = {
+		name = ukraine_aa_production.11.b
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.11.b executed"
+		trigger = {
+			UKR_aa_kyiv_site_controlled = yes
+			NOT = { UKR_aa_kyiv_site_has_factory = yes }
+			OR = {
+				has_country_flag = UKR_aa_kyiv_building_flag
+				check_variable = { treasury > 1.0 }
+			}
+		}
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		custom_effect_tooltip = ukraine_aa_production_image_btr4_oerlikon_tt
+		set_country_flag = UKR_aa_btr4_oerlikon_waiting_flag
+		if = {
+			limit = { has_country_flag = UKR_aa_kyiv_building_flag }
+			custom_effect_tooltip = UKR_aa_production_join_kyiv_tt
+		}
+		else = {
+			set_temp_variable = { ukr_aa_build_cost = 1.0 }
+			set_temp_variable = { ukr_aa_build_months = 12 }
+			UKR_aa_kyiv_order_build = yes
+		}
+	}
+
+	option = {
+		name = ukraine_aa_production.11.c
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.11.c executed"
+		trigger = {
+			OR = {
+				NOT = { UKR_aa_kyiv_site_controlled = yes }
+				NOT = { UKR_aa_kyiv_site_has_factory = yes }
+				NOT = { UKR_aa_kharkiv_site_controlled = yes }
+			}
+		}
+		ai_chance = { base = 2 }
+		custom_effect_tooltip = UKR_aa_production_postpone_tt
+		hidden_effect = { country_event = { id = ukraine_aa_production.11 days = 300 random_days = 60 } }
+	}
+
+	option = {
+		name = ukraine_aa_production.11.d
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.11.d executed"
+		ai_chance = { base = 1 }
+		custom_effect_tooltip = UKR_aa_production_refuse_tt
 	}
 }
 
 country_event = {
 	id = ukraine_aa_production.13
-	title = ukraine_aa_production.13.name
+	title = {
+		text = ukraine_aa_production.13.name
+		trigger = { UKR_aa_kyiv_site_controlled = yes }
+	}
+	title = {
+		text = ukraine_aa_production.site_lost.name
+		trigger = { NOT = { UKR_aa_kyiv_site_controlled = yes } }
+	}
 	desc = ukraine_aa_production.13.desc
 	picture = GFX_generic_factory
+
 	is_triggered_only = yes
 
 	trigger = {
 		original_tag = UKR
 		has_country_flag = UKR_shorad_zsu_23_4u_selected_flag
 		has_country_flag = UKR_zsu_23_4u_done_flag
+		NOT = { has_country_flag = UKR_aa_zsu_23_4u_produced_flag }
+		NOT = { has_country_flag = UKR_aa_zsu_23_4u_waiting_flag }
+		NOT = { has_country_flag = UKR_aa_zsu_23_4u_cancelled_flag }
 	}
 
 	option = {
 		name = ukraine_aa_production.13.a
 		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.13.a executed"
 		trigger = {
-			controls_state = 698
-			698 = { arms_factory > 1 }
+			UKR_aa_kyiv_site_controlled = yes
+			UKR_aa_kyiv_site_has_factory = yes
 		}
+		ai_chance = { base = 10 }
 		custom_effect_tooltip = UKR_shorad_zsu_23_4u_desctext_tt
 		UKR_sov_production_zsu_23_4u = yes
-		ai_chance = { base = 2 }
 	}
 
 	option = {
 		name = ukraine_aa_production.13.b
 		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.13.b executed"
+		trigger = {
+			UKR_aa_kyiv_site_controlled = yes
+			NOT = { UKR_aa_kyiv_site_has_factory = yes }
+			OR = {
+				has_country_flag = UKR_aa_kyiv_building_flag
+				check_variable = { treasury > 1.0 }
+			}
+		}
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
 		custom_effect_tooltip = UKR_shorad_zsu_23_4u_desctext_tt
+		set_country_flag = UKR_aa_zsu_23_4u_waiting_flag
+		if = {
+			limit = { has_country_flag = UKR_aa_kyiv_building_flag }
+			custom_effect_tooltip = UKR_aa_production_join_kyiv_tt
+		}
+		else = {
+			set_temp_variable = { ukr_aa_build_cost = 1.0 }
+			set_temp_variable = { ukr_aa_build_months = 12 }
+			UKR_aa_kyiv_order_build = yes
+		}
+	}
+
+	option = {
+		name = ukraine_aa_production.13.c
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.13.c executed"
+		trigger = {
+			OR = {
+				NOT = { UKR_aa_kyiv_site_controlled = yes }
+				NOT = { UKR_aa_kyiv_site_has_factory = yes }
+			}
+		}
+		ai_chance = { base = 2 }
+		custom_effect_tooltip = UKR_aa_production_postpone_tt
+		hidden_effect = { country_event = { id = ukraine_aa_production.13 days = 300 random_days = 60 } }
+	}
+
+	option = {
+		name = ukraine_aa_production.13.d
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.13.d executed"
 		ai_chance = { base = 1 }
+		custom_effect_tooltip = UKR_aa_production_refuse_tt
 	}
 }
 
 country_event = {
 	id = ukraine_aa_production.14
-	title = ukraine_aa_production.14.name
+	title = {
+		text = ukraine_aa_production.14.name
+		trigger = { UKR_aa_kharkiv_site_controlled = yes }
+	}
+	title = {
+		text = ukraine_aa_production.site_lost.name
+		trigger = { NOT = { UKR_aa_kharkiv_site_controlled = yes } }
+	}
 	desc = ukraine_aa_production.14.desc
 	picture = GFX_generic_factory
+
 	is_triggered_only = yes
 
 	trigger = {
 		original_tag = UKR
 		has_country_flag = UKR_shorad_donets_selected_flag
 		has_country_flag = UKR_donets_done_flag
+		NOT = { has_country_flag = UKR_aa_donets_produced_flag }
+		NOT = { has_country_flag = UKR_aa_donets_waiting_flag }
+		NOT = { has_country_flag = UKR_aa_donets_cancelled_flag }
 	}
 
 	option = {
 		name = ukraine_aa_production.14.a
 		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.14.a executed"
 		trigger = {
-			controls_state = 696
-			696 = { arms_factory > 1 }
+			UKR_aa_kharkiv_site_controlled = yes
+			UKR_aa_kharkiv_site_has_factory = yes
 		}
+		ai_chance = { base = 10 }
 		custom_effect_tooltip = UKR_shorad_donets_desctext_tt
 		UKR_sov_production_donets = yes
-		ai_chance = { base = 2 }
 	}
 
 	option = {
 		name = ukraine_aa_production.14.b
 		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.14.b executed"
+		trigger = {
+			UKR_aa_kharkiv_site_controlled = yes
+			NOT = { UKR_aa_kharkiv_site_has_factory = yes }
+			OR = {
+				has_country_flag = UKR_aa_kharkiv_building_flag
+				check_variable = { treasury > 1.0 }
+			}
+		}
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
 		custom_effect_tooltip = UKR_shorad_donets_desctext_tt
+		set_country_flag = UKR_aa_donets_waiting_flag
+		if = {
+			limit = { has_country_flag = UKR_aa_kharkiv_building_flag }
+			custom_effect_tooltip = UKR_aa_production_join_kharkiv_tt
+		}
+		else = {
+			set_temp_variable = { ukr_aa_build_cost = 1.0 }
+			set_temp_variable = { ukr_aa_build_months = 12 }
+			UKR_aa_kharkiv_order_build = yes
+		}
+	}
+
+	option = {
+		name = ukraine_aa_production.14.c
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.14.c executed"
+		trigger = {
+			OR = {
+				NOT = { UKR_aa_kharkiv_site_controlled = yes }
+				NOT = { UKR_aa_kharkiv_site_has_factory = yes }
+			}
+		}
+		ai_chance = { base = 2 }
+		custom_effect_tooltip = UKR_aa_production_postpone_tt
+		hidden_effect = { country_event = { id = ukraine_aa_production.14 days = 300 random_days = 60 } }
+	}
+
+	option = {
+		name = ukraine_aa_production.14.d
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.14.d executed"
 		ai_chance = { base = 1 }
+		custom_effect_tooltip = UKR_aa_production_refuse_tt
+	}
+}
+
+country_event = {
+	id = ukraine_aa_production.15
+	title = {
+		text = ukraine_aa_production.15.name
+		trigger = { UKR_aa_kyiv_site_controlled = yes }
+	}
+	title = {
+		text = ukraine_aa_production.site_lost.name
+		trigger = { NOT = { UKR_aa_kyiv_site_controlled = yes } }
+	}
+	desc = ukraine_aa_production.15.desc
+	picture = GFX_generic_factory
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = UKR
+		has_country_flag = UKR_stylet_variant_created_flag
+		NOT = { has_country_flag = UKR_aa_stylet_produced_flag }
+		NOT = { has_country_flag = UKR_aa_stylet_waiting_flag }
+		NOT = { has_country_flag = UKR_aa_stylet_cancelled_flag }
+	}
+
+	option = {
+		name = ukraine_aa_production.15.a
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.15.a executed"
+		trigger = {
+			UKR_aa_kyiv_site_controlled = yes
+			UKR_aa_kyiv_site_has_factory = yes
+			UKR_aa_stylet_chassis_ok = yes
+		}
+		ai_chance = { base = 10 }
+		custom_effect_tooltip = UKR_aa_production_image_stylet_tt
+		UKR_sov_production_stylet = yes
+	}
+
+	option = {
+		name = ukraine_aa_production.15.b
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.15.b executed"
+		trigger = {
+			UKR_aa_kyiv_site_controlled = yes
+			NOT = { UKR_aa_kyiv_site_has_factory = yes }
+			OR = {
+				has_country_flag = UKR_aa_kyiv_building_flag
+				check_variable = { treasury > 1.0 }
+			}
+		}
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		custom_effect_tooltip = UKR_aa_production_image_stylet_tt
+		set_country_flag = UKR_aa_stylet_waiting_flag
+		if = {
+			limit = { has_country_flag = UKR_aa_kyiv_building_flag }
+			custom_effect_tooltip = UKR_aa_production_join_kyiv_tt
+		}
+		else = {
+			set_temp_variable = { ukr_aa_build_cost = 1.0 }
+			set_temp_variable = { ukr_aa_build_months = 12 }
+			UKR_aa_kyiv_order_build = yes
+		}
+	}
+
+	option = {
+		name = ukraine_aa_production.15.c
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.15.c executed"
+		trigger = {
+			OR = {
+				NOT = { UKR_aa_kyiv_site_controlled = yes }
+				NOT = { UKR_aa_kyiv_site_has_factory = yes }
+				NOT = { UKR_aa_stylet_chassis_ok = yes }
+			}
+		}
+		ai_chance = { base = 2 }
+		custom_effect_tooltip = UKR_aa_production_postpone_tt
+		hidden_effect = { country_event = { id = ukraine_aa_production.15 days = 300 random_days = 60 } }
+	}
+
+	option = {
+		name = ukraine_aa_production.15.d
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.15.d executed"
+		ai_chance = { base = 1 }
+		custom_effect_tooltip = UKR_aa_production_refuse_tt
+	}
+}
+
+country_event = {
+	id = ukraine_aa_production.16
+	title = {
+		text = ukraine_aa_production.16.name
+		trigger = { UKR_aa_kharkiv_site_controlled = yes }
+	}
+	title = {
+		text = ukraine_aa_production.site_lost.name
+		trigger = { NOT = { UKR_aa_kharkiv_site_controlled = yes } }
+	}
+	desc = ukraine_aa_production.16.desc
+	picture = GFX_generic_factory
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = UKR
+		NOT = { has_country_flag = UKR_aa_kentavr_produced_flag }
+		NOT = { has_country_flag = UKR_aa_kentavr_waiting_flag }
+		NOT = { has_country_flag = UKR_aa_kentavr_cancelled_flag }
+	}
+
+	option = {
+		name = ukraine_aa_production.16.a
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.16.a executed"
+		trigger = {
+			UKR_aa_kharkiv_site_controlled = yes
+			UKR_aa_kharkiv_site_has_factory = yes
+		}
+		ai_chance = { base = 10 }
+		custom_effect_tooltip = UKR_aa_production_image_kentavr_tt
+		UKR_sov_production_kentavr = yes
+	}
+
+	option = {
+		name = ukraine_aa_production.16.b
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.16.b executed"
+		trigger = {
+			UKR_aa_kharkiv_site_controlled = yes
+			NOT = { UKR_aa_kharkiv_site_has_factory = yes }
+			OR = {
+				has_country_flag = UKR_aa_kharkiv_building_flag
+				check_variable = { treasury > 1.0 }
+			}
+		}
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		custom_effect_tooltip = UKR_aa_production_image_kentavr_tt
+		set_country_flag = UKR_aa_kentavr_waiting_flag
+		if = {
+			limit = { has_country_flag = UKR_aa_kharkiv_building_flag }
+			custom_effect_tooltip = UKR_aa_production_join_kharkiv_tt
+		}
+		else = {
+			set_temp_variable = { ukr_aa_build_cost = 1.0 }
+			set_temp_variable = { ukr_aa_build_months = 12 }
+			UKR_aa_kharkiv_order_build = yes
+		}
+	}
+
+	option = {
+		name = ukraine_aa_production.16.c
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.16.c executed"
+		trigger = {
+			OR = {
+				NOT = { UKR_aa_kharkiv_site_controlled = yes }
+				NOT = { UKR_aa_kharkiv_site_has_factory = yes }
+			}
+		}
+		ai_chance = { base = 2 }
+		custom_effect_tooltip = UKR_aa_production_postpone_tt
+		hidden_effect = { country_event = { id = ukraine_aa_production.16 days = 300 random_days = 60 } }
+	}
+
+	option = {
+		name = ukraine_aa_production.16.d
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_production.16.d executed"
+		ai_chance = { base = 1 }
+		custom_effect_tooltip = UKR_aa_production_refuse_tt
+	}
+}
+
+country_event = {
+	id = ukraine_aa_site.1
+	title = ukraine_aa_site.1.name
+	desc = ukraine_aa_site.1.desc
+	picture = GFX_generic_factory
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = UKR
+		has_country_flag = UKR_aa_kyiv_building_flag
+	}
+
+	option = {
+		name = ukraine_aa_site.wait
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_site.1.wait executed"
+		ai_chance = { base = 5 }
+		set_country_flag = UKR_aa_kyiv_paused_flag
+		set_variable = { UKR_aa_kyiv_pause_months = 12 }
+		custom_effect_tooltip = UKR_aa_site_wait_tt
+	}
+
+	option = {
+		name = ukraine_aa_site.move_kyiv
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_site.1.move_kyiv executed"
+		trigger = {
+			NOT = { check_variable = { UKR_aa_kyiv_site = 1 } }
+			UKR_aa_city_kyiv_controlled = yes
+			check_variable = { treasury > UKR_aa_kyiv_relocate_cost }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
+		set_temp_variable = { ukr_aa_site = 1 }
+		UKR_aa_kyiv_relocate = yes
+	}
+
+	option = {
+		name = ukraine_aa_site.move_zhytomyr
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_site.1.move_zhytomyr executed"
+		trigger = {
+			NOT = { check_variable = { UKR_aa_kyiv_site = 2 } }
+			NOT = { UKR_aa_kyiv_site_in_west = yes }
+			UKR_aa_city_zhytomyr_controlled = yes
+			check_variable = { treasury > UKR_aa_kyiv_relocate_cost }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
+		set_temp_variable = { ukr_aa_site = 2 }
+		UKR_aa_kyiv_relocate = yes
+	}
+
+	option = {
+		name = ukraine_aa_site.move_vinnytsia
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_site.1.move_vinnytsia executed"
+		trigger = {
+			NOT = { check_variable = { UKR_aa_kyiv_site = 3 } }
+			NOT = { UKR_aa_kyiv_site_in_west = yes }
+			UKR_aa_city_vinnytsia_controlled = yes
+			check_variable = { treasury > UKR_aa_kyiv_relocate_cost }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
+		set_temp_variable = { ukr_aa_site = 3 }
+		UKR_aa_kyiv_relocate = yes
+	}
+
+	option = {
+		name = ukraine_aa_site.move_lviv
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_site.1.move_lviv executed"
+		trigger = {
+			NOT = { check_variable = { UKR_aa_kyiv_site = 4 } }
+			NOT = { UKR_aa_kyiv_site_in_west = yes }
+			UKR_aa_city_lviv_controlled = yes
+			check_variable = { treasury > UKR_aa_kyiv_relocate_cost }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
+		set_temp_variable = { ukr_aa_site = 4 }
+		UKR_aa_kyiv_relocate = yes
+	}
+
+	option = {
+		name = ukraine_aa_site.move_poltava
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_site.1.move_poltava executed"
+		trigger = {
+			NOT = { check_variable = { UKR_aa_kyiv_site = 5 } }
+			UKR_aa_kyiv_site_in_west = yes
+			UKR_aa_city_poltava_controlled = yes
+			check_variable = { treasury > UKR_aa_kyiv_relocate_cost }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
+		set_temp_variable = { ukr_aa_site = 5 }
+		UKR_aa_kyiv_relocate = yes
+	}
+
+	option = {
+		name = ukraine_aa_site.move_dnipro
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_site.1.move_dnipro executed"
+		trigger = {
+			NOT = { check_variable = { UKR_aa_kyiv_site = 6 } }
+			UKR_aa_kyiv_site_in_west = yes
+			UKR_aa_city_dnipro_controlled = yes
+			check_variable = { treasury > UKR_aa_kyiv_relocate_cost }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
+		set_temp_variable = { ukr_aa_site = 6 }
+		UKR_aa_kyiv_relocate = yes
+	}
+
+	option = {
+		name = ukraine_aa_site.move_kharkiv
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_site.1.move_kharkiv executed"
+		trigger = {
+			NOT = { check_variable = { UKR_aa_kyiv_site = 7 } }
+			UKR_aa_kyiv_site_in_west = yes
+			UKR_aa_city_kharkiv_controlled = yes
+			check_variable = { treasury > UKR_aa_kyiv_relocate_cost }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
+		set_temp_variable = { ukr_aa_site = 7 }
+		UKR_aa_kyiv_relocate = yes
+	}
+
+	option = {
+		name = ukraine_aa_site.stop
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_site.1.stop executed"
+		ai_chance = { base = 1 }
+		UKR_aa_kyiv_stop_build = yes
+	}
+}
+
+country_event = {
+	id = ukraine_aa_site.2
+	title = ukraine_aa_site.2.name
+	desc = ukraine_aa_site.2.desc
+	picture = GFX_generic_factory
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = UKR
+		has_country_flag = UKR_aa_kharkiv_building_flag
+	}
+
+	option = {
+		name = ukraine_aa_site.wait
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_site.2.wait executed"
+		ai_chance = { base = 5 }
+		set_country_flag = UKR_aa_kharkiv_paused_flag
+		set_variable = { UKR_aa_kharkiv_pause_months = 12 }
+		custom_effect_tooltip = UKR_aa_site_wait_tt
+	}
+
+	option = {
+		name = ukraine_aa_site.move_kyiv
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_site.2.move_kyiv executed"
+		trigger = {
+			NOT = { check_variable = { UKR_aa_kharkiv_site = 1 } }
+			UKR_aa_city_kyiv_controlled = yes
+			check_variable = { treasury > UKR_aa_kharkiv_relocate_cost }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
+		set_temp_variable = { ukr_aa_site = 1 }
+		UKR_aa_kharkiv_relocate = yes
+	}
+
+	option = {
+		name = ukraine_aa_site.move_zhytomyr
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_site.2.move_zhytomyr executed"
+		trigger = {
+			NOT = { check_variable = { UKR_aa_kharkiv_site = 2 } }
+			NOT = { UKR_aa_kharkiv_site_in_west = yes }
+			UKR_aa_city_zhytomyr_controlled = yes
+			check_variable = { treasury > UKR_aa_kharkiv_relocate_cost }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
+		set_temp_variable = { ukr_aa_site = 2 }
+		UKR_aa_kharkiv_relocate = yes
+	}
+
+	option = {
+		name = ukraine_aa_site.move_vinnytsia
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_site.2.move_vinnytsia executed"
+		trigger = {
+			NOT = { check_variable = { UKR_aa_kharkiv_site = 3 } }
+			NOT = { UKR_aa_kharkiv_site_in_west = yes }
+			UKR_aa_city_vinnytsia_controlled = yes
+			check_variable = { treasury > UKR_aa_kharkiv_relocate_cost }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
+		set_temp_variable = { ukr_aa_site = 3 }
+		UKR_aa_kharkiv_relocate = yes
+	}
+
+	option = {
+		name = ukraine_aa_site.move_lviv
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_site.2.move_lviv executed"
+		trigger = {
+			NOT = { check_variable = { UKR_aa_kharkiv_site = 4 } }
+			NOT = { UKR_aa_kharkiv_site_in_west = yes }
+			UKR_aa_city_lviv_controlled = yes
+			check_variable = { treasury > UKR_aa_kharkiv_relocate_cost }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
+		set_temp_variable = { ukr_aa_site = 4 }
+		UKR_aa_kharkiv_relocate = yes
+	}
+
+	option = {
+		name = ukraine_aa_site.move_poltava
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_site.2.move_poltava executed"
+		trigger = {
+			NOT = { check_variable = { UKR_aa_kharkiv_site = 5 } }
+			UKR_aa_kharkiv_site_in_west = yes
+			UKR_aa_city_poltava_controlled = yes
+			check_variable = { treasury > UKR_aa_kharkiv_relocate_cost }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
+		set_temp_variable = { ukr_aa_site = 5 }
+		UKR_aa_kharkiv_relocate = yes
+	}
+
+	option = {
+		name = ukraine_aa_site.move_dnipro
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_site.2.move_dnipro executed"
+		trigger = {
+			NOT = { check_variable = { UKR_aa_kharkiv_site = 6 } }
+			UKR_aa_kharkiv_site_in_west = yes
+			UKR_aa_city_dnipro_controlled = yes
+			check_variable = { treasury > UKR_aa_kharkiv_relocate_cost }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
+		set_temp_variable = { ukr_aa_site = 6 }
+		UKR_aa_kharkiv_relocate = yes
+	}
+
+	option = {
+		name = ukraine_aa_site.move_kharkiv
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_site.2.move_kharkiv executed"
+		trigger = {
+			NOT = { check_variable = { UKR_aa_kharkiv_site = 7 } }
+			UKR_aa_kharkiv_site_in_west = yes
+			UKR_aa_city_kharkiv_controlled = yes
+			check_variable = { treasury > UKR_aa_kharkiv_relocate_cost }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
+		set_temp_variable = { ukr_aa_site = 7 }
+		UKR_aa_kharkiv_relocate = yes
+	}
+
+	option = {
+		name = ukraine_aa_site.stop
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_site.2.stop executed"
+		ai_chance = { base = 1 }
+		UKR_aa_kharkiv_stop_build = yes
+	}
+}
+
+country_event = {
+	id = ukraine_aa_site.3
+	title = ukraine_aa_site.3.name
+	desc = ukraine_aa_site.3.desc
+	picture = GFX_generic_factory
+
+	is_triggered_only = yes
+
+	trigger = { original_tag = UKR }
+
+	option = {
+		name = ukraine_aa_site.3.a
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_site.3.a executed"
+		UKR_aa_kyiv_finish_build = yes
+	}
+}
+
+country_event = {
+	id = ukraine_aa_site.4
+	title = ukraine_aa_site.4.name
+	desc = ukraine_aa_site.4.desc
+	picture = GFX_generic_factory
+
+	is_triggered_only = yes
+
+	trigger = { original_tag = UKR }
+
+	option = {
+		name = ukraine_aa_site.4.a
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_site.4.a executed"
+		UKR_aa_kharkiv_finish_build = yes
+	}
+}
+
+country_event = {
+	id = ukraine_aa_site.5
+	title = ukraine_aa_site.5.name
+	desc = ukraine_aa_site.5.desc
+	picture = GFX_generic_factory
+
+	is_triggered_only = yes
+
+	trigger = { original_tag = UKR }
+
+	option = {
+		name = ukraine_aa_site.5.a
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_site.5.a executed"
+		UKR_aa_kyiv_stop_build = yes
+	}
+}
+
+country_event = {
+	id = ukraine_aa_site.6
+	title = ukraine_aa_site.6.name
+	desc = ukraine_aa_site.6.desc
+	picture = GFX_generic_factory
+
+	is_triggered_only = yes
+
+	trigger = { original_tag = UKR }
+
+	option = {
+		name = ukraine_aa_site.6.a
+		log = "[GetDateText]: [This.GetName]: ukraine_aa_site.6.a executed"
+		UKR_aa_kharkiv_stop_build = yes
 	}
 }
 
