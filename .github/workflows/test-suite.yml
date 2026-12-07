@@ -457,6 +457,7 @@ jobs:
           RUN_ID: ${{ github.run_id }}
         run: |
           mkdir -p .validation_cache
+          git ls-files -z --cached -- gfx/ > .gfx-paths
           {
             echo "pr=$PR_NUMBER"
             echo "head_sha=$HEAD_SHA"
@@ -470,7 +471,7 @@ jobs:
           # Word splitting on WORKSPACE_PATHS also expands *.mod.
           # shellcheck disable=SC2086
           tar --zstd -cf "$RUNNER_TEMP/prepared-workspace.tar.zst" \
-            $WORKSPACE_PATHS .workspace-manifest .validation_cache
+            $WORKSPACE_PATHS .workspace-manifest .gfx-paths .validation_cache
 
       - name: Upload prepared workspace
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
