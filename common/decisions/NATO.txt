@@ -1731,75 +1731,47 @@ NATO_CSTO_agreement = {
 		ai_will_do = { base = 10 }
 	}
 
-	NATO_CSTO_AI_breach_fix = {
-		visible = {
-			is_ai = yes
-			has_country_flag = NATO_CSTO_agreement_breach_warning
-		}
-
-		days_re_enable = 60
-
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision NATO_CSTO_AI_breach_fix"
-			random_owned_controlled_state = {
-				PREV = {
-					delete_unit = {
-						state = PREV
-						disband = yes
-					}
-				}
-			}
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				threat > 0.4
-			}
-		}
-	}
-
 	NATO_CSTO_breach_mission = {
-		available = { always = yes }
+		available = { always = no }
 		activation = { always = no }
 		days_mission_timeout = 120
 		selectable_mission = no
 		is_good = no
 
 		cancel_trigger = {
-			if = {
-				limit = { has_idea = NATO_member }
-				custom_trigger_tooltip = {
-					tooltip = NATO_CSTO_violation_TT
-					check_variable = { global.var_nato_inf_count < 1000 }
-					check_variable = { global.var_nato_tank_count < 400 }
+			OR = {
+				has_global_flag = NATO_CSTO_treaty_adandoned
+				is_faction_leader = no
+				NOT = { OR = { has_idea = NATO_member has_idea = CSTO_member } }
+				AND = {
+					has_idea = NATO_member
+					NOT = {
+						OR = {
+							custom_trigger_tooltip = {
+								tooltip = NATO_CSTO_breach_over_infantry_cap_tt
+								check_variable = { global.var_nato_inf_count > 1000 }
+							}
+							custom_trigger_tooltip = {
+								tooltip = NATO_CSTO_breach_over_tank_cap_tt
+								check_variable = { global.var_nato_tank_count > 800 }
+							}
+						}
+					}
 				}
-			}
-			else = {
-				custom_trigger_tooltip = {
-					tooltip = NATO_CSTO_violation_TT
-					check_variable = { global.var_csto_inf_count < 1000 }
-					check_variable = { global.var_csto_tank_count < 400 }
-				}
-			}
-		}
-
-		cancel_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision cancel effect NATO_CSTO_breach_mission"
-			if = {
-				limit = { has_idea = NATO_member }
-				for_each_scope_loop = {
-					array = global.nato_members
-					tooltip = TT_ALL_NATO_MEMBER_NATIONS_GAIN
-					set_country_flag = { flag = NATO_CSTO_agreement_breach_warning value = 0 }
-				}
-			}
-			else = {
-				for_each_scope_loop = {
-					array = global.CSTO_member
-					tooltip = TT_ALL_CSTO_MEMBER_NATIONS_GAIN
-					set_country_flag = { flag = NATO_CSTO_agreement_breach_warning value = 0 }
+				AND = {
+					has_idea = CSTO_member
+					NOT = {
+						OR = {
+							custom_trigger_tooltip = {
+								tooltip = NATO_CSTO_breach_over_infantry_cap_tt
+								check_variable = { global.var_csto_inf_count > 1000 }
+							}
+							custom_trigger_tooltip = {
+								tooltip = NATO_CSTO_breach_over_tank_cap_tt
+								check_variable = { global.var_csto_tank_count > 800 }
+							}
+						}
+					}
 				}
 			}
 		}
@@ -1984,7 +1956,6 @@ generic_coalition_politics_decisions = {
 
 	denounce_status_as_major_non_NATO_ally = {
 		icon = GFX_decision_generic_leave_nato_small
-		available = { has_idea = Major_Non_NATO_Ally }
 
 		visible = {
 			NOT = { has_global_flag = GAME_RULE_nato_disabled }

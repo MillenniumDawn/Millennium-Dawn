@@ -87,6 +87,26 @@ on_actions = {
 		effect = {
 			energy_on_daily = yes
 			resource_storage_system = yes
+			if = {
+				limit = { NOT = { has_global_flag = GAME_RULE_eu_disabled } }
+				if = {
+					limit = {
+						OR = {
+							NOT = { has_variable = global.eu_panel_ai_day }
+							NOT = { check_variable = { global.eu_panel_ai_day = global.num_days } }
+						}
+					}
+					set_variable = { global.eu_panel_ai_day = global.num_days }
+					EU_schedule_panel_ai_day = yes
+				}
+				if = {
+					limit = {
+						OR = { original_tag = USA original_tag = CHI }
+						NOT = { is_in_array = { global.EU_potential = THIS.id } }
+					}
+					EU_schedule_external_panel_ai_day = yes
+				}
+			}
 			# INFO: If you are a player and updating the UI for the research one for the next 90 days
 			if = { limit = { is_ai = no }
 				if = {
@@ -1433,6 +1453,10 @@ on_actions = {
 	#ROOT is winner #FROM gets annexed
 	on_civil_war_end = {
 		effect = {
+			if = { limit = { ROOT = { has_idea = PER_azadegan_last_stand } }
+				ROOT = { news_event = { id = iranian_flavor.68 hours = 6 } }
+			}
+
 			if = { limit = { ROOT = { original_tag = ITA } }
 				ROOT = {
 					custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = ITA_multipurpose_modifier }
@@ -2247,7 +2271,12 @@ on_actions = {
 						}
 					}
 					#assumes ROOT = civil war tag
-					FROM = { add_civil_war_debuff = yes }
+					FROM = {
+						if = {
+							limit = { NOT = { has_country_flag = civil_war_spare_original } }
+							add_civil_war_debuff = yes
+						}
+					}
 					ROOT = {
 						add_civil_war_debuff = yes
 						if = {
@@ -2644,7 +2673,13 @@ on_actions = {
 					}
 
 					# spawn some units in case there are too few
-					if = { limit = { FROM = { check_variable = { num_divisions < 6 } } }
+					if = {
+						limit = {
+							FROM = {
+								check_variable = { num_divisions < 6 }
+								NOT = { has_country_flag = civil_war_spare_original }
+							}
+						}
 						FROM = {
 							# A country declaring on two same-tag sides reaches this twice
 							if = {
@@ -2747,6 +2782,8 @@ on_actions = {
 							set_country_flag = civil_war_units_spawned_flag
 						}
 					}
+
+					FROM = { clr_country_flag = civil_war_spare_original }
 				}
 				FROM = {
 					update_military_rate = yes
