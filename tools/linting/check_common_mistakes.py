@@ -11,6 +11,7 @@ Detects mechanically-checkable rule violations:
   - allowed_civil_war = { always = no } in ideas (no effect, remove it)
   - cancel = { always = no } in ideas (checked hourly, never true; redundant default)
   - ai_will_do root-level factor = N (should be base = N; factor only valid in modifier children)
+  - recruit_character outside the mod's history/ tree
   - Division instead of multiplication (/ 100 -> * 0.01)
   - Multiple values of a single-valued trigger (has_government, tag, original_tag,
     has_country_leader_ideology) at the same AND/NOT depth — always false (AND) or
@@ -94,6 +95,7 @@ import sys
 from bisect import bisect_left, bisect_right
 from functools import cached_property, lru_cache
 from itertools import accumulate
+from pathlib import Path
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from shared_utils import AVAILABLE_OPEN_RE as _RE_AVAILABLE_OPEN
@@ -4265,7 +4267,28 @@ def classify_file_path(filepath):
     )
 
 
-def check_file(filepath):
+def _check_recruit_character_location(lines, filepath, mod_path):
+    if "recruit_character" not in lines.raw:
+        return []
+    path = Path(os.path.abspath(filepath))
+    history = Path(os.path.abspath(mod_path or get_root_dir())) / "history"
+    if path.is_relative_to(history):
+        return []
+
+    pending = list(lines.tree)
+    call_lines = []
+    while pending:
+        node = pending.pop()
+        if node.key == "recruit_character" and node.op == "=":
+            call_lines.append(node.line)
+        pending.extend(node.children)
+    return [
+        (line, "recruit_character is only allowed in history/ files")
+        for line in sorted(call_lines)
+    ]
+
+
+def check_file(filepath, *, mod_path=None):
     """Check a single file for common mistakes. Returns (errors, shadowed, warnings),
     each a list of (filepath, line_num, message) tuples. Shadowed branches and
     warnings are kept apart so the validator can report them under their own
@@ -4470,6 +4493,7 @@ def check_file(filepath):
         issues.append((ln, msg))
     for ln, msg in find_redundant_and_blocks(lines):
         issues.append((ln, msg))
+    issues.extend(_check_recruit_character_location(lines, filepath, mod_path))
     issues.extend(_check_mutually_exclusive_contradictions(lines))
     issues.extend(_check_has_idea_mutex_in_not_block(lines))
     issues.extend(_check_country_exists_scope_contradiction(lines))

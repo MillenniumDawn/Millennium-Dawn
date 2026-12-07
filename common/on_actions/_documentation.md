@@ -51,6 +51,21 @@ Try to keep this reasonably up-to-date, please.
 - `on_release_as_free`
 - `on_release_as_puppet`
 
+#### When to cache incoming guarantees
+
+For two known countries, use the engine check: `CRO = { is_guaranteed_by = USA }`.
+For a one-off event or focus that needs _any_ guarantor, use
+`any_country = { has_guaranteed = CRO }`. Neither needs a monthly hook.
+
+Opt in only when a recurring reader needs to know whether a specific country has any guarantor:
+
+1. Add the **protected country's** `tag` to `uses_guarantor_cache` in `common/scripted_triggers/05_misc_mechanic_scripted_triggers.txt`. Startup seeds its list and `on_guarantee` adds new guarantors without duplicates.
+2. Call `refresh_guarantor_cache = yes` once in that country's `on_monthly_TAG` effect, outside unrelated conditions. For example, Bosnia reads Croatia's guarantees, so the refresh belongs in `on_monthly_CRO`, not `on_monthly_BOS`. The effect works in any country scope and scans all countries once per call.
+3. Read `CRO = { has_cached_guarantor = yes }` (or `no`). The trigger checks that each candidate still exists and still guarantees Croatia. Do not test the array length: revoked guarantees can remain until the refresh. A grant that misses the hook is visible after the next refresh; use a live check if the decision cannot wait.
+
+When the last recurring reader goes away, remove both the tag and its monthly refresh.
+Military access and volunteer music weights do not use this cache.
+
 ### Faction
 
 - `on_create_faction`
