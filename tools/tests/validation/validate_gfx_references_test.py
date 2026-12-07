@@ -1845,15 +1845,15 @@ def test_literal_country_leader_portrait_parser():
         '# create_country_leader = { picture = "comment.dds" }\n'
         'log = "create_country_leader = { picture = fake.dds }"\n'
         'other = { picture = "other.dds" }\n'
-        'AAA = { create_country_leader = {\n'
+        "AAA = { create_country_leader = {\n"
         '    name = "A # comment-looking { picture = nope.dds } leader"\n'
-        '    traits = { picture = nested.dds }\n'
+        "    traits = { picture = nested.dds }\n"
         '    picture = "missing.dds" # picture = not_this.dds\n'
-        '} }\n'
-        'create_country_leader = { picture = GFX_portrait_AAA }\n'
+        "} }\n"
+        "create_country_leader = { picture = GFX_portrait_AAA }\n"
         'create_country_leader = { picture = "[Root.GetName].dds" }\n'
         'create_country_leader = { picture = "$PORTRAIT$.dds" }\n'
-        'create_country_leader = { picture = gfx\\leaders\\AAA\\other.dds }\n'
+        "create_country_leader = { picture = gfx\\leaders\\AAA\\other.dds }\n"
     )
     assert vg.raw_leader_portrait_paths(text) == [
         ("missing.dds", 7),
