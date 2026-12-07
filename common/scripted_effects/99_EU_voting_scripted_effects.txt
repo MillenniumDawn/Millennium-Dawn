@@ -415,7 +415,8 @@ EU_ai_main_gui_pulse = {
 		limit = { has_idea = EU_ECB_office_idea has_idea = ECB_zero_interest_rate_policy }
 		EU_ai_add_omt_candidates = yes
 	}
-	EU_ai_add_mff_candidates = yes
+	if = { limit = { has_global_flag = EU_ongoing_mff_draft } EU_ai_add_mff_candidates = yes }
+	if = { limit = { has_global_flag = EU_ongoing_budget_draft NOT = { check_variable = { EU_budget_draft_invested_PP > 99 } } } EU_ai_add_spending_candidates = yes }
 	if = {
 		limit = { check_variable = { EU_AI_panel_action_selected = 6001 } }
 		EU_start_historical_enlargement_2004 = yes
@@ -448,7 +449,8 @@ EU_ai_main_gui_pulse = {
 	else_if = { limit = { check_variable = { EU_AI_panel_action_selected = 3012 } } EU_raise_omt_limit = yes }
 	else_if = { limit = { check_variable = { EU_AI_panel_action_selected = 3013 } } EU_lower_omt_limit = yes }
 	else_if = { limit = { check_variable = { EU_AI_panel_action_selected = 3014 } } execute_OMT = yes }
-	EU_ai_dispatch_mff_action = yes
+	else_if = { limit = { check_variable = { EU_AI_panel_action_selected > 3000 } check_variable = { EU_AI_panel_action_selected < 3005 } } EU_ai_dispatch_mff_action = yes }
+	else_if = { limit = { check_variable = { EU_AI_panel_action_selected > 3004 } check_variable = { EU_AI_panel_action_selected < 3011 } } EU_ai_dispatch_spending_action = yes }
 }
 
 EU_ai_add_omt_candidates = {
@@ -490,7 +492,16 @@ EU_ai_add_omt_candidates = {
 	}
 }
 
+EU_ensure_main_ai_stream = {
+	if = {
+		limit = { NOT = { has_country_flag = eu_main_ai_stream_enrolled } EU_european_union_panel_ai_eligible = yes }
+		set_country_flag = eu_main_ai_stream_enrolled
+		country_event = { id = EUvote.53 hours = 1 random_hours = 108 }
+	}
+}
+
 EU_ensure_eu_voting_ai_streams = {
+	EU_ensure_main_ai_stream = yes
 	if = {
 		limit = {
 			EU_voting_ai_stream_eligible = yes
