@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Validate event definitions in Millennium Dawn.
 
 Based on Kaiserreich Autotests by Pelmen (https://github.com/Pelmen323),
@@ -1291,7 +1290,7 @@ def _coverage_expr(
         )
 
     terms = []
-    last_limit = None
+    last_limit: Optional[tuple] = None
     for key, operator, scalar, block in statements:
         limit, last_limit = last_limit, None
         if key in {"AND", "OR", "NOT"}:
@@ -1418,7 +1417,7 @@ def _option_triggers_cover_receivers(
     """Prove that no assignment of the atoms leaves every option hidden."""
     state_event = event_type == "state_event"
     links: Dict[tuple, Optional[tuple]] = {}
-    expressions = [
+    expressions: list[tuple[str, tuple]] = [
         expr
         for trigger in triggers
         if (expr := _coverage_expr(trigger, state_event, definitions, links))
