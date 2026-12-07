@@ -750,7 +750,7 @@ class Validator(BaseValidator):
                 continue
             if base in unresolved:
                 continue
-            if (local_write if prefix == "global" else global_write):
+            if local_write if prefix == "global" else global_write:
                 self.add_issue(
                     Severity.WARNING,
                     "DIRTY_SCOPE_MISMATCH",

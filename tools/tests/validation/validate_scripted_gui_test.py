@@ -407,7 +407,8 @@ def test_full_run_reports_every_cross_reference_category(tmp_path):
     write_under(
         tmp_path,
         "events/writes.txt",
-        "set_global_variable = { global.written = 1 }\nset_global_variable = { local_var = 1 }\n",
+        "set_global_variable = { global.written = 1 }\n"
+        "set_global_variable = { local_var = 1 }\n",
     )
     write_under(
         tmp_path,
@@ -521,6 +522,7 @@ def test_inline_and_nested_handler_and_list_lookalikes_report_exact_lines(tmp_pa
         ("MISSING_ENTRY_CONTAINER", 12),
         ("MISSING_ENTRY_CONTAINER", 20),
     ]
+
 
 @pytest.mark.parametrize(
     ("dirty", "writes", "expected"),
