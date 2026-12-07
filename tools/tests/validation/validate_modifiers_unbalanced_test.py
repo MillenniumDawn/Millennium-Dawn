@@ -419,6 +419,8 @@ _EXCESSIVE_CASES = {
     "expected-style key without definition": ("expected_welfare_modifier", "-0.4", 1),
     "listed malus key penalty": ("consumer_goods_factor", "0.4", 0),
     "listed malus key bonus": ("consumer_goods_factor", "-0.4", 1),
+    "market purchase penalty": ("international_market_purchase_modifier", "0.5", 0),
+    "market purchase bonus": ("international_market_purchase_modifier", "-0.5", 1),
     "fuel suffix penalty": ("army_fuel_consumption_factor", "0.4", 0),
     "fuel suffix bonus": ("army_fuel_consumption_factor", "-0.4", 1),
     "number-typed key": ("interest_rate_multiplier_modifier", "5", 0),
@@ -446,9 +448,9 @@ def test_excessive_modifiers(tmp_path, key, value, count):
     "key,value",
     [
         ("state_renewable_capacity_factor_modifier", "0.55"),
-        ("expected_mil_modifier", "-4"),
-        ("expected_police_modifier", "-3"),
-        ("expected_healthcare_modifier", "-2"),
+        ("expected_mil_modifier", "4"),
+        ("expected_police_modifier", "3"),
+        ("expected_healthcare_modifier", "2"),
     ],
 )
 @pytest.mark.parametrize("value_type,count", [("number", 0), ("percentage", 1)])
@@ -459,7 +461,8 @@ def test_excessive_modifiers_respect_definition_units(
     _write(
         tmp_path,
         "common/modifier_definitions/test.txt",
-        f"{key} = {{\n\t# value_type = number\n\tvalue_type = {value_type}\n}}\n",
+        f"{key} = {{\n\t# value_type = number\n\tcolor_type = good\n"
+        f"\tvalue_type = {value_type}\n}}\n",
     )
     if source == "idea":
         _write(tmp_path, "common/ideas/test.txt", _idea("test_idea", key, value))
@@ -474,6 +477,62 @@ def test_excessive_modifiers_respect_definition_units(
     validator = _validator(tmp_path, enabled=False)
     validator.validate_modifier_caps()
     assert _categories(validator) == ["excessive-modifier-over-30-percent"] * count
+
+
+_DIRECTION_CASES = {
+    "bad, positive is a penalty": ("my_penalty_factor", "bad", "0.4", []),
+    "bad, negative is a bonus": (
+        "my_penalty_factor",
+        "bad",
+        "-0.4",
+        ["excessive-modifier-over-30-percent"],
+    ),
+    "good, positive is a bonus": (
+        "my_reward_factor",
+        "good",
+        "0.4",
+        ["excessive-modifier-over-30-percent"],
+    ),
+    "good, negative is a penalty": ("my_reward_factor", "good", "-0.4", []),
+    "no color_type is bad": ("my_penalty_factor", "", "0.4", []),
+    "color_type beats a cost name": ("my_cost_factor", "good", "-0.4", []),
+    "neutral keeps the name rule": (
+        "my_cost_factor",
+        "neutral",
+        "-0.4",
+        ["excessive-modifier-over-30-percent"],
+    ),
+    "good, positive past the bonus cap": (
+        "my_worker_requirement_modifier",
+        "good",
+        "0.35",
+        ["worker-requirement-over-cap"],
+    ),
+    "good, negative is a penalty under the general cap": (
+        "my_worker_requirement_modifier",
+        "good",
+        "-0.35",
+        [],
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    "key,color_type,value,categories", _DIRECTION_CASES.values(), ids=_DIRECTION_CASES
+)
+def test_cap_direction_follows_definition_color_type(
+    tmp_path, key, color_type, value, categories
+):
+    definition = f"\tcolor_type = {color_type}\n" if color_type else ""
+    _write(
+        tmp_path,
+        "common/modifier_definitions/test.txt",
+        f"{key} = {{\n{definition}}}\n",
+    )
+    _write(tmp_path, "common/ideas/test.txt", _idea("test_idea", key, value))
+    validator = _validator(tmp_path, enabled=False)
+    validator.validate_modifier_caps()
+    assert _categories(validator) == categories
 
 
 _GRANT_CASES = {
@@ -690,6 +749,86 @@ def test_modifier_cap_rows(tmp_path, files, specs, expected):
     )
     validator.validate_modifier_caps()
     assert_findings([f"{i.category}: {i.message}" for i in validator._issues], expected)
+
+
+@pytest.mark.parametrize(
+    "path,effect,variable,value,expected",
+    [
+        ("events/test.txt", "add_to_variable", "test_var", "-0.750", []),
+        ("events/other.txt", "add_to_variable", "test_var", "-0.75", [_WORKER]),
+        ("events/test.txt", "set_variable", "test_var", "-0.75", [_WORKER]),
+        ("events/test.txt", "add_to_variable", "other_var", "-0.75", [_WORKER]),
+        ("events/test.txt", "add_to_variable", "test_var", "-0.7500001", [_WORKER]),
+    ],
+)
+def test_variable_cap_exception_matches_only_documented_write(
+    tmp_path, monkeypatch, path, effect, variable, value, expected
+):
+    _write(
+        tmp_path,
+        _DM,
+        _BINDING
+        + _BINDING.replace("test_dm", "other_dm").replace("test_var", "other_var"),
+    )
+    _write(tmp_path, path, f"{effect} = {{ {variable} = {value} }}\n")
+    monkeypatch.setitem(
+        vm._CAP_EXCEPTIONS,
+        "worker_requirement_over_cap_exceptions",
+        frozenset({"events/test.txt::add_to_variable::test_var::-0.75"}),
+    )
+
+    validator = Validator(str(tmp_path), use_colors=False, workers=1)
+    validator.validate_modifier_caps()
+
+    assert _categories(validator) == expected
+
+
+def test_general_cap_exception_preserves_messages(tmp_path, monkeypatch):
+    key = "army_core_defence_factor"
+    _write(tmp_path, "common/ideas/exempted.txt", _idea("exempted_idea", key, "0.4"))
+    _write(tmp_path, "common/ideas/other.txt", _idea("other_idea", key, "0.4"))
+    monkeypatch.setitem(
+        vm._CAP_EXCEPTIONS,
+        "excessive_modifier_over_30_percent_exceptions",
+        frozenset({f"exempted_idea::{key}"}),
+    )
+
+    validator = _validator(tmp_path, enabled=False)
+    validator.validate_modifier_caps()
+
+    assert [issue.message for issue in validator._issues] == [
+        "'other_idea': army_core_defence_factor = 0.4 is a +40% change from one "
+        "source, past the +30% cap; verify the balance and decimal placement"
+    ]
+
+
+def test_balance_of_power_cap_exception_matches_range_id(tmp_path, monkeypatch):
+    key = "army_core_defence_factor"
+    _write(
+        tmp_path,
+        "common/bop/test.txt",
+        "test_balance = {\n"
+        f"    range = {{ modifier = {{ {key} = 0.40 }} id = exempt_range }}\n"
+        "    side = { id = test_side\n"
+        '        range = { id = "other_range"\n'
+        "            on_activate = { set_power_balance = { id = test_balance set_value = 0 } }\n"
+        f"            modifier = {{ {key} = 0.40 }}\n"
+        "        }\n"
+        "    }\n"
+        "}\n",
+    )
+    monkeypatch.setitem(
+        vm._CAP_EXCEPTIONS,
+        "excessive_modifier_over_30_percent_exceptions",
+        frozenset({f"exempt_range::{key}"}),
+    )
+
+    validator = _validator(tmp_path, enabled=False)
+    validator.validate_modifier_caps()
+
+    assert [
+        (issue.line, issue.message.split(":")[0]) for issue in validator._issues
+    ] == [(6, "'other_range'")]
 
 
 @pytest.mark.parametrize("spec", ["political_power_gain", "x=abc", "x=-1"])

@@ -7,9 +7,15 @@ import difflib
 import glob
 import os
 import re
+from pathlib import Path
 from typing import List, Set, Tuple
 
-from validator_common import BaseValidator, run_validator_main, strip_comments
+from validator_common import (
+    BaseValidator,
+    blank_quoted_strings,
+    run_validator_main,
+    strip_comments,
+)
 
 # Regex to match role definitions: role = <name>
 ROLE_DEF_RE = re.compile(r"role\s*=\s*(\w+)")
@@ -18,6 +24,9 @@ ROLE_DEF_RE = re.compile(r"role\s*=\s*(\w+)")
 ROLE_REF_RE = re.compile(r"(?:role_ratio|build_army)\s+id\s*=\s*(\w+)")
 
 # Regex to match role declarations on equipment variants: roles = { a b c }
+STRATEGY_BLOCK_RE = re.compile(r"\bai_strategy\s*=\s*\{([^{}]*)\}", re.S)
+STRATEGY_FIELD_RE = re.compile(r"\b(type|id)\s*=\s*(\w+)")
+
 ROLE_LIST_RE = re.compile(r"roles\s*=\s*\{([^}]*)\}")
 
 # Vanilla HOI4 roles with neither an ai_templates nor an ai_equipment definition.
@@ -72,21 +81,32 @@ def collect_references_from_file(
     Returns list of (role_name, filename, line_number).
     """
     try:
-        with open(filepath, "r", encoding="utf-8-sig") as f:
-            lines = f.readlines()
-    except Exception:
+        with open(filepath, "r", encoding="utf-8-sig") as handle:
+            content = blank_quoted_strings(strip_comments(handle.read()))
+    except OSError:
         return []
 
     filename = os.path.basename(filepath)
-    results = []
-    for i, line in enumerate(lines, start=1):
-        # Strip inline comments
-        comment_pos = line.find("#")
-        if comment_pos >= 0:
-            line = line[:comment_pos]
-        for match in ROLE_REF_RE.finditer(line):
-            results.append((match.group(1), filename, i))
-    return results
+    refs = []
+    block_spans = []
+    for block in STRATEGY_BLOCK_RE.finditer(content):
+        block_spans.append(block.span())
+        fields = list(STRATEGY_FIELD_RE.finditer(block.group(1)))
+        types = [field[2] for field in fields if field[1] == "type"]
+        if not any(value in {"role_ratio", "build_army"} for value in types):
+            continue
+        for field in fields:
+            if field[1] == "id":
+                position = block.start(1) + field.start(2)
+                refs.append((position, field[2]))
+    # Retain the legacy inline form outside explicit ai_strategy blocks.
+    for match in ROLE_REF_RE.finditer(content):
+        if not any(start <= match.start() < end for start, end in block_spans):
+            refs.append((match.start(1), match[1]))
+    return [
+        (role, filename, content.count("\n", 0, position) + 1)
+        for position, role in sorted(refs)
+    ]
 
 
 def validate_strategy_file(
@@ -111,6 +131,7 @@ def validate_strategy_file(
 class Validator(BaseValidator):
     TITLE = "AI ROLE REFERENCES"
     STAGED_EXTENSIONS = [".txt"]
+    STAGED_INCLUDE_MISSING = True
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -150,7 +171,16 @@ class Validator(BaseValidator):
         """Validate that all role references in strategy files point to valid roles."""
         self._log_section("Checking role references in AI strategy files...")
 
-        strategy_files = self._collect_files(["common/ai_strategy/*.txt"])
+        root = Path(self.mod_path).resolve()
+        producer_dirs = {root / "common/ai_templates", root / "common/ai_equipment"}
+        roles_changed = self.staged_only and any(
+            Path(path).resolve().parent in producer_dirs
+            for path in self.staged_files or []
+        )
+        strategy_files = self._collect_files(
+            ["common/ai_strategy/*.txt", "common/ai_strategy_plans/*.txt"],
+            ignore_staged=roles_changed,
+        )
         self.log(f"  Found {len(strategy_files)} strategy files to check")
 
         args_list = [(f, self.valid_roles) for f in strategy_files]

@@ -27,7 +27,6 @@ from validate_ideas import (
     _extract_idea_refs_from_blocks,
     _extract_swap_idea_refs,
     _idea_categories_frame_count,
-    _is_placeholder_texture,
     _missing_icon_message,
     _on_add_is_log_only,
     _parse_ideas_from_file,
@@ -734,13 +733,13 @@ _ICON_CASES = {
         SPRITES,
         "X: picture = nope -> GFX_idea_nope (undefined)",
     ),
-    "placeholder art": (
+    "WIP art": (
         "X",
         "country",
         None,
         "wip_pic",
         SPRITES,
-        "X: picture = wip_pic -> GFX_idea_wip_pic (placeholder art)",
+        "X: picture = wip_pic -> GFX_idea_wip_pic (WIP icon, pending art)",
     ),
     "case mismatch": (
         "X",
@@ -789,19 +788,6 @@ def test_missing_icon_message(idea, category, override, picture, sprites, expect
     )
 
 
-@pytest.mark.parametrize(
-    "texture, expected",
-    [
-        ("gfx/interface/ideas/WIP_idea.dds", True),
-        ("gfx\\interface\\ideas\\wip_idea.dds", True),
-        ("gfx/interface/ideas/politics/large_power.dds", False),
-    ],
-    ids=["upper case", "backslashes", "real art"],
-)
-def test_placeholder_texture(texture, expected):
-    assert _is_placeholder_texture(texture) is expected
-
-
 def _sprite_set(tmp_path, monkeypatch, gfx, manifest=frozenset(), vanilla_files=()):
     if gfx:
         _write(tmp_path, "interface/ideas.gfx", gfx)
@@ -829,7 +815,7 @@ def test_sprite_on_placeholder_art_is_not_defined(tmp_path, monkeypatch):
 
 
 # The mod definition wins at load time, so a vanilla sprite of the same name
-# does not rescue an idea pointed at placeholder art.
+# does not rescue an idea pointed at WIP art.
 def test_placeholder_shadowing_a_vanilla_name_still_reports(tmp_path, monkeypatch):
     sprites = _sprite_set(
         tmp_path,
@@ -839,7 +825,7 @@ def test_placeholder_shadowing_a_vanilla_name_still_reports(tmp_path, monkeypatc
     )
     assert (
         _missing_icon_message("TEST_idea", "country", None, "shadowed", sprites, HIDDEN)
-        == "TEST_idea: picture = shadowed -> GFX_idea_shadowed (placeholder art)"
+        == "TEST_idea: picture = shadowed -> GFX_idea_shadowed (WIP icon, pending art)"
     )
 
 
@@ -905,6 +891,42 @@ def test_missing_icons_skip_hidden_and_character_categories(tmp_path, no_vanilla
             "common/ideas/x.txt",
             3,
         )
+    ]
+
+
+def test_scripted_panel_exempts_only_absent_implicit_icons(
+    tmp_path, no_vanilla_gfx, monkeypatch
+):
+    monkeypatch.setattr(
+        validate_ideas, "_MISSING_AUTO_ICON_EXEMPT_CATEGORIES", {"panel"}
+    )
+    _write(tmp_path, "common/idea_tags/00_idea.txt", IDEA_TAGS)
+    _write(
+        tmp_path,
+        "interface/ideas.gfx",
+        'spriteType = { name = "GFX_idea_PLACEHOLDER" texturefile = "gfx/WIP_idea.dds" }\n'
+        'spriteType = { name = "GFX_idea_WrongCase" texturefile = "gfx/real.dds" }\n',
+    )
+    validator = _validator(tmp_path)
+
+    validator.validate_missing_icons(
+        {
+            "NO_icon": ("panel", None, None),
+            "WITH_alias": ("panel", "MISSING_alias", None),
+            "EXPLICIT": ("panel", None, "missing"),
+            "PLACEHOLDER": ("panel", None, None),
+            "wrongcase": ("panel", None, None),
+            "ORDINARY": ("country", None, None),
+        },
+        {},
+    )
+
+    assert [i.message for i in validator._issues] == [
+        "panel: EXPLICIT: picture = missing -> GFX_idea_missing (undefined)",
+        "country: ORDINARY: auto-icon GFX_idea_ORDINARY (undefined)",
+        "panel: PLACEHOLDER: auto-icon GFX_idea_PLACEHOLDER (WIP icon, pending art)",
+        "panel: wrongcase: auto-icon GFX_idea_wrongcase "
+        "(case mismatch, defined as GFX_idea_WrongCase)",
     ]
 
 
@@ -1170,6 +1192,50 @@ def test_quality_issues_carry_their_idea_file_and_line(tmp_path):
         ),
     ]
     assert validator.warnings_found == 5
+
+
+def test_duplicate_singleton_metadata_warns_even_for_valid_sprites(tmp_path):
+    _write(
+        tmp_path,
+        "common/ideas/metadata.txt",
+        _ideas(
+            "country",
+            _idea(
+                "TAG_test",
+                "picture = known_pic",
+                "picture = CasedPic",
+                "name = old_key name = shared_key",
+            ),
+            _idea(
+                "TAG_control",
+                'name = "picture = quoted" # picture = comment',
+                "picture = known_pic",
+                "on_add = { news_event = { id = example.1 }"
+                " news_event = { id = example.2 name = nested picture = nested } }",
+            ),
+        ),
+    )
+    validator = _validator(tmp_path)
+    defined, issues_by_file, _ = validator._parse_all_ideas()
+    assert defined["TAG_test"] == ("country", "shared_key", "CasedPic")
+    for picture in ("known_pic", "CasedPic"):
+        assert (
+            _missing_icon_message("TAG_test", "country", None, picture, SPRITES, HIDDEN)
+            is None
+        )
+
+    validator.validate_idea_quality(issues_by_file)
+    assert [
+        (issue.severity, issue.line, issue.message) for issue in validator._issues
+    ] == [
+        (
+            Severity.WARNING,
+            3,
+            f"'TAG_test' repeats the direct '{key}' field"
+            " (keep one assignment after checking the intended value)",
+        )
+        for key in ("name", "picture")
+    ]
 
 
 def test_weekly_modifier_is_a_warning_in_idea_quality(tmp_path):
