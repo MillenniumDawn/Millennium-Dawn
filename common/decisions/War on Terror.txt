@@ -250,7 +250,11 @@ war_on_terror_category = {
 			NOT = { has_country_flag = collapsed_nation }
 		}
 		available = {
-			treasury_higher_than_10 = yes
+			#The AI rarely has 200 PP and over 10 treasury at once, so it never launched OEF
+			OR = {
+				is_ai = yes
+				treasury_higher_than_10 = yes
+			}
 		}
 
 		cost = 200
@@ -258,8 +262,6 @@ war_on_terror_category = {
 		days_remove = 15
 		fire_only_once = yes
 		fixed_random_seed = no
-
-		war_with_on_remove = TAL
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetName]: Decision usa_operation_enduring_freedom"
@@ -270,6 +272,17 @@ war_on_terror_category = {
 		remove_effect = {
 			log = "[GetDateText]: [Root.GetName]: Decision remove usa_operation_enduring_freedom"
 			set_country_flag = USA_wot_enduring_freedom
+			#war_with_on_remove = TAL left an all-AI USA at peace with the Taliban; declare_war_on starts the war
+			if = {
+				limit = {
+					country_exists = TAL
+					NOT = { has_war_with = TAL }
+				}
+				declare_war_on = {
+					target = TAL
+					type = topple_government
+				}
+			}
 
 			#Invading a regime that gave us what we asked for. The world notices.
 			if = {
