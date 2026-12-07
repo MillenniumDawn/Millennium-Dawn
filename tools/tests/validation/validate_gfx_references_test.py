@@ -1916,3 +1916,18 @@ def test_country_leader_portrait_index_handles_sparse_checkout(tmp_path):
     assert portrait in vg._portrait_texture_paths(str(tmp_path), use_git=True)
     run_git(tmp_path, "add", "-u")
     assert portrait not in vg._portrait_texture_paths(str(tmp_path), use_git=True)
+
+
+def test_leader_portrait_manifest_for_packaged_ci_workspace(tmp_path, monkeypatch):
+    monkeypatch.setattr(vg, "find_hoi4_install", lambda: None)
+    (tmp_path / ".gfx-paths").write_bytes(b"gfx/leaders/AAA/Packaged.dds\0")
+    relative = "common/national_focus/01_example.txt"
+    path = _write(
+        tmp_path / relative,
+        "create_country_leader = { picture = Packaged.dds }\n"
+        "create_country_leader = { picture = Missing.dds }\n",
+    )
+    validator = _validator(tmp_path, workers=1, no_cache=True)
+    validator._check_raw_leader_portraits([path])
+    findings = _categories(validator, "unresolved-leader-portrait-file")
+    assert [(item.file, item.line) for item in findings] == [(relative, 2)]
