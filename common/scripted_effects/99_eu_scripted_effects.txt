@@ -11,18 +11,13 @@ update_eu_dirty_variable = {
 }
 EU_open_council = {
 	eu_screen_selection = yes
-	set_country_flag = show_EU_council
-	set_country_flag = EU_display_all_potential_members
-	clr_country_flag = EU_display_fulfilled_potential_members
-	clr_country_flag = EU_display_historical_potential_members
+	set_variable = { EU_open_tab = 3 }
+	set_variable = { EU_enlargement_filter = 0 }
 	EU_enlargement_display_constructor = yes
 }
+# Closes the EU panel; callers that switch tabs set EU_open_tab afterwards
 eu_screen_selection = {
-	clr_country_flag = show_EU_offices
-	clr_country_flag = show_EU_parliament
-	clr_country_flag = show_EU_council
-	clr_country_flag = show_EU_members
-	clr_country_flag = show_EU_bank
+	set_variable = { EU_open_tab = 0 }
 	clr_country_flag = eu_party_detail_open # close the party MEP breakdown panel on any tab switch
 	clr_country_flag = eu_fiscal_distrib_view # reset the fiscal side panel to the contributions view on any tab switch
 	update_eu_dirty_variable = yes
@@ -422,7 +417,6 @@ EU_vacate_offices = {
 	}
 	if = { limit = { has_idea = EU_EF_president }
 		remove_ideas = EU_EF_president
-		clr_global_flag = EU_POTEF_taken_flag
 	}
 }
 
@@ -941,10 +935,11 @@ EU_enlargement_fulfilled_statuses_refresh = {
 	}
 }
 
+# EU_enlargement_filter on the viewing country: 0 all candidates, 1 requirements met, 2 historical
 EU_enlargement_display_constructor = {
 	clear_array = EU_display_potential_members
 	if = {
-		limit = { has_country_flag = EU_display_all_potential_members }
+		limit = { check_variable = { EU_enlargement_filter = 0 } }
 		for_each_scope_loop = {
 			array = global.EU_all_potential_members
 			if = {
@@ -954,11 +949,11 @@ EU_enlargement_display_constructor = {
 		}
 	}
 	if = {
-		limit = { has_country_flag = EU_display_fulfilled_potential_members }
+		limit = { check_variable = { EU_enlargement_filter = 1 } }
 		EU_enlargement_fulfilled_statuses_refresh = yes
 	}
 	if = {
-		limit = { has_country_flag = EU_display_historical_potential_members }
+		limit = { check_variable = { EU_enlargement_filter = 2 } }
 		for_each_scope_loop = {
 			array = global.EU_historical_potential_members
 			if = {
@@ -976,8 +971,7 @@ EU_refresh_open_enlargement_lists = {
 		if = {
 			limit = {
 				is_ai = no
-				has_country_flag = show_EU_council
-				has_country_flag = new_EU_open
+				EU_european_union_council_voting_trigger = yes
 			}
 			EU_enlargement_display_constructor = yes
 		}

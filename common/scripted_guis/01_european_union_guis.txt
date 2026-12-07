@@ -18,15 +18,11 @@ scripted_gui = {
 
 		effects = {
 			open_the_eu_gui_click = {
-				eu_screen_selection = yes
-				if = { limit = { NOT = { has_country_flag = new_EU_open } }
-					set_country_flag = new_EU_open
-				}
+				if = { limit = { EU_panel_open = yes } eu_screen_selection = yes }
 				else = {
-					clr_country_flag = new_EU_open
+					eu_screen_selection = yes
+					set_variable = { EU_open_tab = 1 }
 				}
-				set_country_flag = show_EU_offices
-				update_eu_dirty_variable = yes
 			}
 		}
 
@@ -46,7 +42,7 @@ scripted_gui = {
 		visible = {
 			is_ai = no
 			NOT = { has_global_flag = GAME_RULE_eu_disabled }
-			has_country_flag = new_EU_open
+			EU_panel_open = yes
 		}
 		ai_enabled = { always = no }
 
@@ -91,41 +87,41 @@ scripted_gui = {
 			}
 
 			eu_offices_selected_button_visible = {
-				has_country_flag = show_EU_offices
+				EU_european_union_offices_trigger = yes
 			}
 			eu_offices_selected_text_visible = {
-				has_country_flag = show_EU_offices
+				EU_european_union_offices_trigger = yes
 			}
 			eu_parliament_selected_button_visible = {
-				has_country_flag = show_EU_parliament
+				EU_european_union_euro_parliament_trigger = yes
 			}
 			eu_parliament_selected_text_visible = {
-				has_country_flag = show_EU_parliament
+				EU_european_union_euro_parliament_trigger = yes
 			}
 			eu_council_selected_button_visible = {
-				has_country_flag = show_EU_council
+				EU_european_union_council_voting_trigger = yes
 			}
 			eu_council_selected_text_visible = {
-				has_country_flag = show_EU_council
+				EU_european_union_council_voting_trigger = yes
 			}
 			eu_members_selected_button_visible = {
-				has_country_flag = show_EU_members
+				EU_european_union_euro_info_trigger = yes
 			}
 			eu_members_selected_text_visible = {
-				has_country_flag = show_EU_members
+				EU_european_union_euro_info_trigger = yes
 			}
 			eu_bank_selected_button_visible = {
-				has_country_flag = show_EU_bank
+				EU_european_union_euro_fiscal_trigger = yes
 			}
 			eu_bank_selected_text_visible = {
-				has_country_flag = show_EU_bank
+				EU_european_union_euro_fiscal_trigger = yes
 			}
 
 			# Secondary Display
 			euro_open_sec_dis_visible = {
 				OR = {
-					has_country_flag = show_EU_parliament
-					has_country_flag = show_EU_bank
+					EU_european_union_euro_parliament_trigger = yes
+					EU_european_union_euro_fiscal_trigger = yes
 				}
 			}
 			EU_sec_display_title_visible = {
@@ -133,28 +129,28 @@ scripted_gui = {
 			}
 			eu_parl_2nd_disp_eu_tag_header_visible = {
 				has_country_flag = eu_sec_dis_open
-				has_country_flag = show_EU_parliament
+				EU_european_union_euro_parliament_trigger = yes
 			}
 			eu_parl_2nd_disp_eu_mep_header_visible = {
 				has_country_flag = eu_sec_dis_open
-				has_country_flag = show_EU_parliament
+				EU_european_union_euro_parliament_trigger = yes
 			}
 			eu_fiscal_view_toggle_visible = {
 				has_country_flag = eu_sec_dis_open
-				has_country_flag = show_EU_bank
+				EU_european_union_euro_fiscal_trigger = yes
 			}
 			eu_fiscal_2nd_disp_name_header_visible = {
 				has_country_flag = eu_sec_dis_open
-				has_country_flag = show_EU_bank
+				EU_european_union_euro_fiscal_trigger = yes
 			}
 			eu_fiscal_2nd_disp_contrib_header_visible = {
 				has_country_flag = eu_sec_dis_open
-				has_country_flag = show_EU_bank
+				EU_european_union_euro_fiscal_trigger = yes
 				NOT = { has_country_flag = eu_fiscal_distrib_view }
 			}
 			eu_fiscal_2nd_disp_distrib_header_visible = {
 				has_country_flag = eu_sec_dis_open
-				has_country_flag = show_EU_bank
+				EU_european_union_euro_fiscal_trigger = yes
 				has_country_flag = eu_fiscal_distrib_view
 			}
 			# Offices Screen
@@ -449,7 +445,7 @@ scripted_gui = {
 				EU_european_union_offices_trigger = yes
 			}
 
-			EU_Article_50_visible = { has_country_flag = show_EU_offices }
+			EU_Article_50_visible = { EU_european_union_offices_trigger = yes }
 
 			EU_Article_50_click_enabled = {
 				EU_article_50_action_available = yes
@@ -1147,7 +1143,6 @@ scripted_gui = {
 			remove_vote_button_click_enabled = {
 				EU_parliament_in_session = yes
 				hidden_trigger = {
-					has_global_flag = EU_active_EP_agenda_holder
 					var:global.eu_commission = { tag = ROOT }
 					is_ai = no
 				}
@@ -1192,19 +1187,19 @@ scripted_gui = {
 				EU_european_union_council_voting_trigger = yes
 			}
 			EU_enlargement_filter_all_button_click_enabled = {
-				NOT = { has_country_flag = EU_display_all_potential_members }
+				NOT = { check_variable = { EU_enlargement_filter = 0 } }
 			}
 			EU_enlargement_filter_fulfilled_button_visible = {
 				EU_european_union_council_voting_trigger = yes
 			}
 			EU_enlargement_filter_fulfilled_button_click_enabled = {
-				NOT = { has_country_flag = EU_display_fulfilled_potential_members }
+				NOT = { check_variable = { EU_enlargement_filter = 1 } }
 			}
 			EU_enlargement_filter_historical_button_visible = {
 				EU_european_union_council_voting_trigger = yes
 			}
 			EU_enlargement_filter_historical_button_click_enabled = {
-				NOT = { has_country_flag = EU_display_historical_potential_members }
+				NOT = { check_variable = { EU_enlargement_filter = 2 } }
 			}
 			EU_2004_enlargement_button_visible = {
 				EU_european_union_council_voting_trigger = yes
@@ -1451,24 +1446,24 @@ scripted_gui = {
 			# Opens the main screen
 			eu_offices_button_click = {
 				eu_screen_selection = yes
-				set_country_flag = show_EU_offices
+				set_variable = { EU_open_tab = 1 }
 			}
 			# Opens the parliament screen
 			eu_parliament_button_click = {
 				eu_screen_selection = yes
-				set_country_flag = show_EU_parliament
+				set_variable = { EU_open_tab = 2 }
 			}
 			# Opens the Voting Screen
 			eu_council_button_click = { EU_open_council = yes }
 			# Opens the Europeanism
 			eu_members_button_click = {
 				eu_screen_selection = yes
-				set_country_flag = show_EU_members
+				set_variable = { EU_open_tab = 4 }
 			}
 			# Opens the Budget Screen
 			eu_bank_button_click = {
 				eu_screen_selection = yes
-				set_country_flag = show_EU_bank
+				set_variable = { EU_open_tab = 5 }
 			}
 
 			# Triggers Article 50
@@ -1497,7 +1492,6 @@ scripted_gui = {
 			# Closes the UI
 			euro_close_button_click = {
 				eu_screen_selection = yes
-				clr_country_flag = new_EU_open
 			}
 
 			# Offices Screen
@@ -1743,21 +1737,15 @@ scripted_gui = {
 				EU_start_proeuro_euwide_campaign = yes
 			}
 			EU_enlargement_filter_all_button_click = {
-				clr_country_flag = EU_display_fulfilled_potential_members
-				clr_country_flag = EU_display_historical_potential_members
-				set_country_flag = EU_display_all_potential_members
+				set_variable = { EU_enlargement_filter = 0 }
 				EU_enlargement_display_constructor = yes
 			}
 			EU_enlargement_filter_fulfilled_button_click = {
-				clr_country_flag = EU_display_all_potential_members
-				clr_country_flag = EU_display_historical_potential_members
-				set_country_flag = EU_display_fulfilled_potential_members
+				set_variable = { EU_enlargement_filter = 1 }
 				EU_enlargement_display_constructor = yes
 			}
 			EU_enlargement_filter_historical_button_click = {
-				clr_country_flag = EU_display_all_potential_members
-				clr_country_flag = EU_display_fulfilled_potential_members
-				set_country_flag = EU_display_historical_potential_members
+				set_variable = { EU_enlargement_filter = 2 }
 				EU_enlargement_display_constructor = yes
 			}
 			EU_2004_enlargement_button_click = {
@@ -1809,8 +1797,7 @@ scripted_gui = {
 		visible = {
 			is_ai = no
 			NOT = { has_global_flag = GAME_RULE_eu_disabled }
-			has_country_flag = show_EU_members
-			has_country_flag = new_EU_open
+			EU_european_union_euro_info_trigger = yes
 		}
 
 		ai_enabled = { always = no }
@@ -1834,8 +1821,7 @@ scripted_gui = {
 		visible = {
 			is_ai = no
 			NOT = { has_global_flag = GAME_RULE_eu_disabled }
-			has_country_flag = show_EU_bank
-			has_country_flag = new_EU_open
+			EU_european_union_euro_fiscal_trigger = yes
 		}
 
 		ai_enabled = { always = no }
@@ -1890,7 +1876,7 @@ scripted_gui = {
 				for_each_scope_loop = {
 					array = global.EU_member
 					if = {
-						limit = { has_country_flag = show_EU_council }
+						limit = { EU_european_union_council_voting_trigger = yes }
 						EU_enlargement_display_constructor = yes
 					}
 				}
@@ -1904,7 +1890,7 @@ scripted_gui = {
 				for_each_scope_loop = {
 					array = global.EU_member
 					if = {
-						limit = { has_country_flag = show_EU_council }
+						limit = { EU_european_union_council_voting_trigger = yes }
 						EU_enlargement_display_constructor = yes
 					}
 				}
@@ -2111,8 +2097,7 @@ scripted_gui = {
 			is_ai = no
 			NOT = { has_global_flag = GAME_RULE_eu_disabled }
 			has_country_flag = eu_sec_dis_open
-			has_country_flag = show_EU_parliament
-			has_country_flag = new_EU_open
+			EU_european_union_euro_parliament_trigger = yes
 			NOT = { has_country_flag = eu_party_detail_open }
 		}
 
@@ -2139,8 +2124,7 @@ scripted_gui = {
 			is_ai = no
 			NOT = { has_global_flag = GAME_RULE_eu_disabled }
 			has_country_flag = eu_sec_dis_open
-			has_country_flag = show_EU_parliament
-			has_country_flag = new_EU_open
+			EU_european_union_euro_parliament_trigger = yes
 			has_country_flag = eu_party_detail_open
 		}
 
@@ -2172,8 +2156,7 @@ scripted_gui = {
 			is_ai = no
 			NOT = { has_global_flag = GAME_RULE_eu_disabled }
 			has_country_flag = eu_sec_dis_open
-			has_country_flag = show_EU_bank
-			has_country_flag = new_EU_open
+			EU_european_union_euro_fiscal_trigger = yes
 			NOT = { has_country_flag = eu_fiscal_distrib_view }
 		}
 
@@ -2199,8 +2182,7 @@ scripted_gui = {
 			is_ai = no
 			NOT = { has_global_flag = GAME_RULE_eu_disabled }
 			has_country_flag = eu_sec_dis_open
-			has_country_flag = show_EU_bank
-			has_country_flag = new_EU_open
+			EU_european_union_euro_fiscal_trigger = yes
 			has_country_flag = eu_fiscal_distrib_view
 		}
 
