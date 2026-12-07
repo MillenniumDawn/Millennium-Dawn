@@ -492,32 +492,57 @@ EU_ai_add_omt_candidates = {
 	}
 }
 
-EU_ensure_main_ai_stream = {
-	if = {
-		limit = { NOT = { has_country_flag = eu_main_ai_stream_enrolled } EU_european_union_panel_ai_eligible = yes }
-		set_country_flag = eu_main_ai_stream_enrolled
-		country_event = { id = EUvote.53 hours = 1 random_hours = 108 }
+EU_schedule_panel_ai_day = {
+	set_temp_variable = { eu_slot = global.num_days }
+	modulo_temp_variable = { eu_slot = 4 }
+	for_loop_effect = {
+		start = eu_slot end = global.EU_potential^num add = 4 value = eu_i
+		set_temp_variable = { eu_actor = global.EU_potential^eu_i }
+		var:eu_actor = {
+			if = { limit = { exists = yes check_variable = { eu_actor = THIS.id } } country_event = { id = EUvote.51 hours = 5 } }
+		}
+	}
+	set_temp_variable = { eu_slot = global.num_days }
+	modulo_temp_variable = { eu_slot = 7 }
+	for_loop_effect = {
+		start = eu_slot end = global.EU_potential^num add = 7 value = eu_i
+		set_temp_variable = { eu_actor = global.EU_potential^eu_i }
+		var:eu_actor = {
+			if = { limit = { exists = yes check_variable = { eu_actor = THIS.id } } country_event = { id = EUvote.52 hours = 9 } }
+		}
+	}
+	# The main panel is due every ninth half-day, alternating morning and evening.
+	for_loop_effect = {
+		end = 2 value = eu_half
+		set_temp_variable = { eu_slot = global.num_days }
+		modulo_temp_variable = { eu_slot = 9 }
+		multiply_temp_variable = { eu_slot = 2 }
+		add_to_temp_variable = { eu_slot = eu_half }
+		modulo_temp_variable = { eu_slot = 9 }
+		for_loop_effect = {
+			start = eu_slot end = global.EU_potential^num add = 9 value = eu_i
+			set_temp_variable = { eu_actor = global.EU_potential^eu_i }
+			var:eu_actor = {
+				if = {
+					limit = { exists = yes check_variable = { eu_actor = THIS.id } }
+					if = { limit = { check_variable = { eu_half = 0 } } country_event = { id = EUvote.53 hours = 1 } }
+					else = { country_event = { id = EUvote.53 hours = 13 } }
+				}
+			}
+		}
 	}
 }
 
-EU_ensure_eu_voting_ai_streams = {
-	EU_ensure_main_ai_stream = yes
-	if = {
-		limit = {
-			EU_voting_ai_stream_eligible = yes
-			NOT = { has_country_flag = eu_council_ai_stream_enrolled }
-		}
-		set_country_flag = eu_council_ai_stream_enrolled
-		country_event = { id = EUvote.51 hours = 1 random_hours = 96 }
-	}
-	if = {
-		limit = {
-			EU_voting_ai_stream_eligible = yes
-			NOT = { has_country_flag = eu_parliament_ai_stream_enrolled }
-		}
-		set_country_flag = eu_parliament_ai_stream_enrolled
-		country_event = { id = EUvote.52 hours = 1 random_hours = 168 }
-	}
+EU_schedule_external_panel_ai_day = {
+	# Distance in half-days from this morning to the country's slot, modulo nine.
+	set_temp_variable = { eu_slot = global.num_days }
+	modulo_temp_variable = { eu_slot = 9 }
+	multiply_temp_variable = { eu_slot = -2 }
+	add_to_temp_variable = { eu_slot = 18 }
+	add_to_temp_variable = { eu_slot = THIS.id }
+	modulo_temp_variable = { eu_slot = 9 }
+	if = { limit = { check_variable = { eu_slot = 0 } } country_event = { id = EUvote.53 hours = 1 } }
+	else_if = { limit = { check_variable = { eu_slot = 1 } } country_event = { id = EUvote.53 hours = 13 } }
 }
 
 EU_ai_council_law_proposal_pulse = {
