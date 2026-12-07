@@ -59,7 +59,7 @@ _VAR_WRITE = re.compile(
     r"\b(set_global_variable|set_variable|add_to_variable|subtract_from_variable|"
     r"multiply_variable|divide_variable|clamp_variable|round_variable)\s*=\s*\{\s*"
     r"(?:var\s*=\s*)?"
-    r"([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)(?=[\s=}])"
+    r"([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)(?=[\s=}^@])"
 )
 
 # Timer-driven engine globals documented as a performance trap in
