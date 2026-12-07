@@ -83,6 +83,15 @@ EU_update_AI_general_voting_modifiers = {
 		}
 	}
 
+	# Opinion of the proposer and a per-ballot swing, so close votes are not fixed in advance
+	var:global.EU_council_proposer = {
+		PREV = {
+			add_to_temp_variable = { EU_AI_focus_modifier_yes_vote = { value = opinion@PREV multiply = 0.2 clamp = { min = -20 max = 20 } } }
+		}
+	}
+	set_temp_variable_to_random = { var = EU_AI_vote_swing min = -20 max = 20 integer = yes }
+	add_to_temp_variable = { EU_AI_focus_modifier_yes_vote = EU_AI_vote_swing }
+
 	# Common Law Section, this is something that can and is repeated so we will be tucking it in here with the general modifiers since that goes at the end.
 	if = {
 		limit = { is_ai = yes }
@@ -338,7 +347,7 @@ EU_start_historical_enlargement_2004 = {
 	SLV = { EU_queue_historical_candidate = yes }
 	if = {
 		limit = { check_variable = { global.EU_enlargement_query^num > 0 } }
-		add_political_power = -200
+		add_political_power = -100
 		set_temp_variable = { focus_index = 601 }
 		EU_start_enlargement_vote = yes
 	}
@@ -348,7 +357,7 @@ EU_start_historical_enlargement_2008 = {
 	ROM = { EU_queue_historical_candidate = yes }
 	if = {
 		limit = { check_variable = { global.EU_enlargement_query^num > 0 } }
-		add_political_power = -200
+		add_political_power = -100
 		set_temp_variable = { focus_index = 602 }
 		EU_start_enlargement_vote = yes
 	}
@@ -576,16 +585,9 @@ EU_ai_council_law_proposal_pulse = {
 			if = {
 				limit = {
 					NOT = { check_variable = { v = 111 } }
-					check_variable = { THIS.europeanism < 0.75 }
+					check_variable = { THIS.europeanism < 0.65 }
 				}
 				add_to_temp_variable = { EU_AI_law_weight = -50 }
-			}
-			if = {
-				limit = {
-					NOT = { check_variable = { v = 111 } }
-					check_variable = { THIS.europeanism < 0.85 }
-				}
-				add_to_temp_variable = { EU_AI_law_weight = -10 }
 			}
 			if = {
 				limit = {
@@ -686,7 +688,7 @@ EU_start_parliament_law_vote = {
 			activate_mission = EU_parliament_focus_EUXXX_approve
 		}
 	}
-	add_political_power = -200
+	add_political_power = -100
 	EU_show_display_effects_for_law = yes
 	update_eu_dirty_variable = yes
 }
@@ -1263,16 +1265,9 @@ EU_ai_parliament_law_proposal_pulse = {
 			if = {
 				limit = {
 					NOT = { check_variable = { v = 111 } }
-					check_variable = { THIS.europeanism < 0.75 }
+					check_variable = { THIS.europeanism < 0.65 }
 				}
 				add_to_temp_variable = { EU_AI_parliament_weight = -50 }
-			}
-			if = {
-				limit = {
-					NOT = { check_variable = { v = 111 } }
-					check_variable = { THIS.europeanism < 0.85 }
-				}
-				add_to_temp_variable = { EU_AI_parliament_weight = -10 }
 			}
 			if = {
 				limit = {
@@ -1382,7 +1377,7 @@ EU_start_council_law_vote = {
 				NOT = { has_idea = EU_parliament_office_idea }
 				NOT = { EU_influence_on_all_other_members_3_percent = yes }
 			}
-			add_political_power = -500
+			add_political_power = -100
 		}
 	}
 	hidden_effect = {
