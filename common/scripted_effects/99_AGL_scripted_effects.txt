@@ -5,8 +5,52 @@
 AGL_add_electrification = {
 	add_to_variable = { AGL_electrification_rate = electrification_change }
 	clamp_variable = { var = AGL_electrification_rate min = 0 max = 100 }
+	set_variable = { AGL_electrification_progress = AGL_electrification_rate }
+	divide_variable = { AGL_electrification_progress = 0.6 }
+	clamp_variable = { var = AGL_electrification_progress min = 0 max = 100 }
 	custom_effect_tooltip = AGL_add_electrification_tt
 	AGL_evaluate_power_shortage = yes
+	if = {
+		limit = { is_ai = no }
+		update_AGL_electrification_dirty_variable = yes
+	}
+}
+
+update_AGL_electrification_dirty_variable = {
+	if = {
+		limit = { check_variable = { global.AGL_electrification_dirty_update_var < 10000 } }
+		add_to_variable = { global.AGL_electrification_dirty_update_var = 1 }
+	}
+	else = {
+		set_variable = { global.AGL_electrification_dirty_update_var = 1 }
+	}
+}
+
+# Effect: AGL_advance_grid_stage
+# Purpose: Eases the targeted state's power shortage by one stage and raises the electrification rate
+# Parameters:
+# - FROM: the state targeted by the decision; its AGL_grid_points sets the rate gain
+AGL_advance_grid_stage = {
+	FROM = {
+		add_to_variable = { AGL_grid_penalty = 0.10 }
+		if = {
+			limit = {
+				check_variable = { AGL_grid_penalty > -0.05 }
+				has_dynamic_modifier = { modifier = AGL_unelectrified_state }
+			}
+			remove_dynamic_modifier = { modifier = AGL_unelectrified_state }
+			clear_variable = AGL_grid_penalty
+		}
+		else = {
+			custom_effect_tooltip = {
+				localization_key = modifies_dynamic_modifier_tt
+				MODIFIER = AGL_unelectrified_state
+			}
+			custom_effect_tooltip = AGL_grid_penalty_eased_tt
+		}
+	}
+	set_temp_variable = { electrification_change = FROM.AGL_grid_points }
+	AGL_add_electrification = yes
 }
 
 AGL_evaluate_power_shortage = {
