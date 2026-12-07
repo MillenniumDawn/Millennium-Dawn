@@ -4241,8 +4241,16 @@ country_event = {
 			add_dynamic_modifier = { modifier = EGY_suleiman_modifier }
 			set_variable = { EGY_mubarak_authority = 0 }
 			set_variable = { EGY_suleiman_health_risk = 4 }
+			set_variable = { EGY_tantawi_standing = 35 }
+			set_variable = { EGY_anan_standing = 25 }
+			set_variable = { EGY_sisi_standing = 5 }
+			EGY_update_heir_scores = yes
 		}
 		custom_effect_tooltip = EGY_suleiman_modifier_added_tt
+		newline = yes
+		custom_effect_tooltip = EGY_suleiman_health_explained_tt
+		custom_effect_tooltip = EGY_heir_standing_explained_tt
+		unlock_decision_category_tooltip = EGY_presidents_health
 		newline = yes
 		if = {
 			limit = { check_variable = { the_military_opinion > 39 } }
@@ -4266,9 +4274,15 @@ country_event = {
 	picture = GFX_egy_flagg
 	is_triggered_only = yes
 
+	immediate = {
+		hidden_effect = { set_country_flag = EGY_vice_presidency_open }
+	}
+
 	option = {
 		name = egypt_mubarak.105.a
 		log = "[GetDateText]: [This.GetName]: egypt_mubarak.105.a executed"
+		custom_effect_tooltip = EGY_vice_presidency_forced_open_tt
+		newline = yes
 		set_temp_variable = { temp_opinion = 3 }
 		change_intelligence_community_opinion = yes
 		ai_chance = { base = 5 }
@@ -4277,9 +4291,22 @@ country_event = {
 	option = {
 		name = egypt_mubarak.105.b
 		log = "[GetDateText]: [This.GetName]: egypt_mubarak.105.b executed"
+		custom_effect_tooltip = EGY_vice_presidency_forced_open_tt
+		newline = yes
 		add_stability = -0.03
 		set_temp_variable = { temp_health = -1 }
 		EGY_change_suleiman_health_risk = yes
+		newline = yes
+		set_temp_variable = { temp_standing = 5 }
+		if = {
+			limit = { EGY_sisi_leads_council = yes }
+			EGY_change_sisi_standing = yes
+		}
+		else_if = {
+			limit = { EGY_anan_leads_council = yes }
+			EGY_change_anan_standing = yes
+		}
+		else = { EGY_change_tantawi_standing = yes }
 		ai_chance = { base = 5 }
 	}
 }
@@ -4288,7 +4315,21 @@ country_event = {
 country_event = {
 	id = egypt_mubarak.106
 	title = egypt_mubarak.106.t
-	desc = egypt_mubarak.106.d
+	desc = {
+		text = egypt_mubarak.106.d_sisi
+		trigger = { has_country_flag = EGY_heir_sisi }
+	}
+	desc = {
+		text = egypt_mubarak.106.d_anan
+		trigger = { has_country_flag = EGY_heir_anan }
+	}
+	desc = {
+		text = egypt_mubarak.106.d_tantawi
+		trigger = {
+			NOT = { has_country_flag = EGY_heir_sisi }
+			NOT = { has_country_flag = EGY_heir_anan }
+		}
+	}
 	picture = GFX_egy_flagg
 	is_triggered_only = yes
 
@@ -4329,6 +4370,7 @@ country_event = {
 			}
 		}
 		else = {
+			set_country_flag = EGY_heir_tantawi
 			create_country_leader = {
 				name = "Mohamed Hussein Tantawi"
 				ideology = Western_Autocracy
@@ -4339,16 +4381,55 @@ country_event = {
 				}
 			}
 		}
+		if = {
+			limit = {
+				has_country_flag = EGY_heir_locked
+				has_completed_focus = EGY_secure_the_line_of_succession
+			}
+			if = {
+				limit = { has_country_flag = EGY_heir_sisi }
+				add_country_leader_trait = EGY_the_spymasters_heir
+			}
+			else_if = {
+				limit = { has_country_flag = EGY_heir_anan }
+				add_country_leader_trait = EGY_washingtons_vice_president
+				if = {
+					limit = {
+						country_exists = USA
+						NOT = { has_war_with = USA }
+					}
+					set_temp_variable = { percent_change = 3 }
+					set_temp_variable = { tag_index = USA.id }
+					set_temp_variable = { influence_target = EGY.id }
+					change_influence_percentage = yes
+					USA = { add_opinion_modifier = { target = EGY modifier = medium_increase } }
+				}
+			}
+			else = { add_country_leader_trait = EGY_the_designated_marshal }
+		}
 		newline = yes
 		if = {
-			limit = { has_completed_focus = EGY_secure_the_line_of_succession }
+			limit = {
+				has_country_flag = EGY_heir_locked
+				has_completed_focus = EGY_secure_the_line_of_succession
+			}
 			add_stability = -0.02
+		}
+		else_if = {
+			limit = {
+				OR = {
+					has_country_flag = EGY_heir_locked
+					has_completed_focus = EGY_secure_the_line_of_succession
+				}
+			}
+			add_stability = -0.05
 		}
 		else = {
 			add_stability = -0.08
 			set_temp_variable = { temp_opinion = -10 }
 			change_the_military_opinion = yes
 		}
+		hidden_effect = { mark_focus_tree_layout_dirty = yes }
 	}
 }
 
@@ -9994,6 +10075,11 @@ country_event = {
 		name = egypt_mubarak.203.a
 		log = "[GetDateText]: [This.GetName]: egypt_mubarak.203.a executed"
 		add_opinion_modifier = { target = FROM modifier = medium_increase }
+		set_temp_variable = { treasury_change = -1 }
+		modify_treasury_effect = yes
+		set_temp_variable = { percent_change = 3 }
+		set_temp_variable = { influence_target = FROM.id }
+		change_influence_percentage = yes
 		FROM = {
 			add_equipment_to_stockpile = {
 				type = medium_tank_chassis_1
@@ -10013,6 +10099,10 @@ country_event = {
 				has_opinion = { target = FROM value < -25 }
 			}
 			modifier = {
+				factor = 0.25
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
 				factor = 0
 				has_war_with = FROM
 			}
@@ -10025,8 +10115,7 @@ country_event = {
 		FROM = {
 			set_temp_variable = { temp_opinion = -5 }
 			change_the_military_opinion = yes
-			set_temp_variable = { treasury_change = -1 }
-			modify_treasury_effect = yes
+			add_opinion_modifier = { target = ROOT modifier = small_decrease }
 		}
 		ai_chance = {
 			base = 4
@@ -10352,7 +10441,7 @@ country_event = {
 	}
 }
 
-# The Army Lends to the Central Bank
+# Repaying the Army
 country_event = {
 	id = egypt_mubarak.209
 	title = egypt_mubarak.209.t
@@ -10363,20 +10452,16 @@ country_event = {
 	option = {
 		name = egypt_mubarak.209.a
 		log = "[GetDateText]: [This.GetName]: egypt_mubarak.209.a executed"
-		set_temp_variable = { treasury_change = 2 }
+		set_temp_variable = { treasury_change = -2 }
 		modify_treasury_effect = yes
-		set_temp_variable = { debt_change = 1 }
-		modify_debt_effect = yes
-		set_temp_variable = { temp_influence = 3 }
-		EGY_change_military_influence = yes
 		ai_chance = {
 			base = 10
 			modifier = {
-				add = 10
+				factor = 0.25
 				has_active_mission = bankruptcy_incoming_collapse
 			}
 			modifier = {
-				add = 5
+				factor = 0.5
 				ai_has_high_deficit = yes
 			}
 		}
@@ -10385,16 +10470,17 @@ country_event = {
 	option = {
 		name = egypt_mubarak.209.b
 		log = "[GetDateText]: [This.GetName]: egypt_mubarak.209.b executed"
-		set_temp_variable = { temp_opinion = -10 }
-		change_the_military_opinion = yes
-		decrease_corruption = yes
-		set_temp_variable = { temp_opinion = 5 }
+		set_temp_variable = { temp_influence = 5 }
+		EGY_change_military_influence = yes
+		set_temp_variable = { temp_standing = 5 }
+		EGY_change_tantawi_standing = yes
+		set_temp_variable = { temp_opinion = -5 }
 		change_intelligence_community_opinion = yes
 		ai_chance = {
-			base = 5
+			base = 10
 			modifier = {
-				factor = 0.3
-				check_variable = { the_military_opinion < 30 }
+				add = 10
+				has_active_mission = bankruptcy_incoming_collapse
 			}
 		}
 	}
@@ -11618,6 +11704,8 @@ country_event = {
 		name = egypt_mubarak.235.a
 		log = "[GetDateText]: [This.GetName]: egypt_mubarak.235.a executed"
 		add_opinion_modifier = { target = FROM modifier = small_increase }
+		set_temp_variable = { treasury_change = 1 }
+		modify_treasury_effect = yes
 		FROM = {
 			set_temp_variable = { skip_payment = 1 }
 			one_random_arms_factory = yes
@@ -12970,5 +13058,932 @@ country_event = {
 		name = egypt_mubarak.275.a
 		log = "[GetDateText]: [This.GetName]: egypt_mubarak.275.a executed"
 		add_political_power = 15
+	}
+}
+
+# Egypt Seeks the Deauville Partnership
+country_event = {
+	id = egypt_mubarak.276
+	title = egypt_mubarak.276.t
+	desc = egypt_mubarak.276.d
+	picture = GFX_message_signing
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_mubarak.276.a
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.276.a executed"
+		set_temp_variable = { percent_change = 3 }
+		set_temp_variable = { tag_index = FRA.id }
+		set_temp_variable = { influence_target = EGY.id }
+		change_influence_percentage = yes
+		add_opinion_modifier = { target = EGY modifier = medium_increase }
+		hidden_effect = { EGY = { country_event = { id = egypt_mubarak.277 days = 3 } } }
+		ai_chance = {
+			base = 10
+			modifier = {
+				add = 5
+				has_opinion = { target = EGY value > 25 }
+			}
+			modifier = {
+				factor = 0.3
+				has_opinion = { target = EGY value < -25 }
+			}
+		}
+	}
+
+	option = {
+		name = egypt_mubarak.276.b
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.276.b executed"
+		hidden_effect = { EGY = { country_event = { id = egypt_mubarak.278 days = 3 } } }
+		ai_chance = {
+			base = 3
+			modifier = {
+				add = 8
+				has_opinion = { target = EGY value < 0 }
+			}
+		}
+	}
+}
+
+# Paris Backs Our Reforms
+country_event = {
+	id = egypt_mubarak.277
+	title = egypt_mubarak.277.t
+	desc = egypt_mubarak.277.d
+	picture = GFX_message_signing
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_mubarak.277.a
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.277.a executed"
+		set_temp_variable = { int_investment_change = 2 }
+		modify_international_investment_effect = yes
+		custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+		add_to_variable = { EGY_political_return_on_investment_modifier = 0.03 tooltip = return_on_investment_modifier_tt }
+	}
+}
+
+# Paris Declines
+country_event = {
+	id = egypt_mubarak.278
+	title = egypt_mubarak.278.t
+	desc = egypt_mubarak.278.d
+	picture = GFX_message_signing
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_mubarak.278.a
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.278.a executed"
+		add_opinion_modifier = { target = FRA modifier = small_decrease }
+	}
+}
+
+# Cairo Asks for Debt Relief
+country_event = {
+	id = egypt_mubarak.279
+	title = egypt_mubarak.279.t
+	desc = egypt_mubarak.279.d
+	picture = GFX_USA_generic
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_mubarak.279.a
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.279.a executed"
+		set_temp_variable = { percent_change = 4 }
+		set_temp_variable = { tag_index = USA.id }
+		set_temp_variable = { influence_target = EGY.id }
+		change_influence_percentage = yes
+		add_opinion_modifier = { target = EGY modifier = medium_increase }
+		hidden_effect = { EGY = { country_event = { id = egypt_mubarak.280 days = 3 } } }
+		ai_chance = {
+			base = 10
+			modifier = {
+				add = 5
+				has_opinion = { target = EGY value > 25 }
+			}
+			modifier = {
+				factor = 0.3
+				has_opinion = { target = EGY value < -25 }
+			}
+		}
+	}
+
+	option = {
+		name = egypt_mubarak.279.b
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.279.b executed"
+		hidden_effect = { EGY = { country_event = { id = egypt_mubarak.281 days = 3 } } }
+		ai_chance = {
+			base = 3
+			modifier = {
+				add = 8
+				has_opinion = { target = EGY value < 0 }
+			}
+		}
+	}
+}
+
+# Washington Swaps the Debt
+country_event = {
+	id = egypt_mubarak.280
+	title = egypt_mubarak.280.t
+	desc = egypt_mubarak.280.d
+	picture = GFX_USA_generic
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_mubarak.280.a
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.280.a executed"
+		set_temp_variable = { treasury_change = 2 }
+		modify_treasury_effect = yes
+		add_opinion_modifier = { target = USA modifier = small_increase }
+	}
+}
+
+# Washington Keeps Its Money
+country_event = {
+	id = egypt_mubarak.281
+	title = egypt_mubarak.281.t
+	desc = egypt_mubarak.281.d
+	picture = GFX_USA_generic
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_mubarak.281.a
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.281.a executed"
+		set_temp_variable = { temp_authority = 1 }
+		EGY_change_mubarak_authority = yes
+		add_opinion_modifier = { target = USA modifier = small_decrease }
+	}
+}
+
+# A Quiet Request from Cairo
+country_event = {
+	id = egypt_mubarak.282
+	title = egypt_mubarak.282.t
+	desc = egypt_mubarak.282.d
+	picture = GFX_politics_talks
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_mubarak.282.a
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.282.a executed"
+		set_temp_variable = { percent_change = 2 }
+		set_temp_variable = { tag_index = USA.id }
+		set_temp_variable = { influence_target = EGY.id }
+		change_influence_percentage = yes
+		hidden_effect = { EGY = { country_event = { id = egypt_mubarak.283 days = 3 } } }
+		ai_chance = {
+			base = 10
+			modifier = {
+				factor = 0.3
+				has_opinion = { target = EGY value < -25 }
+			}
+		}
+	}
+
+	option = {
+		name = egypt_mubarak.282.b
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.282.b executed"
+		hidden_effect = { EGY = { country_event = { id = egypt_mubarak.284 days = 3 } } }
+		ai_chance = {
+			base = 2
+			modifier = {
+				add = 8
+				has_opinion = { target = EGY value < 0 }
+			}
+		}
+	}
+}
+
+# The President Returns from Ohio
+country_event = {
+	id = egypt_mubarak.283
+	title = egypt_mubarak.283.t
+	desc = egypt_mubarak.283.d
+	picture = GFX_politics_talks
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_mubarak.283.a
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.283.a executed"
+		set_temp_variable = { temp_health = -2 }
+		EGY_change_suleiman_health_risk = yes
+		set_temp_variable = { temp_opinion = 3 }
+		change_intelligence_community_opinion = yes
+	}
+}
+
+# The Story Leaks
+country_event = {
+	id = egypt_mubarak.284
+	title = egypt_mubarak.284.t
+	desc = egypt_mubarak.284.d
+	picture = GFX_politics_talks
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_mubarak.284.a
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.284.a executed"
+		set_temp_variable = { temp_health = -1 }
+		EGY_change_suleiman_health_risk = yes
+		set_temp_variable = { temp_authority = -2 }
+		EGY_change_mubarak_authority = yes
+	}
+}
+
+# Cairo Courts Sami Anan
+country_event = {
+	id = egypt_mubarak.285
+	title = egypt_mubarak.285.t
+	desc = egypt_mubarak.285.d
+	picture = GFX_military_exercise
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_mubarak.285.a
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.285.a executed"
+		set_temp_variable = { percent_change = 3 }
+		set_temp_variable = { tag_index = USA.id }
+		set_temp_variable = { influence_target = EGY.id }
+		change_influence_percentage = yes
+		add_opinion_modifier = { target = EGY modifier = small_increase }
+		hidden_effect = { EGY = { country_event = { id = egypt_mubarak.286 days = 3 } } }
+		ai_chance = {
+			base = 10
+			modifier = {
+				factor = 0.3
+				has_opinion = { target = EGY value < -25 }
+			}
+		}
+	}
+
+	option = {
+		name = egypt_mubarak.285.b
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.285.b executed"
+		hidden_effect = { EGY = { country_event = { id = egypt_mubarak.287 days = 3 } } }
+		ai_chance = {
+			base = 3
+			modifier = {
+				add = 8
+				has_opinion = { target = EGY value < 0 }
+			}
+		}
+	}
+}
+
+# Anan Goes to Washington
+country_event = {
+	id = egypt_mubarak.286
+	title = egypt_mubarak.286.t
+	desc = egypt_mubarak.286.d
+	picture = GFX_military_exercise
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_mubarak.286.a
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.286.a executed"
+		army_experience = 15
+		newline = yes
+		set_temp_variable = { temp_standing = 5 }
+		EGY_change_anan_standing = yes
+	}
+}
+
+# Washington Stays Silent
+country_event = {
+	id = egypt_mubarak.287
+	title = egypt_mubarak.287.t
+	desc = egypt_mubarak.287.d
+	picture = GFX_military_exercise
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_mubarak.287.a
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.287.a executed"
+		set_temp_variable = { temp_opinion = -3 }
+		change_the_military_opinion = yes
+	}
+}
+
+# The People's Assembly Count
+country_event = {
+	id = egypt_mubarak.288
+	title = egypt_mubarak.288.t
+	desc = egypt_mubarak.288.d
+	picture = GFX_election_rally
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_mubarak.288.a
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.288.a executed"
+		set_temp_variable = { temp_opinion = 5 }
+		change_the_muslim_brotherhood_opinion = yes
+		set_temp_variable = { temp_authority = -2 }
+		EGY_change_mubarak_authority = yes
+		if = {
+			limit = { has_idea = EGY_rigged_parliament_idea }
+			remove_ideas = EGY_rigged_parliament_idea
+		}
+		ai_chance = { base = 5 }
+	}
+
+	option = {
+		name = egypt_mubarak.288.b
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.288.b executed"
+		set_temp_variable = { temp_influence = 2 }
+		EGY_change_security_influence = yes
+		set_temp_variable = { temp_opinion = -10 }
+		change_the_muslim_brotherhood_opinion = yes
+		set_temp_variable = { temp_opinion = 3 }
+		change_intelligence_community_opinion = yes
+		ai_chance = { base = 5 }
+	}
+}
+
+# The Council Names a Vice President
+country_event = {
+	id = egypt_mubarak.289
+	title = egypt_mubarak.289.t
+	desc = {
+		text = egypt_mubarak.289.d_sisi
+		trigger = { EGY_sisi_leads_council = yes }
+	}
+	desc = {
+		text = egypt_mubarak.289.d_anan
+		trigger = { EGY_anan_leads_council = yes }
+	}
+	desc = {
+		text = egypt_mubarak.289.d_tantawi
+		trigger = {
+			NOT = { EGY_sisi_leads_council = yes }
+			NOT = { EGY_anan_leads_council = yes }
+		}
+	}
+	picture = GFX_egy_flagg
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_mubarak.289.a
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.289.a executed"
+		custom_effect_tooltip = EGY_vice_president_elected_tt
+		newline = yes
+		if = {
+			limit = { EGY_sisi_leads_council = yes }
+			set_temp_variable = { temp_opinion = 5 }
+			change_intelligence_community_opinion = yes
+			set_temp_variable = { temp_opinion = -10 }
+			change_the_military_opinion = yes
+		}
+		else_if = {
+			limit = { EGY_anan_leads_council = yes }
+			set_temp_variable = { temp_opinion = 3 }
+			change_the_military_opinion = yes
+			set_temp_variable = { temp_opinion = -3 }
+			change_intelligence_community_opinion = yes
+		}
+		else = {
+			set_temp_variable = { temp_opinion = 5 }
+			change_the_military_opinion = yes
+			set_temp_variable = { temp_opinion = -5 }
+			change_intelligence_community_opinion = yes
+		}
+		newline = yes
+		custom_effect_tooltip = EGY_secure_succession_unlocked_tt
+		hidden_effect = { EGY_name_vice_president = yes }
+	}
+}
+
+# The Vice Presidency Falls Vacant
+country_event = {
+	id = egypt_mubarak.290
+	title = egypt_mubarak.290.t
+	desc = {
+		text = egypt_mubarak.290.d_anan
+		trigger = { has_country_flag = EGY_heir_anan }
+	}
+	desc = {
+		text = egypt_mubarak.290.d_tantawi
+		trigger = { NOT = { has_country_flag = EGY_heir_anan } }
+	}
+	picture = GFX_egy_flagg
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_mubarak.290.a
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.290.a executed"
+		hidden_effect = {
+			clr_country_flag = EGY_heir_tantawi
+			clr_country_flag = EGY_heir_anan
+			clr_country_flag = EGY_heir_sisi
+		}
+		custom_effect_tooltip = EGY_vice_presidency_vacant_tt
+		newline = yes
+		set_temp_variable = { temp_opinion = -5 }
+		change_the_military_opinion = yes
+	}
+}
+
+# Cairo Asks Washington to Back Anan
+country_event = {
+	id = egypt_mubarak.291
+	title = egypt_mubarak.291.t
+	desc = egypt_mubarak.291.d
+	picture = GFX_politics_talks
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_mubarak.291.a
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.291.a executed"
+		set_temp_variable = { percent_change = 2 }
+		set_temp_variable = { tag_index = USA.id }
+		set_temp_variable = { influence_target = EGY.id }
+		change_influence_percentage = yes
+		add_opinion_modifier = { target = EGY modifier = small_increase }
+		hidden_effect = { EGY = { country_event = { id = egypt_mubarak.292 days = 3 } } }
+		ai_chance = {
+			base = 10
+			modifier = {
+				factor = 0.3
+				has_opinion = { target = EGY value < -25 }
+			}
+		}
+	}
+
+	option = {
+		name = egypt_mubarak.291.b
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.291.b executed"
+		hidden_effect = { EGY = { country_event = { id = egypt_mubarak.293 days = 3 } } }
+		ai_chance = {
+			base = 3
+			modifier = {
+				add = 8
+				has_opinion = { target = EGY value < 0 }
+			}
+		}
+	}
+}
+
+# Washington Backs Anan
+country_event = {
+	id = egypt_mubarak.292
+	title = egypt_mubarak.292.t
+	desc = egypt_mubarak.292.d
+	picture = GFX_military_exercise
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_mubarak.292.a
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.292.a executed"
+		set_temp_variable = { temp_standing = 12 }
+		EGY_change_anan_standing = yes
+		newline = yes
+		set_temp_variable = { temp_opinion = -5 }
+		change_intelligence_community_opinion = yes
+	}
+}
+
+# Washington Stays Out of It
+country_event = {
+	id = egypt_mubarak.293
+	title = egypt_mubarak.293.t
+	desc = egypt_mubarak.293.d
+	picture = GFX_military_exercise
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_mubarak.293.a
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.293.a executed"
+		set_temp_variable = { temp_standing = -5 }
+		EGY_change_anan_standing = yes
+	}
+}
+
+# The Marshal's Objection
+country_event = {
+	id = egypt_mubarak.294
+	title = egypt_mubarak.294.t
+	desc = egypt_mubarak.294.d
+	picture = GFX_great_recession_protests
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_mubarak.294.a
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.294.a executed"
+		set_temp_variable = { temp_opinion = 5 }
+		change_the_military_opinion = yes
+		set_temp_variable = { int_investment_change = 1 }
+		modify_international_investment_effect = yes
+		ai_chance = { base = 10 }
+	}
+
+	option = {
+		name = egypt_mubarak.294.b
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.294.b executed"
+		set_temp_variable = { temp_standing = -10 }
+		EGY_change_tantawi_standing = yes
+		set_temp_variable = { int_investment_change = 3 }
+		modify_international_investment_effect = yes
+		ai_chance = {
+			base = 5
+			modifier = {
+				factor = 0.3
+				check_variable = { the_military_opinion < 30 }
+			}
+		}
+	}
+}
+
+# Charter Flights to Sharm
+country_event = {
+	id = egypt_mubarak.295
+	title = egypt_mubarak.295.t
+	desc = egypt_mubarak.295.d
+	picture = GFX_handshake_black
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_mubarak.295.a
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.295.a executed"
+		set_temp_variable = { treasury_change = 0.5 }
+		modify_treasury_effect = yes
+		set_temp_variable = { percent_change = 2 }
+		set_temp_variable = { influence_target = FROM.id }
+		change_influence_percentage = yes
+		FROM = {
+			set_temp_variable = { treasury_change = 1 }
+			modify_treasury_effect = yes
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				add = 10
+				has_opinion = { target = FROM value > 25 }
+			}
+			modifier = {
+				factor = 0.3
+				has_opinion = { target = FROM value < -25 }
+			}
+			modifier = {
+				factor = 0
+				has_war_with = FROM
+			}
+		}
+	}
+
+	option = {
+		name = egypt_mubarak.295.b
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.295.b executed"
+		FROM = {
+			set_temp_variable = { treasury_change = 0.3 }
+			modify_treasury_effect = yes
+			add_opinion_modifier = { target = ROOT modifier = small_decrease }
+		}
+		ai_chance = {
+			base = 4
+			modifier = {
+				add = 10
+				has_opinion = { target = FROM value < 0 }
+			}
+			modifier = {
+				add = 100
+				has_war_with = FROM
+			}
+		}
+	}
+}
+
+# The Frozen Mubarak Accounts
+country_event = {
+	id = egypt_mubarak.296
+	title = egypt_mubarak.296.t
+	desc = egypt_mubarak.296.d
+	picture = GFX_handshake_black
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_mubarak.296.a
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.296.a executed"
+		add_political_power = 25
+		add_opinion_modifier = { target = FROM modifier = small_increase }
+		FROM = {
+			set_temp_variable = { treasury_change = 2 }
+			modify_treasury_effect = yes
+			add_opinion_modifier = { target = ROOT modifier = small_increase }
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				add = 10
+				has_opinion = { target = FROM value > 25 }
+			}
+			modifier = {
+				factor = 0.3
+				has_opinion = { target = FROM value < -25 }
+			}
+			modifier = {
+				factor = 0
+				has_war_with = FROM
+			}
+		}
+	}
+
+	option = {
+		name = egypt_mubarak.296.b
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.296.b executed"
+		FROM = {
+			set_temp_variable = { treasury_change = 0.5 }
+			modify_treasury_effect = yes
+			add_opinion_modifier = { target = ROOT modifier = small_decrease }
+		}
+		ai_chance = {
+			base = 4
+			modifier = {
+				add = 10
+				has_opinion = { target = FROM value < 0 }
+			}
+			modifier = {
+				add = 100
+				has_war_with = FROM
+			}
+		}
+	}
+}
+
+# Cairo Asks for Deposits
+country_event = {
+	id = egypt_mubarak.297
+	title = egypt_mubarak.297.t
+	desc = egypt_mubarak.297.d
+	picture = GFX_handshake_black
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_mubarak.297.a
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.297.a executed"
+		set_temp_variable = { treasury_change = -1 }
+		modify_treasury_effect = yes
+		set_temp_variable = { percent_change = 3 }
+		set_temp_variable = { influence_target = FROM.id }
+		change_influence_percentage = yes
+		add_opinion_modifier = { target = FROM modifier = small_increase }
+		FROM = {
+			set_temp_variable = { treasury_change = 1 }
+			modify_treasury_effect = yes
+			add_opinion_modifier = { target = ROOT modifier = small_increase }
+			if = {
+				limit = { NOT = { has_idea = EGY_gulf_deposits_idea } }
+				add_timed_idea = { idea = EGY_gulf_deposits_idea days = 730 }
+			}
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				add = 10
+				has_opinion = { target = FROM value > 25 }
+			}
+			modifier = {
+				factor = 0.3
+				has_opinion = { target = FROM value < -25 }
+			}
+			modifier = {
+				factor = 0.25
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0
+				has_war_with = FROM
+			}
+		}
+	}
+
+	option = {
+		name = egypt_mubarak.297.b
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.297.b executed"
+		FROM = { add_opinion_modifier = { target = ROOT modifier = small_decrease } }
+		ai_chance = {
+			base = 4
+			modifier = {
+				add = 10
+				has_opinion = { target = FROM value < 0 }
+			}
+			modifier = {
+				add = 100
+				has_war_with = FROM
+			}
+		}
+	}
+}
+
+# COSCO at the Canal
+country_event = {
+	id = egypt_mubarak.298
+	title = egypt_mubarak.298.t
+	desc = egypt_mubarak.298.d
+	picture = GFX_handshake_black
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_mubarak.298.a
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.298.a executed"
+		set_temp_variable = { treasury_change = -1 }
+		modify_treasury_effect = yes
+		set_temp_variable = { percent_change = 5 }
+		set_temp_variable = { influence_target = FROM.id }
+		change_influence_percentage = yes
+		FROM = {
+			set_temp_variable = { treasury_change = 1 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { owns_state = 214 }
+				214 = { add_building_construction = { type = dockyard level = 1 instant_build = yes } }
+			}
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				add = 10
+				has_opinion = { target = FROM value > 25 }
+			}
+			modifier = {
+				factor = 0.3
+				has_opinion = { target = FROM value < -25 }
+			}
+			modifier = {
+				factor = 0.25
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0
+				has_war_with = FROM
+			}
+		}
+	}
+
+	option = {
+		name = egypt_mubarak.298.b
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.298.b executed"
+		FROM = {
+			set_temp_variable = { treasury_change = -1 }
+			modify_treasury_effect = yes
+			add_opinion_modifier = { target = ROOT modifier = small_decrease }
+		}
+		ai_chance = {
+			base = 4
+			modifier = {
+				add = 10
+				has_opinion = { target = FROM value < 0 }
+			}
+			modifier = {
+				add = 100
+				has_war_with = FROM
+			}
+		}
+	}
+}
+
+# The Military Cooperation Committee
+country_event = {
+	id = egypt_mubarak.299
+	title = egypt_mubarak.299.t
+	desc = egypt_mubarak.299.d
+	picture = GFX_USA_generic
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_mubarak.299.a
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.299.a executed"
+		add_equipment_to_stockpile = {
+			type = small_plane_strike_airframe_2
+			variant_name = "F-16C Blk 50/52"
+			amount = 20
+			producer = USA
+		}
+		ai_chance = { base = 10 }
+	}
+
+	option = {
+		name = egypt_mubarak.299.b
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.299.b executed"
+		set_temp_variable = { temp_risk = -2 }
+		EGY_change_sinai_bombing_risk = yes
+		custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_military_modifier }
+		add_to_variable = { EGY_military_recon_factor = 0.05 tooltip = recon_factor_tt }
+		ai_chance = {
+			base = 5
+			modifier = {
+				add = 10
+				check_variable = { EGY_sinai_bombing_risk > 4 }
+			}
+		}
+	}
+
+	option = {
+		name = egypt_mubarak.299.c
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.299.c executed"
+		custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_military_modifier }
+		add_to_variable = { EGY_military_training_time_army_factor = -0.10 tooltip = training_time_army_factor_tt }
+		ai_chance = { base = 8 }
+	}
+}
+
+# Cairo Asks for the Pechora Upgrade
+country_event = {
+	id = egypt_mubarak.300
+	title = egypt_mubarak.300.t
+	desc = egypt_mubarak.300.d
+	picture = GFX_SOV_generic
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_mubarak.300.a
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.300.a executed"
+		add_opinion_modifier = { target = FROM modifier = small_increase }
+		set_temp_variable = { treasury_change = 0.75 }
+		modify_treasury_effect = yes
+		FROM = {
+			set_temp_variable = { treasury_change = -0.75 }
+			modify_treasury_effect = yes
+			add_equipment_to_stockpile = {
+				type = sam_missile_equipment_2
+				amount = 36
+				producer = SOV
+			}
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				add = 10
+				has_opinion = { target = FROM value > 25 }
+			}
+			modifier = {
+				factor = 0.3
+				has_opinion = { target = FROM value < -25 }
+			}
+			modifier = {
+				factor = 0
+				has_war_with = FROM
+			}
+		}
+	}
+
+	option = {
+		name = egypt_mubarak.300.b
+		ai_chance = {
+			base = 3
+			modifier = {
+				add = 10
+				has_opinion = { target = FROM value < 0 }
+			}
+			modifier = {
+				add = 100
+				has_war_with = FROM
+			}
+		}
+	}
+}
+
+# Cairo's Quiet Offer
+country_event = {
+	id = egypt_mubarak.301
+	title = egypt_mubarak.301.t
+	desc = egypt_mubarak.301.d
+	picture = GFX_libya_muammar_gaddafi
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_mubarak.301.a
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.301.a executed"
+		add_opinion_modifier = { target = FROM modifier = medium_increase }
+		set_temp_variable = { treasury_change = -1.5 }
+		modify_treasury_effect = yes
+		FROM = {
+			send_equipment = { type = infantry_weapons_type amount = 1500 target = ROOT }
+			set_temp_variable = { treasury_change = 1.5 }
+			modify_treasury_effect = yes
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				factor = 0.25
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0
+				has_war_with = FROM
+			}
+		}
+	}
+
+	option = {
+		name = egypt_mubarak.301.b
+		log = "[GetDateText]: [This.GetName]: egypt_mubarak.301.b executed"
+		add_opinion_modifier = { target = FROM modifier = small_decrease }
+		ai_chance = {
+			base = 2
+			modifier = {
+				add = 100
+				has_war_with = FROM
+			}
+		}
 	}
 }

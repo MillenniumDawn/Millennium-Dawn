@@ -53,6 +53,99 @@ EGY_change_suleiman_health_risk = {
 	custom_effect_tooltip = EGY_change_suleiman_health_risk_tt
 }
 
+# Parameters:
+# - temp_standing: signed change to Tantawi's standing with the military council
+EGY_change_tantawi_standing = {
+	add_to_variable = { EGY_tantawi_standing = temp_standing }
+	clamp_variable = { var = EGY_tantawi_standing min = 0 max = 100 }
+	custom_effect_tooltip = EGY_change_tantawi_standing_tt
+}
+
+# Parameters:
+# - temp_standing: signed change to Anan's standing with the military council
+EGY_change_anan_standing = {
+	add_to_variable = { EGY_anan_standing = temp_standing }
+	clamp_variable = { var = EGY_anan_standing min = 0 max = 100 }
+	custom_effect_tooltip = EGY_change_anan_standing_tt
+}
+
+# Parameters:
+# - temp_standing: signed change to el-Sisi's standing with the military council
+EGY_change_sisi_standing = {
+	add_to_variable = { EGY_sisi_standing = temp_standing }
+	clamp_variable = { var = EGY_sisi_standing min = 0 max = 100 }
+	custom_effect_tooltip = EGY_change_sisi_standing_tt
+}
+
+EGY_update_heir_scores = {
+	set_variable = { EGY_tantawi_score = 0 }
+	if = {
+		limit = { EGY_tantawi_on_council = yes }
+		set_variable = { EGY_tantawi_score = { value = the_military_opinion subtract = 50 multiply = 0.4 add = EGY_tantawi_standing clamp = { min = 0 max = 150 } round = yes } }
+	}
+	set_variable = { EGY_anan_score = 0 }
+	if = {
+		limit = { EGY_anan_on_council = yes }
+		set_variable = { EGY_anan_score = { value = the_military_opinion subtract = 50 multiply = 0.2 add = { value = EGY_military_influence multiply = 0.3 } add = EGY_anan_standing clamp = { min = 0 max = 150 } round = yes } }
+	}
+	set_variable = { EGY_sisi_score = 0 }
+	if = {
+		limit = { EGY_sisi_eligible = yes }
+		set_variable = { EGY_sisi_score = { value = intelligence_community_opinion subtract = 50 multiply = 0.4 add = { value = EGY_brotherhood_influence multiply = 0.3 } add = EGY_sisi_standing clamp = { min = 0 max = 150 } round = yes } }
+	}
+	if = {
+		limit = { EGY_sisi_leads_council = yes }
+		set_temp_variable = { heir_leader = 3 }
+		set_temp_variable = { heir_top = EGY_sisi_score }
+		set_temp_variable = { heir_second = EGY_tantawi_score }
+		if = { limit = { check_variable = { EGY_anan_score > heir_second } } set_temp_variable = { heir_second = EGY_anan_score } }
+	}
+	else_if = {
+		limit = { EGY_anan_leads_council = yes }
+		set_temp_variable = { heir_leader = 2 }
+		set_temp_variable = { heir_top = EGY_anan_score }
+		set_temp_variable = { heir_second = EGY_tantawi_score }
+		if = { limit = { check_variable = { EGY_sisi_score > heir_second } } set_temp_variable = { heir_second = EGY_sisi_score } }
+	}
+	else = {
+		set_temp_variable = { heir_leader = 1 }
+		set_temp_variable = { heir_top = EGY_tantawi_score }
+		set_temp_variable = { heir_second = EGY_anan_score }
+		if = { limit = { check_variable = { EGY_sisi_score > heir_second } } set_temp_variable = { heir_second = EGY_sisi_score } }
+	}
+	set_variable = { EGY_heir_margin = heir_top }
+	subtract_from_variable = { EGY_heir_margin = heir_second }
+	if = {
+		limit = { NOT = { check_variable = { EGY_heir_leader = heir_leader } } }
+		set_variable = { EGY_council_consensus_months = 0 }
+	}
+	set_variable = { EGY_heir_leader = heir_leader }
+}
+
+EGY_name_vice_president = {
+	EGY_choose_suleiman_heir = yes
+	set_country_flag = EGY_heir_locked
+}
+
+EGY_choose_suleiman_heir = {
+	if = {
+		limit = { NOT = { has_country_flag = EGY_heir_locked } }
+		EGY_update_heir_scores = yes
+		clr_country_flag = EGY_heir_tantawi
+		clr_country_flag = EGY_heir_anan
+		clr_country_flag = EGY_heir_sisi
+		if = {
+			limit = { EGY_sisi_leads_council = yes }
+			set_country_flag = EGY_heir_sisi
+		}
+		else_if = {
+			limit = { EGY_anan_leads_council = yes }
+			set_country_flag = EGY_heir_anan
+		}
+		else = { set_country_flag = EGY_heir_tantawi }
+	}
+}
+
 EGY_set_state_project_odds = {
 	if = {
 		limit = { OR = { has_idea = corruption_level_01 has_idea = corruption_level_02 } }
