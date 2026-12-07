@@ -736,21 +736,24 @@ class Validator(BaseValidator):
                 )
                 continue
             prefix, _, base = d.rpartition(".")
-            if prefix not in ("", "ROOT", "global"):
-                continue
             global_write = f"global.{base}" in self._written_names
             local_write = (
                 base in self._written_names or f"ROOT.{base}" in self._written_names
             )
+            # A scoped write may target the GUI's country, but never a global.
+            country_write = local_write or base in unresolved
             if prefix == "global":
-                # Built-in date components need no script-side writer.
-                if global_write or base in self._global_ref_names or base == "year":
+                if global_write or base == "year":
                     continue
-            elif local_write:
-                continue
-            if base in unresolved:
-                continue
-            if local_write if prefix == "global" else global_write:
+                mismatch = country_write
+                if not mismatch and base in self._global_ref_names:
+                    # Preserve support for engine globals referenced by other script.
+                    continue
+            else:
+                if country_write:
+                    continue
+                mismatch = global_write
+            if mismatch:
                 self.add_issue(
                     Severity.WARNING,
                     "DIRTY_SCOPE_MISMATCH",
@@ -759,9 +762,6 @@ class Validator(BaseValidator):
                     file=block["file"],
                     line=block["line"],
                 )
-            elif prefix != "global" and base in self._global_ref_names:
-                # A read alone does not establish which counter is being updated.
-                continue
             else:
                 self.add_issue(
                     Severity.WARNING,
