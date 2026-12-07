@@ -1731,7 +1731,6 @@ focus_EU107_accepted = {
 EU_historical_accession_common_available = {
 	EU_can_vote_in_council = yes
 	NOT = { has_global_flag = EU_candidates_vote }
-	check_variable = { global.EU_candidates_selected_count = 0 }
 	check_variable = { global.current_active_vote_disp = 0 }
 	if = {
 		limit = { has_global_flag = delay_next_council_vote }
@@ -1778,38 +1777,64 @@ EU_historical_accession_common_available = {
 		NOT = { check_variable = { var = THIS.europeanism value = 0.6 compare = less_than_or_equals } }
 	}
 }
-EU_historical_accession_2004_available = {
-	EU_historical_accession_common_available = yes
-	focus_EU601_accepted = no
-	has_political_power > 100
+EU_historical_2004_candidates_remain = {
 	any_of_scopes = {
 		array = global.EU_historical_potential_members
 		OR = { tag = CYP tag = CZE tag = EST tag = HUN tag = LAT tag = LIT tag = MLT tag = POL tag = SLO tag = SLV }
 		EU_historical_candidate_available = yes
 	}
 }
-EU_historical_accession_2008_available = {
-	EU_historical_accession_common_available = yes
-	focus_EU602_accepted = no
-	has_political_power > 100
+EU_historical_2008_candidates_remain = {
 	OR = {
 		BUL = { EU_historical_candidate_available = yes }
 		ROM = { EU_historical_candidate_available = yes }
 	}
 }
+EU_historical_accession_2004_available = {
+	EU_historical_accession_common_available = yes
+	focus_EU601_accepted = no
+	date > 2002.1.1
+	has_political_power > 100
+	EU_historical_2004_candidates_remain = yes
+}
+EU_historical_accession_2008_available = {
+	EU_historical_accession_common_available = yes
+	focus_EU602_accepted = no
+	# An earlier wave with no candidates left cannot pass, so it does not block the next one.
+	custom_trigger_tooltip = {
+		tooltip = allow_2007_enlargement_tt
+		OR = {
+			focus_EU601_accepted = yes
+			EU_historical_2004_candidates_remain = no
+		}
+	}
+	has_political_power > 100
+	EU_historical_2008_candidates_remain = yes
+}
 EU_historical_accession_2013_available = {
 	EU_historical_accession_common_available = yes
 	focus_EU603_accepted = no
+	custom_trigger_tooltip = {
+		tooltip = allow_2013_enlargement_tt
+		OR = {
+			focus_EU602_accepted = yes
+			EU_historical_2008_candidates_remain = no
+		}
+	}
 	has_political_power > 100
 	CRO = { EU_historical_candidate_available = yes }
 }
 
-EU_historical_candidate_available = {
+EU_enlargement_pick_eligible = {
 	exists = yes
-	is_in_array = { global.EU_historical_potential_members = THIS }
 	is_in_array = { global.EU_all_potential_members = THIS }
 	NOT = { has_country_flag = EU_candidate }
 	NOT = { has_idea = EU_member }
+}
+
+EU_historical_candidate_available = {
+	EU_enlargement_pick_eligible = yes
+	is_in_array = { global.EU_historical_potential_members = THIS }
 }
 
 focus_EU601_accepted = {
