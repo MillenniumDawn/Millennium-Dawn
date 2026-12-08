@@ -31,8 +31,14 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
   allowlist in `tools/validation/change_groups.py`. It keeps Linux coverage,
   Windows tools tests, and tools quality, but omits macOS and Content tests. A
   mixed change or manual/nightly dispatch retains the existing checks.
-- `.jscpd.json` fails the quality job on one pasted block. Factor shared test setup into
-  a helper.
+- `.jscpd.json` fails the quality job on one pasted block, in tools code as well as
+  tests. Factor the shared block into a helper, and run
+  `npx jscpd@5 tools --config .jscpd.json` before pushing a `tools/` change.
+- Coverage (`fail_under` in `pyproject.toml`) is checked only on Linux, with the
+  `analysis` group installed. Without that group, numpy and scipy tests skip locally,
+  so the push hook passes while CI fails. A new module ships with tests that cover
+  it; code that only runs inside another program (`blender_pdx.py`) is in the
+  coverage `omit` list instead.
 - The `Test suite gate` check waits for validation jobs, not the baseline scan
   or comparison report. Reporting failures stay visible in Actions but do not
   fail the gate.

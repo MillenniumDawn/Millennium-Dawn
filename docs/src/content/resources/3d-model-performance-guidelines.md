@@ -51,6 +51,7 @@ Count triangles in the exported low-poly mesh, not faces in the source model. Co
 | Armor & Vehicles | 5,000           |
 | Ships            | 8,000           |
 | Aircraft         | 6,000           |
+| Infantry         | 5,000           |
 
 ## Mesh Data
 
@@ -91,6 +92,45 @@ python3 tools/validation/validate_mesh_textures.py --no-color
 - Compressing a texture is lossy. Adding mipmaps is not: the full-size image is kept as it is.
 
 Work on one model at a time and look at each result in game before you commit it. Do not run these tools over the whole model tree.
+
+## Assisted Pipeline
+
+`tools/assets/optimise_models.py` runs the steps above in batches of five models. It needs Blender.
+
+1. It cuts each model in a work folder. `gfx/` stays untouched. The cut aims at the limit, which is the budget plus 10%. When you apply a result over the budget, the tool says so.
+2. Blender renders each model before and after, from four fixed angles, with and without wireframe, plus a large side close-up.
+3. Each model gets one picture with the renders, the measurements, and the review gate result.
+4. You look at the picture and decide whether to apply the result.
+5. Applied models are copied into `gfx/`. Then the integrity check and the audit run. A result that changed since it was rendered, or that fails the review gate, is not applied.
+
+The measurements are:
+
+- **Silhouette overlap** per view. Below 0.9 usually means a part is lost or has moved.
+- **Image similarity (SSIM)**.
+- **Surface distance** in both directions.
+- **Bounding box drift**.
+- **Topology checks**, as in Blender's 3D-Print Toolbox: holes, non-manifold or flipped edges, and duplicate, degenerate, or loose geometry.
+- **UV checks**: UVs out of bounds, and texture stretch.
+
+A review gate blocks a result that:
+
+- is more than 10% over budget,
+- has more open edges than the original,
+- stretches the texture more than half again as much as the original, which paints gaps or zigzags onto closed faces,
+- has a different outline up close: the four views are rendered at 1024 pixels and compared cell by cell, and spots that differ get red boxes, or
+- has parts cutting through each other. This uses a Blender BVH overlap test.
+  - A cut mesh may not cut through itself more than its original, since most originals are built from overlapping pieces.
+  - A mesh rebuilt from scratch must be one clean shell: at most 2% of its surface may cut through other faces.
+
+The scripts are `tools/assets/optimise_models.py`, `blender_pdx.py`, `mesh_pack.py`, and `mesh_review.py`.
+
+### When You Touch a Model
+
+Do all of these in the same change, so the model is not opened twice. It does not matter whether a person, an AI remodel, or the scripted cut makes the new mesh. It is done when it meets the budget and passes the review gate.
+
+- **Textures:** cap them at 512 px for weapons and attachments and 1024 px for everything else. Run `python3 tools/assets/dds_standardize.py --fix --max-size 512 <textures>` (or `1024`), then add `--write`.
+- **Variants:** a family of variants shares one mesh. Point each variant entity's `pdxmesh` at it and delete the old meshes. Small cosmetic parts, such as a suppressor, may be dropped.
+- **Flat maps:** point flat normal and specular maps at the shared files from `gfx/models/README.md` (`basic_normal.dds` and `basic_specular.dds` for units). Delete the old copy when nothing else uses it.
 
 The numbers these tools use live in `tools/assets/model_standards.py`. Change that file and this page together.
 
