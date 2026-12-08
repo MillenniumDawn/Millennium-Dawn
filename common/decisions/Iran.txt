@@ -2434,13 +2434,11 @@ PER_resitance_axis = {
 						startup_politics = yes
 					}
 					1082 = { transfer_state_to = QIM }
-					OMA = {
+					QIM = {
 						declare_war_on = {
-							target = QIM
+							target = OMA
 							type = civil_war
 						}
-					}
-					QIM = {
 						create_country_leader = {
 							name = "Saeed bin Khalfan Al-Muqbali"
 							picture = "middleeast_009.dds"
@@ -2589,6 +2587,46 @@ PER_domestic_politics = {
 		timeout_effect = {
 			log = "[GetDateText]: [Root.GetName]: Decision PER_kurdish_promise_economy"
 			add_stability = -0.10
+		}
+	}
+
+	PER_azadegan_take_tehran = {
+		activation = { always = no }
+
+		available = {
+			controls_state = 405
+		}
+
+		cancel_trigger = {
+			has_civil_war = no
+		}
+
+		days_mission_timeout = 300
+		is_good = no
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision PER_azadegan_take_tehran"
+			custom_effect_tooltip = PER_azadegan_take_tehran_complete_tt
+			hidden_effect = {
+				remove_ideas = PER_azadegan_last_stand
+				news_event = { id = iranian_flavor.68 hours = 6 }
+				every_enemy_country = {
+					limit = { original_tag = PER }
+					every_unit_leader = {
+						limit = { has_trait = PER_unit_leader_trait_artesh }
+						set_nationality = ROOT
+					}
+					ROOT = { annex_country = { target = PREV transfer_troops = yes } }
+				}
+			}
+		}
+
+		timeout_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision PER_azadegan_take_tehran"
+			add_stability = -0.10
+			add_war_support = -0.10
+			newline = yes
+			custom_effect_tooltip = PER_azadegan_take_tehran_timeout_tt
 		}
 	}
 
@@ -13422,6 +13460,41 @@ PER_us_war = {
 					}
 				}
 			}
+		}
+	}
+}
+
+PER_cultural_faith_category = {
+	PER_embrace_mazdayasna_as_heritage = {
+		icon = GFX_decision_fire
+		days_re_enable = 30
+
+		visible = {
+			check_variable = { PER_mazdayasna_acceptance < 1 }
+		}
+
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = PER_azadegan_popularity_above_15_tt
+				check_variable = { party_pop_array^23 > 0.15 }
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision PER_embrace_mazdayasna_as_heritage"
+			set_temp_variable = { party_index = 23 }
+			set_temp_variable = { party_popularity_increase = -0.04 }
+			set_temp_variable = { temp_outlook_increase = -0.04 }
+			change_relative_party_popularity = yes
+			newline = yes
+			custom_effect_tooltip = PER_mazdayasna_acceptance_increase_tt
+			add_to_variable = { PER_mazdayasna_acceptance = 0.10 }
+			clamp_variable = { var = PER_mazdayasna_acceptance min = 0 max = 1 }
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 0 check_variable = { party_pop_array^23 < 0.30 } }
 		}
 	}
 }

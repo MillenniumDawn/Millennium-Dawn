@@ -77,8 +77,22 @@ country_event = {
 		text = EUvote.5.d_president
 	}
 	desc = {
-		trigger = { NOT = { has_idea = EU_commission_office_idea } }
+		trigger = {
+			NOT = { has_idea = EU_commission_office_idea }
+			has_idea = EUU_voting_rights_suspended
+		}
+		text = EUvote.5.d_suspended
+	}
+	desc = {
+		trigger = {
+			NOT = { has_idea = EU_commission_office_idea }
+			EU_can_vote_in_council = yes
+		}
 		text = EUvote.5.d
+	}
+	desc = {
+		trigger = { NOT = { has_idea = EU_member } NOT = { has_idea = EU_commission_office_idea } NOT = { has_idea = EUU_voting_rights_suspended } }
+		text = EUvote.5.d_nonmember
 	}
 	picture = GFX_european_council
 	is_triggered_only = yes
@@ -86,18 +100,26 @@ country_event = {
 	option = {
 		name = EUvote.5.a
 		trigger = {
-			NOT = { has_idea = EU_commission_office_idea }
+			check_variable = { global.current_active_vote_disp = 111 }
 			EU_can_vote_in_council = yes
 			NOT = { is_in_array = { array = global.EU_active_vote_rejecters value = THIS } }
 		}
 		log = "[GetDateText]: [ROOT.GetName]: event EUvote.5.a"
 		custom_effect_tooltip = EUvote_5_reject_tt
-		hidden_effect = { EU_cast_council_reject_vote = yes }
+		hidden_effect = {
+			if = {
+				limit = { check_variable = { global.current_active_vote_disp = 111 } EU_can_vote_in_council = yes }
+				EU_cast_council_reject_vote = yes
+			}
+		}
 	}
 
 	option = {
 		name = EUvote.5.b
-		trigger = { NOT = { has_idea = EU_commission_office_idea } }
+		trigger = {
+			NOT = { has_idea = EU_commission_office_idea }
+			EU_can_vote_in_council = yes
+		}
 		log = "[GetDateText]: [ROOT.GetName]: event EUvote.5.b"
 		custom_effect_tooltip = EUvote_5_abstain_tt
 	}
@@ -107,6 +129,19 @@ country_event = {
 		trigger = { has_idea = EU_commission_office_idea }
 		log = "[GetDateText]: [ROOT.GetName]: event EUvote.5.c"
 		custom_effect_tooltip = EUvote_5_president_tt
+	}
+
+	option = {
+		name = EUvote.5.suspended
+		trigger = {
+			NOT = { has_idea = EU_commission_office_idea }
+			has_idea = EUU_voting_rights_suspended
+		}
+	}
+
+	option = {
+		name = EUvote.5.nonmember
+		trigger = { NOT = { has_idea = EU_member } NOT = { has_idea = EU_commission_office_idea } NOT = { has_idea = EUU_voting_rights_suspended } }
 	}
 }
 
@@ -122,6 +157,14 @@ country_event = {
 		log = "[GetDateText]: [ROOT.GetName]: event EUvote.6.a"
 		custom_effect_tooltip = EUvote_6_tt
 	}
+}
+
+country_event = {
+	id = EUvote.7
+	hidden = yes
+	is_triggered_only = yes
+
+	immediate = { focus_EU111_QMV_result = yes }
 }
 
 # Budget Draft in 7 days
@@ -492,6 +535,7 @@ country_event = {
 			array = global.EU_member
 			tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
 			add_ideas = Migrant_Crisis_Europe
+			unlock_decision_category_tooltip = EU_migrant_crisis_category
 		}
 	}
 }
@@ -614,5 +658,32 @@ news_event = {
 	is_triggered_only = yes
 	option = {
 		name = EU_POTEF_news.6.a
+	}
+}
+
+country_event = {
+	id = EUvote.51
+	hidden = yes
+	is_triggered_only = yes
+	immediate = {
+		if = { limit = { EU_voting_ai_stream_eligible = yes } EU_ai_council_law_proposal_pulse = yes }
+	}
+}
+
+country_event = {
+	id = EUvote.52
+	hidden = yes
+	is_triggered_only = yes
+	immediate = {
+		if = { limit = { EU_voting_ai_stream_eligible = yes } EU_ai_parliament_law_proposal_pulse = yes }
+	}
+}
+
+country_event = {
+	id = EUvote.53
+	hidden = yes
+	is_triggered_only = yes
+	immediate = {
+		if = { limit = { EU_european_union_panel_ai_eligible = yes } EU_ai_main_gui_pulse = yes }
 	}
 }
