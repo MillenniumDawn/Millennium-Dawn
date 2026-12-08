@@ -44,10 +44,15 @@ ruff check tools
 black --check tools
 pylint tools -j 0 --reports=no --score=no
 mypy
+npx jscpd@5 tools --config .jscpd.json   # CI: bun run jscpd
 ```
 
 `-n auto` and `-j 0` use every core. `coverage report` owns the coverage
-threshold, so the pytest run only collects.
+threshold, so the pytest run only collects. CI measures coverage on Linux only,
+with the `analysis` group installed. Tests that `importorskip` numpy or scipy
+(the mesh and model tools in `tools/assets/`) skip without it, so a local run
+hides their coverage. Install `--group analysis` before running the commands
+above on a change to those modules.
 
 Black is the canonical formatter. Mypy checks the typed report and validator-core
 surfaces declared in `pyproject.toml`; the remaining scripts are migrated in
