@@ -9,8 +9,9 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
 
 ## Hard gate
 
-- `python -m pytest` must stay green. CI runs it on every PR touching `tools/`, on
-  Linux, macOS, and Windows. Run it locally before merging any `tools/` change.
+- `python -m pytest` must stay green. CI runs it on every PR touching `tools/` on
+  Linux and Windows, and on macOS except for the narrow offline-report lane below.
+  Run it locally before merging any `tools/` change.
 - A validator change and its regression tests are one change. Update a `*_test.py` to
   the new correct behavior in the same commit. If the test holds the correct invariant,
   fix the validator. Never delete or weaken a test to pass. Removing a test is a
@@ -23,10 +24,21 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
 - Worker pools in tests start with `spawn` on every OS. A pool worker sees what it
   imports and what it is passed, not state a test patched in the parent.
 - Tests that read live game files live in `tools/tests/content/`. The `Content tests`
-  job runs them once, on tools or game content changes. The tools test jobs skip
-  that directory and check out only the few game files named in the workflow.
-- `.jscpd.json` fails the quality job on one pasted block. Factor shared test setup into
-  a helper.
+  job runs them once on tools or game content changes, except for the offline-report
+  lane. The tools test jobs skip that directory and check out only the few game files
+  named in the workflow.
+- The offline-report lane applies only when every changed path is in the explicit
+  allowlist in `tools/validation/change_groups.py`. It keeps Linux coverage,
+  Windows tools tests, and tools quality, but omits macOS and Content tests. A
+  mixed change or manual/nightly dispatch retains the existing checks.
+- `.jscpd.json` fails the quality job on one pasted block, in tools code as well as
+  tests. Factor the shared block into a helper, and run
+  `npx jscpd@5 tools --config .jscpd.json` before pushing a `tools/` change.
+- Coverage (`fail_under` in `pyproject.toml`) is checked only on Linux, with the
+  `analysis` group installed. Without that group, numpy and scipy tests skip locally,
+  so the push hook passes while CI fails. A new module ships with tests that cover
+  it; code that only runs inside another program (`blender_pdx.py`) is in the
+  coverage `omit` list instead.
 - The `Test suite gate` check waits for validation jobs, not the baseline scan
   or comparison report. Reporting failures stay visible in Actions but do not
   fail the gate.

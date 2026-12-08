@@ -532,6 +532,11 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   commitments, and chains follow "Who pays" under `validate_events.py`; a treasury
   check scoped to a foreign payer is matched only to costs in that payer's scope.
   Known gap: an event chain charge never raises `missing-bankruptcy-guard`.
+- `split-treasury-charges` (WARNING): one reward shows two or more owner treasury
+  lines. It counts `modify_treasury_effect` and building effects that read
+  `skip_payment`. Branches, previews, and hidden blocks render apart, so charges there
+  are not counted. Known gap: an expenditure preset beside a building effect is not
+  counted.
 
 ## validate_ai_path_rules.py
 
@@ -1139,6 +1144,9 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   rule, so `tools/linting/fix_styling.py --fix-indent <files>` or a standardizer run
   clears it. The scan strips comments, so comment-only lines are not checked. Four
   leading spaces stay the `indent-brackets` ERROR.
+- `idea-newline-gap` (WARNING): `newline = yes` right after `add_ideas`,
+  `add_timed_idea`, or a `swap_ideas` block. Known gap: a law or budget effect that
+  swaps ideas (`increase_healthcare_privatization`) is not recognized.
 
 ## validate_dynamic_tokens.py
 
@@ -1169,6 +1177,7 @@ backlogs live in GitHub issues, not here. Pipeline rules:
     inside called scripted triggers.
   - `unlocalised-negated-trigger-tooltip`: a tooltip under an odd number of `NOT` blocks
     looks up `not_tooltip`, or `KEY_NOT` when none is set. `= no` counts as a negation.
+    Also covers `DIPLOMACY_*_ENABLE_TRIGGER` bodies, which the diplomacy tooltip renders.
   - `untooltipped-available-scripted-trigger`: a bare call to a scripted trigger whose
     body checks `has_global_flag`, or a `check_variable` with no inline `tooltip`,
     outside a wrapper renders nothing. Fix the trigger definition.

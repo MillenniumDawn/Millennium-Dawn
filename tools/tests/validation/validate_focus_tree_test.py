@@ -1820,6 +1820,76 @@ _MONEY_COST_CASES = {
         frozenset(),
         (0.0, True, True),
     ),
+    "GDP-capped debt reduction": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "multiply = 0.05 min = { value = gdp_total multiply = 0.01 } multiply = -1 } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, False, False),
+    ),
+    "nonnegative floor before debt reduction": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "max = debt multiply = -0.5 } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, False, False),
+    ),
+    "cap after debt reduction": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "multiply = -1 min = gdp_total } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, False, False),
+    ),
+    "positive floor after debt reduction": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "multiply = -1 max = gdp_total } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, True, True),
+    ),
+    "unknown debt cap": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "min = { value = unknown } multiply = -1 } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, True, True),
+    ),
+    "negative debt cap": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "min = { value = gdp_total multiply = -1 } multiply = -1 } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, True, True),
+    ),
+    "positive capped debt": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "min = debt multiply = 1 } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, True, True),
+    ),
+    "double negative debt": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "multiply = -1 multiply = -1 } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, True, True),
+    ),
+    "unsupported trailing operation": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "multiply = -1 add = debt } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, True, True),
+    ),
+    "unbounded intermediate debt cap": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "min = { value = gdp_total multiply = 100000000 } multiply = -1 } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, True, True),
+    ),
     "proportional debt cut": (
         "set_temp_variable = { debt_change = { value = debt multiply = -0.2 } }\n"
         "modify_debt_effect = yes",
@@ -2086,6 +2156,12 @@ _IDEAS = (
     "\tTAG_callback = { on_add = { subtract_from_variable = { var = treasury value = cost } } }\n"
     "} }\n"
 )
+_SPLIT_CHARGES = (
+    "split-treasury-charges",
+    "1 focus(es) showing more than one treasury line in one reward (set"
+    " skip_payment = 1 before the building effects and charge the sum once):"
+    " TAG_focus_a (line 3)",
+)
 _UNNEEDED_TREASURY_CHECK = (
     "unneeded-treasury-guard",
     "1 focus(es) whose ai_will_do lowers the weight on bankruptcy or a high"
@@ -2274,6 +2350,36 @@ _GUARD_REPORT_CASES = {
         "",
         "search_filters = { FOCUS_FILTER_ECONOMY }",
         _spend(-7),
+        BANKRUPTCY_GUARD,
+        [],
+    ),
+    "two charging building effects": (
+        _BUILD_EFFECT,
+        "",
+        "build_effect = yes\n\t\t\tbuild_effect = yes",
+        BANKRUPTCY_GUARD,
+        [_SPLIT_CHARGES],
+    ),
+    "building effect beside a literal charge": (
+        _BUILD_EFFECT,
+        "",
+        f"build_effect = yes\n\t\t\t{_spend(-4)}",
+        BANKRUPTCY_GUARD,
+        [_SPLIT_CHARGES],
+    ),
+    "skip_payment, then one summed charge": (
+        _BUILD_EFFECT,
+        "",
+        f"{_SKIP}\n\t\t\tbuild_effect = yes\n\t\t\tbuild_effect = yes\n\t\t\t"
+        + _spend(-10),
+        BANKRUPTCY_GUARD,
+        [],
+    ),
+    "charges in exclusive branches": (
+        _BUILD_EFFECT,
+        "",
+        "if = { limit = { always = yes } build_effect = yes }\n\t\t\t"
+        "else = { build_effect = yes }",
         BANKRUPTCY_GUARD,
         [],
     ),

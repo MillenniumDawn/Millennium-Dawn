@@ -98,6 +98,7 @@ jobs:
       style_files: ${{ steps.groups.outputs.style_files }}
       style_config: ${{ steps.groups.outputs.style_config }}
       tools: ${{ steps.groups.outputs.tools }}
+      offline-report-only: ${{ steps.groups.outputs.offline-report-only }}
       file-paths: ${{ steps.groups.outputs.file-paths }}
       full_suite: ${{ steps.groups.outputs.full_suite }}
       head-sha: ${{ steps.resolve-ref.outputs.head-sha }}
@@ -456,6 +457,7 @@ jobs:
           RUN_ID: ${{ github.run_id }}
         run: |
           mkdir -p .validation_cache
+          git ls-files -z --cached -- gfx/ > .gfx-paths
           {
             echo "pr=$PR_NUMBER"
             echo "head_sha=$HEAD_SHA"
@@ -469,7 +471,7 @@ jobs:
           # Word splitting on WORKSPACE_PATHS also expands *.mod.
           # shellcheck disable=SC2086
           tar --zstd -cf "$RUNNER_TEMP/prepared-workspace.tar.zst" \
-            $WORKSPACE_PATHS .workspace-manifest .validation_cache
+            $WORKSPACE_PATHS .workspace-manifest .gfx-paths .validation_cache
 
       - name: Upload prepared workspace
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -486,20 +488,15 @@ jobs:
     if: >-
       needs.detect-changes.outputs.full_suite == 'true' ||
       needs.detect-changes.outputs.tools == 'true'
-    runs-on: ${{ matrix.runner }}
+    runs-on: >-
+      ${{ matrix.os == 'Linux' && 'ubuntu-latest' ||
+          matrix.os == 'Windows' && 'windows-latest' || 'macos-latest' }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: Linux
-            runner: ubuntu-latest
-            coverage: true
-          - os: macOS
-            runner: macos-latest
-            coverage: false
-          - os: Windows
-            runner: windows-latest
-            coverage: false
+        os: >-
+          ${{ fromJSON(needs.detect-changes.outputs.offline-report-only == 'true' &&
+          '["Linux","Windows"]' || '["Linux","macOS","Windows"]') }}
     steps:
       - name: Checkout tools test tree
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -544,7 +541,7 @@ jobs:
         id: dependencies
         uses: ./.github/actions/setup-md-python
         with:
-          analysis: ${{ matrix.coverage }}
+          analysis: ${{ matrix.os == 'Linux' }}
           group: test
 
       - name: Verify pytest collection configuration
@@ -557,7 +554,7 @@ jobs:
       - name: Run unit tests with coverage
         id: unit
         if: >-
-          always() && !cancelled() && matrix.coverage == true &&
+          always() && !cancelled() && matrix.os == 'Linux' &&
           steps.dependencies.outcome == 'success'
         # coverage report below owns the threshold, so pytest-cov only collects.
         run: >-
@@ -568,14 +565,14 @@ jobs:
       - name: Report coverage
         id: coverage-report
         if: >-
-          always() && !cancelled() && matrix.coverage == true &&
+          always() && !cancelled() && matrix.os == 'Linux' &&
           steps.dependencies.outcome == 'success'
         run: python -m coverage report
 
       - name: Run cross-platform unit tests
         id: cross-platform
         if: >-
-          always() && !cancelled() && matrix.coverage == false &&
+          always() && !cancelled() && matrix.os != 'Linux' &&
           steps.dependencies.outcome == 'success'
         run: >-
           python -m pytest tools/tests --ignore=tools/tests/content
@@ -633,7 +630,8 @@ jobs:
     if: >-
       needs.detect-changes.outputs.full_suite == 'true' ||
       needs.detect-changes.outputs.content == 'true' ||
-      needs.detect-changes.outputs.tools == 'true'
+      (needs.detect-changes.outputs.tools == 'true' &&
+      needs.detect-changes.outputs.offline-report-only != 'true')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout content test tree
