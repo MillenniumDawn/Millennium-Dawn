@@ -54,6 +54,9 @@ HIDDEN = {
     "sprite_index",
     "standardize_api",
     "validator_batches",
+    "blender_pdx",
+    "mesh_pack",
+    "mesh_review",
 }
 
 
