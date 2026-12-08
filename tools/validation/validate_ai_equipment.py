@@ -9,6 +9,7 @@ import os
 import re
 import sys
 from collections import Counter
+from pathlib import Path
 from typing import Any, Dict, List, Optional, Set
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
@@ -388,11 +389,17 @@ class Validator(BaseValidator):
 
         staged_equip = None
         if self.staged_only and self.staged_files:
-            staged_equip = {
-                os.path.basename(f) for f in self.staged_files if "ai_equipment" in f
-            }
-            if not staged_equip:
-                return
+            root = Path(self.mod_path).resolve()
+            staged = {Path(path).resolve() for path in self.staged_files}
+            definitions = root / "common/units/equipment"
+            if not any(path.is_relative_to(definitions) for path in staged):
+                staged_equip = {
+                    path.name
+                    for path in staged
+                    if path.parent == root / "common/ai_equipment"
+                }
+                if not staged_equip:
+                    return
 
         self._log_section("Checking AI variant modules against hull slot rules...")
 
@@ -519,7 +526,7 @@ class Validator(BaseValidator):
             filename = os.path.basename(filepath)
             templates = parse_equipment_file(filepath)
 
-            if filename.startswith("generic"):
+            if filename.startswith(("generic", "zzz_generic_")):
                 generic_templates.extend(templates)
             else:
                 custom_templates.extend(templates)

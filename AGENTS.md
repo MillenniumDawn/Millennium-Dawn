@@ -14,13 +14,14 @@ Millennium Dawn is a Hearts of Iron IV mod (2000-present). Game data lives in
 - Write HOI4 script only. Scripted effects and triggers take no parameters, so
   `my_effect = { x = y }` with `$x$` inside is invalid, as are other EU4 and CK3 forms.
   See "HOI4 Syntax Only" in `scripting-edge-cases.md`.
-- Every PR that changes game files adds exactly one BLUF `Changelog.txt` line under the
-  current version, in an existing category. Skills may define their own exception.
+- Every PR that changes game files adds BLUF `Changelog.txt` lines under the current
+  version, in an existing category: one short line per distinct change, not one run-on
+  sentence. Skills may define their own exception.
 - Do not add attribution trailers or tool-generated footers, or sign commits.
 - Keep the session working directory fixed. Use absolute paths or per-command flags.
-- Ignore save-game compatibility unless the request explicitly asks for it. Do not add
-  or maintain migration or compatibility steps, and do not weigh save breakage when
-  choosing a fix. Development builds may invalidate saves.
+- Save-game compatibility is not required unless the task explicitly asks for it.
+  Do not add migrations or compatibility shims, require old-save tests, or block a
+  PR on old-save behavior by default. Use a fresh campaign for gameplay checks.
 
 ## Branch naming
 
@@ -100,6 +101,7 @@ are under `.claude/docs/`.
 - Ideas: `idea-reference.md`. MIOs: `mio-reference.md`.
 - AI strategies, templates, equipment: `ai-strategy-reference.md` and
   `ai-equipment-reference.md`.
+- Land orders of battle: `oob-design-reference.md` and `oob-variants-reference.md`.
 - English strings: `localisation-rules.md`; party keys also need `party-loc-reference.md`.
 - GUI: `scripted-gui-rules.md` and `scripted-gui-patterns.md`.
 - Map modes and their colorblind palettes: `map-mode-reference.md`.

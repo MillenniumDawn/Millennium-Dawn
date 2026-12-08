@@ -20,11 +20,13 @@ from shared_utils import (
     blank_quoted_strings,
     find_matching_brace,
     iter_direct_child_blocks,
+    iter_statement_ops,
     iter_statements,
     list_files,
     normalize_path_separators,
     validation_config,
 )
+from sprite_index import is_wip_texture
 from validator_common import (
     HOI4_BUILTIN_BLOCKS,
     BaseValidator,
@@ -282,18 +284,9 @@ def _weekly_modifier_issues(
     return findings
 
 
-# Stand-in textures: the sprite loads, but the idea still shows no real art.
-_PLACEHOLDER_TEXTURES = frozenset({"wip_idea.dds"})
-
-
-def _is_placeholder_texture(texture: str) -> bool:
-    base = texture.replace("\\", "/").rsplit("/", 1)[-1]
-    return base.lower() in _PLACEHOLDER_TEXTURES
-
-
 @dataclass
 class SpriteSet:
-    """Sprite names that render real art, and those stuck on placeholder art."""
+    """Sprite names that render real art, and those on WIP art pending an icon."""
 
     defined: frozenset
     placeholders: frozenset
@@ -316,7 +309,7 @@ def _sprite_verdict(sprite: str, sprites: SpriteSet) -> Optional[str]:
     rename rather than new art.
     """
     if sprite in sprites.placeholders:
-        return "placeholder art"
+        return "WIP icon, pending art"
     if sprite in sprites.defined:
         return None
     canonical = case_mismatch(sprite, sprites.by_lower)
@@ -506,11 +499,24 @@ def _parse_ideas_from_text(
                 current_idea_line = text.count("\n", 0, cat_offset + idea.start()) + 1
                 body_offset = cat_offset + idea_open + 1
                 idea_text = text[body_offset : cat_offset + idea_close]
-                fields = {
-                    key: value
-                    for key, value, _block in iter_statements(idea_text)
-                    if key in ("name", "picture") and value is not None
-                }
+                fields: Dict[str, str] = {}
+                duplicates: Set[str] = set()
+                for key, op, value, _block in iter_statement_ops(idea_text):
+                    if op != "=" or key not in ("name", "picture") or value is None:
+                        continue
+                    if key in fields:
+                        duplicates.add(key)
+                    fields[key] = value
+                for key in sorted(duplicates):
+                    issues.append(
+                        IdeaIssue(
+                            current_idea,
+                            cat,
+                            current_idea_line,
+                            "duplicate-singleton-metadata",
+                            key,
+                        )
+                    )
                 defined[current_idea] = (cat, fields.get("name"), fields.get("picture"))
                 quality_text = cat_body[idea_open + 1 : idea_close]
 
@@ -1008,6 +1014,13 @@ class Validator(BaseValidator):
                         " use cancel if the idea should remove itself)",
                         Severity.ERROR,
                     )
+                elif issue.issue_type == "duplicate-singleton-metadata":
+                    _add(
+                        filepath,
+                        issue.line,
+                        f"'{issue.idea_name}' repeats the direct '{issue.detail}' field"
+                        " (keep one assignment after checking the intended value)",
+                    )
                 elif issue.issue_type == "cancel-always-no":
                     _add(
                         filepath,
@@ -1203,8 +1216,8 @@ class Validator(BaseValidator):
         so ideas that point at vanilla pictures (e.g.
         `picture = generic_military_reform`) don't false-positive in CI.
 
-        Sprites whose texture is a work-in-progress placeholder are tracked
-        separately: they parse and load, but the idea still shows no real art.
+        Sprites drawn from WIP stand-in art are tracked separately: they parse
+        and load, but the idea still shows no real icon.
         """
         from validate_gfx_references import (
             _load_vanilla_sprite_manifest,
@@ -1220,13 +1233,13 @@ class Validator(BaseValidator):
         placeholders: Set[str] = set()
         for batch in results:
             for name, _file, texture, _line in batch:
-                if _is_placeholder_texture(texture):
+                if is_wip_texture(texture):
                     placeholders.add(name)
                 else:
                     defined.add(name)
         self.log(
             f"  Found {len(defined)} GFX sprites across {len(gfx_files)} mod .gfx "
-            f"files ({len(placeholders)} on placeholder art)"
+            f"files ({len(placeholders)} on WIP art)"
         )
 
         vanilla_gfx = _vanilla_gfx_files()
@@ -1250,7 +1263,7 @@ class Validator(BaseValidator):
                     "  No vanilla HOI4 install or vanilla_sprites.txt manifest "
                     "detected — ideas using vanilla pictures may be reported"
                 )
-        # A mod sprite on placeholder art still shadows the vanilla name it
+        # A mod sprite on WIP art still shadows the vanilla name it
         # duplicates, so it stays a finding even when vanilla defines it.
         return SpriteSet.build(defined - placeholders, placeholders)
 
@@ -1266,8 +1279,8 @@ class Validator(BaseValidator):
           * `picture` omitted      -> `GFX_idea_<idea_name>`, which the engine
             auto-registers when a sprite of that name exists.
         Either way, if the resolved sprite isn't defined (mod or vanilla), only
-        exists under a different case, or points at placeholder art, the idea
-        renders no real icon.
+        exists under a different case, or points at WIP art pending an icon, the
+        idea renders no real icon.
 
         Hidden categories (`hidden = yes`, e.g. hidden_ideas) never display an
         icon, and character idea_tokens use the character portrait, so both are
@@ -1281,7 +1294,7 @@ class Validator(BaseValidator):
             self._report(
                 [],
                 "✓ All idea picture sprites resolve to real art",
-                "Ideas with missing icons (undefined, case-mismatched or placeholder art):",
+                "Ideas with missing icons (undefined, case-mismatched or WIP art pending an icon):",
                 severity=Severity.WARNING,
                 category="missing-idea-icon",
             )
@@ -1326,7 +1339,7 @@ class Validator(BaseValidator):
         self._report(
             results,
             "✓ All idea picture sprites resolve to real art",
-            "Ideas with missing icons (undefined, case-mismatched or placeholder art):",
+            "Ideas with missing icons (undefined, case-mismatched or WIP art pending an icon):",
             severity=Severity.WARNING,
             category="missing-idea-icon",
         )

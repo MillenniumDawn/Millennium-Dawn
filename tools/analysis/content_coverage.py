@@ -11,6 +11,7 @@ in the mod scan (a gap in this scan, not necessarily in the mod).
     python tools/analysis/content_coverage.py --tag BRA --log game.log --json
     python tools/analysis/content_coverage.py --tag BRA --log game.log \\
         --namespace brazil --namespace brazil_news
+    Add --require-all-inputs to reject a partial content tree.
 
 What a tag owns:
 
@@ -25,9 +26,10 @@ What a tag owns:
                namespace also holds events it sends abroad, so a few other tags are
                expected. `--namespace` (repeatable) replaces that rule.
 
-The log names countries by display name, not tag, so log lines are matched by id
+Only focus logs carry the tag; the rest name countries, so lines are matched by id
 and not by who fired them. Counts are log lines, not completions: an effect that
 logs twice counts twice, and every country that receives a claimed event counts.
+Decision removal logs do not count as decisions fired.
 
 What this misses:
 
@@ -60,7 +62,7 @@ PAYLOAD_RE = re.compile(r"\d{1,2}:\d{2}, \d{1,2} [A-Za-z]+, \d{4}: (.+?)\s*$")
 CONTENT_DIRS = ("common/national_focus", "common/decisions", "events")
 FOCUS_BLOCKS = {"focus", "shared_focus", "joint_focus"}
 KINDS = ("focuses", "decisions", "events")
-KIND_OF = {"Focus": "focuses", "Decision": "decisions"}
+KIND_OF = {"focus": "focuses", "decision": "decisions"}
 
 _NOISE_RE = re.compile(r'"[^"\n]*"|#[^\n]*')
 _BRACE_RE = re.compile(r"[{}]")
@@ -201,7 +203,8 @@ def message_pattern(tag: str, namespaces: list[str]) -> re.Pattern[str]:
     """
     names = "|".join(map(re.escape, namespaces)) or "(?!)"
     return re.compile(
-        rf"(?P<kind>Focus|Decision) (?P<id>{re.escape(tag)}_\w+)"
+        rf"(?P<kind>(?ai:Focus|(?P<decision>Decision))) "
+        rf"(?(decision)(?:(?ai:complete) )?)(?P<id>{re.escape(tag)}_\w+)"
         rf"|(?P<event>(?:{names})\.\d+)(?:\.(?P<option>\w+))?(?=\s|$)"
     )
 
@@ -222,7 +225,7 @@ def scan_log(path: Path, tag: str, namespaces: list[str]) -> dict[str, dict[str,
                 match = pattern.match(payload.group(1).partition(": ")[2])
                 if not match:
                     continue
-                kind = "events" if match["event"] else KIND_OF[match["kind"]]
+                kind = "events" if match["event"] else KIND_OF[match["kind"].lower()]
                 year, month, day = dates[-1]
                 date = f"{year}-{int(month):02d}-{int(day):02d}"
                 hit = hits[kind].setdefault(
@@ -285,7 +288,11 @@ def format_text(report: dict) -> str:
     for kind in KINDS:
         data = report[kind]
         percent = "n/a" if data["percent"] is None else f"{data['percent']:.1f}%"
-        lines.append(f"  {kind:<10} {data['fired']}/{data['defined']}  {percent}")
+        status = data.get("input_status", "scanned")
+        if status == "missing":
+            lines.append(f"  {kind:<10} missing input (not scanned)")
+        else:
+            lines.append(f"  {kind:<10} {data['fired']}/{data['defined']}  {percent}")
     lines.append(f"  event namespaces: {', '.join(report['namespaces']) or '(none)'}")
     for kind in KINDS:
         data = report[kind]
@@ -319,10 +326,23 @@ def main(argv: list[str] | None = None) -> None:
         help="event namespace to count; repeatable, replaces the original_tag rule",
     )
     parser.add_argument("--json", action="store_true", help="emit JSON, not text")
+    parser.add_argument(
+        "--require-all-inputs",
+        action="store_true",
+        help="fail unless every content directory exists",
+    )
     args = parser.parse_args(argv)
     tag = args.tag.upper()
 
-    if not any((args.root / name).is_dir() for name in CONTENT_DIRS):
+    scanned = {
+        kind: (args.root / path).is_dir() for kind, path in zip(KINDS, CONTENT_DIRS)
+    }
+    missing = [path for kind, path in zip(KINDS, CONTENT_DIRS) if not scanned[kind]]
+    if args.require_all_inputs and missing:
+        sys.exit(
+            f"error: missing content directories under {args.root}: {', '.join(missing)}"
+        )
+    if not any(scanned.values()):
         sys.exit(f"error: no {', '.join(CONTENT_DIRS)} under {args.root}")
     try:
         defined, namespaces = scan_static(args.root, tag, args.namespace)
@@ -335,6 +355,8 @@ def main(argv: list[str] | None = None) -> None:
         sys.exit(f"error: input is not valid UTF-8: {error}")
 
     report = build_report(tag, args.log, defined, namespaces, hits)
+    for kind in KINDS:
+        report[kind]["input_status"] = "scanned" if scanned[kind] else "missing"
     print(json.dumps(report, indent=2) if args.json else format_text(report))
 
 

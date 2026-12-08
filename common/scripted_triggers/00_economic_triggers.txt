@@ -9,6 +9,7 @@ is_reserve_currency_issuer = {
 		has_country_flag = is_cny_issuer
 		has_country_flag = is_nlg_issuer
 		has_country_flag = is_brl_issuer
+		has_country_flag = is_dem_issuer
 	}
 }
 
@@ -30,6 +31,7 @@ uses_own_reserve_currency = {
 		AND = { has_country_flag = is_chf_issuer has_idea = swiss_frank }
 		AND = { has_country_flag = is_nlg_issuer has_idea = gulden }
 		AND = { has_country_flag = is_brl_issuer has_idea = brazilian_real }
+		AND = { has_country_flag = is_dem_issuer has_idea = deutsche_mark }
 	}
 }
 
@@ -380,6 +382,44 @@ ai_is_fiscally_stressed = {
 		AND = {
 			check_variable = { debt_ratio > 0.5 }
 			check_variable = { interest_rate > 8 }
+		}
+	}
+}
+
+ai_should_delay_civilian_factory_focus = {
+	ai_is_fiscally_stressed = yes
+	check_expr = {
+		value = gdp_total
+		multiply = 0.15
+		clamp = { min = 0.5 max = 7.5 }
+		greater_than = treasury
+	}
+}
+
+generic_arms_expansion_exceeds_treasury = {
+	OR = {
+		check_variable = { treasury < 7.5 }
+		AND = {
+			num_of_factories > 20
+			check_variable = { treasury < 15 }
+		}
+		AND = {
+			num_of_factories > 44
+			check_variable = { treasury < 22.5 }
+		}
+	}
+}
+
+ai_should_delay_generic_arms_expansion = {
+	OR = {
+		AND = {
+			num_of_civilian_factories < 5
+			threat < 0.25
+			ai_is_threatened = no
+		}
+		AND = {
+			ai_is_fiscally_stressed = yes
+			generic_arms_expansion_exceeds_treasury = yes
 		}
 	}
 }
@@ -971,6 +1011,14 @@ gdp_total_lower_than_1000 = {
 	}
 }
 
+literacy_below_70 = {
+	custom_trigger_tooltip = {
+		tooltip = literacy_below_70_tt
+		has_variable = literacy_rate
+		check_variable = { literacy_rate < 0.7 }
+	}
+}
+
 # Overall Productivity Checks
 overall_productivity_greater_than_650 = {
 	custom_trigger_tooltip = {
@@ -1068,7 +1116,10 @@ has_resource = {
 	OR = {
 		oil > 0
 		aluminium > 0
-		rubber > 0
+		AND = {
+			rubber > 0
+			NOT = { synthetic_refinery > 0 }
+		}
 		tungsten > 0
 		steel > 0
 		chromium > 0

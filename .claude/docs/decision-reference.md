@@ -39,6 +39,9 @@ A decision is targeted when it has `targets`, `target_array`, `target_trigger`, 
   `NOT = { tag = ROOT }` is a dead condition evaluated per target per day.
 - Do not repeat the category's `allowed` on each decision. Restrict the nation once on
   the category and put dynamic conditions in `available` or `visible`.
+- Keep `has_game_rule` in `visible`, not in a decision or category's `allowed`, even
+  through a scripted trigger. A player-only `allowed` can check a rule after a
+  top-level `is_ai = no`, as the multiplayer categories do.
 
 ```
 targets = { TAG TAG ... }        # Explicit list
@@ -140,6 +143,11 @@ effect that opens it should say so:
   meaning inverts.
 - Categories with no `visible`, or gated only on tag or date, have nothing to announce.
   AI-only categories are exempt.
+- A category the unlock opens needs a decision the player can take soon after. A
+  targeted decision whose `target_trigger` rarely matches, such as one that needs a
+  civil war, leaves the category empty most games. Widen the target or add a decision.
+- The category `_desc` says what the decisions do and what they cost. Mood text alone
+  does not explain the system.
 
 ## Randomised effects
 

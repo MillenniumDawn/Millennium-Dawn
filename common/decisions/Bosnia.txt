@@ -866,11 +866,6 @@ BOS_internal_factions = {
 
 		available = {
 			has_war = no
-			OR = {
-				has_idea = BOS_rotating_presidency
-				has_idea = BOS_rotating_presidency2
-				has_idea = BOS_rotating_presidency3
-			}
 			NOT = { has_country_flag = BOS_presidency_rotation_cooldown }
 			custom_trigger_tooltip = {
 				tooltip = BOS_rotation_branch_available_tt
@@ -1469,8 +1464,6 @@ BOS_internal_factions = {
 		custom_cost_text = cost_2_0
 		custom_cost_trigger = { check_variable = { treasury > 1.99 } }
 		days_re_enable = 90
-		available = { BOS_bosniak_attitude_inconsequential_trigger = yes }
-
 		visible = {
 			BOS_bosniak_attitude_inconsequential_trigger = yes
 			NOT = { has_country_flag = civil_war_bosnia }
@@ -1503,8 +1496,6 @@ BOS_internal_factions = {
 		custom_cost_text = cost_2_0
 		custom_cost_trigger = { check_variable = { treasury > 1.99 } }
 		days_re_enable = 90
-		available = { BOS_croat_attitude_inconsequential_trigger = yes }
-
 		visible = {
 			BOS_croat_attitude_inconsequential_trigger = yes
 			NOT = { has_country_flag = civil_war_bosnia }
@@ -1541,8 +1532,6 @@ BOS_internal_factions = {
 		custom_cost_text = cost_2_0
 		custom_cost_trigger = { check_variable = { treasury > 1.99 } }
 		days_re_enable = 90
-		available = { BOS_srpska_attitude_inconsequential_trigger = yes }
-
 		visible = {
 			BOS_srpska_attitude_inconsequential_trigger = yes
 			NOT = { has_country_flag = civil_war_bosnia }
@@ -2209,7 +2198,6 @@ BOS_economic_development = {
 		icon = GFX_decision_generic_police_action
 		cost = 45
 		fire_only_once = yes
-		available = { hidden_trigger = { NOT = { has_country_flag = civil_war_focus } } }
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetName]: Decision BOS_police_restructuring"
@@ -2677,7 +2665,6 @@ BOS_economic_development = {
 		icon = GFX_decision_generic_construction
 		cost = 40
 		fire_only_once = yes
-		available = { hidden_trigger = { NOT = { has_country_flag = civil_war_focus } } }
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetName]: Decision BOS_hydro_refurbishment"
@@ -2741,6 +2728,7 @@ BOS_economic_development = {
 	BOS_host_sarajevo_film_festival = {
 		icon = GFX_decision_arm_tourism_button
 		cost = 20
+		days_re_enable = 365
 
 		available = {
 			has_war = no
@@ -3065,5 +3053,42 @@ BOS_civil_war_operations = {
 				has_war = no
 			}
 		}
+	}
+}
+
+BOS_landmine_clearance = {
+	BOS_clear_state_landmines = {
+		icon = generic_construction
+		cost = 50
+		state_target = yes
+		on_map_mode = map_and_decisions_view
+		targets = { 128 129 1051 1052 1054 }
+		days_remove = 60
+
+		target_root_trigger = {
+			OR = { original_tag = RSK original_tag = HZG }
+		}
+
+		target_trigger = {
+			FROM = {
+				is_owned_by = ROOT
+				has_dynamic_modifier = { modifier = BOS_landmine_contamination }
+			}
+		}
+
+		available = {
+			FROM = { is_fully_controlled_by = ROOT }
+		}
+
+		cancel_trigger = {
+			NOT = { FROM = { is_owned_by = ROOT } }
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision BOS_clear_state_landmines in [FROM.GetName]"
+			FROM = { if = { limit = { has_dynamic_modifier = { modifier = BOS_landmine_contamination } } remove_dynamic_modifier = { modifier = BOS_landmine_contamination } } }
+		}
+
+		ai_will_do = { base = 10 }
 	}
 }

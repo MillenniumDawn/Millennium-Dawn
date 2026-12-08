@@ -681,16 +681,12 @@ CHI_add_brokerage = {
 CHI_bri_unlock = {
 	add_to_variable = { CHI_bri_monthly_income_base = 8 }
 	add_to_variable = { CHI_bri_project_slots = 6 }
-	set_variable = { CHI_bri_project_cost = 40 }
 	set_variable = { CHI_bri_committed_projects = 0 }
 	set_variable = { CHI_bri_return_per_project = 4 }
 	set_variable = { CHI_bri_monthly_income_total = CHI_bri_monthly_income_base }
 
 	add_ideas = CHI_belt_and_road_initiative_idea
-	if = {
-		limit = { is_ai = yes }
-		set_country_flag = CHI_bri_auto_accept
-	}
+	set_country_flag = CHI_bri_auto_accept
 	CHI_bri_recalc_presence = yes
 	add_dynamic_modifier = { modifier = CHI_bri_presence_modifier }
 	CHI_bri_mark_dirty = yes
@@ -716,13 +712,19 @@ CHI_bri_mark_dirty = {
 	}
 }
 
+# Sets temp bri_project_price for the recipient in scope. CHI_bri_pool_covers_project uses the same formula.
+CHI_bri_calc_project_price = {
+	set_temp_variable = { bri_project_price = { value = gdp_total multiply = 0.08 clamp = { min = 4 max = 40 } } }
+}
+
 CHI_bri_request_project = {
 	set_country_flag = bri_pipeline_busy
 	unlock_decision_category_tooltip = CHI_BRI_project_missions
-	set_variable = { bri_project_cost_committed = CHI.CHI_bri_project_cost }
+	CHI_bri_calc_project_price = yes
+	set_variable = { bri_project_cost_committed = bri_project_price }
 	CHI = {
 		add_to_variable = { CHI_bri_committed_projects = 1 }
-		subtract_from_variable = { var = CHI_bri_treasury value = CHI_bri_project_cost }
+		subtract_from_variable = { var = CHI_bri_treasury value = bri_project_price }
 		clamp_variable = { var = CHI_bri_treasury min = 0 }
 		CHI_bri_mark_dirty = yes
 	}
@@ -742,8 +744,10 @@ CHI_bri_start_project = {
 		limit = { CHI_bri_reserved_application_is_valid = yes }
 		clr_country_flag = bri_pending_application
 
+		# Pay cash only when it leaves at least half the treasury.
+		set_temp_variable = { bri_cash_floor = { value = bri_project_cost_committed multiply = 2 } }
 		if = {
-			limit = { check_variable = { var = treasury value = bri_project_cost_committed compare = greater_than_or_equals } }
+			limit = { check_variable = { var = treasury value = bri_cash_floor compare = greater_than_or_equals } }
 			set_temp_variable = { treasury_change = bri_project_cost_committed }
 			multiply_temp_variable = { treasury_change = -1 }
 			modify_treasury_effect = yes
@@ -779,6 +783,11 @@ CHI_bri_complete_project = {
 			CHI_bri_advance_named_project = yes
 			CHI = { add_to_variable = { CHI_bri_completed_projects = 1 } }
 			CHI_bri_apply_partner_rank = yes
+			add_opinion_modifier = { target = CHI modifier = belt_and_road_initiative }
+			set_temp_variable = { percent_change = 3 }
+			set_temp_variable = { tag_index = CHI }
+			set_temp_variable = { influence_target = THIS }
+			change_influence_percentage = yes
 
 			CHI = {
 				set_temp_variable = { int_investment_change = CHI_bri_return_per_project }
@@ -1016,7 +1025,7 @@ CHI_bri_grant_project_reward = {
 CHI_bri_credit_presence = {
 	add_to_variable = { var = CHI_bri_global_presence value = bri_presence_amount }
 	CHI_bri_recalc_presence = yes
-	FROM = { add_to_variable = { var = bri_presence_given value = PREV.bri_presence_amount } }
+	FROM = { add_to_variable = { var = bri_presence_given value = bri_presence_amount } }
 }
 CHI_bri_advance_named_project = {
 	if = {
@@ -1125,7 +1134,7 @@ CHI_bri_reclaim_structure = {
 		else_if = { limit = { has_dynamic_modifier = { modifier = CHI_bri_state_energy } } remove_dynamic_modifier = { modifier = CHI_bri_state_energy } }
 		else_if = { limit = { has_dynamic_modifier = { modifier = CHI_bri_state_prestige } } remove_dynamic_modifier = { modifier = CHI_bri_state_prestige } }
 		else_if = { limit = { has_dynamic_modifier = { modifier = CHI_bri_state_industrial } } remove_dynamic_modifier = { modifier = CHI_bri_state_industrial } }
-		else = { remove_dynamic_modifier = { modifier = CHI_bri_state_infrastructure } }
+		else_if = { limit = { has_dynamic_modifier = { modifier = CHI_bri_state_infrastructure } } remove_dynamic_modifier = { modifier = CHI_bri_state_infrastructure } }
 		PREV = { set_variable = { bri_structure_reclaimed = 1 } }
 	}
 }
@@ -1175,6 +1184,11 @@ CHI_bri_shutdown_recipient = {
 
 CHI_bri_monthly_tick = {
 	set_temp_variable = { bri_contribution = { value = CHI_bri_monthly_income_base add = modifier@CHI_bri_monthly_income max = 0 } }
+	# Pause at the Forum's price so the fund can still reach it.
+	if = {
+		limit = { check_variable = { var = CHI_bri_treasury value = 150 compare = greater_than_or_equals } }
+		set_temp_variable = { bri_contribution = 0 }
+	}
 	if = {
 		limit = { check_variable = { var = treasury value = bri_contribution compare = less_than } }
 		set_temp_variable = { bri_contribution = { value = treasury max = 0 } }
@@ -1195,19 +1209,21 @@ CHI_bri_schedule_application = {
 	if = {
 		limit = {
 			check_variable = { CHI_bri_committed_projects < CHI_bri_project_slots }
-			check_variable = { var = CHI_bri_treasury value = CHI_bri_project_cost compare = greater_than_or_equals }
+			check_variable = { var = CHI_bri_treasury value = 4 compare = greater_than_or_equals }
 		}
 		random_scope_in_array = {
 			array = global.bri_eligible_countries
 			limit = {
 				is_ai = yes
 				is_major = no
-				NOT = { original_tag = IND }
+				NOT = { original_tag = RAJ }
 				NOT = { has_country_flag = bri_ai_application_cooldown }
 				CHI_bri_is_application_eligible = yes
 				NOT = { gdp_per_capita_greater_than_10 = yes }
 				NOT = { is_in_faction_with = USA }
 				NOT = { has_opinion = { target = CHI value < 0 } }
+				ai_has_high_deficit = no
+				CHI_bri_pool_covers_project = yes
 			}
 
 			clear_temp_array = bri_hostable_project_types
@@ -1231,9 +1247,16 @@ CHI_bri_schedule_application = {
 
 			if = {
 				limit = { check_variable = { bri_hostable_project_types^num > 0 } }
-				set_temp_variable = { bri_project_pick_max = { value = bri_hostable_project_types^num subtract = 1 } }
-				set_temp_variable_to_random = { var = bri_project_pick min = 0 max = bri_project_pick_max integer = yes }
-				set_variable = { bri_project_type = bri_hostable_project_types^bri_project_pick }
+				set_temp_variable = { bri_priority_type = CHI.CHI_bri_priority_type }
+				if = {
+					limit = { is_in_array = { array = bri_hostable_project_types value = bri_priority_type } }
+					set_variable = { bri_project_type = bri_priority_type }
+				}
+				else = {
+					set_temp_variable = { bri_project_pick_max = { value = bri_hostable_project_types^num subtract = 1 } }
+					set_temp_variable_to_random = { var = bri_project_pick min = 0 max = bri_project_pick_max integer = yes }
+					set_variable = { bri_project_type = bri_hostable_project_types^bri_project_pick }
+				}
 				set_country_flag = { flag = bri_ai_application_cooldown days = 540 value = 1 }
 				CHI_bri_request_project = yes
 			}
@@ -1987,7 +2010,7 @@ CHI_bri_issue_loan = {
 			limit = { check_variable = { bri_found_index > -1 } }
 			add_to_variable = { var = CHI_bri_loan_principal^bri_found_index value = bri_loan_amount }
 			set_temp_variable = { bri_existing_rate = CHI_bri_loan_rate^bri_found_index }
-			PREV = { set_variable = { bri_loan_rate = PREV.bri_existing_rate } }
+			PREV = { set_variable = { bri_loan_rate = bri_existing_rate } }
 		}
 		else = {
 			add_to_array = { CHI_bri_debtors = bri_debtor_id }
@@ -2028,7 +2051,7 @@ CHI_bri_process_loans = {
 			index = i
 
 			set_temp_variable = { bri_interest = { value = CHI_bri_loan_principal^i multiply = 0.00019 multiply = CHI_bri_loan_rate^i } }
-			set_temp_variable = { bri_amortisation = { value = CHI_bri_loan_principal^i multiply = 0.05 } }
+			set_temp_variable = { bri_amortisation = { value = CHI_bri_loan_principal^i multiply = 0.02 } }
 
 			var:CHI_bri_debtors^i = {
 				set_variable = { bri_loan_payment = 0 }
@@ -2040,13 +2063,13 @@ CHI_bri_process_loans = {
 					}
 					if = {
 						limit = {
-							check_variable = { var = treasury value = ROOT.bri_amortisation compare = greater_than_or_equals }
+							check_variable = { var = treasury value = bri_amortisation compare = greater_than_or_equals }
 							NOT = { has_active_mission = bankruptcy_incoming_collapse }
 						}
-						set_variable = { bri_loan_payment = ROOT.bri_interest }
-						set_temp_variable = { treasury_change = { value = ROOT.bri_amortisation multiply = -1 } }
+						set_variable = { bri_loan_payment = bri_interest }
+						set_temp_variable = { treasury_change = { value = bri_amortisation multiply = -1 } }
 						modify_treasury_effect = yes
-						subtract_from_variable = { var = bri_debt_owed_to_china value = ROOT.bri_amortisation }
+						subtract_from_variable = { var = bri_debt_owed_to_china value = bri_amortisation }
 						clamp_variable = { var = bri_debt_owed_to_china min = 0 }
 						ROOT = {
 							subtract_from_variable = { var = CHI_bri_loan_principal^i value = bri_amortisation }
@@ -2120,10 +2143,10 @@ CHI_bri_reduce_loan = {
 			CHI_bri_find_debtor_index = yes
 			if = {
 				limit = { check_variable = { bri_found_index > -1 } }
-				subtract_from_variable = { var = CHI_bri_loan_principal^bri_found_index value = PREV.bri_debt_reduction }
+				subtract_from_variable = { var = CHI_bri_loan_principal^bri_found_index value = bri_debt_reduction }
 				clamp_variable = { var = CHI_bri_loan_principal^bri_found_index min = 0 }
 				set_temp_variable = { bri_remaining_principal = CHI_bri_loan_principal^bri_found_index }
-				PREV = { set_variable = { bri_debt_owed_to_china = PREV.bri_remaining_principal } }
+				PREV = { set_variable = { bri_debt_owed_to_china = bri_remaining_principal } }
 				if = {
 					limit = { check_variable = { bri_remaining_principal < 0.01 } }
 					CHI_bri_cleanup_loans = yes

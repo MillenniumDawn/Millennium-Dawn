@@ -851,7 +851,7 @@ UKR_storage_has_old_small_arms = {
 }
 # Old gear orders, checked in the buyer's scope from the Ukrainian sale mission (ROOT = Ukraine). Earlier buyers need 10 less opinion.
 # The USA pays for the Iraqi and Afghan packages; we have no real sway over it, so it needs no influence, but the country
-# that gets the package must still exist and be at peace with the USA when the mission completes.
+# that gets the package must still qualify for the postwar order when the mission completes.
 UKR_storage_buyer_old_gear = {
 	OR = {
 		has_opinion = { target = ROOT value > -1 }
@@ -871,13 +871,60 @@ UKR_storage_buyer_old_gear = {
 		}
 	}
 }
-# The country Ukraine picked for the USA-funded old gear package still exists and is at peace with the USA (Ukraine scope).
-# The same conditions as the Iraqi and Afghan options of the offer event .26.
+UKR_storage_usa_iraq_route = {
+	country_exists = USA
+	country_exists = IRQ
+	OR = {
+		has_global_flag = GLOBAL_operation_iraqi_freedom_succeeded
+		has_global_flag = IRQ_defeated_in_war
+		IRQ = { has_country_flag = IRQ_bypass_reconstruction }
+	}
+	IRQ = { NOT = { has_war_with = USA } }
+}
+
+UKR_storage_usa_afghan_route = {
+	country_exists = USA
+	country_exists = AFG
+	USA = { has_country_flag = USA_wot_enduring_freedom }
+	has_global_flag = GLOBAL_afghan_civil_war_over
+	AFG = {
+		NOT = {
+			OR = {
+				has_war_with = USA
+				has_war_with = TAL
+			}
+		}
+	}
+	OR = {
+		NOT = { country_exists = TAL }
+		USA = { NOT = { has_war_with = TAL } }
+	}
+}
+
+UKR_storage_usa_old_gear_recipient_postwar = {
+	OR = {
+		AND = {
+			tag = IRQ
+			UKR_storage_usa_iraq_route = yes
+		}
+		AND = {
+			tag = AFG
+			UKR_storage_usa_afghan_route = yes
+		}
+	}
+}
+
+# Negotiations use the recipient selected for the active mission.
 UKR_storage_old_gear_recipient_ok = {
 	has_variable = UKR_storage_old_gear_recipient
-	var:UKR_storage_old_gear_recipient = {
-		exists = yes
-		NOT = { has_war_with = USA }
+	var:UKR_storage_old_gear_recipient = { UKR_storage_usa_old_gear_recipient_postwar = yes }
+}
+
+# Check the recipient saved for this offer, even if a new mission has since started.
+UKR_storage_old_gear_delivery_allowed = {
+	OR = {
+		ROOT = { NOT = { tag = USA } }
+		event_target:ukr_storage_recipient = { UKR_storage_usa_old_gear_recipient_postwar = yes }
 	}
 }
 # A running sale mission to this buyer still lacks its influence gate (buyer scope, ROOT = Ukraine). Each gate is the
@@ -1008,9 +1055,114 @@ varyag_transit_possible = {
 	CHI = { NOT = { has_war_with = TUR } }
 }
 
+UKR_navy_khadzhybey_eligible = {
+	OR = {
+		check_variable = { UKR_navy_rebuilt_projects > 4 }
+		has_country_flag = UKR_navy_ukrayina_in_service_flag
+		has_country_flag = UKR_varyag_commissioned
+	}
+}
+
+UKR_navy_khadzhybey_can_produce = {
+	UKR_navy_mykolaiv_site = yes
+	1086 = { dockyard > 1 }
+}
+
+UKR_navy_khadzhybey_can_expand = {
+	UKR_navy_mykolaiv_site = yes
+	NOT = { has_country_flag = UKR_navy_khadzhybey_expanding_flag }
+	1086 = {
+		dockyard > 0
+		dockyard < 2
+	}
+	check_variable = { var = treasury value = 0.60 compare = greater_than_or_equals }
+}
+
+UKR_navy_missile_boat_lan_possible = {
+	UKR_navy_mykolaiv_site = yes
+	1086 = { dockyard > 0 }
+}
+
+UKR_navy_missile_boat_vespa_possible = {
+	UKR_navy_missile_boat_lan_possible = yes
+	UKR_navy_kyiv_site = yes
+	698 = { arms_factory > 0 }
+}
+
+UKR_navy_kyiv_site = {
+	owns_state = 698
+	controls_state = 698
+	controls_province = 525 #Kyiv
+}
+
+UKR_navy_mykolaiv_site = {
+	owns_state = 1086
+	controls_state = 1086
+	controls_province = 11683 #Mykolaiv
+}
+
+UKR_navy_sevastopol_site = {
+	owns_state = 669
+	controls_state = 669
+	controls_province = 3686 #Sevastopol
+}
+
+UKR_navy_feodosiya_site = {
+	owns_state = 669
+	controls_state = 669
+	controls_province = 9677 #Feodosiya
+}
+
+UKR_navy_odesa_site = {
+	owns_state = 695
+	controls_state = 695
+	controls_province = 11670 #Odesa
+}
+
+UKR_navy_kherson_site = {
+	owns_state = 1085
+	controls_state = 1085
+	controls_province = 3755 #Kherson
+}
+
+UKR_navy_lviv_site = {
+	owns_state = 700
+	controls_state = 700
+	controls_province = 11479 #Lviv
+}
+
+UKR_navy_has_shipyard = {
+	OR = {
+		AND = {
+			UKR_navy_mykolaiv_site = yes
+			1086 = { dockyard > 0 }
+		}
+		AND = {
+			UKR_navy_sevastopol_site = yes
+			669 = { dockyard > 0 }
+		}
+		AND = {
+			UKR_navy_odesa_site = yes
+			695 = { dockyard > 0 }
+		}
+		AND = {
+			UKR_navy_kherson_site = yes
+			1085 = { dockyard > 0 }
+		}
+	}
+}
+
+UKR_navy_has_black_sea_port = {
+	OR = {
+		UKR_navy_odesa_site = yes
+		UKR_navy_kherson_site = yes
+		UKR_navy_mykolaiv_site = yes
+	}
+}
+
 varyag_ukrainian_shipyard_available = {
 	UKR = {
-		controls_state = 1086
+		UKR_navy_mykolaiv_site = yes
 		NOT = { has_war_with = TUR }
 	}
 }
@@ -1019,12 +1171,14 @@ varyag_refit_shipyard_available = {
 	OR = {
 		AND = {
 			original_tag = UKR
-			controls_state = 1086
+			UKR_navy_mykolaiv_site = yes
 			1086 = { dockyard > 0 }
 		}
 		AND = {
 			original_tag = TUR
+			owns_state = 155
 			controls_state = 155
+			controls_province = 11811
 			155 = { dockyard > 0 }
 		}
 	}
@@ -1079,6 +1233,7 @@ UKR_varyag_air_group_available = {
 }
 
 UKR_varyag_can_order_rafale = {
+	varyag_refit_shipyard_available = yes
 	has_country_flag = UKR_varyag_catapult_refit
 	varyag_french_supply_available = yes
 	custom_trigger_tooltip = {
@@ -1088,6 +1243,7 @@ UKR_varyag_can_order_rafale = {
 }
 
 UKR_varyag_can_order_mig29k = {
+	varyag_refit_shipyard_available = yes
 	NOT = { has_country_flag = UKR_varyag_catapult_refit }
 	varyag_russian_supply_available = yes
 	custom_trigger_tooltip = {
@@ -1105,6 +1261,7 @@ varyag_hornet_program_available = {
 }
 
 varyag_can_order_hornets = {
+	varyag_refit_shipyard_available = yes
 	has_country_flag = UKR_varyag_catapult_refit
 	varyag_us_supply_available = yes
 	custom_trigger_tooltip = {
@@ -1114,6 +1271,7 @@ varyag_can_order_hornets = {
 }
 
 UKR_varyag_trials_available = {
+	UKR_navy_mykolaiv_site = yes
 	original_tag = UKR
 	has_country_flag = UKR_varyag_commissioned
 	NOT = { has_country_flag = UKR_varyag_deck_trials_completed }
@@ -1214,6 +1372,10 @@ UKR_storage_old_support_weapons_kept = {
 		check_variable = { ukraine_has_strela2_stockpile < 1 }
 		has_country_flag = UKR_storage_strela2_kept_flag
 	}
+	OR = {
+		check_variable = { ukraine_has_mt12_stockpile < 1 }
+		has_country_flag = UKR_storage_mt12_kept_flag
+	}
 }
 
 UKR_storage_can_sell_brdm1 = {
@@ -1237,6 +1399,251 @@ UKR_storage_upkeep_can_pay = {
 	modulo_temp_variable = { var = ukr_storage_upkeep_remainder value = 1000 }
 	set_temp_variable = { ukr_storage_upkeep_charge = { value = ukr_storage_upkeep_balance subtract = ukr_storage_upkeep_remainder divide = 1000000 } }
 	check_variable = { var = treasury value = ukr_storage_upkeep_charge compare = greater_than_or_equals }
+}
+
+UKR_btr4_engine_chosen = {
+	OR = {
+		has_country_flag = UKR_develop_btr4_role_apc_module_bm_engine_3td_flag
+		has_country_flag = UKR_develop_btr4_role_apc_module_bm_engine_deutz_flag
+		has_country_flag = UKR_develop_btr4_role_apc_module_bm_engine_iveco_flag
+		has_country_flag = UKR_develop_btr4_role_apc_module_mg_engine_3td_flag
+		has_country_flag = UKR_develop_btr4_role_apc_module_mg_engine_deutz_flag
+		has_country_flag = UKR_develop_btr4_role_apc_module_mg_engine_iveco_flag
+		has_country_flag = UKR_develop_btr4_role_ifv_engine_3td_flag
+		has_country_flag = UKR_develop_btr4_role_ifv_engine_deutz_flag
+		has_country_flag = UKR_develop_btr4_role_ifv_engine_iveco_flag
+	}
+}
+
+# The BTR-4 programme has reached its last step
+UKR_btr4_finished = {
+	check_variable = { btr4_total_steps > 5 }
+	check_variable = { btr4_current_step = btr4_total_steps }
+}
+
+# Air defense production sites
+UKR_aa_city_kyiv_controlled = {
+	controls_province = 525 #Kyiv
+	698 = {
+		is_owned_and_controlled_by = UKR
+	}
+}
+
+UKR_aa_city_zhytomyr_controlled = {
+	controls_province = 9533 #Zhytomyr
+	1249 = {
+		is_owned_and_controlled_by = UKR
+	}
+}
+
+UKR_aa_city_vinnytsia_controlled = {
+	controls_province = 476 #Vinnytsia
+	699 = {
+		is_owned_and_controlled_by = UKR
+	}
+}
+
+UKR_aa_city_lviv_controlled = {
+	controls_province = 11479 #Lviv
+	700 = {
+		is_owned_and_controlled_by = UKR
+	}
+}
+
+UKR_aa_city_poltava_controlled = {
+	controls_province = 511 #Poltava
+	1089 = {
+		is_owned_and_controlled_by = UKR
+	}
+}
+
+UKR_aa_city_dnipro_controlled = {
+	controls_province = 11437 #Dnipro
+	1087 = {
+		is_owned_and_controlled_by = UKR
+	}
+}
+
+UKR_aa_city_kharkiv_controlled = {
+	controls_province = 9556 #Kharkiv
+	696 = {
+		is_owned_and_controlled_by = UKR
+	}
+}
+
+UKR_aa_city_kremenchuk_controlled = {
+	controls_province = 6495 #Kremenchuk
+	1089 = {
+		is_owned_and_controlled_by = UKR
+	}
+}
+
+# The current site of the Kyiv air defense producer is under our control
+UKR_aa_kyiv_site_controlled = {
+	OR = {
+		AND = {
+			check_variable = { UKR_aa_kyiv_site = 1 }
+			UKR_aa_city_kyiv_controlled = yes
+		}
+		AND = {
+			check_variable = { UKR_aa_kyiv_site = 2 }
+			UKR_aa_city_zhytomyr_controlled = yes
+		}
+		AND = {
+			check_variable = { UKR_aa_kyiv_site = 3 }
+			UKR_aa_city_vinnytsia_controlled = yes
+		}
+		AND = {
+			check_variable = { UKR_aa_kyiv_site = 4 }
+			UKR_aa_city_lviv_controlled = yes
+		}
+		AND = {
+			check_variable = { UKR_aa_kyiv_site = 5 }
+			UKR_aa_city_poltava_controlled = yes
+		}
+		AND = {
+			check_variable = { UKR_aa_kyiv_site = 6 }
+			UKR_aa_city_dnipro_controlled = yes
+		}
+		AND = {
+			check_variable = { UKR_aa_kyiv_site = 7 }
+			UKR_aa_city_kharkiv_controlled = yes
+		}
+	}
+}
+
+UKR_aa_kyiv_site_has_factory = {
+	OR = {
+		AND = {
+			check_variable = { UKR_aa_kyiv_site = 1 }
+			698 = { arms_factory > 1 }
+		}
+		AND = {
+			check_variable = { UKR_aa_kyiv_site = 2 }
+			1249 = { arms_factory > 1 }
+		}
+		AND = {
+			check_variable = { UKR_aa_kyiv_site = 3 }
+			699 = { arms_factory > 1 }
+		}
+		AND = {
+			check_variable = { UKR_aa_kyiv_site = 4 }
+			700 = { arms_factory > 1 }
+		}
+		AND = {
+			check_variable = { UKR_aa_kyiv_site = 5 }
+			1089 = { arms_factory > 1 }
+		}
+		AND = {
+			check_variable = { UKR_aa_kyiv_site = 6 }
+			1087 = { arms_factory > 1 }
+		}
+		AND = {
+			check_variable = { UKR_aa_kyiv_site = 7 }
+			696 = { arms_factory > 1 }
+		}
+	}
+}
+
+UKR_aa_kyiv_site_in_west = {
+	OR = {
+		check_variable = { UKR_aa_kyiv_site = 2 }
+		check_variable = { UKR_aa_kyiv_site = 3 }
+		check_variable = { UKR_aa_kyiv_site = 4 }
+	}
+}
+
+# The current site of the Kharkiv air defense producer is under our control
+UKR_aa_kharkiv_site_controlled = {
+	OR = {
+		AND = {
+			check_variable = { UKR_aa_kharkiv_site = 1 }
+			UKR_aa_city_kyiv_controlled = yes
+		}
+		AND = {
+			check_variable = { UKR_aa_kharkiv_site = 2 }
+			UKR_aa_city_zhytomyr_controlled = yes
+		}
+		AND = {
+			check_variable = { UKR_aa_kharkiv_site = 3 }
+			UKR_aa_city_vinnytsia_controlled = yes
+		}
+		AND = {
+			check_variable = { UKR_aa_kharkiv_site = 4 }
+			UKR_aa_city_lviv_controlled = yes
+		}
+		AND = {
+			check_variable = { UKR_aa_kharkiv_site = 5 }
+			UKR_aa_city_poltava_controlled = yes
+		}
+		AND = {
+			check_variable = { UKR_aa_kharkiv_site = 6 }
+			UKR_aa_city_dnipro_controlled = yes
+		}
+		AND = {
+			check_variable = { UKR_aa_kharkiv_site = 7 }
+			UKR_aa_city_kharkiv_controlled = yes
+		}
+	}
+}
+
+UKR_aa_kharkiv_site_has_factory = {
+	OR = {
+		AND = {
+			check_variable = { UKR_aa_kharkiv_site = 1 }
+			698 = { arms_factory > 1 }
+		}
+		AND = {
+			check_variable = { UKR_aa_kharkiv_site = 2 }
+			1249 = { arms_factory > 1 }
+		}
+		AND = {
+			check_variable = { UKR_aa_kharkiv_site = 3 }
+			699 = { arms_factory > 1 }
+		}
+		AND = {
+			check_variable = { UKR_aa_kharkiv_site = 4 }
+			700 = { arms_factory > 1 }
+		}
+		AND = {
+			check_variable = { UKR_aa_kharkiv_site = 5 }
+			1089 = { arms_factory > 1 }
+		}
+		AND = {
+			check_variable = { UKR_aa_kharkiv_site = 6 }
+			1087 = { arms_factory > 1 }
+		}
+		AND = {
+			check_variable = { UKR_aa_kharkiv_site = 7 }
+			696 = { arms_factory > 1 }
+		}
+	}
+}
+
+UKR_aa_kharkiv_site_in_west = {
+	OR = {
+		check_variable = { UKR_aa_kharkiv_site = 2 }
+		check_variable = { UKR_aa_kharkiv_site = 3 }
+		check_variable = { UKR_aa_kharkiv_site = 4 }
+	}
+}
+
+# The T-38 Stylet chassis plant in Ukraine is under our control
+UKR_aa_stylet_chassis_ok = {
+	OR = {
+		AND = {
+			has_country_flag = UKR_stylet_chassis_kraz_flag
+			UKR_aa_city_kremenchuk_controlled = yes
+		}
+		AND = {
+			has_country_flag = UKR_stylet_chassis_khkbm_flag
+			UKR_aa_kharkiv_site_controlled = yes
+		}
+		AND = {
+			NOT = { has_country_flag = UKR_stylet_chassis_kraz_flag }
+			NOT = { has_country_flag = UKR_stylet_chassis_khkbm_flag }
+		}
+	}
 }
 
 # A state where a reactivated S-200 battalion goes back on duty (its 2000 garrisons)
@@ -2096,6 +2503,39 @@ ukr_modernize_sov_equipment_t55_development_cancel_shown = {
 	has_country_flag = ukr_modernize_sov_equipment_t55_development_ongoing_flag
 }
 
+UKR_t55_reactivation_line_open = {
+	has_country_flag = ukr_modernize_sov_equipment_t55_procurement_program_active_flag
+	NOT = {
+		OR = {
+			has_country_flag = ukr_modernize_sov_equipment_t55_reactivation_program_company_ongoing_flag
+			has_country_flag = ukr_modernize_sov_equipment_t55_reactivation_program_battalion_ongoing_flag
+		}
+	}
+}
+
+UKR_t55_reactivation_company_available = {
+	UKR_t55_reactivation_line_open = yes
+	controls_state = 696
+	check_variable = { ukraine_has_t55_stockpile > 12 }
+	check_variable = { var = treasury value = UKR_t55_reactivation_company_cost compare = greater_than_or_equals }
+}
+
+UKR_t55_reactivation_battalion_available = {
+	UKR_t55_reactivation_line_open = yes
+	controls_state = 696
+	check_variable = { ukraine_has_t55_stockpile > 39 }
+	check_variable = { var = treasury value = UKR_t55_reactivation_battalion_cost compare = greater_than_or_equals }
+}
+
+UKR_t55_reactivation_ai_can_wait = {
+	is_ai = yes
+	UKR_t55_reactivation_line_open = yes
+	controls_state = 696
+	check_variable = { ukraine_has_t55_stockpile > 12 }
+	check_variable = { treasury < UKR_t55_reactivation_company_cost }
+	NOT = { has_country_flag = UKR_t55_reactivation_funding_retry_flag }
+}
+
 ukr_modernize_sov_equipment_t55_procurement_program_shown = {
 	controls_state = 696 # Kharkiv
 	OR = {
@@ -2322,6 +2762,39 @@ ukr_modernize_sov_equipment_t62_modernization_cost = {
 	check_variable = { var = treasury value = UKR_storage_survey_cost compare = greater_than_or_equals }
 	has_political_power > 5
 	has_army_experience > 2
+}
+
+UKR_t62_reactivation_line_open = {
+	has_country_flag = ukr_modernize_sov_equipment_t62_procurement_program_active_flag
+	NOT = {
+		OR = {
+			has_country_flag = ukr_modernize_sov_equipment_t62_procurement_program_company_ongoing_flag
+			has_country_flag = ukr_modernize_sov_equipment_t62_procurement_program_battalion_ongoing_flag
+		}
+	}
+}
+
+UKR_t62_reactivation_company_available = {
+	UKR_t62_reactivation_line_open = yes
+	controls_state = 696
+	check_variable = { ukraine_has_t62_stockpile > 12 }
+	check_variable = { var = treasury value = UKR_t62_reactivation_company_cost compare = greater_than_or_equals }
+}
+
+UKR_t62_reactivation_battalion_available = {
+	UKR_t62_reactivation_line_open = yes
+	controls_state = 696
+	check_variable = { ukraine_has_t62_stockpile > 39 }
+	check_variable = { var = treasury value = UKR_t62_reactivation_battalion_cost compare = greater_than_or_equals }
+}
+
+UKR_t62_reactivation_ai_can_wait = {
+	is_ai = yes
+	UKR_t62_reactivation_line_open = yes
+	controls_state = 696
+	check_variable = { ukraine_has_t62_stockpile > 12 }
+	check_variable = { treasury < UKR_t62_reactivation_company_cost }
+	NOT = { has_country_flag = UKR_t62_reactivation_funding_retry_flag }
 }
 
 ukr_modernize_sov_equipment_t62_procurement_program_shown = {
@@ -2771,6 +3244,23 @@ ukr_modernize_sov_equipment_pt76_upkeep_ready = {
 
 ukr_modernize_sov_equipment_pt76_upkeep_cost = {
 	set_temp_variable = { ukr_storage_upkeep_bill = UKR_storage_pt76_upkeep_price }
+	UKR_storage_upkeep_can_pay = yes
+}
+
+ukr_modernize_sov_equipment_t64a_upkeep_shown = {
+	check_variable = { ukraine_has_t64a_stockpile > 0 }
+}
+
+ukr_modernize_sov_equipment_t64a_upkeep_ready = {
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_t64a_maintenance_due_tt
+		NOT = { has_country_flag = UKR_storage_t64a_kept_flag }
+	}
+	has_war = no
+}
+
+ukr_modernize_sov_equipment_t64a_upkeep_cost = {
+	set_temp_variable = { ukr_storage_upkeep_bill = UKR_storage_t64a_upkeep_price }
 	UKR_storage_upkeep_can_pay = yes
 }
 
@@ -3874,6 +4364,7 @@ UKR_varyag_restore_yak38_shown = {
 }
 
 UKR_varyag_restore_yak38_ready = {
+	UKR_navy_sevastopol_site = yes
 	NOT = { has_country_flag = UKR_storage_yak38_program_in_progress_flag }
 }
 
@@ -3886,6 +4377,7 @@ UKR_storage_yak38_monuments_shown = {
 }
 
 UKR_storage_yak38_monuments_ready = {
+	UKR_navy_sevastopol_site = yes
 	custom_trigger_tooltip = {
 		tooltip = UKR_storage_yak38_program_idle_tt
 		NOT = { has_country_flag = UKR_storage_yak38_program_in_progress_flag }
@@ -3902,6 +4394,7 @@ UKR_storage_yak38_scrap_shown = {
 }
 
 UKR_storage_yak38_scrap_ready = {
+	UKR_navy_sevastopol_site = yes
 	controls_state = 669
 	custom_trigger_tooltip = {
 		tooltip = UKR_storage_yak38_program_idle_tt
@@ -3914,6 +4407,7 @@ UKR_storage_scrap_carrier_aircraft_shown = {
 }
 
 UKR_storage_scrap_carrier_aircraft_ready = {
+	UKR_navy_sevastopol_site = yes
 	NOT = { has_active_mission = UKR_storage_sale_chi_carrier }
 }
 
@@ -3922,6 +4416,7 @@ UKR_storage_exchange_carrier_aircraft_shown = {
 }
 
 UKR_storage_exchange_carrier_aircraft_ready = {
+	UKR_navy_sevastopol_site = yes
 	NOT = { has_active_mission = UKR_storage_sale_chi_carrier }
 	varyag_russian_supply_available = yes
 }
@@ -3936,6 +4431,7 @@ UKR_storage_sell_carrier_aircraft_to_china_shown = {
 }
 
 UKR_storage_sell_carrier_aircraft_to_china_ready = {
+	UKR_navy_sevastopol_site = yes
 	country_exists = CHI
 	NOT = { has_war_with = CHI }
 	custom_trigger_tooltip = {
@@ -3955,6 +4451,7 @@ UKR_storage_prepare_carrier_aircraft_shown = {
 }
 
 UKR_storage_prepare_carrier_aircraft_ready = {
+	UKR_navy_mykolaiv_site = yes
 	UKR_storage_can_prepare_carrier_aircraft = yes
 	NOT = { has_active_mission = UKR_storage_sale_chi_carrier }
 }
@@ -4276,15 +4773,6 @@ ukr_modernize_sov_equipment_s125_reactivate_site_cost = {
 	check_variable = { treasury > 0.01 }
 }
 
-ukr_modernize_sov_equipment_s125_reactivate_battery_shown = {
-	UKR_at_war_with_russia_or_proxies = yes
-	check_variable = { ukraine_has_s125_stockpile > 0 }
-}
-
-ukr_modernize_sov_equipment_s125_reactivate_battery_cost = {
-	check_variable = { treasury > 0.01 }
-}
-
 ukr_modernize_sov_equipment_s125_reactivate_modernized_site_shown = {
 	UKR_at_war_with_russia_or_proxies = yes
 	check_variable = { ukraine_has_s125_stockpile > 0 }
@@ -4292,25 +4780,9 @@ ukr_modernize_sov_equipment_s125_reactivate_modernized_site_shown = {
 		has_country_flag = UKR_s125_pechora_2d_flag
 		has_country_flag = UKR_s125m_flag
 	}
-	has_country_flag = UKR_s125_form_chosen_flag
-	NOT = { has_country_flag = UKR_s125_form_mobile_flag }
 }
 
 ukr_modernize_sov_equipment_s125_reactivate_modernized_site_cost = {
-	check_variable = { treasury > 0.05 }
-}
-
-ukr_modernize_sov_equipment_s125_reactivate_modernized_battery_shown = {
-	UKR_at_war_with_russia_or_proxies = yes
-	check_variable = { ukraine_has_s125_stockpile > 0 }
-	OR = {
-		has_country_flag = UKR_s125_pechora_2d_flag
-		has_country_flag = UKR_s125m_flag
-	}
-	has_country_flag = UKR_s125_form_mobile_flag
-}
-
-ukr_modernize_sov_equipment_s125_reactivate_modernized_battery_cost = {
 	check_variable = { treasury > 0.05 }
 }
 
@@ -4374,10 +4846,8 @@ ukr_modernize_sov_equipment_old_gear_offer_shown = {
 	OR = {
 		country_exists = SUD
 		country_exists = ETH
-		AND = {
-			date > 2003.01.01
-			country_exists = USA
-		}
+		UKR_storage_usa_iraq_route = yes
+		UKR_storage_usa_afghan_route = yes
 	}
 }
 
@@ -4386,20 +4856,11 @@ ukr_modernize_sov_equipment_old_gear_offer_ready = {
 		tooltip = UKR_storage_sale_buyer_free_tt
 		OR = {
 			AND = {
-				country_exists = USA
 				NOT = { has_active_mission = UKR_storage_sale_usa_old_gear }
 				NOT = { has_country_flag = UKR_storage_sale_cooldown_USA_old_gear_flag }
 				OR = {
-					AND = {
-						date > 2004.01.01
-						country_exists = IRQ
-						IRQ = { NOT = { has_war_with = USA } }
-					}
-					AND = {
-						date > 2003.01.01
-						country_exists = AFG
-						AFG = { NOT = { has_war_with = USA } }
-					}
+					UKR_storage_usa_iraq_route = yes
+					UKR_storage_usa_afghan_route = yes
 				}
 			}
 			AND = {
@@ -4696,6 +5157,23 @@ ukr_modernize_sov_equipment_strela2_upkeep_ready = {
 
 ukr_modernize_sov_equipment_strela2_upkeep_cost = {
 	set_temp_variable = { ukr_storage_upkeep_bill = UKR_storage_strela2_upkeep_price }
+	UKR_storage_upkeep_can_pay = yes
+}
+
+ukr_modernize_sov_equipment_mt12_upkeep_shown = {
+	check_variable = { ukraine_has_mt12_stockpile > 0 }
+}
+
+ukr_modernize_sov_equipment_mt12_upkeep_ready = {
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_mt12_maintenance_due_tt
+		NOT = { has_country_flag = UKR_storage_mt12_kept_flag }
+	}
+	has_war = no
+}
+
+ukr_modernize_sov_equipment_mt12_upkeep_cost = {
+	set_temp_variable = { ukr_storage_upkeep_bill = UKR_storage_mt12_upkeep_price }
 	UKR_storage_upkeep_can_pay = yes
 }
 
@@ -5100,5 +5578,402 @@ UKR_an_71_can_buy_phalcon = {
 			tooltip = cost_0_6_tooltip
 			NOT = { check_variable = { treasury < 0.6 } }
 		}
+	}
+}
+
+UKR_helicopter_has_gen2_avionics = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		has_tech = avionics_1
+	}
+	else = { has_tech = MR_Fighter2 }
+}
+
+UKR_modernize_mi2msb_has_tech = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		UKR_helicopter_has_gen2_avionics = yes
+	}
+}
+
+UKR_modernize_mi8msb_has_tech = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		has_tech = nsb_attack_helicopter_tech_2
+		UKR_helicopter_has_gen2_avionics = yes
+	}
+}
+
+UKR_modernize_mi8msb_v_has_tech = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		has_tech = nsb_rocket_pods_tech_3
+		if = {
+			limit = { has_dlc = "By Blood Alone" }
+			has_tech = avionics_2
+		}
+		else = { has_tech = MR_Fighter3 }
+	}
+}
+
+UKR_has_msb_chassis_tech = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		has_tech = nsb_attack_helicopter_tech_3
+	}
+	else = { has_tech = transport_helicopter_3 }
+}
+
+UKR_develop_light_helicopters_kyiv_site = {
+	controls_state = 698 #Kyiv
+	698 = { arms_factory > 0 }
+}
+
+UKR_develop_light_helicopters_production_requirements = {
+	UKR_develop_light_helicopters_kyiv_site = yes
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		has_tech = nsb_attack_helicopter_tech_1
+		has_tech = nsb_engine_tech_1
+	}
+	else = { has_tech = transport_helicopter_1 }
+}
+
+UKR_develop_light_helicopters_can_fund = {
+	UKR_develop_light_helicopters_production_requirements = yes
+	custom_trigger_tooltip = {
+		tooltip = cost_0_25_tooltip
+		NOT = { check_variable = { treasury < 0.25 } }
+	}
+}
+
+UKR_develop_light_helicopters_can_fund_lev1 = {
+	UKR_develop_light_helicopters_production_requirements = yes
+	if = {
+		limit = { has_country_flag = UKR_develop_light_helicopters_kt112_funded_flag }
+		custom_trigger_tooltip = {
+			tooltip = cost_0_27_tooltip
+			NOT = { check_variable = { treasury < 0.27 } }
+		}
+	}
+	else = {
+		custom_trigger_tooltip = {
+			tooltip = cost_0_3_tooltip
+			NOT = { check_variable = { treasury < 0.3 } }
+		}
+	}
+}
+
+UKR_develop_light_helicopters_can_fund_vm4 = {
+	UKR_develop_light_helicopters_production_requirements = yes
+	if = {
+		limit = { has_country_flag = UKR_develop_light_helicopters_kt112_funded_flag }
+		custom_trigger_tooltip = {
+			tooltip = cost_0_28_tooltip
+			NOT = { check_variable = { treasury < 0.28 } }
+		}
+	}
+	else = {
+		custom_trigger_tooltip = {
+			tooltip = cost_0_35_tooltip
+			NOT = { check_variable = { treasury < 0.35 } }
+		}
+	}
+}
+
+UKR_develop_light_helicopters_gunship_requirements = {
+	UKR_develop_light_helicopters_kyiv_site = yes
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		has_tech = nsb_attack_helicopter_tech_1
+		has_tech = nsb_engine_tech_1
+		has_tech = nsb_light_nose_gun_tech_1
+		has_tech = nsb_rocket_pods_tech_1
+	}
+	else = { has_tech = attack_helicopter_1 }
+}
+
+UKR_develop_light_helicopters_can_fund_vv2 = {
+	UKR_develop_light_helicopters_gunship_requirements = yes
+	if = {
+		limit = { has_country_flag = UKR_develop_light_helicopters_kt112_funded_flag }
+		custom_trigger_tooltip = {
+			tooltip = cost_0_36_tooltip
+			NOT = { check_variable = { treasury < 0.36 } }
+		}
+	}
+	else = {
+		custom_trigger_tooltip = {
+			tooltip = cost_0_4_tooltip
+			NOT = { check_variable = { treasury < 0.4 } }
+		}
+	}
+}
+
+UKR_develop_light_helicopters_restore_mi34_site_available = {
+	country_exists = SOV
+	NOT = { has_war_with = SOV }
+	custom_trigger_tooltip = {
+		tooltip = UKR_develop_light_helicopters_restore_mi34_site_tt
+		controls_province = 6571 #Dubove area
+		controls_state = 701 #Zakarpattia
+	}
+}
+
+UKR_modernize_mi2msb_ready = {
+	controls_state = 694
+	custom_trigger_tooltip = {
+		tooltip = UKR_modernize_mi2msb_airframes_tt
+		NOT = { check_variable = { ukraine_has_mi2_stockpile < 10 } }
+	}
+}
+
+UKR_storage_ka25_ready = {
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_ka25_available_tt
+		check_variable = { UKR_storage_ka25_total > 0 }
+		NOT = { has_country_flag = UKR_storage_ka25_offer_pending_flag }
+	}
+}
+
+UKR_storage_ka25_bulgaria_can_buy = {
+	country_exists = BUL
+	NOT = { has_war_with = BUL }
+	BUL = { NOT = { check_variable = { treasury < 0.08 } } }
+}
+
+UKR_storage_mi6a_storage_ready = {
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_mi6a_storage_ready_tt
+		check_variable = { ukraine_has_mi6a_stockpile > 0 }
+		NOT = { has_country_flag = UKR_storage_mi6a_offer_pending_flag }
+		NOT = { has_decision = UKR_storage_mi6a_upkeep }
+	}
+}
+
+UKR_storage_mi6a_sale_complete = {
+	country_exists = VIE
+	NOT = { has_war_with = VIE }
+	has_country_flag = UKR_storage_mi6a_offer_pending_flag
+	has_country_flag = UKR_storage_mi6a_kept_flag
+	check_variable = { UKR_storage_mi6a_offer_quantity > 0 }
+	NOT = { check_variable = { ukraine_has_mi6a_stockpile < UKR_storage_mi6a_offer_quantity } }
+}
+
+UKR_storage_mi6a_buyer_can_accept = {
+	UKR = { UKR_storage_mi6a_sale_complete = yes }
+	NOT = { check_variable = { treasury < UKR.UKR_storage_mi6a_offer_price } }
+}
+
+UKR_storage_mi6a_can_offer_section = {
+	UKR_storage_mi6a_storage_ready = yes
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_mi6a_maintenance_required_tt
+		has_country_flag = UKR_storage_mi6a_kept_flag
+	}
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_mi6a_offer_cooldown_tt
+		NOT = { has_country_flag = UKR_storage_mi6a_offer_cooldown_flag }
+	}
+	country_exists = VIE
+	NOT = { has_war_with = VIE }
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_mi6a_can_offer_section_tt
+		check_variable = { ukraine_has_mi6a_stockpile > 3 }
+		VIE = { NOT = { check_variable = { treasury < 0.04 } } }
+	}
+}
+
+UKR_storage_mi6a_can_offer_squadron = {
+	UKR_storage_mi6a_storage_ready = yes
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_mi6a_maintenance_required_tt
+		has_country_flag = UKR_storage_mi6a_kept_flag
+	}
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_mi6a_offer_cooldown_tt
+		NOT = { has_country_flag = UKR_storage_mi6a_offer_cooldown_flag }
+	}
+	country_exists = VIE
+	NOT = { has_war_with = VIE }
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_mi6a_can_offer_squadron_tt
+		check_variable = { ukraine_has_mi6a_stockpile > 11 }
+		VIE = { NOT = { check_variable = { treasury < 0.12 } } }
+	}
+}
+
+UKR_storage_mi26_storage_ready = {
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_mi26_storage_ready_tt
+		check_variable = { ukraine_has_mi26_stockpile > 0 }
+		NOT = { has_country_flag = UKR_storage_mi26_offer_pending_flag }
+		NOT = { has_decision = UKR_storage_mi26_upkeep }
+	}
+}
+
+UKR_storage_mi26_sale_complete = {
+	country_exists = RAJ
+	NOT = { has_war_with = RAJ }
+	has_country_flag = UKR_storage_mi26_offer_pending_flag
+	has_country_flag = UKR_storage_mi26_kept_flag
+	check_variable = { UKR_storage_mi26_offer_quantity > 0 }
+	NOT = { check_variable = { ukraine_has_mi26_stockpile < UKR_storage_mi26_offer_quantity } }
+}
+
+UKR_storage_mi26_buyer_can_accept = {
+	UKR = { UKR_storage_mi26_sale_complete = yes }
+	NOT = { check_variable = { treasury < UKR.UKR_storage_mi26_offer_price } }
+}
+
+UKR_storage_mi26_can_offer_section = {
+	UKR_storage_mi26_storage_ready = yes
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_mi26_maintenance_required_tt
+		has_country_flag = UKR_storage_mi26_kept_flag
+	}
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_mi26_offer_cooldown_tt
+		NOT = { has_country_flag = UKR_storage_mi26_offer_cooldown_flag }
+	}
+	country_exists = RAJ
+	NOT = { has_war_with = RAJ }
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_mi26_can_offer_section_tt
+		check_variable = { ukraine_has_mi26_stockpile > 3 }
+		RAJ = { NOT = { check_variable = { treasury < 0.08 } } }
+	}
+}
+
+UKR_storage_mi26_can_offer_squadron = {
+	UKR_storage_mi26_storage_ready = yes
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_mi26_maintenance_required_tt
+		has_country_flag = UKR_storage_mi26_kept_flag
+	}
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_mi26_offer_cooldown_tt
+		NOT = { has_country_flag = UKR_storage_mi26_offer_cooldown_flag }
+	}
+	country_exists = RAJ
+	NOT = { has_war_with = RAJ }
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_mi26_can_offer_squadron_tt
+		check_variable = { ukraine_has_mi26_stockpile > 11 }
+		RAJ = { NOT = { check_variable = { treasury < 0.24 } } }
+	}
+}
+
+# Scope: a foreign country. Ukraine has at least 10% influence there.
+UKR_has_influence_10 = {
+	custom_trigger_tooltip = {
+		tooltip = UKR_has_influence_10_tt
+		any_of = {
+			array = influence_array
+			value = v
+			index = i
+
+			var:v = { tag = UKR }
+			check_variable = { influence_array_val^i > 9.999 }
+		}
+	}
+}
+
+# Scope: a foreign country. Ukraine has at least 5% influence there.
+UKR_has_influence_5 = {
+	custom_trigger_tooltip = {
+		tooltip = UKR_has_influence_5_tt
+		any_of = {
+			array = influence_array
+			value = v
+			index = i
+
+			var:v = { tag = UKR }
+			check_variable = { influence_array_val^i > 4.999 }
+		}
+	}
+}
+
+UKR_yatahan_turkey_tender_ready = {
+	country_exists = TUR
+	NOT = { has_war_with = TUR }
+	controls_state = 696
+	OR = {
+		AND = {
+			has_country_flag = UKR_yatahan_tender_requirements_reduced_flag
+			TUR = {
+				influence_higher_10 = yes
+				has_opinion = { target = ROOT value > 29 }
+			}
+		}
+		TUR = {
+			influence_higher_15 = yes
+			has_opinion = { target = ROOT value > 39 }
+		}
+	}
+}
+
+UKR_parade_land_ready = {
+	custom_trigger_tooltip = {
+		tooltip = UKR_parade_bmp1u_tt
+		has_country_flag = UKR_modernize_bmp1u_flag
+	}
+	custom_trigger_tooltip = {
+		tooltip = UKR_parade_mrls_tt
+		OR = {
+			has_country_flag = UKR_modernize_or_develop_mrls_bm21k_flag
+			has_country_flag = UKR_modernize_or_develop_mrls_bastion01_flag
+		}
+	}
+	custom_trigger_tooltip = {
+		tooltip = UKR_parade_bulat_tt
+		has_country_flag = UKR_develop_t64bm_bulat_flag
+	}
+	custom_trigger_tooltip = {
+		tooltip = UKR_parade_oplot_tt
+		has_country_flag = UKR_develop_t84u_flag
+	}
+	custom_trigger_tooltip = {
+		tooltip = UKR_parade_btr3u_tt
+		has_country_flag = UKR_develop_btr3u_flag
+	}
+}
+
+# Tu-160 in storage, or strategic bombers in service or in the stockpile
+UKR_parade_has_bombers = {
+	OR = {
+		check_variable = { tu160_storage > 0 }
+		has_deployed_air_force_size = { size > 0 type = strategic_bomber }
+		has_equipment = { large_plane_airframe_2 > 0 }
+		has_equipment = { strategic_bomber3 > 0 }
+	}
+}
+
+UKR_parade_bombers_ready = {
+	has_country_flag = UKR_parade_bombers_flag
+	UKR_parade_has_bombers = yes
+}
+
+# The Ternopil and a 1135 frigate counted against the fleet when they were ordered
+UKR_parade_ships_ready = {
+	has_country_flag = UKR_reorganize_navy_finish_ternopil_construction_flag
+	has_country_flag = UKR_navy_maintain_1135_rebuilt_flag
+	check_variable = { num_ships_with_type@corvette > UKR_parade_corvettes_at_order }
+	OR = {
+		check_variable = { num_ships_with_type@frigate > UKR_parade_frigates_at_order }
+		check_variable = { num_ships_with_type@heavy_frigate > UKR_parade_heavy_frigates_at_order }
+	}
+}
+
+UKR_parade_full_ready = {
+	OR = {
+		has_country_flag = UKR_utility_vehicle_tender_luaz_1901_heoloh_flag
+		has_country_flag = UKR_utility_vehicle_tender_d041_step_flag
+		has_country_flag = UKR_utility_vehicle_tender_dozor_a_flag
+	}
+	has_country_flag = UKR_develop_kba27_flag
+	OR = {
+		has_country_flag = UKR_donets_done_flag
+		has_country_flag = UKR_zsu_23_4u_done_flag
 	}
 }
