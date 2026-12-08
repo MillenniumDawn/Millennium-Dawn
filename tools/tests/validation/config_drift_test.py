@@ -469,6 +469,11 @@ def test_detect_changes_uses_python_grouping():
         r'\s+"\$hook_path" > party-loc-scope\.diff',
         detect_script,
     )
+    assert (
+        'git diff --name-status -z "$merge_base" "$HEAD_SHA" > name-status.nul'
+        in detect_script
+    )
+    assert "< name-status.nul > changed-files.txt" in detect_script
     assert "party-loc-scope.diff" in text
     assert "collect_changed_files.py" in text
     assert "change_groups.py" in text
@@ -477,6 +482,7 @@ def test_detect_changes_uses_python_grouping():
     upload = next(
         step for step in detect["steps"] if step.get("name") == "Upload changed files"
     )
+    assert "name-status.nul" in upload["with"]["path"]
     assert "changed-files.txt" in upload["with"]["path"]
     assert "party-loc-scope.diff" in upload["with"]["path"]
     for path in ("resources/documentation/modifiers_documentation.md",):
@@ -541,20 +547,22 @@ def test_prepare_workspace_materializes_pr_code_on_every_run():
     assert "base-sha" not in valcache["with"]["key"]
 
 
-def test_targeted_b_downloads_and_hands_off_party_loc_scope():
+def test_targeted_batches_download_and_hand_off_validator_scope():
     workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
     steps = workflow["jobs"]["mod-tests"]["steps"]
     download = next(
-        step
-        for step in steps
-        if step.get("name") == "Download party localisation scope"
+        step for step in steps if step.get("name") == "Download validator scope"
     )
-    assert download["if"] == "matrix.batch == 'targeted-b'"
+    assert (
+        download["if"] == "matrix.batch == 'targeted-a' || matrix.batch == 'targeted-b'"
+    )
     assert download["with"] == {
         "name": "changed-files",
         "path": "validation-scope",
     }
     batch = next(step for step in steps if step.get("name") == "Run validator batch")
+    assert "validation-scope/name-status.nul" in batch["env"]["MD_MIO_NAME_STATUS"]
+    assert "targeted-a" in batch["env"]["MD_MIO_NAME_STATUS"]
     assert "MD_PARTY_LOC_DIFF" in batch["env"]
     assert "validation-scope/party-loc-scope.diff" in batch["env"]["MD_PARTY_LOC_DIFF"]
     assert "targeted-b" in batch["env"]["MD_PARTY_LOC_DIFF"]

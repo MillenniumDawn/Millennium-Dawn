@@ -113,6 +113,10 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
   warns on a bare `TAG.txt` when the same folder has a `TAG_<topic>.txt` sibling.
   A standalone `TAG.txt`, the numbered naming rules, and files in other folders
   are unaffected.
+- The hosted MIO reference check reads changed callers in `common/`, `events/`, and
+  `history/`. Changes to scripted triggers or country tags recheck unchanged callers.
+  The full MIO validator already checks all callers when organization definitions or
+  equipment change, so the batch does not also run the reference check.
 - Interface changes select the focus-tree validator so removing or renaming a sprite
   can report a missing focus icon even when the focus is unchanged.
 - Everything that fans out shares `cpu_budget()` in `tools/shared_utils.py`: 75% of the
