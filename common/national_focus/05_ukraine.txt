@@ -12315,10 +12315,15 @@ focus_tree = {
 		search_filters = { FOCUS_FILTER_UKRAINE_KOMMI FOCUS_FILTER_POLITICAL }
 
 		available = {
-			emerging_communist_state_are_in_power = yes
 			OR = {
-				NOT = { has_completed_focus = UKR_symonenko_presidency }
-				has_completed_focus = UKR_symonenko_five_year_plan
+				UKR_kuchma_third_term_succession = yes
+				AND = {
+					emerging_communist_state_are_in_power = yes
+					OR = {
+						NOT = { has_completed_focus = UKR_symonenko_presidency }
+						has_completed_focus = UKR_symonenko_five_year_plan
+					}
+				}
 			}
 		}
 
@@ -12398,10 +12403,15 @@ focus_tree = {
 		search_filters = { FOCUS_FILTER_UKRAINE_SOCIALISTS FOCUS_FILTER_POLITICAL }
 
 		available = {
-			neutrality_neutral_social_are_in_power = yes
 			OR = {
-				NOT = { has_completed_focus = UKR_moroz_presidency }
-				has_completed_focus = UKR_moroz_peoples_power
+				UKR_kuchma_third_term_succession = yes
+				AND = {
+					neutrality_neutral_social_are_in_power = yes
+					OR = {
+						NOT = { has_completed_focus = UKR_moroz_presidency }
+						has_completed_focus = UKR_moroz_peoples_power
+					}
+				}
 			}
 		}
 
@@ -15720,11 +15730,20 @@ focus_tree = {
 		search_filters = { FOCUS_FILTER_UKRAINE_NAZIKI FOCUS_FILTER_POLITICAL }
 
 		available = {
-			nationalist_fascist_are_in_power = yes
 			OR = {
-				NOT = { has_completed_focus = UKR_nationalist_presidency }
-				has_completed_focus = UKR_nationalist_membership_plan
-				has_completed_focus = UKR_nationalist_own_deterrent
+				UKR_kuchma_third_term_succession = yes
+				AND = {
+					has_completed_focus = UKR_svoboda_hold_the_east
+					nationalist_right_wing_populists_are_in_power = yes
+				}
+				AND = {
+					nationalist_fascist_are_in_power = yes
+					OR = {
+						NOT = { has_completed_focus = UKR_nationalist_presidency }
+						has_completed_focus = UKR_nationalist_membership_plan
+						has_completed_focus = UKR_nationalist_own_deterrent
+					}
+				}
 			}
 		}
 
@@ -15732,6 +15751,11 @@ focus_tree = {
 			log = "[GetDateText]: [Root.GetTag]: Focus UKR_ukraine_always_right"
 			add_popularity = { ideology = nationalist popularity = 0.05 }
 			recalculate_party = yes
+			if = {
+				limit = { check_variable = { party_banned_array^21 = 1 } }
+				set_temp_variable = { party_index = 21 }
+				unban_party_scripted_call = yes
+			}
 			add_war_support = 0.02
 			hidden_effect = {
 				country_event = { id = ukraine_maidan.16 days = 15 }
@@ -15783,6 +15807,18 @@ focus_tree = {
 					set_temp_variable = { rul_party_temp = 21 }
 					set_temp_variable = { disable_elections = 1 }
 					change_ruling_party_effect = yes
+				}
+				if = {
+					limit = { has_completed_focus = UKR_svoboda_hold_the_east }
+					create_country_leader = {
+						name = "Oleh Tyahnybok"
+						picture = "gfx/leaders/UKR/Nat_Oleh_Tyahnybok.dds"
+						ideology = Nat_Fascism
+						traits = {
+							nationalist_Nat_Fascism
+							stubborn
+						}
+					}
 				}
 			}
 		}
@@ -17806,19 +17842,24 @@ focus_tree = {
 
 		available = {
 			OR = {
+				UKR_kuchma_third_term_succession = yes
 				AND = {
-					NOT = { has_completed_focus = UKR_back_yanukovych_presidency }
-					NOT = { has_completed_focus = UKR_spu_back_yanukovych }
+					OR = {
+						AND = {
+							NOT = { has_completed_focus = UKR_back_yanukovych_presidency }
+							NOT = { has_completed_focus = UKR_spu_back_yanukovych }
+						}
+						has_completed_focus = UKR_yanukovych_stability_course
+					}
+					NOT = {
+						has_country_leader = {
+							name = "Leonid Kuchma"
+							ruling_only = yes
+						}
+					}
+					emerging_reactionaries_are_in_power = yes
 				}
-				has_completed_focus = UKR_yanukovych_stability_course
 			}
-			NOT = {
-				has_country_leader = {
-					name = "Leonid Kuchma"
-					ruling_only = yes
-				}
-			}
-			emerging_reactionaries_are_in_power = yes
 		}
 
 		completion_reward = {
@@ -20075,7 +20116,12 @@ focus_tree = {
 
 		search_filters = { FOCUS_FILTER_UKRAINE_POROH FOCUS_FILTER_POLITICAL }
 
-		available = { western_conservatism_are_in_power = yes }
+		available = {
+			OR = {
+				UKR_kuchma_third_term_succession = yes
+				western_conservatism_are_in_power = yes
+			}
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus UKR_poroshenko_start"
@@ -22240,10 +22286,15 @@ focus_tree = {
 		search_filters = { FOCUS_FILTER_UKRAINE_VITRENKO FOCUS_FILTER_POLITICAL }
 
 		available = {
-			UKR_vitrenko_autocracy_in_power = yes
 			OR = {
-				NOT = { has_completed_focus = UKR_vitrenko_presidency }
-				has_completed_focus = UKR_vitrenko_victory_of_course
+				UKR_kuchma_third_term_succession = yes
+				AND = {
+					UKR_vitrenko_autocracy_in_power = yes
+					OR = {
+						NOT = { has_completed_focus = UKR_vitrenko_presidency }
+						has_completed_focus = UKR_vitrenko_victory_of_course
+					}
+				}
 			}
 		}
 
@@ -22293,6 +22344,14 @@ focus_tree = {
 					traits = {
 						emerging_Autocracy geopolitical_thinker scientist
 					}
+				}
+			}
+			hidden_effect = {
+				if = {
+					limit = { NOT = { check_variable = { ruling_party = 7 } } }
+					set_temp_variable = { rul_party_temp = 7 }
+					set_temp_variable = { disable_elections = 1 }
+					change_ruling_party_effect = yes
 				}
 			}
 		}
