@@ -96,7 +96,7 @@ Work on one model at a time and look at each result in game before you commit it
 
 In Claude Code, `/optimise-model <meshes or folders>` runs the steps above in batches of five models. It needs Blender, and the Codex CLI for the review and remodel steps.
 
-1. It cuts each model to its budget in a work folder. `gfx/` stays untouched.
+1. It cuts each model to its budget in a work folder. `gfx/` stays untouched. A result may go up to 10% over the budget when that keeps it looking right.
 2. Blender renders each model before and after, from four fixed angles, with and without wireframe.
 3. Codex looks at the renders and the measurements and gives a verdict: pass, degraded, or fail.
 4. You see the renders and the verdict, then accept, reject, or ask for a remodel. Nothing is checked automatically until you decide.
@@ -111,6 +111,14 @@ The measurements are:
 - **Bounding box drift**.
 - **Topology checks**, as in Blender's 3D-Print Toolbox: holes, non-manifold or flipped edges, and duplicate, degenerate, or loose geometry.
 - **UV checks**: UVs out of bounds, and texture stretch.
+
+A review gate blocks a result that:
+
+- is more than 10% over budget,
+- has more open edges than the original, or
+- has parts cutting through each other. This uses a Blender BVH overlap test.
+  - A cut mesh may not cut through itself more than its original, since most originals are built from overlapping pieces.
+  - A remodel must be one clean shell: at most 2% of its surface may cut through other faces.
 
 The scripts are `tools/assets/optimise_models.py`, `blender_pdx.py`, `mesh_pack.py`, and `mesh_review.py`.
 

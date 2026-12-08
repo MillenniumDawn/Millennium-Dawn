@@ -25,20 +25,29 @@ in `references/`.
 
 `python OM prepare <inputs> [--run NAME]`
 
-- Models already within budget are skipped.
 - Identical geometry is optimised once and copied to its twins at `apply`.
 - Batches hold 5 models of one category. That is the balance between Codex overhead per call
   and image detail per model.
 - Budgets come from `model_standards.py`. Infantry, loose unit meshes and buildings get the 8,000
   cap proposed in #6545; `--budget N` overrides both.
+- Every model may use a 10% margin over its budget when that keeps it looking right. The limit is
+  the budget plus the margin (1,100 for a weapon), and models already within it are skipped.
 
 Report the batches in one short table, then work through them one at a time.
 
 ## 2. Each batch N
 
 1. `python OM optimise RUN --batch N`: the guarded simplifier, then the hard cap if the model is
-   still over budget.
-2. `python OM render RUN --batch N`: Blender renders, metrics, `sheets/<id>.png`.
+   still over the limit.
+2. `python OM render RUN --batch N`: Blender renders, metrics, `sheets/<id>.png`, and the
+   review gate. The gate fails a result that:
+   - is over the limit
+   - has more open edges than the original (holes)
+   - has parts cutting through each other. A cut mesh may not do this more than its kitbashed
+     original. A remodel must be one clean shell, with at most 2% of its surface cutting
+     through other faces.
+
+   The gate result is shown in a green or red band on the picture.
 3. `python OM review RUN --batch N --prompt .claude/skills/optimise-model/references/codex-review.md --schema .claude/skills/optimise-model/references/verdict.schema.json`.
    Exit 3 means there is no Codex; carry on without a verdict.
 4. Each model now has one picture, `sheets/<id>.png`. It shows before above after, shaded and
@@ -62,6 +71,9 @@ Report the batches in one short table, then work through them one at a time.
   and changes only what the notes and the defects point at. Put the user's exact remarks in
   `--notes`, including where the problem sits ("the stock-to-receiver junction, rear
   three-quarter view").
+- Add `--fresh` to start over from the original when the last remodel is the wrong base.
+- Codex must pass the same review gate in Blender (`blender_pdx.compare_with_original`) before
+  it finishes.
 
 - Run it in the background with no timeout, or the longest one allowed; it takes minutes. If the
   wrapper stops before Codex is done, wait until `remodel/<id>/remodel.mesh` exists, then run
@@ -92,7 +104,9 @@ Report the batches in one short table, then work through them one at a time.
 
 - This copies the models (and their identical twins) into `gfx/`.
 - Then it runs the integrity check against the original (parts, materials, joints, locators,
-  skin) and `audit_models`. A model that fails integrity is not written.
+  skin) and `audit_models`.
+- A model that fails integrity or the review gate is not written. Neither is one that changed
+  after its last render.
 - Then run `python tools/validation/validate_mesh_textures.py --no-color` and report anything new.
 
 ## 6. Report

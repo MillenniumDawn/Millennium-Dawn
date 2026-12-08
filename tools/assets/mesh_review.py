@@ -13,6 +13,44 @@ import optimize_mesh
 import pdx_mesh
 
 SURFACE_SAMPLES = 40_000
+# Review gate. A result may have at most this much more open-edge length than
+# its original (a share of it, plus a share of the model diagonal). A cut
+# mesh may have at most this much more of its surface cutting through other
+# faces than its original; most originals are kitbashed, so that share is often
+# 30-40%. A remodel is built new, so it must be one clean shell: at most
+# REMODEL_INTERSECTION of its surface may cut through other faces.
+OPEN_EDGE_GROWTH = 0.10
+OPEN_EDGE_SLACK = 0.05
+INTERSECTION_SLACK = 0.01
+REMODEL_INTERSECTION = 0.02
+
+
+def gate(before, after, triangles, limit, remodel=False):
+    """Reasons a result fails review, from `topology` plus Blender's intersection
+    share for the original and the result. An empty list passes."""
+    failures = []
+    if triangles > limit:
+        failures.append(f"{triangles:,} triangles, over the limit of {limit:,}")
+    allowed = before["open_edge_length"] * (1 + OPEN_EDGE_GROWTH) + OPEN_EDGE_SLACK
+    if after["open_edge_length"] > allowed:
+        failures.append(
+            f"not closed like the original: open edges {after['open_edge_length']:.2f}"
+            f" vs {before['open_edge_length']:.2f} model diagonals"
+        )
+    if remodel:
+        if after["intersection_share"] > REMODEL_INTERSECTION:
+            failures.append(
+                f"parts cut through each other: {after['intersection_share']:.1%} of the"
+                f" surface; a remodel allows {REMODEL_INTERSECTION:.0%}"
+            )
+    elif (
+        after["intersection_share"] > before["intersection_share"] + INTERSECTION_SLACK
+    ):
+        failures.append(
+            f"parts cut through each other: {after['intersection_share']:.1%} of the"
+            f" surface vs {before['intersection_share']:.1%} in the original"
+        )
+    return failures
 
 
 def geometry(root):
@@ -46,8 +84,12 @@ def diagonal(positions):
 
 
 def topology(positions, triangles):
-    """Counts of geometry faults, with split vertices welded by position."""
-    _, welded = np.unique(positions, axis=0, return_inverse=True)
+    """Counts of geometry faults, with split vertices welded by position.
+
+    `open_edge_length` is the total length of edges with one face, as a
+    multiple of the model diagonal: zero for a closed model.
+    """
+    unique, welded = np.unique(positions, axis=0, return_inverse=True)
     ids = welded.ravel()[triangles]
     a, b, c = (positions[triangles[:, k]] for k in range(3))
     area = np.linalg.norm(np.cross(b - a, c - a), axis=1)
@@ -61,10 +103,15 @@ def topology(positions, triangles):
     _, face_uses = np.unique(np.sort(faces, axis=1), axis=0, return_counts=True)
     used = np.zeros(len(positions), bool)
     used[triangles.ravel()] = True
+    open_edges = undirected[uses == 1]
+    open_length = np.linalg.norm(
+        unique[open_edges[:, 0]] - unique[open_edges[:, 1]], axis=1
+    )
     return {
         "degenerate_faces": int(degenerate.sum()),
         "duplicate_faces": int((face_uses - 1).sum()),
         "boundary_edges": int((uses == 1).sum()),
+        "open_edge_length": round(float(open_length.sum()) / diagonal(positions), 3),
         "non_manifold_edges": int((uses > 2).sum()),
         "flipped_edges": int((same_way > 1).sum()),
         "loose_vertices": int((~used).sum()),

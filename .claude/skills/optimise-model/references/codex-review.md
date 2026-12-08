@@ -53,8 +53,12 @@ for `fail`, and for `degraded` when the loss sits on a defining feature.
 
 Images decide; metrics support. Each model lists:
 
-- `triangles` [before, after] and `budget`. Over budget is a defect to list, but judge looks
-  separately.
+- `triangles` [before, after], `budget` and `limit`. The limit is the budget plus a 10% margin
+  for quality. Up to the limit is fine; over it is a defect to list, but judge looks separately.
+- `check_failures`: the automated gate. It fails a result that is over the limit, has more open
+  edges than the original (holes), or has parts cutting through each other more than the original
+  (`intersection_share` [before, after], the share of the surface in faces that cross other
+  faces). A failure here caps the verdict at `degraded`, and at `fail` when you can see it.
 - `silhouette_iou` per view: below 0.9 in any view usually means lost or moved parts.
 - `ssim` per view: image similarity; low values with a good silhouette point to faceting or texture
   damage.

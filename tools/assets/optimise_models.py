@@ -22,6 +22,7 @@ Codex CLI.
 import argparse
 import hashlib
 import json
+import math
 import os
 import re
 import shutil
@@ -44,6 +45,8 @@ UNITS = "gfx/models/units/"
 # Proposed in #6545 for folders the guidelines set no target for.
 PROPOSED_CAP = 8000
 BATCH_SIZE = 5
+# A result may go this far over its budget when that keeps it looking right.
+BUDGET_MARGIN = 0.10
 TILE = 384
 DEFAULT_MODEL = "gpt-6.2-sol"
 BLENDER_DEFAULT = Path("D:/Program Files/Blender Foundation/Blender 5.1/blender.exe")
@@ -70,6 +73,11 @@ def budget(rel_path):
     """(triangle budget, where it comes from)."""
     target = model_standards.triangle_target(rel_path)
     return (target, "guidelines") if target else (PROPOSED_CAP, "#6545 cap")
+
+
+def limit_of(item):
+    """Most triangles a result may keep: the budget plus the quality margin."""
+    return item.get("limit") or math.ceil(item["budget"] * (1 + BUDGET_MARGIN))
 
 
 def _pdxmesh_files():
@@ -194,7 +202,8 @@ def prepare(args):
         data = (REPO_ROOT / rel_path).read_bytes()
         root = pdx_mesh.parse(data)
         triangles = audit_models.rendered_triangles(root)
-        limit, source = (args.budget, "override") if args.budget else budget(rel_path)
+        target, source = (args.budget, "override") if args.budget else budget(rel_path)
+        limit = limit_of({"budget": target})
         if triangles <= limit:
             skipped.append(f"{rel_path}: {triangles} triangles, within {limit}")
             continue
@@ -211,7 +220,8 @@ def prepare(args):
             "rel": rel_path,
             "copies": [],
             "category": category(rel_path),
-            "budget": limit,
+            "budget": target,
+            "limit": limit,
             "budget_source": source,
             "skin": skin_kind(root),
             "triangles_before": triangles,
@@ -243,7 +253,8 @@ def prepare(args):
         copies = f" (+{len(item['copies'])} identical)" if item["copies"] else ""
         print(
             f"batch {item['batch']} {item['id']}: {item['triangles_before']} -> "
-            f"{item['budget']} ({item['budget_source']}, skin {item['skin']}){copies}"
+            f"{item['budget']}, limit {item['limit']} ({item['budget_source']},"
+            f" skin {item['skin']}){copies}"
         )
     print(f"run {name}: {len(items)} models in {batch} batches")
     return 0
@@ -256,7 +267,7 @@ def optimise(args):
     for item in selected(manifest, args.batch, args.ids):
         data = (run / "before" / item["rel"]).read_bytes()
         result, report = optimize_mesh.optimize_file(
-            data, item["rel"], backend, item["budget"]
+            data, item["rel"], backend, limit_of(item)
         )
         target = run / "after" / item["rel"]
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -267,10 +278,11 @@ def optimise(args):
             status="optimised",
             report={k: v for k, v in report.items() if v},
         )
-        over = report["triangles_after"] > item["budget"]
+        over = report["triangles_after"] > limit_of(item)
         print(
             f"{item['id']}: {item['triangles_before']} -> {report['triangles_after']}"
-            f" (budget {item['budget']}{', OVER' if over else ''})"
+            f" (budget {item['budget']}, limit {limit_of(item)}"
+            f"{', OVER' if over else ''})"
         )
     save(run, manifest)
     return 0
@@ -360,6 +372,23 @@ def measure(run, item):
     views = metrics["views"].values()
     metrics["silhouette_iou_min"] = min(v["silhouette_iou"] for v in views)
     metrics["ssim_mean"] = round(sum(v["ssim"] for v in views) / len(views), 4)
+    checks = [
+        json.loads(
+            (run / "renders" / item["id"] / f"{side}_checks.json").read_text(
+                encoding="utf-8"
+            )
+        )
+        for side in ("before", "after")
+    ]
+    metrics["intersection_share"] = [c["intersection_share"] for c in checks]
+    metrics["limit"] = limit_of(item)
+    metrics["check_failures"] = mesh_review.gate(
+        checks[0],
+        checks[1],
+        item["triangles_after"],
+        limit_of(item),
+        remodel=item["source"] == "remodel",
+    )
     (run / "metrics").mkdir(exist_ok=True)
     write(run / "metrics" / f"{item['id']}.json", json.dumps(metrics, indent=1))
     return metrics
@@ -380,27 +409,44 @@ def compose_sheet(run, item, metrics):
 
     font = ImageFont.load_default(size=20)
     before, after = metrics["triangles"]
+    # (text, band colour or None)
     lines = [
-        f"{item['id']}   {before:,} -> {after:,} triangles (budget {item['budget']:,})   "
-        f"silhouette {metrics['silhouette_iou_min']:.3f}   "
-        f"SSIM {metrics['ssim_mean']:.3f}   source {item['source']}"
+        (
+            f"{item['id']}   {before:,} -> {after:,} triangles (budget "
+            f"{item['budget']:,}, limit {limit_of(item):,})   silhouette "
+            f"{metrics['silhouette_iou_min']:.3f}   SSIM {metrics['ssim_mean']:.3f}"
+            f"   source {item['source']}",
+            None,
+        )
     ]
+    failures = metrics.get("check_failures", [])
+    if failures:
+        for failure in failures:
+            lines.append((f"CHECK FAILED: {failure}", VERDICT_COLOURS["fail"]))
+    else:
+        lines.append(
+            (
+                "Checks passed: within the limit, closed like the original, "
+                "no new parts cutting through each other",
+                VERDICT_COLOURS["pass"],
+            )
+        )
     verdict = item.get("verdict")
     if verdict:
+        colour = VERDICT_COLOURS[verdict["verdict"]]
         advice = ", remodel recommended" if verdict["remodel_recommended"] else ""
-        lines += textwrap.wrap(
-            f"Codex: {verdict['verdict'].upper()}{advice}. {verdict['reason']}", 130
-        )
+        text = f"Codex: {verdict['verdict'].upper()}{advice}. {verdict['reason']}"
+        lines += [(line, colour) for line in textwrap.wrap(text, 130)]
         for defect in verdict["defects"]:
-            lines += textwrap.wrap(f"- {defect}", 130)
+            lines += [(line, colour) for line in textwrap.wrap(f"- {defect}", 130)]
     header = 16 + 28 * len(lines)
     sheet = Image.new("RGBA", (TILE * 4, header + TILE * 4), (70, 70, 70, 255))
     draw = ImageDraw.Draw(sheet)
-    if verdict:
-        colour = VERDICT_COLOURS[verdict["verdict"]]
-        draw.rectangle((0, 38, TILE * 4, header - 4), fill=colour + (255,))
-    for number, line in enumerate(lines):
-        draw.text((10, 10 + 28 * number), line, fill="white", font=font)
+    for number, (line, colour) in enumerate(lines):
+        top = 6 + 28 * number
+        if colour:
+            draw.rectangle((0, top, TILE * 4, top + 28), fill=colour + (255,))
+        draw.text((10, top + 4), line, fill="white", font=font)
     shapes = _shapes(run, item)
     labels = ("BEFORE", "AFTER", "BEFORE wire", "AFTER wire")
     for column, view in enumerate(mesh_pack.VIEWS):
@@ -435,7 +481,10 @@ def render(args):
     for item in items:
         out = run / "renders" / item["id"]
         for side in ("before", "after"):
-            if side == "before" and (out / "before_front.png").exists():
+            done = (out / "before_front.png").exists() and (
+                out / "before_checks.json"
+            ).exists()
+            if side == "before" and done:
                 continue
             jobs.append(
                 {
@@ -498,7 +547,16 @@ def codex_command(model, effort, sandbox, workdir, extra=()):
 
 
 def _summary(item, metrics):
-    keys = ("triangles", "budget", "distance_max", "distance_p95", "bounds_drift")
+    keys = (
+        "triangles",
+        "budget",
+        "limit",
+        "check_failures",
+        "intersection_share",
+        "distance_max",
+        "distance_p95",
+        "bounds_drift",
+    )
     summary = {k: metrics[k] for k in keys}
     summary["silhouette_iou"] = {
         v: m["silhouette_iou"] for v, m in metrics["views"].items()
@@ -630,7 +688,7 @@ def remodel(args):
     item.update(triangles_after=triangles, source="remodel", status="remodelled")
     item.pop("verdict", None)
     save(run, manifest)
-    over = " (over budget)" if triangles > item["budget"] else ""
+    over = " (over the limit)" if triangles > limit_of(item) else ""
     print(
         f"{item['id']}: remodelled to {triangles} triangles{over}; report {work / 'report.md'}"
     )
@@ -645,7 +703,7 @@ def _launch_remodel(args, run, item, work, out):
     original = work / "original.mesh"
     shutil.copyfile(run / "before" / item["rel"], original)
     previous = None
-    if item["source"] == "remodel":
+    if item["source"] == "remodel" and not args.fresh:
         previous = str(work / "previous.mesh")
         shutil.copyfile(run / "after" / item["rel"], previous)
     out.unlink(missing_ok=True)
@@ -654,6 +712,7 @@ def _launch_remodel(args, run, item, work, out):
         "model": item["rel"],
         "category": item["category"],
         "triangle_budget": item["budget"],
+        "triangle_limit": limit_of(item),
         "triangles_now": item["triangles_before"],
         "parts": [
             {
@@ -833,6 +892,15 @@ def apply(args):
             outputs[copy] = (original, changed)
         problems = {p: mesh_review.integrity(b, a) for p, (b, a) in outputs.items()}
         problems = {p: found for p, found in problems.items() if found}
+        metrics_path = run / "metrics" / f"{item['id']}.json"
+        if not metrics_path.exists():
+            problems[item["rel"]] = ["not reviewed yet: run render first"]
+        else:
+            metrics = json.loads(metrics_path.read_text(encoding="utf-8"))
+            if metrics["triangles"][1] != item["triangles_after"]:
+                problems[item["rel"]] = ["changed since its review: run render again"]
+            elif metrics.get("check_failures"):
+                problems[item["rel"]] = metrics["check_failures"]
         if problems:
             failed.append(item["id"])
             for path, found in problems.items():
@@ -849,7 +917,8 @@ def apply(args):
     for item in selected(manifest, ids=args.ids):
         if item["status"] == "applied" and item["triangles_after"] > item["budget"]:
             print(
-                f"{item['id']}: {item['triangles_after']} triangles, over budget {item['budget']}"
+                f"{item['id']}: {item['triangles_after']} triangles, within the margin"
+                f" over budget {item['budget']}"
             )
     if written:
         _, findings = audit_models.run([REPO_ROOT / p for p in written])
@@ -893,6 +962,11 @@ def main(argv=None):
         "--adopt",
         action="store_true",
         help="take an existing remodel.mesh, such as one finished after a timeout",
+    )
+    step.add_argument(
+        "--fresh",
+        action="store_true",
+        help="start from the original even when an earlier remodel exists",
     )
     step.add_argument("--model", default=DEFAULT_MODEL)
     step.add_argument("--effort", default="high")

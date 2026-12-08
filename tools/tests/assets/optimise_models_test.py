@@ -262,7 +262,7 @@ def repo(tmp_path, monkeypatch):
     monkeypatch.setattr(optimise_models, "RUNS", tmp_path / ".optimise-model")
     folder = tmp_path / "gfx/models/units/weapons"
     folder.mkdir(parents=True)
-    heavy = mesh_plate(cells=23)
+    heavy = mesh_plate(cells=24)
     files = {
         "rifle.mesh": _with_material(_root(heavy), diff="rifle.dds"),
         "rifle_snow.mesh": _with_material(_root(heavy), diff="rifle_snow.dds"),
@@ -289,12 +289,18 @@ def test_prepare_skips_light_models_and_folds_identical_copies(repo, capsys):
 def test_prepare_makes_batches_per_category(repo):
     folder = repo / "gfx/models/units/weapons"
     for number in range(6):
-        plate = mesh_plate(cells=23, offset=(number + 1, 0, 0))
+        plate = mesh_plate(cells=24, offset=(number + 1, 0, 0))
         (folder / f"gun{number}.mesh").write_bytes(mesh_bytes(plate))
     optimise_models.main(["prepare", "weapons", "--run", "t", "--batch-size", "5"])
     manifest = json.loads((repo / ".optimise-model/t/manifest.json").read_text())
     sizes = [sum(i["batch"] == b for i in manifest["items"]) for b in (1, 2)]
     assert sizes == [5, 2]
+
+
+def _reviewed(run, failures):
+    (run / "metrics").mkdir(exist_ok=True)
+    metrics = {"triangles": [1059, 201], "check_failures": failures}
+    (run / "metrics" / "rifle.json").write_text(json.dumps(metrics))
 
 
 def test_apply_writes_the_model_and_its_twin_and_refuses_broken_ones(repo, capsys):
@@ -307,6 +313,12 @@ def test_apply_writes_the_model_and_its_twin_and_refuses_broken_ones(repo, capsy
     manifest = json.loads((run / "manifest.json").read_text())
     manifest["items"][0]["triangles_after"] = 201
     (run / "manifest.json").write_text(json.dumps(manifest))
+    assert optimise_models.main(["apply", "t", "rifle"]) == 1
+    assert "run render first" in capsys.readouterr().out
+    _reviewed(run, ["parts cut through each other"])
+    assert optimise_models.main(["apply", "t", "rifle"]) == 1
+    assert "parts cut through each other" in capsys.readouterr().out
+    _reviewed(run, [])
     assert optimise_models.main(["apply", "t", "rifle"]) == 0
     for name, texture in (("rifle", b"rifle.dds"), ("rifle_snow", b"rifle_snow.dds")):
         part = pdx_mesh.mesh_parts(
@@ -338,3 +350,52 @@ def test_backlog_body_starts_the_issue_and_never_lists_a_model_twice():
     )
     again, added = optimise_models.backlog_body(body, [item])
     assert added == 0 and again == body
+
+
+def test_open_edge_length_is_zero_only_for_a_closed_mesh():
+    plate = mesh_review.topology(*_geometry(mesh_plate(cells=3, spike=False)))
+    assert plate["open_edge_length"] == pytest.approx(12 / np.sqrt(18), abs=0.001)
+    box = np.array([[x, y, z] for x in (0, 1) for y in (0, 1) for z in (0, 1)], float)
+    faces = [
+        [0, 1, 3],
+        [0, 3, 2],
+        [4, 6, 7],
+        [4, 7, 5],
+        [0, 4, 5],
+        [0, 5, 1],
+        [2, 3, 7],
+        [2, 7, 6],
+        [0, 2, 6],
+        [0, 6, 4],
+        [1, 5, 7],
+        [1, 7, 3],
+    ]
+    assert mesh_review.topology(box, np.array(faces))["open_edge_length"] == 0
+
+
+def _checks(open_edges, share):
+    return {"open_edge_length": open_edges, "intersection_share": share}
+
+
+@pytest.mark.parametrize(
+    "after, triangles, remodel, failures",
+    [
+        (_checks(2.0, 0.40), 1100, False, []),
+        (_checks(2.0, 0.40), 1101, False, ["over the limit"]),
+        (_checks(3.0, 0.40), 1000, False, ["not closed"]),
+        (_checks(2.0, 0.45), 1000, False, ["cut through"]),
+        (_checks(2.0, 0.40), 1000, True, ["cut through"]),
+        (_checks(2.0, 0.01), 1000, True, []),
+    ],
+)
+def test_gate_holds_cuts_to_the_original_and_remodels_to_one_clean_shell(
+    after, triangles, remodel, failures
+):
+    found = mesh_review.gate(_checks(2.0, 0.40), after, triangles, 1100, remodel)
+    assert len(found) == len(failures)
+    assert all(word in text for word, text in zip(failures, found))
+
+
+def test_limit_adds_the_quality_margin():
+    assert optimise_models.limit_of({"budget": 1000}) == 1100
+    assert optimise_models.limit_of({"budget": 5000, "limit": 5200}) == 5200

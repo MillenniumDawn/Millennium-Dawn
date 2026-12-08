@@ -12,8 +12,15 @@ the end gives the paths and numbers.
   directory; read other files only.
 - The output is `output_mesh`, written only by `blender_pdx.export_mesh`. That keeps the skeleton,
   locators, materials, collision and file layout the game depends on.
-- The total triangles of all drawn parts must be at most `triangle_budget`. Aim for 85 to 100 percent
-  of it, spent on the features that define the outline.
+- The total triangles of all drawn parts must be at most `triangle_limit`: the budget plus a 10%
+  margin. Use the margin where it buys quality, on the features that define the outline.
+- Build one clean, closed shell, not a pile of pieces. The original is usually kitbashed from
+  overlapping shells; do not copy that. Model the pieces, then merge them with a Boolean union
+  (Exact solver), so they meet along clean seams and nothing passes through anything else. Delete
+  faces that end up hidden inside. Overlapping shells are what made earlier attempts look
+  pinched and faceted.
+- The review gate rejects a remodel when more than 2% of its surface cuts through other faces,
+  when it has more open edges than the original, or when it is over `triangle_limit`.
 - Keep the model in place: same space, scale, orientation and pivot as the original. Do not apply
   rotation or scale changes.
 - The existing textures must still fit. Transfer the UVs from the original surface; never unwrap
@@ -49,6 +56,8 @@ the end gives the paths and numbers.
      undersides hidden by other parts, overlapping kitbash pieces)
    - Collapse Decimate only on small, organic or noisy parts
    Keep the outline exact; drop interior detail first, since the normal map already carries it.
+   Then Boolean-union the pieces of each part into one shell and clean up the seams. Union
+   before the UV and normal transfer, never after.
 4. **Transfer data from the reference** to each new part, then apply the modifiers:
    - UVs: Data Transfer, face corner data, UV, from the matching reference object, *Nearest Face
      Interpolated*. Keep the layer names (`u0`, and `u1` when present).
@@ -59,7 +68,11 @@ the end gives the paths and numbers.
 5. **Export.** Each `pdx_part` needs exactly one object carrying that `pdx_part` property; join pieces
    of one part first. Then:
    `blender_pdx.export_mesh(r"<original_mesh>", r"<output_mesh>")`.
-6. **Check it.** Re-import `output_mesh` in a fresh Blender session and count the triangles. Render
+6. **Check it.** Run the review gate, and keep fixing until it returns an empty list:
+   `print(blender_pdx.compare_with_original(r"<original_mesh>", r"<output_mesh>", <triangle_limit>))`.
+   It reports going over the limit, being less closed than the original, and parts cutting
+   through each other. Then re-import `output_mesh` in a fresh Blender
+   session. Render
    both versions with the same cameras and look at the PNGs:
    `blender_pdx.preview(r"<output_mesh>", r"<original_mesh>", "previews", "after", <textures>)`, and
    the same with the original as the first argument and label `before`. Fix what looks wrong and

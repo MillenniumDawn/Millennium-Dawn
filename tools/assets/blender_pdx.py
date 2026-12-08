@@ -186,6 +186,62 @@ def render_views(frame, out_dir, label, size):
         bpy.ops.render.render(write_still=True)
 
 
+def intersection_share(path):
+    """Share of the drawn surface (by area) in faces that cut through other faces.
+
+    Works on the file, not the scene. Split vertices are welded first, so faces
+    that only touch along a seam do not count.
+    """
+    import bmesh
+    from mathutils.bvhtree import BVHTree
+
+    root = pdx_mesh.parse(Path(path).read_bytes())
+    mesh = bmesh.new()
+    corners = []
+    for _, part in mesh_pack.rendered_parts(root):
+        positions = mesh_pack.to_blender(part.arrays()[0])
+        corners.append(positions)
+        verts = [mesh.verts.new(p) for p in positions]
+        for a, b, c in part.mesh.props["tri"][1].reshape(-1, 3):
+            try:
+                mesh.faces.new((verts[a], verts[b], verts[c]))
+            except ValueError:
+                pass
+    points = np.vstack(corners)
+    size = float(np.linalg.norm(points.max(0) - points.min(0))) or 1.0
+    bmesh.ops.remove_doubles(mesh, verts=mesh.verts[:], dist=size * 1e-5)
+    mesh.faces.ensure_lookup_table()
+    tree = BVHTree.FromBMesh(mesh)
+    hit = {index for pair in tree.overlap(tree) for index in pair}
+    total = sum(face.calc_area() for face in mesh.faces) or 1.0
+    share = sum(mesh.faces[i].calc_area() for i in hit) / total
+    mesh.free()
+    return round(share, 4)
+
+
+def review_checks(path):
+    """What the review gate needs to know about one mesh file."""
+    import mesh_review
+
+    positions, triangles, _ = mesh_review.geometry(
+        pdx_mesh.parse(Path(path).read_bytes())
+    )
+    checks = mesh_review.topology(positions, triangles)
+    checks["intersection_share"] = intersection_share(path)
+    checks["triangles"] = len(triangles)
+    return checks
+
+
+def compare_with_original(original_path, candidate_path, limit):
+    """Review-gate failures of a remodel against its original; empty passes."""
+    import mesh_review
+
+    after = review_checks(candidate_path)
+    return mesh_review.gate(
+        review_checks(original_path), after, after["triangles"], limit, remodel=True
+    )
+
+
 def clear_scene():
     """An empty scene: no default cube, camera or light."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -206,6 +262,9 @@ def render_jobs(jobs_path):
         clear_scene()
         import_mesh(job["mesh"], job.get("textures"))
         render_views(job["frame"], job["out"], job["label"], spec.get("size", 384))
+        checks = Path(job["out"]) / f"{job['label']}_checks.json"
+        with open(checks, "w", encoding="utf-8", newline="") as handle:
+            json.dump(review_checks(job["mesh"]), handle)
         print(f"rendered {job['label']}: {job['mesh']}")
 
 
