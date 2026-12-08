@@ -18,8 +18,11 @@ import disk_cache
 from shared_utils import (
     COUNTRY_TAG_ASSIGNMENT_RE,
     blank_quoted_strings,
+    compute_line_offsets,
     extract_block_from_text,
     get_staged_files,
+    iter_flat_matches,
+    line_for_offset,
     list_files,
 )
 from validate_unused_scripted import extract_definitions
@@ -165,6 +168,13 @@ _SINGLE_CALL_LINE_RE = re.compile(
 )
 # Numeric scopes (741 = {) must open a block, or their close pops the wrong one.
 _KW_OPEN_RE = re.compile(r"\b([A-Za-z0-9_]+)\s*=\s*\{")
+# Temp variables a loop sets on every pass, with the engine's default names.
+_LOOP_TEMPS = {
+    "for_each_loop": {"value": "v", "index": "i"},
+    "for_loop_effect": {"value": "v"},
+}
+_LOOP_OPEN_RE = re.compile(r"\b(for_each_loop|for_loop_effect)\s*=\s*\{")
+_LOOP_NAME_RE = re.compile(r"(value|index)\s*=\s*([A-Za-z_][A-Za-z0-9_]*)")
 
 _SCRIPT_BLOCK_RE = re.compile(r"([A-Za-z0-9_:.@^$+-]+)\s*=\s*\{|[{}]")
 _DOLLAR_PARAM_RE = re.compile(r"\$[A-Za-z_][A-Za-z0-9_]*\$")
@@ -489,7 +499,8 @@ def _tokenize(text: str) -> List[Tuple[str, int, str, str]]:
     """Tokenize script text, comments stripped and quotes blanked, into tokens.
 
     Each token is (kind, line_number, value, rhs):
-      "set_temp"   — set_temp_variable = { NAME = RHS }  (value=NAME, rhs=RHS)
+      "set_temp"   — set_temp_variable = { NAME = RHS }  (value=NAME, rhs=RHS),
+                     or a loop's value/index NAME          (value=NAME, rhs="")
       "add_temp"   — add_to/subtract_from_temp_variable  (value=NAME, rhs=RHS)
       "call"       — NAME = yes                           (value=NAME, rhs="")
       "scope_open" — NAME = { (scope-changing or effect)  (value=NAME, rhs="")
@@ -503,11 +514,28 @@ def _tokenize(text: str) -> List[Tuple[str, int, str, str]]:
     # match them on a single line.
     text = _normalize_multiline_set_temp(text)
 
+    # Line -> (column, name) for each temp variable a loop opened there sets.
+    loop_temps: Dict[int, List[Tuple[int, str]]] = {}
+    offsets = compute_line_offsets(text)
+    for m in _LOOP_OPEN_RE.finditer(text):
+        body, _end = extract_block_from_text(text, m.end() - 1)
+        names = dict(_LOOP_TEMPS[m.group(1)])
+        for name in iter_flat_matches(body, _LOOP_NAME_RE):
+            if name.group(1) in names:
+                names[name.group(1)] = name.group(2)
+        column = m.end() - (text.rfind("\n", 0, m.start()) + 1)
+        loop_temps.setdefault(line_for_offset(offsets, m.start()), []).extend(
+            (column, var) for var in names.values()
+        )
+
     tokens: List[Tuple[str, int, str, str]] = []
     lines = text.splitlines()
 
     for lineno, raw in enumerate(lines, start=1):
         line_tokens = []
+        # After the loop's own open token, so the names land in its frame.
+        for column, var in loop_temps.get(lineno, ()):
+            line_tokens.append((column, 0, ("set_temp", lineno, var, "")))
         for m in _SET_TEMP_RE.finditer(raw):
             kind = (
                 "add_temp"
