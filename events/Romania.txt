@@ -644,7 +644,7 @@ country_event = { #referendum results
 	option = {
 		name = romania_politics.9.b
 		log = "[GetDateText]: [This.GetName]: romania_politics.9.b executed"
-		trigger = { check_variable = { var = republican_support value = monarchist_support compare = greater_than_or_equals } }
+		trigger = { NOT = { check_variable = { monarchist_support > republican_support } } }
 		set_country_flag = referendum_concluded
 		clr_country_flag = rom_referendum
 		clr_country_flag = ROM_cdr_reformed
@@ -1041,7 +1041,21 @@ country_event = { #death of king michael
 
 	option = {
 		name = romania_politics.20.d
-		trigger = { NOT = { has_completed_focus = ROM_michael_returns } }
+		trigger = {
+			OR = {
+				NOT = { has_completed_focus = ROM_michael_returns }
+				NOT = {
+					OR = {
+						has_country_flag = nicholas_successor
+						has_country_flag = margareta_successor
+						AND = {
+							western_autocrats_are_in_power = yes
+							NOT = { has_completed_focus = ROM_resolve_succession }
+						}
+					}
+				}
+			}
+		}
 	}
 }
 country_event = { ##protesters demand vadims resignation
@@ -1226,7 +1240,7 @@ country_event = {
 		name = romania_politics.24.b
 		log = "[GetDateText]: [This.GetName]: romania_politics.24.b executed"
 		trigger = {
-			check_variable = { party_pop_elect_array^21 > party_pop_elect_array^20 }
+			NOT = { check_variable = { party_pop_elect_array^20 > party_pop_elect_array^21 } }
 			nationalist_right_wing_populists_are_in_power = yes
 		}
 		set_temp_variable = { party_index = 21 }
