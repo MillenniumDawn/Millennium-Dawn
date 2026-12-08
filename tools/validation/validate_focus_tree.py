@@ -6,7 +6,7 @@ import re
 import sys
 from collections import defaultdict
 from decimal import Decimal
-from functools import cached_property
+from functools import cache, cached_property
 from typing import (
     Any,
     Callable,
@@ -23,6 +23,7 @@ from typing import (
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import disk_cache
+import focus_geometry
 from focus_geometry import HIDE_RULE_PREFIX, HIDE_RULE_TERMS, analyze_layout
 from shared_utils import AVAILABLE_OPEN_RE as _AVAILABLE_BLOCK_START
 from shared_utils import TRIGGER_OPEN_RE as _OPTION_TRIGGER_RE
@@ -36,7 +37,7 @@ from shared_utils import (
     word_start_re,
 )
 from shared_utils import extract_block_from_text as _extract_block
-from sprite_index import build_sprite_index
+from sprite_index import build_icon_sprite_index, build_wip_sprite_index
 from validate_events import (
     CostLookups,
     EventPayments,
@@ -101,14 +102,7 @@ def _fmt_codes(codes: List[str]) -> str:
 # focus ID extraction
 _FOCUS_ID_RE = word_start_re("focus", r"\s*=\s*\{")
 
-# focus icon: `icon = X` or `icon = "GFX X"`. The value resolves verbatim to a
-# spriteType of that exact name (MD uses bare names like `money` as well as
-# GFX_-prefixed ones), so it is checked against the full sprite-name index.
-# Quoted values are captured whole, including embedded/trailing spaces, because
-# the engine matches the sprite name verbatim (a quoted value with a space is a
-# real, distinct sprite name, not two tokens).
 _FOCUS_BLOCK_START = re.compile(r"\b(?:focus|shared_focus|joint_focus)\s*=\s*\{")
-_ICON_LINE_RE = word_start_re("icon", r'\s*=\s*(?:"([^"]*)"|([^\s{}]+))')
 _RELATIVE_POSITION_RE = word_start_re("relative_position_id", r"\s*=\s*(\S+)")
 
 # prerequisite blocks: prerequisite = { focus = A  focus = B }
@@ -217,8 +211,24 @@ _TREASURY_NONNEGATIVE_VARIABLES = frozenset({"gdp_total", "gdp_per_capita"})
 _GDP_INCOME_EXPR = re.compile(
     r"\{\s*value\s*=\s*(?:gdp_total|gdp_per_capita)\s+multiply\s*=\s*\d+(?:\.\d+)?\s*\}"
 )
+# Debt and GDP are nonnegative. Caps preserve that sign before negation;
+# afterwards only a minimum preserves a proven nonpositive result.
+# Only prove new scaled compositions for unit fractions: larger intermediate
+# products have no documented safe upper bound in engine arithmetic.
+_DEBT_FACTOR = r"(?:0(?:\.\d+)?|1(?:\.0+)?)"
+_DEBT_BASIS = r"(?:debt|gdp_total)"
+_DEBT_BOUND = (
+    rf"(?:{_DEBT_BASIS}|\{{\s*value\s*=\s*{_DEBT_BASIS}"
+    rf"(?:\s+multiply\s*=\s*{_DEBT_FACTOR})?\s*\}})"
+)
 _DEBT_CUT_EXPR = re.compile(
-    r"\{\s*value\s*=\s*debt\s+multiply\s*=\s*-\d+(?:\.\d+)?\s*\}"
+    # Keep recognizing the original, uncomposed debt-cut form.
+    r"\{\s*value\s*=\s*debt\s+multiply\s*=\s*-\d+(?:\.\d+)?\s*\}|"
+    r"\{\s*value\s*=\s*debt"
+    rf"(?:\s+multiply\s*=\s*{_DEBT_FACTOR})?"
+    rf"(?:\s+(?:min|max)\s*=\s*{_DEBT_BOUND})*"
+    rf"\s+multiply\s*=\s*-{_DEBT_FACTOR}"
+    rf"(?:\s+min\s*=\s*{_DEBT_BOUND})*\s*\}}"
 )
 _NONNEGATIVE_TREASURY_CAP = re.compile(
     r"\{\s*var\s*=\s*treasury_change\s+max\s*=\s*\d+(?:\.\d+)?\s*\}"
@@ -1094,7 +1104,7 @@ class _FocusFile:
         return self._cached("focus_tree.parse", _parse_focus_text)
 
     def icons(self) -> List[Tuple[str, str, str, int]]:
-        return self._cached("focus_tree.icons", _scan_focus_icons)
+        return self._cached("focus_tree.icons.v2", _scan_focus_icons)
 
     def relative_positions(self) -> List[Tuple[str, Optional[str], str, int]]:
         return self._cached("focus_tree.relative_positions", _scan_relative_positions)
@@ -1153,20 +1163,27 @@ class _FocusFile:
 
 
 def _scan_focus_icons(source: _FocusFile) -> List[Tuple[str, str, str, int]]:
-    """Return (focus_id, icon, filepath, line) for each focus.
+    """Return (focus_id, icon, filepath, line) for each sprite a focus names.
 
-    Takes the first `icon =` inside each focus/shared_focus/joint_focus block.
-    Focuses that omit `icon` (or use a dynamic `[...]` value) are skipped.
+    Reads the focus's own `icon` statements. `icon = X` (or a quoted name,
+    spaces and all) names one sprite. The block form names one per key:
+    `icon = { X = { <trigger> } Y = yes }`. Dynamic `[...]` names are skipped.
     """
     out: List[Tuple[str, str, str, int]] = []
     for focus_id, body, _, _, line in source.blocks:
         if focus_id is None:
             continue
-        icm = _ICON_LINE_RE.search(body)
-        if icm:
-            icon = icm.group(1) if icm.group(1) is not None else icm.group(2)
-            if "[" not in icon and "]" not in icon:
-                out.append((focus_id, icon, source.filepath, line))
+        for key, scalar, block in iter_statements(body):
+            if key != "icon":
+                continue
+            names = (
+                [scalar] if block is None else [k for k, _, _ in iter_statements(block)]
+            )
+            out.extend(
+                (focus_id, name, source.filepath, line)
+                for name in names
+                if name is not None and "[" not in name and "]" not in name
+            )
     return out
 
 
@@ -1755,6 +1772,83 @@ def _scan_focus_file(
         "structural": source.structural(),
         "icons": source.icons() if icons else [],
     }
+
+
+def _reachable_prerequisites(
+    groups_by_id: Dict[str, List[List[str]]],
+    witnesses: Dict[str, List[str]] | None = None,
+) -> Set[str]:
+    """Find structural roots and their dependents: AND of blocks, OR within each."""
+    waiting: Dict[str, List[Tuple[str, int]]] = defaultdict(list)
+    outstanding = {}
+    pending = []
+    for fid, groups in groups_by_id.items():
+        if not groups:
+            pending.append(fid)
+        outstanding[fid] = len(groups)
+        for index, group in enumerate(groups):
+            for alternative in set(group):
+                if alternative in groups_by_id:
+                    waiting[alternative].append((fid, index))
+
+    satisfied: Set[Tuple[str, int]] = set()
+    reachable = set(pending)
+    while pending:
+        completed = pending.pop()
+        for requirement in waiting.pop(completed, ()):
+            if requirement in satisfied:
+                continue
+            satisfied.add(requirement)
+            fid, _ = requirement
+            if witnesses is not None:
+                witnesses.setdefault(fid, []).append(completed)
+            outstanding[fid] -= 1
+            if outstanding[fid] == 0:
+                reachable.add(fid)
+                pending.append(fid)
+    return reachable
+
+
+def _has_compatible_cycle_path(
+    groups: Dict[str, List[List[str]]],
+    exclusions: Dict[str, List[str]],
+    cycle: FrozenSet[str],
+) -> bool:
+    """Certify one ordering without attempting to solve all branch choices."""
+
+    def has_witness(choices: Dict[str, List[List[str]]]) -> bool:
+        witnesses: Dict[str, List[str]] = {}
+        if not cycle <= _reachable_prerequisites(choices, witnesses):
+            return False
+
+        # Take only the alternatives actually used, including their prerequisites.
+        proof = {}
+        pending = list(cycle)
+        while pending:
+            fid = pending.pop()
+            if fid in proof:
+                continue
+            prerequisites = witnesses.get(fid, [])
+            proof[fid] = [[parent] for parent in prerequisites]
+            pending.extend(prerequisites)
+
+        # If X excludes completed Y, X must occur before Y when both are used.
+        # This is directional: a one-way declaration does not block both orders.
+        for fid in proof:
+            for other in exclusions.get(fid, ()):
+                if other != fid and other in proof:
+                    proof[other].append([fid])
+        return len(_reachable_prerequisites(proof)) == len(proof)
+
+    # Prefer routes that avoid the cycle members' blockers. If that removes a
+    # legitimate ordering, try the full graph. Neither pass searches all routes:
+    # without a compatible witness, keep the conservative hard diagnostic.
+    blockers = {other for fid in cycle for other in exclusions.get(fid, ())} - cycle
+    if blockers & groups.keys():
+        preferred = {fid: reqs for fid, reqs in groups.items() if fid not in blockers}
+        if has_witness(preferred):
+            return True
+    return has_witness(groups)
 
 
 # (all_focuses, focus_info): see Validator._build_focus_registry.
@@ -2580,6 +2674,43 @@ class Validator(BaseValidator):
                 for focus_id, _line, prereq_groups in tree["focuses"]:
                     _add_edges(focus_id, prereq_groups)
 
+        # Keep the structural graph global (including shared/joint definitions),
+        # but an escape must be available in the same tree, not just elsewhere.
+        # Most trees have no cycle; only compute reachability for affected trees.
+        @cache
+        def tree_contexts():
+            layouts = [scan["layout"] for scan in self._focus_scans()]
+            shared_index = focus_geometry._shared_index(layouts)
+            contexts = []
+            for layout in layouts:
+                for tree in layout["trees"]:
+                    # Use the same closure as geometry: importing a shared root
+                    # also brings in its eligible shared/joint descendants.
+                    focuses, _ = focus_geometry._assemble(tree, *shared_index)
+                    groups = {
+                        focus["id"]: [g for g in focus["prerequisites"] if g]
+                        for focus in focuses
+                    }
+                    exclusions = {
+                        focus["id"]: focus["mutually_exclusive"]
+                        for focus in focuses
+                        if focus["mutually_exclusive"]
+                    }
+                    contexts.append((groups, exclusions))
+            return contexts
+
+        @cache
+        def reachable_in_tree(index):
+            return _reachable_prerequisites(tree_contexts()[index][0])
+
+        def has_escape(index, cycle_key):
+            if not cycle_key <= reachable_in_tree(index):
+                return False
+            groups, exclusions = tree_contexts()[index]
+            return not exclusions or _has_compatible_cycle_path(
+                groups, exclusions, cycle_key
+            )
+
         # Iterative white/gray/black DFS with an explicit work stack: prerequisite
         # chains can run 1000+ deep, so a recursive DFS would blow the Python
         # recursion limit. Every node is finalized to BLACK when it pops, so no
@@ -2589,6 +2720,7 @@ class Validator(BaseValidator):
         color: Dict[str, int] = {fid: WHITE for fid in node_info}
 
         results = []
+        advisory = []
         reported_cycles: Set[FrozenSet] = set()
 
         def _record_cycle(cycle: List[str]) -> None:
@@ -2599,9 +2731,20 @@ class Validator(BaseValidator):
                 return
             reported_cycles.add(cycle_key)
             line, fp = node_info[cycle[0]]
-            results.append(
+            contexts = [
+                i
+                for i, (groups, _) in enumerate(tree_contexts())
+                if cycle_key <= groups.keys()
+            ]
+            if contexts and all(has_escape(i, cycle_key) for i in contexts):
+                bucket = advisory
+                label = "Escapable prerequisite cycle (OR alternative)"
+            else:
+                bucket = results
+                label = "Dependency cycle detected"
+            bucket.append(
                 (
-                    f"Dependency cycle detected: {' -> '.join(cycle)}",
+                    f"{label}: {' -> '.join(cycle)}",
                     os.path.relpath(fp, self.mod_path),
                     line,
                 )
@@ -2645,44 +2788,53 @@ class Validator(BaseValidator):
             Severity.ERROR,
             category="dependency-cycle",
         )
+        self._report(
+            advisory,
+            "No escapable prerequisite cycles found",
+            "Structural cycles with a reachable OR alternative:",
+            Severity.WARNING,
+            category="escapable-dependency-cycle",
+        )
 
     # -----------------------------------------------------------------------
     # Entry point
     # -----------------------------------------------------------------------
 
     def validate_focus_icons(self):
-        """Flag focuses whose `icon = X` sprite is not defined.
+        """Flag focuses whose `icon = X` sprite is not defined, or is WIP art.
 
         A focus icon resolves verbatim to a spriteType named exactly `X` (MD
         uses bare names like `money` as well as `GFX_`-prefixed ones). When no
         such sprite exists in any interface/*.gfx (mod or vanilla) the focus
-        shows a placeholder icon.
+        shows a placeholder icon. Without a HOI4 install (CI), vanilla names
+        come from vanilla_sprites.txt. A sprite drawn from WIP stand-in art
+        loads, but is still pending a real icon.
         """
         self._log_section("Checking for focuses with missing icons...")
 
-        # Built sequentially (no pool_map): a sub-second scan that can't be left
-        # empty by a 'spawn' pool worker that fails to start. An empty index
-        # would otherwise flag every focus icon as missing.
-        sprites = build_sprite_index(self.mod_path, gfx_only=False)
-        if len(sprites) < 1000:
+        sprites = build_icon_sprite_index(self.mod_path)
+        if not sprites:
             self.log(
-                f"  Only {len(sprites)} GFX sprites loaded — sprite definitions "
-                "did not load; skipping the icon check",
-                "warning",
+                "  Sprite definitions did not load; skipping the icon check", "warning"
             )
             return
+        wip = build_wip_sprite_index(self.mod_path)
 
-        results = [
-            (f"Missing icon sprite '{icon}' for focus '{focus_id}'", rel, line)
-            for rel, icons in self._reportable_results("icons")
-            for focus_id, icon, _fp, line in icons
-            if icon not in sprites
-        ]
+        results = []
+        for rel, icons in self._reportable_results("icons"):
+            for focus_id, icon, _fp, line in icons:
+                if icon not in sprites:
+                    message = f"Missing icon sprite '{icon}' for focus '{focus_id}'"
+                elif icon in wip:
+                    message = f"WIP icon '{icon}' for focus '{focus_id}', pending art"
+                else:
+                    continue
+                results.append((message, rel, line))
 
         self._report(
             results,
             "No missing focus icons found",
-            "Focuses with missing icons (icon sprite not defined in interface/*.gfx):",
+            "Focuses with missing or WIP icons:",
             Severity.WARNING,
             category="missing-focus-icon",
         )

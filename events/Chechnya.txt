@@ -408,62 +408,53 @@ country_event = {
 
 	option = {
 		name = chechnya.17.a
-		log = "[GetDateText]: [This.GetName]:chechnya.17.a executed"
+		log = "[GetDateText]: [This.GetName]: chechnya.17.a executed"
 		hidden_effect = {
-			ING = {
-				set_temp_variable = { modify_subjectinped = 7 }
-				modify_subjectinped_support = yes
-			}
-			KBK = {
-				set_temp_variable = { modify_subjectinped = 7 }
-				modify_subjectinped_support = yes
-			}
-			KCC = {
-				set_temp_variable = { modify_subjectinped = 7 }
-				modify_subjectinped_support = yes
-			}
-			ADY = {
-				set_temp_variable = { modify_subjectinped = 3 }
-				modify_subjectinped_support = yes
-			}
-			DAG = {
-				set_temp_variable = { modify_subjectinped = 7 }
-				modify_subjectinped_support = yes
-				set_country_flag = SOV_subject_republic
-				add_ideas = SUB_small_taxes
-				transfer_state = 671
-				country_event = { id = chechnya.23 days = 1 }
-				division_template = {
-					name = "Interbrigade"
-					regiments = {
-						Militia_Bat = { x = 0 y = 0 }
-						Militia_Bat = { x = 0 y = 1 }
-						Militia_Bat = { x = 1 y = 0 }
+			if = {
+				limit = { has_war_with = SOV CHE_can_raise_dagestan = yes }
+				ING = {
+					set_temp_variable = { modify_subjectinped = 7 }
+					modify_subjectinped_support = yes
+				}
+				KBK = {
+					set_temp_variable = { modify_subjectinped = 7 }
+					modify_subjectinped_support = yes
+				}
+				KCC = {
+					set_temp_variable = { modify_subjectinped = 7 }
+					modify_subjectinped_support = yes
+				}
+				ADY = {
+					set_temp_variable = { modify_subjectinped = 3 }
+					modify_subjectinped_support = yes
+				}
+				DAG = {
+					transfer_state = 671
+					division_template = {
+						name = "Interbrigade"
+						regiments = {
+							Militia_Bat = { x = 0 y = 0 }
+							Militia_Bat = { x = 0 y = 1 }
+							Militia_Bat = { x = 1 y = 0 }
+						}
+						priority = 2
 					}
-					priority = 2
-				}
-				671 = {
-					create_unit = {
-						division = "name = \"Interbrigade\" division_template = \"Interbrigade\" start_experience_factor = 0.1"
-						prioritize_location = 3668
-						owner = DAG
+					671 = {
+						create_unit = {
+							division = "name = \"Interbrigade\" division_template = \"Interbrigade\" start_experience_factor = 0.1"
+							prioritize_location = 3668
+							owner = DAG
+						}
 					}
+					country_event = chechnya.23
 				}
-			}
-			SOV = {
-				set_autonomy = {
-					target = DAG
-					autonomy_state = autonomy_republic_rf
+				SOV = { SUB_separatism_plus_subject = yes }
+				CHE = {
+					set_province_controller = 9645
+					set_province_controller = 6689
+					set_province_controller = 7624
+					set_province_controller = 4463
 				}
-				set_temp_variable = { modify_subjectnalogs = 1.5 }
-				modify_subjectnalogs_support = yes
-				SUB_separatism_plus_subject = yes
-			}
-			CHE = {
-				set_province_controller = 9645
-				set_province_controller = 6689
-				set_province_controller = 7624
-				set_province_controller = 4463
 			}
 		}
 	}
@@ -587,27 +578,24 @@ country_event = {
 	option = {
 		name = chechnya.23.a
 		log = "[GetDateText]: [This.GetName]: chechnya.23.a executed"
-		CHE = {
-			division_template = {
-				name = "Volunteer Brigade"
-				regiments = {
-					Militia_Bat = { x = 0 y = 0 }
-					Militia_Bat = { x = 0 y = 1 }
-					Militia_Bat = { x = 1 y = 0 }
-				}
-				priority = 2
+		division_template = {
+			name = "Volunteer Brigade"
+			regiments = {
+				Militia_Bat = { x = 0 y = 0 }
+				Militia_Bat = { x = 0 y = 1 }
+				Militia_Bat = { x = 1 y = 0 }
 			}
-			672 = {
-				create_unit = {
-					division = "name = \"Rebels Battalion\" division_template = \"Volunteer Brigade\" start_experience_factor = 0.1"
-					prioritize_location = 3672
-					owner = CHE
-					count = 3
-				}
+			priority = 2
+		}
+		capital_scope = {
+			create_unit = {
+				division = "name = \"Rebels Battalion\" division_template = \"Volunteer Brigade\" start_experience_factor = 0.1"
+				owner = ROOT
+				count = 3
 			}
 		}
 		declare_war_on = {
-			target = CHE
+			target = SOV
 			type = annex_everything
 		}
 	}
@@ -623,7 +611,7 @@ country_event = {
 		name = chechnya.24.a
 		log = "[GetDateText]: [This.GetName]: chechnya.24.a executed"
 		if = {
-			limit = { SOV = { owns_state = 671 } }
+			limit = { CHE_can_raise_dagestan = yes }
 			add_political_power = -100
 			add_equipment_to_stockpile = {
 				type = infantry_weapons_1
@@ -636,7 +624,7 @@ country_event = {
 				producer = CHE
 			}
 			DAG = {
-				country_event = chechnya.23
+				transfer_state = 671
 				if = { limit = { NOT = { check_variable = { ruling_party = 11 } } }
 					set_temp_variable = { rul_party_temp = 11 }
 					set_temp_variable = { disable_elections = 1 }
@@ -646,11 +634,11 @@ country_event = {
 					ideology = fascism
 					popularity = 0.25
 				}
-				transfer_state = 671
+				country_event = chechnya.23
 			}
 		}
 		if = {
-			limit = { SOV = { owns_state = 673 } }
+			limit = { SOV = { owns_state = 673 } NOT = { country_exists = SOO } }
 			add_manpower = -1000
 			add_political_power = -100
 			add_equipment_to_stockpile = {
@@ -664,7 +652,7 @@ country_event = {
 				producer = CHE
 			}
 			SOO = {
-				country_event = chechnya.23
+				transfer_state = 673
 				if = { limit = { NOT = { check_variable = { ruling_party = 11 } } }
 					set_temp_variable = { rul_party_temp = 11 }
 					set_temp_variable = { disable_elections = 1 }
@@ -674,11 +662,11 @@ country_event = {
 					ideology = fascism
 					popularity = 0.25
 				}
-				transfer_state = 673
+				country_event = chechnya.23
 			}
 		}
 		if = {
-			limit = { SOV = { owns_state = 1126 } }
+			limit = { SOV = { owns_state = 1126 } NOT = { country_exists = ING } }
 			add_manpower = -1000
 			add_political_power = -100
 			add_equipment_to_stockpile = {
@@ -692,7 +680,7 @@ country_event = {
 				producer = CHE
 			}
 			ING = {
-				country_event = chechnya.23
+				transfer_state = 1126
 				if = { limit = { NOT = { check_variable = { ruling_party = 11 } } }
 					set_temp_variable = { rul_party_temp = 11 }
 					set_temp_variable = { disable_elections = 1 }
@@ -702,11 +690,11 @@ country_event = {
 					ideology = fascism
 					popularity = 0.25
 				}
-				transfer_state = 1126
+				country_event = chechnya.23
 			}
 		}
 		if = {
-			limit = { SOV = { owns_state = 674 } }
+			limit = { SOV = { owns_state = 674 } NOT = { country_exists = KBK } }
 			add_manpower = -1000
 			add_political_power = -100
 			add_equipment_to_stockpile = {
@@ -720,7 +708,7 @@ country_event = {
 				producer = CHE
 			}
 			KBK = {
-				country_event = chechnya.23
+				transfer_state = 674
 				if = { limit = { NOT = { check_variable = { ruling_party = 11 } } }
 					set_temp_variable = { rul_party_temp = 11 }
 					set_temp_variable = { disable_elections = 1 }
@@ -730,11 +718,11 @@ country_event = {
 					ideology = fascism
 					popularity = 0.25
 				}
-				transfer_state = 674
+				country_event = chechnya.23
 			}
 		}
 		if = {
-			limit = { SOV = { owns_state = 1125 } }
+			limit = { SOV = { owns_state = 1125 } NOT = { country_exists = KCC } }
 			add_manpower = -1000
 			add_political_power = -100
 			add_equipment_to_stockpile = {
@@ -748,7 +736,7 @@ country_event = {
 				producer = CHE
 			}
 			KCC = {
-				country_event = chechnya.23
+				transfer_state = 1125
 				if = { limit = { NOT = { check_variable = { ruling_party = 11 } } }
 					set_temp_variable = { rul_party_temp = 11 }
 					set_temp_variable = { disable_elections = 1 }
@@ -758,7 +746,7 @@ country_event = {
 					ideology = fascism
 					popularity = 0.25
 				}
-				transfer_state = 1125
+				country_event = chechnya.23
 			}
 		}
 	}
@@ -904,7 +892,7 @@ country_event = {
 
 	option = {
 		name = chechnya.29.b
-		trigger = { original_tag = CHE }
+		trigger = { NOT = { original_tag = SOV } }
 	}
 }
 

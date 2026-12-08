@@ -9,8 +9,9 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
 
 ## Hard gate
 
-- `python -m pytest` must stay green. CI runs it on every PR touching `tools/`, on
-  Linux, macOS, and Windows. Run it locally before merging any `tools/` change.
+- `python -m pytest` must stay green. CI runs it on every PR touching `tools/` on
+  Linux and Windows, and on macOS except for the narrow offline-report lane below.
+  Run it locally before merging any `tools/` change.
 - A validator change and its regression tests are one change. Update a `*_test.py` to
   the new correct behavior in the same commit. If the test holds the correct invariant,
   fix the validator. Never delete or weaken a test to pass. Removing a test is a
@@ -23,8 +24,13 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
 - Worker pools in tests start with `spawn` on every OS. A pool worker sees what it
   imports and what it is passed, not state a test patched in the parent.
 - Tests that read live game files live in `tools/tests/content/`. The `Content tests`
-  job runs them once, on tools or game content changes. The tools test jobs skip
-  that directory and check out only the few game files named in the workflow.
+  job runs them once on tools or game content changes, except for the offline-report
+  lane. The tools test jobs skip that directory and check out only the few game files
+  named in the workflow.
+- The offline-report lane applies only when every changed path is in the explicit
+  allowlist in `tools/validation/change_groups.py`. It keeps Linux coverage,
+  Windows tools tests, and tools quality, but omits macOS and Content tests. A
+  mixed change or manual/nightly dispatch retains the existing checks.
 - `.jscpd.json` fails the quality job on one pasted block. Factor shared test setup into
   a helper.
 - The `Test suite gate` check waits for validation jobs, not the baseline scan
@@ -196,7 +202,7 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
 
 - Shape: `version`, then one object per validator script (`validate_ideas`, `check_common_mistakes`, ...), each holding named lists. A list maps each entry to the reason it is exempt. Leave the reason empty only when nobody knows it.
 - Matching depends on the list. Most match whole names, `*_prefixes` and `equipment_bonus_instant_exempt` match name starts, the `validate_variables`, `validate_set_variables`, and `validate_scripted_localisation` lists match substrings (so a short entry can swallow real names), and `false_positive_patterns` holds regexes.
-- `missing_auto_icon_exempt_categories` matches exact scripted-panel idea categories. It suppresses only absent implicit icons; explicit pictures, case mismatches, and placeholder art are still checked.
+- `missing_auto_icon_exempt_categories` matches exact scripted-panel idea categories. It suppresses only absent implicit icons; explicit pictures, case mismatches, and WIP icons pending art are still checked.
 - `shared_utils.validation_config(validator, key)` returns one list. A missing file, section, or key raises, and so does a `version` other than 1.
 - Rule sets that describe the engine (block keywords, vanilla loc keys, placeholder textures, naming-convention prefixes) stay in code. Only lists that silence findings on specific content belong in the config.
 - A config edit behaves like a validator edit. The file is in every disk-cache fingerprint and the CI validator hash, `change_groups.py` runs the full suite for it, and every CI checkout plus `staged_sparse_profile.txt` includes it. CI also scans existing focus files when the config changes; style checks on other files remain diff-scoped. `config_drift_test.py` pins that wiring. The workshop publisher excludes it.
