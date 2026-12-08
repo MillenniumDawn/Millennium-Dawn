@@ -49,6 +49,7 @@ BATCH_SIZE = 5
 BUDGET_MARGIN = 0.10
 TILE = 384
 DEFAULT_MODEL = "gpt-6.2-sol"
+REMODEL_MODEL = "gpt-6.2-astra"
 BLENDER_DEFAULT = Path("D:/Program Files/Blender Foundation/Blender 5.1/blender.exe")
 GEOMETRY_PROPS = ("p", "n", "ta", "u0", "u1", "u2", "u3", "tri", "boundingsphere")
 CATEGORIES = ("weapons", "tanks", "vehicles", "ships", "planes", "infantry")
@@ -1027,7 +1028,7 @@ def main(argv=None):
         action="store_true",
         help="start from the original even when an earlier remodel exists",
     )
-    step.add_argument("--model", default=DEFAULT_MODEL)
+    step.add_argument("--model", default=REMODEL_MODEL)
     step.add_argument("--effort", default="high")
     step.set_defaults(handler=remodel)
     step = commands.add_parser("backlog")

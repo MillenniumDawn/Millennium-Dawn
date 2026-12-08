@@ -70,6 +70,10 @@ Report the batches in one short table, then work through them one at a time.
 
 ## 3. Remodel (on request)
 
+The FAMAS F1 (#7289) is the reference result: one clean closed shell at the limit, every small
+part (cocking hook, trigger guard, bipod, scallops) built as its real shape, the texture landing
+where it belongs, and no close-up spots. Hold every remodel to that.
+
 `python OM remodel RUN ID --prompt .claude/skills/optimise-model/references/codex-remodel.md [--notes "<user notes>"]`
 
 - A model whose last result came from a remodel gets a fix round. Codex starts from that attempt
@@ -83,14 +87,15 @@ Report the batches in one short table, then work through them one at a time.
 - Run it in the background with no timeout, or the longest one allowed; it takes minutes. If the
   wrapper stops before Codex is done, wait until `remodel/<id>/remodel.mesh` exists, then run
   `python OM remodel RUN ID --adopt`.
-- Codex (gpt-6.2-sol) researches the real platform, rebuilds the model in headless Blender at
+- Codex (gpt-6.2-astra) researches the real platform, rebuilds the model in headless Blender at
   budget, and transfers UVs and rigid weights from the original. The export keeps the skeleton,
   locators and materials.
 - The driver refuses models with a deforming skin, such as infantry, because their animations
   would break. Say so and offer Accept or Reject on the script result instead.
 - When it finishes, run `render` and `review` with `--ids ID`, send the new picture, and ask again.
-- After two remodel rounds of one model, run one more round with `--model gpt-6.2-astra`. If
-  that still fails, offer **Rebuild later**.
+  Look at the side close-up yourself and put what is wrong there in the next round's notes, by
+  part and view.
+- After three remodel rounds of one model, offer **Rebuild later** instead of a fourth.
 
 ## 4. Rebuild later
 
