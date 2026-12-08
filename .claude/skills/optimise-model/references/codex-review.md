@@ -11,7 +11,9 @@ Each attached image is one model's review sheet, in the order of the `image` num
 
 - Header: model id, triangles before and after, the budget, the worst silhouette overlap and the
   mean image similarity.
-- Rows, top to bottom: BEFORE shaded, AFTER shaded, BEFORE wire, AFTER wire.
+- Rows, top to bottom: BEFORE shaded, AFTER shaded, BEFORE wire, AFTER wire. Under them, a
+  large side close-up of BEFORE and then AFTER on a light background.
+- Red boxes mark spots where the close-up outline differs (see `check_failures`).
 - Columns: front three-quarter, side, top, rear three-quarter. Before and after use the exact same
   cameras, so any shift, gap or missing piece between the rows is real.
 - Shading is flat studio light with the diffuse texture only. Normal and specular maps are not shown,
@@ -35,12 +37,15 @@ Defects that make a model cartoonish or broken:
 - Holes or gaps in surfaces; seams split open.
 - Round parts collapsed to boxes or triangles; spiky or crumpled faceting.
 - Silhouette changes you can see at map zoom.
-- Texture smeared or stretched across faces.
+- Texture smeared or stretched across faces, or painted gaps on closed faces.
+- Small parts with the wrong shape in the side close-up: a hook or lever that is a cross of flat
+  blades, a trigger guard that looks detached, a slab, flap or fin that looks stuck on, or steps
+  between panels that do not meet. These are defects even when the map-zoom view reads fine.
 
 ## Verdicts
 
-- `pass`: at map zoom the after model reads the same as the before model. Small faceting you only
-  see up close is fine.
+- `pass`: at map zoom the after model reads the same as the before model, and the side close-up
+  shows the same parts with the same shapes. Slightly simpler curves are fine.
 - `degraded`: still recognisable, but with visible loss a reviewer may or may not accept, such as
   rough round parts, small details gone, or mild texture stretch.
 - `fail`: broken. Missing or detached parts, holes, a wrong silhouette or a smeared texture.
@@ -56,9 +61,9 @@ Images decide; metrics support. Each model lists:
 - `triangles` [before, after], `budget` and `limit`. The limit is the budget plus a 10% margin
   for quality. Up to the limit is fine; over it is a defect to list, but judge looks separately.
 - `check_failures`: the automated gate. It fails a result that is over the limit, has more open
-  edges than the original (holes), or has parts cutting through each other more than the original
+  edges than the original (holes), has parts cutting through each other more than the original
   (`intersection_share` [before, after], the share of the surface in faces that cross other
-  faces). A failure here caps the verdict at `degraded`, and at `fail` when you can see it.
+  faces), has smeared texture, or has close-up spots where the outline differs. A failure here caps the verdict at `degraded`, and at `fail` when you can see it.
 - `silhouette_iou` per view: below 0.9 in any view usually means lost or moved parts.
 - `ssim` per view: image similarity; low values with a good silhouette point to faceting or texture
   damage.

@@ -27,12 +27,19 @@ INTERSECTION_SLACK = 0.01
 REMODEL_INTERSECTION = 0.02
 STRETCH_GROWTH = 0.50
 STRETCH_SLACK = 0.10
+# Close-up shape check on the large renders; see `shape_spots`.
+CLOSEUP = 1024
+SPOT_CELLS = 24
+SPOT_SHARE = 0.15
 
 
-def gate(before, after, triangles, limit, remodel=False):
+def gate(before, after, triangles, limit, remodel=False, spots=None):
     """Reasons a result fails review, from `topology` plus Blender's intersection
-    share for the original and the result. An empty list passes."""
+    share for the original and the result, and `shape_spots` per view. An empty
+    list passes."""
     failures = []
+    if spots and any(spots.values()):
+        failures.append(_spot_text(spots))
     if triangles > limit:
         failures.append(f"{triangles:,} triangles, over the limit of {limit:,}")
     allowed = before["open_edge_length"] * (1 + OPEN_EDGE_GROWTH) + OPEN_EDGE_SLACK
@@ -232,6 +239,67 @@ def ssim(before_gray, after_gray, mask, block=8):
         (mx**2 + my**2 + c1) * (vx + vy + c2)
     )
     return round(float(score[covered].mean()), 4)
+
+
+def _spot_text(spots):
+    """Where the close-up outline differs, as centres in % of the render."""
+    views = []
+    for view, found in spots.items():
+        if not found:
+            continue
+        centres = ", ".join(
+            f"({(left + right) / 2 / CLOSEUP:.0%} across, {(top + bottom) / 2 / CLOSEUP:.0%} down)"
+            for left, top, right, bottom, _ in found[:6]
+        )
+        more = f" and {len(found) - 6} more" if len(found) > 6 else ""
+        views.append(f"{view} view {len(found)}: {centres}{more}")
+    return "shape differs up close (red boxes): " + "; ".join(views)
+
+
+def _grow(mask, steps):
+    """`mask` widened by `steps` pixels (4-neighbour)."""
+    grown = mask.copy()
+    for _ in range(steps):
+        wider = grown.copy()
+        wider[1:] |= grown[:-1]
+        wider[:-1] |= grown[1:]
+        wider[:, 1:] |= grown[:, :-1]
+        wider[:, :-1] |= grown[:, 1:]
+        grown = wider
+    return grown
+
+
+def shape_spots(before_alpha, after_alpha):
+    """Spots of a close-up render where the outline of a part differs.
+
+    The model's box is cut into SPOT_CELLS cells along its longer side. A cell
+    is a spot when more than SPOT_SHARE of it is covered by only one of the two
+    silhouettes, ignoring a pixel of drift per 512 pixels of render. Returns
+    (left, top, right, bottom, share) per spot, in pixels.
+    """
+    before, after = before_alpha > 127, after_alpha > 127
+    either = before | after
+    if not either.any():
+        return []
+    drift = max(1, round(before.shape[0] / 512))
+    wrong = (before & ~_grow(after, drift)) | (after & ~_grow(before, drift))
+    rows, cols = np.nonzero(either)
+    cell = max(rows.max() - rows.min(), cols.max() - cols.min()) // SPOT_CELLS + 1
+    spots = []
+    for top in range(rows.min(), rows.max() + 1, cell):
+        for left in range(cols.min(), cols.max() + 1, cell):
+            share = wrong[top : top + cell, left : left + cell].sum() / cell**2
+            if share > SPOT_SHARE:
+                spots.append(
+                    (
+                        int(left),
+                        int(top),
+                        int(left + cell),
+                        int(top + cell),
+                        round(float(share), 3),
+                    )
+                )
+    return spots
 
 
 def _strings(node, name):

@@ -30,10 +30,18 @@ the end gives the paths and numbers.
   Otherwise the closed mesh shows painted gaps, zigzags and smears.
 - Flat panels stay flat with crisp edges; only round parts get smooth shading. Lumpy
   faceting on boxy parts gives the model an artificial look.
-- The review gate rejects a remodel when more than 2% of its surface cuts through other faces,
-  when it has more open edges than the original, when its texture stretch grows by more than
-  half over the original's (the faces span texture islands), or when it is over
-  `triangle_limit`.
+- Small parts must have their real shape. A cocking lever is a curved hook, a trigger guard is
+  a closed loop joined to the body, and a cheek rest sits flush on the stock. Build these from a
+  traced side profile (extrude the outline, then bevel), never from crossed flat blades. No
+  flaps, fins or slabs that look stuck on.
+- The review gate rejects a remodel when:
+  - more than 2% of its surface cuts through other faces
+  - it has more open edges than the original
+  - its texture stretch grows by more than half over the original's (the faces span texture
+    islands)
+  - it is over `triangle_limit`
+  - its outline differs from the original in a close-up render. The gate renders all four
+    views at 1024 pixels and names each spot by its position in the view.
 - Keep the model in place: same space, scale, orientation and pivot as the original. Do not apply
   rotation or scale changes.
 - The existing textures must still fit. Transfer the UVs from the original surface; never unwrap
@@ -84,7 +92,8 @@ the end gives the paths and numbers.
 6. **Check it.** Run the review gate, and keep fixing until it returns an empty list:
    `print(blender_pdx.compare_with_original(r"<original_mesh>", r"<output_mesh>", <triangle_limit>))`.
    It reports going over the limit, being less closed than the original, parts cutting
-   through each other, and smeared texture. Then re-import `output_mesh` in a fresh Blender
+   through each other, smeared texture, and close-up spots where the outline differs. The
+   close-up silhouettes it compares are in `closeup/`. Then re-import `output_mesh` in a fresh Blender
    session. Render both versions large, with the same cameras, and look at the PNGs:
    `blender_pdx.preview(r"<output_mesh>", r"<original_mesh>", "previews", "after", <textures>, size=1100)`,
    and the same with the original as the first argument and label `before`. Compare them part by

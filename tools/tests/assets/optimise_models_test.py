@@ -402,6 +402,31 @@ def test_gate_holds_cuts_to_the_original_and_remodels_to_one_clean_shell(
     assert all(word in text for word, text in zip(failures, found))
 
 
+def _silhouette(extra=None, shift=0):
+    alpha = np.zeros((512, 512), np.uint8)
+    alpha[200:260, 40 + shift : 470 + shift] = 255
+    if extra:
+        top, left, size = extra
+        alpha[top : top + size, left : left + size] = 255
+    return alpha
+
+
+def test_shape_spots_ignore_drift_and_find_a_changed_part():
+    assert mesh_review.shape_spots(_silhouette(), _silhouette(shift=1)) == []
+    spots = mesh_review.shape_spots(_silhouette(), _silhouette(extra=(150, 300, 50)))
+    assert spots
+    assert all(150 <= top < 200 and 280 <= left <= 350 for left, top, *_ in spots)
+
+
+def test_gate_fails_shape_spots_and_says_where():
+    spot = (480, 460, 520, 500, 0.3)
+    found = mesh_review.gate(
+        _checks(2.0, 0.40), _checks(2.0, 0.40), 1000, 1100, spots={"side": [spot]}
+    )
+    assert len(found) == 1
+    assert "side view 1" in found[0] and "49% across" in found[0]
+
+
 def test_limit_adds_the_quality_margin():
     assert optimise_models.limit_of({"budget": 1000}) == 1100
     assert optimise_models.limit_of({"budget": 5000, "limit": 5200}) == 5200

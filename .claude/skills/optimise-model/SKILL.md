@@ -48,12 +48,15 @@ Report the batches in one short table, then work through them one at a time.
      through other faces.
    - has smeared texture: stretch more than half again the original's. That shows as painted
      gaps, zigzags or smears on a closed surface.
+   - has a different shape up close. All views are rendered at 1024 pixels and the outlines are
+     compared cell by cell. Spots that differ get red boxes on the picture.
 
    The gate result is shown in a green or red band on the picture.
 3. `python OM review RUN --batch N --prompt .claude/skills/optimise-model/references/codex-review.md --schema .claude/skills/optimise-model/references/verdict.schema.json`.
    Exit 3 means there is no Codex; carry on without a verdict.
 4. Each model now has one picture, `sheets/<id>.png`. It shows before above after, shaded and
-   wireframe, from four angles, with the triangle counts and the Codex verdict in its header.
+   wireframe, from four angles, then a large side close-up of both, with the triangle counts,
+   the checks and the Codex verdict in its header.
    Send every picture of the batch to the user with SendUserFile, and also Read them yourself.
    Add a one-line note only where you disagree with Codex.
 5. Show a table: id, triangles before, after and budget, the Codex verdict, remodel advice, and

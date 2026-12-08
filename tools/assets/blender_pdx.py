@@ -233,13 +233,41 @@ def review_checks(path):
     return checks
 
 
-def compare_with_original(original_path, candidate_path, limit):
-    """Review-gate failures of a remodel against its original; empty passes."""
+def _alpha(path):
+    """Alpha channel of a PNG, top row first, 0-255."""
+    image = bpy.data.images.load(str(path))
+    width, height = image.size
+    pixels = np.empty(width * height * 4, np.float32)
+    image.pixels.foreach_get(pixels)
+    bpy.data.images.remove(image)
+    return pixels.reshape((height, width, 4))[::-1, :, 3] * 255
+
+
+def compare_with_original(original_path, candidate_path, limit, out_dir="closeup"):
+    """Review-gate failures of a remodel against its original; empty passes.
+
+    Renders both silhouettes large into `out_dir` for the close-up shape check.
+    Clears the scene.
+    """
     import mesh_review
 
     after = review_checks(candidate_path)
+    for label, path in (("before", original_path), ("after", candidate_path)):
+        preview(path, original_path, out_dir, label, size=mesh_review.CLOSEUP)
+    spots = {
+        name: mesh_review.shape_spots(
+            _alpha(Path(out_dir) / f"before_{name}.png"),
+            _alpha(Path(out_dir) / f"after_{name}.png"),
+        )
+        for name, _, _ in mesh_pack.VIEWS
+    }
     return mesh_review.gate(
-        review_checks(original_path), after, after["triangles"], limit, remodel=True
+        review_checks(original_path),
+        after,
+        after["triangles"],
+        limit,
+        remodel=True,
+        spots=spots,
     )
 
 

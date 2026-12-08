@@ -382,12 +382,19 @@ def measure(run, item):
     ]
     metrics["intersection_share"] = [c["intersection_share"] for c in checks]
     metrics["limit"] = limit_of(item)
+    metrics["shape_spots"] = {
+        view[0]: mesh_review.shape_spots(
+            *(np.asarray(i.getchannel("A")) for i in _renders(run, item, view))
+        )
+        for view in mesh_pack.VIEWS
+    }
     metrics["check_failures"] = mesh_review.gate(
         checks[0],
         checks[1],
         item["triangles_after"],
         limit_of(item),
         remodel=item["source"] == "remodel",
+        spots=metrics["shape_spots"],
     )
     (run / "metrics").mkdir(exist_ok=True)
     write(run / "metrics" / f"{item['id']}.json", json.dumps(metrics, indent=1))
@@ -399,6 +406,39 @@ VERDICT_COLOURS = {
     "degraded": (210, 160, 40),
     "fail": (200, 60, 60),
 }
+
+
+def _closeup(image):
+    """The side render cropped to the model and scaled to the sheet width, on a
+    light background: (tile, crop box, scale)."""
+    from PIL import Image
+
+    left, top, right, bottom = image.getchannel("A").getbbox() or (0, 0, *image.size)
+    pad = 12
+    box = (
+        max(left - pad, 0),
+        max(top - pad, 0),
+        min(right + pad, image.size[0]),
+        min(bottom + pad, image.size[1]),
+    )
+    scale = TILE * 4 / (box[2] - box[0])
+    crop = image.crop(box)
+    crop = crop.resize((TILE * 4, round(crop.size[1] * scale)))
+    tile = Image.new("RGBA", crop.size, (225, 225, 225, 255))
+    tile.alpha_composite(crop)
+    return tile, box, scale
+
+
+def _mark(tile, spots, scale, origin=(0, 0)):
+    """Red boxes on `tile` around close-up spots (in close-up render pixels)."""
+    from PIL import ImageDraw
+
+    draw = ImageDraw.Draw(tile)
+    for spot in spots:
+        corners = [
+            round((value - offset) * scale) for value, offset in zip(spot, origin * 2)
+        ]
+        draw.rectangle(corners, outline=(230, 30, 30, 255), width=2)
 
 
 def compose_sheet(run, item, metrics):
@@ -422,12 +462,16 @@ def compose_sheet(run, item, metrics):
     failures = metrics.get("check_failures", [])
     if failures:
         for failure in failures:
-            lines.append((f"CHECK FAILED: {failure}", VERDICT_COLOURS["fail"]))
+            lines += [
+                (line, VERDICT_COLOURS["fail"])
+                for line in textwrap.wrap(f"CHECK FAILED: {failure}", 130)
+            ]
     else:
         lines.append(
             (
                 "Checks passed: within the limit, closed like the original, "
-                "no new parts cutting through each other, texture not smeared",
+                "no new parts cutting through each other, texture not smeared, "
+                "same shape up close",
                 VERDICT_COLOURS["pass"],
             )
         )
@@ -440,7 +484,14 @@ def compose_sheet(run, item, metrics):
         for defect in verdict["defects"]:
             lines += [(line, colour) for line in textwrap.wrap(f"- {defect}", 130)]
     header = 16 + 28 * len(lines)
-    sheet = Image.new("RGBA", (TILE * 4, header + TILE * 4), (70, 70, 70, 255))
+    side = [v for v in mesh_pack.VIEWS if v[0] == "side"][0]
+    closeups = [_closeup(image) for image in _renders(run, item, side)]
+    closeup_height = sum(c[0].size[1] for c in closeups)
+    sheet = Image.new(
+        "RGBA",
+        (TILE * 4, header + TILE * 4 + closeup_height),
+        (70, 70, 70, 255),
+    )
     draw = ImageDraw.Draw(sheet)
     for number, (line, colour) in enumerate(lines):
         top = 6 + 28 * number
@@ -449,18 +500,26 @@ def compose_sheet(run, item, metrics):
         draw.text((10, top + 4), line, fill="white", font=font)
     shapes = _shapes(run, item)
     labels = ("BEFORE", "AFTER", "BEFORE wire", "AFTER wire")
+    spots = metrics.get("shape_spots", {})
     for column, view in enumerate(mesh_pack.VIEWS):
         for row, (image, (positions, triangles, _)) in enumerate(
             zip(_renders(run, item, view), shapes)
         ):
+            image = image.resize((TILE, TILE))
             wire = wire_tile(image, positions, triangles, view, item)
             for number, tile in ((row, image), (row + 2, wire)):
-                sheet.alpha_composite(
-                    tile.resize((TILE, TILE)), (column * TILE, header + number * TILE)
-                )
+                if number % 2:
+                    _mark(tile, spots.get(view[0], []), TILE / mesh_review.CLOSEUP)
+                sheet.alpha_composite(tile, (column * TILE, header + number * TILE))
     for number, label in enumerate(labels):
         colour = (255, 220, 90) if number < 2 else (40, 40, 40)
         draw.text((8, header + number * TILE + 6), label, fill=colour, font=font)
+    top = header + TILE * 4
+    for label, (tile, box, scale) in zip(("BEFORE side", "AFTER side"), closeups):
+        _mark(tile, spots.get("side", []), scale, box[:2])
+        sheet.alpha_composite(tile, (0, top))
+        draw.text((8, top + 6), label, fill=(40, 40, 40), font=font)
+        top += tile.size[1]
     (run / "sheets").mkdir(exist_ok=True)
     path = run / "sheets" / f"{item['id']}.png"
     sheet.convert("RGB").save(path)
@@ -496,7 +555,7 @@ def render(args):
                 }
             )
     spec = run / "render_jobs.json"
-    write(spec, json.dumps({"size": TILE, "jobs": jobs}))
+    write(spec, json.dumps({"size": mesh_review.CLOSEUP, "jobs": jobs}))
     script = Path(__file__).resolve().parent / "blender_pdx.py"
     result = subprocess.run(
         [
