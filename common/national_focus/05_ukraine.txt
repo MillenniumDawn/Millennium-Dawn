@@ -4783,7 +4783,7 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus UKR_yushchenko_protect_cabinet"
-			add_ideas = UKR_yushenko_premier_idea
+			add_political_power = 50
 		}
 
 		ai_will_do = { base = 0 }
@@ -5080,7 +5080,16 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus UKR_appoint_yanukovich"
+			if = {
+				limit = { has_idea = UKR_yushenko_premier_idea }
+				remove_ideas = UKR_yushenko_premier_idea
+				hidden_effect = {
+					set_country_flag = UKRH_yushchenko_out
+					country_event = { id = ukr_history.5 days = 3 }
+				}
+			}
 			add_ideas = UKR_yanuk_premier_idea
+			hidden_effect = { country_event = { id = ukraine_rada.15 days = 2 } }
 			country_event = { id = ukraine_kuchma.12 days = 1 }
 			add_stability = 0.02
 		}
@@ -5107,6 +5116,7 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus UKR_historical_third_term"
+			remove_ideas = UKR_crisis_political
 			add_ideas = { UKR_anti_socialist_media UKR_unstable_government_idea UKR_crisis_political1 }
 			add_political_power = 50
 		}
@@ -5181,7 +5191,7 @@ focus_tree = {
 		cost = 2.9
 		relative_position_id = UKR_civil_economic_codes
 
-		prerequisite = { focus = UKR_civil_economic_codes }
+		prerequisite = { focus = UKR_civil_economic_codes focus = UKR_yushchenko_presidential_campaign }
 
 		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_POLITICAL }
 
@@ -5226,6 +5236,35 @@ focus_tree = {
 		ai_will_do = { base = 0 }
 	}
 
+	focus = {
+		id = UKR_yushchenko_presidential_campaign
+		icon = ukraine_idelistic
+
+		x = 0
+		y = 5
+		cost = 4.3
+		relative_position_id = UKR_yushchenko_treasury_account
+
+		prerequisite = { focus = UKR_yushchenko_treasury_account }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_POLITICAL }
+
+		available = {
+			date > 2004.1.1
+			has_idea = UKR_yushenko_premier_idea
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_yushchenko_presidential_campaign"
+			add_political_power = 50
+			add_popularity = {
+				ideology = democratic
+				popularity = 0.02
+			}
+		}
+
+		ai_will_do = { base = 0 }
+	}
 
 	focus = {
 		id = UKR_negotiate_orange_maidan
@@ -5262,19 +5301,104 @@ focus_tree = {
 		relative_position_id = UKR_negotiate_orange_maidan
 
 		prerequisite = { focus = UKR_negotiate_orange_maidan }
+		mutually_exclusive = { focus = UKR_back_yanukovych_presidency }
 
 		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_POLITICAL }
 
 		available = {
-			date > 2004.1.1
+			date > 2004.8.31
+			neutrality_neutral_conservatism_are_in_power = yes
 		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus UKR_lyvochkin"
 			add_political_power = 25
+			hidden_effect = {
+				if = {
+					limit = { NOT = { has_country_flag = UKR_orange_2004_started } }
+					set_country_flag = UKR_orange_2004_started
+					country_event = { id = ukraine_kuchma.14 days = 1 }
+				}
+			}
 		}
 
-		ai_will_do = { base = 100 }
+		ai_will_do = {
+			base = 100
+			modifier = { factor = 0 has_global_flag = UKR_REGIONS_FOCUS_PATH }
+		}
+	}
+
+	focus = {
+		id = UKR_back_yanukovych_presidency
+		icon = UKR_ukraine
+
+		x = 2
+		y = 1
+		cost = 2.9
+		relative_position_id = UKR_negotiate_orange_maidan
+
+		prerequisite = { focus = UKR_negotiate_orange_maidan }
+		mutually_exclusive = { focus = UKR_lyvochkin }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_POLITICAL }
+
+		available = {
+			date > 2004.8.31
+			neutrality_neutral_conservatism_are_in_power = yes
+			NOT = { has_country_flag = UKR_orange_2004_started }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_back_yanukovych_presidency"
+			if = {
+				limit = { has_country_flag = UKR_kuchma_ambiguous }
+				clr_country_flag = UKR_kuchma_ambiguous
+				set_country_flag = UKR_kuchma_not_running
+			}
+			update_party_name = yes
+			set_temp_variable = { party_index = 6 }
+			set_temp_variable = { party_popularity_increase = 0.15 }
+			set_temp_variable = { temp_outlook_increase = 0.15 }
+			change_relative_party_popularity = yes
+			if = {
+				limit = { NOT = { has_country_flag = ukr_revoult_bilo } }
+				set_temp_variable = { tension_change = 15 }
+				UKR_add_political_tension = yes
+			}
+			if = {
+				limit = { NOT = { check_variable = { ruling_party = 6 } } }
+				set_temp_variable = { rul_party_temp = 6 }
+				set_temp_variable = { disable_elections = 1 }
+				change_ruling_party_effect = yes
+			}
+			if = {
+				limit = { has_idea = UKR_yushenko_premier_idea }
+				remove_ideas = UKR_yushenko_premier_idea
+			}
+			if = {
+				limit = { has_idea = UKR_yanuk_premier_idea }
+				remove_ideas = UKR_yanuk_premier_idea
+			}
+			if = {
+				limit = { check_variable = { UKR.UKR_political_tension > 40 } }
+				add_timed_idea = {
+					idea = UKR_unstable_government_idea
+					days = 390
+				}
+			}
+			complete_national_focus = UKR_ukraine_elections
+			hidden_effect = {
+				set_country_flag = UKR_orange_2004_started
+				country_event = ukraine_kuchma.13
+				country_event = { id = ukraine_kuchma.18 days = 1 }
+			}
+		}
+
+		ai_will_do = {
+			base = 100
+			modifier = { factor = 25 has_global_flag = UKR_REGIONS_FOCUS_PATH }
+			modifier = { factor = 0 UKR_ai_not_regions_only_path = yes }
+		}
 	}
 
 	focus = {
@@ -5328,6 +5452,25 @@ focus_tree = {
 		available = { has_country_flag = UKR_orange_2004_resolved }
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus UKR_our_ukraine_secure_election_mandate"
+			update_party_name = yes
+			if = {
+				limit = { NOT = { check_variable = { ruling_party = 1 } } }
+				set_temp_variable = { rul_party_temp = 1 }
+				set_temp_variable = { disable_elections = 1 }
+				change_ruling_party_effect = yes
+			}
+			set_temp_variable = { party_index = 1 }
+			set_temp_variable = { party_popularity_increase = 0.15 }
+			set_temp_variable = { temp_outlook_increase = 0.15 }
+			change_relative_party_popularity = yes
+			if = {
+				limit = { has_idea = UKR_yushenko_premier_idea }
+				remove_ideas = UKR_yushenko_premier_idea
+			}
+			if = {
+				limit = { has_idea = UKR_yanuk_premier_idea }
+				remove_ideas = UKR_yanuk_premier_idea
+			}
 			add_political_power = 25
 			add_stability = 0.02
 		}
@@ -5358,7 +5501,11 @@ focus_tree = {
 			add_political_power = 50
 		}
 
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 100
+			modifier = { factor = 25 UKR_ai_orange_path = yes }
+			modifier = { factor = 0 UKR_ai_not_orange_path = yes }
+		}
 	}
 
 	focus = {
