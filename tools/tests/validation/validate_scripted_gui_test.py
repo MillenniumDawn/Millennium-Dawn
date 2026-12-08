@@ -353,7 +353,7 @@ def test_variable_writes_and_reads():
         "set_variable = { var = ROOT.local }\n"
         "global.read = yes\n"
         "dirty = global.only_dirty\n"
-    ) == ({"written", "local"}, {"written", "read"})
+    ) == {"global.written", "ROOT.local"}
 
 
 def test_full_run_reports_every_cross_reference_category(tmp_path):
@@ -407,7 +407,8 @@ def test_full_run_reports_every_cross_reference_category(tmp_path):
     write_under(
         tmp_path,
         "events/writes.txt",
-        "set_global_variable = { global.written = 1 }\nglobal.local_var = yes\n",
+        "set_global_variable = { global.written = 1 }\n"
+        "set_global_variable = { local_var = 1 }\n",
     )
     write_under(
         tmp_path,
@@ -521,3 +522,64 @@ def test_inline_and_nested_handler_and_list_lookalikes_report_exact_lines(tmp_pa
         ("MISSING_ENTRY_CONTAINER", 12),
         ("MISSING_ENTRY_CONTAINER", 20),
     ]
+
+
+@pytest.mark.parametrize(
+    ("dirty", "writes", "expected"),
+    [
+        ("x", "set_variable = { x = 1 }\nset_variable = { global.x = 1 }", []),
+        ("global.x", "set_variable = { x = 1 }\nset_variable = { global.x = 1 }", []),
+        ("x", "set_variable = { var = ROOT.x value = 1 }", []),
+        ("x", "set_global_variable = { x = 1 }", ["DIRTY_SCOPE_MISMATCH"]),
+        ("global.x", "set_variable = { x = 1 }", ["DIRTY_SCOPE_MISMATCH"]),
+        ("global.year", "", []),
+        (
+            "x",
+            'log = "global.x" # set_variable = { x = 1 }',
+            ["DIRTY_VAR_UNDEFINED"],
+        ),
+        ("x", "set_variable = { x^0 = 1 }\nadd_to_variable = { x@PREV = 1 }", []),
+        ("x", "set_variable = { PREV.x = 1 }\nset_global_variable = { x = 1 }", []),
+        ("x", "check_variable = { global.x > 0 }", ["DIRTY_VAR_UNDEFINED"]),
+        ("ROOT.year", "check_variable = { global.year > 0 }", ["DIRTY_VAR_UNDEFINED"]),
+        ("IRQ.missing", "", ["DIRTY_VAR_UNDEFINED"]),
+        ("IRQ.counter", "add_to_variable = { IRQ.counter = 1 }", []),
+        ("PREV.counter", "set_variable = { counter = 1 }", []),
+        (
+            "IRQ.counter",
+            "set_global_variable = { counter = 1 }",
+            ["DIRTY_SCOPE_MISMATCH"],
+        ),
+        ("global.x", "set_variable = { PREV.x = 1 }", ["DIRTY_SCOPE_MISMATCH"]),
+        ("global.x", "set_variable = { IRQ.x = 1 }", ["DIRTY_SCOPE_MISMATCH"]),
+        (
+            "global.x",
+            "check_variable = { global.x > 0 }\nset_variable = { PREV.x = 1 }",
+            ["DIRTY_SCOPE_MISMATCH"],
+        ),
+        (
+            "global.x",
+            "set_variable = { PREV.x = 1 }\nset_global_variable = { x = 1 }",
+            [],
+        ),
+        ("global.x", "", ["DIRTY_VAR_UNDEFINED"]),
+        (
+            "global.unwritten_counter",
+            "check_variable = { global.unwritten_counter > 0 }",
+            ["DIRTY_VAR_UNDEFINED"],
+        ),
+        (
+            "global.some_other_counter",
+            "set_variable = { var = global.some_other_counter value = 1 }",
+            [],
+        ),
+    ],
+)
+def test_dirty_scope_evidence(tmp_path, dirty, writes, expected):
+    write_under(
+        tmp_path,
+        "common/scripted_guis/test.txt",
+        f"scripted_gui = {{ gui = {{ context_type = player_context dirty = {dirty} }} }}",
+    )
+    write_under(tmp_path, "events/writes.txt", writes)
+    assert [issue.category for issue in _run(tmp_path)._issues] == expected
