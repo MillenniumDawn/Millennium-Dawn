@@ -21,6 +21,10 @@ the end gives the paths and numbers.
 - Rigidly skinned parts (`skinned: true`) must keep every vertex on exactly one bone with weight 1.0:
   the bone of the nearest original surface. Turrets, barrels and wheels must stay on their own bones.
 - Read `human_notes` first. They come from the reviewer and override general advice.
+- When `previous_attempt` is set, this is a fix round. Import that mesh too
+  (`blender_pdx.import_mesh`), keep what works, and change only what `human_notes` and the Codex
+  defects on `review_sheet` point at. Do not start over. Both imports tag `pdx_part`, so pass the
+  objects to keep to `export_mesh(..., objects=[...])`, or delete the others first.
 
 ## Steps
 

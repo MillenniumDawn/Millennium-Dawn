@@ -46,13 +46,22 @@ Report the batches in one short table, then work through them one at a time.
    Send every picture of the batch to the user with SendUserFile, and also Read them yourself.
    Add a one-line note only where you disagree with Codex.
 5. Show a table: id, triangles before, after and budget, the Codex verdict, remodel advice, and
-   the reason. Then ask per model with AskUserQuestion (at most 4 questions per call):
-   **Accept**, **Remodel** (the user may add notes), or **Reject**. Never decide for the human: the
-   pictures come before any automated check.
+   the reason. Then ask per model with AskUserQuestion (at most 4 questions per call). Never
+   decide for the human: the pictures come before any automated check. The options are:
+   - **Accept**.
+   - **Remodel**: Codex fixes or rebuilds the model now. The user may add notes.
+   - **Rebuild later**: the result is too broken to fix in this session. The model goes on the
+     backlog issue (step 4).
+   - **Reject**: leave the model as it is.
 
 ## 3. Remodel (on request)
 
 `python OM remodel RUN ID --prompt .claude/skills/optimise-model/references/codex-remodel.md [--notes "<user notes>"]`
+
+- A model whose last result came from a remodel gets a fix round. Codex starts from that attempt
+  and changes only what the notes and the defects point at. Put the user's exact remarks in
+  `--notes`, including where the problem sits ("the stock-to-receiver junction, rear
+  three-quarter view").
 
 - Run it in the background with no timeout, or the longest one allowed; it takes minutes. If the
   wrapper stops before Codex is done, wait until `remodel/<id>/remodel.mesh` exists, then run
@@ -63,9 +72,21 @@ Report the batches in one short table, then work through them one at a time.
 - The driver refuses models with a deforming skin, such as infantry, because their animations
   would break. Say so and offer Accept or Reject on the script result instead.
 - When it finishes, run `render` and `review` with `--ids ID`, send the new picture, and ask again.
-- Stop after two remodel rounds of one model. Leave it to a human artist and say why.
+- After two remodel rounds of one model, offer **Rebuild later** instead of a third round.
 
-## 4. Apply accepted models
+## 4. Rebuild later
+
+`python OM backlog RUN ID...`
+
+- This adds the models to the one open GitHub issue titled "3D models that need a full rebuild",
+  and creates that issue the first time.
+- Each model gets one checklist line: triangles, path, identical copies, budget and the Codex
+  reason. A model already on the list is not added again.
+- This splits the work. Models that can be fixed are finished in the session; full rebuilds are
+  picked up from the backlog later, by an artist or a new `/optimise-model` session.
+- Report the issue link.
+
+## 5. Apply accepted models
 
 `python OM apply RUN ID...`
 
@@ -74,9 +95,9 @@ Report the batches in one short table, then work through them one at a time.
   skin) and `audit_models`. A model that fails integrity is not written.
 - Then run `python tools/validation/validate_mesh_textures.py --no-color` and report anything new.
 
-## 5. Report
+## 6. Report
 
-- BLUF: what was applied, rejected or remodelled, with the triangle savings.
+- BLUF: what was applied, rejected, remodelled or put on the backlog, with the triangle savings.
 - List anything still over budget.
 - Remind the user to check the applied models in game.
 - Commit, push or touch `Changelog.txt` only when the user asks.

@@ -320,3 +320,21 @@ def test_apply_writes_the_model_and_its_twin_and_refuses_broken_ones(repo, capsy
     (run / "after" / rel).write_bytes(pdx_mesh.write(broken))
     assert optimise_models.main(["apply", "t", "rifle"]) == 1
     assert "NOT applied" in capsys.readouterr().out
+
+
+def test_backlog_body_starts_the_issue_and_never_lists_a_model_twice():
+    item = {
+        "rel": "gfx/models/units/weapons/HK416A7.mesh",
+        "copies": ["gfx/models/units/weapons/HK416A7_sand.mesh"],
+        "triangles_before": 38768,
+        "budget": 1000,
+        "verdict": {"reason": "Barrel and magazine break apart."},
+    }
+    body, added = optimise_models.backlog_body("", [item])
+    assert added == 1 and body.startswith(optimise_models.BACKLOG_INTRO.rstrip("\n"))
+    assert body.endswith(
+        "- [ ] 38,768 `weapons/HK416A7.mesh` (same geometry: `HK416A7_sand.mesh`): "
+        "budget 1,000. Barrel and magazine break apart.\n"
+    )
+    again, added = optimise_models.backlog_body(body, [item])
+    assert added == 0 and again == body

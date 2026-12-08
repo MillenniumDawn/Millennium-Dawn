@@ -9,6 +9,7 @@ The /optimise-model skill drives these steps. Work happens in
     render RUN               Blender renders, metrics and one before/after sheet
     review RUN --batch N     Codex verdict on the batch's sheets
     remodel RUN ID           Codex rebuilds one model in Blender at budget
+    backlog RUN ID...        list models that need a full rebuild in one GitHub issue
     apply RUN ID...          copy accepted models into gfx/ and check them
 
 INPUT is a .mesh file or folder (absolute, repo-relative or relative to
@@ -643,6 +644,10 @@ def _launch_remodel(args, run, item, work, out):
     work.mkdir(parents=True, exist_ok=True)
     original = work / "original.mesh"
     shutil.copyfile(run / "before" / item["rel"], original)
+    previous = None
+    if item["source"] == "remodel":
+        previous = str(work / "previous.mesh")
+        shutil.copyfile(run / "after" / item["rel"], previous)
     out.unlink(missing_ok=True)
     root = pdx_mesh.parse(original.read_bytes())
     brief = {
@@ -664,6 +669,7 @@ def _launch_remodel(args, run, item, work, out):
         "script_result": (
             str(run / "after" / item["rel"]) if item["source"] == "script" else None
         ),
+        "previous_attempt": previous,
         "review_sheet": str(run / "sheets" / f"{item['id']}.png"),
         "output_mesh": str(out),
         "blender": blender_path(),
@@ -699,6 +705,104 @@ def _launch_remodel(args, run, item, work, out):
     if result.returncode or not out.exists():
         print(result.stderr[-3000:], file=sys.stderr)
         raise SystemExit(f"Codex did not produce {out}")
+
+
+BACKLOG_TITLE = "3D models that need a full rebuild"
+BACKLOG_LABELS = ("graphics", "type:gfx", "performance")
+BACKLOG_INTRO = """## Bottom line
+These in-use models cannot reach their triangle budget by cutting the existing mesh: the result
+breaks. Each needs a new model built from scratch at the budget. Found with `/optimise-model`
+while working through #7289.
+
+## Per model
+1. Build the new low-poly mesh at the budget and bake lost detail into the normal map.
+2. Keep bones, attachment points, materials and file name.
+3. Run `python3 tools/assets/audit_models.py <file>`, then check it in game.
+
+## Models
+Paths are under `gfx/models/units/` unless they start with `gfx/`.
+"""
+
+
+def backlog_line(item):
+    path = item["rel"].removeprefix(UNITS)
+    copies = ", ".join(f"`{Path(c).name}`" for c in item["copies"])
+    same = f" (same geometry: {copies})" if copies else ""
+    reason = (item.get("verdict") or {}).get("reason", "")
+    return (
+        f"- [ ] {item['triangles_before']:,} `{path}`{same}: "
+        f"budget {item['budget']:,}. {reason}"
+    ).rstrip()
+
+
+def backlog_body(body, items):
+    """The issue body with a checklist line for each model not listed yet."""
+    body = body or BACKLOG_INTRO
+    added = [
+        backlog_line(i)
+        for i in items
+        if f"`{i['rel'].removeprefix(UNITS)}`" not in body
+    ]
+    return body.rstrip("\n") + "\n" + "".join(f"{line}\n" for line in added), len(added)
+
+
+def backlog(args):
+    run = run_dir(args.run)
+    manifest = load(run)
+    items = selected(manifest, ids=args.ids)
+    if not items:
+        raise SystemExit("None of these models are in this run")
+    gh = shutil.which("gh")
+    if gh is None:
+        raise SystemExit("The GitHub CLI (gh) is needed to file the backlog issue")
+
+    def call(*command):
+        return subprocess.run(
+            [gh, *command],
+            cwd=REPO_ROOT,
+            check=True,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+        ).stdout
+
+    found = json.loads(
+        call(
+            "issue",
+            "list",
+            "--state",
+            "open",
+            "--search",
+            f"{BACKLOG_TITLE} in:title",
+            "--json",
+            "number,title,body,url",
+        )
+    )
+    issue = next((i for i in found if i["title"] == BACKLOG_TITLE), None)
+    body, added = backlog_body(issue["body"] if issue else "", items)
+    body_file = run / "backlog_body.md"
+    write(body_file, body)
+    if issue is None:
+        labels = [part for label in BACKLOG_LABELS for part in ("--label", label)]
+        url = call(
+            "issue",
+            "create",
+            "--title",
+            BACKLOG_TITLE,
+            "--body-file",
+            str(body_file),
+            *labels,
+        ).strip()
+    else:
+        url = issue["url"]
+        if added:
+            call("issue", "edit", str(issue["number"]), "--body-file", str(body_file))
+    for item in items:
+        item["status"] = "backlog"
+        item["backlog_issue"] = url
+    save(run, manifest)
+    print(f"{added} added to {url}")
+    return 0
 
 
 def transplant(source_root, target_root):
@@ -795,6 +899,10 @@ def main(argv=None):
     step.add_argument("--model", default=DEFAULT_MODEL)
     step.add_argument("--effort", default="high")
     step.set_defaults(handler=remodel)
+    step = commands.add_parser("backlog")
+    step.add_argument("run")
+    step.add_argument("ids", nargs="+")
+    step.set_defaults(handler=backlog)
     step = commands.add_parser("apply")
     step.add_argument("run")
     step.add_argument("ids", nargs="+")
