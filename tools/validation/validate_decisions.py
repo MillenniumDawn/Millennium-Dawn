@@ -3088,34 +3088,39 @@ class Validator(BaseValidator):
         )
 
     def validate_redundant_tag_checks(self):
-        """Flag redundant tag/original_tag checks within a single decision.
-
-        Two patterns are flagged:
-
-        1. ``allowed`` already pins the decision to a single tag (via
-           ``tag = X`` or ``original_tag = X``) and ``visible`` or ``available``
-           re-checks the same tag. Since ``allowed`` permanently disables the
-           decision for any country with a different tag, the visible/available
-           check is dead weight evaluated every tick.
-
-        2. ``allowed`` has both ``tag = X`` and ``original_tag = X`` for the
-           same tag — only one is needed (and ``original_tag`` is preferred so
-           civil-war split-offs still match).
-
-        Note: this only flags decisions whose ``allowed`` is a flat single-tag
-        gate. Decisions whose ``allowed`` uses ``OR``/``NOT``/no tag at all
-        are skipped — those legitimately need per-tag filtering downstream.
-        """
+        """Report immutable same-owner gate repeats separately from legacy style checks."""
         self._log_section("Checking decisions for redundant tag checks...")
-
-        factories = parse_all_decision_factories(self.mod_path)
+        repeats = []
         results = []
 
-        def _has_top_level_tag_check(block: str, tag: str) -> bool:
-            for kind, payload in _scan_top_level(block):
-                if kind == "tag" and payload == tag:
-                    return True
-            return False
+        def original_tags(block: str) -> Set[str]:
+            # Keep whole top-level conjuncts: a nested OR, scope, quoted value,
+            # or current tag is not proof of the same immutable country.
+            if "original_tag" not in block:
+                return set()
+            tokens = tuple(_DECISION_GATE_TOKEN.findall(flat_block_text(block)))
+            return {
+                term[2]
+                for term in _decision_gate_conjuncts(tokens)
+                if len(term) == 3
+                and term[:2] == ("original_tag", "=")
+                and re.fullmatch(r"[A-Z][A-Z0-9]{2}", term[2])
+            }
+
+        def check(owner, path, line, allowed, **gates):
+            pins = original_tags(allowed)
+            if len(pins) != 1:
+                return
+            pin = next(iter(pins))
+            for field, gate in gates.items():
+                if pin in original_tags(gate):
+                    repeats.append(
+                        (
+                            f"{owner}: {field} repeats original_tag = {pin} from its own allowed",
+                            path,
+                            line,
+                        )
+                    )
 
         def _has_top_level_self_scope(block: str, tag: str) -> bool:
             for kind, payload in _scan_top_level(block):
@@ -3123,9 +3128,23 @@ class Validator(BaseValidator):
                     return True
             return False
 
-        for d in factories:
+        for d in parse_all_decision_factories(self.mod_path):
             if not d.allowed:
                 continue
+            if not (
+                d.state_target
+                or _is_targeted_decision(d)
+                or d.mission_subtype
+                or d.cancel_if_not_visible
+            ):
+                check(
+                    d.token,
+                    d.source_path,
+                    d.line,
+                    d.allowed,
+                    visible=d.visible,
+                    available=d.available,
+                )
             allowed_tags = _flat_tag_pins(d.allowed)
             if not allowed_tags:
                 continue
@@ -3160,12 +3179,6 @@ class Validator(BaseValidator):
                     "allowed uses 'tag' (prefer 'original_tag' for civil-war robustness)"
                 )
 
-            # Pattern 1: visible/available re-checks the same tag at top level
-            if _has_top_level_tag_check(d.visible, pinned):
-                issues.append("visible re-checks tag")
-            if _has_top_level_tag_check(d.available, pinned):
-                issues.append("available re-checks tag")
-
             # Pattern 3: visible/available scopes back into self at top level
             if _has_top_level_self_scope(d.visible, pinned):
                 issues.append("visible self-scopes")
@@ -3177,6 +3190,29 @@ class Validator(BaseValidator):
                     f"{d.token:<55}{d.source_basename} ({pinned}: {', '.join(issues)})"
                 )
 
+        for path in self._collect_files(["common/decisions/categories/**/*.txt"]):
+            text = read_script(path, keep_quotes=True)
+            if "original_tag" not in text:
+                continue
+            for match, _, end in iter_direct_child_blocks(
+                blank_quoted_strings(text), _NAMED_BLOCK_RE
+            ):
+                fields = _direct_field_blocks(text[match.start() : end + 1])
+                check(
+                    match.group(1),
+                    os.path.relpath(path, self.mod_path),
+                    line_of(text, match.start()),
+                    fields.get("allowed", ""),
+                    visible=fields.get("visible", ""),
+                )
+
+        self._report(
+            repeats,
+            "✓ No repeated original tags across own gates",
+            "Decisions or categories repeating their own allowed original tag:",
+            severity=Severity.WARNING,
+            category="redundant-allowed-original-tag",
+        )
         self._report(
             results,
             "✓ No redundant tag checks found",
