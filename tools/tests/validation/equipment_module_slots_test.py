@@ -1560,6 +1560,18 @@ def test_role_icon_range(hull, role, kinds):
     ] == kinds
 
 
+def test_support_ship_hulls_use_the_naval_strip():
+    hulls = """
+equipments = {
+	rule_tender = { is_archetype = yes type = support_ship }
+	rule_tender_1 = { archetype = rule_tender module_slots = inherit }
+}
+"""
+    index = build_indexes([hulls], [], [])
+    target = "group = { design = { role_icon_index = 3 target_variant = { type = rule_tender_1 } } }"
+    assert check_target_variant_role_icons(target, index, _FRAMES) == []
+
+
 def test_role_strip_frames_reads_only_declared_strips():
     frames = role_strip_frames(
         [
