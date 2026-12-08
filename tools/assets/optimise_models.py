@@ -531,7 +531,12 @@ def review(args):
         + "\n```\n"
     )
     result = subprocess.run(
-        command, input=prompt, capture_output=True, text=True, errors="replace"
+        command,
+        input=prompt,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
     )
     if result.returncode or not out.exists():
         print(result.stderr[-3000:], file=sys.stderr)
@@ -611,10 +616,42 @@ def remodel(args):
             f"{args.id} has a deforming skin: remodelling would break its animations"
         )
     work = run / "remodel" / item["id"]
+    out = work / "remodel.mesh"
+    if args.adopt:
+        if not out.is_file():
+            raise SystemExit(f"Nothing to adopt: {out} does not exist")
+    else:
+        _launch_remodel(args, run, item, work, out)
+    root = pdx_mesh.parse((run / "before" / item["rel"]).read_bytes())
+    new_root = pdx_mesh.parse(out.read_bytes())
+    problems = mesh_review.integrity(root, new_root)
+    if problems:
+        raise SystemExit("Remodel breaks the model: " + "; ".join(problems))
+    triangles = audit_models.rendered_triangles(new_root)
+    script_copy = run / "after-script" / item["rel"]
+    if item["source"] == "script" and not script_copy.exists():
+        script_copy.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(run / "after" / item["rel"], script_copy)
+    target = run / "after" / item["rel"]
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(out, target)
+    item.update(triangles_after=triangles, source="remodel", status="remodelled")
+    item.pop("verdict", None)
+    save(run, manifest)
+    over = " (over budget)" if triangles > item["budget"] else ""
+    print(
+        f"{item['id']}: remodelled to {triangles} triangles{over}; report {work / 'report.md'}"
+    )
+    return 0
+
+
+def _launch_remodel(args, run, item, work, out):
+    """Have Codex build `out` in its own work folder."""
+    if not args.prompt:
+        raise SystemExit("remodel needs --prompt (or --adopt)")
     work.mkdir(parents=True, exist_ok=True)
     original = work / "original.mesh"
     shutil.copyfile(run / "before" / item["rel"], original)
-    out = work / "remodel.mesh"
     out.unlink(missing_ok=True)
     root = pdx_mesh.parse(original.read_bytes())
     brief = {
@@ -661,31 +698,16 @@ def remodel(args):
     if command is None:
         raise SystemExit("Codex CLI not found: remodel needs it")
     result = subprocess.run(
-        command, input=prompt, capture_output=True, text=True, errors="replace"
+        command,
+        input=prompt,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
     )
     if result.returncode or not out.exists():
         print(result.stderr[-3000:], file=sys.stderr)
         raise SystemExit(f"Codex did not produce {out}")
-    new_root = pdx_mesh.parse(out.read_bytes())
-    problems = mesh_review.integrity(root, new_root)
-    if problems:
-        raise SystemExit("Remodel breaks the model: " + "; ".join(problems))
-    triangles = audit_models.rendered_triangles(new_root)
-    script_copy = run / "after-script" / item["rel"]
-    if item["source"] == "script" and not script_copy.exists():
-        script_copy.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(run / "after" / item["rel"], script_copy)
-    target = run / "after" / item["rel"]
-    target.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(out, target)
-    item.update(triangles_after=triangles, source="remodel", status="remodelled")
-    item.pop("verdict", None)
-    save(run, manifest)
-    over = " (over budget)" if triangles > item["budget"] else ""
-    print(
-        f"{item['id']}: remodelled to {triangles} triangles{over}; report {work / 'report.md'}"
-    )
-    return 0
 
 
 def transplant(source_root, target_root):
@@ -777,8 +799,13 @@ def main(argv=None):
     step = commands.add_parser("remodel")
     step.add_argument("run")
     step.add_argument("id")
-    step.add_argument("--prompt", required=True)
+    step.add_argument("--prompt", help="remodel prompt; needed unless --adopt")
     step.add_argument("--notes", help="what the reviewer wants kept or fixed")
+    step.add_argument(
+        "--adopt",
+        action="store_true",
+        help="take an existing remodel.mesh, such as one finished after a timeout",
+    )
     step.add_argument("--model", default=DEFAULT_MODEL)
     step.add_argument("--effort", default="high")
     step.set_defaults(handler=remodel)

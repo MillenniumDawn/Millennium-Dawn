@@ -52,7 +52,9 @@ Report the batches in one short table, then work through them one at a time.
 
 `python OM remodel RUN ID --prompt .claude/skills/optimise-model/references/codex-remodel.md [--notes "<user notes>"]`
 
-- Run it in the background; it takes minutes.
+- Run it in the background with no timeout, or the longest one allowed; it takes minutes. If the
+  wrapper stops before Codex is done, wait until `remodel/<id>/remodel.mesh` exists, then run
+  `python OM remodel RUN ID --adopt`.
 - Codex (gpt-6.2-sol) researches the real platform, rebuilds the model in headless Blender at
   budget, and transfers UVs and rigid weights from the original. The export keeps the skeleton,
   locators and materials.

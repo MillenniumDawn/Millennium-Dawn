@@ -7,6 +7,7 @@ review renders. `integrity` lists what the game relies on that must not change:
 part and material names, joints, locators and skin layout.
 """
 
+import mesh_pack
 import numpy as np
 import optimize_mesh
 import pdx_mesh
@@ -202,8 +203,10 @@ def _nodes(root, name):
 def integrity(before_root, after_root):
     """Problems that would break the model in game. An empty list is clean."""
     problems = []
-    before = {p.shape.name: p for p in pdx_mesh.mesh_parts(before_root) if p.rendered}
-    after = {p.shape.name: p for p in pdx_mesh.mesh_parts(after_root) if p.rendered}
+    before = {
+        f"{p.shape.name}#{i}": p for i, p in mesh_pack.rendered_parts(before_root)
+    }
+    after = {f"{p.shape.name}#{i}": p for i, p in mesh_pack.rendered_parts(after_root)}
     if list(before) != list(after):
         problems.append(f"drawn parts changed: {list(before)} -> {list(after)}")
     for name in before.keys() & after.keys():
