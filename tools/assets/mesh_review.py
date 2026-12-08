@@ -335,13 +335,12 @@ def integrity(before_root, after_root):
         old, new = before[name].mesh.child("material"), after[name].mesh.child(
             "material"
         )
-        for key in ("shader", "diff", "n", "spec"):
-            if (
-                old is not None
-                and new is not None
-                and _strings(old, key) != _strings(new, key)
-            ):
-                problems.append(f"{name}: material {key} changed")
+        if (old is None) != (new is None):
+            problems.append(f"{name}: material added or removed")
+        elif old is not None:
+            for key in ("shader", "diff", "n", "spec"):
+                if _strings(old, key) != _strings(new, key):
+                    problems.append(f"{name}: material {key} changed")
         part = after[name]
         if (before[name].skin is None) != (part.skin is None):
             problems.append(f"{name}: skin added or removed")

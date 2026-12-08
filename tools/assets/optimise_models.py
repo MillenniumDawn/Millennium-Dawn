@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Optimise 3D models in reviewed batches: script, render, review, apply.
+"""Optimise 3D models in reviewed batches: script, render, apply.
 
 Run the steps in order. Work happens in
 .optimise-model/<run>/ and nothing in gfx/ changes until `apply`.
@@ -7,16 +7,12 @@ Run the steps in order. Work happens in
     prepare INPUT...         resolve meshes, drop identical copies, make batches
     optimise RUN             repair and simplify to the triangle budget
     render RUN               Blender renders, metrics and one before/after sheet
-    review RUN --batch N     Codex verdict on the batch's sheets
-    remodel RUN ID           Codex rebuilds one model in Blender at budget
-    backlog RUN ID...        list models that need a full rebuild in one GitHub issue
     apply RUN ID...          copy accepted models into gfx/ and check them
 
 INPUT is a .mesh file or folder (absolute, repo-relative or relative to
 gfx/models/units/) or a pdxmesh name from gfx/entities. Needs numpy, scipy,
-Pillow and meshoptimizer==0.2.30a0; render and remodel need Blender (set
-MD_BLENDER when it is not in the default place), review and remodel need the
-Codex CLI.
+Pillow and meshoptimizer==0.2.30a0; render needs Blender (set MD_BLENDER
+when it is not in the default place).
 """
 
 import argparse
@@ -48,8 +44,7 @@ BATCH_SIZE = 5
 # A result may go this far over its budget when that keeps it looking right.
 BUDGET_MARGIN = 0.10
 TILE = 384
-DEFAULT_MODEL = "gpt-6.2-sol"
-REMODEL_MODEL = "gpt-6.2-astra"
+RENDER_TIMEOUT = 1800
 BLENDER_DEFAULT = Path("D:/Program Files/Blender Foundation/Blender 5.1/blender.exe")
 GEOMETRY_PROPS = ("p", "n", "ta", "u0", "u1", "u2", "u3", "tri", "boundingsphere")
 CATEGORIES = ("weapons", "tanks", "vehicles", "ships", "planes", "infantry")
@@ -151,18 +146,6 @@ def textures(root, rel_path, index):
     return found
 
 
-def skin_kind(root):
-    """none, rigid (one bone per vertex) or deforming."""
-    kind = "none"
-    for _, part in mesh_pack.rendered_parts(root):
-        _, _, skin = part.arrays()
-        if "w" in skin:
-            if (skin["w"].max(1) < 0.999).any():
-                return "deforming"
-            kind = "rigid"
-    return kind
-
-
 def run_dir(name):
     path = Path(name) if Path(name).is_absolute() else RUNS / name
     if not (path / "manifest.json").is_file():
@@ -215,6 +198,10 @@ def prepare(args):
         stem = Path(rel_path).stem
         taken = {i["id"] for i in items}
         item_id = stem if stem not in taken else f"{category(rel_path)}-{stem}"
+        number = 2
+        while item_id in taken:
+            item_id = f"{category(rel_path)}-{stem}-{number}"
+            number += 1
         positions = mesh_review.geometry(root)[0]
         item = {
             "id": item_id,
@@ -224,12 +211,10 @@ def prepare(args):
             "budget": target,
             "limit": limit,
             "budget_source": source,
-            "skin": skin_kind(root),
             "triangles_before": triangles,
             "triangles_after": None,
             "textures": textures(root, rel_path, texture_index),
             "frame": mesh_pack.frame(positions),
-            "source": None,
             "status": "prepared",
         }
         by_key[key] = item
@@ -254,8 +239,8 @@ def prepare(args):
         copies = f" (+{len(item['copies'])} identical)" if item["copies"] else ""
         print(
             f"batch {item['batch']} {item['id']}: {item['triangles_before']} -> "
-            f"{item['budget']}, limit {item['limit']} ({item['budget_source']},"
-            f" skin {item['skin']}){copies}"
+            f"{item['budget']}, limit {item['limit']} ({item['budget_source']})"
+            f"{copies}"
         )
     print(f"run {name}: {len(items)} models in {batch} batches")
     return 0
@@ -275,7 +260,6 @@ def optimise(args):
         target.write_bytes(result)
         item.update(
             triangles_after=report["triangles_after"],
-            source="script",
             status="optimised",
             report={k: v for k, v in report.items() if v},
         )
@@ -343,6 +327,10 @@ def _renders(run, item, view):
     ]
 
 
+def _after_hash(run, item):
+    return hashlib.sha256((run / "after" / item["rel"]).read_bytes()).hexdigest()
+
+
 def measure(run, item):
     """Metrics for one model, saved to metrics/<id>.json."""
     from PIL import Image
@@ -350,6 +338,7 @@ def measure(run, item):
     shapes = _shapes(run, item)
     metrics = {
         "triangles": [item["triangles_before"], item["triangles_after"]],
+        "after_sha256": _after_hash(run, item),
         "budget": item["budget"],
         "topology": [mesh_review.topology(p, t) for p, t, _ in shapes],
         "uv": [mesh_review.uv_report(*s) for s in shapes],
@@ -394,7 +383,6 @@ def measure(run, item):
         checks[1],
         item["triangles_after"],
         limit_of(item),
-        remodel=item["source"] == "remodel",
         spots=metrics["shape_spots"],
     )
     (run / "metrics").mkdir(exist_ok=True)
@@ -402,9 +390,8 @@ def measure(run, item):
     return metrics
 
 
-VERDICT_COLOURS = {
+CHECK_COLOURS = {
     "pass": (70, 160, 70),
-    "degraded": (210, 160, 40),
     "fail": (200, 60, 60),
 }
 
@@ -443,7 +430,7 @@ def _mark(tile, spots, scale, origin=(0, 0)):
 
 
 def compose_sheet(run, item, metrics):
-    """One picture per model: before and after, shaded and wire, plus the verdict."""
+    """One picture per model: before and after, shaded and wire, plus the checks."""
     import textwrap
 
     from PIL import Image, ImageDraw, ImageFont
@@ -455,8 +442,7 @@ def compose_sheet(run, item, metrics):
         (
             f"{item['id']}   {before:,} -> {after:,} triangles (budget "
             f"{item['budget']:,}, limit {limit_of(item):,})   silhouette "
-            f"{metrics['silhouette_iou_min']:.3f}   SSIM {metrics['ssim_mean']:.3f}"
-            f"   source {item['source']}",
+            f"{metrics['silhouette_iou_min']:.3f}   SSIM {metrics['ssim_mean']:.3f}",
             None,
         )
     ]
@@ -464,7 +450,7 @@ def compose_sheet(run, item, metrics):
     if failures:
         for failure in failures:
             lines += [
-                (line, VERDICT_COLOURS["fail"])
+                (line, CHECK_COLOURS["fail"])
                 for line in textwrap.wrap(f"CHECK FAILED: {failure}", 130)
             ]
     else:
@@ -473,17 +459,9 @@ def compose_sheet(run, item, metrics):
                 "Checks passed: within the limit, closed like the original, "
                 "no new parts cutting through each other, texture not smeared, "
                 "same shape up close",
-                VERDICT_COLOURS["pass"],
+                CHECK_COLOURS["pass"],
             )
         )
-    verdict = item.get("verdict")
-    if verdict:
-        colour = VERDICT_COLOURS[verdict["verdict"]]
-        advice = ", remodel recommended" if verdict["remodel_recommended"] else ""
-        text = f"Codex: {verdict['verdict'].upper()}{advice}. {verdict['reason']}"
-        lines += [(line, colour) for line in textwrap.wrap(text, 130)]
-        for defect in verdict["defects"]:
-            lines += [(line, colour) for line in textwrap.wrap(f"- {defect}", 130)]
     header = 16 + 28 * len(lines)
     side = [v for v in mesh_pack.VIEWS if v[0] == "side"][0]
     closeups = [_closeup(image) for image in _renders(run, item, side)]
@@ -558,362 +536,39 @@ def render(args):
     spec = run / "render_jobs.json"
     write(spec, json.dumps({"size": mesh_review.CLOSEUP, "jobs": jobs}))
     script = Path(__file__).resolve().parent / "blender_pdx.py"
-    result = subprocess.run(
-        [
-            blender_path(),
-            "-b",
-            "--factory-startup",
-            "--python",
-            str(script),
-            "--",
-            "render",
-            str(spec),
-        ],
-        capture_output=True,
-        text=True,
-        errors="replace",
-    )
+    try:
+        result = subprocess.run(
+            [
+                blender_path(),
+                "-b",
+                "--factory-startup",
+                "--python",
+                str(script),
+                "--",
+                "render",
+                str(spec),
+            ],
+            capture_output=True,
+            text=True,
+            errors="replace",
+            timeout=RENDER_TIMEOUT,
+        )
+    except subprocess.TimeoutExpired:
+        raise SystemExit(
+            f"Blender render took over {RENDER_TIMEOUT} s: stopped"
+        ) from None
     if result.returncode or "Traceback" in result.stdout + result.stderr:
         print(result.stdout[-3000:], result.stderr[-3000:], file=sys.stderr)
         raise SystemExit("Blender render failed")
     for item in items:
         metrics = measure(run, item)
         item["status"] = "rendered"
-        item.pop("verdict", None)
         sheet = compose_sheet(run, item, metrics)
         print(
             f"{item['id']}: {sheet}  silhouette {metrics['silhouette_iou_min']}"
             f"  SSIM {metrics['ssim_mean']}  distance max {metrics['distance_max']}"
         )
     save(run, manifest)
-    return 0
-
-
-def codex_command(model, effort, sandbox, workdir, extra=()):
-    codex = shutil.which("codex")
-    if codex is None:
-        return None
-    command = [codex, "exec", "-m", model, "-c", f'model_reasoning_effort="{effort}"']
-    command += [
-        "-s",
-        sandbox,
-        "--ephemeral",
-        "--ignore-user-config",
-        "--skip-git-repo-check",
-    ]
-    if os.name == "nt":
-        command += ["-c", 'windows.sandbox="elevated"']
-    return command + ["-C", str(workdir), *extra]
-
-
-def _run_codex(command, prompt, out, failure):
-    """Run Codex on `prompt`; stop with `failure` unless it wrote `out`."""
-    result = subprocess.run(
-        command,
-        input=prompt,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-    )
-    if result.returncode or not out.exists():
-        print(result.stderr[-3000:], file=sys.stderr)
-        raise SystemExit(failure)
-
-
-def _summary(item, metrics):
-    keys = (
-        "triangles",
-        "budget",
-        "limit",
-        "check_failures",
-        "intersection_share",
-        "distance_max",
-        "distance_p95",
-        "bounds_drift",
-    )
-    summary = {k: metrics[k] for k in keys}
-    summary["silhouette_iou"] = {
-        v: m["silhouette_iou"] for v, m in metrics["views"].items()
-    }
-    summary["ssim"] = {v: m["ssim"] for v, m in metrics["views"].items()}
-    summary["topology_before_after"] = metrics["topology"]
-    summary["uv_before_after"] = metrics["uv"]
-    return {
-        "id": item["id"],
-        "category": item["category"],
-        "source": item["source"],
-        **summary,
-    }
-
-
-def review(args):
-    run = run_dir(args.run)
-    manifest = load(run)
-    items = [
-        i
-        for i in selected(manifest, args.batch, args.ids)
-        if (run / "sheets" / f"{i['id']}.png").exists()
-    ]
-    if not items:
-        raise SystemExit("Nothing to review: run render first")
-    folder = run / f"batch-{args.batch}"
-    folder.mkdir(exist_ok=True)
-    out = folder / "verdict.json"
-    images = []
-    for item in items:
-        images += ["-i", str(run / "sheets" / f"{item['id']}.png")]
-    command = codex_command(
-        args.model,
-        args.effort,
-        "read-only",
-        run,
-        [
-            *images,
-            "--output-schema",
-            str(Path(args.schema).resolve()),
-            "-o",
-            str(out),
-            "-",
-        ],
-    )
-    if command is None:
-        print("Codex CLI not found: no verdict for this batch")
-        return 3
-    models = [
-        {
-            "image": n + 1,
-            **_summary(
-                item,
-                json.loads(
-                    (run / "metrics" / f"{item['id']}.json").read_text(encoding="utf-8")
-                ),
-            ),
-        }
-        for n, item in enumerate(items)
-    ]
-    prompt = (
-        Path(args.prompt).read_text(encoding="utf-8")
-        + "\n\n## Models\n\n```json\n"
-        + json.dumps(models, indent=1)
-        + "\n```\n"
-    )
-    _run_codex(command, prompt, out, "Codex review failed")
-    verdicts = {
-        v["id"]: v for v in json.loads(out.read_text(encoding="utf-8"))["models"]
-    }
-    for item in items:
-        verdict = verdicts.get(item["id"])
-        if verdict is None:
-            print(f"{item['id']}: no verdict returned")
-            continue
-        item["verdict"] = verdict
-        item["status"] = "reviewed"
-        metrics = json.loads(
-            (run / "metrics" / f"{item['id']}.json").read_text(encoding="utf-8")
-        )
-        sheet = compose_sheet(run, item, metrics)
-        flag = "  remodel recommended" if verdict["remodel_recommended"] else ""
-        print(f"{item['id']}: {verdict['verdict']}{flag}: {verdict['reason']}")
-        print(f"  picture: {sheet}")
-    save(run, manifest)
-    return 0
-
-
-def remodel(args):
-    run = run_dir(args.run)
-    manifest = load(run)
-    (item,) = selected(manifest, ids=[args.id]) or [None]
-    if item is None:
-        raise SystemExit(f"No model {args.id} in this run")
-    if item["skin"] == "deforming":
-        raise SystemExit(
-            f"{args.id} has a deforming skin: remodelling would break its animations"
-        )
-    work = run / "remodel" / item["id"]
-    out = work / "remodel.mesh"
-    if args.adopt:
-        if not out.is_file():
-            raise SystemExit(f"Nothing to adopt: {out} does not exist")
-    else:
-        _launch_remodel(args, run, item, work, out)
-    root = pdx_mesh.parse((run / "before" / item["rel"]).read_bytes())
-    new_root = pdx_mesh.parse(out.read_bytes())
-    problems = mesh_review.integrity(root, new_root)
-    if problems:
-        raise SystemExit("Remodel breaks the model: " + "; ".join(problems))
-    triangles = audit_models.rendered_triangles(new_root)
-    script_copy = run / "after-script" / item["rel"]
-    if item["source"] == "script" and not script_copy.exists():
-        script_copy.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(run / "after" / item["rel"], script_copy)
-    target = run / "after" / item["rel"]
-    target.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(out, target)
-    item.update(triangles_after=triangles, source="remodel", status="remodelled")
-    item.pop("verdict", None)
-    save(run, manifest)
-    over = " (over the limit)" if triangles > limit_of(item) else ""
-    print(
-        f"{item['id']}: remodelled to {triangles} triangles{over}; report {work / 'report.md'}"
-    )
-    return 0
-
-
-def _launch_remodel(args, run, item, work, out):
-    """Have Codex build `out` in its own work folder."""
-    if not args.prompt:
-        raise SystemExit("remodel needs --prompt (or --adopt)")
-    work.mkdir(parents=True, exist_ok=True)
-    original = work / "original.mesh"
-    shutil.copyfile(run / "before" / item["rel"], original)
-    previous = None
-    if item["source"] == "remodel" and not args.fresh:
-        previous = str(work / "previous.mesh")
-        shutil.copyfile(run / "after" / item["rel"], previous)
-    out.unlink(missing_ok=True)
-    root = pdx_mesh.parse(original.read_bytes())
-    brief = {
-        "model": item["rel"],
-        "category": item["category"],
-        "triangle_budget": item["budget"],
-        "triangle_limit": limit_of(item),
-        "triangles_now": item["triangles_before"],
-        "parts": [
-            {
-                "pdx_part": n,
-                "name": p.shape.name,
-                "triangles": p.triangles,
-                "skinned": p.skin is not None,
-            }
-            for n, p in mesh_pack.rendered_parts(root)
-        ],
-        "textures": item["textures"],
-        "original_mesh": str(original),
-        "script_result": (
-            str(run / "after" / item["rel"]) if item["source"] == "script" else None
-        ),
-        "previous_attempt": previous,
-        "review_sheet": str(run / "sheets" / f"{item['id']}.png"),
-        "output_mesh": str(out),
-        "blender": blender_path(),
-        "blender_pdx": str(Path(__file__).resolve().parent / "blender_pdx.py"),
-        "human_notes": args.notes or "",
-    }
-    prompt = (
-        Path(args.prompt).read_text(encoding="utf-8")
-        + "\n\n## Brief\n\n```json\n"
-        + json.dumps(brief, indent=1)
-        + "\n```\n"
-    )
-    images = (
-        ["-i", brief["review_sheet"]] if Path(brief["review_sheet"]).exists() else []
-    )
-    command = codex_command(
-        args.model,
-        args.effort,
-        "workspace-write",
-        work,
-        ["-c", 'web_search="live"', *images, "-o", str(work / "report.md"), "-"],
-    )
-    if command is None:
-        raise SystemExit("Codex CLI not found: remodel needs it")
-    _run_codex(command, prompt, out, f"Codex did not produce {out}")
-
-
-BACKLOG_TITLE = "3D models that need a full rebuild"
-BACKLOG_LABELS = ("graphics", "type:gfx", "performance")
-BACKLOG_INTRO = """## Bottom line
-These in-use models cannot reach their triangle budget by cutting the existing mesh: the result breaks. Each needs a new model built from scratch at the budget. Found with `tools/assets/optimise_models.py` while working through #7289.
-
-## Per model
-1. Build the new low-poly mesh at the budget and bake lost detail into the normal map.
-2. Keep bones, attachment points, materials and file name.
-3. Run `python3 tools/assets/audit_models.py <file>`, then check it in game.
-
-## Models
-Paths are under `gfx/models/units/` unless they start with `gfx/`.
-"""
-
-
-def backlog_line(item):
-    path = item["rel"].removeprefix(UNITS)
-    copies = ", ".join(f"`{Path(c).name}`" for c in item["copies"])
-    same = f" (same geometry: {copies})" if copies else ""
-    reason = (item.get("verdict") or {}).get("reason", "")
-    return (
-        f"- [ ] {item['triangles_before']:,} `{path}`{same}: "
-        f"budget {item['budget']:,}. {reason}"
-    ).rstrip()
-
-
-def backlog_body(body, items):
-    """The issue body with a checklist line for each model not listed yet."""
-    body = body or BACKLOG_INTRO
-    added = [
-        backlog_line(i)
-        for i in items
-        if f"`{i['rel'].removeprefix(UNITS)}`" not in body
-    ]
-    return body.rstrip("\n") + "\n" + "".join(f"{line}\n" for line in added), len(added)
-
-
-def backlog(args):
-    run = run_dir(args.run)
-    manifest = load(run)
-    items = selected(manifest, ids=args.ids)
-    if not items:
-        raise SystemExit("None of these models are in this run")
-    gh = shutil.which("gh")
-    if gh is None:
-        raise SystemExit("The GitHub CLI (gh) is needed to file the backlog issue")
-
-    def call(*command):
-        return subprocess.run(
-            [gh, *command],
-            cwd=REPO_ROOT,
-            check=True,
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-        ).stdout
-
-    found = json.loads(
-        call(
-            "issue",
-            "list",
-            "--state",
-            "open",
-            "--search",
-            f"{BACKLOG_TITLE} in:title",
-            "--json",
-            "number,title,body,url",
-        )
-    )
-    issue = next((i for i in found if i["title"] == BACKLOG_TITLE), None)
-    body, added = backlog_body(issue["body"] if issue else "", items)
-    body_file = run / "backlog_body.md"
-    write(body_file, body)
-    if issue is None:
-        labels = [part for label in BACKLOG_LABELS for part in ("--label", label)]
-        url = call(
-            "issue",
-            "create",
-            "--title",
-            BACKLOG_TITLE,
-            "--body-file",
-            str(body_file),
-            *labels,
-        ).strip()
-    else:
-        url = issue["url"]
-        if added:
-            call("issue", "edit", str(issue["number"]), "--body-file", str(body_file))
-    for item in items:
-        item["status"] = "backlog"
-        item["backlog_issue"] = url
-    save(run, manifest)
-    print(f"{added} added to {url}")
     return 0
 
 
@@ -952,7 +607,7 @@ def apply(args):
             problems[item["rel"]] = ["not reviewed yet: run render first"]
         else:
             metrics = json.loads(metrics_path.read_text(encoding="utf-8"))
-            if metrics["triangles"][1] != item["triangles_after"]:
+            if metrics.get("after_sha256") != _after_hash(run, item):
                 problems[item["rel"]] = ["changed since its review: run render again"]
             elif metrics.get("check_failures"):
                 problems[item["rel"]] = metrics["check_failures"]
@@ -999,37 +654,6 @@ def main(argv=None):
         step.add_argument("--batch", type=int)
         step.add_argument("--ids", nargs="*")
         step.set_defaults(handler=handler)
-    step = commands.add_parser("review")
-    step.add_argument("run")
-    step.add_argument("--batch", type=int, required=True)
-    step.add_argument("--ids", nargs="*")
-    step.add_argument("--prompt", required=True)
-    step.add_argument("--schema", required=True)
-    step.add_argument("--model", default=DEFAULT_MODEL)
-    step.add_argument("--effort", default="medium")
-    step.set_defaults(handler=review)
-    step = commands.add_parser("remodel")
-    step.add_argument("run")
-    step.add_argument("id")
-    step.add_argument("--prompt", help="remodel prompt; needed unless --adopt")
-    step.add_argument("--notes", help="what the reviewer wants kept or fixed")
-    step.add_argument(
-        "--adopt",
-        action="store_true",
-        help="take an existing remodel.mesh, such as one finished after a timeout",
-    )
-    step.add_argument(
-        "--fresh",
-        action="store_true",
-        help="start from the original even when an earlier remodel exists",
-    )
-    step.add_argument("--model", default=REMODEL_MODEL)
-    step.add_argument("--effort", default="high")
-    step.set_defaults(handler=remodel)
-    step = commands.add_parser("backlog")
-    step.add_argument("run")
-    step.add_argument("ids", nargs="+")
-    step.set_defaults(handler=backlog)
     step = commands.add_parser("apply")
     step.add_argument("run")
     step.add_argument("ids", nargs="+")

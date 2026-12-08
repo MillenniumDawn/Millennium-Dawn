@@ -94,14 +94,13 @@ Work on one model at a time and look at each result in game before you commit it
 
 ## Assisted Pipeline
 
-`tools/assets/optimise_models.py` runs the steps above in batches of five models. It needs Blender, and the Codex CLI for the review and remodel steps.
+`tools/assets/optimise_models.py` runs the steps above in batches of five models. It needs Blender.
 
-1. It cuts each model to its budget in a work folder. `gfx/` stays untouched. A result may go up to 10% over the budget when that keeps it looking right.
+1. It cuts each model in a work folder. `gfx/` stays untouched. The cut aims at the limit, which is the budget plus 10%. When you apply a result over the budget, the tool says so.
 2. Blender renders each model before and after, from four fixed angles, with and without wireframe, plus a large side close-up.
-3. Codex looks at the renders and the measurements and gives a verdict: pass, degraded, or fail.
-4. You see the renders and the verdict, then accept, reject, or ask for a remodel. Nothing is checked automatically until you decide.
-5. A remodel has Codex rebuild the model in Blender at the budget, from real-life references. UVs and bone weights come from the original, and the skeleton, locators, and materials are kept. Models whose skin deforms, such as infantry, are not remodelled.
-6. Accepted models are copied into `gfx/`. Then the integrity check and the audit run.
+3. Each model gets one picture with the renders, the measurements, and the review gate result.
+4. You look at the picture and decide whether to apply the result.
+5. Applied models are copied into `gfx/`. Then the integrity check and the audit run. A result that changed since it was rendered, or that fails the review gate, is not applied.
 
 The measurements are:
 
@@ -120,7 +119,7 @@ A review gate blocks a result that:
 - has a different outline up close: the four views are rendered at 1024 pixels and compared cell by cell, and spots that differ get red boxes, or
 - has parts cutting through each other. This uses a Blender BVH overlap test.
   - A cut mesh may not cut through itself more than its original, since most originals are built from overlapping pieces.
-  - A remodel must be one clean shell: at most 2% of its surface may cut through other faces.
+  - A mesh rebuilt from scratch must be one clean shell: at most 2% of its surface may cut through other faces.
 
 The scripts are `tools/assets/optimise_models.py`, `blender_pdx.py`, `mesh_pack.py`, and `mesh_review.py`.
 
