@@ -36,8 +36,8 @@ automated_debt_taker = { # Checks to see if treasury is negative at the same tim
 		add_to_variable = { treasury = treasury_temp }
 		add_to_variable = { debt = debt_temp }
 		calculate_interest_rate = yes
-		if = { limit = { is_debug = yes }
-			log = "[GetDateText]: [THIS.GetName]: DEBUG: automated_debt_taker borrowed [?debt_temp]b (Debt: [?debt]b, Interest Rate: [?interest_rate]%, GDP: [?gdp_total]b, Treasury: [?treasury]b)"
+		if = { limit = { has_global_flag = GLOBAL_md_benchmark_logging }
+			log = "[GetDateText]: [THIS.GetTag]: DEBUG: automated_debt_taker borrowed [?debt_temp]b (Debt: [?debt]b, Interest Rate: [?interest_rate]%, GDP: [?gdp_total]b, Treasury: [?treasury]b)"
 		}
 	}
 }
@@ -95,8 +95,8 @@ ai_repay_debt = {
 				clear_variable = salafist_drift_very_high_interest_modifier
 				clear_variable = nationalist_drift_very_high_interest_modifier
 			}
-			if = { limit = { is_debug = yes }
-				log = "[GetDateText]: [Root.GetName]: AI cleared [?ai_debt_payment]b debt (Treasury: [?treasury]b)"
+			if = { limit = { has_global_flag = GLOBAL_md_benchmark_logging }
+				log = "[GetDateText]: [THIS.GetTag]: AI cleared [?ai_debt_payment]b debt (Treasury: [?treasury]b)"
 			}
 		}
 		# Otherwise repay gradually from the treasury above an operating reserve
@@ -143,8 +143,8 @@ ai_repay_debt = {
 							clear_variable = nationalist_drift_very_high_interest_modifier
 						}
 					}
-					if = { limit = { is_debug = yes }
-						log = "[GetDateText]: [Root.GetName]: AI repaid [?ai_debt_payment]b debt (Reserve: [?ai_debt_reserve]b, Treasury: [?treasury]b, Debt: [?debt]b, Interest Rate: [?interest_rate]%, Treasury Rate: [?treasury_rate]b)"
+					if = { limit = { has_global_flag = GLOBAL_md_benchmark_logging }
+						log = "[GetDateText]: [THIS.GetTag]: AI repaid [?ai_debt_payment]b debt (Reserve: [?ai_debt_reserve]b, Treasury: [?treasury]b, Debt: [?debt]b, Interest Rate: [?interest_rate]%, Treasury Rate: [?treasury_rate]b)"
 					}
 				}
 			}
@@ -323,6 +323,9 @@ increment_global_reserve_currency = {
 	else_if = { limit = { has_idea = brazilian_real }
 		add_to_variable = { global.brl_reserve_adoption_count = 1 }
 	}
+	else_if = { limit = { has_idea = deutsche_mark }
+		add_to_variable = { global.dem_reserve_adoption_count = 1 }
+	}
 }
 
 # Resync against live holders. on_add/on_remove drifts when a holder is annexed or a law slot changes hands outside swap_ideas.
@@ -336,6 +339,7 @@ recount_global_reserve_currency = {
 	set_variable = { global.chf_reserve_adoption_count = 0 }
 	set_variable = { global.nlg_reserve_adoption_count = 0 }
 	set_variable = { global.brl_reserve_adoption_count = 0 }
+	set_variable = { global.dem_reserve_adoption_count = 0 }
 	every_country = { increment_global_reserve_currency = yes }
 }
 

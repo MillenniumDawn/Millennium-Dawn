@@ -128,7 +128,7 @@ class _Mesh:
 
 def _droppable(mesh, prune):
     """Parts smaller than the prune size that sit on a larger part."""
-    from scipy.spatial import cKDTree
+    from scipy.spatial import KDTree
 
     low = np.full((mesh.parts, 3), np.inf)
     high = np.full((mesh.parts, 3), -np.inf)
@@ -140,7 +140,7 @@ def _droppable(mesh, prune):
         return np.zeros(mesh.parts, bool), high - low
     anchor = mesh.points[large].reshape(-1, 3)
     anchor = np.vstack([anchor, mesh.points[large].mean(1)])
-    far = cKDTree(anchor).query(mesh.points)[0] > 1.5 * prune
+    far = KDTree(anchor).query(mesh.points)[0] > 1.5 * prune
     sticks_out = np.zeros(mesh.parts, bool)
     np.logical_or.at(sticks_out, mesh.part_of_pos, far)
     return tiny & ~sticks_out, high - low
@@ -185,7 +185,7 @@ def _cut_part(mesh, rows, target, box, backend):
 
 def _resolve_corners(mesh, positions, corners):
     """Give seam-crossing triangles a wedge per corner. Returns (UV overrides, crossing mask)."""
-    from scipy.spatial import cKDTree
+    from scipy.spatial import KDTree
 
     overrides = {}
     crossing = np.zeros(len(positions), bool)
@@ -193,7 +193,7 @@ def _resolve_corners(mesh, positions, corners):
     if not len(pending):
         return overrides, crossing
     centres = mesh.points[mesh.triangles].mean(1)
-    tree = cKDTree(centres)
+    tree = KDTree(centres)
     island_of_triangle = mesh.island[mesh.wedge_triangles[:, 0]]
     nearest = tree.query(mesh.points[positions[pending]].mean(1))[1]
     order, starts = _groups(mesh.pos_of_wedge, len(mesh.pos_first))
@@ -346,6 +346,8 @@ def cap_parts(build, max_triangles, backend, report):
     with a smaller share or, when shares alone cannot meet the cap, the next
     prune size. Returns the parts of the last try.
     """
+    parts = []
+    trial = report.copy()
     for prune_share in model_standards.CAP_PRUNE_SIZES:
         budget = max_triangles
         for _ in range(4):

@@ -139,11 +139,16 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 - `TAG_`-prefixed traits are exempt from the slot check. Traits outside the four pool
   files are unclassified. `country_leader` blocks are not scanned.
 
-## validate_country_names.py
+## validate_countries.py
 
 - `country-names-missing` (ERROR): every tag defined before `dynamic_tags = yes` needs a
   top-level block in `common/names/`, or the game logs an error and uses `default`
   names. Aliases are not checked.
+- `graphical-culture-unregistered` (WARNING): a top-level `graphical_culture` value in a
+  country file is listed in `common/graphicalculturetype.txt`. Only bare identifiers
+  count, and the registry is read as a bare identifier per line.
+- `graphical-culture-registry-missing` (WARNING): the registry file is absent, so the
+  above cannot be judged.
 
 ## validate_decisions.py
 
@@ -321,7 +326,11 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   nothing. The removal must sit under a `limit` holding `has_dynamic_modifier` for the
   same modifier, at any depth, same-scope or re-entering the target scope.
 - A flag, idea, or variable proxy is still a finding. `trigger`, `available`, `visible`,
-  and `allowed` are not guards. `has_dynamic_modifier`'s `scope =` is ignored.
+  and `allowed` are not guards. The error ignores `has_dynamic_modifier`'s `scope =`.
+- `unproven-remove-dynamic-modifier-guard` (WARNING): a limit names the modifier but
+  does not prove it on the removal's scope with the same `scope =`. Only the current
+  scope and literal state IDs match. `ROOT`, `PREV`, country tags, `random_list`
+  buckets, and earlier sibling effects are not followed, so a warning is a review lead.
 
 ## validate_equipment_variants.py
 
@@ -464,11 +473,15 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   and indirect corruption mutations are not followed. Mutually exclusive branches are
   aggregated. These gaps keep the check opt-in. No decisions are checked.
 
+- `news-option-coverage` (WARNING): a visible `major = yes` news event must give
+  each recipient exactly one option. Checks broadcasts with no event `trigger`
+  or `show_major`. Options may be unconditional or use literal `tag` or
+  `original_tag` tests and direct `NOT` exclusions, using the same identity field
+  throughout. It checks each named tag and everyone else. Mixed identity fields,
+  other predicates, and in-game recipient reachability are not evaluated.
 - Other gaps from #5738 are not checked:
   - Double building charges need both payments resolved to the same country and
     reachable path. Adjacent costs alone do not prove a double charge.
-  - News-option coverage needs the reachable recipient set and satisfiable option
-    triggers. A repeated tag mention alone does not prove overlap or omission.
   - Receiver identity inferred from event callers needs all call paths, including
     scripted effects and scope changes. `korea.60` through `korea.63` have no literal
     receiver tag gate, so the cost check cannot prove their receivers.
@@ -545,6 +558,9 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   case-insensitively, so the icon is missing on Linux. `undefined-loc-sprite` (ERROR): an
   English `£name` that matches no sprite at all. A `£` before a digit is the pound sign.
   `unused-sprite-case` (WARNING): a sprite whose only reference is miscased.
+- `sprite-texture-folder` (WARNING): idea and decision sprites are checked against their
+  respective texture folders. `GFX_idea_x` may share the keyboard glyph at
+  `gfx/texticons/keys_and_clicks/x.dds`.
 - `duplicate-sprite`, `case-variant-sprite` (ERROR): the message says whether the blocks
   share a texture. Unquoted `texturefile` values are read the same as quoted ones.
 - `raw-icon-path` (ERROR): `icon =` inside `create_equipment_variant`, or an entry in a
@@ -570,8 +586,9 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 ## validate_ideas.py
 
 - Missing-icon audit (WARNING, always on): the sprite is undefined, exists only under a
-  different case, or resolves to placeholder art (`_PLACEHOLDER_TEXTURES`). A mod
-  placeholder that shadows a vanilla sprite name still reports.
+  different case, or is a WIP icon pending art (`sprite_index.is_wip_texture`, which
+  the focus and decision icon checks share). A mod WIP sprite that shadows a vanilla
+  sprite name still reports.
 - `missing-idea-localisation` (ERROR, behind `--missing-name-loc`): an idea whose name
   key has no English loc shows its raw id in every tooltip that grants it. The key is the
   `name = X` override when set, otherwise the idea id. Hidden categories and character
@@ -717,6 +734,8 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 
 ## validate_modifiers.py
 
+- `zero-modifier` (WARNING): a literal zero in a modifier or equipment-bonus payload.
+  Variables are not evaluated, and `hidden_modifier` blocks are not scanned.
 - No pre-commit hook, so `common/dynamic_modifiers/` edits get no local signal.
 - `redundant-enable-gate` (ERROR): a top-level `always = yes`, `original_tag`, or `tag` in
   a dynamic modifier's own `enable`. See `common/dynamic_modifiers/README.md`.
@@ -724,6 +743,9 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 - `dynamic-modifier-enable-block` (WARNING): the whole `enable` block is re-evaluated per
   tick per holder. The state usually belongs in the effect that adds or removes the
   modifier. `unknown-modifier` (WARNING) has known false positives.
+- `unused-dynamic-modifier` (WARNING): no `add_dynamic_modifier` or building
+  `state_damage_modifier` in `common/`, `events/`, or `history/` names the definition.
+  A name built at runtime, such as one in a `meta_effect` string, reads as unused.
 - Single-source caps (WARNING) come from the ordered `modifier_caps` rows in
   `validation_config.json`. The first row whose `match` glob covers a key decides it, so
   a specific row goes above the general `*_factor` / `*_modifier` 30% row. `skip` rows
@@ -733,14 +755,16 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   `excessive-modifier-over-30-percent`, and the `--unbalanced-modifiers` rows
   `unbalanced-roi` and `unbalanced-productivity`. These are balance review prompts, not
   hard caps (Issues #6371, #6494, #4370).
-- A `bonus` row counts positive values, or negative ones for cost-style keys: keys
-  containing `cost`, starting with `expected_`, ending in `fuel_consumption_factor` or a
-  worker or workforce requirement suffix, or listed maluses such as `consumer_goods_factor`
-  and `tax_rate_change_multiplier_modifier`. An `either` row counts both directions; its
-  `bonus_cap` sets the bonus side apart, so worker requirement cuts still warn past 30%
-  while increases warn past 40%. The 30% row is `percent_only`: it skips keys
-  defined with `value_type = number`, including flat renewable capacity and
-  expected-spending tiers.
+- A `bonus` row counts the direction a key's definition `color_type` colors green:
+  positive for `good`, negative for `bad`. A definition without `color_type` is `bad`,
+  the engine default. Keys MD does not define, and `neutral` ones, fall back to the key
+  name: negative is the bonus for keys containing `cost`, starting with `expected_`,
+  ending in `fuel_consumption_factor` or a worker or workforce requirement suffix, or
+  listed maluses such as `consumer_goods_factor`. An `either` row counts both
+  directions; its `bonus_cap` sets the bonus side apart, so worker requirement cuts still
+  warn past 30% while increases warn past 40%. The 30% row is `percent_only`:
+  it skips keys defined with `value_type = number`, including flat renewable capacity
+  and expected-spending tiers.
 - An idea only granted through `add_timed_idea`, or a dynamic modifier only added with
   `days`, is skipped unless the row is `timed` (income, ROI, productivity). Any untimed
   grant, or no grant at all, keeps the source in scope. Grants are read from `common/`,
@@ -1082,6 +1106,8 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   core batch through `validate_common_mistakes.py` and report ERROR, with
   `shadowed-branch` as its own category. It scans `common`, `events`, `history`, and
   `music`.
+- Equipment designer `graphic_db` files get brace matching only. Their layout predates
+  the other style rules, and one unclosed tag block nests every later tag's icon pool.
 - Shadowed branches: the parser blanks quoted strings, so a limit with a quoted value
   never matches another. Only strict `>` and `<` bounds are ordered. Leader files are
   skipped, since the rotation check already reports their duplicate branches.
@@ -1143,6 +1169,7 @@ backlogs live in GitHub issues, not here. Pipeline rules:
     inside called scripted triggers.
   - `unlocalised-negated-trigger-tooltip`: a tooltip under an odd number of `NOT` blocks
     looks up `not_tooltip`, or `KEY_NOT` when none is set. `= no` counts as a negation.
+    Also covers `DIPLOMACY_*_ENABLE_TRIGGER` bodies, which the diplomacy tooltip renders.
   - `untooltipped-available-scripted-trigger`: a bare call to a scripted trigger whose
     body checks `has_global_flag`, or a `check_variable` with no inline `tooltip`,
     outside a wrapper renders nothing. Fix the trigger definition.

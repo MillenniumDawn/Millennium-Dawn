@@ -12,7 +12,12 @@ GROUP_PATTERNS = {
     "events": ["events/**"],
     "history": ["history/**"],
     "localisation": ["localisation/**"],
-    "ai-strategy": ["common/ai_strategy/**", "common/ai_templates/**"],
+    "ai-strategy": [
+        "common/ai_strategy/**",
+        "common/ai_strategy_plans/**",
+        "common/ai_templates/**",
+        "common/ai_equipment/**",
+    ],
     "ai-navy": ["common/ai_navy/**", "common/units/**"],
     "ai-equipment": [
         "common/ai_equipment/**",
@@ -62,6 +67,12 @@ GROUP_PATTERNS = {
         "common/defines/**",
         "common/doctrines/**",
     ],
+    "entity-definitions": [
+        "gfx/entities/**/*.asset",
+        "gfx/entities/**/*.gfx",
+        "gfx/models/**/*.asset",
+        "gfx/models/**/*.gfx",
+    ],
     "decisions": [
         "common/**/*.txt",
         "events/**/*.txt",
@@ -90,6 +101,7 @@ GROUP_PATTERNS = {
         "events/**/*.txt",
         "history/**/*.txt",
         "music/**/*.txt",
+        "gfx/interface/equipmentdesigner/graphic_db/*.txt",
     ],
     "mod": ["*.mod"],
     "docs": ["docs/**", "tools/docs_checks/**", ".github/workflows/docs-quality.yml"],
@@ -133,6 +145,13 @@ _FULL_SUITE_PREFIXES = (
     ".github/workflows/pr-cache-cleanup.yml",
     ".github/workflows/validator-cache.yml",
 )
+# These reports and their tests operate on supplied logs, not live game data.
+_OFFLINE_REPORT_PATHS = {
+    "tools/analysis/benchmark_report.py",
+    "tools/analysis/script_test_report.py",
+    "tools/tests/analysis/benchmark_error_baseline_test.py",
+    "tools/tests/analysis/script_test_min_runs_test.py",
+}
 _FILE_PATH_ROOTS = (
     "common",
     "descriptions",
@@ -144,8 +163,8 @@ _FILE_PATH_ROOTS = (
     "map",
     "music",
     "portraits",
-    "scenario_tests",
     "sound",
+    "tests",
     "tutorial",
 )
 
@@ -212,6 +231,11 @@ def classify(paths: Iterable[str], dispatch: bool = False) -> Dict[str, object]:
         for group in GROUP_PATTERNS:
             if group != "style":
                 result[group] = True
+    result["offline-report-only"] = (
+        not full_suite
+        and bool(normalized)
+        and all(path in _OFFLINE_REPORT_PATHS for path in normalized)
+    )
     result["full_suite"] = full_suite
     result["tools"] = full_suite or any(
         path.startswith("tools/") for path in normalized
