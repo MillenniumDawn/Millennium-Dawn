@@ -36,10 +36,12 @@ from validate_scripted_params import _CALLER_PATTERNS
 from validator_batches import ALL_SPECS, BATCHES, ValidatorSpec
 
 PRECOMMIT = REPO_ROOT / ".pre-commit-config.yaml"
-CI_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "test-suite.yml"
+CI_ENTRY = REPO_ROOT / ".github" / "workflows" / "test-suite.yml"
+CI_WORKFLOW = CI_ENTRY.with_name("test-suite-jobs.yml")
 REPORT_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "validation-report.yml"
 VALIDATOR_CACHE_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "validator-cache.yml"
-DOCS_QUALITY_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "docs-quality.yml"
+DOCS_ENTRY = CI_ENTRY.with_name("docs-quality.yml")
+DOCS_QUALITY_WORKFLOW = DOCS_ENTRY.with_name("docs-quality-job.yml")
 SETUP_MD_PYTHON = REPO_ROOT / ".github" / "actions" / "setup-md-python" / "action.yml"
 DEVELOPER_SETUP = (
     REPO_ROOT / "docs" / "src" / "content" / "resources" / "developer-setup.md"
@@ -163,7 +165,7 @@ STRICT_MISMATCH_ALLOWED = {"validate_ai_equipment.py"}
 
 def test_test_suite_replaces_old_workflows():
     workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    assert workflow["name"] == "Test Suite"
+    assert yaml.safe_load(CI_ENTRY.read_text(encoding="utf-8"))["name"] == "Test Suite"
     assert set(workflow["jobs"]) == {
         "detect-changes",
         "validate-paths",
@@ -177,16 +179,39 @@ def test_test_suite_replaces_old_workflows():
         "report",
         "gate",
     }
-    assert "pull_request" in _workflow_trigger(CI_WORKFLOW)
-    assert "pull_request_target" not in _workflow_trigger(CI_WORKFLOW)
+    assert "pull_request" in _workflow_trigger(CI_ENTRY)
+    assert "pull_request_target" not in _workflow_trigger(CI_ENTRY)
     leftovers = [CI_WORKFLOW.parent / name for name in OLD_WORKFLOWS]
     assert not [path for path in leftovers if path.exists()]
+
+
+@pytest.mark.parametrize(
+    "entry,implementation",
+    [(CI_ENTRY, CI_WORKFLOW), (DOCS_ENTRY, DOCS_QUALITY_WORKFLOW)],
+)
+def test_fork_prs_run_the_same_checks_with_read_only_cache(entry, implementation):
+    config = yaml.safe_load(entry.read_text(encoding="utf-8"))
+    jobs = config["jobs"]
+    assert set(jobs) == {"fork", "repository"}
+    assert jobs["fork"]["if"] == (
+        "github.event_name == 'pull_request' && "
+        "github.event.pull_request.head.repo.full_name != github.repository"
+    )
+    assert jobs["repository"]["if"] == (
+        "github.event_name != 'pull_request' || "
+        "github.event.pull_request.head.repo.full_name == github.repository"
+    )
+    assert jobs["fork"]["cache-mode"] == "read"
+    assert "cache-mode" not in jobs["repository"] and "cache-mode" not in config
+    for job in jobs.values():
+        assert job["uses"] == f"./.github/workflows/{implementation.name}"
+    assert set(_workflow_trigger(implementation)) == {"workflow_call"}
 
 
 def test_docs_quality_runs_in_suite_and_feeds_the_report():
     workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
     job = workflow["jobs"]["docs-quality"]
-    assert job["uses"] == "./.github/workflows/docs-quality.yml"
+    assert job["uses"] == "./.github/workflows/docs-quality-job.yml"
     assert "needs.detect-changes.outputs.docs" in job["if"]
     assert "full_suite" in job["if"]
     assert "docs-quality" in workflow["jobs"]["report"]["needs"]
@@ -318,8 +343,10 @@ def test_tools_checkout_exposes_consumed_configuration():
         ".claude/docs/typo-watchlist.md",
         ".github/actions/setup-md-python/action.yml",
         ".github/workflows/test-suite.yml",
+        ".github/workflows/test-suite-jobs.yml",
         ".github/workflows/validator-cache.yml",
         ".github/workflows/docs-quality.yml",
+        ".github/workflows/docs-quality-job.yml",
         ".github/workflows/nightly-pr-validation.yml",
         ".github/workflows/pr-cache-cleanup.yml",
         "docs/src/content/resources/developer-setup.md",
