@@ -1488,7 +1488,44 @@ def test_nightly_and_cache_workflows_keep_expected_permissions():
     nightly = yaml.safe_load(NIGHTLY_WORKFLOW.read_text(encoding="utf-8"))
     assert nightly["permissions"]["pull-requests"] == "read"
     cache = yaml.safe_load(PR_CACHE_WORKFLOW.read_text(encoding="utf-8"))
-    assert cache["permissions"]["actions"] == "write"
-    text = PR_CACHE_WORKFLOW.read_text(encoding="utf-8")
-    assert '"${cache_url}?ref=${ref}&per_page=100"' in text
-    assert text.count("cache_ids=$(gh api --paginate") == 2
+    assert cache["permissions"] == {"actions": "write"}
+    assert _workflow_trigger(PR_CACHE_WORKFLOW) == {
+        "pull_request_target": {"types": ["closed"]}
+    }
+    (step,) = cache["jobs"]["cleanup"]["steps"]
+    assert (
+        step["env"]["PR_REF"]
+        == "refs/pull/${{ github.event.pull_request.number }}/merge"
+    )
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the step runs in bash on Linux")
+@pytest.mark.parametrize(
+    ("list_reply", "delete_reply", "success", "message"),
+    [
+        ("exit 0", "", True, "No caches found for refs/pull/5/merge"),
+        ("echo 42", "exit 0", True, "Deleted cache 42"),
+        ("echo 42", "echo 'HTTP/2.0 404 Not Found'; exit 1", True, "already gone"),
+        ("echo 42", "echo 'HTTP/2.0 403 Forbidden'; exit 1", False, ""),
+        ("exit 1", "", False, ""),
+    ],
+)
+def test_closed_pr_cache_cleanup(tmp_path, list_reply, delete_reply, success, message):
+    cache = yaml.safe_load(PR_CACHE_WORKFLOW.read_text(encoding="utf-8"))
+    (step,) = cache["jobs"]["cleanup"]["steps"]
+    url = "repos/o/r/actions/caches"
+    gh = f"""case "$*" in
+        "api --paginate {url}?ref=refs/pull/5/merge&per_page=100 --jq .actions_caches[].id") {list_reply};;
+        "api --include -X DELETE {url}/42") {delete_reply};;
+        *) echo "unexpected call: $*" >&2; exit 2;;
+    esac"""
+    env = {
+        "PATH": _stub_commands(tmp_path, gh=gh),
+        "GITHUB_REPOSITORY": "o/r",
+        "PR_REF": "refs/pull/5/merge",
+    }
+    result = run_bash_step(step["run"], tmp_path, env)
+    assert "unexpected call" not in result.stderr
+    assert (result.returncode == 0) is success
+    if message:
+        assert message in result.stdout
