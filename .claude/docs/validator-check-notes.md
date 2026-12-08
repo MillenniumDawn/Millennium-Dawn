@@ -917,9 +917,10 @@ backlogs live in GitHub issues, not here. Pipeline rules:
     named enabling technology removes that module's missing-unlock claim.
     No native-game build test was run, and not every warning site was individually
     adjudicated. A clean supported subset is not an engine-buildability claim.
-- Unit references (ERROR): names in `regiments`, `regimental_support`, and `support`
-  blocks must match a `common/units` sub-unit exactly, case included. Only
-  `history/units`, `common/ai_templates`, and `00_AI_scripted_effects.txt` are read.
+- Unit references (ERROR): names in the `regiments`, `regimental_support`, and
+  `support` blocks of a `division_template` or AI `target_template` must match a
+  `common/units` sub-unit exactly, case included. Every template source is read, plus
+  `common/ai_templates`.
 - `create_unit` is checked for state scope, `owner`, block keys, a single-line division
   string that parses, zero or near-zero factors, and template order.
 - `missing-equipment-factor` (WARNING, opt-in `--missing-equipment-factor`).
@@ -947,24 +948,33 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   open rows for its `history/units/TAG_*` files and for templates scoped to it. So do
   their mastery rewards, once top-level `add_mastery` blocks with a literal `amount`
   and only a `sub_doctrine` filter reach the reward. Reward thresholds add up in
-  order. Dated history and ideas are not counted. Tracked in #5451.
+  order. Dated history and ideas are not counted. Tracked in #5451. A December 2026
+  probe showed the game keeps locked-row battalions in history and scripted templates,
+  so trimming one changes the division. What the designer shows was not tested.
 - Both read the grid from `NDefines.NMilitary` in `common/defines/*.lua`, falling back
   to the vanilla values in `_VANILLA_TEMPLATE_DEFINES`. Not checked: Army HQ template
   sizes. Staged mode checks only staged template files, so a define or doctrine change
   surfaces on the full CI run.
 - `template-misplaced-support` (WARNING): a `support` block lists a sub-unit with
   `divisional = no`, or a `regimental_support` block lists one with `regimental = no`.
-  The game drops that unit from the template. Ships as WARNING for its backlog of
-  1,286 `divisional = no` units in `support`. A `common/units/` flag change surfaces
-  on the full CI run only.
-- `template-incompatible-regimental-support` (WARNING): a `regimental_support` company
+  Division and AI target templates are both read. The game keeps such a unit in
+  history and scripted templates, so this is a flag rule, not a dropped unit. Whether
+  the player or AI designer accepts it there is unverified. AI-built templates in the
+  probe save never put one in `support`. A `common/units/` flag change surfaces on the
+  full CI run only.
+- `template-incompatible-regimental-support` (ERROR): a `regimental_support` company
   sets `allowed_battalion_groups`, and no battalion in its `regiments` column has one
-  of those `group` values. A column with at least one allowed battalion passes,
-  because the engine rule for mixed columns is unverified. Companies without the list,
-  columns with an ungrouped battalion, and missing columns (`template-slot`) are
-  skipped. Ships as WARNING for its backlog of 366 attachments in 178 template
-  definitions. A `common/units/` change surfaces on the full CI run only. Tracked in
-  #5453.
+  of those `group` values. The game drops it from history and scripted templates, and
+  the rows below stay where they were, which leaves a row gap. One allowed battalion
+  anywhere in the column keeps it. An AI `target_template` passes when any of its
+  regiments has an allowed group, because the AI picks the column. Companies without
+  the list, columns with an ungrouped battalion, and missing columns (`template-slot`)
+  are skipped. `allowed_battalion_groups` on a divisional `support` company is not
+  enforced by the game, so it is not checked. A `common/units/` change surfaces on the
+  full CI run only.
+- Evidence for these engine rules and the locked-row one: a December 2026 hlab probe
+  (USA and NKO, #5453) created test templates on startup and read them back, with the
+  starting OOBs, from the 2000.02.02 save.
 - `airbase-over-capacity` (WARNING): the planes `history/units` `air_wings` place in a
   state exceed its undated `air_base` level times `NBuildings.AIRBASE_CAPACITY_MULT`
   (vanilla 200, one slot per plane). Totals add every country's OOB, so each file
