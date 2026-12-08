@@ -12,111 +12,10 @@ shared_focus = {
 	# Allow to Make the Tree Visible
 	allow_branch = {
 		has_global_flag = european_federation
+		EU_is_potential = yes
 		OR = {
-			original_tag = ABK
-			original_tag = ADJ
-			original_tag = ADO
-			original_tag = ADY
-			original_tag = ALB
-			original_tag = ARM
-			original_tag = AUS
-			original_tag = AZE
-			original_tag = BAY
-			original_tag = BEL
-			original_tag = BLR
-			original_tag = BOS
-			original_tag = BSH
-			original_tag = BUL
-			original_tag = CAT
-			original_tag = CHE
-			original_tag = CHU
-			original_tag = CNR
-			original_tag = CRE
-			original_tag = CRM
-			original_tag = CRO
-			original_tag = CYP
-			original_tag = CZE
-			original_tag = DAG
-			original_tag = DEN
-			original_tag = DON
-			original_tag = DPR
-			original_tag = DRP
-			original_tag = ENG
-			original_tag = EST
-			original_tag = FAO
-			original_tag = FIN
-			original_tag = FRA
-			original_tag = FYR
-			original_tag = GAL
-			original_tag = GEO
-			original_tag = GER
-			original_tag = GGZ
-			original_tag = GRE
-			original_tag = GRN
-			original_tag = HLS
-			original_tag = HOL
-			original_tag = HPR
-			original_tag = HUN
-			original_tag = HZG
-			original_tag = ICE
-			original_tag = ING
-			original_tag = IOM
-			original_tag = IRE
-			original_tag = ITA
-			original_tag = KAE
-			original_tag = KBK
-			original_tag = KCC
-			original_tag = KLM
-			original_tag = KOM
-			original_tag = KOS
-			original_tag = KUB
-			original_tag = LAT
-			original_tag = LIC
-			original_tag = LIT
-			original_tag = LPR
-			original_tag = LUX
-			original_tag = MEL
-			original_tag = MLT
-			original_tag = MLV
-			original_tag = MNC
-			original_tag = MNT
-			original_tag = MOV
-			original_tag = NAV
-			original_tag = NCY
-			original_tag = NEE
-			original_tag = NIR
-			original_tag = NKR
-			original_tag = NRY
-			original_tag = OPR
-			original_tag = POL
-			original_tag = POR
-			original_tag = ROM
-			original_tag = RSK
-			original_tag = RUS
-			original_tag = SCL
-			original_tag = SCO
-			original_tag = SER
-			original_tag = SIL
-			original_tag = SLO
-			original_tag = SLV
-			original_tag = SMA
-			original_tag = SOO
-			original_tag = SPA
-			original_tag = SPR
-		#	original_tag = STY
-			original_tag = SWE
-			original_tag = SWI
-			original_tag = TAT
-			original_tag = TUR
-			original_tag = UDM
-			original_tag = UKR
-			original_tag = VOJ
-			original_tag = VTB
-			original_tag = WAS
-			AND = {
-				original_tag = SOV
-				has_idea = EU_member
-			}
+			NOT = { original_tag = SOV }
+			has_idea = EU_member
 		}
 		NOT = { has_global_flag = GAME_RULE_eu_disabled }
 	}
@@ -133,6 +32,16 @@ shared_focus = {
 	completion_reward = {
 		log = "[GetDateText]: [Root.GetTag]: Focus POTEF001"
 		add_political_power = 150
+		hidden_effect = {
+			if = {
+				limit = { NOT = { has_global_flag = POTEF_reforms_started } }
+				set_global_flag = POTEF_reforms_started
+				for_each_scope_loop = {
+					array = global.EU_member
+					POTEF_add_dynamic_modifiers = yes
+				}
+			}
+		}
 	}
 
 	ai_will_do = { base = 1 }
@@ -162,28 +71,15 @@ shared_focus = {
 	completion_reward = {
 		log = "[GetDateText]: [Root.GetTag]: Focus POTEF100"
 		if = {
-			limit = {
-				has_idea = EU_member
-				NOT = { has_dynamic_modifier = { modifier = POTEF_dynmod_army } }
-			}
-			add_dynamic_modifier = { modifier = POTEF_dynmod_army }
-		}
-		if = {
 			limit = { NOT = { POTEF_is_alpine = yes } }
-			for_each_scope_loop = {
-				array = global.EU_member
-				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				add_to_variable = { POTEF_army_infantry_defence_factor = 0.20 tooltip = army_infantry_defence_factor_tt }
-				add_to_variable = { POTEF_terrain_penalty_reduction = 0.10 tooltip = terrain_penalty_reduction_tt }
-			}
+			custom_effect_tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+			add_to_variable = { global.POTEF_army_infantry_defence_factor = 0.20 tooltip = army_infantry_defence_factor_tt }
+			add_to_variable = { global.POTEF_terrain_penalty_reduction = 0.10 tooltip = terrain_penalty_reduction_tt }
 		}
 		else = {
-			for_each_scope_loop = {
-				array = global.EU_member
-				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				add_to_variable = { POTEF_army_infantry_defence_factor = 0.30 tooltip = army_infantry_defence_factor_tt }
-				add_to_variable = { POTEF_terrain_penalty_reduction = 0.20 tooltip = terrain_penalty_reduction_tt }
-			}
+			custom_effect_tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+			add_to_variable = { global.POTEF_army_infantry_defence_factor = 0.30 tooltip = army_infantry_defence_factor_tt }
+			add_to_variable = { global.POTEF_terrain_penalty_reduction = 0.20 tooltip = terrain_penalty_reduction_tt }
 		}
 	}
 
@@ -233,20 +129,10 @@ shared_focus = {
 				}
 			}
 		}
-		if = {
-			limit = {
-				has_idea = EU_member
-				NOT = { has_dynamic_modifier = { modifier = POTEF_dynmod_adm } }
-			}
-			add_dynamic_modifier = { modifier = POTEF_dynmod_adm }
-		}
-		for_each_scope_loop = {
-			array = global.EU_member
-			tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-			add_to_variable = { POTEF_monthly_population = 0.05 tooltip = monthly_population_tt }
-			add_to_variable = { POTEF_stability_factor = 0.05 tooltip = stability_factor_tt }
-			add_to_variable = { POTEF_research_speed_factor = -0.05 tooltip = research_speed_factor_tt }
-		}
+		custom_effect_tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+		add_to_variable = { global.POTEF_monthly_population = 0.05 tooltip = monthly_population_tt }
+		add_to_variable = { global.POTEF_stability_factor = 0.05 tooltip = stability_factor_tt }
+		add_to_variable = { global.POTEF_research_speed_factor = -0.05 tooltip = research_speed_factor_tt }
 	}
 
 	ai_will_do = { base = 1 }
@@ -544,29 +430,16 @@ shared_focus = {
 	completion_reward = {
 		log = "[GetDateText]: [Root.GetTag]: Focus POTEF150"
 		if = {
-			limit = {
-				has_idea = EU_member
-				NOT = { has_dynamic_modifier = { modifier = POTEF_dynmod_army } }
-			}
-			add_dynamic_modifier = { modifier = POTEF_dynmod_army }
-		}
-		if = {
 			limit = { NOT = { POTEF_is_german = yes } }
-			for_each_scope_loop = {
-				array = global.EU_member
-				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				add_to_variable = { POTEF_army_armor_attack_factor = 0.10 tooltip = army_armor_attack_factor_tt }
-				add_to_variable = { POTEF_army_armor_speed_factor = 0.15 tooltip = army_armor_speed_factor_tt }
-			}
+			custom_effect_tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+			add_to_variable = { global.POTEF_army_armor_attack_factor = 0.10 tooltip = army_armor_attack_factor_tt }
+			add_to_variable = { global.POTEF_army_armor_speed_factor = 0.15 tooltip = army_armor_speed_factor_tt }
 		}
 		else = {
-			for_each_scope_loop = {
-				array = global.EU_member
-				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				add_to_variable = { POTEF_army_armor_attack_factor = 0.10 tooltip = army_armor_attack_factor_tt }
-				add_to_variable = { POTEF_army_armor_speed_factor = 0.20 tooltip = army_armor_speed_factor_tt }
-				add_to_variable = { POTEF_army_armor_defence_factor = 0.20 tooltip = army_armor_defence_factor_tt }
-			}
+			custom_effect_tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+			add_to_variable = { global.POTEF_army_armor_attack_factor = 0.10 tooltip = army_armor_attack_factor_tt }
+			add_to_variable = { global.POTEF_army_armor_speed_factor = 0.20 tooltip = army_armor_speed_factor_tt }
+			add_to_variable = { global.POTEF_army_armor_defence_factor = 0.20 tooltip = army_armor_defence_factor_tt }
 		}
 	}
 
@@ -601,28 +474,15 @@ shared_focus = {
 	completion_reward = {
 		log = "[GetDateText]: [Root.GetTag]: Focus POTEF151"
 		if = {
-			limit = {
-				has_idea = EU_member
-				NOT = { has_dynamic_modifier = { modifier = POTEF_dynmod_adm } }
-			}
-			add_dynamic_modifier = { modifier = POTEF_dynmod_adm }
-		}
-		if = {
 			limit = { NOT = { POTEF_is_german = yes } }
-			for_each_scope_loop = {
-				array = global.EU_member
-				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				add_to_variable = { POTEF_trade_opinion_factor = 0.05 tooltip = trade_opinion_factor_tt }
-				add_to_variable = { POTEF_opinion_gain_monthly_factor = 0.10 tooltip = opinion_gain_monthly_factor_tt }
-			}
+			custom_effect_tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+			add_to_variable = { global.POTEF_trade_opinion_factor = 0.05 tooltip = trade_opinion_factor_tt }
+			add_to_variable = { global.POTEF_opinion_gain_monthly_factor = 0.10 tooltip = opinion_gain_monthly_factor_tt }
 		}
 		else = {
-			for_each_scope_loop = {
-				array = global.EU_member
-				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				add_to_variable = { POTEF_trade_opinion_factor = 0.10 tooltip = trade_opinion_factor_tt }
-				add_to_variable = { POTEF_opinion_gain_monthly_factor = 0.20 tooltip = opinion_gain_monthly_factor_tt }
-			}
+			custom_effect_tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+			add_to_variable = { global.POTEF_trade_opinion_factor = 0.10 tooltip = trade_opinion_factor_tt }
+			add_to_variable = { global.POTEF_opinion_gain_monthly_factor = 0.20 tooltip = opinion_gain_monthly_factor_tt }
 		}
 	}
 
@@ -654,32 +514,19 @@ shared_focus = {
 	completion_reward = {
 		log = "[GetDateText]: [Root.GetTag]: Focus POTEF200"
 		if = {
-			limit = {
-				has_idea = EU_member
-				NOT = { has_dynamic_modifier = { modifier = POTEF_dynmod_army } }
-			}
-			add_dynamic_modifier = { modifier = POTEF_dynmod_army }
-		}
-		if = {
 			limit = { NOT = { POTEF_is_french = yes } }
-			for_each_scope_loop = {
-				array = global.EU_member
-				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				add_to_variable = { POTEF_mechanized_attack_factor = 0.05 tooltip = mechanized_attack_factor_tt }
-				add_to_variable = { POTEF_mechanized_defence_factor = 0.05 tooltip = mechanized_defence_factor_tt }
-				add_to_variable = { POTEF_motorized_attack_factor = 0.10 tooltip = motorized_attack_factor_tt }
-				add_to_variable = { POTEF_motorized_defence_factor = 0.10 tooltip = motorized_defence_factor_tt }
-			}
+			custom_effect_tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+			add_to_variable = { global.POTEF_mechanized_attack_factor = 0.05 tooltip = mechanized_attack_factor_tt }
+			add_to_variable = { global.POTEF_mechanized_defence_factor = 0.05 tooltip = mechanized_defence_factor_tt }
+			add_to_variable = { global.POTEF_motorized_attack_factor = 0.10 tooltip = motorized_attack_factor_tt }
+			add_to_variable = { global.POTEF_motorized_defence_factor = 0.10 tooltip = motorized_defence_factor_tt }
 		}
 		else = {
-			for_each_scope_loop = {
-				array = global.EU_member
-				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				add_to_variable = { POTEF_mechanized_attack_factor = 0.10 tooltip = mechanized_attack_factor_tt }
-				add_to_variable = { POTEF_mechanized_defence_factor = 0.10 tooltip = mechanized_defence_factor_tt }
-				add_to_variable = { POTEF_motorized_attack_factor = 0.15 tooltip = motorized_attack_factor_tt }
-				add_to_variable = { POTEF_motorized_defence_factor = 0.15 tooltip = motorized_defence_factor_tt }
-			}
+			custom_effect_tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+			add_to_variable = { global.POTEF_mechanized_attack_factor = 0.10 tooltip = mechanized_attack_factor_tt }
+			add_to_variable = { global.POTEF_mechanized_defence_factor = 0.10 tooltip = mechanized_defence_factor_tt }
+			add_to_variable = { global.POTEF_motorized_attack_factor = 0.15 tooltip = motorized_attack_factor_tt }
+			add_to_variable = { global.POTEF_motorized_defence_factor = 0.15 tooltip = motorized_defence_factor_tt }
 		}
 	}
 
@@ -724,19 +571,9 @@ shared_focus = {
 				change_influence_percentage = yes
 			}
 		}
-		if = {
-			limit = {
-				has_idea = EU_member
-				NOT = { has_dynamic_modifier = { modifier = POTEF_dynmod_adm } }
-			}
-			add_dynamic_modifier = { modifier = POTEF_dynmod_adm }
-		}
-		for_each_scope_loop = {
-			array = global.EU_member
-			tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-			add_to_variable = { POTEF_war_support_factor = 0.05 tooltip = war_support_factor_tt }
-			add_to_variable = { POTEF_command_power_gain = 0.5 tooltip = command_power_gain_tt }
-		}
+		custom_effect_tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+		add_to_variable = { global.POTEF_war_support_factor = 0.05 tooltip = war_support_factor_tt }
+		add_to_variable = { global.POTEF_command_power_gain = 0.5 tooltip = command_power_gain_tt }
 	}
 
 	ai_will_do = { base = 1 }
@@ -767,19 +604,9 @@ shared_focus = {
 
 	completion_reward = {
 		log = "[GetDateText]: [Root.GetTag]: Focus POTEF202"
-		if = {
-			limit = {
-				has_idea = EU_member
-				NOT = { has_dynamic_modifier = { modifier = POTEF_dynmod_adm } }
-			}
-			add_dynamic_modifier = { modifier = POTEF_dynmod_adm }
-		}
-		for_each_scope_loop = {
-			array = global.EU_member
-			tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-			add_to_variable = { POTEF_intel_network_gain_factor = 0.05 tooltip = intel_network_gain_factor_tt }
-			add_to_variable = { POTEF_send_volunteer_size = 2 tooltip = send_volunteer_size_tt }
-		}
+		custom_effect_tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+		add_to_variable = { global.POTEF_intel_network_gain_factor = 0.05 tooltip = intel_network_gain_factor_tt }
+		add_to_variable = { global.POTEF_send_volunteer_size = 2 tooltip = send_volunteer_size_tt }
 	}
 
 	ai_will_do = { base = 1 }
@@ -1134,37 +961,17 @@ shared_focus = {
 	completion_reward = {
 		log = "[GetDateText]: [Root.GetTag]: Focus POTEF250"
 		if = {
-			limit = {
-				has_idea = EU_member
-				NOT = { has_dynamic_modifier = { modifier = POTEF_dynmod_army } }
-			}
-			add_dynamic_modifier = { modifier = POTEF_dynmod_army }
-		}
-		if = {
-			limit = {
-				has_idea = EU_member
-				NOT = { has_dynamic_modifier = { modifier = POTEF_dynmod_air } }
-			}
-			add_dynamic_modifier = { modifier = POTEF_dynmod_air }
-		}
-		if = {
 			limit = { NOT = { POTEF_is_benelux = yes } }
-			for_each_scope_loop = {
-				array = global.EU_member
-				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				add_to_variable = { POTEF_recon_factor = 0.10 tooltip = recon_factor_tt }
-				add_to_variable = { POTEF_river_crossing_factor = -0.10 tooltip = river_crossing_factor_tt }
-			}
+			custom_effect_tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+			add_to_variable = { global.POTEF_recon_factor = 0.10 tooltip = recon_factor_tt }
+			add_to_variable = { global.POTEF_river_crossing_factor = -0.10 tooltip = river_crossing_factor_tt }
 		}
 		else = {
-			for_each_scope_loop = {
-				array = global.EU_member
-				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				add_to_variable = { POTEF_recon_factor = 0.15 tooltip = recon_factor_tt }
-				add_to_variable = { POTEF_river_crossing_factor = -0.10 tooltip = river_crossing_factor_tt }
-				add_to_variable = { POTEF_paradrop_organization_factor = 0.20 tooltip = paradrop_organization_factor_tt }
-				add_to_variable = { POTEF_extra_paratrooper_supply_grace = 0.20 tooltip = extra_paratrooper_supply_grace_tt }
-			}
+			custom_effect_tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+			add_to_variable = { global.POTEF_recon_factor = 0.15 tooltip = recon_factor_tt }
+			add_to_variable = { global.POTEF_river_crossing_factor = -0.10 tooltip = river_crossing_factor_tt }
+			add_to_variable = { global.POTEF_paradrop_organization_factor = 0.20 tooltip = paradrop_organization_factor_tt }
+			add_to_variable = { global.POTEF_extra_paratrooper_supply_grace = 0.20 tooltip = extra_paratrooper_supply_grace_tt }
 		}
 	}
 
@@ -1195,18 +1002,8 @@ shared_focus = {
 
 	completion_reward = {
 		log = "[GetDateText]: [Root.GetTag]: Focus POTEF251"
-		if = {
-			limit = {
-				has_idea = EU_member
-				NOT = { has_dynamic_modifier = { modifier = POTEF_dynmod_adm } }
-			}
-			add_dynamic_modifier = { modifier = POTEF_dynmod_adm }
-		}
-		for_each_scope_loop = {
-			array = global.EU_member
-			tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-			add_to_variable = { POTEF_consumer_goods_factor = -0.05 tooltip = consumer_goods_factor_tt }
-		}
+		custom_effect_tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+		add_to_variable = { global.POTEF_consumer_goods_factor = -0.05 tooltip = consumer_goods_factor_tt }
 	}
 
 	ai_will_do = { base = 1 }
@@ -1772,30 +1569,17 @@ shared_focus = {
 	completion_reward = {
 		log = "[GetDateText]: [Root.GetTag]: Focus POTEF300"
 		if = {
-			limit = {
-				has_idea = EU_member
-				NOT = { has_dynamic_modifier = { modifier = POTEF_dynmod_navy } }
-			}
-			add_dynamic_modifier = { modifier = POTEF_dynmod_navy }
-		}
-		if = {
 			limit = { POTEF_is_iberian = yes }
-			for_each_scope_loop = {
-				array = global.EU_member
-				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				add_to_variable = { POTEF_amphibious_invasion = 0.30 tooltip = amphibious_invasion_tt }
-				add_to_variable = { POTEF_amphibious_invasion_defence = 0.20 tooltip = amphibious_invasion_defence_tt }
-				add_to_variable = { POTEF_naval_invasion_penalty = -0.20 tooltip = naval_invasion_penalty_tt }
-			}
+			custom_effect_tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+			add_to_variable = { global.POTEF_amphibious_invasion = 0.30 tooltip = amphibious_invasion_tt }
+			add_to_variable = { global.POTEF_amphibious_invasion_defence = 0.20 tooltip = amphibious_invasion_defence_tt }
+			add_to_variable = { global.POTEF_naval_invasion_penalty = -0.20 tooltip = naval_invasion_penalty_tt }
 		}
 		else = {
-			for_each_scope_loop = {
-				array = global.EU_member
-				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				add_to_variable = { POTEF_amphibious_invasion = 0.15 tooltip = amphibious_invasion_tt }
-				add_to_variable = { POTEF_amphibious_invasion_defence = 0.15 tooltip = amphibious_invasion_defence_tt }
-				add_to_variable = { POTEF_naval_invasion_penalty = -0.10 tooltip = naval_invasion_penalty_tt }
-			}
+			custom_effect_tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+			add_to_variable = { global.POTEF_amphibious_invasion = 0.15 tooltip = amphibious_invasion_tt }
+			add_to_variable = { global.POTEF_amphibious_invasion_defence = 0.15 tooltip = amphibious_invasion_defence_tt }
+			add_to_variable = { global.POTEF_naval_invasion_penalty = -0.10 tooltip = naval_invasion_penalty_tt }
 		}
 	}
 
@@ -2789,30 +2573,17 @@ shared_focus = {
 	completion_reward = {
 		log = "[GetDateText]: [Root.GetTag]: Focus POTEF350"
 		if = {
-			limit = {
-				has_idea = EU_member
-				NOT = { has_dynamic_modifier = { modifier = POTEF_dynmod_navy } }
-			}
-			add_dynamic_modifier = { modifier = POTEF_dynmod_navy }
-		}
-		if = {
 			limit = { NOT = { POTEF_is_british = yes } }
-			for_each_scope_loop = {
-				array = global.EU_member
-				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				add_to_variable = { POTEF_experience_gain_navy = 0.05 tooltip = experience_gain_navy_tt }
-				add_to_variable = { POTEF_experience_gain_navy_factor = 0.10 tooltip = experience_gain_navy_factor_tt }
-				add_to_variable = { POTEF_navy_org_factor = 0.10 tooltip = navy_org_factor_tt }
-			}
+			custom_effect_tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+			add_to_variable = { global.POTEF_experience_gain_navy = 0.05 tooltip = experience_gain_navy_tt }
+			add_to_variable = { global.POTEF_experience_gain_navy_factor = 0.10 tooltip = experience_gain_navy_factor_tt }
+			add_to_variable = { global.POTEF_navy_org_factor = 0.10 tooltip = navy_org_factor_tt }
 		}
 		else = {
-			for_each_scope_loop = {
-				array = global.EU_member
-				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				add_to_variable = { POTEF_experience_gain_navy = 0.10 tooltip = experience_gain_navy_tt }
-				add_to_variable = { POTEF_experience_gain_navy_factor = 0.25 tooltip = experience_gain_navy_factor_tt }
-				add_to_variable = { POTEF_navy_org_factor = 0.15 tooltip = navy_org_factor_tt }
-			}
+			custom_effect_tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+			add_to_variable = { global.POTEF_experience_gain_navy = 0.10 tooltip = experience_gain_navy_tt }
+			add_to_variable = { global.POTEF_experience_gain_navy_factor = 0.25 tooltip = experience_gain_navy_factor_tt }
+			add_to_variable = { global.POTEF_navy_org_factor = 0.15 tooltip = navy_org_factor_tt }
 		}
 	}
 
@@ -3883,28 +3654,15 @@ shared_focus = {
 	completion_reward = {
 		log = "[GetDateText]: [Root.GetTag]: Focus POTEF400"
 		if = {
-			limit = {
-				has_idea = EU_member
-				NOT = { has_dynamic_modifier = { modifier = POTEF_dynmod_army } }
-			}
-			add_dynamic_modifier = { modifier = POTEF_dynmod_army }
-		}
-		if = {
 			limit = { NOT = { POTEF_is_nordic = yes } }
-			for_each_scope_loop = {
-				array = global.EU_member
-				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				add_to_variable = { POTEF_winter_attrition_factor = -0.25 tooltip = winter_attrition_factor_tt }
-				add_to_variable = { POTEF_acclimatization_cold_climate_gain_factor = 0.10 tooltip = acclimatization_cold_climate_gain_factor_tt }
-			}
+			custom_effect_tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+			add_to_variable = { global.POTEF_winter_attrition_factor = -0.25 tooltip = winter_attrition_factor_tt }
+			add_to_variable = { global.POTEF_acclimatization_cold_climate_gain_factor = 0.10 tooltip = acclimatization_cold_climate_gain_factor_tt }
 		}
 		else = {
-			for_each_scope_loop = {
-				array = global.EU_member
-				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				add_to_variable = { POTEF_experience_gain_navy = -0.50 tooltip = experience_gain_navy_tt }
-				add_to_variable = { POTEF_experience_gain_navy_factor = 0.25 tooltip = experience_gain_navy_factor_tt }
-			}
+			custom_effect_tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+			add_to_variable = { global.POTEF_experience_gain_navy = -0.50 tooltip = experience_gain_navy_tt }
+			add_to_variable = { global.POTEF_experience_gain_navy_factor = 0.25 tooltip = experience_gain_navy_factor_tt }
 		}
 	}
 
@@ -4401,30 +4159,17 @@ shared_focus = {
 	completion_reward = {
 		log = "[GetDateText]: [Root.GetTag]: Focus POTEF450"
 		if = {
-			limit = {
-				has_idea = EU_member
-				NOT = { has_dynamic_modifier = { modifier = POTEF_dynmod_navy } }
-			}
-			add_dynamic_modifier = { modifier = POTEF_dynmod_navy }
-		}
-		if = {
 			limit = { NOT = { POTEF_is_mediterranean = yes } }
-			for_each_scope_loop = {
-				array = global.EU_member
-				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				add_to_variable = { POTEF_naval_invasion_prep_speed = 0.15 tooltip = naval_invasion_prep_speed_tt }
-				add_to_variable = { POTEF_naval_invasion_capacity = 2 tooltip = naval_invasion_capacity_tt }
-				add_to_variable = { POTEF_invasion_preparation = -0.10 tooltip = invasion_preparation_tt }
-			}
+			custom_effect_tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+			add_to_variable = { global.POTEF_naval_invasion_prep_speed = 0.15 tooltip = naval_invasion_prep_speed_tt }
+			add_to_variable = { global.POTEF_naval_invasion_capacity = 2 tooltip = naval_invasion_capacity_tt }
+			add_to_variable = { global.POTEF_invasion_preparation = -0.10 tooltip = invasion_preparation_tt }
 		}
 		else = {
-			for_each_scope_loop = {
-				array = global.EU_member
-				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				add_to_variable = { POTEF_naval_invasion_prep_speed = 0.30 tooltip = naval_invasion_prep_speed_tt }
-				add_to_variable = { POTEF_naval_invasion_capacity = 3 tooltip = naval_invasion_capacity_tt }
-				add_to_variable = { POTEF_invasion_preparation = -0.20 tooltip = invasion_preparation_tt }
-			}
+			custom_effect_tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+			add_to_variable = { global.POTEF_naval_invasion_prep_speed = 0.30 tooltip = naval_invasion_prep_speed_tt }
+			add_to_variable = { global.POTEF_naval_invasion_capacity = 3 tooltip = naval_invasion_capacity_tt }
+			add_to_variable = { global.POTEF_invasion_preparation = -0.20 tooltip = invasion_preparation_tt }
 		}
 	}
 
@@ -4922,30 +4667,17 @@ shared_focus = {
 	completion_reward = {
 		log = "[GetDateText]: [Root.GetTag]: Focus POTEF500"
 		if = {
-			limit = {
-				has_idea = EU_member
-				NOT = { has_dynamic_modifier = { modifier = POTEF_dynmod_adm } }
-			}
-			add_dynamic_modifier = { modifier = POTEF_dynmod_adm }
-		}
-		if = {
 			limit = { NOT = { POTEF_is_balkan = yes } }
-			for_each_scope_loop = {
-				array = global.EU_member
-				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				add_to_variable = { POTEF_boost_resistance_factor = 0.15 tooltip = boost_resistance_factor_tt }
-				add_to_variable = { POTEF_root_out_resistance_effectiveness_factor = 0.15 tooltip = root_out_resistance_effectiveness_factor_tt }
-			}
+			custom_effect_tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+			add_to_variable = { global.POTEF_boost_resistance_factor = 0.15 tooltip = boost_resistance_factor_tt }
+			add_to_variable = { global.POTEF_root_out_resistance_effectiveness_factor = 0.15 tooltip = root_out_resistance_effectiveness_factor_tt }
 		}
 		else = {
-			for_each_scope_loop = {
-				array = global.EU_member
-				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				add_to_variable = { POTEF_boost_resistance_factor = 0.15 tooltip = boost_resistance_factor_tt }
-				add_to_variable = { POTEF_root_out_resistance_effectiveness_factor = 0.15 tooltip = root_out_resistance_effectiveness_factor_tt }
-				add_to_variable = { POTEF_resistance_damage_to_garrison = -0.15 tooltip = resistance_damage_to_garrison_tt }
-				add_to_variable = { POTEF_resistance_target = -0.30 tooltip = resistance_target_tt }
-			}
+			custom_effect_tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+			add_to_variable = { global.POTEF_boost_resistance_factor = 0.15 tooltip = boost_resistance_factor_tt }
+			add_to_variable = { global.POTEF_root_out_resistance_effectiveness_factor = 0.15 tooltip = root_out_resistance_effectiveness_factor_tt }
+			add_to_variable = { global.POTEF_resistance_damage_to_garrison = -0.15 tooltip = resistance_damage_to_garrison_tt }
+			add_to_variable = { global.POTEF_resistance_target = -0.30 tooltip = resistance_target_tt }
 		}
 	}
 
@@ -5646,28 +5378,15 @@ shared_focus = {
 	completion_reward = {
 		log = "[GetDateText]: [Root.GetTag]: Focus POTEF550"
 		if = {
-			limit = {
-				has_idea = EU_member
-				NOT = { has_dynamic_modifier = { modifier = POTEF_dynmod_air } }
-			}
-			add_dynamic_modifier = { modifier = POTEF_dynmod_air }
-		}
-		if = {
 			limit = { NOT = { POTEF_is_black_sea = yes } }
-			for_each_scope_loop = {
-				array = global.EU_member
-				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				add_to_variable = { POTEF_air_attack_factor = 0.15 tooltip = air_attack_factor_tt }
-				add_to_variable = { POTEF_cas_damage_reduction = 0.15 tooltip = cas_damage_reduction_tt }
-			}
+			custom_effect_tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+			add_to_variable = { global.POTEF_air_attack_factor = 0.15 tooltip = air_attack_factor_tt }
+			add_to_variable = { global.POTEF_cas_damage_reduction = 0.15 tooltip = cas_damage_reduction_tt }
 		}
 		else = {
-			for_each_scope_loop = {
-				array = global.EU_member
-				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				add_to_variable = { POTEF_air_attack_factor = 0.20 tooltip = air_attack_factor_tt }
-				add_to_variable = { POTEF_cas_damage_reduction = 0.30 tooltip = cas_damage_reduction_tt }
-			}
+			custom_effect_tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+			add_to_variable = { global.POTEF_air_attack_factor = 0.20 tooltip = air_attack_factor_tt }
+			add_to_variable = { global.POTEF_cas_damage_reduction = 0.30 tooltip = cas_damage_reduction_tt }
 		}
 	}
 
@@ -6281,39 +6000,19 @@ shared_focus = {
 	completion_reward = {
 		log = "[GetDateText]: [Root.GetTag]: Focus POTEF600"
 		if = {
-			limit = {
-				has_idea = EU_member
-				NOT = { has_dynamic_modifier = { modifier = POTEF_dynmod_army } }
-			}
-			add_dynamic_modifier = { modifier = POTEF_dynmod_army }
-		}
-		if = {
-			limit = {
-				has_idea = EU_member
-				NOT = { has_dynamic_modifier = { modifier = POTEF_dynmod_adm } }
-			}
-			add_dynamic_modifier = { modifier = POTEF_dynmod_adm }
-		}
-		if = {
 			limit = { NOT = { POTEF_is_caucasus = yes } }
-			for_each_scope_loop = {
-				array = global.EU_member
-				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				add_to_variable = { POTEF_max_dig_in_factor = 0.15 tooltip = max_dig_in_factor_tt }
-				add_to_variable = { POTEF_dig_in_speed_factor = 0.15 tooltip = dig_in_speed_factor_tt }
-				add_to_variable = { POTEF_defence = 0.10 tooltip = defence_tt }
-				add_to_variable = { POTEF_production_speed_bunker_factor = 0.10 tooltip = production_speed_bunker_factor_tt }
-			}
+			custom_effect_tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+			add_to_variable = { global.POTEF_max_dig_in_factor = 0.15 tooltip = max_dig_in_factor_tt }
+			add_to_variable = { global.POTEF_dig_in_speed_factor = 0.15 tooltip = dig_in_speed_factor_tt }
+			add_to_variable = { global.POTEF_defence = 0.10 tooltip = defence_tt }
+			add_to_variable = { global.POTEF_production_speed_bunker_factor = 0.10 tooltip = production_speed_bunker_factor_tt }
 		}
 		else = {
-			for_each_scope_loop = {
-				array = global.EU_member
-				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				add_to_variable = { POTEF_max_dig_in_factor = 0.30 tooltip = max_dig_in_factor_tt }
-				add_to_variable = { POTEF_dig_in_speed_factor = 0.30 tooltip = dig_in_speed_factor_tt }
-				add_to_variable = { POTEF_defence = 0.20 tooltip = defence_tt }
-				add_to_variable = { POTEF_production_speed_bunker_factor = 0.20 tooltip = production_speed_bunker_factor_tt }
-			}
+			custom_effect_tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+			add_to_variable = { global.POTEF_max_dig_in_factor = 0.30 tooltip = max_dig_in_factor_tt }
+			add_to_variable = { global.POTEF_dig_in_speed_factor = 0.30 tooltip = dig_in_speed_factor_tt }
+			add_to_variable = { global.POTEF_defence = 0.20 tooltip = defence_tt }
+			add_to_variable = { global.POTEF_production_speed_bunker_factor = 0.20 tooltip = production_speed_bunker_factor_tt }
 		}
 	}
 
@@ -6583,28 +6282,15 @@ shared_focus = {
 	completion_reward = {
 		log = "[GetDateText]: [Root.GetTag]: Focus POTEF650"
 		if = {
-			limit = {
-				has_idea = EU_member
-				NOT = { has_dynamic_modifier = { modifier = POTEF_dynmod_army } }
-			}
-			add_dynamic_modifier = { modifier = POTEF_dynmod_army }
-		}
-		if = {
 			limit = { NOT = { POTEF_is_visegrad = yes } }
-			for_each_scope_loop = {
-				array = global.EU_member
-				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				add_to_variable = { POTEF_army_artillery_attack_factor = 0.15 tooltip = army_artillery_attack_factor_tt }
-				add_to_variable = { POTEF_army_artillery_defence_factor = 0.15 tooltip = army_artillery_defence_factor_tt }
-			}
+			custom_effect_tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+			add_to_variable = { global.POTEF_army_artillery_attack_factor = 0.15 tooltip = army_artillery_attack_factor_tt }
+			add_to_variable = { global.POTEF_army_artillery_defence_factor = 0.15 tooltip = army_artillery_defence_factor_tt }
 		}
 		else = {
-			for_each_scope_loop = {
-				array = global.EU_member
-				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				add_to_variable = { POTEF_army_artillery_attack_factor = 0.30 tooltip = army_artillery_attack_factor_tt }
-				add_to_variable = { POTEF_army_artillery_defence_factor = 0.20 tooltip = army_artillery_defence_factor_tt }
-			}
+			custom_effect_tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+			add_to_variable = { global.POTEF_army_artillery_attack_factor = 0.30 tooltip = army_artillery_attack_factor_tt }
+			add_to_variable = { global.POTEF_army_artillery_defence_factor = 0.20 tooltip = army_artillery_defence_factor_tt }
 		}
 	}
 
@@ -7123,32 +6809,19 @@ shared_focus = {
 	completion_reward = {
 		log = "[GetDateText]: [Root.GetTag]: Focus POTEF700"
 		if = {
-			limit = {
-				has_idea = EU_member
-				NOT = { has_dynamic_modifier = { modifier = POTEF_dynmod_army } }
-			}
-			add_dynamic_modifier = { modifier = POTEF_dynmod_army }
-		}
-		if = {
 			limit = { NOT = { POTEF_is_baltic = yes } }
-			for_each_scope_loop = {
-				array = global.EU_member
-				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				add_to_variable = { POTEF_special_forces_attack_factor = 0.10 tooltip = special_forces_attack_factor_tt }
-				add_to_variable = { POTEF_special_forces_defence_factor = 0.10 tooltip = special_forces_defence_factor_tt }
-				add_to_variable = { POTEF_special_forces_min = 4 tooltip = special_forces_min_tt }
-				add_to_variable = { POTEF_special_forces_cap = 0.25 tooltip = special_forces_cap_tt }
-			}
+			custom_effect_tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+			add_to_variable = { global.POTEF_special_forces_attack_factor = 0.10 tooltip = special_forces_attack_factor_tt }
+			add_to_variable = { global.POTEF_special_forces_defence_factor = 0.10 tooltip = special_forces_defence_factor_tt }
+			add_to_variable = { global.POTEF_special_forces_min = 4 tooltip = special_forces_min_tt }
+			add_to_variable = { global.POTEF_special_forces_cap = 0.25 tooltip = special_forces_cap_tt }
 		}
 		else = {
-			for_each_scope_loop = {
-				array = global.EU_member
-				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				add_to_variable = { POTEF_special_forces_attack_factor = 0.20 tooltip = special_forces_attack_factor_tt }
-				add_to_variable = { POTEF_special_forces_defence_factor = 0.20 tooltip = special_forces_defence_factor_tt }
-				add_to_variable = { POTEF_special_forces_min = 6 tooltip = special_forces_min_tt }
-				add_to_variable = { POTEF_special_forces_cap = 0.5 tooltip = special_forces_cap_tt }
-			}
+			custom_effect_tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+			add_to_variable = { global.POTEF_special_forces_attack_factor = 0.20 tooltip = special_forces_attack_factor_tt }
+			add_to_variable = { global.POTEF_special_forces_defence_factor = 0.20 tooltip = special_forces_defence_factor_tt }
+			add_to_variable = { global.POTEF_special_forces_min = 6 tooltip = special_forces_min_tt }
+			add_to_variable = { global.POTEF_special_forces_cap = 0.5 tooltip = special_forces_cap_tt }
 		}
 	}
 
@@ -7519,28 +7192,15 @@ shared_focus = {
 	completion_reward = {
 		log = "[GetDateText]: [Root.GetTag]: Focus POTEF750"
 		if = {
-			limit = {
-				has_idea = EU_member
-				NOT = { has_dynamic_modifier = { modifier = POTEF_dynmod_army } }
-			}
-			add_dynamic_modifier = { modifier = POTEF_dynmod_army }
-		}
-		if = {
 			limit = { NOT = { POTEF_is_eastern = yes } }
-			for_each_scope_loop = {
-				array = global.EU_member
-				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				add_to_variable = { POTEF_army_infantry_attack_factor = 0.10 tooltip = army_infantry_attack_factor_tt }
-				add_to_variable = { POTEF_army_speed_factor = 0.05 tooltip = army_speed_factor_tt }
-			}
+			custom_effect_tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+			add_to_variable = { global.POTEF_army_infantry_attack_factor = 0.10 tooltip = army_infantry_attack_factor_tt }
+			add_to_variable = { global.POTEF_army_speed_factor = 0.05 tooltip = army_speed_factor_tt }
 		}
 		else = {
-			for_each_scope_loop = {
-				array = global.EU_member
-				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				add_to_variable = { POTEF_army_infantry_attack_factor = 0.20 tooltip = army_infantry_attack_factor_tt }
-				add_to_variable = { POTEF_army_speed_factor = 0.15 tooltip = army_speed_factor_tt }
-			}
+			custom_effect_tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+			add_to_variable = { global.POTEF_army_infantry_attack_factor = 0.20 tooltip = army_infantry_attack_factor_tt }
+			add_to_variable = { global.POTEF_army_speed_factor = 0.15 tooltip = army_speed_factor_tt }
 		}
 	}
 
