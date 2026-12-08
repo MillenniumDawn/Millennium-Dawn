@@ -26601,40 +26601,11 @@ UKR_reactivate_sov_category = {
 			UKR_count_sov_modernization = yes
 			army_experience = 4
 			set_country_flag = UKR_s125_pechora_2d_flag
-			if = {
-				limit = { has_dlc = "No Step Back" }
-				create_equipment_variant = {
-					name = "S-125 Pechora-2D"
-					type = medium_tank_aa_chassis_0
-					parent_version = 0
-					modules = {
-						main_armament_slot = missile_launcher_system
-						reload_type_slot = two_missile_pack
-						turret_type_slot = tank_no_turret
-						ammunition_load_slot = spaa_medium_range_missiles_1
-						suspension_type_slot = tank_wheeled_suspension_medium
-						engine_type_slot = tank_diesel_engine_gen1
-						secondary_armament_slot = empty
-						special_type_slot_1 = tank_aux_engine
-						special_type_slot_2 = empty
-						special_type_slot_3 = empty
-						special_type_slot_4 = spaa_off_vehicle_radar_gen1
-					}
-					upgrades = { tank_nsb_fire_upgrade = 4 }
-					obsolete = yes
-					icon = "GFX_SOV_MISSILE_1965_SAM"
-				}
-			}
-			else = {
-				create_equipment_variant = {
-					name = "S-125 Pechora-2D"
-					type = SP_Anti_Air_0
-					allow_without_tech = yes
-				}
-			}
-			if = {
-				limit = { NOT = { has_country_flag = UKR_s125_form_chosen_flag } }
-				country_event = ukr_modernize_sov_equipment_storage_sale.23
+			create_equipment_variant = {
+				name = "5V27D S-125-2D"
+				type = sam_missile_equipment_1
+				allow_without_tech = yes
+				icon = "GFX_SOV_SAM_S_125"
 			}
 			add_tech_bonus = {
 				name = UKR_modernize_s125_spaa
@@ -26709,40 +26680,11 @@ UKR_reactivate_sov_category = {
 			UKR_count_sov_modernization = yes
 			army_experience = 4
 			set_country_flag = UKR_s125m_flag
-			if = {
-				limit = { has_dlc = "No Step Back" }
-				create_equipment_variant = {
-					name = "S-125M Pechora"
-					type = medium_tank_aa_chassis_0
-					parent_version = 2
-					modules = {
-						main_armament_slot = missile_launcher_system
-						reload_type_slot = two_missile_pack
-						turret_type_slot = tank_no_turret
-						ammunition_load_slot = spaa_medium_range_missiles_2
-						suspension_type_slot = tank_wheeled_suspension_medium
-						engine_type_slot = tank_diesel_engine_gen1
-						secondary_armament_slot = empty
-						special_type_slot_1 = tank_aux_engine
-						special_type_slot_2 = empty
-						special_type_slot_3 = empty
-						special_type_slot_4 = spaa_off_vehicle_radar_gen2
-					}
-					upgrades = { tank_nsb_fire_upgrade = 5 }
-					obsolete = yes
-					icon = "GFX_SOV_MISSILE_1965_SAM"
-				}
-			}
-			else = {
-				create_equipment_variant = {
-					name = "S-125M Pechora"
-					type = SP_Anti_Air_0
-					allow_without_tech = yes
-				}
-			}
-			if = {
-				limit = { NOT = { has_country_flag = UKR_s125_form_chosen_flag } }
-				country_event = ukr_modernize_sov_equipment_storage_sale.23
+			create_equipment_variant = {
+				name = "5V27D-M1 S-125M"
+				type = sam_missile_equipment_1
+				allow_without_tech = yes
+				icon = "GFX_SOV_SAM_S_125"
 			}
 		}
 	}
@@ -26809,6 +26751,7 @@ UKR_reactivate_sov_category = {
 			if = {
 				limit = { UKR_s125_site_free = yes }
 				UKR_s125_site_reactivate = yes
+				UKR_s125_deliver_base = yes
 			}
 			else = {
 				add_to_variable = { ukraine_has_s125_stockpile = 1 }
@@ -26816,57 +26759,6 @@ UKR_reactivate_sov_category = {
 				hidden_effect = { UKR_storage_refresh = yes }
 			}
 			hidden_effect = { set_country_flag = { flag = ukr_modernize_sov_equipment_s125_reactivate_site_cooldown_flag days = 0 value = 1 } }
-		}
-	}
-
-	ukr_modernize_sov_equipment_s125_reactivate_battery = {
-		icon = GFX_decision_launch_missile
-
-		ai_will_do = {
-			base = 30
-			modifier = { factor = 0.5 ai_has_high_deficit = yes }
-			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
-		}
-
-		visible = {
-			OR = {
-				is_ai = yes
-				check_variable = { UKR_storage_selected_row = 3 }
-				AND = {
-					check_variable = { UKR_storage_selected_row = UKR_storage_open_section }
-					has_decision = ukr_modernize_sov_equipment_s125_reactivate_battery
-				}
-				check_variable = { UKR_storage_selected_row = 33 }
-			}
-			ukr_modernize_sov_equipment_s125_reactivate_battery_shown = yes
-		}
-
-		custom_cost_trigger = {
-			ukr_modernize_sov_equipment_s125_reactivate_battery_cost = yes
-		}
-		custom_cost_text = cost_0_01
-
-		days_remove = 120
-		days_re_enable = 0
-
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision ukr_modernize_sov_equipment_s125_reactivate_battery"
-
-			hidden_effect = {
-				set_temp_variable = { treasury_change = -0.01 }
-				modify_treasury_effect = yes
-			}
-			subtract_from_variable = { ukraine_has_s125_stockpile = 1 tooltip = ukraine_storage_s125_reactivated_tt }
-			hidden_effect = { UKR_storage_refresh = yes }
-			custom_effect_tooltip = UKR_modernize_sov_equipment_s125_battery_wait_tt
-		}
-
-		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove ukr_modernize_sov_equipment_s125_reactivate_battery"
-
-			set_temp_variable = { ukr_sov_amount = 4 }
-			UKR_s125_deliver_base = yes
-			hidden_effect = { set_country_flag = { flag = ukr_modernize_sov_equipment_s125_reactivate_battery_cooldown_flag days = 0 value = 1 } }
 		}
 	}
 
@@ -26932,6 +26824,7 @@ UKR_reactivate_sov_category = {
 			if = {
 				limit = { UKR_s125_site_free = yes }
 				UKR_s125_site_reactivate = yes
+				UKR_s125_deliver_modern = yes
 			}
 			else = {
 				add_to_variable = { ukraine_has_s125_stockpile = 1 }
@@ -26939,57 +26832,6 @@ UKR_reactivate_sov_category = {
 				hidden_effect = { UKR_storage_refresh = yes }
 			}
 			hidden_effect = { set_country_flag = { flag = ukr_modernize_sov_equipment_s125_reactivate_modernized_site_cooldown_flag days = 0 value = 1 } }
-		}
-	}
-
-	ukr_modernize_sov_equipment_s125_reactivate_modernized_battery = {
-		icon = GFX_decision_launch_missile
-
-		ai_will_do = {
-			base = 30
-			modifier = { factor = 0.5 ai_has_high_deficit = yes }
-			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
-		}
-
-		visible = {
-			OR = {
-				is_ai = yes
-				check_variable = { UKR_storage_selected_row = 3 }
-				AND = {
-					check_variable = { UKR_storage_selected_row = UKR_storage_open_section }
-					has_decision = ukr_modernize_sov_equipment_s125_reactivate_modernized_battery
-				}
-				check_variable = { UKR_storage_selected_row = 33 }
-			}
-			ukr_modernize_sov_equipment_s125_reactivate_modernized_battery_shown = yes
-		}
-
-		custom_cost_trigger = {
-			ukr_modernize_sov_equipment_s125_reactivate_modernized_battery_cost = yes
-		}
-		custom_cost_text = cost_0_05
-
-		days_remove = 120
-		days_re_enable = 0
-
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision ukr_modernize_sov_equipment_s125_reactivate_modernized_battery"
-
-			hidden_effect = {
-				set_temp_variable = { treasury_change = -0.05 }
-				modify_treasury_effect = yes
-			}
-			subtract_from_variable = { ukraine_has_s125_stockpile = 1 tooltip = ukraine_storage_s125_reactivated_tt }
-			hidden_effect = { UKR_storage_refresh = yes }
-			custom_effect_tooltip = UKR_modernize_sov_equipment_s125_modernized_battery_wait_tt
-		}
-
-		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove ukr_modernize_sov_equipment_s125_reactivate_modernized_battery"
-
-			set_temp_variable = { ukr_sov_amount = 4 }
-			UKR_s125_deliver_modern = yes
-			hidden_effect = { set_country_flag = { flag = ukr_modernize_sov_equipment_s125_reactivate_modernized_battery_cooldown_flag days = 0 value = 1 } }
 		}
 	}
 
