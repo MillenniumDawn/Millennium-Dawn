@@ -747,7 +747,6 @@ EU_is_potential = {
 		original_tag = SOV
 		original_tag = SPA
 		original_tag = SPR
-	#	original_tag = STY
 		original_tag = SWE
 		original_tag = SWI
 		original_tag = TAT
@@ -792,13 +791,6 @@ EU_holds_an_office = {
 	}
 }
 
-EU_has_over_five_percent_pop = {
-	custom_trigger_tooltip = {
-		tooltip = EU_has_over_five_percent_pop_tt
-		check_variable = { ROOT.EU_pop_ratio > 0.05 }
-	}
-}
-
 is_USoE = {
 	OR = {
 		has_cosmetic_tag = USoE
@@ -830,24 +822,25 @@ USoE_can_ally = {
 	}
 }
 
+# EU_open_tab on the viewing country: 0 closed, 1 offices, 2 parliament, 3 council, 4 members, 5 bank
+EU_panel_open = {
+	check_variable = { EU_open_tab > 0 }
+}
+
 EU_european_union_offices_trigger = {
-	has_country_flag = show_EU_offices
-	has_country_flag = new_EU_open
+	check_variable = { EU_open_tab = 1 }
 }
 
 EU_european_union_euro_parliament_trigger = {
-	has_country_flag = show_EU_parliament
-	has_country_flag = new_EU_open
+	check_variable = { EU_open_tab = 2 }
 }
 
 EU_european_union_euro_info_trigger = {
-	has_country_flag = show_EU_members
-	has_country_flag = new_EU_open
+	check_variable = { EU_open_tab = 4 }
 }
 
 EU_european_union_council_voting_trigger = {
-	has_country_flag = show_EU_council
-	has_country_flag = new_EU_open
+	check_variable = { EU_open_tab = 3 }
 }
 
 EU_can_vote_in_council = {
@@ -880,9 +873,8 @@ EU_voting_ai_stream_eligible = {
 	has_idea = EU_member
 }
 
-EU_council_law_proposal_available = {
-	has_idea = EU_member
-	NOT = { has_idea = EUU_voting_rights_suspended }
+# Council cooldown elapsed, commission holder present, no active vote, no external influence block, no high sceptics
+EU_council_session_open = {
 	if = {
 		limit = { has_global_flag = delay_next_council_vote }
 		custom_trigger_tooltip = {
@@ -896,15 +888,6 @@ EU_council_law_proposal_available = {
 			tooltip = con_vote_wait_no_flag
 			NOT = { has_global_flag = delay_next_council_vote }
 			NOT = { has_country_flag = delay_player_next_council_vote }
-		}
-	}
-	ROOT = {
-		OR = {
-			has_political_power > 100
-			has_idea = EU_commission_office_idea
-			has_idea = EU_council_office_idea
-			has_idea = EU_parliament_office_idea
-			EU_influence_on_all_other_members_3_percent = yes
 		}
 	}
 	custom_trigger_tooltip = {
@@ -921,20 +904,30 @@ EU_council_law_proposal_available = {
 		tooltip = no_council_vote_tt
 		check_variable = { global.current_active_vote_disp = 0 }
 	}
-	custom_trigger_tooltip = {
-		tooltip = EU_no_external_chi_influence_15_tt
-		EU_external_chi_influence_15 = no
-	}
-	custom_trigger_tooltip = {
-		tooltip = EU_no_external_sov_influence_15_tt
-		OR = {
-			EU_external_sov_influence_15 = no
-			SOV = { has_idea = EU_member }
-		}
-	}
+	EU_vote_external_influence_clear = yes
 	custom_trigger_tooltip = {
 		tooltip = no_high_sceptics_tt
 		NOT = { check_variable = { var = THIS.europeanism value = 0.6 compare = less_than_or_equals } }
+	}
+}
+
+EU_candidates_vote_active = {
+	check_variable = { global.current_active_vote_disp > 599 }
+	check_variable = { global.current_active_vote_disp < 604 }
+}
+
+EU_council_law_proposal_available = {
+	has_idea = EU_member
+	NOT = { has_idea = EUU_voting_rights_suspended }
+	EU_council_session_open = yes
+	ROOT = {
+		OR = {
+			has_political_power > 100
+			has_idea = EU_commission_office_idea
+			has_idea = EU_council_office_idea
+			has_idea = EU_parliament_office_idea
+			EU_influence_on_all_other_members_3_percent = yes
+		}
 	}
 }
 
@@ -1003,17 +996,7 @@ EU_parliament_law_proposal_available = {
 		tooltip = EU_no_active_mff_draft
 		NOT = { has_global_flag = EU_mff_EP_block }
 	}
-	custom_trigger_tooltip = {
-		tooltip = EU_no_external_chi_influence_15_tt
-		EU_external_chi_influence_15 = no
-	}
-	custom_trigger_tooltip = {
-		tooltip = EU_no_external_sov_influence_15_tt
-		OR = {
-			EU_external_sov_influence_15 = no
-			SOV = { has_idea = EU_member }
-		}
-	}
+	EU_vote_external_influence_clear = yes
 }
 
 EU_commission_office_action_available = {
@@ -1031,7 +1014,7 @@ EU_high_repr_office_action_available = {
 	has_idea = EU_member
 	custom_trigger_tooltip = {
 		tooltip = eu_high_repr_office_unlocks_tt
-		has_global_flag = EU_high_repr_office_unlocked
+		is_in_array = { array = global.EU_passed_votes value = 105 }
 	}
 	custom_trigger_tooltip = {
 		tooltip = office_occupied_tt
@@ -1058,7 +1041,7 @@ EU_frontex_office_action_available = {
 	has_idea = EU_member
 	custom_trigger_tooltip = {
 		tooltip = eu_frontex_office_unlocks_tt
-		has_global_flag = eu_frontex_office_unlocked
+		is_in_array = { array = global.EU_passed_votes value = 406 }
 	}
 	custom_trigger_tooltip = {
 		tooltip = office_occupied_tt
@@ -1103,7 +1086,7 @@ EU_ecofin_office_action_available = {
 	has_idea = EU_member
 	custom_trigger_tooltip = {
 		tooltip = EU_ministry_of_economy_and_finance_unlocks_tt
-		has_global_flag = EU_ecofin_unlocked
+		is_in_array = { array = global.EU_passed_votes value = 208 }
 	}
 	custom_trigger_tooltip = {
 		tooltip = office_occupied_tt
@@ -1133,7 +1116,7 @@ EU_army_office_action_available = {
 	has_idea = EU_member
 	custom_trigger_tooltip = {
 		tooltip = eu_secgen_army_office_unlocks_tt
-		has_global_flag = euro_army_unlocked
+		is_in_array = { array = global.EU_passed_votes value = 305 }
 	}
 	custom_trigger_tooltip = {
 		tooltip = office_occupied_tt
@@ -1148,7 +1131,7 @@ EU_navy_office_action_available = {
 	has_idea = EU_member
 	custom_trigger_tooltip = {
 		tooltip = eu_secgen_navy_office_unlocks_tt
-		has_global_flag = euro_navy_unlocked
+		is_in_array = { array = global.EU_passed_votes value = 306 }
 	}
 	custom_trigger_tooltip = {
 		tooltip = office_occupied_tt
@@ -1249,8 +1232,7 @@ EU_approve_IPA_action_available = {
 }
 
 EU_european_union_euro_fiscal_trigger = {
-	has_country_flag = show_EU_bank
-	has_country_flag = new_EU_open
+	check_variable = { EU_open_tab = 5 }
 }
 
 EU_ongoing_budget_draft_trigger = {
@@ -1313,7 +1295,6 @@ EU_ongoing_mff_draft_trigger = {
 EU_member_is_alpine = {
 	OR = {
 		AUS = { has_idea = EU_member }
-	#	STY = { has_idea = EU_member }
 		SWI = { has_idea = EU_member }
 	}
 }
@@ -1442,7 +1423,6 @@ POTEF_is_alpine = {
 	has_idea = EU_EF_president
 	OR = {
 		original_tag = AUS
-	#	original_tag = STY
 		original_tag = SWI
 	}
 }
@@ -1730,52 +1710,7 @@ focus_EU107_accepted = {
 }
 EU_historical_accession_common_available = {
 	EU_can_vote_in_council = yes
-	NOT = { has_global_flag = EU_candidates_vote }
-	check_variable = { global.current_active_vote_disp = 0 }
-	if = {
-		limit = { has_global_flag = delay_next_council_vote }
-		custom_trigger_tooltip = {
-			tooltip = con_vote_wait
-			NOT = { has_global_flag = delay_next_council_vote }
-			NOT = { has_country_flag = delay_player_next_council_vote }
-		}
-	}
-	else = {
-		custom_trigger_tooltip = {
-			tooltip = con_vote_wait_no_flag
-			NOT = { has_global_flag = delay_next_council_vote }
-			NOT = { has_country_flag = delay_player_next_council_vote }
-		}
-	}
-	custom_trigger_tooltip = {
-		tooltip = eu_commission_office_taken
-		OR = {
-			AND = {
-				NOT = { check_variable = { global.eu_commission = EUU.id } }
-				var:global.eu_commission = { has_idea = EU_commission_office_idea }
-			}
-			check_variable = { global.EU_member^num < 2 }
-		}
-	}
-	custom_trigger_tooltip = {
-		tooltip = no_council_vote_tt
-		check_variable = { global.current_active_vote_disp = 0 }
-	}
-	custom_trigger_tooltip = {
-		tooltip = EU_no_external_chi_influence_15_tt
-		EU_external_chi_influence_15 = no
-	}
-	custom_trigger_tooltip = {
-		tooltip = EU_no_external_sov_influence_15_tt
-		OR = {
-			EU_external_sov_influence_15 = no
-			SOV = { has_idea = EU_member }
-		}
-	}
-	custom_trigger_tooltip = {
-		tooltip = no_high_sceptics_tt
-		NOT = { check_variable = { var = THIS.europeanism value = 0.6 compare = less_than_or_equals } }
-	}
+	EU_council_session_open = yes
 }
 EU_historical_2004_candidates_remain = {
 	any_of_scopes = {
@@ -1845,20 +1780,4 @@ focus_EU602_accepted = {
 }
 focus_EU603_accepted = {
 	is_in_array = { array = global.EU_passed_votes value = 603 }
-}
-
-# Budget and MFF Drafts
-
-focus_EU998_accepted = {
-	custom_trigger_tooltip = {
-		tooltip = tooltip_focus_EU998_accepted
-		is_in_array = { array = global.EU_passed_votes value = 998 }
-	}
-}
-
-focus_EU999_accepted = {
-	custom_trigger_tooltip = {
-		tooltip = tooltip_focus_EU999_accepted
-		is_in_array = { array = global.EU_passed_votes value = 999 }
-	}
 }
