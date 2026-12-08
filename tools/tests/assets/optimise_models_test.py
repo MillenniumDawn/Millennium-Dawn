@@ -13,19 +13,7 @@ pytest.importorskip("scipy")
 import mesh_pack
 import optimise_models
 import pdx_mesh
-from shared.suite import mesh_bytes, mesh_plate
-
-
-def _root(*parts, joints=0):
-    return pdx_mesh.parse(mesh_bytes(*parts, joints=joints))
-
-
-def _with_material(root, **textures):
-    for part in pdx_mesh.mesh_parts(root):
-        material = part.mesh.child("material")
-        for slot, name in textures.items():
-            material.props[slot] = ("s", [name.encode() + b"\0"])
-    return root
+from shared.suite import mesh_bytes, mesh_plate, mesh_root, with_material
 
 
 def _checks(open_edges, share, stretch=0.20):
@@ -53,16 +41,16 @@ def test_category_and_budget(path, group, limit):
 
 def test_geometry_key_ignores_material_names_only():
     plate = mesh_plate(cells=3)
-    one = _with_material(_root(plate), diff="desert.dds")
-    two = _with_material(_root(plate), diff="snow.dds")
-    other = _root(mesh_plate(cells=4))
+    one = with_material(mesh_root(plate), diff="desert.dds")
+    two = with_material(mesh_root(plate), diff="snow.dds")
+    other = mesh_root(mesh_plate(cells=4))
     assert optimise_models.geometry_key(one) == optimise_models.geometry_key(two)
     assert optimise_models.geometry_key(one) != optimise_models.geometry_key(other)
 
 
 def test_transplant_moves_geometry_and_keeps_materials():
-    small = _with_material(_root(mesh_plate(cells=2, spike=False)), diff="a.dds")
-    twin = _with_material(_root(mesh_plate(cells=5, spike=False)), diff="b.dds")
+    small = with_material(mesh_root(mesh_plate(cells=2, spike=False)), diff="a.dds")
+    twin = with_material(mesh_root(mesh_plate(cells=5, spike=False)), diff="b.dds")
     optimise_models.transplant(small, twin)
     part = pdx_mesh.mesh_parts(twin)[0]
     assert part.triangles == 8
@@ -77,9 +65,9 @@ def repo(tmp_path, monkeypatch):
     folder.mkdir(parents=True)
     heavy = mesh_plate(cells=24)
     files = {
-        "rifle.mesh": _with_material(_root(heavy), diff="rifle.dds"),
-        "rifle_snow.mesh": _with_material(_root(heavy), diff="rifle_snow.dds"),
-        "pistol.mesh": _root(mesh_plate(cells=4)),
+        "rifle.mesh": with_material(mesh_root(heavy), diff="rifle.dds"),
+        "rifle_snow.mesh": with_material(mesh_root(heavy), diff="rifle_snow.dds"),
+        "pistol.mesh": mesh_root(mesh_plate(cells=4)),
     }
     for name, root in files.items():
         (folder / name).write_bytes(pdx_mesh.write(root))
@@ -135,7 +123,7 @@ def test_apply_writes_the_model_and_its_twin_and_refuses_broken_ones(repo, capsy
     optimise_models.main(["prepare", "weapons", "--run", "t"])
     run = repo / ".optimise-model/t"
     rel = "gfx/models/units/weapons/rifle.mesh"
-    smaller = _with_material(_root(mesh_plate(cells=10)), diff="rifle.dds")
+    smaller = with_material(mesh_root(mesh_plate(cells=10)), diff="rifle.dds")
     (run / "after" / rel).parent.mkdir(parents=True)
     (run / "after" / rel).write_bytes(pdx_mesh.write(smaller))
     manifest = json.loads((run / "manifest.json").read_text())
@@ -147,8 +135,8 @@ def test_apply_writes_the_model_and_its_twin_and_refuses_broken_ones(repo, capsy
     assert optimise_models.main(["apply", "t", "rifle"]) == 1
     assert "parts cut through each other" in capsys.readouterr().out
     _reviewed(run, [])
-    moved = _with_material(
-        _root(mesh_plate(cells=10, offset=(1, 0, 0))), diff="rifle.dds"
+    moved = with_material(
+        mesh_root(mesh_plate(cells=10, offset=(1, 0, 0))), diff="rifle.dds"
     )
     (run / "after" / rel).write_bytes(pdx_mesh.write(moved))
     assert optimise_models.main(["apply", "t", "rifle"]) == 1
@@ -163,7 +151,7 @@ def test_apply_writes_the_model_and_its_twin_and_refuses_broken_ones(repo, capsy
         )[0]
         assert part.triangles == 201
         assert part.mesh.child("material").props["diff"][1][0].startswith(texture)
-    broken = _with_material(_root(mesh_plate(cells=10)), diff="other.dds")
+    broken = with_material(mesh_root(mesh_plate(cells=10)), diff="other.dds")
     (run / "after" / rel).write_bytes(pdx_mesh.write(broken))
     assert optimise_models.main(["apply", "t", "rifle"]) == 1
     assert "NOT applied" in capsys.readouterr().out
@@ -176,7 +164,7 @@ def test_limit_adds_the_quality_margin():
 
 def test_textures_skip_parts_without_a_found_diffuse(tmp_path, monkeypatch):
     monkeypatch.setattr(optimise_models, "REPO_ROOT", tmp_path)
-    root = _with_material(_root(mesh_plate(cells=2)), diff="gone.dds")
+    root = with_material(mesh_root(mesh_plate(cells=2)), diff="gone.dds")
     assert optimise_models.textures(root, "gfx/a.mesh", {}) == {}
 
 
@@ -245,7 +233,7 @@ def _blender(command, _):
 @pytest.fixture
 def optimised(repo, monkeypatch):
     smaller = pdx_mesh.write(
-        _with_material(_root(mesh_plate(cells=10)), diff="rifle.dds")
+        with_material(mesh_root(mesh_plate(cells=10)), diff="rifle.dds")
     )
     monkeypatch.setattr(optimise_models.optimize_mesh, "MeshoptBackend", lambda: None)
     monkeypatch.setattr(

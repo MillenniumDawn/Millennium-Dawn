@@ -7,17 +7,7 @@ pytest.importorskip("scipy")
 
 import mesh_pack
 import pdx_mesh
-from shared.suite import MESH_QUAD, mesh_bytes, mesh_plate
-
-
-def _root(*parts, joints=0):
-    return pdx_mesh.parse(mesh_bytes(*parts, joints=joints))
-
-
-def _rigid_part():
-    plate = mesh_plate(cells=2, spike=False)
-    count = len(plate["p"])
-    return {**plate, "ix": [[1, -1, -1, -1]] * count, "w": [[1, 0, 0, 0]] * count}
+from shared.suite import MESH_QUAD, mesh_plate, mesh_root, rigid_part
 
 
 def test_axis_conversion_round_trips_and_keeps_handedness():
@@ -67,7 +57,7 @@ def test_skin_slots_keep_the_four_strongest_bones_normalised():
 
 
 def test_replace_part_writes_geometry_and_rebuilds_bounds():
-    root = _root(mesh_plate(cells=4, spike=False))
+    root = mesh_root(mesh_plate(cells=4, spike=False))
     ((_, part),) = mesh_pack.rendered_parts(root)
     aabb = pdx_mesh.Node("aabb", 4)
     aabb.props["min"] = ("f", np.zeros(3, "<f4"))
@@ -91,7 +81,7 @@ def test_replace_part_writes_geometry_and_rebuilds_bounds():
     ],
 )
 def test_replace_part_refuses_data_the_original_does_not_match(uvs, skin, message):
-    ((_, part),) = mesh_pack.rendered_parts(_root(MESH_QUAD))
+    ((_, part),) = mesh_pack.rendered_parts(mesh_root(MESH_QUAD))
     with pytest.raises(ValueError, match=message):
         mesh_pack.replace_part(
             part, MESH_QUAD["p"], MESH_QUAD["n"], MESH_QUAD["tri"], uvs, skin
@@ -113,8 +103,8 @@ def test_skin_slots_pad_fewer_than_four_bones():
 
 
 def test_replace_part_writes_skin_and_bounding_sphere():
-    plate = {k: v for k, v in _rigid_part().items() if k != "ta"}
-    ((_, part),) = mesh_pack.rendered_parts(_root(plate, joints=2))
+    plate = {k: v for k, v in rigid_part().items() if k != "ta"}
+    ((_, part),) = mesh_pack.rendered_parts(mesh_root(plate, joints=2))
     part.mesh.props["boundingsphere"] = ("f", np.zeros(4, "<f4"))
     quad = np.array(MESH_QUAD["p"], float)
     skin = ([[1, -1, -1, -1]] * 4, [[1, 0, 0, 0]] * 4)

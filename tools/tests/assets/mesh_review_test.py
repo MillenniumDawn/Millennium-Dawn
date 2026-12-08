@@ -7,19 +7,7 @@ pytest.importorskip("scipy")
 
 import mesh_review
 import pdx_mesh
-from shared.suite import MESH_QUAD, mesh_bytes, mesh_plate
-
-
-def _root(*parts, joints=0):
-    return pdx_mesh.parse(mesh_bytes(*parts, joints=joints))
-
-
-def _with_material(root, **textures):
-    for part in pdx_mesh.mesh_parts(root):
-        material = part.mesh.child("material")
-        for slot, name in textures.items():
-            material.props[slot] = ("s", [name.encode() + b"\0"])
-    return root
+from shared.suite import MESH_QUAD, mesh_plate, mesh_root, rigid_part, with_material
 
 
 def _add_locator(root, name, position):
@@ -35,7 +23,7 @@ def _add_locator(root, name, position):
 
 
 def _geometry(*parts):
-    positions, triangles, _ = mesh_review.geometry(_root(*parts))
+    positions, triangles, _ = mesh_review.geometry(mesh_root(*parts))
     return positions, triangles
 
 
@@ -70,7 +58,7 @@ def test_topology_finds_flipped_duplicate_degenerate_and_loose_geometry():
 
 def test_uv_report_counts_out_of_bounds_and_stretch():
     plate = mesh_plate(cells=3, spike=False)
-    positions, triangles, uv = mesh_review.geometry(_root(plate))
+    positions, triangles, uv = mesh_review.geometry(mesh_root(plate))
     clean = mesh_review.uv_report(positions, triangles, uv)
     assert clean == {"uv_out_of_bounds": 0.0, "uv_stretch": 0.0}
     stretched = uv.copy()
@@ -97,12 +85,6 @@ def test_image_metrics():
     assert mesh_review.ssim(image, 255 - image, alpha) < 0
 
 
-def _rigid_part():
-    plate = mesh_plate(cells=2, spike=False)
-    count = len(plate["p"])
-    return {**plate, "ix": [[1, -1, -1, -1]] * count, "w": [[1, 0, 0, 0]] * count}
-
-
 @pytest.mark.parametrize(
     "change",
     [
@@ -121,7 +103,7 @@ def _rigid_part():
 )
 def test_integrity_flags_what_the_game_relies_on(change):
     def build():
-        root = _with_material(_root(_rigid_part(), joints=3), diff="a.dds")
+        root = with_material(mesh_root(rigid_part(), joints=3), diff="a.dds")
         return _add_locator(root, "muzzle", [0, 0, 1])
 
     before, after = build(), build()
@@ -134,7 +116,7 @@ def test_integrity_flags_what_the_game_relies_on(change):
     elif change == "joint":
         after.child("object").children[0].child("skeleton").children.pop()
     elif change == "material":
-        _with_material(after, diff="b.dds")
+        with_material(after, diff="b.dds")
     elif change == "bone":
         skin.props["ix"] = ("i", np.full_like(skin.props["ix"][1], 7))
     elif change == "weights":
@@ -227,7 +209,7 @@ def test_gate_fails_shape_spots_and_says_where():
 
 
 def _collision_only():
-    return _root(mesh_plate(cells=2, shader="Collision"))
+    return mesh_root(mesh_plate(cells=2, shader="Collision"))
 
 
 # case: (call, expected)
