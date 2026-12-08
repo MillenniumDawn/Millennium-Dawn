@@ -354,7 +354,9 @@ def _point_triangle_distance(points, a, b, c):
     return out
 
 
-def _surface_samples(positions, triangles, count, rng):
+def area_samples(positions, triangles, count, rng):
+    """`count` points spread over the triangles by area; the used vertices when
+    every triangle is flat."""
     a, b, c = (positions[triangles[:, k]] for k in range(3))
     area = np.linalg.norm(np.cross(b - a, c - a), axis=1)
     if area.sum() <= 0:
@@ -363,10 +365,15 @@ def _surface_samples(positions, triangles, count, rng):
     u, v = rng.random(count), rng.random(count)
     flip = u + v > 1
     u[flip], v[flip] = 1 - u[flip], 1 - v[flip]
-    points = (
-        a[pick] + u[:, None] * (b[pick] - a[pick]) + v[:, None] * (c[pick] - a[pick])
-    )
-    return np.vstack([points, positions[np.unique(triangles)]])
+    return a[pick] + u[:, None] * (b[pick] - a[pick]) + v[:, None] * (c[pick] - a[pick])
+
+
+def _surface_samples(positions, triangles, count, rng):
+    corners = positions[np.unique(triangles)]
+    a, b, c = (positions[triangles[:, k]] for k in range(3))
+    if not np.cross(b - a, c - a).any():
+        return corners
+    return np.vstack([area_samples(positions, triangles, count, rng), corners])
 
 
 def far_from_surface(points, positions, triangles, tolerance, rng):
