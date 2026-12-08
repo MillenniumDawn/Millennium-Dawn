@@ -395,6 +395,10 @@ UKR_crimean_bop_update_monthly = {
 		if = { limit = { check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 35 compare = greater_than_or_equals } check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 25 compare = greater_than_or_equals } check_variable = { var = UKR_crimean_bop_russian_influence value = 25 compare = greater_than_or_equals } NOT = { has_active_mission = UKR_crimean_bop_joint_resistance_mission } }
 			random = { chance = 5 activate_mission = UKR_crimean_bop_joint_resistance_mission }
 		}
+		if = {
+			limit = { country_exists = SOV 1112 = { is_owned_by = SOV } }
+			UKR_crimean_bop_check_russian_fleet = yes
+		}
 		UKR_crimean_bop_check_settlement_outcome = yes
 	}
 }
@@ -1465,4 +1469,57 @@ UKR_crimean_bop_send_program_news = {
 UKR_crimean_bop_send_final_news = {
 	SOV = { if = { limit = { exists = yes } country_event = { id = ukraine_crimea_balance.30 days = 1 } } }
 	TUR = { if = { limit = { exists = yes } country_event = { id = ukraine_crimea_balance.30 days = 1 } } }
+}
+
+# Project 58250 names two corvettes after Crimean Tatar leaders.
+UKR_crimean_bop_apply_naval_tatar_influence = {
+	if = {
+		limit = {
+			tag = UKR
+			has_country_flag = UKR_crimean_bop_initialized_flag
+			NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+			669 = { is_owned_by = UKR }
+			country_exists = SOV
+		}
+		custom_effect_tooltip = UKR_crimean_bop_naval_tatar_influence_tt
+		hidden_effect = {
+			set_temp_variable = { crimea_requested_influence_change = 0.5 }
+			set_temp_variable = { crimea_influence_history_source = 13 }
+			UKR_crimean_bop_transfer_influence_from_russia_to_crimean_tatars = yes
+		}
+	}
+}
+
+# A larger Black Sea Fleet in Sevastopol adds Russian influence, once per threshold. UKR scope.
+UKR_crimean_bop_check_russian_fleet = {
+	if = {
+		limit = {
+			NOT = { has_country_flag = UKR_crimean_bop_russian_fleet_55_flag }
+			SOV = { ships_in_state_ports = { state = 1112 size > 54 } }
+		}
+		set_country_flag = UKR_crimean_bop_russian_fleet_55_flag
+		set_temp_variable = { crimea_requested_influence_change = 2 }
+		set_temp_variable = { crimea_influence_history_source = 10 }
+		UKR_crimean_bop_transfer_influence_from_ukraine_to_russia = yes
+	}
+	if = {
+		limit = {
+			NOT = { has_country_flag = UKR_crimean_bop_russian_fleet_65_flag }
+			SOV = { ships_in_state_ports = { state = 1112 size > 64 } }
+		}
+		set_country_flag = UKR_crimean_bop_russian_fleet_65_flag
+		set_temp_variable = { crimea_requested_influence_change = 2 }
+		set_temp_variable = { crimea_influence_history_source = 10 }
+		UKR_crimean_bop_transfer_influence_from_ukraine_to_russia = yes
+	}
+	if = {
+		limit = {
+			NOT = { has_country_flag = UKR_crimean_bop_russian_fleet_80_flag }
+			SOV = { ships_in_state_ports = { state = 1112 size > 79 } }
+		}
+		set_country_flag = UKR_crimean_bop_russian_fleet_80_flag
+		set_temp_variable = { crimea_requested_influence_change = 2 }
+		set_temp_variable = { crimea_influence_history_source = 10 }
+		UKR_crimean_bop_transfer_influence_from_ukraine_to_russia = yes
+	}
 }
