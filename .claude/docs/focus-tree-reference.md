@@ -169,7 +169,7 @@ completion_reward = {
 
 - Use `two_random_X` rather than `one_random_X` twice. Prefer a named state when the
   player should see what gets built: a random-state helper can show only its price.
-- Grants of equipment, manpower, and building slots cost money too. A slot is $1. Use an
+- Grants of equipment, manpower, and building slots cost money too. A slot is $0.50. Use an
   expenditure preset for equipment, as no per-unit price exists.
 - An `every_owned_state` reward charges inside the loop, so the tooltip reads per
   state and the price follows the state count.
