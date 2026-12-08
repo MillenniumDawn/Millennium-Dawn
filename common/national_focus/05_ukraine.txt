@@ -8406,6 +8406,7 @@ focus_tree = {
 		}
 
 		prerequisite = { focus = UKR_stay_for_fair_election }
+		mutually_exclusive = { focus = UKR_svoboda_presidency }
 		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_POLITICAL }
 		available = {
 			has_completed_focus = UKR_national_moderate
@@ -9502,6 +9503,8 @@ focus_tree = {
 			NOT = { country_exists = POL }
 		}
 
+		will_lead_to_war_with = POL
+
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus UKR_nationalist_san_war"
 			set_temp_variable = { wargoal_on = POL }
@@ -9632,6 +9635,8 @@ focus_tree = {
 		bypass = {
 			NOT = { country_exists = SOV }
 		}
+
+		will_lead_to_war_with = SOV
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus UKR_nationalist_don_war"
@@ -9802,6 +9807,1504 @@ focus_tree = {
 				limit = { country_exists = ROM }
 				ROM = { add_opinion_modifier = { target = UKR modifier = UKR_territorial_revisionism } }
 			}
+		}
+
+		ai_will_do = {
+			base = 100
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = UKR_svoboda_presidency
+		icon = ukr_svoboda
+
+		x = 2
+		y = 1
+		relative_position_id = UKR_stay_for_fair_election
+
+		cost = 2.9
+
+		allow_branch = { has_completed_focus = UKR_national_moderate }
+
+		prerequisite = { focus = UKR_stay_for_fair_election }
+		mutually_exclusive = { focus = UKR_democratic_opposition_presidency }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_NAZIKI FOCUS_FILTER_POLITICAL }
+
+		available = {
+			has_completed_focus = UKR_national_moderate
+			date > 2004.10.31
+			has_civil_war = no
+			OR = {
+				NOT = { has_country_flag = UKR_orange_2004_started }
+				has_country_flag = UKR_orange_2004_resolved
+			}
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_svoboda_presidency"
+			update_party_name = yes
+			if = {
+				limit = { NOT = { check_variable = { ruling_party = 20 } } }
+				set_temp_variable = { rul_party_temp = 20 }
+				set_temp_variable = { disable_elections = 1 }
+				change_ruling_party_effect = yes
+			}
+			set_temp_variable = { party_index = 20 }
+			set_temp_variable = { party_popularity_increase = 0.15 }
+			set_temp_variable = { temp_outlook_increase = 0.15 }
+			change_relative_party_popularity = yes
+			add_war_support = 0.05
+			set_temp_variable = { temp_opinion = -5 }
+			change_international_bankers_opinion = yes
+			complete_national_focus = UKR_ukraine_elections
+			hidden_effect = {
+				set_country_flag = UKR_orange_2004_started
+				set_country_flag = UKR_orange_2004_resolved
+			}
+		}
+
+		ai_will_do = { base = 0 }
+	}
+
+	focus = {
+		id = UKR_kuchma_ban_opposition
+		icon = SER_purge_opp
+
+		x = -5
+		y = 1
+		relative_position_id = UKR_kuchma_declare_winner
+
+		cost = 5
+
+		prerequisite = { focus = UKR_kuchma_declare_winner }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_POLITICAL }
+
+		available = {
+			neutrality_neutral_conservatism_are_in_power = yes
+			date > 2005.1.1
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_kuchma_ban_opposition"
+			set_temp_variable = { party_index = 3 }
+			ban_party_scripted_call = yes
+			set_temp_variable = { party_index = 21 }
+			ban_party_scripted_call = yes
+			add_stability = -0.03
+			set_temp_variable = { tension_change = 10 }
+			UKR_add_political_tension = yes
+			set_temp_variable = { temp_opinion = -5 }
+			change_international_bankers_opinion = yes
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_kuchma_riot_police
+		icon = ukr_berkut
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_kuchma_ban_opposition
+
+		cost = 5
+
+		prerequisite = { focus = UKR_kuchma_ban_opposition }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_MILITARY_LAWS }
+
+		available = { neutrality_neutral_conservatism_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_kuchma_riot_police"
+			add_stability = 0.04
+			add_war_support = -0.03
+			set_temp_variable = { treasury_change = -3 }
+			modify_treasury_effect = yes
+			set_temp_variable = { tension_change = 5 }
+			UKR_add_political_tension = yes
+		}
+
+		ai_will_do = {
+			base = 100
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = UKR_kuchma_open_confrontation
+		icon = ultimatum
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_kuchma_riot_police
+
+		cost = 5
+
+		prerequisite = { focus = UKR_kuchma_riot_police }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_POLITICAL }
+
+		available = { neutrality_neutral_conservatism_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_kuchma_open_confrontation"
+			add_ideas = UKR_kuchma_confrontation_idea
+			add_political_power = 100
+			set_temp_variable = { tension_change = 15 }
+			UKR_add_political_tension = yes
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_kuchma_favoured_clans
+		icon = oligarchs
+
+		x = -3
+		y = 1
+		relative_position_id = UKR_kuchma_declare_winner
+
+		cost = 5
+
+		prerequisite = { focus = UKR_kuchma_declare_winner }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_POLITICAL }
+
+		available = {
+			neutrality_neutral_conservatism_are_in_power = yes
+			date > 2005.1.1
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_kuchma_favoured_clans"
+			add_political_power = 75
+			set_temp_variable = { temp_opinion = 10 }
+			change_oligarchs_opinion = yes
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_kuchma_hand_over_plants
+		icon = factory_complex
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_kuchma_favoured_clans
+
+		cost = 5
+
+		prerequisite = { focus = UKR_kuchma_favoured_clans }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_INDUSTRY }
+
+		available = { neutrality_neutral_conservatism_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_kuchma_hand_over_plants"
+			set_temp_variable = { treasury_change = 10 }
+			modify_treasury_effect = yes
+			one_random_industrial_complex = yes
+			increase_corruption = yes
+			set_temp_variable = { temp_opinion = 5 }
+			change_oligarchs_opinion = yes
+		}
+
+		ai_will_do = {
+			base = 100
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 can_staff_an_industrial_complex = no }
+		}
+	}
+
+	focus = {
+		id = UKR_kuchma_oligarch_state
+		icon = SOV_oligarchfs
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_kuchma_hand_over_plants
+
+		cost = 5
+
+		prerequisite = { focus = UKR_kuchma_hand_over_plants }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_POLITICAL }
+
+		available = { neutrality_neutral_conservatism_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_kuchma_oligarch_state"
+			add_ideas = UKR_kuchma_oligarch_state_idea
+			set_temp_variable = { temp_opinion = 10 }
+			change_oligarchs_opinion = yes
+			set_temp_variable = { temp_opinion = -5 }
+			change_international_bankers_opinion = yes
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_kuchma_rocket_order
+		icon = rocketry
+
+		x = 4
+		y = 1
+		relative_position_id = UKR_kuchma_declare_winner
+
+		cost = 5
+
+		prerequisite = { focus = UKR_kuchma_declare_winner }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_EQUIPMENT }
+
+		available = {
+			neutrality_neutral_conservatism_are_in_power = yes
+			date > 2005.1.1
+			has_full_control_of_state = 1087
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_kuchma_rocket_order"
+			set_temp_variable = { treasury_change = -8 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { has_dlc = "Gotterdammerung" }
+				add_tech_bonus = {
+					name = UKR_kuchma_rocket_order
+					bonus = 0.50
+					uses = 1
+					category = CAT_ballistic_missiles
+				}
+			}
+			add_tech_bonus = {
+				name = UKR_kuchma_rocket_order
+				bonus = 0.50
+				uses = 1
+				category = CAT_orbital_launch_vehicles
+			}
+		}
+
+		ai_will_do = {
+			base = 100
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = UKR_kuchma_tactical_missile
+		icon = guided_missile
+
+		x = -1
+		y = 1
+		relative_position_id = UKR_kuchma_rocket_order
+
+		cost = 5
+
+		prerequisite = { focus = UKR_kuchma_rocket_order }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_EQUIPMENT }
+
+		available = { neutrality_neutral_conservatism_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_kuchma_tactical_missile"
+			set_temp_variable = { treasury_change = -6 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { has_dlc = "Gotterdammerung" }
+				add_tech_bonus = {
+					name = UKR_kuchma_tactical_missile
+					bonus = 1.00
+					uses = 1
+					category = CAT_ballistic_missiles
+				}
+			}
+			add_tech_bonus = {
+				name = UKR_kuchma_tactical_missile
+				bonus = 0.50
+				uses = 1
+				category = CAT_cruise_missiles
+			}
+		}
+
+		ai_will_do = {
+			base = 100
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = UKR_kuchma_cruise_missile
+		icon = guided_missile2
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_kuchma_tactical_missile
+
+		cost = 5
+
+		prerequisite = { focus = UKR_kuchma_tactical_missile }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_EQUIPMENT }
+
+		available = { neutrality_neutral_conservatism_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_kuchma_cruise_missile"
+			set_temp_variable = { treasury_change = -6 }
+			modify_treasury_effect = yes
+			add_tech_bonus = {
+				name = UKR_kuchma_cruise_missile
+				bonus = 1.00
+				uses = 2
+				category = CAT_cruise_missiles
+			}
+		}
+
+		ai_will_do = {
+			base = 100
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = UKR_kuchma_sea_launch
+		icon = generic_space
+
+		x = 1
+		y = 1
+		relative_position_id = UKR_kuchma_rocket_order
+
+		cost = 5
+
+		prerequisite = { focus = UKR_kuchma_rocket_order }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_EQUIPMENT }
+
+		available = { neutrality_neutral_conservatism_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_kuchma_sea_launch"
+			set_temp_variable = { treasury_change = 6 }
+			modify_treasury_effect = yes
+			add_tech_bonus = {
+				name = UKR_kuchma_sea_launch
+				bonus = 0.75
+				uses = 2
+				category = CAT_orbital_launch_vehicles
+			}
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_kuchma_cyclone_four
+		icon = international_space_station
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_kuchma_sea_launch
+
+		cost = 5
+
+		prerequisite = { focus = UKR_kuchma_sea_launch }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_EQUIPMENT }
+
+		available = { neutrality_neutral_conservatism_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_kuchma_cyclone_four"
+			set_temp_variable = { treasury_change = -7 }
+			modify_treasury_effect = yes
+			add_tech_bonus = {
+				name = UKR_kuchma_cyclone_four
+				bonus = 0.75
+				uses = 2
+				category = CAT_orbital_launch_vehicles
+			}
+			add_tech_bonus = {
+				name = UKR_kuchma_cyclone_four
+				bonus = 0.50
+				uses = 1
+				category = CAT_satellites
+			}
+		}
+
+		ai_will_do = {
+			base = 100
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = UKR_kuchma_space_power
+		icon = weaponized_satellites
+
+		x = 0
+		y = 3
+		relative_position_id = UKR_kuchma_rocket_order
+
+		cost = 5
+
+		prerequisite = { focus = UKR_kuchma_cruise_missile }
+		prerequisite = { focus = UKR_kuchma_cyclone_four }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_EQUIPMENT }
+
+		available = { neutrality_neutral_conservatism_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_kuchma_space_power"
+			add_war_support = 0.05
+			if = {
+				limit = { has_dlc = "Gotterdammerung" }
+				add_tech_bonus = {
+					name = UKR_kuchma_space_power
+					bonus = 1.00
+					uses = 1
+					category = CAT_intercontinental_ballistic_missiles
+				}
+			}
+			add_tech_bonus = {
+				name = UKR_kuchma_space_power
+				bonus = 0.75
+				uses = 2
+				category = CAT_satellites
+			}
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_symonenko_komsomol
+		icon = SOV_youth_guard
+
+		x = -5
+		y = 1
+		relative_position_id = UKR_symonenko_left_government
+
+		cost = 5
+
+		prerequisite = { focus = UKR_symonenko_left_government }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KOMMI FOCUS_FILTER_PROPAGANDA }
+
+		available = { emerging_communist_state_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_symonenko_komsomol"
+			add_manpower = 5000
+			add_popularity = { ideology = communism popularity = 0.03 }
+			set_temp_variable = { temp_opinion = 5 }
+			change_communist_cadres_opinion = yes
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_symonenko_komsomol_builds
+		icon = goal_generic_soviet_construction
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_symonenko_komsomol
+
+		cost = 5
+
+		prerequisite = { focus = UKR_symonenko_komsomol }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KOMMI FOCUS_FILTER_INDUSTRY }
+
+		available = { emerging_communist_state_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_symonenko_komsomol_builds"
+			set_temp_variable = { treasury_change = -3 }
+			modify_treasury_effect = yes
+			one_random_industrial_complex = yes
+			one_random_industrial_complex = yes
+		}
+
+		ai_will_do = {
+			base = 100
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 can_staff_an_industrial_complex = no }
+		}
+	}
+
+	focus = {
+		id = UKR_symonenko_labour_councils
+		icon = red_industry
+
+		x = -3
+		y = 1
+		relative_position_id = UKR_symonenko_social_guarantees
+
+		cost = 5
+
+		prerequisite = { focus = UKR_symonenko_social_guarantees }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KOMMI FOCUS_FILTER_INDUSTRY }
+
+		available = { emerging_communist_state_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_symonenko_labour_councils"
+			add_ideas = UKR_symonenko_workers_control_idea
+			set_temp_variable = { temp_opinion = -10 }
+			change_oligarchs_opinion = yes
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_symonenko_local_councils
+		icon = region_party_council
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_symonenko_labour_councils
+
+		cost = 5
+
+		prerequisite = { focus = UKR_symonenko_labour_councils }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KOMMI FOCUS_FILTER_POLITICAL }
+
+		available = { emerging_communist_state_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_symonenko_local_councils"
+			add_stability = 0.03
+			add_popularity = { ideology = communism popularity = 0.03 }
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_symonenko_congress_of_councils
+		icon = Focus_Congress_of_Soviets
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_symonenko_local_councils
+
+		cost = 5
+
+		prerequisite = { focus = UKR_symonenko_local_councils }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KOMMI FOCUS_FILTER_POLITICAL }
+
+		available = {
+			emerging_communist_state_are_in_power = yes
+			date > 2006.1.1
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_symonenko_congress_of_councils"
+			add_political_power = 150
+			add_popularity = { ideology = communism popularity = 0.03 }
+			set_temp_variable = { tension_change = 5 }
+			UKR_add_political_tension = yes
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_symonenko_cprf_agreement
+		icon = UKR_communist_party_ukraine
+
+		x = 3
+		y = 1
+		relative_position_id = UKR_symonenko_left_government
+
+		cost = 5
+
+		prerequisite = { focus = UKR_symonenko_left_government }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KOMMI FOCUS_FILTER_DIPLOMACY }
+
+		available = {
+			emerging_communist_state_are_in_power = yes
+			country_exists = SOV
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_symonenko_cprf_agreement"
+			add_political_power = 25
+			set_temp_variable = { percent_change = 5 }
+			set_temp_variable = { tag_index = UKR }
+			set_temp_variable = { influence_target = SOV }
+			change_influence_percentage = yes
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_symonenko_common_front
+		icon = volunteer_alliance
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_symonenko_cprf_agreement
+
+		cost = 5
+
+		prerequisite = { focus = UKR_symonenko_cprf_agreement }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KOMMI FOCUS_FILTER_INFLUENCE }
+
+		available = {
+			emerging_communist_state_are_in_power = yes
+			country_exists = SOV
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_symonenko_common_front"
+			add_popularity = { ideology = communism popularity = 0.02 }
+			set_temp_variable = { temp_opinion = 5 }
+			change_communist_cadres_opinion = yes
+			set_temp_variable = { percent_change = 5 }
+			set_temp_variable = { tag_index = UKR }
+			set_temp_variable = { influence_target = SOV }
+			change_influence_percentage = yes
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_symonenko_fund_cprf
+		icon = SOV_empower_communist_party
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_symonenko_common_front
+
+		cost = 5
+
+		prerequisite = { focus = UKR_symonenko_common_front }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KOMMI FOCUS_FILTER_EXPENDITURE }
+
+		available = {
+			emerging_communist_state_are_in_power = yes
+			country_exists = SOV
+			SOV = { emerging_communist_state_are_in_power = no }
+		}
+
+		bypass = {
+			country_exists = SOV
+			SOV = { emerging_communist_state_are_in_power = yes }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_symonenko_fund_cprf"
+			set_temp_variable = { treasury_change = -4 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { country_exists = SOV }
+				SOV = { add_popularity = { ideology = communism popularity = 0.05 } }
+			}
+			set_temp_variable = { percent_change = 5 }
+			set_temp_variable = { tag_index = UKR }
+			set_temp_variable = { influence_target = SOV }
+			change_influence_percentage = yes
+		}
+
+		ai_will_do = {
+			base = 100
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = UKR_symonenko_agitate_russia
+		icon = Socialist_Radio
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_symonenko_fund_cprf
+
+		cost = 5
+
+		prerequisite = { focus = UKR_symonenko_fund_cprf }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KOMMI FOCUS_FILTER_PROPAGANDA }
+
+		available = {
+			emerging_communist_state_are_in_power = yes
+			country_exists = SOV
+			SOV = { emerging_communist_state_are_in_power = no }
+		}
+
+		bypass = {
+			country_exists = SOV
+			SOV = { emerging_communist_state_are_in_power = yes }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_symonenko_agitate_russia"
+			if = {
+				limit = { country_exists = SOV }
+				SOV = { add_popularity = { ideology = communism popularity = 0.05 } add_stability = -0.03 }
+			}
+			if = {
+				limit = { country_exists = SOV }
+				SOV = { add_opinion_modifier = { target = UKR modifier = recent_actions_negative } }
+			}
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_symonenko_train_volunteers
+		icon = Generic_Socialist_Volunteers
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_symonenko_agitate_russia
+
+		cost = 5
+
+		prerequisite = { focus = UKR_symonenko_agitate_russia }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KOMMI FOCUS_FILTER_MILITARY_LAWS }
+
+		available = {
+			emerging_communist_state_are_in_power = yes
+			country_exists = SOV
+			SOV = { emerging_communist_state_are_in_power = no }
+		}
+
+		bypass = {
+			country_exists = SOV
+			SOV = { emerging_communist_state_are_in_power = yes }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_symonenko_train_volunteers"
+			add_manpower = -2000
+			army_experience = 15
+			set_temp_variable = { treasury_change = -2 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 100
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = UKR_symonenko_interbrigades
+		icon = sov_volunteer_corps
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_symonenko_train_volunteers
+
+		cost = 5
+
+		prerequisite = { focus = UKR_symonenko_train_volunteers }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KOMMI FOCUS_FILTER_MILITARY_LAWS }
+
+		available = {
+			emerging_communist_state_are_in_power = yes
+			country_exists = SOV
+			SOV = { emerging_communist_state_are_in_power = no }
+		}
+
+		bypass = {
+			country_exists = SOV
+			SOV = { emerging_communist_state_are_in_power = yes }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_symonenko_interbrigades"
+			add_war_support = 0.05
+			army_experience = 10
+			add_command_power = 25
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_symonenko_red_revolt
+		icon = ukr_russia_revoult
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_symonenko_interbrigades
+
+		cost = 5
+
+		prerequisite = { focus = UKR_symonenko_interbrigades }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KOMMI FOCUS_FILTER_INFLUENCE }
+
+		available = {
+			emerging_communist_state_are_in_power = yes
+			date > 2008.1.1
+			country_exists = SOV
+			SOV = {
+				emerging_communist_state_are_in_power = no
+				owns_state = 667
+				has_civil_war = no
+			}
+			NOT = { has_war_with = SOV }
+			NOT = { is_subject_of = SOV }
+		}
+
+		bypass = {
+			country_exists = SOV
+			SOV = { emerging_communist_state_are_in_power = yes }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_symonenko_red_revolt"
+			add_manpower = -12000
+			custom_effect_tooltip = UKR_revoult_in_russia_tt
+			custom_effect_tooltip = UKR_symonenko_volunteers_tt
+			hidden_effect = {
+				SOV = {
+					country_event = { id = ukraine_kommi.16 days = 1 }
+					start_civil_war = {
+						ideology = communism
+						size = 0.3
+						capital = 667
+						states = { 662 1130 1118 665 666 667 670 }
+						set_cosmetic_tag = SOV_AUTH_S_communism
+						set_variable = { dynamic_flag_variant = 8 }
+						UKR_setup_revolt_government = yes
+						load_focus_tree = russia_focus
+						division_template = {
+							name = "Ukrainian International Brigade"
+							regiments = {
+								Militia_Bat = { x = 0 y = 0 }
+								Militia_Bat = { x = 0 y = 1 }
+								Militia_Bat = { x = 0 y = 2 }
+								Militia_Bat = { x = 1 y = 0 }
+								Militia_Bat = { x = 1 y = 1 }
+								Militia_Bat = { x = 1 y = 2 }
+							}
+						}
+						capital_scope = {
+							create_unit = {
+								division = "name = \"Ukrainian International Brigade\" division_template = \"Ukrainian International Brigade\" start_experience_factor = 0.3"
+								owner = PREV
+								count = 4
+							}
+						}
+					}
+				}
+			}
+		}
+
+		ai_will_do = { base = 0 }
+	}
+
+	focus = {
+		id = UKR_svoboda_government
+		icon = ukr_svoboda
+
+		x = 8
+		y = 1
+		relative_position_id = UKR_svoboda_presidency
+
+		cost = 5
+
+		prerequisite = { focus = UKR_svoboda_presidency }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_NAZIKI FOCUS_FILTER_POLITICAL }
+
+		available = { nationalist_right_wing_populists_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_svoboda_government"
+			add_political_power = 75
+			add_stability = 0.02
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_svoboda_cleanse_apparatus
+		icon = Generic_Political_Purge
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_svoboda_government
+
+		cost = 5
+
+		prerequisite = { focus = UKR_svoboda_government }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_NAZIKI FOCUS_FILTER_POLITICAL }
+
+		available = { nationalist_right_wing_populists_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_svoboda_cleanse_apparatus"
+			decrease_corruption = yes
+			add_stability = -0.02
+			set_temp_variable = { temp_opinion = -5 }
+			change_oligarchs_opinion = yes
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_svoboda_national_capital
+		icon = construct_factory
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_svoboda_cleanse_apparatus
+
+		cost = 5
+
+		prerequisite = { focus = UKR_svoboda_cleanse_apparatus }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_NAZIKI FOCUS_FILTER_INDUSTRY }
+
+		available = { nationalist_right_wing_populists_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_svoboda_national_capital"
+			set_temp_variable = { treasury_change = -5 }
+			modify_treasury_effect = yes
+			one_random_industrial_complex = yes
+			set_temp_variable = { temp_opinion = -5 }
+			change_international_bankers_opinion = yes
+		}
+
+		ai_will_do = {
+			base = 100
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 can_staff_an_industrial_complex = no }
+		}
+	}
+
+	focus = {
+		id = UKR_svoboda_energy_independence
+		icon = energy_ukraine
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_svoboda_national_capital
+
+		cost = 5
+
+		prerequisite = { focus = UKR_svoboda_national_capital }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_NAZIKI FOCUS_FILTER_INDUSTRY }
+
+		available = { nationalist_right_wing_populists_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_svoboda_energy_independence"
+			set_temp_variable = { treasury_change = -8 }
+			modify_treasury_effect = yes
+			add_stability = 0.03
+			set_temp_variable = { percent_change = -5 }
+			set_temp_variable = { tag_index = SOV }
+			set_temp_variable = { influence_target = UKR }
+			change_influence_percentage = yes
+		}
+
+		ai_will_do = {
+			base = 100
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = UKR_svoboda_language_law
+		icon = one_language_state
+
+		x = -2
+		y = 1
+		relative_position_id = UKR_svoboda_government
+
+		cost = 5
+
+		prerequisite = { focus = UKR_svoboda_government }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_NAZIKI FOCUS_FILTER_POLITICAL }
+
+		available = { nationalist_right_wing_populists_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_svoboda_language_law"
+			add_popularity = { ideology = nationalist popularity = 0.03 }
+			add_stability = -0.02
+			set_temp_variable = { tension_change = 5 }
+			UKR_add_political_tension = yes
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_svoboda_ukrainian_schools
+		icon = creaepatoicschools
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_svoboda_language_law
+
+		cost = 5
+
+		prerequisite = { focus = UKR_svoboda_language_law }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_NAZIKI FOCUS_FILTER_POLITICAL }
+
+		available = { nationalist_right_wing_populists_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_svoboda_ukrainian_schools"
+			add_timed_idea = { idea = UKR_svoboda_eastern_protests_idea days = 540 }
+			add_popularity = { ideology = nationalist popularity = 0.02 }
+			set_temp_variable = { tension_change = 10 }
+			UKR_add_political_tension = yes
+			if = {
+				limit = { country_exists = SOV }
+				SOV = { add_opinion_modifier = { target = UKR modifier = recent_actions_negative } }
+			}
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_svoboda_ukrainian_airwaves
+		icon = ukr_air_radio
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_svoboda_ukrainian_schools
+
+		cost = 5
+
+		prerequisite = { focus = UKR_svoboda_ukrainian_schools }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_NAZIKI FOCUS_FILTER_PROPAGANDA }
+
+		available = { nationalist_right_wing_populists_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_svoboda_ukrainian_airwaves"
+			add_popularity = { ideology = nationalist popularity = 0.02 }
+			set_temp_variable = { percent_change = -5 }
+			set_temp_variable = { tag_index = SOV }
+			set_temp_variable = { influence_target = UKR }
+			change_influence_percentage = yes
+			set_temp_variable = { tension_change = 5 }
+			UKR_add_political_tension = yes
+			if = {
+				limit = { country_exists = SOV }
+				SOV = { add_opinion_modifier = { target = UKR modifier = recent_actions_negative } }
+			}
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_svoboda_officials_exam
+		icon = UKR_Ukrainization
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_svoboda_ukrainian_airwaves
+
+		cost = 5
+
+		prerequisite = { focus = UKR_svoboda_ukrainian_airwaves }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_NAZIKI FOCUS_FILTER_POLITICAL }
+
+		available = { nationalist_right_wing_populists_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_svoboda_officials_exam"
+			add_political_power = 50
+			add_stability = -0.03
+			set_temp_variable = { tension_change = 10 }
+			UKR_add_political_tension = yes
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_svoboda_hold_the_east
+		icon = ukr_patriotism
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_svoboda_officials_exam
+
+		cost = 5
+
+		prerequisite = { focus = UKR_svoboda_officials_exam }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_NAZIKI FOCUS_FILTER_MILITARY_LAWS }
+
+		available = { nationalist_right_wing_populists_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_svoboda_hold_the_east"
+			remove_ideas = UKR_svoboda_eastern_protests_idea
+			add_ideas = UKR_svoboda_ukrainisation_idea
+			set_temp_variable = { treasury_change = -4 }
+			modify_treasury_effect = yes
+			set_temp_variable = { tension_change = -5 }
+			UKR_add_political_tension = yes
+		}
+
+		ai_will_do = {
+			base = 100
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = UKR_svoboda_fleet_demand
+		icon = revive_the_black_sea_fleet
+
+		x = 2
+		y = 1
+		relative_position_id = UKR_svoboda_government
+
+		cost = 5
+
+		prerequisite = { focus = UKR_svoboda_government }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_NAZIKI FOCUS_FILTER_DIPLOMACY }
+
+		available = {
+			nationalist_right_wing_populists_are_in_power = yes
+			country_exists = SOV
+			SOV = { owns_state = 1112 }
+		}
+
+		bypass = { NOT = { SOV = { owns_state = 1112 } } }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_svoboda_fleet_demand"
+			add_war_support = 0.03
+			if = {
+				limit = { country_exists = SOV }
+				SOV = { add_opinion_modifier = { target = UKR modifier = recent_actions_negative } }
+			}
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_svoboda_base_pressure
+		icon = negotiations_about_gas_price
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_svoboda_fleet_demand
+
+		cost = 5
+
+		prerequisite = { focus = UKR_svoboda_fleet_demand }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_NAZIKI FOCUS_FILTER_DIPLOMACY }
+
+		available = {
+			nationalist_right_wing_populists_are_in_power = yes
+			country_exists = SOV
+			SOV = { owns_state = 1112 }
+		}
+
+		bypass = { NOT = { SOV = { owns_state = 1112 } } }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_svoboda_base_pressure"
+			set_temp_variable = { treasury_change = 4 }
+			modify_treasury_effect = yes
+			set_temp_variable = { percent_change = -5 }
+			set_temp_variable = { tag_index = SOV }
+			set_temp_variable = { influence_target = UKR }
+			change_influence_percentage = yes
+			if = {
+				limit = { country_exists = SOV }
+				SOV = { add_opinion_modifier = { target = UKR modifier = recent_actions_negative } }
+			}
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_svoboda_base_blockade
+		icon = blockadeeconomy
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_svoboda_base_pressure
+
+		cost = 5
+
+		prerequisite = { focus = UKR_svoboda_base_pressure }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_NAZIKI FOCUS_FILTER_MILITARY_LAWS }
+
+		available = {
+			nationalist_right_wing_populists_are_in_power = yes
+			country_exists = SOV
+			SOV = { owns_state = 1112 }
+			owns_state = 669
+		}
+
+		bypass = { NOT = { SOV = { owns_state = 1112 } } }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_svoboda_base_blockade"
+			add_war_support = 0.05
+			add_command_power = 25
+			set_temp_variable = { tension_change = 10 }
+			UKR_add_political_tension = yes
+			if = {
+				limit = { country_exists = SOV }
+				SOV = { add_opinion_modifier = { target = UKR modifier = recent_actions_negative } }
+			}
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_svoboda_sevastopol_ultimatum
+		icon = ultimatum2
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_svoboda_base_blockade
+
+		cost = 5
+
+		prerequisite = { focus = UKR_svoboda_base_blockade }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_NAZIKI FOCUS_FILTER_DIPLOMACY }
+
+		available = {
+			nationalist_right_wing_populists_are_in_power = yes
+			date > 2006.1.1
+			country_exists = SOV
+			SOV = { owns_state = 1112 }
+			owns_state = 669
+			NOT = { has_war_with = SOV }
+			NOT = { is_subject_of = SOV }
+			NOT = { is_in_faction_with = SOV }
+			NOT = { has_country_flag = UKR_sevastopol_demand_sent }
+			NOT = { has_country_flag = UKR_sevastopol_early_demand_pending_flag }
+		}
+
+		bypass = { NOT = { SOV = { owns_state = 1112 } } }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_svoboda_sevastopol_ultimatum"
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = { transfer_state = 1112 }
+			custom_effect_tooltip = TT_IF_THEY_REJECT
+			effect_tooltip = {
+				SOV = {
+					declare_war_on = {
+						target = UKR
+						type = take_state_focus
+						generator = { 669 }
+					}
+				}
+			}
+			hidden_effect = {
+				set_country_flag = UKR_sevastopol_demand_sent
+				SOV = { country_event = { id = ukraine_sevastopol.1 days = 3 } }
+			}
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_svoboda_sevastopol_ours
+		icon = ukraine_crimea
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_svoboda_sevastopol_ultimatum
+
+		cost = 5
+
+		prerequisite = { focus = UKR_svoboda_sevastopol_ultimatum }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_NAZIKI FOCUS_FILTER_POLITICAL }
+
+		available = {
+			nationalist_right_wing_populists_are_in_power = yes
+			controls_state = 1112
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_svoboda_sevastopol_ours"
+			add_stability = 0.05
+			add_war_support = 0.05
+			add_popularity = { ideology = nationalist popularity = 0.05 }
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_svoboda_army_budget
+		icon = ukrainian_armed_forces_reform
+
+		x = 4
+		y = 1
+		relative_position_id = UKR_svoboda_government
+
+		cost = 5
+
+		prerequisite = { focus = UKR_svoboda_government }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_NAZIKI FOCUS_FILTER_MILITARY_LAWS }
+
+		available = { nationalist_right_wing_populists_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_svoboda_army_budget"
+			set_temp_variable = { treasury_change = -6 }
+			modify_treasury_effect = yes
+			army_experience = 20
+			add_war_support = 0.03
+		}
+
+		ai_will_do = {
+			base = 100
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = UKR_svoboda_national_reserve
+		icon = conscription
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_svoboda_army_budget
+
+		cost = 5
+
+		prerequisite = { focus = UKR_svoboda_army_budget }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_NAZIKI FOCUS_FILTER_MILITARY_LAWS }
+
+		available = { nationalist_right_wing_populists_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_svoboda_national_reserve"
+			set_temp_variable = { treasury_change = -3 }
+			modify_treasury_effect = yes
+			add_ideas = UKR_svoboda_reserve_idea
+		}
+
+		ai_will_do = {
+			base = 100
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = UKR_svoboda_western_arms
+		icon = blr_buy_west_weapons
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_svoboda_national_reserve
+
+		cost = 5
+
+		prerequisite = { focus = UKR_svoboda_national_reserve }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_NAZIKI FOCUS_FILTER_EQUIPMENT }
+
+		available = { nationalist_right_wing_populists_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_svoboda_western_arms"
+			set_temp_variable = { treasury_change = -5 }
+			modify_treasury_effect = yes
+			add_tech_bonus = {
+				name = UKR_svoboda_western_arms
+				bonus = 0.75
+				uses = 2
+				category = CAT_infantry_weapons
+			}
+			set_temp_variable = { percent_change = -3 }
+			set_temp_variable = { tag_index = SOV }
+			set_temp_variable = { influence_target = UKR }
+			change_influence_percentage = yes
+		}
+
+		ai_will_do = {
+			base = 100
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = UKR_svoboda_fortify_crimea
+		icon = ukr_crimea_rebel
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_svoboda_western_arms
+
+		cost = 5
+
+		prerequisite = { focus = UKR_svoboda_western_arms }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_NAZIKI FOCUS_FILTER_MILITARY_LAWS }
+
+		available = {
+			nationalist_right_wing_populists_are_in_power = yes
+			owns_state = 669
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_svoboda_fortify_crimea"
+			set_temp_variable = { treasury_change = -6 }
+			modify_treasury_effect = yes
+			add_ideas = UKR_svoboda_crimea_defence_idea
 		}
 
 		ai_will_do = {
@@ -11799,6 +13302,8 @@ focus_tree = {
 			}
 		}
 
+		bypass = { has_completed_focus = UKR_symonenko_komsomol }
+
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus UKR_comsomol"
 			swap_ideas = {
@@ -11840,6 +13345,10 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus UKR_ukr_pioners"
+			if = {
+				limit = { has_idea = UKR_inner_policy_spu }
+				remove_ideas = UKR_inner_policy_spu
+			}
 			swap_ideas = {
 				remove_idea = UKR_inner_policy_spu1
 				add_idea = UKR_inner_policy_spu2
