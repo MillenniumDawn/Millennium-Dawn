@@ -1,0 +1,78 @@
+---
+name: optimise-model
+description: "Bring 3D unit models under their triangle budget at HOI4 quality (#7289). Runs the scripted cut, renders before/after sheets in Blender, gets a Codex verdict, shows both to the human, offers a Codex remodel in Blender from real-life references, then applies accepted models and runs the automated checks. Usage: /optimise-model weapons/HK416A7.mesh tanks/GER/ FRA_weapon_FamasF1_mesh"
+disable-model-invocation: true
+---
+
+# Optimise model
+
+Arguments: $ARGUMENTS. These are `.mesh` files, folders (repo-relative or relative to
+`gfx/models/units/`) or `pdxmesh` names. With none, ask which models to do.
+
+All steps go through `tools/assets/optimise_models.py` (shown below as `OM`). Work stays in
+`.optimise-model/<run>/` (gitignored) until `apply`. Prompts and the schema live next to this file
+in `references/`.
+
+## 0. Preflight
+
+- `python -c "import numpy, scipy, PIL, meshoptimizer"`. If that fails, tell the user to run
+  `pip install scipy pillow meshoptimizer==0.2.30a0`, then stop.
+- Blender comes from `MD_BLENDER`, `blender` on PATH, or the default 5.1 install path. `render`
+  stops with a clear message when it is missing.
+- `codex --version`. Without Codex, skip review and remodel, and say so.
+
+## 1. Prepare
+
+`python OM prepare <inputs> [--run NAME]`
+
+- Models already within budget are skipped.
+- Identical geometry is optimised once and copied to its twins at `apply`.
+- Batches hold 5 models of one category. That is the balance between Codex overhead per call
+  and image detail per model.
+- Budgets come from `model_standards.py`. Infantry, loose unit meshes and buildings get the 8,000
+  cap proposed in #6545; `--budget N` overrides both.
+
+Report the batches in one short table, then work through them one at a time.
+
+## 2. Each batch N
+
+1. `python OM optimise RUN --batch N`: the guarded simplifier, then the hard cap if the model is
+   still over budget.
+2. `python OM render RUN --batch N`: Blender renders, metrics, `sheets/<id>.png`.
+3. `python OM review RUN --batch N --prompt .claude/skills/optimise-model/references/codex-review.md --schema .claude/skills/optimise-model/references/verdict.schema.json`.
+   Exit 3 means there is no Codex; carry on without a verdict.
+4. `python OM gallery RUN --batch N --open` opens the page in the browser. Also read each sheet
+   PNG yourself. Add a one-line note only where you disagree with Codex.
+5. Show a table: id, triangles before, after and budget, the Codex verdict, remodel advice, and
+   the reason. Then ask per model with AskUserQuestion (at most 4 questions per call):
+   **Accept**, **Remodel** (the user may add notes), or **Reject**. Never decide for the human: the
+   pictures come before any automated check.
+
+## 3. Remodel (on request)
+
+`python OM remodel RUN ID --prompt .claude/skills/optimise-model/references/codex-remodel.md [--notes "<user notes>"]`
+
+- Run it in the background; it takes minutes.
+- Codex (gpt-6.2-sol) researches the real platform, rebuilds the model in headless Blender at
+  budget, and transfers UVs and rigid weights from the original. The export keeps the skeleton,
+  locators and materials.
+- The driver refuses models with a deforming skin, such as infantry, because their animations
+  would break. Say so and offer Accept or Reject on the script result instead.
+- When it finishes, run `render` and `review` with `--ids ID`, open the gallery, and ask again.
+- Stop after two remodel rounds of one model. Leave it to a human artist and say why.
+
+## 4. Apply accepted models
+
+`python OM apply RUN ID...`
+
+- This copies the models (and their identical twins) into `gfx/`.
+- Then it runs the integrity check against the original (parts, materials, joints, locators,
+  skin) and `audit_models`. A model that fails integrity is not written.
+- Then run `python tools/validation/validate_mesh_textures.py --no-color` and report anything new.
+
+## 5. Report
+
+- BLUF: what was applied, rejected or remodelled, with the triangle savings.
+- List anything still over budget.
+- Remind the user to check the applied models in game.
+- Commit, push or touch `Changelog.txt` only when the user asks.

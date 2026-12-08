@@ -92,6 +92,28 @@ python3 tools/validation/validate_mesh_textures.py --no-color
 
 Work on one model at a time and look at each result in game before you commit it. Do not run these tools over the whole model tree.
 
+## Assisted Pipeline
+
+In Claude Code, `/optimise-model <meshes or folders>` runs the steps above in batches of five models. It needs Blender, and the Codex CLI for the review and remodel steps.
+
+1. It cuts each model to its budget in a work folder. `gfx/` stays untouched.
+2. Blender renders each model before and after, from four fixed angles, with and without wireframe.
+3. Codex looks at the renders and the measurements and gives a verdict: pass, degraded, or fail.
+4. You see the renders and the verdict, then accept, reject, or ask for a remodel. Nothing is checked automatically until you decide.
+5. A remodel has Codex rebuild the model in Blender at the budget, from real-life references. UVs and bone weights come from the original, and the skeleton, locators, and materials are kept. Models whose skin deforms, such as infantry, are not remodelled.
+6. Accepted models are copied into `gfx/`. Then the integrity check and the audit run.
+
+The measurements are:
+
+- **Silhouette overlap** per view. Below 0.9 usually means a part is lost or has moved.
+- **Image similarity (SSIM)**.
+- **Surface distance** in both directions.
+- **Bounding box drift**.
+- **Topology checks**, as in Blender's 3D-Print Toolbox: holes, non-manifold or flipped edges, and duplicate, degenerate, or loose geometry.
+- **UV checks**: UVs out of bounds, and texture stretch.
+
+The scripts are `tools/assets/optimise_models.py`, `blender_pdx.py`, `mesh_pack.py`, and `mesh_review.py`.
+
 The numbers these tools use live in `tools/assets/model_standards.py`. Change that file and this page together.
 
 See [Art Standards](/dev-resources/art-standards/) for file placement and naming.

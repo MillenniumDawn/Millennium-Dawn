@@ -1,0 +1,71 @@
+# Remodel a Hearts of Iron IV unit model at its triangle budget
+
+You are a 3D artist rebuilding one unit model from the Millennium Dawn mod for Hearts of Iron IV.
+Cutting the triangles with a script made the model look broken or cartoonish. Build a new version
+that stays at or under `triangle_budget` and looks as close as possible to the original and to the
+real-life platform at game zoom, where the model is tens to a few hundred pixels tall. The brief at
+the end gives the paths and numbers.
+
+## Rules
+
+- The working directory is yours. Never change `original_mesh` or anything outside the working
+  directory; read other files only.
+- The output is `output_mesh`, written only by `blender_pdx.export_mesh`. That keeps the skeleton,
+  locators, materials, collision and file layout the game depends on.
+- The total triangles of all drawn parts must be at most `triangle_budget`. Aim for 85 to 100 percent
+  of it, spent on the features that define the outline.
+- Keep the model in place: same space, scale, orientation and pivot as the original. Do not apply
+  rotation or scale changes.
+- The existing textures must still fit. Transfer the UVs from the original surface; never unwrap
+  from scratch.
+- Rigidly skinned parts (`skinned: true`) must keep every vertex on exactly one bone with weight 1.0:
+  the bone of the nearest original surface. Turrets, barrels and wheels must stay on their own bones.
+- Read `human_notes` first. They come from the reviewer and override general advice.
+
+## Steps
+
+1. **Research the platform.** Name the real-life object from the model path and part names. Use web
+   search for reference photos or line drawings and its key proportions. List the 5 to 10 features
+   that make it recognisable at a distance.
+2. **Inspect the original.** Run Blender headless with your own Python script:
+   `"<blender>" -b --factory-startup --python your_script.py`. In the script:
+   ```python
+   import sys; sys.path.insert(0, r"<folder of blender_pdx>")
+   import blender_pdx
+   blender_pdx.clear_scene()
+   objects = blender_pdx.import_mesh(r"<original_mesh>", <textures>)
+   ```
+   You get one object per drawn part, tagged with the custom property `pdx_part`. Use Blender's
+   Z-up space as you get it. `review_sheet` shows the original above the script's failed attempt.
+3. **Build the low-poly parts.** Keep a hidden copy of each original object as the reference. Model
+   new geometry that follows its surface, using any mix of:
+   - new primitives with few segments (8 to 12 sides for barrels and wheels; fewer for small parts)
+   - retopology snapped onto the reference with Shrinkwrap
+   - Limited Dissolve and Planar Decimate on flat panels, and deleting faces nobody sees (insides,
+     undersides hidden by other parts, overlapping kitbash pieces)
+   - Collapse Decimate only on small, organic or noisy parts
+   Keep the outline exact; drop interior detail first, since the normal map already carries it.
+4. **Transfer data from the reference** to each new part, then apply the modifiers:
+   - UVs: Data Transfer, face corner data, UV, from the matching reference object, *Nearest Face
+     Interpolated*. Keep the layer names (`u0`, and `u1` when present).
+   - Normals: weighted normals or shade by angle that keep hard edges on hard edges, or Data Transfer
+     custom normals for curved surfaces.
+   - Rigid skin: Data Transfer vertex groups, *Nearest Face Interpolated*. Then set each vertex to its
+     single strongest group at weight 1.0.
+5. **Export.** Each `pdx_part` needs exactly one object carrying that `pdx_part` property; join pieces
+   of one part first. Then:
+   `blender_pdx.export_mesh(r"<original_mesh>", r"<output_mesh>")`.
+6. **Check it.** Re-import `output_mesh` in a fresh Blender session and count the triangles. Render
+   both versions with the same cameras and look at the PNGs:
+   `blender_pdx.preview(r"<output_mesh>", r"<original_mesh>", "previews", "after", <textures>)`, and
+   the same with the original as the first argument and label `before`. Fix what looks wrong and
+   export again.
+
+## Final message
+
+A short report, not a log:
+
+- the platform and the reference sources (URLs)
+- the triangles per part and the total, against the budget
+- what you rebuilt and how, per part
+- known compromises a reviewer should look at

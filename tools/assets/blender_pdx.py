@@ -1,0 +1,217 @@
+"""Load Paradox `.mesh` files into Blender, render review views, export edits.
+
+Runs inside Blender. Render a batch of meshes headless:
+
+    blender -b --factory-startup --python tools/assets/blender_pdx.py -- render JOBS.json
+
+JOBS.json is {"size": 384, "jobs": [{"mesh", "textures", "frame", "out", "label"}]}.
+`textures` maps a part index to its diffuse texture; `frame` comes from
+`mesh_pack.frame` on the original, so every version is framed the same.
+
+From a Blender script, `import_mesh(path)` builds one object per drawn part
+(tagged `pdx_part`), and `export_mesh(original, out)` writes those objects back
+into a copy of the original file, keeping its skeleton, locators and materials.
+"""
+
+import json
+import sys
+from pathlib import Path
+
+import bpy
+import numpy as np
+from mathutils import Matrix, Vector
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import mesh_pack  # noqa: E402
+import pdx_mesh  # noqa: E402
+
+
+def _material(name, color, image=None):
+    material = bpy.data.materials.new(name)
+    material.diffuse_color = color
+    if image is not None:
+        if material.node_tree is None:
+            material.use_nodes = True
+        node = material.node_tree.nodes.new("ShaderNodeTexImage")
+        node.image = image
+        material.node_tree.nodes.active = node
+    return material
+
+
+def import_mesh(path, textures=None):
+    """One Blender object per drawn part, in Blender's Z-up space."""
+    textures = textures or {}
+    root = pdx_mesh.parse(Path(path).read_bytes())
+    objects = []
+    for index, part in mesh_pack.rendered_parts(root):
+        positions, attrs, skin = part.arrays()
+        triangles = part.mesh.props["tri"][1].reshape(-1, 3)
+        mesh = bpy.data.meshes.new(part.shape.name)
+        mesh.from_pydata(
+            mesh_pack.to_blender(positions).tolist(), [], triangles.tolist()
+        )
+        corners = triangles.ravel()
+        for name in mesh_pack.UV_SETS:
+            if name in attrs:
+                layer = mesh.uv_layers.new(name=name)
+                uv = attrs[name][corners].astype(np.float64)
+                uv[:, 1] = 1 - uv[:, 1]
+                layer.data.foreach_set("uv", uv.ravel())
+        if "n" in attrs:
+            mesh.shade_smooth()
+            mesh.normals_split_custom_set_from_vertices(
+                mesh_pack.to_blender(attrs["n"]).tolist()
+            )
+        obj = bpy.data.objects.new(part.shape.name, mesh)
+        obj["pdx_part"] = index
+        bpy.context.scene.collection.objects.link(obj)
+        if "ix" in skin and "w" in skin:
+            joints = part.shape.child("skeleton").children
+            groups = [obj.vertex_groups.new(name=j.name) for j in joints]
+            for vertex, (ix, w) in enumerate(zip(skin["ix"], skin["w"])):
+                for joint, weight in zip(ix, w):
+                    if weight > 0 and 0 <= joint < len(groups):
+                        groups[joint].add([vertex], float(weight), "REPLACE")
+        image = None
+        if str(index) in textures:
+            image = bpy.data.images.load(textures[str(index)], check_existing=True)
+            image.alpha_mode = "NONE"
+        mesh.materials.append(_material(part.shape.name, (0.6, 0.6, 0.6, 1), image))
+        objects.append(obj)
+    return objects
+
+
+def export_mesh(original_path, out_path, objects=None):
+    """Write the `pdx_part` objects back into a copy of the original file.
+
+    Every drawn part of the original needs exactly one object. Modifiers and
+    object transforms are applied; UV layers keep their u0..u3 names, and vertex
+    groups named after skeleton joints become the skin.
+    """
+    root = pdx_mesh.parse(Path(original_path).read_bytes())
+    parts = dict(mesh_pack.rendered_parts(root))
+    if objects is None:
+        objects = [o for o in bpy.data.objects if o.type == "MESH" and "pdx_part" in o]
+    by_part = {}
+    for obj in objects:
+        index = int(obj["pdx_part"])
+        if index in by_part:
+            raise ValueError(f"two objects claim part {index}: join them first")
+        by_part[index] = obj
+    missing = sorted(set(parts) - set(by_part))
+    if missing:
+        raise ValueError(f"no object for parts {missing}")
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    for index, part in parts.items():
+        obj = by_part[index].evaluated_get(depsgraph)
+        mesh = obj.to_mesh()
+        mesh.transform(obj.matrix_world)
+        mesh.calc_loop_triangles()
+        loops = np.zeros(len(mesh.loop_triangles) * 3, np.int64)
+        mesh.loop_triangles.foreach_get("loops", loops)
+        corner_vertex = np.zeros(len(mesh.loops), np.int64)
+        mesh.loops.foreach_get("vertex_index", corner_vertex)
+        normals = np.zeros(len(mesh.loops) * 3)
+        mesh.corner_normals.foreach_get("vector", normals)
+        corner_uvs = {}
+        for layer in mesh.uv_layers:
+            if layer.name in mesh_pack.UV_SETS:
+                uv = np.zeros(len(mesh.loops) * 2)
+                layer.data.foreach_get("uv", uv)
+                uv = uv.reshape(-1, 2)
+                uv[:, 1] = 1 - uv[:, 1]
+                corner_uvs[layer.name] = uv
+        names = sorted(corner_uvs)
+        source, corner_to_packed, first = mesh_pack.pack_corners(
+            corner_vertex,
+            normals.reshape(-1, 3),
+            [corner_uvs[n] for n in names],
+        )
+        positions = np.zeros(len(mesh.vertices) * 3)
+        mesh.vertices.foreach_get("co", positions)
+        positions = mesh_pack.from_blender(positions)[source]
+        packed_normals = mesh_pack.from_blender(normals.reshape(-1, 3)[first])
+        uvs = {n: corner_uvs[n][first] for n in names}
+        skin = None
+        if part.skin is not None:
+            joints = [j.name for j in part.shape.child("skeleton").children]
+            weights = np.zeros((len(mesh.vertices), len(joints)))
+            groups = {g.index: g.name for g in by_part[index].vertex_groups}
+            for vertex in mesh.vertices:
+                for slot in vertex.groups:
+                    name = groups.get(slot.group)
+                    if name in joints:
+                        weights[vertex.index, joints.index(name)] = slot.weight
+            skin = mesh_pack.skin_slots(weights[source])
+        triangles = corner_to_packed[loops].reshape(-1, 3)
+        mesh_pack.replace_part(part, positions, packed_normals, triangles, uvs, skin)
+        obj.to_mesh_clear()
+    Path(out_path).write_bytes(pdx_mesh.write(root))
+
+
+def _camera(frame, name, azimuth, elevation):
+    right, up, back = (Vector(v) for v in mesh_pack.view_basis(azimuth, elevation))
+    view = frame["views"][name]
+    data = bpy.data.cameras.new("review")
+    data.type = "ORTHO"
+    data.ortho_scale = view["width"]
+    data.clip_end = frame["radius"] * 10
+    camera = bpy.data.objects.new("review", data)
+    rotation = Matrix((right, up, back)).transposed().to_4x4()
+    location = Matrix.Translation(Vector(view["center"]) + back * frame["radius"] * 4)
+    camera.matrix_world = location @ rotation
+    bpy.context.scene.collection.objects.link(camera)
+    return camera
+
+
+def render_views(frame, out_dir, label, size):
+    """One RGBA render per review view; the alpha channel is the silhouette."""
+    scene = bpy.context.scene
+    scene.render.engine = "BLENDER_WORKBENCH"
+    scene.render.resolution_x = scene.render.resolution_y = size
+    scene.render.film_transparent = True
+    scene.render.image_settings.file_format = "PNG"
+    scene.render.image_settings.color_mode = "RGBA"
+    scene.view_settings.view_transform = "Standard"
+    shading = scene.display.shading
+    shading.light = "STUDIO"
+    shading.color_type = "TEXTURE"
+    shading.show_backface_culling = False
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for name, azimuth, elevation in mesh_pack.VIEWS:
+        scene.camera = _camera(frame, name, azimuth, elevation)
+        scene.render.filepath = str(out_dir / f"{label}_{name}.png")
+        bpy.ops.render.render(write_still=True)
+
+
+def clear_scene():
+    """An empty scene: no default cube, camera or light."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+
+
+def preview(mesh_path, original_path, out_dir, label, textures=None, size=384):
+    """Render `mesh_path` with the cameras of `original_path`. Clears the scene."""
+    root = pdx_mesh.parse(Path(original_path).read_bytes())
+    positions = np.vstack([p.arrays()[0] for _, p in mesh_pack.rendered_parts(root)])
+    clear_scene()
+    import_mesh(mesh_path, textures)
+    render_views(mesh_pack.frame(positions), out_dir, label, size)
+
+
+def render_jobs(jobs_path):
+    spec = json.loads(Path(jobs_path).read_text(encoding="utf-8"))
+    for job in spec["jobs"]:
+        clear_scene()
+        import_mesh(job["mesh"], job.get("textures"))
+        render_views(job["frame"], job["out"], job["label"], spec.get("size", 384))
+        print(f"rendered {job['label']}: {job['mesh']}")
+
+
+if __name__ == "__main__":
+    arguments = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
+    if len(arguments) == 2 and arguments[0] == "render":
+        render_jobs(arguments[1])
+    elif arguments:
+        sys.exit(f"unknown command: {' '.join(arguments)}")
