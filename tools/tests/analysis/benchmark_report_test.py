@@ -388,17 +388,21 @@ _REPORT_CASES = {
         ],
         "| Alpha Land | 2000-02-14 | Treasury Rate | 0.1 | 3 |\n\n1 jumps",
     ),
-    "spread: quartiles and count below": (
+    "spread: quartiles, total and count below": (
         ["spread", "x={a}", "GDP", "--below", "150"],
-        "| 2000-02 | 150.0/200.0/250.0 (n=3, 1 below 150) |",
+        "| 2000-02 | 150/200/250 (n=3, total 600, 1 below 150) |",
     ),
     "spread: one country in a month": (
         ["spread", "x={a}", "GDP", "--below", "150"],
-        "| 2000-05 | 160.0/160.0/160.0 (n=1, 0 below 150) |",
+        "| 2000-05 | 160/160/160 (n=1, total 160, 0 below 150) |",
     ),
     "spread: country without states is left out": (
         ["spread", "x={b}", "GDP"],
-        "| 2000-02 | 150.0/200.0/250.0 (n=3) |",
+        "| 2000-02 | 150/200/250 (n=3, total 600) |",
+    ),
+    "spread: weekly label counts each country once, with fractions": (
+        ["spread", "x={a}", "Treasury Rate", "--label", "Weekly Economic Update"],
+        "| 2000-02 | 2.35/3.5/6.25 (n=3, total 13.7) |",
     ),
     "wars: spell from the first to the last war month, short spell dropped": (
         ["wars", "{a}"],
@@ -496,6 +500,11 @@ def test_report(tmp_path, monkeypatch, capsys, args, fragment):
 # case: (count kind, log message, item ID)
 _COUNT_ITEM_CASES = {
     "decision timeout": ("decision", "Decision timeout test_decision", "test_decision"),
+    "decision complete": (
+        "decision",
+        "dEcIsIoN cOmPlEtE TST_completed_decision",
+        "TST_completed_decision",
+    ),
     "verbose event option": (
         "option",
         "Event Test_event.10 Option b",
@@ -510,6 +519,40 @@ _COUNT_ITEM_CASES = {
 def test_count_item(kind, message, item):
     record = benchmark_report.Record((2000, 2, 1), "AAA", message)
     assert benchmark_report.count_item(kind, record) == item
+
+
+def test_counts_cli_mixed_case_focus_and_decision_logs(tmp_path):
+    log = tmp_path / "mixed.log"
+    _write(
+        log,
+        [
+            _line((2000, 2, 1), "Alpha", message)
+            for message in [
+                "FoCuS TST_First executed",
+                "focus TST_First",
+                "focus TST_first executed",
+                "dEcIsIoN TST_action",
+                "DECISION TiMeOuT TST_action",
+                "decision ReMoVe TST_action",
+                "Decision remove TST_other",
+                "Decision remove_named_id",
+                "Event Test_event.10 Option b",
+                "event Test_event.10 Option c",
+            ]
+        ],
+    )
+    for kind, rows in {
+        "focus": ["| TST_First | 2 |", "| TST_first | 1 |", "| Total | 3 |"],
+        "decision": ["| TST_action | 2 |", "| remove_named_id | 1 |", "| Total | 3 |"],
+        "option": ["| Test_event.10.b | 1 |", "| Total | 1 |"],
+    }.items():
+        result = run_tool_script(
+            "analysis/benchmark_report.py", "counts", f"run={log}", "--kind", kind
+        )
+        assert result.returncode == 0, result.stderr
+        assert all(row in result.stdout for row in rows)
+        assert "| remove |" not in result.stdout
+        assert "| TST_other |" not in result.stdout
 
 
 def test_compare_keeps_later_months_after_annexations(tmp_path, monkeypatch, capsys):
@@ -540,7 +583,53 @@ def test_spread_quartiles_stay_within_two_samples(tmp_path, monkeypatch, capsys)
         sys, "argv", ["benchmark_report.py", "spread", f"run={log}", "GDP"]
     )
     assert benchmark_report.main() == 0
-    assert "| 2000-02 | 125.0/150.0/175.0 (n=2) |" in capsys.readouterr().out
+    assert "| 2000-02 | 125/150/175 (n=2, total 300) |" in capsys.readouterr().out
+
+
+def _vote_logs(tmp_path: Path) -> dict[str, str]:
+    """Runs x and y match; z has a larger AAA economy in the last month."""
+    paths = {}
+    for label, gdp in (("x", 100), ("y", 100), ("z", 700)):
+        lines = [_monthly(2, tag, 10, 4, 100, 5.5) for tag in ("AAA", "BBB")]
+        lines += [_monthly(3, "AAA", 10, 4, gdp, 5.5), _monthly(3, "BBB", 5, 1, 200, 3)]
+        _write(tmp_path / f"{label}.log", lines)
+        paths[label] = str(tmp_path / f"{label}.log")
+    return paths
+
+
+_VOTE = ["vote", "x={x}", "y={y}", "z={z}"]
+
+# case: (arguments, exit code, fragment of stdout or stderr)
+_VOTE_CASES = {
+    "world total off the median": (
+        _VOTE,
+        0,
+        "| World GDP | 300 | 300 | 300 | 900 * | 2 of 3 |",
+    ),
+    "odd run counted": (_VOTE, 0, "Odd one out: z 1, x 0, y 0"),
+    "one tag's fields": (
+        [*_VOTE, "--who", "AAA"],
+        0,
+        "| GDP | 100 | 100 | 100 | 700 * | 2 of 3 |",
+    ),
+    "a run exactly at the tolerance agrees": (
+        [*_VOTE, "--tolerance", "2"],
+        0,
+        "| World GDP | 300 | 300 | 300 | 900 | 3 of 3 |",
+    ),
+    "tag missing from a run": ([*_VOTE, "--who", "CCC"], 1, "no CCC row in 2000-03"),
+    "two runs are not a vote": (["vote", "x={x}", "y={y}"], 2, "three or more runs"),
+}
+
+
+@pytest.mark.parametrize("args, code, fragment", _VOTE_CASES.values(), ids=_VOTE_CASES)
+def test_vote(tmp_path, monkeypatch, capsys, args, code, fragment):
+    paths = _vote_logs(tmp_path)
+    argv = ["benchmark_report.py", *(arg.format(**paths) for arg in args)]
+    monkeypatch.setattr(sys, "argv", argv)
+    assert benchmark_report.main() == code
+    captured = capsys.readouterr()
+    assert fragment in captured.out + captured.err
 
 
 def test_missing_log_is_reported(tmp_path, monkeypatch, capsys):
@@ -625,3 +714,135 @@ def test_invalid_utf8_is_decoded_and_reported(tmp_path, monkeypatch, capsys):
         stdout.seek(0)
         assert "Bad byte ?" in stdout.read()
     assert "1 lines had invalid UTF-8" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "subject, expense_label", [("AAA", "Other Expense"), ("Alpha Land", "Other")]
+)
+def test_series_separates_weekly_other_income_and_expense(
+    tmp_path, subject, expense_label
+):
+    log = tmp_path / "game.log"
+    with log.open("w", encoding="utf-8", newline="") as handle:
+        handle.write(
+            _line(
+                (2000, 2, 7),
+                subject,
+                "Economy Breakdown: GDP: 100 Income: 10 (Tax: 7 Other: 3) "
+                f"Expense: 8 ({expense_label}: 2)",
+            )
+            + "\n"
+        )
+
+    result = run_tool_script(
+        "analysis/benchmark_report.py",
+        "series",
+        log,
+        subject,
+        "--label",
+        "Economy Breakdown",
+        "--fields",
+        "GDP,Income,Other,Expense,Other Expense",
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "| 2000-02-07 | 100 | 10 | 3 | 8 | 2 |" in result.stdout
+
+
+def test_laws_filters_by_country_tag(tmp_path):
+    log = tmp_path / "game.log"
+    with log.open("w", encoding="utf-8", newline="") as handle:
+        handle.write(
+            _laws(7, "AAA", "2/3/0", "3/3/0")
+            + "\n"
+            + _laws(14, "BBB", "4/3/0", "3/3/0")
+            + "\n"
+        )
+
+    result = run_tool_script(
+        "analysis/benchmark_report.py",
+        "laws",
+        log,
+        "--who",
+        "AAA",
+        "--law",
+        "Bureaucracy",
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "| 2000-02-07 | 2/3/0 |" in result.stdout
+    assert "2000-02-14" not in result.stdout
+
+
+def test_law_trace_keeps_offset_only_changes(tmp_path):
+    log = tmp_path / "game.log"
+    first = _laws(7, "AAA", "2/3/0", "3/3/0")
+    offset = _laws(10, "AAA", "2/3/1", "3/3/0")
+    unchanged = _laws(14, "AAA", "2/3/1", "3/3/0")
+    other = _laws(21, "BBB", "8/9/0", "3/3/0")
+    with log.open("w", encoding="utf-8", newline="") as handle:
+        handle.write("\n".join((first, offset, unchanged, other)) + "\n")
+
+    result = run_tool_script(
+        "analysis/benchmark_report.py",
+        "laws",
+        log,
+        "--who",
+        "AAA",
+        "--law",
+        "Bureaucracy",
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.index("2000-02-07") < result.stdout.index("2000-02-10")
+    assert "| 2000-02-10 | 2/3/1 |" in result.stdout
+    assert "2000-02-14" not in result.stdout
+    assert "2000-02-21" not in result.stdout
+
+
+def test_law_trace_keeps_balance_only_changes(tmp_path):
+    log = tmp_path / "game.log"
+    first = _laws(7, "AAA", "2/3/0", "3/3/0")
+    changed = _laws(10, "AAA", "2/3/0", "3/3/0").replace(
+        "Balance Ratio: 0.5", "Balance Ratio: 0.6"
+    )
+    unchanged = _laws(14, "AAA", "2/3/0", "3/3/0").replace(
+        "Balance Ratio: 0.5", "Balance Ratio: 0.6"
+    )
+    with log.open("w", encoding="utf-8", newline="") as handle:
+        handle.write("\n".join((first, changed, unchanged)) + "\n")
+
+    result = run_tool_script(
+        "analysis/benchmark_report.py", "laws", log, "--who", "AAA"
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "| 2000-02-10 |" in result.stdout
+    assert "2000-02-14" not in result.stdout
+
+
+def test_counts_groups_matching_message_text_without_counting_payloads(tmp_path):
+    log = tmp_path / "game.log"
+    _write(
+        log,
+        [
+            _line((2000, 2, 1), "AAA", "DEBUG: action queued 1"),
+            _line((2000, 2, 2), "AAA", "DEBUG: action queued 2"),
+            _line((2000, 2, 3), "AAA", "unrelated"),
+            _line((2000, 2, 4), "BBB", "DEBUG: action queued 3"),
+        ],
+    )
+    result = run_tool_script(
+        "analysis/benchmark_report.py",
+        "counts",
+        f"run={log}",
+        "--who",
+        "AAA",
+        "--kind",
+        "label",
+        "--match",
+        "action queued",
+    )
+    assert result.returncode == 0, result.stderr
+    assert "| action queued | 2 |" in result.stdout
+    assert "| Total | 2 |" in result.stdout

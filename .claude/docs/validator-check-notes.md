@@ -51,11 +51,13 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   selected country. Event pools, automatic firing, unsupported dispatches, and
   definitions without a known caller keep unknown contexts alongside known ones.
   Broadcast events also have an unspecified audience context.
-- A decision's ROOT is its actor, targeted or not. In a targeted decision FROM
-  (the target) stays unknown, and so does THIS inside `target_trigger` and
-  `target_root_trigger`. Other unmodeled blocks, state/variable/event-target
-  scopes, and other entry points remain conservative. Templates and effect
-  previews are skipped. This is not a reachability solver or an audit of
+- A decision's ROOT is its actor. Country-targeted decisions bind FROM to each
+  literal target, or to an unnamed country for `target_array` and dynamic targets.
+  `allowed` and `target_root_trigger` run before FROM is bound. State targets
+  remain unknown. A scope loop member is treated as a country inside an `if`
+  whose `limit` directly checks `exists = yes`, a country-only trigger.
+  Unmodeled and variable/event-target scopes remain conservative. Templates and
+  effect previews are skipped. This is not a reachability solver or an audit of
   arbitrary array reads.
   Each definition keeps at most 64 distinct contexts before adding an unknown
   context; recursive calls are deduplicated. Scope chains retain the depth used
@@ -86,21 +88,19 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   pre-selection.
 - Not guards: a `limit` on something else (an idea, a flag), and `trigger`, `available`,
   `visible`, `allowed`. `effect_tooltip` subtrees are skipped.
-- `random-building-slot-guard` (WARNING): a direct `add_building_construction` in
+- `random-building-slot-guard` (WARNING): a direct `add_building_construction`
+  of a shared-slot building (`level_cap = { shares_slots = yes }`) in
   `random_owned_state`, `random_controlled_state`, `random_owned_controlled_state`,
   or `random_core_state`, or in `every_owned_state` or `every_controlled_state` with
-  `random_select_amount`, has no proven free slot. Proof is `free_building_slots` for
-  that building with `size > 0` or `size >= 1` in the selector's own `limit` (also
-  inside `AND`), or a scripted trigger whose body has one, read from
-  `common/scripted_triggers/` (`infrastructure_random_build_loc`,
-  `free_shared_building_slots`). An earlier `add_extra_state_shared_building_slots` or
-  `remove_building` in the same block also counts, the removal only when the `limit`
-  proves that building is present. Effects run in order, so one placed after the
-  construction does not, and the warning says so. Shared-slot buildings
-  (`level_cap = { shares_slots = yes }`) share one proof. A same-building upper bound
-  is noted but does not suppress the warning. Province buildings are skipped, since
-  `free_building_slots` checks them only with a fixed `province`. Nested effects and
-  other selectors are not checked, and one free slot does not prove every level fits.
+  `random_select_amount`, has no proven free shared slot. Proof is
+  `free_building_slots` for any shared-slot building with `size > 0` or `size >= 1`
+  in the selector's own `limit` (also inside `AND`), or a scripted trigger such as
+  `free_shared_building_slots`. An earlier `add_extra_state_shared_building_slots`
+  also counts. A removal frees a shared slot when the `limit` proves the building
+  is present. The warning points out slot grants that run after construction and
+  reports a same-building upper bound as context. Province buildings, nested
+  effects, and other selectors are outside this check. One free slot does not
+  prove every level fits.
 - `building-missing-province` (ERROR): `add_building_construction` of a province
   building with no `province` key. The engine rejects the effect.
 - `province-id-in-selector-block` (ERROR): `province = { province = <id> }` inside
@@ -139,11 +139,16 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 - `TAG_`-prefixed traits are exempt from the slot check. Traits outside the four pool
   files are unclassified. `country_leader` blocks are not scanned.
 
-## validate_country_names.py
+## validate_countries.py
 
 - `country-names-missing` (ERROR): every tag defined before `dynamic_tags = yes` needs a
   top-level block in `common/names/`, or the game logs an error and uses `default`
   names. Aliases are not checked.
+- `graphical-culture-unregistered` (WARNING): a top-level `graphical_culture` value in a
+  country file is listed in `common/graphicalculturetype.txt`. Only bare identifiers
+  count, and the registry is read as a bare identifier per line.
+- `graphical-culture-registry-missing` (WARNING): the registry file is absent, so the
+  above cannot be judged.
 
 ## validate_decisions.py
 
@@ -155,12 +160,11 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   stale name leaves the tooltip empty while the unlock still happens. The category form
   takes the bare token only.
 - `validate_formable_commitment_sync` (ERROR): contract in `formable-reference.md`.
-- `decision-cosmetic-targeting` (WARNING): a single explicit country target is a
-  candidate for a normal decision with a custom icon. Multiple explicit country
-  targets without unquoted `FROM` use need review for target-dependent behavior.
-  State/map targeting, script-only `allowed = { always = no }`, target arrays, and
-  dynamic country variants are skipped. For multiple targets, an enabled
-  `war_with_target_on_*` hint also counts as target use. Comments and quoted text
+- `decision-cosmetic-targeting` (WARNING): explicit country targeting is a review
+  candidate when the script does not use `FROM` or a `war_with_target_on_*` hint.
+  A single target named by a matching uppercase country token in the decision ID
+  is explicit enough. State/map targeting, script-only `allowed = { always = no }`,
+  target arrays, and dynamic country variants are skipped. Comments and quoted text
   such as logs do not count as script use. This is advisory: localisation and called
   scripts may consume `FROM`, and a single-target decision may depend on it too.
   Verify those dependencies and visibility before removing targeting. The check
@@ -208,9 +212,12 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   `unannounced_category_exempt` in the config records each exception and its reason:
   startup gates, shared state with no single owning-country unlock effect, and balance
   of power categories that have no name key to render.
-- `decision-id-case` (WARNING, `--id-case`, on in CI): the case rule in the stylization
-  guide. Existing ids are never renamed, so the main baseline holds them and a PR report
-  marks only ids the PR adds as NEW. It stays a warning while that backlog stands.
+- `decision-id-case` (WARNING, `--id-case`, on in CI): keep ordinary words after the
+  directive lowercase. The check accepts whole registered tags and tag aliases,
+  formable codes from the formable catalogue, abbreviations from English party and
+  organization names, and `validate_decisions.id_case_abbreviations`
+  from `validation_config.json`. Multiple abbreviations can appear in the same ID.
+  The separate cosmetic targeting check still verifies the decision's country target.
 - `decision-prefix-owner` (WARNING, opt-in `--prefix-owner`, not in CI): a decision whose
   tag prefix names a country its `allowed` does not admit. The owner is the decision's
   flat `allowed` pin, else its category's. Prefixes that are not country tags are
@@ -302,10 +309,13 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   re-check. Known gap: the category `allowed` runs once at game start, so it covers only
   lines that cannot change. A dynamic line there is its own bug.
 - `decision-category-gate-candidate` (WARNING, report-only): a category whose decisions,
-  two or more, all hold the same line under the rules above. One category check can
-  replace them. Missions need not share the line. Review before moving it: a line from
-  `available` hides the decision instead of greying it out, and a `visible_when_empty`
-  category disappears with it.
+  two or more, all share a line in `visible` or `target_root_trigger`. Checks that only
+  appear in `available` on a decision control selection and stay on that decision.
+  Categories with missions or `visible_when_empty = yes` are excluded because
+  moving a gate can hide the category UI even if its mission timers still tick.
+  A decision's `visible` checks are not move or removal candidates when
+  `cancel_if_not_visible = yes` uses them to cancel the active decision.
+  Review active decisions before moving a shared visibility check.
 - Decision staffing guards are not checked. A money guard does not prove that
   the target state can staff a building; scripted building chains need a separate
   target-state analysis.
@@ -316,7 +326,11 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   nothing. The removal must sit under a `limit` holding `has_dynamic_modifier` for the
   same modifier, at any depth, same-scope or re-entering the target scope.
 - A flag, idea, or variable proxy is still a finding. `trigger`, `available`, `visible`,
-  and `allowed` are not guards. `has_dynamic_modifier`'s `scope =` is ignored.
+  and `allowed` are not guards. The error ignores `has_dynamic_modifier`'s `scope =`.
+- `unproven-remove-dynamic-modifier-guard` (WARNING): a limit names the modifier but
+  does not prove it on the removal's scope with the same `scope =`. Only the current
+  scope and literal state IDs match. `ROOT`, `PREV`, country tags, `random_list`
+  buckets, and earlier sibling effects are not followed, so a warning is a review lead.
 
 ## validate_equipment_variants.py
 
@@ -368,6 +382,10 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 - `event-option-log-id` (ERROR): log the option's own id, not a neighboring option's.
   Version strings and dotted scopes are not event ids. Exemptions live in
   `validation_config.json` `option_log_id_exempt`.
+- `event-option-duplicate-name` (ERROR): an option with no `trigger` always
+  displays, so reusing a sibling option's `name` shows two identical labels (or
+  two labels for one choice). Options with mutually exclusive triggers may share
+  a name on purpose; that case is not reported.
 - `event-ai-chance-ignores-cost` (WARNING): authoring rules and cost kinds are in
   `event-reference.md`, "Cost-aware AI weights". A literal country scope is the
   receiver when a conjunctive event trigger requires `tag = TAG`, even with other
@@ -411,7 +429,12 @@ backlogs live in GitHub issues, not here. Pipeline rules:
     modifier moved the costly way, which means cost or interest up, tax or income down,
     matching `color_type`; a value that is not a literal; and idea changes whose net in
     one block raises a money modifier or a spending law level (`spending_new_level` in
-    the idea's `on_add`). The `spending_law_scripted_change` flag alone commits nothing,
+    the idea's `on_add`). Adding an idea that gates a raise of `additional_expenses_rate`
+    in a scripted effect commits money too (`mark_running_expense_ideas`), and so does
+    one that gates a raise of a plain variable later added to the rate, such as a
+    subtotal. Removing one, a `NOT` gate, a nested `else`, and a subtotal fed from a
+    file that never names the rate do not count.
+    The `spending_law_scripted_change` flag alone commits nothing,
     and `tax_rate_change_multiplier_modifier` prices political power, not money.
   - Chains: fired events and called effects are followed to a fixed point. A fired
     event's FROM is its sender, and an explicit ROOT in a scripted effect is the
@@ -450,11 +473,15 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   and indirect corruption mutations are not followed. Mutually exclusive branches are
   aggregated. These gaps keep the check opt-in. No decisions are checked.
 
+- `news-option-coverage` (WARNING): a visible `major = yes` news event must give
+  each recipient exactly one option. Checks broadcasts with no event `trigger`
+  or `show_major`. Options may be unconditional or use literal `tag` or
+  `original_tag` tests and direct `NOT` exclusions, using the same identity field
+  throughout. It checks each named tag and everyone else. Mixed identity fields,
+  other predicates, and in-game recipient reachability are not evaluated.
 - Other gaps from #5738 are not checked:
   - Double building charges need both payments resolved to the same country and
     reachable path. Adjacent costs alone do not prove a double charge.
-  - News-option coverage needs the reachable recipient set and satisfiable option
-    triggers. A repeated tag mention alone does not prove overlap or omission.
   - Receiver identity inferred from event callers needs all call paths, including
     scripted effects and scope changes. `korea.60` through `korea.63` have no literal
     receiver tag gate, so the cost check cannot prove their receivers.
@@ -502,8 +529,14 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   bankruptcy check. A literal `debt_change` cut is free, and a tax rate effect counts
   as a cost. A building effect after `skip_payment = 1` in the same or an enclosing
   block costs nothing. The owner's tags come from the tree's `country` block. Payers,
-  commitments, and chains follow "Who pays" under `validate_events.py`. Known gap: an
-  event chain charge never raises `missing-bankruptcy-guard`.
+  commitments, and chains follow "Who pays" under `validate_events.py`; a treasury
+  check scoped to a foreign payer is matched only to costs in that payer's scope.
+  Known gap: an event chain charge never raises `missing-bankruptcy-guard`.
+- `split-treasury-charges` (WARNING): one reward shows two or more owner treasury
+  lines. It counts `modify_treasury_effect` and building effects that read
+  `skip_payment`. Branches, previews, and hidden blocks render apart, so charges there
+  are not counted. Known gap: an expenditure preset beside a building effect is not
+  counted.
 
 ## validate_ai_path_rules.py
 
@@ -530,6 +563,9 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   case-insensitively, so the icon is missing on Linux. `undefined-loc-sprite` (ERROR): an
   English `£name` that matches no sprite at all. A `£` before a digit is the pound sign.
   `unused-sprite-case` (WARNING): a sprite whose only reference is miscased.
+- `sprite-texture-folder` (WARNING): idea and decision sprites are checked against their
+  respective texture folders. `GFX_idea_x` may share the keyboard glyph at
+  `gfx/texticons/keys_and_clicks/x.dds`.
 - `duplicate-sprite`, `case-variant-sprite` (ERROR): the message says whether the blocks
   share a texture. Unquoted `texturefile` values are read the same as quoted ones.
 - `raw-icon-path` (ERROR): `icon =` inside `create_equipment_variant`, or an entry in a
@@ -548,13 +584,16 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   sprite names (`resource_item_background`) are not read. Sprites the engine resolves
   from MD declarations (equipment, tech, `GFX_EMI_`, focus-filter icons) do not count as
   uses. A window counts as kept when any MD `.gui` defines it. Skipped under `--staged`.
+  Script usage needs a render field or an equipment icon pool. A mention in a log
+  or a decision `key` outside an icon block is not a render reference.
   Deliberate drops go in `dropped_gui_elements`.
 
 ## validate_ideas.py
 
 - Missing-icon audit (WARNING, always on): the sprite is undefined, exists only under a
-  different case, or resolves to placeholder art (`_PLACEHOLDER_TEXTURES`). A mod
-  placeholder that shadows a vanilla sprite name still reports.
+  different case, or is a WIP icon pending art (`sprite_index.is_wip_texture`, which
+  the focus and decision icon checks share). A mod WIP sprite that shadows a vanilla
+  sprite name still reports.
 - `missing-idea-localisation` (ERROR, behind `--missing-name-loc`): an idea whose name
   key has no English loc shows its raw id in every tooltip that grants it. The key is the
   `name = X` override when set, otherwise the idea id. Hidden categories and character
@@ -578,6 +617,11 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   `equipment_bonus` naming a type category (`carrier`) and a child archetype of that type
   with the same modifier stacks twice. Helicopter operators are `type = carrier`.
   Distinct stats on the child are allowed.
+- `equipment-bonus-overlap` (WARNING): an idea's `equipment_bonus` or an
+  `add_equipment_bonus` effect grants the same stat to an archetype and its descendant
+  in one bonus block. This includes `duplicate_archetypes`, such as amphibious chassis.
+  Effects also warn on overlapping type categories and their children. Sibling targets
+  and entries that share only `instant` do not stack.
 
 ## validate_localisation.py and validate_scripted_localisation.py
 
@@ -695,6 +739,8 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 
 ## validate_modifiers.py
 
+- `zero-modifier` (WARNING): a literal zero in a modifier or equipment-bonus payload.
+  Variables are not evaluated, and `hidden_modifier` blocks are not scanned.
 - No pre-commit hook, so `common/dynamic_modifiers/` edits get no local signal.
 - `redundant-enable-gate` (ERROR): a top-level `always = yes`, `original_tag`, or `tag` in
   a dynamic modifier's own `enable`. See `common/dynamic_modifiers/README.md`.
@@ -702,6 +748,9 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 - `dynamic-modifier-enable-block` (WARNING): the whole `enable` block is re-evaluated per
   tick per holder. The state usually belongs in the effect that adds or removes the
   modifier. `unknown-modifier` (WARNING) has known false positives.
+- `unused-dynamic-modifier` (WARNING): no `add_dynamic_modifier` or building
+  `state_damage_modifier` in `common/`, `events/`, or `history/` names the definition.
+  A name built at runtime, such as one in a `meta_effect` string, reads as unused.
 - Single-source caps (WARNING) come from the ordered `modifier_caps` rows in
   `validation_config.json`. The first row whose `match` glob covers a key decides it, so
   a specific row goes above the general `*_factor` / `*_modifier` 30% row. `skip` rows
@@ -711,14 +760,16 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   `excessive-modifier-over-30-percent`, and the `--unbalanced-modifiers` rows
   `unbalanced-roi` and `unbalanced-productivity`. These are balance review prompts, not
   hard caps (Issues #6371, #6494, #4370).
-- A `bonus` row counts positive values, or negative ones for cost-style keys: keys
-  containing `cost`, starting with `expected_`, ending in `fuel_consumption_factor` or a
-  worker or workforce requirement suffix, or listed maluses such as `consumer_goods_factor`
-  and `tax_rate_change_multiplier_modifier`. An `either` row counts both directions; its
-  `bonus_cap` sets the bonus side apart, so worker requirement cuts still warn past 30%
-  while increases warn past 40%. The 30% row is `percent_only`: it skips keys
-  defined with `value_type = number`, including flat renewable capacity and
-  expected-spending tiers.
+- A `bonus` row counts the direction a key's definition `color_type` colors green:
+  positive for `good`, negative for `bad`. A definition without `color_type` is `bad`,
+  the engine default. Keys MD does not define, and `neutral` ones, fall back to the key
+  name: negative is the bonus for keys containing `cost`, starting with `expected_`,
+  ending in `fuel_consumption_factor` or a worker or workforce requirement suffix, or
+  listed maluses such as `consumer_goods_factor`. An `either` row counts both
+  directions; its `bonus_cap` sets the bonus side apart, so worker requirement cuts still
+  warn past 30% while increases warn past 40%. The 30% row is `percent_only`:
+  it skips keys defined with `value_type = number`, including flat renewable capacity
+  and expected-spending tiers.
 - An idea only granted through `add_timed_idea`, or a dynamic modifier only added with
   `days`, is skipped unless the row is `timed` (income, ROI, productivity). Any untimed
   grant, or no grant at all, keeps the source in scope. Grants are read from `common/`,
@@ -728,7 +779,9 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   modifier reads for a matching key. Computed values and stacked totals are not checked.
 - Document an intentional bonus as `owner::key` with a reason in the row's `exceptions`
   list. The owner is the idea, trait, or modifier name. Do not blanket-exempt existing
-  bonuses; review and explain each one.
+  bonuses; review and explain each one. For an intentional variable write, use
+  `repository/path::operation::variable::value`, with forward slashes and a
+  number such as `-0.75`.
 - `--modifier-cap PATTERN=CAP` adds a search row ahead of the config rows: either
   direction, variable-fed values and timed-only grants included, reported as
   `modifier-cap-search`. It takes over the keys it matches for that run.
@@ -982,6 +1035,17 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 - Known gaps: tooltips in events, decisions, and scripted effects are not read, and a
   tooltip inside a conditional `if` counts as shown. The DLC guard of a tooltip is
   not checked.
+- `sp-inherit-missing` (ERROR): a project any country can research has no line in
+  `inherit_special_projects_from_prev`
+  (`common/scripted_effects/00_special_project_effects.txt`). Add the line when adding
+  a project. A project is open when its `allowed` holds only `always = yes`, `has_dlc`,
+  and `has_game_rule`, alone or under `NOT`, `OR`, and `AND`. Any other trigger, a
+  comparison, or `always = no` anywhere, even under `NOT`, ties it to a country or
+  scenario.
+- `sp-inherit-locked` (ERROR): the effect names a project that is not open.
+- `sp-inherit-unknown` (ERROR): the effect names a project that does not exist.
+- `sp-inherit-effect-missing` (ERROR): the effect or its file is gone.
+- Known gap: a project id defined in two files is checked once per definition.
 
 ## validate_scripted_params.py
 
@@ -1047,6 +1111,8 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   core batch through `validate_common_mistakes.py` and report ERROR, with
   `shadowed-branch` as its own category. It scans `common`, `events`, `history`, and
   `music`.
+- Equipment designer `graphic_db` files get brace matching only. Their layout predates
+  the other style rules, and one unclosed tag block nests every later tag's icon pool.
 - Shadowed branches: the parser blanks quoted strings, so a limit with a quoted value
   never matches another. Only strict `>` and `<` bounds are ordered. Leader files are
   skipped, since the rotation check already reports their duplicate branches.
@@ -1078,6 +1144,9 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   rule, so `tools/linting/fix_styling.py --fix-indent <files>` or a standardizer run
   clears it. The scan strips comments, so comment-only lines are not checked. Four
   leading spaces stay the `indent-brackets` ERROR.
+- `idea-newline-gap` (WARNING): `newline = yes` right after `add_ideas`,
+  `add_timed_idea`, or a `swap_ideas` block. Known gap: a law or budget effect that
+  swaps ideas (`increase_healthcare_privatization`) is not recognized.
 
 ## validate_dynamic_tokens.py
 
@@ -1108,6 +1177,7 @@ backlogs live in GitHub issues, not here. Pipeline rules:
     inside called scripted triggers.
   - `unlocalised-negated-trigger-tooltip`: a tooltip under an odd number of `NOT` blocks
     looks up `not_tooltip`, or `KEY_NOT` when none is set. `= no` counts as a negation.
+    Also covers `DIPLOMACY_*_ENABLE_TRIGGER` bodies, which the diplomacy tooltip renders.
   - `untooltipped-available-scripted-trigger`: a bare call to a scripted trigger whose
     body checks `has_global_flag`, or a `check_variable` with no inline `tooltip`,
     outside a wrapper renders nothing. Fix the trigger definition.

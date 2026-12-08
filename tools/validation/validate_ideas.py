@@ -14,17 +14,19 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import disk_cache
 from equipment_module_slots import _iter_blocks, blank_comments
-from equipment_stats import build_equipment_stat_index, iter_type_archetype_stacks
+from equipment_stats import build_equipment_stat_index, iter_equipment_bonus_stacks
 from shared_utils import AVAILABLE_OPEN_RE as _AVAILABLE_BLOCK_START
 from shared_utils import (
     blank_quoted_strings,
     find_matching_brace,
     iter_direct_child_blocks,
+    iter_statement_ops,
     iter_statements,
     list_files,
     normalize_path_separators,
     validation_config,
 )
+from sprite_index import is_wip_texture
 from validator_common import (
     HOI4_BUILTIN_BLOCKS,
     BaseValidator,
@@ -110,6 +112,9 @@ _VANILLA_IDEA_PREFIXES: Tuple[str, ...] = tuple(
 )
 _INSTANT_EXEMPT_PREFIXES: Tuple[str, ...] = tuple(
     validation_config("validate_ideas", "equipment_bonus_instant_exempt")
+)
+_MISSING_AUTO_ICON_EXEMPT_CATEGORIES = frozenset(
+    validation_config("validate_ideas", "missing_auto_icon_exempt_categories")
 )
 
 
@@ -239,7 +244,7 @@ def _weekly_modifier_issues(
                 ):
                     idea_name = idea_match.group(1)
                     idea_body = cat_body[idea_open + 1 : idea_close]
-                    modifiers = []
+                    modifiers: List[str] = []
                     for _modifier, mod_open, mod_close in iter_direct_child_blocks(
                         idea_body, re.compile(r"(?<![A-Za-z0-9_])modifier\s*=\s*\{")
                     ):
@@ -279,18 +284,9 @@ def _weekly_modifier_issues(
     return findings
 
 
-# Stand-in textures: the sprite loads, but the idea still shows no real art.
-_PLACEHOLDER_TEXTURES = frozenset({"wip_idea.dds"})
-
-
-def _is_placeholder_texture(texture: str) -> bool:
-    base = texture.replace("\\", "/").rsplit("/", 1)[-1]
-    return base.lower() in _PLACEHOLDER_TEXTURES
-
-
 @dataclass
 class SpriteSet:
-    """Sprite names that render real art, and those stuck on placeholder art."""
+    """Sprite names that render real art, and those on WIP art pending an icon."""
 
     defined: frozenset
     placeholders: frozenset
@@ -313,7 +309,7 @@ def _sprite_verdict(sprite: str, sprites: SpriteSet) -> Optional[str]:
     rename rather than new art.
     """
     if sprite in sprites.placeholders:
-        return "placeholder art"
+        return "WIP icon, pending art"
     if sprite in sprites.defined:
         return None
     canonical = case_mismatch(sprite, sprites.by_lower)
@@ -354,6 +350,10 @@ def _missing_icon_message(
         accepted.append(f"GFX_idea_{name_override}")
     verdicts = [_sprite_verdict(s, sprites) for s in accepted]
     if any(v is None for v in verdicts):
+        return None
+    if cat in _MISSING_AUTO_ICON_EXEMPT_CATEGORIES and all(
+        v == "undefined" for v in verdicts
+    ):
         return None
     return f"{idea_name}: auto-icon {accepted[0]} ({verdicts[0]})"
 
@@ -499,11 +499,24 @@ def _parse_ideas_from_text(
                 current_idea_line = text.count("\n", 0, cat_offset + idea.start()) + 1
                 body_offset = cat_offset + idea_open + 1
                 idea_text = text[body_offset : cat_offset + idea_close]
-                fields = {
-                    key: value
-                    for key, value, _block in iter_statements(idea_text)
-                    if key in ("name", "picture") and value is not None
-                }
+                fields: Dict[str, str] = {}
+                duplicates: Set[str] = set()
+                for key, op, value, _block in iter_statement_ops(idea_text):
+                    if op != "=" or key not in ("name", "picture") or value is None:
+                        continue
+                    if key in fields:
+                        duplicates.add(key)
+                    fields[key] = value
+                for key in sorted(duplicates):
+                    issues.append(
+                        IdeaIssue(
+                            current_idea,
+                            cat,
+                            current_idea_line,
+                            "duplicate-singleton-metadata",
+                            key,
+                        )
+                    )
                 defined[current_idea] = (cat, fields.get("name"), fields.get("picture"))
                 quality_text = cat_body[idea_open + 1 : idea_close]
 
@@ -1001,6 +1014,13 @@ class Validator(BaseValidator):
                         " use cancel if the idea should remove itself)",
                         Severity.ERROR,
                     )
+                elif issue.issue_type == "duplicate-singleton-metadata":
+                    _add(
+                        filepath,
+                        issue.line,
+                        f"'{issue.idea_name}' repeats the direct '{issue.detail}' field"
+                        " (keep one assignment after checking the intended value)",
+                    )
                 elif issue.issue_type == "cancel-always-no":
                     _add(
                         filepath,
@@ -1196,8 +1216,8 @@ class Validator(BaseValidator):
         so ideas that point at vanilla pictures (e.g.
         `picture = generic_military_reform`) don't false-positive in CI.
 
-        Sprites whose texture is a work-in-progress placeholder are tracked
-        separately: they parse and load, but the idea still shows no real art.
+        Sprites drawn from WIP stand-in art are tracked separately: they parse
+        and load, but the idea still shows no real icon.
         """
         from validate_gfx_references import (
             _load_vanilla_sprite_manifest,
@@ -1213,13 +1233,13 @@ class Validator(BaseValidator):
         placeholders: Set[str] = set()
         for batch in results:
             for name, _file, texture, _line in batch:
-                if _is_placeholder_texture(texture):
+                if is_wip_texture(texture):
                     placeholders.add(name)
                 else:
                     defined.add(name)
         self.log(
             f"  Found {len(defined)} GFX sprites across {len(gfx_files)} mod .gfx "
-            f"files ({len(placeholders)} on placeholder art)"
+            f"files ({len(placeholders)} on WIP art)"
         )
 
         vanilla_gfx = _vanilla_gfx_files()
@@ -1243,7 +1263,7 @@ class Validator(BaseValidator):
                     "  No vanilla HOI4 install or vanilla_sprites.txt manifest "
                     "detected — ideas using vanilla pictures may be reported"
                 )
-        # A mod sprite on placeholder art still shadows the vanilla name it
+        # A mod sprite on WIP art still shadows the vanilla name it
         # duplicates, so it stays a finding even when vanilla defines it.
         return SpriteSet.build(defined - placeholders, placeholders)
 
@@ -1259,8 +1279,8 @@ class Validator(BaseValidator):
           * `picture` omitted      -> `GFX_idea_<idea_name>`, which the engine
             auto-registers when a sprite of that name exists.
         Either way, if the resolved sprite isn't defined (mod or vanilla), only
-        exists under a different case, or points at placeholder art, the idea
-        renders no real icon.
+        exists under a different case, or points at WIP art pending an icon, the
+        idea renders no real icon.
 
         Hidden categories (`hidden = yes`, e.g. hidden_ideas) never display an
         icon, and character idea_tokens use the character portrait, so both are
@@ -1274,7 +1294,7 @@ class Validator(BaseValidator):
             self._report(
                 [],
                 "✓ All idea picture sprites resolve to real art",
-                "Ideas with missing icons (undefined, case-mismatched or placeholder art):",
+                "Ideas with missing icons (undefined, case-mismatched or WIP art pending an icon):",
                 severity=Severity.WARNING,
                 category="missing-idea-icon",
             )
@@ -1319,7 +1339,7 @@ class Validator(BaseValidator):
         self._report(
             results,
             "✓ All idea picture sprites resolve to real art",
-            "Ideas with missing icons (undefined, case-mismatched or placeholder art):",
+            "Ideas with missing icons (undefined, case-mismatched or WIP art pending an icon):",
             severity=Severity.WARNING,
             category="missing-idea-icon",
         )
@@ -1489,31 +1509,42 @@ class Validator(BaseValidator):
         )
 
     def validate_equipment_bonus_stack(self):
-        """Flag nested equipment_bonus keys that stack a type on its child."""
-        self._log_section("Checking equipment_bonus type/archetype stacking...")
-        idea_files = self._collect_files(["common/ideas/**/*.txt"])
-        if not idea_files:
-            self.log("  No idea files to scan")
-            return
-        index = build_equipment_stat_index(self.mod_path)
-        for filepath in idea_files:
+        """Check idea bonuses and scripted bonus grants for overlapping targets."""
+        self._log_section("Checking for stacked equipment bonuses...")
+        index = None
+        for filepath in self._collect_files(
+            ["common/**/*.txt", "events/**/*.txt", "history/**/*.txt"]
+        ):
+            rel = os.path.relpath(filepath, self.mod_path).replace(os.sep, "/")
+            ideas = rel.startswith("common/ideas/")
             try:
-                with open(filepath, encoding="utf-8") as handle:
-                    text = blank_comments(handle.read())
-            except (OSError, UnicodeDecodeError):
+                with open(filepath, "rb") as handle:
+                    raw = handle.read()
+                if (b"equipment_bonus" if ideas else b"add_equipment_bonus") not in raw:
+                    continue
+                text = blank_quoted_strings(blank_comments(raw.decode("utf-8-sig")))
+            except (OSError, UnicodeDecodeError) as exc:
+                self.add_warning("equipment-bonus-read", str(exc), rel)
                 continue
-            rel = os.path.relpath(filepath, self.mod_path)
-            for offset, type_key, child, shared in iter_type_archetype_stacks(
-                text, index
-            ):
-                line = text.count("\n", 0, offset) + 1
-                self.add_error(
-                    "bonus-type-archetype-stack",
-                    f"equipment_bonus {', '.join(sorted(shared))} on {child} "
-                    f"also applies via type '{type_key}' in this block",
-                    rel,
-                    line,
+            if index is None:
+                index = build_equipment_stat_index(self.mod_path)
+            for (
+                offset,
+                form,
+                relation,
+                parent,
+                child,
+                shared,
+            ) in iter_equipment_bonus_stacks(text, index, ideas=ideas):
+                message = (
+                    f"{form} {', '.join(sorted(shared))} on {child} "
+                    f"also applies via {relation} '{parent}' in this block"
                 )
+                line = text.count("\n", 0, offset) + 1
+                if form == "equipment_bonus" and relation == "type":
+                    self.add_error("bonus-type-archetype-stack", message, rel, line)
+                else:
+                    self.add_warning("equipment-bonus-overlap", message, rel, line)
 
     def run_validations(self):
         # Always parse all ideas — needed as the reference set even in staged mode

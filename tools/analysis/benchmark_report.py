@@ -13,19 +13,28 @@ wars, decisions, event options, ideas and investments are the exceptions.
     python tools/analysis/benchmark_report.py compare base=a/game.log fix=b/game.log
     python tools/analysis/benchmark_report.py series game.log SAU --fields GDP,Debt --every 12
     python tools/analysis/benchmark_report.py spread a/game.log b/game.log "Treasury Rate" --below 0
+    python tools/analysis/benchmark_report.py vote a=a/game.log b=b/game.log c=c/game.log --who SAU
     python tools/analysis/benchmark_report.py wars game.log
     python tools/analysis/benchmark_report.py counts a=a/game.log b=b/game.log --who Italy --before 2002
+    python tools/analysis/benchmark_report.py counts a=game.log --kind label --match "CT AI [a-z]+"
     python tools/analysis/benchmark_report.py laws game.log --law Defence
     python tools/analysis/benchmark_report.py errors error.log
     python tools/analysis/benchmark_report.py volume game.log
 
 A run is `LABEL=LOG`, or a bare path labelled by its folder name. Logs stream line by
-line. Nothing is written to disk: reports go to stdout.
+line. Nothing is written to disk: reports go to stdout. Decision counts include
+timeouts but exclude removal logs.
+
+`spread` keeps each country's last line of a month, so weekly labels count countries,
+not lines. `vote` takes three or more runs and, for each world total (or one tag's
+monthly fields with --who), marks a run more than --tolerance from the median: a
+finding in N of M runs is one where N runs agree.
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import statistics
 import sys
@@ -97,14 +106,16 @@ DEFAULT_ALSO = "SER,SAF,EGY,LBA"
 DEFAULT_SKIP = "GRA"
 
 # Lines that fill error.log on every healthy run.
-ERROR_NOISE = ("AI tried to post", "Sub-unit 'Light_", "context_type")
+VALIDATION_CONFIG = Path(__file__).resolve().parents[2] / "validation_config.json"
 
 _COUNT_KINDS = {
-    "decision": re.compile(r"Decision (?:timeout )?(\S+)"),
+    "decision": re.compile(
+        r"(?ai:Decision) (?!(?ai:remove)(?:\s|$))(?:(?ai:timeout|complete) )?(\S+)"
+    ),
     "option": re.compile(
         r"([A-Za-z_]\w*\.\d+\.[A-Za-z0-9]+)|Event ([A-Za-z_]\w*\.\d+) Option ([A-Za-z0-9]+)"
     ),
-    "focus": re.compile(r"Focus (\S+)"),
+    "focus": re.compile(r"(?ai:Focus) (\S+)"),
     "idea": re.compile(r"(Idea \S+ (?:added|removed)|add idea \S+)"),
     "investment": re.compile(r"Investment Succeeded"),
 }
@@ -220,7 +231,13 @@ def law_fields(text: str) -> Fields:
 def parse_fields(label: str, rest: str) -> Fields:
     if label.startswith(_LAWS_PREFIX):
         return law_fields(rest)
-    return dict(pairs(rest))
+    entries = pairs(rest)
+    fields = dict(entries)
+    if label == "Economy Breakdown" and "Other Expense" not in fields:
+        other = [value for name, value in entries if name == "Other"]
+        if len(other) == 2:
+            fields["Other"], fields["Other Expense"] = other
+    return fields
 
 
 def law_categories(fields: Fields) -> list[str]:
@@ -757,13 +774,21 @@ def churn_section(run: Run, last: Month) -> list[str]:
     ]
 
 
-def cmd_compare(args: argparse.Namespace) -> int:
+def load_benchmark_runs(args: argparse.Namespace) -> list[Run] | None:
+    """The runs, or None after naming one with no Monthly Benchmark lines."""
     skip = frozenset(split_csv(args.skip))
     runs = [load_run(label, path, skip) for label, path in args.runs]
     for run in runs:
         if not run.months:
             print(f"error: {run.label}: no Monthly Benchmark lines", file=sys.stderr)
-            return 1
+            return None
+    return runs
+
+
+def cmd_compare(args: argparse.Namespace) -> int:
+    runs = load_benchmark_runs(args)
+    if runs is None:
+        return 1
     ends = {run.label: full_months(run.months)[-1] for run in runs}
     last = min(ends.values())
     first = max(min(run.months) for run in runs)
@@ -869,9 +894,9 @@ def cmd_series(args: argparse.Namespace) -> int:
 
 
 def cmd_spread(args: argparse.Namespace) -> int:
-    runs: dict[str, dict[Month, list[float]]] = {}
+    runs: dict[str, dict[Month, dict[str, float]]] = {}
     for label, path in args.runs:
-        values: dict[Month, list[float]] = defaultdict(list)
+        values: dict[Month, dict[str, float]] = defaultdict(dict)
         for record in iter_records(path):
             kind, rest = split_message(record.message)
             if not kind.startswith(args.label):
@@ -879,7 +904,8 @@ def cmd_spread(args: argparse.Namespace) -> int:
             fields = parse_fields(kind, rest)
             # A country with no states is gone.
             if args.field in fields and fields.get("States", 1) > 0:
-                values[record.date[:2]].append(fields[args.field])
+                # Weekly labels log several times a month: keep each country's last.
+                values[record.date[:2]][record.who] = fields[args.field]
         runs[label] = values
     months = sorted(set.intersection(*(set(v) for v in runs.values())))
     if not months:
@@ -891,13 +917,14 @@ def cmd_spread(args: argparse.Namespace) -> int:
             continue
         cells = []
         for values in runs.values():
-            sample = values[month]
+            sample = list(values[month].values())
             q = (
                 statistics.quantiles(sample, n=4, method="inclusive")
                 if len(sample) > 1
                 else sample * 3
             )
-            cell = f"{q[0]:.1f}/{q[1]:.1f}/{q[2]:.1f} (n={len(sample)}"
+            cell = "/".join(short(v) for v in q)
+            cell += f" (n={len(sample)}, total {short(sum(sample))}"
             if args.below is not None:
                 cell += (
                     f", {sum(1 for v in sample if v < args.below)} below {args.below:g}"
@@ -906,6 +933,59 @@ def cmd_spread(args: argparse.Namespace) -> int:
         rows.append([fmt_month(month), *cells])
     header = ["Month", *(f"{label} p25/p50/p75" for label in runs)]
     print("\n".join(table(header, rows)))
+    return 0
+
+
+def cmd_vote(args: argparse.Namespace) -> int:
+    if len(args.runs) < 3:
+        print("error: a vote needs three or more runs", file=sys.stderr)
+        return 2
+    runs = load_benchmark_runs(args)
+    if runs is None:
+        return 1
+    month = min(full_months(run.months)[-1] for run in runs)
+    if args.who:
+        found = [run.months.get(month, {}).get(args.who) for run in runs]
+        missing = [run.label for run, row in zip(runs, found) if row is None]
+        if missing:
+            where = ", ".join(missing)
+            print(
+                f"error: no {args.who} row in {fmt_month(month)}: {where}",
+                file=sys.stderr,
+            )
+            return 1
+        rows = [row for row in found if row is not None]
+    else:
+        rows = [world(run.months.get(month, {})) for run in runs]
+    odd: Counter[str] = Counter()
+    lines = []
+    for name in (n for n in rows[0] if all(n in row for row in rows)):
+        values = [row[name] for row in rows]
+        middle = statistics.median(values)
+        cells, agree = [], 0
+        for run, value in zip(runs, values):
+            if abs(value - middle) > args.tolerance * abs(middle):
+                odd[run.label] += 1
+                cells.append(f"{short(value)} *")
+            else:
+                agree += 1
+                cells.append(short(value))
+        lines.append([name, short(middle), *cells, f"{agree} of {len(runs)}"])
+    subject = args.who or "World"
+    out = [
+        f"# {subject} at {fmt_month(month)}, the last month every run fully reported",
+        "",
+        f"`*` marks a value more than {args.tolerance:.0%} from the median.",
+        "",
+        *table(["Metric", "Median", *(run.label for run in runs), "Agree"], lines),
+        "",
+        "Odd one out: "
+        + ", ".join(
+            f"{run.label} {odd[run.label]}"
+            for run in sorted(runs, key=lambda r: (-odd[r.label], r.label))
+        ),
+    ]
+    print("\n".join(out))
     return 0
 
 
@@ -963,7 +1043,14 @@ def cmd_wars(args: argparse.Namespace) -> int:
 # counts
 
 
-def count_item(kind: str, record: Record) -> str | None:
+def count_item(
+    kind: str, record: Record, pattern: re.Pattern[str] | None = None
+) -> str | None:
+    if kind == "label":
+        if pattern is None:
+            return split_message(record.message)[0]
+        match = pattern.search(record.message)
+        return match[0] if match else None
     match = _COUNT_KINDS[kind].match(record.message)
     if not match:
         return None
@@ -984,8 +1071,10 @@ def cmd_counts(args: argparse.Namespace) -> int:
                 continue
             if args.before and record.date[:2] >= args.before:
                 continue
-            item = count_item(args.kind, record)
-            if item is not None and (not pattern or pattern.search(item)):
+            item = count_item(args.kind, record, pattern)
+            if item is not None and (
+                args.kind == "label" or not pattern or pattern.search(item)
+            ):
                 tally[(item, record.date[0])] += 1
         tallies[label] = tally
     if args.by_year:
@@ -1076,7 +1165,11 @@ def print_law_trace(
     rows = []
     last_key: list[float | None] | None = None
     for date, fields in points:
-        key = [fields.get(name) for cat in cats for name in (cat, f"{cat} Expected")]
+        key = [
+            fields.get(f"{cat}{suffix}", 0)
+            for cat in cats
+            for suffix in ("", " Expected", " Offset")
+        ] + [fields.get("Balance Ratio", 0), fields.get("AI Balance", 0)]
         if key == last_key:
             continue
         last_key = key
@@ -1107,23 +1200,61 @@ def error_shape(text: str) -> str:
     """Message with file paths, quoted names, country tags and numbers blanked."""
     text = _PATH.sub("<file>", text)
     text = _QUOTED.sub("'_'", text)
-    return _DIGITS.sub("#", _TAG.sub("<tag>", text))[:160]
+    return _DIGITS.sub("#", _TAG.sub("<tag>", text))
 
 
-def cmd_errors(args: argparse.Namespace) -> int:
+def error_groups(
+    path: Path, start: int, noise: dict[str, str], *, complete: bool = False
+) -> tuple[Counter[str], dict[str, str], int]:
     shapes: Counter[str] = Counter()
     examples: dict[str, str] = {}
     dropped = 0
-    for number, line in enumerate(read_lines(args.log), 1):
+    for number, line in enumerate(read_lines(path), 1):
         text = _ERROR_STAMP.sub("", line.strip())
-        if number <= args.start or not text:
+        if number <= start or not text:
             continue
-        if any(noise in text for noise in ERROR_NOISE):
+        if any(marker in text for marker in noise):
             dropped += 1
             continue
         shape = error_shape(text)
+        if not complete:
+            shape = shape[:160]
         shapes[shape] += 1
-        examples.setdefault(shape, text[:300])
+        examples.setdefault(shape, text if complete else text[:300])
+    return shapes, examples, dropped
+
+
+def cmd_errors(args: argparse.Namespace) -> int:
+    try:
+        with VALIDATION_CONFIG.open(encoding="utf-8") as source:
+            noise = json.load(source)["benchmark_errors"]["ignore_substrings"]
+    except (ValueError, KeyError, TypeError) as error:
+        print(f"error: invalid benchmark_errors config: {error}", file=sys.stderr)
+        return 2
+    if not isinstance(noise, dict) or not all(
+        marker and isinstance(reason, str) and reason
+        for marker, reason in noise.items()
+    ):
+        print(
+            "error: ignore_substrings must map nonempty markers to reasons",
+            file=sys.stderr,
+        )
+        return 2
+    shapes, examples, dropped = error_groups(
+        args.log, args.start, noise, complete=args.baseline is not None
+    )
+    if args.baseline is not None:
+        prior, old_examples, _ = error_groups(args.baseline, 0, noise, complete=True)
+        new = [shape for shape, _ in shapes.most_common() if shape not in prior]
+        gone = [shape for shape, _ in prior.most_common() if shape not in shapes]
+        for title, keys, counts, samples in (
+            ("New", new, shapes, examples),
+            ("Gone", gone, prior, old_examples),
+        ):
+            print(f"{title}: {len(keys)} shapes")
+            for shape in keys[: args.top]:
+                print(f"{counts[shape]:6}  {samples[shape]}")
+        return int(args.fail_on_new and bool(new))
     print(
         f"{sum(shapes.values())} lines in {len(shapes)} shapes "
         f"({dropped} known noise lines dropped)"
@@ -1219,7 +1350,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
 
     cmd = command(
-        "spread", cmd_spread, "Quartiles of one field across countries, by month."
+        "spread",
+        cmd_spread,
+        "Quartiles and world total of one field across countries, by month.",
     )
     cmd.add_argument("runs", nargs="+", type=run_arg, metavar="LOG")
     cmd.add_argument("field")
@@ -1231,6 +1364,21 @@ def build_parser() -> argparse.ArgumentParser:
     )
     cmd.add_argument(
         "--below", type=float, help="also count countries under this value"
+    )
+
+    cmd = command(
+        "vote", cmd_vote, "Mark the run that is off the median, metric by metric."
+    )
+    cmd.add_argument("runs", nargs="+", type=run_arg, metavar="LABEL=LOG")
+    cmd.add_argument("--who", help="vote on one tag's monthly fields, not world totals")
+    cmd.add_argument(
+        "--tolerance",
+        type=float,
+        default=0.1,
+        help="share of the median a run may be off and still agree (default 0.1)",
+    )
+    cmd.add_argument(
+        "--skip", default=DEFAULT_SKIP, help="tags left out of every total"
     )
 
     cmd = command("wars", cmd_wars, "War spells, declarations and capitulations.")
@@ -1247,10 +1395,15 @@ def build_parser() -> argparse.ArgumentParser:
         "counts", cmd_counts, "Count logged items per run and show the differences."
     )
     cmd.add_argument("runs", nargs="+", type=run_arg, metavar="LABEL=LOG")
-    cmd.add_argument("--kind", choices=sorted(_COUNT_KINDS), default="decision")
+    cmd.add_argument(
+        "--kind", choices=sorted((*_COUNT_KINDS, "label")), default="decision"
+    )
     cmd.add_argument("--who", help="only this country name")
     cmd.add_argument("--before", type=cutoff_arg, metavar="YYYY[.MM]")
-    cmd.add_argument("--match", help="only items matching this regex")
+    cmd.add_argument(
+        "--match",
+        help="filter items by regex; for --kind label, group by matched message text",
+    )
     cmd.add_argument(
         "--diff", action="store_true", help="only rows that differ between runs"
     )
@@ -1263,11 +1416,20 @@ def build_parser() -> argparse.ArgumentParser:
         "laws", cmd_laws, "Spending law reversals, or one country's law trace."
     )
     cmd.add_argument("log", type=Path)
-    cmd.add_argument("--who", help="country name: print its trace instead of a ranking")
+    cmd.add_argument(
+        "--who",
+        help="country tag (or display name in older logs): print its trace instead of a ranking",
+    )
     cmd.add_argument("--law", default="", help="comma list of laws; default is all")
     cmd.add_argument("--top", type=positive_int, default=15)
 
     cmd = command("errors", cmd_errors, "Group error.log by message shape.")
+    cmd.add_argument(
+        "--baseline", type=Path, help="compare against this whole error.log"
+    )
+    cmd.add_argument(
+        "--fail-on-new", action="store_true", help="exit 1 if new shapes appear"
+    )
     cmd.add_argument("log", type=Path)
     cmd.add_argument("--top", type=positive_int, default=25)
     cmd.add_argument(
@@ -1283,6 +1445,8 @@ def build_parser() -> argparse.ArgumentParser:
 def main() -> int:
     parser = build_parser()
     args = parser.parse_args()
+    if getattr(args, "fail_on_new", False) and args.baseline is None:
+        parser.error("--fail-on-new requires --baseline")
     labels: set[str] = set()
     for label, _ in getattr(args, "runs", ()):
         if label in labels:
