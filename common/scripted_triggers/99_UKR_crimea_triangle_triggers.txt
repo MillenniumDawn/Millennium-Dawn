@@ -33,14 +33,11 @@ SOV_holds_crimea = {
 	}
 }
 
-# Turkish schools and housing survive a Russian takeover until Moscow closes access.
+# Turkish programs survive a settlement; under Russia they last until Moscow closes access.
 TUR_crimea_has_access = {
 	country_exists = UKR
 	OR = {
-		AND = {
-			UKR_crimean_bop_crimea_is_held = yes
-			UKR = { NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag } }
-		}
+		UKR_crimean_bop_crimea_is_held = yes
 		AND = {
 			SOV_holds_crimea = yes
 			UKR = { NOT = { has_country_flag = UKR_crimean_bop_turkish_access_closed_flag } }
@@ -837,7 +834,7 @@ UKR_crimean_bop_repatriation_from_russia_is_possible = {
 	}
 	custom_trigger_tooltip = {
 		tooltip = UKR_crimean_bop_repatriation_from_turkey_completed_tt
-		check_variable = { var = UKR_crimean_bop_returnees_from_turkey value = 300000 compare = greater_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_returnees_from_turkey value = 108000 compare = greater_than_or_equals }
 	}
 	custom_trigger_tooltip = {
 		tooltip = UKR_crimean_bop_repatriation_ukrainian_influence_in_russia_tt
@@ -1105,8 +1102,6 @@ TUR_crimea_tatar_schools_stage_3_is_visible = {
 TUR_crimea_repatriation_from_turkey_stage_1_is_visible = {
 	UKR = {
 		has_country_flag = UKR_crimean_bop_initialized_flag
-		669 = { is_owned_by = UKR }
-		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
 		NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_turkey_pending_flag }
 		NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_turkey_cooldown_flag }
 		check_variable = { var = UKR_crimean_bop_repatriation_from_turkey_phase value = 0 compare = equals }
@@ -1118,8 +1113,6 @@ TUR_crimea_repatriation_from_turkey_stage_1_is_visible = {
 TUR_crimea_repatriation_from_turkey_stage_2_is_visible = {
 	UKR = {
 		has_country_flag = UKR_crimean_bop_initialized_flag
-		669 = { is_owned_by = UKR }
-		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
 		NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_turkey_pending_flag }
 		NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_turkey_cooldown_flag }
 		check_variable = { var = UKR_crimean_bop_repatriation_from_turkey_phase value = 1 compare = equals }
@@ -1131,8 +1124,6 @@ TUR_crimea_repatriation_from_turkey_stage_2_is_visible = {
 TUR_crimea_repatriation_from_turkey_stage_3_is_visible = {
 	UKR = {
 		has_country_flag = UKR_crimean_bop_initialized_flag
-		669 = { is_owned_by = UKR }
-		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
 		NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_turkey_pending_flag }
 		NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_turkey_cooldown_flag }
 		check_variable = { var = UKR_crimean_bop_repatriation_from_turkey_phase value = 2 compare = equals }
@@ -1166,7 +1157,7 @@ TUR_crimea_housing_stage_2_is_visible = {
 }
 
 TUR_request_crimea_cooperation_with_ukraine_is_visible = {
-	UKR = { has_country_flag = UKR_crimean_bop_initialized_flag NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag } NOT = { has_country_flag = UKR_crimean_bop_turkey_cooperation_flag } } NOT = { has_country_flag = TUR_crimea_cooperation_request_pending_flag } NOT = { has_country_flag = TUR_crimea_cooperation_request_refused_flag }
+	UKR = { has_country_flag = UKR_crimean_bop_initialized_flag NOT = { has_country_flag = UKR_crimean_bop_turkey_cooperation_flag } } NOT = { has_country_flag = TUR_crimea_cooperation_request_pending_flag } NOT = { has_country_flag = TUR_crimea_cooperation_request_refused_flag }
 }
 
 CRM_mejlis_political_campaign_is_visible = {
@@ -1189,4 +1180,39 @@ CRM_tatar_cultural_councils_is_visible = {
 CRM_local_russian_councils_is_visible = {
 	UKR = { NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag } }
 	NOT = { has_country_flag = CRM_crimean_tatar_government_flag } 669 = { is_owned_by = CRM }
+}
+
+# Turkish-funded returnees may also arrive after a Ukrainian settlement.
+TUR_crimea_can_receive_returnees = {
+	UKR = { has_country_flag = UKR_crimean_bop_initialized_flag }
+	UKR_crimean_bop_crimea_is_held = yes
+	669 = { OR = { is_controlled_by = UKR is_controlled_by = CRM } }
+}
+
+UKR_crimean_bop_turkey_returnees_can_arrive = {
+	OR = {
+		UKR_crimean_bop_can_receive_crimean_tatar_returnees = yes
+		AND = {
+			check_variable = { UKR_crimean_bop_repatriation_from_turkey_sponsor = TUR.id }
+			TUR_crimea_can_receive_returnees = yes
+		}
+	}
+}
+
+TUR_crimea_has_returnees_stage_1 = {
+	159 = { is_owned_by = TUR state_population > 30500 }
+	1244 = { is_owned_by = TUR state_population > 12500 }
+	161 = { is_owned_by = TUR state_population > 7000 }
+}
+
+TUR_crimea_has_returnees_stage_2 = {
+	159 = { is_owned_by = TUR state_population > 35500 }
+	1244 = { is_owned_by = TUR state_population > 14500 }
+	161 = { is_owned_by = TUR state_population > 8000 }
+}
+
+TUR_crimea_has_returnees_stage_3 = {
+	159 = { is_owned_by = TUR state_population > 44000 }
+	1244 = { is_owned_by = TUR state_population > 18000 }
+	161 = { is_owned_by = TUR state_population > 10000 }
 }

@@ -1064,7 +1064,7 @@ UKR_crimean_bop_category = {
 				custom_trigger_tooltip = { tooltip = UKR_crimean_bop_requires_crimean_tatar_influence_at_most_63_tt check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 63 compare = less_than_or_equals } }
 				custom_trigger_tooltip = { tooltip = UKR_crimean_bop_requires_russian_influence_at_least_2_tt check_variable = { var = UKR_crimean_bop_russian_influence value = 2 compare = greater_than_or_equals } }
 			}
-			TUR = { capital_scope = { state_population > 140000 } }
+			TUR_crimea_has_returnees_stage_1 = yes
 			custom_trigger_tooltip = { tooltip = UKR_crimean_bop_requires_no_war_tt NOT = { UKR_crimean_bop_war_blocks_actions = yes } }
 		}
 		custom_cost_trigger = {
@@ -1116,7 +1116,7 @@ UKR_crimean_bop_category = {
 				custom_trigger_tooltip = { tooltip = UKR_crimean_bop_requires_crimean_tatar_influence_at_most_63_tt check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 63 compare = less_than_or_equals } }
 				custom_trigger_tooltip = { tooltip = UKR_crimean_bop_requires_russian_influence_at_least_2_tt check_variable = { var = UKR_crimean_bop_russian_influence value = 2 compare = greater_than_or_equals } }
 			}
-			TUR = { capital_scope = { state_population > 160000 } }
+			TUR_crimea_has_returnees_stage_2 = yes
 			custom_trigger_tooltip = { tooltip = UKR_crimean_bop_requires_no_war_tt NOT = { UKR_crimean_bop_war_blocks_actions = yes } }
 		}
 		custom_cost_trigger = {
@@ -1168,7 +1168,7 @@ UKR_crimean_bop_category = {
 				custom_trigger_tooltip = { tooltip = UKR_crimean_bop_requires_crimean_tatar_influence_at_most_63_tt check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 63 compare = less_than_or_equals } }
 				custom_trigger_tooltip = { tooltip = UKR_crimean_bop_requires_russian_influence_at_least_2_tt check_variable = { var = UKR_crimean_bop_russian_influence value = 2 compare = greater_than_or_equals } }
 			}
-			TUR = { capital_scope = { state_population > 200000 } }
+			TUR_crimea_has_returnees_stage_3 = yes
 			custom_trigger_tooltip = { tooltip = UKR_crimean_bop_requires_no_war_tt NOT = { UKR_crimean_bop_war_blocks_actions = yes } }
 		}
 		custom_cost_trigger = {
@@ -2748,6 +2748,10 @@ UKR_crimean_bop_category = {
 		}
 		timeout_effect = {
 			log = "[GetDateText]: [Root.GetName]: Mission UKR_crimean_bop_tatar_schools_stage_1_mission completed"
+			if = {
+				limit = { check_variable = { UKR_crimean_bop_tatar_schools_sponsor = TUR.id } }
+				TUR_crimea_reward_completed_program = yes
+			}
 			set_variable = { UKR_crimean_bop_tatar_schools_phase = 1 }
 			clr_country_flag = UKR_crimean_bop_tatar_schools_pending_flag
 			set_temp_variable = { crimea_requested_influence_change = 4 }
@@ -2792,6 +2796,10 @@ UKR_crimean_bop_category = {
 		}
 		timeout_effect = {
 			log = "[GetDateText]: [Root.GetName]: Mission UKR_crimean_bop_tatar_schools_stage_2_mission completed"
+			if = {
+				limit = { check_variable = { UKR_crimean_bop_tatar_schools_sponsor = TUR.id } }
+				TUR_crimea_reward_completed_program = yes
+			}
 			set_variable = { UKR_crimean_bop_tatar_schools_phase = 2 }
 			clr_country_flag = UKR_crimean_bop_tatar_schools_pending_flag
 			set_temp_variable = { crimea_requested_influence_change = 6 }
@@ -2836,6 +2844,10 @@ UKR_crimean_bop_category = {
 		}
 		timeout_effect = {
 			log = "[GetDateText]: [Root.GetName]: Mission UKR_crimean_bop_tatar_schools_stage_3_mission completed"
+			if = {
+				limit = { check_variable = { UKR_crimean_bop_tatar_schools_sponsor = TUR.id } }
+				TUR_crimea_reward_completed_program = yes
+			}
 			set_variable = { UKR_crimean_bop_tatar_schools_phase = 3 }
 			clr_country_flag = UKR_crimean_bop_tatar_schools_pending_flag
 			set_temp_variable = { crimea_requested_influence_change = 8 }
@@ -2952,9 +2964,9 @@ UKR_crimean_bop_category = {
 				NOT = { UKR_crimean_bop_crimea_is_held = yes }
 				NOT = { country_exists = TUR }
 				NOT = { has_country_flag = UKR_crimean_bop_turkey_cooperation_flag }
-				NOT = { UKR_crimean_bop_can_receive_crimean_tatar_returnees = yes }
+				NOT = { UKR_crimean_bop_turkey_returnees_can_arrive = yes }
 				has_war_with = TUR
-				TUR = { capital_scope = { NOT = { state_population > 140000 } } }
+				NOT = { TUR_crimea_has_returnees_stage_1 = yes }
 			}
 		}
 		cancel_effect = {
@@ -2977,23 +2989,27 @@ UKR_crimean_bop_category = {
 			clr_country_flag = UKR_crimean_bop_repatriation_from_turkey_pending_flag
 			if = {
 				limit = {
-					UKR_crimean_bop_can_receive_crimean_tatar_returnees = yes
+					UKR_crimean_bop_turkey_returnees_can_arrive = yes
 					country_exists = TUR
 					NOT = { has_war_with = TUR }
 					has_country_flag = UKR_crimean_bop_turkey_cooperation_flag
-					TUR = { capital_scope = { state_population > 140000 } }
+					TUR_crimea_has_returnees_stage_1 = yes
 					check_variable = { UKR_crimean_bop_repatriation_from_turkey_phase = 0 }
 				}
-				TUR = { capital_scope = { add_manpower = -140000 } }
-				669 = { add_manpower = 140000 }
-				add_to_variable = { UKR_crimean_bop_returnees_population = 140000 }
-				add_to_variable = { UKR_crimean_bop_returnees_from_turkey = 140000 }
+				TUR_crimea_send_returnees_stage_1 = yes
+				669 = { add_manpower = 50000 }
+				add_to_variable = { UKR_crimean_bop_returnees_population = 50000 }
+				add_to_variable = { UKR_crimean_bop_returnees_from_turkey = 50000 }
 				set_variable = { UKR_crimean_bop_repatriation_from_turkey_phase = 1 }
 				set_country_flag = { flag = UKR_crimean_bop_repatriation_from_turkey_cooldown_flag days = 365 value = 1 }
 				set_temp_variable = { crimea_requested_influence_change = 4 }
 				set_temp_variable = { crimea_tatar_influence_sponsor = UKR_crimean_bop_repatriation_from_turkey_sponsor }
 				UKR_crimean_bop_limit_historical_tatar_gain = yes
 				UKR_crimean_bop_complete_repatriation = yes
+				if = {
+					limit = { check_variable = { UKR_crimean_bop_repatriation_from_turkey_sponsor = TUR.id } }
+					TUR_crimea_reward_completed_program = yes
+				}
 			}
 			else = {
 				if = {
@@ -3022,9 +3038,9 @@ UKR_crimean_bop_category = {
 				NOT = { UKR_crimean_bop_crimea_is_held = yes }
 				NOT = { country_exists = TUR }
 				NOT = { has_country_flag = UKR_crimean_bop_turkey_cooperation_flag }
-				NOT = { UKR_crimean_bop_can_receive_crimean_tatar_returnees = yes }
+				NOT = { UKR_crimean_bop_turkey_returnees_can_arrive = yes }
 				has_war_with = TUR
-				TUR = { capital_scope = { NOT = { state_population > 160000 } } }
+				NOT = { TUR_crimea_has_returnees_stage_2 = yes }
 			}
 		}
 		cancel_effect = {
@@ -3047,23 +3063,27 @@ UKR_crimean_bop_category = {
 			clr_country_flag = UKR_crimean_bop_repatriation_from_turkey_pending_flag
 			if = {
 				limit = {
-					UKR_crimean_bop_can_receive_crimean_tatar_returnees = yes
+					UKR_crimean_bop_turkey_returnees_can_arrive = yes
 					country_exists = TUR
 					NOT = { has_war_with = TUR }
 					has_country_flag = UKR_crimean_bop_turkey_cooperation_flag
-					TUR = { capital_scope = { state_population > 160000 } }
+					TUR_crimea_has_returnees_stage_2 = yes
 					check_variable = { UKR_crimean_bop_repatriation_from_turkey_phase = 1 }
 				}
-				TUR = { capital_scope = { add_manpower = -160000 } }
-				669 = { add_manpower = 160000 }
-				add_to_variable = { UKR_crimean_bop_returnees_population = 160000 }
-				add_to_variable = { UKR_crimean_bop_returnees_from_turkey = 160000 }
+				TUR_crimea_send_returnees_stage_2 = yes
+				669 = { add_manpower = 58000 }
+				add_to_variable = { UKR_crimean_bop_returnees_population = 58000 }
+				add_to_variable = { UKR_crimean_bop_returnees_from_turkey = 58000 }
 				set_variable = { UKR_crimean_bop_repatriation_from_turkey_phase = 2 }
 				set_country_flag = { flag = UKR_crimean_bop_repatriation_from_turkey_cooldown_flag days = 365 value = 1 }
 				set_temp_variable = { crimea_requested_influence_change = 6 }
 				set_temp_variable = { crimea_tatar_influence_sponsor = UKR_crimean_bop_repatriation_from_turkey_sponsor }
 				UKR_crimean_bop_limit_historical_tatar_gain = yes
 				UKR_crimean_bop_complete_repatriation = yes
+				if = {
+					limit = { check_variable = { UKR_crimean_bop_repatriation_from_turkey_sponsor = TUR.id } }
+					TUR_crimea_reward_completed_program = yes
+				}
 			}
 			else = {
 				if = {
@@ -3092,9 +3112,9 @@ UKR_crimean_bop_category = {
 				NOT = { UKR_crimean_bop_crimea_is_held = yes }
 				NOT = { country_exists = TUR }
 				NOT = { has_country_flag = UKR_crimean_bop_turkey_cooperation_flag }
-				NOT = { UKR_crimean_bop_can_receive_crimean_tatar_returnees = yes }
+				NOT = { UKR_crimean_bop_turkey_returnees_can_arrive = yes }
 				has_war_with = TUR
-				TUR = { capital_scope = { NOT = { state_population > 200000 } } }
+				NOT = { TUR_crimea_has_returnees_stage_3 = yes }
 			}
 		}
 		cancel_effect = {
@@ -3117,23 +3137,27 @@ UKR_crimean_bop_category = {
 			clr_country_flag = UKR_crimean_bop_repatriation_from_turkey_pending_flag
 			if = {
 				limit = {
-					UKR_crimean_bop_can_receive_crimean_tatar_returnees = yes
+					UKR_crimean_bop_turkey_returnees_can_arrive = yes
 					country_exists = TUR
 					NOT = { has_war_with = TUR }
 					has_country_flag = UKR_crimean_bop_turkey_cooperation_flag
-					TUR = { capital_scope = { state_population > 200000 } }
+					TUR_crimea_has_returnees_stage_3 = yes
 					check_variable = { UKR_crimean_bop_repatriation_from_turkey_phase = 2 }
 				}
-				TUR = { capital_scope = { add_manpower = -200000 } }
-				669 = { add_manpower = 200000 }
-				add_to_variable = { UKR_crimean_bop_returnees_population = 200000 }
-				add_to_variable = { UKR_crimean_bop_returnees_from_turkey = 200000 }
+				TUR_crimea_send_returnees_stage_3 = yes
+				669 = { add_manpower = 72000 }
+				add_to_variable = { UKR_crimean_bop_returnees_population = 72000 }
+				add_to_variable = { UKR_crimean_bop_returnees_from_turkey = 72000 }
 				set_variable = { UKR_crimean_bop_repatriation_from_turkey_phase = 3 }
 				set_country_flag = { flag = UKR_crimean_bop_repatriation_from_turkey_cooldown_flag days = 365 value = 1 }
 				set_temp_variable = { crimea_requested_influence_change = 8 }
 				set_temp_variable = { crimea_tatar_influence_sponsor = UKR_crimean_bop_repatriation_from_turkey_sponsor }
 				UKR_crimean_bop_limit_historical_tatar_gain = yes
 				UKR_crimean_bop_complete_repatriation = yes
+				if = {
+					limit = { check_variable = { UKR_crimean_bop_repatriation_from_turkey_sponsor = TUR.id } }
+					TUR_crimea_reward_completed_program = yes
+				}
 			}
 			else = {
 				if = {
@@ -3179,6 +3203,10 @@ UKR_crimean_bop_category = {
 		}
 		timeout_effect = {
 			log = "[GetDateText]: [Root.GetName]: Mission UKR_crimean_bop_housing_stage_1_mission completed"
+			if = {
+				limit = { check_variable = { UKR_crimean_bop_housing_sponsor = TUR.id } }
+				TUR_crimea_reward_completed_program = yes
+			}
 			set_variable = { UKR_crimean_bop_housing_phase = 1 }
 			clr_country_flag = UKR_crimean_bop_housing_pending_flag
 			set_temp_variable = { crimea_requested_influence_change = 5 }
@@ -3228,6 +3256,10 @@ UKR_crimean_bop_category = {
 		}
 		timeout_effect = {
 			log = "[GetDateText]: [Root.GetName]: Mission UKR_crimean_bop_housing_stage_2_mission completed"
+			if = {
+				limit = { check_variable = { UKR_crimean_bop_housing_sponsor = TUR.id } }
+				TUR_crimea_reward_completed_program = yes
+			}
 			set_variable = { UKR_crimean_bop_housing_phase = 2 }
 			clr_country_flag = UKR_crimean_bop_housing_pending_flag
 			set_temp_variable = { crimea_requested_influence_change = 8 }
@@ -5762,7 +5794,7 @@ TUR_crimea_tatar_influence_decisions = {
 		}
 		available = {
 			UKR = {
-				UKR_crimean_bop_can_receive_crimean_tatar_returnees = yes
+				TUR_crimea_can_receive_returnees = yes
 				NOT = { has_war_with = TUR }
 				NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_turkey_pending_flag }
 				NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_turkey_cooldown_flag }
@@ -5770,7 +5802,7 @@ TUR_crimea_tatar_influence_decisions = {
 				custom_trigger_tooltip = { tooltip = UKR_crimean_bop_requires_crimean_tatar_influence_at_most_63_tt check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 63 compare = less_than_or_equals } }
 				custom_trigger_tooltip = { tooltip = UKR_crimean_bop_requires_russian_influence_at_least_2_tt check_variable = { var = UKR_crimean_bop_russian_influence value = 2 compare = greater_than_or_equals } }
 			}
-			TUR = { capital_scope = { state_population > 140000 } }
+			TUR_crimea_has_returnees_stage_1 = yes
 			UKR = { has_country_flag = UKR_crimean_bop_turkey_cooperation_flag }
 			custom_trigger_tooltip = { tooltip = UKR_crimean_bop_requires_no_war_tt NOT = { UKR_crimean_bop_war_blocks_actions = yes } }
 		}
@@ -5829,7 +5861,7 @@ TUR_crimea_tatar_influence_decisions = {
 		}
 		available = {
 			UKR = {
-				UKR_crimean_bop_can_receive_crimean_tatar_returnees = yes
+				TUR_crimea_can_receive_returnees = yes
 				NOT = { has_war_with = TUR }
 				NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_turkey_pending_flag }
 				NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_turkey_cooldown_flag }
@@ -5837,7 +5869,7 @@ TUR_crimea_tatar_influence_decisions = {
 				custom_trigger_tooltip = { tooltip = UKR_crimean_bop_requires_crimean_tatar_influence_at_most_63_tt check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 63 compare = less_than_or_equals } }
 				custom_trigger_tooltip = { tooltip = UKR_crimean_bop_requires_russian_influence_at_least_2_tt check_variable = { var = UKR_crimean_bop_russian_influence value = 2 compare = greater_than_or_equals } }
 			}
-			TUR = { capital_scope = { state_population > 160000 } }
+			TUR_crimea_has_returnees_stage_2 = yes
 			UKR = { has_country_flag = UKR_crimean_bop_turkey_cooperation_flag }
 			custom_trigger_tooltip = { tooltip = UKR_crimean_bop_requires_no_war_tt NOT = { UKR_crimean_bop_war_blocks_actions = yes } }
 		}
@@ -5896,7 +5928,7 @@ TUR_crimea_tatar_influence_decisions = {
 		}
 		available = {
 			UKR = {
-				UKR_crimean_bop_can_receive_crimean_tatar_returnees = yes
+				TUR_crimea_can_receive_returnees = yes
 				NOT = { has_war_with = TUR }
 				NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_turkey_pending_flag }
 				NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_turkey_cooldown_flag }
@@ -5904,7 +5936,7 @@ TUR_crimea_tatar_influence_decisions = {
 				custom_trigger_tooltip = { tooltip = UKR_crimean_bop_requires_crimean_tatar_influence_at_most_63_tt check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 63 compare = less_than_or_equals } }
 				custom_trigger_tooltip = { tooltip = UKR_crimean_bop_requires_russian_influence_at_least_2_tt check_variable = { var = UKR_crimean_bop_russian_influence value = 2 compare = greater_than_or_equals } }
 			}
-			TUR = { capital_scope = { state_population > 200000 } }
+			TUR_crimea_has_returnees_stage_3 = yes
 			UKR = { has_country_flag = UKR_crimean_bop_turkey_cooperation_flag }
 			custom_trigger_tooltip = { tooltip = UKR_crimean_bop_requires_no_war_tt NOT = { UKR_crimean_bop_war_blocks_actions = yes } }
 		}
