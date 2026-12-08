@@ -206,6 +206,10 @@ def test_fork_prs_run_the_same_checks_with_read_only_cache(entry, implementation
     for job in jobs.values():
         assert job["uses"] == f"./.github/workflows/{implementation.name}"
     assert set(_workflow_trigger(implementation)) == {"workflow_call"}
+    called = yaml.safe_load(implementation.read_text(encoding="utf-8"))
+    for job in called["jobs"].values():
+        for scope, access in job.get("permissions", called["permissions"]).items():
+            assert access == config["permissions"].get(scope) == "read"
 
 
 def test_docs_quality_runs_in_suite_and_feeds_the_report():
