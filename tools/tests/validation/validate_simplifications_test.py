@@ -211,6 +211,20 @@ def test_weighted_empty_bucket_computes_chance():
     assert _random(text) == [30]
 
 
+@pytest.mark.parametrize(
+    ("body", "expected"),
+    [
+        ("seed = random 40 = { add_stability = 0.1 } 60 = { }", []),
+        ("40 = { add_stability = 0.1 } seed = var:draw_seed 60 = { }", []),
+        ("40 = { add_stability = 0.1 } 60 = { } seed = 7", []),
+        ("40 = { set_variable = { seed = 1 } } 60 = { }", [40]),
+        ("# seed = random\n40 = { add_stability = 0.1 } 60 = { }", [40]),
+    ],
+)
+def test_only_direct_random_list_seed_blocks_simplification(body, expected):
+    assert _random(f"random_list = {{ {body} }}") == expected
+
+
 def test_both_buckets_nonempty_not_flagged():
     text = "random_list = { 50 = { add_stability = 0.1 } 50 = { add_war_support = 0.1 } }\n"
     assert _random(text) == []
