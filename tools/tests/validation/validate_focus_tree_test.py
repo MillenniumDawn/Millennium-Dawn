@@ -2156,6 +2156,12 @@ _IDEAS = (
     "\tTAG_callback = { on_add = { subtract_from_variable = { var = treasury value = cost } } }\n"
     "} }\n"
 )
+_SPLIT_CHARGES = (
+    "split-treasury-charges",
+    "1 focus(es) showing more than one treasury line in one reward (set"
+    " skip_payment = 1 before the building effects and charge the sum once):"
+    " TAG_focus_a (line 3)",
+)
 _UNNEEDED_TREASURY_CHECK = (
     "unneeded-treasury-guard",
     "1 focus(es) whose ai_will_do lowers the weight on bankruptcy or a high"
@@ -2344,6 +2350,36 @@ _GUARD_REPORT_CASES = {
         "",
         "search_filters = { FOCUS_FILTER_ECONOMY }",
         _spend(-7),
+        BANKRUPTCY_GUARD,
+        [],
+    ),
+    "two charging building effects": (
+        _BUILD_EFFECT,
+        "",
+        "build_effect = yes\n\t\t\tbuild_effect = yes",
+        BANKRUPTCY_GUARD,
+        [_SPLIT_CHARGES],
+    ),
+    "building effect beside a literal charge": (
+        _BUILD_EFFECT,
+        "",
+        f"build_effect = yes\n\t\t\t{_spend(-4)}",
+        BANKRUPTCY_GUARD,
+        [_SPLIT_CHARGES],
+    ),
+    "skip_payment, then one summed charge": (
+        _BUILD_EFFECT,
+        "",
+        f"{_SKIP}\n\t\t\tbuild_effect = yes\n\t\t\tbuild_effect = yes\n\t\t\t"
+        + _spend(-10),
+        BANKRUPTCY_GUARD,
+        [],
+    ),
+    "charges in exclusive branches": (
+        _BUILD_EFFECT,
+        "",
+        "if = { limit = { always = yes } build_effect = yes }\n\t\t\t"
+        "else = { build_effect = yes }",
         BANKRUPTCY_GUARD,
         [],
     ),
