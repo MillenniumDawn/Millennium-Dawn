@@ -38,8 +38,8 @@ import pdx_mesh
 REPO_ROOT = Path(__file__).resolve().parents[2]
 RUNS = REPO_ROOT / ".optimise-model"
 UNITS = "gfx/models/units/"
-# Proposed in #6545 for folders the guidelines set no target for.
-PROPOSED_CAP = 8000
+# Budget for folders the guidelines set no target for.
+DEFAULT_CAP = 8000
 BATCH_SIZE = 5
 # A result may go this far over its budget when that keeps it looking right.
 BUDGET_MARGIN = 0.10
@@ -68,7 +68,7 @@ def category(rel_path):
 def budget(rel_path):
     """(triangle budget, where it comes from)."""
     target = model_standards.triangle_target(rel_path)
-    return (target, "guidelines") if target else (PROPOSED_CAP, "#6545 cap")
+    return (target, "guidelines") if target else (DEFAULT_CAP, "default cap")
 
 
 def limit_of(item):

@@ -51,6 +51,7 @@ Count triangles in the exported low-poly mesh, not faces in the source model. Co
 | Armor & Vehicles | 5,000           |
 | Ships            | 8,000           |
 | Aircraft         | 6,000           |
+| Infantry         | 5,000           |
 
 ## Mesh Data
 
@@ -122,6 +123,14 @@ A review gate blocks a result that:
   - A mesh rebuilt from scratch must be one clean shell: at most 2% of its surface may cut through other faces.
 
 The scripts are `tools/assets/optimise_models.py`, `blender_pdx.py`, `mesh_pack.py`, and `mesh_review.py`.
+
+### When You Touch a Model
+
+Do all of these in the same change, so the model is not opened twice. It does not matter whether a person, an AI remodel, or the scripted cut makes the new mesh. It is done when it meets the budget and passes the review gate.
+
+- **Textures:** cap them at 512 px for weapons and attachments and 1024 px for everything else. Run `python3 tools/assets/dds_standardize.py --fix --max-size 512 <textures>` (or `1024`), then add `--write`.
+- **Variants:** a family of variants shares one mesh. Point each variant entity's `pdxmesh` at it and delete the old meshes. Small cosmetic parts, such as a suppressor, may be dropped.
+- **Flat maps:** point flat normal and specular maps at the shared files from `gfx/models/README.md` (`basic_normal.dds` and `basic_specular.dds` for units). Delete the old copy when nothing else uses it.
 
 The numbers these tools use live in `tools/assets/model_standards.py`. Change that file and this page together.
 

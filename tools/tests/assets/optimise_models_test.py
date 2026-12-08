@@ -29,7 +29,7 @@ def _checks(open_edges, share, stretch=0.20):
     [
         ("gfx/models/units/weapons/a.mesh", "weapons", 1000),
         ("gfx/models/units/tanks/SOV/t.mesh", "tanks", 5000),
-        ("gfx/models/units/infantry/FRA/i.mesh", "infantry", 8000),
+        ("gfx/models/units/infantry/FRA/i.mesh", "infantry", 5000),
         ("gfx/models/units/geo_fal.mesh", "other", 8000),
         ("gfx/models/buildings/b.mesh", "buildings", 8000),
     ],
