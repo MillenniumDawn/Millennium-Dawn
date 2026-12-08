@@ -710,9 +710,7 @@ def _launch_remodel(args, run, item, work, out):
 BACKLOG_TITLE = "3D models that need a full rebuild"
 BACKLOG_LABELS = ("graphics", "type:gfx", "performance")
 BACKLOG_INTRO = """## Bottom line
-These in-use models cannot reach their triangle budget by cutting the existing mesh: the result
-breaks. Each needs a new model built from scratch at the budget. Found with `/optimise-model`
-while working through #7289.
+These in-use models cannot reach their triangle budget by cutting the existing mesh: the result breaks. Each needs a new model built from scratch at the budget. Found with `/optimise-model` while working through #7289.
 
 ## Per model
 1. Build the new low-poly mesh at the budget and bake lost detail into the normal map.
