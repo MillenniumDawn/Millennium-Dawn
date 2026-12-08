@@ -606,6 +606,21 @@ def codex_command(model, effort, sandbox, workdir, extra=()):
     return command + ["-C", str(workdir), *extra]
 
 
+def _run_codex(command, prompt, out, failure):
+    """Run Codex on `prompt`; stop with `failure` unless it wrote `out`."""
+    result = subprocess.run(
+        command,
+        input=prompt,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+    if result.returncode or not out.exists():
+        print(result.stderr[-3000:], file=sys.stderr)
+        raise SystemExit(failure)
+
+
 def _summary(item, metrics):
     keys = (
         "triangles",
@@ -683,17 +698,7 @@ def review(args):
         + json.dumps(models, indent=1)
         + "\n```\n"
     )
-    result = subprocess.run(
-        command,
-        input=prompt,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-    )
-    if result.returncode or not out.exists():
-        print(result.stderr[-3000:], file=sys.stderr)
-        raise SystemExit("Codex review failed")
+    _run_codex(command, prompt, out, "Codex review failed")
     verdicts = {
         v["id"]: v for v in json.loads(out.read_text(encoding="utf-8"))["models"]
     }
@@ -813,17 +818,7 @@ def _launch_remodel(args, run, item, work, out):
     )
     if command is None:
         raise SystemExit("Codex CLI not found: remodel needs it")
-    result = subprocess.run(
-        command,
-        input=prompt,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-    )
-    if result.returncode or not out.exists():
-        print(result.stderr[-3000:], file=sys.stderr)
-        raise SystemExit(f"Codex did not produce {out}")
+    _run_codex(command, prompt, out, f"Codex did not produce {out}")
 
 
 BACKLOG_TITLE = "3D models that need a full rebuild"

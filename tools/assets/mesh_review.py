@@ -158,25 +158,16 @@ def uv_report(positions, triangles, uv):
     }
 
 
-def _samples(positions, triangles, count, rng):
-    a, b, c = (positions[triangles[:, k]] for k in range(3))
-    area = np.linalg.norm(np.cross(b - a, c - a), axis=1)
-    if area.sum() <= 0:
-        return positions[np.unique(triangles)]
-    pick = rng.choice(len(triangles), count, p=area / area.sum())
-    u, v = rng.random(count), rng.random(count)
-    flip = u + v > 1
-    u[flip], v[flip] = 1 - u[flip], 1 - v[flip]
-    return a[pick] + u[:, None] * (b[pick] - a[pick]) + v[:, None] * (c[pick] - a[pick])
-
-
 def _one_way(points, positions, triangles):
     """Distance from each point to the triangle mesh: sampled, worst ones exact."""
     from scipy.spatial import KDTree
 
     rng = np.random.default_rng(0)
     surface = np.vstack(
-        [_samples(positions, triangles, SURFACE_SAMPLES * 2, rng), positions]
+        [
+            optimize_mesh.area_samples(positions, triangles, SURFACE_SAMPLES * 2, rng),
+            positions,
+        ]
     )
     distance = KDTree(surface).query(points)[0]
     worst = np.argsort(distance)[-200:]
@@ -190,8 +181,14 @@ def surface_distance(before, after):
     (bp, bt), (ap, at) = before, after
     scale = diagonal(bp)
     rng = np.random.default_rng(1)
-    lost = _one_way(_samples(bp, bt, SURFACE_SAMPLES, rng), ap, at) / scale
-    added = _one_way(_samples(ap, at, SURFACE_SAMPLES, rng), bp, bt) / scale
+    lost = (
+        _one_way(optimize_mesh.area_samples(bp, bt, SURFACE_SAMPLES, rng), ap, at)
+        / scale
+    )
+    added = (
+        _one_way(optimize_mesh.area_samples(ap, at, SURFACE_SAMPLES, rng), bp, bt)
+        / scale
+    )
     return {
         "distance_max": round(float(max(lost.max(), added.max())), 4),
         "distance_p95": round(
