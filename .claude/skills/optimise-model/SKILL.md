@@ -41,8 +41,10 @@ Report the batches in one short table, then work through them one at a time.
 2. `python OM render RUN --batch N`: Blender renders, metrics, `sheets/<id>.png`.
 3. `python OM review RUN --batch N --prompt .claude/skills/optimise-model/references/codex-review.md --schema .claude/skills/optimise-model/references/verdict.schema.json`.
    Exit 3 means there is no Codex; carry on without a verdict.
-4. `python OM gallery RUN --batch N --open` opens the page in the browser. Also read each sheet
-   PNG yourself. Add a one-line note only where you disagree with Codex.
+4. Each model now has one picture, `sheets/<id>.png`. It shows before above after, shaded and
+   wireframe, from four angles, with the triangle counts and the Codex verdict in its header.
+   Send every picture of the batch to the user with SendUserFile, and also Read them yourself.
+   Add a one-line note only where you disagree with Codex.
 5. Show a table: id, triangles before, after and budget, the Codex verdict, remodel advice, and
    the reason. Then ask per model with AskUserQuestion (at most 4 questions per call):
    **Accept**, **Remodel** (the user may add notes), or **Reject**. Never decide for the human: the
@@ -60,7 +62,7 @@ Report the batches in one short table, then work through them one at a time.
   locators and materials.
 - The driver refuses models with a deforming skin, such as infantry, because their animations
   would break. Say so and offer Accept or Reject on the script result instead.
-- When it finishes, run `render` and `review` with `--ids ID`, open the gallery, and ask again.
+- When it finishes, run `render` and `review` with `--ids ID`, send the new picture, and ask again.
 - Stop after two remodel rounds of one model. Leave it to a human artist and say why.
 
 ## 4. Apply accepted models

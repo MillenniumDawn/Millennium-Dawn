@@ -8,7 +8,6 @@ The /optimise-model skill drives these steps. Work happens in
     optimise RUN             repair and simplify to the triangle budget
     render RUN               Blender renders, metrics and one before/after sheet
     review RUN --batch N     Codex verdict on the batch's sheets
-    gallery RUN              HTML page with sheets, metrics and verdicts
     remodel RUN ID           Codex rebuilds one model in Blender at budget
     apply RUN ID...          copy accepted models into gfx/ and check them
 
@@ -21,7 +20,6 @@ Codex CLI.
 
 import argparse
 import hashlib
-import html
 import json
 import os
 import re
@@ -314,15 +312,28 @@ def wire_tile(shaded, positions, triangles, view, item):
     return tile
 
 
-def measure(run, item):
-    """Metrics for one model and its before/after sheet."""
-    from PIL import Image, ImageDraw, ImageFont
-
-    roots = [
-        pdx_mesh.parse((run / side / item["rel"]).read_bytes())
+def _shapes(run, item):
+    return [
+        mesh_review.geometry(pdx_mesh.parse((run / side / item["rel"]).read_bytes()))
         for side in ("before", "after")
     ]
-    shapes = [mesh_review.geometry(r) for r in roots]
+
+
+def _renders(run, item, view):
+    from PIL import Image
+
+    folder = run / "renders" / item["id"]
+    return [
+        Image.open(folder / f"{side}_{view[0]}.png").convert("RGBA")
+        for side in ("before", "after")
+    ]
+
+
+def measure(run, item):
+    """Metrics for one model, saved to metrics/<id>.json."""
+    from PIL import Image
+
+    shapes = _shapes(run, item)
     metrics = {
         "triangles": [item["triangles_before"], item["triangles_after"]],
         "budget": item["budget"],
@@ -332,14 +343,9 @@ def measure(run, item):
         "bounds_drift": mesh_review.bounds_drift(shapes[0][0], shapes[1][0]),
         "views": {},
     }
-    renders = run / "renders" / item["id"]
-    rows = [[], [], [], []]
     for view in mesh_pack.VIEWS:
         name = view[0]
-        images = [
-            Image.open(renders / f"{side}_{name}.png").convert("RGBA")
-            for side in ("before", "after")
-        ]
+        images = _renders(run, item, view)
         alpha = [np.asarray(i.getchannel("A")) for i in images]
         gray = []
         for image in images:
@@ -350,42 +356,68 @@ def measure(run, item):
             "silhouette_iou": mesh_review.silhouette_iou(*alpha),
             "ssim": mesh_review.ssim(gray[0], gray[1], np.maximum(alpha[0], alpha[1])),
         }
-        for row, (image, (positions, triangles, _)) in enumerate(zip(images, shapes)):
-            rows[row].append(image)
-            rows[row + 2].append(wire_tile(image, positions, triangles, view, item))
     views = metrics["views"].values()
     metrics["silhouette_iou_min"] = min(v["silhouette_iou"] for v in views)
     metrics["ssim_mean"] = round(sum(v["ssim"] for v in views) / len(views), 4)
-    header = 44
-    sheet = Image.new("RGBA", (TILE * 4, header + TILE * 4), (70, 70, 70, 255))
-    draw = ImageDraw.Draw(sheet)
-    font = ImageFont.load_default(size=20)
-    before, after = metrics["triangles"]
-    draw.text(
-        (10, 10),
-        f"{item['id']}   {before:,} -> {after:,} triangles (budget {item['budget']:,})   "
-        f"silhouette {metrics['silhouette_iou_min']:.3f}   SSIM {metrics['ssim_mean']:.3f}   "
-        f"source {item['source']}",
-        fill="white",
-        font=font,
-    )
-    labels = ("BEFORE", "AFTER", "BEFORE wire", "AFTER wire")
-    for number, row in enumerate(rows):
-        for column, tile in enumerate(row):
-            sheet.alpha_composite(
-                tile.resize((TILE, TILE)), (column * TILE, header + number * TILE)
-            )
-        draw.text(
-            (8, header + number * TILE + 6),
-            labels[number],
-            fill=(255, 220, 90),
-            font=font,
-        )
-    (run / "sheets").mkdir(exist_ok=True)
-    sheet.convert("RGB").save(run / "sheets" / f"{item['id']}.png")
     (run / "metrics").mkdir(exist_ok=True)
     write(run / "metrics" / f"{item['id']}.json", json.dumps(metrics, indent=1))
     return metrics
+
+
+VERDICT_COLOURS = {
+    "pass": (70, 160, 70),
+    "degraded": (210, 160, 40),
+    "fail": (200, 60, 60),
+}
+
+
+def compose_sheet(run, item, metrics):
+    """One picture per model: before and after, shaded and wire, plus the verdict."""
+    import textwrap
+
+    from PIL import Image, ImageDraw, ImageFont
+
+    font = ImageFont.load_default(size=20)
+    before, after = metrics["triangles"]
+    lines = [
+        f"{item['id']}   {before:,} -> {after:,} triangles (budget {item['budget']:,})   "
+        f"silhouette {metrics['silhouette_iou_min']:.3f}   "
+        f"SSIM {metrics['ssim_mean']:.3f}   source {item['source']}"
+    ]
+    verdict = item.get("verdict")
+    if verdict:
+        advice = ", remodel recommended" if verdict["remodel_recommended"] else ""
+        lines += textwrap.wrap(
+            f"Codex: {verdict['verdict'].upper()}{advice}. {verdict['reason']}", 130
+        )
+        for defect in verdict["defects"]:
+            lines += textwrap.wrap(f"- {defect}", 130)
+    header = 16 + 28 * len(lines)
+    sheet = Image.new("RGBA", (TILE * 4, header + TILE * 4), (70, 70, 70, 255))
+    draw = ImageDraw.Draw(sheet)
+    if verdict:
+        colour = VERDICT_COLOURS[verdict["verdict"]]
+        draw.rectangle((0, 38, TILE * 4, header - 4), fill=colour + (255,))
+    for number, line in enumerate(lines):
+        draw.text((10, 10 + 28 * number), line, fill="white", font=font)
+    shapes = _shapes(run, item)
+    labels = ("BEFORE", "AFTER", "BEFORE wire", "AFTER wire")
+    for column, view in enumerate(mesh_pack.VIEWS):
+        for row, (image, (positions, triangles, _)) in enumerate(
+            zip(_renders(run, item, view), shapes)
+        ):
+            wire = wire_tile(image, positions, triangles, view, item)
+            for number, tile in ((row, image), (row + 2, wire)):
+                sheet.alpha_composite(
+                    tile.resize((TILE, TILE)), (column * TILE, header + number * TILE)
+                )
+    for number, label in enumerate(labels):
+        colour = (255, 220, 90) if number < 2 else (40, 40, 40)
+        draw.text((8, header + number * TILE + 6), label, fill=colour, font=font)
+    (run / "sheets").mkdir(exist_ok=True)
+    path = run / "sheets" / f"{item['id']}.png"
+    sheet.convert("RGB").save(path)
+    return path
 
 
 def render(args):
@@ -437,8 +469,10 @@ def render(args):
     for item in items:
         metrics = measure(run, item)
         item["status"] = "rendered"
+        item.pop("verdict", None)
+        sheet = compose_sheet(run, item, metrics)
         print(
-            f"{item['id']}: sheet sheets/{item['id']}.png  silhouette {metrics['silhouette_iou_min']}"
+            f"{item['id']}: {sheet}  silhouette {metrics['silhouette_iou_min']}"
             f"  SSIM {metrics['ssim_mean']}  distance max {metrics['distance_max']}"
         )
     save(run, manifest)
@@ -551,57 +585,14 @@ def review(args):
             continue
         item["verdict"] = verdict
         item["status"] = "reviewed"
+        metrics = json.loads(
+            (run / "metrics" / f"{item['id']}.json").read_text(encoding="utf-8")
+        )
+        sheet = compose_sheet(run, item, metrics)
         flag = "  remodel recommended" if verdict["remodel_recommended"] else ""
         print(f"{item['id']}: {verdict['verdict']}{flag}: {verdict['reason']}")
+        print(f"  picture: {sheet}")
     save(run, manifest)
-    return 0
-
-
-def gallery(args):
-    run = run_dir(args.run)
-    manifest = load(run)
-    blocks = []
-    for item in selected(manifest, args.batch):
-        metrics_path = run / "metrics" / f"{item['id']}.json"
-        metrics = (
-            json.loads(metrics_path.read_text(encoding="utf-8"))
-            if metrics_path.exists()
-            else {}
-        )
-        verdict = item.get("verdict") or {}
-        defects = "".join(
-            f"<li>{html.escape(d)}</li>" for d in verdict.get("defects", [])
-        )
-        table = "".join(
-            f"<tr><td>{html.escape(k)}</td><td>{html.escape(json.dumps(v))}</td></tr>"
-            for k, v in metrics.items()
-        )
-        copies = ", ".join(item["copies"]) or "none"
-        blocks.append(
-            f"""<section class="{html.escape(verdict.get('verdict', 'none'))}">
-<h2>Batch {item['batch']}: {html.escape(item['id'])} <small>{html.escape(item['rel'])}</small></h2>
-<p><b>{item['triangles_before']:,} &rarr; {item['triangles_after'] or 0:,}</b> triangles, budget {item['budget']:,} ({html.escape(item['budget_source'])}).
-Source: {html.escape(str(item['source']))}. Skin: {item['skin']}. Status: {item['status']}. Identical copies: {html.escape(copies)}</p>
-<p class="verdict">Codex: <b>{html.escape(verdict.get('verdict', 'no verdict'))}</b>{' (remodel recommended)' if verdict.get('remodel_recommended') else ''}: {html.escape(verdict.get('reason', ''))}</p>
-<ul>{defects}</ul>
-<img src="sheets/{html.escape(item['id'])}.png" alt="{html.escape(item['id'])}">
-<details><summary>Metrics</summary><table>{table}</table></details>
-</section>"""
-        )
-    page = run / "gallery.html"
-    write(
-        page,
-        f"""<!DOCTYPE html><html><head><meta charset="utf-8"><title>optimise-model {html.escape(manifest['run'])}</title>
-<style>body{{font-family:sans-serif;background:#222;color:#ddd;margin:20px}}img{{max-width:100%}}
-section{{border-left:6px solid #777;padding:8px 16px;margin-bottom:32px}}.pass{{border-color:#4a4}}.degraded{{border-color:#da3}}.fail{{border-color:#d44}}
-small{{color:#999;font-weight:normal}}td{{padding:2px 8px;font-family:monospace;font-size:12px}}</style></head>
-<body><h1>optimise-model run {html.escape(manifest['run'])}</h1>{''.join(blocks)}</body></html>""",
-    )
-    print(page)
-    if args.open:
-        import webbrowser
-
-        webbrowser.open(page.as_uri())
     return 0
 
 
@@ -791,11 +782,6 @@ def main(argv=None):
     step.add_argument("--model", default=DEFAULT_MODEL)
     step.add_argument("--effort", default="medium")
     step.set_defaults(handler=review)
-    step = commands.add_parser("gallery")
-    step.add_argument("run")
-    step.add_argument("--batch", type=int)
-    step.add_argument("--open", action="store_true")
-    step.set_defaults(handler=gallery)
     step = commands.add_parser("remodel")
     step.add_argument("run")
     step.add_argument("id")
