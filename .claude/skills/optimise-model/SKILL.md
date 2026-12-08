@@ -46,6 +46,8 @@ Report the batches in one short table, then work through them one at a time.
    - has parts cutting through each other. A cut mesh may not do this more than its kitbashed
      original. A remodel must be one clean shell, with at most 2% of its surface cutting
      through other faces.
+   - has smeared texture: stretch more than half again the original's. That shows as painted
+     gaps, zigzags or smears on a closed surface.
 
    The gate result is shown in a green or red band on the picture.
 3. `python OM review RUN --batch N --prompt .claude/skills/optimise-model/references/codex-review.md --schema .claude/skills/optimise-model/references/verdict.schema.json`.

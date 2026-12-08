@@ -223,10 +223,11 @@ def review_checks(path):
     """What the review gate needs to know about one mesh file."""
     import mesh_review
 
-    positions, triangles, _ = mesh_review.geometry(
+    positions, triangles, uv = mesh_review.geometry(
         pdx_mesh.parse(Path(path).read_bytes())
     )
     checks = mesh_review.topology(positions, triangles)
+    checks |= mesh_review.uv_report(positions, triangles, uv)
     checks["intersection_share"] = intersection_share(path)
     checks["triangles"] = len(triangles)
     return checks

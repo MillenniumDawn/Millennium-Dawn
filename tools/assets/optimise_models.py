@@ -427,7 +427,7 @@ def compose_sheet(run, item, metrics):
         lines.append(
             (
                 "Checks passed: within the limit, closed like the original, "
-                "no new parts cutting through each other",
+                "no new parts cutting through each other, texture not smeared",
                 VERDICT_COLOURS["pass"],
             )
         )

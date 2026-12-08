@@ -19,8 +19,21 @@ the end gives the paths and numbers.
   (Exact solver), so they meet along clean seams and nothing passes through anything else. Delete
   faces that end up hidden inside. Overlapping shells are what made earlier attempts look
   pinched and faceted.
+- Keep real geometry real. A detail that is a separate shape in the original (a folded bipod
+  and its pivot pin, a scalloped edge, a cocking handle, the open space between a grip and its
+  trigger guard) stays a simple shape of its own, merged into the shell. Never flatten it into
+  a plain face that only carries its painted texture: that reads as fake at once. Spend the
+  triangles there and save them on flat panels and hidden faces.
+- Make the texture land where it belongs. The diffuse texture already paints the original's
+  seams, gaps and dark crevices. Put edges of the new mesh along the original's UV seams, so
+  no new face stretches across two texture islands, and keep big faces off painted gaps.
+  Otherwise the closed mesh shows painted gaps, zigzags and smears.
+- Flat panels stay flat with crisp edges; only round parts get smooth shading. Lumpy
+  faceting on boxy parts gives the model an artificial look.
 - The review gate rejects a remodel when more than 2% of its surface cuts through other faces,
-  when it has more open edges than the original, or when it is over `triangle_limit`.
+  when it has more open edges than the original, when its texture stretch grows by more than
+  half over the original's (the faces span texture islands), or when it is over
+  `triangle_limit`.
 - Keep the model in place: same space, scale, orientation and pivot as the original. Do not apply
   rotation or scale changes.
 - The existing textures must still fit. Transfer the UVs from the original surface; never unwrap
@@ -70,13 +83,13 @@ the end gives the paths and numbers.
    `blender_pdx.export_mesh(r"<original_mesh>", r"<output_mesh>")`.
 6. **Check it.** Run the review gate, and keep fixing until it returns an empty list:
    `print(blender_pdx.compare_with_original(r"<original_mesh>", r"<output_mesh>", <triangle_limit>))`.
-   It reports going over the limit, being less closed than the original, and parts cutting
-   through each other. Then re-import `output_mesh` in a fresh Blender
-   session. Render
-   both versions with the same cameras and look at the PNGs:
-   `blender_pdx.preview(r"<output_mesh>", r"<original_mesh>", "previews", "after", <textures>)`, and
-   the same with the original as the first argument and label `before`. Fix what looks wrong and
-   export again.
+   It reports going over the limit, being less closed than the original, parts cutting
+   through each other, and smeared texture. Then re-import `output_mesh` in a fresh Blender
+   session. Render both versions large, with the same cameras, and look at the PNGs:
+   `blender_pdx.preview(r"<output_mesh>", r"<original_mesh>", "previews", "after", <textures>, size=1100)`,
+   and the same with the original as the first argument and label `before`. Compare them part by
+   part: every detail that is geometry in `before` must still be geometry in `after`, and no
+   painted gap may show on a closed surface. Fix what looks wrong and export again.
 
 ## Final message
 

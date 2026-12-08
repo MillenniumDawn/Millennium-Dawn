@@ -18,11 +18,15 @@ SURFACE_SAMPLES = 40_000
 # mesh may have at most this much more of its surface cutting through other
 # faces than its original; most originals are kitbashed, so that share is often
 # 30-40%. A remodel is built new, so it must be one clean shell: at most
-# REMODEL_INTERSECTION of its surface may cut through other faces.
+# REMODEL_INTERSECTION of its surface may cut through other faces. Texture
+# stretch may grow by at most STRETCH_GROWTH plus STRETCH_SLACK: faces that
+# span texture islands paint gaps and zigzags onto closed geometry.
 OPEN_EDGE_GROWTH = 0.10
 OPEN_EDGE_SLACK = 0.05
 INTERSECTION_SLACK = 0.01
 REMODEL_INTERSECTION = 0.02
+STRETCH_GROWTH = 0.50
+STRETCH_SLACK = 0.10
 
 
 def gate(before, after, triangles, limit, remodel=False):
@@ -49,6 +53,12 @@ def gate(before, after, triangles, limit, remodel=False):
         failures.append(
             f"parts cut through each other: {after['intersection_share']:.1%} of the"
             f" surface vs {before['intersection_share']:.1%} in the original"
+        )
+    stretched = before["uv_stretch"] * (1 + STRETCH_GROWTH) + STRETCH_SLACK
+    if after["uv_stretch"] > stretched:
+        failures.append(
+            f"texture smeared across faces: stretch {after['uv_stretch']:.2f}"
+            f" vs {before['uv_stretch']:.2f} in the original"
         )
     return failures
 

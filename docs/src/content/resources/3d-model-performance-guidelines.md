@@ -115,7 +115,8 @@ The measurements are:
 A review gate blocks a result that:
 
 - is more than 10% over budget,
-- has more open edges than the original, or
+- has more open edges than the original,
+- stretches the texture more than half again as much as the original, which paints gaps or zigzags onto closed faces, or
 - has parts cutting through each other. This uses a Blender BVH overlap test.
   - A cut mesh may not cut through itself more than its original, since most originals are built from overlapping pieces.
   - A remodel must be one clean shell: at most 2% of its surface may cut through other faces.

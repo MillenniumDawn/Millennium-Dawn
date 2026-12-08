@@ -373,8 +373,12 @@ def test_open_edge_length_is_zero_only_for_a_closed_mesh():
     assert mesh_review.topology(box, np.array(faces))["open_edge_length"] == 0
 
 
-def _checks(open_edges, share):
-    return {"open_edge_length": open_edges, "intersection_share": share}
+def _checks(open_edges, share, stretch=0.20):
+    return {
+        "open_edge_length": open_edges,
+        "intersection_share": share,
+        "uv_stretch": stretch,
+    }
 
 
 @pytest.mark.parametrize(
@@ -386,6 +390,8 @@ def _checks(open_edges, share):
         (_checks(2.0, 0.45), 1000, False, ["cut through"]),
         (_checks(2.0, 0.40), 1000, True, ["cut through"]),
         (_checks(2.0, 0.01), 1000, True, []),
+        (_checks(2.0, 0.40, 0.40), 1000, False, []),
+        (_checks(2.0, 0.40, 0.41), 1000, False, ["smeared"]),
     ],
 )
 def test_gate_holds_cuts_to_the_original_and_remodels_to_one_clean_shell(
