@@ -1,0 +1,113 @@
+scripted_gui = {
+	top_national_service_gui = {
+		context_type = player_context
+		parent_window_name = countryintelligenceagencyview
+		window_name = top_national_service_entry
+		visible = {
+			TOP_human_offense = yes
+			OR = {
+				has_intelligence_agency = yes
+				check_variable = { TOP_report_countries^num > 0 }
+			}
+		}
+		effects = {
+			top_national_service_click = { TOP_open_national_service = yes }
+		}
+	}
+
+	TOP_report_desk_gui = {
+		context_type = player_context
+		window_name = TOP_report_desk
+		visible = {
+			TOP_human_offense = yes
+			OR = {
+				check_variable = { TOP_report_desk_mode = 1 }
+				AND = {
+					check_variable = { TOP_report_desk_mode = 2 }
+					is_in_faction = yes
+				}
+			}
+		}
+		ai_enabled = { always = no }
+
+		dynamic_lists = {
+			TOP_country_grid = {
+				array = TOP_report_countries
+				entry_container = TOP_report_country_entry
+			}
+			TOP_public_grid = {
+				array = TOP_public_countries
+				entry_container = TOP_public_country_entry
+			}
+			TOP_partner_grid = {
+				array = faction_members
+				entry_container = TOP_report_partner_entry
+			}
+		}
+
+		triggers = {
+			top_faction_service_visible = {
+				check_variable = { TOP_report_desk_mode = 1 }
+				is_in_faction = yes
+			}
+			top_national_return_visible = { check_variable = { TOP_report_desk_mode = 2 } }
+			TOP_report_detail_visible = {
+				has_variable = TOP_selected_subject
+				NOT = { has_variable = TOP_public_subject }
+			}
+			TOP_public_detail_visible = { has_variable = TOP_public_subject }
+			TOP_report_empty_visible = {
+				NOT = { has_variable = TOP_selected_subject }
+				NOT = { has_variable = TOP_public_subject }
+			}
+			TOP_partner_scroll_visible = { check_variable = { TOP_report_desk_mode = 2 } }
+			TOP_partners_heading_visible = { check_variable = { TOP_report_desk_mode = 2 } }
+			TOP_public_heading_visible = { check_variable = { TOP_report_desk_mode = 1 } }
+			TOP_public_scroll_visible = { check_variable = { TOP_report_desk_mode = 1 } }
+			TOP_partner_button_visible = { NOT = { check_variable = { v = THIS } } }
+			TOP_partner_button_click_enabled = { TOP_can_offer_report = yes }
+		}
+
+		effects = {
+			top_faction_service_click = {
+				if = {
+					limit = { is_in_faction = yes }
+					clear_array = TOP_public_countries
+					clear_variable = TOP_public_subject
+					set_variable = { TOP_report_desk_mode = 2 }
+				}
+			}
+			top_national_return_click = { TOP_open_national_service = yes }
+			TOP_report_close_click = {
+				clear_variable = TOP_report_desk_mode
+				clear_variable = TOP_public_subject
+				clear_array = TOP_public_countries
+			}
+			TOP_public_button_click = {
+				if = {
+					limit = { var:v = { exists = yes } }
+					set_variable = { TOP_public_subject = v }
+				}
+			}
+			TOP_country_button_click = {
+				clear_variable = TOP_public_subject
+				set_variable = { TOP_selected_subject = v }
+			}
+			TOP_partner_button_click = {
+				if = {
+					limit = { TOP_can_offer_report = yes }
+					save_event_target_as = top_liaison_sender
+					var:TOP_selected_subject = { save_event_target_as = top_shared_subject }
+					set_temp_variable = { TOP_band = TOP_report_band@var:TOP_selected_subject }
+					set_temp_variable = { TOP_date = TOP_report_date@var:TOP_selected_subject }
+					var:v = {
+						set_variable = { TOP_offer_subject@PREV = PREV.TOP_selected_subject }
+						set_variable = { TOP_offer_band@PREV = TOP_band }
+						set_variable = { TOP_offer_date@PREV = TOP_date }
+						country_event = { id = top_political_intelligence.2 hours = 1 }
+					}
+				}
+			}
+		}
+	}
+}

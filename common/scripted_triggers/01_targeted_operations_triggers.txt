@@ -1,0 +1,40 @@
+# Read the mode cached at startup. The engine can evaluate operations before a campaign exists.
+TOP_enabled = {
+	check_variable = { global.TOP_rule_mode > 0 }
+}
+
+TOP_human_offense = {
+	TOP_enabled = yes
+	is_ai = no
+}
+
+# Trigger: TOP_can_offer_report
+# Purpose: Allows the collecting country to offer its selected report to a current faction partner
+# Parameters:
+# - v: recipient country from the liaison list
+TOP_can_offer_report = {
+	TOP_human_offense = yes
+	has_variable = TOP_selected_subject
+	check_variable = { TOP_report_origin@var:TOP_selected_subject = THIS }
+	set_temp_variable = { TOP_shared_country = TOP_selected_subject }
+	set_temp_variable = { TOP_shared_date = TOP_report_date@var:TOP_selected_subject }
+	var:v = {
+		exists = yes
+		NOT = { tag = PREV }
+		is_in_faction_with = PREV
+		NOT = { has_variable = TOP_offer_subject@PREV }
+		OR = {
+			NOT = { has_variable = TOP_report_band@var:TOP_shared_country }
+			check_variable = { TOP_report_date@var:TOP_shared_country < TOP_shared_date }
+		}
+	}
+}
+
+TOP_liaison_offer_valid = {
+	TOP_enabled = yes
+	event_target:top_liaison_sender = {
+		exists = yes
+		is_in_faction_with = ROOT
+		ROOT = { has_variable = TOP_offer_subject@PREV }
+	}
+}

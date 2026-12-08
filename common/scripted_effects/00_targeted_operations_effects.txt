@@ -1,0 +1,63 @@
+TOP_cache_game_rule = {
+	set_variable = { global.TOP_rule_mode = 0 }
+	if = {
+		limit = { has_game_rule = { rule = TOP_game_rule option = TOP_limited_sandbox_option } }
+		set_variable = { global.TOP_rule_mode = 1 }
+	}
+	else_if = {
+		limit = { has_game_rule = { rule = TOP_game_rule option = TOP_full_sandbox_option } }
+		set_variable = { global.TOP_rule_mode = 2 }
+	}
+}
+
+# Effect: TOP_file_report
+# Purpose: Keeps this country's latest assessment of the subject, preferring its own assessment on the same date
+# Parameters:
+# - TOP_subject: country assessed
+# - TOP_source: country that collected the assessment
+# - TOP_band: stability band from 1 to 3
+# - TOP_date: date of collection
+TOP_file_report = {
+	if = {
+		limit = {
+			OR = {
+				NOT = { has_variable = TOP_report_band@var:TOP_subject }
+				check_variable = { TOP_date > TOP_report_date@var:TOP_subject }
+				AND = {
+					check_variable = { TOP_source = THIS }
+					check_variable = { TOP_date = TOP_report_date@var:TOP_subject }
+				}
+			}
+		}
+		if = {
+			limit = { NOT = { is_in_array = { TOP_report_countries = TOP_subject } } }
+			add_to_array = { TOP_report_countries = TOP_subject }
+		}
+		set_variable = { TOP_report_band@var:TOP_subject = TOP_band }
+		set_variable = { TOP_report_origin@var:TOP_subject = TOP_source }
+		set_variable = { TOP_report_date@var:TOP_subject = TOP_date }
+		if = {
+			limit = { NOT = { has_variable = TOP_selected_subject } }
+			set_variable = { TOP_selected_subject = TOP_subject }
+		}
+	}
+}
+
+TOP_clear_liaison_offer = {
+	event_target:top_liaison_sender = {
+		ROOT = {
+			clear_variable = TOP_offer_subject@PREV
+			clear_variable = TOP_offer_band@PREV
+			clear_variable = TOP_offer_date@PREV
+		}
+	}
+}
+
+TOP_open_national_service = {
+	clear_array = TOP_public_countries
+	every_country = {
+		limit = { exists = yes }
+		add_to_array = { PREV.TOP_public_countries = THIS }
+	}
+	set_variable = { TOP_report_desk_mode = 1 }
+}
