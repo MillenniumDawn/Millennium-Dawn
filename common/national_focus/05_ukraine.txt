@@ -6636,6 +6636,11 @@ focus_tree = {
 		cost = 2.9
 		relative_position_id = UKR_our_ukraine_secure_election_mandate
 		offset = {
+			x = -8
+			y = 0
+			trigger = { has_completed_focus = UKR_left_lead_spu }
+		}
+		offset = {
 			x = 1
 			y = -3
 			trigger = { has_completed_focus = UKR_national_moderate }
@@ -6646,10 +6651,11 @@ focus_tree = {
 				has_completed_focus = UKR_support_yushchenko_2000
 				has_completed_focus = UKR_historical_third_term
 				has_completed_focus = UKR_national_moderate
+				has_completed_focus = UKR_left_lead_spu
 			}
 		}
 
-		prerequisite = { focus = UKR_our_ukraine_secure_election_mandate focus = UKR_democratic_opposition_presidency }
+		prerequisite = { focus = UKR_our_ukraine_secure_election_mandate focus = UKR_democratic_opposition_presidency focus = UKR_spu_property_fund }
 
 		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_POLITICAL }
 
@@ -8331,6 +8337,8 @@ focus_tree = {
 		}
 
 		prerequisite = { focus = UKR_stay_for_fair_election }
+		mutually_exclusive = { focus = UKR_spu_back_yushchenko }
+		mutually_exclusive = { focus = UKR_spu_back_yanukovych }
 		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_POLITICAL }
 		available = {
 			has_completed_focus = UKR_left_lead_spu
@@ -8525,9 +8533,14 @@ focus_tree = {
 		x = 0
 		y = 1
 		relative_position_id = UKR_back_yanukovych_presidency
+		offset = {
+			x = 2
+			y = 2
+			trigger = { has_completed_focus = UKR_left_lead_spu }
+		}
 		cost = 5
 
-		prerequisite = { focus = UKR_back_yanukovych_presidency }
+		prerequisite = { focus = UKR_back_yanukovych_presidency focus = UKR_spu_coalition_portfolios }
 		search_filters = { FOCUS_FILTER_UKRAINE_REGIONS FOCUS_FILTER_POLITICAL }
 
 		available = {
@@ -11695,7 +11708,13 @@ focus_tree = {
 
 		search_filters = { FOCUS_FILTER_UKRAINE_SOCIALISTS FOCUS_FILTER_POLITICAL }
 
-		available = { neutrality_neutral_social_are_in_power = yes }
+		available = {
+			neutrality_neutral_social_are_in_power = yes
+			OR = {
+				NOT = { has_completed_focus = UKR_moroz_presidency }
+				has_completed_focus = UKR_moroz_peoples_power
+			}
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus UKR_spu_start"
@@ -17092,7 +17111,10 @@ focus_tree = {
 
 		available = {
 			OR = {
-				NOT = { has_completed_focus = UKR_back_yanukovych_presidency }
+				AND = {
+					NOT = { has_completed_focus = UKR_back_yanukovych_presidency }
+					NOT = { has_completed_focus = UKR_spu_back_yanukovych }
+				}
 				has_completed_focus = UKR_yanukovych_stability_course
 			}
 			NOT = {
@@ -19220,6 +19242,7 @@ focus_tree = {
 				has_completed_focus = UKR_support_yushchenko_2000
 				has_completed_focus = UKR_historical_third_term
 				has_completed_focus = UKR_national_moderate
+				has_completed_focus = UKR_left_lead_spu
 			}
 			NOT = { has_completed_focus = UKR_yushchenko_regions_deal }
 		}
@@ -21520,7 +21543,13 @@ focus_tree = {
 
 		search_filters = { FOCUS_FILTER_UKRAINE_VITRENKO FOCUS_FILTER_POLITICAL }
 
-		available = { UKR_vitrenko_autocracy_in_power = yes }
+		available = {
+			UKR_vitrenko_autocracy_in_power = yes
+			OR = {
+				NOT = { has_completed_focus = UKR_vitrenko_presidency }
+				has_completed_focus = UKR_vitrenko_victory_of_course
+			}
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus UKR_vitrenko_party"
@@ -22018,6 +22047,8 @@ focus_tree = {
 		search_filters = { FOCUS_FILTER_UKRAINE_VITRENKO FOCUS_FILTER_FOREIGN_POLICY }
 
 		available = { UKR_vitrenko_autocracy_in_power = yes }
+
+		bypass = { has_completed_focus = UKR_vitrenko_union_state }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus UKR_apply_to_union_state"
@@ -22522,6 +22553,8 @@ focus_tree = {
 		search_filters = { FOCUS_FILTER_UKRAINE_VITRENKO FOCUS_FILTER_FOREIGN_POLICY }
 
 		available = { UKR_vitrenko_autocracy_in_power = yes }
+
+		bypass = { has_completed_focus = UKR_vitrenko_joint_air_defence }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus UKR_ukr_sov_mil_coop"
@@ -26556,5 +26589,1320 @@ focus_tree = {
 			base = 100
 			modifier = { factor = 2 ai_is_threatened = yes }
 		}
+	}
+
+	focus = {
+		id = UKR_spu_back_yushchenko
+		icon = UKR_yushenko_party
+
+		x = -12
+		y = 1
+		relative_position_id = UKR_stay_for_fair_election
+
+		cost = 2.9
+
+		allow_branch = { has_completed_focus = UKR_left_lead_spu }
+
+		prerequisite = { focus = UKR_stay_for_fair_election }
+		mutually_exclusive = { focus = UKR_moroz_presidency }
+		mutually_exclusive = { focus = UKR_spu_back_yanukovych }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_SOCIALISTS FOCUS_FILTER_POLITICAL }
+
+		available = {
+			has_completed_focus = UKR_left_lead_spu
+			date > 2004.10.31
+			has_civil_war = no
+			OR = {
+				NOT = { has_country_flag = UKR_orange_2004_started }
+				has_country_flag = UKR_orange_2004_resolved
+			}
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_spu_back_yushchenko"
+			update_party_name = yes
+			if = {
+				limit = { NOT = { check_variable = { ruling_party = 1 } } }
+				set_temp_variable = { rul_party_temp = 1 }
+				set_temp_variable = { disable_elections = 1 }
+				change_ruling_party_effect = yes
+			}
+			set_temp_variable = { party_index = 1 }
+			set_temp_variable = { party_popularity_increase = 0.15 }
+			set_temp_variable = { temp_outlook_increase = 0.15 }
+			change_relative_party_popularity = yes
+			add_popularity = { ideology = neutrality popularity = 0.03 }
+			add_stability = 0.02
+			set_temp_variable = { temp_opinion = 5 }
+			change_international_bankers_opinion = yes
+			hidden_effect = {
+				set_country_flag = UKR_orange_2004_started
+				set_country_flag = UKR_orange_2004_resolved
+			}
+		}
+
+		ai_will_do = { base = 30 }
+	}
+
+	focus = {
+		id = UKR_spu_political_reform
+		icon = constitution
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_spu_back_yushchenko
+
+		cost = 5
+
+		prerequisite = { focus = UKR_spu_back_yushchenko }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_SOCIALISTS FOCUS_FILTER_POLITICAL }
+
+		available = {
+			western_conservatism_are_in_power = yes
+			date > 2004.12.1
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_spu_political_reform"
+			add_political_power = 50
+			add_stability = 0.02
+			set_temp_variable = { tension_change = -10 }
+			UKR_add_political_tension = yes
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_spu_interior_ministry
+		icon = Ministry_of_internal_affairs_soo
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_spu_political_reform
+
+		cost = 5
+
+		prerequisite = { focus = UKR_spu_political_reform }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_SOCIALISTS FOCUS_FILTER_POLITICAL }
+
+		available = { western_conservatism_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_spu_interior_ministry"
+			add_stability = 0.02
+			set_temp_variable = { temp_opinion = -10 }
+			change_oligarchs_opinion = yes
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_spu_property_fund
+		icon = Controlled_Government
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_spu_interior_ministry
+
+		cost = 5
+
+		prerequisite = { focus = UKR_spu_interior_ministry }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_SOCIALISTS FOCUS_FILTER_ECONOMY }
+
+		available = { western_conservatism_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_spu_property_fund"
+			set_temp_variable = { treasury_change = 3 }
+			modify_treasury_effect = yes
+			set_temp_variable = { temp_opinion = 5 }
+			change_farmers_opinion = yes
+			set_temp_variable = { temp_opinion = -5 }
+			change_international_bankers_opinion = yes
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_spu_back_yanukovych
+		icon = UKR_yanukivich_party
+
+		x = 7
+		y = 1
+		relative_position_id = UKR_stay_for_fair_election
+
+		cost = 2.9
+
+		allow_branch = { has_completed_focus = UKR_left_lead_spu }
+
+		prerequisite = { focus = UKR_stay_for_fair_election }
+		mutually_exclusive = { focus = UKR_moroz_presidency }
+		mutually_exclusive = { focus = UKR_spu_back_yushchenko }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_SOCIALISTS FOCUS_FILTER_POLITICAL }
+
+		available = {
+			has_completed_focus = UKR_left_lead_spu
+			date > 2004.10.31
+			has_civil_war = no
+			OR = {
+				NOT = { has_country_flag = UKR_orange_2004_started }
+				has_country_flag = UKR_orange_2004_resolved
+			}
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_spu_back_yanukovych"
+			update_party_name = yes
+			if = {
+				limit = { NOT = { check_variable = { ruling_party = 6 } } }
+				set_temp_variable = { rul_party_temp = 6 }
+				set_temp_variable = { disable_elections = 1 }
+				change_ruling_party_effect = yes
+			}
+			set_temp_variable = { party_index = 6 }
+			set_temp_variable = { party_popularity_increase = 0.15 }
+			set_temp_variable = { temp_outlook_increase = 0.15 }
+			change_relative_party_popularity = yes
+			set_temp_variable = { tension_change = 15 }
+			UKR_add_political_tension = yes
+			set_temp_variable = { temp_opinion = 10 }
+			change_oligarchs_opinion = yes
+			set_temp_variable = { temp_opinion = -10 }
+			change_international_bankers_opinion = yes
+			complete_national_focus = UKR_ukraine_elections
+			hidden_effect = {
+				set_country_flag = UKR_orange_2004_started
+				country_event = ukraine_kuchma.13
+				country_event = { id = ukraine_kuchma.18 days = 1 }
+			}
+		}
+
+		ai_will_do = { base = 30 }
+	}
+
+	focus = {
+		id = UKR_spu_anticrisis_coalition
+		icon = AST_coalition
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_spu_back_yanukovych
+
+		cost = 5
+
+		prerequisite = { focus = UKR_spu_back_yanukovych }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_SOCIALISTS FOCUS_FILTER_POLITICAL }
+
+		available = { emerging_reactionaries_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_spu_anticrisis_coalition"
+			add_stability = 0.04
+			add_political_power = 50
+			set_temp_variable = { temp_opinion = 5 }
+			change_communist_cadres_opinion = yes
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_spu_moroz_speaker
+		icon = italy_parliament
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_spu_anticrisis_coalition
+
+		cost = 5
+
+		prerequisite = { focus = UKR_spu_anticrisis_coalition }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_SOCIALISTS FOCUS_FILTER_POLITICAL }
+
+		available = { emerging_reactionaries_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_spu_moroz_speaker"
+			add_political_power = 100
+			add_popularity = { ideology = neutrality popularity = 0.02 }
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_spu_coalition_portfolios
+		icon = GEO_National_Coalition
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_spu_moroz_speaker
+
+		cost = 5
+
+		prerequisite = { focus = UKR_spu_moroz_speaker }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_SOCIALISTS FOCUS_FILTER_ECONOMY }
+
+		available = { emerging_reactionaries_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_spu_coalition_portfolios"
+			set_temp_variable = { treasury_change = -2 }
+			modify_treasury_effect = yes
+			one_random_agriculture_district = yes
+			set_temp_variable = { temp_opinion = 10 }
+			change_farmers_opinion = yes
+		}
+
+		ai_will_do = {
+			base = 100
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 can_staff_an_agriculture_district = no }
+		}
+	}
+
+	focus = {
+		id = UKR_moroz_government
+		icon = New_Government_1
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_moroz_presidency
+
+		cost = 5
+
+		prerequisite = { focus = UKR_moroz_presidency }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_SOCIALISTS FOCUS_FILTER_POLITICAL }
+
+		available = { neutrality_neutral_social_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_moroz_government"
+			add_political_power = 75
+			add_stability = 0.02
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_moroz_parliamentary_republic
+		icon = german_parliament
+
+		x = -3
+		y = 1
+		relative_position_id = UKR_moroz_government
+
+		cost = 5
+
+		prerequisite = { focus = UKR_moroz_government }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_SOCIALISTS FOCUS_FILTER_POLITICAL }
+
+		available = {
+			neutrality_neutral_social_are_in_power = yes
+			date > 2005.3.1
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_moroz_parliamentary_republic"
+			add_ideas = UKR_moroz_parliamentary_republic_idea
+			set_temp_variable = { tension_change = -5 }
+			UKR_add_political_tension = yes
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_moroz_local_councils
+		icon = local_management
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_moroz_parliamentary_republic
+
+		cost = 5
+
+		prerequisite = { focus = UKR_moroz_parliamentary_republic }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_SOCIALISTS FOCUS_FILTER_ECONOMY }
+
+		available = { neutrality_neutral_social_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_moroz_local_councils"
+			set_temp_variable = { treasury_change = -3 }
+			modify_treasury_effect = yes
+			one_random_infrastructure = yes
+			add_stability = 0.02
+		}
+
+		ai_will_do = {
+			base = 100
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = UKR_moroz_binding_mandate
+		icon = adopt_the_peoples_constitution
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_moroz_local_councils
+
+		cost = 5
+
+		prerequisite = { focus = UKR_moroz_local_councils }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_SOCIALISTS FOCUS_FILTER_POLITICAL }
+
+		available = { neutrality_neutral_social_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_moroz_binding_mandate"
+			add_political_power = 75
+			set_temp_variable = { temp_opinion = -10 }
+			change_oligarchs_opinion = yes
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_moroz_land_moratorium
+		icon = ARM_privatise_land
+
+		x = -1
+		y = 1
+		relative_position_id = UKR_moroz_government
+
+		cost = 5
+
+		prerequisite = { focus = UKR_moroz_government }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_SOCIALISTS FOCUS_FILTER_ECONOMY }
+
+		available = { neutrality_neutral_social_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_moroz_land_moratorium"
+			add_ideas = UKR_moroz_land_moratorium_idea
+			set_temp_variable = { temp_opinion = 10 }
+			change_farmers_opinion = yes
+			set_temp_variable = { temp_opinion = -10 }
+			change_international_bankers_opinion = yes
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_moroz_rural_cooperatives
+		icon = Farm_national_movement
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_moroz_land_moratorium
+
+		cost = 5
+
+		prerequisite = { focus = UKR_moroz_land_moratorium }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_SOCIALISTS FOCUS_FILTER_ECONOMY }
+
+		available = { neutrality_neutral_social_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_moroz_rural_cooperatives"
+			set_temp_variable = { treasury_change = -4 }
+			modify_treasury_effect = yes
+			one_random_agriculture_district = yes
+			set_temp_variable = { temp_opinion = 5 }
+			change_farmers_opinion = yes
+		}
+
+		ai_will_do = {
+			base = 100
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 can_staff_an_agriculture_district = no }
+		}
+	}
+
+	focus = {
+		id = UKR_moroz_village_revival
+		icon = Dutch_Agriculture2
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_moroz_rural_cooperatives
+
+		cost = 5
+
+		prerequisite = { focus = UKR_moroz_rural_cooperatives }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_SOCIALISTS FOCUS_FILTER_ECONOMY }
+
+		available = {
+			neutrality_neutral_social_are_in_power = yes
+			date > 2007.1.1
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_moroz_village_revival"
+			set_temp_variable = { treasury_change = -5 }
+			modify_treasury_effect = yes
+			one_random_agriculture_district = yes
+			one_random_infrastructure = yes
+		}
+
+		ai_will_do = {
+			base = 100
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 can_staff_an_agriculture_district = no }
+		}
+	}
+
+	focus = {
+		id = UKR_moroz_clean_police
+		icon = Generic_Policeman
+
+		x = 1
+		y = 1
+		relative_position_id = UKR_moroz_government
+
+		cost = 5
+
+		prerequisite = { focus = UKR_moroz_government }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_SOCIALISTS FOCUS_FILTER_POLITICAL }
+
+		available = { neutrality_neutral_social_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_moroz_clean_police"
+			add_stability = 0.03
+			set_temp_variable = { temp_opinion = -10 }
+			change_oligarchs_opinion = yes
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_moroz_gongadze_case
+		icon = anti_mafia
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_moroz_clean_police
+
+		cost = 5
+
+		prerequisite = { focus = UKR_moroz_clean_police }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_SOCIALISTS FOCUS_FILTER_POLITICAL }
+
+		available = { neutrality_neutral_social_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_moroz_gongadze_case"
+			add_political_power = 100
+			set_temp_variable = { tension_change = -10 }
+			UKR_add_political_tension = yes
+			set_temp_variable = { temp_opinion = -5 }
+			change_oligarchs_opinion = yes
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_moroz_public_broadcasting
+		icon = media_awareness
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_moroz_gongadze_case
+
+		cost = 5
+
+		prerequisite = { focus = UKR_moroz_gongadze_case }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_SOCIALISTS FOCUS_FILTER_POLITICAL FOCUS_FILTER_ECONOMY }
+
+		available = { neutrality_neutral_social_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_moroz_public_broadcasting"
+			set_temp_variable = { treasury_change = -2 }
+			modify_treasury_effect = yes
+			add_stability = 0.03
+			add_popularity = { ideology = neutrality popularity = 0.02 }
+		}
+
+		ai_will_do = {
+			base = 100
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = UKR_moroz_stop_privatisation
+		icon = blr_nationalize_foreign_business
+
+		x = 3
+		y = 1
+		relative_position_id = UKR_moroz_government
+
+		cost = 5
+
+		prerequisite = { focus = UKR_moroz_government }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_SOCIALISTS FOCUS_FILTER_ECONOMY }
+
+		available = { neutrality_neutral_social_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_moroz_stop_privatisation"
+			set_temp_variable = { treasury_change = 4 }
+			modify_treasury_effect = yes
+			set_temp_variable = { temp_opinion = -10 }
+			change_oligarchs_opinion = yes
+			set_temp_variable = { temp_opinion = -5 }
+			change_international_bankers_opinion = yes
+			set_temp_variable = { temp_opinion = 10 }
+			change_labour_unions_opinion = yes
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_moroz_state_pipelines
+		icon = Federal_Gas_Tax_Fund
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_moroz_stop_privatisation
+
+		cost = 5
+
+		prerequisite = { focus = UKR_moroz_stop_privatisation }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_SOCIALISTS FOCUS_FILTER_ECONOMY }
+
+		available = { neutrality_neutral_social_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_moroz_state_pipelines"
+			set_temp_variable = { treasury_change = 5 }
+			modify_treasury_effect = yes
+			set_temp_variable = { temp_opinion = -5 }
+			change_fossil_fuel_industry_opinion = yes
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_moroz_non_aligned
+		icon = neutrality
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_moroz_state_pipelines
+
+		cost = 5
+
+		prerequisite = { focus = UKR_moroz_state_pipelines }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_SOCIALISTS FOCUS_FILTER_DIPLOMACY }
+
+		available = {
+			neutrality_neutral_social_are_in_power = yes
+			date > 2006.1.1
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_moroz_non_aligned"
+			add_stability = 0.03
+			set_temp_variable = { percent_change = 2 }
+			set_temp_variable = { tag_index = SOV }
+			set_temp_variable = { influence_target = UKR }
+			change_influence_percentage = yes
+			set_temp_variable = { tension_change = -5 }
+			UKR_add_political_tension = yes
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_moroz_peoples_power
+		icon = UKR_socialist_party_ukraine
+
+		x = 0
+		y = 4
+		relative_position_id = UKR_moroz_government
+
+		cost = 5
+
+		prerequisite = { focus = UKR_moroz_binding_mandate }
+		prerequisite = { focus = UKR_moroz_village_revival }
+		prerequisite = { focus = UKR_moroz_public_broadcasting }
+		prerequisite = { focus = UKR_moroz_non_aligned }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_SOCIALISTS FOCUS_FILTER_POLITICAL }
+
+		available = {
+			neutrality_neutral_social_are_in_power = yes
+			date > 2007.6.1
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_moroz_peoples_power"
+			add_political_power = 100
+			add_stability = 0.05
+			add_popularity = { ideology = neutrality popularity = 0.05 }
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_vitrenko_progressive_government
+		icon = vitrenko_coop
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_vitrenko_presidency
+
+		cost = 5
+
+		prerequisite = { focus = UKR_vitrenko_presidency }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_VITRENKO FOCUS_FILTER_POLITICAL }
+
+		available = { UKR_vitrenko_autocracy_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_vitrenko_progressive_government"
+			add_political_power = 75
+			set_temp_variable = { temp_opinion = 5 }
+			change_communist_cadres_opinion = yes
+			set_temp_variable = { temp_opinion = -10 }
+			change_international_bankers_opinion = yes
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_vitrenko_cancel_exercises
+		icon = politic_anti_nato
+
+		x = -3
+		y = 1
+		relative_position_id = UKR_vitrenko_progressive_government
+
+		cost = 5
+
+		prerequisite = { focus = UKR_vitrenko_progressive_government }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_VITRENKO FOCUS_FILTER_DIPLOMACY }
+
+		available = { UKR_vitrenko_autocracy_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_vitrenko_cancel_exercises"
+			add_popularity = { ideology = communism popularity = 0.02 }
+			add_war_support = 0.03
+			set_temp_variable = { percent_change = -5 }
+			set_temp_variable = { tag_index = USA }
+			set_temp_variable = { influence_target = UKR }
+			change_influence_percentage = yes
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_vitrenko_feodosia_blockade
+		icon = strike_nato
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_vitrenko_cancel_exercises
+
+		cost = 5
+
+		prerequisite = { focus = UKR_vitrenko_cancel_exercises }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_VITRENKO FOCUS_FILTER_DIPLOMACY }
+
+		available = {
+			UKR_vitrenko_autocracy_in_power = yes
+			date > 2005.6.1
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_vitrenko_feodosia_blockade"
+			add_war_support = 0.03
+			add_stability = -0.02
+			set_temp_variable = { tension_change = 5 }
+			UKR_add_political_tension = yes
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_vitrenko_close_nato_offices
+		icon = renounce_nato
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_vitrenko_feodosia_blockade
+
+		cost = 5
+
+		prerequisite = { focus = UKR_vitrenko_feodosia_blockade }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_VITRENKO FOCUS_FILTER_DIPLOMACY }
+
+		available = { UKR_vitrenko_autocracy_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_vitrenko_close_nato_offices"
+			add_ideas = UKR_vitrenko_no_nato_idea
+			set_temp_variable = { percent_change = -5 }
+			set_temp_variable = { tag_index = USA }
+			set_temp_variable = { influence_target = UKR }
+			change_influence_percentage = yes
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_vitrenko_purge_sbu
+		icon = arm_arrest_russian_agents
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_vitrenko_close_nato_offices
+
+		cost = 5
+
+		prerequisite = { focus = UKR_vitrenko_close_nato_offices }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_VITRENKO FOCUS_FILTER_POLITICAL }
+
+		available = { UKR_vitrenko_autocracy_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_vitrenko_purge_sbu"
+			add_stability = -0.03
+			add_political_power = 75
+			set_temp_variable = { temp_opinion = -10 }
+			change_intelligence_community_opinion = yes
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_vitrenko_out_with_imf
+		icon = IMF_Bailout_Focus_Icon
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_vitrenko_purge_sbu
+
+		cost = 5
+
+		prerequisite = { focus = UKR_vitrenko_purge_sbu }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_VITRENKO FOCUS_FILTER_ECONOMY }
+
+		available = { UKR_vitrenko_autocracy_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_vitrenko_out_with_imf"
+			set_temp_variable = { treasury_change = -5 }
+			modify_treasury_effect = yes
+			set_temp_variable = { temp_opinion = -20 }
+			change_international_bankers_opinion = yes
+			add_popularity = { ideology = communism popularity = 0.03 }
+		}
+
+		ai_will_do = {
+			base = 100
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = UKR_vitrenko_three_nations
+		icon = vitrenko_pan_slavism
+
+		x = -1
+		y = 1
+		relative_position_id = UKR_vitrenko_progressive_government
+
+		cost = 5
+
+		prerequisite = { focus = UKR_vitrenko_progressive_government }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_VITRENKO FOCUS_FILTER_POLITICAL }
+
+		available = {
+			UKR_vitrenko_autocracy_in_power = yes
+			country_exists = SOV
+			NOT = { has_war_with = SOV }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_vitrenko_three_nations"
+			add_popularity = { ideology = communism popularity = 0.03 }
+			set_temp_variable = { percent_change = 5 }
+			set_temp_variable = { tag_index = SOV }
+			set_temp_variable = { influence_target = UKR }
+			change_influence_percentage = yes
+			set_temp_variable = { tension_change = 10 }
+			UKR_add_political_tension = yes
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_vitrenko_russian_language
+		icon = blr_promote_language
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_vitrenko_three_nations
+
+		cost = 5
+
+		prerequisite = { focus = UKR_vitrenko_three_nations }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_VITRENKO FOCUS_FILTER_POLITICAL }
+
+		available = {
+			UKR_vitrenko_autocracy_in_power = yes
+			date > 2005.6.1
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_vitrenko_russian_language"
+			add_popularity = { ideology = communism popularity = 0.03 }
+			add_stability = -0.02
+			set_temp_variable = { tension_change = 8 }
+			UKR_add_political_tension = yes
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_vitrenko_eternal_fleet
+		icon = sov_red_army_fleet
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_vitrenko_russian_language
+
+		cost = 5
+
+		prerequisite = { focus = UKR_vitrenko_russian_language }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_VITRENKO FOCUS_FILTER_DIPLOMACY FOCUS_FILTER_ECONOMY }
+
+		available = {
+			UKR_vitrenko_autocracy_in_power = yes
+			country_exists = SOV
+			NOT = { has_war_with = SOV }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_vitrenko_eternal_fleet"
+			set_temp_variable = { treasury_change = -1 }
+			modify_treasury_effect = yes
+			set_temp_variable = { percent_change = 5 }
+			set_temp_variable = { tag_index = SOV }
+			set_temp_variable = { influence_target = UKR }
+			change_influence_percentage = yes
+			set_temp_variable = { temp_opinion = -5 }
+			change_the_military_opinion = yes
+		}
+
+		ai_will_do = {
+			base = 100
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = UKR_vitrenko_joint_air_defence
+		icon = air_defense
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_vitrenko_eternal_fleet
+
+		cost = 5
+
+		prerequisite = { focus = UKR_vitrenko_eternal_fleet }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_VITRENKO FOCUS_FILTER_ARMY }
+
+		available = {
+			UKR_vitrenko_autocracy_in_power = yes
+			country_exists = SOV
+			NOT = { has_war_with = SOV }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_vitrenko_joint_air_defence"
+			add_ideas = UKR_vitrenko_joint_air_defence_idea
+			set_temp_variable = { percent_change = 5 }
+			set_temp_variable = { tag_index = SOV }
+			set_temp_variable = { influence_target = UKR }
+			change_influence_percentage = yes
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_vitrenko_union_state
+		icon = Eurasian_soviet_union
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_vitrenko_joint_air_defence
+
+		cost = 5
+
+		prerequisite = { focus = UKR_vitrenko_joint_air_defence }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_VITRENKO FOCUS_FILTER_DIPLOMACY }
+
+		available = {
+			UKR_vitrenko_autocracy_in_power = yes
+			country_exists = SOV
+			NOT = { has_war_with = SOV }
+			date > 2006.6.1
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_vitrenko_union_state"
+			unlock_decision_category_tooltip = USR_union_state_category
+			set_temp_variable = { percent_change = 5 }
+			set_temp_variable = { tag_index = SOV }
+			set_temp_variable = { influence_target = UKR }
+			change_influence_percentage = yes
+			set_temp_variable = { tension_change = 10 }
+			UKR_add_political_tension = yes
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_vitrenko_women_conscription
+		icon = women_issues
+
+		x = 1
+		y = 1
+		relative_position_id = UKR_vitrenko_progressive_government
+
+		cost = 5
+
+		prerequisite = { focus = UKR_vitrenko_progressive_government }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_VITRENKO FOCUS_FILTER_MILITARY_LAWS }
+
+		available = { UKR_vitrenko_autocracy_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_vitrenko_women_conscription"
+			add_war_support = 0.03
+			add_stability = -0.02
+			add_manpower = 15000
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_vitrenko_women_training
+		icon = women_army
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_vitrenko_women_conscription
+
+		cost = 5
+
+		prerequisite = { focus = UKR_vitrenko_women_conscription }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_VITRENKO FOCUS_FILTER_MILITARY_LAWS }
+
+		available = { UKR_vitrenko_autocracy_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_vitrenko_women_training"
+			set_temp_variable = { treasury_change = -2 }
+			modify_treasury_effect = yes
+			army_experience = 20
+		}
+
+		ai_will_do = {
+			base = 100
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = UKR_vitrenko_women_battalions
+		icon = military_women
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_vitrenko_women_training
+
+		cost = 5
+
+		prerequisite = { focus = UKR_vitrenko_women_training }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_VITRENKO FOCUS_FILTER_ARMY }
+
+		available = {
+			UKR_vitrenko_autocracy_in_power = yes
+			has_manpower > 12000
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_vitrenko_women_battalions"
+			add_manpower = -12000
+			set_temp_variable = { treasury_change = -3 }
+			modify_treasury_effect = yes
+			division_template = {
+				name = "Women's Brigade"
+				regiments = {
+					Militia_Bat = { x = 0 y = 0 }
+					Militia_Bat = { x = 0 y = 1 }
+					Militia_Bat = { x = 1 y = 0 }
+					Militia_Bat = { x = 1 y = 1 }
+					Militia_Bat = { x = 2 y = 0 }
+					Militia_Bat = { x = 2 y = 1 }
+				}
+				regimental_support = {
+					Militia_Recce_Comp = { x = 0 y = 0 }
+					Militia_Recce_Comp = { x = 1 y = 0 }
+					Militia_Recce_Comp = { x = 2 y = 0 }
+				}
+			}
+			capital_scope = {
+				create_unit = {
+					division = "name = \"Women's Brigade\" division_template = \"Women's Brigade\" start_experience_factor = 0.2"
+					owner = ROOT
+					count = 4
+				}
+			}
+		}
+
+		ai_will_do = {
+			base = 100
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = UKR_vitrenko_women_council
+		icon = Generic_Female_Commander
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_vitrenko_women_battalions
+
+		cost = 5
+
+		prerequisite = { focus = UKR_vitrenko_women_battalions }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_VITRENKO FOCUS_FILTER_MILITARY_LAWS }
+
+		available = { UKR_vitrenko_autocracy_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_vitrenko_women_council"
+			add_ideas = UKR_vitrenko_women_battalions_idea
+			add_command_power = 25
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_vitrenko_ban_nationalists
+		icon = ITA_focus_add_constitution
+
+		x = 3
+		y = 1
+		relative_position_id = UKR_vitrenko_progressive_government
+
+		cost = 5
+
+		prerequisite = { focus = UKR_vitrenko_progressive_government }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_VITRENKO FOCUS_FILTER_POLITICAL }
+
+		available = { UKR_vitrenko_autocracy_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_vitrenko_ban_nationalists"
+			set_temp_variable = { party_index = 20 }
+			ban_party_scripted_call = yes
+			set_temp_variable = { party_index = 21 }
+			ban_party_scripted_call = yes
+			add_stability = -0.04
+			set_temp_variable = { tension_change = 10 }
+			UKR_add_political_tension = yes
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_vitrenko_grant_eaters
+		icon = ARM_ngo
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_vitrenko_ban_nationalists
+
+		cost = 5
+
+		prerequisite = { focus = UKR_vitrenko_ban_nationalists }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_VITRENKO FOCUS_FILTER_POLITICAL }
+
+		available = { UKR_vitrenko_autocracy_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_vitrenko_grant_eaters"
+			add_political_power = 75
+			add_stability = -0.02
+			set_temp_variable = { percent_change = -3 }
+			set_temp_variable = { tag_index = USA }
+			set_temp_variable = { influence_target = UKR }
+			change_influence_percentage = yes
+			set_temp_variable = { temp_opinion = -5 }
+			change_international_bankers_opinion = yes
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_vitrenko_peoples_tribunal
+		icon = communist_repression
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_vitrenko_grant_eaters
+
+		cost = 5
+
+		prerequisite = { focus = UKR_vitrenko_grant_eaters }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_VITRENKO FOCUS_FILTER_POLITICAL }
+
+		available = { UKR_vitrenko_autocracy_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_vitrenko_peoples_tribunal"
+			add_war_support = 0.03
+			add_stability = -0.02
+			add_popularity = { ideology = communism popularity = 0.03 }
+			set_temp_variable = { temp_opinion = -10 }
+			change_oligarchs_opinion = yes
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_vitrenko_referendum_rule
+		icon = SER_neutral_and_sove
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_vitrenko_peoples_tribunal
+
+		cost = 5
+
+		prerequisite = { focus = UKR_vitrenko_peoples_tribunal }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_VITRENKO FOCUS_FILTER_POLITICAL }
+
+		available = { UKR_vitrenko_autocracy_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_vitrenko_referendum_rule"
+			add_political_power = 100
+			add_popularity = { ideology = communism popularity = 0.02 }
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_vitrenko_victory_of_course
+		icon = vitrenko_stalin
+
+		x = 0
+		y = 6
+		relative_position_id = UKR_vitrenko_progressive_government
+
+		cost = 5
+
+		prerequisite = { focus = UKR_vitrenko_out_with_imf }
+		prerequisite = { focus = UKR_vitrenko_union_state }
+		prerequisite = { focus = UKR_vitrenko_women_council }
+		prerequisite = { focus = UKR_vitrenko_referendum_rule }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_VITRENKO FOCUS_FILTER_POLITICAL }
+
+		available = {
+			UKR_vitrenko_autocracy_in_power = yes
+			date > 2007.6.1
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_vitrenko_victory_of_course"
+			add_political_power = 100
+			add_stability = 0.05
+			add_popularity = { ideology = communism popularity = 0.05 }
+		}
+
+		ai_will_do = { base = 100 }
 	}
 }
