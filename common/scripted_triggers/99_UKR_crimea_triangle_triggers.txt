@@ -1,6 +1,92 @@
+# War between Kyiv and Moscow or Simferopol freezes the whole Crimea mechanic.
+UKR_crimean_bop_war_blocks_actions = {
+	UKR = {
+		OR = {
+			has_war_with = SOV
+			has_war_with = CRM
+		}
+	}
+}
+
+UKR_crimean_bop_crimea_is_held = {
+	country_exists = UKR
+	669 = {
+		OR = {
+			is_owned_by = UKR
+			AND = {
+				is_owned_by = CRM
+				CRM = { is_subject_of = UKR }
+			}
+		}
+	}
+}
+
+SOV_holds_crimea = {
+	669 = {
+		OR = {
+			is_owned_by = SOV
+			AND = {
+				is_owned_by = CRM
+				CRM = { is_subject_of = SOV }
+			}
+		}
+	}
+}
+
+# Turkish schools and housing survive a Russian takeover until Moscow closes access.
+TUR_crimea_has_access = {
+	country_exists = UKR
+	OR = {
+		AND = {
+			UKR_crimean_bop_crimea_is_held = yes
+			UKR = { NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag } }
+		}
+		AND = {
+			SOV_holds_crimea = yes
+			UKR = { NOT = { has_country_flag = UKR_crimean_bop_turkish_access_closed_flag } }
+		}
+	}
+}
+
+UKR_crimean_bop_tatar_schools_must_stop = {
+	OR = {
+		UKR_crimean_bop_war_blocks_actions = yes
+		AND = {
+			check_variable = { UKR_crimean_bop_tatar_schools_sponsor = TUR.id }
+			NOT = { TUR_crimea_has_access = yes }
+		}
+		AND = {
+			NOT = { check_variable = { UKR_crimean_bop_tatar_schools_sponsor = TUR.id } }
+			OR = {
+				has_country_flag = UKR_crimean_bop_settlement_resolved_flag
+				NOT = { UKR_crimean_bop_crimea_is_held = yes }
+			}
+		}
+	}
+}
+
+UKR_crimean_bop_housing_must_stop = {
+	OR = {
+		UKR_crimean_bop_war_blocks_actions = yes
+		AND = {
+			check_variable = { UKR_crimean_bop_housing_sponsor = TUR.id }
+			NOT = { TUR_crimea_has_access = yes }
+		}
+		AND = {
+			NOT = { check_variable = { UKR_crimean_bop_housing_sponsor = TUR.id } }
+			OR = {
+				has_country_flag = UKR_crimean_bop_settlement_resolved_flag
+				NOT = { UKR_crimean_bop_crimea_is_held = yes }
+			}
+		}
+	}
+}
+
 # Do not run a second political settlement while another Crimea status transition is active.
 UKR_crimean_bop_can_negotiate_settlement = {
 	669 = { is_owned_by = UKR }
+	country_exists = SOV
+	NOT = { UKR_crimean_bop_war_blocks_actions = yes }
 	NOT = { country_exists = CRM }
 	NOT = { has_country_flag = UKR_crimea_2004_pending }
 	NOT = { has_country_flag = UKR_crimea_2004_departed }
@@ -30,11 +116,11 @@ UKR_crimean_bop_can_audit_crimean_roadworks = {
 }
 
 # Every trigger below is evaluated in UKR country scope except
-# SOV_can_review_crimean_subject_status (SOV) and CRM-status tests (CRM).
+# CRM-status tests (CRM).
 UKR_crimean_bop_2014_russian_dominance = {
 	NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
-	check_variable = { var = UKR_crimean_bop_russian_influence value = 60 compare = greater_than_or_equals }
-	check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 30 compare = less_than_or_equals }
+	check_variable = { var = UKR_crimean_bop_russian_influence value = 45 compare = greater_than_or_equals }
+	check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 45 compare = less_than_or_equals }
 	check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 20 compare = less_than_or_equals }
 }
 
@@ -79,7 +165,9 @@ UKR_crimean_bop_allows_sov_political_pressure = {
 }
 
 UKR_crimean_bop_allows_sov_annexation_focus = {
+	NOT = { has_country_flag = UKR_crimean_bop_resisted_takeover_flag }
 	OR = {
+		has_country_flag = UKR_crimean_bop_fleet_withdrawal_demanded_flag
 		UKR_crimean_bop_2014_russian_dominance = yes
 		AND = {
 			has_country_flag = UKR_crimean_bop_russian_preparation_complete_flag
@@ -135,27 +223,7 @@ UKR_crimean_bop_allows_sov_revolution_transfer = {
 	}
 }
 
-UKR_crimean_bop_allows_crm_samooborona_focus = {
-	check_variable = { var = UKR_crimean_bop_russian_influence value = 45 compare = greater_than_or_equals }
-	NOT = { has_country_flag = UKR_crimean_bop_tatar_autonomy_flag }
-}
-UKR_crimean_bop_allows_crm_pro_russian_focus = {
-	check_variable = { var = UKR_crimean_bop_russian_influence value = 55 compare = greater_than_or_equals }
-}
-UKR_crimean_bop_allows_crm_mejlis_closure = {
-	check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 20 compare = less_than_or_equals }
-	check_variable = { var = UKR_crimean_bop_russian_influence value = 45 compare = greater_than_or_equals }
-}
-UKR_crimean_bop_allows_crm_cossack_focus = {
-	check_variable = { var = UKR_crimean_bop_russian_influence value = 40 compare = greater_than_or_equals }
-}
-
 # SOV country scope, for the named Russian subject referendum focus.
-SOV_can_review_crimean_subject_status = {
-	country_exists = CRM
-	CRM = { is_subject_of = SOV owns_state = 669 }
-}
-
 UKR_crimean_bop_historical_ai_before_2014 = {
 	is_ai = yes
 	is_historical_focus_on = yes
@@ -1004,7 +1072,6 @@ SOV_crimea_seek_local_allies_is_visible = {
 TUR_crimea_tatar_schools_stage_1_is_visible = {
 	UKR = {
 		has_country_flag = UKR_crimean_bop_initialized_flag
-		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
 		NOT = { has_country_flag = UKR_crimean_bop_tatar_schools_pending_flag }
 		NOT = { has_country_flag = UKR_crimean_bop_tatar_schools_cooldown_flag }
 		check_variable = { var = UKR_crimean_bop_tatar_schools_phase value = 0 compare = equals }
@@ -1016,7 +1083,6 @@ TUR_crimea_tatar_schools_stage_1_is_visible = {
 TUR_crimea_tatar_schools_stage_2_is_visible = {
 	UKR = {
 		has_country_flag = UKR_crimean_bop_initialized_flag
-		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
 		NOT = { has_country_flag = UKR_crimean_bop_tatar_schools_pending_flag }
 		NOT = { has_country_flag = UKR_crimean_bop_tatar_schools_cooldown_flag }
 		check_variable = { var = UKR_crimean_bop_tatar_schools_phase value = 1 compare = equals }
@@ -1028,7 +1094,6 @@ TUR_crimea_tatar_schools_stage_2_is_visible = {
 TUR_crimea_tatar_schools_stage_3_is_visible = {
 	UKR = {
 		has_country_flag = UKR_crimean_bop_initialized_flag
-		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
 		NOT = { has_country_flag = UKR_crimean_bop_tatar_schools_pending_flag }
 		NOT = { has_country_flag = UKR_crimean_bop_tatar_schools_cooldown_flag }
 		check_variable = { var = UKR_crimean_bop_tatar_schools_phase value = 2 compare = equals }
@@ -1079,7 +1144,6 @@ TUR_crimea_repatriation_from_turkey_stage_3_is_visible = {
 TUR_crimea_housing_stage_1_is_visible = {
 	UKR = {
 		has_country_flag = UKR_crimean_bop_initialized_flag
-		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
 		NOT = { has_country_flag = UKR_crimean_bop_housing_pending_flag }
 		NOT = { has_country_flag = UKR_crimean_bop_housing_cooldown_flag }
 		check_variable = { var = UKR_crimean_bop_housing_phase value = 0 compare = equals }
@@ -1092,7 +1156,6 @@ TUR_crimea_housing_stage_1_is_visible = {
 TUR_crimea_housing_stage_2_is_visible = {
 	UKR = {
 		has_country_flag = UKR_crimean_bop_initialized_flag
-		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
 		NOT = { has_country_flag = UKR_crimean_bop_housing_pending_flag }
 		NOT = { has_country_flag = UKR_crimean_bop_housing_cooldown_flag }
 		check_variable = { var = UKR_crimean_bop_housing_phase value = 1 compare = equals }
@@ -1107,6 +1170,7 @@ TUR_request_crimea_cooperation_with_ukraine_is_visible = {
 }
 
 CRM_mejlis_political_campaign_is_visible = {
+	UKR = { NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag } }
 	NOT = { has_country_flag = CRM_crimean_tatar_government_flag }
 	has_completed_focus = CRM_samooborona
 	NOT = { has_country_flag = CRM_mejlis_pressure_pending_flag }
@@ -1118,9 +1182,11 @@ CRM_mejlis_political_campaign_is_visible = {
 }
 
 CRM_tatar_cultural_councils_is_visible = {
+	UKR = { NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag } }
 	has_country_flag = CRM_crimean_tatar_government_flag 669 = { is_owned_by = CRM }
 }
 
 CRM_local_russian_councils_is_visible = {
+	UKR = { NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag } }
 	NOT = { has_country_flag = CRM_crimean_tatar_government_flag } 669 = { is_owned_by = CRM }
 }

@@ -357,6 +357,8 @@ country_event = {
 		SOV = {
 			clr_country_flag = SOV_crimea_fleet_privileges_request_pending_flag
 			set_country_flag = { flag = SOV_crimea_fleet_privileges_request_refused_flag days = 365 value = 1 }
+			set_temp_variable = { treasury_change = 0.3 }
+			modify_treasury_effect = yes
 		}
 		if = {
 			limit = {
@@ -396,6 +398,7 @@ country_event = {
 			modifier = { factor = 0 is_in_faction_with = SOV }
 		}
 		UKR_crimean_bop_ukrainian_settlement = yes
+		set_country_flag = UKR_crimean_bop_fleet_withdrawal_demanded_flag
 		if = { limit = { 1112 = { is_owned_by = SOV } country_exists = SOV }
 			SOV = { country_event = { id = ukraine_sevastopol.1 days = 2 } } # Native MD bay/lease response chain
 		}
@@ -507,8 +510,9 @@ country_event = {
 		}
 		669 = { add_core_of = UKR remove_claim_by = UKR add_claim_by = SOV remove_core_of = CRM remove_claim_by = CRM }
 		1112 = { add_claim_by = UKR remove_claim_by = CRM }
+		set_country_flag = UKR_crimean_bop_resisted_takeover_flag
 		if = { limit = { country_exists = SOV NOT = { has_war_with = SOV } }
-			declare_war_on = { target = SOV type = annex_everything }
+			SOV = { declare_war_on = { target = UKR type = take_state_focus generator = { 669 } } }
 		}
 		add_stability = -0.1
 	}
@@ -543,7 +547,7 @@ country_event = {
 		}
 		set_country_flag = UKR_crimean_bop_challenge_russian_tatar_arrangement_flag
 		UKR_crimean_bop_ukrainian_settlement = yes
-		add_stability = 0.01
+		add_stability = -0.05
 	}
 }
 
@@ -717,6 +721,10 @@ country_event = {
 	option = {
 		name = ukraine_crimea_balance.406.b
 		log = "[GetDateText]: [Root.GetName]: Event ukraine_crimea_balance.406.b"
+		SOV = {
+			set_temp_variable = { treasury_change = 1.0 }
+			modify_treasury_effect = yes
+		}
 		if = {
 			limit = { UKR_crimean_bop_can_build_kerch_bridge = yes }
 			SOV = { add_opinion_modifier = { target = UKR modifier = recent_actions_negative } }
@@ -756,27 +764,6 @@ country_event = {
 
 # When Crimea is already a Russian subject, referendum becomes a
 # debate about governance/autonomy rather than releasing duplicate CRM.
-country_event = {
-	id = ukraine_crimea_balance.832
-	picture = GFX_UKR_crimean_bop_event_autonomy_future
-	title = ukraine_crimea_balance.832.name
-	desc = ukraine_crimea_balance.832.desc
-	is_triggered_only = yes
-	option = {
-		name = ukraine_crimea_balance.832.a
-		log = "[GetDateText]: [Root.GetName]: Event ukraine_crimea_balance.832.a"
-		CRM = { add_stability = 0.02 }
-		add_political_power = 25
-		ai_chance = { base = 65 }
-	}
-	option = {
-		name = ukraine_crimea_balance.832.b
-		log = "[GetDateText]: [Root.GetName]: Event ukraine_crimea_balance.832.b"
-		add_political_power = -25
-		ai_chance = { base = 35 modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse } }
-	}
-}
-
 add_namespace = ukraine_crimea_program_alert
 
 country_event = {
