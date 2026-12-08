@@ -337,6 +337,48 @@ EGY_change_brotherhood_influence = {
 	}
 }
 
+EGY_change_brotherhood_opinion = {
+	if = {
+		limit = { has_country_flag = EGY_regime_balance_active }
+		autocrats_opinion_change = yes
+		add_to_variable = { EGY_brotherhood_opinion = temp_opinion_change }
+		clamp_variable = { var = EGY_brotherhood_opinion min = 0 max = 100 }
+		custom_effect_tooltip = EGY_change_brotherhood_opinion_tt
+	}
+}
+
+EGY_brotherhood_monthly_tick = {
+	set_temp_variable = { party_index = 12 }
+	if = {
+		limit = {
+			is_party_banned_trigger = yes
+			check_variable = { EGY_brotherhood_opinion > 20 }
+		}
+		add_to_variable = { EGY_brotherhood_opinion = -1 }
+	}
+	else_if = {
+		limit = {
+			is_party_banned_trigger = no
+			check_variable = { EGY_brotherhood_opinion < 60 }
+		}
+		add_to_variable = { EGY_brotherhood_opinion = 1 }
+	}
+	if = {
+		limit = { has_idea = EGY_rigged_parliament_idea }
+		add_to_variable = { EGY_brotherhood_opinion = -0.5 }
+	}
+	clamp_variable = { var = EGY_brotherhood_opinion min = 0 max = 100 }
+	if = {
+		limit = {
+			check_variable = { EGY_brotherhood_opinion < 30 }
+			check_variable = { EGY_brotherhood_influence > 24 }
+		}
+		set_temp_variable = { party_popularity_increase = 0.01 }
+		set_temp_variable = { temp_outlook_increase = 0.01 }
+		change_relative_party_popularity = yes
+	}
+}
+
 # Parameters:
 # - temp_authority: signed authority change
 EGY_change_mubarak_authority = {
@@ -523,7 +565,7 @@ EGY_recalculate_regime_balance = {
 				subtract = 50
 				multiply = EGY_military_influence
 				add = { value = intelligence_community_opinion subtract = 50 multiply = EGY_security_influence }
-				add = { value = the_muslim_brotherhood_opinion subtract = 50 multiply = EGY_brotherhood_influence }
+				add = { value = EGY_brotherhood_opinion subtract = 50 multiply = EGY_brotherhood_influence }
 				divide = reg_influence_total
 			}
 		}
@@ -626,21 +668,18 @@ EGY_recalculate_regime_balance = {
 		}
 	}
 
+	set_temp_variable = { reg_mb_tier = 2 }
+	if = { limit = { check_variable = { EGY_brotherhood_opinion < 29.99 } } set_temp_variable = { reg_mb_tier = 3 } }
+	if = { limit = { check_variable = { EGY_brotherhood_opinion > 69.99 } } set_temp_variable = { reg_mb_tier = 1 } }
 	if = {
-		limit = { has_idea = the_muslim_brotherhood }
-		set_temp_variable = { reg_mb_tier = 2 }
-		if = { limit = { check_variable = { the_muslim_brotherhood_opinion < 29.99 } } set_temp_variable = { reg_mb_tier = 3 } }
-		if = { limit = { check_variable = { the_muslim_brotherhood_opinion > 69.99 } } set_temp_variable = { reg_mb_tier = 1 } }
-		if = {
-			limit = { NOT = { check_variable = { EGY_current_mb_tier = reg_mb_tier } } }
-			set_variable = { EGY_current_mb_tier = reg_mb_tier }
-			remove_ideas = {
-				EGY_brotherhood_quietist
-				EGY_brotherhood_agitating
-			}
-			if = { limit = { check_variable = { reg_mb_tier = 1 } } add_ideas = EGY_brotherhood_quietist }
-			else_if = { limit = { check_variable = { reg_mb_tier = 3 } } add_ideas = EGY_brotherhood_agitating }
+		limit = { NOT = { check_variable = { EGY_current_mb_tier = reg_mb_tier } } }
+		set_variable = { EGY_current_mb_tier = reg_mb_tier }
+		remove_ideas = {
+			EGY_brotherhood_quietist
+			EGY_brotherhood_agitating
 		}
+		if = { limit = { check_variable = { reg_mb_tier = 1 } } add_ideas = EGY_brotherhood_quietist }
+		else_if = { limit = { check_variable = { reg_mb_tier = 3 } } add_ideas = EGY_brotherhood_agitating }
 	}
 
 }
