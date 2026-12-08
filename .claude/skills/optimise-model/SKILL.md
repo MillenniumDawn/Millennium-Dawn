@@ -86,7 +86,8 @@ Report the batches in one short table, then work through them one at a time.
 - The driver refuses models with a deforming skin, such as infantry, because their animations
   would break. Say so and offer Accept or Reject on the script result instead.
 - When it finishes, run `render` and `review` with `--ids ID`, send the new picture, and ask again.
-- After two remodel rounds of one model, offer **Rebuild later** instead of a third round.
+- After two remodel rounds of one model, run one more round with `--model gpt-6.2-astra`. If
+  that still fails, offer **Rebuild later**.
 
 ## 4. Rebuild later
 
