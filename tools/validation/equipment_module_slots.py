@@ -52,7 +52,13 @@ from shared_utils import find_matching_brace, strip_comments, strip_inline_comme
 
 # Ship hulls live only in files carrying one of these engine hull-type markers,
 # so the ship/land-air split needs no per-hull annotation.
-_SHIP_HULL_MARKERS = ("screen_ship", "capital_ship", "= submarine", "= carrier")
+_SHIP_HULL_MARKERS = (
+    "screen_ship",
+    "capital_ship",
+    "= submarine",
+    "= carrier",
+    "= support_ship",
+)
 
 _NAME_BLOCK_RE = re.compile(r"([A-Za-z_][\w.]*)\s*=\s*\{")
 _ASSIGN_RE = re.compile(r"([A-Za-z_]\w*)\s*[=<>]\s*")
