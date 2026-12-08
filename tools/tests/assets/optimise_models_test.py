@@ -1,4 +1,4 @@
-"""Tests for the /optimise-model tools: mesh_pack, mesh_review and optimise_models."""
+"""Tests for the optimise_models tools: mesh_pack, mesh_review and optimise_models."""
 
 import json
 import subprocess

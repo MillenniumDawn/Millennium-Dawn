@@ -94,7 +94,7 @@ Work on one model at a time and look at each result in game before you commit it
 
 ## Assisted Pipeline
 
-In Claude Code, `/optimise-model <meshes or folders>` runs the steps above in batches of five models. It needs Blender, and the Codex CLI for the review and remodel steps.
+`tools/assets/optimise_models.py` runs the steps above in batches of five models. It needs Blender, and the Codex CLI for the review and remodel steps.
 
 1. It cuts each model to its budget in a work folder. `gfx/` stays untouched. A result may go up to 10% over the budget when that keeps it looking right.
 2. Blender renders each model before and after, from four fixed angles, with and without wireframe, plus a large side close-up.

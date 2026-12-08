@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Optimise 3D models in reviewed batches: script, render, review, apply.
 
-The /optimise-model skill drives these steps. Work happens in
+Run the steps in order. Work happens in
 .optimise-model/<run>/ and nothing in gfx/ changes until `apply`.
 
     prepare INPUT...         resolve meshes, drop identical copies, make batches
@@ -824,7 +824,7 @@ def _launch_remodel(args, run, item, work, out):
 BACKLOG_TITLE = "3D models that need a full rebuild"
 BACKLOG_LABELS = ("graphics", "type:gfx", "performance")
 BACKLOG_INTRO = """## Bottom line
-These in-use models cannot reach their triangle budget by cutting the existing mesh: the result breaks. Each needs a new model built from scratch at the budget. Found with `/optimise-model` while working through #7289.
+These in-use models cannot reach their triangle budget by cutting the existing mesh: the result breaks. Each needs a new model built from scratch at the budget. Found with `tools/assets/optimise_models.py` while working through #7289.
 
 ## Per model
 1. Build the new low-poly mesh at the budget and bake lost detail into the normal map.
