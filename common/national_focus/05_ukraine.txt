@@ -5563,6 +5563,7 @@ focus_tree = {
 		relative_position_id = UKR_appoint_yanukovich
 
 		prerequisite = { focus = UKR_yanukovych_pension_laws }
+		mutually_exclusive = { focus = UKR_kuchma_seek_third_term }
 
 		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_POLITICAL }
 
@@ -5578,6 +5579,80 @@ focus_tree = {
 		}
 
 		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_kuchma_seek_third_term
+		icon = UKR_ukraine
+		x = -2
+		y = 0
+		relative_position_id = UKR_historical_third_term
+		cost = 5
+
+		mutually_exclusive = { focus = UKR_historical_third_term }
+
+		prerequisite = { focus = UKR_yanukovych_pension_laws }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_POLITICAL }
+
+		available = {
+			date > 2004.1.15
+			date < 2004.10.31
+			neutrality_neutral_conservatism_are_in_power = yes
+			NOT = { has_country_flag = UKR_orange_2004_started }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_kuchma_seek_third_term"
+			mark_focus_tree_layout_dirty = yes
+			clr_country_flag = UKR_kuchma_not_running
+			clr_country_flag = UKR_kuchma_ambiguous
+			set_country_flag = UKR_kuchma_third_term_run
+			set_politics = { elections_allowed = no }
+			remove_ideas = UKR_crisis_political
+			add_ideas = UKR_crisis_political1
+			add_stability = -0.03
+			set_temp_variable = { tension_change = 10 }
+			UKR_add_political_tension = yes
+		}
+
+		ai_will_do = {
+			base = 25
+			modifier = { factor = 0 UKR_ai_orange_path = yes }
+			modifier = { factor = 0 UKR_ai_not_orange_path = yes }
+		}
+	}
+
+	focus = {
+		id = UKR_kuchma_register_candidacy
+		icon = UKR_ukraine
+		x = 0
+		y = 2
+		relative_position_id = UKR_kuchma_seek_third_term
+		cost = 5
+
+		prerequisite = { focus = UKR_kuchma_seek_third_term }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_POLITICAL FOCUS_FILTER_EXPENDITURE }
+
+		available = {
+			date > 2004.7.1
+			neutrality_neutral_conservatism_are_in_power = yes
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_kuchma_register_candidacy"
+			set_temp_variable = { treasury_change = -3 }
+			modify_treasury_effect = yes
+			add_popularity = { ideology = neutrality popularity = 0.05 }
+			set_temp_variable = { temp_opinion = 5 }
+			change_oligarchs_opinion = yes
+		}
+
+		ai_will_do = {
+			base = 100
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
 	}
 
 	focus = {
@@ -5647,7 +5722,7 @@ focus_tree = {
 		cost = 2.9
 		relative_position_id = UKR_civil_economic_codes
 
-		prerequisite = { focus = UKR_civil_economic_codes focus = UKR_yushchenko_presidential_campaign focus = UKR_left_presidential_nomination focus = UKR_national_presidential_nomination }
+		prerequisite = { focus = UKR_civil_economic_codes focus = UKR_yushchenko_presidential_campaign focus = UKR_left_presidential_nomination focus = UKR_national_presidential_nomination focus = UKR_kuchma_register_candidacy }
 
 		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_POLITICAL }
 
@@ -5663,6 +5738,320 @@ focus_tree = {
 		}
 
 		ai_will_do = { base = 100 }
+	}
+
+	focus = {
+		id = UKR_kuchma_declare_winner
+		icon = UKR_ukraine
+		x = 0
+		y = 1
+		relative_position_id = UKR_stay_for_fair_election
+		cost = 5
+
+		allow_branch = {
+			has_completed_focus = UKR_kuchma_seek_third_term
+		}
+
+		prerequisite = { focus = UKR_stay_for_fair_election }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_POLITICAL }
+
+		available = {
+			date > 2004.10.31
+			has_civil_war = no
+			neutrality_neutral_conservatism_are_in_power = yes
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_kuchma_declare_winner"
+			remove_ideas = UKR_crisis_political1
+			add_popularity = { ideology = neutrality popularity = 0.05 }
+			add_stability = -0.05
+			set_temp_variable = { tension_change = 15 }
+			UKR_add_political_tension = yes
+			set_temp_variable = { temp_opinion = -10 }
+			change_international_bankers_opinion = yes
+		}
+
+		ai_will_do = {
+			base = 100
+		}
+	}
+
+	focus = {
+		id = UKR_kuchma_muzzle_press
+		icon = UKR_ukraine
+		x = 0
+		y = 1
+		relative_position_id = UKR_kuchma_declare_winner
+		cost = 5
+
+		prerequisite = { focus = UKR_kuchma_declare_winner }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_POLITICAL }
+
+		available = {
+			date > 2005.1.1
+			neutrality_neutral_conservatism_are_in_power = yes
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_kuchma_muzzle_press"
+			add_ideas = UKR_kuchma_managed_media_idea
+			add_popularity = { ideology = neutrality popularity = 0.03 }
+			set_temp_variable = { temp_opinion = -5 }
+			change_international_bankers_opinion = yes
+		}
+
+		ai_will_do = {
+			base = 100
+		}
+	}
+
+	focus = {
+		id = UKR_kuchma_tame_rada
+		icon = UKR_ukraine
+		x = 0
+		y = 1
+		relative_position_id = UKR_kuchma_muzzle_press
+		cost = 5
+
+		prerequisite = { focus = UKR_kuchma_muzzle_press }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_POLITICAL }
+
+		available = {
+			neutrality_neutral_conservatism_are_in_power = yes
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_kuchma_tame_rada"
+			add_ideas = UKR_kuchma_obedient_rada_idea
+			add_stability = -0.02
+			set_temp_variable = { temp_opinion = 5 }
+			change_oligarchs_opinion = yes
+		}
+
+		ai_will_do = {
+			base = 100
+		}
+	}
+
+	focus = {
+		id = UKR_kuchma_empower_sbu
+		icon = UKR_ukraine
+		x = 0
+		y = 1
+		relative_position_id = UKR_kuchma_tame_rada
+		cost = 5
+
+		prerequisite = { focus = UKR_kuchma_tame_rada }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_POLITICAL }
+
+		available = {
+			neutrality_neutral_conservatism_are_in_power = yes
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_kuchma_empower_sbu"
+			add_ideas = UKR_kuchma_security_state_idea
+			set_temp_variable = { tension_change = -15 }
+			UKR_add_political_tension = yes
+		}
+
+		ai_will_do = {
+			base = 100
+		}
+	}
+
+	focus = {
+		id = UKR_kuchma_economic_space
+		icon = UKR_ukraine
+		x = -1
+		y = 1
+		relative_position_id = UKR_kuchma_empower_sbu
+		cost = 5
+
+		mutually_exclusive = { focus = UKR_kuchma_expel_foreign_groups }
+
+		prerequisite = { focus = UKR_kuchma_empower_sbu }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_ECONOMY }
+
+		available = {
+			neutrality_neutral_conservatism_are_in_power = yes
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_kuchma_economic_space"
+			set_temp_variable = { treasury_change = 3 }
+			modify_treasury_effect = yes
+			set_temp_variable = { percent_change = 5 }
+			set_temp_variable = { tag_index = SOV }
+			set_temp_variable = { influence_target = UKR }
+			change_influence_percentage = yes
+			set_temp_variable = { temp_opinion = -5 }
+			change_international_bankers_opinion = yes
+		}
+
+		ai_will_do = {
+			base = 100
+		}
+	}
+
+	focus = {
+		id = UKR_kuchma_union_state
+		icon = UKR_ukraine
+		x = 0
+		y = 1
+		relative_position_id = UKR_kuchma_economic_space
+		cost = 5
+
+		prerequisite = { focus = UKR_kuchma_economic_space }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_POLITICAL }
+
+		available = {
+			country_exists = SOV
+			neutrality_neutral_conservatism_are_in_power = yes
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_kuchma_union_state"
+			unlock_decision_category_tooltip = USR_union_state_category
+			set_temp_variable = { percent_change = 5 }
+			set_temp_variable = { tag_index = SOV }
+			set_temp_variable = { influence_target = UKR }
+			change_influence_percentage = yes
+			set_temp_variable = { tension_change = 10 }
+			UKR_add_political_tension = yes
+		}
+
+		ai_will_do = {
+			base = 100
+		}
+	}
+
+	focus = {
+		id = UKR_kuchma_joint_army
+		icon = UKR_ukraine
+		x = 0
+		y = 1
+		relative_position_id = UKR_kuchma_union_state
+		cost = 5
+
+		prerequisite = { focus = UKR_kuchma_union_state }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_POLITICAL }
+
+		available = {
+			country_exists = SOV
+			NOT = { has_war_with = SOV }
+			neutrality_neutral_conservatism_are_in_power = yes
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_kuchma_joint_army"
+			add_ideas = UKR_kuchma_joint_army_idea
+			give_military_access = SOV
+			set_temp_variable = { percent_change = 5 }
+			set_temp_variable = { tag_index = SOV }
+			set_temp_variable = { influence_target = UKR }
+			change_influence_percentage = yes
+		}
+
+		ai_will_do = {
+			base = 100
+		}
+	}
+
+	focus = {
+		id = UKR_kuchma_expel_foreign_groups
+		icon = UKR_ukraine
+		x = 1
+		y = 1
+		relative_position_id = UKR_kuchma_empower_sbu
+		cost = 5
+
+		mutually_exclusive = { focus = UKR_kuchma_economic_space }
+
+		prerequisite = { focus = UKR_kuchma_empower_sbu }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_POLITICAL }
+
+		available = {
+			neutrality_neutral_conservatism_are_in_power = yes
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_kuchma_expel_foreign_groups"
+			set_temp_variable = { percent_change = 10 }
+			change_domestic_influence_percentage = yes
+			set_temp_variable = { temp_opinion = -10 }
+			change_international_bankers_opinion = yes
+		}
+
+		ai_will_do = {
+			base = 100
+		}
+	}
+
+	focus = {
+		id = UKR_kuchma_domestic_industry
+		icon = industry_civilian
+		x = 0
+		y = 1
+		relative_position_id = UKR_kuchma_expel_foreign_groups
+		cost = 5
+
+		prerequisite = { focus = UKR_kuchma_expel_foreign_groups }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_INDUSTRY }
+
+		available = {
+			neutrality_neutral_conservatism_are_in_power = yes
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_kuchma_domestic_industry"
+			one_random_industrial_complex = yes
+			one_random_industrial_complex = yes
+		}
+
+		ai_will_do = {
+			base = 100
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 can_staff_an_industrial_complex = no }
+		}
+	}
+
+	focus = {
+		id = UKR_kuchma_armed_neutrality
+		icon = UKR_ukraine
+		x = 0
+		y = 1
+		relative_position_id = UKR_kuchma_domestic_industry
+		cost = 5
+
+		prerequisite = { focus = UKR_kuchma_domestic_industry }
+
+		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_POLITICAL }
+
+		available = {
+			neutrality_neutral_conservatism_are_in_power = yes
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_kuchma_armed_neutrality"
+			add_ideas = UKR_kuchma_armed_neutrality_idea
+			add_war_support = 0.05
+			add_stability = 0.02
+		}
+
+		ai_will_do = {
+			base = 100
+		}
 	}
 
 	focus = {
@@ -5737,6 +6126,7 @@ focus_tree = {
 
 		allow_branch = {
 			NOT = { has_completed_focus = UKR_join_ukraine_without_kuchma }
+			NOT = { has_completed_focus = UKR_kuchma_seek_third_term }
 		}
 
 		prerequisite = { focus = UKR_stay_for_fair_election }
@@ -5810,6 +6200,7 @@ focus_tree = {
 
 		allow_branch = {
 			NOT = { has_completed_focus = UKR_join_ukraine_without_kuchma }
+			NOT = { has_completed_focus = UKR_kuchma_seek_third_term }
 			NOT = { has_completed_focus = UKR_support_yushchenko_2000 }
 		}
 
@@ -5968,6 +6359,7 @@ focus_tree = {
 		relative_position_id = UKR_our_ukraine_secure_election_mandate
 
 		allow_branch = {
+			NOT = { has_completed_focus = UKR_kuchma_seek_third_term }
 			OR = {
 				NOT = { has_completed_focus = UKR_join_ukraine_without_kuchma }
 				has_completed_focus = UKR_national_moderate
