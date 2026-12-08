@@ -532,6 +532,11 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   commitments, and chains follow "Who pays" under `validate_events.py`; a treasury
   check scoped to a foreign payer is matched only to costs in that payer's scope.
   Known gap: an event chain charge never raises `missing-bankruptcy-guard`.
+- `split-treasury-charges` (WARNING): one reward shows two or more owner treasury
+  lines. It counts `modify_treasury_effect` and building effects that read
+  `skip_payment`. Branches, previews, and hidden blocks render apart, so charges there
+  are not counted. Known gap: an expenditure preset beside a building effect is not
+  counted.
 
 ## validate_ai_path_rules.py
 
@@ -1139,6 +1144,9 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   rule, so `tools/linting/fix_styling.py --fix-indent <files>` or a standardizer run
   clears it. The scan strips comments, so comment-only lines are not checked. Four
   leading spaces stay the `indent-brackets` ERROR.
+- `idea-newline-gap` (WARNING): `newline = yes` right after `add_ideas`,
+  `add_timed_idea`, or a `swap_ideas` block. Known gap: a law or budget effect that
+  swaps ideas (`increase_healthcare_privatization`) is not recognized.
 
 ## validate_dynamic_tokens.py
 
