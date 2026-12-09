@@ -894,6 +894,15 @@ def test_scripted_trigger_allowed_block_pins_the_tag(tmp_path):
     assert [i.category for i in v._issues] == ["org-allowed-tag"]
 
 
+def test_allowed_block_with_a_tagless_trigger_accepts_any_tag(tmp_path):
+    v = _reference_validator(tmp_path)
+    body = "\tallowed = { OR = { GENERIC_test_allowed = yes is_usa_or_breakaway = yes } }\n"
+    assert v._allowed_tags(body) == frozenset()
+    assert v._allowed_tags("\tallowed = { is_usa_or_breakaway = yes }\n") == frozenset(
+        {"USA", "TEX"}
+    )
+
+
 def test_org_index_is_built_once_and_survives_an_unreadable_file(tmp_path):
     v = _reference_validator(tmp_path)
     (tmp_path / V.ORG_DIR / "broken.txt").mkdir()
