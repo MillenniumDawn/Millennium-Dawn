@@ -698,6 +698,10 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 - Gates: org-id format, `allowed = { original_tag = TAG }`, non-empty `on_complete`,
   initial-trait naming, and trait-grid x above 9. Negative x is the standard
   first column. `generic_` orgs and `generic_` initial traits are exempt.
+- `mio-allowed-game-rule` (ERROR): `allowed` reads `has_game_rule`, directly or through
+  a scripted trigger. The engine creates each MIO once at game start, before the chosen
+  rules apply, so the check sees the default option. A STALKER-rule gate created the
+  MIO for no country with the rule on. Put rule checks in `visible`.
 - Trait geometry (ERROR): `trait-geometry-parent-row` (child on or above its parent's
   row), `trait-geometry-mutex-row` (mutually exclusive traits on different rows),
   `trait-geometry-mutex-parents` (a `parent` or `all_parents` list naming two mutually
@@ -1048,13 +1052,17 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 - `sp-inherit-missing` (ERROR): a project any country can research has no line in
   `inherit_special_projects_from_prev`
   (`common/scripted_effects/00_special_project_effects.txt`). Add the line when adding
-  a project. A project is open when its `allowed` holds only `always = yes`, `has_dlc`,
-  and `has_game_rule`, alone or under `NOT`, `OR`, and `AND`. Any other trigger, a
-  comparison, or `always = no` anywhere, even under `NOT`, ties it to a country or
-  scenario.
+  a project. A project is open when its `allowed` holds only `always = yes` and
+  `has_dlc`, alone or under `NOT`, `OR`, and `AND`. Any other trigger, a comparison,
+  or `always = no` anywhere, even under `NOT`, ties it to a country.
 - `sp-inherit-locked` (ERROR): the effect names a project that is not open.
 - `sp-inherit-unknown` (ERROR): the effect names a project that does not exist.
 - `sp-inherit-effect-missing` (ERROR): the effect or its file is gone.
+- `sp-allowed-game-rule` (ERROR): `allowed` reads `has_game_rule`, directly or through
+  a scripted trigger such as `EH_scenario_enabled`. The engine fills the project pool
+  from `allowed` once at game start and reads only `tag`, `original_tag`, and `has_dlc`
+  there, so a rule check sees the default option. Event Horizon projects gated this way
+  existed for no country with the scenario on. Put rule checks in `visible`.
 - Known gap: a project id defined in two files is checked once per definition.
 
 ## validate_scripted_params.py
@@ -1154,8 +1162,8 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   rule, so `tools/linting/fix_styling.py --fix-indent <files>` or a standardizer run
   clears it. The scan strips comments, so comment-only lines are not checked. Four
   leading spaces stay the `indent-brackets` ERROR.
-- `idea-newline-gap` (WARNING): `newline = yes` right after `add_ideas`,
-  `add_timed_idea`, or a `swap_ideas` block. Known gap: a law or budget effect that
+- `idea-newline-gap` (WARNING): `newline = yes` right after a `swap_ideas`
+  block. `add_ideas` and `add_timed_idea` need theirs. Known gap: a law or budget effect that
   swaps ideas (`increase_healthcare_privatization`) is not recognized.
 
 ## validate_dynamic_tokens.py
