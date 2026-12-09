@@ -2639,7 +2639,10 @@ focus_tree = {
 				emerging_reactionaries_are_in_power = yes
 			}
 			UKR = {
-				has_country_flag = UKR_euromaidan_started
+				OR = {
+					has_country_flag = UKR_euromaidan_started
+					has_idea = NATO_member
+				}
 				NOT = { is_subject_of = SOV }
 				NOT = { is_in_faction_with = SOV }
 			}
@@ -2681,6 +2684,7 @@ focus_tree = {
 			}
 			modifier = { factor = 25 SOV_ai_historical_path = yes }
 			modifier = { factor = 0 SOV_ai_not_historical_path = yes }
+			modifier = { factor = 0 UKR = { has_idea = NATO_member NOT = { has_country_flag = UKR_euromaidan_started } } }
 		}
 	}
 
@@ -2916,14 +2920,21 @@ focus_tree = {
 				emerging_reactionaries_are_in_power = yes
 			}
 			NOT = { owns_state = 669 }
-			UKR = { has_country_flag = UKR_euromaidan_started }
+			# A NATO member may already have taken Sevastopol back.
 			OR = {
 				owns_state = 1112
+				UKR = { has_idea = NATO_member }
 				AND = {
 					UKR = {
 						has_country_flag = UKR_crimean_bop_russian_preparation_complete_flag
 					}
 					CRM = { is_subject_of = UKR owns_state = 669 }
+				}
+			}
+			UKR = {
+				OR = {
+					has_country_flag = UKR_euromaidan_started
+					has_idea = NATO_member
 				}
 			}
 			NOT = { UKR = { has_country_flag = UKR_crimea_2004_departed } }
@@ -2948,7 +2959,10 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus SOV_annexation_of_crimea"
-
+			if = {
+				limit = { UKR = { has_idea = NATO_member } }
+				custom_effect_tooltip = NATO_article5_attack_warning_tt
+			}
 			if = {
 				limit = { UKR = { UKR_crimean_bop_requires_sov_annexation_negotiations = yes } }
 				SOV_open_crimea_status_negotiations = yes
@@ -2984,6 +2998,7 @@ focus_tree = {
 			base = 5
 			modifier = { factor = 25 SOV_ai_historical_path = yes }
 			modifier = { factor = 0 SOV_ai_not_historical_path = yes }
+			modifier = { factor = 0 UKR = { has_idea = NATO_member NOT = { has_country_flag = UKR_euromaidan_started } } }
 		}
 	}
 
@@ -13418,6 +13433,7 @@ focus_tree = {
 			modify_treasury_effect = yes
 			set_temp_variable = { skip_payment = 1 }
 			one_random_nuclear_reactor = yes
+			set_temp_variable = { skip_payment = 0 }
 			add_tech_bonus = {
 				name = SOV_nuclear_development
 				bonus = 0.50
@@ -15949,6 +15965,7 @@ focus_tree = {
 		search_filters = { FOCUS_FILTER_RUSSIA_YABLO FOCUS_FILTER_RUSSIA_SPS FOCUS_FILTER_RUSSIA_PARNAS }
 
 		available = {
+			has_war = no
 			OR = {
 				western_liberals_are_in_power = yes
 				western_conservatism_are_in_power = yes
