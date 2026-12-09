@@ -46,7 +46,7 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
 ## Where a check runs
 
 - Most content validators are CI-only. The `mod-tests` batch jobs in
-  `.github/workflows/test-suite.yml` are the gate. `tools/validation/validator_batches.py`
+  `.github/workflows/test-suite-jobs.yml` are the gate. `tools/validation/validator_batches.py`
   is the single list of what runs, which change groups select each validator, and which
   run without `--strict`. Its `args` are also the flags of the main baseline run, so a
   PR and main enable the same checks.
@@ -120,8 +120,12 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
 
 ## CI artifacts and reports
 
-- `test-suite.yml` has read-only repository permissions, including its `report`
-  job. A `pull_request` run, re-runs included, validates its event's head and base. A
+- `test-suite.yml` and `docs-quality.yml` run the same jobs for fork and local PRs.
+  Fork PRs can restore MD caches, but get a read-only cache token: a miss runs cold.
+  Same-repository PRs can save under their merge ref. Only workflows running in a
+  fork can save in that fork. Artifacts and PR validation do not depend on a cache hit.
+- The test suite has read-only repository permissions, including its `report` job.
+  A `pull_request` run, re-runs included, validates its event's head and base. A
   dispatch looks the PR up, which is the explicit refresh to its live head. The report
   publisher leaves the PR comment alone when the head has since moved. A head
   predating the tooling contract stops with one error asking to merge main. The
