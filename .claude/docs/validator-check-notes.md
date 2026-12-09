@@ -149,6 +149,10 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   count, and the registry is read as a bare identifier per line.
 - `graphical-culture-registry-missing` (WARNING): the registry file is absent, so the
   above cannot be judged.
+- `country-leader-effect-missing` (ERROR): every tag defined before `dynamic_tags = yes`
+  needs a top-level `set_leader_<TAG>` in `common/scripted_effects/`. `set_leader` builds
+  that name with a meta_effect, and an undefined one logs `Unknown effect-type` when it
+  runs. An empty body is enough: the game then generates the leader.
 
 ## validate_decisions.py
 
