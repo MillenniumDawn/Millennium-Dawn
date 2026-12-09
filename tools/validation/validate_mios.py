@@ -408,6 +408,7 @@ class Validator(BaseValidator):
     # Lazily built once per run; all are full-repo indexes.
     _org_texts: Optional[Dict[str, Tuple[str, List[Tuple[int, int, str]]]]] = None
     _org_allowed: Optional[Dict[str, FrozenSet[str]]] = None
+    _trigger_bodies: Optional[Dict[str, str]] = None
     _trigger_tags: Optional[Dict[str, FrozenSet[str]]] = None
     _rule_readers: Optional[FrozenSet[str]] = None
     _sprites: Optional[FrozenSet[str]] = None
@@ -518,40 +519,39 @@ class Validator(BaseValidator):
             tags.update(triggers.get(name, ()))
         return frozenset(tags)
 
+    def _scripted_trigger_bodies(self) -> Dict[str, str]:
+        """scripted trigger name -> comment-blanked body, read once per run."""
+        if self._trigger_bodies is None:
+            bodies: Dict[str, str] = {}
+            for filepath in self._collect_files(
+                [f"{SCRIPTED_TRIGGER_DIR}/*.txt"], ignore_staged=True
+            ):
+                try:
+                    text = blank_comments(Path(filepath).read_text(encoding="utf-8"))
+                except (OSError, UnicodeDecodeError):
+                    continue
+                for start, end, name in _block_spans(text):
+                    bodies[name] = text[start:end]
+            self._trigger_bodies = bodies
+        return self._trigger_bodies
+
     def _scripted_trigger_tags(self) -> Dict[str, FrozenSet[str]]:
         """scripted trigger name -> every `original_tag` its body names."""
-        if self._trigger_tags is not None:
-            return self._trigger_tags
-        triggers: Dict[str, FrozenSet[str]] = {}
-        for filepath in self._collect_files(
-            [f"{SCRIPTED_TRIGGER_DIR}/*.txt"], ignore_staged=True
-        ):
-            try:
-                text = blank_comments(Path(filepath).read_text(encoding="utf-8"))
-            except (OSError, UnicodeDecodeError):
-                continue
-            for start, end, name in _block_spans(text):
-                tags = ORIGINAL_TAG_RE.findall(text[start:end])
+        if self._trigger_tags is None:
+            triggers: Dict[str, FrozenSet[str]] = {}
+            for name, body in self._scripted_trigger_bodies().items():
+                tags = ORIGINAL_TAG_RE.findall(body)
                 if tags:
                     triggers[name] = frozenset(tags)
-        self._trigger_tags = triggers
-        return triggers
+            self._trigger_tags = triggers
+        return self._trigger_tags
 
     def _rule_trigger_names(self) -> FrozenSet[str]:
         """Scripted triggers that read a game rule, directly or by calling one."""
-        if self._rule_readers is not None:
-            return self._rule_readers
-        bodies: Dict[str, str] = {}
-        for filepath in self._collect_files(
-            [f"{SCRIPTED_TRIGGER_DIR}/*.txt"], ignore_staged=True
-        ):
-            try:
-                text = blank_comments(Path(filepath).read_text(encoding="utf-8"))
-            except (OSError, UnicodeDecodeError):
-                continue
-            for start, end, name in _block_spans(text):
-                bodies[name] = text[start:end]
-        self._rule_readers = frozenset(matching_triggers(bodies, GAME_RULE_RE))
+        if self._rule_readers is None:
+            self._rule_readers = frozenset(
+                matching_triggers(self._scripted_trigger_bodies(), GAME_RULE_RE)
+            )
         return self._rule_readers
 
     def _org_universe(self) -> Dict[str, Tuple[str, List[Tuple[int, int, str]]]]:
