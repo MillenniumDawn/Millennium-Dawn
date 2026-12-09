@@ -35,7 +35,7 @@ def test_commented_org_blocks_are_not_parsed():
     ]
 
 
-_NO_LOC = frozenset()
+_NO_LOC: frozenset[str] = frozenset()
 
 _BLOCK_CHECKS = {
     "id": lambda v, org, body, loc: v._check_id(org, "f.txt", 3),
@@ -57,7 +57,9 @@ _BLOCK_CHECKS = {
 }
 
 # check: {case: (org id, org body, English loc keys, expected issues)}
-_BLOCK_CASES = {
+_BLOCK_CASES: dict[
+    str, dict[str, tuple[str, str, frozenset[str], list[str | tuple[str, ...]]]]
+] = {
     "id": {
         "lowercase generic id is shared": (
             "generic_AFV_equipment_organization",
@@ -1224,6 +1226,41 @@ def test_staged_caller_edit_does_not_scan_unrelated_callers(tmp_path, monkeypatc
     validator = references.Validator(str(tmp_path), staged_only=True, workers=1)
     validator.run_validations()
     assert validator._issues == []
+
+
+@pytest.mark.parametrize(
+    ("record", "expected"),
+    [
+        (None, ["history/countries/TST - Test.txt"]),
+        (b"M\0events/valid.txt\0", []),
+        (
+            b"R100\0events/old.txt\0history/countries/TST - Test.txt\0"
+            b"C100\0history/countries/TST - Test.txt\0docs/copy.txt\0",
+            ["history/countries/TST - Test.txt"],
+        ),
+        (
+            b"R100\0common/scripted_triggers/deleted.txt\0docs/moved.txt\0",
+            ["history/countries/TST - Test.txt"],
+        ),
+        (b"M\0common/README.md\0", []),
+    ],
+)
+def test_hosted_reference_scope(tmp_path, monkeypatch, record, expected):
+    from validate_mio_references import Validator as ReferenceValidator
+
+    write_under(tmp_path, f"{V.ORG_DIR}/kept.txt", "GENERIC_kept = { }\n")
+    write_under(tmp_path, "events/valid.txt", "mio:GENERIC_kept = { }\n")
+    write_under(tmp_path, "history/countries/TST - Test.txt", "mio:TST_missing = { }\n")
+    if record is not None:
+        scope = tmp_path / "name-status.nul"
+        scope.write_bytes(record)
+        monkeypatch.setenv("MD_MIO_NAME_STATUS", str(scope))
+
+    validator = ReferenceValidator(str(tmp_path), workers=1)
+    validator.run_validations()
+    assert [(i.file, i.category) for i in validator._issues] == [
+        (path, "mio-reference-unknown") for path in expected
+    ]
 
 
 def test_staged_run_with_no_mio_input_skips(tmp_path, monkeypatch):
