@@ -149,6 +149,10 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   count, and the registry is read as a bare identifier per line.
 - `graphical-culture-registry-missing` (WARNING): the registry file is absent, so the
   above cannot be judged.
+- `country-leader-effect-missing` (ERROR): every tag defined before `dynamic_tags = yes`
+  needs a top-level `set_leader_<TAG>` in `common/scripted_effects/`. `set_leader` builds
+  that name with a meta_effect, and an undefined one logs `Unknown effect-type` when it
+  runs. An empty body is enough: the game then generates the leader.
 
 ## validate_decisions.py
 
@@ -632,6 +636,15 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 - `loc-em-dash`, `loc-backtick-apostrophe` (WARNING), and `loc-unbalanced-quote` (ERROR)
   scan only the quoted values in `localisation/english/`. Inch marks and quotes spanning
   paragraphs are expected false positives of the quote check.
+- `loc-stray-dollar` (ERROR): a `$` that is neither `$$` nor part of a `$KEY$` or
+  `$KEY|format$` reference, pairing `$` left to right as the engine does. The engine
+  logs `Unmatched '$'` in `text.log` whenever such text is drawn. Keys an
+  `interface/*.gui` element names as `pdx_tooltip` or `pdx_tooltip_delayed` are skipped:
+  GUI tooltips do not log a lone `$`.
+- `loc-gui-tooltip-dollar` (ERROR): `$$` in a key named as a GUI `pdx_tooltip` or
+  `pdx_tooltip_delayed`. GUI tooltips print it as two dollar signs (seen in game on
+  1.20.1), so that text writes a single `$`. Keys reached only through scripted
+  localisation are not GUI tooltip keys.
 - `loc-spaced-en-dash` (WARNING): a spaced en dash ( – ) used in place of an em dash. A
   dash between two numbers is a range and is skipped. Official names go in
   `spaced_en_dash_exemptions` (by loc key) or `spaced_en_dash_exempt_files` (by file) in
@@ -698,6 +711,10 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 - Gates: org-id format, `allowed = { original_tag = TAG }`, non-empty `on_complete`,
   initial-trait naming, and trait-grid x above 9. Negative x is the standard
   first column. `generic_` orgs and `generic_` initial traits are exempt.
+- `mio-allowed-game-rule` (ERROR): `allowed` reads `has_game_rule`, directly or through
+  a scripted trigger. The engine creates each MIO once at game start, before the chosen
+  rules apply, so the check sees the default option. A STALKER-rule gate created the
+  MIO for no country with the rule on. Put rule checks in `visible`.
 - Trait geometry (ERROR): `trait-geometry-parent-row` (child on or above its parent's
   row), `trait-geometry-mutex-row` (mutually exclusive traits on different rows),
   `trait-geometry-mutex-parents` (a `parent` or `all_parents` list naming two mutually
@@ -917,9 +934,10 @@ backlogs live in GitHub issues, not here. Pipeline rules:
     named enabling technology removes that module's missing-unlock claim.
     No native-game build test was run, and not every warning site was individually
     adjudicated. A clean supported subset is not an engine-buildability claim.
-- Unit references (ERROR): names in `regiments`, `regimental_support`, and `support`
-  blocks must match a `common/units` sub-unit exactly, case included. Only
-  `history/units`, `common/ai_templates`, and `00_AI_scripted_effects.txt` are read.
+- Unit references (ERROR): names in the `regiments`, `regimental_support`, and
+  `support` blocks of a `division_template` or AI `target_template` must match a
+  `common/units` sub-unit exactly, case included. Every template source is read, plus
+  `common/ai_templates`.
 - `create_unit` is checked for state scope, `owner`, block keys, a single-line division
   string that parses, zero or near-zero factors, and template order.
 - `missing-equipment-factor` (WARNING, opt-in `--missing-equipment-factor`).
@@ -947,24 +965,33 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   open rows for its `history/units/TAG_*` files and for templates scoped to it. So do
   their mastery rewards, once top-level `add_mastery` blocks with a literal `amount`
   and only a `sub_doctrine` filter reach the reward. Reward thresholds add up in
-  order. Dated history and ideas are not counted. Tracked in #5451.
+  order. Dated history and ideas are not counted. Tracked in #5451. A December 2026
+  probe showed the game keeps locked-row battalions in history and scripted templates,
+  so trimming one changes the division. What the designer shows was not tested.
 - Both read the grid from `NDefines.NMilitary` in `common/defines/*.lua`, falling back
   to the vanilla values in `_VANILLA_TEMPLATE_DEFINES`. Not checked: Army HQ template
   sizes. Staged mode checks only staged template files, so a define or doctrine change
   surfaces on the full CI run.
 - `template-misplaced-support` (WARNING): a `support` block lists a sub-unit with
   `divisional = no`, or a `regimental_support` block lists one with `regimental = no`.
-  The game drops that unit from the template. Ships as WARNING for its backlog of
-  1,286 `divisional = no` units in `support`. A `common/units/` flag change surfaces
-  on the full CI run only.
-- `template-incompatible-regimental-support` (WARNING): a `regimental_support` company
+  Division and AI target templates are both read. The game keeps such a unit in
+  history and scripted templates, so this is a flag rule, not a dropped unit. Whether
+  the player or AI designer accepts it there is unverified. AI-built templates in the
+  probe save never put one in `support`. A `common/units/` flag change surfaces on the
+  full CI run only.
+- `template-incompatible-regimental-support` (ERROR): a `regimental_support` company
   sets `allowed_battalion_groups`, and no battalion in its `regiments` column has one
-  of those `group` values. A column with at least one allowed battalion passes,
-  because the engine rule for mixed columns is unverified. Companies without the list,
-  columns with an ungrouped battalion, and missing columns (`template-slot`) are
-  skipped. Ships as WARNING for its backlog of 366 attachments in 178 template
-  definitions. A `common/units/` change surfaces on the full CI run only. Tracked in
-  #5453.
+  of those `group` values. The game drops it from history and scripted templates, and
+  the rows below stay where they were, which leaves a row gap. One allowed battalion
+  anywhere in the column keeps it. An AI `target_template` passes when any of its
+  regiments has an allowed group, because the AI picks the column. Companies without
+  the list, columns with an ungrouped battalion, and missing columns (`template-slot`)
+  are skipped. `allowed_battalion_groups` on a divisional `support` company is not
+  enforced by the game, so it is not checked. A `common/units/` change surfaces on the
+  full CI run only.
+- Evidence for these engine rules and the locked-row one: a December 2026 hlab probe
+  (USA and NKO, #5453) created test templates on startup and read them back, with the
+  starting OOBs, from the 2000.02.02 save.
 - `airbase-over-capacity` (WARNING): the planes `history/units` `air_wings` place in a
   state exceed its undated `air_base` level times `NBuildings.AIRBASE_CAPACITY_MULT`
   (vanilla 200, one slot per plane). Totals add every country's OOB, so each file
@@ -1038,13 +1065,17 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 - `sp-inherit-missing` (ERROR): a project any country can research has no line in
   `inherit_special_projects_from_prev`
   (`common/scripted_effects/00_special_project_effects.txt`). Add the line when adding
-  a project. A project is open when its `allowed` holds only `always = yes`, `has_dlc`,
-  and `has_game_rule`, alone or under `NOT`, `OR`, and `AND`. Any other trigger, a
-  comparison, or `always = no` anywhere, even under `NOT`, ties it to a country or
-  scenario.
+  a project. A project is open when its `allowed` holds only `always = yes` and
+  `has_dlc`, alone or under `NOT`, `OR`, and `AND`. Any other trigger, a comparison,
+  or `always = no` anywhere, even under `NOT`, ties it to a country.
 - `sp-inherit-locked` (ERROR): the effect names a project that is not open.
 - `sp-inherit-unknown` (ERROR): the effect names a project that does not exist.
 - `sp-inherit-effect-missing` (ERROR): the effect or its file is gone.
+- `sp-allowed-game-rule` (ERROR): `allowed` reads `has_game_rule`, directly or through
+  a scripted trigger such as `EH_scenario_enabled`. The engine fills the project pool
+  from `allowed` once at game start and reads only `tag`, `original_tag`, and `has_dlc`
+  there, so a rule check sees the default option. Event Horizon projects gated this way
+  existed for no country with the scenario on. Put rule checks in `visible`.
 - Known gap: a project id defined in two files is checked once per definition.
 
 ## validate_scripted_params.py
@@ -1144,8 +1175,8 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   rule, so `tools/linting/fix_styling.py --fix-indent <files>` or a standardizer run
   clears it. The scan strips comments, so comment-only lines are not checked. Four
   leading spaces stay the `indent-brackets` ERROR.
-- `idea-newline-gap` (WARNING): `newline = yes` right after `add_ideas`,
-  `add_timed_idea`, or a `swap_ideas` block. Known gap: a law or budget effect that
+- `idea-newline-gap` (WARNING): `newline = yes` right after a `swap_ideas`
+  block. `add_ideas` and `add_timed_idea` need theirs. Known gap: a law or budget effect that
   swaps ideas (`increase_healthcare_privatization`) is not recognized.
 
 ## validate_dynamic_tokens.py

@@ -176,8 +176,9 @@ completion_reward = {
 
 ## Reward tooltips
 
-- No `newline = yes` after `add_ideas`, `add_timed_idea`, `swap_ideas`, or a law or
-  budget effect that swaps ideas. The idea tooltip already ends in a blank line.
+- No `newline = yes` after `swap_ideas`, or a law or budget effect that swaps ideas. Its
+  tooltip already ends in a blank line. `add_ideas` and `add_timed_idea` do not, so
+  they keep their own `newline = yes`.
 - `custom_effect_tooltip` states a mechanic the engine cannot render: a chance, a
   per-partner multiplier, a hidden variable. Background, motive, and caveats go in the
   focus description. Prefer `effect_tooltip` of the real effect over a custom line that
