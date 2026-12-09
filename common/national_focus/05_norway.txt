@@ -10,7 +10,7 @@ focus_tree = {
 		}
 	}
 
-	continuous_focus_position = { x = 500 y = 1000 }
+	continuous_focus_position = { x = 2200 y = 1300 }
 	initial_show_position = { x = 95 y = 0 }
 
 	# Start of the Tree
@@ -646,7 +646,7 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus NRY_green_cities"
-			every_owned_state = { one_state_infrastructure = yes }
+			two_random_renewable_energy_infra = yes
 		}
 
 		ai_will_do = {
@@ -1196,16 +1196,29 @@ focus_tree = {
 
 		prerequisite = { focus = NRY_baneservice }
 
-		search_filters = { FOCUS_FILTER_ECONOMY }
+		search_filters = { FOCUS_FILTER_INFRASTRUCTURE FOCUS_FILTER_EXPENDITURE }
 
-		available = { 542 = { is_owned_and_controlled_by = NRY } }
+		available = {
+			32 = { is_owned_and_controlled_by = ROOT }
+			542 = { is_owned_and_controlled_by = ROOT }
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus NRY_innovations_in_dovre_line"
+			build_railway = {
+				level = 2
+				path = { 3021 11028 9135 6118 3022 }
+			}
 			542 = { add_dynamic_modifier = { modifier = NRY_dovre_line } }
+			newline = yes
+			set_temp_variable = { treasury_change = -3.5 }
+			modify_treasury_effect = yes
 		}
 
-		ai_will_do = { base = 1 }
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
 	}
 
 	focus = {
@@ -1220,18 +1233,30 @@ focus_tree = {
 
 		prerequisite = { focus = NRY_baneservice }
 
-		search_filters = { FOCUS_FILTER_ECONOMY }
+		search_filters = { FOCUS_FILTER_INFRASTRUCTURE FOCUS_FILTER_EXPENDITURE }
 
-		available = { 32 = { is_owned_and_controlled_by = NRY } }
+		available = {
+			32 = { is_owned_and_controlled_by = ROOT }
+			30 = { is_owned_and_controlled_by = ROOT }
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus NRY_modernize_bergan_line"
+			build_railway = {
+				level = 2
+				path = { 6115 144 27 6080 9047 53 122 }
+			}
 			32 = { add_dynamic_modifier = { modifier = NRY_bergen_line } }
-			newline = yes
 			30 = { add_dynamic_modifier = { modifier = NRY_bergen_line } }
+			newline = yes
+			set_temp_variable = { treasury_change = -3.5 }
+			modify_treasury_effect = yes
 		}
 
-		ai_will_do = { base = 1 }
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
 	}
 
 	focus = {
@@ -1278,13 +1303,25 @@ focus_tree = {
 
 		search_filters = { FOCUS_FILTER_EXPENDITURE FOCUS_FILTER_INFRASTRUCTURE }
 
-		available = { 32 = { is_owned_and_controlled_by = ROOT } }
+		available = {
+			32 = {
+				is_owned_and_controlled_by = ROOT
+				free_building_slots = { building = rail_terminal size > 0 }
+			}
+		}
 
-		bypass = { NOT = { 32 = { is_owned_and_controlled_by = ROOT } } }
+		bypass = {
+			NOT = {
+				32 = {
+					is_owned_and_controlled_by = ROOT
+					free_building_slots = { building = rail_terminal size > 0 }
+				}
+			}
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus NRY_follobanen"
-			32 = { one_state_infrastructure = yes }
+			32 = { one_state_rail_terminal = yes }
 			newline = yes
 			add_stability = 0.01
 		}
@@ -1316,7 +1353,21 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus NRY_intercity_lines"
-			32 = { two_state_infrastructure = yes }
+			build_railway = {
+				level = 2
+				path = { 6115 11078 6160 3021 }
+			}
+			build_railway = {
+				level = 2
+				path = { 6115 14 9174 6151 }
+			}
+			build_railway = {
+				level = 2
+				path = { 6115 3171 }
+			}
+			newline = yes
+			set_temp_variable = { treasury_change = -7 }
+			modify_treasury_effect = yes
 		}
 
 		ai_will_do = {
@@ -1344,6 +1395,7 @@ focus_tree = {
 		bypass = {
 			OR = {
 				NOT = { country_exists = SWE }
+				NOT = { SWE = { owns_state = 442 } }
 				NOT = { 31 = { is_owned_and_controlled_by = ROOT } }
 			}
 		}
@@ -1352,11 +1404,7 @@ focus_tree = {
 			log = "[GetDateText]: [Root.GetTag]: Focus NRY_ofoten_double_track"
 			SWE = { country_event = { id = norway_fp.64 days = 1 } }
 			custom_effect_tooltip = TT_IF_THEY_ACCEPT
-			effect_tooltip = {
-				31 = { one_state_infrastructure = yes }
-				SWE = { add_opinion_modifier = { target = ROOT modifier = NRY_nordic_goodwill } }
-				add_opinion_modifier = { target = SWE modifier = NRY_nordic_goodwill }
-			}
+			effect_tooltip = { NRY_build_ofoten_double_track = yes }
 		}
 
 		ai_will_do = {
@@ -1393,11 +1441,7 @@ focus_tree = {
 			log = "[GetDateText]: [Root.GetTag]: Focus NRY_oslo_stockholm_high_speed"
 			SWE = { country_event = { id = norway_fp.65 days = 1 } }
 			custom_effect_tooltip = TT_IF_THEY_ACCEPT
-			effect_tooltip = {
-				32 = { two_state_infrastructure = yes }
-				SWE = { add_opinion_modifier = { target = ROOT modifier = NRY_nordic_goodwill } }
-				add_opinion_modifier = { target = SWE modifier = NRY_nordic_goodwill }
-			}
+			effect_tooltip = { NRY_build_oslo_stockholm_line = yes }
 		}
 
 		ai_will_do = {
@@ -1426,8 +1470,13 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus NRY_northern_norway_line"
-			31 = { two_state_infrastructure = yes }
+			build_railway = {
+				level = 1
+				path = { 9126 3132 192 3145 6130 11050 }
+			}
 			newline = yes
+			set_temp_variable = { treasury_change = -7 }
+			modify_treasury_effect = yes
 			add_stability = 0.02
 		}
 
@@ -1935,8 +1984,8 @@ focus_tree = {
 		id = NRY_norwegian_armed_forces #Armed Forces in Norwegian
 		icon = Norwegian_Army
 
-		x = 19
-		y = 5
+		x = 10
+		y = 7
 
 		cost = 2
 
@@ -3284,10 +3333,10 @@ focus_tree = {
 
 	focus = {
 		id = NRY_northern_foreign_policy
-		icon = northwards
+		icon = internationalism
 
-		x = 41
-		y = 6
+		x = 53
+		y = 8
 
 		cost = 5.72
 
@@ -3379,32 +3428,6 @@ focus_tree = {
 			base = 1
 			modifier = { factor = 3 has_global_flag = NRY_CHRISTIAN_PEOPLES_FOCUS_PATH }
 			modifier = { factor = 2 NRY_ai_historical_path = yes }
-		}
-	}
-
-	focus = {
-		id = NRY_peace_facilitation
-		icon = un_peace_keeping
-
-		x = -8
-		y = 1
-		relative_position_id = NRY_northern_foreign_policy
-
-		cost = 7.15
-
-		prerequisite = { focus = NRY_northern_foreign_policy }
-
-		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_DIPLOMACY }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus NRY_peace_facilitation"
-			unlock_decision_tooltip = { decision = NRY_broker_ceasefire_talks show_effect_tooltip = yes }
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = { factor = 3 NRY_ai_historical_path = yes }
-			modifier = { factor = 2 has_global_flag = NRY_CHRISTIAN_PEOPLES_FOCUS_PATH }
 		}
 	}
 
@@ -3585,10 +3608,7 @@ focus_tree = {
 			log = "[GetDateText]: [Root.GetTag]: Focus NRY_arctic_railway"
 			FIN = { country_event = { id = norway_fp.61 days = 1 } }
 			custom_effect_tooltip = TT_IF_THEY_ACCEPT
-			effect_tooltip = {
-				31 = { two_state_infrastructure = yes }
-				FIN = { add_opinion_modifier = { target = ROOT modifier = NRY_nordic_goodwill } }
-			}
+			effect_tooltip = { NRY_build_arctic_railway = yes }
 		}
 
 		ai_will_do = {
@@ -3999,65 +4019,10 @@ focus_tree = {
 	}
 
 	focus = {
-		id = NRY_peace_guarantor
-		icon = peace
-
-		x = 0
-		y = 1
-		relative_position_id = NRY_peace_facilitation
-
-		cost = 7.15
-
-		prerequisite = { focus = NRY_peace_facilitation }
-
-		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_DIPLOMACY }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus NRY_peace_guarantor"
-			add_political_power = 50
-			newline = yes
-			custom_effect_tooltip = NRY_peace_guarantor_tt
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = { factor = 3 NRY_ai_historical_path = yes }
-			modifier = { factor = 2 has_global_flag = NRY_CHRISTIAN_PEOPLES_FOCUS_PATH }
-		}
-	}
-
-	focus = {
-		id = NRY_mediation_review
-		icon = research3
-
-		x = 0
-		y = 1
-		relative_position_id = NRY_peace_guarantor
-
-		cost = 5.72
-
-		prerequisite = { focus = NRY_peace_guarantor }
-
-		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_DIPLOMACY }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus NRY_mediation_review"
-			add_political_power = 25
-			newline = yes
-			custom_effect_tooltip = NRY_mediation_review_tt
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = { factor = 2 NRY_ai_historical_path = yes }
-		}
-	}
-
-	focus = {
 		id = NRY_brussels_dialogue
 		icon = eu_council_europe
 
-		x = 12
+		x = 11
 		y = 1
 		relative_position_id = NRY_northern_foreign_policy
 
@@ -4175,7 +4140,7 @@ focus_tree = {
 		id = NRY_energy_partner_of_europe
 		icon = negotiations_about_gas_price
 
-		x = 17
+		x = 15
 		y = 1
 		relative_position_id = NRY_northern_foreign_policy
 
@@ -4607,8 +4572,11 @@ focus_tree = {
 				HOL = { country_event = { id = norway_fp.50 days = 1 } }
 			}
 			custom_effect_tooltip = TT_IF_THEY_ACCEPT
-			custom_effect_tooltip = NRY_fisheries_partners_tt
 			effect_tooltip = {
+				HOL = {
+					add_opinion_modifier = { target = NRY modifier = NRY_fisheries_partner }
+					reverse_add_opinion_modifier = { target = NRY modifier = NRY_fisheries_partner }
+				}
 				set_temp_variable = { temp_opinion = 2 }
 				change_maritime_industry_opinion = yes
 			}
@@ -4752,12 +4720,16 @@ focus_tree = {
 			FAO = { country_event = { id = norway_fp.54 days = 1 } }
 			custom_effect_tooltip = TT_IF_THEY_ACCEPT
 			effect_tooltip = {
-				FAO = { add_opinion_modifier = { target = ROOT modifier = NRY_fisheries_partner } }
-				add_opinion_modifier = { target = FAO modifier = NRY_fisheries_partner }
-				set_temp_variable = { temp_opinion = 3 }
-				change_maritime_industry_opinion = yes
+				FAO = {
+					add_opinion_modifier = { target = NRY modifier = NRY_fisheries_partner }
+					reverse_add_opinion_modifier = { target = NRY modifier = NRY_fisheries_partner }
+					set_temp_variable = { temp_opinion = 3 }
+					change_maritime_industry_opinion = yes
+					set_temp_variable = { receiver_nation = NRY.id }
+					set_temp_variable = { sender_nation = FAO.id }
+					set_improved_trade_agreement = yes
+				}
 			}
-			custom_effect_tooltip = NRY_faroese_agreements_tt
 		}
 
 		ai_will_do = {
@@ -5152,7 +5124,7 @@ focus_tree = {
 		id = NRY_solar_investments
 		icon = generic_solar
 
-		x = 1
+		x = 2
 		y = 2
 		relative_position_id = NRY_modernization_of_the_welfare_state
 
@@ -5553,7 +5525,7 @@ focus_tree = {
 		id = NRY_oil_fund_stewardship
 		icon = generic_banks
 
-		x = 1
+		x = 0
 		y = 1
 		relative_position_id = NRY_solar_investments
 
@@ -5586,7 +5558,7 @@ focus_tree = {
 		id = NRY_full_employment
 		icon = victory_job_poster
 
-		x = 1
+		x = 0
 		y = 1
 		relative_position_id = NRY_oil_fund_stewardship
 
@@ -6325,7 +6297,7 @@ focus_tree = {
 		id = NRY_rural_communities
 		icon = farming_sector
 
-		x = 1
+		x = 0
 		y = 1
 		relative_position_id = NRY_maintain_eu_distance
 
@@ -6908,7 +6880,7 @@ focus_tree = {
 		icon = highway_repairs
 
 		x = 0
-		y = 2
+		y = 1
 		relative_position_id = NRY_tax_and_toll_cuts
 
 		cost = 7.15
@@ -6950,9 +6922,9 @@ focus_tree = {
 		id = NRY_nye_veier
 		icon = roads_extend_plan
 
-		x = 5
-		y = 4
-		relative_position_id = NRY_party_of_progress
+		x = 0
+		y = 1
+		relative_position_id = NRY_oil_money_roads_hospitals
 
 		cost = 5.72
 
@@ -8111,247 +8083,6 @@ focus_tree = {
 		ai_will_do = {
 			base = 1
 			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
-		}
-	}
-
-	focus = {
-		id = NRY_red_party
-		icon = SER_popular_socialism
-
-		x = 80
-		y = 0
-
-		cost = 5.72
-
-		search_filters = { FOCUS_FILTER_POLITICAL }
-
-		available = { emerging_anarchist_communism_in_power_or_coalition = yes }
-
-		dynamic = yes
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus NRY_red_party"
-			set_temp_variable = { party_index = 5 }
-			set_temp_variable = { party_popularity_increase = 0.075 }
-			set_temp_variable = { temp_outlook_increase = 0.075 }
-			change_relative_party_popularity = yes
-			newline = yes
-			set_temp_variable = { temp_opinion = 10 }
-			change_labour_unions_opinion = yes
-		}
-
-		ai_will_do = { base = 1 }
-	}
-
-	focus = {
-		id = NRY_end_social_dumping
-		icon = worker_paradise
-
-		x = 0
-		y = 1
-		relative_position_id = NRY_red_party
-
-		cost = 7.15
-
-		prerequisite = { focus = NRY_red_party }
-
-		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_INTERNAL_FACTION }
-
-		available = { emerging_anarchist_communism_in_power_or_coalition = yes }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus NRY_end_social_dumping"
-			add_ideas = NRY_end_social_dumping_idea
-			set_temp_variable = { temp_opinion = 10 }
-			change_labour_unions_opinion = yes
-		}
-
-		ai_will_do = { base = 1 }
-	}
-
-	focus = {
-		id = NRY_red_budget_partner
-		icon = labor_unions
-
-		x = -1
-		y = 1
-		relative_position_id = NRY_end_social_dumping
-
-		cost = 7.15
-
-		prerequisite = { focus = NRY_end_social_dumping }
-		mutually_exclusive = { focus = NRY_red_mass_movement }
-
-		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_INTERNAL_FACTION }
-
-		available = {
-			emerging_anarchist_communism_are_in_power = yes
-			custom_trigger_tooltip = {
-				tooltip = NRY_labour_cabinet_tt
-				check_variable = { party_pop_elect_array^3 > 0 }
-				check_variable = { party_banned_array^3 = 0 }
-			}
-		}
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus NRY_red_budget_partner"
-			set_temp_variable = { add_col_one = 3 }
-			add_coalition_members_effect = yes
-			newline = yes
-			add_stability = 0.05
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = { factor = 3 NRY_ai_historical_path = yes }
-		}
-	}
-
-	focus = {
-		id = NRY_red_mass_movement
-		icon = national_unity_red
-
-		x = 1
-		y = 1
-		relative_position_id = NRY_end_social_dumping
-
-		cost = 7.15
-
-		prerequisite = { focus = NRY_end_social_dumping }
-		mutually_exclusive = { focus = NRY_red_budget_partner }
-
-		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_PROPAGANDA }
-
-		available = { emerging_anarchist_communism_are_in_power = yes }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus NRY_red_mass_movement"
-			set_temp_variable = { party_popularity_increase = 0.04 }
-			set_temp_variable = { temp_outlook_increase = 0.025 }
-			change_relative_party_popularity = yes
-			newline = yes
-			add_political_power = 100
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = { factor = 3 NRY_ai_not_historical_path = yes }
-		}
-	}
-
-	focus = {
-		id = NRY_green_party
-		icon = SWE_green
-
-		x = 84
-		y = 0
-
-		cost = 5.72
-
-		search_filters = { FOCUS_FILTER_POLITICAL }
-
-		available = { neutrality_neutral_green_in_power_or_coalition = yes }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus NRY_green_party"
-			set_temp_variable = { party_index = 17 }
-			set_temp_variable = { party_popularity_increase = 0.075 }
-			set_temp_variable = { temp_outlook_increase = 0.05 }
-			change_relative_party_popularity = yes
-			newline = yes
-			add_stability = 0.01
-			newline = yes
-			set_temp_variable = { temp_opinion = -10 }
-			change_fossil_fuel_industry_opinion = yes
-		}
-
-		ai_will_do = { base = 1 }
-	}
-
-	focus = {
-		id = NRY_no_new_oil_licences
-		icon = oil_red
-
-		x = 0
-		y = 1
-		relative_position_id = NRY_green_party
-
-		cost = 7.15
-
-		prerequisite = { focus = NRY_green_party }
-
-		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_ENVIRONMENT }
-
-		available = { neutrality_neutral_green_in_power_or_coalition = yes }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus NRY_no_new_oil_licences"
-			add_ideas = NRY_no_new_oil_licences_idea
-			set_temp_variable = { temp_opinion = -15 }
-			change_fossil_fuel_industry_opinion = yes
-		}
-
-		ai_will_do = { base = 1 }
-	}
-
-	focus = {
-		id = NRY_electrify_transport
-		icon = windmills
-
-		x = -1
-		y = 1
-		relative_position_id = NRY_no_new_oil_licences
-
-		cost = 7.15
-
-		prerequisite = { focus = NRY_no_new_oil_licences }
-		mutually_exclusive = { focus = NRY_protect_norwegian_nature }
-
-		search_filters = { FOCUS_FILTER_EXPENDITURE FOCUS_FILTER_RENEWABLE_ENERGY_INFRASTRUCTURE }
-
-		available = { neutrality_neutral_green_are_in_power = yes }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus NRY_electrify_transport"
-			add_ideas = NRY_electric_transport_idea
-			one_random_renewable_energy_infra = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = { factor = 3 NRY_ai_historical_path = yes }
-			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
-		}
-	}
-
-	focus = {
-		id = NRY_protect_norwegian_nature
-		icon = protect_parks
-
-		x = 1
-		y = 1
-		relative_position_id = NRY_no_new_oil_licences
-
-		cost = 7.15
-
-		prerequisite = { focus = NRY_no_new_oil_licences }
-		mutually_exclusive = { focus = NRY_electrify_transport }
-
-		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_ENVIRONMENT }
-
-		available = { neutrality_neutral_green_are_in_power = yes }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus NRY_protect_norwegian_nature"
-			add_ideas = NRY_protected_nature_idea
-			set_temp_variable = { party_popularity_increase = 0.025 }
-			set_temp_variable = { temp_outlook_increase = 0.015 }
-			change_relative_party_popularity = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = { factor = 3 NRY_ai_not_historical_path = yes }
 		}
 	}
 
