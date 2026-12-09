@@ -149,6 +149,10 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   count, and the registry is read as a bare identifier per line.
 - `graphical-culture-registry-missing` (WARNING): the registry file is absent, so the
   above cannot be judged.
+- `country-leader-effect-missing` (ERROR): every tag defined before `dynamic_tags = yes`
+  needs a top-level `set_leader_<TAG>` in `common/scripted_effects/`. `set_leader` builds
+  that name with a meta_effect, and an undefined one logs `Unknown effect-type` when it
+  runs. An empty body is enough: the game then generates the leader.
 
 ## validate_decisions.py
 
@@ -632,6 +636,15 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 - `loc-em-dash`, `loc-backtick-apostrophe` (WARNING), and `loc-unbalanced-quote` (ERROR)
   scan only the quoted values in `localisation/english/`. Inch marks and quotes spanning
   paragraphs are expected false positives of the quote check.
+- `loc-stray-dollar` (ERROR): a `$` that is neither `$$` nor part of a `$KEY$` or
+  `$KEY|format$` reference, pairing `$` left to right as the engine does. The engine
+  logs `Unmatched '$'` in `text.log` whenever such text is drawn. Keys an
+  `interface/*.gui` element names as `pdx_tooltip` or `pdx_tooltip_delayed` are skipped:
+  GUI tooltips do not log a lone `$`.
+- `loc-gui-tooltip-dollar` (ERROR): `$$` in a key named as a GUI `pdx_tooltip` or
+  `pdx_tooltip_delayed`. GUI tooltips print it as two dollar signs (seen in game on
+  1.20.1), so that text writes a single `$`. Keys reached only through scripted
+  localisation are not GUI tooltip keys.
 - `loc-spaced-en-dash` (WARNING): a spaced en dash ( – ) used in place of an em dash. A
   dash between two numbers is a range and is skipped. Official names go in
   `spaced_en_dash_exemptions` (by loc key) or `spaced_en_dash_exempt_files` (by file) in
