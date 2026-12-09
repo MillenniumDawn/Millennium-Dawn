@@ -33,6 +33,8 @@ CHI_norinco_manufacturer = {
 
 - Name MIOs `TAG_organization_name` and the initial trait `{org_token}_trait`.
 - Always include `allowed = { original_tag = TAG }`.
+- `allowed` runs once at game start, before the chosen game rules apply. Never read a game
+  rule there, even through a scripted trigger: gate by rule in `visible`.
 - `task_capacity` defaults to 5 and most MIOs omit it. Set 2 or 3 for niche orgs, about
   10 for major-nation manufacturers, and 18 to 25 for multi-category giants.
 - `on_complete = { expenditure_for_mio_upgrade = yes }` on every trait, unless it has
