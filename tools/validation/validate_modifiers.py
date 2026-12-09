@@ -634,6 +634,20 @@ def _harvest_md_operation_names(operation_files: List[str]) -> Set[str]:
     return names
 
 
+def _harvest_special_project_speed_factors(project_files: List[str]) -> Set[str]:
+    """Every special project auto-generates a `<project>_speed_factor`."""
+    names: Set[str] = set()
+    for filepath in project_files:
+        text = FileOpener.open_text_file(
+            filepath, lowercase=False, strip_comments_flag=True
+        )
+        if not text:
+            continue
+        for name, _nl, _bl, _body in _extract_top_level_definition_blocks(text):
+            names.add(f"{name}_speed_factor")
+    return names
+
+
 def _extract_dynamic_modifier_names(text: str) -> List[Tuple[str, int]]:
     """Return names and lines of top-level dynamic modifier definitions."""
     return [
@@ -1230,12 +1244,20 @@ class Validator(BaseValidator):
         }
         known_good |= operation_modifiers
 
+        # Engine-generated <project>_speed_factor from every special project.
+        project_files = self._collect_files(
+            ["common/special_projects/projects/**/*.txt"], ignore_staged=True
+        )
+        project_factors = _harvest_special_project_speed_factors(project_files)
+        known_good |= project_factors
+
         self.log(
             f"  Known-good modifier set: {len(known_good)} names "
             f"({len(documented)} documented, {len(slot_factors)} slot cost factors, "
             f"{len(doctrine_factors)} doctrine cost factors, "
             f"{len(sub_unit_modifiers)} MD sub-unit modifiers, "
-            f"{len(operation_modifiers)} MD operation modifiers)"
+            f"{len(operation_modifiers)} MD operation modifiers, "
+            f"{len(project_factors)} special project speed factors)"
         )
         return frozenset(known_good)
 
