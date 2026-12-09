@@ -149,6 +149,20 @@ _CONVENTION_CASES = {
         [("loc-unbalanced-quote", Severity.ERROR)],
     ),
     "balanced escaped quotes": ('He said: \\"go\\" and \\"stay\\".', []),
+    "lone dollar before a number": (
+        "It raised $25 billion.",
+        [("loc-stray-dollar", Severity.ERROR)],
+    ),
+    "lone dollar before a variable": (
+        "GDP: $[?gdp_total|1]B",
+        [("loc-stray-dollar", Severity.ERROR)],
+    ),
+    "lone dollar after a key reference": (
+        "§Y$KEY$§! costs $5",
+        [("loc-stray-dollar", Severity.ERROR)],
+    ),
+    "escaped dollar": ("It raised $$25 billion and $$[?gdp_total|1]B.", []),
+    "key references": ("Use §H$TAG_focus$§! for $VALUE|.1$ and $$5.", []),
 }
 
 

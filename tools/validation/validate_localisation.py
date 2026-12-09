@@ -71,6 +71,28 @@ _NOT_OPEN_RE = re.compile(r"NOT(?<!\wNOT)\s*=\s*\{")
 # coloring for character ' '" every frame, and shows no §. So only the escaped
 # pair is exempt from the color checks; a bare § before whitespace is flagged.
 _LITERAL_SECTION_SIGN_RE = re.compile(r"§§")
+# A $ opens a `$KEY$` or `$KEY|format$` reference, which the engine pairs left to
+# right; `$$` is a literal dollar. A lone $ ("$5 billion", "$[?gdp_total|1]")
+# logs "Unmatched '$'" in text.log every time the text is drawn.
+_KEY_REFERENCE_RE = re.compile(r"\$[A-Za-z_][A-Za-z0-9_.@^]*(?:\|[^$\"\\]*)?\$")
+
+
+def _stray_dollar_count(value: str) -> int:
+    """Count the $ signs in *value* that are neither `$$` nor part of a key reference."""
+    count = 0
+    i = value.find("$")
+    while i != -1:
+        if value.startswith("$$", i):
+            i += 2
+        elif match := _KEY_REFERENCE_RE.match(value, i):
+            i = match.end()
+        else:
+            count += 1
+            i += 1
+        i = value.find("$", i)
+    return count
+
+
 _SECTION_SIGN_BEFORE_SPACE_RE = re.compile(r"§\s")
 
 # A formatter (Prettier/pre-commit --all-files) once split Paradox loc
@@ -446,6 +468,16 @@ def _scan_prose_text(
                     severity=Severity.ERROR,
                     category="loc-unbalanced-quote",
                     message='Odd number of \\" in loc value: an opening or closing quote is missing',
+                    file=basename,
+                    line=line_idx + 2,
+                )
+            )
+        if _stray_dollar_count(value):
+            results.append(
+                Issue(
+                    severity=Severity.ERROR,
+                    category="loc-stray-dollar",
+                    message="Lone $ in loc value: the engine reads it as the start of a $KEY$ reference and logs Unmatched '$'; write a literal dollar as $$",
                     file=basename,
                     line=line_idx + 2,
                 )
@@ -1378,6 +1410,7 @@ class Validator(BaseValidator):
             "loc-spaced-en-dash": "Spaced en dashes",
             "loc-backtick-apostrophe": "Backtick apostrophes",
             "loc-unbalanced-quote": "Unbalanced escaped quotes",
+            "loc-stray-dollar": "Lone dollar signs",
             "loc-repeated-word": "Repeated words",
             "loc-tripled-letter": "Tripled letters",
             "loc-placeholder": "Placeholder values",

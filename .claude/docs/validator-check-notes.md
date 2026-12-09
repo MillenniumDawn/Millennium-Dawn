@@ -632,6 +632,9 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 - `loc-em-dash`, `loc-backtick-apostrophe` (WARNING), and `loc-unbalanced-quote` (ERROR)
   scan only the quoted values in `localisation/english/`. Inch marks and quotes spanning
   paragraphs are expected false positives of the quote check.
+- `loc-stray-dollar` (ERROR): a `$` that is neither `$$` nor part of a `$KEY$` or
+  `$KEY|format$` reference, pairing `$` left to right as the engine does. The engine
+  logs `Unmatched '$'` in `text.log` whenever such text is drawn.
 - `loc-spaced-en-dash` (WARNING): a spaced en dash ( – ) used in place of an em dash. A
   dash between two numbers is a range and is skipped. Official names go in
   `spaced_en_dash_exemptions` (by loc key) or `spaced_en_dash_exempt_files` (by file) in
