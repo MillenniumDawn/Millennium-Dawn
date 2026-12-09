@@ -463,22 +463,26 @@ def test_country_history_selects_history_validator():
 
 
 @pytest.mark.parametrize(
-    "path",
+    ("path", "expected"),
     (
-        "events/example.txt",
-        "common/national_focus/example.txt",
-        "history/countries/AAA - Example.txt",
-        "common/scripted_triggers/example.txt",
+        ("events/example.txt", {"mio-references"}),
+        ("common/national_focus/example.txt", {"mio-references"}),
+        ("history/countries/AAA - Example.txt", {"mio-references"}),
+        ("common/scripted_triggers/example.txt", {"mio-references"}),
+        (
+            "common/military_industrial_organization/organizations/example.txt",
+            {"mios", "mio-icons"},
+        ),
+        ("docs/guide.md", set()),
     ),
 )
-def test_mio_caller_changes_select_reference_lane(path):
+def test_mio_lane_selection(path, expected):
     import change_groups
 
     groups = change_groups.classify([path])
     changed = {name for name in change_groups.GROUP_PATTERNS if groups[name]}
     names = {spec.name for spec in rvb.selected_specs("targeted-a", changed)}
-    assert "mio-references" in names
-    assert "mios" not in names
+    assert names & {"mios", "mio-references", "mio-icons"} == expected
 
 
 def test_full_mio_check_suppresses_duplicate_reference_lane():

@@ -183,12 +183,16 @@ _REWARD_MASTERY_RE = re.compile(
     r"^\s*NDefines\.NDoctrines\.DEFAULT_REWARD_MASTERY\s*=\s*([\d.]+)", re.M
 )
 _SLOT_COORD_RE = re.compile(r"\b([xy])\s*=\s*(\d+)")
+# An AI target template lists units as `unit = N`.
+_COUNT_FIELD_RE = re.compile(r"\b([A-Za-z_]\w*)\s*=\s*\d+\b")
 _TEMPLATE_SLOT = "template-slot"
 _TEMPLATE_LOCKED_ROW = "template-locked-row"
 _TEMPLATE_MISPLACED_SUPPORT = "template-misplaced-support"
 # A sub-unit that sets the flag to no cannot sit in that template block.
 _SUPPORT_BLOCK_FLAGS = {"support": "divisional", "regimental_support": "regimental"}
 _TEMPLATE_INCOMPATIBLE_REGIMENTAL_SUPPORT = "template-incompatible-regimental-support"
+# The rest stay WARNING: the game keeps locked-row and misplaced units.
+_TEMPLATE_ERROR_CATEGORIES = (_TEMPLATE_SLOT, _TEMPLATE_INCOMPATIBLE_REGIMENTAL_SUPPORT)
 _ATTACH_GROUPS_KEY = "allowed_battalion_groups"
 _GROUP_TOKEN_RE = re.compile(r"[A-Za-z_]\w*")
 _VERSION_NAME_RE = re.compile(r'\bversion_name\s*=\s*"([^"]*)"')
@@ -205,6 +209,7 @@ _LOAD_OOB_RE = re.compile(r'\bload_oob\s*=\s*(?:"([^"]+)"|([A-Za-z_]\w*))')
 _DIVISION_TEMPLATE_DEF_PATTERN = r"division_template\s*=\s*\{"
 _DIVISION_TEMPLATE_DEF_RE = re.compile(_DIVISION_TEMPLATE_DEF_PATTERN.encode())
 _DIVISION_TEMPLATE_DEF_TEXT_RE = re.compile(_DIVISION_TEMPLATE_DEF_PATTERN)
+_TEMPLATE_BLOCKS = ("division_template", "target_template")
 
 # create_unit and runtime load_oob appear in these sources.
 _CREATE_UNIT_SOURCE_PATTERNS = _VARIANT_SOURCE_PATTERNS + [
@@ -232,6 +237,8 @@ _TEMPLATE_SOURCE_PATTERNS = [
     "common/special_projects/**/*.txt",
     "common/ideas/**/*.txt",
 ]
+# Division templates plus the AI designer's target templates.
+_TEMPLATE_FILE_PATTERNS = _TEMPLATE_SOURCE_PATTERNS + ["common/ai_templates/*.txt"]
 # Designer limits: the defines, and the doctrines a country starts with.
 _DEFINES_PATTERN = "common/defines/*.lua"
 _DOCTRINES_PATTERN = "common/doctrines/**/*.txt"
@@ -594,68 +601,15 @@ def _extract_division_names_group_refs(content: str) -> List[Tuple[str, int]]:
     return refs
 
 
-def _extract_unit_refs_from_blocks(content: str) -> Set[str]:
-    """Extract unit names from regiments, regimental_support, and support blocks.
-
-    Handles two patterns:
-      - unit_name = { x = 0 y = 0 }   (OOB / scripted effect style)
-      - unit_name = N                   (AI template shorthand)
-    """
-    refs = set()
-    lines = content.split("\n")
-    i = 0
-    in_block = False
-    brace_depth = 0
-
-    while i < len(lines):
-        line = lines[i].strip()
-
-        if not in_block:
-            if re.match(r"^(regiments|regimental_support|support)\s*=\s*\{", line):
-                in_block = True
-                brace_depth = 1
-                i += 1
-                continue
-            i += 1
-            continue
-
-        # Depth at the START of this line — unit references live at depth 1
-        # (direct children of the matched block). Deeper lines
-        # (e.g. position `x = 0` / `y = 0` inside `unit_name = { ... }`) must
-        # be skipped.
-        depth_at_line_start = brace_depth
-
-        for ch in line:
-            if ch == "{":
-                brace_depth += 1
-            elif ch == "}":
-                brace_depth -= 1
-
-        if brace_depth <= 0:
-            in_block = False
-            i += 1
-            continue
-
-        if depth_at_line_start != 1:
-            i += 1
-            continue
-
-        # At depth 1 inside the block, match unit references
-        # Pattern 1: unit_name = { ... }
-        match = re.match(r"^([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*\{", line)
-        if match:
-            refs.add(match.group(1))
-            i += 1
-            continue
-
-        # Pattern 2: unit_name = N (number)
-        match = re.match(r"^([a-zA-Z_][a-zA-Z0-9_]*)\s*=\s*\d+", line)
-        if match:
-            refs.add(match.group(1))
-
-        i += 1
-
-    return refs
+def _extract_unit_refs_from_blocks(content: str, nodes: List[Dict]) -> Set[str]:
+    """Unit names in the unit blocks of division and AI target templates."""
+    return {
+        unit
+        for node in nodes
+        if node["label"] in _TEMPLATE_BLOCKS
+        for units in _template_units(content, nodes, node).values()
+        for unit, _, _ in units
+    }
 
 
 def _suggest_match(ref: str, canonical_lower: Dict[str, str]) -> str:
@@ -1814,22 +1768,18 @@ def check_attributed_archetypes(content: str, archetypes: Set[str]) -> List[Find
 def validate_oob_file(
     args: Tuple[str, Set[str], Dict[str, str], str],
 ) -> List[str]:
-    """Validate a single OOB or AI template file. Returns list of error strings."""
+    """Unknown unit names in one template source or AI template file."""
     filepath, canonical, canonical_lower, mod_path = args
-    filename = os.path.basename(filepath)
-
     raw = _read_text(filepath, mod_path)
-    if not raw:
+    if not any(block in raw for block in _TEMPLATE_BLOCKS):
         return []
-
-    refs = disk_cache.per_file_cached_by_content(
-        mod_path,
-        "oob_units.oob_refs",
-        filepath,
-        raw,
-        lambda: _extract_unit_refs_from_blocks(strip_comments(raw)),
+    content = strip_comments(raw)
+    refs = _extract_unit_refs_from_blocks(
+        content, _cached_block_nodes(mod_path, filepath, content)
     )
-    return _check_refs(refs, canonical, canonical_lower, filename, "unit")
+    return _check_refs(
+        refs, canonical, canonical_lower, os.path.basename(filepath), "unit"
+    )
 
 
 def _parse_namelist_file(content: str, parent: str) -> Tuple[Set[str], str]:
@@ -2141,6 +2091,17 @@ def _build_block_nodes(text: str) -> List[Dict]:
         nodes.append(node)
         stack.append(idx)
     return nodes
+
+
+def _cached_block_nodes(mod_path: str, filepath: str, content: str) -> List[Dict]:
+    """Block tree of comment-stripped ``content``, shared by every pass."""
+    return disk_cache.per_file_cached_by_content(
+        mod_path,
+        "oob_units.blocks",
+        filepath,
+        content,
+        lambda: _build_block_nodes(content),
+    )
 
 
 def _ancestors(nodes: List[Dict], idx: int) -> List[int]:
@@ -2625,29 +2586,56 @@ def check_template_slots(
     return findings
 
 
+def _template_units(
+    text: str, nodes: List[Dict], template: Dict
+) -> Dict[str, List[Tuple[str, int, Optional[int]]]]:
+    """Unit block -> ``(unit, line, x)`` per entry. ``x`` is None for an AI
+    target template's ``unit = N`` and for a slot without a readable x."""
+    blocks: Dict[str, List[Tuple[str, int, Optional[int]]]] = {}
+    for block_idx in template["children"]:
+        block = nodes[block_idx]
+        if block["label"] not in _TEMPLATE_UNIT_BLOCKS:
+            continue
+        units = blocks.setdefault(block["label"], [])
+        for idx in block["children"]:
+            coords = _slot_coords(text, nodes[idx])
+            x = coords[0] if coords else None
+            units.append((nodes[idx]["label"], nodes[idx]["line"], x))
+        lo, hi = block["start"] + 1, block["end"]
+        for match in _COUNT_FIELD_RE.finditer(text, lo, hi):
+            before = text[lo : match.start()]
+            if before.count("{") == before.count("}"):
+                line = block["line"] + before.count("\n")
+                units.append((match.group(1), line, None))
+    return blocks
+
+
+def _template_label(text: str, nodes: List[Dict], template: Dict) -> str:
+    if template["label"] == "target_template":
+        role = nodes[template["parent"]]["label"] if template["parent"] != -1 else ""
+        return f"AI template '{role}' (line {template['line']})"
+    name = _top_level_value(text, template["start"] + 1, template["end"], "name")
+    return f"template '{name}' (line {template['line']})"
+
+
 def check_misplaced_support(
     text: str, nodes: List[Dict], barred: Dict[str, Set[str]]
 ) -> List[Tuple[int, str, str]]:
     """``(line, category, message)`` per sub-unit in a support block its own
-    flags bar it from. The game drops it from the template."""
+    flags bar it from. Scripted and history templates still keep it."""
     findings = []
     for node in nodes:
-        if node["label"] != "division_template":
+        if node["label"] not in _TEMPLATE_BLOCKS:
             continue
-        name = _top_level_value(text, node["start"] + 1, node["end"], "name")
-        for block_idx in node["children"]:
-            block = nodes[block_idx]["label"]
-            for unit_idx in nodes[block_idx]["children"]:
-                unit = nodes[unit_idx]["label"]
+        for block, units in _template_units(text, nodes, node).items():
+            for unit, line, _ in units:
                 if unit in barred.get(block, ()):
                     findings.append(
                         (
-                            nodes[unit_idx]["line"],
+                            line,
                             _TEMPLATE_MISPLACED_SUPPORT,
-                            f"template '{name}' (line {node['line']}): {block} "
-                            f"lists '{unit}', which sets "
-                            f"{_SUPPORT_BLOCK_FLAGS[block]} = no, so the game "
-                            f"drops it",
+                            f"{_template_label(text, nodes, node)}: {block} lists "
+                            f"'{unit}', which sets {_SUPPORT_BLOCK_FLAGS[block]} = no",
                         )
                     )
     return findings
@@ -2659,49 +2647,44 @@ def check_regimental_support_groups(
     battalion_groups: Dict[str, str],
     attach_groups: Dict[str, FrozenSet[str]],
 ) -> List[Tuple[int, str, str]]:
-    """``(line, category, message)`` per regimental_support company whose
-    regiments column has no battalion in its ``allowed_battalion_groups``.
+    """``(line, category, message)`` per regimental_support company with no
+    battalion in its ``allowed_battalion_groups``: in its regiments column for
+    a division template, anywhere in the template for an AI target template.
 
-    Only a column whose every battalion has a known group can prove the
-    attachment wrong; one allowed battalion is enough to pass.
+    Only battalions that all have a known group can prove the attachment
+    wrong; one allowed battalion is enough to pass.
     """
     findings = []
     for node in nodes:
-        if node["label"] != "division_template":
+        if node["label"] not in _TEMPLATE_BLOCKS:
             continue
-        columns: Dict[int, List[str]] = {}
-        companies = []
-        for block_idx in node["children"]:
-            block = nodes[block_idx]["label"]
-            for idx in nodes[block_idx]["children"]:
-                coords = _slot_coords(text, nodes[idx])
-                if coords is None:
-                    continue
-                x = coords[0]
-                if block == "regiments":
-                    columns.setdefault(x, []).append(nodes[idx]["label"])
-                elif block == "regimental_support":
-                    companies.append((idx, x))
-        name = _top_level_value(text, node["start"] + 1, node["end"], "name")
-        for idx, x in companies:
-            company = nodes[idx]["label"]
+        units = _template_units(text, nodes, node)
+        regiments = units.get("regiments", [])
+        target = node["label"] == "target_template"
+        for company, line, x in units.get("regimental_support", []):
             allowed = attach_groups.get(company)
-            battalions = columns.get(x, [])
-            # An empty column is template-slot's; an ungrouped battalion proves nothing.
-            if not allowed or not battalions:
+            # A division template slot without x is template-slot's.
+            if not allowed or (x is None and not target):
                 continue
-            if any(battalion not in battalion_groups for battalion in battalions):
+            battalions = [
+                unit for unit, _, column in regiments if target or column == x
+            ]
+            # An empty column is template-slot's; an ungrouped battalion proves nothing.
+            if not battalions or any(b not in battalion_groups for b in battalions):
                 continue
             groups = sorted({battalion_groups[battalion] for battalion in battalions})
             if allowed.isdisjoint(groups):
+                where = (
+                    "its regiments have" if target else f"regiments column x = {x} has"
+                )
                 findings.append(
                     (
-                        nodes[idx]["line"],
+                        line,
                         _TEMPLATE_INCOMPATIBLE_REGIMENTAL_SUPPORT,
-                        f"template '{name}' (line {node['line']}): "
-                        f"regimental_support '{company}' is limited to battalion "
-                        f"groups {', '.join(sorted(allowed))}, but "
-                        f"regiments column x = {x} has only {', '.join(groups)}",
+                        f"{_template_label(text, nodes, node)}: regimental_support "
+                        f"'{company}' is limited to battalion groups "
+                        f"{', '.join(sorted(allowed))}, but {where} only "
+                        f"{', '.join(groups)}",
                     )
                 )
     return findings
@@ -2720,21 +2703,17 @@ def _check_template_slots_file(
     filepath, mod_path, limits, barred, battalion_groups, attach_groups = args
     raw = _read_text(filepath, mod_path)
     # Most candidates only name a template inside a create_unit string.
-    if not _DIVISION_TEMPLATE_DEF_TEXT_RE.search(raw):
+    if not _DIVISION_TEMPLATE_DEF_TEXT_RE.search(raw) and "target_template" not in raw:
         return []
     text = strip_comments(raw)
-    nodes = disk_cache.per_file_cached_by_content(
-        mod_path,
-        "oob_units.blocks",
-        filepath,
-        text,
-        lambda: _build_block_nodes(text),
-    )
+    nodes = _cached_block_nodes(mod_path, filepath, text)
     rel = normalize_path_separators(os.path.relpath(filepath, mod_path))
     return [
         Issue(
             severity=(
-                Severity.ERROR if category == _TEMPLATE_SLOT else Severity.WARNING
+                Severity.ERROR
+                if category in _TEMPLATE_ERROR_CATEGORIES
+                else Severity.WARNING
             ),
             category=category,
             message=message,
@@ -3445,13 +3424,7 @@ def _check_created_units(
         # would find no create_unit node anyway.
         return []
     content = strip_comments(raw)
-    nodes = disk_cache.per_file_cached_by_content(
-        mod_path,
-        "oob_units.blocks",
-        filepath,
-        content,
-        lambda: _build_block_nodes(content),
-    )
+    nodes = _cached_block_nodes(mod_path, filepath, content)
 
     cu_nodes = [i for i, n in enumerate(nodes) if n["label"] == "create_unit"]
     if not cu_nodes:
@@ -3669,13 +3642,8 @@ class Validator(BaseValidator):
         )
 
     def _get_files_to_check(self) -> List[str]:
-        """Get list of OOB and AI template files to validate."""
-        patterns = [
-            "history/units/*.txt",
-            "common/ai_templates/*.txt",
-            "common/scripted_effects/00_AI_scripted_effects.txt",
-        ]
-        return self._collect_files(patterns)
+        """Division template sources and AI template files."""
+        return self._collect_files(_TEMPLATE_FILE_PATTERNS)
 
     def validate_unit_references(self):
         """Validate that all unit references match canonical definitions."""
@@ -4432,10 +4400,11 @@ class Validator(BaseValidator):
 
     def validate_template_slots(self):
         """Flag division_template layouts the designer hides, keeps locked, or
-        drops units from, and regimental support on a column it does not fit."""
+        drops units from, and support that a division or AI target template
+        cannot hold."""
         self._log_section("Checking division template slot layout...")
 
-        files = self._collect_files(_TEMPLATE_SOURCE_PATTERNS)
+        files = self._collect_files(_TEMPLATE_FILE_PATTERNS)
         self.log(f"  Found {len(files)} files to check")
         limits = TemplateLimits(
             *disk_cache.aggregate_cached(
@@ -4483,8 +4452,8 @@ class Validator(BaseValidator):
                 for issue in results
                 if issue.category == _TEMPLATE_MISPLACED_SUPPORT
             ],
-            "✓ No division template puts a sub-unit in a support block it cannot use",
-            "Division templates with support sub-units the game drops:",
+            "✓ No template puts a sub-unit in a support block its flags bar",
+            "Templates with support sub-units their flags bar from that block:",
             severity=Severity.WARNING,
             category=_TEMPLATE_MISPLACED_SUPPORT,
         )
@@ -4495,8 +4464,7 @@ class Validator(BaseValidator):
                 if issue.category == _TEMPLATE_INCOMPATIBLE_REGIMENTAL_SUPPORT
             ],
             "✓ Every regimental support company fits its regiments column",
-            "Regimental support companies on a column with no allowed battalion group:",
-            severity=Severity.WARNING,
+            "Regimental support companies the game drops from their column:",
             category=_TEMPLATE_INCOMPATIBLE_REGIMENTAL_SUPPORT,
         )
 
