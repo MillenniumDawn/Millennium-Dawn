@@ -359,18 +359,10 @@ def test_missing_leader_effect_is_reported(tmp_path):
     assert validator._issues[0].line == 2
 
 
-def test_leader_effect_counts_only_top_level_definitions(tmp_path):
-    _write(tmp_path, leaders=("AAA", "CCC"))
-    write_under(
-        tmp_path,
-        "common/scripted_effects/other.txt",
-        "# set_leader_BBB = {\nwrapper = {\n\tset_leader_BBB = yes\n}\n",
-    )
-
-    assert len(_messages(_run(tmp_path), "country-leader-effect-missing")) == 1
-
-
 def test_leader_effect_parser():
-    text = "set_leader_AAA = {\n}\n\tset_leader_BBB = {\n}\nset_leader_USoE = { }\n"
+    text = (
+        "set_leader_AAA = {\n}\n# set_leader_CCC = {\n"
+        "\tset_leader_BBB = {\n}\nset_leader_USoE = { }\n"
+    )
 
     assert V._leader_effect_tags(text) == {"AAA", "USoE"}
