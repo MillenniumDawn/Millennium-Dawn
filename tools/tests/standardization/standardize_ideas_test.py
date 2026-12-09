@@ -433,7 +433,7 @@ def test_single_line_on_add_with_effects_is_exploded_and_logged():
         "\tTAG_lifecycle = {",
         "\t\tpicture = x",
         "\t\ton_add = {",
-        '\t\t\tlog = "[GetDateText]: [Root.GetName]: Idea TAG_lifecycle added"',
+        '\t\t\tlog = "[GetDateText]: [Root.GetTag]: Idea TAG_lifecycle added"',
         "\t\t\tadd_stability = 0.05",
         "\t\t}",
         "\t}",

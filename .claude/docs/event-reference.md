@@ -8,7 +8,9 @@ Scripted effects library: `docs/src/content/resources/scripted-effects-reference
   MTTH weights in `random_events` pools are a separate mechanism, described below.
 - Match every id to the file's declared namespace and every option log to its own id.
   `tools/linting/fix_log_ids.py` fixes copied log ids.
-- Only an option that runs effects gets a log. Omit a log-only `immediate` block.
+- Only an option that runs effects gets a log. Use `[This.GetTag]` when `THIS` is the
+  receiving country. `GetTag` needs country scope; do not call it on a province or character.
+  Omit a log-only `immediate` block.
 - `fire_only_once = yes` does not stop an on_action from firing the event again. Guard
   in the caller's `limit`, on state the event changes or on a flag set at queue time.
 - Only news events use `major = yes`. Fire one broadcast, never one per country
@@ -36,7 +38,7 @@ country_event = {
 
  option = {
   name = tag_ns.N.a
-  log = "[GetDateText]: [This.GetName]: tag_ns.N.a executed"
+  log = "[GetDateText]: [This.GetTag]: tag_ns.N.a executed"
   set_temp_variable = { party_popularity_increase = -0.01 }
   change_relative_party_popularity = yes
 
@@ -74,7 +76,7 @@ problem the cost solves:
 ```
  option = {
   name = tag_ns.N.a
-  log = "[GetDateText]: [This.GetName]: tag_ns.N.a executed"
+  log = "[GetDateText]: [This.GetTag]: tag_ns.N.a executed"
   set_temp_variable = { treasury_change = -15 }
   modify_treasury_effect = yes
   ai_chance = {
@@ -87,7 +89,7 @@ problem the cost solves:
 
  option = {
   name = tag_ns.N.b
-  log = "[GetDateText]: [This.GetName]: tag_ns.N.b executed"
+  log = "[GetDateText]: [This.GetTag]: tag_ns.N.b executed"
   add_political_power = -50
   ai_chance = {
    base = 5
@@ -97,7 +99,7 @@ problem the cost solves:
 
  option = {
   name = tag_ns.N.c
-  log = "[GetDateText]: [This.GetName]: tag_ns.N.c executed"
+  log = "[GetDateText]: [This.GetTag]: tag_ns.N.c executed"
   add_stability = -0.02
   ai_chance = {
    base = 1
@@ -181,7 +183,7 @@ alone. When a country fires the event directly, `FROM` is the firing country:
 ```
  option = { # reject
   name = tag_ns.N.a
-  log = "[GetDateText]: [This.GetName]: tag_ns.N.a executed"
+  log = "[GetDateText]: [This.GetTag]: tag_ns.N.a executed"
   FROM = { country_event = { id = tag_ns.M days = 1 } }
   ai_chance = {
    base = 15

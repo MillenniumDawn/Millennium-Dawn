@@ -82,10 +82,10 @@ A state-targeted decision adds `state_target = yes`, a state array such as
 ## Effect block logging
 
 `complete_effect`, `remove_effect`, `timeout_effect`, and `cancel_effect` each log their
-own line as the first statement, using the decision's own id:
+own line as the first statement, using the acting country's tag and the decision's own id:
 
 ```
- log = "[GetDateText]: [Root.GetName]: Decision DECISION_ID"
+ log = "[GetDateText]: [Root.GetTag]: Decision DECISION_ID"
 ```
 
 - A copied id from a neighboring decision is the common mistake.
@@ -237,7 +237,7 @@ URA_world_opr = {
  }
 
  complete_effect = {
-  log = "[GetDateText]: [Root.GetName]: Decision URA_world_opr"
+  log = "[GetDateText]: [Root.GetTag]: Decision URA_world_opr"
   OPR = { country_event = { id = subject_rus.121 days = 1 } }
  }
 
@@ -265,7 +265,7 @@ ISR_pal_rooting_terrorists = {
  cancel_if_not_visible = yes
 
  timeout_effect = {
-  log = "[GetDateText]: [Root.GetName]: Decision ISR_pal_rooting_terrorists"
+  log = "[GetDateText]: [Root.GetTag]: Decision ISR_pal_rooting_terrorists"
   custom_effect_tooltip = ISR_operation_result_outcome_tt
   hidden_effect = {
    clr_country_flag = ISR_start_operation

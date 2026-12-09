@@ -110,7 +110,7 @@ def test_log_injected_into_complete_effect_when_missing():
     )
     out = format_decision(block)
     text = "\n".join(out)
-    assert 'log = "[GetDateText]: [Root.GetName]: Decision CHI_build_decision"' in text
+    assert 'log = "[GetDateText]: [Root.GetTag]: Decision CHI_build_decision"' in text
 
 
 def test_existing_complete_effect_log_not_duplicated():
@@ -525,7 +525,7 @@ def test_log_injected_into_remove_effect_when_missing():
     )
     out = format_decision(block)
     text = "\n".join(out)
-    assert 'log = "[GetDateText]: [Root.GetName]: Decision CHI_build_decision"' in text
+    assert 'log = "[GetDateText]: [Root.GetTag]: Decision CHI_build_decision"' in text
     assert text.index("log =") < text.index("add_political_power")
 
 
@@ -539,7 +539,7 @@ def test_single_line_remove_effect_expanded_and_logged():
     )
     out = format_decision(block)
     text = "\n".join(out)
-    assert 'log = "[GetDateText]: [Root.GetName]: Decision CHI_visit"' in text
+    assert 'log = "[GetDateText]: [Root.GetTag]: Decision CHI_visit"' in text
     assert "country_event = foo.1" in text
 
 
@@ -555,7 +555,7 @@ def test_logs_only_leaves_unrelated_formatting_alone():
     out = inject_missing_decision_logs(src)
     text = "".join(out)
     assert "allowed = { tag = CHI }" in text
-    assert 'log = "[GetDateText]: [Root.GetName]: Decision CHI_visit"' in text
+    assert 'log = "[GetDateText]: [Root.GetTag]: Decision CHI_visit"' in text
     assert "country_event = foo.1" in text
     assert text.count("log =") == 1
 
@@ -654,7 +654,7 @@ def test_ensure_effect_log_boundaries():
         ["\t\tremove_effect = { add_stability = 0.1 }"], "CHI_x"
     ) == [
         "\t\tremove_effect = {",
-        '\t\t\tlog = "[GetDateText]: [Root.GetName]: Decision CHI_x"',
+        '\t\t\tlog = "[GetDateText]: [Root.GetTag]: Decision CHI_x"',
         "\t\t\tadd_stability = 0.1",
         "\t\t}",
     ]
@@ -680,7 +680,7 @@ def test_single_line_effect_after_one_liners_starts_a_new_group():
         "\t\tcost = 50",
         "",
         "\t\tremove_effect = {",
-        '\t\t\tlog = "[GetDateText]: [Root.GetName]: Decision CHI_visit"',
+        '\t\t\tlog = "[GetDateText]: [Root.GetTag]: Decision CHI_visit"',
         "\t\t\tcountry_event = foo.1",
         "\t\t}",
         "\t}",
@@ -708,7 +708,7 @@ def test_format_decision_drops_empty_and_log_only_effect_blocks():
         "\t\tcost = 50",
         "",
         "\t\tcancel_effect = {",
-        '\t\t\tlog = "[GetDateText]: [Root.GetName]: Decision CHI_visit"',
+        '\t\t\tlog = "[GetDateText]: [Root.GetTag]: Decision CHI_visit"',
         "\t\t\tadd_stability = 0.1",
         "\t\t}",
         "\t}",
@@ -731,7 +731,7 @@ def test_logs_only_passes_category_scaffolding_through_untouched():
     text = "".join(inject_missing_decision_logs(src))
     assert text.startswith("# top of file\n")
     assert "\tvisible = {\n\t\thas_war = no\n\t}\n" in text
-    assert 'log = "[GetDateText]: [Root.GetName]: Decision CHI_visit"' in text
+    assert 'log = "[GetDateText]: [Root.GetTag]: Decision CHI_visit"' in text
     assert text.endswith("}\n\n")
 
 
@@ -828,7 +828,7 @@ def test_standardize_file_reformats_category_children_in_order(tmp_path):
         "\n"
         "\tCHI_first = {\n"
         "\t\tremove_effect = {\n"
-        '\t\t\tlog = "[GetDateText]: [Root.GetName]: Decision CHI_first"\n'
+        '\t\t\tlog = "[GetDateText]: [Root.GetTag]: Decision CHI_first"\n'
         "\t\t\tcountry_event = foo.1\n"
         "\t\t}\n"
         "\t}\n"
@@ -907,7 +907,7 @@ def test_main_logs_and_allowed_sweep_edits_in_place(tmp_path, monkeypatch):
     assert "\tallowed = { tag = CHI }" in once
     # Untouched spacing proves the sweep did not run the full standardizer.
     assert "\t\ticon      = generic_decision" in once
-    assert 'log = "[GetDateText]: [Root.GetName]: Decision CHI_visit"' in once
+    assert 'log = "[GetDateText]: [Root.GetTag]: Decision CHI_visit"' in once
     assert "ai_will_do" not in once
     assert list(tmp_path.glob("decisions.txt.backup.*"))
 

@@ -144,7 +144,7 @@ def _find_effect_targets(lines, *, entity, effect_keys):
     level under an entity, that runs something but has no log."""
     level = 0
     entity_index = None
-    entity_level = None
+    entity_level = 0
     for index, source_line in enumerate(lines):
         if source_line.strip().startswith("#"):
             continue
@@ -174,16 +174,16 @@ def _entity_id(lines, entity_index, effect_index):
 
 
 def _entity_name(lines, entity_index):
-    return _OPENER_RE.match(lines[entity_index]).group(1)
+    match = _OPENER_RE.match(lines[entity_index])
+    assert match is not None
+    return match.group(1)
 
 
-def _logged_opener(line, log_text):
+def _logged_opener(line, log_text, getter):
     """Return the opener with the log as its first statement; a packed block is
     exploded so the log lands inside its braces."""
     code = strip_inline_comment(line)
     indent = code[: len(code) - len(code.lstrip("\t"))]
-    # Run reports key focus logs on the tag.
-    getter = "GetTag" if log_text.startswith("Focus ") else "GetName"
     log_line = f'{indent}\tlog = "[GetDateText]: [Root.{getter}]: {log_text}"\n'
     head, inner = code.split("{", 1)
     if "}" not in inner:
@@ -218,13 +218,19 @@ def _add_logs(
         ):
             text = log_text(lines, entity_index, effect_index, key)
             if text is not None:
-                targets[effect_index] = text
+                getter = "GetTag"
+                if key == "immediate" and _entity_name(lines, entity_index) not in (
+                    "country_event",
+                    "news_event",
+                ):
+                    getter = "GetName"
+                targets[effect_index] = (text, getter)
         if not targets:
             continue
         with _open_output_or_raise(path, filename, dry_run=dry_run) as outputfile:
             for index, line in enumerate(lines):
                 if index in targets:
-                    outputfile.write(_logged_opener(line, targets[index]))
+                    outputfile.write(_logged_opener(line, *targets[index]))
                 else:
                     outputfile.write(line)
         changes += len(targets)

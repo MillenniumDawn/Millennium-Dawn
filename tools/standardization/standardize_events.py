@@ -127,7 +127,7 @@ def _option_indent(option_block: List[str]) -> str:
     return "\t\t\t"
 
 
-def _option_log_line(option_block: List[str]) -> str:
+def _option_log_line(option_block: List[str], event_type: str = "country_event") -> str:
     """Build the log line for an event option. Uses the first `name = ...`
     line found in the block (matches legacy behaviour); indent follows the body."""
     option_name = "option"
@@ -137,7 +137,8 @@ def _option_log_line(option_block: List[str]) -> str:
             option_name = stripped.split("=", 1)[1].strip()
             break
     indent = _option_indent(option_block)
-    return f'{indent}log = "[GetDateText]: [This.GetName]: {option_name} executed"'
+    getter = "GetTag" if event_type in ("country_event", "news_event") else "GetName"
+    return f'{indent}log = "[GetDateText]: [This.{getter}]: {option_name} executed"'
 
 
 def _option_has_effects(option_block: List[str]) -> bool:
@@ -301,7 +302,7 @@ class EventStandardizer(BaseStandardizer):
                 # Explode a packed single-line option first so the log lands
                 # inside its braces, not as a sibling after the close.
                 option = _explode_packed_option(option)
-                log_line = _option_log_line(option)
+                log_line = _option_log_line(option, props["event_type"])
                 option = inject_log_after_brace(option, log_line)
 
             group.extend(collapse_or_compact(option[:]))
