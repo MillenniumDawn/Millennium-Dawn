@@ -1870,3 +1870,32 @@ def test_reference_only_run_checks_callers_without_org_metadata(tmp_path):
     v.run_validations()
     assert [issue.category for issue in v._issues] == ["mio-reference-unknown"]
     assert v._issues[0].file == "common/national_focus/05_test.txt"
+
+
+_RULE_TRIGGERS = (
+    "reads_rule = { has_game_rule = { rule = r option = o } }\n"
+    "calls_rule = { reads_rule = yes }\n"
+)
+
+
+@pytest.mark.parametrize(
+    ("allowed", "reason"),
+    [
+        ("has_game_rule = { rule = r option = o }", "reads has_game_rule"),
+        ("OR = { calls_rule = yes is_usa_or_breakaway = yes }", "calls calls_rule"),
+        ("is_usa_or_breakaway = yes", None),
+    ],
+    ids=["rule", "trigger chain", "tag trigger"],
+)
+def test_allowed_game_rule(tmp_path, allowed, reason):
+    v = _reference_validator(tmp_path)
+    (tmp_path / V.SCRIPTED_TRIGGER_DIR / "rules.txt").write_text(
+        _RULE_TRIGGERS, encoding="utf-8"
+    )
+    body = f"\tallowed = {{ {allowed} }}\n\tvisible = {{ reads_rule = yes }}\n"
+    v._check_allowed_game_rule("GENERIC_test_org", body, "f.txt", 0)
+    messages = [i.message for i in v._issues if i.category == "mio-allowed-game-rule"]
+    if reason is None:
+        assert not messages
+    else:
+        assert len(messages) == 1 and reason in messages[0]
