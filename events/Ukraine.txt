@@ -91,6 +91,7 @@ add_namespace = UKR_an178_development
 add_namespace = ukraine_sevastopol
 add_namespace = ukraine_gongadze
 add_namespace = ukraine_yushchenko
+add_namespace = ukraine_borders
 add_namespace = ukraine_sc
 add_namespace = ukraine_stay
 add_namespace = ukraine_reform03
@@ -7328,6 +7329,7 @@ country_event = {
 			base = 55
 			modifier = { add = 40 has_global_flag = UKR_HISTORICAL_FOCUS_PATH }
 			modifier = { add = 30 has_global_flag = UKR_REGIONS_FOCUS_PATH }
+			modifier = { factor = 0 has_global_flag = UKR_DEMOCRATIC_FOCUS_PATH }
 			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
 			modifier = { factor = 0.5 has_stability < 0.4 }
 		}
@@ -7346,8 +7348,9 @@ country_event = {
 		ai_chance = {
 			base = 45
 			modifier = { add = 50 has_global_flag = UKR_DEMOCRATIC_FOCUS_PATH }
+			modifier = { factor = 0 UKR_ai_without_kuchma_path = yes }
+			modifier = { factor = 0 has_global_flag = UKR_HISTORICAL_FOCUS_PATH }
 			modifier = { add = 20 has_stability < 0.4 }
-			modifier = { factor = 0.4 has_global_flag = UKR_HISTORICAL_FOCUS_PATH }
 		}
 	}
 }
@@ -7416,9 +7419,15 @@ country_event = {
 		name = ukraine_gongadze.3.a
 		log = "[GetDateText]: [This.GetName]: ukraine_gongadze.3.a executed"
 		add_political_power = -30
-		random_list = {
-			65 = { country_event = { id = ukraine_gongadze.4 days = 20 } }
-			35 = { country_event = { id = ukraine_gongadze.5 days = 20 } }
+		if = {
+			limit = { is_ai = yes has_global_flag = UKR_DEMOCRATIC_FOCUS_PATH }
+			country_event = { id = ukraine_gongadze.4 days = 20 }
+		}
+		else = {
+			random_list = {
+				65 = { country_event = { id = ukraine_gongadze.4 days = 20 } }
+				35 = { country_event = { id = ukraine_gongadze.5 days = 20 } }
+			}
 		}
 		ai_chance = {
 			base = 50
@@ -7442,6 +7451,7 @@ country_event = {
 			base = 50
 			modifier = { add = 45 has_global_flag = UKR_HISTORICAL_FOCUS_PATH }
 			modifier = { add = 25 has_global_flag = UKR_REGIONS_FOCUS_PATH }
+			modifier = { factor = 0 has_global_flag = UKR_DEMOCRATIC_FOCUS_PATH }
 			modifier = { factor = 0 has_stability < 0.3 }
 		}
 	}
@@ -7718,6 +7728,69 @@ country_event = {
 		}
 	}
 }
+##############BORDER RESPONSES##############
+country_event = {
+	id = ukraine_borders.1
+	title = ukraine_borders.1.t
+	desc = ukraine_borders.1.d
+	picture = GFX_UKR_Verkhovna_Rada_Voting
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = { FROM = { tag = UKR } }
+
+	option = {
+		name = ukraine_borders.1.a
+		log = "[GetDateText]: [This.GetName]: ukraine_borders.1.a executed"
+		add_opinion_modifier = { target = FROM modifier = UKR_border_reassurance }
+		ai_chance = {
+			base = 30
+			modifier = { add = 50 has_opinion = { target = FROM value > 0 } }
+		}
+	}
+
+	option = {
+		name = ukraine_borders.1.b
+		log = "[GetDateText]: [This.GetName]: ukraine_borders.1.b executed"
+		add_opinion_modifier = { target = FROM modifier = UKR_border_scepticism }
+		ai_chance = {
+			base = 30
+			modifier = { add = 50 has_opinion = { target = FROM value < 0 } }
+		}
+	}
+}
+
+country_event = {
+	id = ukraine_borders.2
+	title = ukraine_borders.2.t
+	desc = ukraine_borders.2.d
+	picture = GFX_UKR_Verkhovna_Rada_Voting
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = { FROM = { tag = UKR } }
+
+	option = {
+		name = ukraine_borders.2.a
+		log = "[GetDateText]: [This.GetName]: ukraine_borders.2.a executed"
+		add_opinion_modifier = { target = FROM modifier = UKR_border_claim_rejected }
+		ai_chance = {
+			base = 30
+			modifier = { add = 50 has_opinion = { target = FROM value < 0 } }
+		}
+	}
+
+	option = {
+		name = ukraine_borders.2.b
+		log = "[GetDateText]: [This.GetName]: ukraine_borders.2.b executed"
+		add_opinion_modifier = { target = FROM modifier = UKR_border_claim_managed }
+		ai_chance = {
+			base = 30
+			modifier = { add = 50 has_opinion = { target = FROM value > 0 } }
+		}
+	}
+}
+
 #15 July 2001 (Yushchenko stays)
 country_event = {
 	id = ukraine_stay.0
