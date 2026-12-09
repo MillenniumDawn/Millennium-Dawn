@@ -101,7 +101,7 @@ ORIGINAL_TAG_RE = re.compile(
     r"original_tag(?<!\woriginal_tag)\s*=\s*([A-Z][A-Z0-9_]{1,7})\b"
 )
 # `allowed = { is_benelux_country = yes }`: a scripted trigger standing in for the tag list.
-SCRIPTED_TRIGGER_USE_RE = re.compile(r"\b([a-z][a-z0-9_]*)\s*=\s*yes\b")
+SCRIPTED_TRIGGER_USE_RE = re.compile(r"\b([A-Za-z][A-Za-z0-9_]*)\s*=\s*yes\b")
 INITIAL_TRAIT_NAME_RE = re.compile(
     r"initial_trait\s*=\s*\{\s*name\s*=\s*([A-Za-z0-9_]+)"
 )
@@ -505,7 +505,10 @@ class Validator(BaseValidator):
         tags: Set[str] = set(ORIGINAL_TAG_RE.findall(inner))
         triggers = self._scripted_trigger_tags()
         for name in SCRIPTED_TRIGGER_USE_RE.findall(inner):
-            tags.update(triggers.get(name, ()))
+            if name not in triggers:
+                # A trigger that names no tag can pass for any country.
+                return frozenset()
+            tags.update(triggers[name])
         return frozenset(tags)
 
     def _scripted_trigger_tags(self) -> Dict[str, FrozenSet[str]]:
