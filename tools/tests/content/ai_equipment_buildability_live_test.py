@@ -212,10 +212,23 @@ def test_naval_technology_transitions(live_equipment_index):
         (REPO_ROOT / "common/ai_equipment/CHI_naval.txt").read_text(encoding="utf-8"),
         live_equipment_index,
     )
-    assert active(hull3, {"aircraft_carrier_hull_1", "aircraft_carrier_hull_2", "aircraft_carrier_hull_3"}, "CHI")
+    assert active(
+        hull3,
+        {
+            "aircraft_carrier_hull_1",
+            "aircraft_carrier_hull_2",
+            "aircraft_carrier_hull_3",
+        },
+        "CHI",
+    )
     assert not active(
         hull3,
-        {"aircraft_carrier_hull_1", "aircraft_carrier_hull_2", "aircraft_carrier_hull_3", "aircraft_carrier_hull_4"},
+        {
+            "aircraft_carrier_hull_1",
+            "aircraft_carrier_hull_2",
+            "aircraft_carrier_hull_3",
+            "aircraft_carrier_hull_4",
+        },
         "CHI",
     )
 
