@@ -696,6 +696,12 @@ _TIMED_GRANT_RE = re.compile(
     r"\b(?P<kind>add_timed_idea|add_dynamic_modifier)\s*=\s*\{(?P<body>[^{}]*)\}"
 )
 _GRANT_NAME_RE = re.compile(r"\b(?:idea|modifier)\s*=\s*([A-Za-z0-9_.@:]+)")
+# A meta_effect grant builds the name from a parameter, such as
+# `modifier = [F]_dynamic_modifier`. The bracketed part matches any name segment.
+_META_GRANT_NAME_RE = re.compile(
+    r"\bmodifier\s*=\s*([A-Za-z0-9_]*\[[A-Za-z0-9_]+\][A-Za-z0-9_\[\]]*)"
+)
+_META_PARAM_RE = re.compile(r"(\[[A-Za-z0-9_]+\])")
 # The engine adds these to a state while one of the building's levels is damaged.
 _STATE_DAMAGE_MODIFIER_RE = re.compile(r"\bstate_damage_modifier\s*=\s*\{([^{}]*)\}")
 _GRANT_DAYS_RE = re.compile(r"\bdays\s*=")
@@ -816,9 +822,24 @@ def _scan_dynamic_modifier_grants(text: str) -> List[str]:
     for match in _TIMED_GRANT_RE.finditer(clean):
         if match.group("kind") == "add_dynamic_modifier":
             granted.extend(_GRANT_NAME_RE.findall(match.group("body")))
+            granted.extend(_META_GRANT_NAME_RE.findall(match.group("body")))
     for match in _STATE_DAMAGE_MODIFIER_RE.finditer(clean):
         granted.extend(match.group(1).split())
     return granted
+
+
+def _meta_grant_patterns(granted: Set[str]) -> List["re.Pattern[str]"]:
+    """Patterns for meta_effect grants, such as `[F]_dynamic_modifier`."""
+    return [
+        re.compile(
+            "".join(
+                "[A-Za-z0-9_]+" if _META_PARAM_RE.fullmatch(part) else re.escape(part)
+                for part in _META_PARAM_RE.split(name)
+            )
+        )
+        for name in sorted(granted)
+        if "[" in name
+    ]
 
 
 def _direct_depth(rel: str) -> int:
@@ -1544,9 +1565,10 @@ class Validator(BaseValidator):
             f"{len(granted)} granted somewhere"
         )
 
+        meta_patterns = _meta_grant_patterns(granted)
         findings: List[Issue] = []
         for name in sorted(definitions):
-            if name in granted:
+            if name in granted or any(p.fullmatch(name) for p in meta_patterns):
                 continue
             rel, line = definitions[name]
             findings.append(
