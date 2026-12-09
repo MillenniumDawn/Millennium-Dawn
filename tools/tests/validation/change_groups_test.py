@@ -287,6 +287,7 @@ def test_unshipped_path_skips_index_validation():
         "docs/src/content/changelogSections/v2-0-changes.md",
         "tools/docs_checks/check_perf_budgets.py",
         ".github/workflows/docs-quality.yml",
+        ".github/workflows/docs-quality-job.yml",
     ),
 )
 def test_docs_change_runs_docs_quality(path):
