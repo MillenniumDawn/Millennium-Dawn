@@ -1154,8 +1154,8 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   rule, so `tools/linting/fix_styling.py --fix-indent <files>` or a standardizer run
   clears it. The scan strips comments, so comment-only lines are not checked. Four
   leading spaces stay the `indent-brackets` ERROR.
-- `idea-newline-gap` (WARNING): `newline = yes` right after `add_ideas`,
-  `add_timed_idea`, or a `swap_ideas` block. Known gap: a law or budget effect that
+- `idea-newline-gap` (WARNING): `newline = yes` right after a `swap_ideas`
+  block. `add_ideas` and `add_timed_idea` need theirs. Known gap: a law or budget effect that
   swaps ideas (`increase_healthcare_privatization`) is not recognized.
 
 ## validate_dynamic_tokens.py
