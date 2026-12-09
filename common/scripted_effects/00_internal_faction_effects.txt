@@ -855,6 +855,8 @@ reset_all_internal_faction_opinions = {
 # Effect: monthly_tick_internal_factions_opinion
 # Purpose: Monthly decay and recovery toward each faction's opinion target, plus the if_<faction>_* modifiers
 # Only positive minimum-opinion modifiers enable recovery below the target.
+# Also re-adds a holder's missing dynamic modifier. Saves from before the rename of the
+# foreign_jihadis, wall_street and chaebols modifiers lose them on load.
 monthly_tick_internal_factions_opinion = {
 	ensure_internal_faction_tokens = yes
 	for_each_loop = {
@@ -888,6 +890,10 @@ monthly_tick_internal_factions_opinion = {
 						}
 					}
 					apply_[F]_dynamic_effect_DYNMOD = yes
+					if = {
+						limit = { NOT = { has_dynamic_modifier = { modifier = [F]_dynamic_modifier } } }
+						add_dynamic_modifier = { modifier = [F]_dynamic_modifier }
+					}
 				}
 				F = "[?internal_faction_loop_token.GetTokenKey]"
 			}
