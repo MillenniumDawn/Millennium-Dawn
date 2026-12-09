@@ -1,19 +1,372 @@
 capital = 32
 2000.1.1 = {
+
+	start_politics_input = yes
+	create_country_leader = {
+		name = "Kjell Magne Bondevik"
+		picture = "Kjell_Magne_Bondevik.dds"
+		expire = "2012.1.1"
+		ideology = Neutral_conservatism
+		traits = {
+			cleric
+			neutrality_Neutral_conservatism
+			likeable
+			cautious
+		}
+	}
+
+	####################################
+	### Politics Parties Setup Guide ###
+	####################################
+	# All political parties in MD belong to Outlook (Ideology in vanilla HOI4) and correspond to a subideology with the same name. They have a predetermined identifier, a ID from 0-23.
+	##### LIST of party types: (Subideology name and ID) ###
+	### Pro-Western (democratic) ###: Western_Autocracy(0) conservatism(1) liberalism(2) socialism(3)
+	### Emerging (communism) ###: communist_state(4) anarchist_communism(5) reactionary(6) Autocracy(7) moderate_shiite(8) hardline_shiite(9)
+	### Salafist (fascism) ###: Kingdom(10) Caliphate(11)
+	### Non-Aligned (neutrality) ###: Neutral_Muslim_Brotherhood(12) Neutral_Autocracy(13) Neutral_conservatism(14) oligarchism(15) Neutral_Libertarian(16) Neutral_green(17) neutral_Social(18) Neutral_Communism(19)
+	### Nationalist (nationalist) ###: Nat_Populism(20) Nat_Fascism(21) Nat_Autocracy(22) Monarchist(23)
+	# All their definitions are stored in arrays - (party_pop_array) stores current popularities, (party_pop_elect_array) starts from party_pop_array and stores later election results, (ruling_party) stores the ID of the governing party, (gov_coalition_array) stores the ID's of it's coalition partners. If no popularities are set at all, the game will give them failsafe values based on ruling outlook, geography and religion.
+	# Please note that the main ruling party should NOT be also added to gov_coalition_array. Upon startup, parties are recalculated to conform to outlook popularities. This means that if the sum of popularity of say the western parties don't match the popularity of the democratic entry in set_politics = {}, or add up to 100, they will appear a bit different in-game, but there is no harm in this in general.
+	# Before any array values can be set for both 2000 and 2017, one must first use the scripted function start_politics_input = yes
+	# after input is finished, set startup_politics = yes
+	set_popularities = {
+		democratic = 50.4
+		fascism = 0
+		communism = 1.5
+		neutrality = 32.8
+		nationalist = 15.3
+	}
+	set_politics = {
+		ruling_party = neutrality
+		last_election = "1997.9.15"
+		election_frequency = 48
+		elections_allowed = yes
+	}
+
+	add_ideas = {
+		# Laws
+		partially_nationalized_healthcare
+		partial_environmental_protections
+		extensive_maintenance
+		us_dollar
+		comprehensive_regulations
+		fast_growth
+		corruption_level_02
+		bureau_04
+		defence_02
+		police_02
+		edu_05
+		health_05
+		social_06
+		consumption_economy
+		draft_army
+		volunteer_women
+		intervention_limited_interventionism
+		officer_international_education
+		regulated_immigration
+		christian
+		no_currency_backing
+		# MD Ideas
+		wto_member
+		NATO_member
+		western_country
+		medium_far_right_movement
+		at_member
+		un_aid_esco_member
+		un_aid_ido_member
+		un_aid_cdf_member
+		antarctica_small_treaty_admin_cost_2
+		# Internal Factions
+		labour_unions
+		fossil_fuel_industry
+		maritime_industry
+	}
+
+	# Dynamic Modifiers
+	add_dynamic_modifier = { modifier = NRY_petroleum_fund_modifier }
+	set_variable = { NRY_fund_oil_export_modifier = 0.02 }
+
+	# System Variables
 	set_variable = { currency_strength = 1.05 }
-	set_cosmetic_tag = NRY
-	set_country_flag = antarctica_ccas_member
-	set_country_flag = antarctica_ccamlr_member
-
-	set_country_flag = dynamic_flag
-	set_country_flag = dynamic_rebel_flag
 	set_variable = { gdp_per_capita = 57.473 }
-	set_naval_oob = "NRY_2000_naval_mtg"
+	add_to_array = { global.un_aid_esco_contributor = THIS }
+	add_to_array = { global.un_aid_ido_contributor = THIS }
+	add_to_array = { global.un_aid_cdf_contributor = THIS }
+	#Influence system
+	init_influence = yes
+	set_variable = { domestic_influence_amount = 130 }
+	add_to_array = { influence_array = SWE.id }
+	add_to_array = { influence_array_val = 24 }
+	add_to_array = { influence_array = GER.id }
+	add_to_array = { influence_array_val = 22 }
+	add_to_array = { influence_array = ENG.id }
+	add_to_array = { influence_array_val = 12 }
+	add_to_array = { influence_array = CHI.id }
+	add_to_array = { influence_array_val = 2 }
+	add_to_array = { influence_array = SOV.id }
+	add_to_array = { influence_array_val = 26 }
+	add_to_array = { influence_array = USA.id }
+	add_to_array = { influence_array_val = 60 }
+	add_to_array = { influence_array = DEN.id }
+	add_to_array = { influence_array_val = 5 }
+	sort_influence = yes
+	set_variable = { fossil_fuel_industry_opinion = 60 }
+	set_variable = { var = debt value = 48.820 }
+	set_variable = { var = int_investments value = 48 } #58.4
+	set_variable = { var = treasury value = 40.74 }
+	set_variable = { inflation_rate_var = 0.02366 }
+	set_variable = { cb_policy_rate = 6 }
+	set_variable = { var = corporate_tax_rate value = 28 }
+	set_variable = { var = population_tax_rate value = 44 }
+	set_variable = { election_threshold = 0.04 }
+	# Close to the 1997 Storting result; each ideology sums to its set_popularities share
+	set_variable = { party_pop_array^1 = 0.17 } #conservatism
+	set_variable = { party_pop_array^2 = 0.045 } #liberalism
+	set_variable = { party_pop_array^3 = 0.289 } #socialism
+	set_variable = { party_pop_array^5 = 0.015 } #anarchist_communism
+	set_variable = { party_pop_array^14 = 0.14 } #Neutral_conservatism
+	set_variable = { party_pop_array^15 = 0.07 } #oligarchism
+	set_variable = { party_pop_array^16 = 0.001 } #Neutral_Libertarian
+	set_variable = { party_pop_array^17 = 0.002 } #Neutral_green
+	set_variable = { party_pop_array^18 = 0.115 } #neutral_Social
+	set_variable = { party_pop_array^20 = 0.153 } #Nat_Populism
+	set_variable = { ruling_party = 14 } #Neutral_conservatism
+	add_to_array = { gov_coalition_array = 2 } #liberalism
+	add_to_array = { gov_coalition_array = 15 } #oligarchism
+	set_variable = { overall_productivity = 1129 }
 
+	startup_politics = yes
+
+	# Special Projects
 	complete_special_project = sp:sp_composite_production
 	complete_special_project = sp:sp_space_program
-
 	complete_special_project = sp:sp_armoured_vehicle_project
+	complete_special_project = sp:sp_aircraft_project
+	complete_special_project = sp:sp_awacs_project
+	#############################################
+	#Air variants
+	complete_special_project = sp:sp_helicopter_project
+	complete_special_project = sp:sp_missile_project
+	complete_special_project = sp:sp_naval_vessel_project
+
+	# Technologies
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		set_air_oob = "NRY_2000_bba"
+		set_technology = {
+			early_airframe_designs = 1
+			gen_3_light = 1
+			gen_4_light = 1
+			gen_3_medium = 1
+			flying_wing_design = 1
+			variable_wing_design = 1
+			engines_2 = 1
+			engines_3 = 1
+			refueling_1 = 1
+			avionics_1 = 1
+			awacs_1 = 1
+			redundant_1 = 1
+			early_weapons = 1
+			air_weapons_1 = 1
+			air_weapons_2 = 1
+			countermeasures_1 = 1
+			countermeasures_2 = 1
+			ag_weapons_1 = 1
+			tgp_recon_1 = 1
+		}
+		else = {
+			set_air_oob = "NRY_2000_nonbba"
+			set_technology = {
+				early_fighter = 1
+				Strike_fighter1 = 1
+				Strike_fighter2 = 1
+				AS_Fighter1 = 1
+				AS_Fighter2 = 1
+				AS_upgrade_1 = 1
+				AS_Fighter3 = 1
+				MR_Fighter1 = 1
+				MR_Fighter2 = 1
+				MR_upgrade_1 = 1
+				MR_Fighter3 = 1
+				early_bomber = 1
+				transport_plane1 = 1
+				L_Strike_fighter1 = 1
+				L_Strike_fighter2 = 1
+			}
+		}
+	}
+	set_technology = {
+		railway_system_01 = 1
+		railway_system_02 = 1
+		railway_system_03 = 1
+
+		combined_arms = 1
+
+		#for template
+		combat_eng_equipment = 1
+
+		infantry_weapons_1 = 1
+		infantry_weapons_2 = 1
+		infantry_weapons_3 = 1
+		support_weapons = 1
+		support_weapons2 = 1
+		tandem_charge_warheads = 1
+		squad_automatic_weapon = 1
+		special_forces_tech_1 = 1
+		special_forces_tech_2 = 1
+		special_forces_tech_3 = 1
+		special_forces_tech_4 = 1
+		night_vision_1 = 1
+		night_vision_2 = 1
+		cnc_equipment_1 = 1
+		cnc_equipment_2 = 1
+		cnc_equipment_3 = 1
+
+		land_drone_equipment_type = 1
+
+		body_armor_1 = 1
+
+		camouflage_1 = 1
+		camouflage_2 = 1
+
+		Rec_tank_0 = 1
+
+		util_vehicle_1 = 1
+
+		Anti_tank_1 = 1
+		Heavy_Anti_tank_1 = 1
+		AT_upgrade_1 = 1
+		Anti_tank_2 = 1
+		Heavy_Anti_tank_2 = 1 #NM142 Rakettpanserjager
+
+		basic_computing = 1
+		integrated_circuit = 1
+		computing_1 = 1
+		decryption_1 = 1
+		encryption_1 = 1
+		microprocessors = 1
+		computing_2 = 1
+		decryption_2 = 1
+		encryption_2 = 1
+		computing_3 = 1
+		decryption_3 = 1
+		encryption_3 = 1
+		genetics_1 = 1
+
+		radar = 1
+		internet_1 = 1
+		internet_2 = 1
+		gprs = 1
+		fuel_silos = 1
+
+		nanofibers_1 = 1
+		nanofibers_2 = 1
+		nanofibers_3 = 1
+		printing_1 = 1
+		printing_2 = 1
+		printing_3 = 1
+		genetics_1 = 1
+		genetics_2 = 1
+		fuel_refining = 1
+		fuel_refining2 = 1
+		energy_efficiency = 1
+		energy_efficiency2 = 1
+		fuel_efficiency_01 = 1
+		renewable_01 = 1
+		renewable_02 = 1
+		electrification_1 = 1
+		construction1 = 1
+		stronghold_building_1 = 1
+		land_fort_building_1 = 1
+		construction2 = 1
+	}
+	set_technology = {
+		air_defense = 1
+		SAM = 1
+		SAM0 = 1
+	}
+	set_technology = {
+		corvette_hull_1 = 1
+		corvette_hull_2 = 1
+		corvette_hull_3 = 1
+
+		frigate_hull_1 = 1
+		frigate_hull_2 = 1
+		frigate_hull_3 = 1
+
+		destroyer_hull_1 = 1
+		destroyer_hull_2 = 1
+
+		cruiser_hull_1 = 1
+
+		attack_submarine_hull_1 = 1
+		attack_submarine_hull_2 = 1
+		attack_submarine_hull_3 = 1
+
+		missile_submarine_hull_1 = 1
+
+		aircraft_carrier_engineering = 1
+		aircraft_heli_engineering_1 = 1
+
+		tech_submarine_engineering_1 = 1
+
+		tech_naval_systems_engineering = 1
+		tech_power_systems_1 = 1
+		tech_power_systems_2 = 1
+		tech_diesel_power_systems_1 = 1
+
+		tech_combat_support_systems = 1
+		tech_fire_control_1 = 1
+		tech_fire_control_2 = 1
+		tech_combat_radar_1 = 1
+		tech_combat_radar_2 = 1
+		tech_combat_radar_3 = 1
+		tech_combat_sonar_1 = 1
+		tech_combat_sonar_2 = 1
+		tech_combat_sonar_3 = 1
+
+		tech_early_naval_weapon_systems = 1
+		tech_naval_weapon_systems = 1
+		tech_light_guns_1 = 1
+		tech_light_guns_2 = 1
+
+		tech_point_defense_chain_gun = 1
+		tech_point_defense_system_1 = 1
+		tech_point_defense_system_2 = 1
+		tech_point_defense_system_3 = 1
+
+		tech_turret_missiles_surface_1 = 1
+		tech_turret_missiles_surface_2 = 1
+
+		tech_turret_missiles_aa_1 = 1
+		tech_turret_missiles_aa_2 = 1
+
+		tech_vls_surface_1 = 1
+		tech_vls_surface_2 = 1
+
+		tech_vls_aa_1 = 1
+		tech_vls_aa_2 = 1
+
+		tech_torpedoes_1 = 1
+		tech_torpedoes_2 = 1
+
+		tech_landing_craft_1 = 1
+	}
+	if = {
+		limit = {
+			has_dlc = "La Resistance"
+		}
+		create_intelligence_agency = {
+			name = "Norwegian Intelligence Service (E-tjenesten)"
+			icon = GFX_intelligence_agency_logo_nor
+		}
+		set_country_flag = MD_skip_treasury_cost
+		upgrade_intelligence_agency = upgrade_form_department
+		upgrade_intelligence_agency = upgrade_establish_cyber_operations_division
+		clr_country_flag = MD_skip_treasury_cost
+	}
+
+	# Army Equipment
 	if = {
 		limit = { has_dlc = "No Step Back" }
 
@@ -143,392 +496,8 @@ capital = 32
 		}
 	}
 
-	complete_special_project = sp:sp_aircraft_project
-	complete_special_project = sp:sp_awacs_project
-	if = {
-		limit = { has_dlc = "By Blood Alone" }
-		set_air_oob = "NRY_2000_bba"
-		set_technology = {
-			early_airframe_designs = 1
-			gen_3_light = 1
-			gen_4_light = 1
-			gen_3_medium = 1
-			flying_wing_design = 1
-			variable_wing_design = 1
-			engines_2 = 1
-			engines_3 = 1
-			refueling_1 = 1
-			avionics_1 = 1
-			awacs_1 = 1
-			redundant_1 = 1
-			early_weapons = 1
-			air_weapons_1 = 1
-			air_weapons_2 = 1
-			countermeasures_1 = 1
-			countermeasures_2 = 1
-			ag_weapons_1 = 1
-			tgp_recon_1 = 1
-		}
-		else = {
-			set_air_oob = "NRY_2000_nonbba"
-			set_technology = {
-				early_fighter = 1
-				Strike_fighter1 = 1
-				Strike_fighter2 = 1
-				AS_Fighter1 = 1
-				AS_Fighter2 = 1
-				AS_upgrade_1 = 1
-				AS_Fighter3 = 1
-				MR_Fighter1 = 1
-				MR_Fighter2 = 1
-				MR_upgrade_1 = 1
-				MR_Fighter3 = 1
-				early_bomber = 1
-				transport_plane1 = 1
-				L_Strike_fighter1 = 1
-				L_Strike_fighter2 = 1
-			}
-		}
-	}
-
-	#############################################
-	#Air variants
-
-	complete_special_project = sp:sp_helicopter_project
-
-	add_ideas = {
-		wto_member
-		partially_nationalized_healthcare
-		partial_environmental_protections
-		extensive_maintenance
-		us_dollar
-		comprehensive_regulations
-
-		fast_growth
-		corruption_level_02
-		labour_unions
-		fossil_fuel_industry
-		maritime_industry
-		bureau_04
-		defence_02
-		police_02
-		edu_05
-		health_05
-		social_06
-		consumption_economy
-		draft_army
-		volunteer_women
-		intervention_limited_interventionism
-		officer_international_education
-		regulated_immigration
-		christian
-		NATO_member
-		western_country
-		medium_far_right_movement
-		at_member
-		un_aid_esco_member
-
-		un_aid_ido_member
-		un_aid_cdf_member
-
-		antarctica_small_treaty_admin_cost_2
-		no_currency_backing
-	}
-	add_to_array = { global.un_aid_esco_contributor = THIS }
-	add_to_array = { global.un_aid_ido_contributor = THIS }
-	add_to_array = { global.un_aid_cdf_contributor = THIS }
-
-	#Influence system
-	init_influence = yes
-	set_variable = { domestic_influence_amount = 130 }
-	add_to_array = { influence_array = SWE.id }
-	add_to_array = { influence_array_val = 24 }
-	add_to_array = { influence_array = GER.id }
-	add_to_array = { influence_array_val = 22 }
-	add_to_array = { influence_array = ENG.id }
-	add_to_array = { influence_array_val = 12 }
-	add_to_array = { influence_array = CHI.id }
-	add_to_array = { influence_array_val = 2 }
-	add_to_array = { influence_array = SOV.id }
-	add_to_array = { influence_array_val = 26 }
-	add_to_array = { influence_array = USA.id }
-	add_to_array = { influence_array_val = 60 }
-	add_to_array = { influence_array = DEN.id }
-	add_to_array = { influence_array_val = 5 }
-	sort_influence = yes
-
-	set_variable = { fossil_fuel_industry_opinion = 60 }
-
-	set_variable = { var = debt value = 48.820 }
-	set_variable = { var = int_investments value = 48 } #58.4
-	set_variable = { var = treasury value = 40.74 }
-	set_variable = { inflation_rate_var = 0.02366 }
-	set_variable = { cb_policy_rate = 6 }
-	set_variable = { var = corporate_tax_rate value = 28 }
-	set_variable = { var = population_tax_rate value = 44 }
-	add_dynamic_modifier = { modifier = NRY_petroleum_fund_modifier }
-	set_variable = { NRY_fund_oil_export_modifier = 0.02 }
-
-	#2000 NATO Relations
-	add_opinion_modifier = { target = BEL modifier = NATO_member_modifier }
-	reverse_add_opinion_modifier = { target = BEL modifier = NATO_member_modifier }
-	add_opinion_modifier = { target = ITA modifier = NATO_member_modifier }
-	reverse_add_opinion_modifier = { target = ITA modifier = NATO_member_modifier }
-	add_opinion_modifier = { target = POR modifier = NATO_member_modifier }
-	reverse_add_opinion_modifier = { target = POR modifier = NATO_member_modifier }
-	add_opinion_modifier = { target = SPR modifier = NATO_member_modifier }
-	reverse_add_opinion_modifier = { target = SPR modifier = NATO_member_modifier }
-
-	add_opinion_modifier = { target = SWE modifier = large_commercial_relations }
-	reverse_add_opinion_modifier = { target = SWE modifier = large_commercial_relations }
-	add_opinion_modifier = { target = DEN modifier = large_commercial_relations }
-	reverse_add_opinion_modifier = { target = DEN modifier = large_commercial_relations }
-
-	add_opinion_modifier = { target = USA modifier = large_commercial_relations }
-	add_opinion_modifier = { target = GER modifier = large_commercial_relations }
-	add_opinion_modifier = { target = HOL modifier = large_commercial_relations }
-	add_opinion_modifier = { target = ENG modifier = large_commercial_relations }
-	add_opinion_modifier = { target = FRA modifier = large_commercial_relations }
-	add_opinion_modifier = { target = SOV modifier = large_commercial_relations }
-	add_opinion_modifier = { target = POL modifier = large_commercial_relations }
-
-	add_opinion_modifier = { target = FIN modifier = arctic_council }
-	reverse_add_opinion_modifier = { target = FIN modifier = arctic_council }
-
-	#Nordic good relations
-	add_opinion_modifier = { target = SWE modifier = nordic }
-	add_opinion_modifier = { target = ICE modifier = nordic }
-	add_opinion_modifier = { target = FIN modifier = nordic }
-	add_opinion_modifier = { target = DEN modifier = nordic }
-
-	####################################
-	### Politics Parties Setup Guide ###
-	####################################
-	# All political parties in MD belong to Outlook (Ideology in vanilla HOI4) and correspond to a subideology with the same name. They have a predetermined identifier, a ID from 0-23.
-
-	##### LIST of party types: (Subideology name and ID) ###
-	### Pro-Western (democratic) ###: Western_Autocracy(0) conservatism(1) liberalism(2) socialism(3)
-	### Emerging (communism) ###: communist_state(4) anarchist_communism(5) reactionary(6) Autocracy(7) moderate_shiite(8) hardline_shiite(9)
-	### Salafist (fascism) ###: Kingdom(10) Caliphate(11)
-	### Non-Aligned (neutrality) ###: Neutral_Muslim_Brotherhood(12) Neutral_Autocracy(13) Neutral_conservatism(14) oligarchism(15) Neutral_Libertarian(16) Neutral_green(17) neutral_Social(18) Neutral_Communism(19)
-	### Nationalist (nationalist) ###: Nat_Populism(20) Nat_Fascism(21) Nat_Autocracy(22) Monarchist(23)
-
-	# All their definitions are stored in arrays - (party_pop_array) stores current popularities, (party_pop_elect_array) starts from party_pop_array and stores later election results, (ruling_party) stores the ID of the governing party, (gov_coalition_array) stores the ID's of it's coalition partners. If no popularities are set at all, the game will give them failsafe values based on ruling outlook, geography and religion.
-	# Please note that the main ruling party should NOT be also added to gov_coalition_array. Upon startup, parties are recalculated to conform to outlook popularities. This means that if the sum of popularity of say the western parties don't match the popularity of the democratic entry in set_politics = {}, or add up to 100, they will appear a bit different in-game, but there is no harm in this in general.
-	# Before any array values can be set for both 2000 and 2017, one must first use the scripted function start_politics_input = yes
-	# after input is finished, set startup_politics = yes
-
-	set_popularities = {
-		democratic = 50.4
-		fascism = 0
-		communism = 1.5
-		neutrality = 32.8
-		nationalist = 15.3
-	}
-	set_politics = {
-		ruling_party = neutrality
-		last_election = "1997.9.15"
-		election_frequency = 48
-		elections_allowed = yes
-	}
-
-	start_politics_input = yes
-
-	set_variable = { election_threshold = 0.04 }
-
-	# Close to the 1997 Storting result; each ideology sums to its set_popularities share
-	set_variable = { party_pop_array^1 = 0.17 } #conservatism
-	set_variable = { party_pop_array^2 = 0.045 } #liberalism
-	set_variable = { party_pop_array^3 = 0.289 } #socialism
-	set_variable = { party_pop_array^5 = 0.015 } #anarchist_communism
-	set_variable = { party_pop_array^14 = 0.14 } #Neutral_conservatism
-	set_variable = { party_pop_array^15 = 0.07 } #oligarchism
-	set_variable = { party_pop_array^16 = 0.001 } #Neutral_Libertarian
-	set_variable = { party_pop_array^17 = 0.002 } #Neutral_green
-	set_variable = { party_pop_array^18 = 0.115 } #neutral_Social
-	set_variable = { party_pop_array^20 = 0.153 } #Nat_Populism
-
-	set_variable = { ruling_party = 14 } #Neutral_conservatism
-
-	add_to_array = { gov_coalition_array = 2 } #liberalism
-	add_to_array = { gov_coalition_array = 15 } #oligarchism
-
-	startup_politics = yes
-
-	create_country_leader = {
-		name = "Kjell Magne Bondevik"
-		picture = "Kjell_Magne_Bondevik.dds"
-		expire = "2012.1.1"
-		ideology = Neutral_conservatism
-		traits = {
-			cleric
-			neutrality_Neutral_conservatism
-			likeable
-			cautious
-		}
-	}
-
-	set_technology = {
-		railway_system_01 = 1
-		railway_system_02 = 1
-		railway_system_03 = 1
-
-
-		combined_arms = 1
-
-		#for template
-		combat_eng_equipment = 1
-
-
-		infantry_weapons_1 = 1
-		infantry_weapons_2 = 1
-		infantry_weapons_3 = 1
-		support_weapons = 1
-		support_weapons2 = 1
-		tandem_charge_warheads = 1
-		squad_automatic_weapon = 1
-		special_forces_tech_1 = 1
-		special_forces_tech_2 = 1
-		special_forces_tech_3 = 1
-		special_forces_tech_4 = 1
-		night_vision_1 = 1
-		night_vision_2 = 1
-		cnc_equipment_1 = 1
-		cnc_equipment_2 = 1
-		cnc_equipment_3 = 1
-
-		land_drone_equipment_type = 1
-
-		body_armor_1 = 1
-
-		camouflage_1 = 1
-		camouflage_2 = 1
-
-		Rec_tank_0 = 1
-
-		util_vehicle_1 = 1
-
-		Anti_tank_1 = 1
-		Heavy_Anti_tank_1 = 1
-		AT_upgrade_1 = 1
-		Anti_tank_2 = 1
-		Heavy_Anti_tank_2 = 1 #NM142 Rakettpanserjager
-
-		basic_computing = 1
-		integrated_circuit = 1
-		computing_1 = 1
-		decryption_1 = 1
-		encryption_1 = 1
-		microprocessors = 1
-		computing_2 = 1
-		decryption_2 = 1
-		encryption_2 = 1
-		computing_3 = 1
-		decryption_3 = 1
-		encryption_3 = 1
-		genetics_1 = 1
-
-		radar = 1
-		internet_1 = 1
-		internet_2 = 1
-		gprs = 1
-		fuel_silos = 1
-
-		nanofibers_1 = 1
-		nanofibers_2 = 1
-		nanofibers_3 = 1
-		printing_1 = 1
-		printing_2 = 1
-		printing_3 = 1
-		genetics_1 = 1
-		genetics_2 = 1
-		fuel_refining = 1
-		fuel_refining2 = 1
-		energy_efficiency = 1
-		energy_efficiency2 = 1
-		fuel_efficiency_01 = 1
-		renewable_01 = 1
-		renewable_02 = 1
-		electrification_1 = 1
-		construction1 = 1
-		stronghold_building_1 = 1
-		land_fort_building_1 = 1
-		construction2 = 1
-	}
-	complete_special_project = sp:sp_missile_project
-	set_technology = {
-		air_defense = 1
-		SAM = 1
-		SAM0 = 1
-	}
-	set_technology = {
-		corvette_hull_1 = 1
-		corvette_hull_2 = 1
-		corvette_hull_3 = 1
-
-		frigate_hull_1 = 1
-		frigate_hull_2 = 1
-		frigate_hull_3 = 1
-
-		destroyer_hull_1 = 1
-		destroyer_hull_2 = 1
-
-		cruiser_hull_1 = 1
-
-		attack_submarine_hull_1 = 1
-		attack_submarine_hull_2 = 1
-		attack_submarine_hull_3 = 1
-
-		missile_submarine_hull_1 = 1
-
-		aircraft_carrier_engineering = 1
-		aircraft_heli_engineering_1 = 1
-
-		tech_submarine_engineering_1 = 1
-
-		tech_naval_systems_engineering = 1
-		tech_power_systems_1 = 1
-		tech_power_systems_2 = 1
-		tech_diesel_power_systems_1 = 1
-
-		tech_combat_support_systems = 1
-		tech_fire_control_1 = 1
-		tech_fire_control_2 = 1
-		tech_combat_radar_1 = 1
-		tech_combat_radar_2 = 1
-		tech_combat_radar_3 = 1
-		tech_combat_sonar_1 = 1
-		tech_combat_sonar_2 = 1
-		tech_combat_sonar_3 = 1
-
-		tech_early_naval_weapon_systems = 1
-		tech_naval_weapon_systems = 1
-		tech_light_guns_1 = 1
-		tech_light_guns_2 = 1
-
-		tech_point_defense_chain_gun = 1
-		tech_point_defense_system_1 = 1
-		tech_point_defense_system_2 = 1
-		tech_point_defense_system_3 = 1
-
-		tech_turret_missiles_surface_1 = 1
-		tech_turret_missiles_surface_2 = 1
-
-		tech_turret_missiles_aa_1 = 1
-		tech_turret_missiles_aa_2 = 1
-
-		tech_vls_surface_1 = 1
-		tech_vls_surface_2 = 1
-
-		tech_vls_aa_1 = 1
-		tech_vls_aa_2 = 1
-
-		tech_torpedoes_1 = 1
-		tech_torpedoes_2 = 1
-
-		tech_landing_craft_1 = 1
-	}
-
+	# Naval Equipment
+	set_naval_oob = "NRY_2000_naval_mtg"
 	#Hauk Class
 	create_equipment_variant = {
 		name = "Hauk Class"
@@ -601,33 +570,40 @@ capital = 32
 		role_icon_index = 39
 	}
 
-	complete_special_project = sp:sp_naval_vessel_project
+	# Country Flags
+	set_country_flag = antarctica_ccas_member
+	set_country_flag = antarctica_ccamlr_member
+	set_country_flag = dynamic_flag
+	set_country_flag = dynamic_rebel_flag
 
-	recruit_character = NRY_harald_sunde
-	recruit_character = NRY_haakon_bruunhanssen2000
-	recruit_character = NRY_per_egil_rygg
-	recruit_character = NRY_robert_mood
-	recruit_character = NRY_tor_rune_jakobsen2000
-	recruit_character = NRY_ivar_halset
-	recruit_character = NRY_morten_haga_lunde
-
-	set_variable = { overall_productivity = 1129 }
-
-	if = {
-		limit = {
-			has_dlc = "La Resistance"
-		}
-		create_intelligence_agency = {
-			name = "Norwegian Intelligence Service (E-tjenesten)"
-			icon = GFX_intelligence_agency_logo_nor
-		}
-		set_country_flag = MD_skip_treasury_cost
-		upgrade_intelligence_agency = upgrade_form_department
-		upgrade_intelligence_agency = upgrade_establish_cyber_operations_division
-		clr_country_flag = MD_skip_treasury_cost
-	}
-
-
+	# Opinion Modifiers
+	#2000 NATO Relations
+	add_opinion_modifier = { target = BEL modifier = NATO_member_modifier }
+	reverse_add_opinion_modifier = { target = BEL modifier = NATO_member_modifier }
+	add_opinion_modifier = { target = ITA modifier = NATO_member_modifier }
+	reverse_add_opinion_modifier = { target = ITA modifier = NATO_member_modifier }
+	add_opinion_modifier = { target = POR modifier = NATO_member_modifier }
+	reverse_add_opinion_modifier = { target = POR modifier = NATO_member_modifier }
+	add_opinion_modifier = { target = SPR modifier = NATO_member_modifier }
+	reverse_add_opinion_modifier = { target = SPR modifier = NATO_member_modifier }
+	add_opinion_modifier = { target = SWE modifier = large_commercial_relations }
+	reverse_add_opinion_modifier = { target = SWE modifier = large_commercial_relations }
+	add_opinion_modifier = { target = DEN modifier = large_commercial_relations }
+	reverse_add_opinion_modifier = { target = DEN modifier = large_commercial_relations }
+	add_opinion_modifier = { target = USA modifier = large_commercial_relations }
+	add_opinion_modifier = { target = GER modifier = large_commercial_relations }
+	add_opinion_modifier = { target = HOL modifier = large_commercial_relations }
+	add_opinion_modifier = { target = ENG modifier = large_commercial_relations }
+	add_opinion_modifier = { target = FRA modifier = large_commercial_relations }
+	add_opinion_modifier = { target = SOV modifier = large_commercial_relations }
+	add_opinion_modifier = { target = POL modifier = large_commercial_relations }
+	add_opinion_modifier = { target = FIN modifier = arctic_council }
+	reverse_add_opinion_modifier = { target = FIN modifier = arctic_council }
+	#Nordic good relations
+	add_opinion_modifier = { target = SWE modifier = nordic }
+	add_opinion_modifier = { target = ICE modifier = nordic }
+	add_opinion_modifier = { target = FIN modifier = nordic }
+	add_opinion_modifier = { target = DEN modifier = nordic }
 	# Relation Starting Configuration (moved from on_startup)
 	add_opinion_modifier = { target = HAM modifier = HAM_Not_A_Recognized_country }
 	add_opinion_modifier = { target = SAU modifier = Arabian_Peninsula_West_Economical_Relations }
@@ -639,6 +615,21 @@ capital = 32
 	add_opinion_modifier = { target = OMA modifier = Arabian_Peninsula_West_Economical_Relations }
 	reverse_add_opinion_modifier = { target = OMA modifier = Arabian_Peninsula_West_Economical_Relations }
 	add_opinion_modifier = { target = CUB modifier = sanctions }
+	add_opinion_modifier = { target = TTP modifier = AlQaida_Are_Terrorists }
+	add_opinion_modifier = { target = TTP modifier = AlQaida_Are_Terrorists_Trade }
+	add_opinion_modifier = { target = TAL modifier = Taliban_Are_Terrorists }
+	add_opinion_modifier = { target = TAL modifier = Taliban_Are_Terrorists_Trade }
+	reverse_add_opinion_modifier = { target = SOV modifier = RUS_OIL }
+
+	# Other
+	set_cosmetic_tag = NRY
+	recruit_character = NRY_harald_sunde
+	recruit_character = NRY_haakon_bruunhanssen2000
+	recruit_character = NRY_per_egil_rygg
+	recruit_character = NRY_robert_mood
+	recruit_character = NRY_tor_rune_jakobsen2000
+	recruit_character = NRY_ivar_halset
+	recruit_character = NRY_morten_haga_lunde
 	add_relation_modifier = { target = USA modifier = USA_World_Economical_Relations }
 	add_relation_modifier = { target = SOV modifier = SOV_World_Economical_Relations }
 	add_relation_modifier = { target = CHI modifier = CHI_World_Economical_Relations }
@@ -649,9 +640,4 @@ capital = 32
 	add_relation_modifier = { target = ITA modifier = ITA_World_Economical_Relations }
 	add_relation_modifier = { target = UKR modifier = UKR_world_economical_relations }
 	add_relation_modifier = { target = ISR modifier = ISR_World_Economical_Relations }
-	add_opinion_modifier = { target = TTP modifier = AlQaida_Are_Terrorists }
-	add_opinion_modifier = { target = TTP modifier = AlQaida_Are_Terrorists_Trade }
-	add_opinion_modifier = { target = TAL modifier = Taliban_Are_Terrorists }
-	add_opinion_modifier = { target = TAL modifier = Taliban_Are_Terrorists_Trade }
-	reverse_add_opinion_modifier = { target = SOV modifier = RUS_OIL }
 }
