@@ -11,6 +11,7 @@ import pytest
 import yaml
 from shared.paths import REPO_ROOT
 from shared.suite import (
+    TEST_SUITE_WORKFLOW,
     initialize_git_repository,
     run_bash_step,
     run_git,
@@ -181,9 +182,7 @@ def _extract_workspace(archive_dir, destination):
 
 @requires_gnu_tar
 def test_workspace_archive_ships_the_declared_paths_without_git(tmp_path):
-    workflow = yaml.safe_load(
-        (REPO_ROOT / ".github/workflows/test-suite.yml").read_text(encoding="utf-8")
-    )
+    workflow = yaml.safe_load(TEST_SUITE_WORKFLOW.read_text(encoding="utf-8"))
     workspace_paths = workflow["env"]["WORKSPACE_PATHS"]
     shipped = [".workspace-manifest", ".gfx-paths", ".validation_cache/v10/cache.db"]
     for entry in workspace_paths.split():
@@ -232,9 +231,7 @@ def test_workspace_extraction_rejects_links(tmp_path, link):
 
 
 def test_every_workspace_consumer_extracts_the_single_file_archive():
-    workflow = yaml.safe_load(
-        (REPO_ROOT / ".github/workflows/test-suite.yml").read_text(encoding="utf-8")
-    )
+    workflow = yaml.safe_load(TEST_SUITE_WORKFLOW.read_text(encoding="utf-8"))
     upload = workflow_step("prepare-workspace", "Upload prepared workspace")
     assert upload["with"]["path"] == "${{ runner.temp }}/prepared-workspace.tar.zst"
     assert upload["with"]["compression-level"] == 0

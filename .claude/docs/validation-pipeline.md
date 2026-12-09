@@ -46,7 +46,7 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
 ## Where a check runs
 
 - Most content validators are CI-only. The `mod-tests` batch jobs in
-  `.github/workflows/test-suite.yml` are the gate. `tools/validation/validator_batches.py`
+  `.github/workflows/test-suite-jobs.yml` are the gate. `tools/validation/validator_batches.py`
   is the single list of what runs, which change groups select each validator, and which
   run without `--strict`. Its `args` are also the flags of the main baseline run, so a
   PR and main enable the same checks.
@@ -96,10 +96,10 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
   duplicate, script-keyword or all-digit tags; the country definition its
   `common/country_tags/` entry names, including a `graphical_culture` present and
   listed in `common/graphicalculturetype.txt`; a history file; flag art at all three
-  sizes; an English name key; a `common/names/` block; and Power Status region
-  membership for every tag, landless release tags included, since a released tag
-  joins only the region its `original_tag` is listed in. Country files, history files,
-  names, names blocks and regions are ERROR. A missing culture, unregistered culture or missing flag art is
+  sizes; an English name key; a `common/names/` block; a `set_leader_<TAG>` effect;
+  and Power Status region membership for every tag, landless release tags included,
+  since a released tag joins only the region its `original_tag` is listed in. Country
+  files, history files, names, names blocks, leader effects and regions are ERROR. A missing culture, unregistered culture or missing flag art is
   WARNING: a tag MD never restyles keeps its vanilla flag, and no local HOI4 install was
   available to verify base-game-only culture fallback, so no guessed vanilla allowlist
   is used. Resolve that source/policy question before promoting either to ERROR.
@@ -113,6 +113,10 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
   warns on a bare `TAG.txt` when the same folder has a `TAG_<topic>.txt` sibling.
   A standalone `TAG.txt`, the numbered naming rules, and files in other folders
   are unaffected.
+- The hosted MIO reference check reads changed callers in `common/`, `events/`, and
+  `history/`. Changes to scripted triggers or country tags recheck unchanged callers.
+  The full MIO validator already checks all callers when organization definitions or
+  equipment change, so the batch does not also run the reference check.
 - Interface changes select the focus-tree validator so removing or renaming a sprite
   can report a missing focus icon even when the focus is unchanged.
 - Everything that fans out shares `cpu_budget()` in `tools/shared_utils.py`: 75% of the
@@ -120,8 +124,12 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
 
 ## CI artifacts and reports
 
-- `test-suite.yml` has read-only repository permissions, including its `report`
-  job. A `pull_request` run, re-runs included, validates its event's head and base. A
+- `test-suite.yml` and `docs-quality.yml` run the same jobs for fork and local PRs.
+  Fork PRs can restore MD caches, but get a read-only cache token: a miss runs cold.
+  Same-repository PRs can save under their merge ref. Only workflows running in a
+  fork can save in that fork. Artifacts and PR validation do not depend on a cache hit.
+- The test suite has read-only repository permissions, including its `report` job.
+  A `pull_request` run, re-runs included, validates its event's head and base. A
   dispatch looks the PR up, which is the explicit refresh to its live head. The report
   publisher leaves the PR comment alone when the head has since moved. A head
   predating the tooling contract stops with one error asking to merge main. The

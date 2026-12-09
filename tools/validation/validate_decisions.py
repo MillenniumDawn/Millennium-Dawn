@@ -90,6 +90,8 @@ from validator_common import (
     Colors,
     FileOpener,
     Severity,
+    called_triggers,
+    matching_triggers,
     run_validator_main,
     should_skip_file,
     weight_stays_zero,
@@ -858,31 +860,9 @@ def _extract_from_blocks(block: str) -> List[str]:
     return bodies
 
 
-_TRIGGER_CALL_RE = re.compile(r"\b([A-Za-z_]\w*)\s*=\s*(?:yes|no)\b")
 _TEMP_WRITE_RE = re.compile(
     r"\b(?:\w+_temp_(?:variable(?:_to_random)?|playthrough_variable|array)|get_\w+_temp)\s*="
 )
-
-
-def _called_triggers(block: str, names: AbstractSet[str]) -> List[str]:
-    """Scripted triggers from *names* that *block* calls as `name = yes` or `= no`."""
-    return [m[1] for m in _TRIGGER_CALL_RE.finditer(block) if m[1] in names]
-
-
-def _matching_triggers(triggers: Mapping[str, str], pattern: re.Pattern) -> Set[str]:
-    """Triggers that match the pattern directly or call a matching trigger."""
-    matches = {name for name, body in triggers.items() if pattern.search(body)}
-    callees = {
-        name: _called_triggers(body, triggers.keys()) for name, body in triggers.items()
-    }
-    grew = True
-    while grew:
-        grew = False
-        for name, called in callees.items():
-            if name not in matches and matches.intersection(called):
-                matches.add(name)
-                grew = True
-    return matches
 
 
 # Flags and ideas are the target state a decision's own effect changes.
@@ -2716,7 +2696,7 @@ class Validator(BaseValidator):
         """
         self._log_section("Checking target_root_trigger blocks that read FROM...")
         triggers = self._get_scripted_triggers()
-        reading = _matching_triggers(triggers, _FROM_WORD_RE)
+        reading = matching_triggers(triggers, _FROM_WORD_RE)
         results = []
 
         for d in parse_all_decision_factories(self.mod_path):
@@ -2725,7 +2705,7 @@ class Validator(BaseValidator):
                 continue
             if _FROM_WORD_RE.search(root):
                 reads = "reads FROM"
-            elif called := _called_triggers(root, reading):
+            elif called := called_triggers(root, reading):
                 reads = f"calls {called[0]}, which reads FROM"
             else:
                 continue
@@ -3020,11 +3000,11 @@ class Validator(BaseValidator):
         """Keep rule reads out of allowed unless the gate is player-only."""
         self._log_section("Checking allowed blocks for game rules...")
         rule = re.compile(r"\bhas_game_rule\s*=\s*\{")
-        readers = _matching_triggers(self._get_scripted_triggers(), rule)
+        readers = matching_triggers(self._get_scripted_triggers(), rule)
         results = []
         for path in self._collect_files(["common/decisions/**/*.txt"]):
             text = read_script(path)
-            if not rule.search(text) and not _called_triggers(text, readers):
+            if not rule.search(text) and not called_triggers(text, readers):
                 continue
             depth = 0 if _is_category_file(path) else 1
             for start, end, name in _owner_spans(text, depth):
@@ -3033,7 +3013,7 @@ class Validator(BaseValidator):
                     allowed = guard.string[: guard.start()]
                 if rule.search(allowed):
                     reason = "reads has_game_rule"
-                elif called := _called_triggers(allowed, readers):
+                elif called := called_triggers(allowed, readers):
                     reason = f"calls {called[0]}, which reads has_game_rule"
                 else:
                     continue
@@ -3397,13 +3377,13 @@ class Validator(BaseValidator):
         results = []
         fixes_needed = []
         repeated = []
-        temp_writers = _matching_triggers(self._get_scripted_triggers(), _TEMP_WRITE_RE)
+        temp_writers = matching_triggers(self._get_scripted_triggers(), _TEMP_WRITE_RE)
 
         for d in factories:
             if d.mission_subtype or not d.visible or not d.available:
                 continue
             gates = blank_quoted_strings(d.visible + "\n" + d.available)
-            if _TEMP_WRITE_RE.search(gates) or _called_triggers(gates, temp_writers):
+            if _TEMP_WRITE_RE.search(gates) or called_triggers(gates, temp_writers):
                 continue
 
             visible = tuple(_DECISION_GATE_TOKEN.findall(flat_block_text(d.visible)))
