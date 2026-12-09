@@ -3,9 +3,12 @@
 import json
 import subprocess
 import sys
+from argparse import Namespace
+from datetime import date
 from pathlib import Path
 
 import pytest
+from focus_pacing import joint_credits, report
 from shared.suite import write_text
 
 SCRIPT = Path(__file__).resolve().parents[2] / "analysis" / "focus_pacing.py"
@@ -21,7 +24,9 @@ def _log(path: Path, rows: list[tuple[str, str, str]]) -> None:
     )
 
 
-def _save(path: Path, month: str, completed: list[str], current: str | None) -> None:
+def _save(
+    path: Path, month: str, completed: list[str], current: str | None, *, owner="XYZ"
+) -> None:
     """A country focus block in the shape a 1.20 text save writes."""
     lines = "".join(f'\t\t\tcompleted="{focus}"\n' for focus in completed)
     if current:
@@ -30,7 +35,8 @@ def _save(path: Path, month: str, completed: list[str], current: str | None) -> 
         path,
         f'HOI4txt\ndate="2000.{month}.01"\ncountries={{\n\tXYZ={{\n'
         '\t\tunique="split label\n} still inside quoted value"\n'
-        f'\t\tfocus_tree="xyz_tree"\n\t\tfocus={{\n{lines}\t\t}}\n\t}}\n}}\n',
+        f'\t\tfocus_tree="xyz_tree"\n\t\tfocus={{\n{lines}\t\t}}\n\t}}\n}}\n'
+        f'states={{\n\t1={{\n\t\towner="{owner}"\n\t}}\n}}\n',
     )
 
 
@@ -254,3 +260,107 @@ def test_gap_verdicts(
     assert result == code
     gaps = payload["countries"]["XYZ"]["gaps"]
     assert [gap["tree_exhausted"] for gap in gaps] == exhausted
+
+
+@pytest.fixture
+def pacing_run(tmp_path):
+    write_text(
+        tmp_path / "common/national_focus/test.txt",
+        f"focus_tree = {{ id = xyz_tree {_DONE} shared_focus = joint_test }}\n"
+        "joint_focus = { id = joint_test }\n",
+    )
+    return Namespace(
+        mod_root=tmp_path, log=tmp_path / "game.log", save=[], gap_days=60, max_gaps=0
+    )
+
+
+@pytest.mark.parametrize(
+    "day, current, owner, expected",
+    [
+        ("04.02", None, "XYZ", True),
+        ("04.02", "next", "XYZ", False),
+        ("04.02", None, "ABC", None),
+        ("03.31", None, "XYZ", None),
+    ],
+    ids=[
+        "idle after benchmark",
+        "active after benchmark",
+        "landless at end",
+        "save too early",
+    ],
+)
+def test_final_save_does_not_move_the_gap(pacing_run, day, current, owner, expected):
+    benchmark = "Monthly Benchmark: Civilian: 9"
+    _log(pacing_run.log, [("01.01", "XYZ", benchmark), ("04.01", "XYZ", benchmark)])
+    save = pacing_run.mod_root / "final.hoi4"
+    _save(save, day, ["XYZ_a", "joint_test"], current, owner=owner)
+    pacing_run.save = [save]
+    result = report(pacing_run)
+    xyz = result["countries"]["XYZ"]
+    assert result["final_save_date"] == "2000-" + day.replace(".", "-")
+    assert xyz["idle_at_end"] is expected
+    assert xyz["gaps"][0]["end"] == "2000-04-01"
+    assert xyz["gaps"][0]["tree_exhausted"] == (day == "03.31")
+    if expected is not None:
+        assert xyz["save_observations"][-1]["date"] == result["final_save_date"]
+
+
+def test_only_joint_originator_resets_its_clock(pacing_run):
+    benchmark = "Monthly Benchmark: Civilian: 9"
+    _log(
+        pacing_run.log,
+        [
+            (day, tag, msg)
+            for day, msg in [
+                ("01.01", benchmark),
+                ("02.15", "Focus joint_test"),
+                ("04.01", benchmark),
+            ]
+            for tag in ("ABC", "XYZ")
+        ],
+    )
+    # Native saves repeat the same originator/ID pair in each recipient's history.
+    country = '\t\tfocus_tree="xyz_tree"\n\t\tfocus={\n\t\t\tcompleted={ XYZ joint_test}\n\t\t}\n'
+    save = pacing_run.mod_root / "final.hoi4"
+    write_text(
+        save,
+        'HOI4txt\ndate="2000.4.1.1"\ncountries={\n'
+        f"\tXYZ={{\n{country}\t}}\n\tABC={{\n{country}\t}}\n}}\n",
+    )
+    pacing_run.save = [save]
+    result = report(pacing_run)
+    event = {"date": "2000-02-15", "focus": "joint_test"}
+    xyz, abc = (result["countries"][tag] for tag in ("XYZ", "ABC"))
+    assert xyz["completions"] == [event] and not xyz["gaps"]
+    assert abc["completions"] == [] and abc["gaps"][0]["days"] == 91
+    assert abc["joint_participation"] == [{**event, "originator": "XYZ"}]
+    assert abc["save_observations"][0]["completed"] == ["joint_test"]
+    assert result["gap_count"] == 1 and result["verdict"] == "fail"
+
+    pacing_run.save = []
+    unresolved = report(pacing_run)
+    assert unresolved["verdict"] == "incomplete"
+    assert [row["name"] for row in unresolved["unattributed"]] == ["ABC", "XYZ"]
+    assert all(not c["completions"] for c in unresolved["countries"].values())
+
+
+@pytest.mark.parametrize(
+    "before, expected_day",
+    [(None, None), (12, 20)],
+    ids=["two possible log dates", "save after selection but before completion"],
+)
+def test_joint_date_needs_unique_evidence(before, expected_day):
+    key = "joint_test"
+    rows = [(date(2000, 1, day), "XYZ", key) for day in (10, 20)]
+    history = []
+    if before:
+        history.append(
+            (date(2000, 1, before), {"completed": [], "joint_originators": {}})
+        )
+    history.append(
+        (date(2000, 1, 24), {"completed": [key], "joint_originators": {key: "XYZ"}})
+    )
+    credits = joint_credits(rows, {key}, {"XYZ": history})
+    assert credits == (
+        {(date(2000, 1, expected_day), "XYZ", key): "XYZ"} if expected_day else {}
+    )
