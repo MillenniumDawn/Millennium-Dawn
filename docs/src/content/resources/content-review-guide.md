@@ -151,7 +151,7 @@ A tree can be perfectly balanced and still feel formulaic. These questions catch
   A custom tooltip should say what happens: a chance, a cost per partner, a hidden value. Background, motives, and "this may cause problems" warnings belong in the description.
 
 - **Are there blank gaps in the reward tooltip?**
-  An idea already ends its tooltip with a blank line. A `newline = yes` right after it leaves a large gap.
+  `swap_ideas` already ends its tooltip with a blank line, so a `newline = yes` right after it leaves a large gap. `add_ideas` and `add_timed_idea` do not end with one and need the `newline = yes`.
 
 - **Do any prerequisite lines cross another focus or a mutually exclusive marker?**
   Place a child of a fork's parent beside the fork, not under the gap between its sides.
