@@ -176,6 +176,37 @@ def test_prose_conventions(value, expected):
     ]
 
 
+# case: (value, expected categories) for a key shown as a GUI tooltip
+_GUI_TOOLTIP_DOLLAR_CASES = {
+    "single dollar": ("We have $[?treasury|1] billion.", []),
+    "doubled dollar": (
+        "We have $$[?treasury|1] billion.",
+        ["loc-gui-tooltip-dollar"],
+    ),
+    "key reference": ("Costs $COST$.", []),
+}
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    _GUI_TOOLTIP_DOLLAR_CASES.values(),
+    ids=_GUI_TOOLTIP_DOLLAR_CASES,
+)
+def test_gui_tooltip_dollars(value, expected):
+    text = f'l_english:\n tip_tt:0 "{value}"\n'
+    issues = VL._scan_prose_text(text, "sample.yml", gui_tooltip_keys={"tip_tt"})
+    assert [issue.category for issue in issues] == expected
+
+
+def test_gui_tooltip_keys_reads_tooltips_only():
+    gui = (
+        'buttonType = {\n\tname = "b"\n\ttext = "LABEL"\n'
+        '\tpdx_tooltip = "TIP_TT"\n\tpdx_tooltip_delayed = TIP_DELAYED\n'
+        '\t# pdx_tooltip = "COMMENTED"\n\tpdx_tooltip = "[scripted_loc]"\n}\n'
+    )
+    assert VL.gui_tooltip_keys([gui]) == {"TIP_TT", "TIP_DELAYED"}
+
+
 # case: (key, file)
 _EN_DASH_EXEMPTION_CASES = {
     "exempt key": ("name_key", "sample.yml"),
