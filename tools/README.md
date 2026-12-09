@@ -44,10 +44,15 @@ ruff check tools
 black --check tools
 pylint tools -j 0 --reports=no --score=no
 mypy
+npx jscpd@5 tools --config .jscpd.json   # CI: bun run jscpd
 ```
 
 `-n auto` and `-j 0` use every core. `coverage report` owns the coverage
-threshold, so the pytest run only collects.
+threshold, so the pytest run only collects. CI measures coverage on Linux only,
+with the `analysis` group installed. Tests that `importorskip` numpy or scipy
+(the mesh and model tools in `tools/assets/`) skip without it, so a local run
+hides their coverage. Install `--group analysis` before running the commands
+above on a change to those modules.
 
 Black is the canonical formatter. Mypy checks the typed report and validator-core
 surfaces declared in `pyproject.toml`; the remaining scripts are migrated in
@@ -541,6 +546,32 @@ events' top-level `original_tag` triggers name most often, and `--namespace NS`
 no tag trigger. Only focus logs carry the tag; the rest name countries, so lines are matched by id,
 not by who fired them. Events and options with no `log` line never reach the log
 and read as never fired.
+
+To check focus pacing, use a benchmark log and text saves from the same run. Pass
+`--save` once per snapshot, oldest first. Use `--mod-root` if the run used a different
+checkout so the report reads the right tree and joint focus definitions.
+
+```bash
+python3 tools/analysis/focus_pacing.py --log game.log --save midgame.hoi4 --save final.hoi4 --gap-days 90 --max-gaps 0
+```
+
+- `gaps` measures days between a tag's own logged completions, bounded by its first and
+  last monthly benchmark. Only gaps **longer** than `--gap-days` count. The last gap is
+  exempt if an in-window save at or after the last completion shows no focus left after
+  prerequisites and mutual exclusions. The report does not evaluate `available` or `allow_branch`.
+- Joint rewards log for every recipient. In a text save, `completed={ TAG focus_id }`
+  names the originator. When a newly recorded pair matches one log date for that recipient,
+  only the originator gets a `completions` entry. Other recipients appear under
+  `joint_participation`; the focus is complete in their trees but does not reset their clocks.
+  Without a matching save, or with two possible log dates, the row stays `unattributed`.
+- `idle_at_end` reads the last supplied save (`final_save_date`), not the last log line.
+  A later save can show a state-owning country is idle without extending or excusing its
+  benchmark gap. `false` means an active or paused focus; `null` means no usable end
+  observation. Two idle snapshots do not prove the country was idle between them.
+
+The report writes JSON to stdout. Exit `0` means pass, `1` means the number of gaps
+exceeds `--max-gaps` even after allowing for unattributed rows, and `2` means incomplete
+evidence or invalid input. Older display-name logs are not mapped to tags.
 
 `focus_reward_audit.py --tag TAG` reports what a tag's focus rewards grant. Per
 focus it totals buildings by type (direct adds plus the standard effects of

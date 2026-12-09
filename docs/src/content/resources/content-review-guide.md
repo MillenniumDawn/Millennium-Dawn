@@ -52,6 +52,9 @@ These are baseline expectations for all developers on the team:
 - **Do all buildings/factories have a monetary cost?**
   All buildings should have their monetary cost as specified in the [Code Resource](/dev-resources/code-resource/). This ensures a balanced game.
 
+- **Does each reward show its price as one line?**
+  Several buildings in one reward should read as one treasury charge, not one line per building. Set `skip_payment = 1` before the building effects and charge the summed price once. Price every build from the building cost table, and charge for equipment, manpower, and building slot grants too.
+
 - **Do all trade opinion effects have a supplementary effect?**
   Trade opinion on its own is a shallow effect. Always pair it with something meaningful.
 
@@ -80,6 +83,12 @@ These are baseline expectations for all developers on the team:
 
 - **Are the tree paths well-balanced against one another?**
   All paths should have a reason to be taken. No path should be objectively stronger than another.
+
+- **Does every event option carry a trade-off?**
+  If a player would pick the same option every time, the event is not a choice. The usual offender is a permanent bonus paid for with a one-time cost, set against an option that only gives a little political power or stability. A do-nothing option is filler.
+
+- **Do the party names follow one format?**
+  Every party slot the country uses should follow the same name and description format. Do not mix native names, English translations, abbreviations, and generic labels.
 
 - **Are the paths plausible or relevant to the nation?**
   Ensure fictional or implausible content is locked behind a game rule (e.g., Scythia with Ossetia).
@@ -138,13 +147,25 @@ A tree can be perfectly balanced and still feel formulaic. These questions catch
 - **Are there any tooltips or code language strips that need to be added?**
   Everything player-facing must be localised.
 
+- **Does each custom tooltip state a mechanic?**
+  A custom tooltip should say what happens: a chance, a cost per partner, a hidden value. Background, motives, and "this may cause problems" warnings belong in the description.
+
+- **Are there blank gaps in the reward tooltip?**
+  `swap_ideas` already ends its tooltip with a blank line, so a `newline = yes` right after it leaves a large gap. `add_ideas` and `add_timed_idea` do not end with one and need the `newline = yes`.
+
+- **Do any prerequisite lines cross another focus or a mutually exclusive marker?**
+  Place a child of a fork's parent beside the fork, not under the gap between its sides.
+
+- **Does a decision unlock open something usable?**
+  A focus that unlocks decisions should name them in its tooltip, and at least one should be available soon after. Explain what the decisions do in the category description.
+
 - **Has the localisation been spell-checked and grammar-checked?**
   All English grammar rules apply. Titles should be capitalised properly with consistent spelling and punctuation. Trees with significant grammar or spelling issues will not be accepted for merge until corrected.
 
 - **Is there any localisation showing up as non-localised?**
   Ensure there are no unlocalised strings. Focus descriptions must not be blank or re-use the focus name. All starting national spirits must have descriptions.
 
- **Do national spirits with cancel clauses have explanations?**
+  **Do national spirits with cancel clauses have explanations?**
   Ensure all national spirits that can be cancelled by specific in-game conditions have an explanation. Reference any starting Iranian or Libyan spirit, or paste this at the end of your description for a national spirit: \n§W--------------§!\nThis national spirit will be §RRemoved§! if (Insert your condition here). Furthermore, use reference localization keys to keep it future proof. For instance if you want Civilian Factories mentioned in your condition, use $industrial_complex$ in your description.
 
 - **Is the use of custom focus icons moderated?**

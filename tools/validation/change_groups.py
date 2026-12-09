@@ -104,7 +104,7 @@ GROUP_PATTERNS = {
         "gfx/interface/equipmentdesigner/graphic_db/*.txt",
     ],
     "mod": ["*.mod"],
-    "docs": ["docs/**", "tools/docs_checks/**", ".github/workflows/docs-quality.yml"],
+    "docs": ["docs/**", "tools/docs_checks/**", ".github/workflows/docs-quality*.yml"],
     "map-adjacency": ["map/adjacency_rules.txt"],
     "map-definition": ["map/definition.csv"],
     "content": [
@@ -140,6 +140,7 @@ _FULL_SUITE_PREFIXES = (
     "resources/documentation/",
     ".github/actions/",
     ".github/workflows/test-suite.yml",
+    ".github/workflows/test-suite-jobs.yml",
     ".github/workflows/validation-report.yml",
     ".github/workflows/nightly-pr-validation.yml",
     ".github/workflows/pr-cache-cleanup.yml",
