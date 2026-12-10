@@ -829,17 +829,22 @@ def _scan_dynamic_modifier_grants(text: str) -> List[str]:
 
 
 def _meta_grant_patterns(granted: Set[str]) -> List["re.Pattern[str]"]:
-    """Patterns for meta_effect grants, such as `[F]_dynamic_modifier`."""
-    return [
-        re.compile(
-            "".join(
-                "[A-Za-z0-9_]+" if _META_PARAM_RE.fullmatch(part) else re.escape(part)
-                for part in _META_PARAM_RE.split(name)
-            )
+    """Patterns for meta_effect grants, such as `[F]_dynamic_modifier`.
+
+    A bare `[X]` grant has no literal text and would match every name, so skip it.
+    """
+    patterns = []
+    for name in sorted(granted):
+        parts = _META_PARAM_RE.split(name)
+        literal = "".join(p for p in parts if not _META_PARAM_RE.fullmatch(p))
+        if "[" not in name or not literal:
+            continue
+        regex = "".join(
+            "[A-Za-z0-9_]+" if _META_PARAM_RE.fullmatch(p) else re.escape(p)
+            for p in parts
         )
-        for name in sorted(granted)
-        if "[" in name
-    ]
+        patterns.append(re.compile(regex))
+    return patterns
 
 
 def _direct_depth(rel: str) -> int:

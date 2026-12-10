@@ -1009,7 +1009,7 @@ def _scan_script_var_reads_text(text: str, basename: str) -> List[Tuple[str, str
         if "has_variable" not in line:
             continue
         for raw in _HAS_VARIABLE_RE.findall(line):
-            if "@" in raw or raw.startswith("token:"):
+            if "@" in raw or "[" in raw or raw.startswith("token:"):
                 continue
             name = _loc_var_name(raw)
             if name:

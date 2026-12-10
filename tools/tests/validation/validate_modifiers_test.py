@@ -515,6 +515,24 @@ def test_unused_dynamic_modifiers_accepts_meta_effect_grants(tmp_path):
     assert _unused_names(validator) == ["farmers_static_modifier"]
 
 
+def test_unused_dynamic_modifiers_ignores_a_bare_meta_grant(tmp_path):
+    _write_definitions(
+        tmp_path, body="farmers_dynamic_modifier = {\n\tenable = { always = yes }\n}\n"
+    )
+    _write(
+        tmp_path,
+        "common/scripted_effects/test.txt",
+        "loop_effect = {\n\tmeta_effect = {\n\t\ttext = {\n"
+        "\t\t\tadd_dynamic_modifier = { modifier = [X] }\n"
+        '\t\t}\n\t\tX = "[?token.GetTokenKey]"\n\t}\n}\n',
+    )
+
+    validator = Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
+    validator.validate_unused_dynamic_modifiers()
+
+    assert _unused_names(validator) == ["farmers_dynamic_modifier"]
+
+
 def test_unused_dynamic_modifiers_can_be_disabled(tmp_path):
     _write_definitions(tmp_path)
     validator = Validator(

@@ -335,6 +335,16 @@ _SCRIPT_READ_CASES = {
         "}\n",
         set(),
     ),
+    "meta_effect template names": (
+        "common/e.txt",
+        "x = {\n"
+        "\thas_variable = [F]_opinion\n"
+        "\tcheck_variable = { [F]_opinion > 0 }\n"
+        "\thas_variable = missing_[F]\n"
+        "\thas_variable = missing_party\n"
+        "}\n",
+        {"missing_party"},
+    ),
 }
 
 
