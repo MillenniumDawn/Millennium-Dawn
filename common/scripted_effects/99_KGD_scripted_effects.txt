@@ -1,0 +1,90 @@
+# Sets cosmetic tag, ruling party and leader of a freshly released Kaliningrad from its releaser
+KGD_apply_patron_identity = {
+	hidden_effect = {
+		clr_country_flag = KGD_patron_ukr
+		clr_country_flag = KGD_patron_ger
+		clr_country_flag = KGD_patron_est
+		drop_cosmetic_tag = yes
+
+		if = {
+			limit = { var:kgd_patron_id = { original_tag = UKR } }
+			set_country_flag = KGD_patron_ukr
+			set_cosmetic_tag = KGD_UKR
+			set_temp_variable = { rul_party_temp = 2 }
+		}
+		else_if = {
+			limit = { var:kgd_patron_id = { original_tag = POL } }
+			set_cosmetic_tag = KGD_POL
+			set_temp_variable = { rul_party_temp = 23 }
+		}
+		else_if = {
+			limit = { var:kgd_patron_id = { original_tag = GER } }
+			set_country_flag = KGD_patron_ger
+			set_cosmetic_tag = KGD_GER
+			set_temp_variable = { rul_party_temp = 1 }
+		}
+		else_if = {
+			limit = { var:kgd_patron_id = { original_tag = LIT } }
+			set_cosmetic_tag = KGD_LIT
+			set_temp_variable = { rul_party_temp = 14 }
+		}
+		else_if = {
+			limit = { var:kgd_patron_id = { original_tag = CZE } }
+			set_cosmetic_tag = KGD_CZE
+			set_temp_variable = { rul_party_temp = 16 }
+		}
+		else_if = {
+			limit = { var:kgd_patron_id = { original_tag = EST } }
+			set_country_flag = KGD_patron_est
+			set_cosmetic_tag = KGD_EST
+			set_temp_variable = { rul_party_temp = 3 }
+		}
+		else_if = {
+			limit = { var:kgd_patron_id = { original_tag = SWE } }
+			set_cosmetic_tag = KGD_SWE
+			set_temp_variable = { rul_party_temp = 23 }
+		}
+		else = {
+			set_temp_variable = { rul_party_temp = 2 }
+		}
+
+		set_temp_variable = { disable_elections = 0 }
+		change_ruling_party_effect = yes
+
+		set_temp_variable = { puppet_outlook_swing = 0.60 }
+		set_temp_variable = { outlook_party_index = rul_party_temp }
+		set_outlook_from_party_index = yes
+		set_outlook_popularity_from_id = yes
+		subtract_from_temp_variable = { puppet_outlook_swing = outlook_popularity }
+		clamp_temp_variable = { var = puppet_outlook_swing min = 0 }
+		set_temp_variable = { outlook_popularity_change = puppet_outlook_swing }
+		change_outlook_popularity = yes
+
+		set_temp_variable = { party_index = rul_party_temp }
+		set_temp_variable = { party_popularity_increase = 0.40 }
+		change_relative_party_popularity = yes
+		recalculate_party = yes
+	}
+}
+
+# Opens the release window while Russia fights Ukraine or NATO. Once someone else owns the state, the window stays open
+KGD_update_release_window = {
+	if = {
+		limit = { KGD_russia_at_war_with_ukraine_or_nato = yes }
+		642 = {
+			if = { limit = { NOT = { is_core_of = KGD } } add_core_of = KGD }
+		}
+	}
+	else = {
+		642 = {
+			if = {
+				limit = {
+					is_core_of = KGD
+					owner = { original_tag = SOV }
+					NOT = { country_exists = KGD }
+				}
+				remove_core_of = KGD
+			}
+		}
+	}
+}
