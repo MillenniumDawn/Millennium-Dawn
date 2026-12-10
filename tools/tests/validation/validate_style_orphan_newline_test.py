@@ -212,21 +212,21 @@ def test_orphan_findings_are_error_severity(tmp_path):
 
 # Lines are 1-based in the _lines wrapper: the first body line is line 4.
 _IDEA_GAP_CASES = {
-    "add_ideas": (
+    "add_ideas needs its separator": (
         ["add_ideas = TAG_idea", "newline = yes", "add_stability = 0.05"],
-        [5],
+        [],
     ),
-    "add_ideas block": (
+    "add_ideas block needs its separator": (
         ["add_ideas = { TAG_a TAG_b }", "newline = yes", "add_stability = 0.05"],
-        [5],
+        [],
     ),
-    "add_timed_idea": (
+    "add_timed_idea needs its separator": (
         [
             "add_timed_idea = { idea = TAG_idea days = 365 }",
             "newline = yes",
             "add_stability = 0.05",
         ],
-        [5],
+        [],
     ),
     "swap_ideas block": (
         [
@@ -268,7 +268,14 @@ def test_newline_after_idea_effect(body, expected):
 def test_idea_gap_findings_are_warning_severity(tmp_path):
     focus_dir = tmp_path / "common" / "national_focus"
     focus_dir.mkdir(parents=True)
-    body = _lines("add_ideas = TAG_idea", "newline = yes", "add_stability = 0.05")
+    body = _lines(
+        "swap_ideas = {",
+        "	remove_idea = TAG_old",
+        "	add_idea = TAG_new",
+        "}",
+        "newline = yes",
+        "add_stability = 0.05",
+    )
     (focus_dir / "test.txt").write_text(
         "focus_tree = {\n" + body + "}\n", encoding="utf-8"
     )

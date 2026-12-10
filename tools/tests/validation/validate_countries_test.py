@@ -49,6 +49,7 @@ def _write(
     loc=LOC,
     names: str | None = NAMES,
     registry: str | None = REGISTRY,
+    leaders=("AAA", "BBB", "CCC"),
 ):
     write_under(tmp_path, "common/country_tags/00_countries.txt", tags)
     write_under(
@@ -72,6 +73,12 @@ def _write(
         write_under(tmp_path, "common/names/00_names.txt", names)
     if registry is not None:
         write_under(tmp_path, "common/graphicalculturetype.txt", registry)
+    for tag in leaders:
+        write_under(
+            tmp_path,
+            f"common/scripted_effects/{tag}_political_leaders.txt",
+            f"set_leader_{tag} = {{\n\n}}\n",
+        )
 
 
 def _run(tmp_path):
@@ -337,3 +344,25 @@ def test_registered_cultures_ignore_comments_and_quotes():
     assert V._registered_cultures(
         '# ignored_gfx\nregistered_gfx\n"quoted_gfx"\ninvalid-name\n'
     ) == {"registered_gfx"}
+
+
+def test_missing_leader_effect_is_reported(tmp_path):
+    _write(tmp_path, leaders=("AAA", "CCC"))
+
+    validator = _run(tmp_path)
+
+    assert _messages(validator, "country-leader-effect-missing") == [
+        "tag 'BBB' has no set_leader_BBB effect in common/scripted_effects/, which "
+        "set_leader calls for every static tag; an empty one lets the game generate "
+        "the leader"
+    ]
+    assert validator._issues[0].line == 2
+
+
+def test_leader_effect_parser():
+    text = (
+        "set_leader_AAA = {\n}\n# set_leader_CCC = {\n"
+        "\tset_leader_BBB = {\n}\nset_leader_USoE = { }\n"
+    )
+
+    assert V._leader_effect_tags(text) == {"AAA", "USoE"}

@@ -66,8 +66,9 @@ _RE_INVISIBLE_EFFECT = re.compile(
 )
 _RE_INVISIBLE_BLOCK = re.compile(r"^(?:hidden_effect|limit)\s*=\s*\{")
 _RE_TRANSPARENT_BLOCK = re.compile(r"^(?:if|else|else_if)\s*=\s*\{")
-# Idea effects whose tooltip already ends in a blank line.
-_IDEA_EFFECTS = frozenset({"add_ideas", "add_timed_idea", "swap_ideas"})
+# Idea effects whose tooltip already ends in a blank line. add_ideas and
+# add_timed_idea do not, so they need their own newline = yes.
+_IDEA_EFFECTS = frozenset({"swap_ideas"})
 _RE_STATEMENT_KEY = re.compile(r"^([\w.@:^]+)\s*=")
 _RE_BLOCK_LABEL = re.compile(r"([\w.@:^]+)\s*=\s*$")
 
@@ -532,7 +533,7 @@ def _check_orphan_newline(text: str, path: str):
 
 
 def _check_newline_after_idea(text: str, path: str):
-    """`newline = yes` right after an idea effect, which doubles the blank line."""
+    """`newline = yes` right after swap_ideas, which doubles the blank line."""
     warnings = []
     labels: List[str] = []
     after_idea = False
@@ -544,7 +545,7 @@ def _check_newline_after_idea(text: str, path: str):
             if after_idea:
                 warnings.append(
                     (
-                        "Tooltip gap: newline after an idea effect, whose tooltip"
+                        "Tooltip gap: newline after swap_ideas, whose tooltip"
                         " already ends in a blank line",
                         line_num,
                     )
@@ -698,8 +699,8 @@ class Validator(BaseValidator):
         self._log_section("Tooltip Gaps (WARNING)")
         self._report(
             [r for r in warning_results if r[0].startswith("Tooltip gap")],
-            "No newline = yes after an idea effect",
-            "Doubled blank line after an idea effect (drop the newline = yes):",
+            "No newline = yes after swap_ideas",
+            "Doubled blank line after swap_ideas (drop the newline = yes):",
             severity=Severity.WARNING,
             category="idea-newline-gap",
         )

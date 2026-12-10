@@ -1,0 +1,70 @@
+add_namespace = geo_nato_solidarity
+
+country_event = {
+	id = geo_nato_solidarity.1
+	title = geo_nato_solidarity.1.t
+	desc = geo_nato_solidarity.1.d
+	picture = GFX_NATO_picture
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	option = {
+		name = geo_nato_solidarity.1.a
+		log = "[GetDateText]: [This.GetName]: geo_nato_solidarity.1.a executed"
+		add_opinion_modifier = { target = GEO modifier = recent_actions_positive }
+		GEO = { add_opinion_modifier = { target = POL modifier = recent_actions_positive } }
+		set_temp_variable = { percent_change = 3 }
+		set_temp_variable = { tag_index = GEO }
+		set_temp_variable = { influence_target = THIS.id }
+		change_influence_percentage = yes
+		if = {
+			limit = { country_exists = SOV }
+			add_opinion_modifier = { target = SOV modifier = recent_actions_negative }
+			SOV = { add_opinion_modifier = { target = POL modifier = recent_actions_negative } }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { add = 10 has_opinion = { target = SOV value < 0 } }
+			modifier = { factor = 0.5 has_opinion = { target = SOV value > 24 } }
+		}
+	}
+
+	option = {
+		name = geo_nato_solidarity.1.b
+		log = "[GetDateText]: [This.GetName]: geo_nato_solidarity.1.b executed"
+		add_opinion_modifier = { target = GEO modifier = recent_actions_positive }
+		GEO = { add_opinion_modifier = { target = POL modifier = recent_actions_positive } }
+		set_temp_variable = { percent_change = 3 }
+		set_temp_variable = { tag_index = GEO }
+		set_temp_variable = { influence_target = THIS.id }
+		change_influence_percentage = yes
+		if = {
+			limit = { country_exists = SOV }
+			add_opinion_modifier = { target = SOV modifier = recent_actions_negative }
+			add_opinion_modifier = { target = SOV modifier = diplomatic_insults }
+			SOV = {
+				add_opinion_modifier = { target = POL modifier = recent_actions_negative }
+				add_opinion_modifier = { target = POL modifier = diplomatic_insults }
+			}
+		}
+		custom_effect_tooltip = GEO_nato_solidarity_lobby_tt
+		hidden_effect = {
+			GER = {
+				set_temp_variable = { gate_candidate = GEO }
+				set_temp_variable = { gate_trust_gain = 8 }
+				NATO_gate_add_trust = yes
+			}
+			FRA = {
+				set_temp_variable = { gate_candidate = GEO }
+				set_temp_variable = { gate_trust_gain = 8 }
+				NATO_gate_add_trust = yes
+			}
+		}
+		ai_chance = {
+			base = 5
+			modifier = { add = 10 has_opinion = { target = GER value > 24 } }
+			modifier = { add = 5 has_opinion = { target = SOV value < 0 } }
+			modifier = { factor = 0.5 has_opinion = { target = SOV value > 24 } }
+		}
+	}
+}
