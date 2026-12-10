@@ -52,19 +52,9 @@ setup_internal_faction_tokens = {
 	add_to_array = { global.internal_faction_tokens = token:chaebols }
 }
 
-# ensure_internal_faction_tokens:
-# Saves from before the token array have no array, so fill it on first use.
-ensure_internal_faction_tokens = {
-	if = {
-		limit = { check_variable = { global.internal_faction_tokens^num = 0 } }
-		setup_internal_faction_tokens = yes
-	}
-}
-
 # setup_init_factions:
 # Method for initializing all dynamic modifiers and other effects for the internal faction system
 setup_init_factions = {
-	ensure_internal_faction_tokens = yes
 	# Opinion and the decay floor, matching monthly_tick_internal_factions_opinion
 	for_each_loop = {
 		array = global.internal_faction_tokens
@@ -98,7 +88,6 @@ display_election_campaign_status = {
 	# Further Modified by your factions
 	set_variable = { campaign_funding_count = 10 }
 
-	ensure_internal_faction_tokens = yes
 	for_each_loop = {
 		array = global.internal_faction_tokens
 		value = internal_faction_loop_token
@@ -141,7 +130,6 @@ calculate_election_funding_from_opinion = {
 if_no_longer_has_faction_clear_previous = {
 	# Each removed faction is set to opinion 50 and its DYNMOD rerun before the clear. That sets
 	# every effect variable to 0, so the add-faction preview shows 0.00 again, as for a faction never held.
-	ensure_internal_faction_tokens = yes
 	for_each_loop = {
 		array = global.internal_faction_tokens
 		value = internal_faction_loop_token
@@ -174,7 +162,6 @@ initialize_internal_faction_dynamic_modifiers = {
 		limit = { is_debug = yes }
 		log = "[GetDateText]: [THIS.GetName]: initialization of dynamic modifiers for Internal Faction System"
 	}
-	ensure_internal_faction_tokens = yes
 	for_each_loop = {
 		array = global.internal_faction_tokens
 		value = internal_faction_loop_token
@@ -423,11 +410,11 @@ autocrats_opinion_change = {
 # }
 
 # Effect: apply_internal_faction_opinion_change
-# Purpose: Shared body of every change_<id>_opinion. Applies temp_opinion_change within the faction's limits
-# and updates its dynamic modifier. Callers check has_idea and show the opinion tooltip.
+# Purpose: Shared body of every change_<id>_opinion: applies the opinion change within the faction's limits and updates its dynamic modifier
+# Callers check has_idea and show the opinion tooltip.
 # Parameters:
 # - internal_faction_change_token: the faction idea token, such as token:farmers
-# - temp_opinion_change: signed opinion change, set by autocrats_opinion_change
+# - temp_opinion_change (set by autocrats_opinion_change): signed opinion change
 apply_internal_faction_opinion_change = {
 	hidden_effect = {
 		meta_effect = {
@@ -811,7 +798,6 @@ change_all_internal_faction_opinion = {
 set_to_max_internal_faction_opinions = {
 	custom_effect_tooltip = set_full_internal_faction_opinions
 	hidden_effect = {
-		ensure_internal_faction_tokens = yes
 		for_each_loop = {
 			array = global.internal_faction_tokens
 			value = internal_faction_loop_token
@@ -835,7 +821,6 @@ reset_all_internal_faction_opinions = {
 	custom_effect_tooltip = reset_internal_faction_opinion
 	# Does not update the dynamic modifiers
 	hidden_effect = {
-		ensure_internal_faction_tokens = yes
 		for_each_loop = {
 			array = global.internal_faction_tokens
 			value = internal_faction_loop_token
@@ -855,10 +840,7 @@ reset_all_internal_faction_opinions = {
 # Effect: monthly_tick_internal_factions_opinion
 # Purpose: Monthly decay and recovery toward each faction's opinion target, plus the if_<faction>_* modifiers
 # Only positive minimum-opinion modifiers enable recovery below the target.
-# Also re-adds a holder's missing dynamic modifier. Saves from before the rename of the
-# foreign_jihadis, wall_street and chaebols modifiers lose them on load.
 monthly_tick_internal_factions_opinion = {
-	ensure_internal_faction_tokens = yes
 	for_each_loop = {
 		array = global.internal_faction_tokens
 		value = internal_faction_loop_token
@@ -890,10 +872,6 @@ monthly_tick_internal_factions_opinion = {
 						}
 					}
 					apply_[F]_dynamic_effect_DYNMOD = yes
-					if = {
-						limit = { NOT = { has_dynamic_modifier = { modifier = [F]_dynamic_modifier } } }
-						add_dynamic_modifier = { modifier = [F]_dynamic_modifier }
-					}
 				}
 				F = "[?internal_faction_loop_token.GetTokenKey]"
 			}

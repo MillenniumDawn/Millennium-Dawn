@@ -147,28 +147,17 @@ def test_idea_on_remove_clears_its_modifier(idea, modifier):
     assert _removes(_one_block(_faction_ideas()[idea], "on_remove"), modifier)
 
 
-@pytest.mark.parametrize(("idea", "modifier"), FACTION_MODIFIERS.items())
-def test_fallback_clears_its_modifier_after_the_faction_leaves(idea, modifier):
+def test_fallback_clears_each_modifier_after_the_faction_leaves():
     gate, value, template = _token_loop("if_no_longer_has_faction_clear_previous")
     absent = [block for key, _, block in gate if key == "NOT"]
     assert len(gate) == 1 and absent
     assert list(iter_statements(absent[0])) == [("has_idea", f"var:{value}", None)]
-    assert _removes(_render(template, idea), modifier)
-
-
-@pytest.mark.parametrize(("idea", "modifier"), FACTION_MODIFIERS.items())
-def test_monthly_tick_restores_a_missing_modifier(idea, modifier):
-    gate, value, template = _token_loop("monthly_tick_internal_factions_opinion")
-    assert gate == [("has_idea", f"var:{value}", None)], gate
-    restores = [
-        block
-        for key, _, block in iter_statements(_render(template, idea))
-        if key == "if"
-        and block
-        and modifier in " ".join(_blocks(block, "limit"))
-        and _modifier(_one_block(block, "add_dynamic_modifier")) == modifier
+    missing = [
+        idea
+        for idea, modifier in FACTION_MODIFIERS.items()
+        if not _removes(_render(template, idea), modifier)
     ]
-    assert restores
+    assert not missing, missing
 
 
 @pytest.mark.parametrize("idea", FACTION_MODIFIERS)
