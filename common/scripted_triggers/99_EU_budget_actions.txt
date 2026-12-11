@@ -1,11 +1,69 @@
-EU_can_raise_global_expenses = {
-	has_idea = EU_member
-	check_variable = { global.EU_global_exp_ratio < 0.80 }
-	check_variable = { global.EU_growth_exp_ratio > 0.05 }
-	check_variable = { global.EU_natural_exp_ratio > 0.05 }
-	EU_ongoing_budget_draft_trigger = yes
-	NOT = { check_variable = { global.current_active_agenda_disp = 999 } }
-	has_political_power > global.EU_10_per_member_cost
+# Trigger: EU_accession_requirements_met
+# Purpose: Membership requirements shared by the accession decision and the fulfilled-candidates list
+EU_accession_requirements_met = {
+	custom_trigger_tooltip = {
+		tooltip = EU_level_of_breaches_less_than_3_tt
+		check_variable = { THIS.breach_of_EU_value < 3 }
+	}
+	NOT = { has_war = yes }
+	EU_accession_external_influence_clear = yes
+	if = {
+		limit = { is_ai = no }
+		custom_trigger_tooltip = {
+			tooltip = EU_at_least_80_europeanism
+			check_variable = { europeanism > 0.79 }
+		}
+	}
+	else = {
+		custom_trigger_tooltip = {
+			tooltip = EU_at_least_70_europeanism
+			check_variable = { europeanism > 0.69 }
+		}
+	}
+	is_puppet = no
+	custom_trigger_tooltip = {
+		tooltip = is_recognised_state_tt
+		NOT = { is_in_array = { global.Unrecognised_States = THIS } }
+		NOT = { has_idea = non_state_actor }
+		NOT = { has_idea = lacks_international_recognition }
+	}
+}
+
+# Trigger: EU_accession_external_influence_clear
+# Purpose: No CHI or SOV influence of 15 or more; the SOV check is waived while SOV itself is an EU candidate
+EU_accession_external_influence_clear = {
+	custom_trigger_tooltip = {
+		tooltip = EU_no_external_chi_influence_15_tt
+		EU_external_chi_influence_15 = no
+	}
+	OR = {
+		custom_trigger_tooltip = {
+			tooltip = EU_no_external_sov_influence_15_tt
+			EU_external_sov_influence_15 = no
+		}
+		SOV = { has_country_flag = EU_candidate }
+	}
+}
+
+# Trigger: EU_vote_external_influence_clear
+# Purpose: No CHI or SOV influence of 15 or more; the SOV check is waived while SOV is an EU member
+EU_vote_external_influence_clear = {
+	custom_trigger_tooltip = {
+		tooltip = EU_no_external_chi_influence_15_tt
+		EU_external_chi_influence_15 = no
+	}
+	custom_trigger_tooltip = {
+		tooltip = EU_no_external_sov_influence_15_tt
+		OR = {
+			EU_external_sov_influence_15 = no
+			SOV = { has_idea = EU_member }
+		}
+	}
+}
+
+# Trigger: EU_central_bank_gate_open
+# Purpose: Budget and MFF actions need an ECB holder who is not the EU itself, unless the union has fewer than two members
+EU_central_bank_gate_open = {
 	custom_trigger_tooltip = {
 		tooltip = EU_central_bank_taken
 		OR = {
@@ -16,6 +74,17 @@ EU_can_raise_global_expenses = {
 			check_variable = { global.EU_member^num < 2 }
 		}
 	}
+}
+
+EU_can_raise_global_expenses = {
+	has_idea = EU_member
+	check_variable = { global.EU_global_exp_ratio < 0.80 }
+	check_variable = { global.EU_growth_exp_ratio > 0.05 }
+	check_variable = { global.EU_natural_exp_ratio > 0.05 }
+	EU_ongoing_budget_draft_trigger = yes
+	NOT = { check_variable = { global.current_active_agenda_disp = 999 } }
+	has_political_power > global.EU_10_per_member_cost
+	EU_central_bank_gate_open = yes
 }
 
 EU_can_lower_global_expenses = {
@@ -26,16 +95,7 @@ EU_can_lower_global_expenses = {
 	EU_ongoing_budget_draft_trigger = yes
 	NOT = { check_variable = { global.current_active_agenda_disp = 999 } }
 	has_political_power > global.EU_10_per_member_cost
-	custom_trigger_tooltip = {
-		tooltip = EU_central_bank_taken
-		OR = {
-			AND = {
-				NOT = { check_variable = { global.eu_ECB = EUU.id } }
-				var:global.eu_ECB = { has_idea = EU_ECB_office_idea }
-			}
-			check_variable = { global.EU_member^num < 2 }
-		}
-	}
+	EU_central_bank_gate_open = yes
 }
 
 EU_can_raise_administration_expenses = {
@@ -46,16 +106,7 @@ EU_can_raise_administration_expenses = {
 	EU_ongoing_budget_draft_trigger = yes
 	NOT = { check_variable = { global.current_active_agenda_disp = 999 } }
 	has_political_power > global.EU_10_per_member_cost
-	custom_trigger_tooltip = {
-		tooltip = EU_central_bank_taken
-		OR = {
-			AND = {
-				NOT = { check_variable = { global.eu_ECB = EUU.id } }
-				var:global.eu_ECB = { has_idea = EU_ECB_office_idea }
-			}
-			check_variable = { global.EU_member^num < 2 }
-		}
-	}
+	EU_central_bank_gate_open = yes
 }
 
 EU_can_lower_administration_expenses = {
@@ -66,16 +117,7 @@ EU_can_lower_administration_expenses = {
 	EU_ongoing_budget_draft_trigger = yes
 	NOT = { check_variable = { global.current_active_agenda_disp = 999 } }
 	has_political_power > global.EU_10_per_member_cost
-	custom_trigger_tooltip = {
-		tooltip = EU_central_bank_taken
-		OR = {
-			AND = {
-				NOT = { check_variable = { global.eu_ECB = EUU.id } }
-				var:global.eu_ECB = { has_idea = EU_ECB_office_idea }
-			}
-			check_variable = { global.EU_member^num < 2 }
-		}
-	}
+	EU_central_bank_gate_open = yes
 }
 
 EU_can_raise_growth_natural_subsidies = {
@@ -85,16 +127,7 @@ EU_can_raise_growth_natural_subsidies = {
 	EU_ongoing_budget_draft_trigger = yes
 	NOT = { check_variable = { global.current_active_agenda_disp = 999 } }
 	has_political_power > global.EU_10_per_member_cost
-	custom_trigger_tooltip = {
-		tooltip = EU_central_bank_taken
-		OR = {
-			AND = {
-				NOT = { check_variable = { global.eu_ECB = EUU.id } }
-				var:global.eu_ECB = { has_idea = EU_ECB_office_idea }
-			}
-			check_variable = { global.EU_member^num < 2 }
-		}
-	}
+	EU_central_bank_gate_open = yes
 }
 
 EU_can_lower_growth_natural_subsidies = {
@@ -104,14 +137,5 @@ EU_can_lower_growth_natural_subsidies = {
 	EU_ongoing_budget_draft_trigger = yes
 	NOT = { check_variable = { global.current_active_agenda_disp = 999 } }
 	has_political_power > global.EU_10_per_member_cost
-	custom_trigger_tooltip = {
-		tooltip = EU_central_bank_taken
-		OR = {
-			AND = {
-				NOT = { check_variable = { global.eu_ECB = EUU.id } }
-				var:global.eu_ECB = { has_idea = EU_ECB_office_idea }
-			}
-			check_variable = { global.EU_member^num < 2 }
-		}
-	}
+	EU_central_bank_gate_open = yes
 }

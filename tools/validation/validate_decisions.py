@@ -90,6 +90,8 @@ from validator_common import (
     Colors,
     FileOpener,
     Severity,
+    called_triggers,
+    matching_triggers,
     run_validator_main,
     should_skip_file,
     weight_stays_zero,
@@ -858,31 +860,9 @@ def _extract_from_blocks(block: str) -> List[str]:
     return bodies
 
 
-_TRIGGER_CALL_RE = re.compile(r"\b([A-Za-z_]\w*)\s*=\s*(?:yes|no)\b")
 _TEMP_WRITE_RE = re.compile(
     r"\b(?:\w+_temp_(?:variable(?:_to_random)?|playthrough_variable|array)|get_\w+_temp)\s*="
 )
-
-
-def _called_triggers(block: str, names: AbstractSet[str]) -> List[str]:
-    """Scripted triggers from *names* that *block* calls as `name = yes` or `= no`."""
-    return [m[1] for m in _TRIGGER_CALL_RE.finditer(block) if m[1] in names]
-
-
-def _matching_triggers(triggers: Mapping[str, str], pattern: re.Pattern) -> Set[str]:
-    """Triggers that match the pattern directly or call a matching trigger."""
-    matches = {name for name, body in triggers.items() if pattern.search(body)}
-    callees = {
-        name: _called_triggers(body, triggers.keys()) for name, body in triggers.items()
-    }
-    grew = True
-    while grew:
-        grew = False
-        for name, called in callees.items():
-            if name not in matches and matches.intersection(called):
-                matches.add(name)
-                grew = True
-    return matches
 
 
 # Flags and ideas are the target state a decision's own effect changes.
@@ -2716,7 +2696,7 @@ class Validator(BaseValidator):
         """
         self._log_section("Checking target_root_trigger blocks that read FROM...")
         triggers = self._get_scripted_triggers()
-        reading = _matching_triggers(triggers, _FROM_WORD_RE)
+        reading = matching_triggers(triggers, _FROM_WORD_RE)
         results = []
 
         for d in parse_all_decision_factories(self.mod_path):
@@ -2725,7 +2705,7 @@ class Validator(BaseValidator):
                 continue
             if _FROM_WORD_RE.search(root):
                 reads = "reads FROM"
-            elif called := _called_triggers(root, reading):
+            elif called := called_triggers(root, reading):
                 reads = f"calls {called[0]}, which reads FROM"
             else:
                 continue
@@ -3020,11 +3000,11 @@ class Validator(BaseValidator):
         """Keep rule reads out of allowed unless the gate is player-only."""
         self._log_section("Checking allowed blocks for game rules...")
         rule = re.compile(r"\bhas_game_rule\s*=\s*\{")
-        readers = _matching_triggers(self._get_scripted_triggers(), rule)
+        readers = matching_triggers(self._get_scripted_triggers(), rule)
         results = []
         for path in self._collect_files(["common/decisions/**/*.txt"]):
             text = read_script(path)
-            if not rule.search(text) and not _called_triggers(text, readers):
+            if not rule.search(text) and not called_triggers(text, readers):
                 continue
             depth = 0 if _is_category_file(path) else 1
             for start, end, name in _owner_spans(text, depth):
@@ -3033,7 +3013,7 @@ class Validator(BaseValidator):
                     allowed = guard.string[: guard.start()]
                 if rule.search(allowed):
                     reason = "reads has_game_rule"
-                elif called := _called_triggers(allowed, readers):
+                elif called := called_triggers(allowed, readers):
                     reason = f"calls {called[0]}, which reads has_game_rule"
                 else:
                     continue
@@ -3088,34 +3068,39 @@ class Validator(BaseValidator):
         )
 
     def validate_redundant_tag_checks(self):
-        """Flag redundant tag/original_tag checks within a single decision.
-
-        Two patterns are flagged:
-
-        1. ``allowed`` already pins the decision to a single tag (via
-           ``tag = X`` or ``original_tag = X``) and ``visible`` or ``available``
-           re-checks the same tag. Since ``allowed`` permanently disables the
-           decision for any country with a different tag, the visible/available
-           check is dead weight evaluated every tick.
-
-        2. ``allowed`` has both ``tag = X`` and ``original_tag = X`` for the
-           same tag — only one is needed (and ``original_tag`` is preferred so
-           civil-war split-offs still match).
-
-        Note: this only flags decisions whose ``allowed`` is a flat single-tag
-        gate. Decisions whose ``allowed`` uses ``OR``/``NOT``/no tag at all
-        are skipped — those legitimately need per-tag filtering downstream.
-        """
+        """Report immutable same-owner gate repeats separately from legacy style checks."""
         self._log_section("Checking decisions for redundant tag checks...")
-
-        factories = parse_all_decision_factories(self.mod_path)
+        repeats = []
         results = []
 
-        def _has_top_level_tag_check(block: str, tag: str) -> bool:
-            for kind, payload in _scan_top_level(block):
-                if kind == "tag" and payload == tag:
-                    return True
-            return False
+        def original_tags(block: str) -> Set[str]:
+            # Keep whole top-level conjuncts: a nested OR, scope, quoted value,
+            # or current tag is not proof of the same immutable country.
+            if "original_tag" not in block:
+                return set()
+            tokens = tuple(_DECISION_GATE_TOKEN.findall(flat_block_text(block)))
+            return {
+                term[2]
+                for term in _decision_gate_conjuncts(tokens)
+                if len(term) == 3
+                and term[:2] == ("original_tag", "=")
+                and re.fullmatch(r"[A-Z][A-Z0-9]{2}", term[2])
+            }
+
+        def check(owner, path, line, allowed, **gates):
+            pins = original_tags(allowed)
+            if len(pins) != 1:
+                return
+            pin = next(iter(pins))
+            for field, gate in gates.items():
+                if pin in original_tags(gate):
+                    repeats.append(
+                        (
+                            f"{owner}: {field} repeats original_tag = {pin} from its own allowed",
+                            path,
+                            line,
+                        )
+                    )
 
         def _has_top_level_self_scope(block: str, tag: str) -> bool:
             for kind, payload in _scan_top_level(block):
@@ -3123,9 +3108,23 @@ class Validator(BaseValidator):
                     return True
             return False
 
-        for d in factories:
+        for d in parse_all_decision_factories(self.mod_path):
             if not d.allowed:
                 continue
+            if not (
+                d.state_target
+                or _is_targeted_decision(d)
+                or d.mission_subtype
+                or d.cancel_if_not_visible
+            ):
+                check(
+                    d.token,
+                    d.source_path,
+                    d.line,
+                    d.allowed,
+                    visible=d.visible,
+                    available=d.available,
+                )
             allowed_tags = _flat_tag_pins(d.allowed)
             if not allowed_tags:
                 continue
@@ -3160,12 +3159,6 @@ class Validator(BaseValidator):
                     "allowed uses 'tag' (prefer 'original_tag' for civil-war robustness)"
                 )
 
-            # Pattern 1: visible/available re-checks the same tag at top level
-            if _has_top_level_tag_check(d.visible, pinned):
-                issues.append("visible re-checks tag")
-            if _has_top_level_tag_check(d.available, pinned):
-                issues.append("available re-checks tag")
-
             # Pattern 3: visible/available scopes back into self at top level
             if _has_top_level_self_scope(d.visible, pinned):
                 issues.append("visible self-scopes")
@@ -3177,6 +3170,29 @@ class Validator(BaseValidator):
                     f"{d.token:<55}{d.source_basename} ({pinned}: {', '.join(issues)})"
                 )
 
+        for path in self._collect_files(["common/decisions/categories/**/*.txt"]):
+            text = read_script(path, keep_quotes=True)
+            if "original_tag" not in text:
+                continue
+            for match, _, end in iter_direct_child_blocks(
+                blank_quoted_strings(text), _NAMED_BLOCK_RE
+            ):
+                fields = _direct_field_blocks(text[match.start() : end + 1])
+                check(
+                    match.group(1),
+                    os.path.relpath(path, self.mod_path),
+                    line_of(text, match.start()),
+                    fields.get("allowed", ""),
+                    visible=fields.get("visible", ""),
+                )
+
+        self._report(
+            repeats,
+            "✓ No repeated original tags across own gates",
+            "Decisions or categories repeating their own allowed original tag:",
+            severity=Severity.WARNING,
+            category="redundant-allowed-original-tag",
+        )
         self._report(
             results,
             "✓ No redundant tag checks found",
@@ -3361,13 +3377,13 @@ class Validator(BaseValidator):
         results = []
         fixes_needed = []
         repeated = []
-        temp_writers = _matching_triggers(self._get_scripted_triggers(), _TEMP_WRITE_RE)
+        temp_writers = matching_triggers(self._get_scripted_triggers(), _TEMP_WRITE_RE)
 
         for d in factories:
             if d.mission_subtype or not d.visible or not d.available:
                 continue
             gates = blank_quoted_strings(d.visible + "\n" + d.available)
-            if _TEMP_WRITE_RE.search(gates) or _called_triggers(gates, temp_writers):
+            if _TEMP_WRITE_RE.search(gates) or called_triggers(gates, temp_writers):
                 continue
 
             visible = tuple(_DECISION_GATE_TOKEN.findall(flat_block_text(d.visible)))

@@ -14,6 +14,7 @@ WARNING-level checks (reported, do not fail):
   - Missing space around open/close braces
   - Missing or doubled space around '='
   - Odd number of quotation marks on a line
+  - `newline = yes` right after an idea effect
   - Running brace depth going negative
   - Focus ID format (must be TAG_focus_name)
   - Event option has effects but no log =
@@ -65,6 +66,11 @@ _RE_INVISIBLE_EFFECT = re.compile(
 )
 _RE_INVISIBLE_BLOCK = re.compile(r"^(?:hidden_effect|limit)\s*=\s*\{")
 _RE_TRANSPARENT_BLOCK = re.compile(r"^(?:if|else|else_if)\s*=\s*\{")
+# Idea effects whose tooltip already ends in a blank line. add_ideas and
+# add_timed_idea do not, so they need their own newline = yes.
+_IDEA_EFFECTS = frozenset({"swap_ideas"})
+_RE_STATEMENT_KEY = re.compile(r"^([\w.@:^]+)\s*=")
+_RE_BLOCK_LABEL = re.compile(r"([\w.@:^]+)\s*=\s*$")
 
 _SHARED_FOCUS_PREFIXES = tuple(
     validation_config("validate_style", "shared_focus_prefixes")
@@ -526,6 +532,40 @@ def _check_orphan_newline(text: str, path: str):
     return warnings
 
 
+def _check_newline_after_idea(text: str, path: str):
+    """`newline = yes` right after swap_ideas, which doubles the blank line."""
+    warnings = []
+    labels: List[str] = []
+    after_idea = False
+    for line_num, line in enumerate(text.splitlines(), 1):
+        code = blank_quoted_strings(strip_inline_comment(line)).strip()
+        if not code:
+            continue
+        if _RE_NEWLINE_YES.match(code):
+            if after_idea:
+                warnings.append(
+                    (
+                        "Tooltip gap: newline after swap_ideas, whose tooltip"
+                        " already ends in a blank line",
+                        line_num,
+                    )
+                )
+            after_idea = False
+            continue
+        depth = len(labels)
+        closed = None
+        for i, char in enumerate(code):
+            if char == "{":
+                label = _RE_BLOCK_LABEL.search(code[:i])
+                labels.append(label.group(1) if label else "")
+            elif char == "}" and labels:
+                closed = labels.pop()
+        key = _RE_STATEMENT_KEY.match(code)
+        one_line = len(labels) == depth and key and key.group(1) in _IDEA_EFFECTS
+        after_idea = bool(one_line) or (code == "}" and closed in _IDEA_EFFECTS)
+    return warnings
+
+
 def _scan_file(text: str, path: str):
     """Run all style checks on one file. Returns [(message, line)]."""
     findings = []
@@ -541,6 +581,8 @@ def _scan_file(text: str, path: str):
     findings.extend(_check_spacing_and_quotes(text, rel))
     # ERROR-level: orphaned tooltip separators
     findings.extend(_check_orphan_newline(text, rel))
+    # WARNING-level: doubled blank line after an idea effect
+    findings.extend(_check_newline_after_idea(text, rel))
 
     # Focus standards: only national_focus files
     if "/national_focus/" in path.replace("\\", "/"):
@@ -652,6 +694,15 @@ class Validator(BaseValidator):
             "Spacing/quote warnings:",
             severity=Severity.WARNING,
             category="spacing",
+        )
+
+        self._log_section("Tooltip Gaps (WARNING)")
+        self._report(
+            [r for r in warning_results if r[0].startswith("Tooltip gap")],
+            "No newline = yes after swap_ideas",
+            "Doubled blank line after swap_ideas (drop the newline = yes):",
+            severity=Severity.WARNING,
+            category="idea-newline-gap",
         )
 
         self._log_section("Focus Standards (WARNING)")

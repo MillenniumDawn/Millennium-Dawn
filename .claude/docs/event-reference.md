@@ -156,6 +156,22 @@ A low `ai_chance` does not block a pick. See "Weight blocks" in
 option the receiver can see. An option `trigger` is for a choice the situation has
 already closed, not for a price. Decisions use the same factors in `ai_will_do`.
 
+## Option balance
+
+A player who always picks the same option has no choice. Give each option a distinct
+upside and a distinct downside, then check the trade in both directions.
+
+- The usual lopsided pair: a permanent or compounding gain (an idea, a modifier
+  variable, a resource) paid with a one-shot cost, against an option that only gives a
+  little PP or stability. Give the permanent option a lasting cost too, or give the
+  other option something that lasts.
+- A do-nothing option is filler. Keep one only as the fallback when another option is
+  hidden by a `trigger`, and gate it the other way.
+- When one option undoes another event's reward, check that it does not also leave a
+  better choice behind.
+- A target country's decline option gets a small upside of its own, such as PP or
+  stability for standing firm, so accepting is a decision.
+
 ## Cross-country events
 
 When an event fires to a different country than the one that started it, weigh the

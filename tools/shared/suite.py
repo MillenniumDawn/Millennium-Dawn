@@ -50,11 +50,11 @@ def initialize_git_repository(repository, *paths):
     run_git(repository, "commit", "-m", "initial")
 
 
-TEST_SUITE_WORKFLOW = REPO_ROOT / ".github/workflows/test-suite.yml"
+TEST_SUITE_WORKFLOW = REPO_ROOT / ".github/workflows/test-suite-jobs.yml"
 
 
 def workflow_step(job: str, name: str) -> dict:
-    """Return one named step of a test-suite.yml job."""
+    """Return one named step of a validation job."""
     workflow = yaml.safe_load(TEST_SUITE_WORKFLOW.read_text(encoding="utf-8"))
     return next(
         step for step in workflow["jobs"][job]["steps"] if step.get("name") == name
@@ -440,6 +440,31 @@ def mesh_bytes(*parts, joints: int = 0) -> bytes:
             shape.children.append(skeleton)
         top.children.append(shape)
     return pdx_mesh.write(root)
+
+
+def mesh_root(*parts, joints: int = 0):
+    """`mesh_bytes` parsed back into a pdx_mesh tree."""
+    import pdx_mesh
+
+    return pdx_mesh.parse(mesh_bytes(*parts, joints=joints))
+
+
+def with_material(root, **textures):
+    """Set material texture slots (diff, n, spec) on every part of `root`."""
+    import pdx_mesh
+
+    for part in pdx_mesh.mesh_parts(root):
+        material = part.mesh.child("material")
+        for slot, name in textures.items():
+            material.props[slot] = ("s", [name.encode() + b"\0"])
+    return root
+
+
+def rigid_part() -> dict:
+    """A small plate skinned to bone 1 with full weight on every vertex."""
+    plate = mesh_plate(cells=2, spike=False)
+    count = len(plate["p"])
+    return {**plate, "ix": [[1, -1, -1, -1]] * count, "w": [[1, 0, 0, 0]] * count}
 
 
 def dds_texture(width, height, fourcc=b"DXT1", mipmaps=1, body=b"", bits=32) -> bytes:

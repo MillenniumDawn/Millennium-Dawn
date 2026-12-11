@@ -24,14 +24,21 @@ do not apply to the file type.
 For a focus tree, run the Variety check as a comparison against Iran
 (`05_iran.txt`) or Spain (`05_spain.txt`), not in isolation.
 
-Sweep the whole file for these three. Sampling undercounts them:
+Sweep the whole file for these. Sampling undercounts them:
 
 - Treasury double-charge. The scripted building effects (`one_random_arms_factory`,
   `two_random_*`, `one_office_construction`, and the rest in
   `common/scripted_effects/`) charge treasury themselves unless
   `set_temp_variable = { skip_payment = 1 }` is set first. A focus that calls one and
-  also adds an explicit `treasury_change` with `modify_treasury_effect` pays twice. A
-  raw `add_building_construction` with one explicit charge is correct.
+  also adds an explicit `treasury_change` with `modify_treasury_effect` pays twice.
+- Pricing and presentation. A charge far from the Building Costs table, a free
+  equipment or slot grant, several treasury lines in one reward, and a raw
+  `add_building_construction` for a building that has a helper. See "Building effects"
+  in `focus-tree-reference.md`.
+- Event options. Flag any event where one option wins in every dimension, per "Option
+  balance" in `event-reference.md`.
+- Tooltip text. A `custom_effect_tooltip` that narrates or hedges instead of stating a
+  mechanic, and a `newline = yes` right after an idea effect.
 - Referenced loc keys. Check that every `tooltip = <key>`, idea key, and modifier `_tt`
   key the tree references resolves in `localisation/english/`, not only the keys the
   diff adds.

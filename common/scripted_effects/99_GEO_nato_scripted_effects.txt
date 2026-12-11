@@ -1,0 +1,40 @@
+# Effect: GEO_nato_shift_partner_trust
+# Purpose: Moves the trust of every Georgian NATO partner by the same amount. Scope is Georgia.
+# Parameters:
+# - geo_trust_shift: Trust points added to every partner, negative values remove trust
+GEO_nato_shift_partner_trust = {
+	set_temp_variable = { gate_candidate = THIS.id }
+	set_temp_variable = { gate_trust_gain = geo_trust_shift }
+	GER = { NATO_gate_add_trust = yes }
+	FRA = { NATO_gate_add_trust = yes }
+	ITA = { NATO_gate_add_trust = yes }
+	SPR = { NATO_gate_add_trust = yes }
+	TUR = { NATO_gate_add_trust = yes }
+}
+
+# Effect: GEO_nato_2008_war_started
+# Purpose: Called when Georgia answers the 2008 crisis. An attack costs partner trust, and Poland sends a solidarity mission.
+# Scope: Georgia.
+GEO_nato_2008_war_started = {
+	if = {
+		limit = { has_country_flag = GEO_flag_chose_atak }
+		set_country_flag = GEO_nato_provocation
+		set_temp_variable = { geo_trust_shift = -15 }
+		GEO_nato_shift_partner_trust = yes
+	}
+	if = {
+		limit = { country_exists = POL }
+		POL = { country_event = { id = geo_nato_solidarity.1 days = 3 } }
+	}
+}
+
+# Effect: GEO_nato_lift_provocation
+# Purpose: Restores the trust lost by attacking in 2008, after Georgia pledged not to use force. Scope is Georgia.
+GEO_nato_lift_provocation = {
+	if = {
+		limit = { has_country_flag = GEO_nato_provocation }
+		clr_country_flag = GEO_nato_provocation
+		set_temp_variable = { geo_trust_shift = 15 }
+		GEO_nato_shift_partner_trust = yes
+	}
+}

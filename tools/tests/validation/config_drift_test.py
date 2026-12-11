@@ -36,10 +36,12 @@ from validate_scripted_params import _CALLER_PATTERNS
 from validator_batches import ALL_SPECS, BATCHES, ValidatorSpec
 
 PRECOMMIT = REPO_ROOT / ".pre-commit-config.yaml"
-CI_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "test-suite.yml"
+CI_ENTRY = REPO_ROOT / ".github" / "workflows" / "test-suite.yml"
+CI_WORKFLOW = CI_ENTRY.with_name("test-suite-jobs.yml")
 REPORT_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "validation-report.yml"
 VALIDATOR_CACHE_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "validator-cache.yml"
-DOCS_QUALITY_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "docs-quality.yml"
+DOCS_ENTRY = CI_ENTRY.with_name("docs-quality.yml")
+DOCS_QUALITY_WORKFLOW = DOCS_ENTRY.with_name("docs-quality-job.yml")
 SETUP_MD_PYTHON = REPO_ROOT / ".github" / "actions" / "setup-md-python" / "action.yml"
 DEVELOPER_SETUP = (
     REPO_ROOT / "docs" / "src" / "content" / "resources" / "developer-setup.md"
@@ -163,7 +165,7 @@ STRICT_MISMATCH_ALLOWED = {"validate_ai_equipment.py"}
 
 def test_test_suite_replaces_old_workflows():
     workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    assert workflow["name"] == "Test Suite"
+    assert yaml.safe_load(CI_ENTRY.read_text(encoding="utf-8"))["name"] == "Test Suite"
     assert set(workflow["jobs"]) == {
         "detect-changes",
         "validate-paths",
@@ -177,16 +179,43 @@ def test_test_suite_replaces_old_workflows():
         "report",
         "gate",
     }
-    assert "pull_request" in _workflow_trigger(CI_WORKFLOW)
-    assert "pull_request_target" not in _workflow_trigger(CI_WORKFLOW)
+    assert "pull_request" in _workflow_trigger(CI_ENTRY)
+    assert "pull_request_target" not in _workflow_trigger(CI_ENTRY)
     leftovers = [CI_WORKFLOW.parent / name for name in OLD_WORKFLOWS]
     assert not [path for path in leftovers if path.exists()]
+
+
+@pytest.mark.parametrize(
+    "entry,implementation",
+    [(CI_ENTRY, CI_WORKFLOW), (DOCS_ENTRY, DOCS_QUALITY_WORKFLOW)],
+)
+def test_fork_prs_run_the_same_checks_with_read_only_cache(entry, implementation):
+    config = yaml.safe_load(entry.read_text(encoding="utf-8"))
+    jobs = config["jobs"]
+    assert set(jobs) == {"fork", "repository"}
+    assert jobs["fork"]["if"] == (
+        "github.event_name == 'pull_request' && "
+        "github.event.pull_request.head.repo.full_name != github.repository"
+    )
+    assert jobs["repository"]["if"] == (
+        "github.event_name != 'pull_request' || "
+        "github.event.pull_request.head.repo.full_name == github.repository"
+    )
+    assert jobs["fork"]["cache-mode"] == "read"
+    assert "cache-mode" not in jobs["repository"] and "cache-mode" not in config
+    for job in jobs.values():
+        assert job["uses"] == f"./.github/workflows/{implementation.name}"
+    assert set(_workflow_trigger(implementation)) == {"workflow_call"}
+    called = yaml.safe_load(implementation.read_text(encoding="utf-8"))
+    for job in called["jobs"].values():
+        for scope, access in job.get("permissions", called["permissions"]).items():
+            assert access == config["permissions"].get(scope) == "read"
 
 
 def test_docs_quality_runs_in_suite_and_feeds_the_report():
     workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
     job = workflow["jobs"]["docs-quality"]
-    assert job["uses"] == "./.github/workflows/docs-quality.yml"
+    assert job["uses"] == "./.github/workflows/docs-quality-job.yml"
     assert "needs.detect-changes.outputs.docs" in job["if"]
     assert "full_suite" in job["if"]
     assert "docs-quality" in workflow["jobs"]["report"]["needs"]
@@ -318,8 +347,10 @@ def test_tools_checkout_exposes_consumed_configuration():
         ".claude/docs/typo-watchlist.md",
         ".github/actions/setup-md-python/action.yml",
         ".github/workflows/test-suite.yml",
+        ".github/workflows/test-suite-jobs.yml",
         ".github/workflows/validator-cache.yml",
         ".github/workflows/docs-quality.yml",
+        ".github/workflows/docs-quality-job.yml",
         ".github/workflows/nightly-pr-validation.yml",
         ".github/workflows/pr-cache-cleanup.yml",
         "docs/src/content/resources/developer-setup.md",
@@ -469,6 +500,11 @@ def test_detect_changes_uses_python_grouping():
         r'\s+"\$hook_path" > party-loc-scope\.diff',
         detect_script,
     )
+    assert (
+        'git diff --name-status -z "$merge_base" "$HEAD_SHA" > name-status.nul'
+        in detect_script
+    )
+    assert "< name-status.nul > changed-files.txt" in detect_script
     assert "party-loc-scope.diff" in text
     assert "collect_changed_files.py" in text
     assert "change_groups.py" in text
@@ -477,6 +513,7 @@ def test_detect_changes_uses_python_grouping():
     upload = next(
         step for step in detect["steps"] if step.get("name") == "Upload changed files"
     )
+    assert "name-status.nul" in upload["with"]["path"]
     assert "changed-files.txt" in upload["with"]["path"]
     assert "party-loc-scope.diff" in upload["with"]["path"]
     for path in ("resources/documentation/modifiers_documentation.md",):
@@ -541,20 +578,22 @@ def test_prepare_workspace_materializes_pr_code_on_every_run():
     assert "base-sha" not in valcache["with"]["key"]
 
 
-def test_targeted_b_downloads_and_hands_off_party_loc_scope():
+def test_targeted_batches_download_and_hand_off_validator_scope():
     workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
     steps = workflow["jobs"]["mod-tests"]["steps"]
     download = next(
-        step
-        for step in steps
-        if step.get("name") == "Download party localisation scope"
+        step for step in steps if step.get("name") == "Download validator scope"
     )
-    assert download["if"] == "matrix.batch == 'targeted-b'"
+    assert (
+        download["if"] == "matrix.batch == 'targeted-a' || matrix.batch == 'targeted-b'"
+    )
     assert download["with"] == {
         "name": "changed-files",
         "path": "validation-scope",
     }
     batch = next(step for step in steps if step.get("name") == "Run validator batch")
+    assert "validation-scope/name-status.nul" in batch["env"]["MD_MIO_NAME_STATUS"]
+    assert "targeted-a" in batch["env"]["MD_MIO_NAME_STATUS"]
     assert "MD_PARTY_LOC_DIFF" in batch["env"]
     assert "validation-scope/party-loc-scope.diff" in batch["env"]["MD_PARTY_LOC_DIFF"]
     assert "targeted-b" in batch["env"]["MD_PARTY_LOC_DIFF"]
@@ -1488,7 +1527,44 @@ def test_nightly_and_cache_workflows_keep_expected_permissions():
     nightly = yaml.safe_load(NIGHTLY_WORKFLOW.read_text(encoding="utf-8"))
     assert nightly["permissions"]["pull-requests"] == "read"
     cache = yaml.safe_load(PR_CACHE_WORKFLOW.read_text(encoding="utf-8"))
-    assert cache["permissions"]["actions"] == "write"
-    text = PR_CACHE_WORKFLOW.read_text(encoding="utf-8")
-    assert '"${cache_url}?ref=${ref}&per_page=100"' in text
-    assert text.count("cache_ids=$(gh api --paginate") == 2
+    assert cache["permissions"] == {"actions": "write"}
+    assert _workflow_trigger(PR_CACHE_WORKFLOW) == {
+        "pull_request_target": {"types": ["closed"]}
+    }
+    (step,) = cache["jobs"]["cleanup"]["steps"]
+    assert (
+        step["env"]["PR_REF"]
+        == "refs/pull/${{ github.event.pull_request.number }}/merge"
+    )
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the step runs in bash on Linux")
+@pytest.mark.parametrize(
+    ("list_reply", "delete_reply", "success", "message"),
+    [
+        ("exit 0", "", True, "No caches found for refs/pull/5/merge"),
+        ("echo 42", "exit 0", True, "Deleted cache 42"),
+        ("echo 42", "echo 'HTTP/2.0 404 Not Found'; exit 1", True, "already gone"),
+        ("echo 42", "echo 'HTTP/2.0 403 Forbidden'; exit 1", False, ""),
+        ("exit 1", "", False, ""),
+    ],
+)
+def test_closed_pr_cache_cleanup(tmp_path, list_reply, delete_reply, success, message):
+    cache = yaml.safe_load(PR_CACHE_WORKFLOW.read_text(encoding="utf-8"))
+    (step,) = cache["jobs"]["cleanup"]["steps"]
+    url = "repos/o/r/actions/caches"
+    gh = f"""case "$*" in
+        "api --paginate {url}?ref=refs/pull/5/merge&per_page=100 --jq .actions_caches[].id") {list_reply};;
+        "api --include -X DELETE {url}/42") {delete_reply};;
+        *) echo "unexpected call: $*" >&2; exit 2;;
+    esac"""
+    env = {
+        "PATH": _stub_commands(tmp_path, gh=gh),
+        "GITHUB_REPOSITORY": "o/r",
+        "PR_REF": "refs/pull/5/merge",
+    }
+    result = run_bash_step(step["run"], tmp_path, env)
+    assert "unexpected call" not in result.stderr
+    assert (result.returncode == 0) is success
+    if message:
+        assert message in result.stdout

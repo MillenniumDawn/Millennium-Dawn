@@ -86,6 +86,12 @@ A color code is `§X`, closed by `§!`. Colors are defined under `textcolors` in
 - The `§0` to `§9` gradient codes are for graph series, never prose.
 - A literal section sign is `§§`. A single `§` always starts a color code, even before a
   space, and floods `error.log` when the next character is not a color.
+- A literal dollar sign is `$$` (`$$25 billion`, `$$[?gdp_total|1]B`). A single `$` opens a
+  `$KEY$` reference, and the engine logs `Unmatched '$'` in `text.log` each time the text
+  is drawn. The exception is a key a GUI element names as its `pdx_tooltip` or
+  `pdx_tooltip_delayed`: GUI tooltips print `$$` as two dollar signs and do not log a lone
+  `$`, so that text uses a single `$`. Text the tooltip pulls in through scripted
+  localisation (`[name]`) is formatted as usual and uses `$$`. GUI `text` fields use `$$`.
 - No stray character between the code and the text (`§RY` is wrong).
 - Color only the term that carries the meaning, not the whole sentence. Do not build a
   per-country palette.

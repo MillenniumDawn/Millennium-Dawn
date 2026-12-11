@@ -15,6 +15,7 @@ from multiprocessing import cpu_count
 from multiprocessing.pool import Pool
 from pathlib import Path
 from typing import (
+    AbstractSet,
     Any,
     Callable,
     Dict,
@@ -436,6 +437,31 @@ def _child_blocks(text: str, start: int, end: int) -> List[Tuple[str, int, int, 
 # Literal zero AI weights. The lookahead keeps `0.5` from reading as zero.
 FACTOR_ZERO_RE = re.compile(r"\bfactor\s*=\s*0(?:\.0+)?(?![\d.])")
 BASE_ZERO_RE = re.compile(r"\bbase\s*=\s*0(?:\.0+)?(?![\d.])")
+_TRIGGER_CALL_RE = re.compile(r"\b([A-Za-z_]\w*)\s*=\s*(?:yes|no)\b")
+GAME_RULE_RE = re.compile(r"\bhas_game_rule\s*=\s*\{")
+
+
+def called_triggers(block: str, names: AbstractSet[str]) -> List[str]:
+    """Scripted triggers from *names* that *block* calls as `name = yes` or `= no`."""
+    return [m[1] for m in _TRIGGER_CALL_RE.finditer(block) if m[1] in names]
+
+
+def matching_triggers(triggers: Mapping[str, str], pattern: re.Pattern) -> Set[str]:
+    """Triggers that match the pattern directly or call a matching trigger."""
+    matches = {name for name, body in triggers.items() if pattern.search(body)}
+    callees = {
+        name: called_triggers(body, triggers.keys()) for name, body in triggers.items()
+    }
+    grew = True
+    while grew:
+        grew = False
+        for name, called in callees.items():
+            if name not in matches and matches.intersection(called):
+                matches.add(name)
+                grew = True
+    return matches
+
+
 _WEIGHT_ADD_RE = re.compile(r"\badd\s*=")
 
 

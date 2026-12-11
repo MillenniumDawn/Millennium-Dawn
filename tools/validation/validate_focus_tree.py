@@ -441,6 +441,41 @@ def _payment_keys(body: str, waived_at_start: bool) -> Iterator[Tuple[int, str, 
             yield m.start(), m["key"], not waived.isdisjoint(stack)
 
 
+# A charge inside one of these renders apart from the reward's other lines, or not at all.
+_SEPARATE_CHARGE_BLOCKS = frozenset(
+    {
+        "if",
+        "else_if",
+        "else",
+        "random_list",
+        "random",
+        "hidden_effect",
+        "effect_tooltip",
+    }
+)
+
+
+def _shown_charges(
+    body: str, waivable: FrozenSet[str], is_payer: Callable[[int], bool]
+) -> int:
+    """Treasury lines one reward shows together.
+
+    Counts each modify_treasury_effect and each building effect that still
+    charges (no skip_payment = 1 in force) outside branches, previews and
+    hidden blocks, in the owner's scope.
+    """
+    count = 0
+    for pos, key, waived in _payment_keys(body, False):
+        if key != "modify_treasury_effect" and (key not in waivable or waived):
+            continue
+        label, opener = _enclosing_block_label(body, pos)
+        while label is not None and label not in _SEPARATE_CHARGE_BLOCKS:
+            label, opener = _enclosing_block_label(body, opener)
+        if label is None and is_payer(pos):
+            count += 1
+    return count
+
+
 def _cost_operand(match: re.Match[str], free_expr: re.Pattern[str]) -> str | None:
     # A proven income or debt cut contributes zero spend, not an unknown charge.
     value = match.group(1)
@@ -1139,7 +1174,7 @@ class _FocusFile:
             ]
         )
         return self._cached(
-            "focus_tree.ai_guards.v12",
+            "focus_tree.ai_guards.v13",
             _scan_ai_guards,
             effects,
             commitments,
@@ -1227,6 +1262,7 @@ def _scan_ai_guards(
         previewed_cost = False
         pp_cost = False
         commits = False
+        charges = 0
         fires: List[Tuple[str, Optional[str]]] = []
         calls: List[Tuple[str, str]] = []
         for rbody, _, _ in _iter_reward_blocks(
@@ -1273,6 +1309,7 @@ def _scan_ai_guards(
             s, owner_cost, u = _body_money_cost(
                 scope_body, called_money, waivable, is_payer=owner_pays
             )
+            charges = max(charges, _shown_charges(scope_body, waivable, owner_pays))
             spend += s
             unknown_cost = unknown_cost or u
             previewed_cost = previewed_cost or any(
@@ -1372,6 +1409,7 @@ def _scan_ai_guards(
                 "previewed_cost": previewed_cost,
                 "pp_cost": pp_cost,
                 "commits_money": commits,
+                "charges": charges,
                 "fires": tuple(fires),
                 "calls": tuple(calls),
                 "owner_tags": own,
@@ -2423,7 +2461,11 @@ class Validator(BaseValidator):
         unknown_spend_by_file: Dict[str, List[Tuple[str, int]]] = defaultdict(list)
         unneeded_by_file: Dict[str, List[Tuple[str, int]]] = defaultdict(list)
         miscategorized_by_file: Dict[str, List[Tuple[str, int]]] = defaultdict(list)
+        split_charges_by_file: Dict[str, List[Tuple[str, int]]] = defaultdict(list)
         for d, rel in reportable:
+            if d["charges"] > 1:
+                split_charges_by_file[rel].append((d["id"], d["line"]))
+
             unguarded = sorted(
                 b for b in d["buildings"] if _STAFFABLE_TRIGGERS[b] not in d["guards"]
             )
@@ -2535,6 +2577,18 @@ class Validator(BaseValidator):
             "Files with money/building focuses lacking an economic/military filter:",
             Severity.WARNING,
             category="focus-filter-mismatch",
+        )
+        self._report(
+            _aggregate(
+                split_charges_by_file,
+                "focus(es) showing more than one treasury line in one reward (set"
+                " skip_payment = 1 before the building effects and charge the sum"
+                " once)",
+            ),
+            "Every focus reward shows at most one treasury line",
+            "Files with focus rewards split across several treasury lines:",
+            Severity.WARNING,
+            category="split-treasury-charges",
         )
 
     def _event_notifications(self) -> FrozenSet[str]:
