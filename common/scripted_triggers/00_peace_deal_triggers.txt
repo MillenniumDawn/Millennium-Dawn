@@ -68,6 +68,13 @@ CPD_AI_will_offer_peace = {
 		longest_war_length > 18
 	}
 }
+# Applies only to the regime-change term. Never interpret a missing party slot as zero support.
+CPD_receiver_has_weak_ruling_party = {
+	has_variable = ruling_party
+	NOT = { check_variable = { ruling_party < 0 } }
+	check_variable = { ruling_party < party_pop_array^num }
+	check_variable = { party_pop_array^ruling_party < 0.4 }
+}
 CPD_AI_will_accept_calculation = {
 	set_temp_variable = { var = CPD_acceptance_temp value = -100 }
 	set_temp_variable = { CPD_cost_raw_temp = ROOT.CPD_total_cost_of_built_peace_deal }
@@ -307,7 +314,7 @@ CPD_AI_will_accept_calculation = {
 		limit = { ROOT = { has_country_flag = CPD_regime_change_demand } }
 		set_temp_variable = { CPD_RC_aversion_temp = -80 }
 		if = {
-			limit = { check_variable = { party_pop_array^ruling_party < 0.4 } }
+			limit = { CPD_receiver_has_weak_ruling_party = yes }
 			add_to_temp_variable = { CPD_RC_aversion_temp = 30 }
 		}
 	}
