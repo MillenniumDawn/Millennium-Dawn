@@ -1,7 +1,7 @@
 """Run the headless reports over a batch of saved runs and give one verdict.
 
     python tools/analysis/headless_batch_report.py run1 run2 run3 \\
-        --baseline old-run/error.log --max-gaps 250 --out batch-report
+        --baseline old-run/error.log --max-gaps 5 --out batch-report
 
 A run folder holds game.log, error.log, a logs/tests report and at least one text
 save, as `headless_run.py save` writes them. Reports and saves may sit in

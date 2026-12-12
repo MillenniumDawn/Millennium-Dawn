@@ -41,7 +41,7 @@ def run_batch(tmp_path, monkeypatch):
         monkeypatch.setattr(batch, "ANALYSIS", tmp_path / "stubs")
         runs = [str(tmp_path / name) for name in ("run1", "run2")]
         out = tmp_path / "out"
-        limits = ["--baseline", str(tmp_path / "old/error.log"), "--max-gaps", "250"]
+        limits = ["--baseline", str(tmp_path / "old/error.log"), "--max-gaps", "5"]
         return batch.main([*runs, *limits, "--out", str(out)]), out
 
     return run

@@ -631,14 +631,21 @@ three. It does not start the game. Save each run with `headless_run.py save`, th
 from the checkout that was played:
 
 ```
-python3 tools/analysis/headless_batch_report.py run1 run2 run3 --baseline accepted/error.log --max-gaps 250 --out batch-report
+python3 tools/analysis/headless_batch_report.py run1 run2 run3 --baseline accepted/error.log --max-gaps 5 --out batch-report
 ```
 
-`--baseline` is the `error.log` of a run you accept. Take `--max-gaps` from that run's
-`gap_count` in `focus_pacing.py --gap-days 180`, since small countries always leave some
-long gaps. Each report is saved under `--out`. Exit `1` means a check failed, `2` means
-none failed but one was inconclusive, and `0` means all passed. Mechanic usage has no
-threshold, so it is there to read and only fails on a save it cannot parse.
+Each report is saved under `--out`. Exit `1` means a check failed, `2` means none failed
+but one was inconclusive, and `0` means all passed.
+
+- Play every run past the latest `last_date` in `tests/`. A test with its own
+  `acceptable_fail_rate` that has not resolved in every run is inconclusive.
+- Do not add dated-save test bundles to these runs. Their tests fail on purpose, so the
+  script test check fails too.
+- `--baseline` is the `error.log` of a run you accept. Some engine assertions appear in
+  one run and not the next, so join the logs of several accepted runs into one file.
+- Take `--max-gaps` from the accepted run's `gap_count` in `focus_pacing.py --gap-days 180`.
+- Mechanic usage has no threshold. It is there to read and only fails on a save it cannot
+  parse.
 
 ### Generators (`generators/`)
 
