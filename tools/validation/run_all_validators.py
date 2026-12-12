@@ -28,11 +28,13 @@ _POLL_SECONDS = 0.05
 
 
 # The manual texture audit needs the full gfx tree, which cache warm-up omits.
+# The standardization report is manual-only, so no PR batch has results to compare.
 _AUTO_RUN_EXCLUDED_SCRIPTS = frozenset(
     (
         "validate_tools.py",
         "run_all_validators.py",
         "validate_unused_textures.py",
+        "validate_standardization.py",
     )
 )
 

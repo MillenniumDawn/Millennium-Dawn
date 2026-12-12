@@ -12,7 +12,7 @@ import re
 import subprocess
 import sys
 from difflib import get_close_matches
-from functools import partial
+from functools import lru_cache, partial
 from typing import (
     AbstractSet,
     Any,
@@ -1318,14 +1318,31 @@ def _literal_named_variant_refs(
     AI ``target_variant`` blocks are intentionally outside this history-reference
     scan: their display names describe a design specification.
     """
+    return [
+        (offset, line, producer or default_producer, equipment, name)
+        for offset, line, producer, equipment, name in _named_variant_uses(content)
+        if producer or default_producer
+    ]
+
+
+# Two checks read each file in turn, so only the last result is worth keeping.
+@lru_cache(maxsize=1)
+def _named_variant_uses(
+    content: str,
+) -> List[Tuple[int, int, Optional[str], str, str]]:
+    """Every literal consumer, with no producer for a stockpile that names none."""
+    if "version_name" not in content and "variant_name" not in content:
+        return []
     text = blank_comments(content)
-    refs: List[Tuple[int, int, str, str, str]] = []
+    refs: List[Tuple[int, int, Optional[str], str, str]] = []
 
     force_spans = list(
         _iter_named_blocks(text, 0, len(text), "force_equipment_variants")
     )
     air_wing_spans = list(_iter_named_blocks(text, 0, len(text), "air_wings"))
     for match in _AIR_WING_VARIANT_RE.finditer(text):
+        if "version_name" not in match.group(2):
+            continue
         if any(lo <= match.start() < hi for lo, hi in force_spans):
             continue
         equipment = match.group(1)
@@ -1358,15 +1375,18 @@ def _literal_named_variant_refs(
         named = _literal_variant_name(masked, blo, bhi, "variant_name")
         if not named:
             continue
-        producer = _literal_producer(masked, blo, bhi, ("producer",))
-        if _field_match(masked, blo, bhi, "producer") is None:
-            producer = default_producer
+        any_creator = _field_match(masked, blo, bhi, "producer") is None
+        producer = (
+            _ANY_CREATOR
+            if any_creator
+            else _literal_producer(masked, blo, bhi, ("producer",))
+        )
         equipment = _field_value(masked, blo, bhi, "type")
         ref = _named_variant_reference(
             named[2], named[1], producer, equipment, named[0]
         )
         if ref:
-            refs.append(ref)
+            refs.append((*ref[:2], None, *ref[3:]) if any_creator else ref)
 
     for blo, bhi in _iter_named_blocks(
         masked, 0, len(masked), "add_equipment_production"

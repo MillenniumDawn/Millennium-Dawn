@@ -5,6 +5,7 @@
 import argparse
 import bisect
 import fnmatch
+import gc
 import json
 import os
 import re
@@ -1184,21 +1185,27 @@ def find_line_number(filename: str, pattern: str, lowercase: bool = True) -> int
 
 def strip_comments(text: str) -> str:
     """Remove comment-only lines and inline comments from text."""
-    lines = text.split("\n")
-    result = []
-    for line in lines:
-        if "#" not in line:
-            result.append(line)
-            continue
-        if line.lstrip().startswith("#"):
-            result.append("")
-            continue
-        result.append(strip_inline_comment(line))
-    return "\n".join(result)
+    pieces = []
+    done = 0
+    # Hop between the lines holding a `#`, since most lines hold none.
+    mark = text.find("#")
+    while mark != -1:
+        start = text.rfind("\n", 0, mark) + 1
+        end = text.find("\n", mark)
+        if end == -1:
+            end = len(text)
+        pieces.append(text[done:start])
+        if text[start:mark].strip():
+            pieces.append(strip_inline_comment(text[start:end]))
+        done = end
+        mark = text.find("#", end)
+    pieces.append(text[done:])
+    return "".join(pieces)
 
 
-# A `"` opens or closes a string unless a backslash escapes it.
-_STRING_QUOTE_RE = re.compile(r'(?<!\\)"')
+# A `"` opens or closes a string unless a backslash escapes it. The check follows
+# the quote so the search can jump straight from one quote to the next.
+_STRING_QUOTE_RE = re.compile(r'"(?<!\\")')
 
 
 def blank_quoted_strings(text: str, keep_start: Optional[Set[int]] = None) -> str:
@@ -2040,7 +2047,12 @@ def run_validator_main(
                 kwargs[key] = getattr(args, key)
 
     validator = validator_class(str(mod_path), **kwargs)
-    errors_found = validator.run_all_validations()
+    # Walking millions of parsed script nodes costs time and frees almost nothing.
+    gc.disable()
+    try:
+        errors_found = validator.run_all_validations()
+    finally:
+        gc.enable()
 
     if args.strict and errors_found > 0:
         sys.exit(1)
