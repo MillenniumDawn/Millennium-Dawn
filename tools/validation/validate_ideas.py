@@ -7,7 +7,7 @@ import os
 import re
 import sys
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import astuple, dataclass
 from typing import Dict, FrozenSet, List, Optional, Set, Tuple
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
@@ -449,16 +449,18 @@ def _parse_ideas_from_file(
     category_key = hashlib.sha256(
         repr(tuple(sorted(slotless_categories))).encode("utf-8")
     ).hexdigest()
+
+    def parse():
+        defined, issues = _parse_ideas_from_text(text, slotless_categories)
+        return defined, [astuple(issue) for issue in issues]
+
     # The category set belongs in the content tag, not the namespace: a
     # namespace is a cache column, so varying it strands a full set of rows
     # per category set instead of replacing them in place.
-    return disk_cache.per_file_cached_by_content(
-        mod_path,
-        "ideas.defs.v5",
-        filepath,
-        f"{text}\x00{category_key}",
-        lambda: _parse_ideas_from_text(text, slotless_categories),
+    defined, records = disk_cache.per_file_cached_by_content(
+        mod_path, "ideas.defs.v5", filepath, f"{text}\x00{category_key}", parse
     )
+    return defined, [IdeaIssue(*record) for record in records]
 
 
 def _parse_ideas_from_text(
@@ -821,7 +823,7 @@ class Validator(BaseValidator):
 
         def _build():
             all_defined: Dict[str, Tuple[str, Optional[str], Optional[str]]] = {}
-            issues_by_file: Dict[str, List[IdeaIssue]] = {}
+            records = {}
             ideas_by_file: Dict[str, List[str]] = {}
             for filepath in idea_files:
                 defined, issues = _parse_ideas_from_file(
@@ -832,7 +834,7 @@ class Validator(BaseValidator):
                 all_defined.update(defined)
                 ideas_by_file[filepath] = list(defined.keys())
                 if issues:
-                    issues_by_file[filepath] = issues
+                    records[filepath] = [astuple(issue) for issue in issues]
             char_tokens = 0
             for filepath in char_files:
                 text = FileOpener.open_text_file(
@@ -844,17 +846,18 @@ class Validator(BaseValidator):
                     if token not in all_defined:
                         all_defined[token] = ("character", None, None)
                         char_tokens += 1
-            return all_defined, issues_by_file, ideas_by_file, char_tokens
+            return all_defined, records, ideas_by_file, char_tokens
 
-        all_defined, issues_by_file, ideas_by_file, char_tokens = (
-            disk_cache.aggregate_cached(
-                self.mod_path,
-                "ideas.all_defs",
-                idea_files + char_files + idea_tag_files,
-                _build,
-                namespace="ideas",
-            )
+        all_defined, records, ideas_by_file, char_tokens = disk_cache.aggregate_cached(
+            self.mod_path,
+            "ideas.all_defs",
+            idea_files + char_files + idea_tag_files,
+            _build,
+            namespace="ideas",
         )
+        issues_by_file = {
+            path: [IdeaIssue(*row) for row in rows] for path, rows in records.items()
+        }
         self.log(f"  Found {char_tokens} character idea_token entries")
         return all_defined, issues_by_file, ideas_by_file
 

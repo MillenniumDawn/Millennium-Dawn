@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # Validate that unit names in OOB files, AI templates, and namelists reference
 # canonical sub-unit definitions from common/units/*.txt, suggesting the closest
 # case-insensitive match for likely typos.
@@ -15,6 +14,7 @@ import sys
 from difflib import get_close_matches
 from functools import partial
 from typing import (
+    AbstractSet,
     Any,
     Dict,
     FrozenSet,
@@ -929,10 +929,14 @@ def _variant_alternatives(nodes: List[Dict], chain: List[int]) -> Dict[int, int]
     return alternatives
 
 
+def _variant_span_record(content: str) -> tuple:
+    return tuple(created_variant_spans(content))
+
+
 def _parse_variant_definitions(
     rel: str, variants: CreatedVariants
-) -> Dict[_VariantIdentity, List[VariantDefinition]]:
-    definitions: Dict[_VariantIdentity, List[VariantDefinition]] = {}
+) -> Dict[_VariantIdentity, List[tuple]]:
+    definitions: Dict[_VariantIdentity, List[tuple]] = {}
     nodes = _build_block_nodes(variants.text)
     for lo, hi in variants.spans:
         name = _field_value(variants.text, lo, hi, "name")
@@ -972,7 +976,7 @@ def _parse_variant_definitions(
             _variant_alternatives(nodes, chain),
             _field_value(variants.text, lo, hi, "allow_without_tech") == "yes",
         )
-        definitions.setdefault((tag, equipment, name), []).append(record)
+        definitions.setdefault((tag, equipment, name), []).append(tuple(record))
     return definitions
 
 
@@ -997,7 +1001,9 @@ def build_variant_registry(
             else _parse_variant_definitions(rel, variants)
         )
         for identity, records in definitions.items():
-            by_identity.setdefault(identity, []).extend(records)
+            by_identity.setdefault(identity, []).extend(
+                VariantDefinition(*row) for row in records
+            )
     by_name: Dict[
         Tuple[Optional[str], str], List[Tuple[Optional[str], VariantDefinition]]
     ] = {}
@@ -1416,7 +1422,7 @@ def check_any_creator_stockpiles(
                 "wrong_variant_type" if types else "unknown_named_variant",
                 f'Stockpile with no producer names "{name}" for {equipment}, '
                 + (
-                    f"but it exists only for {', '.join(sorted(types))}"
+                    f"but it exists only for {', '.join(sorted(t for t in types if t is not None))}"
                     if types
                     else "which no country creates"
                 ),
@@ -1638,7 +1644,7 @@ def check_start_variant_consumers(
     """
     findings = []
     start = tuple(context.start)[:3]
-    possible: Dict[Tuple[Any, ...], Set[str]] = {}
+    possible: Dict[Tuple[Any, ...], AbstractSet[str]] = {}
 
     def has_tech(
         tag: str, record: VariantDefinition, consumer: Dict, techs: Set
@@ -3792,13 +3798,14 @@ class Validator(BaseValidator):
             rel = normalize_path_separators(os.path.relpath(filepath, self.mod_path))
             variants = None
             if "create_equipment_variant" in content:
-                variants = disk_cache.per_file_cached_by_content(
+                record = disk_cache.per_file_cached_by_content(
                     self.mod_path,
                     "oob_units.created_variants",
                     filepath,
                     content,
-                    partial(created_variant_spans, content),
+                    partial(_variant_span_record, content),
                 )
+                variants = CreatedVariants(*record)
             sources.append((rel, variants))
         self._variant_sources_by_scope[full_scope] = sources
         return sources
@@ -4088,8 +4095,6 @@ class Validator(BaseValidator):
                 if not variant_definitions_changed:
                     need_variants = False
 
-        variant_registry = self._get_variant_registry() if need_named_variants else None
-
         equipment_texts = []
         if need_archetypes or need_named_variants:
             equipment_texts = [
@@ -4143,6 +4148,7 @@ class Validator(BaseValidator):
                     )
 
         if need_named_variants:
+            variant_registry = self._get_variant_registry()
             default_model_names = set(default_equipment_names.values())
             for filepath in named_files:
                 content = _read_text(filepath, self.mod_path)

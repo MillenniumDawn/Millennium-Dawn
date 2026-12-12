@@ -227,6 +227,11 @@ def test_warm_variant_registry_reuses_persisted_parsing(tmp_path, monkeypatch):
     warm = oob.Validator(str(tmp_path), workers=1)._get_variant_registry()
 
     assert warm == cold
+    assert all(
+        isinstance(row, oob.VariantDefinition)
+        for rows in warm.by_identity.values()
+        for row in rows
+    )
     assert set(warm.by_identity) == {
         ("SWE", "infantry_weapons_2", "Design"),
         ("SOV", "infantry_weapons_2", "Design"),
