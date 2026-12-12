@@ -8,9 +8,11 @@ import struct
 import subprocess
 import sys
 import urllib.error
+from contextlib import redirect_stderr, redirect_stdout
 from http.client import HTTPMessage
 from pathlib import Path
 from types import ModuleType
+from unittest.mock import patch
 
 import pytest
 import yaml
@@ -90,6 +92,21 @@ def run_tool_script(script, *args, timeout=60) -> subprocess.CompletedProcess:
         text=True,
         timeout=timeout,
     )
+
+
+def run_mechanic_report(spec, *saves) -> subprocess.CompletedProcess:
+    """Exercise argument parsing and output without starting another interpreter."""
+    import report_mechanic_usage
+
+    argv = [report_mechanic_usage.__file__, str(spec), *map(str, saves)]
+    out, err = io.StringIO(), io.StringIO()
+    with patch.object(sys, "argv", argv), redirect_stdout(out), redirect_stderr(err):
+        try:
+            code = report_mechanic_usage.main()
+        except SystemExit as exc:
+            assert isinstance(exc.code, int)
+            code = exc.code
+    return subprocess.CompletedProcess(argv, code, out.getvalue(), err.getvalue())
 
 
 def build_validator(validator_cls, root, **kwargs):
