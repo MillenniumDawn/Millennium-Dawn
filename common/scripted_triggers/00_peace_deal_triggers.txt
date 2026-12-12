@@ -25,12 +25,33 @@ CPD_AI_is_losing = {
 		}
 	}
 }
-CPD_AI_is_stalemated = {
+# New one-year route: bilateral, balanced, and not a partition or a losing posture.
+# In ROOT, PREV is the selected enemy, not the AI itself.
+CPD_one_year_stalemate = {
+	has_war_with = ROOT
+	war_length_with = { tag = ROOT months > 11 }
+	surrender_progress < 0.4
 	ROOT = {
-		check_variable = { months_at_war > 18 }
 		surrender_progress < 0.4
-		check_variable = { strength_ratio@THIS < 1.3 }
-		check_variable = { strength_ratio@THIS > 0.7 }
+		check_variable = { strength_ratio@PREV > 0.7 }
+		check_variable = { strength_ratio@PREV < 1.3 }
+	}
+	NOT = { CPD_AI_is_losing = yes }
+	CPD_AI_valid_peace_target = yes
+}
+
+CPD_AI_is_stalemated = {
+	OR = {
+		CPD_one_year_stalemate = yes
+		CPD_AI_is_long_stalemate = yes
+	}
+}
+CPD_AI_is_long_stalemate = {
+	ROOT = {
+		longest_war_length > 18
+		surrender_progress < 0.4
+		check_variable = { strength_ratio@PREV < 1.3 }
+		check_variable = { strength_ratio@PREV > 0.7 }
 	}
 	surrender_progress < 0.4
 }
@@ -42,31 +63,53 @@ CPD_AI_valid_peace_target = {
 	NOT = { any_enemy_country = { is_dynamic_country = yes } }
 }
 
+# Acceptance, preview score, and the detail tooltip must share this checker.
+CPD_receiver_favors_stalemate_ceasefire = {
+	ROOT = { has_country_flag = CPD_ceasefire_demand }
+	OR = {
+		AND = {
+			longest_war_length > 18
+			surrender_progress < 0.4
+		}
+		AND = {
+			CPD_is_ceasefire_only_deal = yes
+			CPD_one_year_stalemate = yes
+		}
+	}
+}
+
 CPD_AI_will_offer_peace = {
 	NOT = { has_country_flag = CPD_AI_peace_cooldown }
 	is_ai = yes
 	has_war = yes
 	OR = {
-		# Long war with low war support
+		# War-weary public with low war support
 		AND = {
 			has_war_support < 0.3
-			check_variable = { months_at_war > 12 }
+			check_variable = { pww_level > 0 }
 		}
 		# High surrender progress
 		AND = {
 			surrender_progress > 0.3
-			check_variable = { months_at_war > 6 }
+			longest_war_length > 6
 		}
 		# Economic collapse
 		has_active_mission = debt_default_main_mission
 		# Massively outgunned
 		AND = {
 			enemies_strength_ratio > 2.0
-			check_variable = { months_at_war > 6 }
+			longest_war_length > 6
 		}
 		# Stalemate — long indecisive war
-		check_variable = { months_at_war > 18 }
+		longest_war_length > 18
 	}
+}
+# Applies only to the regime-change term. Never interpret a missing party slot as zero support.
+CPD_receiver_has_weak_ruling_party = {
+	has_variable = ruling_party
+	NOT = { check_variable = { ruling_party < 0 } }
+	check_variable = { ruling_party < party_pop_array^num }
+	check_variable = { party_pop_array^ruling_party < 0.4 }
 }
 CPD_AI_will_accept_calculation = {
 	set_temp_variable = { var = CPD_acceptance_temp value = -100 }
@@ -215,42 +258,8 @@ CPD_AI_will_accept_calculation = {
 		add_to_temp_variable = { CPD_FB_temp = -25 }
 	}
 
-	# Time at War (capped at 120 to prevent runaway acceptance in very long wars)
-	set_temp_variable = {
-		var = months_at_war_tmp
-		value = {
-			value = THIS.months_at_war
-			multiply = 2
-			clamp = { min = 0 max = 120 }
-		}
-	}
-	# Dug-in stubbornness — opposite-sign of months_at_war_tmp.
-	# Long wars make AI more reluctant to accept the offerer's terms.
-	# Gated on surrender < 50 %: a clearly losing nation drops the
-	# stubbornness and wants out regardless of war length.
-	set_temp_variable = {
-		var = CPD_WW_temp
-		value = {
-			value = 0
-			if = {
-				limit = { value = THIS.months_at_war greater_than = 12 }
-				subtract = 15
-			}
-			if = {
-				limit = { value = THIS.months_at_war greater_than = 24 }
-				subtract = 15
-			}
-			if = {
-				limit = { value = THIS.months_at_war greater_than = 48 }
-				subtract = 30
-			}
-		}
-	}
-	# Zero out when surrender >= 50% — losing nations drop stubbornness
-	if = {
-		limit = { NOT = { surrender_progress < 0.5 } }
-		set_temp_variable = { var = CPD_WW_temp value = 0 }
-	}
+	# Public War Weariness (up to 120)
+	set_temp_variable = { CPD_PWW_temp = { value = THIS.pww_level multiply = 1.2 } }
 
 	# Desperation bonus — when surrender passes 50 % the AI becomes
 	# progressively more willing to end the war, offsetting power-rank
@@ -341,7 +350,7 @@ CPD_AI_will_accept_calculation = {
 		limit = { ROOT = { has_country_flag = CPD_regime_change_demand } }
 		set_temp_variable = { CPD_RC_aversion_temp = -80 }
 		if = {
-			limit = { check_variable = { party_pop_array^ruling_party < 0.4 } }
+			limit = { CPD_receiver_has_weak_ruling_party = yes }
 			add_to_temp_variable = { CPD_RC_aversion_temp = 30 }
 		}
 	}
@@ -375,9 +384,7 @@ CPD_AI_will_accept_calculation = {
 	set_temp_variable = { CPD_CF_acceptance_temp = 0 }
 	if = {
 		limit = {
-			ROOT = { has_country_flag = CPD_ceasefire_demand }
-			check_variable = { months_at_war > 18 }
-			surrender_progress < 0.4
+			CPD_receiver_favors_stalemate_ceasefire = yes
 		}
 		set_temp_variable = { CPD_CF_acceptance_temp = 40 }
 	}
@@ -394,8 +401,7 @@ CPD_AI_will_accept_calculation = {
 			add = CPD_SWC_temp
 			add = CPD_PR_temp
 			add = CPD_FB_temp
-			add = months_at_war_tmp
-			add = CPD_WW_temp
+			add = CPD_PWW_temp
 			add = CPD_DESP_temp
 			add = v
 			add = CPD_DF_temp
@@ -441,7 +447,7 @@ CPD_has_war_contribution = {
 		tooltip = CPD_has_war_contribution_TT
 		OR = {
 			check_variable = { ROOT.CPD_VP@THIS > 0 }
-			check_variable = { ROOT.months_at_war > 3 }
+			ROOT = { longest_war_length > 3 }
 		}
 	}
 }

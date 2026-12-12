@@ -305,7 +305,7 @@ defined_text = {
 	}
 	text = { localization_key = "CPD_AIA_no" }
 }
-# Send-Status Breakdown — exposes current months_at_war and VP vs the gate
+# Send-Status Breakdown — exposes current war length and VP vs the gate
 # requirements so the player sees the concrete numbers in the send tooltip.
 defined_text = {
 	name = CPD_send_status_breakdown
@@ -313,7 +313,7 @@ defined_text = {
 	text = {
 		trigger = {
 			set_temp_variable = { CPD_send_vp_temp = ROOT.CPD_VP@THIS }
-			set_temp_variable = { CPD_send_months_temp = ROOT.months_at_war }
+			set_temp_variable = { CPD_send_months_temp = ROOT.longest_war_length }
 		}
 		localization_key = "CPD_send_status_breakdown_TT"
 	}
@@ -651,47 +651,9 @@ defined_text = {
 
 	text = {
 		trigger = {
-			set_temp_variable = {
-				var = months_at_war_tmp
-				value = {
-					value = THIS.months_at_war
-					multiply = 2
-					clamp = { min = 0 max = 120 }
-				}
-			}
+			set_temp_variable = { CPD_PWW_temp = { value = THIS.pww_level multiply = 1.2 } }
 		}
 		localization_key = "CPD_ai_accept_months_at_war_tt"
-	}
-}
-defined_text = {
-	name = CPD_ai_accept_war_weariness
-
-	text = {
-		trigger = {
-			set_temp_variable = {
-				var = CPD_WW_temp
-				value = {
-					value = 0
-					if = {
-						limit = { value = THIS.months_at_war greater_than = 12 }
-						subtract = 15
-					}
-					if = {
-						limit = { value = THIS.months_at_war greater_than = 24 }
-						subtract = 15
-					}
-					if = {
-						limit = { value = THIS.months_at_war greater_than = 48 }
-						subtract = 30
-					}
-				}
-			}
-			if = {
-				limit = { NOT = { surrender_progress < 0.5 } }
-				set_temp_variable = { var = CPD_WW_temp value = 0 }
-			}
-		}
-		localization_key = "CPD_ai_accept_war_weariness_tt"
 	}
 }
 defined_text = {
@@ -742,7 +704,7 @@ defined_text = {
 				limit = { ROOT = { has_country_flag = CPD_regime_change_demand } }
 				set_temp_variable = { CPD_RC_aversion_temp = -80 }
 				if = {
-					limit = { check_variable = { party_pop_array^ruling_party < 0.4 } }
+					limit = { CPD_receiver_has_weak_ruling_party = yes }
 					add_to_temp_variable = { CPD_RC_aversion_temp = 30 }
 				}
 			}
@@ -808,9 +770,7 @@ defined_text = {
 			set_temp_variable = { CPD_CF_acceptance_temp = 0 }
 			if = {
 				limit = {
-					ROOT = { has_country_flag = CPD_ceasefire_demand }
-					check_variable = { months_at_war > 18 }
-					surrender_progress < 0.4
+					CPD_receiver_favors_stalemate_ceasefire = yes
 				}
 				set_temp_variable = { CPD_CF_acceptance_temp = 40 }
 			}

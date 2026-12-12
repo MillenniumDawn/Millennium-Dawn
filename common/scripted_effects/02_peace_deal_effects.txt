@@ -1083,11 +1083,34 @@ CPD_store_state_value = {
 # Called inside random_enemy_country after CPD_AI_build_peace_deal.
 # Scope: THIS = target enemy, ROOT = AI sender.
 CPD_AI_commit_peace_offer = {
+	# A costly, balanced early war can trigger the AI before it has contribution
+	# to demand terms. Try a clean ceasefire without widening the send gate.
+	if = {
+		limit = {
+			has_war_with = ROOT
+			surrender_progress < 0.4
+			ROOT = {
+				is_ai = yes
+				NOT = { has_country_flag = CPD_considering_peace_deal }
+				has_war_support < 0.30
+				check_variable = { pww_level > 0 }
+				NOT = { longest_war_length > 3 }
+				surrender_progress < 0.4
+				check_variable = { strength_ratio@PREV > 0.7 }
+				check_variable = { strength_ratio@PREV < 1.3 }
+			}
+			NOT = { CPD_AI_is_losing = yes }
+			NOT = { CPD_deal_is_sendable = yes }
+		}
+		ROOT = { clr_country_flag = CPD_giving_concessions }
+		CPD_reset_built_peace_deal = yes
+		CPD_toggle_ceasefire = yes
+	}
 	if = {
 		limit = { CPD_deal_is_sendable = yes }
 		ROOT = {
 			set_country_flag = CPD_AI_wants_peace
-			set_variable = { CPD_AI_wants_peace_with = var:CPD_enemy_tag }
+			set_variable = { CPD_AI_wants_peace_with = PREV.id }
 			set_country_flag = { flag = CPD_AI_peace_cooldown days = 180 value = 1 }
 			set_country_flag = { flag = CPD_recently_offered_peace@PREV days = 180 value = 1 }
 		}

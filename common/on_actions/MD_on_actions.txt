@@ -342,6 +342,13 @@ on_actions = {
 	on_peace = {
 		effect = {
 			calculate_expected_spending = yes
+			if = {
+				limit = {
+					has_war = no
+					NOT = { has_global_flag = GAME_RULE_disable_anti_bully }
+				}
+				public_war_weariness_on_peace = yes
+			}
 		}
 	}
 
@@ -783,12 +790,6 @@ on_actions = {
 				}
 			}
 
-			# Public War Weariness
-			if = { limit = { NOT = { has_global_flag = GAME_RULE_disable_anti_bully } }
-				ROOT = { remove_public_war_weariness_effect = yes }
-				FROM = { remove_public_war_weariness_effect = yes }
-			}
-
 			# Update dynamic issuer globals so any capital that changed hands is reflected
 			update_currency_issuers = yes
 		}
@@ -1112,13 +1113,8 @@ on_actions = {
 						country_event = influence.500
 					}
 
-					# Months at War Calculation
-					if = {
-						limit = { has_war = yes }
-						add_to_variable = { months_at_war = 1 }
-					}
-					else = {
-						set_variable = { months_at_war = 0 }
+					if = { limit = { NOT = { has_global_flag = GAME_RULE_disable_anti_bully } }
+						public_war_weariness_monthly = yes
 					}
 
 					# Auto-influence tick. Players fill slots in the influence GUI; the AI fills them in influence.500.

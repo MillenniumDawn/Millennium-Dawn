@@ -127,22 +127,22 @@ scripted_diplomatic_actions = {
 				add = 10
 				check_variable = { ROOT.CPD_VP@PREV > 50 }
 			}
-			# Months at war (cumulative)
+			# Public War Weariness (cumulative)
 			modifier = {
 				add = 5
-				check_variable = { ROOT.months_at_war > 6 }
+				check_variable = { ROOT.pww_level > 0 }
 			}
 			modifier = {
 				add = 5
-				check_variable = { ROOT.months_at_war > 12 }
+				check_variable = { ROOT.pww_level > 10 }
 			}
 			modifier = {
 				add = 10
-				check_variable = { ROOT.months_at_war > 24 }
+				check_variable = { ROOT.pww_level > 25 }
 			}
 			modifier = {
 				add = 10
-				check_variable = { ROOT.months_at_war > 36 }
+				check_variable = { ROOT.pww_level > 50 }
 			}
 			# Economic pressure
 			modifier = {
@@ -354,18 +354,11 @@ scripted_diplomatic_actions = {
 				}
 			}
 			CPD_months_at_war = {
-				# More likely to surrender if THIS has been at war for a very long time (capped at 120)
+				# Public War Weariness makes THIS more willing to end the war (up to 120)
 				base = 0
 				modifier = {
-					set_temp_variable = {
-						var = months_at_war_tmp
-						value = {
-							value = THIS.months_at_war
-							multiply = 2
-							clamp = { min = 0 max = 120 }
-						}
-					}
-					add = var:months_at_war_tmp
+					set_temp_variable = { CPD_PWW_temp = { value = THIS.pww_level multiply = 1.2 } }
+					add = var:CPD_PWW_temp
 				}
 			}
 			CPD_difficulty_setting = {
@@ -420,30 +413,6 @@ scripted_diplomatic_actions = {
 					check_variable = { ROOT.CPD_total_cost_of_built_peace_deal > 100 }
 				}
 			}
-			# AI dug-in stubbornness — in long wars the AI grows more reluctant
-			# to accept peace from the offerer, simulating sunk-cost / war fatigue
-			# working against the offerer rather than for them.
-			# Gated on surrender < 50 %: a clearly losing nation drops the
-			# stubbornness and wants out regardless of war length.
-			CPD_war_weariness_rejection = {
-				base = 0
-				modifier = {
-					add = -15
-					check_variable = { THIS.months_at_war > 12 }
-					surrender_progress < 0.5
-				}
-				modifier = {
-					add = -15
-					check_variable = { THIS.months_at_war > 24 }
-					surrender_progress < 0.5
-				}
-				modifier = {
-					add = -30
-					check_variable = { THIS.months_at_war > 48 }
-					surrender_progress < 0.5
-				}
-			}
-
 			# Desperation bonus — when surrender passes 50 % the AI becomes
 			# progressively more willing to end the war, offsetting power-rank
 			# pride, faction confidence, and sender-contribution penalties.
@@ -498,7 +467,7 @@ scripted_diplomatic_actions = {
 				modifier = {
 					add = 30
 					ROOT = { has_country_flag = CPD_regime_change_demand }
-					check_variable = { party_pop_array^ruling_party < 0.4 }
+					CPD_receiver_has_weak_ruling_party = yes
 				}
 			}
 			CPD_forced_neutrality_aversion = {
@@ -539,9 +508,7 @@ scripted_diplomatic_actions = {
 				base = 0
 				modifier = {
 					add = 40
-					ROOT = { has_country_flag = CPD_ceasefire_demand }
-					check_variable = { months_at_war > 18 }
-					surrender_progress < 0.4
+					CPD_receiver_favors_stalemate_ceasefire = yes
 				}
 			}
 		}

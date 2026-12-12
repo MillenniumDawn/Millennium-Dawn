@@ -118,29 +118,28 @@ The AI decides whether to accept based on a cumulative score starting at -100. T
 | Close to surrender                | Up to +100  | At 50% surrender, +50; at 100%, +100              |
 | Desperation to end war            | Up to +50   | +25 above 50% surrender, +50 above 75%            |
 | Winning more battles than sender  | Up to +150  | Clamped to ±150                                   |
-| Long war duration                 | Up to +120  | 2 points per month, capped at 120                 |
+| Public War Weariness              | Up to +120  | 1.2 points per point of the AI's Weariness        |
 | Concessions offered               | Up to +50   | 5 points per VP of concessions                    |
 | Non-power ranking                 | +15         | Minor nations more willing to accept              |
-| Ceasefire (stalemate)             | +40         | When war > 18 months and surrender < 40%          |
+| Ceasefire (stalemate)             | +40         | Balanced at 12 months, or war > 18 months         |
 | Low difficulty setting            | +15         | Civilian/Recruit difficulty                       |
 
 ### Factors that decrease acceptance (AI less likely to accept)
 
-| Factor                               | Max Effect | Notes                                                                        |
-| ------------------------------------ | ---------- | ---------------------------------------------------------------------------- |
-| Demands with low war contribution    | Up to -100 | Penalised for demanding without earning VP                                   |
-| High deal cost                       | Up to -100 | Progressive penalty above 20/40/60/100 VP                                    |
-| Super power ranking                  | -60        | Major powers rarely accept dictated terms                                    |
-| Great power ranking                  | -45        |                                                                              |
-| Large power ranking                  | -30        |                                                                              |
-| NATO/CSTO membership                 | -25        | Faction backing provides confidence                                          |
-| Full puppet demanded                 | -200       | +100 if already a subject                                                    |
-| Regime change demanded               | -80        | +30 if ruling party is weak (<40%)                                           |
-| Forced neutrality demanded           | -60        | -20 base, -40 more if in a faction                                           |
-| Military basing demanded             | -25        |                                                                              |
-| Resource rights demanded (>3 states) | -40        | -15 for any, -25 more if >3 states                                           |
-| War weariness (long wars)            | -60        | -15 at 12mo, -30 at 24mo, -60 at 48mo; suppressed once surrender reaches 50% |
-| High difficulty setting              | -30        | -15 per step above Normal                                                    |
+| Factor                               | Max Effect | Notes                                      |
+| ------------------------------------ | ---------- | ------------------------------------------ |
+| Demands with low war contribution    | Up to -100 | Penalised for demanding without earning VP |
+| High deal cost                       | Up to -100 | Progressive penalty above 20/40/60/100 VP  |
+| Super power ranking                  | -60        | Major powers rarely accept dictated terms  |
+| Great power ranking                  | -45        |                                            |
+| Large power ranking                  | -30        |                                            |
+| NATO/CSTO membership                 | -25        | Faction backing provides confidence        |
+| Full puppet demanded                 | -200       | +100 if already a subject                  |
+| Regime change demanded               | -80        | +30 if ruling party is weak (<40%)         |
+| Forced neutrality demanded           | -60        | -20 base, -40 more if in a faction         |
+| Military basing demanded             | -25        |                                            |
+| Resource rights demanded (>3 states) | -40        | -15 for any, -25 more if >3 states         |
+| High difficulty setting              | -30        | -15 per step above Normal                  |
 
 ---
 
