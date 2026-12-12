@@ -31,6 +31,7 @@ NATO_auto_ratify_accession = {
 						has_country_flag = MD_auto_ratify_nato_accession
 					}
 					NOT = { has_country_flag = NATO_Ratified_@ROOT }
+					NOT = { NATO_gate_member_opposes_root = yes }
 				}
 				set_temp_variable = {
 					automation_available_pp = {
@@ -70,24 +71,29 @@ NATO_join = {
 		for_each_scope_loop = {
 			array = global.nato_members
 
-			# Mutual opinion boost.
-			add_opinion_modifier = { target = PREV modifier = NATO_member_modifier }
-			reverse_add_opinion_modifier = { target = PREV modifier = NATO_member_modifier }
+			# A member joining again finds itself in the array.
+			if = {
+				limit = { NOT = { tag = PREV } }
 
-			# Add military access.
-			if = { limit = { NOT = { has_military_access_to = PREV } }
-				diplomatic_relation = {
-					country = PREV
-					relation = military_access
-					active = yes
-				}
-			}
-			PREV = {
+				# Mutual opinion boost.
+				add_opinion_modifier = { target = PREV modifier = NATO_member_modifier }
+				reverse_add_opinion_modifier = { target = PREV modifier = NATO_member_modifier }
+
+				# Add military access.
 				if = { limit = { NOT = { has_military_access_to = PREV } }
 					diplomatic_relation = {
 						country = PREV
 						relation = military_access
 						active = yes
+					}
+				}
+				PREV = {
+					if = { limit = { NOT = { has_military_access_to = PREV } }
+						diplomatic_relation = {
+							country = PREV
+							relation = military_access
+							active = yes
+						}
 					}
 				}
 			}

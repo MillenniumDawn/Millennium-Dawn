@@ -71,6 +71,43 @@ _NOT_OPEN_RE = re.compile(r"NOT(?<!\wNOT)\s*=\s*\{")
 # coloring for character ' '" every frame, and shows no §. So only the escaped
 # pair is exempt from the color checks; a bare § before whitespace is flagged.
 _LITERAL_SECTION_SIGN_RE = re.compile(r"§§")
+# A $ opens a `$KEY$` or `$KEY|format$` reference, which the engine pairs left to
+# right; `$$` is a literal dollar. A lone $ ("$5 billion", "$[?gdp_total|1]")
+# logs "Unmatched '$'" in text.log every time the text is drawn. GUI tooltips
+# (`pdx_tooltip` in interface/*.gui) skip that pass: they print `$$` as two
+# dollar signs and never log a lone $, so their text keeps a single $. Text a
+# tooltip pulls in through scripted localisation (`[name]`) is formatted as usual
+# and takes `$$` like any other text.
+_KEY_REFERENCE_RE = re.compile(r"\$[A-Za-z_][A-Za-z0-9_.@^]*(?:\|[^$\"\\]*)?\$")
+
+
+def _stray_dollar_count(value: str) -> int:
+    """Count the $ signs in *value* that are neither `$$` nor part of a key reference."""
+    count = 0
+    i = value.find("$")
+    while i != -1:
+        if value.startswith("$$", i):
+            i += 2
+        elif match := _KEY_REFERENCE_RE.match(value, i):
+            i = match.end()
+        else:
+            count += 1
+            i += 1
+        i = value.find("$", i)
+    return count
+
+
+_GUI_TOOLTIP_RE = re.compile(r"\bpdx_tooltip(?:_delayed)?\s*=\s*\"?([A-Za-z0-9_.@-]+)")
+
+
+def gui_tooltip_keys(gui_texts: Iterator[str]) -> Set[str]:
+    """Loc keys a GUI element names as its `pdx_tooltip` or `pdx_tooltip_delayed`."""
+    keys: Set[str] = set()
+    for text in gui_texts:
+        keys.update(_GUI_TOOLTIP_RE.findall(strip_comments(text)))
+    return keys
+
+
 _SECTION_SIGN_BEFORE_SPACE_RE = re.compile(r"§\s")
 
 # A formatter (Prettier/pre-commit --all-files) once split Paradox loc
@@ -402,7 +439,10 @@ def _prose_findings(
 
 
 def _scan_prose_text(
-    text: str, basename: str, event_description_keys: AbstractSet[str] = frozenset()
+    text: str,
+    basename: str,
+    event_description_keys: AbstractSet[str] = frozenset(),
+    gui_tooltip_keys: AbstractSet[str] = frozenset(),
 ) -> List[Issue]:
     results: List[Issue] = []
     for line_idx, key, value in _iter_loc_values(text):
@@ -446,6 +486,27 @@ def _scan_prose_text(
                     severity=Severity.ERROR,
                     category="loc-unbalanced-quote",
                     message='Odd number of \\" in loc value: an opening or closing quote is missing',
+                    file=basename,
+                    line=line_idx + 2,
+                )
+            )
+        if key in gui_tooltip_keys:
+            if "$$" in value:
+                results.append(
+                    Issue(
+                        severity=Severity.ERROR,
+                        category="loc-gui-tooltip-dollar",
+                        message="$$ in text shown in a GUI tooltip: GUI tooltips print it as two dollar signs; write a single $",
+                        file=basename,
+                        line=line_idx + 2,
+                    )
+                )
+        elif _stray_dollar_count(value):
+            results.append(
+                Issue(
+                    severity=Severity.ERROR,
+                    category="loc-stray-dollar",
+                    message="Lone $ in loc value: the engine reads it as the start of a $KEY$ reference and logs Unmatched '$'; write a literal dollar as $$",
                     file=basename,
                     line=line_idx + 2,
                 )
@@ -1007,7 +1068,10 @@ def _scan_yaml_text(text: str, filename: str) -> List[Issue]:
 
 
 def _scan_shared_yml_file(
-    args, *, event_description_keys: AbstractSet[str] = frozenset()
+    args,
+    *,
+    event_description_keys: AbstractSet[str] = frozenset(),
+    gui_tooltip_keys: AbstractSet[str] = frozenset(),
 ) -> Tuple:
     """Run every yml check after one read; YAML checks never use content exemptions."""
     filename, valid_colors, skip_content, relative_path = args
@@ -1022,7 +1086,7 @@ def _scan_shared_yml_file(
         _scan_syntax_text(text, basename, valid_colors),
         _scan_mandatory_text(text, basename),
         _scan_typos_text(text, basename),
-        _scan_prose_text(text, basename, event_description_keys),
+        _scan_prose_text(text, basename, event_description_keys, gui_tooltip_keys),
         _scan_var_refs_text(raw, basename),
         _scan_subst_keys_text(text),
         yaml_issues,
@@ -1233,6 +1297,15 @@ class Validator(BaseValidator):
     def _get_yml_files(self) -> List[str]:
         return self._collect_files(["localisation/english/**/*.yml"])
 
+    def _gui_tooltip_keys(self) -> Set[str]:
+        """English loc keys a GUI element shows as its tooltip."""
+        return gui_tooltip_keys(
+            read_text_strict(filename)
+            for filename in self._collect_files(
+                ["interface/**/*.gui"], ignore_staged=True
+            )
+        )
+
     def _get_shared_yml_scan(self) -> dict:
         """Share file reads while preserving content exemptions, not YAML exemptions."""
         memo = getattr(self, "_shared_yml_memo", None)
@@ -1252,6 +1325,7 @@ class Validator(BaseValidator):
         scan = functools.partial(
             _scan_shared_yml_file,
             event_description_keys=frozenset(event_description_keys),
+            gui_tooltip_keys=frozenset(self._gui_tooltip_keys() if yml_files else ()),
         )
         valid_colors = get_all_colors(self.mod_path)
         args_list = [
@@ -1378,6 +1452,8 @@ class Validator(BaseValidator):
             "loc-spaced-en-dash": "Spaced en dashes",
             "loc-backtick-apostrophe": "Backtick apostrophes",
             "loc-unbalanced-quote": "Unbalanced escaped quotes",
+            "loc-stray-dollar": "Lone dollar signs",
+            "loc-gui-tooltip-dollar": "Doubled dollar signs in GUI tooltips",
             "loc-repeated-word": "Repeated words",
             "loc-tripled-letter": "Tripled letters",
             "loc-placeholder": "Placeholder values",

@@ -5,7 +5,9 @@ country definition in `common/countries`, a history file in `history/countries`,
 and flag art in `gfx/flags`. On top of that, every tag must sit in one of the
 region triggers Power Status builds its regional arrays from: a country in none
 of them, whether it starts with land or is released later, never has its Power
-Status updated while its GDP still raises everyone else's thresholds.
+Status updated while its GDP still raises everyone else's thresholds. Every tag
+also needs a `set_leader_<TAG>` effect: `set_leader` builds that name with a
+meta_effect for every static tag, and an undefined one fails at runtime.
 
 Tags after `dynamic_tags = yes` are civil-war placeholders and are skipped; they
 inherit their parent's `original_tag`, and with it the parent's region.
@@ -32,6 +34,7 @@ NAMES_DIR = "common/names"
 CULTURE_REGISTRY = "common/graphicalculturetype.txt"
 GROUP_TRIGGER_DIR = "common/scripted_triggers"
 GROUP_TRIGGER_FILE = f"{GROUP_TRIGGER_DIR}/MD_Country_Groups_Triggers.txt"
+SCRIPTED_EFFECT_DIR = "common/scripted_effects"
 
 # Script keywords that a country tag must never be, from the country list rules.
 RESERVED_TAGS = frozenset({"NOT", "AND", "TAG", "OOB", "LOG", "NUM", "RED"})
@@ -59,6 +62,9 @@ MEMBER_RE = re.compile(r"\boriginal_tag[ \t]*=[ \t]*([A-Z0-9]{3})\b")
 LOC_KEY_RE = re.compile(r"^\s*([A-Za-z0-9_]+):", re.MULTILINE)
 GRAPHICAL_CULTURE_RE = re.compile(r"\bgraphical_culture\s*=")
 NAMES_BLOCK_RE = re.compile(r"^([A-Z0-9]{3})[ \t]*=[ \t]*\{", re.MULTILINE)
+LEADER_EFFECT_RE = re.compile(
+    r"^set_leader_([A-Za-z0-9_]+)[ \t]*=[ \t]*\{", re.MULTILINE
+)
 _CULTURE_TOKEN_RE = re.compile(r"[^\s{}=]+|[{}=]")
 _IDENTIFIER_RE = re.compile(r"[A-Za-z0-9_]+\Z")
 
@@ -82,6 +88,11 @@ def _file_tags(pattern: str, separator: str) -> Set[str]:
         name = os.path.basename(path)
         tags.add(name.split(separator)[0].strip())
     return tags
+
+
+def _leader_effect_tags(text: str) -> Set[str]:
+    """Suffix of every top-level `set_leader_<X> = {` in a scripted effect file."""
+    return set(LEADER_EFFECT_RE.findall(strip_comments(text)))
 
 
 def _names_tags(text: str) -> Set[str]:
@@ -162,6 +173,7 @@ class Validator(BaseValidator):
                 LOC_DIR,
                 NAMES_DIR,
                 GROUP_TRIGGER_DIR,
+                SCRIPTED_EFFECT_DIR,
             )
         ):
             return
@@ -177,6 +189,7 @@ class Validator(BaseValidator):
         self._check_names(tags)
         self._check_names_blocks(tags)
         self._check_power_ranking(tags)
+        self._check_leader_effects(tags)
 
     def _tag_lines(self) -> List[Tuple[str, str, str, int]]:
         """(tag, tag file, country definition path, line) in file order."""
@@ -388,6 +401,31 @@ class Validator(BaseValidator):
                 f"tag '{tag}' is in no power ranking region, so its Power Status "
                 f"never updates: add it to one region trigger in "
                 f"{GROUP_TRIGGER_FILE}",
+                rel,
+                line,
+            )
+
+    def _check_leader_effects(self, tags):
+        """Every tag needs a `set_leader_<TAG>` effect for `set_leader` to call.
+
+        An empty body is enough: the game then generates the leader.
+        """
+        defined: Set[str] = set()
+        for path in glob.glob(str(Path(self.mod_path) / SCRIPTED_EFFECT_DIR / "*.txt")):
+            try:
+                defined |= _leader_effect_tags(
+                    Path(path).read_text(encoding="utf-8-sig")
+                )
+            except (OSError, UnicodeDecodeError):
+                continue
+        for tag, (rel, _definition, line) in sorted(tags.items()):
+            if tag in defined:
+                continue
+            self.add_error(
+                "country-leader-effect-missing",
+                f"tag '{tag}' has no set_leader_{tag} effect in "
+                f"{SCRIPTED_EFFECT_DIR}/, which set_leader calls for every "
+                "static tag; an empty one lets the game generate the leader",
                 rel,
                 line,
             )

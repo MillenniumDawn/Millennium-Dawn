@@ -19,6 +19,7 @@ on:
 
 permissions:
   contents: read
+cache-mode: read
 
 jobs:
   changelog-lint:
@@ -42,7 +43,8 @@ jobs:
 
       - name: Check changelog ordering and added entry lengths
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BASE_SHA: >-
+            ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
             python3 tools/linting/check_changelog.py Changelog.txt
@@ -62,4 +64,5 @@ jobs:
             echo "::error::PR merge checkout does not match the event base"
             exit 1
           fi
-          python3 tools/linting/check_changelog.py Changelog.txt --base-ref "$BASE_SHA"
+          python3 tools/linting/check_changelog.py Changelog.txt \
+            --base-ref "$BASE_SHA"

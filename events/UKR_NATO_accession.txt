@@ -1,0 +1,68 @@
+add_namespace = ukraine_nato_diaspora
+
+country_event = {
+	id = ukraine_nato_diaspora.1
+	title = ukraine_nato_diaspora.1.t
+	desc = ukraine_nato_diaspora.1.d
+	picture = GFX_NATO_picture
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	option = {
+		name = ukraine_nato_diaspora.1.a
+		log = "[GetDateText]: [This.GetName]: ukraine_nato_diaspora.1.a executed"
+		add_opinion_modifier = { target = UKR modifier = recent_actions_positive }
+		UKR = { add_opinion_modifier = { target = CAN modifier = recent_actions_positive } }
+		set_temp_variable = { percent_change = 3 }
+		set_temp_variable = { tag_index = UKR }
+		set_temp_variable = { influence_target = THIS.id }
+		change_influence_percentage = yes
+		if = {
+			limit = { country_exists = SOV }
+			add_opinion_modifier = { target = SOV modifier = recent_actions_negative }
+			SOV = { add_opinion_modifier = { target = CAN modifier = recent_actions_negative } }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { add = 10 has_opinion = { target = SOV value < 0 } }
+			modifier = { factor = 0.5 has_opinion = { target = SOV value > 24 } }
+		}
+	}
+
+	option = {
+		name = ukraine_nato_diaspora.1.b
+		log = "[GetDateText]: [This.GetName]: ukraine_nato_diaspora.1.b executed"
+		add_opinion_modifier = { target = UKR modifier = recent_actions_positive }
+		UKR = { add_opinion_modifier = { target = CAN modifier = recent_actions_positive } }
+		set_temp_variable = { percent_change = 3 }
+		set_temp_variable = { tag_index = UKR }
+		set_temp_variable = { influence_target = THIS.id }
+		change_influence_percentage = yes
+		if = {
+			limit = { country_exists = SOV }
+			add_opinion_modifier = { target = SOV modifier = recent_actions_negative }
+			add_opinion_modifier = { target = SOV modifier = diplomatic_insults }
+			SOV = {
+				add_opinion_modifier = { target = CAN modifier = recent_actions_negative }
+				add_opinion_modifier = { target = CAN modifier = diplomatic_insults }
+			}
+		}
+		if = {
+			limit = { country_exists = USA }
+			custom_effect_tooltip = UKR_nato_diaspora_usa_tt
+			hidden_effect = {
+				USA = {
+					set_temp_variable = { gate_candidate = UKR }
+					set_temp_variable = { gate_trust_gain = 10 }
+					NATO_gate_add_trust = yes
+				}
+			}
+		}
+		ai_chance = {
+			base = 5
+			modifier = { add = 10 has_opinion = { target = USA value > 24 } }
+			modifier = { add = 5 has_opinion = { target = SOV value < 0 } }
+			modifier = { factor = 0.5 has_opinion = { target = SOV value > 24 } }
+		}
+	}
+}

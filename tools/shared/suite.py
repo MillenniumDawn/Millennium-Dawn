@@ -50,11 +50,11 @@ def initialize_git_repository(repository, *paths):
     run_git(repository, "commit", "-m", "initial")
 
 
-TEST_SUITE_WORKFLOW = REPO_ROOT / ".github/workflows/test-suite.yml"
+TEST_SUITE_WORKFLOW = REPO_ROOT / ".github/workflows/test-suite-jobs.yml"
 
 
 def workflow_step(job: str, name: str) -> dict:
-    """Return one named step of a test-suite.yml job."""
+    """Return one named step of a validation job."""
     workflow = yaml.safe_load(TEST_SUITE_WORKFLOW.read_text(encoding="utf-8"))
     return next(
         step for step in workflow["jobs"][job]["steps"] if step.get("name") == name

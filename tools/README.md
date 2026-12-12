@@ -521,6 +521,7 @@ Metrics, reference analysis, and review tools.
 | **event_load.py**                   | Reports how many events the yearly pulse schedules for one country and when, flagging years where several land in the same window                                                                               |
 | **focus_pacing.py**                 | Reports focus completion gaps from a headless run's game.log and focus state from its text saves, flagging gaps longer than `--gap-days` except after an exhausted tree                                         |
 | **focus_reward_audit.py**           | Reports what one tag's focus rewards grant per focus and per branch: buildings, money, spirits, modifier variables, fork ranges, and spirit stacking                                                            |
+| **headless_batch_report.py**        | Runs the script test, focus pacing, mechanic usage, and new-error reports over a batch of saved headless runs and gives one verdict                                                                             |
 | **headless_run.py**                 | Turns benchmark logging on without -debug, adds test wars, logs a country with `probe`, and saves a run's logs, newest save, test report, crashes and commit, using untracked on_actions files                  |
 | **hoi4_probes/**                    | Script probes that log a country's stats or per-state infrastructure room in a headless run; `headless_run.py probe add TAG` installs them                                                                      |
 | **inspect_save.py**                 | Reports countries in a text save: economy, spending laws, resources, divisions and fielded against needed equipment, production, construction, market, buildings                                                |
@@ -546,6 +547,32 @@ events' top-level `original_tag` triggers name most often, and `--namespace NS`
 no tag trigger. Only focus logs carry the tag; the rest name countries, so lines are matched by id,
 not by who fired them. Events and options with no `log` line never reach the log
 and read as never fired.
+
+To check focus pacing, use a benchmark log and text saves from the same run. Pass
+`--save` once per snapshot, oldest first. Use `--mod-root` if the run used a different
+checkout so the report reads the right tree and joint focus definitions.
+
+```bash
+python3 tools/analysis/focus_pacing.py --log game.log --save midgame.hoi4 --save final.hoi4 --gap-days 90 --max-gaps 0
+```
+
+- `gaps` measures days between a tag's own logged completions, bounded by its first and
+  last monthly benchmark. Only gaps **longer** than `--gap-days` count. The last gap is
+  exempt if an in-window save at or after the last completion shows no focus left after
+  prerequisites and mutual exclusions. The report does not evaluate `available` or `allow_branch`.
+- Joint rewards log for every recipient. In a text save, `completed={ TAG focus_id }`
+  names the originator. When a newly recorded pair matches one log date for that recipient,
+  only the originator gets a `completions` entry. Other recipients appear under
+  `joint_participation`; the focus is complete in their trees but does not reset their clocks.
+  Without a matching save, or with two possible log dates, the row stays `unattributed`.
+- `idle_at_end` reads the last supplied save (`final_save_date`), not the last log line.
+  A later save can show a state-owning country is idle without extending or excusing its
+  benchmark gap. `false` means an active or paused focus; `null` means no usable end
+  observation. Two idle snapshots do not prove the country was idle between them.
+
+The report writes JSON to stdout. Exit `0` means pass, `1` means the number of gaps
+exceeds `--max-gaps` even after allowing for unattributed rows, and `2` means incomplete
+evidence or invalid input. Older display-name logs are not mapped to tags.
 
 `focus_reward_audit.py --tag TAG` reports what a tag's focus rewards grant. Per
 focus it totals buildings by type (direct adds plus the standard effects of
@@ -598,6 +625,27 @@ that gives the game a temporary profile must copy that folder out, or the report
 hlab is one such launcher, a personal HOI4 headless client suite; ask Bird for it. Its
 `--game-rule`, `--startup-effect`, `--log-effect`, and `matrix` runs use a temporary
 profile and keep no test report.
+
+`headless_batch_report.py` checks a batch of finished runs, such as a weekly set of
+three. It does not start the game. Save each run with `headless_run.py save`, then run it
+from the checkout that was played:
+
+```
+python3 tools/analysis/headless_batch_report.py run1 run2 run3 --baseline accepted/error.log --max-gaps 5 --out batch-report
+```
+
+Each report is saved under `--out`. Exit `1` means a check failed, `2` means none failed
+but one was inconclusive, and `0` means all passed.
+
+- Play every run past the latest `last_date` in `tests/`. A test with its own
+  `acceptable_fail_rate` that has not resolved in every run is inconclusive.
+- Do not add dated-save test bundles to these runs. Their tests fail on purpose, so the
+  script test check fails too.
+- `--baseline` is the `error.log` of a run you accept. Some engine assertions appear in
+  one run and not the next, so join the logs of several accepted runs into one file.
+- Take `--max-gaps` from the accepted run's `gap_count` in `focus_pacing.py --gap-days 180`.
+- Mechanic usage has no threshold. It is there to read and only fails on a save it cannot
+  parse.
 
 ### Generators (`generators/`)
 

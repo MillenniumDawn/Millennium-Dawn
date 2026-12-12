@@ -1,4 +1,5 @@
-"""Tests for validate_special_projects: unlock tooltips (#6382), inherit list (#2360)."""
+"""Tests for validate_special_projects: unlock tooltips (#6382), inherit list (#2360),
+game rules in allowed."""
 
 import pytest
 import validate_special_projects as V
@@ -237,11 +238,8 @@ _INHERIT_CASES = {
     "listed": ([_OPEN], _inherit("sp_a"), []),
     "not listed": ([_OPEN], _inherit(), [_NOT_COPIED]),
     "no allowed block is open": ([], _inherit(), [_NOT_COPIED]),
-    "dlc and game rule gates are open": (
-        [
-            'allowed = { OR = { has_dlc = "X" AND = { NOT = { has_game_rule = '
-            "{ rule = r option = o } } } } }"
-        ],
+    "dlc gates are open": (
+        ['allowed = { OR = { has_dlc = "X" AND = { NOT = { has_dlc = "Y" } } } }'],
         _inherit(),
         [_NOT_COPIED],
     ),
@@ -303,6 +301,65 @@ def test_inherit_list(tmp_path, lines, inherit, expected):
     write_tree(tmp_path, files)
 
     validator = run_validator(V.Validator, tmp_path)
+
+    assert_findings(_rows(validator), expected)
+
+
+_TRIGGERS = "common/scripted_triggers/s.txt"
+_RULE_TRIGGERS = (
+    "reads_rule = { has_game_rule = { rule = r option = o } }\n"
+    "calls_rule = { OR = { reads_rule = yes always = no } }\n"
+    "reads_tag = { original_tag = GER }\n"
+)
+_RULE_TAIL = (
+    "; allowed runs once at game start and sees only the default rule, "
+    "so move the check to visible"
+)
+
+
+def _rule_error(reason):
+    return (
+        f"error sp-allowed-game-rule {_PROJECTS}:1 special project sp_a "
+        f"allowed {reason}{_RULE_TAIL}"
+    )
+
+
+# case: (project lines, findings)
+_GAME_RULE_CASES = {
+    "rule in allowed": (
+        [
+            'allowed = { has_dlc = "X" NOT = { has_game_rule = { rule = r option = o } } }'
+        ],
+        [_rule_error("reads has_game_rule")],
+    ),
+    "trigger reading a rule": (
+        ["allowed = { reads_rule = yes }"],
+        [_rule_error("calls reads_rule, which reads has_game_rule")],
+    ),
+    "trigger calling a rule reader": (
+        ["allowed = { NOT = { calls_rule = yes } }"],
+        [_rule_error("calls calls_rule, which reads has_game_rule")],
+    ),
+    "rule in visible": (
+        [
+            'allowed = { has_dlc = "X" }',
+            "visible = { has_game_rule = { rule = r option = o } }",
+        ],
+        [],
+    ),
+    "tag trigger": (["allowed = { reads_tag = yes }"], []),
+}
+
+
+@pytest.mark.parametrize(
+    ("lines", "expected"), _GAME_RULE_CASES.values(), ids=list(_GAME_RULE_CASES)
+)
+def test_allowed_game_rule(tmp_path, lines, expected):
+    write_tree(
+        tmp_path, {_PROJECTS: _project("sp_a", *lines), _TRIGGERS: _RULE_TRIGGERS}
+    )
+    validator = build_validator(V.Validator, tmp_path)
+    validator.validate_allowed_game_rule()
 
     assert_findings(_rows(validator), expected)
 
