@@ -3,7 +3,7 @@ title: Public War Weariness
 description: How long and costly wars lower War Support, feed protests, and push countries toward peace
 ---
 
-Public War Weariness lowers War Support in long or costly wars. Short wars with light losses cost nothing. Every country, player or AI, follows the same rules. Weariness clears when the war ends.
+Public War Weariness lowers War Support in long or costly wars. Short wars with light losses cost nothing. Every country, player or AI, follows the same rules. Weariness clears when the country leaves all wars. Making peace with only one opponent does not reset it.
 
 You can turn the system off with the **Disable Public War Weariness** game rule. See [Game Rules](/player-tutorials/game-rules/).
 
@@ -45,3 +45,7 @@ Both decisions appear while Weariness is above 0. Each costs 50 Political Power,
 ## Peace Deals
 
 A weary AI is easier to make peace with. Each point of its Weariness adds 1.2 to its acceptance of your [Conditional Peace Deal](/player-tutorials/conditional-peace-deals/), up to +120. A weary AI also offers peace more often. A country with little Weariness resists an enforced peace.
+
+## Save and reload checks
+
+This rework targets fresh campaigns, not saves from older builds. In a fresh campaign, saving and reloading on the same build should preserve the casualty baseline and current Weariness. Compare a no-reload control with a reload during war, after full peace followed by a new war before the next monthly tick, and during overlapping wars. Check the score, War Support penalty, and tooltip after each transition. Repeat with the rule disabled: Weariness stays off, but enforced peace still uses the original 12-, 18-, and 24-month reluctance taper.
