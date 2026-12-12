@@ -9,13 +9,18 @@ from shared_utils import find_unquoted_brace_close, list_files
 _SCRIPT_DIRS = ("common", "events", "history", "interface", "music", "tests")
 _ADJACENCY = os.path.join("map", "adjacency_rules.txt")
 
-_VARIABLE_WRITE = re.compile(
-    r"\b(set_global_variable|set_(?:temp_)?variable(?:_to_random)?|"
-    r"(?:add_to|subtract_from|multiply|divide|modulo|round|clamp|randomize)_(?:temp_)?variable|"
-    r"min_variable|max_variable)\s*=\s*"
+# Each search starts at the fixed end of a keyword, then reads its beginning backward.
+# A leading \b would try the pattern at every character of the file.
+_VARIABLE = re.compile(r"_variable(_to_random)?\s*=\s*")
+_VARIABLE_VERB = re.compile(
+    r"\b(?:set(?:_global|_temp)?|min|max|"
+    r"(?:add_to|subtract_from|multiply|divide|modulo|round|clamp|randomize)(?:_temp)?)\Z"
 )
-_ARRAY_WRITE = re.compile(r"\b(?:add_to|resize)_(temp_)?array\s*=\s*")
-_FLAG = re.compile(r"\b(set|has|modify|clr)_(country|global|state)_flag\s*=\s*")
+_ARRAY = re.compile(r"_array\s*=\s*")
+_ARRAY_VERB = re.compile(r"\b(?:add_to|resize)(?:_temp)?\Z")
+_FLAG = re.compile(r"_flag\s*=\s*")
+_FLAG_VERB = re.compile(r"\b(set|has|modify|clr)_(country|global|state)\Z")
+_VERB_LENGTH = len("subtract_from_temp")
 _NAME = re.compile(r'[^\s{}=<>"#]+')
 _FIELD = re.compile(r'\s*([^\s{}=<>"#]+)\s*[=<>]+\s*')
 _OPTIONS = {
@@ -86,44 +91,46 @@ def assignment_target(text: str, start: int, field: str) -> tuple[str, int] | No
     return None
 
 
+def _keywords(
+    text: str, suffix: re.Pattern[str], verb: re.Pattern[str]
+) -> Iterator[tuple[re.Match[str], re.Match[str]]]:
+    for match in suffix.finditer(text):
+        start = match.start()
+        if found := verb.search(text, max(0, start - _VERB_LENGTH), start):
+            yield found, match
+
+
 def variable_writes(
     text: str, *, include_temp: bool = False, include_aliases: bool = False
 ) -> Iterator[tuple[str, int]]:
-    if "_variable" not in text:
-        return
-    for effect in _VARIABLE_WRITE.finditer(text):
-        operation = effect[1]
-        if not include_temp and "_temp_" in operation:
+    for found, effect in _keywords(text, _VARIABLE, _VARIABLE_VERB):
+        verb = found[0]
+        if effect[1] and verb not in ("set", "set_temp"):
+            continue
+        if not include_temp and verb.endswith("_temp"):
             continue
         # GUI and localisation also recognize spellings absent from the engine docs.
-        if not include_aliases and operation in (
-            "set_global_variable",
-            "min_variable",
-            "max_variable",
-        ):
+        if not include_aliases and verb in ("set_global", "min", "max"):
             continue
         if target := assignment_target(text, effect.end(), "var"):
             name, offset = target
-            if operation == "set_global_variable" and "." not in name:
+            if verb == "set_global" and "." not in name:
                 name = f"global.{name}"
             yield name, offset
 
 
 def array_writes(text: str, *, include_temp: bool = False) -> Iterator[tuple[str, int]]:
-    if "_array" not in text:
-        return
-    for effect in _ARRAY_WRITE.finditer(text):
-        if not include_temp and effect[1]:
+    for found, effect in _keywords(text, _ARRAY, _ARRAY_VERB):
+        if not include_temp and found[0].endswith("_temp"):
             continue
         if target := assignment_target(text, effect.end(), "array"):
             yield target
 
 
 def flag_sites(text: str) -> Iterator[tuple[str, str, str, int]]:
-    if "_flag" in text:
-        for match in _FLAG.finditer(text):
-            if target := assignment_target(text, match.end(), "flag"):
-                yield match[1], match[2], *target
+    for found, match in _keywords(text, _FLAG, _FLAG_VERB):
+        if target := assignment_target(text, match.end(), "flag"):
+            yield found[1], found[2], *target
 
 
 def variable_name(name: str) -> str:

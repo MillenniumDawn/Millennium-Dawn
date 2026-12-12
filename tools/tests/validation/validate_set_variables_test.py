@@ -160,6 +160,24 @@ def test_scan_set_variable_targets(text, expected):
 
 
 @pytest.mark.parametrize(
+    ("effect", "is_write"),
+    [
+        ("subtract_from_temp_variable", True),
+        ("set_temp_variable_to_random", True),
+        ("xsubtract_from_temp_variable", False),
+        ("my_set_temp_variable", False),
+        ("add_to_variable_to_random", False),
+        ("min_temp_variable", False),
+    ],
+)
+def test_only_whole_effect_names_are_writes(effect, is_write):
+    found = script_references.variable_writes(
+        f"{effect} = {{ score = 1 }}", include_temp=True, include_aliases=True
+    )
+    assert [name for name, _ in found] == ["score"] * is_write
+
+
+@pytest.mark.parametrize(
     "effect",
     [
         "set_variable",

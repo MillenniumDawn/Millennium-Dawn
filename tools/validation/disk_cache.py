@@ -35,6 +35,7 @@ import sys
 import threading
 import time
 from decimal import Decimal, InvalidOperation
+from itertools import chain
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
@@ -250,43 +251,45 @@ def _rehome_mod_paths(
 
 
 _CONTAINERS = {cls.__name__: cls for cls in (list, tuple, set, frozenset)}
-_SCALARS = (str, int, float, bool, type(None))
+_SCALARS = frozenset((str, int, float, bool, type(None)))
 
 
 def _encode(value: Any) -> Any:
-    """Tag containers explicitly so tuple keys and sets round-trip through JSON."""
+    """Lead each container with its type so tuple keys and sets round-trip through JSON."""
     kind = type(value)
     if kind in _SCALARS:
         return value
     if kind is Decimal:
-        return ["decimal", [str(value)]]
+        return ["decimal", str(value)]
+    items = value
     if kind is dict:
-        return ["dict", [[_encode(k), _encode(v)] for k, v in value.items()]]
-    if kind in _CONTAINERS.values():
-        return [kind.__name__, [_encode(item) for item in value]]
-    raise TypeError("unsupported cache value")
+        items = chain.from_iterable(value.items())
+    elif kind not in _CONTAINERS.values():
+        raise TypeError("unsupported cache value")
+    encoded = [kind.__name__]
+    encoded += [item if type(item) in _SCALARS else _encode(item) for item in items]
+    return encoded
 
 
 def _decode(value: Any) -> Any:
     if type(value) in _SCALARS:
         return value
-    if not isinstance(value, list) or len(value) != 2 or not isinstance(value[1], list):
-        raise ValueError("invalid cache container")
-    kind, items = value
+    if type(value) is not list:
+        raise ValueError("invalid cache value")
+    kind, *items = value
+    # Most containers hold only scalars, so check them without a call per item.
+    if not _SCALARS.issuperset(map(type, items)):
+        items = [item if type(item) in _SCALARS else _decode(item) for item in items]
+    if kind == "dict":
+        pairs = iter(items)
+        return dict(zip(pairs, pairs, strict=True))
     if kind == "decimal":
         if len(items) != 1 or not isinstance(items[0], str):
             raise ValueError("invalid cached decimal")
         return Decimal(items[0])
-    if kind == "dict":
-        result = {}
-        for pair in items:
-            if not isinstance(pair, list) or len(pair) != 2:
-                raise ValueError("invalid cache mapping")
-            result[_decode(pair[0])] = _decode(pair[1])
-        return result
     if kind not in _CONTAINERS:
         raise ValueError("unknown cache container")
-    return _CONTAINERS[kind](_decode(item) for item in items)
+    return items if kind == "list" else _CONTAINERS[kind](items)
 
 
 def _pack(mod_path: str, result: Any) -> bytes:

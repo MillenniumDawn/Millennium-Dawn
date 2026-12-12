@@ -1205,11 +1205,15 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 - `clamp-range-conflict` (WARNING): a `check_variable` against a value outside a literal
   `clamp_variable` range, or a sub-1 value against a variable clamped to a wide integer
   range. Variables written only by `set_temp_variable` are excluded.
+- Flag timers (ERROR, category `variables`): `[?flag:days_left]` or `[?flag:days]` in
+  English localisation, `.gui` files or effect text counts as a read of a country or
+  state flag, ignoring case. The flag must be set as one of those. A timer on a global
+  flag always shows 0.
 - `redundant-focus-flag` (WARNING): a country flag set once, unconditionally, in a focus
   `completion_reward`, never cleared, and read only by short-form `has_country_flag`.
   `has_completed_focus` replaces it. Not reported: a second setter, a conditional or
   foreign-scope set, any `clr_country_flag` or `modify_country_flag`, a timed or valued
-  form, a focus with `bypass`, joint rewards, and a set in a file that loads a focus
+  form, a flag shown as a timer, a focus with `bypass`, joint rewards, and a set in a file that loads a focus
   tree or defines one that `load_focus_tree` loads. `keep_completed = yes` only keeps
   focuses the new tree also has, so the flag outlives a swapped-out focus.
 - `available`-block checks (ERROR), each protecting a requirement line the player reads:
