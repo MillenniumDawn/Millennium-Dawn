@@ -4,6 +4,7 @@
 import hashlib
 import os
 import re
+from collections import Counter
 from functools import partial
 from multiprocessing import Pool
 from typing import AbstractSet, Dict, FrozenSet, Iterator, List, Tuple
@@ -174,23 +175,21 @@ def _count_literal_reads(text: str, writes: set[int]) -> dict[str, int]:
     bare = _W_BARE
     dotted = _W_DOTTED
     words = _W_WORDS
+    # Count each distinct run once, then take the writes back out.
+    runs = Counter(_RUN_RE.findall(text))
+    runs.subtract(m[0] for m in (_RUN_RE.match(text, w) for w in writes) if m)
     counts: Dict[str, int] = {}
-    for m in _RUN_RE.finditer(text):
-        run = m.group()
-        if "." not in run:
-            if run not in words or m.start() in writes:
-                continue
-            orig = bare.get(run)
-            if orig is not None:
-                counts[orig] = counts.get(orig, 0) + 1
-            # A bare read falls back to global scope when no local exists.
-            gorig = dotted.get("global." + run)
-            if gorig is not None:
-                counts[gorig] = counts.get(gorig, 0) + 1
+    for run in words.intersection(runs):
+        # A bare read falls back to global scope when no local exists.
+        for orig in (bare.get(run), dotted.get("global." + run)):
+            if orig is not None and runs[run]:
+                counts[orig] = counts.get(orig, 0) + runs[run]
+    for run, seen in runs.items():
+        if not seen or "." not in run:
             continue
         # Consume global.X together so global.X.GetFlag does not also count a local X.
         segs = run.split(".")
-        if words.isdisjoint(segs) or m.start() in writes:
+        if words.isdisjoint(segs):
             continue
         j = 0
         n = len(segs)
@@ -200,26 +199,29 @@ def _count_literal_reads(text: str, writes: set[int]) -> dict[str, int]:
                 cand = "global." + segs[j + 1]
                 orig = dotted.get(cand)
                 if orig is not None:
-                    counts[orig] = counts.get(orig, 0) + 1
+                    counts[orig] = counts.get(orig, 0) + seen
                     j += 2
                     continue
             orig = bare.get(seg)
             if orig is not None:
-                counts[orig] = counts.get(orig, 0) + 1
+                counts[orig] = counts.get(orig, 0) + seen
             j += 1
     return counts
 
 
 def _count_refs_in_text(text: str) -> _ReadCounts:
-    # Display formatting like §C[?amount] is not a family of variables starting with C.
-    script = blank_quoted_strings(text) if "[" in text or "_variable" in text else text
-    writes = _write_offsets(script)
+    script = blank_quoted_strings(text) if "_variable" in text else None
+    writes = _write_offsets(script) if script else set()
     dynamic_patterns: set[str] = set()
     display_patterns: set[str] = set()
     for ref, start in _dynamic_refs(text, writes):
         if ref.startswith("[") and ref.endswith("]"):
             continue
         if pattern := _dynamic_ref_pattern(ref):
+            # Display formatting like §C[?amount] is not a family of variables
+            # starting with C.
+            if script is None:
+                script = blank_quoted_strings(text)
             patterns = display_patterns if script[start] == " " else dynamic_patterns
             patterns.add(pattern)
     return _count_literal_reads(text, writes), dynamic_patterns, display_patterns
