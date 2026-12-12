@@ -9,7 +9,7 @@ import sys
 from dataclasses import dataclass, field
 from functools import cached_property, partial
 from pathlib import Path
-from typing import AbstractSet, Dict, List, Optional, Set, Tuple, cast
+from typing import AbstractSet, Collection, Dict, List, Optional, Set, Tuple, cast
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -1213,6 +1213,8 @@ def _scan_targets_in_text(text: str, rel: str) -> _Lifecycle:
 
 
 _LOC_TARGET = re.compile(r"\[(?:event_target:)?(\w+)\.get\w+")
+# [?my_flag:days_left|Y0] or [?FROM.my_flag:days], which never names the flag kind.
+_FLAG_TIMER = re.compile(r"\[\?(?:[^\]|]*[.:])?(\w+):days(?:_left)?\b")
 
 
 def _scan_targets_in_loc(
@@ -1283,6 +1285,7 @@ class _SharedScan:
     )
     flag_syntax: tuple[list[str], list[str]] = field(default_factory=lambda: ([], []))
     tokens: list[tuple[str, str, int]] = field(default_factory=list)
+    flag_timers: list[str] = field(default_factory=list)
     target_exists: list[tuple[str, str, int]] = field(default_factory=list)
 
 
@@ -1309,8 +1312,9 @@ def _scan_shared_file(args) -> _SharedScan:
 
     stripped = strip_comments(text)
     if mask & _F_TOKEN:
-        # Localisation, GUI text and log strings name tokens in quotes.
+        # Localisation, GUI text and log strings name tokens and flag timers in quotes.
         result.tokens = scan_dynamic_tokens_text(stripped, rel, registered_tokens)
+        result.flag_timers = _FLAG_TIMER.findall(stripped)
         if mask == _F_TOKEN:
             return result
 
@@ -1420,7 +1424,7 @@ class Validator(BaseValidator):
         self,
         false_positives: list,
         candidates: _Sites,
-        counterparts: _Sites,
+        counterparts: Collection[str],
         ok_msg: str,
         fail_msg: str,
     ):
@@ -1470,15 +1474,15 @@ class Validator(BaseValidator):
         flag_type: str,
         false_positives: list,
         set_paths: _Sites,
-        used_paths: _Sites,
+        used: Collection[str],
     ):
         self._log_section(f"Checking unused {flag_type} flags (set but not used)...")
         self._report_unmatched_flags(
             false_positives,
             set_paths,
-            used_paths,
+            used,
             f"✓ No issues found with unused {flag_type} flags",
-            f"Unused {flag_type} flags were encountered - they are not used via 'has_{flag_type}_flag' at least once. Flags with @ are skipped.",
+            f"Unused {flag_type} flags were encountered - no 'has_{flag_type}_flag' reads them, and no '[?flag:days_left]' timer shows them (timers cannot show global flags). Flags with @ are skipped.",
         )
 
     def validate_redundant_focus_flags(self, all_txt_files):
@@ -1520,6 +1524,8 @@ class Validator(BaseValidator):
             rel for rel, trees in defined_trees.items() if trees & loaded_trees
         }
 
+        # has_completed_focus cannot show how long ago the flag was set.
+        long_form.update(self._get_shared_scan()["flag_timers"])
         loc_keys = self._load_localisation_keys()
         dynamic = self._build_dynamic_flag_matchers(list(set_sites))
 
@@ -1708,6 +1714,7 @@ class Validator(BaseValidator):
             "flag_days": [],
             "flag_long": [],
             "tokens": [],
+            "flag_timers": [],
             "target_exists": [],
         }
         if not union:
@@ -1783,6 +1790,7 @@ class Validator(BaseValidator):
         per_file_checks: List = []
         for filename, scan in zip(union, results):
             empty["tokens"].extend(scan.tokens)
+            empty["flag_timers"].extend(scan.flag_timers)
             empty["target_exists"].extend(scan.target_exists)
             empty["math"].extend(scan.math)
             empty["treasury"].extend(scan.treasury)
@@ -2255,6 +2263,7 @@ class Validator(BaseValidator):
             process_file_for_flags_and_targets,
             [(f, self.mod_path) for f in all_txt_files],
         )
+        timers = self._get_shared_scan()["flag_timers"]
         for flag_type, fp_cleared, fp_missing, fp_unused in [
             ("country", country, country, country_unused),
             ("global", generic, generic, global_),
@@ -2265,7 +2274,9 @@ class Validator(BaseValidator):
             )
             self.validate_cleared_flags(flag_type, fp_cleared, cleared_paths, set_paths)
             self.validate_missing_flags(flag_type, fp_missing, used_paths, set_paths)
-            self.validate_unused_flags(flag_type, fp_unused, set_paths, used_paths)
+            # A timer on a global flag always shows 0, so it does not read the flag.
+            used = used_paths if flag_type == "global" else used_paths.keys() | timers
+            self.validate_unused_flags(flag_type, fp_unused, set_paths, used)
 
         et_set, et_used, et_cleared = _merge_three_dicts(
             targets for _flags, targets in scans

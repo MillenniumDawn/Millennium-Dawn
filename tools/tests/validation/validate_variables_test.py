@@ -442,6 +442,70 @@ def test_flag_lifecycle(tmp_path, kind, text, expected):
     assert validator.errors_found == len(expected)
 
 
+_FLAG_TIMER_LOC = "localisation/english/timer_l_english.yml"
+_UNREAD_TIMER = [("TST_timed", _FLAGS, 1)]
+
+# case: (file, text, findings for a timed flag with no has_*_flag reader)
+_FLAG_TIMER_CASES = {
+    "days left": (
+        _FLAG_TIMER_LOC,
+        'l_english:\n TST_tt: "Left: [?TST_timed:days_left|Y0]"\n',
+        [],
+    ),
+    "days since": (
+        _FLAG_TIMER_LOC,
+        'l_english:\n TST_tt: "[?TST_timed:days] days"\n',
+        [],
+    ),
+    "scoped": (
+        _FLAG_TIMER_LOC,
+        'l_english:\n TST_tt: "[?event_target:TST_host.TST_timed:days_left]"\n',
+        [],
+    ),
+    "gui": ("interface/tst.gui", 'text = "[?FROM.TST_timed:days_left]"\n', []),
+    "effect text": (
+        "common/national_focus/tst.txt",
+        "meta_effect = { DAYS = [?TST_timed:days] }\n",
+        [],
+    ),
+    "other flag": (
+        _FLAG_TIMER_LOC,
+        'l_english:\n TST_tt: "[?TST_timed_too:days_left]"\n',
+        _UNREAD_TIMER,
+    ),
+    "comment": (
+        _FLAG_TIMER_LOC,
+        'l_english:\n # TST_tt: "[?TST_timed:days_left]"\n',
+        _UNREAD_TIMER,
+    ),
+    "flag name as a loc key": (
+        _FLAG_TIMER_LOC,
+        'l_english:\n TST_timed: "Cooling down"\n',
+        _UNREAD_TIMER,
+    ),
+}
+
+
+@pytest.mark.parametrize("kind", ["country", "state", "global"])
+@pytest.mark.parametrize(
+    "rel, text, expected", _FLAG_TIMER_CASES.values(), ids=_FLAG_TIMER_CASES
+)
+def test_flag_timer_reads_any_flag_but_a_global_one(
+    tmp_path, kind, rel, text, expected
+):
+    _write(
+        tmp_path,
+        _FLAGS,
+        f"set_{kind}_flag = {{ flag = TST_timed value = 1 days = 30 }}\n",
+    )
+    _write(tmp_path, rel, text)
+    validator = _validator(tmp_path)
+
+    validator.run_validations()
+
+    assert _found(validator) == (_UNREAD_TIMER if kind == "global" else expected)
+
+
 def test_same_named_flags_do_not_cross_scopes(tmp_path):
     _write(
         tmp_path,
@@ -1782,6 +1846,12 @@ _REDUNDANT_FLAG_CASES = {
         None,
     ),
     "flag with a loc key": (_DONE_LOC, _redundant([_read_at(1)], suffix=_HAS_LOC)),
+    "flag shown as a timer": (
+        {
+            "localisation/english/test_l_english.yml": 'l_english:\n tag_tt: "[?tag_done:days]"\n'
+        },
+        None,
+    ),
     "two readers": (
         {_READER: _DONE_READER + "\n" + _DONE_READER + "\n"},
         _redundant([_read_at(1), _read_at(2)]),
