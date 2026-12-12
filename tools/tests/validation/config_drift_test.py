@@ -14,12 +14,14 @@ from change_groups import GROUP_PATTERNS, classify
 from coverage import Coverage
 from precommit_validate import _REGISTRY
 from shared.paths import REPO_ROOT, VALIDATION_DIR
+from shared.suite import TEST_SUITE_WORKFLOW as CI_WORKFLOW
 from shared.suite import (
     dds_texture,
     initialize_git_repository,
     run_bash_step,
     run_git,
     substitute_expressions,
+    suite_workflow,
     workflow_step,
     write_under_str,
 )
@@ -37,7 +39,6 @@ from validator_batches import ALL_SPECS, BATCHES, ValidatorSpec
 
 PRECOMMIT = REPO_ROOT / ".pre-commit-config.yaml"
 CI_ENTRY = REPO_ROOT / ".github" / "workflows" / "test-suite.yml"
-CI_WORKFLOW = CI_ENTRY.with_name("test-suite-jobs.yml")
 REPORT_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "validation-report.yml"
 VALIDATOR_CACHE_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "validator-cache.yml"
 DOCS_ENTRY = CI_ENTRY.with_name("docs-quality.yml")
@@ -108,7 +109,7 @@ def _parse_ci():
 
 
 def _parse_ci_standalone():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
+    workflow = suite_workflow()
     result = {}
     for job in workflow["jobs"].values():
         for step in job.get("steps", []):
@@ -164,7 +165,7 @@ STRICT_MISMATCH_ALLOWED = {"validate_ai_equipment.py"}
 
 
 def test_test_suite_replaces_old_workflows():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
+    workflow = suite_workflow()
     assert yaml.safe_load(CI_ENTRY.read_text(encoding="utf-8"))["name"] == "Test Suite"
     assert set(workflow["jobs"]) == {
         "detect-changes",
@@ -213,7 +214,7 @@ def test_fork_prs_run_the_same_checks_with_read_only_cache(entry, implementation
 
 
 def test_docs_quality_runs_in_suite_and_feeds_the_report():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
+    workflow = suite_workflow()
     job = workflow["jobs"]["docs-quality"]
     assert job["uses"] == "./.github/workflows/docs-quality-job.yml"
     assert "needs.detect-changes.outputs.docs" in job["if"]
@@ -240,8 +241,7 @@ def test_change_groups_cover_every_batch_group():
 
 
 def test_mod_tests_matrix_lists_every_batch():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    matrix = workflow["jobs"]["mod-tests"]["strategy"]["matrix"]["batch"]
+    matrix = suite_workflow()["jobs"]["mod-tests"]["strategy"]["matrix"]["batch"]
     assert sorted(matrix) == sorted(BATCHES)
 
 
@@ -250,7 +250,7 @@ def _job_commands(workflow, job):
 
 
 def test_tools_linux_collects_coverage():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
+    workflow = suite_workflow()
     tools = workflow["jobs"]["tools-tests"]
     matrix = tools["strategy"]["matrix"]["os"]
     assert "offline-report-only == 'true'" in matrix
@@ -268,7 +268,7 @@ def test_tools_linux_collects_coverage():
 
 
 def test_tools_quality_runs_beside_the_test_matrix():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
+    workflow = suite_workflow()
     quality = workflow["jobs"]["tools-quality"]
     assert quality["needs"] == ["detect-changes"]
     assert quality["if"] == workflow["jobs"]["tools-tests"]["if"]
@@ -336,8 +336,7 @@ def test_python_version_declarations_agree():
 
 
 def test_tools_checkout_exposes_consumed_configuration():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    checkout = workflow["jobs"]["tools-tests"]["steps"][0]
+    checkout = suite_workflow()["jobs"]["tools-tests"]["steps"][0]
     sparse = set(checkout["with"]["sparse-checkout"].split())
     required = {
         "tools",
@@ -363,7 +362,7 @@ def test_tools_checkout_exposes_consumed_configuration():
 
 
 def test_content_tests_run_once_with_the_game_tree():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
+    workflow = suite_workflow()
     game_trees = {"common", "events", "history", "localisation/english"}
     tools = workflow["jobs"]["tools-tests"]
     assert not game_trees & set(tools["steps"][0]["with"]["sparse-checkout"].split())
@@ -397,7 +396,7 @@ def test_graphical_culture_validator_inputs_are_in_content_workspace():
 
 
 def test_file_paths_run_in_a_lightweight_index_job():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
+    workflow = suite_workflow()
     detect = workflow["jobs"]["detect-changes"]
     path_job = workflow["jobs"]["validate-paths"]
     assert detect["outputs"]["file-paths"] == "${{ steps.groups.outputs.file-paths }}"
@@ -483,8 +482,7 @@ def test_pr_dds_step_checks_only_changed_destinations(tmp_path):
 
 
 def test_detect_changes_uses_python_grouping():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    detect = workflow["jobs"]["detect-changes"]
+    detect = suite_workflow()["jobs"]["detect-changes"]
     text = CI_WORKFLOW.read_text(encoding="utf-8")
     assert "dorny/paths-filter" not in text
     assert "filter: blob:none" in text
@@ -521,7 +519,7 @@ def test_detect_changes_uses_python_grouping():
 
 
 def test_dispatch_forces_all_content_groups():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
+    workflow = suite_workflow()
     script = next(
         step["run"]
         for step in workflow["jobs"]["detect-changes"]["steps"]
@@ -532,8 +530,7 @@ def test_dispatch_forces_all_content_groups():
 
 
 def test_prepare_workspace_materializes_pr_code_on_every_run():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    prepare = workflow["jobs"]["prepare-workspace"]
+    prepare = suite_workflow()["jobs"]["prepare-workspace"]
     checkout = next(
         step for step in prepare["steps"] if step.get("name") == "Checkout PR workspace"
     )
@@ -579,8 +576,7 @@ def test_prepare_workspace_materializes_pr_code_on_every_run():
 
 
 def test_targeted_batches_download_and_hand_off_validator_scope():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    steps = workflow["jobs"]["mod-tests"]["steps"]
+    steps = suite_workflow()["jobs"]["mod-tests"]["steps"]
     download = next(
         step for step in steps if step.get("name") == "Download validator scope"
     )
@@ -600,8 +596,7 @@ def test_targeted_batches_download_and_hand_off_validator_scope():
 
 
 def test_mod_core_runs_extra_checks_after_batch():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    steps = workflow["jobs"]["mod-tests"]["steps"]
+    steps = suite_workflow()["jobs"]["mod-tests"]["steps"]
     names = [step.get("name") for step in steps]
     batch_index = names.index("Run validator batch")
     for name in (
@@ -622,7 +617,7 @@ def test_mod_core_runs_extra_checks_after_batch():
 
 
 def test_report_job_only_generates_data():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
+    workflow = suite_workflow()
     report = workflow["jobs"]["report"]
     assert report["if"] == "${{ always() && !cancelled() }}"
     assert report["permissions"] == {"contents": "read"}
@@ -676,7 +671,7 @@ def test_publisher_uses_trusted_code_and_comment_only_writes():
 
 
 def test_empty_report_requires_every_validation_job_to_be_skipped():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
+    workflow = suite_workflow()
     required = workflow["jobs"]["gate"]["needs"]
     conditions = [
         f"needs.{job}.result == '{'success' if job == 'detect-changes' else 'skipped'}'"
@@ -687,15 +682,13 @@ def test_empty_report_requires_every_validation_job_to_be_skipped():
 
 
 def test_suite_step_ids_are_unique():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    for name, job in workflow["jobs"].items():
+    for name, job in suite_workflow()["jobs"].items():
         ids = [step["id"] for step in job.get("steps", []) if "id" in step]
         assert len(ids) == len(set(ids)), name
 
 
 def test_suite_gate_requires_every_validation_job():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    jobs = workflow["jobs"]
+    jobs = suite_workflow()["jobs"]
     gate = jobs["gate"]
     assert gate["name"] == "Test suite gate"
     assert gate["if"] == "${{ always() }}"
@@ -711,15 +704,14 @@ def test_suite_gate_requires_every_validation_job():
 
 
 def test_advisory_report_waits_for_all_validation_results_and_baseline():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    jobs = workflow["jobs"]
+    jobs = suite_workflow()["jobs"]
     report = jobs["report"]
     assert set(report["needs"]) == set(jobs["gate"]["needs"]) | {"baseline-scan"}
     assert report["if"] == "${{ always() && !cancelled() }}"
 
 
 def test_gate_steps_cannot_be_switched_off():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
+    workflow = suite_workflow()
     gated = set(workflow["jobs"]["gate"]["needs"]) | {"gate"}
     for name in sorted(gated):
         job = workflow["jobs"][name]
@@ -800,7 +792,7 @@ def test_contract_guard_covers_what_the_workflow_reads_from_the_head():
 
 
 def test_report_restores_baseline_for_full_and_dispatch_runs():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
+    workflow = suite_workflow()
     report = workflow["jobs"]["report"]
     restore = next(
         step
@@ -847,8 +839,7 @@ def test_report_restores_baseline_for_full_and_dispatch_runs():
     ],
 )
 def test_tools_sidecars_have_stable_schema(job, artifact):
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    steps = workflow["jobs"][job]["steps"]
+    steps = suite_workflow()["jobs"][job]["steps"]
     sidecar = next(step for step in steps if step.get("id") == "suite-sidecar")
     assert "suite-run.json" in sidecar["run"]
     for field in ('"suite":"tools"', '"status"', '"errors"', '"warnings"', '"issues"'):
@@ -1035,7 +1026,7 @@ def test_validator_cache_restores_are_source_hash_scoped():
 
 def test_validation_config_reaches_every_validator_run():
     text = CI_WORKFLOW.read_text(encoding="utf-8")
-    workflow = yaml.safe_load(text)
+    workflow = suite_workflow()
     assert "validation_config.json" in workflow["env"]["WORKSPACE_PATHS"].split()
     profile = (VALIDATION_DIR / "ci_workspace_profile.txt").read_text(encoding="utf-8")
     assert "/validation_config.json" in profile.split()
@@ -1104,10 +1095,7 @@ def test_tool_effect_reads_main_own_baseline_of_the_base():
     # The base's own hash must be validator-cache's formula over the base
     # checkout, taken before the overlay replaces its tooling.
     steps = [
-        step["name"]
-        for step in yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))["jobs"][
-            "baseline-scan"
-        ]["steps"]
+        step["name"] for step in suite_workflow()["jobs"]["baseline-scan"]["steps"]
     ]
     assert steps.index(_TOOL_EFFECT_STEPS[0]) < steps.index(
         "Give the base content the PR's tooling"
@@ -1138,8 +1126,7 @@ def test_tool_effect_reads_main_own_baseline_of_the_base():
 def test_base_scan_recomputes_only_a_missing_base_baseline():
     # Same tooling on both commits, a cold cache, a time budget, and an
     # artifact the report reads only when main has not saved the baseline.
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    job = workflow["jobs"]["baseline-scan"]
+    job = suite_workflow()["jobs"]["baseline-scan"]
     assert job["timeout-minutes"] <= 20
     assert "baseline-sha" in job["env"]["BASELINE_SHA"]
     lookup = workflow_step("baseline-scan", "Look up the base commit's baseline")
@@ -1196,8 +1183,7 @@ def test_detect_changes_flags_validator_tooling_changes(tmp_path, path, changed)
 
     assert result.returncode == 0, result.stderr
     assert output.read_text(encoding="utf-8") == f"changed={changed}\n"
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    outputs = workflow["jobs"]["detect-changes"]["outputs"]
+    outputs = suite_workflow()["jobs"]["detect-changes"]["outputs"]
     assert outputs["tooling-changed"] == "${{ steps.tooling.outputs.changed }}"
     assert step["env"]["MERGE_BASE"] == "${{ steps.changed.outputs.merge-base }}"
     report = workflow_step("report", "Generate validation report")
@@ -1464,8 +1450,7 @@ def test_every_batch_group_change_starts_the_mod_tests_job():
 )
 @pytest.mark.parametrize("full_suite", ("true", "false"))
 def test_every_batch_group_reaches_the_validator_batch(tmp_path, full_suite):
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    outputs = workflow["jobs"]["detect-changes"]["outputs"]
+    outputs = suite_workflow()["jobs"]["detect-changes"]["outputs"]
     step = workflow_step("mod-tests", "Compute changed validator groups")
     env = {"GITHUB_OUTPUT": str(tmp_path / "output"), "G_FULL_SUITE": full_suite}
     for group in _BATCH_GROUPS:
@@ -1519,8 +1504,7 @@ def test_mod_music_and_tests_groups_are_reachable():
     assert "*.mod" in GROUP_PATTERNS["mod"]
     assert "music/**/*.txt" in GROUP_PATTERNS["style"]
     assert "music/**" in GROUP_PATTERNS["content"]
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    assert {"music", "tests"} <= set(workflow["env"]["WORKSPACE_PATHS"].split())
+    assert {"music", "tests"} <= set(suite_workflow()["env"]["WORKSPACE_PATHS"].split())
 
 
 def test_nightly_and_cache_workflows_keep_expected_permissions():

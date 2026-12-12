@@ -9,6 +9,7 @@ import subprocess
 import sys
 import urllib.error
 from contextlib import redirect_stderr, redirect_stdout
+from functools import lru_cache
 from http.client import HTTPMessage
 from pathlib import Path
 from types import ModuleType
@@ -55,9 +56,15 @@ def initialize_git_repository(repository, *paths):
 TEST_SUITE_WORKFLOW = REPO_ROOT / ".github/workflows/test-suite-jobs.yml"
 
 
+@lru_cache(maxsize=1)
+def suite_workflow() -> dict:
+    """Parse the checked-in workflow once per worker. Treat it as read-only."""
+    return yaml.safe_load(TEST_SUITE_WORKFLOW.read_text(encoding="utf-8"))
+
+
 def workflow_step(job: str, name: str) -> dict:
     """Return one named step of a validation job."""
-    workflow = yaml.safe_load(TEST_SUITE_WORKFLOW.read_text(encoding="utf-8"))
+    workflow = suite_workflow()
     return next(
         step for step in workflow["jobs"][job]["steps"] if step.get("name") == name
     )
