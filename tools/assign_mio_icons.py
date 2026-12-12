@@ -34,6 +34,7 @@ PREFIX_MAP = {
     "mio_cat_only_small_ships": "small_ship",
     "helicopter_operator": "heli_operator",
     "carrier": "carrier",
+    "aircraft_carrier": "carrier",
     "attack_submarine": "submarine",
     "convoy": "convoy",
     "mio_cat_eq_only_transport": "transport_airplane",

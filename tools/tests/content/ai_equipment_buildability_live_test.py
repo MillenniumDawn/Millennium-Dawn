@@ -205,17 +205,30 @@ def test_naval_technology_transitions(live_equipment_index):
         )
 
     carriers = [d for d in designs if d.group == "CHI_carriers"]
-    hull2 = next(d for d in carriers if d.hull == "carrier_hull_2")
-    hull3 = next(d for d in carriers if d.hull == "carrier_hull_3")
+    hull2 = next(d for d in carriers if d.hull == "aircraft_carrier_hull_2")
+    hull3 = next(d for d in carriers if d.hull == "aircraft_carrier_hull_3")
     assert hull3.slots == hull2.slots
     assert not check_target_variants(
         (REPO_ROOT / "common/ai_equipment/CHI_naval.txt").read_text(encoding="utf-8"),
         live_equipment_index,
     )
-    assert active(hull3, {"carrier_hull_1", "carrier_hull_2", "carrier_hull_3"}, "CHI")
+    assert active(
+        hull3,
+        {
+            "aircraft_carrier_hull_1",
+            "aircraft_carrier_hull_2",
+            "aircraft_carrier_hull_3",
+        },
+        "CHI",
+    )
     assert not active(
         hull3,
-        {"carrier_hull_1", "carrier_hull_2", "carrier_hull_3", "carrier_hull_4"},
+        {
+            "aircraft_carrier_hull_1",
+            "aircraft_carrier_hull_2",
+            "aircraft_carrier_hull_3",
+            "aircraft_carrier_hull_4",
+        },
         "CHI",
     )
 
