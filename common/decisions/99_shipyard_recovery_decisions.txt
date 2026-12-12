@@ -1,0 +1,407 @@
+shipyard_recovery_category = {
+
+	shipyard_recovery_modernize = {
+		icon = GFX_decision_shipyard_drydock
+
+		visible = { NOT = { original_tag = POL } }
+
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = shipyard_recovery_work_remaining_tt
+				check_variable = { shipyard_crisis_level > 0 }
+			}
+			custom_trigger_tooltip = {
+				tooltip = shipyard_drydock_stages_tt
+				check_variable = { shipyard_drydock_stage < 5 }
+			}
+		}
+
+		custom_cost_trigger = {
+			check_variable = { var = treasury value = shipyard_cost_drydock compare = greater_than_or_equals }
+			has_political_power > 74
+		}
+		custom_cost_text = shipyard_drydock_cost_pp_75
+		ai_hint_pp_cost = 75
+
+		days_remove = 360
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision shipyard_recovery_modernize"
+			add_political_power = -75
+			shipyard_pay_drydock = yes
+			if = {
+				limit = { shipyard_is_recovering = yes }
+				custom_effect_tooltip = shipyard_recovery_drydock_effect_tt
+			}
+			else = { custom_effect_tooltip = shipyard_drydock_effect_tt }
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision shipyard_recovery_modernize"
+			hidden_effect = {
+				if = {
+					limit = { shipyard_is_recovering = yes }
+					add_to_variable = { shipyard_drydock_stage = 1 }
+					shipyard_recalc = yes
+				}
+				else = { shipyard_drydock_complete = yes }
+			}
+		}
+
+		ai_will_do = {
+			base = 4
+			modifier = { factor = 0 check_variable = { shipyard_crisis_level < 3 } }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	shipyard_recovery_train = {
+		icon = GFX_decision_shipyard_workforce
+
+		cost = 50
+
+		visible = { NOT = { original_tag = POL } }
+
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = shipyard_recovery_work_remaining_tt
+				check_variable = { shipyard_crisis_level > 0 }
+			}
+			custom_trigger_tooltip = {
+				tooltip = shipyard_workforce_stages_tt
+				check_variable = { shipyard_workforce_stage < 3 }
+			}
+		}
+
+		days_remove = 180
+		days_re_enable = 180
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision shipyard_recovery_train"
+			add_stability = -0.01
+			if = {
+				limit = { shipyard_is_recovering = yes }
+				custom_effect_tooltip = shipyard_recovery_training_effect_tt
+			}
+			else = { custom_effect_tooltip = shipyard_workforce_effect_tt }
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision shipyard_recovery_train"
+			hidden_effect = {
+				if = {
+					limit = { shipyard_is_recovering = yes }
+					add_to_variable = { shipyard_workforce_stage = 1 }
+					shipyard_recalc = yes
+				}
+				else = { shipyard_workforce_complete = yes }
+			}
+		}
+
+		ai_will_do = {
+			base = 4
+			modifier = { factor = 0 check_variable = { shipyard_crisis_level < 3 } }
+			modifier = { factor = 0 has_stability < 0.3 }
+		}
+	}
+
+	TUR_shipyard_rebuild_golcuk = {
+		icon = GFX_decision_shipyard_construction
+
+		fire_only_once = yes
+
+		visible = {
+			original_tag = TUR
+			OR = {
+				check_variable = { shipyard_crisis_level > 0 }
+				155 = {
+					is_owned_and_controlled_by = ROOT
+					check_variable = { building_level@submarine_hall = 0 }
+				}
+			}
+		}
+
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = TUR_shipyard_golcuk_control_tt
+				owns_state = 155
+				controls_state = 155
+			}
+		}
+
+		custom_cost_trigger = {
+			check_variable = { var = treasury value = 3 compare = greater_than_or_equals }
+			has_political_power > 59
+		}
+		custom_cost_text = cost_3_0_pp_60
+		ai_hint_pp_cost = 60
+
+		days_remove = 540
+
+		cancel_trigger = { NOT = { AND = { owns_state = 155 controls_state = 155 } } }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision TUR_shipyard_rebuild_golcuk"
+			add_political_power = -60
+			set_temp_variable = { treasury_change = -3 }
+			modify_treasury_effect = yes
+			custom_effect_tooltip = TUR_shipyard_golcuk_effect_tt
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision TUR_shipyard_rebuild_golcuk"
+			hidden_effect = {
+				if = {
+					limit = { owns_state = 155 controls_state = 155 }
+					155 = { shipyard_build_submarine_hall = yes }
+					set_temp_variable = { shipyard_crisis_change = -5 }
+					shipyard_change_crisis = yes
+				}
+			}
+		}
+
+		ai_will_do = {
+			base = 6
+			modifier = {
+				factor = 0
+				check_variable = { shipyard_crisis_level < 5 }
+				155 = { check_variable = { building_level@submarine_hall > 0 } }
+			}
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	RAJ_shipyard_scorpene_line = {
+		icon = GFX_decision_shipyard_construction
+
+		fire_only_once = yes
+
+		visible = {
+			original_tag = RAJ
+			date > 2005.10.1
+		}
+
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = RAJ_shipyard_scorpene_line_control_tt
+				owns_state = 471
+				controls_state = 471
+			}
+		}
+
+		custom_cost_trigger = {
+			check_variable = { var = treasury value = 6 compare = greater_than_or_equals }
+			has_political_power > 49
+		}
+		custom_cost_text = cost_6_0_pp_50
+		ai_hint_pp_cost = 50
+
+		days_remove = 720
+
+		cancel_trigger = { NOT = { AND = { owns_state = 471 controls_state = 471 } } }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision RAJ_shipyard_scorpene_line"
+			custom_effect_tooltip = RAJ_shipyard_scorpene_line_effect_tt
+			hidden_effect = {
+				add_political_power = -50
+				set_temp_variable = { treasury_change = -6 }
+				modify_treasury_effect = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision RAJ_shipyard_scorpene_line"
+			hidden_effect = {
+				if = {
+					limit = { owns_state = 471 controls_state = 471 }
+					471 = { shipyard_build_submarine_hall = yes }
+					set_temp_variable = { shipyard_crisis_change = -8 }
+					shipyard_change_crisis = yes
+				}
+			}
+		}
+
+		ai_will_do = {
+			base = 6
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	BRA_shipyard_prosub = {
+		icon = GFX_decision_shipyard_construction
+
+		fire_only_once = yes
+
+		visible = {
+			original_tag = BRA
+			date > 2008.12.23
+		}
+
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = BRA_shipyard_prosub_control_tt
+				owns_state = 883
+				controls_state = 883
+			}
+		}
+
+		custom_cost_trigger = {
+			check_variable = { var = treasury value = 6 compare = greater_than_or_equals }
+			has_political_power > 74
+		}
+		custom_cost_text = cost_6_0_pp_75
+		ai_hint_pp_cost = 75
+
+		days_remove = 1080
+
+		cancel_trigger = { NOT = { AND = { owns_state = 883 controls_state = 883 } } }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision BRA_shipyard_prosub"
+			custom_effect_tooltip = BRA_shipyard_prosub_effect_tt
+			hidden_effect = {
+				add_political_power = -75
+				set_temp_variable = { treasury_change = -6 }
+				modify_treasury_effect = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision BRA_shipyard_prosub"
+			hidden_effect = {
+				if = {
+					limit = { owns_state = 883 controls_state = 883 }
+					883 = { shipyard_build_submarine_hall = yes }
+					set_temp_variable = { shipyard_crisis_change = -6 }
+					shipyard_change_crisis = yes
+				}
+			}
+		}
+
+		ai_will_do = {
+			base = 6
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	CAN_shipyard_national_strategy = {
+		icon = GFX_decision_shipyard_construction
+
+		fire_only_once = yes
+
+		visible = {
+			original_tag = CAN
+			date > 2010.6.3
+		}
+
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = CAN_shipyard_national_strategy_control_tt
+				owns_state = 760
+				controls_state = 760
+			}
+		}
+
+		custom_cost_trigger = {
+			check_variable = { var = treasury value = 20 compare = greater_than_or_equals }
+			has_political_power > 74
+		}
+		custom_cost_text = cost_20_0_pp_75
+		ai_hint_pp_cost = 75
+
+		days_remove = 720
+
+		cancel_trigger = { NOT = { AND = { owns_state = 760 controls_state = 760 } } }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision CAN_shipyard_national_strategy"
+			custom_effect_tooltip = CAN_shipyard_national_strategy_effect_tt
+			hidden_effect = {
+				add_political_power = -75
+				set_temp_variable = { treasury_change = -20 }
+				modify_treasury_effect = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision CAN_shipyard_national_strategy"
+			hidden_effect = {
+				if = {
+					limit = { owns_state = 760 controls_state = 760 }
+					760 = { shipyard_build_large_slipway = yes }
+					set_temp_variable = { shipyard_crisis_change = -8 }
+					shipyard_change_crisis = yes
+				}
+			}
+		}
+
+		ai_will_do = {
+			base = 6
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	AST_shipyard_collins_sustainment = {
+		icon = GFX_decision_shipyard_construction
+
+		fire_only_once = yes
+
+		visible = {
+			original_tag = AST
+			date > 2011.8.1
+		}
+
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = AST_shipyard_collins_sustainment_control_tt
+				owns_state = 745
+				controls_state = 745
+			}
+		}
+
+		custom_cost_trigger = {
+			check_variable = { var = treasury value = 6 compare = greater_than_or_equals }
+			has_political_power > 49
+		}
+		custom_cost_text = cost_6_0_pp_50
+		ai_hint_pp_cost = 50
+
+		days_remove = 540
+
+		cancel_trigger = { NOT = { AND = { owns_state = 745 controls_state = 745 } } }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision AST_shipyard_collins_sustainment"
+			custom_effect_tooltip = AST_shipyard_collins_sustainment_effect_tt
+			hidden_effect = {
+				add_political_power = -50
+				set_temp_variable = { treasury_change = -6 }
+				modify_treasury_effect = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision AST_shipyard_collins_sustainment"
+			hidden_effect = {
+				if = {
+					limit = { owns_state = 745 controls_state = 745 }
+					745 = { shipyard_build_submarine_hall = yes }
+					set_temp_variable = { shipyard_crisis_change = -8 }
+					shipyard_change_crisis = yes
+				}
+			}
+		}
+
+		ai_will_do = {
+			base = 6
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+}
