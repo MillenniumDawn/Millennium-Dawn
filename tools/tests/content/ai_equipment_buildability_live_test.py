@@ -134,56 +134,65 @@ def test_naval_regression_sources(tmp_path, live_naval_sources):
     assert validator.analysis_records
 
 
-@pytest.mark.parametrize(
-    ("country", "group", "design", "module", "technology"),
+# Country, group, design, module, enabling technology.
+_MODULE_CASES = (
     (
-        (
-            "ALG - Algeria",
-            "ALG_frigates",
-            "ALG_frigate_1965",
-            "module_light_surface_diesel_power_1",
-            "tech_diesel_power_systems_1",
-        ),
-        (
-            "ARG - Argentina",
-            "SHARED_attack_submarines_1",
-            "SHARED_attack_submarines_1_attack_submarine_hull_1",
-            "module_sub_esm_1",
-            "tech_combat_radar_2",
-        ),
-        (
-            "AST - Australia",
-            "SHARED_frigates_2",
-            "SHARED_frigates_2_frigate_hull_3",
-            "module_analog_fire_control",
-            "tech_fire_control_1",
-        ),
+        "ALG - Algeria",
+        "ALG_frigates",
+        "ALG_frigate_1965",
+        "module_light_surface_diesel_power_1",
+        "tech_diesel_power_systems_1",
+    ),
+    (
+        "ARG - Argentina",
+        "SHARED_attack_submarines_1",
+        "SHARED_attack_submarines_1_attack_submarine_hull_1",
+        "module_sub_esm_1",
+        "tech_combat_radar_2",
+    ),
+    (
+        "AST - Australia",
+        "SHARED_frigates_2",
+        "SHARED_frigates_2_frigate_hull_3",
+        "module_analog_fire_control",
+        "tech_fire_control_1",
     ),
 )
-@pytest.mark.parametrize("researched", (False, True))
-def test_live_module_claim_tracks_its_enabling_technology(
-    tmp_path, live_naval_sources, country, group, design, module, technology, researched
-):
+
+
+@pytest.fixture(scope="module", params=(False, True))
+def module_research(request, tmp_path_factory, live_naval_sources):
+    # Starting research is country-local, so one tree covers all countries per state.
+    researched = request.param
     sources = dict(live_naval_sources)
-    history = f"history/countries/{country}.txt"
-    sources[
-        history
-    ] += (
-        f"\n2000.1.1.12 = {{ set_technology = {{ {technology} = {int(researched)} }} }}"
+    for country, _, _, _, technology in _MODULE_CASES:
+        history = f"history/countries/{country}.txt"
+        override = f"set_technology = {{ {technology} = {int(researched)} }}"
+        sources[history] += f"\n2000.1.1.12 = {{ {override} }}"
+    root = tmp_path_factory.mktemp("module_research")
+    write_tree(root, sources)
+    validator = Validator(
+        mod_path=str(root), use_colors=False, workers=1, check_buildability=True
     )
-    write_tree(tmp_path, sources)
-    validator = build_validator(Validator, tmp_path, check_buildability=True)
     validator._validate_buildability()
-    records = [
-        record
-        for record in validator.analysis_records
-        if record.get("country") == country[:3]
-        and record["group"] == group
-        and record["design"] == design
-    ]
-    assert records
+    reasons = {}
+    for record in validator.analysis_records:
+        key = (record.get("country"), record["group"], record["design"])
+        reasons.setdefault(key, []).append(record["reason"])
+    return researched, reasons
+
+
+@pytest.mark.parametrize(
+    ("country", "group", "design", "module", "technology"), _MODULE_CASES
+)
+def test_live_module_claim_tracks_its_enabling_technology(
+    module_research, country, group, design, module, technology
+):
+    researched, reasons = module_research
+    matches = reasons[country[:3], group, design]
+    assert matches
     claim = f"{module} requires {technology}"
-    assert any(claim in record["reason"] for record in records) is not researched
+    assert any(claim in reason for reason in matches) is not researched
 
 
 def test_naval_technology_transitions(live_equipment_index):
