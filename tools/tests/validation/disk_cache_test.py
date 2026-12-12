@@ -737,6 +737,34 @@ def test_sqlite_restricts_schema_and_row_size(tmp_path):
     assert conn.getlimit(disk_cache.sqlite3.SQLITE_LIMIT_LENGTH) == 32 * 1024 * 1024
 
 
+@pytest.mark.parametrize("stamp", [None, "0"])
+def test_cache_bypass_leaves_old_versions_and_timestamps_alone(
+    tmp_path, monkeypatch, stamp
+):
+    monkeypatch.setenv("MD_NO_CACHE", "1")
+    old = write_under(tmp_path, ".validation_cache/v1/old", "keep")
+    marker = disk_cache._marker_path(str(tmp_path))
+    if stamp is not None:
+        write_under(tmp_path, ".validation_cache/created", stamp)
+
+    assert not disk_cache.clear_if_stale(str(tmp_path), 7)
+    assert disk_cache.prune_old_versions(str(tmp_path)) == []
+    assert old.is_file()
+    if stamp is None:
+        assert not marker.exists()
+    else:
+        assert marker.read_text(encoding="utf-8") == stamp
+
+
+def test_linked_timestamp_cannot_trigger_cleanup(tmp_path):
+    marker = disk_cache._marker_path(str(tmp_path))
+    old = write_under(tmp_path, ".validation_cache/v1/old", "keep")
+    marker.hardlink_to(write_under(tmp_path, "unrelated", "0"))
+
+    assert not disk_cache.clear_if_stale(str(tmp_path), 7)
+    assert old.is_file()
+
+
 def test_prune_old_versions_without_a_cache_dir(tmp_path):
     assert disk_cache.prune_old_versions(str(tmp_path)) == []
 
@@ -828,6 +856,7 @@ def test_stamp_created_survives_an_unwritable_cache_root(tmp_path):
         pytest.param(
             "not-a-time", 1, False, False, id="an unreadable marker is not restamped"
         ),
+        pytest.param("0" * 65, 1, False, False, id="oversized marker"),
         pytest.param(None, 1, False, True, id="no marker yet"),
     ],
 )

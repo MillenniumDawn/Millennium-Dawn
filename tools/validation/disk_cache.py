@@ -30,6 +30,7 @@ import json
 import os
 import shutil
 import sqlite3
+import stat
 import sys
 import threading
 import time
@@ -397,6 +398,14 @@ def _linked(path: Path) -> bool:
     return path.is_symlink() or path.is_junction()
 
 
+def _unsafe_cache_file(path: Path) -> bool:
+    try:
+        info = path.stat(follow_symlinks=False)
+    except FileNotFoundError:
+        return False
+    return not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
+
+
 def _connect(mod_path: str) -> Optional[sqlite3.Connection]:
     key = (os.getpid(), str(_db_path(mod_path)))
     conn = _conns.get(key)
@@ -412,7 +421,7 @@ def _connect(mod_path: str) -> Optional[sqlite3.Connection]:
                 return None
             for suffix in ("", "-wal", "-shm", "-journal"):
                 path = Path(f"{db}{suffix}")
-                if _linked(path) or (path.exists() and path.stat().st_nlink > 1):
+                if _unsafe_cache_file(path):
                     return None
             db.parent.mkdir(parents=True, exist_ok=True)
             # isolation_level=None -> autocommit; busy_timeout makes concurrent
@@ -591,7 +600,7 @@ def prune_old_versions(mod_path: str) -> List[str]:
     (e.g. ``["v4"]``).
     """
     root = Path(mod_path) / _CACHE_DIR_NAME
-    if _linked(root) or not root.exists():
+    if _cache_disabled() or _linked(root) or not root.exists():
         return []
     current = f"v{CACHE_VERSION}"
     removed: List[str] = []
@@ -654,9 +663,13 @@ def cache_age_days(mod_path: str) -> Optional[float]:
     """Days since the cache was created/last cleared, or None if not stamped."""
     try:
         marker = _marker_path(mod_path)
-        if _linked(marker.parent) or _linked(marker):
+        if _linked(marker.parent) or _unsafe_cache_file(marker):
             return None
-        created = float(marker.read_text(encoding="utf-8").strip())
+        with marker.open("rb") as stream:
+            timestamp = stream.read(65)
+        if len(timestamp) > 64:
+            return None
+        created = float(timestamp)
     except (OSError, ValueError):
         return None
     return max(0.0, (time.time() - created) / 86400.0)
@@ -670,7 +683,7 @@ def clear_if_stale(mod_path: str, max_age_days: float) -> bool:
     before this feature) the creation time is stamped now, so the age clock
     starts from this run rather than triggering an immediate clear.
     """
-    if max_age_days <= 0:
+    if _cache_disabled() or max_age_days <= 0:
         return False
     age = cache_age_days(mod_path)
     if age is None:
