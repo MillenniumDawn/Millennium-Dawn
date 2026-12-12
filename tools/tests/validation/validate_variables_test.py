@@ -583,7 +583,8 @@ def test_event_target_scan_collects_set_used_and_cleared(tmp_path):
         ),
         ("TST_alias = {\n\toriginal_tag = YEM\n}\n", set()),
         (
-            "TST_alias={save_event_target_as=fake has_event_target=ignored global_event_target=real}",
+            "TST_alias={save_event_target_as=fake has_event_target=ignored "
+            "clear_global_event_target=unused global_event_target=real}",
             {"real"},
         ),
     ],
@@ -784,12 +785,32 @@ _LOC = "localisation/english/tst_l_english.yml"
             ("TST_A", "TST_B", "TST_C", "TST_D", "TST_E", "TST_F"),
             {"TST_A", "TST_B", "TST_C", "TST_D"},
         ),
+        (
+            'l_english:\n key: "[event_target:TST_host.GetFlag] [TST_guest.GetLeader] '
+            '[TST_unrelated.GetName] [TST_hostile.GetAdjective]"',
+            ("TST_host", "TST_guest", "TST_hos"),
+            {"TST_host", "TST_guest"},
+        ),
     ],
-    ids=["getter reference", "no getter", "every reference form outside comments"],
+    ids=[
+        "getter reference",
+        "no getter",
+        "every reference form outside comments",
+        "flag and leader",
+    ],
 )
-def test_localisation_target_scan(tmp_path, value, targets, found):
+def test_localisation_target_scan(tmp_path, monkeypatch, value, targets, found):
     path = _write(tmp_path, _LOC, value)
+    reads = []
+    original = V.FileOpener.open_text_file
+
+    def record_read(filename, **kwargs):
+        reads.append(filename)
+        return original(filename, **kwargs)
+
+    monkeypatch.setattr(V.FileOpener, "open_text_file", record_read)
     assert V._scan_targets_in_loc((str(path), targets)) == found
+    assert reads == [str(path)]
 
 
 # --- treasury scope ---------------------------------------------------------

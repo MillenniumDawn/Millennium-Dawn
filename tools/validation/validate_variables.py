@@ -1198,10 +1198,10 @@ def _scan_targets_in_text(text: str, rel: str) -> _Lifecycle:
     src = _Source(text, rel)
     for match in _EVENT_TARGET.finditer(text):
         action, name = match.groups()
+        if alias != (action == "global_event_target"):
+            continue
         if action == "clear_global_event_target":
             sites = cleared
-        elif alias != (action == "global_event_target"):
-            continue
         elif action in ("save_event_target_as", "save_global_event_target_as"):
             sites = written
         else:
@@ -1212,34 +1212,19 @@ def _scan_targets_in_text(text: str, rel: str) -> _Lifecycle:
     return written, used, cleared
 
 
+_LOC_TARGET = re.compile(r"\[(?:event_target:)?(\w+)\.get\w+")
+
+
 def _scan_targets_in_loc(
     args: Tuple[str, Tuple[str, ...]], *, mod_path: Optional[str] = None
-) -> set:
-    """Return which of `potential_targets` appear as [target.GetName]-style loc
-    references in one yml file. Pooled; the union across files is order-
-    independent, matching the old single-process accumulator exactly."""
-    filename, potential_targets = args
+) -> set[str]:
+    """Match getter scopes once per file, preserving the original target names."""
+    filename, candidates = args
     if should_skip_file(filename, mod_path=mod_path):
         return set()
-    # Comment stripping only shortens lines: a target missing from raw cannot match.
-    raw = FileOpener.open_text_file(filename, lowercase=True)
-    candidates = [t for t in potential_targets if f"{t.lower()}.get" in raw]
-    if not candidates:
-        return set()
-    text_file = FileOpener.open_text_file(
-        filename, lowercase=True, strip_comments_flag=True
-    )
-    found: set = set()
-    for target in candidates:
-        tl = target.lower()
-        if (
-            f"[{tl}.getname" in text_file
-            or f"[{tl}.getadjective" in text_file
-            or f"[event_target:{tl}.getname" in text_file
-            or f"[event_target:{tl}.getadjective" in text_file
-        ):
-            found.add(target)
-    return found
+    text = FileOpener.open_text_file(filename, lowercase=True, strip_comments_flag=True)
+    scopes = set(_LOC_TARGET.findall(text))
+    return {name for name in candidates if name.lower() in scopes}
 
 
 def process_file_for_flags_and_targets(
