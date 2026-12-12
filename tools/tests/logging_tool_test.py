@@ -9,7 +9,7 @@ import pytest
 from shared.paths import TOOLS_DIR
 from shared.suite import write_text
 
-_LOG = 'log = "[GetDateText]: [Root.GetName]: '
+_LOG = 'log = "[GetDateText]: [Root.GetTag]: '
 _FOCUS_LOG = 'log = "[GetDateText]: [Root.GetTag]: Focus '
 _ANY_LOG = 'log = "[GetDateText]'
 
@@ -153,15 +153,14 @@ def test_needs_log_only_for_a_block_that_runs_something_unlogged(block, expected
 
 
 def test_logged_opener_keeps_comments_and_explodes_packed_blocks():
-    assert logging_tool._logged_opener("\t\ton_add = { # note\n", "add idea x") == (
-        "\t\ton_add = { # note\n"
-        '\t\t\tlog = "[GetDateText]: [Root.GetName]: add idea x"\n'
-    )
     assert logging_tool._logged_opener(
-        "\t\ton_add = { set_variable = { a = 1 } } # note\n", "add idea x"
+        "\t\ton_add = { # note\n", "add idea x", "GetTag"
+    ) == (f'\t\ton_add = {{ # note\n\t\t\t{_LOG}add idea x"\n')
+    assert logging_tool._logged_opener(
+        "\t\ton_add = { set_variable = { a = 1 } } # note\n", "add idea x", "GetTag"
     ) == (
         "\t\ton_add = { # note\n"
-        '\t\t\tlog = "[GetDateText]: [Root.GetName]: add idea x"\n'
+        f'\t\t\t{_LOG}add idea x"\n'
         "\t\t\tset_variable = { a = 1 }\n"
         "\t\t}\n"
     )
@@ -300,7 +299,7 @@ news_event = {
 }
 unit_leader_event = {
 \tid = TEST.2
-\tdays = 2
+\timmediate = { add_attack = 1 }
 }
 state_event = {
 \tid = TEST.3
@@ -317,11 +316,12 @@ country_event = {
 """),
     )
 
-    assert logging_tool.event_add(tmp_path) == 2
+    assert logging_tool.event_add(tmp_path) == 3
     content = _read(source)
-    assert content.count(_ANY_LOG) == 3
+    assert content.count(_ANY_LOG) == 4
+    assert 'log = "[GetDateText]: [Root.GetName]: event TEST.2"' in content
     assert (
-        "\timmediate = {\n" f'\t\t{_LOG}event TEST.1"\n' "\t\tset_country_flag = one\n"
+        f'\timmediate = {{\n\t\t{_LOG}event TEST.1"\n\t\tset_country_flag = one\n'
     ) in content
     assert (
         "\timmediate = {\n"
@@ -332,7 +332,7 @@ country_event = {
     assert "\timmediate = {\n\t}\n" in content
     assert logging_tool.event_add(tmp_path) == 0
 
-    assert logging_tool.event_remove(tmp_path) == 3
+    assert logging_tool.event_remove(tmp_path) == 4
     removed = _read(source)
     assert _ANY_LOG not in removed
     assert "set_country_flag = one" in removed
@@ -379,7 +379,7 @@ def test_event_add_targets_only_immediate_blocks_that_run_something(tmp_path):
     content = _read(source)
     assert "\tid = TEST.1 # inline note\n" in content
     assert (
-        "\timmediate = {\n" f'\t\t{_LOG}event TEST.1"\n' "\t\tset_country_flag = t1\n"
+        f'\timmediate = {{\n\t\t{_LOG}event TEST.1"\n\t\tset_country_flag = t1\n'
     ) in content
     assert content.count("[GetDateText]") == 2
     assert _read(events / "small.txt") == "country_event = {\n"

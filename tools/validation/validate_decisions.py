@@ -3884,7 +3884,7 @@ class Validator(BaseValidator):
         decision-reference.md requires the log in every block the
         engine runs as a decision's effects (complete_effect, remove_effect,
         timeout_effect, cancel_effect):
-        `log = "[GetDateText]: [Root.GetName]: Decision <ID>"`. An effect block
+        `log = "[GetDateText]: [Root.GetTag]: Decision <ID>"`. An effect block
         with nothing in it is dead script, so it is reported too.
         """
         self._log_section("Checking decision effect blocks for a missing log...")

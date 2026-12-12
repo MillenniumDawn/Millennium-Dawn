@@ -73,7 +73,7 @@ def test_log_line_indent_matches_2tab_body():
     )
     assert (
         _option_log_line(option)
-        == '\t\tlog = "[GetDateText]: [This.GetName]: test.1.a executed"'
+        == '\t\tlog = "[GetDateText]: [This.GetTag]: test.1.a executed"'
     )
 
 
@@ -88,7 +88,7 @@ def test_log_line_indent_matches_3tab_body():
     )
     assert (
         _option_log_line(option)
-        == '\t\t\tlog = "[GetDateText]: [This.GetName]: test.1.a executed"'
+        == '\t\t\tlog = "[GetDateText]: [This.GetTag]: test.1.a executed"'
     )
 
 
@@ -115,10 +115,24 @@ _EVENT = [
 def test_effectless_option_gets_no_log_effectful_does():
     text = "\n".join(_standardize_event(_EVENT))
     # Effectful option gets exactly one log, indented at the 2-tab body.
-    assert '\t\tlog = "[GetDateText]: [This.GetName]: test.1.a executed"' in text
+    assert '\t\tlog = "[GetDateText]: [This.GetTag]: test.1.a executed"' in text
     assert text.count("log =") == 1
     # Effectless option (name + ai_chance only) gets no log.
     assert "test.1.b executed" not in text
+
+
+def test_unit_leader_option_logs_character_name_instead_of_country_tag():
+    event = [
+        "unit_leader_event = {",
+        "\tid = test.1",
+        "\toption = {",
+        "\t\tname = test.1.a",
+        "\t\tadd_attack = 1",
+        "\t}",
+        "}",
+    ]
+    out = _standardize_event(event)
+    assert '\t\tlog = "[GetDateText]: [This.GetName]: test.1.a executed"' in out
 
 
 def test_content_preserved():
@@ -339,7 +353,7 @@ _PACKED_INTERIOR_EVENT = [
 def test_multiline_packed_interior_option_gets_log():
     text = "\n".join(_standardize_event(_PACKED_INTERIOR_EVENT))
     # Effect on the packed interior line is detected, so the option gets its log.
-    assert '\t\tlog = "[GetDateText]: [This.GetName]: test.3.a executed"' in text
+    assert '\t\tlog = "[GetDateText]: [This.GetTag]: test.3.a executed"' in text
     assert "add_political_power = 10" in text
 
 
@@ -502,7 +516,7 @@ def test_option_indent_falls_back_when_the_body_gives_none():
 def test_option_log_line_falls_back_to_a_literal_name():
     assert (
         _option_log_line(["\toption = {\n", "\t\tadd_political_power = 10\n", "\t}\n"])
-        == '\t\tlog = "[GetDateText]: [This.GetName]: option executed"'
+        == '\t\tlog = "[GetDateText]: [This.GetTag]: option executed"'
     )
 
 

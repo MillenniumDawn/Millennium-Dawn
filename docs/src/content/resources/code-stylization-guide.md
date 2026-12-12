@@ -58,7 +58,7 @@ UTF-8 with BOM. Python tools must preserve LF when writing; see
 These guidelines help keep the mod running smoothly:
 
 - **Division vs Multiplication**: Use multiplication instead of division when possible (e.g., `* 0.01` instead of `/ 100`)
-- **Logging**: Only log when there are meaningful effects. Logging causes I/O overhead
+- **Logging**: Only log when there are meaningful effects. Identify the acting country with `GetTag`, not `GetName`. Tags distinguish countries that share a display name and stay readable when names change. Use `[Root.GetTag]` for focus and decision owners and `[This.GetTag]` for the receiving country in an event option. `GetTag` needs country scope.
 - **MTTH Events**: Avoid open-fire MTTH events (those without `is_triggered_only`). They continuously evaluate and hurt performance
 - **On Actions**: Use tag-specific variants (`on_daily_TAG`) instead of global triggers
 - **Dynamic Modifiers**: Use sparingly. Avoid `force_update_dynamic_modifier` as it causes lag
@@ -230,7 +230,7 @@ URA_world_opr = {
     }
 
     complete_effect = {
-        log = "[GetDateText]: [Root.GetName]: Decision URA_world_opr"
+        log = "[GetDateText]: [Root.GetTag]: Decision URA_world_opr"
         OPR = { country_event = { id = subject_rus.121 days = 1 } }
     }
 
@@ -261,7 +261,7 @@ country_event = {
 
     option = {
         name = france_md.504.a
-        log = "[GetDateText]: [This.GetName]: france_md.504.a executed"
+        log = "[GetDateText]: [This.GetTag]: france_md.504.a executed"
         set_temp_variable = { party_popularity_increase = -0.01 }
         add_relative_party_popularity = yes
 
