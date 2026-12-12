@@ -7,9 +7,10 @@ import runpy
 import sys
 
 import pytest
+import validate_dynamic_tokens
 import validate_variables as V
 import validator_common
-from shared.suite import checks_called_by_run, variable_scan
+from shared.suite import checks_called_by_run, run_validator, variable_scan
 from shared.suite import issue_rows as _issue_rows
 from shared.suite import write_under as _write
 from validate_dynamic_tokens import scan_dynamic_tokens_text
@@ -1141,14 +1142,23 @@ def test_validator_reports_unregistered_tokens_as_errors(tmp_path):
     ],
     ids=["history", "events", "interface"],
 )
-def test_every_scanned_root_reports(tmp_path, path, content, line):
+@pytest.mark.parametrize(
+    "module", [V, validate_dynamic_tokens], ids=["shared", "standalone"]
+)
+def test_every_scanned_root_reports(tmp_path, path, content, line, module):
     _write(tmp_path, _REGISTRY, "gen_3_light\n")
     _write(tmp_path, path, content)
-    validator = _validator(tmp_path)
+    validator = run_validator(module.Validator, tmp_path)
 
-    validator.validate_unregistered_dynamic_tokens()
+    assert [(i.category, i.severity, i.file, i.line) for i in validator._issues] == [
+        ("unregistered-dynamic-token", V.Severity.ERROR, path, line)
+    ]
 
-    assert [(issue.file, issue.line) for issue in validator._issues] == [(path, line)]
+
+def test_standalone_token_check_ignores_unrelated_files(tmp_path):
+    _write(tmp_path, "notes.txt", "token:TST_unrelated\n")
+    validator = run_validator(validate_dynamic_tokens.Validator, tmp_path)
+    assert not validator._issues
 
 
 def test_only_english_localisation_is_scanned(tmp_path):
@@ -1196,8 +1206,11 @@ def test_missing_registry_reports_every_literal(tmp_path):
     [("gen_3_light\n", 1), ("gen_3_light\nTST_custom_factor\n", 0)],
     ids=["unregistered token", "every token registered"],
 )
+@pytest.mark.parametrize(
+    "module", [V, validate_dynamic_tokens], ids=["shared", "standalone"]
+)
 def test_unregistered_token_fails_a_strict_run(
-    tmp_path, monkeypatch, registry, exit_code
+    tmp_path, monkeypatch, registry, exit_code, module
 ):
     """CI runs the validator with --strict, so one finding must fail the job."""
     _write(tmp_path, _REGISTRY, registry)
@@ -1210,7 +1223,7 @@ def test_unregistered_token_fails_a_strict_run(
         sys,
         "argv",
         [
-            V.__file__,
+            module.__file__,
             "--path",
             str(tmp_path),
             "--workers",
@@ -1221,7 +1234,7 @@ def test_unregistered_token_fails_a_strict_run(
     )
 
     with pytest.raises(SystemExit) as exit_info:
-        runpy.run_path(V.__file__, run_name="__main__")
+        runpy.run_path(module.__file__, run_name="__main__")
 
     assert exit_info.value.code == exit_code
 
