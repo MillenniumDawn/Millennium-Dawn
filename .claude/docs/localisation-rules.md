@@ -61,6 +61,10 @@ When polishing values, keep formatting and substitution tokens byte for byte:
 `§Y...§!`, `£icon`, `\n`, `[scope.Getter]`, `[?var|format]`, `[!trigger]`, and
 `[scripted_loc]`. A prose edit must not change the mechanic or break a getter.
 
+`[?my_flag:days_left]` and `[?my_flag:days]` show a timed country flag. They always show 0
+for a global flag, with or without `global.`. State flags are untested, so check one in
+game. Use the flag's own name, not the key's.
+
 Write getters in their documented spelling from
 `resources/documentation/loc_objects_documentation.md` (`GetNameWithFlag`, not
 `GetNamewithFlag`). An unknown getter (`GetAdj`) renders as nothing and logs no error.
