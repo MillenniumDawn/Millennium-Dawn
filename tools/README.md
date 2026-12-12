@@ -521,6 +521,7 @@ Metrics, reference analysis, and review tools.
 | **event_load.py**                   | Reports how many events the yearly pulse schedules for one country and when, flagging years where several land in the same window                                                                               |
 | **focus_pacing.py**                 | Reports focus completion gaps from a headless run's game.log and focus state from its text saves, flagging gaps longer than `--gap-days` except after an exhausted tree                                         |
 | **focus_reward_audit.py**           | Reports what one tag's focus rewards grant per focus and per branch: buildings, money, spirits, modifier variables, fork ranges, and spirit stacking                                                            |
+| **headless_batch_report.py**        | Runs the script test, focus pacing, mechanic usage, and new-error reports over a batch of saved headless runs and gives one verdict                                                                             |
 | **headless_run.py**                 | Turns benchmark logging on without -debug, adds test wars, logs a country with `probe`, and saves a run's logs, newest save, test report, crashes and commit, using untracked on_actions files                  |
 | **hoi4_probes/**                    | Script probes that log a country's stats or per-state infrastructure room in a headless run; `headless_run.py probe add TAG` installs them                                                                      |
 | **inspect_save.py**                 | Reports countries in a text save: economy, spending laws, resources, divisions and fielded against needed equipment, production, construction, market, buildings                                                |
@@ -624,6 +625,20 @@ that gives the game a temporary profile must copy that folder out, or the report
 hlab is one such launcher, a personal HOI4 headless client suite; ask Bird for it. Its
 `--game-rule`, `--startup-effect`, `--log-effect`, and `matrix` runs use a temporary
 profile and keep no test report.
+
+`headless_batch_report.py` checks a batch of finished runs, such as a weekly set of
+three. It does not start the game. Save each run with `headless_run.py save`, then run it
+from the checkout that was played:
+
+```
+python3 tools/analysis/headless_batch_report.py run1 run2 run3 --baseline accepted/error.log --max-gaps 250 --out batch-report
+```
+
+`--baseline` is the `error.log` of a run you accept. Take `--max-gaps` from that run's
+`gap_count` in `focus_pacing.py --gap-days 180`, since small countries always leave some
+long gaps. Each report is saved under `--out`. Exit `1` means a check failed, `2` means
+none failed but one was inconclusive, and `0` means all passed. Mechanic usage has no
+threshold, so it is there to read and only fails on a save it cannot parse.
 
 ### Generators (`generators/`)
 
