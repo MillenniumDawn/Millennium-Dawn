@@ -1565,6 +1565,14 @@ _TOOLTIP_KEY_CASES = {
         ),
         [],
     ),
+    "vanilla daily gain and a misspelling": (
+        _FOCUS_TT,
+        _reward(
+            "\t\tadd_to_variable = { gain = 0.05 tooltip = political_power_gain_tt }\n"
+            "\t\tadd_to_variable = { cost = 0.05 tooltip = political_power_gian_tt }"
+        ),
+        [_no_loc("political_power_gian_tt")],
+    ),
     "every variable effect": (
         _FOCUS_TT,
         _reward(
