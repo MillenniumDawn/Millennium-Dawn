@@ -419,6 +419,10 @@ _LIFECYCLE_CASES = {
         [("TST_unused", 4)],
     ),
     "not an effect": ("custom_set_{kind}_flag = TST_fake", []),
+    "missing field cannot steal the next flag": (
+        "set_{kind}_flag={{value=}}\nhas_{kind}_flag={{flag=TST_missing}}",
+        [("TST_missing", 2)],
+    ),
     "dynamic counterpart": (
         "set_{kind}_flag=TST_@ROOT_done\nhas_{kind}_flag=TST_AAA_done",
         [],
@@ -578,8 +582,16 @@ def test_event_target_scan_collects_set_used_and_cleared(tmp_path):
             {"TST_alias_target"},
         ),
         ("TST_alias = {\n\toriginal_tag = YEM\n}\n", set()),
+        (
+            "TST_alias={save_event_target_as=fake has_event_target=ignored global_event_target=real}",
+            {"real"},
+        ),
     ],
-    ids=["global event target", "no global event target"],
+    ids=[
+        "global event target",
+        "no global event target",
+        "only the alias field counts",
+    ],
 )
 def test_tag_alias_file_only_contributes_global_event_target_reads(
     tmp_path, body, used
@@ -891,7 +903,8 @@ def test_clamp_harvest_separates_temp_and_persistent_writes(tmp_path):
         "set_global_variable = { GLOBAL_war_count = 0 }\n"
         "set_variable={value=1 var=TST_reordered}\n"
         "set_temp_variable={value=1 var=TST_scratch}\n"
-        "unset_variable={TST_not_a_write=1}\n",
+        "unset_variable={TST_not_a_write=1}\n"
+        "set_variable={value=1}\n",
     )
 
     assert temp == ["pp_gain", "TST_scratch"]

@@ -33,6 +33,7 @@ from typing import List, Set, Tuple
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from script_references import (
+    array_writes,
     assignment_target,
     flag_sites,
     variable_name,
@@ -60,7 +61,6 @@ _CLOSING_DATE_RE = re.compile(rf"(?:\bdate\s*>|\bNOT\s*=\s*\{{\s*date\s*<)\s*{_D
 
 _SCRIPT_FILES = ["common/**/*.txt", "events/**/*.txt", "history/**/*.txt"]
 _READ = re.compile(r"\b(check_variable|has_variable|is_in_array)\s*=\s*")
-_ARRAY_WRITE = re.compile(r"\b(?:add_to_array|resize_array)\s*=\s*")
 _REFERENCES = {
     "focus": re.compile(r"\bhas_completed_focus\s*=\s*(\w+)"),
     "mission": re.compile(r"\bhas_active_mission\s*=\s*(\w+)"),
@@ -138,10 +138,8 @@ def _script_definitions(text: str):
             yield f"{scope} flag", name
     for name, _ in variable_writes(text):
         yield _variable_key(name)
-    if "_array" in text:
-        for match in _ARRAY_WRITE.finditer(text):
-            if target := assignment_target(text, match.end(), "array"):
-                yield _variable_key(target[0], True)
+    for name, _ in array_writes(text):
+        yield _variable_key(name, True)
 
 
 def _find_definitions(

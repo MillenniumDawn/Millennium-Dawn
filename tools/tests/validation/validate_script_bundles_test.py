@@ -141,6 +141,10 @@ _MOD_FILES = {
         "set_variable_to_random = { var = AAA_roll min = 0 max = 10 }\n"
         "subtract_from_variable = { var = AAA_debit value = 1 }\n"
         "resize_array = { array = AAA_local size = 4 }\n"
+        "has_country_flag = AAA_only_read\n"
+        "add_to_array = { value = { array = AAA_nested } }\n"
+        "set_temp_variable = { AAA_scratch = 1 }\n"
+        "add_to_temp_array = { AAA_temporary = 1 }\n"
     ),
     "resources/documentation/triggers_documentation.md": "## is_ai\n\nruling_only = yes/no\n",
 }
@@ -154,6 +158,15 @@ _REFERENCE_CASES = {
     "flag": ("has_global_flag = AAA_flag", False),
     "flag set for a time": ("has_country_flag = AAA_timed", False),
     "unknown flag": ("has_country_flag = AAA_gone", True),
+    "flag check is not a setter": ("has_country_flag = AAA_only_read", True),
+    "temporary write is not persistent": ("has_variable = AAA_scratch", True),
+    "temporary array is not persistent": ("is_in_array={AAA_temporary=1}", True),
+    "setter in a bundle does not count as a flag read": (
+        "set_country_flag=AAA_unread",
+        False,
+    ),
+    "no target to resolve": ("check_variable={value=1}", False),
+    "nested field is not the array": ("is_in_array = { AAA_nested = THIS }", True),
     "country flag cannot use global setter": ("has_country_flag = AAA_flag", True),
     "global flag cannot use state setter": ("has_global_flag = AAA_state", True),
     "state flag cannot use country setter": ("has_state_flag = AAA_timed", True),

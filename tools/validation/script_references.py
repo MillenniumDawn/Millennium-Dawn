@@ -6,14 +6,25 @@ from collections.abc import Iterator
 from shared_utils import find_unquoted_brace_close
 
 _VARIABLE_WRITE = re.compile(
-    r"\b(?:set_variable(?:_to_random)?|add_to_variable|subtract_from_variable|"
-    r"multiply_variable|divide_variable|modulo_variable|round_variable|clamp_variable)\s*=\s*"
+    r"\b(set_global_variable|set_(?:temp_)?variable(?:_to_random)?|"
+    r"(?:add_to|subtract_from|multiply|divide|modulo|round|clamp|randomize)_(?:temp_)?variable|"
+    r"min_variable|max_variable)\s*=\s*"
 )
+_ARRAY_WRITE = re.compile(r"\b(?:add_to|resize)_(temp_)?array\s*=\s*")
 _FLAG = re.compile(r"\b(set|has|modify|clr)_(country|global|state)_flag\s*=\s*")
 _NAME = re.compile(r'[^\s{}=<>"#]+')
 _FIELD = re.compile(r'\s*([^\s{}=<>"#]+)\s*[=<>]+\s*')
 _OPTIONS = {
-    "var": {"value", "tooltip", "compare", "min", "max", "integer"},
+    "var": {
+        "value",
+        "tooltip",
+        "compare",
+        "min",
+        "max",
+        "integer",
+        "distribution",
+        "lambda",
+    },
     "array": {"value", "size", "index"},
 }
 
@@ -43,11 +54,37 @@ def assignment_target(text: str, start: int, field: str) -> tuple[str, int] | No
     return None
 
 
-def variable_writes(text: str) -> Iterator[tuple[str, int]]:
-    if "_variable" in text:
-        for effect in _VARIABLE_WRITE.finditer(text):
-            if target := assignment_target(text, effect.end(), "var"):
-                yield target
+def variable_writes(
+    text: str, *, include_temp: bool = False, include_aliases: bool = False
+) -> Iterator[tuple[str, int]]:
+    if "_variable" not in text:
+        return
+    for effect in _VARIABLE_WRITE.finditer(text):
+        operation = effect[1]
+        if not include_temp and "_temp_" in operation:
+            continue
+        # GUI and localisation also recognize spellings absent from the engine docs.
+        if not include_aliases and operation in (
+            "set_global_variable",
+            "min_variable",
+            "max_variable",
+        ):
+            continue
+        if target := assignment_target(text, effect.end(), "var"):
+            name, offset = target
+            if operation == "set_global_variable" and "." not in name:
+                name = f"global.{name}"
+            yield name, offset
+
+
+def array_writes(text: str, *, include_temp: bool = False) -> Iterator[tuple[str, int]]:
+    if "_array" not in text:
+        return
+    for effect in _ARRAY_WRITE.finditer(text):
+        if not include_temp and effect[1]:
+            continue
+        if target := assignment_target(text, effect.end(), "array"):
+            yield target
 
 
 def flag_sites(text: str) -> Iterator[tuple[str, str, str, int]]:

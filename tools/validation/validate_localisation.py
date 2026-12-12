@@ -10,6 +10,7 @@ import logging
 import os
 import re
 import sys
+from itertools import chain
 from pathlib import Path
 from typing import AbstractSet, Dict, Iterator, List, Optional, Set, Tuple, Union
 
@@ -17,7 +18,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import disk_cache
 from linting.fix_loc_yaml import check_line
+from script_references import array_writes, variable_writes
 from shared_utils import (
+    blank_quoted_strings,
     extract_block_from_text,
     iter_statements,
     list_files,
@@ -696,20 +699,6 @@ def _trigger_tooltip_keys(text: str) -> List[str]:
 # An unwritten [?name] renders as 0 rather than erroring, so it is invisible.
 
 _LOC_VAR_REF_RE = re.compile(r"\[\?([^\]]+)\]")
-_LOC_VAR_WRITE_RE = re.compile(
-    r"(?:set_variable|set_temp_variable|set_global_variable|set_variable_to_random|"
-    r"set_temp_variable_to_random|randomize_variable|"
-    r"add_to_variable|add_to_temp_variable|subtract_from_variable|"
-    r"subtract_from_temp_variable|multiply_variable|multiply_temp_variable|"
-    r"divide_variable|divide_temp_variable|clamp_variable|clamp_temp_variable|"
-    r"modulo_variable|modulo_temp_variable|round_variable|round_temp_variable|"
-    r"min_variable|max_variable)\s*=\s*\{\s*"
-    r"(?:var\s*=\s*)?((?:\d+\.)?(?:[A-Za-z_]|[0-9]+_)[\w.:@^]*)"
-)
-_LOC_VAR_ARRAY_RE = re.compile(
-    r"(?:add_to_array|add_to_temp_array|resize_array)\s*=\s*\{\s*"
-    r"(?:array\s*=\s*)?([A-Za-z_][\w.:@^]*)"
-)
 
 _VAR_SCOPE_WORDS = frozenset(
     {
@@ -805,13 +794,13 @@ def process_txt_for_var_writes(args: Tuple[str]) -> Set[str]:
     )
     if not text:
         return set()
+    text = blank_quoted_strings(text)
     written: Set[str] = set()
-    # Every write effect name contains "variable", every array one "_array".
-    raws = _LOC_VAR_WRITE_RE.findall(text) if "variable" in text else []
-    if "_array" in text:
-        raws += _LOC_VAR_ARRAY_RE.findall(text)
-    for raw in raws:
-        written.add(raw.split("^")[0].split(".")[-1])
+    for raw, _ in chain(
+        variable_writes(text, include_temp=True, include_aliases=True),
+        array_writes(text, include_temp=True),
+    ):
+        written.add(raw.partition("^")[0].rsplit(".", 1)[-1])
         name = _loc_var_name(raw)
         if name:
             written.add(name)
@@ -860,21 +849,6 @@ def process_txt_for_var_writes(args: Tuple[str]) -> Set[str]:
                 for key, scalar, _block in iter_statements(entry):
                     if key == "value" and scalar and _BIND_NAME_RE.fullmatch(scalar):
                         written.add(scalar)
-            search_from = end
-    if "var =" in text or "var=" in text:
-        search_from = 0
-        while True:
-            match = _WRITE_OPEN_RE.search(text, search_from)
-            if not match:
-                break
-            body, end = extract_block_from_text(text, match.end() - 1)
-            if end == -1:
-                break
-            for raw in _VAR_BIND_RE.findall(body):
-                written.add(raw.split("^")[0].split(".")[-1])
-                name = _loc_var_name(raw)
-                if name:
-                    written.add(name)
             search_from = end
     if "get_sorted_scored_countries" in text:
         search_from = 0
@@ -934,16 +908,6 @@ def process_txt_for_targeted_vars(args: Tuple[str]) -> List[Tuple[str, str, int]
     return _scan_targeted_var_text(text, os.path.basename(filename))
 
 
-_WRITE_OPEN_RE = re.compile(
-    r"\b(?:set_variable|set_temp_variable|set_global_variable|"
-    r"set_variable_to_random|set_temp_variable_to_random|randomize_variable|"
-    r"add_to_variable|add_to_temp_variable|subtract_from_variable|"
-    r"subtract_from_temp_variable|multiply_variable|multiply_temp_variable|"
-    r"divide_variable|divide_temp_variable|clamp_variable|clamp_temp_variable|"
-    r"modulo_variable|modulo_temp_variable|round_variable|round_temp_variable|"
-    r"min_variable|max_variable)\s*=\s*\{"
-)
-_VAR_BIND_RE = re.compile(r"\bvar\s*=\s*((?:[A-Za-z_]|[0-9]+_)[\w.:@^]*)")
 _DYNAMIC_LISTS_OPEN_RE = re.compile(r"\bdynamic_lists\s*=\s*\{")
 _BIND_NAME_RE = re.compile(r"[A-Za-z_]\w*")
 _COLLECTION_BIND_OPEN_RE = re.compile(

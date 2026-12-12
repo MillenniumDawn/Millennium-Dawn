@@ -130,12 +130,21 @@ _SCAN_CASES = {
         ["slots^i", "total@PREV", "count_[i]"],
     ),
     "temp only": ("set_temp_variable = { transient = 1 }", []),
+    "only the engine write is tracked": (
+        "set_temp_variable={scratch=1}\nset_variable={var=expected_score value=2}\n"
+        "set_global_variable={GLOBAL_counter=0}\n",
+        ["expected_score"],
+    ),
     "plain index variable": ("set_variable={index=1}", ["index"]),
     "missing target": ("set_variable={value=2} set_variable={var=}", []),
     "malformed nested value": ("set_variable={value={add=1", []),
     "random short and long": (
         "set_variable_to_random = roll set_variable_to_random = { var = draw max = 2 }",
         ["roll", "draw"],
+    ),
+    "random distributions": (
+        "randomize_variable=roll randomize_variable={distribution=poisson lambda=2 var=another_roll}",
+        ["roll", "another_roll"],
     ),
     "unary and bounded": (
         "round_variable = total clamp_variable = { var = rating min = 0 max = 5 }",
