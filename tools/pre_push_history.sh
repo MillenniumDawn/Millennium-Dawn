@@ -1,4 +1,4 @@
-# Match the pre-cut commit used by .github/workflows/history-guard.yml.
+# Millennium Dawn pre-push history guard.
 old_marker=56b0cfc609b39d4d0d4666ec20b9fe0fb3008069
 zero=0000000000000000000000000000000000000000
 
