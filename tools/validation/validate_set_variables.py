@@ -170,22 +170,11 @@ def _write_offsets(text: str) -> set[int]:
 _ReadCounts = tuple[dict[str, int], set[str], set[str]]
 
 
-def _count_refs_in_text(text: str) -> _ReadCounts:
+def _count_literal_reads(text: str, writes: set[int]) -> dict[str, int]:
     bare = _W_BARE
     dotted = _W_DOTTED
     words = _W_WORDS
     counts: Dict[str, int] = {}
-    # Display formatting like §C[?amount] is not a family of variables starting with C.
-    script = blank_quoted_strings(text) if "[" in text or "_variable" in text else text
-    writes = _write_offsets(script)
-    dynamic_patterns: set[str] = set()
-    display_patterns: set[str] = set()
-    for ref, start in _dynamic_refs(text, writes):
-        if ref.startswith("[") and ref.endswith("]"):
-            continue
-        if pattern := _dynamic_ref_pattern(ref):
-            patterns = display_patterns if script[start] == " " else dynamic_patterns
-            patterns.add(pattern)
     for m in _RUN_RE.finditer(text):
         run = m.group()
         if "." not in run:
@@ -218,7 +207,22 @@ def _count_refs_in_text(text: str) -> _ReadCounts:
             if orig is not None:
                 counts[orig] = counts.get(orig, 0) + 1
             j += 1
-    return counts, dynamic_patterns, display_patterns
+    return counts
+
+
+def _count_refs_in_text(text: str) -> _ReadCounts:
+    # Display formatting like §C[?amount] is not a family of variables starting with C.
+    script = blank_quoted_strings(text) if "[" in text or "_variable" in text else text
+    writes = _write_offsets(script)
+    dynamic_patterns: set[str] = set()
+    display_patterns: set[str] = set()
+    for ref, start in _dynamic_refs(text, writes):
+        if ref.startswith("[") and ref.endswith("]"):
+            continue
+        if pattern := _dynamic_ref_pattern(ref):
+            patterns = display_patterns if script[start] == " " else dynamic_patterns
+            patterns.add(pattern)
+    return _count_literal_reads(text, writes), dynamic_patterns, display_patterns
 
 
 def count_all_variables_in_file(filename: str) -> _ReadCounts:
@@ -282,33 +286,7 @@ class Validator(BaseValidator):
         super().__init__(mod_path, **kwargs)
         self.min_references = min_refs
 
-    def validate_set_variables(self, false_positives):
-        self._log_section(
-            "Checking set_variable usage (variables set but not referenced)..."
-        )
-
-        results = []
-
-        self.log(
-            f"Collecting all set_variable statements (using {self.workers} workers)..."
-        )
-        scripts = script_files(self.mod_path, self.staged_files)
-        _, paths = SetVariables.get_all_set_variables(
-            mod_path=self.mod_path,
-            lowercase=False,
-            return_paths=True,
-            staged_files=scripts,
-            workers=1,
-            pool=self._get_pool() if len(scripts) >= 10 else None,
-        )
-
-        cleaned_vars = drop_partial_matches(paths, false_positives)
-
-        self.log(f"Found {len(cleaned_vars)} unique variables set via set_variable")
-        if not cleaned_vars:
-            return
-        self.log(f"Checking reference counts with {self.workers} workers...")
-
+    def _reference_counts(self, scripts: list[str], tracked: list[str]) -> _ReadCounts:
         # Only definitions are narrowed by --staged or a subdirectory --path.
         scan_root = _resolve_mod_root(self.mod_path)
         if self.staged_files is not None or scan_root != os.path.abspath(self.mod_path):
@@ -316,26 +294,20 @@ class Validator(BaseValidator):
         yml_files = list_files(
             os.path.join(scan_root, "localisation", "english"), ("*.yml",)
         )
-        # Scripted-GUI properties read variables via [?THIS.var|C0] interpolation
-        # in interface/*.gui. A variable referenced only from a GUI file (common
-        # for display-only vars backing a text/progressbar element) has zero .txt
-        # refs and was wrongly reported unused — scan .gui too.
+        # A scripted GUI may be the only reader of a display variable.
         gui_files = list_files(os.path.join(scan_root, "interface"), ("*.gui",))
         files_to_scan = scripts + yml_files + gui_files
 
-        # Partition into bare names and global.-dotted names (lowercased -> orig
-        # case). A scoped read like THIS.foo stores/reads bare `foo`; a global.X
-        # is its own namespace and is matched whole — see _count_refs_in_text.
         bare_map: Dict[str, str] = {}
         dotted_map: Dict[str, str] = {}
-        for var in cleaned_vars:
+        for var in tracked:
             if "." in var:
                 dotted_map[var.lower()] = var
             else:
                 bare_map[var.lower()] = var
-        tracked_hash = hashlib.sha256(
-            "|".join(sorted(cleaned_vars)).encode("utf-8")
-        ).hexdigest()[:16]
+        tracked_hash = hashlib.sha256("|".join(tracked).encode("utf-8")).hexdigest()[
+            :16
+        ]
         namespace = f"set_variables.counts.lc=3.{tracked_hash}"
 
         var_ref_counts = dict.fromkeys(bare_map.keys() | dotted_map.keys(), 0)
@@ -353,11 +325,33 @@ class Validator(BaseValidator):
                 var_ref_counts[var.lower()] += count
             dynamic_patterns.update(script)
             display_patterns.update(display)
+        return var_ref_counts, dynamic_patterns, display_patterns
 
-        compiled_dynamic = [re.compile(p) for p in dynamic_patterns]
-        compiled_display = [re.compile(p) for p in display_patterns - dynamic_patterns]
+    def validate_set_variables(self, false_positives):
+        self._log_section(
+            "Checking set_variable usage (variables set but not referenced)..."
+        )
+        scripts = script_files(self.mod_path, self.staged_files)
+        _, paths = SetVariables.get_all_set_variables(
+            mod_path=self.mod_path,
+            lowercase=False,
+            return_paths=True,
+            staged_files=scripts,
+            workers=1,
+            pool=self._get_pool() if len(scripts) >= 10 else None,
+        )
+        tracked = sorted(drop_partial_matches(paths, false_positives))
+        self.log(f"Found {len(tracked)} unique variables set via set_variable")
+        if not tracked:
+            return
+
+        self.log(f"Checking reference counts with {self.workers} workers...")
+        var_ref_counts, dynamic, display = self._reference_counts(scripts, tracked)
+        compiled_dynamic = [re.compile(p) for p in dynamic]
+        compiled_display = [re.compile(p) for p in display - dynamic]
+        results = []
         display_only = []
-        for var in sorted(cleaned_vars):
+        for var in tracked:
             key = var.lower()
             ref_count = var_ref_counts[key]
             if ref_count > self.min_references or any(
