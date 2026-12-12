@@ -443,55 +443,54 @@ def test_flag_lifecycle(tmp_path, kind, text, expected):
 
 
 _FLAG_TIMER_LOC = "localisation/english/timer_l_english.yml"
-_UNREAD_TIMER = [("TST_timed", _FLAGS, 1)]
 
-# case: (file, text, findings for a timed flag with no has_*_flag reader)
+# case: (file, text, the flag its timer names, the timer's line)
 _FLAG_TIMER_CASES = {
     "days left": (
         _FLAG_TIMER_LOC,
         'l_english:\n TST_tt: "Left: [?TST_timed:days_left|Y0]"\n',
-        [],
+        "TST_timed",
+        2,
     ),
     "days since": (
         _FLAG_TIMER_LOC,
         'l_english:\n TST_tt: "[?TST_timed:days] days"\n',
-        [],
+        "TST_timed",
+        2,
     ),
     "scoped": (
         _FLAG_TIMER_LOC,
         'l_english:\n TST_tt: "[?event_target:TST_host.TST_timed:days_left]"\n',
-        [],
+        "TST_timed",
+        2,
     ),
-    "gui": ("interface/tst.gui", 'text = "[?FROM.TST_timed:days_left]"\n', []),
+    "other case": (
+        _FLAG_TIMER_LOC,
+        'l_english:\n TST_tt: "[?tst_TIMED:days_left]"\n',
+        "tst_TIMED",
+        2,
+    ),
+    "gui": (
+        "interface/tst.gui",
+        'text = "[?FROM.TST_timed:days_left]"\n',
+        "TST_timed",
+        1,
+    ),
     "effect text": (
         "common/national_focus/tst.txt",
         "meta_effect = { DAYS = [?TST_timed:days] }\n",
-        [],
-    ),
-    "other flag": (
-        _FLAG_TIMER_LOC,
-        'l_english:\n TST_tt: "[?TST_timed_too:days_left]"\n',
-        _UNREAD_TIMER,
-    ),
-    "comment": (
-        _FLAG_TIMER_LOC,
-        'l_english:\n # TST_tt: "[?TST_timed:days_left]"\n',
-        _UNREAD_TIMER,
-    ),
-    "flag name as a loc key": (
-        _FLAG_TIMER_LOC,
-        'l_english:\n TST_timed: "Cooling down"\n',
-        _UNREAD_TIMER,
+        "TST_timed",
+        1,
     ),
 }
 
 
 @pytest.mark.parametrize("kind", ["country", "state", "global"])
 @pytest.mark.parametrize(
-    "rel, text, expected", _FLAG_TIMER_CASES.values(), ids=_FLAG_TIMER_CASES
+    "rel, text, name, line", _FLAG_TIMER_CASES.values(), ids=_FLAG_TIMER_CASES
 )
 def test_flag_timer_reads_any_flag_but_a_global_one(
-    tmp_path, kind, rel, text, expected
+    tmp_path, kind, rel, text, name, line
 ):
     _write(
         tmp_path,
@@ -503,7 +502,35 @@ def test_flag_timer_reads_any_flag_but_a_global_one(
 
     validator.run_validations()
 
-    assert _found(validator) == (_UNREAD_TIMER if kind == "global" else expected)
+    unread_and_always_zero = [("TST_timed", _FLAGS, 1), (name, rel, line)]
+    assert _found(validator) == (
+        sorted(unread_and_always_zero) if kind == "global" else []
+    )
+
+
+@pytest.mark.parametrize(
+    "text, timers",
+    [
+        (' TST_tt: "[?TST_timed_too:days_left]"', [("TST_timed_too", 2)]),
+        (' # TST_tt: "[?TST_timed:days_left]"', []),
+        (' TST_timed: "Cooling down"', []),
+    ],
+    ids=["another flag", "comment", "flag name as a loc key"],
+)
+def test_text_without_a_timer_for_the_flag_does_not_read_it(tmp_path, text, timers):
+    _write(
+        tmp_path,
+        _FLAGS,
+        "set_country_flag = { flag = TST_timed value = 1 days = 30 }\n",
+    )
+    _write(tmp_path, _FLAG_TIMER_LOC, f"l_english:\n{text}\n")
+    validator = _validator(tmp_path)
+
+    validator.run_validations()
+
+    assert _found(validator) == [("TST_timed", _FLAGS, 1)] + [
+        (name, _FLAG_TIMER_LOC, line) for name, line in timers
+    ]
 
 
 def test_same_named_flags_do_not_cross_scopes(tmp_path):

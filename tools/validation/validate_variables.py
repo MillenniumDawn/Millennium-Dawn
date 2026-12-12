@@ -1285,7 +1285,7 @@ class _SharedScan:
     )
     flag_syntax: tuple[list[str], list[str]] = field(default_factory=lambda: ([], []))
     tokens: list[tuple[str, str, int]] = field(default_factory=list)
-    flag_timers: list[str] = field(default_factory=list)
+    flag_timers: list[tuple[str, str, int]] = field(default_factory=list)
     target_exists: list[tuple[str, str, int]] = field(default_factory=list)
 
 
@@ -1314,7 +1314,10 @@ def _scan_shared_file(args) -> _SharedScan:
     if mask & _F_TOKEN:
         # Localisation, GUI text and log strings name tokens and flag timers in quotes.
         result.tokens = scan_dynamic_tokens_text(stripped, rel, registered_tokens)
-        result.flag_timers = _FLAG_TIMER.findall(stripped)
+        result.flag_timers = [
+            (match[1], rel, stripped.count("\n", 0, match.start()) + 1)
+            for match in _FLAG_TIMER.finditer(stripped)
+        ]
         if mask == _F_TOKEN:
             return result
 
@@ -1485,6 +1488,16 @@ class Validator(BaseValidator):
             f"Unused {flag_type} flags were encountered - no 'has_{flag_type}_flag' reads them, and no '[?flag:days_left]' timer shows them (timers cannot show global flags). Flags with @ are skipped.",
         )
 
+    def validate_flag_timers(self, timers: _Sites, set_paths: _Sites):
+        self._log_section("Checking flag timers whose flag is never set...")
+        self._report_unmatched_flags(
+            [],
+            timers,
+            set_paths,
+            "✓ No issues found with flag timers",
+            "Timers that always show 0 were encountered - '[?flag:days_left]' needs a flag that script sets as a country or state flag.",
+        )
+
     def validate_redundant_focus_flags(self, all_txt_files):
         """Flag country flags a `has_completed_focus` check could replace (WARNING).
 
@@ -1525,7 +1538,7 @@ class Validator(BaseValidator):
         }
 
         # has_completed_focus cannot show how long ago the flag was set.
-        long_form.update(self._get_shared_scan()["flag_timers"])
+        long_form.update(name for name, *_ in self._get_shared_scan()["flag_timers"])
         loc_keys = self._load_localisation_keys()
         dynamic = self._build_dynamic_flag_matchers(list(set_sites))
 
@@ -2263,19 +2276,27 @@ class Validator(BaseValidator):
             process_file_for_flags_and_targets,
             [(f, self.mod_path) for f in all_txt_files],
         )
-        timers = self._get_shared_scan()["flag_timers"]
+        lifecycles = {
+            flag_type: _merge_three_dicts(flags[flag_type] for flags, _targets in scans)
+            for flag_type in _FLAG_TYPES
+        }
+        # Timers ignore case, and always show 0 for a global flag.
+        timed = lifecycles["country"][0] | lifecycles["state"][0]
+        spelling = {name.lower(): name for name in timed}
+        timers = {
+            spelling.get(name.lower(), name): (path, line)
+            for name, path, line in self._get_shared_scan()["flag_timers"]
+        }
+        self.validate_flag_timers(timers, timed)
         for flag_type, fp_cleared, fp_missing, fp_unused in [
             ("country", country, country, country_unused),
             ("global", generic, generic, global_),
             ("state", generic, generic, generic),
         ]:
-            set_paths, used_paths, cleared_paths = _merge_three_dicts(
-                flags[flag_type] for flags, _targets in scans
-            )
+            set_paths, used_paths, cleared_paths = lifecycles[flag_type]
             self.validate_cleared_flags(flag_type, fp_cleared, cleared_paths, set_paths)
             self.validate_missing_flags(flag_type, fp_missing, used_paths, set_paths)
-            # A timer on a global flag always shows 0, so it does not read the flag.
-            used = used_paths if flag_type == "global" else used_paths.keys() | timers
+            used = used_paths if flag_type == "global" else used_paths | timers
             self.validate_unused_flags(flag_type, fp_unused, set_paths, used)
 
         et_set, et_used, et_cleared = _merge_three_dicts(
