@@ -265,6 +265,12 @@ _REF_COUNT_CASES = {
         {},
         {},
     ),
+    "temporary target is not a read of the persistent variable": (
+        "set_temp_variable = { var = tag_x value = input_var }",
+        {"tag_x": "TAG_x", "input_var": "input_var"},
+        {},
+        {"input_var": 1},
+    ),
     "long form beyond a fixed lookbehind": (
         "set_variable = {\n" + " " * 60 + "var = global.tag_global_var value = tag_x }",
         {"tag_x": "TAG_x"},
@@ -352,6 +358,7 @@ def test_count_refs_in_text(text, bare, dotted, expected):
             set(),
         ),
         ("set_variable = { tag_dyn_[index]_var = 2 }", set(), set()),
+        ("set_temp_variable = { tag_dyn_[index]_var = 2 }", set(), set()),
         ('key: "§c[?shown]§!\\t[root.getname]"', set(), {r"^c\w+$", r"^t\w+$"}),
         ('text = "[?amount|0]m"', set(), {r"^\w+m$"}),
     ],
@@ -359,6 +366,7 @@ def test_count_refs_in_text(text, bare, dotted, expected):
         "bare reads",
         "global read",
         "dynamic write is not a read",
+        "temporary dynamic write is not a read",
         "color and tab",
         "unit",
     ],

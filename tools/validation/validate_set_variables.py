@@ -159,7 +159,7 @@ def _pass2_init(mod_path, bare_map, dotted_map, namespace):
 def _write_offsets(text: str) -> set[int]:
     """Quoted display text can read variables, but cannot define them."""
     writes: set[int] = set()
-    for name, offset in variable_writes(text):
+    for name, offset in variable_writes(text, include_temp=True):
         writes.add(offset)
         # A scope like event_target:recipient.score spans two identifier runs.
         if ":" in name:
