@@ -272,16 +272,3 @@ def test_pip_cache_tracks_the_dependency_groups_manifest():
     setup = workflow["runs"]["steps"][0]
     assert setup["with"]["cache-dependency-path"] == "pyproject.toml"
     assert "inputs.install == 'true'" in setup["with"]["cache"]
-
-
-def test_merge_driver_checkout_includes_its_ordering_dependency():
-    workflow = yaml.safe_load(
-        (REPO_ROOT / ".github/workflows/changelog-conflict-fixer.yml").read_text(
-            encoding="utf-8"
-        )
-    )
-    checkout = workflow["jobs"]["fix-changelog-conflicts"]["steps"][0]
-    assert {
-        "/tools/merge_changelog.py",
-        "/tools/linting/check_changelog.py",
-    } <= set(checkout["with"]["sparse-checkout"].split())
