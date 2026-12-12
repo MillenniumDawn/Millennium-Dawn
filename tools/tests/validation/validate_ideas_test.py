@@ -354,6 +354,28 @@ def test_category_set_is_part_of_the_parser_cache_key(tmp_path, gate):
     assert {issue.issue_type for issue in second} == {f"{gate}-in-slotless-category"}
 
 
+@pytest.mark.parametrize("aggregate", [False, True])
+def test_idea_findings_round_trip_through_cache(tmp_path, monkeypatch, aggregate):
+    monkeypatch.delenv("MD_NO_CACHE", raising=False)
+    path = _write(
+        tmp_path,
+        "common/ideas/test.txt",
+        _ideas("country", _idea("sample", "cancel = { always = no }")),
+    )
+    validator = _validator(tmp_path)
+
+    def scan():
+        if aggregate:
+            return validator._parse_all_ideas()[1][str(path)]
+        return _parse_ideas_from_file(str(path), str(tmp_path), NO_CATEGORIES)[1]
+
+    cold = scan()
+    assert cold[0].issue_type == "cancel-always-no"
+    parser = "_parse_ideas_from_file" if aggregate else "_parse_ideas_from_text"
+    monkeypatch.setattr(validate_ideas, parser, lambda *_: pytest.fail("cache miss"))
+    assert scan() == cold
+
+
 # ---- quality findings from the parser --------------------------------------------
 
 _SLOTLESS_ALLOWED = "allowed-in-slotless-category"

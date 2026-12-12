@@ -1,15 +1,11 @@
 """Multiline values must not look like HOI4 save structure."""
 
 import json
-import subprocess
-import sys
-from pathlib import Path
 from unittest import TestCase
 
 from inspect_save import read_save
 from save_integrity import inspect
-
-SCRIPT = Path(__file__).resolve().parents[2] / "analysis/report_mechanic_usage.py"
+from shared.suite import run_mechanic_report
 
 _SAVE = """HOI4txt
 date="2000.1.1.1"
@@ -67,12 +63,7 @@ def _mechanics(tmp_path, save):
             ]
         ).encode("utf-8")
     )
-    return subprocess.run(
-        [sys.executable, str(SCRIPT), str(spec), str(save)],
-        capture_output=True,
-        check=False,
-        text=True,
-    )
+    return run_mechanic_report(spec, save)
 
 
 def test_multiline_quotes_keep_structure_and_literal_text(tmp_path):

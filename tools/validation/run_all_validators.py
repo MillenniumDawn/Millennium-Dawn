@@ -331,10 +331,8 @@ def main():
         "--no-cache",
         action="store_true",
         help=(
-            "Bypass the .validation_cache/ disk cache for this run. Use when "
-            "iterating on validator logic — cache keys on file stat, not on "
-            "validator source, so logic changes are otherwise invisible until "
-            "CACHE_VERSION bumps. Sets MD_NO_CACHE=1 for child validators."
+            "Bypass the .validation_cache/ disk cache for this run. Sets "
+            "MD_NO_CACHE=1 for child validators."
         ),
     )
     parser.add_argument(

@@ -248,6 +248,7 @@ KNOWN_VANILLA_LOC_KEYS = frozenset(
         "navy_screen_defence_factor_tt",
         "non_core_manpower_tt",
         "planning_speed_factor_tt",
+        "political_power_gain_tt",
         "production_factory_efficiency_gain_factor_tt",
         "production_factory_max_efficiency_factor_tt",
         "production_factory_start_efficiency_factor_tt",

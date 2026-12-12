@@ -26,13 +26,16 @@ from __future__ import annotations
 
 import functools
 import hashlib
+import json
 import os
-import pickle
 import shutil
 import sqlite3
+import stat
 import sys
 import threading
 import time
+from decimal import Decimal, InvalidOperation
+from itertools import chain
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
 
@@ -49,7 +52,8 @@ from shared_utils import VALIDATION_CONFIG_PATH, list_files, write_text_under
 # payload so embedded paths rehome when the cache is restored at another root.
 # v10 is a rowid table: rows hold pickles up to megabytes, and a WITHOUT ROWID
 # b-tree keeps whole rows in its interior pages, so concurrent inserts crawled.
-CACHE_VERSION = 10
+# v11 uses data-only JSON. Never deserialize old pickle rows, even on a cache hit.
+CACHE_VERSION = 11
 
 
 # Cache entries include the owning validator and shared cache/parser code so a
@@ -94,7 +98,7 @@ _VALIDATOR_NAMESPACES = {
 
 _FINGERPRINT_CACHE: Dict[str, Tuple[Tuple[Tuple[str, int, int], ...], str]] = {}
 _TOOLS_ROOT = Path(__file__).resolve().parent.parent
-_CACHE_RECORD = "md.cache.v9"
+_CACHE_RECORD = f"md.cache.v{CACHE_VERSION}"
 
 # Every first-party module an owner imports, transitively, beyond the shared
 # files every fingerprint covers. A change to any of them must invalidate the
@@ -111,6 +115,7 @@ _HELPER_DEPENDENCIES = {
         *_SPRITES,
         "../linting/fix_loc_yaml.py",
         "equipment_module_slots.py",
+        "script_references.py",
         "validate_events.py",
         "validate_localisation.py",
         "validate_party_loc.py",
@@ -131,10 +136,11 @@ _HELPER_DEPENDENCIES = {
         "../linting/fix_loc_yaml.py",
         "equipment_module_slots.py",
         "equipment_stats.py",
+        "script_references.py",
         "validate_localisation.py",
     ),
     "influence_calls_scan_v2": ("guard_scan.py",),
-    "loc": ("../linting/fix_loc_yaml.py",),
+    "loc": ("../linting/fix_loc_yaml.py", "script_references.py"),
     "math_expr": ("guard_scan.py",),
     "modifiers": ("equipment_module_slots.py",),
     "oob_units": (
@@ -142,14 +148,18 @@ _HELPER_DEPENDENCIES = {
         *_EQUIPMENT,
         "validate_equipment_variants.py",
     ),
+    "scripted_gui": ("script_references.py",),
     "scripted_loc": ("validate_gfx_references.py",),
-    "scripted_params": ("validate_unused_scripted.py",),
+    "scripted_params": ("script_references.py", "validate_unused_scripted.py"),
+    "set_variables": ("script_references.py",),
+    "sgui": ("script_references.py",),
     "sprite_index": ("image_size.py", "validate_gfx_references.py"),
     "unused_textures": ("validate_gfx_references.py",),
     "variables": (
         *_CHECK_COMMON_MISTAKES,
         *_SPRITES,
         "focus_geometry.py",
+        "script_references.py",
         "validate_dynamic_tokens.py",
         "validate_events.py",
         "validate_focus_tree.py",
@@ -240,19 +250,65 @@ def _rehome_mod_paths(
     return obj
 
 
+_CONTAINERS = {cls.__name__: cls for cls in (list, tuple, set, frozenset)}
+_SCALARS = frozenset((str, int, float, bool, type(None)))
+
+
+def _encode(value: Any) -> Any:
+    """Lead each container with its type so tuple keys and sets round-trip through JSON."""
+    kind = type(value)
+    if kind in _SCALARS:
+        return value
+    if kind is Decimal:
+        return ["decimal", str(value)]
+    items = value
+    if kind is dict:
+        items = chain.from_iterable(value.items())
+    elif kind not in _CONTAINERS.values():
+        raise TypeError("unsupported cache value")
+    encoded = [kind.__name__]
+    encoded += [item if type(item) in _SCALARS else _encode(item) for item in items]
+    return encoded
+
+
+def _decode(value: Any) -> Any:
+    if type(value) in _SCALARS:
+        return value
+    if type(value) is not list:
+        raise ValueError("invalid cache value")
+    kind, *items = value
+    # Most containers hold only scalars, so check them without a call per item.
+    if not _SCALARS.issuperset(map(type, items)):
+        items = [item if type(item) in _SCALARS else _decode(item) for item in items]
+    if kind == "dict":
+        pairs = iter(items)
+        return dict(zip(pairs, pairs, strict=True))
+    if kind == "decimal":
+        if len(items) != 1 or not isinstance(items[0], str):
+            raise ValueError("invalid cached decimal")
+        return Decimal(items[0])
+    if kind not in _CONTAINERS:
+        raise ValueError("unknown cache container")
+    return items if kind == "list" else _CONTAINERS[kind](items)
+
+
 def _pack(mod_path: str, result: Any) -> bytes:
-    return pickle.dumps(
-        (_CACHE_RECORD, mod_path, result), protocol=pickle.HIGHEST_PROTOCOL
-    )
+    record = [_CACHE_RECORD, mod_path, _encode(result)]
+    return json.dumps(record, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
 
 
 def _unpack(mod_path: str, blob: bytes) -> Any:
-    stored = pickle.loads(blob)
+    if not isinstance(blob, bytes):
+        raise ValueError("expected cache bytes")
+    stored = json.loads(blob.decode("utf-8"))
     if not (
-        isinstance(stored, tuple) and len(stored) == 3 and stored[0] == _CACHE_RECORD
+        isinstance(stored, list)
+        and len(stored) == 3
+        and stored[0] == _CACHE_RECORD
+        and isinstance(stored[1], str)
     ):
-        raise pickle.UnpicklingError("not a v9 cache record")
-    old_root, payload = stored[1], stored[2]
+        raise ValueError("invalid cache record")
+    old_root, payload = stored[1], _decode(stored[2])
     if old_root == mod_path:
         return payload
     return _rehome_mod_paths(payload, old_root, mod_path)
@@ -317,14 +373,18 @@ _CREATED_MARKER = "created"
 _conns: Dict[Tuple[int, str], sqlite3.Connection] = {}
 _conns_lock = threading.Lock()
 
-_DB_ERRORS = (sqlite3.Error, pickle.UnpicklingError, pickle.PicklingError, OSError)
+_DB_ERRORS = (
+    sqlite3.Error,
+    OSError,
+    ValueError,
+    TypeError,
+    RecursionError,
+    InvalidOperation,
+)
 
 
 # Setting MD_NO_CACHE=1 in the environment bypasses every cache lookup and
-# every cache write — useful when iterating on a validator's internal logic
-# (the cache keys on file stat/content, not on validator source, so behavior
-# changes to the validator itself are otherwise invisible until CACHE_VERSION
-# bumps). Inherited automatically by subprocesses launched from run_all.
+# every cache write. Subprocesses launched from run_all inherit it.
 def _cache_disabled() -> bool:
     return os.environ.get("MD_NO_CACHE") == "1"
 
@@ -335,6 +395,18 @@ def cache_root(mod_path: str) -> Path:
 
 def _db_path(mod_path: str) -> Path:
     return cache_root(mod_path) / "cache.db"
+
+
+def _linked(path: Path) -> bool:
+    return path.is_symlink() or path.is_junction()
+
+
+def _unsafe_cache_file(path: Path) -> bool:
+    try:
+        info = path.stat(follow_symlinks=False)
+    except FileNotFoundError:
+        return False
+    return not stat.S_ISREG(info.st_mode) or info.st_nlink != 1
 
 
 def _connect(mod_path: str) -> Optional[sqlite3.Connection]:
@@ -348,12 +420,20 @@ def _connect(mod_path: str) -> Optional[sqlite3.Connection]:
             return conn
         try:
             db = _db_path(mod_path)
+            if _linked(db.parent.parent) or _linked(db.parent):
+                return None
+            for suffix in ("", "-wal", "-shm", "-journal"):
+                path = Path(f"{db}{suffix}")
+                if _unsafe_cache_file(path):
+                    return None
             db.parent.mkdir(parents=True, exist_ok=True)
             # isolation_level=None -> autocommit; busy_timeout makes concurrent
             # writers wait for the WAL write lock rather than erroring out.
             conn = sqlite3.connect(
                 str(db), timeout=30.0, isolation_level=None, check_same_thread=False
             )
+            conn.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, 32 * 1024 * 1024)
+            conn.execute("PRAGMA trusted_schema=OFF")
             conn.execute("PRAGMA journal_mode=WAL")
             conn.execute("PRAGMA synchronous=NORMAL")
             conn.execute("PRAGMA busy_timeout=30000")
@@ -367,6 +447,8 @@ def _connect(mod_path: str) -> Optional[sqlite3.Connection]:
                 ")"
             )
         except (OSError, sqlite3.Error):
+            if conn is not None:
+                conn.close()
             return None
         _conns[key] = conn
         return conn
@@ -446,7 +528,7 @@ def per_file_cached_by_content(
     """Like ``per_file_cached`` but keyed on a content hash instead of file stat.
 
     The caller supplies ``content`` it has already read, so this adds no extra
-    file read. Keying on ``(len, sha1)`` survives git checkouts, which reset
+    file read. Keying on ``(len, sha256)`` survives git checkouts, which reset
     mtimes and make the stat-based key in ``per_file_cached`` miss on every entry
     on CI. The tag is prefixed ``c:`` (vs ``s:`` for stat keys), so a stale
     stat-keyed row under the same namespace simply fails the tag check and gets
@@ -521,7 +603,7 @@ def prune_old_versions(mod_path: str) -> List[str]:
     (e.g. ``["v4"]``).
     """
     root = Path(mod_path) / _CACHE_DIR_NAME
-    if not root.exists():
+    if _cache_disabled() or _linked(root) or not root.exists():
         return []
     current = f"v{CACHE_VERSION}"
     removed: List[str] = []
@@ -533,8 +615,8 @@ def prune_old_versions(mod_path: str) -> List[str]:
         if child.name == current or not _is_version_dir(child.name):
             continue
         try:
-            if child.is_dir():
-                shutil.rmtree(child, ignore_errors=True)
+            if not _linked(child) and child.is_dir():
+                shutil.rmtree(child)
                 removed.append(child.name)
         except OSError:
             pass
@@ -552,7 +634,7 @@ def clear(mod_path: str) -> None:
             except (OSError, sqlite3.Error):
                 pass
     root = Path(mod_path) / _CACHE_DIR_NAME
-    if root.exists():
+    if not _linked(root) and root.exists():
         try:
             shutil.rmtree(root, ignore_errors=True)
         except OSError:
@@ -571,7 +653,7 @@ def stamp_created(mod_path: str) -> None:
     run that sees a cache with no marker yet.
     """
     marker = _marker_path(mod_path)
-    if marker.exists():
+    if _linked(marker.parent) or _linked(marker) or marker.exists():
         return
     try:
         marker.parent.mkdir(parents=True, exist_ok=True)
@@ -583,7 +665,14 @@ def stamp_created(mod_path: str) -> None:
 def cache_age_days(mod_path: str) -> Optional[float]:
     """Days since the cache was created/last cleared, or None if not stamped."""
     try:
-        created = float(_marker_path(mod_path).read_text(encoding="utf-8").strip())
+        marker = _marker_path(mod_path)
+        if _linked(marker.parent) or _unsafe_cache_file(marker):
+            return None
+        with marker.open("rb") as stream:
+            timestamp = stream.read(65)
+        if len(timestamp) > 64:
+            return None
+        created = float(timestamp)
     except (OSError, ValueError):
         return None
     return max(0.0, (time.time() - created) / 86400.0)
@@ -597,7 +686,7 @@ def clear_if_stale(mod_path: str, max_age_days: float) -> bool:
     before this feature) the creation time is stamped now, so the age clock
     starts from this run rather than triggering an immediate clear.
     """
-    if max_age_days <= 0:
+    if _cache_disabled() or max_age_days <= 0:
         return False
     age = cache_age_days(mod_path)
     if age is None:

@@ -2,9 +2,12 @@
 `MD_NO_CACHE` bypass."""
 
 import ast
+import json
 import os
+import pickle
 import shutil
 import time
+from decimal import Decimal
 from pathlib import Path
 
 import disk_cache
@@ -450,9 +453,7 @@ def test_no_cache_env_bypasses_per_file(tmp_path, monkeypatch):
     disk_cache.per_file_cached(str(tmp_path), "ns", str(src), compute)
 
     assert len(calls) == 2, "MD_NO_CACHE=1 must skip cache reads"
-    # No cache file should have been written either.
-    cache_dir = disk_cache.cache_root(str(tmp_path)) / "per_file"
-    assert not cache_dir.exists() or not any(cache_dir.rglob("*.pickle"))
+    assert not disk_cache.cache_root(str(tmp_path)).exists()
 
 
 def test_validator_no_cache_flag_reaches_pool_workers(tmp_path, monkeypatch):
@@ -563,7 +564,59 @@ def test_per_file_cached_computes_every_time_for_a_missing_file(tmp_path):
     assert len(calls) == 2
 
 
-def test_a_corrupt_cached_value_is_recomputed(tmp_path):
+def test_cache_stores_only_data_and_preserves_nested_types(tmp_path):
+    root = str(tmp_path)
+    value = {
+        ("tag", 3): [
+            {"scope": {"α", "β"}},
+            frozenset({True}),
+            None,
+            0.5,
+            Decimal("0.1234567890123456789"),
+        ]
+    }
+    blob = disk_cache._pack(root, value)
+    assert json.loads(blob)[1] == root
+    result = disk_cache._unpack(root, blob)
+    assert result == value
+    assert isinstance(result["tag", 3][1], frozenset)
+    assert type(result["tag", 3][0]["scope"]) is set
+
+
+@pytest.mark.parametrize(
+    "bad_value",
+    [
+        b"corrupt",
+        pickle.dumps(("md.cache.v9", "root", "stale")),
+        b"[]",
+        b'["md.cache.v11",42,null]',
+        b'["md.cache.v11","root",["unknown"]]',
+        b'["md.cache.v11","root",[]]',
+        b'["md.cache.v11","root",["dict",1]]',
+        b'["md.cache.v11","root",["set",["list"]]]',
+        b'["md.cache.v11","root",["list",{}]]',
+        b'["md.cache.v11","root",["decimal",42]]',
+        b'["md.cache.v11","root",["decimal","invalid"]]',
+        b"[" * 2000 + b"]" * 2000,
+        42,
+    ],
+    ids=[
+        "corrupt",
+        "legacy",
+        "shape",
+        "root",
+        "tag",
+        "no tag",
+        "pair",
+        "unhashable",
+        "object",
+        "non-string decimal",
+        "invalid decimal",
+        "deep",
+        "not bytes",
+    ],
+)
+def test_a_corrupt_cached_value_is_recomputed(tmp_path, bad_value):
     source = str(write_under(tmp_path, "source.txt", "one"))
     calls = []
 
@@ -575,15 +628,15 @@ def test_a_corrupt_cached_value_is_recomputed(tmp_path):
     run()
     conn = disk_cache._connect(str(tmp_path))
     assert conn is not None
-    conn.execute("UPDATE entries SET value = ?", (b"corrupt",))
+    conn.execute("UPDATE entries SET value = ?", (bad_value,))
 
-    assert run() == 2
+    assert run() == run() == 2
 
 
-def test_a_value_that_cannot_be_pickled_is_returned_and_not_stored(tmp_path):
+def test_an_unsupported_value_is_returned_without_invoking_object_hooks(tmp_path):
     class Unpicklable:
         def __reduce__(self):
-            raise disk_cache.pickle.PicklingError("no pickle")
+            pytest.fail("cache serialization must not invoke object hooks")
 
     calls = []
 
@@ -642,6 +695,76 @@ def test_connect_reuses_a_connection_opened_while_waiting_for_the_lock(
 
 
 # ---- cache maintenance -----------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "component", ["root", "version", "db", "wal", "shm", "journal"]
+)
+def test_cache_does_not_follow_links(tmp_path, component):
+    mod = tmp_path / "mod"
+    db = disk_cache._db_path(str(mod))
+    link = {"root": db.parent.parent, "version": db.parent, "db": db}.get(
+        component, Path(f"{db}-{component}")
+    )
+    link.parent.mkdir(parents=True)
+    outside = tmp_path / "outside"
+    old = write_under(outside, "v1/keep.txt", "keep")
+    is_directory = component in {"root", "version"}
+    try:
+        link.symlink_to(
+            outside if is_directory else outside / "other.db",
+            target_is_directory=is_directory,
+        )
+    except (OSError, NotImplementedError):
+        pytest.skip("symlinks unavailable on this platform")
+    assert disk_cache._connect(str(mod)) is None
+    assert disk_cache.prune_old_versions(str(mod)) == []
+    assert old.is_file()
+    assert list(outside.iterdir()) == [old.parent]
+
+
+def test_cache_does_not_open_a_hard_linked_database(tmp_path):
+    db = disk_cache._db_path(str(tmp_path))
+    db.parent.mkdir(parents=True)
+    other = write_under(tmp_path, "other.db", "")
+    db.hardlink_to(other)
+    assert disk_cache._connect(str(tmp_path)) is None
+    assert not other.read_bytes()
+
+
+def test_sqlite_restricts_schema_and_row_size(tmp_path):
+    conn = disk_cache._connect(str(tmp_path))
+    assert conn is not None
+    assert conn.execute("PRAGMA trusted_schema").fetchone() == (0,)
+    assert conn.getlimit(disk_cache.sqlite3.SQLITE_LIMIT_LENGTH) == 32 * 1024 * 1024
+
+
+@pytest.mark.parametrize("stamp", [None, "0"])
+def test_cache_bypass_leaves_old_versions_and_timestamps_alone(
+    tmp_path, monkeypatch, stamp
+):
+    monkeypatch.setenv("MD_NO_CACHE", "1")
+    old = write_under(tmp_path, ".validation_cache/v1/old", "keep")
+    marker = disk_cache._marker_path(str(tmp_path))
+    if stamp is not None:
+        write_under(tmp_path, ".validation_cache/created", stamp)
+
+    assert not disk_cache.clear_if_stale(str(tmp_path), 7)
+    assert disk_cache.prune_old_versions(str(tmp_path)) == []
+    assert old.is_file()
+    if stamp is None:
+        assert not marker.exists()
+    else:
+        assert marker.read_text(encoding="utf-8") == stamp
+
+
+def test_linked_timestamp_cannot_trigger_cleanup(tmp_path):
+    marker = disk_cache._marker_path(str(tmp_path))
+    old = write_under(tmp_path, ".validation_cache/v1/old", "keep")
+    marker.hardlink_to(write_under(tmp_path, "unrelated", "0"))
+
+    assert not disk_cache.clear_if_stale(str(tmp_path), 7)
+    assert old.is_file()
 
 
 def test_prune_old_versions_without_a_cache_dir(tmp_path):
@@ -735,6 +858,7 @@ def test_stamp_created_survives_an_unwritable_cache_root(tmp_path):
         pytest.param(
             "not-a-time", 1, False, False, id="an unreadable marker is not restamped"
         ),
+        pytest.param("0" * 65, 1, False, False, id="oversized marker"),
         pytest.param(None, 1, False, True, id="no marker yet"),
     ],
 )
@@ -974,5 +1098,5 @@ def test_portable_key_and_rehome_edges(tmp_path):
     loop: list = []
     loop.append(loop)
     disk_cache._rehome_mod_paths(loop, old, new)
-    with pytest.raises(disk_cache.pickle.UnpicklingError):
-        disk_cache._unpack(str(tmp_path), disk_cache.pickle.dumps(("nope",)))
+    with pytest.raises(ValueError):
+        disk_cache._unpack(str(tmp_path), pickle.dumps(("nope",)))

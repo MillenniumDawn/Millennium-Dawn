@@ -15,6 +15,7 @@ import re
 from typing import Dict, Iterable, List, Mapping, Set, Tuple
 
 import disk_cache
+from script_references import assignment_target
 from shared_utils import (
     COUNTRY_TAG_ASSIGNMENT_RE,
     blank_quoted_strings,
@@ -1212,9 +1213,6 @@ def _find_variables_written_after_call(
         r"|(?P<open>[A-Za-z0-9_:.@^+-]+)\s*=\s*\{"
         r"|(?P<close>\})"
     )
-    write_target_re = re.compile(
-        r"\s*(?:(?:var|array)\s*=\s*)?(" + var_names + r")(?![A-Za-z0-9_])"
-    )
 
     found: List[Tuple[str, str, int]] = []
     # Each frame: calls seen, unflushed writes (var -> effect, line), open if-style blocks.
@@ -1244,9 +1242,12 @@ def _find_variables_written_after_call(
         elif m.group("open"):
             keyword = m.group("open")
             if keyword in _VARIABLE_WRITERS:
-                target = write_target_re.match(text, m.end())
+                field = "array" if keyword.endswith("_array") else "var"
+                target = assignment_target(text, m.end() - 1, field)
                 if target:
-                    record_write(target.group(1), m.start())
+                    name = target[0].partition("^")[0].partition("@")[0]
+                    if name in readers:
+                        record_write(name, m.start())
             if keyword in _SAME_SCOPE_BLOCKS or keyword.isdigit():
                 stack[-1]["depth"] += 1
             else:

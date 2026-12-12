@@ -21,6 +21,16 @@ _CASES = {
         [CALL, "set_variable = { var = ruling value = 4 }"],
         [("ruling", 2)],
     ),
+    "value before target": (
+        [CALL, "set_variable={value={value=1} var=ruling}"],
+        [("ruling", 2)],
+    ),
+    "another scope in the name": ([CALL, "set_variable={var=PREV.ruling value=1}"], []),
+    "array value before target": (
+        [CALL, "add_to_array={value=1 array=coalition}"],
+        [("coalition", 2)],
+    ),
+    "missing target": ([CALL, "set_variable={value=ruling}"], []),
     "add to array": ([CALL, "add_to_array = { coalition = 7 }"], [("coalition", 2)]),
     "long array form": (
         [CALL, "add_to_array = { array = coalition value = 7 }"],

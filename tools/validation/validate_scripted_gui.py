@@ -13,6 +13,7 @@ from typing import Any, Dict, FrozenSet, List, Optional, Set, Tuple
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import disk_cache
+from script_references import variable_writes
 from shared_utils import (
     blank_quoted_strings,
     compute_line_offsets,
@@ -50,16 +51,6 @@ _SGUI_VALUE = re.compile(r'"([^"\n]+)"|([^{}\s"#]+)')
 _SGUI_HANDLER = re.compile(
     r"([A-Za-z_][A-Za-z0-9_-]*?)_((?:alt_|control_|shift_|right_)*"
     r"click(?:_enabled)?|visible|hover)"
-)
-
-# Variable write operations across the mod — capture the assignment target (LHS),
-# optionally scope-qualified. Used to tell whether a dirty var is ever written and
-# in which namespace it lives.
-_VAR_WRITE = re.compile(
-    r"\b(set_global_variable|set_variable|add_to_variable|subtract_from_variable|"
-    r"multiply_variable|divide_variable|clamp_variable|round_variable)\s*=\s*\{\s*"
-    r"(?:var\s*=\s*)?"
-    r"([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)(?=[\s=}^@])"
 )
 
 # Timer-driven engine globals documented as a performance trap in
@@ -336,13 +327,10 @@ def _parse_scripted_gui_text(text: str, rel: str) -> Tuple[List[Dict], Set[str]]
 def _parse_var_writes_text(text: str) -> Set[str]:
     """Preserve write qualifiers; a dirty declaration is not evidence of a write."""
     text = blank_quoted_strings(strip_comments(text))
-    written: Set[str] = set()
-    for match in _VAR_WRITE.finditer(text):
-        operation, target = match.groups()
-        if operation == "set_global_variable" and "." not in target:
-            target = f"global.{target}"
-        written.add(target)
-    return written
+    return {
+        target.partition("^")[0].partition("@")[0]
+        for target, _ in variable_writes(text, include_aliases=True)
+    }
 
 
 class Validator(BaseValidator):
