@@ -15,6 +15,7 @@ Weariness is a score from 0 to 100, recalculated on the first of each month.
 - **Casualties:** 10 points per 1,000 casualties per million citizens, after the first 1,000. Only casualties since your last peace count.
 - **Defensive wars:** If you are not fighting any offensive war, the score is halved.
 - **World tension:** At 60% world tension or higher, the score is halved again.
+- **Government support:** Below 30% combined support for the ruling party and its coalition partners, existing Weariness rises by up to 15% before the cap. For example, 20% government support raises a score of 40 to 42. This applies regardless of government type or election rules. Missing government data leaves the score unchanged.
 
 Each point costs 0.3% War Support, up to -30% at 100 Weariness. The **Public War Weariness** decision category shows your current score and penalty.
 
@@ -44,7 +45,11 @@ Both decisions appear while Weariness is above 0. Each costs 50 Political Power,
 
 ## Peace Deals
 
-A weary AI is easier to make peace with. Each point of its Weariness adds 1.2 to its acceptance of your [Conditional Peace Deal](/player-tutorials/conditional-peace-deals/), up to +120. A weary AI also offers peace more often. A country with little Weariness resists an enforced peace.
+A weary AI is easier to make peace with. Each point of its Weariness adds 1.2 to its acceptance of your [Conditional Peace Deal](/player-tutorials/conditional-peace-deals/), up to +120. A weary AI also offers peace more often. A country with little Weariness resists an enforced peace. Government support is counted through the Weariness score, not as another general peace-deal bonus. If the deal specifically demands regime change, a ruling party below 40% support is separately less resistant to that term; a missing party record does not qualify.
+
+## Government support checks
+
+Hold war duration, casualties, and tension constant. Compare 20% government support against 30% and higher, then replace the ruling party or add a coalition partner and advance to the next monthly tick. A weak ruling party in a supported coalition should not raise Weariness, and low government support alone should not start it. Confirm the acceptance tooltip matches the AI for ordinary and regime-change offers, including a recipient with no initialized party data.
 
 ## Save and reload checks
 

@@ -27,6 +27,26 @@ public_war_weariness_monthly = {
 			limit = { NOT = { threat < 0.60 } }
 			multiply_temp_variable = { pww_new_level = 0.5 }
 		}
+		# Use the existing government total, which already includes the ruling party.
+		# A weak mandate amplifies existing war pressure, but cannot create it.
+		if = {
+			limit = {
+				check_variable = { pww_new_level > 0 }
+				has_variable = government_coalition_strength
+				has_variable = ruling_party
+				NOT = { check_variable = { government_coalition_strength < 0 } }
+				check_variable = { government_coalition_strength < 0.30 }
+			}
+			set_temp_variable = {
+				pww_government_factor = {
+					value = 0.30
+					subtract = government_coalition_strength
+					multiply = 0.5
+					add = 1
+				}
+			}
+			multiply_temp_variable = { pww_new_level = pww_government_factor }
+		}
 		clamp_temp_variable = { var = pww_new_level max = 100 }
 	}
 	else = {
