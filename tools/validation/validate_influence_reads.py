@@ -259,6 +259,7 @@ class Reader:
         self._index()
 
     def _index(self):
+        keys = set()
         for path, nodes in self.documents.items():
             for node in nodes:
                 if (
@@ -276,27 +277,30 @@ class Reader:
                     if event:
                         self.events[event] = "event:" + event
                         self.definitions["event:" + event] = (path, node)
-            for node in _nodes(nodes):
-                for prefix in ("PREV", "FROM"):
-                    if node.key.replace(".", "").replace(prefix, "") == "":
-                        self.depth = max(
-                            self.depth, len(node.key.replace(".", "")) // len(prefix)
-                        )
-        changed = True
-        while changed:
-            changed = False
-            for name, (_, definition) in self.definitions.items():
-                if name in self.relevant:
-                    continue
-                for node in _nodes(definition.children):
-                    event = node.value if node.value else value(node, "id")
-                    if (
-                        node.key in self.relevant
-                        or self.events.get(event) in self.relevant
-                    ):
-                        self.relevant.add(name)
-                        changed = True
-                        break
+            keys.update(node.key for node in _nodes(nodes))
+        for key in keys:
+            bare = key.replace(".", "")
+            for prefix in ("PREV", "FROM"):
+                if not bare.replace(prefix, ""):
+                    self.depth = max(self.depth, len(bare) // len(prefix))
+        # Read each body once, then spread relevance from callee to caller.
+        mentions = {
+            name: {
+                mention
+                for node in _nodes(definition.children)
+                for mention in (
+                    node.key,
+                    self.events.get(node.value or value(node, "id")),
+                )
+            }
+            for name, (_, definition) in self.definitions.items()
+        }
+        while found := {
+            name
+            for name, mentioned in mentions.items()
+            if name not in self.relevant and not mentioned.isdisjoint(self.relevant)
+        }:
+            self.relevant |= found
 
     def _enqueue(self, name, scope, caller):
         if name not in self.relevant:
