@@ -1,0 +1,206 @@
+UKR_baltic_drone_base_category = {
+	UKR_request_kaliningrad_cession = {
+		icon = GFX_decision_generic_naval
+		days_remove = 30
+
+		visible = {
+			NOT = { country_exists = KGD }
+			UKR_at_war_with_russia_or_proxies = yes
+			642 = { is_core_of = KGD }
+		}
+
+		available = {
+			642 = {
+				owner = {
+					NOT = { original_tag = UKR }
+					NOT = { original_tag = SOV }
+					NOT = { original_tag = RUS }
+					is_in_faction_with = UKR
+				}
+			}
+		}
+
+		cost = 50
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision UKR_request_kaliningrad_cession"
+			custom_effect_tooltip = UKR_request_kaliningrad_cession_tt
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision remove UKR_request_kaliningrad_cession"
+			if = {
+				limit = {
+					642 = {
+						owner = {
+							NOT = { original_tag = UKR }
+							NOT = { original_tag = SOV }
+							NOT = { original_tag = RUS }
+							is_in_faction_with = UKR
+						}
+					}
+				}
+				transfer_state = 642
+				release_puppet = KGD
+				news_event = kgd_drone.5
+			}
+		}
+
+		ai_will_do = { base = 0 }
+	}
+
+	UKR_establish_baltic_drone_base = {
+		icon = GFX_decision_uav
+		days_remove = 60
+		fire_only_once = yes
+		visible = { NOT = { has_country_flag = UKR_baltic_drone_base_built } }
+
+		available = {
+			country_exists = KGD
+			KGD = { is_puppet_of = UKR }
+		}
+
+		cost = 100
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision UKR_establish_baltic_drone_base"
+			custom_effect_tooltip = UKR_establish_baltic_drone_base_tt
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision remove UKR_establish_baltic_drone_base"
+			set_country_flag = UKR_baltic_drone_base_built
+			642 = { add_dynamic_modifier = { modifier = UKR_baltic_drone_base_modifier } }
+			news_event = kgd_drone.1
+		}
+
+		ai_will_do = { base = 0 }
+	}
+
+	UKR_baltic_drone_strike = {
+		icon = GFX_decision_uav
+		fixed_random_seed = no
+		days_re_enable = 45
+		visible = { has_country_flag = UKR_baltic_drone_base_built }
+
+		available = {
+			country_exists = KGD
+			KGD = { is_puppet_of = UKR }
+			644 = { owner = { has_war_with = UKR } }
+		}
+
+		cost = 25
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision UKR_baltic_drone_strike"
+			custom_effect_tooltip = UKR_baltic_drone_strike_tt
+			hidden_effect = {
+				644 = {
+					random_list = {
+						40 = { add_dynamic_modifier = { modifier = SOV_baltic_ports_damaged_light days = 30 } }
+						40 = { add_dynamic_modifier = { modifier = SOV_baltic_ports_damaged_medium days = 60 } }
+						20 = { add_dynamic_modifier = { modifier = SOV_baltic_ports_damaged_heavy days = 95 } }
+					}
+				}
+				random_list = {
+					50 = { news_event = kgd_drone.2 }
+					50 = { news_event = kgd_drone.3 }
+				}
+				if = {
+					limit = { NOT = { has_country_flag = UKR_baltic_strike_1 } }
+					set_country_flag = { flag = UKR_baltic_strike_1 days = 365 value = 1 }
+				}
+				else_if = {
+					limit = { NOT = { has_country_flag = UKR_baltic_strike_2 } }
+					set_country_flag = { flag = UKR_baltic_strike_2 days = 365 value = 1 }
+				}
+				else_if = {
+					limit = { NOT = { has_country_flag = UKR_baltic_strike_3 } }
+					set_country_flag = { flag = UKR_baltic_strike_3 days = 365 value = 1 }
+				}
+				if = {
+					limit = {
+						has_country_flag = UKR_baltic_strike_1
+						has_country_flag = UKR_baltic_strike_2
+						has_country_flag = UKR_baltic_strike_3
+					}
+					644 = {
+						add_dynamic_modifier = { modifier = SOV_baltic_ports_crippled days = 365 }
+					}
+					clr_country_flag = UKR_baltic_strike_1
+					clr_country_flag = UKR_baltic_strike_2
+					clr_country_flag = UKR_baltic_strike_3
+					news_event = kgd_drone.4
+				}
+			}
+		}
+
+		ai_will_do = { base = 0 }
+	}
+
+	UKR_baltic_export_corridor = {
+		icon = GFX_decision_generic_naval
+		days_remove = 45
+		fire_only_once = yes
+
+		visible = {
+			country_exists = KGD
+			KGD = { is_puppet_of = ROOT }
+		}
+
+		cost = 60
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision UKR_baltic_export_corridor"
+			custom_effect_tooltip = UKR_baltic_export_corridor_tt
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision remove UKR_baltic_export_corridor"
+			if = {
+				limit = {
+					country_exists = KGD
+					KGD = { is_puppet_of = ROOT }
+				}
+				642 = {
+					one_state_dockyard = yes
+					add_dynamic_modifier = { modifier = UKR_baltic_export_modifier }
+				}
+			}
+		}
+
+		ai_will_do = { base = 0 }
+	}
+
+	UKR_baltic_academic_exchange = {
+		icon = GFX_decision_generic_naval
+		days_remove = 14
+		fire_only_once = yes
+
+		visible = {
+			country_exists = KGD
+			KGD = { is_puppet_of = ROOT }
+		}
+
+		cost = 25
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision UKR_baltic_academic_exchange"
+			custom_effect_tooltip = UKR_baltic_academic_exchange_tt
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision remove UKR_baltic_academic_exchange"
+			if = {
+				limit = {
+					country_exists = KGD
+					KGD = { is_puppet_of = ROOT }
+				}
+				add_political_power = 50
+				KGD = { add_political_power = 50 }
+			}
+		}
+
+		ai_will_do = { base = 0 }
+	}
+}
