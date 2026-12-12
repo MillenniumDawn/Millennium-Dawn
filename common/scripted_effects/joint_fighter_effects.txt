@@ -1,0 +1,371 @@
+joint_fighter_mr_launch = {
+	add_to_variable = { joint_fighter_next_serial = 1 }
+	set_variable = { joint_fighter_mr_serial = joint_fighter_next_serial }
+	set_variable = { joint_fighter_mr_project = 0 }
+	set_variable = { joint_fighter_mr_stage = 1 }
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		if = {
+			limit = { has_tech = gen_8_medium }
+			set_variable = { joint_fighter_mr_frame = 6 }
+		}
+		else_if = {
+			limit = { has_tech = gen_7_medium }
+			set_variable = { joint_fighter_mr_frame = 5 }
+		}
+		else_if = {
+			limit = { has_tech = gen_6_medium }
+			set_variable = { joint_fighter_mr_frame = 4 }
+		}
+		else_if = {
+			limit = { has_tech = gen_5_medium }
+			set_variable = { joint_fighter_mr_frame = 3 }
+		}
+		else_if = {
+			limit = { has_tech = gen_4_medium }
+			set_variable = { joint_fighter_mr_frame = 2 }
+		}
+		else_if = {
+			limit = { has_tech = gen_3_medium }
+			set_variable = { joint_fighter_mr_frame = 1 }
+		}
+	}
+	else = {
+		if = {
+			limit = { has_tech = MR_Fighter7 }
+			set_variable = { joint_fighter_mr_frame = 7 }
+		}
+		else_if = {
+			limit = { has_tech = MR_Fighter6 }
+			set_variable = { joint_fighter_mr_frame = 6 }
+		}
+		else_if = {
+			limit = { has_tech = MR_Fighter5 }
+			set_variable = { joint_fighter_mr_frame = 5 }
+		}
+		else_if = {
+			limit = { has_tech = MR_Fighter4 }
+			set_variable = { joint_fighter_mr_frame = 4 }
+		}
+		else_if = {
+			limit = { has_tech = MR_Fighter3 }
+			set_variable = { joint_fighter_mr_frame = 3 }
+		}
+		else_if = {
+			limit = { has_tech = MR_Fighter2 }
+			set_variable = { joint_fighter_mr_frame = 2 }
+		}
+		else_if = {
+			limit = { has_tech = MR_Fighter1 }
+			set_variable = { joint_fighter_mr_frame = 1 }
+		}
+	}
+}
+
+joint_fighter_mr_settle = {
+	if = {
+		limit = { joint_fighter_mr_researched = yes }
+		joint_fighter_mr_release = yes
+	}
+	else = {
+		set_variable = { joint_fighter_mr_stage = 6 }
+	}
+}
+
+# Effect: joint_fighter_build_model
+# Purpose: Creates the approved model or its domestic derivative for the current country.
+# Parameters:
+# - joint_fighter_output_serial: local production number
+# - joint_fighter_output_frame: equipment tier in the active aircraft system
+# - joint_fighter_output_project: 0 for standard, 1 for Glasswing, 2 for Chorus
+# - joint_fighter_output_capability: performance upgrade level
+# - joint_fighter_output_speed: engine upgrade level
+# - joint_fighter_output_range: range package before the fixed Chorus bonus
+joint_fighter_build_model = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		set_temp_variable = { joint_fighter_systems = joint_fighter_output_frame }
+		if = {
+			limit = { check_variable = { joint_fighter_systems > 1 } }
+			subtract_from_temp_variable = { joint_fighter_systems = 1 }
+		}
+		meta_effect = {
+			text = {
+				if = {
+					limit = { check_variable = { joint_fighter_output_project = 1 } }
+					create_equipment_variant = {
+						name = "Glasswing-[SERIAL]"
+						type = medium_plane_airframe_[FRAME]
+						parent_version = 0
+						modules = {
+							fixed_main_weapon_slot = weap_mp_med_hardpoint_[SYSTEMS]
+							engine_type_slot = engine_jet_double_[FRAME]
+							avionics_type_slot = avionics_manned_[SYSTEMS]
+							wingform_type_slot = wing_fwdswept
+							special_slot_type_2 = spec_refuel_[RANGE]
+							special_slot_type_3 = spec_stealthshape_1
+						}
+						upgrades = {
+							plane_bba_radar_upgrade = [CAPABILITY]
+							plane_bba_engine_upgrade = [SPEED]
+						}
+					}
+				}
+				else_if = {
+					limit = { check_variable = { joint_fighter_output_project = 2 } }
+					create_equipment_variant = {
+						name = "Chorus-[SERIAL]"
+						type = medium_plane_airframe_[FRAME]
+						parent_version = 0
+						modules = {
+							fixed_main_weapon_slot = weap_mp_med_hardpoint_[SYSTEMS]
+							engine_type_slot = engine_jet_double_[FRAME]
+							avionics_type_slot = avionics_manned_[SYSTEMS]
+							wingform_type_slot = wing_delta
+							special_slot_type_2 = fully_autonomous_computer_system_light
+							special_slot_type_3 = spec_refuel_[RANGE]
+						}
+						upgrades = {
+							plane_bba_radar_upgrade = [CAPABILITY]
+							plane_bba_engine_upgrade = [SPEED]
+						}
+					}
+				}
+				else = {
+					create_equipment_variant = {
+						name = "JF-[SERIAL]"
+						type = medium_plane_airframe_[FRAME]
+						parent_version = 0
+						modules = {
+							fixed_main_weapon_slot = weap_mp_med_hardpoint_[SYSTEMS]
+							engine_type_slot = engine_jet_double_[FRAME]
+							avionics_type_slot = avionics_manned_[SYSTEMS]
+							wingform_type_slot = wing_delta
+							special_slot_type_2 = spec_refuel_[RANGE]
+						}
+						upgrades = {
+							plane_bba_radar_upgrade = [CAPABILITY]
+							plane_bba_engine_upgrade = [SPEED]
+						}
+					}
+				}
+			}
+			SERIAL = "[THIS.GetTag]-[?joint_fighter_output_serial|.0]"
+			FRAME = "[?joint_fighter_output_frame|.0]"
+			SYSTEMS = "[?joint_fighter_systems|.0]"
+			RANGE = "[?joint_fighter_output_range|.0]"
+			CAPABILITY = "[?joint_fighter_output_capability|.0]"
+			SPEED = "[?joint_fighter_output_speed|.0]"
+		}
+	}
+	else = {
+		if = {
+			limit = { check_variable = { joint_fighter_output_project = 2 } }
+			add_to_temp_variable = { joint_fighter_output_range = 1 }
+		}
+		meta_effect = {
+			text = {
+				if = {
+					limit = { check_variable = { joint_fighter_output_project = 1 } }
+					create_equipment_variant = {
+						name = "Glasswing-[SERIAL]"
+						type = MR_Fighter[FRAME]
+						parent_version = 0
+						upgrades = {
+							strike_gun_upgrade = [CAPABILITY]
+							plane_engine_upgrade = [SPEED]
+							plane_range_upgrade = [RANGE]
+							plane_reliability_upgrade = 2
+						}
+					}
+				}
+				else_if = {
+					limit = { check_variable = { joint_fighter_output_project = 2 } }
+					create_equipment_variant = {
+						name = "Chorus-[SERIAL]"
+						type = MR_Fighter[FRAME]
+						parent_version = 0
+						upgrades = {
+							strike_gun_upgrade = [CAPABILITY]
+							plane_engine_upgrade = [SPEED]
+							plane_range_upgrade = [RANGE]
+							plane_reliability_upgrade = 1
+						}
+					}
+				}
+				else = {
+					create_equipment_variant = {
+						name = "JF-[SERIAL]"
+						type = MR_Fighter[FRAME]
+						parent_version = 0
+						upgrades = {
+							strike_gun_upgrade = [CAPABILITY]
+							plane_engine_upgrade = [SPEED]
+							plane_range_upgrade = [RANGE]
+						}
+					}
+				}
+			}
+			SERIAL = "[THIS.GetTag]-[?joint_fighter_output_serial|.0]"
+			FRAME = "[?joint_fighter_output_frame|.0]"
+			RANGE = "[?joint_fighter_output_range|.0]"
+			CAPABILITY = "[?joint_fighter_output_capability|.0]"
+			SPEED = "[?joint_fighter_output_speed|.0]"
+		}
+	}
+}
+
+joint_fighter_mr_release = {
+	log = "[GetDateText]: [THIS.GetName]: Released series [?joint_fighter_mr_project|.0] [THIS.GetTag]-[?joint_fighter_mr_serial|.0] airframe [?joint_fighter_mr_frame|.0]"
+	set_temp_variable = { joint_fighter_output_serial = joint_fighter_mr_serial }
+	set_temp_variable = { joint_fighter_output_frame = joint_fighter_mr_frame }
+	set_temp_variable = { joint_fighter_output_project = joint_fighter_mr_project }
+	set_temp_variable = { joint_fighter_output_capability = joint_fighter_mr_capability }
+	set_temp_variable = { joint_fighter_output_speed = joint_fighter_mr_speed }
+	set_temp_variable = { joint_fighter_output_range = joint_fighter_mr_range }
+	joint_fighter_build_model = yes
+
+	set_variable = { joint_fighter_mr_last_serial = joint_fighter_mr_serial }
+	set_variable = { joint_fighter_mr_last_project = joint_fighter_mr_project }
+	for_each_scope_loop = {
+		array = joint_fighter_mr_partners
+		PREV = {
+			add_to_array = { joint_fighter_issued_serial = joint_fighter_mr_serial }
+			add_to_array = { joint_fighter_issued_to = PREV }
+		}
+		if = {
+			limit = { exists = yes }
+			# Each partner keeps a local copy, even if the lead later disappears.
+			add_to_array = { joint_fighter_funded_lead = PREV }
+			add_to_array = { joint_fighter_funded_serial = PREV.joint_fighter_mr_serial }
+			add_to_array = { joint_fighter_funded_frame = PREV.joint_fighter_mr_frame }
+			add_to_array = { joint_fighter_funded_project = PREV.joint_fighter_mr_project }
+			add_to_array = { joint_fighter_funded_capability = PREV.joint_fighter_mr_capability }
+			add_to_array = { joint_fighter_funded_speed = PREV.joint_fighter_mr_speed }
+			add_to_array = { joint_fighter_funded_range = PREV.joint_fighter_mr_range }
+			add_to_array = { joint_fighter_domestic_serial = 0 }
+			save_event_target_as = joint_fighter_mr_partner
+			PREV = {
+				if = {
+					limit = { has_dlc = "By Blood Alone" }
+					meta_effect = {
+						text = {
+							if = {
+								limit = { check_variable = { joint_fighter_mr_project = 1 } }
+								create_production_license = {
+									target = event_target:joint_fighter_mr_partner
+									cost_factor = 0
+									new_prioritised = no
+									equipment = { type = medium_plane_airframe_[FRAME] version_name = "Glasswing-[SERIAL]" }
+								}
+							}
+							else_if = {
+								limit = { check_variable = { joint_fighter_mr_project = 2 } }
+								create_production_license = {
+									target = event_target:joint_fighter_mr_partner
+									cost_factor = 0
+									new_prioritised = no
+									equipment = { type = medium_plane_airframe_[FRAME] version_name = "Chorus-[SERIAL]" }
+								}
+							}
+							else = {
+								create_production_license = {
+									target = event_target:joint_fighter_mr_partner
+									cost_factor = 0
+									new_prioritised = no
+									equipment = { type = medium_plane_airframe_[FRAME] version_name = "JF-[SERIAL]" }
+								}
+							}
+						}
+						FRAME = "[?joint_fighter_mr_frame|.0]"
+						SERIAL = "[THIS.GetTag]-[?joint_fighter_mr_serial|.0]"
+					}
+				}
+				else = {
+					meta_effect = {
+						text = {
+							if = {
+								limit = { check_variable = { joint_fighter_mr_project = 1 } }
+								create_production_license = {
+									target = event_target:joint_fighter_mr_partner
+									cost_factor = 0
+									new_prioritised = no
+									equipment = { type = MR_Fighter[FRAME] version_name = "Glasswing-[SERIAL]" }
+								}
+							}
+							else_if = {
+								limit = { check_variable = { joint_fighter_mr_project = 2 } }
+								create_production_license = {
+									target = event_target:joint_fighter_mr_partner
+									cost_factor = 0
+									new_prioritised = no
+									equipment = { type = MR_Fighter[FRAME] version_name = "Chorus-[SERIAL]" }
+								}
+							}
+							else = {
+								create_production_license = {
+									target = event_target:joint_fighter_mr_partner
+									cost_factor = 0
+									new_prioritised = no
+									equipment = { type = MR_Fighter[FRAME] version_name = "JF-[SERIAL]" }
+								}
+							}
+						}
+						FRAME = "[?joint_fighter_mr_frame|.0]"
+						SERIAL = "[THIS.GetTag]-[?joint_fighter_mr_serial|.0]"
+					}
+				}
+				event_target:joint_fighter_mr_partner = { country_event = joint_fighter.4 }
+			}
+		}
+	}
+	country_event = joint_fighter.5
+	clear_array = joint_fighter_mr_partners
+	clear_variable = joint_fighter_mr_project
+	clear_variable = joint_fighter_mr_frame
+	clear_variable = joint_fighter_mr_capability
+	clear_variable = joint_fighter_mr_speed
+	clear_variable = joint_fighter_mr_range
+	clear_variable = joint_fighter_mr_stage
+}
+
+joint_fighter_mr_decline = {
+	FROM = {
+		if = {
+			limit = { is_in_array = { joint_fighter_mr_pending = ROOT } }
+			clear_array = joint_fighter_mr_pending
+			country_event = joint_fighter.3
+		}
+	}
+}
+
+joint_fighter_mr_on_research = {
+	if = {
+		limit = {
+			check_variable = { joint_fighter_mr_stage = 6 }
+			joint_fighter_mr_researched = yes
+		}
+		joint_fighter_mr_release = yes
+	}
+}
+
+joint_fighter_finish_variant = {
+	add_to_variable = { joint_fighter_next_serial = 1 }
+	set_temp_variable = { joint_fighter_output_serial = joint_fighter_next_serial }
+	set_temp_variable = { joint_fighter_output_frame = joint_fighter_funded_frame^joint_fighter_selection }
+	set_temp_variable = { joint_fighter_output_project = joint_fighter_funded_project^joint_fighter_selection }
+	set_temp_variable = { joint_fighter_output_capability = joint_fighter_funded_capability^joint_fighter_selection }
+	set_temp_variable = { joint_fighter_output_speed = joint_fighter_funded_speed^joint_fighter_selection }
+	set_temp_variable = { joint_fighter_output_range = joint_fighter_funded_range^joint_fighter_selection }
+	if = {
+		limit = { check_variable = { joint_fighter_variant_choice = 1 } }
+		add_to_temp_variable = { joint_fighter_output_capability = 1 }
+	}
+	else = {
+		add_to_temp_variable = { joint_fighter_output_speed = 1 }
+	}
+	joint_fighter_build_model = yes
+	set_variable = { joint_fighter_domestic_serial^joint_fighter_selection = joint_fighter_next_serial }
+	clear_variable = joint_fighter_variant_choice
+	log = "[GetDateText]: [THIS.GetName]: Domestic fighter [?joint_fighter_next_serial|.0] from [?joint_fighter_funded_lead^joint_fighter_selection.GetTag]-[?joint_fighter_funded_serial^joint_fighter_selection|.0]"
+}
