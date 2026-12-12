@@ -192,10 +192,8 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
 - The repository's Actions policies (Settings > Actions > Policies) allow
   `pr-housekeeping.yml` and `pr-cache-cleanup.yml` only `pull_request_target`. Any other
   trigger there fails at startup. The changelog is linted on PRs only, not on main.
-- `changelog-conflict-fixer.yml` merges main into same-repo PRs whose only conflict is
-  `Changelog.txt`, runs the history guard and changelog lint on the merge, reports them
-  on the new head as `history-guard` and `Housekeeping`, and dispatches the suite. In
-  this merge, main is the second parent.
+- No workflow resolves changelog conflicts. Authors merge main locally and run
+  `merge_changelog.py --fix`. See "Fix a changelog conflict" in `tools/README.md`.
 - The report uploads `report.md` and `comment.json` in `validation-report`.
   `validation-report.yml` publishes the comment after the Test Suite completes,
   including failed runs. It checks out only the default branch's trusted code and

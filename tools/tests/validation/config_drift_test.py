@@ -948,14 +948,8 @@ def test_privileged_workflows_have_no_other_trigger():
     assert triggers["pr-housekeeping.yml"] == {"pull_request_target"}
 
 
-# Logs each call. Like gh, prints a bare null as an empty line. The last state repeats.
+# Like gh, prints a bare null as an empty line. The last state repeats.
 _FAKE_GH = """#!/bin/sh
-echo "$*" >> "$GH_LOG"
-case "$*" in
-    *state=open*) printf '7\\tpr\\n'; exit ;;
-    *--jq*) ;;
-    *) exit ;;
-esac
 state=$(head -n 1 "$GH_STATES")
 if [ "$(wc -l < "$GH_STATES")" -gt 1 ]; then
     tail -n +2 "$GH_STATES" > "$GH_STATES.next"
@@ -975,7 +969,6 @@ def _fake_gh(root, *states):
         os.chmod(write_under_str(root, f"bin/{name}", script), 0o755)
     return {
         "PATH": f"{root / 'bin'}{os.pathsep}{os.environ['PATH']}",
-        "GH_LOG": str(root / "gh.log"),
         "GH_STATES": write_under_str(
             root, "states", "".join(f"{state}\n" for state in states)
         ),
@@ -1069,7 +1062,7 @@ def test_housekeeping_lints_the_pinned_merge_without_running_pr_code(
     result = run_bash_step(script, tmp_path, {**env, **_fake_gh(gh, "null", "true")})
     assert result.returncode == 0, result.stderr
     assert "ran PR code" not in result.stderr
-    assert (gh / "gh.log").read_text(encoding="utf-8").count("pulls/7") == 2
+    assert (gh / "states").read_text(encoding="utf-8") == "true\n"
 
     env.update(_fake_gh(gh, "true"))
     wrong_head = run_bash_step(script, tmp_path, {**env, "HEAD_SHA": event_base})
@@ -1081,62 +1074,6 @@ def test_housekeeping_lints_the_pinned_merge_without_running_pr_code(
     conflict = run_bash_step(script, tmp_path, {**env, **_fake_gh(gh, "false")})
     assert conflict.returncode == 0, conflict.stderr
     assert "conflicts with main" in conflict.stdout
-
-
-@pytest.mark.skipif(sys.platform == "win32", reason="the step runs in bash on Linux")
-@pytest.mark.parametrize(
-    "entry, lint",
-    [("PR entry.", "success"), ("PR entry. " * 30, "failure")],
-    ids=["clean entry", "overlong entry"],
-)
-def test_conflict_fixer_reports_checks_on_the_merge_it_pushes(tmp_path, entry, lint):
-    fixer = yaml.safe_load(
-        CI_ENTRY.with_name("changelog-conflict-fixer.yml").read_text(encoding="utf-8")
-    )
-    assert fixer["permissions"]["checks"] == "write"
-    checkout, merge = fixer["jobs"]["fix-changelog-conflicts"]["steps"]
-    source = tmp_path / "source"
-    for tool in checkout["with"]["sparse-checkout"].split():
-        if tool.startswith("/tools/"):
-            content = (REPO_ROOT / tool[1:]).read_text(encoding="utf-8")
-            write_under_str(source, tool[1:], content)
-    header = "v1.0.0\n\nContent:\n"
-    write_under_str(source, "Changelog.txt", header)
-    initialize_git_repository(source, ".")
-    run_git(source, "branch", "-M", "main")
-    run_git(source, "switch", "-c", "pr")
-    write_under_str(source, "Changelog.txt", f"{header} - {entry.strip()}\n")
-    run_git(source, "commit", "-am", "PR entry")
-    head = run_git(source, "rev-parse", "HEAD").stdout.strip()
-    run_git(source, "switch", "main")
-    write_under_str(source, "Changelog.txt", f"{header} - Main entry.\n")
-    run_git(source, "commit", "-am", "Main entry")
-    main = run_git(source, "rev-parse", "HEAD").stdout.strip()
-    run_git(tmp_path, "clone", source.as_uri(), "work")
-
-    env = {
-        "GH_REPO": "o/r",
-        "GITHUB_RUN_ID": "1",
-        "GITHUB_SERVER_URL": "https://github.com",
-        "GITHUB_WORKSPACE": str(tmp_path / "work"),
-        **{k: v for k, v in merge["env"].items() if k.startswith("GIT_")},
-        **_fake_gh(tmp_path / "fake", "null", "false"),
-    }
-    result = run_bash_step(merge["run"], tmp_path / "work", env)
-
-    assert result.returncode == 0, result.stderr
-    assert "Fixed 1 PR(s)" in result.stdout
-    pushed, *parents = run_git(
-        source, "rev-list", "--parents", "-n", "1", "pr"
-    ).stdout.split()
-    assert parents == [head, main]
-    calls = (tmp_path / "fake/gh.log").read_text(encoding="utf-8").splitlines()
-    for name, conclusion in (("history-guard", "success"), ("Housekeeping", lint)):
-        (report,) = [call for call in calls if f"name={name} " in call]
-        assert f"head_sha={pushed}" in report
-        assert f"conclusion={conclusion}" in report
-    (dispatch,) = [call for call in calls if call.startswith("workflow run")]
-    assert "test-suite.yml" in dispatch and f"head_sha={pushed}" in dispatch
 
 
 def test_issue_triage_has_one_job_and_three_steps():
