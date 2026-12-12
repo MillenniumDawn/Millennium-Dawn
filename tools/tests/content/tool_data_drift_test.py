@@ -139,9 +139,8 @@ def test_money_modifier_direction_matches_its_color_type():
 
 
 def test_legacy_table_targets_exist_and_keys_do_not():
-    known = load_known_categories(
-        sorted((REPO_ROOT / "common" / "technology_tags").glob("*.txt"))
-    )
+    paths = (REPO_ROOT / "common" / "technology_tags").glob("*.txt")
+    known = load_known_categories(sorted(map(str, paths)))
     known_lower = {k.lower() for k in known}
     assert set(_LEGACY_CATEGORIES.values()) <= known
     assert not set(_LEGACY_CATEGORIES) & known_lower
@@ -157,11 +156,9 @@ def test_unannounced_category_exemptions_are_still_live():
 
 
 def test_decision_cost_exemptions_are_still_live():
-    tokens = {
-        d.token for d in validate_decisions.parse_all_decision_factories(str(REPO_ROOT))
-    }
+    names, _ = validate_decisions.parse_all_decision_names(str(REPO_ROOT))
     exempt = validate_decisions._AI_COST_EXEMPT | validate_decisions._LATE_CHARGE_EXEMPT
-    stale = sorted(exempt - tokens)
+    stale = sorted(exempt.difference(names))
     assert not stale, (
         "ai_cost_exempt or late_charge_exempt names decisions that no longer "
         f"exist: {stale}. Remove them from validation_config.json."

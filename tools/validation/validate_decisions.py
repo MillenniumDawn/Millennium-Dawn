@@ -163,11 +163,13 @@ def _owner_spans(text: str, want_depth: int) -> List[Tuple[int, int, str]]:
     for m in re.finditer(r"[{}]", text):
         pos = m.start()
         if m.group() == "{":
-            name = _DEC_OWNER_RE.search(text, max(0, pos - 128), pos)
+            name = None
+            if len(stack) == want_depth:
+                name = _DEC_OWNER_RE.search(text, max(0, pos - 128), pos)
             stack.append((pos, name.group(1) if name else ""))
         elif stack:
             start, token = stack.pop()
-            if len(stack) == want_depth and token:
+            if token:
                 spans.append((start, pos, token))
     return spans
 
