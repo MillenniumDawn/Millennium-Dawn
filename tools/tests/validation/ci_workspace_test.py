@@ -39,6 +39,7 @@ def test_workspace_profile_materializes_only_validator_inputs(tmp_path):
         "map/adjacency_rules.txt",
         "map/definition.csv",
         "music/playlists/probe.txt",
+        "tests/probe.txt",
         "resources/documentation/probe.md",
         ".claude/docs/typo-watchlist.md",
         ".github/actions/setup-md-python/action.yml",
