@@ -87,6 +87,22 @@ def test_committed_short_addition_passes_without_grandfathered_noise(tmp_path):
     assert result.returncode == 0, result.stderr
 
 
+def test_explicit_head_reads_the_blob_and_diff_without_a_checkout(tmp_path):
+    changelog, base = setup_repo(tmp_path)
+    changelog.write_text(HEADER + OLD_ENTRY + NEW_ENTRY, encoding="utf-8-sig")
+    git(tmp_path, "commit", "-qam", "Long entry waiting for review")
+    head = git(tmp_path, "rev-parse", "HEAD")
+    git(tmp_path, "switch", "--detach", base)
+
+    result = lint(tmp_path, "--base-ref", base, "--head-ref", head)
+    assert result.returncode == 1
+    assert "line 5: entry is" in result.stderr
+    assert "line 4: entry is" not in result.stderr
+    assert changelog.read_text(encoding="utf-8") == HEADER + OLD_ENTRY
+    assert lint(tmp_path, "--head-ref", head).returncode == 2
+    assert lint(tmp_path, "--base-ref", base, "--head-ref", "missing").returncode == 1
+
+
 def test_committed_comparison_refuses_missing_base_and_dirty_file(tmp_path):
     changelog, base = setup_repo(tmp_path)
     missing = lint(tmp_path, "--base-ref", "not-a-commit")

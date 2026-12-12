@@ -3,48 +3,161 @@ name: PR Housekeeping
 on:
   pull_request_target:
     types: [opened, synchronize, reopened]
+  push:
+    branches: [main]
+    paths:
+      - Changelog.txt
+      - tools/linting/check_changelog.py
+      - tools/merge_changelog.py
+      - .github/workflows/pr-housekeeping.yml
+  workflow_dispatch:
+    inputs:
+      head_sha:
+        description: Merge commit pushed by the changelog conflict fixer
+        type: string
+        required: false
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  group: housekeeping-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: true
 
 permissions:
   contents: read
+  checks: write
   issues: write
   pull-requests: write
+cache-mode: read
 
 jobs:
   housekeeping:
     name: Housekeeping
     runs-on: ubuntu-latest
+    env:
+      HEAD_SHA: ${{ github.event.pull_request.head.sha || inputs.head_sha }}
+      PR_NUMBER: ${{ github.event.pull_request.number }}
     steps:
+      # Run only trusted code. Read PR data directly from Git.
+      - name: Checkout housekeeping tools
+        id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            /.github/actions/assign-milestone/
+            /tools/pre_push_history.sh
+            /tools/linting/check_changelog.py
+            /Changelog.txt
+          sparse-checkout-cone-mode: false
+
+      - name: History guard
+        id: history
+        if: env.HEAD_SHA != ''
+        working-directory: ${{ runner.temp }}
+        run: |
+          [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
+          git init -q guard
+          cd guard
+          git fetch -q --no-tags --filter=tree:0 \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$HEAD_SHA"
+          sh "$GITHUB_WORKSPACE/tools/pre_push_history.sh" \
+            <<< "HEAD $HEAD_SHA refs/heads/pr -"
+
+      # Main requires this check on the head, not the whole job's status.
+      - name: Report history guard on the PR head
+        if: always() && env.HEAD_SHA != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CONCLUSION: >-
+            ${{ steps.history.outcome == 'success' && 'success' || 'failure' }}
+        run: |
+          gh api -X POST "repos/$GITHUB_REPOSITORY/check-runs" \
+            -f name=history-guard -f head_sha="$HEAD_SHA" \
+            -f status=completed -f conclusion="$CONCLUSION"
+
       - name: Label PR based on changed files
-        uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13 # v7.0.0
+        if: ${{ !cancelled() && github.event_name == 'pull_request_target' }}
+        uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13  # v7.0.0
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
           sync-labels: false
 
       - name: Assign PR to author
-        if: github.event.action == 'opened' || github.event.action == 'reopened'
+        if: >-
+          !cancelled() && (github.event.action == 'opened' ||
+          github.event.action == 'reopened')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
           PR_AUTHOR: ${{ github.event.pull_request.user.login }}
-          REPO: ${{ github.repository }}
-        run: gh pr edit "$PR_NUMBER" --repo "$REPO" --add-assignee "$PR_AUTHOR"
-
-      - name: Checkout composite action
-        if: github.event.action == 'opened'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 1
-          persist-credentials: false
-          sparse-checkout: .github/actions
-          sparse-checkout-cone-mode: false
+        run: >-
+          gh pr edit "$PR_NUMBER" --repo "$GITHUB_REPOSITORY"
+          --add-assignee "$PR_AUTHOR"
 
       - name: Assign milestone
-        if: github.event.action == 'opened'
+        if: >-
+          !cancelled() && steps.checkout.outcome == 'success' &&
+          github.event.action == 'opened'
         uses: ./.github/actions/assign-milestone
         with:
           issue-number: ${{ github.event.pull_request.number }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Select changelog changes
+        id: changes
+        if: ${{ !cancelled() && github.base_ref == 'main' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FILE_COUNT: ${{ github.event.pull_request.changed_files }}
+        run: |
+          # The files API stops at 3,000 entries.
+          if (( FILE_COUNT <= 3000 )); then
+            url="repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER/files?per_page=100"
+            files=$(gh api --paginate "$url" \
+              --jq '.[] | .filename, .previous_filename // empty')
+            grep -Fxq -e Changelog.txt -e tools/linting/check_changelog.py \
+              -e tools/merge_changelog.py \
+              -e .github/workflows/pr-housekeeping.yml <<< "$files" || exit 0
+          fi
+          echo 'lint=true' >> "$GITHUB_OUTPUT"
+
+      - name: Setup Python for changelog lint
+        id: python
+        if: >-
+          !cancelled() && steps.checkout.outcome == 'success' &&
+          (github.event_name != 'pull_request_target' ||
+          steps.changes.outputs.lint == 'true')
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: "3.14"
+
+      - name: Changelog lint
+        if: ${{ !cancelled() && steps.python.outcome == 'success' }}
+        env:
+          BASE_SHA: ${{ github.event.before }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request_target ]; then
+            git fetch --no-tags --depth=2 --filter=blob:none origin \
+              "refs/pull/$PR_NUMBER/merge"
+            if [ "$(git rev-parse FETCH_HEAD^2)" != "$HEAD_SHA" ]; then
+              echo "::error::Test merge does not match the PR head"
+              exit 1
+            fi
+            # Main can advance between the event and GitHub building the merge.
+            python3 -I tools/linting/check_changelog.py \
+              --base-ref FETCH_HEAD^1 --head-ref FETCH_HEAD
+          elif [ "$GITHUB_EVENT_NAME" = push ]; then
+            if [[ ! "$BASE_SHA" =~ ^[0-9a-f]{40}$ || "$BASE_SHA" =~ ^0+$ ]]
+            then
+              echo "::error::Missing committed baseline for changelog lint"
+              exit 1
+            fi
+            git fetch --no-tags --depth=1 --filter=blob:none origin "$BASE_SHA"
+            python3 -I tools/linting/check_changelog.py --base-ref "$BASE_SHA"
+          elif [ -n "$HEAD_SHA" ]; then
+            # The fixer merges main into the PR, so main is the second parent.
+            [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
+            git fetch --no-tags --depth=2 --filter=blob:none origin "$HEAD_SHA"
+            python3 -I tools/linting/check_changelog.py \
+              --base-ref FETCH_HEAD^2 --head-ref FETCH_HEAD
+          else
+            python3 -I tools/linting/check_changelog.py
+          fi

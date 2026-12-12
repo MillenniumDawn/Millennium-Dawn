@@ -181,11 +181,16 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
 - The validator hash covers `tools/validation` sources and data, `shared_utils.py`,
   `validation_config.json`, `resources/documentation/`, and the typo watchlist. All
   four `hashFiles` sites must match, and each checkout must hold those files.
+- `pr-housekeeping.yml` runs the pre-push history guard on the PR head. Only that
+  step determines the required `history-guard` check. PRs to main that touch the
+  changelog or its tooling also get an ordering and added-entry length check.
+  The trusted checker reads the test merge as data, verifies its second parent
+  is the PR head and compares against its first parent. Never run PR code here.
+  Exact repeats and untidy entries warn. `python3 tools/merge_changelog.py --fix`
+  repairs both. The checker imports no other tools in this sparse checkout.
 - `changelog-conflict-fixer.yml` merges main into same-repo PRs whose only conflict is
-  `Changelog.txt`, then dispatches the suite. `changelog-lint.yml` checks entry order
-  and warns, without failing, about exact repeats and untidy entries;
-  `python3 tools/merge_changelog.py --fix` repairs both. Its sparse checkout holds only
-  `Changelog.txt` and `check_changelog.py`, so that script imports no other tools.
+  `Changelog.txt`, then dispatches the suite and housekeeping from main with the
+  repaired head. In this merge, main is the second parent.
 - The report uploads `report.md` and `comment.json` in `validation-report`.
   `validation-report.yml` publishes the comment after the Test Suite completes,
   including failed runs. It checks out only the default branch's trusted code and
