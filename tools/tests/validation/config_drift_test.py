@@ -946,7 +946,6 @@ def test_privileged_workflows_have_no_other_trigger():
         if "pull_request_target" in events:
             assert events == {"pull_request_target"}, name
     assert triggers["pr-housekeeping.yml"] == {"pull_request_target"}
-    assert triggers["changelog-lint.yml"] == {"push", "workflow_dispatch"}
 
 
 # Logs each call. Like gh, prints a bare null as an empty line. The last state repeats.
@@ -985,6 +984,8 @@ def _fake_gh(root, *states):
 
 def test_housekeeping_keeps_pr_work_in_one_job(housekeeping):
     assert set(housekeeping["jobs"]) == {"housekeeping"}
+    assert not CI_ENTRY.with_name("changelog-lint.yml").exists()
+    assert not CI_ENTRY.with_name("history-guard.yml").exists()
     steps = housekeeping["jobs"]["housekeeping"]["steps"]
     assert any("actions/labeler@" in step.get("uses", "") for step in steps)
     assert any("assign-milestone" in step.get("uses", "") for step in steps)
@@ -1130,7 +1131,7 @@ def test_conflict_fixer_reports_checks_on_the_merge_it_pushes(tmp_path, entry, l
     ).stdout.split()
     assert parents == [head, main]
     calls = (tmp_path / "fake/gh.log").read_text(encoding="utf-8").splitlines()
-    for name, conclusion in (("history-guard", "success"), ("Changelog lint", lint)):
+    for name, conclusion in (("history-guard", "success"), ("Housekeeping", lint)):
         (report,) = [call for call in calls if f"name={name} " in call]
         assert f"head_sha={pushed}" in report
         assert f"conclusion={conclusion}" in report
