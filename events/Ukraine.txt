@@ -35822,9 +35822,6 @@ country_event = {
 				limit = { check_variable = { ubk_moroz_roll < ubk_moroz_chance } }
 				set_country_flag = UKR_ubk_spu_joined
 			}
-			else = {
-				set_country_flag = UKR_ubk_spu_refused
-			}
 		}
 	}
 
@@ -35843,7 +35840,7 @@ country_event = {
 
 	option = {
 		name = ukr_history.64.b
-		trigger = { has_country_flag = UKR_ubk_spu_refused }
+		trigger = { NOT = { has_country_flag = UKR_ubk_spu_joined } }
 		log = "[GetDateText]: [Root.GetName]: ukr_history.64.b executed"
 		custom_effect_tooltip = UKR_ubk_spu_refused_tt
 	}
@@ -36101,15 +36098,16 @@ country_event = {
 				set_country_flag = UKR_ubk_rada_majority
 				set_country_flag = UKR_ubk_impeachment_possible
 			}
-			else = {
-				set_country_flag = UKR_ubk_rada_minority
-			}
 		}
 	}
 
 	option = {
 		name = ukr_history.65.a
 		trigger = { has_country_flag = UKR_ubk_rada_majority }
+		ai_chance = {
+			base = 1
+			modifier = { factor = 0.5 has_stability < 0.3 }
+		}
 		log = "[GetDateText]: [Root.GetName]: ukr_history.65.a executed"
 		add_political_power = 50
 		add_stability = -0.02
@@ -36119,9 +36117,7 @@ country_event = {
 
 	option = {
 		name = ukr_history.65.c
-		trigger = {
-			has_country_flag = UKR_ubk_rada_minority
-		}
+		trigger = { NOT = { has_country_flag = UKR_ubk_rada_majority } }
 		log = "[GetDateText]: [Root.GetName]: ukr_history.65.c executed"
 		set_variable = { protest_strength = { value = protest_strength subtract = 10 clamp = { min = 0 max = 100 } } }
 		custom_effect_tooltip = UKR_ubk_no_impeachment_tt
@@ -36309,6 +36305,10 @@ country_event = {
 	option = {
 		name = ukr_history.67.a
 		trigger = { has_country_flag = UKR_kuchma_impeached }
+		ai_chance = {
+			base = 1
+			modifier = { factor = 0.5 has_stability < 0.3 }
+		}
 		log = "[GetDateText]: [Root.GetName]: ukr_history.67.a executed"
 		add_stability = -0.05
 		set_temp_variable = { party_index = 1 }
@@ -36539,6 +36539,226 @@ country_event = {
 		hidden_effect = { recalculate_party = yes }
 	}
 }
+
+# 29 September 2003: Russia builds a dam toward Tuzla Island
+country_event = {
+	id = ukr_history.69
+	title = ukr_history.69.t
+	desc = ukr_history.69.d
+	picture = GFX_negotiations
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		original_tag = UKR
+		country_exists = SOV
+		NOT = { has_war_with = SOV }
+		NOT = { is_subject_of = SOV }
+		NOT = { is_in_faction_with = SOV }
+		NOT = { has_idea = CSTO_member }
+		NOT = { has_idea = NATO_member }
+		owns_state = 669
+		controls_state = 669
+	}
+
+	option = {
+		name = ukr_history.69.a
+		log = "[GetDateText]: [Root.GetName]: ukr_history.69.a executed"
+		ai_chance = {
+			base = 70
+			modifier = { factor = 0.5 UKR_pro_russian_support_30 = yes }
+		}
+		set_country_flag = UKR_tuzla_crisis
+		add_stability = 0.03
+		SOV = { add_opinion_modifier = { target = UKR modifier = UKR_tuzla_standoff } }
+	}
+
+	option = {
+		name = ukr_history.69.b
+		trigger = { UKR_pro_russian_support_30 = yes }
+		log = "[GetDateText]: [Root.GetName]: ukr_history.69.b executed"
+		ai_chance = {
+			base = 20
+			modifier = { factor = 0.5 has_stability < 0.3 }
+		}
+		set_country_flag = UKR_tuzla_crisis
+		add_stability = -0.05
+		set_temp_variable = { percent_change = 3 }
+		set_temp_variable = { tag_index = SOV }
+		set_temp_variable = { influence_target = UKR }
+		change_influence_percentage = yes
+		add_popularity = {
+			ideology = nationalist
+			popularity = -0.02
+		}
+	}
+
+	option = {
+		name = ukr_history.69.c
+		log = "[GetDateText]: [Root.GetName]: ukr_history.69.c executed"
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 has_stability < 0.3 }
+		}
+		set_country_flag = UKR_tuzla_crisis
+		add_stability = -0.02
+	}
+}
+
+# January 2006: Gazprom cuts the gas to Ukraine (Kinakh presidency)
+country_event = {
+	id = ukr_history.70
+	title = ukr_history.70.t
+	desc = ukr_history.70.d
+	picture = GFX_negotiations
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	option = {
+		name = ukr_history.70.a
+		log = "[GetDateText]: [Root.GetName]: ukr_history.70.a executed"
+		ai_chance = {
+			base = 60
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		add_stability = 0.02
+		if = {
+			limit = { country_exists = SOV }
+			set_temp_variable = { percent_change = 2 }
+			set_temp_variable = { tag_index = SOV }
+			set_temp_variable = { influence_target = UKR }
+			change_influence_percentage = yes
+		}
+		set_temp_variable = { temp_opinion = 5 }
+		change_oligarchs_opinion = yes
+		set_temp_variable = { treasury_change = -1 }
+		modify_treasury_effect = yes
+	}
+
+	option = {
+		name = ukr_history.70.b
+		log = "[GetDateText]: [Root.GetName]: ukr_history.70.b executed"
+		ai_chance = {
+			base = 40
+			modifier = { factor = 0.5 has_stability < 0.3 }
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		add_stability = -0.03
+		if = {
+			limit = { country_exists = GER }
+			GER = { add_opinion_modifier = { target = UKR modifier = small_increase } }
+		}
+		if = {
+			limit = { country_exists = POL }
+			POL = { add_opinion_modifier = { target = UKR modifier = small_increase } }
+		}
+		if = {
+			limit = { country_exists = SOV }
+			SOV = { add_opinion_modifier = { target = UKR modifier = small_decrease } }
+		}
+		set_temp_variable = { treasury_change = -2 }
+		modify_treasury_effect = yes
+	}
+}
+
+# April 2007: the Rada against the President (Kinakh presidency, no reform compromise)
+country_event = {
+	id = ukr_history.71
+	title = ukr_history.71.t
+	desc = ukr_history.71.d
+	picture = GFX_negotiations
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	option = {
+		name = ukr_history.71.a
+		log = "[GetDateText]: [Root.GetName]: ukr_history.71.a executed"
+		ai_chance = {
+			base = 40
+			modifier = { factor = 0.5 has_stability < 0.3 }
+		}
+		add_stability = -0.04
+		set_temp_variable = { tension_change = 5 }
+		UKR_add_political_tension = yes
+		set_temp_variable = { party_index = 14 }
+		set_temp_variable = { party_popularity_increase = 0.03 }
+		set_temp_variable = { temp_outlook_increase = 0.03 }
+		change_relative_party_popularity = yes
+		hidden_effect = { recalculate_party = yes }
+	}
+
+	option = {
+		name = ukr_history.71.b
+		log = "[GetDateText]: [Root.GetName]: ukr_history.71.b executed"
+		ai_chance = {
+			base = 60
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		add_political_power = -50
+		add_stability = 0.02
+		set_temp_variable = { tension_change = -3 }
+		UKR_add_political_tension = yes
+	}
+}
+
+
+# January 2009: the second gas war (Kinakh presidency)
+country_event = {
+	id = ukr_history.72
+	title = ukr_history.72.t
+	desc = ukr_history.72.d
+	picture = GFX_negotiations
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	option = {
+		name = ukr_history.72.a
+		log = "[GetDateText]: [Root.GetName]: ukr_history.72.a executed"
+		ai_chance = {
+			base = 60
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		add_stability = 0.02
+		if = {
+			limit = { country_exists = SOV }
+			set_temp_variable = { percent_change = 2 }
+			set_temp_variable = { tag_index = SOV }
+			set_temp_variable = { influence_target = UKR }
+			change_influence_percentage = yes
+		}
+		set_temp_variable = { treasury_change = -3 }
+		modify_treasury_effect = yes
+	}
+
+	option = {
+		name = ukr_history.72.b
+		log = "[GetDateText]: [Root.GetName]: ukr_history.72.b executed"
+		ai_chance = {
+			base = 40
+			modifier = { factor = 0.5 has_stability < 0.3 }
+		}
+		add_stability = -0.04
+		if = {
+			limit = { country_exists = GER }
+			GER = { add_opinion_modifier = { target = UKR modifier = medium_increase } }
+		}
+		if = {
+			limit = { country_exists = FRA }
+			FRA = { add_opinion_modifier = { target = UKR modifier = small_increase } }
+		}
+		if = {
+			limit = { country_exists = POL }
+			POL = { add_opinion_modifier = { target = UKR modifier = medium_increase } }
+		}
+		if = {
+			limit = { country_exists = SOV }
+			SOV = { add_opinion_modifier = { target = UKR modifier = small_decrease } }
+		}
+	}
+}
+
+
+
 
 
 country_event = {
@@ -37396,6 +37616,10 @@ country_event = {
 	is_triggered_only = yes
 	fire_only_once = yes
 
+	trigger = {
+		NOT = { has_completed_focus = UKR_kinakh_presidency }
+	}
+
 	option = {
 		name = ukr_history.32.a
 		log = "[GetDateText]: [Root.GetName]: ukr_history.32.a executed"
@@ -37440,6 +37664,7 @@ country_event = {
 	trigger = {
 		NOT = { has_completed_focus = UKR_moroz_presidency }
 		NOT = { has_completed_focus = UKR_spu_moroz_speaker }
+		NOT = { has_completed_focus = UKR_kinakh_presidency }
 	}
 
 	option = {
@@ -37482,6 +37707,10 @@ country_event = {
 	picture = GFX_negotiations
 	is_triggered_only = yes
 	fire_only_once = yes
+
+	trigger = {
+		NOT = { has_completed_focus = UKR_kinakh_presidency }
+	}
 
 	option = {
 		name = ukr_history.34.a
@@ -37708,6 +37937,10 @@ country_event = {
 	is_triggered_only = yes
 	fire_only_once = yes
 
+	trigger = {
+		NOT = { has_completed_focus = UKR_kinakh_presidency }
+	}
+
 	option = {
 		name = ukr_history.39.a
 		log = "[GetDateText]: [Root.GetName]: ukr_history.39.a executed"
@@ -37823,6 +38056,10 @@ country_event = {
 	is_triggered_only = yes
 	fire_only_once = yes
 
+	trigger = {
+		NOT = { has_completed_focus = UKR_kinakh_presidency }
+	}
+
 	option = {
 		name = ukr_history.43.a
 		log = "[GetDateText]: [Root.GetName]: ukr_history.43.a executed"
@@ -37886,6 +38123,10 @@ country_event = {
 	is_triggered_only = yes
 	fire_only_once = yes
 
+	trigger = {
+		NOT = { has_completed_focus = UKR_kinakh_presidency }
+	}
+
 	option = {
 		name = ukr_history.44.a
 		log = "[GetDateText]: [Root.GetName]: ukr_history.44.a executed"
@@ -37925,6 +38166,10 @@ country_event = {
 	is_triggered_only = yes
 	fire_only_once = yes
 
+	trigger = {
+		NOT = { has_completed_focus = UKR_kinakh_presidency }
+	}
+
 	option = {
 		name = ukr_history.45.a
 		log = "[GetDateText]: [Root.GetName]: ukr_history.45.a executed"
@@ -37957,6 +38202,10 @@ country_event = {
 	picture = GFX_UKR_Verkhovna_Rada_Chamber
 	is_triggered_only = yes
 	fire_only_once = yes
+
+	trigger = {
+		NOT = { has_completed_focus = UKR_kinakh_presidency }
+	}
 
 	option = {
 		name = ukr_history.46.a
@@ -38111,6 +38360,10 @@ country_event = {
 	picture = GFX_UKR_Verkhovna_Rada_Chamber
 	is_triggered_only = yes
 	fire_only_once = yes
+
+	trigger = {
+		NOT = { has_completed_focus = UKR_kinakh_presidency }
+	}
 
 	option = {
 		name = ukr_history.50.a
@@ -38339,6 +38592,10 @@ country_event = {
 	picture = GFX_UKR_Election_Polling_Station
 	is_triggered_only = yes
 	fire_only_once = yes
+
+	trigger = {
+		NOT = { has_completed_focus = UKR_kinakh_presidency }
+	}
 
 	option = {
 		name = ukr_history.56.a
