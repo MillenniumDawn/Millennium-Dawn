@@ -1119,62 +1119,18 @@ operation_coup_government = { ### 7 1/70
 	}
 
 	available = {
-
-		FROM = {
+		FROM = { coup_operation_target_available = yes }
+		hidden_trigger = {
 			if = {
-				limit = {
-					PREV.ROOT = { has_government = fascism }
-				}
-				fascism > 0.2
-			}
-			if = {
-				limit = {
-					PREV.ROOT = { has_government = nationalist }
-				}
-				nationalist > 0.2
-			}
-			if = {
-				limit = {
-					PREV.ROOT = { has_government = communism }
-				}
-				communism > 0.2
-			}
-			if = {
-				limit = {
-					PREV.ROOT = { has_government = democratic }
-				}
-				democratic > 0.2
-			}
-			if = {
-				limit = {
-					PREV.ROOT = { has_government = neutrality }
-				}
-				neutrality > 0.2
-			}
-				#set_temp_variable = { coup_ideology@ROOT = PREV.ROOT.current_party_ideology_group }
-				#set_temp_variable = { coup_ideology_popularity@ROOT = party_popularity@ROOT.coup_ideology }
-				#check_variable = { ROOT.coup_ideology_popularity > 0.2 }
-
-			OR = {
-				AND = {
-					is_major = no
-					has_war = no
-					has_stability < 0.7 #majors are harder to coup
-				}
-				AND = {
-					has_war = no
-					has_stability < 0.5
-				}
-				has_stability < 0.35 #can always coup at low stability
+				limit = { ROOT = { is_ai = yes } }
+				check_variable = { ROOT.generic_operation_type_to_run = token:operation_coup_government }
+				check_variable = { ROOT.generic_operation_target = FROM.id }
 			}
 		}
-		OR = {
-			has_game_rule = { rule = allow_coups option = FREE }
-			AND = {
-				has_game_rule = { rule = allow_coups option = AI_ONLY }
-				FROM = { is_ai = yes }
-			}
-		}
+	}
+
+	requirements = {
+		FROM = { coup_operation_target_valid = yes }
 	}
 
 	on_start = { #SCOPE_OPERATION
@@ -1190,12 +1146,14 @@ operation_coup_government = { ### 7 1/70
 			if = {
 				limit = {
 					controls_state = FROM.FROM
+					FROM.FROM = { is_capital = no }
 				}
 				set_temp_variable = { coup_civil_war_capital = FROM.FROM }
 			}
 			else = {
 				random_controlled_state = {
-					FROM = { set_temp_variable = { coup_civil_war_capital = PREV } }
+					limit = { is_capital = no }
+					set_temp_variable = { coup_civil_war_capital = THIS }
 				}
 			}
 
@@ -1261,6 +1219,24 @@ operation_coup_government = { ### 7 1/70
 				army_ratio = civil_war_army_fraction
 				navy_ratio = civil_war_navy_fraction
 				air_ratio = civil_war_airforce_fraction
+
+				clear_variable = ruling_party
+				seed_ruling_party_if_unset = yes
+				set_temp_variable = { rul_party_temp = ruling_party }
+				set_temp_variable = { disable_elections = 1 }
+				change_ruling_party_effect = yes
+
+				add_opinion_modifier = { target = ROOT modifier = supported_us_in_the_coup }
+				set_temp_variable = { percent_change = 10 }
+				change_influence_percentage = yes
+			}
+
+			# The old government reacts as it does to a discovered influence coup
+			add_opinion_modifier = { target = ROOT modifier = failed_coup }
+			if = {
+				limit = { is_in_array = { influence_array = ROOT } }
+				set_temp_variable = { percent_change = -15 }
+				change_influence_percentage = yes
 			}
 
 			# Clear State
@@ -1295,6 +1271,7 @@ operation_coup_government = { ### 7 1/70
 				ideology = var:civil_war_party
 			}
 		}
+		custom_effect_tooltip = operation_coup_government_influence_tt
 	}
 
 	phases = { #infiltration
@@ -1912,7 +1889,10 @@ operation_steal_tech_civilian = { ### 12 3/35
 				instant = yes
 				uses = 1
 			}
-			remove_operation_token = { tag = FROM token = token_civilian }
+			if = {
+				limit = { has_operation_token = { tag = FROM token = token_civilian } }
+				remove_operation_token = { tag = FROM token = token_civilian }
+			}
 		}
 		hidden_effect = {
 			ROOT = {
@@ -1926,9 +1906,9 @@ operation_steal_tech_civilian = { ### 12 3/35
 				if = {
 					limit = {
 						NOT = { is_special_project_completed = sp:sp_microchip_production }
-						has_tech = composite_production_1
+						has_tech = microchip_production_1
 					}
-					complete_special_project = sp:sp_composite_production
+					complete_special_project = sp:sp_microchip_production
 				}
 			}
 		}
@@ -1958,9 +1938,9 @@ operation_steal_tech_civilian = { ### 12 3/35
 				if = {
 					limit = {
 						NOT = { is_special_project_completed = sp:sp_microchip_production }
-						has_tech = composite_production_1
+						has_tech = microchip_production_1
 					}
-					complete_special_project = sp:sp_composite_production
+					complete_special_project = sp:sp_microchip_production
 				}
 			}
 		}
@@ -2095,9 +2075,9 @@ operation_targeted_sabotage_industry = { ### 13 3/35
 			custom_effect_tooltip = targeted_sabotage_industry_2_tt
 		}
 		ROOT = {
-			remove_operation_token = {
-				tag = FROM
-				token = token_resistance_contacts
+			if = {
+				limit = { has_operation_token = { tag = FROM token = token_resistance_contacts } }
+				remove_operation_token = { tag = FROM token = token_resistance_contacts }
 			}
 		}
 	}
@@ -2239,9 +2219,9 @@ operation_targeted_sabotage_infrastructure = { ### 14 3/35
 			custom_effect_tooltip = targeted_sabotage_infrastructure_2_tt
 		}
 		ROOT = {
-			remove_operation_token = {
-				tag = FROM
-				token = token_resistance_contacts
+			if = {
+				limit = { has_operation_token = { tag = FROM token = token_resistance_contacts } }
+				remove_operation_token = { tag = FROM token = token_resistance_contacts }
 			}
 		}
 	}
@@ -2383,9 +2363,9 @@ operation_targeted_sabotage_resources = { ### 15 3/35
 			custom_effect_tooltip = targeted_sabotage_resources_2_tt
 		}
 		ROOT = {
-			remove_operation_token = {
-				tag = FROM
-				token = token_resistance_contacts
+			if = {
+				limit = { has_operation_token = { tag = FROM token = token_resistance_contacts } }
+				remove_operation_token = { tag = FROM token = token_resistance_contacts }
 			}
 		}
 	}
@@ -2512,9 +2492,9 @@ operation_steal_tech_army = { ### 16 3/55
 				target = FROM
 				uses = 1
 			}
-			remove_operation_token = {
-				tag = FROM
-				token = token_army
+			if = {
+				limit = { has_operation_token = { tag = FROM token = token_army } }
+				remove_operation_token = { tag = FROM token = token_army }
 			}
 		}
 	}
@@ -2647,9 +2627,9 @@ operation_steal_tech_navy = { ### 17 3/55
 				target = FROM
 				uses = 1
 			}
-			remove_operation_token = {
-				tag = FROM
-				token = token_navy
+			if = {
+				limit = { has_operation_token = { tag = FROM token = token_navy } }
+				remove_operation_token = { tag = FROM token = token_navy }
 			}
 		}
 	}
@@ -2661,10 +2641,6 @@ operation_steal_tech_navy = { ### 17 3/55
 				name = operation_steal_tech_navy
 				target = FROM
 				uses = 1
-			}
-			remove_operation_token = {
-				tag = FROM
-				token = token_civilian
 			}
 		}
 	}
@@ -2680,7 +2656,7 @@ operation_steal_tech_navy = { ### 17 3/55
 			}
 			remove_operation_token = {
 				tag = FROM
-				token = token_civilian
+				token = token_navy
 			}
 		}
 		custom_effect_tooltip = operation_outcome_consumes_token_tt
@@ -2801,9 +2777,9 @@ operation_steal_tech_airforce = { ### 18 3/55
 					uses = 1
 				}
 			}
-			remove_operation_token = {
-				tag = FROM
-				token = token_airforce
+			if = {
+				limit = { has_operation_token = { tag = FROM token = token_airforce } }
+				remove_operation_token = { tag = FROM token = token_airforce }
 			}
 		}
 	}

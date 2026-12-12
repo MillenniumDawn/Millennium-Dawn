@@ -1042,6 +1042,21 @@ start_arab_spring_wave = {
 		PAL = { if = { limit = { arab_spring_eligible = yes } country_event = { id = arab_spring.17 days = 28 } } }
 		IRQ = { if = { limit = { arab_spring_eligible = yes } country_event = { id = arab_spring.17 days = 30 } } }
 		BHR = { if = { limit = { arab_spring_eligible = yes } country_event = { id = arab_spring.17 days = 32 } } }
+		# Libya skips the generic Arab Spring; on the historical path the AI goes straight to its own civil war
+		LBA = {
+			if = {
+				limit = {
+					exists = yes
+					is_ai = yes
+					LBA_ai_historical_path = yes
+					is_ruled_by_a_gaddafi = yes
+					has_civil_war = no
+					NOT = { has_global_flag = first_libyan_civil_war }
+				}
+				set_country_flag = LBA_military_used_on_protesters
+				country_event = { id = LibyaCivilWar.15 days = 33 }
+			}
+		}
 		KUW = { if = { limit = { arab_spring_eligible = yes } country_event = { id = arab_spring.17 days = 37 } } }
 		MOR = { if = { limit = { arab_spring_eligible = yes } country_event = { id = arab_spring.17 days = 38 } } }
 		MAU = { if = { limit = { arab_spring_eligible = yes } country_event = { id = arab_spring.17 days = 43 } } }
@@ -1110,33 +1125,7 @@ calculate_monthly_arab_spring_change = {
 	subtract_from_variable = { arab_spring_change = { value = health_law subtract = 3 max = 0 } }
 
 	# Corruption Increases Arab Spring Likelihood
-	if = { limit = { has_idea = corruption_level_10 }
-		add_to_variable = { arab_spring_change = 6 }
-	}
-	else_if = { limit = { has_idea = corruption_level_09 }
-		add_to_variable = { arab_spring_change = 5 }
-	}
-	else_if = { limit = { has_idea = corruption_level_08 }
-		add_to_variable = { arab_spring_change = 4 }
-	}
-	else_if = { limit = { has_idea = corruption_level_07 }
-		add_to_variable = { arab_spring_change = 3 }
-	}
-	else_if = { limit = { has_idea = corruption_level_06 }
-		add_to_variable = { arab_spring_change = 2 }
-	}
-	else_if = { limit = { has_idea = corruption_level_05 }
-		add_to_variable = { arab_spring_change = 1 }
-	}
-	else_if = { limit = { has_idea = corruption_level_03 }
-		add_to_variable = { arab_spring_change = -1 }
-	}
-	else_if = { limit = { has_idea = corruption_level_02 }
-		add_to_variable = { arab_spring_change = -2 }
-	}
-	else_if = { limit = { has_idea = corruption_level_01 }
-		add_to_variable = { arab_spring_change = -3 }
-	}
+	add_to_variable = { arab_spring_change = { value = corruption_level subtract = 4 } }
 
 	# Historical Section
 	if = { limit = { is_historical_focus_on = yes }

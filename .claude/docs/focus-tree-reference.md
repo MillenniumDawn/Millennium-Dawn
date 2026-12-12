@@ -84,7 +84,7 @@ focus = {
  }
 
  completion_reward = {
-  log = "[GetDateText]: [Root.GetName]: Focus SER_free_market_capitalism"
+  log = "[GetDateText]: [Root.GetTag]: Focus SER_free_market_capitalism"
   add_ideas = SER_free_market_idea
  }
 
@@ -121,7 +121,8 @@ focus is still governed by `available`, `visible`, `prerequisite`, and `allow_br
 
 Buildings in effects must cost money. Use the scripted effects in
 `common/scripted_effects/00_scripted_effects.txt`, not raw `add_building_construction`.
-Each charges treasury itself. The price includes a building slot.
+Each charges treasury itself unless `skip_payment = 1` is set first. The price includes
+a building slot.
 
 ```
 117 = { one_state_industrial_complex = yes }   # a given state
@@ -144,3 +145,51 @@ two_random_industrial_complex = yes
 | Agriculture district   | `one_random_agriculture_district`   | `one_state_agriculture_district`   |
 
 Full library: `docs/src/content/resources/scripted-effects-reference.md`.
+
+- Price every build from the Building Costs table in that file. A raw
+  `add_building_construction` is only for a building with no helper. Give it
+  `instant_build = yes` and fold its price into the reward's one charge.
+- One reward shows one treasury line. Set `skip_payment = 1` before the helpers, group
+  the builds for one state in one state scope, then charge the summed price once:
+
+```
+completion_reward = {
+ log = "[GetDateText]: [Root.GetTag]: Focus TAG_northern_air_defense"
+ set_temp_variable = { skip_payment = 1 }
+ 31 = {
+  one_state_air_base = yes
+  one_state_radar_station = yes
+  one_state_anti_air = yes
+ }
+ newline = yes
+ set_temp_variable = { treasury_change = -7.50 }
+ modify_treasury_effect = yes
+}
+```
+
+- Use `two_random_X` rather than `one_random_X` twice. Prefer a named state when the
+  player should see what gets built: a random-state helper can show only its price.
+- Grants of equipment, manpower, and building slots cost money too. A slot is $0.50. Use an
+  expenditure preset for equipment, as no per-unit price exists.
+- An `every_owned_state` reward charges inside the loop, so the tooltip reads per
+  state and the price follows the state count.
+
+## Reward tooltips
+
+- No `newline = yes` after `swap_ideas`, or a law or budget effect that swaps ideas. Its
+  tooltip already ends in a blank line. `add_ideas` and `add_timed_idea` do not, so
+  they keep their own `newline = yes`.
+- `custom_effect_tooltip` states a mechanic the engine cannot render: a chance, a
+  per-partner multiplier, a hidden variable. Background, motive, and caveats go in the
+  focus description. Prefer `effect_tooltip` of the real effect over a custom line that
+  paraphrases it.
+- A decision unlock names the decision with
+  `unlock_decision_tooltip = { decision = X show_effect_tooltip = yes }`. At least one
+  target must be valid when the focus completes, or the category looks empty.
+
+## Layout
+
+- A prerequisite line must not cross another focus or a mutually exclusive marker. A
+  child of a fork's parent sits beside the fork, not below the gap between its two
+  sides.
+- Render the changed area with `mcp__md__render_focus_tree` before handing back.

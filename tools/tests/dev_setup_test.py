@@ -1,6 +1,8 @@
 """Behavior tests for developer environment checks."""
 
 import os
+import re
+import subprocess
 import sys
 from collections import namedtuple
 from pathlib import Path
@@ -8,7 +10,7 @@ from types import SimpleNamespace
 
 import dev_setup
 import pytest
-from shared.suite import run_tool_script
+from shared.suite import run_git, run_tool_script
 from shared.suite import write_text as write
 
 Version = namedtuple("Version", "major minor micro releaselevel serial")
@@ -30,6 +32,22 @@ INSTALLS = {
     "install_dev_packages": True,
     "install_docs_deps": True,
 }
+
+
+REAL_RUN = dev_setup.run
+
+
+def _refuse(*args, **_kwargs):
+    raise AssertionError(f"stub dev_setup commands in tests: {args}")
+
+
+@pytest.fixture(autouse=True)
+def sandbox(monkeypatch, tmp_path):
+    """dev_setup installs packages, hooks, and a venv; keep each test in tmp_path."""
+    monkeypatch.setattr(dev_setup, "REPO_ROOT", tmp_path)
+    monkeypatch.setattr(dev_setup, "DOCS_DIR", tmp_path / "docs")
+    monkeypatch.setattr(dev_setup, "run", _refuse)
+    monkeypatch.setattr(dev_setup.os, "execv", _refuse)
 
 
 def completed(returncode=0, stdout=""):
@@ -81,7 +99,7 @@ def test_run_passes_text_mode_and_working_directory(monkeypatch, tmp_path):
 
     monkeypatch.setattr(dev_setup.subprocess, "run", fake_run)
 
-    dev_setup.run(["git", "status"], check=False, capture=True, cwd=tmp_path)
+    REAL_RUN(["git", "status"], check=False, capture=True, cwd=tmp_path)
 
     assert recorded["cmd"] == ["git", "status"]
     assert recorded["check"] is False
@@ -367,36 +385,59 @@ def test_check_hooks_installed_reports_a_missing_hook(monkeypatch, tmp_path, cap
     ],
 )
 def test_check_hooks_installed_requires_commit_and_push_hooks(
-    monkeypatch, tmp_path, hooks, expected
+    hook_dir, hooks, expected
 ):
-    monkeypatch.setattr(dev_setup, "REPO_ROOT", tmp_path)
-    monkeypatch.setattr(dev_setup, "in_virtualenv", lambda: False)
-    stub_run(monkeypatch, lambda cmd: completed(stdout=""))
+    write_hook(hook_dir / "pre-push.legacy", f"#!/usr/bin/env sh\n{guard_text()}")
     for name in hooks:
-        write(tmp_path / ".git" / "hooks" / name, "#!/bin/sh\nexec pre-commit\n")
+        write_hook(hook_dir / name)
 
     assert dev_setup.check_hooks_installed() is expected
 
 
 def test_check_hooks_installed_requires_the_venv_interpreter(
-    monkeypatch, tmp_path, capsys
+    monkeypatch, hook_dir, capsys
 ):
-    monkeypatch.setattr(dev_setup, "REPO_ROOT", tmp_path)
     monkeypatch.setattr(dev_setup, "in_virtualenv", lambda: True)
-    monkeypatch.setattr(dev_setup, "venv_python_path", lambda: tmp_path / "python")
-    stub_run(monkeypatch, lambda cmd: completed(stdout=""))
-    hooks = [tmp_path / ".git" / "hooks" / name for name in ("pre-commit", "pre-push")]
+    monkeypatch.setattr(dev_setup, "venv_python_path", lambda: hook_dir / "python")
+    write_hook(hook_dir / "pre-push.legacy", f"#!/usr/bin/env sh\n{guard_text()}")
+    hooks = [hook_dir / name for name in ("pre-commit", "pre-push")]
     for hook in hooks:
-        write(hook, "#!/bin/sh\nexec /usr/bin/python -m pre-commit\n")
+        write_hook(hook, python="/usr/bin/python")
 
     assert dev_setup.check_hooks_installed() is False
 
-    write(hooks[0], f"#!/bin/sh\nexec {sys.executable} -m pre-commit\n")
+    write_hook(hooks[0])
     assert dev_setup.check_hooks_installed() is False
 
-    write(hooks[1], f"#!/bin/sh\nexec {sys.executable} -m pre-commit\n")
+    write_hook(hooks[1])
     assert dev_setup.check_hooks_installed() is True
     assert "Git hooks: OK" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("guard", [None, "out of date\n"], ids=["missing", "stale"])
+def test_check_hooks_installed_requires_the_history_guard(hook_dir, guard):
+    for name in ("pre-commit", "pre-push"):
+        write_hook(hook_dir / name)
+    if guard is not None:
+        write_hook(hook_dir / "pre-push.legacy", guard)
+
+    assert dev_setup.check_hooks_installed() is False
+
+
+@pytest.mark.parametrize("name", ["pre-commit", "pre-push.legacy"])
+def test_check_hooks_installed_reports_unreadable_hooks(monkeypatch, hook_dir, name):
+    for hook in ("pre-commit", "pre-push"):
+        write_hook(hook_dir / hook)
+    write_hook(hook_dir / "pre-push.legacy", f"#!/usr/bin/env sh\n{guard_text()}")
+    read_bytes = Path.read_bytes
+
+    def read_hook(path):
+        if path == hook_dir / name:
+            raise PermissionError(name)
+        return read_bytes(path)
+
+    monkeypatch.setattr(Path, "read_bytes", read_hook)
+    assert dev_setup.check_hooks_installed() is False
 
 
 # ── dependency-group inspection ─────────────────────────────────────────────
@@ -631,24 +672,110 @@ def test_ensure_hooks_path_unset_tolerates_a_missing_git(monkeypatch):
     dev_setup._ensure_hooks_path_unset()
 
 
-def test_install_hooks_clears_the_override_then_installs(monkeypatch, capsys):
-    cleared = []
-    monkeypatch.setattr(
-        dev_setup, "_ensure_hooks_path_unset", lambda: cleared.append(1)
-    )
-    calls = stub_run(monkeypatch)
-
-    assert dev_setup.install_hooks() is True
-    assert cleared == [1]
-    assert calls == [[sys.executable, "-m", "pre_commit", "install"]]
-    assert "Installing git hooks" in capsys.readouterr().out
-
-
-def test_install_hooks_reports_a_failed_install(monkeypatch):
-    monkeypatch.setattr(dev_setup, "_ensure_hooks_path_unset", lambda: None)
+def test_install_hooks_reports_a_failed_pre_commit_install(monkeypatch, hook_dir):
     stub_run(monkeypatch, lambda cmd: completed(returncode=1))
 
     assert dev_setup.install_hooks() is False
+    assert not (hook_dir / "pre-push.legacy").exists()
+
+
+def test_install_hooks_reports_an_unknown_hooks_directory(monkeypatch):
+    stub_run(monkeypatch, lambda cmd: completed(returncode=1))
+
+    assert dev_setup.install_hooks() is False
+
+
+@pytest.mark.parametrize("name", ["pre-push", "pre-push.legacy"])
+def test_install_hooks_does_not_overwrite_custom_hooks(hook_dir, name):
+    hook = hook_dir / name
+    write_hook(hook, "#!/bin/sh\nexit 2\n")
+
+    assert dev_setup.install_hooks() is False
+    assert hook.read_text(encoding="utf-8") == "#!/bin/sh\nexit 2\n"
+
+
+@pytest.mark.parametrize("state", ["fresh", "standalone", "pre-commit", "stale"])
+def test_install_hooks_wires_the_guard_into_pre_commit(hook_repo, state):
+    repo = hook_repo
+    hooks = repo / ".git" / "hooks"
+    if state in {"pre-commit", "stale"}:
+        subprocess.run(
+            [sys.executable, "-m", "pre_commit", "install"], cwd=repo, check=True
+        )
+    if state in {"standalone", "stale"}:
+        name = "pre-push" if state == "standalone" else "pre-push.legacy"
+        write_hook(hooks / name, f"#!/bin/sh\n{guard_text()}")
+
+    assert dev_setup.install_hooks() is True
+    assert dev_setup.check_hooks_installed() is True
+
+
+def test_installed_guard_rejects_old_ancestry_on_the_second_ref(
+    monkeypatch, hook_repo, tmp_path
+):
+    repo = hook_repo
+    run_git(repo, "config", "user.name", "Test User")
+    run_git(repo, "config", "user.email", "test@example.com")
+    run_git(repo, "commit", "--allow-empty", "-m", "clean")
+    clean = run_git(repo, "rev-parse", "HEAD").stdout.strip()
+    run_git(repo, "commit", "--allow-empty", "-m", "old marker")
+    marker = run_git(repo, "rev-parse", "HEAD").stdout.strip()
+    tree = run_git(repo, "rev-parse", "HEAD^{tree}").stdout.strip()
+    mixed = run_git(
+        repo, "commit-tree", tree, "-p", clean, "-p", marker, "-m", "merge"
+    ).stdout.strip()
+    script = tmp_path / "test-guard.sh"
+    write(script, re.sub(r"(?m)^old_marker=.*$", f"old_marker={marker}", guard_text()))
+    monkeypatch.setattr(dev_setup, "HISTORY_GUARD", script)
+    assert dev_setup.install_hooks()
+
+    remote = tmp_path / "remote.git"
+    run_git(tmp_path, "init", "--bare", str(remote))
+    url = remote.as_uri()
+    run_git(repo, "push", url, f"{clean}:refs/heads/clean")
+    with pytest.raises(subprocess.CalledProcessError) as exc:
+        run_git(
+            repo, "push", url, f"{clean}:refs/heads/first", f"{mixed}:refs/heads/second"
+        )
+    assert "refs/heads/second contains pre-cut" in exc.value.stderr
+    assert run_git(
+        remote, "for-each-ref", "--format=%(refname)"
+    ).stdout.splitlines() == ["refs/heads/clean"]
+
+
+@pytest.fixture
+def hook_repo(monkeypatch, tmp_path):
+    repo = tmp_path / "source"
+    repo.mkdir()
+    run_git(repo, "init")
+    write(
+        repo / ".pre-commit-config.yaml",
+        "default_install_hook_types: [pre-commit, pre-push]\nrepos: []\n",
+    )
+    monkeypatch.setattr(dev_setup, "REPO_ROOT", repo)
+    monkeypatch.setattr(dev_setup, "run", REAL_RUN)
+    return repo
+
+
+def guard_text():
+    return dev_setup.HISTORY_GUARD.read_text(encoding="utf-8")
+
+
+def write_hook(path, text=None, *, python=sys.executable):
+    if text is None:
+        text = f"#!/bin/sh\n{dev_setup._PRE_COMMIT_HEADER.decode()}\n{python}\n"
+    write(path, text)
+    path.chmod(0o755)
+
+
+@pytest.fixture
+def hook_dir(monkeypatch, tmp_path):
+    hooks = tmp_path / "hooks"
+    hooks.mkdir()
+    monkeypatch.setattr(dev_setup, "_git_hooks_dir", lambda: hooks)
+    monkeypatch.setattr(dev_setup, "in_virtualenv", lambda: False)
+    stub_run(monkeypatch)
+    return hooks
 
 
 def test_pip_install_group_upgrades_pip_then_installs_the_group(monkeypatch, capsys):

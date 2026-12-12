@@ -235,3 +235,22 @@ def test_partial_history_and_unknown_hull_are_reported_in_a_full_run(tmp_path):
         "EQUIPMENT VARIANT: unknown hull type",
         "EQUIPMENT VARIANT: unknown hull type",
     ]
+
+
+def test_late_loaded_generic_exclusion_needs_custom_coverage(tmp_path):
+    _write_equipment(
+        tmp_path,
+        "zzz_generic_naval.txt",
+        _template(
+            "generic_destroyer", "naval_destroyer", "\tblocked_for = { USA ENG }\n"
+        ),
+    )
+    _write_equipment(
+        tmp_path,
+        "usa_naval.txt",
+        _template("usa_destroyer", "naval_destroyer"),
+    )
+    validator = _run(tmp_path)
+    assert [i.message for i in validator._issues] == [
+        "ENG: blocked from generic 'naval_destroyer' but has no custom coverage"
+    ]

@@ -249,6 +249,13 @@ on_actions = {
 					}
 				}
 			}
+			if = {
+				limit = {
+					NOT = { has_country_flag = SER_jul_dissolved }
+					check_variable = { party_pop_array^5 < 0.001 }
+				}
+				country_event = Serbia.38
+			}
 		}
 	}
 
@@ -446,6 +453,73 @@ on_actions = {
 		}
 	}
 
+	on_monthly_CHE = {
+		effect = {
+			if = {
+				limit = {
+					has_idea = CHE_the_caucasian_malaise_idea_chechnya
+					SOV = {
+						has_idea = CHE_the_caucasian_malaise_idea_russia
+						has_war_with = CHE
+					}
+				}
+				SOV = {
+					set_temp_variable = { party_index = 22 }
+					set_temp_variable = { party_popularity_increase = 0.01 }
+					set_temp_variable = { temp_outlook_increase = 0.01 }
+					change_relative_party_popularity = yes
+
+					if = {
+						limit = {
+							check_variable = { party_pop_array^4 > 0.6 }
+							NOT = { has_country_flag = CHE_malaise_fired }
+						}
+						remove_ideas = CHE_the_caucasian_malaise_idea_chechnya
+						SOV = {
+							swap_ideas = {
+								remove_idea = CHE_the_caucasian_malaise_idea_russia
+								add_idea = CHE_junta_in_the_caucasus_idea
+							}
+							country_event = { id = CHE_malaise.5 hours = 1 }
+							country_event = { id = CHE_malaise.1 days = 16 hours = 6 }
+							country_event = { id = CHE_malaise.3 days = 20 hours = 6 }
+						}
+						set_country_flag = CHE_malaise_fired
+						news_event = { id = CHE_malaise.6 hours = 2 }
+						news_event = { id = CHE_malaise.2 days = 16 hours = 8 }
+						news_event = { id = CHE_malaise.4 days = 20 hours = 8 }
+					}
+				}
+			}
+
+			if = {
+				limit = {
+					has_capitulated = yes
+					SOV = { has_idea = CHE_junta_in_the_caucasus_idea }
+				}
+				SOV = {
+					remove_ideas = CHE_junta_in_the_caucasus_idea
+				}
+			}
+
+			if = {
+				limit = {
+					has_idea = CHE_the_caucasian_malaise_idea_chechnya
+					OR = {
+						has_capitulated = yes
+						has_country_flag = CHE_malaise_fired
+						SOV = { NOT = { has_war_with = CHE } }
+					}
+				}
+				remove_ideas = CHE_the_caucasian_malaise_idea_chechnya
+				SOV = {
+					remove_ideas = CHE_the_caucasian_malaise_idea_russia
+				
+				}
+			}
+		}
+	}
+
 	on_monthly_JAP = {
 		effect = {
 			if = { limit = { check_variable = { global.month = 1 } }
@@ -497,73 +571,17 @@ on_actions = {
 		effect = {
 			if = {
 				limit = {
-					has_idea = BRA_idea_radical_leftist
-					check_variable = { var = BRA_brazilian_party_alignment value = 10 compare = less_than_or_equals }
-				}
-
-				country_event = brazil.7
-			}
-			else_if = {
-				limit = {
-					OR = {
-						has_idea = BRA_idea_neo_comunista
-						has_idea = BRA_idea_slightly_radical
+					date > 2002.1.1
+					has_an_energy_deficit = yes
+					NOT = {
+						OR = {
+							has_idea = BRA_idea_electricity_rationing
+							has_country_flag = BRA_grid_shortage_cooldown
+						}
 					}
-					check_variable = { var = BRA_brazilian_party_alignment value = 10 compare = greater_than_or_equals }
-					check_variable = { var = BRA_brazilian_party_alignment value = 30 compare = less_than_or_equals }
 				}
-				country_event = brazil.8
-			}
-			else_if = {
-				limit = {
-					OR = {
-						has_idea = BRA_idea_radical_leftist
-						has_idea = BRA_idea_well_balanced
-					}
-					check_variable = { var = BRA_brazilian_party_alignment value = 30 compare = greater_than_or_equals }
-					check_variable = { var = BRA_brazilian_party_alignment value = 45 compare = less_than_or_equals }
-				}
-				country_event = brazil.9
-			}
-			else_if = {
-				limit = {
-					OR = {
-						has_idea = BRA_idea_slightly_radical
-						has_idea = BRA_idea_slightly_reformist
-					}
-					check_variable = { var = BRA_brazilian_party_alignment value = 45 compare = greater_than_or_equals }
-					check_variable = { var = BRA_brazilian_party_alignment value = 55 compare = less_than_or_equals }
-				}
-				country_event = brazil.10
-			}
-			else_if = {
-				limit = {
-					OR = {
-						has_idea = BRA_idea_well_balanced
-						has_idea = BRA_idea_modern_reformist
-					}
-					check_variable = { var = BRA_brazilian_party_alignment value = 55 compare = greater_than_or_equals }
-					check_variable = { var = BRA_brazilian_party_alignment value = 70 compare = less_than_or_equals }
-				}
-				country_event = brazil.11
-			}
-			else_if = {
-				limit = {
-					OR = {
-						has_idea = BRA_idea_slightly_reformist
-						has_idea = BRA_idea_party_of_progress
-					}
-					check_variable = { var = BRA_brazilian_party_alignment value = 70 compare = greater_than_or_equals }
-					check_variable = { var = BRA_brazilian_party_alignment value = 90 compare = less_than_or_equals }
-				}
-				country_event = brazil.12
-			}
-			else_if = {
-				limit = {
-					has_idea = BRA_idea_modern_reformist
-					check_variable = { var = BRA_brazilian_party_alignment value = 90 compare = greater_than_or_equals }
-				}
-				country_event = brazil.13
+				set_country_flag = { flag = BRA_grid_shortage_cooldown days = 1460 value = 1 }
+				country_event = brazil.54
 			}
 		}
 	}
@@ -843,85 +861,55 @@ on_actions = {
 				set_variable = { SPR_basque_support_chance_factor = 1 }
 				set_variable = { SPR_basque_protest_chance_factor = 1 }
 				if = { limit = { check_variable = { SPR_culture_opinion^1 > 50 } }
-					set_variable = { SPR_basque_support_chance_modifier = SPR_culture_opinion^1 }
-					add_to_variable = { SPR_basque_support_chance_modifier = -50 }
-					multiply_variable = { SPR_basque_support_chance_modifier = 0.1 }
-					round_variable = SPR_basque_support_chance_modifier
+					set_variable = { SPR_basque_support_chance_modifier = { value = SPR_culture_opinion^1 add = -50 multiply = 0.1 round = yes } }
 					add_to_variable = { SPR_basque_support_chance_factor = SPR_basque_support_chance_modifier }
 				}
 				if = { limit = { check_variable = { SPR_culture_opinion^1 < 50 } }
-					set_variable = { SPR_basque_protest_chance_modifier = SPR_culture_opinion^1 }
-					multiply_variable = { SPR_basque_protest_chance_modifier = -0.1 }
-					add_to_variable = { SPR_basque_protest_chance_modifier = 5 }
-					round_variable = SPR_basque_protest_chance_modifier
+					set_variable = { SPR_basque_protest_chance_modifier = { value = SPR_culture_opinion^1 multiply = -0.1 add = 5 round = yes } }
 					add_to_variable = { SPR_basque_protest_chance_factor = SPR_basque_protest_chance_modifier }
 				}
 				# Galician (index 2)
 				set_variable = { SPR_galician_support_chance_factor = 1 }
 				set_variable = { SPR_galician_protest_chance_factor = 1 }
 				if = { limit = { check_variable = { SPR_culture_opinion^2 > 50 } }
-					set_variable = { SPR_galician_support_chance_modifier = SPR_culture_opinion^2 }
-					add_to_variable = { SPR_galician_support_chance_modifier = -50 }
-					multiply_variable = { SPR_galician_support_chance_modifier = 0.1 }
-					round_variable = SPR_galician_support_chance_modifier
+					set_variable = { SPR_galician_support_chance_modifier = { value = SPR_culture_opinion^2 add = -50 multiply = 0.1 round = yes } }
 					add_to_variable = { SPR_galician_support_chance_factor = SPR_galician_support_chance_modifier }
 				}
 				if = { limit = { check_variable = { SPR_culture_opinion^2 < 50 } }
-					set_variable = { SPR_galician_protest_chance_modifier = SPR_culture_opinion^2 }
-					multiply_variable = { SPR_galician_protest_chance_modifier = -0.1 }
-					add_to_variable = { SPR_galician_protest_chance_modifier = 5 }
-					round_variable = SPR_galician_protest_chance_modifier
+					set_variable = { SPR_galician_protest_chance_modifier = { value = SPR_culture_opinion^2 multiply = -0.1 add = 5 round = yes } }
 					add_to_variable = { SPR_galician_protest_chance_factor = SPR_galician_protest_chance_modifier }
 				}
 				# Catalonian (index 0)
 				set_variable = { SPR_catalonian_support_chance_factor = 1 }
 				set_variable = { SPR_catalonian_protest_chance_factor = 1 }
 				if = { limit = { check_variable = { SPR_culture_opinion^0 > 50 } }
-					set_variable = { SPR_catalonian_support_chance_modifier = SPR_culture_opinion^0 }
-					add_to_variable = { SPR_catalonian_support_chance_modifier = -50 }
-					multiply_variable = { SPR_catalonian_support_chance_modifier = 0.1 }
-					round_variable = SPR_catalonian_support_chance_modifier
+					set_variable = { SPR_catalonian_support_chance_modifier = { value = SPR_culture_opinion^0 add = -50 multiply = 0.1 round = yes } }
 					add_to_variable = { SPR_catalonian_support_chance_factor = SPR_catalonian_support_chance_modifier }
 				}
 				if = { limit = { check_variable = { SPR_culture_opinion^0 < 50 } }
-					set_variable = { SPR_catalonian_protest_chance_modifier = SPR_culture_opinion^0 }
-					multiply_variable = { SPR_catalonian_protest_chance_modifier = -0.1 }
-					add_to_variable = { SPR_catalonian_protest_chance_modifier = 5 }
-					round_variable = SPR_catalonian_protest_chance_modifier
+					set_variable = { SPR_catalonian_protest_chance_modifier = { value = SPR_culture_opinion^0 multiply = -0.1 add = 5 round = yes } }
 					add_to_variable = { SPR_catalonian_protest_chance_factor = SPR_catalonian_protest_chance_modifier }
 				}
 				# Andalusian (index 3)
 				set_variable = { SPR_andalusian_support_chance_factor = 1 }
 				set_variable = { SPR_andalusian_protest_chance_factor = 1 }
 				if = { limit = { check_variable = { SPR_culture_opinion^3 > 50 } }
-					set_variable = { SPR_andalusian_support_chance_modifier = SPR_culture_opinion^3 }
-					add_to_variable = { SPR_andalusian_support_chance_modifier = -50 }
-					multiply_variable = { SPR_andalusian_support_chance_modifier = 0.1 }
-					round_variable = SPR_andalusian_support_chance_modifier
+					set_variable = { SPR_andalusian_support_chance_modifier = { value = SPR_culture_opinion^3 add = -50 multiply = 0.1 round = yes } }
 					add_to_variable = { SPR_andalusian_support_chance_factor = SPR_andalusian_support_chance_modifier }
 				}
 				if = { limit = { check_variable = { SPR_culture_opinion^3 < 50 } }
-					set_variable = { SPR_andalusian_protest_chance_modifier = SPR_culture_opinion^3 }
-					multiply_variable = { SPR_andalusian_protest_chance_modifier = -0.1 }
-					add_to_variable = { SPR_andalusian_protest_chance_modifier = 5 }
-					round_variable = SPR_andalusian_protest_chance_modifier
+					set_variable = { SPR_andalusian_protest_chance_modifier = { value = SPR_culture_opinion^3 multiply = -0.1 add = 5 round = yes } }
 					add_to_variable = { SPR_andalusian_protest_chance_factor = SPR_andalusian_protest_chance_modifier }
 				}
 				# Canarios (index 4)
 				set_variable = { SPR_canarios_support_chance_factor = 1 }
 				set_variable = { SPR_canarios_protest_chance_factor = 1 }
 				if = { limit = { check_variable = { SPR_culture_opinion^4 > 50 } }
-					set_variable = { SPR_canarios_support_chance_modifier = SPR_culture_opinion^4 }
-					add_to_variable = { SPR_canarios_support_chance_modifier = -50 }
-					multiply_variable = { SPR_canarios_support_chance_modifier = 0.1 }
-					round_variable = SPR_canarios_support_chance_modifier
+					set_variable = { SPR_canarios_support_chance_modifier = { value = SPR_culture_opinion^4 add = -50 multiply = 0.1 round = yes } }
 					add_to_variable = { SPR_canarios_support_chance_factor = SPR_canarios_support_chance_modifier }
 				}
 				if = { limit = { check_variable = { SPR_culture_opinion^4 < 50 } }
-					set_variable = { SPR_canarios_protest_chance_modifier = SPR_culture_opinion^4 }
-					multiply_variable = { SPR_canarios_protest_chance_modifier = -0.1 }
-					add_to_variable = { SPR_canarios_protest_chance_modifier = 5 }
-					round_variable = SPR_canarios_protest_chance_modifier
+					set_variable = { SPR_canarios_protest_chance_modifier = { value = SPR_culture_opinion^4 multiply = -0.1 add = 5 round = yes } }
 					add_to_variable = { SPR_canarios_protest_chance_factor = SPR_canarios_protest_chance_modifier }
 				}
 

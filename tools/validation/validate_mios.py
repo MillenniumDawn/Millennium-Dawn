@@ -5,6 +5,9 @@ Rules from .claude/docs/mio-reference.md:
   * org ids are TAG_organization_name (3-uppercase tag prefix); the shared
     GENERIC_/generic_ orgs are exempt
   * orgs pin their tag with allowed = { original_tag = TAG }
+  * allowed never reads a game rule, directly or through a scripted trigger:
+    it runs once at game start, before the chosen rules apply, so the org would
+    be missing for every country when the rule is on
   * initial traits are named TAG_<...>_trait (or reference a shared
     generic_* trait from MD_generic_organizations_old.txt)
   * trait grid x never exceeds 9 (negative x is the standard organic-layout
@@ -64,7 +67,13 @@ from shared_utils import (
 )
 from sprite_index import build_sprite_index
 from validate_style import _is_escaped, split_code_and_comment
-from validator_common import BaseValidator, run_validator_main
+from validator_common import (
+    GAME_RULE_RE,
+    BaseValidator,
+    called_triggers,
+    matching_triggers,
+    run_validator_main,
+)
 
 ORG_DIR = "common/military_industrial_organization/organizations"
 POLICY_DIR = "common/military_industrial_organization/policies"
@@ -101,7 +110,7 @@ ORIGINAL_TAG_RE = re.compile(
     r"original_tag(?<!\woriginal_tag)\s*=\s*([A-Z][A-Z0-9_]{1,7})\b"
 )
 # `allowed = { is_benelux_country = yes }`: a scripted trigger standing in for the tag list.
-SCRIPTED_TRIGGER_USE_RE = re.compile(r"\b([a-z][a-z0-9_]*)\s*=\s*yes\b")
+SCRIPTED_TRIGGER_USE_RE = re.compile(r"\b([A-Za-z][A-Za-z0-9_]*)\s*=\s*yes\b")
 INITIAL_TRAIT_NAME_RE = re.compile(
     r"initial_trait\s*=\s*\{\s*name\s*=\s*([A-Za-z0-9_]+)"
 )
@@ -399,7 +408,9 @@ class Validator(BaseValidator):
     # Lazily built once per run; all are full-repo indexes.
     _org_texts: Optional[Dict[str, Tuple[str, List[Tuple[int, int, str]]]]] = None
     _org_allowed: Optional[Dict[str, FrozenSet[str]]] = None
+    _trigger_bodies: Optional[Dict[str, str]] = None
     _trigger_tags: Optional[Dict[str, FrozenSet[str]]] = None
+    _rule_readers: Optional[FrozenSet[str]] = None
     _sprites: Optional[FrozenSet[str]] = None
     _tags: Optional[FrozenSet[str]] = None
     _traits: Optional[Dict[str, _Trait]] = None
@@ -453,6 +464,17 @@ class Validator(BaseValidator):
             (Path(self.mod_path) / SCRIPTED_TRIGGER_DIR).resolve()
         )
 
+    def _affects_unchanged_references(self, path: Path) -> bool:
+        """Changes to these indexes can invalidate a caller that did not change."""
+        if path.suffix != ".txt":
+            return False
+        root = Path(self.mod_path).resolve()
+        return (
+            path.parent in (root / ORG_DIR, root / COUNTRY_TAG_DIR)
+            or self._is_scripted_trigger_input(path)
+            or self._is_equipment_input(path)
+        )
+
     def _reference_files(self) -> List[str]:
         """Script files that may carry a `mio:` reference, minus the org dir."""
 
@@ -466,7 +488,7 @@ class Validator(BaseValidator):
             REFERENCE_PATTERNS,
             extra_skip=_in_org_dir,
             ignore_staged=self.staged_only
-            and any(self._is_scripted_trigger_input(path) for path in staged),
+            and any(self._affects_unchanged_references(path) for path in staged),
         )
 
     def _org_allowed_tags(self) -> Dict[str, FrozenSet[str]]:
@@ -494,27 +516,46 @@ class Validator(BaseValidator):
         tags: Set[str] = set(ORIGINAL_TAG_RE.findall(inner))
         triggers = self._scripted_trigger_tags()
         for name in SCRIPTED_TRIGGER_USE_RE.findall(inner):
-            tags.update(triggers.get(name, ()))
+            if name not in triggers:
+                # A trigger that names no tag can pass for any country.
+                return frozenset()
+            tags.update(triggers[name])
         return frozenset(tags)
+
+    def _scripted_trigger_bodies(self) -> Dict[str, str]:
+        """scripted trigger name -> comment-blanked body, read once per run."""
+        if self._trigger_bodies is None:
+            bodies: Dict[str, str] = {}
+            for filepath in self._collect_files(
+                [f"{SCRIPTED_TRIGGER_DIR}/*.txt"], ignore_staged=True
+            ):
+                try:
+                    text = blank_comments(Path(filepath).read_text(encoding="utf-8"))
+                except (OSError, UnicodeDecodeError):
+                    continue
+                for start, end, name in _block_spans(text):
+                    bodies[name] = text[start:end]
+            self._trigger_bodies = bodies
+        return self._trigger_bodies
 
     def _scripted_trigger_tags(self) -> Dict[str, FrozenSet[str]]:
         """scripted trigger name -> every `original_tag` its body names."""
-        if self._trigger_tags is not None:
-            return self._trigger_tags
-        triggers: Dict[str, FrozenSet[str]] = {}
-        for filepath in self._collect_files(
-            [f"{SCRIPTED_TRIGGER_DIR}/*.txt"], ignore_staged=True
-        ):
-            try:
-                text = blank_comments(Path(filepath).read_text(encoding="utf-8"))
-            except (OSError, UnicodeDecodeError):
-                continue
-            for start, end, name in _block_spans(text):
-                tags = ORIGINAL_TAG_RE.findall(text[start:end])
+        if self._trigger_tags is None:
+            triggers: Dict[str, FrozenSet[str]] = {}
+            for name, body in self._scripted_trigger_bodies().items():
+                tags = ORIGINAL_TAG_RE.findall(body)
                 if tags:
                     triggers[name] = frozenset(tags)
-        self._trigger_tags = triggers
-        return triggers
+            self._trigger_tags = triggers
+        return self._trigger_tags
+
+    def _rule_trigger_names(self) -> FrozenSet[str]:
+        """Scripted triggers that read a game rule, directly or by calling one."""
+        if self._rule_readers is None:
+            self._rule_readers = frozenset(
+                matching_triggers(self._scripted_trigger_bodies(), GAME_RULE_RE)
+            )
+        return self._rule_readers
 
     def _org_universe(self) -> Dict[str, Tuple[str, List[Tuple[int, int, str]]]]:
         """Normalized path -> (comment-blanked text, org spans) for every
@@ -634,6 +675,7 @@ class Validator(BaseValidator):
                 body_offset = clean.count("\n", 0, start)
                 self._check_id(org_id, rel, body_offset)
                 self._check_allowed(org_id, body, rel, body_offset)
+                self._check_allowed_game_rule(org_id, body, rel, body_offset)
                 self._check_initial_trait(org_id, body, rel, body_offset)
                 self._check_positions(org_id, body, rel, body_offset)
                 self._check_trait_geometry(org_id, body, rel, body_offset)
@@ -663,6 +705,16 @@ class Validator(BaseValidator):
                 blank_comments(text), rel, equipment, dead_stats=False
             )
 
+        reference_hits = self._check_references(reference_files, equipment)
+
+        self.log(
+            f"  Scanned {len(files) + len(bonus_files)} files | "
+            f"{org_count} organizations | "
+            f"{reference_hits} files with mio: references"
+        )
+
+    def _check_references(self, reference_files, equipment):
+        """Run just the caller checks, without unrelated MIO definition checks."""
         reference_hits = 0
         for filepath in reference_files:
             # ~6k script files reach this loop and only a few dozen name a MIO,
@@ -684,11 +736,7 @@ class Validator(BaseValidator):
             self._check_mio_references(clean, rel)
             self._check_design_team_coverage(clean, rel, equipment)
 
-        self.log(
-            f"  Scanned {len(files) + len(bonus_files)} files | "
-            f"{org_count} organizations | "
-            f"{reference_hits} files with mio: references"
-        )
+        return reference_hits
 
     @staticmethod
     def _is_shared(org_id: str) -> bool:
@@ -719,6 +767,26 @@ class Validator(BaseValidator):
                 "org-allowed-tag",
                 f"MIO {org_id} must pin its tag with "
                 f"allowed = {{ original_tag = {tag} }}",
+                rel,
+                body_offset + 1,
+            )
+
+    def _check_allowed_game_rule(
+        self, org_id: str, body: str, rel: str, body_offset: int
+    ):
+        for name, _start, allowed in _named_sub_blocks(body):
+            if name != "allowed":
+                continue
+            if GAME_RULE_RE.search(allowed):
+                reason = "reads has_game_rule"
+            elif called := called_triggers(allowed, self._rule_trigger_names()):
+                reason = f"calls {called[0]}, which reads has_game_rule"
+            else:
+                continue
+            self.add_error(
+                "mio-allowed-game-rule",
+                f"MIO {org_id} allowed {reason}; allowed runs once at game start "
+                "and sees only the default rule, so move the check to visible",
                 rel,
                 body_offset + 1,
             )

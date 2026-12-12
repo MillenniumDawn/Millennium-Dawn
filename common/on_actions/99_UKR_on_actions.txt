@@ -3,6 +3,18 @@ on_actions = {
 		effect = {
 			if = {
 				limit = {
+					FROM.FROM = { state = 694 }
+					original_tag = UKR
+					OR = {
+						has_country_flag = UKR_mi2msb_delivery_pending
+						has_country_flag = UKR_mi8msb_delivery_pending
+						has_country_flag = UKR_mi8msb_v_delivery_pending
+					}
+				}
+				country_event = ukraine_develop_light_helicopters.15
+			}
+			if = {
+				limit = {
 					country_exists = UKR
 					FROM.FROM = {
 						OR = {
@@ -21,6 +33,38 @@ on_actions = {
 			UKR_random_events_ukraine_parliament = yes
 			UKR_storage_refresh = yes
 			UKR_storage_update_development_costs = yes
+			if = {
+				limit = {
+					original_tag = UKR
+					date > 2000.1.31
+					date < 2000.4.1
+					NOT = { has_country_flag = UKR_yatahan_tender_opened }
+				}
+				set_country_flag = UKR_yatahan_tender_opened
+				country_event = ukraine_yatahan_tender.1
+			}
+			if = {
+				limit = {
+					has_country_flag = UKR_navy_ukrayina_queued_flag
+					NOT = { has_country_flag = UKR_navy_ukrayina_in_service_flag }
+					check_variable = { num_ships_with_type@cruiser > UKR_navy_cruiser_count_at_order }
+					has_navy_size = { unit = cruiser size > 0 }
+				}
+				set_country_flag = UKR_navy_ukrayina_in_service_flag
+				UKR_navy_refresh_program_costs = yes
+			}
+
+			if = {
+				limit = {
+					date > 2004.4.13
+					date < 2007.1.1
+					has_capitulated = no
+					controls_state = 698 #Kyiv
+					NOT = { has_country_flag = UKR_develop_light_helicopters_kt112_trials_flag }
+				}
+				set_country_flag = UKR_develop_light_helicopters_kt112_trials_flag
+				country_event = ukraine_develop_light_helicopters.1
+			}
 
 			# Confederation idea — add/remove based on having subjects with influence
 			if = {
@@ -43,6 +87,7 @@ on_actions = {
 		effect = {
 			UKR = {
 				UKR_storage_update_development_costs = yes
+				UKR_navy_refresh_program_costs = yes
 				UKR_storage_init_service_dates = yes
 				UKR_storage_refresh = yes # fill the storage list and its section indicators before the first weekly update
 				if = {
@@ -68,6 +113,12 @@ on_actions = {
 				multiply_variable = { UKR_bsf_lease_pp_cost = 5 }
 				add_to_variable = { UKR_bsf_lease_pp_cost = 250 }
 
+				# Independence Day parade, 24 August 2001
+				if = {
+					limit = { date < 2001.01.01 }
+					activate_mission = UKR_independence_parade_mission
+				}
+
 				# Initial equipment count for the Sevastopol deterrence category.
 				if = {
 					limit = {
@@ -82,6 +133,24 @@ on_actions = {
 	on_daily_UKR = {
 		effect = {
 			if = {
+				limit = { has_dynamic_modifier = { modifier = UKR_storage_naval_aviation_museum } }
+				UKR_storage_update_naval_aviation_museum = yes
+			}
+			if = {
+				limit = { has_dynamic_modifier = { modifier = UKR_storage_heavy_helicopter_museum } }
+				UKR_storage_heavy_helicopter_museum_update = yes
+			}
+			if = {
+				limit = {
+					OR = {
+						has_country_flag = UKR_storage_ka25_museum_active_flag
+						check_variable = { UKR_storage_museum_extra_share > 0 }
+					}
+				}
+				UKR_storage_update_ka25_museum_share = yes
+			}
+			UKR_heavy_helicopter_retirement_clear_expired_offers = yes
+			if = {
 				limit = { is_ai = no }
 				UKR_storage_count_decisions = yes
 				UKR_verkhovna_refresh_decision_counts = yes
@@ -94,6 +163,7 @@ on_actions = {
 			UKR_start_workforce_update = yes
 			# Months left on each storage maintenance
 			UKR_storage_update_maintenance_dates = yes
+			UKR_aa_sites_monthly = yes
 			if = {
 				limit = { date < 2010.1.1 }
 				set_variable = { UKR_bsf_lease_cp_cost = 2010 }
@@ -132,6 +202,7 @@ on_actions = {
 			if = {
 				limit = {
 					NOT = { has_country_flag = UKR_sevastopol_demand_sent }
+					NOT = { has_country_flag = UKR_sevastopol_refused_flag }
 					NOT = { has_country_flag = UKR_sevastopol_early_demand_pending_flag }
 					owns_state = 669
 					SOV = { owns_state = 1112 }
@@ -402,7 +473,10 @@ on_actions = {
 					has_war_with = SOV
 				}
 
-				add_to_variable = { hur_points = { value = police_law multiply = 2 clamp = { min = 2 max = 10 } } }
+				set_temp_variable = { hur_points_add = police_law }
+				multiply_temp_variable = { hur_points_add = 2 }
+				clamp_temp_variable = { var = hur_points_add min = 2 max = 10 }
+				add_to_variable = { hur_points = hur_points_add }
 			}
 		}
 	}

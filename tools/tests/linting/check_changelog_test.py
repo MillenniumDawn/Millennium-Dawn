@@ -268,3 +268,48 @@ def test_main_warns_about_duplicates_and_untidy_entries(tmp_path, monkeypatch, c
         f"{path}: line 8: warning: duplicate of line 4; keep one of Content and AI",
         f"{path}: warning: run python3 tools/merge_changelog.py --fix to tidy entries",
     ]
+
+
+DIFF = (
+    "--- a/Changelog.txt\n"
+    "+++ b/Changelog.txt\n"
+    "@@ -10,0 +11,2 @@\n"
+    "+ - Added a line.\n"
+    "+ - Added another.\n"
+    "@@ -20 +21 @@\n"
+    "- - Old.\n"
+    "+ - New.\n"
+)
+
+
+def test_added_line_numbers_are_counted_in_the_new_file():
+    assert check_changelog.added_line_numbers(DIFF) == [11, 12, 21]
+
+
+def test_long_added_entry_is_an_error():
+    entry = " - " + "x" * 250
+    lines = ["v2.1.0", "", "Bugfix:", entry]
+
+    assert check_changelog.long_added_entries(lines, [4]) == [
+        f"line 4: entry is {len(entry)} characters; write one line per distinct "
+        f"change, at most {check_changelog.MAX_ENTRY_LENGTH}"
+    ]
+
+
+def test_long_entry_the_change_does_not_touch_is_not_measured():
+    lines = ["v2.1.0", "", "Bugfix:", " - " + "x" * 250, " - Added a line."]
+
+    assert check_changelog.long_added_entries(lines, [5]) == []
+
+
+def test_added_category_heading_is_not_measured():
+    long_category = "Bugfix" + " x" * 150 + ":"
+    lines = ["v2.1.0", "", long_category]
+
+    assert check_changelog.long_added_entries(lines, [3]) == []
+
+
+def test_short_added_entry_passes():
+    lines = ["v2.1.0", "", "Bugfix:", " - Fixed a tooltip (Issue #5)"]
+
+    assert check_changelog.long_added_entries(lines, [4]) == []

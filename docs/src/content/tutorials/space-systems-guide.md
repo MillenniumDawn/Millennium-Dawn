@@ -19,6 +19,9 @@ Millennium Dawn features a comprehensive space program and satellite system. Cou
 - [Building Satellites](#building-satellites)
   - [Production Costs and Duration](#production-costs-and-duration)
   - [Reusable Launch Vehicles](#reusable-launch-vehicles)
+- [Launching Satellites](#launching-satellites)
+  - [Satellite Limits](#satellite-limits)
+  - [Firing KILLSATs](#firing-killsats)
 - [Satellite Constellations and Coverage](#satellite-constellations-and-coverage)
   - [How Coverage Works](#how-coverage-works)
   - [Constellation Tiers](#constellation-tiers)
@@ -65,25 +68,25 @@ The space technology tree has five branches, each representing a different type 
 
 Global Navigation Satellite Systems provide precision positioning for both military targeting and civilian infrastructure.
 
-A new GNSS generation becomes available every 10 years, from GNSS1 in 1965 through GNSS8 in 2035. Each generation unlocks the ability to build that tier of GNSS satellite. Higher tiers provide better maximum bonuses when deployed in sufficient numbers.
+A new GNSS generation becomes available every 10 years, from GNSS1 in 1965 through GNSS12 in 2075. Each generation unlocks the ability to build that tier of GNSS satellite. Higher tiers provide better maximum bonuses when deployed in sufficient numbers.
 
 ### COMSAT (Communications Satellites)
 
 Communications satellites enhance command and control for military forces and provide political/intelligence bonuses for civilian use.
 
-A new COMSAT generation becomes available every 10 years, from COMSAT1 in 1965 through COMSAT8 in 2035. COMSAT systems also account for ground-based receiver technology. Even with full satellite coverage, insufficient receivers reduce the effective bonus.
+A new COMSAT generation becomes available every 10 years, from COMSAT1 in 1965 through COMSAT12 in 2075. COMSAT systems also account for ground-based receiver technology. Even with full satellite coverage, insufficient receivers reduce the effective bonus.
 
 ### SPYSAT (Reconnaissance Satellites)
 
 Spy satellites provide intelligence gathering, weather prediction for air operations, and naval detection capabilities.
 
-A new SPYSAT generation becomes available every 10 years, from SPYSAT1 in 1965 through SPYSAT8 in 2035. Spy satellites that are not assigned to the military or civilian constellation can be deployed on dedicated espionage missions.
+A new SPYSAT generation becomes available every 10 years, from SPYSAT1 in 1965 through SPYSAT12 in 2075. Spy satellites that are not assigned to the military or civilian constellation can be deployed on dedicated espionage missions.
 
 ### KILLSAT (Anti-Satellite Weapons)
 
 Anti-satellite weapons allow you to target enemy satellites and, at higher tiers, unlock orbital fire support. This branch starts later and has stricter requirements.
 
-A new KILLSAT generation becomes available every 10 years, from KILLSAT1 in 1985 through KILLSAT6 in 2035.
+A new KILLSAT generation becomes available every 10 years, from KILLSAT1 in 1985 through KILLSAT10 in 2075.
 
 **Requirements**: KILLSAT technologies require both the Space Program **and** the Space-Based Weapons project to be completed. KILLSAT3 additionally unlocks the Space Artillery special project.
 
@@ -91,90 +94,145 @@ A new KILLSAT generation becomes available every 10 years, from KILLSAT1 in 1985
 
 Orbital Launch Vehicles are the rockets used to deliver satellites (and other payloads) into orbit. Higher tiers cost more but are necessary for deploying advanced satellite generations.
 
-A new OLV generation becomes available every 10 years, from OLV1 in 1965 through OLV8 in 2035. Starting with OLV6, the tech tree branches into reusable variants that reduce costs and build time.
+A new OLV generation becomes available every 10 years, from OLV1 in 1965 through OLV12 in 2075. From OLV6 to OLV8, each generation has a reusable modification that cuts rocket production cost and time.
 
 ---
 
 ## Building Satellites
 
-Satellites are built through the missile/space production system. Each satellite type has a production cost (as a percentage of GDP) and a build duration in days.
+Rockets and satellites are built in the **Space Equipment Production** tab. Each model has a base price per unit, in billions of dollars, and a base build time per unit, in days.
+
+- A batch can hold up to 5,000 units.
+- A batch is not paid up front. Its total price is charged weekly across the build time.
+- **Production lines** split the build time between them but raise the price. The total is the unit price times the units plus the lines, so 10 units on 2 lines cost 12 units' price and take half the time.
+- Production cost and speed modifiers, such as the reusable OLV modifications, apply on top of the base values.
 
 ### Production Costs and Duration
 
 **OLV (Launch Vehicles)**
 
-| Model | Cost (% GDP) | Duration (days) |
-| ----- | ------------ | --------------- |
-| OLV1  | 0.6%         | 240             |
-| OLV2  | 0.8%         | 260             |
-| OLV3  | 1.0%         | 280             |
-| OLV4  | 1.4%         | 300             |
-| OLV5  | 2.8%         | 320             |
-| OLV6  | 6.0%         | 340             |
-| OLV7  | 14.0%        | 360             |
-| OLV8  | 28.0%        | 380             |
+| Model | Price per Unit ($ billion) | Days per Unit | Payload Capacity (kg) | Base Reliability |
+| ----- | -------------------------- | ------------- | --------------------- | ---------------- |
+| OLV1  | 0.006                      | 240           | 2,000                 | 60%              |
+| OLV2  | 0.008                      | 260           | 4,000                 | 65%              |
+| OLV3  | 0.01                       | 280           | 6,000                 | 70%              |
+| OLV4  | 0.014                      | 300           | 8,000                 | 75%              |
+| OLV5  | 0.028                      | 320           | 12,000                | 80%              |
+| OLV6  | 0.06                       | 340           | 16,000                | 85%              |
+| OLV7  | 0.14                       | 360           | 20,000                | 90%              |
+| OLV8  | 0.28                       | 380           | 24,000                | 95%              |
+| OLV9  | 0.42                       | 400           | 28,000                | 96%              |
+| OLV10 | 0.56                       | 420           | 32,000                | 97%              |
+| OLV11 | 0.70                       | 440           | 36,000                | 98%              |
+| OLV12 | 0.84                       | 460           | 40,000                | 99%              |
 
 **GNSS Satellites**
 
-| Model | Cost (% GDP) | Duration (days) |
-| ----- | ------------ | --------------- |
-| GNSS1 | 2.0%         | 80              |
-| GNSS2 | 5.0%         | 100             |
-| GNSS3 | 10.0%        | 120             |
-| GNSS4 | 20.0%        | 140             |
-| GNSS5 | 30.0%        | 160             |
-| GNSS6 | 40.0%        | 180             |
-| GNSS7 | 50.0%        | 200             |
-| GNSS8 | 60.0%        | 220             |
+| Model  | Price per Unit ($ billion) | Days per Unit | Launch Mass (kg) |
+| ------ | -------------------------- | ------------- | ---------------- |
+| GNSS1  | 0.02                       | 80            | 2,000            |
+| GNSS2  | 0.05                       | 100           | 2,200            |
+| GNSS3  | 0.1                        | 120           | 2,400            |
+| GNSS4  | 0.2                        | 140           | 2,600            |
+| GNSS5  | 0.3                        | 160           | 2,800            |
+| GNSS6  | 0.4                        | 180           | 3,000            |
+| GNSS7  | 0.5                        | 200           | 3,200            |
+| GNSS8  | 0.6                        | 220           | 3,400            |
+| GNSS9  | 0.7                        | 240           | 3,600            |
+| GNSS10 | 0.8                        | 260           | 3,800            |
+| GNSS11 | 0.9                        | 280           | 4,000            |
+| GNSS12 | 1.0                        | 300           | 4,200            |
 
 **COMSAT Satellites**
 
-| Model   | Cost (% GDP) | Duration (days) |
-| ------- | ------------ | --------------- |
-| COMSAT1 | 10.0%        | 120             |
-| COMSAT2 | 20.0%        | 140             |
-| COMSAT3 | 30.0%        | 160             |
-| COMSAT4 | 40.0%        | 140             |
-| COMSAT5 | 50.0%        | 200             |
-| COMSAT6 | 60.0%        | 220             |
-| COMSAT7 | 70.0%        | 240             |
-| COMSAT8 | 80.0%        | 260             |
+| Model    | Price per Unit ($ billion) | Days per Unit | Launch Mass (kg) |
+| -------- | -------------------------- | ------------- | ---------------- |
+| COMSAT1  | 0.1                        | 120           | 2,000            |
+| COMSAT2  | 0.2                        | 140           | 3,000            |
+| COMSAT3  | 0.3                        | 160           | 4,000            |
+| COMSAT4  | 0.4                        | 180           | 4,500            |
+| COMSAT5  | 0.5                        | 200           | 5,000            |
+| COMSAT6  | 0.6                        | 220           | 5,500            |
+| COMSAT7  | 0.7                        | 240           | 6,000            |
+| COMSAT8  | 0.8                        | 260           | 6,500            |
+| COMSAT9  | 0.9                        | 280           | 7,000            |
+| COMSAT10 | 1.0                        | 300           | 7,500            |
+| COMSAT11 | 1.1                        | 320           | 8,000            |
+| COMSAT12 | 1.2                        | 340           | 8,500            |
 
 **SPYSAT Satellites**
 
-| Model   | Cost (% GDP) | Duration (days) |
-| ------- | ------------ | --------------- |
-| SPYSAT1 | 10.0%        | 100             |
-| SPYSAT2 | 20.0%        | 120             |
-| SPYSAT3 | 30.0%        | 140             |
-| SPYSAT4 | 40.0%        | 160             |
-| SPYSAT5 | 60.0%        | 180             |
-| SPYSAT6 | 80.0%        | 200             |
-| SPYSAT7 | 90.0%        | 220             |
-| SPYSAT8 | 100.0%       | 240             |
+| Model    | Price per Unit ($ billion) | Days per Unit | Launch Mass (kg) |
+| -------- | -------------------------- | ------------- | ---------------- |
+| SPYSAT1  | 0.1                        | 100           | 2,000            |
+| SPYSAT2  | 0.2                        | 120           | 4,000            |
+| SPYSAT3  | 0.3                        | 140           | 6,000            |
+| SPYSAT4  | 0.4                        | 160           | 8,000            |
+| SPYSAT5  | 0.6                        | 180           | 12,000           |
+| SPYSAT6  | 0.8                        | 200           | 16,000           |
+| SPYSAT7  | 0.9                        | 220           | 20,000           |
+| SPYSAT8  | 1.0                        | 240           | 24,000           |
+| SPYSAT9  | 1.1                        | 260           | 28,000           |
+| SPYSAT10 | 1.2                        | 280           | 32,000           |
+| SPYSAT11 | 1.3                        | 300           | 36,000           |
+| SPYSAT12 | 1.4                        | 320           | 40,000           |
+
+Each SPYSAT generation needs the matching OLV generation or better to reach orbit.
 
 **KILLSAT Weapons**
 
-| Model    | Cost (% GDP) | Duration (days) |
-| -------- | ------------ | --------------- |
-| KILLSAT1 | 60.0%        | 120             |
-| KILLSAT2 | 80.0%        | 120             |
-| KILLSAT3 | 90.0%        | 140             |
-| KILLSAT4 | 100.0%       | 160             |
-| KILLSAT5 | 110.0%       | 180             |
-| KILLSAT6 | 120.0%       | 200             |
+| Model     | Price per Unit ($ billion) | Days per Unit | Launch Mass (kg) | Accuracy |
+| --------- | -------------------------- | ------------- | ---------------- | -------- |
+| KILLSAT1  | 0.6                        | 120           | 4,000            | 40%      |
+| KILLSAT2  | 0.8                        | 120           | 3,000            | 50%      |
+| KILLSAT3  | 0.9                        | 140           | 2,500            | 60%      |
+| KILLSAT4  | 1.0                        | 160           | 2,000            | 70%      |
+| KILLSAT5  | 1.1                        | 180           | 1,500            | 80%      |
+| KILLSAT6  | 1.2                        | 200           | 1,000            | 90%      |
+| KILLSAT7  | 1.3                        | 220           | 1,000            | 92%      |
+| KILLSAT8  | 1.4                        | 240           | 1,000            | 94%      |
+| KILLSAT9  | 1.5                        | 260           | 1,000            | 96%      |
+| KILLSAT10 | 1.6                        | 280           | 1,000            | 98%      |
 
 ### Reusable Launch Vehicles
 
-Starting at OLV6, you can research reusable variants that reduce costs and production time:
+From OLV6 to OLV8, each generation has a reusable modification. Their bonuses stack:
 
-| Technology              | Available | Cost Reduction | Time Reduction |
-| ----------------------- | --------- | -------------- | -------------- |
-| Partially Reusable OLV6 | 2020      | -0.5% GDP      | -10 days       |
-| Fully Reusable OLV7     | 2030      | -1.0% GDP      | -25 days       |
-| Fully Reusable OLV8     | 2040      | -3.0% GDP      | -45 days       |
+| Technology                      | Available | OLV Production Cost | OLV Production Speed |
+| ------------------------------- | --------- | ------------------- | -------------------- |
+| Partially Reusable Modification | 2020      | -8%                 | +3%                  |
+| Fully Reusable Modification     | 2030      | -7%                 | +7%                  |
+| Improved Reusable Modification  | 2040      | -11%                | +12%                 |
 
-Reusable technology is critical for making late-game space programs economically viable, especially for nations without massive GDPs.
+Reusable technology matters most in the late game, when rockets cost a large share of a space budget.
+
+---
+
+## Launching Satellites
+
+Launches are set up in the **Space Center** tab. Pick a rocket model and a payload of satellites or special purpose payloads, then set the number of flights.
+
+- The payload's total launch mass must fit the rocket's payload capacity.
+- Each flight uses one rocket and one of each payload item from your stock, so you cannot fly more flights than you have rockets.
+- Each flight rolls against the rocket's reliability, which launch reliability modifiers raise. A failed flight loses the rocket and its payload.
+- Some content refunds part of each rocket's price for every launch.
+
+### Satellite Limits
+
+A country can have at most **3,000 satellites** in orbit, and at most **1,000** of any one family (GNSS, COMSAT, SPYSAT or KILLSAT).
+
+- When a family is full, a new satellite replaces an older satellite of the same family, starting with the oldest generation.
+- A spy satellite is only replaced if enough remain for your constellations and active spy missions.
+- If no satellite can be replaced, the flight program stops before that flight uses its rocket or payload. Manual launches get a news event that explains why.
+
+### Firing KILLSATs
+
+To fire killer satellites, add enemy satellites to a target list in the orbit view, choose a KILLSAT model, and set a salvo size.
+
+- You must be at war with the owner of every target.
+- The salvo cannot be larger than the number of satellites of that model you have in orbit.
+- Each shot hits with the model's accuracy. Shots keep firing at a target until it is destroyed, then move to the next one.
+- Every KILLSAT in the salvo leaves orbit after firing, even if the targets ran out first.
 
 ---
 
@@ -192,7 +250,7 @@ Coverage ranges from 0% (no satellites) to 100% (constellation fully populated).
 
 ### Constellation Tiers
 
-Each system has 8 tiers corresponding to the 8 satellite technology generations. Higher tiers provide stronger maximum bonuses but require more satellites to maintain:
+Each system has 12 tiers, one per satellite technology generation. Higher tiers provide stronger maximum bonuses but require more satellites to maintain:
 
 | Tier | Minimum Satellites | Maximum Capacity |
 | ---- | ------------------ | ---------------- |
@@ -204,6 +262,10 @@ Each system has 8 tiers corresponding to the 8 satellite technology generations.
 | 6    | 25                 | 50               |
 | 7    | 30                 | 55               |
 | 8    | 35                 | 60               |
+| 9    | 40                 | 65               |
+| 10   | 45                 | 70               |
+| 11   | 50                 | 75               |
+| 12   | 55                 | 80               |
 
 The **minimum** is the number of satellites required to sustain the current tier. If your constellation drops below this number, the system automatically downgrades.
 
@@ -225,81 +287,83 @@ Maintaining your satellite count above the minimums is essential to preserving y
 
 ## Satellite Bonuses
 
-All satellite bonuses are applied through the `satellite_system` dynamic modifier. The actual bonus value is: **coverage percentage x maximum value for the current tier**. All three satellite systems (GNSS, COM, SPY) scale identically: Tier 1 caps at 5% for most modifiers, scaling linearly up to 40% at Tier 8.
+All satellite bonuses are applied through the `satellite_system` dynamic modifier. The actual bonus value is: **coverage percentage x maximum value for the current tier**. All three satellite systems (GNSS, COM, SPY) scale identically: Tier 1 caps at 5% for most modifiers, rising 5% per tier to 60% at Tier 12.
+
+From Tier 2, each tier also sets a floor: a bonus never drops below 1% per tier, even at low coverage. Positioning gets half that floor, and Max Command Power gets 1 per tier.
 
 ### GNSS Military Bonuses
 
 Navigation satellites improve precision targeting and movement for all military branches.
 
-| Modifier                         | Tier 1 Max | Tier 4 Max | Tier 8 Max |
-| -------------------------------- | ---------- | ---------- | ---------- |
-| Army Speed                       | +5%        | +20%       | +40%       |
-| Air Close Air Support Efficiency | +5%        | +20%       | +40%       |
-| Air Naval Strike Efficiency      | +5%        | +20%       | +40%       |
-| Strategic Bomber Bombing Factor  | +5%        | +20%       | +40%       |
-| Positioning                      | +2.5%      | +10%       | +20%       |
-| Naval Hit Chance                 | +5%        | +20%       | +40%       |
+| Modifier                         | Tier 1 Max | Tier 4 Max | Tier 8 Max | Tier 12 Max |
+| -------------------------------- | ---------- | ---------- | ---------- | ----------- |
+| Army Speed                       | +5%        | +20%       | +40%       | +60%        |
+| Air Close Air Support Efficiency | +5%        | +20%       | +40%       | +60%        |
+| Air Naval Strike Efficiency      | +5%        | +20%       | +40%       | +60%        |
+| Strategic Bomber Bombing Factor  | +5%        | +20%       | +40%       | +60%        |
+| Positioning                      | +2.5%      | +10%       | +20%       | +30%        |
+| Naval Hit Chance                 | +5%        | +20%       | +40%       | +60%        |
 
 ### GNSS Civilian Bonuses
 
 Civilian GNSS improves construction efficiency and resource extraction through precision surveying and logistics.
 
-| Modifier                            | Tier 1 Max | Tier 4 Max | Tier 8 Max |
-| ----------------------------------- | ---------- | ---------- | ---------- |
-| Building Construction Speed         | +5%        | +20%       | +40%       |
-| Infrastructure Construction Speed   | +5%        | +20%       | +40%       |
-| Local Resource Gain (all resources) | +5%        | +20%       | +40%       |
+| Modifier                            | Tier 1 Max | Tier 4 Max | Tier 8 Max | Tier 12 Max |
+| ----------------------------------- | ---------- | ---------- | ---------- | ----------- |
+| Building Construction Speed         | +5%        | +20%       | +40%       | +60%        |
+| Infrastructure Construction Speed   | +5%        | +20%       | +40%       | +60%        |
+| Local Resource Gain (all resources) | +5%        | +20%       | +40%       | +60%        |
 
 ### COMSAT Military Bonuses
 
 Communications satellites enhance command structure, coordination, and air defense.
 
-| Modifier                 | Tier 1 Max | Tier 4 Max | Tier 8 Max |
-| ------------------------ | ---------- | ---------- | ---------- |
-| Max Command Power        | +5         | +20        | +40        |
-| Army Organization Factor | +5%        | +20%       | +40%       |
-| Planning Speed           | +5%        | +20%       | +40%       |
-| Air Escort Efficiency    | +5%        | +20%       | +40%       |
-| Air Intercept Efficiency | +5%        | +20%       | +40%       |
-| Naval Coordination       | +5%        | +20%       | +40%       |
+| Modifier                 | Tier 1 Max | Tier 4 Max | Tier 8 Max | Tier 12 Max |
+| ------------------------ | ---------- | ---------- | ---------- | ----------- |
+| Max Command Power        | +5         | +20        | +40        | +60         |
+| Army Organization Factor | +5%        | +20%       | +40%       | +60%        |
+| Planning Speed           | +5%        | +20%       | +40%       | +60%        |
+| Air Escort Efficiency    | +5%        | +20%       | +40%       | +60%        |
+| Air Intercept Efficiency | +5%        | +20%       | +40%       | +60%        |
+| Naval Coordination       | +5%        | +20%       | +40%       | +60%        |
 
 ### COMSAT Civilian Bonuses
 
 Civilian communications improve governance, intelligence operations, and diplomatic reach.
 
-| Modifier               | Tier 1 Max | Tier 4 Max | Tier 8 Max |
-| ---------------------- | ---------- | ---------- | ---------- |
-| Political Power Factor | +5%        | +20%       | +40%       |
-| Decryption Factor      | +5%        | +20%       | +40%       |
-| Encryption Factor      | +5%        | +20%       | +40%       |
-| Intel Network Gain     | +5%        | +20%       | +40%       |
-| Operation Outcome      | +5%        | +20%       | +40%       |
+| Modifier               | Tier 1 Max | Tier 4 Max | Tier 8 Max | Tier 12 Max |
+| ---------------------- | ---------- | ---------- | ---------- | ----------- |
+| Political Power Factor | +5%        | +20%       | +40%       | +60%        |
+| Decryption Factor      | +5%        | +20%       | +40%       | +60%        |
+| Encryption Factor      | +5%        | +20%       | +40%       | +60%        |
+| Intel Network Gain     | +5%        | +20%       | +40%       | +60%        |
+| Operation Outcome      | +5%        | +20%       | +40%       | +60%        |
 
 ### SPYSAT Military Bonuses
 
 Reconnaissance satellites provide battlefield intelligence, weather data, and naval tracking.
 
-| Modifier                      | Tier 1 Max | Tier 4 Max | Tier 8 Max |
-| ----------------------------- | ---------- | ---------- | ---------- |
-| Max Planning Factor           | +5%        | +20%       | +40%       |
-| Recon Factor                  | +5%        | +20%       | +40%       |
-| Air Weather Penalty Reduction | -5%        | -20%       | -40%       |
-| Spotting Chance               | +5%        | +20%       | +40%       |
-| Convoy Raiding Efficiency     | +5%        | +20%       | +40%       |
-| Convoy Escort Efficiency      | +5%        | +20%       | +40%       |
+| Modifier                      | Tier 1 Max | Tier 4 Max | Tier 8 Max | Tier 12 Max |
+| ----------------------------- | ---------- | ---------- | ---------- | ----------- |
+| Max Planning Factor           | +5%        | +20%       | +40%       | +60%        |
+| Recon Factor                  | +5%        | +20%       | +40%       | +60%        |
+| Air Weather Penalty Reduction | -5%        | -20%       | -40%       | -60%        |
+| Spotting Chance               | +5%        | +20%       | +40%       | +60%        |
+| Convoy Raiding Efficiency     | +5%        | +20%       | +40%       | +60%        |
+| Convoy Escort Efficiency      | +5%        | +20%       | +40%       | +60%        |
 
 ### SPYSAT Civilian Bonuses
 
 Civilian reconnaissance provides research benefits and comprehensive intelligence coverage.
 
-| Modifier                          | Tier 1 Max | Tier 4 Max | Tier 8 Max |
-| --------------------------------- | ---------- | ---------- | ---------- |
-| Research Speed                    | +5%        | +20%       | +40%       |
-| Civilian Intel Factor             | +5%        | +20%       | +40%       |
-| Army Intel Factor                 | +5%        | +20%       | +40%       |
-| Navy Intel Factor                 | +5%        | +20%       | +40%       |
-| Airforce Intel Factor             | +5%        | +20%       | +40%       |
-| Root Out Resistance Effectiveness | +5%        | +20%       | +40%       |
+| Modifier                          | Tier 1 Max | Tier 4 Max | Tier 8 Max | Tier 12 Max |
+| --------------------------------- | ---------- | ---------- | ---------- | ----------- |
+| Research Speed                    | +5%        | +20%       | +40%       | +60%        |
+| Civilian Intel Factor             | +5%        | +20%       | +40%       | +60%        |
+| Army Intel Factor                 | +5%        | +20%       | +40%       | +60%        |
+| Navy Intel Factor                 | +5%        | +20%       | +40%       | +60%        |
+| Airforce Intel Factor             | +5%        | +20%       | +40%       | +60%        |
+| Root Out Resistance Effectiveness | +5%        | +20%       | +40%       | +60%        |
 
 ---
 

@@ -1,0 +1,167 @@
+add_namespace = opec
+add_namespace = opec_news
+
+# Conference vote, sent to every member
+country_event = {
+	id = opec.1
+	title = opec.1.t
+	desc = opec.1.d
+	picture = GFX_generic_oil_field
+	is_triggered_only = yes
+	timeout_days = 6
+
+	immediate = {
+		hidden_effect = {
+			if = { limit = { is_ai = yes }
+				opec_ai_choose_ballot = yes
+			}
+		}
+	}
+
+	option = {
+		name = opec.1.a
+		log = "[GetDateText]: [This.GetName]: opec.1.a executed"
+		set_variable = { opec_conference_vote = global.opec_ballot^0 }
+		custom_effect_tooltip = OPEC_BALLOT_1_EFFECTS_TT
+		ai_chance = {
+			base = 1
+			modifier = { add = 100 check_variable = { opec_ai_ballot_choice = 0 } }
+		}
+	}
+
+	option = {
+		name = opec.1.b
+		trigger = { check_variable = { global.opec_ballot^num > 1 } }
+		log = "[GetDateText]: [This.GetName]: opec.1.b executed"
+		set_variable = { opec_conference_vote = global.opec_ballot^1 }
+		custom_effect_tooltip = OPEC_BALLOT_2_EFFECTS_TT
+		ai_chance = {
+			base = 1
+			modifier = { add = 100 check_variable = { opec_ai_ballot_choice = 1 } }
+		}
+	}
+
+	option = {
+		name = opec.1.c
+		trigger = { check_variable = { global.opec_ballot^num > 2 } }
+		log = "[GetDateText]: [This.GetName]: opec.1.c executed"
+		set_variable = { opec_conference_vote = global.opec_ballot^2 }
+		custom_effect_tooltip = OPEC_BALLOT_3_EFFECTS_TT
+		ai_chance = {
+			base = 1
+			modifier = { add = 100 check_variable = { opec_ai_ballot_choice = 2 } }
+		}
+	}
+}
+
+# Hidden tally a week after the conference opens
+country_event = {
+	id = opec.2
+	is_triggered_only = yes
+	hidden = yes
+
+	immediate = {
+		log = "[GetDateText]: [This.GetName]: opec.2 executed"
+		opec_resolve_conference = yes
+	}
+}
+
+# Conference result, sent to every member
+country_event = {
+	id = opec.3
+	title = opec.3.t
+	desc = {
+		trigger = { check_variable = { global.opec_result_share > 0 } }
+		text = opec.3.d
+	}
+	desc = {
+		trigger = { check_variable = { global.opec_result_share = 0 } }
+		text = opec.3.d_no_votes
+	}
+	picture = GFX_oil_refinery
+	is_triggered_only = yes
+	minor_flavor = yes
+
+	option = {
+		name = opec.3.a
+		custom_effect_tooltip = OPEC_RESULT_EFFECTS_TT
+	}
+}
+
+# Routes the admission news so FROM is the new member
+country_event = {
+	id = opec.4
+	is_triggered_only = yes
+	hidden = yes
+
+	immediate = {
+		news_event = opec_news.1
+	}
+}
+
+# Routes the departure news so FROM is the leaving member
+country_event = {
+	id = opec.5
+	is_triggered_only = yes
+	hidden = yes
+
+	immediate = {
+		news_event = opec_news.2
+	}
+}
+
+news_event = {
+	id = opec_news.1
+	title = opec_news.1.t
+	desc = opec_news.1.d
+	picture = GFX_opec_world_event
+	major = yes
+	is_triggered_only = yes
+
+	option = {
+		name = opec_news.1.a
+		trigger = { tag = FROM }
+	}
+	option = {
+		name = opec_news.1.b
+		trigger = {
+			NOT = { tag = FROM }
+			is_in_array = { global.opec_members = THIS }
+		}
+	}
+	option = {
+		name = opec_news.1.c
+		trigger = {
+			NOT = { tag = FROM }
+			NOT = { is_in_array = { global.opec_members = THIS } }
+		}
+	}
+}
+
+news_event = {
+	id = opec_news.2
+	title = opec_news.2.t
+	desc = opec_news.2.d
+	picture = GFX_opec_world_event
+	major = yes
+	is_triggered_only = yes
+
+	option = {
+		name = opec_news.2.a
+		trigger = { tag = FROM }
+	}
+	option = {
+		name = opec_news.2.b
+		trigger = {
+			NOT = { tag = FROM }
+			is_in_array = { global.opec_members = THIS }
+		}
+	}
+	option = {
+		name = opec_news.2.c
+		trigger = {
+			NOT = { tag = FROM }
+			NOT = { is_in_array = { global.opec_members = THIS } }
+		}
+	}
+}

@@ -235,10 +235,9 @@ def test_far_from_surface_settles_suspects_exactly(monkeypatch):
 
 def test_surface_samples_of_a_degenerate_mesh_are_its_vertices():
     positions = np.zeros((3, 3))
-    samples = optimize_mesh._surface_samples(
-        positions, np.array([[0, 1, 2]]), 5, np.random.default_rng(0)
-    )
-    assert samples.shape == (3, 3)
+    for sampler in (optimize_mesh._surface_samples, optimize_mesh.area_samples):
+        samples = sampler(positions, np.array([[0, 1, 2]]), 5, np.random.default_rng(0))
+        assert samples.shape == (3, 3)
 
 
 class _FakeBackend:

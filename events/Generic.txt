@@ -806,3 +806,85 @@ country_event = {
 		}
 	}
 }
+
+country_event = {
+	id = generic.9
+	title = generic.9.t
+	desc = generic.9.d
+	picture = GFX_stock_market
+	is_triggered_only = yes
+
+	option = {
+		name = generic.9.a
+		log = "[GetDateText]: [This.GetName]: generic.9.a executed"
+		set_temp_variable = { treasury_change = { value = gdp_total multiply = 0.005 min = 2 } }
+		modify_treasury_effect = yes
+		ai_chance = {
+			base = 5
+			modifier = { factor = 3 ai_is_fiscally_stressed = yes }
+		}
+	}
+
+	option = {
+		name = generic.9.b
+		trigger = { any_owned_state = { is_controlled_by = ROOT } }
+		log = "[GetDateText]: [This.GetName]: generic.9.b executed"
+		set_temp_variable = { temp_productivity_change = 50 }
+		random_owned_controlled_state = { state_flat_productivity_change_effect = yes }
+		ai_chance = { base = 10 }
+	}
+}
+
+country_event = {
+	id = generic.10
+	title = generic.10.t
+	desc = generic.10.d
+	picture = GFX_gen_construction
+	is_triggered_only = yes
+
+	trigger = {
+		any_owned_state = {
+			OR = {
+				generic_land_fort_site = yes
+				generic_coastal_fort_site = yes
+			}
+		}
+	}
+
+	option = {
+		name = generic.10.a
+		trigger = { any_owned_state = { generic_land_fort_site = yes } }
+		log = "[GetDateText]: [This.GetName]: generic.10.a executed"
+		random_owned_controlled_state = {
+			limit = { generic_land_fort_site = yes }
+			add_building_construction = {
+				type = bunker
+				level = 1
+				instant_build = yes
+				province = { all_provinces = yes limit_to_border = yes level < 1 first = yes }
+			}
+		}
+		ai_chance = { base = 1 }
+	}
+
+	option = {
+		name = generic.10.b
+		trigger = { any_owned_state = { generic_coastal_fort_site = yes } }
+		log = "[GetDateText]: [This.GetName]: generic.10.b executed"
+		random_owned_controlled_state = {
+			limit = { generic_coastal_fort_site = yes }
+			add_building_construction = {
+				type = coastal_bunker
+				level = 1
+				instant_build = yes
+				province = { all_provinces = yes limit_to_coastal = yes level < 1 first = yes }
+			}
+		}
+		ai_chance = { base = 1 }
+	}
+
+	option = {
+		name = generic.10.c
+		ai_chance = { base = 0 }
+	}
+}

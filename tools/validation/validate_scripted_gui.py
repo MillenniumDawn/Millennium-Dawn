@@ -15,8 +15,11 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 import disk_cache
 from shared_utils import (
     blank_quoted_strings,
+    compute_line_offsets,
     extract_block_from_text,
+    iter_direct_child_blocks,
     iter_statements,
+    line_for_offset,
     list_files,
     strip_comments,
 )
@@ -39,33 +42,24 @@ _GUI_TYPE_OPENER = re.compile(
     re.IGNORECASE,
 )
 
-# scripted_gui block opener:   <name> = {
-# Match identifier directly followed by = { in the scripted_guis context.
-_SGUI_BLOCK_OPENER = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*\{", re.MULTILINE)
-
-# Scripted GUI trigger / effect name pattern:
-#   <element_name>_<modifier_chain>_click[_enabled]  OR  <element_name>_visible/_hover
-# Modifier chain: any combination of alt_/control_/shift_/right_ prefixes.
-# Element is matched lazily so the longest valid modifier-chain wins.
+# Match on comment-stripped, quote-masked text; offsets still index the source.
+_SGUI_WRAPPER = re.compile(r"\bscripted_gui\s*=\s*\{")
+_SGUI_BLOCK_OPENER = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*)\s*=\s*\{")
+_SGUI_FIELD = re.compile(r"\b([A-Za-z_][A-Za-z0-9_.:@-]*)\s*=\s*(\{)?|[{}]")
+_SGUI_VALUE = re.compile(r'"([^"\n]+)"|([^{}\s"#]+)')
 _SGUI_HANDLER = re.compile(
-    r"^\s*([A-Za-z_][A-Za-z0-9_]*?)_("
-    r"(?:alt_|control_|shift_|right_)*click(?:_enabled)?|visible|hover"
-    r")\s*=\s*\{",
-    re.MULTILINE,
+    r"([A-Za-z_][A-Za-z0-9_-]*?)_((?:alt_|control_|shift_|right_)*"
+    r"click(?:_enabled)?|visible|hover)"
 )
-
-# dynamic_lists block — entry_container reference
-_SGUI_ENTRY_CONTAINER = re.compile(r"\bentry_container\s*=\s*\"?([A-Za-z0-9_]+)\"?")
 
 # Variable write operations across the mod — capture the assignment target (LHS),
 # optionally scope-qualified. Used to tell whether a dirty var is ever written and
 # in which namespace it lives.
 _VAR_WRITE = re.compile(
-    r"\b(?:set_global_variable|set_variable|add_to_variable|subtract_from_variable|"
+    r"\b(set_global_variable|set_variable|add_to_variable|subtract_from_variable|"
     r"multiply_variable|divide_variable|clamp_variable|round_variable)\s*=\s*\{\s*"
     r"(?:var\s*=\s*)?"
-    r"((?:global\.|ROOT\.|PREV\.|THIS\.|FROM\.|OWNER\.|CONTROLLER\.|[A-Z]{2,4}\.)?"
-    r"[A-Za-z_][A-Za-z0-9_]*)"
+    r"([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z_][A-Za-z0-9_]*)*)(?=[\s=}^@])"
 )
 
 # Timer-driven engine globals documented as a performance trap in
@@ -73,12 +67,9 @@ _VAR_WRITE = re.compile(
 # the whole GUI every tick.
 _DIRTY_TIMER_GLOBALS: FrozenSet[str] = frozenset({"global.date", "global.num_days"})
 
-# global.X reference anywhere (read or write) — marks X as a global-namespace variable.
-_GLOBAL_REF = re.compile(r"\bglobal\.([A-Za-z_][A-Za-z0-9_]*)")
-
-# A `dirty = global.X` declaration — stripped before counting global refs so a
-# global var that appears ONLY as a dirty line still reads as undefined.
-_SGUI_DIRTY_GLOBAL = re.compile(r"\bdirty\s*=\s*global\.[A-Za-z_][A-Za-z0-9_]*")
+# Known engine-owned counters do not require a scripted write. Timer globals
+# are handled separately so the redraw warning still applies.
+_DIRTY_ENGINE_GLOBALS: FrozenSet[str] = frozenset({"global.year"})
 
 # [!trigger_name] loc formatter — captures the trigger name
 _LOC_BANG_REF = re.compile(r"\[!([A-Za-z_][A-Za-z0-9_]*)\]")
@@ -170,7 +161,7 @@ _TEMPLATE_MARKERS: Tuple[str, ...] = ("_TAG_", "_PLACEHOLDER_", "_TEMPLATE_")
 def _looks_like_template(name: str) -> bool:
     """Heuristic: name contains a template marker or ends in an underscore
     (truncated name typically completed by meta_effect substitution)."""
-    if name.endswith("_"):
+    if name.endswith("_") or "[?" in name:
         return True
     return any(marker in name for marker in _TEMPLATE_MARKERS)
 
@@ -243,8 +234,16 @@ def _parse_gui_text(text: str, rel: str) -> Dict:
     }
 
 
-def _parse_one_sgui_block(name: str, body: str, file: str, line: int) -> Dict[str, Any]:
-    """Build a single scripted_gui block dict from its body text."""
+def _parse_one_sgui_block(
+    name: str,
+    body: str,
+    scan: str,
+    file: str,
+    line: int,
+    start: int,
+    offsets: List[int],
+) -> Dict[str, Any]:
+    """Collect GUI fields only at their declared depth; retain declaration lines."""
     block: Dict[str, Any] = {
         "name": name,
         "file": file,
@@ -255,7 +254,7 @@ def _parse_one_sgui_block(name: str, body: str, file: str, line: int) -> Dict[st
         "context_type": None,
         "dirty": None,
         "ai_test_scopes": [],
-        "handlers": set(),
+        "handlers": {},
         "entry_containers": [],
     }
     for key, scalar, _ in iter_statements(body):
@@ -272,68 +271,78 @@ def _parse_one_sgui_block(name: str, body: str, file: str, line: int) -> Dict[st
                 block[key] = scalar
         elif key == "ai_test_scopes":
             block[key].append(scalar)
-    for ec in _SGUI_ENTRY_CONTAINER.finditer(body):
-        block["entry_containers"].append(ec.group(1))
-    for hm in _SGUI_HANDLER.finditer(blank_quoted_strings(body)):
-        elem = hm.group(1)
-        kind = hm.group(2)
-        block["handlers"].add((elem, kind))
+
+    path: List[str] = []
+    for token in _SGUI_FIELD.finditer(scan):
+        key, opened = token.groups()
+        if key is None:
+            if token.group() == "{":
+                path.append("")
+            elif path:
+                path.pop()
+            continue
+        if opened:
+            if len(path) == 1 and path[0] in {"triggers", "effects"}:
+                handler = _SGUI_HANDLER.fullmatch(key)
+                if handler:
+                    block["handlers"].setdefault(
+                        handler.groups(),
+                        line_for_offset(offsets, start + token.start()),
+                    )
+            path.append(key)
+            continue
+        if (
+            len(path) == 2
+            and path[0] == "dynamic_lists"
+            and path[1]
+            and key in {"entry_container", "country_scope_entry_container"}
+        ):
+            scalar_match = _SGUI_VALUE.match(body, token.end())
+            if scalar_match:
+                value = scalar_match.group(1) or scalar_match.group(2)
+                entry_line = line_for_offset(offsets, start + token.start())
+                block["entry_containers"].append((key, value, entry_line))
     return block
 
 
 def _parse_scripted_gui_text(text: str, rel: str) -> Tuple[List[Dict], Set[str]]:
-    """Parse one scripted_gui .txt file's text. Returns
-    (list_of_block_dicts, set_of_trigger_names). Mutates nothing."""
+    """Read direct GUI definitions inside each top-level scripted_gui wrapper."""
     text = strip_comments(text)
     scan = blank_quoted_strings(text)
-    blocks: List[Dict] = []
+    offsets = compute_line_offsets(text)
+    blocks = []
     trigger_names: Set[str] = set()
-
-    outer_opener = re.compile(r"\bscripted_gui\s*=\s*\{")
-    cursor = 0
-    while outer := outer_opener.search(scan, cursor):
-        outer_start = outer.end()
-        outer_body, outer_end = extract_block_from_text(text, outer_start - 1)
-        if outer_end == -1:
-            cursor = outer_start
-            continue
-
-        outer_scan = scan[outer_start : outer_end - 1]
-        i = 0
-        n = len(outer_body)
-        while i < n:
-            m = _SGUI_BLOCK_OPENER.search(outer_scan, i)
-            if not m:
-                break
-            name = m.group(1)
-            inner_start = m.end()
-            body, inner_end = extract_block_from_text(outer_body, inner_start - 1)
-            if inner_end == -1:
-                break
-            line_no = text.count("\n", 0, outer_start + m.start(1)) + 1
-            block = _parse_one_sgui_block(name, body, rel, line_no)
-            for elem, kind in block["handlers"]:
-                trigger_names.add(f"{elem}_{kind}")
+    for _, outer_open, outer_close in iter_direct_child_blocks(scan, _SGUI_WRAPPER):
+        outer_start = outer_open + 1
+        outer = scan[outer_start:outer_close]
+        definitions = iter_direct_child_blocks(outer, _SGUI_BLOCK_OPENER)
+        for match, opening, closing in definitions:
+            start = outer_start + opening + 1
+            end = outer_start + closing
+            block = _parse_one_sgui_block(
+                match.group(1),
+                text[start:end],
+                scan[start:end],
+                rel,
+                line_for_offset(offsets, outer_start + match.start(1)),
+                start,
+                offsets,
+            )
+            trigger_names.update(f"{elem}_{kind}" for elem, kind in block["handlers"])
             blocks.append(block)
-            i = inner_end
-
-        cursor = outer_end
-
     return blocks, trigger_names
 
 
-def _parse_var_writes_text(text: str) -> Tuple[Set[str], Set[str]]:
-    """Parse one .txt file's text for variable writes. Returns
-    (written_var_names, global_ref_names) with scope prefixes stripped to the
-    bare variable name. Mutates nothing."""
+def _parse_var_writes_text(text: str) -> Set[str]:
+    """Preserve write qualifiers; a dirty declaration is not evidence of a write."""
+    text = blank_quoted_strings(strip_comments(text))
     written: Set[str] = set()
-    global_refs: Set[str] = set()
-    for m in _VAR_WRITE.finditer(text):
-        written.add(m.group(1).rsplit(".", 1)[-1])
-    scan = _SGUI_DIRTY_GLOBAL.sub("", text)
-    for m in _GLOBAL_REF.finditer(scan):
-        global_refs.add(m.group(1))
-    return written, global_refs
+    for match in _VAR_WRITE.finditer(text):
+        operation, target = match.groups()
+        if operation == "set_global_variable" and "." not in target:
+            target = f"global.{target}"
+        written.add(target)
+    return written
 
 
 class Validator(BaseValidator):
@@ -362,15 +371,14 @@ class Validator(BaseValidator):
 
         self._sgui_blocks: List[Dict] = []
         # Each: { name, window_name, parent_window_name, parent_window_token,
-        #         context_type, dirty, ai_test_scopes (list), handlers (set of (elem, kind)),
-        #         entry_containers (set), file, line }
+        #         context_type, dirty, ai_test_scopes (list), handlers ((elem, kind) -> line),
+        #         entry_containers (name, line pairs), file, line }
         self._sgui_trigger_names: Set[str] = set()
         # All <element>_click_enabled / _visible style trigger names (for [!] resolution)
 
         self._loc_keys: FrozenSet[str] = frozenset()
         # Variable-write index (built lazily, only when a dirty var needs checking)
         self._written_names: Set[str] = set()
-        self._global_ref_names: Set[str] = set()
 
     def add_issue(
         self, severity: str, category: str, message: str, file: str = "", line: int = 0
@@ -478,7 +486,7 @@ class Validator(BaseValidator):
         text, rel = parsed
         blocks, trigger_names = disk_cache.per_file_cached_by_content(
             self.mod_path,
-            "sgui.scripted4",
+            "sgui.scripted5",
             filepath,
             text,
             lambda: _parse_scripted_gui_text(text, rel),
@@ -487,10 +495,7 @@ class Validator(BaseValidator):
         self._sgui_trigger_names.update(trigger_names)
 
     def _index_variable_writes(self) -> None:
-        """Walk common/ and events/ once, collecting every variable-write target
-        and every global.X reference. Used by the dirty check to tell whether a
-        dirty var is ever written and which namespace it lives in. Skipped when
-        no scripted_gui declares a dirty var."""
+        """Index qualified variable writes in common/ and events/ once."""
         if not any(b["dirty"] for b in self._sgui_blocks):
             return
         self._log_section("Indexing variable writes (for dirty checks)")
@@ -507,19 +512,15 @@ class Validator(BaseValidator):
                     text = fh.read()
             except Exception:
                 continue
-            written, global_refs = disk_cache.per_file_cached_by_content(
+            written = disk_cache.per_file_cached_by_content(
                 self.mod_path,
-                "sgui.varwrites2",
+                "sgui.varwrites4",
                 filepath,
                 text,
                 lambda: _parse_var_writes_text(text),
             )
             self._written_names.update(written)
-            self._global_ref_names.update(global_refs)
-        self.log(
-            f"  Indexed {len(self._written_names)} written vars, "
-            f"{len(self._global_ref_names)} global refs"
-        )
+        self.log(f"  Indexed {len(self._written_names)} written vars")
 
     def _load_loc_keys_and_cache(self) -> FrozenSet[str]:
         """Walk English loc once; cache (filepath, text) for downstream checks
@@ -563,7 +564,8 @@ class Validator(BaseValidator):
                 # Skip placeholder / template patterns (meta_effect substitution)
                 if "[" in elem or "]" in elem:
                     continue
-                key = (elem, kind, block["file"], block["line"])
+                line = block["handlers"][elem, kind]
+                key = (elem, kind, block["file"], line)
                 if key in seen:
                     continue
                 seen.add(key)
@@ -573,7 +575,7 @@ class Validator(BaseValidator):
                     f"Scripted GUI in '{block['name']}' references '{elem}_{kind}' "
                     f"but no button/icon named '{elem}' exists in any .gui file",
                     file=block["file"],
-                    line=block["line"],
+                    line=line,
                 )
 
     def _check_bang_trigger_refs(self) -> None:
@@ -653,7 +655,7 @@ class Validator(BaseValidator):
         are completed at runtime by meta_effect substitution."""
         self._log_section("Checking dynamic_lists entry_container references")
         for block in self._sgui_blocks:
-            for ec in block["entry_containers"]:
+            for field, ec, line in block["entry_containers"]:
                 if ec in self._gui_containers:
                     continue
                 if _looks_like_template(ec):
@@ -661,11 +663,11 @@ class Validator(BaseValidator):
                 self.add_issue(
                     Severity.ERROR,
                     "MISSING_ENTRY_CONTAINER",
-                    f"Scripted GUI '{block['name']}' references entry_container = "
+                    f"Scripted GUI '{block['name']}' references {field} = "
                     f'"{ec}" but no containerWindowType with that name exists — '
                     f"dynamic list will render blank",
                     file=block["file"],
-                    line=block["line"],
+                    line=line,
                 )
 
     def _check_context_type_enum(self) -> None:
@@ -693,6 +695,13 @@ class Validator(BaseValidator):
         shared mechanic's updates. A scripted_gui without a dirty var is fine —
         only declared dirty vars are checked."""
         self._log_section("Checking dirty variable scope / definition")
+        # A scoped target such as PREV.x cannot be resolved to a GUI's scope
+        # statically. Do not turn it into evidence of an opposite-scope write.
+        unresolved = {
+            name.rsplit(".", 1)[-1]
+            for name in self._written_names
+            if "." in name and not name.startswith(("global.", "ROOT."))
+        }
         for block in self._sgui_blocks:
             d = block["dirty"]
             if not d or d in ("yes", "no"):
@@ -711,35 +720,31 @@ class Validator(BaseValidator):
                     line=block["line"],
                 )
                 continue
-            base = d.rsplit(".", 1)[-1]
-            if d.startswith("global."):
-                # A global dirty var is live if anything writes it or reads it as
-                # global.X (engine-provided globals like global.year are only read).
-                if (
-                    base not in self._written_names
-                    and base not in self._global_ref_names
-                ):
-                    self.add_issue(
-                        Severity.WARNING,
-                        "DIRTY_VAR_UNDEFINED",
-                        f"Scripted GUI '{block['name']}' has dirty = {d} but no "
-                        f"effect ever writes or reads that variable — the GUI "
-                        f"never refreshes",
-                        file=block["file"],
-                        line=block["line"],
-                    )
-            elif base in self._global_ref_names:
+            prefix, _, base = d.rpartition(".")
+            global_write = f"global.{base}" in self._written_names
+            local_write = (
+                base in self._written_names or f"ROOT.{base}" in self._written_names
+            )
+            # A scoped write may target the GUI's country, but never a global.
+            country_write = local_write or base in unresolved
+            if prefix == "global":
+                if global_write or d in _DIRTY_ENGINE_GLOBALS:
+                    continue
+                mismatch = country_write
+            else:
+                if country_write:
+                    continue
+                mismatch = global_write
+            if mismatch:
                 self.add_issue(
                     Severity.WARNING,
                     "DIRTY_SCOPE_MISMATCH",
-                    f"Scripted GUI '{block['name']}' has dirty = {d} (country "
-                    f"scope) but '{base}' is a global variable (global.{base}); a "
-                    f"shared mechanic should use dirty = global.{base} so every "
-                    f"open instance refreshes",
+                    f"Scripted GUI '{block['name']}' has dirty = {d}, but the "
+                    f"indexed writes for '{base}' are in the other namespace",
                     file=block["file"],
                     line=block["line"],
                 )
-            elif base not in self._written_names:
+            else:
                 self.add_issue(
                     Severity.WARNING,
                     "DIRTY_VAR_UNDEFINED",

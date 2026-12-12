@@ -50,7 +50,7 @@ _FOCUS_FILE = """focus_tree = {
 \t\t\tNOT = {country_exists = ENG}
 \t\t}
 \t\tcompletion_reward = {
-\t\t\tlog = "[GetDateText]: [Root.GetName]: Focus TST_focus"
+\t\t\tlog = "[GetDateText]: [Root.GetTag]: Focus TST_focus"
 \t\t\tadd_political_power = 50
 \t\t}
 \t}
@@ -87,7 +87,7 @@ def test_focus_writer_pads_inline_braces(tmp_path):
 
 def test_log_string_survives_standardization(tmp_path):
     out = _standardize(tmp_path, "focus", _FOCUS_FILE)
-    assert '"[GetDateText]: [Root.GetName]: Focus TST_focus"' in out
+    assert '"[GetDateText]: [Root.GetTag]: Focus TST_focus"' in out
 
 
 def test_second_pass_is_a_no_op(tmp_path):

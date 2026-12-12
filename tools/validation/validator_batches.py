@@ -69,6 +69,7 @@ BATCHES: Dict[str, Tuple[ValidatorSpec, ...]] = {
         ),
         ValidatorSpec("achievements", "validate_achievements.py", _CORE_GROUPS),
         ValidatorSpec("history", "validate_history.py", _CORE_GROUPS),
+        ValidatorSpec("countries", "validate_countries.py", _CORE_GROUPS),
         ValidatorSpec("unused-scripted", "validate_unused_scripted.py", _CORE_GROUPS),
         ValidatorSpec("agency-upgrades", "validate_agency_upgrades.py", _CORE_GROUPS),
         # --missing-loc stays off: its `_desc` backlog would drown the report.
@@ -109,6 +110,11 @@ BATCHES: Dict[str, Tuple[ValidatorSpec, ...]] = {
         ValidatorSpec(
             "mios", "validate_mios.py", ("mios", "localisation", "interface")
         ),
+        ValidatorSpec(
+            "mio-references",
+            "validate_mio_references.py",
+            ("common", "events", "history"),
+        ),
         ValidatorSpec("mio-icons", "validate_mio_icons.py", ("mios",)),
         ValidatorSpec(
             "scripted-gui", "validate_scripted_gui.py", ("scripted-guis", "interface")
@@ -118,7 +124,7 @@ BATCHES: Dict[str, Tuple[ValidatorSpec, ...]] = {
         ValidatorSpec(
             "focus-tree",
             "validate_focus_tree.py",
-            ("national-focus", "localisation"),
+            ("national-focus", "localisation", "interface"),
             args=("--missing-icons",),
         ),
         ValidatorSpec("on-actions", "validate_on_actions.py", ("on-actions", "events")),
@@ -182,17 +188,22 @@ BATCHES: Dict[str, Tuple[ValidatorSpec, ...]] = {
         ),
         ValidatorSpec("technologies", "validate_technologies.py", ("common",)),
         ValidatorSpec("special-projects", "validate_special_projects.py", ("common",)),
-        ValidatorSpec("country-names", "validate_country_names.py", ("common",)),
-        ValidatorSpec(
-            "graphical-cultures",
-            "validate_graphical_cultures.py",
-            ("common",),
-            strict=False,
-        ),
         ValidatorSpec(
             "ai-path-rules",
             "validate_ai_path_rules.py",
             ("national-focus", "common", "history"),
+        ),
+        ValidatorSpec(
+            "entity-references",
+            "validate_entity_references.py",
+            ("entity-definitions",),
+            strict=False,
+        ),
+        ValidatorSpec("file-naming", "validate_file_naming.py", ("common", "events")),
+        ValidatorSpec(
+            "script-bundles",
+            "validate_script_bundles.py",
+            ("common", "events", "history", "tests"),
         ),
         ValidatorSpec(
             "party-loc",
@@ -256,7 +267,7 @@ def _supports_standard_cli(path: str) -> bool:
     try:
         with open(path, "r", encoding="utf-8") as handle:
             tree = ast.parse(handle.read(), filename=path)
-    except (OSError, SyntaxError, ValueError):
+    except OSError, SyntaxError, ValueError:
         return False
     return any(
         isinstance(node, ast.Call)
@@ -327,7 +338,7 @@ def _build_import_graph(nodes: Optional[Dict[str, str]] = None) -> Dict[str, Set
         try:
             with open(path, "r", encoding="utf-8") as handle:
                 tree = ast.parse(handle.read(), filename=path)
-        except (OSError, SyntaxError, ValueError):
+        except OSError, SyntaxError, ValueError:
             graph[node] = set()  # Conservative: treat as importing nothing.
             continue
         for name in _import_names(tree):

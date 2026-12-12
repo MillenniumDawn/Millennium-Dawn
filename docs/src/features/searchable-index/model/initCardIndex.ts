@@ -98,23 +98,10 @@ function measureListPageHeight(list: HTMLElement, cards: HTMLElement[], pageSize
   return Math.ceil(list.getBoundingClientRect().height);
 }
 
-function lockListHeight(
-  list: HTMLElement | null,
-  cards: HTMLElement[],
-  matches: HTMLElement[],
-  currentStart: number,
-  currentEnd: number,
-  cachedTallestPageHeight: number,
-): void {
+function lockListHeight(list: HTMLElement | null, hasMatches: boolean, cachedListPageHeight: number): void {
   if (!list) return;
 
-  if (!matches.length) {
-    list.style.minHeight = "0px";
-    return;
-  }
-
-  updateCardVisibility(cards, matches, currentStart, currentEnd);
-  list.style.minHeight = cachedTallestPageHeight > 0 ? `${cachedTallestPageHeight}px` : "0px";
+  list.style.minHeight = hasMatches && cachedListPageHeight > 0 ? `${cachedListPageHeight}px` : "0px";
 }
 
 interface CardIndexRenderContext {
@@ -129,7 +116,8 @@ function renderCardIndex(dom: CardIndexDomRefs, state: CardIndexState, context: 
 
   const start = (state.currentPage - 1) * dom.pageSize;
   const end = start + dom.pageSize;
-  lockListHeight(dom.list, dom.cards, matches, start, end, context.cachedListPageHeight);
+  updateCardVisibility(dom.cards, matches, start, end);
+  lockListHeight(dom.list, matches.length > 0, context.cachedListPageHeight);
 
   if (dom.emptyState) dom.emptyState.hidden = matches.length > 0;
   if (dom.pagination) dom.pagination.hidden = matches.length <= dom.pageSize;

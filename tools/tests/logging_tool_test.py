@@ -10,6 +10,7 @@ from shared.paths import TOOLS_DIR
 from shared.suite import write_text
 
 _LOG = 'log = "[GetDateText]: [Root.GetName]: '
+_FOCUS_LOG = 'log = "[GetDateText]: [Root.GetTag]: Focus '
 _ANY_LOG = 'log = "[GetDateText]'
 
 
@@ -190,14 +191,14 @@ def test_focus_add_then_remove_logs_each_reward_that_runs_something(tmp_path):
 \tfocus = {
 \t\tid = TEST_logged
 \t\tcompletion_reward = {
-\t\t\tlog = "[GetDateText]: [Root.GetName]: Focus TEST_logged"
+\t\t\tlog = "[GetDateText]: [Root.GetTag]: Focus TEST_logged"
 \t\t\tadd_political_power = 4
 \t\t}
 \t}
 \tfocus = {
 \t\tid = TEST_dead
 \t\tcompletion_reward = {
-\t\t\tlog = "[GetDateText]: [Root.GetName]: Focus TEST_dead"
+\t\t\tlog = "[GetDateText]: [Root.GetTag]: Focus TEST_dead"
 \t\t}
 \t}
 }
@@ -216,21 +217,21 @@ shared_focus = {
     assert logging_tool.focus_add(tmp_path) == 3
 
     content = _read(source)
-    assert content.count(_LOG + "Focus ") == 5
+    assert content.count(_FOCUS_LOG) == 5
     assert (
         "\t\tcompletion_reward = {\n"
-        f'\t\t\t{_LOG}Focus TEST_regular"\n'
+        f'\t\t\t{_FOCUS_LOG}TEST_regular"\n'
         "\t\t\tadd_political_power = 1\n"
     ) in content
     assert (
         "\t\tcompletion_reward = {\n"
-        f'\t\t\t{_LOG}Focus TEST_inline"\n'
+        f'\t\t\t{_FOCUS_LOG}TEST_inline"\n'
         "\t\t\tadd_political_power = 3\n"
         "\t\t}\n"
     ) in content
     assert (
         "\tcompletion_reward = {\n"
-        f'\t\t{_LOG}Focus TEST_shared"\n'
+        f'\t\t{_FOCUS_LOG}TEST_shared"\n'
         "\t\tadd_political_power = 2\n"
         "\t}\n"
     ) in content
@@ -240,7 +241,7 @@ shared_focus = {
 
     assert logging_tool.focus_remove(tmp_path) == 5
     removed = _read(source)
-    assert _LOG + "Focus " not in removed
+    assert _FOCUS_LOG not in removed
     assert "add_political_power = 1" in removed
 
 

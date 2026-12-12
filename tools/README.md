@@ -31,10 +31,11 @@ available. It does not install system packages. After installing, reopen your
 terminal and run `python tools/dev_setup.py --check`.
 
 CI runs these Python quality checks on `tools/`. The commit hooks run Ruff, Black,
-and pylint on staged files only, plus mypy. The push hook runs the full tools test
-suite (about a minute) when a push changes `tools/` or config files. Clones set up
-before the push hook existed need `python tools/dev_setup.py` or `pre-commit install`
-once more:
+and pylint on staged files only, plus mypy. The push hook rejects branch tips that
+contain pre-cut history and runs the full tools test suite (about a minute) when a
+push changes `tools/` or config files. Run `python tools/dev_setup.py` again in
+existing clones to install the history guard. `pre-commit install` alone does not
+add it.
 
 ```bash
 python -m pytest -n auto --cov --cov-branch --cov-report= --cov-fail-under=0
@@ -43,10 +44,15 @@ ruff check tools
 black --check tools
 pylint tools -j 0 --reports=no --score=no
 mypy
+npx jscpd@5 tools --config .jscpd.json   # CI: bun run jscpd
 ```
 
 `-n auto` and `-j 0` use every core. `coverage report` owns the coverage
-threshold, so the pytest run only collects.
+threshold, so the pytest run only collects. CI measures coverage on Linux only,
+with the `analysis` group installed. Tests that `importorskip` numpy or scipy
+(the mesh and model tools in `tools/assets/`) skip without it, so a local run
+hides their coverage. Install `--group analysis` before running the commands
+above on a change to those modules.
 
 Black is the canonical formatter. Mypy checks the typed report and validator-core
 surfaces declared in `pyproject.toml`; the remaining scripts are migrated in
@@ -92,6 +98,13 @@ platform-native writes. `.gitattributes` and `.editorconfig` keep the repository
 Tests belong under `tools/tests/` and end in `_test.py`; `test_*.py` is not collected.
 The suite runs in parallel workers, so a test writes only under `tmp_path`, never
 into the real repository tree. Another worker may be scanning that tree.
+`tools/tests/conftest.py` sandboxes every run. It drops the `GIT_*` variables a
+hook exports, ignores the user's global git config, and points `HOME`, the XDG
+folders, and `RUNNER_TEMP` at the session temp folder. Git run in a temp folder
+stops there instead of finding an enclosing repository. A tool that installs,
+configures, or writes to default paths also gets a module fixture that points
+those defaults at `tmp_path`. `dev_setup_test.py` also refuses any command a test
+did not stub.
 A test that reads live game files goes in `tools/tests/content/`. CI runs that
 directory once, in the `Content tests` job, on tools or game content changes. The
 tools test jobs skip it and check out only the game paths listed in the
@@ -498,21 +511,141 @@ python3 tools/assets/dds_standardize.py --fix --write gfx/interface/technologies
 
 Metrics, reference analysis, and review tools.
 
-| Script                              | Description                                                                                                                                                      |
-| ----------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **ai_path_report.py**               | Reports one country's AI path rule, flag wiring, focus ownership, killswitch orphans, and the burdens/mechanics the AI must be able to resolve (issue #3162)     |
-| **benchmark_report.py**             | Reports headless runs from game.log and error.log: run comparisons, country series, spreads, wars, decision and option counts, law churn, error shapes           |
-| **calculate_days.py**               | Calculates days from January 1st for the HOI4 date system                                                                                                        |
-| **estimate_gdp.py**                 | Estimates starting GDP for country tags, reading every GDP factor from the `@gdp_*` constants in `00_money_system.txt`                                           |
-| **event_load.py**                   | Reports how many events the yearly pulse schedules for one country and when, flagging years where several land in the same window                                |
-| **headless_run.py**                 | Turns benchmark logging on without -debug, adds test wars, and saves a run's logs and newest save, using untracked on_actions files                              |
-| **inspect_save.py**                 | Reports countries in a text save: economy, spending laws, resources, divisions and fielded against needed equipment, production, construction, market, buildings |
-| **validation_timing_report.py**     | Summarizes saved GitHub Actions validation job and step timings, grouped by compatible revision and environment                                                  |
-| **find_idea_references.py**         | Finds which ideas from a file are referenced elsewhere in the codebase                                                                                           |
-| **find_scripted_loc_references.py** | Checks whether scripted localisation names are actually referenced                                                                                               |
-| **pre_place_power_plants.py**       | Bakes fossil_powerplant + composite_plant counts into `history/states/` to skip startup loops. Re-run after edits to the energy formula or country/state setup.  |
-| **review_branch.py**                | Generates a diff summary of the current branch vs main                                                                                                           |
-| **search_add_ideas.py**             | Searches for `add_ideas` / `add_timed_idea` usage across the codebase                                                                                            |
+| Script                              | Description                                                                                                                                                                                                     |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **ai_path_report.py**               | Reports one country's AI path rule, flag wiring, focus ownership, killswitch orphans, and the burdens/mechanics the AI must be able to resolve (issue #3162)                                                    |
+| **benchmark_report.py**             | Reports headless runs from game.log and error.log: run comparisons, odd-run votes, country series, spreads, wars, decision and option counts, law churn, error shapes                                           |
+| **calculate_days.py**               | Calculates days from January 1st for the HOI4 date system                                                                                                                                                       |
+| **content_coverage.py**             | Reports how much of one tag's focuses, decisions, and events fired in a headless run's game.log, and what never did                                                                                             |
+| **estimate_gdp.py**                 | Estimates starting GDP for country tags, reading every GDP factor from the `@gdp_*` constants in `00_money_system.txt`                                                                                          |
+| **event_load.py**                   | Reports how many events the yearly pulse schedules for one country and when, flagging years where several land in the same window                                                                               |
+| **focus_pacing.py**                 | Reports focus completion gaps from a headless run's game.log and focus state from its text saves, flagging gaps longer than `--gap-days` except after an exhausted tree                                         |
+| **focus_reward_audit.py**           | Reports what one tag's focus rewards grant per focus and per branch: buildings, money, spirits, modifier variables, fork ranges, and spirit stacking                                                            |
+| **headless_batch_report.py**        | Runs the script test, focus pacing, mechanic usage, and new-error reports over a batch of saved headless runs and gives one verdict                                                                             |
+| **headless_run.py**                 | Turns benchmark logging on without -debug, adds test wars, logs a country with `probe`, and saves a run's logs, newest save, test report, crashes and commit, using untracked on_actions files                  |
+| **hoi4_probes/**                    | Script probes that log a country's stats or per-state infrastructure room in a headless run; `headless_run.py probe add TAG` installs them                                                                      |
+| **inspect_save.py**                 | Reports countries in a text save: economy, spending laws, resources, divisions and fielded against needed equipment, production, construction, market, buildings                                                |
+| **validation_timing_report.py**     | Summarizes saved GitHub Actions validation job and step timings, grouped by compatible revision and environment                                                                                                 |
+| **find_idea_references.py**         | Finds which ideas from a file are referenced elsewhere in the codebase                                                                                                                                          |
+| **find_scripted_loc_references.py** | Checks whether scripted localisation names are actually referenced                                                                                                                                              |
+| **pre_place_power_plants.py**       | Bakes fossil_powerplant + composite_plant counts into `history/states/` to skip startup loops. Re-run after edits to the energy formula or country/state setup.                                                 |
+| **report_mechanic_usage.py**        | Counts state-owning countries that carry each configured variable, flag, idea, or text signal across a series of text saves, with value checks and global flags; `mechanic_usage_spec.json` is the shipped spec |
+| **review_branch.py**                | Generates a diff summary of the current branch vs main                                                                                                                                                          |
+| **save_integrity.py**               | Checks chronological text saves for balanced braces, unterminated strings, country block counts, and size change between saves                                                                                  |
+| **script_test_report.py**           | Summarizes HOI4 script test reports from logs/tests: per-test fail rate against its acceptable rate, failure dates and logger values, and didn't-run counts                                                     |
+| **search_add_ideas.py**             | Searches for `add_ideas` / `add_timed_idea` usage across the codebase                                                                                                                                           |
+
+`content_coverage.py --tag TAG --log game.log` answers how much of a country's
+scripted content a headless run reached. Per kind (focuses, decisions, events) it
+prints fired over defined with a percent, the fired ids by first date and count
+(event options are grouped under their event), the never-fired ids, and ids that
+fired but were not in the mod scan, which marks a gap in the scan. `--json` gives
+the same data for machines. Focuses and decisions are matched by their `TAG_`
+prefix. Events are matched by namespace: a namespace belongs to the tag that its
+events' top-level `original_tag` triggers name most often, and `--namespace NS`
+(repeatable) replaces that rule when it misses one, such as a news namespace with
+no tag trigger. Only focus logs carry the tag; the rest name countries, so lines are matched by id,
+not by who fired them. Events and options with no `log` line never reach the log
+and read as never fired.
+
+To check focus pacing, use a benchmark log and text saves from the same run. Pass
+`--save` once per snapshot, oldest first. Use `--mod-root` if the run used a different
+checkout so the report reads the right tree and joint focus definitions.
+
+```bash
+python3 tools/analysis/focus_pacing.py --log game.log --save midgame.hoi4 --save final.hoi4 --gap-days 90 --max-gaps 0
+```
+
+- `gaps` measures days between a tag's own logged completions, bounded by its first and
+  last monthly benchmark. Only gaps **longer** than `--gap-days` count. The last gap is
+  exempt if an in-window save at or after the last completion shows no focus left after
+  prerequisites and mutual exclusions. The report does not evaluate `available` or `allow_branch`.
+- Joint rewards log for every recipient. In a text save, `completed={ TAG focus_id }`
+  names the originator. When a newly recorded pair matches one log date for that recipient,
+  only the originator gets a `completions` entry. Other recipients appear under
+  `joint_participation`; the focus is complete in their trees but does not reset their clocks.
+  Without a matching save, or with two possible log dates, the row stays `unattributed`.
+- `idle_at_end` reads the last supplied save (`final_save_date`), not the last log line.
+  A later save can show a state-owning country is idle without extending or excusing its
+  benchmark gap. `false` means an active or paused focus; `null` means no usable end
+  observation. Two idle snapshots do not prove the country was idle between them.
+
+The report writes JSON to stdout. Exit `0` means pass, `1` means the number of gaps
+exceeds `--max-gaps` even after allowing for unattributed rows, and `2` means incomplete
+evidence or invalid input. Older display-name logs are not mapped to tags.
+
+`focus_reward_audit.py --tag TAG` reports what a tag's focus rewards grant. Per
+focus it totals buildings by type (direct adds plus the standard effects of
+`00_scripted_effects.txt`, read at run time with their prices), constant treasury
+changes, political power, stability, war support, spirits (permanent, timed,
+swapped), dynamic modifier variable adds, and days (`cost` times 7). Focuses group
+into branches by root ancestor. `mutually_exclusive` forks are never summed: a branch
+total is a min..max range over the valid paths, and `--forks` lists what each
+alternative leads to. Stacking flags a factor-style modifier key (`_factor`,
+`_multiplier`, `_modifier`) whose permanent spirits and variable adds pass
+`--stack-limit` (default 0.20) on the best path. Two `available` gates also split a
+branch the same way: a path flag (a flag that a focus on an exclusive arm sets and
+another focus tests) and each `has_country_leader` name a branch needs. A stacking
+row names its choice, and `--paths` lists the choices. A flag that no focus sets but
+the options of one event do (an election result, for example) is a choice too: each
+option is totaled on its own, even when two options share a name. Preview effects do
+not set flags. A flag with a conditional setter, one set by a second event, or one
+set in `immediate` is not read as a choice, so those paths can still be summed. The
+same is true for flags also set by a decision, `on_action`, or scripted effect.
+The audit stops if a branch exceeds 4096 combinations of event options and leaders.
+Outliers rank buildings, money gained, and PP per day of focus time (`--top` rows),
+and list spirits with more than five modifiers. `--focuses` lists every focus, `--file PATH` reads a named focus
+file, and `--json` gives the same data for machines. Formulas, `if`, `random` and
+`random_list` rewards, and effects the tool does not expand are not totaled as
+constants. A loop (`every_*`, `for_each_loop`, `for_each_scope_loop`,
+`while_loop_effect`) counts its effects once and is flagged as unquantified. The
+module docstring lists what it misses.
+
+`script_test_report.py` summarizes the script test reports that HOI4 writes to
+`logs/tests/tests_<timestamp>.log` in the user folder, one per game launch. A path is a
+report file or a directory of `tests_*.log` files. With no path it reads the user folder.
+A directory reads only the newest report, `--last N` reads the newest N, and files named
+one by one are all read.
+
+```
+python3 tools/analysis/script_test_report.py
+python3 tools/analysis/script_test_report.py --last 3 --json
+python3 tools/analysis/script_test_report.py tests_2026_11_28_21_55_34.log
+```
+
+Per test it prints the OK and FAIL counts, the fail rate, the `acceptable_fail_rate` from
+the last CONFIG line (default 0), the bundle, the failure dates, and any logger values.
+Tests over their acceptable rate come first, then other failures, then passes. Tests that
+never resolved are only counted per bundle in the footer. `--json` gives the same data.
+Exit code 1 means a test's fail rate is above its acceptable rate. Exit code 0 means none
+is. Exit code 2 means a usage error, an unreadable file, or no reports found.
+
+Reports land in `logs/tests/` of the user folder the game ran with. A headless launcher
+that gives the game a temporary profile must copy that folder out, or the report is lost.
+hlab is one such launcher, a personal HOI4 headless client suite; ask Bird for it. Its
+`--game-rule`, `--startup-effect`, `--log-effect`, and `matrix` runs use a temporary
+profile and keep no test report.
+
+`headless_batch_report.py` checks a batch of finished runs, such as a weekly set of
+three. It does not start the game. Save each run with `headless_run.py save`, then run it
+from the checkout that was played:
+
+```
+python3 tools/analysis/headless_batch_report.py run1 run2 run3 --baseline accepted/error.log --max-gaps 5 --out batch-report
+```
+
+Each report is saved under `--out`. Exit `1` means a check failed, `2` means none failed
+but one was inconclusive, and `0` means all passed.
+
+- Play every run past the latest `last_date` in `tests/`. A test with its own
+  `acceptable_fail_rate` that has not resolved in every run is inconclusive.
+- Do not add dated-save test bundles to these runs. Their tests fail on purpose, so the
+  script test check fails too.
+- `--baseline` is the `error.log` of a run you accept. Some engine assertions appear in
+  one run and not the next, so join the logs of several accepted runs into one file.
+- Take `--max-gaps` from the accepted run's `gap_count` in `focus_pacing.py --gap-days 180`.
+- Mechanic usage has no threshold. It is there to read and only fails on a save it cannot
+  parse.
 
 ### Generators (`generators/`)
 
@@ -725,7 +858,7 @@ are synchronized. `--changenote` remains the separate update note.
 
 The following are automatically excluded from all uploads:
 
-`.git`, `.github`, `.claude`, `.vscode`, `docs`, `tools`, `resources`, `scenario_tests`, `CLAUDE.md`, `CONTRIBUTING.md`, `CODEOWNERS`, `README.md`, `Changelog.txt`, `Millennium_Dawn.mod`, and other dev/CI artifacts.
+`.git`, `.github`, `.claude`, `.vscode`, `docs`, `tools`, `resources`, `CLAUDE.md`, `CONTRIBUTING.md`, `CODEOWNERS`, `README.md`, `Changelog.txt`, `Millennium_Dawn.mod`, and other dev/CI artifacts. The top-level `tests/` script test bundles ship with the mod.
 
 Use `--exclude PATTERN` to add extra exclusions, or `--no-default-excludes` to skip the built-in list entirely.
 

@@ -13,6 +13,7 @@ TRIANGLE_TARGETS = (
     ("/vehicles/", 5000),
     ("/ships/", 8000),
     ("/planes/", 6000),
+    ("/infantry/", 5000),
 )
 
 # A mesh below this many triangles is never simplified.

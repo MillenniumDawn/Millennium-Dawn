@@ -55,7 +55,7 @@ The four research facilities are random-scope only: they pick a state that passe
 
 ### Building Costs
 
-The cost implies the INCLUSION of a building slot. A single building slot is $1.00 so if you want to give a **Civilian Industry** it's $6.50 without a building slot. Every entry below is state-level except the four research facilities, which build into a province, and the provincial buildings marked per level.
+The cost implies the INCLUSION of a building slot. A single building slot is $0.50, so a **Civilian Industry** without its slot is $7.00, and a reward that grants building slots alone charges $0.50 for each. Every entry below is state-level except the four research facilities, which build into a province, and the provincial buildings marked per level.
 
 | Building                            | Cost    |
 | ----------------------------------- | ------- |

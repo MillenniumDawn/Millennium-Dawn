@@ -422,9 +422,7 @@ antarctica_recalculate_station_module_outputs = {
 				check_variable = { out_fuel_usage_bonus > 0 }
 				check_variable = { out_fuel_usage > 0 }
 			}
-			set_temp_variable = { fuel_usage_multiplier = 1 }
-			subtract_from_temp_variable = { fuel_usage_multiplier = out_fuel_usage_bonus }
-			clamp_temp_variable = { var = fuel_usage_multiplier min = 0 }
+			set_temp_variable = { fuel_usage_multiplier = { value = 1 subtract = out_fuel_usage_bonus max = 0 } }
 			multiply_temp_variable = { out_fuel_usage = fuel_usage_multiplier }
 		}
 
@@ -434,8 +432,7 @@ antarctica_recalculate_station_module_outputs = {
 		set_temp_variable = { out_fuel_capacity_days = 0 }
 		if = {
 			limit = { check_variable = { out_fuel_usage > 0 } }
-			set_temp_variable = { out_fuel_capacity_days = effective_storage }
-			divide_temp_variable = { out_fuel_capacity_days = out_fuel_usage }
+			set_temp_variable = { out_fuel_capacity_days = { value = effective_storage divide = out_fuel_usage } }
 			round_variable = out_fuel_capacity_days
 		}
 		set_variable = { global.antarctica_station_output_power^station_id = out_power }
@@ -843,8 +840,7 @@ antarctica_create_startup_research_station = {
 
 			if = {
 				limit = { check_variable = { existing_station_id > 0 } }
-				set_temp_variable = { candidate_station_id = existing_station_id }
-				add_to_temp_variable = { candidate_station_id = 1 }
+				set_temp_variable = { candidate_station_id = { value = existing_station_id add = 1 } }
 
 				if = {
 					limit = { check_variable = { candidate_station_id > global.next_antarctica_station_id } }
@@ -865,18 +861,15 @@ antarctica_create_startup_research_station = {
 				check_variable = { station_y < 1 }
 			}
 		}
-		set_temp_variable = { station_offset = station_id }
-		multiply_temp_variable = { station_offset = 18 }
+		set_temp_variable = { station_offset = { value = station_id multiply = 18 add = 420 } }
 
 		if = {
 			limit = { check_variable = { station_x < 1 } }
-			set_temp_variable = { station_x = 420 }
-			add_to_temp_variable = { station_x = station_offset }
+			set_temp_variable = { station_x = station_offset }
 		}
 		if = {
 			limit = { check_variable = { station_y < 1 } }
-			set_temp_variable = { station_y = 420 }
-			add_to_temp_variable = { station_y = station_offset }
+			set_temp_variable = { station_y = station_offset }
 		}
 	}
 
@@ -986,8 +979,7 @@ antarctica_select_or_create_player_station = {
 		}
 
 		custom_effect_tooltip = antarctica_setup_cost_TT
-		set_temp_variable = { treasury_change = setup_cost }
-		multiply_temp_variable = { treasury_change = -1 }
+		set_temp_variable = { treasury_change = { value = setup_cost multiply = -1 } }
 		modify_treasury_effect = yes
 
 		subtract_from_variable = { global.antarctica_station_display_capacity_remaining = 1 }
@@ -1078,9 +1070,7 @@ antarctica_start_station_dismantle = {
 			if = { limit = { check_variable = { station_slot_13 > 0 } } add_to_temp_variable = { dismantle_modules = 1 } }
 			if = { limit = { check_variable = { station_slot_14 > 0 } } add_to_temp_variable = { dismantle_modules = 1 } }
 
-			set_temp_variable = { dismantle_days = dismantle_modules }
-			multiply_temp_variable = { dismantle_days = 20 }
-			add_to_temp_variable = { dismantle_days = 30 }
+			set_temp_variable = { dismantle_days = { value = dismantle_modules multiply = 20 add = 30 } }
 
 			set_variable = { antarctica_station_dismantle_in_progress = 1 }
 			set_variable = { antarctica_station_dismantle_days_remaining = dismantle_days }
@@ -1242,13 +1232,11 @@ antarctica_rebuild_regular_at_member_list = {
 antarctica_set_station_next_tier_iterations_count = {
 	if = {
 		limit = { check_variable = { selected_antarctica_station_tier < 2 } }
-		set_variable = { selected_antarctica_station_iterations_until_next_tier = 3 }
-		subtract_from_variable = { selected_antarctica_station_iterations_until_next_tier = selected_antarctica_station_iterations }
+		set_variable = { selected_antarctica_station_iterations_until_next_tier = { value = 3 subtract = selected_antarctica_station_iterations } }
 	}
 	else_if = {
 		limit = { check_variable = { selected_antarctica_station_tier < 3 } }
-		set_variable = { selected_antarctica_station_iterations_until_next_tier = 6 }
-		subtract_from_variable = { selected_antarctica_station_iterations_until_next_tier = selected_antarctica_station_iterations }
+		set_variable = { selected_antarctica_station_iterations_until_next_tier = { value = 6 subtract = selected_antarctica_station_iterations } }
 	}
 	else = {
 		set_variable = { selected_antarctica_station_iterations_until_next_tier = 0 }
@@ -1856,19 +1844,11 @@ antarctica_calculate_selected_preview_module_install_time = {
 
 	# Calculate installation cost: use actual module cost (negative value), convert to positive, and apply multiplier
 	# out_install_cost is negative (e.g., -0.5), so multiply by -1 to get positive cost
-	set_temp_variable = { install_cost = out_install_cost }
-	multiply_temp_variable = { install_cost = -1 }
-	multiply_temp_variable = { install_cost = install_cost_multiplier }
-	set_variable = { selected_antarctica_station_selected_module_install_cost = install_cost }
+	set_variable = { selected_antarctica_station_selected_module_install_cost = { value = out_install_cost multiply = -1 multiply = install_cost_multiplier } }
 
 	# Calculate preview balance as a swap result: current value minus removed module plus selected module.
-	set_variable = { selected_antarctica_station_preview_output_power = selected_antarctica_station_output_power }
-	subtract_from_variable = { selected_antarctica_station_preview_output_power = installed_module_power }
-	add_to_variable = { selected_antarctica_station_preview_output_power = out_power }
-
-	set_variable = { selected_antarctica_station_preview_output_required_staff = selected_antarctica_station_output_required_staff }
-	subtract_from_variable = { selected_antarctica_station_preview_output_required_staff = installed_module_required_staff }
-	add_to_variable = { selected_antarctica_station_preview_output_required_staff = out_required_staff }
+	set_variable = { selected_antarctica_station_preview_output_power = { value = selected_antarctica_station_output_power subtract = installed_module_power add = out_power } }
+	set_variable = { selected_antarctica_station_preview_output_required_staff = { value = selected_antarctica_station_output_required_staff subtract = installed_module_required_staff add = out_required_staff } }
 }
 
 # Usage
@@ -1986,8 +1966,7 @@ antarctica_queue_selected_station_module_install = {
 
 		# Deduct installation cost from treasury
 		custom_effect_tooltip = antarctica_module_install_cost_TT
-		set_temp_variable = { treasury_change = selected_antarctica_station_selected_module_install_cost }
-		multiply_temp_variable = { treasury_change = -1 }
+		set_temp_variable = { treasury_change = { value = selected_antarctica_station_selected_module_install_cost multiply = -1 } }
 		modify_treasury_effect = yes
 		set_variable = { global.antarctica_station_install_pending^selected_antarctica_station = 1 }
 		set_variable = { global.antarctica_station_install_slot^selected_antarctica_station = selected_antarctica_station_selected_slot }
@@ -2088,8 +2067,7 @@ antarctica_process_station_fuel_consumption = {
 						check_variable = { migrate_capacity > 0 }
 						check_variable = { migrate_usage > 0 }
 					}
-					set_temp_variable = { migrate_days = migrate_capacity }
-					divide_temp_variable = { migrate_days = migrate_usage }
+					set_temp_variable = { migrate_days = { value = migrate_capacity divide = migrate_usage } }
 					round_variable = migrate_days
 					set_variable = { global.antarctica_station_output_storage^migrate_station_id = migrate_capacity }
 					set_variable = { global.antarctica_station_output_fuel_capacity_days^migrate_station_id = migrate_days }
@@ -2481,8 +2459,7 @@ antarctica_process_delivery_queue = {
 				set_temp_variable = { fuel_capacity_days = 0 }
 				if = {
 					limit = { check_variable = { fuel_usage > 0 } }
-					set_temp_variable = { fuel_capacity_days = current_storage }
-					divide_temp_variable = { fuel_capacity_days = fuel_usage }
+					set_temp_variable = { fuel_capacity_days = { value = current_storage divide = fuel_usage } }
 					round_variable = fuel_capacity_days
 				}
 				set_variable = { global.antarctica_station_output_storage^station_id = current_storage }

@@ -131,11 +131,12 @@ EU_USoE_category = {
 			log = "[GetDateText]: [Root.GetName]: Decision USoE_integrate_new_members"
 			custom_effect_tooltip = tooltip_USoE_part_of_usoe
 			hidden_effect = {
+				begin_research_transfer = yes
 				for_each_scope_loop = {
 					array = global.EU_member
-					EUU = { inherit_technology = PREV }
+					collect_research_transfer = yes
 				}
-				apply_USoE_technologies = yes
+				apply_research_transfer = yes
 				for_each_scope_loop = {
 					array = global.EU_member
 					tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
@@ -179,8 +180,6 @@ EU_USoE_category = {
 EU_environmental_imperialism_category = {
 	EU_USoE_environmental_imperialism_show_europe = {
 
-		available = { has_country_flag = environmental_imperialism }
-
 		visible = {
 			has_country_flag = environmental_imperialism
 			has_global_flag = environmental_imperialism_europe
@@ -210,8 +209,6 @@ EU_environmental_imperialism_category = {
 	}
 
 	EU_USoE_environmental_imperialism_show_north_america = {
-
-		available = { has_country_flag = environmental_imperialism }
 
 		visible = {
 			has_country_flag = environmental_imperialism
@@ -243,8 +240,6 @@ EU_environmental_imperialism_category = {
 
 	EU_USoE_environmental_imperialism_show_south_america = {
 
-		available = { has_country_flag = environmental_imperialism }
-
 		visible = {
 			has_country_flag = environmental_imperialism
 			has_global_flag = environmental_imperialism_south_america
@@ -274,8 +269,6 @@ EU_environmental_imperialism_category = {
 	}
 
 	EU_USoE_environmental_imperialism_show_africa = {
-
-		available = { has_country_flag = environmental_imperialism }
 
 		visible = {
 			has_country_flag = environmental_imperialism
@@ -307,8 +300,6 @@ EU_environmental_imperialism_category = {
 
 	EU_USoE_environmental_imperialism_show_asia = {
 
-		available = { has_country_flag = environmental_imperialism }
-
 		visible = {
 			has_country_flag = environmental_imperialism
 			has_global_flag = environmental_imperialism_asia
@@ -338,8 +329,6 @@ EU_environmental_imperialism_category = {
 	}
 
 	EU_USoE_environmental_imperialism_show_middle_east = {
-
-		available = { has_country_flag = environmental_imperialism }
 
 		visible = {
 			has_country_flag = environmental_imperialism
@@ -371,8 +360,6 @@ EU_environmental_imperialism_category = {
 
 	EU_USoE_environmental_imperialism_show_pacific = {
 
-		available = { has_country_flag = environmental_imperialism }
-
 		visible = {
 			has_country_flag = environmental_imperialism
 			has_global_flag = environmental_imperialism_pacific
@@ -403,8 +390,6 @@ EU_environmental_imperialism_category = {
 
 	EU_USoE_environmental_imperialism_show_oceania = {
 
-		available = { has_country_flag = environmental_imperialism }
-
 		visible = {
 			has_country_flag = environmental_imperialism
 			has_global_flag = environmental_imperialism_oceania
@@ -431,309 +416,5 @@ EU_environmental_imperialism_category = {
 		}
 
 		ai_will_do = { base = 0 }
-	}
-
-	EU_USoE_environmental_imperialism_decision = {
-		target_array = global.majors
-
-		available = { hidden_trigger = { FROM = { NOT = { has_country_flag = EU_USoE_environmental_imperialism_target } } } }
-
-		target_root_trigger = {
-			has_country_flag = environmental_imperialism
-			has_country_flag = USoE
-		}
-
-		cost = 100
-
-		target_trigger = {
-			FROM = {
-				NOT = { has_country_flag = EU_USoE_environmental_imperialism_target }
-				NOT = { has_idea = USoE_environmental_sanctions }
-				NOT = { has_country_flag = fossil_energy_pact }
-				NOT = { has_country_flag = break_environmental_sanctions }
-				OR = {
-					has_idea = regional_power
-					has_idea = large_power
-					has_idea = great_power
-					has_idea = super_power
-				}
-				renewable_energy_infra < num_owned_states
-				OR = {
-					AND = {
-						ROOT = {
-							has_country_flag = environmental_imperialism_europe
-						}
-						capital_scope = {
-							is_on_continent = europe
-						}
-					}
-					AND = {
-						ROOT = {
-							has_country_flag = environmental_imperialism_north_america
-						}
-						capital_scope = {
-							is_on_continent = north_america
-						}
-					}
-					AND = {
-						ROOT = {
-							has_country_flag = environmental_imperialism_south_america
-						}
-						capital_scope = {
-							is_on_continent = south_america
-						}
-					}
-					AND = {
-						ROOT = {
-							has_country_flag = environmental_imperialism_africa
-						}
-						capital_scope = {
-							is_on_continent = africa
-						}
-					}
-					AND = {
-						ROOT = {
-							has_country_flag = environmental_imperialism_asia
-						}
-						capital_scope = {
-							is_on_continent = asia
-						}
-					}
-					AND = {
-						ROOT = {
-							has_country_flag = environmental_imperialism_middle_east
-						}
-						capital_scope = {
-							is_on_continent = middle_east
-						}
-					}
-					AND = {
-						ROOT = {
-							has_country_flag = environmental_imperialism_pacific
-						}
-						capital_scope = {
-							is_on_continent = pacific
-						}
-					}
-					AND = {
-						ROOT = {
-							has_country_flag = environmental_imperialism_oceania
-						}
-						capital_scope = {
-							is_on_continent = australia
-						}
-					}
-				}
-			}
-		}
-
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision EU_USoE_environmental_imperialism_decision"
-			FROM = {
-				activate_mission = EU_USoE_environmental_imperialism_mission
-				set_country_flag = EU_USoE_environmental_imperialism_target
-				custom_effect_tooltip = tooltip_EU_no_mission_complete
-				show_ideas_tooltip = USoE_environmental_sanctions
-			}
-		}
-
-		ai_will_do = { base = 1 }
-	}
-
-	EU_USoE_environmental_imperialism_mission = {
-
-		allowed = { always = yes }
-
-		available = {
-			set_temp_variable = { a = { value = num_owned_states subtract = 1 } }
-			renewable_energy_infra > a
-		}
-
-		activation = { always = no }
-
-		days_mission_timeout = 30
-
-		is_good = no
-
-		selectable_mission = yes
-
-		fire_only_once = yes
-
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision EU_USoE_environmental_imperialism_mission"
-			set_temp_variable = { party_index = 17 }
-			set_temp_variable = { party_popularity_increase = 0.05 }
-			set_temp_variable = { temp_outlook_increase = 0.05 }
-			change_relative_party_popularity = yes
-			var:global.united_states_of_europe = {
-				country_event = USoEevent.5
-			}
-			clr_country_flag = EU_USoE_environmental_imperialism_target
-		}
-
-		timeout_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision EU_USoE_environmental_imperialism_mission"
-			add_ideas = USoE_environmental_sanctions
-			clr_country_flag = EU_USoE_environmental_imperialism_target
-			var:global.united_states_of_europe = {
-				country_event = USoEevent.6
-			}
-		}
-
-		ai_will_do = { base = 1 }
-	}
-
-	# Green Energy Reconstruction
-	EU_USoE_environmental_imperialism_restructure_industry_decision = {
-
-		cost = 100
-
-		available = { has_country_flag = EU_USoE_environmental_imperialism_target }
-
-		visible = {
-			has_country_flag = EU_USoE_environmental_imperialism_target
-			any_owned_state = {
-				renewable_energy_infra < 2
-				industrial_complex > 0
-			}
-		}
-
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision EU_USoE_environmental_imperialism_restructure_industry_decision"
-			set_temp_variable = { temp1 = 0 }
-			every_owned_state = {
-				limit = {
-					renewable_energy_infra < 2
-					industrial_complex > 0
-				}
-				remove_building = {
-					type = industrial_complex
-					level = 1
-				}
-				add_building_construction = {
-					type = renewable_energy_infra
-					level = 1
-					instant_build = yes
-				}
-				add_to_temp_variable = { temp1 = 1 }
-			}
-			subtract_from_variable = { treasury = temp1 }
-			custom_effect_tooltip = tooltip_green_energy_reconstruction
-			for_loop_effect = {
-				end = temp1
-				if = {
-					limit = {
-						check_variable = { party_pop_array^17 < 0.50 }
-					}
-					set_temp_variable = { party_index = 17 }
-					set_temp_variable = { party_popularity_increase = 0.05 }
-					set_temp_variable = { temp_outlook_increase = 0.05 }
-					change_relative_party_popularity = yes
-				}
-			}
-		}
-
-		ai_will_do = { base = 1 }
-	}
-
-	EU_USoE_break_environmental_sanctions_decision = {
-
-		target_root_trigger = { has_idea = USoE_environmental_sanctions }
-
-		target_trigger = { FROM = { has_country_flag = USoE } }
-
-		target_array = global.EU_member
-
-		cost = 100
-
-		war_with_on_complete = ROOT
-
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision EU_USoE_break_environmental_sanctions_decision"
-			remove_ideas = USoE_environmental_sanctions
-			set_country_flag = break_environmental_sanctions
-			FROM = {
-				add_opinion_modifier = { target = ROOT modifier = betrayed_our_cause }
-				reverse_add_opinion_modifier = { target = ROOT modifier = betrayed_our_cause }
-				set_temp_variable = { wargoal_on = ROOT }
-				set_temp_variable = { wargoal_type = 1 }
-				add_threat_from_wargoal_effect = yes
-				create_wargoal = {
-					type = topple_government
-					target = ROOT
-				}
-				country_event = USoEevent.7
-			}
-			if = {
-				limit = {
-					NOT = { has_global_flag = fossil_energy_pact }
-					NOT = { is_in_faction = yes }
-				}
-				create_faction_from_template = faction_template_fep
-				set_global_flag = fossil_energy_pact
-				set_country_flag = fossil_energy_pact
-				add_to_array = { global.fossil_energy_pact_members = THIS }
-			}
-			else_if = {
-				limit = {
-					has_global_flag = fossil_energy_pact
-					NOT = { is_in_faction = yes }
-					NOT = { is_in_array = { global.fossil_energy_pact_members = THIS } }
-				}
-				random_scope_in_array = {
-					array = global.fossil_energy_pact_members
-					limit = {
-						has_country_flag = fossil_energy_pact
-						is_faction_leader = yes
-					}
-					add_to_faction = ROOT
-				}
-				set_country_flag = fossil_energy_pact
-				add_to_array = { global.fossil_energy_pact_members = THIS }
-			}
-		}
-
-		ai_will_do = {
-			base = 0
-			modifier = {
-				add = 1
-				strength_ratio = {
-					tag = FROM
-					ratio > 0.7
-				}
-			}
-			modifier = {
-				add = 1
-				any_of_scopes = {
-					array = global.fossil_energy_pact_members
-					exists = yes
-					NOT = { tag = ROOT }
-					has_country_flag = fossil_energy_pact
-					is_faction_leader = yes
-					strength_ratio = { tag = FROM ratio > 0.5 }
-				}
-				strength_ratio = {
-					tag = FROM
-					ratio > 0.1
-				}
-			}
-			modifier = {
-				add = 1
-				any_of_scopes = {
-					array = global.fossil_energy_pact_members
-					exists = yes
-					has_country_flag = fossil_energy_pact
-					is_faction_leader = yes
-					strength_ratio = { tag = FROM ratio > 0.7 }
-				}
-			}
-			modifier = {
-				add = 1
-				ic_ratio = {
-					tag = FROM
-					ratio > 0.6
-				}
-			}
-		}
 	}
 }

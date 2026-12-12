@@ -1,0 +1,289 @@
+# Effect: EU_recalculate_budget
+# Purpose: Refreshes GDP, economic level, call-rate budget, expenditure shares, and click costs for the current members
+EU_recalculate_budget = {
+	set_EU_gdp = yes
+	update_EU_budget_call_rate = yes
+	EU_global_click_cost = yes
+	EU_country_call_rate_cost_calc = yes
+}
+
+# Effect: EU_budget_action_charge
+# Purpose: Charges the political power cost of a budget or MFF action and records it as invested in the open draft
+# Parameters:
+# - EU_budget_action_cost: temp variable, political power cost
+EU_budget_action_charge = {
+	set_temp_variable = { EU_budget_action_cost_minus = EU_budget_action_cost }
+	multiply_temp_variable = { EU_budget_action_cost_minus = -1 }
+	add_political_power = EU_budget_action_cost_minus
+	add_to_variable = { global.EU_budget_draft_invested_PP = EU_budget_action_cost }
+	add_to_variable = { THIS.EU_budget_draft_invested_PP = EU_budget_action_cost }
+}
+
+# Effect: EU_budget_action_recompute
+# Purpose: Recomputes expenditure totals and per-country subsidies after a budget action
+EU_budget_action_recompute = {
+	update_EU_expenditure = yes
+	distribute_EU_budget = yes
+}
+
+EU_raise_global_expenses = {
+	custom_effect_tooltip = tooltip_EU_budget_raise_global_exp_effect
+	log = "[GetDateText]: [ROOT.GetName]: decision EU_budget_raise_global_exp"
+	set_temp_variable = { EU_budget_direction = 1 }
+	EU_change_global_expenses = yes
+}
+
+EU_lower_global_expenses = {
+	custom_effect_tooltip = tooltip_EU_budget_lower_global_exp_effect
+	log = "[GetDateText]: [ROOT.GetName]: decision EU_budget_lower_global_exp"
+	set_temp_variable = { EU_budget_direction = -1 }
+	EU_change_global_expenses = yes
+}
+
+# Effect: EU_change_global_expenses
+# Purpose: Shared body of the matching raise and lower actions
+# Parameters:
+# - EU_budget_direction: temp variable, 1 to raise or -1 to lower
+EU_change_global_expenses = {
+	set_temp_variable = { EU_budget_action_cost = global.EU_10_per_member_cost }
+	EU_budget_action_charge = yes
+	set_temp_variable = { EU_budget_step = 0.04 }
+	multiply_temp_variable = { EU_budget_step = EU_budget_direction }
+	set_temp_variable = { EU_budget_half_step = 0.02 }
+	multiply_temp_variable = { EU_budget_half_step = EU_budget_direction }
+	add_to_variable = { global.EU_global_exp_ratio = EU_budget_step }
+	subtract_from_variable = { global.EU_growth_exp_ratio = EU_budget_half_step }
+	subtract_from_variable = { global.EU_natural_exp_ratio = EU_budget_half_step }
+	EU_budget_action_recompute = yes
+	add_to_variable = { global.EU_draft_party_array^1 = EU_budget_direction }
+	add_to_variable = { global.EU_draft_party_array^6 = EU_budget_direction }
+	add_to_variable = { global.EU_draft_party_array^14 = EU_budget_direction }
+	add_to_variable = { global.EU_draft_party_array^2 = EU_budget_direction }
+	add_to_variable = { global.EU_draft_party_array^16 = EU_budget_direction }
+	subtract_from_variable = { global.EU_draft_party_array^3 = EU_budget_direction }
+	subtract_from_variable = { global.EU_draft_party_array^18 = EU_budget_direction }
+	add_to_variable = { global.EU_draft_party_array^17 = EU_budget_direction }
+	add_to_variable = { global.EU_draft_party_array^4 = EU_budget_direction }
+	add_to_variable = { global.EU_draft_party_array^5 = EU_budget_direction }
+	add_to_variable = { global.EU_draft_party_array^19 = EU_budget_direction }
+	add_to_variable = { global.EU_draft_party_array^20 = EU_budget_direction }
+	add_to_variable = { global.EU_draft_party_array^21 = EU_budget_direction }
+	add_to_variable = { global.EU_draft_party_array^22 = EU_budget_direction }
+	add_to_variable = { global.EU_draft_party_array^23 = EU_budget_direction }
+	update_eu_dirty_variable = yes
+}
+
+EU_raise_administration_expenses = {
+	custom_effect_tooltip = tooltip_EU_budget_raise_admin_exp_effect
+	log = "[GetDateText]: [ROOT.GetName]: decision EU_budget_raise_admin_exp"
+	set_temp_variable = { EU_budget_direction = 1 }
+	EU_change_administration_expenses = yes
+}
+
+EU_lower_administration_expenses = {
+	custom_effect_tooltip = tooltip_EU_budget_lower_admin_exp_effect
+	log = "[GetDateText]: [ROOT.GetName]: decision EU_budget_lower_admin_exp"
+	set_temp_variable = { EU_budget_direction = -1 }
+	EU_change_administration_expenses = yes
+}
+
+# Effect: EU_change_administration_expenses
+# Purpose: Shared body of the matching raise and lower actions
+# Parameters:
+# - EU_budget_direction: temp variable, 1 to raise or -1 to lower
+EU_change_administration_expenses = {
+	set_temp_variable = { EU_budget_action_cost = global.EU_10_per_member_cost }
+	EU_budget_action_charge = yes
+	set_temp_variable = { EU_budget_step = 0.04 }
+	multiply_temp_variable = { EU_budget_step = EU_budget_direction }
+	set_temp_variable = { EU_budget_half_step = 0.02 }
+	multiply_temp_variable = { EU_budget_half_step = EU_budget_direction }
+	add_to_variable = { global.EU_admin_exp_ratio = EU_budget_step }
+	subtract_from_variable = { global.EU_growth_exp_ratio = EU_budget_half_step }
+	subtract_from_variable = { global.EU_natural_exp_ratio = EU_budget_half_step }
+	EU_budget_action_recompute = yes
+	add_to_variable = { global.EU_draft_party_array^1 = EU_budget_direction }
+	add_to_variable = { global.EU_draft_party_array^6 = EU_budget_direction }
+	add_to_variable = { global.EU_draft_party_array^14 = EU_budget_direction }
+	add_to_variable = { global.EU_draft_party_array^2 = EU_budget_direction }
+	add_to_variable = { global.EU_draft_party_array^16 = EU_budget_direction }
+	subtract_from_variable = { global.EU_draft_party_array^20 = EU_budget_direction }
+	subtract_from_variable = { global.EU_draft_party_array^21 = EU_budget_direction }
+	subtract_from_variable = { global.EU_draft_party_array^22 = EU_budget_direction }
+	subtract_from_variable = { global.EU_draft_party_array^23 = EU_budget_direction }
+	update_eu_dirty_variable = yes
+}
+
+EU_raise_growth_natural_subsidies = {
+	custom_effect_tooltip = tooltip_EU_budget_growth_up_natural_down_effect
+	log = "[GetDateText]: [ROOT.GetName]: decision EU_budget_growth_up_natural_down"
+	set_temp_variable = { EU_budget_direction = 1 }
+	EU_change_growth_natural_subsidies = yes
+}
+
+EU_lower_growth_natural_subsidies = {
+	custom_effect_tooltip = tooltip_EU_budget_growth_down_natural_up_effect
+	log = "[GetDateText]: [ROOT.GetName]: decision EU_budget_growth_down_natural_up"
+	set_temp_variable = { EU_budget_direction = -1 }
+	EU_change_growth_natural_subsidies = yes
+}
+
+# Effect: EU_change_growth_natural_subsidies
+# Purpose: Shared body of the matching raise and lower actions
+# Parameters:
+# - EU_budget_direction: temp variable, 1 to raise or -1 to lower
+EU_change_growth_natural_subsidies = {
+	set_temp_variable = { EU_budget_action_cost = global.EU_10_per_member_cost }
+	EU_budget_action_charge = yes
+	set_temp_variable = { EU_budget_step = 0.05 }
+	multiply_temp_variable = { EU_budget_step = EU_budget_direction }
+	add_to_variable = { global.EU_growth_exp_ratio = EU_budget_step }
+	subtract_from_variable = { global.EU_natural_exp_ratio = EU_budget_step }
+	EU_budget_action_recompute = yes
+	subtract_from_variable = { global.EU_draft_party_array^1 = EU_budget_direction }
+	subtract_from_variable = { global.EU_draft_party_array^6 = EU_budget_direction }
+	subtract_from_variable = { global.EU_draft_party_array^14 = EU_budget_direction }
+	add_to_variable = { global.EU_draft_party_array^2 = EU_budget_direction }
+	add_to_variable = { global.EU_draft_party_array^16 = EU_budget_direction }
+	add_to_variable = { global.EU_draft_party_array^3 = EU_budget_direction }
+	add_to_variable = { global.EU_draft_party_array^18 = EU_budget_direction }
+	subtract_from_variable = { global.EU_draft_party_array^17 = EU_budget_direction }
+	add_to_variable = { global.EU_draft_party_array^4 = EU_budget_direction }
+	add_to_variable = { global.EU_draft_party_array^5 = EU_budget_direction }
+	add_to_variable = { global.EU_draft_party_array^19 = EU_budget_direction }
+	update_eu_dirty_variable = yes
+}
+
+# The caller skips this once 100 PP is invested in the draft
+EU_ai_add_spending_candidates = {
+	set_temp_variable = { EU_AI_panel_action_candidate_id = 3005 }
+	set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 }
+	if = {
+		limit = { EU_can_raise_global_expenses = yes }
+		if = {
+			limit = {
+				check_variable = { global.EU_global_exp_ratio < 0.12 }
+				OR = { check_variable = { ruling_party = 2 } check_variable = { ruling_party = 16 } }
+			}
+			add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 1 }
+		}
+		if = {
+			limit = {
+				check_variable = { global.EU_global_exp_ratio < 0.18 }
+				EU_is_leader_of_foreign_policy = yes
+			}
+			add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 4 }
+		}
+	}
+	EU_ai_consider_panel_action = yes
+	set_temp_variable = { EU_AI_panel_action_candidate_id = 3006 }
+	set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 }
+	if = {
+		limit = { EU_can_lower_global_expenses = yes }
+		if = {
+			limit = {
+				OR = {
+					check_variable = { ruling_party = 20 }
+					check_variable = { ruling_party = 21 }
+					check_variable = { ruling_party = 22 }
+					check_variable = { ruling_party = 23 }
+				}
+			}
+			add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 1 }
+		}
+	}
+	EU_ai_consider_panel_action = yes
+	set_temp_variable = { EU_AI_panel_action_candidate_id = 3007 }
+	set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 }
+	if = {
+		limit = { EU_can_raise_administration_expenses = yes }
+		if = {
+			limit = {
+				check_variable = { global.EU_admin_exp_ratio < 0.18 }
+				OR = {
+					check_variable = { ruling_party = 20 }
+					check_variable = { ruling_party = 21 }
+					check_variable = { ruling_party = 22 }
+					check_variable = { ruling_party = 23 }
+				}
+			}
+			add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 1 }
+		}
+	}
+	EU_ai_consider_panel_action = yes
+	set_temp_variable = { EU_AI_panel_action_candidate_id = 3008 }
+	set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 }
+	if = {
+		limit = { EU_can_lower_administration_expenses = yes }
+		if = {
+			limit = {
+				check_variable = { global.EU_admin_exp_ratio > 0.09 }
+				OR = { check_variable = { ruling_party = 2 } check_variable = { ruling_party = 16 } }
+			}
+			add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 1 }
+		}
+	}
+	EU_ai_consider_panel_action = yes
+	set_temp_variable = { EU_AI_panel_action_candidate_id = 3009 }
+	set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 }
+	if = {
+		limit = { EU_can_raise_growth_natural_subsidies = yes }
+		if = {
+			limit = {
+				check_variable = { global.EU_growth_exp_ratio < 0.60 }
+				OR = { check_variable = { ruling_party = 3 } check_variable = { ruling_party = 18 } check_variable = { ruling_party = 17 } }
+			}
+			add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 1 }
+		}
+		if = {
+			limit = {
+				check_variable = { global.EU_growth_exp_ratio < 0.70 }
+				OR = { check_variable = { ruling_party = 2 } check_variable = { ruling_party = 16 } }
+			}
+			add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 1 }
+		}
+		if = {
+			limit = {
+				check_variable = { global.EU_growth_exp_ratio < 0.60 }
+				OR = { check_variable = { ruling_party = 4 } check_variable = { ruling_party = 5 } check_variable = { ruling_party = 19 } }
+			}
+			add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 1 }
+		}
+		if = { limit = { check_variable = { global.EU_average_eco_lvl > EU_average_eco_lvl } } add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 1 } }
+		if = { limit = { check_variable = { global.EU_average_eco_lvl < EU_average_eco_lvl } } set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 } }
+	}
+	EU_ai_consider_panel_action = yes
+	set_temp_variable = { EU_AI_panel_action_candidate_id = 3010 }
+	set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 }
+	if = {
+		limit = { EU_can_lower_growth_natural_subsidies = yes }
+		if = {
+			limit = {
+				check_variable = { global.EU_natural_exp_ratio < 0.60 }
+				OR = { check_variable = { ruling_party = 1 } check_variable = { ruling_party = 6 } check_variable = { ruling_party = 14 } }
+			}
+			add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 1 }
+		}
+		if = {
+			limit = {
+				check_variable = { global.EU_natural_exp_ratio < 0.60 }
+				check_variable = { ruling_party = 17 }
+			}
+			add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 1 }
+		}
+	}
+	EU_ai_consider_panel_action = yes
+}
+
+# Effect: EU_ai_dispatch_spending_action
+# Purpose: Runs the budget spending action the AI panel pulse picked
+# Parameters:
+# - EU_AI_panel_action_selected: spending action id, 3005 to 3010
+EU_ai_dispatch_spending_action = {
+	if = { limit = { check_variable = { EU_AI_panel_action_selected = 3005 } } EU_raise_global_expenses = yes }
+	else_if = { limit = { check_variable = { EU_AI_panel_action_selected = 3006 } } EU_lower_global_expenses = yes }
+	else_if = { limit = { check_variable = { EU_AI_panel_action_selected = 3007 } } EU_raise_administration_expenses = yes }
+	else_if = { limit = { check_variable = { EU_AI_panel_action_selected = 3008 } } EU_lower_administration_expenses = yes }
+	else_if = { limit = { check_variable = { EU_AI_panel_action_selected = 3009 } } EU_raise_growth_natural_subsidies = yes }
+	else_if = { limit = { check_variable = { EU_AI_panel_action_selected = 3010 } } EU_lower_growth_natural_subsidies = yes }
+}

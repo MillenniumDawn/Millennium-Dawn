@@ -251,3 +251,155 @@ def test_deep_linear_chain_does_not_recurse(tmp_path):
 
     assert _cycle_issues(v) == []
     assert v.errors_found == 0
+
+
+def _or_cycle(
+    tmp_path,
+    alternative,
+    extra="",
+    shared_defs="",
+    extra_trees="",
+    blocked_by="",
+    extra_alternative="",
+):
+    choices = f"focus = B focus = {alternative}"
+    if extra_alternative:
+        choices += f" focus = {extra_alternative}"
+    tree = f"""focus_tree = {{
+    id = primary
+    focus = {{ id = A prerequisite = {{ {choices} }} }}
+    focus = {{ id = B prerequisite = {{ focus = A }} {blocked_by} }}
+    {extra}
+}}
+{shared_defs}
+{extra_trees}
+"""
+    _write_focus_file(tmp_path, tree)
+    validator = Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
+    validator.validate_dependency_cycles()
+    return [(i.severity, i.category) for i in validator._issues]
+
+
+def test_escapable_or_is_advisory_with_a_transitively_reachable_alternative(tmp_path):
+    assert _or_cycle(
+        tmp_path,
+        "C",
+        "focus = { id = C prerequisite = { focus = D } }\nfocus = { id = D }",
+    ) == [("warning", "escapable-dependency-cycle")]
+
+
+def test_or_alternative_missing_from_the_mod_cannot_break_a_cycle(tmp_path):
+    assert _or_cycle(tmp_path, "missing") == [("error", "dependency-cycle")]
+
+
+def test_or_alternative_in_an_unrelated_tree_cannot_break_a_cycle(tmp_path):
+    assert _or_cycle(
+        tmp_path, "C", extra_trees="focus_tree = { id = other\n focus = { id = C } }"
+    ) == [("error", "dependency-cycle")]
+
+
+def test_explicit_shared_focus_can_break_an_or_cycle(tmp_path):
+    assert _or_cycle(
+        tmp_path, "C", "shared_focus = C", "shared_focus = { id = C }"
+    ) == [("warning", "escapable-dependency-cycle")]
+
+
+def test_another_required_block_stays_mandatory_with_a_reachable_or_alternative():
+    from validate_focus_tree import _reachable_prerequisites
+
+    assert _reachable_prerequisites(
+        {"A": [["B", "C"], ["B"]], "B": [["A"]], "C": []}
+    ) == {"C"}
+
+
+def test_imported_shared_descendant_in_another_file_breaks_or_cycle(tmp_path):
+    target = tmp_path / "common/national_focus"
+    target.mkdir(parents=True)
+    (target / "shared.txt").write_text(
+        "shared_focus = { id = ROOT }\n"
+        "joint_focus = { id = C prerequisite = { focus = ROOT } }\n",
+        encoding="utf-8",
+    )
+    assert _or_cycle(tmp_path, "C", "shared_focus = ROOT") == [
+        ("warning", "escapable-dependency-cycle")
+    ]
+
+
+def test_shared_cycle_not_escapable_in_every_importing_tree_stays_hard(tmp_path):
+    _write_focus_file(
+        tmp_path,
+        "shared_focus = { id = A prerequisite = { focus = B focus = C } }\n"
+        "shared_focus = { id = B prerequisite = { focus = A } }\n"
+        "focus_tree = { id = one shared_focus = A\n focus = { id = C } }\n"
+        "focus_tree = { id = two shared_focus = A }\n",
+    )
+    validator = Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
+    validator.validate_dependency_cycles()
+    assert [(i.severity, i.category) for i in validator._issues] == [
+        ("error", "dependency-cycle")
+    ]
+
+
+def test_or_escape_blocking_a_cycle_member_stays_hard(tmp_path):
+    issues = _or_cycle(
+        tmp_path,
+        "C",
+        "focus = { id = C }",
+        blocked_by="mutually_exclusive = { focus = C }",
+    )
+    assert issues == [("error", "dependency-cycle")]
+
+
+def test_transitive_or_escape_blocking_a_cycle_member_stays_hard(tmp_path):
+    issues = _or_cycle(
+        tmp_path,
+        "C",
+        "focus = { id = C prerequisite = { focus = D } }\nfocus = { id = D }",
+        blocked_by="mutually_exclusive = { focus = D }",
+    )
+    assert issues == [("error", "dependency-cycle")]
+
+
+def test_one_way_exclusion_can_allow_the_required_order(tmp_path):
+    issues = _or_cycle(
+        tmp_path,
+        "C",
+        "focus = { id = C mutually_exclusive = { focus = B } }",
+    )
+    assert issues == [("warning", "escapable-dependency-cycle")]
+
+
+def test_nonblocking_or_alternative_still_makes_cycle_advisory(tmp_path):
+    issues = _or_cycle(
+        tmp_path,
+        "E",
+        "focus = { id = E }\nfocus = { id = C }",
+        blocked_by="mutually_exclusive = { focus = C }",
+        extra_alternative="C",
+    )
+    assert issues == [("warning", "escapable-dependency-cycle")]
+
+
+def test_two_incompatible_ancestors_cannot_prove_an_or_escape(tmp_path):
+    issues = _or_cycle(
+        tmp_path,
+        "C",
+        """
+        focus = {
+            id = C prerequisite = { focus = D } prerequisite = { focus = E }
+        }
+        focus = { id = D mutually_exclusive = { focus = E } }
+        focus = { id = E mutually_exclusive = { focus = D } }
+        """,
+    )
+    assert issues == [("error", "dependency-cycle")]
+
+
+def test_exclusion_in_an_unrelated_branch_does_not_block_the_escape(tmp_path):
+    issues = _or_cycle(
+        tmp_path,
+        "C",
+        "focus = { id = C }\nfocus = { id = D }",
+        blocked_by="mutually_exclusive = { focus = D }",
+    )
+    assert issues == [("warning", "escapable-dependency-cycle")]

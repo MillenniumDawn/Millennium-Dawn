@@ -18,13 +18,9 @@ CUT_DATE = "2026-11-21T10:00:00+00:00"
 
 
 def environment(**overrides):
-    # A developer's global git config must not decide how these repos behave.
-    env = {
-        key: value for key, value in os.environ.items() if not key.startswith("GIT_")
-    }
+    env = dict(os.environ)
     env.update(
         {
-            "GIT_CONFIG_GLOBAL": os.devnull,
             "GIT_CONFIG_SYSTEM": os.devnull,
             "GIT_AUTHOR_NAME": "Author",
             "GIT_AUTHOR_EMAIL": "author@example.com",

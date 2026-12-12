@@ -35,7 +35,7 @@ def test_commented_org_blocks_are_not_parsed():
     ]
 
 
-_NO_LOC = frozenset()
+_NO_LOC: frozenset[str] = frozenset()
 
 _BLOCK_CHECKS = {
     "id": lambda v, org, body, loc: v._check_id(org, "f.txt", 3),
@@ -57,7 +57,9 @@ _BLOCK_CHECKS = {
 }
 
 # check: {case: (org id, org body, English loc keys, expected issues)}
-_BLOCK_CASES = {
+_BLOCK_CASES: dict[
+    str, dict[str, tuple[str, str, frozenset[str], list[str | tuple[str, ...]]]]
+] = {
     "id": {
         "lowercase generic id is shared": (
             "generic_AFV_equipment_organization",
@@ -892,6 +894,15 @@ def test_scripted_trigger_allowed_block_pins_the_tag(tmp_path):
     assert [i.category for i in v._issues] == ["org-allowed-tag"]
 
 
+def test_allowed_block_with_a_tagless_trigger_accepts_any_tag(tmp_path):
+    v = _reference_validator(tmp_path)
+    body = "\tallowed = { OR = { GENERIC_test_allowed = yes is_usa_or_breakaway = yes } }\n"
+    assert v._allowed_tags(body) == frozenset()
+    assert v._allowed_tags("\tallowed = { is_usa_or_breakaway = yes }\n") == frozenset(
+        {"USA", "TEX"}
+    )
+
+
 def test_org_index_is_built_once_and_survives_an_unreadable_file(tmp_path):
     v = _reference_validator(tmp_path)
     (tmp_path / V.ORG_DIR / "broken.txt").mkdir()
@@ -1153,6 +1164,7 @@ def test_a_staged_equipment_edit_rescans_every_org(tmp_path, monkeypatch):
     assert sorted(i.category for i in v._issues) == [
         "mio-bonus-no-base-stat",
         "mio-bonus-no-base-stat",
+        "mio-reference-unknown",
     ]
 
 
@@ -1190,6 +1202,73 @@ def test_a_staged_scripted_trigger_rescans_orgs_and_references(tmp_path, monkeyp
     assert sorted(i.category for i in v._issues) == [
         "mio-reference-wrong-tag",
         "org-allowed-tag",
+    ]
+
+
+def test_staged_deleted_org_reports_only_dangling_callers(tmp_path, monkeypatch):
+    import validate_mio_references as references
+
+    removed = f"{V.ORG_DIR}/removed.txt"
+    write_under(tmp_path, f"{V.ORG_DIR}/kept.txt", "GENERIC_kept = { }\n")
+    write_under(tmp_path, removed, "GENERIC_removed = { }\n")
+    write_under(tmp_path, "events/valid.txt", "design_team = mio:GENERIC_kept\n")
+    write_under(tmp_path, "events/broken.txt", "design_team = mio:GENERIC_removed\n")
+    (tmp_path / removed).unlink()
+    monkeypatch.setenv("MD_STAGED_FILES", removed)
+
+    for cls in (references.Validator, V.Validator):
+        validator = cls(str(tmp_path), staged_only=True, workers=1)
+        validator.run_validations()
+        assert [i.category for i in validator._issues] == ["mio-reference-unknown"]
+        assert "GENERIC_removed" in validator._issues[0].message
+
+
+def test_staged_caller_edit_does_not_scan_unrelated_callers(tmp_path, monkeypatch):
+    import validate_mio_references as references
+
+    caller = "events/changed.txt"
+    write_under(tmp_path, f"{V.ORG_DIR}/kept.txt", "GENERIC_kept = { }\n")
+    write_under(tmp_path, caller, "design_team = mio:GENERIC_kept\n")
+    write_under(tmp_path, "events/other.txt", "design_team = mio:not_in_mod\n")
+    monkeypatch.setenv("MD_STAGED_FILES", caller)
+
+    validator = references.Validator(str(tmp_path), staged_only=True, workers=1)
+    validator.run_validations()
+    assert validator._issues == []
+
+
+@pytest.mark.parametrize(
+    ("record", "expected"),
+    [
+        (None, ["history/countries/TST - Test.txt"]),
+        (b"M\0events/valid.txt\0", []),
+        (
+            b"R100\0events/old.txt\0history/countries/TST - Test.txt\0"
+            b"C100\0history/countries/TST - Test.txt\0docs/copy.txt\0",
+            ["history/countries/TST - Test.txt"],
+        ),
+        (
+            b"R100\0common/scripted_triggers/deleted.txt\0docs/moved.txt\0",
+            ["history/countries/TST - Test.txt"],
+        ),
+        (b"M\0common/README.md\0", []),
+    ],
+)
+def test_hosted_reference_scope(tmp_path, monkeypatch, record, expected):
+    from validate_mio_references import Validator as ReferenceValidator
+
+    write_under(tmp_path, f"{V.ORG_DIR}/kept.txt", "GENERIC_kept = { }\n")
+    write_under(tmp_path, "events/valid.txt", "mio:GENERIC_kept = { }\n")
+    write_under(tmp_path, "history/countries/TST - Test.txt", "mio:TST_missing = { }\n")
+    if record is not None:
+        scope = tmp_path / "name-status.nul"
+        scope.write_bytes(record)
+        monkeypatch.setenv("MD_MIO_NAME_STATUS", str(scope))
+
+    validator = ReferenceValidator(str(tmp_path), workers=1)
+    validator.run_validations()
+    assert [(i.file, i.category) for i in validator._issues] == [
+        (path, "mio-reference-unknown") for path in expected
     ]
 
 
@@ -1781,3 +1860,42 @@ def test_icon_lines_match_counting_from_the_top():
                 expected.append(text.count("\n", 0, offset + match.start()) + 1)
             offset += len(raw_line) + 1
         assert [line for _name, line in V._iter_icon_values(text)] == expected, text
+
+
+def test_reference_only_run_checks_callers_without_org_metadata(tmp_path):
+    from validate_mio_references import Validator as ReferenceValidator
+
+    _run_repo(tmp_path)
+    v = ReferenceValidator(str(tmp_path), workers=1)
+    v.run_validations()
+    assert [issue.category for issue in v._issues] == ["mio-reference-unknown"]
+    assert v._issues[0].file == "common/national_focus/05_test.txt"
+
+
+_RULE_TRIGGERS = (
+    "reads_rule = { has_game_rule = { rule = r option = o } }\n"
+    "calls_rule = { reads_rule = yes }\n"
+)
+
+
+@pytest.mark.parametrize(
+    ("allowed", "reason"),
+    [
+        ("has_game_rule = { rule = r option = o }", "reads has_game_rule"),
+        ("OR = { calls_rule = yes is_usa_or_breakaway = yes }", "calls calls_rule"),
+        ("is_usa_or_breakaway = yes", None),
+    ],
+    ids=["rule", "trigger chain", "tag trigger"],
+)
+def test_allowed_game_rule(tmp_path, allowed, reason):
+    v = _reference_validator(tmp_path)
+    (tmp_path / V.SCRIPTED_TRIGGER_DIR / "rules.txt").write_text(
+        _RULE_TRIGGERS, encoding="utf-8"
+    )
+    body = f"\tallowed = {{ {allowed} }}\n\tvisible = {{ reads_rule = yes }}\n"
+    v._check_allowed_game_rule("GENERIC_test_org", body, "f.txt", 0)
+    messages = [i.message for i in v._issues if i.category == "mio-allowed-game-rule"]
+    if reason is None:
+        assert not messages
+    else:
+        assert len(messages) == 1 and reason in messages[0]

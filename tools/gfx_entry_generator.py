@@ -57,7 +57,7 @@ def main():
     while True:
         try:
             selection_input = input(
-                "Main Menu:\n1. Retrieve and generate goals.gfx\n2. Retrieve and generate event pictures\n3. Retrieve and generate MD_ideas.gfx. This also generates defence company entries.\n4. Retrieve and generate MD_parties_icons.gfx.\n5. Retrieve and generate intelligence agency icons\n6. Retrieve and generate MD_decisions.gfx\n7. Retrieve and generate Focus Title Bars (This also updates the titlebar_styles.txt file)\n8. Retrieve and generate MD_scripted_gui.gfx (scans scripted_gui/countries/<TAG>/)\n9. Retrieve and generate MD_decisions_desc.gfx (text icons from decisions/**/decision_text/)\n10. Retrieve and generate modifiericons_texticons.gfx (text icons from gfx/texticons/modifier_icons/)\nPlease enter the number of the option you'd like: "
+                "Main Menu:\n1. Retrieve and generate MD_goals.gfx and MD_goals_shine.gfx\n2. Retrieve and generate event pictures\n3. Retrieve and generate MD_ideas.gfx. This also generates defence company entries.\n4. Retrieve and generate MD_parties_icons.gfx.\n5. Retrieve and generate intelligence agency icons\n6. Retrieve and generate MD_decisions.gfx\n7. Retrieve and generate Focus Title Bars (This also updates the titlebar_styles.txt file)\n8. Retrieve and generate MD_scripted_gui.gfx (scans scripted_gui/countries/<TAG>/)\n9. Retrieve and generate MD_decisions_desc.gfx (text icons from decisions/**/decision_text/)\n10. Retrieve and generate modifiericons_texticons.gfx (text icons from gfx/texticons/modifier_icons/)\nPlease enter the number of the option you'd like: "
             ).strip()
 
             if not selection_input:
@@ -374,21 +374,15 @@ def generate_goals(mod_root, gfxbool=None):
             "\t}\n"
         )
 
-    header = (
-        "spriteTypes = {\n"
-        "\t#Vanilla DO NOT DELETE\n"
-        '\tspriteType = {\n\t\tname = "GFX_goal_unknown"\n\t\ttexturefile = "gfx/interface/goals/goal_unknown.dds"\n\t\tlegacy_lazy_load = no\n\t}\n'
-    )
-
-    print(f"{bcolors.OK}Generating goals.gfx...{bcolors.RESET}\n")
+    # MD_ prefix so vanilla goals.gfx still loads and supplies the vanilla icons.
+    print(f"{bcolors.OK}Generating MD_goals.gfx...{bcolors.RESET}\n")
     result = merge_gfx_entries(
-        interface_path(mod_root, "goals.gfx"),
+        interface_path(mod_root, "MD_goals.gfx"),
         entries,
         render,
-        header=header,
-        protected=frozenset({"GFX_goal_unknown"}),
+        header="spriteTypes = {\n",
     )
-    _print_merge_report("goals.gfx", *result)
+    _print_merge_report("MD_goals.gfx", *result)
 
     seen_shine = set()
     shine_entries = {}
@@ -432,39 +426,17 @@ def generate_goals(mod_root, gfxbool=None):
             "\t}\n"
         )
 
-    shine_header = (
-        "spriteTypes = {\n"
-        "\t#Vanilla DO NOT DELETE \n"
-        '\tspriteType = {\n\t\tname = "GFX__shine"\n\t\ttexturefile = "gfx/interface/goals/goal_unknown.dds"\n'
-        '\t\teffectFile = "gfx/FX/buttonstate.lua"\n\t\tanimation = {\n'
-        '\t\t\tanimationmaskfile = "gfx/interface/goals/goal_unknown.dds"\n'
-        '\t\t\tanimationtexturefile = "gfx/interface/goals/shine_overlay.dds"\n'
-        "\t\t\tanimationrotation = -90.0\n\t\t\tanimationlooping = no\n"
-        "\t\t\tanimationtime = 0.75\n\t\t\tanimationdelay = 0\n"
-        '\t\t\tanimationblendmode = "add"\n\t\t\tanimationtype = "scrolling"\n'
-        "\t\t\tanimationrotationoffset = { x = 0.0 y = 0.0 }\n"
-        "\t\t\tanimationtexturescale = { x = 1.0 y = 1.0 }\n\t\t}\n\n\t\tanimation = {\n"
-        '\t\t\tanimationmaskfile = "gfx/interface/goals/goal_unknown.dds"\n'
-        '\t\t\tanimationtexturefile = "gfx/interface/goals/shine_overlay.dds"\n'
-        "\t\t\tanimationrotation = 90.0\n\t\t\tanimationlooping = no\n"
-        "\t\t\tanimationtime = 0.75\n\t\t\tanimationdelay = 0\n"
-        '\t\t\tanimationblendmode = "add"\n\t\t\tanimationtype = "scrolling"\n'
-        "\t\t\tanimationrotationoffset = { x = 0.0 y = 0.0 }\n"
-        "\t\t\tanimationtexturescale = { x = 1.0 y = 1.0 }\n\t\t}\n\t\tlegacy_lazy_load = no\n\t}\n"
-    )
-
-    print(f"{bcolors.OK}Generating goals_shine.gfx...{bcolors.RESET}\n")
+    print(f"{bcolors.OK}Generating MD_goals_shine.gfx...{bcolors.RESET}\n")
     result_shine = merge_gfx_entries(
-        interface_path(mod_root, "goals_shine.gfx"),
+        interface_path(mod_root, "MD_goals_shine.gfx"),
         shine_entries,
         render_shine,
-        header=shine_header,
-        protected=frozenset({"GFX__shine"}),
+        header="spriteTypes = {\n",
     )
-    _print_merge_report("goals_shine.gfx", *result_shine)
+    _print_merge_report("MD_goals_shine.gfx", *result_shine)
 
     print(
-        f"\ngoals.gfx and goals_shine.gfx have been processed for {len(files)} icons."
+        f"\nMD_goals.gfx and MD_goals_shine.gfx have been processed for {len(files)} icons."
     )
 
 

@@ -1165,15 +1165,38 @@ one_state_rail_terminal = {
 }
 
 one_random_industrial_infrastructure = {
-	every_controlled_state = {
-		limit = { free_shared_building_slots = yes }
-		random_select_amount = 1
-		add_building_construction = {
-			type = industrial_infrastructure
-			level = 1
-			instant_build = yes
+	if = {
+		limit = {
+			any_controlled_state = {
+				free_shared_building_slots = yes
+				has_resource = yes
+			}
 		}
-		add_extra_state_shared_building_slots = 1
+		every_controlled_state = {
+			limit = {
+				free_shared_building_slots = yes
+				has_resource = yes
+			}
+			random_select_amount = 1
+			add_building_construction = {
+				type = industrial_infrastructure
+				level = 1
+				instant_build = yes
+			}
+			add_extra_state_shared_building_slots = 1
+		}
+	}
+	else = {
+		every_controlled_state = {
+			limit = { free_shared_building_slots = yes }
+			random_select_amount = 1
+			add_building_construction = {
+				type = industrial_infrastructure
+				level = 1
+				instant_build = yes
+			}
+			add_extra_state_shared_building_slots = 1
+		}
 	}
 
 	if = { limit = { NOT = { check_variable = { skip_payment = 1 } } }
@@ -1245,8 +1268,10 @@ one_state_renewable_energy_infra = {
 	}
 
 	CONTROLLER = {
-		set_temp_variable = { treasury_change = -8.50 }
-		modify_treasury_effect = yes
+		if = { limit = { NOT = { check_variable = { skip_payment = 1 } } }
+			set_temp_variable = { treasury_change = -8.50 }
+			modify_treasury_effect = yes
+		}
 	}
 }
 
@@ -1297,7 +1322,7 @@ two_state_renewable_energy_infra = {
 
 	CONTROLLER = {
 		if = { limit = { NOT = { check_variable = { skip_payment = 1 } } }
-			set_temp_variable = { treasury_change = -3 }
+			set_temp_variable = { treasury_change = -17 }
 			modify_treasury_effect = yes
 		}
 	}
@@ -1404,7 +1429,7 @@ one_state_air_base = {
 
 	CONTROLLER = {
 		if = { limit = { NOT = { check_variable = { skip_payment = 1 } } }
-			set_temp_variable = { treasury_change = -3 }
+			set_temp_variable = { treasury_change = -2.5 }
 			modify_treasury_effect = yes
 		}
 	}
@@ -1465,19 +1490,19 @@ two_state_air_base = {
 }
 
 one_radar_station = {
-	every_controlled_state = {
+	random_controlled_state = {
 		limit = { radar_station_random_build_loc = yes }
-		random_select_amount = 1
 		add_building_construction = {
 			type = radar_station
 			level = 1
 			instant_build = yes
 		}
-	}
-
-	if = { limit = { NOT = { check_variable = { skip_payment = 1 } } }
-		set_temp_variable = { treasury_change = -1.75 }
-		modify_treasury_effect = yes
+		if = { limit = { NOT = { check_variable = { skip_payment = 1 } } }
+			CONTROLLER = {
+				set_temp_variable = { treasury_change = -1.75 }
+				modify_treasury_effect = yes
+			}
+		}
 	}
 }
 
@@ -1572,20 +1597,28 @@ two_state_radar_station = {
 	}
 }
 
-one_anti_air = {
-	every_controlled_state = {
-		limit = { anti_air_random_build_loc = yes }
-		random_select_amount = 1
-		add_building_construction = {
-			type = anti_air_building
-			level = 1
-			instant_build = yes
+# Effect: build_anti_air_at_site
+# Purpose: Adds one anti-air level in this state and charges its controller. Callers check can_add_anti_air_level first
+# Parameters:
+# - skip_payment (optional): 1 skips the charge
+build_anti_air_at_site = {
+	add_building_construction = {
+		type = anti_air_building
+		level = 1
+		instant_build = yes
+	}
+	if = { limit = { NOT = { check_variable = { skip_payment = 1 } } }
+		CONTROLLER = {
+			set_temp_variable = { treasury_change = -3.25 }
+			modify_treasury_effect = yes
 		}
 	}
+}
 
-	if = { limit = { NOT = { check_variable = { skip_payment = 1 } } }
-		set_temp_variable = { treasury_change = -3.25 }
-		modify_treasury_effect = yes
+one_anti_air = {
+	random_controlled_state = {
+		limit = { anti_air_random_build_loc = yes }
+		build_anti_air_at_site = yes
 	}
 }
 
@@ -1782,7 +1815,7 @@ two_state_network_infrastructure = {
 
 	CONTROLLER = {
 		if = { limit = { NOT = { check_variable = { skip_payment = 1 } } }
-			set_temp_variable = { treasury_change = -3 }
+			set_temp_variable = { treasury_change = -6 }
 			modify_treasury_effect = yes
 		}
 	}
@@ -2061,7 +2094,7 @@ two_state_fossil_fuel_powerplant = {
 	}
 	CONTROLLER = {
 		if = { limit = { NOT = { check_variable = { skip_payment = 1 } } }
-			set_temp_variable = { treasury_change = -3.75 }
+			set_temp_variable = { treasury_change = -6.5 }
 			modify_treasury_effect = yes
 		}
 	}
@@ -3023,30 +3056,41 @@ update_canal_blockage_flags = {
 	else = { clr_global_flag = GLOBAL_KIEL_CANAL_BLOCKED }
 }
 
-# Purpose: Resyncs the diplomatic actions arrays for use in replacing various functions
-diplomatic_action_cached_array_resync = {
+refresh_guarantor_cache = {
 	clear_array = guaranteeing_nations
-	clear_array = nations_with_military_access
+	every_country = {
+		limit = { has_guaranteed = PREV }
+		add_to_array = { PREV.guaranteeing_nations = THIS.id }
+	}
+}
+
+rebuild_volunteer_destinations = {
 	clear_array = nations_we_sent_volunteers_to
 	every_country = {
-		limit = {
-			OR = {
-				has_guaranteed = PREV
-				has_military_access_to = PREV
-				has_volunteers_amount_from = { tag = PREV count > 0 }
+		limit = { has_volunteers_amount_from = { tag = PREV count > 0 } }
+		add_to_array = { PREV.nations_we_sent_volunteers_to = THIS.id }
+	}
+}
+
+prune_volunteer_destinations = {
+	# Walk backward so removing a destination cannot skip its neighbor.
+	set_temp_variable = { last_destination = { value = nations_we_sent_volunteers_to^num subtract = 1 } }
+	for_loop_effect = {
+		start = last_destination
+		end = 0
+		compare = greater_than_or_equals
+		add = -1
+		value = destination_index
+		if = {
+			limit = {
+				NOT = {
+					var:nations_we_sent_volunteers_to^destination_index = {
+						exists = yes
+						has_volunteers_amount_from = { tag = PREV count > 0 }
+					}
+				}
 			}
-		}
-		if = {
-			limit = { has_guaranteed = PREV }
-			add_to_array = { PREV.guaranteeing_nations = THIS.id }
-		}
-		if = {
-			limit = { has_military_access_to = PREV }
-			add_to_array = { PREV.nations_with_military_access = THIS.id }
-		}
-		if = {
-			limit = { has_volunteers_amount_from = { tag = PREV count > 0 } }
-			add_to_array = { PREV.nations_we_sent_volunteers_to = THIS.id }
+			remove_from_array = { array = nations_we_sent_volunteers_to index = destination_index }
 		}
 	}
 }

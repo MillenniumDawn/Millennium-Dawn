@@ -192,10 +192,14 @@ Sword_of_the_Balkans = {
 		difficulty > 1
 		has_any_custom_difficulty_setting = no
 		game_rules_allow_achievements = yes
-		tag = RSK
+		OR = {
+			original_tag = BOS
+			original_tag = RSK
+		}
 	}
 
 	happened = {
+		tag = RSK
 		RSK = { has_idea = regional_power num_divisions > 24 }
 	}
 }
@@ -277,11 +281,13 @@ quite_literally_the_eu = {
 
 	happened = {
 		has_idea = EU_member
-		all_other_country = {
-			capital_scope = {
-				is_on_continent = europe
+		all_of_scopes = {
+			array = global.european_nations
+			OR = {
+				tag = ROOT
+				exists = no
+				has_idea = EU_member
 			}
-			has_idea = EU_member
 		}
 	}
 }
@@ -669,6 +675,7 @@ form_antillean_confederation = {
 			original_tag = DOM
 			original_tag = HAI
 			original_tag = PTR
+			original_tag = USA
 			original_tag = CUB
 		}
 	}
@@ -785,6 +792,7 @@ form_the_union_of_south_american_nations = {
 			original_tag = URG
 			original_tag = TRI
 			original_tag = FGU
+			original_tag = FRA
 		}
 	}
 
@@ -1436,15 +1444,16 @@ achievement_the_new_communist_south_america = {
 
 	happened = {
 		has_country_leader = { name = "Luiz Inácio Lula da Silva" }
-		has_idea = BRA_idea_neo_comunista
+		is_power_balance_in_range = { id = BRA_pt_alignment_bop range = BRA_pt_left_win_range }
 		custom_trigger_tooltip = {
 			tooltip = achievement_the_new_communist_south_america_tt
-			check_variable = { BRA_brazilian_party_alignment < 10 }
-			all_other_country = {
-				capital_scope = { is_on_continent = south_america }
-
-				# Check if they're Emerging Left Wing Radical
-				check_variable = { ruling_party = 4 }
+			all_of_scopes = {
+				array = global.south_american_nation
+				OR = {
+					tag = ROOT
+					exists = no
+					check_variable = { ruling_party = 4 }
+				}
 			}
 		}
 	}
@@ -1481,7 +1490,27 @@ achievement_who_needs_them_silly_trees_anyways = {
 	happened = {
 		custom_trigger_tooltip = {
 			tooltip = achievement_who_needs_them_silly_trees_anyways_tt
-			has_country_flag = BRA_who_needs_trees_anyways
+			check_variable = { BRA.amazon_states^num > 0 }
+			all_of_scopes = {
+				array = BRA.amazon_states
+				is_owned_by = ROOT
+				is_controlled_by = ROOT
+			}
+		}
+		custom_trigger_tooltip = {
+			tooltip = achievement_who_needs_them_silly_trees_anyways_development_tt
+			all_of_scopes = {
+				array = BRA.amazon_states
+				check_variable = { building_level@infrastructure > 4 }
+				check_variable = { building_level@internet_station > 4 }
+				check_expr = {
+					value = building_level@industrial_complex
+					add = building_level@arms_factory
+					add = building_level@agriculture_district
+					add = building_level@offices
+					greater_than_or_equals = 5
+				}
+			}
 		}
 	}
 }
@@ -2882,7 +2911,17 @@ third_times_the_charm = {
 	}
 
 	happened = {
-		num_of_nukes > 99
+		OR = {
+			num_of_nukes > 99
+			custom_override_tooltip = {
+				tooltip = md_99_luftballons_missiles_tt
+				check_expr = {
+					value = num_equipment@nuclear_missile_equipment
+					add = num_equipment@nuclear_ballistic_missile_equipment
+					greater_than = 99
+				}
+			}
+		}
 	}
 }
 

@@ -239,11 +239,14 @@ def test_namelist_file_in_an_unknown_directory_is_ignored(tmp_path, monkeypatch)
 # --- unit references and division name groups -------------------------------
 
 
-def test_unknown_unit_in_an_oob_file_suggests_the_closest_name(tmp_path):
+@pytest.mark.parametrize(
+    "rel", ["history/units/SWE_1990.txt", "common/national_focus/SWE_1990.txt"]
+)
+def test_unknown_unit_in_a_template_suggests_the_closest_name(tmp_path, rel):
     _write_units(tmp_path)
     _write(
         tmp_path,
-        "history/units/SWE_1990.txt",
+        rel,
         "division_template = {\n"
         '\tname = "Infantry Brigade"\n'
         "\tregiments = {\n"
@@ -261,8 +264,9 @@ def test_unknown_unit_in_an_oob_file_suggests_the_closest_name(tmp_path):
     ]
 
 
-def test_extract_unit_refs_reads_both_block_and_count_forms():
-    content = (
+# case: (file text, unit names read)
+_UNIT_REF_CASES = {
+    "block and count forms": (
         "division_template = {\n"
         '\tname = "Infantry Brigade"\n'
         "\tdivision_names_group = USA_INF\n"
@@ -280,14 +284,33 @@ def test_extract_unit_refs_reads_both_block_and_count_forms():
         "\tsupport = {\n"
         "\t\tengineer = { x = 0 y = 0 }\n"
         "\t}\n"
-        "}\n"
-    )
-    assert _extract_unit_refs_from_blocks(content) == {
-        "Arm_Inf_Bat",
-        "Mech_Inf_Bat",
-        "SP_Arty_Battery",
-        "engineer",
-    }
+        "}\n",
+        {"Arm_Inf_Bat", "Mech_Inf_Bat", "SP_Arty_Battery", "engineer"},
+    ),
+    "one-line block": (
+        "division_template = {\n"
+        "\tregimental_support = { L_Recce_Comp = { x = 0 y = 0 } }\n"
+        "\tpriority = 2\n"
+        "}\n",
+        {"L_Recce_Comp"},
+    ),
+    "AI target template": (
+        "role = {\n\ttarget_template = {\n\t\tregiments = { L_Inf_Bat = 9 }\n\t}\n}\n",
+        {"L_Inf_Bat"},
+    ),
+    "unit block outside a template": (
+        "effect = {\n\tsupport = {\n\t\tvalue = 2\n\t}\n}\n",
+        set(),
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    "content, expected", _UNIT_REF_CASES.values(), ids=_UNIT_REF_CASES
+)
+def test_extract_unit_refs(content, expected):
+    nodes = _build_block_nodes(content)
+    assert _extract_unit_refs_from_blocks(content, nodes) == expected
 
 
 def test_extract_division_group_keys_only_takes_top_level_blocks():
@@ -2615,19 +2638,36 @@ _SUPPORT_UNITS = """sub_units = {
 """
 
 
-def _dropped(block, unit, flag):
-    return f"{block} lists '{unit}', which sets {flag} = no, so the game drops it"
+_AI_PREFIX = "AI template 'test_role' (line 2): "
+
+
+def _barred(block, unit, flag, prefix=_PREFIX):
+    return f"{prefix}{block} lists '{unit}', which sets {flag} = no"
+
+
+def _target_template(regiments, block, companies):
+    """One AI role whose target_template sits on line 2."""
+
+    def counts(units):
+        return "".join(f"\t\t\t{unit} = 1\n" for unit in units)
+
+    return (
+        "test_role = {\n\ttarget_template = {\n"
+        f"\t\tregiments = {{\n{counts(regiments)}\t\t}}\n"
+        f"\t\t{block} = {{\n{counts(companies)}\t\t}}\n"
+        "\t}\n}\n"
+    )
 
 
 # case: (template text, (line, message) per finding)
 _MISPLACED_CASES = {
     "regimental company in support": (
         _paradrop_template("Test Brigade", "Arty_Battery"),
-        [(7, _dropped("support", "Arty_Battery", "divisional"))],
+        [(7, _barred("support", "Arty_Battery", "divisional"))],
     ),
     "divisional company in regimental support": (
         _paradrop_template("Test Brigade", "hq_engineer", block="regimental_support"),
-        [(7, _dropped("regimental_support", "hq_engineer", "regimental"))],
+        [(7, _barred("regimental_support", "hq_engineer", "regimental"))],
     ),
     "each company in the block it allows": (
         _paradrop_template("Test Brigade", "Arty_Battery", block="regimental_support")
@@ -2645,9 +2685,13 @@ _MISPLACED_CASES = {
     "each misplaced entry is its own finding": (
         _paradrop_template("Test Brigade", "Arty_Battery", repeat=2),
         [
-            (7, _dropped("support", "Arty_Battery", "divisional")),
-            (8, _dropped("support", "Arty_Battery", "divisional")),
+            (7, _barred("support", "Arty_Battery", "divisional")),
+            (8, _barred("support", "Arty_Battery", "divisional")),
         ],
+    ),
+    "regimental company in an AI target template's support": (
+        _target_template(["Para_Inf_Bat"], "support", ["Arty_Battery"]),
+        [(7, _barred("support", "Arty_Battery", "divisional", _AI_PREFIX))],
     ),
 }
 
@@ -2658,13 +2702,23 @@ _MISPLACED_CASES = {
 def test_misplaced_support(raw, expected):
     text = strip_comments(raw)
     assert check_misplaced_support(text, _build_block_nodes(text), _BARRED) == [
-        (line, _MISPLACED, _PREFIX + message) for line, message in expected
+        (line, _MISPLACED, message) for line, message in expected
     ]
 
 
-def test_misplaced_support_reads_flags_from_unit_files(tmp_path):
+@pytest.mark.parametrize(
+    "rel, content",
+    [
+        (_OOB, _paradrop_template("Test Brigade", "Arty_Battery")),
+        (
+            "common/ai_templates/MD_test.txt",
+            _target_template(["Para_Inf_Bat"], "support", ["Arty_Battery"]),
+        ),
+    ],
+)
+def test_misplaced_support_reads_flags_from_unit_files(tmp_path, rel, content):
     _write(tmp_path, "common/units/MD_regimental_support.txt", _SUPPORT_UNITS)
-    _write(tmp_path, _OOB, _paradrop_template("Test Brigade", "Arty_Battery"))
+    _write(tmp_path, rel, content)
     validator = _validator(tmp_path)
     validator._build_canonical_units()
     validator.validate_template_slots()
@@ -2672,7 +2726,7 @@ def test_misplaced_support_reads_flags_from_unit_files(tmp_path):
         (issue.severity, issue.file, issue.line)
         for issue in validator._issues
         if issue.category == _MISPLACED
-    ] == [("warning", _OOB, 7)]
+    ] == [("warning", rel, 7)]
 
 
 _INCOMPATIBLE = "template-incompatible-regimental-support"
@@ -2704,9 +2758,15 @@ def _attach_template(regiments, regimental_support, block="regimental_support"):
 
 
 def _no_group(company, allowed, x, groups):
+    """``x`` None is an AI target template, checked against all its regiments."""
+    prefix, where = (
+        (_AI_PREFIX, "its regiments have")
+        if x is None
+        else (_PREFIX, f"regiments column x = {x} has")
+    )
     return (
-        f"regimental_support '{company}' is limited to battalion groups {allowed}, "
-        f"but regiments column x = {x} has only {groups}"
+        f"{prefix}regimental_support '{company}' is limited to battalion groups "
+        f"{allowed}, but {where} only {groups}"
     )
 
 
@@ -2730,6 +2790,7 @@ _ATTACH_CASES = {
         ),
         [(9, _no_group("Mot_Recce_Comp", "combat_support, mobile", 1, "militia"))],
     ),
+    # The game keeps it wherever the allowed battalion sits in the column.
     "mixed column with one allowed battalion": (
         _attach_template(
             [("Arm_Inf_Bat", 0, 0), ("Mot_Inf_Bat", 0, 1)], [("Mot_Recce_Comp", 0, 0)]
@@ -2768,6 +2829,17 @@ _ATTACH_CASES = {
         _attach_template(_MILITIA_COLUMN, [("Mot_Recce_Comp", 0, 0)], block="support"),
         [],
     ),
+    "AI target template with no allowed group": (
+        _target_template(["Militia_Bat"], "regimental_support", ["Mot_Recce_Comp"]),
+        [(7, _no_group("Mot_Recce_Comp", "combat_support, mobile", None, "militia"))],
+    ),
+    # The AI designer picks the column, so any allowed regiment passes.
+    "AI target template with an allowed group in any regiment": (
+        _target_template(
+            ["Militia_Bat", "Mot_Inf_Bat"], "regimental_support", ["Mot_Recce_Comp"]
+        ),
+        [],
+    ),
 }
 
 
@@ -2776,7 +2848,7 @@ def test_regimental_support_groups(raw, expected):
     text = strip_comments(raw)
     assert check_regimental_support_groups(
         text, _build_block_nodes(text), _BATTALION_GROUPS, _ATTACH_GROUPS
-    ) == [(line, _INCOMPATIBLE, _PREFIX + message) for line, message in expected]
+    ) == [(line, _INCOMPATIBLE, message) for line, message in expected]
 
 
 def test_regimental_support_groups_read_from_unit_files(tmp_path):
@@ -2800,11 +2872,10 @@ def test_regimental_support_groups_read_from_unit_files(tmp_path):
         if issue.category == _INCOMPATIBLE
     ] == [
         (
-            "warning",
+            "error",
             _OOB,
             9,
-            _PREFIX
-            + _no_group("Mot_Recce_Comp", "combat_support, mobile", 0, "militia"),
+            _no_group("Mot_Recce_Comp", "combat_support, mobile", 0, "militia"),
         )
     ]
 

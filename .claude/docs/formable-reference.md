@@ -206,7 +206,8 @@ Call pattern. The setter must be immediately followed by the call:
 ### The six identities
 
 - 101 United States of Europe (EU111): `focus_EU111_QMV_result` annexes the members into
-  the Commission president's country. EU111 applies regardless of the result trigger.
+  the Commission president's country except rejecters and suspended non-hosts. If the
+  president votes no, a member that voted yes hosts instead. More than half of eligible members must vote yes. Failure leaves members unchanged and blocks EU111 for 365 days.
   The sentinel lands on ROOT only. ROOT keeps `EU_member` until focus `USoE001`. There
   is no global "USoE formed" flag: use `has_country_flag = USoE`.
 - 102 European Federation member (EU112): `focus_EU112_QMV_result` only sets the global

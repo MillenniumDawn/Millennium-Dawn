@@ -4,37 +4,12 @@ EU_voting_category = {
 	#############
 	EU_parliament_focus_EUXXX_approve = {
 		allowed = { always = yes }
-
-		available = {
-			custom_trigger_tooltip = {
-				tooltip = EU_parliament_vote_passed_tt
-				check_variable = { global.pass_vote_mission_ender = 1 }
-			}
-		}
-
+		available = { always = no }
 		activation = { always = no }
 		is_good = yes
 		days_mission_timeout = 14
 		selectable_mission = no
 		fire_only_once = yes
-
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision EU_parliament_focus_EUXXX_approve"
-			if = {
-				limit = { var:global.eu_commission = { tag = ROOT } }
-				log = "[GetDateText]: [ROOT.GetName]: mission complete_effect EU_parliament_focus_EUXXX_approve"
-				EU_finalize_passed_agenda = yes
-			}
-			else_if = {
-				limit = {
-					EU_is_commission_caretaker = yes
-					NOT = { has_global_flag = EU_vacant_agenda_finalized }
-				}
-				set_global_flag = { flag = EU_vacant_agenda_finalized value = 1 days = 2 }
-				log = "[GetDateText]: [ROOT.GetName]: mission complete_effect EU_parliament_focus_EUXXX_approve (caretaker)"
-				EU_finalize_passed_agenda = yes
-			}
-		}
 
 		timeout_effect = {
 			log = "[GetDateText]: [Root.GetName]: Decision EU_parliament_focus_EUXXX_approve"
@@ -52,57 +27,12 @@ EU_voting_category = {
 					limit = { check_variable = { global.eu_commission = EUU.id } }
 					set_global_flag = { flag = EU_vacant_agenda_finalized value = 1 days = 2 }
 				}
+				# Only this single finalizer (commission president, or the caretaker during a vacancy) resolves the agenda
 				if = {
 					limit = { check_variable = { var = global.active_MEP_Support value = global.MEP_Majority compare = greater_than_or_equals } }
 					EU_finalize_passed_agenda = yes
 				}
-				else = {
-					custom_effect_tooltip = EU_parliament_remove_agenda_tt
-					hidden_effect = {
-						log = "[GetDateText]: [ROOT.GetName]: mission timeout_effect EU_parliament_focus_EU[?global.current_active_agenda_disp]_remove"
-						clr_global_flag = EU_active_EP_agenda_holder
-						clr_global_flag_PG_X_support = yes
-						reset_MEP_support_party_x = yes
-						set_variable = { global.active_MEP_Support = 0 }
-						set_variable = { global.pass_vote_mission_ender = 0 }
-						if = {
-							limit = {
-								NOT = { has_global_flag = EU_ongoing_budget_draft }
-								NOT = { has_global_flag = EU_ongoing_mff_draft }
-							}
-							set_the_eu_parliament_delay = yes
-						}
-						if = {
-							limit = {
-								has_global_flag = EU_budget_EP_block
-								NOT = { has_active_mission = EU_budget_draft_ongoing }
-								NOT = { has_active_mission = EU_budget_draft_preparations }
-							}
-							clr_global_flag = EU_budget_EP_block
-							EU_rollback_budget_values = yes
-						}
-						if = {
-							limit = {
-								has_global_flag = EU_mff_EP_block
-								NOT = { has_active_mission = EU_mff_draft_ongoing }
-								NOT = { has_active_mission = EU_mff_draft_preparations }
-							}
-							clr_global_flag = EU_mff_EP_block
-							EU_rollback_mff_values = yes
-						}
-					}
-					set_variable = { global.current_active_agenda_disp = 0 }
-				}
-				# Only the single finalizer (commission president, or the caretaker during a
-				# vacancy) drives cross-member cleanup; the gate above ensures exactly one member
-				# reaches here, so it does not remove everyone's mission before the driver runs.
-				for_each_scope_loop = {
-					array = global.EU_member
-					if = {
-						limit = { has_active_mission = EU_parliament_focus_EUXXX_approve }
-						remove_mission = EU_parliament_focus_EUXXX_approve
-					}
-				}
+				else = { EU_drop_parliament_agenda = yes }
 			}
 		}
 	}
@@ -248,10 +178,13 @@ EU_voting_category = {
 			log = "[GetDateText]: [Root.GetName]: Decision EU_council_revoke_voting_rights_suspension"
 			FROM = {
 				remove_ideas = EUU_voting_rights_suspended
-				hidden_effect = { md_check_eu_council_vote_alert = yes }
 				set_temp_variable = { modify_europeanism = 0.30 }
 				set_temp_variable = { modify_europeanism_target = THIS }
 				europeanism_change = yes
+				hidden_effect = {
+					EU_cast_missing_ai_council_vote = yes
+					md_check_eu_council_vote_alert = yes
+				}
 			}
 		}
 
@@ -396,18 +329,15 @@ EU_voting_category = {
 			# Every member times out the same day; run the Union-wide math once
 			if = { limit = { NOT = { has_global_flag = eu_budget_prep_math_done } }
 				set_global_flag = { flag = eu_budget_prep_math_done value = 1 days = 1 }
-				set_EU_gdp = yes
 				EU_save_budget_values = yes
-				update_EU_budget_call_rate = yes
-				update_EU_average_eco_lvl = yes
-				EU_global_click_cost = yes
+				EU_recalculate_budget = yes
 				reset_MEP_support_party_x = yes
 				set_variable = { global.EU_budget_draft_invested_PP = 0 }
 			}
 			remove_mission = EU_budget_draft_preparations
 			activate_mission = EU_budget_draft_ongoing
 			set_global_flag = EU_ongoing_budget_draft
-			set_global_flag = EU_budget_EP_block # failgate
+			set_global_flag = EU_budget_EP_block
 			update_eu_dirty_variable = yes
 			country_event = EUbudget.11
 		}
@@ -434,6 +364,7 @@ EU_voting_category = {
 				limit = { has_idea = EU_ECB_office_idea }
 				if = {
 					limit = {
+						check_variable = { global.EU_admin_exp_ratio = global.EU_admin_exp_saved }
 						check_variable = { global.EU_global_exp_ratio = global.EU_global_exp_saved }
 						check_variable = { global.EU_growth_exp_ratio = global.EU_growth_exp_saved }
 						check_variable = { global.EU_natural_exp_ratio = global.EU_natural_exp_saved }
@@ -441,17 +372,15 @@ EU_voting_category = {
 					all_MEP_support_draft = yes
 				}
 				assess_MEP_support_party_x = yes
-				set_global_flag = EU_active_EP_agenda_holder
+				set_variable = { global.current_active_agenda_disp = 999 }
 				for_each_scope_loop = {
 					array = global.EU_member
 					activate_mission = EU_parliament_focus_EUXXX_approve
 				}
-				set_variable = { global.current_active_agenda_disp = 999 }
 			}
 			else = {
 				if = {
 					limit = { any_of_scopes = { array = global.EU_member has_idea = EU_ECB_office_idea } }
-					set_global_flag = EU_active_EP_agenda_holder
 					for_each_scope_loop = {
 						array = global.EU_member
 						activate_mission = EU_parliament_focus_EUXXX_approve
@@ -509,12 +438,8 @@ EU_voting_category = {
 			# Every member times out the same day; run the Union-wide math once
 			if = { limit = { NOT = { has_global_flag = eu_mff_prep_math_done } }
 				set_global_flag = { flag = eu_mff_prep_math_done value = 1 days = 1 }
-				set_EU_gdp = yes
 				EU_save_mff_values = yes
-				update_EU_budget_call_rate = yes
-				update_EU_average_eco_lvl = yes
-				EU_global_click_cost = yes
-				EU_country_call_rate_cost_calc = yes
+				EU_recalculate_budget = yes
 				set_variable = { global.EU_budget_draft_invested_PP = 0 }
 			}
 			remove_mission = EU_mff_draft_preparations
@@ -554,17 +479,15 @@ EU_voting_category = {
 					all_MEP_support_draft = yes
 				}
 				assess_MEP_support_party_x = yes
-				set_global_flag = EU_active_EP_agenda_holder
+				set_variable = { global.current_active_agenda_disp = 998 }
 				for_each_scope_loop = {
 					array = global.EU_member
 					activate_mission = EU_parliament_focus_EUXXX_approve
 				}
-				set_variable = { global.current_active_agenda_disp = 998 }
 			}
 			else = {
 				if = {
 					limit = { any_of_scopes = { array = global.EU_member has_idea = EU_ECB_office_idea } }
-					set_global_flag = EU_active_EP_agenda_holder
 					for_each_scope_loop = {
 						array = global.EU_member
 						activate_mission = EU_parliament_focus_EUXXX_approve
@@ -740,7 +663,7 @@ EU_fiscal_category = {
 
 
 EU_exit_category = {
-	EU_Revoke_Article_50 = {
+	EU_revoke_article_50 = {
 		visible = { has_country_flag = Article_50 }
 
 		available = {
@@ -751,13 +674,12 @@ EU_exit_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision EU_Revoke_Article_50"
+			log = "[GetDateText]: [Root.GetName]: Decision EU_revoke_article_50"
 			custom_effect_tooltip = tooltip_EU_Revoke_Article_50_effect
 			hidden_effect = {
 				ROOT = {
 					clr_country_flag = Article_50
 					news_event = EU_news.22
-					set_country_flag = { flag = recently_revoked_article_50 days = 180 value = 1 }
 				}
 			}
 		}
@@ -825,7 +747,7 @@ EU_exit_category = {
 			news_event = EU_news.21
 		}
 
-		cancel_trigger = { ### by EU_Revoke_Article_50
+		cancel_trigger = { ### by EU_revoke_article_50
 			custom_trigger_tooltip = {
 				tooltip = tooltip_EU_exit_cancel_trigger
 				ROOT = { NOT = { has_country_flag = Article_50 } }
@@ -903,19 +825,19 @@ EU_exit_category = {
 		}
 	}
 
-	EU_extend_Article_50 = {
+	EU_extend_article_50 = {
 		available = {
 			custom_trigger_tooltip = {
 				tooltip = tooltip_EU_extend_Article_50_available
 				has_country_flag = Article_50
-				EU_influence_on_leader_of_foreign_policy_25_percent = yes
 			}
+			EU_influence_on_leader_of_foreign_policy_25_percent = yes
 		}
 
 		visible = { has_country_flag = Article_50 }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision EU_extend_Article_50"
+			log = "[GetDateText]: [Root.GetName]: Decision EU_extend_article_50"
 			remove_mission = EU_exit
 			remove_mission = EU_exit_three_month
 			activate_mission = EU_exit_three_month
@@ -963,7 +885,7 @@ EU_exit_category = {
 			news_event = EU_news.21 ### one member state leaves
 		}
 
-		cancel_trigger = { ### by EU_Revoke_Article_50
+		cancel_trigger = { ### by EU_revoke_article_50
 			custom_trigger_tooltip = {
 				#same tooltip as EU_exit
 				tooltip = tooltip_EU_exit_cancel_trigger
@@ -1108,6 +1030,7 @@ EU_exit_category = {
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetName]: Decision EU_prepared_no_deal_exit"
+			custom_effect_tooltip = EU_prepared_no_deal_exit_tt
 			set_country_flag = EU_article_50_prepared_no_deal_exit
 		}
 
@@ -1159,7 +1082,7 @@ EU_exit_category = {
 }
 
 EU_defense_category = {
-	EU_Frontex_take_control = {
+	EU_frontex_take_control = {
 		visible = {
 			has_idea = EU_member
 			has_idea = EU_frontex_office_idea
@@ -1167,7 +1090,7 @@ EU_defense_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision EU_Frontex_take_control"
+			log = "[GetDateText]: [Root.GetName]: Decision EU_frontex_take_control"
 			if = {
 				limit = { check_variable = { global.EU_frontex_controller > 0 } }
 				var:global.EU_frontex_controller = { clr_country_flag = control_frontex_force }
@@ -1583,10 +1506,6 @@ EU_apply_for_membership_category = {
 		cost = 50
 
 		available = {
-			custom_trigger_tooltip = {
-				tooltip = EU_level_of_breaches_less_than_3_tt
-				check_variable = { THIS.breach_of_EU_value < 3 }
-			}
 			OR = {
 				AND = {
 					has_country_flag = EU_candidate
@@ -1598,31 +1517,7 @@ EU_apply_for_membership_category = {
 					NOT = { has_country_flag = EU_rejoin_cooldown }
 				}
 			}
-			NOT = { has_war = yes }
-			custom_trigger_tooltip = {
-				tooltip = EU_no_external_chi_influence_15_tt
-				EU_external_chi_influence_15 = no
-			}
-			OR = {
-				custom_trigger_tooltip = {
-					tooltip = EU_no_external_sov_influence_15_tt
-					EU_external_sov_influence_15 = no
-				}
-				SOV = { has_country_flag = EU_candidate }
-			}
-			if = {
-				limit = { is_ai = no }
-				custom_trigger_tooltip = {
-					tooltip = EU_at_least_80_europeanism
-					check_variable = { europeanism > 0.79 }
-				}
-			}
-			else = {
-				custom_trigger_tooltip = {
-					tooltip = EU_at_least_70_europeanism
-					check_variable = { europeanism > 0.69 }
-				}
-			}
+			EU_accession_requirements_met = yes
 		}
 
 		visible = { NOT = { has_idea = EU_member } }
@@ -1853,5 +1748,45 @@ EU_apply_for_membership_category = {
 		}
 
 		ai_will_do = { base = 100 }
+	}
+
+	EU_player_start_potential_negotiations = {
+		visible = {
+			is_ai = no
+			NOT = { has_country_flag = EU_candidate }
+			NOT = { has_idea = EU_member }
+			NOT = { has_active_mission = EU_player_negotiations_ongoing }
+		}
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = EU_potential_not_candidate_tt
+				EU_is_potential = yes
+				NOT = { has_country_flag = EU_candidate }
+			}
+		}
+		cost = 150
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EU_player_start_potential_negotiations"
+			activate_mission = EU_player_negotiations_ongoing
+		}
+	}
+
+	EU_player_negotiations_ongoing = {
+		available = { always = no }
+		activation = { always = no }
+		days_mission_timeout = 365
+		timeout_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision EU_player_negotiations_ongoing"
+			if = {
+				limit = { NOT = { has_idea = EU_member } }
+				set_country_flag = EU_candidate
+				set_eu_candidate_europeanism_floor = yes
+				if = {
+					limit = { is_in_array = { global.EU_all_potential_members = THIS } }
+					remove_from_array = { global.EU_all_potential_members = THIS }
+				}
+				EU_refresh_open_enlargement_lists = yes
+			}
+		}
 	}
 }

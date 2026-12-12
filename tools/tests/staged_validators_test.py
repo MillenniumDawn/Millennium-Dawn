@@ -84,12 +84,12 @@ TEST_LOC_FILE = "localisation/english/_test_staged_validator_l_english.yml"
 TEST_LOC_CONTENT = '\ufeffl_english:\n _test_staged_key: "value [unclosed bracket"\n'
 
 TEST_HISTORY_FILE = "history/countries/_test_staged_validator - Testland.txt"
-# SAM_non_got requires air_defense_non_got — omitting the prerequisite triggers an error
+# Grant SAM without its air_defense prerequisite.
 TEST_HISTORY_CONTENT = """\
 capital = 1
 
 set_technology = {
-\tSAM_non_got = 1
+\tSAM = 1
 }
 """
 
@@ -158,7 +158,6 @@ def main():
             expected_category="Unpaired brackets found in localisation",
         )
 
-        # history_techs should find issues with non-existent tech
         run_validator(
             "validate_history.py",
             "history techs validator finds bad tech dependency",

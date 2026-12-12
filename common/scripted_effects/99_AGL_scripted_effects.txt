@@ -1,0 +1,60 @@
+AGL_add_electrification = {
+	add_to_variable = { var = AGL_electrification_rate value = electrification_change tooltip = AGL_electrification_rate_tt }
+	set_variable = { AGL_electrification_progress = { value = AGL_electrification_rate divide = 0.6 clamp = { min = 0 max = 100 } } }
+	add_to_variable = { global.AGL_electrification_dirty_update_var = 1 }
+	if = {
+		limit = { check_variable = { AGL_electrification_rate > 59 } }
+		if = {
+			limit = { has_idea = AGL_power_shortage_1 }
+			remove_ideas = AGL_power_shortage_1
+		}
+		else_if = {
+			limit = { has_idea = AGL_power_shortage_2 }
+			remove_ideas = AGL_power_shortage_2
+		}
+		else_if = {
+			limit = { has_idea = AGL_power_shortage_3 }
+			remove_ideas = AGL_power_shortage_3
+		}
+	}
+	else_if = {
+		limit = { check_variable = { AGL_electrification_rate > 49 } }
+		if = {
+			limit = { has_idea = AGL_power_shortage_1 }
+			swap_ideas = { remove_idea = AGL_power_shortage_1 add_idea = AGL_power_shortage_3 }
+		}
+		else_if = {
+			limit = { has_idea = AGL_power_shortage_2 }
+			swap_ideas = { remove_idea = AGL_power_shortage_2 add_idea = AGL_power_shortage_3 }
+		}
+	}
+	else_if = {
+		limit = {
+			check_variable = { AGL_electrification_rate > 34 }
+			has_idea = AGL_power_shortage_1
+		}
+		swap_ideas = { remove_idea = AGL_power_shortage_1 add_idea = AGL_power_shortage_2 }
+	}
+}
+AGL_advance_grid_stage = {
+	if = {
+		limit = {
+			check_variable = { AGL_grid_resource_penalty > -0.15 }
+			has_dynamic_modifier = { modifier = AGL_unelectrified_state }
+		}
+		remove_dynamic_modifier = { modifier = AGL_unelectrified_state }
+	}
+	else = {
+		custom_effect_tooltip = {
+			localization_key = modifies_dynamic_modifier_tt
+			MODIFIER = AGL_unelectrified_state
+		}
+		add_to_variable = { var = AGL_grid_construction_penalty value = 0.10 tooltip = state_production_speed_buildings_factor_tt }
+		add_to_variable = { var = AGL_grid_resource_penalty value = 0.10 tooltip = state_resources_factor_tt }
+	}
+	set_temp_variable = { electrification_change = AGL_grid_points }
+	ROOT = {
+		add_to_variable = { AGL_grid_points_earned = electrification_change }
+		AGL_add_electrification = yes
+	}
+}

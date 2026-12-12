@@ -753,6 +753,18 @@ def _requirement_issues(tmp_path, triggers, available, loc=""):
             id="negated tooltip written in place",
         ),
         pytest.param(
+            "DIPLOMACY_TST_ENABLE_TRIGGER = {\n"
+            "\tNOT = { custom_trigger_tooltip = { tooltip = TST_diplo_tt always = yes } }\n"
+            "}\n"
+            "TST_uncalled = {\n"
+            "\tNOT = { custom_trigger_tooltip = { tooltip = TST_other_tt always = yes } }\n"
+            "}\n",
+            "",
+            "",
+            "TST_diplo_tt_NOT",
+            id="only a diplomacy enable trigger renders on its own",
+        ),
+        pytest.param(
             _GDP_TRIGGER.replace("custom_trigger_tooltip", "custom_override_tooltip"),
             "\t\t\tcustom_override_tooltip = {\n"
             "\t\t\t\ttooltip = TST_outer_tt\n"

@@ -1,6 +1,7 @@
 # OOB and Equipment Variants Reference
 
 For OOB files in `history/units/` and equipment variants in `history/countries/`.
+See [Land Order of Battle Design](oob-design-reference.md) for what to field.
 
 ## Files
 

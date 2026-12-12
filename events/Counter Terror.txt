@@ -441,15 +441,24 @@ country_event = {
 	desc = MD_terror.13.d
 	picture = GFX_CTC.7
 	is_triggered_only = yes
-	trigger = { NOT = { tag = FROM } }
+	trigger = {
+		NOT = { tag = FROM }
+		exists = yes
+		FROM = { exists = yes }
+	}
 
 	option = {
 		name = MD_terror.13.a
 		trigger = { jihadist_government = no }
 		log = "[GetDateText]: [This.GetName]: MD_terror.13.a"
 		ai_chance = { base = 80 }
+		# A token on a gone country is never cleaned up and can corrupt the save
 		if = {
-			limit = { NOT = { tag = FROM } }
+			limit = {
+				NOT = { tag = FROM }
+				exists = yes
+				FROM = { exists = yes }
+			}
 			set_country_flag = has_ct_advisor_from@FROM
 			add_to_variable = { foreign_counter_terror_support = 1 }
 			FROM = {

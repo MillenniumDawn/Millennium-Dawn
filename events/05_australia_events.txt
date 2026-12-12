@@ -639,7 +639,7 @@ country_event = {
 		name = fossil_fuels.1.a
 		ai_chance = { base = 1 }
 		AST = {
-			add_opinion_modifier = { target = ROOT modifier = ast_trade_deal }
+			add_opinion_modifier = { target = ROOT modifier = sino_aus_trade }
 			country_event = { id = fossil_fuels.3 days = 1 } # Success Notification
 		}
 	}
@@ -666,8 +666,8 @@ country_event = {
 		log = "[GetDateText]: [This.GetName]: fossil_fuels.2.a executed"
 		name = fossil_fuels.2.a
 		ai_chance = { base = 1 }
-		add_opinion_modifier = { target = AST modifier = sino_aus_trade }
 		AST = {
+			add_opinion_modifier = { target = ROOT modifier = sino_aus_trade }
 			country_event = { id = fossil_fuels.5 days = 1 } # Special Success Notification
 		}
 	}
@@ -693,7 +693,7 @@ country_event = {
 		log = "[GetDateText]: [This.GetName]: fossil_fuels.3.a executed"
 		name = fossil_fuels.3.a
 		CHI = {
-			add_opinion_modifier = { target = AST modifier = ast_trade_deal }
+			add_opinion_modifier = { target = AST modifier = sino_aus_trade }
 		}
 	}
 }
@@ -723,10 +723,11 @@ country_event = {
 	option = {
 		log = "[GetDateText]: [This.GetName]: fossil_fuels.5.a executed"
 		name = fossil_fuels.5.a
-		add_opinion_modifier = { target = CHI modifier = sino_aus_trade }
+		CHI = { add_opinion_modifier = { target = AST modifier = sino_aus_trade } }
+		
 		add_ideas = chinese_export_bonus_ast
 		hidden_effect = {
-			set_temp_variable = { percent_change = 9 }
+			set_temp_variable = { percent_change = 3 }
 			set_temp_variable = { tag_index = CHI.id }
 			set_temp_variable = { influence_target = THIS.id }
 			change_influence_percentage = yes
@@ -5048,22 +5049,6 @@ country_event = {
 				value = 1
 			}
 		}
-		else_if = {
-			limit = { nationalist_right_wing_populists_are_in_power = yes }
-			set_country_flag = {
-				flag = one_nation_previously_in
-				days = 60
-				value = 1
-			}
-		}
-		else_if = {
-			limit = { neutrality_neutral_green_are_in_power = yes }
-			set_country_flag = {
-				flag = greens_previously_in
-				days = 60
-				value = 1
-			}
-		}
 	}
 
 	option = {
@@ -6602,7 +6587,7 @@ country_event = {
 	option = {
 		log = "[GetDateText]: [This.GetName]: rudd_events_gillard.8.b executed"
 		name = rudd_events_gillard.8.b
-		trigger = { has_completed_focus = AST_wrangle_liberal_defectors }
+		trigger = { NOT = { has_completed_focus = AST_go_green } }
 		add_power_balance_value = {
 			id = rudd_bop
 			value = 0.05
@@ -8158,7 +8143,6 @@ country_event = {
 			remove_idea = national_development_authority_ast
 			add_idea = national_development_authority_ast_1
 		}
-		newline = yes
 		set_temp_variable = { temp_opinion = -10 }
 		change_fossil_fuel_industry_opinion = yes
 		set_temp_variable = { temp_opinion = 20 }
@@ -8172,7 +8156,6 @@ country_event = {
 			remove_idea = national_development_authority_ast
 			add_idea = national_development_authority_ast_2
 		}
-		newline = yes
 		set_temp_variable = { temp_opinion = 20 }
 		change_fossil_fuel_industry_opinion = yes
 		set_temp_variable = { temp_opinion = -10 }
@@ -9837,7 +9820,7 @@ country_event = {
 		log = "[GetDateText]: [This.GetName]: AST_greening_experiment.1.b executed"
 		name = AST_greening_experiment.1.b
 		add_tech_bonus = {
-			name = AST_greening_experiment
+			name = AST_greening_experiment.1.t
 			bonus = 0.25
 			uses = 1
 			category = CAT_renewable_energy
@@ -11002,7 +10985,9 @@ country_event = {
 	}
 
 	option = {
+		log = "[GetDateText]: [This.GetName]: housing_boom_ast.1.a executed"
 		name = housing_boom_ast.1.a
+		log = "[GetDateText]: [This.GetName]: housing_boom_ast.1.a executed"
 		trigger = {
 			NOT = {
 				has_completed_focus = AST_rethink_negative_gearing
@@ -11019,7 +11004,9 @@ country_event = {
 	}
 
 	option = {
+		log = "[GetDateText]: [This.GetName]: housing_boom_ast.1.b executed"
 		name = housing_boom_ast.1.b
+		log = "[GetDateText]: [This.GetName]: housing_boom_ast.1.b executed"
 		trigger = {
 			has_completed_focus = AST_rethink_negative_gearing
 			
@@ -11900,5 +11887,98 @@ country_event = {
 		}
 		newline = yes
 		decrease_economic_growth = yes
+	}
+}
+
+add_namespace = ast_melbourne_runway
+
+country_event = {
+	id = ast_melbourne_runway.1
+	title = ast_melbourne_runway.1.t
+	desc = ast_melbourne_runway.1.d
+	picture = GFX_AST_runway_objections
+	is_triggered_only = yes
+
+	option = {
+		log = "[GetDateText]: [This.GetName]: ast_melbourne_runway.1.a executed"
+		name = ast_melbourne_runway.1.a
+		custom_effect_tooltip = ast_melbourne_runway_2_tt
+		hidden_effect = {
+			add_days_remove = {
+				decision = AST_melbourne_runway_construction
+				days = 280
+			}
+		}
+		set_temp_variable = { treasury_change = -8.00 }
+		modify_treasury_effect = yes
+		ai_chance = {
+			base = 50
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		log = "[GetDateText]: [This.GetName]: ast_melbourne_runway.1.b executed"
+		name = ast_melbourne_runway.1.b
+		add_political_power = -50
+		set_temp_variable = { party_popularity_increase = -0.035 }
+		change_relative_party_popularity = yes
+		ai_chance = {
+			base = 50
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+}
+
+news_event = {
+	id = ast_melbourne_runway.2
+	title = ast_melbourne_runway.2.t
+	desc = ast_melbourne_runway.2.d
+	picture = GFX_AST_runway_opens
+	is_triggered_only = yes
+
+	option = { 
+		name = ast_melbourne_runway.2.a 
+		743 = {
+			add_building_construction = {
+				type = air_base
+				level = 1
+				instant_build = yes
+			}
+			add_building_construction = {
+				type = infrastructure
+				level = 1
+				instant_build = yes
+			}
+			set_temp_variable = { temp_productivity_change = 25 }
+			state_flat_productivity_change_effect = yes
+		}
+		newline = yes
+		set_temp_variable = { party_popularity_increase = 0.015 }
+		change_relative_party_popularity = yes
+	}
+}
+
+country_event = {
+	id = ast_melbourne_runway.3
+	title = ast_melbourne_runway.3.t
+	desc = ast_melbourne_runway.3.d
+	picture = GFX_passenger_plane
+	is_triggered_only = yes
+
+	trigger = {
+		NOT = {
+			has_idea = closed_borders
+		}
+	}
+
+	option = { 
+		log = "[GetDateText]: [This.GetName]: ast_melbourne_runway.3.a executed"
+		name = ast_melbourne_runway.3.a
+		add_dynamic_modifier = { modifier = AST_melbourne_airport_squeeze }
+		set_country_flag = AST_activate_melbourne_airport_squeeze
+		set_variable = { AST_melbourne_runway_delay_cost = 50 }
+		newline = yes
+		custom_effect_tooltip = ast_melbourne_runway_tt
 	}
 }

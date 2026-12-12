@@ -52,6 +52,21 @@ def test_variant_reference_inputs_select_the_oob_validator(path):
     assert groups["content"] is True
 
 
+@pytest.mark.parametrize(
+    "path, selected",
+    [
+        ("gfx/entities/test.asset", True),
+        ("gfx/entities/test.gfx", True),
+        ("gfx/models/ships/test.asset", True),
+        ("gfx/models/ships/test.gfx", True),
+        ("gfx/models/ships/test.mesh", False),
+        ("interface/test.gfx", False),
+    ],
+)
+def test_entity_definition_group(path, selected):
+    assert change_groups.classify([path])["entity-definitions"] is selected
+
+
 def test_localisation_only_change():
     groups = change_groups.classify(["localisation/english/example.yml"])
 
@@ -148,6 +163,8 @@ def test_style_files_are_diff_scoped():
         [
             "common/national_focus/example.txt",
             "music/example.txt",
+            "gfx/interface/equipmentdesigner/graphic_db/example.txt",
+            "gfx/army_icons/example.txt",
             "common/national_focus/example.yml",
             "docs/example.txt",
         ]
@@ -156,6 +173,7 @@ def test_style_files_are_diff_scoped():
     assert groups["style"] is True
     assert groups["style_files"] == [
         "common/national_focus/example.txt",
+        "gfx/interface/equipmentdesigner/graphic_db/example.txt",
         "music/example.txt",
     ]
 
@@ -269,6 +287,7 @@ def test_unshipped_path_skips_index_validation():
         "docs/src/content/changelogSections/v2-0-changes.md",
         "tools/docs_checks/check_perf_budgets.py",
         ".github/workflows/docs-quality.yml",
+        ".github/workflows/docs-quality-job.yml",
     ),
 )
 def test_docs_change_runs_docs_quality(path):
@@ -301,3 +320,66 @@ def test_cli_writes_expected_outputs(tmp_path, monkeypatch, path, expected):
         line.rstrip("\n").split("=", 1) for line in output.read_text().splitlines()
     )
     assert {key: values[key] for key in expected} == expected
+
+
+@pytest.mark.parametrize(
+    "path",
+    (
+        "common/ai_equipment/example.txt",
+        "common/ai_templates/example.txt",
+        "common/ai_strategy/example.txt",
+        "common/ai_strategy_plans/example.txt",
+    ),
+)
+def test_ai_role_producer_and_consumer_changes_select_roles(path):
+    groups = change_groups.classify([path])
+    selected = {name for name in change_groups.GROUP_PATTERNS if groups[name]}
+    assert any(
+        spec.name == "ai-roles"
+        for spec in run_validator_batch.selected_specs("targeted-a", selected)
+    )
+
+
+def test_unrelated_change_does_not_select_ai_roles():
+    groups = change_groups.classify(["events/example.txt"])
+    selected = {name for name in change_groups.GROUP_PATTERNS if groups[name]}
+    assert not any(
+        spec.name == "ai-roles"
+        for spec in run_validator_batch.selected_specs("targeted-a", selected)
+    )
+
+
+@pytest.mark.parametrize(
+    ("paths", "dispatch", "expected"),
+    (
+        (
+            [
+                "tools/analysis/script_test_report.py",
+                "tools/tests/analysis/script_test_min_runs_test.py",
+            ],
+            False,
+            True,
+        ),
+        (
+            [
+                "tools/analysis/benchmark_report.py",
+                "tools/tests/analysis/benchmark_error_baseline_test.py",
+            ],
+            False,
+            True,
+        ),
+        (["tools/analysis/renewable_power_per_cost.py"], False, False),
+        (
+            ["tools/analysis/script_test_report.py", "validation_config.json"],
+            False,
+            False,
+        ),
+        (["tools/analysis/script_test_report.py", "common/test.txt"], False, False),
+        (["tools/analysis/script_test_report.py", "new-root.txt"], False, False),
+        (["tools/analysis/script_test_report.py"], True, False),
+        ([], False, False),
+    ),
+)
+def test_offline_report_lane_is_exact_and_fails_closed(paths, dispatch, expected):
+    groups = change_groups.classify(paths, dispatch=dispatch)
+    assert groups["offline-report-only"] is expected

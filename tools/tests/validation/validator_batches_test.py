@@ -25,7 +25,7 @@ def reuse_repository_import_graph(monkeypatch, repository_import_graph):
 
 
 def test_every_batch_spec_script_exists():
-    assert len(vb.ALL_SPECS) == 47
+    assert len(vb.ALL_SPECS) == 50
     assert not {spec.name for spec in vb.ALL_SPECS} & {
         spec.name for spec in vb.IMPACT_ONLY_SPECS
     }
@@ -80,7 +80,8 @@ def test_selected_specs_filters_by_changed_groups():
     }
     assert selected == {"decisions", "mios", "oob-units"}
     # An unknown or empty group list selects the whole batch (dispatch flow).
-    assert len(rvb.selected_specs("targeted-a", None)) == len(vb.BATCHES["targeted-a"])
+    full = rvb.selected_specs("targeted-a", None)
+    assert len(full) == len(vb.BATCHES["targeted-a"]) - 1
 
 
 def test_graphic_db_group_selects_gfx_references():
@@ -88,11 +89,23 @@ def test_graphic_db_group_selects_gfx_references():
     assert selected == {"gfx-references"}
 
 
-def test_common_group_selects_graphical_culture_registration():
-    selected = {spec.name for spec in rvb.selected_specs("targeted-b", {"common"})}
-    assert "graphical-cultures" in selected
-    spec = next(spec for spec in vb.ALL_SPECS if spec.name == "graphical-cultures")
-    assert spec.strict is False
+def test_entity_definitions_group_selects_entity_references():
+    specs = rvb.selected_specs("targeted-b", {"entity-definitions"})
+    assert [(spec.name, spec.strict) for spec in specs] == [
+        ("entity-references", False)
+    ]
+
+
+def test_common_group_selects_country_configuration():
+    selected = {spec.name for spec in rvb.selected_specs("core", {"common"})}
+    assert "countries" in selected
+    spec = next(spec for spec in vb.ALL_SPECS if spec.name == "countries")
+    assert spec.strict is True
+
+
+def test_event_group_selects_file_naming():
+    selected = {spec.name for spec in rvb.selected_specs("targeted-b", {"events"})}
+    assert "file-naming" in selected
 
 
 def test_influence_reads_are_advisory_and_selected_for_all_caller_roots():
@@ -106,6 +119,15 @@ def test_influence_reads_are_advisory_and_selected_for_all_caller_roots():
 def test_music_group_selects_only_common_mistakes():
     selected = {spec.name for spec in rvb.selected_specs("core", {"music"})}
     assert selected == {"common-mistakes"}
+
+
+def test_tests_group_selects_only_script_bundles():
+    selected = {
+        spec.name
+        for batch in vb.BATCHES
+        for spec in rvb.selected_specs(batch, {"tests"})
+    }
+    assert selected == {"script-bundles"}
 
 
 def test_selected_specs_rejects_unknown_batch():
@@ -145,6 +167,7 @@ def test_linting_wrapper_change_selects_the_validator_it_wraps():
         "ai-equipment",
         "common-mistakes",
         "decisions",
+        "entity-references",
         "equipment-variants",
         "events",
         "focus-tree",
@@ -208,7 +231,7 @@ def test_report_library_change_selects_every_batch_validator():
 @pytest.mark.usefixtures("reuse_repository_import_graph")
 def test_leaf_shared_module_selects_only_its_importers():
     batch, _ = vb.select_for_changed_files(["tools/validation/equipment_stats.py"])
-    assert {spec.name for spec in batch} == {"ideas", "mios"}
+    assert {spec.name for spec in batch} == {"ideas", "mios", "mio-references"}
 
 
 def test_new_validator_gets_an_adhoc_full_scan(tmp_path, monkeypatch):
@@ -446,3 +469,32 @@ def test_country_history_selects_history_validator():
     groups = classify(["history/countries/JAP - Japan.txt"])
     assert groups["history"]
     assert "history" in {spec.name for spec in rvb.selected_specs("core", {"history"})}
+
+
+@pytest.mark.parametrize(
+    ("path", "expected"),
+    (
+        ("events/example.txt", {"mio-references"}),
+        ("common/national_focus/example.txt", {"mio-references"}),
+        ("history/countries/AAA - Example.txt", {"mio-references"}),
+        ("common/scripted_triggers/example.txt", {"mio-references"}),
+        (
+            "common/military_industrial_organization/organizations/example.txt",
+            {"mios", "mio-icons"},
+        ),
+        ("docs/guide.md", set()),
+    ),
+)
+def test_mio_lane_selection(path, expected):
+    import change_groups
+
+    groups = change_groups.classify([path])
+    changed = {name for name in change_groups.GROUP_PATTERNS if groups[name]}
+    names = {spec.name for spec in rvb.selected_specs("targeted-a", changed)}
+    assert names & {"mios", "mio-references", "mio-icons"} == expected
+
+
+def test_full_mio_check_suppresses_duplicate_reference_lane():
+    names = {spec.name for spec in rvb.selected_specs("targeted-a", {"common", "mios"})}
+    assert "mios" in names
+    assert "mio-references" not in names

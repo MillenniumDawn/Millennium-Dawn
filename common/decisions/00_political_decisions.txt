@@ -15,6 +15,86 @@ generic_coalition_politics_decisions = {
 		ai_will_do = { base = 0 }
 	}
 
+	AGL_restore_state_grid = {
+		icon = generic_electricity
+		state_target = yes
+		on_map_mode = map_and_decisions_view
+		targets = { 296 297 298 299 300 301 }
+
+		highlight_states = {
+			highlight_states_trigger = {
+				is_owned_and_controlled_by = ROOT
+				has_dynamic_modifier = { modifier = AGL_unelectrified_state }
+			}
+			highlight_color_before_active = 3
+			highlight_color_while_active = 2
+		}
+
+		target_root_trigger = {
+			NOT = {
+				OR = {
+					original_tag = AGL
+					original_tag = UNI
+				}
+			}
+			OR = {
+				controls_state = 296
+				controls_state = 297
+				controls_state = 298
+				controls_state = 299
+				controls_state = 300
+				controls_state = 301
+			}
+		}
+
+		target_trigger = {
+			FROM = {
+				is_owned_and_controlled_by = ROOT
+				has_dynamic_modifier = { modifier = AGL_unelectrified_state }
+			}
+		}
+
+		available = { num_of_civilian_factories_available_for_projects > 1 }
+
+		cancel_trigger = {
+			FROM = { NOT = { is_owned_and_controlled_by = ROOT } }
+		}
+
+		custom_cost_trigger = {
+			check_expr = {
+				value = gdp_total
+				multiply = 0.015
+				less_than = { value = treasury }
+			}
+			has_political_power > 24.999
+		}
+		custom_cost_text = cost_gdp_1_5_pp_25
+		ai_hint_pp_cost = 25
+
+		days_remove = 180
+
+		modifier = { civilian_factory_use = 2 }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision AGL_restore_state_grid in [FROM.GetName]"
+			set_temp_variable = { treasury_change = { value = gdp_total multiply = -0.015 } }
+			modify_treasury_effect = yes
+			add_political_power = -25
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision AGL_restore_state_grid in [FROM.GetName]"
+			custom_effect_tooltip = AGL_restore_state_grid_tt
+			FROM = { if = { limit = { has_dynamic_modifier = { modifier = AGL_unelectrified_state} } remove_dynamic_modifier = { modifier = AGL_unelectrified_state } } }
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
 	## Change election laws ##
 
 	# Demobilization
@@ -34,13 +114,18 @@ generic_coalition_politics_decisions = {
 		icon = GFX_decision_demobilisation_button
 		selectable_mission = yes
 
+		# The AI completes it within the hour, before the daily cancel check sees a new war
+		available = { has_war = no }
+
 		cancel_trigger = {
-			has_war = yes
-			NOT = {
-				OR = {
-					has_idea = defence_09
-					has_idea = defence_08
-					has_idea = defence_07
+			OR = {
+				has_war = yes
+				NOT = {
+					OR = {
+						has_idea = defence_09
+						has_idea = defence_08
+						has_idea = defence_07
+					}
 				}
 			}
 		}
@@ -563,7 +648,7 @@ generic_coalition_politics_decisions = {
 
 		ai_will_do = {
 			base = 0
-			modifier = { add = 10 ai_has_deficit = yes }
+			modifier = { add = 10 ai_has_high_deficit = yes }
 		}
 	}
 
@@ -697,18 +782,7 @@ generic_coalition_politics_decisions = {
 	}
 
 	GEN_remove_saudi_aid = {
-		allowed = {
-			NOT = {
-				OR = {
-					is_middle_eastern_nation_no_custom_tt = yes
-					original_tag = ISR
-					original_tag = PER
-					original_tag = PAL
-					original_tag = HAM
-					is_Caucasus = yes
-				}
-			}
-		}
+		allowed = { is_middle_eastern_nation_no_custom_tt = no }
 		icon = generic_break_treaty
 
 
@@ -728,35 +802,16 @@ generic_coalition_politics_decisions = {
 	}
 
 	GEN_crack_down_on_muslim_broterhood = {
-		allowed = {
-			NOT = {
-				OR = {
-					is_middle_eastern_nation_no_custom_tt = yes
-					is_Caucasus = yes
-				}
-			}
-			NOT = {
-				OR = {
-					original_tag = ISR
-					original_tag = PER
-					original_tag = PAL
-					original_tag = HAM
-				}
-			}
-		}
+		allowed = { is_middle_eastern_nation_no_custom_tt = no }
 		icon = GFX_decision_oppression
-
-		available = {
-			has_idea = al_jazeera_banned
-		}
 
 		fire_only_once = yes
 
 		cost = 50
 
 		visible = {
-			has_game_rule = { rule = rule_disable_muslim_brotherhood_civil_war option = no }
 			has_idea = al_jazeera_banned
+			has_game_rule = { rule = rule_disable_muslim_brotherhood_civil_war option = no }
 			NOT = {
 				has_idea = muslim_brotherhood_crackdown
 			}
@@ -796,25 +851,9 @@ generic_coalition_politics_decisions = {
 
 		icon = generic_political_discourse
 
-		available = {
-			has_idea = muslim_brotherhood_crackdown
-		}
+		allowed = { is_middle_eastern_nation_no_custom_tt = no }
 
 		visible = {
-			NOT = {
-				OR = {
-					is_middle_eastern_nation_no_custom_tt = yes
-					is_Caucasus = yes
-				}
-			}
-			NOT = {
-				OR = {
-					original_tag = ISR
-					original_tag = PER
-					original_tag = PAL
-					original_tag = HAM
-				}
-			}
 			has_idea = muslim_brotherhood_crackdown
 		}
 		fire_only_once = yes
@@ -838,22 +877,7 @@ generic_coalition_politics_decisions = {
 	}
 
 	GEN_ban_al_jazeera = {
-		allowed = {
-			NOT = {
-				OR = {
-					is_middle_eastern_nation_no_custom_tt = yes
-					is_Caucasus = yes
-				}
-			}
-			NOT = {
-				OR = {
-					original_tag = ISR
-					original_tag = PER
-					original_tag = PAL
-					original_tag = HAM
-				}
-			}
-		}
+		allowed = { is_middle_eastern_nation_no_custom_tt = no }
 
 		icon = GFX_decision_oppression
 
@@ -880,22 +904,7 @@ generic_coalition_politics_decisions = {
 	}
 
 	GEN_allow_al_jazeera = {
-		allowed = {
-			NOT = {
-				OR = {
-					is_middle_eastern_nation_no_custom_tt = yes
-					is_Caucasus = yes
-				}
-			}
-			NOT = {
-				OR = {
-					original_tag = ISR
-					original_tag = PER
-					original_tag = PAL
-					original_tag = HAM
-				}
-			}
-		}
+		allowed = { is_middle_eastern_nation_no_custom_tt = no }
 
 		icon = generic_civil_support
 
@@ -1382,7 +1391,7 @@ generic_coalition_politics_decisions = {
 		}
 	}
 	#RUSSIA PUTIN START REBELLION IN ARMENIA
-	GLOBAL_putin_start_pro_russia_rebellion_arm = {
+	GLOBAL_putin_start_pro_russia_rebellion_ARM = {
 		allowed = { original_tag = SOV }
 		icon = GFX_decision_message_receive_button
 		cost = 100
@@ -1402,7 +1411,7 @@ generic_coalition_politics_decisions = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove GLOBAL_putin_start_pro_russia_rebellion_arm"
+			log = "[GetDateText]: [Root.GetName]: Decision remove GLOBAL_putin_start_pro_russia_rebellion_ARM"
 			ARM = { country_event = SOV_Global.33 }
 		}
 		ai_will_do = {

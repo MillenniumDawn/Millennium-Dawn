@@ -29,6 +29,8 @@ import sys
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 
+from save_structure import SaveStructure
+
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 # Country variables MD's economy keeps, by topic.
@@ -75,7 +77,6 @@ SPENDING_LAWS = (
 _SECTION_RE = re.compile(r"^(\w+)=\{\s*$")
 _ENTRY_RE = re.compile(r"^\t(\w+)=\{\s*$")
 _EQUIPMENT_ID_RE = re.compile(r"^\t\tid=\{ id=(\d+) type=70 \}")
-_STRING_RE = re.compile(r'"[^"]*"')
 _FIELD_RE = re.compile(r"^\t+(\w+)=([^{\n]+)$", re.M)
 _LEVEL_RE = re.compile(r"^\t\t\t(\w+)=\{\n\t\t\t\tlevel=(\d+)", re.M)
 _SUFFIX_RE = re.compile(r"_\d+$")
@@ -88,11 +89,6 @@ _WANTED_SECTIONS = (
     "equipment_market",
     "division_templates",
 )
-
-
-def _depth_change(line: str) -> int:
-    text = _STRING_RE.sub("", line)
-    return text.count("{") - text.count("}")
 
 
 def _block(text: str, key: str, indent: int) -> str:
@@ -166,6 +162,50 @@ def _top_blocks(path_glob: str) -> list[tuple[str, str]]:
     return blocks
 
 
+_STATE_TOKEN_RE = re.compile(r'"(?:\\.|[^"\\])*"|#[^\n]*|[{}=]|[^\s{}=#"]+')
+
+
+def _state_provinces(text: str) -> tuple[str | None, list[str]]:
+    """Extract direct state id/provinces while ignoring comments and quoted text."""
+    scanned = _STATE_TOKEN_RE.findall(text)
+    tokens = [token for token in scanned if not token.startswith("#")]
+    depth = 0
+    in_state = False
+    state_depth = 0
+    state_id = None
+    provinces = []
+    i = 0
+    while i < len(tokens):
+        token = tokens[i]
+        if not in_state and depth == 0 and tokens[i : i + 3] == ["state", "=", "{"]:
+            in_state = True
+            depth = state_depth = 1
+            i += 3
+            continue
+        if token == "{":
+            depth += 1
+        elif token == "}":
+            depth -= 1
+            if in_state and depth < state_depth:
+                break
+        elif in_state and depth == state_depth and tokens[i : i + 2] == ["id", "="]:
+            if i + 2 < len(tokens) and tokens[i + 2].isdigit() and state_id is None:
+                state_id = tokens[i + 2]
+            i += 2
+        elif (
+            in_state
+            and depth == state_depth
+            and tokens[i : i + 3] == ["provinces", "=", "{"]
+        ):
+            i += 3
+            while i < len(tokens) and tokens[i] != "}":
+                if tokens[i].isdigit():
+                    provinces.append(tokens[i])
+                i += 1
+        i += 1
+    return state_id, provinces
+
+
 def load_mod(root: str) -> Mod:
     archetype = {}
     for name, body in _top_blocks(
@@ -189,11 +229,10 @@ def load_mod(root: str) -> Mod:
     province_state = {}
     for path in glob.glob(os.path.join(root, "history/states/*.txt")):
         text = _read(path)
-        state_id = re.search(r"\bid\s*=\s*(\d+)", text)
-        provinces = re.search(r"provinces\s*=\s*\{([^}]*)\}", text)
-        if state_id and provinces:
-            for province in provinces.group(1).split():
-                province_state[province] = state_id.group(1)
+        state_id, provinces = _state_provinces(text)
+        if state_id:
+            for province in provinces:
+                province_state[province] = state_id
     unit_need = {}
     for name, body in _top_blocks(os.path.join(root, "common/units/*.txt")):
         need = re.search(r"\bneed\s*=\s*\{([^}]*)\}", body)
@@ -228,37 +267,48 @@ def _add_template(save: Save, body: str, tags: set[str]) -> None:
         save.templates[template_id.group(1)] = Template(country, name, battalions)
 
 
+def _is_text_save_header(header: str) -> bool:
+    return header.rstrip("\r\n") == "HOI4txt"
+
+
 def read_save(path: str, tags: set[str], every_country: bool) -> Save:
     """Stream the save and keep only the sections the reports read."""
     save = Save()
-    depth, section, entry = 0, "", ""
+    structure = SaveStructure()
+    section, entry = "", ""
     lines: list[str] = []
     # Saves are CRLF; universal newlines lets every pattern use \n.
-    with open(path, encoding="utf-8") as handle:
-        if not handle.readline().startswith("HOI4txt"):
+    with open(path, encoding="utf-8-sig") as handle:
+        if not _is_text_save_header(handle.readline()):
             raise ValueError(f"{path} is not a text save; set save_as_binary=no")
-        for line in handle:
-            if depth == 0:
-                found = _SECTION_RE.match(line)
+        for number, line in enumerate(handle, start=2):
+            depth = structure.depth
+            in_quote = structure.quote_line is not None
+            code = structure.scan(line, number)
+            if not in_quote and depth == 0:
+                found = _SECTION_RE.match(code)
                 section = found.group(1) if found else ""
-                if line.startswith("date="):
-                    save.date = line.split("=", 1)[1].strip().strip('"')
-            elif depth == 1 and section in _WANTED_SECTIONS:
-                found = _ENTRY_RE.match(line)
+                if code.startswith("date="):
+                    save.date = code.split("=", 1)[1].strip().strip('"')
+            elif not in_quote and depth == 1 and section in _WANTED_SECTIONS:
+                found = _ENTRY_RE.match(code)
                 entry = found.group(1) if found else ""
-            elif depth == 2 and section == "equipments" and entry:
-                found = _EQUIPMENT_ID_RE.match(line)
+            elif not in_quote and depth == 2 and section == "equipments" and entry:
+                found = _EQUIPMENT_ID_RE.match(code)
                 if found:
                     save.equipment[found.group(1)] = entry
             if section == "equipment_market":
                 save.market += line
             elif depth >= 2 and entry:
-                if section in ("states", "division_templates"):
+                if section == "states":
+                    # State fields are line-based; a quoted continuation is
+                    # not a field, even if it has the expected indentation.
+                    lines.append("\n" if in_quote else line)
+                elif section == "division_templates":
                     lines.append(line)
                 elif section == "countries" and (every_country or entry in tags):
                     lines.append(line)
-            depth += _depth_change(line)
-            if depth == 1 and entry and lines:
+            if structure.depth == 1 and entry and lines:
                 body = "\n" + "".join(lines)
                 if section == "states":
                     save.states[entry] = _parse_state(body)
@@ -273,6 +323,7 @@ def read_save(path: str, tags: set[str], every_country: bool) -> Save:
                         for key in ("production", "resources")
                     )
                 lines, entry = [], ""
+    structure.finish()
     return save
 
 

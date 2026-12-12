@@ -144,7 +144,21 @@ KOR_38th_parallel = {
 			base = 1
 			modifier = {
 				factor = 0
-				KOR_has_conservative_government = yes
+				KOR_ai_pursues_korean_outreach = no
+			}
+			modifier = {
+				factor = 10
+				NKO_is_pursuing_peaceful_reunification = yes
+				OR = {
+					AND = {
+						original_tag = KOR
+						NKO = { has_opinion = { target = KOR value < 0 } }
+					}
+					AND = {
+						original_tag = NKO
+						KOR = { has_opinion = { target = NKO value < 0 } }
+					}
+				}
 			}
 		}
 	}
@@ -186,7 +200,21 @@ KOR_38th_parallel = {
 			base = 1
 			modifier = {
 				factor = 0
-				KOR_has_conservative_government = yes
+				KOR_ai_pursues_korean_outreach = no
+			}
+			modifier = {
+				factor = 10
+				NKO_is_pursuing_peaceful_reunification = yes
+				OR = {
+					AND = {
+						original_tag = KOR
+						NKO = { has_opinion = { target = KOR value < 0 } }
+					}
+					AND = {
+						original_tag = NKO
+						KOR = { has_opinion = { target = NKO value < 0 } }
+					}
+				}
 			}
 		}
 	}
@@ -221,7 +249,7 @@ KOR_38th_parallel = {
 			base = 1
 			modifier = {
 				factor = 0
-				KOR_has_conservative_government = yes
+				KOR_ai_pursues_korean_outreach = no
 			}
 		}
 	}
@@ -395,7 +423,16 @@ KOR_38th_parallel = {
 			NKO = { country_event = korea.23 }
 		}
 
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 10
+			modifier = {
+				factor = 0
+				OR = {
+					KOR_ai_pursues_korean_outreach = no
+					check_variable = { reunification_chance < 1 }
+				}
+			}
+		}
 	}
 
 	KOR_propose_south_led_reunification_decision = {
@@ -413,6 +450,8 @@ KOR_38th_parallel = {
 		highlight_states = { highlight_states_trigger = { state = 604 } }
 
 		available = {
+			NOT = { has_country_flag = KOR_proposed_south_reunification }
+			NOT = { has_country_flag = KOR_proposed_unity_reunification }
 			has_government = democratic
 			NKO = { has_government = democratic }
 			has_war_support < 0.55
@@ -454,14 +493,12 @@ KOR_38th_parallel = {
 	}
 
 	KOR_propose_unity_reunification_decision = {
+		allowed = { original_tag = KOR }
 		icon = GFX_decision_generic_form_nation
 
 		visible = {
-			has_completed_focus = KOR_reunification
-			OR = {
-				has_country_flag = KOR_reunification_talks_failed
-				has_country_flag = KOR_confederation_talks_failed
-			}
+			has_completed_focus = KOR_improve_relations
+			has_completed_focus = KOR_our_true_enemy
 			NOT = { has_country_flag = korea_peninsula_reunited }
 		}
 
@@ -469,7 +506,8 @@ KOR_38th_parallel = {
 
 		available = {
 			has_government = democratic
-			NKO = { has_government = democratic }
+			NOT = { has_country_flag = KOR_proposed_south_reunification }
+			NOT = { has_country_flag = KOR_proposed_unity_reunification }
 			has_war_support < 0.55
 			custom_trigger_tooltip = {
 				tooltip = support_for_reunification_more_50_tt
@@ -505,7 +543,18 @@ KOR_38th_parallel = {
 			NKO = { country_event = korea.26 }
 		}
 
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 10
+			modifier = {
+				factor = 0
+				OR = {
+					KOR_ai_not_sunshine_path = yes
+					KOR_ai_can_pursue_joint_peace = no
+					KOR_ai_can_settle_korea = no
+					check_variable = { reunification_chance < 4 }
+				}
+			}
+		}
 	}
 
 	CHI_track_ii_academic_forum = {
@@ -849,8 +898,8 @@ KOR_38th_parallel = {
 			}
 			country_exists = NKO
 			KOR = { has_government = democratic }
-			NKO = { has_government = democratic }
 			NOT = { KOR = { has_war_with = NKO } }
+			NOT = { KOR = { has_country_flag = KOR_proposed_south_reunification } }
 			NOT = { KOR = { has_country_flag = KOR_proposed_unity_reunification } }
 		}
 
@@ -859,6 +908,7 @@ KOR_38th_parallel = {
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetName]: Decision CHI_propose_unity_government"
+			set_country_flag = CHI_proposed_korean_unity
 			subtract_from_variable = { CHI_beijing_brokerage = 30 }
 			clamp_variable = { var = CHI_beijing_brokerage min = 0 max = 100 }
 			custom_effect_tooltip = CHI_beijing_brokerage_spend_30_tt
@@ -887,10 +937,14 @@ KOR_38th_parallel = {
 				factor = 0
 				has_war_with = NKO
 			}
+			modifier = {
+				factor = 0
+				KOR = { check_variable = { reunification_chance < 4 } }
+			}
 		}
 	}
 
-	CHI_KPA_Officer_Exchange = {
+	CHI_KPA_officer_exchange = {
 		allowed = { original_tag = CHI }
 		icon = GFX_decision_generic_military
 
@@ -901,7 +955,6 @@ KOR_38th_parallel = {
 		}
 
 		available = {
-			has_completed_focus = CHI_Exercise_Paektu_Honor
 			NOT = { has_war_with = NKO }
 			NKO = { has_opinion = { target = CHI value > 20 } }
 		}
@@ -910,7 +963,7 @@ KOR_38th_parallel = {
 		days_re_enable = 180
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision CHI_KPA_Officer_Exchange executed"
+			log = "[GetDateText]: [Root.GetName]: Decision CHI_KPA_officer_exchange executed"
 			NKO = {
 				add_timed_idea = { idea = CHI_joint_command_consultations days = 1825 }
 			}
@@ -921,7 +974,7 @@ KOR_38th_parallel = {
 		ai_will_do = { base = 5 }
 	}
 
-	CHI_MSS_Pyongyang_Station = {
+	CHI_MSS_pyongyang_station = {
 		allowed = { original_tag = CHI }
 		icon = GFX_decision_recruit_operative
 
@@ -931,7 +984,6 @@ KOR_38th_parallel = {
 		}
 
 		available = {
-			has_completed_focus = CHI_Exercise_Paektu_Honor
 			NOT = { has_war_with = NKO }
 		}
 
@@ -939,7 +991,7 @@ KOR_38th_parallel = {
 		days_re_enable = 365
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision CHI_MSS_Pyongyang_Station executed"
+			log = "[GetDateText]: [Root.GetName]: Decision CHI_MSS_pyongyang_station executed"
 			set_temp_variable = { percent_change = 3 }
 			set_temp_variable = { tag_index = CHI }
 			set_temp_variable = { influence_target = NKO }
@@ -951,7 +1003,7 @@ KOR_38th_parallel = {
 		ai_will_do = { base = 5 }
 	}
 
-	CHI_NKO_Rason_SEZ_Investment = {
+	CHI_NKO_rason_SEZ_investment = {
 		allowed = { original_tag = CHI }
 		icon = GFX_decision_generic_industry
 
@@ -961,7 +1013,6 @@ KOR_38th_parallel = {
 		}
 
 		available = {
-			has_completed_focus = CHI_Economic_Framework_for_Unity
 			NKO = { has_idea = Socialist_Market_Economy_planned_2 }
 			treasury_higher_than_50 = yes
 			NOT = { has_war_with = NKO }
@@ -971,7 +1022,7 @@ KOR_38th_parallel = {
 		cost = 0
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision CHI_NKO_Rason_SEZ_Investment executed"
+			log = "[GetDateText]: [Root.GetName]: Decision CHI_NKO_rason_SEZ_investment executed"
 			set_temp_variable = { treasury_change = -50 }
 			modify_treasury_effect = yes
 			NKO = {
@@ -998,7 +1049,7 @@ KOR_38th_parallel = {
 		}
 	}
 
-	CHI_MSS_Quiet_Removal_Operation = {
+	CHI_MSS_quiet_removal_operation = {
 		allowed = { original_tag = CHI }
 		icon = GFX_decision_recruit_operative
 
@@ -1008,7 +1059,6 @@ KOR_38th_parallel = {
 		}
 
 		available = {
-			has_completed_focus = CHI_Economic_Framework_for_Unity
 			NOT = { has_war_with = NKO }
 			NKO = { has_opinion = { target = CHI value < 0 } }
 		}
@@ -1017,7 +1067,7 @@ KOR_38th_parallel = {
 		cost = 0
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision CHI_MSS_Quiet_Removal_Operation executed"
+			log = "[GetDateText]: [Root.GetName]: Decision CHI_MSS_quiet_removal_operation executed"
 			NKO = {
 				add_popularity = { ideology = democratic popularity = 0.05 }
 				add_stability = -0.03
@@ -1029,7 +1079,7 @@ KOR_38th_parallel = {
 		ai_will_do = { base = 3 }
 	}
 
-	CHI_Track_II_Diplomacy = {
+	CHI_track_II_diplomacy = {
 		allowed = { original_tag = CHI }
 		icon = GFX_decision_eng_trade_unions_support
 
@@ -1039,8 +1089,6 @@ KOR_38th_parallel = {
 		}
 
 		available = {
-			has_completed_focus = CHI_Back_Channel_to_Foggy_Bottom
-			USA = { has_idea = CHI_usa_back_channel_open }
 			NOT = { has_war_with = USA }
 			treasury_higher_than_50 = yes
 		}
@@ -1049,7 +1097,7 @@ KOR_38th_parallel = {
 		days_re_enable = 90
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision CHI_Track_II_Diplomacy executed"
+			log = "[GetDateText]: [Root.GetName]: Decision CHI_track_II_diplomacy executed"
 			set_temp_variable = { treasury_change = -50 }
 			modify_treasury_effect = yes
 			USA = {
@@ -1073,7 +1121,7 @@ KOR_38th_parallel = {
 		}
 	}
 
-	CHI_Press_NKO_on_Nuclear = {
+	CHI_press_NKO_on_nuclear = {
 		fixed_random_seed = no
 		allowed = { original_tag = CHI }
 		icon = GFX_decision_eng_trade_unions_support
@@ -1084,7 +1132,6 @@ KOR_38th_parallel = {
 		}
 
 		available = {
-			has_completed_focus = CHI_Maintain_Commitment_to_Denuclearization
 			NKO = { has_opinion = { target = CHI value > 20 } }
 			NOT = { has_war_with = NKO }
 		}
@@ -1093,7 +1140,7 @@ KOR_38th_parallel = {
 		days_re_enable = 540
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision CHI_Press_NKO_on_Nuclear executed"
+			log = "[GetDateText]: [Root.GetName]: Decision CHI_press_NKO_on_nuclear executed"
 			NKO = { add_timed_idea = { idea = CHI_nko_security_assurance days = 730 } }
 			random_list = {
 				20 = {
@@ -1164,7 +1211,6 @@ KOR_38th_parallel = {
 		}
 
 		available = {
-			has_completed_focus = CHI_The_THAAD_Response
 			NOT = { has_war_with = KOR }
 		}
 
@@ -1192,7 +1238,6 @@ KOR_38th_parallel = {
 		}
 
 		available = {
-			has_completed_focus = CHI_The_THAAD_Response
 			NOT = { has_war_with = KOR }
 		}
 
@@ -1227,7 +1272,6 @@ KOR_38th_parallel = {
 		}
 
 		available = {
-			has_completed_focus = CHI_The_THAAD_Response
 			NOT = { has_war_with = KOR }
 		}
 
@@ -1248,7 +1292,7 @@ KOR_38th_parallel = {
 
 	CHI_lift_thaad_sanctions = {
 		allowed = { original_tag = CHI }
-		icon = GFX_decision_generic_diplomacy
+		icon = GFX_decision_generic_political_discourse
 
 		visible = {
 			has_completed_focus = CHI_The_THAAD_Response
@@ -1257,8 +1301,6 @@ KOR_38th_parallel = {
 		}
 
 		available = {
-			has_completed_focus = CHI_The_THAAD_Response
-			KOR = { has_idea = CHI_informal_sanctions }
 			NOT = { has_war_with = KOR }
 		}
 
@@ -1568,7 +1610,6 @@ KOR_38th_parallel = {
 		visible = { has_completed_focus = CHI_The_Pivot_Reversed }
 
 		available = {
-			has_completed_focus = CHI_The_Pivot_Reversed
 			has_war = no
 		}
 
@@ -1595,7 +1636,7 @@ KOR_38th_parallel = {
 		ai_will_do = { base = 8 }
 	}
 
-	CHI_semiconductor_coop_with_kor = {
+	CHI_semiconductor_coop_with_KOR = {
 		allowed = { original_tag = CHI }
 		icon = GFX_decision_generic_industry
 
@@ -1605,7 +1646,6 @@ KOR_38th_parallel = {
 		}
 
 		available = {
-			has_completed_focus = CHI_The_Pivot_Reversed
 			NOT = { has_war_with = KOR }
 			KOR = { has_opinion = { target = CHI value > 10 } }
 		}
@@ -1614,9 +1654,9 @@ KOR_38th_parallel = {
 		days_re_enable = 365
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision CHI_semiconductor_coop_with_kor executed"
+			log = "[GetDateText]: [Root.GetName]: Decision CHI_semiconductor_coop_with_KOR executed"
 			add_tech_bonus = {
-				name = CHI_semiconductor_coop_with_kor
+				name = CHI_semiconductor_coop_with_KOR
 				bonus = 0.15
 				uses = 1
 				category = CAT_microchips
@@ -1640,7 +1680,6 @@ KOR_38th_parallel = {
 		}
 
 		available = {
-			has_completed_focus = CHI_The_Pivot_Reversed
 			country_exists = KOR
 			NOT = { has_war_with = USA }
 		}
@@ -1902,7 +1941,6 @@ KOR_38th_parallel = {
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetName]: Decision CHI_kaesong_expansion executed"
 			add_timed_idea = { idea = CHI_kaesong_co_developer days = 730 }
-			newline = yes
 			subtract_from_variable = { CHI_korea_peninsula_tension = 5 tooltip = CHI_korea_peninsula_tension_tt }
 			newline = yes
 			KOR = {
@@ -1914,7 +1952,6 @@ KOR_38th_parallel = {
 			}
 			NKO = {
 				add_timed_idea = { idea = CHI_nko_energy_aid days = 365 }
-				newline = yes
 			}
 			newline = yes
 			set_temp_variable = { BROKERAGE_AMOUNT = 5 }

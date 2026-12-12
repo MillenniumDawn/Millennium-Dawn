@@ -17,7 +17,7 @@ GAME_RULES_LOC_PATH = ROOT / "localisation" / "english" / "MD_game_rules_l_engli
 RACE_LOC_PATH = ROOT / "localisation" / "english" / "MD_ai_race_l_english.yml"
 RACE_GUI_PATH = ROOT / "interface" / "MD_ai_race.gui"
 SCRIPTED_LOC_PATH = (
-    ROOT / "common" / "scripted_localisation" / "01_ai_race_localisation.txt"
+    ROOT / "common" / "scripted_localisation" / "01_ai_race_scripted_localisation.txt"
 )
 
 
@@ -269,12 +269,9 @@ def test_ranking_replay_guards_and_clamps_match_the_documented_bounds():
         "ai_race_effective_capability > global.ai_race_frontier_capability" in ranking
     )
     assert (
-        "set_variable = { ai_race_frontier_gap = ai_race_effective_capability }"
-        in ranking
-    )
-    assert (
-        "subtract_from_variable = { ai_race_frontier_gap = global.ai_race_frontier_capability }"
-        in ranking
+        "set_variable = { ai_race_frontier_gap = { "
+        "value = ai_race_effective_capability "
+        "subtract = global.ai_race_frontier_capability } }" in ranking
     )
     assert "global.ai_race_last_processed_quarter = ai_race_current_quarter" in dispatch
     for month in (1, 4, 7, 10):
@@ -618,6 +615,7 @@ class RaceScript:
                 data = {key: value for key, _op, value in operand}
                 result = self.mode == data["option"]
             elif key == "date":
+                assert isinstance(operand, str)
                 result = self.comparisons[comparison](
                     self.today, date(*map(int, operand.split(".")))
                 )
@@ -633,7 +631,9 @@ class RaceScript:
                 member = (
                     identifier if value == "THIS" else self.value(value, identifier)
                 )
-                result = member in self.value(name, identifier)
+                members = self.value(name, identifier)
+                assert isinstance(members, list)
+                result = member in members
             elif key == "has_tech":
                 result = operand in country["techs"]
             elif key == "can_research":
@@ -804,7 +804,9 @@ class RaceScript:
                     self.scope_stack.pop()
             elif key == "for_each_scope_loop":
                 data = {key: value for key, _op, value in operand}
-                for member in list(self.value(data["array"], identifier)):
+                members = self.value(data["array"], identifier)
+                assert isinstance(members, list)
+                for member in list(members):
                     self.scope_stack.append(identifier)
                     try:
                         self.execute(
@@ -814,7 +816,9 @@ class RaceScript:
                         self.scope_stack.pop()
             elif key == "for_each_loop":
                 data = {key: value for key, _op, value in operand}
-                for member in list(self.value(data["array"], identifier)):
+                members = self.value(data["array"], identifier)
+                assert isinstance(members, list)
+                for member in list(members):
                     self.temps[data["value"]] = member
                     self.execute(
                         [
@@ -833,6 +837,8 @@ class RaceScript:
                     self.execute(
                         [entry for entry in operand if entry[0] != "limit"], identifier
                     )
+            elif key == "clear_temp_array":
+                self.temps[operand] = []
             elif key in {"clear_variable", "clear_array"}:
                 scope, name = self._scope(operand, identifier)
                 if key == "clear_array":
@@ -887,11 +893,19 @@ class RaceScript:
                 if "max" in data:
                     value = min(value, self.value(data["max"], identifier))
                 scope[name] = value
-            elif key in {"add_to_array", "remove_from_array"}:
+            elif key in {
+                "add_to_array",
+                "remove_from_array",
+                "add_to_temp_array",
+                "remove_from_temp_array",
+            }:
                 name, _op, raw = operand[0]
-                scope, name = self._scope(name, identifier)
+                if key.endswith("_temp_array"):
+                    scope = self.temps
+                else:
+                    scope, name = self._scope(name, identifier)
                 member = identifier if raw == "THIS" else self.value(raw, identifier)
-                if key == "add_to_array":
+                if key.startswith("add_to_"):
                     scope.setdefault(name, []).append(member)
                 elif member in scope.get(name, []):
                     scope[name].remove(member)
@@ -982,6 +996,32 @@ class RaceScript:
                 self.run(key, identifier)
             else:
                 raise AssertionError(f"Unsupported effect {key}")
+
+
+def test_harness_keeps_temp_arrays_in_scratch_storage_across_scopes():
+    race = RaceScript()
+    country = race.country(1)
+    race.country(2)
+    country["vars"]["scratch"] = [42]
+    race.globals["scratch"] = [99]
+
+    operations = [
+        ("clear_temp_array", "=", "scratch"),
+        ("add_to_temp_array", "=", [("scratch", "=", "THIS")]),
+        ("add_to_temp_array", "=", [("scratch", "=", "7")]),
+        ("remove_from_temp_array", "=", [("scratch", "=", "8")]),
+        ("remove_from_temp_array", "=", [("scratch", "=", "7")]),
+    ]
+    race.execute(operations, 1)
+
+    assert race.value("scratch^num", 2) == 1
+    assert race.value("scratch", 2) == [1]
+    assert country["vars"]["scratch"] == [42]
+    assert race.globals["scratch"] == [99]
+
+    race.execute([("clear_temp_array", "=", "scratch")], 2)
+    assert race.value("scratch^num", 1) == 0
+    assert country["vars"]["scratch"] == [42]
 
 
 def test_harness_rejects_the_unsupported_temporary_clear_effect():

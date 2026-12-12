@@ -366,7 +366,12 @@ space_auto_usable_rocket_stock = {
 	set_temp_variable = { temp_rocket_stock = 0 }
 	if = {
 		limit = { has_country_flag = space_auto_latest_olv_only }
-		set_temp_variable = { temp_rocket_stock = missile_inventory_array^var_space_auto_newest_olv }
+		if = {
+			limit = { check_variable = { var_space_auto_newest_olv > 100 } }
+			set_temp_variable = { space_inventory_model = var_space_auto_newest_olv }
+			set_space_inventory_slot = yes
+			set_temp_variable = { temp_rocket_stock = missile_inventory_array^space_inventory_slot }
+		}
 	}
 	else = {
 		set_temp_variable = { temp_stock_scan = @olv_pid_base }
@@ -375,7 +380,9 @@ space_auto_usable_rocket_stock = {
 			set_temp_variable = { temp_stock_idx = { value = temp_stock_scan subtract = @olv_pid_base } }
 			if = {
 				limit = { check_variable = { var = global.OLV_payload_mass_array^temp_stock_idx value = temp_mass compare = greater_than_or_equals } }
-				add_to_temp_variable = { temp_rocket_stock = missile_inventory_array^temp_stock_scan }
+				set_temp_variable = { space_inventory_model = temp_stock_scan }
+				set_space_inventory_slot = yes
+				add_to_temp_variable = { temp_rocket_stock = missile_inventory_array^space_inventory_slot }
 			}
 			add_to_temp_variable = { temp_stock_scan = 1 }
 		}
@@ -527,7 +534,9 @@ space_auto_build_effective_manifest = {
 			limit = { check_variable = { temp_scan_olv < @olv_pid_end } }
 			set_temp_variable = { temp_olv_cap_idx = { value = temp_scan_olv subtract = @olv_pid_base } }
 			set_temp_variable = { temp_olv_cap = global.OLV_payload_mass_array^temp_olv_cap_idx }
-			set_temp_variable = { temp_olv_stock = missile_inventory_array^temp_scan_olv }
+			set_temp_variable = { space_inventory_model = temp_scan_olv }
+			set_space_inventory_slot = yes
+			set_temp_variable = { temp_olv_stock = missile_inventory_array^space_inventory_slot }
 			if = {
 				limit = {
 					check_variable = { temp_olv_stock > 0 }
@@ -667,8 +676,8 @@ space_auto_start_sat_batch = {
 			set_country_flag = space_auto_line_11
 			activate_mission = missile_construction_11
 			if = {
-				limit = { is_debug = yes }
-				log = "[GetDateText]: [Root.GetName]: space automation ordered [?temp_need] of type [?temp_pid] over [?temp_days] days at [?temp_weekly]b/week"
+				limit = { has_global_flag = GLOBAL_md_benchmark_logging }
+				log = "[GetDateText]: [THIS.GetTag]: space automation ordered [?temp_need] of type [?temp_pid] over [?temp_days] days at [?temp_weekly]b/week"
 			}
 		}
 		else = {
@@ -703,8 +712,8 @@ space_auto_start_sat_batch = {
 			set_country_flag = space_auto_line_12
 			activate_mission = missile_construction_12
 			if = {
-				limit = { is_debug = yes }
-				log = "[GetDateText]: [Root.GetName]: space automation ordered [?temp_need] of type [?temp_pid] over [?temp_days] days at [?temp_weekly]b/week"
+				limit = { has_global_flag = GLOBAL_md_benchmark_logging }
+				log = "[GetDateText]: [THIS.GetTag]: space automation ordered [?temp_need] of type [?temp_pid] over [?temp_days] days at [?temp_weekly]b/week"
 			}
 		}
 		else = {
@@ -739,8 +748,8 @@ space_auto_start_sat_batch = {
 			set_country_flag = space_auto_line_13
 			activate_mission = missile_construction_13
 			if = {
-				limit = { is_debug = yes }
-				log = "[GetDateText]: [Root.GetName]: space automation ordered [?temp_need] of type [?temp_pid] over [?temp_days] days at [?temp_weekly]b/week"
+				limit = { has_global_flag = GLOBAL_md_benchmark_logging }
+				log = "[GetDateText]: [THIS.GetTag]: space automation ordered [?temp_need] of type [?temp_pid] over [?temp_days] days at [?temp_weekly]b/week"
 			}
 		}
 		else = {
@@ -1132,7 +1141,9 @@ space_auto_order_production_inner = {
 			limit = { check_variable = { temp_need > space_auto_short_array^temp_fam } }
 			set_temp_variable = { temp_need = space_auto_short_array^temp_fam }
 		}
-		subtract_from_temp_variable = { temp_need = missile_inventory_array^temp_pid }
+		set_temp_variable = { space_inventory_model = temp_pid }
+		set_space_inventory_slot = yes
+		subtract_from_temp_variable = { temp_need = missile_inventory_array^space_inventory_slot }
 		if = {
 			limit = { check_variable = { temp_need > 0 } }
 			space_auto_start_sat_batch = yes
@@ -1167,8 +1178,8 @@ space_auto_start_olv_batch = {
 		set_country_flag = space_auto_line_10
 		activate_mission = missile_construction_10
 		if = {
-			limit = { is_debug = yes }
-			log = "[GetDateText]: [Root.GetName]: space automation ordered [?temp_need] rockets of type [?var_space_auto_newest_olv] over [?temp_days] days at [?temp_weekly]b/week"
+			limit = { has_global_flag = GLOBAL_md_benchmark_logging }
+			log = "[GetDateText]: [THIS.GetTag]: space automation ordered [?temp_need] rockets of type [?var_space_auto_newest_olv] over [?temp_days] days at [?temp_weekly]b/week"
 		}
 	}
 	else = {
@@ -1190,17 +1201,21 @@ space_auto_run_launch = {
 			check_variable = { var_space_auto_olv > 100 }
 		}
 		set_temp_variable = { temp_flights = var_space_auto_flights }
+		set_temp_variable = { space_inventory_model = var_space_auto_olv }
+		set_space_inventory_slot = yes
 		if = {
-			limit = { check_variable = { missile_inventory_array^var_space_auto_olv < temp_flights } }
-			set_temp_variable = { temp_flights = missile_inventory_array^var_space_auto_olv }
+			limit = { check_variable = { missile_inventory_array^space_inventory_slot < temp_flights } }
+			set_temp_variable = { temp_flights = missile_inventory_array^space_inventory_slot }
 		}
 		set_temp_variable = { temp_order = 0 }
 		while_loop_effect = {
 			limit = { check_variable = { temp_order < space_auto_order_type_array^num } }
 			set_temp_variable = { temp_pid = space_auto_order_type_array^temp_order }
+			set_temp_variable = { space_inventory_model = temp_pid }
+			set_space_inventory_slot = yes
 			set_temp_variable = {
 				temp_cap = {
-					value = missile_inventory_array^temp_pid
+					value = missile_inventory_array^space_inventory_slot
 					divide = space_auto_order_count_array^temp_order
 					subtract = @round_half
 					round = yes
@@ -1260,14 +1275,16 @@ space_auto_execute_launch = {
 		}
 	}
 	set_variable = { var_OLV_payload_mass = global.OLV_payload_mass_array^temp_olv_idx }
-	set_variable = { var_OLV_inventory = missile_inventory_array^var_space_auto_olv }
+	set_temp_variable = { space_inventory_model = var_space_auto_olv }
+	set_space_inventory_slot = yes
+	set_variable = { var_OLV_inventory = missile_inventory_array^space_inventory_slot }
 	set_variable = { var_OLV_flights = temp_flights }
 
-	clear_array = space_auto_staging_backup
+	clear_temp_array = space_auto_staging_backup
 	set_temp_variable = { temp_scan = 0 }
 	while_loop_effect = {
 		limit = { check_variable = { temp_scan < payload_types_array^num } }
-		add_to_array = { space_auto_staging_backup = payload_types_array^temp_scan }
+		add_to_temp_array = { space_auto_staging_backup = payload_types_array^temp_scan }
 		add_to_temp_variable = { temp_scan = 1 }
 	}
 
@@ -1290,7 +1307,6 @@ space_auto_execute_launch = {
 		add_to_array = { payload_types_array = space_auto_staging_backup^temp_scan }
 		add_to_temp_variable = { temp_scan = 1 }
 	}
-	clear_array = space_auto_staging_backup
 
 	set_variable = { var_OLV_type = temp_saved_type }
 	set_variable = { var_OLV_reliability = temp_saved_rel }
@@ -1298,7 +1314,9 @@ space_auto_execute_launch = {
 	set_variable = { var_OLV_flights = 0 }
 	if = {
 		limit = { check_variable = { temp_saved_type > 100 } }
-		set_variable = { var_OLV_inventory = missile_inventory_array^temp_saved_type }
+		set_temp_variable = { space_inventory_model = temp_saved_type }
+		set_space_inventory_slot = yes
+		set_variable = { var_OLV_inventory = missile_inventory_array^space_inventory_slot }
 	}
 	else = {
 		set_variable = { var_OLV_inventory = 0 }
@@ -1308,8 +1326,34 @@ space_auto_execute_launch = {
 	update_space_system_values = yes
 
 	if = {
-		limit = { is_debug = yes }
-		log = "[GetDateText]: [Root.GetName]: space automation launched [?sat_launch_completed] flights"
+		limit = { has_global_flag = GLOBAL_md_benchmark_logging }
+		log = "[GetDateText]: [THIS.GetTag]: space automation launched [?sat_launch_completed] flights"
+	}
+}
+
+# Called by launch_OLV after its flights: refunds olv_launch_rebate_modifier of each flown rocket's unit price
+space_launch_rebate = {
+	set_temp_variable = { temp_rebate_share = modifier@olv_launch_rebate_modifier }
+	if = {
+		limit = {
+			check_variable = { sat_launch_completed > 0 }
+			check_variable = { temp_rebate_share > 0 }
+		}
+		set_temp_variable = {
+			temp_rebate_idx = {
+				value = var_OLV_type
+				subtract = @olv_pid_base
+				clamp = { min = 0 max = @olv_max_idx }
+			}
+		}
+		set_temp_variable = {
+			treasury_change = {
+				value = global.prod_10_price_unit^temp_rebate_idx
+				multiply = sat_launch_completed
+				multiply = temp_rebate_share
+			}
+		}
+		modify_treasury_effect = yes
 	}
 }
 
@@ -1763,8 +1807,8 @@ space_auto_save_template = {
 	set_variable = { var_space_auto_preset = 8 }
 	space_auto_preview = yes
 	if = {
-		limit = { is_debug = yes }
-		log = "[GetDateText]: [Root.GetName]: space automation custom layout saved"
+		limit = { has_global_flag = GLOBAL_md_benchmark_logging }
+		log = "[GetDateText]: [THIS.GetTag]: space automation custom layout saved"
 	}
 }
 
@@ -1785,10 +1829,13 @@ space_auto_upgrade_all = {
 	space_auto_resolve_source = yes
 	space_auto_build_effective_manifest = yes
 	space_auto_raise_system_tiers = yes
-	update_space_system_values = yes
 	if = {
-		limit = { is_debug = yes }
-		log = "[GetDateText]: [Root.GetName]: space automation upgraded to newest generation"
+		limit = { has_satellite_system_values = yes }
+		update_space_system_values = yes
+	}
+	if = {
+		limit = { has_global_flag = GLOBAL_md_benchmark_logging }
+		log = "[GetDateText]: [THIS.GetTag]: space automation upgraded to newest generation"
 	}
 }
 
@@ -1808,6 +1855,7 @@ space_auto_toggle = {
 }
 
 space_auto_preview = {
+	init_space_payload_arrays = yes
 	space_auto_sync_switches = yes
 	if = {
 		limit = { NOT = { has_variable = var_space_auto_flights } }

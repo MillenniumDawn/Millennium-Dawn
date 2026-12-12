@@ -33,27 +33,21 @@ Optional but useful:
 
 # Cloning the Repository
 
-Clone the repository with GitHub Desktop by following the [Git & GitHub Desktop](/dev-resources/md-git-resources/) guide. It walks through installing GitHub Desktop, cloning over HTTPS, and your first commit and push.
+Open a terminal in your HOI4 mod directory. Use a partial clone to download the current mod without downloading old versions of its art and other files.
 
 - **Team members (write access)**: clone `https://github.com/MillenniumDawn/Millennium-Dawn.git` directly:
 
   ```bash
-  git clone https://github.com/MillenniumDawn/Millennium-Dawn.git
+  git clone --filter=blob:none https://github.com/MillenniumDawn/Millennium-Dawn.git
   ```
-
-  Experienced Git users can save about 9 GB with a partial clone (see [Use a Partial Clone](#use-a-partial-clone)).
 
 - **Outside contributors**: fork the repository first (see [GitHub: Fork a repo](https://docs.github.com/en/pull-requests/how-tos/work-with-forks/fork-a-repo)), then clone your fork and add the upstream remote. The [Git Workflow](/dev-resources/git-workflow/) guide has the full fork-based walkthrough.
 
 ## Use a Partial Clone
 
-Partial clones are harder to manage and need some Git experience. If you are new to Git, use a full clone (plain `git clone` or GitHub Desktop) instead.
+`--filter=blob:none` keeps the commit history. Checkout downloads the files needed to run the current mod. Git fetches older file contents when an operation such as `git blame` or checking out an old tag needs them, so those operations may need a connection. Existing clones do not shrink.
 
-This is a temporary measure for those who care about download size. It matters less once the one-time history cut in [issue #6523](https://github.com/MillenniumDawn/Millennium-Dawn/issues/6523) is done, which shrinks the clone for everyone.
-
-If you are comfortable with Git, add `--filter=blob:none` when you clone. A new clone is about 11 GB instead of 20 GB. You keep full log and blame, and `.git` is about 3.3 GB because old file versions download only when a command needs them.
-
-Commands that read old binary versions, such as checking out an old tag, download them at that point. Existing clones do not shrink. To get the benefit, re-clone with the flag. For a fork, use your fork's URL.
+To use GitHub Desktop with a partial clone, choose **File > Add local repository** and select the cloned folder. For a full clone through the GUI instead, see [Git & GitHub Desktop](/dev-resources/md-git-resources/).
 
 ## Staying Up to Date
 
@@ -108,12 +102,12 @@ The setup script installs pre-commit hooks and Python tool dependencies:
 python3 tools/dev_setup.py
 ```
 
-That's it. Hooks now run on every commit and push. The push hook runs the full
-tools test suite (about a minute), but only when a push changes `tools/` or
+The push hook rejects branches that contain pre-cut repository history. It also
+runs the full tools test suite (about a minute) when a push changes `tools/` or
 config files.
 
-If you set up hooks before the push hook was added, run
-`python3 tools/dev_setup.py` (or `pre-commit install`) once more to install it.
+In an existing clone, rerun `python3 tools/dev_setup.py` to install the history
+guard. `pre-commit install` alone does not add it.
 
 To verify your environment at any time:
 
@@ -235,6 +229,41 @@ The repo includes a pre-configured workspace with Paradox syntax highlighting, t
 - Trailing whitespace cleanup on save.
 - Markdown support, line sorting, CODEOWNERS, editorconfig.
 - Workspace folders for better hierarchy in search results.
+
+If you would like to edit your workspace then copy the original workspace and place it in `.vscode/hoi4_millennium_dawn-personal.code-workspace`. It is gitignored there and will not impact any other developers.
+
+---
+
+## AI Policy Summary
+
+The use of AI tools is permitted provided you follow the AI stylization guide.
+
+- **Code**:
+  - AI may draft, refactor, or debug. Review all output line-by-line. Run pre-commit. Verify game objects exist. Do not submit raw AI output.
+- **Content**:
+  - AI should not be used to design your content. AI is a tool and not the driver. If you are using it as the driver, find a different team.
+- **Localization**:
+  - Localization must be drafted and written by humans. This is one of the most human parts of the game and as such you need to have them written with your own creativity.
+  - We highly discourage pure AI generated localization and writing as it does not add anything meaningful to the description and takes away from part of the fun of modding.
+  - Any localization that is found to be purely generated will be removed from the mod and could result on your contributions in the mod being removed from the mod.
+- **Graphics**:
+  - Pure AI-generated art is not allowed. AI-generated military vehicle side profiles are acceptable only when no existing profile is available, and must be manually finalized and reviewed.
+  - Creating scripts to support actions like use via API with Blender is acceptable
+- **Issues**:
+  - AI generated issues must have a short blurb that delineate that the issues was generated by an AI and not by a human.
+  - All reported issues (including those generated by AI) must follow all standards and conventions as provided by the Millennium Dawn Mod team.
+- **Docs/PRs**:
+- AI may draft. Review for accuracy as these are used by Players when looking for more information.
+- **Accountability**:
+- Any code that the AI generates, you own, so you are responsible for any issues that may arise from the utilization of this technology.
+- **Attributions**:
+  - Any "Claude" or "Codex" attributions must be removed and the commit must be signed by you.
+    - This includes the following:
+      - "Generated with" footers.
+      - Co Authored by trailers
+      - Links to Claude sessions
+
+The entire point of this is that you are the owner, author, and creator. If you are unwilling to do that then your contributions are not welcome here at Millennium Dawn.
 
 ---
 

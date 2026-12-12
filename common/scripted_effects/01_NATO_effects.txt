@@ -31,6 +31,7 @@ NATO_auto_ratify_accession = {
 						has_country_flag = MD_auto_ratify_nato_accession
 					}
 					NOT = { has_country_flag = NATO_Ratified_@ROOT }
+					NOT = { NATO_gate_member_opposes_root = yes }
 				}
 				set_temp_variable = {
 					automation_available_pp = {
@@ -70,24 +71,29 @@ NATO_join = {
 		for_each_scope_loop = {
 			array = global.nato_members
 
-			# Mutual opinion boost.
-			add_opinion_modifier = { target = PREV modifier = NATO_member_modifier }
-			reverse_add_opinion_modifier = { target = PREV modifier = NATO_member_modifier }
+			# A member joining again finds itself in the array.
+			if = {
+				limit = { NOT = { tag = PREV } }
 
-			# Add military access.
-			if = { limit = { NOT = { has_military_access_to = PREV } }
-				diplomatic_relation = {
-					country = PREV
-					relation = military_access
-					active = yes
-				}
-			}
-			PREV = {
+				# Mutual opinion boost.
+				add_opinion_modifier = { target = PREV modifier = NATO_member_modifier }
+				reverse_add_opinion_modifier = { target = PREV modifier = NATO_member_modifier }
+
+				# Add military access.
 				if = { limit = { NOT = { has_military_access_to = PREV } }
 					diplomatic_relation = {
 						country = PREV
 						relation = military_access
 						active = yes
+					}
+				}
+				PREV = {
+					if = { limit = { NOT = { has_military_access_to = PREV } }
+						diplomatic_relation = {
+							country = PREV
+							relation = military_access
+							active = yes
+						}
 					}
 				}
 			}
@@ -217,24 +223,22 @@ NATO_leave = {
 }
 
 # Effect: NATO_CSTO_calculate_number_of_batallions
-# Purpose: Tallies European-based infantry and tank battalions across both global.nato_members and global.CSTO_member; when either side exceeds the 1000-infantry / 400-tank limits it flags the European members as in breach and activates NATO_CSTO_breach_mission on the faction leader.
+# Purpose: Counts battalions for European-capital NATO members and all CSTO members. A breach activates the faction leader's warning mission.
 NATO_CSTO_calculate_number_of_batallions = {
 	set_variable = { global.var_nato_inf_count = 0 }
-	set_variable = { global.var_csto_inf_count = 0 }
 	set_variable = { global.var_nato_tank_count = 0 }
+	set_variable = { global.var_csto_inf_count = 0 }
 	set_variable = { global.var_csto_tank_count = 0 }
 
-	for_each_loop = {
-		array = global.nato_members
-		var:v = {
+	random_country = {
+		limit = { is_faction_leader = yes has_idea = NATO_member }
+		for_each_scope_loop = {
+			array = faction_members
 			if = {
-				limit = { capital_scope = { is_on_continent = europe } }
-
+				limit = { has_idea = NATO_member capital_scope = { is_on_continent = europe } }
 				add_to_variable = {
-					var = global.var_nato_inf_count
-					value = {
-						value = 0
-						add = num_battalions_with_type@Mech_Air_Inf_Bat
+					global.var_nato_inf_count = {
+						value = num_battalions_with_type@Mech_Air_Inf_Bat
 						add = num_battalions_with_type@Mech_Marine_Bat
 						add = num_battalions_with_type@Arm_Air_Inf_Bat
 						add = num_battalions_with_type@Arm_Marine_Bat
@@ -242,99 +246,58 @@ NATO_CSTO_calculate_number_of_batallions = {
 						add = num_battalions_with_type@Arm_Inf_Bat
 					}
 				}
-
 				add_to_variable = {
-					var = global.var_nato_tank_count
-					value = {
-						value = 0
-						add = num_battalions_with_type@armor_Bat
+					global.var_nato_tank_count = {
+						value = num_battalions_with_type@armor_Bat
 						add = num_battalions_with_type@L_arm_Bat
 					}
 				}
 			}
 		}
-	}
-
-	if = {
-		limit = {
-			OR = {
-				check_variable = { global.var_nato_inf_count > 1000 }
-				check_variable = { global.var_nato_tank_count > 400 }
-			}
-		}
-
-		for_each_loop = {
-			array = global.nato_members
-			value = v
-			var:v = {
-				if = {
-					limit = { capital_scope = { is_on_continent = europe } }
-					set_country_flag = NATO_CSTO_agreement_breach_warning
-				}
-			}
-		}
-
-		random_scope_in_array = {
-			array = global.nato_members
+		if = {
 			limit = {
-				is_faction_leader = yes
+				NOT = { has_active_mission = NATO_CSTO_breach_mission }
+				OR = {
+					check_variable = { global.var_nato_inf_count > 1000 }
+					check_variable = { global.var_nato_tank_count > 800 }
+				}
 			}
 			activate_mission = NATO_CSTO_breach_mission
 		}
 	}
 
-	for_each_loop = {
-		array = global.CSTO_member
-		value = v
-		var:v = {
-			add_to_variable = {
-				var = global.var_csto_inf_count
-				value = {
-					value = 0
-					add = num_battalions_with_type@Mech_Air_Inf_Bat
-					add = num_battalions_with_type@Mech_Marine_Bat
-					add = num_battalions_with_type@Arm_Air_Inf_Bat
-					add = num_battalions_with_type@Arm_Marine_Bat
-					add = num_battalions_with_type@Mech_Inf_Bat
-					add = num_battalions_with_type@Arm_Inf_Bat
+	random_country = {
+		limit = { is_faction_leader = yes has_idea = CSTO_member }
+		for_each_scope_loop = {
+			array = faction_members
+			if = {
+				limit = { has_idea = CSTO_member }
+				add_to_variable = {
+					global.var_csto_inf_count = {
+						value = num_battalions_with_type@Mech_Air_Inf_Bat
+						add = num_battalions_with_type@Mech_Marine_Bat
+						add = num_battalions_with_type@Arm_Air_Inf_Bat
+						add = num_battalions_with_type@Arm_Marine_Bat
+						add = num_battalions_with_type@Mech_Inf_Bat
+						add = num_battalions_with_type@Arm_Inf_Bat
+					}
 				}
-			}
-
-			add_to_variable = {
-				var = global.var_csto_tank_count
-				value = {
-					value = 0
-					add = num_battalions_with_type@armor_Bat
-					add = num_battalions_with_type@L_arm_Bat
-				}
-			}
-		}
-	}
-
-	if = {
-		limit = {
-			OR = {
-				check_variable = { global.var_csto_inf_count > 1000 }
-				check_variable = { global.var_csto_tank_count > 400 }
-			}
-		}
-
-		for_each_loop = {
-			array = global.CSTO_member
-			value = v
-			var:v = {
-				if = {
-					limit = { capital_scope = { is_on_continent = europe } }
-					set_country_flag = NATO_CSTO_agreement_breach_warning
+				add_to_variable = {
+					global.var_csto_tank_count = {
+						value = num_battalions_with_type@armor_Bat
+						add = num_battalions_with_type@L_arm_Bat
+					}
 				}
 			}
 		}
-		random_scope_in_array = {
-			array = global.CSTO_member
+		if = {
 			limit = {
-				is_faction_leader = yes
+				NOT = { has_active_mission = NATO_CSTO_breach_mission }
+				OR = {
+					check_variable = { global.var_csto_inf_count > 1000 }
+					check_variable = { global.var_csto_tank_count > 800 }
+				}
 			}
-
 			activate_mission = NATO_CSTO_breach_mission
 		}
 	}

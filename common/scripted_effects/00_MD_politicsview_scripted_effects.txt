@@ -280,8 +280,7 @@ change_relative_party_popularity = {
 	else = {
 		set_outlook_popularity_from_id = yes
 		#Set the old remainder Outlook based on non-boosted parties
-		set_temp_variable = { old_outlook_remainder = outlook_popularity }
-		subtract_from_temp_variable = { old_outlook_remainder = party_pop_array^party_index }
+		set_temp_variable = { old_outlook_remainder = { value = outlook_popularity subtract = party_pop_array^party_index } }
 		if = {
 			limit = {
 				check_variable = { old_outlook_remainder > 0 }
@@ -293,11 +292,8 @@ change_relative_party_popularity = {
 		add_to_variable = { party_pop_array^party_index = party_popularity_increase }
 		if = {
 			limit = { check_variable = { old_outlook_remainder > 0 } }
-			#Set the new remainder Outlook
-			set_temp_variable = { outlook_remainder = outlook_popularity }
-			subtract_from_temp_variable = { outlook_remainder = party_pop_array^party_index }
-			#Scale all non-boosted parties
-			divide_temp_variable = { outlook_remainder = old_outlook_remainder }
+			#Set the new remainder Outlook, scaled for all non-boosted parties
+			set_temp_variable = { outlook_remainder = { value = outlook_popularity subtract = party_pop_array^party_index divide = old_outlook_remainder } }
 			set_temp_variable = {
 				outlook_start = {
 					value = { value = outlook_party_index greater_than = 3 multiply = 4 }
@@ -337,8 +333,7 @@ change_relative_party_popularity = {
 # set_temp_variable = { party_popularity_fraction = F } # 0.5 moves half of the funder's popularity
 move_party_popularity = {
 	set_temp_variable = { temp_outlook_increase = 0 }
-	set_temp_variable = { _party_pop_delta = party_pop_array^party_index }
-	multiply_temp_variable = { _party_pop_delta = party_popularity_fraction }
+	set_temp_variable = { _party_pop_delta = { value = party_pop_array^party_index multiply = party_popularity_fraction } }
 	set_temp_variable = { party_popularity_increase = { value = _party_pop_delta multiply = -1 } }
 	change_relative_party_popularity = yes
 	set_temp_variable = { party_index = target_party_index }
@@ -354,8 +349,7 @@ move_party_popularity = {
 # set_temp_variable = { party_popularity_fraction = F } # 0.5 boosts by half of the beneficiary's popularity
 boost_party_popularity = {
 	set_temp_variable = { temp_outlook_increase = 0 }
-	set_temp_variable = { _party_pop_delta = party_pop_array^party_index }
-	multiply_temp_variable = { _party_pop_delta = party_popularity_fraction }
+	set_temp_variable = { _party_pop_delta = { value = party_pop_array^party_index multiply = party_popularity_fraction } }
 	set_temp_variable = { _party_pop_beneficiary = party_index }
 	set_temp_variable = { party_index = funder_party_index }
 	set_temp_variable = { party_popularity_increase = { value = _party_pop_delta multiply = -1 } }
@@ -464,7 +458,6 @@ startup_politics = {
 	store_election_values = yes #add to election array
 	update_majority_threshold = yes
 	update_government_coalition_strength = yes
-	gov_pop_calculation = yes
 	update_party_name = yes
 	find_two_highest_parties = yes
 	if = { limit = { is_debug = yes }
@@ -565,6 +558,9 @@ recalculate_party_strength = {
 add_up_party_totals = {
 	# Outlook slices by party slot: democratic 0-3, communism 4-9, fascism 10-11, neutrality 12-19, nationalist 20-23.
 	# Each party is scaled to its outlook's real popularity as x1000, divide, multiply, x0.001, clamp, in that order.
+	# An outlook over 1% with no party gets the region's likely parties first, as at startup
+	set_failsafe_values = yes
+
 	set_temp_variable = { outlook_total_0 = { value = party_pop_array^0 add = party_pop_array^1 add = party_pop_array^2 add = party_pop_array^3 } }
 	if = {
 		limit = { check_variable = { outlook_total_0 > 0 } }
@@ -652,77 +648,6 @@ add_up_party_totals = {
 		set_variable = { party_pop_array^22 = 0 }
 		set_variable = { party_pop_array^23 = 0 }
 	}
-
-	#Make sure there are no Outlooks with popularity without any party popularities
-	#Make 1% the limit, as smaller than that isn't visible on the chart
-	if = {
-		limit = {
-			democratic > 0.01
-			check_variable = { outlook_total_0 < 0.01 }
-		}
-		random_list = {
-			10 = { add_to_variable = { party_pop_array^0 = 0.01 } }
-			10 = { add_to_variable = { party_pop_array^1 = 0.01 } }
-			10 = { add_to_variable = { party_pop_array^2 = 0.01 } }
-			10 = { add_to_variable = { party_pop_array^3 = 0.01 } }
-		}
-	}
-	if = {
-		limit = {
-			communism > 0.01
-			check_variable = { outlook_total_1 < 0.01 }
-		}
-		random_list = {
-			10 = { add_to_variable = { party_pop_array^4 = 0.01 } }
-			10 = { add_to_variable = { party_pop_array^5 = 0.01 } }
-			10 = { add_to_variable = { party_pop_array^6 = 0.01 } }
-			10 = { add_to_variable = { party_pop_array^7 = 0.01 } }
-			10 = { modifier = { factor = 0 NOT = { has_idea = shia } } add_to_variable = { party_pop_array^8 = 0.01 } }
-			10 = { modifier = { factor = 0 NOT = { has_idea = shia } } add_to_variable = { party_pop_array^9 = 0.01 } }
-		}
-	}
-	if = {
-		limit = {
-			fascism > 0.01
-			check_variable = { outlook_total_2 < 0.01 }
-		}
-		if = {
-			limit = { Is_Muslim_Country = yes }
-			random_list = {
-				10 = { add_to_variable = { party_pop_array^10 = 0.01 } }
-				10 = { add_to_variable = { party_pop_array^11 = 0.01 } }
-			}
-		}
-	}
-	if = {
-		limit = {
-			neutrality > 0.01
-			check_variable = { outlook_total_3 < 0.01 }
-		}
-		random_list = {
-			10 = { add_to_variable = { party_pop_array^12 = 0.01 } }
-			10 = { add_to_variable = { party_pop_array^13 = 0.01 } }
-			10 = { add_to_variable = { party_pop_array^14 = 0.01 } }
-			10 = { add_to_variable = { party_pop_array^15 = 0.01 } }
-			10 = { add_to_variable = { party_pop_array^16 = 0.01 } }
-			10 = { add_to_variable = { party_pop_array^17 = 0.01 } }
-			10 = { add_to_variable = { party_pop_array^18 = 0.01 } }
-			10 = { add_to_variable = { party_pop_array^19 = 0.01 } }
-		}
-	}
-	if = {
-		limit = {
-			nationalist > 0.01
-			check_variable = { outlook_total_4 < 0.01 }
-		}
-		random_list = {
-			10 = { add_to_variable = { party_pop_array^20 = 0.01 } }
-			10 = { add_to_variable = { party_pop_array^21 = 0.01 } }
-			10 = { add_to_variable = { party_pop_array^22 = 0.01 } }
-			10 = { add_to_variable = { party_pop_array^23 = 0.01 } }
-		}
-	}
-
 }
 
 set_party_positions = {
@@ -747,6 +672,7 @@ set_party_positions = {
 		add_to_array = { party_pop_array = v }
 	}
 	clear_temp_array = party_pop_array_temp
+	update_dirty_politicsview = yes
 }
 
 find_two_highest_parties = {
@@ -783,39 +709,6 @@ update_party_name = {
 	}
 }
 
-# Effect: gov_pop_calculation
-# Purpose: The gov pop calculation is to calculate the penalty from your government popularity swinging
-# from -100% to 100% of their current popularity
-# How-to Adjust: Adjust the penalty by changing line 1904 from 0.002 to 0.005
-gov_pop_calculation = {
-	set_variable = {
-		gov_pop_stability_factor = {
-			value = government_coalition_differential
-			multiply = 100
-			clamp = { min = -100 max = 100 }
-			multiply = 0.002
-		}
-	}
-
-	set_variable = {
-		gov_pop_political_power_factor = {
-			value = government_coalition_differential
-			multiply = 100
-			clamp = { min = -100 max = 100 }
-			multiply = 0.002
-		}
-	}
-
-	set_variable = {
-		gov_pop_drift_defence_factor = {
-			value = government_coalition_differential
-			multiply = 100
-			clamp = { min = -100 max = 100 }
-			multiply = 0.002
-		}
-	}
-}
-
 set_coalition_drift = {
 	update_government_ideology_drift = yes
 	update_coalition_diplomatic_acceptance = yes
@@ -845,12 +738,22 @@ update_government_coalition_strength = {
 
 	#find the differentials
 	set_variable = { government_coalition_differential = { value = government_coalition_strength subtract = government_coalition_strength_elect } }
+	# Shared stability, political power, and drift defense factor of government_popularity_modifier
+	set_variable = {
+		gov_pop_factor = {
+			value = government_coalition_differential
+			multiply = 100
+			clamp = { min = -100 max = 100 }
+			multiply = 0.002
+		}
+	}
 	set_coalition_drift = yes
 
 	# opposition strenght
 	set_variable = { opposition_strength = { value = 1 subtract = government_coalition_strength } }
 
 	if = { limit = { original_tag = HOL } HOL_evaluate_coalition_focus_loops = yes }
+	update_dirty_politicsview = yes
 }
 
 # Transfers coalition leadership to the largest coalition member if they outrank the ruling party.
@@ -2122,6 +2025,17 @@ change_ruling_party_effect = {
 	force_update_map_mode = { mapmode = subideology_map_mode }
 }
 
+update_dirty_politicsview = {
+	if = { limit = { is_ai = no }
+		if = { limit = { check_variable = { politicsview_dirty < 100000 } }
+			add_to_variable = { politicsview_dirty = 1 }
+		}
+		else = {
+			set_variable = { politicsview_dirty = 0 }
+		}
+	}
+}
+
 # Effect: update_dirty_politicsview_expanded
 # Purpose: updates the politicsview_expanded dirty variable to ensure the UI is up-to-date
 update_dirty_politicsview_expanded = {
@@ -2164,7 +2078,11 @@ unban_party_scripted_call = {
 	}
 }
 
-# Leaves slots in ban_except_array unbanned. Tallies pp_cost (10 per newly banned slot) for the caller to spend. No partyall_banned flag.
+# Effect: ban_all_parties_except_array
+# Purpose: Lifts bans on the listed parties and bans all others without setting partyall_banned.
+# Output: Adds 10 to pp_cost per newly banned party.
+# Parameters:
+# - ban_except_array (optional): allowed party slots (0-23), cleared after use. With no exceptions, all parties are banned.
 ban_all_parties_except_array = {
 	hidden_effect = {
 		for_loop_effect = {
@@ -2172,12 +2090,13 @@ ban_all_parties_except_array = {
 			end = 24
 			value = ban_i
 			if = {
-				limit = { NOT = { is_in_array = { ban_except_array = ban_i } } }
-				if = {
-					limit = { NOT = { check_variable = { party_banned_array^ban_i = 1 } } }
-					add_to_temp_variable = { pp_cost = 10 }
-					set_variable = { party_banned_array^ban_i = 1 }
-				}
+				limit = { is_in_array = { ban_except_array = ban_i } }
+				set_variable = { party_banned_array^ban_i = 0 }
+			}
+			else_if = {
+				limit = { NOT = { check_variable = { party_banned_array^ban_i = 1 } } }
+				add_to_temp_variable = { pp_cost = 10 }
+				set_variable = { party_banned_array^ban_i = 1 }
 			}
 		}
 		clear_temp_array = ban_except_array
@@ -2255,8 +2174,7 @@ set_elections_with_frequency = {
 }
 
 set_election_year_60_months = {
-	set_temp_variable = { election_year_param = global.year }
-	subtract_from_temp_variable = { election_year_param = year_change }
+	set_temp_variable = { election_year_param = { value = global.year subtract = year_change } }
 	set_temp_variable = { election_month_param = global.month }
 	set_temp_variable = { election_freq = 60 }
 	set_elections_with_frequency = yes
@@ -2560,9 +2478,7 @@ generete_politics_pie_chart = {
 		start = 0
 		end = 24
 		value = v
-		set_temp_variable = { party_popularity = party_pop_array^v }
-		multiply_temp_variable = { party_popularity = 1000 }
-		clamp_temp_variable = { var = party_popularity min = 0 max = 1000 }
+		set_temp_variable = { party_popularity = { value = party_pop_array^v multiply = 1000 clamp = { min = 0 max = 1000 } } }
 		subtract_from_temp_variable = { popularity = party_popularity }
 		set_variable = { politics_pie_chart^chart_idx = popularity }
 		add_to_temp_variable = { chart_idx = 1 }
@@ -2578,9 +2494,7 @@ calculate_all_propaganda_costs = {
 }
 
 calculate_prowestern_propaganda_cost = {
-	set_temp_variable = { propaganda_cost_mult = 1 }
-	add_to_temp_variable = { propaganda_cost_mult = modifier@propaganda_campaign_cost_modifier }
-	add_to_temp_variable = { propaganda_cost_mult = modifier@western_outlook_campaign_cost_modifier }
+	set_temp_variable = { propaganda_cost_mult = { value = 1 add = modifier@propaganda_campaign_cost_modifier add = modifier@western_outlook_campaign_cost_modifier } }
 	set_variable = {
 		promote_outlook_western_costs = {
 			value = gdp_total
@@ -2591,9 +2505,7 @@ calculate_prowestern_propaganda_cost = {
 }
 
 calculate_emerging_propaganda_cost = {
-	set_temp_variable = { propaganda_cost_mult = 1 }
-	add_to_temp_variable = { propaganda_cost_mult = modifier@propaganda_campaign_cost_modifier }
-	add_to_temp_variable = { propaganda_cost_mult = modifier@emerging_outlook_campaign_cost_modifier }
+	set_temp_variable = { propaganda_cost_mult = { value = 1 add = modifier@propaganda_campaign_cost_modifier add = modifier@emerging_outlook_campaign_cost_modifier } }
 	set_variable = {
 		promote_outlook_emerging_costs = {
 			value = gdp_total
@@ -2604,9 +2516,7 @@ calculate_emerging_propaganda_cost = {
 }
 
 calculate_nonaligned_propaganda_cost = {
-	set_temp_variable = { propaganda_cost_mult = 1 }
-	add_to_temp_variable = { propaganda_cost_mult = modifier@propaganda_campaign_cost_modifier }
-	add_to_temp_variable = { propaganda_cost_mult = modifier@nonaligned_outlook_campaign_cost_modifier }
+	set_temp_variable = { propaganda_cost_mult = { value = 1 add = modifier@propaganda_campaign_cost_modifier add = modifier@nonaligned_outlook_campaign_cost_modifier } }
 	set_variable = {
 		promote_outlook_nonaligned_costs = {
 			value = gdp_total
@@ -2617,9 +2527,7 @@ calculate_nonaligned_propaganda_cost = {
 }
 
 calculate_nationalist_propaganda_cost = {
-	set_temp_variable = { propaganda_cost_mult = 1 }
-	add_to_temp_variable = { propaganda_cost_mult = modifier@propaganda_campaign_cost_modifier }
-	add_to_temp_variable = { propaganda_cost_mult = modifier@nationalist_outlook_campaign_cost_modifier }
+	set_temp_variable = { propaganda_cost_mult = { value = 1 add = modifier@propaganda_campaign_cost_modifier add = modifier@nationalist_outlook_campaign_cost_modifier } }
 	set_variable = {
 		promote_outlook_nationalist_costs = {
 			value = gdp_total
@@ -2630,9 +2538,7 @@ calculate_nationalist_propaganda_cost = {
 }
 
 calculate_salafist_propaganda_cost = {
-	set_temp_variable = { propaganda_cost_mult = 1 }
-	add_to_temp_variable = { propaganda_cost_mult = modifier@propaganda_campaign_cost_modifier }
-	add_to_temp_variable = { propaganda_cost_mult = modifier@salafist_outlook_campaign_cost_modifier }
+	set_temp_variable = { propaganda_cost_mult = { value = 1 add = modifier@propaganda_campaign_cost_modifier add = modifier@salafist_outlook_campaign_cost_modifier } }
 	set_variable = {
 		promote_outlook_salafist_costs = {
 			value = gdp_total

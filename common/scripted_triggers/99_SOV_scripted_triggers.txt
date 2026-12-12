@@ -1,5 +1,15 @@
 # Author(s): LordBogdanoff
 
+SOV_is_novorossiya_republic = {
+	OR = {
+		tag = NOV
+		tag = DPR
+		tag = LPR
+		tag = HPR
+		tag = OPR
+	}
+}
+
 SOV_can_suspend_elections_as_supreme_leader = {
 	original_tag = SOV
 	has_government = nationalist
@@ -7,12 +17,20 @@ SOV_can_suspend_elections_as_supreme_leader = {
 	has_completed_focus = SOV_supreme_leader
 }
 
-# Subject is neither in rebellion nor scheduled for destruction.
-# Replaces the 4-line NOT = { flag_A flag_B } pattern which evaluates as
-# NOT(A AND B) — i.e. "not both set" — when the intent is "neither set".
 SOV_subject_not_rebelling_or_destroyed = {
-	NOT = { has_country_flag = SUB_subject_rebellion_flag }
 	NOT = { has_country_flag = SUB_subject_destroy_flag }
+	OR = {
+		exists = no
+		AND = {
+			is_subject_of = SOV
+			NOT = { has_country_flag = SUB_subject_rebellion_flag }
+		}
+	}
+}
+
+SOV_republic_will_resist_dissolution = {
+	check_variable = { subjectinped > 55 }
+	NOT = { has_country_flag = SUB_subject_rebellion_flag }
 }
 
 # Common eligibility check for a subject becoming an RF governorate.
@@ -143,6 +161,23 @@ SOV_russian_empire_annex_governorates_availables = {
 		}
 	}
 }
+SOV_ai_can_start_republic_dissolution = {
+	OR = {
+		nationalist_monarchists_are_in_power = yes
+		nationalist_right_wing_populists_are_in_power = yes
+	}
+	has_war = no
+	NOT = { check_variable = { SOV_republickill > 18 } }
+	NOT = {
+		OR = {
+			has_decision = SUB_rusempire_governorates_caucas_destroy
+			has_decision = SUB_rusempire_governorates_other_destroy
+			has_decision = SUB_rusempire_governorates_siberia_destroy
+			has_decision = SUB_rusempire_governorates_povoljie_destroy
+		}
+	}
+}
+
 SOV_russian_empire_destroy_republic_povoljie_availables = {
 	OR = {
 		any_subject_country = {
@@ -681,7 +716,6 @@ SOV_ai_favors_private_business = {
 	OR = {
 		has_global_flag = SOV_LIBERAL_REFORM_FOCUS_PATH
 		has_global_flag = SOV_OLIGARCHS_FOCUS_PATH
-		has_global_flag = SOV_MEDVEDEV_LIBERAL_FOCUS_PATH
 		AND = {
 			SOV_ai_any_path = no
 			is_historical_focus_on = no

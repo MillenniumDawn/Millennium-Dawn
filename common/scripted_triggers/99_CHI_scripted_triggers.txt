@@ -435,6 +435,50 @@ CHI_TAI_both_at_peace = {
 	NOT = { has_war_with = TAI }
 }
 
+CHI_ai_can_prepare_for_taiwan = {
+	date > 2021.12.31
+	is_subject = no
+	country_exists = TAI
+	TAI = { is_subject = no }
+	NOT = {
+		has_war_with = TAI
+		is_in_faction_with = TAI
+		has_global_flag = CHI_PEACEFUL_RISE_FOCUS_PATH
+		has_completed_focus = CHI_TAI_cross_strait_policy
+	}
+}
+
+CHI_ai_prioritize_taiwan_focuses = {
+	CHI_ai_can_prepare_for_taiwan = yes
+	NOT = { has_completed_focus = CHI_TAI_operation_storm }
+	OR = {
+		has_completed_focus = CHI_SAR_one_system_declaration
+		has_completed_focus = CHI_cross_strait_military_posture
+	}
+	OR = {
+		has_completed_focus = CHI_TAI_fleet_modernization
+		AND = {
+			NOT = { has_active_mission = bankruptcy_incoming_collapse }
+			can_staff_an_dockyard = yes
+			OR = {
+				has_completed_focus = CHI_TAI_combat_the_traitors
+				can_staff_an_arms_industry = yes
+			}
+		}
+	}
+}
+
+CHI_ai_ready_for_operation_storm = {
+	CHI_ai_can_prepare_for_taiwan = yes
+	OR = {
+		naval_strength_ratio = { tag = TAI ratio > 2 }
+		AND = {
+			date > 2027.12.31
+			naval_strength_ratio = { tag = TAI ratio > 1.5 }
+		}
+	}
+}
+
 ### Belt and Road Initiative ###
 CHI_bri_is_application_eligible = {
 	has_war = no
@@ -450,11 +494,15 @@ CHI_bri_can_request = {
 	NOT = { gdp_per_capita_greater_than_30 = yes }
 	custom_trigger_tooltip = {
 		tooltip = CHI_bri_can_request_tt
-		CHI = {
-			check_variable = { CHI_bri_committed_projects < CHI_bri_project_slots }
-			check_variable = { var = CHI_bri_treasury value = CHI_bri_project_cost compare = greater_than_or_equals }
-		}
+		CHI = { check_variable = { CHI_bri_committed_projects < CHI_bri_project_slots } }
+		CHI_bri_pool_covers_project = yes
 	}
+}
+
+# Same price formula as CHI_bri_calc_project_price.
+CHI_bri_pool_covers_project = {
+	set_temp_variable = { bri_project_price = { value = gdp_total multiply = 0.08 clamp = { min = 4 max = 40 } } }
+	CHI = { check_variable = { var = CHI_bri_treasury value = bri_project_price compare = greater_than_or_equals } }
 }
 
 CHI_bri_reserved_application_is_valid = {

@@ -247,22 +247,25 @@ The EU fiscal system includes:
 
 ## 10. Leaving the EU
 
-Any EU member can begin the process of leaving the EU.
-
 ### 10.1 Invoking Article 50
 
-The exit process begins with invoking Article 50 (setting the `Article_50` flag, triggered through country-specific focuses or events). Once invoked:
-
-1. A 730-day (2-year) exit mission begins.
-2. During this period, the country has several options:
+If you are an EU member and hold no EU office, select **Trigger Article 50** on the EU offices screen. This starts the 730-day **Leaving the EU** mission.
 
 ### 10.2 Exit Options
 
-- **Negotiate a Withdrawal Treaty** -- Requires 5% influence on all other EU members. If successful, the country leaves with the `withdrawal_treaty` idea (reduced penalties: +0.15 Political Power, -5% Stability, -10% Trade Opinion, +10% Foreign Influence Defense).
+**Withdrawal Treaty** and **Extension of Article 50** have the same influence requirement. You need at least 25% influence over the country holding the first occupied office on this list:
+
+1. High Representative
+2. President of the European Commission
+3. President of the European Parliament
+
+If you hold that office, you need no influence. If all three offices are vacant, you need at least 5% influence over every other EU member.
+
+- **Withdrawal Treaty** -- Agree to a deal, then select **Leaving the EU** to leave under its terms instead of taking the no-deal penalty.
 - **Prepared No-Deal Exit** -- Costs 150 Political Power. If the exit mission times out, the no-deal penalty lasts only 2 years instead of 5.
 - **Unprepared No-Deal Exit** -- If the mission times out without preparation, the country receives the `no_deal_exit` idea for 5 years (Nationalist Drift +5%, -0.25 Political Power, -15% Stability, -25% Trade Opinion).
 - **Revoke Article 50** -- Cancel the exit process entirely. This triggers a 180-day cooldown before Article 50 can be invoked again.
-- **Extend Article 50** -- Reset the exit timer, buying more time for negotiations. Requires 5% influence on all other members.
+- **Extension of Article 50** -- Set the exit timer to 90 days.
 
 ### 10.3 Consequences of Leaving
 
@@ -446,10 +449,9 @@ Russia and China can undermine EU integration by building influence over member 
 
 If you want to leave the EU:
 
-- Elect a nationalist government or raise euroscepticism above 0.60.
-- Invoke Article 50 through your national focus tree or events.
+- If you hold an EU office, wait for your term to end before invoking Article 50 on the EU offices screen.
 - Consider spending 150 Political Power on the Prepared No-Deal Exit to reduce the penalty from 5 years to 2 years.
-- Alternatively, build enough influence (5% on all members) to negotiate a Withdrawal Treaty for reduced penalties.
+- For a negotiated exit, check [which country you need to influence](#102-exit-options) before spending influence elsewhere.
 
 ### 15.7 Pursuing USoE vs POTEF
 

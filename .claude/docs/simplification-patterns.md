@@ -24,8 +24,11 @@ scope, evaluation order, side effects, and tooltips before calling a rewrite saf
   scope to different targets or set variables the next branch reads.
 - Multiply by a reciprocal instead of dividing by a constant:
   `multiply_variable = { var = x value = 0.01 }`. No divide-by-zero risk.
-- A two-bucket `random_list` with one empty bucket is `random = { chance = N ... }`.
-  `N` is the weight of the non-empty bucket.
+- A two-bucket `random_list` with one empty bucket can become `random = { chance = N ... }`
+  only if the list has no explicit seed or bucket weight modifiers and the chance can be
+  expressed without rounding. Compute `N` as `100 * non_empty_weight / total_weight`.
+  For example, a non-empty weight of 2 and an empty weight of 3 give a 40% chance.
+  Keep the original list if converting it would lose the seed or change the odds.
 
 ## Array lookup tables
 

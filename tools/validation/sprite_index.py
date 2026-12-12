@@ -20,6 +20,7 @@ from image_size import read_image_size
 from shared_utils import extract_block_from_text, list_files
 from validate_gfx_references import (
     _GFX_SPRITE_TYPES,
+    _load_vanilla_sprite_manifest,
     _load_vanilla_sprite_sizes,
     _strip_comments,
     _vanilla_gfx_files,
@@ -102,6 +103,23 @@ def build_sprite_index(
     return frozenset(names)
 
 
+def build_icon_sprite_index(mod_path: str) -> frozenset:
+    """Return every sprite name an icon can resolve to, mod and vanilla.
+
+    Vanilla names come from a live install, else from vanilla_sprites.txt (CI).
+    Returns an empty set when the sprite definitions did not load, so the
+    caller skips its check instead of flagging every icon. The manifest is
+    added after that test so it cannot mask a failed load. Built sequentially:
+    a 'spawn' pool worker that fails to start could leave the index empty.
+    """
+    sprites = build_sprite_index(mod_path, gfx_only=False)
+    if len(sprites) < 1000:
+        return frozenset()
+    if not _vanilla_gfx_files():
+        sprites = sprites | _load_vanilla_sprite_manifest()
+    return sprites
+
+
 def _gfx_root(filepath: str) -> str:
     """Return the root a .gfx file's `texturefile` paths are relative to.
 
@@ -163,6 +181,22 @@ def build_sprite_texture_index(
     return index
 
 
+# Stand-in art: the sprite loads, but shows no real icon until its art lands.
+_WIP_TEXTURES = frozenset({"wip_idea.dds"})
+
+
+def is_wip_texture(texture: str) -> bool:
+    """Return True for WIP stand-in art that is still pending a real icon."""
+    base = texture.replace("\\", "/").rsplit("/", 1)[-1]
+    return base.lower() in _WIP_TEXTURES
+
+
+def build_wip_sprite_index(mod_path: str) -> frozenset:
+    """Return the mod's sprite names drawn from WIP stand-in art."""
+    textures = build_sprite_texture_index(mod_path, include_vanilla=False)
+    return frozenset(name for name, path in textures.items() if is_wip_texture(path))
+
+
 class SpriteSizeIndex:
     """Sprite name -> texture pixel size, from textures on disk else the manifest.
 
@@ -182,7 +216,7 @@ class SpriteSizeIndex:
         self._vanilla = vanilla_sizes or {}
         self.unreadable = 0
 
-    def __contains__(self, name: str) -> bool:
+    def __contains__(self, name: object) -> bool:
         return name in self._textures or name in self._vanilla
 
     def __len__(self) -> int:

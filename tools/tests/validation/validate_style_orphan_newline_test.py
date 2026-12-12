@@ -1,10 +1,13 @@
-"""Tests for `validate_style.py` orphaned `newline = yes` detection.
+"""Tests for `validate_style.py` `newline = yes` checks.
 
 `newline = yes` is only meaningful between two tooltip-visible effects. The
-regression this guards against is an effect being deleted while its paired
-separator is left behind, which ends the tooltip on a blank line.
+orphan check guards against an effect being deleted while its paired
+separator is left behind, which ends the tooltip on a blank line. The idea
+check flags a separator after an idea effect, whose tooltip already ends in
+a blank line.
 """
 
+import pytest
 import validate_style as V
 
 
@@ -205,3 +208,81 @@ def test_orphan_findings_are_error_severity(tmp_path):
 
     assert v.errors_found > 0
     assert any(i.category == "orphan-newline" for i in v._issues)
+
+
+# Lines are 1-based in the _lines wrapper: the first body line is line 4.
+_IDEA_GAP_CASES = {
+    "add_ideas needs its separator": (
+        ["add_ideas = TAG_idea", "newline = yes", "add_stability = 0.05"],
+        [],
+    ),
+    "add_ideas block needs its separator": (
+        ["add_ideas = { TAG_a TAG_b }", "newline = yes", "add_stability = 0.05"],
+        [],
+    ),
+    "add_timed_idea needs its separator": (
+        [
+            "add_timed_idea = { idea = TAG_idea days = 365 }",
+            "newline = yes",
+            "add_stability = 0.05",
+        ],
+        [],
+    ),
+    "swap_ideas block": (
+        [
+            "swap_ideas = {",
+            "\tremove_idea = TAG_old",
+            "\tadd_idea = TAG_new",
+            "}",
+            "newline = yes",
+            "add_stability = 0.05",
+        ],
+        [8],
+    ),
+    "separator after another effect": (
+        ["add_stability = 0.05", "newline = yes", "add_ideas = TAG_idea"],
+        [],
+    ),
+    "idea inside an if, separator after the if": (
+        [
+            "if = {",
+            "\tlimit = { has_idea = TAG_old }",
+            "\tadd_ideas = TAG_idea",
+            "}",
+            "newline = yes",
+            "add_stability = 0.05",
+        ],
+        [],
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    "body,expected", _IDEA_GAP_CASES.values(), ids=_IDEA_GAP_CASES.keys()
+)
+def test_newline_after_idea_effect(body, expected):
+    findings = V._check_newline_after_idea(_lines(*body), "common/national_focus/x.txt")
+    assert [line for _, line in findings] == expected
+
+
+def test_idea_gap_findings_are_warning_severity(tmp_path):
+    focus_dir = tmp_path / "common" / "national_focus"
+    focus_dir.mkdir(parents=True)
+    body = _lines(
+        "swap_ideas = {",
+        "	remove_idea = TAG_old",
+        "	add_idea = TAG_new",
+        "}",
+        "newline = yes",
+        "add_stability = 0.05",
+    )
+    (focus_dir / "test.txt").write_text(
+        "focus_tree = {\n" + body + "}\n", encoding="utf-8"
+    )
+
+    v = V.Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
+    v.run_validations()
+
+    gaps = [i for i in v._issues if i.category == "idea-newline-gap"]
+    assert len(gaps) == 1
+    assert v.errors_found == 0

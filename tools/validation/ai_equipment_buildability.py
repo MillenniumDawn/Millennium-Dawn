@@ -397,6 +397,30 @@ def check_ammunition_compatibility(designs, index):
                 record["status"] = "slot-error"
                 record["reason"] = "covered by existing slot errors"
                 continue
+            providers = sorted(
+                source
+                for source, granted in grants.items()
+                if source != ammo_slot and categories & granted
+            )
+            all_can_be_empty = all(
+                source in slots
+                and slots[source] is not None
+                and not slots[source].required
+                and "empty" in domains[source]
+                for source in providers
+            )
+            if providers and not categories & entry.allowed and all_can_be_empty:
+                record["reason"] = "all compatible ammunition providers can be empty"
+                record["empty_provider_slots"] = providers
+                findings.append(
+                    Issue(
+                        Severity.WARNING,
+                        "ai-equipment-ammo-without-provider",
+                        f"{design.group}/{design.name}: {ammo_slot} can lack a compatible module; empty choices in {', '.join(providers)} remove its providers",
+                        design.file,
+                        design.line,
+                    )
+                )
             for source, choices in domains.items():
                 if source == ammo_slot or len(choices) < 2 or not grants[source]:
                     continue
@@ -442,7 +466,7 @@ def check_ammunition_compatibility(designs, index):
                 record["reason"] = (
                     "some weapon choices have no recorded ammunition allowance"
                 )
-            if record["incompatible_choices"]:
+            if record["incompatible_choices"] or record.get("empty_provider_slots"):
                 record["status"] = (
                     "partial" if record["unresolved_providers"] else "incompatible"
                 )

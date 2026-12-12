@@ -341,10 +341,9 @@ ingame_update_setup = {
 		refresh_investment_gui = yes
 	}
 
-	if = { limit = { OR = { is_debug = yes has_global_flag = GLOBAL_md_benchmark_logging } }
-		log = "[GetDateText]: [THIS.GetName]: Weekly Economic Update: Treasury: [?THIS.treasury] Treasury Rate: [?THIS.treasury_rate] Debt: [?THIS.debt] Interest Rate: [?THIS.interest_rate] Population Tax Rate: [?THIS.population_tax_rate] Corporate Tax Rate: [?THIS.corporate_tax_rate]"
-		log = "[GetDateText]: [THIS.GetName]: Economy Breakdown: GDP: [?THIS.gdp_total] Income: [?THIS.display_income] (Tax: [?THIS.tax_gain] Resources: [?THIS.resource_sale_rate] Investments: [?THIS.int_investments_collected_rate] Other: [?THIS.additional_income_rate]) Expense: [?THIS.potential_expense] (Bureaucracy: [?THIS.bureaucracy_gain] Defence: [?THIS.defence_gain] Security: [?THIS.security_gain] Education: [?THIS.education_gain] Health: [?THIS.health_gain] Welfare: [?THIS.welfare_gain] Infrastructure: [?THIS.infra_gain] Other: [?THIS.additional_expenses_rate] Border: [?THIS.border_control_gain] UN: [?THIS.united_nations_expenses] Debt Service: [?THIS.debt_rate]) Defence Law: [?THIS.military_law] Expected Defence Law: [?THIS.expected_military_law] Political Power: [?THIS.political_power]"
-		log = "[GetDateText]: [THIS.GetName]: Spending Laws (law/expected/offset): Bureaucracy: [?THIS.bureau_law]/[?THIS.expected_adm_spending]/[?THIS.bureau_desire_offset] Police: [?THIS.police_law]/[?THIS.expected_police_spending]/[?THIS.police_desire_offset] Education: [?THIS.education_law]/[?THIS.expected_edu_spending]/[?THIS.education_desire_offset] Health: [?THIS.health_law]/[?THIS.expected_health_spending]/[?THIS.health_desire_offset] Social: [?THIS.social_law]/[?THIS.expected_welfare_spending]/[?THIS.social_desire_offset] Defence: [?THIS.military_law]/[?THIS.expected_military_law]/[?THIS.defence_desire_offset] Balance Ratio: [?THIS.budget_balance_ratio] AI Balance: [?THIS.ai_budget_balance] Raw (B/P/E/H/S): [?THIS.expected_adm_raw]/[?THIS.expected_police_raw]/[?THIS.expected_edu_raw]/[?THIS.expected_health_raw]/[?THIS.expected_welfare_raw]"
+	# Logs on every refresh so law traces see each change; the weekly lines log in on_weekly
+	if = { limit = { has_global_flag = GLOBAL_md_benchmark_logging }
+		log = "[GetDateText]: [THIS.GetTag]: Spending Laws (law/expected/offset): Bureaucracy: [?THIS.bureau_law]/[?THIS.expected_adm_spending]/[?THIS.bureau_desire_offset] Police: [?THIS.police_law]/[?THIS.expected_police_spending]/[?THIS.police_desire_offset] Education: [?THIS.education_law]/[?THIS.expected_edu_spending]/[?THIS.education_desire_offset] Health: [?THIS.health_law]/[?THIS.expected_health_spending]/[?THIS.health_desire_offset] Social: [?THIS.social_law]/[?THIS.expected_welfare_spending]/[?THIS.social_desire_offset] Defence: [?THIS.military_law]/[?THIS.expected_military_law]/[?THIS.defence_desire_offset] Balance Ratio: [?THIS.budget_balance_ratio] AI Balance: [?THIS.ai_budget_balance] Raw (B/P/E/H/S): [?THIS.expected_adm_raw]/[?THIS.expected_police_raw]/[?THIS.expected_edu_raw]/[?THIS.expected_health_raw]/[?THIS.expected_welfare_raw]"
 	}
 }
 
@@ -763,12 +762,7 @@ calculate_tax_gain = {
 	# Healthcare Corporate Income Tax
 	# Represents the private healthcare market: hospitals, pharmaceutical companies, medical devices, insurance
 	# Uses healthcare_gdp_var computed in calculate_gdp (last cycle) as the tax base
-	if = { limit = { has_idea = health_01 } set_temp_variable = { healthcare_income_rate = 0.01 } }
-	else_if = { limit = { has_idea = health_02 } set_temp_variable = { healthcare_income_rate = 0.016 } }
-	else_if = { limit = { has_idea = health_03 } set_temp_variable = { healthcare_income_rate = 0.022 } }
-	else_if = { limit = { has_idea = health_04 } set_temp_variable = { healthcare_income_rate = 0.028 } }
-	else_if = { limit = { has_idea = health_05 } set_temp_variable = { healthcare_income_rate = 0.034 } }
-	else_if = { limit = { has_idea = health_06 } set_temp_variable = { healthcare_income_rate = 0.04 } }
+	set_temp_variable = { healthcare_income_rate = { value = health_law multiply = 0.006 add = 0.004 } }
 
 	set_variable = {
 		healthcare_tax_gain = {
@@ -1050,7 +1044,7 @@ calculate_additional_income_rate = {
 		limit = { has_country_flag = is_cartel_nation }
 		if = {
 			limit = { has_country_flag = CARTEL_deal_with_the_devil_flag }
-			set_variable = { cartel_deal_with_the_devil = { value = gdp_total multiply = 0.005 } }
+			set_variable = { cartel_deal_with_the_devil = { value = gdp_total multiply = 0.001 } }
 			add_to_variable = { additional_income_rate = cartel_deal_with_the_devil }
 		}
 		if = {
@@ -1674,7 +1668,20 @@ calculate_additional_income_rate = {
 			}
 			NOT = { has_country_flag = libya_noc_dismantled }
 		}
-		set_variable = { libya_oil_nationalisation_additional_income = { value = resource_produced@oil multiply = oil_nationalisation_income } }
+		# The NOC sells at market value whatever oil the market does not buy
+		set_variable = {
+			oil_nationalisation_income = {
+				value = global.oil_price
+				multiply = {
+					value = 1
+					add = modifier@oil_export_multiplier_modifier
+					add = modifier@resource_export_multiplier_modifier
+				}
+				multiply = @resource_sale_rate_constant
+				max = 0
+			}
+		}
+		set_variable = { libya_oil_nationalisation_additional_income = { value = resource_produced@oil subtract = resource_exported@oil multiply = oil_nationalisation_income max = 0 } }
 		add_to_variable = { additional_income_rate = libya_oil_nationalisation_additional_income }
 	}
 	# Liechtenstein
@@ -2637,18 +2644,18 @@ update_military_rate = {
 
 	set_temp_variable = { military_spending_cost_multiplier = { value = 1 add = modifier@military_spending_cost_multiplier_modifier max = 0 } }
 
-	#Cost of the active spending level = (naval + mil factories) * inflation * level ladder / gdp/c modifier * 1.1
+	#Industry cost before the level ladder = (naval + mil factories) * inflation / gdp/c modifier * 1.1
 	set_temp_variable = {
-		defence_industry_cost = {
+		defence_industry_base = {
 			value = num_of_naval_factories
 			add = military_factory_total
 			multiply = inflation_multiplier
-			multiply = global.spending_ladder_defence^def_index
 			divide = gdp_defence_modifier_industry
 			multiply = 1.1 #tweak this to modify industrial cost spending in relations to everything else
 			multiply = military_spending_cost_multiplier
 		}
 	}
+	set_temp_variable = { defence_industry_cost = { value = defence_industry_base multiply = global.spending_ladder_defence^def_index } }
 
 	## Calculate the cost of fielded military ##
 	#Shared factors, each read by more than one branch below
@@ -3130,13 +3137,8 @@ update_military_rate = {
 			value = v
 			set_variable = {
 				array_defence_spend^i = {
-					value = num_of_naval_factories
-					add = military_factory_total
-					multiply = inflation_multiplier
+					value = defence_industry_base
 					multiply = global.spending_ladder_defence^i
-					divide = gdp_defence_modifier_industry
-					multiply = 1.1
-					multiply = military_spending_cost_multiplier
 					add = personnel_cost
 					multiply = 7
 					add = equipment_operative_cost
@@ -3302,17 +3304,18 @@ update_education_rate = {
 	#Set which spending level the country is at
 	set_temp_variable = { education_index = { value = education_law subtract = 1 clamp = { min = 0 max = 4 } } }
 
-	#Cost of the active level (pop * cost multiplier + facilities), scaled by the per-level multiplier ladder
-	# Update facility display var if you change the ladder!
-	set_variable = {
-		education_gain = {
+	#Cost before the level ladder (pop * cost multiplier + facilities)
+	set_temp_variable = {
+		education_spending_base = {
 			value = population_total #Unit 100 000
 			multiply = education_cost_multiplier
 			add = total_facilities_spending_display_var
 			clamp = { min = 0 max = @math_expressions_max }
-			multiply = global.spending_ladder_education^education_index
 		}
 	}
+
+	# Update facility display var if you change the ladder!
+	set_variable = { education_gain = { value = education_spending_base multiply = global.spending_ladder_education^education_index } }
 	clamp_variable = { var = education_gain min = 0 max = @math_expressions_max }
 
 	#Per-level costs are read only by the law tooltips
@@ -3322,15 +3325,7 @@ update_education_rate = {
 			array = array_education_spend
 			index = i
 			value = v
-			set_variable = {
-				array_education_spend^i = {
-					value = population_total #Unit 100 000
-					multiply = education_cost_multiplier
-					add = total_facilities_spending_display_var
-					clamp = { min = 0 max = @math_expressions_max }
-					multiply = global.spending_ladder_education^i
-				}
-			}
+			set_variable = { array_education_spend^i = { value = education_spending_base multiply = global.spending_ladder_education^i } }
 		}
 	}
 
@@ -3569,8 +3564,7 @@ calculate_additional_expense_rate = {
 				var = overlord_subsidies_cost
 				value = {
 					value = gdp_total
-					multiply = 0.01
-					multiply = 0.5
+					multiply = 0.005
 				}
 			}
 		}
@@ -3803,23 +3797,23 @@ calculate_additional_expense_rate = {
 			set_variable = { additional_expense_syria_digital_investments = gdp_total }
 			if = {
 				limit = { has_idea = syrian_digital_investment1 }
-				multiply_variable = { additional_expense_syria_digital_investments = 0.002 }
+				multiply_variable = { additional_expense_syria_digital_investments = 0.001 }
 			}
 			else_if = {
 				limit = { has_idea = syrian_digital_investment2 }
-				multiply_variable = { additional_expense_syria_digital_investments = 0.004 }
+				multiply_variable = { additional_expense_syria_digital_investments = 0.0025 }
 			}
 			else_if = {
 				limit = { has_idea = syrian_digital_investment3 }
-				multiply_variable = { additional_expense_syria_digital_investments = 0.006 }
+				multiply_variable = { additional_expense_syria_digital_investments = 0.0035 }
 			}
 			else_if = {
 				limit = { has_idea = syrian_digital_investment4 }
-				multiply_variable = { additional_expense_syria_digital_investments = 0.008 }
+				multiply_variable = { additional_expense_syria_digital_investments = 0.005 }
 			}
 			else_if = {
 				limit = { has_idea = syrian_digital_investment5 }
-				multiply_variable = { additional_expense_syria_digital_investments = 0.01 }
+				multiply_variable = { additional_expense_syria_digital_investments = 0.006 }
 			}
 			multiply_variable = { additional_expense_syria_digital_investments = 0.2 }
 			add_to_variable = { additional_expenses_rate = additional_expense_syria_digital_investments }
@@ -4218,6 +4212,42 @@ calculate_additional_expense_rate = {
 		if = { limit = { has_country_flag = SAU_turkey_pipeline_open } add_to_variable = { additional_expense_SAU_pipeline = 1.25 } }
 		add_to_variable = { additional_expenses_rate = additional_expense_SAU_pipeline }
 	}
+}
+
+# Effect: prune_overlord_subsidies
+# Purpose: Ends subsidies, on both sides, to recipients that no longer exist or are no longer this country's subjects
+prune_overlord_subsidies = {
+	clear_array = subject_subsidization_to_remove
+	for_each_scope_loop = {
+		array = subject_subsidization
+		if = {
+			limit = {
+				OR = {
+					NOT = { country_exists = THIS }
+					NOT = { is_subject_of = PREV }
+				}
+			}
+			if = {
+				limit = { is_debug = yes }
+				log = "[GetDateText]: [PREV.GetName]: Subject Subsidization from [PREV.GetName] to [THIS.GetName] has ended."
+			}
+			set_country_flag = { flag = canceled_overlord_subsidies_@PREV value = 1 days = 30 }
+			clr_country_flag = overlord_is_subsidizing_us_@PREV
+			clr_country_flag = overlord_subsidies
+			remove_ideas = idea_overlord_subsidies
+			PREV = {
+				set_country_flag = { flag = canceled_overlord_subsidies_@PREV value = 1 days = 30 }
+				clr_country_flag = overlord_is_subsidizing_us_@PREV
+				# Staged, not removed in place: removing while the loop walks the same array shifts later entries
+				add_to_array = { array = subject_subsidization_to_remove value = PREV }
+			}
+		}
+	}
+	for_each_scope_loop = {
+		array = subject_subsidization_to_remove
+		PREV = { remove_from_array = { array = subject_subsidization value = PREV } }
+	}
+	clear_array = subject_subsidization_to_remove
 }
 
 # Effect: calculate_int_investments_rate
@@ -6851,6 +6881,7 @@ recalculate_resources_price = {
 	set_temp_variable = { composites_price_adjuster = global.starting_composites_price }
 
 	multiply_temp_variable = { oil_price_adjuster = sum_import_oil }
+	multiply_temp_variable = { oil_price_adjuster = { value = 1 add = global.opec_price_shift } }
 	multiply_temp_variable = { steel_price_adjuster = sum_import_steel }
 	multiply_temp_variable = { rubber_price_adjuster = sum_import_rubber }
 	multiply_temp_variable = { alum_price_adjuster = sum_import_alum }
@@ -6916,7 +6947,8 @@ calculate_united_nations_base_budget = {
 				check_variable = { united_nations_base_expenses > 0.001 }
 			}
 			add_to_variable = { global.un_operating_budget_base = united_nations_base_expenses }
-			add_to_array = { global.un_operating_budget_contributors = THIS }
+			add_to_temp_array = { sort_values = united_nations_base_expenses }
+			add_to_temp_array = { sort_scopes = THIS }
 
 			set_variable = {
 				united_nations_expenses = {
@@ -6993,7 +7025,7 @@ calculate_united_nations_base_budget = {
 	add_to_variable = { global.target_civ_count = peak_civ_count }
 
 	for_each_loop = {
-		array = global.un_operating_budget_contributors
+		array = sort_scopes
 		value = v
 
 		var:v = {
@@ -7002,38 +7034,15 @@ calculate_united_nations_base_budget = {
 				limit = { check_variable = { global.un_operating_budget_base > 0 } }
 				divide_variable = { united_nations_contribution_percent = global.un_operating_budget_base }
 			}
-			add_to_temp_array = { temp_array_mover = united_nations_base_expenses }
-			add_to_temp_array = { nation_tracker = THIS }
 		}
 	}
 
-	set_temp_variable = { end_number = temp_array_mover^num }
-
-	for_loop_effect = {
-		end = end_number
-		value = temp
-
-		find_highest_in_array = {
-			array = temp_array_mover
-			value = var_tracker
-			index = temp_index_track
-		}
-
-		set_temp_variable = { nation_adder = nation_tracker^temp_index_track }
-		add_to_array = { global.UN_budget_contribution_tracker = nation_adder }
-
-		remove_from_temp_array = {
-			array = nation_tracker
-			index = temp_index_track
-		}
-
-		remove_from_temp_array = {
-			array = temp_array_mover
-			index = temp_index_track
-		}
+	sort_scopes_by_value = yes
+	for_each_loop = {
+		array = sorted_scopes
+		value = v
+		add_to_array = { global.UN_budget_contribution_tracker = v }
 	}
-
-	clear_array = global.un_operating_budget_contributors
 
 	calculate_un_program_budgets = yes
 }
@@ -7292,26 +7301,17 @@ sort_un_aid_contributor_arrays = {
 		value = v
 
 		var:v = {
-			add_to_temp_array = { esco_sort_values = united_nations_unescoe_funding }
-			add_to_temp_array = { esco_sort_nations = THIS }
+			add_to_temp_array = { sort_values = united_nations_unescoe_funding }
+			add_to_temp_array = { sort_scopes = THIS }
 		}
 	}
 
+	sort_scopes_by_value = yes
 	clear_array = global.un_aid_esco_contributor
-	set_temp_variable = { esco_sort_end = esco_sort_values^num }
-	for_loop_effect = {
-		end = esco_sort_end
-
-		find_highest_in_array = {
-			array = esco_sort_values
-			index = esco_sort_idx
-		}
-
-		set_temp_variable = { esco_sort_nation = esco_sort_nations^esco_sort_idx }
-		add_to_array = { global.un_aid_esco_contributor = esco_sort_nation }
-
-		remove_from_temp_array = { array = esco_sort_nations index = esco_sort_idx }
-		remove_from_temp_array = { array = esco_sort_values index = esco_sort_idx }
+	for_each_loop = {
+		array = sorted_scopes
+		value = v
+		add_to_array = { global.un_aid_esco_contributor = v }
 	}
 
 	#Sort IDO contributors by united_nations_unido_funding (highest first)
@@ -7320,26 +7320,17 @@ sort_un_aid_contributor_arrays = {
 		value = v
 
 		var:v = {
-			add_to_temp_array = { ido_sort_values = united_nations_unido_funding }
-			add_to_temp_array = { ido_sort_nations = THIS }
+			add_to_temp_array = { sort_values = united_nations_unido_funding }
+			add_to_temp_array = { sort_scopes = THIS }
 		}
 	}
 
+	sort_scopes_by_value = yes
 	clear_array = global.un_aid_ido_contributor
-	set_temp_variable = { ido_sort_end = ido_sort_values^num }
-	for_loop_effect = {
-		end = ido_sort_end
-
-		find_highest_in_array = {
-			array = ido_sort_values
-			index = ido_sort_idx
-		}
-
-		set_temp_variable = { ido_sort_nation = ido_sort_nations^ido_sort_idx }
-		add_to_array = { global.un_aid_ido_contributor = ido_sort_nation }
-
-		remove_from_temp_array = { array = ido_sort_nations index = ido_sort_idx }
-		remove_from_temp_array = { array = ido_sort_values index = ido_sort_idx }
+	for_each_loop = {
+		array = sorted_scopes
+		value = v
+		add_to_array = { global.un_aid_ido_contributor = v }
 	}
 
 	#Sort CDF contributors by united_nations_uncdf_funding (highest first)
@@ -7348,25 +7339,35 @@ sort_un_aid_contributor_arrays = {
 		value = v
 
 		var:v = {
-			add_to_temp_array = { cdf_sort_values = united_nations_uncdf_funding }
-			add_to_temp_array = { cdf_sort_nations = THIS }
+			add_to_temp_array = { sort_values = united_nations_uncdf_funding }
+			add_to_temp_array = { sort_scopes = THIS }
 		}
 	}
 
+	sort_scopes_by_value = yes
 	clear_array = global.un_aid_cdf_contributor
-	set_temp_variable = { cdf_sort_end = cdf_sort_values^num }
-	for_loop_effect = {
-		end = cdf_sort_end
-
-		find_highest_in_array = {
-			array = cdf_sort_values
-			index = cdf_sort_idx
-		}
-
-		set_temp_variable = { cdf_sort_nation = cdf_sort_nations^cdf_sort_idx }
-		add_to_array = { global.un_aid_cdf_contributor = cdf_sort_nation }
-
-		remove_from_temp_array = { array = cdf_sort_nations index = cdf_sort_idx }
-		remove_from_temp_array = { array = cdf_sort_values index = cdf_sort_idx }
+	for_each_loop = {
+		array = sorted_scopes
+		value = v
+		add_to_array = { global.un_aid_cdf_contributor = v }
 	}
+}
+
+# Effect: sort_scopes_by_value
+# Purpose: Orders the scopes in temp array sort_scopes by their matching sort_values entry, highest first, and empties both. Values must be above -1
+# Output: temp array sorted_scopes
+sort_scopes_by_value = {
+	clear_temp_array = sorted_scopes
+	set_temp_variable = { sort_end = sort_values^num }
+	for_loop_effect = {
+		end = sort_end
+		value = sort_pass
+
+		find_highest_in_array = { array = sort_values index = sort_idx }
+		set_temp_variable = { sort_scope = sort_scopes^sort_idx }
+		add_to_temp_array = { sorted_scopes = sort_scope }
+		set_temp_variable = { sort_values^sort_idx = -1 }
+	}
+	clear_temp_array = sort_scopes
+	clear_temp_array = sort_values
 }

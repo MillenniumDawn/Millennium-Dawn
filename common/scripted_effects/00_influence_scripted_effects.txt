@@ -6,7 +6,7 @@
 # Effect: install_influence_coup_rebel_party
 # Purpose: copy influence_coup_party onto a civil-war rebel
 install_influence_coup_rebel_party = {
-	set_temp_variable = { rul_party_temp = FROM.influence_coup_party }
+	set_temp_variable = { rul_party_temp = FROM.influence_coup_party@ROOT }
 	set_variable = { party_pop_array^rul_party_temp = 0.7 }
 	set_temp_variable = { disable_elections = 1 }
 	change_ruling_party_effect = yes
@@ -437,29 +437,6 @@ automation_combat_foreign_influence_execute = {
 	change_domestic_influence_percentage = yes
 }
 
-automation_combat_influencer_attack_complete = {
-	set_temp_variable = { influencer_index = -1 }
-	for_each_loop = {
-		array = influence_array
-		value = current_influencer
-		index = current_influencer_index
-		if = {
-			limit = { check_variable = { current_influencer = combat_influencer_target } }
-			set_temp_variable = { influencer_index = current_influencer_index }
-		}
-	}
-	if = {
-		limit = {
-			check_variable = { combat_influencer_target > 0 }
-			check_variable = { influencer_index > -1 }
-			check_variable = { influence_array_val^influencer_index > 0 }
-			var:combat_influencer_target = { exists = yes }
-		}
-		set_temp_variable = { percent_change = -5 }
-		change_current_influencer_index_percentage = yes
-	}
-}
-
 automation_influence_domestic_action = {
 	if = {
 		limit = {
@@ -658,6 +635,8 @@ change_current_influencer_index_percentage = {
 redistribute_influence_pool = {
 	set_temp_variable = { influence_outlook_amount = extra_outlook }
 	if = { limit = { check_variable = { scale_domestic = 1 } }
+		# Floor before summing so the pool is never empty and the shares still add up to 100
+		set_variable = { domestic_influence_amount = { value = domestic_influence_amount max = 1 } }
 		add_to_temp_variable = { influence_outlook_amount = domestic_influence_amount }
 	}
 	for_each_loop = {
@@ -672,7 +651,7 @@ redistribute_influence_pool = {
 	set_temp_variable = { temp_total = { value = 100 subtract = held_value divide = { value = influence_outlook_amount max = 0.01 } } }
 
 	if = { limit = { check_variable = { scale_domestic = 1 } }
-		set_variable = { domestic_influence_amount = { value = domestic_influence_amount max = 1 multiply = temp_total } }
+		multiply_variable = { domestic_influence_amount = temp_total }
 	}
 	for_each_loop = {
 		array = influence_array_val
@@ -729,6 +708,10 @@ apply_influence_special_modifiers = {
 				AND = {
 					check_variable = { tag_index = global.brl_issuer }
 					has_idea = brazilian_real
+				}
+				AND = {
+					check_variable = { tag_index = global.dem_issuer }
+					has_idea = deutsche_mark
 				}
 			}
 			NOT = { uses_own_reserve_currency = yes }

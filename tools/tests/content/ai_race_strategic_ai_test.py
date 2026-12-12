@@ -32,7 +32,6 @@ class StrategicRaceScript(RaceScript):
         self.effects["calculate_investment_spendable_treasury"] = _parse_race_script(
             INVESTMENT_EFFECTS.read_text(encoding="utf-8")
         )["calculate_investment_spendable_treasury"]
-        self.triggers.update(_parse_race_script(_race_text("common/scripted_triggers")))
         economic_triggers = _parse_race_script(
             ECONOMIC_TRIGGERS.read_text(encoding="utf-8")
         )
@@ -194,6 +193,8 @@ class InvestmentOfferScript(StrategicRaceScript):
         self.effects["change_influence_percentage"] = None
         self.event_root = None
         self.event_from = None
+        self.event_targets = {}
+        self.random_roll = None
         self.offer_can_start = True
         self.allocator_succeeds = True
         self.started_projects = []
@@ -209,6 +210,9 @@ class InvestmentOfferScript(StrategicRaceScript):
             if key == "ROOT":
                 assert operand == [("pending_investment_can_start", "=", "yes")]
                 if not self.offer_can_start:
+                    return False
+            elif key == "has_event_target":
+                if operand not in self.event_targets:
                     return False
             elif not super().condition([(key, comparison, operand)], identifier):
                 return False
@@ -229,6 +233,13 @@ class InvestmentOfferScript(StrategicRaceScript):
                     self.execute(operand, target)
                 finally:
                     self.scope_stack.pop()
+            elif key == "random":
+                assert self.random_roll is not None, "Set a roll for random effects"
+                chance = next(value for name, _, value in operand if name == "chance")
+                if self.random_roll < float(chance):
+                    self.execute(
+                        [entry for entry in operand if entry[0] != "chance"], identifier
+                    )
             elif key in {"newline", "custom_effect_tooltip"}:
                 continue
             else:
@@ -846,6 +857,56 @@ def test_unstartable_offer_leaves_both_treasuries_and_influence_unchanged(
 
 
 @pytest.mark.parametrize(
+    "tagged,allocated,corruption,previously_rolled,roll,expected_attempt,expected_event",
+    [
+        pytest.param(True, True, 6, False, 0, True, True, id="funded and rolled"),
+        pytest.param(True, True, 6, False, 99, True, False, id="funded but missed"),
+        pytest.param(True, False, 6, False, None, False, False, id="not funded"),
+        pytest.param(True, True, 5, False, None, False, False, id="low corruption"),
+        pytest.param(True, True, 6, True, None, False, False, id="already rolled"),
+        pytest.param(False, True, 6, False, None, False, False, id="ordinary offer"),
+    ],
+)
+def test_bndes_scandal_requires_a_funded_offer_and_rolls_once(
+    tagged,
+    allocated,
+    corruption,
+    previously_rolled,
+    roll,
+    expected_attempt,
+    expected_event,
+):
+    race = InvestmentOfferScript()
+    investor = race.country(1)
+    recipient = race.country(2)
+    investor["vars"]["treasury"] = 100
+    recipient["vars"].update(
+        pending_offer_total_cost=10,
+        pending_offer_duration=90,
+        pending_offer_amount=1,
+        pending_offer_type=1,
+        pending_offer_state=-101,
+        pending_offer_fully_funded=1,
+        corruption_level=corruption,
+    )
+    if tagged:
+        race.event_targets["BRA_bndes_borrower"] = 2
+    if previously_rolled:
+        recipient["flags"]["BRA_bndes_scandal_rolled"] = None
+    race.allocator_succeeds = allocated
+    race.random_roll = roll
+
+    race.accept_offer(1, 2)
+
+    assert race.started_projects == ([(1, 10)] if allocated else [])
+    assert race.charges == ([(1, -1)] if allocated else [])
+    assert ("BRA_bndes_scandal_rolled" in recipient["flags"]) == (
+        previously_rolled or expected_attempt
+    )
+    assert ((1, "brazil.114") in race.events) == expected_event
+
+
+@pytest.mark.parametrize(
     "reason", ["war", "deficit", "bankruptcy", "human", "disabled", "outcomes_only"]
 )
 def test_investments_release_stale_reserves_under_the_live_expansion_brake(reason):
@@ -1196,49 +1257,101 @@ def test_exact_declarative_build_targets_match_shared_stage_requirements(
     ]
 
 
-def test_every_research_strategy_matches_technology_year_and_has_live_abort_gates():
+def test_strategies_have_live_abort_gates_and_do_not_duplicate_research_weights():
     strategies = _parse_race_script(AI_STRATEGIES.read_text(encoding="utf-8"))
-    industry = "\n".join(
-        (ROOT / "common/technologies" / filename).read_text(encoding="utf-8")
-        for filename in ("industry.txt", "engineering.txt")
-    )
-    race, country = _planner(year=2090)
-    country["vars"]["ai_race_ai_target_stage"] = 1
-    visited = 0
     for name, statements in strategies.items():
         data = {key: value for key, _, value in statements}
         assert data["abort_when_not_enabled"] == "yes", name
         payload = {key: value for key, _, value in data["ai_strategy"]}
-        if payload["type"] != "research_weight_factor":
-            continue
-        technology = payload["id"]
-        start_year = re.search(
-            r"\bstart_year\s*=\s*(\d+)", _named_block(industry, technology)
+        assert payload["type"] != "research_weight_factor", name
+
+
+def test_research_weight_modifiers_match_planner_selection_and_live_gates():
+    technology_text = "\n".join(
+        (ROOT / "common/technologies" / filename).read_text(encoding="utf-8")
+        for filename in ("industry.txt", "engineering.txt")
+    )
+    effects = _race_text("common/scripted_effects")
+    selectors = {}
+    for technology, year, variable, slot in re.findall(
+        r"can_research\s*=\s*(\w+)\s+check_variable\s*=\s*"
+        r"\{\s*var\s*=\s*global\.year\s+value\s*=\s*(\d+)\s+"
+        r"compare\s*=\s*greater_than_or_equals\s*\}\s*\}\s*"
+        r"set_variable\s*=\s*\{\s*(ai_race_ai_(?:research_target|support_tech))"
+        r"\s*=\s*(\d+)\s*\}",
+        effects,
+    ):
+        selection = (int(year), variable, slot)
+        assert selectors.setdefault(technology, selection) == selection, technology
+    assert len(selectors) == 111
+
+    race, country = _planner(year=2090)
+    variables = country["vars"]
+    variables["ai_race_ai_target_stage"] = 1
+    for technology, (year, variable, slot) in selectors.items():
+        block = _named_block(technology_text, technology)
+        start_year = re.search(r"\bstart_year\s*=\s*(\d+)", block)
+        assert start_year and year == int(start_year[1]) - 1, technology
+        weights = _parse_race_script(_named_block(block, "ai_will_do"))["ai_will_do"]
+        bonus = [
+            clause
+            for key, _, clause in weights
+            if key == "modifier" and ("ai_race_full_mode", "=", "yes") in clause
+        ]
+        assert len(bonus) == 1, technology
+        factor, *conditions = bonus[0]
+        assert factor == ("factor", "=", "2"), technology
+        # Core, construction and network are expansion-only; the rest can
+        # recover paid capacity in wartime.
+        expansion_only = variable == "ai_race_ai_research_target" or int(slot) < 200
+        gate = (
+            "ai_race_ai_expansion_permitted"
+            if expansion_only
+            else "ai_race_ai_support_permitted"
         )
-        assert start_year, technology
+        assert conditions == [
+            ("ai_race_full_mode", "=", "yes"),
+            ("check_variable", "=", [("ai_race_ai_target_stage", ">", "0")]),
+            ("check_variable", "=", [(variable, "=", slot)]),
+            ("can_research", "=", technology),
+            (
+                "check_variable",
+                "=",
+                [
+                    ("var", "=", "global.year"),
+                    ("value", "=", str(year)),
+                    ("compare", "=", "greater_than_or_equals"),
+                ],
+            ),
+            (gate, "=", "yes"),
+        ], technology
+
         country["researchable"] = {technology}
         country["techs"].discard(technology)
-        country["vars"].update(ai_race_ai_support_tech=0, ai_race_ai_research_target=0)
-        year_limit = None
-        for key, _, operand in data["enable"]:
-            if key == "check_variable":
-                check = {key: value for key, _, value in operand}
-                if check.get("var") == "global.year":
-                    year_limit = int(check["value"])
-                elif operand[0][0] in {
-                    "ai_race_ai_research_target",
-                    "ai_race_ai_support_tech",
-                }:
-                    country["vars"][operand[0][0]] = float(operand[0][2])
-        assert year_limit is not None, technology
-        assert year_limit == int(start_year[1]) - 1, technology
-        race.goto(max(year_limit, 2013), 1)
-        assert race.condition(data["enable"], 1), name
+        variables.update(ai_race_ai_support_tech=0, ai_race_ai_research_target=0)
+        race.goto(max(year, 2013), 1)
+        assert not race.condition(conditions, 1), technology
+        variables[variable] = float(slot)
+        assert race.condition(conditions, 1), technology
+
+        country["researchable"].clear()
+        assert not race.condition(conditions, 1), technology
+        country["researchable"].add(technology)
+        race.goto(year - 1, 1)
+        assert not race.condition(conditions, 1), technology
+        race.goto(max(year, 2013), 1)
+
         country["war"] = True
-        assert not race.condition(data["enable"], 1), name
+        assert not race.condition(conditions, 1), technology
+        variables.update(ai_race_stage=1, ai_race_ai_recovery=1)
+        assert race.condition(conditions, 1) == (not expansion_only), technology
+        variables.update(ai_race_stage=0, ai_race_ai_recovery=0)
         country["war"] = False
-        visited += 1
-    assert visited >= 80
+
+        for mode in ("disabled", "outcomes_only"):
+            race.mode = mode
+            assert not race.condition(conditions, 1), technology
+        race.mode = "full"
 
 
 def test_monthly_planner_replay_and_reload_do_not_mutate_paid_state_or_money():
@@ -1428,19 +1541,19 @@ def test_refinery_repairs_rubber_dependency_for_composites_without_creating_oil(
     variables = country["vars"]
     assert variables["ai_race_ai_priority"] == 5
     assert variables["ai_race_ai_support_tech"] == 321
-    assert race.condition(race.triggers["ai_race_ai_refinery_priority_active"], 1)
     assert variables["resource@oil"] == oil
     assert variables["ai_race_ai_oil_ratio"] == 1
     country["vars"]["resource@oil"] = 0
     race.run("ai_race_ai_update_plan", 1)
     assert variables["ai_race_ai_oil_ratio"] == 0
     if not project:
-        assert not race.condition(
-            race.triggers["ai_race_ai_refinery_priority_active"], 1
-        )
+        assert variables["ai_race_ai_priority"] != 5
 
 
-def test_refinery_fuel_support_requires_existing_fossil_capacity_and_positive_oil():
+@pytest.mark.parametrize("resource", ["number_of_fossil_pps", "resource@oil"])
+def test_refinery_fuel_support_requires_existing_fossil_capacity_and_positive_oil(
+    resource,
+):
     race, country = _planner(stage=1, year=2019)
     _capacity(race, country, 2, [1, 1, 0.625, 1, 1, 1])
     country["vars"].update(fuel_k=1, number_of_fossil_pps=1)
@@ -1453,12 +1566,9 @@ def test_refinery_fuel_support_requires_existing_fossil_capacity_and_positive_oi
     assert variables["ai_race_ai_power_source"] == 0
     assert variables["ai_race_ai_priority"] == 3
     assert variables["ai_race_ai_support_tech"] == 381
-    assert race.condition(race.triggers["ai_race_ai_refinery_priority_active"], 1)
-    variables["number_of_fossil_pps"] = 0
-    assert not race.condition(race.triggers["ai_race_ai_refinery_priority_active"], 1)
-    variables["number_of_fossil_pps"] = 1
-    variables["resource@oil"] = 0
-    assert not race.condition(race.triggers["ai_race_ai_refinery_priority_active"], 1)
+    variables[resource] = 0
+    race.run("ai_race_ai_choose_construction", 1)
+    assert variables["ai_race_ai_priority"] != 3
 
 
 @pytest.mark.parametrize(
@@ -1469,8 +1579,8 @@ def test_refinery_cannot_be_selected_without_real_build_capacity(constraint):
     _capacity(race, country, 1, [1, 1, 1, 1, 0.5, 1])
     country["vars"]["resource@rubber"] = 0
     _construction_plan(race)
-    assert race.condition(race.triggers["ai_race_ai_refinery_priority_active"], 1)
     variables = country["vars"]
+    assert variables["ai_race_ai_priority"] == 5
     if constraint == "slots":
         variables["ai_race_ai_slots_refinery"] = 0
     elif constraint == "staff":
@@ -1481,32 +1591,16 @@ def test_refinery_cannot_be_selected_without_real_build_capacity(constraint):
         country["techs"].discard("fuel_silos")
     else:
         variables["num_of_available_civilian_factories"] = 0
-    assert not race.condition(race.triggers["ai_race_ai_refinery_priority_active"], 1)
+    race.run("ai_race_ai_choose_construction", 1)
+    assert variables["ai_race_ai_priority"] != 5
 
 
-@pytest.mark.parametrize("stage,weight", [(0, "25"), (1, "50")])
-def test_refinery_strategy_uses_prepare_or_recovery_weight_and_aborts_for_humans(
-    stage, weight
-):
-    race, country = _planner(stage=stage, year=2019)
-    _capacity(race, country, 1, [1, 1, 1.5, 1, 0.5, 2])
-    country["vars"]["resource@rubber"] = 0
-    country["war"] = bool(stage)
-    race.run("ai_race_ai_update_plan", 1)
+def test_ai_race_leaves_weighted_construction_to_the_general_ai():
     strategies = _parse_race_script(AI_STRATEGIES.read_text(encoding="utf-8"))
-    refinery = [
-        dict((key, value) for key, _, value in strategies[name])
-        for name in ("ai_race_ai_prepare_refinery", "ai_race_ai_recover_refinery")
-    ]
-    active = [entry for entry in refinery if race.condition(entry["enable"], 1)]
-    assert len(active) == 1
-    assert dict((key, value) for key, _, value in active[0]["ai_strategy"]) == {
-        "type": "build_building",
-        "id": "synthetic_refinery",
-        "value": weight,
-    }
-    country["ai"] = False
-    assert not any(race.condition(entry["enable"], 1) for entry in refinery)
+    for name, statements in strategies.items():
+        data = {key: value for key, _, value in statements}
+        payload = {key: value for key, _, value in data["ai_strategy"]}
+        assert payload["type"] != "build_building", name
 
 
 @pytest.mark.parametrize("plan", ["missing", "dormant"])
@@ -1518,11 +1612,7 @@ def test_every_strategy_is_installed_only_in_full_mode_and_gated_on_an_active_pl
     for name, statements in strategies.items():
         data = dict((key, value) for key, _, value in statements)
         assert data["allowed"] == [("ai_race_full_mode", "=", "yes")], name
-        enable = data["enable"]
-        key, _, operand = enable[0]
-        assert key == "check_variable", name
-        assert tuple(operand[0]) == ("ai_race_ai_target_stage", ">", "0"), name
-        enables[name] = enable
+        enables[name] = data["enable"]
     race, country = _planner(year=2019)
     _capacity(race, country, 1, [1, 0.5, 1, 1, 1, 1])
     race.run("ai_race_ai_update_plan", 1)
@@ -1558,28 +1648,19 @@ def test_material_special_project_weights_require_an_active_plan(
     assert not race.condition(race.triggers[trigger], 1)
 
 
-@pytest.mark.parametrize("stage,weight", [(0, "25"), (1, "50")])
-def test_network_strategy_uses_prepare_or_recovery_weight_and_aborts_for_humans(
-    stage, weight
-):
-    race, country = _planner(stage=stage, year=2019)
+@pytest.mark.parametrize("change", [{"war": True}, {"ai": False}], ids=["war", "human"])
+def test_network_floor_disables_when_expansion_permission_is_lost(change):
+    race, country = _planner(year=2019)
     _capacity(race, country, 1, [1, 0.5, 1, 1, 1, 1])
-    country["war"] = bool(stage)
     race.run("ai_race_ai_update_plan", 1)
-    assert country["vars"]["ai_race_ai_priority"] == 2
     strategies = _parse_race_script(AI_STRATEGIES.read_text(encoding="utf-8"))
     network = [
-        dict((key, value) for key, _, value in strategies[name])
-        for name in ("ai_race_ai_prepare_network", "ai_race_ai_recover_network")
+        {key: value for key, _, value in statements}
+        for name, statements in strategies.items()
+        if name.startswith("ai_race_ai_network_stage_")
     ]
-    active = [entry for entry in network if race.condition(entry["enable"], 1)]
-    assert len(active) == 1
-    assert dict((key, value) for key, _, value in active[0]["ai_strategy"]) == {
-        "type": "build_building",
-        "id": "internet_station",
-        "value": weight,
-    }
-    country["ai"] = False
+    assert any(race.condition(entry["enable"], 1) for entry in network)
+    country.update(change)
     assert not any(race.condition(entry["enable"], 1) for entry in network)
 
 
