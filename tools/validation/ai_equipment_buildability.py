@@ -1,5 +1,6 @@
 """Advisory, bounded starting-research checks for AI equipment candidates."""
 
+import functools
 import itertools
 import math
 import re
@@ -475,8 +476,8 @@ def check_ammunition_compatibility(designs, index):
     return analysis
 
 
-def _design_state(design, index, unlocked_hull, unlocked_module, truth):
-    priorities = [_weight(node, truth) for node in design.priorities]
+def _design_state(design, index, unlocked_hull, unlocked_module, truth, weigh):
+    priorities = [weigh(node) for node in design.priorities]
     if any(bounds is not None and bounds[1] <= 0 for bounds in priorities):
         return "deferred", "nonpositive priority at the selected start"
     slots = index.hull_slots.get(design.hull)
@@ -662,17 +663,15 @@ def check_buildability(
                     state = None
                 return state, techs
 
+            # Designs share hulls, modules, and their group's priority.
+            checks = (
+                functools.cache(lambda hull: unlocked(hull, hull_techs, "hulls")),
+                functools.cache(lambda name: unlocked(name, module_techs, "modules")),
+                truth,
+                functools.cache(lambda node: _weight(node, truth)),
+            )
             results = [
-                (
-                    design,
-                    *_design_state(
-                        design,
-                        index,
-                        lambda hull: unlocked(hull, hull_techs, "hulls"),
-                        lambda module: unlocked(module, module_techs, "modules"),
-                        truth,
-                    ),
-                )
+                (design, *_design_state(design, index, *checks))
                 for design in applicable
             ]
             coverage = {}
