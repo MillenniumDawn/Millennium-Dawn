@@ -110,6 +110,7 @@ not which ones bite. Check the archetype in `common/units/equipment/` first.
 - `AA_Equipment` declares only `reliability`, `build_cost_ic`, `supply_consumption`,
   `lend_lease_cost`, and `air_attack`.
 - `infantry_weapons_type` declares `ap_attack = 0` and `armor_value = 0`.
+- `H_AT_Equipment` declares `breakthrough = 0`. Only `L_AT_Equipment` takes it.
 - `max_organisation` bites only on `cnc_equipment_type`, `convoy`, and ship hulls.
 - When a stat bites on part of the roster, narrow the trait with
   `limit_to_equipment_type` or pick a stat every member declares. The limit also
