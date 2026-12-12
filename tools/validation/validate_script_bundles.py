@@ -28,6 +28,7 @@ import os
 import re
 import sys
 from collections import defaultdict
+from functools import cached_property
 from typing import List, Set, Tuple
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
@@ -157,6 +158,7 @@ def _find_definitions(
 class Validator(BaseValidator):
     TITLE = "SCRIPT TEST BUNDLE VALIDATION"
 
+    @cached_property
     def _bundles(self) -> List[Tuple[str, str]]:
         """(mod-relative path, text) of each bundle."""
         return [
@@ -166,7 +168,7 @@ class Validator(BaseValidator):
 
     def validate_tests(self):
         self._log_section("Checking script test windows, guards, and fail rates...")
-        for relative, text in self._bundles():
+        for relative, text in self._bundles:
             match = _LAST_DATE_RE.search(text)
             last_date = _parse_date(match.group(1)) if match else START_DATE
             if last_date <= START_DATE:
@@ -225,6 +227,8 @@ class Validator(BaseValidator):
 
     def validate_references(self):
         self._log_section("Checking script test references...")
+        if not self._bundles:
+            return
         documented: Set[str] = set()
         docs = os.path.join(self.mod_path, "resources", "documentation")
         for path in list_files(docs, ("*.md",)):
@@ -232,7 +236,7 @@ class Validator(BaseValidator):
 
         sites = defaultdict(list)
         groups = defaultdict(set)
-        for relative, text in self._bundles():
+        for relative, text in self._bundles:
             for key, offset in _references(text):
                 kind, name = key
                 if name.removeprefix("global.") in documented:

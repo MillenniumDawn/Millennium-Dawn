@@ -214,6 +214,37 @@ def test_validate_references(tmp_path, trigger, flagged):
     assert found == ([("script-test-unknown-reference", 5)] if flagged else [])
 
 
+@pytest.mark.parametrize("with_bundle", [False, True])
+def test_bundle_checks_share_reads_and_skip_unused_docs(
+    tmp_path, monkeypatch, with_bundle
+):
+    files = {
+        "resources/documentation/triggers_documentation.md": "## is_ai\n## is_subject\n"
+    }
+    if with_bundle:
+        files["tests/bundle.txt"] = _bundle(_DATED, _GUARDED)
+    write_tree(tmp_path, files)
+    scripts = []
+    docs = []
+    read_script = V.read_script
+    read_doc = V.read_text_strict
+
+    def script(path):
+        scripts.append(path)
+        return read_script(path)
+
+    def doc(path):
+        docs.append(path)
+        return read_doc(path)
+
+    monkeypatch.setattr(V, "read_script", script)
+    monkeypatch.setattr(V, "read_text_strict", doc)
+    validator = build_validator(V.Validator, tmp_path)
+    validator.run_validations()
+    assert not validator._issues
+    assert len(scripts) == len(docs) == int(with_bundle)
+
+
 def test_run_calls_every_check(tmp_path, monkeypatch):
     called, checks = checks_called_by_run(
         build_validator(V.Validator, tmp_path), monkeypatch
