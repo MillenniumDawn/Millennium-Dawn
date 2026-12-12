@@ -35,7 +35,12 @@ on_actions = {
 						limit = {
 							has_war = yes
 							NOT = { has_country_flag = CPD_AI_wants_peace }
-							CPD_AI_will_offer_peace = yes
+							NOT = { has_country_flag = CPD_considering_peace_deal }
+							NOT = { has_country_flag = CPD_AI_peace_cooldown }
+							OR = {
+								CPD_AI_will_offer_peace = yes
+								NOT = { longest_war_length < 12 }
+							}
 						}
 						random_enemy_country = {
 							limit = {
@@ -43,6 +48,10 @@ on_actions = {
 								CPD_is_a_custom_civil_war = yes
 								NOT = { ROOT = { has_country_flag = CPD_recently_offered_peace@PREV } }
 								CPD_AI_valid_peace_target = yes
+								OR = {
+									ROOT = { CPD_AI_will_offer_peace = yes }
+									CPD_one_year_stalemate = yes
+								}
 								surrender_progress > 0.3
 							}
 							CPD_reset_built_peace_deal = yes
@@ -58,6 +67,10 @@ on_actions = {
 									CPD_is_a_custom_civil_war = yes
 									NOT = { ROOT = { has_country_flag = CPD_recently_offered_peace@PREV } }
 									CPD_AI_valid_peace_target = yes
+									OR = {
+										ROOT = { CPD_AI_will_offer_peace = yes }
+										CPD_one_year_stalemate = yes
+									}
 								}
 								CPD_reset_built_peace_deal = yes
 								CPD_AI_build_peace_deal = yes

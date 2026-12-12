@@ -25,12 +25,34 @@ CPD_AI_is_losing = {
 		}
 	}
 }
+# New one-year route: bilateral, balanced, and not a partition or a losing posture.
+# In ROOT, PREV is the selected enemy, not the AI itself.
+CPD_one_year_stalemate = {
+	has_war_with = ROOT
+	NOT = { longest_war_length < 12 }
+	surrender_progress < 0.4
+	ROOT = {
+		NOT = { longest_war_length < 12 }
+		surrender_progress < 0.4
+		check_variable = { strength_ratio@PREV > 0.7 }
+		check_variable = { strength_ratio@PREV < 1.3 }
+	}
+	NOT = { CPD_AI_is_losing = yes }
+	CPD_AI_valid_peace_target = yes
+}
+
 CPD_AI_is_stalemated = {
+	OR = {
+		CPD_one_year_stalemate = yes
+		CPD_AI_is_long_stalemate = yes
+	}
+}
+CPD_AI_is_long_stalemate = {
 	ROOT = {
 		longest_war_length > 18
 		surrender_progress < 0.4
-		check_variable = { strength_ratio@THIS < 1.3 }
-		check_variable = { strength_ratio@THIS > 0.7 }
+		check_variable = { strength_ratio@PREV < 1.3 }
+		check_variable = { strength_ratio@PREV > 0.7 }
 	}
 	surrender_progress < 0.4
 }
@@ -40,6 +62,21 @@ CPD_AI_valid_peace_target = {
 	is_dynamic_country = no
 	NOT = { any_allied_country = { is_dynamic_country = yes } }
 	NOT = { any_enemy_country = { is_dynamic_country = yes } }
+}
+
+# Acceptance, preview score, and the detail tooltip must share this checker.
+CPD_receiver_favors_stalemate_ceasefire = {
+	ROOT = { has_country_flag = CPD_ceasefire_demand }
+	OR = {
+		AND = {
+			longest_war_length > 18
+			surrender_progress < 0.4
+		}
+		AND = {
+			CPD_is_ceasefire_only_deal = yes
+			CPD_one_year_stalemate = yes
+		}
+	}
 }
 
 CPD_AI_will_offer_peace = {
@@ -348,9 +385,7 @@ CPD_AI_will_accept_calculation = {
 	set_temp_variable = { CPD_CF_acceptance_temp = 0 }
 	if = {
 		limit = {
-			ROOT = { has_country_flag = CPD_ceasefire_demand }
-			longest_war_length > 18
-			surrender_progress < 0.4
+			CPD_receiver_favors_stalemate_ceasefire = yes
 		}
 		set_temp_variable = { CPD_CF_acceptance_temp = 40 }
 	}
