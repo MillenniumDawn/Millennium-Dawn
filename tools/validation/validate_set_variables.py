@@ -39,6 +39,21 @@ def _resolve_mod_root(path: str) -> str:
     return find_mod_root(path, ("common", "localisation")) or os.path.abspath(path)
 
 
+def _script_files(root: str) -> list[str]:
+    # A checkout also holds release notes, workshop descriptions and dependencies.
+    if not os.path.isdir(os.path.join(root, "common")):
+        return list_files(root)
+    files = [
+        path
+        for directory in ("common", "events", "history", "interface", "music", "tests")
+        for path in list_files(os.path.join(root, directory))
+    ]
+    adjacency = os.path.join(root, "map", "adjacency_rules.txt")
+    if os.path.isfile(adjacency):
+        files.append(adjacency)
+    return files
+
+
 def _scan_set_variables(text: str) -> List[Tuple[str, int]]:
     variables = []
     previous, line = 0, 1
@@ -114,7 +129,9 @@ def _dynamic_ref_pattern(ref: str):
     return "^" + r"\w+".join(re.escape(part) for part in literals) + "$"
 
 
-def _dynamic_refs(text: str, writes: AbstractSet[int] = frozenset()) -> Iterator[str]:
+def _dynamic_refs(
+    text: str, writes: AbstractSet[int] = frozenset()
+) -> Iterator[tuple[str, int]]:
     """Find dynamic reads, trying only offsets that lead into a `[`."""
     end = 0
     bracket = text.find("[")
@@ -127,7 +144,7 @@ def _dynamic_refs(text: str, writes: AbstractSet[int] = frozenset()) -> Iterator
             bracket = text.find("[", bracket + 1)
             continue
         if start not in writes:
-            yield m.group()
+            yield m.group(), start
         end = m.end()
         bracket = text.find("[", end)
 
@@ -157,26 +174,33 @@ def _pass2_init(mod_path, bare_map, dotted_map, namespace):
 def _write_offsets(text: str) -> set[int]:
     """Quoted display text can read variables, but cannot define them."""
     writes: set[int] = set()
-    if "_variable" in text:
-        for name, offset in variable_writes(blank_quoted_strings(text)):
-            writes.add(offset)
-            # A scope like event_target:recipient.score spans two identifier runs.
-            if ":" in name:
-                writes.add(offset + name.rfind(":") + 1)
+    for name, offset in variable_writes(text):
+        writes.add(offset)
+        # A scope like event_target:recipient.score spans two identifier runs.
+        if ":" in name:
+            writes.add(offset + name.rfind(":") + 1)
     return writes
 
 
-def _count_refs_in_text(text: str) -> Tuple[Dict[str, int], set]:
+_ReadCounts = tuple[dict[str, int], set[str], set[str]]
+
+
+def _count_refs_in_text(text: str) -> _ReadCounts:
     bare = _W_BARE
     dotted = _W_DOTTED
     words = _W_WORDS
     counts: Dict[str, int] = {}
-    writes = _write_offsets(text)
-    dynamic_patterns = {
-        pattern
-        for ref in _dynamic_refs(text, writes)
-        if (pattern := _dynamic_ref_pattern(ref))
-    }
+    # Display formatting like §C[?amount] is not a family of variables starting with C.
+    script = blank_quoted_strings(text) if "[" in text or "_variable" in text else text
+    writes = _write_offsets(script)
+    dynamic_patterns: set[str] = set()
+    display_patterns: set[str] = set()
+    for ref, start in _dynamic_refs(text, writes):
+        if ref.startswith("[") and ref.endswith("]"):
+            continue
+        if pattern := _dynamic_ref_pattern(ref):
+            patterns = display_patterns if script[start] == " " else dynamic_patterns
+            patterns.add(pattern)
     for m in _RUN_RE.finditer(text):
         run = m.group()
         if "." not in run:
@@ -209,17 +233,17 @@ def _count_refs_in_text(text: str) -> Tuple[Dict[str, int], set]:
             if orig is not None:
                 counts[orig] = counts.get(orig, 0) + 1
             j += 1
-    return counts, dynamic_patterns
+    return counts, dynamic_patterns, display_patterns
 
 
-def count_all_variables_in_file(filename: str) -> Tuple[Dict[str, int], set]:
+def count_all_variables_in_file(filename: str) -> _ReadCounts:
     # Per-worker globals (set by _pass2_init) hold the tracked maps and cache
     # namespace, so each task carries only the filename string.
     if should_skip_file(filename, mod_path=_W_MOD_PATH):
-        return {}, set()
+        return {}, set(), set()
     text = FileOpener.open_text_file(filename, lowercase=True, strip_comments_flag=True)
     if not text:
-        return {}, set()
+        return {}, set(), set()
     return disk_cache.per_file_cached_by_content(
         _W_MOD_PATH, _W_NAMESPACE, filename, text, lambda: _count_refs_in_text(text)
     )
@@ -239,10 +263,10 @@ class SetVariables:
         variables = []
         paths = {}
 
-        if staged_files:
+        if staged_files is not None:
             files_to_scan = [f for f in staged_files if f.endswith(".txt")]
         else:
-            files_to_scan = list_files(mod_path)
+            files_to_scan = _script_files(mod_path)
 
         process_func = partial(
             process_file_for_set_variables, lowercase=lowercase, mod_path=mod_path
@@ -283,36 +307,29 @@ class Validator(BaseValidator):
         self.log(
             f"Collecting all set_variable statements (using {self.workers} workers)..."
         )
+        scripts = self.staged_files
+        if scripts is None:
+            scripts = _script_files(self.mod_path)
         _, paths = SetVariables.get_all_set_variables(
             mod_path=self.mod_path,
             lowercase=False,
             return_paths=True,
-            staged_files=self.staged_files,
-            workers=self.workers,
-            pool=self._get_pool(),
+            staged_files=scripts,
+            workers=1,
+            pool=self._get_pool() if len(scripts) >= 10 else None,
         )
 
         cleaned_vars = drop_partial_matches(paths, false_positives)
 
         self.log(f"Found {len(cleaned_vars)} unique variables set via set_variable")
+        if not cleaned_vars:
+            return
         self.log(f"Checking reference counts with {self.workers} workers...")
 
-        # Scan every file once with a single tokenizer pass — no per-file regex
-        # build. .yml is restricted to English; other languages are Paratranz
-        # mirrors that only echo the same [?var] references, adding no signal.
-        #
-        # Reference counting is ALWAYS global, even under --staged or a narrowed
-        # --path: a variable defined in a changed file can be referenced
-        # anywhere in the mod (dynamic modifiers, scripted localisation, loc,
-        # other scripted effects). Restricting this scan to the staged subset
-        # was hiding cross-file references and reporting live variables as
-        # `refs: 0`. Only pass 1 above is narrowed to staged files (which
-        # definitions to report on); the scan below is whole-mod. Per-file
-        # content-hashed caching keeps repeat runs cheap. `_resolve_mod_root`
-        # also rescues a `--path` pointed at a subdirectory by scanning from the
-        # true mod root rather than the subfolder.
+        # Only definitions are narrowed by --staged or a subdirectory --path.
         scan_root = _resolve_mod_root(self.mod_path)
-        txt_files = list_files(scan_root)
+        if self.staged_files is not None or scan_root != os.path.abspath(self.mod_path):
+            scripts = _script_files(scan_root)
         yml_files = list_files(
             os.path.join(scan_root, "localisation", "english"), ("*.yml",)
         )
@@ -321,7 +338,7 @@ class Validator(BaseValidator):
         # for display-only vars backing a text/progressbar element) has zero .txt
         # refs and was wrongly reported unused — scan .gui too.
         gui_files = list_files(os.path.join(scan_root, "interface"), ("*.gui",))
-        files_to_scan = txt_files + yml_files + gui_files
+        files_to_scan = scripts + yml_files + gui_files
 
         # Partition into bare names and global.-dotted names (lowercased -> orig
         # case). A scoped read like THIS.foo stores/reads bare `foo`; a global.X
@@ -338,35 +355,45 @@ class Validator(BaseValidator):
         ).hexdigest()[:16]
         namespace = f"set_variables.counts.lc=3.{tracked_hash}"
 
-        var_ref_counts = {var: 0 for var in cleaned_vars}
-        dynamic_patterns: set = set()
-        if files_to_scan and (bare_map or dotted_map):
-            all_file_counts = self._pool_map_init(
-                count_all_variables_in_file,
-                files_to_scan,
-                _pass2_init,
-                (self.mod_path, bare_map, dotted_map, namespace),
-                chunksize=20,
-            )
-            for file_counts, file_patterns in all_file_counts:
-                for var, count in file_counts.items():
-                    var_ref_counts[var] = var_ref_counts.get(var, 0) + count
-                dynamic_patterns.update(file_patterns)
+        var_ref_counts = dict.fromkeys(bare_map.keys() | dotted_map.keys(), 0)
+        dynamic_patterns: set[str] = set()
+        display_patterns: set[str] = set()
+        all_file_counts = self._pool_map_init(
+            count_all_variables_in_file,
+            files_to_scan,
+            _pass2_init,
+            (scan_root, bare_map, dotted_map, namespace),
+            chunksize=20,
+        )
+        for file_counts, script, display in all_file_counts:
+            for var, count in file_counts.items():
+                var_ref_counts[var.lower()] += count
+            dynamic_patterns.update(script)
+            display_patterns.update(display)
 
-        # A var read only through a runtime-built name (`foo_[idx]_bar`) has zero
-        # literal refs; suppress it if any collected dynamic pattern matches.
         compiled_dynamic = [re.compile(p) for p in dynamic_patterns]
-
-        for var, ref_count in var_ref_counts.items():
-            if ref_count <= self.min_references:
-                if any(rx.match(var.lower()) for rx in compiled_dynamic):
-                    continue
-                path, line = paths[var]
-                if path.startswith(os.pardir + os.sep):
-                    path, line = os.path.basename(path), 0
+        compiled_display = [re.compile(p) for p in display_patterns - dynamic_patterns]
+        display_only = []
+        for var in sorted(cleaned_vars):
+            key = var.lower()
+            ref_count = var_ref_counts[key]
+            if ref_count > self.min_references or any(
+                rx.match(key) for rx in compiled_dynamic
+            ):
+                continue
+            path, line = paths[var]
+            if path.startswith(os.pardir + os.sep):
+                path, line = os.path.basename(path), 0
+            if any(rx.match(key) for rx in compiled_display):
+                display_only.append(
+                    (
+                        f"{var} (refs: {ref_count}, possible display pattern only)",
+                        path,
+                        line,
+                    )
+                )
+            else:
                 results.append((f"{var} (refs: {ref_count})", path, line))
-
-        results.sort(key=lambda x: x[0])
 
         self._report(
             results,
@@ -374,6 +401,13 @@ class Validator(BaseValidator):
             f"Set variables with {self.min_references} or fewer references were found:",
             Severity.ERROR,
             category="set-variable",
+        )
+        self._report(
+            display_only,
+            "No ambiguous display-only variable matches",
+            "Only a quoted pattern could account for these variables:",
+            Severity.WARNING,
+            category="set-variable-display-only",
         )
 
     def run_validations(self):
