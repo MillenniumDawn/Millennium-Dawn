@@ -195,17 +195,16 @@ def call_site_scan(path, section: str, mod_path, tracked=frozenset()):
     return validate_events._scan_shared_call_site_file(args)[index]
 
 
-# section: (mask flag, index in the shared result)
 _VARIABLE_SECTIONS = {
-    "math": ("_F_MATH", 0),
-    "treasury": ("_F_TREASURY", 1),
-    "clamp_checks": ("_F_CLAMP", 5),
-    "available": ("_F_AVAILABLE", 6),
-    "available_flags": ("_F_AVAILABLE", 7),
-    "scripted": ("_F_SCRIPTED", 8),
-    "var_tooltips": ("_F_VAR_TOOLTIP", 9),
-    "missing": ("_F_MISSING", 10),
-    "flag_syntax": ("_F_FLAG_SYNTAX", 11),
+    "math": "_F_MATH",
+    "treasury": "_F_TREASURY",
+    "clamp_checks": "_F_CLAMP",
+    "available": "_F_AVAILABLE",
+    "available_flags": "_F_AVAILABLE",
+    "scripted": "_F_SCRIPTED",
+    "var_tooltips": "_F_VAR_TOOLTIP",
+    "missing": "_F_MISSING",
+    "flag_syntax": "_F_FLAG_SYNTAX",
 }
 
 
@@ -221,7 +220,7 @@ def variable_scan(
     """One section of the variables validator's shared scan of a single file."""
     import validate_variables
 
-    flag, index = _VARIABLE_SECTIONS[section]
+    flag = _VARIABLE_SECTIONS[section]
     args: tuple = (
         str(path),
         str(mod_path),
@@ -232,7 +231,7 @@ def variable_scan(
         {},
         frozenset(),
     )
-    return validate_variables._scan_shared_file(args)[index]
+    return getattr(validate_variables._scan_shared_file(args), section)
 
 
 def collecting_validator(cls):

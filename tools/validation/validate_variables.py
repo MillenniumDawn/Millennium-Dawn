@@ -6,6 +6,7 @@ import bisect
 import os
 import re
 import sys
+from dataclasses import dataclass, field
 from functools import cached_property, partial
 from pathlib import Path
 from typing import AbstractSet, Dict, List, Optional, Set, Tuple, cast
@@ -1276,37 +1277,32 @@ _NEGATIVE_EVENT_TARGET_EXISTS = re.compile(
     r"(?<![^\s{}])event_target:([A-Za-z0-9_]+)\s*=\s*\{\s*exists\s*=\s*no\s*\}"
 )
 
-_EMPTY_SHARED_RESULT: Tuple = (
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    [],
-    ([], []),
-    [],
-    [],
-    [],
-)
+
+@dataclass(slots=True)
+class _SharedScan:
+    math: list[str] = field(default_factory=list)
+    treasury: list[tuple[str, str, int]] = field(default_factory=list)
+    clamp_ranges: list[tuple[str, float, float]] = field(default_factory=list)
+    temp_writes: list[str] = field(default_factory=list)
+    persistent_writes: list[str] = field(default_factory=list)
+    clamp_checks: list[tuple[str, str, int, int]] = field(default_factory=list)
+    available: list[tuple[str, str, int]] = field(default_factory=list)
+    available_flags: list[tuple[str, str, int, str, str, str]] = field(
+        default_factory=list
+    )
+    negated_tooltips: list[tuple[str, str, int, str]] = field(default_factory=list)
+    scripted: list[tuple[str, str, int]] = field(default_factory=list)
+    var_tooltips: list[tuple[str, str, int]] = field(default_factory=list)
+    missing: list[tuple[str, str, tuple[str, ...], str, int]] = field(
+        default_factory=list
+    )
+    flag_syntax: tuple[list[str], list[str]] = field(default_factory=lambda: ([], []))
+    tokens: list[tuple[str, str, int]] = field(default_factory=list)
+    target_exists: list[tuple[str, str, int]] = field(default_factory=list)
 
 
-def _scan_shared_file(args) -> Tuple:
-    """Pool worker: run every applicable variable section on one file.
-
-    Reads the file once, strips comments once, and blanks quoted strings once,
-    then shares those artifacts, plus one _Source with its scope and line
-    indexes, across the section scans instead of paying one read plus strip
-    plus blank pass per section. Each scan is gated by ``mask`` so the file set
-    per section is unchanged.
-    Returns (math, treasury, clamp_found, clamp_temp, clamp_persist,
-    clamp_checks, avail_unt, avail_flags, scripted, var_tooltips, missing,
-    (flag_days, flag_long), avail_negated_tooltips, tokens, target_exists).
-    """
+def _scan_shared_file(args) -> _SharedScan:
+    """Share one read, comment strip and scope index across the selected sections."""
     (
         filename,
         mod_path,
@@ -1317,97 +1313,53 @@ def _scan_shared_file(args) -> Tuple:
         requirements,
         registered_tokens,
     ) = args
-    if should_skip_file(filename, mod_path=mod_path):
-        return _EMPTY_SHARED_RESULT
+    result = _SharedScan()
+    if not mask or should_skip_file(filename, mod_path=mod_path):
+        return result
     try:
         text = Path(filename).read_text(encoding="utf-8-sig", errors="replace")
     except OSError:
-        return _EMPTY_SHARED_RESULT
+        return result
     rel = os.path.relpath(filename, mod_path)
 
-    need_blanked = mask & (
-        _F_MATH
-        | _F_TREASURY
-        | _F_CLAMP
-        | _F_AVAILABLE
-        | _F_SCRIPTED
-        | _F_VAR_TOOLTIP
-        | _F_MISSING
-        | _F_FLAG_SYNTAX
-    )
-    if not (need_blanked or mask & _F_TOKEN):
-        return _EMPTY_SHARED_RESULT
-
     stripped = strip_comments(text)
-    blanked = blank_quoted_strings(stripped) if need_blanked else ""
-
-    math_issues: List[str] = []
-    treasury_issues: List = []
-    clamp_found: List = []
-    clamp_temp: List = []
-    clamp_persist: List = []
-    clamp_checks: List = []
-    avail_unt: List = []
-    avail_flags: List = []
-    avail_negated: List = []
-    scripted_issues: List = []
-    var_tooltip_issues: List = []
-    missing_issues: List = []
-    flag_pair: Tuple = ([], [])
-    token_issues: List = []
-
     if mask & _F_TOKEN:
-        # Unblanked: localisation, GUI text and log strings name tokens in quotes.
-        token_issues = scan_dynamic_tokens_text(stripped, rel, registered_tokens)
-    if mask & _F_MATH:
-        math_issues = _scan_math_precision_text(blanked, rel)
+        # Localisation, GUI text and log strings name tokens in quotes.
+        result.tokens = scan_dynamic_tokens_text(stripped, rel, registered_tokens)
+        if mask == _F_TOKEN:
+            return result
+
+    blanked = blank_quoted_strings(stripped)
     src = _Source(blanked, rel)
-    if mask & _F_TREASURY:
-        if any(k in blanked for k in _TREASURY_EFFECT_KEYWORDS):
-            treasury_issues = _scan_treasury_text(src)
+    if mask & _F_MATH:
+        result.math = _scan_math_precision_text(blanked, rel)
+        if "event_target:" in blanked:
+            result.target_exists = [
+                (match[1], rel, src.line(match.start()))
+                for match in _NEGATIVE_EVENT_TARGET_EXISTS.finditer(blanked)
+            ]
+    if mask & _F_TREASURY and any(k in blanked for k in _TREASURY_EFFECT_KEYWORDS):
+        result.treasury = _scan_treasury_text(src)
     if mask & _F_CLAMP:
-        clamp_found, clamp_temp, clamp_persist = _scan_clamp_harvest_text(blanked)
-        clamp_checks = _extract_clamp_checks(src)
+        result.clamp_ranges, result.temp_writes, result.persistent_writes = (
+            _scan_clamp_harvest_text(blanked)
+        )
+        result.clamp_checks = _extract_clamp_checks(src)
     if mask & (_F_AVAILABLE | _F_SCRIPTED):
         exempt = _available_exempt_spans(blanked, rel, ai_categories)
         if mask & _F_AVAILABLE:
-            avail_unt, avail_flags, avail_negated = _scan_available_text(
-                src, exempt, requirements
+            result.available, result.available_flags, result.negated_tooltips = (
+                _scan_available_text(src, exempt, requirements)
             )
         if mask & _F_SCRIPTED and flagged_names:
-            scripted_issues = _scan_scripted_trigger_text(src, flagged_names, exempt)
+            result.scripted = _scan_scripted_trigger_text(src, flagged_names, exempt)
     if mask & _F_VAR_TOOLTIP:
-        var_tooltip_issues = _scan_variable_tooltips_text(src)
+        result.var_tooltips = _scan_variable_tooltips_text(src)
     if mask & _F_MISSING:
-        missing_issues = _scan_missing_tooltips_text(src, backing)
+        result.missing = _scan_missing_tooltips_text(src, backing)
     if mask & _F_FLAG_SYNTAX:
-        flag_pair = _scan_flag_syntax_text(blanked, rel)
-    target_exists = (
-        [
-            (match[1], rel, src.line(match.start()))
-            for match in _NEGATIVE_EVENT_TARGET_EXISTS.finditer(blanked)
-        ]
-        if mask & _F_MATH and "event_target:" in blanked
-        else []
-    )
-
-    return (
-        math_issues,
-        treasury_issues,
-        clamp_found,
-        clamp_temp,
-        clamp_persist,
-        clamp_checks,
-        avail_unt,
-        avail_flags,
-        scripted_issues,
-        var_tooltip_issues,
-        missing_issues,
-        flag_pair,
-        avail_negated,
-        token_issues,
-        target_exists,
-    )
+        result.flag_syntax = _scan_flag_syntax_text(blanked, rel)
+    return result
 
 
 def _merge_three_dicts(results) -> _Lifecycle:
@@ -1844,46 +1796,30 @@ class Validator(BaseValidator):
         temp_names: Set[str] = set(repo_temp)
         persistent_names: Set[str] = set(repo_persist)
         per_file_checks: List = []
-        for filename, res in zip(union, results):
-            (
-                math_i,
-                treasury_i,
-                found,
-                temp_w,
-                persist_w,
-                checks,
-                unt,
-                flags,
-                scripted_i,
-                tooltip_i,
-                missing_i,
-                flag_pair,
-                negated_i,
-                token_i,
-                target_exists_i,
-            ) = res
-            empty["tokens"].extend(token_i)
-            empty["target_exists"].extend(target_exists_i)
-            empty["math"].extend(math_i)
-            empty["treasury"].extend(treasury_i)
-            empty["avail_unt"].extend(unt)
-            empty["avail_flags"].extend(flags)
-            empty["avail_negated"].extend(negated_i)
-            empty["scripted"].extend(scripted_i)
-            empty["var_tooltips"].extend(tooltip_i)
-            empty["missing"].extend(missing_i)
-            empty["flag_days"].extend(flag_pair[0])
-            empty["flag_long"].extend(flag_pair[1])
-            for name, lo, hi in found:
+        for filename, scan in zip(union, results):
+            empty["tokens"].extend(scan.tokens)
+            empty["target_exists"].extend(scan.target_exists)
+            empty["math"].extend(scan.math)
+            empty["treasury"].extend(scan.treasury)
+            empty["avail_unt"].extend(scan.available)
+            empty["avail_flags"].extend(scan.available_flags)
+            empty["avail_negated"].extend(scan.negated_tooltips)
+            empty["scripted"].extend(scan.scripted)
+            empty["var_tooltips"].extend(scan.var_tooltips)
+            empty["missing"].extend(scan.missing)
+            days, long_form = scan.flag_syntax
+            empty["flag_days"].extend(days)
+            empty["flag_long"].extend(long_form)
+            for name, lo, hi in scan.clamp_ranges:
                 if name in ranges:
                     prev = ranges[name]
                     ranges[name] = (min(prev[0], lo), max(prev[1], hi))
                 else:
                     ranges[name] = (lo, hi)
-            temp_names.update(temp_w)
-            persistent_names.update(persist_w)
-            if checks:
-                per_file_checks.append((filename, checks))
+            temp_names.update(scan.temp_writes)
+            persistent_names.update(scan.persistent_writes)
+            if scan.clamp_checks:
+                per_file_checks.append((filename, scan.clamp_checks))
         for name in temp_names - persistent_names:
             ranges.pop(name, None)
         if ranges:

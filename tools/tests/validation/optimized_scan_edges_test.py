@@ -87,14 +87,14 @@ def test_shared_variable_worker_handles_skipped_missing_and_unselected_files(
     args = (
         str(tmp_path / relative),
         str(tmp_path),
-        0,
+        0 if relative == "events/edge.txt" else variables._F_MATH,
         frozenset(),
         frozenset(),
         {},
         {},
         frozenset(),
     )
-    assert variables._scan_shared_file(args) == variables._EMPTY_SHARED_RESULT
+    assert variables._scan_shared_file(args) == variables._SharedScan()
 
 
 def test_clamp_resolution_skips_duplicate_and_non_numeric_comparisons():
