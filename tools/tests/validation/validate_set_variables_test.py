@@ -9,7 +9,9 @@ import runpy
 import sys
 
 import pytest
+import script_references
 import validate_set_variables
+from script_references import variable_name
 from shared.suite import write_under as _write
 from validate_set_variables import (
     _DYNAMIC_REF_RE,
@@ -21,7 +23,6 @@ from validate_set_variables import (
     _pass2_init,
     _resolve_mod_root,
     _scan_set_variables,
-    _strip_scope_prefix,
     add_extra_args,
     count_all_variables_in_file,
     process_file_for_set_variables,
@@ -75,49 +76,148 @@ def test_mod_root_falls_back_to_the_given_path(tmp_path):
         ("ALB.europeanism", "europeanism"),
         ("global.foo", "global.foo"),
         ("foo", "foo"),
+        ("ROOT.count_[THIS.GetTag]", "count_[THIS.GetTag]"),
+        ("scope.entries^THIS.index", "entries^THIS.index"),
     ],
-    ids=["scope keyword", "country tag", "global namespace", "bare name"],
+    ids=[
+        "scope keyword",
+        "country tag",
+        "global namespace",
+        "bare name",
+        "dynamic name",
+        "array index",
+    ],
 )
 def test_scope_prefixes_are_stripped_except_global(name, stripped):
-    assert _strip_scope_prefix(name) == stripped
+    assert variable_name(name) == stripped
 
 
 def test_scan_skips_text_with_no_write_effect():
     assert _scan_set_variables("check_variable = { foo > 0 }\n") == []
 
 
-# case: (text, targets the scan keeps, names it must not keep)
+# case: (text, exact targets)
 _SCAN_CASES = {
     "reserved word is not a target": (
         "e = {\n\tset_variable = { foo = 1 }\n\tadd_to_variable = { bar = days }\n}\n",
-        {"foo", "bar"},
-        {"days"},
+        ["foo", "bar"],
     ),
     "tag-prefixed target is kept whole": (
         "set_variable = { GER_event_counter_1_wot = 1 }\n",
-        {"GER_event_counter_1_wot"},
-        {"_event_counter_1_wot"},
+        ["GER_event_counter_1_wot"],
     ),
     "scope-prefixed target is kept by its bare name": (
         "set_variable = { PREV.foreign_celeb_country = THIS.id }\n",
-        {"foreign_celeb_country"},
-        {"PREV.foreign_celeb_country"},
+        ["foreign_celeb_country"],
     ),
     "non-ASCII target is kept whole": (
         "set_variable = { additional_income_GER_Ökosteuer = 1 }\n",
-        {"additional_income_GER_Ökosteuer"},
-        {"kosteuer"},
+        ["additional_income_GER_Ökosteuer"],
+    ),
+    "compact and multiline": (
+        "set_variable={score=1}\r\nadd_to_variable\n=\t{points=1}",
+        ["score", "points"],
+    ),
+    "long form with nested value first": (
+        "set_variable = { value = { value = input add = 1 } var = ROOT.score }",
+        ["score"],
+    ),
+    "not executable": (
+        'log = "set_variable = { fake = 1 }"\nmy_set_variable = { extra = 1 }',
+        [],
+    ),
+    "dynamic targets stay whole": (
+        "set_variable = { slots^i = 1 } set_variable = { total@PREV = 1 } set_variable = { count_[i] = 2 }",
+        ["slots^i", "total@PREV", "count_[i]"],
+    ),
+    "temp only": ("set_temp_variable = { transient = 1 }", []),
+    "only the engine write is tracked": (
+        "set_temp_variable={scratch=1}\nset_variable={var=expected_score value=2}\n"
+        "set_global_variable={GLOBAL_counter=0}\n",
+        ["expected_score"],
+    ),
+    "plain index variable": ("set_variable={index=1}", ["index"]),
+    "missing target": ("set_variable={value=2} set_variable={var=}", []),
+    "malformed nested value": ("set_variable={value={add=1", []),
+    "random short and long": (
+        "set_variable_to_random = roll set_variable_to_random = { var = draw max = 2 }",
+        ["roll", "draw"],
+    ),
+    "random distributions": (
+        "randomize_variable=roll randomize_variable={distribution=poisson lambda=2 var=another_roll}",
+        ["roll", "another_roll"],
+    ),
+    "unary and bounded": (
+        "round_variable = total clamp_variable = { var = rating min = 0 max = 5 }",
+        ["total", "rating"],
     ),
 }
 
 
+@pytest.mark.parametrize(("text", "expected"), _SCAN_CASES.values(), ids=_SCAN_CASES)
+def test_scan_set_variable_targets(text, expected):
+    assert [name for name, _ in _scan_set_variables(text)] == expected
+
+
 @pytest.mark.parametrize(
-    ("text", "kept", "dropped"), _SCAN_CASES.values(), ids=_SCAN_CASES
+    ("effect", "is_write"),
+    [
+        ("subtract_from_temp_variable", True),
+        ("set_temp_variable_to_random", True),
+        ("xsubtract_from_temp_variable", False),
+        ("my_set_temp_variable", False),
+        ("add_to_variable_to_random", False),
+        ("min_temp_variable", False),
+    ],
 )
-def test_scan_set_variable_targets(text, kept, dropped):
-    targets = set(_scan_set_variables(text))
-    assert targets >= kept
-    assert not targets & dropped
+def test_only_whole_effect_names_are_writes(effect, is_write):
+    found = script_references.variable_writes(
+        f"{effect} = {{ score = 1 }}", include_temp=True, include_aliases=True
+    )
+    assert [name for name, _ in found] == ["score"] * is_write
+
+
+@pytest.mark.parametrize(
+    "effect",
+    [
+        "set_variable",
+        "add_to_variable",
+        "subtract_from_variable",
+        "multiply_variable",
+        "divide_variable",
+        "modulo_variable",
+    ],
+)
+@pytest.mark.parametrize(
+    "body",
+    ["ROOT.TST_counter = TST_source", "var = ROOT.TST_counter value = TST_source"],
+)
+def test_only_rhs_is_a_read(tmp_path, effect, body):
+    path = "common/scripted_effects/test.txt"
+    _write(
+        tmp_path,
+        path,
+        "# TST_counter\nset_variable = { TST_source = 1 }\n"
+        + f"{effect} = {{ {body} }}\n",
+    )
+    validator = Validator(str(tmp_path), use_colors=False, workers=1)
+    validator.run_validations()
+    assert _findings(validator) == [("TST_counter (refs: 0)", path, 3)]
+    assert validator.errors_found == 1
+
+
+def test_multiline_write_reports_the_target_not_a_prefix_or_comment(tmp_path):
+    path = "common/scripted_effects/dup.txt"
+    _write(tmp_path, "events/dup.txt", "# TST_counter\n")
+    _write(
+        tmp_path,
+        path,
+        "# TST_counter\nset_variable={TST_counter_long=1}\n"
+        "set_variable={\nvalue=TST_counter_long\nvar=ROOT.TST_counter\n}",
+    )
+    validator = Validator(str(tmp_path), use_colors=False, workers=1)
+    validator.run_validations()
+    assert _findings(validator) == [("TST_counter (refs: 0)", path, 5)]
 
 
 def test_pass_one_skips_ignored_paths(tmp_path):
@@ -135,7 +235,7 @@ def test_pass_one_maps_each_target_to_its_file(tmp_path):
     variables, paths = process_file_for_set_variables(str(path), False, str(tmp_path))
 
     assert "TAG_dead_var" in variables
-    assert paths["TAG_dead_var"] == "vars.txt"
+    assert paths["TAG_dead_var"] == (str(path.relative_to(tmp_path)), 3)
 
 
 def _counts(text, bare=None, dotted=None):
@@ -170,6 +270,30 @@ _REF_COUNT_CASES = {
         {"tag_gui_var": "TAG_gui_var"},
         {},
         {"TAG_gui_var": 1},
+    ),
+    "repeat long form is not a read": (
+        "set_variable={tag_x=1} set_variable = { var = tag_x value = 2 }",
+        {"tag_x": "TAG_x"},
+        {},
+        {},
+    ),
+    "event target scope is not a read of the written variable": (
+        "set_variable = { event_target:recipient.tag_x = 1 }",
+        {"tag_x": "TAG_x"},
+        {},
+        {},
+    ),
+    "temporary target is not a read of the persistent variable": (
+        "set_temp_variable = { var = tag_x value = input_var }",
+        {"tag_x": "TAG_x", "input_var": "input_var"},
+        {},
+        {"input_var": 1},
+    ),
+    "long form beyond a fixed lookbehind": (
+        "set_variable = {\n" + " " * 60 + "var = global.tag_global_var value = tag_x }",
+        {"tag_x": "TAG_x"},
+        _GLOBAL_DOTTED,
+        {"TAG_x": 1},
     ),
     "write target is not a read": (
         "set_variable = { tag_x = 1 }",
@@ -239,24 +363,100 @@ _REF_COUNT_CASES = {
     "text, bare, dotted, expected", _REF_COUNT_CASES.values(), ids=_REF_COUNT_CASES
 )
 def test_count_refs_in_text(text, bare, dotted, expected):
-    assert _counts(text, bare=bare, dotted=dotted) == (expected, set())
+    assert _counts(text, bare=bare, dotted=dotted) == (expected, set(), set())
 
 
 @pytest.mark.parametrize(
-    ("text", "expected"),
+    ("text", "script", "display"),
     [
-        ("tag_dyn_[index]_var and [getname]", {r"^tag_dyn_\w+_var$"}),
+        ("tag_dyn_[index]_var and [getname]", {r"^tag_dyn_\w+_var$"}, set()),
         (
             "check_variable = { global.eu_draft_party_[mep_sup_n]_variable > 0 }\n",
             {r"^global\.eu_draft_party_\w+_variable$"},
+            set(),
         ),
+        ("set_variable = { tag_dyn_[index]_var = 2 }", set(), set()),
+        ("set_temp_variable = { tag_dyn_[index]_var = 2 }", set(), set()),
+        ('key: "§c[?shown]§!\\t[root.getname]"', set(), {r"^c\w+$", r"^t\w+$"}),
+        ('text = "[?amount|0]m"', set(), {r"^\w+m$"}),
     ],
-    ids=["bare reads", "global read"],
+    ids=[
+        "bare reads",
+        "global read",
+        "dynamic write is not a read",
+        "temporary dynamic write is not a read",
+        "color and tab",
+        "unit",
+    ],
 )
-def test_dynamic_reference_patterns_need_a_literal_anchor(text, expected):
-    _, patterns = _counts(text)
+def test_dynamic_reference_patterns_need_a_literal_anchor(text, script, display):
+    assert _counts(text) == ({}, script, display)
 
-    assert patterns == expected
+
+def test_display_patterns_do_not_hide_unused_variables(tmp_path):
+    path = "common/scripted_effects/test.txt"
+    _write(
+        tmp_path,
+        path,
+        "set_variable={cost=0}\nset_variable={cash=1}\n"
+        "set_variable={other=1}\nset_variable={count_2=5}\ncheck_variable={count_[i]>0}",
+    )
+    _write(tmp_path, "localisation/english/test.yml", 'key: "§C[?cash]§!"')
+    validator = Validator(str(tmp_path), use_colors=False, workers=1)
+    validator.run_validations()
+    assert [(i.category, i.severity, i.file, i.line) for i in validator._issues] == [
+        ("set-variable", "error", path, 3),
+        ("set-variable-display-only", "warning", path, 1),
+    ]
+    assert (validator.errors_found, validator.warnings_found) == (1, 1)
+
+
+def test_cached_reads_follow_the_tracked_names_and_content(tmp_path, monkeypatch):
+    monkeypatch.delenv("MD_NO_CACHE", raising=False)
+    source = "common/scripted_effects/setup.txt"
+    reader = "events/check.txt"
+    setters = "set_variable={cost=1} set_variable={item_1=1} set_variable={dead=1}"
+    _write(tmp_path, source, setters)
+    _write(tmp_path, reader, 'log="§C[?price]" check_variable={item_[n]>0}')
+
+    def scan():
+        validator = Validator(str(tmp_path), use_colors=False, workers=1)
+        validator.run_validations()
+        return [(issue.category, issue.message) for issue in validator._issues]
+
+    cold = scan()
+    assert cold == [
+        ("set-variable", "dead (refs: 0)"),
+        ("set-variable-display-only", "cost (refs: 0, possible display pattern only)"),
+    ]
+
+    def miss(*args):
+        pytest.fail("unchanged inputs should reuse both cache entries")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(validate_set_variables, "_scan_set_variables", miss)
+        patch.setattr(validate_set_variables, "_count_refs_in_text", miss)
+        assert scan() == cold
+
+    path = _write(tmp_path, source, setters + " set_variable={price=1}")
+    validate_set_variables.FileOpener.invalidate(str(path))
+    assert scan() == cold
+    path = _write(tmp_path, reader, "check_variable={cost>0} check_variable={dead>0}")
+    validate_set_variables.FileOpener.invalidate(str(path))
+    assert scan() == [
+        ("set-variable", f"{name} (refs: 0)") for name in ("item_1", "price")
+    ]
+
+
+def test_case_variants_share_their_case_insensitive_read_counts(tmp_path):
+    _write(
+        tmp_path,
+        "events/test.txt",
+        "set_variable={TST_Count=1}\nset_variable={TST_count=2}\ncheck_variable={TST_Count>0}",
+    )
+    validator = Validator(str(tmp_path), use_colors=False, workers=1)
+    validator.run_validations()
+    assert not validator._issues
 
 
 @pytest.mark.parametrize(
@@ -274,8 +474,9 @@ def test_dynamic_reference_patterns_need_a_literal_anchor(text, expected):
     ],
 )
 def test_dynamic_refs_match_a_full_regex_scan(text, refs):
-    assert list(_dynamic_refs(text)) == refs
-    assert refs == [m.group() for m in _DYNAMIC_REF_RE.finditer(text)]
+    matches = list(_dynamic_refs(text))
+    assert [name for name, _ in matches] == refs
+    assert matches == [(m.group(), m.start()) for m in _DYNAMIC_REF_RE.finditer(text)]
 
 
 @pytest.mark.parametrize(
@@ -308,9 +509,9 @@ def test_reference_counting_skips_ignored_and_empty_files(tmp_path):
     empty = _write(tmp_path, "common/empty.txt", "")
     live = _write(tmp_path, "common/live.txt", "check_variable = { TAG_x > 0 }\n")
 
-    assert count_all_variables_in_file(str(ignored)) == ({}, set())
-    assert count_all_variables_in_file(str(empty)) == ({}, set())
-    assert count_all_variables_in_file(str(live)) == ({"TAG_x": 1}, set())
+    assert count_all_variables_in_file(str(ignored)) == ({}, set(), set())
+    assert count_all_variables_in_file(str(empty)) == ({}, set(), set())
+    assert count_all_variables_in_file(str(live)) == ({"TAG_x": 1}, set(), set())
 
 
 class _RecordingPool:
@@ -363,6 +564,93 @@ def test_only_the_unread_variable_is_reported(tmp_path):
         ("TAG_dead_var (refs: 0)", "common/scripted_effects/vars.txt", 3)
     ]
     assert validator.errors_found == 1
+
+
+@pytest.mark.parametrize(
+    "staged",
+    [
+        [],
+        ["localisation/english/test.yml"],
+        ["events/empty.txt"],
+        ["events/ignored.txt"],
+    ],
+    ids=["nothing", "no script", "no writes", "only excluded writes"],
+)
+def test_no_tracked_writes_avoid_the_reference_walk(tmp_path, monkeypatch, staged):
+    validator = _mod_with_variables(tmp_path)
+    _write(tmp_path, "events/empty.txt", "always = yes")
+    _write(tmp_path, "events/ignored.txt", "set_variable = { slots^index = 1 }")
+    validator.staged_files = [str(tmp_path / name) for name in staged]
+
+    def unexpected_walk(*args, **kwargs):
+        pytest.fail("no variable targets need a whole-mod reference scan")
+
+    monkeypatch.setattr(script_references, "list_files", unexpected_walk)
+    monkeypatch.setattr(validate_set_variables, "list_files", unexpected_walk)
+    validator.run_validations()
+    assert not validator._issues
+
+
+@pytest.mark.parametrize(
+    "source, unused",
+    [
+        ("Changelog.txt", True),
+        ("descriptions/notes.txt", True),
+        ("node_modules/package/example.txt", True),
+        ("music/songs.txt", False),
+        ("tests/smoke.txt", False),
+        ("map/adjacency_rules.txt", False),
+    ],
+)
+def test_only_game_files_supply_variable_reads(tmp_path, source, unused):
+    path = "common/scripted_effects/test.txt"
+    _write(tmp_path, path, "set_variable={TST_score=1}")
+    _write(tmp_path, source, "check_variable={TST_score>0}")
+    validator = Validator(str(tmp_path), use_colors=False, workers=1)
+    validator.run_validations()
+    assert _findings(validator) == (
+        [("TST_score (refs: 0)", path, 1)] if unused else []
+    )
+
+
+@pytest.mark.parametrize("staged", [False, True])
+def test_non_game_text_does_not_define_variables(tmp_path, staged):
+    (tmp_path / "common").mkdir()
+    path = _write(tmp_path, "descriptions/example.txt", "set_variable={unused=1}")
+    validator = Validator(str(tmp_path), use_colors=False, workers=1)
+    if staged:
+        validator.staged_files = [str(path)]
+    validator.run_validations()
+    assert not validator._issues
+
+
+@pytest.mark.parametrize("mode", ["full", "staged", "subdirectory"])
+def test_reference_walk_reuses_the_script_list_but_reads_unstaged_files(
+    tmp_path, monkeypatch, mode
+):
+    path = _write(
+        tmp_path, "common/scripted_effects/test.txt", "set_variable={TST_score=1}"
+    )
+    _write(tmp_path, "events/check.txt", "check_variable={TST_score>0}")
+    (tmp_path / "localisation").mkdir()
+    root = path.parent if mode == "subdirectory" else tmp_path
+    validator = Validator(str(root), use_colors=False, workers=1)
+    if mode == "staged":
+        validator.staged_files = [str(path)]
+    walks = []
+    list_files = validate_set_variables.list_files
+
+    def record_walk(*args, **kwargs):
+        files = list_files(*args, **kwargs)
+        if str(path) in files:
+            walks.append(args[0])
+        return files
+
+    monkeypatch.setattr(script_references, "list_files", record_walk)
+    monkeypatch.setattr(validate_set_variables, "list_files", record_walk)
+    validator.run_validations()
+    assert not validator._issues
+    assert len(walks) <= (2 if mode == "subdirectory" else 1)
 
 
 def test_one_worker_run_collects_targets_in_process(tmp_path, monkeypatch):

@@ -29,6 +29,47 @@ _TEST_CASES = {
         _bundle(_DATED, "fail = { NOT = { any_country = { is_ai = no } } }"),
         [],
     ),
+    "negated AI test": (
+        _bundle(_DATED, "fail = { AAA = { NOT = { is_ai = yes } } }"),
+        [("script-test-unguarded", 4)],
+    ),
+    "optional AI test": (
+        _bundle(_DATED, "fail = { AAA = { OR = { is_ai = yes has_war = yes } } }"),
+        [("script-test-unguarded", 4)],
+    ),
+    "conditional AI test": (
+        _bundle(
+            _DATED,
+            "fail = { AAA = { if = { limit = { has_war = yes } is_ai = yes } } }",
+        ),
+        [("script-test-unguarded", 4)],
+    ),
+    "negated disjunction is not a tag": (
+        _bundle(_DATED, "fail = { NOR = { is_ai = yes } }"),
+        [("script-test-unguarded", 4)],
+    ),
+    "every alternative guarded": (
+        _bundle(
+            _DATED,
+            "fail = { AAA = { OR = { is_ai = yes AND = { is_ai = yes has_war = yes } } } }",
+        ),
+        [],
+    ),
+    "an earlier unguarded fail": (
+        _bundle(_DATED, "fail = { always = yes }", _GUARDED),
+        [("script-test-unguarded", 4)],
+    ),
+    "optional world guard": (
+        _bundle(
+            _DATED,
+            "fail = { OR = { NOT = { any_country = { is_ai = no } } always = yes } }",
+        ),
+        [("script-test-unguarded", 4)],
+    ),
+    "guard in conjunction": (
+        _bundle(_DATED, "fail = { AND = { AAA = { is_ai = yes } always = yes } }"),
+        [],
+    ),
     "guard without its NOT": (
         _bundle(_DATED, "fail = { any_country = { is_ai = no } }"),
         [("script-test-unguarded", 4)],
@@ -96,6 +137,14 @@ _MOD_FILES = {
         "a = { add_to_variable = { AAA = 1 } set_variable = { BBB = AAA_read } }\n"
         "b = { add_to_array = { array = global.AAA_members value = THIS } }\n"
         "# c = { set_variable = { AAA_removed = 1 } }\n"
+        "set_state_flag = { days = 4 value = 1 flag = AAA_state }\n"
+        "set_variable_to_random = { var = AAA_roll min = 0 max = 10 }\n"
+        "subtract_from_variable = { var = AAA_debit value = 1 }\n"
+        "resize_array = { array = AAA_local size = 4 }\n"
+        "has_country_flag = AAA_only_read\n"
+        "add_to_array = { value = { array = AAA_nested } }\n"
+        "set_temp_variable = { AAA_scratch = 1 }\n"
+        "add_to_temp_array = { AAA_temporary = 1 }\n"
     ),
     "resources/documentation/triggers_documentation.md": "## is_ai\n\nruling_only = yes/no\n",
 }
@@ -109,6 +158,35 @@ _REFERENCE_CASES = {
     "flag": ("has_global_flag = AAA_flag", False),
     "flag set for a time": ("has_country_flag = AAA_timed", False),
     "unknown flag": ("has_country_flag = AAA_gone", True),
+    "flag check is not a setter": ("has_country_flag = AAA_only_read", True),
+    "temporary write is not persistent": ("has_variable = AAA_scratch", True),
+    "temporary array is not persistent": ("is_in_array={AAA_temporary=1}", True),
+    "setter in a bundle does not count as a flag read": (
+        "set_country_flag=AAA_unread",
+        False,
+    ),
+    "no target to resolve": ("check_variable={value=1}", False),
+    "nested field is not the array": ("is_in_array = { AAA_nested = THIS }", True),
+    "country flag cannot use global setter": ("has_country_flag = AAA_flag", True),
+    "global flag cannot use state setter": ("has_global_flag = AAA_state", True),
+    "state flag cannot use country setter": ("has_state_flag = AAA_timed", True),
+    "state with reordered fields": ("has_state_flag={days > 1 flag=AAA_state}", False),
+    "scalar cannot define an array": ("is_in_array = { AAA = THIS }", True),
+    "array cannot define a scalar": ("has_variable = AAA_local", True),
+    "array index is an array read": ("check_variable = { AAA_local^num > 0 }", False),
+    "explicit global is distinct": ("check_variable = { global.AAA > 1 }", True),
+    "global array cannot define local array": (
+        "is_in_array = { AAA_members = THIS }",
+        True,
+    ),
+    "reordered array read": ("is_in_array={value=THIS array=AAA_gone}", True),
+    "reordered scalar read": (
+        "check_variable={value=0 var=AAA_read compare=greater_than}",
+        True,
+    ),
+    "random setter": ("has_variable = AAA_roll", False),
+    "subtraction setter": ("check_variable = { AAA_debit < 0 }", False),
+    "resize setter": ("is_in_array = { array = AAA_local value = THIS }", False),
     "unknown flag long form": ("has_global_flag = { flag = AAA_gone days > 9 }", True),
     "variable": ("check_variable = { AAA > 0 }", False),
     "variable long form": ("check_variable = { var = THIS.AAA value = 1 }", False),
@@ -134,6 +212,37 @@ def test_validate_references(tmp_path, trigger, flagged):
         **_MOD_FILES,
     )
     assert found == ([("script-test-unknown-reference", 5)] if flagged else [])
+
+
+@pytest.mark.parametrize("with_bundle", [False, True])
+def test_bundle_checks_share_reads_and_skip_unused_docs(
+    tmp_path, monkeypatch, with_bundle
+):
+    files = {
+        "resources/documentation/triggers_documentation.md": "## is_ai\n## is_subject\n"
+    }
+    if with_bundle:
+        files["tests/bundle.txt"] = _bundle(_DATED, _GUARDED)
+    write_tree(tmp_path, files)
+    scripts = []
+    docs = []
+    read_script = V.read_script
+    read_doc = V.read_text_strict
+
+    def script(path):
+        scripts.append(path)
+        return read_script(path)
+
+    def doc(path):
+        docs.append(path)
+        return read_doc(path)
+
+    monkeypatch.setattr(V, "read_script", script)
+    monkeypatch.setattr(V, "read_text_strict", doc)
+    validator = build_validator(V.Validator, tmp_path)
+    validator.run_validations()
+    assert not validator._issues
+    assert len(scripts) == len(docs) == int(with_bundle)
 
 
 def test_run_calls_every_check(tmp_path, monkeypatch):
