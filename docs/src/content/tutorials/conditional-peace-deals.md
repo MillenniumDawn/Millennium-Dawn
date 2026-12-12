@@ -121,7 +121,7 @@ The AI decides whether to accept based on a cumulative score starting at -100. T
 | Public War Weariness              | Up to +120  | 1.2 points per point of the AI's Weariness        |
 | Concessions offered               | Up to +50   | 5 points per VP of concessions                    |
 | Non-power ranking                 | +15         | Minor nations more willing to accept              |
-| Ceasefire (stalemate)             | +40         | When war > 18 months and surrender < 40%          |
+| Ceasefire (stalemate)             | +40         | Balanced ceasefire at 12 months, or war > 18 months          |
 | Low difficulty setting            | +15         | Civilian/Recruit difficulty                       |
 
 ### Factors that decrease acceptance (AI less likely to accept)
