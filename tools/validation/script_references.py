@@ -1,9 +1,13 @@
 """Targets and source offsets in comment-stripped, unquoted HOI4 script."""
 
+import os
 import re
 from collections.abc import Iterator
 
-from shared_utils import find_unquoted_brace_close
+from shared_utils import find_unquoted_brace_close, list_files
+
+_SCRIPT_DIRS = ("common", "events", "history", "interface", "music", "tests")
+_ADJACENCY = os.path.join("map", "adjacency_rules.txt")
 
 _VARIABLE_WRITE = re.compile(
     r"\b(set_global_variable|set_(?:temp_)?variable(?:_to_random)?|"
@@ -27,6 +31,34 @@ _OPTIONS = {
     },
     "array": {"value", "size", "index"},
 }
+
+
+def script_files(root: str, staged: list[str] | None = None) -> list[str]:
+    """Exclude release notes, workshop descriptions and dependency examples."""
+    directories = [os.path.join(root, name) for name in _SCRIPT_DIRS]
+    # A --path inside the mod selects all scripts beneath that directory.
+    subtree = not any(map(os.path.isdir, directories))
+    if staged is not None:
+        files = []
+        for path in staged:
+            if not path.endswith(".txt"):
+                continue
+            path = os.path.join(root, path)
+            relative = os.path.relpath(path, root)
+            if (
+                subtree
+                or relative == _ADJACENCY
+                or relative.partition(os.sep)[0] in (*_SCRIPT_DIRS, os.pardir)
+            ):
+                files.append(path)
+        return files
+    if subtree:
+        return list_files(root)
+    files = [path for directory in directories for path in list_files(directory)]
+    adjacency = os.path.join(root, _ADJACENCY)
+    if os.path.isfile(adjacency):
+        files.append(adjacency)
+    return files
 
 
 def assignment_target(text: str, start: int, field: str) -> tuple[str, int] | None:

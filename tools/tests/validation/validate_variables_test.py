@@ -639,6 +639,26 @@ def test_event_target_reference_keeps_its_own_location(tmp_path, reference):
     assert _found(validator) == [("TST_missing", _EVENTS, 3 + reference.count("\n"))]
 
 
+@pytest.mark.parametrize(
+    "source, in_game",
+    [("descriptions/example.txt", False), ("map/adjacency_rules.txt", True)],
+)
+def test_only_game_scripts_resolve_flags_and_event_targets(tmp_path, source, in_game):
+    _write(
+        tmp_path, _FLAGS, "has_global_flag = TST_closed\nhas_event_target = TST_host"
+    )
+    _write(
+        tmp_path,
+        source,
+        "set_global_flag = TST_closed\nsave_event_target_as = TST_host",
+    )
+    validator = _validator(tmp_path)
+    validator.run_validations()
+    assert _found(validator) == (
+        [] if in_game else [("TST_closed", _FLAGS, 1), ("TST_host", _FLAGS, 2)]
+    )
+
+
 def test_no_target_candidates_skip_localisation(tmp_path, monkeypatch):
     validator = _validator(tmp_path)
 

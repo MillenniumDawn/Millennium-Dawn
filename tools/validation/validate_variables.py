@@ -14,7 +14,7 @@ from typing import AbstractSet, Dict, List, Optional, Set, Tuple, cast
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import disk_cache
-from script_references import assignment_target, flag_sites
+from script_references import assignment_target, flag_sites, script_files
 
 # strip_comments is quote-aware: a '#' inside a quoted log string must survive,
 # or the orphaned quote desyncs extract_block_from_text's in-string tracking
@@ -2237,12 +2237,8 @@ class Validator(BaseValidator):
             )
             return
 
-        # Collect the file list once and share across all flag-type and
-        # event-target scans — avoids one file scan per flag_type (×3) plus
-        # one more for event targets, for a total of 4 redundant scans.
-        self.log("Collecting all .txt files (one scan for all validators)...")
-        all_txt_files = list_files(self.mod_path)
-        self.log(f"  Found {len(all_txt_files)} .txt files")
+        all_txt_files = script_files(self.mod_path)
+        self.log(f"Found {len(all_txt_files)} scripts for flag and event target checks")
 
         generic, country, global_, country_unused = (
             list(validation_config("validate_variables", key))

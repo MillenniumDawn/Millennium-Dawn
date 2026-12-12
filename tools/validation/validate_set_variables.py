@@ -9,7 +9,7 @@ from multiprocessing import Pool
 from typing import AbstractSet, Dict, FrozenSet, Iterator, List, Tuple
 
 import disk_cache
-from script_references import variable_name, variable_writes
+from script_references import script_files, variable_name, variable_writes
 from shared_utils import (
     blank_quoted_strings,
     find_mod_root,
@@ -37,21 +37,6 @@ def _resolve_mod_root(path: str) -> str:
     correct.
     """
     return find_mod_root(path, ("common", "localisation")) or os.path.abspath(path)
-
-
-def _script_files(root: str) -> list[str]:
-    # A checkout also holds release notes, workshop descriptions and dependencies.
-    if not os.path.isdir(os.path.join(root, "common")):
-        return list_files(root)
-    files = [
-        path
-        for directory in ("common", "events", "history", "interface", "music", "tests")
-        for path in list_files(os.path.join(root, directory))
-    ]
-    adjacency = os.path.join(root, "map", "adjacency_rules.txt")
-    if os.path.isfile(adjacency):
-        files.append(adjacency)
-    return files
 
 
 def _scan_set_variables(text: str) -> List[Tuple[str, int]]:
@@ -266,7 +251,7 @@ class SetVariables:
         if staged_files is not None:
             files_to_scan = [f for f in staged_files if f.endswith(".txt")]
         else:
-            files_to_scan = _script_files(mod_path)
+            files_to_scan = script_files(mod_path)
 
         process_func = partial(
             process_file_for_set_variables, lowercase=lowercase, mod_path=mod_path
@@ -307,9 +292,7 @@ class Validator(BaseValidator):
         self.log(
             f"Collecting all set_variable statements (using {self.workers} workers)..."
         )
-        scripts = self.staged_files
-        if scripts is None:
-            scripts = _script_files(self.mod_path)
+        scripts = script_files(self.mod_path, self.staged_files)
         _, paths = SetVariables.get_all_set_variables(
             mod_path=self.mod_path,
             lowercase=False,
@@ -329,7 +312,7 @@ class Validator(BaseValidator):
         # Only definitions are narrowed by --staged or a subdirectory --path.
         scan_root = _resolve_mod_root(self.mod_path)
         if self.staged_files is not None or scan_root != os.path.abspath(self.mod_path):
-            scripts = _script_files(scan_root)
+            scripts = script_files(scan_root)
         yml_files = list_files(
             os.path.join(scan_root, "localisation", "english"), ("*.yml",)
         )

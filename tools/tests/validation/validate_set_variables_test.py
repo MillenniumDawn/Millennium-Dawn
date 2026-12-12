@@ -9,6 +9,7 @@ import runpy
 import sys
 
 import pytest
+import script_references
 import validate_set_variables
 from script_references import variable_name
 from shared.suite import write_under as _write
@@ -384,6 +385,43 @@ def test_display_patterns_do_not_hide_unused_variables(tmp_path):
     assert (validator.errors_found, validator.warnings_found) == (1, 1)
 
 
+def test_cached_reads_follow_the_tracked_names_and_content(tmp_path, monkeypatch):
+    monkeypatch.delenv("MD_NO_CACHE", raising=False)
+    source = "common/scripted_effects/setup.txt"
+    reader = "events/check.txt"
+    setters = "set_variable={cost=1} set_variable={item_1=1} set_variable={dead=1}"
+    _write(tmp_path, source, setters)
+    _write(tmp_path, reader, 'log="§C[?price]" check_variable={item_[n]>0}')
+
+    def scan():
+        validator = Validator(str(tmp_path), use_colors=False, workers=1)
+        validator.run_validations()
+        return [(issue.category, issue.message) for issue in validator._issues]
+
+    cold = scan()
+    assert cold == [
+        ("set-variable", "dead (refs: 0)"),
+        ("set-variable-display-only", "cost (refs: 0, possible display pattern only)"),
+    ]
+
+    def miss(*args):
+        pytest.fail("unchanged inputs should reuse both cache entries")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(validate_set_variables, "_scan_set_variables", miss)
+        patch.setattr(validate_set_variables, "_count_refs_in_text", miss)
+        assert scan() == cold
+
+    path = _write(tmp_path, source, setters + " set_variable={price=1}")
+    validate_set_variables.FileOpener.invalidate(str(path))
+    assert scan() == cold
+    path = _write(tmp_path, reader, "check_variable={cost>0} check_variable={dead>0}")
+    validate_set_variables.FileOpener.invalidate(str(path))
+    assert scan() == [
+        ("set-variable", f"{name} (refs: 0)") for name in ("item_1", "price")
+    ]
+
+
 def test_case_variants_share_their_case_insensitive_read_counts(tmp_path):
     _write(
         tmp_path,
@@ -521,6 +559,7 @@ def test_no_tracked_writes_avoid_the_reference_walk(tmp_path, monkeypatch, stage
     def unexpected_walk(*args, **kwargs):
         pytest.fail("no variable targets need a whole-mod reference scan")
 
+    monkeypatch.setattr(script_references, "list_files", unexpected_walk)
     monkeypatch.setattr(validate_set_variables, "list_files", unexpected_walk)
     validator.run_validations()
     assert not validator._issues
@@ -548,6 +587,17 @@ def test_only_game_files_supply_variable_reads(tmp_path, source, unused):
     )
 
 
+@pytest.mark.parametrize("staged", [False, True])
+def test_non_game_text_does_not_define_variables(tmp_path, staged):
+    (tmp_path / "common").mkdir()
+    path = _write(tmp_path, "descriptions/example.txt", "set_variable={unused=1}")
+    validator = Validator(str(tmp_path), use_colors=False, workers=1)
+    if staged:
+        validator.staged_files = [str(path)]
+    validator.run_validations()
+    assert not validator._issues
+
+
 @pytest.mark.parametrize("mode", ["full", "staged", "subdirectory"])
 def test_reference_walk_reuses_the_script_list_but_reads_unstaged_files(
     tmp_path, monkeypatch, mode
@@ -570,6 +620,7 @@ def test_reference_walk_reuses_the_script_list_but_reads_unstaged_files(
             walks.append(args[0])
         return files
 
+    monkeypatch.setattr(script_references, "list_files", record_walk)
     monkeypatch.setattr(validate_set_variables, "list_files", record_walk)
     validator.run_validations()
     assert not validator._issues
