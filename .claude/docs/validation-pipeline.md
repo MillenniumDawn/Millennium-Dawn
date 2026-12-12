@@ -90,7 +90,8 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
   the PR report flags only new findings, and references orphaned by a deleted
   definition surface on the nightly run. Common mistakes run full-repo in the core batch
   over `common`, `events`, `history`, and `music`. A `music/*.txt` change selects only
-  that validator, through the `music` group.
+  that validator, through the `music` group. A `tests/*.txt` change selects only
+  `validate_script_bundles.py`, through the `tests` group.
 - `validate_countries.py` runs in the core batch for any `common`, `history` or
   `localisation` change. It reads each tag once and checks the minimum configuration:
   duplicate, script-keyword or all-digit tags; the country definition its
