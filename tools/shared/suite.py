@@ -8,9 +8,12 @@ import struct
 import subprocess
 import sys
 import urllib.error
+from contextlib import redirect_stderr, redirect_stdout
+from functools import lru_cache
 from http.client import HTTPMessage
 from pathlib import Path
 from types import ModuleType
+from unittest.mock import patch
 
 import pytest
 import yaml
@@ -53,9 +56,15 @@ def initialize_git_repository(repository, *paths):
 TEST_SUITE_WORKFLOW = REPO_ROOT / ".github/workflows/test-suite-jobs.yml"
 
 
+@lru_cache(maxsize=1)
+def suite_workflow() -> dict:
+    """Parse the checked-in workflow once per worker. Treat it as read-only."""
+    return yaml.safe_load(TEST_SUITE_WORKFLOW.read_text(encoding="utf-8"))
+
+
 def workflow_step(job: str, name: str) -> dict:
     """Return one named step of a validation job."""
-    workflow = yaml.safe_load(TEST_SUITE_WORKFLOW.read_text(encoding="utf-8"))
+    workflow = suite_workflow()
     return next(
         step for step in workflow["jobs"][job]["steps"] if step.get("name") == name
     )
@@ -90,6 +99,21 @@ def run_tool_script(script, *args, timeout=60) -> subprocess.CompletedProcess:
         text=True,
         timeout=timeout,
     )
+
+
+def run_mechanic_report(spec, *saves) -> subprocess.CompletedProcess:
+    """Exercise argument parsing and output without starting another interpreter."""
+    import report_mechanic_usage
+
+    argv = [report_mechanic_usage.__file__, str(spec), *map(str, saves)]
+    out, err = io.StringIO(), io.StringIO()
+    with patch.object(sys, "argv", argv), redirect_stdout(out), redirect_stderr(err):
+        try:
+            code = report_mechanic_usage.main()
+        except SystemExit as exc:
+            assert isinstance(exc.code, int)
+            code = exc.code
+    return subprocess.CompletedProcess(argv, code, out.getvalue(), err.getvalue())
 
 
 def build_validator(validator_cls, root, **kwargs):
@@ -195,17 +219,16 @@ def call_site_scan(path, section: str, mod_path, tracked=frozenset()):
     return validate_events._scan_shared_call_site_file(args)[index]
 
 
-# section: (mask flag, index in the shared result)
 _VARIABLE_SECTIONS = {
-    "math": ("_F_MATH", 0),
-    "treasury": ("_F_TREASURY", 1),
-    "clamp_checks": ("_F_CLAMP", 5),
-    "available": ("_F_AVAILABLE", 6),
-    "available_flags": ("_F_AVAILABLE", 7),
-    "scripted": ("_F_SCRIPTED", 8),
-    "var_tooltips": ("_F_VAR_TOOLTIP", 9),
-    "missing": ("_F_MISSING", 10),
-    "flag_syntax": ("_F_FLAG_SYNTAX", 11),
+    "math": "_F_MATH",
+    "treasury": "_F_TREASURY",
+    "clamp_checks": "_F_CLAMP",
+    "available": "_F_AVAILABLE",
+    "available_flags": "_F_AVAILABLE",
+    "scripted": "_F_SCRIPTED",
+    "var_tooltips": "_F_VAR_TOOLTIP",
+    "missing": "_F_MISSING",
+    "flag_syntax": "_F_FLAG_SYNTAX",
 }
 
 
@@ -221,7 +244,7 @@ def variable_scan(
     """One section of the variables validator's shared scan of a single file."""
     import validate_variables
 
-    flag, index = _VARIABLE_SECTIONS[section]
+    flag = _VARIABLE_SECTIONS[section]
     args: tuple = (
         str(path),
         str(mod_path),
@@ -232,7 +255,7 @@ def variable_scan(
         {},
         frozenset(),
     )
-    return validate_variables._scan_shared_file(args)[index]
+    return getattr(validate_variables._scan_shared_file(args), section)
 
 
 def collecting_validator(cls):
