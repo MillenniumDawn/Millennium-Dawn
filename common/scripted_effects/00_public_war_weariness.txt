@@ -7,12 +7,15 @@ public_war_weariness_monthly = {
 	if = {
 		limit = { has_war = yes }
 		# Duration: 2 points per month after the first year of the longest current war
-		set_temp_variable = { pww_new_level = { value = longest_war_length subtract = 12 multiply = 2 clamp = { min = 0 max = 100 } } }
+		set_temp_variable = { pww_new_level = { value = longest_war_length subtract = 12 multiply = 2 } }
+
+		clamp_temp_variable = { var = pww_new_level min = 0 }
 
 		# Casualties: 10 points per 1,000 casualties per million people, after the first 1,000
 		if = {
 			limit = { check_variable = { population_total_m > 0 } }
-			set_temp_variable = { pww_casualty_points = { value = casualties_k subtract = pww_casualties_base divide = population_total_m subtract = 1 multiply = 10 clamp = { min = 0 max = 100 } } }
+			set_temp_variable = { pww_casualty_points = { value = casualties_k subtract = pww_casualties_base divide = population_total_m subtract = 1 multiply = 10 } }
+			clamp_temp_variable = { var = pww_casualty_points min = 0 }
 			add_to_temp_variable = { pww_new_level = pww_casualty_points }
 		}
 
@@ -27,8 +30,8 @@ public_war_weariness_monthly = {
 		clamp_temp_variable = { var = pww_new_level max = 100 }
 	}
 	else = {
-		# Casualties before the next war starts do not count toward it
-		set_variable = { pww_casualties_base = casualties_k }
+		# Fallback if a peace transition did not run this month's cleanup.
+		public_war_weariness_on_peace = yes
 	}
 
 	if = {
@@ -45,7 +48,7 @@ public_war_weariness_monthly = {
 
 		if = {
 			limit = {
-				check_variable = { pww_level > 24 }
+				check_variable = { pww_level > 25 }
 				has_war_support < 0.30
 				NOT = { has_country_flag = pww_event_cooldown }
 			}
@@ -67,6 +70,22 @@ public_war_weariness_monthly = {
 		}
 	}
 	else_if = {
+		limit = { has_variable = pww_level }
+		public_war_weariness_clear = yes
+	}
+}
+
+# Only when this country is no longer in any war; a partial peace must not reset it.
+public_war_weariness_on_peace = {
+	if = {
+		limit = { check_variable = { casualties_k > 0 } }
+		set_variable = { pww_casualties_base = casualties_k }
+	}
+	else_if = {
+		limit = { has_variable = pww_casualties_base }
+		clear_variable = pww_casualties_base
+	}
+	if = {
 		limit = { has_variable = pww_level }
 		public_war_weariness_clear = yes
 	}
