@@ -10,6 +10,7 @@ import sys
 
 import pytest
 import validate_set_variables
+from script_references import variable_name
 from shared.suite import write_under as _write
 from validate_set_variables import (
     _DYNAMIC_REF_RE,
@@ -21,7 +22,6 @@ from validate_set_variables import (
     _pass2_init,
     _resolve_mod_root,
     _scan_set_variables,
-    _strip_scope_prefix,
     add_extra_args,
     count_all_variables_in_file,
     process_file_for_set_variables,
@@ -75,49 +75,121 @@ def test_mod_root_falls_back_to_the_given_path(tmp_path):
         ("ALB.europeanism", "europeanism"),
         ("global.foo", "global.foo"),
         ("foo", "foo"),
+        ("ROOT.count_[THIS.GetTag]", "count_[THIS.GetTag]"),
+        ("scope.entries^THIS.index", "entries^THIS.index"),
     ],
-    ids=["scope keyword", "country tag", "global namespace", "bare name"],
+    ids=[
+        "scope keyword",
+        "country tag",
+        "global namespace",
+        "bare name",
+        "dynamic name",
+        "array index",
+    ],
 )
 def test_scope_prefixes_are_stripped_except_global(name, stripped):
-    assert _strip_scope_prefix(name) == stripped
+    assert variable_name(name) == stripped
 
 
 def test_scan_skips_text_with_no_write_effect():
     assert _scan_set_variables("check_variable = { foo > 0 }\n") == []
 
 
-# case: (text, targets the scan keeps, names it must not keep)
+# case: (text, exact targets)
 _SCAN_CASES = {
     "reserved word is not a target": (
         "e = {\n\tset_variable = { foo = 1 }\n\tadd_to_variable = { bar = days }\n}\n",
-        {"foo", "bar"},
-        {"days"},
+        ["foo", "bar"],
     ),
     "tag-prefixed target is kept whole": (
         "set_variable = { GER_event_counter_1_wot = 1 }\n",
-        {"GER_event_counter_1_wot"},
-        {"_event_counter_1_wot"},
+        ["GER_event_counter_1_wot"],
     ),
     "scope-prefixed target is kept by its bare name": (
         "set_variable = { PREV.foreign_celeb_country = THIS.id }\n",
-        {"foreign_celeb_country"},
-        {"PREV.foreign_celeb_country"},
+        ["foreign_celeb_country"],
     ),
     "non-ASCII target is kept whole": (
         "set_variable = { additional_income_GER_Ökosteuer = 1 }\n",
-        {"additional_income_GER_Ökosteuer"},
-        {"kosteuer"},
+        ["additional_income_GER_Ökosteuer"],
+    ),
+    "compact and multiline": (
+        "set_variable={score=1}\r\nadd_to_variable\n=\t{points=1}",
+        ["score", "points"],
+    ),
+    "long form with nested value first": (
+        "set_variable = { value = { value = input add = 1 } var = ROOT.score }",
+        ["score"],
+    ),
+    "not executable": (
+        'log = "set_variable = { fake = 1 }"\nmy_set_variable = { extra = 1 }',
+        [],
+    ),
+    "dynamic targets stay whole": (
+        "set_variable = { slots^i = 1 } set_variable = { total@PREV = 1 } set_variable = { count_[i] = 2 }",
+        ["slots^i", "total@PREV", "count_[i]"],
+    ),
+    "temp only": ("set_temp_variable = { transient = 1 }", []),
+    "plain index variable": ("set_variable={index=1}", ["index"]),
+    "missing target": ("set_variable={value=2} set_variable={var=}", []),
+    "malformed nested value": ("set_variable={value={add=1", []),
+    "random short and long": (
+        "set_variable_to_random = roll set_variable_to_random = { var = draw max = 2 }",
+        ["roll", "draw"],
+    ),
+    "unary and bounded": (
+        "round_variable = total clamp_variable = { var = rating min = 0 max = 5 }",
+        ["total", "rating"],
     ),
 }
 
 
+@pytest.mark.parametrize(("text", "expected"), _SCAN_CASES.values(), ids=_SCAN_CASES)
+def test_scan_set_variable_targets(text, expected):
+    assert [name for name, _ in _scan_set_variables(text)] == expected
+
+
 @pytest.mark.parametrize(
-    ("text", "kept", "dropped"), _SCAN_CASES.values(), ids=_SCAN_CASES
+    "effect",
+    [
+        "set_variable",
+        "add_to_variable",
+        "subtract_from_variable",
+        "multiply_variable",
+        "divide_variable",
+        "modulo_variable",
+    ],
 )
-def test_scan_set_variable_targets(text, kept, dropped):
-    targets = set(_scan_set_variables(text))
-    assert targets >= kept
-    assert not targets & dropped
+@pytest.mark.parametrize(
+    "body",
+    ["ROOT.TST_counter = TST_source", "var = ROOT.TST_counter value = TST_source"],
+)
+def test_only_rhs_is_a_read(tmp_path, effect, body):
+    path = "common/scripted_effects/test.txt"
+    _write(
+        tmp_path,
+        path,
+        "# TST_counter\nset_variable = { TST_source = 1 }\n"
+        + f"{effect} = {{ {body} }}\n",
+    )
+    validator = Validator(str(tmp_path), use_colors=False, workers=1)
+    validator.run_validations()
+    assert _findings(validator) == [("TST_counter (refs: 0)", path, 3)]
+    assert validator.errors_found == 1
+
+
+def test_multiline_write_reports_the_target_not_a_prefix_or_comment(tmp_path):
+    path = "common/scripted_effects/dup.txt"
+    _write(tmp_path, "events/dup.txt", "# TST_counter\n")
+    _write(
+        tmp_path,
+        path,
+        "# TST_counter\nset_variable={TST_counter_long=1}\n"
+        "set_variable={\nvalue=TST_counter_long\nvar=ROOT.TST_counter\n}",
+    )
+    validator = Validator(str(tmp_path), use_colors=False, workers=1)
+    validator.run_validations()
+    assert _findings(validator) == [("TST_counter (refs: 0)", path, 5)]
 
 
 def test_pass_one_skips_ignored_paths(tmp_path):
@@ -135,7 +207,7 @@ def test_pass_one_maps_each_target_to_its_file(tmp_path):
     variables, paths = process_file_for_set_variables(str(path), False, str(tmp_path))
 
     assert "TAG_dead_var" in variables
-    assert paths["TAG_dead_var"] == "vars.txt"
+    assert paths["TAG_dead_var"] == (str(path.relative_to(tmp_path)), 3)
 
 
 def _counts(text, bare=None, dotted=None):
@@ -170,6 +242,24 @@ _REF_COUNT_CASES = {
         {"tag_gui_var": "TAG_gui_var"},
         {},
         {"TAG_gui_var": 1},
+    ),
+    "repeat long form is not a read": (
+        "set_variable={tag_x=1} set_variable = { var = tag_x value = 2 }",
+        {"tag_x": "TAG_x"},
+        {},
+        {},
+    ),
+    "event target scope is not a read of the written variable": (
+        "set_variable = { event_target:recipient.tag_x = 1 }",
+        {"tag_x": "TAG_x"},
+        {},
+        {},
+    ),
+    "long form beyond a fixed lookbehind": (
+        "set_variable = {\n" + " " * 60 + "var = global.tag_global_var value = tag_x }",
+        {"tag_x": "TAG_x"},
+        _GLOBAL_DOTTED,
+        {"TAG_x": 1},
     ),
     "write target is not a read": (
         "set_variable = { tag_x = 1 }",
@@ -250,8 +340,9 @@ def test_count_refs_in_text(text, bare, dotted, expected):
             "check_variable = { global.eu_draft_party_[mep_sup_n]_variable > 0 }\n",
             {r"^global\.eu_draft_party_\w+_variable$"},
         ),
+        ("set_variable = { tag_dyn_[index]_var = 2 }", set()),
     ],
-    ids=["bare reads", "global read"],
+    ids=["bare reads", "global read", "dynamic write is not a read"],
 )
 def test_dynamic_reference_patterns_need_a_literal_anchor(text, expected):
     _, patterns = _counts(text)

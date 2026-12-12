@@ -13,6 +13,7 @@ from typing import AbstractSet, Dict, List, Optional, Set, Tuple, cast
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import disk_cache
+from script_references import assignment_target, flag_sites
 
 # strip_comments is quote-aware: a '#' inside a quoted log string must survive,
 # or the orphaned quote desyncs extract_block_from_text's in-string tracking
@@ -45,7 +46,6 @@ from validator_common import (
     FileOpener,
     Severity,
     drop_partial_matches,
-    find_line_number,
     run_validator_main,
     should_skip_file,
 )
@@ -170,72 +170,19 @@ class _Source:
         return self._line_no
 
 
-def _scan_flags_in_file(
-    text: str, flag_type: str
-) -> Tuple[List[str], List[str], List[str]]:
-    set_list: List[str] = []
-    used_list: List[str] = []
-    cleared_list: List[str] = []
-
-    if f"set_{flag_type}_flag =" in text:
-        set_list.extend(
-            re.findall(r"set_" + flag_type + r"_flag = ([^ \t\n\r]+)", text)
-        )
-        set_list.extend(
-            re.findall(
-                r"set_" + flag_type + r"_flag = \{.*?flag = ([^ \t\n\r\}]+).*?\}",
-                text,
-                flags=re.MULTILINE | re.DOTALL,
-            )
-        )
-
-    if f"has_{flag_type}_flag =" in text or f"modify_{flag_type}_flag =" in text:
-        used_list.extend(
-            re.findall(r"has_" + flag_type + r"_flag = ([^ \t\n\r]+)", text)
-        )
-        used_list.extend(
-            re.findall(
-                r"(?:has|modify)_"
-                + flag_type
-                + r"_flag = \{.*?flag = ([^ \t\n\r\}]+).*?\}",
-                text,
-                flags=re.MULTILINE | re.DOTALL,
-            )
-        )
-
-    if f"clr_{flag_type}_flag =" in text:
-        cleared_list.extend(
-            re.findall(r"clr_" + flag_type + r"_flag = ([^ \t\n\r]+)", text)
-        )
-
-    return set_list, used_list, cleared_list
+_Sites = dict[str, tuple[str, int]]
+_Lifecycle = tuple[_Sites, _Sites, _Sites]
+_FLAG_TYPES = ("country", "global", "state")
 
 
-def process_file_for_all_flags(
-    args: Tuple[str, bool, str, str],
-) -> Tuple[Dict[str, str], Dict[str, str], Dict[str, str]]:
-    filename, lowercase, flag_type, mod_path = args
-    if should_skip_file(filename, mod_path=mod_path):
-        return {}, {}, {}
-    text = FileOpener.open_text_file(
-        filename, lowercase=lowercase, strip_comments_flag=True
-    )
-    if not text:
-        return {}, {}, {}
-    basename = os.path.basename(filename)
-    namespace = f"variables.flags.{flag_type}.lc={'1' if lowercase else '0'}"
-    set_list, used_list, cleared_list = disk_cache.per_file_cached_by_content(
-        mod_path,
-        namespace,
-        filename,
-        text,
-        lambda: _scan_flags_in_file(text, flag_type),
-    )
-    return (
-        {m: basename for m in set_list},
-        {m: basename for m in used_list},
-        {m: basename for m in cleared_list},
-    )
+def _scan_flags_in_file(text: str, rel: str) -> dict[str, _Lifecycle]:
+    flags: dict[str, _Lifecycle] = {kind: ({}, {}, {}) for kind in _FLAG_TYPES}
+    src = _Source(text, rel)
+    for action, kind, name, offset in flag_sites(text):
+        written, used, cleared = flags[kind]
+        sites = written if action == "set" else cleared if action == "clr" else used
+        sites.setdefault(name, (rel, src.line(offset)))
+    return flags
 
 
 def _scan_focus_flag_sites(text: str, rel: str, in_focus_dir: bool):
@@ -418,12 +365,7 @@ _CHECKVAR_LONG_RE = re.compile(
 )
 # A clamp on a scratch parameter constrains that one invocation, not the variable,
 # so its range says nothing about what a check elsewhere may compare against.
-_SET_TEMP_VAR_RE = re.compile(
-    r"set_temp_variable\s*=\s*\{\s*(?:var\s*=\s*)?([A-Za-z_][A-Za-z0-9_.]*)"
-)
-_SET_PERSISTENT_VAR_RE = re.compile(
-    r"set(?:_global)?_variable\s*=\s*\{\s*(?:var\s*=\s*)?([A-Za-z_][A-Za-z0-9_.]*)"
-)
+_SET_VAR_RE = word_start_re("set_", r"(?:(temp|global)_)?variable\s*=\s*\{")
 
 
 _UNTOOLTIPPED_TRIGGER_RE = word_start_re("check_variable", r"\s*=\s*\{")
@@ -488,9 +430,6 @@ _VAR_TOOLTIP_EFFECT_RE = re.compile(
 # Only the two write forms that move an existing modifier by a delta.
 _VAR_WRITE_EFFECT_RE = re.compile(r"\b(add_to|subtract_from)_variable\s*=\s*\{")
 _TOOLTIP_KEY_RE = re.compile(r"\btooltip\s*=\s*([A-Za-z_][A-Za-z0-9_.]*)")
-# Target variable of a variable effect: shorthand `{ my_var = 5 }` or long form
-# `{ var = my_var value = 5 }`.
-_VAR_TARGET_RE = re.compile(r"\{\s*(?:var\s*=\s*)?([A-Za-z_][A-Za-z0-9_.:^]*)")
 
 _RE_HIDDEN_EFFECT = word_start_re("hidden_effect", r"\s*=\s*\{")
 # Block kinds the engine renders as a player-facing effect tooltip. cancel_effect
@@ -671,8 +610,12 @@ def _scan_clamp_harvest_text(
             except ValueError:
                 continue
             found.append((name, lower, upper))
-    temp_written = _SET_TEMP_VAR_RE.findall(cleaned)
-    persistent_written = _SET_PERSISTENT_VAR_RE.findall(cleaned)
+    temp_written: list[str] = []
+    persistent_written: list[str] = []
+    for effect in _SET_VAR_RE.finditer(cleaned):
+        if target := assignment_target(cleaned, effect.end() - 1, "var"):
+            writes = temp_written if effect[1] == "temp" else persistent_written
+            writes.append(target[0].removeprefix("global."))
     return found, temp_written, persistent_written
 
 
@@ -1113,10 +1056,10 @@ def _scan_missing_tooltips_text(
     for m in _VAR_WRITE_EFFECT_RE.finditer(cleaned):
         open_idx = m.end() - 1
         body = cleaned[open_idx : _matching_brace(cleaned, open_idx)]
-        target = _VAR_TARGET_RE.match(body)
+        target = assignment_target(body, 0, "var")
         if not target:
             continue
-        name = _normalise_variable(target.group(1))
+        name = _normalise_variable(target[0])
         keys = backing.get(name)
         if not keys or _TOOLTIP_KEY_RE.search(body):
             continue
@@ -1238,78 +1181,34 @@ def _scan_treasury_text(src: _Source) -> List[Tuple[str, str, int]]:
 _SCRIPTED_EFFECT_DEF_RE = re.compile(r"^([A-Za-z0-9_]+)\s*=\s*\{", re.MULTILINE)
 
 
-def _scan_targets_in_text(
-    text_file: str, filename: str
-) -> Tuple[Dict[str, str], Dict[str, str], Dict[str, str]]:
-    """Extract set/used/cleared event targets from one file's text.
-
-    `filename` only drives stable per-file branches (tag_aliases path check,
-    basename labelling), so the result is deterministic for a (path, content)
-    pair and safe to content-cache.
-    """
-    basename = os.path.basename(filename)
-    set_paths: Dict[str, str] = {}
-    used_paths: Dict[str, str] = {}
-    cleared_paths: Dict[str, str] = {}
-
-    # used — event_target: references and has_event_target
-    if "tag_aliases" in filename:
-        if "global_event_target =" in text_file:
-            for m in re.findall(r'global_event_target = ([^ \n\t\r\#"]+)', text_file):
-                used_paths[m] = basename
-    else:
-        if "event_target:" in text_file:
-            for m in re.findall(r'event_target:([^ \n\t\r\#"]+)', text_file):
-                used_paths[m] = basename
-        if "has_event_target =" in text_file:
-            for m in re.findall(r'has_event_target = ([^ \n\t\r"]+)', text_file):
-                used_paths[m] = basename
-
-    # set — save_global_event_target_as / save_event_target_as (not in tag_aliases)
-    if "tag_aliases" not in filename:
-        if "save_global_event_target_as =" in text_file:
-            for m in re.findall(
-                r'save_global_event_target_as = ([^ \n\t\r\#"]+)', text_file
-            ):
-                set_paths[m] = basename
-        if "save_event_target_as =" in text_file:
-            for m in re.findall(r'save_event_target_as = ([^ \n\t\r\#"]+)', text_file):
-                set_paths[m] = basename
-
-    # cleared — clear_global_event_target
-    if "clear_global_event_target =" in text_file:
-        for m in re.findall(r'clear_global_event_target = ([^ \n\t\r\#"]+)', text_file):
-            cleared_paths[m] = basename
-
-    return (set_paths, used_paths, cleared_paths)
+_EVENT_TARGET = re.compile(
+    r"\b(?:(save_(?:global_)?event_target_as|clear_global_event_target|has_event_target|global_event_target)\s*=\s*|event_target:)"
+    r'([^\s{}="#]+)'
+)
 
 
-def process_file_for_all_targets(
-    args: Tuple[str, bool, str],
-) -> Tuple[Dict[str, str], Dict[str, str], Dict[str, str]]:
-    """Single-pass worker: extract set, used, and cleared event targets.
-
-    Returns (set_paths, used_paths, cleared_paths) dicts mapping target → basename.
-    Replaces three separate pool scans with one.
-    """
-    filename, lowercase, mod_path = args
-
-    if should_skip_file(filename, mod_path=mod_path):
-        return ({}, {}, {})
-
-    text_file = FileOpener.open_text_file(
-        filename, lowercase=lowercase, strip_comments_flag=True
-    )
-    if not text_file:
-        return ({}, {}, {})
-
-    return disk_cache.per_file_cached_by_content(
-        mod_path,
-        f"variables.targets.lc={'1' if lowercase else '0'}",
-        filename,
-        text_file,
-        lambda: _scan_targets_in_text(text_file, filename),
-    )
+def _scan_targets_in_text(text: str, rel: str) -> _Lifecycle:
+    written: _Sites = {}
+    used: _Sites = {}
+    cleared: _Sites = {}
+    if "event_target" not in text:
+        return written, used, cleared
+    alias = "country_tag_aliases" in Path(rel).parts
+    src = _Source(text, rel)
+    for match in _EVENT_TARGET.finditer(text):
+        action, name = match.groups()
+        if action == "clear_global_event_target":
+            sites = cleared
+        elif alias != (action == "global_event_target"):
+            continue
+        elif action in ("save_event_target_as", "save_global_event_target_as"):
+            sites = written
+        else:
+            if action is None:
+                name = name.partition(".")[0]
+            sites = used
+        sites.setdefault(name, (rel, src.line(match.start(2))))
+    return written, used, cleared
 
 
 def _scan_targets_in_loc(
@@ -1344,18 +1243,20 @@ def _scan_targets_in_loc(
 
 def process_file_for_flags_and_targets(
     args: Tuple[str, str],
-) -> Tuple[Dict[str, Tuple], Tuple]:
-    """Pool worker: every flag type and the event targets from one file read.
-
-    Each part keeps its own worker and cache namespace; FileOpener serves the
-    later parts the comment-stripped text the first part read.
-    """
+) -> tuple[dict[str, _Lifecycle], _Lifecycle]:
     filename, mod_path = args
-    flags = {
-        flag_type: process_file_for_all_flags((filename, False, flag_type, mod_path))
-        for flag_type in ("country", "global", "state")
-    }
-    return flags, process_file_for_all_targets((filename, False, mod_path))
+    if should_skip_file(filename, mod_path=mod_path):
+        return {kind: ({}, {}, {}) for kind in _FLAG_TYPES}, ({}, {}, {})
+    text = FileOpener.open_text_file(filename, strip_comments_flag=True)
+    rel = os.path.relpath(filename, mod_path)
+
+    def scan():
+        cleaned = blank_quoted_strings(text)
+        return _scan_flags_in_file(cleaned, rel), _scan_targets_in_text(cleaned, rel)
+
+    return disk_cache.per_file_cached_by_content(
+        mod_path, "variables.lifecycle", filename, text, scan
+    )
 
 
 # Bitmask selecting which section scans apply to one file in the shared pass.
@@ -1401,7 +1302,7 @@ def _scan_shared_file(args) -> Tuple:
     then shares those artifacts, plus one _Source with its scope and line
     indexes, across the section scans instead of paying one read plus strip
     plus blank pass per section. Each scan is gated by ``mask`` so the file set
-    per section is unchanged. Flag syntax keeps its naive strip.
+    per section is unchanged.
     Returns (math, treasury, clamp_found, clamp_temp, clamp_persist,
     clamp_checks, avail_unt, avail_flags, scripted, var_tooltips, missing,
     (flag_days, flag_long), avail_negated_tooltips, tokens, target_exists).
@@ -1432,24 +1333,13 @@ def _scan_shared_file(args) -> Tuple:
         | _F_SCRIPTED
         | _F_VAR_TOOLTIP
         | _F_MISSING
+        | _F_FLAG_SYNTAX
     )
-    need_stripped = mask & (
-        _F_MATH
-        | _F_TREASURY
-        | _F_CLAMP
-        | _F_AVAILABLE
-        | _F_SCRIPTED
-        | _F_VAR_TOOLTIP
-        | _F_MISSING
-        | _F_TOKEN
-    )
-    need_naive = mask & _F_FLAG_SYNTAX
-    if not (need_blanked or need_stripped or need_naive):
+    if not (need_blanked or mask & _F_TOKEN):
         return _EMPTY_SHARED_RESULT
 
-    stripped = strip_comments(text) if need_stripped else ""
+    stripped = strip_comments(text)
     blanked = blank_quoted_strings(stripped) if need_blanked else ""
-    naive = re.sub(r"#[^\n]*", "", text) if need_naive else ""
 
     math_issues: List[str] = []
     treasury_issues: List = []
@@ -1491,7 +1381,7 @@ def _scan_shared_file(args) -> Tuple:
     if mask & _F_MISSING:
         missing_issues = _scan_missing_tooltips_text(src, backing)
     if mask & _F_FLAG_SYNTAX:
-        flag_pair = _scan_flag_syntax_text(naive, rel)
+        flag_pair = _scan_flag_syntax_text(blanked, rel)
     target_exists = (
         [
             (match[1], rel, src.line(match.start()))
@@ -1520,12 +1410,10 @@ def _scan_shared_file(args) -> Tuple:
     )
 
 
-def _merge_three_dicts(
-    results,
-) -> Tuple[Dict[str, str], Dict[str, str], Dict[str, str]]:
-    a: Dict[str, str] = {}
-    b: Dict[str, str] = {}
-    c: Dict[str, str] = {}
+def _merge_three_dicts(results) -> _Lifecycle:
+    a: _Sites = {}
+    b: _Sites = {}
+    c: _Sites = {}
     for da, db, dc in results:
         a.update(da)
         b.update(db)
@@ -1541,28 +1429,13 @@ class Validator(BaseValidator):
         self.redundant_focus_flags = kwargs.pop("redundant_focus_flags", False)
         super().__init__(mod_path, **kwargs)
 
-    def _report_with_locations(
-        self, results: list, ok_msg: str, fail_msg: str, category: str = "variables"
-    ):
-        """Report a list of ``{"file", "line", "flag"|"target"}`` dicts.
-
-        Delegates to ``BaseValidator._report`` with structured tuples so
-        ``file`` and ``line`` flow into the JSON sidecar and become eligible
-        for Checks API annotations.
-        """
-        tuples = []
-        for result in results:
-            identifier = result.get("flag") or result.get("target") or ""
-            file_path = result.get("file", "")
-            line_no = result.get("line", 0) or 0
-            tuples.append((identifier, file_path, line_no))
-        self._report(
-            tuples,
-            ok_msg=ok_msg,
-            fail_msg=fail_msg,
-            severity=Severity.ERROR,
-            category=category,
-        )
+    def _report_with_locations(self, results: _Sites, ok_msg: str, fail_msg: str):
+        rows = [
+            (name, path, line)
+            for name, (path, line) in results.items()
+            if os.path.isfile(os.path.join(self.mod_path, path))
+        ]
+        self._report(rows, ok_msg, fail_msg, category="variables")
 
     # HOI4 scope keywords that can appear in @SCOPE substitutions inside flag names
     _SCOPE_KEYWORDS = (
@@ -1608,49 +1481,33 @@ class Validator(BaseValidator):
 
     def _report_unmatched_flags(
         self,
-        flag_type: str,
         false_positives: list,
-        candidates: Dict[str, str],
-        counterparts: Dict[str, str],
-        effect: str,
+        candidates: _Sites,
+        counterparts: _Sites,
         ok_msg: str,
         fail_msg: str,
     ):
-        """Report candidates with no counterpart, located by their `<effect>` line."""
-        dynamic_patterns = self._build_dynamic_flag_matchers(list(counterparts))
-        results = []
-        for flag in drop_partial_matches(candidates, false_positives):
-            if flag in counterparts or any(p.match(flag) for p in dynamic_patterns):
-                continue
-            # The second needle finds the long form, `{ flag = X days > 30 }`.
-            for needle in (f"{effect}_{flag_type}_flag = {flag}", f"flag = {flag}"):
-                full_path = self.get_full_path(candidates[flag], needle)
-                if not full_path:
-                    continue
-                results.append(
-                    {
-                        "flag": flag,
-                        "file": os.path.relpath(full_path, self.mod_path),
-                        "line": find_line_number(full_path, needle, lowercase=False),
-                    }
-                )
-                break
+        dynamic_patterns = self._build_dynamic_flag_matchers(counterparts)
+        results = {
+            flag: candidates[flag]
+            for flag in drop_partial_matches(candidates, false_positives)
+            if flag not in counterparts
+            and not any(p.match(flag) for p in dynamic_patterns)
+        }
         self._report_with_locations(results, ok_msg, fail_msg)
 
     def validate_cleared_flags(
         self,
         flag_type: str,
         false_positives: list,
-        cleared_paths: Dict[str, str],
-        set_paths: Dict[str, str],
+        cleared_paths: _Sites,
+        set_paths: _Sites,
     ):
         self._log_section(f"Checking cleared {flag_type} flags that are never set...")
         self._report_unmatched_flags(
-            flag_type,
             false_positives,
             cleared_paths,
             set_paths,
-            "clr",
             f"✓ No issues found with cleared {flag_type} flags",
             f"Cleared {flag_type} flags that are never set were encountered. Flags with @ are skipped.",
         )
@@ -1659,16 +1516,14 @@ class Validator(BaseValidator):
         self,
         flag_type: str,
         false_positives: list,
-        used_paths: Dict[str, str],
-        set_paths: Dict[str, str],
+        used_paths: _Sites,
+        set_paths: _Sites,
     ):
         self._log_section(f"Checking missing {flag_type} flags (used but not set)...")
         self._report_unmatched_flags(
-            flag_type,
             false_positives,
             used_paths,
             set_paths,
-            "has",
             f"✓ No issues found with missing {flag_type} flags",
             f"Missing {flag_type} flags were encountered - they are not set via 'set_{flag_type}_flag'. Flags with @ are skipped.",
         )
@@ -1677,16 +1532,14 @@ class Validator(BaseValidator):
         self,
         flag_type: str,
         false_positives: list,
-        set_paths: Dict[str, str],
-        used_paths: Dict[str, str],
+        set_paths: _Sites,
+        used_paths: _Sites,
     ):
         self._log_section(f"Checking unused {flag_type} flags (set but not used)...")
         self._report_unmatched_flags(
-            flag_type,
             false_positives,
             set_paths,
             used_paths,
-            "set",
             f"✓ No issues found with unused {flag_type} flags",
             f"Unused {flag_type} flags were encountered - they are not used via 'has_{flag_type}_flag' at least once. Flags with @ are skipped.",
         )
@@ -2386,136 +2239,56 @@ class Validator(BaseValidator):
             "Redundant long-form set_*_flag calls (use shorthand instead):",
         )
 
-    def validate_cleared_event_targets(
-        self,
-        cleared_paths: Dict[str, str],
-        set_paths: Dict[str, str],
-    ):
+    def validate_cleared_event_targets(self, cleared_paths: _Sites, set_paths: _Sites):
         self._log_section("Checking cleared event targets that are not set...")
-
-        results = []
-        for target in cleared_paths:
-            if target not in set_paths:
-                basename = cleared_paths[target]
-                full_path = self.get_full_path(
-                    basename, f"clear_global_event_target = {target}"
-                )
-                if full_path:
-                    rel_path = os.path.relpath(full_path, self.mod_path)
-                    line_num = find_line_number(
-                        full_path,
-                        f"clear_global_event_target = {target}",
-                        lowercase=False,
-                    )
-                    results.append(
-                        {"target": target, "file": rel_path, "line": line_num}
-                    )
-
         self._report_with_locations(
-            results,
+            {
+                name: site
+                for name, site in cleared_paths.items()
+                if name not in set_paths
+            },
             "✓ No issues found with cleared event targets",
             "Cleared event targets that are not set were encountered.",
         )
 
-    def validate_missing_event_targets(
-        self,
-        used_paths: Dict[str, str],
-        set_paths: Dict[str, str],
-    ):
+    def validate_missing_event_targets(self, used_paths: _Sites, set_paths: _Sites):
         self._log_section("Checking missing event targets (used but not set)...")
-
         false_positives = validation_config(
             "validate_variables", "missing_event_target_false_positives"
         )
-        results = []
         used_targets = drop_partial_matches(used_paths, false_positives)
-
-        for target in used_targets:
-            if target not in set_paths:
-                basename = used_paths[target]
-                full_path = self.get_full_path(basename, f"event_target:{target}")
-                if not full_path:
-                    full_path = self.get_full_path(
-                        basename, f"has_event_target = {target}"
-                    )
-                if full_path:
-                    rel_path = os.path.relpath(full_path, self.mod_path)
-                    line_num = find_line_number(
-                        full_path, f"event_target:{target}", lowercase=False
-                    )
-                    if line_num == 0:
-                        line_num = find_line_number(
-                            full_path, f"has_event_target = {target}", lowercase=False
-                        )
-                    results.append(
-                        {"target": target, "file": rel_path, "line": line_num}
-                    )
-
         self._report_with_locations(
-            results,
+            {name: used_paths[name] for name in used_targets if name not in set_paths},
             "✓ No issues found with missing event targets",
             "Used event targets that are not set were encountered.",
         )
 
-    def validate_unused_event_targets(
-        self,
-        set_paths: Dict[str, str],
-        used_paths: Dict[str, str],
-    ):
+    def validate_unused_event_targets(self, set_paths: _Sites, used_paths: _Sites):
         self._log_section("Checking unused event targets (set but not used)...")
-
         false_positives = validation_config(
             "validate_variables", "unused_event_target_false_positives"
         )
-        results = []
-        potential_results = []
-        set_targets = drop_partial_matches(set_paths, false_positives)
-
-        for target in set_targets:
-            if target not in used_paths:
-                potential_results.append(target)
-
-        if self.staged_files:
-            yml_files_to_scan = [f for f in self.staged_files if f.endswith(".yml")]
-        else:
-            yml_files_to_scan = list_files(self.mod_path, ("*.yml",))
-
-        targets_tuple = tuple(potential_results)
-        targets_used_in_loc: set = set()
-        for found in self._pool_map(
-            partial(_scan_targets_in_loc, mod_path=self.mod_path),
-            [(f, targets_tuple) for f in yml_files_to_scan],
-            chunksize=30,
-        ):
-            targets_used_in_loc |= found
-
-        for target in potential_results:
-            if target not in targets_used_in_loc:
-                basename = set_paths[target]
-                full_path = self.get_full_path(
-                    basename, f"save_event_target_as = {target}"
+        candidates = tuple(
+            name
+            for name in drop_partial_matches(set_paths, false_positives)
+            if name not in used_paths
+        )
+        found: set[str] = set()
+        if candidates:
+            if self.staged_files:
+                files = [f for f in self.staged_files if f.endswith(".yml")]
+            else:
+                files = list_files(
+                    os.path.join(self.mod_path, "localisation", "english"), ("*.yml",)
                 )
-                if not full_path:
-                    full_path = self.get_full_path(
-                        basename, f"save_global_event_target_as = {target}"
-                    )
-                if full_path:
-                    rel_path = os.path.relpath(full_path, self.mod_path)
-                    line_num = find_line_number(
-                        full_path, f"save_event_target_as = {target}", lowercase=False
-                    )
-                    if line_num == 0:
-                        line_num = find_line_number(
-                            full_path,
-                            f"save_global_event_target_as = {target}",
-                            lowercase=False,
-                        )
-                    results.append(
-                        {"target": target, "file": rel_path, "line": line_num}
-                    )
-
+            for names in self._pool_map(
+                partial(_scan_targets_in_loc, mod_path=self.mod_path),
+                [(f, candidates) for f in files],
+                chunksize=30,
+            ):
+                found.update(names)
         self._report_with_locations(
-            results,
+            {name: set_paths[name] for name in candidates if name not in found},
             "✓ No issues found with unused event targets",
             "Unused event targets were encountered.",
         )
