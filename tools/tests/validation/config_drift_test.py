@@ -1515,12 +1515,12 @@ def test_scripted_param_patterns_scan_every_script_root():
         assert classify([sample])["style"] is True
 
 
-def test_mod_and_music_groups_are_reachable():
+def test_mod_music_and_tests_groups_are_reachable():
     assert "*.mod" in GROUP_PATTERNS["mod"]
     assert "music/**/*.txt" in GROUP_PATTERNS["style"]
     assert "music/**" in GROUP_PATTERNS["content"]
     workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    assert "music" in workflow["env"]["WORKSPACE_PATHS"]
+    assert {"music", "tests"} <= set(workflow["env"]["WORKSPACE_PATHS"].split())
 
 
 def test_nightly_and_cache_workflows_keep_expected_permissions():
