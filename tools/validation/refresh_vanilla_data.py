@@ -297,7 +297,7 @@ def _refresh_fonts() -> str:
     return _write_manifest(
         "vanilla_fonts.txt",
         [
-            "# Vanilla Hearts of Iron IV bitmapfont names (base + DLC interface .gfx).",
+            "# Vanilla Hearts of Iron IV font names (base + DLC interface .gfx).",
             "# Used by validate_gfx_references.py when no live install is present",
             '# (CI) so a .gui font = "x" naming a vanilla face is not flagged.',
         ],
