@@ -1078,6 +1078,18 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   existed for no country with the scenario on. Put rule checks in `visible`.
 - Known gap: a project id defined in two files is checked once per definition.
 
+## validate_script_bundles.py
+
+- Reads the script tests in `tests/`. Every finding is an ERROR. The rules for writing
+  a test are in `tests/_documentation.info`.
+- Known gaps:
+  - The closing-date check accepts a date that sits beside other conditions, so it does
+    not prove a test always resolves.
+  - A scripted trigger outside a country block has no scope and never holds. That is
+    not reported.
+  - A focus, flag, variable, or trigger whose name is a word in the engine documentation
+    is not checked.
+
 ## validate_scripted_params.py
 
 - Contracts come from the `# Parameters:` block above a scripted effect, plus the

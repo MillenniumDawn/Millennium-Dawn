@@ -25,7 +25,7 @@ def reuse_repository_import_graph(monkeypatch, repository_import_graph):
 
 
 def test_every_batch_spec_script_exists():
-    assert len(vb.ALL_SPECS) == 49
+    assert len(vb.ALL_SPECS) == 50
     assert not {spec.name for spec in vb.ALL_SPECS} & {
         spec.name for spec in vb.IMPACT_ONLY_SPECS
     }
@@ -119,6 +119,15 @@ def test_influence_reads_are_advisory_and_selected_for_all_caller_roots():
 def test_music_group_selects_only_common_mistakes():
     selected = {spec.name for spec in rvb.selected_specs("core", {"music"})}
     assert selected == {"common-mistakes"}
+
+
+def test_tests_group_selects_only_script_bundles():
+    selected = {
+        spec.name
+        for batch in vb.BATCHES
+        for spec in rvb.selected_specs(batch, {"tests"})
+    }
+    assert selected == {"script-bundles"}
 
 
 def test_selected_specs_rejects_unknown_batch():
