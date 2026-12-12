@@ -767,7 +767,8 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   modifier. `unknown-modifier` (WARNING) has known false positives.
 - `unused-dynamic-modifier` (WARNING): no `add_dynamic_modifier` or building
   `state_damage_modifier` in `common/`, `events/`, or `history/` names the definition.
-  A name built at runtime, such as one in a `meta_effect` string, reads as unused.
+  A `meta_effect` grant such as `modifier = [F]_dynamic_modifier` covers every
+  definition that fits the pattern. A name built any other way at runtime reads as unused.
 - Single-source caps (WARNING) come from the ordered `modifier_caps` rows in
   `validation_config.json`. The first row whose `match` glob covers a key decides it, so
   a specific row goes above the general `*_factor` / `*_modifier` 30% row. `skip` rows

@@ -14,267 +14,64 @@
 # Nation Specific: The Donju, The Bazaar, Saudi Royal Family, IRGC, Iranian Quds Force,
 # Foreign Jihadis, VEVAK, Chaebols, Wall Street, ISI Pakistan
 
+# Faction tokens
+# The looped effects below read global.internal_faction_tokens and build each faction's names with
+# meta_effect, so every faction must use <id>_opinion, <id>_opinion_min, <id>_dynamic_modifier,
+# apply_<id>_dynamic_effect_DYNMOD and the if_<id>_* modifiers, where <id> is the faction idea.
+# Adding a faction: the idea, its token in common/synchronized_dynamic_tokens/MD_tokens.txt, one line in
+# setup_internal_faction_tokens, the if_<id>_* modifiers, the dynamic modifier,
+# apply_<id>_dynamic_effect_DYNMOD, change_<id>_opinion, a line in change_all_internal_faction_opinion,
+# and copy_internal_factions. Each apply_<id>_dynamic_effect_DYNMOD must give 0 at opinion 50.
+
+# setup_internal_faction_tokens:
+# Fills the faction token array. Called from setup_global_arrays.
+setup_internal_faction_tokens = {
+	clear_array = global.internal_faction_tokens
+	add_to_array = { global.internal_faction_tokens = token:small_medium_business_owners }
+	add_to_array = { global.internal_faction_tokens = token:international_bankers }
+	add_to_array = { global.internal_faction_tokens = token:fossil_fuel_industry }
+	add_to_array = { global.internal_faction_tokens = token:industrial_conglomerates }
+	add_to_array = { global.internal_faction_tokens = token:oligarchs }
+	add_to_array = { global.internal_faction_tokens = token:maritime_industry }
+	add_to_array = { global.internal_faction_tokens = token:defense_industry }
+	add_to_array = { global.internal_faction_tokens = token:the_military }
+	add_to_array = { global.internal_faction_tokens = token:intelligence_community }
+	add_to_array = { global.internal_faction_tokens = token:labour_unions }
+	add_to_array = { global.internal_faction_tokens = token:landowners }
+	add_to_array = { global.internal_faction_tokens = token:farmers }
+	add_to_array = { global.internal_faction_tokens = token:communist_cadres }
+	add_to_array = { global.internal_faction_tokens = token:the_priesthood }
+	add_to_array = { global.internal_faction_tokens = token:the_ulema }
+	add_to_array = { global.internal_faction_tokens = token:the_clergy }
+	add_to_array = { global.internal_faction_tokens = token:wahabi_ulema }
+	add_to_array = { global.internal_faction_tokens = token:the_donju }
+	add_to_array = { global.internal_faction_tokens = token:saudi_royal_family }
+	add_to_array = { global.internal_faction_tokens = token:iranian_quds_force }
+	add_to_array = { global.internal_faction_tokens = token:foreign_jihadis }
+	add_to_array = { global.internal_faction_tokens = token:wall_street }
+	add_to_array = { global.internal_faction_tokens = token:chaebols }
+}
+
 # setup_init_factions:
 # Method for initializing all dynamic modifiers and other effects for the internal faction system
 setup_init_factions = {
-	# Economic Factions
-	if = {
-		limit = {
-			has_idea = small_medium_business_owners
-			NOT = { has_variable = small_medium_business_owners_opinion }
+	# Opinion and the decay floor, matching monthly_tick_internal_factions_opinion
+	for_each_loop = {
+		array = global.internal_faction_tokens
+		value = internal_faction_loop_token
+		if = {
+			limit = { has_idea = var:internal_faction_loop_token }
+			meta_effect = {
+				text = {
+					if = {
+						limit = { NOT = { has_variable = [F]_opinion } }
+						set_variable = { [F]_opinion = 50 }
+					}
+					set_variable = { [F]_opinion_min = { value = 50 add = modifier@if_[F]_minimum_opinion clamp = { min = 0 max = 100 } } }
+				}
+				F = "[?internal_faction_loop_token.GetTokenKey]"
+			}
 		}
-		set_variable = { small_medium_business_owners_opinion = 50 }
-	}
-	if = {
-		limit = {
-			has_idea = international_bankers
-			NOT = { has_variable = international_bankers_opinion }
-		}
-		set_variable = { international_bankers_opinion = 50 }
-	}
-	if = {
-		limit = {
-			has_idea = oligarchs
-			NOT = { has_variable = oligarchs_opinion }
-		}
-		set_variable = { oligarchs_opinion = 50 }
-	}
-	if = {
-		limit = {
-			has_idea = industrial_conglomerates
-			NOT = { has_variable = industrial_conglomerates_opinion }
-		}
-		set_variable = { industrial_conglomerates_opinion = 50 }
-	}
-	if = {
-		limit = {
-			has_idea = fossil_fuel_industry
-			NOT = { has_variable = fossil_fuel_industry_opinion }
-		}
-		set_variable = { fossil_fuel_industry_opinion = 50 }
-	}
-	# Militaristic Factions
-	if = {
-		limit = {
-			has_idea = intelligence_community
-			NOT = { has_variable = intelligence_community_opinion }
-		}
-		set_variable = { intelligence_community_opinion = 50 }
-	}
-	if = {
-		limit = {
-			has_idea = the_military
-			NOT = { has_variable = the_military_opinion }
-		}
-		set_variable = { the_military_opinion = 50 }
-	}
-	if = {
-		limit = {
-			has_idea = defense_industry
-			NOT = { has_variable = defense_industry_opinion }
-		}
-		set_variable = { defense_industry_opinion = 50 }
-	}
-	if = {
-		limit = {
-			has_idea = maritime_industry
-			NOT = { has_variable = maritime_industry_opinion }
-		}
-		set_variable = { maritime_industry_opinion = 50 }
-	}
-	# Special Interest Groups
-	if = {
-		limit = {
-			has_idea = wahabi_ulema
-			NOT = { has_variable = wahabi_ulema_opinion }
-		}
-		set_variable = { wahabi_ulema_opinion = 50 }
-	}
-	if = {
-		limit = {
-			has_idea = the_priesthood
-			NOT = { has_variable = the_priesthood_opinion }
-		}
-		set_variable = { the_priesthood_opinion = 50 }
-	}
-	if = {
-		limit = {
-			has_idea = the_ulema
-			NOT = { has_variable = the_ulema_opinion }
-		}
-		set_variable = { the_ulema_opinion = 50 }
-	}
-	if = {
-		limit = {
-			has_idea = the_clergy
-			NOT = { has_variable = the_clergy_opinion }
-		}
-		set_variable = { the_clergy_opinion = 50 }
-	}
-	if = {
-		limit = {
-			has_idea = communist_cadres
-			NOT = { has_variable = communist_cadres_opinion }
-		}
-		set_variable = { communist_cadres_opinion = 50 }
-	}
-	if = {
-		limit = {
-			has_idea = farmers
-			NOT = { has_variable = farmers_opinion }
-		}
-		set_variable = { farmers_opinion = 50 }
-	}
-	if = {
-		limit = {
-			has_idea = landowners
-			NOT = { has_variable = landowners_opinion }
-		}
-		set_variable = { landowners_opinion = 50 }
-	}
-	if = {
-		limit = {
-			has_idea = labour_unions
-			NOT = { has_variable = labour_unions_opinion }
-		}
-		set_variable = { labour_unions_opinion = 50 }
-	}
-	# Nation Specific
-	if = {
-		limit = {
-			has_idea = foreign_jihadis
-			NOT = { has_variable = foreign_jihadis_opinion }
-		}
-		set_variable = { foreign_jihadis_opinion = 50 }
-	}
-	if = {
-		limit = {
-			has_idea = iranian_quds_force
-			NOT = { has_variable = iranian_quds_force_opinion }
-		}
-		set_variable = { iranian_quds_force_opinion = 50 }
-	}
-	if = {
-		limit = {
-			has_idea = saudi_royal_family
-			NOT = { has_variable = saudi_royal_family_opinion }
-		}
-		set_variable = { saudi_royal_family_opinion = 50 }
-	}
-	if = {
-		limit = {
-			has_idea = chaebols
-			NOT = { has_variable = chaebols_opinion }
-		}
-		set_variable = { chaebols_opinion = 50 }
-	}
-	if = {
-		limit = {
-			has_idea = wall_street
-			NOT = { has_variable = wall_street_opinion }
-		}
-		set_variable = { wall_street_opinion = 50 }
-	}
-	if = {
-		limit = {
-			has_idea = the_donju
-			NOT = { has_variable = the_donju_opinion }
-		}
-		set_variable = { the_donju_opinion = 50 }
-	}
-
-	# Set decay floors, matching monthly_tick_internal_factions_opinion
-	if = {
-		limit = { has_idea = small_medium_business_owners }
-		set_variable = { small_medium_business_owners_opinion_min = { value = 50 add = modifier@if_small_medium_business_owners_minimum_opinion clamp = { min = 0 max = 100 } } }
-	}
-	if = {
-		limit = { has_idea = international_bankers }
-		set_variable = { international_bankers_opinion_min = { value = 50 add = modifier@if_international_bankers_minimum_opinion clamp = { min = 0 max = 100 } } }
-	}
-	if = {
-		limit = { has_idea = oligarchs }
-		set_variable = { oligarchs_opinion_min = { value = 50 add = modifier@if_oligarchs_minimum_opinion clamp = { min = 0 max = 100 } } }
-	}
-	if = {
-		limit = { has_idea = industrial_conglomerates }
-		set_variable = { industrial_conglomerates_opinion_min = { value = 50 add = modifier@if_industrial_conglomerates_minimum_opinion clamp = { min = 0 max = 100 } } }
-	}
-	if = {
-		limit = { has_idea = fossil_fuel_industry }
-		set_variable = { fossil_fuel_industry_opinion_min = { value = 50 add = modifier@if_fossil_fuel_industry_minimum_opinion clamp = { min = 0 max = 100 } } }
-	}
-	if = {
-		limit = { has_idea = intelligence_community }
-		set_variable = { intelligence_community_opinion_min = { value = 50 add = modifier@if_intelligence_community_minimum_opinion clamp = { min = 0 max = 100 } } }
-	}
-	if = {
-		limit = { has_idea = the_military }
-		set_variable = { the_military_opinion_min = { value = 50 add = modifier@if_the_military_minimum_opinion clamp = { min = 0 max = 100 } } }
-	}
-	if = {
-		limit = { has_idea = defense_industry }
-		set_variable = { defense_industry_opinion_min = { value = 50 add = modifier@if_defense_industry_minimum_opinion clamp = { min = 0 max = 100 } } }
-	}
-	if = {
-		limit = { has_idea = maritime_industry }
-		set_variable = { maritime_industry_opinion_min = { value = 50 add = modifier@if_maritime_industry_minimum_opinion clamp = { min = 0 max = 100 } } }
-	}
-	if = {
-		limit = { has_idea = wahabi_ulema }
-		set_variable = { wahabi_ulema_opinion_min = { value = 50 add = modifier@if_wahabi_ulema_minimum_opinion clamp = { min = 0 max = 100 } } }
-	}
-	if = {
-		limit = { has_idea = the_priesthood }
-		set_variable = { the_priesthood_opinion_min = { value = 50 add = modifier@if_the_priesthood_minimum_opinion clamp = { min = 0 max = 100 } } }
-	}
-	if = {
-		limit = { has_idea = the_ulema }
-		set_variable = { the_ulema_opinion_min = { value = 50 add = modifier@if_the_ulema_minimum_opinion clamp = { min = 0 max = 100 } } }
-	}
-	if = {
-		limit = { has_idea = the_clergy }
-		set_variable = { the_clergy_opinion_min = { value = 50 add = modifier@if_the_clergy_minimum_opinion clamp = { min = 0 max = 100 } } }
-	}
-	if = {
-		limit = { has_idea = communist_cadres }
-		set_variable = { communist_cadres_opinion_min = { value = 50 add = modifier@if_communist_cadres_minimum_opinion clamp = { min = 0 max = 100 } } }
-	}
-	if = {
-		limit = { has_idea = farmers }
-		set_variable = { farmers_opinion_min = { value = 50 add = modifier@if_farmers_minimum_opinion clamp = { min = 0 max = 100 } } }
-	}
-	if = {
-		limit = { has_idea = landowners }
-		set_variable = { landowners_opinion_min = { value = 50 add = modifier@if_landowners_minimum_opinion clamp = { min = 0 max = 100 } } }
-	}
-	if = {
-		limit = { has_idea = labour_unions }
-		set_variable = { labour_unions_opinion_min = { value = 50 add = modifier@if_labour_unions_minimum_opinion clamp = { min = 0 max = 100 } } }
-	}
-	if = {
-		limit = { has_idea = foreign_jihadis }
-		set_variable = { foreign_jihadis_opinion_min = { value = 50 add = modifier@if_foreign_jihadis_minimum_opinion clamp = { min = 0 max = 100 } } }
-	}
-	if = {
-		limit = { has_idea = iranian_quds_force }
-		set_variable = { iranian_quds_force_opinion_min = { value = 50 add = modifier@if_iranian_quds_force_minimum_opinion clamp = { min = 0 max = 100 } } }
-	}
-	if = {
-		limit = { has_idea = saudi_royal_family }
-		set_variable = { saudi_royal_family_opinion_min = { value = 50 add = modifier@if_saudi_royal_family_minimum_opinion clamp = { min = 0 max = 100 } } }
-	}
-	if = {
-		limit = { has_idea = chaebols }
-		set_variable = { chaebols_opinion_min = { value = 50 add = modifier@if_chaebols_minimum_opinion clamp = { min = 0 max = 100 } } }
-	}
-	if = {
-		limit = { has_idea = wall_street }
-		set_variable = { wall_street_opinion_min = { value = 50 add = modifier@if_wall_street_minimum_opinion clamp = { min = 0 max = 100 } } }
-	}
-	if = {
-		limit = { has_idea = the_donju }
-		set_variable = { the_donju_opinion_min = { value = 50 add = modifier@if_the_donju_minimum_opinion clamp = { min = 0 max = 100 } } }
 	}
 
 	initialize_internal_faction_dynamic_modifiers = yes
@@ -291,106 +88,19 @@ display_election_campaign_status = {
 	# Further Modified by your factions
 	set_variable = { campaign_funding_count = 10 }
 
-	# Economic Factions
-	if = { limit = { has_idea = small_medium_business_owners }
-		set_temp_variable = { temp_faction_opinion = small_medium_business_owners_opinion }
-		calculate_election_funding_from_opinion = yes
-	}
-	if = { limit = { has_idea = international_bankers }
-		set_temp_variable = { temp_faction_opinion = international_bankers_opinion }
-		calculate_election_funding_from_opinion = yes
-	}
-	if = { limit = { has_idea = fossil_fuel_industry }
-		set_temp_variable = { temp_faction_opinion = fossil_fuel_industry_opinion }
-		calculate_election_funding_from_opinion = yes
-	}
-	if = { limit = { has_idea = industrial_conglomerates }
-		set_temp_variable = { temp_faction_opinion = industrial_conglomerates_opinion }
-		calculate_election_funding_from_opinion = yes
-	}
-	if = { limit = { has_idea = oligarchs }
-		set_temp_variable = { temp_faction_opinion = oligarchs_opinion }
-		calculate_election_funding_from_opinion = yes
-	}
-
-	# Militaristic Groups
-	if = { limit = { has_idea = defense_industry }
-		set_temp_variable = { temp_faction_opinion = defense_industry_opinion }
-		calculate_election_funding_from_opinion = yes
-	}
-	if = { limit = { has_idea = maritime_industry }
-		set_temp_variable = { temp_faction_opinion = maritime_industry_opinion }
-		calculate_election_funding_from_opinion = yes
-	}
-	if = { limit = { has_idea = the_military }
-		set_temp_variable = { temp_faction_opinion = the_military_opinion }
-		calculate_election_funding_from_opinion = yes
-	}
-	if = { limit = { has_idea = intelligence_community }
-		set_temp_variable = { temp_faction_opinion = intelligence_community_opinion }
-		calculate_election_funding_from_opinion = yes
-	}
-
-	# Special Interest Groups
-	if = { limit = { has_idea = labour_unions }
-		set_temp_variable = { temp_faction_opinion = labour_unions_opinion }
-		calculate_election_funding_from_opinion = yes
-	}
-	if = { limit = { has_idea = landowners }
-		set_temp_variable = { temp_faction_opinion = landowners_opinion }
-		calculate_election_funding_from_opinion = yes
-	}
-	if = { limit = { has_idea = farmers }
-		set_temp_variable = { temp_faction_opinion = farmers_opinion }
-		calculate_election_funding_from_opinion = yes
-	}
-	if = { limit = { has_idea = communist_cadres }
-		set_temp_variable = { temp_faction_opinion = communist_cadres_opinion }
-		calculate_election_funding_from_opinion = yes
-	}
-
-	# Religious Factions
-	if = { limit = { has_idea = the_priesthood }
-		set_temp_variable = { temp_faction_opinion = the_priesthood_opinion }
-		calculate_election_funding_from_opinion = yes
-	}
-	if = { limit = { has_idea = the_ulema }
-		set_temp_variable = { temp_faction_opinion = the_ulema_opinion }
-		calculate_election_funding_from_opinion = yes
-	}
-	if = { limit = { has_idea = the_clergy }
-		set_temp_variable = { temp_faction_opinion = the_clergy_opinion }
-		calculate_election_funding_from_opinion = yes
-	}
-	if = { limit = { has_idea = wahabi_ulema }
-		set_temp_variable = { temp_faction_opinion = wahabi_ulema_opinion }
-		calculate_election_funding_from_opinion = yes
-	}
-
-	# Nation Specific Factions
-	if = { limit = { has_idea = the_donju }
-		set_temp_variable = { temp_faction_opinion = the_donju_opinion }
-		calculate_election_funding_from_opinion = yes
-	}
-	if = { limit = { has_idea = saudi_royal_family }
-		set_temp_variable = { temp_faction_opinion = saudi_royal_family_opinion }
-		calculate_election_funding_from_opinion = yes
-	}
-	if = { limit = { has_idea = iranian_quds_force }
-		set_temp_variable = { temp_faction_opinion = iranian_quds_force_opinion }
-		calculate_election_funding_from_opinion = yes
-	}
-	if = { limit = { has_idea = foreign_jihadis }
-		set_temp_variable = { temp_faction_opinion = foreign_jihadis_opinion }
-		calculate_election_funding_from_opinion = yes
-	}
-	if = { limit = { has_idea = wall_street }
-		set_temp_variable = { temp_faction_opinion = wall_street_opinion }
-		calculate_election_funding_from_opinion = yes
-	}
-	if = { limit = { has_idea = chaebols }
-		set_temp_variable = { temp_faction_opinion = chaebols_opinion }
-		calculate_election_funding_from_opinion = yes
+	for_each_loop = {
+		array = global.internal_faction_tokens
+		value = internal_faction_loop_token
+		if = {
+			limit = { has_idea = var:internal_faction_loop_token }
+			meta_effect = {
+				text = {
+					set_temp_variable = { temp_faction_opinion = [F]_opinion }
+				}
+				F = "[?internal_faction_loop_token.GetTokenKey]"
+			}
+			calculate_election_funding_from_opinion = yes
+		}
 	}
 
 	custom_effect_tooltip = display_internal_faction_election_effects
@@ -418,330 +128,27 @@ calculate_election_funding_from_opinion = {
 # Cleanup Function:
 # This is a tidy function to remove a variable if a nation no longer has a faction it will clear its variable
 if_no_longer_has_faction_clear_previous = {
-	if = {
-		limit = {
-			NOT = { has_idea = small_medium_business_owners }
-			has_variable = small_medium_business_owners_opinion
+	# Each removed faction is set to opinion 50 and its DYNMOD rerun before the clear. That sets
+	# every effect variable to 0, so the add-faction preview shows 0.00 again, as for a faction never held.
+	for_each_loop = {
+		array = global.internal_faction_tokens
+		value = internal_faction_loop_token
+		if = {
+			limit = { NOT = { has_idea = var:internal_faction_loop_token } }
+			meta_effect = {
+				text = {
+					if = {
+						limit = { has_variable = [F]_opinion }
+						set_variable = { [F]_opinion = 50 }
+						apply_[F]_dynamic_effect_DYNMOD = yes
+						clear_variable = [F]_opinion
+						clear_variable = [F]_opinion_min
+						if = { limit = { has_dynamic_modifier = { modifier = [F]_dynamic_modifier } } remove_dynamic_modifier = { modifier = [F]_dynamic_modifier } }
+					}
+				}
+				F = "[?internal_faction_loop_token.GetTokenKey]"
+			}
 		}
-		clear_variable = small_medium_business_owners_opinion
-		clear_variable = small_medium_business_owners_opinion_min
-		clear_variable = SMBO_production_speed_industrial_complex_factor
-		clear_variable = SMBO_stability_factor
-		clear_variable = SMBO_consumer_goods_factor_var
-		clear_variable = SMBO_civilian_industry_tax_modifier_var
-		clear_variable = SMBO_production_speed_internet_station_factor_var
-		clear_variable = SMBO_civilian_factories_productivity_var
-		if = { limit = { has_dynamic_modifier = { modifier = small_medium_business_owners_dynamic_modifier } } remove_dynamic_modifier = { modifier = small_medium_business_owners_dynamic_modifier } }
-	}
-	if = {
-		limit = {
-			NOT = { has_idea = international_bankers }
-			has_variable = international_bankers_opinion
-		}
-		clear_variable = international_bankers_opinion
-		clear_variable = international_bankers_opinion_min
-		clear_variable = INTB_psof_var
-		clear_variable = INTB_local_resources_factor_var
-		clear_variable = INTB_trade_opinion_factor_var
-		clear_variable = INTB_democratic_acceptance_factor_var
-		clear_variable = INTB_democratic_drift_var
-		clear_variable = INTB_investment_duration_var
-		clear_variable = INTB_investment_cost_var
-		clear_variable = intb_investment_sale_recovery_var
-		clear_variable = INTB_office_park_income_tax_modifier_var
-		if = { limit = { has_dynamic_modifier = { modifier = international_bankers_dynamic_modifier } } remove_dynamic_modifier = { modifier = international_bankers_dynamic_modifier } }
-	}
-	if = {
-		limit = {
-			NOT = { has_idea = fossil_fuel_industry }
-			has_variable = fossil_fuel_industry_opinion
-		}
-		clear_variable = fossil_fuel_industry_opinion
-		clear_variable = fossil_fuel_industry_opinion_min
-		clear_variable = FFI_local_resource_factor_var
-		clear_variable = FFI_fuel_gain_factor_var
-		clear_variable = FFI_justify_war_goal_time_var
-		clear_variable = FFI_oil_export_multiplier_modifier_var
-		clear_variable = FFI_production_speed_fuel_silo_factor_var
-		if = { limit = { has_dynamic_modifier = { modifier = fossil_fuel_industry_dynamic_modifier } } remove_dynamic_modifier = { modifier = fossil_fuel_industry_dynamic_modifier } }
-	}
-	if = {
-		limit = {
-			NOT = { has_idea = industrial_conglomerates }
-			has_variable = industrial_conglomerates_opinion
-		}
-		clear_variable = industrial_conglomerates_opinion
-		clear_variable = industrial_conglomerates_opinion_min
-		clear_variable = ICL_psifra_factor_var
-		clear_variable = ICL_local_resources_factor_var
-		clear_variable = ICL_communism_acceptance_factor_var
-		clear_variable = ICL_communism_drift
-		clear_variable = ICL_civilian_industry_tax_modifier_var
-		if = { limit = { has_dynamic_modifier = { modifier = industrial_conglomerates_dynamic_modifier } } remove_dynamic_modifier = { modifier = industrial_conglomerates_dynamic_modifier } }
-	}
-	if = {
-		limit = {
-			NOT = { has_idea = oligarchs }
-			has_variable = oligarchs_opinion
-		}
-		clear_variable = oligarchs_opinion
-		clear_variable = oligarchs_opinion_min
-		clear_variable = OLI_psic_factor_var
-		clear_variable = OLI_local_resources_factor_var
-		clear_variable = OLI_communism_acceptance_factor_var
-		clear_variable = OLI_communism_drift_var
-		clear_variable = OLI_military_industrial_organization_funds_gain_var
-		if = { limit = { has_dynamic_modifier = { modifier = oligarchs_dynamic_modifier } } remove_dynamic_modifier = { modifier = oligarchs_dynamic_modifier } }
-	}
-	if = {
-		limit = {
-			NOT = { has_idea = maritime_industry }
-			has_variable = maritime_industry_opinion
-		}
-		clear_variable = maritime_industry_opinion
-		clear_variable = maritime_industry_opinion_min
-		clear_variable = MRI_dockyard_factor_var
-		clear_variable = MRI_psvb_factor_var
-		clear_variable = MRI_industrial_capacity_dockyard_var
-		clear_variable = MRI_navy_max_range_factor_var
-		clear_variable = MRI_dockyard_productivity_var
-		clear_variable = MRI_dockyard_income_tax_modifier_var
-		if = { limit = { has_dynamic_modifier = { modifier = maritime_industry_dynamic_modifier } } remove_dynamic_modifier = { modifier = maritime_industry_dynamic_modifier } }
-	}
-	if = {
-		limit = {
-			NOT = { has_idea = defense_industry }
-			has_variable = defense_industry_opinion
-		}
-		clear_variable = defense_industry_opinion
-		clear_variable = defense_industry_opinion_min
-		clear_variable = DEF_military_factory_speed_factor_var
-		clear_variable = DEF_factory_base_efficiency_factor_var
-		clear_variable = DEF_factory_efficiency_gain_factor_var
-		clear_variable = DEF_military_factories_productivity_var
-		clear_variable = DEF_military_industry_tax_modifier_var
-		clear_variable = DEF_military_industrial_organization_industrial_manufacturer_assign_cost_var
-		clear_variable = DEF_military_industrial_organization_design_team_assign_cost_var
-		if = { limit = { has_dynamic_modifier = { modifier = defense_industry_dynamic_modifier } } remove_dynamic_modifier = { modifier = defense_industry_dynamic_modifier } }
-	}
-	if = {
-		limit = {
-			NOT = { has_idea = the_military }
-			has_variable = the_military_opinion
-		}
-		clear_variable = the_military_opinion
-		clear_variable = the_military_opinion_min
-		clear_variable = MILI_army_org_factor_var
-		clear_variable = MILI_army_morale_factor_var
-		clear_variable = MILI_training_time_factor_var
-		clear_variable = MILI_air_base_production_factor_var
-		clear_variable = MILI_personnel_cost_multiplier_modifier_var
-		clear_variable = MILI_generate_wargoal_tension_var
-		if = { limit = { has_dynamic_modifier = { modifier = the_military_dynamic_modifier } } remove_dynamic_modifier = { modifier = the_military_dynamic_modifier } }
-	}
-	if = {
-		limit = {
-			NOT = { has_idea = intelligence_community }
-			has_variable = intelligence_community_opinion
-		}
-		clear_variable = intelligence_community_opinion
-		clear_variable = intelligence_community_opinion_min
-		clear_variable = INTC_decryption_factor_var
-		clear_variable = INTC_encryption_factor_var
-		clear_variable = INTC_foreign_subversive_activies_upkeep_var
-		clear_variable = INTC_foreign_subversive_activies_var
-		clear_variable = INTC_civilian_intel_factor_var
-		clear_variable = INTC_army_intel_factor_var
-		clear_variable = INTC_navy_intel_factor_var
-		clear_variable = INTC_airforce_intel_factor_var
-		clear_variable = INTC_radar_station_factor_var
-		clear_variable = INTC_foreign_influence_modifier
-		if = { limit = { has_dynamic_modifier = { modifier = intelligence_community_dynamic_modifier } } remove_dynamic_modifier = { modifier = intelligence_community_dynamic_modifier } }
-	}
-	if = {
-		limit = {
-			NOT = { has_idea = labour_unions }
-			has_variable = labour_unions_opinion
-		}
-		clear_variable = labour_unions_opinion
-		clear_variable = labour_unions_opinion_min
-		clear_variable = LBU_production_factory_efficiency_gain_factor_var
-		clear_variable = LBU_production_start_effiency_factor_var
-		clear_variable = LBU_political_power_factor_var
-		clear_variable = LBU_health_cost_multiplier_modifier_var
-		clear_variable = LBU_social_cost_multiplier_modifier_var
-		if = { limit = { has_dynamic_modifier = { modifier = labour_unions_dynamic_modifier } } remove_dynamic_modifier = { modifier = labour_unions_dynamic_modifier } }
-	}
-	if = {
-		limit = {
-			NOT = { has_idea = landowners }
-			has_variable = landowners_opinion
-		}
-		clear_variable = landowners_opinion
-		clear_variable = landowners_opinion_min
-		clear_variable = LAND_local_resources_factor_var
-		clear_variable = LAND_conscription_factor_var
-		clear_variable = LAND_psic_factor_var
-		clear_variable = LAND_office_park_income_tax_modifier_var
-		clear_variable = LAND_political_power_factor_var
-		if = { limit = { has_dynamic_modifier = { modifier = landowners_dynamic_modifier } } remove_dynamic_modifier = { modifier = landowners_dynamic_modifier } }
-	}
-	if = {
-		limit = {
-			NOT = { has_idea = farmers }
-			has_variable = farmers_opinion
-		}
-		clear_variable = farmers_opinion
-		clear_variable = farmers_opinion_min
-		clear_variable = FARM_conscription_factor_var
-		clear_variable = FARM_consumer_goods_factor_var
-		clear_variable = FARM_monthly_pop_var
-		clear_variable = FARM_productivity_modifier_var
-		clear_variable = FARM_agriculture_income_modifier_var
-		clear_variable = FARM_production_speed_agricultural_district_factor_var
-		if = { limit = { has_dynamic_modifier = { modifier = farmers_dynamic_modifier } } remove_dynamic_modifier = { modifier = farmers_dynamic_modifier } }
-	}
-	if = {
-		limit = {
-			NOT = { has_idea = communist_cadres }
-			has_variable = communist_cadres_opinion
-		}
-		clear_variable = communist_cadres_opinion
-		clear_variable = communist_cadres_opinion_min
-		clear_variable = COM_army_org_regain_var
-		clear_variable = COM_consumer_good_factor_var
-		clear_variable = COM_army_core_defence_factor_var
-		clear_variable = COM_mobilization_speed_var
-		clear_variable = COM_bureaucracy_cost_multiplier_modifier_var
-		if = { limit = { has_dynamic_modifier = { modifier = communist_cadres_dynamic_modifier } } remove_dynamic_modifier = { modifier = communist_cadres_dynamic_modifier } }
-	}
-	if = {
-		limit = {
-			NOT = { has_idea = the_priesthood }
-			has_variable = the_priesthood_opinion
-		}
-		clear_variable = the_priesthood_opinion
-		clear_variable = the_priesthood_opinion_min
-		clear_variable = PRIEST_stability_factor_var
-		clear_variable = PRIEST_monthly_population_var
-		clear_variable = PRIEST_political_power_var
-		clear_variable = PRIEST_education_cost_multiplier_modifier_var
-		if = { limit = { has_dynamic_modifier = { modifier = the_priesthood_dynamic_modifier } } remove_dynamic_modifier = { modifier = the_priesthood_dynamic_modifier } }
-	}
-	if = {
-		limit = {
-			NOT = { has_idea = the_ulema }
-			has_variable = the_ulema_opinion
-		}
-		clear_variable = the_ulema_opinion
-		clear_variable = the_ulema_opinion_min
-		clear_variable = ULE_stability_factor_var
-		clear_variable = ULE_monthly_population_var
-		clear_variable = ULE_political_power_var
-		clear_variable = ULE_education_cost_multiplier_modifier_var
-		if = { limit = { has_dynamic_modifier = { modifier = the_ulema_dynamic_modifier } } remove_dynamic_modifier = { modifier = the_ulema_dynamic_modifier } }
-	}
-	if = {
-		limit = {
-			NOT = { has_idea = the_clergy }
-			has_variable = the_clergy_opinion
-		}
-		clear_variable = the_clergy_opinion
-		clear_variable = the_clergy_opinion_min
-		clear_variable = CLER_stability_factor_var
-		clear_variable = CLER_monthly_population_var
-		clear_variable = CLER_political_power_var
-		clear_variable = CLER_education_cost_multiplier_modifier_var
-		if = { limit = { has_dynamic_modifier = { modifier = the_clergy_dynamic_modifier } } remove_dynamic_modifier = { modifier = the_clergy_dynamic_modifier } }
-	}
-	if = {
-		limit = {
-			NOT = { has_idea = wahabi_ulema }
-			has_variable = wahabi_ulema_opinion
-		}
-		clear_variable = wahabi_ulema_opinion
-		clear_variable = wahabi_ulema_opinion_min
-		clear_variable = WAHULE_stability_factor_var
-		clear_variable = WAHULE_monthly_population_var
-		clear_variable = WAHULE_political_power_var
-		clear_variable = WAHULE_fascism_drift_var
-		clear_variable = WAHULE_education_cost_multiplier_modifier_var
-		if = { limit = { has_dynamic_modifier = { modifier = wahabi_ulema_dynamic_modifier } } remove_dynamic_modifier = { modifier = wahabi_ulema_dynamic_modifier } }
-	}
-	if = {
-		limit = {
-			NOT = { has_idea = the_donju }
-			has_variable = the_donju_opinion
-		}
-		clear_variable = the_donju_opinion
-		clear_variable = the_donju_opinion_min
-		clear_variable = DONJU_production_speed_industrial_complex_factor
-		clear_variable = DONJU_stability_factor
-		clear_variable = DONJU_consunmer_goods_factor_var
-		clear_variable = DONJU_infrastructure_production_speed_var
-		if = { limit = { has_dynamic_modifier = { modifier = the_donju_dynamic_modifier } } remove_dynamic_modifier = { modifier = the_donju_dynamic_modifier } }
-	}
-	if = {
-		limit = {
-			NOT = { has_idea = saudi_royal_family }
-			has_variable = saudi_royal_family_opinion
-		}
-		clear_variable = saudi_royal_family_opinion
-		clear_variable = saudi_royal_family_opinion_min
-		clear_variable = SARF_political_power_factor_var #20% Max
-		clear_variable = SARF_ideology_drift_defense_var #25% Max
-		clear_variable = SARF_stability_factor_var #5% max
-		if = { limit = { has_dynamic_modifier = { modifier = saudi_royal_family_dynamic_modifier } } remove_dynamic_modifier = { modifier = saudi_royal_family_dynamic_modifier } }
-	}
-	if = {
-		limit = {
-			NOT = { has_idea = iranian_quds_force }
-			has_variable = iranian_quds_force_opinion
-		}
-		clear_variable = iranian_quds_force_opinion
-		clear_variable = iranian_quds_force_opinion_min
-		clear_variable = IRGC_commmunist_drift_var
-		if = { limit = { has_dynamic_modifier = { modifier = iranian_quds_force_dynamic_modifier } } remove_dynamic_modifier = { modifier = iranian_quds_force_dynamic_modifier } }
-	}
-	if = {
-		limit = {
-			NOT = { has_idea = foreign_jihadis }
-			has_variable = foreign_jihadis_opinion
-		}
-		clear_variable = foreign_jihadis_opinion
-		clear_variable = foreign_jihadis_opinion_min
-		clear_variable = JIHAD_fascism_drift_var
-		clear_variable = JIHAD_non_core_manpower_var
-		clear_variable = JIHAD_special_forces_cap_var
-		if = { limit = { has_dynamic_modifier = { modifier = foreign_jihadis_force_dynamic_modifier } } remove_dynamic_modifier = { modifier = foreign_jihadis_force_dynamic_modifier } }
-	}
-	if = {
-		limit = {
-			NOT = { has_idea = wall_street }
-			has_variable = wall_street_opinion
-		}
-		clear_variable = wall_street_opinion
-		clear_variable = wall_street_opinion_min
-		clear_variable = WALL_local_resources_factor_var
-		clear_variable = WALL_trade_opinion_factor_var
-		clear_variable = WALL_psic_factor_var
-		clear_variable = WALL_office_park_income_tax_modifier_var
-		clear_variable = WALL_investment_cost_var
-		clear_variable = wall_investment_sale_recovery_var
-		clear_variable = WALL_investment_duration_var
-		if = { limit = { has_dynamic_modifier = { modifier = wall_street_force_dynamic_modifier } } remove_dynamic_modifier = { modifier = wall_street_force_dynamic_modifier } }
-	}
-	if = {
-		limit = {
-			NOT = { has_idea = chaebols }
-			has_variable = chaebols_opinion
-		}
-		clear_variable = chaebols_opinion
-		clear_variable = chaebols_opinion_min
-		clear_variable = CHAE_psic_factor_var
-		clear_variable = CHAE_psinfra_factor_avr
-		clear_variable = CHAE_local_resouces_factor
-		if = { limit = { has_dynamic_modifier = { modifier = chaebols_force_dynamic_modifier } } remove_dynamic_modifier = { modifier = chaebols_force_dynamic_modifier } }
 	}
 
 	update_mio_catalog_dirty_variable = yes
@@ -755,99 +162,19 @@ initialize_internal_faction_dynamic_modifiers = {
 		limit = { is_debug = yes }
 		log = "[GetDateText]: [THIS.GetName]: initialization of dynamic modifiers for Internal Faction System"
 	}
-	#Economic Internal Factions
-	if = { limit = { has_idea = small_medium_business_owners }
-		add_dynamic_modifier = { modifier = small_medium_business_owners_dynamic_modifier }
-		apply_small_medium_business_owner_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = international_bankers }
-		add_dynamic_modifier = { modifier = international_bankers_dynamic_modifier }
-		apply_international_bankers_dynamic_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = fossil_fuel_industry }
-		add_dynamic_modifier = { modifier = fossil_fuel_industry_dynamic_modifier }
-		apply_fossil_fuel_industry_dynamic_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = industrial_conglomerates }
-		add_dynamic_modifier = { modifier = industrial_conglomerates_dynamic_modifier }
-		apply_industrial_conglomerates_dynamic_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = oligarchs }
-		add_dynamic_modifier = { modifier = oligarchs_dynamic_modifier }
-		apply_oligarchs_dynamic_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = maritime_industry }
-		add_dynamic_modifier = { modifier = maritime_industry_dynamic_modifier }
-		apply_maritime_industry_dynamic_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = defense_industry }
-		add_dynamic_modifier = { modifier = defense_industry_dynamic_modifier }
-		apply_defense_industry_dynamic_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = the_military }
-		add_dynamic_modifier = { modifier = the_military_dynamic_modifier }
-		apply_the_military_dynamic_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = intelligence_community }
-		add_dynamic_modifier = { modifier = intelligence_community_dynamic_modifier }
-		apply_intelligence_community_dynamic_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = labour_unions }
-		add_dynamic_modifier = { modifier = labour_unions_dynamic_modifier }
-		apply_labour_unions_dynamic_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = landowners }
-		add_dynamic_modifier = { modifier = landowners_dynamic_modifier }
-		apply_landowners_dynamic_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = farmers }
-		add_dynamic_modifier = { modifier = farmers_dynamic_modifier }
-		apply_farmers_dynamic_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = communist_cadres }
-		add_dynamic_modifier = { modifier = communist_cadres_dynamic_modifier }
-		apply_communist_cadres_dynamic_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = the_priesthood }
-		add_dynamic_modifier = { modifier = the_priesthood_dynamic_modifier }
-		apply_the_priesthood_dynamic_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = the_ulema }
-		add_dynamic_modifier = { modifier = the_ulema_dynamic_modifier }
-		apply_the_ulema_dynamic_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = the_clergy }
-		add_dynamic_modifier = { modifier = the_clergy_dynamic_modifier }
-		apply_the_clergy_dynamic_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = wahabi_ulema }
-		add_dynamic_modifier = { modifier = wahabi_ulema_dynamic_modifier }
-		apply_wahabi_ulema_dynamic_effect_DYNMOD = yes
-	}
-	# Nation Specific Factions
-	if = { limit = { has_idea = the_donju }
-		add_dynamic_modifier = { modifier = the_donju_dynamic_modifier }
-		apply_the_donju_dynamic_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = saudi_royal_family }
-		add_dynamic_modifier = { modifier = saudi_royal_family_dynamic_modifier }
-		apply_saudi_royal_family_dynamic_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = iranian_quds_force }
-		add_dynamic_modifier = { modifier = iranian_quds_force_dynamic_modifier }
-		apply_irgc_iranian_quds_force_dynamic_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = foreign_jihadis }
-		add_dynamic_modifier = { modifier = foreign_jihadis_force_dynamic_modifier }
-		apply_foreign_jihadis_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = wall_street }
-		add_dynamic_modifier = { modifier = wall_street_force_dynamic_modifier }
-		apply_wall_street_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = chaebols }
-		add_dynamic_modifier = { modifier = chaebols_force_dynamic_modifier }
-		apply_chaebols_effect_DYNMOD = yes
+	for_each_loop = {
+		array = global.internal_faction_tokens
+		value = internal_faction_loop_token
+		if = {
+			limit = { has_idea = var:internal_faction_loop_token }
+			meta_effect = {
+				text = {
+					add_dynamic_modifier = { modifier = [F]_dynamic_modifier }
+					apply_[F]_dynamic_effect_DYNMOD = yes
+				}
+				F = "[?internal_faction_loop_token.GetTokenKey]"
+			}
+		}
 	}
 }
 
@@ -855,7 +182,7 @@ initialize_internal_faction_dynamic_modifiers = {
 # This section pertains to the updating of the Dynamic Modifiers for the individual Internal Factions
 
 # Economic Factions
-apply_small_medium_business_owner_effect_DYNMOD = {
+apply_small_medium_business_owners_dynamic_effect_DYNMOD = {
 	# (Opinion - 50) times the scaled factor - Max values: 15%, 10%, -10%, 20%
 	set_variable = { SMBO_production_speed_industrial_complex_factor = { value = small_medium_business_owners_opinion subtract = 50 multiply = 0.003 } }
 	set_variable = { SMBO_stability_factor = { value = small_medium_business_owners_opinion subtract = 50 multiply = 0.002 } }
@@ -1026,17 +353,17 @@ apply_saudi_royal_family_dynamic_effect_DYNMOD = {
 	set_variable = { SARF_ideology_drift_defense_var = { value = saudi_royal_family_opinion subtract = 50 multiply = 0.005 } }
 	set_variable = { SARF_stability_factor_var = { value = saudi_royal_family_opinion subtract = 50 multiply = 0.003 } }
 }
-apply_irgc_iranian_quds_force_dynamic_effect_DYNMOD = {
+apply_iranian_quds_force_dynamic_effect_DYNMOD = {
 	# (Opinion - 50) times the scaled factor
 	set_variable = { IRGC_commmunist_drift_var = { value = iranian_quds_force_opinion subtract = 50 multiply = 0.002 } }
 }
-apply_foreign_jihadis_effect_DYNMOD = {
+apply_foreign_jihadis_dynamic_effect_DYNMOD = {
 	# (Opinion - 50) times the scaled factor - Max values: 15%, 15%, 15%
 	set_variable = { JIHAD_fascism_drift_var = { value = foreign_jihadis_opinion subtract = 50 multiply = 0.002 } }
 	set_variable = { JIHAD_non_core_manpower_var = { value = foreign_jihadis_opinion subtract = 50 multiply = 0.002 } }
 	set_variable = { JIHAD_special_forces_cap_var = { value = foreign_jihadis_opinion subtract = 50 multiply = 0.004 } }
 }
-apply_wall_street_effect_DYNMOD = {
+apply_wall_street_dynamic_effect_DYNMOD = {
 	# (Opinion - 50) times the scaled factor - Max values: 15%, 15%, 15%
 	set_variable = { WALL_local_resources_factor_var = { value = wall_street_opinion subtract = 50 multiply = 0.001 } }
 	set_variable = { WALL_trade_opinion_factor_var = { value = wall_street_opinion subtract = 50 multiply = 0.004 } }
@@ -1047,7 +374,7 @@ apply_wall_street_effect_DYNMOD = {
 	set_variable = { wall_investment_sale_recovery_var = { value = wall_street_opinion subtract = 50 multiply = 0.002 clamp = { min = -0.10 max = 0.10 } } }
 	set_variable = { WALL_investment_duration_var = { value = wall_street_opinion subtract = 50 multiply = -0.002 } }
 }
-apply_chaebols_effect_DYNMOD = {
+apply_chaebols_dynamic_effect_DYNMOD = {
 	# (Opinion - 50) times the scaled factor - Max values: 15%, 15%, 15%
 	set_variable = { CHAE_psic_factor_var = { value = chaebols_opinion subtract = 50 multiply = 0.003 } }
 	set_variable = { CHAE_psinfra_factor_avr = { value = chaebols_opinion subtract = 50 multiply = 0.003 } }
@@ -1061,11 +388,11 @@ autocrats_opinion_change = {
 	if = {
 		limit = {
 			OR = {
-				western_autocrats_are_in_power = yes	#Western Autocrats
-				check_variable = { ruling_party = 7 }	#Emerging autocrats
-				check_variable = { ruling_party = 13 }	#Neutral autocrats
-				check_variable = { ruling_party = 21 }	#fascists
-				check_variable = { ruling_party = 22 }	#military junta
+				western_autocrats_are_in_power = yes #Western Autocrats
+				check_variable = { ruling_party = 7 } #Emerging autocrats
+				check_variable = { ruling_party = 13 } #Neutral autocrats
+				check_variable = { ruling_party = 21 } #fascists
+				check_variable = { ruling_party = 22 } #military junta
 			}
 			check_variable = { temp_opinion > 0 }
 		}
@@ -1082,28 +409,42 @@ autocrats_opinion_change = {
 #	 change_defense_industry_opinion = yes #Automatically will handle any updates
 # }
 
+# Effect: apply_internal_faction_opinion_change
+# Purpose: Shared body of every change_<id>_opinion: applies the opinion change within the faction's limits and updates its dynamic modifier
+# Callers check has_idea and show the opinion tooltip.
+# Parameters:
+# - internal_faction_change_token: the faction idea token, such as token:farmers
+# - temp_opinion_change (set by autocrats_opinion_change): signed opinion change
+apply_internal_faction_opinion_change = {
+	hidden_effect = {
+		meta_effect = {
+			text = {
+				set_variable = {
+					[F]_opinion = {
+						value = [F]_opinion
+						add = temp_opinion_change
+						max = modifier@if_[F]_minimum_opinion
+						min = { value = 100 add = modifier@if_[F]_maximum_opinion }
+						clamp = { min = 0 max = 100 }
+					}
+				}
+				apply_[F]_dynamic_effect_DYNMOD = yes
+			}
+			F = "[?internal_faction_change_token.GetTokenKey]"
+		}
+	}
+}
+
 # Effect: change_small_medium_business_owners_opinion
 # Purpose: Changes the Small and Medium Business Owners faction's opinion, within its limits, if the country has it
 # Parameters:
 # - temp_opinion: signed opinion change
 change_small_medium_business_owners_opinion = {
 	if = { limit = { has_idea = small_medium_business_owners }
-
 		autocrats_opinion_change = yes
-
-		set_variable = {
-			small_medium_business_owners_opinion = {
-				value = small_medium_business_owners_opinion
-				add = temp_opinion_change
-				max = modifier@if_small_medium_business_owners_minimum_opinion
-				min = { value = 100 add = modifier@if_small_medium_business_owners_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
+		set_temp_variable = { internal_faction_change_token = token:small_medium_business_owners }
+		apply_internal_faction_opinion_change = yes
 		custom_effect_tooltip = display_small_medium_business_owners_opinion
-		# Updates the Dynamic Modifiers
-		apply_small_medium_business_owner_effect_DYNMOD = yes
-
 	}
 }
 
@@ -1113,22 +454,10 @@ change_small_medium_business_owners_opinion = {
 # - temp_opinion: signed opinion change
 change_industrial_conglomerates_opinion = {
 	if = { limit = { has_idea = industrial_conglomerates }
-
 		autocrats_opinion_change = yes
-
-		set_variable = {
-			industrial_conglomerates_opinion = {
-				value = industrial_conglomerates_opinion
-				add = temp_opinion_change
-				max = modifier@if_industrial_conglomerates_minimum_opinion
-				min = { value = 100 add = modifier@if_industrial_conglomerates_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
+		set_temp_variable = { internal_faction_change_token = token:industrial_conglomerates }
+		apply_internal_faction_opinion_change = yes
 		custom_effect_tooltip = display_industrial_conglomerates_opinion
-		# Updates the Dynamic Modifiers
-		apply_industrial_conglomerates_dynamic_effect_DYNMOD = yes
-
 	}
 }
 
@@ -1138,21 +467,10 @@ change_industrial_conglomerates_opinion = {
 # - temp_opinion: signed opinion change
 change_fossil_fuel_industry_opinion = {
 	if = { limit = { has_idea = fossil_fuel_industry }
-
 		autocrats_opinion_change = yes
-
-		set_variable = {
-			fossil_fuel_industry_opinion = {
-				value = fossil_fuel_industry_opinion
-				add = temp_opinion_change
-				max = modifier@if_fossil_fuel_industry_minimum_opinion
-				min = { value = 100 add = modifier@if_fossil_fuel_industry_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
+		set_temp_variable = { internal_faction_change_token = token:fossil_fuel_industry }
+		apply_internal_faction_opinion_change = yes
 		custom_effect_tooltip = display_fossil_fuel_industry_opinion
-		apply_fossil_fuel_industry_dynamic_effect_DYNMOD = yes
-
 	}
 }
 
@@ -1162,21 +480,10 @@ change_fossil_fuel_industry_opinion = {
 # - temp_opinion: signed opinion change
 change_defense_industry_opinion = {
 	if = { limit = { has_idea = defense_industry }
-
 		autocrats_opinion_change = yes
-
-		set_variable = {
-			defense_industry_opinion = {
-				value = defense_industry_opinion
-				add = temp_opinion_change
-				max = modifier@if_defense_industry_minimum_opinion
-				min = { value = 100 add = modifier@if_defense_industry_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
+		set_temp_variable = { internal_faction_change_token = token:defense_industry }
+		apply_internal_faction_opinion_change = yes
 		custom_effect_tooltip = display_defense_industry_opinion
-		apply_defense_industry_dynamic_effect_DYNMOD = yes
-
 	}
 }
 
@@ -1186,21 +493,10 @@ change_defense_industry_opinion = {
 # - temp_opinion: signed opinion change
 change_maritime_industry_opinion = {
 	if = { limit = { has_idea = maritime_industry }
-
 		autocrats_opinion_change = yes
-
-		set_variable = {
-			maritime_industry_opinion = {
-				value = maritime_industry_opinion
-				add = temp_opinion_change
-				max = modifier@if_maritime_industry_minimum_opinion
-				min = { value = 100 add = modifier@if_maritime_industry_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
+		set_temp_variable = { internal_faction_change_token = token:maritime_industry }
+		apply_internal_faction_opinion_change = yes
 		custom_effect_tooltip = display_maritime_industry_opinion
-		apply_maritime_industry_dynamic_effect_DYNMOD = yes
-
 	}
 }
 
@@ -1210,21 +506,10 @@ change_maritime_industry_opinion = {
 # - temp_opinion: signed opinion change
 change_international_bankers_opinion = {
 	if = { limit = { has_idea = international_bankers }
-
 		autocrats_opinion_change = yes
-
-		set_variable = {
-			international_bankers_opinion = {
-				value = international_bankers_opinion
-				add = temp_opinion_change
-				max = modifier@if_international_bankers_minimum_opinion
-				min = { value = 100 add = modifier@if_international_bankers_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
+		set_temp_variable = { internal_faction_change_token = token:international_bankers }
+		apply_internal_faction_opinion_change = yes
 		custom_effect_tooltip = display_international_bankers_opinion
-		apply_international_bankers_dynamic_effect_DYNMOD = yes
-
 	}
 }
 
@@ -1234,21 +519,10 @@ change_international_bankers_opinion = {
 # - temp_opinion: signed opinion change
 change_oligarchs_opinion = {
 	if = { limit = { has_idea = oligarchs }
-
 		autocrats_opinion_change = yes
-
-		set_variable = {
-			oligarchs_opinion = {
-				value = oligarchs_opinion
-				add = temp_opinion_change
-				max = modifier@if_oligarchs_minimum_opinion
-				min = { value = 100 add = modifier@if_oligarchs_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
+		set_temp_variable = { internal_faction_change_token = token:oligarchs }
+		apply_internal_faction_opinion_change = yes
 		custom_effect_tooltip = display_oligarchs_opinion
-		apply_oligarchs_dynamic_effect_DYNMOD = yes
-
 	}
 }
 
@@ -1258,7 +532,6 @@ change_oligarchs_opinion = {
 # - temp_opinion: signed opinion change
 change_farmers_opinion = {
 	if = { limit = { has_idea = farmers }
-
 		autocrats_opinion_change = yes
 		#increasing agricultural subsidies gets farmers' effects double
 		if = {
@@ -1268,19 +541,9 @@ change_farmers_opinion = {
 			}
 			set_temp_variable = { temp_opinion_change = { value = temp_opinion multiply = 2 } }
 		}
-
-		set_variable = {
-			farmers_opinion = {
-				value = farmers_opinion
-				add = temp_opinion_change
-				max = modifier@if_farmers_minimum_opinion
-				min = { value = 100 add = modifier@if_farmers_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
-
+		set_temp_variable = { internal_faction_change_token = token:farmers }
+		apply_internal_faction_opinion_change = yes
 		custom_effect_tooltip = display_farmers_opinion
-		apply_farmers_dynamic_effect_DYNMOD = yes
 	}
 }
 
@@ -1290,21 +553,10 @@ change_farmers_opinion = {
 # - temp_opinion: signed opinion change
 change_landowners_opinion = {
 	if = { limit = { has_idea = landowners }
-
 		autocrats_opinion_change = yes
-
-		set_variable = {
-			landowners_opinion = {
-				value = landowners_opinion
-				add = temp_opinion_change
-				max = modifier@if_landowners_minimum_opinion
-				min = { value = 100 add = modifier@if_landowners_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
+		set_temp_variable = { internal_faction_change_token = token:landowners }
+		apply_internal_faction_opinion_change = yes
 		custom_effect_tooltip = display_landowners_opinion
-		apply_landowners_dynamic_effect_DYNMOD = yes
-
 	}
 }
 
@@ -1314,21 +566,10 @@ change_landowners_opinion = {
 # - temp_opinion: signed opinion change
 change_labour_unions_opinion = {
 	if = { limit = { has_idea = labour_unions }
-
 		autocrats_opinion_change = yes
-
-		set_variable = {
-			labour_unions_opinion = {
-				value = labour_unions_opinion
-				add = temp_opinion_change
-				max = modifier@if_labour_unions_minimum_opinion
-				min = { value = 100 add = modifier@if_labour_unions_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
+		set_temp_variable = { internal_faction_change_token = token:labour_unions }
+		apply_internal_faction_opinion_change = yes
 		custom_effect_tooltip = display_labour_unions_opinion
-		apply_labour_unions_dynamic_effect_DYNMOD = yes
-
 	}
 }
 
@@ -1338,21 +579,10 @@ change_labour_unions_opinion = {
 # - temp_opinion: signed opinion change
 change_communist_cadres_opinion = {
 	if = { limit = { has_idea = communist_cadres }
-
 		autocrats_opinion_change = yes
-
-		set_variable = {
-			communist_cadres_opinion = {
-				value = communist_cadres_opinion
-				add = temp_opinion_change
-				max = modifier@if_communist_cadres_minimum_opinion
-				min = { value = 100 add = modifier@if_communist_cadres_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
+		set_temp_variable = { internal_faction_change_token = token:communist_cadres }
+		apply_internal_faction_opinion_change = yes
 		custom_effect_tooltip = display_communist_cadres_opinion
-		apply_communist_cadres_dynamic_effect_DYNMOD = yes
-
 	}
 }
 
@@ -1362,21 +592,10 @@ change_communist_cadres_opinion = {
 # - temp_opinion: signed opinion change
 change_the_clergy_opinion = {
 	if = { limit = { has_idea = the_clergy }
-
 		autocrats_opinion_change = yes
-
-		set_variable = {
-			the_clergy_opinion = {
-				value = the_clergy_opinion
-				add = temp_opinion_change
-				max = modifier@if_the_clergy_minimum_opinion
-				min = { value = 100 add = modifier@if_the_clergy_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
+		set_temp_variable = { internal_faction_change_token = token:the_clergy }
+		apply_internal_faction_opinion_change = yes
 		custom_effect_tooltip = display_the_clergy_opinion
-		apply_the_clergy_dynamic_effect_DYNMOD = yes
-
 	}
 }
 
@@ -1386,21 +605,10 @@ change_the_clergy_opinion = {
 # - temp_opinion: signed opinion change
 change_the_ulema_opinion = {
 	if = { limit = { has_idea = the_ulema }
-
 		autocrats_opinion_change = yes
-
-		set_variable = {
-			the_ulema_opinion = {
-				value = the_ulema_opinion
-				add = temp_opinion_change
-				max = modifier@if_the_ulema_minimum_opinion
-				min = { value = 100 add = modifier@if_the_ulema_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
+		set_temp_variable = { internal_faction_change_token = token:the_ulema }
+		apply_internal_faction_opinion_change = yes
 		custom_effect_tooltip = display_the_ulema_opinion
-		apply_the_ulema_dynamic_effect_DYNMOD = yes
-
 	}
 }
 
@@ -1410,21 +618,10 @@ change_the_ulema_opinion = {
 # - temp_opinion: signed opinion change
 change_the_priesthood_opinion = {
 	if = { limit = { has_idea = the_priesthood }
-
 		autocrats_opinion_change = yes
-
-		set_variable = {
-			the_priesthood_opinion = {
-				value = the_priesthood_opinion
-				add = temp_opinion_change
-				max = modifier@if_the_priesthood_minimum_opinion
-				min = { value = 100 add = modifier@if_the_priesthood_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
+		set_temp_variable = { internal_faction_change_token = token:the_priesthood }
+		apply_internal_faction_opinion_change = yes
 		custom_effect_tooltip = display_the_priesthood_opinion
-		apply_the_priesthood_dynamic_effect_DYNMOD = yes
-
 	}
 }
 
@@ -1434,21 +631,10 @@ change_the_priesthood_opinion = {
 # - temp_opinion: signed opinion change
 change_the_wahabi_ulema_opinion = {
 	if = { limit = { has_idea = wahabi_ulema }
-
 		autocrats_opinion_change = yes
-
-		set_variable = {
-			wahabi_ulema_opinion = {
-				value = wahabi_ulema_opinion
-				add = temp_opinion_change
-				max = modifier@if_wahabi_ulema_minimum_opinion
-				min = { value = 100 add = modifier@if_wahabi_ulema_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
+		set_temp_variable = { internal_faction_change_token = token:wahabi_ulema }
+		apply_internal_faction_opinion_change = yes
 		custom_effect_tooltip = display_wahabi_ulema_opinion
-		apply_wahabi_ulema_dynamic_effect_DYNMOD = yes
-
 	}
 }
 
@@ -1458,22 +644,11 @@ change_the_wahabi_ulema_opinion = {
 # - temp_opinion: signed opinion change
 change_the_military_opinion = {
 	if = { limit = { has_idea = the_military }
-
 		autocrats_opinion_change = yes
-
-		set_variable = {
-			the_military_opinion = {
-				value = the_military_opinion
-				add = temp_opinion_change
-				max = modifier@if_the_military_minimum_opinion
-				min = { value = 100 add = modifier@if_the_military_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
+		set_temp_variable = { internal_faction_change_token = token:the_military }
+		apply_internal_faction_opinion_change = yes
 		if = { limit = { original_tag = PER NOT = { has_country_flag = PER_turn_off_IR_stuff } } custom_effect_tooltip = display_the_irgc_opinion }
 		else = { custom_effect_tooltip = display_the_military_opinion }
-		apply_the_military_dynamic_effect_DYNMOD = yes
-
 	}
 }
 
@@ -1483,21 +658,10 @@ change_the_military_opinion = {
 # - temp_opinion: signed opinion change
 change_intelligence_community_opinion = {
 	if = { limit = { has_idea = intelligence_community }
-
 		autocrats_opinion_change = yes
-
-		set_variable = {
-			intelligence_community_opinion = {
-				value = intelligence_community_opinion
-				add = temp_opinion_change
-				max = modifier@if_intelligence_community_minimum_opinion
-				min = { value = 100 add = modifier@if_intelligence_community_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
+		set_temp_variable = { internal_faction_change_token = token:intelligence_community }
+		apply_internal_faction_opinion_change = yes
 		custom_effect_tooltip = display_intelligence_community_opinion
-		apply_intelligence_community_dynamic_effect_DYNMOD = yes
-
 	}
 }
 
@@ -1507,21 +671,10 @@ change_intelligence_community_opinion = {
 # - temp_opinion: signed opinion change
 change_the_donju_opinion = {
 	if = { limit = { has_idea = the_donju }
-
 		autocrats_opinion_change = yes
-
-		set_variable = {
-			the_donju_opinion = {
-				value = the_donju_opinion
-				add = temp_opinion_change
-				max = modifier@if_the_donju_minimum_opinion
-				min = { value = 100 add = modifier@if_the_donju_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
+		set_temp_variable = { internal_faction_change_token = token:the_donju }
+		apply_internal_faction_opinion_change = yes
 		custom_effect_tooltip = display_the_donju_opinion
-		apply_the_donju_dynamic_effect_DYNMOD = yes
-
 	}
 }
 
@@ -1531,21 +684,10 @@ change_the_donju_opinion = {
 # - temp_opinion: signed opinion change
 change_saudi_royal_family_opinion = {
 	if = { limit = { has_idea = saudi_royal_family }
-
 		autocrats_opinion_change = yes
-
-		set_variable = {
-			saudi_royal_family_opinion = {
-				value = saudi_royal_family_opinion
-				add = temp_opinion_change
-				max = modifier@if_saudi_royal_family_minimum_opinion
-				min = { value = 100 add = modifier@if_saudi_royal_family_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
+		set_temp_variable = { internal_faction_change_token = token:saudi_royal_family }
+		apply_internal_faction_opinion_change = yes
 		custom_effect_tooltip = display_saudi_royal_family_opinion
-		apply_saudi_royal_family_dynamic_effect_DYNMOD = yes
-
 	}
 }
 
@@ -1556,21 +698,10 @@ change_saudi_royal_family_opinion = {
 # - temp_opinion: signed opinion change
 change_foreign_jihadis_opinion = {
 	if = { limit = { has_idea = foreign_jihadis }
-
 		autocrats_opinion_change = yes
-
-		set_variable = {
-			foreign_jihadis_opinion = {
-				value = foreign_jihadis_opinion
-				add = temp_opinion_change
-				max = modifier@if_foreign_jihadis_minimum_opinion
-				min = { value = 100 add = modifier@if_foreign_jihadis_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
+		set_temp_variable = { internal_faction_change_token = token:foreign_jihadis }
+		apply_internal_faction_opinion_change = yes
 		custom_effect_tooltip = display_foreign_jihadis_opinion
-		apply_foreign_jihadis_effect_DYNMOD = yes
-
 	}
 }
 
@@ -1580,21 +711,10 @@ change_foreign_jihadis_opinion = {
 # - temp_opinion: signed opinion change
 change_iranian_quds_force_opinion = {
 	if = { limit = { has_idea = iranian_quds_force }
-
 		autocrats_opinion_change = yes
-
-		set_variable = {
-			iranian_quds_force_opinion = {
-				value = iranian_quds_force_opinion
-				add = temp_opinion_change
-				max = modifier@if_iranian_quds_force_minimum_opinion
-				min = { value = 100 add = modifier@if_iranian_quds_force_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
+		set_temp_variable = { internal_faction_change_token = token:iranian_quds_force }
+		apply_internal_faction_opinion_change = yes
 		custom_effect_tooltip = display_iranian_quds_force_opinion
-		apply_irgc_iranian_quds_force_dynamic_effect_DYNMOD = yes
-
 	}
 }
 
@@ -1604,21 +724,10 @@ change_iranian_quds_force_opinion = {
 # - temp_opinion: signed opinion change
 change_chaebols_opinion = {
 	if = { limit = { has_idea = chaebols }
-
 		autocrats_opinion_change = yes
-
-		set_variable = {
-			chaebols_opinion = {
-				value = chaebols_opinion
-				add = temp_opinion_change
-				max = modifier@if_chaebols_minimum_opinion
-				min = { value = 100 add = modifier@if_chaebols_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
+		set_temp_variable = { internal_faction_change_token = token:chaebols }
+		apply_internal_faction_opinion_change = yes
 		custom_effect_tooltip = display_chaebols_opinion
-		apply_chaebols_effect_DYNMOD = yes
-
 	}
 }
 
@@ -1628,20 +737,10 @@ change_chaebols_opinion = {
 # - temp_opinion: signed opinion change
 change_wall_street_opinion = {
 	if = { limit = { has_idea = wall_street }
-
 		autocrats_opinion_change = yes
-
-		set_variable = {
-			wall_street_opinion = {
-				value = wall_street_opinion
-				add = temp_opinion_change
-				max = modifier@if_wall_street_minimum_opinion
-				min = { value = 100 add = modifier@if_wall_street_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
+		set_temp_variable = { internal_faction_change_token = token:wall_street }
+		apply_internal_faction_opinion_change = yes
 		custom_effect_tooltip = display_wall_street_opinion
-		apply_wall_street_effect_DYNMOD = yes
 
 		if = {
 			limit = {
@@ -1659,7 +758,6 @@ change_wall_street_opinion = {
 			set_temp_variable = { modify_wall_street = -2 }
 			USA_modify_strength_of_wall_street = yes
 		}
-
 	}
 }
 
@@ -1699,97 +797,21 @@ change_all_internal_faction_opinion = {
 # This is only used for cheating or extensive testing. :shrug:
 set_to_max_internal_faction_opinions = {
 	custom_effect_tooltip = set_full_internal_faction_opinions
-	if = { limit = { has_idea = small_medium_business_owners }
-		set_variable = { small_medium_business_owners_opinion = 100 }
-		apply_small_medium_business_owner_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = foreign_jihadis }
-		set_variable = { foreign_jihadis_opinion = 100 }
-		apply_foreign_jihadis_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = iranian_quds_force }
-		set_variable = { iranian_quds_force_opinion = 100 }
-		apply_irgc_iranian_quds_force_dynamic_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = saudi_royal_family }
-		set_variable = { saudi_royal_family_opinion = 100 }
-		apply_saudi_royal_family_dynamic_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = wahabi_ulema }
-		set_variable = { wahabi_ulema_opinion = 100 }
-		apply_wahabi_ulema_dynamic_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = the_priesthood }
-		set_variable = { the_priesthood_opinion = 100 }
-		apply_the_priesthood_dynamic_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = the_ulema }
-		set_variable = { the_ulema_opinion = 100 }
-		apply_the_ulema_dynamic_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = the_clergy }
-		set_variable = { the_clergy_opinion = 100 }
-		apply_the_clergy_dynamic_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = communist_cadres }
-		set_variable = { communist_cadres_opinion = 100 }
-		apply_communist_cadres_dynamic_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = farmers }
-		set_variable = { farmers_opinion = 100 }
-		apply_farmers_dynamic_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = landowners }
-		set_variable = { landowners_opinion = 100 }
-		apply_landowners_dynamic_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = labour_unions }
-		set_variable = { labour_unions_opinion = 100 }
-		apply_labour_unions_dynamic_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = intelligence_community }
-		set_variable = { intelligence_community_opinion = 100 }
-		apply_intelligence_community_dynamic_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = the_military }
-		set_variable = { the_military_opinion = 100 }
-		apply_the_military_dynamic_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = defense_industry }
-		set_variable = { defense_industry_opinion = 100 }
-		apply_defense_industry_dynamic_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = maritime_industry }
-		set_variable = { maritime_industry_opinion = 100 }
-		apply_maritime_industry_dynamic_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = oligarchs }
-		set_variable = { oligarchs_opinion = 100 }
-		apply_oligarchs_dynamic_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = chaebols }
-		set_variable = { chaebols_opinion = 100 }
-		apply_chaebols_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = industrial_conglomerates }
-		set_variable = { industrial_conglomerates_opinion = 100 }
-		apply_industrial_conglomerates_dynamic_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = fossil_fuel_industry }
-		set_variable = { fossil_fuel_industry_opinion = 100 }
-		apply_fossil_fuel_industry_dynamic_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = wall_street }
-		set_variable = { wall_street_opinion = 100 }
-		apply_wall_street_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = international_bankers }
-		set_variable = { international_bankers_opinion = 100 }
-		apply_international_bankers_dynamic_effect_DYNMOD = yes
-	}
-	if = { limit = { has_idea = the_donju }
-		set_variable = { the_donju_opinion = 100 }
-		apply_the_donju_dynamic_effect_DYNMOD = yes
+	hidden_effect = {
+		for_each_loop = {
+			array = global.internal_faction_tokens
+			value = internal_faction_loop_token
+			if = {
+				limit = { has_idea = var:internal_faction_loop_token }
+				meta_effect = {
+					text = {
+						set_variable = { [F]_opinion = 100 }
+						apply_[F]_dynamic_effect_DYNMOD = yes
+					}
+					F = "[?internal_faction_loop_token.GetTokenKey]"
+				}
+			}
+		}
 	}
 }
 
@@ -1797,77 +819,21 @@ set_to_max_internal_faction_opinions = {
 # Again this is used for testing or debugging.
 reset_all_internal_faction_opinions = {
 	custom_effect_tooltip = reset_internal_faction_opinion
-	# Economic Factions
-	if = { limit = { has_idea = small_medium_business_owners }
-		set_variable = { small_medium_business_owners_opinion = 50 }
-	}
-	if = { limit = { has_idea = international_bankers }
-		set_variable = { international_bankers_opinion = 50 }
-	}
-	if = { limit = { has_idea = oligarchs }
-		set_variable = { oligarchs_opinion = 50 }
-	}
-	if = { limit = { has_idea = industrial_conglomerates }
-		set_variable = { industrial_conglomerates_opinion = 50 }
-	}
-	if = { limit = { has_idea = fossil_fuel_industry }
-		set_variable = { fossil_fuel_industry_opinion = 50 }
-	}
-	# Militaristic Factions
-	if = { limit = { has_idea = intelligence_community }
-		set_variable = { intelligence_community_opinion = 50 }
-	}
-	if = { limit = { has_idea = the_military }
-		set_variable = { the_military_opinion = 50 }
-	}
-	if = { limit = { has_idea = defense_industry }
-		set_variable = { defense_industry_opinion = 50 }
-	}
-	if = { limit = { has_idea = maritime_industry }
-		set_variable = { maritime_industry_opinion = 50 }
-	}
-	# Special Interest Groups
-	if = { limit = { has_idea = wahabi_ulema }
-		set_variable = { wahabi_ulema_opinion = 50 }
-	}
-	if = { limit = { has_idea = the_priesthood }
-		set_variable = { the_priesthood_opinion = 50 }
-	}
-	if = { limit = { has_idea = the_ulema }
-		set_variable = { the_ulema_opinion = 50 }
-	}
-	if = { limit = { has_idea = the_clergy }
-		set_variable = { the_clergy_opinion = 50 }
-	}
-	if = { limit = { has_idea = communist_cadres }
-		set_variable = { communist_cadres_opinion = 50 }
-	}
-	if = { limit = { has_idea = farmers }
-		set_variable = { farmers_opinion = 50 }
-	}
-	if = { limit = { has_idea = landowners }
-		set_variable = { landowners_opinion = 50 }
-	}
-	if = { limit = { has_idea = labour_unions }
-		set_variable = { labour_unions_opinion = 50 }
-	}
-	if = { limit = { has_idea = foreign_jihadis }
-		set_variable = { foreign_jihadis_opinion = 50 }
-	}
-	if = { limit = { has_idea = iranian_quds_force }
-		set_variable = { iranian_quds_force_opinion = 50 }
-	}
-	if = { limit = { has_idea = saudi_royal_family }
-		set_variable = { saudi_royal_family_opinion = 50 }
-	}
-	if = { limit = { has_idea = chaebols }
-		set_variable = { chaebols_opinion = 50 }
-	}
-	if = { limit = { has_idea = wall_street }
-		set_variable = { wall_street_opinion = 50 }
-	}
-	if = { limit = { has_idea = the_donju }
-		set_variable = { the_donju_opinion = 50 }
+	# Does not update the dynamic modifiers
+	hidden_effect = {
+		for_each_loop = {
+			array = global.internal_faction_tokens
+			value = internal_faction_loop_token
+			if = {
+				limit = { has_idea = var:internal_faction_loop_token }
+				meta_effect = {
+					text = {
+						set_variable = { [F]_opinion = 50 }
+					}
+					F = "[?internal_faction_loop_token.GetTokenKey]"
+				}
+			}
+		}
 	}
 }
 
@@ -1875,630 +841,41 @@ reset_all_internal_faction_opinions = {
 # Purpose: Monthly decay and recovery toward each faction's opinion target, plus the if_<faction>_* modifiers
 # Only positive minimum-opinion modifiers enable recovery below the target.
 monthly_tick_internal_factions_opinion = {
-	# Economic Factions
-	if = {
-		limit = { has_idea = small_medium_business_owners }
-		set_variable = { small_medium_business_owners_opinion_min = { value = 50 add = modifier@if_small_medium_business_owners_minimum_opinion clamp = { min = 0 max = 100 } } }
-		set_variable = {
-			small_medium_business_owners_opinion = {
-				value = small_medium_business_owners_opinion
-				if = {
-					limit = {
-						value = modifier@if_small_medium_business_owners_minimum_opinion
-						greater_than = 0
-						and = { value = small_medium_business_owners_opinion less_than = small_medium_business_owners_opinion_min }
+	for_each_loop = {
+		array = global.internal_faction_tokens
+		value = internal_faction_loop_token
+		if = {
+			limit = { has_idea = var:internal_faction_loop_token }
+			meta_effect = {
+				text = {
+					set_variable = { [F]_opinion_min = { value = 50 add = modifier@if_[F]_minimum_opinion clamp = { min = 0 max = 100 } } }
+					set_variable = {
+						[F]_opinion = {
+							value = [F]_opinion
+							if = {
+								limit = {
+									value = modifier@if_[F]_minimum_opinion
+									greater_than = 0
+									and = { value = [F]_opinion less_than = [F]_opinion_min }
+								}
+								add = global.monthly_internal_faction_tick_rate
+								min = [F]_opinion_min
+							}
+							else = {
+								subtract = global.monthly_internal_faction_tick_rate
+								max = { value = [F]_opinion min = [F]_opinion_min }
+							}
+							add = modifier@if_[F]_monthly_opinion
+							max = modifier@if_[F]_minimum_opinion
+							min = { value = 100 add = modifier@if_[F]_maximum_opinion }
+							clamp = { min = 0 max = 100 }
+						}
 					}
-					add = global.monthly_internal_faction_tick_rate
-					min = small_medium_business_owners_opinion_min
+					apply_[F]_dynamic_effect_DYNMOD = yes
 				}
-				else = {
-					subtract = global.monthly_internal_faction_tick_rate
-					max = { value = small_medium_business_owners_opinion min = small_medium_business_owners_opinion_min }
-				}
-				add = modifier@if_small_medium_business_owners_monthly_opinion
-				max = modifier@if_small_medium_business_owners_minimum_opinion
-				min = { value = 100 add = modifier@if_small_medium_business_owners_maximum_opinion }
-				clamp = { min = 0 max = 100 }
+				F = "[?internal_faction_loop_token.GetTokenKey]"
 			}
 		}
-		apply_small_medium_business_owner_effect_DYNMOD = yes
-	}
-	if = {
-		limit = { has_idea = international_bankers }
-		set_variable = { international_bankers_opinion_min = { value = 50 add = modifier@if_international_bankers_minimum_opinion clamp = { min = 0 max = 100 } } }
-		set_variable = {
-			international_bankers_opinion = {
-				value = international_bankers_opinion
-				if = {
-					limit = {
-						value = modifier@if_international_bankers_minimum_opinion
-						greater_than = 0
-						and = { value = international_bankers_opinion less_than = international_bankers_opinion_min }
-					}
-					add = global.monthly_internal_faction_tick_rate
-					min = international_bankers_opinion_min
-				}
-				else = {
-					subtract = global.monthly_internal_faction_tick_rate
-					max = { value = international_bankers_opinion min = international_bankers_opinion_min }
-				}
-				add = modifier@if_international_bankers_monthly_opinion
-				max = modifier@if_international_bankers_minimum_opinion
-				min = { value = 100 add = modifier@if_international_bankers_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
-		apply_international_bankers_dynamic_effect_DYNMOD = yes
-	}
-	if = {
-		limit = { has_idea = oligarchs }
-		set_variable = { oligarchs_opinion_min = { value = 50 add = modifier@if_oligarchs_minimum_opinion clamp = { min = 0 max = 100 } } }
-		set_variable = {
-			oligarchs_opinion = {
-				value = oligarchs_opinion
-				if = {
-					limit = {
-						value = modifier@if_oligarchs_minimum_opinion
-						greater_than = 0
-						and = { value = oligarchs_opinion less_than = oligarchs_opinion_min }
-					}
-					add = global.monthly_internal_faction_tick_rate
-					min = oligarchs_opinion_min
-				}
-				else = {
-					subtract = global.monthly_internal_faction_tick_rate
-					max = { value = oligarchs_opinion min = oligarchs_opinion_min }
-				}
-				add = modifier@if_oligarchs_monthly_opinion
-				max = modifier@if_oligarchs_minimum_opinion
-				min = { value = 100 add = modifier@if_oligarchs_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
-		apply_oligarchs_dynamic_effect_DYNMOD = yes
-	}
-	if = {
-		limit = { has_idea = industrial_conglomerates }
-		set_variable = { industrial_conglomerates_opinion_min = { value = 50 add = modifier@if_industrial_conglomerates_minimum_opinion clamp = { min = 0 max = 100 } } }
-		set_variable = {
-			industrial_conglomerates_opinion = {
-				value = industrial_conglomerates_opinion
-				if = {
-					limit = {
-						value = modifier@if_industrial_conglomerates_minimum_opinion
-						greater_than = 0
-						and = { value = industrial_conglomerates_opinion less_than = industrial_conglomerates_opinion_min }
-					}
-					add = global.monthly_internal_faction_tick_rate
-					min = industrial_conglomerates_opinion_min
-				}
-				else = {
-					subtract = global.monthly_internal_faction_tick_rate
-					max = { value = industrial_conglomerates_opinion min = industrial_conglomerates_opinion_min }
-				}
-				add = modifier@if_industrial_conglomerates_monthly_opinion
-				max = modifier@if_industrial_conglomerates_minimum_opinion
-				min = { value = 100 add = modifier@if_industrial_conglomerates_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
-		apply_industrial_conglomerates_dynamic_effect_DYNMOD = yes
-	}
-	if = {
-		limit = { has_idea = fossil_fuel_industry }
-		set_variable = { fossil_fuel_industry_opinion_min = { value = 50 add = modifier@if_fossil_fuel_industry_minimum_opinion clamp = { min = 0 max = 100 } } }
-		set_variable = {
-			fossil_fuel_industry_opinion = {
-				value = fossil_fuel_industry_opinion
-				if = {
-					limit = {
-						value = modifier@if_fossil_fuel_industry_minimum_opinion
-						greater_than = 0
-						and = { value = fossil_fuel_industry_opinion less_than = fossil_fuel_industry_opinion_min }
-					}
-					add = global.monthly_internal_faction_tick_rate
-					min = fossil_fuel_industry_opinion_min
-				}
-				else = {
-					subtract = global.monthly_internal_faction_tick_rate
-					max = { value = fossil_fuel_industry_opinion min = fossil_fuel_industry_opinion_min }
-				}
-				add = modifier@if_fossil_fuel_industry_monthly_opinion
-				max = modifier@if_fossil_fuel_industry_minimum_opinion
-				min = { value = 100 add = modifier@if_fossil_fuel_industry_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
-		apply_fossil_fuel_industry_dynamic_effect_DYNMOD = yes
-	}
-	# Militaristic Factions
-	if = {
-		limit = { has_idea = intelligence_community }
-		set_variable = { intelligence_community_opinion_min = { value = 50 add = modifier@if_intelligence_community_minimum_opinion clamp = { min = 0 max = 100 } } }
-		set_variable = {
-			intelligence_community_opinion = {
-				value = intelligence_community_opinion
-				if = {
-					limit = {
-						value = modifier@if_intelligence_community_minimum_opinion
-						greater_than = 0
-						and = { value = intelligence_community_opinion less_than = intelligence_community_opinion_min }
-					}
-					add = global.monthly_internal_faction_tick_rate
-					min = intelligence_community_opinion_min
-				}
-				else = {
-					subtract = global.monthly_internal_faction_tick_rate
-					max = { value = intelligence_community_opinion min = intelligence_community_opinion_min }
-				}
-				add = modifier@if_intelligence_community_monthly_opinion
-				max = modifier@if_intelligence_community_minimum_opinion
-				min = { value = 100 add = modifier@if_intelligence_community_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
-		apply_intelligence_community_dynamic_effect_DYNMOD = yes
-	}
-	if = {
-		limit = { has_idea = the_military }
-		set_variable = { the_military_opinion_min = { value = 50 add = modifier@if_the_military_minimum_opinion clamp = { min = 0 max = 100 } } }
-		set_variable = {
-			the_military_opinion = {
-				value = the_military_opinion
-				if = {
-					limit = {
-						value = modifier@if_the_military_minimum_opinion
-						greater_than = 0
-						and = { value = the_military_opinion less_than = the_military_opinion_min }
-					}
-					add = global.monthly_internal_faction_tick_rate
-					min = the_military_opinion_min
-				}
-				else = {
-					subtract = global.monthly_internal_faction_tick_rate
-					max = { value = the_military_opinion min = the_military_opinion_min }
-				}
-				add = modifier@if_the_military_monthly_opinion
-				max = modifier@if_the_military_minimum_opinion
-				min = { value = 100 add = modifier@if_the_military_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
-		apply_the_military_dynamic_effect_DYNMOD = yes
-	}
-	if = {
-		limit = { has_idea = defense_industry }
-		set_variable = { defense_industry_opinion_min = { value = 50 add = modifier@if_defense_industry_minimum_opinion clamp = { min = 0 max = 100 } } }
-		set_variable = {
-			defense_industry_opinion = {
-				value = defense_industry_opinion
-				if = {
-					limit = {
-						value = modifier@if_defense_industry_minimum_opinion
-						greater_than = 0
-						and = { value = defense_industry_opinion less_than = defense_industry_opinion_min }
-					}
-					add = global.monthly_internal_faction_tick_rate
-					min = defense_industry_opinion_min
-				}
-				else = {
-					subtract = global.monthly_internal_faction_tick_rate
-					max = { value = defense_industry_opinion min = defense_industry_opinion_min }
-				}
-				add = modifier@if_defense_industry_monthly_opinion
-				max = modifier@if_defense_industry_minimum_opinion
-				min = { value = 100 add = modifier@if_defense_industry_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
-		apply_defense_industry_dynamic_effect_DYNMOD = yes
-	}
-	if = {
-		limit = { has_idea = maritime_industry }
-		set_variable = { maritime_industry_opinion_min = { value = 50 add = modifier@if_maritime_industry_minimum_opinion clamp = { min = 0 max = 100 } } }
-		set_variable = {
-			maritime_industry_opinion = {
-				value = maritime_industry_opinion
-				if = {
-					limit = {
-						value = modifier@if_maritime_industry_minimum_opinion
-						greater_than = 0
-						and = { value = maritime_industry_opinion less_than = maritime_industry_opinion_min }
-					}
-					add = global.monthly_internal_faction_tick_rate
-					min = maritime_industry_opinion_min
-				}
-				else = {
-					subtract = global.monthly_internal_faction_tick_rate
-					max = { value = maritime_industry_opinion min = maritime_industry_opinion_min }
-				}
-				add = modifier@if_maritime_industry_monthly_opinion
-				max = modifier@if_maritime_industry_minimum_opinion
-				min = { value = 100 add = modifier@if_maritime_industry_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
-		apply_maritime_industry_dynamic_effect_DYNMOD = yes
-	}
-	# Special Interest Groups
-	if = {
-		limit = { has_idea = wahabi_ulema }
-		set_variable = { wahabi_ulema_opinion_min = { value = 50 add = modifier@if_wahabi_ulema_minimum_opinion clamp = { min = 0 max = 100 } } }
-		set_variable = {
-			wahabi_ulema_opinion = {
-				value = wahabi_ulema_opinion
-				if = {
-					limit = {
-						value = modifier@if_wahabi_ulema_minimum_opinion
-						greater_than = 0
-						and = { value = wahabi_ulema_opinion less_than = wahabi_ulema_opinion_min }
-					}
-					add = global.monthly_internal_faction_tick_rate
-					min = wahabi_ulema_opinion_min
-				}
-				else = {
-					subtract = global.monthly_internal_faction_tick_rate
-					max = { value = wahabi_ulema_opinion min = wahabi_ulema_opinion_min }
-				}
-				add = modifier@if_wahabi_ulema_monthly_opinion
-				max = modifier@if_wahabi_ulema_minimum_opinion
-				min = { value = 100 add = modifier@if_wahabi_ulema_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
-		apply_wahabi_ulema_dynamic_effect_DYNMOD = yes
-	}
-	if = {
-		limit = { has_idea = the_priesthood }
-		set_variable = { the_priesthood_opinion_min = { value = 50 add = modifier@if_the_priesthood_minimum_opinion clamp = { min = 0 max = 100 } } }
-		set_variable = {
-			the_priesthood_opinion = {
-				value = the_priesthood_opinion
-				if = {
-					limit = {
-						value = modifier@if_the_priesthood_minimum_opinion
-						greater_than = 0
-						and = { value = the_priesthood_opinion less_than = the_priesthood_opinion_min }
-					}
-					add = global.monthly_internal_faction_tick_rate
-					min = the_priesthood_opinion_min
-				}
-				else = {
-					subtract = global.monthly_internal_faction_tick_rate
-					max = { value = the_priesthood_opinion min = the_priesthood_opinion_min }
-				}
-				add = modifier@if_the_priesthood_monthly_opinion
-				max = modifier@if_the_priesthood_minimum_opinion
-				min = { value = 100 add = modifier@if_the_priesthood_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
-		apply_the_priesthood_dynamic_effect_DYNMOD = yes
-	}
-	if = {
-		limit = { has_idea = the_ulema }
-		set_variable = { the_ulema_opinion_min = { value = 50 add = modifier@if_the_ulema_minimum_opinion clamp = { min = 0 max = 100 } } }
-		set_variable = {
-			the_ulema_opinion = {
-				value = the_ulema_opinion
-				if = {
-					limit = {
-						value = modifier@if_the_ulema_minimum_opinion
-						greater_than = 0
-						and = { value = the_ulema_opinion less_than = the_ulema_opinion_min }
-					}
-					add = global.monthly_internal_faction_tick_rate
-					min = the_ulema_opinion_min
-				}
-				else = {
-					subtract = global.monthly_internal_faction_tick_rate
-					max = { value = the_ulema_opinion min = the_ulema_opinion_min }
-				}
-				add = modifier@if_the_ulema_monthly_opinion
-				max = modifier@if_the_ulema_minimum_opinion
-				min = { value = 100 add = modifier@if_the_ulema_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
-		apply_the_ulema_dynamic_effect_DYNMOD = yes
-	}
-	if = {
-		limit = { has_idea = the_clergy }
-		set_variable = { the_clergy_opinion_min = { value = 50 add = modifier@if_the_clergy_minimum_opinion clamp = { min = 0 max = 100 } } }
-		set_variable = {
-			the_clergy_opinion = {
-				value = the_clergy_opinion
-				if = {
-					limit = {
-						value = modifier@if_the_clergy_minimum_opinion
-						greater_than = 0
-						and = { value = the_clergy_opinion less_than = the_clergy_opinion_min }
-					}
-					add = global.monthly_internal_faction_tick_rate
-					min = the_clergy_opinion_min
-				}
-				else = {
-					subtract = global.monthly_internal_faction_tick_rate
-					max = { value = the_clergy_opinion min = the_clergy_opinion_min }
-				}
-				add = modifier@if_the_clergy_monthly_opinion
-				max = modifier@if_the_clergy_minimum_opinion
-				min = { value = 100 add = modifier@if_the_clergy_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
-		apply_the_clergy_dynamic_effect_DYNMOD = yes
-	}
-	if = {
-		limit = { has_idea = communist_cadres }
-		set_variable = { communist_cadres_opinion_min = { value = 50 add = modifier@if_communist_cadres_minimum_opinion clamp = { min = 0 max = 100 } } }
-		set_variable = {
-			communist_cadres_opinion = {
-				value = communist_cadres_opinion
-				if = {
-					limit = {
-						value = modifier@if_communist_cadres_minimum_opinion
-						greater_than = 0
-						and = { value = communist_cadres_opinion less_than = communist_cadres_opinion_min }
-					}
-					add = global.monthly_internal_faction_tick_rate
-					min = communist_cadres_opinion_min
-				}
-				else = {
-					subtract = global.monthly_internal_faction_tick_rate
-					max = { value = communist_cadres_opinion min = communist_cadres_opinion_min }
-				}
-				add = modifier@if_communist_cadres_monthly_opinion
-				max = modifier@if_communist_cadres_minimum_opinion
-				min = { value = 100 add = modifier@if_communist_cadres_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
-		apply_communist_cadres_dynamic_effect_DYNMOD = yes
-	}
-	if = {
-		limit = { has_idea = farmers }
-		set_variable = { farmers_opinion_min = { value = 50 add = modifier@if_farmers_minimum_opinion clamp = { min = 0 max = 100 } } }
-		set_variable = {
-			farmers_opinion = {
-				value = farmers_opinion
-				if = {
-					limit = {
-						value = modifier@if_farmers_minimum_opinion
-						greater_than = 0
-						and = { value = farmers_opinion less_than = farmers_opinion_min }
-					}
-					add = global.monthly_internal_faction_tick_rate
-					min = farmers_opinion_min
-				}
-				else = {
-					subtract = global.monthly_internal_faction_tick_rate
-					max = { value = farmers_opinion min = farmers_opinion_min }
-				}
-				add = modifier@if_farmers_monthly_opinion
-				max = modifier@if_farmers_minimum_opinion
-				min = { value = 100 add = modifier@if_farmers_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
-		apply_farmers_dynamic_effect_DYNMOD = yes
-	}
-	if = {
-		limit = { has_idea = landowners }
-		set_variable = { landowners_opinion_min = { value = 50 add = modifier@if_landowners_minimum_opinion clamp = { min = 0 max = 100 } } }
-		set_variable = {
-			landowners_opinion = {
-				value = landowners_opinion
-				if = {
-					limit = {
-						value = modifier@if_landowners_minimum_opinion
-						greater_than = 0
-						and = { value = landowners_opinion less_than = landowners_opinion_min }
-					}
-					add = global.monthly_internal_faction_tick_rate
-					min = landowners_opinion_min
-				}
-				else = {
-					subtract = global.monthly_internal_faction_tick_rate
-					max = { value = landowners_opinion min = landowners_opinion_min }
-				}
-				add = modifier@if_landowners_monthly_opinion
-				max = modifier@if_landowners_minimum_opinion
-				min = { value = 100 add = modifier@if_landowners_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
-		apply_landowners_dynamic_effect_DYNMOD = yes
-	}
-	if = {
-		limit = { has_idea = labour_unions }
-		set_variable = { labour_unions_opinion_min = { value = 50 add = modifier@if_labour_unions_minimum_opinion clamp = { min = 0 max = 100 } } }
-		set_variable = {
-			labour_unions_opinion = {
-				value = labour_unions_opinion
-				if = {
-					limit = {
-						value = modifier@if_labour_unions_minimum_opinion
-						greater_than = 0
-						and = { value = labour_unions_opinion less_than = labour_unions_opinion_min }
-					}
-					add = global.monthly_internal_faction_tick_rate
-					min = labour_unions_opinion_min
-				}
-				else = {
-					subtract = global.monthly_internal_faction_tick_rate
-					max = { value = labour_unions_opinion min = labour_unions_opinion_min }
-				}
-				add = modifier@if_labour_unions_monthly_opinion
-				max = modifier@if_labour_unions_minimum_opinion
-				min = { value = 100 add = modifier@if_labour_unions_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
-		apply_labour_unions_dynamic_effect_DYNMOD = yes
-	}
-	# Nation Specific
-	if = {
-		limit = { has_idea = foreign_jihadis }
-		set_variable = { foreign_jihadis_opinion_min = { value = 50 add = modifier@if_foreign_jihadis_minimum_opinion clamp = { min = 0 max = 100 } } }
-		set_variable = {
-			foreign_jihadis_opinion = {
-				value = foreign_jihadis_opinion
-				if = {
-					limit = {
-						value = modifier@if_foreign_jihadis_minimum_opinion
-						greater_than = 0
-						and = { value = foreign_jihadis_opinion less_than = foreign_jihadis_opinion_min }
-					}
-					add = global.monthly_internal_faction_tick_rate
-					min = foreign_jihadis_opinion_min
-				}
-				else = {
-					subtract = global.monthly_internal_faction_tick_rate
-					max = { value = foreign_jihadis_opinion min = foreign_jihadis_opinion_min }
-				}
-				add = modifier@if_foreign_jihadis_monthly_opinion
-				max = modifier@if_foreign_jihadis_minimum_opinion
-				min = { value = 100 add = modifier@if_foreign_jihadis_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
-		apply_foreign_jihadis_effect_DYNMOD = yes
-	}
-	if = {
-		limit = { has_idea = iranian_quds_force }
-		set_variable = { iranian_quds_force_opinion_min = { value = 50 add = modifier@if_iranian_quds_force_minimum_opinion clamp = { min = 0 max = 100 } } }
-		set_variable = {
-			iranian_quds_force_opinion = {
-				value = iranian_quds_force_opinion
-				if = {
-					limit = {
-						value = modifier@if_iranian_quds_force_minimum_opinion
-						greater_than = 0
-						and = { value = iranian_quds_force_opinion less_than = iranian_quds_force_opinion_min }
-					}
-					add = global.monthly_internal_faction_tick_rate
-					min = iranian_quds_force_opinion_min
-				}
-				else = {
-					subtract = global.monthly_internal_faction_tick_rate
-					max = { value = iranian_quds_force_opinion min = iranian_quds_force_opinion_min }
-				}
-				add = modifier@if_iranian_quds_force_monthly_opinion
-				max = modifier@if_iranian_quds_force_minimum_opinion
-				min = { value = 100 add = modifier@if_iranian_quds_force_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
-		apply_irgc_iranian_quds_force_dynamic_effect_DYNMOD = yes
-	}
-	if = {
-		limit = { has_idea = saudi_royal_family }
-		set_variable = { saudi_royal_family_opinion_min = { value = 50 add = modifier@if_saudi_royal_family_minimum_opinion clamp = { min = 0 max = 100 } } }
-		set_variable = {
-			saudi_royal_family_opinion = {
-				value = saudi_royal_family_opinion
-				if = {
-					limit = {
-						value = modifier@if_saudi_royal_family_minimum_opinion
-						greater_than = 0
-						and = { value = saudi_royal_family_opinion less_than = saudi_royal_family_opinion_min }
-					}
-					add = global.monthly_internal_faction_tick_rate
-					min = saudi_royal_family_opinion_min
-				}
-				else = {
-					subtract = global.monthly_internal_faction_tick_rate
-					max = { value = saudi_royal_family_opinion min = saudi_royal_family_opinion_min }
-				}
-				add = modifier@if_saudi_royal_family_monthly_opinion
-				max = modifier@if_saudi_royal_family_minimum_opinion
-				min = { value = 100 add = modifier@if_saudi_royal_family_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
-		apply_saudi_royal_family_dynamic_effect_DYNMOD = yes
-	}
-	if = {
-		limit = { has_idea = chaebols }
-		set_variable = { chaebols_opinion_min = { value = 50 add = modifier@if_chaebols_minimum_opinion clamp = { min = 0 max = 100 } } }
-		set_variable = {
-			chaebols_opinion = {
-				value = chaebols_opinion
-				if = {
-					limit = {
-						value = modifier@if_chaebols_minimum_opinion
-						greater_than = 0
-						and = { value = chaebols_opinion less_than = chaebols_opinion_min }
-					}
-					add = global.monthly_internal_faction_tick_rate
-					min = chaebols_opinion_min
-				}
-				else = {
-					subtract = global.monthly_internal_faction_tick_rate
-					max = { value = chaebols_opinion min = chaebols_opinion_min }
-				}
-				add = modifier@if_chaebols_monthly_opinion
-				max = modifier@if_chaebols_minimum_opinion
-				min = { value = 100 add = modifier@if_chaebols_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
-		apply_chaebols_effect_DYNMOD = yes
-	}
-	if = {
-		limit = { has_idea = wall_street }
-		set_variable = { wall_street_opinion_min = { value = 50 add = modifier@if_wall_street_minimum_opinion clamp = { min = 0 max = 100 } } }
-		set_variable = {
-			wall_street_opinion = {
-				value = wall_street_opinion
-				if = {
-					limit = {
-						value = modifier@if_wall_street_minimum_opinion
-						greater_than = 0
-						and = { value = wall_street_opinion less_than = wall_street_opinion_min }
-					}
-					add = global.monthly_internal_faction_tick_rate
-					min = wall_street_opinion_min
-				}
-				else = {
-					subtract = global.monthly_internal_faction_tick_rate
-					max = { value = wall_street_opinion min = wall_street_opinion_min }
-				}
-				add = modifier@if_wall_street_monthly_opinion
-				max = modifier@if_wall_street_minimum_opinion
-				min = { value = 100 add = modifier@if_wall_street_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
-		apply_wall_street_effect_DYNMOD = yes
-	}
-	if = {
-		limit = { has_idea = the_donju }
-		set_variable = { the_donju_opinion_min = { value = 50 add = modifier@if_the_donju_minimum_opinion clamp = { min = 0 max = 100 } } }
-		set_variable = {
-			the_donju_opinion = {
-				value = the_donju_opinion
-				if = {
-					limit = {
-						value = modifier@if_the_donju_minimum_opinion
-						greater_than = 0
-						and = { value = the_donju_opinion less_than = the_donju_opinion_min }
-					}
-					add = global.monthly_internal_faction_tick_rate
-					min = the_donju_opinion_min
-				}
-				else = {
-					subtract = global.monthly_internal_faction_tick_rate
-					max = { value = the_donju_opinion min = the_donju_opinion_min }
-				}
-				add = modifier@if_the_donju_monthly_opinion
-				max = modifier@if_the_donju_minimum_opinion
-				min = { value = 100 add = modifier@if_the_donju_maximum_opinion }
-				clamp = { min = 0 max = 100 }
-			}
-		}
-		apply_the_donju_dynamic_effect_DYNMOD = yes
 	}
 }
 
