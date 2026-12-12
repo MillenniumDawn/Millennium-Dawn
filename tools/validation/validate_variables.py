@@ -1622,9 +1622,11 @@ class Validator(BaseValidator):
         for flag in drop_partial_matches(candidates, false_positives):
             if flag in counterparts or any(p.match(flag) for p in dynamic_patterns):
                 continue
-            needle = f"{effect}_{flag_type}_flag = {flag}"
-            full_path = self.get_full_path(candidates[flag], needle)
-            if full_path:
+            # The second needle finds the long form, `{ flag = X days > 30 }`.
+            for needle in (f"{effect}_{flag_type}_flag = {flag}", f"flag = {flag}"):
+                full_path = self.get_full_path(candidates[flag], needle)
+                if not full_path:
+                    continue
                 results.append(
                     {
                         "flag": flag,
@@ -1632,6 +1634,7 @@ class Validator(BaseValidator):
                         "line": find_line_number(full_path, needle, lowercase=False),
                     }
                 )
+                break
         self._report_with_locations(results, ok_msg, fail_msg)
 
     def validate_cleared_flags(

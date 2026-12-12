@@ -85,6 +85,7 @@ GROUP_PATTERNS = {
     "interface": ["interface/**"],
     "graphic-db": ["gfx/interface/equipmentdesigner/graphic_db/**"],
     "music": ["music/**/*.txt"],
+    "tests": ["tests/**/*.txt"],
     "national-focus": ["common/national_focus/**"],
     "on-actions": ["common/on_actions/**"],
     "mios": [
@@ -119,6 +120,7 @@ GROUP_PATTERNS = {
         "gfx/interface/decisions/**",
         "gfx/interface/equipmentdesigner/graphic_db/**",
         "music/**",
+        "tests/**/*.txt",
         "map/adjacency_rules.txt",
         "map/definition.csv",
         "*.mod",

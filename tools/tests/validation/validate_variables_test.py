@@ -281,6 +281,13 @@ _FLAG_REPORT_CASES = {
         {},
         [("TST_never_set", 2)],
     ),
+    "long-form read without a setter": (
+        "validate_missing_flags",
+        _flag_demo("has_country_flag = { flag = TST_never_set days > 30 }"),
+        {"TST_never_set": "flags.txt"},
+        {},
+        [("TST_never_set", 2)],
+    ),
     "read flag that is also set": (
         "validate_missing_flags",
         _flag_demo("set_country_flag = TST_paired", "has_country_flag = TST_paired"),
@@ -298,6 +305,13 @@ _FLAG_REPORT_CASES = {
     "set flag never read": (
         "validate_unused_flags",
         _flag_demo("set_country_flag = TST_never_read"),
+        {"TST_never_read": "flags.txt"},
+        {},
+        [("TST_never_read", 2)],
+    ),
+    "long-form set with flag last": (
+        "validate_unused_flags",
+        _flag_demo("set_country_flag = { value = 1 days = 30 flag = TST_never_read }"),
         {"TST_never_read": "flags.txt"},
         {},
         [("TST_never_read", 2)],
