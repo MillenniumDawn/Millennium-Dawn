@@ -930,14 +930,110 @@ def test_dispatch_validates_only_same_repository_prs(
         assert message in result.stdout
 
 
-def test_housekeeping_has_one_job_and_three_actions():
-    path = REPO_ROOT / ".github" / "workflows" / "pr-housekeeping.yml"
-    config = yaml.safe_load(path.read_text(encoding="utf-8"))
-    assert set(config["jobs"]) == {"housekeeping"}
-    text = path.read_text(encoding="utf-8")
-    assert "actions/labeler@" in text
-    assert "Assign PR to author" in text
-    assert "assign-milestone" in text
+@pytest.fixture(scope="module")
+def housekeeping():
+    path = CI_ENTRY.with_name("pr-housekeeping.yml")
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
+def test_housekeeping_keeps_pr_work_in_one_job(housekeeping):
+    assert set(housekeeping["jobs"]) == {"housekeeping"}
+    triggers = housekeeping.get("on", housekeeping.get(True))
+    assert set(triggers) == {"pull_request_target", "push", "workflow_dispatch"}
+    assert triggers["push"]["branches"] == ["main"]
+    assert "head_sha" in triggers["workflow_dispatch"]["inputs"]
+    assert not CI_ENTRY.with_name("changelog-lint.yml").exists()
+    assert not CI_ENTRY.with_name("history-guard.yml").exists()
+    steps = housekeeping["jobs"]["housekeeping"]["steps"]
+    assert any("actions/labeler@" in step.get("uses", "") for step in steps)
+    assert any("assign-milestone" in step.get("uses", "") for step in steps)
+    by_name = {step["name"]: step for step in steps}
+    assert "Assign PR to author" in by_name
+    assert "Changelog lint" in by_name
+    assert housekeeping["permissions"]["checks"] == "write"
+    report = by_name["Report history guard on the PR head"]
+    assert "always()" in report["if"]
+    assert "steps.history.outcome" in report["env"]["CONCLUSION"]
+    assert "name=history-guard" in report["run"]
+    assert 'head_sha="$HEAD_SHA"' in report["run"]
+    (checkout,) = [
+        step for step in steps if "actions/checkout@" in step.get("uses", "")
+    ]
+    assert "ref" not in checkout["with"]
+    assert checkout["with"]["persist-credentials"] is False
+    assert {"/tools/linting/check_changelog.py", "/tools/pre_push_history.sh"} <= set(
+        checkout["with"]["sparse-checkout"].split()
+    )
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the step runs in bash on Linux")
+def test_housekeeping_checks_the_entire_pr_ancestry(tmp_path, housekeeping):
+    steps = housekeeping["jobs"]["housekeeping"]["steps"]
+    script = next(step["run"] for step in steps if step.get("id") == "history")
+    source = tmp_path / "source"
+    write_under_str(source, "test.txt", "base")
+    initialize_git_repository(source, ".")
+    base = run_git(source, "rev-parse", "HEAD").stdout.strip()
+    run_git(source, "commit", "--allow-empty", "-m", "pre-cut marker")
+    marker = run_git(source, "rev-parse", "HEAD").stdout.strip()
+    run_git(source, "commit", "--allow-empty", "-m", "tip")
+    tip = run_git(source, "rev-parse", "HEAD").stdout.strip()
+    guard = dev_setup.HISTORY_GUARD.read_text(encoding="utf-8")
+    write_under_str(
+        tmp_path,
+        "tools/pre_push_history.sh",
+        re.sub(r"(?m)^old_marker=.*$", f"old_marker={marker}", guard),
+    )
+    env = {
+        "GITHUB_WORKSPACE": str(tmp_path),
+        "GITHUB_SERVER_URL": tmp_path.as_uri(),
+        "GITHUB_REPOSITORY": "source",
+    }
+    clean = run_bash_step(script, tmp_path, {**env, "HEAD_SHA": base})
+    assert clean.returncode == 0, clean.stderr
+    old = run_bash_step(script, tmp_path, {**env, "HEAD_SHA": tip})
+    assert old.returncode == 1
+    assert "contains pre-cut" in old.stderr
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the step runs in bash on Linux")
+def test_housekeeping_lints_the_pinned_merge_without_running_pr_code(
+    tmp_path, housekeeping
+):
+    steps = housekeeping["jobs"]["housekeeping"]["steps"]
+    script = next(step["run"] for step in steps if step["name"] == "Changelog lint")
+    checker = "tools/linting/check_changelog.py"
+    write_under_str(
+        tmp_path, checker, (REPO_ROOT / checker).read_text(encoding="utf-8")
+    )
+    header = "v1.0.0\n\nContent:\n"
+    write_under_str(tmp_path, "Changelog.txt", header)
+    initialize_git_repository(tmp_path, ".")
+    event_base = run_git(tmp_path, "rev-parse", "HEAD").stdout.strip()
+    run_git(tmp_path, "remote", "add", "origin", tmp_path.as_uri())
+    run_git(tmp_path, "switch", "-c", "pr")
+    write_under_str(tmp_path, checker, "raise SystemExit('ran PR code')\n")
+    run_git(tmp_path, "commit", "-am", "Change checker")
+    head = run_git(tmp_path, "rev-parse", "HEAD").stdout.strip()
+    run_git(tmp_path, "switch", "-")
+    updated = header + " - " + "Old entry. " * 25 + "\n"
+    write_under_str(tmp_path, "Changelog.txt", updated)
+    run_git(tmp_path, "commit", "-am", "Advance main after the event")
+    run_git(tmp_path, "merge", "--no-ff", "--no-edit", "pr")
+    run_git(tmp_path, "update-ref", "refs/pull/7/merge", "HEAD")
+    run_git(tmp_path, "switch", "--detach", event_base)
+    env = {
+        "GITHUB_EVENT_NAME": "pull_request_target",
+        "PR_NUMBER": "7",
+        "HEAD_SHA": head,
+        "BASE_SHA": event_base,
+    }
+    result = run_bash_step(script, tmp_path, env)
+    assert result.returncode == 0, result.stderr
+    assert "ran PR code" not in result.stderr
+    wrong_head = run_bash_step(script, tmp_path, {**env, "HEAD_SHA": event_base})
+    assert wrong_head.returncode != 0
+    assert "PR head" in wrong_head.stdout
 
 
 def test_issue_triage_has_one_job_and_three_steps():
