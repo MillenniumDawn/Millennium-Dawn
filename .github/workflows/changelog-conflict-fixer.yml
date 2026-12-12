@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  checks: write
   pull-requests: read
   actions: write
 
@@ -33,6 +34,7 @@ jobs:
             .github
             /tools/merge_changelog.py
             /tools/linting/check_changelog.py
+            /tools/pre_push_history.sh
           sparse-checkout-cone-mode: false
 
       - name: Merge main into changelog-only conflicts
@@ -55,15 +57,27 @@ jobs:
           prs=$(gh api --paginate "$pulls_url" --jq '.[]
             | select(.head.repo.full_name == .base.repo.full_name)
             | [.number, .head.ref] | @tsv')
+          # Runs a check on the pushed merge and reports it there.
+          report_check() {
+            local name=$1 conclusion=success
+            shift
+            "$@" || conclusion=failure
+            gh api --silent -X POST "repos/$GH_REPO/check-runs" \
+              -f name="$name" -f head_sha="$commit" -f status=completed \
+              -f conclusion="$conclusion" -f details_url="$run_url"
+          }
+          run_url="$GITHUB_SERVER_URL/$GH_REPO/actions/runs/$GITHUB_RUN_ID"
           fixed=0
           skipped=0
           failed=0
           while IFS=$'\t' read -r num head; do
             [ -z "$num" ] && continue
             # GitHub computes mergeability lazily and reports null until done.
+            # gh prints a bare null as an empty line.
             mergeable=null
             for _ in 1 2 3 4 5; do
-              mergeable=$(gh api "repos/$GH_REPO/pulls/$num" --jq '.mergeable')
+              mergeable=$(gh api "repos/$GH_REPO/pulls/$num" \
+                --jq '.mergeable | tostring')
               [ "$mergeable" != "null" ] && break
               sleep 5
             done
@@ -85,17 +99,21 @@ jobs:
               failed=$((failed + 1))
               continue
             fi
-            # Workflow-token pushes do not trigger pull_request runs.
+            # Workflow-token pushes do not trigger pull request runs, and the
+            # Actions policy blocks dispatching PR Housekeeping.
+            if ! report_check history-guard sh tools/pre_push_history.sh \
+                <<< "HEAD $commit refs/heads/$head -" ||
+              ! report_check "Changelog lint" \
+                python3 -I tools/linting/check_changelog.py \
+                --base-ref "$base_sha" --head-ref "$commit"; then
+              echo "::warning::PR #$num checks could not be reported"
+              failed=$((failed + 1))
+              continue
+            fi
             if ! gh workflow run test-suite.yml --ref main \
                 -f pr_number="$num" -f head_sha="$commit" \
                 -f base_sha="$base_sha"; then
               echo "::warning::PR #$num validation could not be dispatched"
-              failed=$((failed + 1))
-              continue
-            fi
-            if ! gh workflow run pr-housekeeping.yml --ref main \
-                -f head_sha="$commit"; then
-              echo "::warning::PR #$num housekeeping could not be dispatched"
               failed=$((failed + 1))
               continue
             fi

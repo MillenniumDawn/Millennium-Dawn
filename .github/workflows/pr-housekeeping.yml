@@ -1,24 +1,12 @@
 name: PR Housekeeping
 
+# The repository's Actions policy allows this file no other event.
 on:
   pull_request_target:
     types: [opened, synchronize, reopened]
-  push:
-    branches: [main]
-    paths:
-      - Changelog.txt
-      - tools/linting/check_changelog.py
-      - tools/merge_changelog.py
-      - .github/workflows/pr-housekeeping.yml
-  workflow_dispatch:
-    inputs:
-      head_sha:
-        description: Merge commit pushed by the changelog conflict fixer
-        type: string
-        required: false
 
 concurrency:
-  group: housekeeping-${{ github.event.pull_request.number || github.run_id }}
+  group: housekeeping-${{ github.event.pull_request.number }}
   cancel-in-progress: true
 
 permissions:
@@ -33,7 +21,7 @@ jobs:
     name: Housekeeping
     runs-on: ubuntu-latest
     env:
-      HEAD_SHA: ${{ github.event.pull_request.head.sha || inputs.head_sha }}
+      HEAD_SHA: ${{ github.event.pull_request.head.sha }}
       PR_NUMBER: ${{ github.event.pull_request.number }}
     steps:
       # Run only trusted code. Read PR data directly from Git.
@@ -46,15 +34,12 @@ jobs:
             /.github/actions/assign-milestone/
             /tools/pre_push_history.sh
             /tools/linting/check_changelog.py
-            /Changelog.txt
           sparse-checkout-cone-mode: false
 
       - name: History guard
         id: history
-        if: env.HEAD_SHA != ''
         working-directory: ${{ runner.temp }}
         run: |
-          [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
           git init -q guard
           cd guard
           git fetch -q --no-tags --filter=tree:0 \
@@ -64,7 +49,7 @@ jobs:
 
       # Main requires this check on the head, not the whole job's status.
       - name: Report history guard on the PR head
-        if: always() && env.HEAD_SHA != ''
+        if: always()
         env:
           GH_TOKEN: ${{ github.token }}
           CONCLUSION: >-
@@ -75,7 +60,7 @@ jobs:
             -f status=completed -f conclusion="$CONCLUSION"
 
       - name: Label PR based on changed files
-        if: ${{ !cancelled() && github.event_name == 'pull_request_target' }}
+        if: ${{ !cancelled() }}
         uses: actions/labeler@bf12e9b00b37c5c0ca2b87b79b2daf7891dbda13  # v7.0.0
         with:
           repo-token: ${{ secrets.GITHUB_TOKEN }}
@@ -123,8 +108,7 @@ jobs:
         id: python
         if: >-
           !cancelled() && steps.checkout.outcome == 'success' &&
-          (github.event_name != 'pull_request_target' ||
-          steps.changes.outputs.lint == 'true')
+          steps.changes.outputs.lint == 'true'
         uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: "3.14"
@@ -132,32 +116,28 @@ jobs:
       - name: Changelog lint
         if: ${{ !cancelled() && steps.python.outcome == 'success' }}
         env:
-          BASE_SHA: ${{ github.event.before }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = pull_request_target ]; then
-            git fetch --no-tags --depth=2 --filter=blob:none origin \
-              "refs/pull/$PR_NUMBER/merge"
-            if [ "$(git rev-parse FETCH_HEAD^2)" != "$HEAD_SHA" ]; then
-              echo "::error::Test merge does not match the PR head"
-              exit 1
+          # GitHub builds the test merge after this event, and not at all for a
+          # PR that conflicts. gh prints a bare null as an empty line.
+          for _ in 1 2 3 4 5 6; do
+            mergeable=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" \
+              --jq '.mergeable | tostring')
+            if [ "$mergeable" = false ]; then
+              echo "::notice::This PR conflicts with main, so its changelog" \
+                "was not linted. Resolve the conflict to lint it."
+              exit
             fi
-            # Main can advance between the event and GitHub building the merge.
-            python3 -I tools/linting/check_changelog.py \
-              --base-ref FETCH_HEAD^1 --head-ref FETCH_HEAD
-          elif [ "$GITHUB_EVENT_NAME" = push ]; then
-            if [[ ! "$BASE_SHA" =~ ^[0-9a-f]{40}$ || "$BASE_SHA" =~ ^0+$ ]]
-            then
-              echo "::error::Missing committed baseline for changelog lint"
-              exit 1
+            if [ "$mergeable" = true ] &&
+              git fetch --no-tags --depth=2 --filter=blob:none origin \
+                "refs/pull/$PR_NUMBER/merge" &&
+              [ "$(git rev-parse FETCH_HEAD^2)" = "$HEAD_SHA" ]; then
+              # Main can advance between the event and GitHub building the merge.
+              python3 -I tools/linting/check_changelog.py \
+                --base-ref FETCH_HEAD^1 --head-ref FETCH_HEAD
+              exit
             fi
-            git fetch --no-tags --depth=1 --filter=blob:none origin "$BASE_SHA"
-            python3 -I tools/linting/check_changelog.py --base-ref "$BASE_SHA"
-          elif [ -n "$HEAD_SHA" ]; then
-            # The fixer merges main into the PR, so main is the second parent.
-            [[ "$HEAD_SHA" =~ ^[0-9a-f]{40}$ ]] || exit 1
-            git fetch --no-tags --depth=2 --filter=blob:none origin "$HEAD_SHA"
-            python3 -I tools/linting/check_changelog.py \
-              --base-ref FETCH_HEAD^2 --head-ref FETCH_HEAD
-          else
-            python3 -I tools/linting/check_changelog.py
-          fi
+            sleep 5
+          done
+          echo "::error::GitHub built no test merge for this PR head"
+          exit 1

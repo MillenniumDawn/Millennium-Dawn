@@ -185,12 +185,16 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
   step determines the required `history-guard` check. PRs to main that touch the
   changelog or its tooling also get an ordering and added-entry length check.
   The trusted checker reads the test merge as data, verifies its second parent
-  is the PR head and compares against its first parent. Never run PR code here.
+  is the PR head and compares against its first parent. It waits for GitHub to build
+  that merge and skips a PR that conflicts with main. Never run PR code here.
   Exact repeats and untidy entries warn. `python3 tools/merge_changelog.py --fix`
   repairs both. The checker imports no other tools in this sparse checkout.
+- The repository's Actions policies (Settings > Actions > Policies) allow
+  `pr-housekeeping.yml` and `pr-cache-cleanup.yml` only `pull_request_target`. Any other
+  trigger there fails at startup, so `changelog-lint.yml` lints main and manual runs.
 - `changelog-conflict-fixer.yml` merges main into same-repo PRs whose only conflict is
-  `Changelog.txt`, then dispatches the suite and housekeeping from main with the
-  repaired head. In this merge, main is the second parent.
+  `Changelog.txt`, runs the history guard and changelog lint on the merge, reports both
+  on the new head and dispatches the suite. In this merge, main is the second parent.
 - The report uploads `report.md` and `comment.json` in `validation-report`.
   `validation-report.yml` publishes the comment after the Test Suite completes,
   including failed runs. It checks out only the default branch's trusted code and
