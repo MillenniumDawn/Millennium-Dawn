@@ -210,6 +210,24 @@ _SCRIPT_READ_CASES = {
         "}\n",
         {"missing_party"},
     ),
+    "only direct executable writes count": (
+        "common/e.txt",
+        'log = "set_variable = { quoted_var = 1 }"\n'
+        "custom_set_variable={prefixed_var=1}\n"
+        "set_variable={actual_var={var=nested_var}}\n"
+        "has_variable=quoted_var has_variable=prefixed_var has_variable=nested_var\n"
+        "has_variable=actual_var\n",
+        {"quoted_var", "prefixed_var", "nested_var"},
+    ),
+    "temporary and scalar writers": (
+        "common/e.txt",
+        "set_temp_variable={value=1 var\t=\ttemp_var}\n"
+        "set_temp_variable_to_random=sample_var randomize_variable=roll_var\n"
+        "round_variable=rounded_var resize_temp_array={size=2 array=slots}\n"
+        "has_variable=temp_var has_variable=sample_var has_variable=roll_var\n"
+        "has_variable=rounded_var has_variable=slots has_variable=missing_var",
+        {"missing_var"},
+    ),
     "engine random and vanilla writes": (
         "common/e.txt",
         "x = {\n"
