@@ -1,6 +1,6 @@
 import io
 import unittest
-from contextlib import redirect_stdout
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -89,3 +89,49 @@ class TreasuryFoldTest(unittest.TestCase):
             self.assertEqual(p.read_bytes(), original)
             self.assertEqual(output.getvalue().count("@@ -"), 1)
             self.assertIn("value = gdp_total multiply = -0.003", output.getvalue())
+
+    def test_cli_rejects_a_missing_path(self):
+        with TemporaryDirectory() as tmp:
+            missing = str(Path(tmp) / "missing.txt")
+            with redirect_stderr(io.StringIO()) as error:
+                with self.assertRaises(SystemExit) as exit_:
+                    main([missing])
+            self.assertEqual(exit_.exception.code, 2)
+            self.assertIn(f"not a file or directory: {missing}", error.getvalue())
+
+    def test_cli_marks_a_last_line_without_a_newline(self):
+        with TemporaryDirectory() as tmp:
+            p = Path(tmp) / "example.txt"
+            p.write_bytes(
+                b"set_variable = { treasury_change = gdp_total }\n"
+                b"multiply_variable = { treasury_change = 2 }"
+            )
+            output = io.StringIO()
+            with redirect_stdout(output):
+                main([str(p)])
+            self.assertIn("\n\\ No newline at end of file\n", output.getvalue())
+
+    def test_statement_shapes_at_the_edges(self):
+        start = "set_variable = { treasury_change = gdp_total }\n"
+        step = "multiply_variable = { treasury_change = 2 }\n"
+        folded = (
+            "set_variable = { treasury_change = { value = gdp_total multiply = 2 } }\n"
+        )
+        # A hash inside a closed string does not hide the statements after it.
+        self.assertEqual(
+            fold('log = "a # b"\n' + start + step), 'log = "a # b"\n' + folded
+        )
+        long_step = (
+            "multiply_variable = {\n\tvar = treasury_change\n\tvalue = 2\n"
+            "\tother = 3\n}\n"
+        )
+        self.assertEqual(fold(start + long_step), start + long_step)
+        unmatched = "multiply_variable = {\n\t= = }\n"
+        self.assertEqual(fold(start + unmatched), start + unmatched)
+        # `var` and `value` are field names, never the variable.
+        for field in ("var", "value"):
+            fields = (
+                f"set_variable = {{ {field} = 1 }}\n"
+                f"multiply_variable = {{ {field} = 2 }}\n"
+            )
+            self.assertEqual(fold(fields, True), fields)
