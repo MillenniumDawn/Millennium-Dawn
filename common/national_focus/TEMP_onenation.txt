@@ -22,68 +22,6 @@ focus_tree = {
         y = 0
         completion_reward = { 
             country_event = AST_one_nation_info_events.1
-
-            create_dynamic_country = {
-                original_tag = AST
-                transfer_state = 741
-                inherit_technology = AST
-
-                civil_war_replication_effect = yes
-	            update_laws_for_new_nation = yes
-                add_political_power = -400
-                set_temp_variable = { nation_to_copy_from = PREV.id }
-	            configure_religious_setup = yes
-                set_cosmetic_tag = AST_REB_QLD
-
-                set_popularities = { 
-                    democratic = 64
-                    communism = 28
-                    neutrality = 8 
-
-                }
-                set_politics = {
-                    ruling_party = democratic
-                    election_frequency = 36
-                    elections_allowed = no
-                }
-                start_politics_input = yes
-                set_variable = { party_pop_array^3 = 1 } #labor
-                ### Ruling Party
-                set_temp_variable = { rul_party_temp = 3 }
-                set_temp_variable = { disable_elections = 1 }
-                change_ruling_party_effect = yes
-                startup_politics = yes
-                set_temp_variable = { party_index = 6 }
-                set_temp_variable = { party_popularity_increase = 0.25 }
-                change_relative_party_popularity = yes
-
-                add_ideas = {
-                    strong_regulations
-                    partially_nationalized_healthcare
-                    partial_environmental_protections
-                    extensive_maintenance
-                    us_dollar
-                    no_currency_backing
-                    influence_defense_buff_ast
-                }
-
-                create_country_leader = {
-                    name = "Kevin Rudd"
-                    picture = "kevin_rudd_3.dds"
-                    ideology = socialism
-                    traits = {
-						western_socialism
-                        popular_figure_ast
-                    }
-                }
-
-                PREV = {
-                    transfer_units_fraction = {
-                        target = PREV
-                        size = 0.2
-                    }
-                }
-            }
         }
     }
 
@@ -1552,10 +1490,27 @@ focus_tree = {
 		x = 13
 		y = 10
 		completion_reward = {
-            add_political_power = 120
+            add_political_power = 100
             annex_country = {
                 target = event_target:AST_act_target
                 transfer_troops = no
+            }
+            set_temp_variable = { rul_party_temp = 21 }
+            change_ruling_party_effect = yes
+            hidden_effect = {
+                set_politics = {
+                    ruling_party = nationalist
+                    elections_allowed = no
+                }
+                create_country_leader = {
+                    name = "Jim Salaem"
+                    picture = "jim_saleam_1.dds"
+                    ideology = Nat_Fascism
+                    traits = {
+                        nationalist_Nat_Fascism
+                        fascist_demagogue
+                    }
+                }
             }
         }
 	}
@@ -1571,10 +1526,38 @@ focus_tree = {
 		x = -1
 		y = 1
 		completion_reward = {  
+            hidden_effect = {
+                if = {
+                    limit = {
+                        NOT = { has_design_based_on = heavy_tank_chassis_0 }
+                    }
+                    create_equipment_variant = {
+                        name = "Light Attack Helicopter"
+                        type = heavy_tank_chassis_0
+                        parent_version = 0
+                        modules = {
+                            chassis_type_slot = helicopter_light_chassis
+                            helicopter_body_layout = light_gunship_layout
+                            helicopter_body_mount_1 = helicopter_gun_pod_gen1
+                            nose_gun_type_slot = helicopter_light_nose_gun_gen1
+                            armor_type_slot = empty
+                            engine_type_slot = helicopter_turbine_engine_gen1
+                            defence_type_slot = flare_launchers
+                            defence_type_slot_2 = em_lock_detection_system_gen2
+                            sensor_and_avionics_slot = sensors_and_avionics_gen_1
+                            helicopter_body_mount_2 = helicopter_rocket_pod_gen2
+                        }
+                        upgrades = {
+                            helicopter_nsb_upgrade = 0
+                        }
+                    }
+                }
+            }
             add_equipment_to_stockpile = {
-                type = attack_helicopter_2
+                type = heavy_tank_chassis_0
+                variant_name = "Valkyries"
                 amount = 50
-                producer = USA
+                producer = AST
             }
         }
 	}
@@ -1643,9 +1626,11 @@ focus_tree = {
 		}
         available = {
             NOT = {
-                event_target:AST_queensland_target = { exists = yes }
-            }
-            
+                OR = {
+                    event_target:AST_queensland_target = { exists = yes }
+                    event_target:AST_vicsa_target = { exists = yes } 
+                } 
+            } 
         }
 		cost = 2
 		x = 0
@@ -1653,7 +1638,11 @@ focus_tree = {
 		completion_reward = {  
             declare_war_on = {
                 target = event_target:AST_nt_target
-                type = annex_everything
+                type = civil_war
+            }
+            declare_war_on = {
+                target = event_target:AST_wa_target
+                type = civil_war
             }
         }
 	}
@@ -1676,6 +1665,7 @@ focus_tree = {
                 idea = unrestricted_bombing_runs_ast
                 days = 140
             }
+            country_event = AST_fash_civil_events.2
         }
 	}
 
@@ -1728,7 +1718,6 @@ focus_tree = {
 		y = 1
 		completion_reward = {  
             add_ideas = australian_council_of_fascism
-            add_stability = 0.05
         }
 	}
 
@@ -1781,7 +1770,10 @@ focus_tree = {
 		}
 		x = 0
 		y = 1
-		completion_reward = {  }
+		completion_reward = {  
+            add_political_power = 70
+            add_ideas = australian_national_army
+        }
 	}
 
 	focus = {
@@ -1795,7 +1787,39 @@ focus_tree = {
 		}
 		x = 1
 		y = 1
-		completion_reward = {  }
+		completion_reward = {      
+            hidden_effect = {
+                division_template = {
+                    name = "Penal Battalion"
+                    priority = 0
+                    regiments = {
+                        Militia_Bat = { x = 0 y = 0 }
+                        Militia_Bat = { x = 0 y = 1 }
+                        Militia_Bat = { x = 1 y = 0 }
+                        Militia_Bat = { x = 1 y = 1 }
+                    }
+                    support = {
+                        military_police_attachment = { x = 0 y = 0 }
+                    }
+                }
+                1221 = {
+                    create_unit = {
+                        division = "name = \"1st Penal Battalion\" division_template = \"Penal Battalion\" start_experience_factor = 0.2 start_equipment_factor = 0.9"
+                        prioritize_location = 12406
+                        owner = AST
+                    }
+                    create_unit = {
+                        division = "name = \"2nd Penal Battalion\" division_template = \"Penal Battalion\" start_experience_factor = 0.2 start_equipment_factor = 0.9"
+                        prioritize_location = 7520
+                        owner = AST
+                    }
+                }
+            }
+            custom_effect_tooltip = AST_stop_the_bleeding_tt
+            newline = yes
+            add_manpower = 27400
+            add_war_support = -0.04
+        }
 	}
 
 	focus = {
@@ -1808,7 +1832,22 @@ focus_tree = {
 		}
 		x = 1
 		y = 1
-		completion_reward = {  }
+		completion_reward = {  
+            swap_ideas = {
+                remove_idea = australian_council_of_fascism
+                add_idea = australian_council_of_fascism_1
+            }
+            hidden_effect = {
+                add_popularity = {
+                    ideology = nationalist
+                    popularity = 0.02
+                }
+            }
+            set_temp_variable = { party_index = 21 }
+            set_temp_variable = { party_popularity_increase = 0.02 }
+            change_relative_party_popularity = yes	
+            add_political_power = 70
+        }
 	}
 
 	focus = {
@@ -1824,7 +1863,12 @@ focus_tree = {
         }
 		x = 1
 		y = 1
-		completion_reward = {  }
+		completion_reward = {  
+            add_political_power = 100
+            add_manpower = -1305
+            add_war_support = 0.02
+            add_stability = -0.03
+        }
 	}
 
 	focus = {
@@ -1840,7 +1884,13 @@ focus_tree = {
 		}
 		x = 1
 		y = 1
-		completion_reward = {  }
+		completion_reward = {  
+            swap_ideas = {
+                remove_idea = australian_national_army
+                add_idea = australian_national_army_1
+            }
+            gain_random_agency_upgrade = yes
+        }
 	}
 
 	focus = {
@@ -1853,7 +1903,9 @@ focus_tree = {
 		cost = 2
 		x = -1
 		y = 1
-		completion_reward = {  }
+		completion_reward = {  
+            add_ideas = chemical_corps_ast
+        }
 	}
 
 	focus = {
@@ -1867,7 +1919,25 @@ focus_tree = {
 		}
 		x = 1
 		y = 1
-		completion_reward = {  }
+		completion_reward = {  
+            if = {
+                limit = { has_idea = operation_reclamation_idea_ast_1 }
+                swap_ideas = {
+                    remove_idea = operation_reclamation_idea_ast_1
+                    add_idea = operation_reclamation_idea_ast_2
+                }
+            }
+            else = {
+                swap_ideas = {
+                    remove_idea = operation_reclamation_idea_ast
+                    add_idea = operation_reclamation_idea_ast_3
+                }
+            }
+            if = {
+                limit = { date > 2015.01.01 }
+                country_event = AST_fash_civil_events.1
+            }
+        }
 	}
 
 	focus = {
@@ -1880,7 +1950,25 @@ focus_tree = {
 		}
 		x = 1
 		y = 1
-		completion_reward = {  }
+		completion_reward = { 
+            one_random_arms_factory = yes
+            newline = yes
+            add_equipment_to_stockpile = {
+                type = infantry_weapons_3
+                amount = 4000
+                producer = AST
+            }
+            add_equipment_to_stockpile = {
+                type = cnc_equipment_2
+                amount = 800
+                producer = AST
+            }
+            add_equipment_to_stockpile = {
+                type = Anti_tank_1
+                amount = 280
+                producer = AST
+            }
+        }
 	}
 
 	focus = {
@@ -1896,13 +1984,56 @@ focus_tree = {
 		}
 		x = 1
 		y = 1
-		completion_reward = {  }
+		completion_reward = {
+            add_political_power = 120
+            add_popularity = {
+                ideology = nationalist
+                popularity = 0.1
+            }
+            set_country_flag = AST_nsn_replaced_afp
+	        update_party_name = yes
+            hidden_effect = {
+                if = {
+                    limit = { has_country_flag = ast_sewell_in }
+                    create_country_leader = {
+                        name = "Thomas Sewell"
+                        picture = "thomas_sewell_1.dds"
+                        ideology = Nat_Fascism
+                        traits = {
+                            party_trait_neo_national_socialist
+                            rash
+                        }
+                    }
+                }
+                else = {
+                    create_country_leader = {
+                        name = "Jack Van Tongeren"
+                        picture = "jack_van_tongeren_1.dds"
+                        ideology = Nat_Fascism
+                        traits = {
+                            party_trait_neo_national_socialist
+                            violent_extremist
+                        }
+                    }
+                }
+            }
+        }
 	}
 
 	focus = {
-		id = AST_create_the_special_units
+		id = AST_deploy_the_special_units
 		icon = AST_flamethrowers
 		cost = 2
+        available = {
+            controls_state = 1221
+            controls_state = 741
+            controls_state = 742
+            controls_state = 743
+            controls_state = 744
+            controls_state = 745
+            controls_state = 746
+            controls_state = 747
+        }
 		relative_position_id = AST_cleaning_house
 		prerequisite = {
 			focus = AST_cleaning_house
@@ -1912,7 +2043,18 @@ focus_tree = {
         }
 		x = 0
 		y = 1
-		completion_reward = {  }
+		completion_reward = {  
+            if = {
+                limit = { has_idea = australia_first_brownshirts_ast }
+                swap_ideas = {
+                    remove_idea = australia_first_brownshirts_ast
+                    add_idea = australia_first_brownshirts_ast_1
+                }
+            }
+            else = {
+                add_ideas = australia_first_brownshirts_ast_1
+            }
+        }
 	}
 
 	focus = {
@@ -1928,7 +2070,16 @@ focus_tree = {
 		}
 		x = 1
 		y = 1
-		completion_reward = {  }
+		completion_reward = {
+            one_random_industrial_complex = yes
+            newline = yes
+            set_temp_variable = { temp_opinion = 10 }
+			change_fossil_fuel_industry_opinion = yes
+            add_popularity = {
+                ideology = democratic
+                popularity = 0.02
+            }
+        }
 	}
 
 	focus = {
@@ -1942,7 +2093,12 @@ focus_tree = {
 		}
 		x = 3
 		y = 2
-		completion_reward = {  }
+		completion_reward = {  
+            add_timed_idea = {
+                idea = saturation_tactics_ast
+                days = 180
+            }
+        }
 	}
 
 	focus = {
@@ -1955,7 +2111,12 @@ focus_tree = {
 		}
 		x = 0
 		y = 2
-		completion_reward = {  }
+		completion_reward = {  
+            declare_war_on = {
+                target = event_target:AST_tas_target
+                type = civil_war
+            }
+        }
 	}
 
     focus = {
@@ -1971,7 +2132,18 @@ focus_tree = {
 		}
         x = 0
         y = 2
-        completion_reward = {  }
+        completion_reward = {  
+            add_timed_idea = {
+                idea = trade_lane_priority_ast
+                days = 260
+            }
+            add_stability = 0.02
+            newline = yes
+            add_equipment_to_stockpile = {
+                type = convoy
+                amount = 40
+            }
+        }
     }
 
     focus = {
@@ -1979,6 +2151,16 @@ focus_tree = {
 		icon = elections_rigged
 		cost = 2
 		relative_position_id = AST_set_up_shop
+        available = {
+            controls_state = 1221
+            controls_state = 741
+            controls_state = 742
+            controls_state = 743
+            controls_state = 744
+            controls_state = 745
+            controls_state = 746
+            controls_state = 747
+        }
         prerequisite = {
             focus = AST_set_up_shop
         }
@@ -1987,7 +2169,9 @@ focus_tree = {
         }
 		x = 0
 		y = 1
-		completion_reward = {  }
+		completion_reward = {  
+            add_stability = 0.05
+        }
 	}
 
     #comms
@@ -1997,7 +2181,30 @@ focus_tree = {
         cost = 3
         x = 9
         y = 0
-        completion_reward = {  }
+        completion_reward = {  
+            add_political_power = 100
+            annex_country = {
+                target = event_target:AST_act_target
+                transfer_troops = no
+            }
+            set_temp_variable = { rul_party_temp = 5 }
+            change_ruling_party_effect = yes
+            hidden_effect = {
+                set_politics = {
+                    ruling_party = communism
+                    elections_allowed = no
+                }
+                create_country_leader = {
+                    name = "Parliament of the Worker"
+                    picture = "AST_parliament_of_the_worker.dds"
+                    ideology = anarchist_communism
+                    traits = {
+                        emerging_anarchist_communism
+                        transitional_government
+                    }
+                }
+            }
+        }
     }
 
     focus = {
@@ -2010,7 +2217,21 @@ focus_tree = {
         }
         x = -1
         y = 1
-        completion_reward = {  }
+        completion_reward = {  
+            add_stability = 0.03
+            hidden_effect = {
+                add_popularity = {
+                    ideology = communism
+                    popularity = 0.05
+                }
+            }
+            set_temp_variable = { party_index = 5 }
+            set_temp_variable = { party_popularity_increase = 0.03 }
+            change_relative_party_popularity = yes	
+            set_temp_variable = { party_index = 4 }
+            set_temp_variable = { party_popularity_increase = 0.02 }
+            change_relative_party_popularity = yes	
+        }
     }
 
     focus = {
@@ -2023,7 +2244,9 @@ focus_tree = {
         }
         x = 1
         y = 1
-        completion_reward = {  }
+        completion_reward = {  
+            add_ideas = australian_liberation_army_ast
+        }
     }
 
     focus = {
@@ -2039,7 +2262,34 @@ focus_tree = {
         }
         x = 1
         y = 1
-        completion_reward = {  }
+        completion_reward = {  
+            if = {
+                limit = { has_dlc = "No Step Back" }
+                add_equipment_to_stockpile = {
+                    type = medium_tank_chassis_0
+                    variant_name = "Leopard AS1"
+                    amount = 240
+                    producer = AST
+                }
+            }
+            else = {
+                add_equipment_to_stockpile = {
+                    type = MBT_1
+                    amount = 240
+                    producer = AST
+                }
+            }
+            add_equipment_to_stockpile = {
+                type = util_vehicle_3
+                amount = 315
+                producer = AST
+            }
+            add_equipment_to_stockpile = {
+                type = Anti_tank_1
+                amount = 540
+                producer = AST
+            }
+        }
     }
 
     focus = {
@@ -2055,7 +2305,35 @@ focus_tree = {
         }
         x = -2
         y = 1
-        completion_reward = {  }
+        completion_reward = {  
+            1221 = {
+                if = {
+                    limit = { industrial_complex > 1 }
+                    remove_building = {
+                        type = offices
+                        level = 2
+                    }
+                    
+                }
+                else_if = {
+                    limit = { industrial_complex > 0 }
+                    remove_building = {
+                        type = offices
+                        level = 1
+                    }
+                }
+                add_building_construction = {
+                    type = industrial_complex
+                    level = 2
+                    instant_build = yes
+                }
+            }
+            newline = yes
+            set_temp_variable = { temp_opinion = -20 }
+			change_fossil_fuel_industry_opinion = yes
+            set_temp_variable = { temp_opinion = 5 }
+		    change_labour_unions_opinion = yes
+        }
     }
 
     focus = {
@@ -2074,7 +2352,13 @@ focus_tree = {
         }
         x = 0
         y = 1
-        completion_reward = {  }
+        completion_reward = {  
+            add_stability = 0.05
+            set_temp_variable = { party_index = 5 }
+            set_temp_variable = { party_popularity_increase = 0.04 }
+            change_relative_party_popularity = yes	
+            add_political_power = 50
+        }
     }
 
     focus = {
@@ -2093,7 +2377,23 @@ focus_tree = {
         }
         x = 2
         y = 1
-        completion_reward = {  }
+        completion_reward = { 
+            hidden_effect = {
+                add_popularity = {
+                    ideology = neutrality
+                    popularity = 0.04
+                }
+                annex_country = {
+                    target = event_target:AST_tas_target
+                    transfer_troops = yes
+                }
+            }
+            custom_effect_tooltip = AST_a_green_tomorrow_tt
+            set_temp_variable = { party_index = 17 }
+            set_temp_variable = { party_popularity_increase = 0.04 }
+            change_relative_party_popularity = yes
+            add_political_power = 70
+        }
     }
 
     focus = {
@@ -2107,7 +2407,15 @@ focus_tree = {
         }
         x = 1
         y = 1
-        completion_reward = {  }
+        completion_reward = {
+            add_war_support = 0.04
+            1221 = {
+                two_state_arms_factory = yes
+            }
+            newline = yes
+            set_temp_variable = { temp_opinion = 5 }
+		    change_labour_unions_opinion = yes
+        }
     }
 
     focus = {
@@ -2121,7 +2429,37 @@ focus_tree = {
         }
         x = 3
         y = 1
-        completion_reward = {  }
+        completion_reward = {  
+            add_stability = 0.03
+            custom_effect_tooltip = AST_relent_on_persecution_tt
+            hidden_effect = {
+                division_template = {
+                    name = "Volunteer Militias"
+                    priority = 0
+                    regiments = {
+                        Militia_Bat = { x = 0 y = 0 }
+                        Militia_Bat = { x = 0 y = 1 }
+                        Militia_Bat = { x = 1 y = 0 }
+                        Militia_Bat = { x = 1 y = 1 }
+                    }
+                    support = {
+                        Combat_engineer_company = { x = 0 y = 0 }
+                    }
+                }
+                1221 = {
+                    create_unit = {
+                        division = "name = \"Barangaroo Warriors\" division_template = \"Volunteer Militias\" start_experience_factor = 0.2 start_equipment_factor = 0.9"
+                        prioritize_location = 12406
+                        owner = AST
+                    }
+                    create_unit = {
+                        division = "name = \"Minmi Miners\" division_template = \"Volunteer Militias\" start_experience_factor = 0.2 start_equipment_factor = 0.9"
+                        prioritize_location = 7520
+                        owner = AST
+                    }
+                }
+            }
+        }
     }
 
     focus = {
@@ -2137,7 +2475,61 @@ focus_tree = {
         }
         x = -1
         y = 1
-        completion_reward = {  }
+        completion_reward = {  
+            add_equipment_to_stockpile = {
+                type = infantry_weapons_4
+                amount = 3600
+                producer = CHI
+            }
+            if = {
+                limit = { has_dlc = "No Step Back" }
+                hidden_effect = {
+                    create_equipment_variant = {
+                        name = "ZTZ-96"
+                        type = medium_tank_chassis_1
+                        parent_version = 0
+                        modules = {
+                            main_armament_slot = tank_medium_cannon_2
+                            secondary_armament_slot = afv_coax_machine_gun_2
+                            ammunition_load_slot = mixed_main_ammo_2
+                            turret_type_slot = tank_soviet_turret
+                            suspension_type_slot = tank_torsion_bar_suspension_medium
+                            armor_type_slot = nera_armor_gen1
+                            engine_type_slot = tank_diesel_engine_gen3
+                            reload_type_slot = automatic_loading
+                            special_type_slot_1 = smoke_launchers_2
+                            special_type_slot_2 = additional_mg
+                            special_type_slot_4 = tank_battlestation_2
+                            special_type_slot_6 = spaced_armor_gen1
+                        }
+                        upgrades = {
+                            tank_nsb_armor_upgrade = 2
+                        }
+                        icon = "GFX_CHI_MBT_2"
+                        model = "CHI_ZTZ96_entity"
+                    }
+                }
+                add_equipment_to_stockpile = {
+                    type = medium_tank_chassis_1
+                    variant_name = "ZTZ-96"
+                    amount = 150
+                    producer = CHI
+                }
+            }
+            else = {
+                add_equipment_to_stockpile = {
+                    type = MBT_1
+                    amount = 150
+                    producer = CHI
+                }
+                
+            }
+            add_equipment_to_stockpile = {
+                type = Anti_Air_1
+                amount = 200
+                producer = CHI
+            }
+        }
     }
     
     focus = {
@@ -2150,7 +2542,23 @@ focus_tree = {
         }
         x = -1
         y = 1
-        completion_reward = {  }
+        completion_reward = {  
+            add_stability = -0.03
+            add_political_power = 50
+            newline = yes
+            add_popularity = {
+                ideology = nationalist
+                popularity = -0.04
+            }
+            add_popularity = {
+                ideology = democratic
+                popularity = -0.03
+            }
+            add_popularity = {
+                ideology = communism
+                popularity = 0.05
+            }
+        }
     }
 
     focus = {
@@ -2166,7 +2574,18 @@ focus_tree = {
         }
         x = 1
         y = 1
-        completion_reward = {  }
+        completion_reward = {
+            add_stability = 0.05
+            add_equipment_to_stockpile = {
+                type = cnc_equipment_2
+                amount = 2100
+                producer = AST
+            }
+            newline = yes
+            set_temp_variable = { party_index = 5 }
+            set_temp_variable = { party_popularity_increase = 0.03 }
+            change_relative_party_popularity = yes
+        }
     }
 
     focus = {
@@ -2180,7 +2599,39 @@ focus_tree = {
         }
         x = 1
         y = 1
-        completion_reward = {  }
+        completion_reward = {
+            add_war_support = 0.05
+            army_experience = 25
+            newline = yes
+            create_corps_commander = {
+                name = "Andrew Wilkie"
+                picture = "andrew_wilkie_1.dds"
+                traits = { media_personality defensive_doctrine }
+                skill = 2
+                attack_skill = 1
+                defense_skill = 3
+                planning_skill = 3
+                logistics_skill = 2
+            }
+            if = {
+                limit = { date > 2014.01.01 }
+                create_corps_commander = {
+                    name = "Jordan Shanks"
+                    picture = "jordan_shanks_1.dds"
+                    traits = { media_personality }
+                    skill = 1
+                    attack_skill = 1
+                    defense_skill = 2
+                    planning_skill = 1
+                    logistics_skill = 1
+                }
+            }
+            newline = yes
+           swap_ideas = {
+            remove_idea = australian_liberation_army_ast
+            add_idea = australian_liberation_army_ast_1
+           }
+        }
     }
 
     focus = {
@@ -2196,7 +2647,15 @@ focus_tree = {
         }
         x = 1
         y = 1
-        completion_reward = {  }
+        completion_reward = {  
+            add_timed_idea = {
+                idea = victory_bonds_ast
+                days = 180
+            }
+            newline = yes
+            set_temp_variable = { temp_opinion = 10 }
+		    change_fossil_fuel_industry_opinion = yes
+        }
     }
 
     focus = {
@@ -2210,7 +2669,12 @@ focus_tree = {
         }
         x = 1
         y = 1
-        completion_reward = {  }
+        completion_reward = {  
+            add_ideas = homefront_labour_support_ast
+            newline = yes
+            set_temp_variable = { temp_opinion = 10 }
+		    change_labour_unions_opinion = yes
+        }
     }
 
     focus = {
@@ -2226,26 +2690,68 @@ focus_tree = {
         }
         x = 1
         y = 1
-        completion_reward = {  }
+        completion_reward = {  
+            add_ideas = reeducation_camps_ast
+            hidden_effect = {
+                add_popularity = {
+                    ideology = communism
+                    popularity = 0.05
+                }
+            }
+            newline = yes
+            set_temp_variable = { party_index = 4 }
+            set_temp_variable = { party_popularity_increase = 0.05 }
+            change_relative_party_popularity = yes
+
+        }
     }
 
     focus = {
         id = AST_direct_rule_from_canberra
         icon = AST_spector_of_communism
         cost = 2
+        available = {
+            controls_state = 1221
+            controls_state = 741
+            controls_state = 742
+            controls_state = 743
+            controls_state = 744
+            controls_state = 745
+            controls_state = 746
+            controls_state = 747
+        }
         relative_position_id = AST_set_up_reeducation_camps
         prerequisite = {
             focus = AST_set_up_reeducation_camps
         }
         x = 0
-        y = 1
-        completion_reward = {  }
+        y = 2
+        completion_reward = {  
+            hidden_effect = {
+                set_temp_variable = { rul_party_temp = 4 }
+                change_ruling_party_effect = yes
+                add_popularity = {
+                    ideology = communism
+                    popularity = 0.05
+                }
+            }
+            create_country_leader = {
+                name = "Sandra Bloodworth"
+                picture = "sandra_bloodworth_1.dds"
+                ideology = communist_state
+                traits = {
+                    emerging_communist_state
+                    permanent_revolutionary
+                    writer
+                }
+            }
+        }
     }
 
     focus = {
         id = AST_a_red_parliament
         icon = dominant_party
-        cost = 2
+        cost = 3
         relative_position_id = AST_parade_the_heroes
         prerequisite = {
             focus = AST_parade_the_heroes
@@ -2255,39 +2761,90 @@ focus_tree = {
         }
         x = 1
         y = 1
-        completion_reward = {  }
+        completion_reward = {
+            hidden_effect = {
+                add_popularity = {
+                    ideology = communism
+                    popularity = 0.1
+                }
+            }
+            add_stability = 0.05
+            set_temp_variable = { party_index = 5 }
+            set_temp_variable = { party_popularity_increase = 0.1 }
+            change_relative_party_popularity = yes	
+            add_political_power = 100
+        }
     }
 
     focus = {
         id = AST_rage_against_the_machine
         icon = AST_left_protest_focus_icon
-        cost = 2
+        cost = 3
+        available = {
+            controls_state = 1221
+            controls_state = 741
+            controls_state = 742
+            controls_state = 743
+            controls_state = 744
+            controls_state = 745
+            controls_state = 746
+            controls_state = 747
+        }
         relative_position_id = AST_a_red_parliament
         prerequisite = {
             focus = AST_a_red_parliament
         }
         x = 0
-        y = 1
-        completion_reward = {  }
+        y = 2
+        completion_reward = {  
+            add_political_power = 150
+            create_country_leader = {
+				name = "Miranda Gibson"
+				picture = "miranda_gibson_1.dds"
+				ideology = anarchist_communism
+				traits = {
+                    peoples_leader
+                    environmental_activist
+				}
+			}
+        }
     }
 
     focus = {
         id = AST_bring_back_the_farmers
         icon = centrist_agrarianism
-        cost = 2
+        cost = 3
         relative_position_id = AST_reassure_businesses
         prerequisite = {
             focus = AST_reassure_businesses
         }
         x = 1
         y = 1
-        completion_reward = {  }
+        completion_reward = {
+            hidden_effect = {
+                add_popularity = {
+                    ideology = neutrality
+                    popularity = 0.05
+                }
+            }
+            set_temp_variable = { party_index = 17 }
+            set_temp_variable = { party_popularity_increase = 0.05 }
+            change_relative_party_popularity = yes	
+        }
     }
 
     focus = {
         id = AST_welcome_moderates
         icon = AST_moderates
-        cost = 2
+        cost = 3
+        available = {
+            NOT = {
+                OR = {
+                    event_target:AST_queensland_target = { exists = yes }
+                    event_target:AST_vicsa_target = { exists = yes } 
+                } 
+            } 
+        }
         relative_position_id = AST_unions_in_arms
         prerequisite = {
             focus = AST_unions_in_arms
@@ -2297,20 +2854,146 @@ focus_tree = {
         }
         x = 1
         y = 1
-        completion_reward = {  }
+        completion_reward = {  
+            add_stability = 0.1
+            set_temp_variable = { party_index = 1 }
+            set_temp_variable = { party_popularity_increase = 0.03 }
+            change_relative_party_popularity = yes
+            set_temp_variable = { party_index = 3 }
+            set_temp_variable = { party_popularity_increase = 0.02 }
+            change_relative_party_popularity = yes
+            newline = yes
+            set_temp_variable = { rul_party_temp = 17 }
+            change_ruling_party_effect = yes
+            hidden_effect = {
+                set_politics = {
+                    ruling_party = neutrality
+                    elections_allowed = no
+                }
+            }
+            create_country_leader = {
+				name = "Bob Brown"
+				picture = "bob_brown_2.dds"
+				ideology = Neutral_green
+				traits = {
+					neutrality_Neutral_green
+					environmental_activist
+				}
+			}
+        }
+    }
+
+    focus = {
+        id = AST_reuniting_the_motherland
+        icon = Leftist_Stuff_III
+        cost = 3
+        available = {
+            NOT = {
+                OR = {
+                    event_target:AST_queensland_target = { exists = yes }
+                    event_target:AST_vicsa_target = { exists = yes } 
+                } 
+            } 
+        }
+        relative_position_id = AST_set_up_reeducation_camps
+        prerequisite = {
+            focus = AST_set_up_reeducation_camps
+            focus = AST_a_red_parliament
+            focus = AST_welcome_moderates
+        }
+        x = 1
+        y = 1
+        completion_reward = {  
+            declare_war_on = {
+                target = event_target:AST_nt_target
+                type = civil_war
+            }
+            declare_war_on = {
+                target = event_target:AST_wa_target
+                type = civil_war
+            }
+        }
+    }
+
+    focus = {
+        id = AST_the_tasman_uprising
+        icon = liberate_exploited_colonial_workers
+        cost = 3
+        available = {
+            event_target:AST_tas_target = { exists = yes }
+            NOT = {
+                OR = {
+                    event_target:AST_queensland_target = { exists = yes }
+                    event_target:AST_vicsa_target = { exists = yes } 
+                } 
+            } 
+        }
+        relative_position_id = AST_a_red_parliament
+        prerequisite = {
+            focus = AST_set_up_reeducation_camps
+            focus = AST_a_red_parliament
+            focus = AST_welcome_moderates
+        }
+        x = 1
+        y = 1
+        completion_reward = {
+            declare_war_on = {
+                target = event_target:AST_tas_target
+                type = civil_war
+            }
+            newline = yes
+            custom_effect_tooltip = AST_the_tasman_uprising_tt
+            hidden_effect = {
+                744 = {
+                    create_unit = {
+                        division = "name = \"Red Militia Rebels\" division_template = \"Militia Brigade\" start_experience_factor = 0.1 start_equipment_factor = 0.9"
+                        prioritize_location = 10665
+                        owner = AST
+                        allow_spawning_on_enemy_provs = yes
+                    }
+                    create_unit = {
+                        division = "name = \"Red Militia Rebels\" division_template = \"Militia Brigade\" start_experience_factor = 0.1 start_equipment_factor = 0.6"
+                        prioritize_location = 2189
+                        owner = AST
+                        allow_spawning_on_enemy_provs = yes
+                    }
+                    create_unit = {
+                        division = "name = \"Red Militia Rebels\" division_template = \"Militia Brigade\" start_experience_factor = 0.1 start_equipment_factor = 0.6"
+                        prioritize_location = 2189
+                        owner = AST
+                        allow_spawning_on_enemy_provs = yes
+                    }
+                }
+            }
+        }
     }
 
     focus = {
         id = AST_green_new_deal
         icon = AST_green_new_deal_icon
-        cost = 2
+        cost = 3
+        available = {
+            controls_state = 1221
+            controls_state = 741
+            controls_state = 742
+            controls_state = 743
+            controls_state = 744
+            controls_state = 745
+            controls_state = 746
+            controls_state = 747
+        }
         relative_position_id = AST_welcome_moderates
         prerequisite = {
             focus = AST_welcome_moderates
         }
         x = 0
-        y = 1
-        completion_reward = {  }
+        y = 2
+        completion_reward = {  
+            add_timed_idea = {
+                idea = green_new_deal_ast
+                days = 365
+            }
+        }
     }
 
 }
