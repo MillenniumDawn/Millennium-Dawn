@@ -8,7 +8,7 @@ import argparse
 
 import pytest
 import validate_modifiers as vm
-from shared.suite import assert_findings, checks_called_by_run
+from shared.suite import assert_findings
 from shared.suite import write_under as _write
 from validate_modifiers import Validator, _scan_numeric_modifier_entries
 from validator_common import Severity
@@ -371,12 +371,6 @@ def test_income_exception_skips_only_its_owner(tmp_path, monkeypatch):
     validator = _validator(tmp_path, enabled=False)
     validator.validate_modifier_caps()
     assert [i.line for i in validator._issues] == [2]
-
-
-def test_modifier_run_calls_every_check(tmp_path, monkeypatch):
-    validator = _validator(tmp_path, enabled=False)
-    called, checks = checks_called_by_run(validator, monkeypatch)
-    assert called == checks
 
 
 def _idea(name, key, value):

@@ -71,7 +71,7 @@ from check_common_mistakes import (
     _negates_bankruptcy_mission,
 )
 from cleanup_or import find_redundant_and_blocks, find_single_condition_or_blocks
-from shared.suite import write_under_str
+from shared.suite import write_under, write_under_str
 
 _WAR_CHAIN_EVENTS = {
     "alg_war.1": (
@@ -3746,3 +3746,46 @@ def test_unrelated_not_beside_the_mission_is_not_a_negation():
     assert not _negates_bankruptcy_mission(
         "NOT = { has_war = yes } has_active_mission = bankruptcy_incoming_collapse"
     )
+
+
+def test_event_index_skips_non_definitions_and_non_script_files(tmp_path):
+    write_under(tmp_path, "events/ignored.md", "country_event = { id = ignored.1 }")
+    path = write_under(
+        tmp_path,
+        "events/edge.txt",
+        "country_event = { id = caller.1 }\n"
+        "country_event = { id = tst.1 is_triggered_only = yes }\n"
+        "country_event = { is_triggered_only = yes }\n",
+    )
+    assert common_mistakes._build_event_index(str(tmp_path)) == {"tst.1": str(path)}
+    assert common_mistakes._build_event_index(None) == {}
+    assert common_mistakes._build_event_index(str(tmp_path / "missing")) == {}
+
+
+def test_event_block_lookup_keeps_missing_files_cached(tmp_path, monkeypatch):
+    path = str(tmp_path / "missing.txt")
+    monkeypatch.setattr(common_mistakes, "_EVENT_BLOCKS", {})
+    index = {"tst.1": path}
+    assert common_mistakes._get_event_block("tst.1", event_index=index) is None
+    assert common_mistakes._EVENT_BLOCKS == {path: {}}
+    assert common_mistakes._get_event_block("tst.1", event_index=index) is None
+
+
+def test_event_index_lookup_handles_a_root_without_events(tmp_path, monkeypatch):
+    monkeypatch.setattr(common_mistakes, "get_root_dir", lambda: str(tmp_path))
+    monkeypatch.setattr(common_mistakes, "_EVENT_INDEX_BUILT", False)
+    monkeypatch.setattr(common_mistakes, "_EVENT_INDEX", {})
+    assert common_mistakes._get_event_block("tst.1") is None
+    assert common_mistakes._EVENT_INDEX_BUILT is True
+
+
+def test_event_index_handles_a_definition_file_removed_after_collection(
+    tmp_path, monkeypatch
+):
+    write_under(tmp_path, "events/edge.txt", "country_event = { id = tst.1 }")
+
+    def unreadable(*args, **kwargs):
+        raise OSError("removed file")
+
+    monkeypatch.setattr(common_mistakes, "open", unreadable, raising=False)
+    assert common_mistakes._build_event_index(str(tmp_path)) == {}
