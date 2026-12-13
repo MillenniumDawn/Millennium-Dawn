@@ -503,9 +503,7 @@ EU_ai_add_omt_candidates = {
 
 EU_schedule_panel_ai_day = {
 	# Offset Council from Parliament so a country does not propose in both on the same day.
-	set_temp_variable = { eu_slot = global.num_days }
-	add_to_temp_variable = { eu_slot = 3 }
-	modulo_temp_variable = { eu_slot = 7 }
+	set_temp_variable = { eu_slot = { value = global.num_days add = 3 mod = 7 } }
 	for_loop_effect = {
 		start = eu_slot end = global.EU_potential^num add = 7 value = eu_i
 		set_temp_variable = { eu_actor = global.EU_potential^eu_i }
@@ -513,8 +511,7 @@ EU_schedule_panel_ai_day = {
 			if = { limit = { exists = yes check_variable = { eu_actor = THIS.id } } country_event = { id = EUvote.51 hours = 5 } }
 		}
 	}
-	set_temp_variable = { eu_slot = global.num_days }
-	modulo_temp_variable = { eu_slot = 7 }
+	set_temp_variable = { eu_slot = { value = global.num_days mod = 7 } }
 	for_loop_effect = {
 		start = eu_slot end = global.EU_potential^num add = 7 value = eu_i
 		set_temp_variable = { eu_actor = global.EU_potential^eu_i }
@@ -525,11 +522,7 @@ EU_schedule_panel_ai_day = {
 	# The main panel is due every ninth half-day, alternating morning and evening.
 	for_loop_effect = {
 		end = 2 value = eu_half
-		set_temp_variable = { eu_slot = global.num_days }
-		modulo_temp_variable = { eu_slot = 9 }
-		multiply_temp_variable = { eu_slot = 2 }
-		add_to_temp_variable = { eu_slot = eu_half }
-		modulo_temp_variable = { eu_slot = 9 }
+		set_temp_variable = { eu_slot = { value = global.num_days mod = 9 multiply = 2 add = eu_half mod = 9 } }
 		for_loop_effect = {
 			start = eu_slot end = global.EU_potential^num add = 9 value = eu_i
 			set_temp_variable = { eu_actor = global.EU_potential^eu_i }
@@ -546,14 +539,10 @@ EU_schedule_panel_ai_day = {
 
 EU_schedule_external_panel_ai_day = {
 	# Distance in half-days from this morning to the country's slot, modulo nine.
-	set_temp_variable = { eu_slot = global.num_days }
-	modulo_temp_variable = { eu_slot = 9 }
-	multiply_temp_variable = { eu_slot = -2 }
-	add_to_temp_variable = { eu_slot = 18 }
 	# Country ids are fractional scope refs, so offset each caller by a fixed integer.
-	if = { limit = { original_tag = USA } add_to_temp_variable = { eu_slot = 3 } }
-	else = { add_to_temp_variable = { eu_slot = 7 } }
-	modulo_temp_variable = { eu_slot = 9 }
+	set_temp_variable = { eu_slot_offset = 7 }
+	if = { limit = { original_tag = USA } set_temp_variable = { eu_slot_offset = 3 } }
+	set_temp_variable = { eu_slot = { value = global.num_days mod = 9 multiply = -2 add = 18 add = eu_slot_offset mod = 9 } }
 	if = { limit = { check_variable = { eu_slot = 0 } } country_event = { id = EUvote.53 hours = 1 } }
 	else_if = { limit = { check_variable = { eu_slot = 1 } } country_event = { id = EUvote.53 hours = 13 } }
 }

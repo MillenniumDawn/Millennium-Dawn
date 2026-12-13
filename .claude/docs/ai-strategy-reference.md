@@ -13,7 +13,7 @@ to get wrong.
    `naval.txt`, `MD_war_declaration_ai.txt`, and the country files.
 3. Periodic effects from `on_weekly` and `on_monthly` in `MD_on_actions.txt`: the
    division, plane, and ship limiter calculations, the investment pulse (`AC_event.500`),
-   `ai_cyber_monthly`, `ct_ai_weekly`, `ai_weapon_dump`, `calculate_ai_taxes_desire`,
+   `ai_cyber_monthly`, `ct_ai_weekly`, `calculate_ai_taxes_desire`,
    influence (`influence.500`), `un_ai_evaluate_actions`, and `recog_ai_monthly`.
 4. Event-driven: `on_puppet` and `on_liberate` rerun `give_AI_templates`, and
    `on_declare_war` adds cyber targets. Template conversion decisions
