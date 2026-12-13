@@ -61,6 +61,8 @@ One or two sentences: what changes for the player, and anything the reviewer mus
 
 Closes #N
 
+This is an AI-generated PR. Please review accordingly.
+
 BLUF
 ```
 
@@ -70,6 +72,8 @@ BLUF
 - Add `## Why` only when the reason is not obvious. Add `## How` only for non-obvious
   details, as plain one-line bullets. Omit empty sections.
 - Say what was checked and what was not, such as "Not tested in game."
+- Keep `This is an AI-generated PR. Please review accordingly.` exactly as written,
+  above `BLUF`, as `AGENTS.md` requires.
 - One `Closes #N` per line, above `BLUF`. When different bullets close different
   issues, append `Closes #N` to the bullet it belongs to.
 - No test plan in the body. `/test-plan` adds one when asked.
