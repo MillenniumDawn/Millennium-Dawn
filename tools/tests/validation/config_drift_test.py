@@ -936,12 +936,47 @@ def housekeeping():
     return yaml.safe_load(path.read_text(encoding="utf-8"))
 
 
+def test_privileged_workflows_have_no_other_trigger():
+    """The repository's Actions policies fail any other event on these files."""
+    triggers = {}
+    for path in CI_ENTRY.parent.glob("*.yml"):
+        workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
+        triggers[path.name] = set(workflow.get("on", workflow.get(True)))
+    for name, events in triggers.items():
+        if "pull_request_target" in events:
+            assert events == {"pull_request_target"}, name
+    assert triggers["pr-housekeeping.yml"] == {"pull_request_target"}
+
+
+# Like gh, prints a bare null as an empty line. The last state repeats.
+_FAKE_GH = """#!/bin/sh
+state=$(head -n 1 "$GH_STATES")
+if [ "$(wc -l < "$GH_STATES")" -gt 1 ]; then
+    tail -n +2 "$GH_STATES" > "$GH_STATES.next"
+    mv "$GH_STATES.next" "$GH_STATES"
+fi
+case "$state $*" in
+    "null "*tostring*) echo null ;;
+    "null "*) echo ;;
+    *) echo "$state" ;;
+esac
+"""
+
+
+def _fake_gh(root, *states):
+    """Environment whose gh reports these mergeable states and whose sleep returns."""
+    for name, script in (("gh", _FAKE_GH), ("sleep", "#!/bin/sh\n")):
+        os.chmod(write_under_str(root, f"bin/{name}", script), 0o755)
+    return {
+        "PATH": f"{root / 'bin'}{os.pathsep}{os.environ['PATH']}",
+        "GH_STATES": write_under_str(
+            root, "states", "".join(f"{state}\n" for state in states)
+        ),
+    }
+
+
 def test_housekeeping_keeps_pr_work_in_one_job(housekeeping):
     assert set(housekeeping["jobs"]) == {"housekeeping"}
-    triggers = housekeeping.get("on", housekeeping.get(True))
-    assert set(triggers) == {"pull_request_target", "push", "workflow_dispatch"}
-    assert triggers["push"]["branches"] == ["main"]
-    assert "head_sha" in triggers["workflow_dispatch"]["inputs"]
     assert not CI_ENTRY.with_name("changelog-lint.yml").exists()
     assert not CI_ENTRY.with_name("history-guard.yml").exists()
     steps = housekeeping["jobs"]["housekeeping"]["steps"]
@@ -1022,18 +1057,23 @@ def test_housekeeping_lints_the_pinned_merge_without_running_pr_code(
     run_git(tmp_path, "merge", "--no-ff", "--no-edit", "pr")
     run_git(tmp_path, "update-ref", "refs/pull/7/merge", "HEAD")
     run_git(tmp_path, "switch", "--detach", event_base)
-    env = {
-        "GITHUB_EVENT_NAME": "pull_request_target",
-        "PR_NUMBER": "7",
-        "HEAD_SHA": head,
-        "BASE_SHA": event_base,
-    }
-    result = run_bash_step(script, tmp_path, env)
+    env = {"GITHUB_REPOSITORY": "o/r", "PR_NUMBER": "7", "HEAD_SHA": head}
+    gh = tmp_path / "fake"
+    result = run_bash_step(script, tmp_path, {**env, **_fake_gh(gh, "null", "true")})
     assert result.returncode == 0, result.stderr
     assert "ran PR code" not in result.stderr
+    assert (gh / "states").read_text(encoding="utf-8") == "true\n"
+
+    env.update(_fake_gh(gh, "true"))
     wrong_head = run_bash_step(script, tmp_path, {**env, "HEAD_SHA": event_base})
-    assert wrong_head.returncode != 0
-    assert "PR head" in wrong_head.stdout
+    assert wrong_head.returncode == 1
+    assert "no test merge for this PR head" in wrong_head.stdout
+
+    # GitHub has no merge ref for a PR that conflicts with main.
+    run_git(tmp_path, "update-ref", "-d", "refs/pull/7/merge")
+    conflict = run_bash_step(script, tmp_path, {**env, **_fake_gh(gh, "false")})
+    assert conflict.returncode == 0, conflict.stderr
+    assert "conflicts with main" in conflict.stdout
 
 
 def test_issue_triage_has_one_job_and_three_steps():
