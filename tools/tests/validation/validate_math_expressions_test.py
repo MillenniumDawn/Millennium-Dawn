@@ -1,7 +1,7 @@
 """Tests for the math-expression trap scanner (validate_math_expressions)."""
 
 import pytest
-from shared.suite import write_tree
+from shared.suite import pooled_and_in_process, write_tree
 from shared.suite import write_under as _write
 from validate_math_expressions import Validator, scan_text
 
@@ -363,7 +363,6 @@ def test_clamp_bounds_are_reported_only_with_the_flag(tmp_path):
 
 
 def test_pooled_run_matches_the_in_process_run(tmp_path, monkeypatch, pool_sizes):
-    monkeypatch.setenv("MD_MAX_WORKERS", "2")
     for index in range(12):
         _write(
             tmp_path,
@@ -371,14 +370,9 @@ def test_pooled_run_matches_the_in_process_run(tmp_path, monkeypatch, pool_sizes
             "\n" * index + "set_variable = { X = 0 add = Y }\n",
         )
 
-    def run(workers):
-        v = Validator(str(tmp_path), use_colors=False, workers=workers, no_cache=True)
-        v.run_all_validations()
-        return [(i.category, i.message, i.file, i.line) for i in v._issues]
-
-    pooled = run(2)
+    pooled, in_process = pooled_and_in_process(Validator, tmp_path, monkeypatch)
     assert pool_sizes == [2]
-    assert pooled == run(1)
+    assert pooled == in_process
     assert sorted(pooled) == [
         (
             "math-sibling-operator",

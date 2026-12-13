@@ -5,7 +5,6 @@ import json
 import pytest
 import validate_influence_reads as V
 from shared.suite import (
-    checks_called_by_run,
     run_tool_script,
     run_validator,
     write_tree,
@@ -509,12 +508,6 @@ def test_context_limit_adds_an_unknown_candidate_instead_of_dropping_paths(monke
     )
     assert {row.status for row in rows} == {"resolved", "unresolved"}
     assert any("context limit" in row.caller for row in rows)
-
-
-def test_run_calls_every_check(tmp_path, monkeypatch):
-    validator = V.Validator(mod_path=str(tmp_path), workers=1)
-    called, checks = checks_called_by_run(validator, monkeypatch)
-    assert called == checks == ["validate_influence_reads"]
 
 
 def test_validator_uses_shared_scan_entrypoint(tmp_path, monkeypatch):

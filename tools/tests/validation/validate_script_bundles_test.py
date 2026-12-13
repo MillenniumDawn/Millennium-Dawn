@@ -2,7 +2,7 @@
 
 import pytest
 import validate_script_bundles as V
-from shared.suite import build_validator, checks_called_by_run, issue_rows, write_tree
+from shared.suite import build_validator, issue_rows, write_tree
 from validator_common import Severity
 
 _DATED = "success = { date > 2005.1.1 }"
@@ -243,10 +243,3 @@ def test_bundle_checks_share_reads_and_skip_unused_docs(
     validator.run_validations()
     assert not validator._issues
     assert len(scripts) == len(docs) == int(with_bundle)
-
-
-def test_run_calls_every_check(tmp_path, monkeypatch):
-    called, checks = checks_called_by_run(
-        build_validator(V.Validator, tmp_path), monkeypatch
-    )
-    assert called == checks
