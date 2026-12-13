@@ -1,4 +1,4 @@
-"""Check scripted localisation and split country script filenames."""
+"""Check numbered and split country script filenames."""
 
 import re
 import sys
@@ -10,7 +10,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from shared_utils import COUNTRY_TAG_ASSIGNMENT_LINE_RE, strip_comments  # noqa: E402
 from validator_common import BaseValidator, run_validator_main  # noqa: E402
 
-SCRIPTED_LOC_DIR = "common/scripted_localisation"
 COUNTRY_TAG_DIR = "common/country_tags"
 _SPLIT_COUNTRY_DIRS = (
     "common/characters",
@@ -23,10 +22,13 @@ _SPLIT_COUNTRY_DIRS = (
     "events",
 )
 _TOPIC_NAME = re.compile(r"(?P<tag>[A-Z0-9]{3})_[a-z0-9]+(?:_[a-z0-9]+)*")
-_SCRIPTED_LOC_NAME = re.compile(
-    r"(?:(?!99)[0-9]{2}_(?:[A-Za-z0-9_]+_)?|99_(?P<tag>[A-Z0-9]{3})_(?:[A-Za-z0-9_]+_)?)"
-    r"scripted_localisation\.txt"
-)
+_NUMBERED_PREFIX = r"(?:(?!99)[0-9]{2}_(?:[A-Za-z0-9_]+_)?|99_(?P<tag>[A-Z0-9]{3})_(?:[A-Za-z0-9_]+_)?)"
+# Directory: required filename suffix.
+_NUMBERED_DIRS = {
+    "common/dynamic_modifiers": "dynamic_modifiers",
+    "common/opinion_modifiers": "opinion_modifiers",
+    "common/scripted_localisation": "scripted_localisation",
+}
 
 
 class Validator(BaseValidator):
@@ -47,42 +49,39 @@ class Validator(BaseValidator):
             )
         }
 
-    def validate_scripted_loc_file_names(self):
-        if self.staged_only and not self.staged_touches(
-            (SCRIPTED_LOC_DIR, COUNTRY_TAG_DIR)
-        ):
-            return
+    def _dirs_to_check(self, directories):
+        if not self.staged_only or self.staged_touches((COUNTRY_TAG_DIR,)):
+            return list(directories)
+        return [d for d in directories if self.staged_touches((d,))]
+
+    def validate_numbered_file_names(self):
         root = Path(self.mod_path)
-        for path in sorted((root / SCRIPTED_LOC_DIR).glob("*.txt")):
-            if not path.is_file() or path.name.endswith("_FR_loc.txt"):
-                continue
-            rel = path.relative_to(root).as_posix()
-            match = _SCRIPTED_LOC_NAME.fullmatch(path.name)
-            if not match:
-                self.add_warning(
-                    "scripted-loc-file-name",
-                    "Use NN_<system>_scripted_localisation.txt or "
-                    "99_<TAG>[_<topic>]_scripted_localisation.txt",
-                    rel,
-                )
-            elif (tag := match["tag"]) and tag not in self._country_tags:
-                self.add_warning(
-                    "scripted-loc-file-tag",
-                    f"Country tag '{tag}' is not declared in {COUNTRY_TAG_DIR}/; "
-                    "use a shared-system prefix for non-country files",
-                    rel,
-                )
+        for directory in self._dirs_to_check(_NUMBERED_DIRS):
+            suffix = _NUMBERED_DIRS[directory]
+            pattern = re.compile(_NUMBERED_PREFIX + suffix + r"\.txt")
+            for path in sorted((root / directory).glob("*.txt")):
+                if not path.is_file() or path.name.endswith("_FR_loc.txt"):
+                    continue
+                rel = path.relative_to(root).as_posix()
+                match = pattern.fullmatch(path.name)
+                if not match:
+                    self.add_warning(
+                        "numbered-file-name",
+                        f"Use NN_<system>_{suffix}.txt or "
+                        f"99_<TAG>[_<topic>]_{suffix}.txt",
+                        rel,
+                    )
+                elif (tag := match["tag"]) and tag not in self._country_tags:
+                    self.add_warning(
+                        "numbered-file-tag",
+                        f"Country tag '{tag}' is not declared in {COUNTRY_TAG_DIR}/; "
+                        "use a shared-system prefix for non-country files",
+                        rel,
+                    )
 
     def validate_split_country_file_names(self):
         root = Path(self.mod_path)
-        tags_changed = self.staged_only and self.staged_touches((COUNTRY_TAG_DIR,))
-        for directory in _SPLIT_COUNTRY_DIRS:
-            if (
-                self.staged_only
-                and not tags_changed
-                and not self.staged_touches((directory,))
-            ):
-                continue
+        for directory in self._dirs_to_check(_SPLIT_COUNTRY_DIRS):
             files = {
                 path.stem
                 for path in (root / directory).glob("*.txt")
@@ -101,7 +100,7 @@ class Validator(BaseValidator):
                 )
 
     def run_validations(self):
-        self.validate_scripted_loc_file_names()
+        self.validate_numbered_file_names()
         self.validate_split_country_file_names()
 
 
