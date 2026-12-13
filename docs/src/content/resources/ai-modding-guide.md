@@ -277,7 +277,7 @@ Run `/validate` or `pre-commit run --files <path>` to catch these automatically.
 2. **Verify game objects exist.** AI invents modifier names, scripted effects, and triggers. Grep the codebase to confirm they're real.
 3. **Test in-game when possible.** AI cannot run the HOI4 engine; you can.
 4. **Use the repo's built-in tools.** The validation hooks and standardization scripts catch what AI misses.
-5. **Disclose AI use in PRs.** If a substantial portion was AI-generated, say so in the PR description. This helps reviewers know where to look harder.
+5. **Disclose AI use in PRs and issues.** If a substantial portion was AI-generated, add "This is an AI-generated PR. Please review accordingly." to the PR description, or "This is an AI-generated issue. Please review accordingly." to the issue. This helps reviewers know where to look harder.
 6. **Don't paste sensitive info into cloud AI.** Use local models (Ollama) for anything you wouldn't post publicly.
 7. **Match the model to the task.** `codellama` for scripts, `llama3` for documentation, smaller models for quick completions.
 
