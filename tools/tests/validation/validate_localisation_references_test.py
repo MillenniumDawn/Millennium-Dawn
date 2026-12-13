@@ -17,6 +17,7 @@ from shared.suite import (
     build_validator,
     checks_called_by_run,
     issue_rows,
+    pooled_and_in_process,
     write_tree,
     write_under,
     write_under_str,
@@ -662,22 +663,11 @@ def _pooled_tree(tmp_path):
 
 
 def test_pooled_run_matches_the_in_process_run(tmp_path, monkeypatch, pool_sizes):
-    monkeypatch.setenv("MD_MAX_WORKERS", "2")
     _pooled_tree(tmp_path)
 
-    def run(workers):
-        validator = VL.Validator(
-            mod_path=str(tmp_path), use_colors=False, workers=workers
-        )
-        validator.run_all_validations()
-        return [
-            (issue.category, issue.message, issue.file, issue.line)
-            for issue in validator._issues
-        ]
-
-    pooled = run(2)
+    pooled, in_process = pooled_and_in_process(VL.Validator, tmp_path, monkeypatch)
     assert pool_sizes and set(pool_sizes) == {2}
-    assert pooled == run(1)
+    assert pooled == in_process
     # Files come back in directory order, so compare each check's rows as a set.
     assert sorted(pooled) == sorted(
         [("add_resistance_target tooltip issues", _MISSING_RES, "", 0)] * 12

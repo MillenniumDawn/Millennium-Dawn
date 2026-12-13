@@ -128,6 +128,20 @@ def run_validator(validator_cls, tmp_path, **kwargs):
     return validator
 
 
+def pooled_and_in_process(validator_cls, root, monkeypatch):
+    """Issue rows from a two-worker pooled run and an in-process run, in order."""
+    monkeypatch.setenv("MD_MAX_WORKERS", "2")
+
+    def run(workers):
+        validator = validator_cls(
+            mod_path=str(root), use_colors=False, workers=workers, no_cache=True
+        )
+        validator.run_all_validations()
+        return [(i.category, i.message, i.file, i.line) for i in validator._issues]
+
+    return run(2), run(1)
+
+
 def checks_called_by_run(validator, monkeypatch):
     """Stub every `validate_*` method and run the validator.
 
