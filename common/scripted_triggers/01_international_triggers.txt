@@ -239,3 +239,62 @@ has_valid_ct_nation_selected = {
 		NOT = { tag = PREV }
 	}
 }
+
+# Scope: a nation deciding on recognising a breakaway state (or voting on its UN membership).
+# Needs recog_subject (the breakaway) and recog_owner (its first original owner) set on this
+# scope first, via recog_store_subject_on_prev.
+# True when this nation stands with the original owner: allied, same faction, guaranteeing it,
+# its subject, or clearly friendlier to the owner than to the breakaway.
+# Nations that already recognise the breakaway are never counted as owner-side.
+recog_backs_original_owner = {
+	check_variable = { recog_owner > 0 }
+	var:recog_subject = { NOT = { is_in_array = { recognised_by = PREV } } }
+	var:recog_owner = {
+		exists = yes
+		NOT = { tag = PREV }
+	}
+	OR = {
+		var:recog_owner = {
+			OR = {
+				is_ally_with = PREV
+				is_in_faction_with = PREV
+				is_guaranteed_by = PREV
+				PREV = { is_subject_of = PREV }
+			}
+		}
+		AND = {
+			var:recog_owner = { PREV = { has_opinion = { target = PREV value > 50 } } }
+			var:recog_subject = { PREV = { NOT = { has_opinion = { target = PREV value > 50 } } } }
+		}
+	}
+}
+
+# Scope: a nation deciding on recognising a breakaway state. Same context as recog_backs_original_owner.
+# Recognising a breakaway of a strong owner costs too much: great/super power owners deter everyone
+# not at war with them or near-hostile (opinion -100); large/regional power owners deter everyone
+# above opinion -50. Minor owners deter nobody. Existing recognisers are never deterred.
+recog_deterred_by_owner_power = {
+	check_variable = { recog_owner > 0 }
+	var:recog_subject = { NOT = { is_in_array = { recognised_by = PREV } } }
+	var:recog_owner = {
+		exists = yes
+		NOT = { tag = PREV }
+		NOT = { has_war_with = PREV }
+		OR = {
+			AND = {
+				OR = {
+					has_idea = super_power
+					has_idea = great_power
+				}
+				PREV = { has_opinion = { target = PREV value > -100 } }
+			}
+			AND = {
+				OR = {
+					has_idea = large_power
+					has_idea = regional_power
+				}
+				PREV = { has_opinion = { target = PREV value > -50 } }
+			}
+		}
+	}
+}

@@ -70,7 +70,7 @@ recog_ai_evaluate_actions = {
 				log = "[GetDateText]: [THIS.GetTag]: Recognition AI — campaigning for recognition (PP = [?political_power])"
 			}
 			add_political_power = -200
-			set_country_flag = { flag = recent_global_recog_request_campaign days = 365 value = 1 }
+			set_country_flag = { flag = recent_global_recog_request_campaign days = 730 value = 1 }
 			hidden_effect = { country_event = recognition.17 }
 			set_country_flag = { flag = recog_ai_cooldown days = 90 value = 1 }
 		}
@@ -123,31 +123,55 @@ recog_ai_consider_grants = {
 			has_opinion = { target = PREV value > 30 }
 		}
 
-		random = {
-			chance = 30
-			add_political_power = -25
-			set_country_flag = { flag = recog_ai_grant_cooldown days = 180 value = 1 }
-			save_event_target_as = recog_ai_recogniser
+		# Nations standing with the original owner (allies, faction, clearly friendlier to it) do not recognise,
+		# nor do nations deterred by a strong owner.
+		PREV = { recog_store_subject_on_prev = yes }
+		if = {
+			limit = {
+				NOT = { recog_backs_original_owner = yes }
+				NOT = { recog_deterred_by_owner_power = yes }
+			}
+			random = {
+				chance = 30
+				add_political_power = -25
+				set_country_flag = { flag = recog_ai_grant_cooldown days = 180 value = 1 }
+				save_event_target_as = recog_ai_recogniser
 
-			# PREV here is the breakaway (outer every_country scope); target = PREV makes the modifier apply to the breakaway.
-			PREV = {
-				add_opinion_modifier = { target = PREV modifier = recognises_us }
-				recognition_grant_increment = yes
+				# PREV here is the breakaway (outer every_country scope); target = PREV makes the modifier apply to the breakaway.
+				PREV = {
+					add_opinion_modifier = { target = PREV modifier = recognises_us }
+					recognition_grant_increment = yes
 
-				random_scope_in_array = {
-					array = original_owners
-					limit = {
-						exists = yes
-						NOT = { is_in_array = { PREV.recognised_by = THIS } }
+					random_scope_in_array = {
+						array = original_owners
+						limit = {
+							exists = yes
+							NOT = { is_in_array = { PREV.recognised_by = THIS } }
+						}
+						add_opinion_modifier = { target = event_target:recog_ai_recogniser modifier = recognises_them }
 					}
-					add_opinion_modifier = { target = event_target:recog_ai_recogniser modifier = recognises_them }
+				}
+
+				if = {
+					limit = { has_global_flag = GLOBAL_md_benchmark_logging }
+					log = "[GetDateText]: [THIS.GetTag]: Recognition AI — granted recognition to [?PREV.GetTag]"
 				}
 			}
-
-			if = {
-				limit = { has_global_flag = GLOBAL_md_benchmark_logging }
-				log = "[GetDateText]: [THIS.GetTag]: Recognition AI — granted recognition to [?PREV.GetTag]"
-			}
 		}
+	}
+}
+
+# Scope: the breakaway state. PREV: the nation deciding on it.
+# Stores the breakaway and its first original owner on PREV so recog_backs_original_owner can read them.
+recog_store_subject_on_prev = {
+	set_temp_variable = { recog_tmp_subject = THIS.id }
+	set_temp_variable = { recog_tmp_owner = 0 }
+	if = {
+		limit = { check_variable = { original_owners^num > 0 } }
+		set_temp_variable = { recog_tmp_owner = original_owners^0 }
+	}
+	PREV = {
+		set_variable = { recog_subject = recog_tmp_subject }
+		set_variable = { recog_owner = recog_tmp_owner }
 	}
 }
