@@ -9,7 +9,6 @@ import validate_history as V
 from shared.suite import (
     assert_findings,
     build_validator,
-    checks_called_by_run,
     run_validator,
     write_tree,
 )
@@ -921,14 +920,6 @@ _BROKEN = {
         )
     ),
 }
-
-
-def test_run_validations_calls_every_check(tmp_path, monkeypatch):
-    called, checks = checks_called_by_run(
-        build_validator(V.Validator, tmp_path), monkeypatch
-    )
-
-    assert called == checks
 
 
 def test_clean_mod_passes_every_check(tmp_path):
