@@ -12,9 +12,11 @@ import functools
 import glob
 import os
 import re
+from bisect import bisect_right
 from typing import Dict, Iterable, List, Mapping, Set, Tuple
 
 import disk_cache
+from script_references import assignment_target
 from shared_utils import (
     COUNTRY_TAG_ASSIGNMENT_RE,
     blank_quoted_strings,
@@ -176,7 +178,10 @@ _LOOP_TEMPS = {
 _LOOP_OPEN_RE = re.compile(r"\b(for_each_loop|for_loop_effect)\s*=\s*\{")
 _LOOP_NAME_RE = re.compile(r"(value|index)\s*=\s*([A-Za-z_][A-Za-z0-9_]*)")
 
-_SCRIPT_BLOCK_RE = re.compile(r"([A-Za-z0-9_:.@^$+-]+)\s*=\s*\{|[{}]")
+# The lookbehind and `++` try each word once instead of from every character.
+_SCRIPT_BLOCK_RE = re.compile(
+    r"(?<![A-Za-z0-9_:.@^$+-])([A-Za-z0-9_:.@^$+-]++)\s*=\s*\{|[{}]"
+)
 _DOLLAR_PARAM_RE = re.compile(r"\$[A-Za-z_][A-Za-z0-9_]*\$")
 
 _READ_ERRORS = (OSError, UnicodeDecodeError)
@@ -579,6 +584,19 @@ def _tokenize(text: str) -> List[Tuple[str, int, str, str]]:
     return tokens
 
 
+# Scopes and engine blocks are never effect calls, matched
+# case-insensitively: HOI4 scopes are case-insensitive, so both
+# `from` and `FROM` are the scope, not the script-language effect.
+_ENGINE_BLOCK_NAMES = SCOPE_CHANGING_KEYWORDS | {
+    block.lower() for block in HOI4_BUILTIN_BLOCKS
+}
+
+
+@functools.lru_cache(maxsize=1)
+def _lowered(names: "frozenset[str]") -> "frozenset[str]":
+    return frozenset(map(str.lower, names))
+
+
 def _unsupported_effect_syntax(
     text: str, rel: str, effect_names: "frozenset[str]"
 ) -> List[Tuple[str, str, int]]:
@@ -589,13 +607,7 @@ def _unsupported_effect_syntax(
     # applier effects. Those opens are definitions, not effect calls.
     ideas_file = rel.replace("\\", "/").startswith("common/ideas/")
     dynmod_file = rel.replace("\\", "/").startswith("common/dynamic_modifiers/")
-    # Scopes and engine blocks are never effect calls, matched
-    # case-insensitively: HOI4 scopes are case-insensitive, so both
-    # `from` and `FROM` are the scope, not the script-language effect.
-    lowered_effects = {name.lower() for name in effect_names}
-    skip_names = SCOPE_CHANGING_KEYWORDS | {
-        block.lower() for block in HOI4_BUILTIN_BLOCKS
-    }
+    lowered_effects = _lowered(effect_names)
     # Magic scopes written uppercase by convention. A lowercase block whose
     # name is both one of these and a scripted effect is ambiguous: readers
     # (and the old case-sensitive check) see the effect, the engine runs the
@@ -615,6 +627,10 @@ def _unsupported_effect_syntax(
                     )
                 )
 
+    # Most files open no block named after an effect, so skip the depth walk.
+    if lowered_effects.isdisjoint(map(str.lower, _SCRIPT_BLOCK_RE.findall(text))):
+        return results
+
     depth = 0
     for match in _SCRIPT_BLOCK_RE.finditer(text):
         name = match.group(1)
@@ -627,7 +643,7 @@ def _unsupported_effect_syntax(
             )
             if (
                 lowered in lowered_effects
-                and lowered not in skip_names
+                and lowered not in _ENGINE_BLOCK_NAMES
                 and not is_definition_open
             ):
                 line = text.count("\n", 0, match.start()) + 1
@@ -1122,17 +1138,18 @@ def _scan_orphan_setters_text(
         body, end = extract_block_from_text(cleaned, brace)
         if body:
             spans.append((brace + 1, end))
+    starts = [start for start, _ in spans]
 
     found: List[Tuple[str, bool, int]] = []
     for m in setters:
         var = m.group(1)
-        holder_start = -1
-        holder_end = -1
-        for start, end in spans:
-            if start <= m.start() < end and start > holder_start:
-                holder_start = start
-                holder_end = end
-        if holder_start < 0:
+        # Walk back from the last container opened before the setter, so the
+        # first one still open is the innermost.
+        opened = bisect_right(starts, m.start())
+        holder_end = next(
+            (end for _, end in reversed(spans[:opened]) if m.start() < end), None
+        )
+        if holder_end is None:
             continue
         var_re, write_re = _param_res(var)
         _, setter_end = extract_block_from_text(cleaned, m.start())
@@ -1212,9 +1229,6 @@ def _find_variables_written_after_call(
         r"|(?P<open>[A-Za-z0-9_:.@^+-]+)\s*=\s*\{"
         r"|(?P<close>\})"
     )
-    write_target_re = re.compile(
-        r"\s*(?:(?:var|array)\s*=\s*)?(" + var_names + r")(?![A-Za-z0-9_])"
-    )
 
     found: List[Tuple[str, str, int]] = []
     # Each frame: calls seen, unflushed writes (var -> effect, line), open if-style blocks.
@@ -1244,9 +1258,12 @@ def _find_variables_written_after_call(
         elif m.group("open"):
             keyword = m.group("open")
             if keyword in _VARIABLE_WRITERS:
-                target = write_target_re.match(text, m.end())
+                field = "array" if keyword.endswith("_array") else "var"
+                target = assignment_target(text, m.end() - 1, field)
                 if target:
-                    record_write(target.group(1), m.start())
+                    name = target[0].partition("^")[0].partition("@")[0]
+                    if name in readers:
+                        record_write(name, m.start())
             if keyword in _SAME_SCOPE_BLOCKS or keyword.isdigit():
                 stack[-1]["depth"] += 1
             else:
