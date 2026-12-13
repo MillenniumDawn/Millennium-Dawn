@@ -3207,3 +3207,39 @@ def test_clean_mod_passes_every_oob_check(tmp_path):
     assert validator._issues == []
     assert validator.errors_found == 0
     assert validator.warnings_found == 0
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ('inner = { owner = GER } owner = "TST"', "TST"),
+        ('owner = "unterminated', None),
+        ("owner = ", None),
+        ("owner = { }", None),
+        ('log = "escaped \\" brace { }" owner = TST', "TST"),
+    ],
+)
+def test_oob_owner_value_respects_top_level_and_quoted_boundaries(text, expected):
+    assert oob._top_level_value(text, 0, len(text), "owner") == expected
+
+
+@pytest.mark.parametrize(
+    "selector",
+    [
+        "",
+        "country = { tag = TST } country = { tag = GER }",
+        "country = { tag = ROOT }",
+        "country = { tag = TST tag = GER }",
+    ],
+)
+def test_oob_focus_owner_rejects_ambiguous_or_dynamic_selectors(selector):
+    text = f"focus_tree = {{ {selector} focus = {{ id = TST_focus }} }}"
+    nodes = oob._build_block_nodes(text)
+    child = next(index for index, node in enumerate(nodes) if node["label"] == "focus")
+    assert oob._focus_root_owner(nodes, text, child) is None
+
+
+def test_oob_focus_owner_requires_a_focus_tree():
+    text = "focus = { id = TST_focus }"
+    nodes = oob._build_block_nodes(text)
+    assert oob._focus_root_owner(nodes, text, 0) is None

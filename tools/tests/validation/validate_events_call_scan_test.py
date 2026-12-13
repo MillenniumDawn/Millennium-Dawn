@@ -1025,3 +1025,15 @@ def test_pooled_shared_scan_matches_the_in_process_scan(tmp_path, monkeypatch):
     assert _in_loop(rel, 14, V._FOF_IN_LOOP_MSG, "st.1") in pooled["fof"]
     assert _in_loop(rel, 15, V._MAJOR_IN_LOOP_MSG, "st.2") in pooled["major"]
     assert _longform(rel, 17, "country_event", "st.1") in pooled["longform"]
+
+
+def test_shared_event_worker_handles_a_missing_file(tmp_path):
+    args = (
+        str(tmp_path / "events/missing.txt"),
+        str(tmp_path),
+        V._C_TYPED,
+        {},
+        frozenset(),
+        frozenset(),
+    )
+    assert V._scan_shared_call_site_file(args) == V._EMPTY_SHARED_CALL_SITE_RESULT

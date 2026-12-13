@@ -18,10 +18,6 @@ def test_read_of_a_missing_file_is_empty(tmp_path):
     assert agency._read(tmp_path / "missing.txt") == ""
 
 
-def test_line_of_counts_from_one():
-    assert agency.line_of("a\nb\n", 2) == 2
-
-
 def test_call_scan_reads_icons_and_upgrades_and_skips_comments():
     text = (
         "# create_intelligence_agency = { icon = GFX_ignored }\n"

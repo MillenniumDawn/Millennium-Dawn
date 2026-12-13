@@ -18,6 +18,7 @@ from shared.suite import (
     checks_called_by_run,
     issue_rows,
     write_tree,
+    write_under,
     write_under_str,
 )
 from validator_common import Severity
@@ -695,3 +696,59 @@ def test_pooled_run_matches_the_in_process_run(tmp_path, monkeypatch, pool_sizes
 
 _MISSING_RES = "MISSING_RES_TT - localization key not found"
 _ORPHANED = "Orphaned tooltip keys (defined in loc but never referenced)"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "has_variable = token:some_value",
+        "has_variable = some_value@ROOT",
+        "has_variable = ROOT",
+        "check_variable = { some_value > 0",
+        "check_variable = { var = token:some_value value > 0 }",
+    ],
+)
+def test_localisation_script_reads_exclude_tokens_scopes_and_unclosed_blocks(text):
+    assert VL._scan_script_var_reads_text(text, "edge.txt") == []
+
+
+def test_trigger_tooltip_without_a_tooltip_key_is_empty():
+    assert VL._trigger_tooltip_keys("custom_trigger_tooltip = { always = yes }") == []
+
+
+def test_shared_localisation_worker_skips_both_unselected_scan_groups(tmp_path):
+    assert VL._scan_shared_txt_file(
+        (str(tmp_path / "missing.txt"), str(tmp_path), False, False)
+    ) == ([], (set(), [], set()), set(), [], [])
+
+
+@pytest.mark.parametrize(
+    "worker", [VL.process_txt_for_targeted_vars, VL.process_txt_for_script_var_reads]
+)
+def test_localisation_reference_workers_handle_empty_text(tmp_path, worker):
+    path = write_under(tmp_path, "common/empty.txt", "")
+    assert worker((str(path),)) == []
+
+
+def test_raid_localisation_handles_files_removed_after_collection(
+    tmp_path, monkeypatch
+):
+    validator = VL.Validator(str(tmp_path), use_colors=False, workers=1)
+    monkeypatch.setattr(
+        validator,
+        "_collect_files",
+        lambda *args, **kwargs: [str(tmp_path / "missing.txt")],
+    )
+    validator.validate_raid_localisation({}, set())
+    assert validator._issues == []
+
+
+def test_shared_localisation_worker_skips_unselected_script_reads(tmp_path):
+    path = write_under(tmp_path, "common/edge.txt", "some_value = yes\n")
+    assert VL._scan_shared_txt_file((str(path), str(tmp_path), True, False)) == (
+        [],
+        (set(), [], set()),
+        set(),
+        [],
+        [],
+    )

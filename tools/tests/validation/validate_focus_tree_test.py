@@ -9,7 +9,7 @@ import change_groups
 import pytest
 import validate_focus_tree as V
 from run_validator_batch import selected_specs
-from shared.suite import checks_called_by_run, event_block
+from shared.suite import checks_called_by_run, event_block, write_under
 from shared.suite import write_under_str as _write
 from shared_utils import extract_block_from_text
 
@@ -3257,3 +3257,11 @@ def test_parser_keeps_trees_separate_and_skips_unclosed_tree(tmp_path):
     source = V._FocusFile(path, str(tmp_path))
     assert [tree["id"] for tree in source.layout()["trees"]] == ["a", "b"]
     assert _layout_validator(tmp_path).layout_counts["overlap_pairs"] == 0
+
+
+def test_relative_position_scan_ignores_focus_blocks_without_an_id(tmp_path):
+    path = write_under(
+        tmp_path, "common/national_focus/edge.txt", "focus = { cost = 1 }"
+    )
+    source = V._FocusFile(str(path), str(tmp_path))
+    assert V._scan_relative_positions(source) == []
