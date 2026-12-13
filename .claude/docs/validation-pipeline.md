@@ -109,8 +109,9 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
   the lowercased base-game and DLC manifest. It does not check clone load order,
   cultural sprite tier coverage, cosmetic-tag fallback, or whether a mod override
   hides a definition listed in the vanilla manifest.
-- `validate_file_naming.py` warns on scripted localisation filename prefixes, suffixes,
-  and country tags. In events and the opted-in country script directories, it also
+- `validate_file_naming.py` warns on filename prefixes, suffixes, and country tags in
+  `common/scripted_localisation/`, `common/opinion_modifiers/`, and
+  `common/dynamic_modifiers/`. In events and the opted-in country script directories, it also
   warns on a bare `TAG.txt` when the same folder has a `TAG_<topic>.txt` sibling.
   A standalone `TAG.txt`, the numbered naming rules, and files in other folders
   are unaffected.

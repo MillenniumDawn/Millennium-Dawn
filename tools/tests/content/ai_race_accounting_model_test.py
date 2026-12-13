@@ -625,7 +625,7 @@ def scripts():
         "money": "common/scripted_effects/00_money_system.txt",
         "energy": "common/scripted_effects/!_energy_effects.txt",
         "actions": "common/on_actions/MD_on_actions.txt",
-        "modifier": "common/dynamic_modifiers/01_ai_race_modifiers.txt",
+        "modifier": "common/dynamic_modifiers/01_ai_race_dynamic_modifiers.txt",
         "definitions": "common/modifier_definitions/ai_race_modifier_definitions.txt",
     }
     sources = {

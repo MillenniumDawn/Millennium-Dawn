@@ -1,4 +1,4 @@
-"""Tests for scripted localisation and split country script naming."""
+"""Tests for numbered and split country script naming."""
 
 import pytest
 import validate_file_naming as V
@@ -9,24 +9,31 @@ from shared.suite import (
     write_tree,
 )
 
-# name: warning category or None
+# path: warning category or None
 _NAMES = {
-    "01_common_scripted_localisation.txt": None,
-    "00_scripted_localisation.txt": None,
-    "99_T4T_scripted_localisation.txt": None,
-    "99_T4T_topic_scripted_localisation.txt": None,
-    "01_scripted_localization.txt": "scripted-loc-file-name",
-    "1_common_scripted_localisation.txt": "scripted-loc-file-name",
-    "99_t4t_scripted_localisation.txt": "scripted-loc-file-name",
-    "99_BAD_scripted_localisation.txt": "scripted-loc-file-tag",
-    "00_scripted_localisation_FR_loc.txt": None,
-    "README.md": None,
+    "common/scripted_localisation/01_common_scripted_localisation.txt": None,
+    "common/scripted_localisation/00_scripted_localisation.txt": None,
+    "common/scripted_localisation/99_T4T_scripted_localisation.txt": None,
+    "common/scripted_localisation/99_T4T_topic_scripted_localisation.txt": None,
+    "common/scripted_localisation/01_scripted_localization.txt": "numbered-file-name",
+    "common/scripted_localisation/1_common_scripted_localisation.txt": "numbered-file-name",
+    "common/scripted_localisation/99_t4t_scripted_localisation.txt": "numbered-file-name",
+    "common/scripted_localisation/99_BAD_scripted_localisation.txt": "numbered-file-tag",
+    "common/scripted_localisation/00_scripted_localisation_FR_loc.txt": None,
+    "common/scripted_localisation/README.md": None,
+    "common/opinion_modifiers/00_trade_opinion_modifiers.txt": None,
+    "common/opinion_modifiers/99_T4T_opinion_modifiers.txt": None,
+    "common/opinion_modifiers/T4T_opinion_modifiers.txt": "numbered-file-name",
+    "common/opinion_modifiers/00_trade_dynamic_modifiers.txt": "numbered-file-name",
+    "common/dynamic_modifiers/05_shared_dynamic_modifiers.txt": None,
+    "common/dynamic_modifiers/99_T4T_dynamic_modifiers.txt": None,
+    "common/dynamic_modifiers/05_shared_modifiers.txt": "numbered-file-name",
+    "common/dynamic_modifiers/99_BAD_dynamic_modifiers.txt": "numbered-file-tag",
 }
 
 
-@pytest.mark.parametrize("name, category", _NAMES.items(), ids=_NAMES)
-def test_scripted_loc_file_names(tmp_path, name, category):
-    path = f"common/scripted_localisation/{name}"
+@pytest.mark.parametrize("path, category", _NAMES.items(), ids=_NAMES)
+def test_numbered_file_names(tmp_path, path, category):
     write_tree(
         tmp_path,
         {path: "", "common/country_tags/test.txt": '# BAD = "ignored"\nT4T = "test"\n'},
