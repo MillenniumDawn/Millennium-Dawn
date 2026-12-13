@@ -101,6 +101,12 @@ def run_tool_script(script, *args, timeout=60) -> subprocess.CompletedProcess:
     )
 
 
+def call_main(monkeypatch, module, *argv):
+    """Call module.main() in process with argv after the script name."""
+    monkeypatch.setattr(sys, "argv", [module.__file__, *map(str, argv)])
+    return module.main()
+
+
 def run_mechanic_report(spec, *saves) -> subprocess.CompletedProcess:
     """Exercise argument parsing and output without starting another interpreter."""
     import report_mechanic_usage
