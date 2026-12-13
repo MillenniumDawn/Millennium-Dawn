@@ -4,11 +4,11 @@ from pathlib import Path
 
 import pytest
 import validate_unused_scripted as V
-from shared.suite import write_under
+from shared.suite import build_validator, write_under
 
 
 def _validator(tmp_path, **kwargs):
-    return V.Validator(str(tmp_path), use_colors=False, workers=1, **kwargs)
+    return build_validator(V.Validator, tmp_path, **kwargs)
 
 
 def test_allowlisted_names_are_never_reported():

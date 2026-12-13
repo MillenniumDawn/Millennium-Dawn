@@ -10,7 +10,12 @@ import pytest
 import validate_dynamic_tokens
 import validate_variables as V
 import validator_common
-from shared.suite import checks_called_by_run, run_validator, variable_scan
+from shared.suite import (
+    build_validator,
+    checks_called_by_run,
+    run_validator,
+    variable_scan,
+)
 from shared.suite import issue_rows as _issue_rows
 from shared.suite import write_under as _write
 from validate_dynamic_tokens import scan_dynamic_tokens_text
@@ -31,7 +36,7 @@ _SHARED_CHECKS = (
 
 
 def _validator(tmp_path, **kwargs):
-    return V.Validator(str(tmp_path), use_colors=False, workers=1, **kwargs)
+    return build_validator(V.Validator, tmp_path, **kwargs)
 
 
 def _found(validator):

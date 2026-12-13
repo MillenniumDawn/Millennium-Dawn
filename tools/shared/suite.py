@@ -123,9 +123,8 @@ def run_mechanic_report(spec, *saves) -> subprocess.CompletedProcess:
 
 
 def build_validator(validator_cls, root, **kwargs):
-    return validator_cls(
-        mod_path=str(root), use_colors=False, workers=1, no_cache=True, **kwargs
-    )
+    kwargs = {"workers": 1, "no_cache": True, **kwargs}
+    return validator_cls(mod_path=str(root), use_colors=False, **kwargs)
 
 
 def run_validator(validator_cls, tmp_path, **kwargs):
