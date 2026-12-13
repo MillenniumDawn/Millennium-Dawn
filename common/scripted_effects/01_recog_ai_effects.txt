@@ -20,8 +20,8 @@ recog_ai_monthly = {
 				NOT = { has_country_flag = recog_ai_cooldown }
 			}
 			# Per-month action probability — staggers NSAs so they don't all campaign on the
-			# same tick. With the 90-day post-action cooldown, this works out to ~3 actions/year
-			# per NSA, spread evenly instead of bunched on month 1.
+			# same tick. With the 90-day post-action cooldown, this works out to a little over
+			# one action a year per NSA, spread evenly instead of bunched on month 1.
 			random = {
 				chance = 15
 				recog_ai_evaluate_actions = yes
@@ -123,13 +123,13 @@ recog_ai_consider_grants = {
 			has_opinion = { target = PREV value > 30 }
 		}
 
-		# Nations standing with the original owner (allies, faction, clearly friendlier to it) do not recognise,
-		# nor do nations deterred by a strong owner.
-		PREV = { recog_store_subject_on_prev = yes }
+		# Checked after the pick, so a blocked pick uses up the month and grants stay rare.
 		if = {
 			limit = {
-				NOT = { recog_backs_original_owner = yes }
-				NOT = { recog_deterred_by_owner_power = yes }
+				PREV = {
+					NOT = { recog_prev_backs_original_owner = yes }
+					NOT = { recog_prev_deterred_by_owner_power = yes }
+				}
 			}
 			random = {
 				chance = 30
@@ -158,20 +158,5 @@ recog_ai_consider_grants = {
 				}
 			}
 		}
-	}
-}
-
-# Scope: the breakaway state. PREV: the nation deciding on it.
-# Stores the breakaway and its first original owner on PREV so recog_backs_original_owner can read them.
-recog_store_subject_on_prev = {
-	set_temp_variable = { recog_tmp_subject = THIS.id }
-	set_temp_variable = { recog_tmp_owner = 0 }
-	if = {
-		limit = { check_variable = { original_owners^num > 0 } }
-		set_temp_variable = { recog_tmp_owner = original_owners^0 }
-	}
-	PREV = {
-		set_variable = { recog_subject = recog_tmp_subject }
-		set_variable = { recog_owner = recog_tmp_owner }
 	}
 }
