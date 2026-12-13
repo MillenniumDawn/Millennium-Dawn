@@ -111,7 +111,7 @@ These match the cheat decisions, which call the same effects.
 
 ### United States of Europe
 
-`effect cheat_form_united_states_of_europe` forms the United States of Europe right away from every current EU member, as if the Council had passed the vote. Run it as an EU member. Your country becomes the United States of Europe and annexes the other members, taking their land, treasury, debt, research, and leaders. It does nothing if you are not an EU member, the United States of Europe already formed, or the European Federation formed. The faction cheat decisions include a matching decision.
+`effect cheat_form_united_states_of_europe` forms the United States of Europe right away from every current EU member, with no Council vote. You can run it as soon as the game starts or at any later date. Members that are voting no on another law or have their voting rights suspended join too. Run it as an EU member. Your country becomes the United States of Europe and annexes the other members, taking their land, treasury, debt, research, and leaders. It does nothing if you are not an EU member, the United States of Europe already formed, or the European Federation formed. The faction cheat decisions include a matching decision.
 
 ### Ruling Party
 
