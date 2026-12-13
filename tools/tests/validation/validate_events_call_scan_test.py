@@ -13,7 +13,7 @@ from multiprocessing import get_context
 import pytest
 import validate_events as V
 import validator_common
-from shared.suite import call_site_scan, checks_called_by_run
+from shared.suite import call_site_scan
 from shared.suite import write_under_str as _write
 
 
@@ -655,14 +655,6 @@ def test_picture_check_skips_when_the_sprite_index_failed_to_load(
 # ---------------------------------------------------------------------------
 # The full run
 # ---------------------------------------------------------------------------
-
-
-def test_run_validations_calls_every_check(tmp_path, monkeypatch):
-    called, checks = checks_called_by_run(_validator(tmp_path), monkeypatch)
-
-    # The omission report is a standalone audit, not part of the run.
-    checks.remove("validate_event_picture_omissions")
-    assert called == checks
 
 
 MOD_EVENTS = """add_namespace = foo

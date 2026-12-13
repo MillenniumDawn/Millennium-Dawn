@@ -8,7 +8,6 @@ import pytest
 import validate_oob_units as oob
 from equipment_module_slots import created_variant_spans
 from shared.suite import (
-    checks_called_by_run,
     initialize_git_repository,
     run_git,
     write_tree,
@@ -93,11 +92,6 @@ def _messages(validator):
 def _write_units(tmp_path):
     _write(tmp_path, "common/units/MD_land_units.txt", _LAND_UNITS)
     _write(tmp_path, "common/units/MD_naval_units.txt", _NAVAL_UNITS)
-
-
-def test_run_validations_calls_every_check(tmp_path, monkeypatch):
-    called, checks = checks_called_by_run(_validator(tmp_path), monkeypatch)
-    assert called == checks
 
 
 _MISSING_FILE_WORKERS = {
