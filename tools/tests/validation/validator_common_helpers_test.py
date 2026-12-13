@@ -43,6 +43,12 @@ def test_child_blocks_finds_direct_children():
     assert names == ["one", "two"]
 
 
+def test_child_blocks_reads_whole_names():
+    text = ".a = { } x:y:z = { } 50 = { } b = c @d.e = { }"
+    names = [n for n, _s, _b, _e in VC._child_blocks(text, 0, len(text))]
+    assert names == ["a", "y:z", "50", "@d.e"]
+
+
 def test_child_blocks_stops_on_unbalanced_block():
     text = "root = { child = { a = 1 "
     assert VC._child_blocks(text, 0, len(text)) == []
