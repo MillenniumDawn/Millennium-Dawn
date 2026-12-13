@@ -2,7 +2,6 @@
 
 import argparse
 import os
-import pickle
 import sqlite3
 import subprocess
 import sys
@@ -10,6 +9,7 @@ from contextlib import closing
 from multiprocessing import get_context
 from pathlib import Path
 
+import disk_cache
 import pytest
 import validate_events
 import validator_common
@@ -2029,12 +2029,12 @@ def test_event_cache_is_read_by_later_decision_cli(tmp_path, workers):
             "AND key = 'events/bill_0.txt'"
         ).fetchone()
         assert cached is not None
-        record = pickle.loads(cached[0])
-        record[2]["bill.2"] = (None, None, ((({}, (), (), "ROOT"), True),))
+        record = disk_cache._unpack(str(tmp_path), cached[0])
+        record["bill.2"] = (None, None, ((({}, (), (), "ROOT"), True),))
         con.execute(
             "UPDATE entries SET value = ? WHERE namespace = 'events.payment_nodes.v2' "
             "AND key = 'events/bill_0.txt'",
-            (pickle.dumps(record, protocol=pickle.HIGHEST_PROTOCOL),),
+            (disk_cache._pack(str(tmp_path), record),),
         )
         con.execute(
             "INSERT INTO entries (namespace, key, tag, value) "
