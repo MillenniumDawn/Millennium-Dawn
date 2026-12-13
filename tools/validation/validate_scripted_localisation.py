@@ -214,6 +214,8 @@ def process_file_for_used_localisations(
         text_file,
         lambda: _scan_loc_token_candidates(text_file, is_sl),
     )
+    if not bracketed and not explicit:
+        return ([], {})
     tokens = _filter_bracket_loc_candidates(bracketed, search_names) | explicit
 
     # Scripted-localisation, GUI, and English localisation files use bracket
