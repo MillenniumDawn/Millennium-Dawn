@@ -167,6 +167,46 @@ def test_full_run_reports_unused_effects_and_triggers(tmp_path):
     ]
 
 
+@pytest.mark.parametrize(
+    "path, script, unused",
+    [
+        (
+            "common/decisions/a.txt",
+            "collection_size = { input = collection:probe value > 0 }\n",
+            [],
+        ),
+        (
+            "common/decisions/a.txt",
+            "every_collection = { named_collection = probe add = 1 }\n",
+            [],
+        ),
+        (
+            "common/collections/b.txt",
+            "outer = { input = collection:probe }\n",
+            ["outer"],
+        ),
+        (
+            "common/decisions/a.txt",
+            "# collection:probe\ninput = collection:probe_two\nprobe = yes\n",
+            ["probe"],
+        ),
+    ],
+    ids=["input", "math expression", "another collection", "not a reference"],
+)
+def test_unused_collections(tmp_path, path, script, unused):
+    write_under(
+        tmp_path, "common/collections/a.txt", "probe = { input = game:scope }\n"
+    )
+    write_under(tmp_path, path, script)
+
+    validator = _validator(tmp_path)
+    validator.run_validations()
+
+    assert [(i.category, i.message) for i in validator._issues] == [
+        ("unused-collection", name) for name in unused
+    ]
+
+
 @pytest.mark.parametrize("staged_only", [False, True], ids=["full", "staged"])
 def test_a_called_effect_is_clean(tmp_path, monkeypatch, staged_only):
     write_under(tmp_path, "common/scripted_effects/effects.txt", "effect = { }\n")
