@@ -16,8 +16,11 @@ import validate_localisation as VL
 from shared.suite import (
     build_validator,
     checks_called_by_run,
+    issue_messages,
     issue_rows,
+    pooled_and_in_process,
     write_tree,
+    write_under,
     write_under_str,
 )
 from validator_common import Severity
@@ -25,10 +28,6 @@ from validator_common import Severity
 
 def _english(tmp_path, name, body):
     return write_under_str(tmp_path, f"localisation/english/{name}", body)
-
-
-def _messages(validator):
-    return [issue.message for issue in validator._issues]
 
 
 @pytest.fixture
@@ -131,7 +130,7 @@ def test_colours_come_from_core_gfx(tmp_path, caplog, body, expected, warning):
 def test_duplicate_keys_from_skipped_files_are_not_reported(tmp_path):
     validator = build_validator(VL.Validator, tmp_path)
     validator.validate_duplicated_keys(["DUP_KEY", "SKIPPED_KEY"], {"SKIPPED_KEY"})
-    assert _messages(validator) == ["DUP_KEY"]
+    assert issue_messages(validator) == ["DUP_KEY"]
 
 
 # ---- localization_key and custom tooltip references --------------------------
@@ -254,7 +253,7 @@ def test_key_references_share_one_read_but_follow_new_key_sets(tmp_path, monkeyp
     validator.validate_custom_tooltip_references({"MISSING_TT": "x"}, scripted)
 
     assert len(calls) == 2
-    assert _messages(validator) == ["MISSING_KEY", "MISSING_TT - keys.txt"]
+    assert issue_messages(validator) == ["MISSING_KEY", "MISSING_TT - keys.txt"]
 
 
 # ---- add_resistance_target tooltips ------------------------------------------
@@ -305,7 +304,7 @@ def test_add_resistance_tooltip(tmp_path, tooltip_line, loc_keys, expected):
     write_under_str(tmp_path, "common/res.txt", _resistance_block(tooltip_line))
     validator = build_validator(VL.Validator, tmp_path)
     validator.validate_add_resistance_tooltip(loc_keys)
-    assert _messages(validator) == expected
+    assert issue_messages(validator) == expected
 
 
 # The resistance check skips 00_operations files; the variable checks do not.
@@ -335,7 +334,7 @@ def test_each_check_keeps_its_own_file_set(tmp_path):
     validator.validate_add_resistance_tooltip({})
     validator.validate_unwritten_script_variables()
 
-    assert _messages(validator) == ["{ value = 1: missing tooltip"]
+    assert issue_messages(validator) == ["{ value = 1: missing tooltip"]
 
 
 # ---- NOT blocks and orphaned tooltip keys ------------------------------------
@@ -378,7 +377,7 @@ def test_not_opener_matches_only_where_a_word_boundary_does(text, spans):
 def _orphaned(tmp_path, loc_keys, skipped=(), scripted=()):
     validator = build_validator(VL.Validator, tmp_path)
     validator.validate_orphaned_tooltip_keys(loc_keys, set(skipped), set(scripted))
-    return _messages(validator)
+    return issue_messages(validator)
 
 
 # A tooltip-named key ends in _tt or _TT or starts with tooltip_.
@@ -661,22 +660,11 @@ def _pooled_tree(tmp_path):
 
 
 def test_pooled_run_matches_the_in_process_run(tmp_path, monkeypatch, pool_sizes):
-    monkeypatch.setenv("MD_MAX_WORKERS", "2")
     _pooled_tree(tmp_path)
 
-    def run(workers):
-        validator = VL.Validator(
-            mod_path=str(tmp_path), use_colors=False, workers=workers
-        )
-        validator.run_all_validations()
-        return [
-            (issue.category, issue.message, issue.file, issue.line)
-            for issue in validator._issues
-        ]
-
-    pooled = run(2)
+    pooled, in_process = pooled_and_in_process(VL.Validator, tmp_path, monkeypatch)
     assert pool_sizes and set(pool_sizes) == {2}
-    assert pooled == run(1)
+    assert pooled == in_process
     # Files come back in directory order, so compare each check's rows as a set.
     assert sorted(pooled) == sorted(
         [("add_resistance_target tooltip issues", _MISSING_RES, "", 0)] * 12
@@ -695,3 +683,59 @@ def test_pooled_run_matches_the_in_process_run(tmp_path, monkeypatch, pool_sizes
 
 _MISSING_RES = "MISSING_RES_TT - localization key not found"
 _ORPHANED = "Orphaned tooltip keys (defined in loc but never referenced)"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "has_variable = token:some_value",
+        "has_variable = some_value@ROOT",
+        "has_variable = ROOT",
+        "check_variable = { some_value > 0",
+        "check_variable = { var = token:some_value value > 0 }",
+    ],
+)
+def test_localisation_script_reads_exclude_tokens_scopes_and_unclosed_blocks(text):
+    assert VL._scan_script_var_reads_text(text, "edge.txt") == []
+
+
+def test_trigger_tooltip_without_a_tooltip_key_is_empty():
+    assert VL._trigger_tooltip_keys("custom_trigger_tooltip = { always = yes }") == []
+
+
+def test_shared_localisation_worker_skips_both_unselected_scan_groups(tmp_path):
+    assert VL._scan_shared_txt_file(
+        (str(tmp_path / "missing.txt"), str(tmp_path), False, False)
+    ) == ([], (set(), [], set()), set(), [], [])
+
+
+@pytest.mark.parametrize(
+    "worker", [VL.process_txt_for_targeted_vars, VL.process_txt_for_script_var_reads]
+)
+def test_localisation_reference_workers_handle_empty_text(tmp_path, worker):
+    path = write_under(tmp_path, "common/empty.txt", "")
+    assert worker((str(path),)) == []
+
+
+def test_raid_localisation_handles_files_removed_after_collection(
+    tmp_path, monkeypatch
+):
+    validator = VL.Validator(str(tmp_path), use_colors=False, workers=1)
+    monkeypatch.setattr(
+        validator,
+        "_collect_files",
+        lambda *args, **kwargs: [str(tmp_path / "missing.txt")],
+    )
+    validator.validate_raid_localisation({}, set())
+    assert validator._issues == []
+
+
+def test_shared_localisation_worker_skips_unselected_script_reads(tmp_path):
+    path = write_under(tmp_path, "common/edge.txt", "some_value = yes\n")
+    assert VL._scan_shared_txt_file((str(path), str(tmp_path), True, False)) == (
+        [],
+        (set(), [], set()),
+        set(),
+        [],
+        [],
+    )
