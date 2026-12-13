@@ -109,6 +109,10 @@ These match the cheat decisions, which call the same effects.
 | `effect cheat_dismantle_saudi_faction`   | Dismantles Saudi Arabia's faction.                             |
 | `effect cheat_add_satellites`            | Adds 20 of every satellite model.                              |
 
+### United States of Europe
+
+`effect cheat_form_united_states_of_europe` forms the United States of Europe right away from every current EU member, as if the Council had passed the vote. Run it as an EU member. Your country becomes the United States of Europe and annexes the other members, taking their land, treasury, debt, research, and leaders. It does nothing if you are not an EU member, the United States of Europe already formed, or the European Federation formed. The faction cheat decisions include a matching decision.
+
 ### Ruling Party
 
 Each command makes that subideology your ruling party and adds 50% to its popularity and its outlook. The party cheat decisions call the same effects.
