@@ -9,7 +9,7 @@ import change_groups
 import pytest
 import validate_focus_tree as V
 from run_validator_batch import selected_specs
-from shared.suite import checks_called_by_run, event_block, write_under
+from shared.suite import checks_called_by_run, event_block, issue_messages, write_under
 from shared.suite import write_under_str as _write
 from shared_utils import extract_block_from_text
 
@@ -23,10 +23,6 @@ def _focus_file(tmp_path, body, name="test.txt"):
 
 def _validator(tmp_path, **kwargs):
     return V.Validator(mod_path=str(tmp_path), use_colors=False, workers=1, **kwargs)
-
-
-def _messages(validator):
-    return [i.message for i in validator._issues]
 
 
 def _sprite_index(*names):
@@ -73,7 +69,7 @@ def test_duplicate_focus_id_lists_every_definition(tmp_path):
     v.validate_duplicate_focus_ids()
 
     focus_path = os.path.join("common", "national_focus", "test.txt")
-    assert _messages(v) == [
+    assert issue_messages(v) == [
         f"Duplicate focus ID 'TAG_focus_a' defined 2 times:"
         f" {focus_path}:3, {focus_path}:8"
     ]
@@ -99,7 +95,7 @@ def test_duplicate_shared_definitions_keep_both_lines(tmp_path, first, second):
     validator.validate_duplicate_focus_ids()
 
     relative = os.path.join("common", "national_focus", "test.txt")
-    assert _messages(validator) == [
+    assert issue_messages(validator) == [
         f"Duplicate focus ID 'TAG_shared_s' defined 2 times: {relative}:1, {relative}:2"
     ]
     assert validator._issues[0].line == 1
@@ -166,7 +162,7 @@ def test_orphan_focus_reported_only_when_the_target_exists_elsewhere(tmp_path):
     v = _validator(tmp_path)
     v.validate_orphan_focuses()
 
-    assert _messages(v) == [
+    assert issue_messages(v) == [
         "Orphan focus 'TAG_focus_orphan': prerequisite group"
         " ['TAG_focus_elsewhere'] not present in tree"
     ]
@@ -227,7 +223,7 @@ def test_missing_prerequisites_report_case_mismatches_and_dedupe(tmp_path):
     v = _validator(tmp_path)
     v.validate_missing_prerequisite_targets()
 
-    assert _messages(v) == [
+    assert issue_messages(v) == [
         "Missing prerequisite target 'TAG_focus_MISSPELLED' (referenced by"
         " 'TAG_shared_s'): case-mismatch reference 'TAG_focus_MISSPELLED' —"
         " defined as 'TAG_focus_misspelled' (works on Windows, fails on Linux)",
@@ -303,7 +299,7 @@ def test_relative_position_forward_and_missing_targets(tmp_path):
     v = _validator(tmp_path)
     v.validate_relative_position_targets()
 
-    assert _messages(v) == [
+    assert issue_messages(v) == [
         "Focus 'TAG_focus_forward' uses relative_position_id 'TAG_focus_late',"
         " which is defined later in the file - move 'TAG_focus_late' above it",
         "Focus 'TAG_focus_ghost' uses relative_position_id 'TAG_focus_nowhere',"
@@ -340,7 +336,7 @@ def test_missing_focus_loc_keys_reported_per_key(tmp_path):
     v = _validator(tmp_path)
     v.validate_missing_loc_keys()
 
-    assert _messages(v) == [
+    assert issue_messages(v) == [
         "Missing loc key 'TAG_focus_b_desc' for focus 'TAG_focus_b'"
     ]
     assert v._issues[0].category == "missing-loc-key"
@@ -458,7 +454,7 @@ def test_focus_icons(tmp_path, monkeypatch, sprites, wip, expected):
     v = _validator(tmp_path, missing_icons=True)
     v.validate_focus_icons()
 
-    assert _messages(v) == expected
+    assert issue_messages(v) == expected
     assert {i.category for i in v._issues} <= {"missing-focus-icon"}
 
 
@@ -2544,7 +2540,7 @@ def test_bankruptcy_warnings_aggregate_per_file(tmp_path):
     v = _validator(tmp_path)
     v.validate_ai_will_do_guards()
 
-    assert _messages(v) == [
+    assert issue_messages(v) == [
         "2 focus(es) spending >= 1bn without the bankruptcy guard:"
         " TAG_focus_a (line 3), TAG_focus_b (line 12)"
     ]
@@ -2722,7 +2718,7 @@ def test_cross_country_findings_aggregate_per_file(tmp_path):
     v = _validator(tmp_path)
     v.validate_cross_country_event_tooltips()
 
-    assert _messages(v) == [
+    assert issue_messages(v) == [
         "4 focus(es) fire an event to another nation without a"
         " TT_IF_THEY_ACCEPT tooltip: TAG_focus_0 (line 4), TAG_focus_1"
         " (line 13), TAG_focus_2 (line 22) and 1 more"

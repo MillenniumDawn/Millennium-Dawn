@@ -184,6 +184,14 @@ def issue_categories(validator):
     return sorted(issue.category for issue in validator._issues)
 
 
+def issue_messages(validator, category=None):
+    return [
+        issue.message
+        for issue in validator._issues
+        if category is None or issue.category == category
+    ]
+
+
 def issue_rows(validator):
     return sorted(
         (issue.category, issue.message, issue.file, issue.line)

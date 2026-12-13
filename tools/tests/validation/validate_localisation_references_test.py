@@ -16,6 +16,7 @@ import validate_localisation as VL
 from shared.suite import (
     build_validator,
     checks_called_by_run,
+    issue_messages,
     issue_rows,
     pooled_and_in_process,
     write_tree,
@@ -27,10 +28,6 @@ from validator_common import Severity
 
 def _english(tmp_path, name, body):
     return write_under_str(tmp_path, f"localisation/english/{name}", body)
-
-
-def _messages(validator):
-    return [issue.message for issue in validator._issues]
 
 
 @pytest.fixture
@@ -133,7 +130,7 @@ def test_colours_come_from_core_gfx(tmp_path, caplog, body, expected, warning):
 def test_duplicate_keys_from_skipped_files_are_not_reported(tmp_path):
     validator = build_validator(VL.Validator, tmp_path)
     validator.validate_duplicated_keys(["DUP_KEY", "SKIPPED_KEY"], {"SKIPPED_KEY"})
-    assert _messages(validator) == ["DUP_KEY"]
+    assert issue_messages(validator) == ["DUP_KEY"]
 
 
 # ---- localization_key and custom tooltip references --------------------------
@@ -256,7 +253,7 @@ def test_key_references_share_one_read_but_follow_new_key_sets(tmp_path, monkeyp
     validator.validate_custom_tooltip_references({"MISSING_TT": "x"}, scripted)
 
     assert len(calls) == 2
-    assert _messages(validator) == ["MISSING_KEY", "MISSING_TT - keys.txt"]
+    assert issue_messages(validator) == ["MISSING_KEY", "MISSING_TT - keys.txt"]
 
 
 # ---- add_resistance_target tooltips ------------------------------------------
@@ -307,7 +304,7 @@ def test_add_resistance_tooltip(tmp_path, tooltip_line, loc_keys, expected):
     write_under_str(tmp_path, "common/res.txt", _resistance_block(tooltip_line))
     validator = build_validator(VL.Validator, tmp_path)
     validator.validate_add_resistance_tooltip(loc_keys)
-    assert _messages(validator) == expected
+    assert issue_messages(validator) == expected
 
 
 # The resistance check skips 00_operations files; the variable checks do not.
@@ -337,7 +334,7 @@ def test_each_check_keeps_its_own_file_set(tmp_path):
     validator.validate_add_resistance_tooltip({})
     validator.validate_unwritten_script_variables()
 
-    assert _messages(validator) == ["{ value = 1: missing tooltip"]
+    assert issue_messages(validator) == ["{ value = 1: missing tooltip"]
 
 
 # ---- NOT blocks and orphaned tooltip keys ------------------------------------
@@ -380,7 +377,7 @@ def test_not_opener_matches_only_where_a_word_boundary_does(text, spans):
 def _orphaned(tmp_path, loc_keys, skipped=(), scripted=()):
     validator = build_validator(VL.Validator, tmp_path)
     validator.validate_orphaned_tooltip_keys(loc_keys, set(skipped), set(scripted))
-    return _messages(validator)
+    return issue_messages(validator)
 
 
 # A tooltip-named key ends in _tt or _TT or starts with tooltip_.

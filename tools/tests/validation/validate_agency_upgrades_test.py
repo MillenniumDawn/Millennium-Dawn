@@ -2,16 +2,12 @@
 
 import pytest
 import validate_agency_upgrades as agency
-from shared.suite import build_validator, issue_categories
+from shared.suite import build_validator, issue_categories, issue_messages
 from shared.suite import write_under as _write
 
 
 def _validator(root, **kwargs):
     return build_validator(agency.Validator, root, **kwargs)
-
-
-def _messages(validator):
-    return [issue.message for issue in validator._issues]
 
 
 def test_read_of_a_missing_file_is_empty(tmp_path):
@@ -69,7 +65,7 @@ def test_full_run_reports_definition_picture_and_call_issues(tmp_path):
         "agency-upgrades-pictures",
         "agency-upgrades-calls",
     }
-    messages = _messages(validator)
+    messages = issue_messages(validator)
     assert any(
         "upgrade_good" in message and "more than once" in message
         for message in messages

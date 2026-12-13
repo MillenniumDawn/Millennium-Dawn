@@ -9,6 +9,7 @@ import validate_oob_units as oob
 from equipment_module_slots import created_variant_spans
 from shared.suite import (
     initialize_git_repository,
+    issue_messages,
     run_git,
     write_tree,
 )
@@ -83,10 +84,6 @@ def _validator(tmp_path, workers=1, **kwargs):
     return Validator(
         mod_path=str(tmp_path), use_colors=False, workers=workers, **kwargs
     )
-
-
-def _messages(validator):
-    return [issue.message for issue in validator._issues]
 
 
 def _write_units(tmp_path):
@@ -217,7 +214,7 @@ def test_namelist_references(tmp_path, rel, content, expected):
     validator.validate_namelist_references()
 
     assert validator.warnings_found == len(expected)
-    assert _messages(validator) == expected
+    assert issue_messages(validator) == expected
 
 
 def test_namelist_file_in_an_unknown_directory_is_ignored(tmp_path, monkeypatch):
@@ -253,7 +250,7 @@ def test_unknown_unit_in_a_template_suggests_the_closest_name(tmp_path, rel):
     validator.validate_unit_references()
 
     assert validator.errors_found == 1
-    assert _messages(validator) == [
+    assert issue_messages(validator) == [
         "SWE_1990.txt: unknown unit 'Arm_Inf_Bt' (did you mean 'Arm_Inf_Bat'?)"
     ]
 
@@ -343,7 +340,7 @@ def test_unknown_division_names_group_suggests_the_closest_group(tmp_path):
     validator.validate_division_names_group_references()
 
     assert validator.errors_found == 1
-    assert _messages(validator) == [
+    assert issue_messages(validator) == [
         "unknown division_names_group 'SWE_ARMM' (did you mean 'SWE_ARM'?)"
     ]
     assert validator._issues[0].line == 4
