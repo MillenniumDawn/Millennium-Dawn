@@ -256,7 +256,14 @@ focus_tree = {
 
 		search_filters = { FOCUS_FILTER_POLITICAL }
 
-		available = { NOT = { has_idea = non_state_actor } }
+		# Previously gated on losing non_state_actor (ABK_declare_kingdom / ABK_we_are_country)
+		available = {
+			OR = {
+				has_completed_focus = ABK_declare_kingdom
+				has_completed_focus = ABK_we_are_country
+				NOT = { has_idea = lacks_international_recognition }
+			}
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus ABK_unesko"
@@ -290,7 +297,14 @@ focus_tree = {
 
 		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_EXPENDITURE }
 
-		available = { NOT = { has_idea = non_state_actor } }
+		# Previously gated on losing non_state_actor (ABK_declare_kingdom / ABK_we_are_country)
+		available = {
+			OR = {
+				has_completed_focus = ABK_declare_kingdom
+				has_completed_focus = ABK_we_are_country
+				NOT = { has_idea = lacks_international_recognition }
+			}
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus ABK_free_zone"
@@ -2766,7 +2780,11 @@ focus_tree = {
 			log = "[GetDateText]: [Root.GetTag]: Focus ABK_declare_kingdom"
 			set_cosmetic_tag = ABK_King
 			clr_country_flag = dynamic_flag
-			remove_ideas = non_state_actor
+			# Russia recognizes the new kingdom (replaces the old non_state_actor removal)
+			if = {
+				limit = { country_exists = SOV }
+				SOV = { ROOT = { recognition_grant_increment = yes } }
+			}
 			set_temp_variable = { percent_change = 18 }
 			change_domestic_influence_percentage = yes
 		}
@@ -3847,7 +3865,15 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus ABK_we_are_country"
-			remove_ideas = non_state_actor
+			# Russia and China recognize Abkhazia (replaces the old non_state_actor removal)
+			if = {
+				limit = { country_exists = SOV }
+				SOV = { ROOT = { recognition_grant_increment = yes } }
+			}
+			if = {
+				limit = { country_exists = CHI }
+				CHI = { ROOT = { recognition_grant_increment = yes } }
+			}
 		}
 
 		ai_will_do = {
