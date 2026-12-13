@@ -11,7 +11,15 @@ joint_fighter_mr_category = {
 			modify_treasury_effect = yes
 			joint_fighter_mr_launch = yes
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 3
+			modifier = { add = 3 has_war = yes }
+			modifier = { factor = 0 has_country_flag = joint_fighter_ai_recent_launch }
+			modifier = { factor = 0 joint_fighter_mr_ai_current = no }
+			modifier = { factor = 0 joint_fighter_mr_ai_next = yes }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
 	}
 
 	joint_fighter_mr_launch_ahead = {
@@ -49,7 +57,14 @@ joint_fighter_mr_category = {
 				else = { add_to_variable = { joint_fighter_mr_frame = 1 } }
 			}
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 4
+			modifier = { add = 3 has_war = yes }
+			modifier = { factor = 0 has_country_flag = joint_fighter_ai_recent_launch }
+			modifier = { factor = 0 joint_fighter_mr_ai_next = no }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
 	}
 
 	joint_fighter_mr_glasswing = {
@@ -109,7 +124,15 @@ joint_fighter_mr_category = {
 				}
 			}
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 1
+			modifier = { add = 2 check_variable = { treasury > 50 } }
+			modifier = { factor = 0 has_country_flag = joint_fighter_ai_recent_launch }
+			modifier = { factor = 0 joint_fighter_mr_ai_current = no }
+			modifier = { factor = 0 joint_fighter_mr_ai_next = no NOT = { OR = { AND = { has_dlc = "By Blood Alone" has_tech = gen_5_medium } AND = { NOT = { has_dlc = "By Blood Alone" } has_tech = MR_Fighter4 } } } }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
 	}
 
 	joint_fighter_mr_chorus = {
@@ -166,7 +189,15 @@ joint_fighter_mr_category = {
 				}
 			}
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 1
+			modifier = { add = 2 check_variable = { treasury > 50 } }
+			modifier = { factor = 0 has_country_flag = joint_fighter_ai_recent_launch }
+			modifier = { factor = 0 joint_fighter_mr_ai_current = no }
+			modifier = { factor = 0 joint_fighter_mr_ai_next = no NOT = { OR = { AND = { has_dlc = "By Blood Alone" has_tech = gen_6_medium } AND = { NOT = { has_dlc = "By Blood Alone" } has_tech = MR_Fighter6 } } } }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
 	}
 
 	joint_fighter_mr_open_invitations = {
@@ -195,7 +226,10 @@ joint_fighter_mr_category = {
 			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_mr_close_invitations"
 			hidden_effect = { set_variable = { joint_fighter_mr_stage = 1 } }
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 6
+			modifier = { add = 8 check_variable = { treasury > 50 } }
+		}
 	}
 
 	joint_fighter_mr_invite = {
@@ -203,6 +237,10 @@ joint_fighter_mr_category = {
 		target_array = global.countries
 		target_root_trigger = { check_variable = { joint_fighter_mr_stage = 8 } }
 		target_trigger = {
+			if = {
+				limit = { is_ai = yes }
+				FROM = { joint_fighter_ai_partner = yes }
+			}
 			FROM = {
 				exists = yes
 				NOT = { tag = ROOT }
@@ -213,6 +251,10 @@ joint_fighter_mr_category = {
 		}
 		available = {
 			hidden_trigger = {
+				if = {
+					limit = { is_ai = yes }
+					FROM = { joint_fighter_ai_partner = yes }
+				}
 				check_variable = { joint_fighter_mr_stage = 8 }
 				NOT = { is_in_array = { joint_fighter_mr_invited = FROM } }
 				check_variable = { joint_fighter_mr_offer@FROM = 0 }
@@ -223,6 +265,10 @@ joint_fighter_mr_category = {
 			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_mr_invite targeting [FROM.GetName]"
 			custom_effect_tooltip = joint_fighter_mr_invite_tt
 			hidden_effect = {
+				if = {
+					limit = { is_ai = yes }
+					FROM = { set_country_flag = { flag = joint_fighter_ai_invitation days = 365 } }
+				}
 				clear_array = joint_fighter_mr_pending
 				set_variable = { joint_fighter_mr_offer@FROM = joint_fighter_mr_serial }
 				add_to_array = { joint_fighter_mr_pending = FROM }
@@ -231,7 +277,12 @@ joint_fighter_mr_category = {
 				FROM = { country_event = joint_fighter.1 }
 			}
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 4
+			modifier = { add = 15 FROM = { is_ai = no } }
+			modifier = { add = 8 is_in_faction_with = FROM }
+			modifier = { add = 6 has_opinion = { target = FROM value > 50 } }
+		}
 	}
 
 	joint_fighter_mr_capability = {
@@ -253,7 +304,10 @@ joint_fighter_mr_category = {
 				set_variable = { joint_fighter_mr_stage = 2 }
 			}
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 9
+			modifier = { add = 3 has_war = yes }
+		}
 	}
 
 	joint_fighter_mr_speed = {
@@ -275,7 +329,10 @@ joint_fighter_mr_category = {
 				set_variable = { joint_fighter_mr_stage = 2 }
 			}
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 8
+			modifier = { add = 6 ai_is_threatened = yes }
+		}
 	}
 
 	joint_fighter_mr_standard = {
@@ -288,7 +345,10 @@ joint_fighter_mr_category = {
 				set_variable = { joint_fighter_mr_stage = 3 }
 			}
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 10
+			modifier = { add = 10 check_variable = { treasury < 6 } }
+		}
 	}
 
 	joint_fighter_mr_extended = {
@@ -305,7 +365,12 @@ joint_fighter_mr_category = {
 				set_variable = { joint_fighter_mr_stage = 3 }
 			}
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 7
+			modifier = { add = 7 check_variable = { treasury > 25 } }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
 	}
 
 	joint_fighter_mr_trials = {
@@ -327,7 +392,7 @@ joint_fighter_mr_category = {
 			custom_effect_tooltip = joint_fighter_mr_review_tt
 			hidden_effect = { set_variable = { joint_fighter_mr_stage = 5 } }
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = { base = 100 }
 	}
 
 	joint_fighter_mr_accept = {
@@ -338,7 +403,10 @@ joint_fighter_mr_category = {
 			custom_effect_tooltip = joint_fighter_mr_settle_tt
 			hidden_effect = { joint_fighter_mr_settle = yes }
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 15
+			modifier = { add = 20 has_war = yes }
+		}
 	}
 
 	joint_fighter_mr_retest = {
@@ -371,7 +439,12 @@ joint_fighter_mr_category = {
 			custom_effect_tooltip = joint_fighter_mr_settle_tt
 			hidden_effect = { joint_fighter_mr_settle = yes }
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 6
+			modifier = { add = 7 check_variable = { treasury > 30 } }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
 	}
 
 	joint_fighter_mr_awaiting = {
@@ -387,7 +460,7 @@ joint_fighter_mr_category = {
 			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_mr_awaiting"
 			hidden_effect = { joint_fighter_mr_release = yes }
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = { base = 100 }
 	}
 }
 
@@ -404,7 +477,15 @@ joint_fighter_as_category = {
 			modify_treasury_effect = yes
 			joint_fighter_as_launch = yes
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 2
+			modifier = { add = 4 ai_is_threatened = yes }
+			modifier = { factor = 0 has_country_flag = joint_fighter_ai_recent_launch }
+			modifier = { factor = 0 joint_fighter_as_ai_current = no }
+			modifier = { factor = 0 joint_fighter_as_ai_next = yes }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
 	}
 
 	joint_fighter_as_launch_ahead = {
@@ -442,7 +523,14 @@ joint_fighter_as_category = {
 				else = { add_to_variable = { joint_fighter_as_frame = 1 } }
 			}
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 3
+			modifier = { add = 4 ai_is_threatened = yes }
+			modifier = { factor = 0 has_country_flag = joint_fighter_ai_recent_launch }
+			modifier = { factor = 0 joint_fighter_as_ai_next = no }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
 	}
 
 	joint_fighter_as_open_invitations = {
@@ -471,7 +559,10 @@ joint_fighter_as_category = {
 			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_as_close_invitations"
 			hidden_effect = { set_variable = { joint_fighter_as_stage = 1 } }
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 6
+			modifier = { add = 8 check_variable = { treasury > 50 } }
+		}
 	}
 
 	joint_fighter_as_invite = {
@@ -479,6 +570,10 @@ joint_fighter_as_category = {
 		target_array = global.countries
 		target_root_trigger = { check_variable = { joint_fighter_as_stage = 8 } }
 		target_trigger = {
+			if = {
+				limit = { is_ai = yes }
+				FROM = { joint_fighter_ai_partner = yes }
+			}
 			FROM = {
 				exists = yes
 				NOT = { tag = ROOT }
@@ -489,6 +584,10 @@ joint_fighter_as_category = {
 		}
 		available = {
 			hidden_trigger = {
+				if = {
+					limit = { is_ai = yes }
+					FROM = { joint_fighter_ai_partner = yes }
+				}
 				check_variable = { joint_fighter_as_stage = 8 }
 				NOT = { is_in_array = { joint_fighter_as_invited = FROM } }
 				check_variable = { joint_fighter_as_offer@FROM = 0 }
@@ -499,6 +598,10 @@ joint_fighter_as_category = {
 			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_as_invite targeting [FROM.GetName]"
 			custom_effect_tooltip = joint_fighter_as_invite_tt
 			hidden_effect = {
+				if = {
+					limit = { is_ai = yes }
+					FROM = { set_country_flag = { flag = joint_fighter_ai_invitation days = 365 } }
+				}
 				clear_array = joint_fighter_as_pending
 				set_variable = { joint_fighter_as_offer@FROM = joint_fighter_as_serial }
 				add_to_array = { joint_fighter_as_pending = FROM }
@@ -507,7 +610,12 @@ joint_fighter_as_category = {
 				FROM = { country_event = joint_fighter.6 }
 			}
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 4
+			modifier = { add = 15 FROM = { is_ai = no } }
+			modifier = { add = 8 is_in_faction_with = FROM }
+			modifier = { add = 6 has_opinion = { target = FROM value > 50 } }
+		}
 	}
 
 	joint_fighter_as_capability = {
@@ -529,7 +637,10 @@ joint_fighter_as_category = {
 				set_variable = { joint_fighter_as_stage = 2 }
 			}
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 12
+			modifier = { add = 4 ai_is_threatened = yes }
+		}
 	}
 
 	joint_fighter_as_speed = {
@@ -551,7 +662,10 @@ joint_fighter_as_category = {
 				set_variable = { joint_fighter_as_stage = 2 }
 			}
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 8
+			modifier = { add = 6 ai_is_threatened = yes }
+		}
 	}
 
 	joint_fighter_as_standard = {
@@ -564,7 +678,10 @@ joint_fighter_as_category = {
 				set_variable = { joint_fighter_as_stage = 3 }
 			}
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 10
+			modifier = { add = 10 check_variable = { treasury < 6 } }
+		}
 	}
 
 	joint_fighter_as_extended = {
@@ -581,7 +698,12 @@ joint_fighter_as_category = {
 				set_variable = { joint_fighter_as_stage = 3 }
 			}
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 7
+			modifier = { add = 7 check_variable = { treasury > 25 } }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
 	}
 
 	joint_fighter_as_trials = {
@@ -603,7 +725,7 @@ joint_fighter_as_category = {
 			custom_effect_tooltip = joint_fighter_as_review_tt
 			hidden_effect = { set_variable = { joint_fighter_as_stage = 5 } }
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = { base = 100 }
 	}
 
 	joint_fighter_as_accept = {
@@ -614,7 +736,10 @@ joint_fighter_as_category = {
 			custom_effect_tooltip = joint_fighter_as_settle_tt
 			hidden_effect = { joint_fighter_as_settle = yes }
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 15
+			modifier = { add = 20 has_war = yes }
+		}
 	}
 
 	joint_fighter_as_retest = {
@@ -647,7 +772,12 @@ joint_fighter_as_category = {
 			custom_effect_tooltip = joint_fighter_as_settle_tt
 			hidden_effect = { joint_fighter_as_settle = yes }
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 6
+			modifier = { add = 7 check_variable = { treasury > 30 } }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
 	}
 
 	joint_fighter_as_awaiting = {
@@ -663,7 +793,7 @@ joint_fighter_as_category = {
 			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_as_awaiting"
 			hidden_effect = { joint_fighter_as_release = yes }
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = { base = 100 }
 	}
 }
 
@@ -680,7 +810,15 @@ joint_fighter_strike_category = {
 			modify_treasury_effect = yes
 			joint_fighter_strike_launch = yes
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 1
+			modifier = { add = 3 has_war = yes }
+			modifier = { factor = 0 has_country_flag = joint_fighter_ai_recent_launch }
+			modifier = { factor = 0 joint_fighter_strike_ai_current = no }
+			modifier = { factor = 0 joint_fighter_strike_ai_next = yes }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
 	}
 
 	joint_fighter_strike_launch_ahead = {
@@ -718,7 +856,14 @@ joint_fighter_strike_category = {
 				else = { add_to_variable = { joint_fighter_strike_frame = 1 } }
 			}
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 2
+			modifier = { add = 3 has_war = yes }
+			modifier = { factor = 0 has_country_flag = joint_fighter_ai_recent_launch }
+			modifier = { factor = 0 joint_fighter_strike_ai_next = no }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
 	}
 
 	joint_fighter_strike_open_invitations = {
@@ -747,7 +892,10 @@ joint_fighter_strike_category = {
 			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_strike_close_invitations"
 			hidden_effect = { set_variable = { joint_fighter_strike_stage = 1 } }
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 6
+			modifier = { add = 8 check_variable = { treasury > 50 } }
+		}
 	}
 
 	joint_fighter_strike_invite = {
@@ -755,6 +903,10 @@ joint_fighter_strike_category = {
 		target_array = global.countries
 		target_root_trigger = { check_variable = { joint_fighter_strike_stage = 8 } }
 		target_trigger = {
+			if = {
+				limit = { is_ai = yes }
+				FROM = { joint_fighter_ai_partner = yes }
+			}
 			FROM = {
 				exists = yes
 				NOT = { tag = ROOT }
@@ -765,6 +917,10 @@ joint_fighter_strike_category = {
 		}
 		available = {
 			hidden_trigger = {
+				if = {
+					limit = { is_ai = yes }
+					FROM = { joint_fighter_ai_partner = yes }
+				}
 				check_variable = { joint_fighter_strike_stage = 8 }
 				NOT = { is_in_array = { joint_fighter_strike_invited = FROM } }
 				check_variable = { joint_fighter_strike_offer@FROM = 0 }
@@ -775,6 +931,10 @@ joint_fighter_strike_category = {
 			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_strike_invite targeting [FROM.GetName]"
 			custom_effect_tooltip = joint_fighter_strike_invite_tt
 			hidden_effect = {
+				if = {
+					limit = { is_ai = yes }
+					FROM = { set_country_flag = { flag = joint_fighter_ai_invitation days = 365 } }
+				}
 				clear_array = joint_fighter_strike_pending
 				set_variable = { joint_fighter_strike_offer@FROM = joint_fighter_strike_serial }
 				add_to_array = { joint_fighter_strike_pending = FROM }
@@ -783,7 +943,12 @@ joint_fighter_strike_category = {
 				FROM = { country_event = joint_fighter.11 }
 			}
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 4
+			modifier = { add = 15 FROM = { is_ai = no } }
+			modifier = { add = 8 is_in_faction_with = FROM }
+			modifier = { add = 6 has_opinion = { target = FROM value > 50 } }
+		}
 	}
 
 	joint_fighter_strike_capability = {
@@ -805,7 +970,10 @@ joint_fighter_strike_category = {
 				set_variable = { joint_fighter_strike_stage = 2 }
 			}
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 12
+			modifier = { add = 3 has_war = yes }
+		}
 	}
 
 	joint_fighter_strike_speed = {
@@ -827,7 +995,10 @@ joint_fighter_strike_category = {
 				set_variable = { joint_fighter_strike_stage = 2 }
 			}
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 8
+			modifier = { add = 6 ai_is_threatened = yes }
+		}
 	}
 
 	joint_fighter_strike_standard = {
@@ -840,7 +1011,10 @@ joint_fighter_strike_category = {
 				set_variable = { joint_fighter_strike_stage = 3 }
 			}
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 10
+			modifier = { add = 10 check_variable = { treasury < 6 } }
+		}
 	}
 
 	joint_fighter_strike_extended = {
@@ -857,7 +1031,12 @@ joint_fighter_strike_category = {
 				set_variable = { joint_fighter_strike_stage = 3 }
 			}
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 7
+			modifier = { add = 7 check_variable = { treasury > 25 } }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
 	}
 
 	joint_fighter_strike_trials = {
@@ -879,7 +1058,7 @@ joint_fighter_strike_category = {
 			custom_effect_tooltip = joint_fighter_strike_review_tt
 			hidden_effect = { set_variable = { joint_fighter_strike_stage = 5 } }
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = { base = 100 }
 	}
 
 	joint_fighter_strike_accept = {
@@ -890,7 +1069,10 @@ joint_fighter_strike_category = {
 			custom_effect_tooltip = joint_fighter_strike_settle_tt
 			hidden_effect = { joint_fighter_strike_settle = yes }
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 15
+			modifier = { add = 20 has_war = yes }
+		}
 	}
 
 	joint_fighter_strike_retest = {
@@ -923,7 +1105,12 @@ joint_fighter_strike_category = {
 			custom_effect_tooltip = joint_fighter_strike_settle_tt
 			hidden_effect = { joint_fighter_strike_settle = yes }
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 6
+			modifier = { add = 7 check_variable = { treasury > 30 } }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
 	}
 
 	joint_fighter_strike_awaiting = {
@@ -939,7 +1126,7 @@ joint_fighter_strike_category = {
 			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_strike_awaiting"
 			hidden_effect = { joint_fighter_strike_release = yes }
 		}
-		ai_will_do = { base = 0 }
+		ai_will_do = { base = 100 }
 	}
 }
 

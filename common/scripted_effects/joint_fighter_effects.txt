@@ -2,7 +2,12 @@ joint_fighter_mr_launch = {
 	add_to_variable = { joint_fighter_next_serial = 1 }
 	set_variable = { joint_fighter_mr_serial = joint_fighter_next_serial }
 	set_variable = { joint_fighter_mr_project = 0 }
-	set_variable = { joint_fighter_mr_stage = 1 }
+	if = {
+		limit = { is_ai = yes }
+		set_country_flag = { flag = joint_fighter_ai_recent_launch days = 90 }
+		set_variable = { joint_fighter_mr_stage = 8 }
+	}
+	else = { set_variable = { joint_fighter_mr_stage = 1 } }
 	if = {
 		limit = { has_dlc = "By Blood Alone" }
 		if = {
@@ -75,7 +80,12 @@ joint_fighter_mr_settle = {
 joint_fighter_as_launch = {
 	add_to_variable = { joint_fighter_next_serial = 1 }
 	set_variable = { joint_fighter_as_serial = joint_fighter_next_serial }
-	set_variable = { joint_fighter_as_stage = 1 }
+	if = {
+		limit = { is_ai = yes }
+		set_country_flag = { flag = joint_fighter_ai_recent_launch days = 90 }
+		set_variable = { joint_fighter_as_stage = 8 }
+	}
+	else = { set_variable = { joint_fighter_as_stage = 1 } }
 	if = {
 		limit = { has_dlc = "By Blood Alone" }
 		if = {
@@ -148,7 +158,12 @@ joint_fighter_as_settle = {
 joint_fighter_strike_launch = {
 	add_to_variable = { joint_fighter_next_serial = 1 }
 	set_variable = { joint_fighter_strike_serial = joint_fighter_next_serial }
-	set_variable = { joint_fighter_strike_stage = 1 }
+	if = {
+		limit = { is_ai = yes }
+		set_country_flag = { flag = joint_fighter_ai_recent_launch days = 90 }
+		set_variable = { joint_fighter_strike_stage = 8 }
+	}
+	else = { set_variable = { joint_fighter_strike_stage = 1 } }
 	if = {
 		limit = { has_dlc = "By Blood Alone" }
 		if = {
@@ -577,8 +592,14 @@ joint_fighter_mr_release = {
 	set_temp_variable = { joint_fighter_output_capability = joint_fighter_mr_capability }
 	set_temp_variable = { joint_fighter_output_speed = joint_fighter_mr_speed }
 	set_temp_variable = { joint_fighter_output_range = joint_fighter_mr_range }
+	set_temp_variable = { joint_fighter_output_owner = THIS }
 	joint_fighter_build_model = yes
+	if = {
+		limit = { is_ai = yes }
+		joint_fighter_ai_start_line = yes
+	}
 
+	set_variable = { joint_fighter_mr_last_frame = joint_fighter_mr_frame }
 	set_variable = { joint_fighter_mr_last_serial = joint_fighter_mr_serial }
 	set_variable = { joint_fighter_mr_last_project = joint_fighter_mr_project }
 	for_each_scope_loop = {
@@ -589,6 +610,10 @@ joint_fighter_mr_release = {
 			PREV = {
 				joint_fighter_issue_license = yes
 				event_target:joint_fighter_mr_partner = { country_event = joint_fighter.4 }
+			}
+			if = {
+				limit = { is_ai = yes }
+				joint_fighter_ai_start_line = yes
 			}
 		}
 	}
@@ -634,8 +659,14 @@ joint_fighter_as_release = {
 	set_temp_variable = { joint_fighter_output_capability = joint_fighter_as_capability }
 	set_temp_variable = { joint_fighter_output_speed = joint_fighter_as_speed }
 	set_temp_variable = { joint_fighter_output_range = joint_fighter_as_range }
+	set_temp_variable = { joint_fighter_output_owner = THIS }
 	joint_fighter_build_model = yes
+	if = {
+		limit = { is_ai = yes }
+		joint_fighter_ai_start_line = yes
+	}
 
+	set_variable = { joint_fighter_as_last_frame = joint_fighter_as_frame }
 	set_variable = { joint_fighter_as_last_serial = joint_fighter_as_serial }
 	for_each_scope_loop = {
 		array = joint_fighter_as_partners
@@ -645,6 +676,10 @@ joint_fighter_as_release = {
 			PREV = {
 				joint_fighter_issue_license = yes
 				event_target:joint_fighter_mr_partner = { country_event = joint_fighter.9 }
+			}
+			if = {
+				limit = { is_ai = yes }
+				joint_fighter_ai_start_line = yes
 			}
 		}
 	}
@@ -689,8 +724,14 @@ joint_fighter_strike_release = {
 	set_temp_variable = { joint_fighter_output_capability = joint_fighter_strike_capability }
 	set_temp_variable = { joint_fighter_output_speed = joint_fighter_strike_speed }
 	set_temp_variable = { joint_fighter_output_range = joint_fighter_strike_range }
+	set_temp_variable = { joint_fighter_output_owner = THIS }
 	joint_fighter_build_model = yes
+	if = {
+		limit = { is_ai = yes }
+		joint_fighter_ai_start_line = yes
+	}
 
+	set_variable = { joint_fighter_strike_last_frame = joint_fighter_strike_frame }
 	set_variable = { joint_fighter_strike_last_serial = joint_fighter_strike_serial }
 	for_each_scope_loop = {
 		array = joint_fighter_strike_partners
@@ -700,6 +741,10 @@ joint_fighter_strike_release = {
 			PREV = {
 				joint_fighter_issue_license = yes
 				event_target:joint_fighter_mr_partner = { country_event = joint_fighter.14 }
+			}
+			if = {
+				limit = { is_ai = yes }
+				joint_fighter_ai_start_line = yes
 			}
 		}
 	}
@@ -755,4 +800,100 @@ joint_fighter_finish_variant = {
 	set_variable = { joint_fighter_domestic_serial^joint_fighter_selection = joint_fighter_next_serial }
 	clear_variable = joint_fighter_variant_choice
 	log = "[GetDateText]: [THIS.GetName]: Domestic fighter [?joint_fighter_next_serial|.0] from [?joint_fighter_funded_lead^joint_fighter_selection.GetTag]-[?joint_fighter_funded_serial^joint_fighter_selection|.0]"
+}
+
+# Effect: joint_fighter_ai_start_line
+# Purpose: Requests one factory for the exact domestic or licensed model at release.
+# Parameters:
+# - joint_fighter_output_owner: lead country that named the design
+# - joint_fighter_output_serial: lead's production number
+# - joint_fighter_output_project: approved design family
+# - joint_fighter_output_frame: equipment tier
+joint_fighter_ai_start_line = {
+	meta_effect = {
+		text = {
+			if = {
+				limit = { check_variable = { joint_fighter_output_project = 3 } }
+				if = {
+					limit = { has_dlc = "By Blood Alone" }
+					add_equipment_production = {
+						equipment = { type = medium_plane_fighter_airframe_[FRAME] creator = "[CREATOR]" version_name = "AS-[SERIAL]" }
+						requested_factories = 1
+					}
+				}
+				else = {
+					add_equipment_production = {
+						equipment = { type = AS_Fighter[FRAME] creator = "[CREATOR]" version_name = "AS-[SERIAL]" }
+						requested_factories = 1
+					}
+				}
+			}
+			else_if = {
+				limit = { check_variable = { joint_fighter_output_project = 4 } }
+				if = {
+					limit = { has_dlc = "By Blood Alone" }
+					add_equipment_production = {
+						equipment = { type = medium_plane_cas_airframe_[FRAME] creator = "[CREATOR]" version_name = "STK-[SERIAL]" }
+						requested_factories = 1
+					}
+				}
+				else = {
+					add_equipment_production = {
+						equipment = { type = Strike_fighter[FRAME] creator = "[CREATOR]" version_name = "STK-[SERIAL]" }
+						requested_factories = 1
+					}
+				}
+			}
+			else_if = {
+				limit = { check_variable = { joint_fighter_output_project = 1 } }
+				if = {
+					limit = { has_dlc = "By Blood Alone" }
+					add_equipment_production = {
+						equipment = { type = medium_plane_airframe_[FRAME] creator = "[CREATOR]" version_name = "Glasswing-[SERIAL]" }
+						requested_factories = 1
+					}
+				}
+				else = {
+					add_equipment_production = {
+						equipment = { type = MR_Fighter[FRAME] creator = "[CREATOR]" version_name = "Glasswing-[SERIAL]" }
+						requested_factories = 1
+					}
+				}
+			}
+			else_if = {
+				limit = { check_variable = { joint_fighter_output_project = 2 } }
+				if = {
+					limit = { has_dlc = "By Blood Alone" }
+					add_equipment_production = {
+						equipment = { type = medium_plane_airframe_[FRAME] creator = "[CREATOR]" version_name = "Chorus-[SERIAL]" }
+						requested_factories = 1
+					}
+				}
+				else = {
+					add_equipment_production = {
+						equipment = { type = MR_Fighter[FRAME] creator = "[CREATOR]" version_name = "Chorus-[SERIAL]" }
+						requested_factories = 1
+					}
+				}
+			}
+			else = {
+				if = {
+					limit = { has_dlc = "By Blood Alone" }
+					add_equipment_production = {
+						equipment = { type = medium_plane_airframe_[FRAME] creator = "[CREATOR]" version_name = "JF-[SERIAL]" }
+						requested_factories = 1
+					}
+				}
+				else = {
+					add_equipment_production = {
+						equipment = { type = MR_Fighter[FRAME] creator = "[CREATOR]" version_name = "JF-[SERIAL]" }
+						requested_factories = 1
+					}
+				}
+			}
+		}
+		FRAME = "[?joint_fighter_output_frame|.0]"
+		CREATOR = "[THIS.GetTag]"
+		SERIAL = "[?joint_fighter_output_owner.GetTag]-[?joint_fighter_output_serial|.0]"
+	}
 }
