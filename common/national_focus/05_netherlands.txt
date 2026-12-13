@@ -18520,10 +18520,21 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus HOL_renewable_energy_investments"
-			set_variable = { battery_cost_multiplier = -0.25 }
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = HOL_economy }
+			add_to_variable = { HOL_economy_battery_park_construction_cost = -0.25 tooltip = battery_park_construction_cost_tt }
 			newline = yes
 			set_temp_variable = { temp_change = 2 }
+			set_temp_variable = { skip_payment = 1 }
 			build_battery_park_effect = yes
+			# The modifier picks up the new discount on its next daily update, so the price starts at 0.75
+			set_temp_variable = {
+				treasury_change = {
+					value = battery_park_builds_built
+					multiply = -100
+					multiply = { value = 0.75 add = modifier@battery_park_construction_cost max = 0 }
+				}
+			}
+			modify_treasury_effect = yes
 			if = {
 				limit = { has_idea = labour_unions }
 				set_temp_variable = { temp_opinion = 3 }
