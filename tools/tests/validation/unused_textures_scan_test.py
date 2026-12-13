@@ -68,14 +68,14 @@ def test_gfx_file_discovery_skips_the_same_dumps(tmp_path):
 
 # --- .gfx reference resolution ----------------------------------------------
 
-_TEXTURES = {"gfx/a/icon.dds", "gfx/b/icon.dds"}
-_LOOKUP = {"icon.dds": ["gfx/a/icon.dds", "gfx/b/icon.dds"]}
+_LOOKUP = vut.build_texture_lookup(["gfx/a/icon.dds", "gfx/b/Icon.dds"])
 
 # case: (reference, textures it loads)
 _RESOLVE_CASES = {
     "full path on disk": ("gfx/a/icon.dds", ["gfx/a/icon.dds"]),
+    "full path in other case": ("GFX/A/ICON.dds", ["gfx/a/icon.dds"]),
     "full path gone, same name elsewhere": ("gfx/old/icon.dds", []),
-    "bare filename": ("icon.dds", ["gfx/a/icon.dds", "gfx/b/icon.dds"]),
+    "bare filename": ("icon.dds", ["gfx/a/icon.dds", "gfx/b/Icon.dds"]),
     "bare filename nowhere": ("absent.dds", []),
 }
 
@@ -83,7 +83,7 @@ _RESOLVE_CASES = {
 @pytest.mark.parametrize("case", _RESOLVE_CASES.values(), ids=_RESOLVE_CASES.keys())
 def test_texture_reference_resolution(case):
     reference, expected = case
-    resolved = vut._resolve_texture_ref(reference, _TEXTURES, _LOOKUP)
+    resolved = vut._resolve_texture_ref(reference, _LOOKUP)
     assert sorted(resolved) == expected
 
 
@@ -93,9 +93,7 @@ def test_gfx_reference_resolves_by_basename_for_entity_textures(tmp_path):
         'objectTypes = {\n\tpdxmesh = {\n\t\ttexture_diffuse = "unit_diffuse.dds"\n\t}\n}\n',
     )
     vut._textures_init(
-        str(tmp_path),
-        {"gfx/models/deep/unit_diffuse.dds"},
-        {"unit_diffuse.dds": ["gfx/models/deep/unit_diffuse.dds"]},
+        str(tmp_path), vut.build_texture_lookup(["gfx/models/deep/unit_diffuse.dds"])
     )
     resolved, raw = vut.process_gfx_file(path)
 
@@ -117,9 +115,55 @@ def test_gfx_file_resolves_main_and_animation_textures_quoted_or_bare(tmp_path):
         "}\n",
     )
     textures = {"gfx/interface/used.dds", "gfx/interface/shine.dds"}
-    vut._textures_init(str(tmp_path), textures, {})
+    vut._textures_init(str(tmp_path), vut.build_texture_lookup(textures))
 
     assert vut.process_gfx_file(path) == (textures, textures)
+
+
+def test_gfx_file_resolves_progress_bar_and_mask_textures(tmp_path):
+    path = _write(
+        tmp_path / "interface" / "bars.gfx",
+        "spriteTypes = {\n"
+        "\tprogressbartype = {\n"
+        '\t\tname = "GFX_bar"\n'
+        '\t\ttextureFile1 = "gfx/interface/bar_full.dds"\n'
+        '\t\ttextureFile2 = "gfx/interface/bar_empty.dds"\n'
+        "\t}\n"
+        "\tspriteType = {\n"
+        '\t\tname = "GFX_medal"\n'
+        '\t\ttexturefile = "gfx/interface/medal.dds"\n'
+        '\t\tanimation = { animationmaskfile = "gfx/interface/medal_mask.dds" }\n'
+        "\t}\n"
+        "}\n",
+    )
+    textures = {
+        "gfx/interface/bar_full.dds",
+        "gfx/interface/bar_empty.dds",
+        "gfx/interface/medal.dds",
+        "gfx/interface/medal_mask.dds",
+    }
+    vut._textures_init(str(tmp_path), vut.build_texture_lookup(textures))
+
+    assert vut.process_gfx_file(path) == (textures, textures)
+
+
+def test_gui_texture_and_other_case_path_count_as_used(tmp_path):
+    _write(tmp_path / "gfx" / "interface" / "Tiles_Dialog.dds")
+    _write(tmp_path / "gfx" / "interface" / "icon.dds")
+    _write(tmp_path / "gfx" / "interface" / "orphan.dds")
+    _write(
+        tmp_path / "interface" / "core.gui",
+        'guiTypes = {\n\teditBoxType = {\n\t\tname = "edit"\n'
+        '\t\ttextureFile = "gfx\\\\interface\\\\tiles_dialog.dds"\n\t}\n}\n',
+    )
+    _write_sprite(tmp_path, "GFX/Interface/icon.dds", write_texture=False)
+
+    validator = Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
+    validator.validate_unused_textures()
+
+    assert [issue.message for issue in validator._issues] == [
+        "gfx/interface/orphan.dds"
+    ]
 
 
 def test_gfx_file_with_bytes_that_are_not_utf8_is_still_read(tmp_path):
@@ -128,7 +172,7 @@ def test_gfx_file_with_bytes_that_are_not_utf8_is_still_read(tmp_path):
         tmp_path / "interface" / "core.gfx",
         binary=b'# caf\xe9\nspriteType = {\n\ttexturefile = "gfx/interface/v.tga"\n}\n',
     )
-    vut._textures_init(str(tmp_path), set(), {})
+    vut._textures_init(str(tmp_path), {})
     assert vut.process_gfx_file(path) == (set(), {"gfx/interface/v.tga"})
 
 
@@ -142,13 +186,13 @@ def test_gfx_file_behind_a_symlinked_directory_is_still_read(tmp_path):
         (tmp_path / "link").symlink_to(tmp_path / "real", target_is_directory=True)
     except OSError:
         pytest.skip("symlinks unavailable on this platform")
-    vut._textures_init(str(tmp_path), set(), {})
+    vut._textures_init(str(tmp_path), {})
     path = str(tmp_path / "link" / "interface" / "core.gfx")
     assert vut.process_gfx_file(path) == (set(), {"gfx/interface/v.tga"})
 
 
 def test_unreadable_gfx_file_resolves_nothing(tmp_path):
-    vut._textures_init(str(tmp_path), set(), {})
+    vut._textures_init(str(tmp_path), {})
     assert vut.process_gfx_file(str(tmp_path / "absent.gfx")) == (set(), set())
 
 
@@ -176,6 +220,43 @@ def test_sprite_texture_map_reads_unquoted_texturefile(tmp_path):
     assert vut._sprite_name_to_texture([path]) == {"GFX_ok": "gfx/a/b.dds"}
 
 
+# --- references by convention ----------------------------------------------
+
+# case: (file, its text, texture it uses)
+_CONVENTION_CASES = {
+    "bitmapfont stem": (
+        "interface/core.gfx",
+        'bitmapfont = {\n\tname = "f"\n\tfontfiles = { "gfx/fonts/type16" }\n}\n',
+        "gfx/fonts/type16.dds",
+    ),
+    "particle asset": (
+        "gfx/particles/engine/prop.asset",
+        'particle = {\n\ttexture = {\n\t\tfile="gfx/particles/prop.dds"\n\t}\n}\n',
+        "gfx/particles/prop.dds",
+    ),
+    "achievement icon": (
+        "common/achievements/a.txt",
+        "unique_id = x\nwin_big = {\n\tpossible = { always = yes }\n}\n",
+        "gfx/achievements/win_big_not_eligible.dds",
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    "path, text, texture", _CONVENTION_CASES.values(), ids=_CONVENTION_CASES.keys()
+)
+def test_texture_loaded_by_convention_counts_as_used(tmp_path, path, text, texture):
+    _write(tmp_path / texture)
+    orphan = os.path.dirname(texture) + "/orphan.dds"
+    _write(tmp_path / orphan)
+    _write(tmp_path / path, text)
+
+    validator = Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
+    validator.validate_unused_textures()
+
+    assert [issue.message for issue in validator._issues] == [orphan]
+
+
 # --- game-script references -------------------------------------------------
 
 
@@ -200,8 +281,9 @@ def test_game_file_references_match_by_path_and_by_basename(tmp_path):
     )
     vut._textures_init(
         str(tmp_path),
-        {"gfx/leaders/USA/leader.dds", "gfx/leaders/deep/moved.dds"},
-        {"moved.dds": ["gfx/leaders/deep/moved.dds"]},
+        vut.build_texture_lookup(
+            ["gfx/leaders/USA/leader.dds", "gfx/leaders/deep/moved.dds"]
+        ),
     )
     assert vut.process_game_file(path) == {
         "gfx/leaders/USA/leader.dds",
@@ -210,7 +292,7 @@ def test_game_file_references_match_by_path_and_by_basename(tmp_path):
 
 
 def test_unreadable_game_file_matches_nothing(tmp_path):
-    vut._textures_init(str(tmp_path), set(), {})
+    vut._textures_init(str(tmp_path), {})
     assert vut.process_game_file(str(tmp_path / "absent.txt")) == set()
 
 
@@ -315,7 +397,7 @@ def test_duplicate_basenames_share_one_lookup_entry(tmp_path):
     validator = Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
     validator.validate_unused_textures()
 
-    assert sorted(validator.texture_filename_lookup["icon.dds"]) == [
+    assert sorted(validator.texture_lookup["icon.dds"]) == [
         "gfx/a/icon.dds",
         "gfx/b/icon.dds",
     ]
@@ -358,11 +440,7 @@ def test_auto_detected_install_is_used(tmp_path, monkeypatch):
 def _missing_validator(tmp_path, raw_refs, **kwargs):
     validator = Validator(mod_path=str(tmp_path), use_colors=False, workers=1, **kwargs)
     validator.texture_files = vut.find_texture_files(str(tmp_path))
-    validator.texture_filename_lookup = {}
-    for tex in validator.texture_files:
-        validator.texture_filename_lookup.setdefault(os.path.basename(tex), []).append(
-            tex
-        )
+    validator.texture_lookup = vut.build_texture_lookup(validator.texture_files)
     validator.raw_referenced_textures = set(raw_refs)
     return validator
 
