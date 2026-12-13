@@ -44,8 +44,12 @@ _SCAN_PATTERNS = [
     "music/**/*.txt",
 ]
 
-_RE_NO_SP_OPEN = re.compile(r"([^\s]+)\{|\{([^\s]+)", re.M | re.I)
-_RE_NO_SP_CLOSE = re.compile(r"([^\s]+)\}|\}([^\s]+)", re.M | re.I)
+_RE_NO_SP_OPEN = re.compile(r"\S\{|\{\S")
+_RE_NO_SP_CLOSE = re.compile(r"\S\}|\}\S")
+_RE_BRACE_TOKEN = re.compile(r'[\n"#{}]')
+_RE_BRACKET_TOKEN = re.compile(r'["#()\[\]]')
+_RE_FOUR_SPACES = re.compile(r" {4,}")
+_RE_BRACE = re.compile(r"[{}]")
 _RE_FOCUS_FORMAT = re.compile(r"^[A-Z]{3}_[a-zA-Z0-9_-]+$", re.M | re.U)
 _RE_NEWS_EVENT = re.compile(r"news_event\s*=\s*\{")
 _RE_OPTION_TRIGGER = re.compile(r"trigger\s*=\s*\{")
@@ -79,6 +83,8 @@ _EXEMPT_FOCUS_IDS = frozenset(validation_config("validate_style", "exempt_focus_
 
 
 def split_code_and_comment(line: str) -> Tuple[str, str]:
+    if "#" not in line:
+        return line, ""
     in_string = False
     for index, char in enumerate(line):
         if char == '"' and not _is_escaped(line, index):
@@ -98,6 +104,8 @@ def _is_escaped(text: str, index: int) -> bool:
 
 
 def _quote_count(code: str) -> int:
+    if "\\" not in code:
+        return code.count('"')
     return sum(
         char == '"' and not _is_escaped(code, index) for index, char in enumerate(code)
     )
@@ -109,18 +117,15 @@ def _check_brace_matching(text: str, path: str):
     errors = []
     brace_stack = []
     line_num = 1
-    col_num = 1
     in_comment = False
     in_string = False
 
-    for char in text:
+    for char in _RE_BRACE_TOKEN.findall(text):
         if char == "\n":
             in_string = False
             line_num += 1
-            col_num = 1
             in_comment = False
             continue
-        col_num += 1
         if char == '"':
             if not in_comment:
                 in_string = not in_string
@@ -131,7 +136,7 @@ def _check_brace_matching(text: str, path: str):
             in_comment = True
             continue
         if char == "{":
-            brace_stack.append((line_num, col_num))
+            brace_stack.append(line_num)
         elif char == "}":
             if not brace_stack:
                 errors.append(
@@ -140,7 +145,7 @@ def _check_brace_matching(text: str, path: str):
             else:
                 brace_stack.pop()
 
-    for line, col in brace_stack:
+    for line in brace_stack:
         errors.append(("Opening brace '{' without matching closing brace", line))
     return errors
 
@@ -148,67 +153,35 @@ def _check_brace_matching(text: str, path: str):
 def _check_indent_and_brackets(text: str, path: str):
     """4-space indent and bracket balance checks. Returns [(message, line)]."""
     errors = []
-    count_open_paren = 0
-    count_close_paren = 0
-    count_open_square = 0
-    count_close_square = 0
-    indent_count = 0
-    at_line_start = True
-    ignore_till_eol = False
-    in_string = False
-    line_num = 1
+    counts = dict.fromkeys("()[]", 0)
 
-    for c in text:
-        if c == "\n":
-            line_num += 1
-            ignore_till_eol = False
-            in_string = False
-            indent_count = 0
-            at_line_start = True
-            continue
-        if c != " ":
-            indent_count = 0
-        # Leading whitespace ends at the first non-space, non-tab character;
-        # spaces past that point are inline alignment (e.g. `= 1    }`), not
-        # indentation, and must not be flagged as a 4-space indent.
-        if c != " " and c != "\t":
-            at_line_start = False
-        if ignore_till_eol:
-            continue
-        if c == '"':
-            in_string = not in_string
-            continue
-        if in_string:
-            continue
-        if c == "#":
-            ignore_till_eol = True
-        elif c == "(":
-            count_open_paren += 1
-        elif c == ")":
-            count_close_paren += 1
-        elif c == "[":
-            count_open_square += 1
-        elif c == "]":
-            count_close_square += 1
-        elif c == " ":
-            indent_count += 1
-            if indent_count == 4 and at_line_start:
+    for line_num, line in enumerate(text.split("\n"), 1):
+        # Spaces past the leading whitespace are inline alignment (e.g.
+        # `= 1    }`), not indentation, and must not be flagged.
+        if "    " in line:
+            indent = line[: len(line) - len(line.lstrip(" \t"))]
+            for _ in _RE_FOUR_SPACES.findall(indent):
                 errors.append(("4-space indent detected (use tab)", line_num))
+        in_string = False
+        for char in _RE_BRACKET_TOKEN.findall(line):
+            if char == '"':
+                in_string = not in_string
+            elif in_string:
+                continue
+            elif char == "#":
+                break
+            else:
+                counts[char] += 1
 
-    if count_open_square != count_close_square:
-        errors.append(
-            (
-                f"Unbalanced square brackets: [ = {count_open_square}, ] = {count_close_square}",
-                0,
+    for kind, opener, closer in (("square", "[", "]"), ("round", "(", ")")):
+        if counts[opener] != counts[closer]:
+            errors.append(
+                (
+                    f"Unbalanced {kind} brackets: {opener} = {counts[opener]},"
+                    f" {closer} = {counts[closer]}",
+                    0,
+                )
             )
-        )
-    if count_open_paren != count_close_paren:
-        errors.append(
-            (
-                f"Unbalanced round brackets: ( = {count_open_paren}, ) = {count_close_paren}",
-                0,
-            )
-        )
     return errors
 
 
@@ -554,11 +527,11 @@ def _check_newline_after_idea(text: str, path: str):
             continue
         depth = len(labels)
         closed = None
-        for i, char in enumerate(code):
-            if char == "{":
-                label = _RE_BLOCK_LABEL.search(code[:i])
+        for brace in _RE_BRACE.finditer(code):
+            if brace[0] == "{":
+                label = _RE_BLOCK_LABEL.search(code[: brace.start()])
                 labels.append(label.group(1) if label else "")
-            elif char == "}" and labels:
+            elif labels:
                 closed = labels.pop()
         key = _RE_STATEMENT_KEY.match(code)
         one_line = len(labels) == depth and key and key.group(1) in _IDEA_EFFECTS

@@ -49,7 +49,9 @@ import disk_cache
 from shared_utils import COUNTRY_TAG_ASSIGNMENT_LINE_RE as _COUNTRY_TAG_DEF_RE
 from shared_utils import (
     PARTY_SLOT_NAMES,
+    compute_line_offsets,
     find_unquoted_block_end,
+    line_for_offset,
     read_text_strict,
     strip_comments,
 )
@@ -167,8 +169,9 @@ def parse_party_keys(text: str) -> Tuple[List[PartyKey], List[Tuple[int, str, st
 
 
 def parse_hooks(text: str) -> List[Hook]:
+    offsets = compute_line_offsets(text)
     return [
-        Hook(text.count("\n", 0, m.start()) + 1, m.group(1))
+        Hook(line_for_offset(offsets, m.start()), m.group(1))
         for m in _HOOK_KEY_RE.finditer(text)
     ]
 

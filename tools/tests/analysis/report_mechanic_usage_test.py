@@ -1,14 +1,12 @@
 """CLI regressions for country-scoped mechanic usage reports."""
 
 import json
-import subprocess
-import sys
 from pathlib import Path
 
 import pytest
-from report_mechanic_usage import read_spec
+import report_mechanic_usage
+from shared.suite import run_mechanic_report, run_tool_script, write_text
 
-SCRIPT = Path(__file__).resolve().parents[2] / "analysis/report_mechanic_usage.py"
 SIGNALS = [
     {"kind": "variable", "key": "array^0"},
     {"kind": "variable", "key": "target<AAA>"},
@@ -50,26 +48,23 @@ states={
 """
 
 
+def _report_args(tmp_path, saves, signals=SIGNALS):
+    spec = write_text(tmp_path / "signals.json", json.dumps(signals))
+    paths = [
+        write_text(tmp_path / f"{i}.hoi4", content) for i, content in enumerate(saves)
+    ]
+    return spec, *paths
+
+
 def run_report(tmp_path, saves, signals=SIGNALS):
-    spec = tmp_path / "signals.json"
-    spec.write_text(json.dumps(signals), encoding="utf-8")
-    paths = []
-    for i, content in enumerate(saves):
-        save = tmp_path / f"{i}.hoi4"
-        save.write_bytes(content.encode("utf-8"))
-        paths.append(save)
-    return subprocess.run(
-        [sys.executable, str(SCRIPT), str(spec), *map(str, paths)],
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    return run_mechanic_report(*_report_args(tmp_path, saves, signals))
 
 
 def test_counts_exact_scoped_signals_per_live_country(tmp_path):
     next_save = SAVE.replace("2000.1.1.1", "2001.1.1.1")
     next_save = next_save.replace('owner="BBB"', "owner=CCC")
-    run = run_report(tmp_path, [SAVE.replace("\n", "\r\n"), next_save])
+    args = _report_args(tmp_path, [SAVE.replace("\n", "\r\n"), next_save])
+    run = run_tool_script("analysis/report_mechanic_usage.py", *args)
     assert run.returncode == 0, run.stderr
     first, second = json.loads(run.stdout)["snapshots"]
     assert first["date"] == "2000.1.1.1"
@@ -79,17 +74,16 @@ def test_counts_exact_scoped_signals_per_live_country(tmp_path):
     assert [row["count"] for row in second["signals"]] == [2, 1, 1, 1, 1, 1]
 
 
-def test_rejects_truncated_save(tmp_path):
-    run = run_report(tmp_path, [SAVE.rstrip()[:-1]])
+@pytest.mark.parametrize(
+    "spec, message",
+    [([], "nonempty JSON array"), ([SIGNALS[0], SIGNALS[0]], "duplicate signal")],
+    ids=["empty", "duplicate signals"],
+)
+def test_rejects_invalid_specs(tmp_path, spec, message):
+    run = run_report(tmp_path, [SAVE], spec)
     assert run.returncode == 2
     assert not run.stdout
-    assert "incomplete save" in run.stderr
-
-
-def test_rejects_duplicate_signals(tmp_path):
-    run = run_report(tmp_path, [SAVE], [SIGNALS[0], SIGNALS[0]])
-    assert run.returncode == 2
-    assert "duplicate signal" in run.stderr
+    assert message in run.stderr
 
 
 def test_comments_and_escaped_quotes_do_not_change_scope_or_signal_counts(tmp_path):
@@ -130,6 +124,16 @@ _SIGNAL_CASES = {
     "variable under a value": (
         {"kind": "variable", "key": "target<AAA>", "op": "<", "value": 2},
         0,
+        None,
+    ),
+    "inclusive upper bound": (
+        {"kind": "variable", "key": "target<AAA>", "op": "<=", "value": 2},
+        1,
+        None,
+    ),
+    "absent flag does not count as unequal": (
+        {"kind": "flag", "key": "flagBBB", "op": "!=", "value": 0},
+        1,
         None,
     ),
     "flag block without a value is 1": (
@@ -183,6 +187,8 @@ def test_value_checks_labels_and_global_scope(tmp_path, signal, count, observed)
 
 # case: (signal, error message)
 _SPEC_ERROR_CASES = {
+    "unknown kind": ({"kind": "misspelled", "key": "x"}, "invalid signal kind"),
+    "empty key": ({"kind": "variable", "key": ""}, "empty key"),
     "op needs a value": ({"kind": "variable", "key": "x", "op": ">"}, "op and"),
     "value needs a number": (
         {"kind": "variable", "key": "x", "op": ">", "value": True},
@@ -207,20 +213,36 @@ def test_rejects_invalid_signal_fields(tmp_path, signal, message):
 
 
 def test_shipped_spec_loads():
-    spec = SCRIPT.parent / "mechanic_usage_spec.json"
-    signals = read_spec(spec)
+    spec = Path(report_mechanic_usage.__file__).with_name("mechanic_usage_spec.json")
+    signals = report_mechanic_usage.read_spec(spec)
     assert {signal.scope for signal in signals} == {"country", "global"}
 
 
-def test_rejects_duplicate_countries_and_unmatched_state_owners(tmp_path):
-    cases = [
-        (SAVE.replace("BBB={", "AAA={"), "duplicate country AAA"),
-        (SAVE.replace('owner="BBB"', 'owner="ZZZ"'), "without country blocks: ZZZ"),
-        (SAVE.replace("HOI4txt", "HOI4txt extra"), "not a HOI4 text save"),
-        (SAVE.replace('name="marker { literal }"', 'name="broken'), "unterminated"),
-    ]
-    for save, message in cases:
-        run = run_report(tmp_path, [save])
-        assert run.returncode == 2
-        assert not run.stdout
-        assert message in run.stderr
+# case: (save, error message)
+_SAVE_ERROR_CASES = {
+    "truncated": (SAVE.rstrip()[:-1], "incomplete save"),
+    "duplicate tag": (SAVE.replace("BBB={", "AAA={"), "duplicate country AAA"),
+    "missing owner": (
+        SAVE.replace('owner="BBB"', 'owner="ZZZ"'),
+        "without country blocks: ZZZ",
+    ),
+    "wrong header": (SAVE.replace("HOI4txt", "HOI4txt extra"), "not a HOI4 text save"),
+    "unclosed quote": (
+        SAVE.replace('name="marker { literal }"', 'name="broken'),
+        "unterminated",
+    ),
+    "invalid country block": (
+        SAVE.replace("AAA={", "bad-tag={"),
+        "unsupported countries entry",
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    "save, message", _SAVE_ERROR_CASES.values(), ids=_SAVE_ERROR_CASES
+)
+def test_rejects_invalid_save(tmp_path, save, message):
+    run = run_report(tmp_path, [save])
+    assert run.returncode == 2
+    assert not run.stdout
+    assert message in run.stderr

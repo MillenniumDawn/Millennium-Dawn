@@ -259,9 +259,36 @@ its frontmatter and intro. `--release NAME` writes the current version to
 `docs/src/content/changelogSections/vX-Y-name.md` with the next `order`. Running
 it again rewrites the version sections and keeps the page's frontmatter.
 
-The merge driver keeps a PR's new entry in the category the PR put it under. If
-main started a new version, the entry moves to the same category there. A PR
-whose category main no longer has is skipped for a human to resolve.
+#### Fix a changelog conflict
+
+GitHub shows a conflict when main and your branch both changed `Changelog.txt`.
+Nothing fixes it for you. Merge main on your machine, where Git keeps the entries
+from both sides, then clean up and push:
+
+```bash
+git fetch origin
+git merge origin/main
+python3 tools/merge_changelog.py --fix
+git commit -m "Sort the changelog" Changelog.txt
+```
+
+`pre-commit run fix-changelog --hook-stage manual` runs the same `--fix`. It says
+"Failed" when it changed the file, so commit the result.
+
+If both sides edited the same entry, you get both versions. Delete the old one.
+`--preview` lists near-identical entries.
+
+To merge such edits into one entry, opt in to the merge driver once per clone:
+
+```bash
+git config merge.changelog.driver "python3 tools/merge_changelog.py %O %A %B"
+echo "Changelog.txt merge=changelog" >> .git/info/attributes
+```
+
+The driver keeps your new entry in the category you put it under. If main started a
+new version, the entry moves to the same category there. When it cannot merge an
+entry, Git reports a conflict and the file holds only your side. Add main's entries
+by hand.
 
 ### Validation timing baselines
 
@@ -709,7 +736,7 @@ Hook entry points, CI tools, shared libraries, and other scripts that stay at th
 | **standardize_staged.py**         | Pre-commit hook: routes staged files to the correct standardizer                                                                                                                                                                                                                                                                                                                                                                                             |
 | **generate_validation_report.py** | CI: renders the PR report and comment payload for the trusted publisher                                                                                                                                                                                                                                                                                                                                                                                      |
 | **publish_validation_report.py**  | CI: trusted publisher that synchronizes the PR report comment                                                                                                                                                                                                                                                                                                                                                                                                |
-| **merge_changelog.py**            | CI: git merge driver the changelog conflict fixer uses to merge `Changelog.txt` entries without duplicating edited lines. Manual: `--fix`, `--preview`, `--beta`, and `--release` clean the changelog and write its docs pages                                                                                                                                                                                                                               |
+| **merge_changelog.py**            | Manual: `--fix`, `--preview`, `--beta`, and `--release` clean the changelog and write its docs pages. Opt-in: git merge driver that merges `Changelog.txt` entries without duplicating edited lines                                                                                                                                                                                                                                                          |
 | **validate_tools.py**             | CI: validates Python scripts in the tools directory                                                                                                                                                                                                                                                                                                                                                                                                          |
 | **gfx_entry_generator.py**        | GFX sprite entry generator (cross-platform, merges into existing `.gfx` files)                                                                                                                                                                                                                                                                                                                                                                               |
 | **shared_utils.py**               | Shared utilities: `Colors` class, `FileOpener` (LRU cache), `clean_filepath()`, `should_skip_file()`, `DEFAULT_EXTRA_SKIP_PATTERNS`, argparse helpers (`add_standard_file_arguments`, `create_validation_parser`, `create_linting_parser`), the `run_validator_main` entry point, `find_hoi4_install()` (`$HOI4_PATH`, then Steam's `libraryfolders.vdf`, the VS Code HOI4 extension `installPath` settings, then fixed paths), `extract_block_from_text()`. |
