@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # Find scripted effects and triggers defined in common/scripted_effects/ and
-# common/scripted_triggers/ that are never called anywhere in the mod.
+# common/scripted_triggers/ that are never called anywhere in the mod, and
+# collections defined in common/collections/ that nothing references.
 import os
 import re
 import sys
@@ -30,6 +31,8 @@ _CALL_YES_NO_RE = re.compile(r"\b([A-Za-z_]\w*)\s*=\s*(?:yes|no)\b")
 _CUSTOM_TT_REF_RE = re.compile(
     r"custom_(?:effect|trigger)_tooltip\s*=\s*([A-Za-z_]\w*)\b"
 )
+_COLLECTION_REF_RE = re.compile(r"(?:\bcollection:|\bnamed_collection\s*=\s*)(\w+)")
+_SCRIPT_GLOBS = ["common/**/*.txt", "events/**/*.txt", "history/**/*.txt"]
 
 FALSE_POSITIVE_PATTERNS = [
     re.compile(p)
@@ -133,12 +136,20 @@ def scan_file_for_usages(args: Tuple[str, Set[str], str]) -> Set[str]:
     return names_to_find & tokens
 
 
+def scan_file_for_collection_refs(filename: str) -> Set[str]:
+    """Collection names a file reads through `collection:` or `named_collection`."""
+    content = Path(filename).read_text(encoding="utf-8-sig", errors="replace")
+    if "collection" not in content:
+        return set()
+    return set(_COLLECTION_REF_RE.findall(strip_comments(content)))
+
+
 class Validator(BaseValidator):
-    TITLE = "UNUSED SCRIPTED EFFECTS & TRIGGERS VALIDATION"
+    TITLE = "UNUSED SCRIPTED EFFECTS, TRIGGERS & COLLECTIONS VALIDATION"
     STAGED_EXTENSIONS = [".txt"]
 
     def _collect_definitions(self, subdir: str) -> List[Tuple[str, str, int]]:
-        """Collect all definitions from a scripted_effects or scripted_triggers directory."""
+        """Collect all top-level definitions from a directory under common/."""
         search_path = str(Path(self.mod_path) / "common" / subdir)
         if not os.path.isdir(search_path):
             return []
@@ -177,13 +188,7 @@ class Validator(BaseValidator):
         trigger_names = {d[0] for d in trigger_defs}
         all_names = effect_names | trigger_names
 
-        all_files = self._collect_files(
-            [
-                "common/**/*.txt",
-                "events/**/*.txt",
-                "history/**/*.txt",
-            ]
-        )
+        all_files = self._collect_files(_SCRIPT_GLOBS)
 
         # Split files into definition files and other files
         effect_dir = "common/scripted_effects/"
@@ -250,6 +255,21 @@ class Validator(BaseValidator):
 
         return unused_effects, unused_triggers
 
+    def _find_unused_collections(self) -> List[str]:
+        definitions = self._collect_definitions("collections")
+        if not definitions:
+            return []
+        used = set(
+            self._pool_flat_map(
+                scan_file_for_collection_refs, self._collect_files(_SCRIPT_GLOBS)
+            )
+        )
+        return [
+            f"{filepath}:{line_num} - {name}"
+            for name, filepath, line_num in sorted(definitions)
+            if name not in used
+        ]
+
     def run_validations(self):
         if self.staged_only:
             self.log(
@@ -284,9 +304,17 @@ class Validator(BaseValidator):
             Severity.WARNING,
             category="unused-scripted-trigger",
         )
+        self._report(
+            self._find_unused_collections(),
+            "✓ No unused collections found",
+            "Unused collections (defined but never referenced):",
+            Severity.WARNING,
+            category="unused-collection",
+        )
 
 
 if __name__ == "__main__":
     run_validator_main(
-        Validator, "Find unused scripted effects and triggers in Millennium Dawn mod"
+        Validator,
+        "Find unused scripted effects, triggers and collections in Millennium Dawn mod",
     )
