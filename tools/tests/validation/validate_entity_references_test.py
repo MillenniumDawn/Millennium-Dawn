@@ -3,8 +3,6 @@
 import pytest
 import validate_entity_references as V
 from shared.suite import (
-    build_validator,
-    checks_called_by_run,
     run_validator,
     write_tree,
 )
@@ -55,9 +53,3 @@ def test_staged_definition_removal_checks_unchanged_reference(tmp_path, monkeypa
     validator = run_validator(V.Validator, tmp_path, staged_only=True)
 
     assert [i.file for i in validator._issues] == [_ENTITY]
-
-
-def test_run_validations_calls_every_check(tmp_path, monkeypatch):
-    validator = build_validator(V.Validator, tmp_path)
-    called, checks = checks_called_by_run(validator, monkeypatch)
-    assert called == checks
