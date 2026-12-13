@@ -176,8 +176,9 @@ belong. A named regression is a row like any other.
 
 Beside its tables, a validator's test file has:
 
-- One test proving `run_validations` calls every `validate_*` check, through
-  `checks_called_by_run`.
+- A test proving an opt-in flag turns its check on, through `checks_called_by_run`.
+  `all_validators_test.py` already proves a default run calls every other check;
+  add a check that a default run skips to its `_NOT_RUN_BY_DEFAULT`.
 - One run against a real tree, with no mocked source, for each check that reads its
   data from the mod.
 - A severity assertion wherever the severity is a decision: an ERROR that gates CI, or
@@ -188,10 +189,12 @@ Setup that two files need goes in `tools/shared/suite.py`. `build_validator` and
 files. `assert_findings` matches findings one to one: a string is a whole finding, a
 tuple is fragments of one. `event_block` and `decision_factory` build one event or one
 decision file from its fields. `decisions_results_for`, `call_site_scan`, `yml_scan`
-and `variable_scan` run one check or one section of a shared scan. `run_tool_script`
-runs a tool as its own process.
+and `variable_scan` run one check or one section of a shared scan. `issue_messages`
+and `issue_rows` read a validator's findings. `pooled_and_in_process` runs a
+validator with a worker pool and without one. `run_tool_script` runs a tool as its
+own process.
 
-A tool with a `main()` is tested in process, with `sys.argv` patched. At most one
+A tool with a `main()` is tested in process through `call_main`. At most one
 test per tool runs the script itself, through `run_tool_script`. Keep one where it
 exists: only a script run catches an import that works only under pytest's path. Do
 not add more, and do not repeat an in-process case as a subprocess.
