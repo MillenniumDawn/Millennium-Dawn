@@ -6625,19 +6625,12 @@ calculate_migration_mechanic_values = {
 	}
 
 	# Sum population of neighbors at war, scaled by the refugee adjuster
-	set_variable = {
-		neighbour_war_refugees_display = {
-			value = 0
-			every_collection = {
-				named_collection = neighbors_collection
-				if = {
-					limit = { value = enemies^num greater_than = 0 }
-					add = population_total_m
-					multiply = @refugee_percentage_adjuster
-				}
-			}
-		}
+	set_temp_variable = { neighbor_war_population = 0 }
+	every_neighbor_country = {
+		limit = { has_war = yes }
+		add_to_temp_variable = { neighbor_war_population = population_total_m }
 	}
+	set_variable = { neighbour_war_refugees_display = { value = neighbor_war_population multiply = @refugee_percentage_adjuster } }
 
 	# Outflow when we are at war
 	set_variable = {
