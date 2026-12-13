@@ -8,13 +8,6 @@ name parser the generator reuses.
 import validate_gfx_references as vg
 
 
-def test_manifest_loads_names(tmp_path, monkeypatch):
-    manifest = tmp_path / "vanilla_sprites.txt"
-    manifest.write_text("# header\n\nGFX_alpha\nGFX_beta\n", encoding="utf-8")
-    monkeypatch.setattr(vg, "_VANILLA_SPRITES_MANIFEST", str(manifest))
-    assert vg._load_vanilla_sprite_manifest() == frozenset({"GFX_alpha", "GFX_beta"})
-
-
 def test_manifest_size_column_is_optional(tmp_path, monkeypatch):
     manifest = tmp_path / "vanilla_sprites.txt"
     manifest.write_text("# header\nGFX_a 33x32\nGFX_b\nGFX_c junk\n", encoding="utf-8")

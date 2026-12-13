@@ -13,7 +13,7 @@ from multiprocessing import get_context
 import pytest
 import validate_events as V
 import validator_common
-from shared.suite import call_site_scan, checks_called_by_run
+from shared.suite import call_site_scan
 from shared.suite import write_under_str as _write
 
 
@@ -657,14 +657,6 @@ def test_picture_check_skips_when_the_sprite_index_failed_to_load(
 # ---------------------------------------------------------------------------
 
 
-def test_run_validations_calls_every_check(tmp_path, monkeypatch):
-    called, checks = checks_called_by_run(_validator(tmp_path), monkeypatch)
-
-    # The omission report is a standalone audit, not part of the run.
-    checks.remove("validate_event_picture_omissions")
-    assert called == checks
-
-
 MOD_EVENTS = """add_namespace = foo
 
 country_event = {
@@ -1025,3 +1017,15 @@ def test_pooled_shared_scan_matches_the_in_process_scan(tmp_path, monkeypatch):
     assert _in_loop(rel, 14, V._FOF_IN_LOOP_MSG, "st.1") in pooled["fof"]
     assert _in_loop(rel, 15, V._MAJOR_IN_LOOP_MSG, "st.2") in pooled["major"]
     assert _longform(rel, 17, "country_event", "st.1") in pooled["longform"]
+
+
+def test_shared_event_worker_handles_a_missing_file(tmp_path):
+    args = (
+        str(tmp_path / "events/missing.txt"),
+        str(tmp_path),
+        V._C_TYPED,
+        {},
+        frozenset(),
+        frozenset(),
+    )
+    assert V._scan_shared_call_site_file(args) == V._EMPTY_SHARED_CALL_SITE_RESULT

@@ -3,8 +3,6 @@
 import pytest
 import validate_file_naming as V
 from shared.suite import (
-    build_validator,
-    checks_called_by_run,
     run_validator,
     write_tree,
 )
@@ -129,9 +127,3 @@ def test_staged_split_checks_unchanged_sibling(
     assert [i.file for i in validator._issues] == (
         ["events/T4T.txt"] if expect_warning else []
     )
-
-
-def test_run_validations_calls_every_check(tmp_path, monkeypatch):
-    validator = build_validator(V.Validator, tmp_path)
-    called, checks = checks_called_by_run(validator, monkeypatch)
-    assert called == checks

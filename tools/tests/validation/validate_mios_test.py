@@ -1899,3 +1899,103 @@ def test_allowed_game_rule(tmp_path, allowed, reason):
         assert not messages
     else:
         assert len(messages) == 1 and reason in messages[0]
+
+
+def test_mio_policy_scan_runs_icon_and_modifier_checks(tmp_path):
+    write_under(
+        tmp_path,
+        f"{V.POLICY_DIR}/edge.txt",
+        "organization_modifier = { military_industrial_organization_research_bonus = invalid }\n"
+        "icon = not_a_sprite\n",
+    )
+    validator = V.Validator(str(tmp_path), use_colors=False, workers=1)
+    validator.run_validations()
+    assert [
+        (issue.category, issue.file, issue.line) for issue in validator._issues
+    ] == [("mio-icon-not-gfx", f"{V.POLICY_DIR}/edge.txt", 2)]
+
+
+def test_mio_run_handles_files_removed_after_collection(tmp_path, monkeypatch):
+    validator = V.Validator(str(tmp_path), use_colors=False, workers=1)
+    missing = str(tmp_path / "missing.txt")
+    for method in ("_org_files", "_bonus_files", "_doctrine_files", "_reference_files"):
+        monkeypatch.setattr(validator, method, lambda: [missing])
+    monkeypatch.setattr(validator, "_org_universe", dict)
+    validator.run_validations()
+    assert validator._issues == []
+
+
+def test_mio_tag_and_geometry_indexes_handle_missing_entries(tmp_path, monkeypatch):
+    validator = V.Validator(str(tmp_path), use_colors=False, workers=1)
+    monkeypatch.setattr(validator, "_trait_index", dict)
+    validator._check_trait_geometry(
+        "TST_org", "trait = { }\ntrait = {\n token = missing\n}", "edge.txt", 0
+    )
+    assert validator._allowed_tags("trait = { }") == frozenset()
+    monkeypatch.setattr(
+        validator,
+        "_collect_files",
+        lambda *args, **kwargs: [str(tmp_path / "missing.txt")],
+    )
+    assert validator._scripted_trigger_tags() == {}
+    assert validator._issues == []
+
+
+def test_mio_geometry_reports_symmetric_mutex_pairs_once(tmp_path, monkeypatch):
+    body = (
+        "trait = {\n token = BBB\n position = { x = 0 y = 1 }\n"
+        " mutually_exclusive = { AAA NO_POS }\n}\n"
+        "trait = {\n token = AAA\n position = { x = 0 y = 2 }\n"
+        " mutually_exclusive = { BBB }\n}\n"
+        "trait = {\n token = NO_POS\n mutually_exclusive = { BBB }\n}\n"
+        "trait = {\n token = CHILD\n position = { x = 0 y = 3 }\n"
+        " parent = { AAA BBB }\n}\n"
+    )
+    index = V._parse_org_traits(body)
+    validator = V.Validator(str(tmp_path), use_colors=False, workers=1)
+    monkeypatch.setattr(validator, "_trait_index", lambda: index)
+    validator._check_trait_geometry("TST_org", body, "edge.txt", 0)
+    assert [
+        (issue.category, issue.file, issue.line, issue.message)
+        for issue in validator._issues
+    ] == [
+        (
+            "trait-geometry-mutex-row",
+            "edge.txt",
+            1,
+            "mutually exclusive traits `BBB` and `AAA` sit on different rows"
+            " (1 vs 2); exclusive traits share a row",
+        ),
+        (
+            "trait-geometry-mutex-parents",
+            "edge.txt",
+            15,
+            "trait `CHILD` requires both `AAA` and `BBB`, but they are mutually"
+            " exclusive — the trait is locked out; use any_parent",
+        ),
+    ]
+
+
+def test_mio_scripted_trigger_index_ignores_blocks_without_tag_selectors(tmp_path):
+    write_under(
+        tmp_path,
+        f"{V.SCRIPTED_TRIGGER_DIR}/edge.txt",
+        "any_tag = {\n always = yes\n}\nTST_only = {\n original_tag = TST\n}\n",
+    )
+    validator = V.Validator(str(tmp_path), use_colors=False, workers=1)
+    tags = validator._scripted_trigger_tags()
+    assert tags == {"TST_only": frozenset({"TST"})}
+    assert validator._scripted_trigger_tags() is tags
+
+
+def test_mio_nested_bonus_with_unknown_equipment_does_not_invent_dead_stats(tmp_path):
+    validator = V.Validator(str(tmp_path), use_colors=False, workers=1)
+    equipment = V.build_equipment_stat_index(str(tmp_path))
+    validator._check_nested_equipment_bonus(
+        "equipment_bonus = {\n no_equipment = {\n build_cost_ic = -0.1\n }\n}",
+        "edge.txt",
+        equipment,
+    )
+    assert [
+        (issue.category, issue.file, issue.line) for issue in validator._issues
+    ] == [("mio-equipment-type-unknown", "edge.txt", 2)]

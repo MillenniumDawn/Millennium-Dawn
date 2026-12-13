@@ -4,11 +4,11 @@ from pathlib import Path
 
 import pytest
 import validate_unused_scripted as V
-from shared.suite import write_under
+from shared.suite import build_validator, write_under
 
 
 def _validator(tmp_path, **kwargs):
-    return V.Validator(str(tmp_path), use_colors=False, workers=1, **kwargs)
+    return build_validator(V.Validator, tmp_path, **kwargs)
 
 
 def test_allowlisted_names_are_never_reported():
@@ -164,6 +164,46 @@ def test_full_run_reports_unused_effects_and_triggers(tmp_path):
         ("unused-scripted-effect", "effect_parent"),
         ("unused-scripted-effect", "effect_unused"),
         ("unused-scripted-trigger", "trigger_unused"),
+    ]
+
+
+@pytest.mark.parametrize(
+    "path, script, unused",
+    [
+        (
+            "common/decisions/a.txt",
+            "collection_size = { input = collection:probe value > 0 }\n",
+            [],
+        ),
+        (
+            "common/decisions/a.txt",
+            "every_collection = { named_collection = probe add = 1 }\n",
+            [],
+        ),
+        (
+            "common/collections/b.txt",
+            "outer = { input = collection:probe }\n",
+            ["outer"],
+        ),
+        (
+            "common/decisions/a.txt",
+            "# collection:probe\ninput = collection:probe_two\nprobe = yes\n",
+            ["probe"],
+        ),
+    ],
+    ids=["input", "math expression", "another collection", "not a reference"],
+)
+def test_unused_collections(tmp_path, path, script, unused):
+    write_under(
+        tmp_path, "common/collections/a.txt", "probe = { input = game:scope }\n"
+    )
+    write_under(tmp_path, path, script)
+
+    validator = _validator(tmp_path)
+    validator.run_validations()
+
+    assert [(i.category, i.message) for i in validator._issues] == [
+        ("unused-collection", name) for name in unused
     ]
 
 

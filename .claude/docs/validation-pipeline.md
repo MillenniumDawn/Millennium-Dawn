@@ -10,7 +10,8 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
 ## Hard gate
 
 - `python -m pytest` must stay green. CI runs it on every PR touching `tools/` on
-  Linux and Windows, and on macOS except for the narrow offline-report lane below.
+  Linux and Windows. macOS runs after merge to main (`tools-tests-macos.yml`), so a
+  macOS-only break shows up there, not on the PR.
   Run it locally before merging any `tools/` change.
 - A validator change and its regression tests are one change. Update a `*_test.py` to
   the new correct behavior in the same commit. If the test holds the correct invariant,
@@ -29,7 +30,7 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
   named in the workflow.
 - The offline-report lane applies only when every changed path is in the explicit
   allowlist in `tools/validation/change_groups.py`. It keeps Linux coverage,
-  Windows tools tests, and tools quality, but omits macOS and Content tests. A
+  Windows tools tests, and tools quality, but omits Content tests. A
   mixed change or manual/nightly dispatch retains the existing checks.
 - `.jscpd.json` fails the quality job on one pasted block, in tools code as well as
   tests. Factor the shared block into a helper, and run
@@ -126,7 +127,8 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
 
 ## CI artifacts and reports
 
-- `test-suite.yml` and `docs-quality.yml` run the same jobs for fork and local PRs.
+- `test-suite.yml` runs the same jobs for fork and local PRs. Its `Docs quality` job
+  runs only when `docs/`, `tools/docs_checks/`, or `test-suite-jobs.yml` changes.
   Fork PRs can restore MD caches, but get a read-only cache token: a miss runs cold.
   Same-repository PRs can save under their merge ref. Only workflows running in a
   fork can save in that fork. Artifacts and PR validation do not depend on a cache hit.
