@@ -3,7 +3,7 @@ the events it flags beside the ones it must leave alone."""
 
 import pytest
 import validate_events as V
-from shared.suite import build_validator, event_block, write_tree
+from shared.suite import build_validator, event_block, issue_messages, write_tree
 
 _PICTURE_FIX = "event has no picture, add `picture = GFX_<sprite>` below `desc =`"
 _TRIGGERED = "is_triggered_only = yes"
@@ -34,10 +34,6 @@ def _validator(tmp_path, *events, files=None):
     return build_validator(V.Validator, tmp_path)
 
 
-def _messages(validator):
-    return [issue.message for issue in validator._issues]
-
-
 def test_missing_triggered_only_reads_the_flag_and_ignores_a_commented_one(tmp_path):
     v = _validator(
         tmp_path,
@@ -48,7 +44,7 @@ def test_missing_triggered_only_reads_the_flag_and_ignores_a_commented_one(tmp_p
 
     v.validate_missing_triggered_only()
 
-    joined = " ".join(_messages(v))
+    joined = " ".join(issue_messages(v))
     assert "foo.1" in joined and "foo.3" in joined
     assert "foo.2" not in joined
 
@@ -59,7 +55,7 @@ def test_identical_event_bodies_are_not_collapsed(tmp_path):
 
     v.validate_missing_triggered_only()
 
-    joined = " ".join(_messages(v))
+    joined = " ".join(issue_messages(v))
     assert "A.txt" in joined and "B.txt" in joined
 
 
@@ -173,7 +169,7 @@ def test_hidden_events_with_options_flagged_and_counted(tmp_path):
 
     v.validate_hidden_event_options()
 
-    assert _messages(v) == [
+    assert issue_messages(v) == [
         "hid.1 - Ev.txt: 1 option block",
         "hid.2 - Ev.txt: 2 option blocks"
         " (only the first auto-fires — the rest are dead code)",
@@ -218,7 +214,7 @@ def test_undeclared_namespace_flagged(tmp_path):
 
     v.validate_namespace_mismatch()
 
-    assert _messages(v) == ["bar.1 - Ev.txt (namespace 'bar' not declared)"]
+    assert issue_messages(v) == ["bar.1 - Ev.txt (namespace 'bar' not declared)"]
 
 
 def test_unreferenced_triggered_only_flagged_unless_fired_dynamic_or_exempt(tmp_path):
@@ -282,7 +278,7 @@ def test_a_block_with_no_id_is_skipped_or_reported_as_unknown(tmp_path):
 
     v.validate_hidden_event_options()
     v.validate_hidden_event_localisation()
-    assert _messages(v) == [
+    assert issue_messages(v) == [
         "unknown - Ev.txt: 1 option block",
         "unknown - Ev.txt: foo.1.t",
     ]
@@ -329,7 +325,7 @@ def test_indented_definitions_reach_the_metadata_checks(tmp_path):
 
     assert namespaces == {"foo"}
     assert [event["id"] for event in meta] == ["foo.1", "foo.1", "undeclared.1"]
-    assert _messages(v) == [
+    assert issue_messages(v) == [
         "foo.1 - defined in Ev.txt and Ev.txt",
         "undeclared.1 - Ev.txt (namespace 'undeclared' not declared)",
     ]
