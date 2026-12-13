@@ -1248,18 +1248,6 @@ def test_count_braces(text, counts):
 
 
 @pytest.mark.parametrize(
-    "lines, base_line",
-    [
-        (["ai_will_do = {\n", " factor = 2\n", "}\n"], " base = 2\n"),
-        (["ai_will_do = {\n", " base = 2\n", "}\n"], " base = 2\n"),
-    ],
-    ids=["root factor", "already base"],
-)
-def test_convert_root_factor_to_base(lines, base_line):
-    assert U.convert_root_factor_to_base(lines)[1] == base_line
-
-
-@pytest.mark.parametrize(
     "lines, expected",
     [
         (["a = {\n", " b = 1\n", "}\n"], ["a = { b = 1 }"]),
@@ -1390,38 +1378,6 @@ def test_collapse_nested_blocks(lines, expected):
 )
 def test_token_lists_collapse_only_with_one_token(lines, expected):
     assert U.collapse_or_compact(lines) == (lines if expected is None else expected)
-
-
-# ---- worker budget -------------------------------------------------------------
-
-# case: (MD_MAX_WORKERS, CI, budget)
-_BUDGET_CASES = {
-    "explicit override": ("4", None, 4),
-    "local run keeps two cores free": ("0", None, 6),
-    "CI uses every core": ("0", "true", 8),
-    "unparsable override is ignored": ("not-a-number", "true", 8),
-}
-
-
-@pytest.mark.parametrize(
-    ("workers", "ci", "expected"), _BUDGET_CASES.values(), ids=_BUDGET_CASES
-)
-def test_cpu_budget(monkeypatch, workers, ci, expected):
-    monkeypatch.setenv("MD_MAX_WORKERS", workers)
-    monkeypatch.setattr(U.os, "cpu_count", lambda: 8)
-    if ci is None:
-        monkeypatch.delenv("CI", raising=False)
-    else:
-        monkeypatch.setenv("CI", ci)
-    assert U.cpu_budget() == expected
-
-
-@pytest.mark.parametrize("share, expected", [(3, (3, 2)), (0, (1, 6))])
-def test_split_cpu_budget(monkeypatch, share, expected):
-    monkeypatch.setenv("MD_MAX_WORKERS", "0")
-    monkeypatch.setattr(U.os, "cpu_count", lambda: 8)
-    monkeypatch.delenv("CI", raising=False)
-    assert U.split_cpu_budget(share) == expected
 
 
 # ---- logging and timing --------------------------------------------------------

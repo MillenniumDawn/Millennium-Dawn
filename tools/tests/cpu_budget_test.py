@@ -68,9 +68,12 @@ def test_split_keeps_concurrency_times_workers_inside_the_budget(monkeypatch):
         assert parallel * workers <= U.cpu_budget()
 
 
-def test_split_gives_a_single_task_the_whole_budget(monkeypatch):
+@pytest.mark.parametrize(
+    ("tasks", "expected"), [(0, (1, 18)), (1, (1, 18)), (3, (3, 6))]
+)
+def test_split_shares_the_budget_between_tasks(monkeypatch, tasks, expected):
     _cores(monkeypatch, 24)
-    assert U.split_cpu_budget(1) == (1, 18)
+    assert U.split_cpu_budget(tasks) == expected
 
 
 def test_split_survives_a_one_core_budget(monkeypatch):

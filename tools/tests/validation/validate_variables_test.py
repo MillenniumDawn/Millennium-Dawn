@@ -10,7 +10,12 @@ import pytest
 import validate_dynamic_tokens
 import validate_variables as V
 import validator_common
-from shared.suite import checks_called_by_run, run_validator, variable_scan
+from shared.suite import (
+    build_validator,
+    checks_called_by_run,
+    run_validator,
+    variable_scan,
+)
 from shared.suite import issue_rows as _issue_rows
 from shared.suite import write_under as _write
 from validate_dynamic_tokens import scan_dynamic_tokens_text
@@ -31,7 +36,7 @@ _SHARED_CHECKS = (
 
 
 def _validator(tmp_path, **kwargs):
-    return V.Validator(str(tmp_path), use_colors=False, workers=1, **kwargs)
+    return build_validator(V.Validator, tmp_path, **kwargs)
 
 
 def _found(validator):
@@ -2340,3 +2345,44 @@ def test_one_worker_flag_pass_stays_in_process_and_matches_the_pool(
 
     assert in_process == pooled
     assert in_process == sorted(expected)
+
+
+@pytest.mark.parametrize(
+    "relative", ["tools/edge.txt", "events/missing.txt", "events/edge.txt"]
+)
+def test_shared_variable_worker_handles_skipped_missing_and_unselected_files(
+    tmp_path, relative
+):
+    if "missing" not in relative:
+        _write(tmp_path, relative, "some_value = yes\n")
+    args = (
+        str(tmp_path / relative),
+        str(tmp_path),
+        0 if relative == "events/edge.txt" else V._F_MATH,
+        frozenset(),
+        frozenset(),
+        {},
+        {},
+        frozenset(),
+    )
+    assert V._scan_shared_file(args) == V._SharedScan()
+
+
+def test_clamp_resolution_skips_duplicate_and_non_numeric_comparisons():
+    checks = [
+        ("some_value", "20", 1, 10),
+        ("some_value", "20", 2, 10),
+        ("some_value", "other_value", 3, 30),
+    ]
+    assert V._resolve_clamp_checks(checks, "edge.txt", {"some_value": (0, 10)}) == [
+        "edge.txt:1 - some_value is clamped to 0..10 but compared against 20"
+        " — the check can never change outcome"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [("no block", []), ("{ { content } }", []), ("{ { content", [""])],
+)
+def test_variable_block_path_handles_absent_bare_and_closed_scopes(text, expected):
+    assert V._block_path_at(text, 0, len(text)) == expected
