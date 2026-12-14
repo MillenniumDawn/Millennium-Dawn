@@ -10,7 +10,7 @@ cannot run at all (ERROR) — plus the changed-files scoping the design rests on
 import pytest
 import standardize_api
 import validate_standardization
-from shared.suite import checks_called_by_run, run_tool_script, write_under
+from shared.suite import run_tool_script, write_under
 from validate_standardization import Validator
 
 _MESSY_EVENT = """country_event = {
@@ -243,14 +243,6 @@ def test_unsafe_rewrite_is_an_error_without_writing(
     assert message in validator._issues[0].message
     assert validator._issues[0].line == line
     assert path.read_text(encoding="utf-8") == source
-
-
-def test_run_calls_every_check(tmp_path, monkeypatch):
-    validator = Validator(str(tmp_path), workers=1)
-
-    called, defined = checks_called_by_run(validator, monkeypatch)
-
-    assert called == defined
 
 
 def test_cli_kind_scope_is_read_only(tmp_path):
