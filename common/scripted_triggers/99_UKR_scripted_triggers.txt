@@ -1020,20 +1020,22 @@ UKR_crimea_annexation_available = {
 	NOT = { UKR_army_deters_crimea_demand = yes }
 }
 UKR_army_deters_crimea_demand = {
-	set_temp_variable = { ukr_manpower_threshold = 1000000 }
-	subtract_from_temp_variable = { ukr_manpower_threshold = amount_manpower_in_deployment_queue }
+	set_temp_variable = { ukr_manpower_threshold = { value = 1000000 subtract = amount_manpower_in_deployment_queue } }
 	NOT = { has_army_manpower = { size < ukr_manpower_threshold } }
 
-	set_temp_variable = { ukr_tank_count = num_equipment_in_armies@medium_tank_chassis }
-	add_to_temp_variable = { ukr_tank_count = num_equipment@medium_tank_chassis }
+	set_temp_variable = { ukr_tank_count = { value = num_equipment_in_armies@medium_tank_chassis add = num_equipment@medium_tank_chassis } }
 	NOT = { check_variable = { ukr_tank_count < 5000 } }
 
-	set_temp_variable = { ukr_artillery_count = num_equipment_in_armies@artillery_equipment }
-	add_to_temp_variable = { ukr_artillery_count = num_equipment@artillery_equipment }
-	add_to_temp_variable = { ukr_artillery_count = num_equipment_in_armies@medium_tank_artillery_chassis }
-	add_to_temp_variable = { ukr_artillery_count = num_equipment@medium_tank_artillery_chassis }
-	add_to_temp_variable = { ukr_artillery_count = num_equipment_in_armies@medium_tank_rocket_chassis }
-	add_to_temp_variable = { ukr_artillery_count = num_equipment@medium_tank_rocket_chassis }
+	set_temp_variable = {
+		ukr_artillery_count = {
+			value = num_equipment_in_armies@artillery_equipment
+			add = num_equipment@artillery_equipment
+			add = num_equipment_in_armies@medium_tank_artillery_chassis
+			add = num_equipment@medium_tank_artillery_chassis
+			add = num_equipment_in_armies@medium_tank_rocket_chassis
+			add = num_equipment@medium_tank_rocket_chassis
+		}
+	}
 	NOT = { check_variable = { ukr_artillery_count < 5000 } }
 
 	NOT = { check_variable = { num_battalions_with_type@SP_AA_Bat < 150 } }
@@ -1399,8 +1401,7 @@ UKR_storage_can_sell_9p148 = {
 UKR_storage_upkeep_can_pay = {
 	check_variable = { ukr_storage_upkeep_bill > 0 }
 	set_temp_variable = { ukr_storage_upkeep_balance = { value = UKR_storage_upkeep_due add = ukr_storage_upkeep_bill } }
-	set_temp_variable = { ukr_storage_upkeep_remainder = ukr_storage_upkeep_balance }
-	modulo_temp_variable = { var = ukr_storage_upkeep_remainder value = 1000 }
+	set_temp_variable = { ukr_storage_upkeep_remainder = { value = ukr_storage_upkeep_balance mod = 1000 } }
 	set_temp_variable = { ukr_storage_upkeep_charge = { value = ukr_storage_upkeep_balance subtract = ukr_storage_upkeep_remainder divide = 1000000 } }
 	check_variable = { var = treasury value = ukr_storage_upkeep_charge compare = greater_than_or_equals }
 }
