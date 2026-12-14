@@ -236,7 +236,7 @@ Use `run.py` to run any tool by short name — no need to remember subdirectory 
 ```bash
 python3 tools/run.py --list                              # see all available tools
 python3 tools/run.py estimate_gdp USA --all              # run a tool by name
-python3 tools/run.py find_idea common/ideas/Greek.txt    # partial names work too
+python3 tools/run.py find_idea common/ideas/99_GRE_ideas.txt    # partial names work too
 python3 tools/run.py publish_workshop release --version 1.12.3  # pass args through
 python3 tools/run.py gfx_entry_generator                   # works on any platform
 python3 tools/balance/mio_report.py REPORT_ALL             # export an Excel MIO balance report

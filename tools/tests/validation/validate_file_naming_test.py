@@ -27,6 +27,10 @@ _NAMES = {
     "common/dynamic_modifiers/99_T4T_dynamic_modifiers.txt": None,
     "common/dynamic_modifiers/05_shared_modifiers.txt": "numbered-file-name",
     "common/dynamic_modifiers/99_BAD_dynamic_modifiers.txt": "numbered-file-tag",
+    "common/ideas/00_law_budget_ideas.txt": None,
+    "common/ideas/99_T4T_ideas.txt": None,
+    "common/ideas/T4T.txt": "numbered-file-name",
+    "common/ideas/99_BAD_ideas.txt": "numbered-file-tag",
 }
 
 
@@ -53,7 +57,7 @@ def test_staged_country_tag_removal_checks_unchanged_names(tmp_path, monkeypatch
     assert [i.file for i in validator._issues] == [path]
 
 
-@pytest.mark.parametrize("directory", ("events", "common/ideas"))
+@pytest.mark.parametrize("directory", ("events", "common/decisions"))
 def test_split_warns_once_on_bare_file(tmp_path, directory):
     bare = f"{directory}/T4T.txt"
     write_tree(
@@ -80,8 +84,8 @@ def test_split_ignores_standalone_and_other_naming_schemes(tmp_path):
         {
             "common/country_tags/test.txt": 'T4T = "test"\nXYZ = "test"',
             "events/T4T.txt": "",
-            "common/ideas/T4T_politics.txt": "",
-            "common/ideas/T4T_reforms.txt": "",
+            "common/decisions/T4T_politics.txt": "",
+            "common/decisions/T4T_reforms.txt": "",
             "events/XYZ.txt": "",
             "events/99_XYZ_reform.txt": "",
             "events/XYZ_.txt": "",
@@ -106,7 +110,7 @@ def test_split_ignores_standalone_and_other_naming_schemes(tmp_path):
     (
         ("events/T4T_reform.txt", True),
         ("common/country_tags/test.txt", True),
-        ("common/ideas/T4T_other.txt", False),
+        ("common/decisions/T4T_other.txt", False),
     ),
 )
 def test_staged_split_checks_unchanged_sibling(
