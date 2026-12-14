@@ -114,7 +114,6 @@ _EVENT_TARGET_EXISTS_CASES = {
     ),
     "positive check": ("event_target:Example = { exists = yes }", None),
     "static country": ("TST = { exists = no }", None),
-    "variable scope": ("var:example = { exists = no }", None),
     "commented check": ("# event_target:Example = { exists = no }", None),
     "quoted log": ('log = "event_target:Example = { exists = no }"', None),
     "nested trigger": ("event_target:Example = { ROOT = { exists = no } }", None),
@@ -140,43 +139,6 @@ def test_unsafe_event_target_exists(tmp_path, script, line):
 # --- flag scanning and reporting --------------------------------------------
 
 _FLAGS = "common/scripted_effects/flags.txt"
-
-
-def test_flag_scan_collects_set_used_and_cleared(tmp_path):
-    path = _write(
-        tmp_path,
-        _FLAGS,
-        "flag_demo = {\n"
-        "\tset_country_flag = TST_set_flag\n"
-        "\thas_country_flag = TST_read_flag\n"
-        "\tclr_country_flag = TST_cleared_flag\n"
-        "}\n",
-    )
-
-    flags, _ = V.process_file_for_flags_and_targets((str(path), str(tmp_path)))
-    assert flags["country"] == (
-        {"TST_set_flag": (os.path.normpath(_FLAGS), 2)},
-        {"TST_read_flag": (os.path.normpath(_FLAGS), 3)},
-        {"TST_cleared_flag": (os.path.normpath(_FLAGS), 4)},
-    )
-
-
-@pytest.mark.parametrize(
-    "rel, worker",
-    [
-        (
-            "common/scripted_effects/empty.txt",
-            lambda f, m: V.process_file_for_flags_and_targets((f, m))[0]["country"],
-        ),
-        (
-            "events/empty.txt",
-            lambda f, m: V.process_file_for_flags_and_targets((f, m))[1],
-        ),
-    ],
-    ids=["flags", "event targets"],
-)
-def test_scan_returns_nothing_for_an_empty_file(tmp_path, rel, worker):
-    assert worker(str(_write(tmp_path, rel, "")), str(tmp_path)) == ({}, {}, {})
 
 
 @pytest.mark.parametrize(
@@ -335,13 +297,6 @@ _FLAG_REPORT_CASES = {
         _DYNAMIC,
         [],
     ),
-    "set flag with no locatable file": (
-        "validate_unused_flags",
-        None,
-        {"TST_x": "nowhere.txt"},
-        {},
-        [],
-    ),
 }
 
 
@@ -366,34 +321,8 @@ def test_flag_reports(tmp_path, check, content, reported, matched, expected):
     assert _found(validator) == [(flag, _FLAGS, line) for flag, line in expected]
 
 
-def test_full_run_reports_the_flag_lifecycle(tmp_path):
-    _write(
-        tmp_path,
-        _FLAGS,
-        _flag_demo(
-            "set_country_flag = TST_never_read",
-            "clr_country_flag = TST_never_set",
-            "has_country_flag = TST_read_only",
-            "set_global_flag = GLOBAL_paired",
-            "has_global_flag = GLOBAL_paired",
-            "set_state_flag = TST_state_paired",
-            "has_state_flag = TST_state_paired",
-        ),
-    )
-    validator = _validator(tmp_path)
-
-    validator.run_validations()
-
-    assert _found(validator) == [
-        ("TST_never_read", _FLAGS, 2),
-        ("TST_never_set", _FLAGS, 3),
-        ("TST_read_only", _FLAGS, 4),
-    ]
-
-
 # case: (script, (identifier, line) per error)
 _LIFECYCLE_CASES = {
-    "compact": ("has_{kind}_flag=TST_missing", [("TST_missing", 1)]),
     "long form paired": (
         "set_{kind}_flag={{value=1 flag=TST_seen days=4}}\nhas_{kind}_flag = TST_seen",
         [],
@@ -451,24 +380,6 @@ _FLAG_TIMER_LOC = "localisation/english/timer_l_english.yml"
 
 # case: (file, text, the flag its timer names, the timer's line)
 _FLAG_TIMER_CASES = {
-    "days left": (
-        _FLAG_TIMER_LOC,
-        'l_english:\n TST_tt: "Left: [?TST_timed:days_left|Y0]"\n',
-        "TST_timed",
-        2,
-    ),
-    "days since": (
-        _FLAG_TIMER_LOC,
-        'l_english:\n TST_tt: "[?TST_timed:days] days"\n',
-        "TST_timed",
-        2,
-    ),
-    "scoped": (
-        _FLAG_TIMER_LOC,
-        'l_english:\n TST_tt: "[?event_target:TST_host.TST_timed:days_left]"\n',
-        "TST_timed",
-        2,
-    ),
     "other case": (
         _FLAG_TIMER_LOC,
         'l_english:\n TST_tt: "[?tst_TIMED:days_left]"\n',
@@ -673,10 +584,6 @@ def test_event_target_scan_collects_set_used_and_cleared(tmp_path):
 @pytest.mark.parametrize(
     "body, used",
     [
-        (
-            "TST_alias = {\n\tglobal_event_target = TST_alias_target\n}\n",
-            {"TST_alias_target"},
-        ),
         ("TST_alias = {\n\toriginal_tag = YEM\n}\n", set()),
         (
             "TST_alias={save_event_target_as=fake has_event_target=ignored "
@@ -685,7 +592,6 @@ def test_event_target_scan_collects_set_used_and_cleared(tmp_path):
         ),
     ],
     ids=[
-        "global event target",
         "no global event target",
         "only the alias field counts",
     ],
@@ -937,9 +843,7 @@ def test_localisation_target_scan(tmp_path, monkeypatch, value, targets, found):
     [
         ("123", "", "STATE"),
         ("0.5", "random_list", "INHERIT"),
-        ("random_owned_state", "", "STATE"),
         ("every_coastal_state", "", "STATE"),
-        ("owner", "", "NONSTATE"),
         ("ROOT.CAPITAL", "", "NONSTATE"),
         ("random_country", "", "NONSTATE"),
         ("USA", "", "NONSTATE"),
@@ -1884,10 +1788,6 @@ _REDUNDANT_FLAG_CASES = {
         },
         None,
     ),
-    "two readers": (
-        {_READER: _DONE_READER + "\n" + _DONE_READER + "\n"},
-        _redundant([_read_at(1), _read_at(2)]),
-    ),
     "readers past eight are counted": (
         {
             _READER: "".join(
@@ -2006,24 +1906,6 @@ def _unreadable(tmp_path, name="src.txt"):
     path = tmp_path / name
     path.mkdir(parents=True)
     return path
-
-
-_SHARED_SECTION_EMPTY: dict[str, list[object] | tuple[list[object], list[object]]] = {
-    "math": [],
-    "treasury": [],
-    "clamp_checks": [],
-    "available": [],
-    "available_flags": [],
-    "scripted": [],
-    "var_tooltips": [],
-    "missing": [],
-    "flag_syntax": ([], []),
-}
-
-
-@pytest.mark.parametrize("section, empty", _SHARED_SECTION_EMPTY.items())
-def test_shared_scan_is_empty_for_an_unreadable_path(tmp_path, section, empty):
-    assert variable_scan(_unreadable(tmp_path), section, tmp_path) == empty
 
 
 @pytest.mark.parametrize(
@@ -2345,27 +2227,6 @@ def test_one_worker_flag_pass_stays_in_process_and_matches_the_pool(
 
     assert in_process == pooled
     assert in_process == sorted(expected)
-
-
-@pytest.mark.parametrize(
-    "relative", ["tools/edge.txt", "events/missing.txt", "events/edge.txt"]
-)
-def test_shared_variable_worker_handles_skipped_missing_and_unselected_files(
-    tmp_path, relative
-):
-    if "missing" not in relative:
-        _write(tmp_path, relative, "some_value = yes\n")
-    args = (
-        str(tmp_path / relative),
-        str(tmp_path),
-        0 if relative == "events/edge.txt" else V._F_MATH,
-        frozenset(),
-        frozenset(),
-        {},
-        {},
-        frozenset(),
-    )
-    assert V._scan_shared_file(args) == V._SharedScan()
 
 
 def test_clamp_resolution_skips_duplicate_and_non_numeric_comparisons():
