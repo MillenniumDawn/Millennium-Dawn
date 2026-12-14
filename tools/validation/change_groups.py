@@ -105,7 +105,11 @@ GROUP_PATTERNS = {
         "gfx/interface/equipmentdesigner/graphic_db/*.txt",
     ],
     "mod": ["*.mod"],
-    "docs": ["docs/**", "tools/docs_checks/**", ".github/workflows/docs-quality*.yml"],
+    "docs": [
+        "docs/**",
+        "tools/docs_checks/**",
+        ".github/workflows/test-suite-jobs.yml",
+    ],
     "map-adjacency": ["map/adjacency_rules.txt"],
     "map-definition": ["map/definition.csv"],
     "content": [
@@ -230,9 +234,10 @@ def classify(paths: Iterable[str], dispatch: bool = False) -> Dict[str, object]:
             if path.endswith(".txt") and _matches(path, "style")
         }
     )
+    # Docs checks read only their own paths, so a full suite does not add them.
     if full_suite:
         for group in GROUP_PATTERNS:
-            if group != "style":
+            if group not in ("style", "docs"):
                 result[group] = True
     result["offline-report-only"] = (
         not full_suite
