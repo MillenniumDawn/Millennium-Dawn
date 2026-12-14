@@ -1,5 +1,6 @@
 """Tests for validate_equipment_upkeep."""
 
+from shared.suite import issue_messages
 from shared.suite import write_under as _write
 from validate_equipment_upkeep import Validator
 
@@ -71,10 +72,6 @@ def _run(tmp_path, battalions: str, money: str, equipment: str = _EQUIPMENT):
     return v
 
 
-def _messages(v, category):
-    return [i.message for i in v._issues if i.category == category]
-
-
 def test_costed_archetype_passes(tmp_path):
     v = _run(tmp_path, _MBT_BATTALION, _money(_entry("medium_tank_chassis")))
     assert v._issues == []
@@ -89,7 +86,7 @@ def test_uncosted_archetype_is_reported(tmp_path):
         "\t}\n"
     )
     v = _run(tmp_path, battalions, _money(_entry("medium_tank_chassis")))
-    messages = _messages(v, "uncosted-land-equipment")
+    messages = issue_messages(v, "uncosted-land-equipment")
     assert len(messages) == 1
     assert "medium_tank_rocket_chassis" in messages[0]
     assert "SP_R_arty_Bat" in messages[0]
@@ -104,7 +101,7 @@ def test_exempt_archetype_is_not_reported(tmp_path):
         "\t}\n"
     )
     v = _run(tmp_path, battalions, _money(_entry("medium_tank_chassis")))
-    assert _messages(v, "uncosted-land-equipment") == []
+    assert issue_messages(v, "uncosted-land-equipment") == []
 
 
 def test_variant_resolves_to_its_archetype(tmp_path):
@@ -128,7 +125,7 @@ def test_transport_reference_is_checked(tmp_path):
         "\t}\n"
     )
     v = _run(tmp_path, battalions, _money(_entry("medium_tank_chassis")))
-    messages = _messages(v, "uncosted-land-equipment")
+    messages = issue_messages(v, "uncosted-land-equipment")
     assert len(messages) == 1
     assert "medium_tank_rocket_chassis" in messages[0]
 
@@ -139,7 +136,7 @@ def test_deployed_only_entry_is_reported_as_partial(tmp_path):
         _MBT_BATTALION,
         _money(_entry("medium_tank_chassis", stockpile=False)),
     )
-    messages = _messages(v, "partial-equipment-cost")
+    messages = issue_messages(v, "partial-equipment-cost")
     assert len(messages) == 1
     assert "num_equipment@medium_tank_chassis" in messages[0]
 
@@ -150,7 +147,7 @@ def test_stockpile_only_entry_is_reported_as_partial(tmp_path):
         _MBT_BATTALION,
         _money(_entry("medium_tank_chassis", deployed=False)),
     )
-    messages = _messages(v, "partial-equipment-cost")
+    messages = issue_messages(v, "partial-equipment-cost")
     assert len(messages) == 1
     assert "num_equipment_in_armies@medium_tank_chassis" in messages[0]
 
@@ -185,7 +182,7 @@ def test_exempt_archetype_that_gained_a_cost_is_reported_as_stale(tmp_path):
         _MBT_BATTALION,
         _money(_entry("medium_tank_chassis"), _entry("zombie")),
     )
-    messages = _messages(v, "stale-upkeep-exemption")
+    messages = issue_messages(v, "stale-upkeep-exemption")
     assert len(messages) == 1
     assert "zombie" in messages[0]
     assert v.errors_found == 0

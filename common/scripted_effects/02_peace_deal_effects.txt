@@ -108,33 +108,35 @@ CPD_demand_concede_switch = {
 		}
 	}
 	else = {
-		every_country = {
-			limit = {
-				has_war_with = ROOT
-				OR = {
-					tag = PREV
-					is_subject_of = PREV
-					AND = {
-						PREV = { is_faction_leader = yes }
-						is_in_faction_with = PREV
-					}
-				}
-			}
-			for_each_loop = {
-				array = owned_states
-				if = {
-					limit = {
-						OR = {
-							controls_state = v
-							ROOT = { controls_state = v }
-							any_of_scopes = {
-								array = ROOT.allies
-								has_war_with = PREV
-								controls_state = v
-							}
+		set_temp_variable = { CPD_concede_target = THIS }
+		ROOT = {
+			every_enemy_country = {
+				limit = {
+					OR = {
+						tag = var:CPD_concede_target
+						is_subject_of = var:CPD_concede_target
+						AND = {
+							var:CPD_concede_target = { is_faction_leader = yes }
+							is_in_faction_with = var:CPD_concede_target
 						}
 					}
-					ROOT = { add_to_array = { CPD_state_list = v } }
+				}
+				for_each_loop = {
+					array = owned_states
+					if = {
+						limit = {
+							OR = {
+								controls_state = v
+								ROOT = { controls_state = v }
+								any_of_scopes = {
+									array = ROOT.allies
+									has_war_with = PREV
+									controls_state = v
+								}
+							}
+						}
+						ROOT = { add_to_array = { CPD_state_list = v } }
+					}
 				}
 			}
 		}

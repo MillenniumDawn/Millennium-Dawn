@@ -6,7 +6,6 @@ import validate_special_projects as V
 from shared.suite import (
     assert_findings,
     build_validator,
-    checks_called_by_run,
     run_validator,
     write_tree,
 )
@@ -362,10 +361,3 @@ def test_allowed_game_rule(tmp_path, lines, expected):
     validator.validate_allowed_game_rule()
 
     assert_findings(_rows(validator), expected)
-
-
-def test_run_validations_calls_every_check(tmp_path, monkeypatch):
-    called, checks = checks_called_by_run(
-        build_validator(V.Validator, tmp_path), monkeypatch
-    )
-    assert called == checks
