@@ -8,6 +8,7 @@ ERROR-level checks (fail the run):
   - Brace matching: unbalanced { } with comment/string awareness (stack-based)
   - 4-space indent instead of a tab
   - Orphaned `newline = yes` with no visible effect left after it
+  - Log messages in trigger blocks or scripted triggers
 
 WARNING-level checks (reported, do not fail):
   - Line indented off its brace depth (one finding per run of lines)
@@ -32,6 +33,9 @@ from shared_utils import (
     FileOpener,
     blank_quoted_strings,
     count_braces,
+    label_before_brace,
+    line_of,
+    strip_comments,
     strip_inline_comment,
     validation_config,
 )
@@ -53,6 +57,35 @@ _RE_BRACE = re.compile(r"[{}]")
 _RE_FOCUS_FORMAT = re.compile(r"^[A-Z]{3}_[a-zA-Z0-9_-]+$", re.M | re.U)
 _RE_NEWS_EVENT = re.compile(r"news_event\s*=\s*\{")
 _RE_OPTION_TRIGGER = re.compile(r"trigger\s*=\s*\{")
+# Only quoted messages write to the log. Numeric log is a math operator.
+_RE_LOG_OR_BRACE = re.compile(r'[{}]|(?<![\w.@:^])log\s*=\s*"')
+_TRIGGER_LOG_PREFIX = "Log in "
+_TRIGGER_BLOCKS = {
+    "activation",
+    "ai_chance",
+    "ai_will_do",
+    "allow_branch",
+    "allowed",
+    "allowed_civil_war",
+    "available",
+    "bypass",
+    "cancel",
+    "cancel_trigger",
+    "custom_cost_trigger",
+    "custom_trigger_tooltip",
+    "hidden_trigger",
+    "highlight_states_trigger",
+    "joint_trigger",
+    "limit",
+    "possible",
+    "potential",
+    "remove_trigger",
+    "target_root_trigger",
+    "target_trigger",
+    "trigger",
+    "triggers",
+    "visible",
+}
 
 _RE_EFFECT_BLOCK = re.compile(
     r"^\s*(?:completion_reward|complete_effect|remove_effect|timeout_effect"
@@ -339,6 +372,35 @@ def _has_focus_format(focus_id: str) -> bool:
     )
 
 
+def _check_trigger_logs(text: str, path: str):
+    """Report each log at its own line and name the nearest enclosing condition."""
+    if "log" not in text:
+        return []
+    is_trigger_file = "common/scripted_triggers/" in path
+    code = blank_quoted_strings(strip_comments(text))
+    errors = []
+    stack = []
+    for match in _RE_LOG_OR_BRACE.finditer(code):
+        if match[0] == "{":
+            stack.append(label_before_brace(code, match.start()))
+        elif match[0] == "}":
+            if stack:
+                stack.pop()
+        elif stack:
+            gate = next(
+                (key for key in reversed(stack) if key in _TRIGGER_BLOCKS),
+                stack[0] if is_trigger_file else None,
+            )
+            if gate:
+                errors.append(
+                    (
+                        f"{_TRIGGER_LOG_PREFIX}{gate} can run on every check. Keep logs in effects.",
+                        line_of(code, match.start()),
+                    )
+                )
+    return errors
+
+
 def _check_event_log_standards(text: str, path: str):
     """Event option has effects but no log =. Returns [(message, line)]."""
     warnings = []
@@ -557,12 +619,16 @@ def _scan_file(text: str, path: str):
     # WARNING-level: doubled blank line after an idea effect
     findings.extend(_check_newline_after_idea(text, rel))
 
+    normalized = path.replace("\\", "/")
+    if "common/" in normalized or "events/" in normalized:
+        findings.extend(_check_trigger_logs(text, normalized))
+
     # Focus standards: only national_focus files
-    if "/national_focus/" in path.replace("\\", "/"):
+    if "/national_focus/" in normalized:
         findings.extend(_check_focus_standards(text, rel))
 
     # Event log standards: only event files
-    if "/events/" in path.replace("\\", "/"):
+    if "/events/" in normalized:
         findings.extend(_check_event_log_standards(text, rel))
 
     return findings
@@ -583,10 +649,14 @@ class Validator(BaseValidator):
         error_results = []
         warning_results = []
         indent_depth_results = []
+        trigger_logs = []
 
         for path, findings in parsed.items():
             rel = os.path.relpath(path, self.mod_path)
             for message, line in findings:
+                if message.startswith(_TRIGGER_LOG_PREFIX):
+                    trigger_logs.append((message, rel, line))
+                    continue
                 if message.startswith(_INDENT_DEPTH_PREFIX):
                     indent_depth_results.append((message, rel, line))
                     continue
@@ -689,6 +759,15 @@ class Validator(BaseValidator):
             "Focus standard warnings:",
             severity=Severity.WARNING,
             category="focus-standards",
+        )
+
+        self._log_section("Trigger Logs (ERROR)")
+        self._report(
+            trigger_logs,
+            "No log messages in triggers",
+            "Log messages in triggers:",
+            severity=Severity.ERROR,
+            category="trigger-log",
         )
 
         self._log_section("Event Log Standards (WARNING)")
