@@ -6393,3 +6393,107 @@ TUR_PKK_mechanic = {
 		}
 	}
 }
+
+TUR_regional_development_decisions = {
+
+	# Cost rises with the index: 10 treasury at 0, 35 at 100. Blocked while a crisis is active or the country is unstable.
+	TUR_fund_regional_projects = {
+		icon = generic_industry
+		days_re_enable = 60
+		available = {
+			check_variable = { TUR_regional_development_index < 100 }
+			has_stability > 0.49
+			NOT = { has_active_mission = TUR_regional_crisis }
+			NOT = { has_active_mission = bankruptcy_incoming_collapse }
+		}
+		complete_effect = {
+			custom_effect_tooltip = TUR_rd_plus_5_tt
+			custom_effect_tooltip = TUR_rd_fund_cost_tt
+			hidden_effect = {
+				set_temp_variable = { TUR_rd_cost = TUR_regional_development_index }
+				multiply_temp_variable = { TUR_rd_cost = 0.25 }
+				add_to_temp_variable = { TUR_rd_cost = 10 }
+				multiply_temp_variable = { TUR_rd_cost = -1 }
+				set_temp_variable = { treasury_change = TUR_rd_cost }
+				modify_treasury_effect = yes
+				set_temp_variable = { TUR_rd_change = 5 }
+				TUR_regional_development_add_progress = yes
+			}
+		}
+		ai_will_do = { factor = 1 }
+	}
+
+	# 70%: +3 index and stability. 30%: a scandal costs stability and political power.
+	TUR_regional_inspection_tour = {
+		icon = generic_industry
+		cost = 25
+		days_re_enable = 45
+		available = {
+			check_variable = { TUR_regional_development_index < 100 }
+			NOT = { has_active_mission = TUR_regional_crisis }
+		}
+		complete_effect = {
+			custom_effect_tooltip = TUR_rd_inspection_tt
+			random_list = {
+				70 = {
+					set_temp_variable = { TUR_rd_change = 3 }
+					TUR_regional_development_add_progress = yes
+					add_stability = 0.01
+				}
+				30 = {
+					country_event = { id = tur_regional.5 }
+					add_stability = -0.02
+					add_political_power = -20
+				}
+			}
+		}
+		ai_will_do = { factor = 1 }
+	}
+
+	# One-time showcase. Needs a strong index, a stable country and no open crisis.
+	TUR_regional_development_expo = {
+		icon = generic_industry
+		cost = 75
+		fire_only_once = yes
+		available = {
+			check_variable = { TUR_regional_development_index > 74 }
+			has_stability > 0.59
+			NOT = { has_active_mission = TUR_regional_crisis }
+		}
+		complete_effect = {
+			add_political_power = 50
+			newline = yes
+			add_to_variable = { TUR_trade_opinion_factor = 0.05 tooltip = trade_opinion_factor_tt }
+			newline = yes
+			set_temp_variable = { treasury_change = 25.00 }
+			modify_treasury_effect = yes
+		}
+		ai_will_do = { factor = 1 }
+	}
+}
+
+# Started by the regional crisis events. Pay political power to resolve it before the timer ends.
+TUR_regional_development_decisions = {
+	TUR_regional_crisis = {
+		icon = generic_industry
+		days_mission_timeout = 120
+		is_good = no
+		selectable_mission = yes
+		activation = { always = no }
+		cost = 40
+		available = { always = yes }
+		complete_effect = {
+			custom_effect_tooltip = TUR_rd_crisis_resolved_tt
+			set_temp_variable = { treasury_change = -20.00 }
+			modify_treasury_effect = yes
+		}
+		timeout_effect = {
+			custom_effect_tooltip = TUR_rd_crisis_failed_tt
+			hidden_effect = {
+				set_temp_variable = { TUR_rd_change = -10 }
+				TUR_regional_development_add_progress = yes
+			}
+			add_stability = -0.03
+		}
+	}
+}
