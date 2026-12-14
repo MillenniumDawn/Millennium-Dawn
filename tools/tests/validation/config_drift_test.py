@@ -41,8 +41,7 @@ PRECOMMIT = REPO_ROOT / ".pre-commit-config.yaml"
 CI_ENTRY = REPO_ROOT / ".github" / "workflows" / "test-suite.yml"
 REPORT_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "validation-report.yml"
 VALIDATOR_CACHE_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "validator-cache.yml"
-DOCS_ENTRY = CI_ENTRY.with_name("docs-quality.yml")
-DOCS_QUALITY_WORKFLOW = DOCS_ENTRY.with_name("docs-quality-job.yml")
+MACOS_TOOLS_WORKFLOW = CI_ENTRY.with_name("tools-tests-macos.yml")
 SETUP_MD_PYTHON = REPO_ROOT / ".github" / "actions" / "setup-md-python" / "action.yml"
 DEVELOPER_SETUP = (
     REPO_ROOT / "docs" / "src" / "content" / "resources" / "developer-setup.md"
@@ -186,11 +185,8 @@ def test_test_suite_replaces_old_workflows():
     assert not [path for path in leftovers if path.exists()]
 
 
-@pytest.mark.parametrize(
-    "entry,implementation",
-    [(CI_ENTRY, CI_WORKFLOW), (DOCS_ENTRY, DOCS_QUALITY_WORKFLOW)],
-)
-def test_fork_prs_run_the_same_checks_with_read_only_cache(entry, implementation):
+def test_fork_prs_run_the_same_checks_with_read_only_cache():
+    entry, implementation = CI_ENTRY, CI_WORKFLOW
     config = yaml.safe_load(entry.read_text(encoding="utf-8"))
     jobs = config["jobs"]
     assert set(jobs) == {"fork", "repository"}
@@ -216,16 +212,17 @@ def test_fork_prs_run_the_same_checks_with_read_only_cache(entry, implementation
 def test_docs_quality_runs_in_suite_and_feeds_the_report():
     workflow = suite_workflow()
     job = workflow["jobs"]["docs-quality"]
-    assert job["uses"] == "./.github/workflows/docs-quality-job.yml"
-    assert "needs.detect-changes.outputs.docs" in job["if"]
-    assert "full_suite" in job["if"]
+    assert job["if"] == "needs.detect-changes.outputs.docs == 'true'"
     assert "docs-quality" in workflow["jobs"]["report"]["needs"]
+    assert "docs-quality" in workflow["jobs"]["gate"]["needs"]
     detect = workflow["jobs"]["detect-changes"]
     assert detect["outputs"]["docs"] == "${{ steps.groups.outputs.docs }}"
-    assert "workflow_call" in _workflow_trigger(DOCS_QUALITY_WORKFLOW)
-    text = DOCS_QUALITY_WORKFLOW.read_text(encoding="utf-8")
-    assert "suite-run.json" in text
-    assert "docs-quality-results" in text
+    commands = _job_commands(workflow, "docs-quality")
+    assert "check_docs.py" in commands
+    assert "suite-run.json" in commands
+    upload = workflow_step("docs-quality", "Upload docs-quality results")
+    assert upload["with"]["name"] == "docs-quality-results"
+    assert not list(CI_WORKFLOW.parent.glob("docs-quality*.yml"))
 
 
 def test_change_groups_cover_every_batch_group():
@@ -252,11 +249,7 @@ def _job_commands(workflow, job):
 def test_tools_linux_collects_coverage():
     workflow = suite_workflow()
     tools = workflow["jobs"]["tools-tests"]
-    matrix = tools["strategy"]["matrix"]["os"]
-    assert "offline-report-only == 'true'" in matrix
-    pilot, full = map(json.loads, re.findall(r"'(\[[^']+\])'", matrix))
-    assert pilot == ["Linux", "Windows"]
-    assert full == ["Linux", "macOS", "Windows"]
+    assert tools["strategy"]["matrix"]["os"] == ["Linux", "Windows"]
     steps = {step["id"]: step for step in tools["steps"] if "id" in step}
     assert steps["dependencies"]["with"]["analysis"] == "${{ matrix.os == 'Linux' }}"
     assert "matrix.os == 'Linux'" in steps["unit"]["if"]
@@ -314,7 +307,6 @@ def test_python_version_declarations_agree():
     for path in (
         SETUP_MD_PYTHON,
         VALIDATOR_CACHE_WORKFLOW,
-        DOCS_QUALITY_WORKFLOW,
         DEVELOPER_SETUP,
         TOOLS_README,
     ):
@@ -322,10 +314,10 @@ def test_python_version_declarations_agree():
 
     action = yaml.safe_load(SETUP_MD_PYTHON.read_text(encoding="utf-8"))
     cache = yaml.safe_load(VALIDATOR_CACHE_WORKFLOW.read_text(encoding="utf-8"))
-    docs = yaml.safe_load(DOCS_QUALITY_WORKFLOW.read_text(encoding="utf-8"))
     assert _setup_python_version(action["runs"]["steps"]) == version
     assert _setup_python_version(cache["jobs"]["build-cache"]["steps"]) == version
-    assert _setup_python_version(docs["jobs"]["docs-quality"]["steps"]) == version
+    docs_steps = suite_workflow()["jobs"]["docs-quality"]["steps"]
+    assert _setup_python_version(docs_steps) == version
     assert "3.x" not in SETUP_MD_PYTHON.read_text(encoding="utf-8")
     assert "3.x" not in VALIDATOR_CACHE_WORKFLOW.read_text(encoding="utf-8")
 
@@ -348,8 +340,7 @@ def test_tools_checkout_exposes_consumed_configuration():
         ".github/workflows/test-suite.yml",
         ".github/workflows/test-suite-jobs.yml",
         ".github/workflows/validator-cache.yml",
-        ".github/workflows/docs-quality.yml",
-        ".github/workflows/docs-quality-job.yml",
+        ".github/workflows/tools-tests-macos.yml",
         ".github/workflows/nightly-pr-validation.yml",
         ".github/workflows/pr-cache-cleanup.yml",
         "docs/src/content/resources/developer-setup.md",
@@ -359,6 +350,18 @@ def test_tools_checkout_exposes_consumed_configuration():
     assert not {"localisation", "resources"} & sparse
     assert checkout["with"]["fetch-depth"] == 1
     assert checkout["with"]["filter"] == "blob:none"
+
+
+def test_macos_tools_tests_run_after_merge_on_the_same_tree():
+    macos = yaml.safe_load(MACOS_TOOLS_WORKFLOW.read_text(encoding="utf-8"))
+    assert _workflow_trigger(MACOS_TOOLS_WORKFLOW)["push"]["branches"] == ["main"]
+    job = macos["jobs"]["tools-tests"]
+    assert job["runs-on"] == "macos-latest"
+    suite_checkout = suite_workflow()["jobs"]["tools-tests"]["steps"][0]["with"]
+    macos_checkout = job["steps"][0]["with"]
+    assert macos_checkout["sparse-checkout"] == suite_checkout["sparse-checkout"]
+    pytest_run = workflow_step("tools-tests", "Run cross-platform unit tests")["run"]
+    assert pytest_run in [step.get("run") for step in job["steps"]]
 
 
 def test_content_tests_run_once_with_the_game_tree():

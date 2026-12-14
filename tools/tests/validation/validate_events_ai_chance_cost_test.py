@@ -26,6 +26,7 @@ from validate_events import (
     find_option_cost_weights,
     money_commitment_effects,
     resolve_payments,
+    split_roles,
     stored_variable_signs,
 )
 from validator_common import idea_money_modifiers
@@ -2156,3 +2157,22 @@ def test_events_that_fire_each_other_settle(monkeypatch):
     kinds = _BOTH | {"uncertain"}
     for event_id in ("arm_empire.14", "arm_empire.17", "arm_empire.18"):
         assert payments.events[event_id] == ({"ARM": kinds}, {})
+
+
+_IDEA_CALLS = {
+    "added ideas run on_add": ("add_ideas = a b", ["@idea:on_add:a"]),
+    "removed ideas run on_remove": ("remove_ideas = r", ["@idea:on_remove:r"]),
+    "timed idea runs on_add then on_remove": (
+        "add_timed_idea = { idea = t days = 4 }",
+        ["@idea:on_add:t", "@idea:on_remove:t"],
+    ),
+    "swap runs the old on_remove and the new on_add": (
+        "swap_ideas = { remove_idea = x add_idea = y }",
+        ["@idea:on_remove:x", "@idea:on_add:y"],
+    ),
+}
+
+
+@pytest.mark.parametrize("effect, calls", _IDEA_CALLS.values(), ids=_IDEA_CALLS.keys())
+def test_idea_changes_call_their_callbacks(effect, calls):
+    assert split_roles(effect)[2] == [("ROOT", call) for call in calls]
