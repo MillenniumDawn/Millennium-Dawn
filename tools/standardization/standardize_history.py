@@ -51,7 +51,7 @@ _MODIFIER_CACHE: Dict[str, Dict[str, set]] = {}
 
 _OPENER_RE = re.compile(r"^([\w:]+)\s*=\s*\{")
 _LAW_RE = re.compile(r"law\s*=\s*yes\b")
-_LAWFILE_RE = re.compile(r"^AA_(law_|corruption|religion)", re.IGNORECASE)
+_LAWFILE_RE = re.compile(r"^00_law_")
 _TAG_PREFIX_RE = re.compile(r"^[A-Z]{3}_")
 
 
@@ -75,7 +75,7 @@ def _load_idea_classification(mod_root: str) -> Tuple[set, set]:
     """Return ``(law_tokens, faction_tokens)`` scanned from common/ideas/*.txt.
 
     A token is a Law when its category carries ``law = yes`` or it is defined in
-    an ``AA_law_*`` / corruption / religion file (excluding internal_factions).
+    a ``00_law_*`` file (excluding internal_factions).
     A token is an internal faction when it sits in the ``internal_factions``
     category.
     """
