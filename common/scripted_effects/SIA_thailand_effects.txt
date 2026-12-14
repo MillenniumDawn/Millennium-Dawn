@@ -96,17 +96,8 @@ SIA_ds_cleanup_effect = {
 # custom_effect_tooltip).
 SIA_ds_set_intensity = {
 	SIA_ds_recompute_floor = yes
-	add_to_variable = { SIA_insurgency_intensity = ds_delta }
 	# Floor-aware lower bound: clamp up to the floor first, then cap at 100.
-	if = {
-		limit = { check_variable = { SIA_insurgency_intensity < SIA_ds_intensity_floor } }
-		set_variable = { SIA_insurgency_intensity = SIA_ds_intensity_floor }
-	}
-	clamp_variable = {
-		var = SIA_insurgency_intensity
-		min = 0
-		max = 100
-	}
+	set_variable = { SIA_insurgency_intensity = { value = SIA_insurgency_intensity add = ds_delta max = SIA_ds_intensity_floor clamp = { min = 0 max = 100 } } }
 	SIA_ds_update_tier = yes
 	if = {
 		limit = { check_variable = { ds_delta < 0 } }
@@ -126,12 +117,7 @@ SIA_ds_raise_floor = {
 # TWIN-METER — community grievance (SIA_ds_grievance, 0-100) is the persistent root cause
 # behind the Deep South conflict.
 SIA_ds_set_grievance = {
-	add_to_variable = { SIA_ds_grievance = ds_grievance_delta }
-	clamp_variable = {
-		var = SIA_ds_grievance
-		min = 0
-		max = 100
-	}
+	set_variable = { SIA_ds_grievance = { value = SIA_ds_grievance add = ds_grievance_delta clamp = { min = 0 max = 100 } } }
 	SIA_ds_recompute_floor = yes
 	# pick the tooltip by sign — guard the "eases" tooltip on a strictly negative delta so a
 	# future zero-delta caller never shows green "eases (0)".
@@ -147,13 +133,7 @@ SIA_ds_set_grievance = {
 
 # Derive the intensity floor from the grievance meter (0.6x).
 SIA_ds_recompute_floor = {
-	set_variable = { SIA_ds_intensity_floor = SIA_ds_grievance }
-	multiply_variable = { SIA_ds_intensity_floor = 0.6 }
-	clamp_variable = {
-		var = SIA_ds_intensity_floor
-		min = 0
-		max = 100
-	}
+	set_variable = { SIA_ds_intensity_floor = { value = SIA_ds_grievance multiply = 0.6 clamp = { min = 0 max = 100 } } }
 	# the floor binds IMMEDIATELY.
 	if = {
 		limit = {
@@ -331,8 +311,7 @@ SIA_coup_set_risk = {
 		limit = { check_variable = { coup_delta > 0 } }
 		custom_effect_tooltip = SIA_coup_risk_increase_tt
 	}
-	add_to_variable = { SIA_coup_risk = coup_delta }
-	clamp_variable = { var = SIA_coup_risk min = 0 max = 100 }
+	set_variable = { SIA_coup_risk = { value = SIA_coup_risk add = coup_delta clamp = { min = 0 max = 100 } } }
 	SIA_coup_update_tier = yes
 }
 
@@ -347,8 +326,7 @@ SIA_coup_cleanup_effect = {
 ## SIA_strike_momentum (0-100) is the revolutionary-momentum meter for the SIA_general_strike.
 SIA_strike_add_momentum = {
 	custom_effect_tooltip = SIA_strike_momentum_tt
-	add_to_variable = { SIA_strike_momentum = strike_delta }
-	clamp_variable = { var = SIA_strike_momentum min = 0 max = 100 }
+	set_variable = { SIA_strike_momentum = { value = SIA_strike_momentum add = strike_delta clamp = { min = 0 max = 100 } } }
 }
 
 # Teardown shared by both strike outcomes: clear the flag, drop the ongoing idea, retire the
@@ -430,8 +408,7 @@ SIA_reform_pressure_set = {
 		limit = { check_variable = { reform_delta > 0 } }
 		custom_effect_tooltip = SIA_reform_pressure_increase_tt
 	}
-	add_to_variable = { SIA_reform_pressure = reform_delta }
-	clamp_variable = { var = SIA_reform_pressure min = 0 max = 100 }
+	set_variable = { SIA_reform_pressure = { value = SIA_reform_pressure add = reform_delta clamp = { min = 0 max = 100 } } }
 }
 
 # Signed pressure move with a tooltip. Caller: set_temp_variable = { pt_delta = N }.
@@ -444,8 +421,7 @@ SIA_pt_pressure_set = {
 		limit = { check_variable = { pt_delta > 0 } }
 		custom_effect_tooltip = SIA_pt_pressure_increase_tt
 	}
-	add_to_variable = { SIA_pheu_thai_pressure = pt_delta }
-	clamp_variable = { var = SIA_pheu_thai_pressure min = 0 max = 100 }
+	set_variable = { SIA_pheu_thai_pressure = { value = SIA_pheu_thai_pressure add = pt_delta clamp = { min = 0 max = 100 } } }
 	SIA_pt_update_tier = yes
 }
 
