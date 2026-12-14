@@ -77,8 +77,11 @@ These directories use numbered file names, and CI checks them:
 | `common/scripted_localisation` | `_scripted_localisation.txt` |
 | `common/opinion_modifiers`     | `_opinion_modifiers.txt`     |
 | `common/dynamic_modifiers`     | `_dynamic_modifiers.txt`     |
+| `common/ideas`                 | `_ideas.txt`                 |
 
 Use `NN_<system><suffix>` for shared systems, where `NN` is `00` through `98`. Use `99_<TAG><suffix>` for country files. Country files can add a topic after the tag, and the tag must match one in `common/country_tags/`.
+
+Files load in name order. Most shared idea files use `00_`. Defense companies and military spirits use `01_` so they keep loading after the `00_` files that open the same categories.
 
 # Focus Trees
 
