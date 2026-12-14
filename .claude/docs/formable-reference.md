@@ -25,7 +25,7 @@ Files:
   `common/decisions/categories/formable_nations.txt`: the decision formables.
 - `common/scripted_effects/00_formable_effects.txt`: `commit_special_formable`,
   `mark_formed_country_formable`, and the purchase timers.
-- `common/ideas/MD_formable_ideas.txt`: `reshaping_national_identity`.
+- `common/ideas/00_formable_ideas.txt`: `reshaping_national_identity`.
 - `tools/validation/validate_decisions.py`: `validate_formable_commitment_sync` and
   `_SPECIAL_FORMABLE_IDS`, the source of truth for special ids.
 
