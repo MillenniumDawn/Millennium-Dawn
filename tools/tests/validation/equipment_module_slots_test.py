@@ -7,8 +7,6 @@ module->category, module-driven slot unlocks) and each finding kind against
 synthetic hull/module fixtures.
 """
 
-import random
-
 import pytest
 from equipment_module_slots import (
     _depth0_text,
@@ -27,6 +25,8 @@ from equipment_module_slots import (
     parse_variant_names,
     role_strip_frames,
 )
+from hypothesis import example, given
+from shared.suite import script_text
 from shared.suite import write_under as _write
 from validate_ai_equipment import Validator
 
@@ -1848,20 +1848,17 @@ def _walk_depth0_text(text, lo, hi):
     return "".join(out)
 
 
-def test_depth0_text_matches_the_character_walk():
+@example('"a{b}"\\')
+@example('x = { y } z "{" w')
+@example("} a { b")
+@example('\\" { "} c')
+@given(script_text('{}"\\ a=\n', max_pieces=24))
+def test_depth0_text_matches_the_character_walk(text):
     """Quoted braces stay text, an escaped quote does not toggle, a stray `}`
     hides the rest, and index 0 checks the last character for a backslash."""
-    rng = random.Random(20261002)
-    fixed = ['"a{b}"\\', 'x = { y } z "{" w', "} a { b", '\\" { "} c']
-    texts = fixed + [
-        "".join(rng.choice('{}"\\ a=\n') for _ in range(rng.randint(0, 24)))
-        for _ in range(300)
-    ]
-    for text in texts:
-        for lo in range(len(text) + 1):
-            for hi in range(lo, len(text) + 1):
-                assert _depth0_text(text, lo, hi) == _walk_depth0_text(text, lo, hi), (
-                    text,
-                    lo,
-                    hi,
-                )
+    for lo in range(len(text) + 1):
+        for hi in range(lo, len(text) + 1):
+            assert _depth0_text(text, lo, hi) == _walk_depth0_text(text, lo, hi), (
+                lo,
+                hi,
+            )

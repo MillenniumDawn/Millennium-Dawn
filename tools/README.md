@@ -204,11 +204,30 @@ of that binary, so it runs on every machine. At most a couple of tests drive the
 binary, and they skip where it is missing. `tests/assets/md_art_convert_test.py` is
 the model.
 
+A scanner with a slow reference loop beside it, such as a brace walk, is checked
+against that loop with a Hypothesis property, not a `random.Random` loop.
+`script_text(pieces)` in `tools/shared/suite.py` draws text from characters or
+snippets; hand-picked inputs go on as `@example`. CI runs a fixed example set
+(`CI=true` replays it locally), so a red run reproduces.
+
 Removing a test as cleanup is its own change. The test must be dead or fail the row
 rules above, and the missed-line and partial-branch totals from `coverage json` must
 not rise. Run the suite with `--cov-context=test` to see which rows share a path.
 Shared paths only pick candidates: equal coverage does not show that two rows check
 the same rule.
+
+To check a row against the rule it pins, mutate the module and run its test file.
+mutmut 3 needs package imports, which this suite does not use, so run 2.5.1 on demand
+from a clean checkout:
+
+```bash
+uvx mutmut==2.5.1 run --paths-to-mutate tools/validation/validate_mios.py \
+  --tests-dir tools/tests \
+  --runner "python -m pytest -x -q -o addopts= tools/tests/validation/validate_mios_test.py"
+uvx mutmut==2.5.1 results
+```
+
+A mutant that survives with the row and dies without it is the rule the row pins.
 
 ## Quick Start
 

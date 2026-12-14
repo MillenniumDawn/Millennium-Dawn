@@ -17,10 +17,16 @@ from unittest.mock import patch
 
 import pytest
 import yaml
+from hypothesis import strategies as st
 from report_lib.models import Issue, Severity
 from shared_utils import iter_statements
 
 from shared.paths import REPO_ROOT
+
+
+def script_text(pieces, max_pieces=30):
+    """Strategy for text joined from *pieces*: characters of a string, or snippets."""
+    return st.lists(st.sampled_from(list(pieces)), max_size=max_pieces).map("".join)
 
 
 def imagemagick_available() -> bool:
