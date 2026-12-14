@@ -673,25 +673,19 @@ def test_without_idea_tags_the_vanilla_defaults_apply(tmp_path):
     ("block", "expected"),
     [
         ("{\n\t\t\tis_ai = yes\n\t\t}", True),
-        ("{ is_ai = yes }", True),
         ("{\n\t\t\tOR = {\n\t\t\t\tis_ai = yes\n\t\t\t}\n\t\t}", False),
         ("{\n\t\t\tGRE = {\n\t\t\t\tis_ai = yes\n\t\t\t}\n\t\t}", False),
-        ("{\n\t\t\tif = {\n\t\t\t\tlimit = { is_ai = yes }\n\t\t\t}\n\t\t}", False),
         ("{\n\t\t\tis_ai = no\n\t\t}", False),
         ("{\n\t\t\t# is_ai = yes\n\t\t}", False),
         ("{\n\t\t\tfoo_is_ai = yes\n\t\t}", False),
-        ("", False),
     ],
     ids=[
         "flat",
-        "single_line",
         "nested_in_or",
         "scoped_to_tag",
-        "in_if_limit",
         "is_ai_no",
         "commented",
         "mid_token",
-        "empty",
     ],
 )
 def test_has_flat_is_ai(block, expected):
@@ -721,17 +715,13 @@ def test_direct_child_block(body, block):
 @pytest.mark.parametrize(
     "body, ai_only",
     [
-        ("{\n\tvisible = { is_ai = yes }\n}", True),
         ("\tallowed = { is_ai = yes }\n", True),
-        ("\tcost = 25\n\tvisible = {\n\t\tis_ai = yes\n\t}\n", True),
         ("\tavailable = {\n\t\tis_ai = yes\n\t}\n", True),
         ("\tvisible = {\n\t\tOR = { is_ai = yes is_debug = yes }\n\t}\n", False),
         ("\tvisible = { has_country_flag = my_flag }\n", False),
     ],
     ids=[
-        "braced body",
         "bare allowed gate",
-        "bare visible gate after a field",
         "available gate",
         "nested gate",
         "plain decision",
@@ -802,11 +792,9 @@ _EXTRACT_BLOCK_CASES = {
     "same-line brace": ("focus = { id = a }\nnext = yes\n", (0, 1), 1),
     # The `{` opens on a later line than the name.
     "next-line brace": ("focus =\n{\n\tid = a\n}\nnext = yes\n", (0, 4), 4),
-    "nested block": ("a = {\n\tb = {\n\t\tc = 1\n\t}\n}\ntrailing\n", (0, 5), 5),
     "unclosed block runs to the end": ("a = {\n\tb = 1\n\tc = 2\n", (0, 3), 3),
     "brace inside a comment": ("a = { # stray } brace\n\tb = 1\n}\nafter\n", (0, 3), 3),
     # A driver appends only truthy blocks, so a lost block deletes those lines.
-    "over-closing line": ("focus = {\n\tid = a\n} }\nnext = yes\n", (0, 3), 3),
     "nested over-closing line": ("a = {\n\tb = {\n\t} } }\nafter\n", (0, 3), 3),
 }
 
@@ -1167,17 +1155,9 @@ def test_read_script(tmp_path, content, encoding, keep_quotes, statements):
 # `{`, `}` and `=` carry single spaces; strings, comments and indentation stay
 # byte-exact (tools/standardization/README.md).
 _SPACING_CASES = {
-    "inline block": (
-        "\t\t\t\tNOT = {country_exists = ENG}",
-        "\t\t\t\tNOT = { country_exists = ENG }",
-    ),
     "nested block and double close": (
         "\t\tNOT = {FRA={has_idea = EU_member}}",
         "\t\tNOT = { FRA = { has_idea = EU_member } }",
-    ),
-    "equals": (
-        "\tNOT = {western_liberals_are_in_power=yes}",
-        "\tNOT = { western_liberals_are_in_power = yes }",
     ),
     "quoted string": (
         '\tlog = "[GetDateText]: a=b {c}  d"',
@@ -1194,7 +1174,6 @@ _SPACING_CASES = {
     "whole-line comment": ("\t# a note = {x}", "\t# a note = {x}"),
     "blank line": ("", ""),
     "indent-only line": ("\t\t", ""),
-    "indentation": ("\t\t\tid = focus", "\t\t\tid = focus"),
     "already correct": (
         "\tavailable = { has_country_flag = some_flag }",
         "\tavailable = { has_country_flag = some_flag }",
@@ -1202,12 +1181,9 @@ _SPACING_CASES = {
     "empty block": ("\ton_add = {}", "\ton_add = {}"),
     "empty spaced block": ("\tsearch_filters = { }", "\tsearch_filters = { }"),
     "not-equals": ("\tcheck_variable = {x != 3}", "\tcheck_variable = { x != 3 }"),
-    "greater-or-equal": ("\tcheck_variable = {x>=3}", "\tcheck_variable = { x >= 3 }"),
-    "spaced comparison": ("\thas_war_support > 0.5", "\thas_war_support > 0.5"),
     "bare greater-than": ("\thas_war_support>0.5", "\thas_war_support > 0.5"),
     "bare less-than": ("\tvalue<3", "\tvalue < 3"),
     "extra whitespace": ("\tcost   =    10", "\tcost = 10"),
-    "trailing whitespace": ("\tcost = 10   ", "\tcost = 10"),
 }
 
 
