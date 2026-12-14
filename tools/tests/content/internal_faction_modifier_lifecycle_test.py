@@ -11,7 +11,7 @@ from shared_utils import iter_statements, strip_comments
 
 ROOT = Path(__file__).resolve().parents[3]
 IDEAS_SOURCE = strip_comments(
-    read_text(ROOT / "common/ideas/AA_law_internal_factions.txt")
+    read_text(ROOT / "common/ideas/00_law_internal_factions_ideas.txt")
 )
 EFFECTS_SOURCE = strip_comments(
     read_text(ROOT / "common/scripted_effects/00_internal_faction_effects.txt")
