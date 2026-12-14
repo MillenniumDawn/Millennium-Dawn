@@ -7,7 +7,7 @@ itself, whatever it gates on. A modifier tripping both reports both.
 Unlike an idea's `allowed`, `enable` is re-evaluated at runtime, so a trigger
 that can never be false costs something on every pass. The gates that must
 survive are the ones that go false while the modifier is still attached:
-`05_internal_factions_modifiers.txt` has no `remove_dynamic_modifier` anywhere,
+`05_internal_factions_dynamic_modifiers.txt` has no `remove_dynamic_modifier` anywhere,
 so its `has_idea` gates are the only thing switching a lost faction off.
 """
 
