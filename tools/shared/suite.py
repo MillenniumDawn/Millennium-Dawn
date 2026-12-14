@@ -101,6 +101,12 @@ def run_tool_script(script, *args, timeout=60) -> subprocess.CompletedProcess:
     )
 
 
+def call_main(monkeypatch, module, *argv):
+    """Call module.main() in process with argv after the script name."""
+    monkeypatch.setattr(sys, "argv", [module.__file__, *map(str, argv)])
+    return module.main()
+
+
 def run_mechanic_report(spec, *saves) -> subprocess.CompletedProcess:
     """Exercise argument parsing and output without starting another interpreter."""
     import report_mechanic_usage
@@ -117,15 +123,28 @@ def run_mechanic_report(spec, *saves) -> subprocess.CompletedProcess:
 
 
 def build_validator(validator_cls, root, **kwargs):
-    return validator_cls(
-        mod_path=str(root), use_colors=False, workers=1, no_cache=True, **kwargs
-    )
+    kwargs = {"workers": 1, "no_cache": True, **kwargs}
+    return validator_cls(mod_path=str(root), use_colors=False, **kwargs)
 
 
 def run_validator(validator_cls, tmp_path, **kwargs):
     validator = build_validator(validator_cls, tmp_path, **kwargs)
     validator.run_validations()
     return validator
+
+
+def pooled_and_in_process(validator_cls, root, monkeypatch):
+    """Issue rows from a two-worker pooled run and an in-process run, in order."""
+    monkeypatch.setenv("MD_MAX_WORKERS", "2")
+
+    def run(workers):
+        validator = validator_cls(
+            mod_path=str(root), use_colors=False, workers=workers, no_cache=True
+        )
+        validator.run_all_validations()
+        return [(i.category, i.message, i.file, i.line) for i in validator._issues]
+
+    return run(2), run(1)
 
 
 def checks_called_by_run(validator, monkeypatch):
@@ -162,6 +181,14 @@ def assert_findings(results, expected):
 
 def issue_categories(validator):
     return sorted(issue.category for issue in validator._issues)
+
+
+def issue_messages(validator, category=None):
+    return [
+        issue.message
+        for issue in validator._issues
+        if category is None or issue.category == category
+    ]
 
 
 def issue_rows(validator):
