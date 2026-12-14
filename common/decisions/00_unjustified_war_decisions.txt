@@ -1,0 +1,52 @@
+unjustified_war_category = {
+	declare_unjustified_war = {
+		icon = generic_military
+		cost = 50
+		target_array = global.countries
+
+		target_trigger = {
+			FROM = {
+				exists = yes
+				is_neighbor_of = ROOT
+				NOT = { has_war_with = ROOT }
+				NOT = { is_in_faction_with = ROOT }
+				NOT = { is_subject_of = ROOT }
+			}
+		}
+
+		war_with_target_on_complete = yes
+		days_re_enable = 180
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision declare_unjustified_war on [From.GetName]"
+			declare_war_on = {
+				target = FROM
+				type = annex_everything
+			}
+			add_stability = -0.15
+			add_war_support = -0.10
+			if = {
+				limit = { has_idea = unjustified_aggression_idea }
+				remove_ideas = unjustified_aggression_idea
+			}
+			add_timed_idea = {
+				idea = unjustified_aggression_idea
+				days = 365
+			}
+			add_named_threat = {
+				threat = 5
+				name = unjustified_war_threat
+			}
+			hidden_effect = {
+				every_other_country = {
+					add_opinion_modifier = {
+						target = ROOT
+						modifier = unjustified_aggression
+					}
+				}
+			}
+		}
+
+		ai_will_do = { base = 0 }
+	}
+}
