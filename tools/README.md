@@ -524,7 +524,7 @@ The model tools read their limits from `model_standards.py`, which mirrors the
 `audit_models.py` only reports. `optimize_mesh.py` takes mesh files, never folders, and
 prints what would change unless you pass `--write`. Do not run it over the whole model
 tree: check each changed model in game before committing it. Both need the `analysis`
-group; simplification also needs `pip install meshoptimizer==0.2.30a0`.
+group; simplification also needs the `mesh` group.
 
 `optimize_mesh.py --max-triangles N` goes further for models the guarded pass leaves over
 N. It cuts every connected part in proportion and may merge across hard edges and texture
