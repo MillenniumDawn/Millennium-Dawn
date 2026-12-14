@@ -16,7 +16,6 @@ _SPLIT_COUNTRY_DIRS = (
     "common/country_leader",
     "common/decisions",
     "common/dynamic_modifiers",
-    "common/ideas",
     "common/scripted_effects",
     "common/scripted_triggers",
     "events",
@@ -26,6 +25,7 @@ _NUMBERED_PREFIX = r"(?:(?!99)[0-9]{2}_(?:[A-Za-z0-9_]+_)?|99_(?P<tag>[A-Z0-9]{3
 # Directory: required filename suffix.
 _NUMBERED_DIRS = {
     "common/dynamic_modifiers": "dynamic_modifiers",
+    "common/ideas": "ideas",
     "common/opinion_modifiers": "opinion_modifiers",
     "common/scripted_localisation": "scripted_localisation",
 }
