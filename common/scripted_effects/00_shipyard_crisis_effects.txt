@@ -195,11 +195,7 @@ shipyard_monthly = {
 	add_to_variable = { shipyard_crisis_level = shipyard_drift }
 	clamp_variable = { var = shipyard_crisis_level min = 0 max = 100 }
 	shipyard_recalc = yes
-
-	if = {
-		limit = { is_ai = no }
-		shipyard_overload_check = yes
-	}
+	shipyard_overload_check = yes
 }
 
 # Country scope. Takes the signed point change in the temp variable shipyard_crisis_change.
@@ -273,7 +269,8 @@ shipyard_pay_drydock = {
 	modify_treasury_effect = yes
 }
 
-# Warn once, then penalize the player each month that dockyards in use exceed capacity.
+# Warn once, then penalize each month that dockyards in use exceed capacity.
+# The AI cannot free dockyards, so after each penalty it gets the event again to buy a grace period.
 shipyard_overload_check = {
 	if = {
 		limit = { check_variable = { shipyard_dockyards_in_use > shipyard_effective_dockyards } }
@@ -295,6 +292,10 @@ shipyard_overload_check = {
 				add_dynamic_modifier = { modifier = shipyard_overload_modifier days = 60 }
 			}
 			shipyard_recalc = yes
+			if = {
+				limit = { is_ai = yes }
+				country_event = { id = md_shipyard.1 days = 1 }
+			}
 		}
 	}
 	else = {
