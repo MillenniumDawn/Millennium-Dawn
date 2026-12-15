@@ -10,7 +10,7 @@ Examples:
     python3 tools/run.py estimate_gdp --all
     python3 tools/run.py gfx_entry_generator
     python3 tools/run.py publish_workshop release --full
-    python3 tools/run.py find_idea_references common/ideas/Greek.txt
+    python3 tools/run.py find_idea_references common/ideas/99_GRE_ideas.txt
     python3 tools/run.py standardize focus common/national_focus/SER.txt
     python3 tools/run.py review_branch main
 """
