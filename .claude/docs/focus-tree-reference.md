@@ -109,8 +109,10 @@ focus is still governed by `available`, `visible`, `prerequisite`, and `allow_br
 | `completion_reward_joint_originator` | Only the country that completed it    |
 | `completion_reward_joint_member`     | Every joint country but the completer |
 
-- All-members focus: omit `joint_trigger` and gate `available` with the membership
-  trigger. The default joint set is every country that has the tree.
+- All-members focus: set `joint_trigger` to the membership trigger and gate `available`
+  with it too. Without `joint_trigger`, the joint set is every country whose tree
+  includes the focus. For a focus in the generic tree, that is most of the world.
+  `allow_branch` hides the branch but does not narrow the joint set.
 - Country-specific focus: gate `available` to that country and restrict the set with
   `joint_trigger = { original_tag = TAG }`. Without it, other members still receive
   shared completion and rewards.
