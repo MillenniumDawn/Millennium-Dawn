@@ -1,0 +1,1381 @@
+# War between Kyiv and Moscow or Simferopol freezes the whole Crimea mechanic.
+UKR_crimean_bop_war_blocks_actions = {
+	UKR = {
+		OR = {
+			has_war_with = SOV
+			has_war_with = CRM
+		}
+	}
+}
+
+UKR_crimean_bop_crimea_is_held = {
+	country_exists = UKR
+	669 = {
+		OR = {
+			is_owned_by = UKR
+			AND = {
+				is_owned_by = CRM
+				CRM = { is_subject_of = UKR }
+			}
+		}
+	}
+}
+
+SOV_holds_crimea = {
+	669 = {
+		OR = {
+			is_owned_by = SOV
+			AND = {
+				is_owned_by = CRM
+				CRM = { is_subject_of = SOV }
+			}
+		}
+	}
+}
+
+# Turkish programs survive a settlement; under Russia they last until Moscow closes access.
+TUR_crimea_has_access = {
+	country_exists = UKR
+	OR = {
+		UKR_crimean_bop_crimea_is_held = yes
+		AND = {
+			SOV_holds_crimea = yes
+			UKR = { NOT = { has_country_flag = UKR_crimean_bop_turkish_access_closed_flag } }
+		}
+	}
+}
+
+UKR_crimean_bop_tatar_schools_must_stop = {
+	OR = {
+		UKR_crimean_bop_war_blocks_actions = yes
+		AND = {
+			check_variable = { UKR_crimean_bop_tatar_schools_sponsor = TUR.id }
+			NOT = { TUR_crimea_has_access = yes }
+		}
+		AND = {
+			NOT = { check_variable = { UKR_crimean_bop_tatar_schools_sponsor = TUR.id } }
+			OR = {
+				has_country_flag = UKR_crimean_bop_settlement_resolved_flag
+				NOT = { UKR_crimean_bop_crimea_is_held = yes }
+			}
+		}
+	}
+}
+
+UKR_crimean_bop_housing_must_stop = {
+	OR = {
+		UKR_crimean_bop_war_blocks_actions = yes
+		AND = {
+			check_variable = { UKR_crimean_bop_housing_sponsor = TUR.id }
+			NOT = { TUR_crimea_has_access = yes }
+		}
+		AND = {
+			NOT = { check_variable = { UKR_crimean_bop_housing_sponsor = TUR.id } }
+			OR = {
+				has_country_flag = UKR_crimean_bop_settlement_resolved_flag
+				NOT = { UKR_crimean_bop_crimea_is_held = yes }
+			}
+		}
+	}
+}
+
+# Do not run a second political settlement while another Crimea status transition is active.
+UKR_crimean_bop_can_negotiate_settlement = {
+	669 = { is_owned_by = UKR }
+	country_exists = SOV
+	NOT = { UKR_crimean_bop_war_blocks_actions = yes }
+	NOT = { country_exists = CRM }
+	NOT = { has_country_flag = UKR_crimea_2004_pending }
+	NOT = { has_country_flag = UKR_crimea_2004_departed }
+	NOT = { has_country_flag = UKR_crimea_2014_chain_active }
+}
+
+UKR_crimean_bop_crimean_roadworks_can_finish = {
+	NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+	NOT = { has_country_flag = UKR_crimean_bop_road_funds_diverted_flag }
+	669 = { is_owned_by = UKR }
+}
+
+UKR_crimean_bop_can_rescue_crimean_roadworks = {
+	has_active_mission = UKR_crimean_bop_crimean_roadworks_mission
+	has_country_flag = UKR_crimean_bop_road_funds_diverted_flag
+	NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+	669 = { is_owned_by = UKR }
+}
+
+UKR_crimean_bop_can_audit_crimean_roadworks = {
+	OR = {
+		has_idea = corruption_level_01
+		has_idea = corruption_level_02
+		has_idea = corruption_level_03
+		has_idea = corruption_level_04
+	}
+}
+
+# Every trigger below is evaluated in UKR country scope except
+# CRM-status tests (CRM).
+UKR_crimean_bop_2014_russian_dominance = {
+	NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+	check_variable = { var = UKR_crimean_bop_russian_influence value = 45 compare = greater_than_or_equals }
+	check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 45 compare = less_than_or_equals }
+	check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 20 compare = less_than_or_equals }
+}
+
+UKR_crimean_bop_2014_ukrainian_coalition = {
+	has_country_flag = UKR_crimean_bop_initialized_flag
+	OR = {
+		has_country_flag = UKR_crimean_bop_joint_governance_flag
+		has_country_flag = UKR_crimean_bop_tatar_compromise_flag
+		AND = {
+			check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 40 compare = greater_than_or_equals }
+			check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 30 compare = greater_than_or_equals }
+			check_variable = { var = UKR_crimean_bop_russian_influence value = 30 compare = less_than_or_equals }
+		}
+	}
+}
+
+UKR_crimean_bop_2014_contested = {
+	has_country_flag = UKR_crimean_bop_initialized_flag
+	NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+	NOT = { UKR_crimean_bop_2014_russian_dominance = yes }
+	NOT = { UKR_crimean_bop_2014_ukrainian_coalition = yes }
+}
+
+UKR_crimean_bop_2014_chain_eligible = {
+	NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+	669 = { is_owned_by = UKR }
+	NOT = { country_exists = CRM }
+}
+
+UKR_crimean_bop_allows_sov_political_pressure = {
+	has_country_flag = UKR_crimean_bop_initialized_flag
+	NOT = { has_country_flag = UKR_crimean_bop_russian_preparation_cooldown_flag }
+	NOT = { has_country_flag = UKR_crimean_bop_russian_takeover_flag }
+	NOT = { has_country_flag = UKR_crimean_bop_russian_tatar_arrangement_flag }
+	NOT = { has_country_flag = UKR_crimean_bop_russian_preparation_complete_flag }
+	NOT = { has_country_flag = UKR_crimean_bop_russian_preparation_pending_flag }
+	check_variable = { var = UKR_crimean_bop_russian_influence value = 30 compare = greater_than_or_equals }
+	check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 40 compare = less_than_or_equals }
+	OR = {
+		669 = { is_owned_by = UKR }
+		AND = { country_exists = CRM CRM = { is_subject_of = UKR owns_state = 669 } }
+	}
+}
+
+UKR_crimean_bop_allows_sov_annexation_focus = {
+	NOT = { has_country_flag = UKR_crimean_bop_resisted_takeover_flag }
+	OR = {
+		has_country_flag = UKR_crimean_bop_fleet_withdrawal_demanded_flag
+		UKR_crimean_bop_2014_russian_dominance = yes
+		AND = {
+			has_country_flag = UKR_crimean_bop_russian_preparation_complete_flag
+			check_variable = { var = UKR_crimean_bop_russian_influence value = 45 compare = greater_than_or_equals }
+			check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 35 compare = less_than_or_equals }
+		}
+	}
+}
+
+UKR_crimean_bop_requires_sov_annexation_negotiations = {
+	OR = {
+		has_country_flag = UKR_crimean_bop_joint_governance_flag
+		has_country_flag = UKR_crimean_bop_tatar_compromise_flag
+		has_country_flag = UKR_crimean_bop_tatar_autonomy_flag
+		has_country_flag = UKR_crimean_bop_condominium_flag
+		has_country_flag = UKR_crimean_bop_rejected_condominium_flag
+		has_country_flag = UKR_crimean_bop_russian_tatar_arrangement_flag
+		has_country_flag = UKR_crimean_bop_challenge_russian_tatar_arrangement_flag
+	}
+}
+
+# National Bolsheviks: an independent Ukrainian claim to 696 must always
+# survive a Crimean treaty. Crimea 669 gets its own threshold.
+UKR_crimean_bop_allows_sov_nazbol_claim = {
+	OR = {
+		AND = {
+			NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+			check_variable = { var = UKR_crimean_bop_russian_influence value = 50 compare = greater_than_or_equals }
+			check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 25 compare = less_than_or_equals }
+		}
+		AND = {
+			has_country_flag = UKR_crimean_bop_russian_preparation_complete_flag
+			NOT = { has_country_flag = UKR_crimean_bop_tatar_autonomy_flag }
+			check_variable = { var = UKR_crimean_bop_russian_influence value = 45 compare = greater_than_or_equals }
+			check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 35 compare = less_than_or_equals }
+		}
+	}
+}
+
+UKR_crimean_bop_allows_sov_revolution_transfer = {
+	OR = {
+		AND = {
+			NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+			check_variable = { var = UKR_crimean_bop_russian_influence value = 45 compare = greater_than_or_equals }
+			check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 30 compare = less_than }
+		}
+		AND = {
+			has_country_flag = UKR_crimean_bop_russian_preparation_complete_flag
+			NOT = { has_country_flag = UKR_crimean_bop_tatar_autonomy_flag }
+			check_variable = { var = UKR_crimean_bop_russian_influence value = 45 compare = greater_than_or_equals }
+			check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 30 compare = less_than }
+		}
+	}
+}
+
+# SOV country scope, for the named Russian subject referendum focus.
+UKR_crimean_bop_historical_ai_before_2014 = {
+	is_ai = yes
+	is_historical_focus_on = yes
+	date < 2014.1.1
+}
+
+UKR_crimean_bop_ai_pro_russian_path = {
+	OR = {
+		has_global_flag = UKR_REGIONS_FOCUS_PATH
+		has_global_flag = UKR_COMMUNIST_FOCUS_PATH
+		has_global_flag = UKR_VITRENKO_FOCUS_PATH
+		AND = {
+			NOT = { UKR_ai_historical_path = yes }
+			NOT = { UKR_ai_alt_path = yes }
+			is_in_faction_with = SOV
+		}
+	}
+}
+
+UKR_crimean_bop_show_ukrainian_influence = {
+	OR = {
+		is_ai = yes
+		NOT = { has_country_flag = UKR_crimean_bop_ukrainian_filter_hidden_flag }
+	}
+}
+
+UKR_crimean_bop_show_tatar_influence = {
+	OR = {
+		is_ai = yes
+		NOT = { has_country_flag = UKR_crimean_bop_tatar_filter_hidden_flag }
+	}
+}
+
+UKR_crimean_bop_show_russian_influence = {
+	OR = {
+		is_ai = yes
+		NOT = { has_country_flag = UKR_crimean_bop_russian_filter_hidden_flag }
+	}
+}
+
+# Decision visibility shared with the flag tooltips. The list filter is applied by the decisions.
+UKR_crimean_bop_expand_administration_stage_1_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_expand_administration_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_expand_administration_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_expand_administration_phase value = 0 compare = equals }
+		check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 63 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 2 compare = greater_than_or_equals }
+		OR = { check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 25 compare = greater_than_or_equals } check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 43 compare = less_than_or_equals } }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_expand_administration_stage_2_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_expand_administration_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_expand_administration_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_expand_administration_phase value = 1 compare = equals }
+		check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 63 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 2 compare = greater_than_or_equals }
+		OR = { check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 25 compare = greater_than_or_equals } check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 43 compare = less_than_or_equals } }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_expand_administration_stage_3_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_expand_administration_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_expand_administration_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_expand_administration_phase value = 2 compare = equals }
+		check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 63 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 2 compare = greater_than_or_equals }
+		OR = { check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 25 compare = greater_than_or_equals } check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 43 compare = less_than_or_equals } }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_security_services_stage_1_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_security_services_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_security_services_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_security_services_phase value = 0 compare = equals }
+		check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 63 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 2 compare = greater_than_or_equals }
+		OR = { check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 25 compare = greater_than_or_equals } check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 43 compare = less_than_or_equals } }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 30 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_security_services_stage_2_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_security_services_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_security_services_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_security_services_phase value = 1 compare = equals }
+		check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 63 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 2 compare = greater_than_or_equals }
+		OR = { check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 25 compare = greater_than_or_equals } check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 43 compare = less_than_or_equals } }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 30 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_broadcast_stage_1_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_broadcast_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_broadcast_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_broadcast_phase value = 0 compare = equals }
+		check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 63 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 2 compare = greater_than_or_equals }
+		OR = { check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 25 compare = greater_than_or_equals } check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 43 compare = less_than_or_equals } }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_broadcast_stage_2_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_broadcast_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_broadcast_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_broadcast_phase value = 1 compare = equals }
+		check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 63 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 2 compare = greater_than_or_equals }
+		OR = { check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 25 compare = greater_than_or_equals } check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 43 compare = less_than_or_equals } }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_broadcast_stage_3_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_broadcast_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_broadcast_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_broadcast_phase value = 2 compare = equals }
+		check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 63 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 2 compare = greater_than_or_equals }
+		OR = { check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 25 compare = greater_than_or_equals } check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 43 compare = less_than_or_equals } }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_fleet_oversight_stage_1_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_fleet_oversight_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_fleet_oversight_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_fleet_oversight_phase value = 0 compare = equals }
+		check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 63 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 2 compare = greater_than_or_equals }
+		OR = { check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 25 compare = greater_than_or_equals } check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 43 compare = less_than_or_equals } }
+		date > 2003.1.1
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_fleet_oversight_stage_2_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_fleet_oversight_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_fleet_oversight_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_fleet_oversight_phase value = 1 compare = equals }
+		check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 63 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 2 compare = greater_than_or_equals }
+		OR = { check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 25 compare = greater_than_or_equals } check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 43 compare = less_than_or_equals } }
+		date > 2003.1.1
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_restrict_mejlis_stage_1_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_restrict_mejlis_pending_flag }
+
+		check_variable = { var = UKR_crimean_bop_restrict_mejlis_phase value = 0 compare = equals }
+		check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 63 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 2 compare = greater_than_or_equals }
+		OR = { check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 25 compare = greater_than_or_equals } check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 43 compare = less_than_or_equals } }
+		check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 15 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_centralize_education_stage_1_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_centralize_education_pending_flag }
+
+		check_variable = { var = UKR_crimean_bop_centralize_education_phase value = 0 compare = equals }
+		check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 63 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 2 compare = greater_than_or_equals }
+		OR = { check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 25 compare = greater_than_or_equals } check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 43 compare = less_than_or_equals } }
+		check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 15 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_devolve_powers_stage_1_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_devolve_powers_pending_flag }
+
+		check_variable = { var = UKR_crimean_bop_devolve_powers_phase value = 0 compare = equals }
+		check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 63 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 2 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_tatar_schools_stage_1_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { AND = { has_country_flag = UKR_crimean_bop_turkey_cooperation_flag country_exists = TUR NOT = { has_war_with = TUR } } }
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_tatar_schools_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_tatar_schools_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_tatar_schools_phase value = 0 compare = equals }
+		check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 63 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 2 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_tatar_schools_stage_2_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { AND = { has_country_flag = UKR_crimean_bop_turkey_cooperation_flag country_exists = TUR NOT = { has_war_with = TUR } } }
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_tatar_schools_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_tatar_schools_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_tatar_schools_phase value = 1 compare = equals }
+		check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 63 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 2 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_tatar_schools_stage_3_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { AND = { has_country_flag = UKR_crimean_bop_turkey_cooperation_flag country_exists = TUR NOT = { has_war_with = TUR } } }
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_tatar_schools_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_tatar_schools_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_tatar_schools_phase value = 2 compare = equals }
+		check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 63 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 2 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_mejlis_representation_stage_1_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_mejlis_representation_pending_flag }
+
+		check_variable = { var = UKR_crimean_bop_mejlis_representation_phase value = 0 compare = equals }
+		check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 63 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 2 compare = greater_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 20 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_tatar_seats_stage_1_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_tatar_seats_pending_flag }
+
+		check_variable = { var = UKR_crimean_bop_tatar_seats_phase value = 0 compare = equals }
+		check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 63 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 2 compare = greater_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 25 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_land_restrictions_stage_1_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_land_restrictions_pending_flag }
+
+		check_variable = { var = UKR_crimean_bop_land_restrictions_phase value = 0 compare = equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 73 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 2 compare = greater_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 15 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_repatriation_from_turkey_stage_1_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { AND = { has_country_flag = UKR_crimean_bop_turkey_cooperation_flag country_exists = TUR NOT = { has_war_with = TUR } } }
+		country_exists = TUR
+		669 = { is_owned_by = UKR }
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_turkey_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_turkey_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_repatriation_from_turkey_phase value = 0 compare = equals }
+		check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 63 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 2 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_repatriation_from_turkey_stage_2_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { AND = { has_country_flag = UKR_crimean_bop_turkey_cooperation_flag country_exists = TUR NOT = { has_war_with = TUR } } }
+		country_exists = TUR
+		669 = { is_owned_by = UKR }
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_turkey_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_turkey_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_repatriation_from_turkey_phase value = 1 compare = equals }
+		check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 63 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 2 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_repatriation_from_turkey_stage_3_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { AND = { has_country_flag = UKR_crimean_bop_turkey_cooperation_flag country_exists = TUR NOT = { has_war_with = TUR } } }
+		country_exists = TUR
+		669 = { is_owned_by = UKR }
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_turkey_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_turkey_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_repatriation_from_turkey_phase value = 2 compare = equals }
+		check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 63 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 2 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_housing_stage_1_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { AND = { has_country_flag = UKR_crimean_bop_turkey_cooperation_flag country_exists = TUR NOT = { has_war_with = TUR } } }
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_housing_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_housing_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_housing_phase value = 0 compare = equals }
+		check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 63 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 2 compare = greater_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_returnees_population value = 1000 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_housing_stage_2_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { AND = { has_country_flag = UKR_crimean_bop_turkey_cooperation_flag country_exists = TUR NOT = { has_war_with = TUR } } }
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_housing_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_housing_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_housing_phase value = 1 compare = equals }
+		check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 63 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 2 compare = greater_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_returnees_population value = 1000 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_russian_media_stage_1_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		UKR_crimean_bop_pro_russian_government = yes
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_russian_media_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_russian_media_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_russian_media_phase value = 0 compare = equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 73 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 2 compare = greater_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 30 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_russian_media_stage_2_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		UKR_crimean_bop_pro_russian_government = yes
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_russian_media_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_russian_media_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_russian_media_phase value = 1 compare = equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 73 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 2 compare = greater_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 30 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_russian_media_stage_3_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		UKR_crimean_bop_pro_russian_government = yes
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_russian_media_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_russian_media_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_russian_media_phase value = 2 compare = equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 73 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 2 compare = greater_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 30 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_local_councils_stage_1_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		UKR_crimean_bop_pro_russian_government = yes
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_local_councils_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_local_councils_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_local_councils_phase value = 0 compare = equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 73 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 2 compare = greater_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 30 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_local_councils_stage_2_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		UKR_crimean_bop_pro_russian_government = yes
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_local_councils_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_local_councils_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_local_councils_phase value = 1 compare = equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 73 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 2 compare = greater_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 30 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_local_councils_stage_3_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		UKR_crimean_bop_pro_russian_government = yes
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_local_councils_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_local_councils_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_local_councils_phase value = 2 compare = equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 73 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 2 compare = greater_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 30 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_russian_investment_stage_1_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		UKR_crimean_bop_pro_russian_government = yes
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_russian_investment_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_russian_investment_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_russian_investment_phase value = 0 compare = equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 73 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 2 compare = greater_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 30 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_russian_investment_stage_2_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		UKR_crimean_bop_pro_russian_government = yes
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_russian_investment_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_russian_investment_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_russian_investment_phase value = 1 compare = equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 73 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 2 compare = greater_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 30 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_russian_investment_stage_3_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		UKR_crimean_bop_pro_russian_government = yes
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_russian_investment_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_russian_investment_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_russian_investment_phase value = 2 compare = equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 73 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 2 compare = greater_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 30 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_restrict_russian_media_stage_1_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_restrict_russian_media_pending_flag }
+
+		check_variable = { var = UKR_crimean_bop_restrict_russian_media_phase value = 0 compare = equals }
+		check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 63 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 2 compare = greater_than_or_equals }
+		OR = { check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 25 compare = greater_than_or_equals } check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 43 compare = less_than_or_equals } }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_inspect_fleet_stage_1_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_inspect_fleet_pending_flag }
+
+		check_variable = { var = UKR_crimean_bop_inspect_fleet_phase value = 0 compare = equals }
+		check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 63 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 2 compare = greater_than_or_equals }
+		OR = { check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 25 compare = greater_than_or_equals } check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 43 compare = less_than_or_equals } }
+		date > 2003.1.1
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_can_expand_sevastopol_base = {
+	NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+	NOT = { has_war_with = SOV }
+	669 = { is_owned_by = UKR }
+	1112 = { is_owned_by = SOV is_controlled_by = SOV }
+}
+
+UKR_crimean_bop_can_build_kerch_bridge = {
+	NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+	NOT = { has_war_with = SOV }
+	669 = { is_owned_by = UKR is_controlled_by = UKR }
+	668 = { is_owned_by = SOV is_controlled_by = SOV }
+}
+
+UKR_crimean_bop_voluntary_fleet_concessions_is_visible = {
+	UKR_crimean_bop_can_expand_sevastopol_base = yes
+	NOT = { has_country_flag = UKR_crimean_bop_fleet_negotiation_flag }
+	check_variable = { var = UKR_crimean_bop_russian_influence value = 35 compare = greater_than_or_equals }
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_can_receive_crimean_tatar_returnees = {
+	has_country_flag = UKR_crimean_bop_initialized_flag
+	NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+	669 = { is_owned_and_controlled_by = UKR }
+}
+
+UKR_crimean_bop_request_repatriation_from_romania_is_visible = {
+	UKR_crimean_bop_can_receive_crimean_tatar_returnees = yes
+	country_exists = ROM
+	NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_romania_pending_flag }
+	NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_romania_completed_flag }
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_repatriation_from_romania_is_possible = {
+	UKR_crimean_bop_can_receive_crimean_tatar_returnees = yes
+	country_exists = ROM
+	NOT = { has_war_with = ROM }
+	ROM = { capital_scope = { state_population > 25000 } }
+}
+
+UKR_crimean_bop_request_repatriation_from_bulgaria_is_visible = {
+	UKR_crimean_bop_can_receive_crimean_tatar_returnees = yes
+	country_exists = BUL
+	NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_bulgaria_pending_flag }
+	NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_bulgaria_completed_flag }
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_repatriation_from_bulgaria_is_possible = {
+	UKR_crimean_bop_can_receive_crimean_tatar_returnees = yes
+	country_exists = BUL
+	NOT = { has_war_with = BUL }
+	BUL = { capital_scope = { state_population > 2000 } }
+}
+
+UKR_crimean_bop_request_repatriation_from_kazakhstan_is_visible = {
+	UKR_crimean_bop_can_receive_crimean_tatar_returnees = yes
+	country_exists = KAZ
+	NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_kazakhstan_pending_flag }
+	NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_kazakhstan_completed_flag }
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_repatriation_from_kazakhstan_is_possible = {
+	UKR_crimean_bop_can_receive_crimean_tatar_returnees = yes
+	country_exists = KAZ
+	NOT = { has_war_with = KAZ }
+	KAZ = { capital_scope = { state_population > 2000 } }
+}
+
+UKR_crimean_bop_request_repatriation_from_uzbekistan_is_visible = {
+	UKR_crimean_bop_can_receive_crimean_tatar_returnees = yes
+	country_exists = UZB
+	NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_uzbekistan_pending_flag }
+	NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_uzbekistan_completed_flag }
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_repatriation_from_uzbekistan_is_possible = {
+	UKR_crimean_bop_can_receive_crimean_tatar_returnees = yes
+	country_exists = UZB
+	NOT = { has_war_with = UZB }
+	UZB = { capital_scope = { state_population > 240000 } }
+	custom_trigger_tooltip = { tooltip = UKR_crimean_bop_uzbekistan_repatriation_influence_tt check_variable = { var = UZB.UKR_crimean_bop_repatriation_ukrainian_influence_share value = 12 compare = greater_than_or_equals } }
+}
+
+UKR_crimean_bop_request_repatriation_from_russia_is_visible = {
+	UKR_crimean_bop_can_receive_crimean_tatar_returnees = yes
+	country_exists = SOV
+	NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_russia_pending_flag }
+	NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_russia_completed_flag }
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_repatriation_from_russia_is_possible = {
+	UKR_crimean_bop_can_receive_crimean_tatar_returnees = yes
+	country_exists = SOV
+	NOT = { has_war_with = SOV }
+	SOV = { capital_scope = { state_population > 3000 } }
+	custom_trigger_tooltip = {
+		tooltip = UKR_crimean_bop_repatriation_from_europe_completed_tt
+		UKR_crimean_bop_has_completed_balkan_repatriation = yes
+	}
+	custom_trigger_tooltip = {
+		tooltip = UKR_crimean_bop_repatriation_from_asia_completed_tt
+		OR = {
+			has_country_flag = UKR_crimean_bop_repatriation_from_kazakhstan_completed_flag
+			has_country_flag = UKR_crimean_bop_repatriation_from_uzbekistan_completed_flag
+		}
+	}
+	custom_trigger_tooltip = {
+		tooltip = UKR_crimean_bop_repatriation_from_turkey_completed_tt
+		check_variable = { var = UKR_crimean_bop_returnees_from_turkey value = 108000 compare = greater_than_or_equals }
+	}
+	custom_trigger_tooltip = {
+		tooltip = UKR_crimean_bop_repatriation_ukrainian_influence_in_russia_tt
+		check_variable = { var = SOV.UKR_crimean_bop_repatriation_ukrainian_influence_share value = 10 compare = greater_than }
+	}
+}
+
+UKR_crimean_bop_has_completed_balkan_repatriation = {
+	OR = {
+		has_country_flag = UKR_crimean_bop_repatriation_from_romania_completed_flag
+		has_country_flag = UKR_crimean_bop_repatriation_from_bulgaria_completed_flag
+	}
+}
+
+UKR_crimean_bop_consult_lipka_tatars_is_visible = {
+	has_country_flag = UKR_crimean_bop_repatriation_from_romania_completed_flag
+	has_country_flag = UKR_crimean_bop_repatriation_from_bulgaria_completed_flag
+	NOT = { has_country_flag = UKR_crimean_bop_lipka_tatar_consultations_completed_flag }
+	NOT = { has_active_mission = UKR_crimean_bop_lipka_tatar_consultations_mission }
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_request_repatriation_from_lithuania_is_visible = {
+	UKR_crimean_bop_can_receive_crimean_tatar_returnees = yes
+	country_exists = LIT
+	has_country_flag = UKR_crimean_bop_lipka_tatar_consultations_completed_flag
+	NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_lithuania_pending_flag }
+	NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_lithuania_completed_flag }
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_repatriation_from_lithuania_is_possible = {
+	UKR_crimean_bop_can_receive_crimean_tatar_returnees = yes
+	country_exists = LIT
+	NOT = { has_war_with = LIT }
+	LIT = { capital_scope = { state_population > 3000 } }
+}
+
+UKR_crimean_bop_request_repatriation_from_poland_is_visible = {
+	UKR_crimean_bop_can_receive_crimean_tatar_returnees = yes
+	country_exists = POL
+	has_country_flag = UKR_crimean_bop_lipka_tatar_consultations_completed_flag
+	NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_poland_pending_flag }
+	NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_poland_completed_flag }
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_repatriation_from_poland_is_possible = {
+	UKR_crimean_bop_can_receive_crimean_tatar_returnees = yes
+	country_exists = POL
+	NOT = { has_war_with = POL }
+	POL = { capital_scope = { state_population > 5000 } }
+}
+
+UKR_crimean_bop_request_repatriation_from_belarus_is_visible = {
+	UKR_crimean_bop_can_receive_crimean_tatar_returnees = yes
+	country_exists = BLR
+	has_country_flag = UKR_crimean_bop_lipka_tatar_consultations_completed_flag
+	has_country_flag = UKR_crimean_bop_repatriation_from_russia_completed_flag
+	NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_belarus_pending_flag }
+	NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_belarus_completed_flag }
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+UKR_crimean_bop_repatriation_from_belarus_is_possible = {
+	UKR_crimean_bop_can_receive_crimean_tatar_returnees = yes
+	country_exists = BLR
+	NOT = { has_war_with = BLR }
+	BLR = { capital_scope = { state_population > 10000 } }
+}
+
+SOV_crimea_russian_media_stage_1_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_russian_media_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_russian_media_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_russian_media_phase value = 0 compare = equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 73 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 2 compare = greater_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 30 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+SOV_crimea_russian_media_stage_2_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_russian_media_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_russian_media_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_russian_media_phase value = 1 compare = equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 73 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 2 compare = greater_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 30 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+SOV_crimea_russian_media_stage_3_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_russian_media_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_russian_media_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_russian_media_phase value = 2 compare = equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 73 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 2 compare = greater_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 30 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+SOV_crimea_local_councils_stage_1_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_local_councils_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_local_councils_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_local_councils_phase value = 0 compare = equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 73 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 2 compare = greater_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 30 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+SOV_crimea_local_councils_stage_2_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_local_councils_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_local_councils_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_local_councils_phase value = 1 compare = equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 73 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 2 compare = greater_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 30 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+SOV_crimea_local_councils_stage_3_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_local_councils_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_local_councils_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_local_councils_phase value = 2 compare = equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 73 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 2 compare = greater_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 30 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+SOV_crimea_russian_investment_stage_1_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_russian_investment_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_russian_investment_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_russian_investment_phase value = 0 compare = equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 73 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 2 compare = greater_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 30 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+SOV_crimea_russian_investment_stage_2_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_russian_investment_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_russian_investment_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_russian_investment_phase value = 1 compare = equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 73 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 2 compare = greater_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 30 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+SOV_crimea_russian_investment_stage_3_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_russian_investment_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_russian_investment_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_russian_investment_phase value = 2 compare = equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 73 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 2 compare = greater_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 30 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+SOV_crimea_request_fleet_privileges_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		UKR_crimean_bop_voluntary_fleet_concessions_is_visible = yes
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+SOV_crimea_demand_kerch_bridge_is_visible = {
+	NOT = { has_country_flag = SOV_crimea_kerch_bridge_requested_flag }
+	NOT = { has_railway_connection = { path = { 9680 6741 } } }
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		UKR_crimean_bop_can_build_kerch_bridge = yes
+		NOT = { UKR_crimean_bop_nationalists_in_power = yes }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 40 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+SOV_crimea_build_tuzla_dam_is_visible = {
+	NOT = { has_country_flag = SOV_crimea_tuzla_dam_started_flag }
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		UKR_crimean_bop_can_build_kerch_bridge = yes
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+SOV_crimea_prepare_pressure_is_visible = {
+	UKR = { UKR_crimean_bop_allows_sov_political_pressure = yes }
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+SOV_crimea_escalation_after_rejection_is_visible = {
+	has_country_flag = SOV_crimea_escalation_ready_flag
+	OR = {
+		669 = { is_owned_by = UKR }
+		AND = { 669 = { is_owned_by = CRM } CRM = { is_subject_of = UKR } }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+SOV_crimea_seek_local_allies_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 35 compare = greater_than }
+		NOT = { has_country_flag = SOV_crimea_local_allies_pending_flag }
+		NOT = { has_country_flag = SOV_crimea_local_allies_cooldown_flag }
+	}
+	OR = { 669 = { is_owned_by = UKR } 669 = { is_owned_by = CRM } }
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+TUR_crimea_tatar_schools_stage_1_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { has_country_flag = UKR_crimean_bop_tatar_schools_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_tatar_schools_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_tatar_schools_phase value = 0 compare = equals }
+		check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 63 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 2 compare = greater_than_or_equals }
+	}
+	TUR_crimea_has_access = yes
+}
+
+TUR_crimea_tatar_schools_stage_2_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { has_country_flag = UKR_crimean_bop_tatar_schools_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_tatar_schools_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_tatar_schools_phase value = 1 compare = equals }
+		check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 63 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 2 compare = greater_than_or_equals }
+	}
+	TUR_crimea_has_access = yes
+}
+
+TUR_crimea_tatar_schools_stage_3_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { has_country_flag = UKR_crimean_bop_tatar_schools_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_tatar_schools_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_tatar_schools_phase value = 2 compare = equals }
+		check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 63 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 2 compare = greater_than_or_equals }
+	}
+	TUR_crimea_has_access = yes
+}
+
+TUR_crimea_repatriation_from_turkey_stage_1_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_turkey_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_turkey_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_repatriation_from_turkey_phase value = 0 compare = equals }
+		check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 63 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 2 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+TUR_crimea_repatriation_from_turkey_stage_2_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_turkey_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_turkey_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_repatriation_from_turkey_phase value = 1 compare = equals }
+		check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 63 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 2 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+TUR_crimea_repatriation_from_turkey_stage_3_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_turkey_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_repatriation_from_turkey_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_repatriation_from_turkey_phase value = 2 compare = equals }
+		check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 63 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 2 compare = greater_than_or_equals }
+	}
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+TUR_crimea_housing_stage_1_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { has_country_flag = UKR_crimean_bop_housing_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_housing_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_housing_phase value = 0 compare = equals }
+		check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 63 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 2 compare = greater_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_returnees_population value = 1000 compare = greater_than_or_equals }
+	}
+	TUR_crimea_has_access = yes
+}
+
+TUR_crimea_housing_stage_2_is_visible = {
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		NOT = { has_country_flag = UKR_crimean_bop_housing_pending_flag }
+		NOT = { has_country_flag = UKR_crimean_bop_housing_cooldown_flag }
+		check_variable = { var = UKR_crimean_bop_housing_phase value = 1 compare = equals }
+		check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 63 compare = less_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_russian_influence value = 2 compare = greater_than_or_equals }
+		check_variable = { var = UKR_crimean_bop_returnees_population value = 1000 compare = greater_than_or_equals }
+	}
+	TUR_crimea_has_access = yes
+}
+
+TUR_request_crimea_cooperation_with_ukraine_is_visible = {
+	UKR = { has_country_flag = UKR_crimean_bop_initialized_flag NOT = { has_country_flag = UKR_crimean_bop_turkey_cooperation_flag } } NOT = { has_country_flag = TUR_crimea_cooperation_request_pending_flag } NOT = { has_country_flag = TUR_crimea_cooperation_request_refused_flag }
+	UKR_crimean_bop_crimea_is_held = yes
+}
+
+CRM_mejlis_political_campaign_is_visible = {
+	UKR = { NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag } }
+	NOT = { has_country_flag = CRM_crimean_tatar_government_flag }
+	has_completed_focus = CRM_samooborona
+	NOT = { has_country_flag = CRM_mejlis_pressure_pending_flag }
+	NOT = { has_country_flag = CRM_mejlis_pressure_cooldown_flag }
+	UKR = {
+		has_country_flag = UKR_crimean_bop_initialized_flag
+		check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 20 compare = greater_than }
+	}
+}
+
+CRM_tatar_cultural_councils_is_visible = {
+	UKR = { NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag } }
+	has_country_flag = CRM_crimean_tatar_government_flag 669 = { is_owned_by = CRM }
+}
+
+CRM_local_russian_councils_is_visible = {
+	UKR = { NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag } }
+	NOT = { has_country_flag = CRM_crimean_tatar_government_flag } 669 = { is_owned_by = CRM }
+}
+
+# Turkish-funded returnees may also arrive after a Ukrainian settlement.
+TUR_crimea_can_receive_returnees = {
+	UKR = { has_country_flag = UKR_crimean_bop_initialized_flag }
+	UKR_crimean_bop_crimea_is_held = yes
+	669 = { OR = { is_controlled_by = UKR is_controlled_by = CRM } }
+}
+
+UKR_crimean_bop_turkey_returnees_can_arrive = {
+	OR = {
+		UKR_crimean_bop_can_receive_crimean_tatar_returnees = yes
+		AND = {
+			check_variable = { UKR_crimean_bop_repatriation_from_turkey_sponsor = TUR.id }
+			TUR_crimea_can_receive_returnees = yes
+		}
+	}
+}
+
+TUR_crimea_has_returnees_stage_1 = {
+	159 = { is_owned_by = TUR state_population > 30500 }
+	1244 = { is_owned_by = TUR state_population > 12500 }
+	161 = { is_owned_by = TUR state_population > 7000 }
+}
+
+TUR_crimea_has_returnees_stage_2 = {
+	159 = { is_owned_by = TUR state_population > 35500 }
+	1244 = { is_owned_by = TUR state_population > 14500 }
+	161 = { is_owned_by = TUR state_population > 8000 }
+}
+
+TUR_crimea_has_returnees_stage_3 = {
+	159 = { is_owned_by = TUR state_population > 44000 }
+	1244 = { is_owned_by = TUR state_population > 18000 }
+	161 = { is_owned_by = TUR state_population > 10000 }
+}
+
+UKR_crimean_bop_pro_russian_government = {
+	OR = {
+		has_country_leader = { name = "Viktor Yanukovych" ruling_only = yes }
+		has_country_leader = { name = "Natalia Vitrenko" ruling_only = yes }
+		emerging_communist_state_are_in_power = yes
+	}
+}
+
+# Ukraine's nationalist_fascist party is a liberal-centrist one, so it is not listed.
+UKR_crimean_bop_nationalists_in_power = {
+	OR = {
+		nationalist_right_wing_populists_are_in_power = yes
+		nationalist_military_junta_are_in_power = yes
+		nationalist_monarchists_are_in_power = yes
+	}
+	NOT = { UKR_vitrenko_autocracy_in_power = yes }
+}
+
+UKR_crimean_bop_joint_administration_reached = {
+	NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+	UKR_crimean_bop_can_negotiate_settlement = yes
+	check_variable = { var = UKR_crimean_bop_influence_changes_count value = 4 compare = greater_than_or_equals }
+	check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 40 compare = greater_than_or_equals }
+	check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 30 compare = greater_than_or_equals }
+	check_variable = { var = UKR_crimean_bop_russian_influence value = 30 compare = less_than_or_equals }
+}
+
+UKR_crimean_bop_tatar_autonomy_reached = {
+	NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+	UKR_crimean_bop_can_negotiate_settlement = yes
+	check_variable = { var = UKR_crimean_bop_influence_changes_count value = 4 compare = greater_than_or_equals }
+	check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 50 compare = greater_than_or_equals }
+	check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 25 compare = greater_than_or_equals }
+	check_variable = { var = UKR_crimean_bop_russian_influence value = 20 compare = less_than_or_equals }
+}
+
+UKR_crimean_bop_russian_annexation_reached = {
+	NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+	UKR_crimean_bop_can_negotiate_settlement = yes
+	check_variable = { var = UKR_crimean_bop_influence_changes_count value = 4 compare = greater_than_or_equals }
+	date > 2013.11.1
+	NOT = { UKR_army_deters_crimea_demand = yes }
+	NOT = { AND = { is_ai = yes is_historical_focus_on = yes date < 2015.1.1 } }
+	check_variable = { var = UKR_crimean_bop_russian_influence value = 60 compare = greater_than_or_equals }
+	check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 20 compare = less_than_or_equals }
+	check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 15 compare = less_than_or_equals }
+}
+
+UKR_crimean_bop_russian_tatar_reached = {
+	NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+	UKR_crimean_bop_can_negotiate_settlement = yes
+	check_variable = { var = UKR_crimean_bop_influence_changes_count value = 4 compare = greater_than_or_equals }
+	check_variable = { var = UKR_crimean_bop_russian_influence value = 50 compare = greater_than_or_equals }
+	check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 25 compare = greater_than_or_equals }
+	check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 20 compare = less_than_or_equals }
+}
+
+UKR_crimean_bop_bilateral_agreement_reached = {
+	NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+	UKR_crimean_bop_can_negotiate_settlement = yes
+	check_variable = { var = UKR_crimean_bop_influence_changes_count value = 4 compare = greater_than_or_equals }
+	has_country_flag = UKR_crimean_bop_russian_compromise_1_flag
+	has_country_flag = UKR_crimean_bop_russian_compromise_2_flag
+	check_variable = { var = UKR_crimean_bop_russian_influence value = 50 compare = greater_than_or_equals }
+	check_variable = { var = UKR_crimean_bop_ukrainian_influence value = 30 compare = greater_than_or_equals }
+	check_variable = { var = UKR_crimean_bop_crimean_tatar_influence value = 15 compare = less_than_or_equals }
+}
+
+UKR_crimean_bop_settlement_window_open = {
+	OR = {
+		has_active_mission = UKR_crimean_bop_joint_administration_window_mission
+		has_active_mission = UKR_crimean_bop_tatar_autonomy_window_mission
+		has_active_mission = UKR_crimean_bop_russian_annexation_window_mission
+		has_active_mission = UKR_crimean_bop_russian_tatar_window_mission
+		has_active_mission = UKR_crimean_bop_bilateral_agreement_window_mission
+	}
+}
