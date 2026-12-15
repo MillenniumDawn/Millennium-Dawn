@@ -25,8 +25,16 @@ from shared.paths import REPO_ROOT
 
 
 def script_text(pieces, max_pieces=30):
-    """Strategy for text joined from *pieces*: characters of a string, or snippets."""
-    return st.lists(st.sampled_from(list(pieces)), max_size=max_pieces).map("".join)
+    """Strategy for text joined from *pieces*: characters of a string, or snippets.
+
+    The piece count is drawn evenly from 0 to *max_pieces*; a bare list strategy
+    keeps most texts near five pieces and rarely nests deeply."""
+    choices = st.sampled_from(list(pieces))
+    return (
+        st.integers(0, max_pieces)
+        .flatmap(lambda size: st.lists(choices, min_size=size, max_size=size))
+        .map("".join)
+    )
 
 
 def imagemagick_available() -> bool:

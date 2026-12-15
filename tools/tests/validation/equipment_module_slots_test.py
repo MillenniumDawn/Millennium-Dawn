@@ -25,7 +25,7 @@ from equipment_module_slots import (
     parse_variant_names,
     role_strip_frames,
 )
-from hypothesis import example, given
+from hypothesis import example, given, settings
 from shared.suite import script_text
 from shared.suite import write_under as _write
 from validate_ai_equipment import Validator
@@ -1848,6 +1848,7 @@ def _walk_depth0_text(text, lo, hi):
     return "".join(out)
 
 
+@settings(max_examples=300)
 @example('"a{b}"\\')
 @example('x = { y } z "{" w')
 @example("} a { b")
