@@ -200,7 +200,6 @@ BATCHES: Dict[str, Tuple[ValidatorSpec, ...]] = {
             strict=False,
         ),
         ValidatorSpec("file-naming", "validate_file_naming.py", ("common", "events")),
-        ValidatorSpec("effect-pairs", "validate_effect_pairs.py", ("common", "events")),
         ValidatorSpec(
             "script-bundles",
             "validate_script_bundles.py",

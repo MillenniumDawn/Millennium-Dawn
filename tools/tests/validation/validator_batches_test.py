@@ -25,7 +25,7 @@ def reuse_repository_import_graph(monkeypatch, repository_import_graph):
 
 
 def test_every_batch_spec_script_exists():
-    assert len(vb.ALL_SPECS) == 51
+    assert len(vb.ALL_SPECS) == 50
     assert not {spec.name for spec in vb.ALL_SPECS} & {
         spec.name for spec in vb.IMPACT_ONLY_SPECS
     }
@@ -158,9 +158,8 @@ def test_shared_module_change_selects_its_transitive_consumers():
 @pytest.mark.usefixtures("reuse_repository_import_graph")
 def test_linting_wrapper_change_selects_the_validator_it_wraps():
     # validate_common_mistakes, validate_decisions, validate_equipment_variants,
-    # validate_oob_units, validate_history and its DLC-guard consumer, and
-    # validate_effect_pairs also use the shared parser. Focus trees and variables
-    # reach it through validate_events.
+    # validate_oob_units, validate_history and its DLC-guard consumer also use the
+    # shared parser. Focus trees and variables reach it through validate_events.
     batch, adhoc = vb.select_for_changed_files(
         ["tools/linting/check_common_mistakes.py"]
     )
@@ -168,7 +167,6 @@ def test_linting_wrapper_change_selects_the_validator_it_wraps():
         "ai-equipment",
         "common-mistakes",
         "decisions",
-        "effect-pairs",
         "entity-references",
         "equipment-variants",
         "events",
