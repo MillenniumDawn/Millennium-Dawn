@@ -352,6 +352,22 @@ on_actions = {
 			civil_war_cleanup_hooks = yes
 			FROM = { clear_policy_transition = yes }
 
+			# Drop a Brotherhood civil war's loser from the array: dynamic tags get reused and dead tags redirect to the winner
+			if = {
+				limit = {
+					OR = {
+						has_country_flag = mb_civil_war_rebel
+						FROM = { has_country_flag = mb_civil_war_rebel }
+					}
+				}
+				if = {
+					limit = { is_in_array = { global.possible_muslim_brotherhood_nation = FROM.id } }
+					remove_from_array = { global.possible_muslim_brotherhood_nation = FROM.id }
+				}
+				clr_country_flag = mb_civil_war_rebel
+				FROM = { clr_country_flag = mb_civil_war_rebel }
+			}
+
 			if = {
 				limit = {
 					ROOT = { original_tag = CAN }
