@@ -176,7 +176,7 @@ All development scripts live in `tools/` and can be run by short name:
 ```bash
 python3 tools/run.py --list                           # see all tools
 python3 tools/run.py estimate_gdp USA                 # run by name
-python3 tools/run.py find_idea common/ideas/Greek.txt # partial match works
+python3 tools/run.py find_idea common/ideas/99_GRE_ideas.txt # partial match works
 python3 tools/run.py publish_workshop release --full  # pass args through
 ```
 

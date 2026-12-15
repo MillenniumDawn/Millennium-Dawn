@@ -1397,16 +1397,15 @@ country_event = {
 ##Annexation of Crimea if the Russian Player doesn't already Own the Crimea
 country_event = {
 	id = ukraine_maidan.1
-	title = ukraine_maidan.1.t
-	desc = ukraine_maidan.1.d
+	title = ukraine_maidan.1.name
+	desc = ukraine_maidan.1.desc
 	picture = GFX_russia_crimea_troops
 	is_triggered_only = yes
 
 	trigger = {
 		UKR = {
 			country_exists = UKR
-			NOT = { country_exists = CRM }
-			owns_state = 669
+			UKR_crimean_bop_2014_chain_eligible = yes
 			NOT = { has_country_flag = UKR_crimea_2004_departed }
 		}
 	}
@@ -1415,7 +1414,7 @@ country_event = {
 		name = ukraine_maidan.1.a
 		log = "[GetDateText]: [This.GetName]: ukraine_maidan.1.a executed"
 		trigger = {
-			UKR = { UKR_crimea_annexation_available = yes }
+			UKR = { UKR_crimea_annexation_available = yes UKR_crimean_bop_2014_russian_dominance = yes }
 		}
 		UKR = { set_country_flag = UKR_crimea_2014_chain_active }
 		add_named_threat = { threat = 5 name = threat_SOV_annexiation_of_crimea }
@@ -1495,16 +1494,46 @@ country_event = {
 			}
 		}
 	}
+
+	option = {
+		name = ukraine_maidan.1.c
+		log = "[GetDateText]: [This.GetName]: ukraine_maidan.1.c executed"
+		trigger = { UKR = { UKR_crimean_bop_2014_contested = yes } }
+		UKR = { clr_country_flag = UKR_crimea_2014_chain_active }
+		if = {
+			limit = { UKR = { NOT = { UKR_crimean_bop_allows_sov_political_pressure = yes } } }
+			custom_effect_tooltip = UKR_crimean_bop_no_pressure_possible_tt
+		}
+		SOV_start_crimea_political_preparation = yes
+		ai_chance = {
+			base = 100
+			modifier = { factor = 0 UKR = { NOT = { UKR_crimean_bop_allows_sov_political_pressure = yes } } }
+		}
+	}
+
+	option = {
+		name = ukraine_maidan.1.d
+		log = "[GetDateText]: [This.GetName]: ukraine_maidan.1.d executed"
+		trigger = { UKR = { UKR_crimean_bop_2014_ukrainian_coalition = yes } }
+		UKR = { clr_country_flag = UKR_crimea_2014_chain_active }
+		SOV_open_crimea_status_negotiations = yes
+		ai_chance = { base = 100 }
+	}
 }
 #Russia Annexes Crimea
 country_event = {
 	id = ukraine_maidan.2
-	title = ukraine_maidan.2.t
-	desc = ukraine_maidan.2.d
+	title = ukraine_maidan.2.name
+	desc = ukraine_maidan.2.desc
 	picture = GFX_russia_crimea_troops
 	is_triggered_only = yes
 
-	trigger = { UKR = { has_country_flag = UKR_crimea_2014_chain_active } }
+	trigger = {
+		UKR = {
+			NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+			has_country_flag = UKR_crimea_2014_chain_active
+		}
+	}
 
 	option = {
 		name = ukraine_maidan.2.a
@@ -1538,12 +1567,17 @@ country_event = {
 #Ukrainian answer to Crimea Annexation
 country_event = {
 	id = ukraine_maidan_crm_annex.1
-	title = ukraine_maidan_crm_annex.1.t
-	desc = ukraine_maidan_crm_annex.1.d
+	title = ukraine_maidan_crm_annex.1.name
+	desc = ukraine_maidan_crm_annex.1.desc
 	picture = GFX_russia_crimea_troops
 	is_triggered_only = yes
 
-	trigger = { has_country_flag = UKR_crimea_2014_chain_active }
+	trigger = {
+		UKR = {
+			NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+			has_country_flag = UKR_crimea_2014_chain_active
+		}
+	}
 
 	option = {
 		name = ukraine_maidan_crm_annex.1.a
@@ -3916,13 +3950,17 @@ country_event = {
 #2004 Crimean status referendum
 country_event = {
 	id = ukraine_revolution.30
-	title = ukraine_revolution.30.t
-	desc = ukraine_revolution.30.d
+	title = ukraine_revolution.30.name
+	desc = ukraine_revolution.30.desc
 	picture = GFX_negotiations
 	is_triggered_only = yes
 	fire_only_once = yes
 
 	trigger = {
+		UKR = {
+			NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+		}
+
 		tag = UKR
 		country_exists = UKR
 		owns_state = 669
@@ -3976,8 +4014,8 @@ country_event = {
 #Soviet response to the 2004 Crimean referendum
 country_event = {
 	id = ukraine_revolution.31
-	title = ukraine_revolution.31.t
-	desc = ukraine_revolution.31.d
+	title = ukraine_revolution.31.name
+	desc = ukraine_revolution.31.desc
 	picture = GFX_negotiations
 	is_triggered_only = yes
 	fire_only_once = yes
@@ -3985,7 +4023,10 @@ country_event = {
 	trigger = {
 		tag = SOV
 		country_exists = UKR
-		UKR = { has_country_flag = UKR_crimea_2004_pending }
+		UKR = {
+			NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+			has_country_flag = UKR_crimea_2004_pending
+		}
 	}
 
 	option = {
@@ -28825,6 +28866,10 @@ country_event = {
 			amount = 1
 			industrial_manufacturer = mio:UKR_more_shipyard_naval_manufacturer
 		}
+		set_temp_variable = { percent_change = 0.25 }
+		set_temp_variable = { tag_index = SOV.id }
+		set_temp_variable = { influence_target = UKR.id }
+		change_influence_percentage = yes
 	}
 }
 
@@ -29162,6 +29207,12 @@ country_event = {
 			requested_factories = 1
 			amount = 4
 		}
+		if = {
+			limit = { NOT = { has_country_flag = UKR_crimean_bop_new_corvettes_flag } }
+			set_country_flag = UKR_crimean_bop_new_corvettes_flag
+			set_temp_variable = { crimea_requested_influence_change = 2 }
+			UKR_crimean_bop_apply_naval_reorganization_influence = yes
+		}
 
 		1086 = { #Mykolayiv
 			add_state_modifier = {
@@ -29234,6 +29285,12 @@ country_event = {
 			requested_factories = 1
 			amount = 3
 		}
+		if = {
+			limit = { NOT = { has_country_flag = UKR_crimean_bop_new_corvettes_flag } }
+			set_country_flag = UKR_crimean_bop_new_corvettes_flag
+			set_temp_variable = { crimea_requested_influence_change = 2 }
+			UKR_crimean_bop_apply_naval_reorganization_influence = yes
+		}
 
 		1086 = { #Mykolayiv
 			add_state_modifier = {
@@ -29280,6 +29337,12 @@ country_event = {
 			name = "Mistral"
 			requested_factories = 1
 			amount = 4
+		}
+		if = {
+			limit = { NOT = { has_country_flag = UKR_crimean_bop_new_corvettes_flag } }
+			set_country_flag = UKR_crimean_bop_new_corvettes_flag
+			set_temp_variable = { crimea_requested_influence_change = 2 }
+			UKR_crimean_bop_apply_naval_reorganization_influence = yes
 		}
 
 		1086 = { #Mykolayiv
@@ -29348,6 +29411,12 @@ country_event = {
 			name = "Levant"
 			requested_factories = 1
 			amount = 4
+		}
+		if = {
+			limit = { NOT = { has_country_flag = UKR_crimean_bop_new_corvettes_flag } }
+			set_country_flag = UKR_crimean_bop_new_corvettes_flag
+			set_temp_variable = { crimea_requested_influence_change = 2 }
+			UKR_crimean_bop_apply_naval_reorganization_influence = yes
 		}
 
 		695 = { #Odesa
@@ -29421,6 +29490,12 @@ country_event = {
 			requested_factories = 1
 			amount = 3
 		}
+		if = {
+			limit = { NOT = { has_country_flag = UKR_crimean_bop_new_corvettes_flag } }
+			set_country_flag = UKR_crimean_bop_new_corvettes_flag
+			set_temp_variable = { crimea_requested_influence_change = 2 }
+			UKR_crimean_bop_apply_naval_reorganization_influence = yes
+		}
 
 		1085 = { #Kherson
 			add_state_modifier = {
@@ -29467,6 +29542,12 @@ country_event = {
 			name = "Muson"
 			requested_factories = 1
 			amount = 4
+		}
+		if = {
+			limit = { NOT = { has_country_flag = UKR_crimean_bop_new_corvettes_flag } }
+			set_country_flag = UKR_crimean_bop_new_corvettes_flag
+			set_temp_variable = { crimea_requested_influence_change = 2 }
+			UKR_crimean_bop_apply_naval_reorganization_influence = yes
 		}
 
 		1086 = { #Mykolayiv
@@ -29645,6 +29726,12 @@ country_event = {
 			requested_factories = 1
 			amount = 3
 		}
+		if = {
+			limit = { NOT = { has_country_flag = UKR_crimean_bop_new_corvettes_flag } }
+			set_country_flag = UKR_crimean_bop_new_corvettes_flag
+			set_temp_variable = { crimea_requested_influence_change = 2 }
+			UKR_crimean_bop_apply_naval_reorganization_influence = yes
+		}
 		698 = { #Kyiv
 			add_state_modifier = {
 				modifier = {
@@ -29708,6 +29795,12 @@ country_event = {
 			requested_factories = 1
 			amount = 2
 		}
+		if = {
+			limit = { NOT = { has_country_flag = UKR_crimean_bop_new_corvettes_flag } }
+			set_country_flag = UKR_crimean_bop_new_corvettes_flag
+			set_temp_variable = { crimea_requested_influence_change = 2 }
+			UKR_crimean_bop_apply_naval_reorganization_influence = yes
+		}
 		698 = { #Kyiv
 			add_state_modifier = {
 				modifier = {
@@ -29752,6 +29845,12 @@ country_event = {
 			name = "Yaroslav Mudryi"
 			requested_factories = 1
 			amount = 3
+		}
+		if = {
+			limit = { NOT = { has_country_flag = UKR_crimean_bop_new_corvettes_flag } }
+			set_country_flag = UKR_crimean_bop_new_corvettes_flag
+			set_temp_variable = { crimea_requested_influence_change = 2 }
+			UKR_crimean_bop_apply_naval_reorganization_influence = yes
 		}
 		698 = { #Kyiv
 			add_state_modifier = {
@@ -29826,6 +29925,12 @@ country_event = {
 			requested_factories = 1
 			amount = 3
 		}
+		if = {
+			limit = { NOT = { has_country_flag = UKR_crimean_bop_new_corvettes_flag } }
+			set_country_flag = UKR_crimean_bop_new_corvettes_flag
+			set_temp_variable = { crimea_requested_influence_change = 2 }
+			UKR_crimean_bop_apply_naval_reorganization_influence = yes
+		}
 		669 = { #Crimea
 			add_state_modifier = {
 				modifier = {
@@ -29888,6 +29993,12 @@ country_event = {
 			requested_factories = 1
 			amount = 2
 		}
+		if = {
+			limit = { NOT = { has_country_flag = UKR_crimean_bop_new_corvettes_flag } }
+			set_country_flag = UKR_crimean_bop_new_corvettes_flag
+			set_temp_variable = { crimea_requested_influence_change = 2 }
+			UKR_crimean_bop_apply_naval_reorganization_influence = yes
+		}
 		669 = { #Crimea
 			add_state_modifier = {
 				modifier = {
@@ -29931,6 +30042,12 @@ country_event = {
 			name = "Muson"
 			requested_factories = 1
 			amount = 3
+		}
+		if = {
+			limit = { NOT = { has_country_flag = UKR_crimean_bop_new_corvettes_flag } }
+			set_country_flag = UKR_crimean_bop_new_corvettes_flag
+			set_temp_variable = { crimea_requested_influence_change = 2 }
+			UKR_crimean_bop_apply_naval_reorganization_influence = yes
 		}
 		669 = { #Crimea
 			add_state_modifier = {
@@ -30052,14 +30169,73 @@ country_event = {
 			requested_factories = 1
 			amount = 5
 		}
-		add_equipment_production = {
-			equipment = {
-				type = corvette_hull_4
-				version_name = "Volodymyr Velykyi Class"
+		if = {
+			limit = { has_country_flag = UKR_reorganize_navy_project_58250_name_noman_celebicihan_flag }
+			add_equipment_production = {
+				equipment = {
+					type = corvette_hull_4
+					version_name = "Volodymyr Velykyi Class"
+				}
+				name = "Noman Çelebicihan"
+				requested_factories = 1
+				amount = 1
 			}
-			name = "Yaroslav Mudryi"
-			requested_factories = 1
-			amount = 5
+			add_equipment_production = {
+				equipment = {
+					type = corvette_hull_4
+					version_name = "Volodymyr Velykyi Class"
+				}
+				name = "Yaroslav Mudryi"
+				requested_factories = 1
+				amount = 4
+			}
+		}
+		else_if = {
+			limit = { has_country_flag = UKR_reorganize_navy_project_58250_name_ismail_gaspirali_flag }
+			add_equipment_production = {
+				equipment = {
+					type = corvette_hull_4
+					version_name = "Volodymyr Velykyi Class"
+				}
+				name = "İsmail Gaspıralı"
+				requested_factories = 1
+				amount = 1
+			}
+			add_equipment_production = {
+				equipment = {
+					type = corvette_hull_4
+					version_name = "Volodymyr Velykyi Class"
+				}
+				name = "Yaroslav Mudryi"
+				requested_factories = 1
+				amount = 4
+			}
+		}
+		else = {
+			add_equipment_production = {
+				equipment = {
+					type = corvette_hull_4
+					version_name = "Volodymyr Velykyi Class"
+				}
+				name = "Yaroslav Mudryi"
+				requested_factories = 1
+				amount = 5
+			}
+		}
+		if = {
+			limit = { NOT = { has_country_flag = UKR_crimean_bop_new_corvettes_flag } }
+			set_country_flag = UKR_crimean_bop_new_corvettes_flag
+			set_temp_variable = { crimea_requested_influence_change = 2 }
+			UKR_crimean_bop_apply_naval_reorganization_influence = yes
+		}
+		if = {
+			limit = {
+				OR = {
+					has_country_flag = UKR_reorganize_navy_project_58250_name_noman_celebicihan_flag
+					has_country_flag = UKR_reorganize_navy_project_58250_name_ismail_gaspirali_flag
+				}
+			}
+			UKR_crimean_bop_apply_naval_tatar_influence = yes
 		}
 		1086 = { #Mykolayiv
 			add_state_modifier = {
@@ -30117,14 +30293,73 @@ country_event = {
 			requested_factories = 1
 			amount = 4
 		}
-		add_equipment_production = {
-			equipment = {
-				type = corvette_hull_4
-				version_name = "Volodymyr Velykyi Class"
+		if = {
+			limit = { has_country_flag = UKR_reorganize_navy_project_58250_name_noman_celebicihan_flag }
+			add_equipment_production = {
+				equipment = {
+					type = corvette_hull_4
+					version_name = "Volodymyr Velykyi Class"
+				}
+				name = "Noman Çelebicihan"
+				requested_factories = 1
+				amount = 1
 			}
-			name = "Yaroslav Mudryi"
-			requested_factories = 1
-			amount = 4
+			add_equipment_production = {
+				equipment = {
+					type = corvette_hull_4
+					version_name = "Volodymyr Velykyi Class"
+				}
+				name = "Yaroslav Mudryi"
+				requested_factories = 1
+				amount = 3
+			}
+		}
+		else_if = {
+			limit = { has_country_flag = UKR_reorganize_navy_project_58250_name_ismail_gaspirali_flag }
+			add_equipment_production = {
+				equipment = {
+					type = corvette_hull_4
+					version_name = "Volodymyr Velykyi Class"
+				}
+				name = "İsmail Gaspıralı"
+				requested_factories = 1
+				amount = 1
+			}
+			add_equipment_production = {
+				equipment = {
+					type = corvette_hull_4
+					version_name = "Volodymyr Velykyi Class"
+				}
+				name = "Yaroslav Mudryi"
+				requested_factories = 1
+				amount = 3
+			}
+		}
+		else = {
+			add_equipment_production = {
+				equipment = {
+					type = corvette_hull_4
+					version_name = "Volodymyr Velykyi Class"
+				}
+				name = "Yaroslav Mudryi"
+				requested_factories = 1
+				amount = 4
+			}
+		}
+		if = {
+			limit = { NOT = { has_country_flag = UKR_crimean_bop_new_corvettes_flag } }
+			set_country_flag = UKR_crimean_bop_new_corvettes_flag
+			set_temp_variable = { crimea_requested_influence_change = 2 }
+			UKR_crimean_bop_apply_naval_reorganization_influence = yes
+		}
+		if = {
+			limit = {
+				OR = {
+					has_country_flag = UKR_reorganize_navy_project_58250_name_noman_celebicihan_flag
+					has_country_flag = UKR_reorganize_navy_project_58250_name_ismail_gaspirali_flag
+				}
+			}
+			UKR_crimean_bop_apply_naval_tatar_influence = yes
 		}
 		1086 = { #Mykolayiv
 			add_state_modifier = {
@@ -30180,14 +30415,73 @@ country_event = {
 			requested_factories = 1
 			amount = 2
 		}
-		add_equipment_production = {
-			equipment = {
-				type = corvette_hull_4
-				version_name = "Volodymyr Velykyi Class"
+		if = {
+			limit = { has_country_flag = UKR_reorganize_navy_project_58250_name_noman_celebicihan_flag }
+			add_equipment_production = {
+				equipment = {
+					type = corvette_hull_4
+					version_name = "Volodymyr Velykyi Class"
+				}
+				name = "Noman Çelebicihan"
+				requested_factories = 1
+				amount = 1
 			}
-			name = "Yaroslav Mudryi"
-			requested_factories = 1
-			amount = 2
+			add_equipment_production = {
+				equipment = {
+					type = corvette_hull_4
+					version_name = "Volodymyr Velykyi Class"
+				}
+				name = "Yaroslav Mudryi"
+				requested_factories = 1
+				amount = 1
+			}
+		}
+		else_if = {
+			limit = { has_country_flag = UKR_reorganize_navy_project_58250_name_ismail_gaspirali_flag }
+			add_equipment_production = {
+				equipment = {
+					type = corvette_hull_4
+					version_name = "Volodymyr Velykyi Class"
+				}
+				name = "İsmail Gaspıralı"
+				requested_factories = 1
+				amount = 1
+			}
+			add_equipment_production = {
+				equipment = {
+					type = corvette_hull_4
+					version_name = "Volodymyr Velykyi Class"
+				}
+				name = "Yaroslav Mudryi"
+				requested_factories = 1
+				amount = 1
+			}
+		}
+		else = {
+			add_equipment_production = {
+				equipment = {
+					type = corvette_hull_4
+					version_name = "Volodymyr Velykyi Class"
+				}
+				name = "Yaroslav Mudryi"
+				requested_factories = 1
+				amount = 2
+			}
+		}
+		if = {
+			limit = { NOT = { has_country_flag = UKR_crimean_bop_new_corvettes_flag } }
+			set_country_flag = UKR_crimean_bop_new_corvettes_flag
+			set_temp_variable = { crimea_requested_influence_change = 2 }
+			UKR_crimean_bop_apply_naval_reorganization_influence = yes
+		}
+		if = {
+			limit = {
+				OR = {
+					has_country_flag = UKR_reorganize_navy_project_58250_name_noman_celebicihan_flag
+					has_country_flag = UKR_reorganize_navy_project_58250_name_ismail_gaspirali_flag
+				}
+			}
+			UKR_crimean_bop_apply_naval_tatar_influence = yes
 		}
 		1086 = { #Mykolayiv
 			add_state_modifier = {
@@ -30196,6 +30490,40 @@ country_event = {
 				}
 			}
 		}
+	}
+}
+
+country_event = {
+	id = ukraine_reorganize_navy_choose_future_corvette.10
+	title = ukraine_reorganize_navy_choose_future_corvette.10.name
+	desc = ukraine_reorganize_navy_choose_future_corvette.10.desc
+	picture = GFX_UKR_Reorganize_Navy_Project_58250_Corvette
+	is_triggered_only = yes
+	trigger = { tag = UKR }
+
+	option = {
+		name = ukraine_reorganize_navy_choose_future_corvette.10.a
+		log = "[GetDateText]: [Root.GetName]: Event ukraine_reorganize_navy_choose_future_corvette.10.a"
+		ai_chance = { base = 25 }
+		clr_country_flag = UKR_reorganize_navy_project_58250_name_ismail_gaspirali_flag
+		set_country_flag = UKR_reorganize_navy_project_58250_name_noman_celebicihan_flag
+		country_event = ukraine_reorganize_navy_choose_future_corvette.9
+	}
+	option = {
+		name = ukraine_reorganize_navy_choose_future_corvette.10.b
+		log = "[GetDateText]: [Root.GetName]: Event ukraine_reorganize_navy_choose_future_corvette.10.b"
+		ai_chance = { base = 25 }
+		clr_country_flag = UKR_reorganize_navy_project_58250_name_noman_celebicihan_flag
+		set_country_flag = UKR_reorganize_navy_project_58250_name_ismail_gaspirali_flag
+		country_event = ukraine_reorganize_navy_choose_future_corvette.9
+	}
+	option = {
+		name = ukraine_reorganize_navy_choose_future_corvette.10.c
+		log = "[GetDateText]: [Root.GetName]: Event ukraine_reorganize_navy_choose_future_corvette.10.c"
+		ai_chance = { base = 50 }
+		clr_country_flag = UKR_reorganize_navy_project_58250_name_noman_celebicihan_flag
+		clr_country_flag = UKR_reorganize_navy_project_58250_name_ismail_gaspirali_flag
+		country_event = ukraine_reorganize_navy_choose_future_corvette.9
 	}
 }
 
@@ -30683,6 +31011,8 @@ country_event = {
 			progress = 0.2
 			amount = 1
 		}
+		set_temp_variable = { crimea_requested_influence_change = 1 }
+		UKR_crimean_bop_apply_naval_reorganization_influence = yes
 
 		set_temp_variable = { percent_change = 0.25 }
 		set_temp_variable = { tag_index = SOV.id }
@@ -30738,6 +31068,8 @@ country_event = {
 			progress = 0.35
 			amount = 1
 		}
+		set_temp_variable = { crimea_requested_influence_change = 1 }
+		UKR_crimean_bop_apply_naval_reorganization_influence = yes
 
 		set_temp_variable = { percent_change = 0.25 }
 		set_temp_variable = { tag_index = SOV.id }
@@ -30770,6 +31102,8 @@ country_event = {
 			progress = 0.4
 			amount = 1
 		}
+		set_temp_variable = { crimea_requested_influence_change = 0.5 }
+		UKR_crimean_bop_apply_naval_reorganization_influence = yes
 
 		set_temp_variable = { percent_change = 0.25 }
 		set_temp_variable = { tag_index = SOV.id }
@@ -30908,6 +31242,12 @@ country_event = {
 			creator = SOV
 			name = "U156 Kremenchuk"
 		}
+
+		set_temp_variable = { percent_change = 0.25 }
+		set_temp_variable = { tag_index = SOV.id }
+		set_temp_variable = { influence_target = UKR.id }
+		change_influence_percentage = yes
+
 		country_event = {
 			id = ukraine_reorganize_navy_maintain_1241.3
 			days = 120
@@ -31563,6 +31903,8 @@ news_event = {
 			creator = SOV
 			name = "U01 Zaporizhzhia"
 		}
+		set_temp_variable = { crimea_requested_influence_change = 1 }
+		UKR_crimean_bop_apply_naval_reorganization_influence = yes
 		669 = { #Crimea
 			add_state_modifier = {
 				modifier = {
@@ -31793,6 +32135,12 @@ country_event = {
 			progress = 0.80
 			amount = 1
 			industrial_manufacturer = mio:UKR_nikolayev_shipyard_naval_manufacturer
+		}
+		if = {
+			limit = { NOT = { has_country_flag = UKR_crimean_bop_cruiser_ukrayina_flag } }
+			set_country_flag = UKR_crimean_bop_cruiser_ukrayina_flag
+			set_temp_variable = { crimea_requested_influence_change = 2 }
+			UKR_crimean_bop_apply_naval_reorganization_influence = yes
 		}
 		1086 = { #Mykolayiv
 			add_state_modifier = {
@@ -32362,6 +32710,12 @@ news_event = {
 			progress = 0.65
 			amount = 1
 			industrial_manufacturer = mio:UKR_nikolayev_shipyard_naval_manufacturer
+		}
+		if = {
+			limit = { NOT = { has_country_flag = UKR_crimean_bop_cruiser_ukrayina_flag } }
+			set_country_flag = UKR_crimean_bop_cruiser_ukrayina_flag
+			set_temp_variable = { crimea_requested_influence_change = 2 }
+			UKR_crimean_bop_apply_naval_reorganization_influence = yes
 		}
 		1086 = { #Mykolayiv
 			add_state_modifier = {
@@ -33131,6 +33485,8 @@ country_event = {
 			creator = UKR
 			name = "A505 Simferopol"
 		}
+		set_temp_variable = { crimea_requested_influence_change = 0.5 }
+		UKR_crimean_bop_apply_naval_reorganization_influence = yes
 		if = {
 			limit = {
 				UKR = {
@@ -41044,18 +41400,18 @@ country_event = {
 	id = ukraine_sevastopol.1
 	title = ukraine_sevastopol.1.name
 	desc = {
-		text = ukraine_sevastopol.1.desc_nato
+		text = ukraine_sevastopol.1.nato.desc
 		trigger = { UKR = { has_idea = NATO_member } }
 	}
 	desc = {
-		text = ukraine_sevastopol.1.desc_early
+		text = ukraine_sevastopol.1.early.desc
 		trigger = {
 			date < 2017.1.1
 			UKR = { NOT = { has_idea = NATO_member } }
 		}
 	}
 	desc = {
-		text = ukraine_sevastopol.1.desc_nato_prep
+		text = ukraine_sevastopol.1.nato_prep.desc
 		trigger = {
 			date > 2016.12.31
 			date < 2042.1.1
@@ -41066,7 +41422,7 @@ country_event = {
 		}
 	}
 	desc = {
-		text = ukraine_sevastopol.1.desc_expiry
+		text = ukraine_sevastopol.1.desc
 		trigger = {
 			date > 2016.12.31
 			UKR = {
@@ -41089,7 +41445,10 @@ country_event = {
 	option = {
 		name = ukraine_sevastopol.1.a
 		log = "[GetDateText]: [This.GetName]: ukraine_sevastopol.1.a executed"
-		UKR = { transfer_state = 1112 }
+		UKR = {
+			transfer_state = 1112
+			UKR_crimean_bop_sevastopol_return_bonus = yes
+		}
 		add_opinion_modifier = {
 			target = UKR
 			modifier = recent_actions_negative
@@ -41293,6 +41652,12 @@ country_event = {
 
 	option = {
 		name = ukraine_sevastopol.2.a
+		log = "[GetDateText]: [Root.GetName]: Event ukraine_sevastopol.2.a"
+		if = {
+			limit = { UKR = { has_country_flag = UKR_crimean_bop_initialized_flag NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag } } }
+			custom_effect_tooltip = UKR_crimean_bop_sevastopol_return_bonus_tt
+		}
+		hidden_effect = { UKR = { UKR_crimean_bop_sevastopol_return_bonus = yes } }
 	}
 }
 
