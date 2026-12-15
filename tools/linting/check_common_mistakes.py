@@ -238,7 +238,7 @@ _RE_NEXT_WORD = re.compile(r"\s+([\w-]+)")
 # a copied id.
 _LOG_FILLER_ALT = "|".join(sorted(_DECISION_LOG_FILLER_WORDS))
 _RE_LOG_BARE_ID = re.compile(
-    r'log\s*=\s*"\[GetDateText\]:\s*\[\w+\.GetName\]:'
+    r'log\s*=\s*"\[GetDateText\]:\s*\[\w+\.Get(?:Name|Tag)\]:'
     rf"(?:\s+(?:{_LOG_FILLER_ALT})\b)*\s+(?!(?:{_LOG_FILLER_ALT})\b)([\w-]+)\s*\"",
     re.IGNORECASE,
 )
@@ -257,7 +257,7 @@ _RE_AI_ASSIGNMENT = re.compile(r"\b([A-Za-z_]+)\s*=\s*([-A-Za-z0-9_.]+)")
 # namespace.number.letter). [\w.]+ is greedy, so on the second style it
 # swallows the trailing ".<letter>" into the token -- checked against both
 # forms below rather than assuming the bare id alone. The canonical form omits
-# the Event word: "[GetDateText]: [This.GetName]: tag_ns.N.a executed".
+# the Event word: "[GetDateText]: [This.GetTag]: tag_ns.N.a executed".
 _RE_LOG_EVENT_TOKEN = re.compile(r'log\s*=\s*"[^"]*\bEvent\s+([\w.]+)', re.IGNORECASE)
 _RE_LOG_EVENT_OPTION_SUFFIX = re.compile(r"\s+Option\s+([a-zA-Z])\b", re.IGNORECASE)
 _RE_LOG_EVENT_EXECUTED_TOKEN = re.compile(

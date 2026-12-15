@@ -182,9 +182,7 @@ def _logged_opener(line, log_text):
     exploded so the log lands inside its braces."""
     code = strip_inline_comment(line)
     indent = code[: len(code) - len(code.lstrip("\t"))]
-    # Run reports key focus logs on the tag.
-    getter = "GetTag" if log_text.startswith("Focus ") else "GetName"
-    log_line = f'{indent}\tlog = "[GetDateText]: [Root.{getter}]: {log_text}"\n'
+    log_line = f'{indent}\tlog = "[GetDateText]: [Root.GetTag]: {log_text}"\n'
     head, inner = code.split("{", 1)
     if "}" not in inner:
         return line + log_line
@@ -355,7 +353,7 @@ def _decision_log_text(lines, entity_index, effect_index, key):
     name = _entity_name(lines, entity_index)
     decision = extract_block(lines, entity_index)[0]
     if any(_TARGETED_RE.match(line) for line in decision):
-        name += " target: [From.GetName]"
+        name += " target: [From.GetTag]"
     return f"{_DECISION_LOG_PREFIX[key]} {name}"
 
 
