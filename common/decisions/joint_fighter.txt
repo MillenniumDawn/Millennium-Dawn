@@ -1,0 +1,1180 @@
+joint_fighter_mr_category = {
+	joint_fighter_mr_launch_current = {
+		icon = nato_f35_airframe_button
+		visible = { check_variable = { joint_fighter_mr_stage = 0 } }
+		available = { joint_fighter_mr_can_lead = yes }
+		custom_cost_trigger = { check_variable = { var = treasury value = 12 compare = greater_than_or_equals } }
+		custom_cost_text = cost_12_0
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_mr_launch_current"
+			set_temp_variable = { treasury_change = -12 }
+			modify_treasury_effect = yes
+			joint_fighter_mr_launch = yes
+		}
+		ai_will_do = {
+			base = 3
+			modifier = { add = 3 has_war = yes }
+			modifier = { factor = 0 joint_fighter_mr_ai_current = no }
+			modifier = { factor = 0 joint_fighter_mr_ai_next = yes }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	joint_fighter_mr_launch_ahead = {
+		icon = nato_f35_airframe_button
+		visible = {
+			check_variable = { joint_fighter_mr_stage = 0 }
+			if = {
+				limit = { has_dlc = "By Blood Alone" }
+				NOT = { has_tech = gen_8_medium }
+			}
+			else = {
+				NOT = { has_tech = MR_Fighter7 }
+			}
+		}
+		available = { joint_fighter_mr_can_lead = yes }
+		custom_cost_trigger = { check_variable = { var = treasury value = 12 compare = greater_than_or_equals } }
+		custom_cost_text = cost_12_0
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_mr_launch_ahead"
+			set_temp_variable = { treasury_change = -12 }
+			modify_treasury_effect = yes
+			joint_fighter_mr_launch = yes
+			hidden_effect = {
+				# The fixed tree has intermediate 4.5 and 5.5 airframes.
+				if = {
+					limit = {
+						NOT = { has_dlc = "By Blood Alone" }
+						OR = {
+							check_variable = { joint_fighter_mr_frame = 2 }
+							check_variable = { joint_fighter_mr_frame = 4 }
+						}
+					}
+					add_to_variable = { joint_fighter_mr_frame = 2 }
+				}
+				else = { add_to_variable = { joint_fighter_mr_frame = 1 } }
+			}
+		}
+		ai_will_do = {
+			base = 4
+			modifier = { add = 3 has_war = yes }
+			modifier = { factor = 0 joint_fighter_mr_ai_next = no }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	joint_fighter_mr_glasswing = {
+		icon = nato_f35_radar_button
+		visible = {
+			check_variable = { joint_fighter_mr_stage = 0 }
+			has_game_rule = { rule = allow_fictional_content option = yes }
+		}
+		available = {
+			joint_fighter_can_launch = yes
+			if = {
+				limit = { has_dlc = "By Blood Alone" }
+				custom_trigger_tooltip = {
+					tooltip = joint_fighter_mr_glasswing_designer_tt
+					OR = {
+						has_tech = gen_4_medium
+						has_tech = gen_5_medium
+						has_tech = gen_6_medium
+						has_tech = gen_7_medium
+						has_tech = gen_8_medium
+					}
+					has_tech = fwdswept_wing_design
+					is_special_project_completed = sp:sp_stealth_technology
+				}
+			}
+			else = {
+				custom_trigger_tooltip = {
+					tooltip = joint_fighter_mr_glasswing_fixed_tt
+					OR = {
+						has_tech = MR_Fighter2
+						has_tech = MR_Fighter3
+						has_tech = MR_Fighter4
+						has_tech = MR_Fighter5
+						has_tech = MR_Fighter6
+						has_tech = MR_Fighter7
+					}
+					has_tech = MR_upgrade_2
+				}
+			}
+		}
+		custom_cost_trigger = { check_variable = { var = treasury value = 16 compare = greater_than_or_equals } }
+		custom_cost_text = cost_16_0
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_mr_glasswing"
+			set_temp_variable = { treasury_change = -16 }
+			modify_treasury_effect = yes
+			hidden_effect = {
+				joint_fighter_mr_launch = yes
+				set_variable = { joint_fighter_mr_project = 1 }
+				if = {
+					limit = { has_dlc = "By Blood Alone" check_variable = { joint_fighter_mr_frame < 3 } }
+					set_variable = { joint_fighter_mr_frame = 3 }
+				}
+				else_if = {
+					limit = { NOT = { has_dlc = "By Blood Alone" } check_variable = { joint_fighter_mr_frame < 4 } }
+					set_variable = { joint_fighter_mr_frame = 4 }
+				}
+			}
+		}
+		ai_will_do = {
+			base = 1
+			modifier = { add = 2 check_variable = { treasury > 50 } }
+			modifier = { factor = 0 joint_fighter_mr_ai_current = no }
+			modifier = { factor = 0 joint_fighter_mr_ai_next = no NOT = { OR = { AND = { has_dlc = "By Blood Alone" has_tech = gen_5_medium } AND = { NOT = { has_dlc = "By Blood Alone" } has_tech = MR_Fighter4 } } } }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	joint_fighter_mr_chorus = {
+		icon = arm_drone_button
+		visible = {
+			check_variable = { joint_fighter_mr_stage = 0 }
+			has_game_rule = { rule = allow_fictional_content option = yes }
+		}
+		available = {
+			joint_fighter_can_launch = yes
+			if = {
+				limit = { has_dlc = "By Blood Alone" }
+				custom_trigger_tooltip = {
+					tooltip = joint_fighter_mr_chorus_designer_tt
+					OR = {
+						has_tech = gen_5_medium
+						has_tech = gen_6_medium
+						has_tech = gen_7_medium
+						has_tech = gen_8_medium
+					}
+					is_special_project_completed = sp:sp_fully_autonomous_fighters
+					is_special_project_completed = sp:sp_arsenal_bird
+				}
+			}
+			else = {
+				custom_trigger_tooltip = {
+					tooltip = joint_fighter_mr_chorus_fixed_tt
+					OR = {
+						has_tech = MR_Fighter4
+						has_tech = MR_Fighter5
+						has_tech = MR_Fighter6
+						has_tech = MR_Fighter7
+					}
+					has_tech = Air_UAV3
+				}
+			}
+		}
+		custom_cost_trigger = { check_variable = { var = treasury value = 20 compare = greater_than_or_equals } }
+		custom_cost_text = cost_20_0
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_mr_chorus"
+			set_temp_variable = { treasury_change = -20 }
+			modify_treasury_effect = yes
+			hidden_effect = {
+				joint_fighter_mr_launch = yes
+				set_variable = { joint_fighter_mr_project = 2 }
+				if = {
+					limit = { has_dlc = "By Blood Alone" check_variable = { joint_fighter_mr_frame < 4 } }
+					set_variable = { joint_fighter_mr_frame = 4 }
+				}
+				else_if = {
+					limit = { NOT = { has_dlc = "By Blood Alone" } check_variable = { joint_fighter_mr_frame < 6 } }
+					set_variable = { joint_fighter_mr_frame = 6 }
+				}
+			}
+		}
+		ai_will_do = {
+			base = 1
+			modifier = { add = 2 check_variable = { treasury > 50 } }
+			modifier = { factor = 0 joint_fighter_mr_ai_current = no }
+			modifier = { factor = 0 joint_fighter_mr_ai_next = no NOT = { OR = { AND = { has_dlc = "By Blood Alone" has_tech = gen_6_medium } AND = { NOT = { has_dlc = "By Blood Alone" } has_tech = MR_Fighter6 } } } }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	joint_fighter_mr_open_invitations = {
+		icon = nato_f35_investment_button
+		visible = {
+			is_major_power = yes
+			check_variable = { joint_fighter_mr_stage = 1 }
+			check_variable = { joint_fighter_mr_partners^num < 3 }
+		}
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = joint_fighter_mr_reply_tt
+				joint_fighter_mr_waiting_for_reply = no
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_mr_open_invitations"
+			hidden_effect = { set_variable = { joint_fighter_mr_stage = 8 } }
+		}
+		ai_will_do = { base = 0 }
+	}
+
+	joint_fighter_mr_close_invitations = {
+		icon = nato_f35_go_away_button
+		visible = { check_variable = { joint_fighter_mr_stage = 8 } }
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_mr_close_invitations"
+			hidden_effect = { set_variable = { joint_fighter_mr_stage = 1 } }
+		}
+		ai_will_do = {
+			base = 6
+			modifier = { add = 8 check_variable = { treasury > 50 } }
+		}
+	}
+
+	joint_fighter_mr_invite = {
+		icon = nato_f35_investment_button
+		target_array = global.countries
+		target_root_trigger = {
+			check_variable = { joint_fighter_mr_stage = 8 }
+			is_major_power = yes
+		}
+		target_trigger = {
+			joint_fighter_possible_partner = yes
+			NOT = { is_in_array = { joint_fighter_mr_invited = FROM } }
+			check_variable = { joint_fighter_mr_offer@FROM = 0 }
+		}
+		available = {
+			hidden_trigger = {
+				check_variable = { joint_fighter_mr_stage = 8 }
+				is_major_power = yes
+				joint_fighter_possible_partner = yes
+				NOT = { is_in_array = { joint_fighter_mr_invited = FROM } }
+				check_variable = { joint_fighter_mr_offer@FROM = 0 }
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_mr_invite targeting [FROM.GetName]"
+			custom_effect_tooltip = joint_fighter_mr_invite_tt
+			hidden_effect = {
+				if = {
+					limit = { is_ai = yes }
+					FROM = { set_country_flag = { flag = joint_fighter_ai_invitation value = 1 days = 365 } }
+				}
+				clear_array = joint_fighter_mr_pending
+				set_variable = { joint_fighter_mr_offer@FROM = joint_fighter_mr_serial }
+				add_to_array = { joint_fighter_mr_pending = FROM }
+				add_to_array = { joint_fighter_mr_invited = FROM }
+				set_variable = { joint_fighter_mr_stage = 1 }
+				FROM = { country_event = joint_fighter.1 }
+			}
+		}
+		ai_will_do = {
+			base = 4
+			modifier = { add = 15 FROM = { is_ai = no } }
+			modifier = { add = 8 is_in_faction_with = FROM }
+			modifier = { add = 6 has_opinion = { target = FROM value > 50 } }
+		}
+	}
+
+	joint_fighter_mr_capability = {
+		icon = nato_f35_radar_button
+		visible = { check_variable = { joint_fighter_mr_stage = 1 } }
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = joint_fighter_mr_reply_tt
+				joint_fighter_mr_waiting_for_reply = no
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_mr_capability"
+			hidden_effect = {
+				clear_array = joint_fighter_mr_pending
+				clear_array = joint_fighter_mr_invited
+				set_variable = { joint_fighter_mr_capability = 2 }
+				set_variable = { joint_fighter_mr_speed = 0 }
+				set_variable = { joint_fighter_mr_stage = 2 }
+			}
+		}
+		ai_will_do = {
+			base = 9
+			modifier = { add = 3 has_war = yes }
+		}
+	}
+
+	joint_fighter_mr_speed = {
+		icon = nato_f35_airframe_button
+		visible = { check_variable = { joint_fighter_mr_stage = 1 } }
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = joint_fighter_mr_reply_tt
+				joint_fighter_mr_waiting_for_reply = no
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_mr_speed"
+			hidden_effect = {
+				clear_array = joint_fighter_mr_pending
+				clear_array = joint_fighter_mr_invited
+				set_variable = { joint_fighter_mr_speed = 2 }
+				set_variable = { joint_fighter_mr_capability = 0 }
+				set_variable = { joint_fighter_mr_stage = 2 }
+			}
+		}
+		ai_will_do = {
+			base = 8
+			modifier = { add = 6 ai_is_threatened = yes }
+		}
+	}
+
+	joint_fighter_mr_standard = {
+		icon = nato_f35_expansion_button
+		visible = { check_variable = { joint_fighter_mr_stage = 2 } }
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_mr_standard"
+			hidden_effect = {
+				set_variable = { joint_fighter_mr_range = 1 }
+				set_variable = { joint_fighter_mr_stage = 3 }
+			}
+		}
+		ai_will_do = {
+			base = 10
+			modifier = { add = 10 check_variable = { treasury < 6 } }
+		}
+	}
+
+	joint_fighter_mr_extended = {
+		icon = nato_f35_expansion_button
+		visible = { check_variable = { joint_fighter_mr_stage = 2 } }
+		custom_cost_trigger = { check_variable = { var = treasury value = 2 compare = greater_than_or_equals } }
+		custom_cost_text = cost_2_0
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_mr_extended"
+			set_temp_variable = { treasury_change = -2 }
+			modify_treasury_effect = yes
+			hidden_effect = {
+				set_variable = { joint_fighter_mr_range = 2 }
+				set_variable = { joint_fighter_mr_stage = 3 }
+			}
+		}
+		ai_will_do = {
+			base = 7
+			modifier = { add = 7 check_variable = { treasury > 25 } }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	joint_fighter_mr_trials = {
+		icon = nato_f35_airframe_button
+		visible = {
+			OR = {
+				check_variable = { joint_fighter_mr_stage = 3 }
+				check_variable = { joint_fighter_mr_stage = 4 }
+			}
+		}
+		available = { hidden_trigger = { check_variable = { joint_fighter_mr_stage = 3 } } }
+		days_remove = 90
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_mr_trials"
+			hidden_effect = { set_variable = { joint_fighter_mr_stage = 4 } }
+		}
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_mr_trials"
+			custom_effect_tooltip = joint_fighter_mr_review_tt
+			hidden_effect = { set_variable = { joint_fighter_mr_stage = 5 } }
+		}
+		ai_will_do = { base = 100 }
+	}
+
+	joint_fighter_mr_accept = {
+		icon = nato_f35_announce_button
+		visible = { check_variable = { joint_fighter_mr_stage = 5 } }
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_mr_accept"
+			custom_effect_tooltip = joint_fighter_mr_settle_tt
+			hidden_effect = { joint_fighter_mr_settle = yes }
+		}
+		ai_will_do = {
+			base = 15
+			modifier = { add = 20 has_war = yes }
+		}
+	}
+
+	joint_fighter_mr_retest = {
+		icon = nato_f35_airframe_button
+		visible = {
+			OR = {
+				check_variable = { joint_fighter_mr_stage = 5 }
+				check_variable = { joint_fighter_mr_stage = 7 }
+			}
+		}
+		available = { hidden_trigger = { check_variable = { joint_fighter_mr_stage = 5 } } }
+		days_remove = 60
+		custom_cost_trigger = { check_variable = { var = treasury value = 4 compare = greater_than_or_equals } }
+		custom_cost_text = cost_4_0
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_mr_retest"
+			set_temp_variable = { treasury_change = -4 }
+			modify_treasury_effect = yes
+			hidden_effect = {
+				if = {
+					limit = { check_variable = { joint_fighter_mr_speed = 2 } }
+					set_variable = { joint_fighter_mr_capability = 1 }
+				}
+				else = { set_variable = { joint_fighter_mr_speed = 1 } }
+				set_variable = { joint_fighter_mr_stage = 7 }
+			}
+		}
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_mr_retest"
+			custom_effect_tooltip = joint_fighter_mr_settle_tt
+			hidden_effect = { joint_fighter_mr_settle = yes }
+		}
+		ai_will_do = {
+			base = 6
+			modifier = { add = 7 check_variable = { treasury > 30 } }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	joint_fighter_mr_awaiting = {
+		icon = nato_f35_airframe_button
+		visible = { check_variable = { joint_fighter_mr_stage = 6 } }
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = joint_fighter_mr_awaiting_tt
+				joint_fighter_mr_researched = yes
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_mr_awaiting"
+			hidden_effect = { joint_fighter_mr_release = yes }
+		}
+		ai_will_do = { base = 100 }
+	}
+}
+
+joint_fighter_as_category = {
+	joint_fighter_as_launch_current = {
+		icon = nato_f35_airframe_button
+		visible = { check_variable = { joint_fighter_as_stage = 0 } }
+		available = { joint_fighter_as_can_lead = yes }
+		custom_cost_trigger = { check_variable = { var = treasury value = 12 compare = greater_than_or_equals } }
+		custom_cost_text = cost_12_0
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_as_launch_current"
+			set_temp_variable = { treasury_change = -12 }
+			modify_treasury_effect = yes
+			joint_fighter_as_launch = yes
+		}
+		ai_will_do = {
+			base = 2
+			modifier = { add = 4 ai_is_threatened = yes }
+			modifier = { factor = 0 joint_fighter_as_ai_current = no }
+			modifier = { factor = 0 joint_fighter_as_ai_next = yes }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	joint_fighter_as_launch_ahead = {
+		icon = nato_f35_airframe_button
+		visible = {
+			check_variable = { joint_fighter_as_stage = 0 }
+			if = {
+				limit = { has_dlc = "By Blood Alone" }
+				NOT = { has_tech = gen_8_medium }
+			}
+			else = {
+				NOT = { has_tech = AS_Fighter7 }
+			}
+		}
+		available = { joint_fighter_as_can_lead = yes }
+		custom_cost_trigger = { check_variable = { var = treasury value = 12 compare = greater_than_or_equals } }
+		custom_cost_text = cost_12_0
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_as_launch_ahead"
+			set_temp_variable = { treasury_change = -12 }
+			modify_treasury_effect = yes
+			joint_fighter_as_launch = yes
+			hidden_effect = {
+				# The fixed tree has intermediate 4.5 and 5.5 airframes.
+				if = {
+					limit = {
+						NOT = { has_dlc = "By Blood Alone" }
+						OR = {
+							check_variable = { joint_fighter_as_frame = 2 }
+							check_variable = { joint_fighter_as_frame = 4 }
+						}
+					}
+					add_to_variable = { joint_fighter_as_frame = 2 }
+				}
+				else = { add_to_variable = { joint_fighter_as_frame = 1 } }
+			}
+		}
+		ai_will_do = {
+			base = 3
+			modifier = { add = 4 ai_is_threatened = yes }
+			modifier = { factor = 0 joint_fighter_as_ai_next = no }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	joint_fighter_as_open_invitations = {
+		icon = nato_f35_investment_button
+		visible = {
+			is_major_power = yes
+			check_variable = { joint_fighter_as_stage = 1 }
+			check_variable = { joint_fighter_as_partners^num < 3 }
+		}
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = joint_fighter_as_reply_tt
+				joint_fighter_as_waiting_for_reply = no
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_as_open_invitations"
+			hidden_effect = { set_variable = { joint_fighter_as_stage = 8 } }
+		}
+		ai_will_do = { base = 0 }
+	}
+
+	joint_fighter_as_close_invitations = {
+		icon = nato_f35_go_away_button
+		visible = { check_variable = { joint_fighter_as_stage = 8 } }
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_as_close_invitations"
+			hidden_effect = { set_variable = { joint_fighter_as_stage = 1 } }
+		}
+		ai_will_do = {
+			base = 6
+			modifier = { add = 8 check_variable = { treasury > 50 } }
+		}
+	}
+
+	joint_fighter_as_invite = {
+		icon = nato_f35_investment_button
+		target_array = global.countries
+		target_root_trigger = {
+			check_variable = { joint_fighter_as_stage = 8 }
+			is_major_power = yes
+		}
+		target_trigger = {
+			joint_fighter_possible_partner = yes
+			NOT = { is_in_array = { joint_fighter_as_invited = FROM } }
+			check_variable = { joint_fighter_as_offer@FROM = 0 }
+		}
+		available = {
+			hidden_trigger = {
+				check_variable = { joint_fighter_as_stage = 8 }
+				is_major_power = yes
+				joint_fighter_possible_partner = yes
+				NOT = { is_in_array = { joint_fighter_as_invited = FROM } }
+				check_variable = { joint_fighter_as_offer@FROM = 0 }
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_as_invite targeting [FROM.GetName]"
+			custom_effect_tooltip = joint_fighter_as_invite_tt
+			hidden_effect = {
+				if = {
+					limit = { is_ai = yes }
+					FROM = { set_country_flag = { flag = joint_fighter_ai_invitation value = 1 days = 365 } }
+				}
+				clear_array = joint_fighter_as_pending
+				set_variable = { joint_fighter_as_offer@FROM = joint_fighter_as_serial }
+				add_to_array = { joint_fighter_as_pending = FROM }
+				add_to_array = { joint_fighter_as_invited = FROM }
+				set_variable = { joint_fighter_as_stage = 1 }
+				FROM = { country_event = joint_fighter.6 }
+			}
+		}
+		ai_will_do = {
+			base = 4
+			modifier = { add = 15 FROM = { is_ai = no } }
+			modifier = { add = 8 is_in_faction_with = FROM }
+			modifier = { add = 6 has_opinion = { target = FROM value > 50 } }
+		}
+	}
+
+	joint_fighter_as_capability = {
+		icon = nato_f35_radar_button
+		visible = { check_variable = { joint_fighter_as_stage = 1 } }
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = joint_fighter_as_reply_tt
+				joint_fighter_as_waiting_for_reply = no
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_as_capability"
+			hidden_effect = {
+				clear_array = joint_fighter_as_pending
+				clear_array = joint_fighter_as_invited
+				set_variable = { joint_fighter_as_capability = 2 }
+				set_variable = { joint_fighter_as_speed = 0 }
+				set_variable = { joint_fighter_as_stage = 2 }
+			}
+		}
+		ai_will_do = {
+			base = 12
+			modifier = { add = 4 ai_is_threatened = yes }
+		}
+	}
+
+	joint_fighter_as_speed = {
+		icon = nato_f35_airframe_button
+		visible = { check_variable = { joint_fighter_as_stage = 1 } }
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = joint_fighter_as_reply_tt
+				joint_fighter_as_waiting_for_reply = no
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_as_speed"
+			hidden_effect = {
+				clear_array = joint_fighter_as_pending
+				clear_array = joint_fighter_as_invited
+				set_variable = { joint_fighter_as_speed = 2 }
+				set_variable = { joint_fighter_as_capability = 0 }
+				set_variable = { joint_fighter_as_stage = 2 }
+			}
+		}
+		ai_will_do = {
+			base = 8
+			modifier = { add = 6 ai_is_threatened = yes }
+		}
+	}
+
+	joint_fighter_as_standard = {
+		icon = nato_f35_expansion_button
+		visible = { check_variable = { joint_fighter_as_stage = 2 } }
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_as_standard"
+			hidden_effect = {
+				set_variable = { joint_fighter_as_range = 1 }
+				set_variable = { joint_fighter_as_stage = 3 }
+			}
+		}
+		ai_will_do = {
+			base = 10
+			modifier = { add = 10 check_variable = { treasury < 6 } }
+		}
+	}
+
+	joint_fighter_as_extended = {
+		icon = nato_f35_expansion_button
+		visible = { check_variable = { joint_fighter_as_stage = 2 } }
+		custom_cost_trigger = { check_variable = { var = treasury value = 2 compare = greater_than_or_equals } }
+		custom_cost_text = cost_2_0
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_as_extended"
+			set_temp_variable = { treasury_change = -2 }
+			modify_treasury_effect = yes
+			hidden_effect = {
+				set_variable = { joint_fighter_as_range = 2 }
+				set_variable = { joint_fighter_as_stage = 3 }
+			}
+		}
+		ai_will_do = {
+			base = 7
+			modifier = { add = 7 check_variable = { treasury > 25 } }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	joint_fighter_as_trials = {
+		icon = nato_f35_airframe_button
+		visible = {
+			OR = {
+				check_variable = { joint_fighter_as_stage = 3 }
+				check_variable = { joint_fighter_as_stage = 4 }
+			}
+		}
+		available = { hidden_trigger = { check_variable = { joint_fighter_as_stage = 3 } } }
+		days_remove = 90
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_as_trials"
+			hidden_effect = { set_variable = { joint_fighter_as_stage = 4 } }
+		}
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_as_trials"
+			custom_effect_tooltip = joint_fighter_as_review_tt
+			hidden_effect = { set_variable = { joint_fighter_as_stage = 5 } }
+		}
+		ai_will_do = { base = 100 }
+	}
+
+	joint_fighter_as_accept = {
+		icon = nato_f35_announce_button
+		visible = { check_variable = { joint_fighter_as_stage = 5 } }
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_as_accept"
+			custom_effect_tooltip = joint_fighter_as_settle_tt
+			hidden_effect = { joint_fighter_as_settle = yes }
+		}
+		ai_will_do = {
+			base = 15
+			modifier = { add = 20 has_war = yes }
+		}
+	}
+
+	joint_fighter_as_retest = {
+		icon = nato_f35_airframe_button
+		visible = {
+			OR = {
+				check_variable = { joint_fighter_as_stage = 5 }
+				check_variable = { joint_fighter_as_stage = 7 }
+			}
+		}
+		available = { hidden_trigger = { check_variable = { joint_fighter_as_stage = 5 } } }
+		days_remove = 60
+		custom_cost_trigger = { check_variable = { var = treasury value = 4 compare = greater_than_or_equals } }
+		custom_cost_text = cost_4_0
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_as_retest"
+			set_temp_variable = { treasury_change = -4 }
+			modify_treasury_effect = yes
+			hidden_effect = {
+				if = {
+					limit = { check_variable = { joint_fighter_as_speed = 2 } }
+					set_variable = { joint_fighter_as_capability = 1 }
+				}
+				else = { set_variable = { joint_fighter_as_speed = 1 } }
+				set_variable = { joint_fighter_as_stage = 7 }
+			}
+		}
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_as_retest"
+			custom_effect_tooltip = joint_fighter_as_settle_tt
+			hidden_effect = { joint_fighter_as_settle = yes }
+		}
+		ai_will_do = {
+			base = 6
+			modifier = { add = 7 check_variable = { treasury > 30 } }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	joint_fighter_as_awaiting = {
+		icon = nato_f35_airframe_button
+		visible = { check_variable = { joint_fighter_as_stage = 6 } }
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = joint_fighter_as_awaiting_tt
+				joint_fighter_as_researched = yes
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_as_awaiting"
+			hidden_effect = { joint_fighter_as_release = yes }
+		}
+		ai_will_do = { base = 100 }
+	}
+}
+
+joint_fighter_strike_category = {
+	joint_fighter_strike_launch_current = {
+		icon = nato_f35_airframe_button
+		visible = { check_variable = { joint_fighter_strike_stage = 0 } }
+		available = { joint_fighter_strike_can_lead = yes }
+		custom_cost_trigger = { check_variable = { var = treasury value = 12 compare = greater_than_or_equals } }
+		custom_cost_text = cost_12_0
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_strike_launch_current"
+			set_temp_variable = { treasury_change = -12 }
+			modify_treasury_effect = yes
+			joint_fighter_strike_launch = yes
+		}
+		ai_will_do = {
+			base = 1
+			modifier = { add = 3 has_war = yes }
+			modifier = { factor = 0 joint_fighter_strike_ai_current = no }
+			modifier = { factor = 0 joint_fighter_strike_ai_next = yes }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	joint_fighter_strike_launch_ahead = {
+		icon = nato_f35_airframe_button
+		visible = {
+			check_variable = { joint_fighter_strike_stage = 0 }
+			if = {
+				limit = { has_dlc = "By Blood Alone" }
+				NOT = { has_tech = gen_8_medium }
+			}
+			else = {
+				NOT = { has_tech = Strike_fighter7 }
+			}
+		}
+		available = { joint_fighter_strike_can_lead = yes }
+		custom_cost_trigger = { check_variable = { var = treasury value = 12 compare = greater_than_or_equals } }
+		custom_cost_text = cost_12_0
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_strike_launch_ahead"
+			set_temp_variable = { treasury_change = -12 }
+			modify_treasury_effect = yes
+			joint_fighter_strike_launch = yes
+			hidden_effect = {
+				# The fixed tree has intermediate 4.5 and 5.5 airframes.
+				if = {
+					limit = {
+						NOT = { has_dlc = "By Blood Alone" }
+						OR = {
+							check_variable = { joint_fighter_strike_frame = 2 }
+							check_variable = { joint_fighter_strike_frame = 4 }
+						}
+					}
+					add_to_variable = { joint_fighter_strike_frame = 2 }
+				}
+				else = { add_to_variable = { joint_fighter_strike_frame = 1 } }
+			}
+		}
+		ai_will_do = {
+			base = 2
+			modifier = { add = 3 has_war = yes }
+			modifier = { factor = 0 joint_fighter_strike_ai_next = no }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	joint_fighter_strike_open_invitations = {
+		icon = nato_f35_investment_button
+		visible = {
+			is_major_power = yes
+			check_variable = { joint_fighter_strike_stage = 1 }
+			check_variable = { joint_fighter_strike_partners^num < 3 }
+		}
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = joint_fighter_strike_reply_tt
+				joint_fighter_strike_waiting_for_reply = no
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_strike_open_invitations"
+			hidden_effect = { set_variable = { joint_fighter_strike_stage = 8 } }
+		}
+		ai_will_do = { base = 0 }
+	}
+
+	joint_fighter_strike_close_invitations = {
+		icon = nato_f35_go_away_button
+		visible = { check_variable = { joint_fighter_strike_stage = 8 } }
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_strike_close_invitations"
+			hidden_effect = { set_variable = { joint_fighter_strike_stage = 1 } }
+		}
+		ai_will_do = {
+			base = 6
+			modifier = { add = 8 check_variable = { treasury > 50 } }
+		}
+	}
+
+	joint_fighter_strike_invite = {
+		icon = nato_f35_investment_button
+		target_array = global.countries
+		target_root_trigger = {
+			check_variable = { joint_fighter_strike_stage = 8 }
+			is_major_power = yes
+		}
+		target_trigger = {
+			joint_fighter_possible_partner = yes
+			NOT = { is_in_array = { joint_fighter_strike_invited = FROM } }
+			check_variable = { joint_fighter_strike_offer@FROM = 0 }
+		}
+		available = {
+			hidden_trigger = {
+				check_variable = { joint_fighter_strike_stage = 8 }
+				is_major_power = yes
+				joint_fighter_possible_partner = yes
+				NOT = { is_in_array = { joint_fighter_strike_invited = FROM } }
+				check_variable = { joint_fighter_strike_offer@FROM = 0 }
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_strike_invite targeting [FROM.GetName]"
+			custom_effect_tooltip = joint_fighter_strike_invite_tt
+			hidden_effect = {
+				if = {
+					limit = { is_ai = yes }
+					FROM = { set_country_flag = { flag = joint_fighter_ai_invitation value = 1 days = 365 } }
+				}
+				clear_array = joint_fighter_strike_pending
+				set_variable = { joint_fighter_strike_offer@FROM = joint_fighter_strike_serial }
+				add_to_array = { joint_fighter_strike_pending = FROM }
+				add_to_array = { joint_fighter_strike_invited = FROM }
+				set_variable = { joint_fighter_strike_stage = 1 }
+				FROM = { country_event = joint_fighter.11 }
+			}
+		}
+		ai_will_do = {
+			base = 4
+			modifier = { add = 15 FROM = { is_ai = no } }
+			modifier = { add = 8 is_in_faction_with = FROM }
+			modifier = { add = 6 has_opinion = { target = FROM value > 50 } }
+		}
+	}
+
+	joint_fighter_strike_capability = {
+		icon = nato_f35_radar_button
+		visible = { check_variable = { joint_fighter_strike_stage = 1 } }
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = joint_fighter_strike_reply_tt
+				joint_fighter_strike_waiting_for_reply = no
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_strike_capability"
+			hidden_effect = {
+				clear_array = joint_fighter_strike_pending
+				clear_array = joint_fighter_strike_invited
+				set_variable = { joint_fighter_strike_capability = 2 }
+				set_variable = { joint_fighter_strike_speed = 0 }
+				set_variable = { joint_fighter_strike_stage = 2 }
+			}
+		}
+		ai_will_do = {
+			base = 12
+			modifier = { add = 3 has_war = yes }
+		}
+	}
+
+	joint_fighter_strike_speed = {
+		icon = nato_f35_airframe_button
+		visible = { check_variable = { joint_fighter_strike_stage = 1 } }
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = joint_fighter_strike_reply_tt
+				joint_fighter_strike_waiting_for_reply = no
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_strike_speed"
+			hidden_effect = {
+				clear_array = joint_fighter_strike_pending
+				clear_array = joint_fighter_strike_invited
+				set_variable = { joint_fighter_strike_speed = 2 }
+				set_variable = { joint_fighter_strike_capability = 0 }
+				set_variable = { joint_fighter_strike_stage = 2 }
+			}
+		}
+		ai_will_do = {
+			base = 8
+			modifier = { add = 6 ai_is_threatened = yes }
+		}
+	}
+
+	joint_fighter_strike_standard = {
+		icon = nato_f35_expansion_button
+		visible = { check_variable = { joint_fighter_strike_stage = 2 } }
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_strike_standard"
+			hidden_effect = {
+				set_variable = { joint_fighter_strike_range = 1 }
+				set_variable = { joint_fighter_strike_stage = 3 }
+			}
+		}
+		ai_will_do = {
+			base = 10
+			modifier = { add = 10 check_variable = { treasury < 6 } }
+		}
+	}
+
+	joint_fighter_strike_extended = {
+		icon = nato_f35_expansion_button
+		visible = { check_variable = { joint_fighter_strike_stage = 2 } }
+		custom_cost_trigger = { check_variable = { var = treasury value = 2 compare = greater_than_or_equals } }
+		custom_cost_text = cost_2_0
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_strike_extended"
+			set_temp_variable = { treasury_change = -2 }
+			modify_treasury_effect = yes
+			hidden_effect = {
+				set_variable = { joint_fighter_strike_range = 2 }
+				set_variable = { joint_fighter_strike_stage = 3 }
+			}
+		}
+		ai_will_do = {
+			base = 7
+			modifier = { add = 7 check_variable = { treasury > 25 } }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	joint_fighter_strike_trials = {
+		icon = nato_f35_airframe_button
+		visible = {
+			OR = {
+				check_variable = { joint_fighter_strike_stage = 3 }
+				check_variable = { joint_fighter_strike_stage = 4 }
+			}
+		}
+		available = { hidden_trigger = { check_variable = { joint_fighter_strike_stage = 3 } } }
+		days_remove = 90
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_strike_trials"
+			hidden_effect = { set_variable = { joint_fighter_strike_stage = 4 } }
+		}
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_strike_trials"
+			custom_effect_tooltip = joint_fighter_strike_review_tt
+			hidden_effect = { set_variable = { joint_fighter_strike_stage = 5 } }
+		}
+		ai_will_do = { base = 100 }
+	}
+
+	joint_fighter_strike_accept = {
+		icon = nato_f35_announce_button
+		visible = { check_variable = { joint_fighter_strike_stage = 5 } }
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_strike_accept"
+			custom_effect_tooltip = joint_fighter_strike_settle_tt
+			hidden_effect = { joint_fighter_strike_settle = yes }
+		}
+		ai_will_do = {
+			base = 15
+			modifier = { add = 20 has_war = yes }
+		}
+	}
+
+	joint_fighter_strike_retest = {
+		icon = nato_f35_airframe_button
+		visible = {
+			OR = {
+				check_variable = { joint_fighter_strike_stage = 5 }
+				check_variable = { joint_fighter_strike_stage = 7 }
+			}
+		}
+		available = { hidden_trigger = { check_variable = { joint_fighter_strike_stage = 5 } } }
+		days_remove = 60
+		custom_cost_trigger = { check_variable = { var = treasury value = 4 compare = greater_than_or_equals } }
+		custom_cost_text = cost_4_0
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_strike_retest"
+			set_temp_variable = { treasury_change = -4 }
+			modify_treasury_effect = yes
+			hidden_effect = {
+				if = {
+					limit = { check_variable = { joint_fighter_strike_speed = 2 } }
+					set_variable = { joint_fighter_strike_capability = 1 }
+				}
+				else = { set_variable = { joint_fighter_strike_speed = 1 } }
+				set_variable = { joint_fighter_strike_stage = 7 }
+			}
+		}
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_strike_retest"
+			custom_effect_tooltip = joint_fighter_strike_settle_tt
+			hidden_effect = { joint_fighter_strike_settle = yes }
+		}
+		ai_will_do = {
+			base = 6
+			modifier = { add = 7 check_variable = { treasury > 30 } }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	joint_fighter_strike_awaiting = {
+		icon = nato_f35_airframe_button
+		visible = { check_variable = { joint_fighter_strike_stage = 6 } }
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = joint_fighter_strike_awaiting_tt
+				joint_fighter_strike_researched = yes
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_strike_awaiting"
+			hidden_effect = { joint_fighter_strike_release = yes }
+		}
+		ai_will_do = { base = 100 }
+	}
+}
+
+joint_fighter_variants_category = {
+	joint_fighter_next_design = {
+		icon = nato_f35_expansion_button
+		visible = { check_variable = { joint_fighter_funded_lead^num > 1 } }
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = joint_fighter_variant_idle_tt
+				check_variable = { joint_fighter_variant_choice = 0 }
+			}
+		}
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_next_design"
+			hidden_effect = {
+				add_to_variable = { joint_fighter_selection = 1 }
+				if = {
+					limit = { NOT = { check_variable = { joint_fighter_selection < joint_fighter_funded_lead^num } } }
+					set_variable = { joint_fighter_selection = 0 }
+				}
+			}
+		}
+		ai_will_do = { base = 0 }
+	}
+
+	joint_fighter_variant_performance = {
+		icon = nato_f35_radar_button
+		visible = {
+			check_variable = { joint_fighter_domestic_serial^joint_fighter_selection = 0 }
+			OR = {
+				check_variable = { joint_fighter_variant_choice = 0 }
+				check_variable = { joint_fighter_variant_choice = 1 }
+			}
+		}
+		available = { joint_fighter_variant_available = yes }
+		custom_cost_trigger = { check_variable = { var = treasury value = 2 compare = greater_than_or_equals } }
+		custom_cost_text = cost_2_0
+		days_remove = 45
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_variant_performance"
+			set_temp_variable = { treasury_change = -2 }
+			modify_treasury_effect = yes
+			hidden_effect = { set_variable = { joint_fighter_variant_choice = 1 } }
+		}
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_variant_performance"
+			custom_effect_tooltip = joint_fighter_variant_release_tt
+			hidden_effect = { joint_fighter_finish_variant = yes }
+		}
+		ai_will_do = { base = 0 }
+	}
+
+	joint_fighter_variant_speed = {
+		icon = nato_f35_airframe_button
+		visible = {
+			check_variable = { joint_fighter_domestic_serial^joint_fighter_selection = 0 }
+			OR = {
+				check_variable = { joint_fighter_variant_choice = 0 }
+				check_variable = { joint_fighter_variant_choice = 2 }
+			}
+		}
+		available = { joint_fighter_variant_available = yes }
+		custom_cost_trigger = { check_variable = { var = treasury value = 2 compare = greater_than_or_equals } }
+		custom_cost_text = cost_2_0
+		days_remove = 45
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_variant_speed"
+			set_temp_variable = { treasury_change = -2 }
+			modify_treasury_effect = yes
+			hidden_effect = { set_variable = { joint_fighter_variant_choice = 2 } }
+		}
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision joint_fighter_variant_speed"
+			custom_effect_tooltip = joint_fighter_variant_release_tt
+			hidden_effect = { joint_fighter_finish_variant = yes }
+		}
+		ai_will_do = { base = 0 }
+	}
+}
