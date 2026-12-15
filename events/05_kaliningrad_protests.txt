@@ -1,0 +1,211 @@
+add_namespace = kgd_protest
+
+# ==================================================
+# KALININGRAD PROTESTS (2009-2010 INSPIRED)
+# KGD_protest_unrest on SOV: 0 or less means the protesters were satisfied, 2 or more means no adequate reaction
+# ==================================================
+
+# Protests begin
+country_event = {
+	id = kgd_protest.1
+	title = kgd_protest.1.name
+	desc = kgd_protest.1.desc
+	picture = GFX_great_recession_protests
+	is_triggered_only = yes
+
+	trigger = {
+		tag = SOV
+		date > 2009.10.1
+		NOT = { country_exists = KGD }
+		NOT = { has_country_flag = KGD_protest_started }
+		NOT = { KGD_russia_at_war_with_ukraine_or_nato = yes }
+		642 = { is_owned_by = ROOT }
+		has_stability < 0.7
+	}
+
+	immediate = {
+		set_country_flag = KGD_protest_started
+		set_variable = { KGD_protest_unrest = 0 }
+	}
+
+	option = {
+		name = kgd_protest.1.a
+		log = "[GetDateText]: [Root.GetTag]: kgd_protest.1.a executed"
+		add_to_variable = { KGD_protest_unrest = 2 }
+		country_event = { id = kgd_protest.2 days = 45 }
+		ai_chance = { base = 2 }
+	}
+
+	option = {
+		name = kgd_protest.1.b
+		log = "[GetDateText]: [Root.GetTag]: kgd_protest.1.b executed"
+		add_political_power = -25
+		country_event = { id = kgd_protest.2 days = 45 }
+		ai_chance = { base = 3 }
+	}
+
+	option = {
+		name = kgd_protest.1.c
+		log = "[GetDateText]: [Root.GetTag]: kgd_protest.1.c executed"
+		add_to_variable = { KGD_protest_unrest = 3 }
+		country_event = { id = kgd_protest.2 days = 45 }
+		ai_chance = { base = 1 }
+	}
+}
+
+# The big rally
+country_event = {
+	id = kgd_protest.2
+	title = kgd_protest.2.name
+	desc = kgd_protest.2.desc
+	picture = GFX_great_recession_protests
+	is_triggered_only = yes
+
+	immediate = {
+		hidden_effect = {
+			every_country = {
+				limit = {
+					OR = {
+						original_tag = POL
+						original_tag = LIT
+					}
+				}
+				country_event = { id = kgd_protest.3 days = 3 }
+			}
+			country_event = { id = kgd_protest.4 days = 40 }
+		}
+	}
+
+	option = {
+		name = kgd_protest.2.a
+		log = "[GetDateText]: [Root.GetTag]: kgd_protest.2.a executed"
+		add_political_power = -30
+		subtract_from_variable = { KGD_protest_unrest = 2 }
+		clamp_variable = { var = KGD_protest_unrest min = 0 }
+		ai_chance = { base = 3 }
+	}
+
+	option = {
+		name = kgd_protest.2.b
+		log = "[GetDateText]: [Root.GetTag]: kgd_protest.2.b executed"
+		add_political_power = -50
+		set_variable = { KGD_protest_unrest = 0 }
+		ai_chance = { base = 2 }
+	}
+
+	option = {
+		name = kgd_protest.2.c
+		log = "[GetDateText]: [Root.GetTag]: kgd_protest.2.c executed"
+		add_to_variable = { KGD_protest_unrest = 1 }
+		ai_chance = { base = 1 }
+	}
+
+	option = {
+		name = kgd_protest.2.d
+		log = "[GetDateText]: [Root.GetTag]: kgd_protest.2.d executed"
+		add_stability = -0.02
+		add_to_variable = { KGD_protest_unrest = 2 }
+		ai_chance = { base = 1 }
+	}
+}
+
+# Neighbours decide whether to back the protesters
+country_event = {
+	id = kgd_protest.3
+	title = kgd_protest.3.name
+	desc = kgd_protest.3.desc
+	picture = GFX_great_recession_protests
+	is_triggered_only = yes
+
+	option = {
+		name = kgd_protest.3.a
+		log = "[GetDateText]: [Root.GetTag]: kgd_protest.3.a executed"
+		set_country_flag = KGD_backs_protesters
+		add_political_power = -15
+		ai_chance = { base = 1 }
+	}
+
+	option = {
+		name = kgd_protest.3.b
+		log = "[GetDateText]: [Root.GetTag]: kgd_protest.3.b executed"
+		ai_chance = { base = 3 }
+	}
+}
+
+# Hidden verdict: no adequate reaction or foreign backing can tip the exclave into revolt
+country_event = {
+	id = kgd_protest.4
+	hidden = yes
+	is_triggered_only = yes
+
+	immediate = {
+		if = {
+			limit = {
+				NOT = { country_exists = KGD }
+				642 = { is_owned_by = ROOT }
+				OR = {
+					check_variable = { KGD_protest_unrest > 1 }
+					any_country = { has_country_flag = KGD_backs_protesters }
+				}
+			}
+			random_list = {
+				70 = { country_event = kgd_protest.5 }
+				30 = { country_event = kgd_protest.6 }
+			}
+		}
+		else = {
+			country_event = kgd_protest.6
+		}
+	}
+}
+
+# Kaliningrad breaks away
+country_event = {
+	id = kgd_protest.5
+	title = kgd_protest.5.name
+	desc = kgd_protest.5.desc
+	picture = GFX_great_recession_protests
+	is_triggered_only = yes
+
+	immediate = {
+		log = "[GetDateText]: [Root.GetTag]: kgd_protest.5 executed"
+		642 = { add_core_of = KGD }
+		release = KGD
+		clr_country_flag = KGD_protest_started
+		clear_variable = KGD_protest_unrest
+		every_country = {
+			limit = { has_country_flag = KGD_backs_protesters }
+			clr_country_flag = KGD_backs_protesters
+		}
+	}
+
+	option = {
+		name = kgd_protest.5.a
+		log = "[GetDateText]: [Root.GetTag]: kgd_protest.5.a executed"
+		add_stability = -0.05
+		add_political_power = -75
+	}
+}
+
+# Protests fade
+country_event = {
+	id = kgd_protest.6
+	title = kgd_protest.6.name
+	desc = kgd_protest.6.desc
+	picture = GFX_great_recession_protests
+	is_triggered_only = yes
+
+	immediate = {
+		clear_variable = KGD_protest_unrest
+		every_country = {
+			limit = { has_country_flag = KGD_backs_protesters }
+			clr_country_flag = KGD_backs_protesters
+		}
+	}
+
+	option = {
+		name = kgd_protest.6.a
+		log = "[GetDateText]: [Root.GetTag]: kgd_protest.6.a executed"
+		add_stability = 0.02
+	}
+}
