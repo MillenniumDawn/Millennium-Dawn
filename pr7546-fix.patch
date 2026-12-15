@@ -1,0 +1,2452 @@
+diff --git a/Changelog.txt b/Changelog.txt
+index 4c6c02f54..dbd82a0d0 100644
+--- a/Changelog.txt
++++ b/Changelog.txt
+@@ -134,6 +134,7 @@ Content:
+  - [FRA]/[GER]/[CHE] Reworked the ground force OOB.
+  - [GEO] Split Georgia's MIOs: Tbilisi Aircraft Manufacturing now covers Su-25s and drones, the Kutaisi Automechanical Plant covers APCs, IFVs, trucks, SPAA, and heavy anti-tank, and STC Delta covers small arms, anti-tank, MANPADS, and CNC from 2010, announced by an event (Issue #6792).
+  - [GEO] NATO accession now takes dated steps, low Russian influence and partner consent, and the 2008 war adds an occupied-regions blocker.
++ - [GEO] Georgia now starts with the parties, leaders and support of the October 1999 election, adding Revival of Georgia and the National Democratic Alliance - Third Way.
+  - [GER] Added Reintroduce the Deutsche Mark, an economic focus for a regional power outside the EU and the eurozone that makes the Deutsche Mark a reserve currency other countries can adopt (Issue #4839).
+  - [GER] The Luftbewegliche Brigade now fields ten attack helicopter battalions with helicopter service support, signals and engineers instead of air assault infantry.
+  - [GUY] Added Guyanese Resources decisions for phased Stabroek Block oil development after the 2015 Liza discovery, a Natural Resource Fund that sends oil income to the treasury and debt, and bauxite and Aurora gold projects. Guyana starts with the first excavation tech and researches the next two, or can ask the United States, China, or Brazil to join the Stabroek consortium in their place. Added historical events for the 2015 APNU+AFC election win, the Liza discovery, first oil, the 2018 no-confidence vote, and the 2020 election standoff, which no longer overturns a player's election result (Issue #541).
+@@ -1051,6 +1052,7 @@ Bugfix:
+  - [GEO] Taking the focus to join WTO now grants WTO national spirit. Israel-Georgia friendship treaty no longer uses Rose Revolution picture. Nationalized gold reserves national spirit no longer instantly removes while independent, becoming a puppet will remove the spirit. Fixed filter on Bring Back Order focus.
+  - [GEO] Recognize Abkhazia and Ossetia now records Georgia's recognition of both.
+  - [GEO] Events no longer open without an option, including the Tskhinvali victory event for a non-Georgian receiver.
++ - [GEO] Georgian leaders, including those set by the communist focuses, now lead the parties they really led and share their party's ideology.
+  - [GER] Restored the armor and attacking division speed bonuses from the Bundeswehr focuses.
+  - [GER] Unsuccessful Airstrike no longer logs an error when the country has no planes (Issue #7007).
+  - [GER] Made the SAPOS satellite leases check the country taking them, not the original Germany, and charge the taker the price the provider receives (Issue #6130).
+diff --git a/common/national_focus/05_georgia.txt b/common/national_focus/05_georgia.txt
+index 4a25fc426..04830739c 100644
+--- a/common/national_focus/05_georgia.txt
++++ b/common/national_focus/05_georgia.txt
+@@ -717,26 +717,26 @@ focus_tree = {
+ 		completion_reward = {
+ 			log = "[GetDateText]: [Root.GetTag]: Focus GEO_stalin_dzidziguri"
+ 			hidden_effect = {
+-				set_temp_variable = { rul_party_temp = 4 }
++				set_temp_variable = { rul_party_temp = 19 }
+ 				set_temp_variable = { disable_elections = 1 }
+-				set_temp_variable = { col_one = 19 }
++				set_temp_variable = { col_one = 4 }
+ 				set_temp_variable = { col_two = 5 }
+ 				set_temp_variable = { col_three = 18 }
+ 				change_ruling_party_effect = yes
+-				set_temp_variable = { party_index = 4 }
+-				set_temp_variable = { funder_party_index = 19 }
++				set_temp_variable = { party_index = 19 }
++				set_temp_variable = { funder_party_index = 4 }
+ 				set_temp_variable = { party_popularity_fraction = 0.5 }
+ 				boost_party_popularity = yes
+-				set_cosmetic_tag = GEO_AUTH_S_communism
++				set_cosmetic_tag = GEO_AUTH_S_neutrality
+ 				set_variable = { dynamic_flag_variant = 8 }
+ 			}
+ 			create_country_leader = {
+ 				name = "Yevgeni Dzhugashvili"
+ 				picture = "yevgeni_dzhugashvili.dds"
+ 				expire = "2050.1.1"
+-				ideology = communist_state
++				ideology = Neutral_Communism
+ 				traits = {
+-					emerging_communist_state
++					neutrality_Neutral_Communism
+ 				}
+ 			}
+ 		}
+@@ -799,26 +799,26 @@ focus_tree = {
+ 		completion_reward = {
+ 			log = "[GetDateText]: [Root.GetTag]: Focus GEO_haha_com_classic"
+ 			hidden_effect = {
+-				set_temp_variable = { rul_party_temp = 19 }
++				set_temp_variable = { rul_party_temp = 4 }
+ 				set_temp_variable = { disable_elections = 1 }
+-				set_temp_variable = { col_one = 4 }
++				set_temp_variable = { col_one = 19 }
+ 				set_temp_variable = { col_two = 5 }
+ 				set_temp_variable = { col_three = 18 }
+ 				change_ruling_party_effect = yes
+-				set_temp_variable = { party_index = 19 }
+-				set_temp_variable = { funder_party_index = 4 }
++				set_temp_variable = { party_index = 4 }
++				set_temp_variable = { funder_party_index = 19 }
+ 				set_temp_variable = { party_popularity_fraction = 0.5 }
+ 				boost_party_popularity = yes
+-				set_cosmetic_tag = GEO_AUTH_S_neutrality
++				set_cosmetic_tag = GEO_AUTH_S_communism
+ 				set_variable = { dynamic_flag_variant = 8 }
+ 			}
+ 			create_country_leader = {
+ 				name = "Panteileymon Georgadze"
+ 				picture = "panteileymon_georgadze.dds"
+ 				expire = "2050.1.1"
+-				ideology = Neutral_Communism
++				ideology = communist_state
+ 				traits = {
+-					neutrality_Neutral_Communism
++					emerging_communist_state
+ 				}
+ 			}
+ 		}
+@@ -7309,9 +7309,9 @@ focus_tree = {
+ 			create_country_leader = {
+ 				name = "Mikheil Saakashvili"
+ 				picture = "mikheil_saakashvili.dds"
+-				ideology = conservatism
++				ideology = Western_Autocracy
+ 				traits = {
+-					western_liberalism
++					western_Western_Autocracy
+ 					career_politician
+ 					pro_american
+ 					emotional
+@@ -7396,9 +7396,9 @@ focus_tree = {
+ 				name = "Davit Bakradze"
+ 				picture = "davi_bakradze.dds"
+ 				expire = "2050.1.1"
+-				ideology = conservatism
++				ideology = Western_Autocracy
+ 				traits = {
+-					western_liberalism
++					western_Western_Autocracy
+ 					career_politician
+ 					pro_american
+ 					emotional
+@@ -7920,8 +7920,9 @@ focus_tree = {
+ 				name = "Emzar Kvitsiani"
+ 				picture = "emzar_kvitsiani.dds"
+ 				expire = "2050.1.1"
+-				ideology = Nat_populism
++				ideology = Nat_Populism
+ 				traits = {
++					nationalist_Nat_Populism
+ 					emotional
+ 				}
+ 			}
+diff --git a/common/scripted_effects/GEO_political_leaders.txt b/common/scripted_effects/GEO_political_leaders.txt
+index af38caf1c..e02a3bdff 100644
+--- a/common/scripted_effects/GEO_political_leaders.txt
++++ b/common/scripted_effects/GEO_political_leaders.txt
+@@ -1,48 +1,114 @@
+ set_leader_GEO = {
+ 
+-	if = { limit = { check_variable = { ruling_party = 3 } }
++	# United National Movement
++	if = { limit = { western_autocrats_are_in_power = yes }
++		if = { limit = { check_variable = { Western_Autocracy_leader = 0 } }
++			add_to_variable = { Western_Autocracy_leader = 1 }
++			hidden_effect = { kill_country_leader = yes }
++
++			create_country_leader = {
++				name = "Mikheil Saakashvili"
++				picture = "mikheil_saakashvili.dds"
++				ideology = Western_Autocracy
++				traits = {
++					western_Western_Autocracy
++					career_politician
++					pro_american
++					emotional
++				}
++			}
++
++			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { Western_Autocracy_leader = 1 } }
++		}
++	}
++	# National Democratic Alliance until 2001, New Rights Party, European Georgia after the merger
++	else_if = { limit = { check_variable = { ruling_party = 1 } }
++		if = { limit = { has_country_flag = GEO_new_rights_merged }
++			hidden_effect = { kill_country_leader = yes }
+ 
+-		if = { limit = { check_variable = { socialism_leader = 0 } }
+-			add_to_variable = { socialism_leader = 1 }
++			create_country_leader = {
++				name = "Davit Bakradze"
++				picture = "davi_bakradze.dds"
++				ideology = conservatism
++				traits = {
++					western_conservatism
++				}
++			}
++		}
++		# National Democratic Party, the core of the National Democratic Alliance - Third Way, until the New Rights Party takes the slot
++		else_if = { limit = { NOT = { has_country_flag = GEO_new_rights_founded } }
+ 			hidden_effect = { kill_country_leader = yes }
+ 
+ 			create_country_leader = {
+-				name = "Shalva Natelashvili"
+-				picture = "shalva_natelashvili.dds"
+-				ideology = socialism
++				name = "Irina Sarishvili-Chanturia"
++				picture = "irina_sarishvili_chanturia.dds"
++				ideology = conservatism
++				traits = {
++					western_conservatism
++				}
++			}
++		}
++		# Alliance for Georgia of New Rights and Alasania's Our Georgia - Free Democrats, from February 2009
++		else_if = { limit = { check_variable = { conservatism_leader = 0 } date > 2009.2.1 }
++			add_to_variable = { conservatism_leader = 1 }
++			hidden_effect = { kill_country_leader = yes }
++
++			create_country_leader = {
++				name = "Irakli Alasania"
++				picture = "irakli_alasania.dds"
++				ideology = conservatism
++				traits = {
++					western_conservatism
++				}
++			}
++
++			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { conservatism_leader = 1 } }
++		}
++	}
++	# Georgian Dream
++	else_if = { limit = { check_variable = { ruling_party = 2 } has_country_flag = GEO_georgian_dream_founded }
++		if = { limit = { check_variable = { liberalism_leader = 0 } }
++			add_to_variable = { liberalism_leader = 1 }
++			hidden_effect = { kill_country_leader = yes }
++
++			create_country_leader = {
++				name = "Bidzina Ivanishvili"
++				picture = "Bidzina_Ivanishvili.dds"
++				ideology = liberalism
+ 				traits = {
+-					western_socialism
++					western_liberalism
++					businessman
+ 				}
+ 			}
+ 
+-			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { socialism_leader = 1 } }
+-			if = { limit = { date < 2016.1.2 } set_temp_variable = { b = 1 } } #skip if 2017
++			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { liberalism_leader = 1 } }
+ 		}
+-		if = { limit = { check_variable = { socialism_leader = 1 } NOT = { check_variable = { b = 1 } } }
+-			add_to_variable = { socialism_leader = 1 }
++		# Prime minister from November 2013
++		else_if = { limit = { check_variable = { liberalism_leader = 1 } date > 2013.11.20 }
++			add_to_variable = { liberalism_leader = 1 }
+ 			hidden_effect = { kill_country_leader = yes }
+ 
+ 			create_country_leader = {
+ 				name = "Irakli Garibashvili"
+ 				picture = "irakli_garibashvili.dds"
+-				ideology = socialism
++				ideology = liberalism
+ 				traits = {
+-					western_socialism
++					western_liberalism
+ 				}
+ 			}
+ 
+-			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { socialism_leader = 1 } }
+-			set_temp_variable = { b = 1 }
++			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { liberalism_leader = 1 } }
+ 		}
+ 	}
++	# Unified Communist Party of Georgia
+ 	else_if = { limit = { check_variable = { ruling_party = 4 } }
+ 		if = { limit = { check_variable = { communist_state_leader = 0 } }
+ 			add_to_variable = { communist_state_leader = 1 }
+ 			hidden_effect = { kill_country_leader = yes }
+ 
+ 			create_country_leader = {
+-				name = "Public Soviet"
+-				picture = "geo_soviet.dds"
++				name = "Panteleimon Giorgadze"
++				picture = "panteileymon_georgadze.dds"
+ 				ideology = communist_state
+ 				traits = {
+ 					emerging_communist_state
+@@ -50,116 +116,142 @@ set_leader_GEO = {
+ 			}
+ 
+ 			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { communist_state_leader = 1 } }
+-			if = { limit = { date < 2016.1.2 } set_temp_variable = { b = 1 } } #skip if 2017
+ 		}
+ 	}
+-	else_if = { limit = { check_variable = { ruling_party = 14 } }
+-		if = { limit = { check_variable = { Neutral_conservatism_leader = 0 } NOT = { check_variable = { b = 1 } } }
+-			add_to_variable = { Neutral_conservatism_leader = 1 }
++	# Abashidze's Revival Union until he leaves Adjara in May 2004, then Democratic Movement - United Georgia
++	else_if = { limit = { check_variable = { ruling_party = 6 } }
++		if = { limit = { NOT = { has_country_flag = GEO_democratic_movement_founded } date < 2004.5.6 }
+ 			hidden_effect = { kill_country_leader = yes }
+ 
+ 			create_country_leader = {
+-				name = "Zviad Dzidziguri"
+-				picture = "zviad_dzidziguri.dds"
+-				ideology = Neutral_conservatism
++				name = "Aslan Abashidze"
++				picture = "aslan_abashidze.dds"
++				ideology = reactionary
+ 				traits = {
+-					neutrality_Neutral_conservatism
++					emerging_reactionary
+ 				}
+ 			}
++		}
++		else_if = { limit = { has_country_flag = GEO_democratic_movement_founded check_variable = { reactionary_leader = 0 } }
++			add_to_variable = { reactionary_leader = 1 }
++			hidden_effect = { kill_country_leader = yes }
+ 
+-			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { Neutral_conservatism_leader = 1 } }
+-			set_temp_variable = { b = 1 }
++			create_country_leader = {
++				name = "Nino Burjanadze"
++				picture = "nino_burjanadze.dds"
++				ideology = reactionary
++				traits = {
++					emerging_reactionary
++				}
++			}
++
++			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { reactionary_leader = 1 } }
+ 		}
+ 	}
+-	else_if = { limit = { check_variable = { ruling_party = 1 } }
+-		if = { limit = { check_variable = { conservatism_leader = 0 } }
+-			add_to_variable = { conservatism_leader = 1 }
++	# Union of Citizens of Georgia, Shevardnadze's party, until his death in July 2014
++	else_if = { limit = { check_variable = { ruling_party = 7 } }
++		if = { limit = { date < 2014.7.7 }
+ 			hidden_effect = { kill_country_leader = yes }
+ 
+ 			create_country_leader = {
+-				name = "Irakli Alasania"
+-				picture = "irakli_alasania.dds"
+-				ideology = conservatism
++				name = "Eduard Shevardnadze"
++				picture = "eduard_shevardnadze.dds"
++				ideology = Autocracy
+ 				traits = {
+-					western_conservatism
++					emerging_Autocracy
+ 				}
+ 			}
++		}
++	}
++	# Dzidziguri's Conservative Party until People's Power takes the slot
++	else_if = { limit = { check_variable = { ruling_party = 14 } }
++		if = { limit = { check_variable = { Neutral_conservatism_leader = 0 } NOT = { has_country_flag = GEO_peoples_power_founded } }
++			add_to_variable = { Neutral_conservatism_leader = 1 }
++			hidden_effect = { kill_country_leader = yes }
+ 
+-			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { conservatism_leader = 1 } }
+-			set_temp_variable = { b = 1 }
++			create_country_leader = {
++				name = "Zviad Dzidziguri"
++				picture = "zviad_dzidziguri.dds"
++				ideology = Neutral_conservatism
++				traits = {
++					neutrality_Neutral_conservatism
++				}
++			}
++
++			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { Neutral_conservatism_leader = 1 } }
+ 		}
+-		if = { limit = { check_variable = { conservatism_leader = 1 } NOT = { check_variable = { b = 1 } } }
+-			add_to_variable = { conservatism_leader = 1 }
++	}
++	# Industry Will Save Georgia
++	else_if = { limit = { check_variable = { ruling_party = 15 } }
++		if = { limit = { check_variable = { oligarchism_leader = 0 } }
++			add_to_variable = { oligarchism_leader = 1 }
+ 			hidden_effect = { kill_country_leader = yes }
+ 
+ 			create_country_leader = {
+-				name = "Davit Bakradze"
+-				picture = "davi_bakradze.dds"
+-				ideology = Western_Autocracy
++				name = "Gogi Topadze"
++				picture = "gogi_topadze.dds"
++				ideology = oligarchism
+ 				traits = {
+-					western_Western_Autocracy
++					neutrality_oligarchism
++					businessman
+ 				}
+ 			}
+ 
+-			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { conservatism_leader = 1 } }
+-			set_temp_variable = { b = 1 }
++			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { oligarchism_leader = 1 } }
+ 		}
+ 	}
+-	else_if = { limit = { western_autocrats_are_in_power = yes }
+-		if = { limit = { check_variable = { Western_Autocracy_leader = 0 } }
+-			add_to_variable = { Western_Autocracy_leader = 1 }
++	# Georgian Labour Party
++	else_if = { limit = { check_variable = { ruling_party = 18 } }
++		if = { limit = { check_variable = { neutral_Social_leader = 0 } }
++			add_to_variable = { neutral_Social_leader = 1 }
+ 			hidden_effect = { kill_country_leader = yes }
+ 
+ 			create_country_leader = {
+-				name = "Mikheil Saakashvili"
+-				picture = "mikheil_saakashvili.dds"
+-				ideology = conservatism
++				name = "Shalva Natelashvili"
++				picture = "shalva_natelashvili.dds"
++				ideology = neutral_Social
+ 				traits = {
+-					western_liberalism
+-					career_politician
+-					pro_american
+-					emotional
++					neutrality_neutral_Social
+ 				}
+ 			}
+ 
+-			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { Western_Autocracy_leader = 1 } }
+-			set_temp_variable = { b = 1 }
++			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { neutral_Social_leader = 1 } }
+ 		}
+ 	}
+-	else_if = { limit = { check_variable = { ruling_party = 6 } }
+-		if = { limit = { check_variable = { reactionary_leader = 0 } }
+-			add_to_variable = { reactionary_leader = 1 }
++	# New Communist Party of Georgia, until Dzhugashvili's death in December 2016
++	else_if = { limit = { check_variable = { ruling_party = 19 } has_country_flag = GEO_new_communist_party_registered }
++		if = { limit = { check_variable = { Neutral_Communism_leader = 0 } date < 2016.12.26 }
++			add_to_variable = { Neutral_Communism_leader = 1 }
+ 			hidden_effect = { kill_country_leader = yes }
+ 
+ 			create_country_leader = {
+-				name = "Nino Burjanadze"
+-				picture = "nino_burjanadze.dds"
+-				ideology = reactionary
++				name = "Yevgeni Dzhugashvili"
++				picture = "yevgeni_dzhugashvili.dds"
++				ideology = Neutral_Communism
+ 				traits = {
+-					emerging_reactionary
++					neutrality_Neutral_Communism
+ 				}
+ 			}
+ 
+-			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { reactionary_leader = 1 } }
+-			set_temp_variable = { b = 1 }
++			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { Neutral_Communism_leader = 1 } }
+ 		}
+ 	}
+-	else_if = { limit = { check_variable = { ruling_party = 7 } }
+-		if = { limit = { check_variable = { Autocracy_leader = 0 } }
+-			add_to_variable = { Autocracy_leader = 1 }
++	# Alliance of Patriots of Georgia
++	else_if = { limit = { check_variable = { ruling_party = 20 } has_country_flag = GEO_alliance_of_patriots_founded }
++		if = { limit = { check_variable = { Nat_Populism_leader = 0 } }
++			add_to_variable = { Nat_Populism_leader = 1 }
+ 			hidden_effect = { kill_country_leader = yes }
+ 
+ 			create_country_leader = {
+ 				name = "Davit Tarkhan Mouravi"
+ 				picture = "davit_tarkhan_mouravi.dds"
+-				ideology = Autocracy
++				ideology = Nat_Populism
+ 				traits = {
+-					emerging_Autocracy
++					nationalist_Nat_Populism
+ 				}
+ 			}
+ 
+-			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { Autocracy_leader = 1 } }
+-			set_temp_variable = { b = 1 }
++			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { Nat_Populism_leader = 1 } }
+ 		}
+ 	}
+ }
+diff --git a/common/scripted_localisation/00_MD_politicsview_scripted_localisation.txt b/common/scripted_localisation/00_MD_politicsview_scripted_localisation.txt
+index 134a788f6..fe3d76ef4 100644
+--- a/common/scripted_localisation/00_MD_politicsview_scripted_localisation.txt
++++ b/common/scripted_localisation/00_MD_politicsview_scripted_localisation.txt
+@@ -11431,6 +11431,7 @@ defined_text = {
+ 	text = { trigger = { original_tag = GAB } localization_key = GAB.conservatism }
+ 	text = { trigger = { original_tag = GEO has_country_flag = GEO_new_rights_merged } localization_key = GEO.conservatism_eg }
+ 	text = { trigger = { original_tag = GEO has_country_flag = GEO_new_rights_founded NOT = { has_country_flag = GEO_new_rights_merged } } localization_key = GEO.conservatism }
++	text = { trigger = { original_tag = GEO NOT = { has_country_flag = GEO_new_rights_founded } } localization_key = GEO.conservatism_nda }
+ 	text = { trigger = { original_tag = GER } localization_key = GER.conservatism }
+ 	text = { trigger = { original_tag = GRA } localization_key = GRA.conservatism }
+ 	text = { trigger = { original_tag = GRE } localization_key = GRE.conservatism }
+@@ -12668,6 +12669,7 @@ defined_text = {
+ 	text = { trigger = { original_tag = FIN has_country_flag = SUB_russ_polit } localization_key = SOV.oligarchism }
+ 	text = { trigger = { original_tag = FIN NOT = { OR = { has_country_flag = SUB_russ_polit has_country_flag = SUB_united_russia } } date > 2016.1.1 } localization_key = FIN.reactionary }
+ 	text = { trigger = { original_tag = GEO has_country_flag = GEO_democratic_movement_founded } localization_key = GEO.reactionary }
++	text = { trigger = { original_tag = GEO NOT = { has_country_flag = GEO_democratic_movement_founded } date < 2004.5.6 } localization_key = GEO.reactionary_revival }
+ 	text = { trigger = { original_tag = GRE } localization_key = GRE.reactionary }
+ 	text = { trigger = { original_tag = GUA } localization_key = GUA.reactionary }
+ 	text = { trigger = { original_tag = HAM } localization_key = PAL.reactionary }
+@@ -15389,6 +15391,7 @@ defined_text = {
+ 	text = { trigger = { original_tag = GAH } localization_key = GAH.conservatism_desc }
+ 	text = { trigger = { original_tag = GEO has_country_flag = GEO_new_rights_merged } localization_key = GEO.conservatism_eg_desc }
+ 	text = { trigger = { original_tag = GEO has_country_flag = GEO_new_rights_founded NOT = { has_country_flag = GEO_new_rights_merged } } localization_key = GEO.conservatism_desc }
++	text = { trigger = { original_tag = GEO NOT = { has_country_flag = GEO_new_rights_founded } } localization_key = GEO.conservatism_nda_desc }
+ 	text = { trigger = { original_tag = GER } localization_key = GER.conservatism_desc }
+ 	text = { trigger = { original_tag = GRE } localization_key = GRE.conservatism_desc }
+ 	text = { trigger = { original_tag = GRN } localization_key = GRN.conservatism_desc }
+@@ -16163,6 +16166,7 @@ defined_text = {
+ 	text = { trigger = { original_tag = FIN has_country_flag = SUB_russ_polit } localization_key = SOV.oligarchism_desc }
+ 	text = { trigger = { original_tag = FIN NOT = { OR = { has_country_flag = SUB_russ_polit has_country_flag = SUB_united_russia } } date > 2016.1.1 } localization_key = FIN.reactionary_desc }
+ 	text = { trigger = { original_tag = GEO has_country_flag = GEO_democratic_movement_founded } localization_key = GEO.reactionary_desc }
++	text = { trigger = { original_tag = GEO NOT = { has_country_flag = GEO_democratic_movement_founded } date < 2004.5.6 } localization_key = GEO.reactionary_revival_desc }
+ 	text = { trigger = { original_tag = GRE } localization_key = GRE.reactionary_desc }
+ 	text = { trigger = { original_tag = GUA } localization_key = GUA.reactionary_desc }
+ 	text = { trigger = { original_tag = HKG has_country_flag = HKG_dab_progress_merger } localization_key = HKG.reactionary_2005_desc }
+@@ -18049,6 +18053,7 @@ defined_text = {
+ 	text = { trigger = { original_tag = FRA date > 2002.11.16 date < 2015.5.30 } localization_key = FRA.conservatism_2002_icon }
+ 	text = { trigger = { original_tag = FRA date > 2015.5.29 } localization_key = FRA.conservatism_2017_icon }
+ 	text = { trigger = { original_tag = GAH } localization_key = GAH.conservatism_icon }
++	text = { trigger = { original_tag = GEO NOT = { has_country_flag = GEO_new_rights_founded } } localization_key = GEO.conservatism_nda_icon }
+ 	text = { trigger = { original_tag = GER } localization_key = GER.conservatism_icon }
+ 	text = { trigger = { original_tag = GRE } localization_key = GRE.conservatism_icon }
+ 	text = { trigger = { original_tag = GRN } localization_key = GRN.conservatism_icon }
+@@ -18718,6 +18723,7 @@ defined_text = {
+ 	text = { trigger = { original_tag = FIN has_country_flag = SUB_russ_polit } localization_key = SOV.oligarchism_icon }
+ 	text = { trigger = { original_tag = FIN NOT = { OR = { has_country_flag = SUB_russ_polit has_country_flag = SUB_united_russia } } date > 2016.1.1 } localization_key = FIN.reactionary_icon }
+ 	text = { trigger = { original_tag = GEO has_country_flag = GEO_democratic_movement_founded } localization_key = GEO.reactionary_icon }
++	text = { trigger = { original_tag = GEO NOT = { has_country_flag = GEO_democratic_movement_founded } date < 2004.5.6 } localization_key = GEO.reactionary_revival_icon }
+ 	text = { trigger = { original_tag = HKG has_country_flag = HKG_dab_progress_merger } localization_key = HKG.reactionary_2005_icon }
+ 	text = { trigger = { original_tag = HKG NOT = { has_country_flag = HKG_dab_progress_merger } } localization_key = HKG.reactionary_icon }
+ 	text = { trigger = { original_tag = HUN } localization_key = HUN.reactionary_icon }
+diff --git a/geo-parties.patch b/geo-parties.patch
+deleted file mode 100644
+index b5e9fe81e..000000000
+--- a/geo-parties.patch
++++ /dev/null
+@@ -1,1849 +0,0 @@
+-From e6653fd94d465ba4194e74c11f75f2a0b68b5255 Mon Sep 17 00:00:00 2001
+-From: x <x@x>
+-Date: Tue, 15 Dec 2026 06:35:56 +0000
+-Subject: [PATCH] [GEO] Set up Georgian parties and leaders for 2000
+-
+-- [GEO] Moved leaders to the parties they really led and gave each the ideology of that party
+-- [GEO] Swapped the parties of the Dzhugashvili and Georgadze communist focuses
+-- [GEO] Starting party support now follows the October 1999 parliamentary election, with the Union of Citizens at 51% to count its single-member and non-faction allies
+-- [GEO] Added the 2000 names and leaders of Revival of Georgia, the National Democratic Alliance - Third Way, Popular Party - Didgori, Industry Will Save Georgia and the Unified Communist Party
+-- [GEO] Added placeholder portraits for Sarishvili-Chanturia, Abashidze, Mamuka Giorgadze and Topadze, and placeholder icons for the three new parties
+----
+- Changelog.txt                                 |   6 +
+- common/national_focus/05_georgia.txt          |  39 +--
+- .../GEO_political_leaders.txt                 | 246 +++++++++++++-----
+- ..._MD_politicsview_scripted_localisation.txt |   9 +
+- gfx/leaders/GEO/aslan_abashidze.dds           | Bin 0 -> 16664 bytes
+- gfx/leaders/GEO/gogi_topadze.dds              | Bin 0 -> 16664 bytes
+- .../GEO/irina_sarishvili_chanturia.dds        | Bin 0 -> 16664 bytes
+- gfx/leaders/GEO/mamuka_giorgadze.dds          | Bin 0 -> 16664 bytes
+- .../GEO_national_democratic_alliance.dds      | Bin 0 -> 2064 bytes
+- .../georgia/GEO_popular_party_didgori.dds     | Bin 0 -> 2064 bytes
+- .../parties_icons/georgia/GEO_revival.dds     | Bin 0 -> 2064 bytes
+- history/countries/GEO - Georgia.txt           |  19 +-
+- interface/MD_parties_icons.gfx                |  15 ++
+- .../MD_politics_view_parties_l_english.yml    |   9 +
+- 14 files changed, 247 insertions(+), 96 deletions(-)
+- create mode 100644 gfx/leaders/GEO/aslan_abashidze.dds
+- create mode 100644 gfx/leaders/GEO/gogi_topadze.dds
+- create mode 100644 gfx/leaders/GEO/irina_sarishvili_chanturia.dds
+- create mode 100644 gfx/leaders/GEO/mamuka_giorgadze.dds
+- create mode 100644 gfx/texticons/parties_icons/georgia/GEO_national_democratic_alliance.dds
+- create mode 100644 gfx/texticons/parties_icons/georgia/GEO_popular_party_didgori.dds
+- create mode 100644 gfx/texticons/parties_icons/georgia/GEO_revival.dds
+-
+-diff --git a/Changelog.txt b/Changelog.txt
+-index 989675938..a48ed8ea2 100644
+---- a/Changelog.txt
+-+++ b/Changelog.txt
+-@@ -134,6 +134,7 @@ Content:
+-  - [FRA]/[GER]/[CHE] Reworked the ground force OOB.
+-  - [GEO] Split Georgia's MIOs: Tbilisi Aircraft Manufacturing now covers Su-25s and drones, the Kutaisi Automechanical Plant covers APCs, IFVs, trucks, SPAA, and heavy anti-tank, and STC Delta covers small arms, anti-tank, MANPADS, and CNC from 2010, announced by an event (Issue #6792).
+-  - [GEO] NATO accession now takes dated steps, low Russian influence and partner consent, and the 2008 war adds an occupied-regions blocker.
+-+ - [GEO] Georgia now starts with the parties, leaders and support of the October 1999 election, adding Revival of Georgia, the National Democratic Alliance - Third Way and Popular Party - Didgori.
+-  - [GER] Added Reintroduce the Deutsche Mark, an economic focus for a regional power outside the EU and the eurozone that makes the Deutsche Mark a reserve currency other countries can adopt (Issue #4839).
+-  - [GER] The Luftbewegliche Brigade now fields ten attack helicopter battalions with helicopter service support, signals and engineers instead of air assault infantry.
+-  - [GUY] Added Guyanese Resources decisions for phased Stabroek Block oil development after the 2015 Liza discovery, a Natural Resource Fund that sends oil income to the treasury and debt, and bauxite and Aurora gold projects. Guyana starts with the first excavation tech and researches the next two, or can ask the United States, China, or Brazil to join the Stabroek consortium in their place. Added historical events for the 2015 APNU+AFC election win, the Liza discovery, first oil, the 2018 no-confidence vote, and the 2020 election standoff, which no longer overturns a player's election result (Issue #541).
+-@@ -1047,6 +1048,7 @@ Bugfix:
+-  - [GEO] Taking the focus to join WTO now grants WTO national spirit. Israel-Georgia friendship treaty no longer uses Rose Revolution picture. Nationalized gold reserves national spirit no longer instantly removes while independent, becoming a puppet will remove the spirit. Fixed filter on Bring Back Order focus.
+-  - [GEO] Recognize Abkhazia and Ossetia now records Georgia's recognition of both.
+-  - [GEO] Events no longer open without an option, including the Tskhinvali victory event for a non-Georgian receiver.
+-+ - [GEO] Georgian leaders, including those set by the communist focuses, now lead the parties they really led and share their party's ideology.
+-  - [GER] Restored the armor and attacking division speed bonuses from the Bundeswehr focuses.
+-  - [GER] Unsuccessful Airstrike no longer logs an error when the country has no planes (Issue #7007).
+-  - [GER] Made the SAPOS satellite leases check the country taking them, not the original Germany, and charge the taker the price the provider receives (Issue #6130).
+-diff --git a/common/national_focus/05_georgia.txt b/common/national_focus/05_georgia.txt
+-index 4a25fc426..04830739c 100644
+---- a/common/national_focus/05_georgia.txt
+-+++ b/common/national_focus/05_georgia.txt
+-@@ -717,26 +717,26 @@ focus_tree = {
+- 		completion_reward = {
+- 			log = "[GetDateText]: [Root.GetTag]: Focus GEO_stalin_dzidziguri"
+- 			hidden_effect = {
+--				set_temp_variable = { rul_party_temp = 4 }
+-+				set_temp_variable = { rul_party_temp = 19 }
+- 				set_temp_variable = { disable_elections = 1 }
+--				set_temp_variable = { col_one = 19 }
+-+				set_temp_variable = { col_one = 4 }
+- 				set_temp_variable = { col_two = 5 }
+- 				set_temp_variable = { col_three = 18 }
+- 				change_ruling_party_effect = yes
+--				set_temp_variable = { party_index = 4 }
+--				set_temp_variable = { funder_party_index = 19 }
+-+				set_temp_variable = { party_index = 19 }
+-+				set_temp_variable = { funder_party_index = 4 }
+- 				set_temp_variable = { party_popularity_fraction = 0.5 }
+- 				boost_party_popularity = yes
+--				set_cosmetic_tag = GEO_AUTH_S_communism
+-+				set_cosmetic_tag = GEO_AUTH_S_neutrality
+- 				set_variable = { dynamic_flag_variant = 8 }
+- 			}
+- 			create_country_leader = {
+- 				name = "Yevgeni Dzhugashvili"
+- 				picture = "yevgeni_dzhugashvili.dds"
+- 				expire = "2050.1.1"
+--				ideology = communist_state
+-+				ideology = Neutral_Communism
+- 				traits = {
+--					emerging_communist_state
+-+					neutrality_Neutral_Communism
+- 				}
+- 			}
+- 		}
+-@@ -799,26 +799,26 @@ focus_tree = {
+- 		completion_reward = {
+- 			log = "[GetDateText]: [Root.GetTag]: Focus GEO_haha_com_classic"
+- 			hidden_effect = {
+--				set_temp_variable = { rul_party_temp = 19 }
+-+				set_temp_variable = { rul_party_temp = 4 }
+- 				set_temp_variable = { disable_elections = 1 }
+--				set_temp_variable = { col_one = 4 }
+-+				set_temp_variable = { col_one = 19 }
+- 				set_temp_variable = { col_two = 5 }
+- 				set_temp_variable = { col_three = 18 }
+- 				change_ruling_party_effect = yes
+--				set_temp_variable = { party_index = 19 }
+--				set_temp_variable = { funder_party_index = 4 }
+-+				set_temp_variable = { party_index = 4 }
+-+				set_temp_variable = { funder_party_index = 19 }
+- 				set_temp_variable = { party_popularity_fraction = 0.5 }
+- 				boost_party_popularity = yes
+--				set_cosmetic_tag = GEO_AUTH_S_neutrality
+-+				set_cosmetic_tag = GEO_AUTH_S_communism
+- 				set_variable = { dynamic_flag_variant = 8 }
+- 			}
+- 			create_country_leader = {
+- 				name = "Panteileymon Georgadze"
+- 				picture = "panteileymon_georgadze.dds"
+- 				expire = "2050.1.1"
+--				ideology = Neutral_Communism
+-+				ideology = communist_state
+- 				traits = {
+--					neutrality_Neutral_Communism
+-+					emerging_communist_state
+- 				}
+- 			}
+- 		}
+-@@ -7309,9 +7309,9 @@ focus_tree = {
+- 			create_country_leader = {
+- 				name = "Mikheil Saakashvili"
+- 				picture = "mikheil_saakashvili.dds"
+--				ideology = conservatism
+-+				ideology = Western_Autocracy
+- 				traits = {
+--					western_liberalism
+-+					western_Western_Autocracy
+- 					career_politician
+- 					pro_american
+- 					emotional
+-@@ -7396,9 +7396,9 @@ focus_tree = {
+- 				name = "Davit Bakradze"
+- 				picture = "davi_bakradze.dds"
+- 				expire = "2050.1.1"
+--				ideology = conservatism
+-+				ideology = Western_Autocracy
+- 				traits = {
+--					western_liberalism
+-+					western_Western_Autocracy
+- 					career_politician
+- 					pro_american
+- 					emotional
+-@@ -7920,8 +7920,9 @@ focus_tree = {
+- 				name = "Emzar Kvitsiani"
+- 				picture = "emzar_kvitsiani.dds"
+- 				expire = "2050.1.1"
+--				ideology = Nat_populism
+-+				ideology = Nat_Populism
+- 				traits = {
+-+					nationalist_Nat_Populism
+- 					emotional
+- 				}
+- 			}
+-diff --git a/common/scripted_effects/GEO_political_leaders.txt b/common/scripted_effects/GEO_political_leaders.txt
+-index af38caf1c..1d7605cee 100644
+---- a/common/scripted_effects/GEO_political_leaders.txt
+-+++ b/common/scripted_effects/GEO_political_leaders.txt
+-@@ -1,48 +1,114 @@
+- set_leader_GEO = {
+- 
+--	if = { limit = { check_variable = { ruling_party = 3 } }
+-+	# United National Movement
+-+	if = { limit = { western_autocrats_are_in_power = yes }
+-+		if = { limit = { check_variable = { Western_Autocracy_leader = 0 } }
+-+			add_to_variable = { Western_Autocracy_leader = 1 }
+-+			hidden_effect = { kill_country_leader = yes }
+-+
+-+			create_country_leader = {
+-+				name = "Mikheil Saakashvili"
+-+				picture = "mikheil_saakashvili.dds"
+-+				ideology = Western_Autocracy
+-+				traits = {
+-+					western_Western_Autocracy
+-+					career_politician
+-+					pro_american
+-+					emotional
+-+				}
+-+			}
+- 
+--		if = { limit = { check_variable = { socialism_leader = 0 } }
+--			add_to_variable = { socialism_leader = 1 }
+-+			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { Western_Autocracy_leader = 1 } }
+-+		}
+-+	}
+-+	# National Democratic Alliance until 2001, New Rights Party, European Georgia after the merger
+-+	else_if = { limit = { check_variable = { ruling_party = 1 } }
+-+		if = { limit = { has_country_flag = GEO_new_rights_merged }
+- 			hidden_effect = { kill_country_leader = yes }
+- 
+- 			create_country_leader = {
+--				name = "Shalva Natelashvili"
+--				picture = "shalva_natelashvili.dds"
+--				ideology = socialism
+-+				name = "Davit Bakradze"
+-+				picture = "davi_bakradze.dds"
+-+				ideology = conservatism
+- 				traits = {
+--					western_socialism
+-+					western_conservatism
+- 				}
+- 			}
+-+		}
+-+		# National Democratic Party, the core of the National Democratic Alliance - Third Way, until the New Rights Party takes the slot
+-+		else_if = { limit = { NOT = { has_country_flag = GEO_new_rights_founded } }
+-+			hidden_effect = { kill_country_leader = yes }
+- 
+--			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { socialism_leader = 1 } }
+--			if = { limit = { date < 2016.1.2 } set_temp_variable = { b = 1 } } #skip if 2017
+-+			create_country_leader = {
+-+				name = "Irina Sarishvili-Chanturia"
+-+				picture = "irina_sarishvili_chanturia.dds"
+-+				ideology = conservatism
+-+				traits = {
+-+					western_conservatism
+-+				}
+-+			}
+- 		}
+--		if = { limit = { check_variable = { socialism_leader = 1 } NOT = { check_variable = { b = 1 } } }
+--			add_to_variable = { socialism_leader = 1 }
+-+		# Alliance for Georgia of New Rights and Alasania's Our Georgia - Free Democrats, from February 2009
+-+		else_if = { limit = { check_variable = { conservatism_leader = 0 } date > 2009.2.1 }
+-+			add_to_variable = { conservatism_leader = 1 }
+-+			hidden_effect = { kill_country_leader = yes }
+-+
+-+			create_country_leader = {
+-+				name = "Irakli Alasania"
+-+				picture = "irakli_alasania.dds"
+-+				ideology = conservatism
+-+				traits = {
+-+					western_conservatism
+-+				}
+-+			}
+-+
+-+			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { conservatism_leader = 1 } }
+-+		}
+-+	}
+-+	# Georgian Dream
+-+	else_if = { limit = { check_variable = { ruling_party = 2 } has_country_flag = GEO_georgian_dream_founded }
+-+		if = { limit = { check_variable = { liberalism_leader = 0 } }
+-+			add_to_variable = { liberalism_leader = 1 }
+-+			hidden_effect = { kill_country_leader = yes }
+-+
+-+			create_country_leader = {
+-+				name = "Bidzina Ivanishvili"
+-+				picture = "Bidzina_Ivanishvili.dds"
+-+				ideology = liberalism
+-+				traits = {
+-+					western_liberalism
+-+					businessman
+-+				}
+-+			}
+-+
+-+			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { liberalism_leader = 1 } }
+-+		}
+-+		# Prime minister from November 2013
+-+		else_if = { limit = { check_variable = { liberalism_leader = 1 } date > 2013.11.20 }
+-+			add_to_variable = { liberalism_leader = 1 }
+- 			hidden_effect = { kill_country_leader = yes }
+- 
+- 			create_country_leader = {
+- 				name = "Irakli Garibashvili"
+- 				picture = "irakli_garibashvili.dds"
+--				ideology = socialism
+-+				ideology = liberalism
+- 				traits = {
+--					western_socialism
+-+					western_liberalism
+- 				}
+- 			}
+- 
+--			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { socialism_leader = 1 } }
+--			set_temp_variable = { b = 1 }
+-+			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { liberalism_leader = 1 } }
+- 		}
+- 	}
+-+	# Unified Communist Party of Georgia
+- 	else_if = { limit = { check_variable = { ruling_party = 4 } }
+- 		if = { limit = { check_variable = { communist_state_leader = 0 } }
+- 			add_to_variable = { communist_state_leader = 1 }
+- 			hidden_effect = { kill_country_leader = yes }
+- 
+- 			create_country_leader = {
+--				name = "Public Soviet"
+--				picture = "geo_soviet.dds"
+-+				name = "Panteleimon Giorgadze"
+-+				picture = "panteileymon_georgadze.dds"
+- 				ideology = communist_state
+- 				traits = {
+- 					emerging_communist_state
+-@@ -50,116 +116,154 @@ set_leader_GEO = {
+- 			}
+- 
+- 			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { communist_state_leader = 1 } }
+--			if = { limit = { date < 2016.1.2 } set_temp_variable = { b = 1 } } #skip if 2017
+- 		}
+- 	}
+-+	# Abashidze's Revival Union until he leaves Adjara in May 2004, then Democratic Movement - United Georgia
+-+	else_if = { limit = { check_variable = { ruling_party = 6 } }
+-+		if = { limit = { NOT = { has_country_flag = GEO_democratic_movement_founded } date < 2004.5.6 }
+-+			hidden_effect = { kill_country_leader = yes }
+-+
+-+			create_country_leader = {
+-+				name = "Aslan Abashidze"
+-+				picture = "aslan_abashidze.dds"
+-+				ideology = reactionary
+-+				traits = {
+-+					emerging_reactionary
+-+				}
+-+			}
+-+		}
+-+		else_if = { limit = { has_country_flag = GEO_democratic_movement_founded check_variable = { reactionary_leader = 0 } }
+-+			add_to_variable = { reactionary_leader = 1 }
+-+			hidden_effect = { kill_country_leader = yes }
+-+
+-+			create_country_leader = {
+-+				name = "Nino Burjanadze"
+-+				picture = "nino_burjanadze.dds"
+-+				ideology = reactionary
+-+				traits = {
+-+					emerging_reactionary
+-+				}
+-+			}
+-+
+-+			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { reactionary_leader = 1 } }
+-+		}
+-+	}
+-+	# Union of Citizens of Georgia, Shevardnadze's party, until his death in July 2014
+-+	else_if = { limit = { check_variable = { ruling_party = 7 } }
+-+		if = { limit = { date < 2014.7.7 }
+-+			hidden_effect = { kill_country_leader = yes }
+-+
+-+			create_country_leader = {
+-+				name = "Eduard Shevardnadze"
+-+				picture = "eduard_shevardnadze.dds"
+-+				ideology = Autocracy
+-+				traits = {
+-+					emerging_Autocracy
+-+				}
+-+			}
+-+		}
+-+	}
+-+	# Mamuka Giorgadze's Popular Party in 2000, then Dzidziguri's Conservative Party, founded in 2001, until People's Power takes the slot
+- 	else_if = { limit = { check_variable = { ruling_party = 14 } }
+--		if = { limit = { check_variable = { Neutral_conservatism_leader = 0 } NOT = { check_variable = { b = 1 } } }
+--			add_to_variable = { Neutral_conservatism_leader = 1 }
+-+		if = { limit = { date < 2001.1.1 }
+- 			hidden_effect = { kill_country_leader = yes }
+- 
+- 			create_country_leader = {
+--				name = "Zviad Dzidziguri"
+--				picture = "zviad_dzidziguri.dds"
+-+				name = "Mamuka Giorgadze"
+-+				picture = "mamuka_giorgadze.dds"
+- 				ideology = Neutral_conservatism
+- 				traits = {
+- 					neutrality_Neutral_conservatism
+- 				}
+- 			}
+--
+--			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { Neutral_conservatism_leader = 1 } }
+--			set_temp_variable = { b = 1 }
+- 		}
+--	}
+--	else_if = { limit = { check_variable = { ruling_party = 1 } }
+--		if = { limit = { check_variable = { conservatism_leader = 0 } }
+--			add_to_variable = { conservatism_leader = 1 }
+-+		else_if = { limit = { check_variable = { Neutral_conservatism_leader = 0 } NOT = { has_country_flag = GEO_peoples_power_founded } }
+-+			add_to_variable = { Neutral_conservatism_leader = 1 }
+- 			hidden_effect = { kill_country_leader = yes }
+- 
+- 			create_country_leader = {
+--				name = "Irakli Alasania"
+--				picture = "irakli_alasania.dds"
+--				ideology = conservatism
+-+				name = "Zviad Dzidziguri"
+-+				picture = "zviad_dzidziguri.dds"
+-+				ideology = Neutral_conservatism
+- 				traits = {
+--					western_conservatism
+-+					neutrality_Neutral_conservatism
+- 				}
+- 			}
+- 
+--			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { conservatism_leader = 1 } }
+--			set_temp_variable = { b = 1 }
+-+			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { Neutral_conservatism_leader = 1 } }
+- 		}
+--		if = { limit = { check_variable = { conservatism_leader = 1 } NOT = { check_variable = { b = 1 } } }
+--			add_to_variable = { conservatism_leader = 1 }
+-+	}
+-+	# Industry Will Save Georgia
+-+	else_if = { limit = { check_variable = { ruling_party = 15 } }
+-+		if = { limit = { check_variable = { oligarchism_leader = 0 } }
+-+			add_to_variable = { oligarchism_leader = 1 }
+- 			hidden_effect = { kill_country_leader = yes }
+- 
+- 			create_country_leader = {
+--				name = "Davit Bakradze"
+--				picture = "davi_bakradze.dds"
+--				ideology = Western_Autocracy
+-+				name = "Gogi Topadze"
+-+				picture = "gogi_topadze.dds"
+-+				ideology = oligarchism
+- 				traits = {
+--					western_Western_Autocracy
+-+					neutrality_oligarchism
+-+					businessman
+- 				}
+- 			}
+- 
+--			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { conservatism_leader = 1 } }
+--			set_temp_variable = { b = 1 }
+-+			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { oligarchism_leader = 1 } }
+- 		}
+- 	}
+--	else_if = { limit = { western_autocrats_are_in_power = yes }
+--		if = { limit = { check_variable = { Western_Autocracy_leader = 0 } }
+--			add_to_variable = { Western_Autocracy_leader = 1 }
+-+	# Georgian Labour Party
+-+	else_if = { limit = { check_variable = { ruling_party = 18 } }
+-+		if = { limit = { check_variable = { neutral_Social_leader = 0 } }
+-+			add_to_variable = { neutral_Social_leader = 1 }
+- 			hidden_effect = { kill_country_leader = yes }
+- 
+- 			create_country_leader = {
+--				name = "Mikheil Saakashvili"
+--				picture = "mikheil_saakashvili.dds"
+--				ideology = conservatism
+-+				name = "Shalva Natelashvili"
+-+				picture = "shalva_natelashvili.dds"
+-+				ideology = neutral_Social
+- 				traits = {
+--					western_liberalism
+--					career_politician
+--					pro_american
+--					emotional
+-+					neutrality_neutral_Social
+- 				}
+- 			}
+- 
+--			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { Western_Autocracy_leader = 1 } }
+--			set_temp_variable = { b = 1 }
+-+			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { neutral_Social_leader = 1 } }
+- 		}
+- 	}
+--	else_if = { limit = { check_variable = { ruling_party = 6 } }
+--		if = { limit = { check_variable = { reactionary_leader = 0 } }
+--			add_to_variable = { reactionary_leader = 1 }
+-+	# New Communist Party of Georgia, until Dzhugashvili's death in December 2016
+-+	else_if = { limit = { check_variable = { ruling_party = 19 } has_country_flag = GEO_new_communist_party_registered }
+-+		if = { limit = { check_variable = { Neutral_Communism_leader = 0 } date < 2016.12.26 }
+-+			add_to_variable = { Neutral_Communism_leader = 1 }
+- 			hidden_effect = { kill_country_leader = yes }
+- 
+- 			create_country_leader = {
+--				name = "Nino Burjanadze"
+--				picture = "nino_burjanadze.dds"
+--				ideology = reactionary
+-+				name = "Yevgeni Dzhugashvili"
+-+				picture = "yevgeni_dzhugashvili.dds"
+-+				ideology = Neutral_Communism
+- 				traits = {
+--					emerging_reactionary
+-+					neutrality_Neutral_Communism
+- 				}
+- 			}
+- 
+--			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { reactionary_leader = 1 } }
+--			set_temp_variable = { b = 1 }
+-+			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { Neutral_Communism_leader = 1 } }
+- 		}
+- 	}
+--	else_if = { limit = { check_variable = { ruling_party = 7 } }
+--		if = { limit = { check_variable = { Autocracy_leader = 0 } }
+--			add_to_variable = { Autocracy_leader = 1 }
+-+	# Alliance of Patriots of Georgia
+-+	else_if = { limit = { check_variable = { ruling_party = 20 } has_country_flag = GEO_alliance_of_patriots_founded }
+-+		if = { limit = { check_variable = { Nat_Populism_leader = 0 } }
+-+			add_to_variable = { Nat_Populism_leader = 1 }
+- 			hidden_effect = { kill_country_leader = yes }
+- 
+- 			create_country_leader = {
+- 				name = "Davit Tarkhan Mouravi"
+- 				picture = "davit_tarkhan_mouravi.dds"
+--				ideology = Autocracy
+-+				ideology = Nat_Populism
+- 				traits = {
+--					emerging_Autocracy
+-+					nationalist_Nat_Populism
+- 				}
+- 			}
+- 
+--			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { Autocracy_leader = 1 } }
+--			set_temp_variable = { b = 1 }
+-+			if = { limit = { has_country_flag = do_not_retire } subtract_from_variable = { Nat_Populism_leader = 1 } }
+- 		}
+- 	}
+- }
+-diff --git a/common/scripted_localisation/00_MD_politicsview_scripted_localisation.txt b/common/scripted_localisation/00_MD_politicsview_scripted_localisation.txt
+-index 134a788f6..9afc5a78f 100644
+---- a/common/scripted_localisation/00_MD_politicsview_scripted_localisation.txt
+-+++ b/common/scripted_localisation/00_MD_politicsview_scripted_localisation.txt
+-@@ -11431,6 +11431,7 @@ defined_text = {
+- 	text = { trigger = { original_tag = GAB } localization_key = GAB.conservatism }
+- 	text = { trigger = { original_tag = GEO has_country_flag = GEO_new_rights_merged } localization_key = GEO.conservatism_eg }
+- 	text = { trigger = { original_tag = GEO has_country_flag = GEO_new_rights_founded NOT = { has_country_flag = GEO_new_rights_merged } } localization_key = GEO.conservatism }
+-+	text = { trigger = { original_tag = GEO NOT = { has_country_flag = GEO_new_rights_founded } } localization_key = GEO.conservatism_nda }
+- 	text = { trigger = { original_tag = GER } localization_key = GER.conservatism }
+- 	text = { trigger = { original_tag = GRA } localization_key = GRA.conservatism }
+- 	text = { trigger = { original_tag = GRE } localization_key = GRE.conservatism }
+-@@ -12668,6 +12669,7 @@ defined_text = {
+- 	text = { trigger = { original_tag = FIN has_country_flag = SUB_russ_polit } localization_key = SOV.oligarchism }
+- 	text = { trigger = { original_tag = FIN NOT = { OR = { has_country_flag = SUB_russ_polit has_country_flag = SUB_united_russia } } date > 2016.1.1 } localization_key = FIN.reactionary }
+- 	text = { trigger = { original_tag = GEO has_country_flag = GEO_democratic_movement_founded } localization_key = GEO.reactionary }
+-+	text = { trigger = { original_tag = GEO NOT = { has_country_flag = GEO_democratic_movement_founded } date < 2004.5.6 } localization_key = GEO.reactionary_revival }
+- 	text = { trigger = { original_tag = GRE } localization_key = GRE.reactionary }
+- 	text = { trigger = { original_tag = GUA } localization_key = GUA.reactionary }
+- 	text = { trigger = { original_tag = HAM } localization_key = PAL.reactionary }
+-@@ -13186,6 +13188,7 @@ defined_text = {
+- 	text = { trigger = { original_tag = FRA date > 2008.11.22 } localization_key = FRA.Neutral_conservatism_2017 }
+- 	text = { trigger = { original_tag = GAH } localization_key = GAH.Neutral_conservatism }
+- 	text = { trigger = { original_tag = GEO has_country_flag = GEO_peoples_power_founded } localization_key = GEO.Neutral_conservatism }
+-+	text = { trigger = { original_tag = GEO NOT = { has_country_flag = GEO_peoples_power_founded } date < 2001.1.1 } localization_key = GEO.Neutral_conservatism_ppd }
+- 	text = { trigger = { original_tag = GER } localization_key = GER.Neutral_conservatism }
+- 	text = { trigger = { original_tag = GRE } localization_key = GRE.Neutral_conservatism }
+- 	text = { trigger = { original_tag = GRN } localization_key = GRN.Neutral_conservatism }
+-@@ -15389,6 +15392,7 @@ defined_text = {
+- 	text = { trigger = { original_tag = GAH } localization_key = GAH.conservatism_desc }
+- 	text = { trigger = { original_tag = GEO has_country_flag = GEO_new_rights_merged } localization_key = GEO.conservatism_eg_desc }
+- 	text = { trigger = { original_tag = GEO has_country_flag = GEO_new_rights_founded NOT = { has_country_flag = GEO_new_rights_merged } } localization_key = GEO.conservatism_desc }
+-+	text = { trigger = { original_tag = GEO NOT = { has_country_flag = GEO_new_rights_founded } } localization_key = GEO.conservatism_nda_desc }
+- 	text = { trigger = { original_tag = GER } localization_key = GER.conservatism_desc }
+- 	text = { trigger = { original_tag = GRE } localization_key = GRE.conservatism_desc }
+- 	text = { trigger = { original_tag = GRN } localization_key = GRN.conservatism_desc }
+-@@ -16163,6 +16167,7 @@ defined_text = {
+- 	text = { trigger = { original_tag = FIN has_country_flag = SUB_russ_polit } localization_key = SOV.oligarchism_desc }
+- 	text = { trigger = { original_tag = FIN NOT = { OR = { has_country_flag = SUB_russ_polit has_country_flag = SUB_united_russia } } date > 2016.1.1 } localization_key = FIN.reactionary_desc }
+- 	text = { trigger = { original_tag = GEO has_country_flag = GEO_democratic_movement_founded } localization_key = GEO.reactionary_desc }
+-+	text = { trigger = { original_tag = GEO NOT = { has_country_flag = GEO_democratic_movement_founded } date < 2004.5.6 } localization_key = GEO.reactionary_revival_desc }
+- 	text = { trigger = { original_tag = GRE } localization_key = GRE.reactionary_desc }
+- 	text = { trigger = { original_tag = GUA } localization_key = GUA.reactionary_desc }
+- 	text = { trigger = { original_tag = HKG has_country_flag = HKG_dab_progress_merger } localization_key = HKG.reactionary_2005_desc }
+-@@ -16513,6 +16518,7 @@ defined_text = {
+- 	text = { trigger = { original_tag = FRA date > 2008.11.22 } localization_key = FRA.Neutral_conservatism_2017_desc }
+- 	text = { trigger = { original_tag = GAH } localization_key = GAH.Neutral_conservatism_desc }
+- 	text = { trigger = { original_tag = GEO has_country_flag = GEO_peoples_power_founded } localization_key = GEO.Neutral_conservatism_desc }
+-+	text = { trigger = { original_tag = GEO NOT = { has_country_flag = GEO_peoples_power_founded } date < 2001.1.1 } localization_key = GEO.Neutral_conservatism_ppd_desc }
+- 	text = { trigger = { original_tag = GER } localization_key = GER.Neutral_conservatism_desc }
+- 	text = { trigger = { original_tag = GRE } localization_key = GRE.Neutral_conservatism_desc }
+- 	text = { trigger = { original_tag = GRN } localization_key = GRN.Neutral_conservatism_desc }
+-@@ -18049,6 +18055,7 @@ defined_text = {
+- 	text = { trigger = { original_tag = FRA date > 2002.11.16 date < 2015.5.30 } localization_key = FRA.conservatism_2002_icon }
+- 	text = { trigger = { original_tag = FRA date > 2015.5.29 } localization_key = FRA.conservatism_2017_icon }
+- 	text = { trigger = { original_tag = GAH } localization_key = GAH.conservatism_icon }
+-+	text = { trigger = { original_tag = GEO NOT = { has_country_flag = GEO_new_rights_founded } } localization_key = GEO.conservatism_nda_icon }
+- 	text = { trigger = { original_tag = GER } localization_key = GER.conservatism_icon }
+- 	text = { trigger = { original_tag = GRE } localization_key = GRE.conservatism_icon }
+- 	text = { trigger = { original_tag = GRN } localization_key = GRN.conservatism_icon }
+-@@ -18718,6 +18725,7 @@ defined_text = {
+- 	text = { trigger = { original_tag = FIN has_country_flag = SUB_russ_polit } localization_key = SOV.oligarchism_icon }
+- 	text = { trigger = { original_tag = FIN NOT = { OR = { has_country_flag = SUB_russ_polit has_country_flag = SUB_united_russia } } date > 2016.1.1 } localization_key = FIN.reactionary_icon }
+- 	text = { trigger = { original_tag = GEO has_country_flag = GEO_democratic_movement_founded } localization_key = GEO.reactionary_icon }
+-+	text = { trigger = { original_tag = GEO NOT = { has_country_flag = GEO_democratic_movement_founded } date < 2004.5.6 } localization_key = GEO.reactionary_revival_icon }
+- 	text = { trigger = { original_tag = HKG has_country_flag = HKG_dab_progress_merger } localization_key = HKG.reactionary_2005_icon }
+- 	text = { trigger = { original_tag = HKG NOT = { has_country_flag = HKG_dab_progress_merger } } localization_key = HKG.reactionary_icon }
+- 	text = { trigger = { original_tag = HUN } localization_key = HUN.reactionary_icon }
+-@@ -19197,6 +19205,7 @@ defined_text = {
+- 	text = { trigger = { original_tag = FRA date < 2008.11.23 } localization_key = FRA.Neutral_conservatism_icon }
+- 	text = { trigger = { original_tag = FRA date > 2008.11.22 } localization_key = FRA.Neutral_conservatism_2017_icon }
+- 	text = { trigger = { original_tag = GAH } localization_key = GAH.Neutral_conservatism_icon }
+-+	text = { trigger = { original_tag = GEO NOT = { has_country_flag = GEO_peoples_power_founded } date < 2001.1.1 } localization_key = GEO.Neutral_conservatism_ppd_icon }
+- 	text = { trigger = { original_tag = GER } localization_key = GER.Neutral_conservatism_icon }
+- 	text = { trigger = { original_tag = GRE } localization_key = GRE.Neutral_conservatism_icon }
+- 	text = { trigger = { original_tag = GRN } localization_key = GRN.Neutral_conservatism_icon }
+-diff --git a/gfx/leaders/GEO/aslan_abashidze.dds b/gfx/leaders/GEO/aslan_abashidze.dds
+-new file mode 100644
+-index 0000000000000000000000000000000000000000..be78c696d5e2b92811fa8f4a0be43893a21b1c9e
+-GIT binary patch
+-literal 16664
+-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
+-
+-literal 0
+-HcmV?d00001
+-
+-diff --git a/gfx/leaders/GEO/gogi_topadze.dds b/gfx/leaders/GEO/gogi_topadze.dds
+-new file mode 100644
+-index 0000000000000000000000000000000000000000..77b121c67841897e82da3dbc62d3299083d68720
+-GIT binary patch
+-literal 16664
+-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
+-
+-literal 0
+-HcmV?d00001
+-
+-diff --git a/gfx/leaders/GEO/irina_sarishvili_chanturia.dds b/gfx/leaders/GEO/irina_sarishvili_chanturia.dds
+-new file mode 100644
+-index 0000000000000000000000000000000000000000..0c02a2aaa4fb56c6a7d738d1292a5a330f87bb21
+-GIT binary patch
+-literal 16664
+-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
+-Ufs?jL+eGrxnzSZz9fITk0)lt=#{d8T
+-
+-literal 0
+-HcmV?d00001
+-
+-diff --git a/gfx/leaders/GEO/mamuka_giorgadze.dds b/gfx/leaders/GEO/mamuka_giorgadze.dds
+-new file mode 100644
+-index 0000000000000000000000000000000000000000..7c6be9265321f6cc6103d0e0f4bbae5373c774b2
+-GIT binary patch
+-literal 16664
+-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
+-
+-literal 0
+-HcmV?d00001
+-
+-diff --git a/gfx/texticons/parties_icons/georgia/GEO_national_democratic_alliance.dds b/gfx/texticons/parties_icons/georgia/GEO_national_democratic_alliance.dds
+-new file mode 100644
+-index 0000000000000000000000000000000000000000..1a262385be5c580540e38cde38b02181ff87c7ce
+-GIT binary patch
+-literal 2064
+-zcmZ>930A0KU|?Vu;9w8~(jYv69Y~M?6o7ghq542<28RDI1mOsP1xY64<>if|{9XF&
+-zO|@H?n3!ZqHUNtTMn*;k9UYy>^%IIdv}Om~0xGe<qKsrAE-o%M6Jz6!XS;g;om*P-
+-z4`@IX(9J9)8-%7oN=iyHGQjQV|1&fH|2i@4zlyBbbfCE+Xv#?DYG`PfPOnS-05TVZ
+-zbHg2P01Yu9*&rkh?Ck6;MuvuwSJpKDg_*l&TH#-yk|1EXGa)I(#$@5+;}Z}R6ciB^
+-z6%_{pX)!S|Ss+_lMMXs;)X#n1?~~KPZUveB<?y8c62g2FMMOkYg@uL1kugX=Fg`$G
+-z#0JDdf$p~1p}sCXz;Ilg9_6<sKPhx;VQS=tqV$+;tNKgc!Q2X?+jB!+XT%0=&P$G1
+-ziHuXD{FnJUn)U+Clm}ulKV$JpyK8LUt*i6<-=81we@$1$|7W`={QrM;Hr$;sGYQf2
+-z>*MbM&C~;8kejts#n>n9$Wi!qx>Egrh`H2%VLp!kwg$?#rdGzjxxJwk9=^ED{c&vS
+-z|GWq%Q2Gu5Vpt9YrAKL2X2!IxVCiT7r|bVeU9I!q+d}OmP`r|zm8IOr&fwts-mI^G
+-zPtCya!=)8<f2{PBw*b}J0WlX4qXRymfQN@R-=P=XdjI}TH~7CWRr95+v_vsb9Hb}I
+-zQcwBpny&OOFn7<Xje94+%T))IQv+g<-*EwuoUxK9`{wr(4F3P0Y5f08jm}S7UD<g&
+-zJUr$=Ibk3U4RA2nnI2?!49Eug8<YkJr8@=*2?@y{2mKYlrWu3H1)2S-*YIDot=u7A
+-zUS1_&+T{eA!w<xYK#a}bKw(S(&SR-24?*Uk;~ZDnl|Xl^v9hufZ63%54h{|$V<W?;
+-z%gx5Wkj;GEtN;ICiTVeSSdoY9WuUt=fMyF}x(d4pFbu>(oQ>!FnT~Ml@p6ryI#QgK
+-zKpka8F5<6#PdEBs<16<P=<ZxLHa4Qn28MxQPrT7>m|G`D$iCuaWhwxg3Ccs_KpbhM
+-z%yafhr{2E?Kj|01e49qd-Jo(tLtQ=OVx7)Upuhh`nhKo(n&S(^96$^Mpg6OU5@21i
+-zK2!Nqxx2(oW@aWoW@cuPI932GSGm;0Ir2AWtGoo#Gl7a^fEZgD&I}Y+0^+=UXR(vE
+-nsyux_Hpnly065<PC5?d?lt&1qNl;n?mBp$+jMKe9IjR8wHdLez
+-
+-literal 0
+-HcmV?d00001
+-
+-diff --git a/gfx/texticons/parties_icons/georgia/GEO_popular_party_didgori.dds b/gfx/texticons/parties_icons/georgia/GEO_popular_party_didgori.dds
+-new file mode 100644
+-index 0000000000000000000000000000000000000000..5fd1a49f19fa6dd0162c1357f0856ea6f1b8a08c
+-GIT binary patch
+-literal 2064
+-zcmbW2du&rx7{L3ux4nJbzPnf7-F8>Hb{l=HYk{?Uby7AQV}lOHNTC}dkC4eE5-`XB
+-z5gjN9C?LcL<2e!n;v?}HUr~%NAZp|f{sD~|fdD!fe0~Sl<PHWQe(875cfa%dzH{#R
+-z&N;2EooZhp5D26iMv#Rq(HEuo_#a}&n5yA8VhaS2`Th5zx#Jw|p+YBzN`@DW20VmM
+-zhzxaCe97Ed`@iN21FIAY1t$`TNdH3%%d%pR$768iI~p;F%q=7Cn&|4U7Il7q&FzZq
+-zMs6&HlIeU<Ycv|^P$=Y>-IQ4U%A%P+BOBuJWQ<gxwDX4r>2p`h{j;`WZYPbxV@8<x
+-zO+u^HDvL&=-kzCL4j)@N?^+^QyaOQ@59F3kPwdJyX7v`>>!54)`N7KY69X!h$|XVJ
+-zad%9qR4Q`0T<S!9Jiei;_4M%->6;<WwhKGUQI$O2Fuyvyx4*mXlFMcTqplFzr=7VH
+-zk8ONkqtTW!3?s|1IF{Jw^W`KbCm!3maQbftyJrBGYXEDOzVGR2wVxtq%COjy?=6}U
+-z^qe@_le}3|>IONZem)U@_gq8m{_l(iQ%o+GvwFQ=5)OwQ^IID?AL>s2vvqC*7+5(}
+-zl@!6g#jV#<Rlbv$Cx@4pm?SsX=;Mwa>uw!t4VRt}3WV+B%C~<pvHIjsa=EG6ZnvA#
+-ziRiZDPbP1#oH79vQW`p9ei&HNGBg?EFrKXKJ?l1{J3m@v*)g#2(HrSX@5hvwYO<MI
+-z){n6Vmxjx{>87#VfmFovfl^Apv@8*Zz4ICd%bmGfFxD{~kIkq;_LtRfH9ot&qx$!N
+-z#kgFlR0gZP+^Pdz38*hA=*POXEUWc@yQMAmhgHWeK|U8%JZiR)PQn;*n+5%@f+anV
+-z1U|8-6pLHDj&}~G>uz<%%04SK>9#SnxDGij>O-ATa(?`Ne_s2fy5+C7O}M(bxdI$I
+-zc@OT{hKVlI$^MQQEUNN?LdG=V+*u*Y$Z6gCrqO69JU`Y{BDQHyvf{?7IuFQbF{GQF
+-zAAWNr{3~ZS><n16@LEd<dJ|<Aou-^5o_!sTdEYtXKB6O$h_kbP-0nTCzFUu1I6xs0
+-zL)ff?ihLEEIa~r4-ts|JAQzl^IrPQ7@WP~$%cYLIZmdDJ80GGn8Vm-Kv#_f+cxZRC
+-z_x4m*HpnP3bdN89_0`-ZIW0<MX{gROH##p~{ip;|jb>2GC|DlJhnE|Q2P>SpYcaPO
+-z^YZT%a(Cn}4tWQ*P2z^enbnY^WMECy2~S0=7xWA@6M1sWvNR=(Y*>(e>dJdASU2Aa
+-z3@w6GaSm*)FT5GZX32gtpk_qh>~ZXRuEzRzp@xBCqY^e%*=}?c8&1(8;RJ+O)J$#2
+-zzr&ceINSf{+m71@*O-BkP*87E!`ktdzp#(&<Ba6YDb{^yVi~A3t6*a^Z!l(79>PvH
+-zDwBbDE%{c9uSl};%o};vKi`oDSy~y`RP<`}=kqv?n=6=;<TUV1P=DE_k*vc$8!9>5
+-z_Y+coLzY&QJkqN@e|Dd7sK_kYk3N20_pAc-*#&O)M>Q>)PI%ONYKy+Rg{+MNwY@hj
+-z|K;@S+Usan@*v9?71fJSe3;9uB@cO^N$%X5SQ*uaZ6S{&cMz%fXm=40d!RWY$G_Pn
+-BN^bxF
+-
+-literal 0
+-HcmV?d00001
+-
+-diff --git a/gfx/texticons/parties_icons/georgia/GEO_revival.dds b/gfx/texticons/parties_icons/georgia/GEO_revival.dds
+-new file mode 100644
+-index 0000000000000000000000000000000000000000..342abd2724460677d8703ce022e21edf281b4653
+-GIT binary patch
+-literal 2064
+-zcmbW2X;4#F7=}qgLI`AG3yTC3*+B^qQ4k1Am9R+JM8znIXall{6b;e}f(FsiBCR4I
+-zwko)xU?Ct{ZEZ&csq97DA67eErqgz&({VbZ&S2kuH&w?Uohj2Z_qq3+bKmbh-#KT_
+-zy-Sy7$lo<HGqaHJ&7|~XIBY?;|54-=6Z0aDshgSM<@HZPV(OgLjZH-$5b!-bJQPt;
+-zQJdDkRWzQV-8kv$>bhAh7Q369n+wQ@Ju9=<L|iVHqYMlRU$J^^hoPzc>CsO{(R5=R
+-zyXucWQ>qqU7KtU%B<H;rGOH?w!{I92J>P7)dK*_C{)Xd&4{%}R2i*GZF^(B;LL{+W
+-zNk-gRnY|F%*w}D`f`VK_7A@YQS`v-s>vvGu+Jh?MqnmdzUlj%}&!Rvm6uQxR{AbQq
+-zR#qITR4P=dRNm|Iin`wK8^V_TEl~I<KcgX;{4#x&A=h<#kKnzY0YoQd_SxCl`BI#a
+-z=4bwIxzm2|)oS$u&GNMB$b{66yoUB?wLN2~z5NKK$GWgMJh~x$W!Ay6W0znUc!av%
+-z3FzwEo~aYlyJF*$YaAV&f_OY0vzM<5?K>wlG}Ldie$T_Y8}|{BtOb|LFOzvGn*yWa
+-z@78n<U`KN|^ex>mT)qQU?DBD$S3on*LZDB|(qZ5AX{6_s|Hxvo7f{}um&P)gOtLgF
+-z)lh95M-`FZ+zWw~XeUYhEG;b)Q*!mc@97-_L(&HQV~R_XNF=`M=-ASt6IW2xJC17O
+-z7+mDu^(+?4_NA}CzrW|o{GH$K?w`Ut<XhVN71r0C_$xXtsVO-ny)u7K`}4|+<EXqe
+-zj&<cN&wc#@Dl@ekj_B&o%#`*{n_`&QSZ(1?<mp4O2%c);!gyUn2P%vcsOX(UN!KWO
+-zPh%IYVO8fXyi4m`adI5xt)tjQ^<9^~Kqci^YMeG{nV5>632Zvt0dp=dg*=&)Z5yUZ
+-zJ*R8E0=;nxWnCk9`|=pJ6ME8C^i5*>=@C>kPoe7cJ?Ps<sc*{kj?t7cP>kL<30><o
+-zcm}Jx$kUFnk$Eedl1lcW@Z2DF&>C#(96<?D+BJskgJ-d!rX4$*rcr)u8tbdtpshPe
+-z??z1;M!TKzDY`I(#I3cM;}vj{$(696vy&D0MjCQkuA=x7<=Z`hE$z1ulAQgsA~5_x
+-z=FUcx(K;|>lz#x~LvTVCbf-QyX}3~LZp$?&mt}&-7ih_oPq68%#{_9s(Rc>vuiQs*
+-z=NP04KO?=%UsZDgg=Yp(aCXo%AEusVI0f2w*vmXoaA6qb{r3@Hv<Ln%>0oormoc6M
+-zOJZXaF+Vg0@x=yg>$?YEbt)X@`Wih07M|4<*Ul*8*C6-9Pf>7w7>icqBd*W@Cxs8Z
+-z1H(w0j1r2`P)^RC!89H_g7G9c4pJvgP)rI^s#_7aqhZEEAUYIRynkj{@qS30<#3R>
+-zBj@xWHl7)Vv(G|^?B`%<aV<344n5~vi5p{!>Yk?UYlmAv1UOuaM8=aa7u!lx9BHg@
+-zUCk3~d$&63^PqVK^DKoqj_%6tkfgQWYfleBduj-(6$O7fc?I@cSc~&Xqav-lKxDf+
+-zY;)BUC+}eJEUnWRPlC;2v*(JO<#m=q=R#^b6U_IIStBdCTpq2~?fxUDZ4fzaw-H%%
+-zV21h=2y4QW7d@RVMfO|7&WZypHfJ8SP2YPOmrvMJ+lt`H74uyD{QMM=k&ywK<g~r3
+-zkM^VJ;wTC`MzFH+8UzyiqjW|C-Q3(1LXlX;#4xdp2VwH0_RGSowHf_>cv2U)l(3Av
+-zQT3{Vuh$&@7<uQ0k$3(sbj*{;YUqYCVeL2bHQF)0wIq|mX7lG{#<S;(?DO5jlfU%W
+-zXdn4&vVU1ocLAA)I^my?{i~lw`_NOJI%+9#EGDf3lMXSP!svtqGe=J%)Jm#o6uG#!
+-TQhf>GMYs_n;?;MN>aWV*qc?|r
+-
+-literal 0
+-HcmV?d00001
+-
+-diff --git a/history/countries/GEO - Georgia.txt b/history/countries/GEO - Georgia.txt
+-index 706c794b6..febb106c8 100644
+---- a/history/countries/GEO - Georgia.txt	
+-+++ b/history/countries/GEO - Georgia.txt	
+-@@ -243,11 +243,13 @@ capital = 707
+- 	set_variable = { GEO_eu_trade_influence = 60 }
+- 	set_variable = { GEO_cis_trade_influence = 40 }
+- 
+-+	# October 1999 parliamentary election: the Union of Citizens gets 51%, its list share plus the single-member and non-faction deputies who sat with it,
+-+	# and the other lists split the rest in proportion to their vote shares
+- 	set_popularities = {
+--		democratic = 7.0
+--		communism = 93.0
+-+		democratic = 4.4
+-+		communism = 77.4
+- 		fascism = 0.0
+--		neutrality = 0.0
+-+		neutrality = 18.2
+- 		nationalist = 0.0
+- 	}
+- 	set_politics = {
+-@@ -260,9 +262,14 @@ capital = 707
+- 	start_politics_input = yes
+- 
+- 	### Party Popularities
+--	set_variable = { party_pop_array^3 = 0.07 } #socialism
+--	set_variable = { party_pop_array^4 = 0.03 } #communist_state
+--	set_variable = { party_pop_array^7 = 0.9 } #Autocracy
+-+	set_variable = { party_pop_array^1 = 0.044 } #conservatism - National Democratic Alliance - Third Way, 4.74%, no seats
+-+	set_variable = { party_pop_array^4 = 0.014 } #communist_state - Unified Communist Party with the Workers' Union, 1.43%, no seats
+-+	set_variable = { party_pop_array^6 = 0.250 } #reactionary - Abashidze's Revival of Georgia bloc, 26.82%, 58 seats
+-+	set_variable = { party_pop_array^7 = 0.510 } #Autocracy - Union of Citizens of Georgia, 44.48% and 131 seats, raised to 51% for its single-member and non-faction allies
+-+	set_variable = { party_pop_array^14 = 0.041 } #Neutral_conservatism - Popular Party - Didgori, 4.38%, no seats
+-+	set_variable = { party_pop_array^15 = 0.071 } #oligarchism - Industry Will Save Georgia, 7.54%, 15 seats
+-+	set_variable = { party_pop_array^17 = 0.005 } #Neutral_green - Green Party of Georgia, 0.57%, no seats
+-+	set_variable = { party_pop_array^18 = 0.065 } #neutral_Social - Georgian Labour Party, 7.02%, 2 single-member seats
+- 
+- 	### Ruling Party
+- 	set_variable = { ruling_party = 7 }
+-diff --git a/interface/MD_parties_icons.gfx b/interface/MD_parties_icons.gfx
+-index d8697dc8a..c23c31714 100644
+---- a/interface/MD_parties_icons.gfx
+-+++ b/interface/MD_parties_icons.gfx
+-@@ -2969,6 +2969,21 @@ spriteTypes = {
+- 		texturefile = "gfx/texticons/parties_icons/georgia/GEO_western_social_democrat.dds"
+- 		legacy_lazy_load = no
+- 	}
+-+	spriteType = {
+-+		name = "GFX_GEO_national_democratic_alliance"
+-+		texturefile = "gfx/texticons/parties_icons/georgia/GEO_national_democratic_alliance.dds"
+-+		legacy_lazy_load = no
+-+	}
+-+	spriteType = {
+-+		name = "GFX_GEO_revival"
+-+		texturefile = "gfx/texticons/parties_icons/georgia/GEO_revival.dds"
+-+		legacy_lazy_load = no
+-+	}
+-+	spriteType = {
+-+		name = "GFX_GEO_popular_party_didgori"
+-+		texturefile = "gfx/texticons/parties_icons/georgia/GEO_popular_party_didgori.dds"
+-+		legacy_lazy_load = no
+-+	}
+- 	spriteType = {
+- 		name = "GFX_GER_emerging_communism"
+- 		texturefile = "gfx/texticons/parties_icons/germany/GER_emerging_communism.dds"
+-diff --git a/localisation/english/MD_politics_view_parties_l_english.yml b/localisation/english/MD_politics_view_parties_l_english.yml
+-index bc97c42e5..0381177bb 100644
+---- a/localisation/english/MD_politics_view_parties_l_english.yml
+-+++ b/localisation/english/MD_politics_view_parties_l_english.yml
+-@@ -3660,6 +3660,9 @@
+-  GEO.conservatism_desc: "(Liberal Conservatism) - New Rights Party (Georgian: Akhali Memarjveneebi, NRP)\n\nThe New Rights Party is a centre-right, business-friendly party founded in 2001 by younger politicians and entrepreneurs around David Gamkrelidze. It champions private property, low taxes, light regulation and the rule of law, and presents itself as a conservative alternative to both the old ruling party and the revolutionary camp around Saakashvili.\n\nIts foreign policy is firmly pro-European, and it is an associate member of the International Democrat Union. Lacking a mass base, it gains leverage through opposition alliances, above all its partnership with Industry Will Save Georgia on the political right."
+-  GEO.conservatism_eg: "£generic_conservatism_small (EG) - European Georgia - Movement for Liberty"
+-  GEO.conservatism_eg_desc: "(Liberal Conservatism) - European Georgia - Movement for Liberty (Georgian: Evropuli Sakartvelo - Modzraoba Tavisuplebistvis, EG)\n\nEuropean Georgia is a centre-right, pro-European party formed in 2017, when Davit Bakradze and most of the United National Movement's parliamentary group broke with Saakashvili's leadership. It keeps the reformist, Atlanticist programme of the Saakashvili years while rejecting its confrontational style and personality politics.\n\nIt campaigns for rapid integration into the European Union and NATO, an independent judiciary and a firm line against Russian influence. It holds observer status with the European People's Party, and its leverage lies in experienced parliamentarians and its role in coordinating the pro-Western opposition."
+-+ GEO.conservatism_nda: "£GEO_national_democratic_alliance (NDA) - National Democratic Alliance - Third Way"
+-+ GEO.conservatism_nda_icon: "£GEO_national_democratic_alliance"
+-+ GEO.conservatism_nda_desc: "(Christian Democracy) - National Democratic Alliance - Third Way (Georgian: Erovnul-Demokratiuli Aliansi - Mesame Gza, NDA)\n\nThe National Democratic Alliance - Third Way is the bloc that the National Democratic Party, the Republican Party and the Union of Entrepreneurs formed for the October 1999 election. Its core, the National Democratic Party, comes from the national movement of the late Soviet years, and since the murder of its leader Gia Chanturia in 1994 it has been led by his widow Irina Sarishvili-Chanturia.\n\nThe alliance backs the Western course of Shevardnadze's government but wants Georgia out of the CIS and the Russian bases off its soil. With 4.7% of the vote it fell short of the 7% threshold and holds no seats."
+-  GEO.liberalism: "£GEO_western_liberal (GD) - Georgian Dream - Democratic Georgia"
+-  GEO.liberalism_icon: "£GEO_western_liberal"
+-  GEO.liberalism_desc: "(Populism) - Georgian Dream - Democratic Georgia (Georgian: Kartuli Otsneba - Demokratiuli Sakartvelo, GD)\n\nGeorgian Dream is the party of billionaire Bidzina Ivanishvili, founded in 2012 as the core of a broad coalition against the United National Movement. Formally centre-left, it blends social spending and a promise to restore justice after the Saakashvili years with an appeal to traditional values and the Georgian Orthodox Church.\n\nIt professes the goal of European Union and NATO membership while pursuing pragmatic normalisation with Russia and avoiding open confrontation with Moscow. Its leverage rests on Ivanishvili's wealth and informal authority, a disciplined party machine and firm control of state institutions."
+-@@ -3675,12 +3678,18 @@
+-  GEO.reactionary: "£GEO_emerging_reactionary (DMUG) - Democratic Movement - United Georgia"
+-  GEO.reactionary_icon: "£GEO_emerging_reactionary"
+-  GEO.reactionary_desc: "(National Conservatism) - Democratic Movement - United Georgia (Georgian: Demokratiuli Modzraoba - Ertiani Sakartvelo, DMUG)\n\nThe Democratic Movement - United Georgia is the party former parliamentary speaker Nino Burjanadze founded in 2008 after her break with Saakashvili. It combines social conservatism with a pledge to end what it calls the authoritarian excesses of the United National Movement.\n\nIt rejects NATO membership in favour of non-bloc status and argues that Georgia's territorial conflicts can only be settled through direct dialogue with Moscow, a line Burjanadze pursues in person with Vladimir Putin. Its base is small but vocal, and its leverage lies in street protest and its channel to the Kremlin."
+-+ GEO.reactionary_revival: "£GEO_revival (Revival) - Revival of Georgia"
+-+ GEO.reactionary_revival_icon: "£GEO_revival"
+-+ GEO.reactionary_revival_desc: "(Regionalism) - Revival of Georgia (Georgian: Sakartvelos Aghordzineba, Revival)\n\nRevival of Georgia is the bloc that Aslan Abashidze, the ruler of Adjara, built around his Union for Revival for the October 1999 election, together with the Socialist Party, the Union of Georgian Traditionalists, the former Communist leader Jumber Patiashvili and supporters of the late president Zviad Gamsakhurdia. With 26.8% of the vote and 58 seats it is the largest opposition force in Parliament.\n\nIts strength rests on Adjara, which Abashidze runs as his own fief, and its message is hostility to Shevardnadze and close ties with Russia. The bloc holds together only as long as Abashidze holds Batumi."
+-  GEO.Autocracy: "£GEO_Autocracy (CUG) - Union of Citizens of Georgia"
+-  GEO.Autocracy_icon: "£GEO_Autocracy"
+-  GEO.Autocracy_desc: "(Big Tent) - Union of Citizens of Georgia (Georgian: Sakartvelos Mokalaketa Kavshiri, CUG)\n\nThe Union of Citizens of Georgia is the ruling party built around President Eduard Shevardnadze, joining Soviet-era officials, regional power brokers and a younger reformist wing under one presidential banner. It governs through patronage and the state apparatus, tolerating opposition parties and a free press as long as they do not threaten its hold on power.\n\nIt courts Western aid and seeks NATO membership, yet its rule is marked by pervasive corruption and manipulated elections. Its strength rests on Shevardnadze's personal authority, and the rivalry between its old guard and its reformers keeps it divided."
+-  # NON-ALIGNED
+-  GEO.Neutral_conservatism: "£generic_Neutral_conservatism_small (PP) - People's Power"
+-  GEO.Neutral_conservatism_desc: "(National Conservatism) - People's Power (Georgian: Khalkhis Dzala, PP)\n\nPeople's Power is a sovereigntist group formed in 2022 by parliamentarians who left Georgian Dream's faction while remaining its allies, led by Sozar Subari. It casts itself as the defender of Georgian sovereignty against foreign interference and drafted the foreign agents bill, which would require organisations with significant foreign funding to register as such.\n\nIt accuses Western governments and foreign-funded civil society of meddling in Georgian politics and is openly sceptical of the United States and the European Union. Its leverage comes from its close alliance with Georgian Dream, which lets it advance positions the governing party is not yet ready to champion openly."
+-+ GEO.Neutral_conservatism_ppd: "£GEO_popular_party_didgori (PPD) - Popular Party - Didgori"
+-+ GEO.Neutral_conservatism_ppd_icon: "£GEO_popular_party_didgori"
+-+ GEO.Neutral_conservatism_ppd_desc: "(Conservatism) - Popular Party - Didgori (Georgian: Sakhalkho Partia - Didgori, PPD)\n\nThe Popular Party - Didgori is the bloc that Mamuka Giorgadze's Popular Party formed with the nationalist group Didgori shortly before the October 1999 election. It stands to the right of the ruling Union of Citizens on social and economic questions.\n\nIt favours ties with the West, with reservations, and opposes Georgia's membership of the CIS and the Russian bases. With 4.4% of the vote it missed the 7% threshold and holds no seats."
+-  GEO.oligarchism: "£GEO_non_aligned_conservative (IWSG) - Industry Will Save Georgia"
+-  GEO.oligarchism_icon: "£GEO_non_aligned_conservative"
+-  GEO.oligarchism_desc: "(Economic Nationalism) - Industry Will Save Georgia (Georgian: Mretsveloba Gadaarchens Sakartvelos, IWSG)\n\nIndustry Will Save Georgia is the party of domestic manufacturers and industrial lobbyists, founded by brewing magnate Gogi Topadze. It campaigns for the revival of national industry through protectionism, tax relief for producers and state support for local enterprise, and it sharply criticises the influence of the International Monetary Fund over economic policy.\n\nIt is wary of Euro-Atlantic integration and treats foreign policy as secondary to economics. Its leverage lies in business money and its readiness to cooperate with whoever holds power, rather than in any fixed ideological camp."
+--- 
+-2.43.0
+-
+diff --git a/history/countries/GEO - Georgia.txt b/history/countries/GEO - Georgia.txt
+index 706c794b6..2c5aba542 100644
+--- a/history/countries/GEO - Georgia.txt	
++++ b/history/countries/GEO - Georgia.txt	
+@@ -243,11 +243,13 @@ capital = 707
+ 	set_variable = { GEO_eu_trade_influence = 60 }
+ 	set_variable = { GEO_cis_trade_influence = 40 }
+ 
++	# October 1999 parliamentary election: the Union of Citizens gets 51%, its list share plus the single-member and non-faction deputies who sat with it,
++	# and the other lists split the rest in proportion to their vote shares
+ 	set_popularities = {
+-		democratic = 7.0
+-		communism = 93.0
++		democratic = 4.4
++		communism = 77.4
+ 		fascism = 0.0
+-		neutrality = 0.0
++		neutrality = 18.2
+ 		nationalist = 0.0
+ 	}
+ 	set_politics = {
+@@ -260,9 +262,14 @@ capital = 707
+ 	start_politics_input = yes
+ 
+ 	### Party Popularities
+-	set_variable = { party_pop_array^3 = 0.07 } #socialism
+-	set_variable = { party_pop_array^4 = 0.03 } #communist_state
+-	set_variable = { party_pop_array^7 = 0.9 } #Autocracy
++	set_variable = { party_pop_array^1 = 0.044 } #conservatism - National Democratic Alliance - Third Way, 4.74%, no seats
++	set_variable = { party_pop_array^4 = 0.014 } #communist_state - Unified Communist Party with the Workers' Union, 1.43%, no seats
++	set_variable = { party_pop_array^6 = 0.250 } #reactionary - Abashidze's Revival of Georgia bloc, 26.82%, 58 seats
++	set_variable = { party_pop_array^7 = 0.510 } #Autocracy - Union of Citizens of Georgia, 44.48% and 131 seats, raised to 51% for its single-member and non-faction allies
++	set_variable = { party_pop_array^14 = 0.041 } #Neutral_conservatism - vote of Popular Party - Didgori, 4.38%, no seats, under the existing slot name
++	set_variable = { party_pop_array^15 = 0.071 } #oligarchism - Industry Will Save Georgia, 7.54%, 15 seats
++	set_variable = { party_pop_array^17 = 0.005 } #Neutral_green - Green Party of Georgia, 0.57%, no seats
++	set_variable = { party_pop_array^18 = 0.065 } #neutral_Social - Georgian Labour Party, 7.02%, 2 single-member seats
+ 
+ 	### Ruling Party
+ 	set_variable = { ruling_party = 7 }
+diff --git a/interface/MD_parties_icons.gfx b/interface/MD_parties_icons.gfx
+index d8697dc8a..97526d617 100644
+--- a/interface/MD_parties_icons.gfx
++++ b/interface/MD_parties_icons.gfx
+@@ -2969,6 +2969,16 @@ spriteTypes = {
+ 		texturefile = "gfx/texticons/parties_icons/georgia/GEO_western_social_democrat.dds"
+ 		legacy_lazy_load = no
+ 	}
++	spriteType = {
++		name = "GFX_GEO_national_democratic_alliance"
++		texturefile = "gfx/texticons/parties_icons/georgia/GEO_national_democratic_alliance.dds"
++		legacy_lazy_load = no
++	}
++	spriteType = {
++		name = "GFX_GEO_revival"
++		texturefile = "gfx/texticons/parties_icons/georgia/GEO_revival.dds"
++		legacy_lazy_load = no
++	}
+ 	spriteType = {
+ 		name = "GFX_GER_emerging_communism"
+ 		texturefile = "gfx/texticons/parties_icons/germany/GER_emerging_communism.dds"
+diff --git a/localisation/english/MD_politics_view_parties_l_english.yml b/localisation/english/MD_politics_view_parties_l_english.yml
+index bc97c42e5..fa6e8b533 100644
+--- a/localisation/english/MD_politics_view_parties_l_english.yml
++++ b/localisation/english/MD_politics_view_parties_l_english.yml
+@@ -3660,6 +3660,9 @@
+  GEO.conservatism_desc: "(Liberal Conservatism) - New Rights Party (Georgian: Akhali Memarjveneebi, NRP)\n\nThe New Rights Party is a centre-right, business-friendly party founded in 2001 by younger politicians and entrepreneurs around David Gamkrelidze. It champions private property, low taxes, light regulation and the rule of law, and presents itself as a conservative alternative to both the old ruling party and the revolutionary camp around Saakashvili.\n\nIts foreign policy is firmly pro-European, and it is an associate member of the International Democrat Union. Lacking a mass base, it gains leverage through opposition alliances, above all its partnership with Industry Will Save Georgia on the political right."
+  GEO.conservatism_eg: "£generic_conservatism_small (EG) - European Georgia - Movement for Liberty"
+  GEO.conservatism_eg_desc: "(Liberal Conservatism) - European Georgia - Movement for Liberty (Georgian: Evropuli Sakartvelo - Modzraoba Tavisuplebistvis, EG)\n\nEuropean Georgia is a centre-right, pro-European party formed in 2017, when Davit Bakradze and most of the United National Movement's parliamentary group broke with Saakashvili's leadership. It keeps the reformist, Atlanticist programme of the Saakashvili years while rejecting its confrontational style and personality politics.\n\nIt campaigns for rapid integration into the European Union and NATO, an independent judiciary and a firm line against Russian influence. It holds observer status with the European People's Party, and its leverage lies in experienced parliamentarians and its role in coordinating the pro-Western opposition."
++ GEO.conservatism_nda: "£GEO_national_democratic_alliance (NDA) - National Democratic Alliance - Third Way"
++ GEO.conservatism_nda_icon: "£GEO_national_democratic_alliance"
++ GEO.conservatism_nda_desc: "(Christian Democracy) - National Democratic Alliance - Third Way (Georgian: Erovnul-Demokratiuli Aliansi - Mesame Gza, NDA)\n\nThe National Democratic Alliance - Third Way is the bloc that the National Democratic Party, the Republican Party and the Union of Entrepreneurs formed for the October 1999 election. Its core, the National Democratic Party, comes from the national movement of the late Soviet years, and since the murder of its leader Gia Chanturia in 1994 it has been led by his widow Irina Sarishvili-Chanturia.\n\nThe alliance backs the Western course of Shevardnadze's government but wants Georgia out of the CIS and the Russian bases off its soil. With 4.7% of the vote it fell short of the 7% threshold and holds no seats."
+  GEO.liberalism: "£GEO_western_liberal (GD) - Georgian Dream - Democratic Georgia"
+  GEO.liberalism_icon: "£GEO_western_liberal"
+  GEO.liberalism_desc: "(Populism) - Georgian Dream - Democratic Georgia (Georgian: Kartuli Otsneba - Demokratiuli Sakartvelo, GD)\n\nGeorgian Dream is the party of billionaire Bidzina Ivanishvili, founded in 2012 as the core of a broad coalition against the United National Movement. Formally centre-left, it blends social spending and a promise to restore justice after the Saakashvili years with an appeal to traditional values and the Georgian Orthodox Church.\n\nIt professes the goal of European Union and NATO membership while pursuing pragmatic normalisation with Russia and avoiding open confrontation with Moscow. Its leverage rests on Ivanishvili's wealth and informal authority, a disciplined party machine and firm control of state institutions."
+@@ -3675,6 +3678,9 @@
+  GEO.reactionary: "£GEO_emerging_reactionary (DMUG) - Democratic Movement - United Georgia"
+  GEO.reactionary_icon: "£GEO_emerging_reactionary"
+  GEO.reactionary_desc: "(National Conservatism) - Democratic Movement - United Georgia (Georgian: Demokratiuli Modzraoba - Ertiani Sakartvelo, DMUG)\n\nThe Democratic Movement - United Georgia is the party former parliamentary speaker Nino Burjanadze founded in 2008 after her break with Saakashvili. It combines social conservatism with a pledge to end what it calls the authoritarian excesses of the United National Movement.\n\nIt rejects NATO membership in favour of non-bloc status and argues that Georgia's territorial conflicts can only be settled through direct dialogue with Moscow, a line Burjanadze pursues in person with Vladimir Putin. Its base is small but vocal, and its leverage lies in street protest and its channel to the Kremlin."
++ GEO.reactionary_revival: "£GEO_revival (Revival) - Revival of Georgia"
++ GEO.reactionary_revival_icon: "£GEO_revival"
++ GEO.reactionary_revival_desc: "(Regionalism) - Revival of Georgia (Georgian: Sakartvelos Aghordzineba, Revival)\n\nRevival of Georgia is the bloc that Aslan Abashidze, the ruler of Adjara, built around his Union for Revival for the October 1999 election, together with the Socialist Party, the Union of Georgian Traditionalists, the former Communist leader Jumber Patiashvili and supporters of the late president Zviad Gamsakhurdia. With 26.8% of the vote and 58 seats it is the largest opposition force in Parliament.\n\nIts strength rests on Adjara, which Abashidze runs as his own fief, and its message is hostility to Shevardnadze and close ties with Russia. The bloc holds together only as long as Abashidze holds Batumi."
+  GEO.Autocracy: "£GEO_Autocracy (CUG) - Union of Citizens of Georgia"
+  GEO.Autocracy_icon: "£GEO_Autocracy"
+  GEO.Autocracy_desc: "(Big Tent) - Union of Citizens of Georgia (Georgian: Sakartvelos Mokalaketa Kavshiri, CUG)\n\nThe Union of Citizens of Georgia is the ruling party built around President Eduard Shevardnadze, joining Soviet-era officials, regional power brokers and a younger reformist wing under one presidential banner. It governs through patronage and the state apparatus, tolerating opposition parties and a free press as long as they do not threaten its hold on power.\n\nIt courts Western aid and seeks NATO membership, yet its rule is marked by pervasive corruption and manipulated elections. Its strength rests on Shevardnadze's personal authority, and the rivalry between its old guard and its reformers keeps it divided."
