@@ -11,7 +11,7 @@ Run the steps in order. Work happens in
 
 INPUT is a .mesh file or folder (absolute, repo-relative or relative to
 gfx/models/units/) or a pdxmesh name from gfx/entities. Needs numpy, scipy,
-Pillow and meshoptimizer==0.2.30a0; render needs Blender (set MD_BLENDER
+Pillow and meshoptimizer (groups analysis, runtime and mesh); render needs Blender (set MD_BLENDER
 when it is not in the default place).
 """
 
