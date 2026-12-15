@@ -25,7 +25,7 @@ cuts every connected part in proportion and may merge across hard edges and
 texture seams, so textures can stretch on boxy models. Check the result in game.
 
 Needs numpy and scipy (`pip install --group analysis`). Simplification also
-needs `pip install meshoptimizer==0.2.30a0`.
+needs meshoptimizer (`pip install --group mesh`).
 """
 
 import argparse
@@ -57,7 +57,7 @@ class MeshoptBackend:
         except ImportError as exc:
             raise SystemExit(
                 "Simplification needs the meshoptimizer package: "
-                "pip install meshoptimizer==0.2.30a0 (or pass --repair-only)"
+                "pip install --group mesh (or pass --repair-only)"
             ) from exc
         pointer = ctypes.POINTER
         # The 0.2.30a0 binding leaves this function untyped, which corrupts

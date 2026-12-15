@@ -3,7 +3,6 @@
 import argparse
 import multiprocessing
 import os
-import random
 import stat
 import subprocess
 import sys
@@ -12,7 +11,9 @@ from types import SimpleNamespace
 
 import pytest
 import shared_utils as U
-from shared.suite import initialize_git_repository, run_git
+from hypothesis import given, settings
+from hypothesis import strategies as st
+from shared.suite import initialize_git_repository, run_git, script_text
 from shared.suite import write_text as _write
 
 # ---- path exclusions -----------------------------------------------------------
@@ -963,17 +964,18 @@ def test_find_matching_brace_matches_the_reference_loop(text):
         assert _same_brace_outcome(text, open_idx), open_idx
 
 
-def test_text_scanners_match_their_reference_loops_on_random_input():
-    rng = random.Random(20261002)
-    alphabet = ['"', "\\", "{", "}", "#", "a", " ", "\n", "\r"]
-    for _ in range(3000):
-        text = "".join(rng.choice(alphabet) for _ in range(rng.randint(0, 20)))
-        keep = {i for i, c in enumerate(text) if c == '"' and rng.random() < 0.5}
-        assert U.blank_quoted_strings(text, keep) == _reference_blank_quoted_strings(
-            text, keep
-        ), repr(text)
-        open_idx = rng.randint(-len(text) - 1, len(text) + 1)
-        assert _same_brace_outcome(text, open_idx), (text, open_idx)
+@settings(max_examples=3000)
+@given(st.data())
+def test_text_scanners_match_their_reference_loops(data):
+    text = data.draw(script_text('"\\{}#a \n\r', max_pieces=20))
+    quotes = [i for i, c in enumerate(text) if c == '"']
+    keep = data.draw(st.sets(st.sampled_from(quotes))) if quotes else set()
+    assert U.blank_quoted_strings(text, keep) == _reference_blank_quoted_strings(
+        text, keep
+    )
+    assert _same_brace_outcome(
+        text, data.draw(st.integers(-len(text) - 1, len(text) + 1))
+    )
 
 
 @pytest.mark.parametrize(
