@@ -216,18 +216,25 @@ not rise. Run the suite with `--cov-context=test` to see which rows share a path
 Shared paths only pick candidates: equal coverage does not show that two rows check
 the same rule.
 
-To check a row against the rule it pins, mutate the module and run its test file.
-mutmut 3 needs package imports, which this suite does not use, so run 2.5.1 on demand
-from a clean checkout:
+To check a row against the rule it pins, use a throwaway checkout and the
+same Python 3.14 environment and `pyproject.toml` dependency groups as the
+tools suite. First verify the relevant test file passes without changes:
 
 ```bash
-uvx mutmut==2.5.1 run --paths-to-mutate tools/validation/validate_mios.py \
-  --tests-dir tools/tests \
-  --runner "python -m pytest -x -q -o addopts= tools/tests/validation/validate_mios_test.py"
-uvx mutmut==2.5.1 results
+python3.14 tools/run_suite.py tools/tests/validation/validate_mios_test.py -o addopts= -q
 ```
 
-A mutant that survives with the row and dies without it is the rule the row pins.
+Make one deliberate change to the rule and rerun the file. The row should
+now **fail** (kill the mutant). Keep the mutation in place, remove only
+the row under review, and rerun the same file. If it now passes (the
+mutant survives), that row uniquely catches this particular mutation in
+the file. If it still fails, inspect the other failure before deciding
+the row is redundant. Discard the mutation and row removal afterward.
+
+Automated mutmut results can supplement this check. Do not run its
+pytest runner from a bare `uvx` environment: that environment does not
+inherit the tools suite's dependencies. mutmut 3's package-import setup
+also does not match the suite's flat imports.
 
 ## Quick Start
 
