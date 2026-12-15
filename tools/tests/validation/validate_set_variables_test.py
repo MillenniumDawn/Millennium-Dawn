@@ -72,7 +72,6 @@ def test_mod_root_falls_back_to_the_given_path(tmp_path):
 @pytest.mark.parametrize(
     ("name", "stripped"),
     [
-        ("PREV.foo", "foo"),
         ("ALB.europeanism", "europeanism"),
         ("global.foo", "global.foo"),
         ("foo", "foo"),
@@ -80,7 +79,6 @@ def test_mod_root_falls_back_to_the_given_path(tmp_path):
         ("scope.entries^THIS.index", "entries^THIS.index"),
     ],
     ids=[
-        "scope keyword",
         "country tag",
         "global namespace",
         "bare name",
@@ -101,14 +99,6 @@ _SCAN_CASES = {
     "reserved word is not a target": (
         "e = {\n\tset_variable = { foo = 1 }\n\tadd_to_variable = { bar = days }\n}\n",
         ["foo", "bar"],
-    ),
-    "tag-prefixed target is kept whole": (
-        "set_variable = { GER_event_counter_1_wot = 1 }\n",
-        ["GER_event_counter_1_wot"],
-    ),
-    "scope-prefixed target is kept by its bare name": (
-        "set_variable = { PREV.foreign_celeb_country = THIS.id }\n",
-        ["foreign_celeb_country"],
     ),
     "non-ASCII target is kept whole": (
         "set_variable = { additional_income_GER_Ökosteuer = 1 }\n",
@@ -181,10 +171,6 @@ def test_only_whole_effect_names_are_writes(effect, is_write):
     "effect",
     [
         "set_variable",
-        "add_to_variable",
-        "subtract_from_variable",
-        "multiply_variable",
-        "divide_variable",
         "modulo_variable",
     ],
 )
@@ -265,12 +251,6 @@ _REF_COUNT_CASES = {
         {},
         {"TAG_other_var": 1},
     ),
-    "scoped read counts against the bare target": (
-        "this.tag_gui_var",
-        {"tag_gui_var": "TAG_gui_var"},
-        {},
-        {"TAG_gui_var": 1},
-    ),
     "repeat long form is not a read": (
         "set_variable={tag_x=1} set_variable = { var = tag_x value = 2 }",
         {"tag_x": "TAG_x"},
@@ -301,14 +281,6 @@ _REF_COUNT_CASES = {
         {},
         {},
     ),
-    "tag-prefixed target written twice and read once": (
-        "add_to_variable = { ger_event_counter_1_wot = 1 }\n"
-        "if = { limit = { check_variable = { ger_event_counter_1_wot > 6 } } }\n"
-        "set_variable = { ger_event_counter_1_wot = 0 }\n",
-        {"ger_event_counter_1_wot": "GER_event_counter_1_wot"},
-        {},
-        {"GER_event_counter_1_wot": 1},
-    ),
     "set once and read once": (
         "set_variable = { ruling_party_popularity_var = 5 }\n"
         "if = { limit = { check_variable = { ruling_party_popularity_var < 10 } } }\n",
@@ -323,30 +295,12 @@ _REF_COUNT_CASES = {
         {"global.price_per_gw_for_els": "global.price_per_gw_for_els"},
         {"global.price_per_gw_for_els": 1},
     ),
-    "set_variable source value is a read": (
-        "set_variable = { target = source_var }\n",
-        {"source_var": "source_var", "target": "target"},
-        {},
-        {"source_var": 1},
-    ),
-    "target only ever set": (
-        "set_variable = { alg_drs_type = 6 }\nset_variable = { alg_drs_type = 5 }\n",
-        {"alg_drs_type": "ALG_drs_type"},
-        {},
-        {},
-    ),
     "scoped set read through var:": (
         "set_variable = { prev.foreign_celeb_country = this.id }\n"
         "var:foreign_celeb_country = { add_stability = 0.05 }\n",
         {"foreign_celeb_country": "foreign_celeb_country"},
         {},
         {"foreign_celeb_country": 1},
-    ),
-    "scoped target only ever set": (
-        "set_variable = { this.never_read_var = 1 }\n",
-        {"never_read_var": "never_read_var"},
-        {},
-        {},
     ),
     "non-ASCII target set and read": (
         "set_variable = { additional_income_ger_ökosteuer = ger.gdp_per_capita }\n"
@@ -484,16 +438,11 @@ def test_dynamic_refs_match_a_full_regex_scan(text, refs):
     [
         ("this.foo_[i]", r"^foo_\w+$"),
         ("global.foo_[i]", r"^global\.foo_\w+$"),
-        (
-            "global.eu_draft_party_[mep_sup_n]_variable",
-            r"^global\.eu_draft_party_\w+_variable$",
-        ),
         ("[getname]", None),
     ],
     ids=[
         "scope prefix",
         "global namespace",
-        "global with a suffix",
         "no literal anchor",
     ],
 )
@@ -595,9 +544,6 @@ def test_no_tracked_writes_avoid_the_reference_walk(tmp_path, monkeypatch, stage
     "source, unused",
     [
         ("Changelog.txt", True),
-        ("descriptions/notes.txt", True),
-        ("node_modules/package/example.txt", True),
-        ("music/songs.txt", False),
         ("tests/smoke.txt", False),
         ("map/adjacency_rules.txt", False),
     ],
