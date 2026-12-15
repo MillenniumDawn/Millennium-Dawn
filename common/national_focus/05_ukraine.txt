@@ -3843,7 +3843,7 @@ focus_tree = {
 			}
 		}
 	}
-	### Wonders
+	###  Wonders
 	focus = {
 		id = UKR_wonders
 		icon = ukr_wonders
@@ -10725,6 +10725,89 @@ focus_tree = {
 		}
 	}
 
+	### Medvedchuk power at home
+	focus = {
+		id = UKR_medvedchuk_bankova_over_rada
+		icon = parliament_ukraine
+
+		x = -3
+		y = 1
+		relative_position_id = UKR_medvedchuk_presidency
+
+		cost = 5
+
+		prerequisite = { focus = UKR_medvedchuk_presidency }
+		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_POLITICAL }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_medvedchuk_bankova_over_rada"
+			add_political_power = 50
+			add_stability = -0.02
+			set_temp_variable = { tension_change = 5 }
+			UKR_add_political_tension = yes
+			set_temp_variable = { party_index = 0 }
+			set_temp_variable = { party_popularity_increase = 0.02 }
+			set_temp_variable = { temp_outlook_increase = 0.02 }
+			change_relative_party_popularity = yes
+			hidden_effect = { recalculate_party = yes }
+		}
+
+		ai_will_do = {
+			base = 100
+		}
+	}
+
+	focus = {
+		id = UKR_medvedchuk_gather_majority
+		icon = AST_coalition
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_medvedchuk_bankova_over_rada
+
+		cost = 5
+
+		prerequisite = { focus = UKR_medvedchuk_bankova_over_rada }
+		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_POLITICAL }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_medvedchuk_gather_majority"
+			add_stability = 0.03
+			add_political_power = 50
+		}
+
+		ai_will_do = {
+			base = 100
+		}
+	}
+
+	focus = {
+		id = UKR_medvedchuk_kyiv_seven_privatisation
+		icon = oligarchs
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_medvedchuk_gather_majority
+
+		cost = 5
+
+		prerequisite = { focus = UKR_medvedchuk_gather_majority }
+		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_ECONOMY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_medvedchuk_kyiv_seven_privatisation"
+			set_temp_variable = { treasury_change = 5 }
+			modify_treasury_effect = yes
+			set_temp_variable = { temp_opinion = 15 }
+			change_oligarchs_opinion = yes
+			add_stability = -0.02
+		}
+
+		ai_will_do = {
+			base = 100
+		}
+	}
+
 	focus = {
 		id = UKR_medvedchuk_ukraine_is_russia
 		icon = CIS_unite_state
@@ -10952,6 +11035,204 @@ focus_tree = {
 			change_influence_percentage = yes
 			set_temp_variable = { tension_change = 10 }
 			UKR_add_political_tension = yes
+		}
+
+		ai_will_do = {
+			base = 100
+		}
+	}
+
+	### Medvedchuk economy with Russia
+	focus = {
+		id = UKR_medvedchuk_gazprom_pipes
+		icon = negotiations_about_gas_price
+
+		x = 3
+		y = 2
+		relative_position_id = UKR_medvedchuk_presidency
+
+		cost = 5
+
+		prerequisite = { focus = UKR_medvedchuk_ukraine_is_russia }
+		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_ECONOMY }
+
+		available = {
+			country_exists = SOV
+			NOT = { has_war_with = SOV }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_medvedchuk_gazprom_pipes"
+			if = {
+				limit = { has_idea = UKR_russian_gas }
+				swap_ideas = { remove_idea = UKR_russian_gas add_idea = UKR_russian_gas_cheaper }
+			}
+			else_if = {
+				limit = { has_idea = UKR_russian_gas_cheap }
+				swap_ideas = { remove_idea = UKR_russian_gas_cheap add_idea = UKR_russian_gas_cheaper }
+			}
+			else_if = {
+				limit = { NOT = { has_idea = UKR_russian_gas_cheaper } }
+				add_ideas = UKR_russian_gas_cheaper
+			}
+			set_temp_variable = { treasury_change = 10 }
+			modify_treasury_effect = yes
+			set_temp_variable = { percent_change = 8 }
+			set_temp_variable = { tag_index = SOV }
+			set_temp_variable = { influence_target = UKR }
+			change_influence_percentage = yes
+			add_stability = -0.02
+		}
+
+		ai_will_do = {
+			base = 100
+		}
+	}
+
+	focus = {
+		id = UKR_medvedchuk_russian_capital
+		icon = russian_investments
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_medvedchuk_gazprom_pipes
+
+		cost = 5
+
+		prerequisite = { focus = UKR_medvedchuk_gazprom_pipes }
+		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_ECONOMY }
+
+		available = {
+			country_exists = SOV
+			NOT = { has_war_with = SOV }
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_medvedchuk_russian_capital"
+			set_temp_variable = { treasury_change = 5 }
+			modify_treasury_effect = yes
+			set_temp_variable = { percent_change = 3 }
+			set_temp_variable = { tag_index = SOV }
+			set_temp_variable = { influence_target = UKR }
+			change_influence_percentage = yes
+			set_temp_variable = { temp_opinion = -5 }
+			change_international_bankers_opinion = yes
+		}
+
+		ai_will_do = {
+			base = 100
+		}
+	}
+
+	focus = {
+		id = UKR_medvedchuk_russian_state_language
+		icon = two_language_state
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_medvedchuk_russian_capital
+
+		cost = 5
+
+		prerequisite = { focus = UKR_medvedchuk_russian_capital }
+		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_POLITICAL }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_medvedchuk_russian_state_language"
+			set_temp_variable = { party_index = 0 }
+			set_temp_variable = { party_popularity_increase = 0.02 }
+			set_temp_variable = { temp_outlook_increase = 0.02 }
+			change_relative_party_popularity = yes
+			hidden_effect = { recalculate_party = yes }
+			add_stability = -0.04
+			set_temp_variable = { tension_change = 15 }
+			UKR_add_political_tension = yes
+		}
+
+		ai_will_do = {
+			base = 100
+		}
+	}
+
+	### Medvedchuk and the Moscow Patriarchate church
+	focus = {
+		id = UKR_medvedchuk_canonical_church
+		icon = ukr_orthodox
+
+		x = 5
+		y = 2
+		relative_position_id = UKR_medvedchuk_presidency
+
+		cost = 5
+
+		prerequisite = { focus = UKR_medvedchuk_ukraine_is_russia }
+		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_POLITICAL }
+
+		available = {
+			country_exists = SOV
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_medvedchuk_canonical_church"
+			add_stability = 0.02
+			set_temp_variable = { percent_change = 3 }
+			set_temp_variable = { tag_index = SOV }
+			set_temp_variable = { influence_target = UKR }
+			change_influence_percentage = yes
+		}
+
+		ai_will_do = {
+			base = 100
+		}
+	}
+
+	focus = {
+		id = UKR_medvedchuk_bar_kyiv_patriarchate
+		icon = political_pressure
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_medvedchuk_canonical_church
+
+		cost = 5
+
+		prerequisite = { focus = UKR_medvedchuk_canonical_church }
+		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_POLITICAL }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_medvedchuk_bar_kyiv_patriarchate"
+			add_political_power = 50
+			add_stability = -0.02
+			set_temp_variable = { tension_change = 10 }
+			UKR_add_political_tension = yes
+		}
+
+		ai_will_do = {
+			base = 100
+		}
+	}
+
+	focus = {
+		id = UKR_medvedchuk_patriarch_in_kyiv
+		icon = visit_ukr
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_medvedchuk_bar_kyiv_patriarchate
+
+		cost = 5
+
+		prerequisite = { focus = UKR_medvedchuk_bar_kyiv_patriarchate }
+		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_POLITICAL }
+
+		available = {
+			country_exists = SOV
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_medvedchuk_patriarch_in_kyiv"
+			SOV = { add_opinion_modifier = { target = UKR modifier = large_increase } }
+			add_stability = 0.03
 		}
 
 		ai_will_do = {
@@ -18334,6 +18615,8 @@ focus_tree = {
 		prerequisite = { focus = UKR_remember_surgun }
 		search_filters = { FOCUS_FILTER_UKRAINE_KUCHMA FOCUS_FILTER_POLITICAL }
 
+		available = { NOT = { has_country_flag = UKR_russian_renaming_started } }
+
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus UKR_crimean_tatar_place_names"
 			add_stability = -0.03
@@ -18646,6 +18929,35 @@ focus_tree = {
 		ai_will_do = {
 			base = 100
 			modifier = { factor = 25 UKR_ai_orange_path = yes }
+			modifier = { factor = 0 UKR_ai_not_orange_path = yes }
+		}
+	}
+
+	focus = {
+		id = UKR_our_ukraine_remove_soviet_names
+		icon = national_unity
+
+		x = 0
+		y = 1
+		relative_position_id = UKR_our_ukraine_recognition_holodomor
+		cost = 5
+
+		prerequisite = { focus = UKR_our_ukraine_recognition_holodomor }
+		search_filters = { FOCUS_FILTER_UKRAINE_YUSHENKO FOCUS_FILTER_POLITICAL }
+
+		available = { western_conservatism_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_our_ukraine_remove_soviet_names"
+			set_temp_variable = { tension_change = 3 }
+			UKR_add_political_tension = yes
+			custom_effect_tooltip = UKR_city_renaming_moderate_tt
+			hidden_effect = { set_country_flag = UKR_city_renaming_moderate }
+			UKR_start_city_renaming = yes
+		}
+
+		ai_will_do = {
+			base = 50
 			modifier = { factor = 0 UKR_ai_not_orange_path = yes }
 		}
 	}
@@ -22726,7 +23038,7 @@ focus_tree = {
 						set_variable = { dynamic_flag_variant = 8 }
 						UKR_setup_revolt_government = yes
 						create_country_leader = {
-							name = "Tatiana Golubeva"
+							name = "Tatiana  Golubeva"
 							picture = "tacciana_holubiewa.dds"
 							ideology = communist_state
 							traits = {
