@@ -103,6 +103,7 @@ shipyard_refresh_facilities = {
 		if = {
 			limit = { check_variable = { shipyard_owned_dockyards > 1 } }
 			set_country_flag = shipyard_facilities_active
+			shipyard_update_dirty_variable = yes
 		}
 	}
 	if = {
@@ -191,11 +192,12 @@ shipyard_remove_hall_discount = {
 	}
 }
 
+# The overload check runs first so its penalty is picked up by the single recalc below.
 shipyard_monthly = {
+	shipyard_overload_check = yes
 	add_to_variable = { shipyard_crisis_level = shipyard_drift }
 	clamp_variable = { var = shipyard_crisis_level min = 0 max = 100 }
 	shipyard_recalc = yes
-	shipyard_overload_check = yes
 }
 
 # Country scope. Takes the signed point change in the temp variable shipyard_crisis_change.
@@ -272,6 +274,8 @@ shipyard_pay_drydock = {
 # Warn once, then penalize each month that dockyards in use exceed capacity.
 # The AI cannot free dockyards, so after each penalty it gets the event again to buy a grace period.
 shipyard_overload_check = {
+	set_variable = { shipyard_dockyards_in_use = num_of_naval_factories }
+	subtract_from_variable = { shipyard_dockyards_in_use = num_of_available_naval_factories }
 	if = {
 		limit = { check_variable = { shipyard_dockyards_in_use > shipyard_effective_dockyards } }
 		add_to_variable = { shipyard_overload_months = 1 }
@@ -291,7 +295,6 @@ shipyard_overload_check = {
 				}
 				add_dynamic_modifier = { modifier = shipyard_overload_modifier days = 60 }
 			}
-			shipyard_recalc = yes
 			if = {
 				limit = { is_ai = yes }
 				country_event = { id = md_shipyard.1 days = 1 }
@@ -364,7 +367,7 @@ shipyard_equipment_step_up = {
 		KOR_shipyard_equipment_step_up = yes
 	}
 	else = {
-		USA_shipyard_equipment_step_up = yes
+		shipyard_standard_equipment_step_up = yes
 	}
 }
 
@@ -394,7 +397,137 @@ shipyard_equipment_step_down = {
 		KOR_shipyard_equipment_step_down = yes
 	}
 	else = {
-		USA_shipyard_equipment_step_down = yes
+		shipyard_standard_equipment_step_down = yes
+	}
+}
+
+# Standard cost step for countries without their own scale. One step per 10 crisis points.
+# The heavier the hull, the fewer yards in the world can take it, so the backlog bites harder.
+shipyard_standard_equipment_step_up = {
+	add_equipment_bonus = {
+		name = shipyard_crisis_equipment
+		bonus = {
+			patrol_boat = {
+				instant = yes
+				build_cost_ic = 0.01
+			}
+			corvette = {
+				instant = yes
+				build_cost_ic = 0.01
+			}
+			stealth_corvette = {
+				instant = yes
+				build_cost_ic = 0.01
+			}
+			frigate = {
+				instant = yes
+				build_cost_ic = 0.02
+			}
+			stealth_frigate = {
+				instant = yes
+				build_cost_ic = 0.02
+			}
+			heavy_frigate = {
+				instant = yes
+				build_cost_ic = 0.02
+			}
+			destroyer = {
+				instant = yes
+				build_cost_ic = 0.03
+			}
+			stealth_destroyer = {
+				instant = yes
+				build_cost_ic = 0.03
+			}
+			cruiser = {
+				instant = yes
+				build_cost_ic = 0.04
+			}
+			battle_cruiser = {
+				instant = yes
+				build_cost_ic = 0.04
+			}
+			battleship = {
+				instant = yes
+				build_cost_ic = 0.04
+			}
+			carrier = {
+				instant = yes
+				build_cost_ic = 0.05
+			}
+			attack_submarine = {
+				instant = yes
+				build_cost_ic = 0.04
+			}
+			missile_submarine = {
+				instant = yes
+				build_cost_ic = 0.05
+			}
+		}
+	}
+}
+
+shipyard_standard_equipment_step_down = {
+	add_equipment_bonus = {
+		name = shipyard_crisis_equipment
+		bonus = {
+			patrol_boat = {
+				instant = yes
+				build_cost_ic = -0.01
+			}
+			corvette = {
+				instant = yes
+				build_cost_ic = -0.01
+			}
+			stealth_corvette = {
+				instant = yes
+				build_cost_ic = -0.01
+			}
+			frigate = {
+				instant = yes
+				build_cost_ic = -0.02
+			}
+			stealth_frigate = {
+				instant = yes
+				build_cost_ic = -0.02
+			}
+			heavy_frigate = {
+				instant = yes
+				build_cost_ic = -0.02
+			}
+			destroyer = {
+				instant = yes
+				build_cost_ic = -0.03
+			}
+			stealth_destroyer = {
+				instant = yes
+				build_cost_ic = -0.03
+			}
+			cruiser = {
+				instant = yes
+				build_cost_ic = -0.04
+			}
+			battle_cruiser = {
+				instant = yes
+				build_cost_ic = -0.04
+			}
+			battleship = {
+				instant = yes
+				build_cost_ic = -0.04
+			}
+			carrier = {
+				instant = yes
+				build_cost_ic = -0.05
+			}
+			attack_submarine = {
+				instant = yes
+				build_cost_ic = -0.04
+			}
+			missile_submarine = {
+				instant = yes
+				build_cost_ic = -0.05
+			}
+		}
 	}
 }
 
