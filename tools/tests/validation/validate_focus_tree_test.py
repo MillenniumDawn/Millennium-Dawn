@@ -1485,6 +1485,16 @@ _PP_MALUS_CASES = {
         "",
         set(),
     ),
+    "negative PP in select_effect": (
+        "newline = yes",
+        "select_effect = {\n\t\t\tadd_political_power = -50\n\t\t}",
+        set(),
+    ),
+    "negative PP in bypass": (
+        "newline = yes",
+        "bypass = {\n\t\t\tadd_political_power = -50\n\t\t}",
+        set(),
+    ),
 }
 
 
@@ -1761,6 +1771,16 @@ _MONEY_COST_CASES = {
         "modify_treasury_effect = yes",
         frozenset(),
         (6.0, True, False),
+    ),
+    "largest spend across if and else": (
+        "if = {\n"
+        "\tlimit = { original_tag = SAU }\n"
+        "\tset_temp_variable = { treasury_change = -14 }\n"
+        "}\n"
+        "else = { set_temp_variable = { treasury_change = -3.5 } }\n"
+        "modify_treasury_effect = yes",
+        frozenset(),
+        (14.0, True, False),
     ),
     "corruption variant of the treasury effect": (
         "set_temp_variable = { treasury_change = -7 }\n"
@@ -2526,6 +2546,7 @@ OWNER = frozenset({"BUL"})
 # case: (completion_reward body, the fire is foreign)
 _FIRE_TARGET_CASES = {
     "literal foreign tag": ("GER = { country_event = { id = x.1 } }", True),
+    "bare fire": ("country_event = x.1", False),
     "ROOT scope": ("ROOT = { country_event = x.1 }", False),
     "inside an if": (
         "if = { limit = { country_exists = TUR } TUR = { country_event = x.1 } }",

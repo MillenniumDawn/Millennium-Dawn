@@ -1021,6 +1021,11 @@ def test_shared_literal_prices(bodies, expected):
             "treasury",
         ),
         (
+            "\t\tset_temp_variable = { treasury_change = FROM.TAG_project_cost }\n"
+            "\t\tmodify_treasury_effect = yes\n",
+            "treasury",
+        ),
+        (
             "\t\tset_temp_variable = { var = bill value = { value = 2 multiply = { value = gdp_total divide = -500 } } }\n"
             "\t\tadd_to_variable = { treasury = bill }\n",
             "treasury",
@@ -1191,6 +1196,11 @@ def test_unrelated_neutral_or_foreign_modifiers_do_not_cover_costs(condition, we
     [
         ("has_war = yes", True),
         ("ai_has_high_deficit = yes", False),
+        ("check_variable = { treasury < 15 }", False),
+        (
+            "check_variable = { var = ROOT.treasury value = 15 compare = less_than }",
+            False,
+        ),
         ("ROOT = { ai_has_high_deficit = yes }", False),
         ("THIS = { ai_has_high_deficit = yes }", False),
         ("OR = { ai_has_high_deficit = yes has_war = yes }", False),
@@ -1206,6 +1216,11 @@ def test_financial_modifiers_cover_treasury_costs(condition, flagged):
 @pytest.mark.parametrize(
     "cost,condition",
     [
+        ("add_to_variable = { debt = 5 }", "ai_has_high_deficit = yes"),
+        (
+            "subtract_from_variable = { int_investments = 5 }",
+            "ai_has_high_deficit = yes",
+        ),
         (
             "subtract_from_variable = { population_tax_rate = 5 }",
             "check_variable = { population_tax_rate > 40 }",

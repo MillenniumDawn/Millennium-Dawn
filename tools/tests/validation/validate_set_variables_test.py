@@ -171,6 +171,8 @@ def test_only_whole_effect_names_are_writes(effect, is_write):
     "effect",
     [
         "set_variable",
+        "multiply_variable",
+        "divide_variable",
         "modulo_variable",
     ],
 )
@@ -544,6 +546,7 @@ def test_no_tracked_writes_avoid_the_reference_walk(tmp_path, monkeypatch, stage
     "source, unused",
     [
         ("Changelog.txt", True),
+        ("music/songs.txt", False),
         ("tests/smoke.txt", False),
         ("map/adjacency_rules.txt", False),
     ],
