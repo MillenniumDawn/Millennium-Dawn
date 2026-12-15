@@ -15,6 +15,7 @@ from multiprocessing import cpu_count
 from multiprocessing.pool import Pool
 from pathlib import Path
 from typing import (
+    AbstractSet,
     Any,
     Callable,
     Dict,
@@ -247,6 +248,7 @@ KNOWN_VANILLA_LOC_KEYS = frozenset(
         "navy_screen_defence_factor_tt",
         "non_core_manpower_tt",
         "planning_speed_factor_tt",
+        "political_power_gain_tt",
         "production_factory_efficiency_gain_factor_tt",
         "production_factory_max_efficiency_factor_tt",
         "production_factory_start_efficiency_factor_tt",
@@ -413,8 +415,11 @@ KNOWN_VANILLA_LOC_KEYS = frozenset(
 )
 
 # Object header opening a `{` block. Numeric names so `random_list` weight
-# buckets (`50 = { ... }`) and state ids (`652 = { ... }`) parse as blocks.
-_BLOCK_RE = re.compile(r"([A-Za-z_0-9@][A-Za-z0-9_.@]*(?::[A-Za-z0-9_]+)?)\s*=\s*\{")
+# buckets (`50 = { ... }`) and state ids (`652 = { ... }`) parse as blocks. The
+# lookbehind and `*+` try each word once instead of from every character.
+_BLOCK_RE = re.compile(
+    r"(?<![A-Za-z_0-9@])([A-Za-z_0-9@][A-Za-z0-9_.@]*+(?::[A-Za-z0-9_]+)?)\s*=\s*\{"
+)
 
 
 def _child_blocks(text: str, start: int, end: int) -> List[Tuple[str, int, int, int]]:
@@ -436,6 +441,31 @@ def _child_blocks(text: str, start: int, end: int) -> List[Tuple[str, int, int, 
 # Literal zero AI weights. The lookahead keeps `0.5` from reading as zero.
 FACTOR_ZERO_RE = re.compile(r"\bfactor\s*=\s*0(?:\.0+)?(?![\d.])")
 BASE_ZERO_RE = re.compile(r"\bbase\s*=\s*0(?:\.0+)?(?![\d.])")
+_TRIGGER_CALL_RE = re.compile(r"\b([A-Za-z_]\w*)\s*=\s*(?:yes|no)\b")
+GAME_RULE_RE = re.compile(r"\bhas_game_rule\s*=\s*\{")
+
+
+def called_triggers(block: str, names: AbstractSet[str]) -> List[str]:
+    """Scripted triggers from *names* that *block* calls as `name = yes` or `= no`."""
+    return [m[1] for m in _TRIGGER_CALL_RE.finditer(block) if m[1] in names]
+
+
+def matching_triggers(triggers: Mapping[str, str], pattern: re.Pattern) -> Set[str]:
+    """Triggers that match the pattern directly or call a matching trigger."""
+    matches = {name for name, body in triggers.items() if pattern.search(body)}
+    callees = {
+        name: called_triggers(body, triggers.keys()) for name, body in triggers.items()
+    }
+    grew = True
+    while grew:
+        grew = False
+        for name, called in callees.items():
+            if name not in matches and matches.intersection(called):
+                matches.add(name)
+                grew = True
+    return matches
+
+
 _WEIGHT_ADD_RE = re.compile(r"\badd\s*=")
 
 

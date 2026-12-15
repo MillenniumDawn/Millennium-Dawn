@@ -38,7 +38,7 @@ cruiser Cruiser
 battle_cruiser Battlecruisers
 battleship Battleships
 helicopter_operator Helicopter Operators
-carrier Aircraft Carrier
+aircraft_carrier Aircraft Carrier
 attack_submarine Attack Submarines
 missile_submarine Missile Submarines
 patrol_boat Patrol Boat

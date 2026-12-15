@@ -83,6 +83,32 @@ on_actions = {
 		}
 	}
 
+	on_daily_USA = {
+		effect = {
+			if = {
+				limit = {
+					NOT = { has_global_flag = GAME_RULE_eu_disabled }
+					original_tag = USA
+					NOT = { is_in_array = { global.EU_potential = THIS.id } }
+				}
+				EU_schedule_external_panel_ai_day = yes
+			}
+		}
+	}
+
+	on_daily_CHI = {
+		effect = {
+			if = {
+				limit = {
+					NOT = { has_global_flag = GAME_RULE_eu_disabled }
+					original_tag = CHI
+					NOT = { is_in_array = { global.EU_potential = THIS.id } }
+				}
+				EU_schedule_external_panel_ai_day = yes
+			}
+		}
+	}
+
 	on_daily = {
 		effect = {
 			energy_on_daily = yes
@@ -98,13 +124,6 @@ on_actions = {
 					}
 					set_variable = { global.eu_panel_ai_day = global.num_days }
 					EU_schedule_panel_ai_day = yes
-				}
-				if = {
-					limit = {
-						OR = { original_tag = USA original_tag = CHI }
-						NOT = { is_in_array = { global.EU_potential = THIS.id } }
-					}
-					EU_schedule_external_panel_ai_day = yes
 				}
 			}
 			# INFO: If you are a player and updating the UI for the research one for the next 90 days
@@ -212,16 +231,6 @@ on_actions = {
 	on_ace_killed = {
 		random_events = {
 			100 = MD_ace_died.1
-		}
-	}
-
-	# During justifying wargoals
-	# triggered daily, so make sure there is a sink somewhere not firing events
-	# country, FROM = target nation
-	on_justifying_wargoal_pulse = {
-		effect = {
-			# reset every day, stays lingering for some time after justification is finished
-			set_country_flag = { flag = country_is_justified_on_flag value = 1 days = 70 }
 		}
 	}
 
@@ -1804,7 +1813,6 @@ on_actions = {
 
 				# Sets Global vars for investment then resizes array
 				set_variable = { project_build_amount^-1 = 1 }
-				set_variable = { constructable_buildings = 1 }
 				set_country_flag = investments_hide_investment_window
 
 				resize_array = { array = project_array value = 0 size = 15 } # Index starts at 0
@@ -2383,6 +2391,8 @@ on_actions = {
 						setup_init_factions = yes 	#flags for int. factions
 						update_neighbors_effects = yes
 						economic_cycle_drift_popularity = yes #drift from neighbor
+
+						set_country_group_flags = yes
 
 						#Add into UAR array
 						if = {

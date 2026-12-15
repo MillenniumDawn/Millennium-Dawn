@@ -31,6 +31,7 @@ NATO_auto_ratify_accession = {
 						has_country_flag = MD_auto_ratify_nato_accession
 					}
 					NOT = { has_country_flag = NATO_Ratified_@ROOT }
+					NOT = { NATO_gate_member_opposes_root = yes }
 				}
 				set_temp_variable = {
 					automation_available_pp = {
@@ -63,33 +64,20 @@ NATO_auto_ratify_accession = {
 }
 
 # Effect: NATO_join
-# Purpose: Admits THIS to NATO full membership (mutual opinion boost, military access, NATO_member idea, tech sharing, faction join) when can_join_NATO passes; otherwise routes eligible non-members to Major Non-NATO Ally status.
+# Purpose: Admits THIS to NATO full membership (mutual opinion boost, NATO_member idea, tech sharing, faction join) when can_join_NATO passes; otherwise routes eligible non-members to Major Non-NATO Ally status.
 NATO_join = {
 	if = {
 		limit = { can_join_NATO = yes }
 		for_each_scope_loop = {
 			array = global.nato_members
 
-			# Mutual opinion boost.
-			add_opinion_modifier = { target = PREV modifier = NATO_member_modifier }
-			reverse_add_opinion_modifier = { target = PREV modifier = NATO_member_modifier }
+			# A member joining again finds itself in the array.
+			if = {
+				limit = { NOT = { tag = PREV } }
 
-			# Add military access.
-			if = { limit = { NOT = { has_military_access_to = PREV } }
-				diplomatic_relation = {
-					country = PREV
-					relation = military_access
-					active = yes
-				}
-			}
-			PREV = {
-				if = { limit = { NOT = { has_military_access_to = PREV } }
-					diplomatic_relation = {
-						country = PREV
-						relation = military_access
-						active = yes
-					}
-				}
+				# Mutual opinion boost.
+				add_opinion_modifier = { target = PREV modifier = NATO_member_modifier }
+				reverse_add_opinion_modifier = { target = PREV modifier = NATO_member_modifier }
 			}
 		}
 
@@ -165,7 +153,7 @@ NATO_join_via_event = {
 }
 
 # Effect: NATO_leave
-# Purpose: Strips NATO membership and tech sharing, transfers faction leadership to another member if THIS is the leader, tears down the mutual opinion/access web, and fires the departure news event.
+# Purpose: Strips NATO membership and tech sharing, transfers faction leadership to another member if THIS is the leader, removes the mutual opinion boost, and fires the departure news event.
 NATO_leave = {
 	if = {
 		limit = {
@@ -192,20 +180,6 @@ NATO_leave = {
 				PREV = {
 					remove_opinion_modifier = { target = PREV modifier = NATO_member_modifier }
 					remove_opinion_modifier = { target = PREV modifier = NATO_aspirant }
-				}
-
-				# Remove military access.
-				diplomatic_relation = {
-					country = PREV
-					relation = military_access
-					active = no
-				}
-				PREV = {
-					diplomatic_relation = {
-						country = PREV
-						relation = military_access
-						active = no
-					}
 				}
 			}
 		}

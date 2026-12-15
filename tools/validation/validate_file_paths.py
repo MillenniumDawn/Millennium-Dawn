@@ -310,13 +310,19 @@ class Validator(BaseValidator):
             (f"tracked paths differ only in case: {', '.join(group)}", group[0], 0)
             for group in case_collision_groups(paths)
         ]
+        directories = set()
+        for path in paths:
+            parent = os.path.dirname(path)
+            while parent and parent not in directories:
+                directories.add(parent)
+                parent = os.path.dirname(parent)
         results += [
             (
                 f"tracked directories differ only in case: {', '.join(group)}",
                 group[0],
                 0,
             )
-            for group in case_collision_groups({os.path.dirname(p) for p in paths})
+            for group in case_collision_groups(directories)
         ]
         self._report(
             results,

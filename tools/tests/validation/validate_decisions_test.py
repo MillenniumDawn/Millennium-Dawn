@@ -1465,7 +1465,6 @@ _CHECK_CASES: Mapping[str, Mapping[str, tuple[Sequence[str], Sequence[object]]]]
             [
                 ("both_pins", "allowed has both 'tag' and 'original_tag'"),
                 ("runtime_pin", "allowed uses 'tag'"),
-                ("avail_recheck", "available re-checks tag"),
                 ("avail_scope", "available self-scopes"),
             ],
         ),
@@ -1520,6 +1519,65 @@ def test_decision_check(monkeypatch, check, decisions, expected):
     factories = [decision_factory(text) for text in decisions]
 
     assert_findings(decisions_results_for(factories, monkeypatch, check), expected)
+
+
+@pytest.mark.parametrize(
+    ("allowed", "visible", "warn"),
+    [
+        ("original_tag = AAA", "has_war = yes original_tag = AAA", True),
+        ("original_tag = AAA", "tag = AAA", False),
+        ("tag = AAA", "original_tag = AAA", False),
+        ("tag = AAA", "tag = AAA", False),
+        ("original_tag = AAA", "original_tag = BBB", False),
+        ("original_tag = AAA", "original_tag = AAA_extra", False),
+        ("scripted_country_check = yes", "original_tag = AAA", False),
+        ("original_tag = AAA", 'text = "original_tag = AAA"', False),
+        ("original_tag = AAA", "always = yes # original_tag = AAA", False),
+        *[
+            (f"{scope} = {{ original_tag = AAA }}", "original_tag = AAA", False)
+            for scope in ("OR", "NOT", "AND", "hidden_trigger", "FROM")
+        ],
+        *[
+            ("original_tag = AAA", f"{scope} = {{ original_tag = AAA }}", False)
+            for scope in ("OR", "NOT", "AND", "hidden_trigger", "FROM")
+        ],
+    ],
+)
+def test_only_same_owner_literal_original_tag_is_redundant(
+    tmp_path, allowed, visible, warn
+):
+    gates = _block("allowed", allowed) + _block("visible", visible)
+    files = {
+        "common/decisions/categories/demo.txt": _flat(gates, token="category") + "\n",
+        "common/decisions/demo.txt": "category = {\n"
+        + _nested("normal", gates + _block("available", visible))
+        + _nested("targets", gates + _TARGETS)
+        + _nested("array", gates + "\t\ttarget_array = candidates\n")
+        + _nested("target", gates + _block("target_trigger", "always = yes"))
+        + _nested("target_root", gates + _block("target_root_trigger", "always = yes"))
+        + _nested("state", gates + "\t\tstate_target = yes\n")
+        + _nested("mission", gates + _MISSION)
+        + _nested("cancel", gates + _CANCEL_ON_HIDE)
+        + "}\n",
+    }
+    validator = _mod(tmp_path, files, fix=True)
+    validator.validate_redundant_tag_checks()
+    rows = [
+        issue
+        for issue in validator._issues
+        if issue.category == "redundant-allowed-original-tag"
+    ]
+    expected = (
+        {"category: visible", "normal: visible", "normal: available"} if warn else set()
+    )
+    assert {issue.message.split(" repeats")[0] for issue in rows} == expected
+    assert all(issue.severity == V.Severity.WARNING for issue in rows)
+    for issue in rows:
+        source_line = files[issue.file].splitlines()[issue.line - 1]
+        assert issue.message.split(":")[0] in source_line
+    assert all(
+        (tmp_path / name).read_text() == source for name, source in files.items()
+    )
 
 
 # case: (category allowed, expected findings)
@@ -3728,6 +3786,8 @@ _FINDING_DECISIONS = {
     "random_decision": _block("complete_effect", "random = { chance = 50 }"),
     "tag_checks": _block("allowed", "tag = GER\noriginal_tag = GER")
     + _block("visible", "tag = GER"),
+    "own_original_repeat": _block("allowed", "original_tag = GER")
+    + _block("available", "original_tag = GER"),
     "category_recheck": _block("visible", "original_tag = GER"),
     "pp_hidden": _block("complete_effect", "add_political_power = -5"),
     "pp_double": "\t\tcost = 5\n"
@@ -3822,6 +3882,7 @@ _BACKLOG_WARNINGS = (
     "decision-trigger-reads-temp-variable",
     "decision-check-covered-by-category",
     "decision-category-gate-candidate",
+    "redundant-allowed-original-tag",
 )
 _PROMOTED_ERRORS = (
     "missing-decision-log",
