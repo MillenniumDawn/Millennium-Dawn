@@ -1414,7 +1414,7 @@ def _scan_ai_guards(
                 "calls": tuple(calls),
                 "owner_tags": own,
                 "treasury_checks": treasury_checks,
-                "treasury_checks_by_role": treasury_checks_by_role,
+                "treasury_checks_by_role": dict(treasury_checks_by_role),
             }
         )
     return out

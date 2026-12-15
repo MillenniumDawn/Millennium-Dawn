@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
-"""Find textures in gfx/ that no .gfx file references, .mesh files no pdxmesh
-uses, and references that point at missing files. A texture only an unused
-mesh names counts as unused. Vanilla HoI4 installs are auto-detected so vanilla
-sprite and mesh refs don't get flagged; pass --hoi4-path to override."""
+"""Find textures in gfx/ that nothing loads, .mesh files no pdxmesh uses, and
+references that point at missing files. A texture counts as used when a .gfx
+or .gui key, a game file, a loc text icon, a used mesh, a bitmapfont stem or
+an achievement key loads it; paths match regardless of case. A texture only an
+unused mesh names counts as unused. Vanilla HoI4 installs are auto-detected so
+vanilla sprite and mesh refs don't get flagged; pass --hoi4-path to override.
+Without an install, MD files that replace vanilla files at the same path read
+as unused."""
 
 import os
 import re
@@ -14,6 +18,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import disk_cache
 from shared_utils import (
+    WORD_BLOCK_LINE_RE,
     extract_block_from_text,
     find_hoi4_install,
     list_files,
@@ -44,14 +49,25 @@ _DOUBLE_SLASH = re.compile(r"/{2,}")
 # Loc text icons: £stem and £GFX_stem both resolve to spriteType GFX_stem.
 _TEXT_ICON_REF = re.compile(r"£([A-Za-z0-9_.]+)")
 _SPRITE_NAME_IN_BLOCK = re.compile(r'\bname\s*=\s*"([^"]+)"')
-# Every key a .gfx names a texture with, quoted or bare. Unanchored on purpose:
-# `animationtexturefile` counts as a reference too.
+# Every key a .gfx or .gui names a texture with, quoted or bare. Unanchored on
+# purpose: `animationtexturefile` counts as a reference too, and progress bars
+# name `textureFile1` and `textureFile2`.
 _GFX_TEXTURE_REF = re.compile(
-    r"(?:texturefile|texture_(?:diffuse|normal|specular))\s*=\s*"
+    r"(?:texturefile\d*|animationmaskfile|texture_(?:diffuse|normal|specular))"
+    r"\s*=\s*"
     r'(?:"([^"]*)"|([^\s#{}]+))',
     re.IGNORECASE,
 )
 _MESH_FILE_REF = re.compile(r'\bfile\s*=\s*"([^"]+\.mesh)"', re.IGNORECASE)
+# A bitmapfont names each font by path without extension; the engine loads the
+# .fnt and its texture from that stem.
+_FONTFILES = re.compile(r"\bfontfiles\s*=\s*\{([^}]*)\}", re.IGNORECASE)
+_QUOTED = re.compile(r'"([^"]+)"')
+# Achievement icons load by name: gfx/achievements/<key>.dds plus its
+# _grey and _not_eligible variants, for each achievement key.
+_ACHIEVEMENT_ICON = re.compile(
+    r"gfx/achievements/(.+?)(?:_grey|_not_eligible)?\.dds", re.IGNORECASE
+)
 
 
 def _normalize_texture_path(texture_path: str) -> str:
@@ -61,20 +77,25 @@ def _normalize_texture_path(texture_path: str) -> str:
     return texture_path
 
 
-def _resolve_texture_ref(
-    ref: str, texture_files: Set[str], filename_lookup: Dict[str, List[str]]
-) -> Iterable[str]:
-    """On-disk textures a normalized reference loads.
+def build_texture_lookup(texture_files: Iterable[str]) -> Dict[str, List[str]]:
+    """Map each casefolded texture path, and each casefolded bare filename, to
+    the texture paths on disk. A path always holds a `/` and a bare filename
+    never does, so one dict serves both without collisions."""
+    lookup: Dict[str, List[str]] = {}
+    for path in texture_files:
+        lookup.setdefault(path.casefold(), []).append(path)
+        lookup.setdefault(os.path.basename(path).casefold(), []).append(path)
+    return lookup
 
-    A reference with a directory is a full path and must match exactly, as
+
+def _resolve_texture_ref(ref: str, lookup: Dict[str, List[str]]) -> Iterable[str]:
+    """On-disk textures a normalized reference loads, ignoring case.
+
+    A reference with a directory is a full path and must match it, as
     interface sprites load. A bare filename is how entity .gfx files name mesh
     textures, which the engine finds anywhere under gfx/.
     """
-    if ref in texture_files:
-        return (ref,)
-    if "/" in ref:
-        return ()
-    return filename_lookup.get(ref, ())
+    return lookup.get(ref.casefold(), ())
 
 
 TEXTURE_EXTENSIONS = [".dds", ".tga", ".png"]
@@ -131,19 +152,15 @@ def find_mesh_references(root: str) -> Set[str]:
 
 
 # Worker globals for the texture index, set once per worker by _textures_init
-# instead of shipped with every task — the index is ~7.7 MB pickled.
+# instead of shipped with every task — the index is several MB pickled.
 _W_MOD = ""
-_W_TEXTURE_FILES: Set[str] = set()
-_W_FILENAME_LOOKUP: Dict[str, List[str]] = {}
+_W_LOOKUP: Dict[str, List[str]] = {}
 
 
-def _textures_init(
-    mod_path: str, texture_files: Set[str], filename_lookup: Dict[str, List[str]]
-) -> None:
-    global _W_MOD, _W_TEXTURE_FILES, _W_FILENAME_LOOKUP
+def _textures_init(mod_path: str, lookup: Dict[str, List[str]]) -> None:
+    global _W_MOD, _W_LOOKUP
     _W_MOD = mod_path
-    _W_TEXTURE_FILES = texture_files
-    _W_FILENAME_LOOKUP = filename_lookup
+    _W_LOOKUP = lookup
 
 
 def process_gfx_file(filename: str) -> Tuple[Set[str], Set[str]]:
@@ -155,7 +172,6 @@ def process_gfx_file(filename: str) -> Tuple[Set[str], Set[str]]:
     reference path as written — used for the missing check (a raw ref that
     resolves to nothing is a missing texture).
     """
-    texture_files, filename_lookup = _W_TEXTURE_FILES, _W_FILENAME_LOOKUP
     referenced_textures: Set[str] = set()
     raw_references: Set[str] = set()
 
@@ -170,11 +186,30 @@ def process_gfx_file(filename: str) -> Tuple[Set[str], Set[str]]:
     for match in _GFX_TEXTURE_REF.finditer(content):
         texture_path = _normalize_texture_path(_quoted_or_bare(match))
         raw_references.add(texture_path)
-        referenced_textures.update(
-            _resolve_texture_ref(texture_path, texture_files, filename_lookup)
-        )
+        referenced_textures.update(_resolve_texture_ref(texture_path, _W_LOOKUP))
+
+    for block in _FONTFILES.findall(content):
+        for stem in _QUOTED.findall(block):
+            stem = _normalize_texture_path(stem)
+            for ext in TEXTURE_EXTENSIONS:
+                referenced_textures.update(_resolve_texture_ref(stem + ext, _W_LOOKUP))
 
     return referenced_textures, raw_references
+
+
+def find_achievement_textures(mod_path: str, texture_files: Iterable[str]) -> Set[str]:
+    """Achievement icons whose key an achievement file under common/ defines."""
+    keys: Set[str] = set()
+    for filename in list_files(os.path.join(mod_path, "common", "achievements")):
+        content = FileOpener.open_text_file(
+            filename, lowercase=False, strip_comments_flag=True
+        )
+        keys.update(key.casefold() for key in WORD_BLOCK_LINE_RE.findall(content))
+    return {
+        path
+        for path in texture_files
+        if (m := _ACHIEVEMENT_ICON.fullmatch(path)) and m.group(1).casefold() in keys
+    }
 
 
 def _sprite_name_to_texture(gfx_files: List[str]) -> Dict[str, str]:
@@ -214,7 +249,6 @@ def process_game_file(filename: str) -> Set[str]:
     # set leak into the cache). Matching against the current texture index
     # runs in the worker after the cache hit.
     mod_path = _W_MOD
-    texture_files, filename_lookup = _W_TEXTURE_FILES, _W_FILENAME_LOOKUP
     try:
         content = FileOpener.open_text_file(
             filename, lowercase=False, strip_comments_flag=True
@@ -230,7 +264,7 @@ def process_game_file(filename: str) -> Set[str]:
     )
     matched: Set[str] = set()
     for ref in refs:
-        matched.update(_resolve_texture_ref(ref, texture_files, filename_lookup))
+        matched.update(_resolve_texture_ref(ref, _W_LOOKUP))
     return matched
 
 
@@ -241,7 +275,7 @@ class Validator(BaseValidator):
     def __init__(self, *args, hoi4_path=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.texture_files = set()
-        self.texture_filename_lookup = {}  # Maps filename -> list of full paths
+        self.texture_lookup = {}  # See build_texture_lookup
         self.referenced_textures = set()
         self.raw_referenced_textures = set()
         self.vanilla_referenced_textures = set()
@@ -282,8 +316,10 @@ class Validator(BaseValidator):
         )
         self.log("  Use --hoi4-path to specify the installation directory.")
 
-    def _find_all_gfx_files(self, search_path: Optional[str] = None) -> List[str]:
-        """Find all .gfx files in the specified directory (mod or vanilla)."""
+    def _find_all_gfx_files(
+        self, search_path: Optional[str] = None, patterns=("*.gfx",)
+    ) -> List[str]:
+        """Find .gfx files, or files matching patterns, in the mod or vanilla."""
         gfx_files = []
         base_path = search_path if search_path else self.mod_path
 
@@ -295,7 +331,7 @@ class Validator(BaseValidator):
 
         for search_dir in search_dirs:
             if os.path.exists(search_dir):
-                for filename in list_files(search_dir, ("*.gfx",)):
+                for filename in list_files(search_dir, patterns):
                     # Check only for specific skip patterns (not the default gfx skip)
                     skip = False
                     for pattern in EXTRA_SKIP_PATTERNS:
@@ -317,18 +353,15 @@ class Validator(BaseValidator):
         Returns ``(resolved, raw)``: resolved on-disk paths (unused check) and
         every normalized reference as written (missing check).
         """
-        gfx_files = self._find_all_gfx_files(search_path)
-        self.log(f"  Found {len(gfx_files)} {label} .gfx files to process")
+        # .gui elements such as editBoxType name their textures directly.
+        gfx_files = self._find_all_gfx_files(search_path, ("*.gfx", "*.gui"))
+        self.log(f"  Found {len(gfx_files)} {label} .gfx and .gui files to process")
 
         all_results = self._pool_map_init(
             process_gfx_file,
             gfx_files,
             _textures_init,
-            (
-                search_path if search_path else self.mod_path,
-                self.texture_files,
-                self.texture_filename_lookup,
-            ),
+            (search_path if search_path else self.mod_path, self.texture_lookup),
             chunksize=10,
         )
 
@@ -347,14 +380,16 @@ class Validator(BaseValidator):
         """
         game_files = []
         # gfx/ carries .txt databases that name texturefiles directly — the
-        # equipment-designer graphic_db, army icons, train gfx — so a texture
-        # used only there would otherwise read as unused.
+        # equipment-designer graphic_db, army icons, train gfx — and particle
+        # .asset files, so a texture used only there would otherwise read as
+        # unused.
         search_dirs = ["common", "history", "events", "portraits", "gfx"]
 
         for dir_name in search_dirs:
             search_path = str(Path(self.mod_path) / dir_name)
+            patterns = ("*.txt", "*.asset") if dir_name == "gfx" else ("*.txt",)
             if os.path.exists(search_path):
-                for filename in list_files(search_path):
+                for filename in list_files(search_path, patterns):
                     # should_skip_file ignores gfx/ wholesale; here we want it,
                     # because that is where the texture databases live.
                     if dir_name != "gfx" and should_skip_file(
@@ -369,7 +404,7 @@ class Validator(BaseValidator):
             process_game_file,
             game_files,
             _textures_init,
-            (self.mod_path, self.texture_files, self.texture_filename_lookup),
+            (self.mod_path, self.texture_lookup),
             chunksize=10,
         )
 
@@ -409,7 +444,7 @@ class Validator(BaseValidator):
                 continue
             for raw in pattern.findall(blob):
                 base = raw.decode("ascii", "ignore")
-                matched.update(self.texture_filename_lookup.get(base, []))
+                matched.update(self.texture_lookup.get(base.casefold(), []))
         self.log(f"  Scanned {count} .mesh files")
         return matched
 
@@ -448,11 +483,7 @@ class Validator(BaseValidator):
                 texture_path = name_to_texture.get(name)
                 if texture_path:
                     referenced.update(
-                        _resolve_texture_ref(
-                            texture_path,
-                            self.texture_files,
-                            self.texture_filename_lookup,
-                        )
+                        _resolve_texture_ref(texture_path, self.texture_lookup)
                     )
         return referenced
 
@@ -462,13 +493,7 @@ class Validator(BaseValidator):
         self.texture_files = find_texture_files(self.mod_path)
         self.log(f"  Found {len(self.texture_files)} texture files")
 
-        # Build filename lookup for fast matching (basename -> full paths)
-        self.texture_filename_lookup = {}
-        for tex_path in self.texture_files:
-            filename = os.path.basename(tex_path)
-            if filename not in self.texture_filename_lookup:
-                self.texture_filename_lookup[filename] = []
-            self.texture_filename_lookup[filename].append(tex_path)
+        self.texture_lookup = build_texture_lookup(self.texture_files)
 
         self._log_section("Scanning .gfx files for texture references...")
 
@@ -504,6 +529,10 @@ class Validator(BaseValidator):
             f"  Found {len(self.text_icon_referenced_textures)} textures referenced via loc text icons"
         )
 
+        achievement_textures = find_achievement_textures(
+            self.mod_path, self.texture_files
+        )
+
         self._log_section("Scanning used .mesh files for model texture references...")
         used_meshes, unused_meshes = self._split_meshes()
         self.mesh_referenced_textures = self._get_mesh_referenced_textures(used_meshes)
@@ -521,6 +550,7 @@ class Validator(BaseValidator):
                 and texture_path not in self.game_file_textures
                 and texture_path not in self.text_icon_referenced_textures
                 and texture_path not in self.mesh_referenced_textures
+                and texture_path not in achievement_textures
             ):
                 unused_textures.append(texture_path)
 
@@ -549,9 +579,7 @@ class Validator(BaseValidator):
 
         missing_textures = []
         for texture_ref in sorted(self.raw_referenced_textures):
-            if _resolve_texture_ref(
-                texture_ref, self.texture_files, self.texture_filename_lookup
-            ):
+            if _resolve_texture_ref(texture_ref, self.texture_lookup):
                 continue
             if os.path.exists(os.path.join(self.mod_path, texture_ref)):
                 continue

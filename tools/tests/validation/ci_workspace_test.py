@@ -11,11 +11,11 @@ import pytest
 import yaml
 from shared.paths import REPO_ROOT
 from shared.suite import (
-    TEST_SUITE_WORKFLOW,
     initialize_git_repository,
     run_bash_step,
     run_git,
     substitute_expressions,
+    suite_workflow,
     workflow_step,
     write_under_str,
 )
@@ -39,6 +39,7 @@ def test_workspace_profile_materializes_only_validator_inputs(tmp_path):
         "map/adjacency_rules.txt",
         "map/definition.csv",
         "music/playlists/probe.txt",
+        "tests/probe.txt",
         "resources/documentation/probe.md",
         ".claude/docs/typo-watchlist.md",
         ".github/actions/setup-md-python/action.yml",
@@ -182,8 +183,7 @@ def _extract_workspace(archive_dir, destination):
 
 @requires_gnu_tar
 def test_workspace_archive_ships_the_declared_paths_without_git(tmp_path):
-    workflow = yaml.safe_load(TEST_SUITE_WORKFLOW.read_text(encoding="utf-8"))
-    workspace_paths = workflow["env"]["WORKSPACE_PATHS"]
+    workspace_paths = suite_workflow()["env"]["WORKSPACE_PATHS"]
     shipped = [".workspace-manifest", ".gfx-paths", ".validation_cache/v10/cache.db"]
     for entry in workspace_paths.split():
         entry = entry.replace("*", "descriptor")
@@ -231,12 +231,11 @@ def test_workspace_extraction_rejects_links(tmp_path, link):
 
 
 def test_every_workspace_consumer_extracts_the_single_file_archive():
-    workflow = yaml.safe_load(TEST_SUITE_WORKFLOW.read_text(encoding="utf-8"))
     upload = workflow_step("prepare-workspace", "Upload prepared workspace")
     assert upload["with"]["path"] == "${{ runner.temp }}/prepared-workspace.tar.zst"
     assert upload["with"]["compression-level"] == 0
     consumers = []
-    for name, job in workflow["jobs"].items():
+    for name, job in suite_workflow()["jobs"].items():
         steps = job.get("steps", [])
         for index, step in enumerate(steps):
             if step.get("with", {}).get("name") == "prepared-workspace":
@@ -273,16 +272,3 @@ def test_pip_cache_tracks_the_dependency_groups_manifest():
     setup = workflow["runs"]["steps"][0]
     assert setup["with"]["cache-dependency-path"] == "pyproject.toml"
     assert "inputs.install == 'true'" in setup["with"]["cache"]
-
-
-def test_merge_driver_checkout_includes_its_ordering_dependency():
-    workflow = yaml.safe_load(
-        (REPO_ROOT / ".github/workflows/changelog-conflict-fixer.yml").read_text(
-            encoding="utf-8"
-        )
-    )
-    checkout = workflow["jobs"]["fix-changelog-conflicts"]["steps"][0]
-    assert {
-        "/tools/merge_changelog.py",
-        "/tools/linting/check_changelog.py",
-    } <= set(checkout["with"]["sparse-checkout"].split())

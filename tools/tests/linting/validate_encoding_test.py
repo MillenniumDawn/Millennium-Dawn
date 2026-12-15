@@ -6,16 +6,12 @@ import pytest
 import validate_localization_encoding as loc_encoding
 import validate_mod_encoding as mod_encoding
 import validate_txt_encoding as txt_encoding
+from shared.suite import call_main
 from validate_localization_encoding import (
     LocalizationValidator,
     find_english_localization_files,
 )
 from validate_mod_encoding import validate_mod_file
-
-
-def _run_main(module, monkeypatch, *argv):
-    monkeypatch.setattr(module.sys, "argv", [module.__name__, *argv])
-    return module.main()
 
 
 def _run_as_script(module, monkeypatch, *argv):
@@ -180,7 +176,7 @@ def test_localisation_encoding_main_fixes_the_files_it_is_given(
     path = tmp_path / "missing.yml"
     path.write_bytes(b"l_english:\n")
 
-    assert _run_main(loc_encoding, monkeypatch, "--fix", str(path)) == 0
+    assert call_main(monkeypatch, loc_encoding, "--fix", str(path)) == 0
 
     assert path.read_bytes() == codecs.BOM_UTF8 + b"l_english:\n"
     assert "Normalized UTF-8 BOM" in capsys.readouterr().out
@@ -192,7 +188,7 @@ def test_localisation_encoding_main_exits_nonzero_on_an_error(
     path = tmp_path / "missing.yml"
     path.write_bytes(b"l_english:\n")
 
-    assert _run_main(loc_encoding, monkeypatch, str(path)) == 1
+    assert call_main(monkeypatch, loc_encoding, str(path)) == 1
 
     assert "Missing UTF-8 BOM" in capsys.readouterr().err
 
@@ -205,7 +201,7 @@ def test_localisation_encoding_main_defaults_to_the_project_files(
     (english / "a.yml").write_bytes(codecs.BOM_UTF8 + b"l_english:\n")
     monkeypatch.chdir(tmp_path)
 
-    assert _run_main(loc_encoding, monkeypatch) == 0
+    assert call_main(monkeypatch, loc_encoding) == 0
 
     assert "Correct UTF-8 with BOM encoding" in capsys.readouterr().out
 
@@ -215,7 +211,7 @@ def test_localisation_encoding_main_reports_an_empty_project(
 ):
     monkeypatch.chdir(tmp_path)
 
-    assert _run_main(loc_encoding, monkeypatch) == 1
+    assert call_main(monkeypatch, loc_encoding) == 1
 
     assert "No English localization files found" in capsys.readouterr().err
 
@@ -245,7 +241,7 @@ def test_mod_encoding_reports_an_unreadable_path(tmp_path, capsys):
 
 
 def test_mod_encoding_main_requires_a_file(monkeypatch, capsys):
-    assert _run_main(mod_encoding, monkeypatch) == 1
+    assert call_main(monkeypatch, mod_encoding) == 1
 
     assert "No files provided" in capsys.readouterr().err
 
@@ -256,7 +252,7 @@ def test_mod_encoding_main_stays_quiet_about_a_single_file(
     path = tmp_path / "descriptor.mod"
     path.write_bytes(b'name="Millennium Dawn"\n')
 
-    assert _run_main(mod_encoding, monkeypatch, str(path)) == 0
+    assert call_main(monkeypatch, mod_encoding, str(path)) == 0
 
     assert "Summary:" not in capsys.readouterr().out
 
@@ -267,7 +263,7 @@ def test_mod_encoding_main_summarises_a_mixed_batch(tmp_path, monkeypatch, capsy
     good.write_bytes(b'name="ok"\n')
     bad.write_bytes(b'name="\xff"\n')
 
-    assert _run_main(mod_encoding, monkeypatch, str(good), str(bad)) == 1
+    assert call_main(monkeypatch, mod_encoding, str(good), str(bad)) == 1
 
     assert "Summary: 1 valid, 1 errors" in capsys.readouterr().out
 
@@ -300,7 +296,7 @@ def test_localisation_encoding_main_leaves_valid_files_alone(
     original = codecs.BOM_UTF8 + b'l_english:\n KEY: "value"\n'
     path.write_bytes(original)
 
-    assert _run_main(loc_encoding, monkeypatch, *argv, str(path)) == 0
+    assert call_main(monkeypatch, loc_encoding, *argv, str(path)) == 0
 
     assert path.read_bytes() == original
 
@@ -335,13 +331,13 @@ def test_txt_encoding_main_exit_code_follows_the_findings(tmp_path, monkeypatch)
     good = tmp_path / "plain.txt"
     good.write_bytes(b"x = 1\n")
 
-    assert _run_main(txt_encoding, monkeypatch, str(bad)) == 1
-    assert _run_main(txt_encoding, monkeypatch, str(good)) == 0
-    assert _run_main(txt_encoding, monkeypatch, str(good), str(bad)) == 1
+    assert call_main(monkeypatch, txt_encoding, str(bad)) == 1
+    assert call_main(monkeypatch, txt_encoding, str(good)) == 0
+    assert call_main(monkeypatch, txt_encoding, str(good), str(bad)) == 1
 
 
 def test_txt_encoding_main_requires_a_file(monkeypatch, capsys):
-    assert _run_main(txt_encoding, monkeypatch) == 1
+    assert call_main(monkeypatch, txt_encoding) == 1
     assert "No files provided" in capsys.readouterr().err
 
 
