@@ -192,10 +192,11 @@ shipyard_remove_hall_discount = {
 	}
 }
 
-# The overload check runs first so its penalty is picked up by the single recalc below.
+# The overload check runs first and adds its penalty to the monthly change, so one recalc covers both.
 shipyard_monthly = {
+	set_temp_variable = { shipyard_month_change = shipyard_drift }
 	shipyard_overload_check = yes
-	add_to_variable = { shipyard_crisis_level = shipyard_drift }
+	add_to_variable = { shipyard_crisis_level = shipyard_month_change }
 	clamp_variable = { var = shipyard_crisis_level min = 0 max = 100 }
 	shipyard_recalc = yes
 }
@@ -291,7 +292,7 @@ shipyard_pay_drydock = {
 	modify_treasury_effect = yes
 }
 
-# Warn once, then penalize each month that dockyards in use exceed capacity.
+# Called by shipyard_monthly. Warn once, then penalize each month that dockyards in use exceed capacity.
 # The AI cannot free dockyards, so after each penalty it gets the event again to buy a grace period.
 shipyard_overload_check = {
 	set_variable = { shipyard_dockyards_in_use = num_of_naval_factories }
@@ -305,8 +306,7 @@ shipyard_overload_check = {
 		}
 		else_if = {
 			limit = { NOT = { has_country_flag = shipyard_overload_grace_flag } }
-			add_to_variable = { shipyard_crisis_level = 1 }
-			clamp_variable = { var = shipyard_crisis_level min = 0 max = 100 }
+			add_to_temp_variable = { shipyard_month_change = 1 }
 			add_stability = -0.01
 			every_owned_state = {
 				limit = {
