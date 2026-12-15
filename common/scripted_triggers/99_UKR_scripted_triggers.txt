@@ -163,11 +163,21 @@ UKR_promote_western_interests_available = {
 	}
 }
 
+# SDPU(o) sits in the western autocracy slot; after event ukr_history.85 Ukrainian checks count it as pro-Russian until the slot becomes People's Front
+UKR_sdpu_is_pro_russian = {
+	has_country_flag = UKR_sdpu_pro_russian
+	western_autocrats_are_in_power = yes
+	NOT = { date > 2014.9.10 }
+}
+
 UKR_is_pro_west = {
 	custom_trigger_tooltip = {
 		tooltip = UKR_is_pro_west_tt
 		OR = {
-			western_autocrats_are_in_power = yes
+			AND = {
+				western_autocrats_are_in_power = yes
+				UKR_sdpu_is_pro_russian = no
+			}
 			western_conservatism_are_in_power = yes
 			western_liberals_are_in_power = yes
 			western_social_democrats_are_in_power = yes
@@ -192,6 +202,7 @@ UKR_is_pro_east = {
 			salafist_caliphate_are_in_power = yes
 			neutrality_neutral_social_are_in_power = yes
 			neutrality_neutral_communism_are_in_power = yes
+			UKR_sdpu_is_pro_russian = yes
 		}
 	}
 }
@@ -209,12 +220,15 @@ UKR_pro_russian_support_30 = {
 		}
 	}
 }
-# Pro-Russian parties (SDPU(o), KPU, Regions, PSPU, Union of Communists) together have less support than the nationalist parties
+# Pro-Russian parties (KPU, Regions, PSPU, Union of Communists, and SDPU(o) after its turn to Moscow) together have less support than the nationalist parties
 UKR_pro_russian_below_nationalists = {
 	custom_trigger_tooltip = {
 		tooltip = UKR_pro_russian_below_nationalists_tt
-		set_temp_variable = { UKR_pro_russian_pop = party_pop_array^0 }
-		add_to_temp_variable = { UKR_pro_russian_pop = party_pop_array^4 }
+		set_temp_variable = { UKR_pro_russian_pop = party_pop_array^4 }
+		if = {
+			limit = { has_country_flag = UKR_sdpu_pro_russian }
+			add_to_temp_variable = { UKR_pro_russian_pop = party_pop_array^0 }
+		}
 		add_to_temp_variable = { UKR_pro_russian_pop = party_pop_array^6 }
 		add_to_temp_variable = { UKR_pro_russian_pop = party_pop_array^7 }
 		add_to_temp_variable = { UKR_pro_russian_pop = party_pop_array^19 }
@@ -227,9 +241,9 @@ UKR_pro_russian_below_nationalists = {
 }
 # Who gets the Kharkiv Pact offer from Russia in spring 2010
 UKR_kharkiv_pact_2010_eligible = {
-	# President: a pro-Russian party by index, since SDPU(o) sits in a western slot and UKR_is_pro_east misses it
+	# President: a pro-Russian party by index; SDPU(o) only after its turn to Moscow
 	OR = {
-		check_variable = { ruling_party = 0 }
+		UKR_sdpu_is_pro_russian = yes
 		check_variable = { ruling_party = 4 }
 		check_variable = { ruling_party = 7 }
 		check_variable = { ruling_party = 19 }
