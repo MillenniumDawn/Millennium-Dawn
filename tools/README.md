@@ -204,11 +204,37 @@ of that binary, so it runs on every machine. At most a couple of tests drive the
 binary, and they skip where it is missing. `tests/assets/md_art_convert_test.py` is
 the model.
 
+A scanner with a slow reference loop beside it, such as a brace walk, is checked
+against that loop with a Hypothesis property, not a `random.Random` loop.
+`script_text(pieces)` in `tools/shared/suite.py` draws text from characters or
+snippets; hand-picked inputs go on as `@example`. CI runs a fixed example set
+(`CI=true` replays it locally), so a red run reproduces.
+
 Removing a test as cleanup is its own change. The test must be dead or fail the row
 rules above, and the missed-line and partial-branch totals from `coverage json` must
 not rise. Run the suite with `--cov-context=test` to see which rows share a path.
 Shared paths only pick candidates: equal coverage does not show that two rows check
 the same rule.
+
+To check a row against the rule it pins, use a throwaway checkout and the
+same Python 3.14 environment and `pyproject.toml` dependency groups as the
+tools suite. First verify the relevant test file passes without changes:
+
+```bash
+python3.14 tools/run_suite.py tools/tests/validation/validate_mios_test.py -o addopts= -q
+```
+
+Make one deliberate change to the rule and rerun the file. The row should
+now **fail** (kill the mutant). Keep the mutation in place, remove only
+the row under review, and rerun the same file. If it now passes (the
+mutant survives), that row uniquely catches this particular mutation in
+the file. If it still fails, inspect the other failure before deciding
+the row is redundant. Discard the mutation and row removal afterward.
+
+Automated mutmut results can supplement this check. Do not run its
+pytest runner from a bare `uvx` environment: that environment does not
+inherit the tools suite's dependencies. mutmut 3's package-import setup
+also does not match the suite's flat imports.
 
 ## Quick Start
 
@@ -505,7 +531,7 @@ The model tools read their limits from `model_standards.py`, which mirrors the
 `audit_models.py` only reports. `optimize_mesh.py` takes mesh files, never folders, and
 prints what would change unless you pass `--write`. Do not run it over the whole model
 tree: check each changed model in game before committing it. Both need the `analysis`
-group; simplification also needs `pip install meshoptimizer==0.2.30a0`.
+group; simplification also needs the `mesh` group.
 
 `optimize_mesh.py --max-triangles N` goes further for models the guarded pass leaves over
 N. It cuts every connected part in proportion and may merge across hard edges and texture
