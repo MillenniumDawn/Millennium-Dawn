@@ -13,8 +13,7 @@ Steps:
 
 1. Decide whether the branch needs a line. Skip `Changelog.txt` and say why when:
    - The diff touches no game files, only `tools/`, `.claude/`, `docs/`, or CI.
-   - The diff only makes event or decision AI weights cost-aware or situational. The top-level `AI:` entry on event and decision costs covers it. If a bug fix or new mechanic rides along, ask before adding a line.
-   - The diff only changes AI weights or gates so historical AI keeps to its real-world course. The top-level `AI:` entry on historical AI behavior covers it. A new mechanic, content, or non-AI bug fix that rides along still gets its own line.
+   - The diff only tunes AI: weights, AI-only gates, or AI path and historical choices. The catch-all `AI:` entries on AI choices and on historical AI behavior cover it. A new or reworked AI system, new mechanic, content, or non-AI bug fix that rides along still gets its own line.
 
 2. Get the branch diff and commit history:
 
