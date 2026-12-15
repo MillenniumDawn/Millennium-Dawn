@@ -47,7 +47,7 @@ action_name = {
 Every `on_sent_effect`, `complete_effect`, and `reject_effect` logs:
 
 ```
-log = "[GetDateText]: [Root.GetTag]: diplomatic action {block_name} {action_name}"
+log = "[GetDateText]: [Root.GetName]: diplomatic action {block_name} {action_name}"
 ```
 
 ## Cooldown

@@ -241,7 +241,7 @@ URA_world_opr = {
     }
 
     complete_effect = {
-        log = "[GetDateText]: [Root.GetTag]: Decision URA_world_opr"
+        log = "[GetDateText]: [Root.GetName]: Decision URA_world_opr"
         OPR = { country_event = { id = subject_rus.121 days = 1 } }
     }
 
@@ -272,7 +272,7 @@ country_event = {
 
     option = {
         name = france_md.504.a
-        log = "[GetDateText]: [This.GetTag]: france_md.504.a executed"
+        log = "[GetDateText]: [This.GetName]: france_md.504.a executed"
         set_temp_variable = { party_popularity_increase = -0.01 }
         add_relative_party_popularity = yes
 
