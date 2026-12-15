@@ -1923,7 +1923,7 @@ GER_v_fall_decision = {
 			remove_ideas = german_legacy
 			clr_country_flag = GER_Final_settlement
 			if = {
-				limit = { NOT = { has_completed_focus = GER_nuclear_rearmarment } }
+				limit = { has_country_flag = GER_no_nuclear }
 				clr_country_flag = GER_no_nuclear
 				custom_effect_tooltip = GER_start_V_Fall_nuclear_TT
 			}
@@ -2300,6 +2300,115 @@ GER_v_fall_decision = {
 			log = "[GetDateText]: [Root.GetTag]: Decision GER_v_fall_lapse"
 			GER_end_V_Fall_effect = yes
 		}
+	}
+
+	GER_zeitenwende = {
+		icon = generic_decision
+		fire_only_once = yes
+		visible = {
+			GER_has_democratic_government = yes
+			NOT = { has_country_flag = GER_zeitenwende_enacted }
+			NOT = { has_completed_focus = GER_our_new_legacy }
+			OR = {
+				has_idea = german_legacy
+				has_country_flag = GER_V_fall
+			}
+		}
+		available = { GER_zeitenwende_justified = yes }
+
+		cost = 350
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision GER_zeitenwende"
+			set_country_flag = GER_zeitenwende_enacted
+			remove_ideas = german_legacy
+			clr_country_flag = GER_Final_settlement
+			custom_effect_tooltip = GER_zeitenwende_TT
+		}
+
+		ai_will_do = { base = 10 }
+	}
+
+	GER_request_nuclear_consent = {
+		icon = generic_nuclear
+		targets = { FRA ENG USA }
+		days_re_enable = 180
+
+		target_root_trigger = {
+			has_country_flag = GER_zeitenwende_enacted
+			GER_has_democratic_government = yes
+			NOT = { has_country_flag = GER_nuclear_rights_restored }
+			NOT = { has_completed_focus = GER_nuclear_rearmarment }
+			NOT = { has_game_rule = { rule = rule_nuclear_weapons option = disabled } }
+		}
+		target_trigger = {
+			FROM = { NOT = { has_country_flag = GER_nuclear_consent_given } }
+		}
+		available = { NOT = { has_war_with = FROM } }
+
+		cost = 50
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision GER_request_nuclear_consent"
+			FROM = { country_event = { id = germany.591 days = 3 } }
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = { custom_effect_tooltip = GER_nuclear_consent_given_TT }
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { add = 10 ai_is_threatened = yes }
+			modifier = {
+				factor = 0
+				GER_ai_historical_path = yes
+				ai_is_threatened = no
+			}
+		}
+	}
+
+	GER_restore_nuclear_rights = {
+		icon = missile_nuclear_button
+		fire_only_once = yes
+		visible = {
+			has_country_flag = GER_zeitenwende_enacted
+			GER_has_democratic_government = yes
+			NOT = { has_country_flag = GER_nuclear_rights_restored }
+			NOT = { has_completed_focus = GER_nuclear_rearmarment }
+			NOT = { has_game_rule = { rule = rule_nuclear_weapons option = disabled } }
+		}
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = GER_nuclear_consent_FRA_TT
+				OR = {
+					NOT = { country_exists = FRA }
+					FRA = { has_country_flag = GER_nuclear_consent_given }
+				}
+			}
+			custom_trigger_tooltip = {
+				tooltip = GER_nuclear_consent_ENG_TT
+				OR = {
+					NOT = { country_exists = ENG }
+					ENG = { has_country_flag = GER_nuclear_consent_given }
+				}
+			}
+			custom_trigger_tooltip = {
+				tooltip = GER_nuclear_consent_USA_TT
+				OR = {
+					NOT = { country_exists = USA }
+					USA = { has_country_flag = GER_nuclear_consent_given }
+				}
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetName]: Decision GER_restore_nuclear_rights"
+			set_country_flag = GER_nuclear_rights_restored
+			clr_country_flag = GER_no_nuclear
+			custom_effect_tooltip = GER_boom_boom_TT
+			SOV = { add_opinion_modifier = { target = ROOT modifier = GER_great_negative_opinion } }
+		}
+
+		ai_will_do = { base = 10 }
 	}
 }
 
