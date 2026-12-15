@@ -12,9 +12,14 @@ public_war_weariness_monthly = {
 		clamp_temp_variable = { var = pww_new_level min = 0 }
 
 		# Casualties: 10 points per 1,000 casualties per million people, after the first 1,000
+		# Population is fixed when the war starts, so gaining or losing states does not rescale casualties
 		if = {
-			limit = { check_variable = { population_total_m > 0 } }
-			set_temp_variable = { pww_casualty_points = { value = casualties_k subtract = pww_casualties_base divide = population_total_m subtract = 1 multiply = 10 } }
+			limit = { NOT = { has_variable = pww_population_base } }
+			set_variable = { pww_population_base = population_total_m }
+		}
+		if = {
+			limit = { check_variable = { pww_population_base > 0 } }
+			set_temp_variable = { pww_casualty_points = { value = casualties_k subtract = pww_casualties_base divide = pww_population_base subtract = 1 multiply = 10 } }
 			clamp_temp_variable = { var = pww_casualty_points min = 0 }
 			add_to_temp_variable = { pww_new_level = pww_casualty_points }
 		}
@@ -59,7 +64,7 @@ public_war_weariness_monthly = {
 		set_variable = { pww_level = pww_new_level }
 		set_variable = { pww_war_support_factor = { value = pww_level multiply = -0.003 } }
 		if = { limit = { OR = { is_debug = yes has_global_flag = GLOBAL_md_benchmark_logging } }
-			log = "[GetDateText]: [THIS.GetTag]: War Weariness: [?pww_level|1] Months: [?longest_war_length] Casualty Points: [?pww_casualty_points|1] Casualties: [?casualties_k|0]k Base: [?pww_casualties_base|0]k Population: [?population_total_m|1]m War Support: [?has_war_support|%0] Penalty: [?pww_war_support_factor|%1]"
+			log = "[GetDateText]: [THIS.GetTag]: War Weariness: [?pww_level|1] Months: [?longest_war_length] Casualty Points: [?pww_casualty_points|1] Casualties: [?casualties_k|0]k Base: [?pww_casualties_base|0]k Population: [?pww_population_base|1]m War Support: [?has_war_support|%0] Penalty: [?pww_war_support_factor|%1]"
 		}
 		if = {
 			limit = { NOT = { has_dynamic_modifier = { modifier = public_war_weariness_effect } } }
@@ -104,6 +109,10 @@ public_war_weariness_on_peace = {
 	else_if = {
 		limit = { has_variable = pww_casualties_base }
 		clear_variable = pww_casualties_base
+	}
+	if = {
+		limit = { has_variable = pww_population_base }
+		clear_variable = pww_population_base
 	}
 	if = {
 		limit = { has_variable = pww_level }
