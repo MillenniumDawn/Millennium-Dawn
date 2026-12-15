@@ -110,18 +110,13 @@ is_full_state = {
 }
 
 pmc_can_recruit = {
-	set_temp_variable = { max_merc_count = 1 }
-	if = {
-		limit = { hidden_trigger = { check_variable = { gdp_total > 5000 } } }
-		set_temp_variable = { max_merc_count = 4 }
-	}
-	else_if = {
-		limit = { hidden_trigger = { check_variable = { gdp_total > 2000 } } }
-		set_temp_variable = { max_merc_count = 3 }
-	}
-	else_if = {
-		limit = { hidden_trigger = { check_variable = { gdp_total > 500 } } }
-		set_temp_variable = { max_merc_count = 2 }
+	set_temp_variable = {
+		max_merc_count = {
+			value = 1
+			if = { limit = { value = gdp_total greater_than = 500 } add = 1 }
+			if = { limit = { value = gdp_total greater_than = 2000 } add = 1 }
+			if = { limit = { value = gdp_total greater_than = 5000 } add = 1 }
+		}
 	}
 
 	custom_trigger_tooltip = {
@@ -237,5 +232,63 @@ has_valid_ct_nation_selected = {
 	var:selected_ct_nation = {
 		exists = yes
 		NOT = { tag = PREV }
+	}
+}
+
+# Scope: a breakaway state. PREV: the nation deciding on it.
+# True when PREV is an original owner, a listed supporter, an ally or guarantor of an owner,
+# or clearly friendlier to an owner than to the breakaway. Never true once PREV recognises it.
+recog_prev_backs_original_owner = {
+	set_temp_variable = { recog_decider = PREV }
+	NOT = { is_in_array = { recognised_by = PREV } }
+	OR = {
+		is_in_array = { original_owners = PREV }
+		is_in_array = { original_owner_supporters = PREV }
+		any_of_scopes = {
+			array = original_owners
+			exists = yes
+			var:recog_decider = {
+				OR = {
+					is_ally_with = PREV
+					has_guaranteed = PREV
+				}
+			}
+		}
+		AND = {
+			PREV = { NOT = { has_opinion = { target = PREV value > 50 } } }
+			any_of_scopes = {
+				array = original_owners
+				exists = yes
+				var:recog_decider = { has_opinion = { target = PREV value > 50 } }
+			}
+		}
+	}
+}
+
+# Scope: a breakaway state. PREV: the nation deciding on it.
+# True when an original owner is too strong to cross. Great and super powers deter everyone not at
+# war with them or at opinion -100 or below, large and regional powers everyone above opinion -50.
+recog_prev_deterred_by_owner_power = {
+	set_temp_variable = { recog_decider = PREV }
+	any_of_scopes = {
+		array = original_owners
+		exists = yes
+		NOT = { has_war_with = var:recog_decider }
+		OR = {
+			AND = {
+				OR = {
+					has_idea = super_power
+					has_idea = great_power
+				}
+				var:recog_decider = { has_opinion = { target = PREV value > -100 } }
+			}
+			AND = {
+				OR = {
+					has_idea = large_power
+					has_idea = regional_power
+				}
+				var:recog_decider = { has_opinion = { target = PREV value > -50 } }
+			}
+		}
 	}
 }

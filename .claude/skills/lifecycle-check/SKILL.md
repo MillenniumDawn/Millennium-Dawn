@@ -21,7 +21,7 @@ coding.
 | ----------------------- | ---------------------------------------------------------------------- |
 | Focus tree file         | `common/national_focus/05_TAG.txt` exists and is non-empty             |
 | Focus tree rewards      | Count `completion_reward` blocks vs focus count to spot stubs          |
-| National ideas          | `common/ideas/TAG.txt` exists; grep for `idea` blocks                  |
+| National ideas          | `common/ideas/99_TAG_ideas.txt` exists; grep for `idea` blocks         |
 | National decisions      | `common/decisions/TAG*.txt` (or under `categories/`) exists            |
 | History file updated    | `history/countries/TAG*.txt` in branch diff, or exists and non-trivial |
 | OOB file                | `history/units/TAG_*.txt` exists                                       |

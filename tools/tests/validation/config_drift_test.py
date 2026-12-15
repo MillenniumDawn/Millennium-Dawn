@@ -14,12 +14,14 @@ from change_groups import GROUP_PATTERNS, classify
 from coverage import Coverage
 from precommit_validate import _REGISTRY
 from shared.paths import REPO_ROOT, VALIDATION_DIR
+from shared.suite import TEST_SUITE_WORKFLOW as CI_WORKFLOW
 from shared.suite import (
     dds_texture,
     initialize_git_repository,
     run_bash_step,
     run_git,
     substitute_expressions,
+    suite_workflow,
     workflow_step,
     write_under_str,
 )
@@ -36,10 +38,10 @@ from validate_scripted_params import _CALLER_PATTERNS
 from validator_batches import ALL_SPECS, BATCHES, ValidatorSpec
 
 PRECOMMIT = REPO_ROOT / ".pre-commit-config.yaml"
-CI_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "test-suite.yml"
+CI_ENTRY = REPO_ROOT / ".github" / "workflows" / "test-suite.yml"
 REPORT_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "validation-report.yml"
 VALIDATOR_CACHE_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "validator-cache.yml"
-DOCS_QUALITY_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "docs-quality.yml"
+MACOS_TOOLS_WORKFLOW = CI_ENTRY.with_name("tools-tests-macos.yml")
 SETUP_MD_PYTHON = REPO_ROOT / ".github" / "actions" / "setup-md-python" / "action.yml"
 DEVELOPER_SETUP = (
     REPO_ROOT / "docs" / "src" / "content" / "resources" / "developer-setup.md"
@@ -106,7 +108,7 @@ def _parse_ci():
 
 
 def _parse_ci_standalone():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
+    workflow = suite_workflow()
     result = {}
     for job in workflow["jobs"].values():
         for step in job.get("steps", []):
@@ -162,8 +164,8 @@ STRICT_MISMATCH_ALLOWED = {"validate_ai_equipment.py"}
 
 
 def test_test_suite_replaces_old_workflows():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    assert workflow["name"] == "Test Suite"
+    workflow = suite_workflow()
+    assert yaml.safe_load(CI_ENTRY.read_text(encoding="utf-8"))["name"] == "Test Suite"
     assert set(workflow["jobs"]) == {
         "detect-changes",
         "validate-paths",
@@ -177,25 +179,50 @@ def test_test_suite_replaces_old_workflows():
         "report",
         "gate",
     }
-    assert "pull_request" in _workflow_trigger(CI_WORKFLOW)
-    assert "pull_request_target" not in _workflow_trigger(CI_WORKFLOW)
+    assert "pull_request" in _workflow_trigger(CI_ENTRY)
+    assert "pull_request_target" not in _workflow_trigger(CI_ENTRY)
     leftovers = [CI_WORKFLOW.parent / name for name in OLD_WORKFLOWS]
     assert not [path for path in leftovers if path.exists()]
 
 
+def test_fork_prs_run_the_same_checks_with_read_only_cache():
+    entry, implementation = CI_ENTRY, CI_WORKFLOW
+    config = yaml.safe_load(entry.read_text(encoding="utf-8"))
+    jobs = config["jobs"]
+    assert set(jobs) == {"fork", "repository"}
+    assert jobs["fork"]["if"] == (
+        "github.event_name == 'pull_request' && "
+        "github.event.pull_request.head.repo.full_name != github.repository"
+    )
+    assert jobs["repository"]["if"] == (
+        "github.event_name != 'pull_request' || "
+        "github.event.pull_request.head.repo.full_name == github.repository"
+    )
+    assert jobs["fork"]["cache-mode"] == "read"
+    assert "cache-mode" not in jobs["repository"] and "cache-mode" not in config
+    for job in jobs.values():
+        assert job["uses"] == f"./.github/workflows/{implementation.name}"
+    assert set(_workflow_trigger(implementation)) == {"workflow_call"}
+    called = yaml.safe_load(implementation.read_text(encoding="utf-8"))
+    for job in called["jobs"].values():
+        for scope, access in job.get("permissions", called["permissions"]).items():
+            assert access == config["permissions"].get(scope) == "read"
+
+
 def test_docs_quality_runs_in_suite_and_feeds_the_report():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
+    workflow = suite_workflow()
     job = workflow["jobs"]["docs-quality"]
-    assert job["uses"] == "./.github/workflows/docs-quality.yml"
-    assert "needs.detect-changes.outputs.docs" in job["if"]
-    assert "full_suite" in job["if"]
+    assert job["if"] == "needs.detect-changes.outputs.docs == 'true'"
     assert "docs-quality" in workflow["jobs"]["report"]["needs"]
+    assert "docs-quality" in workflow["jobs"]["gate"]["needs"]
     detect = workflow["jobs"]["detect-changes"]
     assert detect["outputs"]["docs"] == "${{ steps.groups.outputs.docs }}"
-    assert "workflow_call" in _workflow_trigger(DOCS_QUALITY_WORKFLOW)
-    text = DOCS_QUALITY_WORKFLOW.read_text(encoding="utf-8")
-    assert "suite-run.json" in text
-    assert "docs-quality-results" in text
+    commands = _job_commands(workflow, "docs-quality")
+    assert "check_docs.py" in commands
+    assert "suite-run.json" in commands
+    upload = workflow_step("docs-quality", "Upload docs-quality results")
+    assert upload["with"]["name"] == "docs-quality-results"
+    assert not list(CI_WORKFLOW.parent.glob("docs-quality*.yml"))
 
 
 def test_change_groups_cover_every_batch_group():
@@ -211,8 +238,7 @@ def test_change_groups_cover_every_batch_group():
 
 
 def test_mod_tests_matrix_lists_every_batch():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    matrix = workflow["jobs"]["mod-tests"]["strategy"]["matrix"]["batch"]
+    matrix = suite_workflow()["jobs"]["mod-tests"]["strategy"]["matrix"]["batch"]
     assert sorted(matrix) == sorted(BATCHES)
 
 
@@ -221,13 +247,9 @@ def _job_commands(workflow, job):
 
 
 def test_tools_linux_collects_coverage():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
+    workflow = suite_workflow()
     tools = workflow["jobs"]["tools-tests"]
-    matrix = tools["strategy"]["matrix"]["os"]
-    assert "offline-report-only == 'true'" in matrix
-    pilot, full = map(json.loads, re.findall(r"'(\[[^']+\])'", matrix))
-    assert pilot == ["Linux", "Windows"]
-    assert full == ["Linux", "macOS", "Windows"]
+    assert tools["strategy"]["matrix"]["os"] == ["Linux", "Windows"]
     steps = {step["id"]: step for step in tools["steps"] if "id" in step}
     assert steps["dependencies"]["with"]["analysis"] == "${{ matrix.os == 'Linux' }}"
     assert "matrix.os == 'Linux'" in steps["unit"]["if"]
@@ -239,7 +261,7 @@ def test_tools_linux_collects_coverage():
 
 
 def test_tools_quality_runs_beside_the_test_matrix():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
+    workflow = suite_workflow()
     quality = workflow["jobs"]["tools-quality"]
     assert quality["needs"] == ["detect-changes"]
     assert quality["if"] == workflow["jobs"]["tools-tests"]["if"]
@@ -285,7 +307,6 @@ def test_python_version_declarations_agree():
     for path in (
         SETUP_MD_PYTHON,
         VALIDATOR_CACHE_WORKFLOW,
-        DOCS_QUALITY_WORKFLOW,
         DEVELOPER_SETUP,
         TOOLS_README,
     ):
@@ -293,10 +314,10 @@ def test_python_version_declarations_agree():
 
     action = yaml.safe_load(SETUP_MD_PYTHON.read_text(encoding="utf-8"))
     cache = yaml.safe_load(VALIDATOR_CACHE_WORKFLOW.read_text(encoding="utf-8"))
-    docs = yaml.safe_load(DOCS_QUALITY_WORKFLOW.read_text(encoding="utf-8"))
     assert _setup_python_version(action["runs"]["steps"]) == version
     assert _setup_python_version(cache["jobs"]["build-cache"]["steps"]) == version
-    assert _setup_python_version(docs["jobs"]["docs-quality"]["steps"]) == version
+    docs_steps = suite_workflow()["jobs"]["docs-quality"]["steps"]
+    assert _setup_python_version(docs_steps) == version
     assert "3.x" not in SETUP_MD_PYTHON.read_text(encoding="utf-8")
     assert "3.x" not in VALIDATOR_CACHE_WORKFLOW.read_text(encoding="utf-8")
 
@@ -307,8 +328,7 @@ def test_python_version_declarations_agree():
 
 
 def test_tools_checkout_exposes_consumed_configuration():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    checkout = workflow["jobs"]["tools-tests"]["steps"][0]
+    checkout = suite_workflow()["jobs"]["tools-tests"]["steps"][0]
     sparse = set(checkout["with"]["sparse-checkout"].split())
     required = {
         "tools",
@@ -318,8 +338,9 @@ def test_tools_checkout_exposes_consumed_configuration():
         ".claude/docs/typo-watchlist.md",
         ".github/actions/setup-md-python/action.yml",
         ".github/workflows/test-suite.yml",
+        ".github/workflows/test-suite-jobs.yml",
         ".github/workflows/validator-cache.yml",
-        ".github/workflows/docs-quality.yml",
+        ".github/workflows/tools-tests-macos.yml",
         ".github/workflows/nightly-pr-validation.yml",
         ".github/workflows/pr-cache-cleanup.yml",
         "docs/src/content/resources/developer-setup.md",
@@ -331,8 +352,20 @@ def test_tools_checkout_exposes_consumed_configuration():
     assert checkout["with"]["filter"] == "blob:none"
 
 
+def test_macos_tools_tests_run_after_merge_on_the_same_tree():
+    macos = yaml.safe_load(MACOS_TOOLS_WORKFLOW.read_text(encoding="utf-8"))
+    assert _workflow_trigger(MACOS_TOOLS_WORKFLOW)["push"]["branches"] == ["main"]
+    job = macos["jobs"]["tools-tests"]
+    assert job["runs-on"] == "macos-latest"
+    suite_checkout = suite_workflow()["jobs"]["tools-tests"]["steps"][0]["with"]
+    macos_checkout = job["steps"][0]["with"]
+    assert macos_checkout["sparse-checkout"] == suite_checkout["sparse-checkout"]
+    pytest_run = workflow_step("tools-tests", "Run cross-platform unit tests")["run"]
+    assert pytest_run in [step.get("run") for step in job["steps"]]
+
+
 def test_content_tests_run_once_with_the_game_tree():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
+    workflow = suite_workflow()
     game_trees = {"common", "events", "history", "localisation/english"}
     tools = workflow["jobs"]["tools-tests"]
     assert not game_trees & set(tools["steps"][0]["with"]["sparse-checkout"].split())
@@ -366,7 +399,7 @@ def test_graphical_culture_validator_inputs_are_in_content_workspace():
 
 
 def test_file_paths_run_in_a_lightweight_index_job():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
+    workflow = suite_workflow()
     detect = workflow["jobs"]["detect-changes"]
     path_job = workflow["jobs"]["validate-paths"]
     assert detect["outputs"]["file-paths"] == "${{ steps.groups.outputs.file-paths }}"
@@ -452,8 +485,7 @@ def test_pr_dds_step_checks_only_changed_destinations(tmp_path):
 
 
 def test_detect_changes_uses_python_grouping():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    detect = workflow["jobs"]["detect-changes"]
+    detect = suite_workflow()["jobs"]["detect-changes"]
     text = CI_WORKFLOW.read_text(encoding="utf-8")
     assert "dorny/paths-filter" not in text
     assert "filter: blob:none" in text
@@ -469,6 +501,11 @@ def test_detect_changes_uses_python_grouping():
         r'\s+"\$hook_path" > party-loc-scope\.diff',
         detect_script,
     )
+    assert (
+        'git diff --name-status -z "$merge_base" "$HEAD_SHA" > name-status.nul'
+        in detect_script
+    )
+    assert "< name-status.nul > changed-files.txt" in detect_script
     assert "party-loc-scope.diff" in text
     assert "collect_changed_files.py" in text
     assert "change_groups.py" in text
@@ -477,6 +514,7 @@ def test_detect_changes_uses_python_grouping():
     upload = next(
         step for step in detect["steps"] if step.get("name") == "Upload changed files"
     )
+    assert "name-status.nul" in upload["with"]["path"]
     assert "changed-files.txt" in upload["with"]["path"]
     assert "party-loc-scope.diff" in upload["with"]["path"]
     for path in ("resources/documentation/modifiers_documentation.md",):
@@ -484,7 +522,7 @@ def test_detect_changes_uses_python_grouping():
 
 
 def test_dispatch_forces_all_content_groups():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
+    workflow = suite_workflow()
     script = next(
         step["run"]
         for step in workflow["jobs"]["detect-changes"]["steps"]
@@ -495,8 +533,7 @@ def test_dispatch_forces_all_content_groups():
 
 
 def test_prepare_workspace_materializes_pr_code_on_every_run():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    prepare = workflow["jobs"]["prepare-workspace"]
+    prepare = suite_workflow()["jobs"]["prepare-workspace"]
     checkout = next(
         step for step in prepare["steps"] if step.get("name") == "Checkout PR workspace"
     )
@@ -541,28 +578,28 @@ def test_prepare_workspace_materializes_pr_code_on_every_run():
     assert "base-sha" not in valcache["with"]["key"]
 
 
-def test_targeted_b_downloads_and_hands_off_party_loc_scope():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    steps = workflow["jobs"]["mod-tests"]["steps"]
+def test_targeted_batches_download_and_hand_off_validator_scope():
+    steps = suite_workflow()["jobs"]["mod-tests"]["steps"]
     download = next(
-        step
-        for step in steps
-        if step.get("name") == "Download party localisation scope"
+        step for step in steps if step.get("name") == "Download validator scope"
     )
-    assert download["if"] == "matrix.batch == 'targeted-b'"
+    assert (
+        download["if"] == "matrix.batch == 'targeted-a' || matrix.batch == 'targeted-b'"
+    )
     assert download["with"] == {
         "name": "changed-files",
         "path": "validation-scope",
     }
     batch = next(step for step in steps if step.get("name") == "Run validator batch")
+    assert "validation-scope/name-status.nul" in batch["env"]["MD_MIO_NAME_STATUS"]
+    assert "targeted-a" in batch["env"]["MD_MIO_NAME_STATUS"]
     assert "MD_PARTY_LOC_DIFF" in batch["env"]
     assert "validation-scope/party-loc-scope.diff" in batch["env"]["MD_PARTY_LOC_DIFF"]
     assert "targeted-b" in batch["env"]["MD_PARTY_LOC_DIFF"]
 
 
 def test_mod_core_runs_extra_checks_after_batch():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    steps = workflow["jobs"]["mod-tests"]["steps"]
+    steps = suite_workflow()["jobs"]["mod-tests"]["steps"]
     names = [step.get("name") for step in steps]
     batch_index = names.index("Run validator batch")
     for name in (
@@ -583,7 +620,7 @@ def test_mod_core_runs_extra_checks_after_batch():
 
 
 def test_report_job_only_generates_data():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
+    workflow = suite_workflow()
     report = workflow["jobs"]["report"]
     assert report["if"] == "${{ always() && !cancelled() }}"
     assert report["permissions"] == {"contents": "read"}
@@ -637,7 +674,7 @@ def test_publisher_uses_trusted_code_and_comment_only_writes():
 
 
 def test_empty_report_requires_every_validation_job_to_be_skipped():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
+    workflow = suite_workflow()
     required = workflow["jobs"]["gate"]["needs"]
     conditions = [
         f"needs.{job}.result == '{'success' if job == 'detect-changes' else 'skipped'}'"
@@ -648,15 +685,13 @@ def test_empty_report_requires_every_validation_job_to_be_skipped():
 
 
 def test_suite_step_ids_are_unique():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    for name, job in workflow["jobs"].items():
+    for name, job in suite_workflow()["jobs"].items():
         ids = [step["id"] for step in job.get("steps", []) if "id" in step]
         assert len(ids) == len(set(ids)), name
 
 
 def test_suite_gate_requires_every_validation_job():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    jobs = workflow["jobs"]
+    jobs = suite_workflow()["jobs"]
     gate = jobs["gate"]
     assert gate["name"] == "Test suite gate"
     assert gate["if"] == "${{ always() }}"
@@ -672,15 +707,14 @@ def test_suite_gate_requires_every_validation_job():
 
 
 def test_advisory_report_waits_for_all_validation_results_and_baseline():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    jobs = workflow["jobs"]
+    jobs = suite_workflow()["jobs"]
     report = jobs["report"]
     assert set(report["needs"]) == set(jobs["gate"]["needs"]) | {"baseline-scan"}
     assert report["if"] == "${{ always() && !cancelled() }}"
 
 
 def test_gate_steps_cannot_be_switched_off():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
+    workflow = suite_workflow()
     gated = set(workflow["jobs"]["gate"]["needs"]) | {"gate"}
     for name in sorted(gated):
         job = workflow["jobs"][name]
@@ -761,7 +795,7 @@ def test_contract_guard_covers_what_the_workflow_reads_from_the_head():
 
 
 def test_report_restores_baseline_for_full_and_dispatch_runs():
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
+    workflow = suite_workflow()
     report = workflow["jobs"]["report"]
     restore = next(
         step
@@ -808,8 +842,7 @@ def test_report_restores_baseline_for_full_and_dispatch_runs():
     ],
 )
 def test_tools_sidecars_have_stable_schema(job, artifact):
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    steps = workflow["jobs"][job]["steps"]
+    steps = suite_workflow()["jobs"][job]["steps"]
     sidecar = next(step for step in steps if step.get("id") == "suite-sidecar")
     assert "suite-run.json" in sidecar["run"]
     for field in ('"suite":"tools"', '"status"', '"errors"', '"warnings"', '"issues"'):
@@ -900,14 +933,150 @@ def test_dispatch_validates_only_same_repository_prs(
         assert message in result.stdout
 
 
-def test_housekeeping_has_one_job_and_three_actions():
-    path = REPO_ROOT / ".github" / "workflows" / "pr-housekeeping.yml"
-    config = yaml.safe_load(path.read_text(encoding="utf-8"))
-    assert set(config["jobs"]) == {"housekeeping"}
-    text = path.read_text(encoding="utf-8")
-    assert "actions/labeler@" in text
-    assert "Assign PR to author" in text
-    assert "assign-milestone" in text
+@pytest.fixture(scope="module")
+def housekeeping():
+    path = CI_ENTRY.with_name("pr-housekeeping.yml")
+    return yaml.safe_load(path.read_text(encoding="utf-8"))
+
+
+def test_privileged_workflows_have_no_other_trigger():
+    """The repository's Actions policies fail any other event on these files."""
+    triggers = {}
+    for path in CI_ENTRY.parent.glob("*.yml"):
+        workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
+        triggers[path.name] = set(workflow.get("on", workflow.get(True)))
+    for name, events in triggers.items():
+        if "pull_request_target" in events:
+            assert events == {"pull_request_target"}, name
+    assert triggers["pr-housekeeping.yml"] == {"pull_request_target"}
+
+
+# Like gh, prints a bare null as an empty line. The last state repeats.
+_FAKE_GH = """#!/bin/sh
+state=$(head -n 1 "$GH_STATES")
+if [ "$(wc -l < "$GH_STATES")" -gt 1 ]; then
+    tail -n +2 "$GH_STATES" > "$GH_STATES.next"
+    mv "$GH_STATES.next" "$GH_STATES"
+fi
+case "$state $*" in
+    "null "*tostring*) echo null ;;
+    "null "*) echo ;;
+    *) echo "$state" ;;
+esac
+"""
+
+
+def _fake_gh(root, *states):
+    """Environment whose gh reports these mergeable states and whose sleep returns."""
+    for name, script in (("gh", _FAKE_GH), ("sleep", "#!/bin/sh\n")):
+        os.chmod(write_under_str(root, f"bin/{name}", script), 0o755)
+    return {
+        "PATH": f"{root / 'bin'}{os.pathsep}{os.environ['PATH']}",
+        "GH_STATES": write_under_str(
+            root, "states", "".join(f"{state}\n" for state in states)
+        ),
+    }
+
+
+def test_housekeeping_keeps_pr_work_in_one_job(housekeeping):
+    assert set(housekeeping["jobs"]) == {"housekeeping"}
+    assert not CI_ENTRY.with_name("changelog-lint.yml").exists()
+    assert not CI_ENTRY.with_name("history-guard.yml").exists()
+    steps = housekeeping["jobs"]["housekeeping"]["steps"]
+    assert any("actions/labeler@" in step.get("uses", "") for step in steps)
+    assert any("assign-milestone" in step.get("uses", "") for step in steps)
+    by_name = {step["name"]: step for step in steps}
+    assert "Assign PR to author" in by_name
+    assert "Changelog lint" in by_name
+    assert housekeeping["permissions"]["checks"] == "write"
+    report = by_name["Report history guard on the PR head"]
+    assert "always()" in report["if"]
+    assert "steps.history.outcome" in report["env"]["CONCLUSION"]
+    assert "name=history-guard" in report["run"]
+    assert 'head_sha="$HEAD_SHA"' in report["run"]
+    (checkout,) = [
+        step for step in steps if "actions/checkout@" in step.get("uses", "")
+    ]
+    assert "ref" not in checkout["with"]
+    assert checkout["with"]["persist-credentials"] is False
+    assert {"/tools/linting/check_changelog.py", "/tools/pre_push_history.sh"} <= set(
+        checkout["with"]["sparse-checkout"].split()
+    )
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the step runs in bash on Linux")
+def test_housekeeping_checks_the_entire_pr_ancestry(tmp_path, housekeeping):
+    steps = housekeeping["jobs"]["housekeeping"]["steps"]
+    script = next(step["run"] for step in steps if step.get("id") == "history")
+    source = tmp_path / "source"
+    write_under_str(source, "test.txt", "base")
+    initialize_git_repository(source, ".")
+    base = run_git(source, "rev-parse", "HEAD").stdout.strip()
+    run_git(source, "commit", "--allow-empty", "-m", "pre-cut marker")
+    marker = run_git(source, "rev-parse", "HEAD").stdout.strip()
+    run_git(source, "commit", "--allow-empty", "-m", "tip")
+    tip = run_git(source, "rev-parse", "HEAD").stdout.strip()
+    guard = dev_setup.HISTORY_GUARD.read_text(encoding="utf-8")
+    write_under_str(
+        tmp_path,
+        "tools/pre_push_history.sh",
+        re.sub(r"(?m)^old_marker=.*$", f"old_marker={marker}", guard),
+    )
+    env = {
+        "GITHUB_WORKSPACE": str(tmp_path),
+        "GITHUB_SERVER_URL": tmp_path.as_uri(),
+        "GITHUB_REPOSITORY": "source",
+    }
+    clean = run_bash_step(script, tmp_path, {**env, "HEAD_SHA": base})
+    assert clean.returncode == 0, clean.stderr
+    old = run_bash_step(script, tmp_path, {**env, "HEAD_SHA": tip})
+    assert old.returncode == 1
+    assert "contains pre-cut" in old.stderr
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the step runs in bash on Linux")
+def test_housekeeping_lints_the_pinned_merge_without_running_pr_code(
+    tmp_path, housekeeping
+):
+    steps = housekeeping["jobs"]["housekeeping"]["steps"]
+    script = next(step["run"] for step in steps if step["name"] == "Changelog lint")
+    checker = "tools/linting/check_changelog.py"
+    write_under_str(
+        tmp_path, checker, (REPO_ROOT / checker).read_text(encoding="utf-8")
+    )
+    header = "v1.0.0\n\nContent:\n"
+    write_under_str(tmp_path, "Changelog.txt", header)
+    initialize_git_repository(tmp_path, ".")
+    event_base = run_git(tmp_path, "rev-parse", "HEAD").stdout.strip()
+    run_git(tmp_path, "remote", "add", "origin", tmp_path.as_uri())
+    run_git(tmp_path, "switch", "-c", "pr")
+    write_under_str(tmp_path, checker, "raise SystemExit('ran PR code')\n")
+    run_git(tmp_path, "commit", "-am", "Change checker")
+    head = run_git(tmp_path, "rev-parse", "HEAD").stdout.strip()
+    run_git(tmp_path, "switch", "-")
+    updated = header + " - " + "Old entry. " * 25 + "\n"
+    write_under_str(tmp_path, "Changelog.txt", updated)
+    run_git(tmp_path, "commit", "-am", "Advance main after the event")
+    run_git(tmp_path, "merge", "--no-ff", "--no-edit", "pr")
+    run_git(tmp_path, "update-ref", "refs/pull/7/merge", "HEAD")
+    run_git(tmp_path, "switch", "--detach", event_base)
+    env = {"GITHUB_REPOSITORY": "o/r", "PR_NUMBER": "7", "HEAD_SHA": head}
+    gh = tmp_path / "fake"
+    result = run_bash_step(script, tmp_path, {**env, **_fake_gh(gh, "null", "true")})
+    assert result.returncode == 0, result.stderr
+    assert "ran PR code" not in result.stderr
+    assert (gh / "states").read_text(encoding="utf-8") == "true\n"
+
+    env.update(_fake_gh(gh, "true"))
+    wrong_head = run_bash_step(script, tmp_path, {**env, "HEAD_SHA": event_base})
+    assert wrong_head.returncode == 1
+    assert "no test merge for this PR head" in wrong_head.stdout
+
+    # GitHub has no merge ref for a PR that conflicts with main.
+    run_git(tmp_path, "update-ref", "-d", "refs/pull/7/merge")
+    conflict = run_bash_step(script, tmp_path, {**env, **_fake_gh(gh, "false")})
+    assert conflict.returncode == 0, conflict.stderr
+    assert "conflicts with main" in conflict.stdout
 
 
 def test_issue_triage_has_one_job_and_three_steps():
@@ -996,7 +1165,7 @@ def test_validator_cache_restores_are_source_hash_scoped():
 
 def test_validation_config_reaches_every_validator_run():
     text = CI_WORKFLOW.read_text(encoding="utf-8")
-    workflow = yaml.safe_load(text)
+    workflow = suite_workflow()
     assert "validation_config.json" in workflow["env"]["WORKSPACE_PATHS"].split()
     profile = (VALIDATION_DIR / "ci_workspace_profile.txt").read_text(encoding="utf-8")
     assert "/validation_config.json" in profile.split()
@@ -1065,10 +1234,7 @@ def test_tool_effect_reads_main_own_baseline_of_the_base():
     # The base's own hash must be validator-cache's formula over the base
     # checkout, taken before the overlay replaces its tooling.
     steps = [
-        step["name"]
-        for step in yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))["jobs"][
-            "baseline-scan"
-        ]["steps"]
+        step["name"] for step in suite_workflow()["jobs"]["baseline-scan"]["steps"]
     ]
     assert steps.index(_TOOL_EFFECT_STEPS[0]) < steps.index(
         "Give the base content the PR's tooling"
@@ -1099,8 +1265,7 @@ def test_tool_effect_reads_main_own_baseline_of_the_base():
 def test_base_scan_recomputes_only_a_missing_base_baseline():
     # Same tooling on both commits, a cold cache, a time budget, and an
     # artifact the report reads only when main has not saved the baseline.
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    job = workflow["jobs"]["baseline-scan"]
+    job = suite_workflow()["jobs"]["baseline-scan"]
     assert job["timeout-minutes"] <= 20
     assert "baseline-sha" in job["env"]["BASELINE_SHA"]
     lookup = workflow_step("baseline-scan", "Look up the base commit's baseline")
@@ -1157,8 +1322,7 @@ def test_detect_changes_flags_validator_tooling_changes(tmp_path, path, changed)
 
     assert result.returncode == 0, result.stderr
     assert output.read_text(encoding="utf-8") == f"changed={changed}\n"
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    outputs = workflow["jobs"]["detect-changes"]["outputs"]
+    outputs = suite_workflow()["jobs"]["detect-changes"]["outputs"]
     assert outputs["tooling-changed"] == "${{ steps.tooling.outputs.changed }}"
     assert step["env"]["MERGE_BASE"] == "${{ steps.changed.outputs.merge-base }}"
     report = workflow_step("report", "Generate validation report")
@@ -1425,8 +1589,7 @@ def test_every_batch_group_change_starts_the_mod_tests_job():
 )
 @pytest.mark.parametrize("full_suite", ("true", "false"))
 def test_every_batch_group_reaches_the_validator_batch(tmp_path, full_suite):
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    outputs = workflow["jobs"]["detect-changes"]["outputs"]
+    outputs = suite_workflow()["jobs"]["detect-changes"]["outputs"]
     step = workflow_step("mod-tests", "Compute changed validator groups")
     env = {"GITHUB_OUTPUT": str(tmp_path / "output"), "G_FULL_SUITE": full_suite}
     for group in _BATCH_GROUPS:
@@ -1476,19 +1639,55 @@ def test_scripted_param_patterns_scan_every_script_root():
         assert classify([sample])["style"] is True
 
 
-def test_mod_and_music_groups_are_reachable():
+def test_mod_music_and_tests_groups_are_reachable():
     assert "*.mod" in GROUP_PATTERNS["mod"]
     assert "music/**/*.txt" in GROUP_PATTERNS["style"]
     assert "music/**" in GROUP_PATTERNS["content"]
-    workflow = yaml.safe_load(CI_WORKFLOW.read_text(encoding="utf-8"))
-    assert "music" in workflow["env"]["WORKSPACE_PATHS"]
+    assert {"music", "tests"} <= set(suite_workflow()["env"]["WORKSPACE_PATHS"].split())
 
 
 def test_nightly_and_cache_workflows_keep_expected_permissions():
     nightly = yaml.safe_load(NIGHTLY_WORKFLOW.read_text(encoding="utf-8"))
     assert nightly["permissions"]["pull-requests"] == "read"
     cache = yaml.safe_load(PR_CACHE_WORKFLOW.read_text(encoding="utf-8"))
-    assert cache["permissions"]["actions"] == "write"
-    text = PR_CACHE_WORKFLOW.read_text(encoding="utf-8")
-    assert '"${cache_url}?ref=${ref}&per_page=100"' in text
-    assert text.count("cache_ids=$(gh api --paginate") == 2
+    assert cache["permissions"] == {"actions": "write"}
+    assert _workflow_trigger(PR_CACHE_WORKFLOW) == {
+        "pull_request_target": {"types": ["closed"]}
+    }
+    (step,) = cache["jobs"]["cleanup"]["steps"]
+    assert (
+        step["env"]["PR_REF"]
+        == "refs/pull/${{ github.event.pull_request.number }}/merge"
+    )
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the step runs in bash on Linux")
+@pytest.mark.parametrize(
+    ("list_reply", "delete_reply", "success", "message"),
+    [
+        ("exit 0", "", True, "No caches found for refs/pull/5/merge"),
+        ("echo 42", "exit 0", True, "Deleted cache 42"),
+        ("echo 42", "echo 'HTTP/2.0 404 Not Found'; exit 1", True, "already gone"),
+        ("echo 42", "echo 'HTTP/2.0 403 Forbidden'; exit 1", False, ""),
+        ("exit 1", "", False, ""),
+    ],
+)
+def test_closed_pr_cache_cleanup(tmp_path, list_reply, delete_reply, success, message):
+    cache = yaml.safe_load(PR_CACHE_WORKFLOW.read_text(encoding="utf-8"))
+    (step,) = cache["jobs"]["cleanup"]["steps"]
+    url = "repos/o/r/actions/caches"
+    gh = f"""case "$*" in
+        "api --paginate {url}?ref=refs/pull/5/merge&per_page=100 --jq .actions_caches[].id") {list_reply};;
+        "api --include -X DELETE {url}/42") {delete_reply};;
+        *) echo "unexpected call: $*" >&2; exit 2;;
+    esac"""
+    env = {
+        "PATH": _stub_commands(tmp_path, gh=gh),
+        "GITHUB_REPOSITORY": "o/r",
+        "PR_REF": "refs/pull/5/merge",
+    }
+    result = run_bash_step(step["run"], tmp_path, env)
+    assert "unexpected call" not in result.stderr
+    assert (result.returncode == 0) is success
+    if message:
+        assert message in result.stdout

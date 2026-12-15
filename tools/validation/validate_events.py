@@ -1641,7 +1641,8 @@ _VARIABLE_EFFECTS = frozenset(
 _IDEA_MUTATION_BLOCKS = frozenset(
     {"add_ideas", "remove_ideas", "add_timed_idea", "remove_timed_idea", "swap_ideas"}
 )
-_BLOCK_TOKEN_RE = re.compile(r"(?:([\w.:@^]+)\s*=\s*)?\{|\}")
+# The lookbehind and `++` try each word once instead of from every character.
+_BLOCK_TOKEN_RE = re.compile(r"(?:(?<![\w.:@^])([\w.:@^]++)\s*=\s*)?\{|\}")
 _OPTION_NAME_RE = re.compile(r'\bname\s*=\s*"?([\w.]+)')
 _AI_WEIGHT_LITERAL_RE = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)")
 _FINANCIAL_GUARD_RE = re.compile(

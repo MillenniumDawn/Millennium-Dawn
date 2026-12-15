@@ -29,7 +29,7 @@ Use a task-based branch name before your first commit. For work on a specific
 issue, use `issue/<number>-<slug>` (e.g. `issue/123489-fix-the-issue`). Otherwise
 use `fix/<slug>`, `feat/<slug>`, `docs/<slug>`, or `chore/<slug>`. The slug is a
 short kebab-case description of the task (2–5 words). Do not include agent
-prefixes or session IDs.
+prefixes or session IDs. Do not use `claude/<slug>` or `codex/<slug`>.
 
 ## KISS: Keep It Simple
 
@@ -89,6 +89,9 @@ prefixes or session IDs.
   with `BLUF`. Do not put that marker in code, game strings, or player guides.
 - Docs lead with the answer or action where useful. Procedures keep their natural order.
   Use plain American English, short sentences, and no em dashes.
+- AI-generated PR bodies include this exact line: `This is an AI-generated PR. Please review accordingly.`
+  AI-generated issue bodies include: `This is an AI-generated issue. Please review accordingly.`
+  This is a body line, not an attribution trailer.
 
 ## Read for the Task
 

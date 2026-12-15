@@ -1272,6 +1272,32 @@ _SEMANTIC_FIXTURES = {
         "test_effect = yes hidden_effect = { }\n",
         [(_SHARED, 1), (_MISSING, 1)],
     ),
+    "loop_value": (
+        "option = {\n\tfor_each_loop = {\n\t\tarray = global.list\n"
+        "\t\tvalue = amount\n\t\ttest_effect = yes\n\t}\n}\n",
+        [],
+    ),
+    "loop_index": (
+        "option = {\n\tfor_each_loop = {\n\t\tarray = global.list\n"
+        "\t\tindex = amount\n\t\ttest_effect = yes\n\t}\n}\n",
+        [],
+    ),
+    "for_loop_value": (
+        "option = {\n\tfor_loop_effect = {\n\t\tend = 3\n"
+        "\t\tvalue = amount\n\t\ttest_effect = yes\n\t}\n}\n",
+        [],
+    ),
+    "loop_value_ends_with_loop": (
+        "option = {\n\tfor_each_loop = {\n\t\tarray = global.list\n"
+        "\t\tvalue = amount\n\t}\n\ttest_effect = yes\n}\n",
+        [(_MISSING, 6)],
+    ),
+    "nested_value_is_not_a_loop_name": (
+        "option = {\n\tfor_each_loop = {\n\t\tarray = global.list\n"
+        "\t\tadd_to_array = { array = global.out value = amount }\n"
+        "\t\ttest_effect = yes\n\t}\n}\n",
+        [(_MISSING, 5)],
+    ),
 }
 
 
@@ -1299,6 +1325,23 @@ def test_semantic_fixture_agrees_uncached_cold_and_warm(tmp_path, monkeypatch, f
 
     assert uncached == cold == warm
     assert [(category, line) for category, _message, line in uncached] == expected
+
+
+def test_loop_default_names_supply_v_and_i_inside_the_loop_only(tmp_path):
+    path = tmp_path / "events" / "fixture.txt"
+    _write(
+        path,
+        "option = {\n\tfor_each_loop = {\n\t\tarray = global.list\n"
+        "\t\tloop_effect = yes\n\t}\n\tloop_effect = yes\n}\n",
+    )
+    contracts = {"loop_effect": {"required": ["v", "i"], "optional": []}}
+    findings = _validate_call_sites_in_file(
+        (str(path), contracts, str(tmp_path), frozenset(), frozenset(), frozenset())
+    )
+    assert [(category, line) for category, _message, line in findings] == [
+        (_MISSING, 6),
+        (_MISSING, 6),
+    ]
 
 
 @pytest.mark.parametrize("audit", [False, True])

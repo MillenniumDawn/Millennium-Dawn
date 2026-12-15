@@ -5835,9 +5835,12 @@ country_event = {
 	option = {
 		name = ukraine_poroh.2.a
 		log = "[GetDateText]: [This.GetName]: ukraine_poroh.2.a executed"
-		diplomatic_relation = {
-			country = BLR
-			relation = non_aggression_pact
+		if = {
+			limit = { NOT = { has_non_aggression_pact_with = BLR } }
+			diplomatic_relation = {
+				country = BLR
+				relation = non_aggression_pact
+			}
 		}
 	}
 }
@@ -41101,6 +41104,10 @@ country_event = {
 		ai_chance = {
 			base = 20
 			modifier = {
+				add = 150
+				UKR = { has_idea = NATO_member }
+			}
+			modifier = {
 				add = 10
 				UKR = { has_completed_focus = UKR_sapsan }
 			}
@@ -41140,7 +41147,6 @@ country_event = {
 	option = {
 		name = ukraine_sevastopol.1.b
 		log = "[GetDateText]: [This.GetName]: ukraine_sevastopol.1.b executed"
-		trigger = { UKR = { NOT = { has_idea = NATO_member } } }
 		add_opinion_modifier = {
 			target = UKR
 			modifier = recent_actions_negative
@@ -41151,8 +41157,24 @@ country_event = {
 				modifier = recent_actions_negative
 			}
 		}
+		if = {
+			limit = { UKR = { has_idea = NATO_member } }
+			custom_effect_tooltip = ukraine_sevastopol_nato_refusal_tt
+			add_named_threat = { threat = 5 name = threat_SOV_refuses_sevastopol }
+			hidden_effect = {
+				for_each_scope_loop = {
+					array = global.nato_members
+					if = {
+						limit = { NOT = { original_tag = UKR } }
+						add_opinion_modifier = { target = SOV modifier = recent_actions_negative }
+					}
+				}
+			}
+		}
 		hidden_effect = {
 			UKR = {
+				clr_country_flag = UKR_sevastopol_demand_sent
+				set_country_flag = { flag = UKR_sevastopol_refused_flag days = 365 value = 1 }
 				clr_country_flag = UKR_sevastopol_early_demand_pending_flag
 				country_event = { id = ukraine_sevastopol.3 days = 1 }
 			}
@@ -41176,7 +41198,6 @@ country_event = {
 
 		trigger = {
 			UKR = {
-				NOT = { has_idea = NATO_member }
 				NOT = { UKR_army_deters_crimea_demand = yes }
 				UKR_at_war_with_russia_or_proxies = no
 				NOT = { is_subject_of = SOV }
@@ -41189,6 +41210,10 @@ country_event = {
 				target = SOV
 				modifier = recent_actions_negative
 			}
+		}
+		if = {
+			limit = { UKR = { has_idea = NATO_member } }
+			custom_effect_tooltip = NATO_article5_attack_warning_tt
 		}
 		declare_war_on = {
 			target = UKR
@@ -41248,6 +41273,10 @@ country_event = {
 			modifier = {
 				factor = 0.25
 				has_government = democratic
+			}
+			modifier = {
+				factor = 0
+				UKR = { has_idea = NATO_member }
 			}
 		}
 	}
@@ -41317,7 +41346,14 @@ country_event = {
 country_event = {
 	id = ukraine_sevastopol.4
 	title = ukraine_sevastopol.4.name
-	desc = ukraine_sevastopol.4.desc
+	desc = {
+		text = ukraine_sevastopol.4.desc_nato
+		trigger = { has_idea = NATO_member }
+	}
+	desc = {
+		text = ukraine_sevastopol.4.desc
+		trigger = { NOT = { has_idea = NATO_member } }
+	}
 	picture = GFX_UKR_Sevastopol_Base_War
 	is_triggered_only = yes
 	minor_flavor = yes

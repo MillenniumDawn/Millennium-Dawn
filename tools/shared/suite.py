@@ -8,9 +8,12 @@ import struct
 import subprocess
 import sys
 import urllib.error
+from contextlib import redirect_stderr, redirect_stdout
+from functools import lru_cache
 from http.client import HTTPMessage
 from pathlib import Path
 from types import ModuleType
+from unittest.mock import patch
 
 import pytest
 import yaml
@@ -50,12 +53,18 @@ def initialize_git_repository(repository, *paths):
     run_git(repository, "commit", "-m", "initial")
 
 
-TEST_SUITE_WORKFLOW = REPO_ROOT / ".github/workflows/test-suite.yml"
+TEST_SUITE_WORKFLOW = REPO_ROOT / ".github/workflows/test-suite-jobs.yml"
+
+
+@lru_cache(maxsize=1)
+def suite_workflow() -> dict:
+    """Parse the checked-in workflow once per worker. Treat it as read-only."""
+    return yaml.safe_load(TEST_SUITE_WORKFLOW.read_text(encoding="utf-8"))
 
 
 def workflow_step(job: str, name: str) -> dict:
-    """Return one named step of a test-suite.yml job."""
-    workflow = yaml.safe_load(TEST_SUITE_WORKFLOW.read_text(encoding="utf-8"))
+    """Return one named step of a validation job."""
+    workflow = suite_workflow()
     return next(
         step for step in workflow["jobs"][job]["steps"] if step.get("name") == name
     )
@@ -92,16 +101,50 @@ def run_tool_script(script, *args, timeout=60) -> subprocess.CompletedProcess:
     )
 
 
+def call_main(monkeypatch, module, *argv):
+    """Call module.main() in process with argv after the script name."""
+    monkeypatch.setattr(sys, "argv", [module.__file__, *map(str, argv)])
+    return module.main()
+
+
+def run_mechanic_report(spec, *saves) -> subprocess.CompletedProcess:
+    """Exercise argument parsing and output without starting another interpreter."""
+    import report_mechanic_usage
+
+    argv = [report_mechanic_usage.__file__, str(spec), *map(str, saves)]
+    out, err = io.StringIO(), io.StringIO()
+    with patch.object(sys, "argv", argv), redirect_stdout(out), redirect_stderr(err):
+        try:
+            code = report_mechanic_usage.main()
+        except SystemExit as exc:
+            assert isinstance(exc.code, int)
+            code = exc.code
+    return subprocess.CompletedProcess(argv, code, out.getvalue(), err.getvalue())
+
+
 def build_validator(validator_cls, root, **kwargs):
-    return validator_cls(
-        mod_path=str(root), use_colors=False, workers=1, no_cache=True, **kwargs
-    )
+    kwargs = {"workers": 1, "no_cache": True, **kwargs}
+    return validator_cls(mod_path=str(root), use_colors=False, **kwargs)
 
 
 def run_validator(validator_cls, tmp_path, **kwargs):
     validator = build_validator(validator_cls, tmp_path, **kwargs)
     validator.run_validations()
     return validator
+
+
+def pooled_and_in_process(validator_cls, root, monkeypatch):
+    """Issue rows from a two-worker pooled run and an in-process run, in order."""
+    monkeypatch.setenv("MD_MAX_WORKERS", "2")
+
+    def run(workers):
+        validator = validator_cls(
+            mod_path=str(root), use_colors=False, workers=workers, no_cache=True
+        )
+        validator.run_all_validations()
+        return [(i.category, i.message, i.file, i.line) for i in validator._issues]
+
+    return run(2), run(1)
 
 
 def checks_called_by_run(validator, monkeypatch):
@@ -138,6 +181,14 @@ def assert_findings(results, expected):
 
 def issue_categories(validator):
     return sorted(issue.category for issue in validator._issues)
+
+
+def issue_messages(validator, category=None):
+    return [
+        issue.message
+        for issue in validator._issues
+        if category is None or issue.category == category
+    ]
 
 
 def issue_rows(validator):
@@ -195,17 +246,16 @@ def call_site_scan(path, section: str, mod_path, tracked=frozenset()):
     return validate_events._scan_shared_call_site_file(args)[index]
 
 
-# section: (mask flag, index in the shared result)
 _VARIABLE_SECTIONS = {
-    "math": ("_F_MATH", 0),
-    "treasury": ("_F_TREASURY", 1),
-    "clamp_checks": ("_F_CLAMP", 5),
-    "available": ("_F_AVAILABLE", 6),
-    "available_flags": ("_F_AVAILABLE", 7),
-    "scripted": ("_F_SCRIPTED", 8),
-    "var_tooltips": ("_F_VAR_TOOLTIP", 9),
-    "missing": ("_F_MISSING", 10),
-    "flag_syntax": ("_F_FLAG_SYNTAX", 11),
+    "math": "_F_MATH",
+    "treasury": "_F_TREASURY",
+    "clamp_checks": "_F_CLAMP",
+    "available": "_F_AVAILABLE",
+    "available_flags": "_F_AVAILABLE",
+    "scripted": "_F_SCRIPTED",
+    "var_tooltips": "_F_VAR_TOOLTIP",
+    "missing": "_F_MISSING",
+    "flag_syntax": "_F_FLAG_SYNTAX",
 }
 
 
@@ -221,7 +271,7 @@ def variable_scan(
     """One section of the variables validator's shared scan of a single file."""
     import validate_variables
 
-    flag, index = _VARIABLE_SECTIONS[section]
+    flag = _VARIABLE_SECTIONS[section]
     args: tuple = (
         str(path),
         str(mod_path),
@@ -232,7 +282,7 @@ def variable_scan(
         {},
         frozenset(),
     )
-    return validate_variables._scan_shared_file(args)[index]
+    return getattr(validate_variables._scan_shared_file(args), section)
 
 
 def collecting_validator(cls):
@@ -440,6 +490,31 @@ def mesh_bytes(*parts, joints: int = 0) -> bytes:
             shape.children.append(skeleton)
         top.children.append(shape)
     return pdx_mesh.write(root)
+
+
+def mesh_root(*parts, joints: int = 0):
+    """`mesh_bytes` parsed back into a pdx_mesh tree."""
+    import pdx_mesh
+
+    return pdx_mesh.parse(mesh_bytes(*parts, joints=joints))
+
+
+def with_material(root, **textures):
+    """Set material texture slots (diff, n, spec) on every part of `root`."""
+    import pdx_mesh
+
+    for part in pdx_mesh.mesh_parts(root):
+        material = part.mesh.child("material")
+        for slot, name in textures.items():
+            material.props[slot] = ("s", [name.encode() + b"\0"])
+    return root
+
+
+def rigid_part() -> dict:
+    """A small plate skinned to bone 1 with full weight on every vertex."""
+    plate = mesh_plate(cells=2, spike=False)
+    count = len(plate["p"])
+    return {**plate, "ix": [[1, -1, -1, -1]] * count, "w": [[1, 0, 0, 0]] * count}
 
 
 def dds_texture(width, height, fourcc=b"DXT1", mipmaps=1, body=b"", bits=32) -> bytes:

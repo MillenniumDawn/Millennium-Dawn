@@ -7,7 +7,9 @@ Quality checklist for new content. Full guides:
 ## Economic
 
 - Buildings in effects cost money. Use the scripted building effects, which include the
-  building slot.
+  building slot. Price from the Building Costs table and show one treasury line per
+  reward. See "Building effects" in `focus-tree-reference.md`.
+- Equipment, manpower, and building slot grants cost money too.
 - Trade opinion or a budget law change alone is filler. Pair it with another effect.
 - A country tree must meet or exceed the generic tree's focus count. Count the generic
   tree before merging a new country.
@@ -21,7 +23,9 @@ Quality checklist for new content. Full guides:
   them.
 - Each leader has at least 2 traits, at least 1 with an effect.
 - Content is politically neutral and objective.
-- Every party has a description and an icon.
+- Every party has a description and an icon. Every slot a country uses follows the
+  name and description format in `party-loc-reference.md`, not a mix of translated
+  names, native names, and generic labels.
 - Permanent effects on another nation come from an event, so the target has a choice.
 - No free cores. Require 80% compliance or an integration mechanic.
 - Aim for 10 to 15 flavor events per country.
@@ -30,6 +34,9 @@ Quality checklist for new content. Full guides:
 
 - Every focus has an icon and `search_filters`.
 - Use tooltips for event outcomes triggered from focuses.
+- A custom tooltip states a mechanic. Background and caveats go in the description.
+- No blank-line gaps or crossed prerequisite lines. See "Reward tooltips" and "Layout"
+  in `focus-tree-reference.md`.
 - At most one meme GFX per content set.
 - No unlocalised strings. A focus description is not blank and does not repeat the name.
 - Starting national spirits have descriptions. A removable one says how.
@@ -57,6 +64,8 @@ Quality checklist for new content. Full guides:
 - No path, idea, or option is weaker than its alternative in every dimension. Each
   choice has a distinct advantage and a distinct drawback.
 - Buff or remove a strictly dominated option.
+- Event options follow "Option balance" in `event-reference.md`. A permanent gain for a
+  one-shot cost, against a small one-shot alternative, is the common lopsided pair.
 - Currency and alliance transitions never feel like a downgrade.
 - Test: if a player could pick the same option every campaign with no trade-off, it is
   not yet a real choice. `cfa_franc_2` against `the_eco` is a pair done well.

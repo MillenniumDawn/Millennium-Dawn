@@ -61,6 +61,12 @@ Category:
 
 Run `python3 tools/merge_changelog.py --fix` to apply the spacing and ordering rules. Run `python3 tools/merge_changelog.py --preview` to find duplicates and entries worth merging.
 
+## Merge Conflicts
+
+If GitHub reports a conflict in `Changelog.txt`, merge main into your branch on your own machine. Git keeps the entries from both sides. Then run `python3 tools/merge_changelog.py --fix`, commit, and push.
+
+If both sides edited the same entry, you get both versions. Delete the old one.
+
 ## Examples
 
 ```

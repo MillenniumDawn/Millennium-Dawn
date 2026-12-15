@@ -222,10 +222,6 @@ antarctica_initialize_station_display_arrays = {
 		clear_array = selected_antarctica_station_fuel_storage_list
 		clear_array = selected_antarctica_station_housing_list
 		clear_array = selected_antarctica_station_laboratories_list
-		set_variable = { selected_antarctica_station_powerplant_current_index = 0 }
-		set_variable = { selected_antarctica_station_life_support_current_index = 0 }
-		set_variable = { selected_antarctica_station_fuel_storage_current_index = 0 }
-		set_variable = { selected_antarctica_station_housing_current_index = 0 }
 		set_variable = { selected_antarctica_station_laboratories_current_index = 0 }
 		set_variable = { selected_antarctica_station_output_power = 0 }
 		set_variable = { selected_antarctica_station_output_power_total = 0 }
@@ -426,8 +422,7 @@ antarctica_recalculate_station_module_outputs = {
 			multiply_temp_variable = { out_fuel_usage = fuel_usage_multiplier }
 		}
 
-		add_to_temp_variable = { out_iteration_speed_multiplier = out_staff_satisfaction }
-		clamp_temp_variable = { var = out_iteration_speed_multiplier min = 0 }
+		set_temp_variable = { out_iteration_speed_multiplier = { value = out_iteration_speed_multiplier add = out_staff_satisfaction max = 0 } }
 
 		set_temp_variable = { out_fuel_capacity_days = 0 }
 		if = {
@@ -727,8 +722,7 @@ antarctica_remove_research_station = {
 			clr_country_flag = antarctica_has_active_station
 		}
 		antarctica_remove_research_station_from_display = yes
-		add_to_variable = { global.antarctica_station_display_capacity_remaining = 1 }
-		clamp_variable = { var = global.antarctica_station_display_capacity_remaining min = 0 max = 70 }
+		set_variable = { global.antarctica_station_display_capacity_remaining = { value = global.antarctica_station_display_capacity_remaining add = 1 clamp = { min = 0 max = 70 } } }
 		if = {
 			limit = { has_idea = at_member }
 			antarctica_recalculate_country_laboratory_effects = yes
@@ -920,8 +914,7 @@ antarctica_create_startup_research_station = {
 		limit = { has_country_flag = antarctica_station_setup_capacity_reserved }
 		if = {
 			limit = { check_variable = { station_created < 1 } }
-			add_to_variable = { global.antarctica_station_display_capacity_remaining = 1 }
-			clamp_variable = { var = global.antarctica_station_display_capacity_remaining min = 0 max = 70 }
+			set_variable = { global.antarctica_station_display_capacity_remaining = { value = global.antarctica_station_display_capacity_remaining add = 1 clamp = { min = 0 max = 70 } } }
 		}
 		clr_country_flag = antarctica_station_setup_capacity_reserved
 	}
@@ -1434,10 +1427,6 @@ antarctica_set_selected_station_controller = {
 			limit = { check_variable = { global.antarctica_station_module_slot_14^selected_antarctica_station > 0 } }
 			add_to_array = { selected_antarctica_station_fuel_storage_list = global.antarctica_station_module_slot_14^selected_antarctica_station }
 		}
-		set_variable = { selected_antarctica_station_powerplant_current_index = 0 }
-		set_variable = { selected_antarctica_station_life_support_current_index = 0 }
-		set_variable = { selected_antarctica_station_fuel_storage_current_index = 0 }
-		set_variable = { selected_antarctica_station_housing_current_index = 0 }
 		set_variable = { selected_antarctica_station_laboratories_current_index = global.antarctica_station_laboratories_current_index^selected_antarctica_station }
 		set_variable = { selected_antarctica_station_module_powerplant = selected_antarctica_station_powerplant_list^0 }
 		set_variable = { selected_antarctica_station_module_life_support = selected_antarctica_station_life_support_list^0 }
@@ -1507,10 +1496,6 @@ antarctica_set_selected_station_controller = {
 		clear_array = selected_antarctica_station_fuel_storage_list
 		clear_array = selected_antarctica_station_housing_list
 		clear_array = selected_antarctica_station_laboratories_list
-		set_variable = { selected_antarctica_station_powerplant_current_index = 0 }
-		set_variable = { selected_antarctica_station_life_support_current_index = 0 }
-		set_variable = { selected_antarctica_station_fuel_storage_current_index = 0 }
-		set_variable = { selected_antarctica_station_housing_current_index = 0 }
 		set_variable = { selected_antarctica_station_laboratories_current_index = 0 }
 		set_variable = { selected_antarctica_station_output_power = 0 }
 		set_variable = { selected_antarctica_station_output_power_total = 0 }
@@ -1711,14 +1696,10 @@ antarctica_refresh_selected_station_iteration_values = {
 		set_variable = { selected_antarctica_station_iteration_speed_multiplier = selected_antarctica_station_output_iteration_speed_multiplier }
 		if = {
 			limit = { check_variable = { selected_antarctica_station_controller > 0 } }
-			set_variable = { global.antarctica_temp_selected_station_iteration_modifier = 1 }
 			var:selected_antarctica_station_controller = {
-				multiply_variable = { global.antarctica_temp_selected_station_iteration_modifier = modifier@antarctica_lab_iteration_progress_modifier }
+				set_temp_variable = { controller_iteration_modifier = modifier@antarctica_lab_iteration_progress_modifier }
 			}
-			add_to_variable = { selected_antarctica_station_iteration_speed_multiplier = global.antarctica_temp_selected_station_iteration_modifier }
-			clamp_variable = { var = selected_antarctica_station_iteration_speed_multiplier min = 0 }
-
-			set_variable = { global.antarctica_temp_selected_station_iteration_modifier = 0 }
+			set_variable = { selected_antarctica_station_iteration_speed_multiplier = { value = selected_antarctica_station_iteration_speed_multiplier add = controller_iteration_modifier max = 0 } }
 		}
 	}
 	else = {
@@ -1835,12 +1816,8 @@ antarctica_calculate_selected_preview_module_install_time = {
 		set_temp_variable = { install_cost_multiplier = 2 }
 	}
 
-	multiply_temp_variable = { out_construction_time = install_time_multiplier }
-
-	set_variable = { selected_antarctica_station_selected_module_install_time = out_construction_time }
+	set_variable = { selected_antarctica_station_selected_module_install_time = { value = out_construction_time multiply = install_time_multiplier round = yes clamp = { min = 1 max = 999 } } }
 	set_variable = { selected_antarctica_station_selected_module_install_time_multiplier = install_time_multiplier }
-	round_variable = selected_antarctica_station_selected_module_install_time
-	clamp_variable = { var = selected_antarctica_station_selected_module_install_time min = 1 max = 999 }
 
 	# Calculate installation cost: use actual module cost (negative value), convert to positive, and apply multiplier
 	# out_install_cost is negative (e.g., -0.5), so multiply by -1 to get positive cost
@@ -2208,19 +2185,22 @@ antarctica_process_station_research_progress = {
 				# 1 * 0.2 * 7: x7 compensates for this effect running weekly instead of daily
 				set_temp_variable = { station_base_iteration_gain = 1.4 }
 
-				set_temp_variable = { total_multiplier = station_speed_multiplier }
-				set_variable = { global.antarctica_temp_station_iteration_speed_bonus = 0 }
+				set_temp_variable = { controller_iteration_modifier = 0 }
 				if = {
 					limit = { check_variable = { station_controller > 0 } }
-					set_variable = { global.antarctica_temp_station_iteration_speed_bonus = 1 }
 					var:station_controller = {
-						multiply_variable = { global.antarctica_temp_station_iteration_speed_bonus = modifier@antarctica_lab_iteration_progress_modifier }
+						set_temp_variable = { controller_iteration_modifier = modifier@antarctica_lab_iteration_progress_modifier }
 					}
-					add_to_temp_variable = { total_multiplier = global.antarctica_temp_station_iteration_speed_bonus }
 				}
-				clamp_temp_variable = { var = total_multiplier min = 0 }
-				multiply_temp_variable = { station_base_iteration_gain = total_multiplier }
-				add_to_temp_variable = { station_iteration_progress = station_base_iteration_gain }
+				set_temp_variable = {
+					station_iteration_progress = {
+						value = station_speed_multiplier
+						add = controller_iteration_modifier
+						max = 0
+						multiply = station_base_iteration_gain
+						add = station_iteration_progress
+					}
+				}
 
 				if = {
 					limit = { check_variable = { station_iteration_progress > 99 } }
@@ -2488,6 +2468,7 @@ antarctica_clear_laboratory_country_effects = {
 	clear_variable = antarctica_lab_cat_decryption_factor
 	clear_variable = antarctica_lab_cat_air_eqp
 	clear_variable = antarctica_lab_cat_ai
+	clear_variable = antarctica_ai_vault_tier
 	clear_variable = antarctica_lab_cat_3d
 	clear_variable = antarctica_lab_cat_construction_tech
 	clear_variable = antarctica_lab_cat_computing_tech
@@ -2942,6 +2923,12 @@ antarctica_apply_single_laboratory_module_effect = {
 	# Quantum Research Vault
 	else_if = {
 		limit = { check_variable = { station_lab_module = 11 } }
+		set_variable = {
+			antarctica_ai_vault_tier = {
+				value = global.antarctica_station_tier^station_id
+				max = antarctica_ai_vault_tier
+			}
+		}
 		add_to_variable = { antarctica_lab_cat_ai = 0.034 }
 		add_to_variable = { antarctica_lab_cat_3d = 0.026 }
 		add_to_variable = { antarctica_lab_cat_computing_tech = 0.03 }
@@ -2962,8 +2949,7 @@ antarctica_apply_single_laboratory_iteration_reward = {
 
 		if = {
 			limit = { check_variable = { antarctica_lab_iter_population_growth_factor < 0.1 } }
-			add_to_variable = { antarctica_lab_iter_population_growth_factor = 0.002 }
-			clamp_variable = { var = antarctica_lab_iter_population_growth_factor max = 0.1 }
+			set_variable = { antarctica_lab_iter_population_growth_factor = { value = antarctica_lab_iter_population_growth_factor add = 0.002 min = 0.1 } }
 			add_to_variable = { antarctica_lab_population_growth_factor = 0.002 }
 		}
 
@@ -2976,15 +2962,13 @@ antarctica_apply_single_laboratory_iteration_reward = {
 
 		if = {
 			limit = { check_variable = { antarctica_lab_iter_gnss_production_speed_modifier < 0.15 } }
-			add_to_variable = { antarctica_lab_iter_gnss_production_speed_modifier = 0.015 }
-			clamp_variable = { var = antarctica_lab_iter_gnss_production_speed_modifier max = 0.15 }
+			set_variable = { antarctica_lab_iter_gnss_production_speed_modifier = { value = antarctica_lab_iter_gnss_production_speed_modifier add = 0.015 min = 0.15 } }
 			add_to_variable = { antarctica_lab_gnss_production_speed_modifier = 0.015 }
 		}
 
 		if = {
 			limit = { check_variable = { antarctica_lab_iter_effects_from_civ_satellites < 0.1 } }
-			add_to_variable = { antarctica_lab_iter_effects_from_civ_satellites = 0.01 }
-			clamp_variable = { var = antarctica_lab_iter_effects_from_civ_satellites max = 0.1 }
+			set_variable = { antarctica_lab_iter_effects_from_civ_satellites = { value = antarctica_lab_iter_effects_from_civ_satellites add = 0.01 min = 0.1 } }
 			add_to_variable = { antarctica_lab_effects_from_civ_satellites = 0.01 }
 		}
 
@@ -2996,15 +2980,13 @@ antarctica_apply_single_laboratory_iteration_reward = {
 
 		if = {
 			limit = { check_variable = { antarctica_lab_iter_spysat_production_speed_modifier < 0.15 } }
-			add_to_variable = { antarctica_lab_iter_spysat_production_speed_modifier = 0.015 }
-			clamp_variable = { var = antarctica_lab_iter_spysat_production_speed_modifier max = 0.15 }
+			set_variable = { antarctica_lab_iter_spysat_production_speed_modifier = { value = antarctica_lab_iter_spysat_production_speed_modifier add = 0.015 min = 0.15 } }
 			add_to_variable = { antarctica_lab_spysat_production_speed_modifier = 0.015 }
 		}
 
 		if = {
 			limit = { check_variable = { antarctica_lab_iter_effects_from_mil_satellites < 0.1 } }
-			add_to_variable = { antarctica_lab_iter_effects_from_mil_satellites = 0.01 }
-			clamp_variable = { var = antarctica_lab_iter_effects_from_mil_satellites max = 0.1 }
+			set_variable = { antarctica_lab_iter_effects_from_mil_satellites = { value = antarctica_lab_iter_effects_from_mil_satellites add = 0.01 min = 0.1 } }
 			add_to_variable = { antarctica_lab_effects_from_mil_satellites = 0.01 }
 		}
 
@@ -3016,15 +2998,13 @@ antarctica_apply_single_laboratory_iteration_reward = {
 
 		if = {
 			limit = { check_variable = { antarctica_lab_iter_health_cost_multiplier_modifier > -0.1 } }
-			add_to_variable = { antarctica_lab_iter_health_cost_multiplier_modifier = -0.015 }
-			clamp_variable = { var = antarctica_lab_iter_health_cost_multiplier_modifier min = -0.1 }
+			set_variable = { antarctica_lab_iter_health_cost_multiplier_modifier = { value = antarctica_lab_iter_health_cost_multiplier_modifier add = -0.015 max = -0.1 } }
 			add_to_variable = { antarctica_lab_health_cost_multiplier_modifier = -0.015 }
 		}
 
 		if = {
 			limit = { check_variable = { antarctica_lab_iter_acclimatization_cold_climate_gain_factor < 0.1 } }
-			add_to_variable = { antarctica_lab_iter_acclimatization_cold_climate_gain_factor = 0.01 }
-			clamp_variable = { var = antarctica_lab_iter_acclimatization_cold_climate_gain_factor max = 0.1 }
+			set_variable = { antarctica_lab_iter_acclimatization_cold_climate_gain_factor = { value = antarctica_lab_iter_acclimatization_cold_climate_gain_factor add = 0.01 min = 0.1 } }
 			add_to_variable = { antarctica_lab_acclimatization_cold_climate_gain_factor = 0.01 }
 		}
 
@@ -3039,8 +3019,7 @@ antarctica_apply_single_laboratory_iteration_reward = {
 				check_variable = { station_illegal_activities > 0 }
 				check_variable = { antarctica_lab_iter_naval_detection < 0.1 }
 			}
-			add_to_variable = { antarctica_lab_iter_naval_detection = 0.013 }
-			clamp_variable = { var = antarctica_lab_iter_naval_detection max = 0.1 }
+			set_variable = { antarctica_lab_iter_naval_detection = { value = antarctica_lab_iter_naval_detection add = 0.013 min = 0.1 } }
 			add_to_variable = { antarctica_lab_naval_detection = 0.013 }
 		}
 
@@ -3053,8 +3032,7 @@ antarctica_apply_single_laboratory_iteration_reward = {
 
 		if = {
 			limit = { check_variable = { antarctica_lab_iter_local_resources_factor < 0.15 } }
-			add_to_variable = { antarctica_lab_iter_local_resources_factor = 0.01 }
-			clamp_variable = { var = antarctica_lab_iter_local_resources_factor max = 0.15 }
+			set_variable = { antarctica_lab_iter_local_resources_factor = { value = antarctica_lab_iter_local_resources_factor add = 0.01 min = 0.15 } }
 			add_to_variable = { antarctica_lab_local_resources_factor = 0.01 }
 		}
 
@@ -3067,8 +3045,7 @@ antarctica_apply_single_laboratory_iteration_reward = {
 
 		if = {
 			limit = { check_variable = { antarctica_lab_iter_nuclear_fuel_consumption_modifier > -0.15 } }
-			add_to_variable = { antarctica_lab_iter_nuclear_fuel_consumption_modifier = -0.01 }
-			clamp_variable = { var = antarctica_lab_iter_nuclear_fuel_consumption_modifier min = -0.15 }
+			set_variable = { antarctica_lab_iter_nuclear_fuel_consumption_modifier = { value = antarctica_lab_iter_nuclear_fuel_consumption_modifier add = -0.01 max = -0.15 } }
 			add_to_variable = { antarctica_lab_nuclear_fuel_consumption_modifier = -0.01 }
 		}
 
@@ -3086,8 +3063,7 @@ antarctica_apply_single_laboratory_iteration_reward = {
 
 		if = {
 			limit = { check_variable = { antarctica_lab_iter_production_speed_radar_station_factor < 0.15 } }
-			add_to_variable = { antarctica_lab_iter_production_speed_radar_station_factor = 0.013 }
-			clamp_variable = { var = antarctica_lab_iter_production_speed_radar_station_factor max = 0.15 }
+			set_variable = { antarctica_lab_iter_production_speed_radar_station_factor = { value = antarctica_lab_iter_production_speed_radar_station_factor add = 0.013 min = 0.15 } }
 			add_to_variable = { antarctica_lab_production_speed_radar_station_factor = 0.013 }
 		}
 
@@ -3096,8 +3072,7 @@ antarctica_apply_single_laboratory_iteration_reward = {
 				check_variable = { station_illegal_activities > 0 }
 				check_variable = { antarctica_lab_iter_intel_network_gain_factor < 0.15 }
 			}
-			add_to_variable = { antarctica_lab_iter_intel_network_gain_factor = 0.012 }
-			clamp_variable = { var = antarctica_lab_iter_intel_network_gain_factor max = 0.15 }
+			set_variable = { antarctica_lab_iter_intel_network_gain_factor = { value = antarctica_lab_iter_intel_network_gain_factor add = 0.012 min = 0.15 } }
 			add_to_variable = { antarctica_lab_intel_network_gain_factor = 0.012 }
 		}
 
@@ -3114,15 +3089,13 @@ antarctica_apply_single_laboratory_iteration_reward = {
 
 		if = {
 			limit = { check_variable = { antarctica_lab_iter_air_mission_efficiency < 0.15 } }
-			add_to_variable = { antarctica_lab_iter_air_mission_efficiency = 0.012 }
-			clamp_variable = { var = antarctica_lab_iter_air_mission_efficiency max = 0.15 }
+			set_variable = { antarctica_lab_iter_air_mission_efficiency = { value = antarctica_lab_iter_air_mission_efficiency add = 0.012 min = 0.15 } }
 			add_to_variable = { antarctica_lab_air_mission_efficiency = 0.012 }
 		}
 
 		if = {
 			limit = { check_variable = { antarctica_lab_iter_carrier_traffic < 0.15 } }
-			add_to_variable = { antarctica_lab_iter_carrier_traffic = 0.013 }
-			clamp_variable = { var = antarctica_lab_iter_carrier_traffic max = 0.15 }
+			set_variable = { antarctica_lab_iter_carrier_traffic = { value = antarctica_lab_iter_carrier_traffic add = 0.013 min = 0.15 } }
 			add_to_variable = { antarctica_lab_carrier_traffic = 0.013 }
 		}
 
@@ -3134,22 +3107,19 @@ antarctica_apply_single_laboratory_iteration_reward = {
 
 		if = {
 			limit = { check_variable = { antarctica_lab_iter_screening_efficiency < 0.15 } }
-			add_to_variable = { antarctica_lab_iter_screening_efficiency = 0.018 }
-			clamp_variable = { var = antarctica_lab_iter_screening_efficiency max = 0.15 }
+			set_variable = { antarctica_lab_iter_screening_efficiency = { value = antarctica_lab_iter_screening_efficiency add = 0.018 min = 0.15 } }
 			add_to_variable = { antarctica_lab_screening_efficiency = 0.018 }
 		}
 
 		if = {
 			limit = { check_variable = { antarctica_lab_iter_air_accidents_factor > -0.15 } }
-			add_to_variable = { antarctica_lab_iter_air_accidents_factor = -0.012 }
-			clamp_variable = { var = antarctica_lab_iter_air_accidents_factor min = -0.15 }
+			set_variable = { antarctica_lab_iter_air_accidents_factor = { value = antarctica_lab_iter_air_accidents_factor add = -0.012 max = -0.15 } }
 			add_to_variable = { antarctica_lab_air_accidents_factor = -0.012 }
 		}
 
 		if = {
 			limit = { check_variable = { antarctica_lab_iter_airforce_intel_factor < 0.15 } }
-			add_to_variable = { antarctica_lab_iter_airforce_intel_factor = 0.015 }
-			clamp_variable = { var = antarctica_lab_iter_airforce_intel_factor max = 0.15 }
+			set_variable = { antarctica_lab_iter_airforce_intel_factor = { value = antarctica_lab_iter_airforce_intel_factor add = 0.015 min = 0.15 } }
 			add_to_variable = { antarctica_lab_airforce_intel_factor = 0.015 }
 		}
 	}
@@ -3159,8 +3129,7 @@ antarctica_apply_single_laboratory_iteration_reward = {
 
 		if = {
 			limit = { check_variable = { antarctica_lab_iter_productivity_growth_modifier < 0.18 } }
-			add_to_variable = { antarctica_lab_iter_productivity_growth_modifier = 0.03 }
-			clamp_variable = { var = antarctica_lab_iter_productivity_growth_modifier max = 0.18 }
+			set_variable = { antarctica_lab_iter_productivity_growth_modifier = { value = antarctica_lab_iter_productivity_growth_modifier add = 0.03 min = 0.18 } }
 			add_to_variable = { antarctica_lab_productivity_growth_modifier = 0.03 }
 		}
 
@@ -3453,8 +3422,7 @@ antarctica_trigger_blizzard_event = {
 antarctica_process_blizzard_daily = {
 	if = {
 		limit = { has_global_flag = antarctica_blizzard_active }
-		add_to_variable = { global.antarctica_blizzard_days_remaining = -1 }
-		clamp_variable = { var = global.antarctica_blizzard_days_remaining min = 0 }
+		set_variable = { global.antarctica_blizzard_days_remaining = { value = global.antarctica_blizzard_days_remaining subtract = 1 max = 0 } }
 		add_to_variable = { global.antarctica_blizzard_next_damage_check = -1 }
 
 		if = {

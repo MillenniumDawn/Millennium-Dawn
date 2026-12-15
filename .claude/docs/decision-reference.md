@@ -143,6 +143,11 @@ effect that opens it should say so:
   meaning inverts.
 - Categories with no `visible`, or gated only on tag or date, have nothing to announce.
   AI-only categories are exempt.
+- A category the unlock opens needs a decision the player can take soon after. A
+  targeted decision whose `target_trigger` rarely matches, such as one that needs a
+  civil war, leaves the category empty most games. Widen the target or add a decision.
+- The category `_desc` says what the decisions do and what they cost. Mood text alone
+  does not explain the system.
 
 ## Randomised effects
 

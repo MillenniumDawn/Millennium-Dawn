@@ -85,6 +85,7 @@ GROUP_PATTERNS = {
     "interface": ["interface/**"],
     "graphic-db": ["gfx/interface/equipmentdesigner/graphic_db/**"],
     "music": ["music/**/*.txt"],
+    "tests": ["tests/**/*.txt"],
     "national-focus": ["common/national_focus/**"],
     "on-actions": ["common/on_actions/**"],
     "mios": [
@@ -104,7 +105,11 @@ GROUP_PATTERNS = {
         "gfx/interface/equipmentdesigner/graphic_db/*.txt",
     ],
     "mod": ["*.mod"],
-    "docs": ["docs/**", "tools/docs_checks/**", ".github/workflows/docs-quality.yml"],
+    "docs": [
+        "docs/**",
+        "tools/docs_checks/**",
+        ".github/workflows/test-suite-jobs.yml",
+    ],
     "map-adjacency": ["map/adjacency_rules.txt"],
     "map-definition": ["map/definition.csv"],
     "content": [
@@ -119,6 +124,7 @@ GROUP_PATTERNS = {
         "gfx/interface/decisions/**",
         "gfx/interface/equipmentdesigner/graphic_db/**",
         "music/**",
+        "tests/**/*.txt",
         "map/adjacency_rules.txt",
         "map/definition.csv",
         "*.mod",
@@ -140,6 +146,7 @@ _FULL_SUITE_PREFIXES = (
     "resources/documentation/",
     ".github/actions/",
     ".github/workflows/test-suite.yml",
+    ".github/workflows/test-suite-jobs.yml",
     ".github/workflows/validation-report.yml",
     ".github/workflows/nightly-pr-validation.yml",
     ".github/workflows/pr-cache-cleanup.yml",
@@ -227,9 +234,10 @@ def classify(paths: Iterable[str], dispatch: bool = False) -> Dict[str, object]:
             if path.endswith(".txt") and _matches(path, "style")
         }
     )
+    # Docs checks read only their own paths, so a full suite does not add them.
     if full_suite:
         for group in GROUP_PATTERNS:
-            if group != "style":
+            if group not in ("style", "docs"):
                 result[group] = True
     result["offline-report-only"] = (
         not full_suite
