@@ -1,11 +1,11 @@
 """Tests for `validate_mios.py` (MIO organization definitions)."""
 
-import random
 import re
 
 import pytest
 import validate_mios as V
-from shared.suite import write_under
+from hypothesis import example, given, settings
+from shared.suite import script_text, write_under
 
 
 def _validator(tmp_path):
@@ -1731,53 +1731,55 @@ def _walk_left_open_braces(text, pos):
     return found
 
 
-def _random_texts(pieces, seed, count=400, longest=30):
-    rng = random.Random(seed)
-    for _ in range(count):
-        yield "".join(rng.choice(pieces) for _ in range(rng.randint(0, longest)))
+@settings(max_examples=400)
+@example("")
+@example("}")
+@example("{")
+@example(" { } }")
+@example("a { b { c { d } } } e")
+@example("{ { {")
+@example('" { "}')
+@given(script_text('{}"# a\n'))
+def test_block_end_matches_the_character_walk(text):
+    for start in range(len(text) + 1):
+        assert V._block_end(text, start) == _walk_block_end(text, start), start
 
 
-def test_block_end_matches_the_character_walk():
-    fixed = ["", "}", "{", " { } }", "a { b { c { d } } } e", "{ { {", '" { "}']
-    for text in [*fixed, *_random_texts('{}"# a\n', seed=1)]:
-        for start in range(len(text) + 1):
-            assert V._block_end(text, start) == _walk_block_end(text, start), (
-                text,
-                start,
-            )
+@settings(max_examples=400)
+@example("} a { a } } a")
+@example("{ a { { a } a")
+@example("a } } { a")
+@given(script_text("{}a\n"))
+def test_open_braces_match_the_leftward_walk(text):
+    positions = [i for i, char in enumerate(text) if char == "a"]
+    for pos, stack in zip(positions, V._open_braces(text, positions)):
+        assert list(reversed(stack)) == _walk_left_open_braces(text, pos), pos
 
 
-def test_open_braces_match_the_leftward_walk():
-    fixed = ["} a { a } } a", "{ a { { a } a", "a } } { a"]
-    for text in [*fixed, *_random_texts("{}a\n", seed=2)]:
-        positions = [i for i, char in enumerate(text) if char == "a"]
-        for pos, stack in zip(positions, V._open_braces(text, positions)):
-            assert list(reversed(stack)) == _walk_left_open_braces(text, pos), (
-                text,
-                pos,
-            )
-
-
-def test_focus_spans_match_the_line_anchored_regex():
-    pieces = [
-        "focus = {",
-        "shared_focus = {",
-        "joint_focus={",
-        "has_completed_focus = {",
-        "focus_tree = {",
-        "focus\n=\n{",
-        "\t",
-        " ",
-        "\n",
-        "}",
-        "x",
-    ]
-    for text in _random_texts(pieces, seed=3):
-        expected = [
-            (m.start(), _walk_block_end(text, m.end()))
-            for m in V.FOCUS_BLOCK_RE.finditer(text)
+@settings(max_examples=400)
+@given(
+    script_text(
+        [
+            "focus = {",
+            "shared_focus = {",
+            "joint_focus={",
+            "has_completed_focus = {",
+            "focus_tree = {",
+            "focus\n=\n{",
+            "\t",
+            " ",
+            "\n",
+            "}",
+            "x",
         ]
-        assert V._focus_spans(text) == expected, text
+    )
+)
+def test_focus_spans_match_the_line_anchored_regex(text):
+    expected = [
+        (m.start(), _walk_block_end(text, m.end()))
+        for m in V.FOCUS_BLOCK_RE.finditer(text)
+    ]
+    assert V._focus_spans(text) == expected
 
 
 _LOOKBEHIND_FORMS = [
@@ -1815,51 +1817,69 @@ _PATTERN_PIECES = [
 ]
 
 
-def test_literal_first_patterns_match_the_lookbehind_forms():
-    # `\b` counts a non-ASCII letter as a word character; the others do not.
-    fixed = ["éoriginal_tag = GER", "étoken = a", "xmio:a mio:b", "original_tag=GER"]
-    for text in [*fixed, *_random_texts(_PATTERN_PIECES, seed=4)]:
-        for new, old in _LOOKBEHIND_FORMS:
-            got = [(m.span(), m.groups()) for m in new.finditer(text)]
-            want = [(m.span(), m.groups()) for m in re.finditer(old, text)]
-            assert got == want, (old, text)
-        for keyword in ("trait", "initial_trait"):
-            opener = re.compile(r"(?<![A-Za-z0-9_])" + keyword + r"\s*=\s*\{")
-            want_blocks = [
-                (m.start(), text[m.end() : _walk_block_end(text, m.end()) - 1])
-                for m in opener.finditer(text)
-            ]
-            assert V._sub_blocks(text, keyword) == want_blocks, (keyword, text)
+# `\b` counts a non-ASCII letter as a word character; the others do not.
+@settings(max_examples=400)
+@example("éoriginal_tag = GER")
+@example("étoken = a")
+@example("xmio:a mio:b")
+@example("original_tag=GER")
+@example('text = x text="a b" name = n include = i token = t')
+@given(script_text(_PATTERN_PIECES))
+def test_literal_first_patterns_match_the_lookbehind_forms(text):
+    for new, old in _LOOKBEHIND_FORMS:
+        got = [(m.span(), m.groups()) for m in new.finditer(text)]
+        want = [(m.span(), m.groups()) for m in re.finditer(old, text)]
+        assert got == want, old
+    for keyword in ("trait", "initial_trait"):
+        opener = re.compile(r"(?<![A-Za-z0-9_])" + keyword + r"\s*=\s*\{")
+        want_blocks = [
+            (m.start(), text[m.end() : _walk_block_end(text, m.end()) - 1])
+            for m in opener.finditer(text)
+        ]
+        assert V._sub_blocks(text, keyword) == want_blocks, keyword
 
 
-def test_relative_position_scan_matches_the_depth_walk():
+_RELATIVE_PIECES = [
+    "relative_position_id = a",
+    "relative_position_id = b",
+    "{",
+    "}",
+    " ",
+    "_",
+]
+
+
+@settings(max_examples=400)
+@given(script_text(_RELATIVE_PIECES))
+def test_relative_position_scan_matches_the_depth_walk(text):
     old = re.compile(r"(?<![A-Za-z0-9_])relative_position_id\s*=\s*([A-Za-z0-9_]+)")
-    pieces = ["relative_position_id = a", "relative_position_id = b", "{", "}", " "]
-    for text in _random_texts(pieces + ["_"], seed=5):
-        body = "trait = { token = t " + text + " }"
-        inner = V._sub_blocks(body, "trait")[0][1]
-        depth = 0
-        expected = None
-        for index, char in enumerate(inner):
-            if char in "{}":
-                depth += 1 if char == "{" else -1
-            elif depth == 0 and (match := old.match(inner, index)):
-                expected = match.group(1)
-                break
-        assert V._parse_org_traits(body)["t"].rel == expected, text
+    body = "trait = { token = t " + text + " }"
+    inner = V._sub_blocks(body, "trait")[0][1]
+    depth = 0
+    expected = None
+    for index, char in enumerate(inner):
+        if char in "{}":
+            depth += 1 if char == "{" else -1
+        elif depth == 0 and (match := old.match(inner, index)):
+            expected = match.group(1)
+            break
+    assert V._parse_org_traits(body)["t"].rel == expected
 
 
-def test_icon_lines_match_counting_from_the_top():
-    pieces = ["icon = a", 'icon="b c"', "xicon = d", "# icon = e", '"', "#"]
-    for text in _random_texts(pieces + ["\n", "\r\n", "\x0c", " ", "{"], seed=6):
-        expected = []
-        offset = 0
-        for raw_line in text.splitlines():
-            code, _comment = V.split_code_and_comment(raw_line)
-            for match in V.ICON_ASSIGNMENT_RE.finditer(V.blank_quoted_strings(code)):
-                expected.append(text.count("\n", 0, offset + match.start()) + 1)
-            offset += len(raw_line) + 1
-        assert [line for _name, line in V._iter_icon_values(text)] == expected, text
+_ICON_PIECES = ["icon = a", 'icon="b c"', "xicon = d", "# icon = e", '"', "#"]
+
+
+@settings(max_examples=400)
+@given(script_text([*_ICON_PIECES, "\n", "\r\n", "\x0c", " ", "{"]))
+def test_icon_lines_match_counting_from_the_top(text):
+    expected = []
+    offset = 0
+    for raw_line in text.splitlines():
+        code, _comment = V.split_code_and_comment(raw_line)
+        for match in V.ICON_ASSIGNMENT_RE.finditer(V.blank_quoted_strings(code)):
+            expected.append(text.count("\n", 0, offset + match.start()) + 1)
+        offset += len(raw_line) + 1
+    assert [line for _name, line in V._iter_icon_values(text)] == expected
 
 
 def test_reference_only_run_checks_callers_without_org_metadata(tmp_path):
