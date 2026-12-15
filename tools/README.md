@@ -176,8 +176,9 @@ belong. A named regression is a row like any other.
 
 Beside its tables, a validator's test file has:
 
-- One test proving `run_validations` calls every `validate_*` check, through
-  `checks_called_by_run`.
+- A test proving an opt-in flag turns its check on, through `checks_called_by_run`.
+  `all_validators_test.py` already proves a default run calls every other check;
+  add a check that a default run skips to its `_NOT_RUN_BY_DEFAULT`.
 - One run against a real tree, with no mocked source, for each check that reads its
   data from the mod.
 - A severity assertion wherever the severity is a decision: an ERROR that gates CI, or
@@ -188,10 +189,12 @@ Setup that two files need goes in `tools/shared/suite.py`. `build_validator` and
 files. `assert_findings` matches findings one to one: a string is a whole finding, a
 tuple is fragments of one. `event_block` and `decision_factory` build one event or one
 decision file from its fields. `decisions_results_for`, `call_site_scan`, `yml_scan`
-and `variable_scan` run one check or one section of a shared scan. `run_tool_script`
-runs a tool as its own process.
+and `variable_scan` run one check or one section of a shared scan. `issue_messages`
+and `issue_rows` read a validator's findings. `pooled_and_in_process` runs a
+validator with a worker pool and without one. `run_tool_script` runs a tool as its
+own process.
 
-A tool with a `main()` is tested in process, with `sys.argv` patched. At most one
+A tool with a `main()` is tested in process through `call_main`. At most one
 test per tool runs the script itself, through `run_tool_script`. Keep one where it
 exists: only a script run catches an import that works only under pytest's path. Do
 not add more, and do not repeat an in-process case as a subprocess.
@@ -214,7 +217,7 @@ Use `run.py` to run any tool by short name — no need to remember subdirectory 
 ```bash
 python3 tools/run.py --list                              # see all available tools
 python3 tools/run.py estimate_gdp USA --all              # run a tool by name
-python3 tools/run.py find_idea common/ideas/Greek.txt    # partial names work too
+python3 tools/run.py find_idea common/ideas/99_GRE_ideas.txt    # partial names work too
 python3 tools/run.py publish_workshop release --version 1.12.3  # pass args through
 python3 tools/run.py gfx_entry_generator                   # works on any platform
 python3 tools/balance/mio_report.py REPORT_ALL             # export an Excel MIO balance report
@@ -259,9 +262,36 @@ its frontmatter and intro. `--release NAME` writes the current version to
 `docs/src/content/changelogSections/vX-Y-name.md` with the next `order`. Running
 it again rewrites the version sections and keeps the page's frontmatter.
 
-The merge driver keeps a PR's new entry in the category the PR put it under. If
-main started a new version, the entry moves to the same category there. A PR
-whose category main no longer has is skipped for a human to resolve.
+#### Fix a changelog conflict
+
+GitHub shows a conflict when main and your branch both changed `Changelog.txt`.
+Nothing fixes it for you. Merge main on your machine, where Git keeps the entries
+from both sides, then clean up and push:
+
+```bash
+git fetch origin
+git merge origin/main
+python3 tools/merge_changelog.py --fix
+git commit -m "Sort the changelog" Changelog.txt
+```
+
+`pre-commit run fix-changelog --hook-stage manual` runs the same `--fix`. It says
+"Failed" when it changed the file, so commit the result.
+
+If both sides edited the same entry, you get both versions. Delete the old one.
+`--preview` lists near-identical entries.
+
+To merge such edits into one entry, opt in to the merge driver once per clone:
+
+```bash
+git config merge.changelog.driver "python3 tools/merge_changelog.py %O %A %B"
+echo "Changelog.txt merge=changelog" >> .git/info/attributes
+```
+
+The driver keeps your new entry in the category you put it under. If main started a
+new version, the entry moves to the same category there. When it cannot merge an
+entry, Git reports a conflict and the file holds only your side. Add main's entries
+by hand.
 
 ### Validation timing baselines
 
@@ -709,7 +739,7 @@ Hook entry points, CI tools, shared libraries, and other scripts that stay at th
 | **standardize_staged.py**         | Pre-commit hook: routes staged files to the correct standardizer                                                                                                                                                                                                                                                                                                                                                                                             |
 | **generate_validation_report.py** | CI: renders the PR report and comment payload for the trusted publisher                                                                                                                                                                                                                                                                                                                                                                                      |
 | **publish_validation_report.py**  | CI: trusted publisher that synchronizes the PR report comment                                                                                                                                                                                                                                                                                                                                                                                                |
-| **merge_changelog.py**            | CI: git merge driver the changelog conflict fixer uses to merge `Changelog.txt` entries without duplicating edited lines. Manual: `--fix`, `--preview`, `--beta`, and `--release` clean the changelog and write its docs pages                                                                                                                                                                                                                               |
+| **merge_changelog.py**            | Manual: `--fix`, `--preview`, `--beta`, and `--release` clean the changelog and write its docs pages. Opt-in: git merge driver that merges `Changelog.txt` entries without duplicating edited lines                                                                                                                                                                                                                                                          |
 | **validate_tools.py**             | CI: validates Python scripts in the tools directory                                                                                                                                                                                                                                                                                                                                                                                                          |
 | **gfx_entry_generator.py**        | GFX sprite entry generator (cross-platform, merges into existing `.gfx` files)                                                                                                                                                                                                                                                                                                                                                                               |
 | **shared_utils.py**               | Shared utilities: `Colors` class, `FileOpener` (LRU cache), `clean_filepath()`, `should_skip_file()`, `DEFAULT_EXTRA_SKIP_PATTERNS`, argparse helpers (`add_standard_file_arguments`, `create_validation_parser`, `create_linting_parser`), the `run_validator_main` entry point, `find_hoi4_install()` (`$HOI4_PATH`, then Steam's `libraryfolders.vdf`, the VS Code HOI4 extension `installPath` settings, then fixed paths), `extract_block_from_text()`. |

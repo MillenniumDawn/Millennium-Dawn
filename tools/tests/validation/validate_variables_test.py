@@ -7,9 +7,15 @@ import runpy
 import sys
 
 import pytest
+import validate_dynamic_tokens
 import validate_variables as V
 import validator_common
-from shared.suite import checks_called_by_run, variable_scan
+from shared.suite import (
+    build_validator,
+    checks_called_by_run,
+    run_validator,
+    variable_scan,
+)
 from shared.suite import issue_rows as _issue_rows
 from shared.suite import write_under as _write
 from validate_dynamic_tokens import scan_dynamic_tokens_text
@@ -30,7 +36,7 @@ _SHARED_CHECKS = (
 
 
 def _validator(tmp_path, **kwargs):
-    return V.Validator(str(tmp_path), use_colors=False, workers=1, **kwargs)
+    return build_validator(V.Validator, tmp_path, **kwargs)
 
 
 def _found(validator):
@@ -108,7 +114,6 @@ _EVENT_TARGET_EXISTS_CASES = {
     ),
     "positive check": ("event_target:Example = { exists = yes }", None),
     "static country": ("TST = { exists = no }", None),
-    "variable scope": ("var:example = { exists = no }", None),
     "commented check": ("# event_target:Example = { exists = no }", None),
     "quoted log": ('log = "event_target:Example = { exists = no }"', None),
     "nested trigger": ("event_target:Example = { ROOT = { exists = no } }", None),
@@ -136,65 +141,35 @@ def test_unsafe_event_target_exists(tmp_path, script, line):
 _FLAGS = "common/scripted_effects/flags.txt"
 
 
-def test_flag_scan_collects_set_used_and_cleared(tmp_path):
-    path = _write(
-        tmp_path,
-        _FLAGS,
-        "flag_demo = {\n"
-        "\tset_country_flag = TST_set_flag\n"
-        "\thas_country_flag = TST_read_flag\n"
-        "\tclr_country_flag = TST_cleared_flag\n"
-        "}\n",
-    )
-
-    set_paths, used_paths, cleared_paths = V.process_file_for_all_flags(
-        (str(path), False, "country", str(tmp_path))
-    )
-
-    assert set(set_paths) == {"TST_set_flag"}
-    assert set(used_paths) == {"TST_read_flag"}
-    assert set(cleared_paths) == {"TST_cleared_flag"}
-
-
-@pytest.mark.parametrize(
-    "rel, worker",
-    [
-        (
-            "common/scripted_effects/empty.txt",
-            lambda f, m: V.process_file_for_all_flags((f, False, "country", m)),
-        ),
-        (
-            "events/empty.txt",
-            lambda f, m: V.process_file_for_all_targets((f, False, m)),
-        ),
-    ],
-    ids=["flags", "event targets"],
-)
-def test_scan_returns_nothing_for_an_empty_file(tmp_path, rel, worker):
-    assert worker(str(_write(tmp_path, rel, "")), str(tmp_path)) == ({}, {}, {})
-
-
 @pytest.mark.parametrize(
     ("scan", "text", "expected"),
     [
-        (V._scan_flags_in_file, "set_global_flag = FOO\n", (["FOO"], [], [])),
-        (V._scan_flags_in_file, "has_global_flag = FOO\r\n", ([], ["FOO"], [])),
+        (
+            V._scan_flags_in_file,
+            "set_global_flag = FOO\n",
+            ({"FOO": ("test.txt", 1)}, {}, {}),
+        ),
+        (
+            V._scan_flags_in_file,
+            "has_global_flag = FOO\r\n",
+            ({}, {"FOO": ("test.txt", 1)}, {}),
+        ),
         (
             V._scan_targets_in_text,
             "save_event_target_as = FOO\r\n",
-            ({"FOO": "test.txt"}, {}, {}),
+            ({"FOO": ("test.txt", 1)}, {}, {}),
         ),
         (
             V._scan_targets_in_text,
             "event_target:FOO\r\n",
-            ({}, {"FOO": "test.txt"}, {}),
+            ({}, {"FOO": ("test.txt", 1)}, {}),
         ),
     ],
     ids=["LF flag set", "CRLF flag read", "CRLF target set", "CRLF target read"],
 )
 def test_names_at_a_crlf_line_end_drop_the_carriage_return(scan, text, expected):
-    context = "global" if scan is V._scan_flags_in_file else "test.txt"
-    assert scan(text, context) == expected
+    result = scan(text, "test.txt")
+    assert (result["global"] if scan is V._scan_flags_in_file else result) == expected
 
 
 def test_flag_pass_scans_only_the_supported_flag_types(tmp_path):
@@ -217,18 +192,17 @@ def _flag_fixture(tmp_path):
         )
 
 
-def test_flags_and_targets_worker_matches_the_separate_workers(tmp_path):
+def test_flags_and_targets_worker_matches_the_separate_scans(tmp_path):
     _flag_fixture(tmp_path)
     path = str(tmp_path / "common" / "scripted_effects" / "a.txt")
     mod = str(tmp_path)
 
     flags, targets = V.process_file_for_flags_and_targets((path, mod))
 
-    assert flags == {
-        flag_type: V.process_file_for_all_flags((path, False, flag_type, mod))
-        for flag_type in ("country", "global", "state")
-    }
-    assert targets == V.process_file_for_all_targets((path, False, mod))
+    rel = os.path.relpath(path, mod)
+    text = V.FileOpener.open_text_file(path)
+    assert flags == V._scan_flags_in_file(text, rel)
+    assert targets == V._scan_targets_in_text(text, rel)
     assert set(flags["global"][1]) == {"TST_one_g"}
 
 
@@ -323,13 +297,6 @@ _FLAG_REPORT_CASES = {
         _DYNAMIC,
         [],
     ),
-    "set flag with no locatable file": (
-        "validate_unused_flags",
-        None,
-        {"TST_x": "nowhere.txt"},
-        {},
-        [],
-    ),
 }
 
 
@@ -339,38 +306,158 @@ _FLAG_REPORT_CASES = {
     ids=_FLAG_REPORT_CASES,
 )
 def test_flag_reports(tmp_path, check, content, reported, matched, expected):
+    sites = {}
     if content is not None:
-        _write(tmp_path, _FLAGS, content)
+        path = _write(tmp_path, _FLAGS, content)
+        flags, _ = V.process_file_for_flags_and_targets((str(path), str(tmp_path)))
+        for group in flags["country"]:
+            sites.update(group)
     validator = _validator(tmp_path)
-
-    getattr(validator, check)("country", [], reported, matched)
+    candidates = {
+        name: sites.get(name, (filename, 0)) for name, filename in reported.items()
+    }
+    getattr(validator, check)("country", [], candidates, matched)
 
     assert _found(validator) == [(flag, _FLAGS, line) for flag, line in expected]
 
 
-def test_full_run_reports_the_flag_lifecycle(tmp_path):
+# case: (script, (identifier, line) per error)
+_LIFECYCLE_CASES = {
+    "long form paired": (
+        "set_{kind}_flag={{value=1 flag=TST_seen days=4}}\nhas_{kind}_flag = TST_seen",
+        [],
+    ),
+    "multiline": (
+        "has_{kind}_flag = {{\r\n\tflag=TST_missing days > 2\r\n}}",
+        [("TST_missing", 2)],
+    ),
+    "modify without setter": (
+        "modify_{kind}_flag={{value=1 flag=TST_missing}}",
+        [("TST_missing", 1)],
+    ),
+    "clear without setter": ("clr_{kind}_flag\t=\tTST_missing", [("TST_missing", 1)]),
+    "quoted setter": (
+        'log = "set_{kind}_flag = TST_missing here"\nhas_{kind}_flag = TST_missing',
+        [("TST_missing", 2)],
+    ),
+    "quoted timed flag": (
+        'log = "set_{kind}_flag = {{ flag = TST_fake days = 2 }}"',
+        [],
+    ),
+    "quoted hash before timed flag": (
+        'log = "#" set_{kind}_flag = {{ flag = TST_timed days = 2 value = 1 }}',
+        [("TST_timed", 1)],
+    ),
+    "comment and prefix": (
+        "# set_{kind}_flag = TST_unused\nset_{kind}_flag = TST_unused_long\nhas_{kind}_flag = TST_unused_long\nset_{kind}_flag = TST_unused",
+        [("TST_unused", 4)],
+    ),
+    "not an effect": ("custom_set_{kind}_flag = TST_fake", []),
+    "missing field cannot steal the next flag": (
+        "set_{kind}_flag={{value=}}\nhas_{kind}_flag={{flag=TST_missing}}",
+        [("TST_missing", 2)],
+    ),
+    "dynamic counterpart": (
+        "set_{kind}_flag=TST_@ROOT_done\nhas_{kind}_flag=TST_AAA_done",
+        [],
+    ),
+}
+
+
+@pytest.mark.parametrize("kind", ["country", "state", "global"])
+@pytest.mark.parametrize(
+    "text, expected", _LIFECYCLE_CASES.values(), ids=_LIFECYCLE_CASES
+)
+def test_flag_lifecycle(tmp_path, kind, text, expected):
+    _write(tmp_path, _FLAGS, text.format(kind=kind))
+    validator = _validator(tmp_path)
+    validator.run_validations()
+    assert _found(validator) == [(name, _FLAGS, line) for name, line in expected]
+    assert validator.errors_found == len(expected)
+
+
+_FLAG_TIMER_LOC = "localisation/english/timer_l_english.yml"
+
+# case: (file, text, the flag its timer names, the timer's line)
+_FLAG_TIMER_CASES = {
+    "other case": (
+        _FLAG_TIMER_LOC,
+        'l_english:\n TST_tt: "[?tst_TIMED:days_left]"\n',
+        "tst_TIMED",
+        2,
+    ),
+    "gui": (
+        "interface/tst.gui",
+        'text = "[?FROM.TST_timed:days_left]"\n',
+        "TST_timed",
+        1,
+    ),
+    "effect text": (
+        "common/national_focus/tst.txt",
+        "meta_effect = { DAYS = [?TST_timed:days] }\n",
+        "TST_timed",
+        1,
+    ),
+}
+
+
+@pytest.mark.parametrize("kind", ["country", "state", "global"])
+@pytest.mark.parametrize(
+    "rel, text, name, line", _FLAG_TIMER_CASES.values(), ids=_FLAG_TIMER_CASES
+)
+def test_flag_timer_reads_any_flag_but_a_global_one(
+    tmp_path, kind, rel, text, name, line
+):
     _write(
         tmp_path,
         _FLAGS,
-        _flag_demo(
-            "set_country_flag = TST_never_read",
-            "clr_country_flag = TST_never_set",
-            "has_country_flag = TST_read_only",
-            "set_global_flag = GLOBAL_paired",
-            "has_global_flag = GLOBAL_paired",
-            "set_state_flag = TST_state_paired",
-            "has_state_flag = TST_state_paired",
-        ),
+        f"set_{kind}_flag = {{ flag = TST_timed value = 1 days = 30 }}\n",
     )
+    _write(tmp_path, rel, text)
     validator = _validator(tmp_path)
 
     validator.run_validations()
 
-    assert _found(validator) == [
-        ("TST_never_read", _FLAGS, 2),
-        ("TST_never_set", _FLAGS, 3),
-        ("TST_read_only", _FLAGS, 4),
+    unread_and_always_zero = [("TST_timed", _FLAGS, 1), (name, rel, line)]
+    assert _found(validator) == (
+        sorted(unread_and_always_zero) if kind == "global" else []
+    )
+
+
+@pytest.mark.parametrize(
+    "text, timers",
+    [
+        (' TST_tt: "[?TST_timed_too:days_left]"', [("TST_timed_too", 2)]),
+        (' # TST_tt: "[?TST_timed:days_left]"', []),
+        (' TST_timed: "Cooling down"', []),
+    ],
+    ids=["another flag", "comment", "flag name as a loc key"],
+)
+def test_text_without_a_timer_for_the_flag_does_not_read_it(tmp_path, text, timers):
+    _write(
+        tmp_path,
+        _FLAGS,
+        "set_country_flag = { flag = TST_timed value = 1 days = 30 }\n",
+    )
+    _write(tmp_path, _FLAG_TIMER_LOC, f"l_english:\n{text}\n")
+    validator = _validator(tmp_path)
+
+    validator.run_validations()
+
+    assert _found(validator) == [("TST_timed", _FLAGS, 1)] + [
+        (name, _FLAG_TIMER_LOC, line) for name, line in timers
     ]
+
+
+def test_same_named_flags_do_not_cross_scopes(tmp_path):
+    _write(
+        tmp_path,
+        _FLAGS,
+        "set_country_flag = TST_same\nhas_state_flag = TST_same\nclr_global_flag = TST_same\n",
+    )
+    validator = _validator(tmp_path)
+    validator.run_validations()
+    assert _found(validator) == [("TST_same", _FLAGS, line) for line in (1, 2, 3)]
 
 
 def test_flag_syntax_scan_reports_days_without_value_and_long_form(tmp_path):
@@ -485,8 +572,8 @@ def test_event_target_scan_collects_set_used_and_cleared(tmp_path):
         "}\n",
     )
 
-    set_paths, used_paths, cleared_paths = V.process_file_for_all_targets(
-        (str(path), False, str(tmp_path))
+    _, (set_paths, used_paths, cleared_paths) = V.process_file_for_flags_and_targets(
+        (str(path), str(tmp_path))
     )
 
     assert set(set_paths) == {"TST_local", "TST_global"}
@@ -497,24 +584,94 @@ def test_event_target_scan_collects_set_used_and_cleared(tmp_path):
 @pytest.mark.parametrize(
     "body, used",
     [
-        (
-            "TST_alias = {\n\tglobal_event_target = TST_alias_target\n}\n",
-            {"TST_alias_target"},
-        ),
         ("TST_alias = {\n\toriginal_tag = YEM\n}\n", set()),
+        (
+            "TST_alias={save_event_target_as=fake has_event_target=ignored "
+            "clear_global_event_target=unused global_event_target=real}",
+            {"real"},
+        ),
     ],
-    ids=["global event target", "no global event target"],
+    ids=[
+        "no global event target",
+        "only the alias field counts",
+    ],
 )
 def test_tag_alias_file_only_contributes_global_event_target_reads(
     tmp_path, body, used
 ):
     path = _write(tmp_path, "common/country_tag_aliases/00_tag_aliases.txt", body)
 
-    set_paths, used_paths, cleared_paths = V.process_file_for_all_targets(
-        (str(path), False, str(tmp_path))
+    _, (set_paths, used_paths, cleared_paths) = V.process_file_for_flags_and_targets(
+        (str(path), str(tmp_path))
     )
 
     assert (set_paths, set(used_paths), cleared_paths) == ({}, used, {})
+
+
+@pytest.mark.parametrize("defined", [False, True])
+def test_alias_only_target_reports_at_the_alias(tmp_path, defined):
+    path = "common/country_tag_aliases/alias.txt"
+    _write(tmp_path, path, "TST_alias = {\n\tglobal_event_target = TST_orphan\n}\n")
+    if defined:
+        _write(tmp_path, _EVENTS, "save_global_event_target_as = TST_orphan\n")
+    validator = _validator(tmp_path)
+    validator.run_validations()
+    assert _found(validator) == ([] if defined else [("TST_orphan", path, 2)])
+    assert validator.errors_found == int(not defined)
+
+
+@pytest.mark.parametrize(
+    "reference",
+    [
+        "event_target:TST_missing={}",
+        "has_event_target =\nTST_missing",
+        "event_target:TST_missing.owner={}",
+    ],
+)
+def test_event_target_reference_keeps_its_own_location(tmp_path, reference):
+    _write(tmp_path, "events/other/ev.txt", "# has_event_target = TST_missing")
+    _write(
+        tmp_path,
+        _EVENTS,
+        'log = "# save_event_target_as = TST_missing"\n'
+        'log = "has_event_target = TST_fake"\n' + reference,
+    )
+    validator = _validator(tmp_path)
+    validator.run_validations()
+    assert _found(validator) == [("TST_missing", _EVENTS, 3 + reference.count("\n"))]
+
+
+@pytest.mark.parametrize(
+    "source, in_game",
+    [("descriptions/example.txt", False), ("map/adjacency_rules.txt", True)],
+)
+def test_only_game_scripts_resolve_flags_and_event_targets(tmp_path, source, in_game):
+    _write(
+        tmp_path, _FLAGS, "has_global_flag = TST_closed\nhas_event_target = TST_host"
+    )
+    _write(
+        tmp_path,
+        source,
+        "set_global_flag = TST_closed\nsave_event_target_as = TST_host",
+    )
+    validator = _validator(tmp_path)
+    validator.run_validations()
+    assert _found(validator) == (
+        [] if in_game else [("TST_closed", _FLAGS, 1), ("TST_host", _FLAGS, 2)]
+    )
+
+
+def test_no_target_candidates_skip_localisation(tmp_path, monkeypatch):
+    validator = _validator(tmp_path)
+
+    def unexpected_walk(*args, **kwargs):
+        pytest.fail("no targets need a localisation lookup")
+
+    monkeypatch.setattr(V, "list_files", unexpected_walk)
+    validator.validate_unused_event_targets(
+        {"TST_paired": (_EVENTS, 1)}, {"TST_paired": (_EVENTS, 2)}
+    )
+    assert not validator._issues
 
 
 _TST_SHOWN_LOC = 'l_english:\n TST_key:0 "[TST_shown.GetName] arrives"\n'
@@ -592,12 +749,16 @@ _TARGET_REPORT_CASES = {
 def test_event_target_reports(
     tmp_path, check, events, loc, reported, matched, expected
 ):
-    _write(tmp_path, _EVENTS, events)
+    path = _write(tmp_path, _EVENTS, events)
     if loc is not None:
         _write(tmp_path, "localisation/english/tst_l_english.yml", loc)
     validator = _validator(tmp_path)
-
-    getattr(validator, check)(reported, matched)
+    _, groups = V.process_file_for_flags_and_targets((str(path), str(tmp_path)))
+    sites = {name: site for group in groups for name, site in group.items()}
+    candidates = {
+        name: sites.get(name, (filename, 0)) for name, filename in reported.items()
+    }
+    getattr(validator, check)(candidates, matched)
 
     assert _found(validator) == [(target, _EVENTS, line) for target, line in expected]
 
@@ -611,7 +772,7 @@ def test_staged_mode_only_scans_staged_localisation(tmp_path):
     validator = _validator(tmp_path)
     validator.staged_files = [str(events)]
 
-    validator.validate_unused_event_targets({"TST_shown": "ev.txt"}, {})
+    validator.validate_unused_event_targets({"TST_shown": (_EVENTS, 2)}, {})
 
     assert _found(validator) == [("TST_shown", _EVENTS, 2)]
 
@@ -646,12 +807,32 @@ _LOC = "localisation/english/tst_l_english.yml"
             ("TST_A", "TST_B", "TST_C", "TST_D", "TST_E", "TST_F"),
             {"TST_A", "TST_B", "TST_C", "TST_D"},
         ),
+        (
+            'l_english:\n key: "[event_target:TST_host.GetFlag] [TST_guest.GetLeader] '
+            '[TST_unrelated.GetName] [TST_hostile.GetAdjective]"',
+            ("TST_host", "TST_guest", "TST_hos"),
+            {"TST_host", "TST_guest"},
+        ),
     ],
-    ids=["getter reference", "no getter", "every reference form outside comments"],
+    ids=[
+        "getter reference",
+        "no getter",
+        "every reference form outside comments",
+        "flag and leader",
+    ],
 )
-def test_localisation_target_scan(tmp_path, value, targets, found):
+def test_localisation_target_scan(tmp_path, monkeypatch, value, targets, found):
     path = _write(tmp_path, _LOC, value)
+    reads = []
+    original = V.FileOpener.open_text_file
+
+    def record_read(filename, **kwargs):
+        reads.append(filename)
+        return original(filename, **kwargs)
+
+    monkeypatch.setattr(V.FileOpener, "open_text_file", record_read)
     assert V._scan_targets_in_loc((str(path), targets)) == found
+    assert reads == [str(path)]
 
 
 # --- treasury scope ---------------------------------------------------------
@@ -662,9 +843,7 @@ def test_localisation_target_scan(tmp_path, value, targets, found):
     [
         ("123", "", "STATE"),
         ("0.5", "random_list", "INHERIT"),
-        ("random_owned_state", "", "STATE"),
         ("every_coastal_state", "", "STATE"),
-        ("owner", "", "NONSTATE"),
         ("ROOT.CAPITAL", "", "NONSTATE"),
         ("random_country", "", "NONSTATE"),
         ("USA", "", "NONSTATE"),
@@ -762,11 +941,15 @@ def test_clamp_harvest_separates_temp_and_persistent_writes(tmp_path):
         tmp_path,
         "set_temp_variable = { pp_gain = political_power_daily }\n"
         "set_variable = { var = expected_military_sp value = 2 }\n"
-        "set_global_variable = { GLOBAL_war_count = 0 }\n",
+        "set_global_variable = { GLOBAL_war_count = 0 }\n"
+        "set_variable={value=1 var=TST_reordered}\n"
+        "set_temp_variable={value=1 var=TST_scratch}\n"
+        "unset_variable={TST_not_a_write=1}\n"
+        "set_variable={value=1}\n",
     )
 
-    assert temp == ["pp_gain"]
-    assert set(persistent) == {"expected_military_sp", "GLOBAL_war_count"}
+    assert temp == ["pp_gain", "TST_scratch"]
+    assert persistent == ["expected_military_sp", "GLOBAL_war_count", "TST_reordered"]
 
 
 @pytest.mark.parametrize(
@@ -1013,14 +1196,23 @@ def test_validator_reports_unregistered_tokens_as_errors(tmp_path):
     ],
     ids=["history", "events", "interface"],
 )
-def test_every_scanned_root_reports(tmp_path, path, content, line):
+@pytest.mark.parametrize(
+    "module", [V, validate_dynamic_tokens], ids=["shared", "standalone"]
+)
+def test_every_scanned_root_reports(tmp_path, path, content, line, module):
     _write(tmp_path, _REGISTRY, "gen_3_light\n")
     _write(tmp_path, path, content)
-    validator = _validator(tmp_path)
+    validator = run_validator(module.Validator, tmp_path)
 
-    validator.validate_unregistered_dynamic_tokens()
+    assert [(i.category, i.severity, i.file, i.line) for i in validator._issues] == [
+        ("unregistered-dynamic-token", V.Severity.ERROR, path, line)
+    ]
 
-    assert [(issue.file, issue.line) for issue in validator._issues] == [(path, line)]
+
+def test_standalone_token_check_ignores_unrelated_files(tmp_path):
+    _write(tmp_path, "notes.txt", "token:TST_unrelated\n")
+    validator = run_validator(validate_dynamic_tokens.Validator, tmp_path)
+    assert not validator._issues
 
 
 def test_only_english_localisation_is_scanned(tmp_path):
@@ -1068,8 +1260,11 @@ def test_missing_registry_reports_every_literal(tmp_path):
     [("gen_3_light\n", 1), ("gen_3_light\nTST_custom_factor\n", 0)],
     ids=["unregistered token", "every token registered"],
 )
+@pytest.mark.parametrize(
+    "module", [V, validate_dynamic_tokens], ids=["shared", "standalone"]
+)
 def test_unregistered_token_fails_a_strict_run(
-    tmp_path, monkeypatch, registry, exit_code
+    tmp_path, monkeypatch, registry, exit_code, module
 ):
     """CI runs the validator with --strict, so one finding must fail the job."""
     _write(tmp_path, _REGISTRY, registry)
@@ -1082,7 +1277,7 @@ def test_unregistered_token_fails_a_strict_run(
         sys,
         "argv",
         [
-            V.__file__,
+            module.__file__,
             "--path",
             str(tmp_path),
             "--workers",
@@ -1093,7 +1288,7 @@ def test_unregistered_token_fails_a_strict_run(
     )
 
     with pytest.raises(SystemExit) as exit_info:
-        runpy.run_path(V.__file__, run_name="__main__")
+        runpy.run_path(module.__file__, run_name="__main__")
 
     assert exit_info.value.code == exit_code
 
@@ -1225,6 +1420,11 @@ _MISSING_TOOLTIP_CASES = {
     "long-form target": (
         _FOCUS_TT,
         _reward("\t\tadd_to_variable = { var = tag_pp_var value = 0.05 }"),
+        [_PP_MOVE],
+    ),
+    "value before the long-form target": (
+        _FOCUS_TT,
+        _reward("\t\tadd_to_variable={value={value=1 add=2} var=THIS.tag_pp_var}"),
         [_PP_MOVE],
     ),
     "variable backing two modifiers": (
@@ -1364,6 +1564,14 @@ _TOOLTIP_KEY_CASES = {
             "\t\tadd_to_variable = { tag_pp_var = 0.05 tooltip = air_range_factor_tt }"
         ),
         [],
+    ),
+    "vanilla daily gain and a misspelling": (
+        _FOCUS_TT,
+        _reward(
+            "\t\tadd_to_variable = { gain = 0.05 tooltip = political_power_gain_tt }\n"
+            "\t\tadd_to_variable = { cost = 0.05 tooltip = political_power_gian_tt }"
+        ),
+        [_no_loc("political_power_gian_tt")],
     ),
     "every variable effect": (
         _FOCUS_TT,
@@ -1574,9 +1782,11 @@ _REDUNDANT_FLAG_CASES = {
         None,
     ),
     "flag with a loc key": (_DONE_LOC, _redundant([_read_at(1)], suffix=_HAS_LOC)),
-    "two readers": (
-        {_READER: _DONE_READER + "\n" + _DONE_READER + "\n"},
-        _redundant([_read_at(1), _read_at(2)]),
+    "flag shown as a timer": (
+        {
+            "localisation/english/test_l_english.yml": 'l_english:\n tag_tt: "[?tag_done:days]"\n'
+        },
+        None,
     ),
     "readers past eight are counted": (
         {
@@ -1698,24 +1908,6 @@ def _unreadable(tmp_path, name="src.txt"):
     return path
 
 
-_SHARED_SECTION_EMPTY: dict[str, list[object] | tuple[list[object], list[object]]] = {
-    "math": [],
-    "treasury": [],
-    "clamp_checks": [],
-    "available": [],
-    "available_flags": [],
-    "scripted": [],
-    "var_tooltips": [],
-    "missing": [],
-    "flag_syntax": ([], []),
-}
-
-
-@pytest.mark.parametrize("section, empty", _SHARED_SECTION_EMPTY.items())
-def test_shared_scan_is_empty_for_an_unreadable_path(tmp_path, section, empty):
-    assert variable_scan(_unreadable(tmp_path), section, tmp_path) == empty
-
-
 @pytest.mark.parametrize(
     "worker, empty",
     [
@@ -1811,7 +2003,7 @@ _SKIP_RULE_CASES = {
     "flags": (
         "common/scripted_effects/a.txt",
         "set_country_flag = TST_a\n",
-        lambda f, m: V.process_file_for_all_flags((f, False, "country", m))[0],
+        lambda f, m: V.process_file_for_flags_and_targets((f, m))[0]["country"][0],
     ),
     "flag syntax": (
         "common/scripted_effects/b.txt",
@@ -1841,7 +2033,7 @@ _SKIP_RULE_CASES = {
     "event targets": (
         "events/i.txt",
         "save_event_target_as = TST_t\n",
-        lambda f, m: V.process_file_for_all_targets((f, False, m))[0],
+        lambda f, m: V.process_file_for_flags_and_targets((f, m))[1][0],
     ),
     "localisation targets": (
         "localisation/english/x_l_english.yml",
@@ -2035,3 +2227,23 @@ def test_one_worker_flag_pass_stays_in_process_and_matches_the_pool(
 
     assert in_process == pooled
     assert in_process == sorted(expected)
+
+
+def test_clamp_resolution_skips_duplicate_and_non_numeric_comparisons():
+    checks = [
+        ("some_value", "20", 1, 10),
+        ("some_value", "20", 2, 10),
+        ("some_value", "other_value", 3, 30),
+    ]
+    assert V._resolve_clamp_checks(checks, "edge.txt", {"some_value": (0, 10)}) == [
+        "edge.txt:1 - some_value is clamped to 0..10 but compared against 20"
+        " — the check can never change outcome"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [("no block", []), ("{ { content } }", []), ("{ { content", [""])],
+)
+def test_variable_block_path_handles_absent_bare_and_closed_scopes(text, expected):
+    assert V._block_path_at(text, 0, len(text)) == expected

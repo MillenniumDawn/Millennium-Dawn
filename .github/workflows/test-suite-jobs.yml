@@ -476,16 +476,12 @@ jobs:
     if: >-
       needs.detect-changes.outputs.full_suite == 'true' ||
       needs.detect-changes.outputs.tools == 'true'
-    runs-on: >-
-      ${{ matrix.os == 'Linux' && 'ubuntu-latest' ||
-          matrix.os == 'Windows' && 'windows-latest' || 'macos-latest' }}
+    # macOS runs after merge in tools-tests-macos.yml.
+    runs-on: ${{ matrix.os == 'Linux' && 'ubuntu-latest' || 'windows-latest' }}
     strategy:
       fail-fast: false
       matrix:
-        os: >-
-          ${{ fromJSON(
-          needs.detect-changes.outputs.offline-report-only == 'true' &&
-          '["Linux","Windows"]' || '["Linux","macOS","Windows"]') }}
+        os: [Linux, Windows]
     steps:
       - name: Checkout tools test tree
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -519,12 +515,9 @@ jobs:
             .github/workflows/nightly-pr-validation.yml
             .github/workflows/pr-cache-cleanup.yml
             .github/workflows/validator-cache.yml
-            .github/workflows/docs-quality.yml
-            .github/workflows/docs-quality-job.yml
+            .github/workflows/tools-tests-macos.yml
             .github/workflows/pr-housekeeping.yml
             .github/workflows/issue-triage.yml
-            .github/workflows/changelog-conflict-fixer.yml
-            .github/workflows/changelog-lint.yml
             docs/src/content/resources/developer-setup.md
           sparse-checkout-cone-mode: false
 
@@ -591,7 +584,6 @@ jobs:
           fi
           case "${{ matrix.os }}" in
             Linux) suite_name=tools-linux ;;
-            macOS) suite_name=tools-macos ;;
             Windows) suite_name=tools-windows ;;
           esac
           {
@@ -1239,15 +1231,80 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  # Docs checks read only docs/ and tools/docs_checks/, so they run only when
+  # those change.
   docs-quality:
     name: Docs quality
     needs: [detect-changes]
-    if: >-
-      needs.detect-changes.outputs.docs == 'true' ||
-      needs.detect-changes.outputs.full_suite == 'true'
-    uses: ./.github/workflows/docs-quality-job.yml
-    permissions:
-      contents: read
+    if: needs.detect-changes.outputs.docs == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ needs.detect-changes.outputs.checkout-repository }}
+          ref: ${{ needs.detect-changes.outputs.checkout-ref }}
+          fetch-depth: 1
+          persist-credentials: false
+          sparse-checkout: |
+            docs
+            tools/docs_checks
+          sparse-checkout-cone-mode: true
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce  # v7
+        with:
+          node-version: "24"
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: "1.4.2"
+
+      # The checks are stdlib-only, so there is no pip cache to restore.
+      - name: Setup Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v6
+        with:
+          python-version: "3.14"
+
+      - name: Install docs dependencies
+        working-directory: docs
+        run: bun install --frozen-lockfile
+
+      - name: Checker self-tests
+        run: |
+          python3 tools/docs_checks/check_link_syntax.py --self-test
+          python3 tools/docs_checks/check_accessibility_basics.py --self-test
+
+      - name: Docs checks (lint, build, links, a11y, perf, ...)
+        id: checks
+        run: python3 tools/docs_checks/check_docs.py
+
+      - name: Write docs-quality sidecar
+        if: always()
+        run: |
+          status=passed
+          errors=0
+          if [ "${{ steps.checks.outcome }}" != "success" ]; then
+            status=failed
+            errors=1
+          fi
+          {
+            printf '{"suite":"tools","job":"Docs quality",'
+            printf '"name":"docs-quality",'
+            printf '"title":"Docs quality",'
+            printf '"status":"%s","errors":%d,' "$status" "$errors"
+            printf '"warnings":0,"issues":[]}\n'
+          } >> suite-run.json
+
+      - name: Upload docs-quality results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: docs-quality-results
+          path: suite-run.json
+          if-no-files-found: error
+          retention-days: 7
 
   report:
     name: Test suite report

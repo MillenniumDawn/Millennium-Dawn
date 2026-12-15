@@ -248,6 +248,7 @@ KNOWN_VANILLA_LOC_KEYS = frozenset(
         "navy_screen_defence_factor_tt",
         "non_core_manpower_tt",
         "planning_speed_factor_tt",
+        "political_power_gain_tt",
         "production_factory_efficiency_gain_factor_tt",
         "production_factory_max_efficiency_factor_tt",
         "production_factory_start_efficiency_factor_tt",
@@ -414,8 +415,11 @@ KNOWN_VANILLA_LOC_KEYS = frozenset(
 )
 
 # Object header opening a `{` block. Numeric names so `random_list` weight
-# buckets (`50 = { ... }`) and state ids (`652 = { ... }`) parse as blocks.
-_BLOCK_RE = re.compile(r"([A-Za-z_0-9@][A-Za-z0-9_.@]*(?::[A-Za-z0-9_]+)?)\s*=\s*\{")
+# buckets (`50 = { ... }`) and state ids (`652 = { ... }`) parse as blocks. The
+# lookbehind and `*+` try each word once instead of from every character.
+_BLOCK_RE = re.compile(
+    r"(?<![A-Za-z_0-9@])([A-Za-z_0-9@][A-Za-z0-9_.@]*+(?::[A-Za-z0-9_]+)?)\s*=\s*\{"
+)
 
 
 def _child_blocks(text: str, start: int, end: int) -> List[Tuple[str, int, int, int]]:
