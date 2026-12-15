@@ -307,7 +307,7 @@ def test_idea_file_dispatch_covers_the_idea_log_checks(tmp_path, scoped_refs):
         "\tcountry = {",
         "\t\tTST_idea = {",
         "\t\t\ton_add = {",
-        '\t\t\t\tlog = "[GetDateText]: [Root.GetName]: add idea TST_other"',
+        '\t\t\t\tlog = "[GetDateText]: [Root.GetTag]: add idea TST_other"',
         "\t\t\t\tcustom_effect_tooltip = TST_tt",
         "\t\t\t}",
         "\t\t}",
