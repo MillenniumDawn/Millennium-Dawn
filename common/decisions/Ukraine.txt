@@ -28501,6 +28501,80 @@ UKR_reactivate_sov_category = {
 		}
 	}
 
+	UKR_storage_mt12_mtlb = {
+		icon = GFX_decision_icon_UKR_modernize_sov_mt_lb
+
+		ai_will_do = {
+			base = 30
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			OR = {
+				is_ai = yes
+				check_variable = { UKR_storage_selected_row = 2 }
+				check_variable = { UKR_storage_selected_row = 9 }
+				AND = {
+					check_variable = { UKR_storage_selected_row = UKR_storage_open_section }
+					has_decision = UKR_storage_mt12_mtlb
+				}
+				check_variable = { UKR_storage_selected_row = 24 }
+				check_variable = { UKR_storage_selected_row = 93 }
+			}
+			UKR_storage_mt12_mtlb_shown = yes
+		}
+
+		available = {
+			UKR_storage_mt12_mtlb_ready = yes
+		}
+
+		custom_cost_trigger = {
+			UKR_storage_mt12_mtlb_cost = yes
+		}
+		custom_cost_text = cost_0_02
+		days_remove = 60
+		days_re_enable = 0
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_storage_mt12_mtlb"
+			hidden_effect = {
+				set_temp_variable = { treasury_change = -0.02 }
+				modify_treasury_effect = yes
+			}
+			subtract_from_variable = { ukraine_has_mt12_stockpile = 20 tooltip = UKR_storage_mt12_taken_tt }
+			subtract_from_variable = { ukraine_has_mtlb_stockpile = 20 tooltip = UKR_storage_mtlb_taken_tt }
+			hidden_effect = { UKR_storage_refresh = yes }
+			custom_effect_tooltip = UKR_storage_mt12_mtlb_wait_tt
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_storage_mt12_mtlb"
+			if = {
+				limit = { NOT = { has_country_flag = UKR_storage_mt12_mtlb_created_flag } }
+				set_country_flag = UKR_storage_mt12_mtlb_created_flag
+				create_equipment_variant = {
+					name = "MT-LB MT-12"
+					type = Heavy_Anti_tank_1
+					allow_without_tech = yes
+					upgrades = {
+						H_AT_fire_control = 1
+						H_AT_warhead = 1
+						H_AT_Reliability = 1
+					}
+					obsolete = yes
+					icon = "GFX_UKR_LAND_AFV_Tracked_MT_LB_MT_LB_MT12"
+				}
+			}
+			add_equipment_to_stockpile = {
+				type = Heavy_Anti_tank_1
+				variant_name = "MT-LB MT-12"
+				amount = 20
+				producer = UKR
+			}
+		}
+	}
+
 	ukr_modernize_sov_equipment_old_support_weapons_issue = {
 		icon = GFX_decision_arms_industry
 		ai_will_do = { base = 50 }
