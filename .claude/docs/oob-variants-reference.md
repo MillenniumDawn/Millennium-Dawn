@@ -155,7 +155,7 @@ Source: `common/units/equipment/MD_mtg_ships.txt`.
 | `battle_cruiser_hull_N`      | `capital_ship` | 1-4   |
 | `battleship_hull_N`          | `capital_ship` | 0-4   |
 | `helicopter_operator_hull_N` | `carrier`      | 1-4   |
-| `carrier_hull_N`             | `carrier`      | 1-5   |
+| `aircraft_carrier_hull_N`    | `carrier`      | 1-5   |
 | `attack_submarine_hull_N`    | `submarine`    | 1-6   |
 | `missile_submarine_hull_N`   | `submarine`    | 1-6   |
 
