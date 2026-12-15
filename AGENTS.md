@@ -18,6 +18,7 @@ Millennium Dawn is a Hearts of Iron IV mod (2000-present). Game data lives in
   version, in an existing category: one short line per distinct change, not one run-on
   sentence. Skills may define their own exception.
 - Do not add attribution trailers or tool-generated footers, or sign commits.
+- Name the country in every `log =` line with `GetTag`, not `GetName`.
 - Keep the session working directory fixed. Use absolute paths or per-command flags.
 - Save-game compatibility is not required unless the task explicitly asks for it.
   Do not add migrations or compatibility shims, require old-save tests, or block a

@@ -16,6 +16,8 @@ BRA_idea_higher_minimum_wage_1 = {
 }
 ```
 
+- Name idea files `NN_ideas.txt` or `99_TAG_ideas.txt` (`99_KGD_ideas.txt`). A bare
+  `TAG.txt` is flagged.
 - Always include `picture = sprite_name`. Without it the idea shows a blank icon.
 - Include `allowed_civil_war = { always = yes }` so civil war tags keep the idea.
 - Use `original_tag`, not `tag`, in `allowed`.
