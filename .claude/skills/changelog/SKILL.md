@@ -13,7 +13,7 @@ Steps:
 
 1. Decide whether the branch needs a line. Skip `Changelog.txt` and say why when:
    - The diff touches no game files, only `tools/`, `.claude/`, `docs/`, or CI.
-   - The diff only tunes AI: weights, AI-only gates, or AI path and historical choices. The catch-all `AI:` entries on AI choices and on historical AI behavior cover it. A new or reworked AI system, new mechanic, content, or non-AI bug fix that rides along still gets its own line.
+   - The diff only tunes AI: weights and strategies, AI-only gates, or AI path and historical choices. The catch-all `AI:` entries on AI choices and on historical AI behavior cover it. A new or reworked AI system, new mechanic, content, or non-AI bug fix that rides along still gets its own line.
 
 2. Get the branch diff and commit history:
 

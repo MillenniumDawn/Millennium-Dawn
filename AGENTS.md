@@ -16,8 +16,8 @@ Millennium Dawn is a Hearts of Iron IV mod (2000-present). Game data lives in
   See "HOI4 Syntax Only" in `scripting-edge-cases.md`.
 - Every PR that changes game files adds BLUF `Changelog.txt` lines under the current
   version, in an existing category: one short line per distinct change, not one run-on
-  sentence. AI-only tuning adds no line: AI weights, AI-only gates, and AI path or
-  historical choices. The catch-all `AI:` entries cover it. A new or reworked AI system,
+  sentence. AI-only tuning adds no line: AI weights and strategies, AI-only gates, and
+  AI path or historical choices. The catch-all `AI:` entries cover it. A new or reworked AI system,
   new mechanics, content, and non-AI bug fixes still get a line. Skills may define
   other exceptions.
 - Do not add attribution trailers or tool-generated footers, or sign commits.
