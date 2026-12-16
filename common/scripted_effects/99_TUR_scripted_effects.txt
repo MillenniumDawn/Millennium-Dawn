@@ -364,126 +364,6 @@ TUR_dsp_walkout_effect = {
 	add_timed_idea = { idea = TUR_dsp_split days = 365 }
 }
 
-TUR_update_military_standing = {
-	set_variable = { TUR_military_standing_value = 0 }
-
-	#Social conservatism - government counts as double negative
-	set_variable = { TUR_military_standing_conservatism = ROOT.social_conservatism_government }
-	multiply_variable = { TUR_military_standing_conservatism = -2 }
-	add_to_variable = { TUR_military_standing_value = TUR_military_standing_conservatism }
-
-	#Military internal faction opinion counts as positive
-	set_variable = { TUR_military_standing_opinion = ROOT.the_military_opinion }
-	add_to_variable = { TUR_military_standing_value = TUR_military_standing_opinion }
-
-	#Corruption above level 5 is -20 points per level
-	set_variable = { TUR_military_standing_corruption = { value = corruption_level subtract = 5 max = 0 multiply = -20 } }
-	add_to_variable = { TUR_military_standing_value = TUR_military_standing_corruption }
-
-	#Bad economic cycle is -25 points per level below stable growth
-	set_variable = { TUR_military_standing_economy = 0 }
-	if = {
-		limit = { has_idea = stagnation }
-		add_to_variable = { TUR_military_standing_economy = -25 }
-	}
-	else_if = {
-		limit = { has_idea = recession }
-		add_to_variable = { TUR_military_standing_economy = -50 }
-	}
-	else_if = {
-		limit = { has_idea = depression }
-		add_to_variable = { TUR_military_standing_economy = -75 }
-	}
-	add_to_variable = { TUR_military_standing_value = TUR_military_standing_economy }
-
-	#Interest rate multiplied by -5
-	set_variable = { TUR_military_standing_interest_rate = ROOT.interest_rate }
-	round_variable = TUR_military_standing_interest_rate
-	multiply_variable = { TUR_military_standing_interest_rate = -5 }
-	add_to_variable = { TUR_military_standing_value = TUR_military_standing_interest_rate }
-
-	#Different parties have different base opinions
-	set_variable = { TUR_military_standing_party = 0 }
-	if = {
-		limit = {
-			OR = {
-				check_variable = { ruling_party = 10 }
-				check_variable = { ruling_party = 11 }
-				check_variable = { ruling_party = 19 }
-			}
-		}
-		set_variable = { TUR_military_standing_party = -250 }
-	}
-	else_if = {
-		limit = {
-			OR = {
-				AND = {
-					NOT = { has_completed_focus = TUR_beacon_of_islam }
-					western_autocrats_are_in_power = yes
-				}
-				check_variable = { ruling_party = 5 }
-				check_variable = { ruling_party = 6 }
-				check_variable = { ruling_party = 7 }
-				check_variable = { ruling_party = 8 }
-				check_variable = { ruling_party = 9 }
-				check_variable = { ruling_party = 12 }
-				AND = {
-					has_completed_focus = TUR_beacon_of_islam
-					check_variable = { ruling_party = 13 }
-				}
-				check_variable = { ruling_party = 14 }
-				check_variable = { ruling_party = 17 }
-				check_variable = { ruling_party = 20 }
-				check_variable = { ruling_party = 21 }
-				check_variable = { ruling_party = 23 }
-			}
-		}
-		set_variable = { TUR_military_standing_party = -50 }
-	}
-	else_if = {
-		limit = {
-			OR = {
-				check_variable = { ruling_party = 4 }
-				check_variable = { ruling_party = 15 }
-			}
-		}
-		set_variable = { TUR_military_standing_party = -25 }
-	}
-	else_if = {
-		limit = {
-			OR = {
-				AND = {
-					has_completed_focus = TUR_beacon_of_islam
-					check_variable = { ruling_party = 1 }
-				}
-				check_variable = { ruling_party = 2 }
-				AND = {
-					NOT = { has_completed_focus = TUR_beacon_of_islam }
-					check_variable = { ruling_party = 13 }
-				}
-				check_variable = { ruling_party = 16 }
-			}
-		}
-		set_variable = { TUR_military_standing_party = 50 }
-	}
-	else_if = {
-		limit = {
-			OR = {
-				check_variable = { ruling_party = 1 }
-				check_variable = { ruling_party = 3 }
-				check_variable = { ruling_party = 18 }
-			}
-		}
-		set_variable = { TUR_military_standing_party = 100 }
-	}
-	else_if = {
-		limit = {
-			check_variable = { ruling_party = 22 }
-		}
-		set_variable = { TUR_military_standing_party = 200 }
-	}
-	add_to_variable = { TUR_military_standing_value = TUR_military_standing_party }
-}
 TUR_parties_random = {
 	random = {
 		chance = 30
@@ -1003,4 +883,70 @@ TUR_create_syrian_buffer = {
 			}
 		}
 	}
+}
+
+TUR_republic_update_dirty = {
+	if = {
+		limit = { is_ai = no }
+		if = {
+			limit = { check_variable = { global.TUR_republic_dirty_update_var < 10000 } }
+			add_to_variable = { global.TUR_republic_dirty_update_var = 1 }
+		}
+		else = {
+			set_variable = { global.TUR_republic_dirty_update_var = 1 }
+		}
+	}
+}
+
+TUR_republic_recount = {
+	set_variable = { TUR_praetorianism = 0 }
+	for_each_loop = {
+		array = TUR_republic_owner
+		value = TUR_republic_owner_v
+		if = {
+			limit = { check_variable = { TUR_republic_owner_v = 1 } }
+			add_to_variable = { TUR_praetorianism = 1 }
+		}
+	}
+	TUR_republic_update_dirty = yes
+}
+
+# Effect: TUR_republic_start_contest
+# Purpose: Spends Political Power to start taking an institution for the government
+# Parameters:
+# - TUR_republic_slot: institution slot 0-8 in TUR_republic_owner
+# - TUR_republic_slot_owner: current owner of that slot (1 Establishment, 3 Independent)
+TUR_republic_start_contest = {
+	set_variable = { TUR_republic_contest_slot = TUR_republic_slot }
+	set_country_flag = TUR_republic_contest_pending
+	if = {
+		limit = {
+			OR = {
+				check_variable = { TUR_republic_slot = 1 }
+				check_variable = { TUR_republic_slot = 2 }
+			}
+			check_variable = { TUR_republic_owner^0 = 2 }
+		}
+		add_political_power = -25
+		set_country_flag = { flag = TUR_republic_contest_running value = 1 days = 30 }
+	}
+	else = {
+		add_political_power = -50
+		set_country_flag = { flag = TUR_republic_contest_running value = 1 days = 90 }
+	}
+	if = {
+		limit = { check_variable = { TUR_republic_slot_owner = 1 } }
+		add_to_variable = { TUR_military_discontent = 10 }
+	}
+	else = {
+		add_to_variable = { TUR_military_discontent = 3 }
+	}
+	clamp_variable = { var = TUR_military_discontent min = 0 max = 100 }
+	TUR_republic_update_dirty = yes
+}
+
+TUR_republic_resolve_contest = {
+	set_variable = { TUR_republic_owner^TUR_republic_contest_slot = 2 }
+	clr_country_flag = TUR_republic_contest_pending
+	TUR_republic_recount = yes
 }

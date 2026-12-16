@@ -20,66 +20,14 @@ on_actions = {
 			set_variable = { TUR_pkk_manpower_penalty = { value = TUR_PKK_strength multiply = -0.005 } }
 			set_variable = { TUR_pkk_org_regain_penalty = { value = TUR_PKK_strength multiply = -0.003 } }
 
-			if = { limit = { has_idea = the_military }
-				# Calculate current tier
-				set_temp_variable = { TUR_mil_tier = 1 }
-				if = { limit = { check_variable = { TUR_military_standing_value < -1 } }
-					set_temp_variable = { TUR_mil_tier = 2 }
+			if = {
+				limit = {
+					has_country_flag = TUR_republic_contest_pending
+					NOT = { has_country_flag = TUR_republic_contest_running }
 				}
-				if = { limit = { check_variable = { TUR_military_standing_value < -49 } }
-					set_temp_variable = { TUR_mil_tier = 3 }
-				}
-				if = { limit = { check_variable = { TUR_military_standing_value < -99 } }
-					set_temp_variable = { TUR_mil_tier = 4 }
-				}
-				if = { limit = { check_variable = { TUR_military_standing_value < -149 } }
-					set_temp_variable = { TUR_mil_tier = 5 }
-				}
-				if = { limit = { check_variable = { TUR_military_standing_value < -199 } }
-					set_temp_variable = { TUR_mil_tier = 6 }
-				}
-
-				# Only swap ideas if the tier changed
-				if = {
-					limit = { NOT = { check_variable = { TUR_current_mil_tier = TUR_mil_tier } } }
-					set_variable = { TUR_current_mil_tier = TUR_mil_tier }
-
-					remove_ideas = {
-						TUR_military_happy
-						TUR_military_anger1
-						TUR_military_anger2
-						TUR_military_anger3
-						TUR_military_anger4
-						TUR_military_anger5
-					}
-
-					if = {
-						limit = { check_variable = { TUR_current_mil_tier = 6 } }
-						add_ideas = TUR_military_anger5
-						remove_ideas = the_military
-					}
-					else_if = {
-						limit = { check_variable = { TUR_current_mil_tier = 5 } }
-						add_ideas = TUR_military_anger4
-					}
-					else_if = {
-						limit = { check_variable = { TUR_current_mil_tier = 4 } }
-						add_ideas = TUR_military_anger3
-					}
-					else_if = {
-						limit = { check_variable = { TUR_current_mil_tier = 3 } }
-						add_ideas = TUR_military_anger2
-					}
-					else_if = {
-						limit = { check_variable = { TUR_current_mil_tier = 2 } }
-						add_ideas = TUR_military_anger1
-					}
-					else = {
-						add_ideas = TUR_military_happy
-					}
-				}
+				TUR_republic_resolve_contest = yes
 			}
-			TUR_update_military_standing = yes
+			TUR_republic_update_dirty = yes
 		}
 	}
 
