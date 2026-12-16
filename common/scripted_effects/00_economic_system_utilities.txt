@@ -1,8 +1,7 @@
 # INFO: The file is a series of other effects to interact with the money system
 flat_productivity_change_effect = {
 	every_controlled_state = {
-		add_to_variable = { productivity_state_var = temp_productivity_change }
-		clamp_variable = { var = productivity_state_var min = 100 }
+		set_variable = { productivity_state_var = { value = productivity_state_var add = temp_productivity_change max = 100 } }
 		custom_effect_tooltip = flat_productivity_change_effect_TT
 	}
 	ingame_update_setup = yes
@@ -10,8 +9,7 @@ flat_productivity_change_effect = {
 
 state_flat_productivity_change_effect = {
 	custom_effect_tooltip = flat_productivity_change_effect_TT
-	add_to_variable = { productivity_state_var = temp_productivity_change }
-	clamp_variable = { var = productivity_state_var min = 100 }
+	set_variable = { productivity_state_var = { value = productivity_state_var add = temp_productivity_change max = 100 } }
 	hidden_effect = {
 		CONTROLLER = {
 			ingame_update_setup = yes
@@ -232,24 +230,11 @@ take_manual_debt_effect = {
 repay_manual_debt_effect = {
 	if = {
 		limit = { check_variable = { repay_debt_max = 1 } }
-		set_temp_variable = { repay_temp = treasury }
-		if = {
-			limit = { check_variable = { debt < repay_temp } }
-			set_temp_variable = { repay_temp = debt }
-		}
+		set_temp_variable = { repay_temp = { value = treasury min = debt } }
 	}
 	else = {
-		set_temp_variable = { repay_temp = repay_debt_amount }
-		if = {
-			limit = { check_variable = { treasury < repay_temp } }
-			set_temp_variable = { repay_temp = treasury }
-		}
-		if = {
-			limit = { check_variable = { debt < repay_temp } }
-			set_temp_variable = { repay_temp = debt }
-		}
+		set_temp_variable = { repay_temp = { value = repay_debt_amount min = treasury min = debt } }
 	}
-	clamp_temp_variable = { var = repay_temp min = 0 }
 	if = {
 		limit = { check_variable = { repay_temp > 0 } }
 		subtract_from_variable = { treasury = repay_temp }
