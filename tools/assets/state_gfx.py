@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Cooked by Warner
-# YOU SHOULD DO `pip install Pillow` IN CMD IF YOU GET ERRORS FOR 'PIL' MODULE.
+# Needs Pillow (`pip install --group runtime`).
 
 import csv
 import importlib
