@@ -417,11 +417,9 @@ CHI_apply_single_commission_tier = {
 }
 CHI_update_sinicization = {
 	set_temp_variable = { sinicization_compliance = { value = THIS.compliance subtract = THIS.resistance divide = 100 } }
-	set_temp_variable = { sinicization_extra_change = { value = sinicization_base_change multiply = sinicization_compliance } }
-	add_to_temp_variable = { sinicization_base_change = sinicization_extra_change }
+	add_to_temp_variable = { sinicization_base_change = { value = sinicization_base_change multiply = sinicization_compliance } }
 	set_temp_variable = { sinicization_compliance = CHI.CHI_sinicization_modifier }
-	set_temp_variable = { sinicization_extra_change = { value = sinicization_base_change multiply = sinicization_compliance } }
-	add_to_temp_variable = { sinicization_base_change = sinicization_extra_change }
+	add_to_temp_variable = { sinicization_base_change = { value = sinicization_base_change multiply = sinicization_compliance } }
 }
 
 # The SAR state is the canonical store; CHI keeps a mirror because decision-category descriptions cannot scope to a state id.
@@ -775,8 +773,12 @@ CHI_bri_complete_project = {
 
 			CHI = {
 				set_temp_variable = { int_investment_change = CHI_bri_return_per_project }
-				set_temp_variable = { bri_return_mult = { value = 1 add = CHI_bri_returns_multiplier_base add = modifier@CHI_bri_returns_multiplier } }
-				multiply_temp_variable = { int_investment_change = bri_return_mult }
+				set_temp_variable = {
+					int_investment_change = {
+						value = int_investment_change
+						multiply = { value = 1 add = CHI_bri_returns_multiplier_base add = modifier@CHI_bri_returns_multiplier }
+					}
+				}
 				modify_international_investment_effect = yes
 			}
 		}

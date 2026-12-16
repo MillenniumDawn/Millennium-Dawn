@@ -363,8 +363,7 @@ get_project_slot_in_state = {
 # Add completed building to state (called by complete_project).
 add_finished_buildings = {
 	set_temp_variable = { var_cost = { value = ROOT.project_monetary_cost^ROOT.project multiply = -1 } }
-	set_temp_variable = { _remaining = { value = ROOT.project_build_amount^ROOT.project max = 1 } }
-	divide_temp_variable = { var = var_cost value = _remaining }
+	set_temp_variable = { var_cost = { value = var_cost divide = { value = ROOT.project_build_amount^ROOT.project max = 1 } } }
 
 	# Buildings to Add
 	if = { limit = { check_variable = { ROOT.project_building_type^ROOT.project = 1 } }
@@ -420,11 +419,9 @@ precompute_state_construction_data = {
 	# State-local construction speed bonus (infra + internet + state-flag effects)
 	set_temp_variable = { local_state_modifier = 0 }
 
-	set_temp_variable = { tmp_speed = { value = building_level@infrastructure multiply = 0.15 } }
-	add_to_temp_variable = { local_state_modifier = tmp_speed }
+	add_to_temp_variable = { local_state_modifier = { value = building_level@infrastructure multiply = 0.15 } }
 
-	set_temp_variable = { tmp_speed = { value = building_level@internet_station multiply = 0.05 } }
-	add_to_temp_variable = { local_state_modifier = tmp_speed }
+	add_to_temp_variable = { local_state_modifier = { value = building_level@internet_station multiply = 0.05 } }
 
 	if = { limit = { has_state_flag = currently_encouraged_investments }
 		add_to_temp_variable = { local_state_modifier = 0.15 }
