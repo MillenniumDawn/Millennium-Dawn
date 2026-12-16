@@ -85,19 +85,11 @@ policy_transition_raise_amount = {
 
 # Limits temp policy_transition_amount to the room left under the cap, given temp policy_transition_current
 policy_transition_limit_raise = {
-	set_temp_variable = { policy_transition_room = { value = @policy_transition_cost_cap subtract = policy_transition_current } }
-	if = {
-		limit = { check_variable = { policy_transition_amount > policy_transition_room } }
-		set_temp_variable = { policy_transition_amount = policy_transition_room }
-	}
+	set_temp_variable = { policy_transition_amount = { value = policy_transition_amount min = { value = @policy_transition_cost_cap subtract = policy_transition_current } } }
 }
 
 policy_transition_limit_war_support = {
-	set_temp_variable = { policy_transition_room = { value = @policy_transition_cut_cap subtract = policy_transition_war_support } }
-	if = {
-		limit = { check_variable = { policy_transition_amount < policy_transition_room } }
-		set_temp_variable = { policy_transition_amount = policy_transition_room }
-	}
+	set_temp_variable = { policy_transition_amount = { value = policy_transition_amount max = { value = @policy_transition_cut_cap subtract = policy_transition_war_support } } }
 }
 
 policy_transition_cut_amount = {
@@ -124,11 +116,7 @@ policy_transition_sync_stability = {
 
 # Applied through temp policy_transition_amount so the law preview shows the Stability line
 policy_transition_add_cut_penalty = {
-	set_temp_variable = { policy_transition_room = { value = @policy_transition_cut_cap subtract = policy_transition_cut_stability } }
-	if = {
-		limit = { check_variable = { policy_transition_amount < policy_transition_room } }
-		set_temp_variable = { policy_transition_amount = policy_transition_room }
-	}
+	set_temp_variable = { policy_transition_amount = { value = policy_transition_amount max = { value = @policy_transition_cut_cap subtract = policy_transition_cut_stability } } }
 	if = {
 		limit = { check_variable = { policy_transition_amount < 0 } }
 		policy_transition_ensure_modifier = yes
@@ -139,8 +127,7 @@ policy_transition_add_cut_penalty = {
 }
 
 policy_transition_add_tax_penalty = {
-	add_to_variable = { policy_transition_tax_stability = policy_transition_amount }
-	clamp_variable = { var = policy_transition_tax_stability min = @policy_transition_tax_cap max = 0 }
+	set_variable = { policy_transition_tax_stability = { value = policy_transition_tax_stability add = policy_transition_amount clamp = { min = @policy_transition_tax_cap max = 0 } } }
 	policy_transition_sync_stability = yes
 }
 
@@ -527,8 +514,7 @@ policy_transition_tax_points = {
 }
 
 policy_transition_add_tax_bonus = {
-	add_to_variable = { policy_transition_tax_bonus = policy_transition_amount }
-	clamp_variable = { var = policy_transition_tax_bonus min = 0 max = @policy_transition_tax_bonus_cap }
+	set_variable = { policy_transition_tax_bonus = { value = policy_transition_tax_bonus add = policy_transition_amount clamp = { min = 0 max = @policy_transition_tax_bonus_cap } } }
 	policy_transition_sync_stability = yes
 }
 
