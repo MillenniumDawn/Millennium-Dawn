@@ -1037,7 +1037,10 @@ def validate_oob_references(
 
     if not has_land_oob:
         return [
-            f"{filename}: {tag} owns states at game start but has no land OOB (oob/set_oob) - nation will be unplayable until save/reload"
+            f"{filename}: {tag} owns states at game start but loads no land OOB "
+            f"(oob/set_oob), which leaves it unplayable until a save and reload; "
+            f"a shared one is enough, see history/countries/ADO - Andorra.txt "
+            f'(oob = "GENERIC_OOB")'
         ]
 
     return [

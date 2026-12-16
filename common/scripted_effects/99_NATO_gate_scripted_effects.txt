@@ -1,0 +1,125 @@
+# Effect: NATO_gate_record_sov_influence
+# Purpose: Saves Russia's current influence in the candidate (plus 0.05 for rounding) so later accession steps can check that it has not grown.
+# Scope: the candidate.
+NATO_gate_record_sov_influence = {
+	set_variable = { NATO_gate_sov_record = 0 }
+	for_each_loop = {
+		array = influence_array
+		value = v
+		index = i
+		if = {
+			limit = { var:v = { tag = SOV } }
+			set_variable = { NATO_gate_sov_record = influence_array_val^i }
+		}
+	}
+	add_to_variable = { NATO_gate_sov_record = 0.05 }
+	set_country_flag = NATO_gate_sov_recorded
+}
+
+# Effect: NATO_gate_recount_supporters
+# Purpose: Counts the partners that trust the candidate (60 or more) for the checks that need several consenting partners.
+# Scope: the candidate.
+NATO_gate_recount_supporters = {
+	set_variable = { NATO_gate_supporters = 0 }
+	if = {
+		limit = { check_variable = { NATO_gate_trust_ger > 59 } }
+		add_to_variable = { NATO_gate_supporters = 1 }
+	}
+	if = {
+		limit = { check_variable = { NATO_gate_trust_fra > 59 } }
+		add_to_variable = { NATO_gate_supporters = 1 }
+	}
+	if = {
+		limit = { check_variable = { NATO_gate_trust_eng > 59 } }
+		add_to_variable = { NATO_gate_supporters = 1 }
+	}
+	if = {
+		limit = { check_variable = { NATO_gate_trust_ita > 59 } }
+		add_to_variable = { NATO_gate_supporters = 1 }
+	}
+	if = {
+		limit = { check_variable = { NATO_gate_trust_spr > 59 } }
+		add_to_variable = { NATO_gate_supporters = 1 }
+	}
+	if = {
+		limit = { check_variable = { NATO_gate_trust_usa > 59 } }
+		add_to_variable = { NATO_gate_supporters = 1 }
+	}
+	if = {
+		limit = { check_variable = { NATO_gate_trust_tur > 59 } }
+		add_to_variable = { NATO_gate_supporters = 1 }
+	}
+}
+
+# Effect: NATO_gate_add_trust
+# Purpose: Changes a partner's trust in a candidate (-100 to 100, so a lost point is not refunded twice) and refreshes the candidate's supporter count. Scope is the partner.
+# Parameters:
+# - gate_candidate: ID of the candidate country
+# - gate_trust_gain: Trust points added, negative values remove trust
+NATO_gate_add_trust = {
+	if = {
+		limit = { original_tag = GER }
+		var:gate_candidate = {
+			add_to_variable = { NATO_gate_trust_ger = gate_trust_gain }
+			clamp_variable = { var = NATO_gate_trust_ger min = -100 max = 100 }
+		}
+	}
+	if = {
+		limit = { original_tag = FRA }
+		var:gate_candidate = {
+			add_to_variable = { NATO_gate_trust_fra = gate_trust_gain }
+			clamp_variable = { var = NATO_gate_trust_fra min = -100 max = 100 }
+		}
+	}
+	if = {
+		limit = { original_tag = ENG }
+		var:gate_candidate = {
+			add_to_variable = { NATO_gate_trust_eng = gate_trust_gain }
+			clamp_variable = { var = NATO_gate_trust_eng min = -100 max = 100 }
+		}
+	}
+	if = {
+		limit = { original_tag = ITA }
+		var:gate_candidate = {
+			add_to_variable = { NATO_gate_trust_ita = gate_trust_gain }
+			clamp_variable = { var = NATO_gate_trust_ita min = -100 max = 100 }
+		}
+	}
+	if = {
+		limit = { original_tag = SPR }
+		var:gate_candidate = {
+			add_to_variable = { NATO_gate_trust_spr = gate_trust_gain }
+			clamp_variable = { var = NATO_gate_trust_spr min = -100 max = 100 }
+		}
+	}
+	if = {
+		limit = { original_tag = USA }
+		var:gate_candidate = {
+			add_to_variable = { NATO_gate_trust_usa = gate_trust_gain }
+			clamp_variable = { var = NATO_gate_trust_usa min = -100 max = 100 }
+		}
+	}
+	if = {
+		limit = { original_tag = TUR }
+		var:gate_candidate = {
+			add_to_variable = { NATO_gate_trust_tur = gate_trust_gain }
+			clamp_variable = { var = NATO_gate_trust_tur min = -100 max = 100 }
+		}
+	}
+	var:gate_candidate = { NATO_gate_recount_supporters = yes }
+}
+
+# Effect: NATO_gate_cut_partner_influence
+# Purpose: Cuts Russian influence in a courted partner. Scope is the partner.
+# Parameters:
+# - gate_influence_cut: Percentage points of Russian influence removed, only while Russia has more than 3% in the partner
+NATO_gate_cut_partner_influence = {
+	if = {
+		limit = { NATO_gate_sov_influence_3 = yes }
+		set_temp_variable = { percent_change = gate_influence_cut }
+		multiply_temp_variable = { percent_change = -1 }
+		set_temp_variable = { tag_index = SOV }
+		set_temp_variable = { influence_target = THIS.id }
+		change_influence_percentage = yes
+	}
+}

@@ -458,6 +458,8 @@ def main():
     if args.release is not None and not re.search(r"[A-Za-z0-9]", args.release):
         parser.error("--release needs a release name")
     removed = []
+    page = None
+    text = ""
     try:
         if cleanup:
             ours = Path(args.paths[0] if args.paths else "Changelog.txt")
@@ -480,7 +482,6 @@ def main():
         if cleanup:
             lines, removed = clean_lines(lines)
         lines = order_lines(lines)
-        page = None
         if args.beta or args.release is not None:
             version = next(
                 (

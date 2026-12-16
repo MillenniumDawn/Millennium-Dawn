@@ -35,9 +35,12 @@ def selected_specs(batch: str, groups: Optional[Set[str]]) -> List[ValidatorSpec
         raise SystemExit(
             f"Unknown batch '{batch}'. Known batches: {', '.join(sorted(BATCHES))}"
         )
-    if groups is None:
-        return list(BATCHES[batch])
-    return [spec for spec in BATCHES[batch] if set(spec.groups) & groups]
+    specs = list(BATCHES[batch])
+    if groups is not None:
+        specs = [spec for spec in specs if set(spec.groups) & groups]
+    if any(spec.name == "mios" for spec in specs):
+        specs = [spec for spec in specs if spec.name != "mio-references"]
+    return specs
 
 
 def _output_paths(output_dir: str, name: str) -> Tuple[str, str]:

@@ -235,10 +235,9 @@ def test_far_from_surface_settles_suspects_exactly(monkeypatch):
 
 def test_surface_samples_of_a_degenerate_mesh_are_its_vertices():
     positions = np.zeros((3, 3))
-    samples = optimize_mesh._surface_samples(
-        positions, np.array([[0, 1, 2]]), 5, np.random.default_rng(0)
-    )
-    assert samples.shape == (3, 3)
+    for sampler in (optimize_mesh._surface_samples, optimize_mesh.area_samples):
+        samples = sampler(positions, np.array([[0, 1, 2]]), 5, np.random.default_rng(0))
+        assert samples.shape == (3, 3)
 
 
 class _FakeBackend:
@@ -355,7 +354,7 @@ def test_meshopt_backend_simplifies_and_keeps_the_spike(monkeypatch):
 
 def test_meshopt_backend_explains_a_missing_package(monkeypatch):
     monkeypatch.setitem(sys.modules, "meshoptimizer", None)
-    with pytest.raises(SystemExit, match="pip install meshoptimizer"):
+    with pytest.raises(SystemExit, match="pip install --group mesh"):
         optimize_mesh.MeshoptBackend()
 
 

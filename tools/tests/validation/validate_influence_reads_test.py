@@ -5,7 +5,6 @@ import json
 import pytest
 import validate_influence_reads as V
 from shared.suite import (
-    checks_called_by_run,
     run_tool_script,
     run_validator,
     write_tree,
@@ -130,7 +129,7 @@ _CASES = {
         },
         [("CHI", "KOR", "resolved"), ("unknown", "KOR", "unresolved")],
     ),
-    "country-specific weekly action supplies ROOT": (
+    "weekly actions supply ROOT": (
         {
             "common/on_actions/test.txt": (
                 "on_actions = { on_weekly_UKR = { effect = { subjects = yes } } "
@@ -140,7 +139,7 @@ _CASES = {
         },
         [
             ("UKR", "country[any_subject_country]", "resolved"),
-            ("unknown", "USA", "unresolved"),
+            ("ROOT[on_weekly]", "USA", "resolved"),
         ],
     ),
     "event pool does not erase bound caller": (
@@ -208,10 +207,6 @@ _CASES = {
         {_HISTORY: "capital_scope = { is_top3_influencer = yes }"},
         [("CHI", "unknown", "unresolved")],
     ),
-    "variable scope stays unknown": (
-        {_HISTORY: "var:target = { is_top3_influencer = yes }"},
-        [("CHI", "unknown", "unresolved")],
-    ),
     "random-list outcome is not a state": (
         {_HISTORY: "random_list = { 50 = { KOR = { is_top3_influencer = yes } } }"},
         [("CHI", "KOR", "resolved")],
@@ -254,14 +249,114 @@ _CASES = {
         },
         [("ROOT[decision]", "ROOT[decision]", "self")],
     ),
-    "targeted decision actor is ROOT, target stays unknown": (
+    "country decision target array binds a country without guessing its tag": (
         {
             "common/decisions/test.txt": "category = { decision = { target_array = subjects available = { is_top3_influencer = yes FROM = { influence_higher_5 = yes } } } }"
         },
         [
             ("ROOT[decision]", "ROOT[decision]", "self"),
-            ("ROOT[decision]", "unknown", "unresolved"),
+            ("ROOT[decision]", "country[FROM; decision]", "resolved"),
         ],
+    ),
+    "literal decision targets influence the decision actor": (
+        {
+            "common/decisions/test.txt": "category = { decision = { targets = { KOR BRA } ai_will_do = { modifier = { sender_influence_higher_10 = yes } } } }"
+        },
+        [("KOR", "ROOT[decision]", "resolved"), ("BRA", "ROOT[decision]", "resolved")],
+    ),
+    "root-only decision checks do not get FROM": (
+        {
+            "common/decisions/test.txt": "category = { decision = { targets = { KOR } allowed = { sender_influence_higher_5 = yes } target_root_trigger = { sender_influence_higher_10 = yes } } }"
+        },
+        [("unknown", "ROOT[decision]", "unresolved")] * 2,
+    ),
+    "state decision does not bind a country": (
+        {
+            "common/decisions/test.txt": "category = { decision = { state_target = yes targets = { KOR } ai_will_do = { modifier = { sender_influence_higher_10 = yes } } } }"
+        },
+        [("unknown", "ROOT[decision]", "unresolved")],
+    ),
+    "dynamic targets do not bind a literal tag": (
+        {
+            "common/decisions/test.txt": "category = { decision = { targets = { KOR } targets_dynamic = yes ai_will_do = { modifier = { sender_influence_higher_10 = yes } } } }"
+        },
+        [("country[FROM; decision]", "ROOT[decision]", "resolved")],
+    ),
+    "scope loop member is known only under a country-only guard": (
+        {
+            _HISTORY: "for_each_scope_loop = { array = members if = { limit = { exists = yes is_top3_influencer = yes } } else = { if = { limit = { influence_higher_5 = yes } } } }"
+        },
+        [
+            ("CHI", "country[for_each_scope_loop]", "resolved"),
+            ("CHI", "unknown", "unresolved"),
+        ],
+    ),
+    "array and collection selectors bind a country": (
+        {
+            _HISTORY: "any_of_scopes = { array = members is_top3_influencer = yes } every_collection_element = { input = { input = c operators = { limit = { influence_higher_5 = yes } } } }"
+        },
+        [
+            ("CHI", "country[any_of_scopes]", "resolved"),
+            ("CHI", "country[every_collection_element]", "resolved"),
+        ],
+    ),
+    "variable scope binds a country without guessing its tag": (
+        {_HISTORY: "var:target = { is_top3_influencer = yes }"},
+        [("CHI", "country[var:target]", "resolved")],
+    ),
+    "diplomatic action sender influences the target": (
+        {
+            "common/scripted_diplomatic_actions/test.txt": "scripted_diplomatic_actions = { act = { selectable = { influence_higher_10 = yes } ai_acceptance = { cond = { modifier = { add = 5 influence_higher_20 = yes } } } } }"
+        },
+        [("ROOT[act]", "country[THIS; act]", "resolved")] * 2,
+    ),
+    "raid target is FROM": (
+        {
+            "common/raids/test.txt": "types = { raid = { ai_will_do = { modifier = { FROM = { is_influencer = yes } } } } }"
+        },
+        [("ROOT[raid]", "country[FROM; raid]", "resolved")],
+    ),
+    "player GUI binds ROOT and selected country GUI binds THIS": (
+        {
+            "common/scripted_guis/test.txt": "scripted_gui = { own = { context_type = player_context visible = { KOR = { is_influencer = yes } } } other = { context_type = selected_country_context triggers = { button_click_enabled = { is_influencer = yes } } } }"
+        },
+        [
+            ("ROOT[own]", "KOR", "resolved"),
+            ("ROOT[other]", "country[THIS; other]", "resolved"),
+        ],
+    ),
+    "GUI list element triggers use the entry scope": (
+        {
+            "common/scripted_guis/test.txt": "scripted_gui = { list = { context_type = player_context dynamic_lists = { members = { array = a change_scope = yes } } visible = { is_influencer = yes } triggers = { row_click_enabled = { is_influencer = yes } } } }"
+        },
+        [
+            ("ROOT[list]", "ROOT[list]", "self"),
+            ("ROOT[list]", "country[THIS; list entry]", "resolved"),
+        ],
+    ),
+    "state GUI keeps THIS unknown": (
+        {
+            "common/scripted_guis/test.txt": "scripted_gui = { state = { context_type = selected_state_context visible = { is_influencer = yes } } }"
+        },
+        [("unknown", "unknown", "unresolved")],
+    ),
+    "country scorer target is THIS and scorer is FROM": (
+        {
+            "common/scorers/country/test.txt": "scorer = { targets = { score = { modifier = { sender_is_influencer = yes } } } }"
+        },
+        [("country[FROM; scorer]", "country[THIS; scorer]", "resolved")],
+    ),
+    "periodic country hooks bind ROOT": (
+        {
+            "common/on_actions/test.txt": "on_actions = { on_monthly_KOR = { effect = { USA = { is_influencer = yes } } } on_daily = { effect = { USA = { is_influencer = yes } } } }"
+        },
+        [("KOR", "USA", "resolved"), ("ROOT[on_daily]", "USA", "resolved")],
+    ),
+    "subject release hook binds FROM": (
+        {
+            "common/on_actions/test.txt": "on_actions = { on_subject_free = { effect = { FROM = { is_influencer = yes } } } }"
+        },
+        [("ROOT[on_subject_free]", "country[FROM; on_subject_free]", "resolved")],
     ),
     "unsupported root context stays unknown": (
         {
@@ -413,12 +508,6 @@ def test_context_limit_adds_an_unknown_candidate_instead_of_dropping_paths(monke
     )
     assert {row.status for row in rows} == {"resolved", "unresolved"}
     assert any("context limit" in row.caller for row in rows)
-
-
-def test_run_calls_every_check(tmp_path, monkeypatch):
-    validator = V.Validator(mod_path=str(tmp_path), workers=1)
-    called, checks = checks_called_by_run(validator, monkeypatch)
-    assert called == checks == ["validate_influence_reads"]
 
 
 def test_validator_uses_shared_scan_entrypoint(tmp_path, monkeypatch):

@@ -21,7 +21,7 @@ A tree is a modernization candidate when it shows drift like:
 - `ai_will_do` with a flat `base = N` and no modifiers: no bankruptcy guard on costly focuses, no path-flag gating on political branches, no rival-path suppression.
 - No `common/ai_strategy_plans/<TAG>_strategy_plans.txt`, so the in-game AI cannot meaningfully play the nation's branching content.
 - Buildings or stat rewards with no treasury cost behind them, no `modify_treasury_effect` or `*_expenditure` call anywhere near an `add_building_construction` or office reward.
-- Logging that's missing, or doesn't match the current `log = "[GetDateText]: [This.GetName]: focus <ID> executed"` format.
+- Logging that's missing, or doesn't match the current `log = "[GetDateText]: [Root.GetTag]: Focus <ID>"` format.
 - Stat buffs stacked as permanent ideas instead of routed through a variable-backed entry in `common/dynamic_modifiers/`.
 - Starting debt/treasury numbers that push the nation past the interest-rate spiral (see the debt/treasury check below).
 
@@ -76,7 +76,7 @@ Run the verification gates below after each chunk, before starting the next one.
 | Flat stat buff via permanent `add_ideas` stacking                                     | Route through the nation's dynamic modifier: `add_to_variable` on the backing var with a `tooltip`, `add_dynamic_modifier` only on first use                                                                     |
 | Building or office reward with no cost                                                | Pair with `set_temp_variable = { treasury_change = -X } modify_treasury_effect = yes`, or a `small_`/`medium_`/`large_expenditure` call for GDP-scaled costs, per [Code Resource](/dev-resources/code-resource/) |
 | `ai_will_do` with no modifiers                                                        | `base = N` plus modifier blocks: path-flag gating, rival-path `factor = 0`, and a bankruptcy guard on costly focuses                                                                                             |
-| Missing or outdated log line                                                          | `log = "[GetDateText]: [This.GetName]: focus <ID> executed"` as the first line of `completion_reward`                                                                                                            |
+| Missing or outdated log line                                                          | `log = "[GetDateText]: [Root.GetTag]: Focus <ID>"` as the first line of `completion_reward`                                                                                                                      |
 | No `search_filters`, or a single-layer filter                                         | Two-layer filters: the nation/faction custom filter plus a generic `FOCUS_FILTER_*`                                                                                                                              |
 | Stacked permanent ideas used as a reform ladder                                       | A timed idea with `swap_ideas` between rungs                                                                                                                                                                     |
 | Military-industrial reward left disconnected from the nation's MIO                    | `if = { limit = { has_dlc = "Arms Against Tyranny" } mio:<TAG>_x = { add_mio_funds = N } }`                                                                                                                      |

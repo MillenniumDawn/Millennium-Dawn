@@ -14,7 +14,7 @@ from typing import List, Optional, Tuple
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from shared_utils import FileOpener
+from shared_utils import FileOpener, validation_config
 from validate_tech_categories import _TAGS_GLOB, load_known_categories
 from validator_common import (
     BaseValidator,
@@ -38,6 +38,7 @@ _EFFECTS = frozenset(
         "add_mastery_bonus",
     }
 )
+_EFFECT_RE = re.compile("|".join(sorted(_EFFECTS)))
 
 # Blocks that name the object granting the bonus.
 _FOCUS_BLOCKS = frozenset({"focus", "shared_focus", "joint_focus"})
@@ -63,6 +64,9 @@ _VALIDATE_PATTERNS = [
 
 _DECISIONS_DIR = "common/decisions/"
 _MIO_DIR = "common/military_industrial_organization/"
+_NAME_NOT_OWNER_ID_EXCEPTIONS = frozenset(
+    validation_config("validate_bonus_names", "name_not_owner_id_exceptions")
+)
 
 
 def _direct_field(
@@ -151,6 +155,8 @@ def _walk(
             kind, token, accepted = owner if owner else (None, None, ())
             out.append((name, value, kind, token, accepted, name_start))
             continue
+        if not _EFFECT_RE.search(text, body_start, body_end):
+            continue
         children = _child_blocks(text, body_start, body_end)
         found = _owner_for(
             name, text, body_start, body_end, children, depth, in_decisions, in_mio
@@ -179,7 +185,7 @@ def _scan_file(
     except (OSError, UnicodeDecodeError):
         return []
     # Cheap prefilter: only ~150 of the ~6000 scanned files grant a bonus.
-    if not any(effect in text for effect in _EFFECTS):
+    if not _EFFECT_RE.search(text):
         return []
     rel = os.path.relpath(filepath, mod_path).replace(os.sep, "/")
     records: List[
@@ -268,7 +274,13 @@ class Validator(BaseValidator):
                             line,
                         )
                     )
-                elif self.name_not_owner_id and accepted and name not in accepted:
+                elif (
+                    self.name_not_owner_id
+                    and accepted
+                    and name not in accepted
+                    and f"{kind}::{token}::{effect}::{name}"
+                    not in _NAME_NOT_OWNER_ID_EXCEPTIONS
+                ):
                     results.append(
                         self._issue(
                             "bonus-name-not-owner-id",

@@ -666,7 +666,19 @@ manipulate_politics_action_available = {
 	ERI_is_not_transitional_government = yes
 }
 
+coup_game_rule_allows_target = {
+	if = {
+		limit = { has_game_rule = { rule = allow_coups option = AI_ONLY } }
+		custom_trigger_tooltip = { tooltip = RULE_COUP_AI_ONLY_TT is_ai = yes }
+	}
+	else_if = {
+		limit = { has_game_rule = { rule = allow_coups option = BLOCKED } }
+		custom_trigger_tooltip = { tooltip = RULE_COUP_BLOCKED_TT always = no }
+	}
+}
+
 coup_is_available = {
+	coup_game_rule_allows_target = yes
 	NOT = { has_government = ROOT }
 	NOT = { is_subject_of = ROOT }
 	ROOT = { has_political_power > 200 }
@@ -680,6 +692,60 @@ coup_is_available = {
 			}
 		}
 		ROOT = { NOT = { has_government = democratic } }
+	}
+}
+
+# These conditions must still hold during preparation and execution.
+coup_operation_target_valid = {
+	coup_game_rule_allows_target = yes
+	NOT = { has_government = ROOT }
+	any_controlled_state = { is_capital = no }
+	if = {
+		limit = { ROOT = { is_ai = yes } }
+		ai_coup_target_allowed = yes
+	}
+}
+
+coup_operation_target_available = {
+	coup_operation_target_valid = yes
+	hidden_trigger = {
+		if = {
+			limit = { ROOT = { is_ai = yes } }
+			# Prefer the influence route only if the monthly AI can actually use it here.
+			NOT = {
+				AND = {
+					is_in_array = { ROOT.auto_influence_array = THIS }
+					coup_is_available = yes
+				}
+			}
+		}
+	}
+	if = { limit = { ROOT = { has_government = fascism } }
+		fascism > 0.2
+	}
+	if = { limit = { ROOT = { has_government = nationalist } }
+		nationalist > 0.2
+	}
+	if = { limit = { ROOT = { has_government = communism } }
+		communism > 0.2
+	}
+	if = { limit = { ROOT = { has_government = democratic } }
+		democratic > 0.2
+	}
+	if = { limit = { ROOT = { has_government = neutrality } }
+		neutrality > 0.2
+	}
+	OR = {
+		AND = {
+			is_major = no
+			has_war = no
+			has_stability < 0.7 #majors are harder to coup
+		}
+		AND = {
+			has_war = no
+			has_stability < 0.5
+		}
+		has_stability < 0.35 #can always coup at low stability
 	}
 }
 
@@ -758,6 +824,16 @@ ai_influence_in_action_reach = {
 		is_in_array = { ROOT.influence_targets = this }
 		is_in_array = { ROOT.neighbors = this }
 	}
+}
+
+# THIS is the target and ROOT the AI. The influence coup and the coup operation share it, so the AI picks the same targets by either route.
+ai_coup_target_allowed = {
+	ai_influence_historical_mode = no
+	ai_influence_in_action_reach = yes
+	NOT = { is_ally_with = ROOT }
+	has_war = no
+	has_opinion = { target = ROOT value < 49 }
+	NOT = { is_in_array = { trade_agreement_partners = ROOT } }
 }
 
 has_trade_agreement_with_PREV_nation = {

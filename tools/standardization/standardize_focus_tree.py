@@ -112,10 +112,10 @@ _COMMENTED_EMPTY_BLOCK_RE = re.compile(
     r"|mutually_exclusive)\s*=\s*\{\s*\}$"
 )
 
-# Matches an existing log line so we can correct a wrong focus ID or missing prefix.
-# Handles [Root.GetName] / [This.GetName] (any capitalisation) and an optional "Focus " prefix.
+# Matches an existing log line so we can correct a wrong focus ID, a missing
+# "Focus " prefix, or a [Root.GetName] subject (any capitalisation).
 _LOG_FOCUS_RE = re.compile(
-    r'(log\s*=\s*"\[GetDateText\]:\s*\[[Rr]oot\.[Gg]etName\]:\s*)(?:[Ff]ocus\s+)?([\w-]+)(")'
+    r'(log\s*=\s*"\[GetDateText\]:\s*\[[Rr]oot\.)[Gg]et(?:Name|Tag)(\]:\s*)(?:[Ff]ocus\s+)?([\w-]+)(")'
 )
 
 # Country-specific dynamic modifiers use an uppercase country tag followed by a
@@ -373,8 +373,8 @@ def extract_focus_properties(focus_lines):
 
 
 def _fix_log_id(line: str, focus_id: str) -> str:
-    """Correct a log line: ensure 'Focus ' prefix and replace the focus ID."""
-    return _LOG_FOCUS_RE.sub(rf"\g<1>Focus {focus_id}\g<3>", line)
+    """Correct a log line: GetTag subject, 'Focus ' prefix and the focus ID."""
+    return _LOG_FOCUS_RE.sub(rf"\g<1>GetTag\g<2>Focus {focus_id}\g<4>", line)
 
 
 def _effect_has_statements(effect_block):
@@ -399,7 +399,7 @@ def effect_block_with_log(effect_block, focus_id):
     if not effect_block or not _effect_has_statements(effect_block):
         return []
     if focus_id and not any("log =" in line for line in effect_block):
-        log_line = f'\t\t\tlog = "[GetDateText]: [Root.GetName]: Focus {focus_id}"'
+        log_line = f'\t\t\tlog = "[GetDateText]: [Root.GetTag]: Focus {focus_id}"'
         if len(effect_block) == 1:
             # Expand `prop = { ... }` so the log lands INSIDE the braces, not
             # after them. _split_block bails on an inline comment (whose braces

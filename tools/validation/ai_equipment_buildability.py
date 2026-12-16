@@ -1,5 +1,6 @@
 """Advisory, bounded starting-research checks for AI equipment candidates."""
 
+import functools
 import itertools
 import math
 import re
@@ -397,6 +398,30 @@ def check_ammunition_compatibility(designs, index):
                 record["status"] = "slot-error"
                 record["reason"] = "covered by existing slot errors"
                 continue
+            providers = sorted(
+                source
+                for source, granted in grants.items()
+                if source != ammo_slot and categories & granted
+            )
+            all_can_be_empty = all(
+                source in slots
+                and slots[source] is not None
+                and not slots[source].required
+                and "empty" in domains[source]
+                for source in providers
+            )
+            if providers and not categories & entry.allowed and all_can_be_empty:
+                record["reason"] = "all compatible ammunition providers can be empty"
+                record["empty_provider_slots"] = providers
+                findings.append(
+                    Issue(
+                        Severity.WARNING,
+                        "ai-equipment-ammo-without-provider",
+                        f"{design.group}/{design.name}: {ammo_slot} can lack a compatible module; empty choices in {', '.join(providers)} remove its providers",
+                        design.file,
+                        design.line,
+                    )
+                )
             for source, choices in domains.items():
                 if source == ammo_slot or len(choices) < 2 or not grants[source]:
                     continue
@@ -442,7 +467,7 @@ def check_ammunition_compatibility(designs, index):
                 record["reason"] = (
                     "some weapon choices have no recorded ammunition allowance"
                 )
-            if record["incompatible_choices"]:
+            if record["incompatible_choices"] or record.get("empty_provider_slots"):
                 record["status"] = (
                     "partial" if record["unresolved_providers"] else "incompatible"
                 )
@@ -451,8 +476,8 @@ def check_ammunition_compatibility(designs, index):
     return analysis
 
 
-def _design_state(design, index, unlocked_hull, unlocked_module, truth):
-    priorities = [_weight(node, truth) for node in design.priorities]
+def _design_state(design, index, unlocked_hull, unlocked_module, truth, weigh):
+    priorities = [weigh(node) for node in design.priorities]
     if any(bounds is not None and bounds[1] <= 0 for bounds in priorities):
         return "deferred", "nonpositive priority at the selected start"
     slots = index.hull_slots.get(design.hull)
@@ -638,17 +663,15 @@ def check_buildability(
                     state = None
                 return state, techs
 
+            # Designs share hulls, modules, and their group's priority.
+            checks = (
+                functools.cache(lambda hull: unlocked(hull, hull_techs, "hulls")),
+                functools.cache(lambda name: unlocked(name, module_techs, "modules")),
+                truth,
+                functools.cache(lambda node: _weight(node, truth)),
+            )
             results = [
-                (
-                    design,
-                    *_design_state(
-                        design,
-                        index,
-                        lambda hull: unlocked(hull, hull_techs, "hulls"),
-                        lambda module: unlocked(module, module_techs, "modules"),
-                        truth,
-                    ),
-                )
+                (design, *_design_state(design, index, *checks))
                 for design in applicable
             ]
             coverage = {}

@@ -9,6 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
 from shared.suite import write_text as _write
 
 _CLI = Path(__file__).resolve().parents[2] / "linting" / "fix_log_ids.py"
@@ -42,7 +43,8 @@ def test_focus_finder_dispatches_to_focus_and_decision():
     assert _finder_for("common/decisions/x.txt") is dec_fn
     assert _finder_for("events/x.txt") is event_fn
     assert _finder_for("common/ideas/x.txt") is idea_fn
-    assert _finder_for("common/units/x.txt") is None
+    assert _finder_for("common/units/x.txt")([]) == []
+    assert _finder_for("map/x.txt") is None
 
 
 def test_apply_rewrites_idea_log_token(tmp_path):
@@ -56,7 +58,7 @@ def test_apply_rewrites_idea_log_token(tmp_path):
             "\tcountry = {\n"
             "\t\tTST_right = {\n"
             "\t\t\ton_add = {\n"
-            '\t\t\t\tlog = "[GetDateText]: [Root.GetName]: add idea TST_wrong"\n'
+            '\t\t\t\tlog = "[GetDateText]: [Root.GetTag]: add idea TST_wrong"\n'
             "\t\t\t\tadd_stability = 0.1\n"
             "\t\t\t}\n"
             "\t\t}\n"
@@ -80,14 +82,14 @@ def test_apply_rewrites_bare_event_option_log_token(tmp_path):
             "\tid = tst.6\n"
             "\toption = {\n"
             "\t\tname = tst.6.c\n"
-            '\t\tlog = "[GetDateText]: [This.GetName]: tst.1.c"\n'
+            '\t\tlog = "[GetDateText]: [This.GetTag]: tst.1.c"\n'
             "\t}\n"
             "}\n"
         ),
     )
 
     assert fix_file(str(event)) == (str(event), 1)
-    assert 'GetName]: tst.6.c"\n' in event.read_text(encoding="utf-8")
+    assert 'GetTag]: tst.6.c"\n' in event.read_text(encoding="utf-8")
 
 
 def test_rewrite_line_replaces_innermost_span_first():
@@ -125,7 +127,7 @@ def test_apply_rewrites_focus_log_token(tmp_path):
             "    id = TST_correct_focus\n"
             "    focus = {\n"
             "        id = TST_correct_focus\n"
-            '        log = "[GetDateText]: [Root.GetName]: Focus TST_wrong_focus"\n'
+            '        log = "[GetDateText]: [Root.GetTag]: Focus TST_wrong_focus"\n'
             "    }\n"
             "}\n"
         ),
@@ -139,6 +141,32 @@ def test_apply_rewrites_focus_log_token(tmp_path):
     assert "TST_wrong_focus" not in body
 
 
+_SUBJECT_LOG = '    log = "[GetDateText]: [This.GetName]: focus TST_named executed"\n'
+
+
+@pytest.mark.parametrize(
+    ("relpath", "body"),
+    [
+        (
+            "common/national_focus/name.txt",
+            f"focus = {{\n    id = TST_named\n{_SUBJECT_LOG}}}\n",
+        ),
+        ("common/scripted_effects/name.txt", f"TST_effect = {{\n{_SUBJECT_LOG}}}\n"),
+    ],
+    ids=["focus", "scripted effect"],
+)
+def test_apply_rewrites_log_subject_name_to_tag(tmp_path, relpath, body):
+    from fix_log_ids import fix_file
+
+    target = _shared_tree(tmp_path) / relpath
+    _write(target, body)
+
+    assert fix_file(str(target)) == (str(target), 1)
+    assert "[This.GetTag]: focus TST_named executed" in target.read_text(
+        encoding="utf-8"
+    )
+
+
 def test_apply_dry_run_does_not_write(tmp_path):
     from fix_log_ids import fix_file_dry_run
 
@@ -149,7 +177,7 @@ def test_apply_dry_run_does_not_write(tmp_path):
         "    id = TST_dry_focus\n"
         "    focus = {\n"
         "        id = TST_dry_focus\n"
-        '        log = "[GetDateText]: [Root.GetName]: Focus TST_other"\n'
+        '        log = "[GetDateText]: [Root.GetTag]: Focus TST_other"\n'
         "    }\n"
         "}\n"
     )
@@ -173,7 +201,7 @@ def test_apply_returns_zero_when_no_mismatch(tmp_path):
             "    id = TST_clean\n"
             "    focus = {\n"
             "        id = TST_clean\n"
-            '        log = "[GetDateText]: [Root.GetName]: Focus TST_clean"\n'
+            '        log = "[GetDateText]: [Root.GetTag]: Focus TST_clean"\n'
             "    }\n"
             "}\n"
         ),
@@ -204,7 +232,7 @@ def test_apply_rewrites_event_executed_log_token(tmp_path):
             "    id = tst.1\n"
             "    option = {\n"
             "        name = tst.1.b\n"
-            '        log = "[GetDateText]: [This.GetName]: tst.1.a executed"\n'
+            '        log = "[GetDateText]: [This.GetTag]: tst.1.a executed"\n'
             "    }\n"
             "}\n"
         ),
@@ -227,7 +255,7 @@ def test_apply_rewrites_bare_event_id_with_numeric_namespace_suffix(tmp_path):
             "    id = tst.1\n"
             "    option = {\n"
             "        name = tst.1.b\n"
-            '        log = "[GetDateText]: [This.GetName]: CZE_Army_2000.01"\n'
+            '        log = "[GetDateText]: [This.GetTag]: CZE_Army_2000.01"\n'
             "    }\n"
             "}\n"
         ),
@@ -248,9 +276,9 @@ def test_apply_does_not_rewrite_non_event_dotted_log_endings(tmp_path):
         "    id = tst.1\n"
         "    option = {\n"
         "        name = tst.1.a\n"
-        '        log = "[GetDateText]: [This.GetName]: 2025.5"\n'
-        '        log = "[GetDateText]: [This.GetName]: ROOT.capital"\n'
-        '        log = "[GetDateText]: [This.GetName]: v1.2"\n'
+        '        log = "[GetDateText]: [This.GetTag]: 2025.5"\n'
+        '        log = "[GetDateText]: [This.GetTag]: ROOT.capital"\n'
+        '        log = "[GetDateText]: [This.GetTag]: v1.2"\n'
         "        add_political_power = 10\n"
         "    }\n"
         "}\n"
@@ -272,7 +300,7 @@ def test_apply_rewrites_event_option_letter(tmp_path):
             "    id = tst.1\n"
             "    option = {\n"
             "        name = tst.1.a\n"
-            '        log = "[GetDateText]: [Root.GetName]: Event tst.1 Option b"\n'
+            '        log = "[GetDateText]: [Root.GetTag]: Event tst.1 Option b"\n'
             "    }\n"
             "}\n"
         ),
@@ -294,7 +322,7 @@ def test_apply_rewrites_decision_log_token(tmp_path):
         (
             "TAG_decisions = {\n"
             "    TAG_test_decision = {\n"
-            '        log = "[GetDateText]: [Root.GetName]: Decision TAG_other_decision"\n'
+            '        log = "[GetDateText]: [Root.GetTag]: Decision TAG_other_decision"\n'
             "        allowed = { always = yes }\n"
             "    }\n"
             "}\n"
@@ -356,7 +384,7 @@ def test_cli_writes_fix_across_the_mod_root(tmp_path, monkeypatch):
             "    id = TST_log_id_fix\n"
             "    focus = {\n"
             "        id = TST_log_id_fix\n"
-            '        log = "[GetDateText]: [Root.GetName]: Focus TST_other_id"\n'
+            '        log = "[GetDateText]: [Root.GetTag]: Focus TST_other_id"\n'
             "    }\n"
             "}\n"
         ),

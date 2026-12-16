@@ -34,6 +34,56 @@ def test_mistake_is_reported_with_relative_path_and_line(tmp_path):
     assert validator.errors_found == 1
 
 
+@pytest.mark.parametrize(
+    "path, script, expected_lines",
+    [
+        (
+            "events/character.txt",
+            "country_event = { immediate = { recruit_character = TST_leader } }\n",
+            [1],
+        ),
+        (
+            "common/scripted_effects/history/character.txt",
+            "test_effect = {\n\trecruit_character # comment\n"
+            "\t= TST_leader\n\trecruit_character = TST_other\n}\n",
+            [2, 4],
+        ),
+        (
+            "history/countries/character.txt",
+            "2000.1.1 = { recruit_character = TST_leader }\n",
+            [],
+        ),
+        (
+            "events/mentions.txt",
+            'test_effect = { log = "recruit_character = TST_leader"\n'
+            "\t# recruit_character = TST_leader\n"
+            "\tmy_recruit_character = yes\n"
+            "\tset_country_flag = recruit_character\n}\n",
+            [],
+        ),
+    ],
+)
+def test_recruit_character_is_history_only(tmp_path, path, script, expected_lines):
+    mod = tmp_path / "history" / "mod"
+    _write(mod, path, script)
+
+    validator = _validator(mod)
+    validator.run_validations()
+
+    assert [
+        (i.category, i.severity, i.file, i.line, i.message) for i in validator._issues
+    ] == [
+        (
+            "common-mistakes",
+            "error",
+            path,
+            line,
+            "recruit_character is only allowed in history/ files",
+        )
+        for line in expected_lines
+    ]
+
+
 def test_shadowed_branch_is_its_own_error_category(tmp_path):
     _write(
         tmp_path,
@@ -120,7 +170,7 @@ def test_cached_findings_follow_flags_set_in_other_files(tmp_path, monkeypatch):
     monkeypatch.setattr(
         common_mistakes,
         "check_file",
-        lambda path: checked.append(path) or real_check(path),
+        lambda path, **kwargs: checked.append(path) or real_check(path, **kwargs),
     )
     _write(
         tmp_path,
@@ -176,6 +226,51 @@ def test_events_history_and_music_trees_are_scanned(tmp_path):
         "history/countries/GER - Germany.txt",
         "music/MD_test_songs.txt",
     ]
+
+
+@pytest.mark.parametrize("stage_enum", [True, False])
+def test_equipment_enum_covers_definitions_and_clones(tmp_path, stage_enum):
+    definitions = _write(
+        tmp_path,
+        "common/units/equipment/models.txt",
+        "equipments = { frame = {} frame_1 = { upgrades = {} } }\n"
+        "duplicate_archetypes = { copy = { archetype = frame } }\n"
+        "search_filters = { values = { frame } }\n",
+    )
+    enum_path = "common/script_enums.txt"
+    enum = _write(
+        tmp_path,
+        enum_path,
+        "script_enum_equipment_bonus_type = { frame copy # frame_1 copy_1\n}\n"
+        "other_enum = { frame_1 copy_1 }\n",
+    )
+
+    def run():
+        validator = common_mistakes.Validator(
+            str(tmp_path), workers=1, staged_only=True
+        )
+        validator.staged_files = [
+            (enum if stage_enum else definitions).relative_to(tmp_path).as_posix()
+        ]
+        validator.run_validations()
+        return _findings(validator)
+
+    assert run() == [
+        (
+            enum_path,
+            1,
+            f"Equipment '{name}' is missing from script_enum_equipment_bonus_type",
+        )
+        for name in ("copy_1", "frame_1")
+    ]
+    _write(tmp_path, enum_path, "other_enum = { frame }\n")
+    assert run() == [(enum_path, 1, "Missing script_enum_equipment_bonus_type")]
+    _write(
+        tmp_path,
+        enum_path,
+        "script_enum_equipment_bonus_type = { frame copy frame_1 copy_1 }\n",
+    )
+    assert run() == []
 
 
 def test_clean_script_reports_nothing(tmp_path):

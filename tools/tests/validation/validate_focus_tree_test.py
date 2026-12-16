@@ -2,12 +2,20 @@
 
 import argparse
 import os
-import random
 import re
 
+import change_groups
 import pytest
 import validate_focus_tree as V
-from shared.suite import checks_called_by_run, event_block
+from hypothesis import given, settings
+from run_validator_batch import selected_specs
+from shared.suite import (
+    checks_called_by_run,
+    event_block,
+    issue_messages,
+    script_text,
+    write_under,
+)
 from shared.suite import write_under_str as _write
 from shared_utils import extract_block_from_text
 
@@ -21,10 +29,6 @@ def _focus_file(tmp_path, body, name="test.txt"):
 
 def _validator(tmp_path, **kwargs):
     return V.Validator(mod_path=str(tmp_path), use_colors=False, workers=1, **kwargs)
-
-
-def _messages(validator):
-    return [i.message for i in validator._issues]
 
 
 def _sprite_index(*names):
@@ -71,12 +75,37 @@ def test_duplicate_focus_id_lists_every_definition(tmp_path):
     v.validate_duplicate_focus_ids()
 
     focus_path = os.path.join("common", "national_focus", "test.txt")
-    assert _messages(v) == [
+    assert issue_messages(v) == [
         f"Duplicate focus ID 'TAG_focus_a' defined 2 times:"
         f" {focus_path}:3, {focus_path}:8"
     ]
     assert v._issues[0].line == 3
     assert v._issues[0].category == "duplicate-focus-id"
+
+
+@pytest.mark.parametrize(
+    ("first", "second"),
+    [
+        ("shared_focus", "shared_focus"),
+        ("joint_focus", "joint_focus"),
+        ("shared_focus", "joint_focus"),
+    ],
+)
+def test_duplicate_shared_definitions_keep_both_lines(tmp_path, first, second):
+    body = (
+        f"{first} = {{ id = TAG_shared_s prerequisite = {{ focus = OLD }} }}\n"
+        f"{second} = {{ id = TAG_shared_s prerequisite = {{ focus = NEW }} }}\n"
+    )
+    filepath = _focus_file(tmp_path, body)
+    validator = _validator(tmp_path)
+    validator.validate_duplicate_focus_ids()
+
+    relative = os.path.join("common", "national_focus", "test.txt")
+    assert issue_messages(validator) == [
+        f"Duplicate focus ID 'TAG_shared_s' defined 2 times: {relative}:1, {relative}:2"
+    ]
+    assert validator._issues[0].line == 1
+    assert validator._focus_registry()[1]["TAG_shared_s"] == (filepath, 2, [["NEW"]])
 
 
 def test_registry_keeps_the_first_definition_of_a_shared_focus(tmp_path):
@@ -139,7 +168,7 @@ def test_orphan_focus_reported_only_when_the_target_exists_elsewhere(tmp_path):
     v = _validator(tmp_path)
     v.validate_orphan_focuses()
 
-    assert _messages(v) == [
+    assert issue_messages(v) == [
         "Orphan focus 'TAG_focus_orphan': prerequisite group"
         " ['TAG_focus_elsewhere'] not present in tree"
     ]
@@ -200,7 +229,7 @@ def test_missing_prerequisites_report_case_mismatches_and_dedupe(tmp_path):
     v = _validator(tmp_path)
     v.validate_missing_prerequisite_targets()
 
-    assert _messages(v) == [
+    assert issue_messages(v) == [
         "Missing prerequisite target 'TAG_focus_MISSPELLED' (referenced by"
         " 'TAG_shared_s'): case-mismatch reference 'TAG_focus_MISSPELLED' —"
         " defined as 'TAG_focus_misspelled' (works on Windows, fails on Linux)",
@@ -276,7 +305,7 @@ def test_relative_position_forward_and_missing_targets(tmp_path):
     v = _validator(tmp_path)
     v.validate_relative_position_targets()
 
-    assert _messages(v) == [
+    assert issue_messages(v) == [
         "Focus 'TAG_focus_forward' uses relative_position_id 'TAG_focus_late',"
         " which is defined later in the file - move 'TAG_focus_late' above it",
         "Focus 'TAG_focus_ghost' uses relative_position_id 'TAG_focus_nowhere',"
@@ -313,7 +342,7 @@ def test_missing_focus_loc_keys_reported_per_key(tmp_path):
     v = _validator(tmp_path)
     v.validate_missing_loc_keys()
 
-    assert _messages(v) == [
+    assert issue_messages(v) == [
         "Missing loc key 'TAG_focus_b_desc' for focus 'TAG_focus_b'"
     ]
     assert v._issues[0].category == "missing-loc-key"
@@ -384,29 +413,86 @@ ICON_TREE = """focus_tree = {
 \tfocus = { id = TAG_focus_a x = 0 y = 0 cost = 1 icon = GFX_known }
 \tfocus = { id = TAG_focus_b x = 2 y = 0 cost = 1 icon = GFX_ghost }
 \tfocus = { id = TAG_focus_c x = 4 y = 0 cost = 1 icon = "GFX_[?var]" }
+\tfocus = {
+\t\tid = TAG_focus_d x = 6 y = 0 cost = 1
+\t\ticon = { GFX_ghost = { has_country_flag = f } GFX_known = yes }
+\t}
+\tfocus = {
+\t\tid = TAG_focus_e x = 8 y = 0 cost = 1
+\t\tcompletion_reward = { icon = GFX_ghost }
+\t}
 }
 """
 
 
+def _no_vanilla(monkeypatch):
+    monkeypatch.setattr("sprite_index._vanilla_gfx_files", lambda: [])
+    monkeypatch.setattr("sprite_index._load_vanilla_sprite_manifest", frozenset)
+
+
 @pytest.mark.parametrize(
-    "sprites, expected",
+    "sprites, wip, expected",
     [
         (
             _sprite_index("GFX_known"),
-            ["Missing icon sprite 'GFX_ghost' for focus 'TAG_focus_b'"],
+            frozenset(),
+            [
+                "Missing icon sprite 'GFX_ghost' for focus 'TAG_focus_b'",
+                "Missing icon sprite 'GFX_ghost' for focus 'TAG_focus_d'",
+            ],
         ),
-        (frozenset({"GFX_a"}), []),
+        (
+            _sprite_index("GFX_known", "GFX_ghost"),
+            frozenset({"GFX_known"}),
+            [
+                "WIP icon 'GFX_known' for focus 'TAG_focus_a', pending art",
+                "WIP icon 'GFX_known' for focus 'TAG_focus_d', pending art",
+            ],
+        ),
+        (frozenset(), frozenset(), []),
     ],
-    ids=["missing sprite", "sprite index failed to load"],
+    ids=["missing sprite", "WIP art", "sprite index failed to load"],
 )
-def test_focus_icons(tmp_path, monkeypatch, sprites, expected):
+def test_focus_icons(tmp_path, monkeypatch, sprites, wip, expected):
     _focus_file(tmp_path, ICON_TREE)
-    monkeypatch.setattr(V, "build_sprite_index", lambda *a, **kw: sprites)
+    monkeypatch.setattr(V, "build_icon_sprite_index", lambda *a, **kw: sprites)
+    monkeypatch.setattr(V, "build_wip_sprite_index", lambda *a, **kw: wip)
     v = _validator(tmp_path, missing_icons=True)
     v.validate_focus_icons()
 
-    assert _messages(v) == expected
+    assert issue_messages(v) == expected
     assert {i.category for i in v._issues} <= {"missing-focus-icon"}
+
+
+def test_sprite_only_rename_checks_unchanged_focus(tmp_path, monkeypatch):
+    _no_vanilla(monkeypatch)
+    path = "interface/goals.gfx"
+    _focus_file(tmp_path, ICON_TREE.replace("GFX_ghost", "GFX_known"))
+    sprites = "\n".join(
+        f'spriteType = {{ name = "{name}" }}'
+        for name in sorted(_sprite_index("GFX_known"))
+    )
+    for name, missing in (("GFX_known", False), ("GFX_renamed", True)):
+        _write(
+            tmp_path,
+            path,
+            "spriteTypes = {\n" + sprites.replace("GFX_known", name) + "\n}",
+        )
+        changed = change_groups.classify([path])
+        spec = next(
+            spec
+            for spec in selected_specs(
+                "targeted-b",
+                {group for group in change_groups.GROUP_PATTERNS if changed[group]},
+            )
+            if spec.name == "focus-tree"
+        )
+        validator = _validator(tmp_path, missing_icons="--missing-icons" in spec.args)
+        validator.run_validations()
+        assert (
+            any(i.category == "missing-focus-icon" for i in validator._issues)
+            is missing
+        )
 
 
 # --- staged reporting scope -------------------------------------------------
@@ -466,7 +552,7 @@ def _problem_and_clean_mod(tmp_path, monkeypatch):
         'l_english:\n TAG_focus_clean:0 "C"\n TAG_focus_clean_desc:0 "C desc"\n',
     )
     monkeypatch.setattr(
-        V, "build_sprite_index", lambda *a, **kw: _sprite_index("GFX_known")
+        V, "build_icon_sprite_index", lambda *a, **kw: _sprite_index("GFX_known")
     )
     return staged
 
@@ -1142,15 +1228,14 @@ def test_brace_pairs_match_find_matching_brace_from_every_offset(text):
         ), start
 
 
-def test_brace_pairs_match_find_matching_brace_on_random_text():
-    rng = random.Random(20261002)
-    for _ in range(400):
-        text = "".join(rng.choice('{}"\\ a\n') for _ in range(rng.randint(0, 40)))
-        pairs = V._brace_pairs(text)
-        for start in range(len(text) + 1):
-            assert V._block_at(text, start, pairs) == extract_block_from_text(
-                text, start
-            ), (text, start)
+@settings(max_examples=400)
+@given(script_text('{}"\\ a\n', max_pieces=40))
+def test_brace_pairs_match_find_matching_brace_on_any_text(text):
+    pairs = V._brace_pairs(text)
+    for start in range(len(text) + 1):
+        assert V._block_at(text, start, pairs) == extract_block_from_text(
+            text, start
+        ), start
 
 
 def test_brace_pairs_record_unclosed_braces_and_skip_quoted_ones():
@@ -1206,7 +1291,6 @@ WORD_BOUNDARY_ORIGINALS = {
     "_FOCUS_TREE_START": r"\bfocus_tree\s*=\s*\{",
     "_SHARED_FOCUS_DEF_START": r"\b(?:shared_focus|joint_focus)\s*=\s*\{",
     "_FOCUS_ID_RE": r"\bfocus\s*=\s*\{",
-    "_ICON_LINE_RE": r'\bicon\s*=\s*(?:"([^"]*)"|([^\s{}]+))',
     "_RELATIVE_POSITION_RE": r"\brelative_position_id\s*=\s*(\S+)",
     "_PREREQ_BLOCK_RE": r"\bprerequisite\s*=\s*\{([^}]*)\}",
     "_SHARED_REF_RE": r"\bshared_focus\s*=\s*(\w+)",
@@ -1717,6 +1801,108 @@ _MONEY_COST_CASES = {
         frozenset(),
         (0.0, True, True),
     ),
+    "capped GDP percentage is income": (
+        "set_temp_variable = { treasury_change = { value = gdp_total multiply = 0.2 } }\n"
+        "clamp_temp_variable = { var = treasury_change max = 80 }\n"
+        "modify_treasury_effect = yes",
+        frozenset(),
+        (0.0, False, False),
+    ),
+    "GDP income capped below zero": (
+        "set_temp_variable = { treasury_change = { value = gdp_total multiply = 0.2 } }\n"
+        "clamp_temp_variable = { var = treasury_change max = -2 }\n"
+        "modify_treasury_effect = yes",
+        frozenset(),
+        (0.0, True, True),
+    ),
+    "additional operation can reverse GDP income": (
+        "set_temp_variable = { treasury_change = { value = gdp_total multiply = 0.2 subtract = 50 } }\n"
+        "modify_treasury_effect = yes",
+        frozenset(),
+        (0.0, True, True),
+    ),
+    "GDP-capped debt reduction": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "multiply = 0.05 min = { value = gdp_total multiply = 0.01 } multiply = -1 } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, False, False),
+    ),
+    "nonnegative floor before debt reduction": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "max = debt multiply = -0.5 } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, False, False),
+    ),
+    "cap after debt reduction": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "multiply = -1 min = gdp_total } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, False, False),
+    ),
+    "positive floor after debt reduction": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "multiply = -1 max = gdp_total } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, True, True),
+    ),
+    "unknown debt cap": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "min = { value = unknown } multiply = -1 } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, True, True),
+    ),
+    "negative debt cap": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "min = { value = gdp_total multiply = -1 } multiply = -1 } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, True, True),
+    ),
+    "positive capped debt": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "min = debt multiply = 1 } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, True, True),
+    ),
+    "double negative debt": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "multiply = -1 multiply = -1 } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, True, True),
+    ),
+    "unsupported trailing operation": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "multiply = -1 add = debt } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, True, True),
+    ),
+    "unbounded intermediate debt cap": (
+        "set_temp_variable = { debt_change = { value = debt "
+        "min = { value = gdp_total multiply = 100000000 } multiply = -1 } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, True, True),
+    ),
+    "proportional debt cut": (
+        "set_temp_variable = { debt_change = { value = debt multiply = -0.2 } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, False, False),
+    ),
+    "proportional debt increase": (
+        "set_temp_variable = { debt_change = { value = debt multiply = 0.2 } }\n"
+        "modify_debt_effect = yes",
+        frozenset(),
+        (0.0, True, True),
+    ),
     "bare identifier change": (
         "set_temp_variable = { treasury_change = needed_money }\n"
         "modify_treasury_effect = yes",
@@ -1971,6 +2157,12 @@ _IDEAS = (
     "\tTAG_callback = { on_add = { subtract_from_variable = { var = treasury value = cost } } }\n"
     "} }\n"
 )
+_SPLIT_CHARGES = (
+    "split-treasury-charges",
+    "1 focus(es) showing more than one treasury line in one reward (set"
+    " skip_payment = 1 before the building effects and charge the sum once):"
+    " TAG_focus_a (line 3)",
+)
 _UNNEEDED_TREASURY_CHECK = (
     "unneeded-treasury-guard",
     "1 focus(es) whose ai_will_do lowers the weight on bankruptcy or a high"
@@ -2162,6 +2354,36 @@ _GUARD_REPORT_CASES = {
         BANKRUPTCY_GUARD,
         [],
     ),
+    "two charging building effects": (
+        _BUILD_EFFECT,
+        "",
+        "build_effect = yes\n\t\t\tbuild_effect = yes",
+        BANKRUPTCY_GUARD,
+        [_SPLIT_CHARGES],
+    ),
+    "building effect beside a literal charge": (
+        _BUILD_EFFECT,
+        "",
+        f"build_effect = yes\n\t\t\t{_spend(-4)}",
+        BANKRUPTCY_GUARD,
+        [_SPLIT_CHARGES],
+    ),
+    "skip_payment, then one summed charge": (
+        _BUILD_EFFECT,
+        "",
+        f"{_SKIP}\n\t\t\tbuild_effect = yes\n\t\t\tbuild_effect = yes\n\t\t\t"
+        + _spend(-10),
+        BANKRUPTCY_GUARD,
+        [],
+    ),
+    "charges in exclusive branches": (
+        _BUILD_EFFECT,
+        "",
+        "if = { limit = { always = yes } build_effect = yes }\n\t\t\t"
+        "else = { build_effect = yes }",
+        BANKRUPTCY_GUARD,
+        [],
+    ),
 }
 
 
@@ -2323,7 +2545,7 @@ def test_bankruptcy_warnings_aggregate_per_file(tmp_path):
     v = _validator(tmp_path)
     v.validate_ai_will_do_guards()
 
-    assert _messages(v) == [
+    assert issue_messages(v) == [
         "2 focus(es) spending >= 1bn without the bankruptcy guard:"
         " TAG_focus_a (line 3), TAG_focus_b (line 12)"
     ]
@@ -2501,7 +2723,7 @@ def test_cross_country_findings_aggregate_per_file(tmp_path):
     v = _validator(tmp_path)
     v.validate_cross_country_event_tooltips()
 
-    assert _messages(v) == [
+    assert issue_messages(v) == [
         "4 focus(es) fire an event to another nation without a"
         " TT_IF_THEY_ACCEPT tooltip: TAG_focus_0 (line 4), TAG_focus_1"
         " (line 13), TAG_focus_2 (line 22) and 1 more"
@@ -3036,3 +3258,11 @@ def test_parser_keeps_trees_separate_and_skips_unclosed_tree(tmp_path):
     source = V._FocusFile(path, str(tmp_path))
     assert [tree["id"] for tree in source.layout()["trees"]] == ["a", "b"]
     assert _layout_validator(tmp_path).layout_counts["overlap_pairs"] == 0
+
+
+def test_relative_position_scan_ignores_focus_blocks_without_an_id(tmp_path):
+    path = write_under(
+        tmp_path, "common/national_focus/edge.txt", "focus = { cost = 1 }"
+    )
+    source = V._FocusFile(str(path), str(tmp_path))
+    assert V._scan_relative_positions(source) == []

@@ -1,0 +1,579 @@
+ideas = {
+	country = {
+		# European Offices
+		EU_commission_office_idea = {
+			picture = European_Commission
+			cancel = { NOT = { has_idea = EU_member } }
+			modifier = {
+				political_power_gain = 0.30
+			}
+			on_add = {
+				set_variable = { global.eu_commission = ROOT.id }
+				eu_queue_office_redistribution = yes
+			}
+			on_remove = {
+				for_each_scope_loop = {
+					array = global.EU_member
+					country_event = EUevent.21
+				}
+				set_variable = { global.eu_commission = EUU.id }
+				clear_variable = EU_admin_subsidies
+				clear_variable = EU_global_exp_subsidies
+				eu_queue_office_redistribution = yes
+				set_global_flag = { flag = eu_commission_office_ai value = 1 days = 14 }
+			}
+		}
+		EU_high_repr_office_idea = {
+			picture = European_External_Action_Service
+			cancel = { NOT = { has_idea = EU_member } }
+			modifier = {
+				foreign_influence_modifier = 0.05
+				opinion_gain_monthly_factor = 0.25
+				trade_opinion_factor = 0.25
+				improve_relations_maintain_cost_factor = -0.50
+			}
+			on_add = {
+				set_variable = { global.eu_high_repr = ROOT.id }
+				eu_queue_office_redistribution = yes
+			}
+			on_remove = {
+				for_each_scope_loop = {
+					array = global.EU_member
+					country_event = EUevent.21
+				}
+				set_variable = { global.eu_high_repr = EUU.id }
+				clear_variable = EU_global_exp_subsidies
+				eu_queue_office_redistribution = yes
+				set_global_flag = { flag = EU_high_repr_office_unlocked_ai value = 1 days = 14 }
+			}
+		}
+		EU_court_office_idea = {
+			picture = European_Commission
+			cancel = { NOT = { has_idea = EU_member } }
+			modifier = {
+				political_power_gain = 0.15
+				stability_factor = 0.10
+				corruption_cost_factor = -0.25
+			}
+			on_add = { set_variable = { global.eu_court = ROOT.id } }
+			on_remove = {
+				for_each_scope_loop = {
+					array = global.EU_member
+					country_event = EUevent.21
+				}
+				set_variable = { global.eu_court = EUU.id }
+			}
+		}
+		EU_ECB_office_idea = {
+			picture = ECB_President
+			cancel = { NOT = { has_idea = EU_member } }
+			modifier = {
+				econ_cycle_upg_cost_multiplier_modifier = -0.15
+				political_power_gain = 0.10
+				custom_modifier_tooltip = EU_central_bank_idea_president_tt
+			}
+			on_add = { set_variable = { global.eu_ECB = ROOT.id } }
+			on_remove = {
+				for_each_scope_loop = {
+					array = global.EU_member
+					country_event = EUevent.21
+				}
+				set_variable = { global.eu_ECB = EUU.id }
+				set_global_flag = { flag = EU_ECB_office_ai value = 1 days = 14 }
+			}
+		}
+		EU_frontex_office_idea = {
+			picture = Frontex
+			cancel = { NOT = { has_idea = EU_member } }
+			modifier = {
+				political_power_gain = 0.10
+			}
+			on_add = {
+				set_variable = { global.eu_frontex = ROOT.id }
+				eu_queue_office_redistribution = yes
+			}
+			on_remove = {
+				for_each_scope_loop = {
+					array = global.EU_member
+					country_event = EUevent.21
+				}
+				set_variable = { global.eu_frontex = EUU.id }
+				clear_variable = EU_admin_subsidies
+				eu_queue_office_redistribution = yes
+				set_global_flag = { flag = EU_frontex_office_ai value = 1 days = 14 }
+			}
+		}
+		EU_parliament_office_idea = {
+			picture = European_Parliament
+			cancel = { NOT = { has_idea = EU_member } }
+			modifier = {
+				political_power_gain = 0.10
+			}
+			on_add = {
+				set_variable = { global.eu_parliament = ROOT.id }
+				eu_queue_office_redistribution = yes
+			}
+			on_remove = {
+				for_each_scope_loop = {
+					array = global.EU_member
+					country_event = EUevent.21
+				}
+				set_variable = { global.eu_parliament = EUU.id }
+				clear_variable = EU_global_exp_subsidies
+				eu_queue_office_redistribution = yes
+				set_global_flag = { flag = EU_parliament_office_ai value = 1 days = 14 }
+			}
+		}
+		EU_council_office_idea = {
+			picture = European_Council
+			cancel = { NOT = { has_idea = EU_member } }
+			modifier = {
+				political_power_gain = 0.15
+			}
+			on_add = { set_variable = { global.eu_council = ROOT.id } }
+			on_remove = {
+				for_each_scope_loop = {
+					array = global.EU_member
+					country_event = EUevent.21
+				}
+				set_variable = { global.eu_council = EUU.id }
+				set_global_flag = { flag = EU_council_president_ai value = 1 days = 14 }
+			}
+		}
+		EU_ECOFIN_office_idea = {
+			picture = ECB_President
+			cancel = { NOT = { has_idea = EU_member } }
+			modifier = {
+				political_power_gain = 0.10
+				tax_rate_change_multiplier_modifier = -0.10
+				custom_modifier_tooltip = EU_ministry_of_economy_and_finance_idea_tt
+			}
+			on_add = { set_variable = { global.eu_ecofin = ROOT.id } }
+			on_remove = {
+				for_each_scope_loop = {
+					array = global.EU_member
+					country_event = EUevent.21
+				}
+				set_variable = { global.eu_ecofin = EUU.id }
+				set_global_flag = { flag = EU_ecofin_office_open_ai value = 1 days = 14 }
+			}
+		}
+		EU_UN_ambassador_office_idea = {
+			picture = European_External_Action_Service
+
+			cancel = { NOT = { has_idea = EU_member } }
+			modifier = {
+				political_power_gain = 0.15
+			}
+			on_add = {
+				set_variable = { global.eu_ambassador = ROOT.id }
+				if = {
+					limit = { is_in_array = { global.unsc_pending_permanent_member_revocations = THIS } }
+					remove_from_array = { global.unsc_pending_permanent_member_revocations = THIS }
+					set_country_flag = EU_ambassador_granted_p5
+				} else_if = {
+					limit = { NOT = { has_idea = p5_member } }
+					set_country_flag = EU_ambassador_granted_p5
+					unsc_grant_permanent_member_or_defer = yes
+				}
+			}
+			on_remove = {
+				if = {
+					limit = { has_country_flag = EU_ambassador_granted_p5 }
+					clr_country_flag = EU_ambassador_granted_p5
+					if = {
+						limit = { is_in_array = { global.unsc_pending_permanent_member_grants = THIS } }
+						remove_from_array = { global.unsc_pending_permanent_member_grants = THIS }
+					}
+					if = {
+						limit = { has_idea = p5_member }
+						if = {
+							limit = { has_global_flag = current_ongoing_sc_vote }
+							if = {
+								limit = { NOT = { is_in_array = { global.unsc_pending_permanent_member_revocations = THIS } } }
+								add_to_array = { global.unsc_pending_permanent_member_revocations = THIS }
+							}
+						} else = {
+							remove_ideas = p5_member
+							international_systems_update = yes
+						}
+					}
+				}
+				for_each_scope_loop = {
+					array = global.EU_member
+					country_event = EUevent.21
+				}
+				set_variable = { global.eu_ambassador = EUU.id }
+				set_global_flag = { flag = EUU_ambassador_unsc_ai value = 1 days = 14 }
+			}
+		}
+		EU_innovation_office_idea = {
+			picture = European_Council
+			cancel = { NOT = { has_idea = EU_member } }
+			modifier = {
+				research_speed_factor = 0.10
+				special_project_speed_factor = 0.10
+			}
+			on_add = { set_variable = { global.eu_innovation = ROOT.id } }
+			on_remove = {
+				for_each_scope_loop = {
+					array = global.EU_member
+					country_event = EUevent.21
+				}
+				set_variable = { global.eu_innovation = EUU.id }
+			}
+		}
+		EU_energy_office_idea = {
+			picture = European_Council
+			cancel = { NOT = { has_idea = EU_member } }
+			modifier = {
+				energy_gain_multiplier = 0.10
+			}
+			on_add = { set_variable = { global.eu_energy = ROOT.id } }
+			on_remove = {
+				for_each_scope_loop = {
+					array = global.EU_member
+					country_event = EUevent.21
+				}
+				set_variable = { global.eu_energy = EUU.id }
+			}
+		}
+		EU_space_office_idea = {
+			picture = European_Council
+			cancel = { NOT = { has_idea = EU_member } }
+			modifier = {
+				political_power_gain = 0.05
+				research_speed_factor = 0.05
+			}
+			on_add = { set_variable = { global.eu_space = ROOT.id } }
+			on_remove = {
+				for_each_scope_loop = {
+					array = global.EU_member
+					country_event = EUevent.21
+				}
+				set_variable = { global.eu_space = EUU.id }
+			}
+		}
+		EU_army_office_idea = {
+			picture = European_Union_Military_Staff
+
+			cancel = { NOT = { has_idea = EU_member } }
+			modifier = {
+				army_personnel_cost_multiplier_modifier = -0.10
+				military_factories_productivity = 0.10
+				army_org_factor = 0.10
+				army_morale_factor = 0.10
+			}
+			on_add = { set_variable = { global.eu_army = ROOT.id } }
+			on_remove = {
+				for_each_scope_loop = {
+					array = global.EU_member
+					country_event = EUevent.21
+				}
+				set_variable = { global.eu_army = EUU.id }
+				set_global_flag = { flag = EU_army_office_ai value = 1 days = 14 }
+			}
+		}
+		EU_navy_office_idea = {
+			picture = European_Union_Military_Staff
+			cancel = { NOT = { has_idea = EU_member } }
+			modifier = {
+				navy_personnel_cost_multiplier_modifier = -0.10
+				dockyard_productivity = 0.10
+				naval_coordination = 0.10
+				navy_max_range_factor = 0.10
+			}
+			on_add = { set_variable = { global.eu_navy = ROOT.id } }
+			on_remove = {
+				for_each_scope_loop = {
+					array = global.EU_member
+					country_event = EUevent.21
+				}
+				set_variable = { global.eu_navy = EUU.id }
+				set_global_flag = { flag = EU_navy_office_ai value = 1 days = 14 }
+			}
+		}
+		EU_air_office_idea = {
+			picture = European_Union_Military_Staff
+			cancel = { NOT = { has_idea = EU_member } }
+			modifier = {
+				airforce_personnel_cost_multiplier_modifier = -0.10
+				military_factories_productivity = 0.10
+				air_agility_factor = 0.10
+				air_range_factor = 0.10
+			}
+			on_add = { set_variable = { global.eu_air = ROOT.id } }
+			on_remove = {
+				for_each_scope_loop = {
+					array = global.EU_member
+					country_event = EUevent.21
+				}
+				set_variable = { global.eu_air = EUU.id }
+			}
+		}
+		EU_EF_president = {
+			picture = EU_Roundel
+			cancel = { NOT = { has_idea = EU_member } }
+			modifier = {
+				political_power_gain = 0.50
+			}
+			on_add = { set_variable = { global.eu_pres_federation = ROOT.id } }
+			on_remove = {
+				for_each_scope_loop = {
+					array = global.EU_member
+					country_event = EUevent.21
+				}
+				set_variable = { global.eu_pres_federation = EUU.id }
+			}
+		}
+
+		# ----------------------------------------- #
+		# General Ideas
+		EUU_idea_gdpr = {
+			picture = EU_GDPR
+			cancel = { NOT = { has_idea = EU_member } }
+			modifier = {
+				foreign_influence_defense_modifier = 0.05
+				stability_factor = 0.05
+			}
+		}
+		foreign_data_kraken = {
+			picture = data_kraken
+			cancel = { NOT = { has_idea = EU_member } }
+			modifier = {
+				foreign_influence_defense_modifier = -0.08
+				foreign_subversive_activites = 0.50
+				research_speed_factor = -0.05
+			}
+		}
+		EU_copyright = {
+			picture = EU_copyright
+			cancel = { NOT = { has_idea = EU_member } }
+			modifier = {
+				research_speed_factor = 0.08
+				stability_factor = 0.05
+			}
+		}
+		asylum_shopping = {
+			picture = asylum_shopping
+			cancel = { NOT = { has_idea = EU_member } }
+			modifier = {
+				stability_factor = -0.05
+				bureaucracy_cost_multiplier_modifier = 0.20
+				migration_rate_value_factor = 0.15
+			}
+		}
+		relocation_asylum_seekers = {
+			picture = relocation_asylum_seekers
+			cancel = { NOT = { has_idea = EU_member } }
+			modifier = {
+				political_power_factor = -0.25
+				migration_rate_value_factor = 0.20
+				bureaucracy_cost_multiplier_modifier = 0.15
+			}
+		}
+		EU_Turkey_deal = {
+			picture = EU_Turkey
+			cancel = { NOT = { has_idea = EU_member } }
+			modifier = {
+				political_power_factor = -0.1
+				bureaucracy_cost_multiplier_modifier = 0.05
+				migration_rate_value_factor = -0.10
+			}
+		}
+		European_Asylum_Agency = {
+			picture = European_Asylum_Agency
+			cancel = { NOT = { has_idea = EU_member } }
+			modifier = {
+				stability_factor = 0.1
+				migration_rate_value_factor = -0.05
+				border_control_multiplier_modifier = -0.05
+			}
+		}
+		Frontex = {
+			picture = Frontex
+			cancel = { NOT = { has_idea = EU_member } }
+			modifier = {
+				foreign_subversive_activites = -0.50
+				stability_factor = 0.05
+				migration_rate_value_factor = -0.05
+				border_control_multiplier_modifier = -0.05
+			}
+		}
+		European_Defence_Fund = {
+			picture = EU_Roundel
+			cancel = { NOT = { has_idea = EU_member } }
+			modifier = {
+				military_factories_productivity = 0.05
+				dockyard_productivity = 0.05
+				industrial_capacity_factory = 0.1
+				industrial_capacity_dockyard = 0.1
+			}
+		}
+		European_Security_Council = {
+			picture = EU_Roundel
+			cancel = { NOT = { has_idea = EU_member } }
+			rule = {
+				can_create_factions = no
+			}
+
+			modifier = {
+				political_power_factor = 0.25
+				max_planning = 0.25
+				planning_speed = 0.25
+			}
+		}
+		EUU_cfr_eu = {
+			picture = cfr_eu
+
+			cancel = { NOT = { has_idea = EU_member } }
+			modifier = {
+				stability_factor = 0.08
+			}
+		}
+		# timed idea
+		european_spirit = {
+			picture = EU_Roundel
+			modifier = {
+				political_power_factor = 0.15
+				stability_factor = 0.05
+				foreign_influence_defense_modifier = 0.05
+				europeanism_drift = 0.02
+			}
+		}
+		EU_pre_accession_assistance = {
+			picture = EU_Roundel
+			cancel = { has_idea = EU_member }
+
+			modifier = {
+				political_power_factor = 0.25
+				tax_gain_multiplier_modifier = 0.15
+				corruption_cost_factor = -0.75
+				europeanism_drift = 0.02
+			}
+		}
+
+		ECB_zero_interest_rate_policy = {
+			picture = inflation
+			cancel = { NOT = { has_idea = EU_member } }
+
+			modifier = {
+				interest_rate_multiplier_modifier = -0.5
+				production_speed_buildings_factor = 0.10
+				stability_factor = -0.05
+			}
+		}
+		EUU_national_dept_crisis_eu = {
+			picture = financial_crisis
+			cancel = { NOT = { has_idea = EU_member } }
+
+			modifier = {
+				interest_rate_multiplier_modifier = 1.5
+				production_speed_buildings_factor = -0.15
+				stability_factor = -0.2
+			}
+		}
+		european_debt_crisis = {
+			picture = financial_crisis
+			cancel = { NOT = { has_idea = EU_member } }
+			modifier = {
+				interest_rate_multiplier_modifier = 0.75
+				production_speed_buildings_factor = -0.15
+				stability_factor = -0.1
+			}
+		}
+		euro_bonds = {
+			picture = ECB_President
+			cancel = { NOT = { has_idea = EU_member } }
+			modifier = {
+				return_on_investment_modifier = 0.015
+				interest_rate_multiplier_modifier = -1
+				production_speed_buildings_factor = 0.05
+				stability_factor = 0.05
+			}
+		}
+		euro_rescue_package = {
+			picture = ECB_President
+			cancel = { NOT = { has_idea = EU_member } }
+			modifier = {
+				interest_rate_multiplier_modifier = -0.5
+				stability_factor = 0.05
+			}
+		}
+		fiscal_union = {
+			picture = ECB_President
+			cancel = { NOT = { has_idea = EU_member } }
+			modifier = {
+				tax_gain_multiplier_modifier = 0.05
+				country_productivity_growth_modifier = 0.15
+				stability_factor = 0.05
+			}
+		}
+		European_Economic_Government = {
+			picture = ECB_President
+			cancel = { NOT = { has_idea = EU_member } }
+			modifier = {
+				tax_gain_multiplier_modifier = 0.05
+				tax_rate_change_multiplier_modifier = 0.10
+				econ_cycle_upg_cost_multiplier_modifier = -0.15
+				production_speed_buildings_factor = 0.10
+			}
+		}
+
+		withdrawal_treaty = {
+			picture = international_treaty2
+
+			cancel = { has_idea = EU_member }
+			modifier = {
+				political_power_gain = 0.15
+				stability_factor = -0.05
+				trade_opinion_factor = -0.10
+				foreign_influence_defense_modifier = 0.10
+			}
+		}
+		# timed idea
+		no_deal_exit = {
+			picture = scw_intervention_rep
+
+			cancel = { has_idea = EU_member }
+			modifier = {
+				nationalist_drift = 0.05
+				political_power_gain = -0.25
+				stability_factor = -0.15
+				trade_opinion_factor = -0.25
+			}
+		}
+
+		# timed idea
+		austerity = {
+			picture = prisoners
+
+			cancel = { NOT = { has_idea = EU_member } }
+			modifier = {
+				political_power_gain = -0.15
+				stability_factor = -0.05
+				tax_rate_change_multiplier_modifier = -0.10
+			}
+		}
+
+		Migrant_Crisis_Europe = {
+
+			picture = migrant_crisis_europe
+
+			modifier = {
+				political_power_factor = -0.1
+				nationalist_drift = 0.05
+				migration_rate_value_factor = 0.25
+				border_control_multiplier_modifier = 0.20
+			}
+		}
+	}
+
+	# The EUU Monitor is a nominal idea for some background processes for the EU. Do not delete.
+	hidden_ideas = {
+		EUU_monitor = {
+
+			allowed_civil_war = { always = yes }
+		}
+	}
+}

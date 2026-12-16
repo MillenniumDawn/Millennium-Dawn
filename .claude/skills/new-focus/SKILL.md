@@ -19,7 +19,7 @@ Steps:
    - The root focus id following the pattern `TAG_start`
    - All tags capitalised in script IDs (e.g. `SER_free_market_capitalism`, not `ser_free_market_capitalism`)
    - `relative_position_id` on all focuses after the root (all focus trees must use relative positioning)
-   - Logging in completion_reward: `log = "[GetDateText]: [Root.GetName]: Focus TAG_start"`
+   - Logging in completion_reward: `log = "[GetDateText]: [Root.GetTag]: Focus TAG_start"`
    - `search_filters` (required on all focuses)
    - `ai_will_do` (required on all focuses)
    - Commented-out optional blocks (allow_branch, prerequisite, mutually_exclusive, bypass, cancel, select_effect, bypass_effect) as scaffolding hints; remind the user to remove any that stay empty (empty trigger blocks are bloat)

@@ -10,6 +10,7 @@ import fnmatch
 import os
 import re
 import sys
+from functools import partial
 from typing import Any, Dict, FrozenSet, Iterator, List, Optional, Set, Tuple
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
@@ -20,12 +21,14 @@ from shared_utils import (
     blank_quoted_strings,
     compute_line_offsets,
     extract_block_from_text,
+    iter_statement_ops,
     line_for_offset,
     validation_config,
 )
 from validator_common import (
     BaseValidator,
     FileOpener,
+    Issue,
     Severity,
     run_validator_main,
     should_skip_file,
@@ -631,6 +634,20 @@ def _harvest_md_operation_names(operation_files: List[str]) -> Set[str]:
     return names
 
 
+def _harvest_special_project_speed_factors(project_files: List[str]) -> Set[str]:
+    """Every special project auto-generates a `<project>_speed_factor`."""
+    names: Set[str] = set()
+    for filepath in project_files:
+        text = FileOpener.open_text_file(
+            filepath, lowercase=False, strip_comments_flag=True
+        )
+        if not text:
+            continue
+        for name, _nl, _bl, _body in _extract_top_level_definition_blocks(text):
+            names.add(f"{name}_speed_factor")
+    return names
+
+
 def _extract_dynamic_modifier_names(text: str) -> List[Tuple[str, int]]:
     """Return names and lines of top-level dynamic modifier definitions."""
     return [
@@ -641,9 +658,7 @@ def _extract_dynamic_modifier_names(text: str) -> List[Tuple[str, int]]:
 
 _UNBALANCED_POLICY_RATE_VAR = "cb_policy_rate"
 _UNBALANCED_POLICY_RATE_CAP = 30  # central-bank clamp max in the economy GUI
-_UNBALANCED_INFLATION_VAR = "inflation_rate_var"
-_UNBALANCED_INFLATION_START_CAP = 0.50
-_INFLATION_HISTORY_HARD_CAP = 1.0
+_INFLATION_HISTORY_CAP = 0.50
 
 # Ordered cap rows; the first row whose match covers a key decides it.
 _CAP_ROWS: List[Dict[str, Any]] = validation_config(
@@ -674,12 +689,15 @@ _NEGATIVE_BONUS_KEYS: FrozenSet[str] = frozenset(
         "wounded_chance_factor",
         "general_death_chance_modifier",
         "tax_rate_change_multiplier_modifier",
+        "international_market_purchase_modifier",
     }
 )
 _TIMED_GRANT_RE = re.compile(
     r"\b(?P<kind>add_timed_idea|add_dynamic_modifier)\s*=\s*\{(?P<body>[^{}]*)\}"
 )
 _GRANT_NAME_RE = re.compile(r"\b(?:idea|modifier)\s*=\s*([A-Za-z0-9_.@:]+)")
+# The engine adds these to a state while one of the building's levels is damaged.
+_STATE_DAMAGE_MODIFIER_RE = re.compile(r"\bstate_damage_modifier\s*=\s*\{([^{}]*)\}")
 _GRANT_DAYS_RE = re.compile(r"\bdays\s*=")
 _PERMANENT_IDEA_RE = re.compile(
     r"\badd_ideas?\s*=\s*(?:\{(?P<list>[^{}]*)\}|(?P<single>[A-Za-z0-9_.@:]+))"
@@ -697,6 +715,8 @@ _BLOCK_OPEN_RE = re.compile(r"^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*\{\s*$")
 _INLINE_NUMERIC_PAIR_RE = re.compile(
     r"([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(-?\d+(?:\.\d+)?)"
 )
+# Which sign of a modifier helps its holder, as its definition tooltip colors it.
+_COLOR_TYPE_RE = re.compile(r"\bcolor_type\s*=\s*(good|bad|neutral)\b")
 
 
 def _parse_entry_value(raw: str) -> Optional[float]:
@@ -784,6 +804,23 @@ def _scan_grants(text: str) -> Tuple[List[str], List[str]]:
     return timed, permanent
 
 
+def _scan_dynamic_modifier_grants(text: str) -> List[str]:
+    """Every dynamic modifier name an `add_dynamic_modifier` block or a
+    building's `state_damage_modifier` grants.
+
+    Only a grant makes a definition do anything: `has_dynamic_modifier` and
+    `remove_dynamic_modifier` read or clear one that something else added.
+    """
+    clean = blank_quoted_strings(blank_comments(text))
+    granted: List[str] = []
+    for match in _TIMED_GRANT_RE.finditer(clean):
+        if match.group("kind") == "add_dynamic_modifier":
+            granted.extend(_GRANT_NAME_RE.findall(match.group("body")))
+    for match in _STATE_DAMAGE_MODIFIER_RE.finditer(clean):
+        granted.extend(match.group(1).split())
+    return granted
+
+
 def _direct_depth(rel: str) -> int:
     """Block depth at which a file's modifier keys sit directly under their owner."""
     path = rel.replace("\\", "/")
@@ -795,7 +832,11 @@ def _direct_depth(rel: str) -> int:
 
 
 def _is_cost_style(key: str) -> bool:
-    """A cost-style key is a bonus when negative."""
+    """A cost-style key is a bonus when negative.
+
+    Only a fallback: a key with a definition color_type reads its direction
+    from `_definition_directions` instead.
+    """
     return (
         "cost" in key
         or key.startswith("expected_")
@@ -810,21 +851,39 @@ def _is_cost_style(key: str) -> bool:
     )
 
 
-def _counted_cap(row: Dict[str, Any], key: str, value: float) -> Optional[float]:
+def _is_bonus(key: str, value: float, directions: Dict[str, bool]) -> bool:
+    """Whether *value* of *key* helps its holder.
+
+    `color_type` settles it for every modifier MD defines; the key name only
+    decides keys the engine defines and MD never restates.
+    """
+    positive_is_bonus = directions.get(key)
+    if positive_is_bonus is not None:
+        return value > 0 if positive_is_bonus else value < 0
+    return value < 0 if _is_cost_style(key) else value > 0
+
+
+def _counted_cap(
+    row: Dict[str, Any], key: str, value: float, directions: Dict[str, bool]
+) -> Optional[float]:
     """The cap value counts against, or None when the row ignores its direction."""
-    bonus = value < 0 if _is_cost_style(key) else value > 0
-    if bonus:
+    if _is_bonus(key, value, directions):
         return row.get("bonus_cap", row["cap"])
     return row["cap"] if row["direction"] == "either" else None
 
 
-def _past_cap(row: Dict[str, Any], key: str, value: float) -> bool:
-    cap = _counted_cap(row, key, value)
+def _past_cap(
+    row: Dict[str, Any], key: str, value: float, directions: Dict[str, bool]
+) -> bool:
+    cap = _counted_cap(row, key, value, directions)
     return cap is not None and abs(value) > cap
 
 
-def _cap_text(row: Dict[str, Any], key: str, value: float) -> str:
-    cap = _counted_cap(row, key, value)
+def _cap_text(
+    row: Dict[str, Any], key: str, value: float, directions: Dict[str, bool]
+) -> str:
+    cap = _counted_cap(row, key, value, directions)
+    assert cap is not None, "cannot format a cap for an uncapped direction"
     if row["direction"] == "either" and "bonus_cap" not in row:
         return f"±{cap * 100:g}%"
     return f"{'-' if value < 0 else '+'}{cap * 100:g}%"
@@ -848,13 +907,14 @@ def _cap_search_row(spec: str) -> Dict[str, Any]:
 
 
 def _scan_owned_numeric_modifiers(
-    text: str, direct_depth: int
+    text: str, direct_depth: int, *, power_balance: bool = False
 ) -> List[Tuple[str, float, int, str]]:
     """(key, value, line, owner) for literal modifiers.
 
-    The owner is the idea, trait, or modifier name that holds the modifier.
+    The owner is the enclosing definition name or balance-of-power range id.
     """
-    clean = blank_quoted_strings(blank_comments(text))
+    script = blank_comments(text)
+    clean = blank_quoted_strings(script)
     offsets = compute_line_offsets(clean)
     stack: List[str] = []
     entries = []
@@ -865,6 +925,16 @@ def _scan_owned_numeric_modifiers(
                 stack.pop()
             continue
         if brace == "{" or value == "{":
+            if power_balance and key == "range":
+                body, _ = extract_block_from_text(script, match.start())
+                key = next(
+                    (
+                        scalar
+                        for field, operator, scalar, _ in iter_statement_ops(body)
+                        if field == "id" and operator == "=" and scalar
+                    ),
+                    key,
+                )
             stack.append(key or "")
             continue
         if not stack or key in _NON_MODIFIER_KEYS:
@@ -880,6 +950,114 @@ def _scan_owned_numeric_modifiers(
             line = line_for_offset(offsets, match.start())
             entries.append((key, numeric, line, owner))
     return entries
+
+
+_ZERO_MODIFIER_LITERAL = re.compile(r"[+-]?(?:0+(?:\.0*)?|\.0+)(?:[eE][+-]?[0-9]+)?")
+_ZERO_MODIFIER_BLOCKS = _INCOME_BLOCK_KEYS | frozenset(
+    {
+        "province_modifier",
+        "targeted_modifier",
+        "equipment_bonus",
+        "add_equipment_bonus",
+        "organization_modifier",
+        "production_bonus",
+    }
+)
+_ZERO_MODIFIER_BLOCK_HINT = re.compile(
+    r"(?<![\w:])(?:" + "|".join(sorted(_ZERO_MODIFIER_BLOCKS)) + r")\s*=\s*\{"
+)
+_EQUIPMENT_BONUS_BLOCKS = frozenset({"equipment_bonus", "add_equipment_bonus"})
+_ZERO_MODIFIER_METADATA = _NON_MODIFIER_KEYS | frozenset(
+    {"id", "name", "instant", "type", "version", "priority", "level", "equipment"}
+)
+_AI_MODIFIER_ANCESTORS = _SKIP_BLOCK_KEYS.difference(_ZERO_MODIFIER_BLOCKS) | {
+    "ai_chance",
+    "ai_chance_to_switch",
+    "ai_strategy",
+    "ai_weight",
+    "weight",
+}
+
+
+_LEADER_TRAIT_MODIFIER_BLOCKS = frozenset(
+    {
+        "modifier",
+        "corps_commander_modifier",
+        "field_marshal_modifier",
+        "non_shared_modifier",
+    }
+)
+_LEADER_TRAIT_METADATA = frozenset(
+    {"gui_row", "gui_column", "num_parents_needed", "cost"}
+)
+
+
+def _scan_zero_modifiers(
+    text: str, direct_depth: int, unit_leader: bool = False
+) -> List[Tuple[str, str, int]]:
+    """Return literal zero assignments in modifier payloads, not effects or triggers."""
+    clean = blank_quoted_strings(blank_comments(text))
+    offsets = compute_line_offsets(clean)
+    blocks: List[str] = []
+    pending: List[List[Tuple[str, str, int]]] = []
+    findings: List[Tuple[str, str, int]] = []
+    ai_weights: Set[int] = set()
+
+    for match in _INCOME_TOKEN_RE.finditer(clean):
+        key, value, brace = match.group("key", "value", "brace")
+        if brace == "}":
+            if blocks:
+                if len(blocks) not in ai_weights:
+                    findings.extend(pending[-1])
+                ai_weights.discard(len(blocks))
+                blocks.pop()
+                pending.pop()
+            continue
+        if brace == "{" or value == "{":
+            blocks.append(key or "")
+            pending.append([])
+            continue
+        if not blocks:
+            continue
+        depth = len(blocks)
+        current = blocks[-1]
+        if current == "modifier" and key in _AI_WEIGHT_INDICATOR_KEYS:
+            ai_weights.add(depth)
+        if (
+            key in _ZERO_MODIFIER_METADATA
+            or not value
+            or not _ZERO_MODIFIER_LITERAL.fullmatch(value)
+        ):
+            continue
+        if any(parent in _AI_MODIFIER_ANCESTORS for parent in blocks):
+            continue
+        is_equipment_stat = depth > 1 and (
+            blocks[-2] in _EQUIPMENT_BONUS_BLOCKS
+            or blocks[-3:-1] == ["add_equipment_bonus", "bonus"]
+        )
+        is_direct_stat = depth == direct_depth
+        is_trait_bonus = False
+        if unit_leader:
+            if is_direct_stat and key in _LEADER_TRAIT_METADATA:
+                is_direct_stat = False
+            if blocks[0] == "leader_traits":
+                is_trait_bonus = (
+                    depth == 3 and current in _LEADER_TRAIT_MODIFIER_BLOCKS
+                ) or (
+                    depth == 4
+                    and (
+                        blocks[-2] in _LEADER_TRAIT_MODIFIER_BLOCKS
+                        or blocks[-2] == "sub_unit_modifiers"
+                    )
+                )
+        if (
+            current in _ZERO_MODIFIER_BLOCKS
+            or is_equipment_stat
+            or is_direct_stat
+            or is_trait_bonus
+        ):
+            pending[-1].append((key, value, line_for_offset(offsets, match.start())))
+    return sorted(findings, key=lambda entry: entry[2])
 
 
 def _scan_variable_bindings(text: str) -> List[Tuple[str, str]]:
@@ -983,6 +1161,7 @@ class Validator(BaseValidator):
 
     def __init__(self, *args, **kwargs):
         self.unbalanced_modifiers = kwargs.pop("unbalanced_modifiers", False)
+        self.unused_dynamic_modifiers = kwargs.pop("unused_dynamic_modifiers", True)
         self._cap_rows = [
             row
             for row in [*(kwargs.pop("modifier_cap", None) or []), *_CAP_ROWS]
@@ -1065,12 +1244,20 @@ class Validator(BaseValidator):
         }
         known_good |= operation_modifiers
 
+        # Engine-generated <project>_speed_factor from every special project.
+        project_files = self._collect_files(
+            ["common/special_projects/projects/**/*.txt"], ignore_staged=True
+        )
+        project_factors = _harvest_special_project_speed_factors(project_files)
+        known_good |= project_factors
+
         self.log(
             f"  Known-good modifier set: {len(known_good)} names "
             f"({len(documented)} documented, {len(slot_factors)} slot cost factors, "
             f"{len(doctrine_factors)} doctrine cost factors, "
             f"{len(sub_unit_modifiers)} MD sub-unit modifiers, "
-            f"{len(operation_modifiers)} MD operation modifiers)"
+            f"{len(operation_modifiers)} MD operation modifiers, "
+            f"{len(project_factors)} special project speed factors)"
         )
         return frozenset(known_good)
 
@@ -1227,8 +1414,8 @@ class Validator(BaseValidator):
         "history/**/*.txt",
     ]
 
-    def _scan_owned_files(self, namespace, scan):
-        """(key, value, rel, line, owner) from scan(text, depth) per source file."""
+    def _scan_owned_files(self):
+        """(key, value, rel, line, owner) for literal modifiers per source file."""
         found = []
         for filepath in self._collect_files(self._UNBALANCED_PATTERNS):
             if should_skip_file(filepath, mod_path=self.mod_path):
@@ -1238,12 +1425,18 @@ class Validator(BaseValidator):
             )
             rel = os.path.relpath(filepath, self.mod_path)
             depth = _direct_depth(rel)
+            power_balance = rel.replace("\\", "/").startswith("common/bop/")
             entries = disk_cache.per_file_cached_by_content(
                 self.mod_path,
-                f"{namespace}.{depth}",
+                f"modifiers.owned.{depth}",
                 filepath,
                 text,
-                lambda text=text, depth=depth: scan(text, depth),
+                partial(
+                    _scan_owned_numeric_modifiers,
+                    text,
+                    depth,
+                    power_balance=power_balance,
+                ),
             )
             for key, value, line, owner in entries:
                 found.append((key, value, rel, line, owner))
@@ -1264,15 +1457,14 @@ class Validator(BaseValidator):
                 "modifiers.grants",
                 filepath,
                 text,
-                lambda text=text: _scan_grants(text),
+                partial(_scan_grants, text),
             )
             timed.update(file_timed)
             permanent.update(file_permanent)
         return timed - permanent
 
-    def _number_typed_keys(self) -> Set[str]:
-        """Modifiers defined with value_type = number."""
-        number_keys = set()
+    def _definition_bodies(self) -> Iterator[Tuple[str, str]]:
+        """(key, body) for every block in common/modifier_definitions."""
         for filepath in self._collect_files(
             self._DEFINITION_PATTERNS, ignore_staged=True
         ):
@@ -1282,9 +1474,15 @@ class Validator(BaseValidator):
             if not content:
                 continue
             for key, _nl, _bl, body in _extract_top_level_definition_blocks(content):
-                if re.search(r"\bvalue_type\s*=\s*number\b", body):
-                    number_keys.add(key)
-        return number_keys
+                yield key, body
+
+    def _number_typed_keys(self) -> Set[str]:
+        """Modifiers defined with value_type = number."""
+        return {
+            key
+            for key, body in self._definition_bodies()
+            if re.search(r"\bvalue_type\s*=\s*number\b", body)
+        }
 
     def _cap_row(self, key: str, number_keys: Set[str]) -> Optional[Dict[str, Any]]:
         """The first active row covering key; None for a skip row or no row."""
@@ -1295,6 +1493,121 @@ class Validator(BaseValidator):
                 return None if row.get("skip") else row
         return None
 
+    def _definition_directions(self) -> Dict[str, bool]:
+        """Key -> whether a positive value is a bonus, from its definition color_type.
+
+        An MD definition without color_type is `bad`, the engine default.
+        Neutral ones are left out so the key-name fallback decides them.
+        """
+        directions: Dict[str, bool] = {}
+        for key, body in self._definition_bodies():
+            color = _COLOR_TYPE_RE.search(body)
+            color_type = color.group(1) if color else "bad"
+            if color_type != "neutral":
+                directions[key] = color_type == "good"
+        return directions
+
+    def validate_unused_dynamic_modifiers(self):
+        """Warn on definitions in common/dynamic_modifiers that nothing grants.
+
+        In staged mode only definitions in a staged file are reported; the
+        repo-wide list is a full-run audit, not pre-commit feedback.
+        """
+        self._log_section("Checking for unused dynamic modifiers...")
+        definitions: Dict[str, Tuple[str, int]] = {}
+        for _filepath, rel, text in self._iter_dynamic_modifier_files():
+            blocks = _extract_top_level_definition_blocks(text)
+            for key, name_line, _body_line, _body in blocks:
+                definitions.setdefault(key, (rel, name_line))
+        if not definitions:
+            self.log("  No dynamic modifiers to check.")
+            return
+
+        granted: Set[str] = set()
+        for filepath in self._collect_files(self._GRANT_PATTERNS, ignore_staged=True):
+            text = FileOpener.open_text_file(
+                filepath, lowercase=False, strip_comments_flag=False
+            )
+            if not text:
+                continue
+            granted.update(
+                disk_cache.per_file_cached_by_content(
+                    self.mod_path,
+                    "modifiers.dynamic_grants",
+                    filepath,
+                    text,
+                    partial(_scan_dynamic_modifier_grants, text),
+                )
+            )
+        self.log(
+            f"  {len(definitions)} dynamic modifiers defined, "
+            f"{len(granted)} granted somewhere"
+        )
+
+        findings: List[Issue] = []
+        for name in sorted(definitions):
+            if name in granted:
+                continue
+            rel, line = definitions[name]
+            findings.append(
+                Issue(
+                    severity=Severity.WARNING,
+                    category="unused-dynamic-modifier",
+                    message=f"'{name}' is defined but no add_dynamic_modifier or "
+                    "state_damage_modifier grants it",
+                    file=rel,
+                    line=line,
+                )
+            )
+
+        self._report(
+            findings,
+            "No unused dynamic modifiers",
+            "Dynamic modifiers defined but never granted:",
+            severity=Severity.WARNING,
+            category="unused-dynamic-modifier",
+        )
+
+    def validate_zero_modifiers(self):
+        """Warn about explicit zero values in modifier payloads."""
+        self._log_section("Checking for redundant zero modifiers...")
+        findings = []
+        for filepath in self._collect_files(self._GRANT_PATTERNS):
+            if should_skip_file(filepath, mod_path=self.mod_path):
+                continue
+            rel = os.path.relpath(filepath, self.mod_path)
+            depth = _direct_depth(rel)
+            unit_leader = rel.replace("\\", "/").startswith("common/unit_leader/")
+            script = FileOpener.open_text_file(
+                filepath, lowercase=False, strip_comments_flag=False
+            )
+            if not script or (
+                not depth and not _ZERO_MODIFIER_BLOCK_HINT.search(script)
+            ):
+                continue
+            entries = disk_cache.per_file_cached_by_content(
+                self.mod_path,
+                f"modifiers.zero.v2.{depth}.{unit_leader}",
+                filepath,
+                script,
+                partial(_scan_zero_modifiers, script, depth, unit_leader),
+            )
+            for key, value, line in entries:
+                findings.append(
+                    (
+                        f"{key} = {value} has no modifier effect; omit the entry",
+                        rel,
+                        line,
+                    )
+                )
+        self._report(
+            findings,
+            "No redundant zero modifiers",
+            "Redundant zero modifiers:",
+            severity=Severity.WARNING,
+            category="zero-modifier",
+        )
+
     def validate_modifier_caps(self):
         """Warn on one literal or variable-fed modifier value past its row's cap.
 
@@ -1302,6 +1615,7 @@ class Validator(BaseValidator):
         """
         self._log_section("Checking modifier values against their caps...")
         number_keys = self._number_typed_keys()
+        directions = self._definition_directions()
         rows: Dict[str, Optional[Dict[str, Any]]] = {}
 
         def row_for(key):
@@ -1310,11 +1624,9 @@ class Validator(BaseValidator):
             return rows[key]
 
         hits = []
-        for key, value, rel, line, owner in self._scan_owned_files(
-            "modifiers.owned", _scan_owned_numeric_modifiers
-        ):
+        for key, value, rel, line, owner in self._scan_owned_files():
             row = row_for(key)
-            if row is None or not _past_cap(row, key, value):
+            if row is None or not _past_cap(row, key, value, directions):
                 continue
             if f"{owner}::{key}" in _CAP_EXCEPTIONS.get(row.get("exceptions", ""), ()):
                 continue
@@ -1328,16 +1640,18 @@ class Validator(BaseValidator):
                 continue
             message = (
                 f"'{owner}': {key} = {value:g} is a {value * 100:+g}% change from one "
-                f"source, past the {_cap_text(row, key, value)} cap; verify the balance and "
-                "decimal placement"
+                f"source, past the {_cap_text(row, key, value, directions)} cap; verify "
+                "the balance and decimal placement"
             )
-            if "exceptions" in row:
+            if "exceptions" in row and row.get("show_exception_hint", True):
                 message += (
                     f". If intentional, add '{owner}::{key}' with a reason to "
                     f"validation_config.json {row['exceptions']}"
                 )
             results.setdefault(row["category"], []).append((message, rel, line))
-        for category, message, rel, line in self._variable_cap_hits(row_for):
+        for category, message, rel, line in self._variable_cap_hits(
+            row_for, directions
+        ):
             results.setdefault(category, []).append((message, rel, line))
 
         categories = (row["category"] for row in self._cap_rows if not row.get("skip"))
@@ -1350,7 +1664,7 @@ class Validator(BaseValidator):
                 category=category,
             )
 
-    def _variable_cap_hits(self, row_for):
+    def _variable_cap_hits(self, row_for, directions: Dict[str, bool]):
         """(category, message, rel, line) for literal changes to a variable a
         dynamic modifier reads, when the key's row has variables set."""
         bindings: Dict[str, Tuple[str, Dict[str, Any]]] = {}
@@ -1363,7 +1677,7 @@ class Validator(BaseValidator):
                     "modifiers.bindings",
                     filepath,
                     text,
-                    lambda text=text: _scan_variable_bindings(text),
+                    partial(_scan_variable_bindings, text),
                 ):
                     row = row_for(key)
                     if row is not None and row.get("variables"):
@@ -1385,25 +1699,35 @@ class Validator(BaseValidator):
                 "modifiers.variable_changes",
                 filepath,
                 text,
-                lambda text=text: _scan_variable_changes(text),
+                partial(_scan_variable_changes, text),
             ):
                 if var not in bindings:
                     continue
                 key, row = bindings[var]
                 change = -value if effect == "subtract_from_variable" else value
-                if not _past_cap(row, key, change):
+                if not _past_cap(row, key, change, directions):
+                    continue
+                exceptions = row.get("exceptions", "")
+                source = rel.replace(os.sep, "/")
+                exception_key = f"{source}::{effect}::{var}::{value}"
+                if exception_key in _CAP_EXCEPTIONS.get(exceptions, ()):
                     continue
                 verb = "sets {} to" if effect == "set_variable" else "changes {} by"
                 message = (
                     f"{effect} {var} = {value:g} {verb.format(key)} "
                     f"{change * 100:+g}% from one source, past the "
-                    f"{_cap_text(row, key, change)} cap; verify the balance"
+                    f"{_cap_text(row, key, change, directions)} cap; verify the balance"
                 )
+                if exceptions and row.get("show_exception_hint", True):
+                    message += (
+                        f". If intentional, add '{exception_key}' with a reason to "
+                        f"validation_config.json {exceptions}"
+                    )
                 hits.append((row["category"], message, rel, line))
         return hits
 
     def validate_unbalanced_modifiers(self):
-        """Flag game-start policy rates above 30 and inflation above 50% (issue #4370).
+        """Flag game-start policy rates above 30 (issue #4370).
 
         Opt-in: pass --unbalanced-modifiers, which also turns on the opt_in rows in
         validation_config.json modifier_caps.
@@ -1428,17 +1752,6 @@ class Validator(BaseValidator):
                 _UNBALANCED_POLICY_RATE_VAR, _UNBALANCED_POLICY_RATE_CAP
             )
         ]
-        inflation_results = [
-            (
-                f"Starting {_UNBALANCED_INFLATION_VAR} = {value:g} "
-                "exceeds 50% (issue #4370)",
-                rel,
-                lineno,
-            )
-            for value, rel, lineno in self._history_numeric_over_cap(
-                _UNBALANCED_INFLATION_VAR, _UNBALANCED_INFLATION_START_CAP
-            )
-        ]
 
         self._report(
             rate_results,
@@ -1447,50 +1760,61 @@ class Validator(BaseValidator):
             severity=Severity.WARNING,
             category="unbalanced-policy-rate",
         )
-        self._report(
-            inflation_results,
-            "No game-start inflation values above 50%",
-            "Game-start inflation values above 50%:",
-            severity=Severity.WARNING,
-            category="unbalanced-inflation",
-        )
 
     def validate_history_inflation_hard_cap(self):
-        """Flag game-start inflation_rate_var above 1.0. Always on."""
-        self._log_section("Checking history inflation_rate_var over 100%...")
-        results = [
-            (
-                f"Starting {_UNBALANCED_INFLATION_VAR} = {value:g} "
-                f"exceeds {_INFLATION_HISTORY_HARD_CAP:g} (100%)",
-                rel,
-                lineno,
-            )
-            for value, rel, lineno in self._history_numeric_over_cap(
-                _UNBALANCED_INFLATION_VAR, _INFLATION_HISTORY_HARD_CAP
-            )
-        ]
+        """Reject country history seeds above the starting cap, including var/value writes."""
+        self._log_section("Checking starting inflation...")
+        results = []
+        for filepath, rel, text in self._history_sources():
+            for effect, key, value, line in disk_cache.per_file_cached_by_content(
+                self.mod_path,
+                "modifiers.variable_changes",
+                filepath,
+                text,
+                lambda text=text: _scan_variable_changes(text),
+            ):
+                if (
+                    effect == "set_variable"
+                    and key == "inflation_rate_var"
+                    and value > _INFLATION_HISTORY_CAP
+                ):
+                    results.append(
+                        (
+                            f"Starting {key} = {value:g} exceeds {_INFLATION_HISTORY_CAP:.0%}",
+                            rel,
+                            line,
+                        )
+                    )
         self._report(
             results,
-            "No game-start inflation values above 100%",
-            "Game-start inflation values above 100%:",
+            "No starting inflation rates above the cap",
+            "Starting inflation rates above the cap:",
             severity=Severity.ERROR,
-            category="history-inflation-over-one",
+            category="starting-inflation-over-cap",
         )
 
     def _history_numeric_over_cap(self, key, cap):
         """History assignments of key whose literal value is above cap."""
         hits = []
-        for scan_key, value, rel, lineno, _owner in self._scan_unbalanced_entries(
-            self._UNBALANCED_HISTORY_PATTERNS
-        ):
-            if scan_key == key and value > cap:
-                hits.append((value, rel, lineno))
+        for filepath, rel, text in self._history_sources():
+            for (
+                scan_key,
+                value,
+                lineno,
+                _owner,
+            ) in disk_cache.per_file_cached_by_content(
+                self.mod_path,
+                "modifiers.unbalanced",
+                filepath,
+                text,
+                lambda text=text: _scan_numeric_modifier_entries(text),
+            ):
+                if scan_key == key and value > cap:
+                    hits.append((value, rel, lineno))
         return hits
 
-    def _scan_unbalanced_entries(self, patterns):
-        """(key, value, rel, lineno, owner) bare numerics in pattern files."""
-        found = []
-        for filepath in self._collect_files(patterns):
+    def _history_sources(self):
+        for filepath in self._collect_files(self._UNBALANCED_HISTORY_PATTERNS):
             if should_skip_file(filepath, mod_path=self.mod_path):
                 continue
             text = FileOpener.open_text_file(
@@ -1499,16 +1823,7 @@ class Validator(BaseValidator):
             if not text:
                 continue
             rel = os.path.relpath(filepath, self.mod_path)
-            entries = disk_cache.per_file_cached_by_content(
-                self.mod_path,
-                "modifiers.unbalanced",
-                filepath,
-                text,
-                lambda text=text: _scan_numeric_modifier_entries(text),
-            )
-            for key, value, lineno, owner in entries:
-                found.append((key, value, rel, lineno, owner))
-        return found
+            yield filepath, rel, text
 
     def run_validations(self):
         known_good = self._build_known_good_set()
@@ -1516,6 +1831,13 @@ class Validator(BaseValidator):
         self.validate_dynamic_modifier_name_loc()
         self.validate_redundant_enable_gates()
         self.validate_dynamic_modifier_enable_blocks()
+        if self.unused_dynamic_modifiers:
+            self.validate_unused_dynamic_modifiers()
+        else:
+            self._log_section(
+                "Skipping unused dynamic modifier check (--no-unused-dynamic-modifiers)"
+            )
+        self.validate_zero_modifiers()
         self.validate_modifier_caps()
         self.validate_unbalanced_modifiers()
         self.validate_history_inflation_hard_cap()
@@ -1528,9 +1850,16 @@ def _add_extra_args(parser):
         dest="unbalanced_modifiers",
         help="Enable balance caps on single-reward economy modifiers "
         "(issue #4370): the opt_in rows in validation_config.json "
-        "modifier_caps, game-start policy rate over 30, game-start "
-        "inflation over 50 percent "
+        "modifier_caps and game-start policy rate over 30 "
         "(off by default until the backlog is triaged)",
+    )
+    parser.add_argument(
+        "--unused-dynamic-modifiers",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        dest="unused_dynamic_modifiers",
+        help="Flag dynamic modifiers that nothing grants (enabled by default; "
+        "use --no-unused-dynamic-modifiers to disable)",
     )
     parser.add_argument(
         "--modifier-cap",

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Rewrite mismatched log IDs in focus/decision/event/idea log strings (Check C sweep).
+"""Rewrite mismatched log IDs in focus/decision/event/idea log strings (Check C sweep),
+and GetName log subjects to GetTag in every common/ and events/ file.
 
 Shares detection with check_common_mistakes.py's _find_focus_log_mismatches /
 _find_decision_log_mismatches / _find_event_log_mismatches /
@@ -7,7 +8,7 @@ _find_idea_log_mismatches (Check C) -- same core, so a clean run of the checker
 implies a clean run here and vice versa. Only the mismatched ID token inside the
 quoted log string is rewritten; complete/timeout/remove/cancel phrasing around it
 is left untouched. Scope: common/national_focus/, common/decisions/, common/ideas/,
-and events/.
+and events/ for ids; all of common/ and events/ for subjects.
 """
 
 import os
@@ -19,6 +20,7 @@ from check_common_mistakes import (
     _find_event_log_mismatches,
     _find_focus_log_mismatches,
     _find_idea_log_mismatches,
+    _find_log_subject_names,
 )
 from shared_utils import (
     add_dry_run_argument,
@@ -41,6 +43,8 @@ def _finder_for(filepath):
         return _find_idea_log_mismatches
     if "events/" in normalized:
         return _find_event_log_mismatches
+    if "common/" in normalized:
+        return lambda _lines: []
     return None
 
 
@@ -66,7 +70,7 @@ def _apply(filepath, dry_run):
     except Exception:
         return (filepath, 0)
 
-    mismatches = finder(lines)
+    mismatches = finder(lines) + _find_log_subject_names(lines)
     if not mismatches:
         return (filepath, 0)
 
