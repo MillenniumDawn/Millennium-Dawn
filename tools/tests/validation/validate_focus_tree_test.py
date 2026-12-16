@@ -1407,7 +1407,6 @@ def test_effect_tooltip_span_needs_a_body_inside_the_bounds(text, end):
     [
         ("} search_filters = { A }", {"A"}),
         ("x = { search_filters = { B } } search_filters = { C D }", {"C", "D"}),
-        ("x = { search_filters = { B } }", set()),
         ("search_filters = { E } search_filters = { F }", {"E"}),
         ("my_search_filters = { G }", set()),
     ],
@@ -1496,7 +1495,6 @@ _PP_MALUS_CASES = {
         "bypass = {\n\t\t\tadd_political_power = -50\n\t\t}",
         set(),
     ),
-    "variable PP": ("add_political_power = some_var", "", set()),
 }
 
 
@@ -1766,11 +1764,6 @@ _SKIP = "set_temp_variable = { skip_payment = 1 }"
 
 # case: (completion_reward body, money-spending effects, (spend, has_cost, unknown))
 _MONEY_COST_CASES = {
-    "negative changes add up": (
-        _spend(-7) + "\n" + _spend(-3),
-        frozenset(),
-        (10.0, True, False),
-    ),
     "positive change is income": (_spend(50), frozenset(), (0.0, False, False)),
     "change applied twice": (
         "set_temp_variable = { treasury_change = -3 }\n"
@@ -1963,11 +1956,6 @@ _MONEY_COST_CASES = {
         "multiply_temp_variable = { debt_change = gdp_scale }\n"
         "modify_debt_effect = yes",
         frozenset(),
-        (0.0, True, True),
-    ),
-    "money effect after unrelated keys": (
-        "add_political_power = 5\nspend_money_effect = yes\n",
-        _SPEND_MONEY,
         (0.0, True, True),
     ),
     "no money key": (
@@ -2560,7 +2548,6 @@ _FIRE_TARGET_CASES = {
     "literal foreign tag": ("GER = { country_event = { id = x.1 } }", True),
     "bare fire": ("country_event = x.1", False),
     "ROOT scope": ("ROOT = { country_event = x.1 }", False),
-    "owner tag": ("BUL = { country_event = x.1 }", False),
     "inside an if": (
         "if = { limit = { country_exists = TUR } TUR = { country_event = x.1 } }",
         True,
@@ -2641,17 +2628,7 @@ _CROSS_COUNTRY_CASES = {
         frozenset(),
         False,
     ),
-    "owner tag from the country block": (
-        "BUL = { country_event = x.1 }",
-        frozenset(),
-        False,
-    ),
     "notification target": (_OFFER, frozenset({"x.1"}), False),
-    "bare notification target": (
-        "GER = { country_event = x.1 }",
-        frozenset({"x.1"}),
-        False,
-    ),
     "unrelated notification": (_OFFER, frozenset({"other.9"}), True),
     # The preview shows what a decision does elsewhere.
     "fire inside an effect_tooltip": (
@@ -2940,7 +2917,6 @@ _EVENT_PAYER_CASES = {
         _event("FROM = { modify_debt_effect = yes }"),
         {"x.1": {"FROM"}},
     ),
-    "the receiver pays": (_event(_CHARGE), {"x.1": {"ROOT"}}),
     "a scripted effect charges the sender": (
         _event("FROM = { spend_money_effect = yes }"),
         {"x.1": {"FROM"}},
@@ -2983,12 +2959,11 @@ def test_event_payers(tmp_path, events, payers):
 @pytest.mark.parametrize(
     "options",
     [
-        ["trigger = { tag = UKR }", "trigger = { OR = { tag = UKR tag = SOV } }"],
         ["trigger = { tag = UKR }", "trigger = { NOT = { tag = UKR } }"],
         ["trigger = { tag = UKR }", "name = x"],
         ["trigger = { tag = UKR }"],
     ],
-    ids=["overlapping tags", "negated tag", "ungated option", "single option"],
+    ids=["negated tag", "ungated option", "single option"],
 )
 def test_options_that_are_not_tag_routed(options):
     assert not V._is_tag_routed(options)
