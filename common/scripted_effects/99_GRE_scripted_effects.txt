@@ -34,8 +34,7 @@ GRE_add_creditor = {
 	}
 	else = {
 		add_to_array = { GRE_creditors = GRE_creditor_target }
-		set_temp_variable = { GRE_new_index = GRE_creditors^num }
-		subtract_from_temp_variable = { GRE_new_index = 1 }
+		set_temp_variable = { GRE_new_index = { value = GRE_creditors^num subtract = 1 } }
 		set_variable = { GRE_creditor_debt^GRE_new_index = GRE_proposed_debt_amount }
 		set_variable = { GRE_creditor_rate^GRE_new_index = 3 }
 	}
@@ -100,10 +99,7 @@ GRE_process_creditor_payments = {
 		value = v
 		index = i
 
-		# Weekly interest: debt * rate * 0.00019
-		set_temp_variable = { GRE_weekly_interest = GRE_creditor_debt^i }
-		multiply_temp_variable = { GRE_weekly_interest = 0.00019 }
-		multiply_temp_variable = { GRE_weekly_interest = GRE_creditor_rate^i }
+		set_temp_variable = { GRE_weekly_interest = { value = GRE_creditor_debt^i multiply = 0.00019 multiply = GRE_creditor_rate^i } }
 
 		var:GRE_creditors^i = {
 			set_variable = { GRE_interest_income_from_greece = GRE_weekly_interest }
@@ -138,10 +134,7 @@ GRE_distribute_deferred_debt = {
 			value = v
 			index = i
 
-			# share = (their_debt / total_debt) * deferred_cost
-			set_temp_variable = { GRE_share = GRE_creditor_debt^i }
-			divide_temp_variable = { GRE_share = GRE_total_cd }
-			multiply_temp_variable = { GRE_share = GRE_deferred_cost }
+			set_temp_variable = { GRE_share = { value = GRE_creditor_debt^i divide = GRE_total_cd multiply = GRE_deferred_cost } }
 
 			add_to_variable = { GRE_creditor_debt^i = GRE_share }
 
@@ -166,8 +159,7 @@ GRE_distribute_deferred_debt = {
 GRE_repay_creditor_debt = {
 	clamp_temp_variable = { var = GRE_repay_amount min = 0 max = GRE_creditor_debt^GRE_repay_index }
 
-	set_temp_variable = { treasury_change = GRE_repay_amount }
-	multiply_temp_variable = { treasury_change = -1 }
+	set_temp_variable = { treasury_change = { value = GRE_repay_amount multiply = -1 } }
 	modify_treasury_effect = yes
 
 	subtract_from_variable = { GRE_creditor_debt^GRE_repay_index = GRE_repay_amount }
@@ -212,8 +204,7 @@ GRE_pay_or_defer = {
 		GRE_defer_payment = yes
 	}
 	else = {
-		set_temp_variable = { treasury_change = debt_change }
-		multiply_temp_variable = { treasury_change = -1 }
+		set_temp_variable = { treasury_change = { value = debt_change multiply = -1 } }
 		modify_treasury_effect = yes
 	}
 }
@@ -222,35 +213,24 @@ GRE_pay_or_defer = {
 # Generic debt (full weight) + creditor debt (half weight)
 # Result stored in GRE_unified_debt_ratio (decimal, e.g. 1.5 = 150%)
 GRE_calculate_unified_debt = {
-	set_variable = { GRE_effective_debt = debt }
-
 	# Creditor-held debt at half weight (restructured terms)
-	set_temp_variable = { GRE_creditor_half = GRE_total_creditor_debt }
-	multiply_temp_variable = { GRE_creditor_half = 0.5 }
-	add_to_variable = { GRE_effective_debt = GRE_creditor_half }
+	set_variable = { GRE_effective_debt = { value = GRE_total_creditor_debt multiply = 0.5 add = debt } }
 
 	if = {
 		limit = { check_variable = { gdp_total > 0 } }
-		set_variable = { GRE_unified_debt_ratio = GRE_effective_debt }
-		divide_variable = { GRE_unified_debt_ratio = gdp_total }
+		set_variable = { GRE_unified_debt_ratio = { value = GRE_effective_debt divide = gdp_total } }
 	}
 	else = {
 		set_variable = { GRE_unified_debt_ratio = 0 }
 	}
 
 	# Map ratio to 0-1 scale: 0% = 0, ~135%+ = 1.0
-	set_variable = { GRE_debt_variable = GRE_unified_debt_ratio }
-	multiply_variable = { GRE_debt_variable = 0.74 }
-	clamp_variable = { var = GRE_debt_variable min = 0 max = 1 }
+	set_variable = { GRE_debt_variable = { value = GRE_unified_debt_ratio multiply = 0.74 clamp = { min = 0 max = 1 } } }
 
-	set_variable = { GRE_debt_crisis_consumer = GRE_debt_variable }
-	multiply_variable = { GRE_debt_crisis_consumer = 0.1 }
-	set_variable = { GRE_debt_crisis_stability = GRE_debt_variable }
-	multiply_variable = { GRE_debt_crisis_stability = -0.25 }
-	set_variable = { GRE_debt_crisis_construction = GRE_debt_variable }
-	multiply_variable = { GRE_debt_crisis_construction = -0.5 }
-	set_variable = { GRE_debt_crisis_drift = GRE_debt_variable }
-	multiply_variable = { GRE_debt_crisis_drift = -0.8 }
+	set_variable = { GRE_debt_crisis_consumer = { value = GRE_debt_variable multiply = 0.1 } }
+	set_variable = { GRE_debt_crisis_stability = { value = GRE_debt_variable multiply = -0.25 } }
+	set_variable = { GRE_debt_crisis_construction = { value = GRE_debt_variable multiply = -0.5 } }
+	set_variable = { GRE_debt_crisis_drift = { value = GRE_debt_variable multiply = -0.8 } }
 
 	if = {
 		limit = {
@@ -319,14 +299,12 @@ GRE_check_eastern_alignment_swap = {
 
 # Shifts Aegean tension. Expects temp var: GRE_tension_change (signed).
 GRE_change_aegean_tension = {
-	add_to_variable = { var = GRE_aegean_tension value = GRE_tension_change }
-	clamp_variable = { var = GRE_aegean_tension min = 0 max = 100 }
+	set_variable = { GRE_aegean_tension = { value = GRE_aegean_tension add = GRE_tension_change clamp = { min = 0 max = 100 } } }
 }
 
 # Shifts Cyprus momentum. Expects temp var: GRE_momentum_change (signed).
 GRE_change_cyprus_momentum = {
-	add_to_variable = { var = GRE_cyprus_momentum value = GRE_momentum_change }
-	clamp_variable = { var = GRE_cyprus_momentum min = -100 max = 100 }
+	set_variable = { GRE_cyprus_momentum = { value = GRE_cyprus_momentum add = GRE_momentum_change clamp = { min = -100 max = 100 } } }
 }
 
 # Shifts Cypriot strength. Expects temp vars: GRE_cyp_south_change / GRE_cyp_north_change (signed).
