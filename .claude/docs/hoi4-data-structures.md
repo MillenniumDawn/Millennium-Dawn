@@ -117,8 +117,8 @@ Adjacent ops on one variable fold into one expression:
   lower value, so it caps. `max = N` keeps the higher value, so it floors.
   `clamp_variable = { var = X min = 0 }` becomes `max = 0`, `max = 100` becomes
   `min = 100`, and both bounds become `clamp = { min = 0 max = 100 }`.
-- Keep `clamp_variable` when both bounds are variables. `clamp` differs from it when the
-  upper bound drops below the lower one.
+- Keep `clamp_variable` when it has both bounds and either one is a variable. `clamp`
+  differs from it when the upper bound drops below the lower one.
 - A later step that reads the variable itself gets the stored value, not the running
   result. Split the chain there.
 - Folding drops the 3-decimal rounding between steps, so a result can change in the
