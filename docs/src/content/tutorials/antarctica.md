@@ -15,7 +15,6 @@ Antarctica is not present on game map as a new continent, yet it is still an imp
 - [The ATCP Member](#the-atcp-member)
 - [The Antarctic Map](#the-antarctic-map)
 - [The Research Station](#the-research-station)
-- [The General Assembly](#the-general-assembly)
 - [Strategic Tips](#strategic-tips)
 
 ---
@@ -87,6 +86,7 @@ From time to time, a blizzard may occur, making Observer missions impossible to 
 A Research Station is the main attraction of the Antarctic system. You can design your own unique layout using dozens of different modules each with its own unique statistics. There's in total 5 different module categories:
 
 1. Power Plants
+
 Fuel-based and renewable power sources designed specifically for harsh conditions of the Antarctic weather. These generators are able to withstand extremely lowe temperatures and heavy winds. Fuel-based generators require regular fuel deliveries to keep them running. Without energy, your station cannot operate.
 
 | Module Name                   | Energy Generation | Fuel Usage | Construction Time | Upkeep Cost | Required Staff | Reliability | Unlock Requirements |
@@ -103,6 +103,7 @@ Fuel-based and renewable power sources designed specifically for harsh condition
 | Viessmann Vitosol 300-TM      | 900 kW            | Renewable  | 8 days            | $0.09b      | 5 people       | 96%         | Technology          |
 
 2. Housing
+
 Second must-have module to keep your station running is the housing module. It adds living space for stations crew and increases Staff Satisfaction. Satisfaction increases speed of the research progress performed by the station.
 
 | Module Name                   | Energy Usage | Accomodation Capacity | Construction Time | Fuel Capacity | Staff Satisfaction | Unlock Requirements | Upkeep Cost |
@@ -111,6 +112,42 @@ Second must-have module to keep your station running is the housing module. It a
 | Elevated Buildings            | 65 kW        | 16 people             | 10 days           | 4500          | +4%                | None                | None        |
 | Premium Living Quarters       | 120 kW       | 22 people             | 30 days           | 7500          | +10%               | Special Project     | None        |
 | Greenhouse                    | 60 kW        | None                  | 12 days           | None          | +7%                | None                | $0.01b      |
+
+3. Laboratories
+
+Laboratories are the modules that generate Iteration Progress over time. When Iteration Progress reaches 100%, it will reset and grant effects from active laboratories, either single-use research bonus or/and cumulative modifiers up to some limit, mostly ~15%-25%. If a station has at least 3 active laboratories, their Iteration Speed is doubled. If a station is not at its max. tier (which means it has all slots unlocked), each iteration will also bring station closer to ranking up to the next tier.
+
+Overall statistics:
+| Module Name                         | Energy Usage | Reliability | Required Staff | Installation Cost | Construction Time | Upkeep Cost |
+| ----------------------------------- | ------------ | ----------- | -------------- | ----------------- | ----------------- | ----------- |
+| Cryo-Genetic Seed Vault             | 110 kW       | 95%         | 3 people       | $3b               | 30 days           | $0.05b      |
+| Civilian Satellite Uplink           | 130 kW       | 92%         | 3 people       | $1.1b             | 10 days           | $0.08b      |
+| Military Satellite Uplink           | 150 kW       | 90%         | 4 people       | $1.4b             | 11 days           | $0.1b       |
+| Extreme Environment Medical Center  | 150 kW       | 96%         | 3 people       | $0.9b             | 9 days            | $0.07b      |
+| Subsurface Sonar                    | 135 kW       | 94%         | 3 people       | $0.7b             | 8 days            | $0.07b      |
+| Rare Earth Mineral Survey Lab       | 130 kW       | 91%         | 4 people       | $1.2b             | 10 days           | $0.09b      |
+| Radiation Laboratory                | 160 kW       | 90%         | 4 people       | $1.3b             | 11 days           | $0.1b       |
+| High-Frequency Radio Station        | 115 kW       | 95%         | 3 people       | $0.8b             | 7 days            | $0.06b      |
+| Global Weather Observatory          | 115 kW       | 94%         | 3 people       | $0.9b             | 8 days            | $0.07b      |
+| Stratospheric Balloon Launchpad     | 105 kW       | 92%         | 3 people       | $1b               | 9 days            | $0.08b      |
+| Quantum Research Vault              | 190 kW       | 88%         | 5 people       | $2.2b             | 14 days           | $0.14b      |
+| Ice Core Deep Drilling Rig          | 190 kW       | 93%         | 4 people       | $1.15b            | 10 days           | $0.09b      |
+
+Research bonuses:
+| Module Name                         | Research Bonus I         | Research Bonus II                   | Modifier I                               | Modifier II                             | Modifier III            | Illegal Research                             |
+| ----------------------------------- | ------------------------ | ----------------------------------- | ---------------------------------------- | --------------------------------------- | ----------------------- | -------------------------------------------- |
+| Cryo-Genetic Seed Vault             | Agriculture Tech +3%     | Genetics +2%                        | Population Growth +0.2%                  | None                                    | None                    | None                                         |
+| Civilian Satellite Uplink           | Satellite Tech +2%       | None                                | GNSS Production Speed +1.5%              | Civilian Satellite Effects +1%          | None                    | None                                         |
+| Military Satellite Uplink           | Satellite Tech +2%       | None                                | Spy Satellite Production Speed +1.5%     | Military Satellite Effects +1%          | None                    | None                                         |
+| Extreme Environment Medical Center  | Nanofibers +4%           | None                                | Health Cost -1.5%                        | Cold Climate Acclimatization Gain +1%   | None                    | None                                         |
+| Subsurface Sonar                    | Submarines +1.5%         | Naval Modules +1.5%                 | None                                     | None                                    | None                    | Naval Detection +1.3%                        |
+| Rare Earth Mineral Survey Lab       | Construction Tech +1.8%  | Excavation Tech +1.5%               | Local Resources +1%                      | None                                    | None                    | None                                         |
+| Radiation Laboratory                | Nuclear Reactors +1.5%   | Electrical Tech +2%                 | Nuclear Fuel Consumption -1%             | None                                    | None                    | Nuclear Weapons +2%                          |
+| High-Frequency Radio Station        | Encryption Tech +2%      | Computing Tech +1.5%                | Radar Station Construction Speed +1.3%   | None                                    | None                    | Decryption +1.5%, Intel Network Gain +1.2%   |
+| Global Weather Observatory          | Air Equipment +2.3%      | None                                | Air Mission Efficiency +1.2%             | Carrier Traffic +1.3%                   | None                    | None                                         |
+| Stratospheric Balloon Launchpad     | None                     | None                                | Screening Efficiency +1.8%               | Air Accidents -1.2%                     | Air Force Intel +1.5%   | None                                         |
+| Quantum Research Vault              | AI Tech +3.4%            | 3D Tech +2.6%, Computing Tech +3%   | Productivity Growth +3%                  | None            | None                    | None                                         |
+| Ice Core Deep Drilling Rig          | Excavation Tech +2.5%    | Ice Tech Boost +1                   | None                                     | None                                    | None                    | None                                         |
 
 There's a total of 27 startup Research Stations, one per each country that had at least one station before year 2000. That includes:
 | Country             | Station Name                  |
@@ -145,38 +182,9 @@ There's a total of 27 startup Research Stations, one per each country that had a
 
 ---
 
-## The General Assembly
-
-Every recognized UN member votes in every General Assembly resolution. Beyond ascension and Security Council confirmations, the Assembly handles:
-
-- **Budget rate changes** (200 PP, two-thirds majority, one attempt allowed anywhere in the world per year): raises or lowers the mandatory UN contribution rate by 0.01 percentage points, within a 0.01%-0.1% band.
-- **Raid-response sanctions** (simple majority, no PP cost to trigger): fires automatically after a nation is caught conducting a raid or military strike on another. Trade opinion drops by 0.5% per yes vote (capped at -100%) and research speed drops by 0.1% per yes vote (capped at -50%), scaling with how many members vote in favor.
-- **Development resolutions** (150 PP to propose, any UN member, simple majority, one live proposal per resolution type at a time): twelve thematic, non-binding resolutions that grant a one-year bonus idea to every nation that voted yes.
-
-| Resolution                 | Effect for one year                                                                                                                                                  |
-| -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Poverty Reduction          | +3% stability, +4% consumer goods cost                                                                                                                               |
-| Food Security              | +5% agricultural productivity, +5% agriculture district construction speed, +2% consumer goods cost, -2% civilian factory output                                     |
-| Global Health              | +3% stability, -10% healthcare cost, +3% consumer goods cost                                                                                                         |
-| Education Initiative       | +3% research speed, -10% education cost, +2% consumer goods cost, -2% construction speed                                                                             |
-| Clean Energy               | +10% renewable energy construction speed, -5% renewable energy construction cost, -10% fossil powerplant construction speed, -2% civilian factory output             |
-| Economic Growth            | +50% productivity growth, +3% civilian factory output, +3% consumer goods cost, -5% political power                                                                  |
-| Infrastructure Development | +10% infrastructure construction speed, +5% industrial complex construction speed, -5% arms factory construction speed, +2% consumer goods cost                      |
-| Reduced Inequality         | +5% stability, +4% consumer goods cost, -5% political power                                                                                                          |
-| Climate Action             | +5% renewable energy construction speed, -15% fossil powerplant construction speed, -3% civilian factory output, +2% stability                                       |
-| Peace & Institutions       | +50% political power gain, +10% drift defense, -10% foreign subversive activity, +2% consumer goods cost, -5% arms factory construction speed                        |
-| Trade Partnerships         | +10% trade opinion, -5% trade cost for the target nation, -3% political power, +1% consumer goods cost                                                               |
-| Digital Development        | +10% internet station construction speed, +5% microchip plant construction speed, +2% research speed, +3% consumer goods cost, -3% infrastructure construction speed |
-
-If you voted No or Abstain on a resolution that passed, you get a follow-up choice once it's over: accept the same one-year bonus everyone else got, or formally reject it. Rejecting costs you a lasting opinion penalty with whichever nation proposed the resolution (roughly -15 general opinion and -10 trade opinion, both decaying slowly over time).
-
----
-
 ## Strategic Tips
 
-1. **Recognition is a campaign, not an event.** Stack Improve Relations and Recognition Campaign attempts a year apart, and lean on allies for Grant Recognition and Pressure Countries in between. Don't wait passively at 39% support.
-2. **One hostile permanent member can wall off the Security Council forever.** Cultivate at least one friendly P5 relationship, or be ready to sway one, before you need a resolution to pass.
-3. **Weigh raids against the diplomatic fallout.** Getting caught triggers an automatic, simple-majority sanctions vote scaled to how many nations vote against you, no proposal or PP required from anyone.
-4. **Budget votes are a once-a-year window, globally.** If you want to shape the UN's contribution rate, act early in the year before someone else locks in a different rate for everyone.
-5. **Vote yes on development resolutions that match your economy.** They're a free one-year bonus for anyone who backs them, and even a No or Abstain vote gets you a second chance to accept afterward if you change your mind.
-6. **Save your influence for votes that matter.** Swaying costs real influence and, if it fails, real opinion; don't burn it on a resolution you don't actually need to pass or block.
+1. **Renewable power sources are very convenient.** It's better to invest early in solar panels or wind turbines instead of refuealing the generators all the time.
+2. **Adjust your laboratories to your goals.** You probably shouldn't install laboratory with naval research speed if you don't plan on develeping your navy. And if you're playing a country with pre-installed station, you can always replace its modules.
+3. **Develop Research Station asap.** Single iteration takes many months to complete. The sooner you'll start them, the faster you'll be able to get significant benefits from laboratories.
+4. **Be careful with illegal research.** You will get notified when a country sends its Observers. If you're playing on singleplayer, you can pause immediately and begin process to stop the illegal research, which will be completed right before the Observers will arrive. If you're on multiplayer... well, let's hope you have a nice reflex.
