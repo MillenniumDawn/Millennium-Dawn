@@ -844,7 +844,12 @@ UKR_storage_has_old_vehicles = {
 	check_variable = { ukraine_has_brdm1_stockpile > 0 }
 }
 UKR_storage_has_old_artillery = {
-	check_variable = { UKR_storage_total_7 > 0 }
+	OR = {
+		check_variable = { ukraine_has_m46_stockpile > 0 }
+		check_variable = { ukraine_has_d1_stockpile > 0 }
+		check_variable = { ukraine_has_m30_stockpile > 0 }
+		check_variable = { ukraine_has_ml20_stockpile > 0 }
+	}
 }
 UKR_storage_has_old_small_arms = {
 	check_variable = { UKR_storage_total_8 > 0 }
@@ -5126,6 +5131,40 @@ ukr_modernize_sov_equipment_mosin_upkeep_cost = {
 	UKR_storage_upkeep_can_pay = yes
 }
 
+UKR_storage_s60_upkeep_shown = {
+	check_variable = { ukraine_has_s60_stockpile > 0 }
+}
+
+UKR_storage_s60_upkeep_ready = {
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_s60_maintenance_due_tt
+		NOT = { has_country_flag = UKR_storage_s60_kept_flag }
+	}
+	has_war = no
+}
+
+UKR_storage_s60_upkeep_cost = {
+	set_temp_variable = { ukr_storage_upkeep_bill = UKR_storage_s60_upkeep_price }
+	UKR_storage_upkeep_can_pay = yes
+}
+
+UKR_storage_ks19_upkeep_shown = {
+	check_variable = { ukraine_has_ks19_stockpile > 0 }
+}
+
+UKR_storage_ks19_upkeep_ready = {
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_ks19_maintenance_due_tt
+		NOT = { has_country_flag = UKR_storage_ks19_kept_flag }
+	}
+	has_war = no
+}
+
+UKR_storage_ks19_upkeep_cost = {
+	set_temp_variable = { ukr_storage_upkeep_bill = UKR_storage_ks19_upkeep_price }
+	UKR_storage_upkeep_can_pay = yes
+}
+
 UKR_storage_ppsh_upkeep_shown = {
 	check_variable = { ukraine_has_ppsh_stockpile > 0 }
 }
@@ -5141,6 +5180,158 @@ UKR_storage_ppsh_upkeep_ready = {
 UKR_storage_ppsh_upkeep_cost = {
 	set_temp_variable = { ukr_storage_upkeep_bill = UKR_storage_ppsh_upkeep_price }
 	UKR_storage_upkeep_can_pay = yes
+}
+
+UKR_storage_s60_issue_shown = {
+	check_variable = { ukraine_has_s60_stockpile > 0 }
+	has_country_flag = UKR_storage_s60_kept_flag
+}
+
+UKR_storage_s60_issue_ready = {
+	has_war = yes
+	NOT = { has_decision = UKR_storage_s60_issue_neglected }
+}
+
+UKR_storage_s60_issue_neglected_shown = {
+	check_variable = { ukraine_has_s60_stockpile > 0 }
+	NOT = { has_country_flag = UKR_storage_s60_kept_flag }
+}
+
+UKR_storage_s60_issue_neglected_ready = {
+	has_war = yes
+	NOT = { has_decision = UKR_storage_s60_issue }
+}
+
+UKR_storage_ks19_issue_shown = {
+	check_variable = { ukraine_has_ks19_stockpile > 0 }
+	has_country_flag = UKR_storage_ks19_kept_flag
+}
+
+UKR_storage_ks19_issue_ready = {
+	UKR_full_scale_war_with_russia = yes
+	NOT = { has_decision = UKR_storage_ks19_issue_neglected }
+}
+
+UKR_storage_ks19_issue_neglected_shown = {
+	check_variable = { ukraine_has_ks19_stockpile > 0 }
+	NOT = { has_country_flag = UKR_storage_ks19_kept_flag }
+}
+
+UKR_storage_ks19_issue_neglected_ready = {
+	UKR_full_scale_war_with_russia = yes
+	NOT = { has_decision = UKR_storage_ks19_issue }
+}
+
+UKR_storage_ks19_issue_neglected_cost = {
+	check_variable = { treasury > 0.02 }
+}
+
+UKR_storage_s60_site_shown = {
+	check_variable = { ukraine_has_s60_stockpile > 0 }
+}
+
+UKR_storage_s60_site_ready = {
+	UKR_at_war_with_russia_or_proxies = yes
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_s60_stock_20_tt
+		check_variable = { ukraine_has_s60_stockpile > 19 }
+	}
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_s60_site_free_tt
+		UKR_s125_site_free = yes
+	}
+}
+
+UKR_storage_s60_site_cost = {
+	check_variable = { treasury > 0.01 }
+}
+
+UKR_storage_s60_mount_shown = {
+	check_variable = { ukraine_has_s60_stockpile > 0 }
+}
+
+UKR_storage_s60_mount_ready = {
+	UKR_full_scale_war_with_russia = yes
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_s60_mount_shortage_tt
+		check_expr = { value = num_equipment@medium_tank_aa_chassis add = num_equipment_in_armies@medium_tank_aa_chassis less_than = 1000 }
+	}
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_s60_stock_20_tt
+		check_variable = { ukraine_has_s60_stockpile > 19 }
+	}
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_mount_any_tt
+		OR = {
+			UKR_storage_s60_mount_mtlb_possible = yes
+			UKR_storage_s60_mount_man_possible = yes
+			UKR_storage_s60_mount_kraz_possible = yes
+			UKR_storage_s60_mount_kamaz_possible = yes
+		}
+	}
+}
+
+UKR_storage_s60_mount_mtlb_possible = {
+	check_variable = { ukraine_has_mtlb_stockpile > 19 }
+	check_variable = { treasury > 0.02 }
+}
+
+UKR_storage_s60_mount_man_possible = {
+	country_exists = GER
+	NOT = { has_war_with = GER }
+	GER = { has_opinion = { target = ROOT value > 19 } }
+	check_variable = { treasury > 0.03 }
+}
+
+UKR_storage_s60_mount_kraz_possible = {
+	controls_province = 6495 # Kremenchuk
+	check_variable = { treasury > 0.02 }
+}
+
+UKR_storage_s60_mount_kamaz_possible = {
+	SOV = { casualties > 10000 }
+	check_variable = { treasury > 0.01 }
+}
+
+UKR_storage_ks19_mount_shown = {
+	check_variable = { ukraine_has_ks19_stockpile > 0 }
+}
+
+UKR_storage_ks19_mount_ready = {
+	UKR_full_scale_war_with_russia = yes
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_ks19_mount_shortage_tt
+		check_expr = { value = num_equipment@medium_tank_artillery_chassis add = num_equipment_in_armies@medium_tank_artillery_chassis less_than = 1500 }
+	}
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_oksana_bohdana_tt
+		has_country_flag = UKR_develop_2s22_flag
+	}
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_ks19_stock_20_tt
+		check_variable = { ukraine_has_ks19_stockpile > 19 }
+	}
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_mount_any_tt
+		OR = {
+			UKR_storage_ks19_mount_tatra_possible = yes
+			UKR_storage_ks19_mount_man_possible = yes
+		}
+	}
+}
+
+UKR_storage_ks19_mount_tatra_possible = {
+	country_exists = CZE
+	NOT = { has_war_with = CZE }
+	CZE = { has_opinion = { target = ROOT value > 19 } }
+	check_variable = { treasury > 0.05 }
+}
+
+UKR_storage_ks19_mount_man_possible = {
+	country_exists = GER
+	NOT = { has_war_with = GER }
+	GER = { has_opinion = { target = ROOT value > 19 } }
+	check_variable = { treasury > 0.04 }
 }
 
 ukr_modernize_sov_equipment_sks_upkeep_shown = {
