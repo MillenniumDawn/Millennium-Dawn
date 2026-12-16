@@ -350,7 +350,7 @@ A ramp pair per path, in `common/decisions/<Country>.txt`:
 		available = { check_variable = { party_pop_array^23 < 0.55 } }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision DEN_rally_the_monarchists"
+			log = "[GetDateText]: [Root.GetTag]: Decision DEN_rally_the_monarchists"
 			set_temp_variable = { party_index = 23 }
 			set_temp_variable = { party_popularity_increase = 0.04 }
 			set_temp_variable = { temp_outlook_increase = 0.04 }
@@ -376,7 +376,7 @@ A ramp pair per path, in `common/decisions/<Country>.txt`:
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision DEN_monarchists_take_the_country"
+			log = "[GetDateText]: [Root.GetTag]: Decision DEN_monarchists_take_the_country"
 			set_temp_variable = { rul_party_temp = 23 }
 			change_ruling_party_effect = yes
 		}
@@ -444,7 +444,7 @@ country_event = {
 	}
 
 	immediate = {
-		log = "[GetDateText]: [Root.GetName]: event denmark_md.400"
+		log = "[GetDateText]: [Root.GetTag]: event denmark_md.400"
 		if = {
 			limit = { date > 2022.10.24 }
 			set_variable = { conservatism_leader = 6 }

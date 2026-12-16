@@ -1235,6 +1235,11 @@ _COUNT_CASES: dict[
             _logged_decision("[GetDateText]: [Root.GetName]: TST_other"),
         ),
         (
+            "GetTag log with no Decision word naming another id flagged",
+            1,
+            _logged_decision("[GetDateText]: [Root.GetTag]: TST_other"),
+        ),
+        (
             "log with no Decision word, filler word and trailing space flagged",
             1,
             _logged_decision("[GetDateText]: [Root.GetName]: add TST_other "),
