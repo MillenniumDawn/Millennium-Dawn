@@ -593,8 +593,7 @@ start_unsc_next_term_voting = {
 	clear_variable = global.unsc_reroll_count
 	clear_array = global.new_council_members
 
-	set_temp_variable = { even_year_checker = global.year }
-	modulo_temp_variable = { even_year_checker = 2 }
+	set_temp_variable = { even_year_checker = { value = global.year mod = 2 } }
 
 	set_temp_variable = { south_america_seat_tracker = 1 }
 	if = {
@@ -696,8 +695,7 @@ start_unsc_next_term_voting = {
 		}
 	}
 	#Fallback: if regional pools couldn't fill all 5 seats, pick from any UN member
-	set_temp_variable = { seats_needed = 5 }
-	subtract_from_temp_variable = { seats_needed = global.new_council_members^num }
+	set_temp_variable = { seats_needed = { value = 5 subtract = global.new_council_members^num } }
 	for_loop_effect = {
 		end = seats_needed
 		random_scope_in_array = {
@@ -786,8 +784,7 @@ update_security_council_peeps = {
 	}
 
 	# Seats without a confirmed replacement: departing members serve another term.
-	set_temp_variable = { remaining_seats = 10 }
-	subtract_from_temp_variable = { remaining_seats = set_index }
+	set_temp_variable = { remaining_seats = { value = 10 subtract = set_index } }
 	set_temp_variable = { set = 0 }
 	for_loop_effect = {
 		end = remaining_seats
@@ -1719,8 +1716,7 @@ general_assembly_vote_finished = {
 				limit = {
 					un_ga_2_3_required = yes
 				}
-				add_to_variable = { global.general_operating_budget_contribute_percent = -0.0001 }
-				clamp_variable = { var = global.general_operating_budget_contribute_percent min = 0.0001 max = 0.001 }
+				set_variable = { global.general_operating_budget_contribute_percent = { value = global.general_operating_budget_contribute_percent subtract = 0.0001 clamp = { min = 0.0001 max = 0.001 } } }
 			}
 		} else_if = {
 			limit = {
@@ -1730,8 +1726,7 @@ general_assembly_vote_finished = {
 				limit = {
 					un_ga_2_3_required = yes
 				}
-				add_to_variable = { global.general_operating_budget_contribute_percent = 0.0001 }
-				clamp_variable = { var = global.general_operating_budget_contribute_percent min = 0.0001 max = 0.001 }
+				set_variable = { global.general_operating_budget_contribute_percent = { value = global.general_operating_budget_contribute_percent add = 0.0001 clamp = { min = 0.0001 max = 0.001 } } }
 			}
 		} else_if = {
 			limit = {
@@ -2078,16 +2073,18 @@ revoke_un_cdf_subsidies = {
 check_for_subsidy_expiration = {
 	if = {
 		limit = { has_country_flag = is_getting_esco_subsidies }
-		set_temp_variable = { research_check = modifier@research_speed_factor }
-		subtract_from_temp_variable = { research_check = un_esco_research_speed_var }
+		set_temp_variable = { research_check = { value = modifier@research_speed_factor subtract = un_esco_research_speed_var } }
 		set_temp_variable = { unsubsidized_political_power_daily = political_power_daily }
 		set_temp_variable = { political_power_factor_with_esco = { value = modifier@political_power_factor add = 1 } }
 		if = {
 			limit = { check_variable = { political_power_factor_with_esco > 0 } }
-			set_temp_variable = { political_power_factor_without_esco = political_power_factor_with_esco }
-			subtract_from_temp_variable = { political_power_factor_without_esco = un_esco_political_power_var }
-			multiply_temp_variable = { unsubsidized_political_power_daily = political_power_factor_without_esco }
-			divide_temp_variable = { unsubsidized_political_power_daily = political_power_factor_with_esco }
+			set_temp_variable = {
+				unsubsidized_political_power_daily = {
+					value = unsubsidized_political_power_daily
+					multiply = { value = political_power_factor_with_esco subtract = un_esco_political_power_var }
+					divide = political_power_factor_with_esco
+				}
+			}
 		}
 		if = {
 			limit = {
@@ -2102,10 +2099,8 @@ check_for_subsidy_expiration = {
 	}
 	if = {
 		limit = { has_country_flag = is_getting_ido_subsidies }
-		set_temp_variable = { construction_check = modifier@production_speed_buildings_factor }
-		subtract_from_temp_variable = { construction_check = un_ido_construction_speed_var }
-		set_temp_variable = { unsubsidized_civ_count = industrial_complex_total }
-		subtract_from_temp_variable = { unsubsidized_civ_count = un_ido_old_building_count }
+		set_temp_variable = { construction_check = { value = modifier@production_speed_buildings_factor subtract = un_ido_construction_speed_var } }
+		set_temp_variable = { unsubsidized_civ_count = { value = industrial_complex_total subtract = un_ido_old_building_count } }
 		if = {
 			limit = {
 				OR = {
