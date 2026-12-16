@@ -114,7 +114,7 @@ EU_update_AI_general_voting_modifiers = {
 		}
 	}
 	if = { limit = { is_debug = yes }
-		log = "[GetDateText]: [THIS.GetName]: AI Voting Weight on EU Law Index: [?focus_index], AI Weight: [?EU_AI_focus_modifier_yes_vote]"
+		log = "[GetDateText]: [THIS.GetTag]: AI Voting Weight on EU Law Index: [?focus_index], AI Weight: [?EU_AI_focus_modifier_yes_vote]"
 	}
 }
 
@@ -503,9 +503,7 @@ EU_ai_add_omt_candidates = {
 
 EU_schedule_panel_ai_day = {
 	# Offset Council from Parliament so a country does not propose in both on the same day.
-	set_temp_variable = { eu_slot = global.num_days }
-	add_to_temp_variable = { eu_slot = 3 }
-	modulo_temp_variable = { eu_slot = 7 }
+	set_temp_variable = { eu_slot = { value = global.num_days add = 3 mod = 7 } }
 	for_loop_effect = {
 		start = eu_slot end = global.EU_potential^num add = 7 value = eu_i
 		set_temp_variable = { eu_actor = global.EU_potential^eu_i }
@@ -513,8 +511,7 @@ EU_schedule_panel_ai_day = {
 			if = { limit = { exists = yes check_variable = { eu_actor = THIS.id } } country_event = { id = EUvote.51 hours = 5 } }
 		}
 	}
-	set_temp_variable = { eu_slot = global.num_days }
-	modulo_temp_variable = { eu_slot = 7 }
+	set_temp_variable = { eu_slot = { value = global.num_days mod = 7 } }
 	for_loop_effect = {
 		start = eu_slot end = global.EU_potential^num add = 7 value = eu_i
 		set_temp_variable = { eu_actor = global.EU_potential^eu_i }
@@ -525,11 +522,7 @@ EU_schedule_panel_ai_day = {
 	# The main panel is due every ninth half-day, alternating morning and evening.
 	for_loop_effect = {
 		end = 2 value = eu_half
-		set_temp_variable = { eu_slot = global.num_days }
-		modulo_temp_variable = { eu_slot = 9 }
-		multiply_temp_variable = { eu_slot = 2 }
-		add_to_temp_variable = { eu_slot = eu_half }
-		modulo_temp_variable = { eu_slot = 9 }
+		set_temp_variable = { eu_slot = { value = global.num_days mod = 9 multiply = 2 add = eu_half mod = 9 } }
 		for_loop_effect = {
 			start = eu_slot end = global.EU_potential^num add = 9 value = eu_i
 			set_temp_variable = { eu_actor = global.EU_potential^eu_i }
@@ -546,14 +539,10 @@ EU_schedule_panel_ai_day = {
 
 EU_schedule_external_panel_ai_day = {
 	# Distance in half-days from this morning to the country's slot, modulo nine.
-	set_temp_variable = { eu_slot = global.num_days }
-	modulo_temp_variable = { eu_slot = 9 }
-	multiply_temp_variable = { eu_slot = -2 }
-	add_to_temp_variable = { eu_slot = 18 }
 	# Country ids are fractional scope refs, so offset each caller by a fixed integer.
-	if = { limit = { original_tag = USA } add_to_temp_variable = { eu_slot = 3 } }
-	else = { add_to_temp_variable = { eu_slot = 7 } }
-	modulo_temp_variable = { eu_slot = 9 }
+	set_temp_variable = { eu_slot_offset = 7 }
+	if = { limit = { original_tag = USA } set_temp_variable = { eu_slot_offset = 3 } }
+	set_temp_variable = { eu_slot = { value = global.num_days mod = 9 multiply = -2 add = 18 add = eu_slot_offset mod = 9 } }
 	if = { limit = { check_variable = { eu_slot = 0 } } country_event = { id = EUvote.53 hours = 1 } }
 	else_if = { limit = { check_variable = { eu_slot = 1 } } country_event = { id = EUvote.53 hours = 13 } }
 }
@@ -682,7 +671,7 @@ EU_start_parliament_law_vote = {
 	}
 	custom_effect_tooltip = EU_propose_agenda_tt
 	hidden_effect = {
-		log = "[GetDateText]: [ROOT.GetName] Decision EU_parliament_focus_EU[?EU_AI_selected_parliament_law]_EP_agenda"
+		log = "[GetDateText]: [ROOT.GetTag] Decision EU_parliament_focus_EU[?EU_AI_selected_parliament_law]_EP_agenda"
 		set_ruling_party_PG_support = yes
 		for_each_scope_loop = {
 			array = global.EU_member
@@ -870,7 +859,7 @@ EU_approve_pre_accession_assistance = {
 	update_eu_dirty_variable = yes
 }
 EU_start_euroscepticism_country_campaign = {
-	log = "[GetDateText]: [ROOT.GetName]: EU GUI root_pro_european_campaign"
+	log = "[GetDateText]: [ROOT.GetTag]: EU GUI root_pro_european_campaign"
 	set_temp_variable = { var = treasury_change value = { value = gdp_total multiply = -0.003 } }
 	modify_treasury_effect = yes
 	add_political_power = -100
@@ -891,7 +880,7 @@ EU_start_euroscepticism_country_campaign = {
 	update_eu_dirty_variable = yes
 }
 EU_start_euroscepticism_euwide_campaign = {
-	log = "[GetDateText]: [ROOT.GetName]: EU GUI euroscepticism_campaign"
+	log = "[GetDateText]: [ROOT.GetTag]: EU GUI euroscepticism_campaign"
 	set_temp_variable = { treasury_change = global.EU_gdp }
 	if = {
 		limit = { NOT = { has_idea = EU_member } }
@@ -925,7 +914,7 @@ EU_start_euroscepticism_euwide_campaign = {
 	update_eu_dirty_variable = yes
 }
 EU_start_proeuro_country_campaign = {
-	log = "[GetDateText]: [ROOT.GetName]: EU GUI root_pro_european_campaign"
+	log = "[GetDateText]: [ROOT.GetTag]: EU GUI root_pro_european_campaign"
 	set_temp_variable = { var = treasury_change value = { value = gdp_total multiply = -0.002 } }
 	modify_treasury_effect = yes
 	add_political_power = -50
@@ -946,7 +935,7 @@ EU_start_proeuro_country_campaign = {
 	update_eu_dirty_variable = yes
 }
 EU_start_proeuro_euwide_campaign = {
-	log = "[GetDateText]: [ROOT.GetName]: EU GUI pro_european_campaign"
+	log = "[GetDateText]: [ROOT.GetTag]: EU GUI pro_european_campaign"
 	set_temp_variable = { treasury_change = { value = global.EU_gdp multiply = -0.0005 } }
 	modify_treasury_effect = yes
 	set_temp_variable = { the_cost = { value = global.EU_15_per_member_cost multiply = -0.5 } }
@@ -979,7 +968,7 @@ EU_start_proeuro_euwide_campaign = {
 # - EU_AI_party_index: party group slot, 0 to 23
 EU_apply_party_influence = {
 	hidden_effect = {
-		log = "[GetDateText]: [ROOT.GetName]: Decision EU_parl_PG_party_[?EU_AI_party_index]_influence"
+		log = "[GetDateText]: [ROOT.GetTag]: Decision EU_parl_PG_party_[?EU_AI_party_index]_influence"
 		set_variable = { global.PG_party_support_array^EU_AI_party_index = 1 }
 		add_to_variable = { global.active_MEP_Support = global.MEP_PG_party_array^EU_AI_party_index }
 		set_temp_variable = { temp_pp_mod = { value = global.MEP_PG_party_array^EU_AI_party_index multiply = -2 } }
@@ -1630,6 +1619,7 @@ focus_EU111_QMV_result = {
 			remove_mission = ENG_welsh_referendum_pressure
 		}
 		add_ideas = multi_ethnic_state_idea
+		hidden_effect = { mark_focus_tree_layout_dirty = yes }
 	}
 	custom_effect_tooltip = form_USoE_tt
 	set_variable = { global.EUU_recently_failed_vote = -1 }
@@ -1755,8 +1745,12 @@ focus_EU107_QMV_result = {
 
 # EU110 - Federalisation of the European Union
 focus_EU110_QMV_result = {
-	add_to_array = { global.EU_potential_votes = 111 }
-	add_to_array = { global.EU_potential_votes = 112 }
+	# The cheat can form the USoE before this vote passes
+	if = {
+		limit = { NOT = { is_in_array = { global.EU_passed_votes = 111 } } }
+		add_to_array = { global.EU_potential_votes = 111 }
+		add_to_array = { global.EU_potential_votes = 112 }
+	}
 }
 # EU201 - ECB Intervention
 focus_EU201_QMV_result = {
@@ -2159,7 +2153,7 @@ focus_EU600_QMV_result = {
 EU_finalize_passed_agenda = {
 	custom_effect_tooltip = EU_parliament_approve_agenda_tt
 	hidden_effect = {
-		log = "[GetDateText]: [ROOT.GetName]: EP agenda [?global.current_active_agenda_disp] passed"
+		log = "[GetDateText]: [ROOT.GetTag]: EP agenda [?global.current_active_agenda_disp] passed"
 		if = {
 			limit = { is_in_array = { array = global.EU_potential_votes value = global.current_active_agenda_disp } }
 			remove_from_array = {
@@ -2187,7 +2181,7 @@ EU_finalize_passed_agenda = {
 EU_drop_parliament_agenda = {
 	custom_effect_tooltip = EU_parliament_remove_agenda_tt
 	hidden_effect = {
-		log = "[GetDateText]: [ROOT.GetName]: EP agenda [?global.current_active_agenda_disp] dropped"
+		log = "[GetDateText]: [ROOT.GetTag]: EP agenda [?global.current_active_agenda_disp] dropped"
 		if = {
 			limit = { check_variable = { global.current_active_agenda_disp = 999 } }
 			EU_rollback_budget_values = yes

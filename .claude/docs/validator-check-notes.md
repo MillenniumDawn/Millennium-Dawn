@@ -1078,6 +1078,18 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   existed for no country with the scenario on. Put rule checks in `visible`.
 - Known gap: a project id defined in two files is checked once per definition.
 
+## validate_script_bundles.py
+
+- Reads the script tests in `tests/`. Every finding is an ERROR. The rules for writing
+  a test are in `tests/_documentation.info`.
+- Known gaps:
+  - The closing-date check accepts a date that sits beside other conditions, so it does
+    not prove a test always resolves.
+  - A scripted trigger outside a country block has no scope and never holds. That is
+    not reported.
+  - A focus, flag, variable, or trigger whose name is a word in the engine documentation
+    is not checked.
+
 ## validate_scripted_params.py
 
 - Contracts come from the `# Parameters:` block above a scripted effect, plus the
@@ -1193,11 +1205,15 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 - `clamp-range-conflict` (WARNING): a `check_variable` against a value outside a literal
   `clamp_variable` range, or a sub-1 value against a variable clamped to a wide integer
   range. Variables written only by `set_temp_variable` are excluded.
+- Flag timers (ERROR, category `variables`): `[?flag:days_left]` or `[?flag:days]` in
+  English localisation, `.gui` files or effect text counts as a read of a country or
+  state flag, ignoring case. The flag must be set as one of those. A timer on a global
+  flag always shows 0.
 - `redundant-focus-flag` (WARNING): a country flag set once, unconditionally, in a focus
   `completion_reward`, never cleared, and read only by short-form `has_country_flag`.
   `has_completed_focus` replaces it. Not reported: a second setter, a conditional or
   foreign-scope set, any `clr_country_flag` or `modify_country_flag`, a timed or valued
-  form, a focus with `bypass`, joint rewards, and a set in a file that loads a focus
+  form, a flag shown as a timer, a focus with `bypass`, joint rewards, and a set in a file that loads a focus
   tree or defines one that `load_focus_tree` loads. `keep_completed = yes` only keeps
   focuses the new tree also has, so the flag outlives a swapped-out focus.
 - `available`-block checks (ERROR), each protecting a requirement line the player reads:

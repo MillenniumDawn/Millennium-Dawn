@@ -43,6 +43,9 @@
 @money_control_factor_scaling = 0.238
 # Adjusts the percentage of refugees off of your total population
 @refugee_percentage_adjuster = 0.005
+# Maximum migration rate gained per million people in neighbors at war, and the most it can add
+@neighbor_refugee_adjuster = 0.003
+@max_neighbor_refugees = 0.5
 # Base monthly population growth: POPULATION_YEARLY_GROWTH_BASE in MD_defines.lua over 12. monthly_population modifiers scale it
 @base_monthly_population_growth = 0.0005
 # Minimum workers per building
@@ -2942,6 +2945,11 @@ update_military_rate = {
 				value = num_ships_with_type@corvette
 				add = num_ships_with_type@stealth_corvette
 			}
+			# Midget submarines (weight 0.5)
+			add = {
+				value = num_ships_with_type@midget_submarine
+				multiply = 0.5
+			}
 			# Patrol boats and auxiliaries (weight 0.25)
 			add = {
 				value = num_ships_with_type@patrol_boat
@@ -4229,7 +4237,7 @@ prune_overlord_subsidies = {
 			}
 			if = {
 				limit = { is_debug = yes }
-				log = "[GetDateText]: [PREV.GetName]: Subject Subsidization from [PREV.GetName] to [THIS.GetName] has ended."
+				log = "[GetDateText]: [PREV.GetTag]: Subject Subsidization from [PREV.GetTag] to [THIS.GetTag] has ended."
 			}
 			set_country_flag = { flag = canceled_overlord_subsidies_@PREV value = 1 days = 30 }
 			clr_country_flag = overlord_is_subsidizing_us_@PREV
@@ -6503,7 +6511,7 @@ calculate_ai_taxes_desire = {
 
 	# --- APPLY AND CLAMP ---
 	if = { limit = { is_debug = yes }
-		log = "[GetDateText]: [THIS.GetName]: AI Tax: Pop [?pop_tax_change] ([?population_tax_rate]%), Corp [?corp_tax_change] ([?corporate_tax_rate]%), Treasury: [?treasury_rate], Interest: [?interest_rate]%"
+		log = "[GetDateText]: [THIS.GetTag]: AI Tax: Pop [?pop_tax_change] ([?population_tax_rate]%), Corp [?corp_tax_change] ([?corporate_tax_rate]%), Treasury: [?treasury_rate], Interest: [?interest_rate]%"
 	}
 
 	if = { limit = { NOT = { check_variable = { pop_tax_change = 0 } } }
@@ -6619,20 +6627,13 @@ calculate_migration_mechanic_values = {
 		set_variable = { immigration_government_factor_display = global.immigration_government_factor^ruling_party }
 	}
 
-	# Sum population of neighbors at war, scaled by the refugee adjuster
-	set_variable = {
-		neighbour_war_refugees_display = {
-			value = 0
-			every_collection = {
-				named_collection = neighbors_collection
-				if = {
-					limit = { value = enemies^num greater_than = 0 }
-					add = population_total_m
-					multiply = @refugee_percentage_adjuster
-				}
-			}
-		}
+	# Population of neighbors at war, scaled and capped
+	set_temp_variable = { neighbor_war_population = 0 }
+	every_neighbor_country = {
+		limit = { has_war = yes }
+		add_to_temp_variable = { neighbor_war_population = population_total_m }
 	}
+	set_variable = { neighbour_war_refugees_display = { value = neighbor_war_population multiply = @neighbor_refugee_adjuster clamp = { min = 0 max = @max_neighbor_refugees } } }
 
 	# Outflow when we are at war
 	set_variable = {

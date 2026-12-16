@@ -269,28 +269,41 @@ def staged_added_lines(path: Path):
     return sorted(set(added) & set(merged))
 
 
-def committed_added_lines(path: Path, base_ref: str):
-    """Use the actual committed tree for the line offsets, never the staged index."""
-    revision = subprocess.run(
-        ["git", "rev-parse", "--verify", "--end-of-options", f"{base_ref}^{{commit}}"],
+def commit_sha(ref: str) -> str:
+    return subprocess.run(
+        ["git", "rev-parse", "--verify", "--end-of-options", f"{ref}^{{commit}}"],
         capture_output=True,
         text=True,
         check=True,
     ).stdout.strip()
-    # main() reads the working copy, so its contents must match the diff target.
-    subprocess.run(
-        ["git", "diff", "--quiet", "HEAD", "--", str(path)],
-        capture_output=True,
-        check=True,
-    )
+
+
+def committed_changelog(path: Path, base_ref: str, head_ref: str | None):
+    """Use the same committed tree for the text and the added line numbers."""
+    base = commit_sha(base_ref)
+    if head_ref is None:
+        head = "HEAD"
+        subprocess.run(
+            ["git", "diff", "--quiet", head, "--", str(path)],
+            capture_output=True,
+            check=True,
+        )
+        text = path.read_text(encoding="utf-8-sig")
+    else:
+        head = commit_sha(head_ref)
+        text = subprocess.run(
+            ["git", "cat-file", "blob", f"{head}:{path.as_posix()}"],
+            capture_output=True,
+            encoding="utf-8-sig",
+            check=True,
+        ).stdout
     diff = subprocess.run(
-        ["git", "diff", "--unified=0", "--no-color", revision, "HEAD", "--", str(path)],
+        ["git", "diff", "--unified=0", "--no-color", base, head, "--", str(path)],
         capture_output=True,
-        text=True,
         encoding="utf-8",
         check=True,
     )
-    return added_line_numbers(diff.stdout)
+    return text.splitlines(), added_line_numbers(diff.stdout)
 
 
 def main():
@@ -299,22 +312,27 @@ def main():
     parser.add_argument(
         "--base-ref", help="compare committed changes against this Git revision"
     )
+    parser.add_argument(
+        "--head-ref", help="read the changelog from this commit without checking it out"
+    )
     args = parser.parse_args()
+    if args.head_ref is not None and args.base_ref is None:
+        parser.error("--head-ref requires --base-ref")
     path = args.path
     try:
-        lines = path.read_text(encoding="utf-8-sig").splitlines()
+        if args.base_ref is None:
+            lines = path.read_text(encoding="utf-8-sig").splitlines()
+            added = staged_added_lines(path)
+        else:
+            lines, added = committed_changelog(path, args.base_ref, args.head_ref)
     except OSError as e:
         print(f"{path}: Unreadable - {e}", file=sys.stderr)
         return 1
-    try:
-        if args.base_ref is None:
-            added = staged_added_lines(path)
-        else:
-            added = committed_added_lines(path, args.base_ref)
-    except (OSError, subprocess.SubprocessError) as e:
+    except subprocess.SubprocessError as e:
+        head = args.head_ref or "HEAD"
         print(
-            f"{path}: could not compare HEAD with {args.base_ref!r}; "
-            f"ensure the base exists and the changelog matches HEAD ({e})",
+            f"{path}: could not compare {head} with {args.base_ref!r}; "
+            f"ensure the base exists and the changelog matches {head} ({e})",
             file=sys.stderr,
         )
         return 1

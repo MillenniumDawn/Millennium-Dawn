@@ -2,26 +2,59 @@ EU_USoE_category = {
 
 	### USoE Decisions ###
 	EU_USoE_capital_of_europe = {
-		cost = 100
+		icon = generic_political_discourse
+		state_target = yes
+		on_map_mode = map_and_decisions_view
+		targets = { 56 45 13 4 81 34 114 652 698 1244 141 131 76 51 }
 
-		available = {
-			owns_state = 51
+		target_root_trigger = {
+			has_completed_focus = USoE004
+			NOT = { has_country_flag = USoE_capital_moved }
 		}
 
-		visible = {
-			has_completed_focus = USoE004
-			NOT = {
-				has_country_flag = USoE_capital_moved
+		target_trigger = {
+			FROM = {
+				is_owned_by = ROOT
+				is_capital = no
 			}
 		}
 
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision EU_USoE_capital_of_europe"
-			set_country_flag = USoE_capital_moved
-			set_capital = { state = 51 }
+		available = {
+			# Lock the other cities before the next daily target refresh.
+			hidden_trigger = { NOT = { has_country_flag = USoE_capital_moved } }
+			FROM = { is_owned_and_controlled_by = ROOT }
 		}
 
-		ai_will_do = { base = 1 }
+		custom_cost_trigger = {
+			check_expr = {
+				value = gdp_total
+				multiply = 0.01
+				less_than = { value = treasury }
+			}
+			has_political_power > 99.999
+		}
+		custom_cost_text = cost_gdp_1_pp_100
+		ai_hint_pp_cost = 100
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EU_USoE_capital_of_europe in [FROM.GetTag]"
+			set_country_flag = USoE_capital_moved
+			set_capital = { state = FROM }
+			FROM = {
+				custom_effect_tooltip = { localization_key = adds_dynamic_modifier_tt MODIFIER = EU_usoe_capital_investment }
+				add_dynamic_modifier = { modifier = EU_usoe_capital_investment days = 365 }
+			}
+			set_temp_variable = { treasury_change = { value = gdp_total multiply = -0.01 } }
+			modify_treasury_effect = yes
+			add_political_power = -100
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 10 FROM = { state = 51 } }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
 	}
 
 	EU_USoE_westernize_decision = {
@@ -33,7 +66,7 @@ EU_USoE_category = {
 		war_with_target_on_complete = yes
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision EU_USoE_westernize_decision"
+			log = "[GetDateText]: [Root.GetTag]: Decision EU_USoE_westernize_decision"
 			FROM = { clr_country_flag = USoE_westernize_THIS }
 			if = {
 				limit = {
@@ -82,7 +115,7 @@ EU_USoE_category = {
 		days_re_enable = 7
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision EU_USoE_create_eurosphere_decision"
+			log = "[GetDateText]: [Root.GetTag]: Decision EU_USoE_create_eurosphere_decision"
 			every_collection_element = {
 				input = {
 					input = game:all_countries
@@ -128,7 +161,7 @@ EU_USoE_category = {
 
 		#fire_only_once = yes # Will not re-enable after being removed
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision USoE_integrate_new_members"
+			log = "[GetDateText]: [Root.GetTag]: Decision USoE_integrate_new_members"
 			custom_effect_tooltip = tooltip_USoE_part_of_usoe
 			hidden_effect = {
 				begin_research_transfer = yes
@@ -187,7 +220,7 @@ EU_environmental_imperialism_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision EU_USoE_environmental_imperialism_show_europe"
+			log = "[GetDateText]: [Root.GetTag]: Decision EU_USoE_environmental_imperialism_show_europe"
 			custom_effect_tooltip = tooltip_USoE_show_envir_imper_europe
 			set_country_flag = environmental_imperialism_europe
 		}
@@ -200,7 +233,7 @@ EU_environmental_imperialism_category = {
 		visible = { has_country_flag = environmental_imperialism_europe }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision EU_USoE_environmental_imperialism_hide_europe"
+			log = "[GetDateText]: [Root.GetTag]: Decision EU_USoE_environmental_imperialism_hide_europe"
 			custom_effect_tooltip = tooltip_USoE_hide_envir_imper_europe
 			clr_country_flag = environmental_imperialism_europe
 		}
@@ -217,7 +250,7 @@ EU_environmental_imperialism_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision EU_USoE_environmental_imperialism_show_north_america"
+			log = "[GetDateText]: [Root.GetTag]: Decision EU_USoE_environmental_imperialism_show_north_america"
 			custom_effect_tooltip = tooltip_USoE_show_envir_imper_na
 			set_country_flag = environmental_imperialism_north_america
 		}
@@ -230,7 +263,7 @@ EU_environmental_imperialism_category = {
 		visible = { has_country_flag = environmental_imperialism_north_america }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision EU_USoE_environmental_imperialism_hide_north_america"
+			log = "[GetDateText]: [Root.GetTag]: Decision EU_USoE_environmental_imperialism_hide_north_america"
 			custom_effect_tooltip = tooltip_USoE_hide_envir_imper_na
 			clr_country_flag = environmental_imperialism_north_america
 		}
@@ -247,7 +280,7 @@ EU_environmental_imperialism_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision EU_USoE_environmental_imperialism_show_south_america"
+			log = "[GetDateText]: [Root.GetTag]: Decision EU_USoE_environmental_imperialism_show_south_america"
 			custom_effect_tooltip = tooltip_USoE_show_envir_imper_sa
 			set_country_flag = environmental_imperialism_south_america
 		}
@@ -260,7 +293,7 @@ EU_environmental_imperialism_category = {
 		visible = { has_country_flag = environmental_imperialism_south_america }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision EU_USoE_environmental_imperialism_hide_south_america"
+			log = "[GetDateText]: [Root.GetTag]: Decision EU_USoE_environmental_imperialism_hide_south_america"
 			custom_effect_tooltip = tooltip_USoE_hide_envir_imper_sa
 			clr_country_flag = environmental_imperialism_south_america
 		}
@@ -277,7 +310,7 @@ EU_environmental_imperialism_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision EU_USoE_environmental_imperialism_show_africa"
+			log = "[GetDateText]: [Root.GetTag]: Decision EU_USoE_environmental_imperialism_show_africa"
 			custom_effect_tooltip = tooltip_USoE_show_envir_imper_africa
 			set_country_flag = environmental_imperialism_africa
 		}
@@ -290,7 +323,7 @@ EU_environmental_imperialism_category = {
 		visible = { has_country_flag = environmental_imperialism_africa }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision EU_USoE_environmental_imperialism_hide_africa"
+			log = "[GetDateText]: [Root.GetTag]: Decision EU_USoE_environmental_imperialism_hide_africa"
 			custom_effect_tooltip = tooltip_USoE_hide_envir_imper_africa
 			clr_country_flag = environmental_imperialism_africa
 		}
@@ -307,7 +340,7 @@ EU_environmental_imperialism_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision EU_USoE_environmental_imperialism_show_asia"
+			log = "[GetDateText]: [Root.GetTag]: Decision EU_USoE_environmental_imperialism_show_asia"
 			custom_effect_tooltip = tooltip_USoE_show_envir_imper_asia
 			set_country_flag = environmental_imperialism_asia
 		}
@@ -320,7 +353,7 @@ EU_environmental_imperialism_category = {
 		visible = { has_country_flag = environmental_imperialism_asia }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision EU_USoE_environmental_imperialism_hide_asia"
+			log = "[GetDateText]: [Root.GetTag]: Decision EU_USoE_environmental_imperialism_hide_asia"
 			custom_effect_tooltip = tooltip_USoE_hide_envir_imper_asia
 			clr_country_flag = environmental_imperialism_asia
 		}
@@ -337,7 +370,7 @@ EU_environmental_imperialism_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision EU_USoE_environmental_imperialism_show_middle_east"
+			log = "[GetDateText]: [Root.GetTag]: Decision EU_USoE_environmental_imperialism_show_middle_east"
 			custom_effect_tooltip = tooltip_USoE_show_envir_imper_me
 			set_country_flag = environmental_imperialism_middle_east
 		}
@@ -350,7 +383,7 @@ EU_environmental_imperialism_category = {
 		visible = { has_country_flag = environmental_imperialism_middle_east }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision EU_USoE_environmental_imperialism_hide_middle_east"
+			log = "[GetDateText]: [Root.GetTag]: Decision EU_USoE_environmental_imperialism_hide_middle_east"
 			custom_effect_tooltip = tooltip_USoE_hide_envir_imper_me
 			clr_country_flag = environmental_imperialism_middle_east
 		}
@@ -367,7 +400,7 @@ EU_environmental_imperialism_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision EU_USoE_environmental_imperialism_show_pacific"
+			log = "[GetDateText]: [Root.GetTag]: Decision EU_USoE_environmental_imperialism_show_pacific"
 			custom_effect_tooltip = tooltip_USoE_show_envir_imper_pac
 			set_country_flag = environmental_imperialism_pacific
 		}
@@ -380,7 +413,7 @@ EU_environmental_imperialism_category = {
 		visible = { has_country_flag = environmental_imperialism_pacific }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision EU_USoE_environmental_imperialism_hide_pacific"
+			log = "[GetDateText]: [Root.GetTag]: Decision EU_USoE_environmental_imperialism_hide_pacific"
 			custom_effect_tooltip = tooltip_USoE_hide_envir_imper_pac
 			clr_country_flag = environmental_imperialism_pacific
 		}
@@ -397,7 +430,7 @@ EU_environmental_imperialism_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision EU_USoE_environmental_imperialism_show_oceania"
+			log = "[GetDateText]: [Root.GetTag]: Decision EU_USoE_environmental_imperialism_show_oceania"
 			custom_effect_tooltip = tooltip_USoE_show_envir_imper_ocea
 			set_country_flag = environmental_imperialism_oceania
 		}
@@ -410,7 +443,7 @@ EU_environmental_imperialism_category = {
 		visible = { has_country_flag = environmental_imperialism_oceania }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision EU_USoE_environmental_imperialism_hide_oceania"
+			log = "[GetDateText]: [Root.GetTag]: Decision EU_USoE_environmental_imperialism_hide_oceania"
 			custom_effect_tooltip = tooltip_USoE_hide_envir_imper_ocea
 			clr_country_flag = environmental_imperialism_oceania
 		}

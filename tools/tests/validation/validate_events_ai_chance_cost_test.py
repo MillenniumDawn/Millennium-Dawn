@@ -2,7 +2,6 @@
 
 import argparse
 import os
-import pickle
 import sqlite3
 import subprocess
 import sys
@@ -10,6 +9,7 @@ from contextlib import closing
 from multiprocessing import get_context
 from pathlib import Path
 
+import disk_cache
 import pytest
 import validate_events
 import validator_common
@@ -26,6 +26,7 @@ from validate_events import (
     find_option_cost_weights,
     money_commitment_effects,
     resolve_payments,
+    split_roles,
     stored_variable_signs,
 )
 from validator_common import idea_money_modifiers
@@ -2029,12 +2030,12 @@ def test_event_cache_is_read_by_later_decision_cli(tmp_path, workers):
             "AND key = 'events/bill_0.txt'"
         ).fetchone()
         assert cached is not None
-        record = pickle.loads(cached[0])
-        record[2]["bill.2"] = (None, None, ((({}, (), (), "ROOT"), True),))
+        record = disk_cache._unpack(str(tmp_path), cached[0])
+        record["bill.2"] = (None, None, ((({}, (), (), "ROOT"), True),))
         con.execute(
             "UPDATE entries SET value = ? WHERE namespace = 'events.payment_nodes.v2' "
             "AND key = 'events/bill_0.txt'",
-            (pickle.dumps(record, protocol=pickle.HIGHEST_PROTOCOL),),
+            (disk_cache._pack(str(tmp_path), record),),
         )
         con.execute(
             "INSERT INTO entries (namespace, key, tag, value) "
@@ -2156,3 +2157,22 @@ def test_events_that_fire_each_other_settle(monkeypatch):
     kinds = _BOTH | {"uncertain"}
     for event_id in ("arm_empire.14", "arm_empire.17", "arm_empire.18"):
         assert payments.events[event_id] == ({"ARM": kinds}, {})
+
+
+_IDEA_CALLS = {
+    "added ideas run on_add": ("add_ideas = a b", ["@idea:on_add:a"]),
+    "removed ideas run on_remove": ("remove_ideas = r", ["@idea:on_remove:r"]),
+    "timed idea runs on_add then on_remove": (
+        "add_timed_idea = { idea = t days = 4 }",
+        ["@idea:on_add:t", "@idea:on_remove:t"],
+    ),
+    "swap runs the old on_remove and the new on_add": (
+        "swap_ideas = { remove_idea = x add_idea = y }",
+        ["@idea:on_remove:x", "@idea:on_add:y"],
+    ),
+}
+
+
+@pytest.mark.parametrize("effect, calls", _IDEA_CALLS.values(), ids=_IDEA_CALLS.keys())
+def test_idea_changes_call_their_callbacks(effect, calls):
+    assert split_roles(effect)[2] == [("ROOT", call) for call in calls]

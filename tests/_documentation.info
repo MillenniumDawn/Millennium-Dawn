@@ -10,17 +10,26 @@ Millennium Dawn notes:
 - The game evaluates every test once per game day, in player games too, with or
   without -debug.
 - Every failure writes a full TEST_FAIL_<test-name>_<game-date>.hoi4 save (about
-  160 MB) to the save games folder. acceptable_fail_rate does not stop it. Guard
-  fail triggers on country choices with is_ai = yes so player decisions do not
-  fail a test.
+  160 MB) to the save games folder. acceptable_fail_rate does not stop it. Every
+  fail block needs a guard so a player game never writes one: is_ai = yes in the
+  tested country, or NOT = { any_country = { is_ai = no } } for a fact about the
+  whole world. The latter loops over every country, so put it last.
+- Tests have no scope. A scripted trigger outside a country block logs "Invalid
+  Scope" each day and reads as false.
 - A bundle whose last_date is before 2000.1.1 is complete at game start and never
   runs. Results only show in the RESULTS section once last_date passes; before that,
   read the live OK and FAIL lines.
 - Summarize reports with tools/analysis/script_test_report.py. It exits 1 when a
   test fails more often than its acceptable_fail_rate.
-- Name each test for what went wrong, end its window with a dated success, and keep
-  triggers cheap. acceptable_fail_rate values here are starting guesses; tune them
-  from several runs.
+- Name each test for what went wrong, end its window with a date before last_date in
+  success or fail, and keep triggers cheap. acceptable_fail_rate values here are
+  starting guesses; tune them from several runs.
+- Test facts, not balance numbers. Trends and tuned thresholds belong in the
+  tools/analysis reports.
+- Tests that fail on purpose to get dated saves stay out of this folder. Load them
+  from a separate local mod, and remove them before loading one of those saves,
+  because tests start over on load.
+- CI checks these files with tools/validation/validate_script_bundles.py.
 - Loggers print with each result, but check what they read first: the
   infantry_weapons_1 logger below printed 0 for USA in a 2000 probe.
 

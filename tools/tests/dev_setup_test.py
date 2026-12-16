@@ -704,7 +704,13 @@ def test_install_hooks_wires_the_guard_into_pre_commit(hook_repo, state):
         )
     if state in {"standalone", "stale"}:
         name = "pre-push" if state == "standalone" else "pre-push.legacy"
-        write_hook(hooks / name, f"#!/bin/sh\n{guard_text()}")
+        guard = guard_text()
+        if state == "stale":
+            guard = guard.replace(
+                "# Millennium Dawn pre-push history guard.",
+                "# Match the pre-cut commit used by .github/workflows/history-guard.yml.",
+            )
+        write_hook(hooks / name, f"#!/bin/sh\n{guard}")
 
     assert dev_setup.install_hooks() is True
     assert dev_setup.check_hooks_installed() is True

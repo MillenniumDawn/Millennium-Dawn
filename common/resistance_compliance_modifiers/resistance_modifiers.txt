@@ -145,6 +145,13 @@ resistance_90 = {
 					copy_tag = FROM
 
 					set_temp_variable = { new_occupied_country = THIS }
+					# The ideology pick below reads party support
+					start_politics_input = yes
+					for_loop_effect = {
+						end = party_pop_array^num
+						value = v
+						set_variable = { party_pop_array^v = FROM.party_pop_array^v }
+					}
 				}
 			}
 
@@ -370,7 +377,15 @@ resistance_90 = {
 			# create war if necesarry
 			if = {
 				limit = { NOT = { has_war_with = new_occupied_country } }
-				declare_war_on = { target = new_occupied_country type = annex_everything }
+				# on_declare_war treats the declarer as the rebel, so a same-tag breakaway declares
+				if = {
+					limit = { var:new_occupied_country = { original_tag = PREV } }
+					var:new_occupied_country = {
+						declare_war_on = { target = PREV type = civil_war }
+						add_civil_war_target = PREV
+					}
+				}
+				else = { declare_war_on = { target = new_occupied_country type = annex_everything } }
 			}
 
 			var:occupier_country = {
