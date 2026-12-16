@@ -468,23 +468,24 @@ startup_politics = {
 start_politics_input = {
 	clear_array = party_pop_array
 	clear_array = party_pop_elect_array
-	clear_array = pos_array
 	clear_variable = ruling_party
 	clear_array = gov_coalition_array
 
 	resize_array = { array = party_pop_array size = 24 }
 	resize_array = { array = party_pop_elect_array size = 24 value = -1 }
-	resize_array = { array = pos_array size = 24 }
-	resize_array = { array = party_banned_array size = 24 value = 0 }
 	update_dirty_politicsview_expanded = yes
+}
+
+# Effect: init_party_banned_array
+# Purpose: Sizes the ban list, which a country without bans does not have. Call before writing party_banned_array directly.
+init_party_banned_array = {
+	resize_array = { array = party_banned_array size = 24 value = 0 }
 }
 
 recalculate_party = {
 	hidden_effect = {
 		add_up_party_totals = yes
-		if = { limit = { is_ai = no }
-			set_party_positions = yes
-		}
+		set_party_positions = yes
 		update_government_coalition_strength = yes
 		update_dirty_politicsview_expanded = yes
 	}
@@ -650,29 +651,35 @@ add_up_party_totals = {
 	}
 }
 
+# Effect: set_party_positions
+# Purpose: Sorts the parties by popularity into pos_array. Only the politics view reads it, so AI countries skip it.
 set_party_positions = {
-	resize_temp_array = {
-		array = party_pop_array_temp
-		size = 24
-	}
-	for_loop_effect = {
-		end = pos_array^num
-		find_highest_in_array = {
-			array = party_pop_array
-			value = max
-			index = max_index
+	if = {
+		limit = { is_ai = no }
+		resize_array = { array = pos_array size = 24 }
+		resize_temp_array = {
+			array = party_pop_array_temp
+			size = 24
 		}
-		set_variable = { pos_array^v = max_index }
-		set_variable = { party_pop_array^max_index = -1 }
-		set_temp_variable = { party_pop_array_temp^max_index = max }
+		for_loop_effect = {
+			end = 24
+			find_highest_in_array = {
+				array = party_pop_array
+				value = max
+				index = max_index
+			}
+			set_variable = { pos_array^v = max_index }
+			set_variable = { party_pop_array^max_index = -1 }
+			set_temp_variable = { party_pop_array_temp^max_index = max }
+		}
+		clear_array = party_pop_array
+		for_each_loop = {
+			array = party_pop_array_temp
+			add_to_array = { party_pop_array = v }
+		}
+		clear_temp_array = party_pop_array_temp
+		update_dirty_politicsview = yes
 	}
-	clear_array = party_pop_array
-	for_each_loop = {
-		array = party_pop_array_temp
-		add_to_array = { party_pop_array = v }
-	}
-	clear_temp_array = party_pop_array_temp
-	update_dirty_politicsview = yes
 }
 
 find_two_highest_parties = {
@@ -2062,6 +2069,7 @@ update_dirty_politicsview_expanded = {
 ban_party_scripted_call = {
 	custom_effect_tooltip = ban_party_effect_tt
 	hidden_effect = {
+		init_party_banned_array = yes
 		set_variable = { party_banned_array^party_index = 1 }
 		update_dirty_politicsview_expanded = yes
 	}
@@ -2073,7 +2081,10 @@ ban_party_scripted_call = {
 unban_party_scripted_call = {
 	custom_effect_tooltip = unban_party_effect_tt
 	hidden_effect = {
-		set_variable = { party_banned_array^party_index = 0 }
+		if = {
+			limit = { is_party_banned_trigger = yes }
+			set_variable = { party_banned_array^party_index = 0 }
+		}
 		update_dirty_politicsview_expanded = yes
 	}
 }
@@ -2085,6 +2096,7 @@ unban_party_scripted_call = {
 # - ban_except_array (optional): allowed party slots (0-23), cleared after use. With no exceptions, all parties are banned.
 ban_all_parties_except_array = {
 	hidden_effect = {
+		init_party_banned_array = yes
 		for_loop_effect = {
 			start = 0
 			end = 24
@@ -2136,9 +2148,9 @@ set_partyall_allowed = {
 		if = {
 			limit = { check_variable = { party_banned_array^unban_i = 1 } }
 			add_to_temp_variable = { pp_cost = 10 }
-			set_variable = { party_banned_array^unban_i = 0 }
 		}
 	}
+	clear_array = party_banned_array
 	if = { limit = { NOT = { has_country_flag = free_allow_parties } }
 		multiply_temp_variable = { pp_cost = -1 }
 		add_political_power = pp_cost
