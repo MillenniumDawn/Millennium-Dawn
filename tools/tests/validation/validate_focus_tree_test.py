@@ -2,14 +2,20 @@
 
 import argparse
 import os
-import random
 import re
 
 import change_groups
 import pytest
 import validate_focus_tree as V
+from hypothesis import given, settings
 from run_validator_batch import selected_specs
-from shared.suite import checks_called_by_run, event_block, issue_messages, write_under
+from shared.suite import (
+    checks_called_by_run,
+    event_block,
+    issue_messages,
+    script_text,
+    write_under,
+)
 from shared.suite import write_under_str as _write
 from shared_utils import extract_block_from_text
 
@@ -1222,15 +1228,14 @@ def test_brace_pairs_match_find_matching_brace_from_every_offset(text):
         ), start
 
 
-def test_brace_pairs_match_find_matching_brace_on_random_text():
-    rng = random.Random(20261002)
-    for _ in range(400):
-        text = "".join(rng.choice('{}"\\ a\n') for _ in range(rng.randint(0, 40)))
-        pairs = V._brace_pairs(text)
-        for start in range(len(text) + 1):
-            assert V._block_at(text, start, pairs) == extract_block_from_text(
-                text, start
-            ), (text, start)
+@settings(max_examples=400)
+@given(script_text('{}"\\ a\n', max_pieces=40))
+def test_brace_pairs_match_find_matching_brace_on_any_text(text):
+    pairs = V._brace_pairs(text)
+    for start in range(len(text) + 1):
+        assert V._block_at(text, start, pairs) == extract_block_from_text(
+            text, start
+        ), start
 
 
 def test_brace_pairs_record_unclosed_braces_and_skip_quoted_ones():

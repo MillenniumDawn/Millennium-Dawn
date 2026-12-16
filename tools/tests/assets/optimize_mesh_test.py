@@ -354,7 +354,7 @@ def test_meshopt_backend_simplifies_and_keeps_the_spike(monkeypatch):
 
 def test_meshopt_backend_explains_a_missing_package(monkeypatch):
     monkeypatch.setitem(sys.modules, "meshoptimizer", None)
-    with pytest.raises(SystemExit, match="pip install meshoptimizer"):
+    with pytest.raises(SystemExit, match="pip install --group mesh"):
         optimize_mesh.MeshoptBackend()
 
 
