@@ -2016,6 +2016,7 @@ UKR_spawn_donbass_war = {
 		limit = { NOT = { has_global_flag = UKR_donbas_depots_seized_flag } }
 		set_global_flag = UKR_donbas_depots_seized_flag
 		UKR = { country_event = { id = ukr_modernize_sov_equipment_storage_sale.28 days = 3 } }
+		UKR = { country_event = { id = ukr_modernize_sov_equipment_storage_sale.44 days = 60 random_days = 30 } }
 	}
 }
 UKR_spawn_HPR_war = {
@@ -17574,6 +17575,31 @@ UKR_old_gear_deliver_spg9 = {
 		add_equipment_to_stockpile = { type = Anti_tank_1 amount = ukr_sov_amount producer = SOV }
 	}
 }
+UKR_old_gear_deliver_malyutka = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		add_equipment_to_stockpile = { type = Anti_tank_1 variant_name = "9K11 Malyutka" amount = ukr_sov_amount producer = SOV }
+	}
+	else = {
+		add_equipment_to_stockpile = { type = Anti_tank_1 amount = ukr_sov_amount producer = SOV }
+	}
+}
+# Russia hands the current republic a company of stored T-64B (event storage_sale.44)
+UKR_donbas_receive_t64b_company = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-64B" amount = 10 producer = UKR }
+		hidden_effect = {
+			SOV = { add_equipment_to_stockpile = { type = medium_tank_chassis_1 variant_name = "T-64B" amount = -10 producer = UKR } }
+		}
+	}
+	else = {
+		add_equipment_to_stockpile = { type = MBT_2 amount = 10 producer = SOV }
+		hidden_effect = {
+			SOV = { add_equipment_to_stockpile = { type = MBT_2 amount = -10 producer = SOV } }
+		}
+	}
+}
 UKR_old_gear_deliver_ak47 = {
 	if = {
 		limit = { has_dlc = "No Step Back" }
@@ -17835,14 +17861,17 @@ UKR_old_small_arms_issue = {
 
 # Separatists seize part of our storage when the Donbas war starts (event storage_sale.28).
 # 2% of each pool with well-kept depots, up to 5% after years of neglect (UKR_depot_neglect 0-16).
-# Neglect also opens more depots: AK-47 only; from 6 the other small arms, SPG-9 and Strela-2; from 11 the 9P148 Konkurs carriers, M-46 guns and M-30 howitzers.
+# Old small arms and 9K11 Malyutka launchers are always taken, at double that share.
+# Neglect also opens more depots: from 6 the SPG-9 and Strela-2; from 11 the 9P148 Konkurs carriers, M-46 guns and M-30 howitzers.
 # DPR gets 65%, LPR 35%, all as Soviet-made equipment.
 UKR_donbas_seize_depots = {
 	set_temp_variable = { ukr_seize_share = { value = UKR_depot_neglect clamp = { min = 0 max = 16 } divide = 16 multiply = 0.03 add = 0.02 } }
+	set_temp_variable = { ukr_seize_share_old_arms = { value = ukr_seize_share multiply = 2 } }
 	set_variable = { ukraine_seized_ak47 = 0 }
 	set_variable = { ukraine_seized_mosin = 0 }
 	set_variable = { ukraine_seized_ppsh = 0 }
 	set_variable = { ukraine_seized_sks = 0 }
+	set_variable = { ukraine_seized_malyutka = 0 }
 	set_variable = { ukraine_seized_spg9 = 0 }
 	set_variable = { ukraine_seized_strela2 = 0 }
 	set_variable = { ukraine_seized_9p148 = 0 }
@@ -17851,7 +17880,7 @@ UKR_donbas_seize_depots = {
 	set_variable = { ukraine_seized_mt12 = 0 }
 	if = {
 		limit = { check_variable = { ukraine_has_ak47_stockpile > 0 } }
-		set_variable = { ukraine_seized_ak47 = { value = ukraine_has_ak47_stockpile multiply = ukr_seize_share round = yes } }
+		set_variable = { ukraine_seized_ak47 = { value = ukraine_has_ak47_stockpile multiply = ukr_seize_share_old_arms round = yes } }
 		subtract_from_variable = { ukraine_has_ak47_stockpile = ukraine_seized_ak47 }
 		set_temp_variable = { ukr_seized_now = ukraine_seized_ak47 }
 		UKR_donbas_seized_split = yes
@@ -17867,58 +17896,72 @@ UKR_donbas_seize_depots = {
 		}
 	}
 	if = {
+		limit = { check_variable = { ukraine_has_mosin_stockpile > 0 } }
+		set_variable = { ukraine_seized_mosin = { value = ukraine_has_mosin_stockpile multiply = ukr_seize_share_old_arms round = yes } }
+		subtract_from_variable = { ukraine_has_mosin_stockpile = ukraine_seized_mosin }
+		set_temp_variable = { ukr_seized_now = ukraine_seized_mosin }
+		UKR_donbas_seized_split = yes
+		if = {
+			limit = { check_variable = { ukr_dpr_amount > 0 } }
+			set_temp_variable = { ukr_sov_amount = ukr_dpr_amount }
+			DPR = { UKR_old_gear_deliver_mosin = yes }
+		}
+		if = {
+			limit = { check_variable = { ukr_lpr_amount > 0 } }
+			set_temp_variable = { ukr_sov_amount = ukr_lpr_amount }
+			LPR = { UKR_old_gear_deliver_mosin = yes }
+		}
+	}
+	if = {
+		limit = { check_variable = { ukraine_has_ppsh_stockpile > 0 } }
+		set_variable = { ukraine_seized_ppsh = { value = ukraine_has_ppsh_stockpile multiply = ukr_seize_share_old_arms round = yes } }
+		subtract_from_variable = { ukraine_has_ppsh_stockpile = ukraine_seized_ppsh }
+		set_temp_variable = { ukr_seized_now = ukraine_seized_ppsh }
+		UKR_donbas_seized_split = yes
+		if = {
+			limit = { check_variable = { ukr_dpr_amount > 0 } }
+			set_temp_variable = { ukr_sov_amount = ukr_dpr_amount }
+			DPR = { UKR_old_gear_deliver_ppsh = yes }
+		}
+		if = {
+			limit = { check_variable = { ukr_lpr_amount > 0 } }
+			set_temp_variable = { ukr_sov_amount = ukr_lpr_amount }
+			LPR = { UKR_old_gear_deliver_ppsh = yes }
+		}
+	}
+	if = {
+		limit = { check_variable = { ukraine_has_sks_stockpile > 0 } }
+		set_variable = { ukraine_seized_sks = { value = ukraine_has_sks_stockpile multiply = ukr_seize_share_old_arms round = yes } }
+		subtract_from_variable = { ukraine_has_sks_stockpile = ukraine_seized_sks }
+		set_temp_variable = { ukr_seized_now = ukraine_seized_sks }
+		UKR_donbas_seized_split = yes
+		if = {
+			limit = { check_variable = { ukr_dpr_amount > 0 } }
+			set_temp_variable = { ukr_sov_amount = ukr_dpr_amount }
+			DPR = { UKR_old_gear_deliver_sks = yes }
+		}
+		if = {
+			limit = { check_variable = { ukr_lpr_amount > 0 } }
+			set_temp_variable = { ukr_sov_amount = ukr_lpr_amount }
+			LPR = { UKR_old_gear_deliver_sks = yes }
+		}
+	}
+	# Portable launchers are not tracked in storage, so the raid takes a share of about 400
+	set_variable = { ukraine_seized_malyutka = { value = 400 multiply = ukr_seize_share_old_arms round = yes } }
+	set_temp_variable = { ukr_seized_now = ukraine_seized_malyutka }
+	UKR_donbas_seized_split = yes
+	if = {
+		limit = { check_variable = { ukr_dpr_amount > 0 } }
+		set_temp_variable = { ukr_sov_amount = ukr_dpr_amount }
+		DPR = { UKR_old_gear_deliver_malyutka = yes }
+	}
+	if = {
+		limit = { check_variable = { ukr_lpr_amount > 0 } }
+		set_temp_variable = { ukr_sov_amount = ukr_lpr_amount }
+		LPR = { UKR_old_gear_deliver_malyutka = yes }
+	}
+	if = {
 		limit = { check_variable = { UKR_depot_neglect > 5 } }
-		if = {
-			limit = { check_variable = { ukraine_has_mosin_stockpile > 0 } }
-			set_variable = { ukraine_seized_mosin = { value = ukraine_has_mosin_stockpile multiply = ukr_seize_share round = yes } }
-			subtract_from_variable = { ukraine_has_mosin_stockpile = ukraine_seized_mosin }
-			set_temp_variable = { ukr_seized_now = ukraine_seized_mosin }
-			UKR_donbas_seized_split = yes
-			if = {
-				limit = { check_variable = { ukr_dpr_amount > 0 } }
-				set_temp_variable = { ukr_sov_amount = ukr_dpr_amount }
-				DPR = { UKR_old_gear_deliver_mosin = yes }
-			}
-			if = {
-				limit = { check_variable = { ukr_lpr_amount > 0 } }
-				set_temp_variable = { ukr_sov_amount = ukr_lpr_amount }
-				LPR = { UKR_old_gear_deliver_mosin = yes }
-			}
-		}
-		if = {
-			limit = { check_variable = { ukraine_has_ppsh_stockpile > 0 } }
-			set_variable = { ukraine_seized_ppsh = { value = ukraine_has_ppsh_stockpile multiply = ukr_seize_share round = yes } }
-			subtract_from_variable = { ukraine_has_ppsh_stockpile = ukraine_seized_ppsh }
-			set_temp_variable = { ukr_seized_now = ukraine_seized_ppsh }
-			UKR_donbas_seized_split = yes
-			if = {
-				limit = { check_variable = { ukr_dpr_amount > 0 } }
-				set_temp_variable = { ukr_sov_amount = ukr_dpr_amount }
-				DPR = { UKR_old_gear_deliver_ppsh = yes }
-			}
-			if = {
-				limit = { check_variable = { ukr_lpr_amount > 0 } }
-				set_temp_variable = { ukr_sov_amount = ukr_lpr_amount }
-				LPR = { UKR_old_gear_deliver_ppsh = yes }
-			}
-		}
-		if = {
-			limit = { check_variable = { ukraine_has_sks_stockpile > 0 } }
-			set_variable = { ukraine_seized_sks = { value = ukraine_has_sks_stockpile multiply = ukr_seize_share round = yes } }
-			subtract_from_variable = { ukraine_has_sks_stockpile = ukraine_seized_sks }
-			set_temp_variable = { ukr_seized_now = ukraine_seized_sks }
-			UKR_donbas_seized_split = yes
-			if = {
-				limit = { check_variable = { ukr_dpr_amount > 0 } }
-				set_temp_variable = { ukr_sov_amount = ukr_dpr_amount }
-				DPR = { UKR_old_gear_deliver_sks = yes }
-			}
-			if = {
-				limit = { check_variable = { ukr_lpr_amount > 0 } }
-				set_temp_variable = { ukr_sov_amount = ukr_lpr_amount }
-				LPR = { UKR_old_gear_deliver_sks = yes }
-			}
-		}
 		if = {
 			limit = { check_variable = { ukraine_has_spg9_stockpile > 0 } }
 			set_variable = { ukraine_seized_spg9 = { value = ukraine_has_spg9_stockpile multiply = ukr_seize_share round = yes } }
