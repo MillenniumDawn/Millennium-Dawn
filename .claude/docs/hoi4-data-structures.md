@@ -63,6 +63,16 @@ Effects use `{ var = X value = Y }` and have `_temp_` equivalents:
   `find_highest_in_array`, `find_lowest_in_array`, `random_scope_in_array`.
 - Short forms: `add_to_array = { my_array = 42 }`, `is_in_array = { my_array = 42 }`.
 
+A fixed-size array filled with zeros on every country costs save space. Size it before
+the first write instead:
+
+- A missing array reads as 0 at every index, has `^num` 0, and loops zero times.
+  `is_in_array = { my_array = 0 }` is false on it, so a free-slot check needs an
+  `my_array^num = 0` branch.
+- Call `resize_array` before any indexed write. `set_variable = { my_array^3 = 1 }` on a
+  missing array makes a stray variable that a later `resize_array` hides.
+- `resize_array` to the current size keeps the values, so it needs no guard.
+
 ## Math expressions
 
 Use a math expression instead of a chain of `set_temp_variable`, `add_to_variable`, and

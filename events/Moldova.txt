@@ -1,0 +1,149 @@
+add_namespace = moldova
+
+# The pro-presidential bloc becomes the Democratic Party under Diacov, 15 April 2000
+country_event = {
+	id = moldova.1
+	title = moldova.1.name
+	desc = moldova.1.desc
+	picture = GFX_moldova_pdm_founded
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		original_tag = MLV
+		has_government = democratic
+		check_variable = { ruling_party = 3 }
+	}
+
+	option = {
+		name = moldova.1.a
+		log = "[GetDateText]: [This.GetTag]: moldova.1.a executed"
+		add_stability = 0.02
+		ai_chance = { base = 70 }
+	}
+
+	option = {
+		name = moldova.1.b
+		log = "[GetDateText]: [This.GetTag]: moldova.1.b executed"
+		add_political_power = -25
+		set_country_flag = MLV_pdm_split_from_president
+		ai_chance = {
+			base = 30
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+}
+
+# Parliament makes Moldova a parliamentary republic, 5 July 2000
+country_event = {
+	id = moldova.2
+	title = moldova.2.name
+	desc = moldova.2.desc
+	picture = GFX_moldova_parliamentary_republic
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		original_tag = MLV
+		has_government = democratic
+		check_variable = { ruling_party = 3 }
+	}
+
+	option = {
+		name = moldova.2.a
+		log = "[GetDateText]: [This.GetTag]: moldova.2.a executed"
+		add_stability = -0.02
+		set_country_flag = MLV_parliamentary_republic
+		ai_chance = { base = 80 }
+	}
+
+	option = {
+		name = moldova.2.b
+		log = "[GetDateText]: [This.GetTag]: moldova.2.b executed"
+		add_political_power = -50
+		add_stability = -0.05
+		set_country_flag = MLV_parliamentary_republic
+		ai_chance = {
+			base = 20
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 has_stability < 0.4 }
+		}
+	}
+}
+
+# Parliament cannot muster three fifths for a president, December 2000
+country_event = {
+	id = moldova.3
+	title = moldova.3.name
+	desc = moldova.3.desc
+	picture = GFX_moldova_presidential_vote
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		original_tag = MLV
+		has_government = democratic
+		check_variable = { ruling_party = 3 }
+		has_country_flag = MLV_parliamentary_republic
+		check_variable = { government_coalition_strength < 0.6 }
+	}
+
+	option = {
+		name = moldova.3.a
+		log = "[GetDateText]: [This.GetTag]: moldova.3.a executed"
+		add_stability = -0.03
+		MLV_early_parliamentary_election = yes
+		ai_chance = { base = 80 }
+	}
+
+	option = {
+		name = moldova.3.b
+		log = "[GetDateText]: [This.GetTag]: moldova.3.b executed"
+		add_stability = -0.10
+		set_country_flag = MLV_lucinschi_replaced
+		MLV_diacov_heads_the_state = yes
+		MLV_early_parliamentary_election = yes
+		ai_chance = {
+			base = 20
+			modifier = { factor = 2 has_country_flag = MLV_pdm_split_from_president }
+			modifier = { factor = 0.5 has_stability < 0.4 }
+		}
+	}
+}
+
+# Parliament elects the president with three fifths, December 2000
+country_event = {
+	id = moldova.4
+	title = moldova.4.name
+	desc = moldova.4.desc
+	picture = GFX_moldova_presidential_vote
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		original_tag = MLV
+		has_government = democratic
+		check_variable = { ruling_party = 3 }
+		has_country_flag = MLV_parliamentary_republic
+		check_variable = { government_coalition_strength > 0.599 }
+	}
+
+	option = {
+		name = moldova.4.a
+		log = "[GetDateText]: [This.GetTag]: moldova.4.a executed"
+		MLV_next_election_after_the_full_term = yes
+		ai_chance = { base = 70 }
+	}
+
+	option = {
+		name = moldova.4.b
+		log = "[GetDateText]: [This.GetTag]: moldova.4.b executed"
+		set_country_flag = MLV_lucinschi_replaced
+		MLV_diacov_heads_the_state = yes
+		MLV_next_election_after_the_full_term = yes
+		ai_chance = {
+			base = 30
+			modifier = { factor = 2 has_country_flag = MLV_pdm_split_from_president }
+		}
+	}
+}
