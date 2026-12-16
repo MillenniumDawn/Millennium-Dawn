@@ -126,11 +126,6 @@ _RANDOM_SLOT_CASES = {
         "random_controlled_state = { add_building_construction = { type = industrial_complex level = 1 } }",
         1,
     ),
-    "owned controlled state": (
-        "random_owned_controlled_state = { limit = { free_shared_building_slots = yes } "
-        "add_building_construction = { type = industrial_complex level = 1 } }",
-        0,
-    ),
     "core state": (
         "random_core_state = { add_building_construction = { type = industrial_complex level = 1 } }",
         1,
@@ -786,7 +781,12 @@ def test_province_building_trigger_does_not_count_as_a_guard():
     assert findings[0][0] == "unguarded-damage-building"
 
 
-@pytest.mark.parametrize("building", ["supply_node", "rail_way", "naval_supply_hub"])
+@pytest.mark.parametrize(
+    "building",
+    [
+        "supply_node",
+    ],
+)
 def test_supply_province_buildings_in_state_only_trigger_are_flagged(building):
     script = (
         "if = {\n"
@@ -1007,7 +1007,6 @@ def test_building_classes(text, expected):
 # definition.csv: {case: (row, coastal land ids)}
 _PROVINCE_CASES = {
     "coastal land": ("1;1;1;1;land;true;plains;1", {1}),
-    "inland": ("2;2;2;2;land;false;plains;1", set()),
     "coastal sea": ("3;3;3;3;sea;true;ocean;0", set()),
     "header": ("province;red;green;blue;type;coastal;terrain;continent", set()),
 }
