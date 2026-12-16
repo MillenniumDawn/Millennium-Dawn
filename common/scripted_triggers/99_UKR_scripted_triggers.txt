@@ -4410,10 +4410,39 @@ UKR_varyag_restore_yak38_shown = {
 UKR_varyag_restore_yak38_ready = {
 	UKR_navy_sevastopol_site = yes
 	NOT = { has_country_flag = UKR_storage_yak38_program_in_progress_flag }
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_yak38_maintenance_required_tt
+		OR = {
+			has_country_flag = UKR_storage_yak38_kept_flag
+			has_country_flag = UKR_storage_yak38_monuments_flag
+		}
+	}
 }
 
 UKR_varyag_restore_yak38_cost = {
 	check_variable = { var = treasury value = UKR_storage_yak38_program_price compare = greater_than_or_equals }
+}
+
+UKR_storage_yak38_upkeep_shown = {
+	check_variable = { UKR_storage_yak38_total > 0 }
+}
+
+UKR_storage_yak38_upkeep_ready = {
+	UKR_navy_sevastopol_site = yes
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_yak38_program_idle_tt
+		NOT = { has_country_flag = UKR_storage_yak38_program_in_progress_flag }
+	}
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_yak38_maintenance_due_tt
+		NOT = { has_country_flag = UKR_storage_yak38_kept_flag }
+	}
+	has_war = no
+}
+
+UKR_storage_yak38_upkeep_cost = {
+	set_temp_variable = { ukr_storage_upkeep_bill = UKR_storage_yak38_upkeep_price }
+	UKR_storage_upkeep_can_pay = yes
 }
 
 UKR_storage_yak38_monuments_shown = {
@@ -4426,6 +4455,7 @@ UKR_storage_yak38_monuments_ready = {
 		tooltip = UKR_storage_yak38_program_idle_tt
 		NOT = { has_country_flag = UKR_storage_yak38_program_in_progress_flag }
 	}
+	NOT = { has_decision = UKR_storage_yak38_upkeep }
 }
 
 UKR_storage_yak38_monuments_cost = {
@@ -4444,6 +4474,26 @@ UKR_storage_yak38_scrap_ready = {
 		tooltip = UKR_storage_yak38_program_idle_tt
 		NOT = { has_country_flag = UKR_storage_yak38_program_in_progress_flag }
 	}
+	NOT = { has_decision = UKR_storage_yak38_upkeep }
+}
+
+UKR_storage_carrier_upkeep_shown = {
+	UKR_storage_has_carrier_aircraft = yes
+}
+
+UKR_storage_carrier_upkeep_ready = {
+	UKR_navy_sevastopol_site = yes
+	NOT = { has_active_mission = UKR_storage_sale_chi_carrier }
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_carrier_maintenance_due_tt
+		NOT = { has_country_flag = UKR_storage_carrier_kept_flag }
+	}
+	has_war = no
+}
+
+UKR_storage_carrier_upkeep_cost = {
+	set_temp_variable = { ukr_storage_upkeep_bill = UKR_storage_carrier_upkeep_price }
+	UKR_storage_upkeep_can_pay = yes
 }
 
 UKR_storage_scrap_carrier_aircraft_shown = {
@@ -4453,6 +4503,7 @@ UKR_storage_scrap_carrier_aircraft_shown = {
 UKR_storage_scrap_carrier_aircraft_ready = {
 	UKR_navy_sevastopol_site = yes
 	NOT = { has_active_mission = UKR_storage_sale_chi_carrier }
+	NOT = { has_decision = UKR_storage_carrier_upkeep }
 }
 
 UKR_storage_exchange_carrier_aircraft_shown = {
@@ -4462,6 +4513,10 @@ UKR_storage_exchange_carrier_aircraft_shown = {
 UKR_storage_exchange_carrier_aircraft_ready = {
 	UKR_navy_sevastopol_site = yes
 	NOT = { has_active_mission = UKR_storage_sale_chi_carrier }
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_carrier_maintenance_required_tt
+		has_country_flag = UKR_storage_carrier_kept_flag
+	}
 	varyag_russian_supply_available = yes
 }
 
@@ -4476,6 +4531,10 @@ UKR_storage_sell_carrier_aircraft_to_china_shown = {
 
 UKR_storage_sell_carrier_aircraft_to_china_ready = {
 	UKR_navy_sevastopol_site = yes
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_carrier_maintenance_required_tt
+		has_country_flag = UKR_storage_carrier_kept_flag
+	}
 	country_exists = CHI
 	NOT = { has_war_with = CHI }
 	custom_trigger_tooltip = {
@@ -4498,6 +4557,10 @@ UKR_storage_prepare_carrier_aircraft_ready = {
 	UKR_navy_mykolayiv_site = yes
 	UKR_storage_can_prepare_carrier_aircraft = yes
 	NOT = { has_active_mission = UKR_storage_sale_chi_carrier }
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_carrier_maintenance_required_tt
+		has_country_flag = UKR_storage_carrier_kept_flag
+	}
 }
 
 UKR_storage_prepare_carrier_aircraft_cost = {
@@ -5098,6 +5161,10 @@ ukr_modernize_sov_equipment_old_artillery_reactivation_cost = {
 ukr_modernize_sov_equipment_old_artillery_reactivation_neglected_shown = {
 	UKR_storage_has_old_artillery = yes
 	NOT = { UKR_storage_old_artillery_kept = yes }
+	OR = {
+		has_war = yes
+		has_decision = ukr_modernize_sov_equipment_old_artillery_reactivation_neglected
+	}
 }
 
 ukr_modernize_sov_equipment_old_artillery_reactivation_neglected_ready = {
@@ -5190,6 +5257,10 @@ ukr_modernize_sov_equipment_old_small_arms_issue_ready = {
 ukr_modernize_sov_equipment_old_small_arms_issue_neglected_shown = {
 	UKR_storage_has_old_small_arms = yes
 	NOT = { UKR_storage_old_small_arms_kept = yes }
+	OR = {
+		has_war = yes
+		has_decision = ukr_modernize_sov_equipment_old_small_arms_issue_neglected
+	}
 }
 
 ukr_modernize_sov_equipment_old_small_arms_issue_neglected_ready = {
@@ -5282,6 +5353,10 @@ ukr_modernize_sov_equipment_old_support_weapons_issue_ready = {
 ukr_modernize_sov_equipment_old_support_weapons_issue_neglected_shown = {
 	UKR_storage_has_old_support_weapons = yes
 	NOT = { UKR_storage_old_support_weapons_kept = yes }
+	OR = {
+		has_war = yes
+		has_decision = ukr_modernize_sov_equipment_old_support_weapons_issue_neglected
+	}
 }
 
 ukr_modernize_sov_equipment_old_support_weapons_issue_neglected_ready = {
@@ -5894,11 +5969,38 @@ UKR_storage_mi26_upkeep_cost = {
 	UKR_storage_upkeep_can_pay = yes
 }
 
+UKR_storage_ka25_upkeep_shown = {
+	check_variable = { UKR_storage_ka25_total > 0 }
+}
+
+UKR_storage_ka25_upkeep_ready = {
+	UKR_storage_ka25_ready = yes
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_ka25_maintenance_due_tt
+		NOT = { has_country_flag = UKR_storage_ka25_kept_flag }
+	}
+	has_war = no
+}
+
+UKR_storage_ka25_upkeep_cost = {
+	set_temp_variable = { ukr_storage_upkeep_bill = UKR_storage_ka25_upkeep_price }
+	UKR_storage_upkeep_can_pay = yes
+}
+
 UKR_storage_ka25_ready = {
 	custom_trigger_tooltip = {
 		tooltip = UKR_storage_ka25_available_tt
 		check_variable = { UKR_storage_ka25_total > 0 }
 		NOT = { has_country_flag = UKR_storage_ka25_offer_pending_flag }
+		NOT = { has_decision = UKR_storage_ka25_upkeep }
+	}
+}
+
+UKR_storage_ka25_sale_ready = {
+	UKR_storage_ka25_ready = yes
+	custom_trigger_tooltip = {
+		tooltip = UKR_storage_ka25_maintenance_required_tt
+		has_country_flag = UKR_storage_ka25_kept_flag
 	}
 }
 

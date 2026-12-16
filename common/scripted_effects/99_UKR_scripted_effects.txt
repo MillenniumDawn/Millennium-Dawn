@@ -9341,6 +9341,7 @@ UKR_storage_rebuild_rows = {
 				check_variable = { UKR_storage_total_3 > 0 }
 				check_variable = { ukraine_s75_regiments > 0 }
 				check_variable = { ukraine_s200_on_duty > 0 }
+				check_variable = { ukraine_s125_on_duty > 0 }
 			}
 		}
 		add_to_array = { UKR_storage_rows = 3 }
@@ -9356,7 +9357,15 @@ UKR_storage_rebuild_rows = {
 				}
 				add_to_array = { UKR_storage_rows = 34 } # on duty or in storage; only the stored ones count in the total
 			}
-			if = { limit = { check_variable = { ukraine_has_s125_stockpile > 0 } } add_to_array = { UKR_storage_rows = 33 } }
+			if = {
+				limit = {
+					OR = {
+						check_variable = { ukraine_s125_on_duty > 0 }
+						check_variable = { ukraine_has_s125_stockpile > 0 }
+					}
+				}
+				add_to_array = { UKR_storage_rows = 33 }
+			}
 			if = { limit = { check_variable = { ukraine_has_2k11_stockpile > 0 } } add_to_array = { UKR_storage_rows = 31 } }
 			if = { limit = { check_variable = { ukraine_has_zsu57_stockpile > 0 } } add_to_array = { UKR_storage_rows = 36 } }
 		}
@@ -11545,11 +11554,34 @@ UKR_storage_count_decisions = {
 	}
 	else = { clr_country_flag = UKR_storage_mi2_scrap_seen }
 	if = {
+		limit = { UKR_storage_ka25_upkeep_shown = yes }
+		add_to_variable = { UKR_storage_dec_total_100 = 1 }
+		add_to_variable = { UKR_storage_dec_total_75 = 1 }
+		if = {
+			limit = { UKR_storage_ka25_upkeep_ready = yes UKR_storage_ka25_upkeep_cost = yes NOT = { has_decision = UKR_storage_ka25_upkeep } }
+			add_to_variable = { UKR_storage_dec_ready_100 = 1 }
+			add_to_variable = { UKR_storage_dec_ready_75 = 1 }
+			if = {
+				limit = { NOT = { has_country_flag = UKR_storage_ka25_upkeep_seen } }
+				if = {
+					limit = { check_variable = { UKR_storage_selected_row = 75 } }
+					set_country_flag = UKR_storage_ka25_upkeep_seen
+				}
+				else = {
+					set_variable = { UKR_storage_dec_new_100 = 1 }
+					set_variable = { UKR_storage_dec_new_75 = 1 }
+				}
+			}
+		}
+		else = { clr_country_flag = UKR_storage_ka25_upkeep_seen }
+	}
+	else = { clr_country_flag = UKR_storage_ka25_upkeep_seen }
+	if = {
 		limit = { check_variable = { UKR_storage_ka25_total > 0 } country_exists = BUL }
 		add_to_variable = { UKR_storage_dec_total_100 = 1 }
 		add_to_variable = { UKR_storage_dec_total_75 = 1 }
 		if = {
-			limit = { UKR_storage_ka25_ready = yes UKR_storage_ka25_bulgaria_can_buy = yes NOT = { has_country_flag = UKR_storage_ka25_offer_cooldown_flag } }
+			limit = { UKR_storage_ka25_sale_ready = yes UKR_storage_ka25_bulgaria_can_buy = yes NOT = { has_country_flag = UKR_storage_ka25_offer_cooldown_flag } }
 			add_to_variable = { UKR_storage_dec_ready_100 = 1 }
 			add_to_variable = { UKR_storage_dec_ready_75 = 1 }
 			if = {
@@ -11844,6 +11876,29 @@ UKR_storage_count_decisions = {
 	}
 	else = { clr_country_flag = UKR_storage_mi26_scrap_seen }
 	if = {
+		limit = { UKR_storage_yak38_upkeep_shown = yes }
+		add_to_variable = { UKR_storage_dec_total_10 = 1 }
+		add_to_variable = { UKR_storage_dec_total_69 = 1 }
+		if = {
+			limit = { UKR_storage_yak38_upkeep_ready = yes UKR_storage_yak38_upkeep_cost = yes NOT = { has_decision = UKR_storage_yak38_upkeep } }
+			add_to_variable = { UKR_storage_dec_ready_10 = 1 }
+			add_to_variable = { UKR_storage_dec_ready_69 = 1 }
+			if = {
+				limit = { NOT = { has_country_flag = UKR_storage_yak38_upkeep_seen } }
+				if = {
+					limit = { check_variable = { UKR_storage_selected_row = 69 } }
+					set_country_flag = UKR_storage_yak38_upkeep_seen
+				}
+				else = {
+					set_variable = { UKR_storage_dec_new_10 = 1 }
+					set_variable = { UKR_storage_dec_new_69 = 1 }
+				}
+			}
+		}
+		else = { clr_country_flag = UKR_storage_yak38_upkeep_seen }
+	}
+	else = { clr_country_flag = UKR_storage_yak38_upkeep_seen }
+	if = {
 		limit = { UKR_storage_yak38_monuments_shown = yes }
 		add_to_variable = { UKR_storage_dec_total_10 = 1 }
 		add_to_variable = { UKR_storage_dec_total_69 = 1 }
@@ -11889,6 +11944,32 @@ UKR_storage_count_decisions = {
 		else = { clr_country_flag = UKR_storage_yak38_scrap_seen }
 	}
 	else = { clr_country_flag = UKR_storage_yak38_scrap_seen }
+	if = {
+		limit = { UKR_storage_carrier_upkeep_shown = yes }
+		add_to_variable = { UKR_storage_dec_total_10 = 1 }
+		add_to_variable = { UKR_storage_dec_total_67 = 1 }
+		add_to_variable = { UKR_storage_dec_total_68 = 1 }
+		if = {
+			limit = { UKR_storage_carrier_upkeep_ready = yes UKR_storage_carrier_upkeep_cost = yes NOT = { has_decision = UKR_storage_carrier_upkeep } }
+			add_to_variable = { UKR_storage_dec_ready_10 = 1 }
+			add_to_variable = { UKR_storage_dec_ready_67 = 1 }
+			add_to_variable = { UKR_storage_dec_ready_68 = 1 }
+			if = {
+				limit = { NOT = { has_country_flag = UKR_storage_carrier_upkeep_seen } }
+				if = {
+					limit = { OR = { check_variable = { UKR_storage_selected_row = 67 } check_variable = { UKR_storage_selected_row = 68 } } }
+					set_country_flag = UKR_storage_carrier_upkeep_seen
+				}
+				else = {
+					set_variable = { UKR_storage_dec_new_10 = 1 }
+					set_variable = { UKR_storage_dec_new_67 = 1 }
+					set_variable = { UKR_storage_dec_new_68 = 1 }
+				}
+			}
+		}
+		else = { clr_country_flag = UKR_storage_carrier_upkeep_seen }
+	}
+	else = { clr_country_flag = UKR_storage_carrier_upkeep_seen }
 	if = {
 		limit = { UKR_storage_scrap_carrier_aircraft_shown = yes }
 		add_to_variable = { UKR_storage_dec_total_10 = 1 }
@@ -13803,7 +13884,8 @@ UKR_retire_su17_to_storage = {
 	UKR_storage_refresh = yes
 }
 
-# One unit of global.date is 100,000 hours: a year is 0.0876, a month 0.0073, the 5-year cycle 0.438
+# One unit of global.date is 100,000 hours: a year is 0.0876, a month 0.0073
+# Cycle: aircraft and helicopters 3 years, missile systems 4, armor 5, towed and recoilless guns 7, small arms 10
 UKR_storage_update_maintenance_dates = {
 	if = {
 		limit = { has_variable = UKR_storage_t55_last_service }
@@ -13847,17 +13929,17 @@ UKR_storage_update_maintenance_dates = {
 	}
 	if = {
 		limit = { has_variable = UKR_storage_2k11_last_service }
-		set_variable = { UKR_storage_2k11_next_service = { value = UKR_storage_2k11_last_service add = 0.438 } }
+		set_variable = { UKR_storage_2k11_next_service = { value = UKR_storage_2k11_last_service add = 0.3504 } }
 		set_variable = { UKR_storage_2k11_months_until_service = { value = UKR_storage_2k11_next_service subtract = global.date divide = 0.0073 max = 0 } }
 	}
 	if = {
 		limit = { has_variable = UKR_storage_s125_last_service }
-		set_variable = { UKR_storage_s125_next_service = { value = UKR_storage_s125_last_service add = 0.438 } }
+		set_variable = { UKR_storage_s125_next_service = { value = UKR_storage_s125_last_service add = 0.3504 } }
 		set_variable = { UKR_storage_s125_months_until_service = { value = UKR_storage_s125_next_service subtract = global.date divide = 0.0073 max = 0 } }
 	}
 	if = {
 		limit = { has_variable = UKR_storage_s200_last_service }
-		set_variable = { UKR_storage_s200_next_service = { value = UKR_storage_s200_last_service add = 0.438 } }
+		set_variable = { UKR_storage_s200_next_service = { value = UKR_storage_s200_last_service add = 0.3504 } }
 		set_variable = { UKR_storage_s200_months_until_service = { value = UKR_storage_s200_next_service subtract = global.date divide = 0.0073 max = 0 } }
 	}
 	if = {
@@ -13867,123 +13949,138 @@ UKR_storage_update_maintenance_dates = {
 	}
 	if = {
 		limit = { has_variable = UKR_storage_9p148_last_service }
-		set_variable = { UKR_storage_9p148_next_service = { value = UKR_storage_9p148_last_service add = 0.438 } }
+		set_variable = { UKR_storage_9p148_next_service = { value = UKR_storage_9p148_last_service add = 0.3504 } }
 		set_variable = { UKR_storage_9p148_months_until_service = { value = UKR_storage_9p148_next_service subtract = global.date divide = 0.0073 max = 0 } }
 	}
 	if = {
 		limit = { has_variable = UKR_storage_malyutka_last_service }
-		set_variable = { UKR_storage_malyutka_next_service = { value = UKR_storage_malyutka_last_service add = 0.438 } }
+		set_variable = { UKR_storage_malyutka_next_service = { value = UKR_storage_malyutka_last_service add = 0.3504 } }
 		set_variable = { UKR_storage_malyutka_months_until_service = { value = UKR_storage_malyutka_next_service subtract = global.date divide = 0.0073 max = 0 } }
 	}
 	if = {
 		limit = { has_variable = UKR_storage_tu16_last_service }
-		set_variable = { UKR_storage_tu16_next_service = { value = UKR_storage_tu16_last_service add = 0.438 } }
+		set_variable = { UKR_storage_tu16_next_service = { value = UKR_storage_tu16_last_service add = 0.2628 } }
 		set_variable = { UKR_storage_tu16_months_until_service = { value = UKR_storage_tu16_next_service subtract = global.date divide = 0.0073 max = 0 } }
 	}
 	if = {
 		limit = { has_variable = UKR_storage_tu22_last_service }
-		set_variable = { UKR_storage_tu22_next_service = { value = UKR_storage_tu22_last_service add = 0.438 } }
+		set_variable = { UKR_storage_tu22_next_service = { value = UKR_storage_tu22_last_service add = 0.2628 } }
 		set_variable = { UKR_storage_tu22_months_until_service = { value = UKR_storage_tu22_next_service subtract = global.date divide = 0.0073 max = 0 } }
 	}
 	if = {
 		limit = { has_variable = UKR_storage_mig23_last_service }
-		set_variable = { UKR_storage_mig23_next_service = { value = UKR_storage_mig23_last_service add = 0.438 } }
+		set_variable = { UKR_storage_mig23_next_service = { value = UKR_storage_mig23_last_service add = 0.2628 } }
 		set_variable = { UKR_storage_mig23_months_until_service = { value = UKR_storage_mig23_next_service subtract = global.date divide = 0.0073 max = 0 } }
 	}
 	if = {
 		limit = { has_variable = UKR_storage_mig27_last_service }
-		set_variable = { UKR_storage_mig27_next_service = { value = UKR_storage_mig27_last_service add = 0.438 } }
+		set_variable = { UKR_storage_mig27_next_service = { value = UKR_storage_mig27_last_service add = 0.2628 } }
 		set_variable = { UKR_storage_mig27_months_until_service = { value = UKR_storage_mig27_next_service subtract = global.date divide = 0.0073 max = 0 } }
 	}
 	if = {
 		limit = { has_variable = UKR_storage_mig25_last_service }
-		set_variable = { UKR_storage_mig25_next_service = { value = UKR_storage_mig25_last_service add = 0.438 } }
+		set_variable = { UKR_storage_mig25_next_service = { value = UKR_storage_mig25_last_service add = 0.2628 } }
 		set_variable = { UKR_storage_mig25_months_until_service = { value = UKR_storage_mig25_next_service subtract = global.date divide = 0.0073 max = 0 } }
 	}
 	if = {
 		limit = { has_variable = UKR_storage_su17_last_service }
-		set_variable = { UKR_storage_su17_next_service = { value = UKR_storage_su17_last_service add = 0.438 } }
+		set_variable = { UKR_storage_su17_next_service = { value = UKR_storage_su17_last_service add = 0.2628 } }
 		set_variable = { UKR_storage_su17_months_until_service = { value = UKR_storage_su17_next_service subtract = global.date divide = 0.0073 max = 0 } }
 	}
 	if = {
 		limit = { has_variable = UKR_storage_mi26_last_service }
-		set_variable = { UKR_storage_mi26_next_service = { value = UKR_storage_mi26_last_service add = 0.438 } }
+		set_variable = { UKR_storage_mi26_next_service = { value = UKR_storage_mi26_last_service add = 0.2628 } }
 		set_variable = { UKR_storage_mi26_months_until_service = { value = UKR_storage_mi26_next_service subtract = global.date divide = 0.0073 max = 0 } }
 	}
 	if = {
 		limit = { has_variable = UKR_storage_su15_last_service }
-		set_variable = { UKR_storage_su15_next_service = { value = UKR_storage_su15_last_service add = 0.438 } }
+		set_variable = { UKR_storage_su15_next_service = { value = UKR_storage_su15_last_service add = 0.2628 } }
 		set_variable = { UKR_storage_su15_months_until_service = { value = UKR_storage_su15_next_service subtract = global.date divide = 0.0073 max = 0 } }
 	}
 	if = {
 		limit = { has_variable = UKR_storage_mi2_last_service }
-		set_variable = { UKR_storage_mi2_next_service = { value = UKR_storage_mi2_last_service add = 0.438 } }
+		set_variable = { UKR_storage_mi2_next_service = { value = UKR_storage_mi2_last_service add = 0.2628 } }
 		set_variable = { UKR_storage_mi2_months_until_service = { value = UKR_storage_mi2_next_service subtract = global.date divide = 0.0073 max = 0 } }
 	}
 	if = {
 		limit = { has_variable = UKR_storage_mi6a_last_service }
-		set_variable = { UKR_storage_mi6a_next_service = { value = UKR_storage_mi6a_last_service add = 0.438 } }
+		set_variable = { UKR_storage_mi6a_next_service = { value = UKR_storage_mi6a_last_service add = 0.2628 } }
 		set_variable = { UKR_storage_mi6a_months_until_service = { value = UKR_storage_mi6a_next_service subtract = global.date divide = 0.0073 max = 0 } }
 	}
 	if = {
 		limit = { has_variable = UKR_storage_mig21_last_service }
-		set_variable = { UKR_storage_mig21_next_service = { value = UKR_storage_mig21_last_service add = 0.438 } }
+		set_variable = { UKR_storage_mig21_next_service = { value = UKR_storage_mig21_last_service add = 0.2628 } }
 		set_variable = { UKR_storage_mig21_months_until_service = { value = UKR_storage_mig21_next_service subtract = global.date divide = 0.0073 max = 0 } }
 	}
 	if = {
 		limit = { has_variable = UKR_storage_m46_last_service }
-		set_variable = { UKR_storage_m46_next_service = { value = UKR_storage_m46_last_service add = 0.438 } }
+		set_variable = { UKR_storage_m46_next_service = { value = UKR_storage_m46_last_service add = 0.6132 } }
 		set_variable = { UKR_storage_m46_months_until_service = { value = UKR_storage_m46_next_service subtract = global.date divide = 0.0073 max = 0 } }
 	}
 	if = {
 		limit = { has_variable = UKR_storage_d1_last_service }
-		set_variable = { UKR_storage_d1_next_service = { value = UKR_storage_d1_last_service add = 0.438 } }
+		set_variable = { UKR_storage_d1_next_service = { value = UKR_storage_d1_last_service add = 0.6132 } }
 		set_variable = { UKR_storage_d1_months_until_service = { value = UKR_storage_d1_next_service subtract = global.date divide = 0.0073 max = 0 } }
 	}
 	if = {
 		limit = { has_variable = UKR_storage_m30_last_service }
-		set_variable = { UKR_storage_m30_next_service = { value = UKR_storage_m30_last_service add = 0.438 } }
+		set_variable = { UKR_storage_m30_next_service = { value = UKR_storage_m30_last_service add = 0.6132 } }
 		set_variable = { UKR_storage_m30_months_until_service = { value = UKR_storage_m30_next_service subtract = global.date divide = 0.0073 max = 0 } }
 	}
 	if = {
 		limit = { has_variable = UKR_storage_ml20_last_service }
-		set_variable = { UKR_storage_ml20_next_service = { value = UKR_storage_ml20_last_service add = 0.438 } }
+		set_variable = { UKR_storage_ml20_next_service = { value = UKR_storage_ml20_last_service add = 0.6132 } }
 		set_variable = { UKR_storage_ml20_months_until_service = { value = UKR_storage_ml20_next_service subtract = global.date divide = 0.0073 max = 0 } }
 	}
 	if = {
 		limit = { has_variable = UKR_storage_mosin_last_service }
-		set_variable = { UKR_storage_mosin_next_service = { value = UKR_storage_mosin_last_service add = 0.438 } }
+		set_variable = { UKR_storage_mosin_next_service = { value = UKR_storage_mosin_last_service add = 0.876 } }
 		set_variable = { UKR_storage_mosin_months_until_service = { value = UKR_storage_mosin_next_service subtract = global.date divide = 0.0073 max = 0 } }
 	}
 	if = {
 		limit = { has_variable = UKR_storage_ppsh_last_service }
-		set_variable = { UKR_storage_ppsh_next_service = { value = UKR_storage_ppsh_last_service add = 0.438 } }
+		set_variable = { UKR_storage_ppsh_next_service = { value = UKR_storage_ppsh_last_service add = 0.876 } }
 		set_variable = { UKR_storage_ppsh_months_until_service = { value = UKR_storage_ppsh_next_service subtract = global.date divide = 0.0073 max = 0 } }
 	}
 	if = {
 		limit = { has_variable = UKR_storage_sks_last_service }
-		set_variable = { UKR_storage_sks_next_service = { value = UKR_storage_sks_last_service add = 0.438 } }
+		set_variable = { UKR_storage_sks_next_service = { value = UKR_storage_sks_last_service add = 0.876 } }
 		set_variable = { UKR_storage_sks_months_until_service = { value = UKR_storage_sks_next_service subtract = global.date divide = 0.0073 max = 0 } }
 	}
 	if = {
 		limit = { has_variable = UKR_storage_ak47_last_service }
-		set_variable = { UKR_storage_ak47_next_service = { value = UKR_storage_ak47_last_service add = 0.438 } }
+		set_variable = { UKR_storage_ak47_next_service = { value = UKR_storage_ak47_last_service add = 0.876 } }
 		set_variable = { UKR_storage_ak47_months_until_service = { value = UKR_storage_ak47_next_service subtract = global.date divide = 0.0073 max = 0 } }
 	}
 	if = {
 		limit = { has_variable = UKR_storage_spg9_last_service }
-		set_variable = { UKR_storage_spg9_next_service = { value = UKR_storage_spg9_last_service add = 0.438 } }
+		set_variable = { UKR_storage_spg9_next_service = { value = UKR_storage_spg9_last_service add = 0.6132 } }
 		set_variable = { UKR_storage_spg9_months_until_service = { value = UKR_storage_spg9_next_service subtract = global.date divide = 0.0073 max = 0 } }
 	}
 	if = {
 		limit = { has_variable = UKR_storage_strela2_last_service }
-		set_variable = { UKR_storage_strela2_next_service = { value = UKR_storage_strela2_last_service add = 0.438 } }
+		set_variable = { UKR_storage_strela2_next_service = { value = UKR_storage_strela2_last_service add = 0.3504 } }
 		set_variable = { UKR_storage_strela2_months_until_service = { value = UKR_storage_strela2_next_service subtract = global.date divide = 0.0073 max = 0 } }
 	}
 	if = {
 		limit = { has_variable = UKR_storage_mt12_last_service }
-		set_variable = { UKR_storage_mt12_next_service = { value = UKR_storage_mt12_last_service add = 0.438 } }
+		set_variable = { UKR_storage_mt12_next_service = { value = UKR_storage_mt12_last_service add = 0.6132 } }
 		set_variable = { UKR_storage_mt12_months_until_service = { value = UKR_storage_mt12_next_service subtract = global.date divide = 0.0073 max = 0 } }
+	}
+	if = {
+		limit = { has_variable = UKR_storage_ka25_last_service }
+		set_variable = { UKR_storage_ka25_next_service = { value = UKR_storage_ka25_last_service add = 0.2628 } }
+		set_variable = { UKR_storage_ka25_months_until_service = { value = UKR_storage_ka25_next_service subtract = global.date divide = 0.0073 max = 0 } }
+	}
+	if = {
+		limit = { has_variable = UKR_storage_yak38_last_service }
+		set_variable = { UKR_storage_yak38_next_service = { value = UKR_storage_yak38_last_service add = 0.2628 } }
+		set_variable = { UKR_storage_yak38_months_until_service = { value = UKR_storage_yak38_next_service subtract = global.date divide = 0.0073 max = 0 } }
+	}
+	if = {
+		limit = { has_variable = UKR_storage_carrier_last_service }
+		set_variable = { UKR_storage_carrier_next_service = { value = UKR_storage_carrier_last_service add = 0.2628 } }
+		set_variable = { UKR_storage_carrier_months_until_service = { value = UKR_storage_carrier_next_service subtract = global.date divide = 0.0073 max = 0 } }
 	}
 }
 
@@ -14000,49 +14097,52 @@ UKR_storage_init_service_dates = {
 		set_variable = { UKR_storage_mtlbu_last_service = { value = global.date subtract = 0.0073 } }
 		set_variable = { UKR_storage_s125_last_service = { value = global.date subtract = 0.0876 } }
 		set_variable = { UKR_storage_9p148_last_service = { value = global.date subtract = 0.0876 } }
-		set_variable = { UKR_storage_tu16_last_service = { value = global.date subtract = 0.2191 } }
-		set_variable = { UKR_storage_tu22_last_service = { value = global.date subtract = 0.2191 } }
-		set_variable = { UKR_storage_mig27_last_service = { value = global.date subtract = 0.1752 } }
-		# Overdue since the middle of 1998: last serviced 6.5 years ago
+		set_variable = { UKR_storage_tu16_last_service = { value = global.date subtract = 0.0876 } }
+		set_variable = { UKR_storage_tu22_last_service = { value = global.date subtract = 0.0876 } }
+		set_variable = { UKR_storage_mig27_last_service = { value = global.date subtract = 0.0876 } }
+		# Overdue since the middle of 1998
 		set_variable = { UKR_storage_pt76_last_service = { value = global.date subtract = 0.5694 } }
 		set_variable = { UKR_storage_t64a_last_service = { value = global.date subtract = 0.5694 } }
 		set_variable = { UKR_storage_brdm1_last_service = { value = global.date subtract = 0.5694 } }
-		set_variable = { UKR_storage_2k11_last_service = { value = global.date subtract = 0.5694 } }
-		set_variable = { UKR_storage_s200_last_service = { value = global.date subtract = 0.5694 } }
+		set_variable = { UKR_storage_2k11_last_service = { value = global.date subtract = 0.4818 } }
+		set_variable = { UKR_storage_s200_last_service = { value = global.date subtract = 0.4818 } }
 		set_variable = { UKR_storage_zsu57_last_service = { value = global.date subtract = 0.5694 } }
-		set_variable = { UKR_storage_malyutka_last_service = { value = global.date subtract = 0.5694 } }
-		set_variable = { UKR_storage_mig23_last_service = { value = global.date subtract = 0.5694 } }
-		set_variable = { UKR_storage_mig25_last_service = { value = global.date subtract = 0.5694 } }
-		set_variable = { UKR_storage_su17_last_service = { value = global.date subtract = 0.5694 } }
-		set_variable = { UKR_storage_su15_last_service = { value = global.date subtract = 0.5694 } }
-		set_variable = { UKR_storage_mi2_last_service = { value = global.date subtract = 0.5694 } }
-		set_variable = { UKR_storage_mig21_last_service = { value = global.date subtract = 0.5694 } }
-		set_variable = { UKR_storage_m46_last_service = { value = global.date subtract = 0.5694 } }
-		set_variable = { UKR_storage_d1_last_service = { value = global.date subtract = 0.5694 } }
-		set_variable = { UKR_storage_m30_last_service = { value = global.date subtract = 0.5694 } }
-		set_variable = { UKR_storage_ml20_last_service = { value = global.date subtract = 0.5694 } }
-		set_variable = { UKR_storage_mosin_last_service = { value = global.date subtract = 0.5694 } }
-		set_variable = { UKR_storage_ppsh_last_service = { value = global.date subtract = 0.5694 } }
-		set_variable = { UKR_storage_sks_last_service = { value = global.date subtract = 0.5694 } }
-		set_variable = { UKR_storage_ak47_last_service = { value = global.date subtract = 0.5694 } }
-		set_variable = { UKR_storage_spg9_last_service = { value = global.date subtract = 0.5694 } }
-		set_variable = { UKR_storage_strela2_last_service = { value = global.date subtract = 0.5694 } }
-		set_variable = { UKR_storage_mt12_last_service = { value = global.date subtract = 0.5694 } }
+		set_variable = { UKR_storage_malyutka_last_service = { value = global.date subtract = 0.4818 } }
+		set_variable = { UKR_storage_mig23_last_service = { value = global.date subtract = 0.3942 } }
+		set_variable = { UKR_storage_mig25_last_service = { value = global.date subtract = 0.3942 } }
+		set_variable = { UKR_storage_su17_last_service = { value = global.date subtract = 0.3942 } }
+		set_variable = { UKR_storage_su15_last_service = { value = global.date subtract = 0.3942 } }
+		set_variable = { UKR_storage_mi2_last_service = { value = global.date subtract = 0.3942 } }
+		set_variable = { UKR_storage_mig21_last_service = { value = global.date subtract = 0.3942 } }
+		set_variable = { UKR_storage_ka25_last_service = { value = global.date subtract = 0.3942 } }
+		set_variable = { UKR_storage_yak38_last_service = { value = global.date subtract = 0.3942 } }
+		set_variable = { UKR_storage_carrier_last_service = { value = global.date subtract = 0.3942 } }
+		set_variable = { UKR_storage_m46_last_service = { value = global.date subtract = 0.7446 } }
+		set_variable = { UKR_storage_d1_last_service = { value = global.date subtract = 0.7446 } }
+		set_variable = { UKR_storage_m30_last_service = { value = global.date subtract = 0.7446 } }
+		set_variable = { UKR_storage_ml20_last_service = { value = global.date subtract = 0.7446 } }
+		set_variable = { UKR_storage_mosin_last_service = { value = global.date subtract = 1.0074 } }
+		set_variable = { UKR_storage_ppsh_last_service = { value = global.date subtract = 1.0074 } }
+		set_variable = { UKR_storage_sks_last_service = { value = global.date subtract = 1.0074 } }
+		set_variable = { UKR_storage_ak47_last_service = { value = global.date subtract = 1.0074 } }
+		set_variable = { UKR_storage_spg9_last_service = { value = global.date subtract = 0.7446 } }
+		set_variable = { UKR_storage_strela2_last_service = { value = global.date subtract = 0.4818 } }
+		set_variable = { UKR_storage_mt12_last_service = { value = global.date subtract = 0.7446 } }
 	}
 	UKR_storage_update_maintenance_dates = yes
 }
 
 # Effect: UKR_storage_su15_mark_serviced
-# Purpose: Maintenance of the stored Su-15TM keeps them current for 5 years.
+# Purpose: Maintenance of the stored Su-15TM keeps them current for 3 years.
 UKR_storage_su15_mark_serviced = {
-	set_country_flag = { flag = UKR_storage_su15_kept_flag days = 1825 value = 1 }
+	set_country_flag = { flag = UKR_storage_su15_kept_flag days = 1095 value = 1 }
 	set_variable = { UKR_storage_su15_last_service = global.date }
 	UKR_storage_update_maintenance_dates = yes
 }
 # Effect: UKR_storage_mi2_mark_serviced
-# Purpose: Maintenance of the stored Mi-2 keeps them current for 5 years.
+# Purpose: Maintenance of the stored Mi-2 keeps them current for 3 years.
 UKR_storage_mi2_mark_serviced = {
-	set_country_flag = { flag = UKR_storage_mi2_kept_flag days = 1825 value = 1 }
+	set_country_flag = { flag = UKR_storage_mi2_kept_flag days = 1095 value = 1 }
 	set_variable = { UKR_storage_mi2_last_service = global.date }
 	UKR_storage_update_maintenance_dates = yes
 }
@@ -14103,16 +14203,16 @@ UKR_storage_mtlbu_mark_serviced = {
 	UKR_storage_update_maintenance_dates = yes
 }
 # Effect: UKR_storage_2k11_mark_serviced
-# Purpose: Maintenance of the stored 2K11 Krug keeps them current for 5 years.
+# Purpose: Maintenance of the stored 2K11 Krug keeps them current for 4 years.
 UKR_storage_2k11_mark_serviced = {
-	set_country_flag = { flag = UKR_storage_2k11_kept_flag days = 1825 value = 1 }
+	set_country_flag = { flag = UKR_storage_2k11_kept_flag days = 1460 value = 1 }
 	set_variable = { UKR_storage_2k11_last_service = global.date }
 	UKR_storage_update_maintenance_dates = yes
 }
 # Effect: UKR_storage_s125_mark_serviced
-# Purpose: Maintenance or a modernization of the stored S-125 Neva keeps them current for 5 years.
+# Purpose: Maintenance or a modernization of the stored S-125 Neva keeps them current for 4 years.
 UKR_storage_s125_mark_serviced = {
-	set_country_flag = { flag = UKR_storage_s125_kept_flag days = 1825 value = 1 }
+	set_country_flag = { flag = UKR_storage_s125_kept_flag days = 1460 value = 1 }
 	set_variable = { UKR_storage_s125_last_service = global.date }
 	UKR_storage_update_maintenance_dates = yes
 }
@@ -14124,142 +14224,142 @@ UKR_storage_zsu57_mark_serviced = {
 	UKR_storage_update_maintenance_dates = yes
 }
 # Effect: UKR_storage_9p148_mark_serviced
-# Purpose: Maintenance or a modernization of the stored 9P148 Konkurs keeps them current for 5 years.
+# Purpose: Maintenance or a modernization of the stored 9P148 Konkurs keeps them current for 4 years.
 UKR_storage_9p148_mark_serviced = {
-	set_country_flag = { flag = UKR_storage_9p148_kept_flag days = 1825 value = 1 }
+	set_country_flag = { flag = UKR_storage_9p148_kept_flag days = 1460 value = 1 }
 	set_variable = { UKR_storage_9p148_last_service = global.date }
 	UKR_storage_update_maintenance_dates = yes
 }
 # Effect: UKR_storage_malyutka_mark_serviced
-# Purpose: Maintenance or a modernization of the stored Malyutka carriers keeps them current for 5 years.
+# Purpose: Maintenance or a modernization of the stored Malyutka carriers keeps them current for 4 years.
 UKR_storage_malyutka_mark_serviced = {
-	set_country_flag = { flag = UKR_storage_malyutka_kept_flag days = 1825 value = 1 }
+	set_country_flag = { flag = UKR_storage_malyutka_kept_flag days = 1460 value = 1 }
 	set_variable = { UKR_storage_malyutka_last_service = global.date }
 	UKR_storage_update_maintenance_dates = yes
 }
 # Effect: UKR_storage_tu16_mark_serviced
-# Purpose: Maintenance of the stored Tu-16 keeps them current for 5 years.
+# Purpose: Maintenance of the stored Tu-16 keeps them current for 3 years.
 UKR_storage_tu16_mark_serviced = {
-	set_country_flag = { flag = UKR_storage_tu16_kept_flag days = 1825 value = 1 }
+	set_country_flag = { flag = UKR_storage_tu16_kept_flag days = 1095 value = 1 }
 	set_variable = { UKR_storage_tu16_last_service = global.date }
 	UKR_storage_update_maintenance_dates = yes
 }
 # Effect: UKR_storage_tu22_mark_serviced
-# Purpose: Maintenance of the stored Tu-22 keeps them current for 5 years.
+# Purpose: Maintenance of the stored Tu-22 keeps them current for 3 years.
 UKR_storage_tu22_mark_serviced = {
-	set_country_flag = { flag = UKR_storage_tu22_kept_flag days = 1825 value = 1 }
+	set_country_flag = { flag = UKR_storage_tu22_kept_flag days = 1095 value = 1 }
 	set_variable = { UKR_storage_tu22_last_service = global.date }
 	UKR_storage_update_maintenance_dates = yes
 }
 # Effect: UKR_storage_mig23_mark_serviced
-# Purpose: Maintenance of the stored MiG-23 keeps them current for 5 years.
+# Purpose: Maintenance of the stored MiG-23 keeps them current for 3 years.
 UKR_storage_mig23_mark_serviced = {
-	set_country_flag = { flag = UKR_storage_mig23_kept_flag days = 1825 value = 1 }
+	set_country_flag = { flag = UKR_storage_mig23_kept_flag days = 1095 value = 1 }
 	set_variable = { UKR_storage_mig23_last_service = global.date }
 	UKR_storage_update_maintenance_dates = yes
 }
 # Effect: UKR_storage_mig27_mark_serviced
-# Purpose: Maintenance or a modernization of the stored MiG-27 keeps them current for 5 years.
+# Purpose: Maintenance or a modernization of the stored MiG-27 keeps them current for 3 years.
 UKR_storage_mig27_mark_serviced = {
-	set_country_flag = { flag = UKR_storage_mig27_kept_flag days = 1825 value = 1 }
+	set_country_flag = { flag = UKR_storage_mig27_kept_flag days = 1095 value = 1 }
 	set_variable = { UKR_storage_mig27_last_service = global.date }
 	UKR_storage_update_maintenance_dates = yes
 }
 # Effect: UKR_storage_mig25_mark_serviced
-# Purpose: Maintenance of the stored MiG-25 keeps them current for 5 years.
+# Purpose: Maintenance of the stored MiG-25 keeps them current for 3 years.
 UKR_storage_mig25_mark_serviced = {
-	set_country_flag = { flag = UKR_storage_mig25_kept_flag days = 1825 value = 1 }
+	set_country_flag = { flag = UKR_storage_mig25_kept_flag days = 1095 value = 1 }
 	set_variable = { UKR_storage_mig25_last_service = global.date }
 	UKR_storage_update_maintenance_dates = yes
 }
 # Effect: UKR_storage_su17_mark_serviced
-# Purpose: Maintenance of the stored Su-17 keeps them current for 5 years.
+# Purpose: Maintenance of the stored Su-17 keeps them current for 3 years.
 UKR_storage_su17_mark_serviced = {
-	set_country_flag = { flag = UKR_storage_su17_kept_flag days = 1825 value = 1 }
+	set_country_flag = { flag = UKR_storage_su17_kept_flag days = 1095 value = 1 }
 	set_variable = { UKR_storage_su17_last_service = global.date }
 	UKR_storage_update_maintenance_dates = yes
 }
 # Effect: UKR_storage_mig21_mark_serviced
-# Purpose: Maintenance of the stored MiG-21 keeps them current for 5 years.
+# Purpose: Maintenance of the stored MiG-21 keeps them current for 3 years.
 UKR_storage_mig21_mark_serviced = {
-	set_country_flag = { flag = UKR_storage_mig21_kept_flag days = 1825 value = 1 }
+	set_country_flag = { flag = UKR_storage_mig21_kept_flag days = 1095 value = 1 }
 	set_variable = { UKR_storage_mig21_last_service = global.date }
 	UKR_storage_update_maintenance_dates = yes
 }
 # Effect: UKR_storage_m46_mark_serviced
-# Purpose: Maintenance of the stored M-46 keeps them current for 5 years.
+# Purpose: Maintenance of the stored M-46 keeps them current for 7 years.
 UKR_storage_m46_mark_serviced = {
-	set_country_flag = { flag = UKR_storage_m46_kept_flag days = 1825 value = 1 }
+	set_country_flag = { flag = UKR_storage_m46_kept_flag days = 2555 value = 1 }
 	set_variable = { UKR_storage_m46_last_service = global.date }
 	UKR_storage_update_maintenance_dates = yes
 }
 # Effect: UKR_storage_d1_mark_serviced
-# Purpose: Maintenance of the stored D-1 keeps them current for 5 years.
+# Purpose: Maintenance of the stored D-1 keeps them current for 7 years.
 UKR_storage_d1_mark_serviced = {
-	set_country_flag = { flag = UKR_storage_d1_kept_flag days = 1825 value = 1 }
+	set_country_flag = { flag = UKR_storage_d1_kept_flag days = 2555 value = 1 }
 	set_variable = { UKR_storage_d1_last_service = global.date }
 	UKR_storage_update_maintenance_dates = yes
 }
 # Effect: UKR_storage_m30_mark_serviced
-# Purpose: Maintenance of the stored M-30 keeps them current for 5 years.
+# Purpose: Maintenance of the stored M-30 keeps them current for 7 years.
 UKR_storage_m30_mark_serviced = {
-	set_country_flag = { flag = UKR_storage_m30_kept_flag days = 1825 value = 1 }
+	set_country_flag = { flag = UKR_storage_m30_kept_flag days = 2555 value = 1 }
 	set_variable = { UKR_storage_m30_last_service = global.date }
 	UKR_storage_update_maintenance_dates = yes
 }
 # Effect: UKR_storage_ml20_mark_serviced
-# Purpose: Maintenance of the stored ML-20 keeps them current for 5 years.
+# Purpose: Maintenance of the stored ML-20 keeps them current for 7 years.
 UKR_storage_ml20_mark_serviced = {
-	set_country_flag = { flag = UKR_storage_ml20_kept_flag days = 1825 value = 1 }
+	set_country_flag = { flag = UKR_storage_ml20_kept_flag days = 2555 value = 1 }
 	set_variable = { UKR_storage_ml20_last_service = global.date }
 	UKR_storage_update_maintenance_dates = yes
 }
 # Effect: UKR_storage_mosin_mark_serviced
-# Purpose: Maintenance of the stored Mosin-Nagant keeps them current for 5 years.
+# Purpose: Maintenance of the stored Mosin-Nagant keeps them current for 10 years.
 UKR_storage_mosin_mark_serviced = {
-	set_country_flag = { flag = UKR_storage_mosin_kept_flag days = 1825 value = 1 }
+	set_country_flag = { flag = UKR_storage_mosin_kept_flag days = 3650 value = 1 }
 	set_variable = { UKR_storage_mosin_last_service = global.date }
 	UKR_storage_update_maintenance_dates = yes
 }
 # Effect: UKR_storage_ppsh_mark_serviced
-# Purpose: Maintenance of the stored PPSh-41 keeps them current for 5 years.
+# Purpose: Maintenance of the stored PPSh-41 keeps them current for 10 years.
 UKR_storage_ppsh_mark_serviced = {
-	set_country_flag = { flag = UKR_storage_ppsh_kept_flag days = 1825 value = 1 }
+	set_country_flag = { flag = UKR_storage_ppsh_kept_flag days = 3650 value = 1 }
 	set_variable = { UKR_storage_ppsh_last_service = global.date }
 	UKR_storage_update_maintenance_dates = yes
 }
 # Effect: UKR_storage_sks_mark_serviced
-# Purpose: Maintenance of the stored SKS keeps them current for 5 years.
+# Purpose: Maintenance of the stored SKS keeps them current for 10 years.
 UKR_storage_sks_mark_serviced = {
-	set_country_flag = { flag = UKR_storage_sks_kept_flag days = 1825 value = 1 }
+	set_country_flag = { flag = UKR_storage_sks_kept_flag days = 3650 value = 1 }
 	set_variable = { UKR_storage_sks_last_service = global.date }
 	UKR_storage_update_maintenance_dates = yes
 }
 # Effect: UKR_storage_ak47_mark_serviced
-# Purpose: Maintenance of the stored AK-47 keeps them current for 5 years.
+# Purpose: Maintenance of the stored AK-47 keeps them current for 10 years.
 UKR_storage_ak47_mark_serviced = {
-	set_country_flag = { flag = UKR_storage_ak47_kept_flag days = 1825 value = 1 }
+	set_country_flag = { flag = UKR_storage_ak47_kept_flag days = 3650 value = 1 }
 	set_variable = { UKR_storage_ak47_last_service = global.date }
 	UKR_storage_update_maintenance_dates = yes
 }
 # Effect: UKR_storage_spg9_mark_serviced
-# Purpose: Maintenance of the stored SPG-9 keeps them current for 5 years.
+# Purpose: Maintenance of the stored SPG-9 keeps them current for 7 years.
 UKR_storage_spg9_mark_serviced = {
-	set_country_flag = { flag = UKR_storage_spg9_kept_flag days = 1825 value = 1 }
+	set_country_flag = { flag = UKR_storage_spg9_kept_flag days = 2555 value = 1 }
 	set_variable = { UKR_storage_spg9_last_service = global.date }
 	UKR_storage_update_maintenance_dates = yes
 }
 # Effect: UKR_storage_strela2_mark_serviced
-# Purpose: Maintenance of the stored 9K32 Strela-2 keeps them current for 5 years.
+# Purpose: Maintenance of the stored 9K32 Strela-2 keeps them current for 4 years.
 UKR_storage_strela2_mark_serviced = {
-	set_country_flag = { flag = UKR_storage_strela2_kept_flag days = 1825 value = 1 }
+	set_country_flag = { flag = UKR_storage_strela2_kept_flag days = 1460 value = 1 }
 	set_variable = { UKR_storage_strela2_last_service = global.date }
 	UKR_storage_update_maintenance_dates = yes
 }
 # Effect: UKR_storage_mt12_mark_serviced
-# Purpose: Maintenance of the stored MT-12 keeps them current for 5 years.
+# Purpose: Maintenance of the stored MT-12 keeps them current for 7 years.
 UKR_storage_mt12_mark_serviced = {
-	set_country_flag = { flag = UKR_storage_mt12_kept_flag days = 1825 value = 1 }
+	set_country_flag = { flag = UKR_storage_mt12_kept_flag days = 2555 value = 1 }
 	set_variable = { UKR_storage_mt12_last_service = global.date }
 	UKR_storage_update_maintenance_dates = yes
 }
@@ -14279,6 +14379,12 @@ UKR_storage_refresh = {
 		limit = { check_variable = { UKR_s200_battalions > 0 } }
 		set_temp_variable = { ukr_s200_here = UKR_s200_battalions }
 		PREV = { add_to_variable = { ukraine_s200_on_duty = ukr_s200_here } }
+	}
+	set_variable = { ukraine_s125_on_duty = 0 }
+	every_owned_state = {
+		limit = { check_variable = { UKR_s125_batteries > 0 } }
+		set_temp_variable = { ukr_s125_here = UKR_s125_batteries }
+		PREV = { add_to_variable = { ukraine_s125_on_duty = ukr_s125_here } }
 	}
 	if = {
 		limit = { NOT = { has_country_flag = UKR_storage_initialized_flag } }
@@ -14494,6 +14600,15 @@ UKR_storage_refresh = {
 	set_variable = { UKR_storage_mi2_upkeep_price = { value = ukraine_has_mi2_stockpile multiply = 300 divide = 10000 round = yes max = 1 multiply = 10000 } }
 	set_variable = { UKR_storage_mi2_upkeep_price_billions = { value = UKR_storage_mi2_upkeep_price divide = 1000000 } }
 	set_variable = { UKR_storage_mi2_upkeep_days = { value = UKR_storage_mi2_upkeep_price divide = 1000 add = 40 clamp = { min = 40 max = 70 } } }
+	set_variable = { UKR_storage_ka25_upkeep_price = { value = UKR_storage_ka25_total multiply = 300 divide = 10000 round = yes max = 1 multiply = 10000 } }
+	set_variable = { UKR_storage_ka25_upkeep_price_billions = { value = UKR_storage_ka25_upkeep_price divide = 1000000 } }
+	set_variable = { UKR_storage_ka25_upkeep_days = { value = UKR_storage_ka25_upkeep_price divide = 1000 add = 40 clamp = { min = 40 max = 70 } } }
+	set_variable = { UKR_storage_yak38_upkeep_price = { value = UKR_storage_yak38_total multiply = 500 divide = 10000 round = yes max = 1 multiply = 10000 } }
+	set_variable = { UKR_storage_yak38_upkeep_price_billions = { value = UKR_storage_yak38_upkeep_price divide = 1000000 } }
+	set_variable = { UKR_storage_yak38_upkeep_days = { value = UKR_storage_yak38_upkeep_price divide = 1000 add = 120 clamp = { min = 120 max = 150 } } }
+	set_variable = { UKR_storage_carrier_upkeep_price = { value = ukraine_has_su25utg_stockpile add = ukraine_has_su33_stockpile multiply = 500 divide = 10000 round = yes max = 1 multiply = 10000 } }
+	set_variable = { UKR_storage_carrier_upkeep_price_billions = { value = UKR_storage_carrier_upkeep_price divide = 1000000 } }
+	set_variable = { UKR_storage_carrier_upkeep_days = { value = UKR_storage_carrier_upkeep_price divide = 1000 add = 120 clamp = { min = 120 max = 150 } } }
 	set_variable = { UKR_storage_mi6a_upkeep_price = { value = ukraine_has_mi6a_stockpile multiply = 350 divide = 10000 round = yes max = 1 multiply = 10000 } }
 	set_variable = { UKR_storage_mi6a_upkeep_price_billions = { value = UKR_storage_mi6a_upkeep_price divide = 1000000 } }
 	set_variable = { UKR_storage_mi6a_upkeep_days = { value = UKR_storage_mi6a_upkeep_price divide = 1000 add = 40 clamp = { min = 40 max = 70 } } }
@@ -16099,9 +16214,9 @@ UKR_aa_sites_monthly = {
 }
 
 # Effect: UKR_storage_s200_mark_serviced
-# Purpose: Maintenance of the stored S-200 keeps them current for 5 years.
+# Purpose: Maintenance of the stored S-200 keeps them current for 4 years.
 UKR_storage_s200_mark_serviced = {
-	set_country_flag = { flag = UKR_storage_s200_kept_flag days = 1825 value = 1 }
+	set_country_flag = { flag = UKR_storage_s200_kept_flag days = 1460 value = 1 }
 	set_variable = { UKR_storage_s200_last_service = global.date }
 	UKR_storage_update_maintenance_dates = yes
 }
@@ -16777,7 +16892,9 @@ UKR_s125_site_reactivate = {
 	random_owned_controlled_state = {
 		limit = { UKR_s125_site_state = yes }
 		add_building_construction = { type = anti_air_building level = 1 instant_build = yes }
+		hidden_effect = { add_to_variable = { UKR_s125_batteries = 1 } }
 	}
+	hidden_effect = { UKR_storage_refresh = yes }
 }
 # Sell one stored battalion to ukr_storage_buyer for temp ukr_sale_price: a site (+1 anti-air) and its missiles
 UKR_storage_sell_s125 = {
@@ -22727,8 +22844,26 @@ UKR_storage_consume_ka25_airframes = {
 	UKR_storage_refresh = yes
 }
 
+UKR_storage_ka25_mark_serviced = {
+	set_country_flag = { flag = UKR_storage_ka25_kept_flag days = 1095 value = 1 }
+	set_variable = { UKR_storage_ka25_last_service = global.date }
+	UKR_storage_update_maintenance_dates = yes
+}
+
+UKR_storage_yak38_mark_serviced = {
+	set_country_flag = { flag = UKR_storage_yak38_kept_flag days = 1095 value = 1 }
+	set_variable = { UKR_storage_yak38_last_service = global.date }
+	UKR_storage_update_maintenance_dates = yes
+}
+
+UKR_storage_carrier_mark_serviced = {
+	set_country_flag = { flag = UKR_storage_carrier_kept_flag days = 1095 value = 1 }
+	set_variable = { UKR_storage_carrier_last_service = global.date }
+	UKR_storage_update_maintenance_dates = yes
+}
+
 UKR_storage_mi6a_mark_serviced = {
-	set_country_flag = { flag = UKR_storage_mi6a_kept_flag days = 1825 value = 1 }
+	set_country_flag = { flag = UKR_storage_mi6a_kept_flag days = 1095 value = 1 }
 	set_variable = { UKR_storage_mi6a_last_service = global.date }
 	UKR_storage_update_maintenance_dates = yes
 }
@@ -22753,7 +22888,7 @@ UKR_storage_mi6a_clear_offer = {
 }
 
 UKR_storage_mi26_mark_serviced = {
-	set_country_flag = { flag = UKR_storage_mi26_kept_flag days = 1825 value = 1 }
+	set_country_flag = { flag = UKR_storage_mi26_kept_flag days = 1095 value = 1 }
 	set_variable = { UKR_storage_mi26_last_service = global.date }
 	UKR_storage_update_maintenance_dates = yes
 }
