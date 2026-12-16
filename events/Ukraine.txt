@@ -43909,7 +43909,14 @@ country_event = {
 country_event = {
 	id = ukr_modernize_sov_equipment_storage_sale.44
 	title = ukr_modernize_sov_equipment_storage_sale.44.name
-	desc = ukr_modernize_sov_equipment_storage_sale.44.desc
+	desc = {
+		text = ukr_modernize_sov_equipment_storage_sale.44.desc_again
+		trigger = { check_variable = { UKR_mine_t64_companies > 0 } }
+	}
+	desc = {
+		text = ukr_modernize_sov_equipment_storage_sale.44.desc
+		trigger = { NOT = { check_variable = { UKR_mine_t64_companies > 0 } } }
+	}
 	picture = GFX_UKR_Separatist_Militia_On_Armour
 	is_triggered_only = yes
 
@@ -43918,8 +43925,8 @@ country_event = {
 		country_exists = SOV
 		NOT = { is_in_faction_with = SOV }
 		OR = {
-			country_exists = DPR
-			country_exists = LPR
+			has_war_with = DPR
+			has_war_with = LPR
 		}
 	}
 
@@ -43936,11 +43943,26 @@ country_event = {
 		log = "[GetDateText]: [This.GetTag]: ukr_modernize_sov_equipment_storage_sale.44.a executed"
 
 		if = {
-			limit = { country_exists = DPR }
+			limit = { has_war_with = DPR }
 			DPR = { UKR_donbas_receive_t64_company = yes }
 		}
 		else = {
 			LPR = { UKR_donbas_receive_t64_company = yes }
+		}
+		hidden_effect = {
+			add_to_variable = { UKR_mine_t64_companies = 1 }
+			# Three companies for sure, a fourth half of the time
+			if = {
+				limit = { check_variable = { UKR_mine_t64_companies < 3 } }
+				country_event = { id = ukr_modernize_sov_equipment_storage_sale.44 days = 60 random_days = 60 }
+			}
+			else_if = {
+				limit = { check_variable = { UKR_mine_t64_companies = 3 } }
+				random = {
+					chance = 50
+					country_event = { id = ukr_modernize_sov_equipment_storage_sale.44 days = 60 random_days = 60 }
+				}
+			}
 		}
 	}
 }
