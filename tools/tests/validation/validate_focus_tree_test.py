@@ -1815,6 +1815,18 @@ _MONEY_COST_CASES = {
         frozenset(),
         (0.0, True, True),
     ),
+    "GDP percentage capped inside the expression is income": (
+        "set_temp_variable = { treasury_change = { value = gdp_total multiply = 0.2 min = 80 } }\n"
+        "modify_treasury_effect = yes",
+        frozenset(),
+        (0.0, False, False),
+    ),
+    "GDP percentage capped below zero inside the expression": (
+        "set_temp_variable = { treasury_change = { value = gdp_total multiply = 0.2 min = -2 } }\n"
+        "modify_treasury_effect = yes",
+        frozenset(),
+        (0.0, True, True),
+    ),
     "additional operation can reverse GDP income": (
         "set_temp_variable = { treasury_change = { value = gdp_total multiply = 0.2 subtract = 50 } }\n"
         "modify_treasury_effect = yes",
