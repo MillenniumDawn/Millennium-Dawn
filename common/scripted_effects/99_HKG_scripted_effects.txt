@@ -43,22 +43,17 @@ calculate_legco_seats_four_yearly = {
 
 # Sum geographic + functional seats
 calculate_total_legco_seats = {
-	set_variable = { HKG_total_legco_seats = HKG_legco_geographic_seats }
-	add_to_variable = { HKG_total_legco_seats = HKG_legco_functional_seats }
+	set_variable = { HKG_total_legco_seats = { value = HKG_legco_geographic_seats add = HKG_legco_functional_seats } }
 }
 
 # Simple majority threshold (half of total + 1)
 calculate_required_legco_seats = {
-	set_variable = { HKG_legco_required_seats = HKG_total_legco_seats }
-	multiply_variable = { HKG_legco_required_seats = 0.5 }
-	round_variable = HKG_legco_required_seats
+	set_variable = { HKG_legco_required_seats = { value = HKG_total_legco_seats multiply = 0.5 round = yes } }
 }
 
 # Two-thirds supermajority threshold for special motions (typo "sepcially" preserved for compatibility)
 calculate_sepcially_required_legco_seats = {
-	set_variable = { HKG_legco_specially_required_seats = HKG_total_legco_seats }
-	multiply_variable = { HKG_legco_specially_required_seats = 0.6667 }
-	round_variable = HKG_legco_specially_required_seats
+	set_variable = { HKG_legco_specially_required_seats = { value = HKG_total_legco_seats multiply = 0.6667 round = yes } }
 }
 
 # Contract class enum: 1 = destroyer, 2 = frigate, 3 = attack submarine,
@@ -294,13 +289,10 @@ HKG_contract_set_offer_terms = {
 	}
 	else_if = {
 		limit = { check_variable = { HKG_contract_offer_tier = 0 } }
-		multiply_variable = { HKG_contract_offer_funds = 0.8 }
-		round_variable = HKG_contract_offer_funds
+		set_variable = { HKG_contract_offer_funds = { value = HKG_contract_offer_funds multiply = 0.8 round = yes } }
 	}
 	clamp_variable = { var = HKG_contract_offer_productivity min = 0 max = 10 }
-	set_variable = { HKG_contract_offer_advance = HKG_contract_offer_funds }
-	multiply_variable = { HKG_contract_offer_advance = 0.5 }
-	round_variable = HKG_contract_offer_advance
+	set_variable = { HKG_contract_offer_advance = { value = HKG_contract_offer_funds multiply = 0.5 round = yes } }
 }
 
 HKG_contract_accept_offer = {
@@ -327,8 +319,7 @@ HKG_contract_accept_offer = {
 		set_variable = { HKG_contract_prod_array^free_slot = HKG_contract_offer_productivity }
 		set_variable = { HKG_contract_idea_array^free_slot = HKG_contract_offer_idea_days }
 		set_variable = { HKG_contract_license_array^free_slot = HKG_contract_offer_license }
-		set_temp_variable = { final_pay = HKG_contract_offer_funds }
-		subtract_from_temp_variable = { final_pay = HKG_contract_offer_advance }
+		set_temp_variable = { final_pay = { value = HKG_contract_offer_funds subtract = HKG_contract_offer_advance } }
 		set_variable = { HKG_contract_final_array^free_slot = final_pay }
 		add_to_variable = { HKG_contract_count = 1 }
 		if = {
@@ -342,8 +333,7 @@ HKG_contract_accept_offer = {
 		if = {
 			limit = { country_exists = CHI }
 			CHI = {
-				set_temp_variable = { treasury_change = PREV.HKG_contract_offer_advance }
-				multiply_temp_variable = { treasury_change = -1 }
+				set_temp_variable = { treasury_change = { value = PREV.HKG_contract_offer_advance multiply = -1 } }
 				modify_treasury_effect = yes
 			}
 		}
@@ -456,15 +446,13 @@ HKG_contract_fulfill_slot = {
 	if = {
 		limit = { country_exists = CHI }
 		CHI = {
-			set_temp_variable = { treasury_change = PREV.HKG_contract_last_payment }
-			multiply_temp_variable = { treasury_change = -1 }
+			set_temp_variable = { treasury_change = { value = PREV.HKG_contract_last_payment multiply = -1 } }
 			modify_treasury_effect = yes
 		}
 	}
 	set_temp_variable = { pp_reward = HKG_contract_pp_array^done_slot }
 	add_political_power = pp_reward
-	set_temp_variable = { prod_gain = HKG_contract_prod_array^done_slot }
-	divide_temp_variable = { prod_gain = 100 }
+	set_temp_variable = { prod_gain = { value = HKG_contract_prod_array^done_slot divide = 100 } }
 	add_to_variable = { HKG_contract_dockyard_output = prod_gain }
 	set_temp_variable = { idea_len = HKG_contract_idea_array^done_slot }
 	add_timed_idea = { idea = HKG_contract_dockyard_revenue days = idea_len }

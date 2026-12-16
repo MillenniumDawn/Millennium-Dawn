@@ -83,13 +83,17 @@ CAN_modify_french_happiness = {
 }
 
 CAN_calculate_subsidy_bill = {
-	set_variable = { CAN_subsidy_points_used = CAN_subsidy_military_stacks }
-	add_to_variable = { CAN_subsidy_points_used = CAN_subsidy_construction_stacks }
-	add_to_variable = { CAN_subsidy_points_used = CAN_subsidy_infrastructure_stacks }
-	add_to_variable = { CAN_subsidy_points_used = CAN_subsidy_oil_stacks }
-	add_to_variable = { CAN_subsidy_points_used = CAN_subsidy_agriculture_stacks }
-	add_to_variable = { CAN_subsidy_points_used = CAN_subsidy_maritime_stacks }
-	add_to_variable = { CAN_subsidy_points_used = CAN_subsidy_aerospace_stacks }
+	set_variable = {
+		CAN_subsidy_points_used = {
+			value = CAN_subsidy_military_stacks
+			add = CAN_subsidy_construction_stacks
+			add = CAN_subsidy_infrastructure_stacks
+			add = CAN_subsidy_oil_stacks
+			add = CAN_subsidy_agriculture_stacks
+			add = CAN_subsidy_maritime_stacks
+			add = CAN_subsidy_aerospace_stacks
+		}
+	}
 
 	# Weekly share of GDP per stack. 0.0002 is about 1% of annual GDP.
 	set_variable = {
@@ -111,8 +115,7 @@ CAN_calculate_subsidy_bill = {
 			multiply = CAN_subsidy_scaled_share
 		}
 	}
-	add_to_variable = { CAN_subsidy_total = CAN_subsidy_scaled_cost }
-	clamp_variable = { var = CAN_subsidy_total min = 0 }
+	set_variable = { CAN_subsidy_total = { value = CAN_subsidy_total add = CAN_subsidy_scaled_cost max = 0 } }
 }
 
 CAN_finish_subsidy_change = {
@@ -126,8 +129,7 @@ CAN_finish_subsidy_change = {
 # Parameters:
 # - subsidy_change_tmp: weekly billions added to the flat subsidy bill
 CAN_modify_subsidy_changes = {
-	add_to_variable = { CAN_subsidy_base = subsidy_change_tmp }
-	clamp_variable = { var = CAN_subsidy_base min = 0 }
+	set_variable = { CAN_subsidy_base = { value = CAN_subsidy_base add = subsidy_change_tmp max = 0 } }
 	custom_effect_tooltip = CAN_modify_subsidy_changes_tt
 	ingame_update_setup = yes
 }
