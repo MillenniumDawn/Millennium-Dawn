@@ -84,18 +84,64 @@ From time to time, a blizzard may occur, making Observer missions impossible to 
 
 ## The Research Station
 
-The Security Council has 15 seats: 5 permanent members (China, France, Russia, the United Kingdom, and the United States) plus 10 elected members split regionally across Asia & Africa, Europe & the Americas, and South America. Unrecognized nations and non-state actors are never eligible for a seat.
+A Research Station is the main attraction of the Antarctic system. You can design your own unique layout using dozens of different modules each with its own unique statistics. There's in total 5 different module categories:
 
-**Election cycle.** Every June, one candidate is seeded for each open regional seat (the regional split alternates by year, so different regions get more or fewer seats depending on whether it's an even or odd year). Each candidate then goes through its own General Assembly confirmation vote (two-thirds majority). A candidate who passes locks in the seat and the next candidate in queue comes up automatically; a candidate who fails is dropped and replaced by another random pick from the same regional pool (capped at 15 re-rolls for the whole election). New members take their seats the following January, when the oldest cohort of elected members rotates out. If fewer replacements were confirmed than seats available, the outgoing members simply serve another term rather than leave a seat empty.
+1. Power Plants
+Fuel-based and renewable power sources designed specifically for harsh conditions of the Antarctic weather. These generators are able to withstand extremely lowe temperatures and heavy winds. Fuel-based generators require regular fuel deliveries to keep them running. Without energy, your station cannot operate.
 
-**Resolutions.** Only sitting Security Council members can propose a resolution, and doing so costs 250 political power. You can't propose against a nation you're at war with, can't propose anything while you yourself are waging an offensive war, and can't stack a second pending action against a target that already has one queued.
+| Module Name                   | Energy Generation | Fuel Usage | Construction Time | Upkeep Cost | Required Staff | Reliability | Unlock Requirements |
+| ----------------------------- | ----------------- | ---------- | ----------------- | ----------- | -------------- | ----------- | ------------------- |
+| Caterpillar 3306              | 250 kW            | 20/day     | 5 days            | $0.03b      | 3 people       | 92%         | None                |
+| Caterpillar 3406              | 350 kW            | 50/day     | 5 days            | $0.03b      | 3 people       | 93%         | None                |
+| Caterpillar 3512B             | 1050 kW           | 100/day    | 5 days            | $0.08b      | 5 people       | 82%         | Special Project     |
+| Enercon E-33                  | 330 kW            | Renewable  | 8 days            | $0.07b      | 3 people       | 90%         | None                |
+| EWT 1MW                       | 1000 kW           | Renewable  | 5 days            | $0.11b      | 5 people       | 50%         | Technology          |
+| Kyocera KC130GHT-2            | 200 kW            | Renewable  | 4 days            | $0.04b      | 3 people       | 92%         | None                |
+| Hyundai HiS-S218SF            | 300 kW            | Renewable  | 4 days            | $0.05b      | 3 people       | 93%         | Technology          |
+| CONSOLAR TUBO 12              | 450 kW            | Renewable  | 8 days            | $0.07b      | 3 people       | 95%         | Technology          |
+| Thermomax HP200               | 650 kW            | Renewable  | 6 days            | $0.07b      | 4 people       | 97%         | Technology          |
+| Viessmann Vitosol 300-TM      | 900 kW            | Renewable  | 8 days            | $0.09b      | 5 people       | 96%         | Technology          |
 
-| Resolution                | Effect                                                                                                                                                                                                                                                                                                                      |
-| ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Pressure to End War       | Target gets 210 days to end all its offensive wars. Failing to comply triggers automatic UNSC sanctions.                                                                                                                                                                                                                    |
-| Establish Sanctions       | Binding trade opinion penalty of -0.5% per UN member (capped at -100%) and research speed penalty of -0.3% per UN member (capped at -50%) against the target. Lifts automatically once the target's world tension has fully subsided, it's no longer waging an offensive war, and it hasn't defied a volunteer restriction. |
-| Restrict Volunteer Forces | Target can no longer send or receive volunteer divisions with other nations for the duration of its offensive war.                                                                                                                                                                                                          |
-| Arms Embargo              | Target is locked out of the international arms market and blocked from sending or receiving lend-lease.                                                                                                                                                                                                                     |
+2. Housing
+Second must-have module to keep your station running is the housing module. It adds living space for stations crew and increases Staff Satisfaction. Satisfaction increases speed of the research progress performed by the station.
+
+| Module Name                   | Energy Usage | Accomodation Capacity | Construction Time | Fuel Capacity | Staff Satisfaction | Unlock Requirements | Upkeep Cost |
+| ----------------------------- | ------------ | --------------------- | ----------------- | ------------- | ------------------ | ------------------- | ----------- |
+| Modular & Container Buildings | 25 kW        | 12 people             | 17 days           | 2000          | None               | None                | None        |
+| Elevated Buildings            | 65 kW        | 16 people             | 10 days           | 4500          | +4%                | None                | None        |
+| Premium Living Quarters       | 120 kW       | 22 people             | 30 days           | 7500          | +10%               | Special Project     | None        |
+| Greenhouse                    | 60 kW        | None                  | 12 days           | None          | +7%                | None                | $0.01b      |
+
+There's a total of 27 startup Research Stations, one per each country that had at least one station before year 2000. That includes:
+| Country             | Station Name                  |
+| ------------------- | ----------------------------- |
+| Argentina           | Esperanza                     |
+| Australia           | Mawson                        |
+| Brazil              | Comandante Ferraz             |
+| Bulgaria            | St. Kliment Ohridski          |
+| Chile               | Eduardo Frei                  |
+| China               | Great Wall                    |
+| Ecuador             | Pedro Vicente Maldonado       |
+| Finland             | Aboa                          |
+| France              | Dumont d'Urville              |
+| Germany             | Neumayer                      |
+| India               | Maitri                        |
+| Italy               | Mario Zucchelli               |
+| Japan               | Syowa                         |
+| New Zealand         | Scott Base                    |
+| Norway              | Troll                         |
+| Pakistan            | Jinnah                        |
+| Peru                | Carlos I                      |
+| Poland              | Henryk Arctowski              |
+| Russia              | Vostok                        |
+| South Africa        | SANAE IV                      |
+| South Korea         | King Sejong                   |
+| Spain               | Juan Carlos I                 |
+| Sweden              | Wasa                          |
+| Ukraine             | Vernadsky                     |
+| United Kingdom      | Halley                        |
+| Uruguay             | Artigas                       |
+| USA                 | Amundsen-Scott South Pole     |
 
 ---
 
