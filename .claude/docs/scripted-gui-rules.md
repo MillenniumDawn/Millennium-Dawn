@@ -31,7 +31,7 @@ scripted_gui = {
 
   effects = {
    my_action_button_click = {
-    log = "[GetDateText]: [Root.GetName]: my_feature_gui action clicked"
+    log = "[GetDateText]: [Root.GetTag]: my_feature_gui action clicked"
     my_scripted_effect = yes
    }
   }
