@@ -367,7 +367,7 @@ class IdeaStandardizer(BaseStandardizer):
         has_log = any("log =" in line for line in block)
         if not has_log and idea_id and not _is_tooltip_only(block):
             log_line = (
-                f'{prop_indent}\tlog = "[GetDateText]: [Root.GetName]: '
+                f'{prop_indent}\tlog = "[GetDateText]: [Root.GetTag]: '
                 f'Idea {idea_id} {action}"'
             )
             modified = []
