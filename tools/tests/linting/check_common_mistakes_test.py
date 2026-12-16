@@ -52,6 +52,7 @@ from check_common_mistakes import (
     _check_is_x_nation_runtime,
     _check_leader_rotation,
     _check_log_nested_quote,
+    _check_log_subject_name,
     _check_modifier_ref_defined,
     _check_mutually_exclusive_contradictions,
     _check_nor_block,
@@ -1072,6 +1073,41 @@ _COUNT_CASES: dict[
             ],
         ),
     ],
+    _check_log_subject_name: [
+        (
+            "focus log names the country with GetName",
+            1,
+            [
+                "\tfocus = {\n",
+                "\t\tid = TST_named\n",
+                "\t\tcompletion_reward = {\n",
+                '\t\t\tlog = "[GetDateText]: [This.GetName]: focus TST_named executed"\n',
+                "\t\t}\n",
+                "\t}\n",
+            ],
+        ),
+        (
+            "effect log names the country with GetName",
+            1,
+            ['\tlog = "[GetDateText]: [ROOT.GetName]: Effect TST_effect"\n'],
+        ),
+        (
+            "GetTag subject with a GetName state not flagged",
+            0,
+            ['\tlog = "[GetDateText]: [ROOT.GetTag]: built in [?state.GetName]"\n'],
+        ),
+        (
+            "operative event subject is a character, not flagged",
+            0,
+            [
+                "operative_leader_event = {\n",
+                "\toption = {\n",
+                '\t\tlog = "[GetDateText]: [This.GetName]: tst.1.a executed"\n',
+                "\t}\n",
+                "}\n",
+            ],
+        ),
+    ],
     _check_focus_log_id: [
         (
             "mismatch suppressed by unlock_national_focus in same block",
@@ -1106,18 +1142,6 @@ _COUNT_CASES: dict[
                 "\t\tid = TST_austria-este\n",
                 "\t\tcompletion_reward = {\n",
                 '\t\t\tlog = "[GetDateText]: [Root.GetTag]: Focus TST_austria-este"\n',
-                "\t\t}\n",
-                "\t}\n",
-            ],
-        ),
-        (
-            "focus log names the country with GetName",
-            1,
-            [
-                "\tfocus = {\n",
-                "\t\tid = TST_named\n",
-                "\t\tcompletion_reward = {\n",
-                '\t\t\tlog = "[GetDateText]: [This.GetName]: focus TST_named executed"\n',
                 "\t\t}\n",
                 "\t}\n",
             ],
