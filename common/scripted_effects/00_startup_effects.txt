@@ -64,6 +64,14 @@ calculate_starting_mio_size = {
 		add_to_temp_variable = { tmp_lvl = 1 }
 	}
 
+	set_temp_variable = { starting_size = tmp_lvl }
+	# The AI spends all trait points at once and picks duplicates, so it gets one size at a time
+	if = { limit = { is_ai = yes check_variable = { tmp_lvl > 1 } }
+		set_temp_variable = { starting_size = 1 }
+		set_variable = { starting_mio_sizes_left = { value = tmp_lvl subtract = 1 } }
+		country_event = { id = generic.11 days = 5 }
+	}
+
 	if = {
 		limit = { has_dlc = "Arms Against Tyranny" }
 		mio:generic_STALKER_anomalous_materials_bureau = {
@@ -74,7 +82,7 @@ calculate_starting_mio_size = {
 		if = {
 			limit = { NOT = { has_mio_flag = STALKER_skip_starting_mio_size } }
 			set_variable = { free_trait_picks = tmp_lvl }
-			add_mio_size = tmp_lvl
+			add_mio_size = starting_size
 		}
 	}
 	if = {
