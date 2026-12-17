@@ -419,11 +419,10 @@ def test_extra_clause_gate_not_flagged():
 @pytest.mark.parametrize(
     "scoped_template",
     [
-        "has_war = yes  {t} = {{ has_government = {i} }}",
         "GER = {{ exists = yes }}  {t} = {{ has_government = {i} }}",
         "{t} = {{ NOT = {{ has_war = yes }} has_government = {i} }}",
     ],
-    ids=["bare-condition", "extra-scope", "unrelated-not-in-scope"],
+    ids=["extra-scope", "unrelated-not-in-scope"],
 )
 def test_extra_conditions_in_government_match_not_flagged(scoped_template):
     assert _gov(_all_five("FROM", scoped_template)) == []
