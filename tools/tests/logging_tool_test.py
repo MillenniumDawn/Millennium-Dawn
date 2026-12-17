@@ -9,8 +9,8 @@ import pytest
 from shared.paths import TOOLS_DIR
 from shared.suite import write_text
 
-_LOG = 'log = "[GetDateText]: [Root.GetName]: '
-_FOCUS_LOG = 'log = "[GetDateText]: [Root.GetTag]: Focus '
+_LOG = 'log = "[GetDateText]: [Root.GetTag]: '
+_FOCUS_LOG = f"{_LOG}Focus "
 _ANY_LOG = 'log = "[GetDateText]'
 
 
@@ -155,13 +155,13 @@ def test_needs_log_only_for_a_block_that_runs_something_unlogged(block, expected
 def test_logged_opener_keeps_comments_and_explodes_packed_blocks():
     assert logging_tool._logged_opener("\t\ton_add = { # note\n", "add idea x") == (
         "\t\ton_add = { # note\n"
-        '\t\t\tlog = "[GetDateText]: [Root.GetName]: add idea x"\n'
+        '\t\t\tlog = "[GetDateText]: [Root.GetTag]: add idea x"\n'
     )
     assert logging_tool._logged_opener(
         "\t\ton_add = { set_variable = { a = 1 } } # note\n", "add idea x"
     ) == (
         "\t\ton_add = { # note\n"
-        '\t\t\tlog = "[GetDateText]: [Root.GetName]: add idea x"\n'
+        '\t\t\tlog = "[GetDateText]: [Root.GetTag]: add idea x"\n'
         "\t\t\tset_variable = { a = 1 }\n"
         "\t\t}\n"
     )
@@ -491,11 +491,11 @@ def test_decision_add_then_remove_logs_each_effect_and_names_the_target(tmp_path
 
     assert logging_tool.decision_add(tmp_path) == 4
     content = _read(source)
-    assert content.count("Decision TEST_decision target: [From.GetName]") == 1
-    assert content.count("Decision remove TEST_decision target: [From.GetName]") == 1
+    assert content.count("Decision TEST_decision target: [From.GetTag]") == 1
+    assert content.count("Decision remove TEST_decision target: [From.GetTag]") == 1
     assert (
         "\t\ttimeout_effect = {\n"
-        f'\t\t\t{_LOG}Decision timeout TEST_decision target: [From.GetName]"\n'
+        f'\t\t\t{_LOG}Decision timeout TEST_decision target: [From.GetTag]"\n'
         "\t\t\tadd_political_power = 2\n"
         "\t\t}\n"
     ) in content
