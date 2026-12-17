@@ -28,6 +28,9 @@ Also read [Scripting Edge Cases](scripting-edge-cases.md) and
 - Merge-conflict markers left in a file
 - Defines with names or namespaces absent from vanilla's `00_defines.lua`; verify before reuse
 - New subideology parties missing registration in `common/scripted_localisation/00_MD_politicsview_scripted_localisation.txt`
+- `clamp_variable` with `max = 0` meant as a floor. `max` caps, so it zeroes any positive value. Inside a math expression the names flip, and `max = 0` floors
+- Content payouts or charges written straight to `treasury` with `add_to_variable` or `subtract_from_variable`. Set `treasury_change` and call `modify_treasury_effect`, which refreshes the budget screen and shows the treasury tooltip. Drop any custom tooltip that only repeats the amount
+- A persistent variable used as a temp: `set_variable`, read, then `clear_variable` in the same block. Use `set_temp_variable`, or fold it into the expression that reads it
 
 ## Adversarial questions
 
