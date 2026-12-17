@@ -61,7 +61,7 @@ CACHE_VERSION = 11
 _VALIDATOR_NAMESPACES = {
     "agency": "validate_agency_upgrades.py",
     "agency_upgrades": "validate_agency_upgrades.py",
-    "ai_weight_order_scan_v1": "validate_ai_weight_order.py",
+    "ai_scan": "validate_ai.py",
     "building_guards_scan_v10": "validate_building_guards.py",
     "common_mistakes": "validate_common_mistakes.py",
     "country_graphical_cultures": "validate_countries.py",
@@ -107,7 +107,7 @@ _CHECK_COMMON_MISTAKES = ("../cleanup_or.py", "../linting/check_common_mistakes.
 _SPRITES = ("image_size.py", "sprite_index.py", "validate_gfx_references.py")
 _EQUIPMENT = ("equipment_module_slots.py", "equipment_variant_context.py")
 _HELPER_DEPENDENCIES = {
-    "ai_weight_order_scan_v1": ("guard_scan.py", "validate_unused_scripted.py"),
+    "ai_scan": ("guard_scan.py",),
     "building_guards_scan_v10": ("guard_scan.py",),
     "common_mistakes": _CHECK_COMMON_MISTAKES,
     "decisions": (
@@ -158,6 +158,7 @@ _HELPER_DEPENDENCIES = {
     "variables": (
         *_CHECK_COMMON_MISTAKES,
         *_SPRITES,
+        "equipment_module_slots.py",
         "focus_geometry.py",
         "script_references.py",
         "validate_dynamic_tokens.py",
