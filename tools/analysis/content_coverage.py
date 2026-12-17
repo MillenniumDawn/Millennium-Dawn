@@ -26,10 +26,12 @@ What a tag owns:
                namespace also holds events it sends abroad, so a few other tags are
                expected. `--namespace` (repeatable) replaces that rule.
 
-Only focus logs carry the tag; the rest name countries, so lines are matched by id
-and not by who fired them. Counts are log lines, not completions: an effect that
-logs twice counts twice, and every country that receives a claimed event counts.
-Decision removal logs do not count as decisions fired.
+Lines are matched by id, and each fired id lists the log subjects (country tags)
+that fired it. The text report names only subjects other than the tag, such as
+the receivers of a news event. Logs from before the GetTag sweep name countries
+instead. Counts are log lines, not completions: an effect that logs twice counts
+twice, and every country that receives a claimed event counts. Decision removal
+logs do not count as decisions fired.
 
 What this misses:
 
@@ -76,6 +78,7 @@ class Hit:
     first: str
     count: int = 0
     options: Counter[str] = field(default_factory=Counter)
+    by: Counter[str] = field(default_factory=Counter)
 
 
 def split_block(text: str) -> tuple[str, list[tuple[str, str]]]:
@@ -222,7 +225,8 @@ def scan_log(path: Path, tag: str, namespaces: list[str]) -> dict[str, dict[str,
                 dates = DATE_RE.findall(line)
                 if not payload or not dates:
                     continue
-                match = pattern.match(payload.group(1).partition(": ")[2])
+                who, _, message = payload.group(1).partition(": ")
+                match = pattern.match(message)
                 if not match:
                     continue
                 kind = "events" if match["event"] else KIND_OF[match["kind"].lower()]
@@ -233,6 +237,7 @@ def scan_log(path: Path, tag: str, namespaces: list[str]) -> dict[str, dict[str,
                 )
                 hit.first = min(hit.first, date)
                 hit.count += 1
+                hit.by[who] += 1
                 if match["option"]:
                     hit.options[match["option"]] += 1
     except UnicodeDecodeError as error:
@@ -244,6 +249,7 @@ def fired_row(entry_id: str, hit: Hit) -> dict:
     row = {"id": entry_id, "first": hit.first, "count": hit.count}
     if hit.options:
         row["options"] = dict(sorted(hit.options.items()))
+    row["by"] = dict(sorted(hit.by.items()))
     return row
 
 
@@ -274,12 +280,16 @@ def build_report(
     return report
 
 
-def fired_line(row: dict) -> str:
-    options = ", ".join(
-        f"{option} x{count}" if count > 1 else option
-        for option, count in row.get("options", {}).items()
-    )
+def _counted(counts: dict[str, int]) -> str:
+    return ", ".join(f"{key} x{n}" if n > 1 else key for key, n in counts.items())
+
+
+def fired_line(row: dict, tag: str) -> str:
+    options = _counted(row.get("options", {}))
+    others = _counted({who: n for who, n in row.get("by", {}).items() if who != tag})
     suffix = f"  [{options}]" if options else ""
+    if others:
+        suffix += f"  by {others}"
     return f"  {row['first']}  {row['count']:>5}x  {row['id']}{suffix}"
 
 
@@ -297,11 +307,14 @@ def format_text(report: dict) -> str:
     for kind in KINDS:
         data = report[kind]
         sections = (
-            ("fired, by first date", [fired_line(r) for r in data["fired_list"]]),
+            (
+                "fired, by first date",
+                [fired_line(r, report["tag"]) for r in data["fired_list"]],
+            ),
             ("never fired", [f"  {i}" for i in data["never_fired"]]),
             (
                 "fired but not found in the scan",
-                [fired_line(r) for r in data["fired_not_found"]],
+                [fired_line(r, report["tag"]) for r in data["fired_not_found"]],
             ),
         )
         for title, rows in sections:

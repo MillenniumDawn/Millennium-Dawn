@@ -59,13 +59,10 @@ init_investment_system = {
 	set_variable = { global.max_build_amount_array^14 = 10 } # AGRICULTURE
 }
 
-# Called in the spawning of a new nation in-game
-# Purely used to update the variables of a nation if you are trying to play as a releasable
+# Called at game start and in the spawning of a new nation in-game
 ingame_init_investment_system = {
 	set_variable = { project_build_amount^-1 = 1 }
 	set_country_flag = investments_hide_investment_window
-
-	resize_array = { array = project_array value = 0 size = 15 } # Index starts at 0
 }
 
 # Increment GUI refresh counter (avoids per-tick redraws).
@@ -318,13 +315,19 @@ get_building_construction_values = {
 		add_to_temp_variable = { var = construction_speed value = modifier@production_speed_agriculture_district_factor }
 	}
 
-	add_to_temp_variable = { var = construction_speed value = -0.40 }
-	add_to_temp_variable = { var = construction_speed value = modifier@production_speed_buildings_factor }
-	clamp_temp_variable = { var = construction_speed min = 0 }
+	set_temp_variable = {
+		construction_speed = {
+			value = construction_speed
+			add = -0.40
+			add = modifier@production_speed_buildings_factor
+			max = 0
+		}
+	}
 }
 
-# Find first available project slot (0..14), set new_project.
+# Find first available project slot (0..14), set new_project. Sizes project_array for an investor's first project.
 get_available_project = {
+	resize_array = { array = project_array value = 0 size = 15 }
 	# Own break name: the shared 'break' would stop the caller's next loop
 	for_each_loop = {
 		array = project_array
@@ -359,11 +362,7 @@ get_project_slot_in_state = {
 
 # Add completed building to state (called by complete_project).
 add_finished_buildings = {
-	set_temp_variable = { var_cost = ROOT.project_monetary_cost^ROOT.project }
-	multiply_temp_variable = { var_cost = -1 }
-	set_temp_variable = { _remaining = ROOT.project_build_amount^ROOT.project }
-	clamp_temp_variable = { var = _remaining min = 1 }
-	divide_temp_variable = { var = var_cost value = _remaining }
+	set_temp_variable = { var_cost = { value = ROOT.project_monetary_cost^ROOT.project multiply = -1 divide = { value = ROOT.project_build_amount^ROOT.project max = 1 } } }
 
 	# Buildings to Add
 	if = { limit = { check_variable = { ROOT.project_building_type^ROOT.project = 1 } }
@@ -417,15 +416,7 @@ add_finished_buildings = {
 # receiving_investment_duration_temp, consumed by calculate_project_duration.
 precompute_state_construction_data = {
 	# State-local construction speed bonus (infra + internet + state-flag effects)
-	set_temp_variable = { local_state_modifier = 0 }
-
-	set_temp_variable = { tmp_speed = building_level@infrastructure }
-	multiply_temp_variable = { tmp_speed = 0.15 }
-	add_to_temp_variable = { local_state_modifier = tmp_speed }
-
-	set_temp_variable = { tmp_speed = building_level@internet_station }
-	multiply_temp_variable = { tmp_speed = 0.05 }
-	add_to_temp_variable = { local_state_modifier = tmp_speed }
+	set_temp_variable = { local_state_modifier = { value = building_level@infrastructure multiply = 0.15 add = { value = building_level@internet_station multiply = 0.05 } } }
 
 	if = { limit = { has_state_flag = currently_encouraged_investments }
 		add_to_temp_variable = { local_state_modifier = 0.15 }
@@ -672,8 +663,7 @@ end_project = {
 				set_temp_variable = { _refund = { value = project_monetary_cost^project min = int_investments max = 0 } }
 				add_to_variable = { var = treasury value = _refund }
 				subtract_from_variable = { var = int_investments value = _refund }
-				set_temp_variable = { return_to_sender = project_monetary_cost^project }
-				multiply_temp_variable = { return_to_sender = 0.10 }
+				set_temp_variable = { return_to_sender = { value = project_monetary_cost^project multiply = 0.10 } }
 				var:project_array^project = {
 					if = { limit = { NOT = { is_controlled_by = PREV } }
 						CONTROLLER = { add_to_variable = { var = treasury value = return_to_sender } }
@@ -750,8 +740,7 @@ initialize_end_project_decisions = {
 
 # State-owned investment limit: set 120-day flags (max 6 concurrent).
 state_owned_concurrent_investment_limit_implement = {
-	set_temp_variable = { soi_expiry_date = global.date }
-	add_to_temp_variable = { soi_expiry_date = 2.88 }
+	set_temp_variable = { soi_expiry_date = { value = global.date add = 2.88 } }
 
 	set_temp_variable = { max_soi_slots = modifier@internal_investment_slot_number }
 	set_temp_variable = { soi_allocated = 0 }
