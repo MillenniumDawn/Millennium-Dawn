@@ -59,7 +59,7 @@ AI_get_civilian_industry_score = {
 				value = 170
 				if = { limit = { value = tgt_civs_to_factories_ratio less_than = 0.65 } add = 15 }
 				subtract = { value = building_level@industrial_complex multiply = 25 }
-				subtract = { value = pending_civs multiply = 40 }
+				subtract = { value = pending_by_type^1 multiply = 40 }
 				if = { limit = { value = tgt_avail_civs greater_than = 15 } subtract = 5 }
 				if = { limit = { value = tgt_avail_civs greater_than = 30 } subtract = 10 }
 				if = { limit = { value = tgt_avail_civs greater_than = 45 } subtract = 15 }
@@ -85,7 +85,7 @@ AI_get_military_industry_score = {
 				if = { limit = { value = tgt_num_mils less_than = 5 } add = 10 }
 				if = { limit = { value = tgt_AI_threatened greater_than = 0 } add = 15 }
 				subtract = { value = building_level@arms_factory multiply = 25 }
-				subtract = { value = pending_mils multiply = 40 }
+				subtract = { value = pending_by_type^2 multiply = 40 }
 				if = { limit = { value = tgt_has_war less_than = 1 } subtract = 20 }
 				if = { limit = { value = tgt_avail_civs less_than = 15 } subtract = 10 }
 				if = { limit = { value = tgt_avail_civs less_than = 10 } subtract = 10 }
@@ -118,7 +118,7 @@ AI_get_dockyard_score = {
 				if = { limit = { value = tgt_num_naval less_than = 5 } add = 10 }
 				if = { limit = { value = tgt_AI_threatened greater_than = 0 } add = 15 }
 				subtract = { value = building_level@dockyard multiply = 25 }
-				subtract = { value = pending_docks multiply = 40 }
+				subtract = { value = pending_by_type^3 multiply = 40 }
 				if = { limit = { value = tgt_has_war less_than = 1 } subtract = 35 }
 				if = { limit = { value = tgt_steel_produced less_than = 200 } subtract = 20 }
 				if = { limit = { value = tgt_steel_produced less_than = 100 } subtract = 40 }
@@ -139,7 +139,7 @@ AI_get_dockyard_score = {
 AI_get_infrastructure_score = {
 	if = { limit = { free_building_slots = { building = infrastructure size > 0  include_locked = no } }
 		set_temp_variable = { AI_score = 0 }
-		set_temp_variable = { planned_infra = { value = building_level@infrastructure add = pending_infra } }
+		set_temp_variable = { planned_infra = { value = building_level@infrastructure add = pending_by_type^4 } }
 
 		if = { limit = { check_variable = { planned_infra < 5 } }
 			set_temp_variable = { AI_score = { value = 175 subtract = { value = building_level@infrastructure multiply = 20 } } }
@@ -195,7 +195,7 @@ AI_get_offices_score = {
 				if = { limit = { value = tgt_corp_tax greater_than = 27 } add = 15 }
 				if = { limit = { value = tgt_corp_tax greater_than = 32 } add = 20 }
 				subtract = { value = building_level@offices multiply = 25 }
-				subtract = { value = pending_offices multiply = 40 }
+				subtract = { value = pending_by_type^5 multiply = 40 }
 				if = { limit = { value = tgt_avail_civs less_than = 1 } subtract = 15 }
 				if = { limit = { value = tgt_avail_civs less_than = 5 } subtract = 12 }
 				if = { limit = { value = tgt_avail_civs less_than = 10 } subtract = 8 }
@@ -212,67 +212,21 @@ AI_get_offices_score = {
 	}
 }
 
+# Counts this state's queued projects into pending_by_type, indexed by building type.
 AI_count_pending_projects = {
-	set_temp_variable = { pending_civs = 0 }
-	set_temp_variable = { pending_mils = 0 }
-	set_temp_variable = { pending_docks = 0 }
-	set_temp_variable = { pending_offices = 0 }
-	set_temp_variable = { pending_antiair = 0 }
-	set_temp_variable = { pending_radar = 0 }
-	set_temp_variable = { pending_airbases = 0 }
-	set_temp_variable = { pending_fuel_silos = 0 }
-	set_temp_variable = { pending_internet = 0 }
-	set_temp_variable = { pending_infra = 0 }
-	set_temp_variable = { pending_renewable = 0 }
-	set_temp_variable = { pending_fossil = 0 }
-	set_temp_variable = { pending_nuclear = 0 }
-	set_temp_variable = { pending_shared_slot_building = 0 }
+	clear_temp_array = pending_by_type
+	resize_temp_array = { array = pending_by_type value = 0 size = 15 }
 	for_each_loop = {
 		array = project_type_in_state
-		value = v
-		index = i
-		if = { limit = { check_variable = { project_type_in_state^i = 1 } }
-			add_to_temp_variable = { pending_civs = 1 }
-			add_to_temp_variable = { pending_shared_slot_building = 1 }
-		}
-		else_if = { limit = { check_variable = { project_type_in_state^i = 2 } }
-			add_to_temp_variable = { pending_mils = 1 }
-			add_to_temp_variable = { pending_shared_slot_building = 1 }
-		}
-		else_if = { limit = { check_variable = { project_type_in_state^i = 3 } }
-			add_to_temp_variable = { pending_docks = 1 }
-			add_to_temp_variable = { pending_shared_slot_building = 1 }
-		}
-		else_if = { limit = { check_variable = { project_type_in_state^i = 4 } }
-			add_to_temp_variable = { pending_infra = 1 }
-		}
-		else_if = { limit = { check_variable = { project_type_in_state^i = 5 } }
-			add_to_temp_variable = { pending_offices = 1 }
-			add_to_temp_variable = { pending_shared_slot_building = 1 }
-		}
-		else_if = { limit = { check_variable = { project_type_in_state^i = 6 } }
-			add_to_temp_variable = { pending_antiair = 1 }
-		}
-		else_if = { limit = { check_variable = { project_type_in_state^i = 7 } }
-			add_to_temp_variable = { pending_radar = 1 }
-		}
-		else_if = { limit = { check_variable = { project_type_in_state^i = 8 } }
-			add_to_temp_variable = { pending_airbases = 1 }
-		}
-		else_if = { limit = { check_variable = { project_type_in_state^i = 9 } }
-			add_to_temp_variable = { pending_fuel_silos = 1 }
-		}
-		else_if = { limit = { check_variable = { project_type_in_state^i = 10 } }
-			add_to_temp_variable = { pending_internet = 1 }
-		}
-		else_if = { limit = { check_variable = { project_type_in_state^i = 11 } }
-			add_to_temp_variable = { pending_renewable = 1 }
-		}
-		else_if = { limit = { check_variable = { project_type_in_state^i = 12 } }
-			add_to_temp_variable = { pending_fossil = 1 }
-		}
-		else_if = { limit = { check_variable = { project_type_in_state^i = 13 } }
-			add_to_temp_variable = { pending_nuclear = 1 }
+		value = pending_type
+		add_to_temp_variable = { pending_by_type^pending_type = 1 }
+	}
+	set_temp_variable = {
+		pending_shared_slot_building = {
+			value = pending_by_type^1
+			add = pending_by_type^2
+			add = pending_by_type^3
+			add = pending_by_type^5
 		}
 	}
 }
@@ -287,7 +241,7 @@ AI_get_antiair_score = {
 				if = { limit = { value = tgt_AI_threatened greater_than = 0 } add = 25 }
 				if = { limit = { value = tgt_neighbor_at_war greater_than = 0 } add = 30 }
 				subtract = { value = building_level@anti_air_building multiply = 30 }
-				subtract = { value = pending_antiair multiply = 45 }
+				subtract = { value = pending_by_type^6 multiply = 45 }
 				if = { limit = { value = tgt_has_war less_than = 1 multiply = { value = tgt_threat less_than = 0.5 } } subtract = 50 }
 				if = { limit = { value = tgt_avail_civs less_than = 10 } subtract = 30 }
 			}
@@ -312,7 +266,7 @@ AI_get_radar_score = {
 				if = { limit = { value = tgt_has_war greater_than = 0 } add = 35 }
 				if = { limit = { value = tgt_AI_threatened greater_than = 0 } add = 20 }
 				subtract = { value = building_level@radar_station multiply = 35 }
-				subtract = { value = pending_radar multiply = 45 }
+				subtract = { value = pending_by_type^7 multiply = 45 }
 				if = { limit = { value = tgt_has_war less_than = 1 multiply = { value = tgt_threat less_than = 0.5 } } subtract = 45 }
 				if = { limit = { value = tgt_avail_civs less_than = 10 } subtract = 25 }
 			}
@@ -341,7 +295,7 @@ AI_get_airbase_score = {
 				if = { limit = { value = tgt_AI_threatened greater_than = 0 } add = 25 }
 				if = { limit = { value = tgt_num_mils greater_than = 20 } add = 10 }
 				subtract = { value = building_level@air_base multiply = 25 }
-				subtract = { value = pending_airbases multiply = 40 }
+				subtract = { value = pending_by_type^8 multiply = 40 }
 				if = { limit = { value = tgt_has_war less_than = 1 } subtract = 30 }
 				if = { limit = { value = tgt_avail_civs less_than = 15 } subtract = 20 }
 				if = { limit = { value = tgt_avail_civs less_than = 10 } subtract = 30 }
@@ -374,7 +328,7 @@ AI_get_fuel_silo_score = {
 				if = { limit = { value = tgt_num_mils greater_than = 20 } add = 15 }
 				if = { limit = { value = tgt_num_mils greater_than = 40 } add = 15 }
 				subtract = { value = building_level@fuel_silo multiply = 30 }
-				subtract = { value = pending_fuel_silos multiply = 40 }
+				subtract = { value = pending_by_type^9 multiply = 40 }
 				if = { limit = { value = tgt_max_fuel greater_than = 1500 } subtract = 40 }
 				if = { limit = { value = tgt_max_fuel greater_than = 2500 } subtract = 60 }
 				if = { limit = { value = tgt_has_war less_than = 1 multiply = { value = tgt_threat less_than = 0.1 } } subtract = 30 }
@@ -403,7 +357,7 @@ AI_get_network_infrastructure_score = {
 				if = { limit = { value = tgt_gdp_per_capita greater_than = 20 } add = 15 }
 				if = { limit = { value = tgt_gdp_per_capita greater_than = 30 } add = 10 }
 				subtract = { value = building_level@internet_station multiply = 25 }
-				subtract = { value = pending_internet multiply = 40 }
+				subtract = { value = pending_by_type^10 multiply = 40 }
 				# Poor countries can't afford/utilize it
 				if = { limit = { value = tgt_gdp_per_capita less_than = 9.999 } subtract = 50 }
 				if = { limit = { value = tgt_gdp_per_capita less_than = 5.000 } subtract = 100 }
@@ -433,7 +387,7 @@ AI_get_renewable_energy_score = {
 				add = { value = modifier@state_renewable_capacity_factor_modifier multiply = 64 } # ~ capacity factor * 175 (factor averages 1)
 				add = { value = tgt_renewable_mult multiply = 20 }
 				if = { limit = { value = tgt_oil_imported greater_than = 0 } add = 30 }
-				subtract = { value = pending_renewable multiply = 40 }
+				subtract = { value = pending_by_type^11 multiply = 40 }
 				if = { limit = { value = tgt_renewable_mult less_than = 1.50 } subtract = 1000 }
 				if = { limit = { value = energy_balance_ratio greater_than = 1.25 } subtract = 1000 }
 			}
@@ -460,7 +414,7 @@ AI_get_fossil_powerplant_score = {
 				if = { limit = { value = tgt_idea_some_power_restrict greater_than = 0 } add = 5 }
 				if = { limit = { value = tgt_idea_heavy_consumption greater_than = 0 } subtract = 25 }
 				if = { limit = { value = tgt_idea_some_consumption greater_than = 0 } subtract = 15 }
-				subtract = { value = pending_fossil multiply = 40 }
+				subtract = { value = pending_by_type^12 multiply = 40 }
 			}
 		}
 
@@ -500,7 +454,7 @@ AI_get_nuclear_reactor_score = {
 				if = { limit = { value = tgt_interest_rate greater_than = 10.5 } subtract = 60 }
 				if = { limit = { value = tgt_interest_rate greater_than = 8.5 } subtract = 40 }
 				if = { limit = { value = energy_balance_ratio greater_than = 0.999 } subtract = 1000 }
-				subtract = { value = building_level@nuclear_reactor add = pending_nuclear multiply = 50 }
+				subtract = { value = building_level@nuclear_reactor add = pending_by_type^13 multiply = 50 }
 				if = { limit = { value = tgt_idea_heavy_consumption greater_than = 0 } subtract = 30 }
 				if = { limit = { value = tgt_idea_some_consumption greater_than = 0 } subtract = 20 }
 			}
