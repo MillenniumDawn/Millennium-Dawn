@@ -225,11 +225,10 @@ accept_pending_investment_offer = {
 update_gui = {
 	project_monetary_cost_calculation = yes
 
-	set_variable = { project_type = project_building_type^-1 }
+	set_temp_variable = { project_type = project_building_type^-1 }
 	set_variable = { project = -1 }
 	PREV = { precompute_state_construction_data = yes }
 	calculate_project_duration = yes
-	clear_variable = project_type
 	clear_variable = project
 }
 
@@ -241,50 +240,15 @@ project_monetary_cost_calculation = {
 	set_variable = { project_monetary_cost^-1 = global.build_cost_array^_cost_idx }
 
 	# AC Build Cost Modifiers
-	set_temp_variable = { investments_cost_modifier = 1 }
 	PREV = {
 		CONTROLLER = {
-			add_to_temp_variable = { investments_cost_modifier = THIS.modifier@receiving_investment_cost_modifier }
-			if = {
-				limit = {
-					ROOT = {
-						OR = {
-							has_idea = full_isr_boycotte
-							has_idea = econ_isr_boycotte
-						}
-					}
+			get_investment_bilateral_modifiers = yes
+			set_temp_variable = {
+				investments_cost_modifier = {
+					value = 1
+					add = THIS.modifier@receiving_investment_cost_modifier
+					add = investment_bilateral_cost
 				}
-				add_to_temp_variable = { investments_cost_modifier = 0.5 }
-			}
-			if = {
-				limit = { has_idea = EU_member }
-				if = {
-					limit = {
-						PREV.PREV = { has_idea = EU_ECB_office_idea }
-					}
-					add_to_temp_variable = { investments_cost_modifier = -0.15 }
-				}
-				if = {
-					limit = {
-						PREV.PREV = { has_idea = EU_ECOFIN_office_idea }
-					}
-					add_to_temp_variable = { investments_cost_modifier = -0.05 }
-				}
-			}
-			if = {
-				limit = {
-					has_idea = FRA_idea_development_investment
-					PREV.PREV = { original_tag = FRA }
-				}
-				add_to_temp_variable = { investments_cost_modifier = -0.05 }
-			}
-			if = {
-				limit = {
-					PREV.PREV = {
-						is_in_array = { investment_treaty_partners = PREV }
-					}
-				}
-				add_to_temp_variable = { investments_cost_modifier = -0.05 }
 			}
 		}
 	}
@@ -448,16 +412,13 @@ add_finished_buildings = {
 # receiving_investment_duration_temp, consumed by calculate_project_duration.
 precompute_state_construction_data = {
 	# State-local construction speed bonus (infra + internet + state-flag effects)
-	set_temp_variable = { local_state_modifier = 0 }
-
-	set_temp_variable = { tmp_speed = building_level@infrastructure }
-	multiply_temp_variable = { tmp_speed = 0.15 }
-	add_to_temp_variable = { local_state_modifier = tmp_speed }
-
-	set_temp_variable = { tmp_speed = building_level@internet_station }
-	multiply_temp_variable = { tmp_speed = 0.05 }
-	add_to_temp_variable = { local_state_modifier = tmp_speed }
-
+	set_temp_variable = {
+		local_state_modifier = {
+			value = building_level@infrastructure
+			multiply = 0.15
+			add = { value = building_level@internet_station multiply = 0.05 }
+		}
+	}
 	if = { limit = { has_state_flag = currently_encouraged_investments }
 		add_to_temp_variable = { local_state_modifier = 0.15 }
 	}
@@ -466,51 +427,55 @@ precompute_state_construction_data = {
 	}
 
 	# Net duration modifier from target controller.
-	set_temp_variable = { receiving_investment_duration_temp = 0 }
 	CONTROLLER = {
-		if = {
-			limit = {
-				PREV.PREV = {
-					OR = {
-						has_idea = full_isr_boycotte
-						has_idea = econ_isr_boycotte
-					}
-				}
+		get_investment_bilateral_modifiers = yes
+		set_temp_variable = {
+			receiving_investment_duration_temp = {
+				value = investment_bilateral_duration
+				add = THIS.modifier@receiving_investment_duration_modifier
 			}
-			add_to_temp_variable = { receiving_investment_duration_temp = 1 }
 		}
+	}
+}
 
-		if = { limit = { has_idea = EU_member }
-			if = {
-				limit = {
-					PREV.PREV = { has_idea = EU_ECB_office_idea }
-				}
-				add_to_temp_variable = { receiving_investment_duration_temp = -0.15 }
-			}
-			if = {
-				limit = {
-					PREV.PREV = { has_idea = EU_ECOFIN_office_idea }
-				}
-				add_to_temp_variable = { receiving_investment_duration_temp = -0.05 }
-			}
-		}
-
-		if = {
-			limit = {
-				has_idea = FRA_idea_development_investment
-				PREV.PREV = { original_tag = FRA }
-			}
-			add_to_temp_variable = { receiving_investment_duration_temp = -0.05 }
-		}
-		if = {
-			limit = {
-				PREV.PREV = {
-					is_in_array = { investment_treaty_partners = PREV }
+# THIS is the target state's controller; PREV.PREV is the investor.
+# Sets the investment_bilateral_cost and investment_bilateral_duration temps.
+get_investment_bilateral_modifiers = {
+	set_temp_variable = { investment_bilateral_cost = 0 }
+	set_temp_variable = { investment_bilateral_duration = 0 }
+	if = {
+		limit = {
+			PREV.PREV = {
+				OR = {
+					has_idea = full_isr_boycotte
+					has_idea = econ_isr_boycotte
 				}
 			}
-			add_to_temp_variable = { receiving_investment_duration_temp = -0.05 }
 		}
-		add_to_temp_variable = { receiving_investment_duration_temp = THIS.modifier@receiving_investment_duration_modifier }
+		add_to_temp_variable = { investment_bilateral_cost = 0.5 }
+		add_to_temp_variable = { investment_bilateral_duration = 1 }
+	}
+	if = { limit = { has_idea = EU_member }
+		if = { limit = { PREV.PREV = { has_idea = EU_ECB_office_idea } }
+			add_to_temp_variable = { investment_bilateral_cost = -0.15 }
+			add_to_temp_variable = { investment_bilateral_duration = -0.15 }
+		}
+		if = { limit = { PREV.PREV = { has_idea = EU_ECOFIN_office_idea } }
+			add_to_temp_variable = { investment_bilateral_cost = -0.05 }
+			add_to_temp_variable = { investment_bilateral_duration = -0.05 }
+		}
+	}
+	if = {
+		limit = {
+			has_idea = FRA_idea_development_investment
+			PREV.PREV = { original_tag = FRA }
+		}
+		add_to_temp_variable = { investment_bilateral_cost = -0.05 }
+		add_to_temp_variable = { investment_bilateral_duration = -0.05 }
+	}
+	if = { limit = { PREV.PREV = { is_in_array = { investment_treaty_partners = PREV } } }
+		add_to_temp_variable = { investment_bilateral_cost = -0.05 }
+		add_to_temp_variable = { investment_bilateral_duration = -0.05 }
 	}
 }
 
@@ -589,7 +554,7 @@ start_project_two = {
 
 		# Initializes the Project
 		set_variable = { project = new_project }
-		set_variable = { project_type = project_building_type^-1 }
+		set_temp_variable = { project_type = project_building_type^-1 }
 
 		# Active Project Variables (must precede calculate_project_duration so it can read build_amount^project)
 		set_variable = { project_build_amount^project = project_build_amount^-1 }
@@ -624,7 +589,6 @@ start_project_two = {
 		}
 
 		clear_variable = project
-		clear_variable = project_type
 		clear_variable = new_project
 	}
 	else = {
@@ -643,7 +607,7 @@ complete_project = {
 	}
 
 	if = { limit = { check_variable = { project_array^project < 0 } }
-		set_variable = { project_type = project_building_type^project }
+		set_temp_variable = { project_type = project_building_type^project }
 
 		random_state = {
 			limit = { state = PREV.project_array^PREV.project }
@@ -670,7 +634,6 @@ complete_project = {
 	}
 
 	clear_variable = project
-	clear_variable = project_type
 
 	refresh_investment_gui = yes
 }
@@ -787,71 +750,25 @@ state_owned_concurrent_investment_limit_implement = {
 	set_temp_variable = { max_soi_slots = modifier@internal_investment_slot_number }
 	set_temp_variable = { soi_allocated = 0 }
 
-	if = {
-		limit = {
-			check_variable = { soi_allocated = 0 }
-			check_variable = { max_soi_slots > 0 }
-			NOT = { has_country_flag = soi_slot_1 }
+	# Take the first free slot from 1 to 6 within the country's slot cap
+	for_loop_effect = {
+		start = 1
+		end = 7
+		value = soi_slot
+		break = soi_allocated
+		if = { limit = { check_variable = { var = max_soi_slots value = soi_slot compare = greater_than_or_equals } }
+			meta_effect = {
+				text = {
+					if = { limit = { NOT = { has_country_flag = soi_slot_[N] } }
+						set_country_flag = { flag = soi_slot_[N] value = 1 days = 120 }
+						set_variable = { soi_slot_state^[N] = PREV.id }
+						set_variable = { soi_slot_expiry^[N] = soi_expiry_date }
+						set_temp_variable = { soi_allocated = 1 }
+					}
+				}
+				N = "[?soi_slot|.0]"
+			}
 		}
-		set_country_flag = { flag = soi_slot_1 value = 1 days = 120 }
-		set_variable = { soi_slot_state^1 = PREV.id }
-		set_variable = { soi_slot_expiry^1 = soi_expiry_date }
-		set_temp_variable = { soi_allocated = 1 }
-	}
-	if = {
-		limit = {
-			check_variable = { soi_allocated = 0 }
-			check_variable = { max_soi_slots > 1 }
-			NOT = { has_country_flag = soi_slot_2 }
-		}
-		set_country_flag = { flag = soi_slot_2 value = 1 days = 120 }
-		set_variable = { soi_slot_state^2 = PREV.id }
-		set_variable = { soi_slot_expiry^2 = soi_expiry_date }
-		set_temp_variable = { soi_allocated = 1 }
-	}
-	if = {
-		limit = {
-			check_variable = { soi_allocated = 0 }
-			check_variable = { max_soi_slots > 2 }
-			NOT = { has_country_flag = soi_slot_3 }
-		}
-		set_country_flag = { flag = soi_slot_3 value = 1 days = 120 }
-		set_variable = { soi_slot_state^3 = PREV.id }
-		set_variable = { soi_slot_expiry^3 = soi_expiry_date }
-		set_temp_variable = { soi_allocated = 1 }
-	}
-	if = {
-		limit = {
-			check_variable = { soi_allocated = 0 }
-			check_variable = { max_soi_slots > 3 }
-			NOT = { has_country_flag = soi_slot_4 }
-		}
-		set_country_flag = { flag = soi_slot_4 value = 1 days = 120 }
-		set_variable = { soi_slot_state^4 = PREV.id }
-		set_variable = { soi_slot_expiry^4 = soi_expiry_date }
-		set_temp_variable = { soi_allocated = 1 }
-	}
-	if = {
-		limit = {
-			check_variable = { soi_allocated = 0 }
-			check_variable = { max_soi_slots > 4 }
-			NOT = { has_country_flag = soi_slot_5 }
-		}
-		set_country_flag = { flag = soi_slot_5 value = 1 days = 120 }
-		set_variable = { soi_slot_state^5 = PREV.id }
-		set_variable = { soi_slot_expiry^5 = soi_expiry_date }
-		set_temp_variable = { soi_allocated = 1 }
-	}
-	if = {
-		limit = {
-			check_variable = { soi_allocated = 0 }
-			check_variable = { max_soi_slots > 5 }
-			NOT = { has_country_flag = soi_slot_6 }
-		}
-		set_country_flag = { flag = soi_slot_6 value = 1 days = 120 }
-		set_variable = { soi_slot_state^6 = PREV.id }
-		set_variable = { soi_slot_expiry^6 = soi_expiry_date }
-		set_temp_variable = { soi_allocated = 1 }
 	}
 }
 
