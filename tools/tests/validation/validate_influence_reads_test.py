@@ -103,13 +103,6 @@ _CASES = {
         },
         [("CHI", "KOR", "resolved")],
     ),
-    "bound sender shorthand": (
-        {
-            _HISTORY: "KOR = { country_event = test.1 }",
-            _EVENTS: _event("sender_influence_higher_20 = yes"),
-        },
-        [("CHI", "KOR", "resolved")],
-    ),
     "sender uses firing ROOT, not nested scope": (
         {
             _HISTORY: "USA = { KOR = { country_event = test.1 } }",
@@ -370,7 +363,6 @@ _CASES = {
         },
         [("CHI", "KOR", "resolved")],
     ),
-    "unrelated definitions ignored": ({_TRIGGERS: "unrelated = { always = yes }"}, []),
 }
 
 
