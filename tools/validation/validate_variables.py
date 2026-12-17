@@ -14,6 +14,7 @@ from typing import AbstractSet, Collection, Dict, List, Optional, Set, Tuple, ca
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import disk_cache
+from equipment_module_slots import build_indexes
 from script_references import assignment_target, flag_sites, script_files
 
 # strip_comments is quote-aware: a '#' inside a quoted log string must survive,
@@ -31,6 +32,7 @@ from shared_utils import (
     iter_direct_child_blocks,
     iter_statements,
     list_files,
+    read_text_strict,
     strip_comments,
     validation_config,
     word_start_re,
@@ -433,6 +435,22 @@ _VAR_WRITE_EFFECT_RE = re.compile(r"\b(add_to|subtract_from)_variable\s*=\s*\{")
 _TOOLTIP_KEY_RE = re.compile(r"\btooltip\s*=\s*([A-Za-z_][A-Za-z0-9_.]*)")
 
 _RE_HIDDEN_EFFECT = word_start_re("hidden_effect", r"\s*=\s*\{")
+_VARIABLE_ONLY = re.compile(
+    r"(?:clear_variable|set(?:_temp)?_variable_to_random|"
+    r"(?:set|add_to|subtract_from|multiply|divide|modulo|round|clamp|randomize)(?:_temp)?_variable)"
+)
+_EQUIPMENT_READ = word_start_re("num_equipment@", r"(\w+)(?=[\s{}=<>]|$)")
+_SCOPED_ARRAY = word_start_re("var:", r"(\w+)\.\w+\^\w+(?=[\s{}<>]|$)(?!\s*=)")
+_BUILTIN_SCOPES = {
+    "global",
+    "root",
+    "this",
+    "prev",
+    "from",
+    "owner",
+    "controller",
+    "capital",
+}
 # Block kinds the engine renders as a player-facing effect tooltip. cancel_effect
 # is absent on purpose: it fires on cancellation, not on a player action.
 _TOOLTIP_EFFECT_BLOCKS = (
@@ -1020,6 +1038,21 @@ def collect_dynamic_modifier_vars(args: Tuple[str, str]) -> List[Tuple[str, str]
     return _scan_dynamic_harvest_text(cleaned)
 
 
+def _only_silent_writes(body: str, backing: Dict[str, Tuple[str, ...]]) -> bool:
+    if _INLINE_TOOLTIP_RE.search(body):
+        return False
+    found = False
+    for key, _, child in iter_statements(body):
+        if not _VARIABLE_ONLY.fullmatch(key):
+            return False
+        if child and key in {"add_to_variable", "subtract_from_variable"}:
+            target = assignment_target("{" + child + "}", 0, "var")
+            if target and _normalise_variable(target[0]) in backing:
+                return False
+        found = True
+    return found
+
+
 def _scan_variable_tooltips_text(src: _Source) -> List[Tuple[str, str, int]]:
     cleaned = src.text
     if "tooltip" not in cleaned:
@@ -1287,6 +1320,34 @@ class _SharedScan:
     tokens: list[tuple[str, str, int]] = field(default_factory=list)
     flag_timers: list[tuple[str, str, int]] = field(default_factory=list)
     target_exists: list[tuple[str, str, int]] = field(default_factory=list)
+    hidden_writes: list[tuple[str, int]] = field(default_factory=list)
+    equipment_reads: list[tuple[str, str, int]] = field(default_factory=list)
+    scoped_arrays: list[tuple[str, str, str, int]] = field(default_factory=list)
+
+
+def _scan_variable_effects(
+    src: _Source, result: _SharedScan, backing: Dict[str, Tuple[str, ...]]
+) -> None:
+    text = src.text
+    if "hidden_effect" in text and "_variable" in text:
+        for match in _RE_HIDDEN_EFFECT.finditer(text):
+            end = find_unquoted_brace_close(text, match.end() - 1)
+            if end >= 0 and _only_silent_writes(text[match.end() : end], backing):
+                result.hidden_writes.append((src.rel, src.line(match.start())))
+    if "num_equipment@" in text:
+        result.equipment_reads = [
+            (m[1], src.rel, src.line(m.start())) for m in _EQUIPMENT_READ.finditer(text)
+        ]
+    if "var:" in text and "^" in text:
+        for match in _SCOPED_ARRAY.finditer(text):
+            owner = match[1]
+            if owner.lower() in _BUILTIN_SCOPES or re.fullmatch(
+                r"[A-Z][A-Z0-9]{2}", owner
+            ):
+                continue
+            result.scoped_arrays.append(
+                (match[0], owner, src.rel, src.line(match.start()))
+            )
 
 
 def _scan_shared_file(args) -> _SharedScan:
@@ -1325,6 +1386,7 @@ def _scan_shared_file(args) -> _SharedScan:
     src = _Source(blanked, rel)
     if mask & _F_MATH:
         result.math = _scan_math_precision_text(blanked, rel)
+        _scan_variable_effects(src, result, backing)
         if "event_target:" in blanked:
             result.target_exists = [
                 (match[1], rel, src.line(match.start()))
@@ -1608,6 +1670,41 @@ class Validator(BaseValidator):
             category=DYNAMIC_TOKEN_CATEGORY,
         )
 
+    def validate_hidden_variable_writes(self):
+        for path, line in self._get_shared_scan()["hidden_writes"]:
+            self.add_warning(
+                "redundant-hidden-variable-effect",
+                "Remove hidden_effect around bare variable writes; they have no tooltip",
+                path,
+                line,
+            )
+
+    def validate_equipment_reads(self):
+        reads = self._get_shared_scan()["equipment_reads"]
+        if not reads:
+            return
+        paths = self._collect_files(
+            ["common/units/equipment/*.txt"], ignore_staged=True
+        )
+        index = build_indexes([read_text_strict(path) for path in paths], [])
+        for name, path, line in reads:
+            if name in index.hull_sources and name not in index.archetypes:
+                self.add_warning(
+                    "num-equipment-subtype",
+                    f"num_equipment@{name} reads a subtype as zero; use its equipment archetype",
+                    path,
+                    line,
+                )
+
+    def validate_scoped_array_values(self):
+        for value, owner, path, line in self._get_shared_scan()["scoped_arrays"]:
+            self.add_warning(
+                "scoped-array-value",
+                f"{value} returns zero as a value; read the array inside var:{owner} = {{ ... }}",
+                path,
+                line,
+            )
+
     def validate_unsafe_event_target_exists(self):
         """An unset target cannot be scoped into to check that it is absent."""
         for target, path, line in self._get_shared_scan()["target_exists"]:
@@ -1729,6 +1826,9 @@ class Validator(BaseValidator):
             "tokens": [],
             "flag_timers": [],
             "target_exists": [],
+            "hidden_writes": [],
+            "equipment_reads": [],
+            "scoped_arrays": [],
         }
         if not union:
             self._shared_scan_memo = empty
@@ -1743,7 +1843,7 @@ class Validator(BaseValidator):
             ai_categories = self._get_ai_only_categories()
             flagged_names = self._collect_scripted_trigger_flag_names()
             requirements = self._collect_scripted_trigger_requirements()
-        backing = self._collect_dynamic_modifier_vars() if clamp_files else {}
+        backing = self._collect_dynamic_modifier_vars() if math_files else {}
         registered_tokens = registered_dynamic_tokens(self.mod_path)
 
         repo_ranges: Dict[str, Tuple[float, float]] = {}
@@ -1805,6 +1905,9 @@ class Validator(BaseValidator):
             empty["tokens"].extend(scan.tokens)
             empty["flag_timers"].extend(scan.flag_timers)
             empty["target_exists"].extend(scan.target_exists)
+            empty["hidden_writes"].extend(scan.hidden_writes)
+            empty["equipment_reads"].extend(scan.equipment_reads)
+            empty["scoped_arrays"].extend(scan.scoped_arrays)
             empty["math"].extend(scan.math)
             empty["treasury"].extend(scan.treasury)
             empty["avail_unt"].extend(scan.available)
@@ -2238,6 +2341,9 @@ class Validator(BaseValidator):
     def run_validations(self):
         self.validate_math_precision()
         self.validate_unregistered_dynamic_tokens()
+        self.validate_hidden_variable_writes()
+        self.validate_equipment_reads()
+        self.validate_scoped_array_values()
         self.validate_unsafe_event_target_exists()
         self.validate_treasury_state_scope()
         self.validate_clamp_range_conflicts()
@@ -2283,9 +2389,10 @@ class Validator(BaseValidator):
         # Timers ignore case, and always show 0 for a global flag.
         timed = lifecycles["country"][0] | lifecycles["state"][0]
         spelling = {name.lower(): name for name in timed}
+        timer_reads: list[tuple[str, str, int]] = self._get_shared_scan()["flag_timers"]
         timers = {
             spelling.get(name.lower(), name): (path, line)
-            for name, path, line in self._get_shared_scan()["flag_timers"]
+            for name, path, line in timer_reads
         }
         self.validate_flag_timers(timers, timed)
         for flag_type, fp_cleared, fp_missing, fp_unused in [
