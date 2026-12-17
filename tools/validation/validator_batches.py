@@ -183,9 +183,7 @@ BATCHES: Dict[str, Tuple[ValidatorSpec, ...]] = {
             ("common", "events", "history"),
             strict=False,
         ),
-        ValidatorSpec(
-            "ai-weight-order", "validate_ai_weight_order.py", ("common", "events")
-        ),
+        ValidatorSpec("ai", "validate_ai.py", ("common", "events", "history")),
         ValidatorSpec("technologies", "validate_technologies.py", ("common",)),
         ValidatorSpec("special-projects", "validate_special_projects.py", ("common",)),
         ValidatorSpec(

@@ -86,12 +86,15 @@ from validate_party_loc import LOC_PATH as PARTY_LOC_PATH
 from validate_party_loc import load_registered_tags, parse_hooks, parse_party_keys
 from validator_common import (
     DEFAULT_EXTRA_SKIP_PATTERNS,
+    GAME_RULE_RE,
     BaseValidator,
     Colors,
     FileOpener,
     Severity,
     called_triggers,
+    excluded_country_flags,
     matching_triggers,
+    root_cooldowns,
     run_validator_main,
     should_skip_file,
     weight_stays_zero,
@@ -2124,7 +2127,6 @@ class Validator(BaseValidator):
         self._ai_only_by_category: Optional[Set[str]] = None
         self._ai_only_categories: Optional[Dict[str, str]] = None
         self._cost_lookups: Optional[CostLookups] = None
-        self._scripted_triggers: Optional[Dict[str, str]] = None
         self._building_payments: Optional[Set[str]] = None
         _DECISION_CACHE.clear()
 
@@ -2140,19 +2142,6 @@ class Validator(BaseValidator):
             "event_payments",
             lambda: load_event_payments(self, self._get_cost_lookups()),
         )
-
-    def _get_scripted_triggers(self) -> Dict[str, str]:
-        """Body of every `common/scripted_triggers` definition, read once per run."""
-        if self._scripted_triggers is None:
-            bodies: Dict[str, str] = {}
-            for path in self._collect_files(
-                ["common/scripted_triggers/**/*.txt"], ignore_staged=True
-            ):
-                for name, _scalar, body in iter_statements(read_script(path)):
-                    if body is not None:
-                        bodies[name] = body
-            self._scripted_triggers = bodies
-        return self._scripted_triggers
 
     def _get_building_payments(self) -> Set[str]:
         """building_payment_effects over `common/scripted_effects`, read once per run."""
@@ -2435,7 +2424,7 @@ class Validator(BaseValidator):
             # factor=0 before the adds makes them a no-op (0*0=0 with base=0).
             # The whole point of placing factor=0 after adds is to override
             # the adds conditionally. Do not re-add that check. The opposite
-            # order, an add after factor=0, is validate_ai_weight_order.py.
+            # order, an add after factor=0, is validate_ai.py.
 
         self._report(results, "✓ No AI factor issues", "Decision AI factor issues:")
 
@@ -2651,7 +2640,7 @@ class Validator(BaseValidator):
         state mid-day, the copy is the guard for the rest of the day, so this
         is advisory. Exact depth-0 matches only.
 
-        Exempts ``allowed = { always = no }`` (script-activated).
+        Exempts script-activated decisions and the actor's own timed cooldowns.
         """
         self._log_section(
             "Checking targeted decisions for available lines repeating target_root_trigger (performance)..."
@@ -2664,8 +2653,12 @@ class Validator(BaseValidator):
             if d.allowed and "always = no" in d.allowed:
                 continue
             root_lines = set(_top_level_lines(d.target_root_trigger))
+            cooldowns = root_cooldowns(d.complete_effect)
             repeats = [
-                line for line in _top_level_lines(d.available) if line in root_lines
+                line
+                for line in _top_level_lines(d.available)
+                if line in root_lines
+                and not cooldowns.intersection(excluded_country_flags(line))
             ]
             if repeats:
                 results.append(
@@ -3001,19 +2994,18 @@ class Validator(BaseValidator):
     def validate_allowed_game_rule(self):
         """Keep rule reads out of allowed unless the gate is player-only."""
         self._log_section("Checking allowed blocks for game rules...")
-        rule = re.compile(r"\bhas_game_rule\s*=\s*\{")
-        readers = matching_triggers(self._get_scripted_triggers(), rule)
+        readers = matching_triggers(self._get_scripted_triggers(), GAME_RULE_RE)
         results = []
         for path in self._collect_files(["common/decisions/**/*.txt"]):
             text = read_script(path)
-            if not rule.search(text) and not called_triggers(text, readers):
+            if not GAME_RULE_RE.search(text) and not called_triggers(text, readers):
                 continue
             depth = 0 if _is_category_file(path) else 1
             for start, end, name in _owner_spans(text, depth):
                 allowed = direct_child_block(text[start + 1 : end], "allowed")
                 if guard := first_flat_match(allowed, IS_AI_NO_RE):
                     allowed = guard.string[: guard.start()]
-                if rule.search(allowed):
+                if GAME_RULE_RE.search(allowed):
                     reason = "reads has_game_rule"
                 elif called := called_triggers(allowed, readers):
                     reason = f"calls {called[0]}, which reads has_game_rule"

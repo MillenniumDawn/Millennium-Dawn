@@ -11,6 +11,7 @@ import validate_dynamic_tokens
 import validate_variables as V
 import validator_common
 from shared.suite import (
+    assert_warning_lines,
     build_validator,
     checks_called_by_run,
     run_validator,
@@ -22,9 +23,12 @@ from validate_dynamic_tokens import scan_dynamic_tokens_text
 
 _SHARED_CHECKS = (
     "validate_clamp_range_conflicts",
+    "validate_equipment_reads",
+    "validate_hidden_variable_writes",
     "validate_math_precision",
     "validate_missing_variable_tooltips",
     "validate_negated_trigger_tooltips",
+    "validate_scoped_array_values",
     "validate_treasury_state_scope",
     "validate_unlocalised_available_flags",
     "validate_unregistered_dynamic_tokens",
@@ -129,11 +133,116 @@ def test_unsafe_event_target_exists(tmp_path, script, line):
     validator = _validator(tmp_path)
     validator.validate_unsafe_event_target_exists()
 
-    assert [(i.category, i.severity, i.file, i.line) for i in validator._issues] == (
-        [("unsafe-event-target-exists", "warning", path, line)] if line else []
+    assert_warning_lines(
+        validator, "unsafe-event-target-exists", path, [line] if line else []
     )
     if line:
         assert "NOT = { has_event_target = Example }" in validator._issues[0].message
+
+
+_SET = "set_variable = { count = 1 }"
+# name: (body of hidden_effect, should warn)
+_HIDDEN_WRITES = {
+    "bare": (_SET, True),
+    "mixed variable forms": (
+        "set_temp_variable = { a = { value = count add = 1 } } add_to_variable = { b = 2 } "
+        "subtract_from_temp_variable = { a = 1 } multiply_variable = { b = 2 } "
+        "divide_variable = { b = 2 } modulo_variable = { b = 2 } round_variable = a "
+        "clamp_temp_variable = { var = a max = 2 } randomize_variable = { var = b } "
+        "set_variable_to_random = a clear_variable = b",
+        True,
+    ),
+    "comment": (_SET + " # tooltip = used", True),
+    "inline tooltip": (
+        _SET + " add_to_variable = { x = 1 tooltip = change_tt }",
+        False,
+    ),
+    "modifier": ("subtract_from_variable = { var = ROOT.change value = 1 }", False),
+    "other effect": (_SET + " add_stability = 0.1", False),
+    "nested effect": ("if = { limit = { has_war = yes } " + _SET + " }", False),
+    "empty": ("", False),
+}
+
+
+def _assert_variable_warning(tmp_path, check, source, category, lines):
+    path = "common/scripted_effects/example.txt"
+    _write(tmp_path, path, source)
+    validator = _validator(tmp_path)
+    getattr(validator, check)()
+    assert_warning_lines(validator, category, path, lines)
+
+
+@pytest.mark.parametrize("body,warn", _HIDDEN_WRITES.values(), ids=_HIDDEN_WRITES)
+def test_hidden_variable_writes(tmp_path, body, warn):
+    _write(
+        tmp_path,
+        "common/dynamic_modifiers/example.txt",
+        "bonus = {\n\tstability_factor = change\n}\n",
+    )
+    _assert_variable_warning(
+        tmp_path,
+        "validate_hidden_variable_writes",
+        f'log = "hidden_effect = {{ {_SET} }}"\nhidden_effect = {{ {body}\n}}',
+        "redundant-hidden-variable-effect",
+        [2] if warn else [],
+    )
+
+
+# name: (value, should warn)
+_EQUIPMENT_READS = {
+    "subtype": ("num_equipment@frame_1", True),
+    "named subtype": ("num_equipment@model", True),
+    "cloned subtype": ("num_equipment@copy_1", True),
+    "archetype": ("num_equipment@frame", False),
+    "duplicate archetype": ("num_equipment@copy", False),
+    "unknown": ("num_equipment@other_1", False),
+    "dynamic": ("num_equipment@model[INDEX]", False),
+    "deployed": ("num_equipment_in_armies@model", False),
+    "quoted": ('"num_equipment@model"', False),
+}
+
+
+@pytest.mark.parametrize("value,warn", _EQUIPMENT_READS.values(), ids=_EQUIPMENT_READS)
+def test_equipment_reads(tmp_path, value, warn):
+    _write(
+        tmp_path,
+        "common/units/equipment/example.txt",
+        "equipments = { frame = { is_archetype = yes } frame_1 = { archetype = frame } "
+        "model = { archetype = frame } }\n"
+        "duplicate_archetypes = { copy = { archetype = frame } }",
+    )
+    _assert_variable_warning(
+        tmp_path,
+        "validate_equipment_reads",
+        f"# num_equipment@model\nvalue = {value}",
+        "num-equipment-subtype",
+        [2] if warn else [],
+    )
+
+
+# name: (script, warning lines)
+_ARRAY_VALUES = {
+    "dynamic owner": ("set_temp_variable = { result = var:source.values^i }", [1]),
+    "comparison": ("check_variable = { x >\n var:s.values^0 }", [2]),
+    "both operands": (
+        "check_variable = { var:TAG_source.values^i > var:s.values^0 }",
+        [1, 1],
+    ),
+    "scope block": ("var:source.values^i = { result = yes }", []),
+    "inside scope": ("var:source = { set_temp_variable = { result = values^i } }", []),
+    "static scope": (
+        "x = var:ROOT.values^i y = var:global.values^0 z = var:AAA.values^i",
+        [],
+    ),
+    "not code": ('log = "x = var:s.values^0" # x = var:s.values^0', []),
+}
+
+
+@pytest.mark.parametrize("script,lines", _ARRAY_VALUES.values(), ids=_ARRAY_VALUES)
+def test_scoped_array_values(tmp_path, script, lines):
+    _assert_variable_warning(
+        tmp_path, "validate_scoped_array_values", script, "scoped-array-value", lines
+    )
 
 
 # --- flag scanning and reporting --------------------------------------------
