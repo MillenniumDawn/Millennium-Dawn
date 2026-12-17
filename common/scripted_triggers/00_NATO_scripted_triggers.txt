@@ -23,3 +23,134 @@ can_join_NATO = {
 		original_tag = ISR
 	}
 }
+
+# Scope: the country. The Become NATO Aspirant decision is shown, also used by the copies in the candidates' own NATO categories.
+NATO_become_aspirant_visible = {
+	is_subject = no
+	can_join_NATO = yes
+	NOT = { has_idea = NATO_member }
+	NOT = { has_country_flag = NATO_Aspirant }
+	NOT = { has_country_flag = collapsed_nation }
+	NOT = { has_country_flag = FRA_left_nato_permanently }
+}
+
+# Scope: the country. The country may apply to become a NATO aspirant.
+NATO_become_aspirant_available = {
+	has_elections = yes
+	has_war = no
+	if = {
+		limit = { NATO_gate_candidate = yes }
+		NATO_gate_aspirant_ready = yes
+	}
+	else = { has_government = democratic }
+	if = {
+		limit = { original_tag = SWI }
+		NOT = {
+			OR = {
+				has_idea = SWI_swiss_neutrality
+				has_idea = SWI_swiss_neutrality2
+			}
+		}
+	}
+}
+
+# Scope: the country. The Finish Membership Action Plan decision is shown.
+NATO_finish_map_visible = {
+	NOT = { has_idea = NATO_member }
+	has_country_flag = NATO_Aspirant
+	NOT = { has_country_flag = NATO_Accession_Voting }
+}
+
+# Scope: the country. The country may finish its Membership Action Plan and put its accession to the vote.
+NATO_finish_map_available = {
+	is_subject = no
+	is_in_faction = no
+	has_elections = yes
+	has_added_tension_amount < 5
+	has_war = no
+	if = {
+		limit = { NATO_gate_candidate = yes }
+		NATO_gate_map_ready = yes
+	}
+	else = { has_government = democratic }
+	custom_trigger_tooltip = {
+		tooltip = TT_NO_MILITARY_INTERNAL_FACTION
+		NOT = { has_idea = the_military }
+	}
+	custom_trigger_tooltip = {
+		tooltip = TT_AT_LEAST_SMALL_MILITARY_SPENDING
+		NOT = { has_idea = defence_00 }
+		NOT = { has_idea = defence_01 }
+	}
+	custom_trigger_tooltip = {
+		tooltip = TT_AT_LEAST_BASIC_POLICE
+		NOT = { has_idea = police_01 }
+	}
+	custom_trigger_tooltip = {
+		tooltip = TT_OKAY_CORRUPTION
+		NOT = {
+			OR = {
+				has_idea = corruption_level_10
+				has_idea = corruption_level_09
+				has_idea = corruption_level_08
+				has_idea = corruption_level_07
+				has_idea = corruption_level_06
+			}
+		}
+	}
+}
+
+# Scope: the country. Every living member has ratified the accession and the country may join.
+NATO_join_accession_available = {
+	is_subject = no
+	has_war = no
+	if = {
+		limit = { NATO_gate_candidate = yes }
+		NATO_gate_join_ready = yes
+	}
+	custom_trigger_tooltip = {
+		tooltip = TT_ALL_NATO_MEMBERS_RATIFIED
+		# Every living member must have ratified. Members that no longer exist
+		# (annexed, collapsed) are skipped so a stale array entry cannot deadlock
+		# the accession (#2026).
+		all_of_scopes = {
+			array = global.nato_members
+			OR = {
+				has_country_flag = NATO_Ratified_@ROOT
+				exists = no
+			}
+		}
+	}
+}
+
+# Scope: the country. The request to join the F-35 program is shown.
+NATO_f35_request_visible = {
+	NOT = { has_country_flag = F35_blacklist }
+	has_idea = Major_Non_NATO_Ally
+	USA = {
+		OR = {
+			has_country_flag = USA_open_f35_program_nato
+			has_country_flag = USA_open_f35_program_world
+		}
+	}
+	country_exists = USA
+	USA = {
+		NOT = { has_country_flag = collapsed_nation }
+		all_allied_country = { NOT = { has_war_with = ROOT } }
+	}
+	NOT = {
+		OR = {
+			has_country_flag = USA_f35_legacy_members
+			has_country_flag = USA_f35_program_member_new
+		}
+	}
+}
+
+# Scope: the country. Ukraine, Georgia and Moldova take the accession steps in the Road to NATO category, so their player sees the NATO Membership category only after joining.
+NATO_uses_candidate_category = {
+	OR = {
+		original_tag = UKR
+		original_tag = GEO
+		original_tag = MLV
+	}
+}
