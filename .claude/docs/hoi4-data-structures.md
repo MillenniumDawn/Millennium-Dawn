@@ -77,8 +77,9 @@ the first write instead:
 
 Use a math expression instead of a chain of `set_temp_variable`, `add_to_variable`, and
 `multiply_variable` when the goal is a calculated value. The engine evaluates it in one
-pass, which matters most on hot paths. Keep a temp only when an intermediate is reused,
-or for `modulo_variable` and `clamp_variable`, which do not take expressions.
+pass, which matters most on hot paths. Keep a temp only when an intermediate is reused.
+Keep `modulo_variable` as its own step: `mod` gives different results on fractional or
+negative operands.
 
 The expression is the value of the effect: a base `value = ...` followed by statements
 that mutate an accumulator. Two equivalent shapes:
@@ -105,6 +106,23 @@ set_temp_variable = {
 It is also valid as the value of `add_to_variable`, `subtract_from_variable`,
 `multiply_variable`, and `divide_variable`. A self-referencing
 `set_variable = { X = { value = X  add = { ... } } }` reads the pre-write value.
+
+### Folding a chain
+
+Adjacent ops on one variable fold into one expression:
+
+- A chain that starts with `set` uses that value as the base. Any other chain starts from
+  the variable itself: `set_variable = { X = { value = X  add = 5 } }`.
+- `clamp_variable` folds in too, but the names flip. The expression `min = N` keeps the
+  lower value, so it caps. `max = N` keeps the higher value, so it floors.
+  `clamp_variable = { var = X min = 0 }` becomes `max = 0`, `max = 100` becomes
+  `min = 100`, and both bounds become `clamp = { min = 0 max = 100 }`.
+- Keep `clamp_variable` when it has both bounds and either one is a variable. `clamp`
+  differs from it when the upper bound drops below the lower one.
+- A later step that reads the variable itself gets the stored value, not the running
+  result. Split the chain there.
+- Folding drops the 3-decimal rounding between steps, so a result can change in the
+  last decimal.
 
 Traps:
 
@@ -140,9 +158,14 @@ is itself an expression, so they nest. Full list:
 
 A statement in that file is valid. For anything else, grep MD and vanilla for precedent,
 since the engine silently zeroes what it cannot parse. Operands confirmed working:
-`array^i`, `array^num`, nested operand blocks, `ROOT.`/`THIS.`/`PREV.` reads, and
-targeted game variables (`opinion@PREV`, `building_level@X`, `modifier@X`). Those are
-plain variables: use them directly, with no temp copy.
+`array^i`, `array^num`, nested operand blocks, `ROOT.`/`THIS.`/`PREV.`/`global.` reads,
+tag reads such as `COL.oil_exports`, `var:` reads, and targeted game variables
+(`opinion@PREV`, `building_level@X`, `modifier@X`). Those are plain variables: use them
+directly, with no temp copy.
+
+State-id reads (`145.X`) have no precedent. Scope into the state instead, where temp
+variables still read: `145 = { set_variable = { X = { value = X  add = change } } }`.
+Uppercase `GLOBAL.` reads (`events/PreahVihear.txt`) are not yet confirmed by a load.
 
 `validate_math_expressions.py` reports the sibling form and `FROM` reads in CI.
 
