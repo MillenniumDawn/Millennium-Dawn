@@ -398,17 +398,19 @@ country_event = {
 			set_temp_variable = { arab_spring_mutiny_size = 0.4 }
 		}
 		if = { limit = { check_variable = { arab_spring > 200 } }
-			set_temp_variable = { arab_spring_protest_size = arab_spring }
-			multiply_temp_variable = { arab_spring_protest_size = 0.0001 }
-			add_to_temp_variable = { arab_spring_mutiny_size = arab_spring_protest_size }
+			add_to_temp_variable = { arab_spring_mutiny_size = { value = arab_spring multiply = 0.0001 } }
 		}
 		if = {
 			limit = { tag = SYR }
 			# The less support the regime keeps, the more of its army defects at the outbreak. Below a third the rebels lose within weeks
-			set_temp_variable = { arab_spring_army_ratio = party_pop_array^ruling_party }
-			multiply_temp_variable = { arab_spring_army_ratio = -0.25 }
-			add_to_temp_variable = { arab_spring_army_ratio = 0.55 }
-			clamp_temp_variable = { var = arab_spring_army_ratio min = 0.3 max = 0.4 }
+			set_temp_variable = {
+				arab_spring_army_ratio = {
+					value = party_pop_array^ruling_party
+					multiply = -0.25
+					add = 0.55
+					clamp = { min = 0.3 max = 0.4 }
+				}
+			}
 			start_civil_war = {
 				ideology = neutrality
 				size = arab_spring_mutiny_size

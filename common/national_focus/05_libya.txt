@@ -751,10 +751,8 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus LBA_assassinate_gaddafi"
 			set_leader = yes
-			set_temp_variable = { coup_chance = { value = party_popularity@fascism multiply = 2 } }
-			clamp_temp_variable = { var = coup_chance max = 1 }
-			set_temp_variable = { coup_fail_chance = 1 }
-			subtract_from_temp_variable = { coup_fail_chance = coup_chance }
+			set_temp_variable = { coup_chance = { value = party_popularity@fascism multiply = 2 min = 1 } }
+			set_temp_variable = { coup_fail_chance = { value = 1 subtract = coup_chance } }
 			random_list = {
 				coup_chance = {
 					set_temp_variable = { rul_party_temp = 11 }
@@ -3770,8 +3768,7 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus LBA_presidential_republic"
 			add_ideas = LBA_strong_president
-			set_temp_variable = { election_year = global.year }
-			subtract_from_temp_variable = { election_year = 2 }
+			set_temp_variable = { election_year = { value = global.year subtract = 2 } }
 			meta_effect = {
 				text = {
 					set_politics = {
@@ -3818,8 +3815,7 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus LBA_constitutional_monarch"
 			add_ideas = LBA_constitutional_monarchy
-			set_temp_variable = { election_year = global.year }
-			subtract_from_temp_variable = { election_year = 2 }
+			set_temp_variable = { election_year = { value = global.year subtract = 2 } }
 			meta_effect = {
 				text = {
 					set_politics = {
@@ -14977,11 +14973,7 @@ focus_tree = {
 			set_temp_variable = { treasury_change = { value = gdp_total multiply = 0.3 } }
 			modify_treasury_effect = yes
 			custom_effect_tooltip = LBA_emergency_privatisation_tt
-			add_to_variable = { lba_oil_nationalisation = -0.20 }
-			clamp_variable = {
-				var = lba_oil_nationalisation
-				max = 0
-			}
+			set_variable = { lba_oil_nationalisation = { value = lba_oil_nationalisation subtract = 0.20 max = 0 } }
 			libya_update_nationalisation = yes
 			grant_reform_mandate = yes
 		}
@@ -15320,7 +15312,10 @@ focus_tree = {
 							TRP = { is_subject_of = ROOT }
 						}
 					}
-					if = { limit = { has_dynamic_modifier = { modifier = libya_oil_nationalisation_dynamic_modifier } } remove_dynamic_modifier = { modifier = libya_oil_nationalisation_dynamic_modifier } }
+					TRP = {
+						set_country_flag = libya_noc_dismantled
+						if = { limit = { has_dynamic_modifier = { modifier = libya_oil_nationalisation_dynamic_modifier } } remove_dynamic_modifier = { modifier = libya_oil_nationalisation_dynamic_modifier } }
+					}
 				}
 				if = {
 					limit = {
@@ -15329,7 +15324,10 @@ focus_tree = {
 							CYR = { is_subject_of = ROOT }
 						}
 					}
-					if = { limit = { has_dynamic_modifier = { modifier = libya_oil_nationalisation_dynamic_modifier } } remove_dynamic_modifier = { modifier = libya_oil_nationalisation_dynamic_modifier } }
+					CYR = {
+						set_country_flag = libya_noc_dismantled
+						if = { limit = { has_dynamic_modifier = { modifier = libya_oil_nationalisation_dynamic_modifier } } remove_dynamic_modifier = { modifier = libya_oil_nationalisation_dynamic_modifier } }
+					}
 				}
 				if = {
 					limit = {
@@ -15338,7 +15336,10 @@ focus_tree = {
 							FEZ = { is_subject_of = ROOT }
 						}
 					}
-					if = { limit = { has_dynamic_modifier = { modifier = libya_oil_nationalisation_dynamic_modifier } } remove_dynamic_modifier = { modifier = libya_oil_nationalisation_dynamic_modifier } }
+					FEZ = {
+						set_country_flag = libya_noc_dismantled
+						if = { limit = { has_dynamic_modifier = { modifier = libya_oil_nationalisation_dynamic_modifier } } remove_dynamic_modifier = { modifier = libya_oil_nationalisation_dynamic_modifier } }
+					}
 				}
 			}
 		}
@@ -18010,11 +18011,7 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus LBA_empower_the_noc"
 			custom_effect_tooltip = LBA_empower_the_noc_tt
-			add_to_variable = { lba_oil_nationalisation = 0.15 }
-			clamp_variable = {
-				var = lba_oil_nationalisation
-				max = 0
-			}
+			set_variable = { lba_oil_nationalisation = { value = lba_oil_nationalisation add = 0.15 min = 1 } }
 			libya_update_nationalisation = yes
 		}
 

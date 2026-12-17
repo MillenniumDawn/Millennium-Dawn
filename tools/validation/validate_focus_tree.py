@@ -208,8 +208,10 @@ _TREASURY_SCALE_VERBS = frozenset({"multiply_temp_variable", "multiply_variable"
 # Matched on the bare name: a source may be read out of another country
 # (GER.gdp_per_capita), and the scope qualifier does not change its sign.
 _TREASURY_NONNEGATIVE_VARIABLES = frozenset({"gdp_total", "gdp_per_capita"})
+# A nonnegative `min` cap keeps the result income, like a clamp_temp_variable max.
 _GDP_INCOME_EXPR = re.compile(
-    r"\{\s*value\s*=\s*(?:gdp_total|gdp_per_capita)\s+multiply\s*=\s*\d+(?:\.\d+)?\s*\}"
+    r"\{\s*value\s*=\s*(?:gdp_total|gdp_per_capita)\s+multiply\s*=\s*\d+(?:\.\d+)?"
+    r"(?:\s+min\s*=\s*\d+(?:\.\d+)?)?\s*\}"
 )
 # Debt and GDP are nonnegative. Caps preserve that sign before negation;
 # afterwards only a minimum preserves a proven nonpositive result.
