@@ -456,18 +456,21 @@ country_event = {
 			}
 			var:AI_best_country = {
 				set_temp_variable = { target_nation = THIS.id }
-				if = { limit = { ROOT = { OR = { has_idea = defense_industry has_idea = the_military } } }
-					set_temp_variable = { AI_has_military_ideas = 1 }
-				}
-				if = { limit = { ROOT = { has_tech = radar } }
-					set_temp_variable = { AI_has_radar_tech = 1 }
-				}
-				if = { limit = { ROOT = { has_tech = fuel_silos } }
-					set_temp_variable = { AI_has_fuel_silo_tech = 1 }
-				}
-				if = { limit = { ROOT = { has_tech = reactor_01 } }
-					set_temp_variable = { AI_has_reactor_tech = 1 }
-				}
+				# Investor gates shared with the player GUI
+				set_temp_variable = { investment_slot_building = 2 }
+				if = { limit = { ROOT = { investment_investor_can_build_type = yes } } set_temp_variable = { AI_can_build_mic = 1 } }
+				set_temp_variable = { investment_slot_building = 3 }
+				if = { limit = { ROOT = { investment_investor_can_build_type = yes } } set_temp_variable = { AI_can_build_dockyard = 1 } }
+				set_temp_variable = { investment_slot_building = 6 }
+				if = { limit = { ROOT = { investment_investor_can_build_type = yes } } set_temp_variable = { AI_can_build_antiair = 1 } }
+				set_temp_variable = { investment_slot_building = 7 }
+				if = { limit = { ROOT = { investment_investor_can_build_type = yes } } set_temp_variable = { AI_can_build_radar = 1 } }
+				set_temp_variable = { investment_slot_building = 8 }
+				if = { limit = { ROOT = { investment_investor_can_build_type = yes } } set_temp_variable = { AI_can_build_airbase = 1 } }
+				set_temp_variable = { investment_slot_building = 11 }
+				if = { limit = { ROOT = { investment_investor_can_build_type = yes } } set_temp_variable = { AI_can_build_renewable = 1 } }
+				set_temp_variable = { investment_slot_building = 13 }
+				if = { limit = { ROOT = { investment_investor_can_build_type = yes } } set_temp_variable = { AI_can_build_reactor = 1 } }
 				# Count pending power projects as built (base GW each) so investors stop piling onto the same deficit
 				set_temp_variable = { pending_energy_gw = 0 }
 				for_each_scope_loop = {
@@ -589,12 +592,12 @@ country_event = {
 								AI_get_civilian_industry_score = yes
 								# Get a Military Industry Score if you have defense industry
 								# - Building Type - 2
-								if = { limit = { ROOT = { has_idea = defense_industry } }
+								if = { limit = { check_variable = { AI_can_build_mic = 1 } }
 									AI_get_military_industry_score = yes
 								}
 								# Get Naval Dockyard Score if you have Maritime Industry
 								# - Building Type - 3
-								if = { limit = { ROOT = { has_idea = maritime_industry } is_coastal = yes }
+								if = { limit = { check_variable = { AI_can_build_dockyard = 1 } is_coastal = yes }
 									AI_get_dockyard_score = yes
 								}
 								# Offices - Building Type - 5
@@ -603,15 +606,15 @@ country_event = {
 							# Infrastructure - Building Type - 4
 							AI_get_infrastructure_score = yes
 							# Surface to Air Missiles - Building Type - 6
-							if = { limit = { check_variable = { AI_has_military_ideas = 1 } }
+							if = { limit = { check_variable = { AI_can_build_antiair = 1 } }
 								AI_get_antiair_score = yes
 							}
 							# Radar Stations - Building Type - 7
-							if = { limit = { OR = { check_variable = { AI_has_military_ideas = 1 } check_variable = { AI_has_radar_tech = 1 } } }
+							if = { limit = { check_variable = { AI_can_build_radar = 1 } }
 								AI_get_radar_score = yes
 							}
 							# Air Bases - Building Type - 8
-							if = { limit = { check_variable = { AI_has_military_ideas = 1 } }
+							if = { limit = { check_variable = { AI_can_build_airbase = 1 } }
 								AI_get_airbase_score = yes
 							}
 							# Fuel Silos - Building Type - 9
@@ -619,13 +622,13 @@ country_event = {
 							# Network Infrastructure - Building Type - 10
 							AI_get_network_infrastructure_score = yes
 							# Renewable Powerplant - Building Type - 11
-							if = { limit = { check_variable = { AI_has_fuel_silo_tech = 1 } }
+							if = { limit = { check_variable = { AI_can_build_renewable = 1 } }
 								AI_get_renewable_energy_score = yes
 							}
 							# Fossil Fuel Powerplant - Building Type - 12
 							AI_get_fossil_powerplant_score = yes
 							# Nuclear Reactor - Building Type - 13
-							if = { limit = { check_variable = { AI_has_reactor_tech = 1 } check_variable = { tgt_can_build_reactors = 1 } }
+							if = { limit = { check_variable = { AI_can_build_reactor = 1 } check_variable = { tgt_can_build_reactors = 1 } }
 								AI_get_nuclear_reactor_score = yes
 							}
 						}

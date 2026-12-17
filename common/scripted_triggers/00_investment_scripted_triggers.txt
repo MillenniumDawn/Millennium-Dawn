@@ -60,504 +60,57 @@ eu_infrastructure_grant_available = {
 	}
 }
 
-investments_building_infra_available = {
-	set_temp_variable = { investment_slots_needed = ROOT.project_build_amount^-1 }
-	investment_infrastructure_slots_available = yes
-}
-
-# Airbase slot availability (requires defense_industry or the_military idea).
-investments_building_airbase_available = {
-	ROOT = {
-		# Investor has Military-Industrial Complex/The Military
-		OR = {
-			has_idea = defense_industry
-			has_idea = the_military
-			AND = {
-				original_tag = AST
-				has_completed_focus = AST_umbrella_engagement
-			}
-
-		}
-		# Check to see if project_build_amount > 1
-		if = { limit = { check_variable = { project_build_amount^-1 = 1 } }
-			PREV = { free_building_slots = { building = air_base size > 0 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 2 } }
-			PREV = { free_building_slots = { building = air_base size > 1 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 3 } }
-			PREV = { free_building_slots = { building = air_base size > 2 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 4 } }
-			PREV = { free_building_slots = { building = air_base size > 3 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 5 } }
-			PREV = { free_building_slots = { building = air_base size > 4 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 6 } }
-			PREV = { free_building_slots = { building = air_base size > 5 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 7 } }
-			PREV = { free_building_slots = { building = air_base size > 6 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 8 } }
-			PREV = { free_building_slots = { building = air_base size > 7 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 9 } }
-			PREV = { free_building_slots = { building = air_base size > 8 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 10 } }
-			PREV = { free_building_slots = { building = air_base size > 9 include_locked = no } }
+investment_investor_has_military_access = {
+	OR = {
+		has_idea = defense_industry
+		has_idea = the_military
+		AND = {
+			original_tag = AST
+			has_completed_focus = AST_umbrella_engagement
 		}
 	}
 }
 
-# SAM/AA building slot availability (requires defense_industry or the_military idea).
-investments_building_antiair_available = {
-	ROOT = {
-		# Investor has Military-Industrial Complex/The Military
-		OR = {
-			has_idea = defense_industry
-			has_idea = the_military
-			AND = {
-				original_tag = AST
-				has_completed_focus = AST_umbrella_engagement
-			}
-		}
-		# Check to see if project_build_amount > 1
-		if = { limit = { check_variable = { project_build_amount^-1 = 1 } }
-			PREV = { free_building_slots = { building = anti_air_building size > 0 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 2 } }
-			PREV = { free_building_slots = { building = anti_air_building size > 1 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 3 } }
-			PREV = { free_building_slots = { building = anti_air_building size > 2 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 4 } }
-			PREV = { free_building_slots = { building = anti_air_building size > 3 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 5 } }
-			PREV = { free_building_slots = { building = anti_air_building size > 4 include_locked = no } }
-		}
-		else = {
-			always = no
-		}
+# Parameters: investment_slot_building = project type ID. THIS is the investor.
+investment_investor_can_build_type = {
+	if = { limit = { check_variable = { investment_slot_building = 2 } }
+		has_idea = defense_industry
 	}
-}
-
-investments_building_radar_available = {
-	ROOT = {
-		OR = {
-			has_idea = defense_industry
-			has_idea = the_military
-			AND = {
-				original_tag = AST
-				has_completed_focus = AST_umbrella_engagement
-			}
-		}
+	else_if = { limit = { check_variable = { investment_slot_building = 3 } }
+		has_idea = maritime_industry
+	}
+	else_if = { limit = { check_variable = { investment_slot_building = 7 } }
+		investment_investor_has_military_access = yes
 		has_tech = radar
 	}
-
-	if = { limit = { check_variable = { ROOT.project_build_amount^-1 = 1 } }
-		radar_station < 6
+	else_if = { limit = { OR = { check_variable = { investment_slot_building = 6 } check_variable = { investment_slot_building = 8 } } }
+		investment_investor_has_military_access = yes
 	}
-	else_if = { limit = { check_variable = { ROOT.project_build_amount^-1 = 2 } }
-		radar_station < 5
-	}
-	else_if = { limit = { check_variable = { ROOT.project_build_amount^-1 = 3 } }
-		radar_station < 4
-	}
-	else_if = { limit = { check_variable = { ROOT.project_build_amount^-1 = 4 } }
-		radar_station < 3
-	}
-	else_if = { limit = { check_variable = { ROOT.project_build_amount^-1 = 5 } }
-		radar_station < 2
-	}
-	else_if = { limit = { check_variable = { ROOT.project_build_amount^-1 = 6 } }
-		radar_station < 1
-	}
-	else = { always = no }
-}
-
-investments_building_mic_available = {
-	ROOT = {
-		# Investor has Military-Industrial Complex
-		has_idea = defense_industry
-		# Check to see if project_build_amount > 1
-		if = { limit = { check_variable = { project_build_amount^-1 = 1 } }
-			PREV = { free_building_slots = { building = arms_factory size > 0 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 2 } }
-			PREV = { free_building_slots = { building = arms_factory size > 1 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 3 } }
-			PREV = { free_building_slots = { building = arms_factory size > 2 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 4 } }
-			PREV = { free_building_slots = { building = arms_factory size > 3 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 5 } }
-			PREV = { free_building_slots = { building = arms_factory size > 4 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 6 } }
-			PREV = { free_building_slots = { building = arms_factory size > 5 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 7 } }
-			PREV = { free_building_slots = { building = arms_factory size > 6 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 8 } }
-			PREV = { free_building_slots = { building = arms_factory size > 7 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 9 } }
-			PREV = { free_building_slots = { building = arms_factory size > 8 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 10 } }
-			PREV = { free_building_slots = { building = arms_factory size > 9 include_locked = no } }
-		}
-	}
-}
-
-investments_building_cic_available = {
-	ROOT = {
-		if = { limit = { check_variable = { project_build_amount^-1 = 1 } }
-			PREV = { free_building_slots = { building = industrial_complex size > 0 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 2 } }
-			PREV = { free_building_slots = { building = industrial_complex size > 1 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 3 } }
-			PREV = { free_building_slots = { building = industrial_complex size > 2 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 4 } }
-			PREV = { free_building_slots = { building = industrial_complex size > 3 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 5 } }
-			PREV = { free_building_slots = { building = industrial_complex size > 4 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 6 } }
-			PREV = { free_building_slots = { building = industrial_complex size > 5 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 7 } }
-			PREV = { free_building_slots = { building = industrial_complex size > 6 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 8 } }
-			PREV = { free_building_slots = { building = industrial_complex size > 7 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 9 } }
-			PREV = { free_building_slots = { building = industrial_complex size > 8 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 10 } }
-			PREV = { free_building_slots = { building = industrial_complex size > 9 include_locked = no } }
-		}
-	}
-}
-
-investments_building_offices_available = {
-	ROOT = {
-		if = { limit = { check_variable = { project_build_amount^-1 = 1 } }
-			PREV = { free_building_slots = { building = offices size > 0 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 2 } }
-			PREV = { free_building_slots = { building = offices size > 1 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 3 } }
-			PREV = { free_building_slots = { building = offices size > 2 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 4 } }
-			PREV = { free_building_slots = { building = offices size > 3 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 5 } }
-			PREV = { free_building_slots = { building = offices size > 4 include_locked = no } }
-		}
-		else = {
-			always = no
-		}
-	}
-}
-
-# investments_building_nic_available:
-# Method for checking if there is a dockyard slot available
-investments_building_nic_available = {
-	ROOT = {
-		has_idea = maritime_industry
-		if = { limit = { check_variable = { project_build_amount^-1 = 1 } }
-			PREV = { free_building_slots = { building = dockyard size > 0 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 2 } }
-			PREV = { free_building_slots = { building = dockyard size > 1 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 3 } }
-			PREV = { free_building_slots = { building = dockyard size > 2 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 4 } }
-			PREV = { free_building_slots = { building = dockyard size > 3 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 5 } }
-			PREV = { free_building_slots = { building = dockyard size > 4 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 6 } }
-			PREV = { free_building_slots = { building = dockyard size > 5 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 7 } }
-			PREV = { free_building_slots = { building = dockyard size > 6 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 8 } }
-			PREV = { free_building_slots = { building = dockyard size > 7 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 9 } }
-			PREV = { free_building_slots = { building = dockyard size > 8 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 10 } }
-			PREV = { free_building_slots = { building = dockyard size > 9 include_locked = no } }
-		}
-	}
-}
-
-investments_building_ref_available = {
-	ROOT = {
+	else_if = { limit = { check_variable = { investment_slot_building = 11 } }
 		has_tech = fuel_silos
-		# Count the building quantity
-		if = { limit = { check_variable = { project_build_amount^-1 = 1 } }
-			PREV = { free_building_slots = { building = renewable_energy_infra size > 0 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 2 } }
-			PREV = { free_building_slots = { building = renewable_energy_infra size > 1 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 3 } }
-			PREV = { free_building_slots = { building = renewable_energy_infra size > 2 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 4 } }
-			PREV = { free_building_slots = { building = renewable_energy_infra size > 3 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 5 } }
-			PREV = { free_building_slots = { building = renewable_energy_infra size > 4 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 6 } }
-			PREV = { free_building_slots = { building = renewable_energy_infra size > 5 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 7 } }
-			PREV = { free_building_slots = { building = renewable_energy_infra size > 6 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 8 } }
-			PREV = { free_building_slots = { building = renewable_energy_infra size > 7 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 9 } }
-			PREV = { free_building_slots = { building = renewable_energy_infra size > 8 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 10 } }
-			PREV = { free_building_slots = { building = renewable_energy_infra size > 9 include_locked = no } }
-		}
-		else = { always = no }
 	}
-}
-
-investments_building_foss_fuel_powerplant_available = {
-	ROOT = {
-		if = { limit = { check_variable = { project_build_amount^-1 = 1 } }
-			PREV = { free_building_slots = { building = fossil_powerplant size > 0 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 2 } }
-			PREV = { free_building_slots = { building = fossil_powerplant size > 1 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 3 } }
-			PREV = { free_building_slots = { building = fossil_powerplant size > 2 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 4 } }
-			PREV = { free_building_slots = { building = fossil_powerplant size > 3 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 5 } }
-			PREV = { free_building_slots = { building = fossil_powerplant size > 4 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 6 } }
-			PREV = { free_building_slots = { building = fossil_powerplant size > 5 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 7 } }
-			PREV = { free_building_slots = { building = fossil_powerplant size > 6 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 8 } }
-			PREV = { free_building_slots = { building = fossil_powerplant size > 7 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 9 } }
-			PREV = { free_building_slots = { building = fossil_powerplant size > 8 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 10 } }
-			PREV = { free_building_slots = { building = fossil_powerplant size > 9 include_locked = no } }
-		}
-		else = { always = no }
-	}
-}
-
-investments_building_reactor_available = {
-	ROOT = {
+	else_if = { limit = { check_variable = { investment_slot_building = 13 } }
 		has_tech = reactor_01
-		PREV = { OWNER = { country_can_build_nuclear_reactors = yes } }
-		# Count the building quantity
-		if = { limit = { check_variable = { project_build_amount^-1 = 1 } }
-			PREV = { free_building_slots = { building = nuclear_reactor size > 0 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 2 } }
-			PREV = { free_building_slots = { building = nuclear_reactor size > 1 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 3 } }
-			PREV = { free_building_slots = { building = nuclear_reactor size > 2 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 4 } }
-			PREV = { free_building_slots = { building = nuclear_reactor size > 3 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 5 } }
-			PREV = { free_building_slots = { building = nuclear_reactor size > 4 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 6 } }
-			PREV = { free_building_slots = { building = nuclear_reactor size > 5 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 7 } }
-			PREV = { free_building_slots = { building = nuclear_reactor size > 6 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 8 } }
-			PREV = { free_building_slots = { building = nuclear_reactor size > 7 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 9 } }
-			PREV = { free_building_slots = { building = nuclear_reactor size > 8 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 10 } }
-			PREV = { free_building_slots = { building = nuclear_reactor size > 9 include_locked = no } }
-		}
-		else = { always = no }
 	}
 }
 
-building_internet_station_available = {
-	ROOT = {
-		if = { limit = { check_variable = { project_build_amount^-1 = 1 } }
-			PREV = { free_building_slots = { building = internet_station size > 0 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 2 } }
-			PREV = { free_building_slots = { building = internet_station size > 1 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 3 } }
-			PREV = { free_building_slots = { building = internet_station size > 2 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 4 } }
-			PREV = { free_building_slots = { building = internet_station size > 3 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 5 } }
-			PREV = { free_building_slots = { building = internet_station size > 4 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 6 } }
-			PREV = { free_building_slots = { building = internet_station size > 5 include_locked = no } }
-		}
-		else = {
-			always = no
-		}
+# Parameters: investment_slot_building = project type ID; investment_slots_needed = levels in THIS state. ROOT is the investor.
+investment_type_available = {
+	ROOT = { investment_investor_can_build_type = yes }
+	if = { limit = { check_variable = { investment_slot_building = 13 } }
+		OWNER = { country_can_build_nuclear_reactors = yes }
+	}
+	custom_trigger_tooltip = {
+		tooltip = investment_state_has_building_room_tt
+		investment_building_slots_available = yes
 	}
 }
 
-investments_building_agriculture_district_available = {
-	ROOT = {
-		if = { limit = { check_variable = { project_build_amount^-1 = 1 } }
-			PREV = { free_building_slots = { building = agriculture_district size > 0 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 2 } }
-			PREV = { free_building_slots = { building = agriculture_district size > 1 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 3 } }
-			PREV = { free_building_slots = { building = agriculture_district size > 2 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 4 } }
-			PREV = { free_building_slots = { building = agriculture_district size > 3 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 5 } }
-			PREV = { free_building_slots = { building = agriculture_district size > 4 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 6 } }
-			PREV = { free_building_slots = { building = agriculture_district size > 5 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 7 } }
-			PREV = { free_building_slots = { building = agriculture_district size > 6 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 8 } }
-			PREV = { free_building_slots = { building = agriculture_district size > 7 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 9 } }
-			PREV = { free_building_slots = { building = agriculture_district size > 8 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 10 } }
-			PREV = { free_building_slots = { building = agriculture_district size > 9 include_locked = no } }
-		}
-		else = { always = no }
-	}
-}
-
-# building_fuel_silos_available:
-# Method for checking whether or not the fuel_silo has building slots available for fuel_silos
-building_fuel_silos_available = {
-	ROOT = {
-		if = { limit = { check_variable = { project_build_amount^-1 = 1 } }
-			PREV = { free_building_slots = { building = fuel_silo size > 0 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 2 } }
-			PREV = { free_building_slots = { building = fuel_silo size > 1 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 3 } }
-			PREV = { free_building_slots = { building = fuel_silo size > 2 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 4 } }
-			PREV = { free_building_slots = { building = fuel_silo size > 3 include_locked = no } }
-		}
-		else_if = { limit = { check_variable = { project_build_amount^-1 = 5 } }
-			PREV = { free_building_slots = { building = fuel_silo size > 4 include_locked = no } }
-		}
-		else = {
-			always = no
-		}
-	}
-}
-
-selected_investment_building_available = {
-	if = { limit = { check_variable = { ROOT.project_building_type^-1 = 1 } }
-		investments_building_cic_available = yes
-	}
-	else_if = { limit = { check_variable = { ROOT.project_building_type^-1 = 2 } }
-		investments_building_mic_available = yes
-	}
-	else_if = { limit = { check_variable = { ROOT.project_building_type^-1 = 3 } }
-		investments_building_nic_available = yes
-	}
-	else_if = { limit = { check_variable = { ROOT.project_building_type^-1 = 4 } }
-		investments_building_infra_available = yes
-	}
-	else_if = { limit = { check_variable = { ROOT.project_building_type^-1 = 5 } }
-		investments_building_offices_available = yes
-	}
-	else_if = { limit = { check_variable = { ROOT.project_building_type^-1 = 6 } }
-		investments_building_antiair_available = yes
-	}
-	else_if = { limit = { check_variable = { ROOT.project_building_type^-1 = 7 } }
-		investments_building_radar_available = yes
-	}
-	else_if = { limit = { check_variable = { ROOT.project_building_type^-1 = 8 } }
-		investments_building_airbase_available = yes
-	}
-	else_if = { limit = { check_variable = { ROOT.project_building_type^-1 = 9 } }
-		building_fuel_silos_available = yes
-	}
-	else_if = { limit = { check_variable = { ROOT.project_building_type^-1 = 10 } }
-		building_internet_station_available = yes
-	}
-	else_if = { limit = { check_variable = { ROOT.project_building_type^-1 = 11 } }
-		investments_building_ref_available = yes
-	}
-	else_if = { limit = { check_variable = { ROOT.project_building_type^-1 = 12 } }
-		investments_building_foss_fuel_powerplant_available = yes
-	}
-	else_if = { limit = { check_variable = { ROOT.project_building_type^-1 = 13 } }
-		investments_building_reactor_available = yes
-	}
-	else_if = { limit = { check_variable = { ROOT.project_building_type^-1 = 14 } }
-		investments_building_agriculture_district_available = yes
-	}
-	else = { always = no }
+# THIS is the state; ROOT is the investor with a project staged in slot ^-1.
+investment_staged_project_available = {
+	set_temp_variable = { investment_slot_building = ROOT.project_building_type^-1 }
+	set_temp_variable = { investment_slots_needed = ROOT.project_build_amount^-1 }
+	investment_type_available = yes
 }
 
 # Parameters: ROOT is the investor; ROOT.project is the slot being checked for its next level.
@@ -779,7 +332,7 @@ investment_new_project_ready = {
 		NOT = { has_war_with = PREV.CONTROLLER }
 		NOT = { is_justifying_wargoal_against = PREV.CONTROLLER }
 	}
-	selected_investment_building_available = yes
+	investment_staged_project_available = yes
 }
 
 # Gates every press of the Build button, offer or cancel

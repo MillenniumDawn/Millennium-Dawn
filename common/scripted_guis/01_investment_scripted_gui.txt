@@ -7,6 +7,7 @@ scripted_gui = {
 		parent_window_token = selected_state_view
 
 		dirty = global.refresh_investment_gui
+		ai_enabled = { always = no }
 
 		triggers = {
 			investments_up_arrow_visible = {
@@ -44,9 +45,18 @@ scripted_gui = {
 		parent_window_token = selected_state_view
 
 		dirty = global.refresh_investment_gui
+		ai_enabled = { always = no }
 
 		properties = {
 			investments_influence_icon = { image = "[investments_get_influence_icon]" }
+			investment_building_select_button = { frame = investment_building_frame }
+		}
+
+		dynamic_lists = {
+			investment_building_grid = {
+				array = global.investment_building_types
+				entry_container = "investment_building_entry"
+			}
 		}
 
 		visible = {
@@ -57,61 +67,8 @@ scripted_gui = {
 		}
 
 		triggers = {
-			# Building type IDs: CIC=1, MIC=2, NIC=3, Infra=4, Offices=5, Antiair=6, Radar=7, Airbase=8, FuelSilo=9, Internet=10, Ref=11, PowerPlant=12, Reactor=13, Agriculture=14
-			select_civ_overlay_glow_visible = {
-				check_variable = { ROOT.project_building_type^-1 = 1 }
-			}
-
-			select_mil_overlay_glow_visible = {
-				check_variable = { ROOT.project_building_type^-1 = 2 }
-			}
-
-			select_dockyard_overlay_glow_visible = {
-				check_variable = { ROOT.project_building_type^-1 = 3 }
-			}
-
-			select_infrastructure_overlay_glow_visible = {
-				check_variable = { ROOT.project_building_type^-1 = 4 }
-			}
-
-			select_office_overlay_glow_visible = {
-				check_variable = { ROOT.project_building_type^-1 = 5 }
-			}
-
-			select_antyair_overlay_glow_visible = {
-				check_variable = { ROOT.project_building_type^-1 = 6 }
-			}
-
-			select_radar_overlay_glow_visible = {
-				check_variable = { ROOT.project_building_type^-1 = 7 }
-			}
-
-			select_airbase_overlay_glow_visible = {
-				check_variable = { ROOT.project_building_type^-1 = 8 }
-			}
-
-			select_strategic_resource_reserve_overlay_glow_visible = {
-				check_variable = { ROOT.project_building_type^-1 = 9 }
-			}
-
-			select_internet_overlay_glow_visible = {
-				check_variable = { ROOT.project_building_type^-1 = 10 }
-			}
-
-			select_renewable_power_plant_overlay_glow_visible = {
-				check_variable = { ROOT.project_building_type^-1 = 11 }
-			}
-
-			select_fossil_fuel_power_plant_overlay_glow_visible = {
-				check_variable = { ROOT.project_building_type^-1 = 12 }
-			}
-
-			select_nuclear_power_plant_overlay_glow_visible = {
-				check_variable = { ROOT.project_building_type^-1 = 13 }
-			}
-
-			select_agriculture_overlay_glow_visible = {
-				check_variable = { ROOT.project_building_type^-1 = 14 }
+			investment_building_select_glow_visible = {
+				check_variable = { ROOT.project_building_type^-1 = v }
 			}
 
 			# Build Button Click Enabled
@@ -139,73 +96,12 @@ scripted_gui = {
 				}
 			}
 
-			select_civ_button_click_enabled = {
-				investments_building_cic_available = yes
-				currently_is_considering_a_project = yes
-			}
-
-			select_mil_button_click_enabled = {
-				investments_building_mic_available = yes
-				currently_is_considering_a_project = yes
-			}
-
-			select_dockyard_button_click_enabled = {
-				investments_building_nic_available = yes
-				currently_is_considering_a_project = yes
-			}
-
-			select_infrastructure_button_click_enabled = {
-				investments_building_infra_available = yes
-				currently_is_considering_a_project = yes
-			}
-
-			select_office_button_click_enabled = {
-				investments_building_offices_available = yes
-				currently_is_considering_a_project = yes
-			}
-
-			select_antyair_button_click_enabled = {
-				investments_building_antiair_available = yes
-				currently_is_considering_a_project = yes
-			}
-
-			select_radar_button_click_enabled = {
-				investments_building_radar_available = yes
-				currently_is_considering_a_project = yes
-			}
-
-			select_airbase_button_click_enabled = {
-				investments_building_airbase_available = yes
-				currently_is_considering_a_project = yes
-			}
-
-			select_strategic_resource_reserve_button_click_enabled = {
-				building_fuel_silos_available = yes
-				currently_is_considering_a_project = yes
-			}
-
-			select_internet_button_click_enabled = {
-				building_internet_station_available = yes
-				currently_is_considering_a_project = yes
-			}
-
-			select_renewable_power_plant_button_click_enabled = {
-				investments_building_ref_available = yes
-				currently_is_considering_a_project = yes
-			}
-
-			select_fossil_fuel_power_plant_button_click_enabled = {
-				investments_building_foss_fuel_powerplant_available = yes
-				currently_is_considering_a_project = yes
-			}
-
-			select_nuclear_power_plant_button_click_enabled = {
-				investments_building_reactor_available = yes
-				currently_is_considering_a_project = yes
-			}
-
-			select_agriculture_button_click_enabled = {
-				investments_building_agriculture_district_available = yes
+			# Sets the entry's icon frame first, so it shows even when the check fails
+			investment_building_select_button_click_enabled = {
+				set_temp_variable = { investment_building_frame = global.investment_building_frame^v }
+				set_temp_variable = { investment_slot_building = v }
+				set_temp_variable = { investment_slots_needed = 1 }
+				investment_type_available = yes
 				currently_is_considering_a_project = yes
 			}
 		}
@@ -311,116 +207,10 @@ scripted_gui = {
 				refresh_investment_gui = yes
 			}
 
-			# Building type IDs: CIC=1, MIC=2, NIC=3, Infra=4, Offices=5, Antiair=6, Radar=7, Airbase=8, FuelSilo=9, Internet=10, Ref=11, PowerPlant=12, Reactor=13, Agriculture=14
-			select_civ_button_click = {
+			investment_building_select_button_click = {
 				ROOT = {
 					set_variable = { project_build_amount^-1 = 1 }
-					set_variable = { project_building_type^-1 = 1 }
-					update_gui = yes
-				}
-				refresh_investment_gui = yes
-			}
-
-			select_mil_button_click = {
-				ROOT = {
-					set_variable = { project_build_amount^-1 = 1 }
-					set_variable = { project_building_type^-1 = 2 }
-					update_gui = yes
-				}
-				refresh_investment_gui = yes
-			}
-			select_dockyard_button_click = {
-				ROOT = {
-					set_variable = { project_build_amount^-1 = 1 }
-					set_variable = { project_building_type^-1 = 3 }
-					update_gui = yes
-				}
-				refresh_investment_gui = yes
-			}
-			select_infrastructure_button_click = {
-				ROOT = {
-					set_variable = { project_build_amount^-1 = 1 }
-					set_variable = { project_building_type^-1 = 4 }
-					update_gui = yes
-				}
-				refresh_investment_gui = yes
-			}
-			select_office_button_click = {
-				ROOT = {
-					set_variable = { project_build_amount^-1 = 1 }
-					set_variable = { project_building_type^-1 = 5 }
-					update_gui = yes
-				}
-				refresh_investment_gui = yes
-			}
-			select_antyair_button_click = {
-				ROOT = {
-					set_variable = { project_build_amount^-1 = 1 }
-					set_variable = { project_building_type^-1 = 6 }
-					update_gui = yes
-				}
-				refresh_investment_gui = yes
-			}
-			select_radar_button_click = {
-				ROOT = {
-					set_variable = { project_build_amount^-1 = 1 }
-					set_variable = { project_building_type^-1 = 7 }
-					update_gui = yes
-				}
-				refresh_investment_gui = yes
-			}
-			select_airbase_button_click = {
-				ROOT = {
-					set_variable = { project_build_amount^-1 = 1 }
-					set_variable = { project_building_type^-1 = 8 }
-					update_gui = yes
-				}
-				refresh_investment_gui = yes
-			}
-			select_strategic_resource_reserve_button_click = {
-				ROOT = {
-					set_variable = { project_build_amount^-1 = 1 }
-					set_variable = { project_building_type^-1 = 9 }
-					update_gui = yes
-				}
-				refresh_investment_gui = yes
-			}
-			select_internet_button_click = {
-				ROOT = {
-					set_variable = { project_build_amount^-1 = 1 }
-					set_variable = { project_building_type^-1 = 10 }
-					update_gui = yes
-				}
-				refresh_investment_gui = yes
-			}
-			select_renewable_power_plant_button_click = {
-				ROOT = {
-					set_variable = { project_build_amount^-1 = 1 }
-					set_variable = { project_building_type^-1 = 11 }
-					update_gui = yes
-				}
-				refresh_investment_gui = yes
-			}
-			select_fossil_fuel_power_plant_button_click = {
-				ROOT = {
-					set_variable = { project_build_amount^-1 = 1 }
-					set_variable = { project_building_type^-1 = 12 }
-					update_gui = yes
-				}
-				refresh_investment_gui = yes
-			}
-			select_nuclear_power_plant_button_click = {
-				ROOT = {
-					set_variable = { project_build_amount^-1 = 1 }
-					set_variable = { project_building_type^-1 = 13 }
-					update_gui = yes
-				}
-				refresh_investment_gui = yes
-			}
-			select_agriculture_button_click = {
-				ROOT = {
-					set_variable = { project_build_amount^-1 = 1 }
-					set_variable = { project_building_type^-1 = 14 }
+					set_variable = { project_building_type^-1 = v }
 					update_gui = yes
 				}
 				refresh_investment_gui = yes
@@ -436,6 +226,7 @@ scripted_gui = {
 		parent_window_token = selected_state_view
 
 		dirty = global.refresh_investment_gui
+		ai_enabled = { always = no }
 
 		visible = {
 			OR = {
@@ -473,6 +264,7 @@ scripted_gui = {
 		parent_window_token = selected_state_view
 
 		dirty = global.refresh_investment_gui
+		ai_enabled = { always = no }
 
 		visible = {
 			NOT = { has_state_category = state_inhospitable }
