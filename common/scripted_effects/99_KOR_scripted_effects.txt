@@ -222,8 +222,7 @@ KOR_calc_north_proposal_chance = {
 
 KOR_roll_north_proposal = {
 	KOR_calc_north_proposal_chance = yes
-	set_temp_variable = { KOR_north_proposal_dice = random }
-	multiply_temp_variable = { KOR_north_proposal_dice = 100 }
+	set_temp_variable = { KOR_north_proposal_dice = { value = random multiply = 100 } }
 	if = {
 		limit = { check_variable = { KOR_north_proposal_dice < KOR_north_proposal_chance } }
 		KOR = { set_country_flag = { flag = KOR_accepts_north_proposal days = 30 value = 1 } }
@@ -597,14 +596,18 @@ KOR_samsung_update_market_pressure = {
 	}
 	if = {
 		limit = { has_game_rule = { rule = rule_corporate_history option = full } }
-		set_variable = { KOR_samsung_market_pressure = global.semiconductor_market_demand }
-		add_to_variable = { KOR_samsung_market_pressure = global.semiconductor_market_tool_backlog }
-		add_to_variable = { KOR_samsung_market_pressure = global.semiconductor_market_access_tension }
-		add_to_variable = { KOR_samsung_market_pressure = 10 }
-		subtract_from_variable = { KOR_samsung_market_pressure = KOR_samsung_foundry_capability }
-		subtract_from_variable = { KOR_samsung_market_pressure = KOR_samsung_supply_resilience }
-		divide_variable = { KOR_samsung_market_pressure = 3 }
-		clamp_variable = { var = KOR_samsung_market_pressure min = 0 max = 10 }
+		set_variable = {
+			KOR_samsung_market_pressure = {
+				value = global.semiconductor_market_demand
+				add = global.semiconductor_market_tool_backlog
+				add = global.semiconductor_market_access_tension
+				add = 10
+				subtract = KOR_samsung_foundry_capability
+				subtract = KOR_samsung_supply_resilience
+				divide = 3
+				clamp = { min = 0 max = 10 }
+			}
+		}
 		if = {
 			limit = { check_variable = { KOR_samsung_market_pressure > 6 } }
 			add_ideas = KOR_samsung_market_pressure_severe
