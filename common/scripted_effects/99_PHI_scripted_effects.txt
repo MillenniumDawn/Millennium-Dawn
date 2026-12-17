@@ -139,9 +139,6 @@ PHI_check_corruption_tier_change = {
 # Called when strength drops below 0 — corruption improves, carry over the remainder
 # e.g. strength was 25, decreased by 40 -> -15 -> tier drops, new strength = 100 + (-15) = 85
 PHI_decrease_corruption_tier = {
-	set_temp_variable = { PHI_carry = 100 }
-	add_to_temp_variable = { PHI_carry = PHI_corruption_strength }
-
 	if = {
 		limit = { has_idea = corruption_level_10 }
 		swap_ideas = { remove_idea = corruption_level_10 add_idea = corruption_level_09 }
@@ -184,7 +181,7 @@ PHI_decrease_corruption_tier = {
 		limit = { NOT = { has_idea = corruption_level_01 } }
 	}
 
-	set_variable = { PHI_corruption_strength = PHI_carry }
+	set_variable = { PHI_corruption_strength = { value = PHI_corruption_strength add = 100 } }
 	PHI_check_corruption_eradication = yes
 	country_event = { id = PHI_corruption_event.1 days = 1 }
 }
@@ -192,9 +189,6 @@ PHI_decrease_corruption_tier = {
 # Called when strength exceeds 100 — corruption worsens, carry over the remainder
 # e.g. strength was 90, increased by 20 -> 110 -> tier rises, new strength = 110 - 100 = 10
 PHI_increase_corruption_tier = {
-	set_temp_variable = { PHI_carry = PHI_corruption_strength }
-	subtract_from_temp_variable = { PHI_carry = 100 }
-
 	if = {
 		limit = { has_idea = corruption_level_10 }
 		# Already at max — clamp to 100
@@ -239,7 +233,7 @@ PHI_increase_corruption_tier = {
 
 	if = {
 		limit = { NOT = { has_idea = corruption_level_10 } }
-		set_variable = { PHI_corruption_strength = PHI_carry }
+		set_variable = { PHI_corruption_strength = { value = PHI_corruption_strength subtract = 100 } }
 	}
 	country_event = { id = PHI_corruption_event.2 days = 1 }
 }
