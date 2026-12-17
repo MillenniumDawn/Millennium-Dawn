@@ -1,12 +1,12 @@
-"""Tests for validate_ai_weight_order (issue #5738).
+"""Tests for validate_ai.
 
 AI weight modifiers run in order on a running total, so a positive `add` after
 a `factor = 0` modifier brings the zeroed weight back.
 """
 
 import pytest
-import validate_ai_weight_order as V
-from shared.suite import issue_rows, run_validator, write_under
+import validate_ai as V
+from shared.suite import assert_warning_lines, issue_rows, run_validator, write_under
 
 ZERO = "\tmodifier = { factor = 0 has_war = yes }\n"
 ADD = "\tmodifier = { add = 5 has_stability > 0.5 }\n"
@@ -111,7 +111,9 @@ _CASES = {
 
 @pytest.mark.parametrize(("script", "expected"), _CASES.values(), ids=_CASES)
 def test_scan_text_reports_the_first_add_after_a_zero(script, expected):
-    found = [(line, message.split()[0]) for line, message in V.scan_text(script)]
+    results = V.scan_text(script, "events/example.txt")
+    assert all(kind == "ai-weight-zero-then-add" for kind, _, _ in results)
+    found = [(line, message.split()[0]) for _, line, message in results]
     assert found == expected
 
 
@@ -157,6 +159,160 @@ def test_validator_reports_the_same_cold_warm_and_uncached(
     assert (uncached.warnings_found, uncached.errors_found) == (2, 0)
 
 
+_ACTION = "add_ai_strategy = { type = support id = OTHER value = 5 }"
+# name: (path, script, warning lines)
+_STRATEGIES = {
+    "nested": (
+        "events/example.txt",
+        f"option = {{\n hidden_effect = {{ {_ACTION} }} }}",
+        [2],
+    ),
+    "no weights": ("history/countries/example.txt", _ACTION, [1]),
+    "preview then call": (
+        "common/scripted_effects/example.txt",
+        f"effect_tooltip = {{ {_ACTION} }}\n{_ACTION}",
+        [2],
+    ),
+    "definition": ("common/ai_strategy/example.txt", _ACTION, []),
+    "not code": (
+        "events/example.txt",
+        f'# {_ACTION}\nlog = "{_ACTION}"\nnot_{_ACTION}',
+        [],
+    ),
+}
+
+
+def _check_warnings(tmp_path, path, script, category, lines):
+    write_under(tmp_path, path, script)
+    assert_warning_lines(run_validator(V.Validator, tmp_path), category, path, lines)
+
+
+@pytest.mark.parametrize("path,script,lines", _STRATEGIES.values(), ids=_STRATEGIES)
+def test_strategy_effect(tmp_path, path, script, lines):
+    _check_warnings(tmp_path, path, script, "ai-strategy-in-effect", lines)
+
+
+# name: (category fields, warning lines)
+_CATEGORY_GATES = {
+    "player at startup": ("allowed = { has_war = no is_ai = no }", [2]),
+    "visible": ("visible = { is_ai = no }", []),
+    "conditional": ("allowed = { OR = { is_ai = no has_war = yes } }", []),
+    "AI only": ("allowed = { is_ai = yes }", []),
+    "rule after guard": (
+        "allowed = { is_ai = no has_game_rule = { rule = x option = yes } }",
+        [],
+    ),
+    "rule before guard": (
+        "allowed = { has_game_rule = { rule = x option = yes } is_ai = no }",
+        [2],
+    ),
+}
+
+
+@pytest.mark.parametrize("body,lines", _CATEGORY_GATES.values(), ids=_CATEGORY_GATES)
+def test_category_allowed(tmp_path, body, lines):
+    _check_warnings(
+        tmp_path,
+        "common/decisions/categories/example.txt",
+        f"# heading\nexample = {{ {body} }}",
+        "ai-player-only-category",
+        lines,
+    )
+
+
+def test_rule_reader_changes_invalidate_cached_category(
+    tmp_path, issues_by_line, monkeypatch
+):
+    monkeypatch.delenv("MD_NO_CACHE", raising=False)
+    path = "common/decisions/categories/example.txt"
+    write_under(
+        tmp_path, path, "category = { allowed = { is_ai = no check_setting = yes } }"
+    )
+    triggers = "common/scripted_triggers/example.txt"
+    write_under(tmp_path, triggers, "check_setting = { always = yes }")
+    assert_warning_lines(
+        issues_by_line(V.Validator, tmp_path)[1], "ai-player-only-category", path, [1]
+    )
+    write_under(
+        tmp_path,
+        triggers,
+        "check_setting = { has_game_rule = { rule = x option = yes } }",
+    )
+    assert issue_rows(issues_by_line(V.Validator, tmp_path)[1]) == []
+
+
+def test_mission_gate_exception(tmp_path, monkeypatch):
+    monkeypatch.setattr(V, "_PLAYER_ONLY_EXEMPT", {"protected"})
+    _check_warnings(
+        tmp_path,
+        "common/decisions/categories/example.txt",
+        "protected = { allowed = { is_ai = no } }\nother = { allowed = { is_ai = no } }",
+        "ai-player-only-category",
+        [2],
+    )
+
+
+_GUARD = "NOT = { has_country_flag = wait }"
+_SET = "set_country_flag = { days = 10 flag = wait }"
+# name: (root trigger, effect, other fields, warning lines)
+_COOLDOWNS = {
+    "no available": (_GUARD, _SET, "", [2]),
+    "direct recheck": (_GUARD, _SET, f"available = {{ {_GUARD} }}", []),
+    "hidden recheck": (
+        _GUARD,
+        _SET,
+        f"available = {{ hidden_trigger = {{ {_GUARD} }} }}",
+        [],
+    ),
+    "other scope": (_GUARD, _SET, f"available = {{ FROM = {{ {_GUARD} }} }}", [2]),
+    "opposite": (_GUARD, _SET, "available = { has_country_flag = wait }", [2]),
+    "different flag": (
+        _GUARD,
+        _SET,
+        "available = { NOT = { has_country_flag = other } }",
+        [2],
+    ),
+    "conditional recheck": (
+        _GUARD,
+        _SET,
+        f"available = {{ OR = {{ {_GUARD} has_war = yes }} }}",
+        [2],
+    ),
+    "hidden write": (
+        f"ROOT = {{ {_GUARD} }}",
+        f"hidden_effect = {{ {_SET} }}",
+        "",
+        [2],
+    ),
+    "not an actor write": (
+        _GUARD,
+        f"FROM = {{ {_SET} }} effect_tooltip = {{ {_SET} }}",
+        "",
+        [],
+    ),
+    "permanent": (_GUARD, "set_country_flag = { flag = wait value = 1 }", "", []),
+    "other actor": (f"other = {{ {_GUARD} }}", _SET, "", []),
+    "script only": (_GUARD, _SET, "allowed = { always = no }", []),
+    "player only": (_GUARD, _SET, "visible = { is_ai = no }", []),
+    "sibling": (_GUARD, "", f"}} next = {{ complete_effect = {{ {_SET} }}", []),
+}
+
+
+@pytest.mark.parametrize("gate,effect,other,lines", _COOLDOWNS.values(), ids=_COOLDOWNS)
+def test_root_cooldowns(tmp_path, gate, effect, other, lines):
+    script = (
+        f"category = {{\n offer = {{ target_root_trigger = {{ {gate} }} "
+        f"complete_effect = {{ {effect} }} {other} }} }}"
+    )
+    _check_warnings(
+        tmp_path,
+        "common/decisions/example.txt",
+        script,
+        "ai-root-cooldown-not-in-available",
+        lines,
+    )
+
+
 _SCRIPTED_GUARDS = (
     "ai_will_do = {\n"
     " modifier = { factor = 0 test_path = yes }\n"
@@ -166,8 +322,9 @@ _SCRIPTED_GUARDS = (
 
 
 def test_only_defined_scripted_triggers_are_boolean():
-    assert len(V.scan_text(_SCRIPTED_GUARDS)) == 1
-    assert V.scan_text(_SCRIPTED_GUARDS, frozenset({"test_path"})) == []
+    path = "common/decisions/example.txt"
+    assert len(V.scan_text(_SCRIPTED_GUARDS, path)) == 1
+    assert V.scan_text(_SCRIPTED_GUARDS, path, frozenset({"test_path"})) == []
 
 
 def test_changed_trigger_definitions_invalidate_cached_weights(
