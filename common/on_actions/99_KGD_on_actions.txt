@@ -20,6 +20,13 @@ on_actions = {
 				limit = { original_tag = KGD }
 				set_temp_variable = { kgd_patron_id = FROM.id }
 				KGD_apply_patron_identity = yes
+				if = {
+					limit = {
+						country_exists = SOV
+						NOT = { FROM = { original_tag = SOV } }
+					}
+					SOV = { country_event = { id = kgd_rus.1 days = 14 } }
+				}
 			}
 		}
 	}
@@ -31,6 +38,65 @@ on_actions = {
 				limit = { original_tag = KGD }
 				set_temp_variable = { kgd_patron_id = FROM.id }
 				KGD_apply_patron_identity = yes
+				if = {
+					limit = {
+						country_exists = SOV
+						NOT = { FROM = { original_tag = SOV } }
+					}
+					SOV = { country_event = { id = kgd_rus.1 days = 14 } }
+				}
+			}
+		}
+	}
+
+	#ROOT = annexer, FROM = annexed
+	on_annex = {
+		effect = {
+			if = {
+				limit = {
+					country_exists = SOV
+					FROM = { original_tag = KGD }
+				}
+				SOV = { country_event = { id = kgd_rus.2 days = 7 } }
+			}
+		}
+	}
+
+	#ROOT = new controller. Russia retaking Kaliningrad restores the original names
+	on_state_control_changed = {
+		effect = {
+			if = {
+				limit = {
+					OR = {
+						original_tag = SOV
+						original_tag = RUS
+					}
+					642 = { is_controlled_by = ROOT }
+					OR = {
+						has_global_flag = KGD_name_UKR
+						has_global_flag = KGD_name_POL
+						has_global_flag = KGD_name_GER
+						has_global_flag = KGD_name_LIT
+						has_global_flag = KGD_name_CZE
+						has_global_flag = KGD_name_EST
+						has_global_flag = KGD_name_SWE
+						has_global_flag = KGD_name_LAT
+					}
+				}
+				clr_global_flag = KGD_name_UKR
+				clr_global_flag = KGD_name_POL
+				clr_global_flag = KGD_name_GER
+				clr_global_flag = KGD_name_LIT
+				clr_global_flag = KGD_name_CZE
+				clr_global_flag = KGD_name_EST
+				clr_global_flag = KGD_name_SWE
+				clr_global_flag = KGD_name_LAT
+				642 = { set_state_name = STATE_642 }
+				set_province_name = { id = 6332 name = VICTORY_POINTS_6332 }
+				if = {
+					limit = { CZE = { has_country_flag = CZE_kaliningrad_name_changed } }
+					CZE = { clr_country_flag = CZE_kaliningrad_name_changed }
+				}
 			}
 		}
 	}
