@@ -159,11 +159,13 @@ def process_file_for_cosmetic_tag_in_loc(
     # One scan for any tag at all; most loc files hold none.
     if not re.search("|".join(map(re.escape, sorted(tags_to_find))), cleaned):
         return counts
+    # A tag holds no whitespace, so `tag:` only occurs in a word with a colon.
+    keys = "\n".join(word for word in cleaned.split() if ":" in word)
     suffixes = [":"] + [s + ":" for s in MD_IDEOLOGY_SUFFIXES]
     for tag in tags_to_find:
-        if tag not in cleaned:
+        if tag not in keys:
             continue
-        total = sum(cleaned.count(f"{tag}{sfx}") for sfx in suffixes)
+        total = sum(keys.count(f"{tag}{sfx}") for sfx in suffixes)
         if total > 0:
             counts[tag] = total
     return counts

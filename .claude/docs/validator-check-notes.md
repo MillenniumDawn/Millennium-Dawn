@@ -23,10 +23,19 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   `TAG_ai_behavior` rule with a `HISTORICAL` option and a `default` block.
 - Out of scope: shared trees, and tags that only spawn later.
 
-## validate_ai_weight_order.py
+## validate_ai.py
 
-- Checks event `ai_chance`, decision/GUI `ai_will_do`, and diplomatic `ai_desire`
-  through the same scanner. The existing common/events CI batch covers all three.
+- `ai-strategy-in-effect` (WARNING): move `add_ai_strategy` calls to an `enable`-gated
+  strategy in `common/ai_strategy/`. Skips previews in `effect_tooltip`.
+- `ai-player-only-category` (WARNING): a flat `is_ai = no` in a category's `allowed`
+  excludes later players. Move it to `visible`. Keep the startup gate before a game-rule
+  read, including one in a scripted trigger, and for mission exceptions listed in
+  `validate_ai.player_only_allowed_exempt`.
+- `ai-root-cooldown-not-in-available` (WARNING): a targeted decision sets a timed
+  country flag on ROOT in `complete_effect` and excludes it in `target_root_trigger`
+  but not `available`. Checks direct flag reads and writes, not scripted calls or
+  flags shared across decisions. A recheck inside `hidden_trigger` counts.
+- Weight order covers event `ai_chance`, decision/GUI `ai_will_do` and diplomatic `ai_desire`.
 - `ai-weight-zero-then-add` (WARNING): modifiers run in order, so a positive `add`
   can restore a zeroed weight. Opposite boolean guards in the same scope cannot
   both apply. Other relationships, including numeric bounds and flag values,
@@ -178,7 +187,8 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   `target_root_trigger` runs once a day, and `available` runs every tick for every
   target. This is advisory. If another country can change that ROOT state mid-day, the
   copy guards the rest of the day, as with `EUU_voting_rights_suspended` in the EU
-  council decisions. Keep such a copy, for example as `hidden_trigger`. Script-only
+  council decisions. Keep such a copy, for example as `hidden_trigger`. A cooldown
+  the decision sets on ROOT needs the recheck and is not a repeat. Script-only
   `allowed = { always = no }` decisions are skipped.
 - `decision-root-trigger-reads-from` (WARNING): `target_root_trigger` runs before a target
   is bound, so a `FROM` read there checks nothing. Scripted triggers it calls are
@@ -1079,6 +1089,18 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   existed for no country with the scenario on. Put rule checks in `visible`.
 - Known gap: a project id defined in two files is checked once per definition.
 
+## validate_script_bundles.py
+
+- Reads the script tests in `tests/`. Every finding is an ERROR. The rules for writing
+  a test are in `tests/_documentation.info`.
+- Known gaps:
+  - The closing-date check accepts a date that sits beside other conditions, so it does
+    not prove a test always resolves.
+  - A scripted trigger outside a country block has no scope and never holds. That is
+    not reported.
+  - A focus, flag, variable, or trigger whose name is a word in the engine documentation
+    is not checked.
+
 ## validate_scripted_params.py
 
 - Contracts come from the `# Parameters:` block above a scripted effect, plus the
@@ -1191,14 +1213,27 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 
 ## validate_variables.py
 
+- `redundant-hidden-variable-effect` (WARNING): `hidden_effect` wraps only bare
+  variable writes. Mixed effects, explicit tooltips and changes to dynamic modifier
+  backing variables that would need a tooltip are exempt.
+- `num-equipment-subtype` (WARNING): a `num_equipment@` read names a known model,
+  including a generated clone, instead of an archetype. Unknown names and dynamic
+  substitutions are not guessed from suffixes.
+- `scoped-array-value` (WARNING): `var:source.array^i` as a value reads zero.
+  Enter `var:source` first. Scope blocks, literal tags and built-in scopes are not
+  stored-variable reads.
 - `clamp-range-conflict` (WARNING): a `check_variable` against a value outside a literal
   `clamp_variable` range, or a sub-1 value against a variable clamped to a wide integer
   range. Variables written only by `set_temp_variable` are excluded.
+- Flag timers (ERROR, category `variables`): `[?flag:days_left]` or `[?flag:days]` in
+  English localisation, `.gui` files or effect text counts as a read of a country or
+  state flag, ignoring case. The flag must be set as one of those. A timer on a global
+  flag always shows 0.
 - `redundant-focus-flag` (WARNING): a country flag set once, unconditionally, in a focus
   `completion_reward`, never cleared, and read only by short-form `has_country_flag`.
   `has_completed_focus` replaces it. Not reported: a second setter, a conditional or
   foreign-scope set, any `clr_country_flag` or `modify_country_flag`, a timed or valued
-  form, a focus with `bypass`, joint rewards, and a set in a file that loads a focus
+  form, a flag shown as a timer, a focus with `bypass`, joint rewards, and a set in a file that loads a focus
   tree or defines one that `load_focus_tree` loads. `keep_completed = yes` only keeps
   focuses the new tree also has, so the flag outlives a swapped-out focus.
 - `available`-block checks (ERROR), each protecting a requirement line the player reads:

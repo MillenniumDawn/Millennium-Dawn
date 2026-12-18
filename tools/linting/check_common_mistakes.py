@@ -204,10 +204,12 @@ _RE_FOCUS_ANY_BLOCK_OPEN = re.compile(
     r"^\s*(?:focus|shared_focus|joint_focus)\s*=\s*\{"
 )
 _RE_LOG_FOCUS_TOKEN = re.compile(r'log\s*=\s*"[^"]*\bFocus\s+([\w-]+)', re.IGNORECASE)
-# Run reports key focus logs on the tag; a display name is not unique.
-_RE_LOG_FOCUS_NAME = re.compile(
-    r'log\s*=\s*"\[GetDateText\]:\s*\[\w+\.(GetName)\]:\s*Focus\b', re.IGNORECASE
+# Run reports key log lines on the subject tag; a display name is not unique.
+_RE_LOG_SUBJECT_NAME = re.compile(
+    r'log\s*=\s*"\[GetDateText\]:\s*\[\w+\.(GetName)\]:', re.IGNORECASE
 )
+# An operative event's option runs on the operative, a character with no tag.
+_RE_OPERATIVE_EVENT_OPEN = re.compile(r"^operative_leader_event\s*=\s*\{")
 _LOG_NOT_NEEDED_KEYS = {"log", "custom_effect_tooltip", "effect_tooltip"}
 # "Decision <keyword...> <id>" (or "Mission ...") tolerates a chain of filler
 # words before the real id: the block-name keywords (remove/complete/completed/
@@ -238,7 +240,7 @@ _RE_NEXT_WORD = re.compile(r"\s+([\w-]+)")
 # a copied id.
 _LOG_FILLER_ALT = "|".join(sorted(_DECISION_LOG_FILLER_WORDS))
 _RE_LOG_BARE_ID = re.compile(
-    r'log\s*=\s*"\[GetDateText\]:\s*\[\w+\.GetName\]:'
+    r'log\s*=\s*"\[GetDateText\]:\s*\[\w+\.Get(?:Name|Tag)\]:'
     rf"(?:\s+(?:{_LOG_FILLER_ALT})\b)*\s+(?!(?:{_LOG_FILLER_ALT})\b)([\w-]+)\s*\"",
     re.IGNORECASE,
 )
@@ -257,7 +259,7 @@ _RE_AI_ASSIGNMENT = re.compile(r"\b([A-Za-z_]+)\s*=\s*([-A-Za-z0-9_.]+)")
 # namespace.number.letter). [\w.]+ is greedy, so on the second style it
 # swallows the trailing ".<letter>" into the token -- checked against both
 # forms below rather than assuming the bare id alone. The canonical form omits
-# the Event word: "[GetDateText]: [This.GetName]: tag_ns.N.a executed".
+# the Event word: "[GetDateText]: [This.GetTag]: tag_ns.N.a executed".
 _RE_LOG_EVENT_TOKEN = re.compile(r'log\s*=\s*"[^"]*\bEvent\s+([\w.]+)', re.IGNORECASE)
 _RE_LOG_EVENT_OPTION_SUFFIX = re.compile(r"\s+Option\s+([a-zA-Z])\b", re.IGNORECASE)
 _RE_LOG_EVENT_EXECUTED_TOKEN = re.compile(
@@ -3127,9 +3129,6 @@ def _find_focus_log_mismatches(lines):
     focus intentionally completing or unlocking a sibling and logging the
     sibling's id, not a copy-paste bug. Shared by _check_focus_log_id and
     fix_log_ids.py so both use the same detection.
-
-    A focus log that names its country with GetName is returned the same way,
-    with GetTag as the replacement.
     """
     src = _source(lines)
     results = []
@@ -3153,31 +3152,16 @@ def _find_focus_log_mismatches(lines):
                 token = m.group(1)
                 if token != focus_id and token not in suppressed:
                     results.append((start + k, m.start(1), m.end(1), focus_id, token))
-            name = _RE_LOG_FOCUS_NAME.search(cl)
-            if name:
-                results.append(
-                    (start + k, name.start(1), name.end(1), "GetTag", name.group(1))
-                )
     return results
 
 
 def _check_focus_log_id(lines):
     """Flag log = "...Focus <token>" lines whose token doesn't match the
     enclosing focus/shared_focus/joint_focus block's own id -- almost always a
-    copy-paste leftover from duplicating a neighboring focus. Also flag a focus
-    log that names its country with GetName instead of GetTag.
+    copy-paste leftover from duplicating a neighboring focus.
     """
     issues = []
     for line_idx, _s, _e, focus_id, token in _find_focus_log_mismatches(lines):
-        if focus_id == "GetTag":
-            issues.append(
-                (
-                    line_idx + 1,
-                    f"focus log names its country with {token} -- use GetTag so "
-                    "run reports can tell countries apart",
-                )
-            )
-            continue
         issues.append(
             (
                 line_idx + 1,
@@ -3186,6 +3170,41 @@ def _check_focus_log_id(lines):
             )
         )
     return issues
+
+
+def _find_log_subject_names(lines):
+    """Return (line_idx, tok_start, tok_end, "GetTag", "GetName") for each log
+    whose subject is a GetName. Shared by _check_log_subject_name and
+    fix_log_ids.py."""
+    src = _source(lines)
+    results = []
+    rows = _lines_with(src, "GetName")
+    if not rows:
+        return results
+    operative = set()
+    for start, end, _match in _outer_blocks(
+        src,
+        _lines_with(src, "operative_leader_event"),
+        lambda i: _RE_OPERATIVE_EVENT_OPEN.match(src[i]),
+    ):
+        operative.update(range(start, end))
+    for row in rows:
+        m = _RE_LOG_SUBJECT_NAME.search(src.code[row])
+        if m and row not in operative:
+            results.append((row, m.start(1), m.end(1), "GetTag", m.group(1)))
+    return results
+
+
+def _check_log_subject_name(lines):
+    """Flag a log that names its subject country with GetName instead of GetTag."""
+    return [
+        (
+            line_idx + 1,
+            f"log names its country with {token} -- use GetTag so run reports "
+            "can tell countries apart",
+        )
+        for line_idx, _s, _e, _fix, token in _find_log_subject_names(lines)
+    ]
 
 
 def _idea_lifecycle_nodes(src):
@@ -4550,6 +4569,7 @@ def check_file(filepath, *, mod_path=None):
     issues.extend(_check_active_decision_defined(lines))
     issues.extend(_check_modifier_ref_defined(lines))
     if is_common_or_events_file:
+        issues.extend(_check_log_subject_name(lines))
         issues.extend(_check_every_owned_controlled_state(lines))
         issues.extend(_check_bare_statement_token(lines))
 

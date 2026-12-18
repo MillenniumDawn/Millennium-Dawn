@@ -52,6 +52,7 @@ from check_common_mistakes import (
     _check_is_x_nation_runtime,
     _check_leader_rotation,
     _check_log_nested_quote,
+    _check_log_subject_name,
     _check_modifier_ref_defined,
     _check_mutually_exclusive_contradictions,
     _check_nor_block,
@@ -71,7 +72,7 @@ from check_common_mistakes import (
     _negates_bankruptcy_mission,
 )
 from cleanup_or import find_redundant_and_blocks, find_single_condition_or_blocks
-from shared.suite import write_under_str
+from shared.suite import write_under, write_under_str
 
 _WAR_CHAIN_EVENTS = {
     "alg_war.1": (
@@ -1072,6 +1073,41 @@ _COUNT_CASES: dict[
             ],
         ),
     ],
+    _check_log_subject_name: [
+        (
+            "focus log names the country with GetName",
+            1,
+            [
+                "\tfocus = {\n",
+                "\t\tid = TST_named\n",
+                "\t\tcompletion_reward = {\n",
+                '\t\t\tlog = "[GetDateText]: [This.GetName]: focus TST_named executed"\n',
+                "\t\t}\n",
+                "\t}\n",
+            ],
+        ),
+        (
+            "effect log names the country with GetName",
+            1,
+            ['\tlog = "[GetDateText]: [ROOT.GetName]: Effect TST_effect"\n'],
+        ),
+        (
+            "GetTag subject with a GetName state not flagged",
+            0,
+            ['\tlog = "[GetDateText]: [ROOT.GetTag]: built in [?state.GetName]"\n'],
+        ),
+        (
+            "operative event subject is a character, not flagged",
+            0,
+            [
+                "operative_leader_event = {\n",
+                "\toption = {\n",
+                '\t\tlog = "[GetDateText]: [This.GetName]: tst.1.a executed"\n',
+                "\t}\n",
+                "}\n",
+            ],
+        ),
+    ],
     _check_focus_log_id: [
         (
             "mismatch suppressed by unlock_national_focus in same block",
@@ -1106,18 +1142,6 @@ _COUNT_CASES: dict[
                 "\t\tid = TST_austria-este\n",
                 "\t\tcompletion_reward = {\n",
                 '\t\t\tlog = "[GetDateText]: [Root.GetTag]: Focus TST_austria-este"\n',
-                "\t\t}\n",
-                "\t}\n",
-            ],
-        ),
-        (
-            "focus log names the country with GetName",
-            1,
-            [
-                "\tfocus = {\n",
-                "\t\tid = TST_named\n",
-                "\t\tcompletion_reward = {\n",
-                '\t\t\tlog = "[GetDateText]: [This.GetName]: focus TST_named executed"\n',
                 "\t\t}\n",
                 "\t}\n",
             ],
@@ -1209,6 +1233,11 @@ _COUNT_CASES: dict[
             "log with no Decision word naming another id flagged",
             1,
             _logged_decision("[GetDateText]: [Root.GetName]: TST_other"),
+        ),
+        (
+            "GetTag log with no Decision word naming another id flagged",
+            1,
+            _logged_decision("[GetDateText]: [Root.GetTag]: TST_other"),
         ),
         (
             "log with no Decision word, filler word and trailing space flagged",
@@ -3746,3 +3775,46 @@ def test_unrelated_not_beside_the_mission_is_not_a_negation():
     assert not _negates_bankruptcy_mission(
         "NOT = { has_war = yes } has_active_mission = bankruptcy_incoming_collapse"
     )
+
+
+def test_event_index_skips_non_definitions_and_non_script_files(tmp_path):
+    write_under(tmp_path, "events/ignored.md", "country_event = { id = ignored.1 }")
+    path = write_under(
+        tmp_path,
+        "events/edge.txt",
+        "country_event = { id = caller.1 }\n"
+        "country_event = { id = tst.1 is_triggered_only = yes }\n"
+        "country_event = { is_triggered_only = yes }\n",
+    )
+    assert common_mistakes._build_event_index(str(tmp_path)) == {"tst.1": str(path)}
+    assert common_mistakes._build_event_index(None) == {}
+    assert common_mistakes._build_event_index(str(tmp_path / "missing")) == {}
+
+
+def test_event_block_lookup_keeps_missing_files_cached(tmp_path, monkeypatch):
+    path = str(tmp_path / "missing.txt")
+    monkeypatch.setattr(common_mistakes, "_EVENT_BLOCKS", {})
+    index = {"tst.1": path}
+    assert common_mistakes._get_event_block("tst.1", event_index=index) is None
+    assert common_mistakes._EVENT_BLOCKS == {path: {}}
+    assert common_mistakes._get_event_block("tst.1", event_index=index) is None
+
+
+def test_event_index_lookup_handles_a_root_without_events(tmp_path, monkeypatch):
+    monkeypatch.setattr(common_mistakes, "get_root_dir", lambda: str(tmp_path))
+    monkeypatch.setattr(common_mistakes, "_EVENT_INDEX_BUILT", False)
+    monkeypatch.setattr(common_mistakes, "_EVENT_INDEX", {})
+    assert common_mistakes._get_event_block("tst.1") is None
+    assert common_mistakes._EVENT_INDEX_BUILT is True
+
+
+def test_event_index_handles_a_definition_file_removed_after_collection(
+    tmp_path, monkeypatch
+):
+    write_under(tmp_path, "events/edge.txt", "country_event = { id = tst.1 }")
+
+    def unreadable(*args, **kwargs):
+        raise OSError("removed file")
+
+    monkeypatch.setattr(common_mistakes, "open", unreadable, raising=False)
+    assert common_mistakes._build_event_index(str(tmp_path)) == {}

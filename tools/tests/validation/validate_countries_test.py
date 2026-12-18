@@ -1,7 +1,7 @@
 """Tests for `validate_countries.py` (minimum configuration per country tag)."""
 
 import validate_countries as V
-from shared.suite import write_under
+from shared.suite import issue_messages, write_under
 
 TAGS = 'AAA = "countries/A.txt"\nBBB = "countries/B.txt"\nCCC = "countries/C.txt"\n'
 DEFINITION = "graphical_culture = commonwealth_gfx\ncolor = { 1 2 3 }\n"
@@ -87,10 +87,6 @@ def _run(tmp_path):
     return validator
 
 
-def _messages(validator, category):
-    return [issue.message for issue in validator._issues if issue.category == category]
-
-
 def test_complete_configuration_is_clean(tmp_path):
     _write(tmp_path)
 
@@ -102,7 +98,7 @@ def test_missing_country_definition_is_reported(tmp_path):
 
     validator = _run(tmp_path)
 
-    assert _messages(validator, "country-definition-missing") == [
+    assert issue_messages(validator, "country-definition-missing") == [
         "tag 'BBB' points at 'countries/B.txt', which is not in common/countries/"
     ]
     assert validator._issues[0].line == 2
@@ -113,7 +109,7 @@ def test_missing_graphical_culture_warns(tmp_path):
 
     validator = _run(tmp_path)
 
-    assert _messages(validator, "country-culture-missing") == [
+    assert issue_messages(validator, "country-culture-missing") == [
         "tag 'AAA' has no graphical_culture in common/countries/A.txt",
         "tag 'BBB' has no graphical_culture in common/countries/B.txt",
         "tag 'CCC' has no graphical_culture in common/countries/C.txt",
@@ -126,7 +122,7 @@ def test_missing_history_file_is_reported(tmp_path):
 
     validator = _run(tmp_path)
 
-    assert _messages(validator, "country-history-missing") == [
+    assert issue_messages(validator, "country-history-missing") == [
         "tag 'CCC' has no history file in history/countries/"
     ]
 
@@ -140,7 +136,7 @@ def test_tag_without_flag_art_warns(tmp_path):
 
     validator = _run(tmp_path)
 
-    assert _messages(validator, "country-flag-missing") == [
+    assert issue_messages(validator, "country-flag-missing") == [
         f"tag 'CCC' has no flag art in {_flag_folder(size)}; only correct if vanilla "
         "supplies the flag"
         for size in ("", "medium", "small")
@@ -151,7 +147,7 @@ def test_tag_without_flag_art_warns(tmp_path):
 def test_missing_one_flag_size_warns(tmp_path):
     _write(tmp_path, flags=("AAA", "BBB"), top_only=("CCC",))
 
-    assert _messages(_run(tmp_path), "country-flag-missing") == [
+    assert issue_messages(_run(tmp_path), "country-flag-missing") == [
         f"tag 'CCC' has no flag art in {_flag_folder(size)}; only correct if vanilla "
         "supplies the flag"
         for size in ("medium", "small")
@@ -163,7 +159,7 @@ def test_missing_name_loc_is_reported(tmp_path):
 
     validator = _run(tmp_path)
 
-    assert _messages(validator, "country-name-missing") == [
+    assert issue_messages(validator, "country-name-missing") == [
         "tag 'CCC' has no English localisation key in localisation/english/"
     ]
 
@@ -173,7 +169,7 @@ def test_duplicate_tag_is_reported(tmp_path):
 
     validator = _run(tmp_path)
 
-    assert _messages(validator, "country-tag-duplicate") == [
+    assert issue_messages(validator, "country-tag-duplicate") == [
         "tag 'AAA' is already defined at common/country_tags/00_countries.txt:1"
     ]
 
@@ -181,7 +177,7 @@ def test_duplicate_tag_is_reported(tmp_path):
 def test_reserved_tag_is_reported(tmp_path):
     _write(tmp_path, tags=TAGS + 'NOT = "countries/A.txt"\n')
 
-    assert _messages(_run(tmp_path), "country-tag-reserved") == [
+    assert issue_messages(_run(tmp_path), "country-tag-reserved") == [
         "'NOT' is a script keyword, not a country tag"
     ]
 
@@ -189,7 +185,7 @@ def test_reserved_tag_is_reported(tmp_path):
 def test_numeric_tag_is_reported(tmp_path):
     _write(tmp_path, tags=TAGS + '123 = "countries/A.txt"\n')
 
-    assert _messages(_run(tmp_path), "country-tag-numeric") == [
+    assert issue_messages(_run(tmp_path), "country-tag-numeric") == [
         "'123' is all digits, which reads as a state id"
     ]
 
@@ -205,7 +201,7 @@ def test_tag_outside_every_region_is_reported(tmp_path):
 
     validator = _run(tmp_path)
 
-    assert _messages(validator, "power-ranking-region-missing") == [
+    assert issue_messages(validator, "power-ranking-region-missing") == [
         REGION_MISSING.format(tag="CCC")
     ]
     assert validator._issues[0].file == "common/country_tags/00_countries.txt"
@@ -221,7 +217,7 @@ def test_oceania_alone_is_not_a_region(tmp_path):
         + _block("is_oceania_nation", ["BBB"]),
     )
 
-    assert _messages(_run(tmp_path), "power-ranking-region-missing") == [
+    assert issue_messages(_run(tmp_path), "power-ranking-region-missing") == [
         REGION_MISSING.format(tag="BBB")
     ]
 
@@ -255,7 +251,7 @@ def test_no_custom_tt_variant_does_not_register(tmp_path):
         + _block("is_middle_eastern_nation_no_custom_tt", ["BBB"]),
     )
 
-    assert _messages(_run(tmp_path), "power-ranking-region-missing") == [
+    assert issue_messages(_run(tmp_path), "power-ranking-region-missing") == [
         REGION_MISSING.format(tag="BBB")
     ]
 
@@ -285,7 +281,7 @@ def test_missing_names_block_is_reported(tmp_path):
 
     validator = _run(tmp_path)
 
-    assert _messages(validator, "country-names-missing") == [
+    assert issue_messages(validator, "country-names-missing") == [
         "tag 'BBB' has no names block in common/names/",
         "tag 'CCC' has no names block in common/names/",
     ]
@@ -304,7 +300,7 @@ def test_unregistered_culture_warns_at_its_line(tmp_path):
     validator = _run(tmp_path)
 
     assert (
-        _messages(validator, "graphical-culture-unregistered")
+        issue_messages(validator, "graphical-culture-unregistered")
         == [
             "graphical culture 'missing_gfx' is not listed in common/graphicalculturetype.txt"
         ]
@@ -322,7 +318,7 @@ def test_unregistered_culture_warns_at_its_line(tmp_path):
 def test_missing_registry_is_reported(tmp_path):
     _write(tmp_path, registry=None)
 
-    assert _messages(_run(tmp_path), "graphical-culture-registry-missing") == [
+    assert issue_messages(_run(tmp_path), "graphical-culture-registry-missing") == [
         f"cannot check country graphical cultures because "
         f"{V.CULTURE_REGISTRY} is missing"
     ]
@@ -351,7 +347,7 @@ def test_missing_leader_effect_is_reported(tmp_path):
 
     validator = _run(tmp_path)
 
-    assert _messages(validator, "country-leader-effect-missing") == [
+    assert issue_messages(validator, "country-leader-effect-missing") == [
         "tag 'BBB' has no set_leader_BBB effect in common/scripted_effects/, which "
         "set_leader calls for every static tag; an empty one lets the game generate "
         "the leader"

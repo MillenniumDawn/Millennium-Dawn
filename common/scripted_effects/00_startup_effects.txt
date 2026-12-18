@@ -9,8 +9,7 @@ calculate_starting_utility_stockpile = {
 	# Calculate Starting Convoys
 	set_temp_variable = { base = 100 }
 	set_temp_variable = { dockyard_increase = 25 } # Alter this if you wish to change the value of the starting convoy distribution
-	multiply_temp_variable = { dockyard_increase = num_of_naval_factories }
-	add_to_temp_variable = { dockyard_increase = base }
+	set_temp_variable = { dockyard_increase = { value = dockyard_increase multiply = num_of_naval_factories add = base } }
 
 	add_equipment_to_stockpile = {
 		type = convoy
@@ -20,8 +19,7 @@ calculate_starting_utility_stockpile = {
 	# Calcualte Starting Trains
 	if = { limit = { has_tech = railway_system_03 }
 		set_temp_variable = { base = 50 }
-		set_temp_variable = { factory = num_of_factories }
-		add_to_temp_variable = { factory = base }
+		set_temp_variable = { factory = { value = num_of_factories add = base } }
 
 		add_equipment_to_stockpile = {
 			type = train_equipment
@@ -64,6 +62,14 @@ calculate_starting_mio_size = {
 		add_to_temp_variable = { tmp_lvl = 1 }
 	}
 
+	set_temp_variable = { starting_size = tmp_lvl }
+	# The AI spends all trait points at once and picks duplicates, so it gets one size at a time
+	if = { limit = { is_ai = yes check_variable = { tmp_lvl > 1 } }
+		set_temp_variable = { starting_size = 1 }
+		set_variable = { starting_mio_sizes_left = { value = tmp_lvl subtract = 1 } }
+		country_event = { id = generic.11 days = 5 }
+	}
+
 	if = {
 		limit = { has_dlc = "Arms Against Tyranny" }
 		mio:generic_STALKER_anomalous_materials_bureau = {
@@ -74,7 +80,7 @@ calculate_starting_mio_size = {
 		if = {
 			limit = { NOT = { has_mio_flag = STALKER_skip_starting_mio_size } }
 			set_variable = { free_trait_picks = tmp_lvl }
-			add_mio_size = tmp_lvl
+			add_mio_size = starting_size
 		}
 	}
 	if = {
