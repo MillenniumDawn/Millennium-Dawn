@@ -493,21 +493,8 @@ available = {
 
 # Subideology Localization
 
-Format for political party localization:
-
-```hoiscript
-TAG.ideology: "£PARTY_ICON (ABBRV) - Party Name"
-TAG.ideology_icon: "£PARTY_ICON"
-TAG.ideology_desc: "(Ideology Group) - Party Name (Native Name, ABBRV)\n\nDescription"
-```
-
-Example:
-
-```hoiscript
-MOR.conservatism: "£MOR_NRI (RNI) - National Rally of Independents"
-MOR.conservatism_icon: "£MOR_NRI"
-MOR.conservatism_desc: "(Classic Liberalism) - National Rally of Independents (Arabic: ..., RNI)\n\nParty description here."
-```
+Follow [Adding Subideology Parties](/dev-resources/scripted-effects-reference/#adding-subideology-parties)
+for the English key format, icon fallback, politics view hooks and slot table.
 
 ---
 

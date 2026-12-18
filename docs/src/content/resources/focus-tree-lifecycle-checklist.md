@@ -8,11 +8,11 @@ description: Step-by-step checklist for focus tree development lifecycle
 
 ### Drafting Phase
 
-<input type="checkbox"> Focus tree is layed out in software (Diagram.net e.g.), it is better to think what focuses will do while making a markup as well
+<input type="checkbox"> Lay out the tree in a diagram and plan each focus reward.
 
 - Example: [MD Spain Content](https://drive.google.com/file/d/1TRd4JlJOCefTLHUeeuZ2jR4ZIQP3s2CT/view)
 
-<input type="checkbox"> Detailed notes for the tree is not required but it is preferred.
+<input type="checkbox"> Add detailed notes if useful (optional).
 
 - Example: [MD Malta Content](https://docs.google.com/document/d/1fJkTQ5reL2Ie7ZmvlKSR7gusdK4ZPy1DepZiBVaMTzs/edit#heading=h.ygnfuf8mihof)
 
@@ -38,9 +38,9 @@ description: Step-by-step checklist for focus tree development lifecycle
 
 <input type="checkbox"> OOB for country is updated
 
-<input type="checkbox"> Leaders are updated if new ones are needed
+<input type="checkbox"> Check [commanders and advisors](/dev-resources/new-general-guidelines/) against the starting OOB
 
-<input type="checkbox"> Localization is created for political parties
+<input type="checkbox"> Check [political party localisation and hooks](/dev-resources/scripted-effects-reference/#adding-subideology-parties) in the politics view
 
 <input type="checkbox"> Localisation for Focus tree is done
 
@@ -68,7 +68,7 @@ This section is a subsection of coding. It is not imperative to do this if it is
 
 #### Polish Phase
 
-This section is a subsection of coding. It is is mostly for visual and quality assurance.
+Check the content in a fresh campaign before handing it to testers.
 
 <input type="checkbox"> Spell check your tree and localization
 

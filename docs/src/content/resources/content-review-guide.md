@@ -3,7 +3,8 @@ title: Developer Content Review Guide
 description: Quality guidelines and checklist for reviewing Millennium Dawn content before submission
 ---
 
-This guide outlines the quality expectations for Millennium Dawn content. It covers playtesting notes, writing standards, and review criteria established by the team. Use it as a checklist when developing or reviewing content.
+Use the sections that apply to your change before requesting review. Check the whole
+affected file for repeated problems, not just a sample of new content.
 
 > **Supporting Resources:**
 >
@@ -13,16 +14,6 @@ This guide outlines the quality expectations for Millennium Dawn content. It cov
 > - [New General Guidelines](/dev-resources/new-general-guidelines/)
 > - [Dynamic Modifiers](/dev-resources/dynamic-modifiers/)
 > - [Claude Code Skills](/dev-resources/claude-code-skills/)
-
----
-
-## What Is a Content Review?
-
-A content review evaluates proposed content against the team's quality standards. It includes playtesting notes, writing expectations, and more. This process requires careful thought, compose your feedback thoroughly and ensure the content meets our standards.
-
-## Why Do We Do Content Reviews?
-
-Content reviews ensure a consistent, high-quality product for both the team and players. Your content is a reflection of the team. Make sure it is consistent in quality with the rest of the mod.
 
 ---
 
@@ -38,7 +29,7 @@ These are baseline expectations for all developers on the team:
 - **Ask when in doubt.** If you are unsure about a content decision, ask a lead developer or Council Member before proceeding.
 - **Review your own content first.** Complete this checklist and the standards in the [Code Resource](/dev-resources/code-resource/) before requesting a lead review.
 - **Read the [Focus Tree Design Principles](/dev-resources/focus-tree-design-principles/).** Familiarize yourself with the design philosophy for branch structure, pacing, and player choice.
-- **Set up your environment.** Run `python3 tools/dev_setup.py` after cloning to install pre-commit hooks and tool dependencies. See the [Git Setup & Usage Guide](https://github.com/MillenniumDawn/Millennium-Dawn/blob/main/CONTRIBUTING.md#development-setup) for full instructions.
+- **Set up your environment.** Run `python3 tools/dev_setup.py` after cloning to install pre-commit hooks and tool dependencies. See the [Git Setup & Usage Guide](https://github.com/MillenniumDawn/Millennium-Dawn/blob/main/CONTRIBUTING.md#one-command-setup) for full instructions.
 
 ---
 
@@ -46,14 +37,11 @@ These are baseline expectations for all developers on the team:
 
 ### Economic Guidelines
 
-- **Do all buildings that require a slot have one provided in effect?**
-  All shared buildings (industrial complexes, arms factories, office sectors) should include a supporting building slot, as the cost reflects this. This also helps foster growth for the nation. In some cases you may intentionally omit the slot, adjust the building cost accordingly.
-
-- **Do all buildings/factories have a monetary cost?**
-  All buildings should have their monetary cost as specified in the [Code Resource](/dev-resources/code-resource/). This ensures a balanced game.
-
-- **Does each reward show its price as one line?**
-  Several buildings in one reward should read as one treasury charge, not one line per building. Set `skip_payment = 1` before the building effects and charge the summed price once. Price every build from the building cost table, and charge for equipment, manpower, and building slot grants too.
+- **Does the reward charge once for everything it grants?**
+  Use [Building Effects](/dev-resources/scripted-effects-reference/#building-effects)
+  for slots, prices and combined charges. Charge for equipment and manpower too.
+  Check [recurring payments](/dev-resources/scripted-effects-reference/#country-income-and-expenses)
+  against the weekly total and its tooltip.
 
 - **Do all trade opinion effects have a supplementary effect?**
   Trade opinion on its own is a shallow effect. Always pair it with something meaningful.
@@ -78,11 +66,13 @@ These are baseline expectations for all developers on the team:
 - **Is my content politically neutral and unbiased?**
   All content should be as objective and factual as possible. Keep things politically neutral.
 
-- **Do your political parties have descriptions and icons?**
-  All new content for a nation should include party icons and descriptions. This adds flavour and is a straightforward task.
+- **Do party names, descriptions and icons appear in the politics view?**
+  Check [the hooks and generic icon fallback](/dev-resources/scripted-effects-reference/#adding-subideology-parties)
+  at startup and after any identity change.
 
 - **Are the tree paths well-balanced against one another?**
-  All paths should have a reason to be taken. No path should be objectively stronger than another.
+  Give each path and idea a distinct advantage and drawback. Check that changing
+  currency or alliances does not leave the player worse off in every respect.
 
 - **Does every event option carry a trade-off?**
   If a player would pick the same option every time, the event is not a choice. The usual offender is a permanent bonus paid for with a one-time cost, set against an option that only gives a little political power or stability. A do-nothing option is filler.
@@ -102,15 +92,18 @@ These are baseline expectations for all developers on the team:
 - **Have I added new cores?**
   Do not add cores for free at game start. Cores represent whether a population reasonably wishes to join a nation. Create a mechanic for gaining cores. Without an integration system, require at least 80% compliance for states being cored. You can implement this via a decision or focus.
 
-- **Have I added flavour events?**
-  Aim for at least 10-15 flavour events. Gameplay should not be "click focus, wait, click focus, wait." Make the country feel alive.
+- **Have I added flavor events?**
+  Aim for 10 to 15 per country. For narrative trees, about one event tie-in per
+  eight focuses is a useful check on pacing.
 
 ### Variety Guidelines
 
 A tree can be perfectly balanced and still feel formulaic. These questions catch reward-shape repetition that the balance questions miss. When reviewing a tree, cross-check it against a reference tree known for variety (Iran, `05_iran.txt`, or Spain, `05_spain.txt`) rather than judging it in isolation.
 
 - **Does one reward shape make up the whole reward too often?**
-  A variable or dynamic-modifier bump (`add_to_variable` plus `add_dynamic_modifier`) is fine at any frequency as seasoning on a substantive reward. It becomes formulaic when it _is_ the entire `completion_reward`. If more than roughly 20% of a tree's focuses reward nothing but `log` + `custom_effect_tooltip` + `add_to_variable`, the tree reads as one idea stretched thin. For contrast, Iran layers an economy bump into 61% of its focuses and never feels formulaic, because the bump always rides a building, resource, event, flag, or idea swap. Spain uses the shape zero times and builds its identity elsewhere.
+  A variable increase can accompany a building, resource, event or idea swap. If
+  more than about 20% of focuses give only a log, tooltip and variable increase,
+  look for rewards that change what the player can do.
 
 - **Is the same reward block copy-pasted verbatim?**
   No `completion_reward` or `ai_will_do` block should repeat byte-for-byte across a branch. The same `variable = number` line appearing ten or more times with only the variable name changing is copy-paste, not design.
@@ -174,7 +167,7 @@ A tree can be perfectly balanced and still feel formulaic. These questions catch
 ### Military Guidelines
 
 - **Have I redone/expanded the officer corps for my nation?**
-  This is not critical but adds good flavour. Try to do this if you have time.
+  This is optional. Check new advisors against the available branches of service.
 
 - **Have I updated my nation's Order of Battle (OOBs)?**
   If so, use well-documented resources. Do not give your nation equipment they would not have historically.
@@ -188,7 +181,7 @@ A tree can be perfectly balanced and still feel formulaic. These questions catch
 ### AI Guidelines
 
 - **Have I created AI game rules?**
-  Create AI game rules so players can customise their experience. This is a core part of what makes Millennium Dawn unique.
+  Give players a choice of AI paths and check what happens if they select none.
 
 - **Have I added AI rules to my focus tree?**
   Add basic AI logic to prevent the AI from making self-destructive choices.
@@ -200,7 +193,8 @@ A tree can be perfectly balanced and still feel formulaic. These questions catch
   Do not use `add_ai_strategy` in effects. It is harmful to AI performance. Consult the AI team if you need assistance.
 
 - **Do all events targeting another nation have AI weighting?**
-  For example, if an event asks Russia for a trade deal, ensure Russia's acceptance is based on opinion, not random chance.
+  Weigh the response by the target's opinion, influence where applicable, and the
+  value the choice changes. A flat weight ignores the situation.
 
 - **Have I added AI to any GUIs/mechanics I have made?**
   Ensure the AI can interact with any GUIs you create. Add game rules for AI interaction where applicable.
@@ -208,10 +202,10 @@ A tree can be perfectly balanced and still feel formulaic. These questions catch
 ### Miscellaneous Guidelines
 
 - **Have I added my nation to the bookmarks screen?**
-  Do not add to bookmarks. Nations are added to bookmarks only after being merged into the master branch.
+  Leave bookmark additions to the leads after merge into `main`.
 
 - **Is your tree at least the same size as the generic one?**
-  The generic tree is currently 114 focuses.
+  Count the current generic tree before comparing it with the new tree.
 
 - **Have I added cosmetic tags to my content?**
   If so, ensure the cosmetic tag is dropped when no longer applicable (e.g., Germany becomes the German Empire, then loses it upon becoming a democracy again).
@@ -251,7 +245,8 @@ A tree can be perfectly balanced and still feel formulaic. These questions catch
   Ensure consistent tab indentation throughout. See the [Code Stylization Guide](/dev-resources/code-stylization-guide/) for the formatting standard.
 
 - **Do all effects have a log?**
-  All content should be logged to make debugging easier. This helps find crashes, bugs, and other issues.
+  Log focus rewards, decisions and event options that run effects. Dismiss-only
+  options need no log. Follow the [event examples](/dev-resources/code-stylization-guide/#events).
 
 - **Do all my focuses have `ai_will_do`?**
   If not, add them.

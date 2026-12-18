@@ -3,9 +3,9 @@ title: Claude Code Skills
 description: AI-assisted development tools built into the Millennium Dawn repository
 ---
 
-The Millennium Dawn repository includes a set of Claude Code skills, slash commands that automate common development tasks. They are available to anyone using [Claude Code](https://claude.ai/code) with the repository open.
-
-> **Setup**: Claude Code reads `.claude/` automatically when you open the repo. No additional configuration is needed.
+Open the repository in [Claude Code](https://claude.ai/code) to use its slash
+commands. See the [full skill list and setup for other clients](https://github.com/MillenniumDawn/Millennium-Dawn/blob/main/.claude/skills/README.md).
+The guides below also work without an assistant.
 
 ---
 
@@ -13,19 +13,26 @@ The Millennium Dawn repository includes a set of Claude Code skills, slash comma
 
 | Skill                         | What it does                                              |
 | ----------------------------- | --------------------------------------------------------- |
-| `/validate`                   | Run the full suite or use `staged` for staged files       |
+| `/validate`                   | Run content validators, optionally on staged files        |
 | `/standardize <file>`         | Format a file to project conventions                      |
 | `/new-focus <TAG>`            | Scaffold a focus tree and English localisation            |
 | `/add-leader <TAG>`           | Scaffold generals, field marshals, and admirals           |
 | `/lifecycle-check <TAG>`      | Check a branch against the focus tree lifecycle checklist |
 | `/search-filter-check <file>` | Check the search filters on every focus                   |
-| `/content-review <file>`      | Check content against the review guide                    |
+| `/content-review [file]`      | Check content against the review guide                    |
 | `/adversarial-review`         | Look for edge cases and silent failures                   |
 | `/audit [file]`               | Review a file or the whole branch                         |
 | `/fix-issue <number>`         | Fix a GitHub issue and open or update a PR                |
 | `/changelog`                  | List player-facing changes and merge duplicate entries    |
+| `/open-pr`                    | Open a draft PR or update the existing PR                 |
 
 ---
+
+## Country Tasks
+
+- `/add-leader <TAG>`: [size the roster, assign skills and recruit advisors](/dev-resources/new-general-guidelines/).
+- `/additional-income <TAG> <name> income|expense`: [connect a weekly payment to the budget and tooltip](/dev-resources/scripted-effects-reference/#country-income-and-expenses).
+- `/party-names <TAG>`: [connect party names, icons and variants to the politics view](/dev-resources/scripted-effects-reference/#adding-subideology-parties).
 
 ## How the Review Skills Relate
 
@@ -58,15 +65,19 @@ For developers building new country content, the recommended flow is:
 
 **`/validate [staged] [strict]`** runs the Python validation tools in `tools/`. The `staged` flag limits checks to staged files; `strict` fails on any error (useful in CI).
 
-**`/standardize <file>`** runs `tools/standardization/standardize.py` against a specific file and reports what was reformatted. This handles property ordering, logging insertion, and removal of empty blocks automatically.
+**`/standardize <file>`** runs `tools/standardization/standardize.py`. Behavior
+depends on file type. Some modes only fix indentation. Review history diffs for
+changes to startup order.
 
 ---
 
 ## Under the Hood
 
-Skills are Markdown files in `.claude/skills/<name>/SKILL.md`. Each file contains instructions that Claude Code follows when the skill is invoked. Reference docs used by the skills live in `.claude/docs/`.
-
-Edit `SKILL.md` under `.claude/skills/`, not a separate copy. For clients that read `.agents/skills/`, see the [project skill setup](https://github.com/MillenniumDawn/Millennium-Dawn/blob/main/.claude/skills/README.md).
+Edit `.claude/skills/<name>/SKILL.md`, not a client copy. Keep descriptions short:
+clients may load them before you choose a task. Put examples the whole team can
+use in contributor guides. Link to the relevant section from the skill and keep
+assistant-specific checks in `.claude/docs/`. Run `python3 .claude/check_skills.py`
+from the repository root to check names, descriptions and local file references.
 
 ---
 

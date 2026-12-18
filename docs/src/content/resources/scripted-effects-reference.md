@@ -3,7 +3,8 @@ title: Scripted Effects Reference
 description: Millennium Dawn scripted effects for buildings, economy, factions, influence, politics, and special systems
 ---
 
-All scripted effects automatically generate tooltips. **Do not** add extra localization for these.
+Check what an effect already shows before adding a tooltip. A change to a variable
+alone does not explain a new budget item to players.
 
 ---
 
@@ -11,22 +12,23 @@ All scripted effects automatically generate tooltips. **Do not** add extra local
 
 > **Location**: `common/scripted_effects/00_scripted_effects.txt`
 
-Buildings can be added using state scope or random scope:
+Use the scripted building effect when one exists. Check where it selects a state,
+who pays and whether it honors `skip_payment` before adding another charge.
 
 ### State Scope (Predefined State)
 
 ```hoiscript
-117 = {
-    one_state_industrial_complex = yes
-}
+117 = { one_state_industrial_complex = yes }
 ```
 
 ### Random Scope (Picks a Valid State)
 
+Call this from **country scope**. The effect already selects a controlled state.
+For two civilian factories use `two_random_industrial_complex` rather than calling
+this effect twice.
+
 ```hoiscript
-random_controlled_state = {
-    one_random_industrial_complex = yes
-}
+one_random_industrial_complex = yes
 ```
 
 ### Building Table
@@ -55,7 +57,9 @@ The four research facilities are random-scope only: they pick a state that passe
 
 ### Building Costs
 
-The cost implies the INCLUSION of a building slot. A single building slot is $0.50, so a **Civilian Industry** without its slot is $7.00, and a reward that grants building slots alone charges $0.50 for each. Every entry below is state-level except the four research facilities, which build into a province, and the provincial buildings marked per level.
+The civilian factory helpers include a slot in the $7.50 charge. Price standalone
+slots at $0.50 each. For equipment grants use an expenditure preset, since there
+is no per-unit price.
 
 | Building                            | Cost    |
 | ----------------------------------- | ------- |
@@ -88,13 +92,38 @@ The cost implies the INCLUSION of a building slot. A single building slot is $0.
 | Bunker or Coastal Bunker, per level | $0.05   |
 | Battery Park                        | $100.00 |
 
-Buildings without a building effect, such as bunkers, naval bases, and supply nodes, are built with `add_building_construction`. Add their price for each level of each build to the reward's `treasury_change`, folded into any other charge in the same block. Battery parks use `build_battery_park_effect`, which lowers the $100.00 by battery park construction cost modifiers.
+For buildings without helpers, use `add_building_construction` with
+`instant_build = yes`. Include each level in the reward's charge. Battery parks
+use `build_battery_park_effect`, which applies construction cost modifiers.
+
+### One Charge per Reward
+
+For several builds in the same reward, suppress the helpers' own charges first.
+Group builds in one state scope and charge the total once. For example, an air
+base ($2.50), radar ($1.75) and SAM site ($3.25) cost $7.50 together:
+
+```hoiscript
+completion_reward = {
+	log = "[GetDateText]: [Root.GetTag]: Focus TAG_northern_air_defense"
+	set_temp_variable = { skip_payment = 1 }
+	31 = {
+		one_state_air_base = yes
+		one_state_radar_station = yes
+		one_state_anti_air = yes
+	}
+	newline = yes
+	set_temp_variable = { treasury_change = -7.50 }
+	modify_treasury_effect = yes
+}
+```
 
 ---
 
 # Economic Effects
 
-> **Location**: `common/scripted_effects/00_scripted_effects.txt`
+Treasury and debt effects live in `common/scripted_effects/00_budget_effects.txt`.
+For a recurring payment, use the weekly calculation below instead of modifying
+the treasury directly.
 
 ## Treasury Management
 
@@ -114,6 +143,75 @@ small_expenditure = yes    # medium_expenditure, large_expenditure
 set_temp_variable = { debt_change = 0.1 }
 modify_debt_effect = yes
 ```
+
+## Country Income and Expenses
+
+A budget stream needs both a calculation and a line in the economy view. Use the
+same condition for both. The example below uses a removable hidden idea. If an
+existing focus or idea already determines eligibility, use it instead.
+
+1. In `common/scripted_effects/00_money_system.txt`, include `original_tag = TAG`
+   in the `OR` in `set_money_stream_gate`. Unlisted countries skip the gated work.
+2. Find the country's branch in `calculate_additional_income_rate` or
+   `calculate_additional_expense_rate`. Check both gated income chains. Extend an
+   existing branch with an inner `if`. Only add a new `else_if` after the gate
+   if the country has no branch. A second match in the same chain never runs.
+
+```hoiscript
+else_if = {
+	limit = { original_tag = TAG }
+	if = {
+		limit = { has_idea = TAG_stream_money }
+		set_variable = { TAG_stream_income = { value = gdp_total multiply = 0.003 } }
+		add_to_variable = { additional_income_rate = TAG_stream_income }
+	}
+}
+```
+
+For a flat amount, assign the number directly instead of scaling `gdp_total`.
+For expenses, add a **positive** `TAG_stream_expense` to `additional_expenses_rate`
+(plural). Do not also deduct it from treasury.
+
+### Activation and Display
+
+For a removable stream, define `TAG_stream_money` under `hidden_ideas` in the
+country's ideas. Use `allowed_civil_war = { always = yes }` if the payment should
+survive a civil war. In its `modifier`, set `custom_modifier_tooltip` to the
+English line's key. Grant it with `add_ideas = TAG_stream_money` and stop it with
+`remove_ideas = TAG_stream_money`.
+
+Add the relevant line in `localisation/english/MD_money_l_english.yml`:
+
+```text
+ additional_income_TAG_stream_tt: "$$[?TAG_stream_income|+3] from §YDisplay Name§!\n"
+ additional_expense_TAG_stream_tt: "$$[?TAG_stream_expense|-3] from §YDisplay Name§!\n"
+```
+
+In the country's `common/scripted_localisation/` file, select the key only while
+active. A stored amount can stay positive after removal. For example:
+
+```hoiscript
+defined_text = {
+	name = additional_income_TAG_stream
+	text = {
+		trigger = {
+			original_tag = TAG
+			has_idea = TAG_stream_money
+			check_variable = { TAG_stream_income > 0 }
+		}
+		localization_key = additional_income_TAG_stream_tt
+	}
+}
+```
+
+Call `[additional_income_TAG_stream]` once from `ADDITIONAL_INCOME_REVENUES_TOOLTIP`
+in the money file, directly or through an existing country summary. For expenses
+use `[additional_expense_TAG_stream]` in `ADDITIONAL_EXPENSES_TOOLTIP`. Put expenses
+subject to inflation before `[additional_expense_inflation]`.
+
+Compare the Golden Visa and creditor debt hooks in `99_GRE_scripted_localisation.txt`.
+Check the weekly total and its breakdown before activation, after activation and
+after removal in a fresh campaign. Each payment should appear exactly once.
 
 ## Productivity
 
@@ -290,33 +388,47 @@ modify_cartel_strength = yes
 
 ## Adding Subideology Parties
 
-Adding a new party requires edits to four files. Follow the steps below in order.
+The politics view reads scripted text, not country strings directly. A name with
+no matching hook will not appear. A name change alone does not require changing
+starting popularity.
 
 ### Step 1: Choose a Slot
 
-Consult the [Subideology Slots table](#subideology-slots) below to pick the subideology key and its index for the ideology group your party belongs to. Note both -- you will need the key for localisation and the index for the history file.
+Match the party to the [slot table](#subideology-slots). Use the exact spelling
+from `common/ideologies/00_ideologies.txt`, including `neutral_Social` and
+`oligarchism`. Keep the numeric index for history. Leave a slot generic if the
+country has no real counterpart. If an organization represents a slot, explain
+its role, for example an employers' association under `oligarchism`.
 
 ### Step 2: Add Localisation
 
-In `localisation/english/MD_politics_view_parties_l_english.yml`, add three entries for the party using the format below:
+In `localisation/english/MD_politics_view_parties_l_english.yml`, group keys by
+country in alphabetical order, then by slot index. Keep the UTF-8 BOM and one
+leading space. For example, with the description shortened:
 
-```yaml
-TAG.subideology: "£TAG_icon_name (ABBRV) - Party Name"
-TAG.subideology_icon: "£TAG_icon_name"
-TAG.subideology_desc: "(Dominant Ideology) - Party Name (Native name, ABBRV)\n\nDescription"
+```text
+ MOR.conservatism: "£MOR_NRI (RNI) - National Rally of Independents"
+ MOR.conservatism_icon: "£MOR_NRI"
+ MOR.conservatism_desc: "(Classic Liberalism) - National Rally of Independents (French: Rassemblement National des Indépendants, RNI)\n\nDescription."
 ```
 
-If the party changes over time (e.g. a coalition partner becomes dominant), add `_alt` variants:
-
-```yaml
-TAG.subideology_alt: "£TAG_icon_name_alt (ABBRV) - Alternate Party Name"
-TAG.subideology_icon_alt: "£TAG_icon_name_alt"
-TAG.subideology_desc_alt: "(Dominant Ideology) - Alternate Party Name (Native name, ABBRV)\n\nDescription"
-```
+Start with the real-world ideology, not the script token. Label native names by
+language and put the abbreviation last. Use literal `\n\n` between paragraphs.
+Describe the party in the present tense as it exists at that point, not what it
+will become. Follow the `ENG` and `HOL` entries for style:
+90 to 120 words including the header, with two short paragraphs on policies,
+support and influence. Avoid founding histories, pre-2000 dates, exact days,
+election results and predictions. A later variant may mention the year of a rename.
 
 ### Step 3: Register the Icon
 
-**a) Add the GFX entry** to `interface/MD_parties_icons.gfx`, keeping entries sorted alphabetically by tag:
+If there is **no country sprite**, use the generic symbol in the name and omit
+both the country `_icon` key and its hook. Look up `generic.<slot>_icon` in
+`localisation/english/0_political_system_l_english.yml` rather than guessing.
+For example, `communist_state` uses `£generic_Communist_State_small`.
+
+For a custom icon, verify or register the sprite in `interface/MD_parties_icons.gfx`
+in tag order:
 
 ```hoiscript
 spriteType = {
@@ -328,9 +440,39 @@ spriteType = {
 
 The `name` value must match the icon referenced in localisation (without the `£` prefix, prefixed with `GFX_`).
 
-**b) Place the DDS file** at `gfx/texticons/parties_icons/{country_name_lowercase}/TAG_icon_name.dds`. Party icon DDS files are typically 20x20 px text icons.
+Place the DDS at the specified path. Match case exactly.
 
-### Step 4: Set Starting Popularity
+### Step 4: Connect the Politics View
+
+In `common/scripted_localisation/00_MD_politicsview_scripted_localisation.txt`,
+add the country to `<slot>_L` and `<slot>_L_desc`. Add it to `<slot>_L_icon` only
+for a custom icon. Insert in tag order before the generic fallback. For example,
+inside `conservatism_L`:
+
+```hoiscript
+text = { trigger = { original_tag = MOR } localization_key = MOR.conservatism }
+```
+
+Use `original_tag` so civil war countries keep their parties. For a verified
+rename, merger, split, ban or dissolution, put the variant **before** `_desc`
+or `_icon`. Match the flag first, then its inverse, in every affected hook:
+
+```hoiscript
+text = { trigger = { original_tag = BOT has_country_flag = BOT_business_botswana_formed } localization_key = BOT.oligarchism_2015 }
+text = { trigger = { original_tag = BOT NOT = { has_country_flag = BOT_business_botswana_formed } } localization_key = BOT.oligarchism }
+```
+
+The matching descriptions are `BOT.oligarchism_2015_desc` and `BOT.oligarchism_desc`.
+Both use the generic icon. When only one variant has a custom icon, gate its hook
+and let the other fall through to the generic icon.
+
+Follow `Botswana_events.8` in `events/Botswana.txt`: a triggered, once-only event
+checks `original_tag`, has no picture, sets the flag in its single option and runs
+`update_party_name = yes`. Schedule it in the appropriate `trigger_year_YYYY_events`
+in `common/scripted_effects/00_yearly_effects.txt`. Do not put a date in the hook.
+Check names, descriptions and icons in the politics view at startup and after the event.
+
+### Step 5: Set Starting Popularity
 
 In `history/countries/TAG - Country.txt`, set the party's starting popularity using its slot index. A comment with the party abbreviation is required:
 
@@ -338,7 +480,9 @@ In `history/countries/TAG - Country.txt`, set the party's starting popularity us
 set_variable = { party_pop_array^N = 0.15 } # Party Abbreviation
 ```
 
-Where `N` is the slot index from the slots table. Only set slots for parties that actually exist in the country -- leave unused slots unset (they default to 0).
+Use the table index for `N`. Leave unused slots unset. Startup rescales each
+outlook's parties to its `set_popularities` share in `add_up_party_totals`. Check
+the result in game rather than treating the input as a guaranteed percentage.
 
 If the party holds government or is a coalition partner at game start, also add:
 
@@ -347,15 +491,15 @@ set_variable = { ruling_party = N }          # if this party governs alone or le
 add_to_array = { gov_coalition_array = N }   # if this party is a junior coalition partner
 ```
 
-For countries with elections, set the most recent election results separately:
+Do not put the ruling party in `gov_coalition_array` too. Check whether the
+country initializes `party_pop_elect_array` from current support before adding
+separate election results.
 
-```hoiscript
-set_variable = { party_pop_elect_array^N = 0.15 } # Party Abbreviation - election result
-```
+### Step 6: Add Leaders (Optional)
 
-### Step 5: Add Leaders (Optional)
-
-If the country has scripted leader rotation, add the leader's `create_country_leader` block inside the appropriate `if = { limit = { has_country_flag = set_subideology } }` block in `common/scripted_effects/TAG_political_leaders.txt`. Create the file if it doesn't yet exist for this tag.
+If the country rotates leaders, trace its existing selection effect under
+`common/scripted_effects/`. When moving a party, update that leader branch and
+check focus and event conditions that test `ruling_party` or `*_are_in_power`.
 
 ### Subideology Slots
 

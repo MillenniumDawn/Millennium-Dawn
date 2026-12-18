@@ -5,7 +5,7 @@ description: Use AI tools to accelerate Millennium Dawn development, local model
 
 AI coding assistants can speed up repetitive tasks, generate boilerplate, and help debug scripts. This guide covers the tools available in the Millennium Dawn repo, how to set them up, and how to use them responsibly.
 
-> **AI Policy**: All AI-assisted contributions must be reviewed before submission. See the full [AI Policy in CONTRIBUTING.md](https://github.com/MillenniumDawn/Millennium-Dawn/blob/main/CONTRIBUTING.md#ai-policy) for what is allowed, restricted, and prohibited.
+> **AI Policy**: All AI-assisted contributions must be reviewed before submission. See the full [AI policy](/dev-resources/developer-setup/#ai-policy-summary) for what is allowed, restricted, and prohibited.
 
 ---
 
@@ -33,7 +33,7 @@ Start with `AGENTS.md` for project rules and links to the relevant references.
 
 1. Install Claude Code from [claude.ai/code](https://claude.ai/code).
 2. Open a terminal in the Millennium Dawn repo directory.
-3. Run `claude`: it reads `AGENTS.md` and `.claude/` automatically.
+3. Run `claude`. The project's `CLAUDE.md` imports `AGENTS.md`.
 
 See [Claude Code Skills](/dev-resources/claude-code-skills/) for the commands and when to use them.
 
@@ -43,8 +43,8 @@ See [Claude Code Skills](/dev-resources/claude-code-skills/) for the commands an
 # Start Claude Code in the repo
 claude
 
-# Ask it to scaffold a focus tree
-> /new-focus SER
+# Check the existing Serbian focus tree
+> /search-filter-check common/national_focus/05_serbia.txt
 
 # Review the branch after committing your work
 > /audit
@@ -236,22 +236,23 @@ Include picture = sprite_name and allowed_civil_war = { always = yes }
 
 # Common AI Mistakes in HOI4 Scripting
 
-AI models frequently produce these errors. Always check for them:
+- Check exact modifier and trigger definitions, not just other uses. HOI4
+  scripted effects use caller variables, not inline arguments.
+- Use `original_tag` in an idea's `allowed` block for civil war countries.
+- Triggers normally imply `AND`. For logical NOR use `NOT = { OR = { ... } }`.
+  There is no `NOR` trigger.
+- Use `check_variable = { var = v value = 0 compare = greater_than_or_equals }`
+  rather than inline `>=`. Inline `<=` is also invalid.
+- Give `add_building_construction` a province ID when building a naval base.
+- Use `is_in_faction_with = TAG` for membership with a country. `is_in_faction`
+  takes a boolean.
+- Check `is_in_array = { trade_agreement_partners = TAG }`. There is no
+  `has_trade_agreement_with` trigger.
+- Remove empty logs and defaults such as `cancel = { always = no }`.
 
-| Mistake                            | Why it's wrong                                                          | Fix                                                    |
-| ---------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------ |
-| Invented modifier names            | AI hallucinates modifiers that don't exist                              | Verify with `grep -r "modifier_name" common/`          |
-| `tag` in idea `allowed` blocks     | `tag` changes for civil war countries                                   | Use `original_tag`                                     |
-| Redundant `AND = { }`              | Implicit AND in triggers makes this unnecessary                         | Remove the wrapper                                     |
-| `check_variable = { v >= 0 }`      | `>=` and `<=` are not valid inline                                      | Use `compare = greater_than_or_equals`                 |
-| `NOR = { ... }` as logical NOR     | `NRY` is Norway's country tag, not a logic keyword                      | Use separate `NOT` blocks                              |
-| Missing `province` on `naval_base` | `add_building_construction` for naval bases requires `province = XXXXX` | Add the province ID                                    |
-| `is_in_faction = TAG`              | `is_in_faction` is boolean, not a scope check                           | Use `is_in_faction_with = TAG`                         |
-| `has_trade_agreement_with`         | Not a valid HOI4 trigger                                                | Use `is_in_array = { trade_agreement_partners = TAG }` |
-| Empty `on_add = { log = "" }`      | Useless code                                                            | Remove it                                              |
-| `cancel = { always = no }`         | Default behavior, adds nothing                                          | Remove it                                              |
-
-Run `/validate` or `pre-commit run --files <path>` to catch these automatically.
+Use `pre-commit run --files <path>` for changed files. Content checks run in PR
+CI. Request `/validate` for a local run. Checks do not replace reviewing scopes
+and definitions.
 
 ---
 
@@ -259,9 +260,9 @@ Run `/validate` or `pre-commit run --files <path>` to catch these automatically.
 
 1. **AI output is a draft, not a deliverable.** Review every line before submission.
 2. **Verify game objects exist.** AI invents modifier names, scripted effects, and triggers. Grep the codebase to confirm they're real.
-3. **Test in-game when possible.** AI cannot run the HOI4 engine; you can.
+3. **Test gameplay in a fresh campaign.** Report what you observed and what you did not test.
 4. **Use the repo's built-in tools.** The validation hooks and standardization scripts catch what AI misses.
-5. **Disclose AI use in PRs and issues.** If a substantial portion was AI-generated, add "This is an AI-generated PR. Please review accordingly." to the PR description, or "This is an AI-generated issue. Please review accordingly." to the issue. This helps reviewers know where to look harder.
+5. **Disclose AI use in PRs and issues.** Use the [required body text](/dev-resources/developer-setup/#ai-policy-summary).
 6. **Don't paste sensitive info into cloud AI.** Use local models (Ollama) for anything you wouldn't post publicly.
 7. **Match the model to the task.** `codellama` for scripts, `llama3` for documentation, smaller models for quick completions.
 
