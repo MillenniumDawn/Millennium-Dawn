@@ -7,7 +7,7 @@ the set defined in interface/*.gfx. Promotes .gui errors from WARNING to ERROR f
 MD-authored files; vanilla-override files stay at WARNING, as do MD-authored nation
 variants for refs inherited from the specific vanilla file they copy.
 
-Also checks .gui `font = "x"` against the bitmapfonts declared in interface/*.gfx
+Also checks .gui `font = "x"` against the fonts declared in interface/*.gfx
 (mod plus vanilla) — an unresolved font silently falls back to the default face.
 
 Checks literal portrait filenames and gfx paths on create_country_leader.
@@ -198,9 +198,9 @@ _SPRITE_TEMPLATE_REF = re.compile(
 _GFX_TOKEN_REF = re.compile(r"GFX_[A-Za-z0-9_.\-]+")
 _HASH_COMMENT = re.compile(r"#[^\n]*")
 
-# Bitmap font declarations in .gfx, and the .gui `font = "x"` references to them.
+# Font declarations (`bitmapfont` or `truetypefont`) in .gfx, and the .gui `font = "x"` references to them.
 # A font name is not GFX_-prefixed, so it needs its own pair of patterns.
-_FONT_DEF = re.compile(r"\bbitmapfont\s*=\s*\{")
+_FONT_DEF = re.compile(r"\b(?:bitmapfont|truetypefont)\s*=\s*\{")
 _FONT_NAME = re.compile(r'\bname\s*=\s*"([^"]+)"')
 _FONT_REF = re.compile(r'\bfont\s*=\s*"([^"\[]+)"')
 
@@ -922,7 +922,7 @@ def raw_graphic_db_icon_paths(text: str) -> List[Tuple[str, int]]:
 
 
 def font_names_from_gfx_text(raw: str) -> Set[str]:
-    """Return the bitmapfont names defined in raw .gfx file content.
+    """Return the font names defined in raw .gfx file content.
 
     Shared with refresh_vanilla_data.py so the committed manifest is built with
     exactly the parse the validator applies to mod files.
@@ -1051,7 +1051,7 @@ def _parse_gui_fonts(args: Tuple[str, str]) -> List[Tuple[str, str, int]]:
 
 
 def _parse_gfx_fonts(args: Tuple[str, str]) -> List[str]:
-    """Return the bitmapfont names a .gfx file defines."""
+    """Return the font names a .gfx file defines."""
     filepath, mod_path = args
     raw = _read_raw(filepath)
     if raw is None:
@@ -1796,7 +1796,7 @@ class Validator(BaseValidator):
         )
 
     def _check_undefined_fonts(self) -> None:
-        """Report .gui `font = "x"` naming a bitmapfont nothing declares.
+        """Report .gui `font = "x"` naming a font nothing declares.
 
         An unresolved font logs "No font with name x" and the text box renders
         with the engine default, so the layout silently drifts. MD overrides
@@ -1838,7 +1838,7 @@ class Validator(BaseValidator):
                     continue
                 issues.append(
                     (
-                        f'font = "{name}" is not declared as a bitmapfont — the '
+                        f'font = "{name}" is not declared as a font — the '
                         f"engine falls back to its default face",
                         os.path.relpath(filepath, self.mod_path),
                         line,

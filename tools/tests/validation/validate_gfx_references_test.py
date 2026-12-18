@@ -638,8 +638,9 @@ _CORE_FONTS = (
     '\t\tname = "hoi_16mbs"\n'
     '\t\tfontfiles = { "gfx/fonts/hoi_16mbs.fnt" }\n'
     "\t}\n"
-    "\tbitmapfont = {\n"
+    "\ttruetypefont = {\n"
     '\t\tname = "hoi_18b"\n'
+    '\t\tfontfiles = "ubuntu_medium"\n'
     "\t}\n"
     "}\n"
 )
@@ -655,7 +656,12 @@ _CORE_FONTS = (
         # false undefined-font error.
         ('bitmapfont = {\n\tname = "hoi_16"\n', {"hoi_16"}),
     ],
-    ids=["named fonts", "commented font", "nameless font", "unbalanced font"],
+    ids=[
+        "bitmap and truetype fonts",
+        "commented font",
+        "nameless font",
+        "unbalanced font",
+    ],
 )
 def test_font_names_from_gfx_text(raw, names):
     assert vg.font_names_from_gfx_text(raw) == names
