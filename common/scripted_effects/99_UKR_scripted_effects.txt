@@ -9166,18 +9166,6 @@ UKR_sov_deliver_t55m8_a2_tifon_ii = {
 	}
 }
 
-# Old Soviet T-62 in Egypt's stockpile (call in EGY scope). ROOT's ukraine_egypt_t62_pool tracks contract deliveries.
-UKR_sov_deliver_old_t62 = {
-	if = {
-		limit = { has_dlc = "No Step Back" }
-		add_equipment_to_stockpile = { type = medium_tank_chassis_0 variant_name = "T-62" amount = ukr_sov_amount producer = SOV }
-	}
-	else = {
-		add_equipment_to_stockpile = { type = MBT_1 variant_name = "T-62" amount = ukr_sov_amount producer = SOV }
-	}
-	hidden_effect = { add_to_variable = { ROOT.ukraine_egypt_t62_pool = ukr_sov_amount } }
-}
-
 # Effect: UKR_egypt_take_any_t62
 # Purpose: In EGY scope, removes up to the requested number of hulls from any T-62 variant, one variant after another
 # Output: UKR_t62_took_1 to UKR_t62_took_7 hold the hulls removed per variant, for UKR_egypt_restore_any_t62
@@ -9273,24 +9261,6 @@ UKR_egypt_take_any_t62 = {
 		subtract_from_temp_variable = { UKR_t62_take_left = num_equipment@medium_tank_chassis }
 		if = {
 			limit = { check_variable = { UKR_t62_take_left < 0 } }
-			set_temp_variable = { UKR_t62_took_2 = num_equipment@medium_tank_chassis }
-			add_equipment_to_stockpile = { type = MBT_1 variant_name = "T-62M" amount = UKR_t62_take_left producer = SOV }
-			subtract_from_temp_variable = { UKR_t62_took_2 = num_equipment@medium_tank_chassis }
-		}
-		set_temp_variable = { UKR_t62_take_left = ukr_sov_amount }
-		add_to_temp_variable = { UKR_t62_take_left = UKR_t62_take_before }
-		subtract_from_temp_variable = { UKR_t62_take_left = num_equipment@medium_tank_chassis }
-		if = {
-			limit = { check_variable = { UKR_t62_take_left < 0 } }
-			set_temp_variable = { UKR_t62_took_3 = num_equipment@medium_tank_chassis }
-			add_equipment_to_stockpile = { type = MBT_1 variant_name = "T-62MV" amount = UKR_t62_take_left producer = SOV }
-			subtract_from_temp_variable = { UKR_t62_took_3 = num_equipment@medium_tank_chassis }
-		}
-		set_temp_variable = { UKR_t62_take_left = ukr_sov_amount }
-		add_to_temp_variable = { UKR_t62_take_left = UKR_t62_take_before }
-		subtract_from_temp_variable = { UKR_t62_take_left = num_equipment@medium_tank_chassis }
-		if = {
-			limit = { check_variable = { UKR_t62_take_left < 0 } }
 			set_temp_variable = { UKR_t62_took_4 = num_equipment@medium_tank_chassis }
 			add_equipment_to_stockpile = { type = MBT_1 variant_name = "T-62-5TDF" amount = UKR_t62_take_left producer = UKR }
 			subtract_from_temp_variable = { UKR_t62_took_4 = num_equipment@medium_tank_chassis }
@@ -9370,14 +9340,6 @@ UKR_egypt_restore_any_t62 = {
 			add_equipment_to_stockpile = { type = MBT_1 variant_name = "T-62" amount = UKR_t62_took_1 producer = SOV }
 		}
 		if = {
-			limit = { check_variable = { UKR_t62_took_2 > 0 } }
-			add_equipment_to_stockpile = { type = MBT_1 variant_name = "T-62M" amount = UKR_t62_took_2 producer = SOV }
-		}
-		if = {
-			limit = { check_variable = { UKR_t62_took_3 > 0 } }
-			add_equipment_to_stockpile = { type = MBT_1 variant_name = "T-62MV" amount = UKR_t62_took_3 producer = SOV }
-		}
-		if = {
 			limit = { check_variable = { UKR_t62_took_4 > 0 } }
 			add_equipment_to_stockpile = { type = MBT_1 variant_name = "T-62-5TDF" amount = UKR_t62_took_4 producer = UKR }
 		}
@@ -9408,7 +9370,7 @@ UKR_egypt_t62_reserve_hulls = {
 	EGY = {
 		set_temp_variable = { UKR_egypt_t62_stock_before = num_equipment@medium_tank_chassis }
 	}
-	multiply_temp_variable = { ukr_sov_amount = -1 }
+	set_temp_variable = { ukr_sov_amount = { value = UKR_egypt_t62_requested_hulls multiply = -1 } }
 	if = {
 		limit = { check_variable = { UKR_egypt_t62_use_5tdf = 1 } }
 		EGY = { UKR_sov_deliver_t62_5tdf = yes }
