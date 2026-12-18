@@ -1989,6 +1989,9 @@ focus_tree = {
 
 		available = {
 			date > 2008.06.2
+			GEO_can_fight_south_ossetia = yes
+			NOT = { has_active_mission = GEO_the_conflict }
+			NOT = { has_war_with = SOV }
 			set_temp_variable = { border_war_attacker_state = 708 }
 			set_temp_variable = { border_war_defender_state = 705 }
 			border_war_can_start = yes
@@ -1997,7 +2000,7 @@ focus_tree = {
 
 		bypass = {
 			OR = {
-				GEO = { controls_state = 705 }
+				owns_state = 705
 				SOO = { is_subject_of = ROOT }
 			}
 		}
@@ -2009,6 +2012,7 @@ focus_tree = {
 				attacker = {
 					state = 708
 					num_provinces = 12
+					overlord_fights = no
 					on_win = georg_war2008.7
 					on_lose = georg_war2008.8
 					on_cancel = georg_war2008.8
@@ -2018,35 +2022,28 @@ focus_tree = {
 				defender = {
 					state = 705
 					num_provinces = 2
+					overlord_fights = no
 					on_win = georg_war2008.8
 					on_lose = georg_war2008.7
 					on_cancel = georg_war2008.8
 				}
 			}
-			SOV = {
-				country_event = {
-					id = georg_war2008.6
-					hours = 8
-					random_hours = 4
-				}
-			}
-			custom_effect_tooltip = TT_EFFECTS_FROM_EVENT
-			effect_tooltip = {
-				SOV = {
-					declare_war_on = {
-						target = GEO
-						type = take_claimed_state
-					}
+			if = {
+				limit = { country_exists = SOV }
+				SOV = { country_event = { id = georg_war2008.6 hours = 8 random_hours = 4 } }
+				custom_effect_tooltip = TT_EFFECTS_FROM_EVENT
+				effect_tooltip = {
+					SOV = { declare_war_on = { target = GEO type = take_claimed_state } }
+					custom_effect_tooltip = GEO_august_intervention_tt
+					unlock_decision_category_tooltip = GEO_tiblisis_gambit_decision_category
+					unlock_decision_tooltip = GEO_seek_august_ceasefire
 				}
 			}
 		}
 
 		ai_will_do = {
 			base = 15
-			modifier = {
-				factor = 5
-				is_historical_focus_on = yes
-			}
+			modifier = { factor = 5 GEO_ai_historical_path = yes }
 			modifier = { factor = 25 GEO_ai_except_russian_nationalist_communist_path = yes }
 			modifier = { factor = 0 GEO_ai_not_except_russian_nationalist_communist_path = yes }
 		}
@@ -2145,10 +2142,11 @@ focus_tree = {
 		}
 
 		bypass = {
+			NOT = { has_country_flag = GEO_august_war }
+			NOT = { has_country_flag = GEO_lost2008_war }
+			NOT = { has_country_flag = GEO_won2008_war }
 			OR = {
-				AND = {
-					GEO = { controls_state = 705 }
-				}
+				owns_state = 705
 				SOO = { is_subject_of = ROOT }
 			}
 		}
@@ -2665,10 +2663,7 @@ focus_tree = {
 
 		ai_will_do = {
 			base = 15
-			modifier = {
-				factor = 5
-				is_historical_focus_on = yes
-			}
+			modifier = { factor = 5 GEO_ai_historical_path = yes }
 			modifier = { factor = 25 GEO_ai_except_russian_nationalist_communist_path = yes }
 			modifier = { factor = 0 GEO_ai_not_except_russian_nationalist_communist_path = yes }
 		}
@@ -2828,12 +2823,15 @@ focus_tree = {
 
 		ai_will_do = {
 			base = 15
-			modifier = {
-				factor = 5
-				is_historical_focus_on = yes
-			}
+			modifier = { factor = 5 GEO_ai_can_prepare_offensive = yes }
 			modifier = { factor = 25 GEO_ai_except_russian_nationalist_communist_path = yes }
 			modifier = { factor = 0 GEO_ai_not_except_russian_nationalist_communist_path = yes }
+			modifier = {
+				factor = 0
+				date < 2008.2.20
+				has_global_flag = GEO_ATTACK_RUS_SUBPATH
+				GEO_ai_historical_path = yes
+			}
 		}
 	}
 	#compromiss_with_russia
@@ -3603,7 +3601,10 @@ focus_tree = {
 			add_political_power = 50
 		}
 
-		ai_will_do = { base = 15 }
+		ai_will_do = {
+			base = 15
+			modifier = { factor = 155 GEO_ai_historical_path = yes }
+		}
 	}
 	#another_victory_shervad
 	focus = {
@@ -6275,11 +6276,9 @@ focus_tree = {
 
 		ai_will_do = {
 			base = 15
-			modifier = {
-				factor = 5
-				is_historical_focus_on = yes
-			}
+			modifier = { factor = 5 GEO_ai_historical_path = no GEO_ai_can_prepare_offensive = yes }
 			modifier = { factor = 25 GEO_ai_except_russian_nationalist_communist_path = yes }
+			modifier = { factor = 125 GEO_ai_historical_path = yes }
 			modifier = { factor = 0 GEO_ai_not_except_russian_nationalist_communist_path = yes }
 		}
 	}
@@ -8806,7 +8805,7 @@ focus_tree = {
 		search_filters = { FOCUS_FILTER_INDUSTRY }
 
 		available = {
-			owns_state = 712
+			owns_state = 707
 			OR = {
 				AZE = { owns_state = 713 }
 				713 = { state_is_fully_controlled_by_ROOT_or_subject = yes }
@@ -8822,7 +8821,7 @@ focus_tree = {
 			add_resource = {
 				type = oil
 				amount = 6
-				state = 712
+				state = 707
 			}
 			add_resource = {
 				type = oil
