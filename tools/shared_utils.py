@@ -393,6 +393,21 @@ def compact_block(block_lines: List[str]) -> List[str]:
     return compacted
 
 
+NON_COUNTRY_LOG_EVENTS = ("operative_leader_event", "state_event")
+
+
+def decision_target_getter(lines: Iterable[str]) -> str | None:
+    """Read the decision's own target fields, not nested effects or log text."""
+    body = blank_quoted_strings(strip_comments("".join(lines))).partition("{")[2]
+    getter = None
+    for key, value, _ in iter_statements(body):
+        if key == "state_target" and value == "yes":
+            return "GetName"
+        if key in {"target_trigger", "target_root_trigger", "targets", "target_array"}:
+            getter = "GetTag"
+    return getter
+
+
 # A stock idea on_add/on_remove log; the id is whichever id group matched
 # (m.lastgroup). A hand-written message or a runtime [name] does not match.
 STOCK_IDEA_LOG_RE = re.compile(

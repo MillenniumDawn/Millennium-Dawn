@@ -104,17 +104,8 @@ A color code is `§X`, closed by `§!`. Colors are defined under `textcolors` in
 
 ## Subideologies
 
-```plaintext
-TAG.ideology: "£PARTY_ICON (ABBRV) - Party Name"
-TAG.ideology_icon: "£PARTY_ICON"
-TAG.ideology_desc: "(Dominant Ideology) - Party Name (Language: Native Name, ABBRV)\n\nDescription paragraph."
-```
-
-- The description opens with the ideology group in parentheses, then the English party
-  name, then native names as `Language: Native Name` and the abbreviation.
-- The body is 2 to 5 sentences on founding, orientation, history, and alignments, in
-  third person. Each entry gets its own body.
-- Hooks and slots: [Party Localisation](party-loc-reference.md).
+Follow [Party Localisation](party-loc-reference.md) for format, icons, slots and
+hooks. Describe each party in the third person under its current identity.
 
 ## Events, ideas, and focuses
 
