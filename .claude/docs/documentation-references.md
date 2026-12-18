@@ -65,7 +65,7 @@ All files below live in `.claude/docs/`.
 | `ai-equipment-reference.md`      | AI equipment variants: role templates, coverage errors       |
 | `ai-strategy-reference.md`       | Unit production: 5 layers, on_action entries, plan files     |
 | `bug-patterns.md`                | Known bug patterns: scan signatures, diff-review questions   |
-| `content-guidelines.md`          | Content checklist: economic, political, military, visual, AI |
+| `content-guidelines.md`          | Review sweeps and links to the team checklist                |
 | `counter-terrorism-reference.md` | CT slots, lifecycle, country coverage, cadence, recipients   |
 | `debug-commands.md`              | Console recipes for testing MD systems (EU/USoE focus)       |
 | `decision-reference.md`          | Decision structure, targeted-decision perf, examples         |
@@ -90,7 +90,7 @@ All files below live in `.claude/docs/`.
 | `namelist-reference.md`          | Division/ship name-list files and mandatory groups           |
 | `oob-design-reference.md`        | Land OOB design and stockpiling equipment from removed units |
 | `oob-variants-reference.md`      | OOB files, variants, type systems, slot and tech rules       |
-| `party-loc-reference.md`         | Politics-view party keys, subideology slots, loc hooks       |
+| `party-loc-reference.md`         | Party verification and link to the slot and hook guide       |
 | `performance-patterns.md`        | Hoisting, dirty counters, clamp-before-divide, early-outs    |
 | `refactor-checklist.md`          | Rename/migration sweeps: namespaces, GUI/GFX refs, tags      |
 | `scripted-gui-patterns.md`       | `dynamic_lists`, loc dispatchers, dirty-var standard         |
