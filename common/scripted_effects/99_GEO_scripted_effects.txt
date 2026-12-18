@@ -7,6 +7,15 @@ GEO_take_south_ossetia = {
 	else = { transfer_state = 705 }
 }
 
+GEO_snapshot_prewar_enemies = {
+	resize_array = { array = GEO_prewar_enemies size = enemies^num }
+	for_loop_effect = {
+		end = enemies^num
+		value = i
+		set_variable = { GEO_prewar_enemies^i = enemies^i }
+	}
+}
+
 GEO_end_august_war = {
 	clr_country_flag = GEO_august_war
 	clear_array = GEO_prewar_enemies
@@ -31,11 +40,9 @@ GEO_sign_august_ceasefire = {
 				AND = {
 					has_offensive_war_with = GEO
 					has_war_together_with = SOV
-					NOT = {
-						tag = SOV
-						is_in_array = { GEO.GEO_prewar_enemies = THIS.id }
-						has_war_with_wargoal_against = GEO
-					}
+					NOT = { tag = SOV }
+					NOT = { is_in_array = { GEO.GEO_prewar_enemies = THIS.id } }
+					NOT = { has_war_with_wargoal_against = GEO }
 				}
 			}
 		}
@@ -46,11 +53,9 @@ GEO_sign_august_ceasefire = {
 			limit = {
 				has_defensive_war_with = SOV
 				has_war_together_with = GEO
-				NOT = {
-					tag = GEO
-					is_in_array = { SOV.GEO_prewar_enemies = THIS.id }
-					SOV = { has_war_with_wargoal_against = PREV }
-				}
+				NOT = { tag = GEO }
+				NOT = { is_in_array = { SOV.GEO_prewar_enemies = THIS.id } }
+				NOT = { SOV = { has_war_with_wargoal_against = PREV } }
 			}
 			SOV = { white_peace = PREV }
 		}
