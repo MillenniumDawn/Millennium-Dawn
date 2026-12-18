@@ -44,8 +44,7 @@ slot, set in `history/countries/<TAG>*.txt`.
 | 22   | `Nat_Autocracy`              | `nationalist` | Military Junta                |
 | 23   | `Monarchist`                 | `nationalist` | Monarchists                   |
 
-Case matters. `neutral_Social` and `oligarchism` are the only two with a lowercase first
-letter.
+Case matters. Match each token exactly, especially `neutral_Social` and `oligarchism`.
 
 ## Key format
 
@@ -125,6 +124,8 @@ for `oligarchism`, `<Country> Armed Forces` for `Nat_Autocracy`, and the royal h
 
 ## Verification
 
+Leave validation to CI unless explicitly requested. For a requested single-tag check:
+
 ```bash
 python tools/validation/validate_party_loc.py --tag TAG
 ```
@@ -134,7 +135,7 @@ miscased subideologies, and duplicate gates. It never reports a missing slot. Ch
 hand:
 
 1. Every `£sprite` resolves in `interface/`.
-2. Keys are alphabetical within the block, with the leading space and BOM intact.
+2. Tag blocks are alphabetical and keys follow slot order, with leading spaces and BOM intact.
 3. `party_pop_array^N` indices in `history/countries/<TAG>*.txt` match their slots.
 4. In game: the politics view at the start date, then after `event <id>` for each new
    identity-change event.

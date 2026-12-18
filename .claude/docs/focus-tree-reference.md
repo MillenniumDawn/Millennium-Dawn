@@ -4,7 +4,7 @@
 
 - Ids use `TAG_focus_name`. Use `relative_position_id` beyond the root.
 - Include logging, `ai_will_do = { base = N }`, and the two-layer search filters
-  from [Search Filters](search-filters.md). The log belongs in a `completion_reward`
+  from [Search Filters](./search-filters.md). The log belongs in a `completion_reward`
   or `select_effect` that runs something. A block holding only a log is dead. Omit it.
 - Omit defaults: `cost = 10`, `cancel_if_invalid = yes`, `continue_if_invalid = no`,
   and `available_if_capitulated = no`.
@@ -13,7 +13,7 @@
 - Match `available` to a reachable bypass condition. Never pair a bypass with
   `available = { always = no }`.
 - A focus whose reward spends treasury needs the bankruptcy guard in `ai_will_do`. See
-  [Search Filters](search-filters.md#bankruptcy-guard). The focus `cost` is its
+  [Search Filters](./search-filters.md#bankruptcy-guard). The focus `cost` is its
   duration, not a price. Never add a bankruptcy or deficit check for it.
 - Check `country_exists` before targeting another country with a wargoal.
 - When a focus fires an event to another country, add the `TT_IF_THEY_ACCEPT` tooltip
@@ -29,7 +29,11 @@
 | `01-04_` | Shared and joint trees               |
 | `05_`    | Country trees                        |
 
-The prefix forces load order, so shared trees load first.
+The prefix forces load order, so shared trees load first. Find an existing tree by
+checking `tag` and `original_tag` in the `focus_tree` container's `country` block
+across `common/national_focus/`. A tag in a reward does not identify the owner.
+Filenames often use the country name, not its tag. Check all matches before creating
+a new tree.
 
 ```
 focus_tree = {

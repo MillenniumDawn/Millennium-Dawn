@@ -38,7 +38,8 @@ Sweep the whole file for these. Sampling undercounts them:
 - Event options. Flag any event where one option wins in every dimension, per "Option
   balance" in `event-reference.md`.
 - Tooltip text. A `custom_effect_tooltip` that narrates or hedges instead of stating a
-  mechanic, and a `newline = yes` right after an idea effect.
+  mechanic. Check spacing after idea swaps and additions against “Reward tooltips”
+  in `.claude/docs/focus-tree-reference.md`.
 - Referenced loc keys. Check that every `tooltip = <key>`, idea key, and modifier `_tt`
   key the tree references resolves in `localisation/english/`, not only the keys the
   diff adds.

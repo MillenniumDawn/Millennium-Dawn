@@ -2,6 +2,8 @@
 
 Millennium Dawn is a Hearts of Iron IV mod (2000-present). Game data lives in
 `common/`, `events/`, `history/`, `interface/`, and `gfx/`; Python tooling in `tools/`.
+Shared skills live in [.claude/skills/](.claude/skills/README.md). Use those definitions
+in every client, not a separate copy under `.agents/`.
 
 ## Guardrails
 
@@ -14,12 +16,8 @@ Millennium Dawn is a Hearts of Iron IV mod (2000-present). Game data lives in
 - Write HOI4 script only. Scripted effects and triggers take no parameters, so
   `my_effect = { x = y }` with `$x$` inside is invalid, as are other EU4 and CK3 forms.
   See "HOI4 Syntax Only" in `scripting-edge-cases.md`.
-- Every PR that changes game files adds BLUF `Changelog.txt` lines under the current
-  version, in an existing category: one short line per distinct change, not one run-on
-  sentence. AI-only tuning adds no line: AI weights and strategies, AI-only gates, and
-  AI path or historical choices. The catch-all `AI:` entries cover it. A new or reworked AI system,
-  new mechanics, content, and non-AI bug fixes still get a line. Skills may define
-  other exceptions.
+- `Changelog.txt` is for players. Skip internal-only work, even in game files. For
+  mixed PRs, list only player-facing changes per [the changelog rules](.claude/skills/changelog/SKILL.md).
 - Do not add attribution trailers or tool-generated footers, or sign commits.
 - Keep the session working directory fixed. Use absolute paths or per-command flags.
 - Save-game compatibility is not required unless the task explicitly asks for it.
@@ -32,7 +30,7 @@ Use a task-based branch name before your first commit. For work on a specific
 issue, use `issue/<number>-<slug>` (e.g. `issue/123489-fix-the-issue`). Otherwise
 use `fix/<slug>`, `feat/<slug>`, `docs/<slug>`, or `chore/<slug>`. The slug is a
 short kebab-case description of the task (2–5 words). Do not include agent
-prefixes or session IDs. Do not use `claude/<slug>` or `codex/<slug`>.
+prefixes or session IDs. Do not use `claude/<slug>` or `codex/<slug>`.
 
 ## KISS: Keep It Simple
 

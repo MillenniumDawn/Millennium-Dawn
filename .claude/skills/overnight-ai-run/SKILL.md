@@ -46,8 +46,8 @@ The run is unattended. These rules keep it moving.
 - Use only commands that will not stop for approval. If one might (a push, a new
   launcher script), send it right after a launch, so the game keeps running while you
   wait.
-- Give exploration to Sonnet subagents. Tell them: read-only, no game launches, no
-  commits, one plain command per call.
+- Keep exploration read-only: no game launches or commits by reviewers, one plain
+  command per call.
 - Put a disclaimer on every finding: automated unattended runs, no player, not
   reproduced in game, parsers may err.
 - Compare with earlier runs before calling anything new. List the commits between the
@@ -104,8 +104,8 @@ killing the task.
 
 ## While the run plays
 
-Spawn up to four Sonnet agents in one message. Give each the last report and notes,
-and ask only for the delta:
+Compare each area with the last report and notes. If delegating, assign one area
+per reviewer and ask only for changes:
 
 - **Mechanics coverage:** each MD mechanic's AI entry point (`path:line`), whether the
   AI can use it, and a signal spec for `report_mechanic_usage.py` with keys verified

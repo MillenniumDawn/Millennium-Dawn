@@ -2,7 +2,6 @@
 name: warnings
 description: 'Print the complete, untruncated list of issues from a Millennium Dawn validator, optionally filtered to one category. Use when the user asks for all warnings/errors from a validator, e.g. "/warnings events unreferenced-triggered-only". Args: validator name, optional category, optional "errors"/"warnings"/"staged".'
 disable-model-invocation: true
-model: haiku
 ---
 
 Print every issue a validator reports, with no truncation.
@@ -20,26 +19,24 @@ Grammar (all optional, order-independent): `<validator> [category] [errors|warni
 Map the name to `tools/validation/validate_<name>.py`, converting `-` to `_`. Accept
 `events`, `validate_events`, `validate_events.py`, and `focus-tree`/`focus_tree` alike.
 
-Valid names:
+Use the files directly under `tools/validation/` as the list, not a saved inventory:
 
-```
-agency-upgrades  ai-equipment  ai-navy  ai-roles  cosmetic-tags  decisions  defines
-events  factions  file-paths  focus-tree  gfx-references  history  ideas  localisation
-mios  mod-descriptors  modifiers  on-actions  oob-units  scripted-gui
-scripted-localisation  scripted-params  set-variables  simplifications  style
-unused-scripted  unused-textures  variables
+```bash
+rg --files tools/validation --max-depth 1 -g 'validate_*.py'
 ```
 
-If the arguments name no validator, call **AskUserQuestion** before running anything.
-Offer: `events`, `focus-tree`, `decisions`, `ideas` as options, plus
-"All validators (full dump)". The automatic "Other" choice covers the rest of the list.
-Never guess a validator.
-
-If the name is not in the list, print the list and stop. Run nothing.
+Only run an exact match from that list. Check its CLI for supported flags and JSON
+output. If no validator was named, ask which one or whether to run the full suite.
+If the name is unknown, show the available names and stop. The suite uses
+`discover_validators()` in `tools/validation/run_all_validators.py`, which excludes
+manual-only checks.
 
 ## Step 2 — run the validator
 
-One validator (append `--staged` when the `staged` token is present):
+For either command, append `--staged` when requested. If the selected validator
+cannot honor it, stop rather than scanning the whole repository.
+
+One validator:
 
 ```bash
 python tools/validation/validate_<name>.py --path . --no-color -o "<scratchpad>/warnings-<name>.txt"
@@ -61,7 +58,8 @@ python tools/validation/run_all_validators.py --path . --no-color --format json 
 
 Suite entries carry an extra `validator` field; single-validator entries do not.
 
-These scans take minutes. Do not add a timeout below 600000.
+Allow at least ten minutes. Report any failed or missing validator before quoting
+results. Never treat a partial report as complete.
 
 ## Step 3 — dump the sidecar
 

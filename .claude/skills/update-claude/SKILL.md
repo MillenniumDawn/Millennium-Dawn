@@ -14,7 +14,7 @@ Summarize the current conversation and propose improvements to CLAUDE.md, rules,
 - Always-loaded files (`CLAUDE.md`, `AGENTS.md`, `.claude/rules/*.md` without `paths:` frontmatter) hold only high-frequency, broadly-applicable rules in <=2 lines; worked examples and niche topics go to `.claude/docs/`.
 - Every new `.claude/docs` file must be added to `.claude/docs/documentation-references.md`.
 - Backlogs, finding counts, and change history go in a GitHub issue or the commit message, never in a doc.
-- New skills need frontmatter (`name` + a trigger-quality `description`); never add tables duplicating harness-injected lists.
+- Maintain skills only in `.claude/skills/`. Match each `name` to its directory and describe when to use it. Do not rewrite paths for other clients.
 - Topic guidance that should auto-load for certain files → `.claude/rules/*.md` with `paths:` glob frontmatter.
 
 ## Execution
@@ -80,6 +80,7 @@ After presenting the proposals, ask the user which to apply. Then:
 
 - Edit the relevant files directly
 - Update the documentation index and task pointers when destinations change
+- Run `python3 .claude/check_skills.py` after changing skills or moving references
 - Save any memory items
 
 ## Important Notes

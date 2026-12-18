@@ -3,17 +3,13 @@ title: Changelog Guide
 description: Standards for writing changelog entries in Millennium Dawn.
 ---
 
-How to write changelog entries for Millennium Dawn. All contributors and agents must follow these standards.
+`Changelog.txt` tells players what changed between releases. Skip it entirely for internal work, even when the files are part of the mod.
 
-## Purpose
+## When to Add an Entry
 
-Changelog.txt records user-visible changes between releases. Entries explain what changed and why, so players understand the impact of an update without needing to read code or diffs.
-
-## Who Adds Entries
-
-- **Every PR** that introduces user-visible changes must include a Changelog.txt entry.
-- The author of the change is responsible for adding the entry during the PR lifecycle.
-- If a change is made during development and no entry exists, add one before the PR is merged.
+- Before merge, the PR author adds one line per distinct player-facing change. On a mixed PR, leave out the internal work.
+- Contributor docs, agent instructions, tooling, CI, tests, logging, and refactors that preserve behavior need no entry. If a refactor fixes a bug or improves game performance, describe the result players notice.
+- The shared AI entries cover tuning weights, strategies, AI-only gates, and historical or path choices. New or reworked AI systems and new game rules still get an entry.
 
 ## Version Sections
 
@@ -46,7 +42,7 @@ If a change does not fit an existing category, use the closest match. Do not inv
 
 ```
 Category:
- - [TAG] Past-tense verb. Specific object name. (Issue #N)
+ - [TAG] Past-tense verb and what changed for players (Issue #N).
 ```
 
 **Rules:**
@@ -55,7 +51,7 @@ Category:
 - Prefix each entry with **one space**, a **hyphen**, and one **space**.
 - **`[TAG]` prefix** for country-specific changes; no prefix for global changes.
 - **Past tense**: describe what changed, not what will change.
-- **Specific**: name the exact focus ID, event ID, decision ID, or mechanic.
+- **Specific**: use the name players see for the focus, event, decision, or mechanic.
 - **No em dashes**: use a period to end the sentence.
 - **Issue reference**: include `(Issue #N)` when the change resolves or relates to a GitHub issue.
 
@@ -71,20 +67,16 @@ If both sides edited the same entry, you get both versions. Delete the old one.
 
 ```
 Bugfix:
- - [ENG] Fixed typo ENG_elisabeth_ruling_monarch → ENG_elizabeth_ruling_monarch in country history, which blocked completion of the Queen's Family focus tree branch (Issue #894)
- - Converted 24 hidden events (AFG, ALG, BDI, CHI, CTR, Iran, JAP, KOR, KUR, LAR, LBR, SYR, SUD, TAL, USA, BOS) from option-based to immediate-only pattern, and removed dead localisation keys for converted events (Issue #1389)
-
-AI:
- - Added employment-based staffing triggers to prevent AI from taking construction focuses when it cannot staff the resulting building
+ - [ENG] Fixed the Queen's Family focus branch being impossible to complete (Issue #894).
 
 Content:
- - [HKG] Major Hong Kong content expansion: ~142-focus tree across 12 branches
+ - [HKG] Added a focus tree with 12 branches.
 ```
 
 ## What Makes a Good Entry
 
 1. **Lead with the change**: what was added, fixed, or removed?
-2. **Name the specific object**: focus ID, event ID, decision ID, or mechanic.
+2. **Name the specific object**: which focus, event, decision, or mechanic?
 3. **Include the impact**: what does the player notice?
 4. **Use consistent casing**: match the style of surrounding entries.
 
@@ -104,8 +96,7 @@ Before adding an entry, verify:
 - [ ] Does it use the correct category?
 - [ ] Is the [TAG] prefix correct (or omitted for global changes)?
 - [ ] Is it in past tense?
-- [ ] Does it name the specific focus/event/decision ID?
-- [ ] Does it describe the user-visible impact?
+- [ ] Does it name the affected content and explain what players notice?
 - [ ] Does it reference the Issue # if applicable?
 - [ ] Does it contain no em dashes?
 - [ ] Is it not a duplicate of an existing entry?

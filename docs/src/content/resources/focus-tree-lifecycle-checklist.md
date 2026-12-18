@@ -90,7 +90,9 @@ This section is a subsection of coding. It is is mostly for visual and quality a
 
 ### Completion Phase
 
-<input type="checkbox"> Changelog.txt and Authors.txt are updated
+<input type="checkbox"> Only player-facing changes are listed in [the changelog](/dev-resources/changelog-guide/)
+
+<input type="checkbox"> First-time contributors are listed in [Authors](/misc/authors/)
 
 <input type="checkbox"> Merge request is created, comments are fixed
 
@@ -112,7 +114,7 @@ The following Claude Code skills automate checklist items. See [Claude Code Skil
 | `/search-filter-check <file>` | Validates search filters on all focuses               |
 | `/content-review`             | Runs the full content review checklist                |
 | `/validate`                   | Runs all automated validation tools                   |
-| `/changelog`                  | Updates Changelog.txt with branch changes             |
+| `/changelog`                  | Lists player-facing changes in Changelog.txt          |
 
 ---
 

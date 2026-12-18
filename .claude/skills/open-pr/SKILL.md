@@ -1,6 +1,6 @@
 ---
 name: open-pr
-description: Create a draft PR with a BLUF body, linked issues, and the Changelog.txt line for the branch.
+description: Create or update a PR with a BLUF body, linked issues, and the applicable changelog entries.
 user-invocable: true
 allowed-tools:
   - Bash
@@ -11,7 +11,7 @@ allowed-tools:
   - Grep
 ---
 
-Create a draft PR for the current branch.
+Create a draft PR for the current branch, or update its existing open PR.
 
 Arguments (optional, space-separated): issue numbers to close (`1354 1261`) and a quoted
 title override (`"Fix Cuba AI and Egypt bugs"`).
@@ -53,7 +53,7 @@ BLUF format, as `AGENTS.md` requires:
 ```
 ## Bottom line
 
-One or two sentences: what changes for the player, and anything the reviewer must know.
+One or two sentences: what changes and who it affects.
 
 ## How
 
@@ -67,8 +67,8 @@ BLUF
 ```
 
 - Start with `## Bottom line` and end with `BLUF` on its own line.
-- Lead with the outcome the player sees, not the implementation. No root-cause
-  narration, file paths, or commit hashes in the bottom line.
+- Lead with the outcome for players or, for internal work, contributors. No
+  root-cause narration, file paths, or commit hashes in the bottom line.
 - Add `## Why` only when the reason is not obvious. Add `## How` only for non-obvious
   details, as plain one-line bullets. Omit empty sections.
 - Say what was checked and what was not, such as "Not tested in game."
@@ -81,22 +81,27 @@ BLUF
 
 ### 5. Changelog
 
-For game-file changes not yet listed, add the one BLUF line through `/changelog` and
-commit it separately as `Update Changelog.txt` before creating the PR. Skip this when
-the diff has no game files, and say so.
+Skip internal-only PRs. Apply [the changelog rules](../changelog/SKILL.md) to the
+player-facing changes. Only if entries need adding or extending, commit
+`Changelog.txt` separately as `Update Changelog.txt`.
 
-### 6. Push and create
+### 6. Push and publish
 
 ```
 git push -u origin HEAD
-gh pr create --draft --repo MillenniumDawn/Millennium-Dawn --title "<title>" --body-file <file>
+gh pr list --head <branch> --state open --json number,title,body,url
 ```
 
-Write the body to a scratch file and pass it with `--body-file`.
+Write the body to a scratch file. If the lookup fails or is ambiguous, stop.
+
+- No open PR: `gh pr create --draft --repo MillenniumDawn/Millennium-Dawn --title "<title>" --body-file <file>`.
+- Existing PR: preserve its issue links, test plan, and reviewer notes. Use
+  `gh pr edit <number> --body-file <file>` and update the title if needed. Do not
+  create a second PR or change draft status.
 
 ### 7. Report
 
 1. The PR URL.
-2. The changelog line added, or why it was skipped.
+2. Changelog entries added or extended, or why none were needed.
 3. Any `#N` candidates found in commits, with: "To link these issues, re-run as
    `/open-pr N M`."

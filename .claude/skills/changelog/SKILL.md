@@ -1,9 +1,9 @@
 ---
 name: changelog
-description: "Add the branch's changes to Changelog.txt under the current version, then tidy and deduplicate it with merge_changelog.py. Use when asked to update the changelog, add changelog entries, clean up duplicate or repeated entries, or refresh the beta or release changelog pages. Optional version argument (e.g. v1.13.0) starts a new version heading."
+description: "Record player-facing changes in Changelog.txt. Skip internal-only work. Use when asked to add or deduplicate entries, start a new version, or refresh beta or release changelog pages."
 ---
 
-Summarize all changes on the current branch compared to main and add them to `Changelog.txt`. Then let `tools/merge_changelog.py` tidy, sort, and check for duplicates.
+Record only what changes for players in `Changelog.txt`. Follow the [Changelog Guide](../../../docs/src/content/resources/changelog-guide.md).
 
 Optional argument: a version string (e.g. `v1.13.0`) to start a new version heading above the current top-most one. Without it, entries go under the existing top-most version.
 
@@ -11,11 +11,7 @@ Requested arguments: $ARGUMENTS
 
 Steps:
 
-1. Decide whether the branch needs a line. Skip `Changelog.txt` and say why when:
-   - The diff touches no game files, only `tools/`, `.claude/`, `docs/`, or CI.
-   - The diff only tunes AI: weights and strategies, AI-only gates, or AI path and historical choices. The catch-all `AI:` entries on AI choices and on historical AI behavior cover it. A new or reworked AI system, new mechanic, content, or non-AI bug fix that rides along still gets its own line.
-
-2. Get the branch diff and commit history:
+1. Get the branch diff and commit history:
 
    ```
    git log origin/main..HEAD --oneline
@@ -23,13 +19,18 @@ Steps:
    git diff origin/main...HEAD
    ```
 
+2. Decide by impact, not file path. On mixed PRs, write one line per distinct player-facing change.
+   - Omit internal work: agent instructions, contributor docs, tools, CI, tests, logging, and refactors that do not affect players. If a refactor fixes a bug or improves game performance, describe that outcome, not the implementation.
+   - The catch-all `AI:` entries cover tuning weights, strategies, AI-only gates, and path or historical choices. Still list new or reworked AI systems, player-facing rules, mechanics, content, and non-AI fixes.
+   - If nothing qualifies, report why and stop before editing or formatting `Changelog.txt`. An explicit cleanup, version, or release-page request is a separate operation.
+
 3. Read the current version of `Changelog.txt` (everything above the second `vX.Y` heading). Run `python3 tools/merge_changelog.py --preview`. Note the category headings, and any entry that already covers part of this branch's change.
 
-   **Only use categories that already exist in the file.** Do not invent new names. If a change doesn't fit any existing category, use the closest match. Typical categories: Achievements, AI, Balance, Bugfix, Content, Database, Factions, Game Rules, Graphics, Localization, Map, Map Modes, Performance, Quality of Life, Sound, Technology, User Interface. Focus on user-facing and gameplay changes. Omit internal refactors unless they have a real performance or correctness impact.
+   **Only use categories that already exist in the file.** Do not invent new names. If a change doesn't fit any existing category, use the closest match. Typical categories: Achievements, AI, Balance, Bugfix, Content, Database, Factions, Game Rules, Graphics, Localization, Map, Map Modes, Performance, Quality of Life, Sound, Technology, User Interface.
 
 4. Write each entry:
    - BLUF, one line: ` - [TAG] <Past-tense verb> <what the player sees> (Issue #N).` Lead with the outcome. No cause clauses ("which left...", "because..."), no "It now..." follow-up sentence, no before/after numbers unless they are the change itself. Aim for under 120 characters before the issue suffix. Depth belongs in the commit and PR body.
-   - One line per distinct change. A single-topic PR gets one line. A PR with unrelated fixes gets one untagged line for cross-country changes and one `[TAG]` line per country, not one run-on sentence.
+   - Do not combine distinct player-facing changes into a run-on sentence.
    - Extend instead of duplicating. If an existing entry covers the same change, add your tag (`[ENG]/[FRA]`) or issue number (`(Issue #12, #34)`) to it. Do not write a parallel line.
    - The same change for several countries is one line with joined tags (`[ERI]/[ETH]`). For many countries, use an untagged line that lists them ("for ALG, CUB, and DEN").
    - `[TAG]` prefix for country-specific changes. No tag for global changes.
@@ -50,7 +51,7 @@ Steps:
    - sorts each category;
    - warns about exact repeats across categories.
 
-   Resolve every warning by keeping the entry in the category that fits best.
+   For a repeat involving your changes, keep the entry in the category that fits best.
 
 7. Run `python3 tools/merge_changelog.py --preview` again. Clear each finding that includes your entries:
    - **Same entry for other tags**: use the combined line it prints.
@@ -59,7 +60,7 @@ Steps:
 
    Report findings that involve only other entries. Do not rewrite them unless asked. Finish with `python3 tools/linting/check_changelog.py`, which must print nothing.
 
-8. After merging main into the branch, rerun steps 6 and 7 and commit the result. A union merge leaves new lines unsorted.
+8. If you merged main and both sides changed `Changelog.txt`, rerun steps 6 and 7 and commit any fixes. A union merge leaves new lines unsorted.
 
 Docs pages (only when asked):
 

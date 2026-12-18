@@ -44,9 +44,8 @@ Settled. Do not ask about them.
   the leader block with the party.
 - PR title: "Standardize party localisation for TAG[, TAG]". Tick the tag's box in
   #3895 when the PR opens.
-- Changelog: one shared line under Content,
-  ` - Standardized and historical party names for the countries: TAG, TAG`. Append the
-  tag to it.
+- For player-facing party changes, extend the shared Content entry per the
+  [changelog rules](../changelog/SKILL.md).
 
 ## Steps
 
@@ -56,7 +55,7 @@ Settled. Do not ask about them.
    grep -n "^ TAG\." localisation/english/MD_politics_view_parties_l_english.yml
    grep -n "localization_key = TAG\." common/scripted_localisation/00_MD_politicsview_scripted_localisation.txt
    grep -n 'name = "GFX_TAG_' interface/MD_parties_icons.gfx
-   grep -n "party_pop_array" "history/countries/TAG - *.txt"
+   rg -n 'party_pop_array' history/countries -g 'TAG - *.txt'
    ```
 
    Report which slots are filled, which names lack the `£ICON (ABBRV) - Name` form,
@@ -93,8 +92,6 @@ Settled. Do not ask about them.
      rules as the descriptions.
    - All three hooks gate on the flag: the flag line first, the `NOT` line second.
 
-7. Verify: recheck style against ENG and HOL, grep the block for any `19xx` year, run
-   `python tools/validation/validate_party_loc.py --tag <TAG>` until clean, and work the
-   reference doc's checklist. Confirm the branch touches at most 5 TAGs. In game, open
-   the politics view at the start date, then fire each new event and check the name,
-   description, and icon swap.
+7. Recheck style against ENG and HOL, search for `19xx` years, and follow the
+   verification checklist in `.claude/docs/party-loc-reference.md`. Confirm
+   the branch touches at most 5 TAGs. Report any in-game checks not run.

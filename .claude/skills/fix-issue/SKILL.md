@@ -1,6 +1,6 @@
 ---
 name: fix-issue
-description: 'Find an actionable open GitHub issue (or take an issue number or quoted task), implement the fix, commit, update the changelog, and open or update a PR. Use when asked to fix an issue or pick up work from the tracker, e.g. "/fix-issue 1354".'
+description: 'Find an actionable open GitHub issue (or take an issue number or quoted task), implement the fix, commit, and open or update a PR. Use when asked to fix an issue or pick up work from the tracker, e.g. "/fix-issue 1354".'
 ---
 
 Implement one actionable issue and open a pull request. Take only work that is small
@@ -24,13 +24,20 @@ Skip the issue, and say why, when it is vague, needs a design or balance decisio
 needs new art, audio, or map assets, spans many systems or countries, or is a large
 feature. When in doubt, report it back.
 
-With no actionable issue left, work through the "Scan patterns" section of
-`.claude/docs/bug-patterns.md` instead.
+If the requested issue is not actionable, or no candidate qualifies, report why and stop.
+Do not substitute an unrelated fix.
 
-Claim an issue that passes: `gh issue edit <number> --add-assignee @me`. Skip this for a
-quoted task or a scanned bug.
+## 2. Select the branch and diagnose
 
-## 2. Diagnose or plan
+Use the existing task branch when updating a PR. Otherwise, before editing, choose
+its name from `AGENTS.md` and branch from the fetched default branch:
+
+```bash
+git fetch origin
+git switch -c <branch> origin/main
+```
+
+Keep unrelated work intact. Use a separate worktree if needed.
 
 Read the issue, then the code it names, and understand the data flow before editing.
 
@@ -38,8 +45,8 @@ Read the issue, then the code it names, and understand the data flow before edit
   not guess.
 - Task: find a sibling implementation and reuse its structure.
 
-Produce an edit list: the exact files, blocks, and new text, with every value, name,
-loc key, and ordering resolved. Note related out-of-scope problems and leave them alone.
+Once confirmed, claim the issue with `gh issue edit <number> --add-assignee @me`.
+Skip this for a quoted task. Leave unrelated problems alone.
 
 ## 3. Implement
 
@@ -47,57 +54,14 @@ Make the smallest change that resolves the issue. Follow `AGENTS.md` and the mat
 `.claude/docs/` reference, and add every required loc key. Do not refactor nearby code
 or fix unrelated problems in the same commit.
 
-A one-line edit is made directly. For a larger edit list, the mechanical typing may go
-to a `head-mod-developer` subagent with the edit list verbatim, an instruction to stay
-within the listed files, and verification greps to report. Check its `git diff --stat`
-before committing.
+## 4. Verify and commit
 
-## 4. Commit
+Review the diff, follow the checks in `AGENTS.md`, and stage only this work.
+Commit with a short description and `Closes #N` in the body for an issue fix.
+Omit the issue reference for a quoted task.
 
-Always branch from `main`, never from whatever branch the session started on.
-Choose the branch name using the rule in `AGENTS.md`:
+## 5. Publish and report
 
-```bash
-git fetch origin
-git switch -c <branch> origin/main
-```
-
-Stage only the files for this work:
-
-```bash
-git commit -m "<Fix|Add|Implement> <short description> (#<issue>)" -m "<one or two sentences: the cause and fix, or what was added>"
-```
-
-Then `git merge origin/main` so the branch is current before the changelog and PR.
-
-## 5. Changelog
-
-Every PR that touches game files gets exactly one BLUF line in `Changelog.txt`, placed
-by the `/changelog` rules and committed separately as `Update Changelog.txt`:
-
-```
- - [TAG] <Past-tense verb> <what the player sees> (Issue #N)
-```
-
-Skip it only when the diff has no game files, and say so in the report.
-
-## 6. Pull request
-
-Push, then check for an open PR on the branch:
-
-```
-git push -u origin <branch>
-gh pr list --head <branch> --state open --json number,url,body
-```
-
-- No open PR: hand off to `/open-pr <issue number>`. It owns the create path.
-- An open PR exists: update its body in the `/open-pr` format with
-  `gh pr edit <PR#> --body-file <file>`. Do not create a second PR. Keep every
-  `Closes #N` line and any test-plan section already there.
-
-Omit `Closes #` for a quoted task or a scanned bug.
-
-## 7. Report
-
-The PR URL, whether it was created or updated, the changelog line or why it was
-skipped, and a short summary of what was fixed or added.
+Follow [open-pr](../open-pr/SKILL.md) for the changelog, push, and PR creation or
+update. Pass the issue number unless this was a quoted task. Report what changed,
+what was verified, and the PR result.

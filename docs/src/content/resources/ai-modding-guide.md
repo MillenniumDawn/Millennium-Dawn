@@ -11,18 +11,15 @@ AI coding assistants can speed up repetitive tasks, generate boilerplate, and he
 
 # What the Repo Provides
 
-Millennium Dawn ships with first-class support for AI-assisted development:
+Start with `AGENTS.md` for project rules and links to the relevant references.
 
-| Resource                  | Location                 | Purpose                                                                                                                        |
-| ------------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| **AGENTS.md**             | `/AGENTS.md`             | Repo-wide instructions for AI agents, coding standards, formatting rules, performance patterns, scripting pitfalls             |
-| **Claude Code rules**     | `.claude/rules/`         | Detailed rules for localisation, scripted GUIs, general scripting, and more                                                    |
-| **Claude Code skills**    | `.claude/skills/`        | Slash commands for common tasks: `/validate`, `/standardize`, `/new-focus`, `/review-branch`, `/audit`, `/fix-issue`, and more |
-| **Documentation index**   | `.claude/docs/`          | Deep references for focuses, events, decisions, ideas, MIOs, AI strategy, AI equipment, diplomatic actions, and more           |
-| **Validation tools**      | `tools/validation/`      | Python validators that catch common mistakes, run via pre-commit or manually                                                   |
-| **Standardization tools** | `tools/standardization/` | Auto-reformatters for focuses, events, decisions, and ideas                                                                    |
-
-These resources are designed to work together. An AI agent reading `AGENTS.md` knows the project's coding standards; the skills let it apply those standards mechanically.
+| Location                 | Purpose                                              |
+| ------------------------ | ---------------------------------------------------- |
+| `.claude/rules/`         | Instructions for specific files and systems          |
+| `.claude/skills/`        | Shared project skills for all clients                |
+| `.claude/docs/`          | Scripting references and content standards           |
+| `tools/validation/`      | Checks for common mistakes                           |
+| `tools/standardization/` | Formatters for focuses, events, decisions, and ideas |
 
 ---
 
@@ -38,18 +35,7 @@ These resources are designed to work together. An AI agent reading `AGENTS.md` k
 2. Open a terminal in the Millennium Dawn repo directory.
 3. Run `claude`: it reads `AGENTS.md` and `.claude/` automatically.
 
-**Key skills available:**
-
-| Skill          | Command                  | What it does                                               |
-| -------------- | ------------------------ | ---------------------------------------------------------- |
-| Validate       | `/validate`              | Run all validators on changed/staged files                 |
-| Standardize    | `/standardize <file>`    | Auto-reformat a file to MD conventions                     |
-| New focus tree | `/new-focus <TAG>`       | Scaffold a focus tree with stubs and loc keys              |
-| Review branch  | `/review-branch`         | Quick standards review of the full branch diff             |
-| Content review | `/content-review <file>` | Full quality checklist (economic, political, military, AI) |
-| Deep audit     | `/audit <file>`          | Multi-agent audit: simplification + performance + content  |
-| Fix issue      | `/fix-issue <number>`    | Find and fix a GitHub issue, open a PR                     |
-| Changelog      | `/changelog`             | Summarize branch changes, update Changelog.txt             |
+See [Claude Code Skills](/dev-resources/claude-code-skills/) for the commands and when to use them.
 
 **Typical workflow:**
 
@@ -60,14 +46,12 @@ claude
 # Ask it to scaffold a focus tree
 > /new-focus SER
 
-# Review your changes before committing
-> /review-branch
+# Review the branch after committing your work
+> /audit
 
-# Validate before pushing
-> /validate
+# Record only player-facing changes
+> /changelog
 ```
-
-See [Claude Code Skills](/dev-resources/claude-code-skills/) for the full skill reference.
 
 ## GitHub Copilot
 

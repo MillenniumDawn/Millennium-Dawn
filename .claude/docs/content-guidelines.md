@@ -92,7 +92,7 @@ A tree can be balanced and still formulaic. Compare a new tree against Iran
 ## Miscellaneous
 
 - Do not add nations to the bookmarks screen. Leads do that after merge.
-- Add the `Changelog.txt` entry before review.
+- Before review, check player-facing changes against the [changelog rules](../skills/changelog/SKILL.md).
 - Drop cosmetic tags that no longer apply.
 - A new tag needs an OOB, name lists, political structure, starting laws, and a starting
   leader. Name lists: `namelist-reference.md`.

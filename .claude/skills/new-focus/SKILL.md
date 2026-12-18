@@ -9,21 +9,20 @@ Country TAG (3-letter code): $ARGUMENTS
 
 Steps:
 
-1. Confirm the TAG is valid (3 uppercase letters). If $ARGUMENTS is empty, ask the user for the TAG.
+1. Verify the TAG in `common/country_tags/`. If $ARGUMENTS is empty, ask for the TAG.
 
-2. Check if `common/national_focus/05_<TAG>.txt` already exists (uppercase TAG). If it does, warn the user before proceeding.
+2. Check for an existing tree using “Files and container” in `.claude/docs/focus-tree-reference.md`. If a tree matches, the destination exists, or ownership is unclear, report the paths and stop before writing.
 
-3. Create the file at `common/national_focus/05_<TAG>.txt` (uppercase TAG) with:
+3. Create `common/national_focus/05_<country_name>.txt` with:
    - A `focus_tree` container block with the correct `id`, `country` filter, and a placeholder `continuous_focus_position`
    - One starter focus block following the required property order (see "Property order" in `.claude/docs/focus-tree-reference.md`)
    - The root focus id following the pattern `TAG_start`
    - All tags capitalised in script IDs (e.g. `SER_free_market_capitalism`, not `ser_free_market_capitalism`)
    - `relative_position_id` on all focuses after the root (all focus trees must use relative positioning)
-   - Logging in completion_reward: `log = "[GetDateText]: [Root.GetTag]: Focus TAG_start"`
+   - Log `[Root.GetTag]` in a real reward. Omit a log-only reward.
    - `search_filters` (required on all focuses)
    - `ai_will_do` (required on all focuses)
-   - Commented-out optional blocks (allow_branch, prerequisite, mutually_exclusive, bypass, cancel, select_effect, bypass_effect) as scaffolding hints; remind the user to remove any that stay empty (empty trigger blocks are bloat)
-   - Omit default values: `cancel_if_invalid = yes`, `continue_if_invalid = no`, `available_if_capitulated = no`
+   - Omit defaults, empty blocks, and commented-out placeholders.
 
 4. Create the minimum localisation entry. If `localisation/english/MD_focus_<TAG>_l_english.yml` exists, append to it; otherwise create it with the `l_english:` header. Add keys for `TAG_start` and `TAG_start_desc`. Follow localisation rules: UTF-8 with BOM, 1-space indent, no trailing version numbers.
 

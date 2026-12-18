@@ -22,19 +22,22 @@ Skip generated and binary assets.
 
 - Trivial change (one small file, under about 80 changed lines, no hot path or
   cross-country logic): review it inline. Dispatch at most one focused agent.
-- Localisation only: `localisation-editor` and `performance-analyzer`.
+- Localisation only: `code-quality-reviewer` with the English localisation rules.
+  Include `performance-analyzer` only for runtime work such as scripted lookups.
 - Normal change: the lanes below, minus any with nothing in scope.
 
 ## 3. Launch the reviewers in parallel
 
-Send every applicable lane in one message. Tell each one to report findings only.
+Assign every lane read-only review, even when the user requested fixes. Reviewers
+report findings only. The parent owns edits after merging the findings. If a role
+is unavailable, apply its checklist inline.
 
 - `code-quality-reviewer`: correctness, standards, readability, localisation.
-- Adversarial edge cases: `head-mod-developer`, applying
+- Adversarial edge cases: `code-quality-reviewer`, applying
   `.claude/docs/bug-patterns.md`.
 - `performance-analyzer`: `.claude/docs/performance-patterns.md`.
-- `simplify-analyzer`: simplification opportunities.
-- Content design: `head-mod-developer`, checking against
+- Simplification: `code-quality-reviewer` with `.claude/docs/simplification-patterns.md`.
+- Content design: `code-quality-reviewer`, checking against
   `.claude/docs/content-guidelines.md` and the two guides it names. Skip categories that
   do not apply to the file type.
 - `tools-reviewer`: only when `tools/**` changed. Dispatch it here, never from inside

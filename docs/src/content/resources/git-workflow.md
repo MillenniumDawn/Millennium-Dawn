@@ -249,7 +249,7 @@ When your work is ready for review, open a pull request (PR) to merge your branc
 ## PR Best Practices
 
 - Keep PRs focused on a single feature or fix.
-- Update [Changelog.txt](https://github.com/MillenniumDawn/Millennium-Dawn/blob/main/Changelog.txt) under the current version heading.
+- List only player-facing changes in `Changelog.txt`. Skip internal-only PRs. See the [Changelog Guide](/dev-resources/changelog-guide/).
 - Add yourself to [AUTHORS.md](https://github.com/MillenniumDawn/Millennium-Dawn/blob/main/docs/src/content/misc/authors.md) if this is your first contribution.
 - Respond to review feedback promptly.
 

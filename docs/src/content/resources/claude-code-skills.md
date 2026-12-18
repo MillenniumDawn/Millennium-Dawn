@@ -11,19 +11,19 @@ The Millennium Dawn repository includes a set of Claude Code skills, slash comma
 
 ## Quick Reference
 
-| Skill                         | What it does                                                                     |
-| ----------------------------- | -------------------------------------------------------------------------------- |
-| `/validate`                   | Run all validation tools against changed or staged files                         |
-| `/standardize <file>`         | Auto-reformat a focus, event, decision, or idea file to MD conventions           |
-| `/new-focus <TAG>`            | Scaffold a new focus tree file with stubs and localisation keys                  |
-| `/add-leader <TAG>`           | Scaffold generals, field marshals, and admirals using the correct count formulas |
-| `/lifecycle-check <TAG>`      | Audit a branch against the focus tree lifecycle checklist                        |
-| `/search-filter-check <file>` | Validate `search_filters` on every focus against the approved filter list        |
-| `/content-review <file>`      | Full content quality checklist (economic, political, visual, military, AI)       |
-| `/review-branch`              | Quick standards review of the entire branch diff                                 |
-| `/audit <file>`               | Deep multi-agent audit: simplification + performance + content                   |
-| `/fix-issue <number>`         | Find and fix a GitHub issue, then open a PR                                      |
-| `/changelog`                  | Summarize branch changes, update `Changelog.txt`, and merge duplicates           |
+| Skill                         | What it does                                              |
+| ----------------------------- | --------------------------------------------------------- |
+| `/validate`                   | Run the full suite or use `staged` for staged files       |
+| `/standardize <file>`         | Format a file to project conventions                      |
+| `/new-focus <TAG>`            | Scaffold a focus tree and English localisation            |
+| `/add-leader <TAG>`           | Scaffold generals, field marshals, and admirals           |
+| `/lifecycle-check <TAG>`      | Check a branch against the focus tree lifecycle checklist |
+| `/search-filter-check <file>` | Check the search filters on every focus                   |
+| `/content-review <file>`      | Check content against the review guide                    |
+| `/adversarial-review`         | Look for edge cases and silent failures                   |
+| `/audit [file]`               | Review a file or the whole branch                         |
+| `/fix-issue <number>`         | Fix a GitHub issue and open or update a PR                |
+| `/changelog`                  | List player-facing changes and merge duplicate entries    |
 
 ---
 
@@ -31,13 +31,11 @@ The Millennium Dawn repository includes a set of Claude Code skills, slash comma
 
 There are three review skills with different scopes:
 
-**`/review-branch`**: fast, inline, single-pass. Covers coding standards, performance patterns, logic correctness, localisation, and quick content design checks. Best for PR review gating. Runs in one pass without sub-agents.
+**`/adversarial-review`**: looks for cases where a change breaks in practice, such as an event firing in the wrong scope.
 
 **`/content-review`**: focused on design quality. Checks the full developer content review guide: economic balance, political guidelines, visual standards, military counts, AI rules, and miscellaneous checklist items. Best when a developer thinks their content is submission-ready.
 
-**`/audit`**: deep, multi-agent. Spawns three parallel agents (simplification, performance, content review) and merges their findings. Can also apply fixes. Best for a pre-merge cleanup sprint or a thorough file-level analysis.
-
-These are additive tiers, not alternatives, running all three gives the most complete picture.
+**`/audit`**: combines the relevant checks for correctness, edge cases, performance, simplicity, and content. Reviewers report findings. The assistant applies fixes only when asked.
 
 ---
 
@@ -50,9 +48,9 @@ For developers building new country content, the recommended flow is:
 3. `/search-filter-check <file>`: validate search filters before submitting
 4. `/lifecycle-check <TAG>`: audit which lifecycle items are done
 5. `/content-review`: full design quality pass
-6. `/review-branch`: coding standards pass
-7. `/validate`: run automated validation tools
-8. `/changelog`: update the changelog
+6. `/audit`: review the branch
+7. `/validate`: run local validation if needed, otherwise leave it to CI
+8. `/changelog`: record [player-facing changes](/dev-resources/changelog-guide/) only
 
 ---
 
@@ -68,7 +66,7 @@ For developers building new country content, the recommended flow is:
 
 Skills are Markdown files in `.claude/skills/<name>/SKILL.md`. Each file contains instructions that Claude Code follows when the skill is invoked. Reference docs used by the skills live in `.claude/docs/`.
 
-To update a skill's behavior, edit the relevant `.SKILL.md` file. To add a new skill, create a directory under `.claude/skills/` with a `SKILL.md` inside.
+Edit `SKILL.md` under `.claude/skills/`, not a separate copy. For clients that read `.agents/skills/`, see the [project skill setup](https://github.com/MillenniumDawn/Millennium-Dawn/blob/main/.claude/skills/README.md).
 
 ---
 

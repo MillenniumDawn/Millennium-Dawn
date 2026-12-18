@@ -237,8 +237,8 @@ A tree can be perfectly balanced and still feel formulaic. These questions catch
 - **Have I reviewed my content?**
   Review your content at least twice before requesting a review.
 
-- **Have I added my content additions to Changelog.txt?**
-  You are responsible for documenting your content in the changelog before submitting for review.
+- **Have I listed the player-facing changes in `Changelog.txt`?**
+  Follow the [Changelog Guide](/dev-resources/changelog-guide/). Skip this check for internal work.
 
 - **Have I reviewed my pipeline?**
   Review the CI pipeline to ensure it has either succeeded or any errors are acknowledged and explained.
