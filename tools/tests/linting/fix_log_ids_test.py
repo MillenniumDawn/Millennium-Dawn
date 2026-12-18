@@ -43,7 +43,9 @@ def test_focus_finder_dispatches_to_focus_and_decision():
     assert _finder_for("common/decisions/x.txt") is dec_fn
     assert _finder_for("events/x.txt") is event_fn
     assert _finder_for("common/ideas/x.txt") is idea_fn
-    assert _finder_for("common/units/x.txt")([]) == []
+    other = _finder_for("common/units/x.txt")
+    assert other is not None
+    assert other([]) == []
     assert _finder_for("map/x.txt") is None
 
 
@@ -165,6 +167,67 @@ def test_apply_rewrites_log_subject_name_to_tag(tmp_path, relpath, body):
     assert "[This.GetTag]: focus TST_named executed" in target.read_text(
         encoding="utf-8"
     )
+
+
+@pytest.mark.parametrize(
+    ("path", "original", "corrected", "count"),
+    [
+        pytest.param(
+            "common/on_actions/test.txt",
+            'on_operation_completed = {\n\t#log = "[This.GetName] [From.GetName] [Root.GetName]"\n}\n',
+            'on_operation_completed = {\n\t#log = "[This.GetName] [From.GetTag] [Root.GetTag]"\n}\n',
+            2,
+            id="preserve operation and comment",
+        ),
+        pytest.param(
+            "common/decisions/test.txt",
+            'group = {\n\ttest = {\n\t\tstate_target = yes\n\t\tlog = "[GetDateText]: [Root.GetName]: Decision test in [FROM.GetTag]"\n\t}\n}\n',
+            'group = {\n\ttest = {\n\t\tstate_target = yes\n\t\tlog = "[GetDateText]: [Root.GetTag]: Decision test in [FROM.GetName]"\n\t}\n}\n',
+            2,
+            id="country and state on one line",
+        ),
+        pytest.param(
+            "events/test.txt",
+            '#\tlog = "[GetDateText]: [This.GetName]: tst.1.a executed"\n',
+            '#\tlog = "[GetDateText]: [This.GetTag]: tst.1.a executed"\n',
+            1,
+            id="disabled event",
+        ),
+        pytest.param(
+            "events/test.txt",
+            "# operative_leader_event = {\n#\toption = {\n"
+            '#\t\tlog = "[GetDateText]: [This.GetName]: tst.1.a executed"\n#\t}\n# }\n'
+            '# log = "[GetDateText]: [This.GetName]: tst.2.a executed"\n',
+            "# operative_leader_event = {\n#\toption = {\n"
+            '#\t\tlog = "[GetDateText]: [This.GetName]: tst.1.a executed"\n#\t}\n# }\n'
+            '# log = "[GetDateText]: [This.GetTag]: tst.2.a executed"\n',
+            1,
+            id="disabled operative scope ends at its closing brace",
+        ),
+        pytest.param(
+            "events/test.txt",
+            '#state_event = {\n# immediate = {\n# log = "[GetDateText]: [Root.GetTag]: event tst.1"\n# }\n# }\n',
+            '#state_event = {\n# immediate = {\n# log = "[GetDateText]: [Root.GetName]: event tst.1"\n# }\n# }\n',
+            1,
+            id="fix disabled state subject without enabling it",
+        ),
+        pytest.param(
+            "common/military_industrial_organization/organizations/test.txt",
+            'log = "[GetDateText]: Test Republic: TST_factory in [THIS.GetName]"\n',
+            'log = "[GetDateText]: Test Republic: TST_factory in [THIS.GetName]"\n',
+            0,
+            id="do not guess a literal country scope",
+        ),
+    ],
+)
+def test_log_scope_fixes(tmp_path, path, original, corrected, count):
+    from fix_log_ids import fix_file
+
+    target = tmp_path / path
+    _write(target, original)
+    assert fix_file(str(target)) == (str(target), count)
+    assert target.read_text(encoding="utf-8") == corrected
+    assert fix_file(str(target)) == (str(target), 0)
 
 
 def test_apply_dry_run_does_not_write(tmp_path):

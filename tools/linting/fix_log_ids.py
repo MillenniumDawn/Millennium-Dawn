@@ -1,14 +1,11 @@
 #!/usr/bin/env python3
 """Rewrite mismatched log IDs in focus/decision/event/idea log strings (Check C sweep),
-and GetName log subjects to GetTag in every common/ and events/ file.
+and fix scope getters in active and commented logs in common/ and events/.
 
 Shares detection with check_common_mistakes.py's _find_focus_log_mismatches /
 _find_decision_log_mismatches / _find_event_log_mismatches /
-_find_idea_log_mismatches (Check C) -- same core, so a clean run of the checker
-implies a clean run here and vice versa. Only the mismatched ID token inside the
-quoted log string is rewritten; complete/timeout/remove/cancel phrasing around it
-is left untouched. Scope: common/national_focus/, common/decisions/, common/ideas/,
-and events/ for ids; all of common/ and events/ for subjects.
+_find_idea_log_mismatches (Check C) and _find_log_subject_names. Only the
+wrong ID or getter is replaced. Literal country names need manual scope selection.
 """
 
 import os
@@ -70,7 +67,14 @@ def _apply(filepath, dry_run):
     except Exception:
         return (filepath, 0)
 
-    mismatches = finder(lines) + _find_log_subject_names(lines)
+    mismatches = finder(lines)
+    mismatches.extend(
+        match
+        for match in _find_log_subject_names(
+            lines, finder is _find_decision_log_mismatches
+        )
+        if match[3] is not None
+    )
     if not mismatches:
         return (filepath, 0)
 
