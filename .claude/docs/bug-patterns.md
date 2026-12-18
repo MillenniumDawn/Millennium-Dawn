@@ -45,11 +45,11 @@ Ask these systematically against every changed block. If the answer is "no, it's
 **Timing & State Transitions**
 
 - `available = { always = no }` paired with a `bypass`: if the bypass trigger is unreachable (e.g., depends on a skipped event chain), the player is permanently hard-locked. Verify the bypass can actually fire.
-- `fire_only_once = yes` combined with `days_remove` on the same decision: the engine handles this inconsistently; one clause usually silently overrides the other.
+- A mission intended to repeat after timeout must not use `fire_only_once = yes`.
 - Event fired to another country (`country_event = { id = X days = N }`): what if the target no longer exists when the delay expires? What if already at war with ROOT?
 - `on_action` events referencing scoped variables from the triggering context: verify the variable is still valid in the event's scope.
 - Event option firing its own event ID: infinite loop.
-- `days_remove` without a paired `remove_effect`: the idea/modifier lapses on the timer but its effect never reverses.
+- Does anything use the decision's `days_remove` timer? A missing `remove_effect` alone is not a bug. See [Timers](decision-reference.md#timers).
 
 **Variable & Array Safety**
 
@@ -67,8 +67,7 @@ Ask these systematically against every changed block. If the answer is "no, it's
 **Cross-Country Mechanics**
 
 - Permanent effects applied directly to another nation (not via event): target player has no agency. Includes `add_timed_idea` to a tag, force-joining factions, etc.
-- `will_lead_to_war_with = TAG` without an actual wargoal granted in the same `completion_reward`: the tooltip lies.
-- Focus that sends an event (or chained events) declaring war at the owner's scope needs `will_lead_to_war_with` too, even with no direct wargoal in `completion_reward` (checked by `check_common_mistakes.py`; wargoal grants count as demands).
+- Trace the focus reward and its event chain. A war declaration or wargoal at the focus owner's scope needs a matching `will_lead_to_war_with` hint, even if indirect. Flag an unsupported hint only after checking those paths. A proxy's war does not count.
 
 **GUI & Script-Glue Edge Cases**
 

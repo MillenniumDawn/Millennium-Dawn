@@ -181,11 +181,11 @@ _CUB_DAILY_CACHE = [
 ]
 
 
-def _logged_decision(text):
+def _logged_decision(text, fields=""):
     """TST_decision whose complete_effect carries one log line."""
     return [
         "TST_category = {\n",
-        "\tTST_decision = {\n",
+        f"\tTST_decision = {{{fields}\n",
         "\t\tcomplete_effect = {\n",
         f'\t\t\tlog = "{text}"\n',
         "\t\t}\n",
@@ -1090,6 +1090,87 @@ _COUNT_CASES: dict[
             "effect log names the country with GetName",
             1,
             ['\tlog = "[GetDateText]: [ROOT.GetName]: Effect TST_effect"\n'],
+        ),
+        (
+            "disabled log is checked but mentions in prose or trailing comments are not",
+            1,
+            [
+                '  # log = "[GetDateText]: [This.GetName]: tst.1.a executed"\n',
+                '# Example: log = "[GetDateText]: [This.GetName]: example"\n',
+                'x = yes # log = "[GetDateText]: [Root.GetName]: example"\n',
+            ],
+        ),
+        (
+            "disabled operation keeps nested country scope and stops at live code",
+            0,
+            [
+                "# on_operation_completed = {\n",
+                "#   effect = {\n",
+                '#     log = "[GetDateText]: [This.GetName]: }"\n',
+                "#     ROOT = {\n",
+                '#       log = "[GetDateText]: [This.GetTag]: success"\n',
+                "#     }\n",
+                "#   }\n",
+                'log = "[GetDateText]: [This.GetTag]: country"\n',
+            ],
+        ),
+        (
+            "hard-coded country before a content id, option or decision",
+            3,
+            [
+                'log = "[GetDateText]: Test Republic: TST_factory built in [THIS.GetName]"\n',
+                '#log = "[GetDateText]: Test Republic: test.1.a executed"\n',
+                'log = "[GetDateText]: Test Republic: Decision test"\n',
+            ],
+        ),
+        (
+            "diagnostics and a state name are not countries",
+            0,
+            [
+                'log = "[GetDateText]: ERROR: TST_effect called with invalid arguments"\n',
+                'log = "[GetDateText]: GLOBAL: Event summary"\n',
+                'log = "[GetDateText]: [PREV.GetTag]: TST_factory built in [THIS.GetName]"\n',
+                'log = "[GetDateText]: [THIS.GetTag]: [FROM.GetName] has died"\n',
+            ],
+        ),
+        (
+            "operation has two countries and no tag of its own",
+            2,
+            [
+                "\ton_operation_completed = {\n",
+                "\t\teffect = {\n",
+                '\t\t\t#log = "This: [This.GetName] From: [From.GetName] Root: [Root.GetName]"\n',
+                '\t\t\tROOT = { log = "[GetDateText]: [This.GetTag]: success" }\n',
+                "\t\t}\n",
+                "\t}\n",
+            ],
+        ),
+        (
+            "states, operatives and operations do not have tags",
+            3,
+            [
+                'state_event = { option = { log = "[GetDateText]: [This.GetTag]: tst.1.a executed" } }\n',
+                'operative_leader_event = { immediate = { log = "[GetDateText]: [Root.GetTag]: event tst.1" } }\n',
+                'on_operation_completed = { effect = { log = "This: [This.GetTag]" } }\n',
+            ],
+        ),
+        (
+            "decision names its target country",
+            1,
+            _logged_decision(
+                "[GetDateText]: [Root.GetTag]: Decision TST_decision target: [From.GetName]",
+                " targets = { TST }",
+            ),
+            True,
+        ),
+        (
+            "do not infer a target from a nested field",
+            0,
+            _logged_decision(
+                "[GetDateText]: [Root.GetTag]: Decision TST_decision [From.GetName]",
+                " custom = { targets = { TST } }",
+            ),
+            True,
         ),
         (
             "GetTag subject with a GetName state not flagged",
