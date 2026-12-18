@@ -3190,17 +3190,26 @@ def _log_messages(src):
 
 def _log_block_getters(src, key, scopes):
     opener = re.compile(rf"\b{key}\s*=\s*\{{")
-    for start, end, _ in _outer_blocks(
-        src, _lines_with(src, key), lambda i: opener.search(src.depth_code[i])
-    ):
+    disabled_opener = re.compile(rf"^\s*#\s*{key}\s*=\s*\{{")
+    for start in _lines_with(src, key):
+        disabled = disabled_opener.match(src[start])
+        if not disabled and not opener.search(src.depth_code[start]):
+            continue
         depth = 0
-        for row in range(start, end):
+        for row in range(start, len(src)):
+            code = src.depth_code[row]
+            if disabled:
+                if code.strip():  # A partial comment block must not scope live code.
+                    break
+                code = _code_for_depth(src[row].replace("#", " ", 1))
             if "log" in src[row]:
                 # A block nested inside the option or effect can change THIS.
-                prefix = src.depth_code[row].partition("log")[0]
+                prefix = code.partition("log")[0]
                 direct = depth + prefix.count("{") - prefix.count("}") <= 2
                 yield row, {**scopes, "THIS": "GetName" if direct else None}
-            depth += src.delta[row]
+            depth += code.count("{") - code.count("}")
+            if depth <= 0:
+                break
 
 
 def _log_scope_getters(src, decisions):

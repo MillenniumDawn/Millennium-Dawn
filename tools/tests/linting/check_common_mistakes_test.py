@@ -1101,6 +1101,20 @@ _COUNT_CASES: dict[
             ],
         ),
         (
+            "disabled operation keeps nested country scope and stops at live code",
+            0,
+            [
+                "# on_operation_completed = {\n",
+                "#   effect = {\n",
+                '#     log = "[GetDateText]: [This.GetName]: }"\n',
+                "#     ROOT = {\n",
+                '#       log = "[GetDateText]: [This.GetTag]: success"\n',
+                "#     }\n",
+                "#   }\n",
+                'log = "[GetDateText]: [This.GetTag]: country"\n',
+            ],
+        ),
+        (
             "hard-coded country before a content id, option or decision",
             3,
             [

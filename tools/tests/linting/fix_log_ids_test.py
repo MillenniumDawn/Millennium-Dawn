@@ -194,6 +194,24 @@ def test_apply_rewrites_log_subject_name_to_tag(tmp_path, relpath, body):
             id="disabled event",
         ),
         pytest.param(
+            "events/test.txt",
+            "# operative_leader_event = {\n#\toption = {\n"
+            '#\t\tlog = "[GetDateText]: [This.GetName]: tst.1.a executed"\n#\t}\n# }\n'
+            '# log = "[GetDateText]: [This.GetName]: tst.2.a executed"\n',
+            "# operative_leader_event = {\n#\toption = {\n"
+            '#\t\tlog = "[GetDateText]: [This.GetName]: tst.1.a executed"\n#\t}\n# }\n'
+            '# log = "[GetDateText]: [This.GetTag]: tst.2.a executed"\n',
+            1,
+            id="disabled operative scope ends at its closing brace",
+        ),
+        pytest.param(
+            "events/test.txt",
+            '#state_event = {\n# immediate = {\n# log = "[GetDateText]: [Root.GetTag]: event tst.1"\n# }\n# }\n',
+            '#state_event = {\n# immediate = {\n# log = "[GetDateText]: [Root.GetName]: event tst.1"\n# }\n# }\n',
+            1,
+            id="fix disabled state subject without enabling it",
+        ),
+        pytest.param(
             "common/military_industrial_organization/organizations/test.txt",
             'log = "[GetDateText]: Test Republic: TST_factory in [THIS.GetName]"\n',
             'log = "[GetDateText]: Test Republic: TST_factory in [THIS.GetName]"\n',
