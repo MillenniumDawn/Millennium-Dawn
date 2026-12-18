@@ -1,5 +1,54 @@
 # Norwegian event helper effects
 
+NRY_build_ofoten_double_track = {
+	build_railway = {
+		level = 2
+		path = { 192 9083 6208 11155 6165 }
+	}
+	NRY = {
+		set_temp_variable = { treasury_change = -3.5 }
+		modify_treasury_effect = yes
+		add_opinion_modifier = { target = SWE modifier = NRY_nordic_goodwill }
+	}
+	SWE = {
+		set_temp_variable = { treasury_change = -3.5 }
+		modify_treasury_effect = yes
+		add_opinion_modifier = { target = NRY modifier = NRY_nordic_goodwill }
+	}
+}
+
+NRY_build_oslo_stockholm_line = {
+	build_railway = {
+		level = 3
+		path = { 6115 11078 179 161 11114 9054 6164 9209 9185 35 6127 6050 }
+	}
+	NRY = {
+		set_temp_variable = { treasury_change = -7 }
+		modify_treasury_effect = yes
+		add_opinion_modifier = { target = SWE modifier = NRY_nordic_goodwill }
+	}
+	SWE = {
+		set_temp_variable = { treasury_change = -3.5 }
+		modify_treasury_effect = yes
+		add_opinion_modifier = { target = NRY modifier = NRY_nordic_goodwill }
+	}
+}
+
+NRY_build_arctic_railway = {
+	build_railway = {
+		level = 1
+		path = { 124 11115 203 167 3069 3097 9116 }
+	}
+	NRY = {
+		set_temp_variable = { treasury_change = -7 }
+		modify_treasury_effect = yes
+	}
+	FIN = {
+		medium_expenditure = yes
+		add_opinion_modifier = { target = NRY modifier = NRY_nordic_goodwill }
+	}
+}
+
 # Leopard 2A5 purchase from Germany; reads no inputs, buyer is always NRY regardless of ROOT
 NRY_GER_tank_purchase = {
 	if = {
@@ -148,12 +197,58 @@ NRY_veidekke_build_finland = {
 	change_influence_percentage = yes
 }
 NRY_boost_agri_opinions = {
-	set_temp_variable = { temp_opinion = 5 }
-	change_farmers_opinion = yes
-	set_temp_variable = { temp_opinion = 5 }
-	change_landowners_opinion = yes
-	set_temp_variable = { temp_opinion = 5 }
-	change_oligarchs_opinion = yes
+	set_temp_variable = { party_index = 15 }
+	set_temp_variable = { party_popularity_increase = 0.01 }
+	set_temp_variable = { temp_outlook_increase = 0.01 }
+	change_relative_party_popularity = yes
+}
+
+NRY_confirm_haakon_marriage = {
+	set_country_flag = NRY_haakon_married
+	clr_country_flag = NRY_royal_courtship_pending
+}
+
+NRY_swedish_marriage_agreement = {
+	set_temp_variable = { receiver_nation = NRY.id }
+	set_temp_variable = { sender_nation = SWE.id }
+	set_improved_trade_agreement = yes
+	set_temp_variable = { percent_change = 3 }
+	set_temp_variable = { tag_index = NRY.id }
+	change_influence_percentage = yes
+}
+
+NRY_end_four_percent_rule = {
+	if = {
+		limit = { has_country_flag = NRY_four_percent_rule_adopted }
+		clr_country_flag = NRY_four_percent_rule_adopted
+		custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = NRY_petroleum_fund_modifier }
+		add_to_variable = { NRY_fund_roi_modifier = -0.01 tooltip = return_on_investment_modifier_tt }
+	}
+}
+
+# Effect: NRY_form_elected_cabinet
+# Purpose: Forms the agreed cabinet without replacing a returning prime minister.
+# Parameters:
+# - NRY_cabinet_leader: elected party leading the cabinet
+# - col_one (optional): first elected coalition partner
+# - col_two (optional): second elected coalition partner
+NRY_form_elected_cabinet = {
+	set_temp_variable = { rul_party_temp = NRY_cabinet_leader }
+	set_temp_variable = { retain_coalition_leader = { value = ruling_party equals = rul_party_temp } }
+	if = {
+		limit = { check_variable = { retain_coalition_leader = 0 } }
+		set_variable = { current_term = 1 }
+	}
+	set_temp_variable = { disable_elections = 0 }
+	change_ruling_party_effect = yes
+	# A cabinet change restarts the election clock; put it back on the September, four-year Storting cycle.
+	# global.month can still read August on 1 September, so the month is set, not read.
+	hidden_effect = {
+		set_temp_variable = { election_year_param = NRY_last_election_year }
+		set_temp_variable = { election_month_param = 9 }
+		set_temp_variable = { election_freq = 48 }
+		set_elections_with_frequency = yes
+	}
 }
 
 # Kongsberg corporate history. Five milestones set the route; the closing milestone

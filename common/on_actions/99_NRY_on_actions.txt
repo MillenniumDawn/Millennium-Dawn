@@ -1,0 +1,141 @@
+on_actions = {
+	on_monthly_NRY = {
+		effect = {
+			if = {
+				limit = {
+					western_conservatism_are_in_power = yes
+					has_elections = yes
+					NOT = { has_country_flag = elections_in_progress }
+				}
+				if = {
+					limit = {
+						NOT = { is_in_array = { gov_coalition_array = 20 } }
+						check_variable = { party_pop_elect_array^20 > 0.099 }
+						NRY_blue_blue_parties_elected = yes
+						NOT = { has_completed_focus = NRY_centre_right_government }
+						NOT = { has_country_flag = NRY_progress_cabinet_offered }
+					}
+					# One offer per parliamentary term
+					set_country_flag = { flag = NRY_progress_cabinet_offered days = 1460 value = 1 }
+					country_event = norway.109
+				}
+				else_if = {
+					limit = {
+						is_in_array = { gov_coalition_array = 20 }
+						date > 2020.1.1
+						NOT = { has_country_flag = NRY_progress_walkout_raised }
+					}
+					set_country_flag = NRY_progress_walkout_raised
+					country_event = norway.110
+				}
+			}
+
+			# Sweden or Finland has applied to NATO while Russia is at war with Ukraine
+			if = {
+				limit = {
+					has_idea = NATO_member
+					country_exists = SOV
+					SOV = { has_war_with = UKR }
+				}
+				add_to_temp_array = { nry_nordic_applicants = SWE.id }
+				add_to_temp_array = { nry_nordic_applicants = FIN.id }
+				for_each_scope_loop = {
+					array = nry_nordic_applicants
+					if = {
+						limit = {
+							exists = yes
+							has_country_flag = NATO_Aspirant
+							NOT = { has_idea = NATO_member }
+							NOT = { has_country_flag = nry_nordic_nato_bid_raised }
+						}
+						set_country_flag = nry_nordic_nato_bid_raised
+						save_event_target_as = nry_nordic_nato_applicant
+						ROOT = { country_event = norway_fp.1 }
+					}
+				}
+			}
+
+			# Autumn Barents Sea quota talks while Russia is at war with Ukraine
+			if = {
+				limit = {
+					check_variable = { global.month = 10 }
+					NOT = { has_country_flag = NRY_barents_quota_talks }
+					NOT = { has_war_with = SOV }
+					country_exists = SOV
+					SOV = { has_war_with = UKR }
+				}
+				set_country_flag = { flag = NRY_barents_quota_talks days = 330 value = 1 }
+				country_event = norway_fp.2
+			}
+
+			# The oil slump fires when the price falls through the floor, not while it sits low
+			if = {
+				limit = { check_variable = { global.oil_price > 6 } }
+				set_country_flag = NRY_oil_price_armed
+			}
+			else_if = {
+				limit = {
+					check_variable = { global.oil_price < 4.5 }
+					has_country_flag = NRY_oil_price_armed
+					NOT = { has_country_flag = NRY_oil_slump_cooldown }
+					check_variable = { resource_exported@oil > 0 }
+				}
+				clr_country_flag = NRY_oil_price_armed
+				set_country_flag = { flag = NRY_oil_slump_cooldown days = 1460 value = 1 }
+				country_event = norway.120
+			}
+
+			if = {
+				limit = {
+					has_global_flag = COVID_start_of_pandemic
+					NOT = { has_country_flag = NRY_pandemic_budget_raised }
+					check_variable = { int_investments > 0 }
+				}
+				set_country_flag = NRY_pandemic_budget_raised
+				country_event = { id = norway.122 days = 10 }
+			}
+		}
+	}
+
+	on_new_term_election = {
+		effect = {
+			if = {
+				limit = { original_tag = NRY }
+				set_variable = { NRY_last_election_year = global.year }
+				country_event = { id = norway.192 days = 15 }
+			}
+		}
+	}
+
+	# ROOT = attacking side, FROM = defending side
+	on_war_relation_added = {
+		effect = {
+			if = {
+				limit = {
+					OR = {
+						AND = {
+							original_tag = SOV
+							FROM = { original_tag = UKR }
+						}
+						AND = {
+							original_tag = UKR
+							FROM = { original_tag = SOV }
+						}
+					}
+					country_exists = NRY
+					NRY = {
+						NOT = { has_war_with = SOV }
+						NOT = { is_in_faction_with = SOV }
+						NOT = { has_country_flag = NRY_russian_war_response_queued }
+					}
+				}
+				NRY = {
+					set_country_flag = NRY_russian_war_response_queued
+					country_event = { id = norway.115 days = 2 }
+					country_event = { id = norway_fp.53 days = 30 }
+					country_event = { id = norway_fp.55 days = 365 }
+				}
+			}
+		}
+	}
+}
