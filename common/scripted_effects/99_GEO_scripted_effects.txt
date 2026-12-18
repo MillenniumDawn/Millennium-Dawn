@@ -19,11 +19,11 @@ GEO_record_august_outcome = {
 		set_country_flag = GEO_won2008_war
 	}
 	else = { set_country_flag = GEO_lost2008_war }
-	GEO_end_august_war = yes
 }
 
 GEO_sign_august_ceasefire = {
-	# Snapshot both sides before white peace changes the enemy lists and state control.
+	# Record control before withdrawal and settle the other participants before the war leaders.
+	GEO_record_august_outcome = yes
 	every_enemy_country = {
 		limit = {
 			OR = {
@@ -39,7 +39,7 @@ GEO_sign_august_ceasefire = {
 				}
 			}
 		}
-		add_to_temp_array = { GEO_interveners = THIS.id }
+		GEO = { white_peace = PREV }
 	}
 	SOV = {
 		every_enemy_country = {
@@ -52,24 +52,10 @@ GEO_sign_august_ceasefire = {
 					SOV = { has_war_with_wargoal_against = PREV }
 				}
 			}
-			add_to_temp_array = { GEO_defenders = THIS.id }
-		}
-	}
-	GEO_record_august_outcome = yes
-	for_each_scope_loop = {
-		array = GEO_interveners
-		if = {
-			limit = { has_war_with = GEO }
-			GEO = { white_peace = PREV }
-		}
-	}
-	for_each_scope_loop = {
-		array = GEO_defenders
-		if = {
-			limit = { has_war_with = SOV }
 			SOV = { white_peace = PREV }
 		}
 	}
+	GEO_end_august_war = yes
 	if = {
 		limit = { has_war_with = SOV }
 		if = {
