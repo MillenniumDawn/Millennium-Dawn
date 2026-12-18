@@ -28,7 +28,10 @@ This guide covers the Git workflow used by the Millennium Dawn team. It replaces
 
 - **`main`** is the stable, release-ready branch. Never commit directly to `main`.
 - **Feature branches** are created for each piece of work: a focus tree, event chain, bug fix, etc.
-- Branches are named descriptively: `ser-focus-tree`, `fix-election-event`, `ai-strategy-updates`.
+- Branch before editing. For an issue use `issue/<number>-<slug>`. Otherwise use
+  `feat/`, `fix/`, `docs/` or `chore/` followed by a short slug of two to five
+  lowercase words joined by hyphens. Examples: `feat/serbian-elections`,
+  `fix/election-event`, `docs/developer-guide`. Leave out agent names and session IDs.
 
 ## Creating a Branch
 
@@ -38,7 +41,7 @@ git checkout main
 git pull origin main
 
 # Create and switch to a new branch
-git checkout -b my-feature
+git checkout -b feat/serbian-elections
 ```
 
 ## Switching Branches
@@ -74,7 +77,7 @@ Outside contributors do not have write access to the main repository, so work fr
 4. Create a feature branch from `main`:
 
    ```bash
-   git checkout -b my-feature main
+   git checkout -b feat/serbian-elections main
    ```
 
 For cloning with GitHub Desktop instead of the command line, see [Git & GitHub Desktop](/dev-resources/md-git-resources/).
@@ -96,7 +99,7 @@ For installing GitHub Desktop and cloning the repository, see [Git & GitHub Desk
 1. Open GitHub Desktop, your changed files appear in the left panel.
 2. Select the files you want to include in this commit.
 3. Write a short, descriptive summary (e.g., "Add Serbian election focus tree").
-4. Click **Commit to my-feature**.
+4. Click **Commit to feat/serbian-elections**.
 
 ### Command Line
 
@@ -105,14 +108,12 @@ For installing GitHub Desktop and cloning the repository, see [Git & GitHub Desk
 git status
 
 # Stage specific files
-git add common/national_focus/05_SER_focus.txt
-git add localisation/english/MD_focus_SER_l_english.yml
+git add common/national_focus/05_serbia.txt
+git add localisation/english/MD_focus_SER_VOJ_MNT_l_english.yml
 
-# Or stage everything
-git add -A
-
-# Commit with a message
-git commit -m "Add Serbian election focus tree"
+# Review the staged changes before committing
+git diff --cached
+git commit -m "Added Serbian election focus tree"
 ```
 
 ## Commit Messages
@@ -131,7 +132,7 @@ git commit -m "Add Serbian election focus tree"
 After committing, your changes are only stored locally. Push them to GitHub so others can see them:
 
 ```bash
-git push origin my-feature
+git push origin feat/serbian-elections
 ```
 
 In GitHub Desktop, click the **Push** button.
@@ -141,7 +142,7 @@ In GitHub Desktop, click the **Push** button.
 Pull downloads any changes others have made to your branch:
 
 ```bash
-git pull origin my-feature
+git pull origin feat/serbian-elections
 ```
 
 In GitHub Desktop, click the **Pull** button.
@@ -165,18 +166,18 @@ git checkout main
 git pull origin main
 
 # Switch back to your branch and merge main in
-git checkout my-feature
+git checkout feat/serbian-elections
 git merge main
 ```
 
 ## Rebase (Cleaner History)
 
 ```bash
-git checkout my-feature
+git checkout feat/serbian-elections
 git rebase main
 ```
 
-> **Rebase vs Merge**: Rebase replays your commits on top of `main`, giving a linear history. Merge creates a merge commit. Both work, use whichever your team prefers. If unsure, use merge.
+> Rebase replays commits from your branch onto `main`, changing their IDs. Use merge for shared branches.
 
 ---
 
@@ -191,19 +192,10 @@ A merge conflict happens when Git can't automatically combine two changes to the
 
 ## How to Read
 
-Open the conflicted file. You'll see markers like this:
+When you merge `main` into your branch, Git marks two versions of each conflict:
 
-```
-<<<<<<< HEAD:events/MD_Init.txt
-your changes on the current branch
-=======
-changes from the branch being merged in (e.g., main)
->>>>>>> master:events/MD_Init.txt
-```
-
-- Everything between `<<<<<<< HEAD` and `=======` is **your version**.
-- Everything between `=======` and `>>>>>>> master` is **the other version**.
-- Decide which to keep (or combine both), then delete the markers.
+- **Your version** follows `<<<<<<< HEAD` and ends at `=======`.
+- **The incoming version** follows `=======` and ends at `>>>>>>> main`.
 
 ## How to Resolve
 
@@ -236,7 +228,7 @@ When your work is ready for review, open a pull request (PR) to merge your branc
 4. Set the base branch to `main` and the compare branch to your feature branch.
 5. Fill in:
    - **Title**: Short summary of what the PR does.
-   - **Description**: What changed and why. Mention if AI was used substantially.
+   - **Description**: Follow [PR descriptions and handoffs](/dev-resources/developer-setup/#pr-descriptions-and-handoffs), including the [AI disclosure](/dev-resources/developer-setup/#ai-policy-summary) when applicable.
 6. Submit the PR.
 
 ## What Happens Next
@@ -249,7 +241,7 @@ When your work is ready for review, open a pull request (PR) to merge your branc
 ## PR Best Practices
 
 - Keep PRs focused on a single feature or fix.
-- Update [Changelog.txt](https://github.com/MillenniumDawn/Millennium-Dawn/blob/main/Changelog.txt) under the current version heading.
+- List only player-facing changes in `Changelog.txt`. Skip internal-only PRs. See the [Changelog Guide](/dev-resources/changelog-guide/).
 - Add yourself to [AUTHORS.md](https://github.com/MillenniumDawn/Millennium-Dawn/blob/main/docs/src/content/misc/authors.md) if this is your first contribution.
 - Respond to review feedback promptly.
 
