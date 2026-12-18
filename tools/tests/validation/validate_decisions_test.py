@@ -1046,6 +1046,24 @@ _CHECK_CASES: Mapping[str, Mapping[str, tuple[Sequence[str], Sequence[object]]]]
         ),
     },
     "validate_available_repeats_target_root_trigger": {
+        "keep the actor's timed guard but report other repeats": (
+            [
+                _nested(
+                    "repeat",
+                    _block(
+                        "target_root_trigger",
+                        "NOT = { has_country_flag = wait }\nhas_idea = A",
+                    )
+                    + _block(
+                        "available", "NOT = { has_country_flag = wait }\nhas_idea = A"
+                    )
+                    + _block(
+                        "complete_effect", "set_country_flag = { flag = wait days = 5 }"
+                    ),
+                )
+            ],
+            [(_ROOT_REPEAT % "has_idea = A", "X.txt", 0)],
+        ),
         "exact repeat": (
             [
                 _nested(
