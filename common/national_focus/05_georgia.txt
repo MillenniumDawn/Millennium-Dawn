@@ -1989,6 +1989,14 @@ focus_tree = {
 
 		available = {
 			date > 2008.06.2
+			705 = { is_owned_and_controlled_by = SOO }
+			NOT = {
+				has_active_mission = GEO_the_conflict
+				has_war_with = SOO
+				has_war_with = SOV
+				has_war_together_with = SOO
+				is_ally_with = SOO
+			}
 			set_temp_variable = { border_war_attacker_state = 708 }
 			set_temp_variable = { border_war_defender_state = 705 }
 			border_war_can_start = yes
@@ -1997,7 +2005,7 @@ focus_tree = {
 
 		bypass = {
 			OR = {
-				GEO = { controls_state = 705 }
+				owns_state = 705
 				SOO = { is_subject_of = ROOT }
 			}
 		}
@@ -2009,6 +2017,7 @@ focus_tree = {
 				attacker = {
 					state = 708
 					num_provinces = 12
+					overlord_fights = no
 					on_win = georg_war2008.7
 					on_lose = georg_war2008.8
 					on_cancel = georg_war2008.8
@@ -2018,25 +2027,21 @@ focus_tree = {
 				defender = {
 					state = 705
 					num_provinces = 2
+					overlord_fights = no
 					on_win = georg_war2008.8
 					on_lose = georg_war2008.7
 					on_cancel = georg_war2008.8
 				}
 			}
-			SOV = {
-				country_event = {
-					id = georg_war2008.6
-					hours = 8
-					random_hours = 4
-				}
-			}
-			custom_effect_tooltip = TT_EFFECTS_FROM_EVENT
-			effect_tooltip = {
-				SOV = {
-					declare_war_on = {
-						target = GEO
-						type = take_claimed_state
-					}
+			if = {
+				limit = { country_exists = SOV }
+				SOV = { country_event = { id = georg_war2008.6 hours = 8 random_hours = 4 } }
+				custom_effect_tooltip = TT_EFFECTS_FROM_EVENT
+				effect_tooltip = {
+					SOV = { declare_war_on = { target = GEO type = take_claimed_state } }
+					custom_effect_tooltip = GEO_august_intervention_tt
+					unlock_decision_category_tooltip = GEO_tiblisis_gambit_decision_category
+					unlock_decision_tooltip = GEO_seek_august_ceasefire
 				}
 			}
 		}
@@ -2145,10 +2150,13 @@ focus_tree = {
 		}
 
 		bypass = {
+			NOT = {
+				has_country_flag = GEO_august_war
+				has_country_flag = GEO_lost2008_war
+				has_country_flag = GEO_won2008_war
+			}
 			OR = {
-				AND = {
-					GEO = { controls_state = 705 }
-				}
+				owns_state = 705
 				SOO = { is_subject_of = ROOT }
 			}
 		}

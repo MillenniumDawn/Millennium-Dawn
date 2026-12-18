@@ -90,9 +90,39 @@ GEO_cis_eu_influence_decision = {
 }
 
 GEO_tiblisis_gambit_decision_category = {
+	GEO_seek_august_ceasefire = {
+		icon = negotiate_icon
+		allowed = { original_tag = GEO }
+		visible = { GEO_august_talks_possible = yes }
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = GEO_august_talks_ready_tt
+				has_country_flag = { flag = GEO_august_war days > 13 }
+			}
+		}
+		days_re_enable = 14
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision GEO_seek_august_ceasefire"
+			custom_effect_tooltip = GEO_august_request_tt
+			hidden_effect = { SOV = { country_event = georg_war2008.10 } }
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { factor = 5 GEO_holds_south_ossetia = yes }
+			modifier = { factor = 5 surrender_progress > 0.1 }
+			modifier = { factor = 2 is_historical_focus_on = yes }
+		}
+	}
+
 	GEO_the_conflict = {
-		activation = {
-			always = no
+		activation = { always = no }
+		# The US mission's timeout must not override Georgia's refusal to sign.
+		cancel_trigger = { GEO = { has_country_flag = GEO_august_war } }
+		cancel_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision GEO_the_conflict"
+			clr_country_flag = georgian_conflict
 		}
 		available = {
 			GEO = {

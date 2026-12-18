@@ -649,58 +649,67 @@ country_event = {
 	}
 }
 
-# Georgia Warns Us about Special Operation
 country_event = {
 	id = georg_war2008.6
 	title = georg_war2008.6.t
 	desc = georg_war2008.6.d
 	picture = GFX_medvedev_decision
 	is_triggered_only = yes
-	fire_only_once = yes
-
-	trigger = { original_tag = SOV }
+	trigger = { GEO_russia_can_intervene = yes }
 
 	option = {
 		name = georg_war2008.6.a
 		log = "[GetDateText]: [This.GetTag]: georg_war2008.6.a executed"
-		GEO = {
-			if = {
-				limit = {
-					has_border_war_between = {
-						attacker = 708
-						defender = 705
-					}
-				}
-				cancel_border_war = {
-					dont_fire_events = yes
-					defender = 705
-					attacker = 708
-				}
-			}
-			if = {
-				limit = { NOT = { has_war_with = SOV } }
-				declare_war_on = {
-					target = SOV
-					type = take_claimed_state
-				}
-			}
+		if = {
+			limit = { GEO_russia_can_intervene = yes }
 			hidden_effect = {
-				SOV = {
-					country_event = { id = georg_war2008.10 hours = 120 random_hours = 2 }
+				every_enemy_country = { add_to_array = { SOV.GEO_prewar_enemies = THIS.id } }
+				GEO = {
+					every_enemy_country = { add_to_array = { GEO.GEO_prewar_enemies = THIS.id } }
+					set_country_flag = GEO_august_war
+					cancel_border_war = { dont_fire_events = yes attacker = 708 defender = 705 }
+				}
+			}
+			declare_war_on = { target = GEO type = take_claimed_state }
+			custom_effect_tooltip = GEO_august_intervention_tt
+			hidden_effect = {
+				if = {
+					limit = { has_war_with = GEO }
+					if = {
+						limit = { SOO = { NOT = { has_war_with = GEO } } }
+						SOO = {
+							add_to_war = {
+								targeted_alliance = SOV
+								enemy = GEO
+								hostility_reason = asked_to_join
+								single_target_only = yes
+							}
+						}
+					}
+					country_event = { id = georg_war2008.10 days = 5 }
+				}
+				else = {
+					GEO = {
+						GEO_end_august_war = yes
+						country_event = georg_war2008.8
+					}
 				}
 			}
 		}
 		ai_chance = {
 			base = 75
-			modifier = {
-				factor = 0.8
-				is_historical_focus_on = yes
-				tag = SOV
-			}
+			modifier = { factor = 2 is_historical_focus_on = yes }
+			modifier = { factor = 0.5 has_war = yes }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
 		}
 	}
 
-	option = { name = georg_war2008.6.b }
+	option = {
+		name = georg_war2008.6.b
+		custom_effect_tooltip = GEO_august_stand_aside_tt
+		ai_chance = { base = 1 }
+	}
 }
 
 country_event = {
@@ -709,17 +718,17 @@ country_event = {
 	desc = georg_war2008.7.d
 	picture = GFX_war_osset
 	is_triggered_only = yes
-	fire_only_once = yes
 
 	option = {
 		name = georg_war2008.7.a
 		trigger = { tag = GEO }
 		log = "[GetDateText]: [This.GetTag]: georg_war2008.7.a executed"
-		GEO = {
-			annex_country = {
-				target = SOO
-				transfer_troops = no
+		if = {
+			limit = {
+				NOT = { has_country_flag = GEO_august_war }
+				705 = { is_owned_and_controlled_by = SOO }
 			}
+			GEO_take_south_ossetia = yes
 			set_country_flag = GEO_won2008_war
 		}
 	}
@@ -736,21 +745,73 @@ country_event = {
 	desc = georg_war2008.8.d
 	picture = GFX_vostok_batallion
 	is_triggered_only = yes
-	fire_only_once = yes
+	trigger = {
+		tag = GEO
+		NOT = { has_country_flag = GEO_august_war }
+	}
 
 	option = {
 		name = georg_war2008.8.a
 		log = "[GetDateText]: [This.GetTag]: georg_war2008.8.a executed"
-		GEO = {
-			white_peace = SOO
-			set_country_flag = GEO_lost2008_war
+		custom_effect_tooltip = GEO_lose_war_2008_TT
+		set_country_flag = GEO_lost2008_war
+		ai_chance = { base = 10 }
+	}
+
+	option = {
+		name = georg_war2008.8.b
+		log = "[GetDateText]: [This.GetTag]: georg_war2008.8.b executed"
+		uncomplete_national_focus = { focus = GEO_tskinvali_attack }
+		ai_chance = {
+			base = 1
+			modifier = { factor = 3 has_global_flag = GEO_ATTACK_RUS_SUBPATH }
+			modifier = { factor = 0 has_war = yes }
 		}
+	}
+}
+
+country_event = {
+	id = georg_war2008.9
+	title = georg_war2008.9.t
+	desc = georg_war2008.9.d
+	picture = GFX_georg_army2008
+	is_triggered_only = yes
+	timeout_days = 3
+	trigger = { GEO_august_talks_possible = yes }
+
+	option = {
+		name = georg_war2008.9.a
+		log = "[GetDateText]: [This.GetTag]: georg_war2008.9.a executed"
+		custom_effect_tooltip = TT_IF_WE_DECLINE
+		custom_effect_tooltip = GEO_august_push_tt
+		hidden_effect = { SOV = { country_event = georg_war2008.12 } }
+		ai_chance = {
+			base = 1
+			modifier = { factor = 4 has_global_flag = GEO_ATTACK_RUS_SUBPATH }
+			modifier = { factor = 5 controls_province = 9628 }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = georg_war2008.9.b
+		log = "[GetDateText]: [This.GetTag]: georg_war2008.9.b executed"
+		custom_effect_tooltip = TT_IF_WE_ACCEPT
 		if = {
-			limit = { GEO = { has_war_with = NKO } }
-			GEO = {
-				white_peace = NKO
-				set_country_flag = GEO_lost2008_war
+			limit = { GEO_august_talks_possible = yes }
+			if = {
+				limit = { GEO_holds_south_ossetia = yes }
+				custom_effect_tooltip = GEO_august_victory_tt
 			}
+			else = { custom_effect_tooltip = GEO_august_withdrawal_tt }
+			hidden_effect = { GEO_sign_august_ceasefire = yes }
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 5 GEO_holds_south_ossetia = yes }
+			modifier = { factor = 5 surrender_progress > 0.1 }
+			modifier = { factor = 3 is_historical_focus_on = yes }
 		}
 	}
 }
@@ -761,33 +822,52 @@ country_event = {
 	desc = georg_war2008.10.d
 	picture = GFX_vostok_batallion
 	is_triggered_only = yes
-	fire_only_once = yes
+	timeout_days = 3
+	trigger = { GEO = { GEO_august_talks_possible = yes } }
 
 	option = {
 		name = georg_war2008.10.a
 		log = "[GetDateText]: [This.GetTag]: georg_war2008.10.a executed"
-		GEO = {
-			white_peace = SOV
-			set_country_flag = GEO_lost2008_war
-		}
-		if = {
-			limit = { GEO = { has_war_with = NKO } }
-			GEO = {
-				white_peace = NKO
-				set_country_flag = GEO_lost2008_war
-			}
-		}
+		custom_effect_tooltip = TT_IF_THEY_ACCEPT
+		effect_tooltip = { custom_effect_tooltip = GEO_august_terms_tt }
+		hidden_effect = { GEO = { country_event = georg_war2008.9 } }
 		ai_chance = {
 			base = 75
-			modifier = {
-				factor = 0.8
-				is_historical_focus_on = yes
-				tag = SOV
-			}
+			modifier = { factor = 2 is_historical_focus_on = yes }
+			modifier = { factor = 0.1 GEO = { GEO_holds_south_ossetia = yes } }
+			modifier = { factor = 5 GEO = { controls_province = 9628 } }
 		}
 	}
 
-	option = { name = georg_war2008.10.b }
+	option = {
+		name = georg_war2008.10.b
+		log = "[GetDateText]: [This.GetTag]: georg_war2008.10.b executed"
+		custom_effect_tooltip = GEO_august_push_tt
+		hidden_effect = { GEO = { country_event = georg_war2008.12 } }
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+}
+
+country_event = {
+	id = georg_war2008.12
+	title = georg_war2008.12.t
+	desc = georg_war2008.12.d
+	picture = GFX_vostok_batallion
+	is_triggered_only = yes
+	minor_flavor = yes
+	trigger = {
+		is_ai = no
+		GEO = { GEO_august_talks_possible = yes }
+	}
+
+	option = {
+		name = georg_war2008.12.a
+		custom_effect_tooltip = GEO_august_push_tt
+	}
 }
 
 news_event = {
