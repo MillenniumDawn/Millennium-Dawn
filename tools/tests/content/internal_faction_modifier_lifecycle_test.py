@@ -6,6 +6,7 @@ faction's names with meta_effect, so these checks render that template per facti
 These checks do not prove whether swap_ideas invokes on_remove in the engine.
 """
 
+import re
 from pathlib import Path
 
 import pytest
@@ -166,6 +167,50 @@ def test_every_faction_on_add_runs_the_swap_fallback(idea):
     assert ("if_no_longer_has_faction_clear_previous", "yes", None) in list(
         _unconditional_effects(on_add)
     )
+
+
+def _defined(path):
+    return {
+        key for key, _, _ in iter_statements(strip_comments(read_text(ROOT / path)))
+    }
+
+
+def test_every_name_the_templates_build_is_defined():
+    """The game only checks a meta_effect name when a country with the faction runs it."""
+    registered = strip_comments(
+        read_text(ROOT / "common/synchronized_dynamic_tokens/MD_tokens.txt")
+    ).split()
+    names = {
+        r"(\w*\[F\]\w*)\s*=\s*yes": {
+            key for key, _, _ in iter_statements(EFFECTS_SOURCE)
+        },
+        r"\bmodifier\s*=\s*(\w*\[F\]\w*)": _defined(
+            "common/dynamic_modifiers/05_internal_factions_dynamic_modifiers.txt"
+        ),
+        r"\bmodifier@(\w*\[F\]\w*)": _defined(
+            "common/modifier_definitions/internal_factions_modifier_definitions.txt"
+        ).intersection(registered),
+    }
+    missing = set()
+    for pattern, defined in names.items():
+        templates = re.findall(pattern, EFFECTS_SOURCE)
+        assert templates, pattern
+        missing |= {
+            template.replace("[F]", idea)
+            for template in templates
+            for idea in _faction_tokens()
+        } - defined
+    assert not missing, sorted(missing)
+
+
+def test_opinion_wrappers_change_the_faction_they_check():
+    changed = []
+    for effect, _, body in iter_statements(EFFECTS_SOURCE):
+        token = re.search(r"internal_faction_change_token = token:(\w+)", body or "")
+        if token:
+            assert f"has_idea = {token.group(1)} " in body, effect
+            changed.append(token.group(1))
+    assert sorted(changed) == sorted(_faction_tokens())
 
 
 # case: (effects, whether they remove `target`)
