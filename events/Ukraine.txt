@@ -101,6 +101,7 @@ add_namespace = ukraine_t72_production
 add_namespace = ukraine_t72_export
 add_namespace = ukraine_t80
 add_namespace = ukraine_yatagan_tender
+add_namespace = ukraine_wartime_decisions
 ##############MAIDAN##############
 #Start Protest
 country_event = {
@@ -43873,6 +43874,130 @@ country_event = {
 }
 
 country_event = {
+	id = ukr_modernize_sov_equipment_storage_sale.44
+	title = ukr_modernize_sov_equipment_storage_sale.44.name
+	desc = {
+		text = ukr_modernize_sov_equipment_storage_sale.44.desc_again
+		trigger = { check_variable = { UKR_mine_t64_companies > 0 } }
+	}
+	desc = {
+		text = ukr_modernize_sov_equipment_storage_sale.44.desc
+		trigger = { NOT = { check_variable = { UKR_mine_t64_companies > 0 } } }
+	}
+	picture = GFX_UKR_Separatist_Militia_On_Armour
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = UKR
+		country_exists = SOV
+		NOT = { is_in_faction_with = SOV }
+		OR = {
+			has_war_with = DPR
+			has_war_with = LPR
+		}
+	}
+
+	immediate = {
+		log = "[GetDateText]: [Root.GetTag]: event ukr_modernize_sov_equipment_storage_sale.44"
+		hidden_effect = {
+			set_variable_to_random = { var = UKR_mine_t64bv_count min = 2 max = 9 integer = yes } # 2 to 8
+			set_variable = { UKR_mine_t64b_count = { value = 10 subtract = UKR_mine_t64bv_count } }
+			set_variable = { UKR_mine_fagot_count = 0 }
+			if = {
+				limit = {
+					has_dlc = "No Step Back" # Russia stocks no Fagot without it
+					SOV = { has_equipment = { Anti_tank_2 > 19 } }
+				}
+				set_variable = { UKR_mine_fagot_count = 20 }
+			}
+			set_variable_to_random = { var = UKR_mine_cnc_level min = 1 max = 3 integer = yes } # 1 or 2
+			if = {
+				limit = {
+					check_variable = { UKR_mine_cnc_level = 2 }
+					NOT = { SOV = { has_equipment = { cnc_equipment_2 > 49 } } }
+				}
+				set_variable = { UKR_mine_cnc_level = 1 }
+			}
+		}
+	}
+
+	option = {
+		name = ukr_modernize_sov_equipment_storage_sale.44.a
+		log = "[GetDateText]: [This.GetTag]: ukr_modernize_sov_equipment_storage_sale.44.a executed"
+
+		if = {
+			limit = { has_war_with = DPR }
+			DPR = { UKR_donbas_receive_t64_company = yes }
+		}
+		else = {
+			LPR = { UKR_donbas_receive_t64_company = yes }
+		}
+		hidden_effect = {
+			add_to_variable = { UKR_mine_t64_companies = 1 }
+			# Three companies for sure, a fourth half of the time
+			if = {
+				limit = { check_variable = { UKR_mine_t64_companies < 3 } }
+				country_event = { id = ukr_modernize_sov_equipment_storage_sale.44 days = 60 random_days = 60 }
+			}
+			else_if = {
+				limit = { check_variable = { UKR_mine_t64_companies = 3 } }
+				random_list = {
+					50 = { country_event = { id = ukr_modernize_sov_equipment_storage_sale.44 days = 60 random_days = 60 } }
+					50 = { country_event = { id = ukr_modernize_sov_equipment_storage_sale.45 days = 60 random_days = 60 } }
+				}
+			}
+			else = { country_event = { id = ukr_modernize_sov_equipment_storage_sale.45 days = 60 random_days = 60 } }
+		}
+	}
+}
+
+country_event = {
+	id = ukr_modernize_sov_equipment_storage_sale.45
+	title = ukr_modernize_sov_equipment_storage_sale.45.name
+	desc = ukr_modernize_sov_equipment_storage_sale.45.desc
+	picture = GFX_UKR_T72_Modernization
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = UKR
+		country_exists = SOV
+		NOT = { is_in_faction_with = SOV }
+		OR = {
+			has_war_with = DPR
+			has_war_with = LPR
+		}
+	}
+
+	immediate = {
+		log = "[GetDateText]: [Root.GetTag]: event ukr_modernize_sov_equipment_storage_sale.45"
+		hidden_effect = {
+			set_variable_to_random = { var = UKR_convoy_t72b1989_count min = 3 max = 7 integer = yes } # 3 to 6
+			set_variable_to_random = { var = UKR_convoy_cnc_level min = 2 max = 4 integer = yes } # 2 or 3
+			if = {
+				limit = {
+					check_variable = { UKR_convoy_cnc_level = 3 }
+					NOT = { SOV = { has_equipment = { cnc_equipment_3 > 99 } } }
+				}
+				set_variable = { UKR_convoy_cnc_level = 2 }
+			}
+		}
+	}
+
+	option = {
+		name = ukr_modernize_sov_equipment_storage_sale.45.a
+		log = "[GetDateText]: [This.GetTag]: ukr_modernize_sov_equipment_storage_sale.45.a executed"
+
+		if = {
+			limit = { has_war_with = DPR }
+			DPR = { UKR_donbas_receive_newer_weapons = yes }
+		}
+		else = {
+			LPR = { UKR_donbas_receive_newer_weapons = yes }
+		}
+	}
+}
+
+country_event = {
 	id = ukr_modernize_sov_equipment_storage_sale.29
 	title = ukr_modernize_sov_equipment_storage_sale.29.name
 	desc = ukr_modernize_sov_equipment_storage_sale.29.desc
@@ -44374,6 +44499,39 @@ country_event = {
 }
 
 country_event = {
+	id = ukraine_wartime_decisions.1
+	title = {
+		text = ukraine_wartime_decisions.1.name
+		trigger = { UKR_at_war_with_russia_or_proxies = yes }
+	}
+	title = {
+		text = ukraine_wartime_decisions.1.name_peace
+		trigger = { NOT = { UKR_at_war_with_russia_or_proxies = yes } }
+	}
+	desc = {
+		text = ukraine_wartime_decisions.1.desc
+		trigger = { UKR_at_war_with_russia_or_proxies = yes }
+	}
+	desc = {
+		text = ukraine_wartime_decisions.1.desc_peace
+		trigger = { NOT = { UKR_at_war_with_russia_or_proxies = yes } }
+	}
+	picture = GFX_UKR_Army_Column_On_The_Move
+	is_triggered_only = yes
+
+	minor_flavor = yes
+
+	option = {
+		name = ukraine_wartime_decisions.1.a
+		trigger = { UKR_at_war_with_russia_or_proxies = yes }
+	}
+	option = {
+		name = ukraine_wartime_decisions.1.b
+		trigger = { NOT = { UKR_at_war_with_russia_or_proxies = yes } }
+	}
+}
+
+country_event = {
 	id = ukraine_croatian_mig21.1
 	title = ukraine_croatian_mig21.1.name
 	desc = {
@@ -44485,6 +44643,38 @@ country_event = {
 
 	minor_flavor = yes
 	option = { name = ukraine_croatian_mig21.5.a }
+}
+
+country_event = {
+	id = ukraine_croatian_mig21.6
+	title = ukraine_croatian_mig21.6.name
+	desc = ukraine_croatian_mig21.6.desc
+	picture = GFX_UKR_Storage_of_Soviet_Equipment_mig21_croatia
+	is_triggered_only = yes
+
+	option = {
+		name = ukraine_croatian_mig21.6.a
+		log = "[GetDateText]: [This.GetTag]: ukraine_croatian_mig21.6.a executed"
+		ai_chance = { base = 8 }
+		set_country_flag = UKR_mig21_croatia_open_flag
+		set_variable = { UKR_mig21_croatia_price = 0.014 }
+		CRO = { country_event = ukraine_croatian_mig21.1 }
+	}
+
+	option = {
+		name = ukraine_croatian_mig21.6.b
+		log = "[GetDateText]: [This.GetTag]: ukraine_croatian_mig21.6.b executed"
+		ai_chance = { base = 3 }
+		set_country_flag = UKR_mig21_croatia_open_flag
+		set_country_flag = UKR_mig21_croatia_upgraded_flag
+		set_variable = { UKR_mig21_croatia_price = 0.024 }
+		CRO = { country_event = ukraine_croatian_mig21.1 }
+	}
+
+	option = {
+		name = ukraine_croatian_mig21.6.c
+		ai_chance = { base = 0 }
+	}
 }
 
 country_event = {
