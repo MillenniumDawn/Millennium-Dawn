@@ -44,7 +44,7 @@ We also take open source contributions of any form whether they be localization,
 2. Create a feature branch
 3. Make changes following style guidelines
 4. Run pre-commit hooks
-5. Update [Changelog.txt](./Changelog.txt)
+5. Update [Changelog.txt](./Changelog.txt) only for player-facing changes
 6. Add yourself to [AUTHORS.md](./docs/src/content/misc/authors.md)
 7. Submit a pull request
 
