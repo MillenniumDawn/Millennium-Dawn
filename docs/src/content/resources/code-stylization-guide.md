@@ -59,7 +59,7 @@ These guidelines help keep the mod running smoothly:
 
 - **Division vs Multiplication**: Use multiplication instead of division when possible (e.g., `* 0.01` instead of `/ 100`)
 - **Logging**: Only log when there are meaningful effects. Logging causes I/O overhead
-- **Log subjects**: Name countries in logs with `GetTag`, not `GetName`. Run reports key on tags. States and characters have no tag, so they keep `GetName`
+- **Log subjects and targets**: Use `GetTag` for countries, not `GetName` or a hard-coded name. Run reports key on tags. This applies to commented-out logs too. States, characters, and operations use `GetName`. In a decision, use `[FROM.GetName]` if `state_target = yes` and `[FROM.GetTag]` for a country target.
 - **MTTH Events**: Avoid open-fire MTTH events (those without `is_triggered_only`). They continuously evaluate and hurt performance
 - **On Actions**: Use tag-specific variants (`on_daily_TAG`) instead of global triggers
 - **Dynamic Modifiers**: Use sparingly. Avoid `force_update_dynamic_modifier` as it causes lag
@@ -493,21 +493,8 @@ available = {
 
 # Subideology Localization
 
-Format for political party localization:
-
-```hoiscript
-TAG.ideology: "£PARTY_ICON (ABBRV) - Party Name"
-TAG.ideology_icon: "£PARTY_ICON"
-TAG.ideology_desc: "(Ideology Group) - Party Name (Native Name, ABBRV)\n\nDescription"
-```
-
-Example:
-
-```hoiscript
-MOR.conservatism: "£MOR_NRI (RNI) - National Rally of Independents"
-MOR.conservatism_icon: "£MOR_NRI"
-MOR.conservatism_desc: "(Classic Liberalism) - National Rally of Independents (Arabic: ..., RNI)\n\nParty description here."
-```
+Follow [Adding Subideology Parties](/dev-resources/scripted-effects-reference/#adding-subideology-parties)
+for the English key format, icon fallback, politics view hooks and slot table.
 
 ---
 
