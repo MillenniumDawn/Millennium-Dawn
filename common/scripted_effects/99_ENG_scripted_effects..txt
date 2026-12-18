@@ -427,29 +427,41 @@ update_eng_devolution_dirty_variable = {
 
 # Independence pressure: (nationalism + the share of self-reliance + agitation) averaged into a 0-100 score
 ENG_update_scottish_pressure = {
-	set_variable = { ENG_scottish_pressure = 100 }
-	subtract_from_variable = { var = ENG_scottish_pressure value = ENG_scottish_dependency }
-	add_to_variable = { var = ENG_scottish_pressure value = ENG_scottish_nationalists }
-	add_to_variable = { var = ENG_scottish_pressure value = ENG_scottish_agitation }
-	divide_variable = { ENG_scottish_pressure = 3 }
+	set_variable = {
+		ENG_scottish_pressure = {
+			value = 100
+			subtract = ENG_scottish_dependency
+			add = ENG_scottish_nationalists
+			add = ENG_scottish_agitation
+			divide = 3
+		}
+	}
 	update_eng_devolution_dirty_variable = yes
 }
 
 ENG_update_north_irish_pressure = {
-	set_variable = { ENG_north_irish_pressure = 100 }
-	subtract_from_variable = { var = ENG_north_irish_pressure value = ENG_north_irish_dependency }
-	add_to_variable = { var = ENG_north_irish_pressure value = ENG_north_irish_nationalists }
-	add_to_variable = { var = ENG_north_irish_pressure value = ENG_north_irish_agitation }
-	divide_variable = { ENG_north_irish_pressure = 3 }
+	set_variable = {
+		ENG_north_irish_pressure = {
+			value = 100
+			subtract = ENG_north_irish_dependency
+			add = ENG_north_irish_nationalists
+			add = ENG_north_irish_agitation
+			divide = 3
+		}
+	}
 	update_eng_devolution_dirty_variable = yes
 }
 
 ENG_update_wales_pressure = {
-	set_variable = { ENG_wales_pressure = 100 }
-	subtract_from_variable = { var = ENG_wales_pressure value = ENG_wales_dependency }
-	add_to_variable = { var = ENG_wales_pressure value = ENG_wales_nationalists }
-	add_to_variable = { var = ENG_wales_pressure value = ENG_wales_agitation }
-	divide_variable = { ENG_wales_pressure = 3 }
+	set_variable = {
+		ENG_wales_pressure = {
+			value = 100
+			subtract = ENG_wales_dependency
+			add = ENG_wales_nationalists
+			add = ENG_wales_agitation
+			divide = 3
+		}
+	}
 	update_eng_devolution_dirty_variable = yes
 }
 
@@ -483,39 +495,30 @@ ENG_settle_northern_ireland_question = {
 }
 
 ENG_sync_referendum_stay_vote = {
-	set_variable = { ENG_referendum_stay_vote = 100 }
-	subtract_from_variable = { var = ENG_referendum_stay_vote value = ENG_referendum_leave_vote }
+	set_variable = { ENG_referendum_stay_vote = { value = 100 subtract = ENG_referendum_leave_vote } }
 }
 
 ENG_seed_referendum_campaign = {
 	clr_country_flag = ENG_referendum_pledge_used
 	if = {
 		limit = { check_variable = { ENG_referendum_target = 1 } }
-		set_variable = { ENG_referendum_leave_vote = ENG_scottish_nationalists }
-		multiply_variable = { ENG_referendum_leave_vote = 2 }
-		add_to_variable = { var = ENG_referendum_leave_vote value = ENG_scottish_pressure }
+		set_variable = { ENG_referendum_leave_vote = { value = ENG_scottish_nationalists multiply = 2 add = ENG_scottish_pressure } }
 	}
 	else_if = {
 		limit = { check_variable = { ENG_referendum_target = 2 } }
-		set_variable = { ENG_referendum_leave_vote = ENG_north_irish_nationalists }
-		multiply_variable = { ENG_referendum_leave_vote = 2 }
-		add_to_variable = { var = ENG_referendum_leave_vote value = ENG_north_irish_pressure }
+		set_variable = { ENG_referendum_leave_vote = { value = ENG_north_irish_nationalists multiply = 2 add = ENG_north_irish_pressure } }
 	}
 	else_if = {
 		limit = { check_variable = { ENG_referendum_target = 3 } }
-		set_variable = { ENG_referendum_leave_vote = ENG_wales_nationalists }
-		multiply_variable = { ENG_referendum_leave_vote = 2 }
-		add_to_variable = { var = ENG_referendum_leave_vote value = ENG_wales_pressure }
+		set_variable = { ENG_referendum_leave_vote = { value = ENG_wales_nationalists multiply = 2 add = ENG_wales_pressure } }
 	}
-	divide_variable = { ENG_referendum_leave_vote = 3 }
-	clamp_variable = { var = ENG_referendum_leave_vote min = 0 max = 100 }
+	set_variable = { ENG_referendum_leave_vote = { value = ENG_referendum_leave_vote divide = 3 clamp = { min = 0 max = 100 } } }
 	ENG_sync_referendum_stay_vote = yes
 	update_eng_devolution_dirty_variable = yes
 }
 
 ENG_referendum_campaign_shift = {
-	add_to_variable = { var = ENG_referendum_leave_vote value = temp_change }
-	clamp_variable = { var = ENG_referendum_leave_vote min = 0 max = 100 }
+	set_variable = { ENG_referendum_leave_vote = { value = ENG_referendum_leave_vote add = temp_change clamp = { min = 0 max = 100 } } }
 	ENG_sync_referendum_stay_vote = yes
 	update_eng_devolution_dirty_variable = yes
 }
@@ -1747,12 +1750,12 @@ ENG_arm_milestone_2026 = {
 }
 
 ENG_update_commonwealth_totals = {
-	set_variable = { commonwealth_total_gdp = 0 }
-	add_to_variable = { var = commonwealth_total_gdp value = NZL.gdp_total }
-	add_to_variable = { var = commonwealth_total_gdp value = CAN.gdp_total }
-	add_to_variable = { var = commonwealth_total_gdp value = AST.gdp_total }
-	set_variable = { commonwealth_total_army = 0 }
-	add_to_variable = { var = commonwealth_total_army value = NZL.deployed_army_manpower_k }
-	add_to_variable = { var = commonwealth_total_army value = CAN.deployed_army_manpower_k }
-	add_to_variable = { var = commonwealth_total_army value = AST.deployed_army_manpower_k }
+	set_variable = { commonwealth_total_gdp = { value = NZL.gdp_total add = CAN.gdp_total add = AST.gdp_total } }
+	set_variable = {
+		commonwealth_total_army = {
+			value = NZL.deployed_army_manpower_k
+			add = CAN.deployed_army_manpower_k
+			add = AST.deployed_army_manpower_k
+		}
+	}
 }
