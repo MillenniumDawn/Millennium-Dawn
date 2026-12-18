@@ -7,7 +7,13 @@ AI_record_score = {
 	}
 	set_temp_variable = { AI_score = { value = AI_score add = state_randomizer add = state_score_adjustment } }
 
-	if = { limit = { check_variable = { AI_score > AI_best_score } }
+	# A blocked candidate must not displace a buildable runner-up.
+	if = {
+		limit = {
+			check_variable = { AI_score > AI_best_score }
+			set_temp_variable = { investment_slot_building = AI_score_type }
+			investment_single_building_slot_available = yes
+		}
 		set_temp_variable = { AI_best_score = AI_score }
 		set_temp_variable = { AI_best_target = THIS.id }
 		set_temp_variable = { AI_best_type = AI_score_type }
@@ -226,6 +232,7 @@ AI_count_pending_projects = {
 			add = pending_by_type^2
 			add = pending_by_type^3
 			add = pending_by_type^5
+			add = pending_by_type^14
 		}
 	}
 }
