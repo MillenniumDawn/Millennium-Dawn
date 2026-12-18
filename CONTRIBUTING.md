@@ -77,7 +77,7 @@ The entire point of this is that you are the owner, author, and creator. If you 
 
 - Keep PRs focused on a single feature or fix when possible.
 - Pull Request descriptions need to be straightforward and to the point. Do not waffle about the why or how. We need to know what was broken and what the fix is.
-- Update [Changelog.txt](./Changelog.txt) under the current top-most version heading (see [Changelog Guidelines](https://millenniumdawn.github.io/Millennium-Dawn/dev-resources/contributing/)).
+- List only player-facing changes under the current version in [Changelog.txt](./Changelog.txt). Skip internal-only PRs. See the [Changelog Guide](https://millenniumdawn.github.io/Millennium-Dawn/dev-resources/changelog-guide/).
 - Add yourself to [AUTHORS.md](./docs/src/content/misc/authors.md) if this is your first contribution.
 - CI validation must pass and a team leader must approve before merge.
   - CI validation includes all validation and linters that exist within the framework under the Coding Standards and Validations.

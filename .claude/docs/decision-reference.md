@@ -221,8 +221,8 @@ pick must remain.
 ## Timers
 
 - `days_remove = N` keeps a decision active for N days. Use it only when something
-  reads the timer: a `remove_effect` that runs at the end, a `modifier` or
-  `targeted_modifier` that lasts while it is active, or a `has_decision` check.
+  reads the timer: a `remove_effect`, `war_with_on_remove`, or `war_with_target_on_remove`
+  at expiry, a `modifier` or `targeted_modifier` while active, or a `has_decision` check.
 - For a cooldown before a repeatable decision comes back, use `days_re_enable`.
 - A `fire_only_once = yes` mission that times out does not re-arm in the same
   session, even if its `activation` stays true. Leave it off a repeating mission.
