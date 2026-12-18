@@ -182,7 +182,13 @@ SIN_government_of_singapore = {
 
 	SIN_singaporean_foreign_aid_target_decisions = {
 		icon = GFX_decision_hol_attract_foreign_investors
-		available = { is_subject = no }
+		available = {
+			is_subject = no
+			custom_trigger_tooltip = {
+				tooltip = SIN_foreign_aid_cooldown_tt
+				NOT = { has_country_flag = SIN_foreign_aid_cooldown }
+			}
+		}
 		target_array = trade_agreement_partners
 
 		target_trigger = {
@@ -196,7 +202,6 @@ SIN_government_of_singapore = {
 
 		target_root_trigger = { has_completed_focus = SIN_singaporean_foreign_aid }
 		days_remove = 30
-		days_re_enable = 60
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision SIN_singaporean_foreign_aid_target_decisions"
@@ -205,12 +210,16 @@ SIN_government_of_singapore = {
 			modify_treasury_effect = yes
 			multiply_temp_variable = { treasury_change = -1 }
 			FROM = { modify_treasury_effect = yes }
+			set_temp_variable = { influence_target = FROM.id }
+			set_temp_variable = { percent_change = 2 }
+			change_influence_percentage = yes
+			set_country_flag = { flag = SIN_foreign_aid_cooldown days = 90 value = 1 }
 		}
 
 		remove_effect = {
 			log = "[GetDateText]: [This.GetTag]: decision SIN_singaporean_foreign_aid_target_decisions executed"
 			set_temp_variable = { influence_target = FROM.id }
-			set_temp_variable = { percent_change = 5 }
+			set_temp_variable = { percent_change = 7.5 }
 			change_influence_percentage = yes
 		}
 
@@ -237,6 +246,7 @@ SIN_expand_the_entreport_decision_categories = {
 
 		target_trigger = { NOT = { has_war_with = FROM } }
 		visible = { NOT = { has_idea = SIN_expanded_freight_transport } }
+		available = { hidden_trigger = { NOT = { has_country_flag = SIN_facilitate_trade_expansion_flag } } }
 		cost = 75
 		days_remove = 180
 		days_re_enable = 90
