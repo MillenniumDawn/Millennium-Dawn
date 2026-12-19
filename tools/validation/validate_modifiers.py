@@ -22,6 +22,7 @@ from shared_utils import (
     compute_line_offsets,
     extract_block_from_text,
     iter_statement_ops,
+    iter_statements,
     line_for_offset,
     validation_config,
 )
@@ -696,12 +697,13 @@ _TIMED_GRANT_RE = re.compile(
     r"\b(?P<kind>add_timed_idea|add_dynamic_modifier)\s*=\s*\{(?P<body>[^{}]*)\}"
 )
 _GRANT_NAME_RE = re.compile(r"\b(?:idea|modifier)\s*=\s*([A-Za-z0-9_.@:]+)")
-# A meta_effect grant builds the name from a parameter, such as
-# `modifier = [F]_dynamic_modifier`. The bracketed part matches any name segment.
-_META_GRANT_NAME_RE = re.compile(
-    r"\bmodifier\s*=\s*([A-Za-z0-9_]*\[[A-Za-z0-9_]+\][A-Za-z0-9_\[\]]*)"
+_DYNAMIC_GRANT_RE = re.compile(
+    r"\badd_dynamic_modifier\s*=\s*\{[^{}]*?\bmodifier\s*=\s*([\w.@:\[\]]+)(?=\s|\})"
 )
-_META_PARAM_RE = re.compile(r"(\[[A-Za-z0-9_]+\])")
+_ARRAY_TOKEN_RE = re.compile(
+    r"\badd_to_array\s*=\s*\{\s*([\w.]+)\s*=\s*token:(\w+)\s*\}"
+)
+_META_GRANT_NAME_RE = re.compile(r"(\w*)\[(\w+)\](\w*)")
 # The engine adds these to a state while one of the building's levels is damaged.
 _STATE_DAMAGE_MODIFIER_RE = re.compile(r"\bstate_damage_modifier\s*=\s*\{([^{}]*)\}")
 _GRANT_DAYS_RE = re.compile(r"\bdays\s*=")
@@ -810,41 +812,51 @@ def _scan_grants(text: str) -> Tuple[List[str], List[str]]:
     return timed, permanent
 
 
-def _scan_dynamic_modifier_grants(text: str) -> List[str]:
-    """Every dynamic modifier name an `add_dynamic_modifier` block or a
-    building's `state_damage_modifier` grants.
+def _loop_grant_templates(
+    body: str, array: str = "", value: str = ""
+) -> Iterator[Tuple[str, str, str]]:
+    """Yield (array, prefix, suffix) only for grants bound to the loop value."""
+    for key, _, block in iter_statements(body):
+        if not block or "add_dynamic_modifier" not in block:
+            continue
+        if key == "for_each_loop":
+            fields = {k: v for k, v, _ in iter_statements(block) if v}
+            if "array" in fields and "value" in fields:
+                yield from _loop_grant_templates(
+                    block, fields["array"], fields["value"]
+                )
+        elif key == "meta_effect":
+            if not array:
+                continue
+            params = list(iter_statements(block))
+            script = next((b for k, _, b in params if k == "text" and b), "")
+            for name in _DYNAMIC_GRANT_RE.findall(blank_quoted_strings(script)):
+                match = _META_GRANT_NAME_RE.fullmatch(name)
+                if not match:
+                    continue
+                prefix, param, suffix = match.groups()
+                binding = (param, f"[?{value}.GetTokenKey]", None)
+                if (prefix or suffix) and binding in params:
+                    yield array, prefix, suffix
+        else:
+            yield from _loop_grant_templates(block, array, value)
 
-    Only a grant makes a definition do anything: `has_dynamic_modifier` and
-    `remove_dynamic_modifier` read or clear one that something else added.
-    """
-    clean = blank_quoted_strings(blank_comments(text))
-    granted: List[str] = []
-    for match in _TIMED_GRANT_RE.finditer(clean):
-        if match.group("kind") == "add_dynamic_modifier":
-            granted.extend(_GRANT_NAME_RE.findall(match.group("body")))
-            granted.extend(_META_GRANT_NAME_RE.findall(match.group("body")))
+
+def _scan_dynamic_modifier_grants(
+    text: str,
+) -> Tuple[List[str], List[Tuple[str, str]], List[Tuple[str, str, str]]]:
+    """Keep token additions separate: a different file can loop over the array."""
+    script = blank_comments(text)
+    clean = blank_quoted_strings(script)
+    names = _DYNAMIC_GRANT_RE.findall(clean)
+    granted = [name for name in names if "[" not in name]
+    templates = []
+    if any("[" in name for name in names):
+        templates = list(_loop_grant_templates(script))
+    tokens = _ARRAY_TOKEN_RE.findall(clean) if "token:" in clean else []
     for match in _STATE_DAMAGE_MODIFIER_RE.finditer(clean):
         granted.extend(match.group(1).split())
-    return granted
-
-
-def _meta_grant_patterns(granted: Set[str]) -> List["re.Pattern[str]"]:
-    """Patterns for meta_effect grants, such as `[F]_dynamic_modifier`.
-
-    A bare `[X]` grant has no literal text and would match every name, so skip it.
-    """
-    patterns = []
-    for name in sorted(granted):
-        parts = _META_PARAM_RE.split(name)
-        literal = "".join(p for p in parts if not _META_PARAM_RE.fullmatch(p))
-        if "[" not in name or not literal:
-            continue
-        regex = "".join(
-            "[A-Za-z0-9_]+" if _META_PARAM_RE.fullmatch(p) else re.escape(p)
-            for p in parts
-        )
-        patterns.append(re.compile(regex))
-    return patterns
+    return granted, tokens, templates
 
 
 def _direct_depth(rel: str) -> int:
@@ -1550,31 +1562,36 @@ class Validator(BaseValidator):
             return
 
         granted: Set[str] = set()
+        arrays: Dict[str, Set[str]] = {}
+        templates: Set[Tuple[str, str, str]] = set()
         for filepath in self._collect_files(self._GRANT_PATTERNS, ignore_staged=True):
             text = FileOpener.open_text_file(
                 filepath, lowercase=False, strip_comments_flag=False
             )
             if not text:
                 continue
+            names, tokens, loops = disk_cache.per_file_cached_by_content(
+                self.mod_path,
+                "modifiers.dynamic_grants",
+                filepath,
+                text,
+                partial(_scan_dynamic_modifier_grants, text),
+            )
+            granted.update(names)
+            templates.update(loops)
+            for array, token in tokens:
+                arrays.setdefault(array, set()).add(token)
+        for array, prefix, suffix in templates:
             granted.update(
-                disk_cache.per_file_cached_by_content(
-                    self.mod_path,
-                    "modifiers.dynamic_grants",
-                    filepath,
-                    text,
-                    partial(_scan_dynamic_modifier_grants, text),
-                )
+                f"{prefix}{token}{suffix}" for token in arrays.get(array, ())
             )
         self.log(
             f"  {len(definitions)} dynamic modifiers defined, "
             f"{len(granted)} granted somewhere"
         )
 
-        meta_patterns = _meta_grant_patterns(granted)
         findings: List[Issue] = []
-        for name in sorted(definitions):
-            if name in granted or any(p.fullmatch(name) for p in meta_patterns):
-                continue
+        for name in sorted(definitions.keys() - granted):
             rel, line = definitions[name]
             findings.append(
                 Issue(

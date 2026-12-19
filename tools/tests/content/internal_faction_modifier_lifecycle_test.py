@@ -56,8 +56,15 @@ def _faction_tokens():
     ]
 
 
+def _faction_template(body, value):
+    meta = _one_block(body, "meta_effect")
+    params = [(k, v) for k, v, _ in iter_statements(meta) if k != "text"]
+    assert params == [("F", f"[?{value}.GetTokenKey]")], params
+    return _one_block(meta, "text")
+
+
 def _token_loop(effect):
-    """(gate, template) of the faction token loop in `effect`.
+    """(gate, value, template) of the faction token loop in `effect`.
 
     The template is the meta_effect text with its parameter left as `[NAME]`;
     `_render` fills it in for one faction.
@@ -70,11 +77,8 @@ def _token_loop(effect):
     assert len(loops) == 1, f"expected one faction token loop in {effect}"
     value = next(v for k, v, _ in iter_statements(loops[0]) if k == "value")
     branch = _one_block(loops[0], "if")
-    meta = _one_block(branch, "meta_effect")
-    params = [(k, v) for k, v, _ in iter_statements(meta) if k != "text"]
-    assert params == [("F", f"[?{value}.GetTokenKey]")], params
     gate = list(iter_statements(_one_block(branch, "limit")))
-    return gate, value, _one_block(meta, "text")
+    return gate, value, _faction_template(branch, value)
 
 
 def _render(template, idea):
@@ -150,7 +154,7 @@ def test_idea_on_remove_clears_its_modifier(idea, modifier):
 
 def test_fallback_clears_each_modifier_after_the_faction_leaves():
     gate, value, template = _token_loop("if_no_longer_has_faction_clear_previous")
-    absent = [block for key, _, block in gate if key == "NOT"]
+    absent = [block for key, _, block in gate if key == "NOT" and block]
     assert len(gate) == 1 and absent
     assert list(iter_statements(absent[0])) == [("has_idea", f"var:{value}", None)]
     missing = [
@@ -204,12 +208,32 @@ def test_every_name_the_templates_build_is_defined():
 
 
 def test_opinion_wrappers_change_the_faction_they_check():
+    helper = "apply_internal_faction_opinion_change"
+    token = "internal_faction_change_token"
+    hidden = _one_block(_one_block(EFFECTS_SOURCE, helper), "hidden_effect")
+    rendered = _render(_faction_template(hidden, token), "target")
+    assert _one_block(_one_block(rendered, "set_variable"), "target_opinion")
+    assert ("apply_target_dynamic_effect_DYNMOD", "yes", None) in iter_statements(
+        rendered
+    )
+
     changed = []
     for effect, _, body in iter_statements(EFFECTS_SOURCE):
-        token = re.search(r"internal_faction_change_token = token:(\w+)", body or "")
-        if token:
-            assert f"has_idea = {token.group(1)} " in body, effect
-            changed.append(token.group(1))
+        if not body or effect == helper or token not in body:
+            continue
+        branch = _one_block(body, "if")
+        gate = list(iter_statements(_one_block(branch, "limit")))
+        assert len(gate) == 1 and gate[0][0] == "has_idea", effect
+        idea = gate[0][1]
+        assert idea, effect
+        steps = []
+        for key, value, block in _unconditional_effects(branch):
+            if key == "set_temp_variable" and block:
+                steps.extend((k, v) for k, v, _ in iter_statements(block) if k == token)
+            elif key == helper:
+                steps.append((key, value))
+        assert steps == [(token, f"token:{idea}"), (helper, "yes")], effect
+        changed.append(idea)
     assert sorted(changed) == sorted(_faction_tokens())
 
 
