@@ -15,7 +15,19 @@ every_state = {
 		ROOT = { update_gui = yes }
 		if = { limit = { check_variable = { probe_offers = 1 } }
 			CONTROLLER = { clr_country_flag = int_auto_accept_investment_flag }
-			ROOT = { country_event = investments_event.3 }
+			ROOT = {
+				clear_array = investment_treaty_partners
+				update_gui = yes
+				set_temp_variable = { base_cost = project_monetary_cost^-1 }
+				set_temp_variable = { base_speed = displayable_construction_modifier }
+				add_to_array = { investment_treaty_partners = investments_nation_target }
+				update_gui = yes
+				if = { limit = { check_variable = { project_monetary_cost^-1 < base_cost } check_variable = { displayable_construction_modifier > base_speed } }
+					log = "PROBE_INVESTMENT PASS treaty lowers cost and raises speed"
+				}
+				else = { log = "PROBE_INVESTMENT FAIL treaty cost=[?project_monetary_cost^-1] base=[?base_cost] speed=[?displayable_construction_modifier] base=[?base_speed]" }
+				country_event = investments_event.3
+			}
 			CONTROLLER = {
 				if = { limit = { check_variable = { pending_offer_duration > 0 } check_variable = { pending_offer_duration = ROOT.project_total_construction_duration_display^-1 } }
 					log = "PROBE_INVESTMENT PASS offer shows both levels"

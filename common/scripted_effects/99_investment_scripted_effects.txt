@@ -427,14 +427,15 @@ precompute_state_construction_data = {
 	}
 }
 
-# THIS is the target state's controller; PREV.PREV is the investor.
-# Sets the investment_bilateral_cost and investment_bilateral_duration temps.
 get_investment_bilateral_modifiers = {
+	# PREV.PREV.id identifies the investor, but switching directly to PREV.PREV stays on the controller.
+	set_temp_variable = { investment_investor = PREV.PREV.id }
 	set_temp_variable = { investment_bilateral_cost = 0 }
 	set_temp_variable = { investment_bilateral_duration = 0 }
 	if = {
 		limit = {
-			PREV.PREV = {
+			tag = ISR
+			var:investment_investor = {
 				OR = {
 					has_idea = full_isr_boycotte
 					has_idea = econ_isr_boycotte
@@ -445,11 +446,11 @@ get_investment_bilateral_modifiers = {
 		add_to_temp_variable = { investment_bilateral_duration = 1 }
 	}
 	if = { limit = { has_idea = EU_member }
-		if = { limit = { PREV.PREV = { has_idea = EU_ECB_office_idea } }
+		if = { limit = { var:investment_investor = { has_idea = EU_ECB_office_idea } }
 			add_to_temp_variable = { investment_bilateral_cost = -0.15 }
 			add_to_temp_variable = { investment_bilateral_duration = -0.15 }
 		}
-		if = { limit = { PREV.PREV = { has_idea = EU_ECOFIN_office_idea } }
+		if = { limit = { var:investment_investor = { has_idea = EU_ECOFIN_office_idea } }
 			add_to_temp_variable = { investment_bilateral_cost = -0.05 }
 			add_to_temp_variable = { investment_bilateral_duration = -0.05 }
 		}
@@ -457,12 +458,12 @@ get_investment_bilateral_modifiers = {
 	if = {
 		limit = {
 			has_idea = FRA_idea_development_investment
-			PREV.PREV = { original_tag = FRA }
+			var:investment_investor = { original_tag = FRA }
 		}
 		add_to_temp_variable = { investment_bilateral_cost = -0.05 }
 		add_to_temp_variable = { investment_bilateral_duration = -0.05 }
 	}
-	if = { limit = { PREV.PREV = { is_in_array = { investment_treaty_partners = PREV } } }
+	if = { limit = { var:investment_investor = { is_in_array = { investment_treaty_partners = PREV } } }
 		add_to_temp_variable = { investment_bilateral_cost = -0.05 }
 		add_to_temp_variable = { investment_bilateral_duration = -0.05 }
 	}
