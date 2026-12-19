@@ -26,6 +26,8 @@ Detects mechanically-checkable rule violations:
   - send_embargo/break_embargo without has_dlc = "By Blood Alone" guard
   - divide_variable by a variable without a zero guard
   - Duplicate consecutive add_to_variable / add_to_temp_variable lines
+  - Direct additions to or subtractions from internal faction opinion outside
+    history/ and the shared faction effects
   - every_country with has_idea = X_member when a pre-built array exists
     (display_individual_scopes loops exempt -- conversion collapses their output)
   - is_in_faction = TAG (boolean trigger misused with a tag; should be is_in_faction_with)
@@ -93,7 +95,7 @@ import os
 import re
 import sys
 from bisect import bisect_left, bisect_right
-from functools import cached_property, lru_cache
+from functools import cached_property, lru_cache, partial
 from itertools import accumulate
 from pathlib import Path
 
@@ -393,6 +395,8 @@ _RE_LOGGED_EFFECT_BLOCK_OPEN = re.compile(
 )
 _RE_IS_IN_FACTION_TAG = re.compile(r"\bis_in_faction\s*=\s*(?!yes\b|no\b)(\w+)")
 _RE_TRADE_AGREEMENT_WITH = re.compile(r"\bhas_trade_agreement_with\s*=")
+_FACTION_EFFECTS = "common/scripted_effects/00_internal_faction_effects.txt"
+_OPINION_WRITES = ("add_to_variable", "subtract_from_variable")
 _TRADE_MODIFIER_HOME = "common/scripted_effects/00_economic_effects.txt"
 _RE_TRADE_MODIFIER = re.compile(
     r"\b(has_opinion_modifier|modifier)\s*=\s*(mutual_trade_agreement|mutual_trade_opinion"
@@ -4342,6 +4346,64 @@ def classify_file_path(filepath):
     )
 
 
+def read_faction_opinions(root):
+    """Map each internal faction's opinion variable to its change effect."""
+    path = Path(root) / "common/ideas/00_law_internal_factions_ideas.txt"
+    try:
+        with path.open(encoding="utf-8-sig") as handle:
+            source = _Source(handle.readlines())
+    except FileNotFoundError:
+        return {}
+    effects = {}
+    for block in source.tree:
+        if block.key != "ideas":
+            continue
+        for category in block.children:
+            if category.key != "internal_factions":
+                continue
+            for idea in category.children:
+                if idea.value is None:
+                    name = f"{idea.key}_opinion"
+                    prefix = "change_the_" if idea.key == "wahabi_ulema" else "change_"
+                    effects[name] = prefix + name
+    return effects
+
+
+def _check_faction_opinion_changes(lines, filepath, mod_path, faction_opinions):
+    raw = lines.raw
+    if "_opinion" not in raw or not any(op in raw for op in _OPINION_WRITES):
+        return []
+    root = Path(os.path.abspath(mod_path or get_root_dir()))
+    path = Path(os.path.abspath(filepath))
+    if path.is_relative_to(root / "history") or path == root / _FACTION_EFFECTS:
+        return []
+    if faction_opinions is None:
+        faction_opinions = read_faction_opinions(root)
+
+    issues = []
+    pending = list(lines.tree)
+    while pending:
+        node = pending.pop()
+        pending.extend(node.children)
+        if node.op != "=" or node.key not in _OPINION_WRITES:
+            continue
+        for child in node.children:
+            target = child.value if child.key == "var" else child.key
+            if not target or target.startswith(("global.", "var:global.")):
+                continue
+            name = target.rsplit(".", 1)[-1].removeprefix("var:")
+            if effect := faction_opinions.get(name):
+                issues.append(
+                    (
+                        node.line,
+                        f"{node.key} bypasses the opinion limits for {name} -- "
+                        f"use set_temp_variable = {{ temp_opinion = <signed change> }} "
+                        f"then {effect} = yes",
+                    )
+                )
+    return sorted(issues)
+
+
 def _check_recruit_character_location(lines, filepath, mod_path):
     if "recruit_character" not in lines.raw:
         return []
@@ -4363,7 +4425,7 @@ def _check_recruit_character_location(lines, filepath, mod_path):
     ]
 
 
-def check_file(filepath, *, mod_path=None):
+def check_file(filepath, *, mod_path=None, faction_opinions=None):
     """Check a single file for common mistakes. Returns (errors, shadowed, warnings),
     each a list of (filepath, line_num, message) tuples. Shadowed branches and
     warnings are kept apart so the validator can report them under their own
@@ -4569,6 +4631,9 @@ def check_file(filepath, *, mod_path=None):
     for ln, msg in find_redundant_and_blocks(lines):
         issues.append((ln, msg))
     issues.extend(_check_recruit_character_location(lines, filepath, mod_path))
+    issues.extend(
+        _check_faction_opinion_changes(lines, filepath, mod_path, faction_opinions)
+    )
     issues.extend(_check_mutually_exclusive_contradictions(lines))
     issues.extend(_check_has_idea_mutex_in_not_block(lines))
     issues.extend(_check_country_exists_scope_contradiction(lines))
@@ -4679,7 +4744,7 @@ def main():
 
     with Timer("checking") as t:
         results = run_with_pool(
-            check_file,
+            partial(check_file, faction_opinions=read_faction_opinions(root_dir)),
             files_list,
             args.workers,
             initializer=_init_worker,
