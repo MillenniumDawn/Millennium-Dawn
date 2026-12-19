@@ -2163,6 +2163,7 @@ one_state_agriculture_district = {
 }
 
 two_random_agriculture_district = {
+	set_temp_variable = { agriculture_districts_built = 0 }
 	every_controlled_state = {
 		limit = { free_shared_building_slots = yes }
 		random_select_amount = 2
@@ -2172,10 +2173,15 @@ two_random_agriculture_district = {
 			level = 1
 			instant_build = yes
 		}
+		add_to_temp_variable = { agriculture_districts_built = 1 }
 	}
 
-	if = { limit = { NOT = { check_variable = { skip_payment = 1 } } }
-		set_temp_variable = { treasury_change = -7.5 }
+	if = {
+		limit = {
+			check_variable = { agriculture_districts_built > 0 }
+			NOT = { check_variable = { skip_payment = 1 } }
+		}
+		set_temp_variable = { treasury_change = { value = agriculture_districts_built multiply = -3.75 } }
 		modify_treasury_effect = yes
 	}
 }

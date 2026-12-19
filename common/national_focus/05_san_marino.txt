@@ -587,7 +587,7 @@ focus_tree = {
 
 		prerequisite = { focus = SMA_europian_communism_alliacne }
 
-		search_filters = { FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_EXPENDITURE }
 
 		available = { western_social_democrats_are_in_power = yes }
 
@@ -596,16 +596,14 @@ focus_tree = {
 			random_owned_state = {
 				add_extra_state_shared_building_slots = 2
 			}
-			set_temp_variable = { treasury_change = -3.00 }
-			modify_treasury_effect = yes
-			one_random_industrial_complex = yes
+			SMA_modernize_industry = yes
 		}
 
 		ai_will_do = {
 			base = 3
 			modifier = {
 				factor = 0
-				can_staff_an_industrial_complex = no
+				check_expr = { value = gdp_total multiply = 0.03 greater_than = treasury }
 			}
 			modifier = {
 				factor = 0
@@ -1923,7 +1921,7 @@ focus_tree = {
 
 		prerequisite = { focus = SMA_human_rights }
 
-		search_filters = { FOCUS_FILTER_EXPENDITURE }
+		search_filters = { FOCUS_FILTER_INDUSTRY }
 
 		available = {
 			OR = {
@@ -1934,20 +1932,10 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [This.GetTag]: focus SMA_stable_stability executed"
-			one_random_industrial_complex = yes
+			add_ideas = agricultural_investments
 		}
 
-		ai_will_do = {
-			base = 3
-			modifier = {
-				factor = 0
-				can_staff_an_industrial_complex = no
-			}
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-		}
+		ai_will_do = { base = 3 }
 	}
 
 	focus = {
@@ -2418,11 +2406,11 @@ focus_tree = {
 
 		prerequisite = { focus = SMA_start_buildings }
 
-		search_filters = { FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_EXPENDITURE }
 
 		completion_reward = {
 			log = "[GetDateText]: [This.GetTag]: focus SMA_civil_industry executed"
-			one_random_industrial_complex = yes
+			SMA_modernize_industry = yes
 			set_temp_variable = { temp_opinion = 5 }
 			change_small_medium_business_owners_opinion = yes
 			if = {
@@ -2473,7 +2461,7 @@ focus_tree = {
 			base = 8
 			modifier = {
 				factor = 0
-				can_staff_an_industrial_complex = no
+				check_expr = { value = gdp_total multiply = 0.03 greater_than = treasury }
 			}
 			modifier = {
 				factor = 0
@@ -2796,11 +2784,10 @@ focus_tree = {
 		prerequisite = { focus = SMA_civil_industry }
 		prerequisite = { focus = SMA_roads }
 
-		search_filters = { FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_ECONOMY FOCUS_FILTER_INTERNAL_FACTION }
 
 		completion_reward = {
 			log = "[GetDateText]: [This.GetTag]: focus SMA_office executed"
-			one_office_construction = yes
 			set_temp_variable = { temp_opinion = 5 }
 			change_small_medium_business_owners_opinion = yes
 			if = {
@@ -2850,17 +2837,7 @@ focus_tree = {
 			}
 		}
 
-		ai_will_do = {
-			base = 8
-			modifier = {
-				factor = 0
-				can_staff_an_offices = no
-			}
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-		}
+		ai_will_do = { base = 8 }
 	}
 
 	focus = {
@@ -3037,7 +3014,7 @@ focus_tree = {
 		prerequisite = { focus = SMA_foreign_investment }
 		mutually_exclusive = { focus = SMA_tourism_support }
 
-		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS FOCUS_FILTER_DIPLOMACY }
+		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS FOCUS_FILTER_EXPENDITURE }
 
 		available = { NOT = { has_war_with = GER } }
 
@@ -3046,23 +3023,17 @@ focus_tree = {
 			GER = { country_event = SMA_countries.4 }
 			custom_effect_tooltip = TT_IF_THEY_ACCEPT
 			effect_tooltip = {
-				random_owned_controlled_state = {
-					limit = { free_shared_building_slots = yes }
-					add_extra_state_shared_building_slots = 1
-					add_building_construction = {
-						type = industrial_complex
-						level = 1
-						instant_build = yes
-					}
-				}
-				set_temp_variable = { treasury_change = -1.50 }
-				modify_treasury_effect = yes
+				SMA_modernize_industry = yes
 				set_temp_variable = { percent_change = -5 }
 				change_domestic_influence_percentage = yes
 			}
 		}
 
-		ai_will_do = { base = 8 }
+		ai_will_do = {
+			base = 8
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 check_expr = { value = gdp_total multiply = 0.03 greater_than = treasury } }
+		}
 	}
 
 	focus = {
@@ -3077,7 +3048,7 @@ focus_tree = {
 
 		prerequisite = { focus = SMA_ask_to_build_germany }
 
-		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS FOCUS_FILTER_DIPLOMACY }
+		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS FOCUS_FILTER_EXPENDITURE }
 
 		available = { NOT = { has_war_with = FRA } }
 
@@ -3086,15 +3057,17 @@ focus_tree = {
 			FRA = { country_event = SMA_countries.4 }
 			custom_effect_tooltip = TT_IF_THEY_ACCEPT
 			effect_tooltip = {
-				one_random_industrial_complex = yes
-				set_temp_variable = { treasury_change = 3.50 }
-				modify_treasury_effect = yes
+				SMA_modernize_industry = yes
 				set_temp_variable = { percent_change = -0.5 }
 				change_domestic_influence_percentage = yes
 			}
 		}
 
-		ai_will_do = { base = 5 }
+		ai_will_do = {
+			base = 5
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 check_expr = { value = gdp_total multiply = 0.03 greater_than = treasury } }
+		}
 	}
 
 	focus = {
@@ -3117,32 +3090,7 @@ focus_tree = {
 			log = "[GetDateText]: [This.GetTag]: focus SMA_polish_build executed"
 			POL = { country_event = SMA_countries.4 }
 			custom_effect_tooltip = TT_IF_THEY_ACCEPT
-			effect_tooltip = {
-				if = {
-					limit = { POL = { has_country_flag = san_marino_investment_one } }
-					one_random_industrial_complex = yes
-					set_temp_variable = { treasury_change = 3.50 }
-					modify_treasury_effect = yes
-				}
-				else = {
-					random_owned_state = {
-						limit = {
-							free_building_slots = {
-								building = internet_station
-								size > 0
-								include_locked = no
-							}
-						}
-						add_building_construction = {
-							type = internet_station
-							level = 1
-							instant_build = yes
-						}
-					}
-				}
-				set_temp_variable = { percent_change = -0.5 }
-				change_domestic_influence_percentage = yes
-			}
+			effect_tooltip = { SMA_polish_investment = yes }
 		}
 
 		ai_will_do = { base = 5 }
@@ -3262,7 +3210,7 @@ focus_tree = {
 
 		prerequisite = { focus = SMA_ask_to_build_france }
 
-		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS FOCUS_FILTER_DIPLOMACY }
+		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS FOCUS_FILTER_EXPENDITURE }
 
 		available = { NOT = { has_war_with = ITA } }
 
@@ -3270,30 +3218,18 @@ focus_tree = {
 			log = "[GetDateText]: [This.GetTag]: focus SMA_ask_to_build_italy executed"
 			ITA = { country_event = SMA_countries.4 }
 			custom_effect_tooltip = TT_IF_THEY_ACCEPT
-			effect_tooltip = {
-				random_owned_state = {
-					limit = {
-						free_building_slots = {
-							building = internet_station
-							size > 0
-							include_locked = no
-						}
-					}
-					add_extra_state_shared_building_slots = 1
-					add_building_construction = {
-						type = internet_station
-						level = 1
-						instant_build = yes
-					}
-				}
-				set_temp_variable = { treasury_change = -1.00 }
-				modify_treasury_effect = yes
-				set_temp_variable = { percent_change = -0.5 }
-				change_domestic_influence_percentage = yes
-			}
+			effect_tooltip = { SMA_italian_investment = yes }
 		}
 
-		ai_will_do = { base = 5 }
+		ai_will_do = {
+			base = 5
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = {
+				factor = 0
+				check_variable = { treasury < 1 }
+				any_controlled_state = { network_infrastructure_random_build_loc = yes }
+			}
+		}
 	}
 
 	focus = {
@@ -3314,14 +3250,8 @@ focus_tree = {
 			log = "[GetDateText]: [This.GetTag]: focus SMA_foreign_factories executed"
 			set_temp_variable = { temp_opinion = 5 }
 			change_small_medium_business_owners_opinion = yes
-			random_owned_controlled_state = {
-				add_extra_state_shared_building_slots = 1
-				add_building_construction = {
-					type = industrial_complex
-					level = 1
-					instant_build = yes
-				}
-			}
+			set_temp_variable = { temp_productivity_change = 25 }
+			flat_productivity_change_effect = yes
 			if = {
 				limit = {
 					has_idea = SMA_balance_tourism_ii
@@ -3368,13 +3298,7 @@ focus_tree = {
 			change_domestic_influence_percentage = yes
 		}
 
-		ai_will_do = {
-			base = 5
-			modifier = {
-				factor = 0
-				can_staff_an_industrial_complex = no
-			}
-		}
+		ai_will_do = { base = 5 }
 	}
 
 	focus = {
@@ -3459,9 +3383,10 @@ focus_tree = {
 		prerequisite = { focus = SMA_ger_cars }
 		prerequisite = { focus = SMA_researches }
 
-		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS FOCUS_FILTER_TRADE FOCUS_FILTER_EXPENDITURE }
+		search_filters = { FOCUS_FILTER_POWER_INFRASTRUCTURE FOCUS_FILTER_EXPENDITURE }
 
 		available = {
+			country_exists = GER
 			NOT = {
 				OR = {
 					is_embargoed_by = GER
@@ -3472,10 +3397,9 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [This.GetTag]: focus SMA_ger_electric executed"
-			set_temp_variable = {
-				temp_change = 1
-			}
-			build_battery_park_effect = yes
+			set_temp_variable = { treasury_change = { value = gdp_total multiply = -0.03 } }
+			modify_treasury_effect = yes
+			add_timed_idea = { idea = SMA_power_contract days = 1095 }
 			add_opinion_modifier = {
 				target = GER
 				modifier = economic_mission
@@ -3484,13 +3408,10 @@ focus_tree = {
 
 		ai_will_do = {
 			base = 5
+			modifier = { factor = 5 has_an_energy_deficit = yes }
 			modifier = {
 				factor = 0
-				has_battery_park_construction_space = no
-			}
-			modifier = {
-				factor = 0
-				check_expr = { value = 1 add = modifier@battery_park_construction_cost max = 0 multiply = 100 greater_than = treasury }
+				check_expr = { value = gdp_total multiply = 0.03 greater_than = treasury }
 			}
 			modifier = {
 				factor = 0
@@ -3894,9 +3815,7 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [This.GetTag]: focus SMA_build_hotel_hetel_rosa executed"
-			set_temp_variable = { temp_opinion = 5 }
-			change_small_medium_business_owners_opinion = yes
-			one_office_construction = yes
+			SMA_develop_hotel = yes
 		}
 
 		ai_will_do = {
@@ -3904,14 +3823,6 @@ focus_tree = {
 			modifier = {
 				add = 10
 				is_historical_focus_on = yes
-			}
-			modifier = {
-				factor = 0
-				can_staff_an_offices = no
-			}
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
 			}
 		}
 	}
@@ -3932,22 +3843,10 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [This.GetTag]: focus SMA_build_hotel_public_palace executed"
-			set_temp_variable = { temp_opinion = 5 }
-			change_small_medium_business_owners_opinion = yes
-			one_office_construction = yes
+			SMA_develop_hotel = yes
 		}
 
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				can_staff_an_offices = no
-			}
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-		}
+		ai_will_do = { base = 1 }
 	}
 
 	focus = {
@@ -3966,22 +3865,10 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [This.GetTag]: focus SMA_build_hotel_prima_torre executed"
-			set_temp_variable = { temp_opinion = 5 }
-			change_small_medium_business_owners_opinion = yes
-			one_office_construction = yes
+			SMA_develop_hotel = yes
 		}
 
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				can_staff_an_offices = no
-			}
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-		}
+		ai_will_do = { base = 1 }
 	}
 
 	focus = {
@@ -3996,7 +3883,7 @@ focus_tree = {
 
 		prerequisite = { focus = SMA_tourism_support_iii }
 
-		search_filters = { FOCUS_FILTER_ECONOMY }
+		search_filters = { FOCUS_FILTER_ECONOMY FOCUS_FILTER_EXPENDITURE }
 
 		available = {
 			has_idea = SMA_balance_tourism_ii
@@ -4021,6 +3908,7 @@ focus_tree = {
 				add = 10
 				is_historical_focus_on = yes
 			}
+			modifier = { factor = 0 check_variable = { treasury < 4 } }
 			modifier = {
 				factor = 0
 				has_active_mission = bankruptcy_incoming_collapse
