@@ -705,7 +705,7 @@ focus_tree = {
 		prerequisite = { focus = GENERIC_international_diplomacy }
 		prerequisite = { focus = GENERIC_build_roads }
 
-		search_filters = { FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_EXPENDITURE }
 
 		available = { has_tech = internet_1 }
 
@@ -722,6 +722,10 @@ focus_tree = {
 
 		ai_will_do = {
 			base = 1
+			modifier = {
+				factor = 0
+				check_expr = { value = owned_controlled_states^num min = 2 multiply = 3 greater_than = treasury }
+			}
 			modifier = {
 				factor = 0
 				has_active_mission = bankruptcy_incoming_collapse
@@ -2678,11 +2682,13 @@ focus_tree = {
 
 		prerequisite = { focus = GENERIC_ease_of_business_reforms }
 
-		search_filters = { FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_EXPENDITURE }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus GENERIC_agricultural_district_subsidization"
-			one_random_agriculture_district = yes
+			if = { limit = { ai_workforce_too_small_for_farm = no }
+				one_random_agriculture_district = yes
+			}
 			add_ideas = agricultural_investments
 			set_temp_variable = { temp_opinion = 10 }
 			change_farmers_opinion = yes
@@ -2695,10 +2701,15 @@ focus_tree = {
 			modifier = {
 				factor = 0
 				can_staff_an_agriculture_district = no
+				ai_workforce_too_small_for_farm = no
 			}
 			modifier = {
 				factor = 0
-				check_variable = { total_unemployed_percentage_display < 0.01 }
+				ai_workforce_too_small_for_farm = no
+				OR = {
+					check_variable = { total_unemployed_percentage_display < 0.01 }
+					check_variable = { treasury < 3.75 }
+				}
 			}
 			modifier = {
 				factor = 0
@@ -2923,6 +2934,8 @@ focus_tree = {
 			}
 		}
 
+		bypass = { ai_workforce_too_small_for_factory = yes }
+
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus GENERIC_mobilize_the_working_class"
 			add_war_support = 0.05
@@ -3049,6 +3062,8 @@ focus_tree = {
 				has_war = no
 			}
 		}
+
+		bypass = { ai_workforce_too_small_for_factory = yes }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus GENERIC_light_industry_investments"
