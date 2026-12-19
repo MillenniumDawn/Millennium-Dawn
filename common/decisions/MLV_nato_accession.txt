@@ -1,44 +1,4 @@
-NATO_candidate_accession_category = {
-	MLV_nato_ipap = {
-		allowed = { original_tag = MLV }
-		icon = GFX_decision_nato
-		fire_only_once = yes
-		cost = 50
-		visible = { NATO_gate_partner_filter_off = yes }
-
-		available = {
-			date > 2006.5.19
-			custom_trigger_tooltip = {
-				tooltip = MLV_nato_no_hostile_party_tt
-				NOT = { MLV_nato_hostile_party = yes }
-			}
-			NOT = { is_in_faction_with = SOV }
-			NATO_gate_sov_influence_clean = yes
-		}
-
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision MLV_nato_ipap"
-			custom_effect_tooltip = NATO_gate_russia_notified_tt
-			hidden_effect = {
-				if = {
-					limit = { country_exists = SOV }
-					SOV = { country_event = { id = nato_gate_russia.1 days = 7 } }
-				}
-			}
-			set_country_flag = MLV_nato_ipap
-			hidden_effect = { NATO_gate_record_sov_influence = yes }
-			unlock_decision_tooltip = MLV_nato_anticorruption_drive
-			unlock_decision_tooltip = MLV_nato_end_neutrality
-			NATO_gate_open_partner_opinion = yes
-		}
-
-		ai_will_do = {
-			base = 20
-			modifier = { factor = 0 MLV_nato_hostile_party = yes }
-			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
-		}
-	}
-
+NATO_decisions = {
 	MLV_nato_anticorruption_drive = {
 		allowed = { original_tag = MLV }
 		icon = GFX_decision_nato
@@ -47,8 +7,9 @@ NATO_candidate_accession_category = {
 		days_re_enable = 60
 
 		visible = {
+			NATO_road_visible = yes
 			NATO_gate_partner_filter_off = yes
-			has_country_flag = MLV_nato_ipap
+			has_country_flag = NATO_road_ipap
 			OR = {
 				has_idea = corruption_level_10
 				has_idea = corruption_level_09
@@ -93,8 +54,9 @@ NATO_candidate_accession_category = {
 		fire_only_once = yes
 		cost = 150
 		visible = {
+			NATO_road_visible = yes
 			NATO_gate_partner_filter_off = yes
-			has_country_flag = MLV_nato_ipap
+			has_country_flag = NATO_road_ipap
 		}
 
 		available = {
@@ -102,17 +64,17 @@ NATO_candidate_accession_category = {
 			has_war = no
 			has_stability > 0.49
 			custom_trigger_tooltip = {
-				tooltip = MLV_nato_ipap_done_tt
-				has_country_flag = MLV_nato_ipap
+				tooltip = NATO_road_ipap_done_tt
+				has_country_flag = NATO_road_ipap
 			}
 		}
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision MLV_nato_end_neutrality"
 			add_stability = -0.05
-			set_country_flag = MLV_nato_neutrality_ended
+			set_country_flag = NATO_road_open
 			hidden_effect = { NATO_gate_record_sov_influence = yes }
-			unlock_decision_tooltip = MLV_nato_map_request
+			unlock_decision_tooltip = NATO_road_map_request
 		}
 
 		ai_will_do = {
@@ -124,338 +86,6 @@ NATO_candidate_accession_category = {
 				NOT = { MLV_nato_ai_historical_window = yes }
 			}
 			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
-		}
-	}
-
-	MLV_nato_map_request = {
-		allowed = { original_tag = MLV }
-		icon = GFX_decision_nato
-		fire_only_once = yes
-		cost = 100
-		visible = {
-			NATO_gate_partner_filter_off = yes
-			has_country_flag = MLV_nato_neutrality_ended
-		}
-
-		available = {
-			NATO_gate_government_ok = yes
-			NOT = { is_in_faction_with = SOV }
-			NATO_gate_sov_influence_clean = yes
-			custom_trigger_tooltip = {
-				tooltip = MLV_nato_neutrality_ended_tt
-				has_country_flag = MLV_nato_neutrality_ended
-			}
-		}
-
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision MLV_nato_map_request"
-			custom_effect_tooltip = NATO_gate_russia_notified_tt
-			hidden_effect = {
-				if = {
-					limit = { country_exists = SOV }
-					SOV = { country_event = { id = nato_gate_russia.2 days = 7 } }
-				}
-			}
-			set_country_flag = NATO_gate_map_requested
-			hidden_effect = { NATO_gate_record_sov_influence = yes }
-			unlock_decision_tooltip = NATO_candidate_become_aspirant
-		}
-
-		ai_will_do = {
-			base = 20
-			modifier = { factor = 0 NOT = { NATO_gate_government_ok = yes } }
-			modifier = {
-				factor = 0
-				is_historical_focus_on = yes
-				NOT = { MLV_nato_ai_historical_window = yes }
-			}
-			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
-		}
-	}
-
-	MLV_nato_open_discussions = {
-		allowed = { original_tag = MLV }
-		icon = GFX_decision_nato_shield_button
-		cost = 25
-		targets = { GER FRA ITA USA }
-		visible = {
-			NOT = { has_country_flag = MLV_nato_discussions_held_@FROM }
-			OR = {
-				NATO_gate_partner_filter_off = yes
-				check_variable = { NATO_gate_partner_filter = FROM.id }
-			}
-		}
-
-		target_trigger = {
-			FROM = {
-				has_idea = NATO_member
-				NOT = { NATO_gate_trust_maxed = yes }
-			}
-		}
-
-		available = { NOT = { has_war_with = FROM } }
-
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision MLV_nato_open_discussions"
-			unlock_decision_tooltip = MLV_nato_bilateral_talks
-			set_country_flag = MLV_nato_discussions_held_@FROM
-			FROM = {
-				custom_effect_tooltip = MLV_nato_open_discussions_tt
-				hidden_effect = {
-					set_temp_variable = { gate_candidate = ROOT.id }
-					set_temp_variable = { gate_trust_gain = 8 }
-					set_temp_variable = { gate_influence_cut = 1 }
-					NATO_gate_add_trust = yes
-					NATO_gate_cut_partner_influence = yes
-				}
-			}
-		}
-
-		ai_will_do = {
-			base = 25
-			modifier = { add = 30 FROM = { NATO_gate_member_opposes_root = yes } }
-			modifier = { factor = 0 NOT = { NATO_gate_government_ok = yes } }
-			modifier = {
-				factor = 0
-				is_historical_focus_on = yes
-				NOT = { MLV_nato_ai_historical_window = yes }
-			}
-			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
-			modifier = { factor = 0 NOT = { has_country_flag = MLV_nato_neutrality_ended } }
-			modifier = { factor = 0 FROM = { NATO_gate_trust_won = yes } }
-		}
-	}
-
-	MLV_nato_bilateral_talks = {
-		allowed = { original_tag = MLV }
-		icon = GFX_decision_nato_shield_button
-		cost = 50
-		days_re_enable = 730
-		targets = { GER FRA ITA USA }
-		visible = {
-			NOT = { has_country_flag = MLV_nato_talks_3_@FROM }
-			has_country_flag = MLV_nato_discussions_held_@FROM
-			OR = {
-				NATO_gate_partner_filter_off = yes
-				check_variable = { NATO_gate_partner_filter = FROM.id }
-			}
-		}
-
-		target_trigger = {
-			FROM = {
-				has_idea = NATO_member
-				NOT = { NATO_gate_trust_maxed = yes }
-			}
-		}
-
-		available = { NOT = { has_war_with = FROM } }
-
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision MLV_nato_bilateral_talks"
-			if = {
-				limit = { NOT = { has_country_flag = MLV_nato_talks_held_@FROM } }
-				unlock_decision_tooltip = MLV_nato_joint_exercises
-				set_country_flag = MLV_nato_talks_held_@FROM
-			}
-			else_if = {
-				limit = { NOT = { has_country_flag = MLV_nato_talks_2_@FROM } }
-				set_country_flag = MLV_nato_talks_2_@FROM
-			}
-			else = { set_country_flag = MLV_nato_talks_3_@FROM }
-			NATO_gate_refresh_partner_opinion = yes
-			FROM = {
-				custom_effect_tooltip = MLV_nato_bilateral_talks_tt
-				add_opinion_modifier = { target = ROOT modifier = recent_actions_positive }
-				hidden_effect = {
-					set_temp_variable = { gate_candidate = ROOT.id }
-					set_temp_variable = { gate_trust_gain = 15 }
-					set_temp_variable = { gate_influence_cut = 3 }
-					NATO_gate_add_trust = yes
-					NATO_gate_cut_partner_influence = yes
-				}
-			}
-		}
-
-		ai_will_do = {
-			base = 25
-			modifier = { add = 40 FROM = { NATO_gate_member_opposes_root = yes } }
-			modifier = { factor = 0 NOT = { NATO_gate_government_ok = yes } }
-			modifier = {
-				factor = 0
-				is_historical_focus_on = yes
-				NOT = { MLV_nato_ai_historical_window = yes }
-			}
-			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
-			modifier = { factor = 0 NOT = { has_country_flag = MLV_nato_neutrality_ended } }
-			modifier = { factor = 0 FROM = { NATO_gate_trust_won = yes } }
-		}
-	}
-
-	MLV_nato_joint_exercises = {
-		allowed = { original_tag = MLV }
-		icon = GFX_decision_nato_shield_button
-		cost = 40
-		days_re_enable = 365
-		targets = { GER FRA ITA USA }
-		visible = {
-			NOT = { has_country_flag = MLV_nato_exercises_4_@FROM }
-			has_country_flag = MLV_nato_talks_held_@FROM
-			OR = {
-				NATO_gate_partner_filter_off = yes
-				check_variable = { NATO_gate_partner_filter = FROM.id }
-			}
-		}
-
-		target_trigger = {
-			FROM = {
-				has_idea = NATO_member
-				NOT = { NATO_gate_trust_maxed = yes }
-			}
-		}
-
-		available = {
-			NOT = { has_war_with = FROM }
-			has_opinion = { target = FROM value > -1 }
-		}
-
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision MLV_nato_joint_exercises"
-			hidden_effect = { remove_opinion_modifier = { target = FROM modifier = NATO_gate_partner_exercises_ours } }
-			add_opinion_modifier = { target = FROM modifier = NATO_gate_partner_exercises_ours }
-			if = {
-				limit = { NOT = { has_country_flag = MLV_nato_exercises_2_@FROM } }
-				if = {
-					limit = { NOT = { has_country_flag = MLV_nato_exercises_1_@FROM } }
-					set_country_flag = MLV_nato_exercises_1_@FROM
-				}
-				else = { set_country_flag = MLV_nato_exercises_2_@FROM }
-			}
-			else_if = {
-				limit = { NOT = { has_country_flag = MLV_nato_exercises_3_@FROM } }
-				set_country_flag = MLV_nato_exercises_3_@FROM
-			}
-			else = { set_country_flag = MLV_nato_exercises_4_@FROM }
-			add_to_variable = { MLV_nato_joint_exercises_total = 1 }
-			if = {
-				limit = { check_variable = { MLV_nato_joint_exercises_total = 2 } }
-				unlock_decision_tooltip = MLV_nato_multinational_exercises
-			}
-			army_experience = 10
-			FROM = {
-				custom_effect_tooltip = MLV_nato_joint_exercises_tt
-				hidden_effect = { remove_opinion_modifier = { target = ROOT modifier = NATO_gate_partner_exercises_theirs } }
-				add_opinion_modifier = { target = ROOT modifier = NATO_gate_partner_exercises_theirs }
-				hidden_effect = {
-					set_temp_variable = { gate_candidate = ROOT.id }
-					set_temp_variable = { gate_trust_gain = 10 }
-					set_temp_variable = { gate_influence_cut = 2 }
-					NATO_gate_add_trust = yes
-					NATO_gate_cut_partner_influence = yes
-				}
-			}
-		}
-
-		ai_will_do = {
-			base = 20
-			modifier = { add = 30 FROM = { NATO_gate_member_opposes_root = yes } }
-			modifier = { factor = 0 NOT = { NATO_gate_government_ok = yes } }
-			modifier = {
-				factor = 0
-				is_historical_focus_on = yes
-				NOT = { MLV_nato_ai_historical_window = yes }
-			}
-			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
-			modifier = { factor = 0 NOT = { has_country_flag = MLV_nato_neutrality_ended } }
-			modifier = { factor = 0 FROM = { NATO_gate_trust_won = yes } }
-		}
-	}
-
-	MLV_nato_multinational_exercises = {
-		allowed = { original_tag = MLV }
-		icon = GFX_decision_nato_shield_button
-		custom_cost_trigger = {
-			has_political_power > 149.999
-			check_variable = { treasury > 0.099 }
-		}
-		custom_cost_text = NATO_gate_multinational_cost_150
-		ai_hint_pp_cost = 150
-		days_remove = 14
-
-		visible = {
-			NATO_gate_partner_filter_off = yes
-			check_variable = { MLV_nato_joint_exercises_total > 1 }
-		}
-
-		available = {
-			has_army_experience > 9.99
-			has_air_experience > 4.99
-			custom_trigger_tooltip = {
-				tooltip = NATO_gate_multinational_cooldown_tt
-				NOT = { has_country_flag = NATO_gate_multinational_cooldown }
-			}
-		}
-
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision MLV_nato_multinational_exercises"
-			custom_effect_tooltip = MLV_nato_multinational_exercises_tt
-			hidden_effect = {
-				add_political_power = -150
-				set_temp_variable = { treasury_change = -0.1 }
-				modify_treasury_effect = yes
-			}
-			army_experience = -10
-			air_experience = -5
-			hidden_effect = {
-				clear_array = NATO_gate_mx_joined
-				for_each_scope_loop = {
-					array = global.nato_members
-					if = {
-						limit = {
-							OR = { original_tag = GER original_tag = FRA original_tag = ITA original_tag = USA }
-							NOT = { has_war_with = ROOT }
-						}
-						country_event = { id = nato_gate_russia.3 days = 1 }
-					}
-				}
-			}
-		}
-
-		remove_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision remove MLV_nato_multinational_exercises"
-			if = {
-				limit = { check_variable = { NATO_gate_mx_joined^num > 1 } }
-				add_timed_idea = { idea = NATO_gate_multinational_exercises_idea days = 365 }
-				hidden_effect = {
-					set_country_flag = { flag = NATO_gate_multinational_cooldown days = 1095 value = 1 }
-					for_each_scope_loop = {
-						array = NATO_gate_mx_joined
-						set_temp_variable = { gate_candidate = ROOT.id }
-						set_temp_variable = { gate_trust_gain = 20 }
-						set_temp_variable = { gate_influence_cut = 3 }
-						NATO_gate_add_trust = yes
-						NATO_gate_cut_partner_influence = yes
-						add_opinion_modifier = { target = ROOT modifier = NATO_gate_multinational_exercises }
-						set_temp_variable = { treasury_change = -0.1 }
-						modify_treasury_effect = yes
-					}
-					country_event = { id = nato_gate_russia.4 days = 1 }
-				}
-			}
-			else = {
-				set_temp_variable = { treasury_change = 0.1 }
-				modify_treasury_effect = yes
-				army_experience = 10
-				air_experience = 5
-				hidden_effect = { country_event = { id = nato_gate_russia.5 days = 1 } }
-			}
-			hidden_effect = { clear_array = NATO_gate_mx_joined }
-		}
-
-		ai_will_do = {
-			base = 0
-			modifier = { add = 30 NATO_gate_ai_mx_support_2 = yes }
-			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
-			modifier = { factor = 0.5 ai_has_high_deficit = yes }
 		}
 	}
 
@@ -465,6 +95,7 @@ NATO_candidate_accession_category = {
 		fire_only_once = yes
 		cost = 250
 		visible = {
+			NATO_road_visible = yes
 			NATO_gate_partner_filter_off = yes
 			MLV_nato_transnistria_open = yes
 		}

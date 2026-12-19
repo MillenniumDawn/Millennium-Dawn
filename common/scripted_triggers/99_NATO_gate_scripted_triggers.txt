@@ -1,6 +1,6 @@
 # Shared accession gates for NATO candidates that need more than the generic checks (Ukraine, Georgia, Moldova).
-# To add a candidate: list it in NATO_gate_candidate, give it a partner set in the NATO_gate_has_<tag> triggers,
-# and add its territory and decision logic in its own country files.
+# To add a candidate: list it in NATO_gate_candidate, give it a partner profile in NATO_gate_set_partners and its territory and government rules below.
+# Partners and their trust live in the candidate's parallel arrays NATO_gate_partners, NATO_gate_trust and NATO_gate_stance.
 
 # Scope: any country. A candidate that uses the accession gates.
 NATO_gate_candidate = {
@@ -44,47 +44,26 @@ NATO_gate_sov_influence_7 = {
 	}
 }
 
-# Scope: candidate. Partner sets: the partners whose consent the candidate must win.
-NATO_gate_has_ger = { NATO_gate_candidate = yes }
-NATO_gate_has_fra = { NATO_gate_candidate = yes }
-NATO_gate_has_ita = { NATO_gate_candidate = yes }
-NATO_gate_has_spr = {
+# Scope: candidate. The candidate's own government or Russian grip at home gives every partner a reason to stall the accession.
+NATO_gate_candidate_block = {
 	OR = {
-		original_tag = UKR
-		original_tag = GEO
+		NOT = { NATO_gate_government_ok = yes }
+		NATO_gate_own_sov_influence_over_20 = yes
 	}
 }
-NATO_gate_has_eng = { original_tag = UKR }
-NATO_gate_has_usa = {
-	OR = {
-		original_tag = UKR
-		original_tag = MLV
-	}
-}
-NATO_gate_has_tur = { original_tag = GEO }
 
-# Scope: candidate. AI partners only. Germany stalls the accession under Schroeder or Merkel, or while Russia has 5% influence there, until the candidate has won 60 trust.
-NATO_gate_ger_opposes = {
-	NATO_gate_has_ger = yes
-	NOT = { check_variable = { NATO_gate_trust_ger > 59 } }
-	GER = {
-		is_ai = yes
-		has_idea = NATO_member
+# Scope: partner (a NATO member). The partner's own leaders or Russian influence in it give it a reason to stall a candidate. One branch per partner tag.
+NATO_gate_partner_block = {
+	if = {
+		limit = { original_tag = GER }
 		OR = {
 			has_country_leader = { name = "Gerhard Schröder" ruling_only = yes }
 			has_country_leader = { name = "Angela Merkel" ruling_only = yes }
 			NATO_gate_sov_influence_5 = yes
 		}
 	}
-}
-
-# Scope: candidate. AI partners only. France stalls the accession under Chirac, Sarkozy or Hollande, or while Russia has 5% influence there, until the candidate has won 60 trust.
-NATO_gate_fra_opposes = {
-	NATO_gate_has_fra = yes
-	NOT = { check_variable = { NATO_gate_trust_fra > 59 } }
-	FRA = {
-		is_ai = yes
-		has_idea = NATO_member
+	else_if = {
+		limit = { original_tag = FRA }
 		OR = {
 			has_country_leader = { name = "Jacques Chirac" ruling_only = yes }
 			has_country_leader = { name = "Nicolas Sarkozy" ruling_only = yes }
@@ -92,168 +71,99 @@ NATO_gate_fra_opposes = {
 			NATO_gate_sov_influence_5 = yes
 		}
 	}
-}
-
-# Scope: candidate. AI partners only. Italy stalls the accession under Berlusconi, or while Russia has 7.5% influence there, until the candidate has won 60 trust.
-NATO_gate_ita_opposes = {
-	NATO_gate_has_ita = yes
-	NOT = { check_variable = { NATO_gate_trust_ita > 59 } }
-	ITA = {
-		is_ai = yes
-		has_idea = NATO_member
+	else_if = {
+		limit = { original_tag = ITA }
 		OR = {
 			has_country_leader = { name = "Silvio Berlusconi" ruling_only = yes }
 			NATO_gate_sov_influence_7 = yes
 		}
 	}
+	else = { NATO_gate_sov_influence_7 = yes }
 }
 
-# Scope: candidate. AI partners only. SPR stalls the accession while Russia has 7.5% influence there, until the candidate has won 60 trust.
-NATO_gate_spr_opposes = {
-	NATO_gate_has_spr = yes
-	NOT = { check_variable = { NATO_gate_trust_spr > 59 } }
-	SPR = {
+# Scope: candidate, inside an any_of or for_each_loop over NATO_gate_partners that names its loop variables v (partner id) and i (slot).
+# The AI partner in slot i stalls the accession: its trust is below 60, it does not support the candidate, and it holds a grudge, a block condition applies to it or the candidate gives a reason.
+NATO_gate_slot_stalls = {
+	check_variable = { NATO_gate_trust^i < 60 }
+	check_variable = { NATO_gate_stance^i < 1 }
+	var:v = {
 		is_ai = yes
 		has_idea = NATO_member
-		NATO_gate_sov_influence_7 = yes
+	}
+	OR = {
+		check_variable = { NATO_gate_stance^i < 0 }
+		NATO_gate_candidate_block = yes
+		var:v = { NATO_gate_partner_block = yes }
 	}
 }
 
-# Scope: candidate. AI partners only. ENG stalls the accession while Russia has 7.5% influence there, until the candidate has won 60 trust.
-NATO_gate_eng_opposes = {
-	NATO_gate_has_eng = yes
-	NOT = { check_variable = { NATO_gate_trust_eng > 59 } }
-	ENG = {
-		is_ai = yes
-		has_idea = NATO_member
-		NATO_gate_sov_influence_7 = yes
-	}
-}
-
-# Scope: candidate. AI partners only. USA stalls the accession while Russia has 7.5% influence there, until the candidate has won 60 trust.
-NATO_gate_usa_opposes = {
-	NATO_gate_has_usa = yes
-	NOT = { check_variable = { NATO_gate_trust_usa > 59 } }
-	USA = {
-		is_ai = yes
-		has_idea = NATO_member
-		NATO_gate_sov_influence_7 = yes
-	}
-}
-
-# Scope: candidate. AI partners only. TUR stalls the accession while Russia has 7.5% influence there, until the candidate has won 60 trust.
-NATO_gate_tur_opposes = {
-	NATO_gate_has_tur = yes
-	NOT = { check_variable = { NATO_gate_trust_tur > 59 } }
-	TUR = {
-		is_ai = yes
-		has_idea = NATO_member
-		NATO_gate_sov_influence_7 = yes
+# Scope: candidate. At least one partner stalls the accession.
+NATO_gate_has_blocker = {
+	any_of = {
+		array = NATO_gate_partners
+		value = v
+		index = i
+		NATO_gate_slot_stalls = yes
 	}
 }
 
 # Scope: a NATO member. This member refuses to ratify the accession of ROOT (the candidate), used in loops over members.
 NATO_gate_member_opposes_root = {
-	OR = {
-		AND = { original_tag = GER ROOT = { NATO_gate_ger_opposes = yes } }
-		AND = { original_tag = FRA ROOT = { NATO_gate_fra_opposes = yes } }
-		AND = { original_tag = ENG ROOT = { NATO_gate_eng_opposes = yes } }
-		AND = { original_tag = ITA ROOT = { NATO_gate_ita_opposes = yes } }
-		AND = { original_tag = SPR ROOT = { NATO_gate_spr_opposes = yes } }
-		AND = { original_tag = USA ROOT = { NATO_gate_usa_opposes = yes } }
-		AND = { original_tag = TUR ROOT = { NATO_gate_tur_opposes = yes } }
+	ROOT = {
+		any_of = {
+			array = NATO_gate_partners
+			value = v
+			index = i
+			check_variable = { v = PREV.id }
+			NATO_gate_slot_stalls = yes
+		}
 	}
 }
 
 # Scope: a NATO member. This member refuses to ratify the accession of FROM (the candidate), used in ratification decisions.
 NATO_gate_member_opposes_from = {
-	OR = {
-		AND = { original_tag = GER FROM = { NATO_gate_ger_opposes = yes } }
-		AND = { original_tag = FRA FROM = { NATO_gate_fra_opposes = yes } }
-		AND = { original_tag = ENG FROM = { NATO_gate_eng_opposes = yes } }
-		AND = { original_tag = ITA FROM = { NATO_gate_ita_opposes = yes } }
-		AND = { original_tag = SPR FROM = { NATO_gate_spr_opposes = yes } }
-		AND = { original_tag = USA FROM = { NATO_gate_usa_opposes = yes } }
-		AND = { original_tag = TUR FROM = { NATO_gate_tur_opposes = yes } }
+	FROM = {
+		any_of = {
+			array = NATO_gate_partners
+			value = v
+			index = i
+			check_variable = { v = PREV.id }
+			NATO_gate_slot_stalls = yes
+		}
 	}
 }
 
 # Scope: partner (a NATO member), ROOT is the candidate. The partner already trusts the candidate fully.
 NATO_gate_trust_maxed = {
-	OR = {
-		AND = { original_tag = GER ROOT = { check_variable = { NATO_gate_trust_ger > 99 } } }
-		AND = { original_tag = FRA ROOT = { check_variable = { NATO_gate_trust_fra > 99 } } }
-		AND = { original_tag = ENG ROOT = { check_variable = { NATO_gate_trust_eng > 99 } } }
-		AND = { original_tag = ITA ROOT = { check_variable = { NATO_gate_trust_ita > 99 } } }
-		AND = { original_tag = SPR ROOT = { check_variable = { NATO_gate_trust_spr > 99 } } }
-		AND = { original_tag = USA ROOT = { check_variable = { NATO_gate_trust_usa > 99 } } }
-		AND = { original_tag = TUR ROOT = { check_variable = { NATO_gate_trust_tur > 99 } } }
+	ROOT = {
+		any_of = {
+			array = NATO_gate_partners
+			value = v
+			index = i
+			check_variable = { v = PREV.id }
+			check_variable = { NATO_gate_trust^i > 99 }
+		}
 	}
 }
 
 # Scope: partner (a NATO member), ROOT is the candidate. The partner already gives its consent, so the AI stops courting it.
 NATO_gate_trust_won = {
-	OR = {
-		AND = { original_tag = GER ROOT = { check_variable = { NATO_gate_trust_ger > 59 } } }
-		AND = { original_tag = FRA ROOT = { check_variable = { NATO_gate_trust_fra > 59 } } }
-		AND = { original_tag = ENG ROOT = { check_variable = { NATO_gate_trust_eng > 59 } } }
-		AND = { original_tag = ITA ROOT = { check_variable = { NATO_gate_trust_ita > 59 } } }
-		AND = { original_tag = SPR ROOT = { check_variable = { NATO_gate_trust_spr > 59 } } }
-		AND = { original_tag = USA ROOT = { check_variable = { NATO_gate_trust_usa > 59 } } }
-		AND = { original_tag = TUR ROOT = { check_variable = { NATO_gate_trust_tur > 59 } } }
+	ROOT = {
+		any_of = {
+			array = NATO_gate_partners
+			value = v
+			index = i
+			check_variable = { v = PREV.id }
+			check_variable = { NATO_gate_trust^i > 59 }
+		}
 	}
 }
 
 # Scope: candidate. No partner stalls the accession vote.
 NATO_gate_no_member_veto = {
-	if = {
-		limit = { NATO_gate_has_ger = yes }
-		custom_trigger_tooltip = {
-			tooltip = NATO_gate_ger_veto_tt
-			NOT = { NATO_gate_ger_opposes = yes }
-		}
-	}
-	if = {
-		limit = { NATO_gate_has_fra = yes }
-		custom_trigger_tooltip = {
-			tooltip = NATO_gate_fra_veto_tt
-			NOT = { NATO_gate_fra_opposes = yes }
-		}
-	}
-	if = {
-		limit = { NATO_gate_has_eng = yes }
-		custom_trigger_tooltip = {
-			tooltip = NATO_gate_eng_veto_tt
-			NOT = { NATO_gate_eng_opposes = yes }
-		}
-	}
-	if = {
-		limit = { NATO_gate_has_ita = yes }
-		custom_trigger_tooltip = {
-			tooltip = NATO_gate_ita_veto_tt
-			NOT = { NATO_gate_ita_opposes = yes }
-		}
-	}
-	if = {
-		limit = { NATO_gate_has_spr = yes }
-		custom_trigger_tooltip = {
-			tooltip = NATO_gate_spr_veto_tt
-			NOT = { NATO_gate_spr_opposes = yes }
-		}
-	}
-	if = {
-		limit = { NATO_gate_has_usa = yes }
-		custom_trigger_tooltip = {
-			tooltip = NATO_gate_usa_veto_tt
-			NOT = { NATO_gate_usa_opposes = yes }
-		}
-	}
-	if = {
-		limit = { NATO_gate_has_tur = yes }
-		custom_trigger_tooltip = {
-			tooltip = NATO_gate_tur_veto_tt
-			NOT = { NATO_gate_tur_opposes = yes }
-		}
+	custom_trigger_tooltip = {
+		tooltip = NATO_gate_no_stall_tt
+		NOT = { NATO_gate_has_blocker = yes }
 	}
 }
 
@@ -371,30 +281,7 @@ NATO_gate_focus_ready = {
 	NATO_gate_join_ready = yes
 }
 
-# Scope: candidate. AI only: at least 2 partners trust us at 40 or more, so the multinational exercises are worth hosting.
-NATO_gate_ai_mx_support_2 = {
-	count_triggers = {
-		amount = 2
-		check_variable = { NATO_gate_trust_ger > 39 }
-		check_variable = { NATO_gate_trust_fra > 39 }
-		check_variable = { NATO_gate_trust_eng > 39 }
-		check_variable = { NATO_gate_trust_ita > 39 }
-		check_variable = { NATO_gate_trust_spr > 39 }
-		check_variable = { NATO_gate_trust_usa > 39 }
-		check_variable = { NATO_gate_trust_tur > 39 }
-	}
-}
-
-# Scope: candidate. AI only: at least 3 partners trust us at 40 or more, so the multinational exercises are worth hosting.
-NATO_gate_ai_mx_support_3 = {
-	count_triggers = {
-		amount = 3
-		check_variable = { NATO_gate_trust_ger > 39 }
-		check_variable = { NATO_gate_trust_fra > 39 }
-		check_variable = { NATO_gate_trust_eng > 39 }
-		check_variable = { NATO_gate_trust_ita > 39 }
-		check_variable = { NATO_gate_trust_spr > 39 }
-		check_variable = { NATO_gate_trust_usa > 39 }
-		check_variable = { NATO_gate_trust_tur > 39 }
-	}
+# Scope: candidate. AI only: enough partners trust us at 40 or more, so the multinational exercises are worth hosting.
+NATO_gate_ai_mx_support = {
+	check_variable = { NATO_gate_trusted_40 > NATO_gate_mx_above }
 }

@@ -17,37 +17,26 @@ NATO_gate_record_sov_influence = {
 }
 
 # Effect: NATO_gate_recount_supporters
-# Purpose: Counts the partners that trust the candidate (60 or more) for the checks that need several consenting partners.
+# Purpose: Counts the partners that trust the candidate (60 or more, and 40 or more) for the checks that need several consenting partners, and refreshes the partner buttons of a human candidate.
 # Scope: the candidate.
 NATO_gate_recount_supporters = {
 	set_variable = { NATO_gate_supporters = 0 }
-	if = {
-		limit = { check_variable = { NATO_gate_trust_ger > 59 } }
-		add_to_variable = { NATO_gate_supporters = 1 }
+	set_variable = { NATO_gate_trusted_40 = 0 }
+	for_each_loop = {
+		array = NATO_gate_trust
+		value = t
+		if = {
+			limit = { check_variable = { t > 59 } }
+			add_to_variable = { NATO_gate_supporters = 1 }
+		}
+		if = {
+			limit = { check_variable = { t > 39 } }
+			add_to_variable = { NATO_gate_trusted_40 = 1 }
+		}
 	}
 	if = {
-		limit = { check_variable = { NATO_gate_trust_fra > 59 } }
-		add_to_variable = { NATO_gate_supporters = 1 }
-	}
-	if = {
-		limit = { check_variable = { NATO_gate_trust_eng > 59 } }
-		add_to_variable = { NATO_gate_supporters = 1 }
-	}
-	if = {
-		limit = { check_variable = { NATO_gate_trust_ita > 59 } }
-		add_to_variable = { NATO_gate_supporters = 1 }
-	}
-	if = {
-		limit = { check_variable = { NATO_gate_trust_spr > 59 } }
-		add_to_variable = { NATO_gate_supporters = 1 }
-	}
-	if = {
-		limit = { check_variable = { NATO_gate_trust_usa > 59 } }
-		add_to_variable = { NATO_gate_supporters = 1 }
-	}
-	if = {
-		limit = { check_variable = { NATO_gate_trust_tur > 59 } }
-		add_to_variable = { NATO_gate_supporters = 1 }
+		limit = { is_ai = no }
+		update_nato_dirty_variable = yes
 	}
 }
 
@@ -57,41 +46,12 @@ NATO_gate_recount_supporters = {
 NATO_gate_open_partner_opinion = {
 	custom_effect_tooltip = NATO_gate_open_partner_opinion_tt
 	hidden_effect = {
-		every_country = {
-			limit = {
-				OR = {
-					tag = GER
-					tag = FRA
-					tag = ITA
-					AND = {
-						tag = ENG
-						PREV = { original_tag = UKR }
-					}
-					AND = {
-						tag = SPR
-						PREV = {
-							OR = {
-								original_tag = UKR
-								original_tag = GEO
-							}
-						}
-					}
-					AND = {
-						tag = USA
-						PREV = {
-							OR = {
-								original_tag = UKR
-								original_tag = MLV
-							}
-						}
-					}
-					AND = {
-						tag = TUR
-						PREV = { original_tag = GEO }
-					}
-				}
+		for_each_scope_loop = {
+			array = NATO_gate_partners
+			if = {
+				limit = { exists = yes }
+				reverse_add_opinion_modifier = { target = PREV modifier = NATO_gate_partner_dialogue }
 			}
-			reverse_add_opinion_modifier = { target = PREV modifier = NATO_gate_partner_dialogue }
 		}
 	}
 }
@@ -104,61 +64,39 @@ NATO_gate_refresh_partner_opinion = {
 }
 
 # Effect: NATO_gate_add_trust
-# Purpose: Changes a partner's trust in a candidate (-100 to 100, so a lost point is not refunded twice) and refreshes the candidate's supporter count. Scope is the partner.
+# Purpose: Changes a partner's trust in a candidate (-100 to 100, so a lost point is not refunded twice) and refreshes the candidate's supporter count. A country that is not one of the candidate's partners is ignored. Scope is the partner.
 # Parameters:
 # - gate_candidate: ID of the candidate country
 # - gate_trust_gain: Trust points added, negative values remove trust
 NATO_gate_add_trust = {
-	if = {
-		limit = { original_tag = GER }
-		var:gate_candidate = {
-			add_to_variable = { NATO_gate_trust_ger = gate_trust_gain }
-			clamp_variable = { var = NATO_gate_trust_ger min = -100 max = 100 }
+	set_temp_variable = { gate_partner_id = THIS.id }
+	var:gate_candidate = {
+		for_each_loop = {
+			array = NATO_gate_partners
+			value = v
+			index = i
+			if = {
+				limit = { check_variable = { v = gate_partner_id } }
+				add_to_variable = { NATO_gate_trust^i = gate_trust_gain }
+				clamp_variable = { var = NATO_gate_trust^i min = -100 max = 100 }
+			}
 		}
+		NATO_gate_recount_supporters = yes
 	}
-	if = {
-		limit = { original_tag = FRA }
-		var:gate_candidate = {
-			add_to_variable = { NATO_gate_trust_fra = gate_trust_gain }
-			clamp_variable = { var = NATO_gate_trust_fra min = -100 max = 100 }
-		}
+}
+
+# Effect: NATO_gate_shift_all_trust
+# Purpose: Moves the trust of every partner of the candidate by the same amount (-100 to 100). Scope is the candidate.
+# Parameters:
+# - gate_trust_gain: Trust points added to every partner, negative values remove trust
+NATO_gate_shift_all_trust = {
+	for_each_loop = {
+		array = NATO_gate_partners
+		index = i
+		add_to_variable = { NATO_gate_trust^i = gate_trust_gain }
+		clamp_variable = { var = NATO_gate_trust^i min = -100 max = 100 }
 	}
-	if = {
-		limit = { original_tag = ENG }
-		var:gate_candidate = {
-			add_to_variable = { NATO_gate_trust_eng = gate_trust_gain }
-			clamp_variable = { var = NATO_gate_trust_eng min = -100 max = 100 }
-		}
-	}
-	if = {
-		limit = { original_tag = ITA }
-		var:gate_candidate = {
-			add_to_variable = { NATO_gate_trust_ita = gate_trust_gain }
-			clamp_variable = { var = NATO_gate_trust_ita min = -100 max = 100 }
-		}
-	}
-	if = {
-		limit = { original_tag = SPR }
-		var:gate_candidate = {
-			add_to_variable = { NATO_gate_trust_spr = gate_trust_gain }
-			clamp_variable = { var = NATO_gate_trust_spr min = -100 max = 100 }
-		}
-	}
-	if = {
-		limit = { original_tag = USA }
-		var:gate_candidate = {
-			add_to_variable = { NATO_gate_trust_usa = gate_trust_gain }
-			clamp_variable = { var = NATO_gate_trust_usa min = -100 max = 100 }
-		}
-	}
-	if = {
-		limit = { original_tag = TUR }
-		var:gate_candidate = {
-			add_to_variable = { NATO_gate_trust_tur = gate_trust_gain }
-			clamp_variable = { var = NATO_gate_trust_tur min = -100 max = 100 }
-		}
-	}
-	var:gate_candidate = { NATO_gate_recount_supporters = yes }
+	NATO_gate_recount_supporters = yes
 }
 
 # Effect: NATO_gate_cut_partner_influence
@@ -182,32 +120,282 @@ NATO_gate_cut_partner_influence = {
 # Returns: temp variable gate_trust_now.
 NATO_gate_read_trust_from = {
 	set_temp_variable = { gate_trust_now = 0 }
+	set_temp_variable = { gate_partner_id = THIS.id }
+	FROM = {
+		for_each_loop = {
+			array = NATO_gate_partners
+			value = v
+			index = i
+			if = {
+				limit = { check_variable = { v = gate_partner_id } }
+				set_temp_variable = { gate_trust_now = NATO_gate_trust^i }
+			}
+		}
+	}
+}
+
+# Effect: NATO_gate_add_partner
+# Purpose: Appends one partner to the candidate's parallel arrays with the starting trust of its stance.
+# Scope: the candidate.
+# Parameters:
+# - gate_new_partner: ID of the partner country
+# - gate_new_stance: 1 supports (starts at 10), 2 unique supporter (starts at 5), 0 neutral, -1 opposed, -2 unique blocker (both start at -20). Supporters never stall, opposed partners stall until they trust the candidate at 60.
+NATO_gate_add_partner = {
+	set_temp_variable = { gate_new_trust = 0 }
 	if = {
-		limit = { original_tag = GER }
-		set_temp_variable = { gate_trust_now = FROM.NATO_gate_trust_ger }
+		limit = { check_variable = { gate_new_stance = 1 } }
+		set_temp_variable = { gate_new_trust = 10 }
+	}
+	else_if = {
+		limit = { check_variable = { gate_new_stance = 2 } }
+		set_temp_variable = { gate_new_trust = 5 }
+	}
+	else_if = {
+		limit = { check_variable = { gate_new_stance < 0 } }
+		set_temp_variable = { gate_new_trust = -20 }
+	}
+	add_to_array = { NATO_gate_partners = gate_new_partner }
+	add_to_array = { NATO_gate_stance = gate_new_stance }
+	add_to_array = { NATO_gate_trust = gate_new_trust }
+}
+
+# Effect: NATO_gate_set_partners
+# Purpose: Fills the candidate's partner arrays from its profile. Run once at the start. Running it again overrides the set and restarts every trust at its starting value.
+# Scope: the candidate.
+NATO_gate_set_partners = {
+	clear_array = NATO_gate_partners
+	clear_array = NATO_gate_stance
+	clear_array = NATO_gate_trust
+	if = {
+		limit = { original_tag = UKR }
+		NATO_gate_profile_ukr = yes
+	}
+	else_if = {
+		limit = { original_tag = GEO }
+		NATO_gate_profile_geo = yes
+	}
+	else_if = {
+		limit = { original_tag = MLV }
+		NATO_gate_profile_mlv = yes
+	}
+	else = { NATO_gate_profile_default = yes }
+	set_variable = { NATO_gate_partner_total = NATO_gate_partners^num }
+	NATO_gate_recount_supporters = yes
+	if = {
+		limit = { NOT = { is_in_array = { global.NATO_gate_candidates = THIS } } }
+		add_to_array = { global.NATO_gate_candidates = THIS }
+	}
+}
+
+# Effect: NATO_gate_add_core_partners
+# Purpose: Adds the five mandatory partners, USA, GER, ENG, FRA and ITA, with the stances the profile saved before calling it.
+# Scope: the candidate.
+# Parameters:
+# - gate_stance_usa, gate_stance_ger, gate_stance_eng, gate_stance_fra, gate_stance_ita: stance of each partner, see NATO_gate_add_partner
+NATO_gate_add_core_partners = {
+	if = {
+		limit = { country_exists = USA }
+		set_temp_variable = { gate_new_partner = USA.id }
+		set_temp_variable = { gate_new_stance = gate_stance_usa }
+		NATO_gate_add_partner = yes
 	}
 	if = {
-		limit = { original_tag = FRA }
-		set_temp_variable = { gate_trust_now = FROM.NATO_gate_trust_fra }
+		limit = { country_exists = GER }
+		set_temp_variable = { gate_new_partner = GER.id }
+		set_temp_variable = { gate_new_stance = gate_stance_ger }
+		NATO_gate_add_partner = yes
 	}
 	if = {
-		limit = { original_tag = ENG }
-		set_temp_variable = { gate_trust_now = FROM.NATO_gate_trust_eng }
+		limit = { country_exists = ENG }
+		set_temp_variable = { gate_new_partner = ENG.id }
+		set_temp_variable = { gate_new_stance = gate_stance_eng }
+		NATO_gate_add_partner = yes
 	}
 	if = {
-		limit = { original_tag = ITA }
-		set_temp_variable = { gate_trust_now = FROM.NATO_gate_trust_ita }
+		limit = { country_exists = FRA }
+		set_temp_variable = { gate_new_partner = FRA.id }
+		set_temp_variable = { gate_new_stance = gate_stance_fra }
+		NATO_gate_add_partner = yes
 	}
 	if = {
-		limit = { original_tag = SPR }
-		set_temp_variable = { gate_trust_now = FROM.NATO_gate_trust_spr }
+		limit = { country_exists = ITA }
+		set_temp_variable = { gate_new_partner = ITA.id }
+		set_temp_variable = { gate_new_stance = gate_stance_ita }
+		NATO_gate_add_partner = yes
+	}
+}
+
+# Effect: NATO_gate_profile_default
+# Purpose: A candidate without a hand-set profile courts the five mandatory partners, all neutral.
+# Scope: the candidate.
+NATO_gate_profile_default = {
+	set_temp_variable = { gate_stance_usa = 0 }
+	set_temp_variable = { gate_stance_ger = 0 }
+	set_temp_variable = { gate_stance_eng = 0 }
+	set_temp_variable = { gate_stance_fra = 0 }
+	set_temp_variable = { gate_stance_ita = 0 }
+	NATO_gate_add_core_partners = yes
+}
+
+# Effect: NATO_gate_profile_ukr
+# Purpose: Ukraine. The USA and the UK back it, Germany, France and Italy stall under the leaders and Russian influence of NATO_gate_partner_block, Poland is the unique supporter and Hungary the unique blocker.
+# Scope: Ukraine.
+NATO_gate_profile_ukr = {
+	set_temp_variable = { gate_stance_usa = 1 }
+	set_temp_variable = { gate_stance_ger = 0 }
+	set_temp_variable = { gate_stance_eng = 1 }
+	set_temp_variable = { gate_stance_fra = 0 }
+	set_temp_variable = { gate_stance_ita = 0 }
+	NATO_gate_add_core_partners = yes
+	if = {
+		limit = { country_exists = POL }
+		set_temp_variable = { gate_new_partner = POL.id }
+		set_temp_variable = { gate_new_stance = 2 }
+		NATO_gate_add_partner = yes
 	}
 	if = {
-		limit = { original_tag = USA }
-		set_temp_variable = { gate_trust_now = FROM.NATO_gate_trust_usa }
+		limit = { country_exists = HUN }
+		set_temp_variable = { gate_new_partner = HUN.id }
+		set_temp_variable = { gate_new_stance = -2 }
+		NATO_gate_add_partner = yes
+	}
+}
+
+# Effect: NATO_gate_profile_geo
+# Purpose: Georgia. The USA backs it, the rest of the core stalls only under NATO_gate_partner_block, Turkey is the unique supporter and nobody holds the unique blocker slot.
+# Scope: Georgia.
+NATO_gate_profile_geo = {
+	set_temp_variable = { gate_stance_usa = 1 }
+	set_temp_variable = { gate_stance_ger = 0 }
+	set_temp_variable = { gate_stance_eng = 0 }
+	set_temp_variable = { gate_stance_fra = 0 }
+	set_temp_variable = { gate_stance_ita = 0 }
+	NATO_gate_add_core_partners = yes
+	if = {
+		limit = { country_exists = TUR }
+		set_temp_variable = { gate_new_partner = TUR.id }
+		set_temp_variable = { gate_new_stance = 2 }
+		NATO_gate_add_partner = yes
+	}
+}
+
+# Effect: NATO_gate_profile_mlv
+# Purpose: Moldova. The USA and Germany back it, the rest of the core stalls only under NATO_gate_partner_block, Romania is the unique supporter and nobody holds the unique blocker slot.
+# Scope: Moldova.
+NATO_gate_profile_mlv = {
+	set_temp_variable = { gate_stance_usa = 1 }
+	set_temp_variable = { gate_stance_ger = 1 }
+	set_temp_variable = { gate_stance_eng = 0 }
+	set_temp_variable = { gate_stance_fra = 0 }
+	set_temp_variable = { gate_stance_ita = 0 }
+	NATO_gate_add_core_partners = yes
+	if = {
+		limit = { country_exists = ROM }
+		set_temp_variable = { gate_new_partner = ROM.id }
+		set_temp_variable = { gate_new_stance = 2 }
+		NATO_gate_add_partner = yes
+	}
+}
+
+# Effect: NATO_gate_init_candidate
+# Purpose: Gives a candidate its partners and the prices of its Road steps at the start of the game. Ukraine pays twice the base price, the others pay the base price.
+# Scope: the candidate.
+NATO_gate_init_candidate = {
+	NATO_gate_set_partners = yes
+	set_variable = { NATO_gate_cost_scale = 1 }
+	set_variable = { NATO_gate_mx_above = 1 }
+	set_variable = { NATO_gate_mx_need = 2 }
+	if = {
+		limit = { original_tag = UKR }
+		set_variable = { NATO_gate_cost_scale = 2 }
+		set_variable = { NATO_gate_mx_above = 2 }
+		set_variable = { NATO_gate_mx_need = 3 }
+	}
+	set_variable = { NATO_gate_cost_ipap = 50 }
+	set_variable = { NATO_gate_cost_dialogue = 75 }
+	set_variable = { NATO_gate_cost_map_request = 100 }
+	set_variable = { NATO_gate_cost_open = 25 }
+	set_variable = { NATO_gate_cost_bilateral = 50 }
+	set_variable = { NATO_gate_cost_joint = 40 }
+	set_variable = { NATO_gate_cost_aspirant = 150 }
+	set_variable = { NATO_gate_cost_finish_map = 100 }
+	set_variable = { NATO_gate_cost_f35 = 50 }
+	set_variable = { NATO_gate_mx_pp = 150 }
+	set_variable = { NATO_gate_mx_army = 10 }
+	set_variable = { NATO_gate_mx_air = 5 }
+	multiply_variable = { NATO_gate_cost_ipap = NATO_gate_cost_scale }
+	multiply_variable = { NATO_gate_cost_dialogue = NATO_gate_cost_scale }
+	multiply_variable = { NATO_gate_cost_map_request = NATO_gate_cost_scale }
+	multiply_variable = { NATO_gate_cost_open = NATO_gate_cost_scale }
+	multiply_variable = { NATO_gate_cost_bilateral = NATO_gate_cost_scale }
+	multiply_variable = { NATO_gate_cost_joint = NATO_gate_cost_scale }
+	multiply_variable = { NATO_gate_cost_aspirant = NATO_gate_cost_scale }
+	multiply_variable = { NATO_gate_cost_finish_map = NATO_gate_cost_scale }
+	multiply_variable = { NATO_gate_cost_f35 = NATO_gate_cost_scale }
+	multiply_variable = { NATO_gate_mx_pp = NATO_gate_cost_scale }
+	if = {
+		limit = { check_variable = { NATO_gate_cost_scale > 1 } }
+		set_variable = { NATO_gate_mx_army = 50 }
+		set_variable = { NATO_gate_mx_air = 25 }
+	}
+}
+
+# Effect: NATO_gate_replace_lost_partners
+# Purpose: Replaces one mandatory partner that left the Alliance or no longer exists with the first other NATO member that is not yet a partner. The unique slots wait for their country to join. Run monthly, one slot per run.
+# Scope: the candidate.
+NATO_gate_replace_lost_partners = {
+	set_temp_variable = { gate_lost_slot = -1 }
+	for_each_loop = {
+		array = NATO_gate_partners
+		value = v
+		index = i
+		if = {
+			limit = {
+				check_variable = { gate_lost_slot < 0 }
+				check_variable = { NATO_gate_stance^i > -2 }
+				check_variable = { NATO_gate_stance^i < 2 }
+				NOT = { var:v = { has_idea = NATO_member } }
+			}
+			set_temp_variable = { gate_lost_slot = i }
+		}
 	}
 	if = {
-		limit = { original_tag = TUR }
-		set_temp_variable = { gate_trust_now = FROM.NATO_gate_trust_tur }
+		limit = { check_variable = { gate_lost_slot > -1 } }
+		set_temp_variable = { gate_found = 0 }
+		for_each_scope_loop = {
+			array = global.nato_members
+			if = {
+				limit = {
+					check_variable = { gate_found = 0 }
+					PREV = { NOT = { is_in_array = { NATO_gate_partners = PREV.id } } }
+				}
+				set_temp_variable = { gate_found = 1 }
+				set_temp_variable = { gate_new_id = THIS.id }
+			}
+		}
+		if = {
+			limit = { check_variable = { gate_found = 1 } }
+			set_variable = { NATO_gate_partners^gate_lost_slot = gate_new_id }
+			set_variable = { NATO_gate_trust^gate_lost_slot = 0 }
+			set_variable = { NATO_gate_stance^gate_lost_slot = 0 }
+			NATO_gate_recount_supporters = yes
+		}
 	}
+}
+
+# Effect: NATO_gate_decay
+# Purpose: Every month each partner that stalls the candidate relents by one trust point, so a stalled accession never deadlocks for good. Also replaces a lost partner.
+# Scope: the candidate.
+NATO_gate_decay = {
+	for_each_loop = {
+		array = NATO_gate_partners
+		value = v
+		index = i
+		if = {
+			limit = { NATO_gate_slot_stalls = yes }
+			add_to_variable = { NATO_gate_trust^i = 1 }
+		}
+	}
+	NATO_gate_replace_lost_partners = yes
+	NATO_gate_recount_supporters = yes
 }

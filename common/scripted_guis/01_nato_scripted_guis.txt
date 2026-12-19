@@ -6,7 +6,10 @@ scripted_gui = {
 
 		visible = {
 			is_ai = no
-			check_variable = { global.NATO_Accession_Candidates^num > 0 }
+			OR = {
+				check_variable = { global.NATO_Accession_Candidates^num > 0 }
+				NATO_road_filter_visible = yes
+			}
 		}
 
 		dynamic_lists = {
@@ -20,9 +23,32 @@ scripted_gui = {
 				entry_container = NATO_waiting_on_ratify_list
 				change_scope = yes
 			}
+			NATO_gate_filter_gridbox = {
+				array = NATO_gate_partners
+				entry_container = NATO_gate_filter_entry
+				change_scope = yes
+			}
+		}
+
+		triggers = {
+			NATO_gate_filter_all_button_visible = { NATO_road_filter_visible = yes }
+			NATO_gate_filter_all_label_visible = { NATO_road_filter_visible = yes }
+			NATO_gate_filter_gridbox_visible = { NATO_road_filter_visible = yes }
 		}
 
 		effects = {
+			NATO_gate_filter_all_button_click = {
+				set_variable = { NATO_gate_partner_filter = 0 }
+				update_nato_dirty_variable = yes
+			}
+			NATO_gate_filter_entry_button_click = {
+				if = {
+					limit = { check_variable = { NATO_gate_partner_filter = v } }
+					set_variable = { NATO_gate_partner_filter = 0 }
+				}
+				else = { set_variable = { NATO_gate_partner_filter = v } }
+				update_nato_dirty_variable = yes
+			}
 			nato_current_list_button_click = {
 				clear_array = ROOT.cur_nat_disp_rat_list
 				for_each_loop = {
@@ -40,5 +66,7 @@ scripted_gui = {
 				}
 			}
 		}
+
+		ai_enabled = { always = no }
 	}
 }
