@@ -1,12 +1,14 @@
-GEO_nato_accession_category = {
+NATO_candidate_accession_category = {
 	GEO_nato_ipap = {
+		allowed = { original_tag = GEO }
 		icon = GFX_decision_nato
 		fire_only_once = yes
 		cost = 50
+		visible = { NATO_gate_partner_filter_off = yes }
 
 		available = {
 			date > 2004.10.29
-			has_government = democratic
+			NATO_gate_government_ok = yes
 			NOT = { is_in_faction_with = SOV }
 			NATO_gate_sov_influence_clean = yes
 		}
@@ -32,13 +34,18 @@ GEO_nato_accession_category = {
 	}
 
 	GEO_nato_intensified_dialogue = {
+		allowed = { original_tag = GEO }
 		icon = GFX_decision_nato
 		fire_only_once = yes
 		cost = 75
+		visible = {
+			NATO_gate_partner_filter_off = yes
+			has_country_flag = GEO_nato_ipap
+		}
 
 		available = {
 			date > 2006.9.21
-			has_government = democratic
+			NATO_gate_government_ok = yes
 			NOT = { is_in_faction_with = SOV }
 			NATO_gate_sov_influence_clean = yes
 			custom_trigger_tooltip = {
@@ -53,6 +60,7 @@ GEO_nato_accession_category = {
 			set_country_flag = { flag = GEO_nato_dialogue_running days = 180 value = 1 }
 			hidden_effect = { NATO_gate_record_sov_influence = yes }
 			unlock_decision_tooltip = GEO_nato_map_request
+			NATO_gate_open_partner_opinion = yes
 		}
 
 		ai_will_do = {
@@ -62,13 +70,18 @@ GEO_nato_accession_category = {
 	}
 
 	GEO_nato_map_request = {
+		allowed = { original_tag = GEO }
 		icon = GFX_decision_nato
 		fire_only_once = yes
 		cost = 100
+		visible = {
+			NATO_gate_partner_filter_off = yes
+			has_country_flag = GEO_nato_intensified_dialogue
+		}
 
 		available = {
 			date > 2008.4.3
-			has_government = democratic
+			NATO_gate_government_ok = yes
 			NOT = { is_in_faction_with = SOV }
 			NATO_gate_sov_influence_clean = yes
 			custom_trigger_tooltip = {
@@ -89,7 +102,7 @@ GEO_nato_accession_category = {
 			}
 			set_country_flag = NATO_gate_map_requested
 			hidden_effect = { NATO_gate_record_sov_influence = yes }
-			unlock_decision_tooltip = become_NATO_aspirant
+			unlock_decision_tooltip = NATO_candidate_become_aspirant
 		}
 
 		ai_will_do = {
@@ -98,11 +111,76 @@ GEO_nato_accession_category = {
 		}
 	}
 
+	GEO_nato_open_discussions = {
+		allowed = { original_tag = GEO }
+		icon = GFX_decision_nato_shield_button
+		cost = 25
+		targets = { GER FRA ITA SPR TUR }
+		visible = {
+			NOT = { has_country_flag = GEO_nato_discussions_held_@FROM }
+			OR = {
+				NATO_gate_partner_filter_off = yes
+				check_variable = { NATO_gate_partner_filter = FROM.id }
+			}
+		}
+
+		target_trigger = {
+			FROM = {
+				has_idea = NATO_member
+				NOT = { NATO_gate_trust_maxed = yes }
+			}
+		}
+
+		available = { NOT = { has_war_with = FROM } }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision GEO_nato_open_discussions"
+			unlock_decision_tooltip = GEO_nato_bilateral_talks
+			set_country_flag = GEO_nato_discussions_held_@FROM
+			FROM = {
+				custom_effect_tooltip = GEO_nato_open_discussions_tt
+				hidden_effect = {
+					set_temp_variable = { gate_candidate = ROOT.id }
+					set_temp_variable = { gate_trust_gain = 8 }
+					if = {
+						limit = { ROOT = { GEO_nato_trust_halved = yes } }
+						set_temp_variable = { gate_trust_gain = 4 }
+					}
+					set_temp_variable = { gate_influence_cut = 1 }
+					NATO_gate_add_trust = yes
+					NATO_gate_cut_partner_influence = yes
+				}
+			}
+			if = {
+				limit = { GEO_nato_trust_halved = yes }
+				custom_effect_tooltip = GEO_nato_half_trust_tt
+			}
+		}
+
+		ai_will_do = {
+			base = 25
+			modifier = { add = 30 FROM = { NATO_gate_member_opposes_root = yes } }
+			modifier = { factor = 0 NOT = { NATO_gate_government_ok = yes } }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 NOT = { has_country_flag = GEO_nato_intensified_dialogue } }
+			modifier = { factor = 0 FROM = { NATO_gate_trust_won = yes } }
+		}
+	}
+
 	GEO_nato_bilateral_talks = {
+		allowed = { original_tag = GEO }
 		icon = GFX_decision_nato_shield_button
 		cost = 50
-		days_re_enable = 120
+		days_re_enable = 730
 		targets = { GER FRA ITA SPR TUR }
+		visible = {
+			NOT = { has_country_flag = GEO_nato_talks_3_@FROM }
+			has_country_flag = GEO_nato_discussions_held_@FROM
+			OR = {
+				NATO_gate_partner_filter_off = yes
+				check_variable = { NATO_gate_partner_filter = FROM.id }
+			}
+		}
 
 		target_trigger = {
 			FROM = {
@@ -115,23 +193,42 @@ GEO_nato_accession_category = {
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision GEO_nato_bilateral_talks"
+			if = {
+				limit = { NOT = { has_country_flag = GEO_nato_talks_held_@FROM } }
+				unlock_decision_tooltip = GEO_nato_joint_exercises
+				set_country_flag = GEO_nato_talks_held_@FROM
+			}
+			else_if = {
+				limit = { NOT = { has_country_flag = GEO_nato_talks_2_@FROM } }
+				set_country_flag = GEO_nato_talks_2_@FROM
+			}
+			else = { set_country_flag = GEO_nato_talks_3_@FROM }
+			NATO_gate_refresh_partner_opinion = yes
 			FROM = {
 				custom_effect_tooltip = GEO_nato_bilateral_talks_tt
 				add_opinion_modifier = { target = ROOT modifier = recent_actions_positive }
 				hidden_effect = {
 					set_temp_variable = { gate_candidate = ROOT.id }
 					set_temp_variable = { gate_trust_gain = 15 }
+					if = {
+						limit = { ROOT = { GEO_nato_trust_halved = yes } }
+						set_temp_variable = { gate_trust_gain = 8 }
+					}
 					set_temp_variable = { gate_influence_cut = 3 }
 					NATO_gate_add_trust = yes
 					NATO_gate_cut_partner_influence = yes
 				}
+			}
+			if = {
+				limit = { GEO_nato_trust_halved = yes }
+				custom_effect_tooltip = GEO_nato_half_trust_tt
 			}
 		}
 
 		ai_will_do = {
 			base = 25
 			modifier = { add = 40 FROM = { NATO_gate_member_opposes_root = yes } }
-			modifier = { factor = 0 NOT = { has_government = democratic } }
+			modifier = { factor = 0 NOT = { NATO_gate_government_ok = yes } }
 			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
 			modifier = { factor = 0 NOT = { has_country_flag = GEO_nato_intensified_dialogue } }
 			modifier = { factor = 0 FROM = { NATO_gate_trust_won = yes } }
@@ -139,10 +236,19 @@ GEO_nato_accession_category = {
 	}
 
 	GEO_nato_joint_exercises = {
+		allowed = { original_tag = GEO }
 		icon = GFX_decision_nato_shield_button
 		cost = 40
-		days_re_enable = 180
+		days_re_enable = 365
 		targets = { GER FRA ITA SPR TUR }
+		visible = {
+			NOT = { has_country_flag = GEO_nato_exercises_4_@FROM }
+			has_country_flag = GEO_nato_talks_held_@FROM
+			OR = {
+				NATO_gate_partner_filter_off = yes
+				check_variable = { NATO_gate_partner_filter = FROM.id }
+			}
+		}
 
 		target_trigger = {
 			FROM = {
@@ -158,77 +264,164 @@ GEO_nato_accession_category = {
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision GEO_nato_joint_exercises"
+			hidden_effect = { remove_opinion_modifier = { target = FROM modifier = NATO_gate_partner_exercises_ours } }
+			add_opinion_modifier = { target = FROM modifier = NATO_gate_partner_exercises_ours }
+			if = {
+				limit = { NOT = { has_country_flag = GEO_nato_exercises_2_@FROM } }
+				if = {
+					limit = { NOT = { has_country_flag = GEO_nato_exercises_1_@FROM } }
+					set_country_flag = GEO_nato_exercises_1_@FROM
+				}
+				else = { set_country_flag = GEO_nato_exercises_2_@FROM }
+			}
+			else_if = {
+				limit = { NOT = { has_country_flag = GEO_nato_exercises_3_@FROM } }
+				set_country_flag = GEO_nato_exercises_3_@FROM
+			}
+			else = { set_country_flag = GEO_nato_exercises_4_@FROM }
+			add_to_variable = { GEO_nato_joint_exercises_total = 1 }
+			if = {
+				limit = { check_variable = { GEO_nato_joint_exercises_total = 2 } }
+				unlock_decision_tooltip = GEO_nato_multinational_exercises
+			}
 			army_experience = 10
 			FROM = {
 				custom_effect_tooltip = GEO_nato_joint_exercises_tt
-				add_opinion_modifier = { target = ROOT modifier = recent_actions_positive }
+				hidden_effect = { remove_opinion_modifier = { target = ROOT modifier = NATO_gate_partner_exercises_theirs } }
+				add_opinion_modifier = { target = ROOT modifier = NATO_gate_partner_exercises_theirs }
 				hidden_effect = {
 					set_temp_variable = { gate_candidate = ROOT.id }
 					set_temp_variable = { gate_trust_gain = 10 }
+					if = {
+						limit = { ROOT = { GEO_nato_trust_halved = yes } }
+						set_temp_variable = { gate_trust_gain = 5 }
+					}
 					set_temp_variable = { gate_influence_cut = 2 }
 					NATO_gate_add_trust = yes
 					NATO_gate_cut_partner_influence = yes
 				}
+			}
+			if = {
+				limit = { GEO_nato_trust_halved = yes }
+				custom_effect_tooltip = GEO_nato_half_trust_tt
 			}
 		}
 
 		ai_will_do = {
 			base = 20
 			modifier = { add = 30 FROM = { NATO_gate_member_opposes_root = yes } }
-			modifier = { factor = 0 NOT = { has_government = democratic } }
+			modifier = { factor = 0 NOT = { NATO_gate_government_ok = yes } }
 			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
 			modifier = { factor = 0 NOT = { has_country_flag = GEO_nato_intensified_dialogue } }
 			modifier = { factor = 0 FROM = { NATO_gate_trust_won = yes } }
 		}
 	}
 
-	GEO_nato_open_discussions = {
+	GEO_nato_multinational_exercises = {
+		allowed = { original_tag = GEO }
 		icon = GFX_decision_nato_shield_button
-		cost = 25
-		days_re_enable = 60
-		targets = { GER FRA ITA SPR TUR }
+		custom_cost_trigger = {
+			has_political_power > 149.999
+			check_variable = { treasury > 0.099 }
+		}
+		custom_cost_text = NATO_gate_multinational_cost_150
+		ai_hint_pp_cost = 150
+		days_remove = 14
 
-		target_trigger = {
-			FROM = {
-				has_idea = NATO_member
-				NOT = { NATO_gate_trust_maxed = yes }
+		visible = {
+			NATO_gate_partner_filter_off = yes
+			check_variable = { GEO_nato_joint_exercises_total > 1 }
+		}
+
+		available = {
+			has_army_experience > 9.99
+			has_air_experience > 4.99
+			custom_trigger_tooltip = {
+				tooltip = NATO_gate_multinational_cooldown_tt
+				NOT = { has_country_flag = NATO_gate_multinational_cooldown }
 			}
 		}
 
-		available = { NOT = { has_war_with = FROM } }
-
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision GEO_nato_open_discussions"
-			FROM = {
-				custom_effect_tooltip = GEO_nato_open_discussions_tt
-				hidden_effect = {
-					set_temp_variable = { gate_candidate = ROOT.id }
-					set_temp_variable = { gate_trust_gain = 8 }
-					set_temp_variable = { gate_influence_cut = 1 }
-					NATO_gate_add_trust = yes
-					NATO_gate_cut_partner_influence = yes
+			log = "[GetDateText]: [Root.GetTag]: Decision GEO_nato_multinational_exercises"
+			custom_effect_tooltip = GEO_nato_multinational_exercises_tt
+			hidden_effect = {
+				add_political_power = -150
+				set_temp_variable = { treasury_change = -0.1 }
+				modify_treasury_effect = yes
+			}
+			army_experience = -10
+			air_experience = -5
+			hidden_effect = {
+				clear_array = NATO_gate_mx_joined
+				for_each_scope_loop = {
+					array = global.nato_members
+					if = {
+						limit = {
+							OR = { original_tag = GER original_tag = FRA original_tag = ITA original_tag = SPR original_tag = TUR }
+							NOT = { has_war_with = ROOT }
+						}
+						country_event = { id = nato_gate_russia.3 days = 1 }
+					}
 				}
 			}
 		}
 
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove GEO_nato_multinational_exercises"
+			if = {
+				limit = { check_variable = { NATO_gate_mx_joined^num > 1 } }
+				add_timed_idea = { idea = NATO_gate_multinational_exercises_idea days = 365 }
+				hidden_effect = {
+					set_country_flag = { flag = NATO_gate_multinational_cooldown days = 1095 value = 1 }
+					for_each_scope_loop = {
+						array = NATO_gate_mx_joined
+						set_temp_variable = { gate_candidate = ROOT.id }
+						set_temp_variable = { gate_trust_gain = 20 }
+						if = {
+							limit = { ROOT = { GEO_nato_trust_halved = yes } }
+							set_temp_variable = { gate_trust_gain = 10 }
+						}
+						set_temp_variable = { gate_influence_cut = 3 }
+						NATO_gate_add_trust = yes
+						NATO_gate_cut_partner_influence = yes
+						add_opinion_modifier = { target = ROOT modifier = NATO_gate_multinational_exercises }
+						set_temp_variable = { treasury_change = -0.1 }
+						modify_treasury_effect = yes
+					}
+					country_event = { id = nato_gate_russia.4 days = 1 }
+				}
+			}
+			else = {
+				set_temp_variable = { treasury_change = 0.1 }
+				modify_treasury_effect = yes
+				army_experience = 10
+				air_experience = 5
+				hidden_effect = { country_event = { id = nato_gate_russia.5 days = 1 } }
+			}
+			hidden_effect = { clear_array = NATO_gate_mx_joined }
+		}
+
 		ai_will_do = {
-			base = 25
-			modifier = { add = 30 FROM = { NATO_gate_member_opposes_root = yes } }
-			modifier = { factor = 0 NOT = { has_government = democratic } }
+			base = 0
+			modifier = { add = 30 NATO_gate_ai_mx_support_2 = yes }
 			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
-			modifier = { factor = 0 NOT = { has_country_flag = GEO_nato_intensified_dialogue } }
-			modifier = { factor = 0 FROM = { NATO_gate_trust_won = yes } }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
 		}
 	}
 
 	GEO_nato_non_use_of_force_pledge = {
+		allowed = { original_tag = GEO }
 		icon = GFX_decision_nato
 		fire_only_once = yes
 		cost = 100
-		visible = { GEO_nato_war_branch_started = yes }
+		visible = {
+			NATO_gate_partner_filter_off = yes
+			GEO_nato_war_branch_started = yes
+		}
 
 		available = {
-			has_government = democratic
+			NATO_gate_government_ok = yes
 			NOT = { GEO_nato_at_war = yes }
 			if = {
 				limit = { has_country_flag = GEO_flag_chose_atak }
@@ -250,10 +443,14 @@ GEO_nato_accession_category = {
 	}
 
 	GEO_nato_article5_carveout = {
+		allowed = { original_tag = GEO }
 		icon = GFX_decision_nato
 		fire_only_once = yes
 		cost = 250
-		visible = { GEO_nato_occupation_active = yes }
+		visible = {
+			NATO_gate_partner_filter_off = yes
+			GEO_nato_occupation_active = yes
+		}
 
 		available = {
 			NOT = { GEO_nato_at_war = yes }

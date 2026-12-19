@@ -352,3 +352,76 @@ NATO_coup_response_pulse = {
 		}
 	}
 }
+
+# Effect: NATO_become_aspirant_effect
+# Purpose: Makes the country a NATO aspirant. Used by become_NATO_aspirant and its copies in the candidates' own NATO categories.
+# Scope: the country.
+NATO_become_aspirant_effect = {
+	for_each_scope_loop = {
+		array = global.nato_members
+		tooltip = TT_ALL_NATO_MEMBER_NATIONS_GAIN
+		if = {
+			limit = { NOT = { tag = ROOT } }
+			add_opinion_modifier = { target = PREV modifier = NATO_aspirant }
+			reverse_add_opinion_modifier = { target = PREV modifier = NATO_aspirant }
+			country_event = NATO.7
+		}
+	}
+	set_country_flag = NATO_Aspirant
+	if = {
+		limit = { NATO_gate_candidate = yes }
+		hidden_effect = { NATO_gate_record_sov_influence = yes }
+	}
+	update_nato_dirty_variable = yes
+}
+
+# Effect: NATO_finish_map_effect
+# Purpose: Finishes the Membership Action Plan and puts the accession to the vote. Used by finish_NATO_membership_action_plan and its copies.
+# Scope: the country.
+NATO_finish_map_effect = {
+	set_country_flag = NATO_Accession_Voting
+	if = {
+		limit = { NATO_gate_candidate = yes }
+		hidden_effect = { NATO_gate_record_sov_influence = yes }
+	}
+	add_to_array = { global.NATO_Accession_Candidates = THIS }
+	NATO_auto_ratify_accession = yes
+	# Refresh the ratification GUI so members see the new candidate without reopening the tab.
+	update_nato_dirty_variable = yes
+}
+
+# Effect: NATO_join_accession_effect
+# Purpose: Joins NATO after the vote and clears the candidate state. Used by join_NATO and its copies.
+# Scope: the country.
+NATO_join_accession_effect = {
+	# Join NATO.
+	NATO_join = yes
+	# Remove the candidate stuff.
+	hidden_effect = {
+		clr_country_flag = NATO_Accession_Voting
+		remove_from_array = { global.NATO_Accession_Candidates = THIS }
+		clear_array = NATO_waiting_on_ratify_list
+		clr_country_flag = NATO_Aspirant
+		for_each_scope_loop = {
+			array = global.nato_members
+			clr_country_flag = NATO_Ratified_@ROOT
+			remove_opinion_modifier = { target = PREV modifier = NATO_aspirant }
+			PREV = { remove_opinion_modifier = { target = PREV modifier = NATO_aspirant } }
+		}
+	}
+}
+
+# Effect: NATO_show_non_ratified_effect
+# Purpose: Lists the members that have not ratified the accession yet. Used by show_non_ratified_countries and its copies.
+# Scope: the country.
+NATO_show_non_ratified_effect = {
+	for_each_scope_loop = {
+		array = global.nato_members
+		tooltip = TT_ALL_NATO_MEMBER_NATIONS_GAIN
+		if = {
+			limit = { NOT = { has_country_flag = NATO_Ratified_@ROOT } }
+			set_temp_variable = { selected_tag = THIS.id }
+			TAG_get_name_with_flag = yes
+		}
+	}
+}

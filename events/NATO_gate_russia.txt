@@ -13,7 +13,14 @@ country_event = {
 		custom_effect_tooltip = NATO_gate_russia_blocks_step_tt
 		set_temp_variable = { treasury_change = -4 }
 		if = {
-			limit = { FROM = { original_tag = GEO } }
+			limit = {
+				FROM = {
+					OR = {
+						original_tag = GEO
+						original_tag = MLV
+					}
+				}
+			}
 			set_temp_variable = { treasury_change = -1 }
 		}
 		modify_treasury_effect = yes
@@ -63,7 +70,14 @@ country_event = {
 		custom_effect_tooltip = NATO_gate_russia_blocks_step_tt
 		set_temp_variable = { treasury_change = -4 }
 		if = {
-			limit = { FROM = { original_tag = GEO } }
+			limit = {
+				FROM = {
+					OR = {
+						original_tag = GEO
+						original_tag = MLV
+					}
+				}
+			}
 			set_temp_variable = { treasury_change = -1 }
 		}
 		modify_treasury_effect = yes
@@ -97,5 +111,73 @@ country_event = {
 	option = {
 		name = nato_gate_russia.2.c
 		ai_chance = { base = 40 }
+	}
+}
+
+# A candidate invites this NATO partner to multinational exercises. Scope: the partner, FROM = the candidate.
+country_event = {
+	id = nato_gate_russia.3
+	title = nato_gate_russia.3.t
+	desc = nato_gate_russia.3.d
+	picture = GFX_NATO_picture
+	is_triggered_only = yes
+
+	immediate = {
+		hidden_effect = {
+			NATO_gate_read_trust_from = yes
+			set_variable = { NATO_gate_mx_trust = gate_trust_now }
+		}
+	}
+
+	option = {
+		name = nato_gate_russia.3.a
+		log = "[GetDateText]: [This.GetTag]: nato_gate_russia.3.a executed"
+		custom_effect_tooltip = nato_gate_russia.3.a_tt
+		FROM = { add_to_array = { NATO_gate_mx_joined = ROOT.id } }
+		ai_chance = {
+			base = 10
+			modifier = { add = 30 check_variable = { NATO_gate_mx_trust > 39 } }
+			modifier = { add = 35 check_variable = { NATO_gate_mx_trust > 59 } }
+			modifier = { add = 25 check_variable = { NATO_gate_mx_trust > 79 } }
+			modifier = { factor = 0 NATO_gate_member_opposes_from = yes }
+			modifier = { factor = 0 check_variable = { treasury < 0.1 } }
+		}
+	}
+
+	option = {
+		name = nato_gate_russia.3.b
+		ai_chance = {
+			base = 90
+			modifier = { add = -30 check_variable = { NATO_gate_mx_trust > 39 } }
+			modifier = { add = -35 check_variable = { NATO_gate_mx_trust > 59 } }
+			modifier = { add = -25 check_variable = { NATO_gate_mx_trust > 79 } }
+			modifier = { add = 100 check_variable = { treasury < 0.1 } }
+		}
+	}
+}
+
+# The multinational exercises the candidate hosts went ahead.
+country_event = {
+	id = nato_gate_russia.4
+	title = nato_gate_russia.4.t
+	desc = nato_gate_russia.4.d
+	picture = GFX_NATO_picture
+	is_triggered_only = yes
+
+	option = {
+		name = nato_gate_russia.4.a
+	}
+}
+
+# Too few partners joined, so the multinational exercises were called off.
+country_event = {
+	id = nato_gate_russia.5
+	title = nato_gate_russia.5.t
+	desc = nato_gate_russia.5.d
+	picture = GFX_NATO_picture
+	is_triggered_only = yes
+
+	option = {
+		name = nato_gate_russia.5.a
 	}
 }

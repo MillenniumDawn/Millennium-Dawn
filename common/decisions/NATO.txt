@@ -8,27 +8,7 @@ NATO_decisions = {
 		days_remove = 30
 		days_re_enable = 270
 
-		visible = {
-			NOT = { has_country_flag = F35_blacklist }
-			has_idea = Major_Non_NATO_Ally
-			USA = {
-				OR = {
-					has_country_flag = USA_open_f35_program_nato
-					has_country_flag = USA_open_f35_program_world
-				}
-			}
-			country_exists = USA
-			USA = {
-				NOT = { has_country_flag = collapsed_nation }
-				all_allied_country = { NOT = { has_war_with = ROOT } }
-			}
-			NOT = {
-				OR = {
-					has_country_flag = USA_f35_legacy_members
-					has_country_flag = USA_f35_program_member_new
-				}
-			}
-		}
+		visible = { NATO_f35_request_visible = yes }
 
 		remove_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision remove NATO_ask_to_join_f35_program"
@@ -230,15 +210,7 @@ NATO_decisions = {
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision show_non_ratified_countries"
-			for_each_scope_loop = {
-				array = global.nato_members
-				tooltip = TT_ALL_NATO_MEMBER_NATIONS_GAIN
-				if = {
-					limit = { NOT = { has_country_flag = NATO_Ratified_@ROOT } }
-					set_temp_variable = { selected_tag = THIS.id }
-					TAG_get_name_with_flag = yes
-				}
-			}
+			NATO_show_non_ratified_effect = yes
 		}
 	}
 
@@ -247,54 +219,15 @@ NATO_decisions = {
 		allowed = { NOT = { original_tag = SOV } }
 		icon = GFX_decision_nato
 
-		available = {
-			has_government = democratic
-			has_elections = yes
-			has_war = no
-			if = {
-				limit = { NATO_gate_candidate = yes }
-				NATO_gate_aspirant_ready = yes
-			}
-			if = {
-				limit = { original_tag = SWI }
-				NOT = {
-					OR = {
-						has_idea = SWI_swiss_neutrality
-						has_idea = SWI_swiss_neutrality2
-					}
-				}
-			}
-		}
+		available = { NATO_become_aspirant_available = yes }
 
-		visible = {
-			is_subject = no
-			can_join_NATO = yes
-			NOT = { has_idea = NATO_member }
-			NOT = { has_country_flag = NATO_Aspirant }
-			NOT = { has_country_flag = collapsed_nation }
-			NOT = { has_country_flag = FRA_left_nato_permanently }
-		}
+		visible = { NATO_become_aspirant_visible = yes }
 
 		cost = 150
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision become_NATO_aspirant"
-			for_each_scope_loop = {
-				array = global.nato_members
-				tooltip = TT_ALL_NATO_MEMBER_NATIONS_GAIN
-				if = {
-					limit = { NOT = { tag = ROOT } }
-					add_opinion_modifier = { target = PREV modifier = NATO_aspirant }
-					reverse_add_opinion_modifier = { target = PREV modifier = NATO_aspirant }
-					country_event = NATO.7
-				}
-			}
-			set_country_flag = NATO_Aspirant
-			if = {
-				limit = { NATO_gate_candidate = yes }
-				hidden_effect = { NATO_gate_record_sov_influence = yes }
-			}
-			update_nato_dirty_variable = yes
+			NATO_become_aspirant_effect = yes
 		}
 
 		ai_will_do = {
@@ -545,7 +478,10 @@ NATO_decisions = {
 					original_tag = MNC
 					original_tag = HLS
 					original_tag = MLT
-					has_government = nationalist
+					AND = {
+						has_government = nationalist
+						NOT = { original_tag = UKR }
+					}
 					has_government = fascism
 				}
 			}
@@ -566,63 +502,15 @@ NATO_decisions = {
 	finish_NATO_membership_action_plan = {
 		icon = GFX_decision_nato
 
-		available = {
-			is_subject = no
-			is_in_faction = no
-			has_government = democratic
-			has_elections = yes
-			has_added_tension_amount < 5
-			has_war = no
-			if = {
-				limit = { NATO_gate_candidate = yes }
-				NATO_gate_map_ready = yes
-			}
-			custom_trigger_tooltip = {
-				tooltip = TT_NO_MILITARY_INTERNAL_FACTION
-				NOT = { has_idea = the_military }
-			}
-			custom_trigger_tooltip = {
-				tooltip = TT_AT_LEAST_SMALL_MILITARY_SPENDING
-				NOT = { has_idea = defence_00 }
-				NOT = { has_idea = defence_01 }
-			}
-			custom_trigger_tooltip = {
-				tooltip = TT_AT_LEAST_BASIC_POLICE
-				NOT = { has_idea = police_01 }
-			}
-			custom_trigger_tooltip = {
-				tooltip = TT_OKAY_CORRUPTION
-				NOT = {
-					OR = {
-						has_idea = corruption_level_10
-						has_idea = corruption_level_09
-						has_idea = corruption_level_08
-						has_idea = corruption_level_07
-						has_idea = corruption_level_06
-					}
-				}
-			}
-		}
+		available = { NATO_finish_map_available = yes }
 
-		visible = {
-			NOT = { has_idea = NATO_member }
-			has_country_flag = NATO_Aspirant
-			NOT = { has_country_flag = NATO_Accession_Voting }
-		}
+		visible = { NATO_finish_map_visible = yes }
 
 		cost = 100
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision finish_NATO_membership_action_plan"
-			set_country_flag = NATO_Accession_Voting
-			if = {
-				limit = { NATO_gate_candidate = yes }
-				hidden_effect = { NATO_gate_record_sov_influence = yes }
-			}
-			add_to_array = { global.NATO_Accession_Candidates = THIS }
-			NATO_auto_ratify_accession = yes
-			# Refresh the ratification GUI so members see the new candidate without reopening the tab.
-			update_nato_dirty_variable = yes
+			NATO_finish_map_effect = yes
 		}
 
 		ai_will_do = {
@@ -775,45 +663,11 @@ NATO_decisions = {
 		icon = GFX_decision_nato
 		visible = { has_country_flag = NATO_Accession_Voting }
 
-		available = {
-			is_subject = no
-			has_war = no
-			if = {
-				limit = { NATO_gate_candidate = yes }
-				NATO_gate_join_ready = yes
-			}
-			custom_trigger_tooltip = {
-				tooltip = TT_ALL_NATO_MEMBERS_RATIFIED
-				# Every living member must have ratified. Members that no longer exist
-				# (annexed, collapsed) are skipped so a stale array entry cannot deadlock
-				# the accession (#2026).
-				all_of_scopes = {
-					array = global.nato_members
-					OR = {
-						has_country_flag = NATO_Ratified_@ROOT
-						exists = no
-					}
-				}
-			}
-		}
+		available = { NATO_join_accession_available = yes }
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision join_NATO"
-			# Join NATO.
-			NATO_join = yes
-			# Remove the candidate stuff.
-			hidden_effect = {
-				clr_country_flag = NATO_Accession_Voting
-				remove_from_array = { global.NATO_Accession_Candidates = THIS }
-				clear_array = NATO_waiting_on_ratify_list
-				clr_country_flag = NATO_Aspirant
-				for_each_scope_loop = {
-					array = global.nato_members
-					clr_country_flag = NATO_Ratified_@ROOT
-					remove_opinion_modifier = { target = PREV modifier = NATO_aspirant }
-					PREV = { remove_opinion_modifier = { target = PREV modifier = NATO_aspirant } }
-				}
-			}
+			NATO_join_accession_effect = yes
 		}
 
 		ai_will_do = {
@@ -881,7 +735,7 @@ NATO_decisions = {
 				original_tag = UKR
 				OR = {
 					SOV = { has_added_tension_amount > 5 }
-					has_government = democratic
+					NATO_gate_government_ok = yes
 				}
 			}
 			modifier = {
@@ -1999,6 +1853,123 @@ generic_coalition_politics_decisions = {
 			USA = {
 				add_opinion_modifier = { target = PREV modifier = left_alliance }
 			}
+		}
+
+		ai_will_do = { base = 0 }
+	}
+}
+
+# The shared accession steps for candidates with their own decisions (UKR, GEO, MLV). Their players take these steps here, so the whole accession stays in one category; the AI keeps the decisions in NATO_decisions.
+NATO_candidate_accession_category = {
+	NATO_candidate_become_aspirant = {
+		allowed = { NOT = { original_tag = UKR } } # Ukraine has its own dearer copy in UKR_NATO_accession.txt
+		icon = GFX_decision_nato
+		cost = 150
+
+		visible = {
+			NATO_gate_partner_filter_off = yes
+			is_ai = no
+			NATO_become_aspirant_visible = yes
+			if = {
+				limit = { NATO_gate_candidate = yes }
+				has_country_flag = NATO_gate_map_requested
+			}
+		}
+
+		available = { NATO_become_aspirant_available = yes }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision NATO_candidate_become_aspirant"
+			NATO_become_aspirant_effect = yes
+		}
+
+		ai_will_do = { base = 0 }
+	}
+
+	NATO_candidate_finish_map = {
+		allowed = { NOT = { original_tag = UKR } } # Ukraine has its own dearer copy in UKR_NATO_accession.txt
+		icon = GFX_decision_nato
+		cost = 100
+
+		visible = {
+			NATO_gate_partner_filter_off = yes
+			is_ai = no
+			NATO_finish_map_visible = yes
+		}
+
+		available = { NATO_finish_map_available = yes }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision NATO_candidate_finish_map"
+			NATO_finish_map_effect = yes
+		}
+
+		ai_will_do = { base = 0 }
+	}
+
+	NATO_candidate_show_non_ratified = {
+		icon = GFX_decision_nato
+
+		visible = {
+			NATO_gate_partner_filter_off = yes
+			is_ai = no
+			has_country_flag = NATO_Accession_Voting
+		}
+
+		available = { hidden_trigger = { always = no } }
+
+		highlight_states = {
+			highlight_states_trigger = {
+				CONTROLLER = {
+					has_idea = NATO_member
+					NOT = { has_country_flag = NATO_Ratified_@ROOT }
+				}
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision NATO_candidate_show_non_ratified"
+			NATO_show_non_ratified_effect = yes
+		}
+
+		ai_will_do = { base = 0 }
+	}
+
+	NATO_candidate_join = {
+		icon = GFX_decision_nato
+
+		visible = {
+			NATO_gate_partner_filter_off = yes
+			is_ai = no
+			has_country_flag = NATO_Accession_Voting
+		}
+
+		available = { NATO_join_accession_available = yes }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision NATO_candidate_join"
+			NATO_join_accession_effect = yes
+		}
+
+		ai_will_do = { base = 0 }
+	}
+
+	NATO_candidate_f35_request = {
+		allowed = { NOT = { original_tag = UKR } } # Ukraine has its own dearer copy in UKR_NATO_accession.txt
+		icon = GFX_decision_nato_f35_expansion_button
+		cost = 50
+		days_remove = 30
+		days_re_enable = 270
+
+		visible = {
+			NATO_gate_partner_filter_off = yes
+			is_ai = no
+			NATO_f35_request_visible = yes
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove NATO_candidate_f35_request"
+			USA = { country_event = usa.89 }
 		}
 
 		ai_will_do = { base = 0 }
