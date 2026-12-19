@@ -23,10 +23,19 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   `TAG_ai_behavior` rule with a `HISTORICAL` option and a `default` block.
 - Out of scope: shared trees, and tags that only spawn later.
 
-## validate_ai_weight_order.py
+## validate_ai.py
 
-- Checks event `ai_chance`, decision/GUI `ai_will_do`, and diplomatic `ai_desire`
-  through the same scanner. The existing common/events CI batch covers all three.
+- `ai-strategy-in-effect` (WARNING): move `add_ai_strategy` calls to an `enable`-gated
+  strategy in `common/ai_strategy/`. Skips previews in `effect_tooltip`.
+- `ai-player-only-category` (WARNING): a flat `is_ai = no` in a category's `allowed`
+  excludes later players. Move it to `visible`. Keep the startup gate before a game-rule
+  read, including one in a scripted trigger, and for mission exceptions listed in
+  `validate_ai.player_only_allowed_exempt`.
+- `ai-root-cooldown-not-in-available` (WARNING): a targeted decision sets a timed
+  country flag on ROOT in `complete_effect` and excludes it in `target_root_trigger`
+  but not `available`. Checks direct flag reads and writes, not scripted calls or
+  flags shared across decisions. A recheck inside `hidden_trigger` counts.
+- Weight order covers event `ai_chance`, decision/GUI `ai_will_do` and diplomatic `ai_desire`.
 - `ai-weight-zero-then-add` (WARNING): modifiers run in order, so a positive `add`
   can restore a zeroed weight. Opposite boolean guards in the same scope cannot
   both apply. Other relationships, including numeric bounds and flag values,
@@ -178,7 +187,8 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   `target_root_trigger` runs once a day, and `available` runs every tick for every
   target. This is advisory. If another country can change that ROOT state mid-day, the
   copy guards the rest of the day, as with `EUU_voting_rights_suspended` in the EU
-  council decisions. Keep such a copy, for example as `hidden_trigger`. Script-only
+  council decisions. Keep such a copy, for example as `hidden_trigger`. A cooldown
+  the decision sets on ROOT needs the recheck and is not a repeat. Script-only
   `allowed = { always = no }` decisions are skipped.
 - `decision-root-trigger-reads-from` (WARNING): `target_root_trigger` runs before a target
   is bound, so a `FROM` read there checks nothing. Scripted triggers it calls are
@@ -1002,8 +1012,7 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 
 ## validate_party_loc.py
 
-- Format categories are WARNING and tracked per nation in #3895. `party-loc-unknown-tag`
-  is ERROR.
+- Format categories are WARNING. `party-loc-unknown-tag` is ERROR.
 - The default run scopes format checks to the tags the branch touched. `--all` sweeps
   everything, `--tag TAG` audits one nation. Missing slots are never reported.
 - Full `run_all_validators.py` runs, including main's baseline, pass `--all`, so a PR's
@@ -1202,6 +1211,15 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 
 ## validate_variables.py
 
+- `redundant-hidden-variable-effect` (WARNING): `hidden_effect` wraps only bare
+  variable writes. Mixed effects, explicit tooltips and changes to dynamic modifier
+  backing variables that would need a tooltip are exempt.
+- `num-equipment-subtype` (WARNING): a `num_equipment@` read names a known model,
+  including a generated clone, instead of an archetype. Unknown names and dynamic
+  substitutions are not guessed from suffixes.
+- `scoped-array-value` (WARNING): `var:source.array^i` as a value reads zero.
+  Enter `var:source` first. Scope blocks, literal tags and built-in scopes are not
+  stored-variable reads.
 - `clamp-range-conflict` (WARNING): a `check_variable` against a value outside a literal
   `clamp_variable` range, or a sub-1 value against a variable clamped to a wide integer
   range. Variables written only by `set_temp_variable` are excluded.

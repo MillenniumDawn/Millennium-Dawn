@@ -408,7 +408,7 @@ STALKER_spread_zone_footprint = {
 			add_to_array = { STALKER_zone_footprint = PREV }
 			set_state_flag = { flag = STALKER_footprint_cooldown value = 1 days = 180 }
 		}
-		log = "[GetDateText]: STALKER Zone [?PREV.STALKER_zone_id] spreads into [THIS.GetName]"
+		log = "[GetDateText]: STALKER Zone [?PREV.STALKER_zone_id] spreads into [THIS.GetTag]"
 		PREV = { STALKER_target_zone = yes }
 		event_target:STALKER_footprint_controller = {
 			STALKER_refresh_zone_administration = yes
@@ -427,7 +427,7 @@ STALKER_recede_zone_footprint = {
 	var:STALKER_footprint_state = {
 		STALKER_clear_zone_footprint_state = yes
 		save_event_target_as = STALKER_footprint_event_target
-		log = "[GetDateText]: STALKER Zone recedes from [THIS.GetName]"
+		log = "[GetDateText]: STALKER Zone recedes from [THIS.GetTag]"
 	}
 	if = {
 		limit = { controller = { exists = yes } }
@@ -484,7 +484,7 @@ STALKER_split_zone = {
 		set_temp_variable = { STALKER_new_zone_id = { value = PREV.STALKER_zone_id add = 100 } }
 		set_temp_variable = { STALKER_new_zone_profile = PREV.STALKER_zone_profile }
 		STALKER_register_zone_anchor = yes
-		log = "[GetDateText]: STALKER Zone [?PREV.STALKER_zone_id] splits into [THIS.GetName]"
+		log = "[GetDateText]: STALKER Zone [?PREV.STALKER_zone_id] splits into [THIS.GetTag]"
 		STALKER_awaken_reference_zone = yes
 	}
 	if = {
@@ -637,8 +637,13 @@ STALKER_monthly_intel_pulse = {
 					clamp = { min = 0 max = 100 }
 				}
 			}
-			add_to_variable = { STALKER_zone_foreign_intel = { value = STALKER_intel_target subtract = STALKER_zone_foreign_intel multiply = 0.1 } }
-			clamp_variable = { var = STALKER_zone_foreign_intel min = 0 max = 100 }
+			set_variable = {
+				STALKER_zone_foreign_intel = {
+					value = STALKER_zone_foreign_intel
+					add = { value = STALKER_intel_target subtract = STALKER_zone_foreign_intel multiply = 0.1 }
+					clamp = { min = 0 max = 100 }
+				}
+			}
 			if = {
 				limit = { check_variable = { STALKER_zone_id = 1 } }
 				set_temp_variable = {
@@ -649,8 +654,13 @@ STALKER_monthly_intel_pulse = {
 						clamp = { min = 0 max = 100 }
 					}
 				}
-				add_to_variable = { STALKER_zone_mercenaries = { value = STALKER_merc_target subtract = STALKER_zone_mercenaries multiply = 0.1 } }
-				clamp_variable = { var = STALKER_zone_mercenaries min = 0 max = 100 }
+				set_variable = {
+					STALKER_zone_mercenaries = {
+						value = STALKER_zone_mercenaries
+						add = { value = STALKER_merc_target subtract = STALKER_zone_mercenaries multiply = 0.1 }
+						clamp = { min = 0 max = 100 }
+					}
+				}
 				STALKER_update_zone_leader = yes
 				if = {
 					limit = {
@@ -670,8 +680,7 @@ STALKER_monthly_intel_pulse = {
 				controller = {
 					if = {
 						limit = { has_variable = STALKER_mdst_penetration }
-						add_to_variable = { STALKER_mdst_penetration = 1 }
-						clamp_variable = { var = STALKER_mdst_penetration min = 0 max = 80 }
+						set_variable = { STALKER_mdst_penetration = { value = STALKER_mdst_penetration add = 1 clamp = { min = 0 max = 80 } } }
 					}
 				}
 				if = {
@@ -702,8 +711,7 @@ STALKER_monthly_polesie_pulse = {
 				limit = { NOT = { has_variable = STALKER_polesie_security } }
 				set_variable = { STALKER_polesie_security = 40 }
 			}
-			add_to_variable = { STALKER_polesie_security = -1 }
-			clamp_variable = { var = STALKER_polesie_security min = 0 max = 100 }
+			set_variable = { STALKER_polesie_security = { value = STALKER_polesie_security add = -1 clamp = { min = 0 max = 100 } } }
 			if = {
 				limit = {
 					check_variable = { STALKER_polesie_security < 30 }
@@ -752,7 +760,7 @@ STALKER_polar_study_detected = {
 # The study's Radiation Laboratory stopped: damage, lost fuel or power, a replaced module or a dismantled station.
 # The samples are lost and the result never comes.
 STALKER_polar_study_lab_lost = {
-	log = "[GetDateText]: [THIS.GetName]: STALKER polar artifact study ended, laboratory down"
+	log = "[GetDateText]: [THIS.GetTag]: STALKER polar artifact study ended, laboratory down"
 	if = {
 		limit = { has_dynamic_modifier = { modifier = STALKER_polar_artifact_samples } }
 		remove_dynamic_modifier = { modifier = STALKER_polar_artifact_samples }

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 Check for common scripting mistakes in HOI4 mod files.
 
@@ -48,6 +47,7 @@ Detects mechanically-checkable rule violations:
   - log = "...Focus X" / "...Decision X" / "...Event X" / a stock idea log where X
     doesn't match the enclosing focus/decision/event/idea id (copy-paste bug from
     duplicating a neighbor)
+  - Country names instead of tags in logs, or a tag for a decision's state target
   - An idea on_add/on_remove log beside nothing but tooltips, which records no state
     change (warning)
   - Event AI choices that all reach factor 0 when historical focus and the
@@ -204,10 +204,17 @@ _RE_FOCUS_ANY_BLOCK_OPEN = re.compile(
     r"^\s*(?:focus|shared_focus|joint_focus)\s*=\s*\{"
 )
 _RE_LOG_FOCUS_TOKEN = re.compile(r'log\s*=\s*"[^"]*\bFocus\s+([\w-]+)', re.IGNORECASE)
-# Run reports key focus logs on the tag; a display name is not unique.
-_RE_LOG_FOCUS_NAME = re.compile(
-    r'log\s*=\s*"\[GetDateText\]:\s*\[\w+\.(GetName)\]:\s*Focus\b', re.IGNORECASE
+# Run reports key log lines on the subject tag; a display name is not unique.
+_RE_LOG_TEXT = re.compile(r'\blog\s*=\s*"([^"\n]*)"', re.IGNORECASE)
+_RE_DISABLED_LOG = re.compile(r"^\s*#\s*log\s*=", re.IGNORECASE)
+_RE_LOG_SUBJECT = re.compile(r"\[GetDateText\]:\s*(?=\[[\w.]+\]:)", re.IGNORECASE)
+# A literal before a content ID is a subject, unlike free-form diagnostic labels.
+_RE_LOG_LITERAL = re.compile(
+    r"\[GetDateText\]:\s*([^\[\]:]+):\s*"
+    r"(?=[A-Z0-9]{3}_|\w+\.\d+\.|(?i:Focus|Decision|Mission|Event|Idea)\b)"
 )
+_RE_LOG_GETTER = re.compile(r"\[(\w+)\.(GetName|GetTag)\]", re.IGNORECASE)
+_RE_LOG_FROM = re.compile(r"\[From\.Get", re.IGNORECASE)
 _LOG_NOT_NEEDED_KEYS = {"log", "custom_effect_tooltip", "effect_tooltip"}
 # "Decision <keyword...> <id>" (or "Mission ...") tolerates a chain of filler
 # words before the real id: the block-name keywords (remove/complete/completed/
@@ -238,7 +245,7 @@ _RE_NEXT_WORD = re.compile(r"\s+([\w-]+)")
 # a copied id.
 _LOG_FILLER_ALT = "|".join(sorted(_DECISION_LOG_FILLER_WORDS))
 _RE_LOG_BARE_ID = re.compile(
-    r'log\s*=\s*"\[GetDateText\]:\s*\[\w+\.GetName\]:'
+    r'log\s*=\s*"\[GetDateText\]:\s*\[\w+\.Get(?:Name|Tag)\]:'
     rf"(?:\s+(?:{_LOG_FILLER_ALT})\b)*\s+(?!(?:{_LOG_FILLER_ALT})\b)([\w-]+)\s*\"",
     re.IGNORECASE,
 )
@@ -257,7 +264,7 @@ _RE_AI_ASSIGNMENT = re.compile(r"\b([A-Za-z_]+)\s*=\s*([-A-Za-z0-9_.]+)")
 # namespace.number.letter). [\w.]+ is greedy, so on the second style it
 # swallows the trailing ".<letter>" into the token -- checked against both
 # forms below rather than assuming the bare id alone. The canonical form omits
-# the Event word: "[GetDateText]: [This.GetName]: tag_ns.N.a executed".
+# the Event word: "[GetDateText]: [This.GetTag]: tag_ns.N.a executed".
 _RE_LOG_EVENT_TOKEN = re.compile(r'log\s*=\s*"[^"]*\bEvent\s+([\w.]+)', re.IGNORECASE)
 _RE_LOG_EVENT_OPTION_SUFFIX = re.compile(r"\s+Option\s+([a-zA-Z])\b", re.IGNORECASE)
 _RE_LOG_EVENT_EXECUTED_TOKEN = re.compile(
@@ -511,11 +518,13 @@ def _init_worker(focuses, decisions, nation_flags):
 
 from cleanup_or import find_redundant_and_blocks, find_single_condition_or_blocks
 from shared_utils import (
+    NON_COUNTRY_LOG_EVENTS,
     PARTY_SLOT_NAMES,
     Timer,
     clean_filepath,
     collect_files_by_mode,
     create_linting_parser,
+    decision_target_getter,
     find_unquoted_brace_close,
     get_non_selectable_idea_categories,
     get_root_dir,
@@ -3127,9 +3136,6 @@ def _find_focus_log_mismatches(lines):
     focus intentionally completing or unlocking a sibling and logging the
     sibling's id, not a copy-paste bug. Shared by _check_focus_log_id and
     fix_log_ids.py so both use the same detection.
-
-    A focus log that names its country with GetName is returned the same way,
-    with GetTag as the replacement.
     """
     src = _source(lines)
     results = []
@@ -3153,31 +3159,16 @@ def _find_focus_log_mismatches(lines):
                 token = m.group(1)
                 if token != focus_id and token not in suppressed:
                     results.append((start + k, m.start(1), m.end(1), focus_id, token))
-            name = _RE_LOG_FOCUS_NAME.search(cl)
-            if name:
-                results.append(
-                    (start + k, name.start(1), name.end(1), "GetTag", name.group(1))
-                )
     return results
 
 
 def _check_focus_log_id(lines):
     """Flag log = "...Focus <token>" lines whose token doesn't match the
     enclosing focus/shared_focus/joint_focus block's own id -- almost always a
-    copy-paste leftover from duplicating a neighboring focus. Also flag a focus
-    log that names its country with GetName instead of GetTag.
+    copy-paste leftover from duplicating a neighboring focus.
     """
     issues = []
     for line_idx, _s, _e, focus_id, token in _find_focus_log_mismatches(lines):
-        if focus_id == "GetTag":
-            issues.append(
-                (
-                    line_idx + 1,
-                    f"focus log names its country with {token} -- use GetTag so "
-                    "run reports can tell countries apart",
-                )
-            )
-            continue
         issues.append(
             (
                 line_idx + 1,
@@ -3185,6 +3176,90 @@ def _check_focus_log_id(lines):
                 f"{focus_id} -- likely copy-paste; fix the log id",
             )
         )
+    return issues
+
+
+def _log_messages(src):
+    for row in _lines_with(src, "log"):
+        line = src.code[row]
+        if _RE_DISABLED_LOG.match(src[row]):
+            line = strip_inline_comment(src[row].replace("#", " ", 1))
+        for log in _RE_LOG_TEXT.finditer(line):
+            yield row, line, *log.span(1)
+
+
+def _log_block_getters(src, key, scopes):
+    opener = re.compile(rf"\b{key}\s*=\s*\{{")
+    disabled_opener = re.compile(rf"^\s*#\s*{key}\s*=\s*\{{")
+    for start in _lines_with(src, key):
+        disabled = disabled_opener.match(src[start])
+        if not disabled and not opener.search(src.depth_code[start]):
+            continue
+        depth = 0
+        for row in range(start, len(src)):
+            code = src.depth_code[row]
+            if disabled:
+                if code.strip():  # A partial comment block must not scope live code.
+                    break
+                code = _code_for_depth(src[row].replace("#", " ", 1))
+            if "log" in src[row]:
+                # A block nested inside the option or effect can change THIS.
+                prefix = code.partition("log")[0]
+                direct = depth + prefix.count("{") - prefix.count("}") <= 2
+                yield row, {**scopes, "THIS": "GetName" if direct else None}
+            depth += code.count("{") - code.count("}")
+            if depth <= 0:
+                break
+
+
+def _log_scope_getters(src, decisions):
+    """Only infer non-subject scopes where the enclosing block defines them."""
+    if decisions:
+        if not _RE_LOG_FROM.search(src.raw):
+            return
+        for start, end in _iter_decision_subblocks(src):
+            rows = [i for i in range(start, end) if _RE_LOG_FROM.search(src[i])]
+            if rows:
+                getter = decision_target_getter(src[start:end])
+                for row in rows:
+                    yield row, {"FROM": getter}
+        return
+    for key in NON_COUNTRY_LOG_EVENTS:
+        yield from _log_block_getters(src, key, {"ROOT": "GetName"})
+    yield from _log_block_getters(
+        src, "on_operation_completed", {"FROM": "GetTag", "ROOT": "GetTag"}
+    )
+
+
+def _find_log_subject_names(lines, decisions=False):
+    """Yield log replacement spans. A literal country has no safe inferred scope."""
+    src = _source(lines)
+    getters = dict(_log_scope_getters(src, decisions))
+    for row, line, start, end in _log_messages(src):
+        literal = _RE_LOG_LITERAL.match(line, start, end)
+        if literal and literal[1].strip() not in {"ERROR", "GLOBAL"}:
+            yield row, *literal.span(1), None, literal[1]
+        subject = _RE_LOG_SUBJECT.match(line, start, end)
+        scopes = getters.get(row, {})
+        for ref in _RE_LOG_GETTER.finditer(line, start, end):
+            is_subject = subject and ref.start() == subject.end()
+            expected = scopes.get(ref[1].upper(), "GetTag" if is_subject else None)
+            if expected and ref[2] != expected:
+                yield row, *ref.span(2), expected, ref[2]
+
+
+def _check_log_subject_name(lines, decisions=False):
+    """Check the country subject and targets whose scope the script establishes."""
+    issues = []
+    for row, _, _, fix, found in _find_log_subject_names(lines, decisions):
+        if fix == "GetName":
+            message = f"log uses {found} for a non-country scope -- use GetName"
+        else:
+            message = (
+                f"log names its country with {found} -- use GetTag so run reports "
+                "can tell countries apart"
+            )
+        issues.append((row + 1, message))
     return issues
 
 
@@ -4550,6 +4625,7 @@ def check_file(filepath, *, mod_path=None):
     issues.extend(_check_active_decision_defined(lines))
     issues.extend(_check_modifier_ref_defined(lines))
     if is_common_or_events_file:
+        issues.extend(_check_log_subject_name(lines, is_decision_file))
         issues.extend(_check_every_owned_controlled_state(lines))
         issues.extend(_check_bare_statement_token(lines))
 

@@ -1,7 +1,7 @@
 # Monthly AI influence turn, fired through influence.500 so ROOT and THIS are the AI
 ai_influence_pulse = {
 	update_auto_influence_array = yes
-	if = { limit = { check_variable = { auto_influence_months^num < 10 } }
+	if = { limit = { check_variable = { auto_influence_array^num > 0 } }
 		resize_array = { array = auto_influence_months value = 0 size = 10 }
 	}
 
@@ -23,8 +23,7 @@ ai_influence_pulse = {
 	}
 	# Each slot costs 1.5 PP a day and political_power_daily is already net of it, so size the budget on gross income.
 	# Every step keeps at least 2 PP a day spare for decisions, focuses and lobbying.
-	set_temp_variable = { ai_gross_pp = political_power_daily }
-	add_to_temp_variable = { ai_gross_pp = auto_influence_cost }
+	set_temp_variable = { ai_gross_pp = { value = political_power_daily add = auto_influence_cost } }
 	if = { limit = { check_variable = { ai_gross_pp < 3.5 } }
 		set_temp_variable = { ai_slot_budget = 0 }
 	}
@@ -151,7 +150,7 @@ ai_influence_pulse = {
 			}
 			if = { limit = { check_variable = { ai_release_slot = 1 } }
 				if = { limit = { has_global_flag = GLOBAL_md_benchmark_logging }
-					log = "[GetDateText]: [THIS.GetTag]: AI influence releases slot [?slot_idx] on [?var:slot_target.GetName]"
+					log = "[GetDateText]: [THIS.GetTag]: AI influence releases slot [?slot_idx] on [?var:slot_target.GetTag]"
 				}
 				set_variable = { auto_influence_array^slot_idx = 0 }
 				set_variable = { auto_influence_months^slot_idx = 0 }
@@ -181,7 +180,7 @@ ai_influence_pulse = {
 					var:ranked_target = { auto_influence_allowed = yes }
 				}
 				if = { limit = { has_global_flag = GLOBAL_md_benchmark_logging }
-					log = "[GetDateText]: [THIS.GetTag]: AI influence commits to [?var:ranked_target.GetName], score [?ai_influence_ranked_scores^rank_idx]"
+					log = "[GetDateText]: [THIS.GetTag]: AI influence commits to [?var:ranked_target.GetTag], score [?ai_influence_ranked_scores^rank_idx]"
 				}
 				var:ranked_target = {
 					ROOT = { create_new_auto_influencer_request = yes }
@@ -192,8 +191,7 @@ ai_influence_pulse = {
 	update_auto_influence_array = yes
 
 	# One action a month. The starting slot rotates so one target does not take every action.
-	set_temp_variable = { ai_slot_count = auto_influence_cap }
-	clamp_temp_variable = { var = ai_slot_count min = 1 }
+	set_temp_variable = { ai_slot_count = { value = auto_influence_cap max = 1 } }
 	add_to_variable = { ai_action_slot_offset = 1 }
 	set_temp_variable = { ai_action_start = ai_action_slot_offset }
 	modulo_temp_variable = { ai_action_start = ai_slot_count }
@@ -203,13 +201,12 @@ ai_influence_pulse = {
 		end = ai_slot_count
 		value = slot_step
 		break = ai_action_taken
-		set_temp_variable = { slot_idx = slot_step }
-		add_to_temp_variable = { slot_idx = ai_action_start }
+		set_temp_variable = { slot_idx = { value = slot_step add = ai_action_start } }
 		modulo_temp_variable = { slot_idx = ai_slot_count }
 		set_temp_variable = { slot_target = auto_influence_array^slot_idx }
 		if = { limit = { NOT = { check_variable = { slot_target = 0 } } }
 			if = { limit = { has_global_flag = GLOBAL_md_benchmark_logging }
-				log = "[GetDateText]: [THIS.GetTag]: AI influence tries an action in slot [?slot_idx] on [?var:slot_target.GetName]"
+				log = "[GetDateText]: [THIS.GetTag]: AI influence tries an action in slot [?slot_idx] on [?var:slot_target.GetTag]"
 			}
 			var:slot_target = { ai_influence_take_action = yes }
 		}

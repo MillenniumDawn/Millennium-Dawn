@@ -1474,8 +1474,7 @@ focus_tree = {
 			country_event = AlgeriaElections.1
 			hidden_effect = {
 				set_country_flag = no_leader_change
-				set_temp_variable = { election_year = global.year }
-				subtract_from_temp_variable = { election_year = 3 }
+				set_temp_variable = { election_year = { value = global.year subtract = 3 } }
 				meta_effect = {
 					text = {
 						set_politics = {
@@ -7895,29 +7894,26 @@ focus_tree = {
 			set_temp_variable = { party_popularity_increase = 0.05 }
 			set_temp_variable = { temp_outlook_increase = 0.05 }
 			change_relative_party_popularity = yes
+			# Mutually exclusive: one charge for the next missing carrier tier, nothing when capped
 			if = {
-				limit = { has_tech = carrier_hull_1 }
-				set_technology = { carrier_hull_2 = 1 }
-				set_temp_variable = { treasury_change = -45 }
-				modify_treasury_effect = yes
-			}
-			if = {
-				limit = { has_tech = carrier_hull_2 }
-				set_technology = { carrier_hull_3 = 1 }
-				set_temp_variable = { treasury_change = -45 }
-				modify_treasury_effect = yes
-			}
-			else_if = {
-				limit = { NOT = { has_tech = carrier_hull_1 } }
-				set_technology = { carrier_hull_1 = 1 }
-				set_temp_variable = { treasury_change = -35 }
-				modify_treasury_effect = yes
-			}
-			else_if = {
-				limit = { NOT = { has_tech = carrier_hull_2 } }
-				set_technology = { carrier_hull_2 = 1 }
-				set_temp_variable = { treasury_change = -35 }
-				modify_treasury_effect = yes
+				limit = { NOT = { has_tech = aircraft_carrier_hull_3 } }
+				if = {
+					limit = { has_tech = aircraft_carrier_hull_2 }
+					set_technology = { aircraft_carrier_hull_3 = 1 }
+					set_temp_variable = { treasury_change = -45 }
+					modify_treasury_effect = yes
+				}
+				else_if = {
+					limit = { has_tech = aircraft_carrier_hull_1 }
+					set_technology = { aircraft_carrier_hull_2 = 1 }
+					set_temp_variable = { treasury_change = -45 }
+					modify_treasury_effect = yes
+				}
+				else = {
+					set_technology = { aircraft_carrier_hull_1 = 1 }
+					set_temp_variable = { treasury_change = -35 }
+					modify_treasury_effect = yes
+				}
 			}
 		}
 
@@ -13906,10 +13902,8 @@ focus_tree = {
 			log = "[GetDateText]: [Root.GetTag]: Focus ALG_assassinate_gaddafi"
 			LBA = {
 				set_leader = yes
-				set_temp_variable = { coup_chance = { value = party_popularity@fascism multiply = 2 } }
-				clamp_temp_variable = { var = coup_chance max = 1 }
-				set_temp_variable = { coup_fail_chance = 1 }
-				subtract_from_temp_variable = { coup_fail_chance = coup_chance }
+				set_temp_variable = { coup_chance = { value = party_popularity@fascism multiply = 2 min = 1 } }
+				set_temp_variable = { coup_fail_chance = { value = 1 subtract = coup_chance } }
 				random_list = {
 					coup_chance = {
 						set_temp_variable = { rul_party_temp = 11 }
@@ -17492,8 +17486,7 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus ALG_silence_hirak"
 			add_power_balance_value = { id = algeria_power_balance value = -0.30 }
-			add_to_variable = { deep_state_power = 3 }
-			clamp_variable = { var = deep_state_power min = 0 max = 30 }
+			set_variable = { deep_state_power = { value = deep_state_power add = 3 clamp = { min = 0 max = 30 } } }
 			custom_effect_tooltip = deep_state_power_increased_3_tt
 			country_event = ALG_hirak_crackdown.1
 			custom_effect_tooltip = ALG_activate_from_event
@@ -17549,8 +17542,7 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus ALG_listen_to_hirak"
 			add_power_balance_value = { id = algeria_power_balance value = 0.30 }
-			add_to_variable = { deep_state_power = -2 }
-			clamp_variable = { var = deep_state_power min = 0 max = 30 }
+			set_variable = { deep_state_power = { value = deep_state_power add = -2 clamp = { min = 0 max = 30 } } }
 			custom_effect_tooltip = deep_state_power_decreased_2_tt
 			country_event = ALG_hirak_reforms.1
 			custom_effect_tooltip = ALG_activate_from_event
@@ -17688,8 +17680,7 @@ focus_tree = {
 			add_stability = 0.05
 			add_political_power = 50
 			add_timed_idea = { idea = ALG_clean_government days = 720 }
-			add_to_variable = { deep_state_power = -3 }
-			clamp_variable = { var = deep_state_power min = 0 max = 30 }
+			set_variable = { deep_state_power = { value = deep_state_power add = -3 clamp = { min = 0 max = 30 } } }
 			custom_effect_tooltip = deep_state_power_decreased_3_tt
 		}
 
@@ -17735,8 +17726,7 @@ focus_tree = {
 			add_stability = 0.05
 			add_popularity = { ideology = democratic popularity = 0.05 }
 			country_event = algeria_reforms.1
-			add_to_variable = { deep_state_power = -2 }
-			clamp_variable = { var = deep_state_power min = 0 max = 30 }
+			set_variable = { deep_state_power = { value = deep_state_power add = -2 clamp = { min = 0 max = 30 } } }
 			custom_effect_tooltip = deep_state_power_decreased_2_tt
 		}
 
@@ -17769,8 +17759,7 @@ focus_tree = {
 			add_stability = -0.05
 			add_popularity = { ideology = communism popularity = 0.1 }
 			add_timed_idea = { idea = ALG_political_repression days = 1080 }
-			add_to_variable = { deep_state_power = 3 }
-			clamp_variable = { var = deep_state_power min = 0 max = 30 }
+			set_variable = { deep_state_power = { value = deep_state_power add = 3 clamp = { min = 0 max = 30 } } }
 			custom_effect_tooltip = deep_state_power_increased_3_tt
 		}
 
@@ -17827,8 +17816,7 @@ focus_tree = {
 				popularity = 0.10
 			}
 			add_political_power = 25
-			add_to_variable = { deep_state_power = -2 }
-			clamp_variable = { var = deep_state_power min = 0 max = 30 }
+			set_variable = { deep_state_power = { value = deep_state_power add = -2 clamp = { min = 0 max = 30 } } }
 			custom_effect_tooltip = deep_state_power_decreased_2_tt
 		}
 
@@ -17883,8 +17871,7 @@ focus_tree = {
 			add_political_power = 100
 			add_stability = 0.05
 			add_war_support = 0.03
-			add_to_variable = { deep_state_power = -5 }
-			clamp_variable = { var = deep_state_power min = 0 max = 30 }
+			set_variable = { deep_state_power = { value = deep_state_power add = -5 clamp = { min = 0 max = 30 } } }
 			custom_effect_tooltip = deep_state_power_decreased_5_tt
 			custom_effect_tooltip = ALG_republic_new_era_tt
 		}
@@ -18045,8 +18032,7 @@ focus_tree = {
 			add_political_power = 100
 			add_stability = -0.05
 			add_war_support = 0.05
-			add_to_variable = { deep_state_power = 5 }
-			clamp_variable = { var = deep_state_power min = 0 max = 30 }
+			set_variable = { deep_state_power = { value = deep_state_power add = 5 clamp = { min = 0 max = 30 } } }
 		}
 
 		ai_will_do = { base = 40 }
@@ -18081,8 +18067,7 @@ focus_tree = {
 			change_oligarchs_opinion = yes
 			set_temp_variable = { temp_opinion = 15 }
 			change_the_military_opinion = yes
-			add_to_variable = { deep_state_power = 3 }
-			clamp_variable = { var = deep_state_power min = 0 max = 30 }
+			set_variable = { deep_state_power = { value = deep_state_power add = 3 clamp = { min = 0 max = 30 } } }
 			custom_effect_tooltip = deep_state_power_increased_3_tt
 		}
 
@@ -18139,8 +18124,7 @@ focus_tree = {
 				level = 2
 			}
 			army_experience = 25
-			add_to_variable = { deep_state_power = 2 }
-			clamp_variable = { var = deep_state_power min = 0 max = 30 }
+			set_variable = { deep_state_power = { value = deep_state_power add = 2 clamp = { min = 0 max = 30 } } }
 			custom_effect_tooltip = deep_state_power_increased_2_tt
 			set_temp_variable = { temp_opinion = 20 }
 			change_the_military_opinion = yes
@@ -18198,8 +18182,7 @@ focus_tree = {
 			add_stability = -0.08
 			add_war_support = 0.05
 			add_timed_idea = { idea = ALG_political_repression days = 1080 }
-			add_to_variable = { deep_state_power = 3 }
-			clamp_variable = { var = deep_state_power min = 0 max = 30 }
+			set_variable = { deep_state_power = { value = deep_state_power add = 3 clamp = { min = 0 max = 30 } } }
 			custom_effect_tooltip = deep_state_power_increased_3_tt
 			add_popularity = {
 				ideology = neutrality
@@ -18263,8 +18246,7 @@ focus_tree = {
 			add_war_support = 0.10
 			army_experience = 50
 			add_political_power = 100
-			add_to_variable = { deep_state_power = 5 }
-			clamp_variable = { var = deep_state_power min = 0 max = 30 }
+			set_variable = { deep_state_power = { value = deep_state_power add = 5 clamp = { min = 0 max = 30 } } }
 			custom_effect_tooltip = ALG_fortress_state_tt
 		}
 

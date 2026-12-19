@@ -19,7 +19,7 @@ country_event = {
 
 	option = {
 		name = arab_spring.0.a
-		log = "[GetDateText]: [This.GetName]: arab_spring.0.a executed"
+		log = "[GetDateText]: [This.GetTag]: arab_spring.0.a executed"
 		if = {
 			limit = { original_tag = SYR }
 			activate_mission_tooltip = syr_arab_spring_protests_1
@@ -92,7 +92,7 @@ country_event = {
 	# We stand by our allies!
 	option = {
 		name = arab_spring.3.a
-		log = "[GetDateText]: [This.GetName]: arab_spring.3.a executed"
+		log = "[GetDateText]: [This.GetTag]: arab_spring.3.a executed"
 		FROM = { country_event = { id = arab_spring.4 days = 1 } }
 		ai_chance = {
 			base = 1
@@ -141,7 +141,7 @@ country_event = {
 	option = {
 		name = arab_spring.3.b
 		FROM = { country_event = { id = arab_spring.5 days = 1 } }
-		log = "[GetDateText]: [This.GetName]: arab_spring.3.b executed"
+		log = "[GetDateText]: [This.GetTag]: arab_spring.3.b executed"
 		ai_chance = {
 			base = 5
 			modifier = {
@@ -165,7 +165,7 @@ country_event = {
 	# Their Support is Welcome.
 	option = {
 		name = arab_spring.4.a
-		log = "[GetDateText]: [This.GetName]: arab_spring.4.a executed"
+		log = "[GetDateText]: [This.GetTag]: arab_spring.4.a executed"
 		add_political_power = 150
 	}
 
@@ -210,7 +210,7 @@ country_event = {
 	# Tensions Mount...
 	option = {
 		name = arab_spring.6.b
-		log = "[GetDateText]: [This.GetName]: arab_spring.6.b executed"
+		log = "[GetDateText]: [This.GetTag]: arab_spring.6.b executed"
 		trigger = { has_country_flag = arab_spring_civilian_clashes }
 		clr_country_flag = arab_spring_civilian_clashes
 		set_temp_variable = { temp_strength = 10 }
@@ -238,7 +238,7 @@ country_event = {
 	# Our authority grows weaker...
 	option = {
 		name = arab_spring.7.a
-		log = "[GetDateText]: [This.GetName]: arab_spring.7.a executed"
+		log = "[GetDateText]: [This.GetTag]: arab_spring.7.a executed"
 		set_temp_variable = { temp_strength = 10 }
 		change_arab_spring_strength = yes
 		add_to_variable = { arab_spring_mutiny = 1 }
@@ -263,7 +263,7 @@ country_event = {
 	# This does not reflect well on us...
 	option = {
 		name = arab_spring.8.a
-		log = "[GetDateText]: [This.GetName]: arab_spring.8.a executed"
+		log = "[GetDateText]: [This.GetTag]: arab_spring.8.a executed"
 		set_temp_variable = { temp_strength = 20 }
 		change_arab_spring_strength = yes
 		add_manpower = -50
@@ -301,7 +301,7 @@ country_event = {
 	# The Mob Will Never Be Satisfied...
 	option = {
 		name = arab_spring.10.a
-		log = "[GetDateText]: [This.GetName]: arab_spring.10.a executed"
+		log = "[GetDateText]: [This.GetTag]: arab_spring.10.a executed"
 		set_temp_variable = { temp_strength = 10 }
 		change_arab_spring_strength = yes
 	}
@@ -326,7 +326,7 @@ country_event = {
 	# We Must Accept Defeat...
 	option = {
 		name = arab_spring.11.a
-		log = "[GetDateText]: [This.GetName]: arab_spring.11.a executed"
+		log = "[GetDateText]: [This.GetTag]: arab_spring.11.a executed"
 		if = {
 			limit = { arab_spring_ben_ali_in_power = yes }
 			set_country_flag = TUN_arab_spring_ben_ali_departed
@@ -380,7 +380,7 @@ country_event = {
 	# We will never give up power!
 	option = {
 		name = arab_spring.11.b
-		log = "[GetDateText]: [This.GetName]: arab_spring.11.b executed"
+		log = "[GetDateText]: [This.GetTag]: arab_spring.11.b executed"
 		news_event = arab_spring.14
 		if = { limit = { check_variable = { arab_spring_mutiny = 0 } }
 			set_temp_variable = { arab_spring_mutiny_size = 0.1 }
@@ -398,17 +398,19 @@ country_event = {
 			set_temp_variable = { arab_spring_mutiny_size = 0.4 }
 		}
 		if = { limit = { check_variable = { arab_spring > 200 } }
-			set_temp_variable = { arab_spring_protest_size = arab_spring }
-			multiply_temp_variable = { arab_spring_protest_size = 0.0001 }
-			add_to_temp_variable = { arab_spring_mutiny_size = arab_spring_protest_size }
+			add_to_temp_variable = { arab_spring_mutiny_size = { value = arab_spring multiply = 0.0001 } }
 		}
 		if = {
 			limit = { tag = SYR }
 			# The less support the regime keeps, the more of its army defects at the outbreak. Below a third the rebels lose within weeks
-			set_temp_variable = { arab_spring_army_ratio = party_pop_array^ruling_party }
-			multiply_temp_variable = { arab_spring_army_ratio = -0.25 }
-			add_to_temp_variable = { arab_spring_army_ratio = 0.55 }
-			clamp_temp_variable = { var = arab_spring_army_ratio min = 0.3 max = 0.4 }
+			set_temp_variable = {
+				arab_spring_army_ratio = {
+					value = party_pop_array^ruling_party
+					multiply = -0.25
+					add = 0.55
+					clamp = { min = 0.3 max = 0.4 }
+				}
+			}
 			start_civil_war = {
 				ideology = neutrality
 				size = arab_spring_mutiny_size
@@ -558,7 +560,7 @@ country_event = {
 	option = {
 		name = arab_spring.11.c
 		trigger = { arab_spring_egyptian_handover = yes }
-		log = "[GetDateText]: [This.GetName]: arab_spring.11.c executed"
+		log = "[GetDateText]: [This.GetTag]: arab_spring.11.c executed"
 		set_country_flag = { flag = EGY_arab_spring_caretaker days = 480 value = 1 }
 		set_temp_variable = { rul_party_temp = 22 }
 		set_temp_variable = { disable_elections = 1 }
@@ -573,7 +575,7 @@ country_event = {
 	option = {
 		name = arab_spring.11.e
 		trigger = { date > 2011.1.27 arab_spring_saleh_in_power = yes }
-		log = "[GetDateText]: [This.GetName]: arab_spring.11.e executed"
+		log = "[GetDateText]: [This.GetTag]: arab_spring.11.e executed"
 		set_country_flag = YEM_arab_spring_transition_agreed
 		if = {
 			limit = { NOT = { date < 2012.2.21 } }
@@ -674,7 +676,7 @@ news_event = {
 	option = {
 		trigger = { original_tag = SYR }
 		name = arab_spring.15.a
-		log = "[GetDateText]: [This.GetName]: arab_spring.15.a executed"
+		log = "[GetDateText]: [This.GetTag]: arab_spring.15.a executed"
 		AS_spawn_isis_into_game = yes
 	}
 
@@ -693,7 +695,7 @@ news_event = {
 	# By Allah, We Rise!
 	option = {
 		name = arab_spring.15.e
-		log = "[GetDateText]: [This.GetName]: arab_spring.15.e executed"
+		log = "[GetDateText]: [This.GetTag]: arab_spring.15.e executed"
 		trigger = {
 			original_tag = SYR
 			is_ai = no
@@ -736,7 +738,7 @@ country_event = {
 	# We Must Mitigate This Crisis!
 	option = {
 		name = arab_spring.17.a
-		log = "[GetDateText]: [This.GetName]: arab_spring.17.a executed"
+		log = "[GetDateText]: [This.GetTag]: arab_spring.17.a executed"
 		if = {
 			limit = { check_variable = { arab_spring < 200 } }
 			country_event = { id = arab_spring.18 days = 7 random_days = 14 }
@@ -790,7 +792,7 @@ country_event = {
 	# Our Government is Still Standing
 	option = {
 		name = arab_spring.18.a
-		log = "[GetDateText]: [This.GetName]: arab_spring.18.a executed"
+		log = "[GetDateText]: [This.GetTag]: arab_spring.18.a executed"
 		set_temp_variable = { party_popularity_increase = 0.04 }
 		set_temp_variable = { temp_outlook_increase = 0.04 }
 		change_relative_party_popularity = yes
@@ -813,7 +815,7 @@ country_event = {
 	# We Must Help Our Ally!
 	option = {
 		name = arab_spring.19.a
-		log = "[GetDateText]: [This.GetName]: arab_spring.19.a executed"
+		log = "[GetDateText]: [This.GetTag]: arab_spring.19.a executed"
 		FROM = { country_event = arab_spring.20 }
 		ai_chance = {
 			base = 1
@@ -839,7 +841,7 @@ country_event = {
 	# Let Them Fall...
 	option = {
 		name = arab_spring.19.b
-		log = "[GetDateText]: [This.GetName]: arab_spring.19.b executed"
+		log = "[GetDateText]: [This.GetTag]: arab_spring.19.b executed"
 		FROM = { country_event = arab_spring.21 }
 		ai_chance = {
 			base = 0
@@ -895,7 +897,7 @@ country_event = {
 
 	option = {
 		name = arab_spring.20.a
-		log = "[GetDateText]: [This.GetName]: arab_spring.20.a executed"
+		log = "[GetDateText]: [This.GetTag]: arab_spring.20.a executed"
 		set_temp_variable = { percent_change = 5 }
 		set_temp_variable = { tag_index = FROM.id }
 		change_influence_percentage = yes
@@ -948,7 +950,7 @@ country_event = {
 	}
 
 	immediate = {
-		log = "[GetDateText]: [This.GetName]: arab_spring.23 executed"
+		log = "[GetDateText]: [This.GetTag]: arab_spring.23 executed"
 		set_country_flag = arab_spring_active
 		country_event = arab_spring.0
 	}
@@ -969,7 +971,7 @@ country_event = {
 
 	option = {
 		name = arab_spring.24.a
-		log = "[GetDateText]: [This.GetName]: arab_spring.24.a executed"
+		log = "[GetDateText]: [This.GetTag]: arab_spring.24.a executed"
 		set_temp_variable = { party_index = 12 }
 		unban_party_scripted_call = yes
 		enable_elections_with_no_leader_change = yes
@@ -991,7 +993,7 @@ country_event = {
 
 	option = {
 		name = arab_spring.25.a
-		log = "[GetDateText]: [This.GetName]: arab_spring.25.a executed"
+		log = "[GetDateText]: [This.GetTag]: arab_spring.25.a executed"
 		clr_country_flag = YEM_arab_spring_transition_agreed
 		set_variable = { Western_Autocracy_leader = 0 }
 		set_leader = yes
@@ -1012,7 +1014,7 @@ country_event = {
 	}
 
 	immediate = {
-		log = "[GetDateText]: [This.GetName]: arab_spring.26 executed"
+		log = "[GetDateText]: [This.GetTag]: arab_spring.26 executed"
 		190 = { add_core_of = NUS }
 		release = NUS
 		every_core_state = {

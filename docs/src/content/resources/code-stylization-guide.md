@@ -59,6 +59,7 @@ These guidelines help keep the mod running smoothly:
 
 - **Division vs Multiplication**: Use multiplication instead of division when possible (e.g., `* 0.01` instead of `/ 100`)
 - **Logging**: Only log when there are meaningful effects. Logging causes I/O overhead
+- **Log subjects and targets**: Use `GetTag` for countries, not `GetName` or a hard-coded name. Run reports key on tags. This applies to commented-out logs too. States, characters, and operations use `GetName`. In a decision, use `[FROM.GetName]` if `state_target = yes` and `[FROM.GetTag]` for a country target.
 - **MTTH Events**: Avoid open-fire MTTH events (those without `is_triggered_only`). They continuously evaluate and hurt performance
 - **On Actions**: Use tag-specific variants (`on_daily_TAG`) instead of global triggers
 - **Dynamic Modifiers**: Use sparingly. Avoid `force_update_dynamic_modifier` as it causes lag
@@ -77,8 +78,11 @@ These directories use numbered file names, and CI checks them:
 | `common/scripted_localisation` | `_scripted_localisation.txt` |
 | `common/opinion_modifiers`     | `_opinion_modifiers.txt`     |
 | `common/dynamic_modifiers`     | `_dynamic_modifiers.txt`     |
+| `common/ideas`                 | `_ideas.txt`                 |
 
 Use `NN_<system><suffix>` for shared systems, where `NN` is `00` through `98`. Use `99_<TAG><suffix>` for country files. Country files can add a topic after the tag, and the tag must match one in `common/country_tags/`.
+
+Files load in name order. Most shared idea files use `00_`. Defense companies and military spirits use `01_` so they keep loading after the `00_` files that open the same categories.
 
 # Focus Trees
 
@@ -238,7 +242,7 @@ URA_world_opr = {
     }
 
     complete_effect = {
-        log = "[GetDateText]: [Root.GetName]: Decision URA_world_opr"
+        log = "[GetDateText]: [Root.GetTag]: Decision URA_world_opr"
         OPR = { country_event = { id = subject_rus.121 days = 1 } }
     }
 
@@ -269,7 +273,7 @@ country_event = {
 
     option = {
         name = france_md.504.a
-        log = "[GetDateText]: [This.GetName]: france_md.504.a executed"
+        log = "[GetDateText]: [This.GetTag]: france_md.504.a executed"
         set_temp_variable = { party_popularity_increase = -0.01 }
         add_relative_party_popularity = yes
 
@@ -489,21 +493,8 @@ available = {
 
 # Subideology Localization
 
-Format for political party localization:
-
-```hoiscript
-TAG.ideology: "£PARTY_ICON (ABBRV) - Party Name"
-TAG.ideology_icon: "£PARTY_ICON"
-TAG.ideology_desc: "(Ideology Group) - Party Name (Native Name, ABBRV)\n\nDescription"
-```
-
-Example:
-
-```hoiscript
-MOR.conservatism: "£MOR_NRI (RNI) - National Rally of Independents"
-MOR.conservatism_icon: "£MOR_NRI"
-MOR.conservatism_desc: "(Classic Liberalism) - National Rally of Independents (Arabic: ..., RNI)\n\nParty description here."
-```
+Follow [Adding Subideology Parties](/dev-resources/scripted-effects-reference/#adding-subideology-parties)
+for the English key format, icon fallback, politics view hooks and slot table.
 
 ---
 

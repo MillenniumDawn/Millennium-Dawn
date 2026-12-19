@@ -4,6 +4,7 @@ import multiprocessing
 import os
 
 import pytest
+from hypothesis import settings
 
 # Actions step files and tool caches; a test writing GITHUB_ENV changes later CI steps.
 _UNSET_IN_SANDBOX = (
@@ -14,6 +15,12 @@ _UNSET_IN_SANDBOX = (
     "GITHUB_STEP_SUMMARY",
     "PRE_COMMIT_HOME",
 )
+
+# Runner speed varies, so no per-example deadline. CI replays a fixed example
+# set, so a red run reproduces locally with CI=true.
+settings.register_profile("local", deadline=None)
+settings.register_profile("ci", deadline=None, derandomize=True, database=None)
+settings.load_profile("ci" if os.environ.get("CI") else "local")
 
 
 def pytest_configure():
