@@ -1,9 +1,9 @@
-#!/usr/bin/env python3
 """Validate the fast, domain-independent HOI4 scripting mistake checks."""
 
 import hashlib
 import os
 import sys
+from functools import partial
 from pathlib import Path
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
@@ -15,6 +15,7 @@ from linting.check_common_mistakes import (
     check_file,
     read_equipment_bonus_enum,
     read_equipment_names,
+    read_faction_opinions,
 )
 from shared_utils import get_root_dir
 from validator_common import BaseValidator, Severity, run_validator_main
@@ -34,10 +35,10 @@ _W_MOD_PATH = ""
 _W_DIGEST = ""
 
 
-def _shared_digest(focuses, decisions, flags) -> str:
+def _shared_digest(*reference_sets) -> str:
     """Digest of every input a file's findings can depend on besides the file."""
     digest = hashlib.sha256(
-        repr((sorted(focuses), sorted(decisions), sorted(flags))).encode("utf-8")
+        repr(tuple(sorted(refs) for refs in reference_sets)).encode("utf-8")
     )
     root = get_root_dir()
     for entry in _SHARED_INPUTS:
@@ -62,18 +63,21 @@ def _init_cached_worker(focuses, decisions, flags, mod_path, digest):
     _W_DIGEST = digest
 
 
-def _check_file_cached(filepath):
+def _check_file_cached(filepath, *, faction_opinions):
+    check = partial(
+        check_file, filepath, mod_path=_W_MOD_PATH, faction_opinions=faction_opinions
+    )
     try:
         with open(filepath, "r", encoding="utf-8", errors="replace") as handle:
             text = handle.read()
     except OSError:
-        return check_file(filepath, mod_path=_W_MOD_PATH)
+        return check()
     return disk_cache.per_file_cached_by_content(
         _W_MOD_PATH,
         "common_mistakes",
         filepath,
         f"{text}\x00{_W_DIGEST}",
-        lambda: check_file(filepath, mod_path=_W_MOD_PATH),
+        check,
     )
 
 
@@ -135,9 +139,10 @@ class Validator(BaseValidator):
             focuses, decisions, flags = _scan_global_refs(self.mod_path)
         errors = _missing_equipment_enum_entries(self.mod_path, files)
         shadowed, warnings = [], []
-        digest = _shared_digest(focuses, decisions, flags)
+        faction_opinions = read_faction_opinions(self.mod_path)
+        digest = _shared_digest(focuses, decisions, flags, faction_opinions.items())
         for file_errors, file_shadowed, file_warnings in self._pool_map_init(
-            _check_file_cached,
+            partial(_check_file_cached, faction_opinions=faction_opinions),
             files,
             initializer=_init_cached_worker,
             initargs=(focuses, decisions, flags, self.mod_path, digest),
