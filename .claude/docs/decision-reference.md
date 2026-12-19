@@ -26,11 +26,8 @@ A decision is targeted when it has `targets`, `target_array`, `target_trigger`, 
 | `visible`             | ROOT + FROM | Every tick         |
 | `available`           | ROOT + FROM | Every tick         |
 
-- Use `target_root_trigger` for daily ROOT-only filters. It does not enforce a
-  cooldown across targets for the AI. When `complete_effect` sets a timed flag on
-  ROOT, also check `NOT = { has_country_flag = ... }` in `available`. Use
-  `hidden_trigger` there if the player does not need the reason. `days_re_enable`
-  on one target does not block the other targets.
+- When `target_root_trigger` is false, the engine skips `target_trigger`, `visible`, and
+  `available` for every target. Move every ROOT-only condition there from `visible`.
 - Conditions that read `FROM` stay in `target_trigger` or `visible`. That includes
   dynamic flags such as `has_country_flag = flag_@FROM`.
 - `hidden_trigger` and `always = yes` do nothing inside `target_root_trigger`.
@@ -110,11 +107,6 @@ A decision is AI-only when a human can never see it:
 decision is not AI-only.
 
 A category's `is_ai = yes` goes in its `allowed`. The game logs no error for it there.
-
-For a player-only category put `is_ai = no` in `visible`. In `allowed` it checks
-only who played the country at game start. A player switching countries later
-will miss the category. Keep the startup gate when it protects a game-rule read
-or must prevent missions from activating for the AI. Hidden missions still tick.
 
 An AI-only decision or category takes no localisation and no tooltip wrappers. Nothing
 renders them, and a key would still have to be translated. Write the trigger bare:
@@ -224,10 +216,6 @@ pick must remain.
   reads the timer: a `remove_effect`, `war_with_on_remove`, or `war_with_target_on_remove`
   at expiry, a `modifier` or `targeted_modifier` while active, or a `has_decision` check.
 - For a cooldown before a repeatable decision comes back, use `days_re_enable`.
-- A `fire_only_once = yes` mission that times out does not re-arm in the same
-  session, even if its `activation` stays true. Leave it off a repeating mission.
-  The timeout probe in [#7336](https://github.com/MillenniumDawn/Millennium-Dawn/pull/7336)
-  did not cover reloading a save.
 
 ## Formables
 

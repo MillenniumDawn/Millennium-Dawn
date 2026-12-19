@@ -15,15 +15,6 @@ national identity. Use `original_tag` for nation-restricted objects such as MIOs
 slotted ideas; use `tag` only when the literal current tag matters. Unslotted ideas
 have separate rules in [Idea Reference](idea-reference.md).
 
-- If a country disappears and its dynamic successor survives, `TAG = { ... }`,
-  `country_exists = TAG` and stored country references can all resolve to the
-  successor. None of those checks proves the original country survived.
-- Character tokens resolve in the current country. Enter the character's owner's
-  scope before using the token, especially after a civil war splits the roster.
-- In state scope, storing `THIS` as a value stores a negative scope reference, not
-  the numeric state ID. Use the reference to scope back into the state, not as an
-  array index or a number to compare with a state ID.
-
 ## State and naming
 
 - Prefix country-specific variables and flags with `TAG_`, globals with `GLOBAL_`,
@@ -59,12 +50,6 @@ my_var@PREV               # targeted variable: one value per target country
   `check_variable = { my_var@PREV > 0 }`, `clear_variable = my_var@PREV`. Vanilla La
   Resistance uses this form. When code has to loop over the related countries, use a
   partner array on the owner instead.
-- When `source` holds a country, `value = var:source.some_array^i` reads zero.
-  Enter the stored scope first: `var:source = { set_temp_variable = { result = some_array^i } }`.
-  Read `result` by bare name back in the caller. `var:some_array^i = { ... }` is
-  a scope switch, not a value read.
-- `find_lowest_in_array` returns the last index tied for the lowest value. For
-  `[2, 0, 0]` it returns index 2, not 1.
 - Arrays cap at 1000 elements. `add_to_array` past index 999 silently does nothing.
 - In a loop, `value = v` holds the scalar element, not an array reference. Scope with
   `var:v = { ... }` or `var:ARRAY^i = { ... }`. Never `var:v^i`.
@@ -278,9 +263,7 @@ any_of_scopes = {           # scopes into each element
 Bare variable checks, array checks, and variable writes produce no useful tooltip. Give
 visible requirements a `custom_trigger_tooltip` and summarize effects with
 `custom_effect_tooltip`, or use an effect's `tooltip = KEY` form. Verify the rendered
-tooltip of a localised scripted trigger before relying on it. A `hidden_effect`
-around bare variable writes alone hides nothing. Keep it when it also hides other
-effects or an explicit tooltip.
+tooltip of a localised scripted trigger before relying on it.
 
 A failing `visible` hides the object, so it needs no requirement tooltip. AI-only
 decisions need neither tooltip wrappers nor localisation. See

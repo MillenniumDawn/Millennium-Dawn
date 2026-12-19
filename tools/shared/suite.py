@@ -193,13 +193,6 @@ def assert_findings(results, expected):
     assert not unmatched, unmatched
 
 
-def assert_warning_lines(validator, category, path, lines):
-    """Match every warning's category and location, with no other findings."""
-    assert [(i.category, i.severity, i.file, i.line) for i in validator._issues] == [
-        (category, "warning", path, line) for line in lines
-    ]
-
-
 def issue_categories(validator):
     return sorted(issue.category for issue in validator._issues)
 

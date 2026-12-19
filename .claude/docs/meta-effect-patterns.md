@@ -24,11 +24,6 @@ mio_catalog_entry_unlock_yes = {
 `ORG` resolves to the token name and the engine runs the literal effect. One scripted
 effect unlocks the right MIO for the loop variable `v`.
 
-`meta_effect` runs its `text` in the caller's temp frame. It reads the caller's
-temps by bare name, and writes to them are visible after the call. Prefer explicit
-script on hot paths. [#7459](https://github.com/MillenniumDawn/Millennium-Dawn/issues/7459)
-reports about ten times the cost for the tested case, not a fixed multiplier.
-
 ## `meta_trigger`
 
 ```

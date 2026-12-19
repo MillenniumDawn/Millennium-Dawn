@@ -14,9 +14,6 @@ relevant to the effects and triggers you are changing.
 - `threat` uses a 0.0 to 1.0 scale. Write `threat > 0.40`, not `threat > 40`.
 - `is_in_faction` accepts `yes` or `no`. Membership with a country uses
   `is_in_faction_with = TAG`. `add_to_faction = TAG` takes a country, not a faction name.
-- `on_declare_war` runs inside `declare_war_on`, before the new war exists. A
-  `has_war_with` check for that war can still fail in the hook. Run effects that
-  need the war after `declare_war_on` returns.
 - `puppet` and `annex_country` destroy the target's faction when it is the leader. Call
   `pass_faction_leadership = yes` in the target's scope first. See "Losing the leader"
   in `faction-rules.md`.
@@ -53,13 +50,6 @@ Read the backing entry in `common/dynamic_modifiers/` before changing a penalty
 variable. Cost-shaped keys get worse as the variable rises, so relief subtracts.
 Bonus-shaped keys get worse as it falls, so relief adds. Do not copy one sign across
 a mixed block of cost and bonus modifiers.
-
-## Stockpile Counts
-
-`num_equipment@<subtype>` reads zero. Use the archetype ID, such as the chassis or
-airframe, not the individual model. For example, `num_equipment@medium_tank_chassis`
-counts the whole family, not just `medium_tank_chassis_0`. Registering the subtype
-as a synchronized token does not change what the engine counts.
 
 ## Transfer Equipment Without Duplicating the Stockpile Writes
 
