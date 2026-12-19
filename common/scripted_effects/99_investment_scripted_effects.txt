@@ -121,11 +121,9 @@ send_pending_investment_offer = {
 initialize_pending_investment_offer = {
 	# Fully funded offers (investor right-click) charge the investor 110% and the recipient nothing
 	set_variable = { pending_offer_fully_funded = FROM.investment_offer_fully_funded }
-	FROM = { clear_variable = investment_offer_fully_funded }
-	set_variable = { investor_cost = FROM.project_monetary_cost_effect }
-	multiply_variable = { investor_cost = -0.1 }
 	set_variable = { pending_offer_total_cost = FROM.project_monetary_cost^-1 }
-	set_variable = { pending_offer_duration = FROM.project_construction_duration^-1 }
+	set_variable = { investor_cost = { value = pending_offer_total_cost multiply = 0.1 } }
+	set_variable = { pending_offer_duration = FROM.project_total_construction_duration_display^-1 }
 	set_variable = { pending_offer_amount = FROM.project_build_amount^-1 }
 	set_variable = { pending_offer_type = FROM.project_building_type^-1 }
 	set_variable = { pending_offer_state = FROM.investments_state_target }
@@ -152,18 +150,6 @@ accept_pending_investment_offer = {
 				check_variable = { var = investment_spendable_treasury value = investment_offer_cost compare = greater_than_or_equals }
 				ROOT = { pending_investment_can_start = yes }
 			}
-			set_variable = { project_building_type^-1 = PREV.pending_offer_type }
-			set_variable = { project_build_amount^-1 = PREV.pending_offer_amount }
-			set_variable = { project_monetary_cost^-1 = PREV.pending_offer_total_cost }
-			set_variable = { project_construction_duration^-1 = PREV.pending_offer_duration }
-			set_variable = { investments_state_target = PREV.pending_offer_state }
-			set_variable = {
-				project_monetary_cost_effect = {
-					value = PREV.pending_offer_total_cost
-					multiply = -1
-				}
-			}
-
 			start_project_two = yes
 		}
 		if = { limit = { check_variable = { investment_project_started = 1 } }
@@ -185,7 +171,7 @@ accept_pending_investment_offer = {
 					}
 				}
 
-				set_temp_variable = { treasury_change = { value = PREV.project_monetary_cost_effect multiply = 0.1 } }
+				set_temp_variable = { treasury_change = { value = investor_cost multiply = -1 } }
 				if = { limit = { check_variable = { pending_offer_fully_funded = 1 } }
 					PREV = { modify_treasury_effect = yes }
 				}
@@ -232,9 +218,15 @@ update_gui = {
 	set_variable = { project = -1 }
 	PREV = { precompute_state_construction_data = yes }
 	calculate_project_duration = yes
+	set_variable = { displayable_construction_modifier = construction_speed }
+	set_variable = {
+		project_total_construction_duration_display^-1 = {
+			value = project_construction_duration^-1
+			multiply = project_build_amount^-1
+		}
+	}
 	clear_variable = project
 }
-
 
 # Calculate treasury cost for project (staging slot ^-1).
 project_monetary_cost_calculation = {
@@ -261,8 +253,6 @@ project_monetary_cost_calculation = {
 	set_variable = { displayable_monetary_cost_modifier = investments_cost_modifier }
 	multiply_variable = { var = project_monetary_cost^-1 value = investments_cost_modifier }
 	multiply_variable = { var = project_monetary_cost^-1 value = project_build_amount^-1 }
-	set_variable = { project_monetary_cost_effect = project_monetary_cost^-1 }
-	multiply_variable = { project_monetary_cost_effect = -1 }
 }
 
 # Get construction speed for project_type (1..14). Cost from array; modifiers type-specific.
@@ -501,82 +491,49 @@ calculate_project_duration = {
 		}
 	}
 
-	set_variable = { displayable_construction_modifier = construction_speed }
-
-	# Assume 5 × 15 Civilian Industry devoted to a single construction line
-	multiply_temp_variable = { construction_speed = 75 }
-	divide_temp_variable = { building_cost = construction_speed }
-
+	# One construction line uses 15 civilian factories at 5 points each.
 	set_variable = {
 		project_construction_duration^project = {
 			value = building_cost
+			divide = { value = construction_speed multiply = 75 }
 			round = yes
 		}
 	}
 
 	set_variable = { project_construction_duration^-2 = project_construction_duration^project }
-
-	# Total queue duration (only meaningful for active slots)
-	if = { limit = { check_variable = { project > -1 } }
-		set_variable = {
-			project_total_construction_duration_display^project = {
-				value = project_construction_duration^project
-				multiply = project_build_amount^project
-			}
-		}
-	}
-
-	# GUI Duration preview variable (staged, ^-1 access for display before project starts)
-	set_variable = {
-		project_total_construction_duration_display^-1 = {
-			value = building_cost
-			multiply = project_build_amount^-1
-			round = yes
-		}
-	}
 }
 
-
-# Start project: allocate slot, deduct treasury, activate decisions.
-# Called from accept_pending_investment_offer inside FROM = { }: THIS = the investor and
-# ROOT = the target country. Investor variables live on THIS/PREV, never ROOT.
+# THIS is the investor. PREV holds the offer, which can differ from the current GUI selection.
 start_project_two = {
 	# Get available project
 	get_available_project = yes
 
 	if = { limit = { is_debug = yes }
-		log = "[GetDateText]: [THIS.GetTag]: DEBUG: start_project_two - new_project = [?new_project], state = [?investments_state_target], building_type = [?project_building_type^-1], amount = [?project_build_amount^-1]"
+		log = "[GetDateText]: [THIS.GetTag]: DEBUG: start_project_two - new_project = [?new_project], state = [?PREV.pending_offer_state], building_type = [?PREV.pending_offer_type], amount = [?PREV.pending_offer_amount]"
 	}
 
 	# new_project sets the correct index for the new project
 	if = { limit = { has_variable = new_project }
 
-		# Initializes the Project
 		set_variable = { project = new_project }
-		set_temp_variable = { project_type = project_building_type^-1 }
+		set_temp_variable = { project_type = PREV.pending_offer_type }
+		set_variable = { project_build_amount^project = PREV.pending_offer_amount }
+		set_variable = { project_building_type^project = project_type }
+		set_variable = { project_monetary_cost^project = PREV.pending_offer_total_cost }
+		set_variable = { project_array^project = PREV.pending_offer_state }
+		set_variable = { project_target_country^project = PREV.id }
 
-		# Active Project Variables (must precede calculate_project_duration so it can read build_amount^project)
-		set_variable = { project_build_amount^project = project_build_amount^-1 }
-		set_variable = { project_building_type^project = project_building_type^-1 }
-		set_variable = { project_monetary_cost^project = project_monetary_cost^-1 }
-
-		var:investments_state_target = {
+		var:project_array^project = {
 			add_to_array = { projects_in_state = PREV.id }
-			# Create a new array for this
-			add_to_array = { project_type_in_state = PREV.project_building_type^-1 }
-			# Sets the starting nation
-			set_variable = { PREV.project_array^PREV.project = THIS.id }
-			CONTROLLER = {
-				set_variable = { PREV.PREV.project_target_country^PREV.PREV.project = THIS.id }
-			}
+			add_to_array = { project_type_in_state = project_type }
 			precompute_state_construction_data = yes
 		}
 
 		calculate_project_duration = yes
 
 		# Activate Project
-		add_to_variable = { treasury = project_monetary_cost_effect } # Project Monetary Cost Effect is -1
-		subtract_from_variable = { int_investments = project_monetary_cost_effect }
+		subtract_from_variable = { treasury = project_monetary_cost^project }
+		add_to_variable = { int_investments = project_monetary_cost^project }
 		add_to_variable = { active_projects = 1 }
 
 		# Initializes the target decisions for the investment project
@@ -584,7 +541,7 @@ start_project_two = {
 		set_temp_variable = { investment_project_started = 1 }
 
 		if = { limit = { is_debug = yes }
-			log = "[GetDateText]: [THIS.GetTag]: DEBUG: start_project_two - project started at slot [?new_project], cost = [?project_monetary_cost^-1], duration = [?project_construction_duration^new_project] days"
+			log = "[GetDateText]: [THIS.GetTag]: DEBUG: start_project_two - project started at slot [?new_project], cost = [?project_monetary_cost^project], duration = [?project_construction_duration^project] days"
 		}
 
 		clear_variable = project
@@ -676,7 +633,6 @@ end_project = {
 			clear_variable = project_build_amount^project
 			clear_variable = project_building_type^project
 			clear_variable = project_construction_duration^project
-			clear_variable = project_total_construction_duration_display^project
 			clear_variable = project_target_country^project
 			clear_variable = project_monetary_cost^project
 		}
