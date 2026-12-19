@@ -165,15 +165,7 @@ country_event = {
 	option = {
 		name = investments_event.1.o2 # refuse
 		log = "[GetDateText]: [This.GetTag]: investments_event.1.o2 executed"
-		# FROM is the original investor nation
-		# THIS is the target nation
-		clear_variable = investor_cost
-		clear_variable = pending_offer_total_cost
-		clear_variable = pending_offer_duration
-		clear_variable = pending_offer_amount
-		clear_variable = pending_offer_type
-		clear_variable = pending_offer_state
-		clear_variable = pending_offer_fully_funded
+		clear_pending_investment_offer = yes
 		FROM = {
 			country_event = investments_event.11
 		}
@@ -627,34 +619,19 @@ country_event = {
 				}
 			}
 			if = { limit = { check_variable = { AI_best_score > AI_MIN_STATE_SCORE } }
-				# Project building type
 				set_variable = { project_building_type^-1 = AI_best_type }
-				# Regardless it will always be one for sake of AI balance
 				set_variable = { project_build_amount^-1 = 1 }
 
 				var:AI_best_target = { ROOT = { update_gui = yes } }
 				calculate_investment_spendable_treasury = yes
 
-				# Log Values
-				set_temp_variable = { pd = project_construction_duration^-2 }
-				set_temp_variable = { pbt = project_building_type^-1 }
-				set_temp_variable = { pba = project_build_amount^-1 }
-				set_temp_variable = { abt = AI_best_target }
-				set_temp_variable = { abs = AI_best_score }
-
 				if = {
 					limit = {
-						# Only allow projects between 0 and 700. If construction speed goes negative you'll get instant failing projects
-						check_variable = { project_construction_duration^-2 < 700 }
-						check_variable = { project_construction_duration^-2 > 0 }
+						check_variable = { project_construction_duration^-1 < 700 }
+						check_variable = { project_construction_duration^-1 > 0 }
 						check_variable = { var = investment_spendable_treasury value = project_monetary_cost^-1 compare = greater_than_or_equals }
 					}
-					var:AI_best_target = {
-						set_variable = { ROOT.investments_state_target = THIS.id }
-						CONTROLLER = { set_variable = { ROOT.investments_nation_target = THIS.id } }
-						ROOT = { country_event = investments_event.3 }
-					}
-					# Guard against overlapping proposals overwriting the -1 staging variables
+					var:AI_best_target = { dispatch_staged_investment = yes }
 					set_country_flag = { flag = investments_ai_pending days = 7 value = 1 }
 					# Temporarily pulls this tag from investment targets for the sake of spreading investments around
 					var:AI_best_country = {
@@ -667,14 +644,14 @@ country_event = {
 						}
 					}
 
-					log = "[GetDateText]: [This.GetTag]: Investment Succeeded: project type [?pbt] (x [?pba]) in [?abt.GetName], Project Duration: [?pd], Nation [?ROOT.investments_nation_target.GetTag], score = [?abs]"
+					log = "[GetDateText]: [This.GetTag]: Investment Succeeded: project type [?AI_best_type] (x [?project_build_amount^-1]) in [?AI_best_target.GetName], Project Duration: [?project_construction_duration^-1], Nation [?ROOT.investments_nation_target.GetTag], score = [?AI_best_score]"
 				}
 				else_if = {
 					limit = { check_variable = { var = investment_spendable_treasury value = project_monetary_cost^-1 compare = greater_than_or_equals } }
 					var:AI_best_country = {
 						set_country_flag = { flag = recently_failed_to_invest@ROOT value = 1 days = 75 }
 					}
-					log = "[GetDateText]: [This.GetTag]: Investment Failed: project_construction_duration out of range in [?abt.GetName]. Duration: [?pd], score: [?abs]. Skipping this investment pulse."
+					log = "[GetDateText]: [This.GetTag]: Investment Failed: project_construction_duration out of range in [?AI_best_target.GetName]. Duration: [?project_construction_duration^-1], score: [?AI_best_score]. Skipping this investment pulse."
 				}
 				else = {
 					# Save up for four weeks instead of re-scoring the same unaffordable project every week
