@@ -5750,7 +5750,7 @@ UKR_parliament_vote_bonus_pension_up = {
 # Called by every Soviet equipment modernization decision; counts toward UKR_parliament_vote_bonus_military_up
 UKR_count_sov_modernization = {
 	custom_effect_tooltip = UKR_count_sov_modernization_tt
-	hidden_effect = { add_to_variable = { UKR_sov_modernization_count = 1 } }
+	add_to_variable = { UKR_sov_modernization_count = 1 }
 }
 
 UKR_develop_helicopter_gen2_avionics = {
@@ -6027,7 +6027,7 @@ UKR_mrap_tender_sign_contract = {
 # Called by every new Ukrainian equipment design decision; counts toward UKR_parliament_vote_bonus_military_up
 UKR_count_domestic_development = {
 	custom_effect_tooltip = UKR_count_domestic_development_tt
-	hidden_effect = { add_to_variable = { UKR_domestic_development_count = 1 } }
+	add_to_variable = { UKR_domestic_development_count = 1 }
 }
 
 UKR_shift_to_party = {
@@ -6433,9 +6433,7 @@ modify_tu142_storage = {
 }
 
 UKR_repair_recalc_slots = {
-	hidden_effect = {
-		set_variable = { UKR_repair_slots_free = { value = UKR_repair_slots_max subtract = UKR_repair_in_progress } }
-	}
+	set_variable = { UKR_repair_slots_free = { value = UKR_repair_slots_max subtract = UKR_repair_in_progress } }
 }
 
 UKR_deliver_tu160 = {
@@ -9169,16 +9167,196 @@ UKR_sov_deliver_t55m8_a2_tifon_ii = {
 	}
 }
 
-# Old Soviet T-62 in Egypt's stockpile (call in EGY scope). ROOT's ukraine_egypt_t62_pool tracks contract deliveries.
-UKR_sov_deliver_old_t62 = {
+# Effect: UKR_egypt_take_any_t62
+# Purpose: In EGY scope, removes up to the requested number of hulls from any T-62 variant, one variant after another
+# Output: UKR_t62_took_1 to UKR_t62_took_7 hold the hulls removed per variant, for UKR_egypt_restore_any_t62
+# Parameters:
+# - ukr_sov_amount: negative number of hulls to remove
+UKR_egypt_take_any_t62 = {
+	set_temp_variable = { UKR_t62_took_1 = 0 }
+	set_temp_variable = { UKR_t62_took_2 = 0 }
+	set_temp_variable = { UKR_t62_took_3 = 0 }
+	set_temp_variable = { UKR_t62_took_4 = 0 }
+	set_temp_variable = { UKR_t62_took_5 = 0 }
+	set_temp_variable = { UKR_t62_took_6 = 0 }
+	set_temp_variable = { UKR_t62_took_7 = 0 }
+	set_temp_variable = { UKR_t62_take_before = num_equipment@medium_tank_chassis }
 	if = {
 		limit = { has_dlc = "No Step Back" }
-		add_equipment_to_stockpile = { type = medium_tank_chassis_0 variant_name = "T-62" amount = ukr_sov_amount producer = SOV }
+		set_temp_variable = { UKR_t62_take_left = ukr_sov_amount }
+		add_to_temp_variable = { UKR_t62_take_left = UKR_t62_take_before }
+		subtract_from_temp_variable = { UKR_t62_take_left = num_equipment@medium_tank_chassis }
+		if = {
+			limit = { check_variable = { UKR_t62_take_left < 0 } }
+			set_temp_variable = { UKR_t62_took_1 = num_equipment@medium_tank_chassis }
+			add_equipment_to_stockpile = { type = medium_tank_chassis_0 variant_name = "T-62" amount = UKR_t62_take_left producer = SOV }
+			subtract_from_temp_variable = { UKR_t62_took_1 = num_equipment@medium_tank_chassis }
+		}
+		set_temp_variable = { UKR_t62_take_left = ukr_sov_amount }
+		add_to_temp_variable = { UKR_t62_take_left = UKR_t62_take_before }
+		subtract_from_temp_variable = { UKR_t62_take_left = num_equipment@medium_tank_chassis }
+		if = {
+			limit = { check_variable = { UKR_t62_take_left < 0 } }
+			set_temp_variable = { UKR_t62_took_2 = num_equipment@medium_tank_chassis }
+			add_equipment_to_stockpile = { type = medium_tank_chassis_0 variant_name = "T-62M" amount = UKR_t62_take_left producer = SOV }
+			subtract_from_temp_variable = { UKR_t62_took_2 = num_equipment@medium_tank_chassis }
+		}
+		set_temp_variable = { UKR_t62_take_left = ukr_sov_amount }
+		add_to_temp_variable = { UKR_t62_take_left = UKR_t62_take_before }
+		subtract_from_temp_variable = { UKR_t62_take_left = num_equipment@medium_tank_chassis }
+		if = {
+			limit = { check_variable = { UKR_t62_take_left < 0 } }
+			set_temp_variable = { UKR_t62_took_3 = num_equipment@medium_tank_chassis }
+			add_equipment_to_stockpile = { type = medium_tank_chassis_0 variant_name = "T-62MV" amount = UKR_t62_take_left producer = SOV }
+			subtract_from_temp_variable = { UKR_t62_took_3 = num_equipment@medium_tank_chassis }
+		}
+		set_temp_variable = { UKR_t62_take_left = ukr_sov_amount }
+		add_to_temp_variable = { UKR_t62_take_left = UKR_t62_take_before }
+		subtract_from_temp_variable = { UKR_t62_take_left = num_equipment@medium_tank_chassis }
+		if = {
+			limit = { check_variable = { UKR_t62_take_left < 0 } }
+			set_temp_variable = { UKR_t62_took_4 = num_equipment@medium_tank_chassis }
+			add_equipment_to_stockpile = { type = medium_tank_chassis_0 variant_name = "T-62-5TDF" amount = UKR_t62_take_left producer = UKR }
+			subtract_from_temp_variable = { UKR_t62_took_4 = num_equipment@medium_tank_chassis }
+		}
+		set_temp_variable = { UKR_t62_take_left = ukr_sov_amount }
+		add_to_temp_variable = { UKR_t62_take_left = UKR_t62_take_before }
+		subtract_from_temp_variable = { UKR_t62_take_left = num_equipment@medium_tank_chassis }
+		if = {
+			limit = { check_variable = { UKR_t62_take_left < 0 } }
+			set_temp_variable = { UKR_t62_took_5 = num_equipment@medium_tank_chassis }
+			add_equipment_to_stockpile = { type = medium_tank_chassis_0 variant_name = "T-62-6TD-2" amount = UKR_t62_take_left producer = UKR }
+			subtract_from_temp_variable = { UKR_t62_took_5 = num_equipment@medium_tank_chassis }
+		}
+		set_temp_variable = { UKR_t62_take_left = ukr_sov_amount }
+		add_to_temp_variable = { UKR_t62_take_left = UKR_t62_take_before }
+		subtract_from_temp_variable = { UKR_t62_take_left = num_equipment@medium_tank_chassis }
+		if = {
+			limit = { check_variable = { UKR_t62_take_left < 0 } }
+			set_temp_variable = { UKR_t62_took_6 = num_equipment@medium_tank_chassis }
+			add_equipment_to_stockpile = { type = medium_tank_chassis_0 variant_name = "T-62AG" amount = UKR_t62_take_left producer = UKR }
+			subtract_from_temp_variable = { UKR_t62_took_6 = num_equipment@medium_tank_chassis }
+		}
+		set_temp_variable = { UKR_t62_take_left = ukr_sov_amount }
+		add_to_temp_variable = { UKR_t62_take_left = UKR_t62_take_before }
+		subtract_from_temp_variable = { UKR_t62_take_left = num_equipment@medium_tank_chassis }
+		if = {
+			limit = { check_variable = { UKR_t62_take_left < 0 } }
+			set_temp_variable = { UKR_t62_took_7 = num_equipment@medium_tank_chassis }
+			add_equipment_to_stockpile = { type = medium_tank_chassis_0 variant_name = "T-62AGM" amount = UKR_t62_take_left producer = UKR }
+			subtract_from_temp_variable = { UKR_t62_took_7 = num_equipment@medium_tank_chassis }
+		}
 	}
 	else = {
-		add_equipment_to_stockpile = { type = MBT_1 variant_name = "T-62" amount = ukr_sov_amount producer = SOV }
+		set_temp_variable = { UKR_t62_take_left = ukr_sov_amount }
+		add_to_temp_variable = { UKR_t62_take_left = UKR_t62_take_before }
+		subtract_from_temp_variable = { UKR_t62_take_left = num_equipment@medium_tank_chassis }
+		if = {
+			limit = { check_variable = { UKR_t62_take_left < 0 } }
+			set_temp_variable = { UKR_t62_took_1 = num_equipment@medium_tank_chassis }
+			add_equipment_to_stockpile = { type = MBT_1 variant_name = "T-62" amount = UKR_t62_take_left producer = SOV }
+			subtract_from_temp_variable = { UKR_t62_took_1 = num_equipment@medium_tank_chassis }
+		}
+		set_temp_variable = { UKR_t62_take_left = ukr_sov_amount }
+		add_to_temp_variable = { UKR_t62_take_left = UKR_t62_take_before }
+		subtract_from_temp_variable = { UKR_t62_take_left = num_equipment@medium_tank_chassis }
+		if = {
+			limit = { check_variable = { UKR_t62_take_left < 0 } }
+			set_temp_variable = { UKR_t62_took_4 = num_equipment@medium_tank_chassis }
+			add_equipment_to_stockpile = { type = MBT_1 variant_name = "T-62-5TDF" amount = UKR_t62_take_left producer = UKR }
+			subtract_from_temp_variable = { UKR_t62_took_4 = num_equipment@medium_tank_chassis }
+		}
+		set_temp_variable = { UKR_t62_take_left = ukr_sov_amount }
+		add_to_temp_variable = { UKR_t62_take_left = UKR_t62_take_before }
+		subtract_from_temp_variable = { UKR_t62_take_left = num_equipment@medium_tank_chassis }
+		if = {
+			limit = { check_variable = { UKR_t62_take_left < 0 } }
+			set_temp_variable = { UKR_t62_took_5 = num_equipment@medium_tank_chassis }
+			add_equipment_to_stockpile = { type = MBT_1 variant_name = "T-62-6TD-2" amount = UKR_t62_take_left producer = UKR }
+			subtract_from_temp_variable = { UKR_t62_took_5 = num_equipment@medium_tank_chassis }
+		}
+		set_temp_variable = { UKR_t62_take_left = ukr_sov_amount }
+		add_to_temp_variable = { UKR_t62_take_left = UKR_t62_take_before }
+		subtract_from_temp_variable = { UKR_t62_take_left = num_equipment@medium_tank_chassis }
+		if = {
+			limit = { check_variable = { UKR_t62_take_left < 0 } }
+			set_temp_variable = { UKR_t62_took_6 = num_equipment@medium_tank_chassis }
+			add_equipment_to_stockpile = { type = MBT_1 variant_name = "T-62AG" amount = UKR_t62_take_left producer = UKR }
+			subtract_from_temp_variable = { UKR_t62_took_6 = num_equipment@medium_tank_chassis }
+		}
+		set_temp_variable = { UKR_t62_take_left = ukr_sov_amount }
+		add_to_temp_variable = { UKR_t62_take_left = UKR_t62_take_before }
+		subtract_from_temp_variable = { UKR_t62_take_left = num_equipment@medium_tank_chassis }
+		if = {
+			limit = { check_variable = { UKR_t62_take_left < 0 } }
+			set_temp_variable = { UKR_t62_took_7 = num_equipment@medium_tank_chassis }
+			add_equipment_to_stockpile = { type = MBT_1 variant_name = "T-62AGM" amount = UKR_t62_take_left producer = UKR }
+			subtract_from_temp_variable = { UKR_t62_took_7 = num_equipment@medium_tank_chassis }
+		}
 	}
-	hidden_effect = { add_to_variable = { ROOT.ukraine_egypt_t62_pool = ukr_sov_amount } }
+	set_temp_variable = { UKR_t62_take_left = num_equipment@medium_tank_chassis }
+	subtract_from_temp_variable = { UKR_t62_take_left = UKR_t62_take_before }
+	add_to_variable = { ROOT.ukraine_egypt_t62_pool = UKR_t62_take_left }
+}
+
+# Effect: UKR_egypt_restore_any_t62
+# Purpose: In EGY scope, returns the hulls UKR_egypt_take_any_t62 removed to the same T-62 variants
+# Parameters:
+# - UKR_t62_took_1 to UKR_t62_took_7: hulls removed per variant, set by UKR_egypt_take_any_t62
+UKR_egypt_restore_any_t62 = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		if = {
+			limit = { check_variable = { UKR_t62_took_1 > 0 } }
+			add_equipment_to_stockpile = { type = medium_tank_chassis_0 variant_name = "T-62" amount = UKR_t62_took_1 producer = SOV }
+		}
+		if = {
+			limit = { check_variable = { UKR_t62_took_2 > 0 } }
+			add_equipment_to_stockpile = { type = medium_tank_chassis_0 variant_name = "T-62M" amount = UKR_t62_took_2 producer = SOV }
+		}
+		if = {
+			limit = { check_variable = { UKR_t62_took_3 > 0 } }
+			add_equipment_to_stockpile = { type = medium_tank_chassis_0 variant_name = "T-62MV" amount = UKR_t62_took_3 producer = SOV }
+		}
+		if = {
+			limit = { check_variable = { UKR_t62_took_4 > 0 } }
+			add_equipment_to_stockpile = { type = medium_tank_chassis_0 variant_name = "T-62-5TDF" amount = UKR_t62_took_4 producer = UKR }
+		}
+		if = {
+			limit = { check_variable = { UKR_t62_took_5 > 0 } }
+			add_equipment_to_stockpile = { type = medium_tank_chassis_0 variant_name = "T-62-6TD-2" amount = UKR_t62_took_5 producer = UKR }
+		}
+		if = {
+			limit = { check_variable = { UKR_t62_took_6 > 0 } }
+			add_equipment_to_stockpile = { type = medium_tank_chassis_0 variant_name = "T-62AG" amount = UKR_t62_took_6 producer = UKR }
+		}
+		if = {
+			limit = { check_variable = { UKR_t62_took_7 > 0 } }
+			add_equipment_to_stockpile = { type = medium_tank_chassis_0 variant_name = "T-62AGM" amount = UKR_t62_took_7 producer = UKR }
+		}
+	}
+	else = {
+		if = {
+			limit = { check_variable = { UKR_t62_took_1 > 0 } }
+			add_equipment_to_stockpile = { type = MBT_1 variant_name = "T-62" amount = UKR_t62_took_1 producer = SOV }
+		}
+		if = {
+			limit = { check_variable = { UKR_t62_took_4 > 0 } }
+			add_equipment_to_stockpile = { type = MBT_1 variant_name = "T-62-5TDF" amount = UKR_t62_took_4 producer = UKR }
+		}
+		if = {
+			limit = { check_variable = { UKR_t62_took_5 > 0 } }
+			add_equipment_to_stockpile = { type = MBT_1 variant_name = "T-62-6TD-2" amount = UKR_t62_took_5 producer = UKR }
+		}
+		if = {
+			limit = { check_variable = { UKR_t62_took_6 > 0 } }
+			add_equipment_to_stockpile = { type = MBT_1 variant_name = "T-62AG" amount = UKR_t62_took_6 producer = UKR }
+		}
+		if = {
+			limit = { check_variable = { UKR_t62_took_7 > 0 } }
+			add_equipment_to_stockpile = { type = MBT_1 variant_name = "T-62AGM" amount = UKR_t62_took_7 producer = UKR }
+		}
+	}
 }
 
 # Effect: UKR_egypt_t62_reserve_hulls
@@ -9191,30 +9369,18 @@ UKR_egypt_t62_reserve_hulls = {
 	set_temp_variable = { UKR_egypt_t62_requested_hulls = ukr_sov_amount }
 	set_temp_variable = { UKR_egypt_t62_pool_before = ukraine_egypt_t62_pool }
 	EGY = {
-		if = {
-			limit = { has_dlc = "No Step Back" }
-			set_temp_variable = { UKR_egypt_t62_stock_before = num_equipment@medium_tank_chassis_0 }
-		}
-		else = {
-			set_temp_variable = { UKR_egypt_t62_stock_before = num_equipment@MBT_1 }
-		}
+		set_temp_variable = { UKR_egypt_t62_stock_before = num_equipment@medium_tank_chassis }
 	}
-	multiply_temp_variable = { ukr_sov_amount = -1 }
+	set_temp_variable = { ukr_sov_amount = { value = UKR_egypt_t62_requested_hulls multiply = -1 } }
 	if = {
 		limit = { check_variable = { UKR_egypt_t62_use_5tdf = 1 } }
 		EGY = { UKR_sov_deliver_t62_5tdf = yes }
 	}
 	else = {
-		EGY = { UKR_sov_deliver_old_t62 = yes }
+		EGY = { UKR_egypt_take_any_t62 = yes }
 	}
 	EGY = {
-		if = {
-			limit = { has_dlc = "No Step Back" }
-			subtract_from_temp_variable = { UKR_egypt_t62_stock_before = num_equipment@medium_tank_chassis_0 }
-		}
-		else = {
-			subtract_from_temp_variable = { UKR_egypt_t62_stock_before = num_equipment@MBT_1 }
-		}
+		subtract_from_temp_variable = { UKR_egypt_t62_stock_before = num_equipment@medium_tank_chassis }
 	}
 	set_variable = { UKR_egypt_t62_contract_hulls = UKR_egypt_t62_stock_before }
 	if = {
@@ -9233,7 +9399,7 @@ UKR_egypt_t62_reserve_hulls = {
 				EGY = { UKR_sov_deliver_t62_5tdf = yes }
 			}
 			else = {
-				EGY = { UKR_sov_deliver_old_t62 = yes }
+				EGY = { UKR_egypt_restore_any_t62 = yes }
 			}
 		}
 		set_variable = { ukraine_egypt_t62_pool = UKR_egypt_t62_pool_before }
@@ -9371,6 +9537,7 @@ UKR_storage_rebuild_rows = {
 			}
 			if = { limit = { check_variable = { ukraine_has_2k11_stockpile > 0 } } add_to_array = { UKR_storage_rows = 31 } }
 			if = { limit = { check_variable = { ukraine_has_zsu57_stockpile > 0 } } add_to_array = { UKR_storage_rows = 36 } }
+			if = { limit = { check_variable = { ukraine_has_s60_stockpile > 0 } } add_to_array = { UKR_storage_rows = 37 } }
 		}
 	}
 	# Stored Helicopters header and model rows.
@@ -9426,6 +9593,7 @@ UKR_storage_rebuild_rows = {
 			if = { limit = { check_variable = { ukraine_has_m30_stockpile > 0 } } add_to_array = { UKR_storage_rows = 73 } }
 			if = { limit = { check_variable = { ukraine_has_d1_stockpile > 0 } } add_to_array = { UKR_storage_rows = 72 } }
 			if = { limit = { check_variable = { ukraine_has_ml20_stockpile > 0 } } add_to_array = { UKR_storage_rows = 74 } }
+			if = { limit = { check_variable = { ukraine_has_ks19_stockpile > 0 } } add_to_array = { UKR_storage_rows = 78 } }
 		}
 	}
 	if = {
@@ -9656,6 +9824,14 @@ UKR_storage_count_decisions = {
 	set_variable = { UKR_storage_dec_ready_81 = 0 }
 	set_variable = { UKR_storage_dec_total_81 = 0 }
 	set_variable = { UKR_storage_dec_new_81 = 0 }
+	set_variable = { UKR_storage_dec_missions_37 = 0 }
+	set_variable = { UKR_storage_dec_ready_37 = 0 }
+	set_variable = { UKR_storage_dec_total_37 = 0 }
+	set_variable = { UKR_storage_dec_new_37 = 0 }
+	set_variable = { UKR_storage_dec_missions_78 = 0 }
+	set_variable = { UKR_storage_dec_ready_78 = 0 }
+	set_variable = { UKR_storage_dec_total_78 = 0 }
+	set_variable = { UKR_storage_dec_new_78 = 0 }
 	set_variable = { UKR_storage_dec_missions_82 = 0 }
 	set_variable = { UKR_storage_dec_missions_83 = 0 }
 	set_variable = { UKR_storage_dec_ready_82 = 0 }
@@ -12851,6 +13027,52 @@ UKR_storage_count_decisions = {
 	}
 	else = { clr_country_flag = ukr_modernize_sov_equipment_mosin_upkeep_seen }
 	if = {
+		limit = { UKR_storage_s60_upkeep_shown = yes }
+		add_to_variable = { UKR_storage_dec_total_3 = 1 }
+		add_to_variable = { UKR_storage_dec_total_37 = 1 }
+		if = {
+			limit = { UKR_storage_s60_upkeep_ready = yes UKR_storage_s60_upkeep_cost = yes NOT = { has_decision = UKR_storage_s60_upkeep } }
+			add_to_variable = { UKR_storage_dec_ready_3 = 1 }
+			add_to_variable = { UKR_storage_dec_ready_37 = 1 }
+			if = {
+				limit = { NOT = { has_country_flag = UKR_storage_s60_upkeep_seen } }
+				if = {
+					limit = { check_variable = { UKR_storage_selected_row = 37 } }
+					set_country_flag = UKR_storage_s60_upkeep_seen
+				}
+				else = {
+					set_variable = { UKR_storage_dec_new_3 = 1 }
+					set_variable = { UKR_storage_dec_new_37 = 1 }
+				}
+			}
+		}
+		else = { clr_country_flag = UKR_storage_s60_upkeep_seen }
+	}
+	else = { clr_country_flag = UKR_storage_s60_upkeep_seen }
+	if = {
+		limit = { UKR_storage_ks19_upkeep_shown = yes }
+		add_to_variable = { UKR_storage_dec_total_7 = 1 }
+		add_to_variable = { UKR_storage_dec_total_78 = 1 }
+		if = {
+			limit = { UKR_storage_ks19_upkeep_ready = yes UKR_storage_ks19_upkeep_cost = yes NOT = { has_decision = UKR_storage_ks19_upkeep } }
+			add_to_variable = { UKR_storage_dec_ready_7 = 1 }
+			add_to_variable = { UKR_storage_dec_ready_78 = 1 }
+			if = {
+				limit = { NOT = { has_country_flag = UKR_storage_ks19_upkeep_seen } }
+				if = {
+					limit = { check_variable = { UKR_storage_selected_row = 78 } }
+					set_country_flag = UKR_storage_ks19_upkeep_seen
+				}
+				else = {
+					set_variable = { UKR_storage_dec_new_7 = 1 }
+					set_variable = { UKR_storage_dec_new_78 = 1 }
+				}
+			}
+		}
+		else = { clr_country_flag = UKR_storage_ks19_upkeep_seen }
+	}
+	else = { clr_country_flag = UKR_storage_ks19_upkeep_seen }
+	if = {
 		limit = { UKR_storage_ppsh_upkeep_shown = yes }
 		add_to_variable = { UKR_storage_dec_total_8 = 1 }
 		add_to_variable = { UKR_storage_dec_total_83 = 1 }
@@ -12873,6 +13095,167 @@ UKR_storage_count_decisions = {
 		else = { clr_country_flag = UKR_storage_ppsh_upkeep_seen }
 	}
 	else = { clr_country_flag = UKR_storage_ppsh_upkeep_seen }
+	if = {
+		limit = { UKR_storage_s60_issue_shown = yes }
+		add_to_variable = { UKR_storage_dec_total_3 = 1 }
+		add_to_variable = { UKR_storage_dec_total_37 = 1 }
+		if = {
+			limit = { UKR_storage_s60_issue_ready = yes NOT = { has_decision = UKR_storage_s60_issue } }
+			add_to_variable = { UKR_storage_dec_ready_3 = 1 }
+			add_to_variable = { UKR_storage_dec_ready_37 = 1 }
+			if = {
+				limit = { NOT = { has_country_flag = UKR_storage_s60_issue_seen } }
+				if = {
+					limit = { check_variable = { UKR_storage_selected_row = 37 } }
+					set_country_flag = UKR_storage_s60_issue_seen
+				}
+				else = {
+					set_variable = { UKR_storage_dec_new_3 = 1 }
+					set_variable = { UKR_storage_dec_new_37 = 1 }
+				}
+			}
+		}
+		else = { clr_country_flag = UKR_storage_s60_issue_seen }
+	}
+	else = { clr_country_flag = UKR_storage_s60_issue_seen }
+	if = {
+		limit = { UKR_storage_s60_issue_neglected_shown = yes }
+		add_to_variable = { UKR_storage_dec_total_3 = 1 }
+		add_to_variable = { UKR_storage_dec_total_37 = 1 }
+		if = {
+			limit = { UKR_storage_s60_issue_neglected_ready = yes NOT = { has_decision = UKR_storage_s60_issue_neglected } }
+			add_to_variable = { UKR_storage_dec_ready_3 = 1 }
+			add_to_variable = { UKR_storage_dec_ready_37 = 1 }
+			if = {
+				limit = { NOT = { has_country_flag = UKR_storage_s60_issue_neglected_seen } }
+				if = {
+					limit = { check_variable = { UKR_storage_selected_row = 37 } }
+					set_country_flag = UKR_storage_s60_issue_neglected_seen
+				}
+				else = {
+					set_variable = { UKR_storage_dec_new_3 = 1 }
+					set_variable = { UKR_storage_dec_new_37 = 1 }
+				}
+			}
+		}
+		else = { clr_country_flag = UKR_storage_s60_issue_neglected_seen }
+	}
+	else = { clr_country_flag = UKR_storage_s60_issue_neglected_seen }
+	if = {
+		limit = { UKR_storage_s60_site_shown = yes }
+		add_to_variable = { UKR_storage_dec_total_3 = 1 }
+		add_to_variable = { UKR_storage_dec_total_37 = 1 }
+		if = {
+			limit = { UKR_storage_s60_site_ready = yes UKR_storage_s60_site_cost = yes NOT = { has_decision = UKR_storage_s60_site } }
+			add_to_variable = { UKR_storage_dec_ready_3 = 1 }
+			add_to_variable = { UKR_storage_dec_ready_37 = 1 }
+			if = {
+				limit = { NOT = { has_country_flag = UKR_storage_s60_site_seen } }
+				if = {
+					limit = { check_variable = { UKR_storage_selected_row = 37 } }
+					set_country_flag = UKR_storage_s60_site_seen
+				}
+				else = {
+					set_variable = { UKR_storage_dec_new_3 = 1 }
+					set_variable = { UKR_storage_dec_new_37 = 1 }
+				}
+			}
+		}
+		else = { clr_country_flag = UKR_storage_s60_site_seen }
+	}
+	else = { clr_country_flag = UKR_storage_s60_site_seen }
+	if = {
+		limit = { UKR_storage_s60_mount_shown = yes }
+		add_to_variable = { UKR_storage_dec_total_3 = 1 }
+		add_to_variable = { UKR_storage_dec_total_37 = 1 }
+		if = {
+			limit = { UKR_storage_s60_mount_ready = yes NOT = { has_decision = UKR_storage_s60_mount } }
+			add_to_variable = { UKR_storage_dec_ready_3 = 1 }
+			add_to_variable = { UKR_storage_dec_ready_37 = 1 }
+			if = {
+				limit = { NOT = { has_country_flag = UKR_storage_s60_mount_seen } }
+				if = {
+					limit = { check_variable = { UKR_storage_selected_row = 37 } }
+					set_country_flag = UKR_storage_s60_mount_seen
+				}
+				else = {
+					set_variable = { UKR_storage_dec_new_3 = 1 }
+					set_variable = { UKR_storage_dec_new_37 = 1 }
+				}
+			}
+		}
+		else = { clr_country_flag = UKR_storage_s60_mount_seen }
+	}
+	else = { clr_country_flag = UKR_storage_s60_mount_seen }
+	if = {
+		limit = { UKR_storage_ks19_issue_shown = yes }
+		add_to_variable = { UKR_storage_dec_total_7 = 1 }
+		add_to_variable = { UKR_storage_dec_total_78 = 1 }
+		if = {
+			limit = { UKR_storage_ks19_issue_ready = yes NOT = { has_decision = UKR_storage_ks19_issue } }
+			add_to_variable = { UKR_storage_dec_ready_7 = 1 }
+			add_to_variable = { UKR_storage_dec_ready_78 = 1 }
+			if = {
+				limit = { NOT = { has_country_flag = UKR_storage_ks19_issue_seen } }
+				if = {
+					limit = { check_variable = { UKR_storage_selected_row = 78 } }
+					set_country_flag = UKR_storage_ks19_issue_seen
+				}
+				else = {
+					set_variable = { UKR_storage_dec_new_7 = 1 }
+					set_variable = { UKR_storage_dec_new_78 = 1 }
+				}
+			}
+		}
+		else = { clr_country_flag = UKR_storage_ks19_issue_seen }
+	}
+	else = { clr_country_flag = UKR_storage_ks19_issue_seen }
+	if = {
+		limit = { UKR_storage_ks19_issue_neglected_shown = yes }
+		add_to_variable = { UKR_storage_dec_total_7 = 1 }
+		add_to_variable = { UKR_storage_dec_total_78 = 1 }
+		if = {
+			limit = { UKR_storage_ks19_issue_neglected_ready = yes UKR_storage_ks19_issue_neglected_cost = yes NOT = { has_decision = UKR_storage_ks19_issue_neglected } }
+			add_to_variable = { UKR_storage_dec_ready_7 = 1 }
+			add_to_variable = { UKR_storage_dec_ready_78 = 1 }
+			if = {
+				limit = { NOT = { has_country_flag = UKR_storage_ks19_issue_neglected_seen } }
+				if = {
+					limit = { check_variable = { UKR_storage_selected_row = 78 } }
+					set_country_flag = UKR_storage_ks19_issue_neglected_seen
+				}
+				else = {
+					set_variable = { UKR_storage_dec_new_7 = 1 }
+					set_variable = { UKR_storage_dec_new_78 = 1 }
+				}
+			}
+		}
+		else = { clr_country_flag = UKR_storage_ks19_issue_neglected_seen }
+	}
+	else = { clr_country_flag = UKR_storage_ks19_issue_neglected_seen }
+	if = {
+		limit = { UKR_storage_ks19_mount_shown = yes }
+		add_to_variable = { UKR_storage_dec_total_7 = 1 }
+		add_to_variable = { UKR_storage_dec_total_78 = 1 }
+		if = {
+			limit = { UKR_storage_ks19_mount_ready = yes NOT = { has_decision = UKR_storage_ks19_mount } }
+			add_to_variable = { UKR_storage_dec_ready_7 = 1 }
+			add_to_variable = { UKR_storage_dec_ready_78 = 1 }
+			if = {
+				limit = { NOT = { has_country_flag = UKR_storage_ks19_mount_seen } }
+				if = {
+					limit = { check_variable = { UKR_storage_selected_row = 78 } }
+					set_country_flag = UKR_storage_ks19_mount_seen
+				}
+				else = {
+					set_variable = { UKR_storage_dec_new_7 = 1 }
+					set_variable = { UKR_storage_dec_new_78 = 1 }
+				}
+			}
+		}
+		else = { clr_country_flag = UKR_storage_ks19_mount_seen }
+	}
+	else = { clr_country_flag = UKR_storage_ks19_mount_seen }
 	if = {
 		limit = { ukr_modernize_sov_equipment_sks_upkeep_shown = yes }
 		add_to_variable = { UKR_storage_dec_total_8 = 1 }
@@ -14041,6 +14424,16 @@ UKR_storage_update_maintenance_dates = {
 		set_variable = { UKR_storage_mosin_months_until_service = { value = UKR_storage_mosin_next_service subtract = global.date divide = 0.0073 max = 0 } }
 	}
 	if = {
+		limit = { has_variable = UKR_storage_s60_last_service }
+		set_variable = { UKR_storage_s60_next_service = { value = UKR_storage_s60_last_service add = 0.6132 } }
+		set_variable = { UKR_storage_s60_months_until_service = { value = UKR_storage_s60_next_service subtract = global.date divide = 0.0073 max = 0 } }
+	}
+	if = {
+		limit = { has_variable = UKR_storage_ks19_last_service }
+		set_variable = { UKR_storage_ks19_next_service = { value = UKR_storage_ks19_last_service add = 0.6132 } }
+		set_variable = { UKR_storage_ks19_months_until_service = { value = UKR_storage_ks19_next_service subtract = global.date divide = 0.0073 max = 0 } }
+	}
+	if = {
 		limit = { has_variable = UKR_storage_ppsh_last_service }
 		set_variable = { UKR_storage_ppsh_next_service = { value = UKR_storage_ppsh_last_service add = 0.876 } }
 		set_variable = { UKR_storage_ppsh_months_until_service = { value = UKR_storage_ppsh_next_service subtract = global.date divide = 0.0073 max = 0 } }
@@ -14125,6 +14518,8 @@ UKR_storage_init_service_dates = {
 		set_variable = { UKR_storage_m30_last_service = { value = global.date subtract = 0.7446 } }
 		set_variable = { UKR_storage_ml20_last_service = { value = global.date subtract = 0.7446 } }
 		set_variable = { UKR_storage_mosin_last_service = { value = global.date subtract = 1.0074 } }
+		set_variable = { UKR_storage_s60_last_service = { value = global.date subtract = 0.7446 } }
+		set_variable = { UKR_storage_ks19_last_service = { value = global.date subtract = 0.7446 } }
 		set_variable = { UKR_storage_ppsh_last_service = { value = global.date subtract = 1.0074 } }
 		set_variable = { UKR_storage_sks_last_service = { value = global.date subtract = 1.0074 } }
 		set_variable = { UKR_storage_ak47_last_service = { value = global.date subtract = 1.0074 } }
@@ -14324,6 +14719,20 @@ UKR_storage_mosin_mark_serviced = {
 	set_variable = { UKR_storage_mosin_last_service = global.date }
 	UKR_storage_update_maintenance_dates = yes
 }
+# Effect: UKR_storage_s60_mark_serviced
+# Purpose: Maintenance of the stored S-60 keeps them current for 7 years.
+UKR_storage_s60_mark_serviced = {
+	set_country_flag = { flag = UKR_storage_s60_kept_flag days = 2555 value = 1 }
+	set_variable = { UKR_storage_s60_last_service = global.date }
+	UKR_storage_update_maintenance_dates = yes
+}
+# Effect: UKR_storage_ks19_mark_serviced
+# Purpose: Maintenance of the stored KS-19 keeps them current for 7 years.
+UKR_storage_ks19_mark_serviced = {
+	set_country_flag = { flag = UKR_storage_ks19_kept_flag days = 2555 value = 1 }
+	set_variable = { UKR_storage_ks19_last_service = global.date }
+	UKR_storage_update_maintenance_dates = yes
+}
 # Effect: UKR_storage_ppsh_mark_serviced
 # Purpose: Maintenance of the stored PPSh-41 keeps them current for 10 years.
 UKR_storage_ppsh_mark_serviced = {
@@ -14417,6 +14826,7 @@ UKR_storage_refresh = {
 			add = ukraine_has_s125_stockpile
 			add = ukraine_has_s200_stockpile
 			add = ukraine_has_zsu57_stockpile
+			add = ukraine_has_s60_stockpile
 		}
 	}
 	set_variable = { UKR_storage_malyutka_total = { value = ukraine_has_malyutka_brdm1_stockpile add = ukraine_has_malyutka_brdm2_stockpile } }
@@ -14464,6 +14874,7 @@ UKR_storage_refresh = {
 			add = ukraine_has_d1_stockpile
 			add = ukraine_has_m30_stockpile
 			add = ukraine_has_ml20_stockpile
+			add = ukraine_has_ks19_stockpile
 		}
 	}
 	set_variable = {
@@ -14645,6 +15056,12 @@ UKR_storage_refresh = {
 	set_variable = { UKR_storage_m46_upkeep_price = { value = ukraine_has_m46_stockpile multiply = 20 divide = 10000 round = yes max = 1 multiply = 10000 } }
 	set_variable = { UKR_storage_m46_upkeep_price_billions = { value = UKR_storage_m46_upkeep_price divide = 1000000 } }
 	set_variable = { UKR_storage_m46_upkeep_days = { value = UKR_storage_m46_upkeep_price divide = 1000 add = 30 clamp = { min = 30 max = 60 } } }
+	set_variable = { UKR_storage_s60_upkeep_price = { value = ukraine_has_s60_stockpile multiply = 20 divide = 10000 round = yes max = 1 multiply = 10000 } }
+	set_variable = { UKR_storage_s60_upkeep_price_billions = { value = UKR_storage_s60_upkeep_price divide = 1000000 } }
+	set_variable = { UKR_storage_s60_upkeep_days = { value = UKR_storage_s60_upkeep_price divide = 1000 add = 30 clamp = { min = 30 max = 60 } } }
+	set_variable = { UKR_storage_ks19_upkeep_price = { value = ukraine_has_ks19_stockpile multiply = 20 divide = 10000 round = yes max = 1 multiply = 10000 } }
+	set_variable = { UKR_storage_ks19_upkeep_price_billions = { value = UKR_storage_ks19_upkeep_price divide = 1000000 } }
+	set_variable = { UKR_storage_ks19_upkeep_days = { value = UKR_storage_ks19_upkeep_price divide = 1000 add = 30 clamp = { min = 30 max = 60 } } }
 	set_variable = { UKR_storage_d1_upkeep_price = { value = ukraine_has_d1_stockpile multiply = 10 divide = 10000 round = yes max = 1 multiply = 10000 } }
 	set_variable = { UKR_storage_d1_upkeep_price_billions = { value = UKR_storage_d1_upkeep_price divide = 1000000 } }
 	set_variable = { UKR_storage_d1_upkeep_days = { value = UKR_storage_d1_upkeep_price divide = 1000 add = 30 clamp = { min = 30 max = 60 } } }
@@ -16130,6 +16547,21 @@ UKR_aa_kharkiv_stop_build = {
 		clr_country_flag = UKR_aa_donets_waiting_flag
 		set_country_flag = UKR_aa_donets_cancelled_flag
 	}
+	if = {
+		limit = { has_country_flag = UKR_aa_kentavr_waiting_flag }
+		clr_country_flag = UKR_aa_kentavr_waiting_flag
+		set_country_flag = UKR_aa_kentavr_cancelled_flag
+	}
+	if = {
+		limit = { has_country_flag = UKR_nota_waiting_flag }
+		clr_country_flag = UKR_nota_waiting_flag
+		set_country_flag = UKR_nota_cancelled_flag
+	}
+	if = {
+		limit = { has_country_flag = UKR_nota_m_waiting_flag }
+		clr_country_flag = UKR_nota_m_waiting_flag
+		set_country_flag = UKR_nota_m_cancelled_flag
+	}
 }
 
 UKR_aa_kharkiv_finish_build = {
@@ -16139,6 +16571,18 @@ UKR_aa_kharkiv_finish_build = {
 	if = {
 		limit = { has_country_flag = UKR_aa_donets_waiting_flag }
 		UKR_sov_production_donets = yes
+	}
+	if = {
+		limit = { has_country_flag = UKR_aa_kentavr_waiting_flag }
+		UKR_sov_production_kentavr = yes
+	}
+	if = {
+		limit = { has_country_flag = UKR_nota_waiting_flag }
+		UKR_sov_production_nota = yes
+	}
+	if = {
+		limit = { has_country_flag = UKR_nota_m_waiting_flag }
+		UKR_sov_production_nota_m = yes
 	}
 }
 
@@ -16352,7 +16796,7 @@ UKR_storage_sell_pt76b = {
 }
 UKR_storage_sell_2k11 = {
 	subtract_from_variable = { ukraine_has_2k11_stockpile = ukr_sov_amount tooltip = ukraine_storage_2k11_sold_tt }
-	hidden_effect = { subtract_from_variable = { ukraine_2k11_quota = ukr_sov_amount } }
+	subtract_from_variable = { ukraine_2k11_quota = ukr_sov_amount }
 	UKR_storage_sale_payment = yes
 	event_target:ukr_storage_buyer = { UKR_sov_deliver_2k11 = yes }
 }
@@ -16789,11 +17233,9 @@ UKR_storage_sell_su17 = {
 	set_temp_variable = { ukr_su17m2_amount = { value = ukr_sov_amount subtract = ukr_su17m4_amount clamp = { min = 0 max = ukraine_has_su17m2_stockpile } } }
 	set_temp_variable = { ukr_su17m4r_amount = { value = ukr_sov_amount subtract = ukr_su17m4_amount subtract = ukr_su17m2_amount } }
 	custom_effect_tooltip = UKR_storage_su17_sold_tt
-	hidden_effect = {
-		subtract_from_variable = { ukraine_has_su17m4_stockpile = ukr_su17m4_amount }
-		subtract_from_variable = { ukraine_has_su17m2_stockpile = ukr_su17m2_amount }
-		subtract_from_variable = { ukraine_has_su17m4r_stockpile = ukr_su17m4r_amount }
-	}
+	subtract_from_variable = { ukraine_has_su17m4_stockpile = ukr_su17m4_amount }
+	subtract_from_variable = { ukraine_has_su17m2_stockpile = ukr_su17m2_amount }
+	subtract_from_variable = { ukraine_has_su17m4r_stockpile = ukr_su17m4r_amount }
 	event_target:ukr_storage_buyer = { UKR_sov_deliver_su17 = yes }
 	UKR_storage_sale_payment = yes
 }
@@ -16955,6 +17397,357 @@ UKR_old_gear_deliver_ppsh = {
 	}
 	else = {
 		add_equipment_to_stockpile = { type = infantry_weapons_1 amount = ukr_sov_amount producer = SOV }
+	}
+}
+UKR_old_gear_deliver_s60 = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		add_equipment_to_stockpile = { type = Anti_Air_0 variant_name = "S-60" amount = ukr_sov_amount producer = SOV }
+	}
+	else = {
+		add_equipment_to_stockpile = { type = Anti_Air_0 amount = ukr_sov_amount producer = SOV }
+	}
+}
+UKR_old_gear_deliver_ks19 = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		add_equipment_to_stockpile = { type = artillery_1 variant_name = "KS-19" amount = ukr_sov_amount producer = SOV }
+	}
+	else = {
+		add_equipment_to_stockpile = { type = artillery_1 amount = ukr_sov_amount producer = SOV }
+	}
+}
+# Issues the stored S-60 guns to the army.
+# Requires: temp ukr_storage_issue_share (0 to 1)
+UKR_storage_s60_issue_stock = {
+	set_temp_variable = { ukr_sov_amount = { value = ukraine_has_s60_stockpile multiply = ukr_storage_issue_share round = yes } }
+	UKR_old_gear_deliver_s60 = yes
+	set_variable = { ukraine_has_s60_stockpile = 0 }
+	UKR_storage_refresh = yes
+}
+# Issues the stored KS-19 guns to the army.
+# Requires: temp ukr_storage_issue_share (0 to 1)
+UKR_storage_ks19_issue_stock = {
+	set_temp_variable = { ukr_sov_amount = { value = ukraine_has_ks19_stockpile multiply = ukr_storage_issue_share round = yes } }
+	UKR_old_gear_deliver_ks19 = yes
+	set_variable = { ukraine_has_ks19_stockpile = 0 }
+	UKR_storage_refresh = yes
+}
+UKR_sov_variant_mtlb_s60 = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		create_equipment_variant = {
+			name = "MT-LB S-60"
+			type = medium_tank_amphibious_chassis_0
+			parent_version = 0
+			allow_without_tech = yes
+			modules = {
+				main_armament_slot = big_autocannon
+				turret_type_slot = tank_no_turret
+				reload_type_slot = manual_loading
+				suspension_type_slot = tank_torsion_bar_suspension_light
+				armor_type_slot = tank_steel_armor_gen1
+				engine_type_slot = tank_diesel_engine_gen1
+				special_type_slot_4 = tank_battlestation_1
+				ammunition_load_slot = mixed_autocannon_ammo_1
+			}
+			upgrades = { tank_nsb_armor_upgrade = 1 }
+			obsolete = yes
+			icon = "GFX_UKR_LAND_SPAA_SPAAG_MT_LB_S_60"
+			model = "SOV_MTLB_entity"
+		}
+	}
+	else = {
+		hidden_effect = { set_technology = { APC_1 = 1 popup = no } }
+		create_equipment_variant = {
+			name = "MT-LB S-60"
+			type = APC_1
+			icon = "GFX_UKR_LAND_SPAA_SPAAG_MT_LB_S_60"
+		}
+	}
+}
+UKR_sov_deliver_mtlb_s60 = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		add_equipment_to_stockpile = { type = medium_tank_amphibious_chassis_0 variant_name = "MT-LB S-60" amount = ukr_sov_amount producer = UKR }
+	}
+	else = {
+		add_equipment_to_stockpile = { type = APC_1 variant_name = "MT-LB S-60" amount = ukr_sov_amount producer = UKR }
+	}
+}
+UKR_sov_variant_s60_man = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		create_equipment_variant = {
+			name = "S-60 MAN TGM"
+			type = medium_tank_aa_chassis_0
+			parent_version = 0
+			allow_without_tech = yes
+			modules = {
+				main_armament_slot = spaa_autocannon_1
+				turret_type_slot = tank_no_turret
+				reload_type_slot = manual_loading
+				suspension_type_slot = tank_wheeled_suspension_medium
+				engine_type_slot = tank_diesel_engine_gen2
+				special_type_slot_4 = spaa_optical_guidance_gen1
+				ammunition_load_slot = proximity_fuze_autocannon_ammo_1
+			}
+			upgrades = { tank_nsb_fire_upgrade = 0 }
+			obsolete = yes
+			icon = "GFX_UKR_LAND_SPAA_SPAAG_S_60_MAN_TGM"
+			model = "SOV_ural_entity"
+		}
+	}
+	else = {
+		hidden_effect = { set_technology = { SP_Anti_Air_0 = 1 popup = no } }
+		create_equipment_variant = {
+			name = "S-60 MAN TGM"
+			type = SP_Anti_Air_0
+			icon = "GFX_UKR_LAND_SPAA_SPAAG_S_60_MAN_TGM"
+		}
+	}
+}
+UKR_sov_deliver_s60_man = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		add_equipment_to_stockpile = { type = medium_tank_aa_chassis_0 variant_name = "S-60 MAN TGM" amount = ukr_sov_amount producer = UKR }
+	}
+	else = {
+		add_equipment_to_stockpile = { type = SP_Anti_Air_0 variant_name = "S-60 MAN TGM" amount = ukr_sov_amount producer = UKR }
+	}
+}
+UKR_sov_variant_s60_kraz = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		create_equipment_variant = {
+			name = "S-60 KrAZ-6322"
+			type = medium_tank_aa_chassis_0
+			parent_version = 0
+			allow_without_tech = yes
+			modules = {
+				main_armament_slot = spaa_autocannon_1
+				turret_type_slot = tank_no_turret
+				reload_type_slot = manual_loading
+				suspension_type_slot = tank_wheeled_suspension_medium
+				engine_type_slot = tank_diesel_engine_gen2
+				special_type_slot_4 = spaa_optical_guidance_gen1
+				ammunition_load_slot = proximity_fuze_autocannon_ammo_1
+			}
+			upgrades = { tank_nsb_fire_upgrade = 0 }
+			obsolete = yes
+			icon = "GFX_UKR_LAND_SPAA_SPAAG_S_60_KrAZ_6322"
+			model = "SOV_ural_entity"
+		}
+	}
+	else = {
+		hidden_effect = { set_technology = { SP_Anti_Air_0 = 1 popup = no } }
+		create_equipment_variant = {
+			name = "S-60 KrAZ-6322"
+			type = SP_Anti_Air_0
+			icon = "GFX_UKR_LAND_SPAA_SPAAG_S_60_KrAZ_6322"
+		}
+	}
+}
+UKR_sov_deliver_s60_kraz = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		add_equipment_to_stockpile = { type = medium_tank_aa_chassis_0 variant_name = "S-60 KrAZ-6322" amount = ukr_sov_amount producer = UKR }
+	}
+	else = {
+		add_equipment_to_stockpile = { type = SP_Anti_Air_0 variant_name = "S-60 KrAZ-6322" amount = ukr_sov_amount producer = UKR }
+	}
+}
+UKR_sov_variant_s60_kamaz = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		create_equipment_variant = {
+			name = "S-60 KamAZ-4310"
+			type = medium_tank_aa_chassis_0
+			parent_version = 0
+			allow_without_tech = yes
+			modules = {
+				main_armament_slot = spaa_autocannon_1
+				turret_type_slot = tank_no_turret
+				reload_type_slot = manual_loading
+				suspension_type_slot = tank_wheeled_suspension_medium
+				engine_type_slot = tank_diesel_engine_gen2
+				special_type_slot_4 = spaa_optical_guidance_gen1
+				ammunition_load_slot = proximity_fuze_autocannon_ammo_1
+			}
+			upgrades = { tank_nsb_fire_upgrade = 0 }
+			obsolete = yes
+			icon = "GFX_UKR_LAND_SPAA_SPAAG_S_60_KamAZ_4310"
+			model = "SOV_ural_entity"
+		}
+	}
+	else = {
+		hidden_effect = { set_technology = { SP_Anti_Air_0 = 1 popup = no } }
+		create_equipment_variant = {
+			name = "S-60 KamAZ-4310"
+			type = SP_Anti_Air_0
+			icon = "GFX_UKR_LAND_SPAA_SPAAG_S_60_KamAZ_4310"
+		}
+	}
+}
+UKR_sov_deliver_s60_kamaz = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		add_equipment_to_stockpile = { type = medium_tank_aa_chassis_0 variant_name = "S-60 KamAZ-4310" amount = ukr_sov_amount producer = UKR }
+	}
+	else = {
+		add_equipment_to_stockpile = { type = SP_Anti_Air_0 variant_name = "S-60 KamAZ-4310" amount = ukr_sov_amount producer = UKR }
+	}
+}
+UKR_storage_s60_mount_deliver = {
+	if = {
+		limit = { has_country_flag = UKR_storage_s60_mount_mtlb_flag }
+		clr_country_flag = UKR_storage_s60_mount_mtlb_flag
+		if = {
+			limit = { NOT = { has_country_flag = UKR_storage_mtlb_s60_created_flag } }
+			set_country_flag = UKR_storage_mtlb_s60_created_flag
+			UKR_sov_variant_mtlb_s60 = yes
+		}
+		set_temp_variable = { ukr_sov_amount = 20 }
+		UKR_sov_deliver_mtlb_s60 = yes
+	}
+	if = {
+		limit = { has_country_flag = UKR_storage_s60_mount_man_flag }
+		clr_country_flag = UKR_storage_s60_mount_man_flag
+		if = {
+			limit = { NOT = { has_country_flag = UKR_storage_s60_man_created_flag } }
+			set_country_flag = UKR_storage_s60_man_created_flag
+			UKR_sov_variant_s60_man = yes
+		}
+		set_temp_variable = { ukr_sov_amount = 20 }
+		UKR_sov_deliver_s60_man = yes
+	}
+	if = {
+		limit = { has_country_flag = UKR_storage_s60_mount_kraz_flag }
+		clr_country_flag = UKR_storage_s60_mount_kraz_flag
+		if = {
+			limit = { NOT = { has_country_flag = UKR_storage_s60_kraz_created_flag } }
+			set_country_flag = UKR_storage_s60_kraz_created_flag
+			UKR_sov_variant_s60_kraz = yes
+		}
+		set_temp_variable = { ukr_sov_amount = 20 }
+		UKR_sov_deliver_s60_kraz = yes
+	}
+	if = {
+		limit = { has_country_flag = UKR_storage_s60_mount_kamaz_flag }
+		clr_country_flag = UKR_storage_s60_mount_kamaz_flag
+		if = {
+			limit = { NOT = { has_country_flag = UKR_storage_s60_kamaz_created_flag } }
+			set_country_flag = UKR_storage_s60_kamaz_created_flag
+			UKR_sov_variant_s60_kamaz = yes
+		}
+		set_temp_variable = { ukr_sov_amount = 20 }
+		UKR_sov_deliver_s60_kamaz = yes
+	}
+}
+UKR_sov_variant_ks19_oksana = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		create_equipment_variant = {
+			name = "Oksana on Tatra T815"
+			type = medium_tank_artillery_chassis_0
+			parent_version = 0
+			allow_without_tech = yes
+			modules = {
+				main_armament_slot = art_med_gun_gen1
+				turret_type_slot = tank_no_turret
+				reload_type_slot = manual_loading
+				suspension_type_slot = tank_wheeled_suspension_medium
+				engine_type_slot = tank_diesel_engine_gen2
+				special_type_slot_4 = tank_battlestation_1
+				ammunition_load_slot = artillery_medium_ammo_1
+			}
+			upgrades = { tank_nsb_fire_upgrade = 0 }
+			obsolete = yes
+			icon = "GFX_UKR_LAND_SPArt_Wheeled_Oksana"
+			model = "SOV_ural_entity"
+		}
+	}
+	else = {
+		hidden_effect = { set_technology = { SP_arty_0 = 1 popup = no } }
+		create_equipment_variant = {
+			name = "Oksana on Tatra T815"
+			type = SP_arty_0
+			icon = "GFX_UKR_LAND_SPArt_Wheeled_Oksana"
+		}
+	}
+}
+UKR_sov_deliver_ks19_oksana = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		add_equipment_to_stockpile = { type = medium_tank_artillery_chassis_0 variant_name = "Oksana on Tatra T815" amount = ukr_sov_amount producer = UKR }
+	}
+	else = {
+		add_equipment_to_stockpile = { type = SP_arty_0 variant_name = "Oksana on Tatra T815" amount = ukr_sov_amount producer = UKR }
+	}
+}
+UKR_sov_variant_ks19_man = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		create_equipment_variant = {
+			name = "Oksana on MAN KAT1"
+			type = medium_tank_artillery_chassis_0
+			parent_version = 0
+			allow_without_tech = yes
+			modules = {
+				main_armament_slot = art_med_gun_gen1
+				turret_type_slot = tank_no_turret
+				reload_type_slot = manual_loading
+				suspension_type_slot = tank_wheeled_suspension_medium
+				engine_type_slot = tank_diesel_engine_gen2
+				special_type_slot_4 = tank_battlestation_1
+				ammunition_load_slot = artillery_medium_ammo_1
+			}
+			upgrades = { tank_nsb_fire_upgrade = 0 }
+			obsolete = yes
+			icon = "GFX_UKR_LAND_SPArt_Wheeled_Oksana_MAN_KAT1"
+			model = "SOV_ural_entity"
+		}
+	}
+	else = {
+		hidden_effect = { set_technology = { SP_arty_0 = 1 popup = no } }
+		create_equipment_variant = {
+			name = "Oksana on MAN KAT1"
+			type = SP_arty_0
+			icon = "GFX_UKR_LAND_SPArt_Wheeled_Oksana_MAN_KAT1"
+		}
+	}
+}
+UKR_sov_deliver_ks19_man = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		add_equipment_to_stockpile = { type = medium_tank_artillery_chassis_0 variant_name = "Oksana on MAN KAT1" amount = ukr_sov_amount producer = UKR }
+	}
+	else = {
+		add_equipment_to_stockpile = { type = SP_arty_0 variant_name = "Oksana on MAN KAT1" amount = ukr_sov_amount producer = UKR }
+	}
+}
+UKR_storage_ks19_mount_deliver = {
+	if = {
+		limit = { has_country_flag = UKR_storage_ks19_mount_tatra_flag }
+		clr_country_flag = UKR_storage_ks19_mount_tatra_flag
+		if = {
+			limit = { NOT = { has_country_flag = UKR_storage_ks19_oksana_created_flag } }
+			set_country_flag = UKR_storage_ks19_oksana_created_flag
+			UKR_sov_variant_ks19_oksana = yes
+		}
+		set_temp_variable = { ukr_sov_amount = 20 }
+		UKR_sov_deliver_ks19_oksana = yes
+	}
+	if = {
+		limit = { has_country_flag = UKR_storage_ks19_mount_man_flag }
+		clr_country_flag = UKR_storage_ks19_mount_man_flag
+		if = {
+			limit = { NOT = { has_country_flag = UKR_storage_ks19_man_created_flag } }
+			set_country_flag = UKR_storage_ks19_man_created_flag
+			UKR_sov_variant_ks19_man = yes
+		}
+		set_temp_variable = { ukr_sov_amount = 20 }
+		UKR_sov_deliver_ks19_man = yes
 	}
 }
 UKR_old_gear_deliver_sks = {
@@ -17244,6 +18037,7 @@ UKR_storage_old_gear_buyer_quote = {
 	set_variable = { UKR_storage_quote_brdm1_count = FROM.ukraine_has_brdm1_stockpile }
 	set_variable = { UKR_storage_quote_brdm1_price = { value = ukr_old_gear_brdm1_price divide = 1000 } }
 	set_variable = { UKR_storage_quote_artillery_count = FROM.UKR_storage_total_7 }
+	subtract_from_variable = { UKR_storage_quote_artillery_count = FROM.ukraine_has_ks19_stockpile }
 	set_variable = { UKR_storage_quote_artillery_price = { value = ukr_old_gear_artillery_price divide = 1000 } }
 	set_variable = { UKR_storage_quote_small_arms_count = FROM.UKR_storage_total_8 }
 	set_variable = { UKR_storage_quote_small_arms_price = { value = ukr_old_gear_small_arms_price divide = 1000 } }
@@ -23070,7 +23864,7 @@ UKR_storage_mi6a_mark_serviced = {
 }
 
 UKR_storage_retire_mi6a = {
-	set_temp_variable = { ukr_retired_mi6a = num_equipment@transport_helicopter_1 }
+	set_temp_variable = { ukr_retired_mi6a = num_equipment@heavy_tank_amphibious_chassis }
 	if = {
 		limit = { has_dlc = "No Step Back" }
 		add_equipment_to_stockpile = { type = transport_helicopter_1 variant_name = "Mil Mi-6A" amount = -59 producer = SOV }
@@ -23078,7 +23872,7 @@ UKR_storage_retire_mi6a = {
 	else = {
 		add_equipment_to_stockpile = { type = transport_helicopter_1 amount = -59 producer = SOV }
 	}
-	set_temp_variable = { ukr_retired_mi6a = { value = ukr_retired_mi6a subtract = num_equipment@transport_helicopter_1 clamp = { min = 0 max = 59 } } }
+	set_temp_variable = { ukr_retired_mi6a = { value = ukr_retired_mi6a subtract = num_equipment@heavy_tank_amphibious_chassis clamp = { min = 0 max = 59 } } }
 }
 
 UKR_storage_mi6a_clear_offer = {
@@ -23095,7 +23889,7 @@ UKR_storage_mi26_mark_serviced = {
 }
 
 UKR_storage_retire_mi26 = {
-	set_temp_variable = { ukr_retired_mi26 = num_equipment@transport_helicopter_2 }
+	set_temp_variable = { ukr_retired_mi26 = num_equipment@heavy_tank_amphibious_chassis }
 	if = {
 		limit = { has_dlc = "No Step Back" }
 		add_equipment_to_stockpile = { type = transport_helicopter_2 variant_name = "Mil Mi-26" amount = -13 producer = SOV }
@@ -23103,7 +23897,7 @@ UKR_storage_retire_mi26 = {
 	else = {
 		add_equipment_to_stockpile = { type = transport_helicopter_2 amount = -13 producer = SOV }
 	}
-	set_temp_variable = { ukr_retired_mi26 = { value = ukr_retired_mi26 subtract = num_equipment@transport_helicopter_2 clamp = { min = 0 max = 13 } } }
+	set_temp_variable = { ukr_retired_mi26 = { value = ukr_retired_mi26 subtract = num_equipment@heavy_tank_amphibious_chassis clamp = { min = 0 max = 13 } } }
 }
 
 UKR_storage_mi26_clear_offer = {
@@ -24041,13 +24835,17 @@ UKR_yatagan_unlock_design = {
 		}
 		if = {
 			limit = {
-				date > 2020.01.01
+				date > 2014.01.01
 				has_country_flag = UKR_develop_t64bm_bulat_flag
 				has_country_flag = UKR_equipment_develop_domestic_kombat_konus_atgm_flag
 				has_country_flag = UKR_equipment_develop_domestic_stuhna_p_atgm_flag
-				has_tech = tank_components_tech_3
+				has_completed_focus = UKR_oplit
 			}
-			unlock_decision_tooltip = UKR_develop_nota
+			if = {
+				limit = { UKR_nota_techs_researched = yes }
+				unlock_decision_tooltip = UKR_develop_nota
+			}
+			else = { unlock_decision_tooltip = UKR_develop_nota_no_tech }
 		}
 		UKR_count_domestic_development = yes
 		army_experience = 8
@@ -24169,6 +24967,281 @@ UKR_yatagan_deliver_turkish_order = {
 	}
 	set_temp_variable = { treasury_change = UKR_yatagan_export_price }
 	modify_treasury_effect = yes
+}
+
+# Nota, Nota-M and Kentavr
+UKR_nota_finish_development = {
+	set_country_flag = UKR_develop_nota_flag
+	custom_effect_tooltip = UKR_vote_bonus_military_up_10_tt
+	army_experience = 6
+	if = {
+		limit = { has_dlc = "Arms Against Tyranny" }
+		mio:UKR_kmdb_tank_manufacturer = {
+			complete_mio_trait = {
+				trait = UKR_kmdb_tank_manufacturer_object_477a1_nota
+				show_modifiers = no
+			}
+		}
+	}
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		create_equipment_variant = {
+			name = "Obj. 477A1 Nota"
+			type = medium_tank_chassis_3
+			parent_version = 0
+			allow_without_tech = yes
+			modules = {
+				main_armament_slot = tank_large_cannon
+				secondary_armament_slot = crows_mg
+				ammunition_load_slot = mixed_main_ammo_2
+				turret_type_slot = tank_unmanned_turret
+				suspension_type_slot = tank_torsion_bar_suspension_heavy
+				armor_type_slot = nera_armor_gen3
+				engine_type_slot = tank_diesel_engine_gen6
+				reload_type_slot = revolver_magazine
+				special_type_slot_1 = empty
+				special_type_slot_3 = smoke_launchers
+				special_type_slot_4 = tank_battlestation_2
+				special_type_slot_6 = reactive_armor_gen2
+			}
+			upgrades = { tank_nsb_armor_upgrade = 6 }
+			icon = "GFX_OBJECT_477A1_NOTA_PROTOTYPE"
+			model = "SOV_armor_Bat_3_entity"
+			design_team = mio:UKR_kmdb_tank_manufacturer
+		}
+	}
+	else = {
+		create_equipment_variant = {
+			name = "Obj. 477A1 Nota"
+			type = MBT_5
+			allow_without_tech = yes
+			upgrades = { tank_gun_upgrade = 2 tank_armor_upgrade = 2 tank_engine_upgrade = 2 tank_reliability_upgrade = 1 }
+			icon = "GFX_OBJECT_477A1_NOTA_PROTOTYPE"
+			design_team = mio:UKR_kmdb_tank_manufacturer
+		}
+	}
+	696 = { #Kharkiv
+		add_state_modifier = {
+			modifier = {
+				local_factories = 0.09
+				local_resources = 0.03
+				state_productivity_growth_modifier = 0.08
+			}
+		}
+	}
+	if = {
+		limit = {
+			has_dlc = "No Step Back"
+			NOT = { has_tech = tank_components_tech_4 }
+		}
+		add_tech_bonus = { name = UKR_develop_nota bonus = 0.25 uses = 1 technology = tank_components_tech_4 }
+	}
+	else_if = {
+		limit = {
+			NOT = { has_dlc = "No Step Back" }
+			NOT = { has_tech = MBT_7 }
+		}
+		add_tech_bonus = { name = UKR_develop_nota bonus = 0.25 uses = 1 technology = MBT_7 }
+	}
+	country_event = { id = ukraine_nota_production.1 days = 30 random_days = 30 }
+}
+
+UKR_nota_m_finish_development = {
+	set_country_flag = UKR_modernize_nota_flag
+	UKR_count_domestic_development = yes
+	army_experience = 6
+	if = {
+		limit = { has_dlc = "Arms Against Tyranny" }
+		mio:UKR_kmdb_tank_manufacturer = {
+			complete_mio_trait = {
+				trait = UKR_kmdb_tank_manufacturer_object_477a1m_nota_m
+				show_modifiers = no
+			}
+		}
+	}
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		create_equipment_variant = {
+			name = "Obj. 477A1M Nota-M"
+			type = medium_tank_chassis_3
+			parent_version = 1
+			allow_without_tech = yes
+			modules = {
+				main_armament_slot = tank_large_cannon_2
+				secondary_armament_slot = crows_mg
+				ammunition_load_slot = mixed_main_ammo_4
+				turret_type_slot = tank_unmanned_turret
+				suspension_type_slot = tank_torsion_bar_suspension_heavy
+				armor_type_slot = nera_armor_gen3
+				engine_type_slot = tank_diesel_engine_gen6
+				reload_type_slot = revolver_magazine
+				special_type_slot_1 = smoothbore_atgm_gen3
+				special_type_slot_2 = spaced_armor_gen2
+				special_type_slot_3 = hardkill_system_gen1
+				special_type_slot_4 = tank_battlestation_4
+				special_type_slot_5 = tank_aux_engine_2
+				special_type_slot_6 = reactive_armor_gen4
+			}
+			upgrades = { tank_nsb_armor_upgrade = 6 }
+			icon = "GFX_OBJECT_477A1_NOTA_PROTOTYPE"
+			model = "SOV_armor_Bat_3_entity"
+			design_team = mio:UKR_kmdb_tank_manufacturer
+		}
+	}
+	else = {
+		create_equipment_variant = {
+			name = "Obj. 477A1M Nota-M"
+			type = MBT_5
+			allow_without_tech = yes
+			upgrades = { tank_gun_upgrade = 4 tank_armor_upgrade = 4 tank_engine_upgrade = 3 tank_reliability_upgrade = 3 }
+			icon = "GFX_OBJECT_477A1_NOTA_PROTOTYPE"
+			design_team = mio:UKR_kmdb_tank_manufacturer
+		}
+	}
+	if = {
+		limit = {
+			has_dlc = "No Step Back"
+			NOT = { has_tech = mbt_tech_4 }
+		}
+		add_tech_bonus = { name = UKR_modernize_nota bonus = 0.25 uses = 1 technology = mbt_tech_4 }
+	}
+	else_if = {
+		limit = {
+			NOT = { has_dlc = "No Step Back" }
+			NOT = { has_tech = MBT_7 }
+		}
+		add_tech_bonus = { name = UKR_modernize_nota bonus = 0.25 uses = 1 technology = MBT_7 }
+	}
+	country_event = { id = ukraine_nota_production.2 days = 30 random_days = 30 }
+}
+
+UKR_kentavr_finish_development = {
+	set_country_flag = UKR_develop_kentavr_spaa_flag
+	UKR_count_domestic_development = yes
+	if = {
+		limit = { has_dlc = "Arms Against Tyranny" }
+		mio:UKR_kmdb_tank_manufacturer = {
+			complete_mio_trait = {
+				trait = UKR_kmdb_tank_manufacturer_kentavr_spaa
+				show_modifiers = no
+			}
+		}
+	}
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		create_equipment_variant = {
+			name = "Kentavr"
+			type = medium_tank_aa_chassis_3
+			parent_version = 0
+			allow_without_tech = yes
+			modules = {
+				main_armament_slot = spaa_autocannon_3
+				secondary_armament_slot = spaa_short_range_missiles_2
+				ammunition_load_slot = proximity_fuze_autocannon_ammo_3
+				turret_type_slot = tank_base_tank_turret
+				suspension_type_slot = tank_torsion_bar_suspension_heavy
+				armor_type_slot = afv_composite_armor_gen3
+				engine_type_slot = tank_diesel_engine_gen4
+				reload_type_slot = eight_missile_pack
+				special_type_slot_2 = spaced_armor_gen1
+				special_type_slot_3 = empty
+				special_type_slot_4 = spaa_radar_gen2
+				special_type_slot_6 = reactive_armor_gen4
+			}
+			upgrades = { tank_nsb_fire_upgrade = 3 }
+			icon = "GFX_ZRAK_KENTAVR_CONCEPT"
+			model = "SOV_T15_entity"
+			design_team = mio:UKR_kmdb_tank_manufacturer
+		}
+	}
+	else = {
+		create_equipment_variant = {
+			name = "Kentavr"
+			type = SP_Anti_Air_2
+			allow_without_tech = yes
+			upgrades = { SP_AA_fire_control = 2 SP_AA_reliability = 1 }
+			icon = "GFX_ZRAK_KENTAVR_CONCEPT"
+			design_team = mio:UKR_kmdb_tank_manufacturer
+		}
+	}
+	696 = { #Kharkiv
+		add_state_modifier = { modifier = { state_productivity_growth_modifier = 0.01 } }
+	}
+	if = {
+		limit = {
+			has_dlc = "No Step Back"
+			NOT = { has_tech = nsb_AA_autocannon_4 }
+		}
+		add_tech_bonus = { name = UKR_develop_kentavr_spaa bonus = 0.25 uses = 1 technology = nsb_AA_autocannon_4 }
+	}
+	else_if = {
+		limit = {
+			NOT = { has_dlc = "No Step Back" }
+			NOT = { has_tech = SP_Anti_Air_3 }
+		}
+		add_tech_bonus = { name = UKR_develop_kentavr_spaa bonus = 0.25 uses = 1 technology = SP_Anti_Air_3 }
+	}
+	country_event = { id = ukraine_aa_production.16 days = 30 random_days = 30 }
+}
+
+UKR_sov_production_nota = {
+	set_country_flag = UKR_nota_produced_flag
+	clr_country_flag = UKR_nota_waiting_flag
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		add_equipment_production = {
+			equipment = { type = medium_tank_chassis_3 version_name = "Obj. 477A1 Nota" }
+			requested_factories = 2
+			progress = 0.1
+		}
+	}
+	else = {
+		add_equipment_production = {
+			equipment = { type = MBT_5 version_name = "Obj. 477A1 Nota" }
+			requested_factories = 2
+			progress = 0.1
+		}
+	}
+}
+
+UKR_sov_production_nota_m = {
+	set_country_flag = UKR_nota_m_produced_flag
+	clr_country_flag = UKR_nota_m_waiting_flag
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		add_equipment_production = {
+			equipment = { type = medium_tank_chassis_3 version_name = "Obj. 477A1M Nota-M" }
+			requested_factories = 2
+			progress = 0.1
+		}
+	}
+	else = {
+		add_equipment_production = {
+			equipment = { type = MBT_5 version_name = "Obj. 477A1M Nota-M" }
+			requested_factories = 2
+			progress = 0.1
+		}
+	}
+}
+
+UKR_sov_production_kentavr = {
+	set_country_flag = UKR_aa_kentavr_produced_flag
+	clr_country_flag = UKR_aa_kentavr_waiting_flag
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		add_equipment_production = {
+			equipment = { type = medium_tank_aa_chassis_3 version_name = "Kentavr" }
+			requested_factories = 2
+			progress = 0.1
+		}
+	}
+	else = {
+		add_equipment_production = {
+			equipment = { type = SP_Anti_Air_2 version_name = "Kentavr" }
+			requested_factories = 2
+			progress = 0.1
+		}
+	}
 }
 
 UKR_bastion_unlock_tooltip = {
