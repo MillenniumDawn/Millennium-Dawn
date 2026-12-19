@@ -1195,6 +1195,11 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   `set_improved_trade_agreement` and `set_mutual_investment_treaty` in
   `00_economic_effects.txt`. Applying or checking them anywhere else is an ERROR, since a
   bare modifier skips the partner arrays.
+- `add_to_variable` and `subtract_from_variable` on an internal faction's `<id>_opinion`
+  are errors outside `history/` and `common/scripted_effects/00_internal_faction_effects.txt`.
+  The ids come from `ideas.internal_factions`. Set `temp_opinion` to the signed change
+  and call `change_<id>_opinion = yes` (`change_the_wahabi_ulema_opinion` for Wahhabi
+  Ulema) so the limits, effects and tooltip all use the same change.
 - `indent-depth` (ERROR): a line whose leading tabs differ from its brace depth, one
   finding per run of lines off by the same amount. It uses the `reindent_by_brace_depth`
   rule, so `tools/linting/fix_styling.py --fix-indent <files>` or a standardizer run

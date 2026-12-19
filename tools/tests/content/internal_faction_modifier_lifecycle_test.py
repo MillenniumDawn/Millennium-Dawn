@@ -10,6 +10,7 @@ import re
 from pathlib import Path
 
 import pytest
+from linting.check_common_mistakes import read_faction_opinions
 from shared.suite import read_text
 from shared_utils import iter_statements, strip_comments
 
@@ -217,6 +218,7 @@ def test_opinion_wrappers_change_the_faction_they_check():
         rendered
     )
 
+    opinion_effects = read_faction_opinions(ROOT)
     changed = []
     for effect, _, body in iter_statements(EFFECTS_SOURCE):
         if not body or effect == helper or token not in body:
@@ -226,6 +228,7 @@ def test_opinion_wrappers_change_the_faction_they_check():
         assert len(gate) == 1 and gate[0][0] == "has_idea", effect
         idea = gate[0][1]
         assert idea, effect
+        assert opinion_effects[f"{idea}_opinion"] == effect
         steps = []
         for key, value, block in _unconditional_effects(branch):
             if key == "set_temp_variable" and block:
