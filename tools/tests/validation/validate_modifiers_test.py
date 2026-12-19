@@ -492,6 +492,82 @@ def test_unused_dynamic_modifiers_reports_only_ungranted(tmp_path):
     assert all(i.severity == Severity.WARNING for i in issues)
 
 
+# case: (grant template, bound variable, names the loop grants)
+_META_GRANTS = {
+    "loop members only": (
+        "[F]_dynamic_modifier",
+        "item",
+        {"farmers_dynamic_modifier", "oligarchs_dynamic_modifier"},
+    ),
+    "different variable": ("[F]_dynamic_modifier", "other", set()),
+    "different parameter": ("[X]_dynamic_modifier", "item", set()),
+    "bare loop parameter": ("[F]", "item", set()),
+    "literal prefix": ("group_[F]", "item", {"group_farmers"}),
+}
+
+
+@pytest.mark.parametrize(
+    ("template", "variable", "granted"), _META_GRANTS.values(), ids=_META_GRANTS
+)
+def test_unused_dynamic_modifiers_accepts_meta_effect_grants(
+    tmp_path, template, variable, granted
+):
+    definitions = {
+        "farmers",
+        "farmers_dynamic_modifier",
+        "oligarchs_dynamic_modifier",
+        "farmers_static_modifier",
+        "orphan_dynamic_modifier",
+        "group_",
+        "group_farmers",
+    }
+    body = "".join(f"{name} = {{ }}\n" for name in sorted(definitions))
+    _write_definitions(tmp_path, body=body)
+    _write(
+        tmp_path,
+        "common/scripted_effects/setup.txt",
+        "setup = {\n"
+        "  add_to_array = { global.members = token:farmers }\n"
+        "  add_to_array = { global.members = token:oligarchs }\n"
+        "  add_to_array = { global.others = token:orphan }\n"
+        "  # add_to_array = { global.members = token:orphan }\n"
+        '  log = "add_to_array = { global.members = token:orphan }"\n'
+        "}\n",
+    )
+    _write(
+        tmp_path,
+        "common/scripted_effects/test.txt",
+        "loop_effect = { for_each_loop = { array = global.members value = item\n"
+        "  if = { limit = { has_idea = var:item } meta_effect = {\n"
+        f"    text = {{ add_dynamic_modifier = {{ modifier = {template} }} }}\n"
+        f'    F = "[?{variable}.GetTokenKey]"\n'
+        "  } }\n} }\n",
+    )
+
+    validator = Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
+    validator.validate_unused_dynamic_modifiers()
+
+    assert _unused_names(validator) == sorted(definitions - granted)
+
+
+def test_unused_dynamic_modifiers_ignores_a_bare_meta_grant(tmp_path):
+    _write_definitions(
+        tmp_path, body="farmers_dynamic_modifier = {\n\tenable = { always = yes }\n}\n"
+    )
+    _write(
+        tmp_path,
+        "common/scripted_effects/test.txt",
+        "loop_effect = {\n\tmeta_effect = {\n\t\ttext = {\n"
+        "\t\t\tadd_dynamic_modifier = { modifier = [X] }\n"
+        '\t\t}\n\t\tX = "[?token.GetTokenKey]"\n\t}\n}\n',
+    )
+
+    validator = Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
+    validator.validate_unused_dynamic_modifiers()
+
+    assert _unused_names(validator) == ["farmers_dynamic_modifier"]
+
+
 def test_unused_dynamic_modifiers_can_be_disabled(tmp_path):
     _write_definitions(tmp_path)
     validator = Validator(
