@@ -71,6 +71,15 @@ scripted_gui = {
 				check_variable = { ROOT.project_building_type^-1 = v }
 			}
 
+			increase_amount_click_enabled = {
+				set_temp_variable = { project_type = ROOT.project_building_type^-1 }
+				check_variable = { ROOT.project_build_amount^-1 < global.max_build_amount_array^project_type }
+			}
+
+			decrease_amount_click_enabled = {
+				check_variable = { ROOT.project_build_amount^-1 > 1 }
+			}
+
 			# Build Button Click Enabled
 			invest_button_click_enabled = {
 				if = { limit = { NOT = { is_in_array = { array = THIS.projects_in_state value = ROOT.id } } }
@@ -83,15 +92,22 @@ scripted_gui = {
 
 			# Fully funded offer: the investor also covers the controller's 10% share
 			invest_button_right_click_enabled = {
-				NOT = { is_in_array = { array = THIS.projects_in_state value = ROOT.id } }
-				currently_is_considering_a_project = yes
-				investment_new_project_ready = yes
-				investment_offer_gates = yes
-				custom_trigger_tooltip = {
-					tooltip = has_available_treasury_fully_funded_tt
-					ROOT = {
-						set_temp_variable = { fully_funded_cost = { value = project_monetary_cost^-1 multiply = 1.1 } }
-						check_variable = { var = treasury value = fully_funded_cost compare = greater_than_or_equals }
+				if = { limit = { is_in_array = { array = THIS.projects_in_state value = ROOT.id } }
+					hidden_trigger = { always = no }
+				}
+				else = {
+					# The left-click tooltip already lists the shared requirements.
+					hidden_trigger = {
+						currently_is_considering_a_project = yes
+						investment_new_project_ready = yes
+						investment_offer_gates = yes
+					}
+					custom_trigger_tooltip = {
+						tooltip = has_available_treasury_fully_funded_tt
+						ROOT = {
+							set_temp_variable = { fully_funded_cost = { value = project_monetary_cost^-1 multiply = 1.1 } }
+							check_variable = { var = treasury value = fully_funded_cost compare = greater_than_or_equals }
+						}
 					}
 				}
 			}
@@ -142,7 +158,8 @@ scripted_gui = {
 							}
 						}
 					}
-					dispatch_staged_investment = yes
+					custom_effect_tooltip = investment_send_offer_tt
+					hidden_effect = { dispatch_staged_investment = yes }
 				}
 				else_if = {
 					limit = { is_in_array = { array = THIS.projects_in_state value = ROOT.id } }
@@ -179,8 +196,6 @@ scripted_gui = {
 			increase_amount_click = {
 				ROOT = {
 					add_to_variable = { project_build_amount^-1 = 1 }
-					set_temp_variable = { _max_idx = project_building_type^-1 }
-					clamp_variable = { var = project_build_amount^-1 min = 1 max = global.max_build_amount_array^_max_idx }
 					update_gui = yes
 				}
 				refresh_investment_gui = yes
@@ -188,8 +203,6 @@ scripted_gui = {
 			decrease_amount_click = {
 				ROOT = {
 					subtract_from_variable = { project_build_amount^-1 = 1 }
-					set_temp_variable = { _max_idx = project_building_type^-1 }
-					clamp_variable = { var = project_build_amount^-1 min = 1 max = global.max_build_amount_array^_max_idx }
 					update_gui = yes
 				}
 				refresh_investment_gui = yes
