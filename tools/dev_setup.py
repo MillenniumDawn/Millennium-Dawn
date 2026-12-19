@@ -124,7 +124,8 @@ def is_externally_managed() -> bool:
 
 
 def venv_python_path() -> Path | None:
-    venv_dir = REPO_ROOT / ".venv"
+    # Worktrees share hooks. Resolve the venv link, not bin/python's link to system Python.
+    venv_dir = (REPO_ROOT / ".venv").resolve()
     if not venv_dir.exists():
         return None
     bin_dir = "Scripts" if os.name == "nt" else "bin"
@@ -476,10 +477,12 @@ def main() -> None:
     )
     args = parser.parse_args()
 
-    # If there's a local venv and we're not already inside it, switch into it
-    # so that all package checks and installs are consistent.
     venv_py = venv_python_path()
-    if venv_py and not in_virtualenv():
+    local_venv = REPO_ROOT / ".venv"
+    if venv_py and (
+        not in_virtualenv()
+        or (local_venv.is_symlink() and sys.prefix == str(local_venv))
+    ):
         reexec_with(venv_py)
 
     print("Millennium Dawn Developer Setup\n" + ("=" * 40) + "\n")

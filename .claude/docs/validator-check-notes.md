@@ -767,7 +767,10 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   modifier. `unknown-modifier` (WARNING) has known false positives.
 - `unused-dynamic-modifier` (WARNING): no `add_dynamic_modifier` or building
   `state_damage_modifier` in `common/`, `events/`, or `history/` names the definition.
-  A name built at runtime, such as one in a `meta_effect` string, reads as unused.
+  In a `for_each_loop`, `modifier = [F]_dynamic_modifier` counts only for literal
+  `token:` entries added to the loop's array with `add_to_array`. The `meta_effect`
+  must bind `F` to the loop value's `GetTokenKey`. Bare or unresolved placeholders
+  do not count as grants.
 - Single-source caps (WARNING) come from the ordered `modifier_caps` rows in
   `validation_config.json`. The first row whose `match` glob covers a key decides it, so
   a specific row goes above the general `*_factor` / `*_modifier` 30% row. `skip` rows
@@ -1181,6 +1184,11 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   `set_improved_trade_agreement` and `set_mutual_investment_treaty` in
   `00_economic_effects.txt`. Applying or checking them anywhere else is an ERROR, since a
   bare modifier skips the partner arrays.
+- `add_to_variable` and `subtract_from_variable` on an internal faction's `<id>_opinion`
+  are errors outside `history/` and `common/scripted_effects/00_internal_faction_effects.txt`.
+  The ids come from `ideas.internal_factions`. Set `temp_opinion` to the signed change
+  and call `change_<id>_opinion = yes` (`change_the_wahabi_ulema_opinion` for Wahhabi
+  Ulema) so the limits, effects and tooltip all use the same change.
 - `indent-depth` (ERROR): a line whose leading tabs differ from its brace depth, one
   finding per run of lines off by the same amount. It uses the `reindent_by_brace_depth`
   rule, so `tools/linting/fix_styling.py --fix-indent <files>` or a standardizer run

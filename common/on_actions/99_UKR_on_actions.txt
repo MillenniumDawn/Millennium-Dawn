@@ -20,6 +20,7 @@ on_actions = {
 						OR = {
 							has_state_flag = UKR_s75_regiment_flag
 							check_variable = { UKR_s200_battalions > 0 }
+							check_variable = { UKR_s125_batteries > 0 }
 						}
 					}
 				}
@@ -165,6 +166,16 @@ on_actions = {
 			UKR_storage_update_maintenance_dates = yes
 			UKR_aa_sites_monthly = yes
 			if = {
+				limit = {
+					date > 2011.12.31
+					date < 2019.01.01
+					UKR_at_war_with_russia_or_proxies = yes
+					NOT = { has_country_flag = UKR_wartime_decisions_event_sent }
+				}
+				set_country_flag = UKR_wartime_decisions_event_sent
+				country_event = { id = ukraine_wartime_decisions.1 days = 20 random_days = 30 }
+			}
+			if = {
 				limit = { date < 2010.1.1 }
 				set_variable = { UKR_bsf_lease_cp_cost = { value = 2010 subtract = global.year multiply = 10 } }
 				set_variable = { UKR_bsf_lease_pp_cost = { value = UKR_bsf_lease_cp_cost multiply = 5 add = 250 } }
@@ -282,22 +293,10 @@ on_actions = {
 				if = {
 					limit = { NOT = { has_variable = ukraine_t62_war_start_day } }
 					set_variable = { ukraine_t62_war_start_day = global.num_days }
+					SOV = { set_variable = { ROOT.ukraine_t62_russian_stock_start = num_equipment@medium_tank_chassis } }
 				}
 				set_variable = { ukraine_t62_war_days = { value = global.num_days subtract = ukraine_t62_war_start_day } }
-				SOV = {
-					if = {
-						limit = { has_dlc = "No Step Back" }
-						set_variable = {
-							ROOT.ukraine_t62_russian_old_tanks = {
-								value = num_equipment@medium_tank_chassis_0
-								add = num_equipment_in_armies@medium_tank_chassis_0
-							}
-						}
-					}
-					else = {
-						set_variable = { ROOT.ukraine_t62_russian_old_tanks = { value = num_equipment@MBT_1 add = num_equipment_in_armies@MBT_1 } }
-					}
-				}
+				SOV = { set_variable = { ROOT.ukraine_t62_russian_old_tanks = { value = ROOT.ukraine_t62_russian_stock_start subtract = num_equipment@medium_tank_chassis clamp = { min = 0 max = 99999 } } } }
 				if = {
 					limit = {
 						check_variable = { ukraine_t62_russian_old_tanks > 400 }
@@ -319,6 +318,8 @@ on_actions = {
 			else_if = {
 				limit = { has_variable = ukraine_t62_war_start_day }
 				clear_variable = ukraine_t62_war_start_day
+				clear_variable = ukraine_t62_russian_stock_start
+				clear_variable = ukraine_t62_russian_old_tanks
 			}
 
 			UKR_rework_monthly_cleanup = yes
