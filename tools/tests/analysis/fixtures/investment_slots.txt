@@ -1,0 +1,46 @@
+# Use as --startup-effect in a disposable headless campaign. It queues one airbase.
+every_state = {
+	limit = {
+		free_building_slots = { building = air_base size > 0 include_constructions = yes }
+		NOT = { free_building_slots = { building = air_base size > 1 include_constructions = yes } }
+		check_variable = { project_type_in_state^num = 0 }
+	}
+	if = {
+		limit = { check_variable = { probe_tested = 0 } }
+		set_temp_variable = { probe_tested = 1 }
+		add_to_array = { project_type_in_state = 14 }
+		add_to_array = { project_type_in_state = 1 }
+		add_to_array = { project_type_in_state = 4 }
+		AI_count_pending_projects = yes
+		if = { limit = { check_variable = { pending_shared_slot_building = 2 } }
+			log = "PROBE_INVESTMENT PASS agriculture and industry share slots, infrastructure does not"
+		}
+		else = { log = "PROBE_INVESTMENT FAIL shared slots: [?pending_shared_slot_building]" }
+		clear_array = project_type_in_state
+		AI_count_pending_projects = yes
+		if = { limit = { check_variable = { pending_shared_slot_building = 0 } }
+			log = "PROBE_INVESTMENT PASS empty queue"
+		}
+		else = { log = "PROBE_INVESTMENT FAIL stale queue" }
+
+		# Below every possible roll, so only eligibility decides whether the candidate wins.
+		set_temp_variable = { AI_best_score = -1000 }
+		AI_get_airbase_score = yes
+		if = { limit = { check_variable = { AI_best_type = 8 } }
+			log = "PROBE_INVESTMENT PASS last open airbase slot"
+		}
+		else = { log = "PROBE_INVESTMENT FAIL last open airbase slot" }
+		add_building_construction = { type = air_base level = 1 instant_build = no }
+		set_temp_variable = { AI_best_score = -1000 }
+		AI_get_airbase_score = yes
+		if = {
+			limit = {
+				NOT = { free_building_slots = { building = air_base size > 0 include_constructions = yes } }
+				check_variable = { AI_best_score = -1000 }
+			}
+			log = "PROBE_INVESTMENT PASS last slot already queued"
+		}
+		else = { log = "PROBE_INVESTMENT FAIL last slot already queued" }
+	}
+}
+if = { limit = { check_variable = { probe_tested = 0 } } log = "PROBE_INVESTMENT FAIL no eligible state" }
