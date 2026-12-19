@@ -29,9 +29,12 @@ NATO_decisions = {
 			set_country_flag = NATO_road_ipap
 			hidden_effect = { NATO_gate_record_sov_influence = yes }
 			if = {
-				limit = { original_tag = MLV }
-				unlock_decision_tooltip = MLV_nato_anticorruption_drive
-				unlock_decision_tooltip = MLV_nato_end_neutrality
+				limit = { NATO_road_has_corruption_drive = yes }
+				unlock_decision_tooltip = NATO_road_anticorruption_drive
+			}
+			if = {
+				limit = { NATO_road_has_neutrality = yes }
+				unlock_decision_tooltip = NATO_road_end_neutrality
 				NATO_gate_open_partner_opinion = yes
 			}
 			else = { unlock_decision_tooltip = NATO_road_intensified_dialogue }
@@ -109,6 +112,89 @@ NATO_decisions = {
 		}
 	}
 
+	NATO_road_anticorruption_drive = {
+		allowed = { NATO_road_has_corruption_drive = yes }
+		icon = GFX_decision_nato
+		cost = 50
+		days_remove = 120
+		days_re_enable = 60
+
+		visible = {
+			NATO_road_visible = yes
+			NATO_gate_partner_filter_off = yes
+			has_country_flag = NATO_road_ipap
+			OR = {
+				has_idea = corruption_level_10
+				has_idea = corruption_level_09
+				has_idea = corruption_level_08
+				has_idea = corruption_level_07
+				has_idea = corruption_level_06
+			}
+		}
+
+		available = {
+			NATO_gate_government_ok = yes
+			has_war = no
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision NATO_road_anticorruption_drive"
+			set_temp_variable = { treasury_change = -0.1 }
+			modify_treasury_effect = yes
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove NATO_road_anticorruption_drive"
+			decrease_corruption = yes
+		}
+
+		ai_will_do = {
+			base = 25
+			modifier = { factor = 0 ai_has_high_deficit = yes }
+			modifier = { factor = 0 NOT = { NATO_gate_government_ok = yes } }
+			modifier = { factor = 0 is_historical_focus_on = yes NOT = { NATO_road_ai_window = yes } }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	NATO_road_end_neutrality = {
+		allowed = { NATO_road_has_neutrality = yes }
+		icon = GFX_decision_nato
+		fire_only_once = yes
+		cost = 150
+
+		visible = {
+			NATO_road_visible = yes
+			NATO_gate_partner_filter_off = yes
+			has_country_flag = NATO_road_ipap
+		}
+
+		available = {
+			NATO_gate_government_ok = yes
+			has_war = no
+			has_stability > 0.49
+			custom_trigger_tooltip = {
+				tooltip = NATO_road_ipap_done_tt
+				has_country_flag = NATO_road_ipap
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision NATO_road_end_neutrality"
+			add_stability = -0.05
+			set_country_flag = NATO_road_open
+			hidden_effect = { NATO_gate_record_sov_influence = yes }
+			unlock_decision_tooltip = NATO_road_map_request
+		}
+
+		ai_will_do = {
+			base = 20
+			modifier = { factor = 0 NOT = { NATO_gate_government_ok = yes } }
+			modifier = { factor = 0 is_historical_focus_on = yes NOT = { NATO_road_ai_window = yes } }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
 	NATO_road_map_request = {
 		allowed = { NATO_gate_candidate = yes }
 		icon = GFX_decision_nato
@@ -127,9 +213,9 @@ NATO_decisions = {
 			NOT = { is_in_faction_with = SOV }
 			NATO_gate_sov_influence_clean = yes
 			if = {
-				limit = { original_tag = MLV }
+				limit = { NATO_road_has_neutrality = yes }
 				custom_trigger_tooltip = {
-					tooltip = MLV_nato_neutrality_ended_tt
+					tooltip = NATO_road_neutrality_ended_tt
 					has_country_flag = NATO_road_open
 				}
 			}
