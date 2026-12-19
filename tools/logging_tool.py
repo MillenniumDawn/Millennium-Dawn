@@ -24,8 +24,10 @@ from os import listdir
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from shared_utils import (
+    NON_COUNTRY_LOG_EVENTS,
     atomic_write_text,
     blank_quoted_strings,
+    decision_target_getter,
     extract_block,
     strip_inline_comment,
 )
@@ -36,7 +38,6 @@ _pending_outputs: list["_AtomicOutput"] = []
 _OPENER_RE = re.compile(r"^\s*(\w+)\s*=\s*\{")
 _ID_RE = re.compile(r"^\s*id\s*=\s*(\S+)")
 _LOG_RE = re.compile(r'log\s*=\s*"')
-_TARGETED_RE = re.compile(r"^\s*(target_trigger|targets)\s*=")
 
 
 class _AtomicOutput(io.StringIO):
@@ -144,7 +145,7 @@ def _find_effect_targets(lines, *, entity, effect_keys):
     level under an entity, that runs something but has no log."""
     level = 0
     entity_index = None
-    entity_level = None
+    entity_level = 0
     for index, source_line in enumerate(lines):
         if source_line.strip().startswith("#"):
             continue
@@ -174,15 +175,15 @@ def _entity_id(lines, entity_index, effect_index):
 
 
 def _entity_name(lines, entity_index):
-    return _OPENER_RE.match(lines[entity_index]).group(1)
+    return lines[entity_index].partition("=")[0].strip()
 
 
-def _logged_opener(line, log_text):
+def _logged_opener(line, log_text, getter="GetTag"):
     """Return the opener with the log as its first statement; a packed block is
     exploded so the log lands inside its braces."""
     code = strip_inline_comment(line)
     indent = code[: len(code) - len(code.lstrip("\t"))]
-    log_line = f'{indent}\tlog = "[GetDateText]: [Root.GetTag]: {log_text}"\n'
+    log_line = f'{indent}\tlog = "[GetDateText]: [Root.{getter}]: {log_text}"\n'
     head, inner = code.split("{", 1)
     if "}" not in inner:
         return line + log_line
@@ -216,15 +217,16 @@ def _add_logs(
         ):
             text = log_text(lines, entity_index, effect_index, key)
             if text is not None:
-                targets[effect_index] = text
+                name = _entity_name(lines, entity_index)
+                getter = "GetName" if name in NON_COUNTRY_LOG_EVENTS else "GetTag"
+                targets[effect_index] = _logged_opener(
+                    lines[effect_index], text, getter
+                )
         if not targets:
             continue
         with _open_output_or_raise(path, filename, dry_run=dry_run) as outputfile:
             for index, line in enumerate(lines):
-                if index in targets:
-                    outputfile.write(_logged_opener(line, targets[index]))
-                else:
-                    outputfile.write(line)
+                outputfile.write(targets.get(index, line))
         changes += len(targets)
     return changes
 
@@ -351,9 +353,9 @@ _DECISION_LOG_PREFIX = {
 
 def _decision_log_text(lines, entity_index, effect_index, key):
     name = _entity_name(lines, entity_index)
-    decision = extract_block(lines, entity_index)[0]
-    if any(_TARGETED_RE.match(line) for line in decision):
-        name += " target: [From.GetTag]"
+    getter = decision_target_getter(extract_block(lines, entity_index)[0])
+    if getter:
+        name += f" target: [From.{getter}]"
     return f"{_DECISION_LOG_PREFIX[key]} {name}"
 
 

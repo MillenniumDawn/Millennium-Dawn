@@ -193,6 +193,33 @@ def test_shadowed_branch_is_its_own_error_category(tmp_path):
     assert validator.errors_found == 1
 
 
+def test_log_scope_errors_reach_the_validator(tmp_path):
+    path = "common/decisions/test.txt"
+    _write(
+        tmp_path,
+        path,
+        "group = {\n"
+        "\tstate = {\n"
+        '\t\tlog = "[GetDateText]: [Root.GetTag]: Decision state in [FROM.GetTag]"\n'
+        "\t\tstate_target = yes\n"
+        "\t}\n"
+        "\tcountry = {\n"
+        "\t\ttarget_array = partners # state_target = yes\n"
+        '\t\t#log = "[GetDateText]: [Root.GetName]: Decision country on [From.GetName]"\n'
+        "\t}\n"
+        "}\n",
+    )
+    validator = _validator(tmp_path)
+    validator.run_validations()
+    assert [(i.severity, i.file, i.line) for i in validator._issues] == [
+        ("error", path, 3),
+        ("error", path, 8),
+        ("error", path, 8),
+    ]
+    assert "use GetName" in validator._issues[0].message
+    assert all("use GetTag" in i.message for i in validator._issues[1:])
+
+
 def test_unneeded_idea_log_is_a_warning(tmp_path):
     _write(
         tmp_path,
