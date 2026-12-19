@@ -4,6 +4,15 @@ UKR_crimean_bop_initialize = {
 	if = { limit = { NOT = { has_country_flag = UKR_crimean_bop_initialized_flag } }
 		log = "[GetDateText]: [This.GetTag]: Crimea Triangle initialized"
 		set_country_flag = UKR_crimean_bop_initialized_flag
+		# AI waits two months so players can read the mechanic first.
+		set_country_flag = { flag = UKR_crimean_bop_ai_start_delay_flag days = 60 value = 1 }
+		every_country = {
+			limit = {
+				is_ai = no
+				OR = { tag = UKR tag = SOV tag = TUR tag = CRM }
+			}
+			country_event = { id = ukraine_crimea_balance.34 days = 3 }
+		}
 		unlock_decision_category_tooltip = UKR_crimean_bop_category
 		if = { limit = { 1112 = { NOT = { is_owned_by = UKR } } }
 			set_country_flag = UKR_crimean_bop_sevastopol_was_foreign_flag
@@ -1434,18 +1443,18 @@ TUR_crimea_send_returnees_stage_3 = {
 	161 = { add_manpower = -10000 }
 }
 
-# News about someone else's Crimea program, at most once in 60 days for each reader.
+# News about someone else's Crimea program for human readers, at most once in 60 days each.
 UKR_crimean_bop_send_program_news = {
 	SOV = {
 		if = {
-			limit = { exists = yes NOT = { tag = ROOT } NOT = { has_country_flag = UKR_crimean_bop_program_news_cooldown_flag } }
+			limit = { exists = yes is_ai = no NOT = { tag = ROOT } NOT = { has_country_flag = UKR_crimean_bop_program_news_cooldown_flag } }
 			set_country_flag = { flag = UKR_crimean_bop_program_news_cooldown_flag days = 60 value = 1 }
 			country_event = { id = ukraine_crimea_balance.29 days = 1 }
 		}
 	}
 	TUR = {
 		if = {
-			limit = { exists = yes NOT = { tag = ROOT } NOT = { has_country_flag = UKR_crimean_bop_program_news_cooldown_flag } }
+			limit = { exists = yes is_ai = no NOT = { tag = ROOT } NOT = { has_country_flag = UKR_crimean_bop_program_news_cooldown_flag } }
 			set_country_flag = { flag = UKR_crimean_bop_program_news_cooldown_flag days = 60 value = 1 }
 			country_event = { id = ukraine_crimea_balance.29 days = 1 }
 		}
