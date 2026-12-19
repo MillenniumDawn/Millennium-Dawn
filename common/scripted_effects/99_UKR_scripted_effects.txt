@@ -2580,29 +2580,6 @@ UKR_idea_ukraine_army_reforms = {
 		add_to_variable = { UKR_mil_mod_experience_gain_army_factor = 0.07 tooltip = experience_gain_army_factor_tt }
 	}
 }
-UKR_idea_lands_reforms_minus = {
-	if = {
-		limit = { has_idea = UKR_land_reform_idea2 }
-		swap_ideas = {
-			remove_idea = UKR_land_reform_idea2
-			add_idea = UKR_land_reform_idea3
-		}
-	}
-	else_if = {
-		limit = { has_idea = UKR_land_reform_idea1 }
-		swap_ideas = {
-			remove_idea = UKR_land_reform_idea1
-			add_idea = UKR_land_reform_idea2
-		}
-	}
-	else_if = {
-		limit = { has_idea = UKR_land_reform_idea }
-		swap_ideas = {
-			remove_idea = UKR_land_reform_idea
-			add_idea = UKR_land_reform_idea1
-		}
-	}
-}
 UKR_idea_lands_reforms_plus = {
 	if = {
 		limit = { has_idea = UKR_land_reform_idea }
@@ -5611,7 +5588,7 @@ UKR_parliament_vote_bonus_bureau_down = {
 	}
 	else = { custom_effect_tooltip = UKR_vote_src_end_kleptokracy_todo_tt }
 	if = {
-		limit = { has_completed_focus = UKR_corruption_gov }
+		limit = { OR = { has_completed_focus = UKR_corruption_gov has_completed_focus = UKR_yushchenko_corruption_gov } }
 		add_to_temp_variable = { UKR_vote_bonus = 30 }
 		custom_effect_tooltip = UKR_vote_src_corruption_gov_done_tt
 	}
@@ -5650,7 +5627,7 @@ UKR_parliament_vote_bonus_health_up = {
 	custom_effect_tooltip = UKR_vote_pct_30_tt
 	custom_effect_tooltip = UKR_vote_kind_focuses_tt
 	if = {
-		limit = { has_completed_focus = UKR_corruption_health }
+		limit = { OR = { has_completed_focus = UKR_corruption_health has_completed_focus = UKR_yushchenko_corruption_health } }
 		add_to_temp_variable = { UKR_vote_bonus = 30 }
 		custom_effect_tooltip = UKR_vote_src_corruption_health_done_tt
 	}
@@ -5689,7 +5666,7 @@ UKR_parliament_vote_bonus_education_up = {
 	custom_effect_tooltip = UKR_vote_pct_30_tt
 	custom_effect_tooltip = UKR_vote_kind_focuses_tt
 	if = {
-		limit = { has_completed_focus = UKR_corruption_edu }
+		limit = { OR = { has_completed_focus = UKR_corruption_edu has_completed_focus = UKR_yushchenko_corruption_edu } }
 		add_to_temp_variable = { UKR_vote_bonus = 30 }
 		custom_effect_tooltip = UKR_vote_src_corruption_edu_done_tt
 	}
@@ -5724,7 +5701,8 @@ UKR_parliament_vote_bonus_pension_up = {
 	if = {
 		limit = {
 			OR = {
-				has_completed_focus = UKR_pension_reform
+				has_completed_focus = UKR_our_ukraine_pension_reform
+				has_completed_focus = UKR_yanukovych_pension_laws
 				has_completed_focus = UKR_party_regions_pension_reform
 			}
 		}
@@ -25286,4 +25264,176 @@ UKR_tech_discount_bm_oplot = {
 		}
 		add_tech_bonus = { name = UKR_discount_bm_oplot bonus = 0.25 uses = 1 technology = MBT_5 }
 	}
+}
+
+UKR_nato_start_intensified_dialogue = {
+	custom_effect_tooltip = NATO_gate_russia_notified_tt
+	hidden_effect = {
+		if = {
+			limit = { country_exists = SOV }
+			SOV = { country_event = { id = nato_gate_russia.1 days = 7 } }
+		}
+	}
+	set_country_flag = UKR_nato_intensified_dialogue
+	set_country_flag = { flag = UKR_nato_dialogue_running days = 180 value = 1 }
+	unlock_decision_tooltip = UKR_nato_map_request
+	hidden_effect = { NATO_gate_record_sov_influence = yes }
+	custom_effect_tooltip = UKR_nato_diaspora_tt
+	hidden_effect = {
+		if = {
+			limit = { country_exists = CAN }
+			CAN = { country_event = { id = ukraine_nato_diaspora.1 days = 30 } }
+		}
+	}
+}
+
+UKR_nato_file_map_request = {
+	custom_effect_tooltip = NATO_gate_russia_notified_tt
+	hidden_effect = {
+		if = {
+			limit = { country_exists = SOV }
+			SOV = { country_event = { id = nato_gate_russia.2 days = 7 } }
+		}
+	}
+	set_country_flag = NATO_gate_map_requested
+	hidden_effect = { NATO_gate_record_sov_influence = yes }
+	unlock_decision_tooltip = become_NATO_aspirant
+}
+
+# Starts the three waves of city renaming (events ukr_history.73-75) once per game, unless the Russian-style renaming has started.
+UKR_start_city_renaming = {
+	if = {
+		limit = {
+			NOT = { has_country_flag = UKR_city_renaming_started }
+			NOT = { has_country_flag = UKR_russian_renaming_started }
+		}
+		custom_effect_tooltip = UKR_city_renaming_tt
+		hidden_effect = {
+			set_country_flag = UKR_city_renaming_started
+			country_event = { id = ukr_history.73 days = 30 }
+		}
+	}
+}
+
+# Effect: UKR_mejlis_tatar_influence_from_russia
+# Purpose: A Crimean Tatar focus moves the Crimean balance of power toward the Crimean Tatars.
+# Parameters:
+# - UKR_mejlis_influence_points: Requested points.
+# - crimea_influence_history_source: Source shown in the panel history.
+UKR_mejlis_tatar_influence_from_russia = {
+	if = {
+		limit = { UKR_mejlis_crimea_influence_possible = yes }
+		custom_effect_tooltip = UKR_mejlis_tatar_influence_from_russia_tt
+		hidden_effect = {
+			set_temp_variable = { crimea_requested_influence_change = UKR_mejlis_influence_points }
+			set_temp_variable = { crimea_tatar_influence_sponsor = UKR.id }
+			UKR_crimean_bop_limit_historical_tatar_gain = yes
+			UKR_crimean_bop_apply_tatar_coalition_influence_gain = yes
+		}
+	}
+	else = { custom_effect_tooltip = UKR_mejlis_crimea_influence_frozen_tt }
+}
+
+# Effect: UKR_mejlis_ukrainian_influence_from_russia
+# Purpose: A Crimean Tatar focus moves the Crimean balance of power toward Ukraine.
+# Parameters: same as UKR_mejlis_tatar_influence_from_russia.
+UKR_mejlis_ukrainian_influence_from_russia = {
+	if = {
+		limit = { UKR_mejlis_crimea_influence_possible = yes }
+		custom_effect_tooltip = UKR_mejlis_ukrainian_influence_from_russia_tt
+		hidden_effect = {
+			set_temp_variable = { crimea_requested_influence_change = UKR_mejlis_influence_points }
+			UKR_crimean_bop_transfer_influence_from_russia_to_ukraine = yes
+		}
+	}
+	else = { custom_effect_tooltip = UKR_mejlis_crimea_influence_frozen_tt }
+}
+
+# The three effects below finish stage 1 of the matching Crimean balance of power decision,
+# with the same result as its mission, so the focus and the decision never pay out twice.
+UKR_mejlis_complete_mejlis_representation = {
+	if = {
+		limit = {
+			UKR_mejlis_crimea_influence_possible = yes
+			check_variable = { UKR_crimean_bop_mejlis_representation_phase = 0 }
+		}
+		custom_effect_tooltip = UKR_mejlis_completes_mejlis_representation_tt
+		hidden_effect = {
+			if = {
+				limit = { has_active_mission = UKR_crimean_bop_mejlis_representation_stage_1_mission }
+				remove_mission = UKR_crimean_bop_mejlis_representation_stage_1_mission
+			}
+			set_variable = { UKR_crimean_bop_mejlis_representation_phase = 1 }
+			clr_country_flag = UKR_crimean_bop_mejlis_representation_pending_flag
+			set_temp_variable = { crimea_requested_influence_change = 5 }
+			set_temp_variable = { crimea_influence_history_source = 5 }
+			set_temp_variable = { crimea_tatar_influence_sponsor = UKR.id }
+			UKR_crimean_bop_limit_historical_tatar_gain = yes
+			UKR_crimean_bop_transfer_influence_from_ukraine_to_crimean_tatars = yes
+			if = { limit = { NOT = { has_active_mission = UKR_crimean_bop_kurultai_mission } } activate_mission = UKR_crimean_bop_kurultai_mission }
+			set_temp_variable = { UKR_crimean_bop_completed_decision_token = token:UKR_crimean_bop_mejlis_representation_stage_1 }
+			UKR_crimean_bop_record_tatar_decision = yes
+		}
+	}
+	else = { custom_effect_tooltip = UKR_mejlis_stage_already_done_tt }
+}
+
+UKR_mejlis_complete_tatar_schools = {
+	if = {
+		limit = {
+			UKR_mejlis_crimea_influence_possible = yes
+			check_variable = { UKR_crimean_bop_tatar_schools_phase = 0 }
+			NOT = { check_variable = { UKR_crimean_bop_tatar_schools_sponsor = TUR.id } }
+		}
+		custom_effect_tooltip = UKR_mejlis_completes_tatar_schools_tt
+		hidden_effect = {
+			if = {
+				limit = { has_active_mission = UKR_crimean_bop_tatar_schools_stage_1_mission }
+				remove_mission = UKR_crimean_bop_tatar_schools_stage_1_mission
+			}
+			set_variable = { UKR_crimean_bop_tatar_schools_sponsor = UKR.id }
+			set_variable = { UKR_crimean_bop_tatar_schools_phase = 1 }
+			clr_country_flag = UKR_crimean_bop_tatar_schools_pending_flag
+			set_temp_variable = { crimea_requested_influence_change = 4 }
+			set_temp_variable = { crimea_influence_history_source = 5 }
+			set_temp_variable = { crimea_tatar_influence_sponsor = UKR.id }
+			UKR_crimean_bop_limit_historical_tatar_gain = yes
+			UKR_crimean_bop_apply_tatar_coalition_influence_gain = yes
+			set_country_flag = { flag = UKR_crimean_bop_tatar_schools_cooldown_flag days = 365 value = 1 }
+			if = {
+				limit = { NOT = { has_active_mission = UKR_crimean_bop_international_support_mission } }
+				set_variable = { UKR_crimean_bop_international_support_sponsor = UKR.id }
+				activate_mission = UKR_crimean_bop_international_support_mission
+			}
+			set_temp_variable = { UKR_crimean_bop_completed_decision_token = token:UKR_crimean_bop_tatar_schools_stage_1 }
+			UKR_crimean_bop_record_tatar_decision = yes
+		}
+	}
+	else = { custom_effect_tooltip = UKR_mejlis_stage_already_done_tt }
+}
+
+UKR_mejlis_complete_tatar_seats = {
+	if = {
+		limit = {
+			UKR_mejlis_crimea_influence_possible = yes
+			check_variable = { UKR_crimean_bop_tatar_seats_phase = 0 }
+		}
+		custom_effect_tooltip = UKR_mejlis_completes_tatar_seats_tt
+		hidden_effect = {
+			if = {
+				limit = { has_active_mission = UKR_crimean_bop_tatar_seats_stage_1_mission }
+				remove_mission = UKR_crimean_bop_tatar_seats_stage_1_mission
+			}
+			set_variable = { UKR_crimean_bop_tatar_seats_phase = 1 }
+			clr_country_flag = UKR_crimean_bop_tatar_seats_pending_flag
+			set_temp_variable = { crimea_requested_influence_change = 6 }
+			set_temp_variable = { crimea_influence_history_source = 5 }
+			set_temp_variable = { crimea_tatar_influence_sponsor = UKR.id }
+			UKR_crimean_bop_limit_historical_tatar_gain = yes
+			UKR_crimean_bop_transfer_influence_from_ukraine_to_crimean_tatars = yes
+			set_temp_variable = { UKR_crimean_bop_completed_decision_token = token:UKR_crimean_bop_tatar_seats_stage_1 }
+			UKR_crimean_bop_record_tatar_decision = yes
+		}
+	}
+	else = { custom_effect_tooltip = UKR_mejlis_stage_already_done_tt }
 }
