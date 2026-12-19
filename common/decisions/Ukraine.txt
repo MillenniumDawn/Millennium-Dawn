@@ -6430,7 +6430,7 @@ UKR_reorganize_navy_category = {
 			}
 			set_country_flag = UKR_reorganize_navy_finish_ternopil_construction_flag
 			set_variable = { UKR_parade_corvettes_at_order = num_ships_with_type@corvette }
-			hidden_effect = { add_to_variable = { UKR_navy_rebuilt_projects = 1 } }
+			add_to_variable = { UKR_navy_rebuilt_projects = 1 }
 		}
 	}
 
@@ -13423,12 +13423,17 @@ UKR_modernize_sov_category = {
 			set_country_flag = UKR_develop_t64bm_bulat_flag
 			if = {
 				limit = {
-					date > 2020.01.01
+					date > 2014.01.01
 					has_country_flag = UKR_develop_t84_yatagan_flag
+					has_country_flag = UKR_equipment_develop_domestic_kombat_konus_atgm_flag
 					has_country_flag = UKR_equipment_develop_domestic_stuhna_p_atgm_flag
-					has_tech = tank_components_tech_3
+					has_completed_focus = UKR_oplit
 				}
-				unlock_decision_tooltip = UKR_develop_nota
+				if = {
+					limit = { UKR_nota_techs_researched = yes }
+					unlock_decision_tooltip = UKR_develop_nota
+				}
+				else = { unlock_decision_tooltip = UKR_develop_nota_no_tech }
 			}
 			if = {
 				limit = {
@@ -21885,7 +21890,7 @@ UKR_reactivate_sov_category = {
 
 					set_temp_variable = { treasury_change = 0.026 }
 					modify_treasury_effect = yes
-					hidden_effect = { add_to_variable = { ukraine_egypt_t62_5tdf_delivered = 13 } }
+					add_to_variable = { ukraine_egypt_t62_5tdf_delivered = 13 }
 					custom_effect_tooltip = {
 						localization_key = modifies_dynamic_modifier_tt
 						MODIFIER = UKR_modernize_sov_equipment_effect
@@ -21989,7 +21994,7 @@ UKR_reactivate_sov_category = {
 
 					set_temp_variable = { treasury_change = 0.08 }
 					modify_treasury_effect = yes
-					hidden_effect = { add_to_variable = { ukraine_egypt_t62_5tdf_delivered = 40 } }
+					add_to_variable = { ukraine_egypt_t62_5tdf_delivered = 40 }
 					custom_effect_tooltip = {
 						localization_key = modifies_dynamic_modifier_tt
 						MODIFIER = UKR_modernize_sov_equipment_effect
@@ -23486,7 +23491,7 @@ UKR_reactivate_sov_category = {
 			UKR_storage_brdm1_barrier_variant = yes
 			add_equipment_to_stockpile = { type = Heavy_Anti_tank_3 variant_name = "BRDM-1 Barrier-V" amount = UKR_9p110_barrier_batch producer = UKR }
 			hidden_effect = { UKR_storage_update_development_costs = yes }
-			hidden_effect = { set_variable = { UKR_9p110_barrier_batch = 0 } }
+			set_variable = { UKR_9p110_barrier_batch = 0 }
 		}
 	}
 
@@ -23600,7 +23605,7 @@ UKR_reactivate_sov_category = {
 			UKR_sov_variant_barrier_v = yes
 			add_equipment_to_stockpile = { type = Heavy_Anti_tank_3 variant_name = "BRDM-2 Barrier-V" amount = UKR_9p122_barrier_batch producer = UKR }
 			hidden_effect = { UKR_storage_update_development_costs = yes }
-			hidden_effect = { set_variable = { UKR_9p122_barrier_batch = 0 } }
+			set_variable = { UKR_9p122_barrier_batch = 0 }
 		}
 	}
 
@@ -24258,6 +24263,170 @@ UKR_reactivate_sov_category = {
 		}
 	}
 
+	UKR_storage_su15_upkeep = {
+		icon = jet_aircraft
+
+		ai_will_do = {
+			base = 5
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			OR = {
+				is_ai = yes
+				check_variable = { UKR_storage_selected_row = 6 }
+				AND = {
+					check_variable = { UKR_storage_selected_row = UKR_storage_open_section }
+					has_decision = UKR_storage_su15_upkeep
+				}
+				check_variable = { UKR_storage_selected_row = 66 }
+			}
+			UKR_storage_su15_upkeep_shown = yes
+		}
+
+		available = {
+			UKR_storage_su15_upkeep_ready = yes
+		}
+
+		custom_cost_trigger = {
+			UKR_storage_su15_upkeep_cost = yes
+		}
+
+		custom_cost_text = UKR_storage_su15_upkeep_price
+		days_remove = var:UKR_storage_su15_upkeep_days
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_storage_su15_upkeep"
+			hidden_effect = {
+				set_temp_variable = { ukr_storage_upkeep_bill = UKR_storage_su15_upkeep_price }
+				UKR_storage_pay_upkeep = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_storage_su15_upkeep"
+			custom_effect_tooltip = UKR_storage_su15_kept_tt
+			hidden_effect = { UKR_storage_su15_mark_serviced = yes }
+		}
+	}
+
+	UKR_storage_su15_restoration = {
+		icon = GFX_decision_jet_aircraft
+
+		# the AI only wants these interceptors back in a war
+		ai_will_do = {
+			base = 0
+			modifier = { add = 10 has_war = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			OR = {
+				is_ai = yes
+				check_variable = { UKR_storage_selected_row = 6 }
+				AND = {
+					check_variable = { UKR_storage_selected_row = UKR_storage_open_section }
+					has_decision = UKR_storage_su15_restoration
+				}
+				check_variable = { UKR_storage_selected_row = 66 }
+			}
+			UKR_storage_su15_restoration_shown = yes
+		}
+
+		available = {
+			UKR_storage_su15_restoration_ready = yes
+		}
+
+		custom_cost_trigger = {
+			UKR_storage_su15_restoration_cost = yes
+		}
+		custom_cost_text = cost_0_05
+		days_remove = 90
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_storage_su15_restoration"
+			hidden_effect = {
+				set_temp_variable = { treasury_change = -0.05 }
+				modify_treasury_effect = yes
+			}
+			# a squadron of 12, or what is left
+			set_variable = { ukraine_su15_restoration_batch = ukraine_has_su15_stockpile }
+			clamp_variable = { var = ukraine_su15_restoration_batch max = 12 }
+			subtract_from_variable = { ukraine_has_su15_stockpile = ukraine_su15_restoration_batch tooltip = UKR_storage_su15_restored_tt }
+			hidden_effect = { UKR_storage_refresh = yes }
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_storage_su15_restoration"
+			custom_effect_tooltip = UKR_storage_su15_restoration_done_tt
+			hidden_effect = {
+				add_equipment_to_stockpile = { type = medium_plane_fighter_airframe_1 variant_name = "Su-15TM" amount = ukraine_su15_restoration_batch producer = SOV }
+				set_variable = { ukraine_su15_restoration_batch = 0 }
+			}
+		}
+	}
+
+	UKR_storage_su15_scrap = {
+		icon = GFX_decision_jet_aircraft
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			OR = {
+				is_ai = yes
+				check_variable = { UKR_storage_selected_row = 6 }
+				AND = {
+					check_variable = { UKR_storage_selected_row = UKR_storage_open_section }
+					has_decision = UKR_storage_su15_scrap
+				}
+				check_variable = { UKR_storage_selected_row = 66 }
+			}
+			UKR_storage_su15_scrap_shown = yes
+		}
+
+		available = {
+			UKR_storage_su15_scrap_ready = yes
+		}
+
+		highlight_states = {
+			highlight_states_trigger = { state = 696 }
+			highlight_color_while_active = 3
+			highlight_color_before_active = 2
+		}
+
+		on_map_mode = map_and_decisions_view
+		days_remove = 90
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_storage_su15_scrap"
+
+			# 10 million plus up to 10 million more, depending on how many are still stored
+			set_temp_variable = { treasury_change = { value = ukraine_has_su15_stockpile divide = 52 } }
+			clamp_temp_variable = { var = treasury_change max = 1 }
+			add_to_temp_variable = { treasury_change = 1 }
+			multiply_temp_variable = { treasury_change = -0.01 }
+			modify_treasury_effect = yes
+
+			hidden_effect = {
+				set_variable = { ukraine_has_su15_stockpile = 0 }
+				UKR_storage_refresh = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_storage_su15_scrap"
+			custom_effect_tooltip = UKR_storage_su15_scrapped_tt
+			if = {
+				limit = { owns_state = 696 controls_state = 696 }
+				696 = { add_dynamic_modifier = { modifier = UKR_scrapped_su15_resources days = 365 } }
+			}
+		}
+	}
+
 	ukr_modernize_sov_equipment_mig23_upkeep = {
 		icon = jet_aircraft
 
@@ -24483,7 +24652,7 @@ UKR_reactivate_sov_category = {
 		}
 	}
 
-	ukr_modernize_sov_equipment_mig21_croatia_overhaul = {
+	ukr_modernize_sov_equipment_mig21_croatia_offer = {
 		icon = GFX_decision_jet_aircraft
 
 		visible = {
@@ -24492,55 +24661,23 @@ UKR_reactivate_sov_category = {
 				check_variable = { UKR_storage_selected_row = 6 }
 				AND = {
 					check_variable = { UKR_storage_selected_row = UKR_storage_open_section }
-					has_decision = ukr_modernize_sov_equipment_mig21_croatia_overhaul
+					has_decision = ukr_modernize_sov_equipment_mig21_croatia_offer
 				}
 				check_variable = { UKR_storage_selected_row = 65 }
 			}
-			ukr_modernize_sov_equipment_mig21_croatia_overhaul_shown = yes
+			ukr_modernize_sov_equipment_mig21_croatia_offer_shown = yes
 		}
 
 		available = {
-			ukr_modernize_sov_equipment_mig21_croatia_overhaul_ready = yes
+			ukr_modernize_sov_equipment_mig21_croatia_offer_ready = yes
 		}
 
 		ai_will_do = { base = 8 }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision ukr_modernize_sov_equipment_mig21_croatia_overhaul"
+			log = "[GetDateText]: [Root.GetTag]: Decision ukr_modernize_sov_equipment_mig21_croatia_offer"
 			set_country_flag = UKR_mig21_croatia_open_flag
-			set_variable = { UKR_mig21_croatia_price = 0.014 }
-			CRO = { country_event = ukraine_croatian_mig21.1 }
-		}
-	}
-
-	ukr_modernize_sov_equipment_mig21_croatia_upgrade = {
-		icon = GFX_decision_jet_aircraft
-
-		visible = {
-			OR = {
-				is_ai = yes
-				check_variable = { UKR_storage_selected_row = 6 }
-				AND = {
-					check_variable = { UKR_storage_selected_row = UKR_storage_open_section }
-					has_decision = ukr_modernize_sov_equipment_mig21_croatia_upgrade
-				}
-				check_variable = { UKR_storage_selected_row = 65 }
-			}
-			ukr_modernize_sov_equipment_mig21_croatia_upgrade_shown = yes
-		}
-
-		available = {
-			ukr_modernize_sov_equipment_mig21_croatia_upgrade_ready = yes
-		}
-
-		ai_will_do = { base = 3 }
-
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision ukr_modernize_sov_equipment_mig21_croatia_upgrade"
-			set_country_flag = UKR_mig21_croatia_open_flag
-			set_variable = { UKR_mig21_croatia_price = 0.024 }
-			set_country_flag = UKR_mig21_croatia_upgraded_flag
-			CRO = { country_event = ukraine_croatian_mig21.1 }
+			country_event = ukraine_croatian_mig21.6
 		}
 	}
 
@@ -24912,6 +25049,54 @@ UKR_reactivate_sov_category = {
 		}
 	}
 
+	UKR_storage_mi2_upkeep = {
+		icon = GFX_decision_icon_UKR_modernize_sov_mi24pu1
+
+		ai_will_do = {
+			base = 5
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			OR = {
+				is_ai = yes
+				check_variable = { UKR_storage_selected_row = 100 }
+				AND = {
+					check_variable = { UKR_storage_selected_row = UKR_storage_open_section }
+					has_decision = UKR_storage_mi2_upkeep
+				}
+				check_variable = { UKR_storage_selected_row = 70 }
+			}
+			UKR_storage_mi2_upkeep_shown = yes
+		}
+
+		available = {
+			UKR_storage_mi2_upkeep_ready = yes
+		}
+
+		custom_cost_trigger = {
+			UKR_storage_mi2_upkeep_cost = yes
+		}
+
+		custom_cost_text = UKR_storage_mi2_upkeep_price
+		days_remove = var:UKR_storage_mi2_upkeep_days
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_storage_mi2_upkeep"
+			hidden_effect = {
+				set_temp_variable = { ukr_storage_upkeep_bill = UKR_storage_mi2_upkeep_price }
+				UKR_storage_pay_upkeep = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_storage_mi2_upkeep"
+			custom_effect_tooltip = UKR_storage_mi2_kept_tt
+			hidden_effect = { UKR_storage_mi2_mark_serviced = yes }
+		}
+	}
+
 	UKR_modernize_mi2msb = {
 		icon = GFX_decision_icon_UKR_mi2
 		fire_only_once = yes
@@ -24927,10 +25112,7 @@ UKR_reactivate_sov_category = {
 					has_decision = UKR_modernize_mi2msb
 				}
 			}
-			has_completed_focus = UKR_motor_sich
-			date > 2010.12.31
-			NOT = { has_country_flag = UKR_modernize_mi2msb_flag }
-			NOT = { has_country_flag = UKR_mi2msb_delivery_pending }
+			UKR_modernize_mi2msb_shown = yes
 			NOT = { has_decision = UKR_modernize_mi2msb_no_tech }
 			OR = {
 				has_decision = UKR_modernize_mi2msb
@@ -24981,10 +25163,7 @@ UKR_reactivate_sov_category = {
 					has_decision = UKR_modernize_mi2msb_no_tech
 				}
 			}
-			has_completed_focus = UKR_motor_sich
-			date > 2010.12.31
-			NOT = { has_country_flag = UKR_modernize_mi2msb_flag }
-			NOT = { has_country_flag = UKR_mi2msb_delivery_pending }
+			UKR_modernize_mi2msb_shown = yes
 			NOT = { has_decision = UKR_modernize_mi2msb }
 			OR = {
 				has_decision = UKR_modernize_mi2msb_no_tech
@@ -25019,42 +25198,95 @@ UKR_reactivate_sov_category = {
 		}
 	}
 
-	UKR_storage_mi6a_upkeep = {
-		icon = GFX_decision_icon_UKR_storage_mi6a
-		days_remove = 60
+	UKR_storage_mi2_scrap = {
+		icon = GFX_decision_icon_UKR_mi2
+
+		# the AI keeps the airframes for Motor Sich
+		ai_will_do = {
+			base = 0
+			modifier = { add = 5 has_country_flag = UKR_modernize_mi2msb_flag }
+		}
+
 		visible = {
-			check_variable = { ukraine_has_mi6a_stockpile > 0 }
 			OR = {
 				is_ai = yes
 				check_variable = { UKR_storage_selected_row = 100 }
-				check_variable = { UKR_storage_selected_row = 76 }
+				AND = {
+					check_variable = { UKR_storage_selected_row = UKR_storage_open_section }
+					has_decision = UKR_storage_mi2_scrap
+				}
+				check_variable = { UKR_storage_selected_row = 70 }
 			}
+			UKR_storage_mi2_scrap_shown = yes
 		}
 
 		available = {
-			UKR_storage_mi6a_storage_ready = yes
-			custom_trigger_tooltip = {
-				tooltip = UKR_storage_mi6a_maintenance_due_tt
-				NOT = { has_country_flag = UKR_storage_mi6a_kept_flag }
+			UKR_storage_mi2_scrap_ready = yes
+		}
+
+		days_remove = 30
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_storage_mi2_scrap"
+			custom_effect_tooltip = UKR_storage_mi2_consume_tt
+			hidden_effect = {
+				set_variable = { ukraine_has_mi2_stockpile = 0 }
+				UKR_storage_refresh = yes
 			}
 		}
 
-		custom_cost_trigger = { NOT = { check_variable = { treasury < 0.02 } } }
-		custom_cost_text = cost_0_02
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_storage_mi2_scrap"
+			694 = {
+				if = {
+					limit = { is_controlled_by = ROOT }
+					add_dynamic_modifier = { modifier = UKR_mi2_scrap_aluminium days = 180 }
+				}
+			}
+		}
+	}
+
+	UKR_storage_mi6a_upkeep = {
+		icon = GFX_decision_icon_UKR_storage_mi6a
 
 		ai_will_do = {
-			base = 4
-			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			base = 5
 			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
 		}
+
+		visible = {
+			OR = {
+				is_ai = yes
+				check_variable = { UKR_storage_selected_row = 100 }
+				AND = {
+					check_variable = { UKR_storage_selected_row = UKR_storage_open_section }
+					has_decision = UKR_storage_mi6a_upkeep
+				}
+				check_variable = { UKR_storage_selected_row = 76 }
+			}
+			UKR_storage_mi6a_upkeep_shown = yes
+		}
+
+		available = {
+			UKR_storage_mi6a_upkeep_ready = yes
+		}
+
+		custom_cost_trigger = {
+			UKR_storage_mi6a_upkeep_cost = yes
+		}
+
+		custom_cost_text = UKR_storage_mi6a_upkeep_price
+		days_remove = var:UKR_storage_mi6a_upkeep_days
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision UKR_storage_mi6a_upkeep"
 			hidden_effect = {
-				set_temp_variable = { treasury_change = -0.02 }
-				modify_treasury_effect = yes
+				set_temp_variable = { ukr_storage_upkeep_bill = UKR_storage_mi6a_upkeep_price }
+				UKR_storage_pay_upkeep = yes
 			}
 		}
+
 		remove_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_storage_mi6a_upkeep"
 			custom_effect_tooltip = UKR_storage_mi6a_kept_tt
@@ -25219,40 +25451,45 @@ UKR_reactivate_sov_category = {
 
 	UKR_storage_mi26_upkeep = {
 		icon = GFX_decision_icon_UKR_storage_mi26
-		days_remove = 60
+
+		ai_will_do = {
+			base = 5
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
 		visible = {
-			check_variable = { ukraine_has_mi26_stockpile > 0 }
 			OR = {
 				is_ai = yes
 				check_variable = { UKR_storage_selected_row = 100 }
+				AND = {
+					check_variable = { UKR_storage_selected_row = UKR_storage_open_section }
+					has_decision = UKR_storage_mi26_upkeep
+				}
 				check_variable = { UKR_storage_selected_row = 77 }
 			}
+			UKR_storage_mi26_upkeep_shown = yes
 		}
 
 		available = {
-			UKR_storage_mi26_storage_ready = yes
-			custom_trigger_tooltip = {
-				tooltip = UKR_storage_mi26_maintenance_due_tt
-				NOT = { has_country_flag = UKR_storage_mi26_kept_flag }
-			}
+			UKR_storage_mi26_upkeep_ready = yes
 		}
 
-		custom_cost_trigger = { NOT = { check_variable = { treasury < 0.03 } } }
-		custom_cost_text = cost_0_03
-
-		ai_will_do = {
-			base = 4
-			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
-			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		custom_cost_trigger = {
+			UKR_storage_mi26_upkeep_cost = yes
 		}
+
+		custom_cost_text = UKR_storage_mi26_upkeep_price
+		days_remove = var:UKR_storage_mi26_upkeep_days
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision UKR_storage_mi26_upkeep"
 			hidden_effect = {
-				set_temp_variable = { treasury_change = -0.03 }
-				modify_treasury_effect = yes
+				set_temp_variable = { ukr_storage_upkeep_bill = UKR_storage_mi26_upkeep_price }
+				UKR_storage_pay_upkeep = yes
 			}
 		}
+
 		remove_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_storage_mi26_upkeep"
 			custom_effect_tooltip = UKR_storage_mi26_kept_tt
@@ -25415,6 +25652,54 @@ UKR_reactivate_sov_category = {
 		}
 	}
 
+	UKR_storage_ka25_upkeep = {
+		icon = GFX_decision_icon_UKR_modernize_sov_mi24pu1
+
+		ai_will_do = {
+			base = 5
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			OR = {
+				is_ai = yes
+				check_variable = { UKR_storage_selected_row = 100 }
+				AND = {
+					check_variable = { UKR_storage_selected_row = UKR_storage_open_section }
+					has_decision = UKR_storage_ka25_upkeep
+				}
+				check_variable = { UKR_storage_selected_row = 75 }
+			}
+			UKR_storage_ka25_upkeep_shown = yes
+		}
+
+		available = {
+			UKR_storage_ka25_upkeep_ready = yes
+		}
+
+		custom_cost_trigger = {
+			UKR_storage_ka25_upkeep_cost = yes
+		}
+
+		custom_cost_text = UKR_storage_ka25_upkeep_price
+		days_remove = var:UKR_storage_ka25_upkeep_days
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_storage_ka25_upkeep"
+			hidden_effect = {
+				set_temp_variable = { ukr_storage_upkeep_bill = UKR_storage_ka25_upkeep_price }
+				UKR_storage_pay_upkeep = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_storage_ka25_upkeep"
+			custom_effect_tooltip = UKR_storage_ka25_kept_tt
+			hidden_effect = { UKR_storage_ka25_mark_serviced = yes }
+		}
+	}
+
 	UKR_storage_ka25_sell_to_bulgaria = {
 		icon = GFX_decision_icon_UKR_modernize_sov_mi24pu1
 
@@ -25429,7 +25714,7 @@ UKR_reactivate_sov_category = {
 		}
 
 		available = {
-			UKR_storage_ka25_ready = yes
+			UKR_storage_ka25_sale_ready = yes
 			custom_trigger_tooltip = {
 				tooltip = UKR_storage_ka25_bulgarian_buyer_tt
 				UKR_storage_ka25_bulgaria_can_buy = yes
@@ -25570,6 +25855,54 @@ UKR_reactivate_sov_category = {
 		ai_will_do = { base = 1 }
 	}
 
+	UKR_storage_yak38_upkeep = {
+		icon = jet_aircraft
+
+		ai_will_do = {
+			base = 5
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			OR = {
+				is_ai = yes
+				check_variable = { UKR_storage_selected_row = 10 }
+				AND = {
+					check_variable = { UKR_storage_selected_row = UKR_storage_open_section }
+					has_decision = UKR_storage_yak38_upkeep
+				}
+				check_variable = { UKR_storage_selected_row = 69 }
+			}
+			UKR_storage_yak38_upkeep_shown = yes
+		}
+
+		available = {
+			UKR_storage_yak38_upkeep_ready = yes
+		}
+
+		custom_cost_trigger = {
+			UKR_storage_yak38_upkeep_cost = yes
+		}
+
+		custom_cost_text = UKR_storage_yak38_upkeep_price
+		days_remove = var:UKR_storage_yak38_upkeep_days
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_storage_yak38_upkeep"
+			hidden_effect = {
+				set_temp_variable = { ukr_storage_upkeep_bill = UKR_storage_yak38_upkeep_price }
+				UKR_storage_pay_upkeep = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_storage_yak38_upkeep"
+			custom_effect_tooltip = UKR_storage_yak38_kept_tt
+			hidden_effect = { UKR_storage_yak38_mark_serviced = yes }
+		}
+	}
+
 	UKR_storage_yak38_monuments = {
 		icon = varyag_yak38
 		fire_only_once = yes
@@ -25683,6 +26016,55 @@ UKR_reactivate_sov_category = {
 		}
 
 		ai_will_do = { base = 0 }
+	}
+
+	UKR_storage_carrier_upkeep = {
+		icon = jet_aircraft
+
+		ai_will_do = {
+			base = 5
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			OR = {
+				is_ai = yes
+				check_variable = { UKR_storage_selected_row = 10 }
+				AND = {
+					check_variable = { UKR_storage_selected_row = UKR_storage_open_section }
+					has_decision = UKR_storage_carrier_upkeep
+				}
+				check_variable = { UKR_storage_selected_row = 67 }
+				check_variable = { UKR_storage_selected_row = 68 }
+			}
+			UKR_storage_carrier_upkeep_shown = yes
+		}
+
+		available = {
+			UKR_storage_carrier_upkeep_ready = yes
+		}
+
+		custom_cost_trigger = {
+			UKR_storage_carrier_upkeep_cost = yes
+		}
+
+		custom_cost_text = UKR_storage_carrier_upkeep_price
+		days_remove = var:UKR_storage_carrier_upkeep_days
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_storage_carrier_upkeep"
+			hidden_effect = {
+				set_temp_variable = { ukr_storage_upkeep_bill = UKR_storage_carrier_upkeep_price }
+				UKR_storage_pay_upkeep = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_storage_carrier_upkeep"
+			custom_effect_tooltip = UKR_storage_carrier_kept_tt
+			hidden_effect = { UKR_storage_carrier_mark_serviced = yes }
+		}
 	}
 
 	UKR_storage_scrap_carrier_aircraft = {
@@ -26715,6 +27097,10 @@ UKR_reactivate_sov_category = {
 			ukr_modernize_sov_equipment_s125_reactivate_site_shown = yes
 		}
 
+		available = {
+			ukr_modernize_sov_equipment_s125_reactivate_site_ready = yes
+		}
+
 		custom_cost_trigger = {
 			ukr_modernize_sov_equipment_s125_reactivate_site_cost = yes
 		}
@@ -26786,6 +27172,10 @@ UKR_reactivate_sov_category = {
 				check_variable = { UKR_storage_selected_row = 33 }
 			}
 			ukr_modernize_sov_equipment_s125_reactivate_modernized_site_shown = yes
+		}
+
+		available = {
+			ukr_modernize_sov_equipment_s125_reactivate_modernized_site_ready = yes
 		}
 
 		custom_cost_trigger = {
@@ -26913,6 +27303,7 @@ UKR_reactivate_sov_category = {
 						check_variable = { UKR_storage_selected_row = 8 }
 						check_variable = { UKR_storage_selected_row = 81 }
 						check_variable = { UKR_storage_selected_row = 82 }
+						check_variable = { UKR_storage_selected_row = 83 }
 						check_variable = { UKR_storage_selected_row = 86 }
 					}
 				}
@@ -27493,6 +27884,486 @@ UKR_reactivate_sov_category = {
 		}
 	}
 
+	UKR_storage_s60_upkeep = {
+		icon = GFX_decision_arms_industry
+
+		ai_will_do = {
+			base = 5
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			OR = {
+				is_ai = yes
+				check_variable = { UKR_storage_selected_row = 3 }
+				AND = {
+					check_variable = { UKR_storage_selected_row = UKR_storage_open_section }
+					has_decision = UKR_storage_s60_upkeep
+				}
+				check_variable = { UKR_storage_selected_row = 37 }
+			}
+			UKR_storage_s60_upkeep_shown = yes
+		}
+
+		available = {
+			UKR_storage_s60_upkeep_ready = yes
+		}
+
+		custom_cost_trigger = {
+			UKR_storage_s60_upkeep_cost = yes
+		}
+
+		custom_cost_text = UKR_storage_s60_upkeep_price
+		days_remove = var:UKR_storage_s60_upkeep_days
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_storage_s60_upkeep"
+			hidden_effect = {
+				set_temp_variable = { ukr_storage_upkeep_bill = UKR_storage_s60_upkeep_price }
+				UKR_storage_pay_upkeep = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_storage_s60_upkeep"
+			custom_effect_tooltip = UKR_storage_s60_kept_tt
+			hidden_effect = { UKR_storage_s60_mark_serviced = yes }
+		}
+	}
+
+	UKR_storage_ks19_upkeep = {
+		icon = GFX_decision_arms_industry
+
+		ai_will_do = {
+			base = 5
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			OR = {
+				is_ai = yes
+				check_variable = { UKR_storage_selected_row = 7 }
+				AND = {
+					check_variable = { UKR_storage_selected_row = UKR_storage_open_section }
+					has_decision = UKR_storage_ks19_upkeep
+				}
+				check_variable = { UKR_storage_selected_row = 78 }
+			}
+			UKR_storage_ks19_upkeep_shown = yes
+		}
+
+		available = {
+			UKR_storage_ks19_upkeep_ready = yes
+		}
+
+		custom_cost_trigger = {
+			UKR_storage_ks19_upkeep_cost = yes
+		}
+
+		custom_cost_text = UKR_storage_ks19_upkeep_price
+		days_remove = var:UKR_storage_ks19_upkeep_days
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_storage_ks19_upkeep"
+			hidden_effect = {
+				set_temp_variable = { ukr_storage_upkeep_bill = UKR_storage_ks19_upkeep_price }
+				UKR_storage_pay_upkeep = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_storage_ks19_upkeep"
+			custom_effect_tooltip = UKR_storage_ks19_kept_tt
+			hidden_effect = { UKR_storage_ks19_mark_serviced = yes }
+		}
+	}
+
+	UKR_storage_ppsh_upkeep = {
+		icon = GFX_decision_arms_industry
+
+		ai_will_do = {
+			base = 5
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			OR = {
+				is_ai = yes
+				check_variable = { UKR_storage_selected_row = 8 }
+				AND = {
+					check_variable = { UKR_storage_selected_row = UKR_storage_open_section }
+					has_decision = UKR_storage_ppsh_upkeep
+				}
+				check_variable = { UKR_storage_selected_row = 83 }
+			}
+			UKR_storage_ppsh_upkeep_shown = yes
+		}
+
+		available = {
+			UKR_storage_ppsh_upkeep_ready = yes
+		}
+
+		custom_cost_trigger = {
+			UKR_storage_ppsh_upkeep_cost = yes
+		}
+
+		custom_cost_text = UKR_storage_ppsh_upkeep_price
+		days_remove = var:UKR_storage_ppsh_upkeep_days
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_storage_ppsh_upkeep"
+			hidden_effect = {
+				set_temp_variable = { ukr_storage_upkeep_bill = UKR_storage_ppsh_upkeep_price }
+				UKR_storage_pay_upkeep = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_storage_ppsh_upkeep"
+			custom_effect_tooltip = UKR_storage_ppsh_kept_tt
+			hidden_effect = { UKR_storage_ppsh_mark_serviced = yes }
+		}
+	}
+
+	UKR_storage_s60_issue = {
+		icon = GFX_decision_arms_industry
+
+		ai_will_do = {
+			base = 10
+		}
+
+		visible = {
+			OR = {
+				is_ai = yes
+				check_variable = { UKR_storage_selected_row = 3 }
+				AND = {
+					check_variable = { UKR_storage_selected_row = UKR_storage_open_section }
+					has_decision = UKR_storage_s60_issue
+				}
+				check_variable = { UKR_storage_selected_row = 37 }
+			}
+			UKR_storage_s60_issue_shown = yes
+		}
+
+		available = {
+			UKR_storage_s60_issue_ready = yes
+		}
+
+		days_remove = 10
+		days_re_enable = 0
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_storage_s60_issue"
+			custom_effect_tooltip = UKR_storage_s60_issue_wait_tt
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_storage_s60_issue"
+			custom_effect_tooltip = UKR_storage_s60_issue_back_tt
+			hidden_effect = {
+				set_temp_variable = { ukr_storage_issue_share = 1 }
+				UKR_storage_s60_issue_stock = yes
+			}
+		}
+	}
+
+	UKR_storage_s60_issue_neglected = {
+		icon = GFX_decision_arms_industry
+
+		ai_will_do = {
+			base = 10
+		}
+
+		visible = {
+			OR = {
+				is_ai = yes
+				check_variable = { UKR_storage_selected_row = 3 }
+				AND = {
+					check_variable = { UKR_storage_selected_row = UKR_storage_open_section }
+					has_decision = UKR_storage_s60_issue_neglected
+				}
+				check_variable = { UKR_storage_selected_row = 37 }
+			}
+			UKR_storage_s60_issue_neglected_shown = yes
+		}
+
+		available = {
+			UKR_storage_s60_issue_neglected_ready = yes
+		}
+
+		days_remove = 90
+		days_re_enable = 0
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_storage_s60_issue_neglected"
+			custom_effect_tooltip = UKR_storage_s60_issue_slow_tt
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_storage_s60_issue_neglected"
+			custom_effect_tooltip = UKR_storage_s60_issue_part_tt
+			hidden_effect = {
+				set_temp_variable = { ukr_storage_issue_share = 0.67 }
+				UKR_storage_s60_issue_stock = yes
+			}
+		}
+	}
+
+	UKR_storage_s60_site = {
+		icon = GFX_decision_launch_missile
+
+		ai_will_do = {
+			base = 30
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			OR = {
+				is_ai = yes
+				check_variable = { UKR_storage_selected_row = 3 }
+				AND = {
+					check_variable = { UKR_storage_selected_row = UKR_storage_open_section }
+					has_decision = UKR_storage_s60_site
+				}
+				check_variable = { UKR_storage_selected_row = 37 }
+			}
+			UKR_storage_s60_site_shown = yes
+		}
+
+		available = {
+			UKR_storage_s60_site_ready = yes
+		}
+
+		custom_cost_trigger = {
+			UKR_storage_s60_site_cost = yes
+		}
+		custom_cost_text = cost_0_01
+		highlight_states = {
+			highlight_states_trigger = {
+				OR = {
+					state = 1087
+					state = 696
+					state = 1086
+					state = 1085
+				}
+			}
+			highlight_color_while_active = 3
+			highlight_color_before_active = 2
+		}
+
+		on_map_mode = map_and_decisions_view
+		days_remove = 90
+		days_re_enable = 0
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_storage_s60_site"
+			hidden_effect = {
+				set_temp_variable = { treasury_change = -0.01 }
+				modify_treasury_effect = yes
+			}
+			subtract_from_variable = { ukraine_has_s60_stockpile = 20 tooltip = UKR_storage_s60_taken_tt }
+			hidden_effect = { UKR_storage_refresh = yes }
+			custom_effect_tooltip = UKR_storage_s60_site_wait_tt
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_storage_s60_site"
+			custom_effect_tooltip = UKR_storage_s60_site_tt
+			if = {
+				limit = { UKR_s125_site_free = yes }
+				random_owned_controlled_state = {
+					limit = { UKR_s125_site_state = yes }
+					add_building_construction = { type = anti_air_building level = 1 instant_build = yes }
+				}
+			}
+			else = {
+				add_to_variable = { ukraine_has_s60_stockpile = 20 }
+				custom_effect_tooltip = UKR_storage_s60_no_site_tt
+				hidden_effect = { UKR_storage_refresh = yes }
+			}
+		}
+	}
+
+	UKR_storage_s60_mount = {
+		icon = GFX_UKR_decision_icon_utility_vehicle_tender_kraz_truck
+
+		ai_will_do = {
+			base = 30
+		}
+
+		visible = {
+			OR = {
+				is_ai = yes
+				check_variable = { UKR_storage_selected_row = 3 }
+				AND = {
+					check_variable = { UKR_storage_selected_row = UKR_storage_open_section }
+					has_decision = UKR_storage_s60_mount
+				}
+				check_variable = { UKR_storage_selected_row = 37 }
+			}
+			UKR_storage_s60_mount_shown = yes
+		}
+
+		available = {
+			UKR_storage_s60_mount_ready = yes
+		}
+
+		days_remove = 60
+		days_re_enable = 0
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_storage_s60_mount"
+			subtract_from_variable = { ukraine_has_s60_stockpile = 20 tooltip = UKR_storage_s60_taken_tt }
+			hidden_effect = { UKR_storage_refresh = yes }
+			country_event = ukraine_storage_s60.1
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_storage_s60_mount"
+			custom_effect_tooltip = UKR_storage_s60_mount_done_tt
+			hidden_effect = { UKR_storage_s60_mount_deliver = yes }
+		}
+	}
+
+	UKR_storage_ks19_issue = {
+		icon = GFX_decision_icon_UKR_modernize_sov_t55
+
+		ai_will_do = {
+			base = 50
+		}
+
+		visible = {
+			OR = {
+				is_ai = yes
+				check_variable = { UKR_storage_selected_row = 7 }
+				AND = {
+					check_variable = { UKR_storage_selected_row = UKR_storage_open_section }
+					has_decision = UKR_storage_ks19_issue
+				}
+				check_variable = { UKR_storage_selected_row = 78 }
+			}
+			UKR_storage_ks19_issue_shown = yes
+		}
+
+		available = {
+			UKR_storage_ks19_issue_ready = yes
+		}
+
+		days_remove = 10
+		days_re_enable = 0
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_storage_ks19_issue"
+			custom_effect_tooltip = UKR_storage_ks19_issue_wait_tt
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_storage_ks19_issue"
+			custom_effect_tooltip = UKR_storage_ks19_issue_back_tt
+			hidden_effect = {
+				set_temp_variable = { ukr_storage_issue_share = 1 }
+				UKR_storage_ks19_issue_stock = yes
+			}
+		}
+	}
+
+	UKR_storage_ks19_issue_neglected = {
+		icon = GFX_decision_icon_UKR_modernize_sov_t55
+
+		ai_will_do = {
+			base = 50
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			OR = {
+				is_ai = yes
+				check_variable = { UKR_storage_selected_row = 7 }
+				AND = {
+					check_variable = { UKR_storage_selected_row = UKR_storage_open_section }
+					has_decision = UKR_storage_ks19_issue_neglected
+				}
+				check_variable = { UKR_storage_selected_row = 78 }
+			}
+			UKR_storage_ks19_issue_neglected_shown = yes
+		}
+
+		available = {
+			UKR_storage_ks19_issue_neglected_ready = yes
+		}
+
+		custom_cost_trigger = {
+			UKR_storage_ks19_issue_neglected_cost = yes
+		}
+		custom_cost_text = cost_0_01
+		days_remove = 90
+		days_re_enable = 0
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_storage_ks19_issue_neglected"
+			hidden_effect = {
+				set_temp_variable = { treasury_change = -0.01 }
+				modify_treasury_effect = yes
+			}
+			custom_effect_tooltip = UKR_storage_ks19_issue_slow_tt
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_storage_ks19_issue_neglected"
+			custom_effect_tooltip = UKR_storage_ks19_issue_part_tt
+			hidden_effect = {
+				set_temp_variable = { ukr_storage_issue_share = 0.67 }
+				UKR_storage_ks19_issue_stock = yes
+			}
+		}
+	}
+
+	UKR_storage_ks19_mount = {
+		icon = GFX_decision_icon_UKR_develop_domestic_2s22_bohdana
+
+		ai_will_do = {
+			base = 30
+		}
+
+		visible = {
+			OR = {
+				is_ai = yes
+				check_variable = { UKR_storage_selected_row = 7 }
+				AND = {
+					check_variable = { UKR_storage_selected_row = UKR_storage_open_section }
+					has_decision = UKR_storage_ks19_mount
+				}
+				check_variable = { UKR_storage_selected_row = 78 }
+			}
+			UKR_storage_ks19_mount_shown = yes
+		}
+
+		available = {
+			UKR_storage_ks19_mount_ready = yes
+		}
+
+		days_remove = 90
+		days_re_enable = 0
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_storage_ks19_mount"
+			subtract_from_variable = { ukraine_has_ks19_stockpile = 20 tooltip = UKR_storage_ks19_taken_tt }
+			hidden_effect = { UKR_storage_refresh = yes }
+			country_event = ukraine_storage_ks19.1
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_storage_ks19_mount"
+			custom_effect_tooltip = UKR_storage_ks19_mount_done_tt
+			hidden_effect = { UKR_storage_ks19_mount_deliver = yes }
+		}
+	}
+
 	ukr_modernize_sov_equipment_sks_upkeep = {
 		icon = GFX_decision_arms_industry
 
@@ -27603,6 +28474,7 @@ UKR_reactivate_sov_category = {
 				}
 				check_variable = { UKR_storage_selected_row = 81 }
 				check_variable = { UKR_storage_selected_row = 82 }
+				check_variable = { UKR_storage_selected_row = 83 }
 				check_variable = { UKR_storage_selected_row = 86 }
 			}
 			ukr_modernize_sov_equipment_old_small_arms_issue_shown = yes
@@ -27644,6 +28516,7 @@ UKR_reactivate_sov_category = {
 				}
 				check_variable = { UKR_storage_selected_row = 81 }
 				check_variable = { UKR_storage_selected_row = 82 }
+				check_variable = { UKR_storage_selected_row = 83 }
 				check_variable = { UKR_storage_selected_row = 86 }
 			}
 			ukr_modernize_sov_equipment_old_small_arms_issue_neglected_shown = yes
@@ -27810,6 +28683,82 @@ UKR_reactivate_sov_category = {
 			log = "[GetDateText]: [Root.GetTag]: Decision remove ukr_modernize_sov_equipment_mt12_upkeep"
 			custom_effect_tooltip = UKR_storage_mt12_kept_tt
 			hidden_effect = { UKR_storage_mt12_mark_serviced = yes }
+		}
+	}
+
+	UKR_storage_mt12_mtlb = {
+		icon = GFX_decision_icon_UKR_modernize_sov_mt_lb
+
+		ai_will_do = {
+			base = 30
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			OR = {
+				is_ai = yes
+				check_variable = { UKR_storage_selected_row = 2 }
+				check_variable = { UKR_storage_selected_row = 9 }
+				AND = {
+					check_variable = { UKR_storage_selected_row = UKR_storage_open_section }
+					has_decision = UKR_storage_mt12_mtlb
+				}
+				check_variable = { UKR_storage_selected_row = 24 }
+				check_variable = { UKR_storage_selected_row = 93 }
+			}
+			UKR_storage_mt12_mtlb_shown = yes
+		}
+
+		available = {
+			UKR_storage_mt12_mtlb_ready = yes
+		}
+
+		custom_cost_trigger = {
+			UKR_storage_mt12_mtlb_cost = yes
+		}
+		custom_cost_text = cost_0_02
+		days_remove = 60
+		days_re_enable = 0
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_storage_mt12_mtlb"
+			hidden_effect = {
+				set_temp_variable = { treasury_change = -0.02 }
+				modify_treasury_effect = yes
+			}
+			subtract_from_variable = { ukraine_has_mt12_stockpile = 20 tooltip = UKR_storage_mt12_taken_tt }
+			subtract_from_variable = { ukraine_has_mtlb_stockpile = 20 tooltip = UKR_storage_mtlb_taken_tt }
+			hidden_effect = { UKR_storage_refresh = yes }
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_storage_mt12_mtlb"
+			custom_effect_tooltip = UKR_storage_mt12_mtlb_received_tt
+			hidden_effect = {
+				if = {
+					limit = { NOT = { has_country_flag = UKR_storage_mt12_mtlb_created_flag } }
+					set_country_flag = UKR_storage_mt12_mtlb_created_flag
+					create_equipment_variant = {
+						name = "MT-LB MT-12"
+						type = Heavy_Anti_tank_1
+						allow_without_tech = yes
+						upgrades = {
+							H_AT_fire_control = 1
+							H_AT_warhead = 1
+							H_AT_Reliability = 1
+						}
+						obsolete = yes
+						icon = "GFX_UKR_LAND_AFV_Tracked_MT_LB_MT_LB_MT12"
+					}
+				}
+				add_equipment_to_stockpile = {
+					type = Heavy_Anti_tank_1
+					variant_name = "MT-LB MT-12"
+					amount = 20
+					producer = UKR
+				}
+			}
 		}
 	}
 
@@ -30935,16 +31884,14 @@ UKR_reactivate_sov_category = {
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision UKR_storage_help_bribe target: [From.GetTag]"
 			custom_effect_tooltip = UKR_storage_help_bribe_tt
-			hidden_effect = { add_to_variable = { UKR_storage_help_running = 1 } }
+			add_to_variable = { UKR_storage_help_running = 1 }
 			set_temp_variable = { treasury_change = -0.05 }
 			modify_treasury_effect = yes
 		}
 
 		remove_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision UKR_storage_help_bribe resolved, target: [From.GetTag]"
-			hidden_effect = {
-				set_variable = { UKR_storage_help_running = { value = UKR_storage_help_running subtract = 1 max = 0 } }
-			}
+			set_variable = { UKR_storage_help_running = { value = UKR_storage_help_running subtract = 1 max = 0 } }
 			random_list = {
 				50 = {
 					set_temp_variable = { percent_change = 1 }
@@ -31004,9 +31951,7 @@ UKR_reactivate_sov_category = {
 
 		remove_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision UKR_storage_help_meeting finished, target: [From.GetTag]"
-			hidden_effect = {
-				set_variable = { UKR_storage_help_running = { value = UKR_storage_help_running subtract = 1 max = 0 } }
-			}
+			set_variable = { UKR_storage_help_running = { value = UKR_storage_help_running subtract = 1 max = 0 } }
 			set_temp_variable = { percent_change = 1 }
 			set_temp_variable = { influence_target = FROM.id }
 			change_influence_percentage = yes
@@ -35843,21 +36788,6 @@ UKR_develop_domestic_equipment_decision_category = {
 					icon = "GFX_UKR_MBT_3"
 				}
 			}
-			set_country_flag = UKR_develop_bastion_flag
-			if = {
-				limit = {
-					date < 2028.01.01
-					has_country_flag = UKR_develop_nota_flag
-					has_country_flag = UKR_develop_t64bm2_bulat_flag
-					has_country_flag = UKR_develop_t_rex_flag
-					has_country_flag = UKR_equipment_develop_domestic_bulava_atgm_flag
-					has_tech = Heavy_Anti_tank_3
-					has_tech = electric_engine_tech_2
-					has_tech = large_gun_tech_2
-					has_tech = tank_components_tech_4
-				}
-				unlock_decision_tooltip = UKR_modernize_nota
-			}
 		}
 	}
 
@@ -35973,21 +36903,6 @@ UKR_develop_domestic_equipment_decision_category = {
 					icon = "GFX_UKR_MBT_3"
 				}
 			}
-			set_country_flag = UKR_develop_bastion_flag
-			if = {
-				limit = {
-					date < 2028.01.01
-					has_country_flag = UKR_develop_nota_flag
-					has_country_flag = UKR_develop_t64bm2_bulat_flag
-					has_country_flag = UKR_develop_t_rex_flag
-					has_country_flag = UKR_equipment_develop_domestic_bulava_atgm_flag
-					has_tech = Heavy_Anti_tank_3
-					has_tech = electric_engine_tech_2
-					has_tech = large_gun_tech_2
-					has_tech = tank_components_tech_4
-				}
-				unlock_decision_tooltip = UKR_modernize_nota
-			}
 		}
 	}
 
@@ -36002,27 +36917,27 @@ UKR_develop_domestic_equipment_decision_category = {
 		}
 
 		visible = {
-			date > 2020.01.01
+			date > 2014.01.01
+			UKR_nota_techs_researched = yes
+			NOT = { has_country_flag = UKR_develop_nota_no_tech_taken_flag }
 		}
 
 		custom_cost_trigger = {
 			check_variable = { treasury > 0.18 }
-			has_political_power > 25
-			has_army_experience > 12
+			has_political_power > 15
 		}
-		custom_cost_text = cost_0_18_pp_25_army_12
-		ai_hint_pp_cost = 25
+
+		custom_cost_text = development_cost_0_18_pp_15
+		ai_hint_pp_cost = 15
 
 		available = {
 			controls_state = 696 #Kharkiv
 			controls_state = 698 #Kyiv
-
 			has_country_flag = UKR_develop_t64bm_bulat_flag
 			has_country_flag = UKR_develop_t84_yatagan_flag
 			has_country_flag = UKR_equipment_develop_domestic_kombat_konus_atgm_flag
 			has_country_flag = UKR_equipment_develop_domestic_stuhna_p_atgm_flag
-
-			has_tech = tank_components_tech_3
+			has_completed_focus = UKR_oplit
 		}
 
 		modifier = {
@@ -36035,19 +36950,17 @@ UKR_develop_domestic_equipment_decision_category = {
 			highlight_color_while_active = 3
 			highlight_color_before_active = 2
 		}
-		on_map_mode = map_and_decisions_view
 
+		on_map_mode = map_and_decisions_view
 		days_remove = 240
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision UKR_develop_nota"
-
 			hidden_effect = {
-				add_political_power = -25
+				add_political_power = -15
 				set_temp_variable = { treasury_change = -0.18 }
 				modify_treasury_effect = yes
 			}
-
 			696 = { #Kharkiv
 				add_state_modifier = {
 					modifier = {
@@ -36060,61 +36973,85 @@ UKR_develop_domestic_equipment_decision_category = {
 
 		remove_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_develop_nota"
-			custom_effect_tooltip = UKR_vote_bonus_military_up_10_tt
-			army_experience = 6
+			UKR_nota_finish_development = yes
+		}
+	}
 
-			if = {
-				limit = { NOT = { has_tech = mbt_tech_3 } }
-				set_technology = { mbt_tech_3 = 1 }
-			}
-			if = {
-				limit = { NOT = { has_tech = nera_armor_tech_3 } }
-				set_technology = { nera_armor_tech_3 = 1 }
-			}
-			if = {
-				limit = { NOT = { has_tech = diesel_engine_tech_6 } }
-				set_technology = { diesel_engine_tech_6 = 1 }
-			}
-			if = {
-				limit = { NOT = { has_tech = large_gun_tech } }
-				set_technology = { large_gun_tech = 1 }
-			}
+	UKR_develop_nota_no_tech = {
+		icon = GFX_decision_icon_UKR_develop_domestic_nota
+		fire_only_once = yes
 
-			create_equipment_variant = {
-				name = "Obj. 477A1 Nota"
-				type = medium_tank_chassis_3
-				parent_version = 0
-				allow_without_tech = yes
-				modules = {
-					main_armament_slot = tank_large_cannon
-					secondary_armament_slot = crows_mg
-					ammunition_load_slot = mixed_main_ammo_2
-					turret_type_slot = tank_unmanned_turret
-					suspension_type_slot = tank_torsion_bar_suspension_heavy
-					armor_type_slot = nera_armor_gen3
-					engine_type_slot = tank_diesel_engine_gen6
-					reload_type_slot = revolver_magazine
-					special_type_slot_1 = empty
-					special_type_slot_3 = smoke_launchers
-					special_type_slot_4 = tank_battlestation_2
-					special_type_slot_6 = reactive_armor_gen2
-				}
-				upgrades = { tank_nsb_armor_upgrade = 6 }
-				obsolete = no
-				icon = "GFX_OBJECT_477A1_NOTA_PROTOTYPE"
-				model = "SOV_armor_Bat_3_entity"
-				design_team = mio:UKR_kmdb_tank_manufacturer
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			date > 2014.01.01
+			NOT = { UKR_nota_techs_researched = yes }
+		}
+
+		custom_cost_trigger = {
+			check_variable = { treasury > 0.28 }
+			has_political_power > 25
+			has_army_experience > 12
+		}
+
+		custom_cost_text = development_cost_0_28_pp_25_army_12
+		ai_hint_pp_cost = 25
+
+		available = {
+			controls_state = 696 #Kharkiv
+			controls_state = 698 #Kyiv
+			has_country_flag = UKR_develop_t64bm_bulat_flag
+			has_country_flag = UKR_develop_t84_yatagan_flag
+			has_country_flag = UKR_equipment_develop_domestic_kombat_konus_atgm_flag
+			has_country_flag = UKR_equipment_develop_domestic_stuhna_p_atgm_flag
+			has_completed_focus = UKR_oplit
+		}
+
+		modifier = {
+			research_speed_factor = 0.02
+			industrial_capacity_factory = -0.005
+		}
+
+		highlight_states = {
+			highlight_states_trigger = { state = 696 }
+			highlight_color_while_active = 3
+			highlight_color_before_active = 2
+		}
+
+		on_map_mode = map_and_decisions_view
+		days_remove = 360
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_develop_nota_no_tech"
+			set_country_flag = UKR_develop_nota_no_tech_taken_flag
+			hidden_effect = {
+				add_political_power = -25
+				army_experience = -12
+				set_temp_variable = { treasury_change = -0.28 }
+				modify_treasury_effect = yes
 			}
 			696 = { #Kharkiv
 				add_state_modifier = {
 					modifier = {
-						local_factories = 0.09
-						local_resources = 0.03
-						state_productivity_growth_modifier = 0.08
+						local_resources = -0.02
+						local_factories = -0.06
 					}
 				}
 			}
-			set_country_flag = UKR_develop_nota_flag
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_develop_nota_no_tech"
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				set_technology = { mbt_tech_3 = 1 nera_armor_tech_3 = 1 diesel_engine_tech_6 = 1 large_gun_tech = 1 tank_components_tech_3 = 1 popup = no }
+			}
+			else = { set_technology = { MBT_5 = 1 popup = no } }
+			UKR_nota_finish_development = yes
 		}
 	}
 
@@ -36132,29 +37069,26 @@ UKR_develop_domestic_equipment_decision_category = {
 			date > 2022.01.01
 			date < 2028.01.01
 			has_country_flag = UKR_develop_nota_flag
+			UKR_nota_m_techs_researched = yes
+			NOT = { has_country_flag = UKR_modernize_nota_no_tech_taken_flag }
 		}
 
 		custom_cost_trigger = {
-			check_variable = { treasury > 0.64 }
+			check_variable = { treasury > 0.60 }
 			has_political_power > 10
-			has_army_experience > 8
 		}
-		custom_cost_text = cost_0_64_pp_10_army_8
+
+		custom_cost_text = development_cost_0_60_pp_10
 		ai_hint_pp_cost = 10
 
 		available = {
 			controls_state = 696 #Kharkiv
 			controls_state = 698 #Kyiv
-
-			has_tech = Heavy_Anti_tank_3
-			has_tech = electric_engine_tech_2
-			has_tech = large_gun_tech_2
-			has_tech = tank_components_tech_4
-
 			has_country_flag = UKR_develop_t64bm2_bulat_flag
-			has_country_flag = UKR_develop_bastion_flag
+			has_country_flag = UKR_develop_bm_oplot_flag
 			has_country_flag = UKR_develop_t_rex_flag
 			has_country_flag = UKR_equipment_develop_domestic_bulava_atgm_flag
+			has_completed_focus = UKR_concers
 		}
 
 		modifier = {
@@ -36173,54 +37107,89 @@ UKR_develop_domestic_equipment_decision_category = {
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision UKR_modernize_nota"
-
 			hidden_effect = {
 				add_political_power = -10
-				set_temp_variable = { treasury_change = -0.64 }
+				set_temp_variable = { treasury_change = -0.60 }
 				modify_treasury_effect = yes
 			}
 		}
 
 		remove_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_modernize_nota"
-			UKR_count_domestic_development = yes
-			army_experience = 6
+			UKR_nota_m_finish_development = yes
+		}
+	}
 
-			if = {
-				limit = { NOT = { has_tech = era_tech_4 } }
-				set_technology = { era_tech_4 = 1 }
-			}
-			if = {
-				limit = { NOT = { has_tech = tank_ammo_4 } }
-				set_technology = { tank_ammo_4 = 1 }
-			}
+	UKR_modernize_nota_no_tech = {
+		icon = GFX_decision_icon_UKR_develop_domestic_nota
+		fire_only_once = yes
 
-			create_equipment_variant = {
-				name = "Obj. 477A1M Nota-M"
-				type = medium_tank_chassis_3
-				parent_version = 1
-				allow_without_tech = yes
-				modules = {
-					main_armament_slot = tank_large_cannon_2
-					secondary_armament_slot = crows_mg
-					ammunition_load_slot = mixed_main_ammo_4
-					turret_type_slot = tank_unmanned_turret
-					suspension_type_slot = tank_torsion_bar_suspension_heavy
-					armor_type_slot = nera_armor_gen3
-					engine_type_slot = tank_diesel_engine_gen6
-					reload_type_slot = revolver_magazine
-					special_type_slot_1 = smoothbore_atgm_gen3
-					special_type_slot_2 = spaced_armor_gen2
-					special_type_slot_3 = hardkill_system_gen1
-					special_type_slot_4 = tank_battlestation_4
-					special_type_slot_5 = tank_aux_engine_2
-					special_type_slot_6 = reactive_armor_gen4
-				}
-				upgrades = { tank_nsb_armor_upgrade = 6 }
-				icon = "GFX_OBJECT_477A1_NOTA_PROTOTYPE"
-				model = "SOV_armor_Bat_3_entity"
-				design_team = mio:UKR_kmdb_tank_manufacturer
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			date > 2022.01.01
+			date < 2028.01.01
+			has_country_flag = UKR_develop_nota_flag
+			NOT = { UKR_nota_m_techs_researched = yes }
+		}
+
+		custom_cost_trigger = {
+			check_variable = { treasury > 0.95 }
+			has_political_power > 20
+			has_army_experience > 12
+		}
+
+		custom_cost_text = development_cost_0_95_pp_20_army_12
+		ai_hint_pp_cost = 20
+
+		available = {
+			date > 2023.01.01
+			controls_state = 696 #Kharkiv
+			controls_state = 698 #Kyiv
+			has_country_flag = UKR_develop_t64bm2_bulat_flag
+			has_country_flag = UKR_develop_bm_oplot_flag
+			has_country_flag = UKR_develop_t_rex_flag
+			has_country_flag = UKR_equipment_develop_domestic_bulava_atgm_flag
+			has_completed_focus = UKR_concers
+		}
+
+		modifier = {
+			research_speed_factor = 0.02
+			industrial_capacity_factory = -0.005
+		}
+
+		highlight_states = {
+			highlight_states_trigger = { state = 696 }
+			highlight_color_while_active = 3
+			highlight_color_before_active = 2
+		}
+
+		on_map_mode = map_and_decisions_view
+		days_remove = 360
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_modernize_nota_no_tech"
+			set_country_flag = UKR_modernize_nota_no_tech_taken_flag
+			hidden_effect = {
+				add_political_power = -20
+				army_experience = -12
+				set_temp_variable = { treasury_change = -0.95 }
+				modify_treasury_effect = yes
 			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_modernize_nota_no_tech"
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				set_technology = { Heavy_Anti_tank_3 = 1 electric_engine_tech_2 = 1 large_gun_tech_2 = 1 tank_components_tech_4 = 1 era_tech_4 = 1 tank_ammo_4 = 1 defensive_systems_4 = 1 popup = no }
+			}
+			else = { set_technology = { Heavy_Anti_tank_3 = 1 popup = no } }
+			UKR_nota_m_finish_development = yes
 		}
 	}
 
@@ -36344,7 +37313,7 @@ UKR_develop_domestic_equipment_decision_category = {
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision UKR_develop_t38_stylet_spaa"
-			hidden_effect = { set_variable = { UKR_stylet_share = 0.01 } }
+			set_variable = { UKR_stylet_share = 0.01 }
 			BLR = { country_event = { id = ukraine_stylet.1 days = 3 } }
 			hidden_effect = {
 				add_political_power = -5
@@ -36431,7 +37400,7 @@ UKR_develop_domestic_equipment_decision_category = {
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision UKR_develop_t38_stylet_spaa_no_tech"
 			set_country_flag = UKR_develop_t38_stylet_spaa_no_tech_taken_flag
-			hidden_effect = { set_variable = { UKR_stylet_share = 0.025 } }
+			set_variable = { UKR_stylet_share = 0.025 }
 			BLR = { country_event = { id = ukraine_stylet.1 days = 3 } }
 			hidden_effect = {
 				add_political_power = -10
@@ -36536,23 +37505,21 @@ UKR_develop_domestic_equipment_decision_category = {
 		visible = {
 			date > 2020.01.01
 			date < 2026.01.01
+			has_completed_focus = UKR_aa_mis_def_force
+			UKR_kentavr_techs_researched = yes
+			NOT = { has_country_flag = UKR_develop_kentavr_spaa_no_tech_taken_flag }
 		}
 
 		custom_cost_trigger = {
-			check_variable = { treasury > 0.06 }
+			check_variable = { treasury > 0.07 }
 			has_political_power > 5
-			has_army_experience > 6
 		}
-		custom_cost_text = cost_0_06_pp_5_army_6
-		ai_hint_pp_cost = 10
+
+		custom_cost_text = development_cost_0_07_pp_5
+		ai_hint_pp_cost = 5
 
 		available = {
 			controls_state = 696 #Kharkiv
-
-			has_army_experience > 6
-
-			has_tech = nsb_AA_autocannon_3
-
 			has_country_flag = UKR_develop_nota_flag
 		}
 
@@ -36562,9 +37529,7 @@ UKR_develop_domestic_equipment_decision_category = {
 		}
 
 		highlight_states = {
-			highlight_states_trigger = {
-				state = 696 #Kharkiv
-			}
+			highlight_states_trigger = { state = 696 }
 			highlight_color_while_active = 3
 			highlight_color_before_active = 2
 		}
@@ -36574,54 +37539,84 @@ UKR_develop_domestic_equipment_decision_category = {
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision UKR_develop_kentavr_spaa"
-
 			hidden_effect = {
 				add_political_power = -5
-				set_temp_variable = { treasury_change = -0.06 }
+				set_temp_variable = { treasury_change = -0.07 }
 				modify_treasury_effect = yes
 			}
 		}
 
 		remove_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_develop_kentavr_spaa"
-			UKR_count_domestic_development = yes
-			if = {
-				limit = { NOT = { has_tech = nsb_SHORAD_missile_4 } }
-				set_technology = { nsb_SHORAD_missile_4 = 1 }
-			}
+			UKR_kentavr_finish_development = yes
+		}
+	}
 
-			create_equipment_variant = {
-				name = "Kentavr"
-				type = medium_tank_aa_chassis_3
-				parent_version = 0
-				allow_without_tech = yes
-				modules = {
-					main_armament_slot = spaa_autocannon_3
-					secondary_armament_slot = spaa_short_range_missiles_2
-					ammunition_load_slot = proximity_fuze_autocannon_ammo_3
-					turret_type_slot = tank_base_tank_turret
-					suspension_type_slot = tank_torsion_bar_suspension_heavy
-					armor_type_slot = afv_composite_armor_gen3
-					engine_type_slot = tank_diesel_engine_gen4
-					reload_type_slot = eight_missile_pack
-					special_type_slot_2 = spaced_armor_gen1
-					special_type_slot_3 = empty
-					special_type_slot_4 = spaa_radar_gen2
-					special_type_slot_6 = reactive_armor_gen4
-				}
-				upgrades = { tank_nsb_fire_upgrade = 3 }
-				icon = "GFX_ZRAK_KENTAVR_CONCEPT"
-				model = "SOV_T15_entity"
+	UKR_develop_kentavr_spaa_no_tech = {
+		icon = GFX_decision_ukrpom_button
+		fire_only_once = yes
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			date > 2020.01.01
+			date < 2026.01.01
+			has_completed_focus = UKR_aa_mis_def_force
+			NOT = { UKR_kentavr_techs_researched = yes }
+		}
+
+		custom_cost_trigger = {
+			check_variable = { treasury > 0.10 }
+			has_political_power > 15
+			has_army_experience > 9
+		}
+
+		custom_cost_text = development_cost_0_10_pp_15_army_9
+		ai_hint_pp_cost = 15
+
+		available = {
+			date > 2021.01.01
+			controls_state = 696 #Kharkiv
+			has_country_flag = UKR_develop_nota_flag
+		}
+
+		modifier = {
+			research_speed_factor = 0.02
+			industrial_capacity_factory = -0.004
+		}
+
+		highlight_states = {
+			highlight_states_trigger = { state = 696 }
+			highlight_color_while_active = 3
+			highlight_color_before_active = 2
+		}
+
+		on_map_mode = map_and_decisions_view
+		days_remove = 270
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_develop_kentavr_spaa_no_tech"
+			set_country_flag = UKR_develop_kentavr_spaa_no_tech_taken_flag
+			hidden_effect = {
+				add_political_power = -15
+				army_experience = -9
+				set_temp_variable = { treasury_change = -0.10 }
+				modify_treasury_effect = yes
 			}
-			696 = { #Kharkiv
-				add_state_modifier = { modifier = { state_productivity_growth_modifier = 0.01 } }
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_develop_kentavr_spaa_no_tech"
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				set_technology = { nsb_AA_autocannon_3 = 1 armor_tech_3 = 1 era_tech_4 = 1 popup = no }
 			}
-			add_tech_bonus = {
-				name = UKR_develop_kentavr_spaa
-				bonus = 0.25
-				uses = 1
-				technology = nsb_AA_upgrade_2
-			}
+			else = { set_technology = { SP_Anti_Air_2 = 1 popup = no } }
+			UKR_kentavr_finish_development = yes
 		}
 	}
 
