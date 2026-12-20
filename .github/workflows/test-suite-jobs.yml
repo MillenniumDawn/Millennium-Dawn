@@ -391,9 +391,14 @@ jobs:
     permissions:
       contents: read
       actions: read
+    outputs:
+      baseline-cached: >-
+        ${{ steps.baseline-lookup.outcome == 'success' &&
+        steps.baseline-lookup.outputs.cache-matched-key != '' }}
     env:
       PR_NUMBER: ${{ inputs.pr_number || github.event.pull_request.number }}
       HEAD_SHA: ${{ needs.detect-changes.outputs.head-sha }}
+      BASELINE_SHA: ${{ needs.detect-changes.outputs.baseline-sha }}
     steps:
       - name: Checkout PR workspace
         id: checkout
@@ -469,6 +474,22 @@ jobs:
           compression-level: 0
           if-no-files-found: error
           retention-days: 1
+
+      # A hit lets the report restore the cache directly without a scan runner.
+      - name: Look up the base commit's baseline
+        id: baseline-lookup
+        continue-on-error: true
+        timeout-minutes: 1
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9
+        with:
+          path: .validation_baseline
+          lookup-only: true
+          key: >-
+            md-baseline-v1-${{ runner.os }}-${{
+            steps.toolshash.outputs.hash }}-${{ env.BASELINE_SHA }}
+          restore-keys: >-
+            md-baseline-v1-${{ runner.os }}-${{
+            steps.toolshash.outputs.hash }}-${{ env.BASELINE_SHA }}-
 
   tools-tests:
     name: Tools tests (${{ matrix.os }})
@@ -1083,10 +1104,13 @@ jobs:
   # Advisory: without it the comparison is unavailable, which never blocks.
   baseline-scan:
     name: Base commit scan
-    needs: [detect-changes]
+    needs: [detect-changes, prepare-workspace]
     if: >-
-      needs.detect-changes.outputs.full_suite == 'true' ||
-      needs.detect-changes.outputs.content == 'true'
+      !cancelled() && needs.detect-changes.result == 'success' &&
+      (needs.detect-changes.outputs.full_suite == 'true' ||
+      needs.detect-changes.outputs.content == 'true') &&
+      (needs.prepare-workspace.result != 'success' ||
+      needs.prepare-workspace.outputs.baseline-cached != 'true')
     runs-on: ubuntu-latest
     # The resource budget for one cold full scan.
     timeout-minutes: 20
