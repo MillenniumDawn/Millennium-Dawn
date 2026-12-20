@@ -6,6 +6,7 @@ import os
 
 import pytest
 from hypothesis import settings
+from shared_utils import cpu_budget
 
 # Actions step files and tool caches; a test writing GITHUB_ENV changes later CI steps.
 _UNSET_IN_SANDBOX = (
@@ -22,6 +23,11 @@ _UNSET_IN_SANDBOX = (
 settings.register_profile("local", deadline=None)
 settings.register_profile("ci", deadline=None, derandomize=True, database=None)
 settings.load_profile("ci" if os.environ.get("CI") else "local")
+
+
+@pytest.hookimpl(optionalhook=True)
+def pytest_xdist_auto_num_workers():
+    return cpu_budget()
 
 
 def pytest_configure():
@@ -51,6 +57,9 @@ def sandbox(tmp_path_factory):
         "GIT_CEILING_DIRECTORIES": tmp_path_factory.getbasetemp(),
     }
     with pytest.MonkeyPatch.context() as patch:
+        # xdist already spent the budget. Only pool-specific tests need more workers.
+        if "PYTEST_XDIST_WORKER" in os.environ:
+            patch.setenv("MD_MAX_WORKERS", "1")
         for name, path in scratch.items():
             patch.setenv(name, str(path))
         for name in _UNSET_IN_SANDBOX:

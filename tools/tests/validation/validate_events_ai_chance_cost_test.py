@@ -1888,6 +1888,7 @@ def test_event_cache_is_read_by_later_decision_cli(tmp_path, workers):
     scripts = Path(__file__).resolve().parents[2] / "validation"
     env = os.environ.copy()
     env.pop("MD_NO_CACHE", None)
+    env["MD_MAX_WORKERS"] = str(workers)
     if workers > 1:
         _write(
             tmp_path,
