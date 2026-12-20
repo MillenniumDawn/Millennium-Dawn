@@ -109,7 +109,7 @@ _EQUIPMENT = ("equipment_module_slots.py", "equipment_variant_context.py")
 _HELPER_DEPENDENCIES = {
     "ai_scan": ("guard_scan.py",),
     "building_guards_scan_v10": ("guard_scan.py",),
-    "common_mistakes": _CHECK_COMMON_MISTAKES,
+    "common_mistakes": (*_CHECK_COMMON_MISTAKES, "operation_rules.py"),
     "decisions": (
         *_CHECK_COMMON_MISTAKES,
         *_SPRITES,
