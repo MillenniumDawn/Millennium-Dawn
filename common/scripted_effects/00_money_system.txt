@@ -4490,6 +4490,21 @@ update_display = {
 		}
 	}
 	set_variable = { ai_budget_balance = { value = display_income multiply = ai_deficit_room add = treasury_rate_with_interest } }
+
+	# Active purchases are already in the balance. Convert the remaining budget to a ceiling on equipment cost multipliers.
+	set_variable = {
+		ai_market_max_cost_mult = {
+			value = ai_budget_balance
+			min = display_income
+			divide = {
+				value = global.base_unit_cost
+				multiply = { value = 1 add = modifier@international_market_purchase_modifier }
+				multiply = { value = 1 add = modifier@inflation_cost_multiplier_modifier }
+				clamp = { min = 0.001 max = @math_expressions_max }
+			}
+		}
+	}
+
 	# The fixed deficit tiers are sized for a budget of 50 a week, so a larger economy's deficit is sized down to match.
 	if = {
 		limit = {
