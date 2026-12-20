@@ -624,16 +624,21 @@ def prune_old_versions(mod_path: str) -> List[str]:
     return removed
 
 
-def clear(mod_path: str) -> None:
-    # Drop any open connection to the db we're about to delete so a later call
-    # in this process reopens against the fresh file.
-    db = str(_db_path(mod_path))
+def close_connections(mod_path: str | None = None) -> None:
+    """Release one checkout's databases or all of them, without deleting entries."""
+    db = str(_db_path(mod_path)) if mod_path is not None else None
     with _conns_lock:
-        for k in [k for k in _conns if k[1] == db]:
+        for key in list(_conns):
+            if db is not None and key[1] != db:
+                continue
             try:
-                _conns.pop(k).close()
+                _conns.pop(key).close()
             except (OSError, sqlite3.Error):
                 pass
+
+
+def clear(mod_path: str) -> None:
+    close_connections(mod_path)
     root = Path(mod_path) / _CACHE_DIR_NAME
     if not _linked(root) and root.exists():
         try:

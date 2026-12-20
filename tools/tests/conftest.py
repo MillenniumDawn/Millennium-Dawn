@@ -1,5 +1,6 @@
 """Suite-wide fixtures for every test under tools/tests."""
 
+import ast
 import multiprocessing
 import os
 
@@ -24,6 +25,8 @@ settings.load_profile("ci" if os.environ.get("CI") else "local")
 
 
 def pytest_configure():
+    # Each worker and its CLI children would otherwise start a full BLAS pool.
+    os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
     # An xdist worker is multi-threaded, and a child forked from one can deadlock.
     multiprocessing.set_start_method("spawn", force=True)
     # Hooks export GIT_DIR and friends; test repos must not write to the hooked one.
@@ -55,12 +58,42 @@ def sandbox(tmp_path_factory):
         yield
 
 
+@pytest.fixture(scope="session")
+def tool_calls():
+    """Share the read-only call sites used by the source guards in this worker."""
+    from shared.paths import TOOLS_DIR
+    from shared_utils import read_text_under
+
+    calls = []
+    for path in TOOLS_DIR.rglob("*.py"):
+        parts = path.relative_to(TOOLS_DIR).parts
+        if "tests" in parts:
+            continue
+        regex_only = "__pycache__" in parts or path.name.endswith("_test.py")
+        text = read_text_under(
+            str(path),
+            str(TOOLS_DIR),
+            encoding="utf-8-sig" if regex_only else "utf-8",
+            errors="strict",
+        )
+        for node in ast.walk(ast.parse(text, filename=str(path))):
+            if not isinstance(node, ast.Call):
+                continue
+            name = getattr(node.func, "attr", getattr(node.func, "id", None))
+            if name == "compile" or (not regex_only and name in {"open", "write_text"}):
+                calls.append((path, name, node))
+    return calls
+
+
 @pytest.fixture(autouse=True)
-def restore_md_no_cache():
-    """Undo production writes to MD_NO_CACHE so later tests keep their cache."""
+def restore_cache_state():
+    """Undo --no-cache and release databases opened for this test's temp trees."""
+    import disk_cache
+
     prior = os.environ.get("MD_NO_CACHE")
     yield
     if prior is None:
         os.environ.pop("MD_NO_CACHE", None)
     else:
         os.environ["MD_NO_CACHE"] = prior
+    disk_cache.close_connections()
