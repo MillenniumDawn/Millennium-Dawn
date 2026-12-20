@@ -30,11 +30,15 @@ def test_directory_filters_keep_lines_and_close_timed_blocks(tmp_path):
 _CLI_CASES = {
     "deduplicate and sort": (
         ["--unique-tags"],
-        "Found 2 unique idea tags:\n  AAA\n  BBB\n",
+        "Found 3 unique idea tags:\n  AAA\n  BBB\n  BBB_timed\n",
     ),
     "braced tag and plain tag": (
         ["--pattern-type", "add_ideas", "--unique-tags"],
         "Found 2 unique idea tags:\n  AAA\n  BBB\n",
+    ),
+    "timed tags only": (
+        ["--pattern-type", "add_timed_idea", "--unique-tags"],
+        "Found 2 unique idea tags:\n  BBB\n  BBB_timed\n",
     ),
     "filter both ways": (
         ["--pattern-type", "add_ideas", "--exclude", "BBB", "--unique-tags"],
@@ -50,7 +54,11 @@ _CLI_CASES = {
 @pytest.mark.parametrize("flags, expected", _CLI_CASES.values(), ids=_CLI_CASES)
 def test_directory_cli_filters(tmp_path, monkeypatch, capsys, flags, expected):
     write_under(tmp_path, "a.txt", "add_ideas = { BBB }\nadd_ideas = AAA\n")
-    write_under(tmp_path, "b.yml", "add_timed_idea = {\n\tidea = BBB\n}\n")
+    write_under(
+        tmp_path,
+        "b.yml",
+        "add_timed_idea = {\n\tidea = BBB\n}\nadd_timed_idea = {\n\tidea = BBB_timed\n}\n",
+    )
     call_main(monkeypatch, search, "-d", tmp_path, *flags)
     assert capsys.readouterr().out == expected
 
@@ -73,7 +81,11 @@ def test_file_cli_reports_original_line(tmp_path, monkeypatch, capsys, flags, de
     assert output.endswith(f"  AAA (add_ideas){detail}\n\n")
 
 
-@pytest.mark.parametrize("flags, kind", [([], "file"), (["-d"], "directory")])
+# Case: command flags, expected path type.
+_MISSING = {"file": ([], "file"), "directory": (["-d"], "directory")}
+
+
+@pytest.mark.parametrize("flags, kind", _MISSING.values(), ids=_MISSING)
 def test_missing_path_is_reported(tmp_path, monkeypatch, capsys, flags, kind):
     missing = tmp_path / "missing"
     call_main(monkeypatch, search, *flags, missing)
