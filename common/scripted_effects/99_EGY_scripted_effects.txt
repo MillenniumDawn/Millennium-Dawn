@@ -111,10 +111,33 @@ modify_coptic_pol_influence_effect = {
 	set_variable = { EGY_copts_political_influence = { value = EGY_copts_political_influence add = coptic_pol_influence_change clamp = { min = 0 max = 100 } } }
 }
 
+EGY_reform_broken_economy = {
+	add_to_variable = { EGY_broken_economy_reforms = 1 }
+	custom_effect_tooltip = EGY_reform_broken_economy_tt
+	hidden_effect = { EGY_ease_broken_economy = yes }
+}
+
 EGY_ease_broken_economy = {
+	set_temp_variable = { broken_economy_steps = EGY_broken_economy_reforms }
+	if = {
+		limit = { check_variable = { EGY_informal_share < 50 } }
+		add_to_temp_variable = { broken_economy_steps = 1 }
+	}
+	if = {
+		limit = { check_variable = { EGY_informal_share < 40 } }
+		add_to_temp_variable = { broken_economy_steps = 1 }
+	}
+	if = {
+		limit = { check_variable = { EGY_informal_share < 30 } }
+		add_to_temp_variable = { broken_economy_steps = 1 }
+	}
+	if = {
+		limit = { check_variable = { EGY_informal_share < 20 } }
+		add_to_temp_variable = { broken_economy_steps = 1 }
+	}
 	if = {
 		limit = {
-			check_variable = { EGY_informal_share < 20 }
+			check_variable = { broken_economy_steps > 3 }
 			OR = {
 				has_idea = EGY_broken_economy_idea
 				has_idea = EGY_broken_economy_idea_1
@@ -127,7 +150,7 @@ EGY_ease_broken_economy = {
 	}
 	else_if = {
 		limit = {
-			check_variable = { EGY_informal_share < 30 }
+			check_variable = { broken_economy_steps > 2 }
 			OR = {
 				has_idea = EGY_broken_economy_idea
 				has_idea = EGY_broken_economy_idea_1
@@ -140,7 +163,7 @@ EGY_ease_broken_economy = {
 	}
 	else_if = {
 		limit = {
-			check_variable = { EGY_informal_share < 40 }
+			check_variable = { broken_economy_steps > 1 }
 			OR = {
 				has_idea = EGY_broken_economy_idea
 				has_idea = EGY_broken_economy_idea_1
@@ -152,7 +175,7 @@ EGY_ease_broken_economy = {
 	}
 	else_if = {
 		limit = {
-			check_variable = { EGY_informal_share < 50 }
+			check_variable = { broken_economy_steps > 0 }
 			has_idea = EGY_broken_economy_idea
 		}
 		remove_ideas = EGY_broken_economy_idea
@@ -929,7 +952,7 @@ EGY_update_informal_cairo = {
 		}
 		set_variable = { EGY_cairo_country_productivity_growth_modifier = { value = informal_excess multiply = -0.01 } }
 		if = {
-			limit = { has_completed_focus = EGY_cairo_metro_line_three }
+			limit = { has_country_flag = EGY_metro_line_three_built }
 			multiply_variable = { EGY_cairo_country_productivity_growth_modifier = 0.5 }
 		}
 		set_variable = { EGY_cairo_stability_factor = { value = informal_excess multiply = -0.0025 } }

@@ -1,0 +1,1069 @@
+# Mega projects of the Egyptian economy tree
+# Project ids: 1 toshka, 2 new_delta, 3 cairo_2050, 4 new_capital, 5 cairo_metro, 6 new_suez_canal, 7 suez_economic_zone, 8 sinai_development, 9 saudi_causeway, 10 zohr, 11 power_plants, 12 benban, 13 el_dabaa, 14 grand_museum, 15 north_coast
+# EGY_project_state: 0 locked, 1 ready to start, 2 under construction, 3 complete, 4 cancelled
+# EGY_project_funding: 0 none, 1 low, 2 normal, 3 high
+# EGY_project_leader: 1 Mubarak, 2 Morsi, 3 Sisi
+
+EGY_setup_projects = {
+	resize_array = { array = EGY_project_state size = 16 }
+	resize_array = { array = EGY_project_progress size = 16 }
+	resize_array = { array = EGY_project_funding size = 16 }
+	resize_array = { array = EGY_project_cost size = 16 }
+	resize_array = { array = EGY_project_leader size = 16 }
+	resize_array = { array = EGY_project_option size = 16 }
+	resize_array = { array = EGY_project_phase size = 16 }
+	resize_array = { array = EGY_project_weeks size = 16 }
+	set_variable = { EGY_project_cost^1 = 4 }
+	set_variable = { EGY_project_cost^2 = 8 }
+	set_variable = { EGY_project_cost^3 = 8 }
+	set_variable = { EGY_project_cost^4 = 20 }
+	set_variable = { EGY_project_cost^5 = 6 }
+	set_variable = { EGY_project_cost^6 = 8 }
+	set_variable = { EGY_project_cost^7 = 6 }
+	set_variable = { EGY_project_cost^8 = 6 }
+	set_variable = { EGY_project_cost^9 = 4 }
+	set_variable = { EGY_project_cost^10 = 6 }
+	set_variable = { EGY_project_cost^11 = 7 }
+	set_variable = { EGY_project_cost^12 = 3 }
+	set_variable = { EGY_project_cost^13 = 15 }
+	set_variable = { EGY_project_cost^14 = 3 }
+	set_variable = { EGY_project_cost^15 = 6 }
+	set_variable = { EGY_project_progress^1 = 20 }
+	set_variable = { EGY_project_selected = 1 }
+	EGY_rebuild_project_cards = yes
+}
+
+EGY_rebuild_project_cards = {
+	clear_array = EGY_project_cards
+	if = {
+		limit = { OR = { check_variable = { EGY_project_tab = 0 } check_variable = { EGY_project_tab = 1 } } }
+		add_to_array = { EGY_project_cards = 1 }
+		add_to_array = { EGY_project_cards = 2 }
+	}
+	if = {
+		limit = { OR = { check_variable = { EGY_project_tab = 0 } check_variable = { EGY_project_tab = 2 } } }
+		add_to_array = { EGY_project_cards = 3 }
+		add_to_array = { EGY_project_cards = 4 }
+	}
+	if = {
+		limit = { OR = { check_variable = { EGY_project_tab = 0 } check_variable = { EGY_project_tab = 3 } } }
+		add_to_array = { EGY_project_cards = 5 }
+		add_to_array = { EGY_project_cards = 6 }
+		add_to_array = { EGY_project_cards = 7 }
+		add_to_array = { EGY_project_cards = 8 }
+		add_to_array = { EGY_project_cards = 9 }
+	}
+	if = {
+		limit = { OR = { check_variable = { EGY_project_tab = 0 } check_variable = { EGY_project_tab = 4 } } }
+		add_to_array = { EGY_project_cards = 10 }
+		add_to_array = { EGY_project_cards = 11 }
+		add_to_array = { EGY_project_cards = 12 }
+		add_to_array = { EGY_project_cards = 13 }
+	}
+	if = {
+		limit = { OR = { check_variable = { EGY_project_tab = 0 } check_variable = { EGY_project_tab = 5 } } }
+		add_to_array = { EGY_project_cards = 14 }
+		add_to_array = { EGY_project_cards = 15 }
+	}
+}
+
+# Parameters:
+# - project_id: project to open in the Great Projects window
+EGY_unlock_project = {
+	custom_effect_tooltip = EGY_unlock_project_tt
+	hidden_effect = {
+		if = {
+			limit = { check_variable = { EGY_project_state^project_id = 0 } }
+			set_variable = { EGY_project_state^project_id = 1 }
+			if = {
+				limit = { is_ai = yes }
+				EGY_start_project = yes
+			}
+		}
+		EGY_bump_great_projects_gui = yes
+	}
+}
+
+# Parameters:
+# - project_id (set by the caller): project to start
+EGY_start_project = {
+	if = {
+		limit = { EGY_follows_morsi_projects = yes }
+		set_variable = { EGY_project_leader^project_id = 2 }
+	}
+	else_if = {
+		limit = { EGY_follows_sisi_projects = yes }
+		set_variable = { EGY_project_leader^project_id = 3 }
+	}
+	else = { set_variable = { EGY_project_leader^project_id = 1 } }
+	if = {
+		limit = { check_variable = { project_id = 1 } }
+		if = {
+			limit = { check_variable = { EGY_project_leader^project_id = 2 } }
+			multiply_variable = { EGY_project_cost^project_id = 1.2 }
+		}
+		else_if = {
+			limit = { check_variable = { EGY_project_leader^project_id = 3 } }
+			multiply_variable = { EGY_project_cost^project_id = 0.9 }
+		}
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 2 } }
+		if = {
+			limit = { check_variable = { EGY_project_leader^project_id = 3 } }
+			multiply_variable = { EGY_project_cost^project_id = 0.9 }
+		}
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 3 } }
+		if = {
+			limit = { check_variable = { EGY_project_leader^project_id = 2 } }
+			multiply_variable = { EGY_project_cost^project_id = 0.8 }
+		}
+		else_if = {
+			limit = { check_variable = { EGY_project_leader^project_id = 3 } }
+			multiply_variable = { EGY_project_cost^project_id = 1.1 }
+		}
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 4 } }
+		if = {
+			limit = { check_variable = { EGY_project_leader^project_id = 1 } }
+			multiply_variable = { EGY_project_cost^project_id = 0.8 }
+		}
+		else_if = {
+			limit = { check_variable = { EGY_project_leader^project_id = 2 } }
+			multiply_variable = { EGY_project_cost^project_id = 0.9 }
+		}
+		else_if = {
+			limit = { check_variable = { EGY_project_leader^project_id = 3 } }
+			multiply_variable = { EGY_project_cost^project_id = 1.2 }
+		}
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 5 } }
+		if = {
+			limit = { check_variable = { EGY_project_leader^project_id = 2 } }
+			multiply_variable = { EGY_project_cost^project_id = 0.9 }
+		}
+		else_if = {
+			limit = { check_variable = { EGY_project_leader^project_id = 3 } }
+			multiply_variable = { EGY_project_cost^project_id = 1.1 }
+		}
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 6 } }
+		if = {
+			limit = { check_variable = { EGY_project_leader^project_id = 1 } }
+			multiply_variable = { EGY_project_cost^project_id = 0.9 }
+		}
+		else_if = {
+			limit = { check_variable = { EGY_project_leader^project_id = 3 } }
+			multiply_variable = { EGY_project_cost^project_id = 1.1 }
+		}
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 7 } }
+		if = {
+			limit = { check_variable = { EGY_project_leader^project_id = 2 } }
+			multiply_variable = { EGY_project_cost^project_id = 0.9 }
+		}
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 8 } }
+		if = {
+			limit = { check_variable = { EGY_project_leader^project_id = 3 } }
+			multiply_variable = { EGY_project_cost^project_id = 0.9 }
+		}
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 9 } }
+		if = {
+			limit = { check_variable = { EGY_project_leader^project_id = 3 } }
+			multiply_variable = { EGY_project_cost^project_id = 0.8 }
+		}
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 10 } }
+		if = {
+			limit = { check_variable = { EGY_project_leader^project_id = 1 } }
+			multiply_variable = { EGY_project_cost^project_id = 0.9 }
+		}
+		else_if = {
+			limit = { check_variable = { EGY_project_leader^project_id = 2 } }
+			multiply_variable = { EGY_project_cost^project_id = 1.1 }
+		}
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 11 } }
+		if = {
+			limit = { check_variable = { EGY_project_leader^project_id = 1 } }
+			multiply_variable = { EGY_project_cost^project_id = 1.1 }
+		}
+		else_if = {
+			limit = { check_variable = { EGY_project_leader^project_id = 2 } }
+			multiply_variable = { EGY_project_cost^project_id = 0.9 }
+		}
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 13 } }
+		if = {
+			limit = { check_variable = { EGY_project_leader^project_id = 1 } }
+			multiply_variable = { EGY_project_cost^project_id = 1.2 }
+		}
+		else_if = {
+			limit = { check_variable = { EGY_project_leader^project_id = 2 } }
+			multiply_variable = { EGY_project_cost^project_id = 0.9 }
+		}
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 14 } }
+		if = {
+			limit = { check_variable = { EGY_project_leader^project_id = 1 } }
+			multiply_variable = { EGY_project_cost^project_id = 0.9 }
+		}
+		else_if = {
+			limit = { check_variable = { EGY_project_leader^project_id = 2 } }
+			multiply_variable = { EGY_project_cost^project_id = 1.2 }
+		}
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 15 } }
+		if = {
+			limit = { check_variable = { EGY_project_leader^project_id = 3 } }
+			multiply_variable = { EGY_project_cost^project_id = 0.8 }
+		}
+	}
+	set_variable = { EGY_project_state^project_id = 2 }
+	set_variable = { EGY_project_funding^project_id = 2 }
+	add_to_array = { EGY_projects_running = project_id }
+	EGY_update_projects_expense = yes
+}
+
+# Parameters:
+# - project_id (set by the caller): running project that is dropped without a reward
+EGY_cancel_project = {
+	set_variable = { EGY_project_state^project_id = 4 }
+	set_variable = { EGY_project_funding^project_id = 0 }
+	remove_from_array = { EGY_projects_running = project_id }
+	EGY_update_projects_expense = yes
+}
+
+# Parameters:
+# - project_id (set by the caller): running project
+# - temp_progress: signed change in percentage points
+EGY_change_project_progress = {
+	custom_effect_tooltip = EGY_change_project_progress_tt
+	add_to_variable = { EGY_project_progress^project_id = temp_progress }
+	clamp_variable = { var = EGY_project_progress^project_id min = 0 max = 99 }
+}
+
+# Parameters:
+# - project_id: project whose weekly cost is read into project_rate
+EGY_get_project_rate = {
+	set_temp_variable = { project_rate = 0 }
+	if = {
+		limit = { check_variable = { EGY_project_funding^project_id = 1 } }
+		set_temp_variable = { project_rate = 0.05 }
+	}
+	else_if = {
+		limit = { check_variable = { EGY_project_funding^project_id = 2 } }
+		set_temp_variable = { project_rate = 0.1 }
+	}
+	else_if = {
+		limit = { check_variable = { EGY_project_funding^project_id = 3 } }
+		set_temp_variable = { project_rate = 0.2 }
+	}
+}
+
+EGY_update_projects_expense = {
+	set_variable = { EGY_projects_expense = 0 }
+	for_each_loop = {
+		array = EGY_projects_running
+		value = project_id
+		EGY_get_project_rate = yes
+		add_to_variable = { EGY_projects_expense = project_rate }
+		if = {
+			limit = { check_variable = { project_rate > 0 } }
+			set_variable = {
+				EGY_project_weeks^project_id = {
+					value = 100
+					subtract = EGY_project_progress^project_id
+					multiply = 0.01
+					multiply = EGY_project_cost^project_id
+					divide = project_rate
+					add = 0.49
+					round = yes
+				}
+			}
+		}
+		else = { set_variable = { EGY_project_weeks^project_id = 0 } }
+	}
+	EGY_bump_great_projects_gui = yes
+}
+
+EGY_projects_weekly_tick = {
+	if = {
+		limit = { check_variable = { EGY_projects_running^num > 0 } }
+		clear_temp_array = projects_finished
+		for_each_loop = {
+			array = EGY_projects_running
+			value = project_id
+			if = {
+				limit = { is_ai = yes }
+				if = {
+					limit = { has_active_mission = bankruptcy_incoming_collapse }
+					set_variable = { EGY_project_funding^project_id = 0 }
+				}
+				else_if = {
+					limit = { ai_has_high_deficit = yes }
+					set_variable = { EGY_project_funding^project_id = 1 }
+				}
+				else = { set_variable = { EGY_project_funding^project_id = 2 } }
+				if = {
+					limit = {
+						EGY_project_option_available = yes
+						check_variable = { EGY_project_progress^project_id > 30 }
+						NOT = { check_variable = { project_id = 9 } }
+						NOT = { has_active_mission = bankruptcy_incoming_collapse }
+					}
+					EGY_take_project_option = yes
+				}
+			}
+			EGY_get_project_rate = yes
+			set_temp_variable = {
+				project_step = {
+					value = project_rate
+					multiply = 100
+					divide = EGY_project_cost^project_id
+				}
+			}
+			add_to_variable = { EGY_project_progress^project_id = project_step }
+			if = {
+				limit = { check_variable = { EGY_project_progress^project_id > 99.99 } }
+				set_variable = { EGY_project_progress^project_id = 100 }
+				add_to_temp_array = { projects_finished = project_id }
+			}
+			else_if = {
+				limit = {
+					check_variable = { EGY_project_progress^project_id > 49.99 }
+					check_variable = { EGY_project_phase^project_id = 0 }
+					NOT = { has_country_flag = EGY_project_event_pending }
+				}
+				set_variable = { EGY_project_phase^project_id = 1 }
+				set_variable = { EGY_event_project = project_id }
+				set_country_flag = EGY_project_event_pending
+				country_event = egypt_economy.2
+			}
+		}
+		for_each_loop = {
+			array = projects_finished
+			value = project_id
+			set_variable = { EGY_project_state^project_id = 3 }
+			set_variable = { EGY_project_funding^project_id = 0 }
+			remove_from_array = { EGY_projects_running = project_id }
+			if = {
+				limit = { check_variable = { project_id = 1 } }
+				country_event = egypt_economy.101
+			}
+			else_if = {
+				limit = { check_variable = { project_id = 2 } }
+				country_event = egypt_economy.102
+			}
+			else_if = {
+				limit = { check_variable = { project_id = 3 } }
+				country_event = egypt_economy.103
+			}
+			else_if = {
+				limit = { check_variable = { project_id = 4 } }
+				country_event = egypt_economy.104
+			}
+			else_if = {
+				limit = { check_variable = { project_id = 5 } }
+				country_event = egypt_economy.105
+			}
+			else_if = {
+				limit = { check_variable = { project_id = 6 } }
+				country_event = egypt_economy.106
+			}
+			else_if = {
+				limit = { check_variable = { project_id = 7 } }
+				country_event = egypt_economy.107
+			}
+			else_if = {
+				limit = { check_variable = { project_id = 8 } }
+				country_event = egypt_economy.108
+			}
+			else_if = {
+				limit = { check_variable = { project_id = 9 } }
+				country_event = egypt_economy.109
+			}
+			else_if = {
+				limit = { check_variable = { project_id = 10 } }
+				country_event = egypt_economy.110
+			}
+			else_if = {
+				limit = { check_variable = { project_id = 11 } }
+				country_event = egypt_economy.111
+			}
+			else_if = {
+				limit = { check_variable = { project_id = 12 } }
+				country_event = egypt_economy.112
+			}
+			else_if = {
+				limit = { check_variable = { project_id = 13 } }
+				country_event = egypt_economy.113
+			}
+			else_if = {
+				limit = { check_variable = { project_id = 14 } }
+				country_event = egypt_economy.114
+			}
+			else_if = {
+				limit = { check_variable = { project_id = 15 } }
+				country_event = egypt_economy.115
+			}
+		}
+		EGY_update_projects_expense = yes
+	}
+}
+
+EGY_projects_monthly_tick = {
+	if = {
+		limit = {
+			check_variable = { EGY_projects_expense > 0 }
+			NOT = { has_country_flag = EGY_project_setback_recent }
+			NOT = { has_country_flag = EGY_project_event_pending }
+		}
+		set_temp_variable = { setback_chance = 12 }
+		if = {
+			limit = { OR = { has_idea = corruption_level_01 has_idea = corruption_level_02 } }
+			set_temp_variable = { setback_chance = 1 }
+		}
+		else_if = {
+			limit = { OR = { has_idea = corruption_level_03 has_idea = corruption_level_04 } }
+			set_temp_variable = { setback_chance = 4 }
+		}
+		else_if = {
+			limit = { OR = { has_idea = corruption_level_05 has_idea = corruption_level_06 } }
+			set_temp_variable = { setback_chance = 8 }
+		}
+		if = {
+			limit = { check_variable = { debt_ratio > 0.9 } }
+			add_to_temp_variable = { setback_chance = 4 }
+		}
+		set_temp_variable_to_random = { var = r min = 0 max = 100 }
+		if = {
+			limit = { check_variable = { r < setback_chance } }
+			set_temp_variable_to_random = { var = setback_slot min = 0 max = EGY_projects_running^num integer = yes }
+			if = {
+				limit = {
+					check_variable = { setback_slot < EGY_projects_running^num }
+				}
+				set_variable = { EGY_event_project = EGY_projects_running^setback_slot }
+				if = {
+					limit = { check_variable = { EGY_project_funding^EGY_event_project > 0 } }
+					set_country_flag = EGY_project_event_pending
+					set_country_flag = { flag = EGY_project_setback_recent days = 180 value = 1 }
+					country_event = egypt_economy.1
+				}
+			}
+		}
+	}
+}
+
+# Parameters:
+# - project_id: project that has reached half of its cost
+EGY_project_half_reward = {
+	set_temp_variable = { skip_payment = 1 }
+	if = {
+		limit = { check_variable = { project_id = 1 } }
+		if = {
+			limit = { owns_state = 218 }
+			218 = {
+				one_state_agriculture_district = yes
+			}
+		}
+		set_temp_variable = { temp_wheat = 3 }
+		EGY_change_domestic_wheat_share = yes
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 2 } }
+		if = {
+			limit = { owns_state = 216 }
+			216 = {
+				one_state_agriculture_district = yes
+			}
+		}
+		set_temp_variable = { temp_wheat = 4 }
+		EGY_change_domestic_wheat_share = yes
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 3 } }
+		set_temp_variable = { temp_housing_k = 800 }
+		EGY_change_formal_housing = yes
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 4 } }
+		if = {
+			limit = { owns_state = 1102 }
+			1102 = {
+				one_state_infrastructure = yes
+				one_state_office_construction = yes
+			}
+		}
+		set_temp_variable = { temp_housing_k = 300 }
+		EGY_change_formal_housing = yes
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 5 } }
+		set_country_flag = EGY_metro_line_three_built
+		if = {
+			limit = { owns_state = 215 }
+			215 = {
+				one_state_rail_terminal = yes
+			}
+		}
+		set_temp_variable = { temp_housing_k = 200 }
+		EGY_change_formal_housing = yes
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 6 } }
+		if = {
+			limit = { owns_state = 214 }
+			214 = {
+				one_state_infrastructure = yes
+			}
+		}
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 7 } }
+		if = {
+			limit = { owns_state = 1255 }
+			1255 = {
+				one_state_infrastructure = yes
+				one_state_industrial_complex = yes
+			}
+		}
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 8 } }
+		if = {
+			limit = { owns_state = 213 }
+			213 = {
+				one_state_infrastructure = yes
+			}
+		}
+		set_temp_variable = { temp_risk = -1 }
+		EGY_change_sinai_bombing_risk = yes
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 9 } }
+		if = {
+			limit = { owns_state = 213 }
+			213 = {
+				one_state_infrastructure = yes
+			}
+		}
+		if = {
+			limit = { country_exists = SAU }
+			SAU = { add_opinion_modifier = { target = ROOT modifier = small_increase } }
+		}
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 10 } }
+		add_resource = { type = oil amount = 4 state = 214 }
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 11 } }
+		if = {
+			limit = { owns_state = 217 }
+			217 = {
+				one_state_fossil_fuel_powerplant = yes
+			}
+		}
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 12 } }
+		if = {
+			limit = { owns_state = 217 }
+			217 = {
+				one_state_renewable_energy_infra = yes
+			}
+		}
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 13 } }
+		if = {
+			limit = { owns_state = 216 }
+			216 = {
+				one_state_nuclear_reactor = yes
+			}
+		}
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 14 } }
+		add_political_power = 50
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 15 } }
+		if = {
+			limit = { owns_state = 216 }
+			216 = {
+				one_state_office_construction = yes
+			}
+		}
+	}
+	set_temp_variable = { skip_payment = 0 }
+}
+
+# Parameters:
+# - project_id: finished project
+EGY_project_final_reward = {
+	set_temp_variable = { skip_payment = 1 }
+	if = {
+		limit = { check_variable = { project_id = 1 } }
+		set_country_flag = EGY_toshka_built
+		if = {
+			limit = { check_variable = { EGY_project_option^project_id = 1 } }
+			if = {
+				limit = { owns_state = 218 }
+				218 = {
+					one_state_agriculture_district = yes
+				}
+			}
+		}
+		else = {
+			if = {
+				limit = { owns_state = 218 }
+				218 = {
+					one_state_agriculture_district = yes
+				}
+			}
+			set_temp_variable = { temp_wheat = 4 }
+			EGY_change_domestic_wheat_share = yes
+		}
+		if = {
+			limit = { check_variable = { EGY_project_leader^project_id = 2 } }
+			set_temp_variable = { temp_wheat = 2 }
+			EGY_change_domestic_wheat_share = yes
+		}
+		if = {
+			limit = { check_variable = { EGY_project_leader^project_id = 3 } }
+			set_temp_variable = { temp_influence = 2 }
+			EGY_change_military_influence = yes
+		}
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 2 } }
+		if = {
+			limit = { owns_state = 216 }
+			216 = {
+				one_state_agriculture_district = yes
+				one_state_agriculture_district = yes
+			}
+		}
+		set_temp_variable = { temp_wheat = 5 }
+		EGY_change_domestic_wheat_share = yes
+		custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_economic_modifier }
+		add_to_variable = { EGY_economic_agricolture_productivity_modifier = 0.05 tooltip = agricolture_productivity_modifier_tt }
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 3 } }
+		set_temp_variable = { temp_housing_k = 1200 }
+		EGY_change_formal_housing = yes
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 4 } }
+		if = {
+			limit = { check_variable = { EGY_project_option^project_id = 1 } }
+			if = {
+				limit = { check_variable = { EGY_project_leader^project_id = 2 } }
+				if = {
+					limit = { owns_state = 1102 }
+					1102 = {
+						one_state_office_construction = yes
+					}
+				}
+			}
+			else = {
+				if = {
+					limit = { owns_state = 1102 }
+					1102 = {
+						one_state_office_construction = yes
+						one_state_office_construction = yes
+					}
+				}
+			}
+		}
+		else = {
+			if = {
+				limit = { owns_state = 1102 }
+				1102 = {
+					one_state_office_construction = yes
+					one_state_office_construction = yes
+				}
+			}
+		}
+		set_temp_variable = { temp_housing_k = 400 }
+		EGY_change_formal_housing = yes
+		custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_economic_modifier }
+		add_to_variable = { EGY_economic_bureaucracy_cost_multiplier_modifier = -0.05 tooltip = bureaucracy_cost_multiplier_modifier_tt }
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 5 } }
+		set_country_flag = EGY_metro_line_three_built
+		set_country_flag = EGY_metro_line_four_built
+		if = {
+			limit = { owns_state = 215 }
+			215 = {
+				one_state_infrastructure = yes
+			}
+		}
+		set_temp_variable = { temp_housing_k = 400 }
+		EGY_change_formal_housing = yes
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 6 } }
+		add_ideas = EGY_suez_deal_idea
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 7 } }
+		if = {
+			limit = { owns_state = 1255 }
+			1255 = {
+				one_state_dockyard = yes
+				one_state_industrial_complex = yes
+			}
+		}
+		custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_economic_modifier }
+		add_to_variable = { EGY_economic_return_on_investment_modifier = 0.03 tooltip = return_on_investment_modifier_tt }
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 8 } }
+		set_country_flag = EGY_sinai_built
+		if = {
+			limit = { owns_state = 213 }
+			213 = {
+				one_state_infrastructure = yes
+				one_state_agriculture_district = yes
+			}
+		}
+		set_temp_variable = { temp_wheat = 3 }
+		EGY_change_domestic_wheat_share = yes
+		set_temp_variable = { temp_risk = -2 }
+		EGY_change_sinai_bombing_risk = yes
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 9 } }
+		set_country_flag = EGY_causeway_built
+		custom_effect_tooltip = EGY_causeway_tourism_tt
+		if = {
+			limit = { country_exists = SAU }
+			SAU = { add_opinion_modifier = { target = ROOT modifier = small_increase } }
+		}
+		if = {
+			limit = { check_variable = { EGY_project_leader^project_id = 3 } }
+			set_temp_variable = { treasury_change = 1 }
+			modify_treasury_effect = yes
+		}
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 10 } }
+		add_resource = { type = oil amount = 8 state = 214 }
+		custom_effect_tooltip = EGY_zohr_decline_tt
+		hidden_effect = {
+			if = {
+				limit = { check_variable = { EGY_project_option^project_id = 1 } }
+				country_event = { id = egypt_economy.20 days = 730 }
+			}
+			else = {
+				country_event = { id = egypt_economy.20 days = 1095 }
+			}
+		}
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 11 } }
+		if = {
+			limit = { owns_state = 214 }
+			214 = {
+				one_state_fossil_fuel_powerplant = yes
+			}
+		}
+		if = {
+			limit = { owns_state = 216 }
+			216 = {
+				one_state_fossil_fuel_powerplant = yes
+			}
+		}
+		if = {
+			limit = { owns_state = 217 }
+			217 = {
+				one_state_fossil_fuel_powerplant = yes
+			}
+		}
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 12 } }
+		if = {
+			limit = { owns_state = 217 }
+			217 = {
+				one_state_renewable_energy_infra = yes
+			}
+		}
+		custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_economic_modifier }
+		add_to_variable = { EGY_economic_renewable_energy_gain_multiplier = 0.05 tooltip = renewable_energy_gain_multiplier_tt }
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 13 } }
+		if = {
+			limit = { owns_state = 216 }
+			216 = {
+				one_state_nuclear_reactor = yes
+			}
+		}
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 14 } }
+		set_country_flag = EGY_gem_built
+		custom_effect_tooltip = EGY_gem_tourism_tt
+		if = {
+			limit = { check_variable = { EGY_project_leader^project_id = 3 } }
+			add_political_power = 75
+		}
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 15 } }
+		set_country_flag = EGY_north_coast_built
+		custom_effect_tooltip = EGY_north_coast_tourism_tt
+		if = {
+			limit = { owns_state = 216 }
+			216 = {
+				one_state_office_construction = yes
+			}
+		}
+		if = {
+			limit = { check_variable = { EGY_project_leader^project_id = 3 } }
+			set_temp_variable = { debt_change = -6 }
+			modify_debt_effect = yes
+			if = {
+				limit = { country_exists = UAE }
+				set_temp_variable = { percent_change = 8 }
+				set_temp_variable = { tag_index = UAE.id }
+				set_temp_variable = { influence_target = ROOT.id }
+				change_influence_percentage = yes
+			}
+		}
+		else = {
+			set_temp_variable = { debt_change = -3 }
+			modify_debt_effect = yes
+		}
+	}
+	set_temp_variable = { skip_payment = 0 }
+}
+
+# Parameters:
+# - project_id (set by the caller): running project whose leader option is taken
+EGY_project_option_effect = {
+	set_temp_variable = { skip_payment = 1 }
+	if = {
+		limit = { check_variable = { project_id = 1 } }
+		set_temp_variable = { treasury_change = 2 }
+		modify_treasury_effect = yes
+		set_temp_variable = { temp_progress = 15 }
+		EGY_change_project_progress = yes
+		if = {
+			limit = { country_exists = SAU }
+			SAU = { add_opinion_modifier = { target = ROOT modifier = small_increase } }
+		}
+		custom_effect_tooltip = EGY_option_princes_tt
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 2 } }
+		set_temp_variable = { temp_progress = 20 }
+		EGY_change_project_progress = yes
+		set_temp_variable = { temp_influence = 3 }
+		EGY_change_military_influence = yes
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 3 } }
+		set_temp_variable = { treasury_change = 1 }
+		modify_treasury_effect = yes
+		set_temp_variable = { temp_progress = 20 }
+		EGY_change_project_progress = yes
+		set_temp_variable = { temp_influence = 3 }
+		EGY_change_brotherhood_influence = yes
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 4 } }
+		if = {
+			limit = { check_variable = { EGY_project_leader^project_id = 1 } }
+			set_temp_variable = { treasury_change = 4 }
+			modify_treasury_effect = yes
+			set_temp_variable = { temp_influence = 1 }
+			EGY_change_brotherhood_influence = yes
+		}
+		else_if = {
+			limit = { check_variable = { EGY_project_leader^project_id = 2 } }
+			set_temp_variable = { temp_housing_k = 600 }
+			EGY_change_formal_housing = yes
+			custom_effect_tooltip = EGY_option_homes_tt
+		}
+		else_if = {
+			limit = { check_variable = { EGY_project_leader^project_id = 3 } }
+			set_temp_variable = { treasury_change = -2 }
+			modify_treasury_effect = yes
+			set_temp_variable = { temp_opinion = 15 }
+			change_the_military_opinion = yes
+			set_temp_variable = { temp_influence = 3 }
+			EGY_change_military_influence = yes
+			army_experience = 25
+		}
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 5 } }
+		set_temp_variable = { temp_housing_k = 300 }
+		EGY_change_formal_housing = yes
+		set_temp_variable = { temp_influence = 2 }
+		EGY_change_brotherhood_influence = yes
+		set_temp_variable = { treasury_change = -1 }
+		modify_treasury_effect = yes
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 6 } }
+		if = {
+			limit = { check_variable = { EGY_project_leader^project_id = 2 } }
+			set_temp_variable = { treasury_change = 2 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { owns_state = 214 }
+				214 = {
+					one_state_dockyard = yes
+				}
+			}
+			set_temp_variable = { temp_opinion = -10 }
+			change_the_military_opinion = yes
+		}
+		else_if = {
+			limit = { check_variable = { EGY_project_leader^project_id = 3 } }
+			set_temp_variable = { treasury_change = 3 }
+			modify_treasury_effect = yes
+			set_temp_variable = { debt_change = 3.5 }
+			modify_debt_effect = yes
+		}
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 7 } }
+		if = {
+			limit = { owns_state = 1255 }
+			1255 = {
+				one_state_industrial_complex = yes
+			}
+		}
+		if = {
+			limit = { country_exists = QAT }
+			QAT = { add_opinion_modifier = { target = ROOT modifier = small_increase } }
+		}
+		if = {
+			limit = { country_exists = TUR }
+			TUR = { add_opinion_modifier = { target = ROOT modifier = small_increase } }
+		}
+		if = {
+			limit = { country_exists = QAT }
+			set_temp_variable = { percent_change = 3 }
+			set_temp_variable = { tag_index = QAT.id }
+			set_temp_variable = { influence_target = ROOT.id }
+			change_influence_percentage = yes
+		}
+		if = {
+			limit = { country_exists = TUR }
+			set_temp_variable = { percent_change = 3 }
+			set_temp_variable = { tag_index = TUR.id }
+			set_temp_variable = { influence_target = ROOT.id }
+			change_influence_percentage = yes
+		}
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 8 } }
+		set_temp_variable = { temp_risk = -2 }
+		EGY_change_sinai_bombing_risk = yes
+		set_temp_variable = { treasury_change = -1 }
+		modify_treasury_effect = yes
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 9 } }
+		hidden_effect = { EGY_cancel_project = yes }
+		custom_effect_tooltip = EGY_option_refuse_bridge_tt
+		set_country_flag = EGY_red_sea_protected
+		if = {
+			limit = { country_exists = ISR }
+			ISR = { add_opinion_modifier = { target = ROOT modifier = small_increase } }
+		}
+		if = {
+			limit = { country_exists = USA }
+			USA = { add_opinion_modifier = { target = ROOT modifier = small_increase } }
+		}
+		if = {
+			limit = { country_exists = SAU }
+			SAU = { add_opinion_modifier = { target = ROOT modifier = small_decrease } }
+		}
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 10 } }
+		set_temp_variable = { temp_progress = 25 }
+		EGY_change_project_progress = yes
+		custom_effect_tooltip = EGY_option_fast_track_tt
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 12 } }
+		set_temp_variable = { temp_progress = 20 }
+		EGY_change_project_progress = yes
+		set_temp_variable = { debt_change = 0.5 }
+		modify_debt_effect = yes
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 13 } }
+		set_temp_variable = { temp_progress = 30 }
+		EGY_change_project_progress = yes
+		set_temp_variable = { debt_change = 6 }
+		modify_debt_effect = yes
+		if = {
+			limit = { country_exists = SOV }
+			set_temp_variable = { percent_change = 5 }
+			set_temp_variable = { tag_index = SOV.id }
+			set_temp_variable = { influence_target = ROOT.id }
+			change_influence_percentage = yes
+		}
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 14 } }
+		set_temp_variable = { temp_progress = 20 }
+		EGY_change_project_progress = yes
+		set_temp_variable = { debt_change = 0.5 }
+		modify_debt_effect = yes
+		if = {
+			limit = { country_exists = JAP }
+			JAP = { add_opinion_modifier = { target = ROOT modifier = small_increase } }
+		}
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 15 } }
+		set_temp_variable = { treasury_change = 3 }
+		modify_treasury_effect = yes
+		if = {
+			limit = { country_exists = QAT }
+			set_temp_variable = { percent_change = 6 }
+			set_temp_variable = { tag_index = QAT.id }
+			set_temp_variable = { influence_target = ROOT.id }
+			change_influence_percentage = yes
+		}
+	}
+	set_temp_variable = { skip_payment = 0 }
+}
+
+# Parameters:
+# - project_id (set by the caller): running project whose leader option is taken
+EGY_take_project_option = {
+	set_variable = { EGY_project_option^project_id = 1 }
+	EGY_project_option_effect = yes
+	EGY_update_projects_expense = yes
+}
