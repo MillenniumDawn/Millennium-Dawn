@@ -9,6 +9,7 @@ before the loop or an earlier pass (issue #4592: Spain's Hispanidad focus stacke
 
 import pytest
 import validate_influence_calls as V
+from validator_common import Severity
 
 LOOP_CALL = "change_influence_percentage = yes"
 FIXED = "\t\t\t\tset_temp_variable = { influence_target = THIS }"
@@ -386,3 +387,129 @@ def test_nested_set_coverage_requires_an_executed_wrapper(wrapper, expected):
         + " }"
     )
     assert len(_findings(script)) == expected
+
+
+# --- influence-self-target -------------------------------------------------
+
+# case: (script, flagged call lines)
+_SELF_TARGET_CASES = {
+    "every_country to THIS": (
+        "every_country = {\n" + FIXED + "\n" + LOOP_CALL + "\n}",
+        [3],
+    ),
+    "default target": ("random_country = {\n" + LOOP_CALL + "\n}", [2]),
+    "THIS.id target": (
+        "for_each_scope_loop = { array = global.members\n"
+        "set_temp_variable = { influence_target = THIS.id }\n" + LOOP_CALL + "\n}",
+        [3],
+    ),
+    "for_each_loop value": (
+        "for_each_loop = { array = members value = member\n"
+        "set_temp_variable = { influence_target = member }\n" + LOOP_CALL + "\n}",
+        [3],
+    ),
+    "for_each_loop default v": (
+        "for_each_loop = { array = members\n"
+        "set_temp_variable = { influence_target = v }\n" + LOOP_CALL + "\n}",
+        [3],
+    ),
+    "loop limit skips ROOT": (
+        "every_country = { limit = { NOT = { tag = ROOT } }\n"
+        + FIXED
+        + "\n"
+        + LOOP_CALL
+        + "\n}",
+        [],
+    ),
+    "if limit skips ROOT": (
+        "every_country = { if = { limit = { NOT = { tag = ROOT } }\n"
+        + FIXED
+        + "\n"
+        + LOOP_CALL
+        + "\n} }",
+        [],
+    ),
+    "NOR on ROOT id": (
+        "for_each_loop = { array = members\n"
+        "limit = { NOR = { check_variable = { v = ROOT.id } } }\n"
+        "set_temp_variable = { influence_target = v }\n" + LOOP_CALL + "\n}",
+        [],
+    ),
+    "limit names tags": (
+        "every_country = { limit = { OR = { original_tag = IRQ tag = JOR } }\n"
+        + LOOP_CALL
+        + "\n}",
+        [],
+    ),
+    "subject of ROOT": (
+        "every_country = { limit = { is_subject_of = ROOT }\n" + LOOP_CALL + "\n}",
+        [],
+    ),
+    "neighbor of PREV": (
+        "every_country = { limit = { is_neighbor_of = PREV }\n" + LOOP_CALL + "\n}",
+        [],
+    ),
+    "ROOT outside NOT": (
+        "every_country = { limit = { has_opinion = { target = ROOT value > 0 } }\n"
+        + LOOP_CALL
+        + "\n}",
+        [2],
+    ),
+    "tag_index moves the influencer": (
+        "every_country = { set_temp_variable = { tag_index = CHI }\n"
+        + LOOP_CALL
+        + "\n}",
+        [],
+    ),
+    "fixed target": (
+        "every_country = { set_temp_variable = { influence_target = MEX }\n"
+        + LOOP_CALL
+        + "\n}",
+        [],
+    ),
+    "scope change inside the loop": (
+        "every_country = { ROOT = {\n" + LOOP_CALL + "\n} }",
+        [],
+    ),
+    "loops that skip the scope country": (
+        "every_other_country = { " + LOOP_CALL + " }\n"
+        "every_allied_country = { " + LOOP_CALL + " }\n"
+        "random_other_country = { " + LOOP_CALL + " }",
+        [],
+    ),
+    "call outside any loop": (LOOP_CALL, []),
+    "effect_tooltip preview": (
+        "every_country = { effect_tooltip = { " + LOOP_CALL + " } }",
+        [],
+    ),
+    "hidden_effect keeps the loop scope": (
+        "every_country = { hidden_effect = {\n" + LOOP_CALL + "\n} }",
+        [2],
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    "script, expected", _SELF_TARGET_CASES.values(), ids=_SELF_TARGET_CASES
+)
+def test_self_target(script, expected):
+    assert [line for line, _ in V.scan_self_target_text(script)] == expected
+
+
+def test_validator_reports_self_target_as_warning(tmp_path):
+    nf = tmp_path / "common" / "national_focus"
+    nf.mkdir(parents=True)
+    (nf / "test.txt").write_text(
+        "focus = { completion_reward = { every_country = {\n"
+        + FIXED
+        + "\n"
+        + LOOP_CALL
+        + "\n} } }\n",
+        encoding="utf-8",
+    )
+    v = V.Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
+    v.run_validations()
+
+    assert [(i.category, i.severity, i.line) for i in v._issues] == [
+        ("influence-self-target", Severity.WARNING, 3)
+    ]

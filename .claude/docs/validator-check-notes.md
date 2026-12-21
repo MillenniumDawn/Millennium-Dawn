@@ -82,6 +82,18 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   corrected bindings. This baseline covers those sites, not a full-repository
   adjudication. No native-game test supports stricter enforcement.
 
+## validate_influence_calls.py
+
+- `influence-self-target` (WARNING): `change_influence_percentage` inside
+  `every_country`, `random_country`, or an array or collection loop aims at the
+  iterated country while ROOT stays the influencer, so ROOT's own pass hits error
+  5001. A limit on the way counts as the skip when it names a tag, checks
+  `is_subject_of = ROOT`, `is_puppet_of = ROOT` or `is_neighbor_of`, or puts ROOT
+  inside `NOT` / `NOR`.
+  A set `tag_index` or a scope change inside the loop ends the check. Membership is
+  not modelled, so an array ROOT never joins still reports. WARNING until the
+  backlog (#7619 follow-up) is cleared.
+
 ## validate_building_guards.py
 
 - Every building check runs here, in one walk over `common/`, `events/`, and

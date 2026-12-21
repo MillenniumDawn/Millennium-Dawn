@@ -31,12 +31,19 @@ runtime, not executed as written.
 
 ERROR-severity: #4675 swept the remaining call sites, so `--strict` CI batches
 now gate on the check.
+
+`influence-self-target` (WARNING) is the second check: a loop that can reach the
+acting country itself (`every_country`, `random_country` and the array loops)
+targets the iterated country while ROOT stays the influencer, so ROOT's own pass
+hits the 5001 "Influencer and Influencee are the same" error. A limit on the way
+that names a tag, or puts ROOT inside `NOT` / `NOR`, counts as the exclusion
+(#7619).
 """
 
 import os
 import re
 import sys
-from typing import List, Tuple
+from typing import List, Optional, Tuple
 
 sys.path.insert(0, os.path.dirname(__file__))
 import guard_scan  # noqa: E402 — same-dir import after sys.path tweak above
@@ -156,6 +163,143 @@ class Scanner:
         )
 
 
+_SELF_CATEGORY = "influence-self-target"
+# Loops whose elements can include ROOT. every_other_country, every_allied_country
+# and the neighbor/subject/enemy loops skip the scope country.
+_SELF_LOOPS = frozenset(
+    {
+        "every_country",
+        "random_country",
+        "for_each_scope_loop",
+        "random_scope_in_array",
+        "every_collection_element",
+        "random_collection_element",
+        "for_each_loop",
+    }
+)
+# Blocks that run in the scope they sit in.
+_SAME_SCOPE = frozenset({"if", "else_if", "else", "hidden_effect", "random_list"})
+_THIS_TARGETS = (None, "THIS", "THIS.id")
+_INFLUENCE_TARGET_RE = re.compile(r"\binfluence_target\s*=\s*([\w.:@^]+)")
+_TAG_INDEX_RE = re.compile(r"\btag_index\s*=|\bvar\s*=\s*tag_index\b")
+_LOOP_VALUE_RE = re.compile(r"\bvalue\s*=\s*(\w+)")
+# A named tag, or a relation no country has with itself.
+_NAMES_TAG_RE = re.compile(
+    r"\b(?:original_)?tag\s*=|\bis_(?:subject|puppet)_of\s*=\s*ROOT\b"
+    r"|\bis_neighbor_of\b"
+)
+_ROOT_RE = re.compile(r"\bROOT\b")
+
+
+class _Pass:
+    """What one pass through a self-reaching loop knows at the cursor."""
+
+    __slots__ = ("loop", "line", "value", "excluded", "target", "tag_index")
+
+    def __init__(self, loop: str, line: int, value: Optional[str]):
+        self.loop = loop
+        self.line = line
+        self.value = value
+        self.excluded = False
+        self.target: Optional[str] = None
+        self.tag_index = False
+
+    def copy(self) -> "_Pass":
+        clone = _Pass(self.loop, self.line, self.value)
+        clone.excluded = self.excluded
+        clone.target = self.target
+        clone.tag_index = self.tag_index
+        return clone
+
+    def hits_root(self) -> bool:
+        if self.excluded or self.tag_index:
+            return False
+        if self.value is not None:
+            return self.target in (self.value, f"{self.value}.id")
+        return self.target in _THIS_TARGETS
+
+
+class SelfTargetScanner:
+    """Finds change_influence_percentage calls a pass can aim at ROOT itself."""
+
+    def __init__(self, text: str):
+        self.text = text
+        self.offsets = compute_line_offsets(text)
+        self.findings: List[Tuple[int, str]] = []
+
+    def _limit_excludes(self, start: int, end: int) -> bool:
+        if _NAMES_TAG_RE.search(self.text, start, end):
+            return True
+        return any(
+            name in ("NOT", "NOR") and _ROOT_RE.search(self.text, b_start, b_end)
+            for name, _, b_start, b_end in _child_blocks(self.text, start, end)
+        )
+
+    def _calls(self, start: int, end: int, current: Optional[_Pass]) -> None:
+        if current is None or not current.hits_root():
+            return
+        for match in _CALL_RE.finditer(self.text, start, end):
+            self.findings.append(
+                (
+                    line_for_offset(self.offsets, match.start()),
+                    f"change_influence_percentage = yes targets each country of "
+                    f"{current.loop} (line {current.line}), which can include ROOT; "
+                    f"skip ROOT with limit = {{ NOT = {{ tag = ROOT }} }}",
+                )
+            )
+
+    def walk(self, start: int, end: int, current: Optional[_Pass]) -> None:
+        cursor = start
+        for name, name_start, body_start, body_end in _child_blocks(
+            self.text, start, end
+        ):
+            self._calls(cursor, name_start, current)
+            cursor = body_end + 1
+            if name == "limit":
+                if current is not None and self._limit_excludes(body_start, body_end):
+                    current.excluded = True
+            elif name in _SKIP_BLOCKS:
+                continue
+            elif name == "set_temp_variable":
+                if current is not None:
+                    body = self.text[body_start:body_end]
+                    target = _INFLUENCE_TARGET_RE.search(body)
+                    if target:
+                        current.target = target.group(1)
+                    if _TAG_INDEX_RE.search(body):
+                        current.tag_index = True
+            elif name in _SELF_LOOPS:
+                value = None
+                if name == "for_each_loop":
+                    match = _LOOP_VALUE_RE.search(self.text, body_start, body_end)
+                    value = match.group(1) if match else "v"
+                line = line_for_offset(self.offsets, name_start)
+                self.walk(body_start, body_end, _Pass(name, line, value))
+            elif name in _SAME_SCOPE or name.isdigit():
+                self.walk(body_start, body_end, current.copy() if current else None)
+            else:
+                # Any other block moves to another scope, where THIS is not
+                # the iterated country.
+                self.walk(body_start, body_end, None)
+        self._calls(cursor, end, current)
+
+
+def scan_self_target_text(raw: str) -> List[Tuple[int, str]]:
+    """Return (line, message) for every loop call that can target ROOT."""
+    scanner = SelfTargetScanner(guard_scan.sanitize(raw))
+    scanner.walk(0, len(scanner.text), None)
+    return scanner.findings
+
+
+def scan_self_target_file(args: Tuple[str, str]) -> List[Tuple[str, int, str]]:
+    return guard_scan.scan_file(
+        args,
+        "change_influence_percentage",
+        "influence_self_target_scan_v1",
+        scan_self_target_text,
+    )
+
+
 def scan_text(raw: str) -> List[Tuple[int, str]]:
     """Return (line, message) for every stale-target loop call in ``raw``."""
     scanner = Scanner(guard_scan.sanitize(raw))
@@ -184,8 +328,19 @@ class Validator(BaseValidator):
             "All change_influence_percentage loop calls retarget per iteration",
         )
 
+    def validate_influence_self_target(self):
+        self._log_section("change_influence_percentage loops that can reach ROOT")
+        guard_scan.report_findings(
+            self,
+            guard_scan.collect_findings(self, scan_self_target_file, _SELF_CATEGORY),
+            self.add_warning,
+            "loop influence call(s) that can target the acting country",
+            "No change_influence_percentage loop can target the acting country",
+        )
+
     def run_validations(self):
         self.validate_influence_calls()
+        self.validate_influence_self_target()
 
 
 if __name__ == "__main__":
