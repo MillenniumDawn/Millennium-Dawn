@@ -123,8 +123,12 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
   equipment change, so the batch does not also run the reference check.
 - Interface changes select the focus-tree validator so removing or renaming a sprite
   can report a missing focus icon even when the focus is unchanged.
-- Everything that fans out shares `cpu_budget()` in `tools/shared_utils.py`: 75% of the
-  cores locally, all of them on CI. `MD_MAX_WORKERS=N` overrides it.
+- `cpu_budget()` in `tools/shared_utils.py` defaults to four workers or fewer on
+  smaller machines. CI uses all available CPUs. A positive `MD_MAX_WORKERS` overrides
+  either default. Pre-commit processes file batches serially so concurrent copies
+  cannot each start a full worker pool. `tools/run_quality.py` passes the budget to
+  Ruff, Black and pylint. The push hook uses `pytest -n auto`; its workers run nested
+  tools serially unless a test explicitly exercises a pool.
 
 ## CI artifacts and reports
 

@@ -606,8 +606,10 @@ def test_one_worker_run_collects_targets_in_process(tmp_path, monkeypatch):
     def no_pool(*_args, **_kwargs):
         raise AssertionError("one worker must not start a pool")
 
+    monkeypatch.setenv("MD_MAX_WORKERS", "1")
     monkeypatch.setattr(validate_set_variables, "Pool", no_pool)
     validator = _mod_with_variables(tmp_path)
+    assert "tag_dead_var" in SetVariables.get_all_set_variables(str(tmp_path))
 
     validator.run_validations()
 

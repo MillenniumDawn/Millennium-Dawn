@@ -1319,9 +1319,9 @@ def _literal_named_variant_refs(
     scan: their display names describe a design specification.
     """
     return [
-        (offset, line, producer or default_producer, equipment, name)
+        (offset, line, creator, equipment, name)
         for offset, line, producer, equipment, name in _named_variant_uses(content)
-        if producer or default_producer
+        if (creator := producer or default_producer)
     ]
 
 

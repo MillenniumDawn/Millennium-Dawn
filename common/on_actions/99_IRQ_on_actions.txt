@@ -15,6 +15,34 @@ on_actions = {
 
 	on_daily_IRQ = {
 		effect = {
+			# Scripted puppeting skips on_puppet. End the operation before asking the new overlord.
+			if = {
+				limit = {
+					has_country_flag = IRQ_war_with_america
+					is_subject = yes
+					NOT = { is_subject_of = USA }
+				}
+				clr_country_flag = IRQ_war_with_america
+				clr_country_flag = IRQ_prepare_for_usa_war
+				clr_country_flag = IRQ_iraq_war_ongoing
+				USA = {
+					clr_country_flag = USA_wot_iraq_petition_pending
+					clr_country_flag = USA_wot_iraq_invasion_prepared
+					if = {
+						limit = {
+							has_country_flag = USA_wot_iraqi_freedom
+							has_wargoal_against = { type = puppet_wargoal_focus target = IRQ }
+						}
+						remove_wargoal = { type = puppet_wargoal_focus target = IRQ }
+					}
+				}
+				if = {
+					limit = { country_exists = MNF }
+					annex_country = { target = MNF }
+				}
+				OVERLORD = { country_event = iraq_war.25 }
+			}
+
 			# For the GUI (IRQ)
 			if = { limit = { check_variable = { IRQ_count_down_var > 0 } }
 				add_to_variable = { IRQ_count_down_var = -1 }

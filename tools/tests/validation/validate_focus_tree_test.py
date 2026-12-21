@@ -844,11 +844,12 @@ def test_a_file_whose_tokens_sit_only_in_comments_reports_nothing(tmp_path):
     assert _run(tmp_path) == []
 
 
-def test_pooled_run_matches_the_in_process_run_in_order(tmp_path):
+def test_pooled_run_matches_the_in_process_run_in_order(tmp_path, monkeypatch):
     """Twelve focus, event and scripted-effect files each cross the pool
     threshold. The hidden offer.1 event silences the cross-country finding and
     builder_7 makes TAG_calls a dockyard builder, so both pooled pre-passes
     show in the findings."""
+    monkeypatch.setenv("MD_MAX_WORKERS", "2")
     for index in range(12):
         _write(tmp_path, f"{FOCUS_DIR}/scan_{index:02}.txt", SCAN_TREE)
         _write(

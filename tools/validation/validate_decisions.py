@@ -1645,6 +1645,30 @@ def _direct_field_blocks(obj: str) -> Dict[str, str]:
 _FIRE_ONLY_ONCE_NO_RE = re.compile(r"^\s*fire_only_once\s*=\s*no\b", re.MULTILINE)
 
 
+def _timer_locks(decision: "DecisionFactory") -> Set[str]:
+    def writes(effect):
+        return {
+            (name, value)
+            for name, value, _ in iter_statements(
+                flat_block_text(blank_quoted_strings(effect))
+            )
+            if value
+        }
+
+    start = writes(decision.complete_effect)
+    end = writes(decision.remove_effect)
+    available = blank_quoted_strings(decision.available)
+    locks: Set[str] = set()
+    for flags, take, release in (
+        (_flat_flag_gates(available), "clr_country_flag", "set_country_flag"),
+        (excluded_country_flags(available), "set_country_flag", "clr_country_flag"),
+    ):
+        locks.update(
+            flag for flag in flags if (take, flag) in start and (release, flag) in end
+        )
+    return locks
+
+
 class DecisionFactory:
     def __init__(self, dec: str, source_path: str = "", line: int = 0) -> None:
         self.source_path = source_path
@@ -1679,8 +1703,11 @@ class DecisionFactory:
             if "target_array" in dec
             else None
         )
-        _st_match = re.search(r"\bstate_target\s*=\s*(\w+)", dec)
-        self.state_target_value = _st_match.group(1) if _st_match else None
+        self.state_target_value = (
+            _top_level_field_value(blank_quoted_strings(dec), "state_target")
+            if "state_target" in dec
+            else None
+        )
         self.state_target = (
             self.state_target_value is not None and self.state_target_value != "no"
         )
@@ -4498,6 +4525,51 @@ class Validator(BaseValidator):
             category="decision-trigger-reads-temp-variable",
         )
 
+    def validate_state_timer_lock(self):
+        """A daily target filter can lose the state before removal frees a shared lock."""
+        self._log_section("Checking state target filters on timed decisions...")
+        results = []
+        for d in parse_all_decision_factories(self.mod_path):
+            if not (
+                d.state_target
+                and d.has_days_remove
+                and d.remove_effect
+                and "has_state_flag" in d.target_trigger
+            ):
+                continue
+            days = _top_level_field_value(blank_quoted_strings(d.raw), "days_remove")
+            if not days or not days.isdecimal() or not days.lstrip("0"):
+                continue
+            sectors = {
+                value
+                for scope, _, child in iter_statements(
+                    flat_block_text(blank_quoted_strings(d.target_trigger))
+                )
+                if scope == "FROM" and child
+                for key, value, _ in iter_statements(child)
+                if key == "has_state_flag" and value
+            }
+            if not sectors:
+                continue
+            locks = _timer_locks(d)
+            if locks:
+                results.append(
+                    (
+                        f"{d.token} - target_trigger checks state flag {', '.join(sorted(sectors))} "
+                        f"while the timer holds country flag {', '.join(sorted(locks))}; "
+                        "verify expiry cleanup if the target changes",
+                        d.source_path,
+                        d.line,
+                    )
+                )
+        self._report(
+            results,
+            "No state timer lock warnings",
+            "Timed state decisions whose target filter can strand a country flag:",
+            severity=Severity.WARNING,
+            category="decision-state-timer-lock",
+        )
+
     def validate_state_target_with_targets(self):
         """Flag state-targeted decisions with explicit targets but incompatible state_target value.
 
@@ -4951,6 +5023,7 @@ class Validator(BaseValidator):
         self.validate_money_charged_after_entry()
         self.validate_treasury_gate_below_charge()
         self.validate_trigger_reads_temp_variable()
+        self.validate_state_timer_lock()
         self.validate_state_target_with_targets()
         self.validate_mission_only_attributes()
         self.validate_orphaned_remove_effect()

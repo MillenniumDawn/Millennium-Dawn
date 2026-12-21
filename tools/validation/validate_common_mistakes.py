@@ -17,8 +17,9 @@ from linting.check_common_mistakes import (
     read_equipment_names,
     read_faction_opinions,
 )
-from shared_utils import get_root_dir
-from validator_common import BaseValidator, Severity, run_validator_main
+from operation_rules import operation_gates
+from shared_utils import get_root_dir, iter_statements, line_of, read_script
+from validator_common import BaseValidator, Severity, _child_blocks, run_validator_main
 
 # What check_file reads besides the file it checks, under get_root_dir().
 _SHARED_INPUTS = (
@@ -107,7 +108,43 @@ class Validator(BaseValidator):
     TITLE = "COMMON SCRIPTING MISTAKE VALIDATION"
     STAGED_EXTENSIONS = [".txt"]
 
+    def _check_operation_rules(self):
+        paths = self._collect_files(
+            ["common/operations/*.txt"],
+            ignore_staged=self.staged_only
+            and self.staged_touches(("common/scripted_triggers",)),
+        )
+        for path in paths:
+            text = read_script(path)
+            for name, pos, start, end in _child_blocks(text, 0, len(text)):
+                body = text[start:end]
+                if "has_game_rule" not in body:
+                    continue
+                blocks = {k: b for k, _, b in iter_statements(body) if b}
+                if (
+                    "has_game_rule" not in blocks.get("allowed", "")
+                    or "available" not in blocks
+                ):
+                    continue
+                gates = operation_gates(
+                    blocks["allowed"],
+                    blocks["available"],
+                    self._get_scripted_triggers(),
+                )
+                if gates is None:
+                    continue
+                rule, allowed, targets = gates
+                for option in sorted(targets.keys() - allowed):
+                    if targets[option]:
+                        self.add_warning(
+                            "operation-rule-target",
+                            f"{name}: allowed excludes {rule} = {option} but available permits targets under it",
+                            os.path.relpath(path, self.mod_path),
+                            line_of(text, pos),
+                        )
+
     def run_validations(self):
+        self._check_operation_rules()
         files = self._collect_files(
             [
                 "common/**/*.txt",

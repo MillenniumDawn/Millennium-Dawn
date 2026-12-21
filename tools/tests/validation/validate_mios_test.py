@@ -1426,9 +1426,96 @@ def test_nested_relative_position_is_not_a_trait_anchor():
 
 
 _T = _geometry_trait
+_RADARS = _T("a", mutual=["b"]) + _T("b")
+_BRANCHES = (
+    _RADARS
+    + _T("shared", any_parents=["a", "b"])
+    + _T("x", parents=["a", "shared"])
+    + _T("y", parents=["shared", "b"])
+)
+_CAPSTONE = _T("z", parents=["x", "y"])
+
+# case: (tree, minimal builds or None for unknown)
+_BUILD_CASES = {
+    "incompatible ancestors": (_BRANCHES + _CAPSTONE, set()),
+    "either branch reaches capstone": (
+        _BRANCHES + _T("z", any_parents=["x", "y"]),
+        {frozenset("axz") | {"shared"}, frozenset("byz") | {"shared"}},
+    ),
+    "one legal combination": (
+        _BRANCHES + _T("z", parents=["a"], any_parents=["x", "y"]),
+        {frozenset("axz") | {"shared"}},
+    ),
+    "redundant alternative": (
+        _BRANCHES + _T("z", any_parents=["a", "x"]),
+        {frozenset("az")},
+    ),
+    "unresolved alternative": (_BRANCHES + _T("z", any_parents=["missing", "x"]), None),
+    "unsupported parent count": (
+        _BRANCHES
+        + _T("z").replace(
+            "token = z",
+            "token = z parent = { traits = { a b x } num_parents_needed = 2 }",
+        ),
+        None,
+    ),
+    "cycle": (_T("x", parents=["z"]) + _T("z", parents=["x"]), None),
+    "ambiguous token": (_BRANCHES + _T("x") + _CAPSTONE, None),
+    "quoted prerequisite": (
+        _BRANCHES
+        + _T("z", parents=["x"]).replace(
+            "token = z", 'token = z desc = "all_parents = { y }"'
+        ),
+        {frozenset({"a", "shared", "x", "z"})},
+    ),
+    "effect is not a prerequisite": (
+        _BRANCHES
+        + _T("z", parents=["x"]).replace(
+            "token = z", "token = z on_complete = { parent = { y } }"
+        ),
+        {frozenset({"a", "shared", "x", "z"})},
+    ),
+    "incompatible pair across alternatives": (
+        _BRANCHES + _T("z", parents=["y"], any_parents=["a", "x"]),
+        set(),
+    ),
+    "bounded product": (
+        "".join(_T(f"p{i}") for i in range(18))
+        + _T("x", any_parents=[f"p{i}" for i in range(9)])
+        + _T("y", any_parents=[f"p{i}" for i in range(9, 18)])
+        + _CAPSTONE,
+        None,
+    ),
+    "too many alternatives": (
+        "".join(_T(f"p{i}") for i in range(65))
+        + _T("z", any_parents=[f"p{i}" for i in range(65)]),
+        None,
+    ),
+}
+
+
+@pytest.mark.parametrize("tree,expected", _BUILD_CASES.values(), ids=_BUILD_CASES)
+def test_minimal_trait_builds(tree, expected):
+    assert V._trait_builds(V._parse_org_traits(tree))["z"] == expected
+
 
 # case: (org body, another org's body, expected issues)
 _GEOMETRY_CASES = {
+    "conflict through shared intermediate": (
+        _BRANCHES + _CAPSTONE,
+        "",
+        [("trait-unreachable", "warning line 20:", "`z`", "`x`", "`y`")],
+    ),
+    "same exclusive ancestor": (
+        _RADARS + _T("x", parents=["a"]) + _T("y", parents=["a"]) + _CAPSTONE,
+        "",
+        [],
+    ),
+    "unresolved include is not an unrelated tree": (
+        "include = missing\n" + _CAPSTONE,
+        _BRANCHES,
+        [],
+    ),
     "child below its parent": (
         _T("root", x=0, y=0) + _T("child", x=0, y=1, rel="root", parents=["root"]),
         "",
@@ -1506,6 +1593,69 @@ def test_trait_geometry(tmp_path, body, other_org, expected):
     v = _geometry_validator(tmp_path, _index(body, other_org))
     v._check_trait_geometry("TST_org", body, "orgs.txt", 0)
     _assert_issues(v._issues, expected)
+
+
+# case: (derived fields, staged base only, expected warning lines)
+_ADDED_CAPSTONE = _CAPSTONE.replace("trait =", "add_trait =")
+_INCLUDED_TRAITS = {
+    "full": (_CAPSTONE, False, [3]),
+    "base edited": (_CAPSTONE, True, [3]),
+    "added to inherited tree": (_ADDED_CAPSTONE, True, [3]),
+    "inherited branch removed": ("remove_trait = { x }\n" + _CAPSTONE, False, []),
+    "modified prerequisites": (
+        "override_trait = { token = x any_parent = { b } }\n" + _CAPSTONE,
+        True,
+        [],
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    "fields,staged,expected", _INCLUDED_TRAITS.values(), ids=_INCLUDED_TRAITS
+)
+def test_indirect_mutex_follows_the_included_tree(
+    tmp_path, monkeypatch, fields, staged, expected
+):
+    derived = f"{V.ORG_DIR}/derived.txt"
+    write_under(
+        tmp_path, derived, "TST_org = {\n\tinclude = generic_base\n" + fields + "}\n"
+    )
+    base = f"{V.ORG_DIR}/base.txt"
+    write_under(tmp_path, base, "generic_base = {\n" + _BRANCHES + "}\n")
+    if staged:
+        monkeypatch.setenv("MD_STAGED_FILES", base)
+    v = V.Validator(str(tmp_path), workers=1, staged_only=staged)
+    v.run_validations()
+    issues = [i for i in v._issues if i.category == "trait-unreachable"]
+    _assert_issues(
+        issues, [("trait-unreachable", f"warning line {n}:", "`z`") for n in expected]
+    )
+    assert [issue.file for issue in issues] == [derived for _ in expected]
+    if staged:
+        assert [i for i in v._issues if i.file == derived] == issues
+
+
+def test_staged_base_only_rechecks_reachable_dependents(tmp_path, monkeypatch):
+    base = f"{V.ORG_DIR}/base.txt"
+    derived = f"{V.ORG_DIR}/derived.txt"
+    write_under(tmp_path, base, "generic_base = {\n" + _BRANCHES + "}\n")
+    write_under(
+        tmp_path,
+        f"{V.ORG_DIR}/middle.txt",
+        "generic_middle = { include = generic_base }\n",
+    )
+    write_under(
+        tmp_path,
+        derived,
+        "TST_org = {\n\tinclude = generic_middle\n" + _CAPSTONE + "}\n"
+        "other = {\n" + _T("c", mutual=["d"]) + _T("d", parents=["c"]) + "}\n",
+    )
+    monkeypatch.setenv("MD_STAGED_FILES", base)
+    v = V.Validator(str(tmp_path), workers=1, staged_only=True)
+    v.run_validations()
+    assert [
+        (i.category, i.severity, i.line) for i in v._issues if i.file == derived
+    ] == [("trait-unreachable", "warning", 3)]
 
 
 # ---- edge-case files through a full run ------------------------------------
