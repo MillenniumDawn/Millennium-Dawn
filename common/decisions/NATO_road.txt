@@ -255,6 +255,7 @@ NATO_decisions = {
 		allowed = { NATO_gate_candidate = yes }
 		icon = GFX_decision_nato_shield_button
 		cost = NATO_gate_cost_open
+		days_remove = 30
 		target_array = NATO_gate_partners
 
 		visible = {
@@ -277,6 +278,11 @@ NATO_decisions = {
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision NATO_road_open_discussions"
+			hidden_effect = { set_country_flag = { flag = NATO_road_discussions_wait_@FROM days = 30 value = 1 } }
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove NATO_road_open_discussions"
 			unlock_decision_tooltip = NATO_road_bilateral_talks
 			set_country_flag = NATO_road_discussions_held_@FROM
 			FROM = {
@@ -315,6 +321,7 @@ NATO_decisions = {
 		icon = GFX_decision_nato_shield_button
 		cost = NATO_gate_cost_bilateral
 		days_re_enable = 730
+		days_remove = 60
 		target_array = NATO_gate_partners
 
 		visible = {
@@ -334,11 +341,18 @@ NATO_decisions = {
 			}
 		}
 
-		available = { NOT = { has_war_with = FROM } }
+		available = {
+			NOT = { has_war_with = FROM }
+			FROM = { has_opinion = { target = ROOT value > 4 } }
+		}
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision NATO_road_bilateral_talks"
-			hidden_effect = { set_country_flag = { flag = NATO_road_talks_wait_@FROM days = 730 value = 1 } }
+			hidden_effect = { set_country_flag = { flag = NATO_road_talks_wait_@FROM days = 790 value = 1 } }
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove NATO_road_bilateral_talks"
 			if = {
 				limit = { NOT = { has_country_flag = NATO_road_talks_held_@FROM } }
 				unlock_decision_tooltip = NATO_road_joint_exercises
@@ -387,6 +401,7 @@ NATO_decisions = {
 		icon = GFX_decision_nato_shield_button
 		cost = NATO_gate_cost_joint
 		days_re_enable = 365
+		days_remove = 90
 		target_array = NATO_gate_partners
 
 		visible = {
@@ -409,11 +424,16 @@ NATO_decisions = {
 		available = {
 			NOT = { has_war_with = FROM }
 			has_opinion = { target = FROM value > -1 }
+			FROM = { has_opinion = { target = ROOT value > 9 } }
 		}
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision NATO_road_joint_exercises"
-			hidden_effect = { set_country_flag = { flag = NATO_road_exercises_wait_@FROM days = 365 value = 1 } }
+			hidden_effect = { set_country_flag = { flag = NATO_road_exercises_wait_@FROM days = 455 value = 1 } }
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove NATO_road_joint_exercises"
 			hidden_effect = { remove_opinion_modifier = { target = FROM modifier = NATO_gate_partner_exercises_ours } }
 			add_opinion_modifier = { target = FROM modifier = NATO_gate_partner_exercises_ours }
 			if = {
@@ -483,6 +503,16 @@ NATO_decisions = {
 		}
 
 		available = {
+			custom_trigger_tooltip = {
+				tooltip = NATO_gate_mx_opinion_tt
+				all_of_scopes = {
+					array = NATO_gate_partners
+					OR = {
+						NOT = { has_idea = NATO_member }
+						has_opinion = { target = ROOT value > 9 }
+					}
+				}
+			}
 			custom_trigger_tooltip = {
 				tooltip = NATO_gate_mx_experience_tt
 				NATO_gate_mx_experienced = yes

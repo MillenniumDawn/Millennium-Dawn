@@ -22,16 +22,22 @@ NATO_gate_record_sov_influence = {
 NATO_gate_recount_supporters = {
 	set_variable = { NATO_gate_supporters = 0 }
 	set_variable = { NATO_gate_trusted_40 = 0 }
+	set_variable = { NATO_gate_partner_total = 0 }
 	for_each_loop = {
-		array = NATO_gate_trust
-		value = t
+		array = NATO_gate_partners
+		value = p
+		index = k
 		if = {
-			limit = { check_variable = { t > 59 } }
-			add_to_variable = { NATO_gate_supporters = 1 }
-		}
-		if = {
-			limit = { check_variable = { t > 39 } }
-			add_to_variable = { NATO_gate_trusted_40 = 1 }
+			limit = { var:p = { has_idea = NATO_member } }
+			add_to_variable = { NATO_gate_partner_total = 1 }
+			if = {
+				limit = { check_variable = { NATO_gate_trust^k > 59 } }
+				add_to_variable = { NATO_gate_supporters = 1 }
+			}
+			if = {
+				limit = { check_variable = { NATO_gate_trust^k > 39 } }
+				add_to_variable = { NATO_gate_trusted_40 = 1 }
+			}
 		}
 	}
 	if = {
@@ -166,20 +172,7 @@ NATO_gate_set_partners = {
 	clear_array = NATO_gate_partners
 	clear_array = NATO_gate_stance
 	clear_array = NATO_gate_trust
-	if = {
-		limit = { original_tag = UKR }
-		NATO_gate_profile_ukr = yes
-	}
-	else_if = {
-		limit = { original_tag = GEO }
-		NATO_gate_profile_geo = yes
-	}
-	else_if = {
-		limit = { original_tag = MLV }
-		NATO_gate_profile_mlv = yes
-	}
-	else = { NATO_gate_profile_default = yes }
-	set_variable = { NATO_gate_partner_total = NATO_gate_partners^num }
+	NATO_gate_profile_history = yes
 	NATO_gate_recount_supporters = yes
 	if = {
 		limit = { NOT = { is_in_array = { global.NATO_gate_candidates = THIS } } }
@@ -225,75 +218,65 @@ NATO_gate_add_core_partners = {
 	}
 }
 
-# Effect: NATO_gate_profile_default
-# Purpose: A candidate without a hand-set profile courts the five mandatory partners, all neutral.
+# Effect: NATO_gate_profile_history
+# Purpose: Reads the candidate's supporters and opponents from its history file. The USA, GER, ENG, FRA and ITA are always partners.
 # Scope: the candidate.
-NATO_gate_profile_default = {
+# Arrays of country ids set in history:
+# - NATO_history_backers: core partners that back the candidate
+# - NATO_history_champions: further supporters
+# - NATO_history_opponents: further opponents
+NATO_gate_profile_history = {
 	set_temp_variable = { gate_stance_usa = 0 }
-	set_temp_variable = { gate_stance_ger = 0 }
-	set_temp_variable = { gate_stance_eng = 0 }
-	set_temp_variable = { gate_stance_fra = 0 }
-	set_temp_variable = { gate_stance_ita = 0 }
-	NATO_gate_add_core_partners = yes
-}
-
-# Effect: NATO_gate_profile_ukr
-# Purpose: Ukraine. The USA and the UK back it, Germany, France and Italy stall under the leaders and Russian influence of NATO_gate_partner_block, Poland is the unique supporter and Hungary the unique blocker.
-# Scope: Ukraine.
-NATO_gate_profile_ukr = {
-	set_temp_variable = { gate_stance_usa = 1 }
-	set_temp_variable = { gate_stance_ger = 0 }
-	set_temp_variable = { gate_stance_eng = 1 }
-	set_temp_variable = { gate_stance_fra = 0 }
-	set_temp_variable = { gate_stance_ita = 0 }
-	NATO_gate_add_core_partners = yes
 	if = {
-		limit = { country_exists = POL }
-		set_temp_variable = { gate_new_partner = POL.id }
-		set_temp_variable = { gate_new_stance = 2 }
-		NATO_gate_add_partner = yes
+		limit = { is_in_array = { NATO_history_backers = USA.id } }
+		set_temp_variable = { gate_stance_usa = 1 }
 	}
-	if = {
-		limit = { country_exists = HUN }
-		set_temp_variable = { gate_new_partner = HUN.id }
-		set_temp_variable = { gate_new_stance = -2 }
-		NATO_gate_add_partner = yes
-	}
-}
-
-# Effect: NATO_gate_profile_geo
-# Purpose: Georgia. The USA backs it, the rest of the core stalls only under NATO_gate_partner_block, Turkey is the unique supporter and nobody holds the unique blocker slot.
-# Scope: Georgia.
-NATO_gate_profile_geo = {
-	set_temp_variable = { gate_stance_usa = 1 }
 	set_temp_variable = { gate_stance_ger = 0 }
-	set_temp_variable = { gate_stance_eng = 0 }
-	set_temp_variable = { gate_stance_fra = 0 }
-	set_temp_variable = { gate_stance_ita = 0 }
-	NATO_gate_add_core_partners = yes
 	if = {
-		limit = { country_exists = TUR }
-		set_temp_variable = { gate_new_partner = TUR.id }
-		set_temp_variable = { gate_new_stance = 2 }
-		NATO_gate_add_partner = yes
+		limit = { is_in_array = { NATO_history_backers = GER.id } }
+		set_temp_variable = { gate_stance_ger = 1 }
 	}
-}
-
-# Effect: NATO_gate_profile_mlv
-# Purpose: Moldova. The USA and Germany back it, the rest of the core stalls only under NATO_gate_partner_block, Romania is the unique supporter and nobody holds the unique blocker slot.
-# Scope: Moldova.
-NATO_gate_profile_mlv = {
-	set_temp_variable = { gate_stance_usa = 1 }
-	set_temp_variable = { gate_stance_ger = 1 }
 	set_temp_variable = { gate_stance_eng = 0 }
-	set_temp_variable = { gate_stance_fra = 0 }
-	set_temp_variable = { gate_stance_ita = 0 }
-	NATO_gate_add_core_partners = yes
 	if = {
-		limit = { country_exists = ROM }
-		set_temp_variable = { gate_new_partner = ROM.id }
-		set_temp_variable = { gate_new_stance = 2 }
-		NATO_gate_add_partner = yes
+		limit = { is_in_array = { NATO_history_backers = ENG.id } }
+		set_temp_variable = { gate_stance_eng = 1 }
+	}
+	set_temp_variable = { gate_stance_fra = 0 }
+	if = {
+		limit = { is_in_array = { NATO_history_backers = FRA.id } }
+		set_temp_variable = { gate_stance_fra = 1 }
+	}
+	set_temp_variable = { gate_stance_ita = 0 }
+	if = {
+		limit = { is_in_array = { NATO_history_backers = ITA.id } }
+		set_temp_variable = { gate_stance_ita = 1 }
+	}
+	NATO_gate_add_core_partners = yes
+	for_each_loop = {
+		array = NATO_history_champions
+		value = gate_history_partner
+		if = {
+			limit = {
+				var:gate_history_partner = { exists = yes }
+				NOT = { is_in_array = { NATO_gate_partners = gate_history_partner } }
+			}
+			set_temp_variable = { gate_new_partner = gate_history_partner }
+			set_temp_variable = { gate_new_stance = 2 }
+			NATO_gate_add_partner = yes
+		}
+	}
+	for_each_loop = {
+		array = NATO_history_opponents
+		value = gate_history_partner
+		if = {
+			limit = {
+				var:gate_history_partner = { exists = yes }
+				NOT = { is_in_array = { NATO_gate_partners = gate_history_partner } }
+			}
+			set_temp_variable = { gate_new_partner = gate_history_partner }
+			set_temp_variable = { gate_new_stance = -2 }
+			NATO_gate_add_partner = yes
+		}
 	}
 }
 
@@ -423,7 +406,10 @@ NATO_road_refresh_partner_decisions = {
 				}
 				ROOT = {
 					if = {
-						limit = { NOT = { has_country_flag = NATO_road_discussions_held_@PREV } }
+						limit = {
+							NOT = { has_country_flag = NATO_road_discussions_held_@PREV }
+							NOT = { has_country_flag = NATO_road_discussions_wait_@PREV }
+						}
 						activate_targeted_decision = { target = PREV decision = NATO_road_open_discussions }
 					}
 					if = {
