@@ -6353,3 +6353,239 @@ EGY_space_program = {
 		}
 	}
 }
+
+EGY_general_staff = {
+
+	EGY_the_generals_are_plotting = {
+		icon = generic_prepare_civil_war_new
+		activation = {
+			check_variable = { the_military_opinion < 10 }
+			has_civil_war = no
+			nationalist_military_junta_are_in_power = no
+		}
+		available = {
+			custom_override_tooltip = {
+				tooltip = EGY_the_military_opinion_20_tt
+				check_variable = { the_military_opinion > 19.99 }
+			}
+		}
+		cancel = {
+			OR = {
+				has_civil_war = yes
+				nationalist_military_junta_are_in_power = yes
+			}
+		}
+		days_mission_timeout = 120
+		is_good = no
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_the_generals_are_plotting"
+			add_timed_idea = {
+				idea = EGY_plot_defused_idea
+				days = 180
+			}
+		}
+
+		timeout_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision timeout EGY_the_generals_are_plotting"
+			hidden_effect = { set_variable = { the_military_opinion = 40 } }
+			country_event = egypt.141
+		}
+	}
+
+	EGY_raise_the_officers_pay = {
+		icon = money_dec
+		custom_cost_trigger = { check_variable = { treasury > 2.0 } }
+		custom_cost_text = cost_2_0
+		days_re_enable = 730
+
+		visible = { has_active_mission = EGY_the_generals_are_plotting }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_raise_the_officers_pay"
+			EGY_reassure_the_generals = yes
+			add_timed_idea = {
+				idea = EGY_officers_raise_idea
+				days = 730
+			}
+			newline = yes
+			set_temp_variable = { treasury_change = -2 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 10
+			modifier = {
+				factor = 4
+				EGY_generals_hate_the_government = yes
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+		}
+	}
+
+	EGY_guarantee_the_armys_autonomy = {
+		icon = decree8
+		cost = 75
+		days_re_enable = 730
+
+		visible = { has_active_mission = EGY_the_generals_are_plotting }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_guarantee_the_armys_autonomy"
+			EGY_reassure_the_generals = yes
+			add_timed_idea = {
+				idea = EGY_army_autonomy_idea
+				days = 730
+			}
+		}
+
+		ai_will_do = {
+			base = 10
+			modifier = {
+				factor = 4
+				EGY_generals_hate_the_government = yes
+			}
+		}
+	}
+
+	EGY_shelve_the_reform = {
+		icon = generic_civil_support
+		cost = 25
+
+		visible = {
+			has_active_mission = EGY_the_generals_are_plotting
+			OR = {
+				EGY_army_reform_underway = yes
+				AND = {
+					EGY_army_reform_finished = yes
+					EGY_army_is_outdated = yes
+				}
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_shelve_the_reform"
+			if = {
+				limit = { has_idea = EGY_corrupt_mil_idea1 }
+				swap_ideas = {
+					remove_idea = EGY_corrupt_mil_idea1
+					add_idea = EGY_corrupt_mil_idea
+				}
+			}
+			else_if = {
+				limit = { has_idea = EGY_corrupt_mil_idea3 }
+				swap_ideas = {
+					remove_idea = EGY_corrupt_mil_idea3
+					add_idea = EGY_corrupt_mil_idea1
+				}
+			}
+			else = {
+				add_ideas = EGY_corrupt_mil_idea3
+				newline = yes
+			}
+			EGY_reassure_the_generals = yes
+			unlock_decision_tooltip = EGY_resume_the_reform
+		}
+
+		ai_will_do = { base = 5 }
+	}
+
+	EGY_dismiss_the_plotters = {
+		icon = generic_police_action
+		cost = 50
+		fixed_random_seed = no
+
+		visible = { has_active_mission = EGY_the_generals_are_plotting }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_dismiss_the_plotters"
+			random_list = {
+				60 = {
+					custom_effect_tooltip = EGY_the_plot_ends_tt
+					hidden_effect = {
+						set_variable = { the_military_opinion = { value = the_military_opinion max = 20 } }
+						apply_the_military_dynamic_effect_DYNMOD = yes
+					}
+				}
+				40 = {
+					hidden_effect = {
+						remove_mission = EGY_the_generals_are_plotting
+						set_variable = { the_military_opinion = 40 }
+					}
+					country_event = egypt.141
+				}
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = {
+				add = 4
+				check_variable = { the_military_opinion < 5 }
+			}
+		}
+	}
+
+	EGY_resume_the_reform = {
+		icon = generic_political_discourse
+		cost = 50
+
+		visible = {
+			OR = {
+				AND = {
+					has_completed_focus = EGY_open_the_ledgers
+					has_idea = EGY_corrupt_mil_idea
+				}
+				AND = {
+					has_completed_focus = EGY_retire_the_contract_generals
+					has_idea = EGY_corrupt_mil_idea1
+				}
+				AND = {
+					has_completed_focus = EGY_soldiers_not_shopkeepers
+					has_idea = EGY_corrupt_mil_idea3
+				}
+			}
+		}
+
+		available = { NOT = { has_active_mission = EGY_the_generals_are_plotting } }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_resume_the_reform"
+			if = {
+				limit = { has_idea = EGY_corrupt_mil_idea }
+				swap_ideas = {
+					remove_idea = EGY_corrupt_mil_idea
+					add_idea = EGY_corrupt_mil_idea1
+				}
+			}
+			else_if = {
+				limit = { has_idea = EGY_corrupt_mil_idea1 }
+				swap_ideas = {
+					remove_idea = EGY_corrupt_mil_idea1
+					add_idea = EGY_corrupt_mil_idea3
+				}
+			}
+			else = {
+				remove_ideas = EGY_corrupt_mil_idea3
+				newline = yes
+			}
+			set_temp_variable = { army_reform_cost = 30 }
+			EGY_anger_the_generals_with_reform = yes
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = {
+				factor = 0
+				check_variable = { the_military_opinion < 45 }
+			}
+		}
+	}
+}
