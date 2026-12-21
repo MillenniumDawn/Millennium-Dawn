@@ -23,22 +23,47 @@ scripted_gui = {
 				entry_container = NATO_waiting_on_ratify_list
 				change_scope = yes
 			}
-			NATO_gate_filter_gridbox = {
-				array = NATO_gate_partners
+			NATO_gate_core_gridbox = {
+				array = NATO_gate_core_list
 				entry_container = NATO_gate_filter_entry
-				change_scope = yes
-				value = gate_filter_partner
-				index = gate_filter_slot
+				change_scope = no
+				value = gate_filter_slot
+			}
+			NATO_gate_support_gridbox = {
+				array = NATO_gate_support_list
+				entry_container = NATO_gate_filter_entry
+				change_scope = no
+				value = gate_filter_slot
+			}
+			NATO_gate_oppose_gridbox = {
+				array = NATO_gate_oppose_list
+				entry_container = NATO_gate_filter_entry
+				change_scope = no
+				value = gate_filter_slot
 			}
 		}
 
 		triggers = {
 			NATO_gate_filter_all_button_visible = { NATO_road_filter_visible = yes }
 			NATO_gate_filter_all_label_visible = { NATO_road_filter_visible = yes }
-			NATO_gate_filter_gridbox_visible = { NATO_road_filter_visible = yes }
-			# Entry scope is the partner: only NATO members get a button.
-			NATO_gate_filter_entry_button_visible = { has_idea = NATO_member }
-			NATO_gate_filter_entry_label_visible = { has_idea = NATO_member }
+			NATO_gate_filter_title_visible = { NATO_road_filter_visible = yes }
+			NATO_gate_core_gridbox_visible = { NATO_road_filter_visible = yes }
+			NATO_gate_support_label_visible = {
+				NATO_road_filter_visible = yes
+				check_variable = { NATO_gate_support_list^num > 0 }
+			}
+			NATO_gate_support_gridbox_visible = {
+				NATO_road_filter_visible = yes
+				check_variable = { NATO_gate_support_list^num > 0 }
+			}
+			NATO_gate_oppose_label_visible = {
+				NATO_road_filter_visible = yes
+				check_variable = { NATO_gate_oppose_list^num > 0 }
+			}
+			NATO_gate_oppose_gridbox_visible = {
+				NATO_road_filter_visible = yes
+				check_variable = { NATO_gate_oppose_list^num > 0 }
+			}
 		}
 
 		effects = {
@@ -47,16 +72,15 @@ scripted_gui = {
 				NATO_road_refresh_partner_decisions = yes
 				update_nato_dirty_variable = yes
 			}
-			# ROOT is the candidate, whose decisions read the filter. gate_filter_partner is the partner id of the clicked entry.
+			# gate_filter_slot is the clicked partner's slot in the candidate's arrays.
 			NATO_gate_filter_entry_button_click = {
-				ROOT = {
-					if = {
-						limit = { check_variable = { NATO_gate_partner_filter = gate_filter_partner } }
-						set_variable = { NATO_gate_partner_filter = 0 }
-					}
-					else = { set_variable = { NATO_gate_partner_filter = gate_filter_partner } }
-					NATO_road_refresh_partner_decisions = yes
+				set_temp_variable = { gate_clicked_partner = NATO_gate_partners^gate_filter_slot }
+				if = {
+					limit = { check_variable = { NATO_gate_partner_filter = gate_clicked_partner } }
+					set_variable = { NATO_gate_partner_filter = 0 }
 				}
+				else = { set_variable = { NATO_gate_partner_filter = gate_clicked_partner } }
+				NATO_road_refresh_partner_decisions = yes
 				update_nato_dirty_variable = yes
 			}
 			nato_current_list_button_click = {

@@ -23,6 +23,9 @@ NATO_gate_recount_supporters = {
 	set_variable = { NATO_gate_supporters = 0 }
 	set_variable = { NATO_gate_trusted_40 = 0 }
 	set_variable = { NATO_gate_partner_total = 0 }
+	clear_array = NATO_gate_core_list
+	clear_array = NATO_gate_support_list
+	clear_array = NATO_gate_oppose_list
 	for_each_loop = {
 		array = NATO_gate_partners
 		value = p
@@ -30,6 +33,16 @@ NATO_gate_recount_supporters = {
 		if = {
 			limit = { var:p = { has_idea = NATO_member } }
 			add_to_variable = { NATO_gate_partner_total = 1 }
+			# The GUI blocks list partner slots: further supporters, further opponents and the core partners.
+			if = {
+				limit = { check_variable = { NATO_gate_stance^k > 1 } }
+				add_to_array = { NATO_gate_support_list = k }
+			}
+			else_if = {
+				limit = { check_variable = { NATO_gate_stance^k < -1 } }
+				add_to_array = { NATO_gate_oppose_list = k }
+			}
+			else = { add_to_array = { NATO_gate_core_list = k } }
 			if = {
 				limit = { check_variable = { NATO_gate_trust^k > 59 } }
 				add_to_variable = { NATO_gate_supporters = 1 }
