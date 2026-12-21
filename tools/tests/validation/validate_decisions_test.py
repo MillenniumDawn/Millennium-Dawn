@@ -165,6 +165,35 @@ def _taker(token, effect, trigger, extra=""):
     )
 
 
+def _preparation(
+    *,
+    target="FROM = { has_state_flag = sector }",
+    timer="15",
+    state="yes",
+    start="clr_country_flag = ready",
+    end="set_country_flag = ready",
+    gate="has_country_flag = ready",
+):
+    return _nested(
+        "prepare",
+        f"\t\tstate_target = {state}\n\t\tdays_remove = {timer}\n"
+        + _block("target_trigger", target)
+        + _block("visible", "FROM = { has_state_flag = sector }")
+        + _block("available", gate)
+        + _block("complete_effect", start)
+        + _block("remove_effect", end),
+    )
+
+
+_PREPARATION_RISK = [
+    (
+        "prepare - target_trigger checks state flag sector while the timer holds country flag ready; verify expiry cleanup if the target changes",
+        "X.txt",
+        0,
+    )
+]
+
+
 def _take(*amounts):
     """A complete_effect that charges each literal treasury amount."""
     return _effect(
@@ -1497,6 +1526,52 @@ _CHECK_CASES: Mapping[str, Mapping[str, tuple[Sequence[str], Sequence[object]]]]
                 )
             ],
             [("scripted_cost",)],
+        ),
+    },
+    "validate_state_timer_lock": {
+        "shared readiness lost on retarget": ([_preparation()], _PREPARATION_RISK),
+        "busy flag reverses polarity": (
+            [
+                _preparation(
+                    start="set_country_flag = ready",
+                    end="clr_country_flag = ready",
+                    gate="NOT = { has_country_flag = ready }",
+                )
+            ],
+            _PREPARATION_RISK,
+        ),
+        "mutable condition only in visible": (
+            [_preparation(target="FROM = { is_controlled_by = ROOT }")],
+            [],
+        ),
+        "ordinary country target": ([_preparation(state="no")], []),
+        "no running timer": ([_preparation(timer="0")], []),
+        "dynamic timer": ([_preparation(timer="duration")], []),
+        "quoted state flag": (
+            [_preparation(target='FROM = { tooltip = "has_state_flag = sector" }')],
+            [],
+        ),
+        "state target only in log": (
+            [
+                _preparation().replace(
+                    "state_target = yes", 'log = "state_target = yes"'
+                )
+            ],
+            [],
+        ),
+        "different expiry flag": ([_preparation(end="set_country_flag = other")], []),
+        "different gate": ([_preparation(gate="has_country_flag = other")], []),
+        "different actor": (
+            [_preparation(start="FROM = { clr_country_flag = ready }")],
+            [],
+        ),
+        "flag not on target": (
+            [_preparation(target="any_owned_state = { has_state_flag = sector }")],
+            [],
+        ),
+        "preview is not cleanup": (
+            [_preparation(end="effect_tooltip = { set_country_flag = ready }")],
+            [],
         ),
     },
     "validate_state_target_with_targets": {
@@ -3868,6 +3943,7 @@ _FINDINGS_MOD = {
     + "}\ncat_unchecked = {\n"
     + _nested("decision_dup", _ICON)
     + _nested("no_allowed", _ICON)
+    + _preparation()
     # The block matcher reads the decisions below without a category around them.
     + "}\ncat_empty = { }\n"
     + "".join(
@@ -3895,6 +3971,7 @@ _BACKLOG_WARNINGS = (
     "decision-cosmetic-targeting",
     "decision-duplicate-log",
     "decision-root-trigger-reads-from",
+    "decision-state-timer-lock",
     "decision-target-state-not-in-available",
     "decision-treasury-gate-below-charge",
     "decision-trigger-reads-temp-variable",

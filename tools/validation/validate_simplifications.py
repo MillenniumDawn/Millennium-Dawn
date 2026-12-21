@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Flag consecutive scope blocks that can be merged into one.
 
 Two sibling blocks that open the *same deterministic scope* back to back, with
@@ -1196,16 +1195,15 @@ def _idea_variable_groups(src: _Script):
                     src, None, cat_start, cat_end
                 )
             }
-            if (
-                None not in levels.values()
-                and len({v for v, _ in levels.values()}) == 1
-            ):
-                groups.update(
-                    {
-                        idea: (category, var, level)
-                        for idea, (var, level) in levels.items()
-                    }
-                )
+            members = {}
+            variable = None
+            for idea, pair in levels.items():
+                if pair is None or (variable is not None and pair[0] != variable):
+                    break
+                variable, level = pair
+                members[idea] = (category, variable, level)
+            else:
+                groups.update(members)
     return groups
 
 
@@ -1239,11 +1237,10 @@ def _idea_ladder_findings(chains, groups):
     skipped."""
     findings = []
     for line, branches in chains:
-        entries = [groups.get(idea) for idea, _ in branches]
-        owners = {entry[:2] if entry else None for entry in entries}
-        if len(owners) != 1 or None in owners:
+        entries = [groups[idea] for idea, _ in branches if idea in groups]
+        if len(entries) != len(branches) or len({e[:2] for e in entries}) != 1:
             continue
-        category, variable = next(iter(owners))
+        category, variable = entries[0][:2]
         written = {name for _, values in branches for _, name in values}
         if variable in written or not _linear_in_level(
             branches, [entry[2] for entry in entries]

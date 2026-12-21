@@ -993,6 +993,16 @@ _IDEA_LADDER_CASES = {
         _ladder(*_ADDS_BONUS),
         [],
     ),
+    "unreferenced idea sets another variable": (
+        _ideas(*_SETS_TIER, "on_add = { set_variable = { other = 4 } }"),
+        _ladder(*_ADDS_BONUS),
+        [],
+    ),
+    "last branch has no matching idea": (
+        _ideas(*_SETS_TIER),
+        _ladder(*_ADDS_BONUS, "add_to_temp_variable = { bonus = 4 }"),
+        [],
+    ),
     "ladder writes that variable": (
         _ideas(*_SETS_TIER),
         _ladder(*(f"set_variable = {{ tier = {n} }}" for n in (1, 2, 3))),

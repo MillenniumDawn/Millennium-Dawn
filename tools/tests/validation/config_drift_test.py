@@ -1464,9 +1464,12 @@ def test_every_fingerprint_site_hashes_the_same_inputs():
 
 def test_tools_quality_checks_are_wired_in_precommit_and_ci():
     hooks = _precommit_hooks()
-    assert {"black-tools", "pylint-tools", "mypy-tools"} <= hooks.keys()
-    assert hooks["black-tools"]["entry"] == "black"
-    assert hooks["pylint-tools"]["entry"].startswith("pylint ")
+    assert {"ruff", "black-tools", "pylint-tools", "mypy-tools"} <= hooks.keys()
+    runner = "python tools/run_quality.py"
+    assert hooks["ruff"]["entry"] == f"{runner} ruff check --force-exclude"
+    assert hooks["ruff"]["args"] == ["--fix"]
+    assert hooks["black-tools"]["entry"] == f"{runner} black"
+    assert hooks["pylint-tools"]["entry"] == f"{runner} pylint --reports=no --score=no"
     assert hooks["mypy-tools"]["entry"] == "mypy"
     text = CI_WORKFLOW.read_text(encoding="utf-8")
     assert "ruff check tools" in text
@@ -1485,6 +1488,16 @@ def test_tools_quality_checks_are_wired_in_precommit_and_ci():
     ):
         assert package in pyproject
     assert Coverage().config.include_namespace_packages is True
+
+
+def test_precommit_does_not_start_a_worker_pool_per_file_batch():
+    config = yaml.safe_load(PRECOMMIT.read_text(encoding="utf-8"))
+    assert not [
+        hook["id"]
+        for repo in config["repos"]
+        for hook in repo["hooks"]
+        if hook.get("pass_filenames", True) and not hook.get("require_serial")
+    ]
 
 
 def test_mypy_hook_files_match_mypy_config():
@@ -1510,6 +1523,7 @@ def test_pytest_collection_gate_cannot_self_exclude():
     assert "-o addopts=" in prepush_guard
     assert "run_suite.py tools/tests -o addopts=" in prepush_suite
     assert "python_files=*_test.py" in prepush_suite
+    assert prepush_suite.endswith("-n auto")
     text = CI_WORKFLOW.read_text(encoding="utf-8")
     assert "tools/tests/collection_layout_test.py" in text
     assert "--cov --cov-branch" in text
