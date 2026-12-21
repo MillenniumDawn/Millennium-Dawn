@@ -45,17 +45,18 @@ If you are in the EU or UK, we process your data on two bases:
 Retention cleanup runs on a local retention window, which defaults to 30 days.
 
 - **GitHub issues** stay on GitHub indefinitely. They are the record of the bug or the suggestion the user reported.
-- **Operational and audit logs** (AI output, duplicate-check audits) are deleted after one retention window.
+- **Database records** such as AI output and duplicate-check audits are deleted after one retention window.
+- **Operational logs** use issue numbers and event IDs instead of Discord user IDs. Issue and thread links in them can still lead to you, and older logs may contain your Discord user ID. Local log files are removed after about seven days. Container logs and copies sent to our monitoring have their own retention.
 - **Webhook payloads.** Unprocessed payloads are erased after one window, and expired work cannot be replayed. A failed or interrupted delivery may stay available for manual replay until a window has passed since its last status change; a manual replay restarts that period. After a payload is erased, a content-free record (delivery ID, event type, and issue number) stays for one more window to prevent duplicate processing.
 - **Attachment-recovery data.** Stalled recovery payloads are erased after one window. A content-free record that the payload was erased or expired stays for one more window. Files already published to GitHub follow the tracker's own attachment retention.
 - **Cached display names** are cleared when you are confirmed to have left the server, or after a full window with no successful refresh.
 - **Thread-to-issue mappings** are kept while the issue is active.
 - **`/register` links** are kept until you run `/forget`.
-- **Backups** have their own retention. Retention cleanup and `/forget` do not rewrite historical backups.
+- **Backups** keep erased data until they rotate. Seven daily backups are kept locally, and off-host copies are kept longer. Retention cleanup and `/forget` do not rewrite them.
 
 ## Your choices
 
-- Run **`/forget`** in Discord to delete the data the bot holds about you. This removes your `/register` entry and cached display name, erases pending webhook and attachment-recovery payloads for your reports, and de-identifies your Discord ID from stored reports and logs. It cannot retract files already published to GitHub or recall requests already sent to another service. Published GitHub issues already carry no username; the report text stays as the tracked bug. If you need an issue itself removed, ask a maintainer.
+- Run **`/forget`** in Discord to erase the data linked to your account from the bot's live database. This removes your `/register` entry and cached display name, clears your Discord ID from linked reports and their history, and erases pending webhook and attachment-recovery payloads for your reports. It does not rewrite logs, copies of logs, or backups. It cannot recall requests already sent to another service, and it does not remove public GitHub issues, comments, or attachments. Published GitHub issues already carry no username. If you need content removed from GitHub, ask a maintainer.
 - Email us at <millenniumdawnmod@gmail.com> to ask what data the bot holds about you, to have it deleted, or to object to how it is used. Use this route if you can no longer run Discord commands (for example, you left the server); we will act on the request the same way.
 
 ## Children's privacy
