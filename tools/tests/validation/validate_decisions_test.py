@@ -3333,7 +3333,7 @@ def _untargeted(line):
         f"activate_decision = {_ACTIVATED} starts a targeted decision with no "
         "target, so FROM is the activating country (use "
         "activate_targeted_decision or unlock_decision_tooltip)",
-        os.path.normpath(_UNLOCK_FOCUS),
+        _UNLOCK_FOCUS,
         line,
     )
 
