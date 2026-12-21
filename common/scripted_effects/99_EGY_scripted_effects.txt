@@ -111,40 +111,53 @@ modify_coptic_pol_influence_effect = {
 	set_variable = { EGY_copts_political_influence = { value = EGY_copts_political_influence add = coptic_pol_influence_change clamp = { min = 0 max = 100 } } }
 }
 
-check_broken_economy_conditions_for_reducing = {
+EGY_ease_broken_economy = {
 	if = {
 		limit = {
-			check_variable = { EGY_slums_left > 8 }
-			check_variable = { EGY_slums_left < 13 }
+			check_variable = { EGY_informal_share < 20 }
+			OR = {
+				has_idea = EGY_broken_economy_idea
+				has_idea = EGY_broken_economy_idea_1
+				has_idea = EGY_broken_economy_idea_2
+				has_idea = EGY_broken_economy_idea_3
+			}
 		}
-		hidden_effect = {
-			remove_ideas = { EGY_broken_economy_idea EGY_broken_economy_idea_1 EGY_broken_economy_idea_2 EGY_broken_economy_idea_3 }
-			add_ideas = EGY_broken_economy_idea_1
-		}
+		remove_ideas = { EGY_broken_economy_idea EGY_broken_economy_idea_1 EGY_broken_economy_idea_2 EGY_broken_economy_idea_3 }
+		country_event = egypt.149
 	}
 	else_if = {
 		limit = {
-			check_variable = { EGY_slums_left > 4 }
-			check_variable = { EGY_slums_left < 9 }
+			check_variable = { EGY_informal_share < 30 }
+			OR = {
+				has_idea = EGY_broken_economy_idea
+				has_idea = EGY_broken_economy_idea_1
+				has_idea = EGY_broken_economy_idea_2
+			}
 		}
-		hidden_effect = {
-			remove_ideas = { EGY_broken_economy_idea EGY_broken_economy_idea_1 EGY_broken_economy_idea_2 EGY_broken_economy_idea_3 }
-			add_ideas = EGY_broken_economy_idea_2
-		}
+		remove_ideas = { EGY_broken_economy_idea EGY_broken_economy_idea_1 EGY_broken_economy_idea_2 }
+		add_ideas = EGY_broken_economy_idea_3
+		country_event = egypt.149
 	}
 	else_if = {
 		limit = {
-			check_variable = { EGY_slums_left > 0 }
-			check_variable = { EGY_slums_left < 5 }
+			check_variable = { EGY_informal_share < 40 }
+			OR = {
+				has_idea = EGY_broken_economy_idea
+				has_idea = EGY_broken_economy_idea_1
+			}
 		}
-		hidden_effect = {
-			remove_ideas = { EGY_broken_economy_idea EGY_broken_economy_idea_1 EGY_broken_economy_idea_2 EGY_broken_economy_idea_3 }
-			add_ideas = EGY_broken_economy_idea_3
-		}
+		remove_ideas = { EGY_broken_economy_idea EGY_broken_economy_idea_1 }
+		add_ideas = EGY_broken_economy_idea_2
+		country_event = egypt.149
 	}
 	else_if = {
-		limit = { check_variable = { EGY_slums_left < 1 } }
-		hidden_effect = { remove_ideas = { EGY_broken_economy_idea EGY_broken_economy_idea_1 EGY_broken_economy_idea_2 EGY_broken_economy_idea_3 } }
+		limit = {
+			check_variable = { EGY_informal_share < 50 }
+			has_idea = EGY_broken_economy_idea
+		}
+		remove_ideas = EGY_broken_economy_idea
+		add_ideas = EGY_broken_economy_idea_1
+		country_event = egypt.149
 	}
 }
 
@@ -264,33 +277,6 @@ update_coptic_ideas = {
 				}
 			}
 		}
-	}
-}
-
-EGY_lower_slums_level = {
-	if = {
-		limit = { has_dynamic_modifier = { modifier = EGY_slums_5_level } }
-		remove_dynamic_modifier = { modifier = EGY_slums_5_level }
-		add_dynamic_modifier = { modifier = EGY_slums_4_level }
-	}
-	else_if = {
-		limit = { has_dynamic_modifier = { modifier = EGY_slums_4_level } }
-		remove_dynamic_modifier = { modifier = EGY_slums_4_level }
-		add_dynamic_modifier = { modifier = EGY_slums_3_level }
-	}
-	else_if = {
-		limit = { has_dynamic_modifier = { modifier = EGY_slums_3_level } }
-		remove_dynamic_modifier = { modifier = EGY_slums_3_level }
-		add_dynamic_modifier = { modifier = EGY_slums_2_level }
-	}
-	else_if = {
-		limit = { has_dynamic_modifier = { modifier = EGY_slums_2_level } }
-		remove_dynamic_modifier = { modifier = EGY_slums_2_level }
-		add_dynamic_modifier = { modifier = EGY_slums_1_level }
-	}
-	else_if = {
-		limit = { has_dynamic_modifier = { modifier = EGY_slums_1_level } }
-		remove_dynamic_modifier = { modifier = EGY_slums_1_level }
 	}
 }
 
@@ -531,25 +517,6 @@ EGY_set_state_project_odds = {
 	}
 }
 
-EGY_set_revolution_odds = {
-	set_temp_variable = { revolution_survive = EGY_mubarak_strength }
-	add_to_temp_variable = { revolution_survive = EGY_revolt_response }
-	if = {
-		limit = { check_variable = { the_military_opinion < 40 } }
-		add_to_temp_variable = { revolution_survive = -20 }
-	}
-	if = {
-		limit = { check_variable = { EGY_bread_tier > 1 } }
-		add_to_temp_variable = { revolution_survive = -10 }
-	}
-	if = {
-		limit = { check_variable = { EGY_informal_share > 60 } }
-		add_to_temp_variable = { revolution_survive = -5 }
-	}
-	clamp_temp_variable = { var = revolution_survive min = 5 max = 95 }
-	set_temp_variable = { revolution_fall = { value = 100 subtract = revolution_survive } }
-}
-
 EGY_recalculate_regime_balance = {
 	set_temp_variable = { reg_influence_total = { value = EGY_military_influence add = EGY_security_influence add = EGY_brotherhood_influence } }
 	set_temp_variable = { reg_weighted = 0 }
@@ -678,6 +645,21 @@ EGY_recalculate_regime_balance = {
 		else_if = { limit = { check_variable = { reg_mb_tier = 3 } } add_ideas = EGY_brotherhood_agitating }
 	}
 
+	EGY_bump_regime_balance_gui = yes
+}
+
+EGY_bump_regime_balance_gui = {
+	if = {
+		limit = {
+			is_ai = no
+			check_variable = { global.EGY_regime_balance_dirty_update_var < 10000 }
+		}
+		add_to_variable = { global.EGY_regime_balance_dirty_update_var = 1 }
+	}
+	else_if = {
+		limit = { is_ai = no }
+		set_variable = { global.EGY_regime_balance_dirty_update_var = 1 }
+	}
 }
 
 EGY_end_regime_balance = {
@@ -710,13 +692,6 @@ EGY_end_regime_balance = {
 EGY_regime_interfere = {
 	add_political_power = -50
 	set_country_flag = { flag = EGY_regime_interfered value = 1 days = 90 }
-	if = {
-		limit = { check_variable = { global.EGY_regime_balance_dirty_update_var < 10000 } }
-		add_to_variable = { global.EGY_regime_balance_dirty_update_var = 1 }
-	}
-	else = {
-		set_variable = { global.EGY_regime_balance_dirty_update_var = 1 }
-	}
 }
 
 EGY_receive_f16_block_52 = {
@@ -945,69 +920,160 @@ EGY_update_informal_cairo = {
 				clamp = { min = 0 max = 100 }
 			}
 		}
+		set_temp_variable = {
+			informal_excess = {
+				value = EGY_informal_share
+				subtract = 40
+				clamp = { min = 0 max = 60 }
+			}
+		}
+		set_variable = { EGY_cairo_country_productivity_growth_modifier = { value = informal_excess multiply = -0.01 } }
+		if = {
+			limit = { has_completed_focus = EGY_cairo_metro_line_three }
+			multiply_variable = { EGY_cairo_country_productivity_growth_modifier = 0.5 }
+		}
+		set_variable = { EGY_cairo_stability_factor = { value = informal_excess multiply = -0.0025 } }
+
+		set_temp_variable = { informal_penalty = { value = EGY_informal_share multiply = -0.005 } }
+		215 = { set_variable = { EGY_informal_state_penalty = informal_penalty } }
+		multiply_temp_variable = { informal_penalty = 0.5 }
+		every_owned_state = {
+			limit = {
+				OR = {
+					state = 214
+					state = 216
+					state = 217
+				}
+			}
+			set_variable = { EGY_informal_state_penalty = informal_penalty }
+		}
+		EGY_ease_broken_economy = yes
 	}
 	else = {
-		set_variable = { EGY_informal_share = 0 }
+		set_variable = { EGY_cairo_country_productivity_growth_modifier = 0 }
+		set_variable = { EGY_cairo_stability_factor = 0 }
 	}
-	set_temp_variable = {
-		informal_excess = {
-			value = EGY_informal_share
-			subtract = 40
-			clamp = { min = 0 max = 60 }
-		}
-	}
-	set_variable = { EGY_cairo_country_productivity_growth_modifier = { value = informal_excess multiply = -0.01 } }
-	if = {
-		limit = { has_completed_focus = EGY_cairo_metro_line_three }
-		multiply_variable = { EGY_cairo_country_productivity_growth_modifier = 0.5 }
-	}
-	set_variable = { EGY_cairo_production_speed_buildings_factor = { value = informal_excess multiply = -0.002 } }
-	set_variable = { EGY_cairo_stability_factor = { value = informal_excess multiply = -0.0025 } }
 }
 
 EGY_informal_cairo_monthly_tick = {
 	if = {
-		limit = { has_country_flag = EGY_isdf_established }
-		multiply_variable = { EGY_cairo_formal_housing_k = 0.999 }
+		limit = { owns_state = 215 }
+		if = {
+			limit = { has_country_flag = EGY_isdf_established }
+			multiply_variable = { EGY_cairo_formal_housing_k = 0.999 }
+		}
+		else = {
+			multiply_variable = { EGY_cairo_formal_housing_k = 0.998 }
+		}
+		EGY_update_informal_cairo = yes
+		if = {
+			limit = { check_variable = { var = EGY_informal_share value = 75 compare = greater_than_or_equals } }
+			set_temp_variable = { temp_influence = 1 }
+			EGY_change_brotherhood_influence = yes
+		}
+		if = {
+			limit = {
+				date > 2008.9.1
+				NOT = { has_country_flag = EGY_duweiqa_fired }
+				check_variable = { var = EGY_informal_share value = 40 compare = greater_than_or_equals }
+			}
+			set_country_flag = EGY_duweiqa_fired
+			country_event = { id = egypt_mubarak.85 days = 5 }
+		}
+		if = {
+			limit = {
+				check_variable = { var = EGY_informal_share value = 60 compare = greater_than_or_equals }
+				NOT = { has_country_flag = EGY_block_collapse_cooldown }
+			}
+			random = {
+				chance = 10
+				set_country_flag = { flag = EGY_block_collapse_cooldown days = 365 value = 1 }
+				country_event = { id = egypt_mubarak.86 days = 1 }
+			}
+		}
+		if = {
+			limit = {
+				check_variable = { var = EGY_informal_share value = 75 compare = greater_than_or_equals }
+				NOT = { has_country_flag = EGY_cairo_unrest_cooldown }
+			}
+			random = {
+				chance = 15
+				set_country_flag = { flag = EGY_cairo_unrest_cooldown days = 365 value = 1 }
+				country_event = { id = egypt_mubarak.87 days = 1 }
+			}
+		}
 	}
-	else = {
-		multiply_variable = { EGY_cairo_formal_housing_k = 0.998 }
-	}
-	EGY_update_informal_cairo = yes
+	else = { EGY_update_informal_cairo = yes }
+}
+
+EGY_add_regime_protest_change = {
+	add_to_variable = { arab_spring_change = 2 }
+	add_to_variable = { arab_spring_change = EGY_bread_tier }
+
 	if = {
-		limit = { check_variable = { var = EGY_informal_share value = 75 compare = greater_than_or_equals } }
-		set_temp_variable = { temp_influence = 1 }
-		EGY_change_brotherhood_influence = yes
+		limit = { check_variable = { EGY_informal_share < 30 } }
+		add_to_variable = { arab_spring_change = -1 }
 	}
+	else_if = {
+		limit = { check_variable = { var = EGY_informal_share value = 60 compare = greater_than_or_equals } }
+		add_to_variable = { arab_spring_change = 2 }
+	}
+	else_if = {
+		limit = { check_variable = { var = EGY_informal_share value = 40 compare = greater_than_or_equals } }
+		add_to_variable = { arab_spring_change = 1 }
+	}
+
+	if = {
+		limit = { check_variable = { EGY_brotherhood_influence < 10 } }
+		add_to_variable = { arab_spring_change = -1 }
+	}
+	else_if = {
+		limit = { check_variable = { var = EGY_brotherhood_influence value = 40 compare = greater_than_or_equals } }
+		add_to_variable = { arab_spring_change = 2 }
+	}
+	else_if = {
+		limit = { check_variable = { var = EGY_brotherhood_influence value = 25 compare = greater_than_or_equals } }
+		add_to_variable = { arab_spring_change = 1 }
+	}
+
+	if = {
+		limit = { has_idea = EGY_emergency_law_idea }
+		add_to_variable = { arab_spring_change = 1 }
+	}
+
+	if = {
+		limit = { check_variable = { EGY_mubarak_strength < 35 } }
+		add_to_variable = { arab_spring_change = 3 }
+	}
+	else_if = {
+		limit = { check_variable = { EGY_mubarak_strength < 55 } }
+		add_to_variable = { arab_spring_change = 1 }
+	}
+	else_if = {
+		limit = { check_variable = { EGY_mubarak_strength < 75 } }
+		add_to_variable = { arab_spring_change = -1 }
+	}
+	else = { add_to_variable = { arab_spring_change = -2 } }
+}
+
+EGY_start_2011_crisis = {
 	if = {
 		limit = {
-			date > 2008.9.1
-			NOT = { has_country_flag = EGY_duweiqa_fired }
-			check_variable = { var = EGY_informal_share value = 40 compare = greater_than_or_equals }
+			EGY_mubarak_in_power = yes
+			NOT = { has_country_flag = EGY_2011_crisis_fired }
 		}
-		set_country_flag = EGY_duweiqa_fired
-		country_event = { id = egypt_mubarak.85 days = 5 }
+		if = {
+			limit = {
+				check_variable = { arab_spring < 200 }
+				EGY_mubarak_must_fall = no
+			}
+			country_event = egypt_mubarak.303
+		}
+		else = { country_event = egypt_mubarak.92 }
 	}
-	if = {
-		limit = {
-			check_variable = { var = EGY_informal_share value = 60 compare = greater_than_or_equals }
-			NOT = { has_country_flag = EGY_block_collapse_cooldown }
-		}
-		random = {
-			chance = 10
-			set_country_flag = { flag = EGY_block_collapse_cooldown days = 365 value = 1 }
-			country_event = { id = egypt_mubarak.86 days = 1 }
-		}
-	}
-	if = {
-		limit = {
-			check_variable = { var = EGY_informal_share value = 75 compare = greater_than_or_equals }
-			NOT = { has_country_flag = EGY_cairo_unrest_cooldown }
-		}
-		random = {
-			chance = 15
-			set_country_flag = { flag = EGY_cairo_unrest_cooldown days = 365 value = 1 }
-			country_event = { id = egypt_mubarak.87 days = 1 }
-		}
-	}
+}
+
+EGY_end_2011_crisis = {
+	set_country_flag = AS_arab_spring_completed
+	clr_country_flag = arab_spring_active
 }
