@@ -6,8 +6,9 @@
 - Include logging, `ai_will_do = { base = N }`, and the two-layer search filters
   from [Search Filters](./search-filters.md). The log belongs in a `completion_reward`
   or `select_effect` that runs something. A block holding only a log is dead. Omit it.
-- Omit defaults: `cost = 10`, `cancel_if_invalid = yes`, `continue_if_invalid = no`,
-  and `available_if_capitulated = no`.
+- Always write `cost = N`, also when it equals the default of 10.
+- Omit defaults: `cancel_if_invalid = yes`, `continue_if_invalid = no`, and
+  `available_if_capitulated = no`.
 - No empty `mutually_exclusive` or `available` blocks, or commented-out slot markers.
 - Limit permanent effects to five. Use timed ideas for additional bonuses.
 - Match `available` to a reachable bypass condition. Never pair a bypass with

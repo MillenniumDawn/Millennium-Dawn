@@ -112,15 +112,17 @@ modify_coptic_pol_influence_effect = {
 }
 
 EGY_reform_broken_economy = {
+	set_temp_variable = { broken_economy_reform_step = 1 }
+	EGY_ease_broken_economy = yes
+	set_temp_variable = { broken_economy_reform_step = 0 }
 	add_to_variable = { EGY_broken_economy_reforms = 1 }
-	custom_effect_tooltip = EGY_reform_broken_economy_tt
-	hidden_effect = { EGY_ease_broken_economy = yes }
 }
 
 EGY_ease_broken_economy = {
 	set_temp_variable = {
 		broken_economy_steps = {
 			value = EGY_broken_economy_reforms
+			add = broken_economy_reform_step
 			add = { value = EGY_informal_share less_than = 50 }
 			add = { value = EGY_informal_share less_than = 40 }
 			add = { value = EGY_informal_share less_than = 30 }
@@ -137,8 +139,20 @@ EGY_ease_broken_economy = {
 				has_idea = EGY_broken_economy_idea_3
 			}
 		}
-		remove_ideas = { EGY_broken_economy_idea EGY_broken_economy_idea_1 EGY_broken_economy_idea_2 EGY_broken_economy_idea_3 }
-		country_event = egypt.149
+		if = {
+			limit = { has_idea = EGY_broken_economy_idea }
+			remove_ideas = EGY_broken_economy_idea
+		}
+		else_if = {
+			limit = { has_idea = EGY_broken_economy_idea_1 }
+			remove_ideas = EGY_broken_economy_idea_1
+		}
+		else_if = {
+			limit = { has_idea = EGY_broken_economy_idea_2 }
+			remove_ideas = EGY_broken_economy_idea_2
+		}
+		else = { remove_ideas = EGY_broken_economy_idea_3 }
+		hidden_effect = { country_event = egypt.149 }
 	}
 	else_if = {
 		limit = {
@@ -149,9 +163,16 @@ EGY_ease_broken_economy = {
 				has_idea = EGY_broken_economy_idea_2
 			}
 		}
-		remove_ideas = { EGY_broken_economy_idea EGY_broken_economy_idea_1 EGY_broken_economy_idea_2 }
-		add_ideas = EGY_broken_economy_idea_3
-		country_event = egypt.149
+		if = {
+			limit = { has_idea = EGY_broken_economy_idea }
+			swap_ideas = { remove_idea = EGY_broken_economy_idea add_idea = EGY_broken_economy_idea_3 }
+		}
+		else_if = {
+			limit = { has_idea = EGY_broken_economy_idea_1 }
+			swap_ideas = { remove_idea = EGY_broken_economy_idea_1 add_idea = EGY_broken_economy_idea_3 }
+		}
+		else = { swap_ideas = { remove_idea = EGY_broken_economy_idea_2 add_idea = EGY_broken_economy_idea_3 } }
+		hidden_effect = { country_event = egypt.149 }
 	}
 	else_if = {
 		limit = {
@@ -161,18 +182,20 @@ EGY_ease_broken_economy = {
 				has_idea = EGY_broken_economy_idea_1
 			}
 		}
-		remove_ideas = { EGY_broken_economy_idea EGY_broken_economy_idea_1 }
-		add_ideas = EGY_broken_economy_idea_2
-		country_event = egypt.149
+		if = {
+			limit = { has_idea = EGY_broken_economy_idea }
+			swap_ideas = { remove_idea = EGY_broken_economy_idea add_idea = EGY_broken_economy_idea_2 }
+		}
+		else = { swap_ideas = { remove_idea = EGY_broken_economy_idea_1 add_idea = EGY_broken_economy_idea_2 } }
+		hidden_effect = { country_event = egypt.149 }
 	}
 	else_if = {
 		limit = {
 			check_variable = { broken_economy_steps > 0 }
 			has_idea = EGY_broken_economy_idea
 		}
-		remove_ideas = EGY_broken_economy_idea
-		add_ideas = EGY_broken_economy_idea_1
-		country_event = egypt.149
+		swap_ideas = { remove_idea = EGY_broken_economy_idea add_idea = EGY_broken_economy_idea_1 }
+		hidden_effect = { country_event = egypt.149 }
 	}
 }
 
@@ -915,10 +938,62 @@ EGY_bread_monthly_tick = {
 # Parameters:
 # - temp_housing_k: signed change to formal housing in Cairo, in thousands of residents
 EGY_change_formal_housing = {
+	set_temp_variable = { formal_share_before = { value = 100 subtract = EGY_informal_share } }
+	set_temp_variable = {
+		formal_share_after = {
+			value = EGY_cairo_formal_housing_k
+			add = temp_housing_k
+			divide = EGY_cairo_population_k
+			multiply = 100
+			clamp = { min = 0 max = 100 }
+		}
+	}
+	custom_effect_tooltip = EGY_change_formal_housing_tt
 	add_to_variable = { EGY_cairo_formal_housing_k = temp_housing_k }
 	clamp_variable = { var = EGY_cairo_formal_housing_k min = 0 }
-	custom_effect_tooltip = EGY_change_formal_housing_tt
 	hidden_effect = { EGY_update_informal_cairo = yes }
+}
+
+EGY_start_tourism_slump = {
+	EGY_end_tourism_slump = yes
+	if = {
+		limit = { has_completed_focus = EGY_sun_and_charters }
+		if = {
+			limit = { has_completed_focus = EGY_secure_the_resorts }
+			add_timed_idea = { idea = EGY_tourism_slump_idea_mass days = 180 }
+		}
+		else = { add_timed_idea = { idea = EGY_tourism_slump_idea_mass days = 365 } }
+	}
+	else_if = {
+		limit = { has_completed_focus = EGY_nile_and_heritage }
+		if = {
+			limit = { has_completed_focus = EGY_secure_the_resorts }
+			add_timed_idea = { idea = EGY_tourism_slump_idea_heritage days = 180 }
+		}
+		else = { add_timed_idea = { idea = EGY_tourism_slump_idea_heritage days = 365 } }
+	}
+	else = {
+		if = {
+			limit = { has_completed_focus = EGY_secure_the_resorts }
+			add_timed_idea = { idea = EGY_tourism_slump_idea days = 180 }
+		}
+		else = { add_timed_idea = { idea = EGY_tourism_slump_idea days = 365 } }
+	}
+}
+
+EGY_end_tourism_slump = {
+	if = {
+		limit = { has_idea = EGY_tourism_slump_idea }
+		remove_ideas = EGY_tourism_slump_idea
+	}
+	if = {
+		limit = { has_idea = EGY_tourism_slump_idea_mass }
+		remove_ideas = EGY_tourism_slump_idea_mass
+	}
+	if = {
+		limit = { has_idea = EGY_tourism_slump_idea_heritage }
+		remove_ideas = EGY_tourism_slump_idea_heritage
+	}
 }
 
 EGY_update_informal_cairo = {
