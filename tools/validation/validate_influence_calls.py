@@ -255,7 +255,8 @@ class SelfTargetScanner:
         ):
             self._calls(cursor, name_start, current)
             cursor = body_end + 1
-            if name == "limit":
+            # A collection loop filters in its input's operators.
+            if name in ("limit", "input"):
                 if current is not None and self._limit_excludes(body_start, body_end):
                     current.excluded = True
             elif name in _SKIP_BLOCKS:

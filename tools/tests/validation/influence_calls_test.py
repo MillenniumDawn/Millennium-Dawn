@@ -449,6 +449,15 @@ _SELF_TARGET_CASES = {
         "every_country = { limit = { is_neighbor_of = PREV }\n" + LOOP_CALL + "\n}",
         [],
     ),
+    "collection input filter": (
+        "every_collection_element = { input = { input = game:all_countries\n"
+        "operators = { limit = { is_neighbor_of = PREV } } }\n"
+        + FIXED
+        + "\n"
+        + LOOP_CALL
+        + "\n}",
+        [],
+    ),
     "ROOT outside NOT": (
         "every_country = { limit = { has_opinion = { target = ROOT value > 0 } }\n"
         + LOOP_CALL
