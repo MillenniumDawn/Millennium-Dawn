@@ -51,6 +51,7 @@ from equipment_module_slots import (
     EquipmentIndex,
     _depth0_text,
     _iter_blocks,
+    _iter_duplicate_archetype_blocks,
     _read_text,
     blank_comments,
     build_indexes,
@@ -245,27 +246,24 @@ def _parse_duplicates(text: str) -> Dict[str, _Entry]:
     the same definition and which MIOs reference by that name.
     """
     dups: Dict[str, _Entry] = {}
-    for name, blo, bhi, _ in _iter_blocks(text, 0, len(text)):
-        if name != "duplicate_archetypes":
-            continue
-        for dup, dlo, dhi, _ in _iter_blocks(text, blo, bhi):
-            body = _depth0_text(text, dlo, dhi)
-            am = re.search(r"\barchetype\s*=\s*([A-Za-z_]\w*)", body)
-            stats: Set[str] = set()
-            for key, klo, khi, _ in _iter_blocks(text, dlo, dhi):
-                if key == "for_each":
-                    stats |= _set_stats(text, klo, khi)
-            types = _type_tokens(text, dlo, dhi)
-            names = [dup]
-            sm = re.search(r"\bsubstitute\s*=\s*([A-Za-z_]\w*)", body)
-            if sm:
-                names.append(sm.group(1))
-            for alias in names:
-                dups[alias] = _Entry(
-                    stats=set(stats),
-                    archetype=am.group(1) if am else None,
-                    types=set(types),
-                )
+    for dup, dlo, dhi, _ in _iter_duplicate_archetype_blocks(text):
+        body = _depth0_text(text, dlo, dhi)
+        am = re.search(r"\barchetype\s*=\s*([A-Za-z_]\w*)", body)
+        stats: Set[str] = set()
+        for key, klo, khi, _ in _iter_blocks(text, dlo, dhi):
+            if key == "for_each":
+                stats |= _set_stats(text, klo, khi)
+        types = _type_tokens(text, dlo, dhi)
+        names = [dup]
+        sm = re.search(r"\bsubstitute\s*=\s*([A-Za-z_]\w*)", body)
+        if sm:
+            names.append(sm.group(1))
+        for alias in names:
+            dups[alias] = _Entry(
+                stats=set(stats),
+                archetype=am.group(1) if am else None,
+                types=set(types),
+            )
     return dups
 
 
