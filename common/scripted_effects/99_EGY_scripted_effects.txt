@@ -1750,11 +1750,9 @@ EGY_receive_mica = {
 }
 
 EGY_receive_helicopter_investment = {
-	set_temp_variable = { int_investment_change = 1 }
-	modify_international_investment_effect = yes
 	if = {
 		limit = { has_dlc = "Arms Against Tyranny" }
-		mio:EGY_abhco_tank_manufacturer = { add_mio_funds = 250 }
+		mio:EGY_abhco_tank_manufacturer = { add_mio_funds = 1000 }
 	}
 	else = {
 		add_tech_bonus = {
@@ -1764,6 +1762,14 @@ EGY_receive_helicopter_investment = {
 			category = CAT_helicopters
 		}
 	}
+	if = {
+		limit = { owns_state = 215 }
+		set_temp_variable = { skip_payment = 1 }
+		215 = { one_state_arms_factory = yes }
+	}
+	newline = yes
+	set_temp_variable = { treasury_change = 3 }
+	modify_treasury_effect = yes
 }
 
 EGY_create_fa50_variant = {
@@ -2167,70 +2173,50 @@ EGY_put_satellite_in_orbit = {
 	hidden_effect = {
 		set_country_flag = EGY_satellite_in_orbit
 		add_to_variable = { EGY_satellites_launched = 1 }
-		add_to_array = { payload_array = 162 }
+		set_temp_variable = { best_spysat = 162 }
+		if = { limit = { has_tech = SPYSAT3 } set_temp_variable = { best_spysat = 163 } }
+		if = { limit = { has_tech = SPYSAT4 } set_temp_variable = { best_spysat = 164 } }
+		if = { limit = { has_tech = SPYSAT5 } set_temp_variable = { best_spysat = 165 } }
+		if = { limit = { has_tech = SPYSAT6 } set_temp_variable = { best_spysat = 166 } }
+		if = { limit = { has_tech = SPYSAT7 } set_temp_variable = { best_spysat = 167 } }
+		if = { limit = { has_tech = SPYSAT8 } set_temp_variable = { best_spysat = 168 } }
+		if = { limit = { has_tech = SPYSAT9 } set_temp_variable = { best_spysat = 169 } }
+		if = { limit = { has_tech = SPYSAT10 } set_temp_variable = { best_spysat = 170 } }
+		if = { limit = { has_tech = SPYSAT11 } set_temp_variable = { best_spysat = 171 } }
+		if = { limit = { has_tech = SPYSAT12 } set_temp_variable = { best_spysat = 172 } }
+		add_to_array = { payload_array = best_spysat }
 		add_satellite_from_payload = yes
 	}
 }
 
-EGY_find_desert_deposit = {
-	random_list = {
-		20 = {
-			modifier = {
-				factor = 0
-				NOT = { controls_state = 218 }
-			}
-			add_resource = {
-				type = oil
-				amount = 4
-				state = 218
-			}
-		}
-		20 = {
-			modifier = {
-				factor = 0
-				NOT = { controls_state = 219 }
-			}
-			add_resource = {
-				type = steel
-				amount = 4
-				state = 219
-			}
-		}
-		20 = {
-			modifier = {
-				factor = 0
-				NOT = { controls_state = 219 }
-			}
-			add_resource = {
-				type = tungsten
-				amount = 3
-				state = 219
-			}
-		}
-		20 = {
-			modifier = {
-				factor = 0
-				NOT = { controls_state = 218 }
-			}
-			add_resource = {
-				type = chromium
-				amount = 3
-				state = 218
-			}
-		}
-		20 = {
-			modifier = {
-				factor = 0
-				NOT = { controls_state = 216 }
-			}
-			add_resource = {
-				type = aluminium
-				amount = 4
-				state = 216
-			}
-		}
+EGY_set_survey_odds = {
+	if = {
+		limit = { has_SPYSAT5_in_orbit = yes }
+		set_temp_variable = { survey_empty = 20 }
+		set_temp_variable = { survey_small = 25 }
+		set_temp_variable = { survey_medium = 35 }
+		set_temp_variable = { survey_huge = 20 }
 	}
-	add_to_variable = { EGY_desert_deposits = 1 }
+	else_if = {
+		limit = { has_SPYSAT4_in_orbit = yes }
+		set_temp_variable = { survey_empty = 30 }
+		set_temp_variable = { survey_small = 30 }
+		set_temp_variable = { survey_medium = 28 }
+		set_temp_variable = { survey_huge = 12 }
+	}
+	else_if = {
+		limit = { has_SPYSAT3_in_orbit = yes }
+		set_temp_variable = { survey_empty = 40 }
+		set_temp_variable = { survey_small = 30 }
+		set_temp_variable = { survey_medium = 22 }
+		set_temp_variable = { survey_huge = 8 }
+	}
+	else = {
+		set_temp_variable = { survey_empty = 50 }
+		set_temp_variable = { survey_small = 30 }
+		set_temp_variable = { survey_medium = 15 }
+		set_temp_variable = { survey_huge = 5 }
+	}
 }
 
 # Parameters:
@@ -3193,10 +3179,6 @@ EGY_receive_gowind_corvettes = {
 		}
 	}
 	create_ship = { type = corvette_hull_4 equipment_variant = "Gowind 2500 Class" creator = FRA name = "ENS El Fateh" }
-	if = {
-		limit = { NOT = { has_tech = corvette_hull_4 } }
-		set_technology = { corvette_hull_4 = 1 }
-	}
 	create_equipment_variant = {
 		name = "Gowind 2500 Class"
 		type = corvette_hull_4
@@ -3286,10 +3268,6 @@ EGY_receive_meko_frigates = {
 }
 
 EGY_start_al_jabbar = {
-	if = {
-		limit = { NOT = { has_tech = frigate_hull_4 } }
-		set_technology = { frigate_hull_4 = 1 }
-	}
 	create_equipment_variant = {
 		name = "MEKO A-200EN Class"
 		type = frigate_hull_4
@@ -3326,10 +3304,6 @@ EGY_start_al_jabbar = {
 }
 
 EGY_start_egyptian_frigate = {
-	if = {
-		limit = { NOT = { has_tech = frigate_hull_4 } }
-		set_technology = { frigate_hull_4 = 1 }
-	}
 	create_equipment_variant = {
 		name = "Misr Class"
 		type = frigate_hull_4
@@ -3354,7 +3328,34 @@ EGY_start_egyptian_frigate = {
 			type = frigate_hull_4
 		}
 		amount = 1
-		progress = 0.10
+		progress = 0.65
+		requested_factories = 1
+	}
+	add_equipment_production = {
+		equipment = {
+			version_name = "Misr Class"
+			type = frigate_hull_4
+		}
+		amount = 1
+		progress = 0.65
+		requested_factories = 1
+	}
+	add_equipment_production = {
+		equipment = {
+			version_name = "Misr Class"
+			type = frigate_hull_4
+		}
+		amount = 1
+		progress = 0.65
+		requested_factories = 1
+	}
+	add_equipment_production = {
+		equipment = {
+			version_name = "Misr Class"
+			type = frigate_hull_4
+		}
+		amount = 1
+		progress = 0.65
 		requested_factories = 1
 	}
 }
@@ -3476,4 +3477,264 @@ EGY_start_barracuda_submarines = {
 		progress = 0.15
 		requested_factories = 1
 	}
+}
+
+EGY_sail_with_athens = {
+	set_country_flag = EGY_chose_medusa
+	if = {
+		limit = { country_exists = GRE }
+		GRE = { add_opinion_modifier = { target = ROOT modifier = medium_increase } }
+	}
+	if = {
+		limit = { country_exists = CYP }
+		CYP = { add_opinion_modifier = { target = ROOT modifier = medium_increase } }
+	}
+	if = {
+		limit = { country_exists = TUR }
+		TUR = { add_opinion_modifier = { target = ROOT modifier = small_decrease } }
+	}
+	newline = yes
+	custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_navy_modifier }
+	add_to_variable = { EGY_navy_naval_coordination = 0.05 tooltip = naval_coordination_tt }
+	newline = yes
+	unlock_decision_tooltip = EGY_medusa_exercise
+}
+
+EGY_sail_with_ankara = {
+	set_country_flag = EGY_chose_friendship_sea
+	TUR = { add_opinion_modifier = { target = ROOT modifier = medium_increase } }
+	if = {
+		limit = { country_exists = GRE }
+		GRE = { add_opinion_modifier = { target = ROOT modifier = small_decrease } }
+	}
+	newline = yes
+	custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_navy_modifier }
+	add_to_variable = { EGY_navy_navy_submarine_attack_factor = 0.05 tooltip = navy_submarine_attack_factor_tt }
+	newline = yes
+	unlock_decision_tooltip = EGY_friendship_sea_exercise
+}
+
+EGY_open_horn_port = {
+	custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_navy_modifier }
+	add_to_variable = { EGY_navy_navy_max_range_factor = 0.05 tooltip = navy_max_range_factor_tt }
+	add_to_variable = { EGY_navy_naval_coordination = 0.05 tooltip = naval_coordination_tt }
+}
+
+EGY_close_horn_port = {
+	custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_navy_modifier }
+	add_to_variable = { EGY_navy_navy_max_range_factor = -0.05 tooltip = navy_max_range_factor_tt }
+	add_to_variable = { EGY_navy_naval_coordination = -0.05 tooltip = naval_coordination_tt }
+}
+
+EGY_lose_eritrean_port = {
+	228 = {
+		owner = {
+			save_event_target_as = EGY_port_host
+			EGY = {
+				diplomatic_relation = { country = PREV relation = docking_rights active = no }
+				diplomatic_relation = { country = PREV relation = military_access active = no }
+			}
+		}
+	}
+	clr_country_flag = EGY_port_in_eritrea
+	EGY_close_horn_port = yes
+	country_event = { id = egypt_navy.15 days = 1 }
+}
+
+EGY_lose_djibouti_port = {
+	230 = {
+		owner = {
+			save_event_target_as = EGY_port_host
+			EGY = {
+				diplomatic_relation = { country = PREV relation = docking_rights active = no }
+				diplomatic_relation = { country = PREV relation = military_access active = no }
+			}
+		}
+	}
+	clr_country_flag = EGY_port_in_djibouti
+	EGY_close_horn_port = yes
+	country_event = { id = egypt_navy.17 days = 1 }
+}
+
+EGY_check_horn_ports = {
+	if = {
+		limit = { has_country_flag = EGY_port_in_eritrea }
+		if = {
+			limit = { owns_state = 228 }
+			clr_country_flag = EGY_port_in_eritrea
+			EGY_close_horn_port = yes
+		}
+		else_if = {
+			limit = { 228 = { owner = { gives_military_access_to = EGY } } }
+			228 = {
+				owner = {
+					EGY = {
+						diplomatic_relation = { country = PREV relation = docking_rights active = yes }
+						set_variable = { EGY_eritrean_port_host = PREV.id }
+					}
+				}
+			}
+		}
+		else_if = {
+			limit = { 228 = { owner = { check_variable = { EGY.EGY_eritrean_port_host = THIS.id } } } }
+			EGY_lose_eritrean_port = yes
+		}
+		else = {
+			228 = { owner = { country_event = { id = egypt_navy.16 days = 1 } } }
+		}
+	}
+	if = {
+		limit = { has_country_flag = EGY_port_in_djibouti }
+		if = {
+			limit = { owns_state = 230 }
+			clr_country_flag = EGY_port_in_djibouti
+			EGY_close_horn_port = yes
+		}
+		else_if = {
+			limit = { 230 = { owner = { gives_military_access_to = EGY } } }
+			230 = {
+				owner = {
+					EGY = {
+						diplomatic_relation = { country = PREV relation = docking_rights active = yes }
+						set_variable = { EGY_djibouti_port_host = PREV.id }
+					}
+				}
+			}
+		}
+		else_if = {
+			limit = { 230 = { owner = { check_variable = { EGY.EGY_djibouti_port_host = THIS.id } } } }
+			EGY_lose_djibouti_port = yes
+		}
+		else = {
+			230 = { owner = { country_event = { id = egypt_navy.21 days = 1 } } }
+		}
+	}
+}
+
+EGY_train_airlift_crews = {
+	custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_airforce_modifier }
+	add_to_variable = { EGY_airforce_air_mission_efficiency = 0.02 tooltip = air_mission_efficiency_tt }
+}
+
+EGY_receive_k8e_licence = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		CHI = {
+			create_production_license = {
+				target = ROOT
+				equipment = {
+					type = small_plane_strike_airframe_2
+					version_name = "Hongdu JL-8"
+				}
+				cost_factor = 0
+			}
+		}
+	}
+	else = {
+		CHI = {
+			create_production_license = {
+				target = ROOT
+				equipment = { type = L_Strike_fighter1 }
+				cost_factor = 0
+			}
+		}
+	}
+}
+
+EGY_build_k8e_parts = {
+	EGY_receive_k8e_licence = yes
+	if = {
+		limit = { has_dlc = "Arms Against Tyranny" }
+		mio:EGY_aoi_aircraft_aircraft_manufacturer = {
+			complete_mio_trait = {
+				trait = EGY_aoi_aircraft_k8e_local_content
+				show_modifiers = no
+			}
+		}
+	}
+	else = {
+		add_tech_bonus = {
+			name = EGY_the_k8e_line
+			bonus = 0.25
+			uses = 1
+			category = CAT_aircraft
+		}
+	}
+	newline = yes
+	set_temp_variable = { treasury_change = -1.5 }
+	modify_treasury_effect = yes
+}
+
+EGY_assemble_k8e_kits = {
+	EGY_receive_k8e_licence = yes
+	if = {
+		limit = { has_dlc = "Arms Against Tyranny" }
+		mio:EGY_aoi_aircraft_aircraft_manufacturer = {
+			complete_mio_trait = {
+				trait = EGY_aoi_aircraft_catic_avionics_kits
+				show_modifiers = no
+			}
+		}
+	}
+	newline = yes
+	set_temp_variable = { treasury_change = -0.8 }
+	modify_treasury_effect = yes
+}
+
+EGY_receive_fa50_licence = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		hidden_effect = { KOR = { EGY_create_fa50_variant = yes } }
+	}
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		KOR = {
+			create_production_license = {
+				target = ROOT
+				equipment = {
+					type = small_plane_strike_airframe_2
+					version_name = "FA-50"
+				}
+				cost_factor = 0
+			}
+		}
+	}
+	else = {
+		KOR = {
+			create_production_license = {
+				target = ROOT
+				equipment = { type = L_Strike_fighter2 }
+				cost_factor = 0
+			}
+		}
+	}
+}
+
+EGY_buy_fa50_licence = {
+	EGY_receive_fa50_licence = yes
+	newline = yes
+	set_temp_variable = { treasury_change = -2 }
+	modify_treasury_effect = yes
+}
+
+EGY_build_fa50_jointly = {
+	EGY_receive_fa50_licence = yes
+	if = {
+		limit = { has_dlc = "Arms Against Tyranny" }
+		mio:EGY_aoi_aircraft_aircraft_manufacturer = {
+			complete_mio_trait = {
+				trait = EGY_aoi_aircraft_kai_partnership
+				show_modifiers = no
+			}
+		}
+	}
+	add_tech_bonus = {
+		name = EGY_the_golden_eagle_licence
+		bonus = 0.5
+		uses = 1
+		category = CAT_aircraft
+	}
+	newline = yes
+	set_temp_variable = { treasury_change = -3.5 }
+	modify_treasury_effect = yes
 }
