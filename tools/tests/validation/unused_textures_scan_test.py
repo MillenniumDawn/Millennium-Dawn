@@ -4,10 +4,6 @@ The unused/missing verdict is the union of five independent scans (.gfx blocks,
 game-script .txt, .mesh blobs, loc text icons, vanilla). Each is exercised on
 its own here, because a scan that silently returns nothing turns live art into
 an "unused" finding and a dead reference into silence.
-
-`find_hoi4_install` is stubbed out by default: a developer machine with HOI4
-installed would otherwise scan the real install and take a different branch than
-CI does.
 """
 
 import argparse
@@ -17,11 +13,6 @@ import pytest
 import validate_unused_textures as vut
 from shared.suite import run_validator
 from validate_unused_textures import Validator
-
-
-@pytest.fixture(autouse=True)
-def _no_hoi4_install(monkeypatch):
-    monkeypatch.setattr(vut, "find_hoi4_install", lambda: None)
 
 
 def _write(path, body="", binary=None):

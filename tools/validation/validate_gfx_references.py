@@ -21,7 +21,9 @@ import os
 import re
 import subprocess
 import sys
-from typing import Callable, Dict, FrozenSet, List, Optional, Set, Tuple
+from functools import lru_cache
+from pathlib import Path
+from typing import Callable, Dict, FrozenSet, Iterator, List, Optional, Set, Tuple
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -265,26 +267,33 @@ _VANILLA_SPRITES_MANIFEST = os.path.join(
 _MANIFEST_SIZE_RE = re.compile(r"^(\d+)x(\d+)$")
 
 
-def _manifest_entries() -> List[List[str]]:
-    # UnicodeDecodeError too: decoding happens lazily during iteration, and a
-    # corrupt manifest should degrade to the heuristic, not crash the run.
+def _sprite_manifest_text() -> str:
     try:
         with open(_VANILLA_SPRITES_MANIFEST, encoding="utf-8") as fh:
-            return [
-                line.split() for line in fh if line.strip() and not line.startswith("#")
-            ]
+            return fh.read()
     except (OSError, UnicodeDecodeError):
-        return []
+        return ""
+
+
+def _manifest_entries(text: str) -> Iterator[List[str]]:
+    for line in text.split("\n"):
+        if not line.startswith("#") and (fields := line.split()):
+            yield fields
+
+
+@lru_cache(maxsize=1)
+def _sprite_names(text: str) -> FrozenSet[str]:
+    return frozenset(fields[0] for fields in _manifest_entries(text))
 
 
 def _load_vanilla_sprite_manifest() -> FrozenSet[str]:
-    return frozenset(fields[0] for fields in _manifest_entries())
+    return _sprite_names(_sprite_manifest_text())
 
 
 def _load_vanilla_sprite_sizes() -> Dict[str, Tuple[int, int]]:
     """Return sprite name -> texture pixel size for manifest lines carrying one."""
     sizes: Dict[str, Tuple[int, int]] = {}
-    for fields in _manifest_entries():
+    for fields in _manifest_entries(_sprite_manifest_text()):
         if len(fields) < 2:
             continue
         m = _MANIFEST_SIZE_RE.match(fields[1])
@@ -875,10 +884,9 @@ def _split_gfx_paths(data: bytes) -> List[str]:
 def _portrait_texture_paths(root: str, *, use_git: bool = False) -> Set[str]:
     if use_git:
         # Prepared CI workspaces contain neither the full art nor a Git index.
-        manifest = os.path.join(root, ".gfx-paths")
-        if os.path.isfile(manifest):
-            with open(manifest, "rb") as stream:
-                names = _split_gfx_paths(stream.read())
+        manifest = Path(root) / ".gfx-paths"
+        if manifest.is_file():
+            names = _split_gfx_paths(manifest.read_bytes())
             return {name for name in names if _LEADER_PICTURE_FILE.search(name)}
 
         # Git-backed sparse checkouts still have a complete index.

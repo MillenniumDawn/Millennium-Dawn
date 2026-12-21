@@ -104,7 +104,8 @@ def report_findings(
         record(category, message, relative, line)
 
     if issues:
-        validator.log(f"✗ {len(issues)} {summary}:", "error")
+        level = "warning" if record == validator.add_warning else "error"
+        validator.log(f"✗ {len(issues)} {summary}:", level)
         for _, relative, line, message in issues:
             validator.log(f"  {relative}:{line} - {message}")
     else:
