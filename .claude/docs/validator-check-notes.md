@@ -1191,6 +1191,17 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   `common/country_tags/`, or `common/country_tag_aliases/` rescans every caller.
 - See the [layout policy](../../tools/validation/README.md#scripted-effect-call-layout).
 
+## validate_technologies.py
+
+- `doctrine-slot-trigger` (ERROR): each doctrine folder maps to a
+  `has_free_<folder>_doctrine_slot` trigger in `FREE_SLOT_TRIGGERS`. The trigger is
+  `OR = { <no grand doctrine check> AND = { has_doctrine = X OR = { NOT = {
+  has_subdoctrine_in_track = T } ... } } ... }`, with one branch per grand doctrine
+  listing each distinct track. A new folder, grand doctrine or track fails until the
+  trigger matches. Reads both sides in full, also in staged mode.
+- Known gap: `has_subdoctrine_in_track` is true when any slot of a track is filled,
+  so a doubled track with one free slot reads as full.
+
 ## validate_style.py and check_common_mistakes.py
 
 - The style check is diff-scoped in the core job. Common mistakes run full-repo in the
