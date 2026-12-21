@@ -181,6 +181,14 @@ def test_resolve_finds_pdxmesh_names_and_refuses_unknown_inputs(repo):
         optimise_models.resolve(["no_such_mesh"])
 
 
+def test_malformed_manifest_identifies_the_file(tmp_path):
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text("{", encoding="utf-8")
+    with pytest.raises(json.JSONDecodeError) as caught:
+        optimise_models.load(tmp_path)
+    assert f"Reading {manifest}" in caught.value.__notes__
+
+
 def test_steps_refuse_a_missing_or_existing_run(repo):
     with pytest.raises(SystemExit, match="No run"):
         optimise_models.main(["optimise", "t"])

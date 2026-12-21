@@ -4840,6 +4840,68 @@ IRQ_government_change = {
 	IRQ_saddam_rage_check = yes
 }
 
+IRQ_launch_invasion = {
+	if = {
+		limit = { IRQ = { IRQ_can_face_invasion = yes } }
+		set_country_flag = USA_wot_iraqi_freedom
+		IRQ = { set_country_flag = IRQ_iraq_war_ongoing }
+		set_temp_variable = { wargoal_on = IRQ }
+		add_threat_from_wargoal_effect = yes
+		create_wargoal = {
+			target = IRQ
+			type = puppet_wargoal_focus
+		}
+		hidden_effect = {
+			IRQ_MNF_setup = yes
+			KUR = { country_event = iraq_md.91 }
+			PUK = { country_event = { id = iraq_md.91 days = 25 } }
+			news_event = { id = wotnews.11 hours = 6 }
+		}
+	}
+}
+
+IRQ_install_interim_government = {
+	clr_country_flag = IRQ_war_with_america
+	clr_country_flag = IRQ_prepare_for_usa_war
+	clr_country_flag = IRQ_iraq_war_ongoing
+	set_country_flag = IRQ_Nut_sacks
+	set_temp_variable = { rul_party_temp = 0 }
+	set_temp_variable = { disable_elections = 1 }
+	change_ruling_party_effect = yes
+	set_temp_variable = { party_index = 0 }
+	set_temp_variable = { party_popularity_increase = 0.35 }
+	set_temp_variable = { temp_outlook_increase = 0.35 }
+	change_relative_party_popularity = yes
+	create_country_leader = {
+		name = "Jay Garner"
+		picture = "jay_garner.dds"
+		ideology = Western_Autocracy
+		traits = {
+			pro_american
+			democratic_champion
+			western_Western_Autocracy
+		}
+	}
+	IRQ_saddam_rage_check = yes
+	country_event = { id = iraq_md.317 days = 14 }
+	set_country_flag = IRQ_interim_government
+	country_event = { id = iraq_civil_war.1 days = 90 }
+	if = { limit = { has_character = IRQ_izzat_ibrahim_al_douri } retire_character = IRQ_izzat_ibrahim_al_douri }
+}
+
+IRQ_transfer_without_invasion = {
+	set_country_flag = IRQ_bypass_reconstruction
+	USA = {
+		set_autonomy = {
+			target = IRQ
+			autonomy_state = autonomy_fifty_first_state_iraq
+			end_wars = no
+		}
+		country_event = { id = iraqi_MNF.170 days = 400 }
+	}
+	IRQ_install_interim_government = yes
+}
+
 # Call after any leader change in IRQ's own scope - the spirit has no remove_trigger.
 IRQ_saddam_rage_check = {
 	if = {

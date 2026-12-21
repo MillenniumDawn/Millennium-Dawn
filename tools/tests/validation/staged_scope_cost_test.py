@@ -45,6 +45,7 @@ _SLOC_DEFS = (
 
 
 def _forbid_repo_usage_scan(monkeypatch):
+    monkeypatch.setenv("MD_MAX_WORKERS", "4")
     usage_scan = SL.ScriptedLocalisation.get_all_used_localisations
 
     def staged_usage_only(*args, staged_files=None, **kwargs):

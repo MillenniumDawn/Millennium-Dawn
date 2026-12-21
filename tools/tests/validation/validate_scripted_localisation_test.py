@@ -487,7 +487,12 @@ def test_one_worker_run_scans_in_process(tmp_path, monkeypatch):
     def no_pool(*_args, **_kwargs):
         raise AssertionError("one worker must not start a pool")
 
+    monkeypatch.setenv("MD_MAX_WORKERS", "1")
     monkeypatch.setattr(V, "Pool", no_pool)
+    assert V.ScriptedLocalisation.get_all_defined_localisations(str(tmp_path)) == [
+        "usedloc",
+        "orphanloc",
+    ]
 
     assert _run_rows(tmp_path) == [
         ("missing-scripted-loc", "ghostloc", "interface/use.gui", 2),
