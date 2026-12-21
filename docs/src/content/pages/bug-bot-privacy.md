@@ -2,7 +2,7 @@
 title: Bug Bot Privacy Policy
 description: What the Millennium Dawn Bug Bot collects, how that data is used and shared, how long it is kept, and how to have it deleted.
 permalink: /bug-bot-privacy/
-last_updated: 2026-11-09
+last_updated: 2026-12-21
 ---
 
 This policy covers the [Millennium Dawn Bug Bot](/bug-bot/), the Discord bot used in the Millennium Dawn community. The bot turns bug reports or suggestions posted in our Discord forum into issues on our public GitHub tracker. This explains what it collects, how that data is used and shared, how long it is kept, and how to have it deleted.
@@ -22,16 +22,16 @@ When you post in a tracked forum channel, the bot reads and processes:
 - For registered users, one Discord display name: your server nickname, otherwise your global name, otherwise your username.
 - For attachments, the URLs, filenames, media types, and sizes needed to recover an interrupted upload.
 
-The bot needs the Discord Message Content intent to read report text. It does not read messages outside the tracked forum channels, and it does not collect presence, your member list, or anything unrelated to filing bug reports or providing suggestions for the mod. Members who are not registered are not added to the display-name cache.
+The bot needs the Discord Message Content intent to read report text. It does not process messages outside the tracked forum channels, with one exception: a team member can choose a single message elsewhere and file it as an issue, which handles that message and its attachments the same way as a report. The bot does not collect presence, your member list, or anything unrelated to filing bug reports or providing suggestions for the mod. Members who are not registered are not added to the display-name cache.
 
 ## How it is used and shared
 
 - **Public GitHub issues.** Your report text and attachments are published as an issue on our public GitHub repository so maintainers can track and fix the bug. Issues are attributed to "discord-sync". Your Discord username is not part of the issue, but the issue links back to the Discord thread so maintainers can follow up, and your username is visible there to anyone in the server. Attachments are republished as part of the issue, so do not include personal information in screenshots or files you attach.
-- **AI triage.** Report text may be sent to an AI model to suggest a title, severity, and likely cause. It runs either self-hosted on our own infrastructure, or on Ollama's cloud, which processes the text transiently, does not retain it beyond fulfilling the request, and does not use it to train models.
+- **AI triage.** Your report text, follow-up replies, screenshots, and the contents of log files you attach may be sent to an AI model to check the report, suggest a title, severity, and likely cause, and find related issues. The model is provided by OpenAI, by Ollama's cloud, or by a local model on our own infrastructure. Each company handles that data under its own policy, linked below. Do not include personal information in reports, screenshots, or logs.
 - **GitHub account linking.** If you run `/register`, the bot stores the link between your Discord account and your GitHub username so commands like `/whoami` can show it. The link is kept until you run `/forget`. For registered users, the bot also caches one Discord display name so maintainers can find you in `/assign` autocomplete. It refreshes that name daily.
 - **Internal bookkeeping.** The bot keeps a local database that maps Discord threads to GitHub issues and records operational logs. It stores accepted GitHub webhook payloads locally so it can recover from a crash, and temporarily stores attachment metadata so it can recover an interrupted upload.
 
-The bot does not sell your data, share it with advertisers or data brokers, or use it to build a profile of you. The only third parties that receive your data are GitHub (to host the issue) and Ollama (when cloud triage is used), both only as needed to run the tracker. Data shared with GitHub is subject to [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement); cloud triage is subject to [Ollama's privacy policy](https://ollama.com/privacy); your use of Discord is covered by [Discord's privacy policy](https://discord.com/privacy).
+The bot does not sell your data, share it with advertisers or data brokers, or use it to build a profile of you. The only third parties that receive your data from the bot are GitHub (to host the issue) and the AI provider in use, OpenAI or Ollama (for triage), and only as needed to run the tracker. Data shared with GitHub is subject to [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement); triage on OpenAI is subject to [OpenAI's API data controls](https://developers.openai.com/api/docs/guides/your-data); triage on Ollama's cloud is subject to [Ollama's privacy policy](https://ollama.com/privacy); your use of Discord is covered by [Discord's privacy policy](https://discord.com/privacy).
 
 ## Legal basis (GDPR)
 
