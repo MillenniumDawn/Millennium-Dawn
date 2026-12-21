@@ -14,8 +14,14 @@ focus_tree = {
 	shared_focus = AFRICAN_UNION_shared_focus
 
 	shortcut = {
-		name = EGY_egyptian_economy
+		name = economy_shortcut_title
 		target = EGY_egyptian_economy
+		scroll_wheel_factor = 0.80
+	}
+
+	shortcut = {
+		name = military_shortcut_title
+		target = EGY_lessons
 		scroll_wheel_factor = 0.80
 	}
 
@@ -1382,7 +1388,8 @@ focus_tree = {
 			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_military_modifier }
 			add_to_variable = { EGY_military_army_org_factor = 0.05 tooltip = army_org_factor_tt }
 			add_to_variable = { EGY_military_naval_damage_factor = 0.03 tooltip = naval_damage_factor_tt }
-			add_to_variable = { EGY_military_air_mission_efficiency = 0.03 tooltip = air_mission_efficiency_tt }
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_airforce_modifier }
+			add_to_variable = { EGY_airforce_air_mission_efficiency = 0.03 tooltip = air_mission_efficiency_tt }
 			newline = yes
 			set_temp_variable = { temp_opinion = 10 }
 			change_the_military_opinion = yes
@@ -3083,136 +3090,6 @@ focus_tree = {
 	}
 
 	focus = {
-		id = EGY_the_f16_block_52_order
-		icon = F16_2
-
-		x = -1
-		y = 1
-		relative_position_id = EGY_operation_bright_star
-
-		cost = 7
-
-		prerequisite = { focus = EGY_operation_bright_star }
-		mutually_exclusive = { focus = EGY_look_east_for_arms }
-
-		search_filters = { FOCUS_FILTER_AIRCRAFT FOCUS_FILTER_EXPENDITURE }
-
-		available = {
-			EGY_mubarak_in_power = yes
-			country_exists = USA
-			NOT = { has_war_with = USA }
-		}
-
-		bypass = { NOT = { country_exists = USA } }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_f16_block_52_order"
-			add_tech_bonus = {
-				name = EGY_the_f16_block_52_order
-				bonus = 0.5
-				uses = 1
-				category = CAT_aircraft
-			}
-			newline = yes
-			USA = { country_event = { id = egypt_mubarak.15 days = 2 } }
-			newline = yes
-			custom_effect_tooltip = TT_IF_THEY_ACCEPT
-			effect_tooltip = { EGY_receive_f16_block_52 = yes }
-			newline = yes
-			custom_effect_tooltip = TT_IF_THEY_REJECT
-			effect_tooltip = {
-				add_opinion_modifier = { target = USA modifier = military_aid_denied }
-				add_political_power = -25
-			}
-		}
-
-		ai_will_do = {
-			base = 5
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-		}
-	}
-
-	focus = {
-		id = EGY_look_east_for_arms
-		icon = eastern_alignment
-
-		x = 1
-		y = 1
-		relative_position_id = EGY_operation_bright_star
-
-		cost = 7
-
-		prerequisite = { focus = EGY_operation_bright_star }
-		mutually_exclusive = { focus = EGY_the_f16_block_52_order }
-
-		search_filters = { FOCUS_FILTER_EQUIPMENT FOCUS_FILTER_FOREIGN_POLICY }
-
-		available = {
-			EGY_mubarak_in_power = yes
-			OR = {
-				country_exists = SOV
-				country_exists = CHI
-			}
-		}
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_look_east_for_arms"
-			if = {
-				limit = { country_exists = SOV }
-				SOV = {
-					add_opinion_modifier = { target = ROOT modifier = EGY_look_east_opinion }
-					country_event = { id = egypt_mubarak.20 days = 2 }
-				}
-				newline = yes
-				custom_effect_tooltip = TT_IF_THEY_ACCEPT
-				unlock_decision_tooltip = EGY_buy_russian_fighters
-				unlock_decision_tooltip = EGY_invite_russian_advisors
-				custom_effect_tooltip = TT_IF_THEY_REJECT
-				effect_tooltip = { add_political_power = -25 }
-				newline = yes
-			}
-			if = {
-				limit = { country_exists = CHI }
-				CHI = {
-					add_opinion_modifier = { target = ROOT modifier = EGY_look_east_opinion }
-					country_event = { id = egypt_mubarak.23 days = 2 }
-				}
-				newline = yes
-				custom_effect_tooltip = TT_IF_THEY_ACCEPT
-				unlock_decision_tooltip = EGY_license_chinese_trainers
-				unlock_decision_tooltip = EGY_buy_chinese_fighters
-				custom_effect_tooltip = TT_IF_THEY_REJECT
-				effect_tooltip = { add_political_power = -25 }
-				newline = yes
-			}
-			if = {
-				limit = { country_exists = USA }
-				USA = { add_opinion_modifier = { target = ROOT modifier = EGY_look_east_us_opinion } }
-				newline = yes
-			}
-			if = {
-				limit = { has_idea = USA_usaid }
-				remove_ideas = USA_usaid
-				newline = yes
-			}
-			if = {
-				limit = { has_idea = EGY_us_helps }
-				remove_ideas = EGY_us_helps
-				newline = yes
-			}
-			if = {
-				limit = { has_idea = Major_Non_NATO_Ally }
-				remove_ideas = Major_Non_NATO_Ally
-			}
-		}
-
-		ai_will_do = { base = 2 }
-	}
-
-	focus = {
 		id = EGY_strengthen_the_republican_guard
 		icon = GFX_focus_AFG_royal_guard
 
@@ -3250,14 +3127,13 @@ focus_tree = {
 		id = EGY_the_pilot_of_october
 		icon = goal_unknown
 
-		x = 1
-		y = 2
-		relative_position_id = EGY_operation_bright_star
+		x = 0
+		y = 1
+		relative_position_id = EGY_strengthen_the_republican_guard
 
 		cost = 7
 
 		prerequisite = { focus = EGY_strengthen_the_republican_guard }
-		prerequisite = { focus = EGY_the_f16_block_52_order focus = EGY_look_east_for_arms }
 
 		search_filters = { FOCUS_FILTER_AIRCRAFT FOCUS_FILTER_MILITARY_LAWS }
 
@@ -4218,8 +4094,8 @@ focus_tree = {
 			}
 			custom_effect_tooltip = TT_IF_THEY_ACCEPT
 			effect_tooltip = {
-				custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_military_modifier }
-				add_to_variable = { EGY_military_air_mission_efficiency = 0.03 tooltip = air_mission_efficiency_tt }
+				custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_airforce_modifier }
+				add_to_variable = { EGY_airforce_air_mission_efficiency = 0.03 tooltip = air_mission_efficiency_tt }
 				army_experience = 10
 			}
 			custom_effect_tooltip = TT_IF_THEY_REJECT
@@ -5460,8 +5336,8 @@ focus_tree = {
 				custom_effect_tooltip = TT_IF_THEY_ACCEPT
 				effect_tooltip = {
 					USA = { add_opinion_modifier = { target = ROOT modifier = medium_increase } }
-					custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_military_modifier }
-					add_to_variable = { EGY_military_air_mission_efficiency = 0.03 tooltip = air_mission_efficiency_tt }
+					custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_airforce_modifier }
+					add_to_variable = { EGY_airforce_air_mission_efficiency = 0.03 tooltip = air_mission_efficiency_tt }
 				}
 				custom_effect_tooltip = TT_IF_THEY_REJECT
 				effect_tooltip = { add_opinion_modifier = { target = USA modifier = small_decrease } }
@@ -7071,7 +6947,7 @@ focus_tree = {
 
 		x = 0
 		y = 4
-		relative_position_id = EGY_the_real_estate_tax_law
+		relative_position_id = EGY_second_wave_privatisation
 
 		cost = 7
 
@@ -8156,8 +8032,8 @@ focus_tree = {
 					USA = { add_opinion_modifier = { target = ROOT modifier = medium_increase } }
 					set_temp_variable = { treasury_change = 2 }
 					modify_treasury_effect = yes
-					custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_military_modifier }
-					add_to_variable = { EGY_military_air_mission_efficiency = 0.03 tooltip = air_mission_efficiency_tt }
+					custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_airforce_modifier }
+					add_to_variable = { EGY_airforce_air_mission_efficiency = 0.03 tooltip = air_mission_efficiency_tt }
 					if = {
 						limit = { has_completed_focus = EGY_us_free_trade_agreement }
 						set_temp_variable = { int_investment_change = 2 }
@@ -8270,7 +8146,7 @@ focus_tree = {
 	}
 
 	focus = {
-		id = EGY_rafale_and_mistral
+		id = EGY_the_mistral_carriers
 		icon = vive_la_france
 
 		x = 1
@@ -8281,57 +8157,41 @@ focus_tree = {
 
 		prerequisite = { focus = EGY_the_nile_basin_question }
 
-		search_filters = { FOCUS_FILTER_AIRCRAFT FOCUS_FILTER_EXPENDITURE }
+		search_filters = { FOCUS_FILTER_NAVY FOCUS_FILTER_EXPENDITURE }
 
 		available = { EGY_gamal_in_power = yes }
 
+		bypass = { NOT = { country_exists = FRA } }
+
 		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_rafale_and_mistral"
-			air_experience = 25
-			newline = yes
-			if = {
-				limit = { country_exists = FRA }
-				newline = yes
-				FRA = { country_event = { id = egypt_mubarak.128 days = 2 } }
-				custom_effect_tooltip = TT_IF_THEY_ACCEPT
-				effect_tooltip = {
-					custom_effect_tooltip = egypt_mubarak.128.a_tt
-					if = {
-						limit = { has_country_flag = EGY_gulf_backing_flag }
-						custom_effect_tooltip = EGY_gulf_cofinancing_tt
-						set_temp_variable = { treasury_change = -3 }
-						modify_treasury_effect = yes
-					}
-					else = {
-						set_temp_variable = { treasury_change = -5 }
-						modify_treasury_effect = yes
-					}
-					if = {
-						limit = { has_dlc = "By Blood Alone" }
-						add_equipment_to_stockpile = { type = medium_plane_airframe_2 variant_name = "Rafale B" amount = 24 producer = FRA }
-					}
-					else = {
-						add_equipment_to_stockpile = { type = MR_Fighter3 amount = 24 producer = FRA }
-					}
-					newline = yes
-					custom_effect_tooltip = egypt_mubarak.128.b_tt
-					custom_effect_tooltip = EGY_rafale_licence_tt
-					set_temp_variable = { treasury_change = -2 }
-					modify_treasury_effect = yes
-					add_tech_bonus = {
-						name = EGY_rafale_and_mistral
-						bonus = 0.5
-						uses = 2
-						category = CAT_landing_craft
-						category = CAT_helicopter_operators
-					}
-					custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_military_modifier }
-					add_to_variable = { EGY_military_naval_damage_factor = 0.03 tooltip = naval_damage_factor_tt }
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_mistral_carriers"
+			FRA = { country_event = { id = egypt_mubarak.128 days = 2 } }
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = {
+				add_tech_bonus = {
+					name = EGY_the_mistral_carriers
+					bonus = 0.5
+					uses = 2
+					category = CAT_landing_craft
+					category = CAT_helicopter_operators
 				}
+				custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_military_modifier }
+				add_to_variable = { EGY_military_naval_damage_factor = 0.03 tooltip = naval_damage_factor_tt }
+				newline = yes
+				set_temp_variable = { treasury_change = -2 }
+				modify_treasury_effect = yes
 			}
+			custom_effect_tooltip = TT_IF_THEY_REJECT
+			effect_tooltip = { add_opinion_modifier = { target = FRA modifier = small_decrease } }
 		}
 
-		ai_will_do = { base = 3 }
+		ai_will_do = {
+			base = 3
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+		}
 	}
 
 	focus = {
@@ -8652,9 +8512,9 @@ focus_tree = {
 		id = EGY_the_indispensable_heir
 		icon = GFX_focus_RAJ_to_shake_the_world
 
-		x = 18
-		y = 5
-		relative_position_id = EGY_gamals_moment
+		x = 0
+		y = 3
+		relative_position_id = EGY_the_gulf_axis
 
 		cost = 7
 
@@ -9694,9 +9554,9 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_anans_air_defense_forces"
-			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_military_modifier }
-			add_to_variable = { EGY_military_enemy_army_bonus_air_superiority_factor = -0.05 tooltip = enemy_army_bonus_air_superiority_factor_tt }
-			add_to_variable = { EGY_military_static_anti_air_damage_factor = 0.10 tooltip = static_anti_air_damage_factor_tt }
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_airforce_modifier }
+			add_to_variable = { EGY_airforce_enemy_army_bonus_air_superiority_factor = -0.05 tooltip = enemy_army_bonus_air_superiority_factor_tt }
+			add_to_variable = { EGY_airforce_static_anti_air_damage_factor = 0.10 tooltip = static_anti_air_damage_factor_tt }
 		}
 
 		ai_will_do = { base = 5 }
@@ -12276,7 +12136,8 @@ focus_tree = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_a_professional_army"
 			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_military_modifier }
 			add_to_variable = { EGY_military_army_org_factor = 0.03 tooltip = army_org_factor_tt }
-			add_to_variable = { EGY_military_air_mission_efficiency = 0.05 tooltip = air_mission_efficiency_tt }
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_airforce_modifier }
+			add_to_variable = { EGY_airforce_air_mission_efficiency = 0.05 tooltip = air_mission_efficiency_tt }
 			newline = yes
 			set_temp_variable = { temp_opinion = -5 }
 			change_the_military_opinion = yes
@@ -21011,7 +20872,7 @@ focus_tree = {
 	}
 
 	focus = {
-		id = EGY_automobile_factories #Should this event not being send to major car producing countries? Where they can support a factory in Egypt in exchange for internal investment and influence?
+		id = EGY_automobile_factories
 		icon = GFX_focus_generic_industry_investment
 
 		x = -4
@@ -21022,37 +20883,82 @@ focus_tree = {
 
 		prerequisite = { focus = EGY_industrial_section }
 
-		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_FOREIGN_INVESTMENTS }
+		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_ADD_BUILDING FOCUS_FILTER_RESEARCH FOCUS_FILTER_FOREIGN_INVESTMENTS FOCUS_FILTER_INFLUENCE }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_automobile_factories"
-			country_event = { id = egypt_economy.211 days = 1 }
-			custom_effect_tooltip = TT_EFFECTS_FROM_EVENT
+			add_tech_bonus = {
+				name = EGY_automobile_factories
+				bonus = 0.5
+				uses = 1
+				category = CAT_utility_vehicles
+			}
+			newline = yes
+			if = {
+				limit = {
+					country_exists = GER
+					NOT = { has_war_with = GER }
+				}
+				GER = { country_event = { id = egypt_economy.212 days = 5 } }
+			}
+			if = {
+				limit = {
+					country_exists = KOR
+					NOT = { has_war_with = KOR }
+				}
+				KOR = { country_event = { id = egypt_economy.212 days = 5 } }
+			}
+			if = {
+				limit = {
+					country_exists = FRA
+					NOT = { has_war_with = FRA }
+				}
+				FRA = { country_event = { id = egypt_economy.212 days = 5 } }
+			}
+			if = {
+				limit = {
+					country_exists = USA
+					NOT = { has_war_with = USA }
+				}
+				USA = { country_event = { id = egypt_economy.212 days = 5 } }
+			}
+			if = {
+				limit = {
+					country_exists = JAP
+					NOT = { has_war_with = JAP }
+				}
+				JAP = { country_event = { id = egypt_economy.212 days = 5 } }
+			}
+			if = {
+				limit = {
+					country_exists = ITA
+					NOT = { has_war_with = ITA }
+				}
+				ITA = { country_event = { id = egypt_economy.212 days = 5 } }
+			}
+			if = {
+				limit = {
+					country_exists = CHI
+					NOT = { has_war_with = CHI }
+				}
+				CHI = { country_event = { id = egypt_economy.212 days = 5 } }
+			}
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
 			effect_tooltip = {
-				custom_effect_tooltip = egypt_economy.211.a_tt
+				custom_effect_tooltip = EGY_every_partner_accepts_tt
 				set_temp_variable = { skip_payment = 1 }
 				if = {
 					limit = { owns_state = 1255 }
 					1255 = { one_state_industrial_complex = yes }
 				}
-				add_tech_bonus = {
-					name = EGY_automobile_factories
-					bonus = 0.5
-					uses = 1
-					category = CAT_utility_vehicles
-				}
 				custom_effect_tooltip = EGY_partner_influence_3_tt
-				newline = yes
-				custom_effect_tooltip = egypt_economy.211.f_tt
-				set_temp_variable = { temp_opinion = -5 }
-				change_small_medium_business_owners_opinion = yes
-				newline = yes
-				set_temp_variable = { treasury_change = 1 }
-				modify_treasury_effect = yes
 			}
 		}
 
-		ai_will_do = { base = 3 }
+		ai_will_do = {
+			base = 3
+			modifier = { factor = 0 can_staff_an_industrial_complex = no }
+		}
 	}
 
 	focus = {
@@ -22051,14 +21957,14 @@ focus_tree = {
 	}
 
 	focus = {
-		id = EGY_precast_factories #Should lower cost of civs and mils (construction_cost)
+		id = EGY_precast_factories
 		icon = factory_planning
 
 		x = 1
 		y = 2
 		relative_position_id = EGY_enforce_the_building_code
 
-		cost = 7
+		cost = 10
 
 		prerequisite = { focus = EGY_cement_for_the_desert }
 
@@ -22069,14 +21975,18 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_precast_factories"
 			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_economic_modifier }
-			add_to_variable = { EGY_economic_production_speed_offices_factor = 0.05 tooltip = production_speed_offices_factor_tt }
+			add_to_variable = { EGY_economic_production_cost_industrial_complex_factor = -0.075 tooltip = production_cost_industrial_complex_factor_tt }
+			add_to_variable = { EGY_economic_production_cost_arms_factory_factor = -0.075 tooltip = production_cost_arms_factory_factor_tt }
 			newline = yes
 			add_tech_bonus = {
 				name = EGY_precast_factories
 				bonus = 0.5
 				uses = 1
-				category = CAT_plant_construction
+				category = CAT_construction
 			}
+			newline = yes
+			set_temp_variable = { treasury_change = -35 }
+			modify_treasury_effect = yes
 		}
 
 		ai_will_do = { base = 6 }
@@ -22646,12 +22556,11 @@ focus_tree = {
 		ai_will_do = { base = 10 }
 	}
 
-	#####MILITARY
 	focus = {
 		id = EGY_lessons
 		icon = law_of_disengagement
 
-		x = 50
+		x = 23
 		y = 12
 
 		cost = 4
@@ -22677,7 +22586,7 @@ focus_tree = {
 		id = EGY_army
 		icon = egy_ground_forces
 
-		x = 0
+		x = -18
 		y = 1
 		relative_position_id = EGY_lessons
 
@@ -22710,9 +22619,9 @@ focus_tree = {
 		id = EGY_exer
 		icon = egypt_soldier
 
-		x = 0
-		y = 2
-		relative_position_id = EGY_lessons
+		x = -3
+		y = 1
+		relative_position_id = EGY_army
 
 		cost = 7
 
@@ -22748,29 +22657,37 @@ focus_tree = {
 	}
 
 	focus = {
-		id = EGY_academyy
-		icon = army_planning
+		id = EGY_fund_spez
+		icon = egypt_special_forces
 
-		x = -3
-		y = 3
-		relative_position_id = EGY_lessons
+		x = 4
+		y = 1
+		relative_position_id = EGY_army
 
 		cost = 7
 
-		prerequisite = { focus = EGY_exer }
+		prerequisite = { focus = EGY_army }
 
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_RESEARCH }
 
 		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_academyy"
-			increase_officer_training_level = yes
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_fund_spez"
+			add_ideas = EGY_special_force_idea1
+			add_tech_bonus = {
+				name = EGY_fund_spez
+				uses = 1
+				bonus = 0.25
+				category = CAT_special_forces_equipment
+			}
+			set_temp_variable = { treasury_change = -2 }
+			modify_treasury_effect = yes
 		}
 
 		ai_will_do = {
 			base = 1
 			modifier = {
-				factor = 2
-				ai_is_threatened = yes
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
 			}
 		}
 	}
@@ -22779,9 +22696,9 @@ focus_tree = {
 		id = EGY_spec_weap
 		icon = new_equipment_standards
 
-		x = -1
-		y = 3
-		relative_position_id = EGY_lessons
+		x = -5
+		y = 2
+		relative_position_id = EGY_army
 
 		cost = 7
 
@@ -22814,9 +22731,9 @@ focus_tree = {
 		id = EGY_visions
 		icon = army_nightvision
 
-		x = 1
-		y = 3
-		relative_position_id = EGY_lessons
+		x = -3
+		y = 2
+		relative_position_id = EGY_army
 
 		cost = 7
 
@@ -22849,9 +22766,9 @@ focus_tree = {
 		id = EGY_wests
 		icon = Generic_American_Soldier2
 
-		x = 3
-		y = 3
-		relative_position_id = EGY_lessons
+		x = -1
+		y = 2
+		relative_position_id = EGY_army
 
 		cost = 7
 
@@ -22883,16 +22800,52 @@ focus_tree = {
 	}
 
 	focus = {
+		id = EGY_desert_corps
+		icon = desert_warfare
+
+		x = 4
+		y = 2
+		relative_position_id = EGY_army
+
+		cost = 7
+
+		prerequisite = { focus = EGY_fund_spez }
+
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_desert_corps"
+			swap_ideas = {
+				remove_idea = EGY_special_force_idea1
+				add_idea = EGY_special_force_idea2
+			}
+			set_temp_variable = { treasury_change = -3 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 2
+				ai_is_threatened = yes
+			}
+		}
+	}
+
+	focus = {
 		id = EGY_def
 		icon = land_mine_issue
 
-		x = -2
-		y = 4
-		relative_position_id = EGY_lessons
+		x = -4
+		y = 3
+		relative_position_id = EGY_army
 
 		cost = 8
 
-		prerequisite = { focus = EGY_academyy }
 		prerequisite = { focus = EGY_spec_weap }
 
 		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_RESEARCH }
@@ -22950,9 +22903,9 @@ focus_tree = {
 		id = EGY_rifle_trainings
 		icon = army_mobilisation1
 
-		x = 2
-		y = 4
-		relative_position_id = EGY_lessons
+		x = -2
+		y = 3
+		relative_position_id = EGY_army
 
 		cost = 8
 
@@ -22983,539 +22936,42 @@ focus_tree = {
 	}
 
 	focus = {
-		id = EGY_new_doc
-		icon = GFX_focus_SWE_varnplikt
+		id = EGY_acilm
+		icon = army_recruting
 
-		x = 0
-		y = 5
-		relative_position_id = EGY_lessons
-
-		cost = 7
-
-		prerequisite = { focus = EGY_def }
-		prerequisite = { focus = EGY_rifle_trainings }
-		prerequisite = { focus = EGY_exer }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_MANPOWER }
-
-		available = { OR = { has_army_manpower = { size > 140000 } } }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_new_doc"
-			add_command_power = -30
-			add_doctrine_cost_reduction = {
-				name = EGY_new_doc
-				category = land_doctrine
-				uses = 1
-				cost_reduction = 0.25
-			}
-			army_experience = 50
-			swap_ideas = {
-				remove_idea = EGY_outdated_army_idea_1
-				add_idea = EGY_outdated_army_idea_2
-			}
-			set_temp_variable = { treasury_change = -5 }
-			modify_treasury_effect = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-			modifier = {
-				factor = 2
-				ai_is_threatened = yes
-			}
-		}
-	}
-
-	focus = {
-		id = EGY_new_army_eq
-		icon = Generic_Military_Equipment
-
-		x = -6
+		x = 2
 		y = 3
-		relative_position_id = EGY_lessons
-
-		cost = 5
-
-		prerequisite = { focus = EGY_exer }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_new_army_eq"
-			add_equipment_to_stockpile = {
-				type = infantry_weapons_1
-				amount = 2500
-				producer = SOV
-			}
-			add_equipment_to_stockpile = {
-				type = infantry_weapons_2
-				amount = 2500
-				producer = USA
-			}
-			set_temp_variable = { treasury_change = -4 }
-			modify_treasury_effect = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-			modifier = {
-				factor = 2
-				ai_is_threatened = yes
-			}
-		}
-	}
-
-	focus = {
-		id = EGY_aoi_electro
-		icon = army_cyberwar
-
-		x = -7
-		y = 4
-		relative_position_id = EGY_lessons
-
-		cost = 8
-
-		prerequisite = { focus = EGY_new_army_eq }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_RESEARCH FOCUS_FILTER_INDUSTRY }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_aoi_electro"
-			one_random_arms_factory = yes
-			add_tech_bonus = {
-				name = EGY_aoi_electro
-				bonus = 0.30
-				uses = 1
-				category = CAT_command_and_control_equipment
-			}
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-			modifier = {
-				factor = 0
-				can_staff_an_arms_industry = no
-			}
-		}
-	}
-
-	focus = {
-		id = EGY_abu_zabal
-		icon = goal_JAP_military_business
-
-		x = -5
-		y = 4
-		relative_position_id = EGY_lessons
-
-		cost = 8
-
-		prerequisite = { focus = EGY_new_army_eq }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_RESEARCH FOCUS_FILTER_INDUSTRY }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_abu_zabal"
-			one_random_arms_factory = yes
-			add_tech_bonus = {
-				name = EGY_abu_zabal
-				bonus = 0.30
-				uses = 1
-				category = CAT_towed_artillery
-			}
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-			modifier = {
-				factor = 0
-				can_staff_an_arms_industry = no
-			}
-		}
-	}
-
-	focus = {
-		id = EGY_heluan_tank_factory
-		icon = army_tank_industry
-
-		x = -4
-		y = 5
-		relative_position_id = EGY_lessons
-
-		cost = 8
-
-		prerequisite = { focus = EGY_new_army_eq focus = EGY_new_army_eq }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_RESEARCH FOCUS_FILTER_INDUSTRY }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_heluan_tank_factory"
-			one_random_arms_factory = yes
-			if = {
-				limit = { has_dlc = "No Step Back" }
-				USA = {
-					create_production_license = {
-						target = EGY
-						equipment = { type = medium_tank_chassis_1 }
-						cost_factor = 1
-					}
-				}
-			}
-			add_tech_bonus = {
-				name = EGY_heluan_tank_factory
-				bonus = 0.30
-				uses = 1
-				category = CAT_tanks
-			}
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-			modifier = {
-				factor = 0
-				can_staff_an_arms_industry = no
-			}
-		}
-	}
-
-	focus = {
-		id = EGY_maadi_engeneering_industry
-		icon = GFX_focus_ICE_state_corporatism
-
-		x = -6
-		y = 5
-		relative_position_id = EGY_lessons
-
-		cost = 8
-
-		prerequisite = { focus = EGY_new_army_eq focus = EGY_new_army_eq }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_RESEARCH FOCUS_FILTER_INDUSTRY }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_maadi_engeneering_industry"
-			one_random_arms_factory = yes
-			add_tech_bonus = {
-				name = EGY_maadi_engeneering_industry
-				bonus = 0.30
-				uses = 1
-				category = CAT_infantry
-			}
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-			modifier = {
-				factor = 0
-				can_staff_an_arms_industry = no
-			}
-		}
-	}
-
-	focus = {
-		id = EGY_fight_cor
-		icon = corruption_in_egy_military
-
-		x = -13
-		y = 2
-		relative_position_id = EGY_lessons
-
-		cost = 7
-
-		prerequisite = { focus = EGY_army }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_INTERNAL_FACTION FOCUS_FILTER_CORRUPTION }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_fight_cor"
-			custom_effect_tooltip = nat_autocracy_soc_con_TT
-			if = {
-				limit = { check_variable = { social_conservatism_government > 25 } }
-				set_temp_variable = { temp_opinion = -3 }
-				change_the_military_opinion = yes
-			}
-			swap_ideas = {
-				remove_idea = EGY_corrupt_mil_idea
-				add_idea = EGY_corrupt_mil_idea1
-			}
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 5
-				has_idea = EGY_corrupt_mil_idea
-			}
-		}
-	}
-
-	focus = {
-		id = EGY_influ_army
-		icon = armoured_fist
-
-		x = -13
-		y = 3
-		relative_position_id = EGY_lessons
-
-		cost = 7
-
-		prerequisite = { focus = EGY_fight_cor }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_INTERNAL_FACTION FOCUS_FILTER_CORRUPTION }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_influ_army"
-			custom_effect_tooltip = nat_autocracy_soc_con_TT
-			if = {
-				limit = { check_variable = { social_conservatism_government > 25 } }
-				set_temp_variable = { temp_opinion = -3 }
-				change_the_military_opinion = yes
-			}
-			if = {
-				limit = { has_idea = EGY_corrupt_mil_idea1 }
-				swap_ideas = {
-					remove_idea = EGY_corrupt_mil_idea1
-					add_idea = EGY_corrupt_mil_idea2
-				}
-			}
-			else_if = {
-				limit = { has_idea = EGY_corrupt_mil_idea2 }
-				swap_ideas = {
-					remove_idea = EGY_corrupt_mil_idea2
-					add_idea = EGY_corrupt_mil_idea3
-				}
-			}
-		}
-
-		ai_will_do = { base = 1 }
-	}
-
-	focus = {
-		id = EGY_new_rep_law
-		icon = GFX_focus_SWE_neither_death_nor_dishonor
-
-		x = -11
-		y = 3
-		relative_position_id = EGY_lessons
-
-		cost = 5
-
-		prerequisite = { focus = EGY_fight_cor }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_INTERNAL_FACTION FOCUS_FILTER_CORRUPTION }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_new_rep_law"
-			custom_effect_tooltip = nat_autocracy_soc_con_TT
-			if = {
-				limit = { check_variable = { social_conservatism_government > 25 } }
-				set_temp_variable = { temp_opinion = -3 }
-				change_the_military_opinion = yes
-			}
-			if = {
-				limit = { has_idea = EGY_corrupt_mil_idea1 }
-				swap_ideas = {
-					remove_idea = EGY_corrupt_mil_idea1
-					add_idea = EGY_corrupt_mil_idea2
-				}
-			}
-			else_if = {
-				limit = { has_idea = EGY_corrupt_mil_idea2 }
-				swap_ideas = {
-					remove_idea = EGY_corrupt_mil_idea2
-					add_idea = EGY_corrupt_mil_idea3
-				}
-			}
-		}
-
-		ai_will_do = { base = 1 }
-	}
-
-	focus = {
-		id = EGY_soc_mil
-		icon = welfare
-
-		x = -11
-		y = 4
-		relative_position_id = EGY_lessons
-
-		cost = 5
-
-		prerequisite = { focus = EGY_new_rep_law }
-		prerequisite = { focus = EGY_influ_army }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_INTERNAL_FACTION FOCUS_FILTER_CORRUPTION }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_soc_mil"
-			custom_effect_tooltip = nat_autocracy_soc_con_TT
-			if = {
-				limit = { check_variable = { social_conservatism_government > 25 } }
-				set_temp_variable = { temp_opinion = -3 }
-				change_the_military_opinion = yes
-			}
-			if = {
-				limit = { has_idea = EGY_corrupt_mil_idea3 }
-				swap_ideas = {
-					remove_idea = EGY_corrupt_mil_idea3
-					add_idea = EGY_corrupt_mil_idea4
-				}
-			}
-			else_if = {
-				limit = { has_idea = EGY_corrupt_mil_idea4 }
-				swap_ideas = {
-					remove_idea = EGY_corrupt_mil_idea4
-					add_idea = EGY_corrupt_mil_idea5
-				}
-			}
-		}
-
-		ai_will_do = { base = 1 }
-	}
-
-	focus = {
-		id = EGY_new_forb_mil
-		icon = anti_establishment
-
-		x = -9
-		y = 4
-		relative_position_id = EGY_lessons
-
-		cost = 5
-
-		prerequisite = { focus = EGY_new_rep_law }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_INTERNAL_FACTION FOCUS_FILTER_CORRUPTION }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_new_forb_mil"
-			custom_effect_tooltip = nat_autocracy_soc_con_TT
-			if = {
-				limit = { check_variable = { social_conservatism_government > 25 } }
-				set_temp_variable = { temp_opinion = -3 }
-				change_the_military_opinion = yes
-			}
-			if = {
-				limit = { has_idea = EGY_corrupt_mil_idea3 }
-				swap_ideas = {
-					remove_idea = EGY_corrupt_mil_idea3
-					add_idea = EGY_corrupt_mil_idea4
-				}
-			}
-			else_if = {
-				limit = { has_idea = EGY_corrupt_mil_idea4 }
-				swap_ideas = {
-					remove_idea = EGY_corrupt_mil_idea4
-					add_idea = EGY_corrupt_mil_idea5
-				}
-			}
-		}
-
-		ai_will_do = { base = 1 }
-	}
-
-	focus = {
-		id = EGY_no_cor_army
-		icon = blr_dismiss_soviet_officers
-
-		x = -10
-		y = 5
-		relative_position_id = EGY_lessons
+		relative_position_id = EGY_army
 
 		cost = 6
 
-		prerequisite = { focus = EGY_soc_mil }
-		prerequisite = { focus = EGY_new_forb_mil }
+		prerequisite = { focus = EGY_desert_corps }
 
 		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
 
 		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_no_cor_army"
-			country_event = egypt.104
-		}
-
-		ai_will_do = { base = 1 }
-	}
-
-	focus = {
-		id = EGY_fund_spez
-		icon = egypt_special_forces
-
-		x = -16
-		y = 2
-		relative_position_id = EGY_lessons
-
-		cost = 7
-
-		prerequisite = { focus = EGY_army }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_RESEARCH }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_fund_spez"
-			add_ideas = EGY_special_force_idea1
-			add_tech_bonus = {
-				name = EGY_fund_spez
-				uses = 1
-				bonus = 0.25
-				category = CAT_special_forces_equipment
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_acilm"
+			custom_effect_tooltip = special_force_TT
+			if = {
+				limit = { has_idea = EGY_special_force_idea2 }
+				swap_ideas = {
+					remove_idea = EGY_special_force_idea2
+					add_idea = EGY_special_force_idea3
+				}
 			}
-			set_temp_variable = { treasury_change = -2 }
-			modify_treasury_effect = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
+			else_if = {
+				limit = { has_idea = EGY_special_force_idea3 }
+				swap_ideas = {
+					remove_idea = EGY_special_force_idea3
+					add_idea = EGY_special_force_idea4
+				}
 			}
-		}
-	}
-
-	focus = {
-		id = EGY_desert_corps
-		icon = desert_warfare
-
-		x = -16
-		y = 3
-		relative_position_id = EGY_lessons
-
-		cost = 7
-
-		prerequisite = { focus = EGY_fund_spez }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_desert_corps"
-			swap_ideas = {
-				remove_idea = EGY_special_force_idea1
-				add_idea = EGY_special_force_idea2
+			else_if = {
+				limit = { has_idea = EGY_special_force_idea4 }
+				swap_ideas = {
+					remove_idea = EGY_special_force_idea4
+					add_idea = EGY_special_force_idea5
+				}
 			}
 			set_temp_variable = { treasury_change = -3 }
 			modify_treasury_effect = yes
@@ -23527,10 +22983,6 @@ focus_tree = {
 				factor = 0
 				has_active_mission = bankruptcy_incoming_collapse
 			}
-			modifier = {
-				factor = 2
-				ai_is_threatened = yes
-			}
 		}
 	}
 
@@ -23538,9 +22990,9 @@ focus_tree = {
 		id = EGY_masters_ambush
 		icon = Generic_Partisan
 
-		x = -16
-		y = 4
-		relative_position_id = EGY_lessons
+		x = 4
+		y = 3
+		relative_position_id = EGY_army
 
 		cost = 6
 
@@ -23590,63 +23042,12 @@ focus_tree = {
 	}
 
 	focus = {
-		id = EGY_acilm
-		icon = army_recruting
-
-		x = -18
-		y = 4
-		relative_position_id = EGY_lessons
-
-		cost = 6
-
-		prerequisite = { focus = EGY_desert_corps }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_acilm"
-			custom_effect_tooltip = special_force_TT
-			if = {
-				limit = { has_idea = EGY_special_force_idea2 }
-				swap_ideas = {
-					remove_idea = EGY_special_force_idea2
-					add_idea = EGY_special_force_idea3
-				}
-			}
-			else_if = {
-				limit = { has_idea = EGY_special_force_idea3 }
-				swap_ideas = {
-					remove_idea = EGY_special_force_idea3
-					add_idea = EGY_special_force_idea4
-				}
-			}
-			else_if = {
-				limit = { has_idea = EGY_special_force_idea4 }
-				swap_ideas = {
-					remove_idea = EGY_special_force_idea4
-					add_idea = EGY_special_force_idea5
-				}
-			}
-			set_temp_variable = { treasury_change = -3 }
-			modify_treasury_effect = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-		}
-	}
-
-	focus = {
 		id = EGY_extr_trai
 		icon = CRPF
 
-		x = -14
-		y = 4
-		relative_position_id = EGY_lessons
+		x = 6
+		y = 3
+		relative_position_id = EGY_army
 
 		cost = 6
 
@@ -23704,12 +23105,60 @@ focus_tree = {
 	}
 
 	focus = {
+		id = EGY_new_doc
+		icon = GFX_focus_SWE_varnplikt
+
+		x = -3
+		y = 4
+		relative_position_id = EGY_army
+
+		cost = 7
+
+		prerequisite = { focus = EGY_def }
+		prerequisite = { focus = EGY_rifle_trainings }
+
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_MANPOWER }
+
+		available = { OR = { has_army_manpower = { size > 140000 } } }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_new_doc"
+			add_command_power = -30
+			add_doctrine_cost_reduction = {
+				name = EGY_new_doc
+				category = land_doctrine
+				uses = 1
+				cost_reduction = 0.25
+			}
+			army_experience = 50
+			swap_ideas = {
+				remove_idea = EGY_outdated_army_idea_1
+				add_idea = EGY_outdated_army_idea_2
+			}
+			set_temp_variable = { treasury_change = -5 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 2
+				ai_is_threatened = yes
+			}
+		}
+	}
+
+	focus = {
 		id = EGY_777
 		icon = soldier2
 
-		x = -16
-		y = 5
-		relative_position_id = EGY_lessons
+		x = 4
+		y = 4
+		relative_position_id = EGY_army
 
 		cost = 7
 
@@ -23762,16 +23211,568 @@ focus_tree = {
 	}
 
 	focus = {
-		id = EGY_fund_police
-		icon = egypt_specpol
+		id = EGY_imp_suppl
+		icon = army_equipn
 
-		x = -21
+		x = -5
+		y = 5
+		relative_position_id = EGY_army
+
+		cost = 7
+
+		prerequisite = { focus = EGY_new_doc }
+
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_imp_suppl"
+			add_ideas = EGY_impr_supply_idea
+			set_temp_variable = { treasury_change = -4.5 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_NATO_doc
+		icon = goal_JAP_hierarchy
+
+		x = -3
+		y = 5
+		relative_position_id = EGY_army
+
+		cost = 10
+
+		prerequisite = { focus = EGY_new_doc }
+
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_MANPOWER }
+
+		available = { OR = { has_army_manpower = { size > 160000 } } }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_NATO_doc"
+			add_ideas = EGY_nato_standards_military_idea
+			swap_ideas = {
+				remove_idea = EGY_outdated_army_idea_2
+				add_idea = EGY_outdated_army_idea_3
+			}
+			set_temp_variable = { treasury_change = -5.75 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_shells
+		icon = GEO_Artillery_Tactics
+
+		x = -1
+		y = 5
+		relative_position_id = EGY_army
+
+		cost = 7
+
+		prerequisite = { focus = EGY_new_doc }
+
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_RESEARCH }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_shells"
+			add_tech_bonus = {
+				name = EGY_shells
+				bonus = 0.40
+				uses = 2
+				category = CAT_towed_artillery
+			}
+			set_temp_variable = { treasury_change = -5 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_new_centric_warf
+		icon = army_upgrade
+
+		x = -3
+		y = 6
+		relative_position_id = EGY_army
+
+		cost = 10
+
+		prerequisite = { focus = EGY_NATO_doc }
+		prerequisite = { focus = EGY_imp_suppl }
+		prerequisite = { focus = EGY_shells }
+
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_MANPOWER }
+
+		available = { OR = { has_army_manpower = { size > 175000 } } }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_new_centric_warf"
+			swap_ideas = {
+				remove_idea = EGY_outdated_army_idea_3
+				add_idea = EGY_centric_doc_idea
+			}
+			add_doctrine_cost_reduction = {
+				name = EGY_new_centric_warf
+				category = land_doctrine
+				uses = 1
+				cost_reduction = 0.3
+			}
+			set_temp_variable = { treasury_change = -7 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_new_army_eq
+		icon = Generic_Military_Equipment
+
+		x = 12
+		y = 1
+		relative_position_id = EGY_army
+
+		cost = 5
+
+		prerequisite = { focus = EGY_army }
+
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_new_army_eq"
+			add_equipment_to_stockpile = {
+				type = infantry_weapons_1
+				amount = 2500
+				producer = SOV
+			}
+			add_equipment_to_stockpile = {
+				type = infantry_weapons_2
+				amount = 2500
+				producer = USA
+			}
+			set_temp_variable = { treasury_change = -4 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 2
+				ai_is_threatened = yes
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_aoi_electro
+		icon = army_cyberwar
+
+		x = 9
 		y = 2
+		relative_position_id = EGY_army
+
+		cost = 8
+
+		prerequisite = { focus = EGY_new_army_eq }
+
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_RESEARCH FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_aoi_electro"
+			one_random_arms_factory = yes
+			add_tech_bonus = {
+				name = EGY_aoi_electro
+				bonus = 0.30
+				uses = 1
+				category = CAT_command_and_control_equipment
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0
+				can_staff_an_arms_industry = no
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_abu_zabal
+		icon = goal_JAP_military_business
+
+		x = 11
+		y = 2
+		relative_position_id = EGY_army
+
+		cost = 8
+
+		prerequisite = { focus = EGY_new_army_eq }
+
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_RESEARCH FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_abu_zabal"
+			one_random_arms_factory = yes
+			add_tech_bonus = {
+				name = EGY_abu_zabal
+				bonus = 0.30
+				uses = 1
+				category = CAT_towed_artillery
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0
+				can_staff_an_arms_industry = no
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_heluan_tank_factory
+		icon = army_tank_industry
+
+		x = 13
+		y = 2
+		relative_position_id = EGY_army
+
+		cost = 8
+
+		prerequisite = { focus = EGY_new_army_eq }
+
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_RESEARCH FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_heluan_tank_factory"
+			one_random_arms_factory = yes
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				USA = {
+					create_production_license = {
+						target = EGY
+						equipment = { type = medium_tank_chassis_1 }
+						cost_factor = 1
+					}
+				}
+			}
+			add_tech_bonus = {
+				name = EGY_heluan_tank_factory
+				bonus = 0.30
+				uses = 1
+				category = CAT_tanks
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0
+				can_staff_an_arms_industry = no
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_maadi_engeneering_industry
+		icon = GFX_focus_ICE_state_corporatism
+
+		x = 15
+		y = 2
+		relative_position_id = EGY_army
+
+		cost = 8
+
+		prerequisite = { focus = EGY_new_army_eq }
+
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_RESEARCH FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_maadi_engeneering_industry"
+			one_random_arms_factory = yes
+			add_tech_bonus = {
+				name = EGY_maadi_engeneering_industry
+				bonus = 0.30
+				uses = 1
+				category = CAT_infantry
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0
+				can_staff_an_arms_industry = no
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_fund_research
+		icon = licensiarszo
+
+		x = 10
+		y = 3
+		relative_position_id = EGY_army
+
+		cost = 10
+
+		prerequisite = { focus = EGY_aoi_electro focus = EGY_abu_zabal }
+
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_RESEARCH }
+
+		available = { amount_research_slots > 3 }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_fund_research"
+			add_ideas = EGY_research_funding_idea
+			set_temp_variable = { treasury_change = -5 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_our_vpk
+		icon = army_more_ak47
+
+		x = 14
+		y = 3
+		relative_position_id = EGY_army
+
+		cost = 10
+
+		prerequisite = { focus = EGY_heluan_tank_factory focus = EGY_maadi_engeneering_industry }
+
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_INDUSTRY }
+
+		available = { arms_factory > 12 }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_our_vpk"
+			add_ideas = EGY_vpk_idea
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = EGY_modify_rifles
+		icon = army_build_rifle
+
+		x = 10
+		y = 4
+		relative_position_id = EGY_army
+
+		cost = 10
+
+		prerequisite = { focus = EGY_fund_research }
+
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_RESEARCH }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_modify_rifles"
+			add_tech_bonus = {
+				name = EGY_modify_rifles
+				bonus = 0.50
+				uses = 2
+				category = CAT_infantry
+			}
+			set_temp_variable = { treasury_change = -3 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_tanks
+		icon = tanks4
+
+		x = 13
+		y = 4
+		relative_position_id = EGY_army
+
+		cost = 10
+
+		prerequisite = { focus = EGY_our_vpk }
+
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_STABILITY FOCUS_FILTER_RESEARCH }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_tanks"
+			custom_effect_tooltip = Scared_TT
+			add_tech_bonus = {
+				name = EGY_tanks
+				bonus = 0.75
+				uses = 2
+				category = CAT_tanks
+			}
+			hidden_effect = { ISR = { add_stability = -0.03 } }
+			set_temp_variable = { treasury_change = -12 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_trucks
+		icon = afghan_truck
+
+		x = 15
+		y = 4
+		relative_position_id = EGY_army
+
+		cost = 10
+
+		prerequisite = { focus = EGY_our_vpk }
+
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_RESEARCH }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_trucks"
+			add_tech_bonus = {
+				name = EGY_trucks
+				bonus = 0.45
+				uses = 1
+				category = CAT_utility_vehicles
+			}
+			add_tech_bonus = {
+				name = EGY_trucks
+				bonus = 0.45
+				uses = 1
+				category = CAT_armored_personnel_carriers
+			}
+			add_tech_bonus = {
+				name = EGY_trucks
+				bonus = 0.45
+				uses = 1
+				category = CAT_infantry_fighting_vehicles
+			}
+			set_temp_variable = { treasury_change = -7 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_academyy
+		icon = army_planning
+
+		x = 4
+		y = 1
 		relative_position_id = EGY_lessons
 
 		cost = 7
 
-		prerequisite = { focus = EGY_army }
+		prerequisite = { focus = EGY_lessons }
+
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_academyy"
+			increase_officer_training_level = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = {
+				factor = 2
+				ai_is_threatened = yes
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_fund_police
+		icon = egypt_specpol
+
+		x = -2
+		y = 1
+		relative_position_id = EGY_academyy
+
+		cost = 7
+
+		prerequisite = { focus = EGY_academyy }
 
 		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
 
@@ -23785,12 +23786,100 @@ focus_tree = {
 	}
 
 	focus = {
+		id = EGY_fight_cor
+		icon = corruption_in_egy_military
+
+		x = 3
+		y = 1
+		relative_position_id = EGY_academyy
+
+		cost = 7
+
+		prerequisite = { focus = EGY_academyy }
+
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_INTERNAL_FACTION FOCUS_FILTER_CORRUPTION }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_fight_cor"
+			custom_effect_tooltip = nat_autocracy_soc_con_TT
+			if = {
+				limit = { check_variable = { social_conservatism_government > 25 } }
+				set_temp_variable = { temp_opinion = -3 }
+				change_the_military_opinion = yes
+			}
+			swap_ideas = {
+				remove_idea = EGY_corrupt_mil_idea
+				add_idea = EGY_corrupt_mil_idea1
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = {
+				factor = 5
+				has_idea = EGY_corrupt_mil_idea
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_fight_narco
+		icon = ample_cocaine
+
+		x = -4
+		y = 2
+		relative_position_id = EGY_academyy
+
+		cost = 5
+
+		prerequisite = { focus = EGY_fund_police }
+
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_fight_narco"
+			custom_effect_tooltip = special_force_TT
+			if = {
+				limit = { has_idea = EGY_police_idea }
+				swap_ideas = {
+					remove_idea = EGY_police_idea
+					add_idea = EGY_police_idea1
+				}
+			}
+			else_if = {
+				limit = { has_idea = EGY_police_idea1 }
+				swap_ideas = {
+					remove_idea = EGY_police_idea1
+					add_idea = EGY_police_idea2
+				}
+			}
+			else_if = {
+				limit = { has_idea = EGY_police_idea2 }
+				swap_ideas = {
+					remove_idea = EGY_police_idea2
+					add_idea = EGY_police_idea3
+				}
+			}
+			set_temp_variable = { treasury_change = -3 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+		}
+	}
+
+	focus = {
 		id = EGY_tour_pol
 		icon = GFX_focus_generic_camel_corps
 
-		x = -21
-		y = 3
-		relative_position_id = EGY_lessons
+		x = -2
+		y = 2
+		relative_position_id = EGY_academyy
 
 		cost = 5
 
@@ -23843,63 +23932,12 @@ focus_tree = {
 	}
 
 	focus = {
-		id = EGY_fight_narco
-		icon = ample_cocaine
-
-		x = -23
-		y = 3
-		relative_position_id = EGY_lessons
-
-		cost = 5
-
-		prerequisite = { focus = EGY_fund_police }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_fight_narco"
-			custom_effect_tooltip = special_force_TT
-			if = {
-				limit = { has_idea = EGY_police_idea }
-				swap_ideas = {
-					remove_idea = EGY_police_idea
-					add_idea = EGY_police_idea1
-				}
-			}
-			else_if = {
-				limit = { has_idea = EGY_police_idea1 }
-				swap_ideas = {
-					remove_idea = EGY_police_idea1
-					add_idea = EGY_police_idea2
-				}
-			}
-			else_if = {
-				limit = { has_idea = EGY_police_idea2 }
-				swap_ideas = {
-					remove_idea = EGY_police_idea2
-					add_idea = EGY_police_idea3
-				}
-			}
-			set_temp_variable = { treasury_change = -3 }
-			modify_treasury_effect = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-		}
-	}
-
-	focus = {
 		id = EGY_new_eq
 		icon = seize
 
-		x = -19
-		y = 3
-		relative_position_id = EGY_lessons
+		x = 0
+		y = 2
+		relative_position_id = EGY_academyy
 
 		cost = 5
 
@@ -23945,12 +23983,94 @@ focus_tree = {
 	}
 
 	focus = {
+		id = EGY_influ_army
+		icon = armoured_fist
+
+		x = 2
+		y = 2
+		relative_position_id = EGY_academyy
+
+		cost = 7
+
+		prerequisite = { focus = EGY_fight_cor }
+
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_INTERNAL_FACTION FOCUS_FILTER_CORRUPTION }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_influ_army"
+			custom_effect_tooltip = nat_autocracy_soc_con_TT
+			if = {
+				limit = { check_variable = { social_conservatism_government > 25 } }
+				set_temp_variable = { temp_opinion = -3 }
+				change_the_military_opinion = yes
+			}
+			if = {
+				limit = { has_idea = EGY_corrupt_mil_idea1 }
+				swap_ideas = {
+					remove_idea = EGY_corrupt_mil_idea1
+					add_idea = EGY_corrupt_mil_idea2
+				}
+			}
+			else_if = {
+				limit = { has_idea = EGY_corrupt_mil_idea2 }
+				swap_ideas = {
+					remove_idea = EGY_corrupt_mil_idea2
+					add_idea = EGY_corrupt_mil_idea3
+				}
+			}
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = EGY_new_rep_law
+		icon = GFX_focus_SWE_neither_death_nor_dishonor
+
+		x = 4
+		y = 2
+		relative_position_id = EGY_academyy
+
+		cost = 5
+
+		prerequisite = { focus = EGY_fight_cor }
+
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_INTERNAL_FACTION FOCUS_FILTER_CORRUPTION }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_new_rep_law"
+			custom_effect_tooltip = nat_autocracy_soc_con_TT
+			if = {
+				limit = { check_variable = { social_conservatism_government > 25 } }
+				set_temp_variable = { temp_opinion = -3 }
+				change_the_military_opinion = yes
+			}
+			if = {
+				limit = { has_idea = EGY_corrupt_mil_idea1 }
+				swap_ideas = {
+					remove_idea = EGY_corrupt_mil_idea1
+					add_idea = EGY_corrupt_mil_idea2
+				}
+			}
+			else_if = {
+				limit = { has_idea = EGY_corrupt_mil_idea2 }
+				swap_ideas = {
+					remove_idea = EGY_corrupt_mil_idea2
+					add_idea = EGY_corrupt_mil_idea3
+				}
+			}
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
 		id = EGY_border_guard
 		icon = police_funding_bonus
 
-		x = -21
-		y = 4
-		relative_position_id = EGY_lessons
+		x = -2
+		y = 3
+		relative_position_id = EGY_academyy
 
 		cost = 5
 
@@ -23980,605 +24100,110 @@ focus_tree = {
 	}
 
 	focus = {
-		id = EGY_air
-		icon = egypt_air_force
+		id = EGY_soc_mil
+		icon = welfare
 
-		x = 6
-		y = 2
-		relative_position_id = EGY_lessons
-
-		cost = 7
-
-		prerequisite = { focus = EGY_army }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_air"
-			air_experience = 50
-			set_temp_variable = { treasury_change = -3 }
-			modify_treasury_effect = yes
-			add_doctrine_cost_reduction = {
-				name = EGY_air
-				category = air_doctrine
-				uses = 2
-				cost_reduction = 0.25
-			}
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-			modifier = {
-				factor = 2
-				ai_is_threatened = yes
-			}
-		}
-	}
-
-	focus = {
-		id = EGY_mig29
-		icon = blr_mig29
-
-		x = 5
+		x = 2
 		y = 3
-		relative_position_id = EGY_lessons
+		relative_position_id = EGY_academyy
 
-		cost = 7
+		cost = 5
 
-		prerequisite = { focus = EGY_air }
+		prerequisite = { focus = EGY_new_rep_law }
+		prerequisite = { focus = EGY_influ_army }
 
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_INFLUENCE FOCUS_FILTER_INFLUENCE }
-
-		available = { SOV = { has_opinion = { target = EGY value > 19 } } }
-
-		bypass = { NOT = { country_exists = SOV } }
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_INTERNAL_FACTION FOCUS_FILTER_CORRUPTION }
 
 		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_mig29"
-			custom_effect_tooltip = EGY_mig29_TT
-			SOV = { country_event = egypt.157 }
-			custom_effect_tooltip = TT_IF_THEY_ACCEPT
-			custom_effect_tooltip = egypt.158.a
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 2
-				ai_is_threatened = yes
-			}
-		}
-	}
-
-	focus = {
-		id = EGY_f16
-		icon = fighter_plane
-
-		x = 7
-		y = 3
-		relative_position_id = EGY_lessons
-
-		cost = 7
-
-		prerequisite = { focus = EGY_air }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_INFLUENCE }
-
-		available = { USA = { has_opinion = { target = EGY value > 19 } } }
-
-		bypass = { NOT = { country_exists = USA } }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_f16"
-			custom_effect_tooltip = EGY_f16_TT
-			USA = { country_event = egypt.154 }
-			custom_effect_tooltip = TT_IF_THEY_ACCEPT
-			custom_effect_tooltip = egypt.155.a
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 2
-				ai_is_threatened = yes
-			}
-		}
-	}
-
-	focus = {
-		id = EGY_domestic_air
-		icon = LIB_Mi
-
-		x = 6
-		y = 4
-		relative_position_id = EGY_lessons
-
-		cost = 10
-
-		prerequisite = { focus = EGY_mig29 focus = EGY_f16 }
-		prerequisite = { focus = EGY_air }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_RESEARCH FOCUS_FILTER_INDUSTRY }
-
-		available = {
-			OR = {
-				has_tech = gen_4_light
-				has_completed_focus = EGY_f16
-				has_completed_focus = EGY_mig29
-			}
-		}
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_domestic_air"
-			one_random_arms_factory = yes
-			set_temp_variable = { treasury_change = -12.5 }
-			modify_treasury_effect = yes
-			add_tech_bonus = {
-				name = EGY_domestic_air
-				bonus = 0.25
-				uses = 3
-				category = CAT_aircraft
-			}
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-			modifier = {
-				factor = 0
-				can_staff_an_arms_industry = no
-			}
-		}
-	}
-
-	focus = {
-		id = EGY_arab_uk_helis
-		icon = heli_egy_thing
-
-		x = 8
-		y = 4
-		relative_position_id = EGY_lessons
-
-		cost = 10
-
-		prerequisite = { focus = EGY_air }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_RESEARCH FOCUS_FILTER_INDUSTRY FOCUS_FILTER_INFLUENCE }
-
-		available = {
-			ENG = { has_opinion = { target = EGY value > 19 } }
-			ITA = { has_opinion = { target = EGY value > 19 } }
-		}
-
-		bypass = {
-			NOT = { country_exists = ENG }
-			NOT = { country_exists = ITA }
-		}
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_arab_uk_helis"
-			one_random_arms_factory = yes
-			add_tech_bonus = {
-				name = EGY_arab_uk_helis
-				bonus = 0.30
-				uses = 1
-				category = CAT_attack_helicopters
-			}
-			add_tech_bonus = {
-				name = EGY_arab_uk_helis
-				bonus = 0.30
-				uses = 1
-				category = CAT_transport_helicopters
-			}
-			random_owned_controlled_state = { add_extra_state_shared_building_slots = 3 }
-			set_temp_variable = { treasury_change = -3 }
-			modify_treasury_effect = yes
-			ENG = { country_event = Egypt.236 }
-			ITA = { country_event = Egypt.236 }
-			set_temp_variable = { percent_change = 2 }
-			set_temp_variable = { tag_index = ENG }
-			set_temp_variable = { influence_target = EGY }
-			change_influence_percentage = yes
-			set_temp_variable = { percent_change = 2 }
-			set_temp_variable = { tag_index = ITA }
-			set_temp_variable = { influence_target = EGY }
-			change_influence_percentage = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-			modifier = {
-				factor = 0
-				can_staff_an_arms_industry = no
-			}
-		}
-	}
-
-	focus = {
-		id = EGY_mod_scud
-		icon = IRGC_missile
-
-		x = 10
-		y = 4
-		relative_position_id = EGY_lessons
-
-		cost = 7
-
-		prerequisite = { focus = EGY_roc }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_mod_scud"
-			set_temp_variable = { treasury_change = -15.00 }
-			modify_treasury_effect = yes
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_soc_mil"
+			custom_effect_tooltip = nat_autocracy_soc_con_TT
 			if = {
-				limit = { has_dlc = "Gotterdammerung" }
-				add_equipment_to_stockpile = {
-					type = guided_missile_equipment_2
-					producer = SOV
-					amount = 30
-				}
+				limit = { check_variable = { social_conservatism_government > 25 } }
+				set_temp_variable = { temp_opinion = -3 }
+				change_the_military_opinion = yes
 			}
-			else = {
-				add_equipment_to_stockpile = {
-					type = guided_missile_equipment_2
-					amount = 100
-				}
-			}
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-			modifier = {
-				factor = 2
-				ai_is_threatened = yes
-			}
-		}
-	}
-
-	focus = {
-		id = EGY_roc
-		icon = army_rzso
-
-		x = 10
-		y = 2
-		relative_position_id = EGY_lessons
-
-		cost = 5
-
-		prerequisite = { focus = EGY_army }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_RESEARCH }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_roc"
-			set_temp_variable = { treasury_change = -3.5 }
-			modify_treasury_effect = yes
-			add_tech_bonus = {
-				name = EGY_roc
-				bonus = 0.3
-				uses = 1
-				category = CAT_missiles
-			}
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-		}
-	}
-
-	focus = {
-		id = EGY_buy_buk
-		icon = russianBUK
-
-		x = 9
-		y = 3
-		relative_position_id = EGY_lessons
-
-		cost = 5
-
-		prerequisite = { focus = EGY_roc }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_INFLUENCE }
-
-		available = { SOV = { has_opinion = { target = EGY value > 19 } } }
-
-		bypass = { NOT = { country_exists = SOV } }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_buy_buk"
-			custom_effect_tooltip = EGY_buk_TT
-			SOV = { country_event = egypt.160 }
-			custom_effect_tooltip = TT_IF_THEY_ACCEPT
-			custom_effect_tooltip = egypt.161.a
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 2
-				ai_is_threatened = yes
-			}
-		}
-	}
-
-	focus = {
-		id = EGY_buy_patriot
-		icon = SAM
-
-		x = 11
-		y = 3
-		relative_position_id = EGY_lessons
-
-		cost = 5
-
-		prerequisite = { focus = EGY_roc }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
-
-		available = { USA = { has_opinion = { target = EGY value > 19 } } }
-
-		bypass = { NOT = { country_exists = USA } }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_buy_patriot"
-			215 = { # Cairo
-				add_extra_state_shared_building_slots = 1
-				add_building_construction = {
-					type = anti_air_building
-					level = 1
-					instant_build = yes
-				}
-			}
-			set_temp_variable = { treasury_change = -5 }
-			modify_treasury_effect = yes
-			set_temp_variable = { percent_change = 2 }
-			set_temp_variable = { tag_index = USA }
-			set_temp_variable = { influence_target = EGY }
-			change_influence_percentage = yes
-			add_opinion_modifier = {
-				target = USA
-				modifier = improve_trade
-			}
-			reverse_add_opinion_modifier = {
-				target = USA
-				modifier = improve_trade
-			}
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-			modifier = {
-				factor = 2
-				ai_is_threatened = yes
-			}
-		}
-	}
-
-	focus = {
-		id = EGY_new_bases
-		icon = airforce_base_1
-
-		x = 5
-		y = 5
-		relative_position_id = EGY_lessons
-
-		cost = 7
-
-		prerequisite = { focus = EGY_domestic_air }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_INFLUENCE }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_new_bases"
-			two_air_base = yes
-			one_air_base = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-		}
-	}
-
-	focus = {
-		id = EGY_licence_mir
-		icon = blr_mirage_2000c
-
-		x = 7
-		y = 5
-		relative_position_id = EGY_lessons
-
-		cost = 5
-
-		prerequisite = { focus = EGY_domestic_air }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
-
-		available = { FRA = { has_opinion = { target = EGY value > 19 } } }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_licence_mir"
-			set_temp_variable = { treasury_change = -3 }
-			modify_treasury_effect = yes
 			if = {
-				limit = { has_dlc = "No Step Back" }
-				FRA = {
-					create_production_license = {
-						target = EGY
-						equipment = { type = small_plane_airframe_1 }
-						cost_factor = 1
-					}
+				limit = { has_idea = EGY_corrupt_mil_idea3 }
+				swap_ideas = {
+					remove_idea = EGY_corrupt_mil_idea3
+					add_idea = EGY_corrupt_mil_idea4
 				}
 			}
-			set_temp_variable = { percent_change = 2 }
-			set_temp_variable = { tag_index = FRA }
-			set_temp_variable = { influence_target = EGY }
-			change_influence_percentage = yes
-			add_opinion_modifier = {
-				target = FRA
-				modifier = improve_trade
-			}
-			reverse_add_opinion_modifier = {
-				target = FRA
-				modifier = improve_trade
+			else_if = {
+				limit = { has_idea = EGY_corrupt_mil_idea4 }
+				swap_ideas = {
+					remove_idea = EGY_corrupt_mil_idea4
+					add_idea = EGY_corrupt_mil_idea5
+				}
 			}
 		}
 
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-		}
+		ai_will_do = { base = 1 }
 	}
 
 	focus = {
-		id = EGY_air_doc
-		icon = egypt_planes
+		id = EGY_new_forb_mil
+		icon = anti_establishment
 
-		x = 6
-		y = 6
-		relative_position_id = EGY_lessons
+		x = 4
+		y = 3
+		relative_position_id = EGY_academyy
 
-		cost = 10
+		cost = 5
 
-		prerequisite = { focus = EGY_licence_mir focus = EGY_new_bases }
+		prerequisite = { focus = EGY_new_rep_law }
+		prerequisite = { focus = EGY_influ_army }
+
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_INTERNAL_FACTION FOCUS_FILTER_CORRUPTION }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_new_forb_mil"
+			custom_effect_tooltip = nat_autocracy_soc_con_TT
+			if = {
+				limit = { check_variable = { social_conservatism_government > 25 } }
+				set_temp_variable = { temp_opinion = -3 }
+				change_the_military_opinion = yes
+			}
+			if = {
+				limit = { has_idea = EGY_corrupt_mil_idea3 }
+				swap_ideas = {
+					remove_idea = EGY_corrupt_mil_idea3
+					add_idea = EGY_corrupt_mil_idea4
+				}
+			}
+			else_if = {
+				limit = { has_idea = EGY_corrupt_mil_idea4 }
+				swap_ideas = {
+					remove_idea = EGY_corrupt_mil_idea4
+					add_idea = EGY_corrupt_mil_idea5
+				}
+			}
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	focus = {
+		id = EGY_no_cor_army
+		icon = blr_dismiss_soviet_officers
+
+		x = 3
+		y = 4
+		relative_position_id = EGY_academyy
+
+		cost = 6
+
+		prerequisite = { focus = EGY_soc_mil }
+		prerequisite = { focus = EGY_new_forb_mil }
 
 		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
 
 		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_air_doc"
-			set_temp_variable = { treasury_change = -6 }
-			modify_treasury_effect = yes
-			add_doctrine_cost_reduction = {
-				name = EGY_air_doc
-				category = air_doctrine
-				uses = 2
-				cost_reduction = 0.3
-			}
-			add_ideas = EGY_air_doctrine
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_no_cor_army"
+			country_event = egypt.104
 		}
 
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-			modifier = {
-				factor = 2
-				ai_is_threatened = yes
-			}
-		}
-	}
-
-	focus = {
-		id = EGY_bomb
-		icon = GFX_focus_SWE_marauder_bombers
-
-		x = 7
-		y = 7
-		relative_position_id = EGY_lessons
-
-		cost = 7
-
-		prerequisite = { focus = EGY_air_doc }
-		mutually_exclusive = { focus = EGY_skies }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_bomb"
-			set_temp_variable = { treasury_change = -6 }
-			modify_treasury_effect = yes
-			add_doctrine_cost_reduction = {
-				name = EGY_bomb
-				category = air_doctrine
-				uses = 2
-				cost_reduction = 0.3
-			}
-			swap_ideas = {
-				remove_idea = EGY_air_doctrine
-				add_idea = EGY_air_bomb
-			}
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-		}
-	}
-
-	focus = {
-		id = EGY_skies
-		icon = eagle44
-
-		x = 5
-		y = 7
-		relative_position_id = EGY_lessons
-
-		cost = 7
-
-		prerequisite = { focus = EGY_air_doc }
-		mutually_exclusive = { focus = EGY_bomb }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_skies"
-			set_temp_variable = { treasury_change = -6 }
-			modify_treasury_effect = yes
-			add_doctrine_cost_reduction = {
-				name = EGY_skies
-				category = air_doctrine
-				uses = 2
-				cost_reduction = 0.3
-			}
-			swap_ideas = {
-				remove_idea = EGY_air_doctrine
-				add_idea = EGY_air_skies
-			}
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-		}
+		ai_will_do = { base = 1 }
 	}
 
 	focus = {
@@ -24586,12 +24211,12 @@ focus_tree = {
 		icon = egypt_navy
 
 		x = 14
-		y = 2
+		y = 1
 		relative_position_id = EGY_lessons
 
 		cost = 5
 
-		prerequisite = { focus = EGY_army }
+		prerequisite = { focus = EGY_lessons }
 
 		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_RESEARCH }
 
@@ -24625,9 +24250,9 @@ focus_tree = {
 		id = EGY_ras_el_tin
 		icon = raseltin
 
-		x = 13
-		y = 3
-		relative_position_id = EGY_lessons
+		x = -1
+		y = 1
+		relative_position_id = EGY_exp_fleet
 
 		cost = 8
 
@@ -24661,9 +24286,9 @@ focus_tree = {
 		id = EGY_corvet
 		icon = GFX_focus_ARG_study_the_battle_of_the_river_plate
 
-		x = 15
-		y = 3
-		relative_position_id = EGY_lessons
+		x = 1
+		y = 1
+		relative_position_id = EGY_exp_fleet
 
 		cost = 6
 
@@ -24696,9 +24321,9 @@ focus_tree = {
 		id = EGY_new_docs
 		icon = GFX_focus_generic_offshore_oil_rig
 
-		x = 13
-		y = 4
-		relative_position_id = EGY_lessons
+		x = -1
+		y = 2
+		relative_position_id = EGY_exp_fleet
 
 		cost = 7
 
@@ -24733,9 +24358,9 @@ focus_tree = {
 		id = EGY_naval_air
 		icon = GFX_focus_SWE_coastal_support
 
-		x = 15
-		y = 4
-		relative_position_id = EGY_lessons
+		x = 1
+		y = 2
+		relative_position_id = EGY_exp_fleet
 
 		cost = 7
 
@@ -24766,559 +24391,31 @@ focus_tree = {
 	}
 
 	focus = {
-		id = EGY_new_naval_doctrine
-		icon = GFX_focus_SWE_Vasa_II
+		id = EGY_start_new_doc
+		icon = ship_bleur_point
 
-		x = 14
-		y = 7
-		relative_position_id = EGY_lessons
+		x = 0
+		y = 3
+		relative_position_id = EGY_exp_fleet
 
 		cost = 10
 
-		prerequisite = { focus = EGY_ger_fleet }
-		prerequisite = { focus = EGY_ita_fleet }
-		prerequisite = { focus = EGY_fra_fleet }
+		prerequisite = { focus = EGY_new_docs }
+		prerequisite = { focus = EGY_naval_air }
 
 		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
 
 		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_new_naval_doctrine"
-			set_temp_variable = { treasury_change = -3 }
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_start_new_doc"
+			set_temp_variable = { treasury_change = -6 }
 			modify_treasury_effect = yes
 			add_doctrine_cost_reduction = {
-				name = EGY_new_naval_doctrine
+				name = EGY_start_new_doc
 				category = naval_doctrine
-				uses = 2
-				cost_reduction = 0.5
-			}
-			swap_ideas = {
-				remove_idea = EGY_reneved_navy
-				add_idea = EGY_reneved_navy2
-			}
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-			modifier = {
-				factor = 2
-				ai_is_threatened = yes
-			}
-		}
-	}
-
-	focus = {
-		id = EGY_NATO_doc
-		icon = goal_JAP_hierarchy
-
-		x = 0
-		y = 6
-		relative_position_id = EGY_lessons
-
-		cost = 10
-
-		prerequisite = { focus = EGY_new_doc }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_MANPOWER }
-
-		available = { OR = { has_army_manpower = { size > 160000 } } }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_NATO_doc"
-			add_ideas = EGY_nato_standards_military_idea
-			swap_ideas = {
-				remove_idea = EGY_outdated_army_idea_2
-				add_idea = EGY_outdated_army_idea_3
-			}
-			set_temp_variable = { treasury_change = -5.75 }
-			modify_treasury_effect = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-		}
-	}
-
-	focus = {
-		id = EGY_shells
-		icon = GEO_Artillery_Tactics
-
-		x = 2
-		y = 6
-		relative_position_id = EGY_lessons
-
-		cost = 7
-
-		prerequisite = { focus = EGY_new_doc }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_RESEARCH }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_shells"
-			add_tech_bonus = {
-				name = EGY_shells
-				bonus = 0.40
-				uses = 2
-				category = CAT_towed_artillery
-			}
-			set_temp_variable = { treasury_change = -5 }
-			modify_treasury_effect = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-		}
-	}
-
-	focus = {
-		id = EGY_imp_suppl
-		icon = army_equipn
-
-		x = -2
-		y = 6
-		relative_position_id = EGY_lessons
-
-		cost = 7
-
-		prerequisite = { focus = EGY_new_doc }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_imp_suppl"
-			add_ideas = EGY_impr_supply_idea
-			set_temp_variable = { treasury_change = -4.5 }
-			modify_treasury_effect = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-		}
-	}
-
-	focus = {
-		id = EGY_new_centric_warf
-		icon = army_upgrade
-
-		x = 0
-		y = 7
-		relative_position_id = EGY_lessons
-
-		cost = 10
-
-		prerequisite = { focus = EGY_NATO_doc }
-		prerequisite = { focus = EGY_imp_suppl }
-		prerequisite = { focus = EGY_shells }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_MANPOWER }
-
-		available = { OR = { has_army_manpower = { size > 175000 } } }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_new_centric_warf"
-			swap_ideas = {
-				remove_idea = EGY_outdated_army_idea_3
-				add_idea = EGY_centric_doc_idea
-			}
-			add_doctrine_cost_reduction = {
-				name = EGY_new_centric_warf
-				category = land_doctrine
 				uses = 1
 				cost_reduction = 0.3
 			}
-			set_temp_variable = { treasury_change = -7 }
-			modify_treasury_effect = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-		}
-	}
-
-	focus = {
-		id = EGY_buy_arms
-		icon = army_invite_pmc
-
-		x = 8
-		y = -3
-		relative_position_id = EGY_lessons
-
-		cost = 1
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_buy_arms"
-			add_political_power = 50
-			add_timed_idea = {
-				idea = EGY_arms_purch_idea
-				days = 100
-			}
-			set_temp_variable = { treasury_change = -0.5 }
-			modify_treasury_effect = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 2
-				ai_is_threatened = yes
-			}
-		}
-	}
-
-	focus = {
-		id = EGY_us_ar
-		icon = M16
-
-		x = 2
-		y = 1
-		relative_position_id = EGY_buy_arms
-
-		cost = 4
-
-		prerequisite = { focus = EGY_buy_arms }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
-
-		available = { USA = { has_opinion = { target = EGY value > 19 } } }
-
-		bypass = { NOT = { country_exists = USA } }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_us_ar"
-			custom_effect_tooltip = EGY_us_ar_TT
-			USA = { country_event = egypt.135 }
-			custom_effect_tooltip = TT_IF_THEY_ACCEPT
-			custom_effect_tooltip = egypt.136.a
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 2
-				ai_is_threatened = yes
-			}
-		}
-	}
-
-	focus = {
-		id = EGY_ru_kornet
-		icon = BLR_kornet
-
-		x = 4
-		y = 1
-		relative_position_id = EGY_buy_arms
-
-		cost = 4
-
-		prerequisite = { focus = EGY_buy_arms }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
-
-		available = { SOV = { has_opinion = { target = EGY value > 19 } } }
-
-		bypass = { NOT = { country_exists = SOV } }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_ru_kornet"
-			custom_effect_tooltip = EGY_ru_kornet_TT
-			SOV = { country_event = egypt.138 }
-			custom_effect_tooltip = TT_IF_THEY_ACCEPT
-			custom_effect_tooltip = egypt.139.a
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 2
-				ai_is_threatened = yes
-			}
-		}
-	}
-
-	focus = {
-		id = EGY_us_afv
-		icon = Armored_Troops
-
-		x = 0
-		y = 1
-		relative_position_id = EGY_buy_arms
-
-		cost = 4
-
-		prerequisite = { focus = EGY_buy_arms }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
-
-		available = { SOV = { has_opinion = { target = EGY value > 19 } } }
-
-		bypass = { NOT = { country_exists = SOV } }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_us_afv"
-			custom_effect_tooltip = EGY_us_afv_TT
-			SOV = { country_event = egypt.132 }
-			custom_effect_tooltip = TT_IF_THEY_ACCEPT
-			custom_effect_tooltip = egypt.133.a
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 2
-				ai_is_threatened = yes
-			}
-		}
-	}
-
-	focus = {
-		id = EGY_abrams
-		icon = m1a1_abrams
-
-		x = -2
-		y = 1
-		relative_position_id = EGY_buy_arms
-
-		cost = 4
-
-		prerequisite = { focus = EGY_buy_arms }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
-
-		available = { USA = { has_opinion = { target = EGY value > 19 } } }
-
-		bypass = { NOT = { country_exists = USA } }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_abrams"
-			custom_effect_tooltip = EGY_abrams_TT
-			USA = { country_event = egypt.129 }
-			custom_effect_tooltip = TT_IF_THEY_ACCEPT
-			custom_effect_tooltip = egypt.130.a
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 2
-				ai_is_threatened = yes
-			}
-		}
-	}
-
-	focus = {
-		id = EGY_buy_m777
-		icon = focus_generic_self_propelled_gun
-
-		x = -4
-		y = 1
-		relative_position_id = EGY_buy_arms
-
-		cost = 4
-
-		prerequisite = { focus = EGY_buy_arms }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
-
-		available = { USA = { has_opinion = { target = EGY value > 19 } } }
-
-		bypass = { NOT = { country_exists = USA } }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_buy_m777"
-			custom_effect_tooltip = EGY_buy_m777_TT
-			USA = { country_event = egypt.123 }
-			custom_effect_tooltip = TT_IF_THEY_ACCEPT
-			custom_effect_tooltip = egypt.124.a
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 2
-				ai_is_threatened = yes
-			}
-		}
-	}
-
-	focus = {
-		id = EGY_our_vpk
-		icon = army_more_ak47
-
-		x = 2
-		y = 2
-		relative_position_id = EGY_buy_arms
-
-		cost = 10
-
-		prerequisite = { focus = EGY_us_afv focus = EGY_us_ar focus = EGY_ru_kornet focus = EGY_buy_arms }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_INDUSTRY }
-
-		available = { arms_factory > 12 }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_our_vpk"
-			add_ideas = EGY_vpk_idea
-		}
-
-		ai_will_do = { base = 1 }
-	}
-
-	focus = {
-		id = EGY_fund_research
-		icon = licensiarszo
-
-		x = -2
-		y = 2
-		relative_position_id = EGY_buy_arms
-
-		cost = 10
-
-		prerequisite = { focus = EGY_buy_m777 focus = EGY_abrams focus = EGY_us_afv focus = EGY_buy_arms }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_RESEARCH }
-
-		available = { amount_research_slots > 3 }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_fund_research"
-			add_ideas = EGY_research_funding_idea
-			set_temp_variable = { treasury_change = -5 }
-			modify_treasury_effect = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-		}
-	}
-
-	focus = {
-		id = EGY_modify_rifles
-		icon = army_build_rifle
-
-		x = -1
-		y = 3
-		relative_position_id = EGY_buy_arms
-
-		cost = 10
-
-		prerequisite = { focus = EGY_fund_research }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_RESEARCH }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_modify_rifles"
-			add_tech_bonus = {
-				name = EGY_modify_rifles
-				bonus = 0.50
-				uses = 2
-				category = CAT_infantry
-			}
-			set_temp_variable = { treasury_change = -3 }
-			modify_treasury_effect = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-		}
-	}
-
-	focus = {
-		id = EGY_mod_rockets
-		icon = KORNET
-
-		x = -3
-		y = 3
-		relative_position_id = EGY_buy_arms
-
-		cost = 10
-
-		prerequisite = { focus = EGY_fund_research }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_RESEARCH }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_mod_rockets"
-			add_tech_bonus = {
-				name = EGY_mod_rockets
-				bonus = 0.50
-				uses = 1
-				category = CAT_anti_tank
-			}
-			add_tech_bonus = {
-				name = EGY_mod_rockets
-				bonus = 0.50
-				uses = 1
-				category = CAT_anti_air
-			}
-			set_temp_variable = { treasury_change = -3 }
-			modify_treasury_effect = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-		}
-	}
-
-	focus = {
-		id = EGY_tanks
-		icon = tanks4
-
-		x = 1
-		y = 3
-		relative_position_id = EGY_buy_arms
-
-		cost = 10
-
-		prerequisite = { focus = EGY_our_vpk }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_STABILITY FOCUS_FILTER_RESEARCH }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_tanks"
-			custom_effect_tooltip = Scared_TT
-			add_tech_bonus = {
-				name = EGY_tanks
-				bonus = 0.75
-				uses = 2
-				category = CAT_tanks
-			}
-			hidden_effect = { ISR = { add_stability = -0.03 } }
-			set_temp_variable = { treasury_change = -12 }
-			modify_treasury_effect = yes
+			add_ideas = EGY_reneved_navy
 		}
 
 		ai_will_do = {
@@ -25334,9 +24431,9 @@ focus_tree = {
 		id = EGY_ger_fleet
 		icon = egy_german_subs
 
-		x = 12
-		y = 6
-		relative_position_id = EGY_lessons
+		x = -2
+		y = 4
+		relative_position_id = EGY_exp_fleet
 
 		cost = 5
 
@@ -25375,9 +24472,9 @@ focus_tree = {
 		id = EGY_fra_fleet
 		icon = mistral_egy_buy
 
-		x = 14
-		y = 6
-		relative_position_id = EGY_lessons
+		x = 0
+		y = 4
+		relative_position_id = EGY_exp_fleet
 
 		cost = 5
 
@@ -25419,9 +24516,9 @@ focus_tree = {
 		id = EGY_ita_fleet
 		icon = GFX_focus_SWE_italian_destroyers
 
-		x = 16
-		y = 6
-		relative_position_id = EGY_lessons
+		x = 2
+		y = 4
+		relative_position_id = EGY_exp_fleet
 
 		cost = 5
 
@@ -25457,31 +24554,35 @@ focus_tree = {
 	}
 
 	focus = {
-		id = EGY_start_new_doc
-		icon = ship_bleur_point
+		id = EGY_new_naval_doctrine
+		icon = GFX_focus_SWE_Vasa_II
 
-		x = 14
+		x = 0
 		y = 5
-		relative_position_id = EGY_lessons
+		relative_position_id = EGY_exp_fleet
 
 		cost = 10
 
-		prerequisite = { focus = EGY_new_docs }
-		prerequisite = { focus = EGY_naval_air }
+		prerequisite = { focus = EGY_ger_fleet }
+		prerequisite = { focus = EGY_ita_fleet }
+		prerequisite = { focus = EGY_fra_fleet }
 
 		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
 
 		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_start_new_doc"
-			set_temp_variable = { treasury_change = -6 }
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_new_naval_doctrine"
+			set_temp_variable = { treasury_change = -3 }
 			modify_treasury_effect = yes
 			add_doctrine_cost_reduction = {
-				name = EGY_start_new_doc
+				name = EGY_new_naval_doctrine
 				category = naval_doctrine
-				uses = 1
-				cost_reduction = 0.3
+				uses = 2
+				cost_reduction = 0.5
 			}
-			add_ideas = EGY_reneved_navy
+			swap_ideas = {
+				remove_idea = EGY_reneved_navy
+				add_idea = EGY_reneved_navy2
+			}
 		}
 
 		ai_will_do = {
@@ -25489,56 +24590,1851 @@ focus_tree = {
 			modifier = {
 				factor = 0
 				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 2
+				ai_is_threatened = yes
 			}
 		}
 	}
 
 	focus = {
-		id = EGY_trucks
-		icon = afghan_truck
+		id = EGY_air
+		icon = egypt_air_force
 
-		x = 3
-		y = 3
-		relative_position_id = EGY_buy_arms
+		x = 30
+		y = 1
+		relative_position_id = EGY_lessons
 
-		cost = 10
+		cost = 7
 
-		prerequisite = { focus = EGY_our_vpk }
+		prerequisite = { focus = EGY_lessons }
 
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_RESEARCH }
+		search_filters = { FOCUS_FILTER_AIRCRAFT FOCUS_FILTER_MILITARY_LAWS }
 
 		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_trucks"
-			add_tech_bonus = {
-				name = EGY_trucks
-				bonus = 0.45
-				uses = 1
-				category = CAT_utility_vehicles
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_air"
+			if = {
+				limit = { has_free_air_doctrine_slot = yes }
+				add_doctrine_cost_reduction = {
+					name = EGY_air
+					category = air_doctrine
+					uses = 1
+					cost_reduction = 0.25
+				}
 			}
-			add_tech_bonus = {
-				name = EGY_trucks
-				bonus = 0.45
-				uses = 1
-				category = CAT_armored_personnel_carriers
+			else = {
+				add_mastery = {
+					amount = 40
+					folder = air
+				}
 			}
-			add_tech_bonus = {
-				name = EGY_trucks
-				bonus = 0.45
-				uses = 1
-				category = CAT_infantry_fighting_vehicles
-			}
-			set_temp_variable = { treasury_change = -7 }
+			newline = yes
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_airforce_modifier }
+			add_to_variable = { EGY_airforce_air_detection = 0.05 tooltip = air_detection_tt }
+			newline = yes
+			set_temp_variable = { treasury_change = -3 }
 			modify_treasury_effect = yes
 		}
 
 		ai_will_do = {
-			base = 1
+			base = 5
 			modifier = {
 				factor = 0
 				has_active_mission = bankruptcy_incoming_collapse
 			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+			modifier = {
+				factor = 2
+				ai_is_threatened = yes
+			}
 		}
 	}
+
+	focus = {
+		id = EGY_the_falcon_fleet
+		icon = amercian_f16
+
+		x = -2
+		y = 1
+		relative_position_id = EGY_the_air_college_at_bilbeis
+
+		cost = 5
+
+		prerequisite = { focus = EGY_the_air_college_at_bilbeis }
+
+		search_filters = { FOCUS_FILTER_AIRCRAFT FOCUS_FILTER_EXPENDITURE }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_falcon_fleet"
+			add_timed_idea = {
+				idea = EGY_falcon_overhaul_idea
+				days = 730
+			}
+			newline = yes
+			unlock_decision_tooltip = EGY_the_f16_block_52_order
+			unlock_decision_tooltip = EGY_the_amraam_question
+			unlock_decision_tooltip = EGY_the_eagle_talks
+			unlock_decision_tooltip = EGY_the_rafale_contract
+			unlock_decision_tooltip = EGY_meteors_for_the_rafale
+			newline = yes
+			set_temp_variable = { treasury_change = -2 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 6
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+
+
+	focus = {
+		id = EGY_look_east_for_arms
+		icon = eastern_alignment
+
+		x = -1
+		y = 1
+		relative_position_id = EGY_the_falcon_fleet
+
+		cost = 7
+
+		prerequisite = { focus = EGY_the_falcon_fleet }
+
+		search_filters = { FOCUS_FILTER_AIRCRAFT FOCUS_FILTER_FOREIGN_POLICY }
+
+		available = {
+			OR = {
+				country_exists = SOV
+				country_exists = CHI
+			}
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_look_east_for_arms"
+			if = {
+				limit = { country_exists = SOV }
+				SOV = {
+					add_opinion_modifier = { target = ROOT modifier = EGY_look_east_opinion }
+					country_event = { id = egypt_mubarak.20 days = 2 }
+				}
+				unlock_decision_tooltip = EGY_the_fulcrum_contract
+				unlock_decision_tooltip = EGY_the_flanker_gamble
+				newline = yes
+				custom_effect_tooltip = TT_IF_THEY_ACCEPT
+				unlock_decision_tooltip = EGY_invite_russian_advisors
+				effect_tooltip = {
+					add_relation_modifier = {
+						target = SOV
+						modifier = Major_Importer_RUS_Arms
+					}
+				}
+				newline = yes
+			}
+			if = {
+				limit = { country_exists = CHI }
+				CHI = {
+					add_opinion_modifier = { target = ROOT modifier = EGY_look_east_opinion }
+					country_event = { id = egypt_mubarak.23 days = 2 }
+				}
+				custom_effect_tooltip = TT_IF_THEY_ACCEPT
+				effect_tooltip = {
+					add_relation_modifier = {
+						target = CHI
+						modifier = Major_Importer_CHI_Arms
+					}
+				}
+				newline = yes
+			}
+			if = {
+				limit = { country_exists = USA }
+				USA = { add_opinion_modifier = { target = ROOT modifier = EGY_look_east_us_opinion } }
+			}
+		}
+
+		ai_will_do = { base = 4 }
+	}
+
+
+
+
+	focus = {
+		id = EGY_eagles_of_civilization
+		icon = Generic_Pilots
+
+		x = 0
+		y = 1
+		relative_position_id = EGY_look_east_for_arms
+
+		cost = 5
+
+		prerequisite = { focus = EGY_look_east_for_arms }
+
+		search_filters = { FOCUS_FILTER_AIRCRAFT FOCUS_FILTER_FOREIGN_POLICY }
+
+		available = {
+			country_exists = CHI
+			NOT = { has_war_with = CHI }
+		}
+
+		bypass = { NOT = { country_exists = CHI } }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_eagles_of_civilization"
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_airforce_modifier }
+			add_to_variable = { EGY_airforce_air_agility_factor = 0.03 tooltip = air_agility_factor_tt }
+			newline = yes
+			CHI = { add_opinion_modifier = { target = ROOT modifier = medium_increase } }
+			unlock_decision_tooltip = EGY_eagles_of_civilization_exercise
+			unlock_decision_tooltip = EGY_the_vigorous_dragon
+		}
+
+		ai_will_do = { base = 4 }
+	}
+
+
+
+
+	focus = {
+		id = EGY_many_flags_one_air_force
+		icon = fighters2
+
+		x = 0
+		y = 4
+		relative_position_id = EGY_never_again_june_1967
+
+		cost = 7
+
+		prerequisite = { focus = EGY_tankers_over_the_desert }
+
+		search_filters = { FOCUS_FILTER_AIRCRAFT FOCUS_FILTER_RESEARCH }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_many_flags_one_air_force"
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_airforce_modifier }
+			add_to_variable = { EGY_airforce_air_mission_efficiency = 0.02 tooltip = air_mission_efficiency_tt }
+			newline = yes
+			if = {
+				limit = { has_country_flag = EGY_flies_french_jets }
+				custom_effect_tooltip = EGY_flies_french_jets_tt
+				add_to_variable = { EGY_airforce_air_mission_efficiency = 0.02 tooltip = air_mission_efficiency_tt }
+			}
+			if = {
+				limit = { has_country_flag = EGY_flies_russian_jets }
+				custom_effect_tooltip = EGY_flies_russian_jets_tt
+				add_to_variable = { EGY_airforce_air_mission_efficiency = 0.02 tooltip = air_mission_efficiency_tt }
+			}
+			if = {
+				limit = { has_country_flag = EGY_flies_chinese_jets }
+				custom_effect_tooltip = EGY_flies_chinese_jets_tt
+				add_to_variable = { EGY_airforce_air_mission_efficiency = 0.02 tooltip = air_mission_efficiency_tt }
+			}
+			newline = yes
+			if = {
+				limit = { has_dlc = "By Blood Alone" }
+				add_tech_bonus = {
+					name = EGY_many_flags_one_air_force
+					bonus = 0.5
+					uses = 1
+					category = CAT_avionics
+				}
+			}
+			else = {
+				add_tech_bonus = {
+					name = EGY_many_flags_one_air_force
+					bonus = 0.5
+					uses = 1
+					category = CAT_aircraft
+				}
+			}
+			newline = yes
+			set_temp_variable = { treasury_change = -3 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_masters_of_the_sky
+		icon = air_superiority
+
+		x = -1
+		y = 5
+		relative_position_id = EGY_never_again_june_1967
+
+		cost = 8
+
+		prerequisite = { focus = EGY_many_flags_one_air_force }
+		mutually_exclusive = { focus = EGY_the_long_arm }
+
+		search_filters = { FOCUS_FILTER_AIRCRAFT FOCUS_FILTER_MILITARY_LAWS }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_masters_of_the_sky"
+			if = {
+				limit = { has_free_air_doctrine_slot = yes }
+				add_doctrine_cost_reduction = {
+					name = EGY_masters_of_the_sky
+					category = air_doctrine
+					uses = 1
+					cost_reduction = 0.25
+				}
+			}
+			else = {
+				add_mastery = {
+					amount = 40
+					folder = air
+				}
+			}
+			newline = yes
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_airforce_modifier }
+			add_to_variable = { EGY_airforce_air_attack_factor = 0.05 tooltip = air_attack_factor_tt }
+			add_to_variable = { EGY_airforce_air_agility_factor = 0.05 tooltip = air_agility_factor_tt }
+		}
+
+		ai_will_do = { base = 5 }
+	}
+
+	focus = {
+		id = EGY_the_long_arm
+		icon = close_air_support
+
+		x = 1
+		y = 5
+		relative_position_id = EGY_never_again_june_1967
+
+		cost = 8
+
+		prerequisite = { focus = EGY_many_flags_one_air_force }
+		mutually_exclusive = { focus = EGY_masters_of_the_sky }
+
+		search_filters = { FOCUS_FILTER_AIRCRAFT FOCUS_FILTER_MILITARY_LAWS }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_long_arm"
+			if = {
+				limit = { has_free_air_doctrine_slot = yes }
+				add_doctrine_cost_reduction = {
+					name = EGY_the_long_arm
+					category = air_doctrine
+					uses = 1
+					cost_reduction = 0.25
+				}
+			}
+			else = {
+				add_mastery = {
+					amount = 40
+					folder = air
+				}
+			}
+			newline = yes
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_airforce_modifier }
+			add_to_variable = { EGY_airforce_ground_attack_factor = 0.05 tooltip = ground_attack_factor_tt }
+			add_to_variable = { EGY_airforce_air_night_penalty = -0.10 tooltip = air_night_penalty_tt }
+		}
+
+		ai_will_do = { base = 5 }
+	}
+
+	focus = {
+		id = EGY_the_fourteenth_of_october
+		icon = egypt_planes
+
+		x = 0
+		y = 6
+		relative_position_id = EGY_never_again_june_1967
+
+		cost = 7
+
+		prerequisite = { focus = EGY_masters_of_the_sky focus = EGY_the_long_arm }
+
+		search_filters = { FOCUS_FILTER_AIRCRAFT FOCUS_FILTER_INTERNAL_FACTION }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_fourteenth_of_october"
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_airforce_modifier }
+			add_to_variable = { EGY_airforce_air_ace_generation_chance_factor = 0.10 tooltip = air_ace_generation_chance_factor_tt }
+			add_to_variable = { EGY_airforce_air_defence_factor = 0.05 tooltip = air_defence_factor_tt }
+			newline = yes
+			add_timed_idea = {
+				idea = EGY_air_force_day_idea
+				days = 365
+			}
+			newline = yes
+			set_temp_variable = { temp_opinion = 5 }
+			change_the_military_opinion = yes
+		}
+
+		ai_will_do = { base = 5 }
+	}
+
+	focus = {
+		id = EGY_the_air_college_at_bilbeis
+		icon = air_training
+
+		x = -4
+		y = 1
+		relative_position_id = EGY_air
+
+		cost = 5
+
+		prerequisite = { focus = EGY_air }
+
+		search_filters = { FOCUS_FILTER_AIRCRAFT FOCUS_FILTER_MILITARY_LAWS }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_air_college_at_bilbeis"
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_airforce_modifier }
+			add_to_variable = { EGY_airforce_air_mission_xp_gain_factor = 0.10 tooltip = air_mission_xp_gain_factor_tt }
+			newline = yes
+			if = {
+				limit = { has_free_air_doctrine_slot = yes }
+				add_doctrine_cost_reduction = {
+					name = EGY_the_air_college_at_bilbeis
+					category = air_doctrine
+					uses = 1
+					cost_reduction = 0.25
+				}
+			}
+			else = {
+				add_mastery = {
+					amount = 40
+					folder = air
+				}
+			}
+			newline = yes
+			set_temp_variable = { treasury_change = -2 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_never_again_june_1967
+		icon = airforce_base_1
+
+		x = 0
+		y = 1
+		relative_position_id = EGY_the_air_college_at_bilbeis
+
+		cost = 7
+
+		prerequisite = { focus = EGY_the_air_college_at_bilbeis }
+
+		search_filters = { FOCUS_FILTER_AIRCRAFT FOCUS_FILTER_ADD_BUILDING FOCUS_FILTER_EXPENDITURE }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_never_again_june_1967"
+			set_temp_variable = { skip_payment = 1 }
+			if = {
+				limit = { owns_state = 214 }
+				214 = {
+					one_state_air_base = yes
+					one_state_anti_air = yes
+				}
+			}
+			if = {
+				limit = { owns_state = 216 }
+				216 = {
+					one_state_air_base = yes
+					one_state_anti_air = yes
+				}
+			}
+			newline = yes
+			set_temp_variable = { treasury_change = -11.5 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 4
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+			modifier = {
+				factor = 2
+				ai_is_threatened = yes
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_eyes_of_the_hawkeye
+		icon = mlw_rocket_radar
+
+		x = 1
+		y = 1
+		relative_position_id = EGY_never_again_june_1967
+
+		cost = 7
+
+		prerequisite = { focus = EGY_never_again_june_1967 }
+
+		search_filters = { FOCUS_FILTER_AIRCRAFT FOCUS_FILTER_RESEARCH FOCUS_FILTER_ADD_BUILDING }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_eyes_of_the_hawkeye"
+			if = {
+				limit = { has_dlc = "By Blood Alone" }
+				add_tech_bonus = {
+					name = EGY_eyes_of_the_hawkeye
+					bonus = 0.5
+					uses = 1
+					category = CAT_airborne_early_warning
+				}
+			}
+			else = {
+				add_tech_bonus = {
+					name = EGY_eyes_of_the_hawkeye
+					bonus = 0.5
+					uses = 1
+					category = CAT_aircraft
+				}
+			}
+			newline = yes
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_airforce_modifier }
+			add_to_variable = { EGY_airforce_air_detection = 0.05 tooltip = air_detection_tt }
+			newline = yes
+			if = {
+				limit = { owns_state = 215 }
+				215 = { one_state_radar_station = yes }
+			}
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_berenice_air_base
+		icon = build_new_airports
+
+		x = -1
+		y = 1
+		relative_position_id = EGY_never_again_june_1967
+
+		cost = 7
+
+		prerequisite = { focus = EGY_never_again_june_1967 }
+
+		search_filters = { FOCUS_FILTER_AIRCRAFT FOCUS_FILTER_ADD_BUILDING FOCUS_FILTER_EXPENDITURE }
+
+		available = { controls_state = 219 }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_berenice_air_base"
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_airforce_modifier }
+			add_to_variable = { EGY_airforce_production_speed_air_base_factor = 0.20 tooltip = production_speed_air_base_factor_tt }
+			newline = yes
+			set_temp_variable = { skip_payment = 1 }
+			219 = {
+				two_state_air_base = yes
+				one_state_radar_station = yes
+			}
+			newline = yes
+			set_temp_variable = { treasury_change = -6.75 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+			modifier = {
+				factor = 3
+				EGY_ai_historical_path = yes
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_the_airlift_wing
+		icon = Generic_Transport_Aircraft
+
+		x = 0
+		y = 1
+		relative_position_id = EGY_eyes_of_the_hawkeye
+
+		cost = 5
+
+		prerequisite = { focus = EGY_eyes_of_the_hawkeye }
+
+		search_filters = { FOCUS_FILTER_AIRCRAFT FOCUS_FILTER_EQUIPMENT FOCUS_FILTER_EXPENDITURE }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_airlift_wing"
+			EGY_receive_c295 = yes
+			newline = yes
+			set_temp_variable = { treasury_change = -1.5 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 4
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_tankers_over_the_desert
+		icon = modern_fighter
+
+		x = 0
+		y = 3
+		relative_position_id = EGY_never_again_june_1967
+
+		cost = 7
+
+		prerequisite = { focus = EGY_berenice_air_base }
+		prerequisite = { focus = EGY_the_airlift_wing }
+
+		search_filters = { FOCUS_FILTER_AIRCRAFT FOCUS_FILTER_RESEARCH }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_tankers_over_the_desert"
+			if = {
+				limit = { has_dlc = "By Blood Alone" }
+				add_tech_bonus = {
+					name = EGY_tankers_over_the_desert
+					bonus = 0.5
+					uses = 1
+					category = CAT_aerial_refueling
+				}
+			}
+			else = {
+				add_tech_bonus = {
+					name = EGY_tankers_over_the_desert
+					bonus = 0.5
+					uses = 1
+					category = CAT_aircraft
+				}
+			}
+			newline = yes
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_airforce_modifier }
+			add_to_variable = { EGY_airforce_air_escort_efficiency = 0.10 tooltip = air_escort_efficiency_tt }
+			newline = yes
+			unlock_decision_tooltip = EGY_strikes_beyond_the_border
+			newline = yes
+			set_temp_variable = { treasury_change = -3 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 4
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_revive_the_arab_british_venture
+		icon = heli_egy_thing
+
+		x = -2
+		y = 1
+		relative_position_id = EGY_the_helwan_aircraft_factory
+
+		cost = 7
+
+		prerequisite = { focus = EGY_the_helwan_aircraft_factory }
+
+		search_filters = { FOCUS_FILTER_AIRCRAFT FOCUS_FILTER_FOREIGN_INVESTMENTS }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_revive_the_arab_british_venture"
+			if = {
+				limit = { country_exists = ENG }
+				ENG = { country_event = { id = egypt_air.13 days = 2 } }
+			}
+			if = {
+				limit = { country_exists = ITA }
+				ITA = { country_event = { id = egypt_air.13 days = 2 } }
+			}
+			custom_effect_tooltip = TT_IF_EACH_ACCEPTS
+			effect_tooltip = { EGY_receive_helicopter_investment = yes }
+			newline = yes
+			if = {
+				limit = { has_dlc = "Arms Against Tyranny" }
+				mio:EGY_abhco_tank_manufacturer = {
+					complete_mio_trait = {
+						trait = EGY_abhco_westland_accord
+						show_modifiers = no
+					}
+				}
+			}
+			else = {
+				add_tech_bonus = {
+					name = EGY_revive_the_arab_british_venture
+					bonus = 0.5
+					uses = 1
+					category = CAT_transport_helicopters
+				}
+			}
+			newline = yes
+			unlock_decision_tooltip = EGY_the_longbow_squadrons
+			unlock_decision_tooltip = EGY_the_nile_crocodile
+		}
+
+		ai_will_do = { base = 5 }
+	}
+
+
+
+	focus = {
+		id = EGY_a_rotary_wing_command
+		icon = people_helicopter
+
+		x = 0
+		y = 3
+		relative_position_id = EGY_revive_the_arab_british_venture
+
+		cost = 7
+
+		prerequisite = { focus = EGY_revive_the_arab_british_venture }
+
+		search_filters = { FOCUS_FILTER_AIRCRAFT FOCUS_FILTER_MILITARY_LAWS }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_a_rotary_wing_command"
+			add_tech_bonus = {
+				name = EGY_a_rotary_wing_command
+				bonus = 0.5
+				uses = 1
+				category = CAT_helicopter_operators
+			}
+			newline = yes
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_airforce_modifier }
+			add_to_variable = { EGY_airforce_air_cas_present_factor = 0.05 tooltip = air_cas_present_factor_tt }
+			newline = yes
+			if = {
+				limit = { has_dlc = "Arms Against Tyranny" }
+				mio:EGY_abhco_tank_manufacturer = {
+					complete_mio_trait = {
+						trait = EGY_abhco_sand_filter_kit
+						show_modifiers = no
+					}
+					add_mio_funds = 250
+				}
+			}
+			else = {
+				add_tech_bonus = {
+					name = EGY_a_rotary_wing_command
+					bonus = 0.5
+					uses = 1
+					category = CAT_transport_helicopters
+				}
+			}
+			newline = yes
+			set_temp_variable = { treasury_change = -2 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 4
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_the_helwan_aircraft_factory
+		icon = aviation_industry
+
+		x = 0
+		y = 1
+		relative_position_id = EGY_air
+
+		cost = 7
+
+		prerequisite = { focus = EGY_air }
+
+		search_filters = { FOCUS_FILTER_AIRCRAFT FOCUS_FILTER_INDUSTRY FOCUS_FILTER_EXPENDITURE }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_helwan_aircraft_factory"
+			if = {
+				limit = { has_dlc = "Arms Against Tyranny" }
+				mio:EGY_aoi_aircraft_aircraft_manufacturer = {
+					add_mio_funds = 500
+				}
+			}
+			else = {
+				add_tech_bonus = {
+					name = EGY_the_helwan_aircraft_factory
+					bonus = 0.5
+					uses = 1
+					category = CAT_aircraft
+				}
+			}
+			newline = yes
+			if = {
+				limit = { owns_state = 215 }
+				215 = { one_state_arms_factory = yes }
+			}
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+			modifier = {
+				factor = 0
+				can_staff_an_arms_industry = no
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_the_k8e_line
+		icon = air_production
+
+		x = 0
+		y = 1
+		relative_position_id = EGY_the_helwan_aircraft_factory
+
+		cost = 7
+
+		prerequisite = { focus = EGY_the_helwan_aircraft_factory }
+
+		search_filters = { FOCUS_FILTER_AIRCRAFT FOCUS_FILTER_INDUSTRY }
+
+		available = {
+			country_exists = CHI
+			NOT = { has_war_with = CHI }
+		}
+
+		bypass = { NOT = { country_exists = CHI } }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_k8e_line"
+			if = {
+				limit = { has_dlc = "By Blood Alone" }
+				CHI = {
+					create_production_license = {
+						target = ROOT
+						equipment = {
+							type = small_plane_strike_airframe_2
+							version_name = "Hongdu JL-8"
+						}
+						cost_factor = 0
+					}
+				}
+			}
+			else = {
+				CHI = {
+					create_production_license = {
+						target = ROOT
+						equipment = { type = L_Strike_fighter1 }
+						cost_factor = 0
+					}
+				}
+			}
+			newline = yes
+			if = {
+				limit = { has_dlc = "Arms Against Tyranny" }
+				mio:EGY_aoi_aircraft_aircraft_manufacturer = {
+					complete_mio_trait = {
+						trait = EGY_aoi_aircraft_k8e_karakorum
+						show_modifiers = no
+					}
+					add_mio_funds = 250
+				}
+			}
+			else = {
+				add_tech_bonus = {
+					name = EGY_the_k8e_line
+					bonus = 0.5
+					uses = 1
+					category = CAT_aircraft
+				}
+			}
+			newline = yes
+			set_temp_variable = { treasury_change = -1 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+			modifier = {
+				factor = 3
+				EGY_ai_historical_path = yes
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_the_first_drones
+		icon = drone2
+
+		x = -1
+		y = 1
+		relative_position_id = EGY_the_k8e_line
+
+		cost = 7
+
+		prerequisite = { focus = EGY_the_k8e_line }
+
+		search_filters = { FOCUS_FILTER_AIRCRAFT FOCUS_FILTER_RESEARCH }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_first_drones"
+			add_tech_bonus = {
+				name = EGY_the_first_drones
+				bonus = 0.5
+				uses = 1
+				category = CAT_drones
+			}
+			newline = yes
+			country_event = { id = egypt_air.15 days = 2 }
+			custom_effect_tooltip = EGY_drone_partner_tt
+			custom_effect_tooltip = egypt_air.15.a
+			effect_tooltip = { EGY_buy_wing_loongs = yes }
+			custom_effect_tooltip = egypt_air.15.b
+			effect_tooltip = { EGY_buy_bayraktars = yes }
+			custom_effect_tooltip = egypt_air.15.c
+			effect_tooltip = { EGY_build_own_drones = yes }
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_the_golden_eagle_licence
+		icon = fighter_plane
+
+		x = 1
+		y = 1
+		relative_position_id = EGY_the_k8e_line
+
+		cost = 8
+
+		prerequisite = { focus = EGY_the_k8e_line }
+
+		search_filters = { FOCUS_FILTER_AIRCRAFT FOCUS_FILTER_INDUSTRY }
+
+		available = {
+			country_exists = KOR
+			NOT = { has_war_with = KOR }
+		}
+
+		bypass = { NOT = { country_exists = KOR } }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_golden_eagle_licence"
+			if = {
+				limit = { has_dlc = "By Blood Alone" }
+				hidden_effect = { KOR = { EGY_create_fa50_variant = yes } }
+			}
+			if = {
+				limit = { has_dlc = "By Blood Alone" }
+				KOR = {
+					create_production_license = {
+						target = ROOT
+						equipment = {
+							type = small_plane_strike_airframe_2
+							version_name = "FA-50"
+						}
+						cost_factor = 0
+					}
+				}
+			}
+			else = {
+				KOR = {
+					create_production_license = {
+						target = ROOT
+						equipment = { type = L_Strike_fighter2 }
+						cost_factor = 0
+					}
+				}
+			}
+			newline = yes
+			if = {
+				limit = { has_dlc = "Arms Against Tyranny" }
+				mio:EGY_aoi_aircraft_aircraft_manufacturer = {
+					complete_mio_trait = {
+						trait = EGY_aoi_aircraft_kai_partnership
+						show_modifiers = no
+					}
+				}
+			}
+			else = {
+				add_tech_bonus = {
+					name = EGY_the_golden_eagle_licence
+					bonus = 0.5
+					uses = 1
+					category = CAT_aircraft
+				}
+			}
+			newline = yes
+			set_temp_variable = { treasury_change = -3 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_the_hamza_family
+		icon = army_uav
+
+		x = 0
+		y = 2
+		relative_position_id = EGY_the_k8e_line
+
+		cost = 8
+
+		prerequisite = { focus = EGY_the_first_drones }
+
+		search_filters = { FOCUS_FILTER_AIRCRAFT FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_hamza_family"
+			EGY_receive_hamza_drones = yes
+			newline = yes
+			if = {
+				limit = { has_dlc = "Arms Against Tyranny" }
+				mio:EGY_aoi_aircraft_aircraft_manufacturer = {
+					complete_mio_trait = {
+						trait = EGY_aoi_aircraft_hamza2_coproduction
+						show_modifiers = no
+					}
+				}
+			}
+			else = {
+				add_tech_bonus = {
+					name = EGY_the_hamza_family
+					bonus = 0.5
+					uses = 1
+					category = CAT_drones
+				}
+			}
+			newline = yes
+			if = {
+				limit = { has_free_air_doctrine_slot = yes }
+				add_doctrine_cost_reduction = {
+					name = EGY_the_hamza_family
+					category = air_doctrine
+					uses = 1
+					cost_reduction = 0.25
+				}
+			}
+			else = {
+				add_mastery = {
+					amount = 40
+					folder = air
+				}
+			}
+			newline = yes
+			set_temp_variable = { treasury_change = -2 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 4
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_heirs_of_the_ha_300
+		icon = jet_engine
+
+		x = 0
+		y = 3
+		relative_position_id = EGY_the_k8e_line
+
+		cost = 10
+
+		prerequisite = { focus = EGY_the_hamza_family }
+
+		search_filters = { FOCUS_FILTER_AIRCRAFT FOCUS_FILTER_RESEARCH }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_heirs_of_the_ha_300"
+			if = {
+				limit = { has_dlc = "Gotterdammerung" }
+				generate_scientist_character = {
+					skills = {
+						specialization_air = 2
+					}
+				}
+			}
+			else = {
+				add_tech_bonus = {
+					name = EGY_heirs_of_the_ha_300
+					bonus = 0.5
+					uses = 1
+					category = CAT_aircraft
+				}
+			}
+			newline = yes
+			country_event = { id = egypt_air.16 days = 2 }
+			custom_effect_tooltip = EGY_fighter_partner_tt
+			custom_effect_tooltip = egypt_air.16.a
+			effect_tooltip = { EGY_join_the_kaan = yes }
+			custom_effect_tooltip = egypt_air.16.b
+			effect_tooltip = { EGY_join_the_chinese_fighter = yes }
+			custom_effect_tooltip = egypt_air.16.c
+			effect_tooltip = { EGY_build_the_ha_400 = yes }
+		}
+
+		ai_will_do = {
+			base = 2
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_the_fourth_service
+		icon = air_defense2
+
+		x = 5
+		y = 1
+		relative_position_id = EGY_air
+
+		cost = 7
+
+		prerequisite = { focus = EGY_air }
+
+		search_filters = { FOCUS_FILTER_AIRCRAFT FOCUS_FILTER_MILITARY_LAWS }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_fourth_service"
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_airforce_modifier }
+			add_to_variable = { EGY_airforce_static_anti_air_damage_factor = 0.10 tooltip = static_anti_air_damage_factor_tt }
+			newline = yes
+			add_tech_bonus = {
+				name = EGY_the_fourth_service
+				bonus = 0.5
+				uses = 1
+				category = CAT_surface_to_air_missiles
+			}
+			newline = yes
+			set_temp_variable = { treasury_change = -2 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_refit_the_missile_wall
+		icon = SAM
+
+		x = -2
+		y = 1
+		relative_position_id = EGY_the_fourth_service
+
+		cost = 7
+
+		prerequisite = { focus = EGY_the_fourth_service }
+
+		search_filters = { FOCUS_FILTER_AIRCRAFT FOCUS_FILTER_ADD_BUILDING FOCUS_FILTER_EXPENDITURE }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_refit_the_missile_wall"
+			if = {
+				limit = { has_dlc = "Gotterdammerung" }
+				add_equipment_to_stockpile = {
+					type = sam_missile_equipment_2
+					amount = 48
+				}
+			}
+			else = {
+				add_tech_bonus = {
+					name = EGY_refit_the_missile_wall
+					bonus = 0.5
+					uses = 1
+					category = CAT_anti_air
+				}
+			}
+			newline = yes
+			set_temp_variable = { skip_payment = 1 }
+			if = {
+				limit = { owns_state = 213 }
+				213 = { one_state_anti_air = yes }
+			}
+			if = {
+				limit = { owns_state = 214 }
+				214 = { one_state_anti_air = yes }
+			}
+			newline = yes
+			set_temp_variable = { treasury_change = -6.5 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 4
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+			modifier = {
+				factor = 2
+				ai_is_threatened = yes
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_project_t
+		icon = IRGC_missile
+
+		x = 0
+		y = 1
+		relative_position_id = EGY_the_fourth_service
+
+		cost = 7
+
+		prerequisite = { focus = EGY_the_fourth_service }
+
+		search_filters = { FOCUS_FILTER_AIRCRAFT FOCUS_FILTER_RESEARCH }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_project_t"
+			add_tech_bonus = {
+				name = EGY_project_t
+				bonus = 0.5
+				uses = 1
+				category = CAT_missiles
+			}
+			newline = yes
+			unlock_decision_tooltip = EGY_replace_the_scuds
+		}
+
+		ai_will_do = { base = 3 }
+	}
+
+	focus = {
+		id = EGY_the_long_range_umbrella
+		icon = ukr_antiair_missile_troops
+
+		x = 0
+		y = 1
+		relative_position_id = EGY_refit_the_missile_wall
+
+		cost = 8
+
+		prerequisite = { focus = EGY_refit_the_missile_wall }
+
+		search_filters = { FOCUS_FILTER_AIRCRAFT FOCUS_FILTER_RESEARCH }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_long_range_umbrella"
+			add_tech_bonus = {
+				name = EGY_the_long_range_umbrella
+				bonus = 0.5
+				uses = 1
+				category = CAT_surface_to_air_missiles
+			}
+			newline = yes
+			unlock_decision_tooltip = EGY_order_the_umbrella
+		}
+
+		ai_will_do = { base = 4 }
+	}
+
+	focus = {
+		id = EGY_revive_the_condor
+		icon = NKO_rocket_test
+
+		x = 0
+		y = 1
+		relative_position_id = EGY_project_t
+
+		cost = 10
+
+		prerequisite = { focus = EGY_project_t }
+
+		search_filters = { FOCUS_FILTER_AIRCRAFT FOCUS_FILTER_RESEARCH }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_revive_the_condor"
+			if = {
+				limit = { has_dlc = "Gotterdammerung" }
+				add_breakthrough_progress = {
+					specialization = specialization_nuclear
+					value = 0.5
+				}
+				add_tech_bonus = {
+					name = EGY_revive_the_condor
+					bonus = 0.5
+					uses = 1
+					category = CAT_ballistic_missiles
+				}
+			}
+			else = {
+				add_tech_bonus = {
+					name = EGY_revive_the_condor
+					bonus = 0.5
+					uses = 1
+					category = CAT_missiles
+				}
+			}
+			newline = yes
+			unlock_decision_tooltip = EGY_build_the_condors
+		}
+
+		ai_will_do = { base = 2 }
+	}
+
+	focus = {
+		id = EGY_the_integrated_shield
+		icon = army_radar
+
+		x = 0
+		y = 2
+		relative_position_id = EGY_refit_the_missile_wall
+
+		cost = 7
+
+		prerequisite = { focus = EGY_the_long_range_umbrella }
+
+		search_filters = { FOCUS_FILTER_AIRCRAFT FOCUS_FILTER_ADD_BUILDING }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_integrated_shield"
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_airforce_modifier }
+			add_to_variable = { EGY_airforce_static_anti_air_hit_chance_factor = 0.10 tooltip = static_anti_air_hit_chance_factor_tt }
+			add_to_variable = { EGY_airforce_enemy_army_bonus_air_superiority_factor = -0.05 tooltip = enemy_army_bonus_air_superiority_factor_tt }
+			newline = yes
+			if = {
+				limit = { owns_state = 216 }
+				216 = { one_state_radar_station = yes }
+			}
+		}
+
+		ai_will_do = {
+			base = 4
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_the_nilesat_network
+		icon = weaponized_satellites
+
+		x = 2
+		y = 1
+		relative_position_id = EGY_the_fourth_service
+
+		cost = 7
+
+		prerequisite = { focus = EGY_the_fourth_service }
+
+		search_filters = { FOCUS_FILTER_SPACE FOCUS_FILTER_INFLUENCE FOCUS_FILTER_RESEARCH FOCUS_FILTER_EXPENDITURE }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_nilesat_network"
+			custom_effect_tooltip = EGY_nilesat_in_orbit_tt
+			hidden_effect = {
+				add_to_array = { payload_array = 142 }
+				add_satellite_from_payload = yes
+			}
+			newline = yes
+			add_tech_bonus = {
+				name = EGY_the_nilesat_network
+				bonus = 0.5
+				uses = 1
+				category = CAT_communication_satellites
+			}
+			newline = yes
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+			add_to_variable = { EGY_political_foreign_influence_modifier = 0.05 tooltip = foreign_influence_modifier_tt }
+			newline = yes
+			set_temp_variable = { treasury_change = -2 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_egyptsat
+		icon = roskosmos_future_satelit
+
+		x = 0
+		y = 1
+		relative_position_id = EGY_the_nilesat_network
+
+		cost = 7
+
+		prerequisite = { focus = EGY_the_nilesat_network }
+
+		search_filters = { FOCUS_FILTER_SPACE FOCUS_FILTER_RESEARCH }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_egyptsat"
+			add_tech_bonus = {
+				name = EGY_egyptsat
+				bonus = 0.5
+				uses = 1
+				category = CAT_reconnaissance_satellites
+			}
+			newline = yes
+			unlock_decision_category_tooltip = EGY_space_program
+			custom_effect_tooltip = EGY_launch_risk_tt
+		}
+
+		ai_will_do = { base = 5 }
+	}
+
+	focus = {
+		id = EGY_space_city
+		icon = generic_space
+
+		x = -1
+		y = 2
+		relative_position_id = EGY_the_nilesat_network
+
+		cost = 10
+
+		prerequisite = { focus = EGY_egyptsat }
+
+		search_filters = { FOCUS_FILTER_SPACE FOCUS_FILTER_ADD_BUILDING FOCUS_FILTER_EXPENDITURE }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_space_city"
+			custom_effect_tooltip = EGY_space_city_odds_tt
+			newline = yes
+			if = {
+				limit = { has_dlc = "Gotterdammerung" }
+				if = {
+					limit = { owns_state = 215 }
+					215 = { construct_building_in_random_province = { air_facility = 1 } }
+				}
+				newline = yes
+				set_temp_variable = { treasury_change = -15 }
+				modify_treasury_effect = yes
+			}
+			else = {
+				add_tech_bonus = {
+					name = EGY_space_city
+					bonus = 0.5
+					uses = 2
+					category = CAT_space
+				}
+				newline = yes
+				set_temp_variable = { treasury_change = -7.5 }
+				modify_treasury_effect = yes
+			}
+		}
+
+		ai_will_do = {
+			base = 4
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_water_beneath_the_sand
+		icon = agriculture
+
+		x = 1
+		y = 2
+		relative_position_id = EGY_the_nilesat_network
+
+		cost = 7
+
+		prerequisite = { focus = EGY_egyptsat }
+
+		search_filters = { FOCUS_FILTER_SPACE FOCUS_FILTER_ECONOMY FOCUS_FILTER_ADD_BUILDING }
+
+		available = {
+			custom_override_tooltip = {
+				tooltip = EGY_satellite_in_orbit_tt
+				has_country_flag = EGY_satellite_in_orbit
+			}
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_water_beneath_the_sand"
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_economic_modifier }
+			add_to_variable = { EGY_economic_agricolture_productivity_modifier = 0.05 tooltip = agricolture_productivity_modifier_tt }
+			newline = yes
+			if = {
+				limit = { owns_state = 218 }
+				218 = { one_state_agriculture_district = yes }
+			}
+		}
+
+		ai_will_do = {
+			base = 6
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+			modifier = {
+				factor = 0
+				can_staff_an_agriculture_district = no
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_an_egyptian_launcher
+		icon = BLR_launch_own_satellite
+
+		x = 0
+		y = 3
+		relative_position_id = EGY_project_t
+
+		cost = 10
+
+		prerequisite = { focus = EGY_revive_the_condor }
+		prerequisite = { focus = EGY_space_city }
+
+		search_filters = { FOCUS_FILTER_SPACE FOCUS_FILTER_RESEARCH FOCUS_FILTER_EXPENDITURE }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_an_egyptian_launcher"
+			add_tech_bonus = {
+				name = EGY_an_egyptian_launcher
+				bonus = 0.5
+				uses = 2
+				category = CAT_orbital_launch_vehicles
+			}
+			newline = yes
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_airforce_modifier }
+			add_to_variable = { EGY_airforce_olv_production_speed_modifier = 0.10 tooltip = olv_production_speed_modifier_tt }
+			newline = yes
+			unlock_decision_tooltip = EGY_launcher_test_flight
+			newline = yes
+			set_temp_variable = { treasury_change = -5 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_the_african_space_agency
+		icon = african_investment
+
+		x = 0
+		y = 3
+		relative_position_id = EGY_the_nilesat_network
+
+		cost = 7
+
+		prerequisite = { focus = EGY_space_city }
+		prerequisite = { focus = EGY_water_beneath_the_sand }
+
+		search_filters = { FOCUS_FILTER_SPACE FOCUS_FILTER_INFLUENCE FOCUS_FILTER_EXPENDITURE }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_african_space_agency"
+			set_temp_variable = { temp_au_influence = 3 }
+			EGY_influence_african_union = yes
+			newline = yes
+			unlock_decision_tooltip = EGY_share_satellite_data
+			newline = yes
+			set_temp_variable = { treasury_change = -2 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_treasures_of_the_eastern_desert
+		icon = mining
+
+		x = 2
+		y = 3
+		relative_position_id = EGY_the_nilesat_network
+
+		cost = 7
+
+		prerequisite = { focus = EGY_water_beneath_the_sand }
+
+		search_filters = { FOCUS_FILTER_SPACE FOCUS_FILTER_RESOURCE FOCUS_FILTER_ECONOMY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_treasures_of_the_eastern_desert"
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_economic_modifier }
+			add_to_variable = { EGY_economic_local_resources_factor = 0.05 tooltip = local_resources_factor_tt }
+			newline = yes
+			unlock_decision_tooltip = EGY_desert_survey
+			newline = yes
+			set_temp_variable = { treasury_change = -2 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_an_egyptian_in_orbit
+		icon = international_space_station
+
+		x = 1
+		y = 1
+		relative_position_id = EGY_an_egyptian_launcher
+
+		cost = 10
+
+		prerequisite = { focus = EGY_an_egyptian_launcher }
+		prerequisite = { focus = EGY_the_african_space_agency }
+
+		search_filters = { FOCUS_FILTER_SPACE FOCUS_FILTER_RESEARCH }
+
+		available = {
+			custom_override_tooltip = {
+				tooltip = EGY_own_launcher_tt
+				has_country_flag = EGY_own_launcher
+			}
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_an_egyptian_in_orbit"
+			add_tech_bonus = {
+				name = EGY_an_egyptian_in_orbit
+				bonus = 0.5
+				uses = 1
+				category = CAT_space
+			}
+			newline = yes
+			unlock_decision_tooltip = EGY_crewed_flight
+		}
+
+		ai_will_do = { base = 3 }
+	}
+
+	focus = {
+		id = EGY_a_crescent_over_the_moon
+		icon = land_on_moon
+
+		x = 0
+		y = 1
+		relative_position_id = EGY_an_egyptian_in_orbit
+
+		cost = 15
+
+		prerequisite = { focus = EGY_an_egyptian_in_orbit }
+
+		search_filters = { FOCUS_FILTER_SPACE FOCUS_FILTER_RESEARCH }
+
+		available = {
+			custom_override_tooltip = {
+				tooltip = EGY_crew_returned_tt
+				has_country_flag = EGY_crew_returned
+			}
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_a_crescent_over_the_moon"
+			add_tech_bonus = {
+				name = EGY_a_crescent_over_the_moon
+				ahead_reduction = 2
+				uses = 1
+				category = CAT_orbital_launch_vehicles
+			}
+			newline = yes
+			unlock_decision_tooltip = EGY_lunar_lander
+			custom_effect_tooltip = EGY_moon_reward_choice_tt
+			custom_effect_tooltip = egypt_air.26.a
+			effect_tooltip = { EGY_moon_minerals = yes }
+			custom_effect_tooltip = egypt_air.26.b
+			effect_tooltip = { EGY_moon_greenhouses = yes }
+			custom_effect_tooltip = egypt_air.26.c
+			effect_tooltip = { EGY_moon_african_window = yes }
+		}
+
+		ai_will_do = { base = 2 }
+	}
+
 	continuous_focus_position = { x = 6560 y = 750 }
 	shared_focus = GCC_the_gcc
 }

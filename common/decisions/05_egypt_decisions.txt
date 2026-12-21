@@ -1018,14 +1018,12 @@ EGY_military_cooperation = {
 		days_remove = 60
 		days_re_enable = 365
 
-		visible = {
-			has_completed_focus = EGY_operation_bright_star
-			NOT = { has_completed_focus = EGY_look_east_for_arms }
-		}
+		visible = { has_completed_focus = EGY_operation_bright_star }
 
 		available = {
 			country_exists = USA
 			NOT = { has_war_with = USA }
+			NOT = { has_idea = EGY_spare_parts_withheld }
 			has_opinion = {
 				target = USA
 				value > 0
@@ -1061,65 +1059,6 @@ EGY_military_cooperation = {
 		}
 	}
 
-	EGY_buy_russian_fighters = {
-		icon = recogn_russia_button
-		fire_only_once = yes
-		days_remove = 90
-		custom_cost_trigger = { check_variable = { treasury > 2 } }
-		custom_cost_text = cost_2_0
-
-		visible = { has_country_flag = EGY_russian_arms_partner }
-
-		available = {
-			country_exists = SOV
-			NOT = { has_war_with = SOV }
-		}
-
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision EGY_buy_russian_fighters"
-			SOV = {
-				set_temp_variable = { treasury_change = 2 }
-				modify_treasury_effect = yes
-			}
-			newline = yes
-			set_temp_variable = { treasury_change = -2 }
-			modify_treasury_effect = yes
-		}
-
-		remove_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision EGY_buy_russian_fighters"
-			if = {
-				limit = { has_dlc = "By Blood Alone" }
-				add_equipment_to_stockpile = {
-					type = small_plane_strike_airframe_2
-					variant_name = "MiG-29M"
-					amount = 12
-					producer = SOV
-				}
-			}
-			else = {
-				add_equipment_to_stockpile = {
-					type = MR_Fighter2
-					amount = 12
-					producer = SOV
-				}
-			}
-			air_experience = 10
-		}
-
-		ai_will_do = {
-			base = 5
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-			modifier = {
-				factor = 0.5
-				ai_has_high_deficit = yes
-			}
-		}
-	}
-
 	EGY_invite_russian_advisors = {
 		icon = recogn_russia_button
 		days_remove = 30
@@ -1144,95 +1083,859 @@ EGY_military_cooperation = {
 		ai_will_do = { base = 3 }
 	}
 
-	EGY_license_chinese_trainers = {
+	EGY_eagles_of_civilization_exercise = {
 		icon = recogn_china_button
-		fire_only_once = yes
+		cost = 50
+		days_remove = 60
+		days_re_enable = 365
 
-		visible = { has_country_flag = EGY_chinese_arms_partner }
+		visible = { has_completed_focus = EGY_eagles_of_civilization }
 
 		available = {
 			country_exists = CHI
 			NOT = { has_war_with = CHI }
+			has_opinion = {
+				target = CHI
+				value > 0
+			}
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision EGY_license_chinese_trainers"
-			if = {
-				limit = { has_dlc = "By Blood Alone" }
-				CHI = {
-					create_production_license = {
-						target = EGY
-						equipment = {
-							type = small_plane_strike_airframe_2
-							version_name = "Hongdu JL-8"
-						}
-						cost_factor = 0
-					}
-				}
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_eagles_of_civilization_exercise"
+			add_daily_mastery = {
+				amount = 0.5
+				days = 60
+				name = EGY_eagles_of_civilization_exercise
+				folder = air
 			}
-			else = {
-				CHI = {
-					create_production_license = {
-						target = EGY
-						equipment = { type = L_Strike_fighter1 }
-						cost_factor = 0
-					}
-				}
-			}
-			mio:EGY_aoi_aircraft_aircraft_manufacturer = { add_mio_funds = 250 }
 		}
 
-		ai_will_do = { base = 5 }
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove EGY_eagles_of_civilization_exercise"
+			CHI = { add_opinion_modifier = { target = ROOT modifier = military_cooperation } }
+		}
+
+		ai_will_do = { base = 2 }
 	}
 
-	EGY_buy_chinese_fighters = {
+	EGY_strikes_beyond_the_border = {
 		icon = GFX_decision_jet_aircraft
-		fire_only_once = yes
-		days_remove = 60
-		custom_cost_trigger = { check_variable = { treasury > 1 } }
+		custom_cost_trigger = { check_variable = { treasury > 1.0 } }
 		custom_cost_text = cost_1_0
+		days_remove = 30
+		days_re_enable = 365
 
-		visible = { has_country_flag = EGY_chinese_arms_partner }
-
-		available = {
-			country_exists = CHI
-			NOT = { has_war_with = CHI }
-		}
+		visible = { has_completed_focus = EGY_tankers_over_the_desert }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision EGY_buy_chinese_fighters"
-			CHI = {
-				set_temp_variable = { treasury_change = 1 }
-				modify_treasury_effect = yes
-			}
-			newline = yes
-			set_temp_variable = { treasury_change = -1 }
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_strikes_beyond_the_border"
+			set_temp_variable = { treasury_change = -1.0 }
 			modify_treasury_effect = yes
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision EGY_buy_chinese_fighters"
+			log = "[GetDateText]: [Root.GetTag]: Decision remove EGY_strikes_beyond_the_border"
+			set_temp_variable = { temp_risk = -2 }
+			EGY_change_sinai_bombing_risk = yes
 			if = {
-				limit = { has_dlc = "By Blood Alone" }
-				add_equipment_to_stockpile = {
-					type = medium_plane_fighter_airframe_2
-					variant_name = "J-11"
-					amount = 12
-					producer = CHI
-				}
+				limit = { country_exists = LBA }
+				LBA = { add_opinion_modifier = { target = ROOT modifier = small_decrease } }
 			}
-			else = {
-				add_equipment_to_stockpile = {
-					type = AS_Fighter2
-					amount = 12
-					producer = CHI
-				}
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
 			}
-			air_experience = 10
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	EGY_the_f16_block_52_order = {
+		icon = recogn_usa_button
+		cost = 50
+		days_re_enable = 365
+
+		visible = {
+			has_completed_focus = EGY_the_falcon_fleet
+			country_exists = USA
+			NOT = { is_in_array = { EGY_delivered_arms = 16 } }
+		}
+
+		available = {
+			NOT = { has_war_with = USA }
+			NOT = { has_idea = EGY_spare_parts_withheld }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_the_f16_block_52_order"
+			USA = { country_event = { id = egypt_mubarak.15 days = 2 } }
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = { EGY_receive_f16_block_52 = yes }
+			custom_effect_tooltip = TT_IF_THEY_REJECT
+			effect_tooltip = { add_opinion_modifier = { target = USA modifier = military_aid_denied } }
 		}
 
 		ai_will_do = {
 			base = 5
+			modifier = {
+				factor = 3
+				EGY_ai_historical_path = yes
+			}
+		}
+	}
+
+	EGY_the_amraam_question = {
+		icon = recogn_usa_button
+		cost = 50
+		days_re_enable = 365
+
+		visible = {
+			has_completed_focus = EGY_the_falcon_fleet
+			country_exists = USA
+			is_in_array = { EGY_delivered_arms = 16 }
+			NOT = { is_in_array = { EGY_delivered_arms = 15 } }
+		}
+
+		available = {
+			NOT = { has_war_with = USA }
+			NOT = { has_idea = EGY_spare_parts_withheld }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_the_amraam_question"
+			USA = { country_event = { id = egypt_air.9 days = 2 } }
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = { EGY_receive_amraam = yes }
+			newline = yes
+			custom_effect_tooltip = TT_IF_THEY_REJECT
+			effect_tooltip = {
+				custom_effect_tooltip = EGY_mica_alternative_tt
+				EGY_receive_mica = yes
+			}
+		}
+
+		ai_will_do = {
+			base = 4
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	EGY_the_eagle_talks = {
+		icon = recogn_usa_button
+		cost = 50
+		days_re_enable = 365
+
+		visible = {
+			has_completed_focus = EGY_the_falcon_fleet
+			country_exists = USA
+			is_in_array = { EGY_delivered_arms = 15 }
+			NOT = { is_in_array = { EGY_delivered_arms = 12 } }
+		}
+
+		available = {
+			NOT = { has_war_with = USA }
+			NOT = { has_idea = EGY_spare_parts_withheld }
+			USA = { has_opinion = { target = EGY value > 24 } }
+			custom_override_tooltip = {
+				tooltip = EGY_no_arms_deal_pending_tt
+				NOT = { has_country_flag = EGY_arms_deal_pending }
+			}
+			custom_override_tooltip = {
+				tooltip = EGY_treasury_covers_6_tt
+				check_variable = { treasury > 6 }
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_the_eagle_talks"
+			custom_effect_tooltip = EGY_eagle_talks_israel_tt
+			hidden_effect = {
+				set_country_flag = { flag = EGY_arms_deal_pending value = 1 days = 90 }
+				set_variable = { EGY_arms_deal = 12 }
+				set_variable = { EGY_arms_deal_price = 6 }
+				if = {
+					limit = { country_exists = ISR }
+					ISR = { country_event = { id = egypt_air.12 days = 2 } }
+				}
+				else = { USA = { country_event = { id = egypt_air.1 days = 2 } } }
+			}
+			custom_effect_tooltip = EGY_arms_request_usa_tt
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = {
+				EGY_receive_f15ex = yes
+				set_temp_variable = { treasury_change = -6 }
+				modify_treasury_effect = yes
+			}
+			custom_effect_tooltip = TT_IF_THEY_REJECT
+			effect_tooltip = { add_opinion_modifier = { target = USA modifier = small_decrease } }
+		}
+
+		ai_will_do = {
+			base = 2
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	EGY_the_rafale_contract = {
+		icon = recogn_france_button
+		cost = 50
+		days_re_enable = 365
+
+		visible = {
+			has_completed_focus = EGY_the_falcon_fleet
+			country_exists = FRA
+			NOT = { is_in_array = { EGY_delivered_arms = 14 } }
+		}
+
+		available = {
+			NOT = { has_war_with = FRA }
+			custom_override_tooltip = {
+				tooltip = EGY_no_arms_deal_pending_tt
+				NOT = { has_country_flag = EGY_arms_deal_pending }
+			}
+			if = {
+				limit = { has_country_flag = EGY_gulf_backing_flag }
+				custom_override_tooltip = {
+					tooltip = EGY_treasury_covers_3_tt
+					check_variable = { treasury > 3 }
+				}
+			}
+			else = {
+				custom_override_tooltip = {
+					tooltip = EGY_treasury_covers_5_tt
+					check_variable = { treasury > 5 }
+				}
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_the_rafale_contract"
+			hidden_effect = {
+				set_country_flag = { flag = EGY_arms_deal_pending value = 1 days = 90 }
+				FRA = { country_event = { id = egypt_air.7 days = 2 } }
+			}
+			custom_effect_tooltip = TT_EFFECTS_FROM_EVENT
+			custom_effect_tooltip = EGY_rafale_sale_tt
+			effect_tooltip = {
+				EGY_receive_rafales = yes
+				if = {
+					limit = { has_country_flag = EGY_gulf_backing_flag }
+					custom_effect_tooltip = EGY_gulf_cofinancing_tt
+					set_temp_variable = { treasury_change = -3 }
+					modify_treasury_effect = yes
+				}
+				else = {
+					set_temp_variable = { treasury_change = -5 }
+					modify_treasury_effect = yes
+				}
+			}
+			newline = yes
+			custom_effect_tooltip = EGY_rafale_assembly_tt
+			effect_tooltip = {
+				custom_effect_tooltip = EGY_rafale_licence_tt
+				set_temp_variable = { treasury_change = -2 }
+				modify_treasury_effect = yes
+			}
+			newline = yes
+			custom_effect_tooltip = TT_IF_THEY_REJECT
+			effect_tooltip = { add_opinion_modifier = { target = FRA modifier = small_decrease } }
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+			modifier = {
+				factor = 3
+				EGY_ai_historical_path = yes
+			}
+		}
+	}
+
+	EGY_meteors_for_the_rafale = {
+		icon = recogn_france_button
+		cost = 50
+		days_re_enable = 365
+
+		visible = {
+			has_completed_focus = EGY_the_falcon_fleet
+			country_exists = FRA
+			is_in_array = { EGY_delivered_arms = 14 }
+			NOT = { is_in_array = { EGY_delivered_arms = 13 } }
+		}
+
+		available = {
+			NOT = { has_war_with = FRA }
+			custom_override_tooltip = {
+				tooltip = EGY_no_arms_deal_pending_tt
+				NOT = { has_country_flag = EGY_arms_deal_pending }
+			}
+			custom_override_tooltip = {
+				tooltip = EGY_treasury_covers_5_5_tt
+				check_variable = { treasury > 5.5 }
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_meteors_for_the_rafale"
+			hidden_effect = {
+				set_country_flag = { flag = EGY_arms_deal_pending value = 1 days = 90 }
+				set_variable = { EGY_arms_deal = 13 }
+				set_variable = { EGY_arms_deal_price = 5.5 }
+				FRA = { country_event = { id = egypt_air.1 days = 2 } }
+			}
+			custom_effect_tooltip = EGY_arms_request_fra_tt
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = {
+				EGY_receive_second_rafales = yes
+				set_temp_variable = { treasury_change = -5.5 }
+				modify_treasury_effect = yes
+			}
+			custom_effect_tooltip = TT_IF_THEY_REJECT
+			effect_tooltip = { add_opinion_modifier = { target = FRA modifier = small_decrease } }
+		}
+
+		ai_will_do = {
+			base = 4
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+			modifier = {
+				factor = 3
+				EGY_ai_historical_path = yes
+			}
+		}
+	}
+
+	EGY_the_fulcrum_contract = {
+		icon = recogn_russia_button
+		cost = 50
+		days_re_enable = 365
+
+		visible = {
+			has_completed_focus = EGY_look_east_for_arms
+			country_exists = SOV
+			NOT = { is_in_array = { EGY_delivered_arms = 1 } }
+		}
+
+		available = {
+			NOT = { has_war_with = SOV }
+			custom_override_tooltip = {
+				tooltip = EGY_no_arms_deal_pending_tt
+				NOT = { has_country_flag = EGY_arms_deal_pending }
+			}
+			custom_override_tooltip = {
+				tooltip = EGY_treasury_covers_4_tt
+				check_variable = { treasury > 4 }
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_the_fulcrum_contract"
+			hidden_effect = {
+				set_country_flag = { flag = EGY_arms_deal_pending value = 1 days = 90 }
+				set_variable = { EGY_arms_deal = 1 }
+				set_variable = { EGY_arms_deal_price = 4 }
+				SOV = { country_event = { id = egypt_air.1 days = 2 } }
+			}
+			custom_effect_tooltip = EGY_arms_request_sov_tt
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = {
+				EGY_receive_mig29m = yes
+				set_temp_variable = { treasury_change = -4 }
+				modify_treasury_effect = yes
+			}
+			custom_effect_tooltip = EGY_washington_reaction_tt
+			effect_tooltip = {
+				add_timed_idea = {
+					idea = EGY_spare_parts_withheld
+					days = 730
+				}
+			}
+			custom_effect_tooltip = TT_IF_THEY_REJECT
+			effect_tooltip = { add_opinion_modifier = { target = SOV modifier = small_decrease } }
+		}
+
+		ai_will_do = {
+			base = 4
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+			modifier = {
+				factor = 3
+				EGY_ai_historical_path = yes
+			}
+		}
+	}
+
+	EGY_the_flanker_gamble = {
+		icon = recogn_russia_button
+		cost = 50
+		days_re_enable = 365
+
+		visible = {
+			has_completed_focus = EGY_look_east_for_arms
+			country_exists = SOV
+			is_in_array = { EGY_delivered_arms = 1 }
+			NOT = { is_in_array = { EGY_delivered_arms = 2 } }
+		}
+
+		available = {
+			NOT = { has_war_with = SOV }
+			custom_override_tooltip = {
+				tooltip = EGY_no_arms_deal_pending_tt
+				NOT = { has_country_flag = EGY_arms_deal_pending }
+			}
+			custom_override_tooltip = {
+				tooltip = EGY_treasury_covers_4_tt
+				check_variable = { treasury > 4 }
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_the_flanker_gamble"
+			hidden_effect = {
+				set_country_flag = { flag = EGY_arms_deal_pending value = 1 days = 90 }
+				set_variable = { EGY_arms_deal = 2 }
+				set_variable = { EGY_arms_deal_price = 4 }
+				SOV = { country_event = { id = egypt_air.1 days = 2 } }
+			}
+			custom_effect_tooltip = EGY_arms_request_sov_tt
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = {
+				EGY_receive_su35 = yes
+				set_temp_variable = { treasury_change = -4 }
+				modify_treasury_effect = yes
+			}
+			custom_effect_tooltip = EGY_washington_reaction_tt
+			effect_tooltip = {
+				add_timed_idea = {
+					idea = EGY_spare_parts_withheld
+					days = 730
+				}
+			}
+			custom_effect_tooltip = TT_IF_THEY_REJECT
+			effect_tooltip = { add_opinion_modifier = { target = SOV modifier = small_decrease } }
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	EGY_the_vigorous_dragon = {
+		icon = recogn_china_button
+		cost = 50
+		days_re_enable = 365
+
+		visible = {
+			has_completed_focus = EGY_eagles_of_civilization
+			country_exists = CHI
+			NOT = { is_in_array = { EGY_delivered_arms = 3 } }
+		}
+
+		available = {
+			NOT = { has_war_with = CHI }
+			custom_override_tooltip = {
+				tooltip = EGY_no_arms_deal_pending_tt
+				NOT = { has_country_flag = EGY_arms_deal_pending }
+			}
+			custom_override_tooltip = {
+				tooltip = EGY_treasury_covers_3_tt
+				check_variable = { treasury > 3 }
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_the_vigorous_dragon"
+			hidden_effect = {
+				set_country_flag = { flag = EGY_arms_deal_pending value = 1 days = 90 }
+				set_variable = { EGY_arms_deal = 3 }
+				set_variable = { EGY_arms_deal_price = 3 }
+				CHI = { country_event = { id = egypt_air.1 days = 2 } }
+			}
+			custom_effect_tooltip = EGY_arms_request_chi_tt
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = {
+				EGY_receive_j10c = yes
+				set_temp_variable = { treasury_change = -3 }
+				modify_treasury_effect = yes
+			}
+			custom_effect_tooltip = EGY_washington_reaction_tt
+			effect_tooltip = {
+				add_timed_idea = {
+					idea = EGY_spare_parts_withheld
+					days = 730
+				}
+			}
+			custom_effect_tooltip = TT_IF_THEY_REJECT
+			effect_tooltip = { add_opinion_modifier = { target = CHI modifier = small_decrease } }
+		}
+
+		ai_will_do = {
+			base = 2
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	EGY_the_longbow_squadrons = {
+		icon = recogn_usa_button
+		cost = 50
+		days_re_enable = 365
+
+		visible = {
+			has_completed_focus = EGY_revive_the_arab_british_venture
+			country_exists = USA
+			NOT = { is_in_array = { EGY_delivered_arms = 11 } }
+		}
+
+		available = {
+			NOT = { has_war_with = USA }
+			NOT = { has_idea = EGY_spare_parts_withheld }
+			custom_override_tooltip = {
+				tooltip = EGY_no_arms_deal_pending_tt
+				NOT = { has_country_flag = EGY_arms_deal_pending }
+			}
+			custom_override_tooltip = {
+				tooltip = EGY_treasury_covers_2_tt
+				check_variable = { treasury > 2 }
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_the_longbow_squadrons"
+			hidden_effect = {
+				set_country_flag = { flag = EGY_arms_deal_pending value = 1 days = 90 }
+				set_variable = { EGY_arms_deal = 11 }
+				set_variable = { EGY_arms_deal_price = 2 }
+				USA = { country_event = { id = egypt_air.1 days = 2 } }
+			}
+			custom_effect_tooltip = EGY_arms_request_usa_tt
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = {
+				EGY_receive_apaches = yes
+				set_temp_variable = { treasury_change = -2 }
+				modify_treasury_effect = yes
+			}
+			custom_effect_tooltip = TT_IF_THEY_REJECT
+			effect_tooltip = { add_opinion_modifier = { target = USA modifier = small_decrease } }
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+			modifier = {
+				factor = 3
+				EGY_ai_historical_path = yes
+			}
+		}
+	}
+
+	EGY_the_nile_crocodile = {
+		icon = recogn_russia_button
+		cost = 50
+		days_re_enable = 365
+
+		visible = {
+			has_completed_focus = EGY_revive_the_arab_british_venture
+			country_exists = SOV
+			NOT = { is_in_array = { EGY_delivered_arms = 4 } }
+		}
+
+		available = {
+			NOT = { has_war_with = SOV }
+			custom_override_tooltip = {
+				tooltip = EGY_no_arms_deal_pending_tt
+				NOT = { has_country_flag = EGY_arms_deal_pending }
+			}
+			custom_override_tooltip = {
+				tooltip = EGY_treasury_covers_2_tt
+				check_variable = { treasury > 2 }
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_the_nile_crocodile"
+			hidden_effect = {
+				set_country_flag = { flag = EGY_arms_deal_pending value = 1 days = 90 }
+				set_variable = { EGY_arms_deal = 4 }
+				set_variable = { EGY_arms_deal_price = 2 }
+				SOV = { country_event = { id = egypt_air.1 days = 2 } }
+			}
+			custom_effect_tooltip = EGY_arms_request_sov_tt
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = {
+				EGY_receive_ka52 = yes
+				set_temp_variable = { treasury_change = -2 }
+				modify_treasury_effect = yes
+			}
+			custom_effect_tooltip = EGY_washington_reaction_tt
+			effect_tooltip = {
+				add_timed_idea = {
+					idea = EGY_spare_parts_withheld
+					days = 730
+				}
+			}
+			custom_effect_tooltip = TT_IF_THEY_REJECT
+			effect_tooltip = { add_opinion_modifier = { target = SOV modifier = small_decrease } }
+		}
+
+		ai_will_do = {
+			base = 4
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+			modifier = {
+				factor = 3
+				EGY_ai_historical_path = yes
+			}
+		}
+	}
+
+	EGY_replace_the_scuds = {
+		icon = missile_rocket_button
+		cost = 50
+		days_re_enable = 365
+
+		visible = {
+			has_completed_focus = EGY_project_t
+			NOT = { is_in_array = { EGY_delivered_arms = 7 } }
+		}
+
+		available = {
+			custom_override_tooltip = {
+				tooltip = EGY_no_arms_deal_pending_tt
+				NOT = { has_country_flag = EGY_arms_deal_pending }
+			}
+			custom_override_tooltip = {
+				tooltip = EGY_treasury_covers_3_tt
+				check_variable = { treasury > 3 }
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_replace_the_scuds"
+			hidden_effect = {
+				set_country_flag = { flag = EGY_arms_deal_pending value = 1 days = 90 }
+				country_event = egypt_air.17
+			}
+			custom_effect_tooltip = EGY_scud_partner_tt
+			custom_effect_tooltip = egypt_air.17.a
+			effect_tooltip = { EGY_modernize_scuds = yes }
+			custom_effect_tooltip = egypt_air.17.b
+			effect_tooltip = {
+				EGY_receive_korean_scuds = yes
+				set_temp_variable = { treasury_change = -1 }
+				modify_treasury_effect = yes
+			}
+			custom_effect_tooltip = EGY_washington_reaction_tt
+			effect_tooltip = {
+				add_timed_idea = {
+					idea = EGY_spare_parts_withheld
+					days = 730
+				}
+			}
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	EGY_order_the_umbrella = {
+		icon = missile_rocket_button
+		cost = 50
+		days_re_enable = 365
+
+		visible = {
+			has_completed_focus = EGY_the_long_range_umbrella
+			NOT = {
+				is_in_array = { EGY_delivered_arms = 5 }
+				is_in_array = { EGY_delivered_arms = 6 }
+				is_in_array = { EGY_delivered_arms = 9 }
+				is_in_array = { EGY_delivered_arms = 10 }
+			}
+		}
+
+		available = {
+			custom_override_tooltip = {
+				tooltip = EGY_no_arms_deal_pending_tt
+				NOT = { has_country_flag = EGY_arms_deal_pending }
+			}
+			custom_override_tooltip = {
+				tooltip = EGY_treasury_covers_3_5_tt
+				check_variable = { treasury > 3.5 }
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_order_the_umbrella"
+			hidden_effect = {
+				set_country_flag = { flag = EGY_arms_deal_pending value = 1 days = 90 }
+				country_event = egypt_air.18
+			}
+			custom_effect_tooltip = EGY_umbrella_supplier_tt
+			custom_effect_tooltip = egypt_air.18.a
+			effect_tooltip = {
+				EGY_receive_s300vm = yes
+				set_temp_variable = { treasury_change = -2.5 }
+				modify_treasury_effect = yes
+			}
+			custom_effect_tooltip = egypt_air.18.b
+			effect_tooltip = {
+				EGY_receive_hq9b = yes
+				set_temp_variable = { treasury_change = -2 }
+				modify_treasury_effect = yes
+			}
+			custom_effect_tooltip = EGY_washington_reaction_tt
+			effect_tooltip = {
+				add_timed_idea = {
+					idea = EGY_spare_parts_withheld
+					days = 730
+				}
+			}
+			custom_effect_tooltip = egypt_air.18.c
+			effect_tooltip = {
+				EGY_receive_iris_t = yes
+				set_temp_variable = { treasury_change = -3 }
+				modify_treasury_effect = yes
+			}
+			custom_effect_tooltip = egypt_air.18.e
+			effect_tooltip = {
+				EGY_receive_nasams = yes
+				set_temp_variable = { treasury_change = -3.5 }
+				modify_treasury_effect = yes
+			}
+		}
+
+		ai_will_do = {
+			base = 4
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	EGY_build_the_condors = {
+		icon = launch_missile
+		cost = 50
+		days_re_enable = 365
+
+		visible = {
+			has_completed_focus = EGY_revive_the_condor
+			NOT = { is_in_array = { EGY_delivered_arms = 8 } }
+		}
+
+		available = {
+			custom_override_tooltip = {
+				tooltip = EGY_no_arms_deal_pending_tt
+				NOT = { has_country_flag = EGY_arms_deal_pending }
+			}
+			custom_override_tooltip = {
+				tooltip = EGY_treasury_covers_3_tt
+				check_variable = { treasury > 3 }
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_build_the_condors"
+			hidden_effect = {
+				set_country_flag = { flag = EGY_arms_deal_pending value = 1 days = 90 }
+				set_variable = { EGY_arms_deal = 8 }
+				set_variable = { EGY_arms_deal_price = 3 }
+				EGY_conclude_arms_deal = yes
+			}
+			effect_tooltip = { EGY_receive_condors = yes }
+			custom_effect_tooltip = EGY_washington_reaction_tt
+			effect_tooltip = {
+				add_timed_idea = {
+					idea = EGY_spare_parts_withheld
+					days = 730
+				}
+			}
+			newline = yes
+			set_temp_variable = { treasury_change = -3 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 2
 			modifier = {
 				factor = 0
 				has_active_mission = bankruptcy_incoming_collapse
@@ -4196,5 +4899,601 @@ EGY_presidents_health = {
 		}
 
 		ai_will_do = { base = 3 }
+	}
+}
+
+EGY_space_program = {
+	EGY_launch_on_russian_rocket = {
+		icon = recogn_russia_button
+		custom_cost_trigger = { check_variable = { treasury > 2.0 } }
+		custom_cost_text = cost_2_0
+
+		visible = { NOT = { has_country_flag = EGY_own_launcher } }
+
+		available = {
+			custom_override_tooltip = {
+				tooltip = EGY_launch_pad_free_tt
+				EGY_launch_underway = no
+			}
+			custom_override_tooltip = {
+				tooltip = EGY_satellite_limit_tt
+				check_variable = { EGY_satellites_launched < 6 }
+			}
+			country_exists = SOV
+			NOT = { has_war_with = SOV }
+			SOV = { has_opinion = { target = ROOT value > -25 } }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_launch_on_russian_rocket"
+			activate_mission = EGY_russian_launch_mission
+			newline = yes
+			set_temp_variable = { treasury_change = -2 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	EGY_russian_launch_mission = {
+		fixed_random_seed = no
+		icon = GFX_decision_satellite
+		days_mission_timeout = 180
+		is_good = yes
+		selectable_mission = no
+		available = { hidden_trigger = { always = no } }
+		activation = { always = no }
+
+		timeout_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Mission EGY_russian_launch_mission"
+			random_list = {
+				50 = {
+					modifier = { add = 5 check_variable = { EGY_launch_experience > 0 } }
+					modifier = { add = 5 check_variable = { EGY_launch_experience > 1 } }
+					modifier = { add = 5 check_variable = { EGY_launch_experience > 2 } }
+					modifier = { add = 5 check_variable = { EGY_launch_experience > 3 } }
+					modifier = { add = 5 has_completed_focus = EGY_space_city }
+					country_event = egypt_air.20
+				}
+				50 = {
+					modifier = { add = -5 check_variable = { EGY_launch_experience > 0 } }
+					modifier = { add = -5 check_variable = { EGY_launch_experience > 1 } }
+					modifier = { add = -5 check_variable = { EGY_launch_experience > 2 } }
+					modifier = { add = -5 check_variable = { EGY_launch_experience > 3 } }
+					modifier = { add = -5 has_completed_focus = EGY_space_city }
+					country_event = egypt_air.21
+				}
+			}
+			add_to_variable = { EGY_launch_experience = 1 }
+		}
+	}
+
+	EGY_launch_on_chinese_rocket = {
+		icon = recogn_china_button
+		custom_cost_trigger = { check_variable = { treasury > 2.5 } }
+		custom_cost_text = cost_2_5
+
+		visible = { NOT = { has_country_flag = EGY_own_launcher } }
+
+		available = {
+			custom_override_tooltip = {
+				tooltip = EGY_launch_pad_free_tt
+				EGY_launch_underway = no
+			}
+			custom_override_tooltip = {
+				tooltip = EGY_satellite_limit_tt
+				check_variable = { EGY_satellites_launched < 6 }
+			}
+			country_exists = CHI
+			NOT = { has_war_with = CHI }
+			CHI = { has_opinion = { target = ROOT value > -25 } }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_launch_on_chinese_rocket"
+			activate_mission = EGY_chinese_launch_mission
+			newline = yes
+			set_temp_variable = { treasury_change = -2.5 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	EGY_chinese_launch_mission = {
+		fixed_random_seed = no
+		icon = GFX_decision_satellite
+		days_mission_timeout = 180
+		is_good = yes
+		selectable_mission = no
+		available = { hidden_trigger = { always = no } }
+		activation = { always = no }
+
+		timeout_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Mission EGY_chinese_launch_mission"
+			random_list = {
+				50 = {
+					modifier = { add = 5 check_variable = { EGY_launch_experience > 0 } }
+					modifier = { add = 5 check_variable = { EGY_launch_experience > 1 } }
+					modifier = { add = 5 check_variable = { EGY_launch_experience > 2 } }
+					modifier = { add = 5 check_variable = { EGY_launch_experience > 3 } }
+					modifier = { add = 5 has_completed_focus = EGY_space_city }
+					country_event = egypt_air.20
+				}
+				50 = {
+					modifier = { add = -5 check_variable = { EGY_launch_experience > 0 } }
+					modifier = { add = -5 check_variable = { EGY_launch_experience > 1 } }
+					modifier = { add = -5 check_variable = { EGY_launch_experience > 2 } }
+					modifier = { add = -5 check_variable = { EGY_launch_experience > 3 } }
+					modifier = { add = -5 has_completed_focus = EGY_space_city }
+					country_event = egypt_air.21
+				}
+			}
+			add_to_variable = { EGY_launch_experience = 1 }
+		}
+	}
+
+	EGY_launch_on_european_rocket = {
+		icon = GFX_decision_satellite
+		custom_cost_trigger = { check_variable = { treasury > 4.0 } }
+		custom_cost_text = cost_4_0
+
+		visible = { NOT = { has_country_flag = EGY_own_launcher } }
+
+		available = {
+			custom_override_tooltip = {
+				tooltip = EGY_launch_pad_free_tt
+				EGY_launch_underway = no
+			}
+			custom_override_tooltip = {
+				tooltip = EGY_satellite_limit_tt
+				check_variable = { EGY_satellites_launched < 6 }
+			}
+			country_exists = FRA
+			NOT = { has_war_with = FRA }
+			FRA = { has_opinion = { target = ROOT value > -25 } }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_launch_on_european_rocket"
+			activate_mission = EGY_european_launch_mission
+			newline = yes
+			set_temp_variable = { treasury_change = -4 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	EGY_european_launch_mission = {
+		fixed_random_seed = no
+		icon = GFX_decision_satellite
+		days_mission_timeout = 240
+		is_good = yes
+		selectable_mission = no
+		available = { hidden_trigger = { always = no } }
+		activation = { always = no }
+
+		timeout_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Mission EGY_european_launch_mission"
+			random_list = {
+				65 = {
+					modifier = { add = 5 check_variable = { EGY_launch_experience > 0 } }
+					modifier = { add = 5 check_variable = { EGY_launch_experience > 1 } }
+					modifier = { add = 5 check_variable = { EGY_launch_experience > 2 } }
+					modifier = { add = 5 check_variable = { EGY_launch_experience > 3 } }
+					modifier = { add = 5 has_completed_focus = EGY_space_city }
+					country_event = egypt_air.20
+				}
+				35 = {
+					modifier = { add = -5 check_variable = { EGY_launch_experience > 0 } }
+					modifier = { add = -5 check_variable = { EGY_launch_experience > 1 } }
+					modifier = { add = -5 check_variable = { EGY_launch_experience > 2 } }
+					modifier = { add = -5 check_variable = { EGY_launch_experience > 3 } }
+					modifier = { add = -5 has_completed_focus = EGY_space_city }
+					country_event = egypt_air.21
+				}
+			}
+			add_to_variable = { EGY_launch_experience = 1 }
+		}
+	}
+
+	EGY_launch_own_rocket = {
+		icon = GFX_decision_nko_rocket
+		custom_cost_trigger = { check_variable = { treasury > 1.5 } }
+		custom_cost_text = cost_1_5
+
+		visible = { has_country_flag = EGY_own_launcher }
+
+		available = {
+			custom_override_tooltip = {
+				tooltip = EGY_launch_pad_free_tt
+				EGY_launch_underway = no
+			}
+			custom_override_tooltip = {
+				tooltip = EGY_satellite_limit_tt
+				check_variable = { EGY_satellites_launched < 6 }
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_launch_own_rocket"
+			activate_mission = EGY_own_launch_mission
+			newline = yes
+			set_temp_variable = { treasury_change = -1.5 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	EGY_own_launch_mission = {
+		fixed_random_seed = no
+		icon = GFX_decision_satellite
+		days_mission_timeout = 120
+		is_good = yes
+		selectable_mission = no
+		available = { hidden_trigger = { always = no } }
+		activation = { always = no }
+
+		timeout_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Mission EGY_own_launch_mission"
+			random_list = {
+				60 = {
+					modifier = { add = 5 check_variable = { EGY_launch_experience > 0 } }
+					modifier = { add = 5 check_variable = { EGY_launch_experience > 1 } }
+					modifier = { add = 5 check_variable = { EGY_launch_experience > 2 } }
+					modifier = { add = 5 check_variable = { EGY_launch_experience > 3 } }
+					modifier = { add = 5 has_completed_focus = EGY_space_city }
+					country_event = egypt_air.20
+				}
+				40 = {
+					modifier = { add = -5 check_variable = { EGY_launch_experience > 0 } }
+					modifier = { add = -5 check_variable = { EGY_launch_experience > 1 } }
+					modifier = { add = -5 check_variable = { EGY_launch_experience > 2 } }
+					modifier = { add = -5 check_variable = { EGY_launch_experience > 3 } }
+					modifier = { add = -5 has_completed_focus = EGY_space_city }
+					country_event = egypt_air.21
+				}
+			}
+			add_to_variable = { EGY_launch_experience = 1 }
+		}
+	}
+
+	EGY_launcher_test_flight = {
+		icon = GFX_decision_nko_rocket
+		custom_cost_trigger = { check_variable = { treasury > 5.0 } }
+		custom_cost_text = cost_5_0
+
+		visible = {
+			has_completed_focus = EGY_an_egyptian_launcher
+			NOT = { has_country_flag = EGY_own_launcher }
+		}
+
+		available = {
+			custom_override_tooltip = {
+				tooltip = EGY_launch_pad_free_tt
+				EGY_launch_underway = no
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_launcher_test_flight"
+			activate_mission = EGY_launcher_test_mission
+			newline = yes
+			set_temp_variable = { treasury_change = -5 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	EGY_launcher_test_mission = {
+		fixed_random_seed = no
+		icon = GFX_decision_nko_rocket
+		days_mission_timeout = 240
+		is_good = yes
+		selectable_mission = no
+		available = { hidden_trigger = { always = no } }
+		activation = { always = no }
+
+		timeout_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Mission EGY_launcher_test_mission"
+			random_list = {
+				40 = {
+					modifier = { add = 5 check_variable = { EGY_launch_experience > 0 } }
+					modifier = { add = 5 check_variable = { EGY_launch_experience > 1 } }
+					modifier = { add = 5 check_variable = { EGY_launch_experience > 2 } }
+					modifier = { add = 5 check_variable = { EGY_launch_experience > 3 } }
+					modifier = { add = 5 has_completed_focus = EGY_space_city }
+					country_event = egypt_air.22
+				}
+				60 = {
+					modifier = { add = -5 check_variable = { EGY_launch_experience > 0 } }
+					modifier = { add = -5 check_variable = { EGY_launch_experience > 1 } }
+					modifier = { add = -5 check_variable = { EGY_launch_experience > 2 } }
+					modifier = { add = -5 check_variable = { EGY_launch_experience > 3 } }
+					modifier = { add = -5 has_completed_focus = EGY_space_city }
+					country_event = egypt_air.23
+				}
+			}
+			add_to_variable = { EGY_launch_experience = 1 }
+		}
+	}
+
+	EGY_crewed_flight = {
+		icon = GFX_decision_nko_rocket
+		custom_cost_trigger = { check_variable = { treasury > 15.0 } }
+		custom_cost_text = cost_15_0
+
+		visible = {
+			has_completed_focus = EGY_an_egyptian_in_orbit
+			NOT = { has_country_flag = EGY_crew_returned }
+		}
+
+		available = {
+			custom_override_tooltip = {
+				tooltip = EGY_launch_pad_free_tt
+				EGY_launch_underway = no
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_crewed_flight"
+			activate_mission = EGY_crewed_flight_mission
+			newline = yes
+			set_temp_variable = { treasury_change = -15 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	EGY_crewed_flight_mission = {
+		fixed_random_seed = no
+		icon = GFX_decision_nko_rocket
+		days_mission_timeout = 365
+		is_good = yes
+		selectable_mission = no
+		available = { hidden_trigger = { always = no } }
+		activation = { always = no }
+
+		timeout_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Mission EGY_crewed_flight_mission"
+			random_list = {
+				50 = {
+					modifier = { add = 5 check_variable = { EGY_launch_experience > 0 } }
+					modifier = { add = 5 check_variable = { EGY_launch_experience > 1 } }
+					modifier = { add = 5 check_variable = { EGY_launch_experience > 2 } }
+					modifier = { add = 5 check_variable = { EGY_launch_experience > 3 } }
+					modifier = { add = 5 has_completed_focus = EGY_space_city }
+					country_event = egypt_air.24
+				}
+				50 = {
+					modifier = { add = -5 check_variable = { EGY_launch_experience > 0 } }
+					modifier = { add = -5 check_variable = { EGY_launch_experience > 1 } }
+					modifier = { add = -5 check_variable = { EGY_launch_experience > 2 } }
+					modifier = { add = -5 check_variable = { EGY_launch_experience > 3 } }
+					modifier = { add = -5 has_completed_focus = EGY_space_city }
+					country_event = egypt_air.25
+				}
+			}
+			add_to_variable = { EGY_launch_experience = 1 }
+		}
+	}
+
+	EGY_lunar_lander = {
+		icon = GFX_decision_nko_rocket
+		custom_cost_trigger = { check_variable = { treasury > 25.0 } }
+		custom_cost_text = cost_25_0
+
+		visible = {
+			has_completed_focus = EGY_a_crescent_over_the_moon
+			NOT = { has_country_flag = EGY_reached_the_moon }
+		}
+
+		available = {
+			custom_override_tooltip = {
+				tooltip = EGY_launch_pad_free_tt
+				EGY_launch_underway = no
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_lunar_lander"
+			activate_mission = EGY_lunar_lander_mission
+			newline = yes
+			set_temp_variable = { treasury_change = -25 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 2
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	EGY_lunar_lander_mission = {
+		fixed_random_seed = no
+		icon = GFX_decision_nko_rocket
+		days_mission_timeout = 730
+		is_good = yes
+		selectable_mission = no
+		available = { hidden_trigger = { always = no } }
+		activation = { always = no }
+
+		timeout_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Mission EGY_lunar_lander_mission"
+			random_list = {
+				35 = {
+					modifier = { add = 5 check_variable = { EGY_launch_experience > 0 } }
+					modifier = { add = 5 check_variable = { EGY_launch_experience > 1 } }
+					modifier = { add = 5 check_variable = { EGY_launch_experience > 2 } }
+					modifier = { add = 5 check_variable = { EGY_launch_experience > 3 } }
+					modifier = { add = 5 has_completed_focus = EGY_space_city }
+					country_event = egypt_air.26
+				}
+				65 = {
+					modifier = { add = -5 check_variable = { EGY_launch_experience > 0 } }
+					modifier = { add = -5 check_variable = { EGY_launch_experience > 1 } }
+					modifier = { add = -5 check_variable = { EGY_launch_experience > 2 } }
+					modifier = { add = -5 check_variable = { EGY_launch_experience > 3 } }
+					modifier = { add = -5 has_completed_focus = EGY_space_city }
+					country_event = egypt_air.27
+				}
+			}
+			add_to_variable = { EGY_launch_experience = 1 }
+		}
+	}
+
+	EGY_desert_survey = {
+		icon = GFX_decision_asteroid_mining
+		custom_cost_trigger = { check_variable = { treasury > 3.0 } }
+		custom_cost_text = cost_3_0
+		fixed_random_seed = no
+		days_remove = 180
+
+		visible = { has_completed_focus = EGY_treasures_of_the_eastern_desert }
+
+		available = {
+			custom_override_tooltip = {
+				tooltip = EGY_desert_deposits_limit_tt
+				check_variable = { EGY_desert_deposits < 4 }
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_desert_survey"
+			set_temp_variable = { treasury_change = -3 }
+			modify_treasury_effect = yes
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove EGY_desert_survey"
+			random_list = {
+				60 = { EGY_find_desert_deposit = yes }
+				40 = { custom_effect_tooltip = EGY_desert_survey_empty_tt }
+			}
+		}
+
+		ai_will_do = {
+			base = 4
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	EGY_share_satellite_data = {
+		icon = GFX_decision_satellite
+		cost = 25
+		days_re_enable = 730
+
+		target_array = global.AU_member
+		target_root_trigger = { has_completed_focus = EGY_the_african_space_agency }
+
+		target_trigger = {
+			FROM = {
+				exists = yes
+				NOT = { tag = ROOT }
+				NOT = { has_war_with = ROOT }
+				NOT = { has_idea = EGY_satellite_data_idea }
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_share_satellite_data"
+			FROM = {
+				add_timed_idea = {
+					idea = EGY_satellite_data_idea
+					days = 730
+				}
+			}
+			newline = yes
+			set_temp_variable = { percent_change = 4 }
+			set_temp_variable = { tag_index = ROOT.id }
+			set_temp_variable = { influence_target = FROM.id }
+			change_influence_percentage = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = {
+				factor = 3
+				FROM = { is_neighbor_of = ROOT }
+			}
+		}
 	}
 }
