@@ -62,6 +62,8 @@
 @max_debt_ratio = 5
 # Target share of gross income used for debt service after a financial collapse
 @financial_collapse_debt_service_target = 0.75
+# Artsakh's opening weekly surplus before Armenian taxes is about 0.15.
+@marz_weekly_tax = 0.15
 # CP Policy Rate value
 @cp_policy_rate_interest = 0.33
 
@@ -282,7 +284,7 @@ set_money_stream_gate = {
 				original_tag = GRE original_tag = GRN original_tag = HEZ original_tag = HLS original_tag = HOL original_tag = HUN
 				original_tag = IRQ original_tag = ISR original_tag = ITA original_tag = JAP original_tag = KAZ original_tag = KHM
 				original_tag = KOR original_tag = KOS original_tag = LBA original_tag = LIC original_tag = MNT original_tag = NKO
-				original_tag = NKR original_tag = NRY original_tag = PER original_tag = QAT original_tag = RAJ original_tag = ROM
+				original_tag = NRY original_tag = PER original_tag = QAT original_tag = RAJ original_tag = ROM
 				original_tag = SAU original_tag = SIN original_tag = SMA original_tag = SOO original_tag = SOV original_tag = SPR
 				original_tag = SWE original_tag = SYR original_tag = TAJ original_tag = TAT original_tag = TNZ original_tag = TRP
 				original_tag = TUR original_tag = UKR original_tag = USA original_tag = VEN original_tag = WAA
@@ -1215,14 +1217,12 @@ calculate_additional_income_rate = {
 	}
 	# Armenia
 	else_if = {
-		limit = { original_tag = ARM }
-		if = {
-			limit = {
-				has_idea = ARM_has_artsakh_idea
-			}
-			set_variable = { additional_income_ARM_marz_arm = 0.350 }
-			add_to_variable = { additional_income_rate = additional_income_ARM_marz_arm }
+		limit = {
+			tag = ARM
+			NKR_pays_marz_tax = yes
 		}
+		set_variable = { additional_income_ARM_marz_arm = @marz_weekly_tax }
+		add_to_variable = { additional_income_rate = additional_income_ARM_marz_arm }
 	}
 	# Belarus
 	else_if = {
@@ -2611,6 +2611,10 @@ restructure_debt_after_financial_collapse = {
 				divide = debt_fx_factor
 			}
 		}
+		# Subjects cannot default, and the service target alone can leave them at 50% interest.
+		if = { limit = { is_ai = yes is_subject = yes }
+			set_temp_variable = { restructured_debt = { value = restructured_debt min = gdp_total } }
+		}
 		if = { limit = { check_variable = { debt > restructured_debt } }
 			set_variable = { debt = restructured_debt }
 		}
@@ -3748,14 +3752,6 @@ calculate_additional_expense_rate = {
 	# Country Specific
 	if = { limit = { check_variable = { money_stream_gate = 0 } } }
 	else_if = {
-		limit = { original_tag = NKR }
-		if = {
-			limit = { has_idea = NKR_marz_arm }
-			set_variable = { additional_expense_NKR_marz_arm = 0.350 }
-			add_to_variable = { additional_expenses_rate = additional_expense_NKR_marz_arm }
-		}
-	}
-	else_if = {
 		limit = { original_tag = CAN }
 		CAN_calculate_subsidy_bill = yes
 		add_to_variable = { additional_expenses_rate = CAN_subsidy_total }
@@ -4171,6 +4167,17 @@ calculate_additional_expense_rate = {
 	#Compensate for inflation on the final value
 	set_temp_variable = { additional_expenses_inflation = { value = 1 add = modifier@inflation_cost_multiplier_modifier } }
 	multiply_variable = { additional_expenses_rate = additional_expenses_inflation }
+
+	# A transfer must cost exactly what Armenia receives, regardless of local inflation.
+	if = {
+		limit = {
+			tag = NKR
+			NKR_pays_marz_tax = yes
+		}
+		set_variable = { additional_expense_NKR_marz_arm = @marz_weekly_tax }
+		add_to_variable = { additional_expenses_rate = additional_expense_NKR_marz_arm }
+	}
+
 	if = {
 		limit = {
 			OR = {
