@@ -1,13 +1,31 @@
-# Shared accession gates for NATO candidates that need more than the generic checks (Ukraine, Georgia, Moldova).
-# To add a candidate: list it in NATO_gate_candidate, give it a partner profile in NATO_gate_set_partners and its territory and government rules below.
+# Shared accession gates for NATO candidates: every player country that may join, plus the AI of Ukraine, Georgia and Moldova.
+# A candidate's own supporter and opponent come from the NATO_history_champions and NATO_history_opponents arrays in its history file.
 # Partners and their trust live in the candidate's parallel arrays NATO_gate_partners, NATO_gate_trust and NATO_gate_stance.
 
-# Scope: any country. A candidate that uses the accession gates.
+# Scope: any country. The country can join the Alliance and sees the NATO category, so it gets partners.
+NATO_gate_possible_candidate = {
+	can_join_NATO = yes
+	NATO_possible_countries = yes
+}
+
+# Scope: any country. A candidate that uses the accession gates. Other AI countries keep the generic accession path.
 NATO_gate_candidate = {
 	OR = {
+		is_ai = no
 		original_tag = UKR
 		original_tag = GEO
 		original_tag = MLV
+	}
+}
+
+# Scope: partner. It has a say in the accession: a NATO member, or Ukraine, which only Russia lists as a partner while outside the Alliance.
+NATO_gate_partner_active = {
+	OR = {
+		has_idea = NATO_member
+		AND = {
+			original_tag = UKR
+			exists = yes
+		}
 	}
 }
 
@@ -84,14 +102,17 @@ NATO_gate_partner_block = {
 # Scope: candidate, inside an any_of or for_each_loop over NATO_gate_partners that names its loop variables v (partner id) and i (slot).
 # The AI partner in slot i stalls the accession: its trust is below 60, it does not support the candidate, and it holds a grudge, a block condition applies to it or the candidate gives a reason.
 NATO_gate_slot_stalls = {
+	NATO_gate_candidate = yes
 	check_variable = { NATO_gate_trust^i < 60 }
 	check_variable = { NATO_gate_stance^i < 1 }
 	var:v = {
 		is_ai = yes
-		has_idea = NATO_member
+		NATO_gate_partner_active = yes
 	}
 	OR = {
 		check_variable = { NATO_gate_stance^i < 0 }
+		# No member takes Russia on trust.
+		original_tag = SOV
 		NATO_gate_candidate_block = yes
 		var:v = { NATO_gate_partner_block = yes }
 	}

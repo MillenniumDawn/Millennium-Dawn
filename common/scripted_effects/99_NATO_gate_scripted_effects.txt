@@ -31,7 +31,7 @@ NATO_gate_recount_supporters = {
 		value = p
 		index = k
 		if = {
-			limit = { var:p = { has_idea = NATO_member } }
+			limit = { var:p = { NATO_gate_partner_active = yes } }
 			add_to_variable = { NATO_gate_partner_total = 1 }
 			# The GUI blocks list partner slots: further supporters, further opponents and the core partners.
 			if = {
@@ -124,7 +124,10 @@ NATO_gate_shift_all_trust = {
 # - gate_influence_cut: Percentage points of Russian influence removed, only while Russia has more than 3% in the partner
 NATO_gate_cut_partner_influence = {
 	if = {
-		limit = { NATO_gate_sov_influence_3 = yes }
+		limit = {
+			NATO_gate_sov_influence_3 = yes
+			var:gate_candidate = { NOT = { original_tag = SOV } }
+		}
 		set_temp_variable = { percent_change = gate_influence_cut }
 		multiply_temp_variable = { percent_change = -1 }
 		set_temp_variable = { tag_index = SOV }
@@ -173,9 +176,13 @@ NATO_gate_add_partner = {
 		limit = { check_variable = { gate_new_stance < 0 } }
 		set_temp_variable = { gate_new_trust = -20 }
 	}
-	add_to_array = { NATO_gate_partners = gate_new_partner }
-	add_to_array = { NATO_gate_stance = gate_new_stance }
-	add_to_array = { NATO_gate_trust = gate_new_trust }
+	# A candidate is never its own partner.
+	if = {
+		limit = { NOT = { check_variable = { gate_new_partner = THIS.id } } }
+		add_to_array = { NATO_gate_partners = gate_new_partner }
+		add_to_array = { NATO_gate_stance = gate_new_stance }
+		add_to_array = { NATO_gate_trust = gate_new_trust }
+	}
 }
 
 # Effect: NATO_gate_set_partners
@@ -408,7 +415,7 @@ NATO_road_refresh_partner_decisions = {
 			set_temp_variable = { gate_partner_id = THIS.id }
 			if = {
 				limit = {
-					has_idea = NATO_member
+					NATO_gate_partner_active = yes
 					NOT = { NATO_gate_trust_maxed = yes }
 					ROOT = {
 						OR = {
@@ -423,6 +430,7 @@ NATO_road_refresh_partner_decisions = {
 							NOT = { has_country_flag = NATO_road_discussions_held_@PREV }
 							NOT = { has_country_flag = NATO_road_discussions_wait_@PREV }
 						}
+						remove_targeted_decision = { target = PREV decision = NATO_road_open_discussions }
 						activate_targeted_decision = { target = PREV decision = NATO_road_open_discussions }
 					}
 					if = {
@@ -430,8 +438,8 @@ NATO_road_refresh_partner_decisions = {
 							has_country_flag = NATO_road_discussions_held_@PREV
 							NOT = { has_country_flag = NATO_road_talks_3_@PREV }
 							NOT = { has_country_flag = NATO_road_talks_wait_@PREV }
-						remove_targeted_decision = { target = PREV decision = NATO_road_open_discussions }
 						}
+						remove_targeted_decision = { target = PREV decision = NATO_road_bilateral_talks }
 						activate_targeted_decision = { target = PREV decision = NATO_road_bilateral_talks }
 					}
 					if = {
@@ -439,8 +447,8 @@ NATO_road_refresh_partner_decisions = {
 							has_country_flag = NATO_road_talks_held_@PREV
 							NOT = { has_country_flag = NATO_road_exercises_4_@PREV }
 							NOT = { has_country_flag = NATO_road_exercises_wait_@PREV }
-						remove_targeted_decision = { target = PREV decision = NATO_road_bilateral_talks }
 						}
+						remove_targeted_decision = { target = PREV decision = NATO_road_joint_exercises }
 						activate_targeted_decision = { target = PREV decision = NATO_road_joint_exercises }
 					}
 				}
@@ -448,4 +456,3 @@ NATO_road_refresh_partner_decisions = {
 		}
 	}
 }
-						remove_targeted_decision = { target = PREV decision = NATO_road_joint_exercises }
