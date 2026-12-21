@@ -181,6 +181,9 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   `unlock_decision_category_tooltip` name a definition the engine looks up at render. A
   stale name leaves the tooltip empty while the unlock still happens. The category form
   takes the bare token only.
+- `untargeted-decision-activation` (WARNING): `activate_decision` names a decision with
+  `targets`, `target_trigger`, `target_array` or `state_target`. WARNING until the
+  Dutch Suriname calls fixed in #7674 reach main, then ERROR.
 - `validate_formable_commitment_sync` (ERROR): contract in `formable-reference.md`.
 - `decision-cosmetic-targeting` (WARNING): explicit country targeting is a review
   candidate when the script does not use `FROM` or a `war_with_target_on_*` hint.
