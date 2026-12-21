@@ -29,7 +29,13 @@ EGY_setup_projects = {
 	set_variable = { EGY_project_cost^14 = 3 }
 	set_variable = { EGY_project_cost^15 = 6 }
 	set_variable = { EGY_project_progress^1 = 20 }
-	set_variable = { EGY_project_selected = 1 }
+	add_to_array = { EGY_project_detail = 1 }
+	add_to_array = { EGY_project_tabs = 0 }
+	add_to_array = { EGY_project_tabs = 1 }
+	add_to_array = { EGY_project_tabs = 2 }
+	add_to_array = { EGY_project_tabs = 3 }
+	add_to_array = { EGY_project_tabs = 4 }
+	add_to_array = { EGY_project_tabs = 5 }
 	EGY_rebuild_project_cards = yes
 }
 
@@ -65,6 +71,14 @@ EGY_rebuild_project_cards = {
 		add_to_array = { EGY_project_cards = 14 }
 		add_to_array = { EGY_project_cards = 15 }
 	}
+	for_each_loop = {
+		array = EGY_project_cards
+		value = project_id
+		if = {
+			limit = { check_variable = { EGY_project_state^project_id < 2 } }
+			EGY_set_project_leader = yes
+		}
+	}
 }
 
 # Parameters:
@@ -85,8 +99,8 @@ EGY_unlock_project = {
 }
 
 # Parameters:
-# - project_id (set by the caller): project to start
-EGY_start_project = {
+# - project_id (set by the caller): project that takes on the style of the current government
+EGY_set_project_leader = {
 	if = {
 		limit = { EGY_follows_morsi_projects = yes }
 		set_variable = { EGY_project_leader^project_id = 2 }
@@ -96,6 +110,12 @@ EGY_start_project = {
 		set_variable = { EGY_project_leader^project_id = 3 }
 	}
 	else = { set_variable = { EGY_project_leader^project_id = 1 } }
+}
+
+# Parameters:
+# - project_id (set by the caller): project to start
+EGY_start_project = {
+	EGY_set_project_leader = yes
 	if = {
 		limit = { check_variable = { project_id = 1 } }
 		if = {

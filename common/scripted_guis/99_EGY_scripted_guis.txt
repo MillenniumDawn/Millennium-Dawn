@@ -79,5 +79,127 @@ scripted_gui = {
 		window_name = "EGY_great_projects_ui_window"
 		dirty = global.EGY_great_projects_dirty_update_var
 		ai_enabled = { always = no }
+
+		effects = {
+			egy_gp_open_button_click = {
+				if = {
+					limit = { has_country_flag = EGY_projects_window_open }
+					clr_country_flag = EGY_projects_window_open
+				}
+				else = {
+					set_country_flag = EGY_projects_window_open
+					EGY_rebuild_project_cards = yes
+				}
+				EGY_bump_great_projects_gui = yes
+			}
+		}
+	}
+
+	EGY_projects_window_ui = {
+		context_type = player_context
+		window_name = "EGY_projects_window"
+		dirty = global.EGY_great_projects_dirty_update_var
+		ai_enabled = { always = no }
+
+		visible = {
+			original_tag = EGY
+			has_country_flag = EGY_projects_window_open
+		}
+
+		dynamic_lists = {
+			egy_projects_tabs = {
+				array = EGY_project_tabs
+				entry_container = "EGY_project_tab_entry"
+			}
+			egy_projects_grid = {
+				array = EGY_project_cards
+				entry_container = "EGY_project_card_entry"
+			}
+			egy_projects_detail_grid = {
+				array = EGY_project_detail
+				entry_container = "EGY_project_detail_entry"
+			}
+		}
+
+		effects = {
+			egy_projects_close_click = {
+				clr_country_flag = EGY_projects_window_open
+				EGY_bump_great_projects_gui = yes
+			}
+			egy_tab_button_click = {
+				set_variable = { EGY_project_tab = v }
+				EGY_rebuild_project_cards = yes
+				EGY_bump_great_projects_gui = yes
+			}
+			egy_card_button_click = {
+				clear_array = EGY_project_detail
+				add_to_array = { EGY_project_detail = v }
+				EGY_bump_great_projects_gui = yes
+			}
+			egy_card_start_click = {
+				log = "[GetDateText]: [Root.GetTag]: EGY_projects_window start clicked"
+				set_temp_variable = { project_id = v }
+				EGY_start_project = yes
+			}
+			egy_card_plus_click = {
+				set_temp_variable = { project_id = v }
+				add_to_variable = { EGY_project_funding^project_id = 1 }
+				EGY_update_projects_expense = yes
+			}
+			egy_card_minus_click = {
+				set_temp_variable = { project_id = v }
+				add_to_variable = { EGY_project_funding^project_id = -1 }
+				EGY_update_projects_expense = yes
+			}
+			egy_detail_option_button_click = {
+				log = "[GetDateText]: [Root.GetTag]: EGY_projects_window leader option clicked"
+				set_temp_variable = { project_id = v }
+				EGY_take_project_option = yes
+			}
+		}
+
+		triggers = {
+			egy_tab_active_visible = { check_variable = { EGY_project_tab = v } }
+			egy_card_selected_visible = { check_variable = { EGY_project_detail^0 = v } }
+			egy_card_dim_visible = {
+				NOT = { check_variable = { EGY_project_state^v = 2 } }
+				NOT = { check_variable = { EGY_project_state^v = 3 } }
+			}
+			egy_card_cost_visible = { check_variable = { EGY_project_state^v = 2 } }
+			egy_card_warning_visible = {
+				check_variable = { EGY_project_state^v = 2 }
+				check_variable = { EGY_project_funding^v = 0 }
+			}
+			egy_card_progress_visible = {
+				OR = {
+					check_variable = { EGY_project_state^v = 2 }
+					check_variable = { EGY_project_progress^v > 0 }
+				}
+				NOT = { check_variable = { EGY_project_state^v > 2 } }
+			}
+			egy_card_weeks_visible = { check_variable = { EGY_project_state^v = 2 } }
+			egy_card_minus_visible = { check_variable = { EGY_project_state^v = 2 } }
+			egy_card_plus_visible = { check_variable = { EGY_project_state^v = 2 } }
+			egy_card_minus_click_enabled = { check_variable = { EGY_project_funding^v > 0 } }
+			egy_card_plus_click_enabled = { check_variable = { EGY_project_funding^v < 3 } }
+			egy_card_status_visible = { NOT = { check_variable = { EGY_project_state^v = 1 } } }
+			egy_card_start_visible = { check_variable = { EGY_project_state^v = 1 } }
+			egy_detail_option_button_visible = {
+				set_temp_variable = { project_id = v }
+				NOT = { check_variable = { EGY_project_state^v > 2 } }
+				check_variable = { EGY_project_option^v = 0 }
+				EGY_project_has_option = yes
+			}
+			egy_detail_option_button_click_enabled = {
+				set_temp_variable = { project_id = v }
+				EGY_project_option_available = yes
+			}
+		}
+
+		properties = {
+			egy_card_picture = { image = "[EGY_project_picture]" }
+			egy_card_progress = { frame = EGY_project_progress^v }
+			egy_detail_picture = { image = "[EGY_project_picture]_large" }
+		}
 	}
 }
