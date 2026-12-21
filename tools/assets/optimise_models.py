@@ -153,8 +153,16 @@ def run_dir(name):
     return path
 
 
+def _read_json(path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except ValueError as error:
+        error.add_note(f"Reading {path}")
+        raise
+
+
 def load(run):
-    return json.loads((run / "manifest.json").read_text(encoding="utf-8"))
+    return _read_json(run / "manifest.json")
 
 
 def save(run, manifest):
@@ -162,7 +170,7 @@ def save(run, manifest):
 
 
 def write(path, text):
-    with open(path, "w", encoding="utf-8", newline="") as handle:
+    with path.open("w", encoding="utf-8", newline="") as handle:
         handle.write(text)
 
 
@@ -321,10 +329,11 @@ def _renders(run, item, view):
     from PIL import Image
 
     folder = run / "renders" / item["id"]
-    return [
-        Image.open(folder / f"{side}_{view[0]}.png").convert("RGBA")
-        for side in ("before", "after")
-    ]
+    images = []
+    for side in ("before", "after"):
+        with Image.open(folder / f"{side}_{view[0]}.png") as image:
+            images.append(image.convert("RGBA"))
+    return images
 
 
 def _after_hash(run, item):
@@ -346,10 +355,12 @@ def measure(run, item):
         "bounds_drift": mesh_review.bounds_drift(shapes[0][0], shapes[1][0]),
         "views": {},
     }
+    spots = {}
     for view in mesh_pack.VIEWS:
         name = view[0]
         images = _renders(run, item, view)
         alpha = [np.asarray(i.getchannel("A")) for i in images]
+        spots[name] = mesh_review.shape_spots(*alpha)
         gray = []
         for image in images:
             flat = Image.new("RGBA", image.size, (128, 128, 128, 255))
@@ -362,28 +373,15 @@ def measure(run, item):
     views = metrics["views"].values()
     metrics["silhouette_iou_min"] = min(v["silhouette_iou"] for v in views)
     metrics["ssim_mean"] = round(sum(v["ssim"] for v in views) / len(views), 4)
+    renders = run / "renders" / item["id"]
     checks = [
-        json.loads(
-            (run / "renders" / item["id"] / f"{side}_checks.json").read_text(
-                encoding="utf-8"
-            )
-        )
-        for side in ("before", "after")
+        _read_json(renders / f"{side}_checks.json") for side in ("before", "after")
     ]
     metrics["intersection_share"] = [c["intersection_share"] for c in checks]
     metrics["limit"] = limit_of(item)
-    metrics["shape_spots"] = {
-        view[0]: mesh_review.shape_spots(
-            *(np.asarray(i.getchannel("A")) for i in _renders(run, item, view))
-        )
-        for view in mesh_pack.VIEWS
-    }
+    metrics["shape_spots"] = spots
     metrics["check_failures"] = mesh_review.gate(
-        checks[0],
-        checks[1],
-        item["triangles_after"],
-        limit_of(item),
-        spots=metrics["shape_spots"],
+        checks[0], checks[1], item["triangles_after"], metrics["limit"], spots=spots
     )
     (run / "metrics").mkdir(exist_ok=True)
     write(run / "metrics" / f"{item['id']}.json", json.dumps(metrics, indent=1))
@@ -437,8 +435,7 @@ def compose_sheet(run, item, metrics):
 
     font = ImageFont.load_default(size=20)
     before, after = metrics["triangles"]
-    # (text, band colour or None)
-    lines = [
+    lines: list[tuple[str, tuple[int, int, int] | None]] = [
         (
             f"{item['id']}   {before:,} -> {after:,} triangles (budget "
             f"{item['budget']:,}, limit {limit_of(item):,})   silhouette "
@@ -606,7 +603,7 @@ def apply(args):
         if not metrics_path.exists():
             problems[item["rel"]] = ["not reviewed yet: run render first"]
         else:
-            metrics = json.loads(metrics_path.read_text(encoding="utf-8"))
+            metrics = _read_json(metrics_path)
             if metrics.get("after_sha256") != _after_hash(run, item):
                 problems[item["rel"]] = ["changed since its review: run render again"]
             elif metrics.get("check_failures"):

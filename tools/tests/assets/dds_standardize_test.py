@@ -135,7 +135,7 @@ _UNREADABLE = {
 def test_read_reports_what_it_cannot_decode(data, start):
     kind, payload, problem = dds_standardize.read(data)
     assert kind is None and payload is None
-    assert problem.startswith(start)
+    assert problem is not None and problem.startswith(start)
 
 
 def test_raw_file_round_trips_exactly():
@@ -165,25 +165,24 @@ def test_quality_gate(rgba, passes):
 
 def _format(data):
     """(fourcc or "raw", width, height, levels) of a legacy DDS."""
-    texture, _ = dds_mipmaps.read_header(data)
+    texture, problem = dds_mipmaps.read_header(data)
+    assert texture is not None, problem
     name = texture.fourcc.decode() if texture.fourcc else "raw"
     return name, texture.width, texture.height, texture.mipmaps
 
 
 _PORTRAIT = _noise(120, 160)
-_CHAINED_ICON = dds_mipmaps.add(
-    dds_standardize.as_raw(_noise(16, 16)),
-    dds_mipmaps.read_header(dds_standardize.as_raw(_noise(16, 16)))[0],
-)
+_RAW_ICON = dds_standardize.as_raw(_noise(16, 16))
+_CHAINED_ICON = dds_mipmaps.apply(_RAW_ICON, "add")
 _MODEL = dds_standardize.as_blocks(_noise(64, 32), b"DXT1")
-_MODEL_CHAINED = dds_mipmaps.add(_MODEL, dds_mipmaps.read_header(_MODEL)[0])
+_MODEL_CHAINED = dds_mipmaps.apply(_MODEL, "add")
 
 # case: (path, file bytes, max size, what was done, resulting format)
 _STANDARDIZE_CASES = {
     "terrain is kept": ("map/terrain/a.dds", _dx10(_ICON, 91), None, [], None),
     "standard icon is left": (
         "gfx/interface/a.dds",
-        dds_standardize.as_raw(_noise(16, 16)),
+        _RAW_ICON,
         None,
         [],
         None,
@@ -237,6 +236,20 @@ _STANDARDIZE_CASES = {
         ["replaced the DX10 header"],
         ("DXT5", 8, 8, 1),
     ),
+    "compressed portrait keeps its blocks": (
+        "gfx/leaders/USA/a.dds",
+        _MODEL,
+        None,
+        [],
+        None,
+    ),
+    "truncated dx10 blocks": (
+        "gfx/models/a.dds",
+        _dx10(_ICON, 77, bytes(8)),
+        4,
+        ["skipped: truncated"],
+        None,
+    ),
     "large portrait": (
         "gfx/leaders/USA/a.dds",
         dds_standardize.as_raw(_PORTRAIT),
@@ -265,6 +278,13 @@ _STANDARDIZE_CASES = {
         ["compressed, as the standards say", "mipmaps added"],
         ("DXT5", 16, 16, 5),
     ),
+    "model already at the size limit keeps its stored levels": (
+        "gfx/models/a.dds",
+        _MODEL_CHAINED,
+        64,
+        [],
+        None,
+    ),
     "model texture drops stored levels to fit": (
         "gfx/models/a.dds",
         _MODEL_CHAINED,
@@ -281,7 +301,7 @@ _STANDARDIZE_CASES = {
     ),
     "max size leaves icons alone": (
         "gfx/interface/a.dds",
-        dds_standardize.as_blocks(_noise(64, 32), b"DXT1"),
+        _MODEL,
         16,
         [],
         None,
