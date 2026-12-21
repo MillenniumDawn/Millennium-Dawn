@@ -1514,7 +1514,7 @@ focus_tree = {
 			modify_social_conservatism_government = yes
 			set_temp_variable = { temp_opinion = 10 }
 			change_the_ulema_opinion = yes
-			hidden_effect = { add_to_variable = { SYR_islamist_grievance = 5 } }
+			add_to_variable = { SYR_islamist_grievance = 5 }
 			custom_effect_tooltip = SYR_islamist_grievance_5_5_tt
 			custom_effect_tooltip = if_the_ulema_opinion_at_least_enthusiastic_tt
 			if = {
@@ -1562,7 +1562,7 @@ focus_tree = {
 			add_popularity = { ideology = communism popularity = -0.20 }
 			add_ideas = syrian_empowered_sharia_courts
 			decrease_corruption = yes
-			hidden_effect = { add_to_variable = { SYR_islamist_grievance = 15 } }
+			add_to_variable = { SYR_islamist_grievance = 15 }
 			custom_effect_tooltip = SYR_islamist_grievance_5_15_tt
 		}
 
@@ -1746,7 +1746,7 @@ focus_tree = {
 			log = "[GetDateText]: [Root.GetTag]: Focus SYR_religious_values"
 			set_temp_variable = { temp_modify_social_con_government = 5 }
 			modify_social_conservatism_government = yes
-			hidden_effect = { add_to_variable = { SYR_islamist_grievance = 15 } }
+			add_to_variable = { SYR_islamist_grievance = 15 }
 			custom_effect_tooltip = SYR_islamist_grievance_5_15_tt
 			set_temp_variable = { temp_opinion = 10 }
 			change_the_ulema_opinion = yes
@@ -2005,7 +2005,7 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus SYR_reverse_secularization"
 			add_popularity = { ideology = fascism popularity = 0.20 }
-			hidden_effect = { add_to_variable = { SYR_islamist_grievance = 20 } }
+			add_to_variable = { SYR_islamist_grievance = 20 }
 			custom_effect_tooltip = SYR_islamist_grievance_0_20_tt
 			set_temp_variable = { temp_opinion = 10 }
 			change_the_ulema_opinion = yes
@@ -2297,7 +2297,7 @@ focus_tree = {
 
 		prerequisite = { focus = SYR_maintain_socialistic_policies }
 
-		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_EXPENDITURE }
 
 		available = {
 			OR = {
@@ -2308,7 +2308,9 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus SYR_government_planned_economic_projects"
+			set_temp_variable = { skip_payment = 1 }
 			three_random_infrastructure = yes
+			set_temp_variable = { skip_payment = 0 }
 			random_owned_state = {
 				add_extra_state_shared_building_slots = 1
 				add_building_construction = {
@@ -2317,12 +2319,13 @@ focus_tree = {
 					instant_build = yes
 				}
 			}
-			set_temp_variable = { treasury_change = -7.5 }
+			set_temp_variable = { treasury_change = -18 }
 			modify_treasury_effect = yes
 		}
 
 		ai_will_do = {
 			base = 50
+			modifier = { factor = 0.1 check_variable = { treasury < 18 } }
 			modifier = {
 				factor = 0
 				has_active_mission = bankruptcy_incoming_collapse
@@ -3434,7 +3437,7 @@ focus_tree = {
 
 		prerequisite = { focus = SYR_democratic_socialism }
 
-		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_EXPENDITURE }
 
 		available = {
 			OR = {
@@ -3459,8 +3462,6 @@ focus_tree = {
 					instant_build = yes
 				}
 			}
-			set_temp_variable = { treasury_change = -7.5 }
-			modify_treasury_effect = yes
 			random_owned_state = {
 				limit = {
 					infrastructure < 5
@@ -3507,12 +3508,13 @@ focus_tree = {
 			}
 			set_temp_variable = { percent_change = 5 }
 			change_domestic_influence_percentage = yes
-			set_temp_variable = { treasury_change = -14 }
+			set_temp_variable = { treasury_change = -21.5 }
 			modify_treasury_effect = yes
 		}
 
 		ai_will_do = {
 			base = 50
+			modifier = { factor = 0.1 check_variable = { treasury < 21.5 } }
 			modifier = {
 				factor = 0
 				has_active_mission = bankruptcy_incoming_collapse
@@ -4025,9 +4027,11 @@ focus_tree = {
 				factor = 0
 				has_active_mission = bankruptcy_incoming_collapse
 			}
+			modifier = { factor = 0 has_completed_focus = SYR_relocate_lebanese_industry }
+			modifier = { factor = 0 check_variable = { treasury < 7.5 } }
 			modifier = {
 				factor = 0
-				can_staff_an_industrial_complex = no
+				LEB = { can_staff_an_industrial_complex = no }
 			}
 			modifier = { factor = 25 SYR_ai_gulf_path = yes }
 			modifier = { factor = 0 SYR_ai_not_gulf_path = yes }
@@ -4050,7 +4054,10 @@ focus_tree = {
 
 		available = {
 			NOT = { has_global_flag = GLOBAL_syrian_civil_war_over }
-			LEB = { is_subject_of = ROOT }
+			LEB = {
+				is_subject_of = ROOT
+				any_owned_state = { industrial_complex > 0 }
+			}
 		}
 
 		completion_reward = {
@@ -4089,6 +4096,8 @@ focus_tree = {
 				factor = 0
 				can_staff_an_industrial_complex = no
 			}
+			modifier = { factor = 0 has_completed_focus = SYR_invest_in_lebanon }
+			modifier = { factor = 0 LEB = { num_of_civilian_factories < 2 } }
 			modifier = { factor = 25 has_global_flag = SYR_SYRIAN_SAVAGE_FOCUS_PATH }
 			modifier = { factor = 0 SYR_ai_not_savage_path = yes }
 		}
@@ -4730,7 +4739,7 @@ focus_tree = {
 		prerequisite = { focus = SYR_economic_improvements }
 		mutually_exclusive = { focus = SYR_decrease_agricultural_subsidies }
 
-		search_filters = { FOCUS_FILTER_STABILITY FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_EXPENDITURE }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus SYR_increase_agricultural_subsidies"
@@ -4752,19 +4761,18 @@ focus_tree = {
 			else = { effect_tooltip = { add_timed_idea = { idea = SYR_bumper_harvest days = 180 } } }
 			set_temp_variable = { temp_opinion = -5 }
 			change_landowners_opinion = yes
-			one_random_agriculture_district = yes
-			one_random_agriculture_district = yes
+			two_random_agriculture_district = yes
 		}
 
 		ai_will_do = {
 			base = 1
+			modifier = { factor = 0.1 check_variable = { treasury < 7.5 } }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 can_staff_an_agriculture_district = no }
 			modifier = {
 				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-			modifier = {
-				factor = 0
-				can_staff_an_agriculture_district = no
+				check_variable = { owned_controlled_states^num > 1 }
+				check_expr = { value = workers_per_agriculture_district_display multiply = 2 greater_than = total_unemployed_k }
 			}
 		}
 	}
@@ -4782,7 +4790,7 @@ focus_tree = {
 		prerequisite = { focus = SYR_economic_improvements }
 		mutually_exclusive = { focus = SYR_increase_agricultural_subsidies }
 
-		search_filters = { FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_EXPENDITURE }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus SYR_decrease_agricultural_subsidies"
@@ -4800,18 +4808,8 @@ focus_tree = {
 
 		ai_will_do = {
 			base = 2.5
-			modifier = {
-				factor = 2.5
-				check_variable = { interest_rate > 6 }
-			}
-			modifier = {
-				factor = 2.5
-				check_variable = { interest_rate > 8 }
-			}
-			modifier = {
-				factor = 2.5
-				check_variable = { interest_rate > 10 }
-			}
+			modifier = { factor = 2.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 check_variable = { treasury < 7.5 } }
 			modifier = {
 				factor = 0
 				has_active_mission = bankruptcy_incoming_collapse
@@ -4839,20 +4837,16 @@ focus_tree = {
 		}
 		mutually_exclusive = { focus = SYR_export_bakdash }
 
-		search_filters = { FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_EXPENDITURE }
+
+		available = { controls_state = 189 }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus SYR_chateau_bargylus"
-			set_temp_variable = { treasury_change = -7.5 }
+			set_temp_variable = { treasury_change = -2 }
 			modify_treasury_effect = yes
-			random_owned_state = {
-				add_extra_state_shared_building_slots = 1
-				add_building_construction = {
-					type = industrial_complex
-					level = 1
-					instant_build = yes
-				}
-			}
+			set_temp_variable = { temp_productivity_change = 25 }
+			189 = { state_flat_productivity_change_effect = yes }
 			add_opinion_modifier = { modifier = political_outreach target = FRA }
 			reverse_add_opinion_modifier = { modifier = political_outreach target = FRA }
 			add_opinion_modifier = { modifier = political_outreach target = ITA }
@@ -4865,14 +4859,8 @@ focus_tree = {
 			base = 1
 			modifier = { factor = 2 SYR_ai_moderate_path = yes }
 			modifier = { factor = 0.5 check_variable = { debt_ratio > 0.42 } }
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-			modifier = {
-				factor = 0
-				can_staff_an_industrial_complex = no
-			}
+			modifier = { factor = 0 check_variable = { treasury < 2 } }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
 		}
 	}
 
@@ -4892,7 +4880,7 @@ focus_tree = {
 		}
 		mutually_exclusive = { focus = SYR_chateau_bargylus }
 
-		search_filters = { FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_EXPENDITURE }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus SYR_export_bakdash"
@@ -4903,6 +4891,7 @@ focus_tree = {
 
 		ai_will_do = {
 			base = 1
+			modifier = { factor = 0 check_variable = { treasury < 2 } }
 			modifier = { factor = 2 SYR_ai_hardline_path = yes }
 			modifier = {
 				factor = 0
@@ -4926,25 +4915,24 @@ focus_tree = {
 			focus = SYR_chateau_bargylus
 		}
 
-		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_EXPENDITURE }
+
+		available = { controls_state = 186 }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus SYR_bawabet_dimashq"
 			set_temp_variable = { arg_popularity = 0.05 }
 			add_ruling_outlook_popularity = yes
-			186 = { one_state_office_construction = yes }
+			set_temp_variable = { treasury_change = -2 }
+			modify_treasury_effect = yes
+			set_temp_variable = { temp_productivity_change = 25 }
+			186 = { state_flat_productivity_change_effect = yes }
 		}
 
 		ai_will_do = {
 			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-			modifier = {
-				factor = 0
-				can_staff_an_offices = no
-			}
+			modifier = { factor = 0 check_variable = { treasury < 2 } }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
 		}
 	}
 
@@ -5079,10 +5067,8 @@ focus_tree = {
 
 		ai_will_do = {
 			base = 1
-			modifier = {
-				factor = 5
-				check_variable = { interest_rate > 8 }
-			}
+			modifier = { factor = 5 num_of_military_factories < 1 }
+			modifier = { factor = 5 check_variable = { interest_rate > 8 } }
 		}
 	}
 
@@ -5109,10 +5095,8 @@ focus_tree = {
 
 		ai_will_do = {
 			base = 1
-			modifier = {
-				factor = 5
-				check_variable = { interest_rate > 8 }
-			}
+			modifier = { factor = 5 num_of_military_factories < 1 }
+			modifier = { factor = 5 check_variable = { interest_rate > 8 } }
 		}
 	}
 
@@ -5278,18 +5262,18 @@ focus_tree = {
 
 		search_filters = { FOCUS_FILTER_INDUSTRY }
 
+		available = { controls_state = 188 }
+
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus SYR_homs_heavy_industry"
-			set_temp_variable = { temp_productivity_change = 0.025 }
-			flat_productivity_change_effect = yes
+			set_temp_variable = { temp_productivity_change = 50 }
+			188 = { state_flat_productivity_change_effect = yes }
 		}
 
 		ai_will_do = {
 			base = 1
-			modifier = {
-				factor = 5
-				check_variable = { interest_rate > 8 }
-			}
+			modifier = { factor = 5 num_of_military_factories < 1 }
+			modifier = { factor = 5 check_variable = { interest_rate > 8 } }
 		}
 	}
 
@@ -5306,7 +5290,7 @@ focus_tree = {
 		prerequisite = { focus = SYR_homs_heavy_industry }
 		mutually_exclusive = { focus = SYR_homs_production_focus }
 
-		search_filters = { FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_RESEARCH FOCUS_FILTER_EXPENDITURE }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus SYR_homs_oil_refineries_focus"
@@ -5322,14 +5306,8 @@ focus_tree = {
 
 		ai_will_do = {
 			base = 1
-			modifier = {
-				factor = 5
-				check_variable = { interest_rate > 8 }
-			}
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
+			modifier = { factor = 0.1 check_variable = { treasury < 7.5 } }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
 		}
 	}
 
@@ -5397,7 +5375,9 @@ focus_tree = {
 		prerequisite = { focus = SYR_homs_heavy_industry }
 		mutually_exclusive = { focus = SYR_homs_oil_refineries_focus }
 
-		search_filters = { FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_EXPENDITURE }
+
+		available = { controls_state = 188 }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus SYR_homs_production_focus"
@@ -5416,18 +5396,10 @@ focus_tree = {
 
 		ai_will_do = {
 			base = 1
-			modifier = {
-				factor = 5
-				check_variable = { interest_rate > 8 }
-			}
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-			modifier = {
-				factor = 0
-				can_staff_an_industrial_complex = no
-			}
+			modifier = { factor = 5 num_of_military_factories < 1 }
+			modifier = { factor = 0.1 check_variable = { treasury < 7.5 } }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 can_staff_an_industrial_complex = no }
 		}
 	}
 
@@ -5443,7 +5415,9 @@ focus_tree = {
 
 		prerequisite = { focus = SYR_homs_production_focus }
 
-		search_filters = { FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_EXPENDITURE }
+
+		available = { controls_state = 188 }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus SYR_expand_industrial_capabilities"
@@ -5461,18 +5435,10 @@ focus_tree = {
 
 		ai_will_do = {
 			base = 1
-			modifier = {
-				factor = 5
-				check_variable = { interest_rate > 8 }
-			}
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-			modifier = {
-				factor = 0
-				can_staff_an_arms_industry = no
-			}
+			modifier = { factor = 5 num_of_military_factories < 1 }
+			modifier = { factor = 0.1 check_variable = { treasury < 7.5 } }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 can_staff_an_arms_industry = no }
 		}
 	}
 
@@ -5621,20 +5587,30 @@ focus_tree = {
 
 		prerequisite = { focus = SYR_invest_in_tourism }
 
-		search_filters = { FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_INFRASTRUCTURE FOCUS_FILTER_EXPENDITURE }
+
+		available = {
+			controls_state = 188
+			controls_state = 186
+			controls_state = 561
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus SYR_road_to_palmyra"
+			set_temp_variable = { skip_payment = 1 }
 			188 = { one_state_infrastructure = yes }
 			186 = { one_state_infrastructure = yes }
 			561 = { one_state_infrastructure = yes }
+			set_temp_variable = { skip_payment = 0 }
+			set_temp_variable = { treasury_change = -10.5 }
+			modify_treasury_effect = yes
 		}
 
 		ai_will_do = {
 			base = 1
 			modifier = {
-				factor = 5
-				check_variable = { interest_rate > 8 }
+				factor = 0.1
+				check_variable = { treasury < 10.5 }
 			}
 			modifier = {
 				factor = 0
@@ -5655,22 +5631,25 @@ focus_tree = {
 
 		prerequisite = { focus = SYR_invest_in_tourism }
 
-		search_filters = { FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_INFRASTRUCTURE FOCUS_FILTER_EXPENDITURE }
+
+		available = { controls_state = 189 }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus SYR_expand_latakian_airport"
+			set_temp_variable = { skip_payment = 1 }
 			189 = {
 				one_state_infrastructure = yes
 				one_state_air_base = yes
 			}
+			set_temp_variable = { skip_payment = 0 }
+			set_temp_variable = { treasury_change = -6 }
+			modify_treasury_effect = yes
 		}
 
 		ai_will_do = {
 			base = 1
-			modifier = {
-				factor = 5
-				check_variable = { interest_rate > 8 }
-			}
+			modifier = { factor = 0.1 check_variable = { treasury < 6 } }
 			modifier = {
 				factor = 0
 				has_active_mission = bankruptcy_incoming_collapse
@@ -5793,7 +5772,9 @@ focus_tree = {
 
 		prerequisite = { focus = SYR_economic_revitalization }
 
-		search_filters = { FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_POWER_INFRASTRUCTURE FOCUS_FILTER_EXPENDITURE }
+
+		available = { controls_state = 188 }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus SYR_expand_powerstations_in_homs"
@@ -5802,10 +5783,8 @@ focus_tree = {
 
 		ai_will_do = {
 			base = 1
-			modifier = {
-				factor = 5
-				check_variable = { interest_rate > 8 }
-			}
+			modifier = { factor = 5 has_an_energy_deficit = yes }
+			modifier = { factor = 0.1 check_variable = { treasury < 6.5 } }
 			modifier = {
 				factor = 0
 				has_active_mission = bankruptcy_incoming_collapse
@@ -6028,7 +6007,7 @@ focus_tree = {
 			focus = SYR_invest_in_hasakan_cotton
 		}
 
-		search_filters = { FOCUS_FILTER_RESOURCE FOCUS_FILTER_ADD_BUILDING }
+		search_filters = { FOCUS_FILTER_POWER_INFRASTRUCTURE FOCUS_FILTER_EXPENDITURE }
 
 		available = {
 			controls_state = 186
@@ -6041,8 +6020,12 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus SYR_arab_gas_pipeline"
+			set_temp_variable = { skip_payment = 1 }
 			186 = { one_state_fossil_fuel_powerplant = yes }
 			188 = { one_state_fossil_fuel_powerplant = yes }
+			set_temp_variable = { skip_payment = 0 }
+			set_temp_variable = { treasury_change = -6.5 }
+			modify_treasury_effect = yes
 			add_opinion_modifier = { target = EGY modifier = improve_trade }
 			reverse_add_opinion_modifier = { target = EGY modifier = improve_trade }
 			add_opinion_modifier = { target = JOR modifier = improve_trade }
@@ -6051,10 +6034,8 @@ focus_tree = {
 
 		ai_will_do = {
 			base = 1
-			modifier = {
-				factor = 5
-				check_variable = { interest_rate > 8 }
-			}
+			modifier = { factor = 5 has_an_energy_deficit = yes }
+			modifier = { factor = 0.1 check_variable = { treasury < 6.5 } }
 			modifier = {
 				factor = 0
 				has_active_mission = bankruptcy_incoming_collapse
@@ -6153,7 +6134,9 @@ focus_tree = {
 		prerequisite = { focus = SYR_renewables_focus }
 		mutually_exclusive = { focus = SYR_set_up_puppet_ren_company }
 
-		search_filters = { FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_POWER_INFRASTRUCTURE FOCUS_FILTER_EXPENDITURE }
+
+		available = { controls_state = 188 }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus SYR_invest_in_wdrvm"
@@ -6173,14 +6156,9 @@ focus_tree = {
 
 		ai_will_do = {
 			base = 1
-			modifier = {
-				factor = 5
-				check_variable = { interest_rate > 8 }
-			}
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
+			modifier = { factor = 5 has_an_energy_deficit = yes }
+			modifier = { factor = 0.1 check_variable = { treasury < 8.5 } }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
 		}
 	}
 
@@ -6197,7 +6175,9 @@ focus_tree = {
 		prerequisite = { focus = SYR_renewables_focus }
 		mutually_exclusive = { focus = SYR_invest_in_wdrvm }
 
-		search_filters = { FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_POWER_INFRASTRUCTURE FOCUS_FILTER_EXPENDITURE }
+
+		available = { controls_state = 188 }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus SYR_set_up_puppet_ren_company"
@@ -6212,14 +6192,9 @@ focus_tree = {
 
 		ai_will_do = {
 			base = 1
-			modifier = {
-				factor = 5
-				check_variable = { interest_rate > 8 }
-			}
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
+			modifier = { factor = 5 has_an_energy_deficit = yes }
+			modifier = { factor = 0.1 check_variable = { treasury < 8.5 } }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
 		}
 	}
 
@@ -6235,7 +6210,9 @@ focus_tree = {
 
 		prerequisite = { focus = SYR_invest_in_wdrvm }
 
-		search_filters = { FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_POWER_INFRASTRUCTURE FOCUS_FILTER_EXPENDITURE }
+
+		available = { controls_state = 188 }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus SYR_encourage_domestic_solar_companies"
@@ -6248,10 +6225,8 @@ focus_tree = {
 
 		ai_will_do = {
 			base = 1
-			modifier = {
-				factor = 5
-				check_variable = { interest_rate > 8 }
-			}
+			modifier = { factor = 5 has_an_energy_deficit = yes }
+			modifier = { factor = 0.1 check_variable = { treasury < 17 } }
 			modifier = {
 				factor = 0
 				has_active_mission = bankruptcy_incoming_collapse
@@ -6271,7 +6246,9 @@ focus_tree = {
 
 		prerequisite = { focus = SYR_set_up_puppet_ren_company }
 
-		search_filters = { FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_POWER_INFRASTRUCTURE FOCUS_FILTER_EXPENDITURE }
+
+		available = { controls_state = 188 }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus SYR_monopolize_solar_power"
@@ -6286,14 +6263,9 @@ focus_tree = {
 
 		ai_will_do = {
 			base = 1
-			modifier = {
-				factor = 5
-				check_variable = { interest_rate > 8 }
-			}
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
+			modifier = { factor = 5 has_an_energy_deficit = yes }
+			modifier = { factor = 0.1 check_variable = { treasury < 8.5 } }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
 		}
 	}
 
@@ -6384,10 +6356,6 @@ focus_tree = {
 			modifier = {
 				factor = 8
 				check_variable = { interest_rate > 8 }
-			}
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
 			}
 		}
 	}
@@ -6481,6 +6449,7 @@ focus_tree = {
 
 		ai_will_do = {
 			base = 1
+			modifier = { factor = 0 check_variable = { treasury < 3 } }
 			modifier = {
 				factor = 0
 				has_active_mission = bankruptcy_incoming_collapse
@@ -9340,12 +9309,11 @@ focus_tree = {
 
 		prerequisite = { focus = SYR_rebuild_economy }
 
-		search_filters = { FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_EXPENDITURE }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus SYR_2nd_agrarian_reform"
-			one_random_agriculture_district = yes
-			one_random_agriculture_district = yes
+			two_random_agriculture_district = yes
 			set_temp_variable = { temp_opinion = 5 }
 			change_farmers_opinion = yes
 			set_temp_variable = { temp_opinion = -5 }
@@ -9354,9 +9322,12 @@ focus_tree = {
 
 		ai_will_do = {
 			base = 1
+			modifier = { factor = 0.1 check_variable = { treasury < 7.5 } }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
 			modifier = {
 				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
+				check_variable = { owned_controlled_states^num > 1 }
+				check_expr = { value = workers_per_agriculture_district_display multiply = 2 greater_than = total_unemployed_k }
 			}
 			modifier = {
 				factor = 0
@@ -9411,18 +9382,12 @@ focus_tree = {
 		prerequisite = { focus = SYR_telecom }
 		mutually_exclusive = { focus = SYR_increase_economic_freedom }
 
-		search_filters = { FOCUS_FILTER_INFLUENCE FOCUS_FILTER_INTERNAL_FACTION FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_INFLUENCE FOCUS_FILTER_INDUSTRY }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus SYR_increase_nationalisation"
-			random_owned_state = {
-				add_extra_state_shared_building_slots = 1
-				add_building_construction = {
-					type = industrial_complex
-					level = 1
-					instant_build = yes
-				}
-			}
+			set_temp_variable = { temp_productivity_change = 25 }
+			flat_productivity_change_effect = yes
 			set_temp_variable = { temp_opinion = 5 }
 			change_oligarchs_opinion = yes
 			set_temp_variable = { percent_change = 2 }
@@ -9433,10 +9398,6 @@ focus_tree = {
 			base = 1
 			modifier = { factor = 3 SYR_ai_hardline_path = yes }
 			modifier = { factor = 3 SYR_ai_no_scripted_path = yes OR = { has_government = communism has_government = nationalist } }
-			modifier = {
-				factor = 0
-				can_staff_an_industrial_complex = no
-			}
 		}
 	}
 

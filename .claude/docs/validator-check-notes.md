@@ -110,6 +110,15 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   reports a same-building upper bound as context. Province buildings, nested
   effects, and other selectors are outside this check. One free slot does not
   prove every level fits.
+- `event-building-destination` (WARNING): for a direct country event option that
+  builds one level in a random owned or controlled state, the event or option
+  trigger must guarantee one state that meets the whole selector limit. Every
+  possible pick must be owned and controlled with an unlocked slot for that
+  building, or gain a slot before building. A grant or proven removal cannot make
+  a state pass the earlier selection. Checks coast, region and queued construction
+  filters. `event-building-unresolved` (WARNING) flags unknown state filters or
+  slot sources. The check skips multi-build selectors and does not follow event
+  callers or prove delivery. Check the state's building count in game.
 - `building-missing-province` (ERROR): `add_building_construction` of a province
   building with no `province` key. The engine rejects the effect.
 - `province-id-in-selector-block` (ERROR): `province = { province = <id> }` inside
@@ -182,6 +191,12 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   scripts may consume `FROM`, and a single-target decision may depend on it too.
   Verify those dependencies and visibility before removing targeting. The check
   neither follows those references nor rewrites decisions or creates icons.
+- `decision-state-timer-lock` (WARNING): a state decision with a positive literal
+  `days_remove` tests a state flag in `target_trigger` on `FROM` while holding a
+  country flag lock. The check matches the gate in `available` to opposite direct
+  writes in `complete_effect` and `remove_effect`. A state flag in `visible` alone
+  does not count. Move the target during the timer in game to verify that cleanup
+  runs once and the new controlled target becomes usable.
 - `decision-available-repeats-root-trigger` (WARNING): a depth-0 `available` line that
   exactly matches a depth-0 `target_root_trigger` line, after whitespace is collapsed.
   `target_root_trigger` runs once a day, and `available` runs every tick for every
@@ -672,6 +687,15 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 
 - `math-sibling-operator`, `math-from-read` (ERROR). The traps are in
   `hoi4-data-structures.md`. Plain `set_temp_variable = { x = FROM.y }` copies are valid.
+- `math-divisor-zero` (WARNING): the inferred range of a `divide` operand in a
+  variable expression includes zero, not necessarily a runtime failure. The scan
+  follows nested operands, ordered `min`, `max`, `clamp`, addition, subtraction
+  and scaling by a known number. It recognizes literal constants, direct assignments
+  and simple same-scope guards, including a math `if` comparing a variable to zero.
+  Every `OR` arm must prove the guard. A write, unknown call or scope change can
+  invalidate the proof.
+  `math-divisor-unresolved` (WARNING) means the scan could not bound the operand,
+  for example an unknown macro. It does not follow initialization in other scripts.
 - `ai-weight-temp-variable` (WARNING): a temp-variable write inside `ai_will_do`,
   `ai_chance`, or a scorer `score` block in `common/scorers/`. Follows scripted-trigger calls,
   including nested and negated calls, and reports once per weight block. Does not
@@ -730,6 +754,13 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   `trait-geometry-mutex-parents` (a `parent` or `all_parents` list naming two mutually
   exclusive traits locks the child out, `any_parent` is the fix). Unresolvable anchors
   and cycles report nothing.
+- `trait-unreachable` (WARNING): no compatible set of ancestors satisfies this
+  trait's required parents and `any_parent` alternatives. The check follows
+  `include` and `add_trait` across files and prunes supersets. Missing or
+  ambiguous tokens, cycles, counted parents, removals, overrides and searches
+  exceeding 64 builds are unknown, not conflicts. A staged base change rechecks
+  only reachability in unchanged derived organizations. A direct geometry error
+  suppresses a second warning for the same exclusive parents.
 - Localisation (ERROR): `header-text-not-tokenized` (a literal quoted `tree_header_text`
   is printed verbatim and cannot be translated), `header-text-loc-missing`,
   `trait-loc-missing`. Key resolution mirrors the engine: `TAG_<key>` wins, else the
@@ -777,7 +808,10 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   modifier. `unknown-modifier` (WARNING) has known false positives.
 - `unused-dynamic-modifier` (WARNING): no `add_dynamic_modifier` or building
   `state_damage_modifier` in `common/`, `events/`, or `history/` names the definition.
-  A name built at runtime, such as one in a `meta_effect` string, reads as unused.
+  In a `for_each_loop`, `modifier = [F]_dynamic_modifier` counts only for literal
+  `token:` entries added to the loop's array with `add_to_array`. The `meta_effect`
+  must bind `F` to the loop value's `GetTokenKey`. Bare or unresolved placeholders
+  do not count as grants.
 - Single-source caps (WARNING) come from the ordered `modifier_caps` rows in
   `validation_config.json`. The first row whose `match` glob covers a key decides it, so
   a specific row goes above the general `*_factor` / `*_modifier` 30% row. `skip` rows
@@ -1012,8 +1046,7 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 
 ## validate_party_loc.py
 
-- Format categories are WARNING and tracked per nation in #3895. `party-loc-unknown-tag`
-  is ERROR.
+- Format categories are WARNING. `party-loc-unknown-tag` is ERROR.
 - The default run scopes format checks to the tags the branch touched. `--all` sweeps
   everything, `--tag TAG` audits one nation. Missing slots are never reported.
 - Full `run_all_validators.py` runs, including main's baseline, pass `--all`, so a PR's
@@ -1179,6 +1212,12 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   gap. `tools/linting/fix_log_ids.py` fixes the id.
 - An effect block whose only content is a `log` line is dead: delete the block. The
   standardizers and `tools/logging_tool.py` never inject a log into an empty block.
+- `operation-rule-target` (WARNING): an operation's `allowed` rule list excludes
+  an option under which `available` explicitly permits a human or AI target.
+  Checks inline alternatives and simple rule branches in scripted triggers.
+  `FROM` is the target, not the actor. Staging a trigger rechecks operations.
+  Ambiguous policies are skipped. Other eligibility checks are held true, so
+  verify actual preparation in game.
 - `unneeded-idea-log` (WARNING): an idea `on_add` or `on_remove` log beside nothing but
   `custom_effect_tooltip` or `effect_tooltip`. The idea standardizer no longer injects one
   there, but it does not remove an existing one.
@@ -1192,6 +1231,11 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   `set_improved_trade_agreement` and `set_mutual_investment_treaty` in
   `00_economic_effects.txt`. Applying or checking them anywhere else is an ERROR, since a
   bare modifier skips the partner arrays.
+- `add_to_variable` and `subtract_from_variable` on an internal faction's `<id>_opinion`
+  are errors outside `history/` and `common/scripted_effects/00_internal_faction_effects.txt`.
+  The ids come from `ideas.internal_factions`. Set `temp_opinion` to the signed change
+  and call `change_<id>_opinion = yes` (`change_the_wahabi_ulema_opinion` for Wahhabi
+  Ulema) so the limits, effects and tooltip all use the same change.
 - `indent-depth` (ERROR): a line whose leading tabs differ from its brace depth, one
   finding per run of lines off by the same amount. It uses the `reindent_by_brace_depth`
   rule, so `tools/linting/fix_styling.py --fix-indent <files>` or a standardizer run

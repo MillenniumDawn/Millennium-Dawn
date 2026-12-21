@@ -371,6 +371,14 @@ def test_report(tmp_path, monkeypatch, capsys, args, fragment):
     assert fragment in out
 
 
+def test_unknown_equipment_id_is_preserved_in_the_report(tmp_path, monkeypatch, capsys):
+    save = SAVE.replace("id={ id=1 type=70 }", "id={ id=99 type=70 }", 1)
+    code, out = _run(tmp_path, monkeypatch, capsys, save, "AAA")
+    assert code == 0
+    assert "stockpile: ?1 500" in out
+    assert "BBB -> AAA: ?1 300" in out
+
+
 def test_binary_save_is_rejected(tmp_path, monkeypatch, capsys):
     code, out = _run(tmp_path, monkeypatch, capsys, "HOI4bin\n", "AAA")
     assert code == 1

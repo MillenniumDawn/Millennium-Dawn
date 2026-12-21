@@ -293,87 +293,71 @@ def increments(amps):
 
 # --- industry.txt editing ---------------------------------------------------
 HEAD = re.compile(r"^\t([A-Za-z_]\w*)\s*=\s*\{\s*$")
+_MODIFIER = re.compile(r"^(\t+)(\w+)\s*=")
 
 
-def apply_to_industry(amps, edits, apply):
-    lines = open(INDUSTRY, encoding="utf-8").read().split("\n")
-    report, i, n = [], 0, len(lines)
+def _rewrite_modifiers(block, chain, power, speed, infra):
+    values = {chain["power"]: power, chain["speed"]: speed, chain["infra"]: infra}
+    found = {}
+    for index, line in enumerate(block):
+        match = _MODIFIER.match(line)
+        if not match:
+            continue
+        indent, name = match.groups()
+        if name in values and name not in found:
+            found[name] = (index, indent)
+            block[index] = f"{indent}{name} = {values[name]}"
+
+    anchor = found.get(chain["power"])
+    for name in (chain["speed"], chain["infra"]):
+        if name in found:
+            anchor = found[name]
+        elif anchor is not None:
+            index, indent = anchor
+            block.insert(index + 1, f"{indent}{name} = {values[name]}")
+            anchor = (index + 1, indent)
+    return (
+        "speed=" if chain["speed"] in found else "speed+",
+        "infra=" if chain["infra"] in found else "infra+",
+    )
+
+
+def _edit_tech_blocks(lines, edits):
+    report, i = [], 0
     seen = set()
-    while i < n:
+    while i < len(lines):
         m = HEAD.match(lines[i])
         if not (m and m.group(1) in edits):
             i += 1
             continue
         tech = m.group(1)
         seen.add(tech)
-        key, pval, sval, ival = edits[tech]
-        pmod, smod, imod = (
-            CHAINS[key]["power"],
-            CHAINS[key]["speed"],
-            CHAINS[key]["infra"],
-        )
+        key, power, speed, infra = edits[tech]
         depth = lines[i].count("{") - lines[i].count("}")
         j = i + 1
-        while j < n and depth > 0:
+        while j < len(lines) and depth > 0:
             depth += lines[j].count("{") - lines[j].count("}")
             j += 1
         block = lines[i:j]
-        pidx = None
-        for k, bl in enumerate(block):
-            if re.match(rf"^\t+{re.escape(pmod)}\s*=", bl):
-                ind = re.match(r"^(\t+)", bl).group(1)
-                block[k] = f"{ind}{pmod} = {pval}"
-                pidx = k
-                break
-        sidx = None
-        for k, bl in enumerate(block):
-            if re.match(rf"^\t+{re.escape(smod)}\s*=", bl):
-                ind = re.match(r"^(\t+)", bl).group(1)
-                block[k] = f"{ind}{smod} = {sval}"
-                sidx = k
-                break
-        if sidx is None and pidx is not None:
-            ind = re.match(r"^(\t+)", block[pidx]).group(1)
-            block.insert(pidx + 1, f"{ind}{smod} = {sval}")
-        iidx = None
-        for k, bl in enumerate(block):
-            if re.match(rf"^\t+{re.escape(imod)}\s*=", bl):
-                ind = re.match(r"^(\t+)", bl).group(1)
-                block[k] = f"{ind}{imod} = {ival}"
-                iidx = k
-                break
-        if iidx is None:
-            anchor = next(
-                (
-                    k
-                    for k, bl in enumerate(block)
-                    if re.match(rf"^\t+{re.escape(smod)}\s*=", bl)
-                ),
-                pidx,
-            )
-            if anchor is not None:
-                ind = re.match(r"^(\t+)", block[anchor]).group(1)
-                block.insert(anchor + 1, f"{ind}{imod} = {ival}")
-        report.append(
-            (
-                tech,
-                key,
-                pval,
-                sval,
-                ival,
-                "speed+" if sidx is None else "speed=",
-                "infra+" if iidx is None else "infra=",
-            )
-        )
+        flags = _rewrite_modifiers(block, CHAINS[key], power, speed, infra)
+        report.append((tech, key, power, speed, infra, *flags))
         lines[i:j] = block
-        n = len(lines)
         i += len(block)
-    missing = set(edits) - seen
-    if apply and not missing:
-        out = "\n".join(lines)
-        with open(INDUSTRY, "w", encoding="utf-8", newline="\n") as f:
-            f.write(out)
-    return report, missing
+    return report, set(edits) - seen
+
+
+def apply_to_industry(amps, edits, apply):
+    try:
+        with open(INDUSTRY, encoding="utf-8") as handle:
+            lines = handle.read().split("\n")
+        report, missing = _edit_tech_blocks(lines, edits)
+        if apply and not missing:
+            with open(INDUSTRY, "w", encoding="utf-8", newline="") as handle:
+                handle.write("\n".join(lines))
+        return report, missing
+    except (OSError, UnicodeError) as error:
+        error.add_note(f"Processing energy technologies in {INDUSTRY}")
+        raise
 
 
 def main():
@@ -397,7 +381,7 @@ def main():
             "nuclear": metric("nuc", y, *amps),
             "renewable": metric("ren", y, *amps),
         }
-        best = max(ms, key=ms.get)
+        best = max(ms, key=ms.__getitem__)
         if best != prev:
             print(f"  {y}: {best}")
             prev = best
