@@ -124,12 +124,6 @@ PARTY_SLOT_NAMES: Dict[int, str] = {
     23: "Monarchist",
 }
 
-# Leave a quarter of the machine to whoever is using it. A full suite run
-# fans out over every validator and each of those keeps its own pool, so
-# without a shared ceiling the tooling oversubscribes the box and everything
-# else on it stalls.
-CPU_BUDGET_FRACTION = 0.75
-
 
 def running_in_ci() -> bool:
     """True on a CI runner, which has its cores to itself."""
@@ -137,18 +131,16 @@ def running_in_ci() -> bool:
 
 
 def cpu_budget() -> int:
-    """Cores this repo's tooling may occupy at once, never the whole machine.
-
-    ``MD_MAX_WORKERS`` overrides the share outright. CI runners have the box to
-    themselves, so there the budget is every core.
-    """
+    """Use up to four available CPUs locally or all on CI unless overridden."""
     override = os.environ.get("MD_MAX_WORKERS", "").strip()
-    if override.isdigit() and int(override) > 0:
-        return int(override)
-    cores = os.cpu_count() or 1
-    if running_in_ci():
-        return cores
-    return max(1, int(cores * CPU_BUDGET_FRACTION))
+    try:
+        workers = int(override) if override.isdecimal() else 0
+    except ValueError:  # Above Python's integer digit limit.
+        workers = 0
+    if workers > 0:
+        return workers
+    cores = os.process_cpu_count() or 1
+    return cores if running_in_ci() else min(4, cores)
 
 
 def split_cpu_budget(tasks: int) -> Tuple[int, int]:
@@ -1687,8 +1679,8 @@ def create_linting_parser(
     parser.add_argument(
         "--workers",
         type=int,
-        default=max(1, min(cpu_budget(), 4)),
-        help="Number of parallel workers (default: min(CPU budget, 4))",
+        default=cpu_budget(),
+        help="Number of parallel workers (default: shared CPU budget)",
     )
     parser.add_argument(
         "filenames",

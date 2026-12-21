@@ -29,12 +29,14 @@ def script_text(pieces, max_pieces=30):
 
     The piece count is drawn evenly from 0 to *max_pieces*; a bare list strategy
     keeps most texts near five pieces and rarely nests deeply."""
-    choices = st.sampled_from(list(pieces))
-    return (
-        st.integers(0, max_pieces)
-        .flatmap(lambda size: st.lists(choices, min_size=size, max_size=size))
-        .map("".join)
-    )
+    choices = st.sampled_from(tuple(pieces))
+    sizes = st.integers(0, max_pieces)
+
+    @st.composite
+    def text(draw):
+        return "".join(draw(choices) for _ in range(draw(sizes)))
+
+    return text()
 
 
 def imagemagick_available() -> bool:

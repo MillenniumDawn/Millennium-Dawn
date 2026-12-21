@@ -110,6 +110,15 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   reports a same-building upper bound as context. Province buildings, nested
   effects, and other selectors are outside this check. One free slot does not
   prove every level fits.
+- `event-building-destination` (WARNING): for a direct country event option that
+  builds one level in a random owned or controlled state, the event or option
+  trigger must guarantee one state that meets the whole selector limit. Every
+  possible pick must be owned and controlled with an unlocked slot for that
+  building, or gain a slot before building. A grant or proven removal cannot make
+  a state pass the earlier selection. Checks coast, region and queued construction
+  filters. `event-building-unresolved` (WARNING) flags unknown state filters or
+  slot sources. The check skips multi-build selectors and does not follow event
+  callers or prove delivery. Check the state's building count in game.
 - `building-missing-province` (ERROR): `add_building_construction` of a province
   building with no `province` key. The engine rejects the effect.
 - `province-id-in-selector-block` (ERROR): `province = { province = <id> }` inside
@@ -182,6 +191,12 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   scripts may consume `FROM`, and a single-target decision may depend on it too.
   Verify those dependencies and visibility before removing targeting. The check
   neither follows those references nor rewrites decisions or creates icons.
+- `decision-state-timer-lock` (WARNING): a state decision with a positive literal
+  `days_remove` tests a state flag in `target_trigger` on `FROM` while holding a
+  country flag lock. The check matches the gate in `available` to opposite direct
+  writes in `complete_effect` and `remove_effect`. A state flag in `visible` alone
+  does not count. Move the target during the timer in game to verify that cleanup
+  runs once and the new controlled target becomes usable.
 - `decision-available-repeats-root-trigger` (WARNING): a depth-0 `available` line that
   exactly matches a depth-0 `target_root_trigger` line, after whitespace is collapsed.
   `target_root_trigger` runs once a day, and `available` runs every tick for every
@@ -672,6 +687,15 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 
 - `math-sibling-operator`, `math-from-read` (ERROR). The traps are in
   `hoi4-data-structures.md`. Plain `set_temp_variable = { x = FROM.y }` copies are valid.
+- `math-divisor-zero` (WARNING): the inferred range of a `divide` operand in a
+  variable expression includes zero, not necessarily a runtime failure. The scan
+  follows nested operands, ordered `min`, `max`, `clamp`, addition, subtraction
+  and scaling by a known number. It recognizes literal constants, direct assignments
+  and simple same-scope guards, including a math `if` comparing a variable to zero.
+  Every `OR` arm must prove the guard. A write, unknown call or scope change can
+  invalidate the proof.
+  `math-divisor-unresolved` (WARNING) means the scan could not bound the operand,
+  for example an unknown macro. It does not follow initialization in other scripts.
 - `ai-weight-temp-variable` (WARNING): a temp-variable write inside `ai_will_do`,
   `ai_chance`, or a scorer `score` block in `common/scorers/`. Follows scripted-trigger calls,
   including nested and negated calls, and reports once per weight block. Does not
@@ -730,6 +754,13 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   `trait-geometry-mutex-parents` (a `parent` or `all_parents` list naming two mutually
   exclusive traits locks the child out, `any_parent` is the fix). Unresolvable anchors
   and cycles report nothing.
+- `trait-unreachable` (WARNING): no compatible set of ancestors satisfies this
+  trait's required parents and `any_parent` alternatives. The check follows
+  `include` and `add_trait` across files and prunes supersets. Missing or
+  ambiguous tokens, cycles, counted parents, removals, overrides and searches
+  exceeding 64 builds are unknown, not conflicts. A staged base change rechecks
+  only reachability in unchanged derived organizations. A direct geometry error
+  suppresses a second warning for the same exclusive parents.
 - Localisation (ERROR): `header-text-not-tokenized` (a literal quoted `tree_header_text`
   is printed verbatim and cannot be translated), `header-text-loc-missing`,
   `trait-loc-missing`. Key resolution mirrors the engine: `TAG_<key>` wins, else the
@@ -1181,6 +1212,12 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   gap. `tools/linting/fix_log_ids.py` fixes the id.
 - An effect block whose only content is a `log` line is dead: delete the block. The
   standardizers and `tools/logging_tool.py` never inject a log into an empty block.
+- `operation-rule-target` (WARNING): an operation's `allowed` rule list excludes
+  an option under which `available` explicitly permits a human or AI target.
+  Checks inline alternatives and simple rule branches in scripted triggers.
+  `FROM` is the target, not the actor. Staging a trigger rechecks operations.
+  Ambiguous policies are skipped. Other eligibility checks are held true, so
+  verify actual preparation in game.
 - `unneeded-idea-log` (WARNING): an idea `on_add` or `on_remove` log beside nothing but
   `custom_effect_tooltip` or `effect_tooltip`. The idea standardizer no longer injects one
   there, but it does not remove an existing one.
