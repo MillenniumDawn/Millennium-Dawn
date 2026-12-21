@@ -1202,6 +1202,10 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 - Shadowed branches: the parser blanks quoted strings, so a limit with a quoted value
   never matches another. Only strict `>` and `<` bounds are ordered. Leader files are
   skipped, since the rotation check already reports their duplicate branches.
+- `state-loop-after-annex` (WARNING): an owned or controlled state loop runs after a
+  child scope's `annex_country = { target = PREV }` annexed the country. Only a direct
+  `annex_country` child of that scope counts; one inside an `if` is a known gap.
+  WARNING until the Event Horizon fix in #7688 reaches main.
 - `shared_focus_prefixes` in the config exempts `EH_` focus ids.
 - The decision log id check also reads a log with no `Decision` word, when the string is
   only the standard prefix, filler words, and one id. Longer text is skipped, so a log
