@@ -263,8 +263,14 @@ ct_ai_arrest_sympathizers = {
 	multiply_temp_variable = { threat_reducer = 0.5 }
 	add_to_variable = { international_terror_org_temp_specific_intel^selected_org = threat_reducer }
 
-	set_temp_variable = { random_bad_luck = { value = 100 subtract = international_terror_org_intel^selected_org subtract = ct_intel_agency_value } }
-	clamp_temp_variable = { var = random_bad_luck min = 0 max = 100 }
+	set_temp_variable = {
+		random_bad_luck = {
+			value = 100
+			subtract = international_terror_org_intel^selected_org
+			subtract = ct_intel_agency_value
+			clamp = { min = 0 max = 100 }
+		}
+	}
 	random = {
 		chance = random_bad_luck
 		country_event = MD_terror.6
@@ -312,6 +318,7 @@ ct_ai_mass_gathering = {
 		distribution = uniform
 	}
 	add_to_temp_variable = { num_add = 1 }
+	resize_array = { array = ct_mass_gather_store_var size = global.active_terror_orgs^num }
 	add_to_variable = { ct_mass_gather_store_var^selected_org = num_add }
 
 	set_country_flag = { flag = recent_ct_intel_op days = 210 value = 1 }
@@ -352,6 +359,7 @@ ct_ai_infiltrate_agent = {
 				max = 0.5
 			}
 			add_to_variable = { international_terror_org_specific_intel^selected_org = random_add }
+			resize_array = { ct_infiltrated_org_arr = 10 }
 			set_variable = { ct_infiltrated_org_arr^ct_infil_org_id = 1 }
 			if = { limit = { has_global_flag = GLOBAL_md_benchmark_logging }
 				log = "[GetDateText]: [THIS.GetTag]: DEBUG: CT AI infiltration SUCCESS — org [?selected_org], specific intel +[?random_add]"
@@ -365,6 +373,7 @@ ct_ai_infiltrate_agent = {
 				max = -0.05
 			}
 			add_to_variable = { international_terror_org_specific_intel^selected_org = random_add }
+			resize_array = { ct_failed_infil_org_arr = 10 }
 			set_variable = { ct_failed_infil_org_arr^ct_infil_org_id = 13 }
 			set_variable = { ct_decay_pending = 13 }
 			if = { limit = { has_global_flag = GLOBAL_md_benchmark_logging }

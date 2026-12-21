@@ -113,15 +113,17 @@ on_actions = {
 				}
 
 				# Every case file hardens the resistance, and a keiretsu pushed below its comfort line fights harder
-				set_temp_variable = { jap_obstruction_gain = JAP_zombie_case_files }
-				multiply_temp_variable = { jap_obstruction_gain = 0.5 }
+				set_temp_variable = { jap_obstruction_gain = { value = JAP_zombie_case_files multiply = 0.5 } }
 				if = {
 					limit = { has_idea = industrial_conglomerates }
-					set_temp_variable = { jap_keiretsu_anger = 60 }
-					subtract_from_temp_variable = { jap_keiretsu_anger = industrial_conglomerates_opinion }
-					clamp_temp_variable = { var = jap_keiretsu_anger min = 0 max = 60 }
-					multiply_temp_variable = { jap_keiretsu_anger = 0.03 }
-					add_to_temp_variable = { jap_obstruction_gain = jap_keiretsu_anger }
+					add_to_temp_variable = {
+						jap_obstruction_gain = {
+							value = 60
+							subtract = industrial_conglomerates_opinion
+							clamp = { min = 0 max = 60 }
+							multiply = 0.03
+						}
+					}
 				}
 				if = {
 					limit = { has_country_flag = JAP_banks_self_report }
@@ -131,8 +133,7 @@ on_actions = {
 					limit = { has_completed_focus = JAP_special_investigation_unit }
 					multiply_temp_variable = { jap_obstruction_gain = 0.75 }
 				}
-				add_to_variable = { JAP_zombie_obstruction = jap_obstruction_gain }
-				clamp_variable = { var = JAP_zombie_obstruction min = 0 max = 100 }
+				set_variable = { JAP_zombie_obstruction = { value = JAP_zombie_obstruction add = jap_obstruction_gain clamp = { min = 0 max = 100 } } }
 
 				if = {
 					limit = {
@@ -213,9 +214,7 @@ on_actions = {
 					}
 					add_to_temp_variable = { jap_ec_pressure = 1 }
 				}
-				set_temp_variable = { jap_ec_tier = jap_ec_pressure }
-				subtract_from_temp_variable = { jap_ec_tier = JAP_electronics_resilience }
-				clamp_temp_variable = { var = jap_ec_tier min = 0 max = 3 }
+				set_temp_variable = { jap_ec_tier = { value = jap_ec_pressure subtract = JAP_electronics_resilience clamp = { min = 0 max = 3 } } }
 				if = {
 					limit = { check_variable = { jap_ec_tier > JAP_electronics_pressure } }
 					if = {

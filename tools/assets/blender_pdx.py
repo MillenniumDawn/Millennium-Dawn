@@ -15,7 +15,9 @@ into a copy of the original file, keeping its skeleton, locators and materials.
 
 import json
 import sys
+from collections.abc import Sequence
 from pathlib import Path
+from typing import cast
 
 import bpy
 import numpy as np
@@ -33,9 +35,12 @@ def _material(name, color, image=None):
     if image is not None:
         if material.node_tree is None:
             material.use_nodes = True
-        node = material.node_tree.nodes.new("ShaderNodeTexImage")
+        tree = material.node_tree
+        if tree is None:
+            raise RuntimeError(f"Cannot attach a texture to material {name}")
+        node = cast(bpy.types.ShaderNodeTexImage, tree.nodes.new("ShaderNodeTexImage"))
         node.image = image
-        material.node_tree.nodes.active = node
+        tree.nodes.active = node
     return material
 
 
@@ -151,14 +156,15 @@ def export_mesh(original_path, out_path, objects=None):
 
 
 def _camera(frame, name, azimuth, elevation):
-    right, up, back = (Vector(v) for v in mesh_pack.view_basis(azimuth, elevation))
+    axes = [axis.tolist() for axis in mesh_pack.view_basis(azimuth, elevation)]
+    back = Vector(axes[2])
     view = frame["views"][name]
     data = bpy.data.cameras.new("review")
     data.type = "ORTHO"
     data.ortho_scale = view["width"]
     data.clip_end = frame["radius"] * 10
     camera = bpy.data.objects.new("review", data)
-    rotation = Matrix((right, up, back)).transposed().to_4x4()
+    rotation = Matrix(axes).transposed().to_4x4()
     location = Matrix.Translation(Vector(view["center"]) + back * frame["radius"] * 4)
     camera.matrix_world = location @ rotation
     bpy.context.scene.collection.objects.link(camera)
@@ -236,10 +242,13 @@ def review_checks(path):
 def _alpha(path):
     """Alpha channel of a PNG, top row first, 0-255."""
     image = bpy.data.images.load(str(path))
-    width, height = image.size
-    pixels = np.empty(width * height * 4, np.float32)
-    image.pixels.foreach_get(pixels)
-    bpy.data.images.remove(image)
+    try:
+        # Blender exposes both properties as arrays, unlike the generated stubs.
+        width, height = cast(Sequence[int], image.size)
+        pixels = np.empty(width * height * 4, np.float32)
+        cast("bpy.types.bpy_prop_array", image.pixels).foreach_get(pixels)
+    finally:
+        bpy.data.images.remove(image)
     return pixels.reshape((height, width, 4))[::-1, :, 3] * 255
 
 
@@ -292,7 +301,7 @@ def render_jobs(jobs_path):
         import_mesh(job["mesh"], job.get("textures"))
         render_views(job["frame"], job["out"], job["label"], spec.get("size", 384))
         checks = Path(job["out"]) / f"{job['label']}_checks.json"
-        with open(checks, "w", encoding="utf-8", newline="") as handle:
+        with checks.open("w", encoding="utf-8", newline="") as handle:
             json.dump(review_checks(job["mesh"]), handle)
         print(f"rendered {job['label']}: {job['mesh']}")
 

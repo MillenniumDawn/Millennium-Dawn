@@ -10,29 +10,44 @@ import shared_utils as U
 
 
 def _cores(monkeypatch, count):
-    monkeypatch.setattr(U.os, "cpu_count", lambda: count)
+    monkeypatch.setattr(U.os, "process_cpu_count", lambda: count)
     monkeypatch.delenv("MD_MAX_WORKERS", raising=False)
     monkeypatch.delenv("CI", raising=False)
 
 
-def test_budget_leaves_a_quarter_of_the_cores_free(monkeypatch):
-    _cores(monkeypatch, 24)
-    assert U.cpu_budget() == 18
-    _cores(monkeypatch, 8)
-    assert U.cpu_budget() == 6
+# case: (available CPUs, CI, MD_MAX_WORKERS, expected workers)
+_BUDGETS = {
+    "large desktop": (24, False, "", 4),
+    "eight cores": (8, False, "", 4),
+    "four cores": (4, False, "", 4),
+    "limited affinity": (2, False, "", 2),
+    "one core": (1, False, "", 1),
+    "unknown": (None, False, "", 1),
+    "whole runner": (12, True, "", 12),
+    "raise local limit": (24, False, " 8 ", 8),
+    "lower local limit": (24, False, "2", 2),
+    "limit runner": (24, True, "2", 2),
+    "blank": (24, False, "  ", 4),
+    "zero": (24, False, "0", 4),
+    "above the default integer digit limit": (24, False, "0" * 5000, 4),
+    "negative": (24, False, "-4", 4),
+    "invalid": (24, False, "half", 4),
+    "not decimal digits": (24, False, "1_0", 4),
+    "invalid on runner": (8, True, "half", 8),
+}
 
 
-def test_budget_never_drops_below_one_core(monkeypatch):
-    _cores(monkeypatch, 1)
-    assert U.cpu_budget() == 1
-    monkeypatch.setattr(U.os, "cpu_count", lambda: None)
-    assert U.cpu_budget() == 1
+@pytest.mark.parametrize(
+    ("cores", "ci", "override", "expected"), _BUDGETS.values(), ids=_BUDGETS
+)
+def test_worker_defaults(monkeypatch, cores, ci, override, expected):
+    _cores(monkeypatch, cores)
+    if ci:
+        monkeypatch.setenv("CI", "true")
+    monkeypatch.setenv("MD_MAX_WORKERS", override)
 
-
-def test_ci_runners_get_every_core(monkeypatch):
-    _cores(monkeypatch, 4)
-    monkeypatch.setenv("CI", "true")
-    assert U.cpu_budget() == 4
+    assert U.cpu_budget() == expected
+    assert U.create_linting_parser("lint").parse_args([]).workers == expected
 
 
 @pytest.mark.parametrize(
@@ -44,24 +59,19 @@ def test_running_in_ci_reads_both_ci_spellings(monkeypatch, value, expected):
     assert U.running_in_ci() is expected
 
 
-def test_explicit_override_wins_over_the_share(monkeypatch):
-    _cores(monkeypatch, 24)
-    monkeypatch.setenv("MD_MAX_WORKERS", "2")
-    assert U.cpu_budget() == 2
+def test_xdist_auto_uses_the_shared_budget(monkeypatch, pytestconfig):
+    _cores(monkeypatch, 12)
+    auto = pytestconfig.hook.pytest_xdist_auto_num_workers
+    assert auto(config=pytestconfig) == 4
     monkeypatch.setenv("CI", "true")
-    assert U.cpu_budget() == 2
-
-
-def test_junk_override_falls_back_to_the_share(monkeypatch):
-    _cores(monkeypatch, 24)
-    for value in ("", "  ", "0", "-4", "half"):
-        monkeypatch.setenv("MD_MAX_WORKERS", value)
-        assert U.cpu_budget() == 18
+    assert auto(config=pytestconfig) == 12
+    monkeypatch.setenv("MD_MAX_WORKERS", "6")
+    assert auto(config=pytestconfig) == 6
 
 
 def test_split_keeps_concurrency_times_workers_inside_the_budget(monkeypatch):
     _cores(monkeypatch, 24)
-    for tasks in (1, 2, 5, 18, 35, 200):
+    for tasks in (1, 2, 3, 4, 5, 18, 35, 200):
         parallel, workers = U.split_cpu_budget(tasks)
         assert parallel >= 1 and workers >= 1
         assert parallel <= tasks
@@ -69,11 +79,16 @@ def test_split_keeps_concurrency_times_workers_inside_the_budget(monkeypatch):
 
 
 @pytest.mark.parametrize(
-    ("tasks", "expected"), [(0, (1, 18)), (1, (1, 18)), (3, (3, 6))]
+    ("tasks", "expected"), [(0, (1, 4)), (1, (1, 4)), (2, (2, 2)), (6, (4, 1))]
 )
 def test_split_shares_the_budget_between_tasks(monkeypatch, tasks, expected):
     _cores(monkeypatch, 24)
     assert U.split_cpu_budget(tasks) == expected
+
+
+def test_split_uses_the_overridden_budget(monkeypatch):
+    monkeypatch.setenv("MD_MAX_WORKERS", "18")
+    assert U.split_cpu_budget(3) == (3, 6)
 
 
 def test_split_survives_a_one_core_budget(monkeypatch):

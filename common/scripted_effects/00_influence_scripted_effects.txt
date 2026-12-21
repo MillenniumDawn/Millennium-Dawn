@@ -458,7 +458,7 @@ automation_influence_domestic_action = {
 					compare = greater_than_or_equals
 				}
 			}
-			log = "[GetDateText]: [ROOT.GetName]: Automatically combating foreign influence"
+			log = "[GetDateText]: [ROOT.GetTag]: Automatically combating foreign influence"
 			add_political_power = -100
 			automation_combat_foreign_influence_execute = yes
 		}
@@ -501,7 +501,7 @@ automation_influence_attack_action = {
 						}
 					}
 				}
-				log = "[GetDateText]: [ROOT.GetName]: Automatically attacking influence from [?var:influence_array^0.GetName]"
+				log = "[GetDateText]: [ROOT.GetTag]: Automatically attacking influence from [?var:influence_array^0.GetTag]"
 				add_political_power = -125
 				activate_decision = combat_biggest_influencer_decision
 			}
@@ -520,7 +520,7 @@ automation_influence_attack_action = {
 						}
 					}
 				}
-				log = "[GetDateText]: [ROOT.GetName]: Automatically attacking influence from [?var:influence_array^1.GetName]"
+				log = "[GetDateText]: [ROOT.GetTag]: Automatically attacking influence from [?var:influence_array^1.GetTag]"
 				add_political_power = -125
 				activate_decision = combat_second_influencer_decision
 			}
@@ -539,7 +539,7 @@ automation_influence_attack_action = {
 						}
 					}
 				}
-				log = "[GetDateText]: [ROOT.GetName]: Automatically attacking influence from [?var:influence_array^2.GetName]"
+				log = "[GetDateText]: [ROOT.GetTag]: Automatically attacking influence from [?var:influence_array^2.GetTag]"
 				add_political_power = -125
 				activate_decision = combat_third_influencer_decision
 			}
@@ -1145,14 +1145,14 @@ change_influence_percentage = {
 	# Debugging/Logging Handling  in the first section
 	if = { limit = { is_debug = yes }
 		var:influence_target = { set_temp_variable = { itd = domestic_influence_amount } }
-		log = "[GetDateText]: [ROOT.GetName]: DEBUG: Influence Change, Influencer: [?var:tg.GetName], Influencee: [?var:it.GetName], Influence Domestic Independence: [?itd]"
+		log = "[GetDateText]: [ROOT.GetTag]: DEBUG: Influence Change, Influencer: [?var:tg.GetTag], Influencee: [?var:it.GetTag], Influence Domestic Independence: [?itd]"
 	}
 
 	set_temp_variable = { percent_change_temp = percent_change }
 	# DO NOT ADD YOURSELF TO YOUR OWN INFLUENCE ARRAY
 	if = { limit = { check_variable = { tg = it } }
 		custom_effect_tooltip = change_influencer_tt_error
-		log = "[GetDateText]: [ROOT.GetName]: ERROR: Influencer and Influencee are the same. Error Code: 5001. Influencer: [?var:tg.GetName], Influencee: [?var:it.GetName]"
+		log = "[GetDateText]: [ROOT.GetTag]: ERROR: Influencer and Influencee are the same. Error Code: 5001. Influencer: [?var:tg.GetTag], Influencee: [?var:it.GetTag]"
 	}
 	else = {
 		# The realized gain is worked out outside hidden_effect so the tooltip line can show it
@@ -1226,7 +1226,7 @@ change_influence_percentage = {
 }
 
 # Effect: init_auto_influence_array
-# Purpose: This is the main effect that is used to initialize the auto-influence array
+# Purpose: Sets the starting cap and user count. create_new_auto_influencer_request sizes the array on first use
 init_auto_influence_array = {
 	set_variable = {
 		auto_influence_cap = {
@@ -1235,15 +1235,13 @@ init_auto_influence_array = {
 		}
 	}
 	set_variable = { auto_influence_users = 0 }
-
-	resize_array = { array = auto_influence_array value = 0 size = 10 } # ONLY 4 MORE SLOTS ARE AVAILABLE
 }
 
 # Effect: update_auto_influence_array
 # Purpose: This is the main effect that is used to update the auto-influence array
 update_auto_influence_array = {
 	if = { limit = { is_debug = yes }
-		log = "[GetDateText]: [THIS.GetName]: update_auto_influence_array running"
+		log = "[GetDateText]: [THIS.GetTag]: update_auto_influence_array running"
 	}
 	set_variable = {
 		auto_influence_cap = {
@@ -1260,7 +1258,7 @@ update_auto_influence_array = {
 		if = { limit = { NOT = { check_variable = { v = 0 } } }
 			if = { limit = { OR = { check_variable = { var = i value = auto_influence_cap compare = greater_than_or_equals } NOT = { country_exists = var:v } } }
 				if = { limit = { is_debug = yes }
-					log = "[GetDateText]: [THIS.GetName]: Index [?i] is at or above the auto_influence_cap or its country is gone. Removing it from the auto influence list"
+					log = "[GetDateText]: [THIS.GetTag]: Index [?i] is at or above the auto_influence_cap or its country is gone. Removing it from the auto influence list"
 				}
 				set_variable = { auto_influence_array^i = 0 }
 				subtract_from_variable = { auto_influence_users = 1 }
@@ -1287,8 +1285,9 @@ update_auto_influence_array = {
 # Purpose: This is the main effect that is used to create a new auto-influencer request
 create_new_auto_influencer_request = {
 	if = { limit = { is_debug = yes }
-		log = "[GetDateText]: [Root.GetName]: Creation of Auto-Influencer Request. Influencing Nation: [PREV.GetName]"
+		log = "[GetDateText]: [Root.GetTag]: Creation of Auto-Influencer Request. Influencing Nation: [PREV.GetTag]"
 	}
+	resize_array = { array = auto_influence_array value = 0 size = 10 } # ONLY 4 MORE SLOTS ARE AVAILABLE
 	# Own break name: the shared 'break' would stop the caller's next loop
 	for_each_loop = {
 		array = auto_influence_array
@@ -1304,8 +1303,7 @@ create_new_auto_influencer_request = {
 
 	if = { limit = { has_variable = new_auto_influencer }
 		set_variable = { auto_influence_array^new_auto_influencer = PREV.id }
-		add_to_variable = { auto_influence_users = 1 }
-		clamp_variable = { var = auto_influence_users min = 0 max = 10 }
+		set_variable = { auto_influence_users = { value = auto_influence_users add = 1 clamp = { min = 0 max = 10 } } }
 		clear_variable = new_auto_influencer
 	}
 	custom_effect_tooltip = influence_create_new_auto_request_TT
@@ -1315,7 +1313,7 @@ create_new_auto_influencer_request = {
 # Purpose: This is the main effect that is used to remove an auto-influencer request
 remove_auto_influencer_request = {
 	if = { limit = { is_debug = yes }
-		log = "[GetDateText]: [Root.GetName]: Removal of Auto-Influencer Request. Influencing Nation: [PREV.GetName]"
+		log = "[GetDateText]: [Root.GetTag]: Removal of Auto-Influencer Request. Influencing Nation: [PREV.GetTag]"
 	}
 	set_temp_variable = { index = -1 }
 	set_temp_variable = { found_match = 0 }
@@ -1332,8 +1330,7 @@ remove_auto_influencer_request = {
 
 	if = { limit = { check_variable = { index > -1 } }
 		set_variable = { auto_influence_array^index = 0 }
-		subtract_from_variable = { auto_influence_users = 1 }
-		clamp_variable = { var = auto_influence_users min = 0 max = 10 }
+		set_variable = { auto_influence_users = { value = auto_influence_users subtract = 1 clamp = { min = 0 max = 10 } } }
 	}
 	custom_effect_tooltip = influence_remove_auto_request_TT
 }

@@ -221,6 +221,16 @@ def test_point_triangle_distance(point, expected):
     assert found[0] == pytest.approx(expected)
 
 
+def test_nearest_face_need_not_have_the_nearest_vertex():
+    # The small triangle is closer by vertex, but the large one lies under the point.
+    a = np.array([[0, 0, 0], [3, 3, 1]], float)
+    b = np.array([[10, 0, 0], [4, 3, 1]], float)
+    c = np.array([[0, 10, 0], [3, 4, 1]], float)
+    points = np.array([[3, 3, 0.25], [3, 3, 2], [-1, 0, 0]], float)
+    found = optimize_mesh._point_triangle_distance(points, a, b, c)
+    np.testing.assert_allclose(found, [0.25, 1, 1])
+
+
 def test_far_from_surface_settles_suspects_exactly(monkeypatch):
     # Two samples leave most of the triangle unsampled, so only the exact pass
     # can clear the near point.
@@ -231,6 +241,15 @@ def test_far_from_surface_settles_suspects_exactly(monkeypatch):
         points, positions, np.array([[0, 1, 2]]), 0.5, np.random.default_rng(0)
     )
     assert far.tolist() == [False, True]
+
+
+def test_retriangulating_a_square_keeps_the_same_surface():
+    positions = np.array([[0, 0, 0], [1, 0, 0], [1, 1, 0], [0, 1, 0]], float)
+    before = np.array([[0, 1, 2], [0, 2, 3]])
+    after = np.array([[0, 1, 3], [1, 2, 3]])
+    rng = np.random.default_rng(0)
+    assert not optimize_mesh.far_from_surface(positions, positions, after, 0, rng).any()
+    assert not optimize_mesh._strayed(positions, before, after, 1e-8, rng).any()
 
 
 def test_surface_samples_of_a_degenerate_mesh_are_its_vertices():
@@ -354,7 +373,7 @@ def test_meshopt_backend_simplifies_and_keeps_the_spike(monkeypatch):
 
 def test_meshopt_backend_explains_a_missing_package(monkeypatch):
     monkeypatch.setitem(sys.modules, "meshoptimizer", None)
-    with pytest.raises(SystemExit, match="pip install meshoptimizer"):
+    with pytest.raises(SystemExit, match="pip install --group mesh"):
         optimize_mesh.MeshoptBackend()
 
 

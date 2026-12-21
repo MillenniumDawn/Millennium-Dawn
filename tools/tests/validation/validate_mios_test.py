@@ -1,11 +1,11 @@
 """Tests for `validate_mios.py` (MIO organization definitions)."""
 
-import random
 import re
 
 import pytest
 import validate_mios as V
-from shared.suite import write_under
+from hypothesis import example, given, settings
+from shared.suite import script_text, write_under
 
 
 def _validator(tmp_path):
@@ -1426,9 +1426,96 @@ def test_nested_relative_position_is_not_a_trait_anchor():
 
 
 _T = _geometry_trait
+_RADARS = _T("a", mutual=["b"]) + _T("b")
+_BRANCHES = (
+    _RADARS
+    + _T("shared", any_parents=["a", "b"])
+    + _T("x", parents=["a", "shared"])
+    + _T("y", parents=["shared", "b"])
+)
+_CAPSTONE = _T("z", parents=["x", "y"])
+
+# case: (tree, minimal builds or None for unknown)
+_BUILD_CASES = {
+    "incompatible ancestors": (_BRANCHES + _CAPSTONE, set()),
+    "either branch reaches capstone": (
+        _BRANCHES + _T("z", any_parents=["x", "y"]),
+        {frozenset("axz") | {"shared"}, frozenset("byz") | {"shared"}},
+    ),
+    "one legal combination": (
+        _BRANCHES + _T("z", parents=["a"], any_parents=["x", "y"]),
+        {frozenset("axz") | {"shared"}},
+    ),
+    "redundant alternative": (
+        _BRANCHES + _T("z", any_parents=["a", "x"]),
+        {frozenset("az")},
+    ),
+    "unresolved alternative": (_BRANCHES + _T("z", any_parents=["missing", "x"]), None),
+    "unsupported parent count": (
+        _BRANCHES
+        + _T("z").replace(
+            "token = z",
+            "token = z parent = { traits = { a b x } num_parents_needed = 2 }",
+        ),
+        None,
+    ),
+    "cycle": (_T("x", parents=["z"]) + _T("z", parents=["x"]), None),
+    "ambiguous token": (_BRANCHES + _T("x") + _CAPSTONE, None),
+    "quoted prerequisite": (
+        _BRANCHES
+        + _T("z", parents=["x"]).replace(
+            "token = z", 'token = z desc = "all_parents = { y }"'
+        ),
+        {frozenset({"a", "shared", "x", "z"})},
+    ),
+    "effect is not a prerequisite": (
+        _BRANCHES
+        + _T("z", parents=["x"]).replace(
+            "token = z", "token = z on_complete = { parent = { y } }"
+        ),
+        {frozenset({"a", "shared", "x", "z"})},
+    ),
+    "incompatible pair across alternatives": (
+        _BRANCHES + _T("z", parents=["y"], any_parents=["a", "x"]),
+        set(),
+    ),
+    "bounded product": (
+        "".join(_T(f"p{i}") for i in range(18))
+        + _T("x", any_parents=[f"p{i}" for i in range(9)])
+        + _T("y", any_parents=[f"p{i}" for i in range(9, 18)])
+        + _CAPSTONE,
+        None,
+    ),
+    "too many alternatives": (
+        "".join(_T(f"p{i}") for i in range(65))
+        + _T("z", any_parents=[f"p{i}" for i in range(65)]),
+        None,
+    ),
+}
+
+
+@pytest.mark.parametrize("tree,expected", _BUILD_CASES.values(), ids=_BUILD_CASES)
+def test_minimal_trait_builds(tree, expected):
+    assert V._trait_builds(V._parse_org_traits(tree))["z"] == expected
+
 
 # case: (org body, another org's body, expected issues)
 _GEOMETRY_CASES = {
+    "conflict through shared intermediate": (
+        _BRANCHES + _CAPSTONE,
+        "",
+        [("trait-unreachable", "warning line 20:", "`z`", "`x`", "`y`")],
+    ),
+    "same exclusive ancestor": (
+        _RADARS + _T("x", parents=["a"]) + _T("y", parents=["a"]) + _CAPSTONE,
+        "",
+        [],
+    ),
+    "unresolved include is not an unrelated tree": (
+        "include = missing\n" + _CAPSTONE,
+        _BRANCHES,
+        [],
+    ),
     "child below its parent": (
         _T("root", x=0, y=0) + _T("child", x=0, y=1, rel="root", parents=["root"]),
         "",
@@ -1506,6 +1593,69 @@ def test_trait_geometry(tmp_path, body, other_org, expected):
     v = _geometry_validator(tmp_path, _index(body, other_org))
     v._check_trait_geometry("TST_org", body, "orgs.txt", 0)
     _assert_issues(v._issues, expected)
+
+
+# case: (derived fields, staged base only, expected warning lines)
+_ADDED_CAPSTONE = _CAPSTONE.replace("trait =", "add_trait =")
+_INCLUDED_TRAITS = {
+    "full": (_CAPSTONE, False, [3]),
+    "base edited": (_CAPSTONE, True, [3]),
+    "added to inherited tree": (_ADDED_CAPSTONE, True, [3]),
+    "inherited branch removed": ("remove_trait = { x }\n" + _CAPSTONE, False, []),
+    "modified prerequisites": (
+        "override_trait = { token = x any_parent = { b } }\n" + _CAPSTONE,
+        True,
+        [],
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    "fields,staged,expected", _INCLUDED_TRAITS.values(), ids=_INCLUDED_TRAITS
+)
+def test_indirect_mutex_follows_the_included_tree(
+    tmp_path, monkeypatch, fields, staged, expected
+):
+    derived = f"{V.ORG_DIR}/derived.txt"
+    write_under(
+        tmp_path, derived, "TST_org = {\n\tinclude = generic_base\n" + fields + "}\n"
+    )
+    base = f"{V.ORG_DIR}/base.txt"
+    write_under(tmp_path, base, "generic_base = {\n" + _BRANCHES + "}\n")
+    if staged:
+        monkeypatch.setenv("MD_STAGED_FILES", base)
+    v = V.Validator(str(tmp_path), workers=1, staged_only=staged)
+    v.run_validations()
+    issues = [i for i in v._issues if i.category == "trait-unreachable"]
+    _assert_issues(
+        issues, [("trait-unreachable", f"warning line {n}:", "`z`") for n in expected]
+    )
+    assert [issue.file for issue in issues] == [derived for _ in expected]
+    if staged:
+        assert [i for i in v._issues if i.file == derived] == issues
+
+
+def test_staged_base_only_rechecks_reachable_dependents(tmp_path, monkeypatch):
+    base = f"{V.ORG_DIR}/base.txt"
+    derived = f"{V.ORG_DIR}/derived.txt"
+    write_under(tmp_path, base, "generic_base = {\n" + _BRANCHES + "}\n")
+    write_under(
+        tmp_path,
+        f"{V.ORG_DIR}/middle.txt",
+        "generic_middle = { include = generic_base }\n",
+    )
+    write_under(
+        tmp_path,
+        derived,
+        "TST_org = {\n\tinclude = generic_middle\n" + _CAPSTONE + "}\n"
+        "other = {\n" + _T("c", mutual=["d"]) + _T("d", parents=["c"]) + "}\n",
+    )
+    monkeypatch.setenv("MD_STAGED_FILES", base)
+    v = V.Validator(str(tmp_path), workers=1, staged_only=True)
+    v.run_validations()
+    assert [
+        (i.category, i.severity, i.line) for i in v._issues if i.file == derived
+    ] == [("trait-unreachable", "warning", 3)]
 
 
 # ---- edge-case files through a full run ------------------------------------
@@ -1731,53 +1881,55 @@ def _walk_left_open_braces(text, pos):
     return found
 
 
-def _random_texts(pieces, seed, count=400, longest=30):
-    rng = random.Random(seed)
-    for _ in range(count):
-        yield "".join(rng.choice(pieces) for _ in range(rng.randint(0, longest)))
+@settings(max_examples=400)
+@example("")
+@example("}")
+@example("{")
+@example(" { } }")
+@example("a { b { c { d } } } e")
+@example("{ { {")
+@example('" { "}')
+@given(script_text('{}"# a\n'))
+def test_block_end_matches_the_character_walk(text):
+    for start in range(len(text) + 1):
+        assert V._block_end(text, start) == _walk_block_end(text, start), start
 
 
-def test_block_end_matches_the_character_walk():
-    fixed = ["", "}", "{", " { } }", "a { b { c { d } } } e", "{ { {", '" { "}']
-    for text in [*fixed, *_random_texts('{}"# a\n', seed=1)]:
-        for start in range(len(text) + 1):
-            assert V._block_end(text, start) == _walk_block_end(text, start), (
-                text,
-                start,
-            )
+@settings(max_examples=400)
+@example("} a { a } } a")
+@example("{ a { { a } a")
+@example("a } } { a")
+@given(script_text("{}a\n"))
+def test_open_braces_match_the_leftward_walk(text):
+    positions = [i for i, char in enumerate(text) if char == "a"]
+    for pos, stack in zip(positions, V._open_braces(text, positions)):
+        assert list(reversed(stack)) == _walk_left_open_braces(text, pos), pos
 
 
-def test_open_braces_match_the_leftward_walk():
-    fixed = ["} a { a } } a", "{ a { { a } a", "a } } { a"]
-    for text in [*fixed, *_random_texts("{}a\n", seed=2)]:
-        positions = [i for i, char in enumerate(text) if char == "a"]
-        for pos, stack in zip(positions, V._open_braces(text, positions)):
-            assert list(reversed(stack)) == _walk_left_open_braces(text, pos), (
-                text,
-                pos,
-            )
-
-
-def test_focus_spans_match_the_line_anchored_regex():
-    pieces = [
-        "focus = {",
-        "shared_focus = {",
-        "joint_focus={",
-        "has_completed_focus = {",
-        "focus_tree = {",
-        "focus\n=\n{",
-        "\t",
-        " ",
-        "\n",
-        "}",
-        "x",
-    ]
-    for text in _random_texts(pieces, seed=3):
-        expected = [
-            (m.start(), _walk_block_end(text, m.end()))
-            for m in V.FOCUS_BLOCK_RE.finditer(text)
+@settings(max_examples=400)
+@given(
+    script_text(
+        [
+            "focus = {",
+            "shared_focus = {",
+            "joint_focus={",
+            "has_completed_focus = {",
+            "focus_tree = {",
+            "focus\n=\n{",
+            "\t",
+            " ",
+            "\n",
+            "}",
+            "x",
         ]
-        assert V._focus_spans(text) == expected, text
+    )
+)
+def test_focus_spans_match_the_line_anchored_regex(text):
+    expected = [
+        (m.start(), _walk_block_end(text, m.end()))
+        for m in V.FOCUS_BLOCK_RE.finditer(text)
+    ]
+    assert V._focus_spans(text) == expected
 
 
 _LOOKBEHIND_FORMS = [
@@ -1815,51 +1967,69 @@ _PATTERN_PIECES = [
 ]
 
 
-def test_literal_first_patterns_match_the_lookbehind_forms():
-    # `\b` counts a non-ASCII letter as a word character; the others do not.
-    fixed = ["éoriginal_tag = GER", "étoken = a", "xmio:a mio:b", "original_tag=GER"]
-    for text in [*fixed, *_random_texts(_PATTERN_PIECES, seed=4)]:
-        for new, old in _LOOKBEHIND_FORMS:
-            got = [(m.span(), m.groups()) for m in new.finditer(text)]
-            want = [(m.span(), m.groups()) for m in re.finditer(old, text)]
-            assert got == want, (old, text)
-        for keyword in ("trait", "initial_trait"):
-            opener = re.compile(r"(?<![A-Za-z0-9_])" + keyword + r"\s*=\s*\{")
-            want_blocks = [
-                (m.start(), text[m.end() : _walk_block_end(text, m.end()) - 1])
-                for m in opener.finditer(text)
-            ]
-            assert V._sub_blocks(text, keyword) == want_blocks, (keyword, text)
+# `\b` counts a non-ASCII letter as a word character; the others do not.
+@settings(max_examples=400)
+@example("éoriginal_tag = GER")
+@example("étoken = a")
+@example("xmio:a mio:b")
+@example("original_tag=GER")
+@example('text = x text="a b" name = n include = i token = t')
+@given(script_text(_PATTERN_PIECES))
+def test_literal_first_patterns_match_the_lookbehind_forms(text):
+    for new, old in _LOOKBEHIND_FORMS:
+        got = [(m.span(), m.groups()) for m in new.finditer(text)]
+        want = [(m.span(), m.groups()) for m in re.finditer(old, text)]
+        assert got == want, old
+    for keyword in ("trait", "initial_trait"):
+        opener = re.compile(r"(?<![A-Za-z0-9_])" + keyword + r"\s*=\s*\{")
+        want_blocks = [
+            (m.start(), text[m.end() : _walk_block_end(text, m.end()) - 1])
+            for m in opener.finditer(text)
+        ]
+        assert V._sub_blocks(text, keyword) == want_blocks, keyword
 
 
-def test_relative_position_scan_matches_the_depth_walk():
+_RELATIVE_PIECES = [
+    "relative_position_id = a",
+    "relative_position_id = b",
+    "{",
+    "}",
+    " ",
+    "_",
+]
+
+
+@settings(max_examples=400)
+@given(script_text(_RELATIVE_PIECES))
+def test_relative_position_scan_matches_the_depth_walk(text):
     old = re.compile(r"(?<![A-Za-z0-9_])relative_position_id\s*=\s*([A-Za-z0-9_]+)")
-    pieces = ["relative_position_id = a", "relative_position_id = b", "{", "}", " "]
-    for text in _random_texts(pieces + ["_"], seed=5):
-        body = "trait = { token = t " + text + " }"
-        inner = V._sub_blocks(body, "trait")[0][1]
-        depth = 0
-        expected = None
-        for index, char in enumerate(inner):
-            if char in "{}":
-                depth += 1 if char == "{" else -1
-            elif depth == 0 and (match := old.match(inner, index)):
-                expected = match.group(1)
-                break
-        assert V._parse_org_traits(body)["t"].rel == expected, text
+    body = "trait = { token = t " + text + " }"
+    inner = V._sub_blocks(body, "trait")[0][1]
+    depth = 0
+    expected = None
+    for index, char in enumerate(inner):
+        if char in "{}":
+            depth += 1 if char == "{" else -1
+        elif depth == 0 and (match := old.match(inner, index)):
+            expected = match.group(1)
+            break
+    assert V._parse_org_traits(body)["t"].rel == expected
 
 
-def test_icon_lines_match_counting_from_the_top():
-    pieces = ["icon = a", 'icon="b c"', "xicon = d", "# icon = e", '"', "#"]
-    for text in _random_texts(pieces + ["\n", "\r\n", "\x0c", " ", "{"], seed=6):
-        expected = []
-        offset = 0
-        for raw_line in text.splitlines():
-            code, _comment = V.split_code_and_comment(raw_line)
-            for match in V.ICON_ASSIGNMENT_RE.finditer(V.blank_quoted_strings(code)):
-                expected.append(text.count("\n", 0, offset + match.start()) + 1)
-            offset += len(raw_line) + 1
-        assert [line for _name, line in V._iter_icon_values(text)] == expected, text
+_ICON_PIECES = ["icon = a", 'icon="b c"', "xicon = d", "# icon = e", '"', "#"]
+
+
+@settings(max_examples=400)
+@given(script_text([*_ICON_PIECES, "\n", "\r\n", "\x0c", " ", "{"]))
+def test_icon_lines_match_counting_from_the_top(text):
+    expected = []
+    offset = 0
+    for raw_line in text.splitlines():
+        code, _comment = V.split_code_and_comment(raw_line)
+        for match in V.ICON_ASSIGNMENT_RE.finditer(V.blank_quoted_strings(code)):
+            expected.append(text.count("\n", 0, offset + match.start()) + 1)
+        offset += len(raw_line) + 1
+    assert [line for _name, line in V._iter_icon_values(text)] == expected
 
 
 def test_reference_only_run_checks_callers_without_org_metadata(tmp_path):

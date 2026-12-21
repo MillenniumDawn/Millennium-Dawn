@@ -2,8 +2,17 @@
 # Transfer request: set_temp_variable = { crimea_requested_influence_change = N }, then call a transfer.
 UKR_crimean_bop_initialize = {
 	if = { limit = { NOT = { has_country_flag = UKR_crimean_bop_initialized_flag } }
-		log = "[GetDateText]: [This.GetName]: Crimea Triangle initialized"
+		log = "[GetDateText]: [This.GetTag]: Crimea Triangle initialized"
 		set_country_flag = UKR_crimean_bop_initialized_flag
+		# AI waits two months so players can read the mechanic first.
+		set_country_flag = { flag = UKR_crimean_bop_ai_start_delay_flag days = 60 value = 1 }
+		every_country = {
+			limit = {
+				is_ai = no
+				OR = { tag = UKR tag = SOV tag = TUR tag = CRM }
+			}
+			country_event = { id = ukraine_crimea_balance.34 days = 2 }
+		}
 		unlock_decision_category_tooltip = UKR_crimean_bop_category
 		if = { limit = { 1112 = { NOT = { is_owned_by = UKR } } }
 			set_country_flag = UKR_crimean_bop_sevastopol_was_foreign_flag
@@ -68,15 +77,15 @@ UKR_crimean_bop_initialize = {
 	}
 }
 UKR_crimean_bop_update_display = {
-	set_variable = { UKR_crimean_bop_influence_marker_x = UKR_crimean_bop_ukrainian_influence }
-	multiply_variable = { UKR_crimean_bop_influence_marker_x = 1.70 }
-	set_temp_variable = { crimea_russian_influence_marker_x_offset = UKR_crimean_bop_russian_influence }
-	multiply_temp_variable = { crimea_russian_influence_marker_x_offset = 3.40 }
-	add_to_variable = { UKR_crimean_bop_influence_marker_x = crimea_russian_influence_marker_x_offset }
-	add_to_variable = { UKR_crimean_bop_influence_marker_x = 73 }
-	set_variable = { UKR_crimean_bop_influence_marker_y = UKR_crimean_bop_ukrainian_influence }
-	multiply_variable = { UKR_crimean_bop_influence_marker_y = -2.65 }
-	add_to_variable = { UKR_crimean_bop_influence_marker_y = 321 }
+	set_variable = {
+		UKR_crimean_bop_influence_marker_x = {
+			value = UKR_crimean_bop_ukrainian_influence
+			multiply = 1.70
+			add = { value = UKR_crimean_bop_russian_influence multiply = 3.40 }
+			add = 73
+		}
+	}
+	set_variable = { UKR_crimean_bop_influence_marker_y = { value = UKR_crimean_bop_ukrainian_influence multiply = -2.65 add = 321 } }
 	UKR_crimean_bop_update_influence_forecast = yes
 	UKR_crimean_bop_update_marker_for_viewers = yes
 }
@@ -127,8 +136,7 @@ UKR_crimean_bop_transfer_influence_from_russia_to_ukraine = {
 		set_temp_variable = { crimea_crimean_tatar_influence_change = 0 }
 		set_temp_variable = { crimea_russian_influence_change = 0 }
 		set_temp_variable = { crimea_ukrainian_influence_change = crimea_applied_influence_change }
-		set_temp_variable = { crimea_russian_influence_change = crimea_applied_influence_change }
-		multiply_temp_variable = { crimea_russian_influence_change = -1 }
+		set_temp_variable = { crimea_russian_influence_change = { value = crimea_applied_influence_change multiply = -1 } }
 		UKR_crimean_bop_record_influence_change = yes
 		UKR_crimean_bop_update_display = yes
 		UKR_crimean_bop_check_settlement_outcome = yes
@@ -160,8 +168,7 @@ UKR_crimean_bop_transfer_influence_from_crimean_tatars_to_ukraine = {
 		set_temp_variable = { crimea_crimean_tatar_influence_change = 0 }
 		set_temp_variable = { crimea_russian_influence_change = 0 }
 		set_temp_variable = { crimea_ukrainian_influence_change = crimea_applied_influence_change }
-		set_temp_variable = { crimea_crimean_tatar_influence_change = crimea_applied_influence_change }
-		multiply_temp_variable = { crimea_crimean_tatar_influence_change = -1 }
+		set_temp_variable = { crimea_crimean_tatar_influence_change = { value = crimea_applied_influence_change multiply = -1 } }
 		UKR_crimean_bop_record_influence_change = yes
 		UKR_crimean_bop_update_display = yes
 		UKR_crimean_bop_check_settlement_outcome = yes
@@ -170,8 +177,7 @@ UKR_crimean_bop_transfer_influence_from_crimean_tatars_to_ukraine = {
 
 UKR_crimean_bop_transfer_influence_from_russia_to_crimean_tatars = {
 	set_temp_variable = { crimea_applied_influence_change = crimea_requested_influence_change }
-	set_temp_variable = { crimea_available_influence_gain = 65 }
-	subtract_from_temp_variable = { crimea_available_influence_gain = UKR_crimean_bop_crimean_tatar_influence }
+	set_temp_variable = { crimea_available_influence_gain = { value = 65 subtract = UKR_crimean_bop_crimean_tatar_influence } }
 	if = { limit = { check_variable = { var = crimea_applied_influence_change value = crimea_available_influence_gain compare = greater_than } } set_temp_variable = { crimea_applied_influence_change = crimea_available_influence_gain } }
 	if = { limit = { check_variable = { var = crimea_applied_influence_change value = UKR_crimean_bop_russian_influence compare = greater_than } } set_temp_variable = { crimea_applied_influence_change = UKR_crimean_bop_russian_influence } }
 	if = { limit = { check_variable = { var = crimea_applied_influence_change value = 0 compare = greater_than } }
@@ -184,8 +190,7 @@ UKR_crimean_bop_transfer_influence_from_russia_to_crimean_tatars = {
 		set_temp_variable = { crimea_crimean_tatar_influence_change = 0 }
 		set_temp_variable = { crimea_russian_influence_change = 0 }
 		set_temp_variable = { crimea_crimean_tatar_influence_change = crimea_applied_influence_change }
-		set_temp_variable = { crimea_russian_influence_change = crimea_applied_influence_change }
-		multiply_temp_variable = { crimea_russian_influence_change = -1 }
+		set_temp_variable = { crimea_russian_influence_change = { value = crimea_applied_influence_change multiply = -1 } }
 		UKR_crimean_bop_record_influence_change = yes
 		UKR_crimean_bop_update_display = yes
 		UKR_crimean_bop_check_settlement_outcome = yes
@@ -194,8 +199,7 @@ UKR_crimean_bop_transfer_influence_from_russia_to_crimean_tatars = {
 
 UKR_crimean_bop_transfer_influence_from_ukraine_to_crimean_tatars = {
 	set_temp_variable = { crimea_applied_influence_change = crimea_requested_influence_change }
-	set_temp_variable = { crimea_available_influence_gain = 65 }
-	subtract_from_temp_variable = { crimea_available_influence_gain = UKR_crimean_bop_crimean_tatar_influence }
+	set_temp_variable = { crimea_available_influence_gain = { value = 65 subtract = UKR_crimean_bop_crimean_tatar_influence } }
 	if = { limit = { check_variable = { var = crimea_applied_influence_change value = crimea_available_influence_gain compare = greater_than } } set_temp_variable = { crimea_applied_influence_change = crimea_available_influence_gain } }
 	if = { limit = { check_variable = { var = crimea_applied_influence_change value = UKR_crimean_bop_ukrainian_influence compare = greater_than } } set_temp_variable = { crimea_applied_influence_change = UKR_crimean_bop_ukrainian_influence } }
 	if = { limit = { check_variable = { var = crimea_applied_influence_change value = 0 compare = greater_than } }
@@ -208,8 +212,7 @@ UKR_crimean_bop_transfer_influence_from_ukraine_to_crimean_tatars = {
 		set_temp_variable = { crimea_crimean_tatar_influence_change = 0 }
 		set_temp_variable = { crimea_russian_influence_change = 0 }
 		set_temp_variable = { crimea_crimean_tatar_influence_change = crimea_applied_influence_change }
-		set_temp_variable = { crimea_ukrainian_influence_change = crimea_applied_influence_change }
-		multiply_temp_variable = { crimea_ukrainian_influence_change = -1 }
+		set_temp_variable = { crimea_ukrainian_influence_change = { value = crimea_applied_influence_change multiply = -1 } }
 		UKR_crimean_bop_record_influence_change = yes
 		UKR_crimean_bop_update_display = yes
 		UKR_crimean_bop_check_settlement_outcome = yes
@@ -218,8 +221,7 @@ UKR_crimean_bop_transfer_influence_from_ukraine_to_crimean_tatars = {
 
 UKR_crimean_bop_transfer_influence_from_ukraine_to_russia = {
 	set_temp_variable = { crimea_applied_influence_change = crimea_requested_influence_change }
-	set_temp_variable = { crimea_available_influence_gain = 75 }
-	subtract_from_temp_variable = { crimea_available_influence_gain = UKR_crimean_bop_russian_influence }
+	set_temp_variable = { crimea_available_influence_gain = { value = 75 subtract = UKR_crimean_bop_russian_influence } }
 	if = { limit = { check_variable = { var = crimea_applied_influence_change value = crimea_available_influence_gain compare = greater_than } } set_temp_variable = { crimea_applied_influence_change = crimea_available_influence_gain } }
 	if = { limit = { check_variable = { var = crimea_applied_influence_change value = UKR_crimean_bop_ukrainian_influence compare = greater_than } } set_temp_variable = { crimea_applied_influence_change = UKR_crimean_bop_ukrainian_influence } }
 	if = { limit = { check_variable = { var = crimea_applied_influence_change value = 0 compare = greater_than } }
@@ -232,8 +234,7 @@ UKR_crimean_bop_transfer_influence_from_ukraine_to_russia = {
 		set_temp_variable = { crimea_crimean_tatar_influence_change = 0 }
 		set_temp_variable = { crimea_russian_influence_change = 0 }
 		set_temp_variable = { crimea_russian_influence_change = crimea_applied_influence_change }
-		set_temp_variable = { crimea_ukrainian_influence_change = crimea_applied_influence_change }
-		multiply_temp_variable = { crimea_ukrainian_influence_change = -1 }
+		set_temp_variable = { crimea_ukrainian_influence_change = { value = crimea_applied_influence_change multiply = -1 } }
 		UKR_crimean_bop_record_influence_change = yes
 		UKR_crimean_bop_update_display = yes
 		UKR_crimean_bop_check_settlement_outcome = yes
@@ -242,8 +243,7 @@ UKR_crimean_bop_transfer_influence_from_ukraine_to_russia = {
 
 UKR_crimean_bop_transfer_influence_from_crimean_tatars_to_russia = {
 	set_temp_variable = { crimea_applied_influence_change = crimea_requested_influence_change }
-	set_temp_variable = { crimea_available_influence_gain = 75 }
-	subtract_from_temp_variable = { crimea_available_influence_gain = UKR_crimean_bop_russian_influence }
+	set_temp_variable = { crimea_available_influence_gain = { value = 75 subtract = UKR_crimean_bop_russian_influence } }
 	if = { limit = { check_variable = { var = crimea_applied_influence_change value = crimea_available_influence_gain compare = greater_than } } set_temp_variable = { crimea_applied_influence_change = crimea_available_influence_gain } }
 	if = { limit = { check_variable = { var = crimea_applied_influence_change value = UKR_crimean_bop_crimean_tatar_influence compare = greater_than } } set_temp_variable = { crimea_applied_influence_change = UKR_crimean_bop_crimean_tatar_influence } }
 	if = { limit = { check_variable = { var = crimea_applied_influence_change value = 0 compare = greater_than } }
@@ -256,8 +256,7 @@ UKR_crimean_bop_transfer_influence_from_crimean_tatars_to_russia = {
 		set_temp_variable = { crimea_crimean_tatar_influence_change = 0 }
 		set_temp_variable = { crimea_russian_influence_change = 0 }
 		set_temp_variable = { crimea_russian_influence_change = crimea_applied_influence_change }
-		set_temp_variable = { crimea_crimean_tatar_influence_change = crimea_applied_influence_change }
-		multiply_temp_variable = { crimea_crimean_tatar_influence_change = -1 }
+		set_temp_variable = { crimea_crimean_tatar_influence_change = { value = crimea_applied_influence_change multiply = -1 } }
 		UKR_crimean_bop_record_influence_change = yes
 		UKR_crimean_bop_update_display = yes
 		UKR_crimean_bop_check_settlement_outcome = yes
@@ -274,9 +273,7 @@ UKR_crimean_bop_transfer_influence_from_crimean_tatars_to_russia = {
 UKR_crimean_bop_limit_historical_tatar_gain = {
 	if = {
 		limit = { var:crimea_tatar_influence_sponsor = { UKR_crimean_bop_historical_ai_before_2014 = yes } }
-		set_temp_variable = { crimea_historical_tatar_influence_room = 15 }
-		subtract_from_temp_variable = { crimea_historical_tatar_influence_room = UKR_crimean_bop_crimean_tatar_influence }
-		clamp_temp_variable = { var = crimea_historical_tatar_influence_room min = 0 }
+		set_temp_variable = { crimea_historical_tatar_influence_room = { value = 15 subtract = UKR_crimean_bop_crimean_tatar_influence max = 0 } }
 		clamp_temp_variable = { var = crimea_requested_influence_change max = crimea_historical_tatar_influence_room }
 	}
 }
@@ -290,8 +287,7 @@ UKR_crimean_bop_apply_tatar_coalition_influence_gain = {
 		UKR_crimean_bop_transfer_influence_from_ukraine_to_crimean_tatars = yes
 		set_temp_variable = { crimea_defer_settlement_check = 0 }
 		set_temp_variable = { crimea_influence_history_source = crimea_tatar_coalition_history_source }
-		set_temp_variable = { crimea_requested_influence_change = crimea_original_influence_change }
-		divide_temp_variable = { crimea_requested_influence_change = 2 }
+		set_temp_variable = { crimea_requested_influence_change = { value = crimea_original_influence_change divide = 2 } }
 		UKR_crimean_bop_transfer_influence_from_russia_to_crimean_tatars = yes
 	}
 	else = { UKR_crimean_bop_transfer_influence_from_russia_to_crimean_tatars = yes }
@@ -389,8 +385,13 @@ UKR_crimean_bop_update_repatriation_diplomatic_influence = {
 	set_variable = { UKR_crimean_bop_repatriation_ukrainian_influence_share = 0 }
 	if = {
 		limit = { check_variable = { crimea_total_diplomatic_influence > 0 } }
-		multiply_temp_variable = { crimea_ukrainian_influence_raw = 100 }
-		divide_temp_variable = { crimea_ukrainian_influence_raw = crimea_total_diplomatic_influence }
+		set_temp_variable = {
+			crimea_ukrainian_influence_raw = {
+				value = crimea_ukrainian_influence_raw
+				multiply = 100
+				divide = crimea_total_diplomatic_influence
+			}
+		}
 		set_variable = { UKR_crimean_bop_repatriation_ukrainian_influence_share = crimea_ukrainian_influence_raw }
 	}
 }
@@ -415,8 +416,7 @@ UKR_crimean_bop_sevastopol_return_bonus = {
 		set_temp_variable = { crimea_russian_influence_before_sevastopol_bonus = UKR_crimean_bop_russian_influence }
 		set_country_flag = UKR_crimean_bop_sevastopol_bonus_applied_flag
 		set_temp_variable = { crimea_sevastopol_remaining_influence_bonus = 15 }
-		set_temp_variable = { crimea_sevastopol_available_influence_gain = 100 }
-		subtract_from_temp_variable = { crimea_sevastopol_available_influence_gain = UKR_crimean_bop_ukrainian_influence }
+		set_temp_variable = { crimea_sevastopol_available_influence_gain = { value = 100 subtract = UKR_crimean_bop_ukrainian_influence } }
 		if = {
 			limit = { check_variable = { var = crimea_sevastopol_remaining_influence_bonus value = crimea_sevastopol_available_influence_gain compare = greater_than } }
 			set_temp_variable = { crimea_sevastopol_remaining_influence_bonus = crimea_sevastopol_available_influence_gain }
@@ -443,12 +443,24 @@ UKR_crimean_bop_sevastopol_return_bonus = {
 			add_to_variable = { UKR_crimean_bop_ukrainian_influence = crimea_sevastopol_remaining_influence_bonus }
 			subtract_from_variable = { UKR_crimean_bop_crimean_tatar_influence = crimea_sevastopol_remaining_influence_bonus }
 		}
-		set_temp_variable = { crimea_ukrainian_influence_change = UKR_crimean_bop_ukrainian_influence }
-		subtract_from_temp_variable = { crimea_ukrainian_influence_change = crimea_ukrainian_influence_before_sevastopol_bonus }
-		set_temp_variable = { crimea_crimean_tatar_influence_change = UKR_crimean_bop_crimean_tatar_influence }
-		subtract_from_temp_variable = { crimea_crimean_tatar_influence_change = crimea_crimean_tatar_influence_before_sevastopol_bonus }
-		set_temp_variable = { crimea_russian_influence_change = UKR_crimean_bop_russian_influence }
-		subtract_from_temp_variable = { crimea_russian_influence_change = crimea_russian_influence_before_sevastopol_bonus }
+		set_temp_variable = {
+			crimea_ukrainian_influence_change = {
+				value = UKR_crimean_bop_ukrainian_influence
+				subtract = crimea_ukrainian_influence_before_sevastopol_bonus
+			}
+		}
+		set_temp_variable = {
+			crimea_crimean_tatar_influence_change = {
+				value = UKR_crimean_bop_crimean_tatar_influence
+				subtract = crimea_crimean_tatar_influence_before_sevastopol_bonus
+			}
+		}
+		set_temp_variable = {
+			crimea_russian_influence_change = {
+				value = UKR_crimean_bop_russian_influence
+				subtract = crimea_russian_influence_before_sevastopol_bonus
+			}
+		}
 		if = { limit = { check_variable = { var = crimea_ukrainian_influence_change value = 0 compare = greater_than } }
 			set_temp_variable = { crimea_influence_history_source = 11 }
 			UKR_crimean_bop_record_influence_change = yes
@@ -725,8 +737,12 @@ UKR_crimean_bop_forecast_transfer_influence_from_crimean_tatars_to_ukraine = {
 }
 UKR_crimean_bop_forecast_transfer_influence_from_russia_to_crimean_tatars = {
 	set_temp_variable = { crimea_forecast_applied_influence_change = crimea_forecast_expected_influence_change }
-	set_temp_variable = { crimea_forecast_available_influence_gain = 65 }
-	subtract_from_temp_variable = { crimea_forecast_available_influence_gain = UKR_crimean_bop_forecast_crimean_tatar_influence }
+	set_temp_variable = {
+		crimea_forecast_available_influence_gain = {
+			value = 65
+			subtract = UKR_crimean_bop_forecast_crimean_tatar_influence
+		}
+	}
 	if = { limit = { check_variable = { var = crimea_forecast_applied_influence_change value = crimea_forecast_available_influence_gain compare = greater_than } } set_temp_variable = { crimea_forecast_applied_influence_change = crimea_forecast_available_influence_gain } }
 	if = { limit = { check_variable = { var = crimea_forecast_applied_influence_change value = UKR_crimean_bop_forecast_russian_influence compare = greater_than } } set_temp_variable = { crimea_forecast_applied_influence_change = UKR_crimean_bop_forecast_russian_influence } }
 	if = { limit = { check_variable = { var = crimea_forecast_applied_influence_change value = 0 compare = greater_than } }
@@ -736,8 +752,12 @@ UKR_crimean_bop_forecast_transfer_influence_from_russia_to_crimean_tatars = {
 }
 UKR_crimean_bop_forecast_transfer_influence_from_ukraine_to_crimean_tatars = {
 	set_temp_variable = { crimea_forecast_applied_influence_change = crimea_forecast_expected_influence_change }
-	set_temp_variable = { crimea_forecast_available_influence_gain = 65 }
-	subtract_from_temp_variable = { crimea_forecast_available_influence_gain = UKR_crimean_bop_forecast_crimean_tatar_influence }
+	set_temp_variable = {
+		crimea_forecast_available_influence_gain = {
+			value = 65
+			subtract = UKR_crimean_bop_forecast_crimean_tatar_influence
+		}
+	}
 	if = { limit = { check_variable = { var = crimea_forecast_applied_influence_change value = crimea_forecast_available_influence_gain compare = greater_than } } set_temp_variable = { crimea_forecast_applied_influence_change = crimea_forecast_available_influence_gain } }
 	if = { limit = { check_variable = { var = crimea_forecast_applied_influence_change value = UKR_crimean_bop_forecast_ukrainian_influence compare = greater_than } } set_temp_variable = { crimea_forecast_applied_influence_change = UKR_crimean_bop_forecast_ukrainian_influence } }
 	if = { limit = { check_variable = { var = crimea_forecast_applied_influence_change value = 0 compare = greater_than } }
@@ -747,8 +767,7 @@ UKR_crimean_bop_forecast_transfer_influence_from_ukraine_to_crimean_tatars = {
 }
 UKR_crimean_bop_forecast_transfer_influence_from_ukraine_to_russia = {
 	set_temp_variable = { crimea_forecast_applied_influence_change = crimea_forecast_expected_influence_change }
-	set_temp_variable = { crimea_forecast_available_influence_gain = 75 }
-	subtract_from_temp_variable = { crimea_forecast_available_influence_gain = UKR_crimean_bop_forecast_russian_influence }
+	set_temp_variable = { crimea_forecast_available_influence_gain = { value = 75 subtract = UKR_crimean_bop_forecast_russian_influence } }
 	if = { limit = { check_variable = { var = crimea_forecast_applied_influence_change value = crimea_forecast_available_influence_gain compare = greater_than } } set_temp_variable = { crimea_forecast_applied_influence_change = crimea_forecast_available_influence_gain } }
 	if = { limit = { check_variable = { var = crimea_forecast_applied_influence_change value = UKR_crimean_bop_forecast_ukrainian_influence compare = greater_than } } set_temp_variable = { crimea_forecast_applied_influence_change = UKR_crimean_bop_forecast_ukrainian_influence } }
 	if = { limit = { check_variable = { var = crimea_forecast_applied_influence_change value = 0 compare = greater_than } }
@@ -758,8 +777,7 @@ UKR_crimean_bop_forecast_transfer_influence_from_ukraine_to_russia = {
 }
 UKR_crimean_bop_forecast_transfer_influence_from_crimean_tatars_to_russia = {
 	set_temp_variable = { crimea_forecast_applied_influence_change = crimea_forecast_expected_influence_change }
-	set_temp_variable = { crimea_forecast_available_influence_gain = 75 }
-	subtract_from_temp_variable = { crimea_forecast_available_influence_gain = UKR_crimean_bop_forecast_russian_influence }
+	set_temp_variable = { crimea_forecast_available_influence_gain = { value = 75 subtract = UKR_crimean_bop_forecast_russian_influence } }
 	if = { limit = { check_variable = { var = crimea_forecast_applied_influence_change value = crimea_forecast_available_influence_gain compare = greater_than } } set_temp_variable = { crimea_forecast_applied_influence_change = crimea_forecast_available_influence_gain } }
 	if = { limit = { check_variable = { var = crimea_forecast_applied_influence_change value = UKR_crimean_bop_forecast_crimean_tatar_influence compare = greater_than } } set_temp_variable = { crimea_forecast_applied_influence_change = UKR_crimean_bop_forecast_crimean_tatar_influence } }
 	if = { limit = { check_variable = { var = crimea_forecast_applied_influence_change value = 0 compare = greater_than } }
@@ -775,9 +793,13 @@ UKR_crimean_bop_forecast_transfer_influence_from_crimean_tatars_to_russia = {
 UKR_crimean_bop_limit_historical_tatar_forecast = {
 	if = {
 		limit = { var:crimea_tatar_influence_sponsor = { UKR_crimean_bop_historical_ai_before_2014 = yes } }
-		set_temp_variable = { crimea_historical_tatar_influence_room = 15 }
-		subtract_from_temp_variable = { crimea_historical_tatar_influence_room = UKR_crimean_bop_forecast_crimean_tatar_influence }
-		clamp_temp_variable = { var = crimea_historical_tatar_influence_room min = 0 }
+		set_temp_variable = {
+			crimea_historical_tatar_influence_room = {
+				value = 15
+				subtract = UKR_crimean_bop_forecast_crimean_tatar_influence
+				max = 0
+			}
+		}
 		clamp_temp_variable = { var = crimea_forecast_expected_influence_change max = crimea_historical_tatar_influence_room }
 	}
 }
@@ -1421,18 +1443,18 @@ TUR_crimea_send_returnees_stage_3 = {
 	161 = { add_manpower = -10000 }
 }
 
-# News about someone else's Crimea program, at most once in 60 days for each reader.
+# News about someone else's Crimea program for human readers, at most once in 60 days each.
 UKR_crimean_bop_send_program_news = {
 	SOV = {
 		if = {
-			limit = { exists = yes NOT = { tag = ROOT } NOT = { has_country_flag = UKR_crimean_bop_program_news_cooldown_flag } }
+			limit = { exists = yes is_ai = no NOT = { tag = ROOT } NOT = { has_country_flag = UKR_crimean_bop_program_news_cooldown_flag } }
 			set_country_flag = { flag = UKR_crimean_bop_program_news_cooldown_flag days = 60 value = 1 }
 			country_event = { id = ukraine_crimea_balance.29 days = 1 }
 		}
 	}
 	TUR = {
 		if = {
-			limit = { exists = yes NOT = { tag = ROOT } NOT = { has_country_flag = UKR_crimean_bop_program_news_cooldown_flag } }
+			limit = { exists = yes is_ai = no NOT = { tag = ROOT } NOT = { has_country_flag = UKR_crimean_bop_program_news_cooldown_flag } }
 			set_country_flag = { flag = UKR_crimean_bop_program_news_cooldown_flag days = 60 value = 1 }
 			country_event = { id = ukraine_crimea_balance.29 days = 1 }
 		}

@@ -161,7 +161,8 @@ add_to_variable = {
 }
 ```
 
-- Fold only a temp that is read exactly once.
+- Fold only a temp that is read exactly once. Temps survive scope changes, so check
+  localisation `[?name]` reads and scripted effects called later in the same effect.
 - An effect-level `if` does not carry over. Inside an expression the `limit` is itself
   an expression: `if = { limit = { value = X equals = 0 } add = 15 }`.
 - A malformed expression evaluates to 0 without an error. Verify folds by loading the
