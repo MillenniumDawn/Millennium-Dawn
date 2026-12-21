@@ -87,23 +87,26 @@ These cross-reference the entire codebase. A disk cache under `.validation_cache
 
 All validators accept the same set of flags:
 
-| Flag                       | Description                                                                             |
-| -------------------------- | --------------------------------------------------------------------------------------- |
-| `--path PATH`              | Path to the mod root (default: current directory)                                       |
-| `--staged`                 | Only validate files currently staged in git                                             |
-| `--strict`                 | Exit with code `1` if any issues are found                                              |
-| `--output FILE`, `-o FILE` | Write results to a file in addition to stdout                                           |
-| `--no-color`               | Disable ANSI color codes                                                                |
-| `--workers N`              | Number of parallel worker processes (default: CPU count / 2, clamped to the CPU budget) |
+| Flag                       | Description                                                                           |
+| -------------------------- | ------------------------------------------------------------------------------------- |
+| `--path PATH`              | Path to the mod root (default: current directory)                                     |
+| `--staged`                 | Only validate files currently staged in git                                           |
+| `--strict`                 | Exit with code `1` if any issues are found                                            |
+| `--output FILE`, `-o FILE` | Write results to a file in addition to stdout                                         |
+| `--no-color`               | Disable ANSI color codes                                                              |
+| `--workers N`              | Number of parallel worker processes (defaults to the CPU budget and cannot exceed it) |
 
 ### CPU budget
 
-Tooling takes 75% of the cores and leaves the rest, so a run does not lock up
-the machine someone is working on. Everything that fans out draws on the same
-ceiling (`cpu_budget` in `tools/shared_utils.py`): the suite caps how many
-validators run at once and passes each a share of the workers, the pre-commit
-hook splits the same budget across its fan-out, and `--workers N` is clamped to
-it. CI runners get every core. `MD_MAX_WORKERS=N` overrides both.
+Validators default to at most four available CPUs locally and all available CPUs
+on CI. Set `MD_MAX_WORKERS` to a positive integer to raise or lower that budget.
+For example, `MD_MAX_WORKERS=8 python tools/validation/run_all_validators.py`
+shares eight workers across the suite. Blank, invalid and nonpositive values
+use the default.
+
+The suite, local batches and commit hook divide the budget among concurrent
+validators. CI batches give each validator the full budget so a lone remaining
+validator can use the whole runner.
 
 ---
 
@@ -123,7 +126,7 @@ python3 tools/validation/validate_ai_roles.py --path . --output ai-roles.txt
 
 When validators find issues they print a grouped summary and write a `.json` sidecar file (used by `run_all_validators.py` to build the combined report):
 
-```
+```text
 ================================================================================
 Checking events missing is_triggered_only = yes...
 ================================================================================
@@ -137,7 +140,7 @@ Checking events missing is_triggered_only = yes...
 
 When `run_all_validators.py` detects failures it prints a **combined report** grouped by file with line numbers:
 
-```
+```text
 ================================================================================
 COMBINED VALIDATION REPORT
 ================================================================================
