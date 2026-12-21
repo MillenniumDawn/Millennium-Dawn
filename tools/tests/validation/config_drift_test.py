@@ -721,7 +721,10 @@ def test_gate_steps_cannot_be_switched_off():
         assert "continue-on-error" not in job, name
         for step in job.get("steps", []):
             label = f"{name}: {step.get('name') or step.get('id')}"
-            assert "continue-on-error" not in step, label
+            advisory_lookup = (
+                name == "prepare-workspace" and step.get("id") == "baseline-lookup"
+            )
+            assert ("continue-on-error" in step) == advisory_lookup, label
             condition = str(step.get("if", "")).replace("${{", "").replace("}}", "")
             assert condition.strip().lower() != "false", label
 
@@ -1291,6 +1294,34 @@ def test_base_scan_recomputes_only_a_missing_base_baseline():
     assert download["with"]["name"] == upload["with"]["name"]
     assert download["with"]["path"] == ".validation_baseline"
     assert "restore-baseline.outputs.cache-matched-key == ''" in download["if"]
+
+
+def test_base_scan_reuses_only_a_successful_workspace_baseline_lookup():
+    jobs = suite_workflow()["jobs"]
+    prepare = jobs["prepare-workspace"]
+    scan = jobs["baseline-scan"]
+    assert set(scan["needs"]) == {"detect-changes", "prepare-workspace"}
+    assert prepare["env"]["BASELINE_SHA"] == scan["env"]["BASELINE_SHA"]
+    assert " ".join(prepare["outputs"]["baseline-cached"].split()) == (
+        "${{ steps.baseline-lookup.outcome == 'success' && "
+        "steps.baseline-lookup.outputs.cache-matched-key != '' }}"
+    )
+    lookup = workflow_step("prepare-workspace", "Look up the base commit's baseline")
+    fallback = workflow_step("baseline-scan", "Look up the base commit's baseline")
+    restore = workflow_step("report", "Restore validation baseline")
+    assert lookup["uses"] == fallback["uses"] == restore["uses"]
+    assert (
+        lookup["with"] == fallback["with"] == {**restore["with"], "lookup-only": True}
+    )
+    assert lookup["continue-on-error"] is True
+    assert lookup["timeout-minutes"] == 1
+    assert " ".join(scan["if"].split()) == (
+        "!cancelled() && needs.detect-changes.result == 'success' && "
+        "(needs.detect-changes.outputs.full_suite == 'true' || "
+        "needs.detect-changes.outputs.content == 'true') && "
+        "(needs.prepare-workspace.result != 'success' || "
+        "needs.prepare-workspace.outputs.baseline-cached != 'true')"
+    )
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="the step runs in bash on Linux")
