@@ -432,35 +432,25 @@ _SELF_TARGET_CASES = {
     "numeric iteration explicitly skips ROOT id": (
         "for_each_loop = { array = members\n"
         "if = { limit = { NOT = { check_variable = { v = ROOT.id } } }\n"
-        "set_temp_variable = { influence_target = v }\n"
-        + LOOP_CALL
-        + "\n} }",
+        "set_temp_variable = { influence_target = v }\n" + LOOP_CALL + "\n} }",
         [],
     ),
     "named numeric element with negative comparison": (
         "for_each_loop = { array = members value = member\n"
         "if = { limit = { check_variable = { "
         "var = member value = ROOT.id compare = not_equals } }\n"
-        "set_temp_variable = { influence_target = member }\n"
-        + LOOP_CALL
-        + "\n} }",
+        "set_temp_variable = { influence_target = member }\n" + LOOP_CALL + "\n} }",
         [],
     ),
     "numeric gate refers to a different variable": (
         "for_each_loop = { array = members\n"
         "if = { limit = { NOT = { check_variable = { other = ROOT.id } } }\n"
-        "set_temp_variable = { influence_target = v }\n"
-        + LOOP_CALL
-        + "\n} }",
+        "set_temp_variable = { influence_target = v }\n" + LOOP_CALL + "\n} }",
         [4],
     ),
     "collection input filters its result": (
         "every_collection_element = { input = { input = game:all_countries\n"
-        "limit = { NOT = { tag = ROOT } } }\n"
-        + FIXED
-        + "\n"
-        + LOOP_CALL
-        + "\n}",
+        "limit = { NOT = { tag = ROOT } } }\n" + FIXED + "\n" + LOOP_CALL + "\n}",
         [],
     ),
     "collection operator filters last": (
