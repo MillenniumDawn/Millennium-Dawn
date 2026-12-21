@@ -1,15 +1,110 @@
 # Scope: the country. The Road to NATO decisions are shown: a candidate that is not a subject and has not joined yet.
 NATO_road_visible = {
-	NATO_gate_candidate = yes
 	NATO_gate_possible_candidate = yes
 	is_subject = no
 	NOT = { has_idea = NATO_member }
+	OR = {
+		is_ai = no
+		NATO_road_ai_wants = yes
+	}
+}
+
+# Scope: country. Ukraine, Georgia and Moldova keep their own AI timing.
+NATO_road_original_candidate = {
+	OR = {
+		original_tag = UKR
+		original_tag = GEO
+		original_tag = MLV
+	}
+}
+
+# Scope: candidate. The historical AI starts the Road early enough to apply and join on the real dates.
+NATO_road_ai_history_window = {
+	OR = {
+		original_tag = EST
+		original_tag = LAT
+		original_tag = LIT
+		original_tag = ROM
+		original_tag = BUL
+		original_tag = SLO
+		original_tag = SLV
+		AND = {
+			OR = {
+				original_tag = ALB
+				original_tag = CRO
+			}
+			date > 2006.1.1
+		}
+		AND = {
+			original_tag = MNT
+			date > 2013.1.1
+		}
+		AND = {
+			original_tag = FYR
+			date > 2016.1.1
+		}
+		AND = {
+			OR = {
+				original_tag = FIN
+				original_tag = SWE
+			}
+			date > 2022.5.18
+		}
+	}
+}
+
+# Scope: candidate. An AI that follows the real accession dates.
+NATO_road_ai_on_timeline = {
+	is_ai = yes
+	is_historical_focus_on = yes
+	NATO_road_ai_history_window = yes
+}
+
+# Scope: candidate. Without historical focus the AI turns west for the same reasons it applies for NATO.
+NATO_road_ai_drawn_west = {
+	date > 2002.1.1
+	has_government = democratic
+	NOT = { original_tag = ADO }
+	NOT = { original_tag = LIC }
+	NOT = { original_tag = MNC }
+	NOT = { original_tag = HLS }
+	NOT = { original_tag = MLT }
+	OR = {
+		has_opinion = { target = USA value > 100 }
+		has_opinion = { target = GER value > 100 }
+		has_opinion = { target = FRA value > 100 }
+		has_opinion = { target = ENG value > 100 }
+		var:influence_array^0 = { has_idea = NATO_member }
+		SOV = {
+			NOT = { has_government = democratic }
+			has_war = yes
+		}
+	}
+}
+
+# Scope: candidate. AI only: the country wants into NATO, so it spends on the Road.
+NATO_road_ai_wants = {
+	NOT = { original_tag = SOV }
+	if = {
+		limit = {
+			OR = {
+				NATO_road_original_candidate = yes
+				has_country_flag = NATO_Aspirant
+			}
+		}
+		always = yes
+	}
+	else_if = {
+		limit = { is_historical_focus_on = yes }
+		NATO_road_ai_history_window = yes
+	}
+	else = { NATO_road_ai_drawn_west = yes }
 }
 
 # Scope: the country. A human candidate takes the aspirant, Membership Action Plan and F-35 steps through the NATO_road copies, which carry the candidate's own prices.
 NATO_road_human_candidate = {
 	is_ai = no
-	NATO_gate_candidate = yes
+	NATO_gate_possible_candidate = yes
 }
 
 # Scope: candidate. The road starts with an IPAP. Ukraine opens it with Intensified Dialogue instead.
@@ -27,11 +122,16 @@ NATO_road_has_dialogue = {
 	NOT = { NATO_road_has_neutrality = yes }
 }
 
-# Scope: candidate. The road has an Anti-Corruption Drive: every player candidate, and the AI of Moldova.
+# Scope: candidate. Corruption above level 3 opens the Anti-Corruption Drive.
 NATO_road_has_corruption_drive = {
 	OR = {
-		is_ai = no
-		original_tag = MLV
+		has_idea = corruption_level_04
+		has_idea = corruption_level_05
+		has_idea = corruption_level_06
+		has_idea = corruption_level_07
+		has_idea = corruption_level_08
+		has_idea = corruption_level_09
+		has_idea = corruption_level_10
 	}
 }
 

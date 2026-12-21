@@ -1,4 +1,4 @@
-# Shared accession gates for NATO candidates: every player country that may join, plus the AI of Ukraine, Georgia and Moldova.
+# Shared accession gates for every country that may join NATO, player or AI.
 # A candidate's own supporter and opponent come from the NATO_history_champions and NATO_history_opponents arrays in its history file.
 # Partners and their trust live in the candidate's parallel arrays NATO_gate_partners, NATO_gate_trust and NATO_gate_stance.
 
@@ -6,27 +6,6 @@
 NATO_gate_possible_candidate = {
 	can_join_NATO = yes
 	NATO_possible_countries = yes
-}
-
-# Scope: any country. A candidate that uses the accession gates. Other AI countries keep the generic accession path.
-NATO_gate_candidate = {
-	OR = {
-		is_ai = no
-		original_tag = UKR
-		original_tag = GEO
-		original_tag = MLV
-	}
-}
-
-# Scope: partner. It has a say in the accession: a NATO member, or Ukraine, which only Russia lists as a partner while outside the Alliance.
-NATO_gate_partner_active = {
-	OR = {
-		has_idea = NATO_member
-		AND = {
-			original_tag = UKR
-			exists = yes
-		}
-	}
 }
 
 # Scope: a country whose influence_array we read. Russia has more than 3% influence here.
@@ -102,12 +81,11 @@ NATO_gate_partner_block = {
 # Scope: candidate, inside an any_of or for_each_loop over NATO_gate_partners that names its loop variables v (partner id) and i (slot).
 # The AI partner in slot i stalls the accession: its trust is below 60, it does not support the candidate, and it holds a grudge, a block condition applies to it or the candidate gives a reason.
 NATO_gate_slot_stalls = {
-	NATO_gate_candidate = yes
 	check_variable = { NATO_gate_trust^i < 60 }
 	check_variable = { NATO_gate_stance^i < 1 }
 	var:v = {
 		is_ai = yes
-		NATO_gate_partner_active = yes
+		has_idea = NATO_member
 	}
 	OR = {
 		check_variable = { NATO_gate_stance^i < 0 }
@@ -212,15 +190,19 @@ NATO_gate_own_sov_influence_grew = {
 
 # Scope: candidate. Russian influence at home is at most 20% and has not grown since the previous accession step.
 NATO_gate_sov_influence_clean = {
-	custom_trigger_tooltip = {
-		tooltip = NATO_gate_sov_influence_cap_tt
-		NOT = { NATO_gate_own_sov_influence_over_20 = yes }
-	}
-	custom_trigger_tooltip = {
-		tooltip = NATO_gate_sov_influence_growth_tt
-		OR = {
-			NOT = { has_country_flag = NATO_gate_sov_recorded }
-			NOT = { NATO_gate_own_sov_influence_grew = yes }
+	# The historical AI joins on the real dates, Russian influence does not hold it back.
+	if = {
+		limit = { NOT = { NATO_road_ai_on_timeline = yes } }
+		custom_trigger_tooltip = {
+			tooltip = NATO_gate_sov_influence_cap_tt
+			NOT = { NATO_gate_own_sov_influence_over_20 = yes }
+		}
+		custom_trigger_tooltip = {
+			tooltip = NATO_gate_sov_influence_growth_tt
+			OR = {
+				NOT = { has_country_flag = NATO_gate_sov_recorded }
+				NOT = { NATO_gate_own_sov_influence_grew = yes }
+			}
 		}
 	}
 }
