@@ -399,3 +399,51 @@ NATO_gate_decay = {
 	NATO_gate_replace_lost_partners = yes
 	NATO_gate_recount_supporters = yes
 }
+
+# Effect: NATO_road_refresh_partner_decisions
+# Purpose: Adds the partner decisions right away after a filter click, the game itself only adds targeted decisions once a day.
+# Scope: the candidate, who is also ROOT.
+# activate_targeted_decision ignores triggers and cooldowns, so every condition is checked here. The wait flags last as long as days_re_enable.
+NATO_road_refresh_partner_decisions = {
+	if = {
+		limit = { NATO_road_visible = yes }
+		for_each_scope_loop = {
+			array = NATO_gate_partners
+			set_temp_variable = { gate_partner_id = THIS.id }
+			if = {
+				limit = {
+					has_idea = NATO_member
+					NOT = { NATO_gate_trust_maxed = yes }
+					ROOT = {
+						OR = {
+							NATO_gate_partner_filter_off = yes
+							check_variable = { NATO_gate_partner_filter = gate_partner_id }
+						}
+					}
+				}
+				ROOT = {
+					if = {
+						limit = { NOT = { has_country_flag = NATO_road_discussions_held_@PREV } }
+						activate_targeted_decision = { target = PREV decision = NATO_road_open_discussions }
+					}
+					if = {
+						limit = {
+							has_country_flag = NATO_road_discussions_held_@PREV
+							NOT = { has_country_flag = NATO_road_talks_3_@PREV }
+							NOT = { has_country_flag = NATO_road_talks_wait_@PREV }
+						}
+						activate_targeted_decision = { target = PREV decision = NATO_road_bilateral_talks }
+					}
+					if = {
+						limit = {
+							has_country_flag = NATO_road_talks_held_@PREV
+							NOT = { has_country_flag = NATO_road_exercises_4_@PREV }
+							NOT = { has_country_flag = NATO_road_exercises_wait_@PREV }
+						}
+						activate_targeted_decision = { target = PREV decision = NATO_road_joint_exercises }
+					}
+				}
+			}
+		}
+	}
+}
