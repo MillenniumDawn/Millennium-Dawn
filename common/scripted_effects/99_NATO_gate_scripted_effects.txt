@@ -602,3 +602,67 @@ NATO_article5_rally = {
 		}
 	}
 }
+
+# Effect: NATO_gate_vouch_support
+# Purpose: A member vouches for the candidate in the Alliance: every voting partner of the candidate except the member itself gains trust.
+# Scope: the candidate.
+# Parameters:
+# - gate_vouch_gain: Trust points each partner gains
+# - gate_vouch_by: ID of the member that vouches
+NATO_gate_vouch_support = {
+	set_temp_variable = { gate_candidate = THIS.id }
+	for_each_scope_loop = {
+		array = NATO_gate_partners
+		set_temp_variable = { gate_voter = THIS.id }
+		if = {
+			limit = {
+				has_idea = NATO_member
+				NOT = { check_variable = { gate_voter = gate_vouch_by } }
+				NOT = { has_war_with = PREV }
+				PREV = { NATO_gate_needs_vote_of = yes }
+			}
+			set_temp_variable = { gate_trust_gain = gate_vouch_gain }
+			NATO_gate_add_trust = yes
+		}
+	}
+}
+
+# Effect: NATO_road_vouch_check
+# Purpose: Sends the one-time events in which a member backs the candidate, once their conditions hold and the member has the 50 political power it pays when it agrees: Ukraine for Georgia and Moldova, Romania for Moldova.
+# Scope: the candidate. Run monthly.
+NATO_road_vouch_check = {
+	if = {
+		limit = {
+			OR = {
+				original_tag = GEO
+				original_tag = MLV
+			}
+			has_country_flag = NATO_road_open
+			NOT = { has_country_flag = NATO_road_ukr_vouch_sent }
+			NOT = { NATO_road_pro_russian_government = yes }
+			country_exists = UKR
+			UKR = {
+				has_idea = NATO_member
+				has_political_power > 49.999
+				NOT = { has_war_with = PREV }
+			}
+		}
+		set_country_flag = NATO_road_ukr_vouch_sent
+		UKR = { country_event = { id = ukraine_nato_diaspora.2 days = 1 } }
+	}
+	if = {
+		limit = {
+			original_tag = MLV
+			has_country_flag = NATO_road_open
+			NOT = { has_country_flag = NATO_road_rom_vouch_sent }
+			country_exists = ROM
+			ROM = {
+				has_idea = NATO_member
+				has_political_power > 49.999
+				NOT = { has_war_with = PREV }
+			}
+		}
+		set_country_flag = NATO_road_rom_vouch_sent
+		ROM = { country_event = { id = romania_politics.76 days = 1 } }
+	}
+}

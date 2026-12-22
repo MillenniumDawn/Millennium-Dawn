@@ -11,6 +11,8 @@ country_event = {
 	option = {
 		name = ukraine_nato_diaspora.1.a
 		log = "[GetDateText]: [This.GetTag]: ukraine_nato_diaspora.1.a executed"
+		trigger = { has_political_power > 49.999 }
+		add_political_power = -50
 		add_opinion_modifier = { target = UKR modifier = recent_actions_positive }
 		UKR = { add_opinion_modifier = { target = CAN modifier = recent_actions_positive } }
 		set_temp_variable = { percent_change = 3 }
@@ -26,12 +28,15 @@ country_event = {
 			base = 10
 			modifier = { add = 10 has_opinion = { target = SOV value < 0 } }
 			modifier = { factor = 0.5 has_opinion = { target = SOV value > 24 } }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
 		}
 	}
 
 	option = {
 		name = ukraine_nato_diaspora.1.b
 		log = "[GetDateText]: [This.GetTag]: ukraine_nato_diaspora.1.b executed"
+		trigger = { has_political_power > 99.999 }
+		add_political_power = -100
 		add_opinion_modifier = { target = UKR modifier = recent_actions_positive }
 		UKR = { add_opinion_modifier = { target = CAN modifier = recent_actions_positive } }
 		set_temp_variable = { percent_change = 3 }
@@ -63,6 +68,72 @@ country_event = {
 			modifier = { add = 10 has_opinion = { target = USA value > 24 } }
 			modifier = { add = 5 has_opinion = { target = SOV value < 0 } }
 			modifier = { factor = 0.5 has_opinion = { target = SOV value > 24 } }
+			modifier = { factor = 0.5 has_political_power < 200 }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
 		}
+	}
+
+	option = {
+		name = ukraine_nato_diaspora.1.c
+		ai_chance = { base = 5 }
+	}
+}
+
+# Ukraine, already in NATO, may vouch once for Georgia or for Moldova, whose Road has opened. Scope: Ukraine, FROM = the candidate.
+country_event = {
+	id = ukraine_nato_diaspora.2
+	title = ukraine_nato_diaspora.2.t
+	desc = ukraine_nato_diaspora.2.d
+	picture = GFX_NATO_picture
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = UKR
+		has_idea = NATO_member
+		FROM = { NOT = { has_idea = NATO_member } }
+		NOT = { has_war_with = FROM }
+	}
+
+	option = {
+		name = ukraine_nato_diaspora.2.a
+		log = "[GetDateText]: [This.GetTag]: ukraine_nato_diaspora.2.a executed"
+		trigger = { has_political_power > 49.999 }
+		add_political_power = -50
+		add_opinion_modifier = { target = FROM modifier = recent_actions_positive }
+		FROM = {
+			add_opinion_modifier = { target = ROOT modifier = recent_actions_positive }
+			set_temp_variable = { gate_vouch_gain = 0 }
+			if = {
+				limit = { NATO_road_pro_western_government = yes }
+				set_temp_variable = { gate_vouch_gain = 10 }
+				custom_effect_tooltip = ukraine_nato_diaspora.2.a_full_tt
+			}
+			else_if = {
+				limit = { NOT = { NATO_road_pro_russian_government = yes } }
+				set_temp_variable = { gate_vouch_gain = 5 }
+				custom_effect_tooltip = ukraine_nato_diaspora.2.a_tt
+			}
+			if = {
+				limit = { check_variable = { gate_vouch_gain > 0 } }
+				hidden_effect = {
+					set_temp_variable = { gate_vouch_by = ROOT.id }
+					NATO_gate_vouch_support = yes
+				}
+			}
+		}
+		if = {
+			limit = { country_exists = SOV }
+			SOV = { add_opinion_modifier = { target = ROOT modifier = recent_actions_negative } }
+		}
+		ai_chance = {
+			base = 90
+			modifier = { factor = 0 has_government = communism }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = ukraine_nato_diaspora.2.b
+		ai_chance = { base = 10 }
 	}
 }

@@ -8286,7 +8286,10 @@ focus_tree = {
 		search_filters = { FOCUS_FILTER_UKRAINE_SOCIALISTS FOCUS_FILTER_INFLUENCE }
 
 		available = {
-			MLV = { influence_higher_40 = yes }
+			MLV = {
+				influence_higher_40 = yes
+				NOT = { has_idea = NATO_member }
+			}
 			UKR_socialist_coalition_in_power = yes
 		}
 
@@ -11556,28 +11559,37 @@ focus_tree = {
 			nationalist_fascist_are_in_power = yes
 			OR = {
 				country_exists = PMR
-				country_exists = MLV
+				AND = {
+					country_exists = MLV
+					MLV = { NOT = { has_idea = NATO_member } }
+				}
 			}
 		}
 
 		bypass = {
 			NOT = { country_exists = PMR }
-			NOT = { country_exists = MLV }
+			NOT = { MLV_nato_open_to_war_goal = yes }
 		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus UKR_resolve_the_moldovan_issue"
-			set_temp_variable = { wargoal_on = PMR }
-			add_threat_from_wargoal_effect = yes
-			create_wargoal = {
-				target = PMR
-				type = puppet_wargoal_focus
+			if = {
+				limit = { country_exists = PMR }
+				set_temp_variable = { wargoal_on = PMR }
+				add_threat_from_wargoal_effect = yes
+				create_wargoal = {
+					target = PMR
+					type = puppet_wargoal_focus
+				}
 			}
-			set_temp_variable = { wargoal_on = MLV }
-			add_threat_from_wargoal_effect = yes
-			create_wargoal = {
-				target = MLV
-				type = puppet_wargoal_focus
+			if = {
+				limit = { MLV_nato_open_to_war_goal = yes }
+				set_temp_variable = { wargoal_on = MLV }
+				add_threat_from_wargoal_effect = yes
+				create_wargoal = {
+					target = MLV
+					type = puppet_wargoal_focus
+				}
 			}
 		}
 
