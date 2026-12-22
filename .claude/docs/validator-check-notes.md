@@ -82,6 +82,21 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   corrected bindings. This baseline covers those sites, not a full-repository
   adjudication. No native-game test supports stricter enforcement.
 
+## validate_influence_calls.py
+
+- `influence-self-target` (WARNING): `change_influence_percentage` inside
+  `every_country`, `random_country`, or an array or collection loop aims at the
+  iterated country while ROOT stays the influencer, so ROOT's own pass hits error
+  5001. A guard suppresses the warning only if it cannot pass for ROOT. The
+  scanner follows `AND`, `OR`, `NOT`, and `hidden_trigger` without changing scope.
+  It recognizes `tag = ROOT`, direct self-relations, and an explicit comparison
+  of the numeric loop element to `ROOT.id`. A literal tag, a `PREV` relationship,
+  or an unrelated reference to ROOT does not prove that ROOT is excluded. A
+  collection filter counts only if no later operator can add ROOT again.
+  A set `tag_index` or a scope change inside the loop ends the check. Membership is
+  not modelled, so an array ROOT never joins still reports. WARNING until the
+  backlog (#7619 follow-up) is cleared.
+
 ## validate_building_guards.py
 
 - Every building check runs here, in one walk over `common/`, `events/`, and
@@ -548,6 +563,10 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   resolves focus positions in file order. Targets in another file are not checked.
 - Focus geometry (WARNING): see the
   [coordinate policy](../../tools/validation/README.md#focus-coordinate-warnings).
+- `missing-focus-log` (WARNING): a focus whose `completion_reward` (joint variants
+  included) or `select_effect` runs something, with no `log` in any of them. A focus
+  with no effect block, or one holding only a log, is not reported. Joint focuses log
+  in each joint reward block that runs something.
 - `focus-allow-branch-leak` (WARNING): a focus with its own `allow_branch` under an
   ancestor whose `allow_branch` can hide the branch, without repeating its conditions.
   A condition the ancestor checks only under the `obsolete_focus_branches_visibility`
