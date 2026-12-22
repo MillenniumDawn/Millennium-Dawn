@@ -36,9 +36,14 @@ scripted_gui = {
 			UKR_car_industry_open = yes
 		}
 
+		# v is the maker, the model or the year slot of the entry
 		dynamic_lists = {
+			UKR_car_tab_grid = {
+				array = UKR_car_makers
+				entry_container = "UKR_car_tab_entry"
+			}
 			UKR_car_history_grid = {
-				array = UKR_car_history_year
+				array = UKR_car_columns
 				entry_container = "UKR_car_history_entry"
 			}
 			UKR_car_model_grid = {
@@ -48,8 +53,16 @@ scripted_gui = {
 		}
 
 		triggers = {
+			UKR_car_tab_selected_visible = { check_variable = { UKR_car_maker_selected = v } }
+			UKR_car_years_back_button_click_enabled = { check_variable = { UKR_car_first_column > 0 } }
+			UKR_car_years_next_button_click_enabled = { check_variable = { UKR_car_first_column < UKR_car_last_first_column } }
+			UKR_car_launch_button_visible = { check_variable = { UKR_car_launched^v = 0 } }
+			UKR_car_launch_button_click_enabled = { UKR_car_can_launch = yes }
+			UKR_car_increase_button_visible = { check_variable = { UKR_car_launched^v = 1 } }
 			UKR_car_increase_button_click_enabled = { UKR_car_can_increase = yes }
+			UKR_car_euro_2_button_visible = { check_variable = { UKR_car_launched^v = 1 } }
 			UKR_car_euro_2_button_click_enabled = { UKR_car_can_get_euro_2 = yes }
+			UKR_car_close_button_visible = { check_variable = { UKR_car_launched^v = 1 } }
 			UKR_car_close_button_click_enabled = { UKR_car_can_close = yes }
 		}
 
@@ -59,27 +72,38 @@ scripted_gui = {
 				set_variable = { UKR_car_close_confirm = 0 }
 				UKR_car_touch_ui = yes
 			}
+			UKR_car_tab_button_click = {
+				set_variable = { UKR_car_close_confirm = 0 }
+				set_variable = { UKR_car_maker_selected = v }
+				UKR_car_refresh_window = yes
+			}
+			UKR_car_years_back_button_click = {
+				add_to_variable = { UKR_car_first_column = -5 }
+				UKR_car_refresh_window = yes
+			}
+			UKR_car_years_next_button_click = {
+				add_to_variable = { UKR_car_first_column = 5 }
+				UKR_car_refresh_window = yes
+			}
+			UKR_car_launch_button_click = {
+				log = "[GetDateText]: [Root.GetTag]: UKR_car_industry_gui launch clicked for model [?v]"
+				set_variable = { UKR_car_close_confirm = 0 }
+				if = {
+					limit = { UKR_car_can_launch = yes }
+					set_temp_variable = { car_model = v }
+					set_temp_variable = { car_project = 3 }
+					UKR_car_start_project = yes
+				}
+				UKR_car_touch_ui = yes
+			}
 			UKR_car_increase_button_click = {
 				log = "[GetDateText]: [Root.GetTag]: UKR_car_industry_gui increase clicked for model [?v]"
 				set_variable = { UKR_car_close_confirm = 0 }
 				if = {
 					limit = { UKR_car_can_increase = yes }
-					if = {
-						limit = { check_variable = { v = 1 } }
-						activate_decision = UKR_car_tavriya_nova_expand
-					}
-					else_if = {
-						limit = { check_variable = { v = 2 } }
-						activate_decision = UKR_car_kombi_expand
-					}
-					else_if = {
-						limit = { check_variable = { v = 3 } }
-						activate_decision = UKR_car_pickup_expand
-					}
-					else_if = {
-						limit = { check_variable = { v = 4 } }
-						activate_decision = UKR_car_slavuta_expand
-					}
+					set_temp_variable = { car_model = v }
+					set_temp_variable = { car_project = 1 }
+					UKR_car_start_project = yes
 				}
 				UKR_car_touch_ui = yes
 			}
@@ -88,22 +112,9 @@ scripted_gui = {
 				set_variable = { UKR_car_close_confirm = 0 }
 				if = {
 					limit = { UKR_car_can_get_euro_2 = yes }
-					if = {
-						limit = { check_variable = { v = 1 } }
-						activate_decision = UKR_car_tavriya_nova_euro_2
-					}
-					else_if = {
-						limit = { check_variable = { v = 2 } }
-						activate_decision = UKR_car_kombi_euro_2
-					}
-					else_if = {
-						limit = { check_variable = { v = 3 } }
-						activate_decision = UKR_car_pickup_euro_2
-					}
-					else_if = {
-						limit = { check_variable = { v = 4 } }
-						activate_decision = UKR_car_slavuta_euro_2
-					}
+					set_temp_variable = { car_model = v }
+					set_temp_variable = { car_project = 2 }
+					UKR_car_start_project = yes
 				}
 				UKR_car_touch_ui = yes
 			}
@@ -116,11 +127,11 @@ scripted_gui = {
 					}
 					log = "[GetDateText]: [Root.GetTag]: UKR_car_industry_gui close confirmed for model [?v]"
 					set_variable = { UKR_car_close_confirm = 0 }
+					set_temp_variable = { car_model = v }
 					add_political_power = -3
 					add_stability = -0.02
 					set_temp_variable = { percent_change = -0.3 }
 					change_domestic_influence_percentage = yes
-					set_temp_variable = { car_model = v }
 					UKR_car_close_model = yes
 				}
 				else = { set_variable = { UKR_car_close_confirm = v } }
@@ -130,6 +141,7 @@ scripted_gui = {
 
 		properties = {
 			UKR_car_tier_bar = { frame = UKR_car_fill^0 }
+			UKR_car_plant_logo = { image = "[UKR_car_plant_logo]" }
 			UKR_car_card_photo = { image = "[UKR_car_card_photo]" }
 			UKR_car_card_bar = { frame = UKR_car_fill^v }
 		}
