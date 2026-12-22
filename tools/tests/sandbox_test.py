@@ -17,3 +17,5 @@ def test_tests_run_without_hook_git_variables_or_user_paths(tmp_path_factory):
     assert Path.home().is_relative_to(scratch)
     assert "GITHUB_ENV" not in os.environ
     assert "PRE_COMMIT_HOME" not in os.environ
+    if "PYTEST_XDIST_WORKER" in os.environ:
+        assert os.environ["MD_MAX_WORKERS"] == "1"

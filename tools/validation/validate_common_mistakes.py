@@ -17,8 +17,9 @@ from linting.check_common_mistakes import (
     read_equipment_names,
     read_faction_opinions,
 )
-from shared_utils import get_root_dir
-from validator_common import BaseValidator, Severity, run_validator_main
+from operation_rules import operation_gates
+from shared_utils import get_root_dir, iter_statements, line_of, read_script
+from validator_common import BaseValidator, Severity, _child_blocks, run_validator_main
 
 # What check_file reads besides the file it checks, under get_root_dir().
 _SHARED_INPUTS = (
@@ -81,6 +82,51 @@ def _check_file_cached(filepath, *, faction_opinions):
     )
 
 
+_OWNED_STATE_LOOPS = frozenset(
+    {
+        "every_owned_state",
+        "random_owned_state",
+        "every_controlled_state",
+        "random_controlled_state",
+    }
+)
+
+
+def _annexes_outer_scope(text, start, end):
+    """Offset of a direct `annex_country = { target = PREV }` in a scope body."""
+    for name, pos, body_start, body_end in _child_blocks(text, start, end):
+        if name == "annex_country" and any(
+            key == "target" and value == "PREV"
+            for key, value, _ in iter_statements(text[body_start:body_end])
+        ):
+            return pos
+    return None
+
+
+def _state_loops_after_annex(text):
+    """(loop, loop offset, annex offset) for state loops on an annexed country.
+
+    Inside a child scope, `annex_country = { target = PREV }` annexes the outer
+    scope's country. The country then owns and controls nothing, so a later
+    owned or controlled state loop in the outer scope finds no states. #7688:
+    ten Event Horizon takeovers cored the annexed country's states this way and
+    added no cores.
+    """
+    found = []
+
+    def walk(start, end):
+        annexed_at = None
+        for name, pos, body_start, body_end in _child_blocks(text, start, end):
+            if annexed_at is not None and name in _OWNED_STATE_LOOPS:
+                found.append((name, pos, annexed_at))
+            if annexed_at is None:
+                annexed_at = _annexes_outer_scope(text, body_start, body_end)
+            walk(body_start, body_end)
+
+    walk(0, len(text))
+    return found
+
+
 def _missing_equipment_enum_entries(root, files):
     enum_path = "common/script_enums.txt"
     enum_file = Path(root) / enum_path
@@ -107,7 +153,67 @@ class Validator(BaseValidator):
     TITLE = "COMMON SCRIPTING MISTAKE VALIDATION"
     STAGED_EXTENSIONS = [".txt"]
 
+    def _check_operation_rules(self):
+        paths = self._collect_files(
+            ["common/operations/*.txt"],
+            ignore_staged=self.staged_only
+            and self.staged_touches(("common/scripted_triggers",)),
+        )
+        for path in paths:
+            text = read_script(path)
+            for name, pos, start, end in _child_blocks(text, 0, len(text)):
+                body = text[start:end]
+                if "has_game_rule" not in body:
+                    continue
+                blocks = {k: b for k, _, b in iter_statements(body) if b}
+                if (
+                    "has_game_rule" not in blocks.get("allowed", "")
+                    or "available" not in blocks
+                ):
+                    continue
+                gates = operation_gates(
+                    blocks["allowed"],
+                    blocks["available"],
+                    self._get_scripted_triggers(),
+                )
+                if gates is None:
+                    continue
+                rule, allowed, targets = gates
+                for option in sorted(targets.keys() - allowed):
+                    if targets[option]:
+                        self.add_warning(
+                            "operation-rule-target",
+                            f"{name}: allowed excludes {rule} = {option} but available permits targets under it",
+                            os.path.relpath(path, self.mod_path),
+                            line_of(text, pos),
+                        )
+
+    def _check_state_loops_after_annex(self, files):
+        results = []
+        for path in files:
+            text = read_script(path)
+            if "annex_country" not in text:
+                continue
+            for loop, pos, annex_pos in _state_loops_after_annex(text):
+                results.append(
+                    (
+                        f"{loop} runs after the scope above it was annexed (line "
+                        f"{line_of(text, annex_pos)}); an annexed country owns no "
+                        "states, so run the loop before the annex",
+                        os.path.relpath(path, self.mod_path),
+                        line_of(text, pos),
+                    )
+                )
+        self._report(
+            results,
+            "No state loops on an annexed country",
+            "State loops that run after their country was annexed:",
+            severity=Severity.WARNING,
+            category="state-loop-after-annex",
+        )
+
     def run_validations(self):
+        self._check_operation_rules()
         files = self._collect_files(
             [
                 "common/**/*.txt",
@@ -137,6 +243,7 @@ class Validator(BaseValidator):
             focuses, decisions, flags = set(), set(), set()
         else:
             focuses, decisions, flags = _scan_global_refs(self.mod_path)
+        self._check_state_loops_after_annex(files)
         errors = _missing_equipment_enum_entries(self.mod_path, files)
         shadowed, warnings = [], []
         faction_opinions = read_faction_opinions(self.mod_path)

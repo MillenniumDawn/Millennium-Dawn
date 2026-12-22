@@ -1,5 +1,6 @@
 """Behavioral examples for the opt-in attribution prototype."""
 
+import shutil
 import subprocess
 
 import check_ai_attribution as checker
@@ -7,11 +8,17 @@ import pytest
 from shared.suite import initialize_git_repository, run_git
 
 
+@pytest.fixture(scope="module")
+def initial_repo(tmp_path_factory):
+    root = tmp_path_factory.mktemp("initial")
+    write(root, "existing.txt", "old content\n")
+    initialize_git_repository(root, "existing.txt")
+    return root
+
+
 @pytest.fixture
-def repo(tmp_path):
-    write(tmp_path, "existing.txt", "old content\n")
-    initialize_git_repository(tmp_path, "existing.txt")
-    return tmp_path
+def repo(tmp_path, initial_repo):
+    return shutil.copytree(initial_repo, tmp_path / "repo")
 
 
 def write(repo, name, text):

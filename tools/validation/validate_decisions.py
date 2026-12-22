@@ -613,16 +613,18 @@ def _flat_flag_gates(block: str) -> Set[str]:
 
 def _scan_activations_and_removals(
     filename: str, *, mod_path: Optional[str] = None
-) -> Tuple[set, set, set, list, set]:
-    """Single-read worker: (activated, missions, removed, unlock refs, checked).
+) -> Tuple[set, set, set, list, set, list]:
+    """Single-read worker: (activated, missions, removed, unlock refs, checked,
+    activate_decision refs).
 
     Combines the activation, external-removal, unlock-tooltip and has_decision
     scans so the full-repo .txt sweep reads each file once. The unlock refs hold
     (kind, name, line) for every reference that tells the player a decision or
-    category it has unlocked; the caller adds the file path.
+    category it has unlocked; the caller adds the file path. The
+    activate_decision refs hold (name, line) for each plain call.
     """
     if _should_skip(filename, mod_path=mod_path):
-        return set(), set(), set(), [], set()
+        return set(), set(), set(), [], set(), []
     text_file = FileOpener.open_text_file(
         filename, lowercase=False, strip_comments_flag=True
     )
@@ -631,11 +633,16 @@ def _scan_activations_and_removals(
     removals: set = set()
     unlock_refs: List[Tuple[str, str, int]] = []
     checked: set = set()
+    activate_refs: List[Tuple[str, int]] = []
     if "activate_targeted_decision" in text_file:
         for block in _TARGETED_BLOCK_RE.findall(text_file):
             decisions.update(_DECISION_NAME_RE.findall(block))
     if "activate_decision" in text_file:
-        decisions.update(_ACTIVATE_DECISION_RE.findall(text_file))
+        activate_refs = [
+            (m.group(1), text_file.count("\n", 0, m.start()) + 1)
+            for m in _ACTIVATE_DECISION_RE.finditer(text_file)
+        ]
+        decisions.update(name for name, _ in activate_refs)
     if "activate_mission" in text_file:
         missions.update(_MISSION_NAME_RE.findall(text_file))
     if "remove_decision" in text_file or "remove_targeted_decision" in text_file:
@@ -646,7 +653,18 @@ def _scan_activations_and_removals(
         unlock_refs = _unlock_refs(text_file)
     if "has_decision" in text_file:
         checked.update(_HAS_DECISION_RE.findall(text_file))
-    return decisions, missions, removals, unlock_refs, checked
+    return decisions, missions, removals, unlock_refs, checked, activate_refs
+
+
+# (activated, missions, removed, unlock refs, checked, activate_decision refs)
+_ActivationScan = Tuple[
+    Set[str],
+    Set[str],
+    Set[str],
+    List[Tuple[str, str, str, int]],
+    Set[str],
+    List[Tuple[str, str, int]],
+]
 
 
 def _load_scripted_localisation_keys(mod_path: str) -> set:
@@ -1645,6 +1663,30 @@ def _direct_field_blocks(obj: str) -> Dict[str, str]:
 _FIRE_ONLY_ONCE_NO_RE = re.compile(r"^\s*fire_only_once\s*=\s*no\b", re.MULTILINE)
 
 
+def _timer_locks(decision: "DecisionFactory") -> Set[str]:
+    def writes(effect):
+        return {
+            (name, value)
+            for name, value, _ in iter_statements(
+                flat_block_text(blank_quoted_strings(effect))
+            )
+            if value
+        }
+
+    start = writes(decision.complete_effect)
+    end = writes(decision.remove_effect)
+    available = blank_quoted_strings(decision.available)
+    locks: Set[str] = set()
+    for flags, take, release in (
+        (_flat_flag_gates(available), "clr_country_flag", "set_country_flag"),
+        (excluded_country_flags(available), "set_country_flag", "clr_country_flag"),
+    ):
+        locks.update(
+            flag for flag in flags if (take, flag) in start and (release, flag) in end
+        )
+    return locks
+
+
 class DecisionFactory:
     def __init__(self, dec: str, source_path: str = "", line: int = 0) -> None:
         self.source_path = source_path
@@ -1679,8 +1721,11 @@ class DecisionFactory:
             if "target_array" in dec
             else None
         )
-        _st_match = re.search(r"\bstate_target\s*=\s*(\w+)", dec)
-        self.state_target_value = _st_match.group(1) if _st_match else None
+        self.state_target_value = (
+            _top_level_field_value(blank_quoted_strings(dec), "state_target")
+            if "state_target" in dec
+            else None
+        )
         self.state_target = (
             self.state_target_value is not None and self.state_target_value != "no"
         )
@@ -2119,11 +2164,7 @@ class Validator(BaseValidator):
         self.unannounced_categories = unannounced_categories
         self.id_case = id_case
         self.prefix_owner = prefix_owner
-        self._activation_removal_cache: Optional[
-            Tuple[
-                Set[str], Set[str], Set[str], List[Tuple[str, str, str, int]], Set[str]
-            ]
-        ] = None
+        self._activation_removal_cache: Optional[_ActivationScan] = None
         self._ai_only_by_category: Optional[Set[str]] = None
         self._ai_only_categories: Optional[Dict[str, str]] = None
         self._cost_lookups: Optional[CostLookups] = None
@@ -2188,13 +2229,14 @@ class Validator(BaseValidator):
 
     def _get_activation_removal_scan(
         self,
-    ) -> Tuple[Set[str], Set[str], Set[str], List[Tuple[str, str, str, int]], Set[str]]:
+    ) -> _ActivationScan:
         """Scan shipped content for activations, removals, unlocks and checks.
 
         The fourth element is every `unlock_*_tooltip` reference as
         (kind, name, file, line); the names it carries are the unlocks that
         announce themselves to the player. The fifth is every name a
-        `has_decision` trigger reads.
+        `has_decision` trigger reads. The sixth is every plain
+        `activate_decision` call as (name, file, line).
         """
         if self._activation_removal_cache is not None:
             return self._activation_removal_cache
@@ -2210,12 +2252,14 @@ class Validator(BaseValidator):
         externally_removed: Set[str] = set()
         unlock_refs: List[Tuple[str, str, str, int]] = []
         checked: Set[str] = set()
+        activate_refs: List[Tuple[str, str, int]] = []
         for filename, (
             decision_set,
             mission_set,
             removed_set,
             file_refs,
             checked_set,
+            file_activations,
         ) in zip(
             all_files,
             self._pool_map(
@@ -2232,12 +2276,16 @@ class Validator(BaseValidator):
             unlock_refs.extend(
                 (kind, name, relative, line) for kind, name, line in file_refs
             )
+            activate_refs.extend(
+                (name, relative, line) for name, line in file_activations
+            )
         self._activation_removal_cache = (
             activated_decisions,
             activated_missions,
             externally_removed,
             unlock_refs,
             checked,
+            activate_refs,
         )
         return self._activation_removal_cache
 
@@ -2313,7 +2361,7 @@ class Validator(BaseValidator):
         # `activate_targeted_decision = { ... }` block; the bare keyword
         # `decision` appears in unrelated places (on_political_decision hooks etc.)
         # and matching them would hide genuinely unused decisions.
-        activated_decisions, activated_missions, _, _, _ = (
+        activated_decisions, activated_missions, _, _, _, _ = (
             self._get_activation_removal_scan()
         )
 
@@ -3563,7 +3611,7 @@ class Validator(BaseValidator):
         if not flagged:
             return []
 
-        _, _, _, unlock_refs, _ = self._get_activation_removal_scan()
+        _, _, _, unlock_refs, _, _ = self._get_activation_removal_scan()
         announced = _announced_names(unlock_refs)
         return [
             f"{name} - {sources.get(name, 'decisions/categories')}: AI-only "
@@ -3572,6 +3620,40 @@ class Validator(BaseValidator):
             if name not in announced
             for key in flagged[name]
         ]
+
+    def validate_untargeted_activation(self):
+        """Flag `activate_decision` on a decision that needs a target.
+
+        `activate_decision` starts a decision with no target, so a targeted
+        decision runs with FROM falling back to the activating country. #7624:
+        a Dutch focus started six targeted energy deals this way and every
+        offer went to the Netherlands itself.
+        """
+        self._log_section("Checking activate_decision calls for targeted decisions...")
+        targeted = {
+            d.token
+            for d in parse_all_decision_factories(self.mod_path)
+            if d.targets or d.target_trigger or d.target_array or d.state_target
+        }
+        _, _, _, _, _, activate_refs = self._get_activation_removal_scan()
+        results = [
+            (
+                f"activate_decision = {name} starts a targeted decision with no "
+                "target, so FROM is the activating country (use "
+                "activate_targeted_decision or unlock_decision_tooltip)",
+                filepath,
+                line,
+            )
+            for name, filepath, line in activate_refs
+            if name in targeted
+        ]
+        self._report(
+            results,
+            "✓ No activate_decision call starts a targeted decision",
+            "activate_decision calls that start a targeted decision without a target:",
+            Severity.WARNING,
+            category="untargeted-decision-activation",
+        )
 
     def validate_undefined_unlock_tooltips(self):
         """Flag unlock tooltips naming a decision or category that does not exist.
@@ -3600,7 +3682,7 @@ class Validator(BaseValidator):
             ),
             "category": set(parse_decision_categories(self.mod_path)),
         }
-        _, _, _, unlock_refs, _ = self._get_activation_removal_scan()
+        _, _, _, unlock_refs, _, _ = self._get_activation_removal_scan()
         results = []
         for kind, name, filepath, line in unlock_refs:
             if name not in known[kind]:
@@ -3789,7 +3871,7 @@ class Validator(BaseValidator):
     def _unannounced_categories(self) -> List[str]:
         """Findings for mid-game categories nothing announces to the player."""
         ai_only = self._get_ai_only_categories()
-        _, _, _, unlock_refs, _ = self._get_activation_removal_scan()
+        _, _, _, unlock_refs, _, _ = self._get_activation_removal_scan()
         announced = _announced_names(unlock_refs)
         by_category = parse_categories_with_decisions(self.mod_path, lowercase=False)
 
@@ -4498,6 +4580,51 @@ class Validator(BaseValidator):
             category="decision-trigger-reads-temp-variable",
         )
 
+    def validate_state_timer_lock(self):
+        """A daily target filter can lose the state before removal frees a shared lock."""
+        self._log_section("Checking state target filters on timed decisions...")
+        results = []
+        for d in parse_all_decision_factories(self.mod_path):
+            if not (
+                d.state_target
+                and d.has_days_remove
+                and d.remove_effect
+                and "has_state_flag" in d.target_trigger
+            ):
+                continue
+            days = _top_level_field_value(blank_quoted_strings(d.raw), "days_remove")
+            if not days or not days.isdecimal() or not days.lstrip("0"):
+                continue
+            sectors = {
+                value
+                for scope, _, child in iter_statements(
+                    flat_block_text(blank_quoted_strings(d.target_trigger))
+                )
+                if scope == "FROM" and child
+                for key, value, _ in iter_statements(child)
+                if key == "has_state_flag" and value
+            }
+            if not sectors:
+                continue
+            locks = _timer_locks(d)
+            if locks:
+                results.append(
+                    (
+                        f"{d.token} - target_trigger checks state flag {', '.join(sorted(sectors))} "
+                        f"while the timer holds country flag {', '.join(sorted(locks))}; "
+                        "verify expiry cleanup if the target changes",
+                        d.source_path,
+                        d.line,
+                    )
+                )
+        self._report(
+            results,
+            "No state timer lock warnings",
+            "Timed state decisions whose target filter can strand a country flag:",
+            severity=Severity.WARNING,
+            category="decision-state-timer-lock",
+        )
+
     def validate_state_target_with_targets(self):
         """Flag state-targeted decisions with explicit targets but incompatible state_target value.
 
@@ -4591,7 +4718,7 @@ class Validator(BaseValidator):
 
         factories = parse_all_decision_factories(self.mod_path)
 
-        _, _, externally_removed, _, _ = self._get_activation_removal_scan()
+        _, _, externally_removed, _, _, _ = self._get_activation_removal_scan()
 
         results = []
 
@@ -4625,7 +4752,7 @@ class Validator(BaseValidator):
         """
         self._log_section("Checking decisions with days_remove but no remove_effect...")
 
-        _, _, _, _, checked = self._get_activation_removal_scan()
+        _, _, _, _, checked, _ = self._get_activation_removal_scan()
         results = []
 
         for d in parse_all_decision_factories(self.mod_path):
@@ -4936,6 +5063,7 @@ class Validator(BaseValidator):
         self.validate_bare_trigger_names()
         self.validate_missing_localisation()
         self.validate_undefined_unlock_tooltips()
+        self.validate_untargeted_activation()
         self.validate_unannounced_decision_unlocks()
         self.validate_missing_log()
         self.validate_redundant_fire_only_once()
@@ -4951,6 +5079,7 @@ class Validator(BaseValidator):
         self.validate_money_charged_after_entry()
         self.validate_treasury_gate_below_charge()
         self.validate_trigger_reads_temp_variable()
+        self.validate_state_timer_lock()
         self.validate_state_target_with_targets()
         self.validate_mission_only_attributes()
         self.validate_orphaned_remove_effect()

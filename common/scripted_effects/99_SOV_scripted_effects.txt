@@ -7320,6 +7320,45 @@ SOV_russia_invest_far_east = {
 		modify_treasury_effect = yes
 	}
 }
+
+SOV_join_cis_confederation = {
+	set_country_flag = CIS_subject_agree
+	add_ideas = CIS_confederation_member_idea
+	SOV = {
+		# Changing an existing subject's status must not end its wars.
+		if = {
+			limit = { PREV = { is_subject_of = SOV } }
+			set_autonomy = {
+				target = PREV
+				autonomy_state = autonomy_state_cis
+				end_wars = no
+				end_civil_wars = no
+			}
+		}
+		else = {
+			set_autonomy = {
+				target = PREV
+				autonomy_state = autonomy_state_cis
+			}
+		}
+	}
+	set_temp_variable = { rul_party_temp = SOV.ruling_party }
+	set_temp_variable = { disable_elections = 1 }
+	if = {
+		limit = { SOV = { has_elections = yes } }
+		set_temp_variable = { disable_elections = 0 }
+	}
+	change_ruling_party_effect = yes
+	if = {
+		limit = { has_elections = yes }
+		set_elections_60_months = yes
+	}
+	set_temp_variable = { party_index = rul_party_temp }
+	set_temp_variable = { party_popularity_increase = 0.20 }
+	set_temp_variable = { temp_outlook_increase = 0.20 }
+	change_relative_party_popularity = yes
+}
+
 ###########INVITE CIS MEMBER CREATE UNITE STATE(LIBERAL RUSSIA)###########
 SOV_russia_create_unite_cis_state = {
 	if = {

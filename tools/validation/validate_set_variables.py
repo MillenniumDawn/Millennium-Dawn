@@ -13,6 +13,7 @@ import disk_cache
 from script_references import script_files, variable_name, variable_writes
 from shared_utils import (
     blank_quoted_strings,
+    cpu_budget,
     find_mod_root,
     list_files,
     validation_config,
@@ -263,6 +264,8 @@ class SetVariables:
             process_file_for_set_variables, lowercase=lowercase, mod_path=mod_path
         )
 
+        if workers is None:
+            workers = cpu_budget()
         if pool is not None:
             # Reuse the caller's pool (e.g. the shared self._pool); it owns the
             # lifecycle, so don't close it here.

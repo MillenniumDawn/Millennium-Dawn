@@ -165,6 +165,35 @@ def _taker(token, effect, trigger, extra=""):
     )
 
 
+def _preparation(
+    *,
+    target="FROM = { has_state_flag = sector }",
+    timer="15",
+    state="yes",
+    start="clr_country_flag = ready",
+    end="set_country_flag = ready",
+    gate="has_country_flag = ready",
+):
+    return _nested(
+        "prepare",
+        f"\t\tstate_target = {state}\n\t\tdays_remove = {timer}\n"
+        + _block("target_trigger", target)
+        + _block("visible", "FROM = { has_state_flag = sector }")
+        + _block("available", gate)
+        + _block("complete_effect", start)
+        + _block("remove_effect", end),
+    )
+
+
+_PREPARATION_RISK = [
+    (
+        "prepare - target_trigger checks state flag sector while the timer holds country flag ready; verify expiry cleanup if the target changes",
+        "X.txt",
+        0,
+    )
+]
+
+
 def _take(*amounts):
     """A complete_effect that charges each literal treasury amount."""
     return _effect(
@@ -1499,6 +1528,52 @@ _CHECK_CASES: Mapping[str, Mapping[str, tuple[Sequence[str], Sequence[object]]]]
             [("scripted_cost",)],
         ),
     },
+    "validate_state_timer_lock": {
+        "shared readiness lost on retarget": ([_preparation()], _PREPARATION_RISK),
+        "busy flag reverses polarity": (
+            [
+                _preparation(
+                    start="set_country_flag = ready",
+                    end="clr_country_flag = ready",
+                    gate="NOT = { has_country_flag = ready }",
+                )
+            ],
+            _PREPARATION_RISK,
+        ),
+        "mutable condition only in visible": (
+            [_preparation(target="FROM = { is_controlled_by = ROOT }")],
+            [],
+        ),
+        "ordinary country target": ([_preparation(state="no")], []),
+        "no running timer": ([_preparation(timer="0")], []),
+        "dynamic timer": ([_preparation(timer="duration")], []),
+        "quoted state flag": (
+            [_preparation(target='FROM = { tooltip = "has_state_flag = sector" }')],
+            [],
+        ),
+        "state target only in log": (
+            [
+                _preparation().replace(
+                    "state_target = yes", 'log = "state_target = yes"'
+                )
+            ],
+            [],
+        ),
+        "different expiry flag": ([_preparation(end="set_country_flag = other")], []),
+        "different gate": ([_preparation(gate="has_country_flag = other")], []),
+        "different actor": (
+            [_preparation(start="FROM = { clr_country_flag = ready }")],
+            [],
+        ),
+        "flag not on target": (
+            [_preparation(target="any_owned_state = { has_state_flag = sector }")],
+            [],
+        ),
+        "preview is not cleanup": (
+            [_preparation(end="effect_tooltip = { set_country_flag = ready }")],
+            [],
+        ),
+    },
     "validate_state_target_with_targets": {
         "state_target = yes is accepted": (
             [
@@ -2088,7 +2163,7 @@ def test_unused_decisions(monkeypatch, tokens, decisions, missions, unused):
     monkeypatch.setattr(
         V.Validator,
         "_get_activation_removal_scan",
-        lambda self: (decisions, missions, set(), set(), set()),
+        lambda self: (decisions, missions, set(), set(), set(), []),
     )
     factories = [
         decision_factory(_flat("\tallowed = { always = no }\n", token=token))
@@ -2159,7 +2234,7 @@ def test_ai_only_localisation(monkeypatch, decisions, loc_keys, state, expected)
         "_load_localisation_keys": loc_keys,
         "_get_ai_only_by_category": set(),
         "_get_ai_only_categories": dict.fromkeys(state.get("categories", ()), "c.txt"),
-        "_get_activation_removal_scan": (set(), set(), set(), unlocks, set()),
+        "_get_activation_removal_scan": (set(), set(), set(), unlocks, set(), []),
     }
     for name, value in patched.items():
         monkeypatch.setattr(V.Validator, name, lambda self, value=value: value)
@@ -3250,6 +3325,54 @@ _UNLOCK_TARGET_CASES = {
 }
 
 
+_ACTIVATED = "md_activated"
+
+
+def _untargeted(line):
+    return (
+        f"activate_decision = {_ACTIVATED} starts a targeted decision with no "
+        "target, so FROM is the activating country (use "
+        "activate_targeted_decision or unlock_decision_tooltip)",
+        _UNLOCK_FOCUS,
+        line,
+    )
+
+
+# case: (field the activated decision carries, findings)
+_UNTARGETED_ACTIVATION_CASES = {
+    "plain decision": ("\t\tcost = 10\n", []),
+    "targets": ("\t\ttargets = { SUR }\n", [_untargeted(4)]),
+    "target_trigger": (
+        "\t\ttarget_trigger = { FROM = { exists = yes } }\n",
+        [_untargeted(4)],
+    ),
+    "target_array": ("\t\ttarget_array = global.md_partners\n", [_untargeted(4)]),
+    "state_target": ("\t\tstate_target = yes\n", [_untargeted(4)]),
+    "state_target no": ("\t\tstate_target = no\n", []),
+}
+
+
+@pytest.mark.parametrize(
+    ("field", "expected"),
+    _UNTARGETED_ACTIVATION_CASES.values(),
+    ids=_UNTARGETED_ACTIVATION_CASES,
+)
+def test_untargeted_activation(tmp_path, field, expected):
+    decisions = "md_category = {\n" + _nested(_ACTIVATED, field) + "}\n"
+    validator = _unlock_mod(
+        tmp_path,
+        [f"activate_decision = {_ACTIVATED}"],
+        {"common/decisions/activated.txt": decisions},
+    )
+
+    validator.validate_untargeted_activation()
+
+    assert [(i.message, i.file, i.line) for i in validator._issues] == expected
+    assert {(i.severity, i.category) for i in validator._issues} <= {
+        (V.Severity.WARNING, "untargeted-decision-activation")
+    }
+
+
 def _unlock_mod(tmp_path, effects, extra=None):
     reward = "".join(f"\t\t{line}\n" for line in effects)
     focus = f"focus = {{\n\tid = md_test_focus\n\tcompletion_reward = {{\n{reward}\t}}\n}}\n"
@@ -3564,27 +3687,32 @@ def test_quoted_brace_does_not_truncate_decision_block(tmp_path):
     assert V.DecisionFactory(dec=decisions[0]).cost == "42"
 
 
-# case: (file, text, (decisions, missions, removals, unlock references, checked))
+# case: (file, text, (decisions, missions, removals, unlock references, checked,
+#   activate_decision references))
 _ACTIVATION_SCAN_CASES: dict[
     str,
-    tuple[str, str, tuple[set[str], set[str], set[str], list[object], set[str]]],
+    tuple[
+        str,
+        str,
+        tuple[set[str], set[str], set[str], list[object], set[str], list[object]],
+    ],
 ] = {
     # The substring gate must admit a file that only removes targeted decisions.
     "remove_targeted_decision only": (
         "effects.txt",
         "some_effect = {\n"
         "\tremove_targeted_decision = { target = ROOT decision = my_targeted_dec }\n}\n",
-        (set(), set(), {"my_targeted_dec"}, [], set()),
+        (set(), set(), {"my_targeted_dec"}, [], set(), []),
     ),
     "plain activate_decision": (
         "effects.txt",
         "some_effect = {\n\tactivate_decision = my_timed_dec\n}\n",
-        ({"my_timed_dec"}, set(), set(), [], set()),
+        ({"my_timed_dec"}, set(), set(), [], set(), [("my_timed_dec", 2)]),
     ),
     "skipped file": (
         "events/FR_loc_events.txt",
         "remove_decision = some_decision\n",
-        (set(), set(), set(), [], set()),
+        (set(), set(), set(), [], set(), []),
     ),
 }
 
@@ -3615,6 +3743,7 @@ def test_activation_scan_uses_only_shipped_content_roots(tmp_path):
         set(),
         [],
         set(),
+        [],
     )
 
 
@@ -3868,6 +3997,7 @@ _FINDINGS_MOD = {
     + "}\ncat_unchecked = {\n"
     + _nested("decision_dup", _ICON)
     + _nested("no_allowed", _ICON)
+    + _preparation()
     # The block matcher reads the decisions below without a category around them.
     + "}\ncat_empty = { }\n"
     + "".join(
@@ -3895,6 +4025,7 @@ _BACKLOG_WARNINGS = (
     "decision-cosmetic-targeting",
     "decision-duplicate-log",
     "decision-root-trigger-reads-from",
+    "decision-state-timer-lock",
     "decision-target-state-not-in-available",
     "decision-treasury-gate-below-charge",
     "decision-trigger-reads-temp-variable",

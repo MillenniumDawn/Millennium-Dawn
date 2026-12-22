@@ -77,6 +77,7 @@ _VALIDATOR_NAMESPACES = {
     "history_techs": "validate_history.py",
     "ideas": "validate_ideas.py",
     "influence_calls_scan_v2": "validate_influence_calls.py",
+    "influence_self_target_scan_v1": "validate_influence_calls.py",
     "loc": "validate_localisation.py",
     "math_expr": "validate_math_expressions.py",
     "modifiers": "validate_modifiers.py",
@@ -109,7 +110,7 @@ _EQUIPMENT = ("equipment_module_slots.py", "equipment_variant_context.py")
 _HELPER_DEPENDENCIES = {
     "ai_scan": ("guard_scan.py",),
     "building_guards_scan_v10": ("guard_scan.py",),
-    "common_mistakes": _CHECK_COMMON_MISTAKES,
+    "common_mistakes": (*_CHECK_COMMON_MISTAKES, "operation_rules.py"),
     "decisions": (
         *_CHECK_COMMON_MISTAKES,
         *_SPRITES,
@@ -140,6 +141,7 @@ _HELPER_DEPENDENCIES = {
         "validate_localisation.py",
     ),
     "influence_calls_scan_v2": ("guard_scan.py",),
+    "influence_self_target_scan_v1": ("guard_scan.py",),
     "loc": ("../linting/fix_loc_yaml.py", "script_references.py"),
     "math_expr": ("guard_scan.py",),
     "modifiers": ("equipment_module_slots.py",),
@@ -624,16 +626,21 @@ def prune_old_versions(mod_path: str) -> List[str]:
     return removed
 
 
-def clear(mod_path: str) -> None:
-    # Drop any open connection to the db we're about to delete so a later call
-    # in this process reopens against the fresh file.
-    db = str(_db_path(mod_path))
+def close_connections(mod_path: str | None = None) -> None:
+    """Release one checkout's databases or all of them, without deleting entries."""
+    db = str(_db_path(mod_path)) if mod_path is not None else None
     with _conns_lock:
-        for k in [k for k in _conns if k[1] == db]:
+        for key in list(_conns):
+            if db is not None and key[1] != db:
+                continue
             try:
-                _conns.pop(k).close()
+                _conns.pop(key).close()
             except (OSError, sqlite3.Error):
                 pass
+
+
+def clear(mod_path: str) -> None:
+    close_connections(mod_path)
     root = Path(mod_path) / _CACHE_DIR_NAME
     if not _linked(root) and root.exists():
         try:
