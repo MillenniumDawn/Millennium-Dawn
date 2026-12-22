@@ -140,25 +140,45 @@ scripted_gui = {
 				add_to_array = { EGY_project_detail = v }
 				EGY_bump_great_projects_gui = yes
 			}
+			egy_card_action_click = {
+				clear_array = EGY_project_detail
+				add_to_array = { EGY_project_detail = v }
+				EGY_bump_great_projects_gui = yes
+			}
 			egy_card_start_click = {
 				log = "[GetDateText]: [Root.GetTag]: EGY_projects_window start clicked"
 				set_temp_variable = { project_id = v }
 				EGY_start_project = yes
+				clear_array = EGY_project_detail
+				add_to_array = { EGY_project_detail = v }
+				EGY_bump_great_projects_gui = yes
 			}
 			egy_card_plus_click = {
 				set_temp_variable = { project_id = v }
-				add_to_variable = { EGY_project_funding^project_id = 1 }
-				EGY_update_projects_expense = yes
+				if = {
+					limit = { check_variable = { EGY_project_state^project_id = 2 } }
+					add_to_variable = { EGY_project_funding^project_id = 1 }
+					EGY_update_projects_expense = yes
+				}
+				EGY_bump_great_projects_gui = yes
 			}
 			egy_card_minus_click = {
 				set_temp_variable = { project_id = v }
-				add_to_variable = { EGY_project_funding^project_id = -1 }
-				EGY_update_projects_expense = yes
+				if = {
+					limit = { check_variable = { EGY_project_state^project_id = 2 } }
+					add_to_variable = { EGY_project_funding^project_id = -1 }
+					EGY_update_projects_expense = yes
+				}
+				EGY_bump_great_projects_gui = yes
 			}
 			egy_detail_option_button_click = {
 				log = "[GetDateText]: [Root.GetTag]: EGY_projects_window leader option clicked"
 				set_temp_variable = { project_id = v }
-				EGY_take_project_option = yes
+				if = {
+					limit = { EGY_project_option_available = yes }
+					EGY_take_project_option = yes
+				}
+				EGY_bump_great_projects_gui = yes
 			}
 		}
 
@@ -174,6 +194,10 @@ scripted_gui = {
 				check_variable = { EGY_project_state^v = 2 }
 				check_variable = { EGY_project_funding^v = 0 }
 			}
+			egy_card_action_visible = {
+				set_temp_variable = { project_id = v }
+				EGY_project_option_available = yes
+			}
 			egy_card_progress_visible = {
 				OR = {
 					check_variable = { EGY_project_state^v = 2 }
@@ -188,13 +212,31 @@ scripted_gui = {
 			egy_card_plus_click_enabled = { check_variable = { EGY_project_funding^v < 3 } }
 			egy_card_status_visible = { NOT = { check_variable = { EGY_project_state^v = 1 } } }
 			egy_card_start_visible = { check_variable = { EGY_project_state^v = 1 } }
-			egy_detail_option_button_visible = {
-				set_temp_variable = { project_id = v }
-				NOT = { check_variable = { EGY_project_state^v > 2 } }
-				check_variable = { EGY_project_option^v = 0 }
-				EGY_project_has_option = yes
+			egy_detail_progress_visible = { NOT = { check_variable = { EGY_project_state^v = 4 } } }
+			egy_detail_half_line_visible = { NOT = { check_variable = { EGY_project_state^v = 4 } } }
+			egy_detail_half_off_visible = {
+				NOT = { check_variable = { EGY_project_state^v = 4 } }
+				check_variable = { EGY_project_phase^v = 0 }
 			}
-			egy_detail_option_button_click_enabled = {
+			egy_detail_half_on_visible = {
+				NOT = { check_variable = { EGY_project_state^v = 4 } }
+				check_variable = { EGY_project_phase^v = 1 }
+			}
+			egy_detail_final_off_visible = { check_variable = { EGY_project_state^v < 3 } }
+			egy_detail_final_on_visible = { check_variable = { EGY_project_state^v = 3 } }
+			egy_detail_option_title_visible = {
+				set_temp_variable = { project_id = v }
+				EGY_project_option_available = yes
+			}
+			egy_detail_option_visible = {
+				set_temp_variable = { project_id = v }
+				EGY_project_option_available = yes
+			}
+			egy_detail_option_note_visible = {
+				set_temp_variable = { project_id = v }
+				EGY_project_option_available = yes
+			}
+			egy_detail_option_button_visible = {
 				set_temp_variable = { project_id = v }
 				EGY_project_option_available = yes
 			}
@@ -203,6 +245,7 @@ scripted_gui = {
 		properties = {
 			egy_card_picture = { image = "[EGY_project_picture]" }
 			egy_card_progress = { frame = EGY_project_progress^v }
+			egy_detail_progress = { frame = EGY_project_progress^v }
 			egy_detail_picture = { image = "[EGY_project_picture]_large" }
 		}
 	}
