@@ -952,8 +952,6 @@ EGY_recalculate_regime_balance = {
 		if = { limit = { check_variable = { reg_mb_tier = 1 } } add_ideas = EGY_brotherhood_quietist }
 		else_if = { limit = { check_variable = { reg_mb_tier = 3 } } add_ideas = EGY_brotherhood_agitating }
 	}
-
-	EGY_bump_regime_balance_gui = yes
 }
 
 EGY_bump_regime_balance_gui = {
@@ -1373,17 +1371,29 @@ EGY_update_informal_cairo = {
 		set_temp_variable = { informal_penalty = { value = EGY_informal_share multiply = -0.005 } }
 		215 = { set_variable = { EGY_informal_state_penalty = informal_penalty } }
 		multiply_temp_variable = { informal_penalty = 0.5 }
-		every_owned_state = {
+		if = {
+			limit = { owns_state = 214 }
+			214 = { set_variable = { EGY_informal_state_penalty = informal_penalty } }
+		}
+		if = {
+			limit = { owns_state = 216 }
+			216 = { set_variable = { EGY_informal_state_penalty = informal_penalty } }
+		}
+		if = {
+			limit = { owns_state = 217 }
+			217 = { set_variable = { EGY_informal_state_penalty = informal_penalty } }
+		}
+		if = {
 			limit = {
 				OR = {
-					state = 214
-					state = 216
-					state = 217
+					has_idea = EGY_broken_economy_idea
+					has_idea = EGY_broken_economy_idea_1
+					has_idea = EGY_broken_economy_idea_2
+					has_idea = EGY_broken_economy_idea_3
 				}
 			}
-			set_variable = { EGY_informal_state_penalty = informal_penalty }
+			EGY_ease_broken_economy = yes
 		}
-		EGY_ease_broken_economy = yes
 	}
 	else = {
 		set_variable = { EGY_cairo_country_productivity_growth_modifier = 0 }
@@ -1734,44 +1744,35 @@ EGY_receive_f15ex = {
 	}
 }
 
-EGY_receive_rafales = {
+EGY_deliver_rafales = {
 	if = {
 		limit = { has_dlc = "By Blood Alone" }
 		add_equipment_to_stockpile = {
 			type = medium_plane_airframe_2
 			variant_name = "Rafale B"
-			amount = 24
+			amount = rafale_amount
 			producer = FRA
 		}
 	}
 	else = {
 		add_equipment_to_stockpile = {
 			type = MR_Fighter3
-			amount = 24
+			amount = rafale_amount
 			producer = FRA
 		}
 	}
 	hidden_effect = { set_country_flag = EGY_flies_french_jets }
 }
 
+
+EGY_receive_rafales = {
+	set_temp_variable = { rafale_amount = 24 }
+	EGY_deliver_rafales = yes
+}
+
 EGY_receive_second_rafales = {
-	if = {
-		limit = { has_dlc = "By Blood Alone" }
-		add_equipment_to_stockpile = {
-			type = medium_plane_airframe_2
-			variant_name = "Rafale B"
-			amount = 30
-			producer = FRA
-		}
-	}
-	else = {
-		add_equipment_to_stockpile = {
-			type = MR_Fighter3
-			amount = 30
-			producer = FRA
-		}
-	}
-	hidden_effect = { set_country_flag = EGY_flies_french_jets }
+	set_temp_variable = { rafale_amount = 30 }
+	EGY_deliver_rafales = yes
 	custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_airforce_modifier }
 	add_to_variable = { EGY_airforce_air_attack_factor = 0.03 tooltip = air_attack_factor_tt }
 	newline = yes
@@ -2556,6 +2557,20 @@ EGY_receive_t90ms = {
 	EGY_raise_supplier_tier = yes
 }
 
+EGY_finish_abu_zaabal_assembly = {
+	if = {
+		limit = { has_dlc = "Arms Against Tyranny" }
+		mio:EGY_abu_zaabal_specialized_industries_manufacturer = {
+			add_mio_funds = 500
+		}
+	}
+	EGY_raise_supplier_tier = yes
+	newline = yes
+	set_temp_variable = { treasury_change = -1 }
+	modify_treasury_effect = yes
+}
+
+
 EGY_assemble_t90ms = {
 	if = {
 		limit = { has_dlc = "No Step Back" }
@@ -2596,17 +2611,8 @@ EGY_assemble_t90ms = {
 			}
 		}
 	}
-	if = {
-		limit = { has_dlc = "Arms Against Tyranny" }
-		mio:EGY_abu_zaabal_specialized_industries_manufacturer = {
-			add_mio_funds = 500
-		}
-	}
 	set_temp_variable = { supplier = SOV.id }
-	EGY_raise_supplier_tier = yes
-	newline = yes
-	set_temp_variable = { treasury_change = -1 }
-	modify_treasury_effect = yes
+	EGY_finish_abu_zaabal_assembly = yes
 }
 
 EGY_receive_m1a2 = {
@@ -2666,17 +2672,8 @@ EGY_assemble_m1a2 = {
 			}
 		}
 	}
-	if = {
-		limit = { has_dlc = "Arms Against Tyranny" }
-		mio:EGY_abu_zaabal_specialized_industries_manufacturer = {
-			add_mio_funds = 500
-		}
-	}
 	set_temp_variable = { supplier = USA.id }
-	EGY_raise_supplier_tier = yes
-	newline = yes
-	set_temp_variable = { treasury_change = -1 }
-	modify_treasury_effect = yes
+	EGY_finish_abu_zaabal_assembly = yes
 }
 
 EGY_design_k2 = {
@@ -2772,17 +2769,8 @@ EGY_assemble_k2 = {
 			}
 		}
 	}
-	if = {
-		limit = { has_dlc = "Arms Against Tyranny" }
-		mio:EGY_abu_zaabal_specialized_industries_manufacturer = {
-			add_mio_funds = 500
-		}
-	}
 	set_temp_variable = { supplier = KOR.id }
-	EGY_raise_supplier_tier = yes
-	newline = yes
-	set_temp_variable = { treasury_change = -1 }
-	modify_treasury_effect = yes
+	EGY_finish_abu_zaabal_assembly = yes
 }
 
 EGY_receive_k9 = {
@@ -2916,17 +2904,8 @@ EGY_assemble_caesar = {
 			}
 		}
 	}
-	if = {
-		limit = { has_dlc = "Arms Against Tyranny" }
-		mio:EGY_abu_zaabal_specialized_industries_manufacturer = {
-			add_mio_funds = 500
-		}
-	}
 	set_temp_variable = { supplier = FRA.id }
-	EGY_raise_supplier_tier = yes
-	newline = yes
-	set_temp_variable = { treasury_change = -1 }
-	modify_treasury_effect = yes
+	EGY_finish_abu_zaabal_assembly = yes
 }
 
 EGY_receive_leopard = {
@@ -2986,17 +2965,8 @@ EGY_assemble_leopard = {
 			}
 		}
 	}
-	if = {
-		limit = { has_dlc = "Arms Against Tyranny" }
-		mio:EGY_abu_zaabal_specialized_industries_manufacturer = {
-			add_mio_funds = 500
-		}
-	}
 	set_temp_variable = { supplier = GER.id }
-	EGY_raise_supplier_tier = yes
-	newline = yes
-	set_temp_variable = { treasury_change = -1 }
-	modify_treasury_effect = yes
+	EGY_finish_abu_zaabal_assembly = yes
 }
 
 EGY_receive_g6 = {
@@ -3056,17 +3026,8 @@ EGY_assemble_g6 = {
 			}
 		}
 	}
-	if = {
-		limit = { has_dlc = "Arms Against Tyranny" }
-		mio:EGY_abu_zaabal_specialized_industries_manufacturer = {
-			add_mio_funds = 500
-		}
-	}
 	set_temp_variable = { supplier = SAF.id }
-	EGY_raise_supplier_tier = yes
-	newline = yes
-	set_temp_variable = { treasury_change = -1 }
-	modify_treasury_effect = yes
+	EGY_finish_abu_zaabal_assembly = yes
 }
 
 EGY_design_casspir = {
@@ -3230,17 +3191,8 @@ EGY_assemble_m1a1 = {
 			}
 		}
 	}
-	if = {
-		limit = { has_dlc = "Arms Against Tyranny" }
-		mio:EGY_abu_zaabal_specialized_industries_manufacturer = {
-			add_mio_funds = 500
-		}
-	}
 	set_temp_variable = { supplier = USA.id }
-	EGY_raise_supplier_tier = yes
-	newline = yes
-	set_temp_variable = { treasury_change = -1 }
-	modify_treasury_effect = yes
+	EGY_finish_abu_zaabal_assembly = yes
 }
 
 EGY_setup_land_suppliers = {
@@ -5254,9 +5206,6 @@ EGY_receive_fa50_licence = {
 	if = {
 		limit = { has_dlc = "By Blood Alone" }
 		hidden_effect = { KOR = { EGY_create_fa50_variant = yes } }
-	}
-	if = {
-		limit = { has_dlc = "By Blood Alone" }
 		KOR = {
 			create_production_license = {
 				target = ROOT
@@ -5306,4 +5255,14 @@ EGY_build_fa50_jointly = {
 	newline = yes
 	set_temp_variable = { treasury_change = -3.5 }
 	modify_treasury_effect = yes
+}
+
+
+EGY_set_launch_odds = {
+	add_to_temp_variable = { launch_success = { value = EGY_launch_experience min = 4 multiply = 5 } }
+	if = {
+		limit = { has_completed_focus = EGY_space_city }
+		add_to_temp_variable = { launch_success = 5 }
+	}
+	set_temp_variable = { launch_failure = { value = 100 subtract = launch_success } }
 }
