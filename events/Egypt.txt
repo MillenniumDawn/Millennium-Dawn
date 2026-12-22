@@ -559,41 +559,54 @@ country_event = {
 	picture = GFX_handshake_black
 	is_triggered_only = yes
 
-	trigger = { FROM = { neutrality_neutral_muslim_brotherhood_are_in_power = yes } }
+	trigger = { EGY = { neutrality_neutral_muslim_brotherhood_are_in_power = yes } }
 
 	option = {
 		name = egypt_morsi.2.a
 		log = "[GetDateText]: [This.GetTag]: egypt_morsi.2.a executed"
-		set_temp_variable = { treasury_change = -2 }
-		modify_treasury_effect = yes
-		set_temp_variable = { percent_change = 3 }
-		set_temp_variable = { influence_target = FROM.id }
+		set_temp_variable = { percent_change = 5 }
+		set_temp_variable = { influence_target = EGY.id }
 		change_influence_percentage = yes
-		FROM = {
-			set_temp_variable = { treasury_change = 2 }
-			modify_treasury_effect = yes
-			set_temp_variable = { debt_change = 2 }
-			modify_debt_effect = yes
-			add_opinion_modifier = { target = ROOT modifier = medium_increase }
+		add_opinion_modifier = { target = EGY modifier = medium_increase }
+		custom_effect_tooltip = EGY_pact_both_sign_tt
+		newline = yes
+		set_temp_variable = { treasury_change = -10 }
+		modify_treasury_effect = yes
+		hidden_effect = {
+			EGY = {
+				set_country_flag = { flag = EGY_doha_signed days = 180 value = 1 }
+				country_event = { id = egypt_morsi.13 days = 1 }
+			}
+			if = {
+				limit = { country_exists = TUR }
+				TUR = { country_event = { id = egypt_morsi.12 days = 1 } }
+			}
 		}
 		ai_chance = {
-			base = 10
-			modifier = { add = 10 has_opinion = { target = FROM value > 25 } }
-			modifier = { factor = 0.3 has_opinion = { target = FROM value < -25 } }
+			base = 15
+			modifier = { add = 10 has_opinion = { target = EGY value > 25 } }
+			modifier = { factor = 0.3 has_opinion = { target = EGY value < -25 } }
 			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
 			modifier = { factor = 0.5 ai_has_high_deficit = yes }
-			modifier = { factor = 0 has_war_with = FROM }
+			modifier = { factor = 0 has_war_with = EGY }
 		}
 	}
 
 	option = {
 		name = egypt_morsi.2.b
 		log = "[GetDateText]: [This.GetTag]: egypt_morsi.2.b executed"
-		FROM = { add_opinion_modifier = { target = ROOT modifier = small_decrease } }
+		EGY = { add_opinion_modifier = { target = ROOT modifier = small_decrease } }
+		hidden_effect = {
+			EGY = { country_event = { id = egypt_morsi.32 days = 1 } }
+			if = {
+				limit = { country_exists = TUR }
+				TUR = { country_event = { id = egypt_morsi.12 days = 1 } }
+			}
+		}
 		ai_chance = {
 			base = 3
-			modifier = { add = 10 has_opinion = { target = FROM value < 0 } }
-			modifier = { add = 100 has_war_with = FROM }
+			modifier = { add = 10 has_opinion = { target = EGY value < 0 } }
+			modifier = { add = 100 has_war_with = EGY }
 		}
 	}
 }
@@ -618,15 +631,41 @@ country_event = {
 		}
 		set_temp_variable = { temp_opinion = 3 }
 		change_the_military_opinion = yes
+		if = {
+			limit = { country_exists = ISR }
+			newline = yes
+			hidden_effect = { ISR = { country_event = { id = egypt_morsi.18 days = 2 } } }
+			custom_effect_tooltip = EGY_offer_israel_gas_tt
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = {
+				custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_economic_modifier }
+				add_to_variable = { EGY_economic_resource_export_multiplier_modifier = 0.05 tooltip = resource_export_multiplier_modifier_tt }
+				set_temp_variable = { party_index = 12 }
+				set_temp_variable = { party_popularity_increase = -0.03 }
+				set_temp_variable = { temp_outlook_increase = -0.03 }
+				change_relative_party_popularity = yes
+				set_temp_variable = { treasury_change = 2 }
+				modify_treasury_effect = yes
+			}
+		}
 		ai_chance = { base = 10 }
 	}
 
 	option = {
 		name = egypt_morsi.3.b
 		log = "[GetDateText]: [This.GetTag]: egypt_morsi.3.b executed"
+		set_temp_variable = { party_index = 12 }
 		set_temp_variable = { party_popularity_increase = 0.05 }
 		set_temp_variable = { temp_outlook_increase = 0.05 }
 		change_relative_party_popularity = yes
+		newline = yes
+		custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+		add_to_variable = { EGY_political_industrial_capacity_factory = 0.05 tooltip = industrial_capacity_factory_tt }
+		newline = yes
+		custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_economic_modifier }
+		add_to_variable = { EGY_economic_fossil_pp_fuel_consumption_modifier = -0.05 tooltip = fossil_pp_fuel_consumption_modifier_tt }
+		add_to_variable = { EGY_economic_resource_export_multiplier_modifier = -0.03 tooltip = resource_export_multiplier_modifier_tt }
+		newline = yes
 		if = {
 			limit = { country_exists = ISR }
 			ISR = { add_opinion_modifier = { target = ROOT modifier = EGY_treaty_review_opinion } }
@@ -654,24 +693,58 @@ country_event = {
 	option = {
 		name = egypt_morsi.4.a
 		log = "[GetDateText]: [This.GetTag]: egypt_morsi.4.a executed"
-		if = {
-			limit = { country_exists = HAM }
-			set_temp_variable = { percent_change = 8 }
-			set_temp_variable = { influence_target = HAM.id }
-			change_influence_percentage = yes
-			HAM = { add_opinion_modifier = { target = ROOT modifier = EGY_open_rafah_opinion } }
+		trigger = {
+			OR = {
+				country_exists = HAM
+				country_exists = PAL
+			}
 		}
-		else_if = {
-			limit = { country_exists = PAL }
-			set_temp_variable = { percent_change = 8 }
-			set_temp_variable = { influence_target = PAL.id }
-			change_influence_percentage = yes
-			PAL = { add_opinion_modifier = { target = ROOT modifier = EGY_open_rafah_opinion } }
+		hidden_effect = {
+			if = {
+				limit = { country_exists = HAM }
+				HAM = { country_event = { id = egypt_morsi.20 days = 2 } }
+			}
+			else = { PAL = { country_event = { id = egypt_morsi.20 days = 2 } } }
 		}
-		set_temp_variable = { temp_opinion = -3 }
-		change_the_military_opinion = yes
+		custom_effect_tooltip = EGY_ask_gaza_to_police_the_gate_tt
+		custom_effect_tooltip = TT_IF_THEY_ACCEPT
+		effect_tooltip = {
+			set_temp_variable = { skip_payment = 1 }
+			if = {
+				limit = { owns_state = 213 }
+				213 = {
+					one_state_office_construction = yes
+					one_state_infrastructure = yes
+				}
+			}
+			209 = { one_state_infrastructure = yes }
+			if = {
+				limit = { country_exists = HAM }
+				set_temp_variable = { receiver_nation = HAM.id }
+			}
+			else = { set_temp_variable = { receiver_nation = PAL.id } }
+			set_temp_variable = { sender_nation = ROOT.id }
+			set_improved_trade_agreement = yes
+			set_temp_variable = { percent_change = 8 }
+			set_temp_variable = { influence_target = receiver_nation }
+			change_influence_percentage = yes
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+			add_to_variable = { EGY_political_terror_threat_detection_modifier = -0.05 tooltip = terror_threat_detection_modifier_tt }
+			set_temp_variable = { temp_opinion = -3 }
+			change_the_military_opinion = yes
+			newline = yes
+			if = {
+				limit = { owns_state = 213 }
+				set_temp_variable = { treasury_change = -19 }
+			}
+			else = { set_temp_variable = { treasury_change = -3.5 } }
+			modify_treasury_effect = yes
+		}
 		ai_chance = {
 			base = 5
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 can_staff_an_offices = no }
 			modifier = { factor = 0 has_global_flag = EGY_BROTHERHOOD_FOCUS_PATH check_variable = { the_military_opinion < 20 } }
 		}
 	}
@@ -681,19 +754,26 @@ country_event = {
 		log = "[GetDateText]: [This.GetTag]: egypt_morsi.4.b executed"
 		set_temp_variable = { temp_opinion = 5 }
 		change_the_military_opinion = yes
+		custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+		add_to_variable = { EGY_political_terror_threat_detection_modifier = 0.05 tooltip = terror_threat_detection_modifier_tt }
+		newline = yes
 		if = {
 			limit = { country_exists = HAM }
-			set_temp_variable = { percent_change = -3 }
-			set_temp_variable = { influence_target = HAM.id }
-			change_influence_percentage = yes
-			HAM = { add_opinion_modifier = { target = ROOT modifier = EGY_flooded_tunnels_opinion } }
+			HAM = {
+				add_opinion_modifier = { target = ROOT modifier = EGY_flooded_tunnels_opinion }
+				add_equipment_to_stockpile = { type = infantry_weapons_type amount = -500 }
+				set_temp_variable = { treasury_change = -1 }
+				modify_treasury_effect = yes
+			}
 		}
 		else_if = {
 			limit = { country_exists = PAL }
-			set_temp_variable = { percent_change = -3 }
-			set_temp_variable = { influence_target = PAL.id }
-			change_influence_percentage = yes
-			PAL = { add_opinion_modifier = { target = ROOT modifier = EGY_flooded_tunnels_opinion } }
+			PAL = {
+				add_opinion_modifier = { target = ROOT modifier = EGY_flooded_tunnels_opinion }
+				add_equipment_to_stockpile = { type = infantry_weapons_type amount = -500 }
+				set_temp_variable = { treasury_change = -1 }
+				modify_treasury_effect = yes
+			}
 		}
 		if = {
 			limit = { country_exists = ISR }
@@ -710,36 +790,63 @@ country_event = {
 	picture = GFX_politics_talks
 	is_triggered_only = yes
 
-	trigger = { FROM = { neutrality_neutral_muslim_brotherhood_are_in_power = yes } }
+	trigger = { EGY = { neutrality_neutral_muslim_brotherhood_are_in_power = yes } }
 
 	option = {
 		name = egypt_morsi.5.a
 		log = "[GetDateText]: [This.GetTag]: egypt_morsi.5.a executed"
-		add_opinion_modifier = { target = FROM modifier = medium_increase }
-		FROM = {
-			add_opinion_modifier = { target = ROOT modifier = medium_increase }
+		add_opinion_modifier = { target = EGY modifier = medium_increase }
+		if = {
+			limit = { country_exists = SYR }
 			set_temp_variable = { percent_change = 3 }
-			set_temp_variable = { tag_index = FROM.id }
-			set_temp_variable = { influence_target = ROOT.id }
+			set_temp_variable = { influence_target = SYR.id }
 			change_influence_percentage = yes
 		}
+		custom_effect_tooltip = EGY_quartet_next_step_tt
+		hidden_effect = {
+			if = {
+				limit = { original_tag = TUR }
+				SAU = { country_event = { id = egypt_morsi.5 days = 1 } }
+			}
+			else_if = {
+				limit = { original_tag = SAU }
+				PER = { country_event = { id = egypt_morsi.5 days = 1 } }
+			}
+			else = { SYR = { country_event = { id = egypt_morsi.22 days = 1 } } }
+		}
 		ai_chance = {
-			base = 10
-			modifier = { add = 10 has_opinion = { target = FROM value > 25 } }
-			modifier = { factor = 0.3 has_opinion = { target = FROM value < -25 } }
-			modifier = { factor = 0 has_war_with = FROM }
+			base = 15
+			modifier = { add = 10 has_opinion = { target = EGY value > 25 } }
+			modifier = {
+				add = 25
+				original_tag = PER
+				SYR = { surrender_progress > 0.3 }
+			}
+			modifier = { factor = 0.3 has_opinion = { target = EGY value < -25 } }
+			modifier = {
+				factor = 0.2
+				original_tag = PER
+				SYR = { NOT = { surrender_progress > 0.15 } }
+			}
+			modifier = { factor = 0 has_war_with = EGY }
 		}
 	}
 
 	option = {
 		name = egypt_morsi.5.b
 		log = "[GetDateText]: [This.GetTag]: egypt_morsi.5.b executed"
-		FROM = { add_opinion_modifier = { target = ROOT modifier = small_decrease } }
+		if = {
+			limit = { country_exists = SYR }
+			SYR = { add_opinion_modifier = { target = ROOT modifier = medium_increase } }
+		}
+		EGY = { add_opinion_modifier = { target = ROOT modifier = small_decrease } }
+		custom_effect_tooltip = EGY_quartet_plan_fails_tt
+		hidden_effect = { EGY = { country_event = { id = egypt_morsi.26 days = 1 } } }
 		ai_chance = {
-			base = 4
-			modifier = { add = 6 original_tag = SAU }
-			modifier = { add = 10 has_opinion = { target = FROM value < 0 } }
-			modifier = { add = 100 has_war_with = FROM }
+			base = 5
+			modifier = { add = 10 original_tag = PER }
+			modifier = { add = 10 has_opinion = { target = EGY value < 0 } }
+			modifier = { add = 100 has_war_with = EGY }
 		}
 	}
 }
@@ -751,35 +858,47 @@ country_event = {
 	picture = GFX_african_land_dispute
 	is_triggered_only = yes
 
+	trigger = {
+		EGY = { neutrality_neutral_muslim_brotherhood_are_in_power = yes }
+		590 = {
+			is_owned_by = EGY
+			is_core_of = ROOT
+		}
+	}
+
 	option = {
 		name = egypt_morsi.6.a
 		log = "[GetDateText]: [This.GetTag]: egypt_morsi.6.a executed"
-		SUD = { add_opinion_modifier = { target = ROOT modifier = EGY_joint_zone_opinion } }
-		set_temp_variable = { percent_change = 5 }
-		set_temp_variable = { influence_target = SUD.id }
-		change_influence_percentage = yes
-		if = {
-			limit = { owns_state = 590 }
-			590 = { one_state_infrastructure = yes }
-		}
-		set_temp_variable = { temp_opinion = -5 }
-		change_the_military_opinion = yes
+		590 = { remove_core_of = ROOT }
+		set_temp_variable = { skip_payment = 1 }
+		two_random_agriculture_district = yes
+		add_opinion_modifier = { target = EGY modifier = EGY_halayeb_agreement_opinion }
+		hidden_effect = { EGY = { country_event = { id = egypt_morsi.29 days = 1 } } }
 		ai_chance = {
-			base = 5
-			modifier = { factor = 0 check_variable = { the_military_opinion < 20 } }
+			base = 10
+			modifier = { add = 10 has_opinion = { target = EGY value > 25 } }
+			modifier = { add = 5 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.3 has_opinion = { target = EGY value < -25 } }
+			modifier = { factor = 0 has_war_with = EGY }
 		}
 	}
 
 	option = {
 		name = egypt_morsi.6.b
 		log = "[GetDateText]: [This.GetTag]: egypt_morsi.6.b executed"
-		set_temp_variable = { temp_opinion = 5 }
-		change_the_military_opinion = yes
-		SUD = { add_opinion_modifier = { target = ROOT modifier = medium_decrease } }
-		set_temp_variable = { party_popularity_increase = 0.02 }
-		set_temp_variable = { temp_outlook_increase = 0.02 }
-		change_relative_party_popularity = yes
-		ai_chance = { base = 10 }
+		add_war_support = 0.02
+		EGY = { add_opinion_modifier = { target = ROOT modifier = medium_decrease } }
+		hidden_effect = {
+			EGY = {
+				set_country_flag = EGY_halayeb_refused
+				country_event = { id = egypt_morsi.31 days = 1 }
+			}
+		}
+		ai_chance = {
+			base = 5
+			modifier = { add = 10 has_opinion = { target = EGY value < 0 } }
+			modifier = { add = 100 has_war_with = EGY }
+		}
 	}
 }
 
@@ -971,6 +1090,817 @@ country_event = {
 			modifier = { factor = 2 has_opinion = { target = FROM value < 0 } }
 		}
 	}
+}
+
+country_event = {
+	id = egypt_morsi.11
+	title = egypt_morsi.11.t
+	desc = egypt_morsi.11.d
+	picture = GFX_court
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_morsi.11.a
+		log = "[GetDateText]: [This.GetTag]: egypt_morsi.11.a executed"
+		decrease_corruption = yes
+		newline = yes
+		set_temp_variable = { int_investment_change = -1 }
+		modify_international_investment_effect = yes
+		newline = yes
+		set_temp_variable = { treasury_change = 8 }
+		modify_treasury_effect = yes
+		ai_chance = {
+			base = 10
+			modifier = { add = 20 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = egypt_morsi.11.b
+		log = "[GetDateText]: [This.GetTag]: egypt_morsi.11.b executed"
+		set_temp_variable = { skip_payment = 1 }
+		if = {
+			limit = { owns_state = 217 }
+			217 = {
+				add_extra_state_shared_building_slots = 1
+				one_state_agriculture_district = yes
+			}
+			newline = yes
+		}
+		set_temp_variable = { temp_housing_k = 100 }
+		EGY_change_formal_housing = yes
+		newline = yes
+		set_temp_variable = { int_investment_change = -2 }
+		modify_international_investment_effect = yes
+		if = {
+			limit = { owns_state = 217 }
+			newline = yes
+			set_temp_variable = { treasury_change = -3.75 }
+			modify_treasury_effect = yes
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 can_staff_an_agriculture_district = no }
+		}
+	}
+}
+
+country_event = {
+	id = egypt_morsi.12
+	title = egypt_morsi.12.t
+	desc = egypt_morsi.12.d
+	picture = GFX_handshake_black
+	is_triggered_only = yes
+
+	trigger = { EGY = { neutrality_neutral_muslim_brotherhood_are_in_power = yes } }
+
+	option = {
+		name = egypt_morsi.12.a
+		log = "[GetDateText]: [This.GetTag]: egypt_morsi.12.a executed"
+		set_temp_variable = { percent_change = 5 }
+		set_temp_variable = { influence_target = EGY.id }
+		change_influence_percentage = yes
+		add_opinion_modifier = { target = EGY modifier = medium_increase }
+		if = {
+			limit = { EGY = { has_country_flag = EGY_doha_signed } }
+			custom_effect_tooltip = EGY_pact_both_sign_tt
+		}
+		newline = yes
+		set_temp_variable = { treasury_change = -7.5 }
+		modify_treasury_effect = yes
+		hidden_effect = { EGY = { country_event = { id = egypt_morsi.14 days = 1 } } }
+		ai_chance = {
+			base = 15
+			modifier = { add = 10 has_opinion = { target = EGY value > 25 } }
+			modifier = { factor = 0.3 has_opinion = { target = EGY value < -25 } }
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_war_with = EGY }
+		}
+	}
+
+	option = {
+		name = egypt_morsi.12.b
+		log = "[GetDateText]: [This.GetTag]: egypt_morsi.12.b executed"
+		EGY = { add_opinion_modifier = { target = ROOT modifier = small_decrease } }
+		hidden_effect = { EGY = { country_event = { id = egypt_morsi.32 days = 1 } } }
+		ai_chance = {
+			base = 3
+			modifier = { add = 10 has_opinion = { target = EGY value < 0 } }
+			modifier = { add = 100 has_war_with = EGY }
+		}
+	}
+}
+
+country_event = {
+	id = egypt_morsi.13
+	title = egypt_morsi.13.t
+	desc = egypt_morsi.13.d
+	picture = GFX_message_signing
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_morsi.13.a
+		log = "[GetDateText]: [This.GetTag]: egypt_morsi.13.a executed"
+		set_temp_variable = { sender_nation = ROOT.id }
+		set_temp_variable = { receiver_nation = QAT.id }
+		set_mutual_investment_treaty = yes
+		newline = yes
+		if = {
+			limit = {
+				owns_state = 215
+				215 = {
+					free_building_slots = {
+						building = synthetic_refinery
+						size > 0
+						include_locked = yes
+					}
+				}
+			}
+			215 = {
+				add_extra_state_shared_building_slots = 1
+				add_building_construction = {
+					type = synthetic_refinery
+					level = 1
+					instant_build = yes
+				}
+			}
+			newline = yes
+		}
+		set_temp_variable = { debt_change = 2 }
+		modify_debt_effect = yes
+		set_temp_variable = { treasury_change = 4 }
+		modify_treasury_effect = yes
+	}
+}
+
+country_event = {
+	id = egypt_morsi.14
+	title = egypt_morsi.14.t
+	desc = egypt_morsi.14.d
+	picture = GFX_message_signing
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_morsi.14.a
+		log = "[GetDateText]: [This.GetTag]: egypt_morsi.14.a executed"
+		set_temp_variable = { sender_nation = ROOT.id }
+		set_temp_variable = { receiver_nation = TUR.id }
+		set_improved_trade_agreement = yes
+		newline = yes
+		set_temp_variable = { skip_payment = 1 }
+		if = {
+			limit = { owns_state = 214 }
+			214 = { one_state_industrial_complex = yes }
+			newline = yes
+		}
+		if = {
+			limit = { has_country_flag = EGY_doha_signed }
+			clr_country_flag = EGY_doha_signed
+			add_timed_idea = { idea = EGY_doha_ankara_pact_idea days = 1095 }
+			TUR = { add_timed_idea = { idea = EGY_doha_ankara_pact_idea days = 1095 } }
+			if = {
+				limit = { country_exists = QAT }
+				QAT = { add_timed_idea = { idea = EGY_doha_ankara_pact_idea days = 1095 } }
+			}
+			newline = yes
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+			add_to_variable = { EGY_political_return_on_investment_modifier = 0.02 tooltip = return_on_investment_modifier_tt }
+		}
+	}
+}
+
+country_event = {
+	id = egypt_morsi.15
+	title = egypt_morsi.15.t
+	desc = egypt_morsi.15.d
+	picture = GFX_politics_negotiations
+	is_triggered_only = yes
+
+	trigger = {
+		EGY = { neutrality_neutral_muslim_brotherhood_are_in_power = yes }
+		country_exists = ISR
+	}
+
+	option = {
+		name = egypt_morsi.15.a
+		log = "[GetDateText]: [This.GetTag]: egypt_morsi.15.a executed"
+		add_opinion_modifier = { target = EGY modifier = medium_increase }
+		custom_effect_tooltip = EGY_israel_must_sign_too_tt
+		custom_effect_tooltip = TT_IF_THEY_ACCEPT
+		effect_tooltip = {
+			if = {
+				limit = { has_war_with = ISR }
+				white_peace = ISR
+			}
+			add_timed_idea = { idea = EGY_gaza_truce_idea days = 1095 }
+		}
+		hidden_effect = { ISR = { country_event = { id = egypt_morsi.16 days = 1 } } }
+		ai_chance = {
+			base = 12
+			modifier = { add = 10 has_opinion = { target = EGY value > 25 } }
+			modifier = { add = 10 has_war_with = ISR }
+			modifier = { factor = 0.3 has_opinion = { target = EGY value < -25 } }
+			modifier = { factor = 0 has_war_with = EGY }
+		}
+	}
+
+	option = {
+		name = egypt_morsi.15.b
+		log = "[GetDateText]: [This.GetTag]: egypt_morsi.15.b executed"
+		add_war_support = 0.02
+		EGY = { add_opinion_modifier = { target = ROOT modifier = small_decrease } }
+		hidden_effect = {
+			EGY = {
+				set_country_flag = EGY_gaza_truce_refused
+				country_event = { id = egypt_morsi.31 days = 1 }
+			}
+		}
+		ai_chance = {
+			base = 5
+			modifier = { add = 10 has_opinion = { target = EGY value < 0 } }
+			modifier = { add = 100 has_war_with = EGY }
+		}
+	}
+}
+
+country_event = {
+	id = egypt_morsi.16
+	title = egypt_morsi.16.t
+	desc = egypt_morsi.16.d
+	picture = GFX_israeli_government_event
+	is_triggered_only = yes
+
+	trigger = { EGY = { neutrality_neutral_muslim_brotherhood_are_in_power = yes } }
+
+	option = {
+		name = egypt_morsi.16.a
+		log = "[GetDateText]: [This.GetTag]: egypt_morsi.16.a executed"
+		if = {
+			limit = { has_war_with = FROM }
+			white_peace = FROM
+		}
+		add_timed_idea = { idea = EGY_gaza_truce_idea days = 1095 }
+		FROM = { add_timed_idea = { idea = EGY_gaza_truce_idea days = 1095 } }
+		add_opinion_modifier = { target = EGY modifier = EGY_gaza_ceasefire_opinion }
+		hidden_effect = { EGY = { country_event = { id = egypt_morsi.17 days = 1 } } }
+		ai_chance = {
+			base = 12
+			modifier = { add = 10 has_opinion = { target = EGY value > 25 } }
+			modifier = { add = 10 has_war_with = FROM has_war_support < 0.4 }
+			modifier = { factor = 0.3 has_opinion = { target = EGY value < -25 } }
+			modifier = {
+				factor = 0.3
+				has_war_with = FROM
+				FROM = { surrender_progress > 0.3 }
+			}
+			modifier = { factor = 0 has_war_with = EGY }
+		}
+	}
+
+	option = {
+		name = egypt_morsi.16.b
+		log = "[GetDateText]: [This.GetTag]: egypt_morsi.16.b executed"
+		add_war_support = 0.02
+		EGY = { add_opinion_modifier = { target = ROOT modifier = small_decrease } }
+		hidden_effect = {
+			EGY = {
+				set_country_flag = EGY_gaza_truce_refused
+				country_event = { id = egypt_morsi.31 days = 1 }
+			}
+		}
+		ai_chance = {
+			base = 5
+			modifier = { add = 10 has_opinion = { target = EGY value < 0 } }
+			modifier = { add = 100 has_war_with = EGY }
+		}
+	}
+}
+
+country_event = {
+	id = egypt_morsi.17
+	title = egypt_morsi.17.t
+	desc = egypt_morsi.17.d
+	picture = GFX_treaty
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_morsi.17.a
+		log = "[GetDateText]: [This.GetTag]: egypt_morsi.17.a executed"
+		add_timed_idea = { idea = EGY_gaza_truce_idea days = 1095 }
+		newline = yes
+		if = {
+			limit = { country_exists = HAM }
+			set_temp_variable = { influence_target = HAM.id }
+		}
+		else = { set_temp_variable = { influence_target = PAL.id } }
+		set_temp_variable = { percent_change = 5 }
+		change_influence_percentage = yes
+		if = {
+			limit = { country_exists = USA }
+			USA = { add_opinion_modifier = { target = ROOT modifier = EGY_gaza_ceasefire_opinion } }
+		}
+		newline = yes
+		custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+		add_to_variable = { EGY_political_foreign_influence_modifier = 0.03 tooltip = foreign_influence_modifier_tt }
+	}
+}
+
+country_event = {
+	id = egypt_morsi.18
+	title = egypt_morsi.18.t
+	desc = egypt_morsi.18.d
+	picture = GFX_lagos_pipeline
+	is_triggered_only = yes
+
+	trigger = { EGY = { neutrality_neutral_muslim_brotherhood_are_in_power = yes } }
+
+	option = {
+		name = egypt_morsi.18.a
+		log = "[GetDateText]: [This.GetTag]: egypt_morsi.18.a executed"
+		add_timed_idea = { idea = EGY_arish_gas_idea days = 1095 }
+		add_opinion_modifier = { target = EGY modifier = EGY_gas_diplomacy_opinion }
+		newline = yes
+		set_temp_variable = { treasury_change = -2 }
+		modify_treasury_effect = yes
+		hidden_effect = { EGY = { country_event = { id = egypt_morsi.19 days = 1 } } }
+		ai_chance = {
+			base = 12
+			modifier = { add = 10 has_opinion = { target = EGY value > 25 } }
+			modifier = { factor = 0.3 has_opinion = { target = EGY value < -25 } }
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_war_with = EGY }
+		}
+	}
+
+	option = {
+		name = egypt_morsi.18.b
+		log = "[GetDateText]: [This.GetTag]: egypt_morsi.18.b executed"
+		EGY = { add_opinion_modifier = { target = ROOT modifier = small_decrease } }
+		hidden_effect = { EGY = { country_event = { id = egypt_morsi.32 days = 1 } } }
+		ai_chance = {
+			base = 5
+			modifier = { add = 10 has_opinion = { target = EGY value < 0 } }
+			modifier = { add = 100 has_war_with = EGY }
+		}
+	}
+}
+
+country_event = {
+	id = egypt_morsi.19
+	title = egypt_morsi.19.t
+	desc = egypt_morsi.19.d
+	picture = GFX_lagos_pipeline
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_morsi.19.a
+		log = "[GetDateText]: [This.GetTag]: egypt_morsi.19.a executed"
+		custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_economic_modifier }
+		add_to_variable = { EGY_economic_resource_export_multiplier_modifier = 0.05 tooltip = resource_export_multiplier_modifier_tt }
+		newline = yes
+		set_temp_variable = { party_index = 12 }
+		set_temp_variable = { party_popularity_increase = -0.03 }
+		set_temp_variable = { temp_outlook_increase = -0.03 }
+		change_relative_party_popularity = yes
+		newline = yes
+		set_temp_variable = { treasury_change = 2 }
+		modify_treasury_effect = yes
+	}
+}
+
+country_event = {
+	id = egypt_morsi.20
+	title = egypt_morsi.20.t
+	desc = egypt_morsi.20.d
+	picture = GFX_rafah_emirate
+	is_triggered_only = yes
+
+	trigger = { EGY = { neutrality_neutral_muslim_brotherhood_are_in_power = yes } }
+
+	option = {
+		name = egypt_morsi.20.a
+		log = "[GetDateText]: [This.GetTag]: egypt_morsi.20.a executed"
+		add_opinion_modifier = { target = EGY modifier = EGY_open_rafah_opinion }
+		custom_effect_tooltip = EGY_gaza_gets_a_road_and_trade_tt
+		hidden_effect = { EGY = { country_event = { id = egypt_morsi.21 days = 1 } } }
+		ai_chance = {
+			base = 15
+			modifier = { add = 10 has_opinion = { target = EGY value > 25 } }
+			modifier = { factor = 0.3 has_opinion = { target = EGY value < -25 } }
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 has_war_with = EGY }
+		}
+	}
+
+	option = {
+		name = egypt_morsi.20.b
+		log = "[GetDateText]: [This.GetTag]: egypt_morsi.20.b executed"
+		EGY = { add_opinion_modifier = { target = ROOT modifier = small_decrease } }
+		hidden_effect = { EGY = { country_event = { id = egypt_morsi.32 days = 1 } } }
+		ai_chance = {
+			base = 3
+			modifier = { add = 10 has_opinion = { target = EGY value < 0 } }
+			modifier = { add = 100 has_war_with = EGY }
+		}
+	}
+}
+
+country_event = {
+	id = egypt_morsi.21
+	title = egypt_morsi.21.t
+	desc = egypt_morsi.21.d
+	picture = GFX_rafah_emirate
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_morsi.21.a
+		log = "[GetDateText]: [This.GetTag]: egypt_morsi.21.a executed"
+		set_temp_variable = { skip_payment = 1 }
+		if = {
+			limit = { owns_state = 213 }
+			213 = {
+				one_state_office_construction = yes
+				one_state_infrastructure = yes
+			}
+		}
+		209 = { one_state_infrastructure = yes }
+		newline = yes
+		set_temp_variable = { receiver_nation = FROM.id }
+		set_temp_variable = { sender_nation = ROOT.id }
+		set_improved_trade_agreement = yes
+		set_temp_variable = { percent_change = 8 }
+		set_temp_variable = { influence_target = FROM.id }
+		change_influence_percentage = yes
+		newline = yes
+		custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+		add_to_variable = { EGY_political_terror_threat_detection_modifier = -0.05 tooltip = terror_threat_detection_modifier_tt }
+		newline = yes
+		set_temp_variable = { temp_opinion = -3 }
+		change_the_military_opinion = yes
+		newline = yes
+		if = {
+			limit = { owns_state = 213 }
+			set_temp_variable = { treasury_change = -19 }
+		}
+		else = { set_temp_variable = { treasury_change = -3.5 } }
+		modify_treasury_effect = yes
+	}
+}
+
+country_event = {
+	id = egypt_morsi.22
+	title = egypt_morsi.22.t
+	desc = egypt_morsi.22.d
+	picture = GFX_syrian_arab_army
+	is_triggered_only = yes
+
+	trigger = {
+		EGY = { neutrality_neutral_muslim_brotherhood_are_in_power = yes }
+		SYR_assad_regime_in_power = yes
+		has_war_with = FSA
+	}
+
+	option = {
+		name = egypt_morsi.22.a
+		log = "[GetDateText]: [This.GetTag]: egypt_morsi.22.a executed"
+		custom_effect_tooltip = EGY_quartet_rebels_must_agree_tt
+		custom_effect_tooltip = TT_IF_THEY_ACCEPT
+		effect_tooltip = {
+			custom_effect_tooltip = EGY_assad_steps_down_tt
+			annex_country = { target = FSA transfer_troops = yes }
+		}
+		hidden_effect = { FSA = { country_event = { id = egypt_morsi.23 days = 1 } } }
+		ai_chance = {
+			base = 2
+			modifier = { add = 10 surrender_progress > 0.2 }
+			modifier = { add = 10 surrender_progress > 0.4 }
+			modifier = { factor = 2 SYR_ai_moderate_path = yes }
+			modifier = { factor = 0.25 SYR_ai_hardline_path = yes }
+			modifier = { factor = 0 SYR_ai_historical_path = yes }
+		}
+	}
+
+	option = {
+		name = egypt_morsi.22.b
+		log = "[GetDateText]: [This.GetTag]: egypt_morsi.22.b executed"
+		add_war_support = 0.03
+		custom_effect_tooltip = EGY_quartet_arms_the_rebels_tt
+		if = {
+			limit = { country_exists = TUR }
+			TUR = {
+				send_equipment = { type = infantry_weapons_type amount = 1000 target = FSA }
+				send_equipment = { type = L_AT_Equipment amount = 100 target = FSA }
+				set_temp_variable = { treasury_change = -1 }
+				modify_treasury_effect = yes
+			}
+			FSA = {
+				set_temp_variable = { treasury_change = 1 }
+				modify_treasury_effect = yes
+			}
+		}
+		if = {
+			limit = { country_exists = SAU }
+			SAU = {
+				send_equipment = { type = infantry_weapons_type amount = 1000 target = FSA }
+				send_equipment = { type = L_AT_Equipment amount = 100 target = FSA }
+				set_temp_variable = { treasury_change = -1 }
+				modify_treasury_effect = yes
+			}
+			FSA = {
+				set_temp_variable = { treasury_change = 1 }
+				modify_treasury_effect = yes
+			}
+		}
+		hidden_effect = { EGY = { country_event = { id = egypt_morsi.26 days = 1 } } }
+		ai_chance = { base = 10 }
+	}
+}
+
+country_event = {
+	id = egypt_morsi.23
+	title = egypt_morsi.23.t
+	desc = egypt_morsi.23.d
+	picture = GFX_arab_spring_defection
+	is_triggered_only = yes
+
+	trigger = {
+		EGY = { neutrality_neutral_muslim_brotherhood_are_in_power = yes }
+		has_war_with = SYR
+	}
+
+	option = {
+		name = egypt_morsi.23.a
+		log = "[GetDateText]: [This.GetTag]: egypt_morsi.23.a executed"
+		custom_effect_tooltip = EGY_assad_steps_down_tt
+		custom_effect_tooltip = GAME_OVER_TT
+		hidden_effect = { SYR = { country_event = { id = egypt_morsi.24 days = 1 } } }
+		ai_chance = { base = 10 }
+	}
+
+	option = {
+		name = egypt_morsi.23.b
+		log = "[GetDateText]: [This.GetTag]: egypt_morsi.23.b executed"
+		add_war_support = 0.03
+		custom_effect_tooltip = EGY_quartet_plan_fails_tt
+		hidden_effect = { EGY = { country_event = { id = egypt_morsi.26 days = 1 } } }
+		ai_chance = {
+			base = 0
+			modifier = { add = 10 SYR = { surrender_progress > 0.6 } }
+		}
+	}
+}
+
+country_event = {
+	id = egypt_morsi.24
+	title = egypt_morsi.24.t
+	desc = egypt_morsi.24.d
+	picture = GFX_syrian_arab_army
+	is_triggered_only = yes
+
+	trigger = {
+		SYR_assad_regime_in_power = yes
+		country_exists = FSA
+	}
+
+	option = {
+		name = egypt_morsi.24.a
+		log = "[GetDateText]: [This.GetTag]: egypt_morsi.24.a executed"
+		set_temp_variable = { rul_party_temp = 18 }
+		set_temp_variable = { col_one = 12 }
+		set_temp_variable = { disable_elections = 0 }
+		change_ruling_party_effect = yes
+		set_temp_variable = { party_index = 18 }
+		set_temp_variable = { party_popularity_increase = 0.20 }
+		set_temp_variable = { temp_outlook_increase = 0.20 }
+		change_relative_party_popularity = yes
+		if = {
+			limit = {
+				SAU = {
+					has_completed_focus = SAU_freedom_or_death
+					NOT = { has_completed_focus = SAU_victory_in_syria }
+					NOT = { has_completed_focus = SAU_defeat_in_syria }
+				}
+			}
+			hidden_effect = { SAU = { complete_national_focus = SAU_victory_in_syria } }
+		}
+		if = {
+			limit = { FSA = { is_faction_leader = yes } }
+			FSA = { pass_faction_leadership = yes }
+		}
+		annex_country = { target = FSA transfer_troops = yes }
+		civil_war_cleanup_syria = yes
+		hidden_effect = { EGY = { country_event = { id = egypt_morsi.25 days = 1 } } }
+	}
+}
+
+country_event = {
+	id = egypt_morsi.25
+	title = egypt_morsi.25.t
+	desc = egypt_morsi.25.d
+	picture = GFX_treaty
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_morsi.25.a
+		log = "[GetDateText]: [This.GetTag]: egypt_morsi.25.a executed"
+		set_temp_variable = { percent_change = 10 }
+		set_temp_variable = { influence_target = SYR.id }
+		change_influence_percentage = yes
+		if = {
+			limit = { country_exists = TUR }
+			TUR = { add_opinion_modifier = { target = ROOT modifier = medium_increase } }
+		}
+		if = {
+			limit = { country_exists = SAU }
+			SAU = { add_opinion_modifier = { target = ROOT modifier = medium_increase } }
+		}
+	}
+}
+
+country_event = {
+	id = egypt_morsi.26
+	title = egypt_morsi.26.t
+	desc = egypt_morsi.26.d
+	picture = GFX_politics_talks
+	is_triggered_only = yes
+
+	option = { name = egypt_morsi.26.a }
+}
+
+country_event = {
+	id = egypt_morsi.27
+	title = egypt_morsi.27.t
+	desc = egypt_morsi.27.d
+	picture = GFX_african_treaty
+	is_triggered_only = yes
+
+	trigger = { EGY = { neutrality_neutral_muslim_brotherhood_are_in_power = yes } }
+
+	option = {
+		name = egypt_morsi.27.a
+		log = "[GetDateText]: [This.GetTag]: egypt_morsi.27.a executed"
+		add_timed_idea = { idea = EGY_kept_freedoms_idea days = 1095 }
+		add_opinion_modifier = { target = EGY modifier = EGY_four_freedoms_opinion }
+		hidden_effect = { EGY = { country_event = { id = egypt_morsi.28 days = 1 } } }
+		ai_chance = {
+			base = 12
+			modifier = { add = 10 has_opinion = { target = EGY value > 25 } }
+			modifier = { factor = 0.3 has_opinion = { target = EGY value < -25 } }
+			modifier = { factor = 0 has_war_with = EGY }
+		}
+	}
+
+	option = {
+		name = egypt_morsi.27.b
+		log = "[GetDateText]: [This.GetTag]: egypt_morsi.27.b executed"
+		EGY = { add_opinion_modifier = { target = ROOT modifier = small_decrease } }
+		hidden_effect = {
+			EGY = {
+				set_country_flag = EGY_four_freedoms_refused
+				country_event = { id = egypt_morsi.31 days = 1 }
+			}
+		}
+		ai_chance = {
+			base = 3
+			modifier = { add = 10 has_opinion = { target = EGY value < 0 } }
+			modifier = { add = 100 has_war_with = EGY }
+		}
+	}
+}
+
+country_event = {
+	id = egypt_morsi.28
+	title = egypt_morsi.28.t
+	desc = egypt_morsi.28.d
+	picture = GFX_african_treaty
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_morsi.28.a
+		log = "[GetDateText]: [This.GetTag]: egypt_morsi.28.a executed"
+		hidden_effect = { set_country_flag = EGY_four_freedoms_agreement }
+		add_timed_idea = { idea = EGY_kept_freedoms_idea days = 1095 }
+		newline = yes
+		set_temp_variable = { receiver_nation = SUD.id }
+		set_temp_variable = { sender_nation = ROOT.id }
+		set_improved_trade_agreement = yes
+		set_temp_variable = { percent_change = 10 }
+		set_temp_variable = { influence_target = SUD.id }
+		change_influence_percentage = yes
+		newline = yes
+		custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_economic_modifier }
+		add_to_variable = { EGY_economic_civilian_factories_productivity = 0.02 tooltip = civilian_factories_productivity_tt }
+		newline = yes
+		unlock_decision_tooltip = EGY_revive_the_jonglei_canal
+		if = {
+			limit = { owns_state = 219 }
+			set_temp_variable = { skip_payment = 1 }
+			219 = { one_state_infrastructure = yes }
+			newline = yes
+			set_temp_variable = { treasury_change = -3.5 }
+			modify_treasury_effect = yes
+		}
+	}
+}
+
+country_event = {
+	id = egypt_morsi.29
+	title = egypt_morsi.29.t
+	desc = egypt_morsi.29.d
+	picture = GFX_african_land_dispute
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_morsi.29.a
+		log = "[GetDateText]: [This.GetTag]: egypt_morsi.29.a executed"
+		if = {
+			limit = { NOT = { check_variable = { EGY_bread_subsidy_level = 0 } } }
+			set_temp_variable = { temp_wheat = 10 }
+			EGY_change_domestic_wheat_share = yes
+		}
+		else = {
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_economic_modifier }
+			add_to_variable = { EGY_economic_agricolture_productivity_modifier = 0.03 tooltip = agricolture_productivity_modifier_tt }
+		}
+		newline = yes
+		set_temp_variable = { percent_change = 5 }
+		set_temp_variable = { influence_target = SUD.id }
+		change_influence_percentage = yes
+		set_temp_variable = { temp_opinion = 5 }
+		change_the_military_opinion = yes
+		newline = yes
+		set_temp_variable = { treasury_change = -7.5 }
+		modify_treasury_effect = yes
+	}
+}
+
+country_event = {
+	id = egypt_morsi.30
+	title = egypt_morsi.30.t
+	desc = egypt_morsi.30.d
+	picture = GFX_politics_talks
+	is_triggered_only = yes
+
+	trigger = { EGY = { neutrality_neutral_muslim_brotherhood_are_in_power = yes } }
+
+	option = {
+		name = egypt_morsi.30.a
+		log = "[GetDateText]: [This.GetTag]: egypt_morsi.30.a executed"
+		add_timed_idea = { idea = EGY_developing_eight_idea days = 1095 }
+		add_opinion_modifier = { target = EGY modifier = EGY_developing_eight_opinion }
+		EGY = {
+			if = {
+				limit = { NOT = { has_idea = EGY_developing_eight_idea } }
+				add_timed_idea = { idea = EGY_developing_eight_idea days = 1095 }
+			}
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+			add_to_variable = { EGY_political_production_speed_industrial_complex_factor = 0.01 tooltip = production_speed_industrial_complex_factor_tt }
+		}
+		ai_chance = {
+			base = 15
+			modifier = { add = 10 has_opinion = { target = EGY value > 25 } }
+			modifier = { factor = 0.3 has_opinion = { target = EGY value < -25 } }
+			modifier = { factor = 0 has_war_with = EGY }
+		}
+	}
+
+	option = {
+		name = egypt_morsi.30.b
+		log = "[GetDateText]: [This.GetTag]: egypt_morsi.30.b executed"
+		EGY = { add_opinion_modifier = { target = ROOT modifier = small_decrease } }
+		ai_chance = {
+			base = 3
+			modifier = { add = 10 has_opinion = { target = EGY value < 0 } }
+			modifier = { add = 100 has_war_with = EGY }
+		}
+	}
+}
+
+country_event = {
+	id = egypt_morsi.31
+	title = egypt_morsi.31.t
+	desc = egypt_morsi.31.d
+	picture = GFX_politics_negotiations
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_morsi.31.a
+		log = "[GetDateText]: [This.GetTag]: egypt_morsi.31.a executed"
+		custom_effect_tooltip = EGY_can_ask_again_tt
+	}
+}
+
+country_event = {
+	id = egypt_morsi.32
+	title = egypt_morsi.32.t
+	desc = egypt_morsi.32.d
+	picture = GFX_politics_negotiations
+	is_triggered_only = yes
+
+	option = { name = egypt_morsi.32.a }
 }
 
 country_event = {
@@ -18435,10 +19365,7 @@ country_event = {
 		set_temp_variable = { party_popularity_increase = 0.15 }
 		set_temp_variable = { temp_outlook_increase = 0.15 }
 		change_relative_party_popularity = yes
-		if = {
-			limit = { date < 2013.3.5 }
-			custom_effect_tooltip = EGY_generals_wait_until_2013_tt
-		}
+		activate_mission = EGY_the_generals_wait
 		ai_chance = {
 			base = 50
 			modifier = { factor = 0 EGY_ai_not_morsi_path = yes }

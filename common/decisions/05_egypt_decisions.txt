@@ -3876,6 +3876,76 @@ EGY_nile_valley = {
 			}
 		}
 	}
+
+	EGY_ask_about_halayeb_again = {
+		icon = negotiate_icon
+		cost = 50
+
+		visible = {
+			has_country_flag = EGY_halayeb_refused
+			neutrality_neutral_muslim_brotherhood_are_in_power = yes
+			country_exists = SUD
+			owns_state = 590
+			590 = { is_core_of = SUD }
+		}
+
+		available = {
+			custom_override_tooltip = {
+				tooltip = EGY_half_a_year_since_refusal_tt
+				has_country_flag = { flag = EGY_halayeb_refused days > 179 }
+			}
+			NOT = { has_war_with = SUD }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_ask_about_halayeb_again"
+			hidden_effect = {
+				clr_country_flag = EGY_halayeb_refused
+				SUD = { country_event = { id = egypt_morsi.6 days = 1 } }
+			}
+			custom_effect_tooltip = EGY_ask_about_halayeb_again_tt
+		}
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	EGY_offer_the_freedoms_again = {
+		icon = negotiate_icon
+		cost = 50
+
+		visible = {
+			has_country_flag = EGY_four_freedoms_refused
+			neutrality_neutral_muslim_brotherhood_are_in_power = yes
+			country_exists = SUD
+		}
+
+		available = {
+			custom_override_tooltip = {
+				tooltip = EGY_half_a_year_since_refusal_tt
+				has_country_flag = { flag = EGY_four_freedoms_refused days > 179 }
+			}
+			NOT = { has_war_with = SUD }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_offer_the_freedoms_again"
+			hidden_effect = {
+				clr_country_flag = EGY_four_freedoms_refused
+				SUD = { country_event = { id = egypt_morsi.27 days = 1 } }
+			}
+			custom_effect_tooltip = EGY_offer_the_freedoms_again_tt
+		}
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
 }
 
 EGY_regime_balance = {
@@ -4412,19 +4482,32 @@ EGY_regime_balance = {
 		}
 	}
 
+	EGY_the_generals_wait = {
+		icon = generic_military
+		activation = { always = no }
+		available = { always = no }
+		cancel_trigger = {
+			OR = {
+				neutrality_neutral_muslim_brotherhood_are_in_power = no
+				has_active_mission = EGY_the_generals_are_plotting
+			}
+		}
+		days_mission_timeout = 365
+		is_good = no
+
+		timeout_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_the_generals_wait"
+			custom_effect_tooltip = EGY_the_generals_stop_waiting_tt
+		}
+	}
+
 	EGY_the_generals_are_plotting = {
 		icon = generic_prepare_civil_war_new
 		activation = {
 			check_variable = { the_military_opinion < 10 }
 			has_civil_war = no
 			nationalist_military_junta_are_in_power = no
-			NOT = {
-				AND = {
-					has_country_flag = EGY_brotherhood_won_the_vote
-					neutrality_neutral_muslim_brotherhood_are_in_power = yes
-					date < 2013.3.5
-				}
-			}
+			NOT = { has_active_mission = EGY_the_generals_wait }
 		}
 		available = {
 			if = {
@@ -5042,6 +5125,8 @@ EGY_palestinian_question = {
 		cost = 50
 		days_re_enable = 180
 
+		visible = { has_country_flag = EGY_palestinian_proposal_rejected }
+
 		available = {
 			country_exists = ISR
 			country_exists = USA
@@ -5066,6 +5151,8 @@ EGY_palestinian_question = {
 		cost = 50
 		days_re_enable = 180
 
+		visible = { has_country_flag = EGY_palestinian_proposal_rejected }
+
 		available = {
 			country_exists = PAL
 			has_completed_focus = EGY_a_two_state_settlement
@@ -5080,6 +5167,44 @@ EGY_palestinian_question = {
 		}
 
 		ai_will_do = { base = 5 }
+	}
+
+	EGY_ask_for_a_truce_again = {
+		icon = negotiate_icon
+		cost = 50
+
+		visible = {
+			has_country_flag = EGY_gaza_truce_refused
+			neutrality_neutral_muslim_brotherhood_are_in_power = yes
+			country_exists = ISR
+			OR = {
+				country_exists = HAM
+				country_exists = PAL
+			}
+		}
+
+		available = {
+			custom_override_tooltip = {
+				tooltip = EGY_half_a_year_since_refusal_tt
+				has_country_flag = { flag = EGY_gaza_truce_refused days > 179 }
+			}
+			NOT = { has_war_with = ISR }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_ask_for_a_truce_again"
+			hidden_effect = {
+				clr_country_flag = EGY_gaza_truce_refused
+				if = {
+					limit = { country_exists = HAM }
+					HAM = { country_event = { id = egypt_morsi.15 days = 1 } }
+				}
+				else = { PAL = { country_event = { id = egypt_morsi.15 days = 1 } } }
+			}
+			custom_effect_tooltip = EGY_ask_for_a_truce_again_tt
+		}
+
+		ai_will_do = { base = 10 }
 	}
 }
 
@@ -6036,7 +6161,6 @@ EGY_economic_decisions = {
 			set_temp_variable = { party_popularity_increase = 0.05 }
 			set_temp_variable = { temp_outlook_increase = 0.05 }
 			change_relative_party_popularity = yes
-			EGY_reform_broken_economy = yes
 		}
 
 		timeout_effect = {
@@ -7160,6 +7284,296 @@ EGY_economic_decisions = {
 				factor = 0.5
 				ai_has_high_deficit = yes
 			}
+		}
+	}
+
+	EGY_nahda_schools = {
+		icon = ISR_education_button
+		cost = 50
+		custom_cost_trigger = { check_variable = { treasury > 2.99 } }
+		custom_cost_text = cost_3_0
+		days_remove = 180
+		fire_only_once = yes
+		fixed_random_seed = no
+
+		visible = {
+			has_completed_focus = EGY_the_nahda_project
+			neutrality_neutral_muslim_brotherhood_are_in_power = yes
+		}
+
+		available = {
+			NOT = { has_decision = EGY_nahda_national_projects }
+			NOT = { has_decision = EGY_nahda_old_deputies }
+		}
+
+		cancel_trigger = { neutrality_neutral_muslim_brotherhood_are_in_power = no }
+
+		modifier = { education_cost_multiplier_modifier = 0.10 }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_nahda_schools"
+			set_temp_variable = { treasury_change = -3 }
+			modify_treasury_effect = yes
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_nahda_schools remove"
+			EGY_set_state_project_odds = yes
+			random_list = {
+				project_full = {
+					custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+					add_to_variable = { EGY_political_literacy_rate_education_modifier = 0.02 tooltip = literacy_rate_education_modifier_tt }
+					add_to_variable = { EGY_political_research_speed_factor = 0.03 tooltip = research_speed_factor_tt }
+				}
+				project_partial = {
+					custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+					add_to_variable = { EGY_political_literacy_rate_education_modifier = 0.01 tooltip = literacy_rate_education_modifier_tt }
+					add_to_variable = { EGY_political_research_speed_factor = 0.015 tooltip = research_speed_factor_tt }
+				}
+				project_troubled = {
+					custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+					add_to_variable = { EGY_political_literacy_rate_education_modifier = 0.005 tooltip = literacy_rate_education_modifier_tt }
+					newline = yes
+					increase_corruption = yes
+				}
+			}
+		}
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	EGY_nahda_national_projects = {
+		icon = generic_factory
+		custom_cost_trigger = { check_variable = { treasury > 7.49 } }
+		custom_cost_text = cost_7_5
+		days_remove = 180
+		fire_only_once = yes
+		fixed_random_seed = no
+
+		visible = {
+			has_completed_focus = EGY_the_nahda_project
+			neutrality_neutral_muslim_brotherhood_are_in_power = yes
+			owns_state = 215
+		}
+
+		available = {
+			custom_override_tooltip = {
+				tooltip = EGY_one_international_investment_tt
+				check_variable = { int_investments > 0.99 }
+			}
+			NOT = { has_decision = EGY_nahda_schools }
+			NOT = { has_decision = EGY_nahda_old_deputies }
+		}
+
+		cancel_trigger = {
+			OR = {
+				neutrality_neutral_muslim_brotherhood_are_in_power = no
+				NOT = { owns_state = 215 }
+			}
+		}
+
+		modifier = { consumer_goods_factor = 0.05 }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_nahda_national_projects"
+			set_temp_variable = { int_investment_change = -1 }
+			modify_international_investment_effect = yes
+			newline = yes
+			set_temp_variable = { treasury_change = -7.5 }
+			modify_treasury_effect = yes
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_nahda_national_projects remove"
+			set_temp_variable = { skip_payment = 1 }
+			EGY_set_state_project_odds = yes
+			random_list = {
+				project_full = {
+					215 = { one_state_industrial_complex = yes }
+					newline = yes
+					custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_economic_modifier }
+					add_to_variable = { EGY_economic_civilian_factories_productivity = 0.03 tooltip = civilian_factories_productivity_tt }
+				}
+				project_partial = {
+					215 = { one_state_industrial_complex = yes }
+				}
+				project_troubled = {
+					215 = { one_state_infrastructure = yes }
+					newline = yes
+					increase_corruption = yes
+				}
+			}
+		}
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 can_staff_an_industrial_complex = no }
+		}
+	}
+
+	EGY_nahda_old_deputies = {
+		icon = generic_political_discourse
+		cost = 75
+		days_remove = 180
+		fire_only_once = yes
+		fixed_random_seed = no
+
+		visible = {
+			has_completed_focus = EGY_the_nahda_project
+			neutrality_neutral_muslim_brotherhood_are_in_power = yes
+		}
+
+		available = {
+			NOT = { has_decision = EGY_nahda_schools }
+			NOT = { has_decision = EGY_nahda_national_projects }
+		}
+
+		cancel_trigger = { neutrality_neutral_muslim_brotherhood_are_in_power = no }
+
+		modifier = { political_power_factor = -0.10 }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_nahda_old_deputies"
+			set_temp_variable = { temp_opinion = -3 }
+			change_the_military_opinion = yes
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_nahda_old_deputies remove"
+			EGY_set_state_project_odds = yes
+			random_list = {
+				project_full = {
+					decrease_corruption = yes
+					newline = yes
+					custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+					add_to_variable = { EGY_political_bureaucracy_cost_multiplier_modifier = -0.05 tooltip = bureaucracy_cost_multiplier_modifier_tt }
+				}
+				project_partial = {
+					custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+					add_to_variable = { EGY_political_bureaucracy_cost_multiplier_modifier = -0.03 tooltip = bureaucracy_cost_multiplier_modifier_tt }
+				}
+				project_troubled = {
+					set_temp_variable = { temp_opinion = -3 }
+					change_the_military_opinion = yes
+				}
+			}
+		}
+
+		ai_will_do = {
+			base = 10
+			modifier = {
+				factor = 0
+				EGY_ai_historical_path = no
+				check_variable = { the_military_opinion < 20 }
+			}
+		}
+	}
+
+	EGY_clear_el_alamein = {
+		icon = generic_naval_mine
+		cost = 25
+		custom_cost_trigger = { check_variable = { treasury > 1.99 } }
+		custom_cost_text = cost_2_0
+		days_remove = 90
+		fire_only_once = yes
+
+		visible = {
+			has_completed_focus = EGY_clear_the_western_mines
+			owns_state = 216
+		}
+
+		cancel_trigger = { NOT = { owns_state = 216 } }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_clear_el_alamein"
+			set_temp_variable = { treasury_change = -2 }
+			modify_treasury_effect = yes
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_clear_el_alamein remove"
+			216 = { add_extra_state_shared_building_slots = 1 }
+		}
+
+		ai_will_do = {
+			base = 8
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	EGY_clear_marsa_matruh = {
+		icon = generic_naval_mine
+		cost = 25
+		custom_cost_trigger = { check_variable = { treasury > 3.74 } }
+		custom_cost_text = cost_3_75
+		days_remove = 90
+		fire_only_once = yes
+
+		visible = {
+			has_completed_focus = EGY_clear_the_western_mines
+			owns_state = 216
+		}
+
+		cancel_trigger = { NOT = { owns_state = 216 } }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_clear_marsa_matruh"
+			set_temp_variable = { treasury_change = -3.75 }
+			modify_treasury_effect = yes
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_clear_marsa_matruh remove"
+			set_temp_variable = { skip_payment = 1 }
+			216 = { one_state_agriculture_district = yes }
+		}
+
+		ai_will_do = {
+			base = 8
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 can_staff_an_agriculture_district = no }
+		}
+	}
+
+	EGY_clear_the_siwa_road = {
+		icon = generic_naval_mine
+		cost = 25
+		custom_cost_trigger = { check_variable = { treasury > 3.49 } }
+		custom_cost_text = cost_3_5
+		days_remove = 90
+		fire_only_once = yes
+
+		visible = {
+			has_completed_focus = EGY_clear_the_western_mines
+			owns_state = 218
+		}
+
+		cancel_trigger = { NOT = { owns_state = 218 } }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_clear_the_siwa_road"
+			set_temp_variable = { treasury_change = -3.5 }
+			modify_treasury_effect = yes
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_clear_the_siwa_road remove"
+			set_temp_variable = { skip_payment = 1 }
+			218 = { one_state_infrastructure = yes }
+		}
+
+		ai_will_do = {
+			base = 8
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
 		}
 	}
 }
@@ -8512,5 +8926,121 @@ EGY_brotherhood_union_category = {
 		}
 
 		ai_will_do = { base = 100 }
+	}
+}
+
+EGY_syrian_rebels_category = {
+	EGY_arm_the_rebels = {
+		icon = generic_army_support
+		cost = 25
+		days_re_enable = 120
+
+		available = {
+			has_equipment = { infantry_weapons_type > 1499 }
+			has_equipment = { L_AT_Equipment > 99 }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_arm_the_rebels"
+			send_equipment = { type = infantry_weapons_type amount = 1500 target = FSA }
+			send_equipment = { type = L_AT_Equipment amount = 100 target = FSA }
+			set_temp_variable = { temp_opinion = -1 }
+			change_the_military_opinion = yes
+		}
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0.25 has_war = yes }
+			modifier = { factor = 0 check_variable = { the_military_opinion < 20 } }
+		}
+	}
+
+	EGY_train_a_syrian_brigade = {
+		icon = generic_military
+		cost = 50
+		custom_cost_trigger = { check_variable = { treasury > 1.99 } }
+		custom_cost_text = cost_2_0
+		days_remove = 120
+		days_re_enable = 365
+
+		cancel_trigger = {
+			OR = {
+				neutrality_neutral_muslim_brotherhood_are_in_power = no
+				NOT = { country_exists = FSA }
+				NOT = { FSA = { has_war_with = SYR } }
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_train_a_syrian_brigade"
+			set_temp_variable = { temp_opinion = -2 }
+			change_the_military_opinion = yes
+			newline = yes
+			set_temp_variable = { treasury_change = -2 }
+			modify_treasury_effect = yes
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_train_a_syrian_brigade remove"
+			custom_effect_tooltip = EGY_syrian_brigade_joins_tt
+			hidden_effect = {
+				FSA = {
+					if = {
+						limit = { NOT = { has_template = "Egyptian-Trained Brigade" } }
+						division_template = {
+							name = "Egyptian-Trained Brigade"
+							is_locked = yes
+							division_names_group = SYR_FSA_UNITS
+							regiments = {
+								Mot_Inf_Bat = { x = 0 y = 0 }
+								Mot_Inf_Bat = { x = 0 y = 1 }
+								Mot_Inf_Bat = { x = 0 y = 2 }
+							}
+							support = {
+								L_Engi_Comp = { x = 0 y = 0 }
+							}
+						}
+					}
+					capital_scope = {
+						create_unit = {
+							division = "name = \"Egyptian-Trained Brigade\" division_template = \"Egyptian-Trained Brigade\" start_experience_factor = 0.5 start_equipment_factor = 0.7"
+							owner = FSA
+						}
+					}
+				}
+			}
+		}
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 check_variable = { the_military_opinion < 20 } }
+		}
+	}
+
+	EGY_send_volunteers_to_syria = {
+		icon = sov_volunteer_storm_corps_button
+		cost = 35
+		days_re_enable = 180
+
+		available = { has_manpower > 1999 }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_send_volunteers_to_syria"
+			add_manpower = -2000
+			FSA = {
+				add_manpower = 2000
+				add_war_support = 0.02
+			}
+			set_temp_variable = { temp_opinion = -2 }
+			change_the_military_opinion = yes
+		}
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0 has_war = yes }
+			modifier = { factor = 0 check_variable = { the_military_opinion < 20 } }
+		}
 	}
 }
