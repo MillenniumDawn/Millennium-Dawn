@@ -578,3 +578,25 @@ NATO_gate_yearly_trust = {
 		set_variable = { NATO_gate_annual_points = 0 }
 	}
 }
+
+# Effect: NATO_article5_rally
+# Purpose: Every NATO member not yet at war joins the defence of the attacked country under Article 5.
+# Scope: the aggressor, which is also ROOT. FROM is the attacked country.
+NATO_article5_rally = {
+	for_each_scope_loop = {
+		array = global.nato_members
+		if = {
+			limit = {
+				has_idea = NATO_member
+				is_subject = no
+				NOT = { has_country_flag = collapsed_nation }
+				NOT = { has_war_with = ROOT }
+			}
+			add_to_war = {
+				targeted_alliance = FROM
+				enemy = ROOT
+				hostility_reason = NATO_collective_defense_agreement
+			}
+		}
+	}
+}

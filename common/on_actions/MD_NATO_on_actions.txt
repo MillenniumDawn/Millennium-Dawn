@@ -11,6 +11,11 @@ on_actions = {
 	# ROOT = aggressor, FROM = attacked country.
 	on_declare_war = {
 		effect = {
+			# A member that starts a war itself no longer waits for Article 5 help from an earlier war.
+			if = {
+				limit = { has_country_flag = NATO_article5_held_back }
+				clr_country_flag = NATO_article5_held_back
+			}
 			# Skip the whole NATO block when NATO is disabled by game rule or the
 			# attacker is itself a NATO member (no Article 5 / MNNA pulse to fire).
 			if = {
@@ -32,22 +37,18 @@ on_actions = {
 							}
 						}
 					}
-					for_each_scope_loop = {
-						array = global.nato_members
-						if = {
-							limit = {
+					if = {
+						# A member that joined without Article 5 in its disputed regions gets help only once
+						# the aggressor takes a state outside them (on_state_control_changed below).
+						limit = {
+							FROM = {
 								has_idea = NATO_member
-								is_subject = no
-								NOT = { has_country_flag = collapsed_nation }
-								NOT = { has_war_with = ROOT }
-							}
-							add_to_war = {
-								targeted_alliance = FROM
-								enemy = ROOT
-								hostility_reason = NATO_collective_defense_agreement
+								has_country_flag = NATO_article5_carveout
 							}
 						}
+						FROM = { set_country_flag = NATO_article5_held_back }
 					}
+					else = { NATO_article5_rally = yes }
 				}
 				# MNNA Attack Pulse
 				if = {
@@ -73,6 +74,47 @@ on_actions = {
 						FROM = {
 							save_global_event_target_as = mnna_defender
 							country_event = { id = department_of_state.1000 days = 3 }
+						}
+					}
+				}
+			}
+		}
+	}
+
+	# ROOT = new controller, FROM = old controller, FROM.FROM = the state.
+	# A member that joined without Article 5 in its disputed regions gets help once any enemy,
+	# the aggressor or a country fighting on its side, takes a state of the member outside them,
+	# whoever held that state before.
+	on_state_control_changed = {
+		effect = {
+			FROM.FROM = {
+				if = {
+					limit = { NOT = { has_state_flag = NATO_article5_carveout } }
+					OWNER = {
+						if = {
+							limit = {
+								has_country_flag = NATO_article5_held_back
+								has_country_flag = NATO_article5_carveout
+								has_idea = NATO_member
+								ROOT = { has_war_with = PREV }
+							}
+							clr_country_flag = NATO_article5_held_back
+							for_each_scope_loop = {
+								array = global.nato_members
+								if = {
+									limit = {
+										has_idea = NATO_member
+										is_subject = no
+										NOT = { has_country_flag = collapsed_nation }
+										NOT = { has_war_with = ROOT }
+									}
+									add_to_war = {
+										targeted_alliance = PREV
+										enemy = ROOT
+										hostility_reason = NATO_collective_defense_agreement
+									}
+								}
+							}
 						}
 					}
 				}
