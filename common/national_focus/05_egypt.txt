@@ -23695,7 +23695,7 @@ focus_tree = {
 		id = EGY_academyy
 		icon = army_planning
 
-		x = 4
+		x = 2
 		y = 1
 		relative_position_id = EGY_lessons
 
@@ -23703,27 +23703,90 @@ focus_tree = {
 
 		prerequisite = { focus = EGY_lessons }
 
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_ARMY_XP }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_academyy"
 			increase_officer_training_level = yes
+			newline = yes
+			army_experience = 10
+		}
+
+		ai_will_do = { base = 5 }
+	}
+
+	focus = {
+		id = EGY_the_nasser_war_college
+		icon = GFX_focus_generic_military_academy
+
+		x = -3
+		y = 1
+		relative_position_id = EGY_academyy
+
+		cost = 5
+
+		prerequisite = { focus = EGY_academyy }
+
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_EXPENDITURE }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_nasser_war_college"
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_military_modifier }
+			add_to_variable = { EGY_military_army_leader_start_level = 1 tooltip = army_leader_start_level_tt }
+			newline = yes
+			recruit_character = EGY_mahmoud_hegazy
+			newline = yes
+			set_temp_variable = { treasury_change = -1 }
+			modify_treasury_effect = yes
 		}
 
 		ai_will_do = {
-			base = 1
+			base = 5
 			modifier = {
-				factor = 2
-				ai_is_threatened = yes
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
 			}
 		}
+	}
+
+	focus = {
+		id = EGY_the_generals_accounts
+		icon = corruption_in_egy_military
+
+		x = 1
+		y = 1
+		relative_position_id = EGY_academyy
+
+		cost = 5
+
+		prerequisite = { focus = EGY_academyy }
+
+		search_filters = { FOCUS_FILTER_CORRUPTION FOCUS_FILTER_INTERNAL_FACTION }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_generals_accounts"
+			country_event = { id = egypt_army.10 days = 2 }
+			custom_effect_tooltip = TT_EFFECTS_FROM_EVENT
+			custom_effect_tooltip = egypt_army.10.a
+			effect_tooltip = { EGY_publish_the_accounts = yes }
+			custom_effect_tooltip = egypt_army.10.b
+			effect_tooltip = { EGY_reclaim_the_missing_money = yes }
+			custom_effect_tooltip = egypt_army.10.c
+			effect_tooltip = { EGY_burn_the_file = yes }
+		}
+
+		ai_will_do = { base = 5 }
 	}
 
 	focus = {
 		id = EGY_fund_police
 		icon = egypt_specpol
 
-		x = -2
+		x = 5
 		y = 1
 		relative_position_id = EGY_academyy
 
@@ -23731,436 +23794,761 @@ focus_tree = {
 
 		prerequisite = { focus = EGY_academyy }
 
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
+		search_filters = { FOCUS_FILTER_STABILITY FOCUS_FILTER_INTERNAL_AFFAIRS }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_fund_police"
 			increase_policing_budget = yes
-			add_ideas = EGY_police_idea
+			add_timed_idea = {
+				idea = EGY_police_idea2
+				days = 730
+			}
 		}
 
-		ai_will_do = { base = 1 }
+		ai_will_do = { base = 5 }
 	}
 
 	focus = {
-		id = EGY_fight_cor
-		icon = corruption_in_egy_military
-
-		x = 3
-		y = 1
-		relative_position_id = EGY_academyy
-
-		cost = 7
-
-		prerequisite = { focus = EGY_academyy }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_INTERNAL_FACTION FOCUS_FILTER_CORRUPTION }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_fight_cor"
-			custom_effect_tooltip = nat_autocracy_soc_con_TT
-			if = {
-				limit = { check_variable = { social_conservatism_government > 25 } }
-				set_temp_variable = { temp_opinion = -3 }
-				change_the_military_opinion = yes
-			}
-			swap_ideas = {
-				remove_idea = EGY_corrupt_mil_idea
-				add_idea = EGY_corrupt_mil_idea1
-			}
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 5
-				has_idea = EGY_corrupt_mil_idea
-			}
-		}
-	}
-
-	focus = {
-		id = EGY_fight_narco
-		icon = ample_cocaine
+		id = EGY_promotion_by_merit
+		icon = gentleman_officers
 
 		x = -4
 		y = 2
 		relative_position_id = EGY_academyy
 
-		cost = 5
+		cost = 7
 
-		prerequisite = { focus = EGY_fund_police }
+		prerequisite = { focus = EGY_the_nasser_war_college }
 
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_INTERNAL_FACTION }
 
 		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_fight_narco"
-			custom_effect_tooltip = special_force_TT
-			if = {
-				limit = { has_idea = EGY_police_idea }
-				swap_ideas = {
-					remove_idea = EGY_police_idea
-					add_idea = EGY_police_idea1
-				}
-			}
-			else_if = {
-				limit = { has_idea = EGY_police_idea1 }
-				swap_ideas = {
-					remove_idea = EGY_police_idea1
-					add_idea = EGY_police_idea2
-				}
-			}
-			else_if = {
-				limit = { has_idea = EGY_police_idea2 }
-				swap_ideas = {
-					remove_idea = EGY_police_idea2
-					add_idea = EGY_police_idea3
-				}
-			}
-			set_temp_variable = { treasury_change = -3 }
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_promotion_by_merit"
+			custom_effect_tooltip = EGY_counts_as_command_reform_tt
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_military_modifier }
+			add_to_variable = { EGY_military_army_leader_cost_factor = -0.10 tooltip = army_leader_cost_factor_tt }
+			add_to_variable = { EGY_military_command_power_gain_mult = 0.05 tooltip = command_power_gain_mult_tt }
+			newline = yes
+			set_temp_variable = { temp_opinion = -5 }
+			change_the_military_opinion = yes
+		}
+
+		ai_will_do = { base = 5 }
+	}
+
+	focus = {
+		id = EGY_the_sergeants_corps
+		icon = Generic_Infantry_Training
+
+		x = -2
+		y = 2
+		relative_position_id = EGY_academyy
+
+		cost = 7
+
+		prerequisite = { focus = EGY_the_nasser_war_college }
+
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_MANPOWER FOCUS_FILTER_EXPENDITURE }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_sergeants_corps"
+			custom_effect_tooltip = EGY_counts_as_command_reform_tt
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_military_modifier }
+			add_to_variable = { EGY_military_army_org_factor = 0.03 tooltip = army_org_factor_tt }
+			add_to_variable = { EGY_military_training_time_army_factor = -0.05 tooltip = training_time_army_factor_tt }
+			newline = yes
+			set_temp_variable = { treasury_change = -2 }
 			modify_treasury_effect = yes
 		}
 
 		ai_will_do = {
-			base = 1
+			base = 5
 			modifier = {
 				factor = 0
 				has_active_mission = bankruptcy_incoming_collapse
 			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
 		}
+	}
+
+	focus = {
+		id = EGY_pay_the_ranks
+		icon = egypt_money
+
+		x = 1
+		y = 2
+		relative_position_id = EGY_academyy
+
+		cost = 5
+
+		prerequisite = { focus = EGY_the_generals_accounts }
+
+		search_filters = { FOCUS_FILTER_INTERNAL_FACTION FOCUS_FILTER_MILITARY_LAWS }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_pay_the_ranks"
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_military_modifier }
+			add_to_variable = { EGY_military_army_morale_factor = 0.05 tooltip = army_morale_factor_tt }
+			add_to_variable = { EGY_military_personnel_cost_multiplier_modifier = 0.03 tooltip = personnel_cost_multiplier_modifier_tt }
+			newline = yes
+			set_temp_variable = { temp_opinion = 10 }
+			change_the_military_opinion = yes
+		}
+
+		ai_will_do = { base = 5 }
 	}
 
 	focus = {
 		id = EGY_tour_pol
 		icon = GFX_focus_generic_camel_corps
 
-		x = -2
-		y = 2
-		relative_position_id = EGY_academyy
-
-		cost = 5
-
-		prerequisite = { focus = EGY_fund_police }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
-
-		available = {
-			OR = {
-				has_idea = police_04
-				has_idea = police_05
-			}
-		}
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_tour_pol"
-			custom_effect_tooltip = special_force_TT
-			if = {
-				limit = { has_idea = EGY_police_idea }
-				swap_ideas = {
-					remove_idea = EGY_police_idea
-					add_idea = EGY_police_idea1
-				}
-			}
-			else_if = {
-				limit = { has_idea = EGY_police_idea1 }
-				swap_ideas = {
-					remove_idea = EGY_police_idea1
-					add_idea = EGY_police_idea2
-				}
-			}
-			else_if = {
-				limit = { has_idea = EGY_police_idea2 }
-				swap_ideas = {
-					remove_idea = EGY_police_idea2
-					add_idea = EGY_police_idea3
-				}
-			}
-			set_temp_variable = { treasury_change = -3 }
-			modify_treasury_effect = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-		}
-	}
-
-	focus = {
-		id = EGY_new_eq
-		icon = seize
-
-		x = 0
-		y = 2
-		relative_position_id = EGY_academyy
-
-		cost = 5
-
-		prerequisite = { focus = EGY_fund_police }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_new_eq"
-			custom_effect_tooltip = special_force_TT
-			if = {
-				limit = { has_idea = EGY_police_idea }
-				swap_ideas = {
-					remove_idea = EGY_police_idea
-					add_idea = EGY_police_idea1
-				}
-			}
-			else_if = {
-				limit = { has_idea = EGY_police_idea1 }
-				swap_ideas = {
-					remove_idea = EGY_police_idea1
-					add_idea = EGY_police_idea2
-				}
-			}
-			else_if = {
-				limit = { has_idea = EGY_police_idea2 }
-				swap_ideas = {
-					remove_idea = EGY_police_idea2
-					add_idea = EGY_police_idea3
-				}
-			}
-			set_temp_variable = { treasury_change = -3 }
-			modify_treasury_effect = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-		}
-	}
-
-	focus = {
-		id = EGY_influ_army
-		icon = armoured_fist
-
-		x = 2
-		y = 2
-		relative_position_id = EGY_academyy
-
-		cost = 7
-
-		prerequisite = { focus = EGY_fight_cor }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_INTERNAL_FACTION FOCUS_FILTER_CORRUPTION }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_influ_army"
-			custom_effect_tooltip = nat_autocracy_soc_con_TT
-			if = {
-				limit = { check_variable = { social_conservatism_government > 25 } }
-				set_temp_variable = { temp_opinion = -3 }
-				change_the_military_opinion = yes
-			}
-			if = {
-				limit = { has_idea = EGY_corrupt_mil_idea1 }
-				swap_ideas = {
-					remove_idea = EGY_corrupt_mil_idea1
-					add_idea = EGY_corrupt_mil_idea2
-				}
-			}
-			else_if = {
-				limit = { has_idea = EGY_corrupt_mil_idea2 }
-				swap_ideas = {
-					remove_idea = EGY_corrupt_mil_idea2
-					add_idea = EGY_corrupt_mil_idea3
-				}
-			}
-		}
-
-		ai_will_do = { base = 1 }
-	}
-
-	focus = {
-		id = EGY_new_rep_law
-		icon = GFX_focus_SWE_neither_death_nor_dishonor
-
 		x = 4
 		y = 2
 		relative_position_id = EGY_academyy
 
 		cost = 5
 
-		prerequisite = { focus = EGY_fight_cor }
+		prerequisite = { focus = EGY_fund_police }
 
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_INTERNAL_FACTION FOCUS_FILTER_CORRUPTION }
+		search_filters = { FOCUS_FILTER_STABILITY FOCUS_FILTER_ECONOMY FOCUS_FILTER_EXPENDITURE }
 
 		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_new_rep_law"
-			custom_effect_tooltip = nat_autocracy_soc_con_TT
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_tour_pol"
 			if = {
-				limit = { check_variable = { social_conservatism_government > 25 } }
-				set_temp_variable = { temp_opinion = -3 }
-				change_the_military_opinion = yes
+				limit = {
+					OR = {
+						has_idea = EGY_tourism_slump_idea
+						has_idea = EGY_tourism_slump_idea_mass
+						has_idea = EGY_tourism_slump_idea_heritage
+					}
+				}
+				EGY_end_tourism_slump = yes
+				newline = yes
 			}
-			if = {
-				limit = { has_idea = EGY_corrupt_mil_idea1 }
-				swap_ideas = {
-					remove_idea = EGY_corrupt_mil_idea1
-					add_idea = EGY_corrupt_mil_idea2
+			else = {
+				add_timed_idea = {
+					idea = EGY_escorted_convoys_idea
+					days = 365
 				}
 			}
-			else_if = {
-				limit = { has_idea = EGY_corrupt_mil_idea2 }
-				swap_ideas = {
-					remove_idea = EGY_corrupt_mil_idea2
-					add_idea = EGY_corrupt_mil_idea3
+			if = {
+				limit = { EGY_mubarak_regime_continues = yes }
+				set_temp_variable = { temp_risk = -1 }
+				EGY_change_sinai_bombing_risk = yes
+			}
+			newline = yes
+			set_temp_variable = { treasury_change = -1 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_the_counter_terrorism_unit
+		icon = terrorism
+
+		x = 6
+		y = 2
+		relative_position_id = EGY_academyy
+
+		cost = 5
+
+		prerequisite = { focus = EGY_fund_police }
+
+		search_filters = { FOCUS_FILTER_STABILITY FOCUS_FILTER_INSURGENCY FOCUS_FILTER_EXPENDITURE }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_counter_terrorism_unit"
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_military_modifier }
+			add_to_variable = { EGY_military_terror_threat_detection_modifier = 0.05 tooltip = terror_threat_detection_modifier_tt }
+			newline = yes
+			set_temp_variable = { temp_opinion = 5 }
+			change_intelligence_community_opinion = yes
+			newline = yes
+			unlock_decision_tooltip = EGY_raid_the_cells
+			newline = yes
+			set_temp_variable = { treasury_change = -1 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_the_command_east_of_the_canal
+		icon = general_staff
+
+		x = -4
+		y = 3
+		relative_position_id = EGY_academyy
+
+		cost = 7
+
+		prerequisite = { focus = EGY_promotion_by_merit }
+
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_INSURGENCY FOCUS_FILTER_EXPENDITURE }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_command_east_of_the_canal"
+			custom_effect_tooltip = EGY_counts_as_command_reform_tt
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_military_modifier }
+			add_to_variable = { EGY_military_coordination_bonus = 0.05 tooltip = coordination_bonus_tt }
+			newline = yes
+			if = {
+				limit = { owns_state = 213 }
+				custom_effect_tooltip = EGY_fortress_isr_pal_border_TT
+				hidden_effect = {
+					213 = {
+						add_building_construction = {
+							type = bunker
+							level = 2
+							province = 4161
+							instant_build = yes
+						}
+						add_building_construction = {
+							type = bunker
+							level = 2
+							province = 10002
+							instant_build = yes
+						}
+						add_building_construction = {
+							type = bunker
+							level = 2
+							province = 12073
+							instant_build = yes
+						}
+					}
 				}
+			}
+			if = {
+				limit = { EGY_mubarak_regime_continues = yes }
+				set_temp_variable = { temp_risk = -1 }
+				EGY_change_sinai_bombing_risk = yes
+			}
+			recruit_character = EGY_osama_askar
+			newline = yes
+			set_temp_variable = { treasury_change = -1.5 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_rapid_deployment_forces
+		icon = Focus_Mobile_Warfare_Doctrine
+
+		x = -2
+		y = 3
+		relative_position_id = EGY_academyy
+
+		cost = 7
+
+		prerequisite = { focus = EGY_the_sergeants_corps }
+
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_ARMY FOCUS_FILTER_EXPENDITURE }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_rapid_deployment_forces"
+			custom_effect_tooltip = EGY_counts_as_command_reform_tt
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_military_modifier }
+			add_to_variable = { EGY_military_army_speed_factor = 0.05 tooltip = army_speed_factor_tt }
+			newline = yes
+			division_template = {
+				name = "Quwwat al-Intishar al-Sari"
+				regiments = {
+					Mech_Inf_Bat = { x = 0 y = 0 }
+					Mech_Inf_Bat = { x = 0 y = 1 }
+					Mech_Inf_Bat = { x = 0 y = 2 }
+					L_Air_assault_Bat = { x = 1 y = 0 }
+					L_Air_assault_Bat = { x = 1 y = 1 }
+					SP_Arty_Bat = { x = 2 y = 0 }
+				}
+				support = { L_Engi_Comp = { x = 0 y = 0 } }
+				priority = 1
+			}
+			newline = yes
+			unlock_decision_tooltip = EGY_send_the_rapid_force
+			newline = yes
+			set_temp_variable = { treasury_change = -2 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_a_pact_with_the_generals
+		icon = NKO_bribe_officers
+
+		x = 0
+		y = 3
+		relative_position_id = EGY_academyy
+
+		cost = 7
+
+		prerequisite = { focus = EGY_pay_the_ranks }
+		mutually_exclusive = { focus = EGY_open_the_ledgers }
+
+		search_filters = { FOCUS_FILTER_INTERNAL_FACTION FOCUS_FILTER_CORRUPTION }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_a_pact_with_the_generals"
+			if = {
+				limit = { has_idea = EGY_corrupt_mil_idea }
+				swap_ideas = {
+					remove_idea = EGY_corrupt_mil_idea
+					add_idea = EGY_corrupt_mil_idea6
+				}
+			}
+			set_temp_variable = { temp_opinion = 10 }
+			change_the_military_opinion = yes
+			if = {
+				limit = {
+					OR = {
+						has_completed_focus = EGY_army_contracts_for_loyalty
+						has_completed_focus = EGY_respect_the_army_economy
+					}
+				}
+				newline = yes
+				set_temp_variable = { treasury_change = 3 }
+				modify_treasury_effect = yes
 			}
 		}
 
-		ai_will_do = { base = 1 }
+		ai_will_do = {
+			base = 5
+			modifier = {
+				factor = 5
+				EGY_ai_historical_path = yes
+			}
+			modifier = {
+				factor = 2
+				EGY_generals_hate_the_government = yes
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_open_the_ledgers
+		icon = control_judiciary
+
+		x = 2
+		y = 3
+		relative_position_id = EGY_academyy
+
+		cost = 7
+
+		prerequisite = { focus = EGY_pay_the_ranks }
+		mutually_exclusive = { focus = EGY_a_pact_with_the_generals }
+
+		search_filters = { FOCUS_FILTER_CORRUPTION FOCUS_FILTER_INTERNAL_FACTION FOCUS_FILTER_COUNTER_DEBUFF }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_open_the_ledgers"
+			if = {
+				limit = { has_idea = EGY_corrupt_mil_idea }
+				swap_ideas = {
+					remove_idea = EGY_corrupt_mil_idea
+					add_idea = EGY_corrupt_mil_idea1
+				}
+			}
+			if = {
+				limit = { has_country_flag = EGY_nspo_books_are_open }
+				set_temp_variable = { army_reform_cost = 20 }
+			}
+			else_if = {
+				limit = { has_country_flag = EGY_nspo_books_are_half_open }
+				set_temp_variable = { army_reform_cost = 25 }
+			}
+			else = { set_temp_variable = { army_reform_cost = 30 } }
+			EGY_anger_the_generals_with_reform = yes
+			newline = yes
+			decrease_corruption = yes
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = {
+				factor = 0
+				check_variable = { the_military_opinion < 45 }
+			}
+			modifier = {
+				factor = 0
+				EGY_generals_hate_the_government = yes
+			}
+			modifier = {
+				factor = 0
+				EGY_ai_historical_path = yes
+			}
+		}
 	}
 
 	focus = {
 		id = EGY_border_guard
-		icon = police_funding_bonus
+		icon = border_patrol_increase
 
-		x = -2
+		x = 5
 		y = 3
 		relative_position_id = EGY_academyy
 
 		cost = 5
 
 		prerequisite = { focus = EGY_tour_pol }
-		prerequisite = { focus = EGY_fight_narco }
-		prerequisite = { focus = EGY_new_eq }
+		prerequisite = { focus = EGY_the_counter_terrorism_unit }
 
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
+		search_filters = { FOCUS_FILTER_STABILITY FOCUS_FILTER_INSURGENCY FOCUS_FILTER_ADD_BUILDING FOCUS_FILTER_EXPENDITURE }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_border_guard"
-			swap_ideas = {
-				remove_idea = EGY_police_idea3
-				add_idea = EGY_police_idea4
+			set_temp_variable = { skip_payment = 1 }
+			if = {
+				limit = { owns_state = 213 }
+				213 = { one_state_radar_station = yes }
 			}
-			set_temp_variable = { treasury_change = -5 }
+			if = {
+				limit = { owns_state = 216 }
+				216 = { one_state_radar_station = yes }
+			}
+			if = {
+				limit = {
+					has_country_flag = EGY_western_desert_watch
+					NOT = { has_country_flag = EGY_western_desert_attack_fired }
+				}
+				newline = yes
+				clr_country_flag = EGY_western_desert_watch
+				custom_effect_tooltip = EGY_western_desert_sealed_tt
+			}
+			newline = yes
+			add_timed_idea = {
+				idea = EGY_police_idea3
+				days = 730
+			}
+			newline = yes
+			set_temp_variable = { treasury_change = -3.5 }
 			modify_treasury_effect = yes
 		}
 
 		ai_will_do = {
-			base = 1
+			base = 5
 			modifier = {
 				factor = 0
 				has_active_mission = bankruptcy_incoming_collapse
 			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
 		}
 	}
 
 	focus = {
-		id = EGY_soc_mil
-		icon = welfare
+		id = EGY_the_officers_companies
+		icon = GFX_focus_RAJ_military_into_the_workforce
 
-		x = 2
-		y = 3
-		relative_position_id = EGY_academyy
-
-		cost = 5
-
-		prerequisite = { focus = EGY_new_rep_law }
-		prerequisite = { focus = EGY_influ_army }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_INTERNAL_FACTION FOCUS_FILTER_CORRUPTION }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_soc_mil"
-			custom_effect_tooltip = nat_autocracy_soc_con_TT
-			if = {
-				limit = { check_variable = { social_conservatism_government > 25 } }
-				set_temp_variable = { temp_opinion = -3 }
-				change_the_military_opinion = yes
-			}
-			if = {
-				limit = { has_idea = EGY_corrupt_mil_idea3 }
-				swap_ideas = {
-					remove_idea = EGY_corrupt_mil_idea3
-					add_idea = EGY_corrupt_mil_idea4
-				}
-			}
-			else_if = {
-				limit = { has_idea = EGY_corrupt_mil_idea4 }
-				swap_ideas = {
-					remove_idea = EGY_corrupt_mil_idea4
-					add_idea = EGY_corrupt_mil_idea5
-				}
-			}
-		}
-
-		ai_will_do = { base = 1 }
-	}
-
-	focus = {
-		id = EGY_new_forb_mil
-		icon = anti_establishment
-
-		x = 4
-		y = 3
-		relative_position_id = EGY_academyy
-
-		cost = 5
-
-		prerequisite = { focus = EGY_new_rep_law }
-		prerequisite = { focus = EGY_influ_army }
-
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_INTERNAL_FACTION FOCUS_FILTER_CORRUPTION }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_new_forb_mil"
-			custom_effect_tooltip = nat_autocracy_soc_con_TT
-			if = {
-				limit = { check_variable = { social_conservatism_government > 25 } }
-				set_temp_variable = { temp_opinion = -3 }
-				change_the_military_opinion = yes
-			}
-			if = {
-				limit = { has_idea = EGY_corrupt_mil_idea3 }
-				swap_ideas = {
-					remove_idea = EGY_corrupt_mil_idea3
-					add_idea = EGY_corrupt_mil_idea4
-				}
-			}
-			else_if = {
-				limit = { has_idea = EGY_corrupt_mil_idea4 }
-				swap_ideas = {
-					remove_idea = EGY_corrupt_mil_idea4
-					add_idea = EGY_corrupt_mil_idea5
-				}
-			}
-		}
-
-		ai_will_do = { base = 1 }
-	}
-
-	focus = {
-		id = EGY_no_cor_army
-		icon = blr_dismiss_soviet_officers
-
-		x = 3
+		x = 0
 		y = 4
 		relative_position_id = EGY_academyy
 
-		cost = 6
+		cost = 7
 
-		prerequisite = { focus = EGY_soc_mil }
-		prerequisite = { focus = EGY_new_forb_mil }
+		prerequisite = { focus = EGY_a_pact_with_the_generals }
 
-		search_filters = { FOCUS_FILTER_MILITARY_LAWS }
+		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_INTERNAL_FACTION FOCUS_FILTER_EXPENDITURE }
 
 		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_no_cor_army"
-			country_event = egypt.104
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_officers_companies"
+			increase_corruption = yes
+			newline = yes
+			unlock_decision_tooltip = EGY_collect_the_army_dividend
+			newline = yes
+			if = {
+				limit = { owns_state = 217 }
+				217 = { one_state_industrial_complex = yes }
+			}
 		}
 
-		ai_will_do = { base = 1 }
+		ai_will_do = {
+			base = 5
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_retire_the_contract_generals
+		icon = officer_purge
+
+		x = 2
+		y = 4
+		relative_position_id = EGY_academyy
+
+		cost = 7
+
+		prerequisite = { focus = EGY_open_the_ledgers }
+
+		search_filters = { FOCUS_FILTER_CORRUPTION FOCUS_FILTER_INTERNAL_FACTION FOCUS_FILTER_COUNTER_DEBUFF }
+
+		available = {
+			has_idea = EGY_corrupt_mil_idea1
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_retire_the_contract_generals"
+			swap_ideas = {
+				remove_idea = EGY_corrupt_mil_idea1
+				add_idea = EGY_corrupt_mil_idea3
+			}
+			set_temp_variable = { army_reform_cost = 30 }
+			EGY_anger_the_generals_with_reform = yes
+			newline = yes
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_military_modifier }
+			add_to_variable = { EGY_military_army_org_factor = 0.02 tooltip = army_org_factor_tt }
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = {
+				factor = 0
+				check_variable = { the_military_opinion < 45 }
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_the_octagon
+		icon = Generic_Command_Power
+
+		x = -3
+		y = 4
+		relative_position_id = EGY_academyy
+
+		cost = 10
+
+		prerequisite = { focus = EGY_the_command_east_of_the_canal }
+		prerequisite = { focus = EGY_rapid_deployment_forces }
+
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_INTERNAL_AFFAIRS }
+
+		available = {
+			custom_override_tooltip = {
+				tooltip = EGY_capital_40_percent_tt
+				OR = {
+					check_variable = { EGY_project_progress^4 > 39.99 }
+					check_variable = { EGY_project_state^4 = 3 }
+				}
+			}
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_octagon"
+			custom_effect_tooltip = EGY_counts_as_command_reform_tt
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_military_modifier }
+			add_to_variable = { EGY_military_max_planning = 0.05 tooltip = max_planning_tt }
+			newline = yes
+			set_temp_variable = { project_id = 17 }
+			EGY_unlock_project = yes
+		}
+
+		ai_will_do = { base = 5 }
+	}
+
+	focus = {
+		id = EGY_clubs_villas_and_medals
+		icon = SWE_medal_rifles
+
+		x = 0
+		y = 5
+		relative_position_id = EGY_academyy
+
+		cost = 7
+
+		prerequisite = { focus = EGY_the_officers_companies }
+
+		search_filters = { FOCUS_FILTER_INTERNAL_FACTION FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_EXPENDITURE }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_clubs_villas_and_medals"
+			custom_effect_tooltip = EGY_opens_the_mass_army_tt
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+			add_to_variable = { EGY_political_if_the_military_minimum_opinion = 10 tooltip = if_the_military_minimum_opinion_tt }
+			newline = yes
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_military_modifier }
+			add_to_variable = { EGY_military_army_morale_factor = 0.05 tooltip = army_morale_factor_tt }
+			newline = yes
+			set_temp_variable = { treasury_change = -1.5 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+			modifier = {
+				factor = 3
+				EGY_ai_historical_path = yes
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_soldiers_not_shopkeepers
+		icon = blr_dismiss_soviet_officers
+
+		x = 2
+		y = 5
+		relative_position_id = EGY_academyy
+
+		cost = 10
+
+		prerequisite = { focus = EGY_retire_the_contract_generals }
+
+		search_filters = { FOCUS_FILTER_CORRUPTION FOCUS_FILTER_INTERNAL_FACTION FOCUS_FILTER_COUNTER_DEBUFF }
+
+		available = {
+			has_idea = EGY_corrupt_mil_idea3
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_soldiers_not_shopkeepers"
+			remove_ideas = EGY_corrupt_mil_idea3
+			newline = yes
+			custom_effect_tooltip = EGY_opens_the_professional_army_tt
+			set_temp_variable = { army_reform_cost = 30 }
+			EGY_anger_the_generals_with_reform = yes
+			newline = yes
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_military_modifier }
+			add_to_variable = { EGY_military_army_attack_factor = 0.05 tooltip = army_attack_factor_tt }
+			add_to_variable = { EGY_military_planning_speed = 0.05 tooltip = planning_speed_tt }
+			add_to_variable = { EGY_military_personnel_cost_multiplier_modifier = -0.05 tooltip = personnel_cost_multiplier_modifier_tt }
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = {
+				factor = 0
+				check_variable = { the_military_opinion < 45 }
+			}
+		}
+	}
+
+	focus = {
+		id = EGY_the_oath_of_the_army
+		icon = soldier_holding_flag_focus_2
+
+		x = 1
+		y = 6
+		relative_position_id = EGY_academyy
+
+		cost = 7
+
+		prerequisite = { focus = EGY_clubs_villas_and_medals focus = EGY_soldiers_not_shopkeepers }
+
+		search_filters = { FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_WAR_SUPPORT FOCUS_FILTER_INDUSTRY FOCUS_FILTER_EXPENDITURE }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_oath_of_the_army"
+			if = {
+				limit = { has_completed_focus = EGY_clubs_villas_and_medals }
+				add_war_support = 0.05
+				newline = yes
+				if = {
+					limit = { owns_state = 215 }
+					215 = { one_state_arms_factory = yes }
+				}
+			}
+			else = {
+				increase_officer_training_level = yes
+				newline = yes
+				custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_military_modifier }
+				add_to_variable = { EGY_military_command_power_gain_mult = 0.05 tooltip = command_power_gain_mult_tt }
+				add_to_variable = { EGY_military_army_leader_start_level = 1 tooltip = army_leader_start_level_tt }
+			}
+			newline = yes
+			if = {
+				limit = { has_free_land_doctrine_slot = yes }
+				add_doctrine_cost_reduction = {
+					name = EGY_the_oath_of_the_army
+					category = land_doctrine
+					uses = 1
+					cost_reduction = 0.25
+				}
+			}
+			else = {
+				add_mastery = {
+					amount = 40
+					folder = land
+				}
+			}
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
 	}
 
 	focus = {

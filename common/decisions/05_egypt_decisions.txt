@@ -6770,4 +6770,130 @@ EGY_general_staff = {
 			}
 		}
 	}
+
+	EGY_raid_the_cells = {
+		icon = generic_police_action
+		cost = 25
+		days_re_enable = 365
+
+		fixed_random_seed = no
+
+		visible = {
+			has_completed_focus = EGY_the_counter_terrorism_unit
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_raid_the_cells"
+			random_list = {
+				70 = {
+					set_temp_variable = { temp_opinion = 3 }
+					change_intelligence_community_opinion = yes
+					if = {
+						limit = { EGY_mubarak_regime_continues = yes }
+						set_temp_variable = { temp_risk = -2 }
+						EGY_change_sinai_bombing_risk = yes
+					}
+					else = { add_war_support = 0.02 }
+				}
+				30 = {
+					set_temp_variable = { temp_opinion = -3 }
+					change_intelligence_community_opinion = yes
+					if = {
+						limit = { EGY_mubarak_regime_continues = yes }
+						set_temp_variable = { temp_risk = 1 }
+						EGY_change_sinai_bombing_risk = yes
+					}
+					else = { add_war_support = -0.01 }
+				}
+			}
+		}
+
+		ai_will_do = { base = 5 }
+	}
+
+	EGY_send_the_rapid_force = {
+		icon = generic_army_support
+		cost = 50
+		days_re_enable = 730
+
+		targets = { LBA SUD SSU SOM YEM }
+
+		target_trigger = {
+			FROM = {
+				exists = yes
+				NOT = { has_war_with = ROOT }
+				OR = {
+					has_civil_war = yes
+					has_stability < 0.35
+				}
+			}
+		}
+
+		target_root_trigger = {
+			has_completed_focus = EGY_rapid_deployment_forces
+		}
+
+		available = {
+			has_war = no
+			custom_override_tooltip = {
+				tooltip = EGY_treasury_covers_2_tt
+				check_variable = { treasury > 2 }
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_send_the_rapid_force"
+			FROM = {
+				set_temp_variable = { percent_change = 5 }
+				set_temp_variable = { tag_index = ROOT.id }
+				set_temp_variable = { influence_target = THIS.id }
+				change_influence_percentage = yes
+			}
+			army_experience = 15
+			newline = yes
+			set_temp_variable = { treasury_change = -1 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = {
+				factor = 0
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+			modifier = {
+				factor = 0.5
+				ai_has_high_deficit = yes
+			}
+		}
+	}
+
+	EGY_collect_the_army_dividend = {
+		icon = money_dec
+		cost = 25
+		days_re_enable = 365
+
+		visible = {
+			has_completed_focus = EGY_the_officers_companies
+			has_idea = EGY_corrupt_mil_idea6
+		}
+
+		available = {
+			custom_override_tooltip = {
+				tooltip = EGY_the_military_opinion_50_tt
+				check_variable = { the_military_opinion > 49.99 }
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_collect_the_army_dividend"
+			set_temp_variable = { temp_opinion = -3 }
+			change_the_military_opinion = yes
+			newline = yes
+			set_temp_variable = { treasury_change = 2 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = { base = 5 }
+	}
 }
