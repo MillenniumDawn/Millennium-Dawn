@@ -18263,7 +18263,17 @@ country_event = {
 	option = {
 		name = egypt_air.1.b
 		log = "[GetDateText]: [This.GetTag]: egypt_air.1.b executed"
-		hidden_effect = { EGY = { clr_country_flag = EGY_arms_deal_pending } }
+		hidden_effect = {
+			EGY = {
+				clr_country_flag = EGY_arms_deal_pending
+				if = {
+					limit = { check_variable = { EGY_arms_deal > 16 } }
+					set_variable = { EGY_refused_deal = EGY_arms_deal }
+					set_variable = { EGY_refused_price = EGY_arms_deal_price }
+					set_variable = { EGY_refused_seller = ROOT.id }
+				}
+			}
+		}
 		hidden_effect = { EGY = { country_event = { id = egypt_air.2 days = 2 } } }
 		ai_chance = {
 			base = 2
@@ -18286,10 +18296,10 @@ country_event = {
 		log = "[GetDateText]: [This.GetTag]: egypt_air.2.a executed"
 		add_opinion_modifier = { target = FROM modifier = small_decrease }
 		if = {
-			limit = { check_variable = { EGY_arms_deal > 16 } }
-			set_variable = { EGY_refused_deal = EGY_arms_deal }
-			set_variable = { EGY_refused_price = EGY_arms_deal_price }
-			set_variable = { EGY_refused_seller = FROM.id }
+			limit = {
+				check_variable = { EGY_refused_deal > 16 }
+				check_variable = { EGY_refused_seller = FROM.id }
+			}
 			unlock_decision_tooltip = EGY_renew_the_arms_request
 		}
 		ai_chance = { base = 1 }
