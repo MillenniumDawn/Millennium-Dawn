@@ -662,6 +662,61 @@ def test_structural_defaults(tmp_path, focuses, expected):
     assert [(i.category, i.line) for i in v._issues] == expected
 
 
+# --- focus log ---------------------------------------------------------------
+
+# case: (effect blocks inside one focus, flagged)
+_MISSING_LOG_CASES = {
+    "reward without log": ("completion_reward = { add_stability = 0.05 }", True),
+    "reward with log": (
+        'completion_reward = { log = "x" add_stability = 0.05 }',
+        False,
+    ),
+    "log nested in if": (
+        'completion_reward = { if = { limit = { has_war = yes } log = "x" } }',
+        False,
+    ),
+    "log in select_effect": (
+        'select_effect = { log = "x" } completion_reward = { add_stability = 0.05 }',
+        False,
+    ),
+    "select_effect without log": ("select_effect = { add_stability = 0.05 }", True),
+    "joint rewards without log": (
+        "completion_reward_joint_originator = { add_stability = 0.05 }"
+        " completion_reward_joint_member = { add_stability = 0.05 }",
+        True,
+    ),
+    "log in one joint reward": (
+        'completion_reward_joint_originator = { log = "x" add_stability = 0.05 }'
+        " completion_reward_joint_member = { add_stability = 0.05 }",
+        False,
+    ),
+    "no effect block": ("ai_will_do = { base = 1 }", False),
+    "empty reward": ("completion_reward = { }", False),
+    "log-only reward": ('completion_reward = { log = "x" }', False),
+    "commented log": (
+        'completion_reward = {\n# log = "x"\nadd_stability = 0.05\n}',
+        True,
+    ),
+    "dialog key is not a log": ("completion_reward = { dialog = yes }", True),
+}
+
+
+@pytest.mark.parametrize(
+    "effects, flagged", _MISSING_LOG_CASES.values(), ids=_MISSING_LOG_CASES
+)
+def test_missing_focus_log(tmp_path, effects, flagged):
+    _focus_file(
+        tmp_path,
+        "focus_tree = {\n\tid = tree\n"
+        f"\tfocus = {{\n\t\tid = TAG_focus\n\t\t{effects}\n\t}}\n}}\n",
+    )
+    v = _validator(tmp_path)
+    v.validate_missing_focus_log()
+
+    expected = [("missing-focus-log", V.Severity.WARNING, 3)] if flagged else []
+    assert [(i.category, i.severity, i.line) for i in v._issues] == expected
+
+
 # --- one read per file: findings through the shared source -------------------
 
 # Line 5 is a comment holding every check's token; line 10 hides a brace and a
@@ -758,6 +813,15 @@ SCAN_FINDINGS = [
         1,
         "Focus 'TAG_first' missing search_filters",
     ),
+    *[
+        (
+            "missing-focus-log",
+            SCAN_PATH,
+            line,
+            f"Focus '{name}' runs effects but has no log line",
+        )
+        for name, line in (("TAG_nested", 14), ("TAG_offer", 26))
+    ],
     (
         "missing-can-staff-guard",
         SCAN_PATH,
@@ -961,6 +1025,7 @@ STAGED_PATH = f"{FOCUS_DIR}/staged.txt"
 UNSTAGED_PATH = f"{FOCUS_DIR}/unstaged.txt"
 PER_FILE_SCANS = (
     "_scan_missing_search_filters",
+    "_scan_missing_logs",
     "_scan_ai_guards",
     "_scan_cross_country_fires",
     "_scan_pp_malus",
@@ -1056,6 +1121,12 @@ def test_staged_run_reports_the_staged_files_findings(tmp_path):
             "Focus tree 'tree at line 1': focus 'TAG_staged' has missing or nonnumeric coordinates",
         ),
         (
+            "missing-focus-log",
+            STAGED_PATH,
+            3,
+            "Focus 'TAG_staged' runs effects but has no log line",
+        ),
+        (
             "missing-cross-country-tooltip",
             STAGED_PATH,
             3,
@@ -1080,6 +1151,7 @@ _UNREADABLE_WORKERS = {
     "icons": lambda source: source.icons(),
     "pp_malus": lambda source: source.pp_malus(),
     "missing_search_filters": lambda source: source.missing_search_filters(),
+    "missing_logs": lambda source: source.missing_logs(),
     "structural": lambda source: source.structural(),
     "relative_positions": lambda source: source.relative_positions(),
     "ai_guards": lambda source: source.ai_guards(NO_EFFECTS, frozenset(), {}),
@@ -2083,6 +2155,7 @@ def test_money_effect_called_only_inside_a_preview_keeps_the_guard(tmp_path):
         "\t\tid = TAG_preview x = 0 y = 0\n"
         "\t\tsearch_filters = { FOCUS_FILTER_POLITICAL }\n"
         "\t\tcompletion_reward = {\n"
+        '\t\t\tlog = "x"\n'
         "\t\t\teffect_tooltip = { spend_money_effect = yes }\n"
         "\t\t}\n"
         "\t\tai_will_do = {\n"

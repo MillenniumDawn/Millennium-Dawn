@@ -82,6 +82,21 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   corrected bindings. This baseline covers those sites, not a full-repository
   adjudication. No native-game test supports stricter enforcement.
 
+## validate_influence_calls.py
+
+- `influence-self-target` (WARNING): `change_influence_percentage` inside
+  `every_country`, `random_country`, or an array or collection loop aims at the
+  iterated country while ROOT stays the influencer, so ROOT's own pass hits error
+  5001. A guard suppresses the warning only if it cannot pass for ROOT. The
+  scanner follows `AND`, `OR`, `NOT`, and `hidden_trigger` without changing scope.
+  It recognizes `tag = ROOT`, direct self-relations, and an explicit comparison
+  of the numeric loop element to `ROOT.id`. A literal tag, a `PREV` relationship,
+  or an unrelated reference to ROOT does not prove that ROOT is excluded. A
+  collection filter counts only if no later operator can add ROOT again.
+  A set `tag_index` or a scope change inside the loop ends the check. Membership is
+  not modelled, so an array ROOT never joins still reports. WARNING until the
+  backlog (#7619 follow-up) is cleared.
+
 ## validate_building_guards.py
 
 - Every building check runs here, in one walk over `common/`, `events/`, and
@@ -181,6 +196,9 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   `unlock_decision_category_tooltip` name a definition the engine looks up at render. A
   stale name leaves the tooltip empty while the unlock still happens. The category form
   takes the bare token only.
+- `untargeted-decision-activation` (WARNING): `activate_decision` names a decision with
+  `targets`, `target_trigger`, `target_array` or `state_target`. WARNING until the
+  Dutch Suriname calls fixed in #7674 reach main, then ERROR.
 - `validate_formable_commitment_sync` (ERROR): contract in `formable-reference.md`.
 - `decision-cosmetic-targeting` (WARNING): explicit country targeting is a review
   candidate when the script does not use `FROM` or a `war_with_target_on_*` hint.
@@ -548,6 +566,10 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   resolves focus positions in file order. Targets in another file are not checked.
 - Focus geometry (WARNING): see the
   [coordinate policy](../../tools/validation/README.md#focus-coordinate-warnings).
+- `missing-focus-log` (WARNING): a focus whose `completion_reward` (joint variants
+  included) or `select_effect` runs something, with no `log` in any of them. A focus
+  with no effect block, or one holding only a log, is not reported. Joint focuses log
+  in each joint reward block that runs something.
 - `focus-allow-branch-leak` (WARNING): a focus with its own `allow_branch` under an
   ancestor whose `allow_branch` can hide the branch, without repeating its conditions.
   A condition the ancestor checks only under the `obsolete_focus_branches_visibility`
@@ -745,6 +767,10 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 - Gates: org-id format, `allowed = { original_tag = TAG }`, non-empty `on_complete`,
   initial-trait naming, and trait-grid x above 9. Negative x is the standard
   first column. `generic_` orgs and `generic_` initial traits are exempt.
+- `initial-trait-missing` (ERROR): neither the org nor its `include` chain has an
+  `initial_trait`. The AI crashes the game when it rates such an org as a designer. An
+  unknown or circular `include` supplies none, and `delete_included_values` can remove
+  the inherited one. `replace_path` hides the vanilla orgs, so they are never a target.
 - `mio-allowed-game-rule` (ERROR): `allowed` reads `has_game_rule`, directly or through
   a scripted trigger. The engine creates each MIO once at game start, before the chosen
   rules apply, so the check sees the default option. A STALKER-rule gate created the
@@ -1202,6 +1228,10 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 - Shadowed branches: the parser blanks quoted strings, so a limit with a quoted value
   never matches another. Only strict `>` and `<` bounds are ordered. Leader files are
   skipped, since the rotation check already reports their duplicate branches.
+- `state-loop-after-annex` (WARNING): an owned or controlled state loop runs after a
+  child scope's `annex_country = { target = PREV }` annexed the country. Only a direct
+  `annex_country` child of that scope counts; one inside an `if` is a known gap.
+  WARNING until the Event Horizon fix in #7688 reaches main.
 - `shared_focus_prefixes` in the config exempts `EH_` focus ids.
 - The decision log id check also reads a log with no `Decision` word, when the string is
   only the standard prefix, filler words, and one id. Longer text is skipped, so a log
