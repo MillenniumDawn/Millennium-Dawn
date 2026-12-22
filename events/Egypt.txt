@@ -932,8 +932,9 @@ country_event = {
 		name = Egypt.53.a
 		log = "[GetDateText]: [This.GetTag]: Egypt.53.a executed"
 		ai_chance = { base = 0 }
-		add_stability = 0.05
 		add_political_power = 50
+		set_temp_variable = { temp_opinion = -15 }
+		change_the_military_opinion = yes
 	}
 
 	option = {
@@ -946,6 +947,12 @@ country_event = {
 		add_political_power = -100
 		set_temp_variable = { temp_opinion = 10 }
 		change_the_military_opinion = yes
+		newline = yes
+		set_country_flag = EGY_el_sisi_appointed
+		custom_effect_tooltip = available_chief_of_army
+		show_ideas_tooltip = abdel_fattah_el_sisi_army_chief
+		newline = yes
+		custom_effect_tooltip = EGY_el_sisi_appointed_tt
 	}
 }
 
@@ -8971,6 +8978,10 @@ country_event = {
 		retire_country_leader = yes
 		if = {
 			limit = { has_country_flag = EGY_heir_sisi }
+			if = {
+				limit = { has_idea = abdel_fattah_el_sisi_high_command }
+				deactivate_advisor = abdel_fattah_el_sisi_high_command
+			}
 			create_country_leader = {
 				name = "Abdel Fattah el-Sisi"
 				picture = "EGY_Abdel_Fattah_el-Sisi.dds"
@@ -20268,6 +20279,7 @@ country_event = {
 	desc = {
 		text = egypt_army.3.d_tanks
 		trigger = {
+			NOT = { is_in_array = { EGY_delivered_arms = EGY_arms_deal } }
 			OR = {
 				check_variable = { EGY_arms_deal = 17 }
 				check_variable = { EGY_arms_deal = 18 }
@@ -20280,6 +20292,7 @@ country_event = {
 	desc = {
 		text = egypt_army.3.d_howitzers
 		trigger = {
+			NOT = { is_in_array = { EGY_delivered_arms = EGY_arms_deal } }
 			OR = {
 				check_variable = { EGY_arms_deal = 20 }
 				check_variable = { EGY_arms_deal = 21 }
@@ -20289,7 +20302,14 @@ country_event = {
 	}
 	desc = {
 		text = egypt_army.3.d_casspir
-		trigger = { check_variable = { EGY_arms_deal = 24 } }
+		trigger = {
+			NOT = { is_in_array = { EGY_delivered_arms = EGY_arms_deal } }
+			check_variable = { EGY_arms_deal = 24 }
+		}
+	}
+	desc = {
+		text = egypt_army.3.d_follow_on
+		trigger = { is_in_array = { EGY_delivered_arms = EGY_arms_deal } }
 	}
 	picture = GFX_egy_flagg
 	is_triggered_only = yes
@@ -20299,7 +20319,10 @@ country_event = {
 		log = "[GetDateText]: [This.GetTag]: egypt_army.3.a executed"
 		EGY_receive_land_arms = yes
 		hidden_effect = {
-			add_to_array = { EGY_delivered_arms = EGY_arms_deal }
+			if = {
+				limit = { NOT = { is_in_array = { EGY_delivered_arms = EGY_arms_deal } } }
+				add_to_array = { EGY_delivered_arms = EGY_arms_deal }
+			}
 			clr_country_flag = EGY_arms_deal_pending
 		}
 		ai_chance = { base = 5 }
@@ -20307,10 +20330,15 @@ country_event = {
 
 	option = {
 		name = egypt_army.3.b
+		trigger = { NOT = { is_in_array = { EGY_assembled_arms = EGY_arms_deal } } }
 		log = "[GetDateText]: [This.GetTag]: egypt_army.3.b executed"
 		EGY_assemble_land_arms = yes
 		hidden_effect = {
-			add_to_array = { EGY_delivered_arms = EGY_arms_deal }
+			add_to_array = { EGY_assembled_arms = EGY_arms_deal }
+			if = {
+				limit = { NOT = { is_in_array = { EGY_delivered_arms = EGY_arms_deal } } }
+				add_to_array = { EGY_delivered_arms = EGY_arms_deal }
+			}
 			clr_country_flag = EGY_arms_deal_pending
 		}
 		ai_chance = {
@@ -20435,6 +20463,7 @@ country_event = {
 
 	option = {
 		name = egypt_army.13.a
+		trigger = { EGY_has_eleven_hundred_old_tanks = yes }
 		log = "[GetDateText]: [This.GetTag]: egypt_army.13.a executed"
 		EGY_scrap_the_t55s = yes
 		ai_chance = {
@@ -20444,6 +20473,7 @@ country_event = {
 
 	option = {
 		name = egypt_army.13.b
+		trigger = { EGY_has_eleven_hundred_old_tanks = yes }
 		log = "[GetDateText]: [This.GetTag]: egypt_army.13.b executed"
 		EGY_sell_the_t55s = yes
 		ai_chance = {
@@ -20472,13 +20502,7 @@ country_event = {
 	option = {
 		name = egypt_army.14.a
 		log = "[GetDateText]: [This.GetTag]: egypt_army.14.a executed"
-		add_tech_bonus = {
-			name = egypt_army.14.t
-			bonus = 0.5
-			uses = 1
-			category = CAT_artillery
-		}
-		add_opinion_modifier = { target = EGY modifier = small_increase }
+		effect_tooltip = { EGY = { EGY_share_the_gun_programme = yes } }
 		hidden_effect = { EGY = { country_event = { id = egypt_army.15 days = 2 } } }
 		ai_chance = {
 			base = 8
@@ -21119,5 +21143,138 @@ country_event = {
 		ai_chance = {
 			base = 1
 		}
+	}
+}
+
+country_event = {
+	id = egypt_army.30
+	title = egypt_army.30.t
+	desc = egypt_army.30.d
+	picture = GFX_egy_flagg
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_army.30.a
+		log = "[GetDateText]: [This.GetTag]: egypt_army.30.a executed"
+		EGY_buy_a_third_of_the_t55s = yes
+		hidden_effect = { EGY = { country_event = { id = egypt_army.31 days = 2 } } }
+		ai_chance = {
+			base = 6
+			modifier = { factor = 2 has_opinion = { target = EGY value > 25 } }
+			modifier = { factor = 3 ai_is_threatened = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = egypt_army.30.b
+		log = "[GetDateText]: [This.GetTag]: egypt_army.30.b executed"
+		hidden_effect = { EGY = { country_event = { id = egypt_army.32 days = 2 } } }
+		ai_chance = {
+			base = 3
+			modifier = { factor = 4 has_opinion = { target = EGY value < 0 } }
+			modifier = { factor = 100 has_war_with = EGY }
+		}
+	}
+}
+
+country_event = {
+	id = egypt_army.31
+	title = egypt_army.31.t
+	desc = egypt_army.31.d
+	picture = GFX_message_signing
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_army.31.a
+		log = "[GetDateText]: [This.GetTag]: egypt_army.31.a executed"
+		EGY_ship_a_third_of_the_t55s = yes
+		ai_chance = { base = 1 }
+	}
+}
+
+country_event = {
+	id = egypt_army.32
+	title = egypt_army.32.t
+	desc = egypt_army.32.d
+	picture = GFX_treaty_rejected
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_army.32.a
+		ai_chance = { base = 1 }
+	}
+}
+
+country_event = {
+	id = egypt_army.33
+	title = egypt_army.33.t
+	desc = egypt_army.33.d
+	picture = GFX_egy_flagg
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_army.33.a
+		log = "[GetDateText]: [This.GetTag]: egypt_army.33.a executed"
+		set_temp_variable = { percent_change = 3 }
+		set_temp_variable = { tag_index = ROOT.id }
+		set_temp_variable = { influence_target = EGY.id }
+		change_influence_percentage = yes
+		set_temp_variable = { percent_change = 3 }
+		set_temp_variable = { tag_index = EGY.id }
+		set_temp_variable = { influence_target = ROOT.id }
+		change_influence_percentage = yes
+		if = {
+			limit = {
+				check_variable = { treasury > 7.5 }
+				EGY = { NOT = { has_country_flag = EGY_expo_factory_funded } }
+			}
+			newline = yes
+			custom_effect_tooltip = EGY_expo_factory_funded_tt
+			hidden_effect = {
+				set_country_flag = EGY_builds_the_expo_factory
+				EGY = { set_country_flag = EGY_expo_factory_funded }
+			}
+			newline = yes
+			set_temp_variable = { treasury_change = -7.5 }
+			modify_treasury_effect = yes
+		}
+		hidden_effect = { EGY = { country_event = { id = egypt_army.34 days = 2 } } }
+		ai_chance = {
+			base = 6
+			modifier = { factor = 2 has_opinion = { target = EGY value > 25 } }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = egypt_army.33.b
+		ai_chance = {
+			base = 3
+			modifier = { factor = 4 has_opinion = { target = EGY value < 0 } }
+			modifier = { factor = 100 has_war_with = EGY }
+		}
+	}
+}
+
+country_event = {
+	id = egypt_army.34
+	title = egypt_army.34.t
+	desc = egypt_army.34.d
+	picture = GFX_message_signing
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_army.34.a
+		log = "[GetDateText]: [This.GetTag]: egypt_army.34.a executed"
+		EGY_add_expo_orders = yes
+		if = {
+			limit = { FROM = { has_country_flag = EGY_builds_the_expo_factory } }
+			newline = yes
+			hidden_effect = { FROM = { clr_country_flag = EGY_builds_the_expo_factory } }
+			set_temp_variable = { skip_payment = 1 }
+			one_random_arms_factory = yes
+		}
+		ai_chance = { base = 1 }
 	}
 }

@@ -525,6 +525,14 @@ EGY_update_military_opinion = {
 		limit = { EGY_generals_hate_the_government = yes }
 		add_to_temp_variable = { reg_pressure = -1 }
 	}
+	if = {
+		limit = {
+			has_country_flag = EGY_el_sisi_appointed
+			neutrality_neutral_muslim_brotherhood_are_in_power = yes
+			NOT = { has_idea = abdel_fattah_el_sisi_army_chief }
+		}
+		add_to_temp_variable = { reg_pressure = -0.5 }
+	}
 	set_variable = { EGY_military_if_the_military_minimum_opinion = 0 }
 	set_variable = { EGY_military_if_the_military_maximum_opinion = 0 }
 	if = {
@@ -578,7 +586,17 @@ EGY_update_military_opinion = {
 }
 
 EGY_anger_the_generals_with_reform = {
-	custom_effect_tooltip = EGY_reform_opinion_cost_tt
+	set_temp_variable = { army_reform_cost = { value = army_reform_cost multiply = { value = 1 add = modifier@if_the_military_opinion_change_factor } } }
+	set_temp_variable = {
+		temp_opinion_change = {
+			value = the_military_opinion
+			min = 60
+			subtract = army_reform_cost
+			max = 0
+			subtract = the_military_opinion
+		}
+	}
+	custom_effect_tooltip = display_the_military_opinion
 	hidden_effect = {
 		set_variable = {
 			the_military_opinion = {
@@ -595,9 +613,25 @@ EGY_anger_the_generals_with_reform = {
 
 EGY_reassure_the_generals = {
 	set_temp_variable = { temp_opinion_change = 10 }
+	set_temp_variable = { temp_opinion_change = { value = temp_opinion_change multiply = { value = 1 add = modifier@if_the_military_opinion_change_factor } } }
 	set_temp_variable = { internal_faction_change_token = token:the_military }
 	apply_internal_faction_opinion_change = yes
 	custom_effect_tooltip = display_the_military_opinion
+}
+
+EGY_dismiss_el_sisi = {
+	if = {
+		limit = {
+			neutrality_neutral_muslim_brotherhood_are_in_power = yes
+			has_civil_war = no
+			check_variable = { the_military_opinion < 50 }
+		}
+		set_country_flag = EGY_el_sisi_dismissed
+		if = {
+			limit = { NOT = { has_active_mission = EGY_the_generals_are_plotting } }
+			activate_mission = EGY_the_generals_are_plotting
+		}
+	}
 }
 
 EGY_publish_the_accounts = {
@@ -2430,7 +2464,10 @@ EGY_design_t90ms = {
 EGY_receive_t90ms = {
 	if = {
 		limit = { has_dlc = "No Step Back" }
-		hidden_effect = { EGY_design_t90ms = yes }
+		if = {
+			limit = { NOT = { is_in_array = { EGY_delivered_arms = 17 } } }
+			hidden_effect = { EGY_design_t90ms = yes }
+		}
 		add_equipment_to_stockpile = {
 			type = medium_tank_chassis_2
 			variant_name = "T-90MS"
@@ -2445,17 +2482,17 @@ EGY_receive_t90ms = {
 			producer = SOV
 		}
 	}
-	if = {
-		limit = { NOT = { has_country_flag = EGY_land_arms_from_sov } }
-		set_country_flag = EGY_land_arms_from_sov
-		EGY_add_land_supplier = yes
-	}
+	set_temp_variable = { supplier = SOV.id }
+	EGY_raise_supplier_tier = yes
 }
 
 EGY_assemble_t90ms = {
 	if = {
 		limit = { has_dlc = "No Step Back" }
-		hidden_effect = { EGY_design_t90ms = yes }
+		if = {
+			limit = { NOT = { is_in_array = { EGY_delivered_arms = 17 } } }
+			hidden_effect = { EGY_design_t90ms = yes }
+		}
 		add_equipment_to_stockpile = {
 			type = medium_tank_chassis_2
 			variant_name = "T-90MS"
@@ -2495,11 +2532,8 @@ EGY_assemble_t90ms = {
 			add_mio_funds = 500
 		}
 	}
-	if = {
-		limit = { NOT = { has_country_flag = EGY_land_arms_from_sov } }
-		set_country_flag = EGY_land_arms_from_sov
-		EGY_add_land_supplier = yes
-	}
+	set_temp_variable = { supplier = SOV.id }
+	EGY_raise_supplier_tier = yes
 	newline = yes
 	set_temp_variable = { treasury_change = -1 }
 	modify_treasury_effect = yes
@@ -2522,6 +2556,8 @@ EGY_receive_m1a2 = {
 			producer = USA
 		}
 	}
+	set_temp_variable = { supplier = USA.id }
+	EGY_raise_supplier_tier = yes
 }
 
 EGY_assemble_m1a2 = {
@@ -2566,6 +2602,8 @@ EGY_assemble_m1a2 = {
 			add_mio_funds = 500
 		}
 	}
+	set_temp_variable = { supplier = USA.id }
+	EGY_raise_supplier_tier = yes
 	newline = yes
 	set_temp_variable = { treasury_change = -1 }
 	modify_treasury_effect = yes
@@ -2602,7 +2640,10 @@ EGY_design_k2 = {
 EGY_receive_k2 = {
 	if = {
 		limit = { has_dlc = "No Step Back" }
-		hidden_effect = { EGY_design_k2 = yes }
+		if = {
+			limit = { NOT = { is_in_array = { EGY_delivered_arms = 19 } } }
+			hidden_effect = { EGY_design_k2 = yes }
+		}
 		add_equipment_to_stockpile = {
 			type = medium_tank_chassis_2
 			variant_name = "K2 Black Panther"
@@ -2617,17 +2658,17 @@ EGY_receive_k2 = {
 			producer = KOR
 		}
 	}
-	if = {
-		limit = { NOT = { has_country_flag = EGY_land_arms_from_kor } }
-		set_country_flag = EGY_land_arms_from_kor
-		EGY_add_land_supplier = yes
-	}
+	set_temp_variable = { supplier = KOR.id }
+	EGY_raise_supplier_tier = yes
 }
 
 EGY_assemble_k2 = {
 	if = {
 		limit = { has_dlc = "No Step Back" }
-		hidden_effect = { EGY_design_k2 = yes }
+		if = {
+			limit = { NOT = { is_in_array = { EGY_delivered_arms = 19 } } }
+			hidden_effect = { EGY_design_k2 = yes }
+		}
 		add_equipment_to_stockpile = {
 			type = medium_tank_chassis_2
 			variant_name = "K2 Black Panther"
@@ -2667,11 +2708,8 @@ EGY_assemble_k2 = {
 			add_mio_funds = 500
 		}
 	}
-	if = {
-		limit = { NOT = { has_country_flag = EGY_land_arms_from_kor } }
-		set_country_flag = EGY_land_arms_from_kor
-		EGY_add_land_supplier = yes
-	}
+	set_temp_variable = { supplier = KOR.id }
+	EGY_raise_supplier_tier = yes
 	newline = yes
 	set_temp_variable = { treasury_change = -1 }
 	modify_treasury_effect = yes
@@ -2694,11 +2732,8 @@ EGY_receive_k9 = {
 			producer = KOR
 		}
 	}
-	if = {
-		limit = { NOT = { has_country_flag = EGY_land_arms_from_kor } }
-		set_country_flag = EGY_land_arms_from_kor
-		EGY_add_land_supplier = yes
-	}
+	set_temp_variable = { supplier = KOR.id }
+	EGY_raise_supplier_tier = yes
 }
 
 EGY_assemble_k9 = {
@@ -2747,11 +2782,8 @@ EGY_assemble_k9 = {
 			add_mio_funds = 250
 		}
 	}
-	if = {
-		limit = { NOT = { has_country_flag = EGY_land_arms_from_kor } }
-		set_country_flag = EGY_land_arms_from_kor
-		EGY_add_land_supplier = yes
-	}
+	set_temp_variable = { supplier = KOR.id }
+	EGY_raise_supplier_tier = yes
 	newline = yes
 	set_temp_variable = { treasury_change = -1 }
 	modify_treasury_effect = yes
@@ -2774,11 +2806,8 @@ EGY_receive_caesar = {
 			producer = FRA
 		}
 	}
-	if = {
-		limit = { NOT = { has_country_flag = EGY_land_arms_from_fra } }
-		set_country_flag = EGY_land_arms_from_fra
-		EGY_add_land_supplier = yes
-	}
+	set_temp_variable = { supplier = FRA.id }
+	EGY_raise_supplier_tier = yes
 }
 
 EGY_assemble_caesar = {
@@ -2823,11 +2852,8 @@ EGY_assemble_caesar = {
 			add_mio_funds = 500
 		}
 	}
-	if = {
-		limit = { NOT = { has_country_flag = EGY_land_arms_from_fra } }
-		set_country_flag = EGY_land_arms_from_fra
-		EGY_add_land_supplier = yes
-	}
+	set_temp_variable = { supplier = FRA.id }
+	EGY_raise_supplier_tier = yes
 	newline = yes
 	set_temp_variable = { treasury_change = -1 }
 	modify_treasury_effect = yes
@@ -2850,11 +2876,8 @@ EGY_receive_leopard = {
 			producer = GER
 		}
 	}
-	if = {
-		limit = { NOT = { has_country_flag = EGY_land_arms_from_ger } }
-		set_country_flag = EGY_land_arms_from_ger
-		EGY_add_land_supplier = yes
-	}
+	set_temp_variable = { supplier = GER.id }
+	EGY_raise_supplier_tier = yes
 }
 
 EGY_assemble_leopard = {
@@ -2899,11 +2922,8 @@ EGY_assemble_leopard = {
 			add_mio_funds = 500
 		}
 	}
-	if = {
-		limit = { NOT = { has_country_flag = EGY_land_arms_from_ger } }
-		set_country_flag = EGY_land_arms_from_ger
-		EGY_add_land_supplier = yes
-	}
+	set_temp_variable = { supplier = GER.id }
+	EGY_raise_supplier_tier = yes
 	newline = yes
 	set_temp_variable = { treasury_change = -1 }
 	modify_treasury_effect = yes
@@ -2926,11 +2946,8 @@ EGY_receive_g6 = {
 			producer = SAF
 		}
 	}
-	if = {
-		limit = { NOT = { has_country_flag = EGY_land_arms_from_saf } }
-		set_country_flag = EGY_land_arms_from_saf
-		EGY_add_land_supplier = yes
-	}
+	set_temp_variable = { supplier = SAF.id }
+	EGY_raise_supplier_tier = yes
 }
 
 EGY_assemble_g6 = {
@@ -2975,11 +2992,8 @@ EGY_assemble_g6 = {
 			add_mio_funds = 500
 		}
 	}
-	if = {
-		limit = { NOT = { has_country_flag = EGY_land_arms_from_saf } }
-		set_country_flag = EGY_land_arms_from_saf
-		EGY_add_land_supplier = yes
-	}
+	set_temp_variable = { supplier = SAF.id }
+	EGY_raise_supplier_tier = yes
 	newline = yes
 	set_temp_variable = { treasury_change = -1 }
 	modify_treasury_effect = yes
@@ -3014,7 +3028,10 @@ EGY_design_casspir = {
 EGY_receive_casspir = {
 	if = {
 		limit = { has_dlc = "No Step Back" }
-		hidden_effect = { EGY_design_casspir = yes }
+		if = {
+			limit = { NOT = { is_in_array = { EGY_delivered_arms = 24 } } }
+			hidden_effect = { EGY_design_casspir = yes }
+		}
 		add_equipment_to_stockpile = {
 			type = medium_tank_amphibious_chassis_1
 			variant_name = "Casspir"
@@ -3029,17 +3046,17 @@ EGY_receive_casspir = {
 			producer = SAF
 		}
 	}
-	if = {
-		limit = { NOT = { has_country_flag = EGY_land_arms_from_saf } }
-		set_country_flag = EGY_land_arms_from_saf
-		EGY_add_land_supplier = yes
-	}
+	set_temp_variable = { supplier = SAF.id }
+	EGY_raise_supplier_tier = yes
 }
 
 EGY_assemble_casspir = {
 	if = {
 		limit = { has_dlc = "No Step Back" }
-		hidden_effect = { EGY_design_casspir = yes }
+		if = {
+			limit = { NOT = { is_in_array = { EGY_delivered_arms = 24 } } }
+			hidden_effect = { EGY_design_casspir = yes }
+		}
 		add_equipment_to_stockpile = {
 			type = medium_tank_amphibious_chassis_1
 			variant_name = "Casspir"
@@ -3079,11 +3096,8 @@ EGY_assemble_casspir = {
 			add_mio_funds = 500
 		}
 	}
-	if = {
-		limit = { NOT = { has_country_flag = EGY_land_arms_from_saf } }
-		set_country_flag = EGY_land_arms_from_saf
-		EGY_add_land_supplier = yes
-	}
+	set_temp_variable = { supplier = SAF.id }
+	EGY_raise_supplier_tier = yes
 	newline = yes
 	set_temp_variable = { treasury_change = -1 }
 	modify_treasury_effect = yes
@@ -3106,6 +3120,8 @@ EGY_receive_m1a1 = {
 			producer = USA
 		}
 	}
+	set_temp_variable = { supplier = USA.id }
+	EGY_raise_supplier_tier = yes
 }
 
 EGY_assemble_m1a1 = {
@@ -3150,22 +3166,122 @@ EGY_assemble_m1a1 = {
 			add_mio_funds = 500
 		}
 	}
+	set_temp_variable = { supplier = USA.id }
+	EGY_raise_supplier_tier = yes
 	newline = yes
 	set_temp_variable = { treasury_change = -1 }
 	modify_treasury_effect = yes
 }
 
-EGY_add_land_supplier = {
+EGY_setup_land_suppliers = {
+	add_to_array = { EGY_land_suppliers = USA }
+	add_to_array = { EGY_land_suppliers = SOV }
+	add_to_array = { EGY_land_suppliers = FRA }
+	add_to_array = { EGY_land_suppliers = GER }
+	add_to_array = { EGY_land_suppliers = KOR }
+	add_to_array = { EGY_land_suppliers = SAF }
+	USA = { set_variable = { EGY_supplier_bonus_step = 0.02 } }
+	SOV = { set_variable = { EGY_supplier_bonus_step = 0.02 } }
+	FRA = { set_variable = { EGY_supplier_bonus_step = 0.02 } }
+	GER = { set_variable = { EGY_supplier_bonus_step = 0.02 } }
+	KOR = { set_variable = { EGY_supplier_bonus_step = 0.01 } }
+	SAF = { set_variable = { EGY_supplier_bonus_step = -0.02 } }
+	set_temp_variable = { supplier = USA.id }
+	EGY_raise_supplier_tier = yes
+}
+
+EGY_raise_supplier_tier = {
 	if = {
-		limit = { has_completed_focus = EGY_one_army_many_suppliers }
-		custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_military_modifier }
-		add_to_variable = { EGY_military_experience_gain_army_factor = 0.02 tooltip = experience_gain_army_factor_tt }
-		add_to_variable = { EGY_military_equipment_capture_factor = 0.02 tooltip = equipment_capture_factor_tt }
+		limit = { var:supplier = { check_variable = { EGY_supplier_tier < 3 } } }
+		set_temp_variable = { supplier_steps = 1 }
+		EGY_apply_supplier_steps = yes
 	}
-	else = {
-		custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_military_modifier }
-		add_to_variable = { EGY_military_supply_consumption_factor = 0.02 tooltip = supply_consumption_factor_tt }
-		add_to_variable = { EGY_land_supplier_bonus = 0.02 }
+}
+
+EGY_break_supplier_tie = {
+	var:supplier = { set_temp_variable = { supplier_steps = { value = EGY_supplier_tier multiply = -1 } } }
+	EGY_apply_supplier_steps = yes
+}
+
+EGY_end_supplier_tie = {
+	var:supplier = {
+		set_temp_variable = { tie_cost = { value = EGY_supplier_tier multiply = -25 } }
+		set_country_flag = {
+			flag = EGY_supplier_locked
+			value = 1
+			days = 730
+		}
+		if = {
+			limit = { check_variable = { EGY_supplier_tier = 1 } }
+			add_opinion_modifier = { target = EGY modifier = EGY_small_supplier_dropped_opinion }
+		}
+		else_if = {
+			limit = { check_variable = { EGY_supplier_tier = 2 } }
+			add_opinion_modifier = { target = EGY modifier = EGY_supplier_dropped_opinion }
+		}
+		else = { add_opinion_modifier = { target = EGY modifier = EGY_main_supplier_dropped_opinion } }
+	}
+	add_political_power = tie_cost
+	EGY_break_supplier_tie = yes
+}
+
+EGY_apply_supplier_steps = {
+	set_temp_variable = { supplier_penalty = { value = supplier_steps multiply = 0.01 } }
+	var:supplier = { set_temp_variable = { supplier_bonus = { value = EGY_supplier_bonus_step multiply = supplier_steps } } }
+	custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_military_modifier }
+	EGY_add_supplier_bonus = yes
+	add_to_variable = { EGY_military_supply_consumption_factor = supplier_penalty tooltip = supply_consumption_factor_tt }
+	multiply_temp_variable = { supplier_penalty = -1 }
+	add_to_variable = { EGY_military_industrial_capacity_factory = supplier_penalty tooltip = industrial_capacity_factory_tt }
+	hidden_effect = {
+		var:supplier = { add_to_variable = { EGY_supplier_tier = supplier_steps } }
+		add_to_variable = { EGY_supplier_tiers = supplier_steps }
+		if = {
+			limit = { check_variable = { EGY_supplier_tiers < 1 } }
+			set_variable = { EGY_military_if_defense_industry_monthly_opinion = 0.5 }
+		}
+		else = { set_variable = { EGY_military_if_defense_industry_monthly_opinion = { value = EGY_supplier_tiers multiply = -0.1 } } }
+	}
+}
+
+EGY_add_supplier_bonus = {
+	if = {
+		limit = { check_variable = { supplier = USA.id } }
+		add_to_variable = { EGY_military_army_org_factor = supplier_bonus tooltip = army_org_factor_tt }
+	}
+	else_if = {
+		limit = { check_variable = { supplier = SOV.id } }
+		add_to_variable = { EGY_military_breakthrough_factor = supplier_bonus tooltip = breakthrough_factor_tt }
+	}
+	else_if = {
+		limit = { check_variable = { supplier = FRA.id } }
+		add_to_variable = { EGY_military_army_artillery_attack_factor = supplier_bonus tooltip = army_artillery_attack_factor_tt }
+	}
+	else_if = {
+		limit = { check_variable = { supplier = GER.id } }
+		add_to_variable = { EGY_military_army_armor_speed_factor = supplier_bonus tooltip = army_armor_speed_factor_tt }
+	}
+	else_if = {
+		limit = { check_variable = { supplier = KOR.id } }
+		add_to_variable = { EGY_military_production_factory_max_efficiency_factor = supplier_bonus tooltip = production_factory_max_efficiency_factor_tt }
+	}
+	else_if = {
+		limit = { check_variable = { supplier = SAF.id } }
+		add_to_variable = { EGY_military_attrition = supplier_bonus tooltip = attrition_tt }
+	}
+	hidden_effect = { var:supplier = { add_to_variable = { EGY_supplier_bonus = supplier_bonus } } }
+}
+
+EGY_strengthen_supplier_bonuses = {
+	custom_effect_tooltip = EGY_supplier_bonuses_grow_tt
+	hidden_effect = {
+		for_each_scope_loop = {
+			array = EGY_land_suppliers
+			set_temp_variable = { supplier = THIS.id }
+			set_temp_variable = { supplier_bonus = { value = EGY_supplier_bonus multiply = 0.5 } }
+			multiply_variable = { EGY_supplier_bonus_step = 1.5 }
+			ROOT = { EGY_add_supplier_bonus = yes }
+		}
 	}
 }
 
@@ -3350,43 +3466,88 @@ EGY_scrap_the_t55s = {
 		}
 	}
 	if = {
+		limit = { owns_state = 215 }
+		add_resource = { type = steel amount = 8 state = 215 }
+	}
+	if = {
 		limit = { has_dlc = "Arms Against Tyranny" }
+		newline = yes
 		mio:EGY_abu_zaabal_specialized_industries_manufacturer = {
 			add_mio_funds = 500
 		}
 	}
-	newline = yes
-	set_temp_variable = { treasury_change = 1 }
-	modify_treasury_effect = yes
 }
 
 EGY_sell_the_t55s = {
+	custom_effect_tooltip = EGY_offer_the_t55s_tt
+	custom_effect_tooltip = TT_IF_THEY_ACCEPT
+	effect_tooltip = { EGY_ship_a_third_of_the_t55s = yes }
+	hidden_effect = {
+		every_other_country = {
+			limit = {
+				is_in_array = { global.AU_member = THIS }
+				NOT = { has_war_with = ROOT }
+				check_variable = { treasury > 0.5 }
+			}
+			random_select_amount = 3
+			country_event = { id = egypt_army.30 days = 2 }
+		}
+	}
+}
+
+EGY_ship_a_third_of_the_t55s = {
 	if = {
 		limit = { has_dlc = "No Step Back" }
 		add_equipment_to_stockpile = {
 			type = medium_tank_chassis_0
 			variant_name = "T-55A"
-			amount = -700
+			amount = -233
 			producer = SOV
 		}
 		add_equipment_to_stockpile = {
 			type = medium_tank_chassis_0
 			variant_name = "T-62"
-			amount = -400
+			amount = -133
 			producer = SOV
 		}
 	}
 	else = {
 		add_equipment_to_stockpile = {
 			type = MBT_1
-			amount = -1100
+			amount = -366
 			producer = SOV
 		}
 	}
-	set_temp_variable = { temp_au_influence = 1 }
-	EGY_influence_african_union = yes
 	newline = yes
-	set_temp_variable = { treasury_change = 1.5 }
+	set_temp_variable = { treasury_change = 0.5 }
+	modify_treasury_effect = yes
+}
+
+EGY_buy_a_third_of_the_t55s = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		add_equipment_to_stockpile = {
+			type = medium_tank_chassis_0
+			variant_name = "T-55A"
+			amount = 233
+			producer = SOV
+		}
+		add_equipment_to_stockpile = {
+			type = medium_tank_chassis_0
+			variant_name = "T-62"
+			amount = 133
+			producer = SOV
+		}
+	}
+	else = {
+		add_equipment_to_stockpile = {
+			type = MBT_1
+			amount = 366
+			producer = SOV
+		}
+	}
+	newline = yes
+	set_temp_variable = { treasury_change = -0.5 }
 	modify_treasury_effect = yes
 }
 
@@ -3398,13 +3559,41 @@ EGY_keep_the_t55s = {
 }
 
 EGY_share_the_gun_programme = {
-	add_tech_bonus = {
-		name = egypt_army.14.t
-		bonus = 0.5
-		uses = 1
-		category = CAT_artillery
+	add_ideas = EGY_guns_of_the_nile_and_the_cape_idea
+	SAF = { add_ideas = EGY_guns_of_the_nile_and_the_cape_idea }
+	set_temp_variable = { percent_change = 5 }
+	set_temp_variable = { tag_index = EGY.id }
+	set_temp_variable = { influence_target = SAF.id }
+	change_influence_percentage = yes
+	set_temp_variable = { percent_change = 5 }
+	set_temp_variable = { tag_index = SAF.id }
+	set_temp_variable = { influence_target = EGY.id }
+	change_influence_percentage = yes
+}
+
+EGY_add_expo_orders = {
+	if = {
+		limit = { has_idea = EGY_arms_fair_orders_idea }
+		hidden_effect = { remove_ideas = EGY_arms_fair_orders_idea }
+		add_timed_idea = {
+			idea = EGY_arms_fair_orders_idea_2
+			days = 1825
+		}
 	}
-	add_opinion_modifier = { target = SAF modifier = small_increase }
+	else_if = {
+		limit = { has_idea = EGY_arms_fair_orders_idea_2 }
+		hidden_effect = { remove_ideas = EGY_arms_fair_orders_idea_2 }
+		add_timed_idea = {
+			idea = EGY_arms_fair_orders_idea_3
+			days = 1825
+		}
+	}
+	else = {
+		add_timed_idea = {
+			idea = EGY_arms_fair_orders_idea
+			days = 1825
+		}
+	}
 }
 
 EGY_defy_washington = {
