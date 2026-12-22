@@ -579,7 +579,6 @@ EGY_update_military_opinion = {
 
 EGY_anger_the_generals_with_reform = {
 	custom_effect_tooltip = EGY_reform_opinion_cost_tt
-	custom_effect_tooltip = EGY_reform_opinion_rules_tt
 	hidden_effect = {
 		set_variable = {
 			the_military_opinion = {
@@ -621,6 +620,251 @@ EGY_burn_the_file = {
 	change_the_military_opinion = yes
 	newline = yes
 	increase_corruption = yes
+}
+
+EGY_teach_the_defeat = {
+	set_temp_variable = { temp_opinion = -5 }
+	change_the_military_opinion = yes
+	newline = yes
+	if = {
+		limit = { has_free_air_doctrine_slot = yes }
+		add_doctrine_cost_reduction = {
+			name = EGY_lessons
+			category = air_doctrine
+			uses = 1
+			cost_reduction = 0.5
+		}
+	}
+	else = {
+		add_mastery = {
+			amount = 40
+			folder = air
+		}
+	}
+}
+
+EGY_teach_the_crossing = {
+	set_temp_variable = { temp_opinion = 5 }
+	change_the_military_opinion = yes
+	newline = yes
+	if = {
+		limit = { has_free_land_doctrine_slot = yes }
+		add_doctrine_cost_reduction = {
+			name = EGY_lessons
+			category = land_doctrine
+			uses = 1
+			cost_reduction = 0.5
+		}
+	}
+	else = {
+		add_mastery = {
+			amount = 40
+			folder = land
+		}
+	}
+}
+
+EGY_teach_both_wars = {
+	if = {
+		limit = { has_free_land_doctrine_slot = yes }
+		add_doctrine_cost_reduction = {
+			name = EGY_lessons
+			category = land_doctrine
+			uses = 1
+			cost_reduction = 0.25
+		}
+	}
+	else = {
+		add_mastery = {
+			amount = 20
+			folder = land
+		}
+	}
+	if = {
+		limit = { has_free_air_doctrine_slot = yes }
+		add_doctrine_cost_reduction = {
+			name = EGY_lessons
+			category = air_doctrine
+			uses = 1
+			cost_reduction = 0.25
+		}
+	}
+	else = {
+		add_mastery = {
+			amount = 20
+			folder = air
+		}
+	}
+}
+
+EGY_close_the_border = {
+	custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+	add_to_variable = { EGY_political_migration_rate_value_factor = -0.10 tooltip = migration_rate_value_factor_tt }
+	add_to_variable = { EGY_political_terror_threat_base_defense_modifier = 3 tooltip = EGY_terror_threat_base_defense_tt }
+	add_to_variable = { EGY_political_police_cost_multiplier_modifier = 0.05 tooltip = police_cost_multiplier_modifier_tt }
+	newline = yes
+	set_temp_variable = { skip_payment = 1 }
+	if = {
+		limit = { owns_state = 213 }
+		213 = { one_state_radar_station = yes }
+	}
+	if = {
+		limit = { owns_state = 216 }
+		216 = { one_state_radar_station = yes }
+	}
+	newline = yes
+	if = {
+		limit = { country_exists = LBA }
+		LBA = { add_opinion_modifier = { target = EGY modifier = EGY_border_closed_opinion } }
+	}
+	if = {
+		limit = { country_exists = SUD }
+		SUD = { add_opinion_modifier = { target = EGY modifier = EGY_border_closed_opinion } }
+	}
+	newline = yes
+	set_temp_variable = { treasury_change = -3.5 }
+	modify_treasury_effect = yes
+}
+
+EGY_manage_the_border = {
+	custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+	add_to_variable = { EGY_political_migration_rate_value_factor = 0.05 tooltip = migration_rate_value_factor_tt }
+	add_to_variable = { EGY_political_terror_threat_base_defense_modifier = 1 tooltip = EGY_terror_threat_base_defense_tt }
+	newline = yes
+	if = {
+		limit = { country_exists = LBA }
+		LBA = { add_opinion_modifier = { target = EGY modifier = EGY_border_managed_opinion } }
+	}
+	if = {
+		limit = { country_exists = SUD }
+		SUD = { add_opinion_modifier = { target = EGY modifier = EGY_border_managed_opinion } }
+	}
+	newline = yes
+	if = {
+		limit = { country_exists = LBA }
+		set_temp_variable = { percent_change = 3 }
+		set_temp_variable = { tag_index = EGY.id }
+		set_temp_variable = { influence_target = LBA.id }
+		change_influence_percentage = yes
+	}
+	if = {
+		limit = { country_exists = SUD }
+		set_temp_variable = { percent_change = 3 }
+		set_temp_variable = { tag_index = EGY.id }
+		set_temp_variable = { influence_target = SUD.id }
+		change_influence_percentage = yes
+	}
+}
+
+EGY_begin_audit_case = {
+	custom_effect_tooltip = EGY_audit_case_begins_tt
+	add_to_variable = { EGY_audit_cases_left = -1 }
+}
+
+EGY_close_audit_case = {
+	country_event = { id = egypt_army.18 hours = 6 }
+	custom_effect_tooltip = TT_EFFECTS_FROM_EVENT
+	custom_effect_tooltip = egypt_army.18.a
+	effect_tooltip = { EGY_publish_the_audit = yes }
+	newline = yes
+	custom_effect_tooltip = egypt_army.18.b
+	effect_tooltip = { EGY_bury_the_audit = yes }
+}
+
+EGY_publish_the_audit = {
+	add_to_variable = { EGY_audit_files = 1 tooltip = EGY_audit_files_up_tt }
+	newline = yes
+	set_temp_variable = { temp_opinion = -6 }
+	change_the_military_opinion = yes
+}
+
+EGY_bury_the_audit = {
+	set_temp_variable = { temp_opinion = 6 }
+	change_the_military_opinion = yes
+	newline = yes
+	if = {
+		limit = {
+			EGY_mubarak_in_power = yes
+			arab_spring_eligible = yes
+		}
+		set_temp_variable = { temp_strength = 15 }
+		EGY_change_protests = yes
+	}
+	else = {
+		random = {
+			chance = 50
+			increase_corruption = yes
+		}
+	}
+}
+
+EGY_open_sinai_talks = {
+	if = {
+		limit = {
+			OR = {
+				NOT = { country_exists = ISR }
+				has_war_with = ISR
+			}
+		}
+		213 = { set_demilitarized_zone = no }
+	}
+	else_if = {
+		limit = {
+			country_exists = USA
+			NOT = { has_war_with = USA }
+		}
+		custom_effect_tooltip = EGY_washington_is_asked_tt
+		hidden_effect = { USA = { country_event = { id = egypt_army.20 days = 3 } } }
+	}
+	else = {
+		custom_effect_tooltip = EGY_israel_is_asked_tt
+		hidden_effect = { ISR = { country_event = { id = egypt_army.22 days = 3 } } }
+	}
+}
+
+EGY_station_the_army_in_sinai = {
+	213 = { set_demilitarized_zone = no }
+	newline = yes
+	set_temp_variable = { temp_opinion = 5 }
+	change_the_military_opinion = yes
+	if = {
+		limit = { EGY_mubarak_regime_continues = yes }
+		newline = yes
+		set_temp_variable = { temp_risk = -1 }
+		EGY_change_sinai_bombing_risk = yes
+	}
+}
+
+EGY_wait_for_sinai_talks = {
+	hidden_effect = { set_country_flag = EGY_sinai_talks_failed }
+	unlock_decision_tooltip = EGY_reopen_the_sinai_talks
+}
+
+EGY_march_into_sinai = {
+	213 = { set_demilitarized_zone = no }
+	newline = yes
+	set_temp_variable = { temp_opinion = 10 }
+	change_the_military_opinion = yes
+	newline = yes
+	custom_effect_tooltip = EGY_israel_may_intervene_tt
+	hidden_effect = {
+		if = {
+			limit = { country_exists = ISR }
+			ISR = {
+				add_opinion_modifier = { target = EGY modifier = EGY_marched_into_sinai_opinion }
+				country_event = { id = egypt_army.24 days = 1 }
+			}
+		}
+	}
+}
+
+EGY_withdraw_from_sinai = {
+	213 = { set_demilitarized_zone = yes }
+	newline = yes
+	set_temp_variable = { temp_opinion = -10 }
+	change_the_military_opinion = yes
+	newline = yes
+	EGY_wait_for_sinai_talks = yes
 }
 
 EGY_recalculate_regime_balance = {
