@@ -11,7 +11,6 @@ import time
 from dataclasses import dataclass
 from decimal import Decimal
 from itertools import chain
-from multiprocessing import cpu_count
 from multiprocessing.pool import Pool
 from pathlib import Path
 from typing import (
@@ -1056,9 +1055,8 @@ class BaseValidator:
         self.output_file = output_file
         self.use_colors = use_colors
         self.staged_only = staged_only
-        # Half the cores by default, and never more than the shared budget:
-        # a caller that asks for more must not be able to take the whole box.
-        self.workers = min(workers or max(1, cpu_count() // 2), cpu_budget())
+        budget = cpu_budget()
+        self.workers = min(workers or budget, budget)
         self.no_cache = no_cache
         # Pool workers call disk_cache at module level and never see `self`, so the
         # env var is the only channel that reaches them (fork inherits it).
