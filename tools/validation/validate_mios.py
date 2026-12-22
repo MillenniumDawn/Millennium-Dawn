@@ -847,9 +847,7 @@ class Validator(BaseValidator):
     def _check_allowed_game_rule(
         self, org_id: str, body: str, rel: str, body_offset: int
     ):
-        for name, _start, allowed in _named_sub_blocks(body):
-            if name != "allowed":
-                continue
+        for _start, allowed in _sub_blocks(body, "allowed"):
             if GAME_RULE_RE.search(allowed):
                 reason = "reads has_game_rule"
             elif called := called_triggers(allowed, self._rule_trigger_names()):
