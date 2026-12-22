@@ -1,7 +1,8 @@
 # Passenger Car Industry (UKR_car_industry_category)
 # Arrays by model number, slot 0 is the total of all models:
 # UKR_car_rate = cars a year, UKR_car_cap = plant capacity, UKR_car_built = cars built so far,
-# UKR_car_closed and UKR_car_euro_2 = 0 or 1, UKR_car_fill = percent of capacity for the bars.
+# UKR_car_closed and UKR_car_euro_2 = 0 or 1, UKR_car_fill = percent of capacity for the bars,
+# UKR_car_postpone_cost = price in billions of the next closure delay.
 
 UKR_car_setup = {
 	add_to_array = { UKR_car_rate = 0 }
@@ -34,6 +35,12 @@ UKR_car_setup = {
 	add_to_array = { UKR_car_fill = 0 }
 	add_to_array = { UKR_car_fill = 0 }
 	add_to_array = { UKR_car_fill = 0 }
+	add_to_array = { UKR_car_postpone_cost = 0 }
+	add_to_array = { UKR_car_postpone_cost = 0.2 }
+	add_to_array = { UKR_car_postpone_cost = 0.2 }
+	add_to_array = { UKR_car_postpone_cost = 0.2 }
+	add_to_array = { UKR_car_postpone_cost = 0.2 }
+	694 = { add_dynamic_modifier = { modifier = UKR_car_plant_modifier } }
 	set_variable = { UKR_car_model = 1 }
 	set_variable = { UKR_car_report_year = global.year }
 	UKR_car_recalculate = yes
@@ -61,8 +68,22 @@ UKR_car_recalculate = {
 		}
 		set_variable = { UKR_car_fill^car_i = { value = UKR_car_rate^car_i divide = { value = UKR_car_cap^car_i clamp = { min = 1 max = 100000 } } multiply = 100 } }
 	}
+	UKR_car_update_plant_bonus = yes
 	UKR_car_update_tier = yes
 	UKR_car_touch_ui = yes
+}
+
+# The bonus of the plant's state follows total output, so it is lost together with the cars
+UKR_car_update_plant_bonus = {
+	set_temp_variable = { car_plant_factories = { value = UKR_car_rate^0 divide = 300000 min = 0.2 } }
+	set_temp_variable = { car_plant_productivity = { value = car_plant_factories multiply = 200 } }
+	set_temp_variable = { car_productivity_change = { value = car_plant_productivity subtract = UKR_car_plant_productivity } }
+	set_variable = { UKR_car_plant_productivity = car_plant_productivity }
+	694 = {
+		set_variable = { UKR_car_plant_local_factories = car_plant_factories }
+		add_to_variable = { productivity_state_var = car_productivity_change }
+		force_update_dynamic_modifier = yes
+	}
 }
 
 UKR_car_update_tier = {
@@ -93,7 +114,7 @@ UKR_car_update_tier = {
 		set_temp_variable = { car_tier = 5 }
 		set_variable = { UKR_car_next_tier = 60000 }
 	}
-	set_variable = { UKR_car_fill^0 = { value = UKR_car_rate^0 divide = { value = UKR_car_next_tier clamp = { min = 1 max = 100000 } } multiply = 100 max = 100 } }
+	set_variable = { UKR_car_fill^0 = { value = UKR_car_rate^0 divide = { value = UKR_car_next_tier clamp = { min = 1 max = 100000 } } multiply = 100 min = 100 } }
 	if = {
 		limit = { NOT = { check_variable = { car_tier = UKR_car_tier } } }
 		if = { limit = { has_idea = UKR_car_manufacturer_idea_1 } remove_ideas = UKR_car_manufacturer_idea_1 }
@@ -142,24 +163,6 @@ UKR_car_expand_model = {
 		round_variable = UKR_car_rate^car_model
 		set_temp_variable = { percent_change = 0.2 }
 		change_domestic_influence_percentage = yes
-		if = {
-			limit = {
-				OR = {
-					check_variable = { car_model = 1 }
-					check_variable = { car_model = 4 }
-				}
-			}
-			694 = {
-				add_state_modifier = { modifier = { local_factories = 0.04 } }
-				add_to_variable = { productivity_state_var = 5 }
-			}
-		}
-		else = {
-			694 = {
-				add_state_modifier = { modifier = { local_factories = 0.03 } }
-				add_to_variable = { productivity_state_var = 2 }
-			}
-		}
 		UKR_car_recalculate = yes
 	}
 }
@@ -171,34 +174,17 @@ UKR_car_expand_model = {
 UKR_car_close_model = {
 	set_variable = { UKR_car_closed^car_model = 1 }
 	set_variable = { UKR_car_rate^car_model = 0 }
-	if = {
-		limit = {
-			OR = {
-				check_variable = { car_model = 1 }
-				check_variable = { car_model = 4 }
-			}
-		}
-		694 = {
-			add_state_modifier = { modifier = { local_factories = -0.12 } }
-			add_to_variable = { productivity_state_var = -5 }
-		}
-	}
-	else = {
-		694 = {
-			add_state_modifier = { modifier = { local_factories = -0.06 } }
-			add_to_variable = { productivity_state_var = -2 }
-		}
-	}
 	UKR_car_recalculate = yes
 }
 
 # Effect: UKR_car_postpone_closure
-# Purpose: Keep an outdated car model in production for one more year at lower output
+# Purpose: Keep an outdated car model in production for one more year at lower output, and double the price of the next delay
 # Parameters:
 # - car_model: model number, 1-4
 UKR_car_postpone_closure = {
 	multiply_variable = { UKR_car_rate^car_model = 0.8 }
 	round_variable = UKR_car_rate^car_model
+	multiply_variable = { UKR_car_postpone_cost^car_model = 2 }
 	UKR_car_recalculate = yes
 }
 
