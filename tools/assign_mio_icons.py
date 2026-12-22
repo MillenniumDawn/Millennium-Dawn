@@ -42,7 +42,7 @@ PREFIX_MAP = {
     "guided_missile_equipment": "guided_missile",
     "cnc_equipment_type": "cnc",
     "infantry_weapons_type": "smallarms",
-    "artillery_equipment": "artillery",
+    "artillery_type": "artillery",
     "Anti_Air_type": "aa",
     "Anti_tank_type": "atgm",
     "Heavy_Anti_tank_type": "atgm",

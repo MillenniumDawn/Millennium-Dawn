@@ -6,7 +6,7 @@ Heavy_Anti_tank_type Mounted ATGM
 infantry_weapons_type Small Arms
 land_drone_equipment_type Drone 1985
 cnc_equipment_type C&C Equipment
-artillery_equipment Artillery
+artillery_type Artillery
 space_artillery_equipment_type Orbital Fire Control Relay
 util_vehicle_type Utility Vehicle
 heavy_util_vehicle_type Heavy Utility Vehicle
