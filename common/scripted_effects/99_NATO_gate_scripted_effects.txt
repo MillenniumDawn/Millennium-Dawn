@@ -176,6 +176,8 @@ NATO_gate_add_partner = {
 		limit = { check_variable = { gate_new_stance < 0 } }
 		set_temp_variable = { gate_new_trust = -20 }
 	}
+	# How close the candidate already stood to the Alliance in 2000, set in its history file.
+	add_to_temp_variable = { gate_new_trust = NATO_history_trust }
 	# A partner the candidate already had keeps the trust it had won.
 	for_each_loop = {
 		array = NATO_gate_prev_partners
@@ -325,6 +327,19 @@ NATO_gate_profile_history = {
 NATO_gate_init_candidate = {
 	set_country_flag = NATO_gate_initialized
 	NATO_gate_set_partners = yes
+	# A country with a Membership Action Plan since 1999 starts past the first Road steps, as an aspirant.
+	if = {
+		limit = { has_country_flag = NATO_history_map }
+		set_country_flag = NATO_road_ipap
+		set_country_flag = NATO_road_open
+		set_country_flag = NATO_gate_map_requested
+		set_country_flag = NATO_Aspirant
+		for_each_scope_loop = {
+			array = global.nato_members
+			add_opinion_modifier = { target = PREV modifier = NATO_aspirant }
+			reverse_add_opinion_modifier = { target = PREV modifier = NATO_aspirant }
+		}
+	}
 	set_variable = { NATO_gate_annual_points = 0 }
 	set_country_flag = { flag = NATO_gate_year_running days = 364 value = 1 }
 	set_variable = { NATO_gate_cost_scale = 1 }
