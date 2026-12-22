@@ -9770,23 +9770,30 @@ SOV_ai_path_category = {
 	}
 }
 
-###########EQUIPMENT STORAGE###########
-# SOV_mig23_stored is the number of stored aircraft, set in the country history file
+###########EQUIPMENT STORAGE (EXAMPLE)###########
+# The storage is one variable, SOV_mig23_stored, set in history/countries/SOV - Russia.txt.
+# It is only a number. Real aircraft appear when add_equipment_to_stockpile runs.
+# Every decision works the same way: take 50 from the variable at the start, give the result at the end.
 SOV_storage_category = {
+	# OPTION 1: pay, wait 60 days, get 50 aircraft
 	SOV_mig23_return_to_service = {
 		icon = GFX_decision_jet_aircraft
 
 		visible = {
 			OR = {
+				# A full batch of 50 is still stored
 				check_variable = { SOV_mig23_stored > 49 }
+				# Keeps the timer on screen while the last batch is in work
 				has_decision = SOV_mig23_return_to_service
 			}
 		}
 
+		# This only checks the money. The payment itself is in complete_effect.
 		custom_cost_trigger = { check_variable = { treasury > 0.25 } }
 		custom_cost_text = cost_0_25
 		days_remove = 60
 
+		# Runs at once when the player clicks
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision SOV_mig23_return_to_service"
 			hidden_effect = {
@@ -9797,14 +9804,17 @@ SOV_storage_category = {
 			subtract_from_variable = { SOV_mig23_stored = 50 tooltip = SOV_mig23_leave_storage_tt }
 		}
 
+		# Runs when days_remove ends
 		remove_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision remove SOV_mig23_return_to_service"
 			custom_effect_tooltip = SOV_mig23_returned_tt
 			hidden_effect = {
+				# The variant name must match create_equipment_variant in the SOV history file
 				if = {
 					limit = { has_dlc = "By Blood Alone" }
 					add_equipment_to_stockpile = { type = medium_plane_airframe_1 variant_name = "MiG-23MLD" amount = 50 producer = SOV }
 				}
+				# Without the DLC the MiG-23 is the old equipment type AS_Fighter1
 				else = {
 					add_equipment_to_stockpile = { type = AS_Fighter1 amount = 50 producer = SOV }
 				}
@@ -9819,6 +9829,7 @@ SOV_storage_category = {
 		}
 	}
 
+	# OPTION 2: wait 30 days, get a little money
 	SOV_mig23_scrap = {
 		icon = GFX_decision_jet_aircraft
 
