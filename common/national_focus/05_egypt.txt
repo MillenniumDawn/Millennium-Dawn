@@ -22863,7 +22863,7 @@ focus_tree = {
 		id = EGY_a_nation_that_reads
 		icon = literacy_rate_improvment
 
-		x = 46
+		x = 43
 		y = 1
 		relative_position_id = EGY_egyptian_economy
 
@@ -22885,7 +22885,7 @@ focus_tree = {
 
 	focus = {
 		id = EGY_schools_for_upper_egypt
-		icon = CHI_school
+		icon = GFX_focus_research
 
 		x = -2
 		y = 1
@@ -22920,7 +22920,7 @@ focus_tree = {
 
 	focus = {
 		id = EGY_evening_classes
-		icon = teacharmenian
+		icon = GFX_focus_research2
 
 		x = 2
 		y = 1
@@ -23007,7 +23007,7 @@ focus_tree = {
 		id = EGY_girls_in_the_front_row
 		icon = muslim_women
 
-		x = 2
+		x = 1
 		y = 2
 		relative_position_id = EGY_a_nation_that_reads
 
@@ -23021,15 +23021,60 @@ focus_tree = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_girls_in_the_front_row"
 			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
 			add_to_variable = { EGY_political_literacy_rate_education_modifier = 0.01 tooltip = literacy_rate_education_modifier_tt }
-			add_to_variable = { EGY_political_total_workforce_modifier = 0.02 tooltip = total_workforce_modifier_tt }
+			add_to_variable = { EGY_political_research_speed_factor = 0.01 tooltip = research_speed_factor_tt }
 		}
 
 		ai_will_do = { base = 6 }
 	}
 
 	focus = {
+		id = EGY_dust_off_the_microscopes
+		icon = research3
+
+		x = 3
+		y = 2
+		relative_position_id = EGY_a_nation_that_reads
+
+		cost = 5
+
+		prerequisite = { focus = EGY_evening_classes }
+
+		search_filters = { FOCUS_FILTER_RESEARCH FOCUS_FILTER_EXPENDITURE }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_dust_off_the_microscopes"
+			if = {
+				limit = { has_dlc = "Gotterdammerung" }
+				add_breakthrough_points = {
+					specialization = specialization_nuclear
+					value = 1
+				}
+				newline = yes
+				custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+				add_to_variable = { EGY_political_scientist_breakthrough_bonus_factor = 0.10 tooltip = scientist_breakthrough_bonus_factor_tt }
+			}
+			else = {
+				add_tech_bonus = {
+					name = EGY_dust_off_the_microscopes
+					bonus = 0.5
+					uses = 1
+					category = CAT_computing
+				}
+			}
+			newline = yes
+			set_temp_variable = { treasury_change = -2.5 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
 		id = EGY_the_private_lesson
-		icon = book2
+		icon = GFX_focus_NOR_moscows_education_centers
 
 		x = -2
 		y = 3
@@ -23067,16 +23112,84 @@ focus_tree = {
 	}
 
 	focus = {
-		id = EGY_a_diploma_that_builds
-		icon = education_priv
+		id = EGY_a_library_on_every_phone
+		icon = economic_internet
 
-		x = 2
+		x = 1
 		y = 3
+		relative_position_id = EGY_a_nation_that_reads
+
+		cost = 5
+
+		prerequisite = { focus = EGY_girls_in_the_front_row }
+
+		search_filters = { FOCUS_FILTER_RESEARCH FOCUS_FILTER_INTERNAL_AFFAIRS }
+
+		available = { has_tech = internet_access_1 }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_a_library_on_every_phone"
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+			add_to_variable = { EGY_political_literacy_rate_education_modifier = 0.005 tooltip = literacy_rate_education_modifier_tt }
+			if = {
+				limit = { has_dlc = "Gotterdammerung" }
+				add_to_variable = { EGY_political_scientist_xp_gain_factor = 0.10 tooltip = scientist_xp_gain_factor_tt }
+			}
+			else = { add_to_variable = { EGY_political_research_speed_factor = 0.02 tooltip = research_speed_factor_tt } }
+		}
+
+		ai_will_do = { base = 6 }
+	}
+
+	focus = {
+		id = EGY_the_surgeon_from_bilbeis
+		icon = medicine2
+
+		x = 3
+		y = 3
+		relative_position_id = EGY_a_nation_that_reads
+
+		cost = 5
+
+		prerequisite = { focus = EGY_dust_off_the_microscopes }
+
+		search_filters = { FOCUS_FILTER_RESEARCH }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_surgeon_from_bilbeis"
+			EGY_magdi_yacoub = {
+				add_scientist_role = {
+					scientist = {
+						traits = { scientist_trait_gifted_engineer scientist_trait_civilian_technology_expert }
+						skills = {
+							specialization_nuclear = 2
+						}
+					}
+				}
+			}
+			newline = yes
+			add_tech_bonus = {
+				name = EGY_the_surgeon_from_bilbeis
+				bonus = 0.5
+				uses = 1
+				category = CAT_genetics
+			}
+		}
+
+		ai_will_do = { base = 6 }
+	}
+
+	focus = {
+		id = EGY_a_diploma_that_builds
+		icon = treaty2
+
+		x = 1
+		y = 4
 		relative_position_id = EGY_a_nation_that_reads
 
 		cost = 7
 
-		prerequisite = { focus = EGY_girls_in_the_front_row }
+		prerequisite = { focus = EGY_a_library_on_every_phone }
 
 		search_filters = { FOCUS_FILTER_RADICALIZATION FOCUS_FILTER_INDUSTRY FOCUS_FILTER_COUNTER_DEBUFF }
 
@@ -23104,8 +23217,57 @@ focus_tree = {
 	}
 
 	focus = {
+		id = EGY_a_laboratory_in_aswan
+		icon = GFX_focus_INS_expand_batavia_med_school
+
+		x = 3
+		y = 4
+		relative_position_id = EGY_a_nation_that_reads
+
+		cost = 7
+
+		prerequisite = { focus = EGY_the_surgeon_from_bilbeis }
+
+		search_filters = { FOCUS_FILTER_RESEARCH FOCUS_FILTER_ADD_BUILDING FOCUS_FILTER_EXPENDITURE }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_a_laboratory_in_aswan"
+			if = {
+				limit = { has_dlc = "Gotterdammerung" }
+				if = {
+					limit = {
+						owns_state = 217
+						217 = { can_construct_building = nuclear_facility }
+					}
+					217 = { construct_building_in_random_province = { nuclear_facility = 1 } }
+					newline = yes
+					set_temp_variable = { treasury_change = -15 }
+					modify_treasury_effect = yes
+				}
+				else = { one_random_nuclear_facility = yes }
+			}
+			else = {
+				add_tech_bonus = {
+					name = EGY_a_laboratory_in_aswan
+					bonus = 0.5
+					uses = 2
+					category = CAT_genetics
+				}
+				newline = yes
+				set_temp_variable = { treasury_change = -7.5 }
+				modify_treasury_effect = yes
+			}
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
 		id = EGY_beyond_cairo_university
-		icon = generic_university
+		icon = GFX_focus_ARG_universidad_de_buenos_aires
 
 		x = -2
 		y = 4
@@ -23143,7 +23305,7 @@ focus_tree = {
 
 	focus = {
 		id = EGY_bring_them_home
-		icon = blr_encourage_exchange_students
+		icon = GFX_focus_generic_university_2
 
 		x = -2
 		y = 5
@@ -23174,6 +23336,91 @@ focus_tree = {
 	}
 
 	focus = {
+		id = EGY_science_day
+		icon = GFX_goal_generic_scientific_exchange
+
+		x = 2
+		y = 5
+		relative_position_id = EGY_a_nation_that_reads
+
+		cost = 5
+
+		prerequisite = { focus = EGY_a_diploma_that_builds }
+		prerequisite = { focus = EGY_a_laboratory_in_aswan }
+
+		search_filters = { FOCUS_FILTER_RESEARCH }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_science_day"
+			if = {
+				limit = { has_dlc = "Gotterdammerung" }
+				every_scientist = {
+					limit = {
+						has_scientist_level = {
+							level > 0
+							specialization = specialization_nuclear
+						}
+					}
+					add_scientist_xp = {
+						experience = 100
+						specialization = specialization_nuclear
+					}
+				}
+				every_scientist = {
+					limit = {
+						has_scientist_level = {
+							level > 0
+							specialization = specialization_land
+						}
+					}
+					add_scientist_xp = {
+						experience = 100
+						specialization = specialization_land
+					}
+				}
+				every_scientist = {
+					limit = {
+						has_scientist_level = {
+							level > 0
+							specialization = specialization_naval
+						}
+					}
+					add_scientist_xp = {
+						experience = 100
+						specialization = specialization_naval
+					}
+				}
+				every_scientist = {
+					limit = {
+						has_scientist_level = {
+							level > 0
+							specialization = specialization_air
+						}
+					}
+					add_scientist_xp = {
+						experience = 100
+						specialization = specialization_air
+					}
+				}
+				newline = yes
+				add_breakthrough_progress = {
+					specialization = all
+					value = 0.25
+				}
+				newline = yes
+				custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+				add_to_variable = { EGY_political_special_project_speed_factor = 0.05 tooltip = special_project_speed_factor_tt }
+			}
+			else = {
+				custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+				add_to_variable = { EGY_political_research_speed_factor = 0.02 tooltip = research_speed_factor_tt }
+			}
+		}
+
+		ai_will_do = { base = 8 }
+	}
+
+	focus = {
 		id = EGY_work_for_graduates
 		icon = brain_power
 
@@ -23184,7 +23431,7 @@ focus_tree = {
 		cost = 7
 
 		prerequisite = { focus = EGY_bring_them_home }
-		prerequisite = { focus = EGY_a_diploma_that_builds }
+		prerequisite = { focus = EGY_science_day }
 
 		search_filters = { FOCUS_FILTER_RADICALIZATION FOCUS_FILTER_ECONOMY FOCUS_FILTER_COUNTER_DEBUFF }
 
@@ -27961,12 +28208,16 @@ focus_tree = {
 			if = {
 				limit = { has_dlc = "Gotterdammerung" }
 				if = {
-					limit = { owns_state = 215 }
-					215 = { construct_building_in_random_province = { air_facility = 1 } }
+					limit = {
+						owns_state = 1102
+						1102 = { can_construct_building = air_facility }
+					}
+					1102 = { construct_building_in_random_province = { air_facility = 1 } }
+					newline = yes
+					set_temp_variable = { treasury_change = -15 }
+					modify_treasury_effect = yes
 				}
-				newline = yes
-				set_temp_variable = { treasury_change = -15 }
-				modify_treasury_effect = yes
+				else = { one_random_air_facility = yes }
 			}
 			else = {
 				add_tech_bonus = {
