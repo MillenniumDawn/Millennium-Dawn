@@ -1,6 +1,6 @@
 ID Localisation
 
-AA_Equipment MANPADS
+Anti_Air_type MANPADS
 Anti_tank_type ATGM
 Heavy_Anti_tank_type Mounted ATGM
 infantry_weapons_type Small Arms
