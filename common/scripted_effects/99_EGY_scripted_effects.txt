@@ -3240,14 +3240,14 @@ EGY_influence_african_union = {
 }
 
 EGY_setup_projects = {
-	resize_array = { array = EGY_project_state size = 17 }
-	resize_array = { array = EGY_project_progress size = 17 }
-	resize_array = { array = EGY_project_funding size = 17 }
-	resize_array = { array = EGY_project_cost size = 17 }
-	resize_array = { array = EGY_project_leader size = 17 }
-	resize_array = { array = EGY_project_option size = 17 }
-	resize_array = { array = EGY_project_phase size = 17 }
-	resize_array = { array = EGY_project_weeks size = 17 }
+	resize_array = { array = EGY_project_state size = 18 }
+	resize_array = { array = EGY_project_progress size = 18 }
+	resize_array = { array = EGY_project_funding size = 18 }
+	resize_array = { array = EGY_project_cost size = 18 }
+	resize_array = { array = EGY_project_leader size = 18 }
+	resize_array = { array = EGY_project_option size = 18 }
+	resize_array = { array = EGY_project_phase size = 18 }
+	resize_array = { array = EGY_project_weeks size = 18 }
 	set_variable = { EGY_project_cost^1 = 8 }
 	set_variable = { EGY_project_cost^2 = 12 }
 	set_variable = { EGY_project_cost^3 = 8 }
@@ -3261,6 +3261,7 @@ EGY_setup_projects = {
 	set_variable = { EGY_project_cost^14 = 3 }
 	set_variable = { EGY_project_cost^15 = 24 }
 	set_variable = { EGY_project_cost^16 = 5 }
+	set_variable = { EGY_project_cost^17 = 10 }
 	set_variable = { EGY_project_progress^1 = 20 }
 	add_to_array = { EGY_project_detail = 1 }
 	add_to_array = { EGY_project_tabs = 0 }
@@ -3284,6 +3285,7 @@ EGY_rebuild_project_cards = {
 		limit = { OR = { check_variable = { EGY_project_tab = 0 } check_variable = { EGY_project_tab = 2 } } }
 		add_to_array = { EGY_project_cards = 3 }
 		add_to_array = { EGY_project_cards = 4 }
+		add_to_array = { EGY_project_cards = 17 }
 	}
 	if = {
 		limit = { OR = { check_variable = { EGY_project_tab = 0 } check_variable = { EGY_project_tab = 3 } } }
@@ -3476,6 +3478,13 @@ EGY_projects_weekly_tick = {
 						EGY_project_option_available = yes
 						check_variable = { EGY_project_progress^project_id > 30 }
 						NOT = { check_variable = { project_id = 9 } }
+						NOT = {
+							AND = {
+								check_variable = { project_id = 4 }
+								check_variable = { EGY_project_leader^project_id = 3 }
+								check_variable = { the_military_opinion < 30 }
+							}
+						}
 						NOT = { has_active_mission = bankruptcy_incoming_collapse }
 					}
 					EGY_take_project_option = yes
@@ -3568,6 +3577,10 @@ EGY_projects_weekly_tick = {
 			else_if = {
 				limit = { check_variable = { project_id = 16 } }
 				country_event = egypt_economy.116
+			}
+			else_if = {
+				limit = { check_variable = { project_id = 17 } }
+				country_event = egypt_economy.117
 			}
 		}
 		EGY_update_projects_expense = yes
@@ -3741,6 +3754,15 @@ EGY_project_half_reward = {
 				one_state_agriculture_district = yes
 			}
 		}
+	}
+	else_if = {
+		limit = { check_variable = { project_id = 17 } }
+		if = {
+			limit = { owns_state = 1102 }
+			1102 = { one_state_infrastructure = yes }
+		}
+		custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_military_modifier }
+		add_to_variable = { EGY_military_command_power_gain_mult = 0.05 tooltip = command_power_gain_mult_tt }
 	}
 	set_temp_variable = { skip_payment = 0 }
 }
@@ -3945,6 +3967,15 @@ EGY_project_final_reward = {
 		custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_economic_modifier }
 		add_to_variable = { EGY_economic_agricolture_productivity_modifier = 0.03 tooltip = agricolture_productivity_modifier_tt }
 	}
+	else_if = {
+		limit = { check_variable = { project_id = 17 } }
+		custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_military_modifier }
+		add_to_variable = { EGY_military_coordination_bonus = 0.05 tooltip = coordination_bonus_tt }
+		add_to_variable = { EGY_military_max_planning = 0.05 tooltip = max_planning_tt }
+		newline = yes
+		set_temp_variable = { temp_opinion = 10 }
+		change_the_military_opinion = yes
+	}
 	set_temp_variable = { skip_payment = 0 }
 }
 
@@ -3999,13 +4030,12 @@ EGY_project_option_effect = {
 		}
 		else_if = {
 			limit = { check_variable = { EGY_project_leader^project_id = 3 } }
-			set_temp_variable = { temp_opinion = 15 }
+			set_temp_variable = { temp_opinion = 10 }
+			change_oligarchs_opinion = yes
+			set_temp_variable = { temp_opinion = -10 }
 			change_the_military_opinion = yes
-			set_temp_variable = { temp_influence = 3 }
-			EGY_change_military_influence = yes
-			army_experience = 25
 			newline = yes
-			set_temp_variable = { treasury_change = -2 }
+			set_temp_variable = { treasury_change = 3 }
 			modify_treasury_effect = yes
 		}
 	}
