@@ -891,15 +891,19 @@ class Validator(BaseValidator):
             )
 
     def _lacks_initial_trait(self, org_id: str, body: str) -> bool:
-        """True when neither the org nor its resolvable include chain has one."""
+        """True when neither the org nor its include chain supplies one."""
         seen = {org_id}
         while not _sub_blocks(body, "initial_trait"):
             include = INCLUDE_RE.search(body)
-            if not include:
+            deleted = any(
+                "initial_trait" in _BARE_TOKEN_RE.findall(inner)
+                for _, inner in _sub_blocks(body, "delete_included_values")
+            )
+            if deleted or not include:
                 return True
             base = include.group(1)
             if base in seen or base not in self._org_bodies:
-                return False
+                return True
             seen.add(base)
             body = self._org_bodies[base]
         return False

@@ -301,8 +301,27 @@ _INITIAL_TRAIT_SOURCES: dict[str, tuple[str, str, list[str | tuple[str, ...]]]] 
         "",
         [("initial-trait-missing", "TST_org")],
     ),
-    "unknown include": ("include = generic_absent", "", []),
-    "include cycle": ("include = generic_base", "include = TST_org", []),
+    "unknown include": (
+        "include = generic_absent",
+        "",
+        [("initial-trait-missing", "TST_org")],
+    ),
+    "include cycle": (
+        "include = generic_base",
+        "include = TST_org",
+        [("initial-trait-missing", "TST_org")],
+    ),
+    "inherited one deleted": (
+        "include = generic_base delete_included_values = { name initial_trait }",
+        _OWN_TRAIT,
+        [("initial-trait-missing", "TST_org")],
+    ),
+    "inherited one replaced": (
+        "include = generic_base delete_included_values = { initial_trait } "
+        + _OWN_TRAIT,
+        "",
+        [],
+    ),
 }
 
 
