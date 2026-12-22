@@ -3,7 +3,7 @@
 import pytest
 from shared.suite import pooled_and_in_process, write_tree
 from shared.suite import write_under as _write
-from validate_math_expressions import Validator, scan_text
+from validate_math_expressions import Validator, _divisor_bounds, scan_text
 
 BROKEN_SIBLING = """set_variable = {
 \tvar = combined_units
@@ -340,6 +340,276 @@ def test_validator_reports_math_from_read_as_error(tmp_path):
     assert [(i.severity, i.category) for i in v._issues] == [
         ("error", "math-from-read")
     ]
+
+
+_ZERO = "math-divisor-zero"
+_UNKNOWN = "math-divisor-unresolved"
+_RATE = "global.rate"
+_FLOOR = "{ value = global.rate clamp = { min = 1000 max = 100000000 } }"
+_CHECK = "check_variable = { global.rate > 0 }"
+_ZERO_CHECK = "check_variable = { rate = 0 }"
+_IF_ZERO = (
+    f"if = {{ limit = {{ {_ZERO_CHECK} }} set_temp_variable = {{ result = 1 }} }}"
+)
+
+# case: (enclosing script, operand, advisory categories)
+_DIVISORS = {
+    "missing global": ("$", _RATE, [_ZERO]),
+    "literal zero": ("$", "0.0", [_ZERO]),
+    "negative literal": ("$", "-4", []),
+    "positive clamp": ("$", _FLOOR, []),
+    "positive floor": ("$", "{ value = local max = 0.001 }", []),
+    "negative cap": ("$", "{ value = local min = -1 }", []),
+    "zero lower bound": ("$", "{ value = local clamp = { min = 0 max = 8 } }", [_ZERO]),
+    "floor then subtract": ("$", "{ value = local max = 1 subtract = 1 }", [_ZERO]),
+    "scaled nonnegative plus one": (
+        "$",
+        "{ value = x max = 0 divide = 0.05 add = 1 }",
+        [],
+    ),
+    "sign reversal": ("$", "{ value = x min = -1 multiply = -3 }", []),
+    "zero multiplier": ("$", "{ value = x multiply = 0 }", [_ZERO]),
+    "unsafe nested division": ("$", "{ value = 3 divide = 0 }", [_UNKNOWN, _ZERO]),
+    "unresolved multiplier": ("$", "{ value = 2 multiply = x }", [_UNKNOWN]),
+    "scaled earlier floor": (
+        "set_temp_variable = { rate = { value = x max = 0.05 } } $",
+        "{ value = rate multiply = 75 }",
+        [],
+    ),
+    "earlier clamp with macro": (
+        "@cap = 10\nset_variable = { rate = { value = x clamp = { min = 1 max = @cap } } } $",
+        "rate",
+        [],
+    ),
+    "floor reset by unknown write": (
+        "set_temp_variable = { rate = 9 } set_variable = { rate = x } $",
+        "rate",
+        [_ZERO],
+    ),
+    "floor reset by arithmetic": (
+        "set_temp_variable = { rate = 9 } subtract_from_temp_variable = { rate = 9 } $",
+        "rate",
+        [_ZERO],
+    ),
+    "indexed check is not a guard on its index": (
+        "if = { limit = { check_variable = { items^i > 0 } } $ }",
+        "i",
+        [_ZERO],
+    ),
+    "nested unsafe operand": ("$", "{ value = 1 divide = local max = 1 }", [_ZERO]),
+    "different variable": (
+        "if = { limit = { check_variable = { other > 0 } } $ }",
+        _RATE,
+        [_ZERO],
+    ),
+    "positive guard": (f"if = {{ limit = {{ AND = {{ {_CHECK} }} }} $ }}", _RATE, []),
+    "direct count guard": (
+        "if = { limit = { num_of_factories > 0 } $ }",
+        "num_of_factories",
+        [],
+    ),
+    "direct zero allowed": (
+        "if = { limit = { num_of_factories >= 0 } $ }",
+        "num_of_factories",
+        [_ZERO],
+    ),
+    "outer condition survives nested limit": (
+        f"if = {{ limit = {{ {_CHECK} }} if = {{ limit = {{ always = yes }} $ }} }}",
+        _RATE,
+        [],
+    ),
+    "different destination": (
+        f"if = {{ limit = {{ {_CHECK} }} set_temp_variable = {{ var = tmp value = 5 }} $ }}",
+        _RATE,
+        [],
+    ),
+    "long form overwrite": (
+        f"if = {{ limit = {{ {_CHECK} }} set_variable = {{ var = global.rate value = 0 }} $ }}",
+        _RATE,
+        [_ZERO],
+    ),
+    "unresolved call": (
+        f"if = {{ limit = {{ {_CHECK} }} reset_rate = yes $ }}",
+        _RATE,
+        [_ZERO],
+    ),
+    "nonnegative only": (
+        "if = { limit = { check_variable = { global.rate >= 0 } } $ }",
+        _RATE,
+        [_ZERO],
+    ),
+    "one arm": (
+        f"if = {{ limit = {{ OR = {{ {_CHECK} always = yes }} }} $ }}",
+        _RATE,
+        [_ZERO],
+    ),
+    "every arm": (
+        f"if = {{ limit = {{ OR = {{ {_CHECK} check_variable = {{ global.rate >= 1 }} }} }} $ }}",
+        _RATE,
+        [],
+    ),
+    "negated": (f"if = {{ limit = {{ NOT = {{ {_CHECK} }} }} $ }}", _RATE, [_ZERO]),
+    "inverse zero test": (_IF_ZERO + " else = { $ }", "rate", []),
+    "inverse zero test permits negative": (
+        _IF_ZERO + " else = { $ }",
+        "{ value = rate add = 1 }",
+        [_ZERO],
+    ),
+    "compound zero test": (
+        f"if = {{ limit = {{ {_ZERO_CHECK} other = yes }} }} else = {{ $ }}",
+        "rate",
+        [_ZERO],
+    ),
+    "inverse on a sibling": (_IF_ZERO + " else = { } $", "rate", [_ZERO]),
+    "write in else": (
+        _IF_ZERO + " else = { set_temp_variable = { rate = 0 } $ }",
+        "rate",
+        [_ZERO],
+    ),
+    "conditional floor": (
+        "if = { limit = { check_variable = { rate < 1 } } set_temp_variable = { rate = 1 } } $",
+        "rate",
+        [],
+    ),
+    "conditional floor on other variable": (
+        "if = { limit = { check_variable = { other < 1 } } set_temp_variable = { rate = 1 } } $",
+        "rate",
+        [_ZERO],
+    ),
+    "conditional floor admits zero": (
+        "if = { limit = { check_variable = { rate < 0 } } set_temp_variable = { rate = 1 } } $",
+        "rate",
+        [_ZERO],
+    ),
+    "collection reads different scope": (
+        "if = { limit = { check_variable = { rate > 0 } } $ }",
+        "{ value = 1 every_collection = { divide = rate } max = 1 }",
+        [_ZERO],
+    ),
+    "zero macro": ("@cap = 0\n$", "@cap", [_ZERO]),
+    "other scope": (
+        "if = { limit = { check_variable = { rate > 0 } } FROM = { $ } }",
+        "rate",
+        [_ZERO],
+    ),
+    "sibling": (f"if = {{ limit = {{ {_CHECK} }} }} $", _RATE, [_ZERO]),
+    "overwritten": (
+        f"if = {{ limit = {{ {_CHECK} }} set_variable = {{ global.rate = 0 }} $ }}",
+        _RATE,
+        [_ZERO],
+    ),
+    "prior clamp": ("clamp_variable = { var = global.rate min = 1 } $", _RATE, []),
+    "bounded prior clamp": (
+        "clamp_temp_variable = { var = rate min = 1 max = 10 } $",
+        "rate",
+        [],
+    ),
+    "prior clamp with bounded variable cap": (
+        "clamp_variable = { var = upper min = 1 max = 5000 } clamp_variable = { var = rate min = 1 max = upper } $",
+        "rate",
+        [],
+    ),
+    "prior clamp with possibly smaller cap": (
+        "clamp_variable = { var = upper min = 1 max = 5000 } clamp_variable = { var = rate min = 2 max = upper } $",
+        "rate",
+        [_ZERO],
+    ),
+    "prior clamp with invalid range": (
+        "clamp_variable = { var = rate min = 1 max = 0 } $",
+        "rate",
+        [_ZERO],
+    ),
+    "clamp inside operand reversed": (
+        "$",
+        "{ value = local clamp = { max = 8 min = 1 } }",
+        [_UNKNOWN],
+    ),
+    "limit for a different iterator": (
+        "if = { limit = { check_variable = { rate > 0 } } every_country = { $ } }",
+        "rate",
+        [_ZERO],
+    ),
+    "unknown macro": ("$", "@unknown", [_UNKNOWN]),
+    "unresolved cap": (
+        "$",
+        "{ value = local clamp = { min = 1 max = @cap } }",
+        [_UNKNOWN],
+    ),
+    "local literal cap": (
+        "@cap = 10\n$",
+        "{ value = local clamp = { min = 1 max = @cap } }",
+        [],
+    ),
+    "unsupported math": ("$", "{ value = x sin = yes }", [_UNKNOWN]),
+    "outside expression": ("# $", _RATE, []),
+}
+
+
+@pytest.mark.parametrize("context,operand,expected", _DIVISORS.values(), ids=_DIVISORS)
+def test_expression_divisors(tmp_path, context, operand, expected):
+    effect = (
+        "set_variable = { result = { value = 1 multiply = { value = 5\n divide = "
+        + operand
+        + " } } }"
+    )
+    script = context.replace("$", effect)
+    _write(tmp_path, "events/math.txt", script)
+    v = _validator(tmp_path)
+    v.run_validations()
+    assert [(i.severity, i.category, i.line) for i in v._issues] == [
+        ("warning", category, script.count("\n") + 1) for category in expected
+    ]
+
+
+# case: (math condition, divisor inside the arm, advisory categories)
+_MATH_LIMITS = {
+    "positive": ("value = rate greater_than = 0", "rate", []),
+    "negative scaled": (
+        "value = rate less_than = 0",
+        "{ value = rate multiply = -1 divide = 0.05 add = 1 }",
+        [],
+    ),
+    "different input": ("value = other greater_than = 0", "rate", [_ZERO]),
+    "computed value": ("value = rate add = 1 greater_than = 0", "rate", [_ZERO]),
+    "zero allowed": ("value = rate greater_than_or_equals = 0", "rate", [_ZERO]),
+}
+
+
+@pytest.mark.parametrize(
+    "limit,operand,expected", _MATH_LIMITS.values(), ids=_MATH_LIMITS
+)
+def test_math_limits_apply_only_in_their_arm(limit, operand, expected):
+    script = (
+        "set_temp_variable = { result = { value = 1 "
+        f"if = {{ limit = {{ {limit} }} add = {{ value = 2 divide = {operand} }} }}\n"
+        "else = { divide = rate } } }"
+    )
+    assert [(n, c) for n, c, _ in scan_text(script, check_divisors=True)] == [
+        *((1, category) for category in expected),
+        (2, _ZERO),
+    ]
+
+
+def test_divisor_locations_in_multiline_short_form():
+    script = 'log = "divide = fake"\nset_temp_variable =\n{ var = out value =\n{ value = 1 multiply =\n{ divide = x }\n divide = y } }'
+    assert [
+        (line, category) for line, category, _ in scan_text(script, check_divisors=True)
+    ] == [(5, _ZERO), (6, _ZERO)]
+
+
+# case: (input, clamped denominator)
+_CLAMP_VALUES = {
+    "zero": (0, 1000),
+    "in range": (5000, 5000),
+    "high": (100000001, 100000000),
+}
+
+
+@pytest.mark.parametrize("value,expected", _CLAMP_VALUES.values(), ids=_CLAMP_VALUES)
+def test_divisor_bounds_preserve_in_range_values(value, expected):
+    inputs = {_RATE: (value, value)}
+    assert _divisor_bounds(_RATE, False, inputs) == (value, value)
+    assert _divisor_bounds(_FLOOR[1:-1], True, inputs) == (expected, expected)
 
 
 def test_clamp_bounds_are_reported_only_with_the_flag(tmp_path):
