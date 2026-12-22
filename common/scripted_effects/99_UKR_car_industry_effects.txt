@@ -1,0 +1,271 @@
+# Passenger Car Industry (UKR_car_industry_category)
+# Arrays by model number, slot 0 is the total of all models:
+# UKR_car_rate = cars a year, UKR_car_cap = plant capacity, UKR_car_built = cars built so far,
+# UKR_car_closed and UKR_car_euro_2 = 0 or 1, UKR_car_fill = percent of capacity for the bars.
+
+UKR_car_setup = {
+	add_to_array = { UKR_car_rate = 0 }
+	add_to_array = { UKR_car_rate = 1200 }
+	add_to_array = { UKR_car_rate = 170 }
+	add_to_array = { UKR_car_rate = 470 }
+	add_to_array = { UKR_car_rate = 600 }
+	add_to_array = { UKR_car_cap = 0 }
+	add_to_array = { UKR_car_cap = 32400 }
+	add_to_array = { UKR_car_cap = 5600 }
+	add_to_array = { UKR_car_cap = 9200 }
+	add_to_array = { UKR_car_cap = 26800 }
+	add_to_array = { UKR_car_built = 0 }
+	add_to_array = { UKR_car_built = 30000 }
+	add_to_array = { UKR_car_built = 560 }
+	add_to_array = { UKR_car_built = 920 }
+	add_to_array = { UKR_car_built = 1200 }
+	add_to_array = { UKR_car_closed = 0 }
+	add_to_array = { UKR_car_closed = 0 }
+	add_to_array = { UKR_car_closed = 0 }
+	add_to_array = { UKR_car_closed = 0 }
+	add_to_array = { UKR_car_closed = 0 }
+	add_to_array = { UKR_car_euro_2 = 0 }
+	add_to_array = { UKR_car_euro_2 = 0 }
+	add_to_array = { UKR_car_euro_2 = 0 }
+	add_to_array = { UKR_car_euro_2 = 0 }
+	add_to_array = { UKR_car_euro_2 = 0 }
+	add_to_array = { UKR_car_fill = 0 }
+	add_to_array = { UKR_car_fill = 0 }
+	add_to_array = { UKR_car_fill = 0 }
+	add_to_array = { UKR_car_fill = 0 }
+	add_to_array = { UKR_car_fill = 0 }
+	set_variable = { UKR_car_model = 1 }
+	set_variable = { UKR_car_report_year = global.year }
+	UKR_car_recalculate = yes
+}
+
+UKR_car_touch_ui = {
+	if = {
+		limit = { check_variable = { UKR_car_ui_dirty_var < 10000 } }
+		add_to_variable = { UKR_car_ui_dirty_var = 1 }
+	}
+	else = { set_variable = { UKR_car_ui_dirty_var = 1 } }
+}
+
+UKR_car_recalculate = {
+	set_variable = { UKR_car_rate^0 = 0 }
+	set_variable = { UKR_car_built^0 = 0 }
+	for_loop_effect = {
+		start = 1
+		end = 5
+		value = car_i
+		add_to_variable = { UKR_car_built^0 = UKR_car_built^car_i }
+		if = {
+			limit = { controls_state = 694 }
+			add_to_variable = { UKR_car_rate^0 = UKR_car_rate^car_i }
+		}
+		set_variable = { UKR_car_fill^car_i = { value = UKR_car_rate^car_i divide = { value = UKR_car_cap^car_i clamp = { min = 1 max = 100000 } } multiply = 100 } }
+	}
+	UKR_car_update_tier = yes
+	UKR_car_touch_ui = yes
+}
+
+UKR_car_update_tier = {
+	set_temp_variable = { car_tier = 0 }
+	set_variable = { UKR_car_next_tier = 5000 }
+	if = {
+		limit = { check_variable = { var = UKR_car_rate^0 value = 5000 compare = greater_than_or_equals } }
+		set_temp_variable = { car_tier = 1 }
+		set_variable = { UKR_car_next_tier = 10000 }
+	}
+	if = {
+		limit = { check_variable = { var = UKR_car_rate^0 value = 10000 compare = greater_than_or_equals } }
+		set_temp_variable = { car_tier = 2 }
+		set_variable = { UKR_car_next_tier = 25000 }
+	}
+	if = {
+		limit = { check_variable = { var = UKR_car_rate^0 value = 25000 compare = greater_than_or_equals } }
+		set_temp_variable = { car_tier = 3 }
+		set_variable = { UKR_car_next_tier = 40000 }
+	}
+	if = {
+		limit = { check_variable = { var = UKR_car_rate^0 value = 40000 compare = greater_than_or_equals } }
+		set_temp_variable = { car_tier = 4 }
+		set_variable = { UKR_car_next_tier = 60000 }
+	}
+	if = {
+		limit = { check_variable = { var = UKR_car_rate^0 value = 60000 compare = greater_than_or_equals } }
+		set_temp_variable = { car_tier = 5 }
+		set_variable = { UKR_car_next_tier = 60000 }
+	}
+	set_variable = { UKR_car_fill^0 = { value = UKR_car_rate^0 divide = { value = UKR_car_next_tier clamp = { min = 1 max = 100000 } } multiply = 100 max = 100 } }
+	if = {
+		limit = { NOT = { check_variable = { car_tier = UKR_car_tier } } }
+		if = { limit = { has_idea = UKR_car_manufacturer_idea_1 } remove_ideas = UKR_car_manufacturer_idea_1 }
+		if = { limit = { has_idea = UKR_car_manufacturer_idea_2 } remove_ideas = UKR_car_manufacturer_idea_2 }
+		if = { limit = { has_idea = UKR_car_manufacturer_idea_3 } remove_ideas = UKR_car_manufacturer_idea_3 }
+		if = { limit = { has_idea = UKR_car_manufacturer_idea_4 } remove_ideas = UKR_car_manufacturer_idea_4 }
+		if = { limit = { has_idea = UKR_car_manufacturer_idea_5 } remove_ideas = UKR_car_manufacturer_idea_5 }
+		if = { limit = { check_variable = { car_tier = 1 } } add_ideas = UKR_car_manufacturer_idea_1 }
+		else_if = { limit = { check_variable = { car_tier = 2 } } add_ideas = UKR_car_manufacturer_idea_2 }
+		else_if = { limit = { check_variable = { car_tier = 3 } } add_ideas = UKR_car_manufacturer_idea_3 }
+		else_if = { limit = { check_variable = { car_tier = 4 } } add_ideas = UKR_car_manufacturer_idea_4 }
+		else_if = { limit = { check_variable = { car_tier = 5 } } add_ideas = UKR_car_manufacturer_idea_5 }
+		# Each level pays its reward once, so closing and reopening output cannot farm it
+		if = {
+			limit = { check_variable = { car_tier > UKR_car_best_tier } }
+			set_variable = { UKR_car_best_tier = car_tier }
+			add_stability = 0.02
+			add_political_power = 10
+		}
+		set_variable = { UKR_car_tier = car_tier }
+	}
+}
+
+# Effect: UKR_car_expand_model
+# Purpose: Finish a capacity expansion of one car model
+# Parameters:
+# - car_model: model number, 1-4
+UKR_car_expand_model = {
+	if = {
+		limit = { check_variable = { UKR_car_closed^car_model = 0 } }
+		set_temp_variable = { car_growth = 1.24 }
+		if = {
+			limit = { check_variable = { car_model = 1 } }
+			set_temp_variable = { car_growth = 1.36 }
+		}
+		else_if = {
+			limit = { check_variable = { car_model = 4 } }
+			set_temp_variable = { car_growth = 1.32 }
+		}
+		if = {
+			limit = { date > 2004.6.30 }
+			add_to_temp_variable = { car_growth = -0.1 }
+		}
+		multiply_variable = { UKR_car_rate^car_model = car_growth }
+		clamp_variable = { var = UKR_car_rate^car_model min = 0 max = UKR_car_cap^car_model }
+		round_variable = UKR_car_rate^car_model
+		set_temp_variable = { percent_change = 0.2 }
+		change_domestic_influence_percentage = yes
+		if = {
+			limit = {
+				OR = {
+					check_variable = { car_model = 1 }
+					check_variable = { car_model = 4 }
+				}
+			}
+			694 = {
+				add_state_modifier = { modifier = { local_factories = 0.04 } }
+				add_to_variable = { productivity_state_var = 5 }
+			}
+		}
+		else = {
+			694 = {
+				add_state_modifier = { modifier = { local_factories = 0.03 } }
+				add_to_variable = { productivity_state_var = 2 }
+			}
+		}
+		UKR_car_recalculate = yes
+	}
+}
+
+# Effect: UKR_car_close_model
+# Purpose: End production of one car model for good
+# Parameters:
+# - car_model: model number, 1-4
+UKR_car_close_model = {
+	set_variable = { UKR_car_closed^car_model = 1 }
+	set_variable = { UKR_car_rate^car_model = 0 }
+	if = {
+		limit = {
+			OR = {
+				check_variable = { car_model = 1 }
+				check_variable = { car_model = 4 }
+			}
+		}
+		694 = {
+			add_state_modifier = { modifier = { local_factories = -0.12 } }
+			add_to_variable = { productivity_state_var = -5 }
+		}
+	}
+	else = {
+		694 = {
+			add_state_modifier = { modifier = { local_factories = -0.06 } }
+			add_to_variable = { productivity_state_var = -2 }
+		}
+	}
+	UKR_car_recalculate = yes
+}
+
+# Effect: UKR_car_postpone_closure
+# Purpose: Keep an outdated car model in production for one more year at lower output
+# Parameters:
+# - car_model: model number, 1-4
+UKR_car_postpone_closure = {
+	multiply_variable = { UKR_car_rate^car_model = 0.8 }
+	round_variable = UKR_car_rate^car_model
+	UKR_car_recalculate = yes
+}
+
+UKR_car_run_year = {
+	set_variable = { UKR_car_report_output = UKR_car_rate^0 }
+	if = {
+		limit = { controls_state = 694 }
+		random_list = {
+			65 = { set_temp_variable = { car_growth = 1.05 } set_temp_variable = { car_crisis = 0.4 } }
+			25 = { set_temp_variable = { car_growth = 1.1 } set_temp_variable = { car_crisis = 0.6 } }
+			10 = { set_temp_variable = { car_growth = 1.2 } set_temp_variable = { car_crisis = 0.75 } }
+		}
+		for_loop_effect = {
+			start = 1
+			end = 5
+			value = car_i
+			add_to_variable = { UKR_car_built^car_i = UKR_car_rate^car_i }
+			if = {
+				limit = { UKR_car_crisis_year = yes }
+				multiply_variable = { UKR_car_rate^car_i = car_crisis }
+			}
+			else = {
+				multiply_variable = { UKR_car_rate^car_i = car_growth }
+				# The newer models grow faster than the base Tavriya Nova
+				if = {
+					limit = { check_variable = { car_i > 1 } }
+					multiply_variable = { UKR_car_rate^car_i = 1.09 }
+				}
+			}
+			clamp_variable = { var = UKR_car_rate^car_i min = 0 max = UKR_car_cap^car_i }
+			round_variable = UKR_car_rate^car_i
+		}
+	}
+	UKR_car_recalculate = yes
+	if = {
+		limit = { UKR_car_crisis_year = yes }
+		country_event = ukraine_car_industry.2
+	}
+	else = { country_event = ukraine_car_industry.1 }
+	# The Tavriya Nova and the Kombi are due to end after 2006, the Pickup and the Slavuta after 2010
+	if = {
+		limit = {
+			check_variable = { UKR_car_report_year > 2005 }
+			check_variable = { UKR_car_closed^1 = 0 }
+		}
+		country_event = { id = ukraine_car_industry.3 days = 3 }
+	}
+	if = {
+		limit = {
+			check_variable = { UKR_car_report_year > 2005 }
+			check_variable = { UKR_car_closed^2 = 0 }
+		}
+		country_event = { id = ukraine_car_industry.4 days = 6 }
+	}
+	if = {
+		limit = {
+			check_variable = { UKR_car_report_year > 2009 }
+			check_variable = { UKR_car_closed^3 = 0 }
+		}
+		country_event = { id = ukraine_car_industry.5 days = 3 }
+	}
+	if = {
+		limit = {
+			check_variable = { UKR_car_report_year > 2009 }
+			check_variable = { UKR_car_closed^4 = 0 }
+		}
+		country_event = { id = ukraine_car_industry.6 days = 6 }
+	}
+	add_to_variable = { UKR_car_report_year = 1 }
+}
