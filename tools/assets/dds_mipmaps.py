@@ -218,8 +218,10 @@ def _refit(index, colours):
 
 def _encode_colour(colours, opaque):
     """BC1 colour blocks: a line fit, then two least-squares refinements."""
-    ends = _fit_line(colours, opaque.astype(np.float64))
-    first, second, index, error = _assign(*map(_quantize, ends), colours, opaque)
+    high, low = _fit_line(colours, opaque.astype(np.float64))
+    first, second, index, error = _assign(
+        _quantize(high), _quantize(low), colours, opaque
+    )
     solid = opaque.all(1)
     for _ in range(2):
         new_first, new_second, usable = _refit(index, colours)
@@ -346,8 +348,7 @@ def run(paths, root, fix=False, write=False):
     totals = Counter()
     for path in collect(paths):
         rel_path = _relative(path, root)
-        with open(path, "rb") as handle:
-            data = handle.read()
+        data = path.read_bytes()
         action, detail = plan(data, rel_path)
         totals[action] += 1
         if action == "skip":
@@ -358,8 +359,7 @@ def run(paths, root, fix=False, write=False):
             result = apply(data, action)
             totals["bytes_changed"] += len(result) - len(data)
             if write:
-                with open(path, "wb") as handle:
-                    handle.write(result)
+                path.write_bytes(result)
         verb = {"add": "needs mipmaps", "strip": "has unneeded mipmaps"}[action]
         if fix:
             verb = ("" if write else "would ") + action
@@ -387,20 +387,18 @@ def scope(paths, root, default):
 
 
 def main(argv=None):
-    parser = base_parser(__doc__.splitlines()[0])
+    parser = base_parser((__doc__ or "").partition("\n")[0])
     parser.add_argument("--tint", action="store_true", help="paths are IN OUT")
     args = parser.parse_args(argv)
     if args.tint:
         if len(args.paths) != 2:
             parser.error("--tint takes an input file and an output file")
-        with open(args.paths[0], "rb") as handle:
-            data = handle.read()
+        data = Path(args.paths[0]).read_bytes()
         texture, problem = read_header(data)
         if texture is None:
             print(f"{args.paths[0]}: {problem}", file=sys.stderr)
             return 1
-        with open(args.paths[1], "wb") as handle:
-            handle.write(add(data, texture, tint=True))
+        Path(args.paths[1]).write_bytes(add(data, texture, tint=True))
         print(f"{args.paths[1]}: {texture.full_chain} levels, smaller ones tinted")
         return 0
     paths = scope(args.paths, REPO_ROOT, DEFAULT_SCOPE)

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Summarize monthly HOI4 benchmark records without filling observation gaps.
 
 Run: python tools/analysis/economy_trend.py game.log
@@ -85,7 +84,7 @@ def inflation_streaks(
     samples: dict[int, dict[str, float]], threshold: float, months: int
 ) -> tuple[list[dict[str, str | int]], int]:
     """Find complete over-threshold streaks; gaps break both counters."""
-    streaks = []
+    streaks: list[dict[str, str | int]] = []
     start = prev = None
     observed = longest = 0
 
@@ -125,7 +124,7 @@ def build_report(path: Path, threshold: float, months: int) -> tuple[dict, int]:
     flagged = []
     assessed = []
     for tag, samples in rows.items():
-        annual = {}
+        annual: dict[int, dict] = {}
         for month in sorted(samples):
             year = month // 12
             annual[year] = {
@@ -178,11 +177,11 @@ def build_report(path: Path, threshold: float, months: int) -> tuple[dict, int]:
 
 def country_quartiles(by_year: dict[int, list[dict[str, float | None]]]) -> dict:
     """Compute per-year unweighted quartiles, excluding unavailable metrics."""
-    world = {}
+    world: dict[int, dict[str, dict[str, float | None]]] = {}
     for year, summaries in sorted(by_year.items()):
         world[year] = {}
         for metric in (*METRICS, *DERIVED):
-            values = [s[metric] for s in summaries if s[metric] is not None]
+            values = [value for s in summaries if (value := s[metric]) is not None]
             quartiles = (
                 statistics.quantiles(values, n=4, method="inclusive")
                 if len(values) > 1

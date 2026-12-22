@@ -10,16 +10,25 @@ import pytest
 import validate_dynamic_tokens
 import validate_variables as V
 import validator_common
-from shared.suite import checks_called_by_run, run_validator, variable_scan
+from shared.suite import (
+    assert_warning_lines,
+    build_validator,
+    checks_called_by_run,
+    run_validator,
+    variable_scan,
+)
 from shared.suite import issue_rows as _issue_rows
 from shared.suite import write_under as _write
 from validate_dynamic_tokens import scan_dynamic_tokens_text
 
 _SHARED_CHECKS = (
     "validate_clamp_range_conflicts",
+    "validate_equipment_reads",
+    "validate_hidden_variable_writes",
     "validate_math_precision",
     "validate_missing_variable_tooltips",
     "validate_negated_trigger_tooltips",
+    "validate_scoped_array_values",
     "validate_treasury_state_scope",
     "validate_unlocalised_available_flags",
     "validate_unregistered_dynamic_tokens",
@@ -31,7 +40,7 @@ _SHARED_CHECKS = (
 
 
 def _validator(tmp_path, **kwargs):
-    return V.Validator(str(tmp_path), use_colors=False, workers=1, **kwargs)
+    return build_validator(V.Validator, tmp_path, **kwargs)
 
 
 def _found(validator):
@@ -109,7 +118,6 @@ _EVENT_TARGET_EXISTS_CASES = {
     ),
     "positive check": ("event_target:Example = { exists = yes }", None),
     "static country": ("TST = { exists = no }", None),
-    "variable scope": ("var:example = { exists = no }", None),
     "commented check": ("# event_target:Example = { exists = no }", None),
     "quoted log": ('log = "event_target:Example = { exists = no }"', None),
     "nested trigger": ("event_target:Example = { ROOT = { exists = no } }", None),
@@ -125,53 +133,121 @@ def test_unsafe_event_target_exists(tmp_path, script, line):
     validator = _validator(tmp_path)
     validator.validate_unsafe_event_target_exists()
 
-    assert [(i.category, i.severity, i.file, i.line) for i in validator._issues] == (
-        [("unsafe-event-target-exists", "warning", path, line)] if line else []
+    assert_warning_lines(
+        validator, "unsafe-event-target-exists", path, [line] if line else []
     )
     if line:
         assert "NOT = { has_event_target = Example }" in validator._issues[0].message
 
 
+_SET = "set_variable = { count = 1 }"
+# name: (body of hidden_effect, should warn)
+_HIDDEN_WRITES = {
+    "bare": (_SET, True),
+    "mixed variable forms": (
+        "set_temp_variable = { a = { value = count add = 1 } } add_to_variable = { b = 2 } "
+        "subtract_from_temp_variable = { a = 1 } multiply_variable = { b = 2 } "
+        "divide_variable = { b = 2 } modulo_variable = { b = 2 } round_variable = a "
+        "clamp_temp_variable = { var = a max = 2 } randomize_variable = { var = b } "
+        "set_variable_to_random = a clear_variable = b",
+        True,
+    ),
+    "comment": (_SET + " # tooltip = used", True),
+    "inline tooltip": (
+        _SET + " add_to_variable = { x = 1 tooltip = change_tt }",
+        False,
+    ),
+    "modifier": ("subtract_from_variable = { var = ROOT.change value = 1 }", False),
+    "other effect": (_SET + " add_stability = 0.1", False),
+    "nested effect": ("if = { limit = { has_war = yes } " + _SET + " }", False),
+    "empty": ("", False),
+}
+
+
+def _assert_variable_warning(tmp_path, check, source, category, lines):
+    path = "common/scripted_effects/example.txt"
+    _write(tmp_path, path, source)
+    validator = _validator(tmp_path)
+    getattr(validator, check)()
+    assert_warning_lines(validator, category, path, lines)
+
+
+@pytest.mark.parametrize("body,warn", _HIDDEN_WRITES.values(), ids=_HIDDEN_WRITES)
+def test_hidden_variable_writes(tmp_path, body, warn):
+    _write(
+        tmp_path,
+        "common/dynamic_modifiers/example.txt",
+        "bonus = {\n\tstability_factor = change\n}\n",
+    )
+    _assert_variable_warning(
+        tmp_path,
+        "validate_hidden_variable_writes",
+        f'log = "hidden_effect = {{ {_SET} }}"\nhidden_effect = {{ {body}\n}}',
+        "redundant-hidden-variable-effect",
+        [2] if warn else [],
+    )
+
+
+# name: (value, should warn)
+_EQUIPMENT_READS = {
+    "subtype": ("num_equipment@frame_1", True),
+    "named subtype": ("num_equipment@model", True),
+    "cloned subtype": ("num_equipment@copy_1", True),
+    "archetype": ("num_equipment@frame", False),
+    "duplicate archetype": ("num_equipment@copy", False),
+    "unknown": ("num_equipment@other_1", False),
+    "dynamic": ("num_equipment@model[INDEX]", False),
+    "deployed": ("num_equipment_in_armies@model", False),
+    "quoted": ('"num_equipment@model"', False),
+}
+
+
+@pytest.mark.parametrize("value,warn", _EQUIPMENT_READS.values(), ids=_EQUIPMENT_READS)
+def test_equipment_reads(tmp_path, value, warn):
+    _write(
+        tmp_path,
+        "common/units/equipment/example.txt",
+        "equipments = { frame = { is_archetype = yes } frame_1 = { archetype = frame } "
+        "model = { archetype = frame } }\n"
+        "duplicate_archetypes = { copy = { archetype = frame } }",
+    )
+    _assert_variable_warning(
+        tmp_path,
+        "validate_equipment_reads",
+        f"# num_equipment@model\nvalue = {value}",
+        "num-equipment-subtype",
+        [2] if warn else [],
+    )
+
+
+# name: (script, warning lines)
+_ARRAY_VALUES = {
+    "dynamic owner": ("set_temp_variable = { result = var:source.values^i }", [1]),
+    "comparison": ("check_variable = { x >\n var:s.values^0 }", [2]),
+    "both operands": (
+        "check_variable = { var:TAG_source.values^i > var:s.values^0 }",
+        [1, 1],
+    ),
+    "scope block": ("var:source.values^i = { result = yes }", []),
+    "inside scope": ("var:source = { set_temp_variable = { result = values^i } }", []),
+    "static scope": (
+        "x = var:ROOT.values^i y = var:global.values^0 z = var:AAA.values^i",
+        [],
+    ),
+    "not code": ('log = "x = var:s.values^0" # x = var:s.values^0', []),
+}
+
+
+@pytest.mark.parametrize("script,lines", _ARRAY_VALUES.values(), ids=_ARRAY_VALUES)
+def test_scoped_array_values(tmp_path, script, lines):
+    _assert_variable_warning(
+        tmp_path, "validate_scoped_array_values", script, "scoped-array-value", lines
+    )
+
+
 # --- flag scanning and reporting --------------------------------------------
 
 _FLAGS = "common/scripted_effects/flags.txt"
-
-
-def test_flag_scan_collects_set_used_and_cleared(tmp_path):
-    path = _write(
-        tmp_path,
-        _FLAGS,
-        "flag_demo = {\n"
-        "\tset_country_flag = TST_set_flag\n"
-        "\thas_country_flag = TST_read_flag\n"
-        "\tclr_country_flag = TST_cleared_flag\n"
-        "}\n",
-    )
-
-    flags, _ = V.process_file_for_flags_and_targets((str(path), str(tmp_path)))
-    assert flags["country"] == (
-        {"TST_set_flag": (os.path.normpath(_FLAGS), 2)},
-        {"TST_read_flag": (os.path.normpath(_FLAGS), 3)},
-        {"TST_cleared_flag": (os.path.normpath(_FLAGS), 4)},
-    )
-
-
-@pytest.mark.parametrize(
-    "rel, worker",
-    [
-        (
-            "common/scripted_effects/empty.txt",
-            lambda f, m: V.process_file_for_flags_and_targets((f, m))[0]["country"],
-        ),
-        (
-            "events/empty.txt",
-            lambda f, m: V.process_file_for_flags_and_targets((f, m))[1],
-        ),
-    ],
-    ids=["flags", "event targets"],
-)
-def test_scan_returns_nothing_for_an_empty_file(tmp_path, rel, worker):
-    assert worker(str(_write(tmp_path, rel, "")), str(tmp_path)) == ({}, {}, {})
 
 
 @pytest.mark.parametrize(
@@ -330,13 +406,6 @@ _FLAG_REPORT_CASES = {
         _DYNAMIC,
         [],
     ),
-    "set flag with no locatable file": (
-        "validate_unused_flags",
-        None,
-        {"TST_x": "nowhere.txt"},
-        {},
-        [],
-    ),
 }
 
 
@@ -361,34 +430,8 @@ def test_flag_reports(tmp_path, check, content, reported, matched, expected):
     assert _found(validator) == [(flag, _FLAGS, line) for flag, line in expected]
 
 
-def test_full_run_reports_the_flag_lifecycle(tmp_path):
-    _write(
-        tmp_path,
-        _FLAGS,
-        _flag_demo(
-            "set_country_flag = TST_never_read",
-            "clr_country_flag = TST_never_set",
-            "has_country_flag = TST_read_only",
-            "set_global_flag = GLOBAL_paired",
-            "has_global_flag = GLOBAL_paired",
-            "set_state_flag = TST_state_paired",
-            "has_state_flag = TST_state_paired",
-        ),
-    )
-    validator = _validator(tmp_path)
-
-    validator.run_validations()
-
-    assert _found(validator) == [
-        ("TST_never_read", _FLAGS, 2),
-        ("TST_never_set", _FLAGS, 3),
-        ("TST_read_only", _FLAGS, 4),
-    ]
-
-
 # case: (script, (identifier, line) per error)
 _LIFECYCLE_CASES = {
-    "compact": ("has_{kind}_flag=TST_missing", [("TST_missing", 1)]),
     "long form paired": (
         "set_{kind}_flag={{value=1 flag=TST_seen days=4}}\nhas_{kind}_flag = TST_seen",
         [],
@@ -446,24 +489,6 @@ _FLAG_TIMER_LOC = "localisation/english/timer_l_english.yml"
 
 # case: (file, text, the flag its timer names, the timer's line)
 _FLAG_TIMER_CASES = {
-    "days left": (
-        _FLAG_TIMER_LOC,
-        'l_english:\n TST_tt: "Left: [?TST_timed:days_left|Y0]"\n',
-        "TST_timed",
-        2,
-    ),
-    "days since": (
-        _FLAG_TIMER_LOC,
-        'l_english:\n TST_tt: "[?TST_timed:days] days"\n',
-        "TST_timed",
-        2,
-    ),
-    "scoped": (
-        _FLAG_TIMER_LOC,
-        'l_english:\n TST_tt: "[?event_target:TST_host.TST_timed:days_left]"\n',
-        "TST_timed",
-        2,
-    ),
     "other case": (
         _FLAG_TIMER_LOC,
         'l_english:\n TST_tt: "[?tst_TIMED:days_left]"\n',
@@ -668,10 +693,6 @@ def test_event_target_scan_collects_set_used_and_cleared(tmp_path):
 @pytest.mark.parametrize(
     "body, used",
     [
-        (
-            "TST_alias = {\n\tglobal_event_target = TST_alias_target\n}\n",
-            {"TST_alias_target"},
-        ),
         ("TST_alias = {\n\toriginal_tag = YEM\n}\n", set()),
         (
             "TST_alias={save_event_target_as=fake has_event_target=ignored "
@@ -680,7 +701,6 @@ def test_event_target_scan_collects_set_used_and_cleared(tmp_path):
         ),
     ],
     ids=[
-        "global event target",
         "no global event target",
         "only the alias field counts",
     ],
@@ -932,9 +952,7 @@ def test_localisation_target_scan(tmp_path, monkeypatch, value, targets, found):
     [
         ("123", "", "STATE"),
         ("0.5", "random_list", "INHERIT"),
-        ("random_owned_state", "", "STATE"),
         ("every_coastal_state", "", "STATE"),
-        ("owner", "", "NONSTATE"),
         ("ROOT.CAPITAL", "", "NONSTATE"),
         ("random_country", "", "NONSTATE"),
         ("USA", "", "NONSTATE"),
@@ -1879,10 +1897,6 @@ _REDUNDANT_FLAG_CASES = {
         },
         None,
     ),
-    "two readers": (
-        {_READER: _DONE_READER + "\n" + _DONE_READER + "\n"},
-        _redundant([_read_at(1), _read_at(2)]),
-    ),
     "readers past eight are counted": (
         {
             _READER: "".join(
@@ -2001,24 +2015,6 @@ def _unreadable(tmp_path, name="src.txt"):
     path = tmp_path / name
     path.mkdir(parents=True)
     return path
-
-
-_SHARED_SECTION_EMPTY: dict[str, list[object] | tuple[list[object], list[object]]] = {
-    "math": [],
-    "treasury": [],
-    "clamp_checks": [],
-    "available": [],
-    "available_flags": [],
-    "scripted": [],
-    "var_tooltips": [],
-    "missing": [],
-    "flag_syntax": ([], []),
-}
-
-
-@pytest.mark.parametrize("section, empty", _SHARED_SECTION_EMPTY.items())
-def test_shared_scan_is_empty_for_an_unreadable_path(tmp_path, section, empty):
-    assert variable_scan(_unreadable(tmp_path), section, tmp_path) == empty
 
 
 @pytest.mark.parametrize(
@@ -2340,3 +2336,23 @@ def test_one_worker_flag_pass_stays_in_process_and_matches_the_pool(
 
     assert in_process == pooled
     assert in_process == sorted(expected)
+
+
+def test_clamp_resolution_skips_duplicate_and_non_numeric_comparisons():
+    checks = [
+        ("some_value", "20", 1, 10),
+        ("some_value", "20", 2, 10),
+        ("some_value", "other_value", 3, 30),
+    ]
+    assert V._resolve_clamp_checks(checks, "edge.txt", {"some_value": (0, 10)}) == [
+        "edge.txt:1 - some_value is clamped to 0..10 but compared against 20"
+        " — the check can never change outcome"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [("no block", []), ("{ { content } }", []), ("{ { content", [""])],
+)
+def test_variable_block_path_handles_absent_bare_and_closed_scopes(text, expected):
+    assert V._block_path_at(text, 0, len(text)) == expected

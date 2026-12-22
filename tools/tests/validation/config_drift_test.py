@@ -41,8 +41,7 @@ PRECOMMIT = REPO_ROOT / ".pre-commit-config.yaml"
 CI_ENTRY = REPO_ROOT / ".github" / "workflows" / "test-suite.yml"
 REPORT_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "validation-report.yml"
 VALIDATOR_CACHE_WORKFLOW = REPO_ROOT / ".github" / "workflows" / "validator-cache.yml"
-DOCS_ENTRY = CI_ENTRY.with_name("docs-quality.yml")
-DOCS_QUALITY_WORKFLOW = DOCS_ENTRY.with_name("docs-quality-job.yml")
+MACOS_TOOLS_WORKFLOW = CI_ENTRY.with_name("tools-tests-macos.yml")
 SETUP_MD_PYTHON = REPO_ROOT / ".github" / "actions" / "setup-md-python" / "action.yml"
 DEVELOPER_SETUP = (
     REPO_ROOT / "docs" / "src" / "content" / "resources" / "developer-setup.md"
@@ -186,11 +185,8 @@ def test_test_suite_replaces_old_workflows():
     assert not [path for path in leftovers if path.exists()]
 
 
-@pytest.mark.parametrize(
-    "entry,implementation",
-    [(CI_ENTRY, CI_WORKFLOW), (DOCS_ENTRY, DOCS_QUALITY_WORKFLOW)],
-)
-def test_fork_prs_run_the_same_checks_with_read_only_cache(entry, implementation):
+def test_fork_prs_run_the_same_checks_with_read_only_cache():
+    entry, implementation = CI_ENTRY, CI_WORKFLOW
     config = yaml.safe_load(entry.read_text(encoding="utf-8"))
     jobs = config["jobs"]
     assert set(jobs) == {"fork", "repository"}
@@ -216,16 +212,17 @@ def test_fork_prs_run_the_same_checks_with_read_only_cache(entry, implementation
 def test_docs_quality_runs_in_suite_and_feeds_the_report():
     workflow = suite_workflow()
     job = workflow["jobs"]["docs-quality"]
-    assert job["uses"] == "./.github/workflows/docs-quality-job.yml"
-    assert "needs.detect-changes.outputs.docs" in job["if"]
-    assert "full_suite" in job["if"]
+    assert job["if"] == "needs.detect-changes.outputs.docs == 'true'"
     assert "docs-quality" in workflow["jobs"]["report"]["needs"]
+    assert "docs-quality" in workflow["jobs"]["gate"]["needs"]
     detect = workflow["jobs"]["detect-changes"]
     assert detect["outputs"]["docs"] == "${{ steps.groups.outputs.docs }}"
-    assert "workflow_call" in _workflow_trigger(DOCS_QUALITY_WORKFLOW)
-    text = DOCS_QUALITY_WORKFLOW.read_text(encoding="utf-8")
-    assert "suite-run.json" in text
-    assert "docs-quality-results" in text
+    commands = _job_commands(workflow, "docs-quality")
+    assert "check_docs.py" in commands
+    assert "suite-run.json" in commands
+    upload = workflow_step("docs-quality", "Upload docs-quality results")
+    assert upload["with"]["name"] == "docs-quality-results"
+    assert not list(CI_WORKFLOW.parent.glob("docs-quality*.yml"))
 
 
 def test_change_groups_cover_every_batch_group():
@@ -252,11 +249,7 @@ def _job_commands(workflow, job):
 def test_tools_linux_collects_coverage():
     workflow = suite_workflow()
     tools = workflow["jobs"]["tools-tests"]
-    matrix = tools["strategy"]["matrix"]["os"]
-    assert "offline-report-only == 'true'" in matrix
-    pilot, full = map(json.loads, re.findall(r"'(\[[^']+\])'", matrix))
-    assert pilot == ["Linux", "Windows"]
-    assert full == ["Linux", "macOS", "Windows"]
+    assert tools["strategy"]["matrix"]["os"] == ["Linux", "Windows"]
     steps = {step["id"]: step for step in tools["steps"] if "id" in step}
     assert steps["dependencies"]["with"]["analysis"] == "${{ matrix.os == 'Linux' }}"
     assert "matrix.os == 'Linux'" in steps["unit"]["if"]
@@ -314,7 +307,6 @@ def test_python_version_declarations_agree():
     for path in (
         SETUP_MD_PYTHON,
         VALIDATOR_CACHE_WORKFLOW,
-        DOCS_QUALITY_WORKFLOW,
         DEVELOPER_SETUP,
         TOOLS_README,
     ):
@@ -322,10 +314,10 @@ def test_python_version_declarations_agree():
 
     action = yaml.safe_load(SETUP_MD_PYTHON.read_text(encoding="utf-8"))
     cache = yaml.safe_load(VALIDATOR_CACHE_WORKFLOW.read_text(encoding="utf-8"))
-    docs = yaml.safe_load(DOCS_QUALITY_WORKFLOW.read_text(encoding="utf-8"))
     assert _setup_python_version(action["runs"]["steps"]) == version
     assert _setup_python_version(cache["jobs"]["build-cache"]["steps"]) == version
-    assert _setup_python_version(docs["jobs"]["docs-quality"]["steps"]) == version
+    docs_steps = suite_workflow()["jobs"]["docs-quality"]["steps"]
+    assert _setup_python_version(docs_steps) == version
     assert "3.x" not in SETUP_MD_PYTHON.read_text(encoding="utf-8")
     assert "3.x" not in VALIDATOR_CACHE_WORKFLOW.read_text(encoding="utf-8")
 
@@ -348,8 +340,7 @@ def test_tools_checkout_exposes_consumed_configuration():
         ".github/workflows/test-suite.yml",
         ".github/workflows/test-suite-jobs.yml",
         ".github/workflows/validator-cache.yml",
-        ".github/workflows/docs-quality.yml",
-        ".github/workflows/docs-quality-job.yml",
+        ".github/workflows/tools-tests-macos.yml",
         ".github/workflows/nightly-pr-validation.yml",
         ".github/workflows/pr-cache-cleanup.yml",
         "docs/src/content/resources/developer-setup.md",
@@ -359,6 +350,18 @@ def test_tools_checkout_exposes_consumed_configuration():
     assert not {"localisation", "resources"} & sparse
     assert checkout["with"]["fetch-depth"] == 1
     assert checkout["with"]["filter"] == "blob:none"
+
+
+def test_macos_tools_tests_run_after_merge_on_the_same_tree():
+    macos = yaml.safe_load(MACOS_TOOLS_WORKFLOW.read_text(encoding="utf-8"))
+    assert _workflow_trigger(MACOS_TOOLS_WORKFLOW)["push"]["branches"] == ["main"]
+    job = macos["jobs"]["tools-tests"]
+    assert job["runs-on"] == "macos-latest"
+    suite_checkout = suite_workflow()["jobs"]["tools-tests"]["steps"][0]["with"]
+    macos_checkout = job["steps"][0]["with"]
+    assert macos_checkout["sparse-checkout"] == suite_checkout["sparse-checkout"]
+    pytest_run = workflow_step("tools-tests", "Run cross-platform unit tests")["run"]
+    assert pytest_run in [step.get("run") for step in job["steps"]]
 
 
 def test_content_tests_run_once_with_the_game_tree():
@@ -718,7 +721,10 @@ def test_gate_steps_cannot_be_switched_off():
         assert "continue-on-error" not in job, name
         for step in job.get("steps", []):
             label = f"{name}: {step.get('name') or step.get('id')}"
-            assert "continue-on-error" not in step, label
+            advisory_lookup = (
+                name == "prepare-workspace" and step.get("id") == "baseline-lookup"
+            )
+            assert ("continue-on-error" in step) == advisory_lookup, label
             condition = str(step.get("if", "")).replace("${{", "").replace("}}", "")
             assert condition.strip().lower() != "false", label
 
@@ -1290,6 +1296,34 @@ def test_base_scan_recomputes_only_a_missing_base_baseline():
     assert "restore-baseline.outputs.cache-matched-key == ''" in download["if"]
 
 
+def test_base_scan_reuses_only_a_successful_workspace_baseline_lookup():
+    jobs = suite_workflow()["jobs"]
+    prepare = jobs["prepare-workspace"]
+    scan = jobs["baseline-scan"]
+    assert set(scan["needs"]) == {"detect-changes", "prepare-workspace"}
+    assert prepare["env"]["BASELINE_SHA"] == scan["env"]["BASELINE_SHA"]
+    assert " ".join(prepare["outputs"]["baseline-cached"].split()) == (
+        "${{ steps.baseline-lookup.outcome == 'success' && "
+        "steps.baseline-lookup.outputs.cache-matched-key != '' }}"
+    )
+    lookup = workflow_step("prepare-workspace", "Look up the base commit's baseline")
+    fallback = workflow_step("baseline-scan", "Look up the base commit's baseline")
+    restore = workflow_step("report", "Restore validation baseline")
+    assert lookup["uses"] == fallback["uses"] == restore["uses"]
+    assert (
+        lookup["with"] == fallback["with"] == {**restore["with"], "lookup-only": True}
+    )
+    assert lookup["continue-on-error"] is True
+    assert lookup["timeout-minutes"] == 1
+    assert " ".join(scan["if"].split()) == (
+        "!cancelled() && needs.detect-changes.result == 'success' && "
+        "(needs.detect-changes.outputs.full_suite == 'true' || "
+        "needs.detect-changes.outputs.content == 'true') && "
+        "(needs.prepare-workspace.result != 'success' || "
+        "needs.prepare-workspace.outputs.baseline-cached != 'true')"
+    )
+
+
 @pytest.mark.skipif(sys.platform == "win32", reason="the step runs in bash on Linux")
 @pytest.mark.parametrize(
     ("path", "changed"),
@@ -1430,9 +1464,12 @@ def test_every_fingerprint_site_hashes_the_same_inputs():
 
 def test_tools_quality_checks_are_wired_in_precommit_and_ci():
     hooks = _precommit_hooks()
-    assert {"black-tools", "pylint-tools", "mypy-tools"} <= hooks.keys()
-    assert hooks["black-tools"]["entry"] == "black"
-    assert hooks["pylint-tools"]["entry"].startswith("pylint ")
+    assert {"ruff", "black-tools", "pylint-tools", "mypy-tools"} <= hooks.keys()
+    runner = "python tools/run_quality.py"
+    assert hooks["ruff"]["entry"] == f"{runner} ruff check --force-exclude"
+    assert hooks["ruff"]["args"] == ["--fix"]
+    assert hooks["black-tools"]["entry"] == f"{runner} black"
+    assert hooks["pylint-tools"]["entry"] == f"{runner} pylint --reports=no --score=no"
     assert hooks["mypy-tools"]["entry"] == "mypy"
     text = CI_WORKFLOW.read_text(encoding="utf-8")
     assert "ruff check tools" in text
@@ -1451,6 +1488,16 @@ def test_tools_quality_checks_are_wired_in_precommit_and_ci():
     ):
         assert package in pyproject
     assert Coverage().config.include_namespace_packages is True
+
+
+def test_precommit_does_not_start_a_worker_pool_per_file_batch():
+    config = yaml.safe_load(PRECOMMIT.read_text(encoding="utf-8"))
+    assert not [
+        hook["id"]
+        for repo in config["repos"]
+        for hook in repo["hooks"]
+        if hook.get("pass_filenames", True) and not hook.get("require_serial")
+    ]
 
 
 def test_mypy_hook_files_match_mypy_config():
@@ -1476,6 +1523,7 @@ def test_pytest_collection_gate_cannot_self_exclude():
     assert "-o addopts=" in prepush_guard
     assert "run_suite.py tools/tests -o addopts=" in prepush_suite
     assert "python_files=*_test.py" in prepush_suite
+    assert prepush_suite.endswith("-n auto")
     text = CI_WORKFLOW.read_text(encoding="utf-8")
     assert "tools/tests/collection_layout_test.py" in text
     assert "--cov --cov-branch" in text

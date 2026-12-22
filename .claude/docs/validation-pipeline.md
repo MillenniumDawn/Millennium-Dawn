@@ -10,7 +10,8 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
 ## Hard gate
 
 - `python -m pytest` must stay green. CI runs it on every PR touching `tools/` on
-  Linux and Windows, and on macOS except for the narrow offline-report lane below.
+  Linux and Windows. macOS runs after merge to main (`tools-tests-macos.yml`), so a
+  macOS-only break shows up there, not on the PR.
   Run it locally before merging any `tools/` change.
 - A validator change and its regression tests are one change. Update a `*_test.py` to
   the new correct behavior in the same commit. If the test holds the correct invariant,
@@ -29,7 +30,7 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
   named in the workflow.
 - The offline-report lane applies only when every changed path is in the explicit
   allowlist in `tools/validation/change_groups.py`. It keeps Linux coverage,
-  Windows tools tests, and tools quality, but omits macOS and Content tests. A
+  Windows tools tests, and tools quality, but omits Content tests. A
   mixed change or manual/nightly dispatch retains the existing checks.
 - `.jscpd.json` fails the quality job on one pasted block, in tools code as well as
   tests. Factor the shared block into a helper, and run
@@ -109,9 +110,11 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
   the lowercased base-game and DLC manifest. It does not check clone load order,
   cultural sprite tier coverage, cosmetic-tag fallback, or whether a mod override
   hides a definition listed in the vanilla manifest.
-- `validate_file_naming.py` warns on scripted localisation filename prefixes, suffixes,
-  and country tags. In events and the opted-in country script directories, it also
-  warns on a bare `TAG.txt` when the same folder has a `TAG_<topic>.txt` sibling.
+- `validate_file_naming.py` warns on filename prefixes, suffixes, and country tags in
+  `common/scripted_localisation/`, `common/opinion_modifiers/`,
+  `common/dynamic_modifiers/`, and `common/ideas/`. In events and the opted-in country
+  script directories, it also warns on a bare `TAG.txt` when the same folder has a
+  `TAG_<topic>.txt` sibling.
   A standalone `TAG.txt`, the numbered naming rules, and files in other folders
   are unaffected.
 - The hosted MIO reference check reads changed callers in `common/`, `events/`, and
@@ -120,12 +123,17 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
   equipment change, so the batch does not also run the reference check.
 - Interface changes select the focus-tree validator so removing or renaming a sprite
   can report a missing focus icon even when the focus is unchanged.
-- Everything that fans out shares `cpu_budget()` in `tools/shared_utils.py`: 75% of the
-  cores locally, all of them on CI. `MD_MAX_WORKERS=N` overrides it.
+- `cpu_budget()` in `tools/shared_utils.py` defaults to four workers or fewer on
+  smaller machines. CI uses all available CPUs. A positive `MD_MAX_WORKERS` overrides
+  either default. Pre-commit processes file batches serially so concurrent copies
+  cannot each start a full worker pool. `tools/run_quality.py` passes the budget to
+  Ruff, Black and pylint. The push hook uses `pytest -n auto`; its workers run nested
+  tools serially unless a test explicitly exercises a pool.
 
 ## CI artifacts and reports
 
-- `test-suite.yml` and `docs-quality.yml` run the same jobs for fork and local PRs.
+- `test-suite.yml` runs the same jobs for fork and local PRs. Its `Docs quality` job
+  runs only when `docs/`, `tools/docs_checks/`, or `test-suite-jobs.yml` changes.
   Fork PRs can restore MD caches, but get a read-only cache token: a miss runs cold.
   Same-repository PRs can save under their merge ref. Only workflows running in a
   fork can save in that fork. Artifacts and PR validation do not depend on a cache hit.

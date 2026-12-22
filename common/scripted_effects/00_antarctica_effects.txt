@@ -131,14 +131,14 @@ antarctica_setup_research_station = {
 			set_variable = { selected_antarctica_station = station_id }
 			set_variable = { selected_antarctica_station_controller = THIS.id }
 		}
-		log = "[GetDateText]: [Root.GetName]: Set up research station in Antarctica. Station ID: [?station_id] with controller [Root.GetName]."
+		log = "[GetDateText]: [Root.GetTag]: Set up research station in Antarctica. Station ID: [?station_id] with controller [Root.GetTag]."
 	}
 	else_if = {
 		limit = { check_variable = { global.antarctica_station_exists^station_id > 0 } }
-		log = "[GetDateText]: [Root.GetName]: Failed to set up research station in Antarctica. Station ID: [?station_id] already exists."
+		log = "[GetDateText]: [Root.GetTag]: Failed to set up research station in Antarctica. Station ID: [?station_id] already exists."
 	}
 	else = {
-		log = "[GetDateText]: [Root.GetName]: Failed to set up research station in Antarctica. All 70 display slots are occupied."
+		log = "[GetDateText]: [Root.GetTag]: Failed to set up research station in Antarctica. All 70 display slots are occupied."
 	}
 }
 
@@ -260,7 +260,7 @@ antarctica_initialize_station_display_arrays = {
 		set_variable = { selected_antarctica_station_name_id = 0 }
 
 		set_global_flag = antarctica_station_display_initialized
-		log = "[GetDateText]: [Root.GetName]: Initialized Antarctica station display arrays."
+		log = "[GetDateText]: [Root.GetTag]: Initialized Antarctica station display arrays."
 	}
 }
 
@@ -422,8 +422,7 @@ antarctica_recalculate_station_module_outputs = {
 			multiply_temp_variable = { out_fuel_usage = fuel_usage_multiplier }
 		}
 
-		add_to_temp_variable = { out_iteration_speed_multiplier = out_staff_satisfaction }
-		clamp_temp_variable = { var = out_iteration_speed_multiplier min = 0 }
+		set_temp_variable = { out_iteration_speed_multiplier = { value = out_iteration_speed_multiplier add = out_staff_satisfaction max = 0 } }
 
 		set_temp_variable = { out_fuel_capacity_days = 0 }
 		if = {
@@ -486,7 +485,7 @@ antarctica_set_station_module = {
 		}
 
 		add_to_variable = { global.missile_ui_updated = 1 }
-		log = "[GetDateText]: [Root.GetName]: Updated Antarctica station module. Station ID: [?station_id], Category: [?module_category], Module: [?module_id]."
+		log = "[GetDateText]: [Root.GetTag]: Updated Antarctica station module. Station ID: [?station_id], Category: [?module_category], Module: [?module_id]."
 	}
 }
 
@@ -563,7 +562,7 @@ antarctica_remove_research_station_from_display = {
 			set_variable = { selected_antarctica_station = 0 }
 		}
 
-		log = "[GetDateText]: [Root.GetName]: Removed Antarctica station from display array. Station ID: [?station_id]."
+		log = "[GetDateText]: [Root.GetTag]: Removed Antarctica station from display array. Station ID: [?station_id]."
 	}
 }
 
@@ -723,8 +722,7 @@ antarctica_remove_research_station = {
 			clr_country_flag = antarctica_has_active_station
 		}
 		antarctica_remove_research_station_from_display = yes
-		add_to_variable = { global.antarctica_station_display_capacity_remaining = 1 }
-		clamp_variable = { var = global.antarctica_station_display_capacity_remaining min = 0 max = 70 }
+		set_variable = { global.antarctica_station_display_capacity_remaining = { value = global.antarctica_station_display_capacity_remaining add = 1 clamp = { min = 0 max = 70 } } }
 		if = {
 			limit = { has_idea = at_member }
 			antarctica_recalculate_country_laboratory_effects = yes
@@ -733,10 +731,10 @@ antarctica_remove_research_station = {
 			antarctica_clear_laboratory_country_effects = yes
 		}
 		add_to_variable = { global.missile_ui_updated = 1 }
-		log = "[GetDateText]: [Root.GetName]: Removed research station in Antarctica. Station ID: [?station_id] with controller [Root.GetName]."
+		log = "[GetDateText]: [Root.GetTag]: Removed research station in Antarctica. Station ID: [?station_id] with controller [Root.GetTag]."
 	}
 	else = {
-		log = "[GetDateText]: [Root.GetName]: Failed to remove research station in Antarctica. Station ID: [?station_id] does not exist or is not controlled by the current country."
+		log = "[GetDateText]: [Root.GetTag]: Failed to remove research station in Antarctica. Station ID: [?station_id] does not exist or is not controlled by the current country."
 	}
 }
 
@@ -813,10 +811,10 @@ antarctica_research_station_position = {
 		}
 
 		add_to_variable = { global.missile_ui_updated = 1 }
-		log = "[GetDateText]: [Root.GetName]: Updated Antarctica station position. Station ID: [?station_id], X: [?station_x], Y: [?station_y]."
+		log = "[GetDateText]: [Root.GetTag]: Updated Antarctica station position. Station ID: [?station_id], X: [?station_x], Y: [?station_y]."
 	}
 	else = {
-		log = "[GetDateText]: [Root.GetName]: Failed to set Antarctica station position. Station ID: [?station_id] does not exist."
+		log = "[GetDateText]: [Root.GetTag]: Failed to set Antarctica station position. Station ID: [?station_id] does not exist."
 	}
 }
 
@@ -905,7 +903,7 @@ antarctica_create_startup_research_station = {
 
 		antarctica_recalculate_station_module_outputs = yes
 
-		log = "[GetDateText]: [Root.GetName]: Created startup Antarctica station. Station ID: [?station_id], Name ID: [?station_name_id], X: [?station_x], Y: [?station_y]."
+		log = "[GetDateText]: [Root.GetTag]: Created startup Antarctica station. Station ID: [?station_id], Name ID: [?station_name_id], X: [?station_x], Y: [?station_y]."
 	}
 	else = {
 		subtract_from_variable = { global.next_antarctica_station_id = 1 }
@@ -916,8 +914,7 @@ antarctica_create_startup_research_station = {
 		limit = { has_country_flag = antarctica_station_setup_capacity_reserved }
 		if = {
 			limit = { check_variable = { station_created < 1 } }
-			add_to_variable = { global.antarctica_station_display_capacity_remaining = 1 }
-			clamp_variable = { var = global.antarctica_station_display_capacity_remaining min = 0 max = 70 }
+			set_variable = { global.antarctica_station_display_capacity_remaining = { value = global.antarctica_station_display_capacity_remaining add = 1 clamp = { min = 0 max = 70 } } }
 		}
 		clr_country_flag = antarctica_station_setup_capacity_reserved
 	}
@@ -987,7 +984,7 @@ antarctica_select_or_create_player_station = {
 
 		news_event = MD_antarctica_news.10
 
-		log = "[GetDateText]: [Root.GetName]: Started Antarctica station setup. Cost: $$[?setup_cost]b, Time: [?setup_days] days, X: [?station_x], Y: [?station_y]."
+		log = "[GetDateText]: [Root.GetTag]: Started Antarctica station setup. Cost: $$[?setup_cost]b, Time: [?setup_days] days, X: [?station_x], Y: [?station_y]."
 	}
 
 	if = {
@@ -1073,7 +1070,7 @@ antarctica_start_station_dismantle = {
 			set_variable = { antarctica_station_dismantle_target = player_station_id }
 			set_variable = { selected_antarctica_station = player_station_id }
 
-			log = "[GetDateText]: [Root.GetName]: Started Antarctica station dismantling. Station ID: [?player_station_id], Modules: [?dismantle_modules], Time: [?dismantle_days] days."
+			log = "[GetDateText]: [Root.GetTag]: Started Antarctica station dismantling. Station ID: [?player_station_id], Modules: [?dismantle_modules], Time: [?dismantle_days] days."
 		}
 	}
 }
@@ -1099,7 +1096,7 @@ antarctica_process_station_dismantle = {
 
 			clr_country_flag = antarctica_post_treaty_station_violation
 			add_to_variable = { global.missile_ui_updated = 1 }
-			log = "[GetDateText]: [Root.GetName]: Completed Antarctica station dismantling."
+			log = "[GetDateText]: [Root.GetTag]: Completed Antarctica station dismantling."
 		}
 	}
 }
@@ -1131,10 +1128,10 @@ antarctica_process_player_station_setup = {
 				set_variable = { selected_antarctica_station_controller = global.antarctica_station_controller^player_station_id }
 
 				antarctica_set_selected_station_controller = yes
-				log = "[GetDateText]: [Root.GetName]: Completed Antarctica station setup. Station ID: [?player_station_id]."
+				log = "[GetDateText]: [Root.GetTag]: Completed Antarctica station setup. Station ID: [?player_station_id]."
 			}
 			else = {
-				log = "[GetDateText]: [Root.GetName]: Antarctica station setup failed because all 70 display slots are occupied."
+				log = "[GetDateText]: [Root.GetTag]: Antarctica station setup failed because all 70 display slots are occupied."
 			}
 		}
 		add_to_variable = { global.missile_ui_updated = 1 }
@@ -1204,7 +1201,7 @@ antarctica_process_atcp_applications = {
 				add_to_array = { global.atcp_members = THIS }
 			}
 
-			log = "[GetDateText]: [Root.GetName]: Granted ATCP consultative status."
+			log = "[GetDateText]: [Root.GetTag]: Granted ATCP consultative status."
 		}
 	}
 }
@@ -1699,14 +1696,10 @@ antarctica_refresh_selected_station_iteration_values = {
 		set_variable = { selected_antarctica_station_iteration_speed_multiplier = selected_antarctica_station_output_iteration_speed_multiplier }
 		if = {
 			limit = { check_variable = { selected_antarctica_station_controller > 0 } }
-			set_variable = { global.antarctica_temp_selected_station_iteration_modifier = 1 }
 			var:selected_antarctica_station_controller = {
-				multiply_variable = { global.antarctica_temp_selected_station_iteration_modifier = modifier@antarctica_lab_iteration_progress_modifier }
+				set_temp_variable = { controller_iteration_modifier = modifier@antarctica_lab_iteration_progress_modifier }
 			}
-			add_to_variable = { selected_antarctica_station_iteration_speed_multiplier = global.antarctica_temp_selected_station_iteration_modifier }
-			clamp_variable = { var = selected_antarctica_station_iteration_speed_multiplier min = 0 }
-
-			set_variable = { global.antarctica_temp_selected_station_iteration_modifier = 0 }
+			set_variable = { selected_antarctica_station_iteration_speed_multiplier = { value = selected_antarctica_station_iteration_speed_multiplier add = controller_iteration_modifier max = 0 } }
 		}
 	}
 	else = {
@@ -1823,12 +1816,8 @@ antarctica_calculate_selected_preview_module_install_time = {
 		set_temp_variable = { install_cost_multiplier = 2 }
 	}
 
-	multiply_temp_variable = { out_construction_time = install_time_multiplier }
-
-	set_variable = { selected_antarctica_station_selected_module_install_time = out_construction_time }
+	set_variable = { selected_antarctica_station_selected_module_install_time = { value = out_construction_time multiply = install_time_multiplier round = yes clamp = { min = 1 max = 999 } } }
 	set_variable = { selected_antarctica_station_selected_module_install_time_multiplier = install_time_multiplier }
-	round_variable = selected_antarctica_station_selected_module_install_time
-	clamp_variable = { var = selected_antarctica_station_selected_module_install_time min = 1 max = 999 }
 
 	# Calculate installation cost: use actual module cost (negative value), convert to positive, and apply multiplier
 	# out_install_cost is negative (e.g., -0.5), so multiply by -1 to get positive cost
@@ -1966,7 +1955,7 @@ antarctica_queue_selected_station_module_install = {
 		set_variable = { selected_antarctica_station_install_days_remaining = selected_antarctica_station_selected_module_install_time }
 		add_to_variable = { global.missile_ui_updated = 1 }
 
-		log = "[GetDateText]: [Root.GetName]: Queued module installation for Antarctica station [?selected_antarctica_station]. Installation time: [?selected_antarctica_station_selected_module_install_time] days, Cost: $$[?selected_antarctica_station_selected_module_install_cost]b (winter multiplier: [?selected_antarctica_station_selected_module_install_time_multiplier]x)"
+		log = "[GetDateText]: [Root.GetTag]: Queued module installation for Antarctica station [?selected_antarctica_station]. Installation time: [?selected_antarctica_station_selected_module_install_time] days, Cost: $$[?selected_antarctica_station_selected_module_install_cost]b (winter multiplier: [?selected_antarctica_station_selected_module_install_time_multiplier]x)"
 	}
 }
 
@@ -2196,19 +2185,22 @@ antarctica_process_station_research_progress = {
 				# 1 * 0.2 * 7: x7 compensates for this effect running weekly instead of daily
 				set_temp_variable = { station_base_iteration_gain = 1.4 }
 
-				set_temp_variable = { total_multiplier = station_speed_multiplier }
-				set_variable = { global.antarctica_temp_station_iteration_speed_bonus = 0 }
+				set_temp_variable = { controller_iteration_modifier = 0 }
 				if = {
 					limit = { check_variable = { station_controller > 0 } }
-					set_variable = { global.antarctica_temp_station_iteration_speed_bonus = 1 }
 					var:station_controller = {
-						multiply_variable = { global.antarctica_temp_station_iteration_speed_bonus = modifier@antarctica_lab_iteration_progress_modifier }
+						set_temp_variable = { controller_iteration_modifier = modifier@antarctica_lab_iteration_progress_modifier }
 					}
-					add_to_temp_variable = { total_multiplier = global.antarctica_temp_station_iteration_speed_bonus }
 				}
-				clamp_temp_variable = { var = total_multiplier min = 0 }
-				multiply_temp_variable = { station_base_iteration_gain = total_multiplier }
-				add_to_temp_variable = { station_iteration_progress = station_base_iteration_gain }
+				set_temp_variable = {
+					station_iteration_progress = {
+						value = station_speed_multiplier
+						add = controller_iteration_modifier
+						max = 0
+						multiply = station_base_iteration_gain
+						add = station_iteration_progress
+					}
+				}
 
 				if = {
 					limit = { check_variable = { station_iteration_progress > 99 } }
@@ -2393,7 +2385,7 @@ antarctica_send_supplies_to_selected_station = {
 			set_variable = { global.antarctica_station_delivery_days_remaining^station_id = delivery_days }
 			set_variable = { global.antarctica_station_delivery_fuel_pending^station_id = max_capacity }
 
-			log = "[GetDateText]: [Root.GetName]: Ordered fuel delivery to Antarctica station [?selected_antarctica_station] for $$[?delivery_cost]b (delivery time: [?delivery_days] days)"
+			log = "[GetDateText]: [Root.GetTag]: Ordered fuel delivery to Antarctica station [?selected_antarctica_station] for $$[?delivery_cost]b (delivery time: [?delivery_days] days)"
 
 			antarctica_set_selected_station_controller = yes
 			add_to_variable = { global.missile_ui_updated = 1 }
@@ -2405,7 +2397,7 @@ antarctica_send_supplies_to_selected_station = {
 					check_variable = { delivery_fuel_pending > 0 }
 				}
 			}
-			log = "[GetDateText]: [Root.GetName]: Fuel delivery already in progress for Antarctica station [?selected_antarctica_station]."
+			log = "[GetDateText]: [Root.GetTag]: Fuel delivery already in progress for Antarctica station [?selected_antarctica_station]."
 		}
 	}
 }
@@ -2957,8 +2949,7 @@ antarctica_apply_single_laboratory_iteration_reward = {
 
 		if = {
 			limit = { check_variable = { antarctica_lab_iter_population_growth_factor < 0.1 } }
-			add_to_variable = { antarctica_lab_iter_population_growth_factor = 0.002 }
-			clamp_variable = { var = antarctica_lab_iter_population_growth_factor max = 0.1 }
+			set_variable = { antarctica_lab_iter_population_growth_factor = { value = antarctica_lab_iter_population_growth_factor add = 0.002 min = 0.1 } }
 			add_to_variable = { antarctica_lab_population_growth_factor = 0.002 }
 		}
 
@@ -2971,15 +2962,13 @@ antarctica_apply_single_laboratory_iteration_reward = {
 
 		if = {
 			limit = { check_variable = { antarctica_lab_iter_gnss_production_speed_modifier < 0.15 } }
-			add_to_variable = { antarctica_lab_iter_gnss_production_speed_modifier = 0.015 }
-			clamp_variable = { var = antarctica_lab_iter_gnss_production_speed_modifier max = 0.15 }
+			set_variable = { antarctica_lab_iter_gnss_production_speed_modifier = { value = antarctica_lab_iter_gnss_production_speed_modifier add = 0.015 min = 0.15 } }
 			add_to_variable = { antarctica_lab_gnss_production_speed_modifier = 0.015 }
 		}
 
 		if = {
 			limit = { check_variable = { antarctica_lab_iter_effects_from_civ_satellites < 0.1 } }
-			add_to_variable = { antarctica_lab_iter_effects_from_civ_satellites = 0.01 }
-			clamp_variable = { var = antarctica_lab_iter_effects_from_civ_satellites max = 0.1 }
+			set_variable = { antarctica_lab_iter_effects_from_civ_satellites = { value = antarctica_lab_iter_effects_from_civ_satellites add = 0.01 min = 0.1 } }
 			add_to_variable = { antarctica_lab_effects_from_civ_satellites = 0.01 }
 		}
 
@@ -2991,15 +2980,13 @@ antarctica_apply_single_laboratory_iteration_reward = {
 
 		if = {
 			limit = { check_variable = { antarctica_lab_iter_spysat_production_speed_modifier < 0.15 } }
-			add_to_variable = { antarctica_lab_iter_spysat_production_speed_modifier = 0.015 }
-			clamp_variable = { var = antarctica_lab_iter_spysat_production_speed_modifier max = 0.15 }
+			set_variable = { antarctica_lab_iter_spysat_production_speed_modifier = { value = antarctica_lab_iter_spysat_production_speed_modifier add = 0.015 min = 0.15 } }
 			add_to_variable = { antarctica_lab_spysat_production_speed_modifier = 0.015 }
 		}
 
 		if = {
 			limit = { check_variable = { antarctica_lab_iter_effects_from_mil_satellites < 0.1 } }
-			add_to_variable = { antarctica_lab_iter_effects_from_mil_satellites = 0.01 }
-			clamp_variable = { var = antarctica_lab_iter_effects_from_mil_satellites max = 0.1 }
+			set_variable = { antarctica_lab_iter_effects_from_mil_satellites = { value = antarctica_lab_iter_effects_from_mil_satellites add = 0.01 min = 0.1 } }
 			add_to_variable = { antarctica_lab_effects_from_mil_satellites = 0.01 }
 		}
 
@@ -3011,15 +2998,13 @@ antarctica_apply_single_laboratory_iteration_reward = {
 
 		if = {
 			limit = { check_variable = { antarctica_lab_iter_health_cost_multiplier_modifier > -0.1 } }
-			add_to_variable = { antarctica_lab_iter_health_cost_multiplier_modifier = -0.015 }
-			clamp_variable = { var = antarctica_lab_iter_health_cost_multiplier_modifier min = -0.1 }
+			set_variable = { antarctica_lab_iter_health_cost_multiplier_modifier = { value = antarctica_lab_iter_health_cost_multiplier_modifier add = -0.015 max = -0.1 } }
 			add_to_variable = { antarctica_lab_health_cost_multiplier_modifier = -0.015 }
 		}
 
 		if = {
 			limit = { check_variable = { antarctica_lab_iter_acclimatization_cold_climate_gain_factor < 0.1 } }
-			add_to_variable = { antarctica_lab_iter_acclimatization_cold_climate_gain_factor = 0.01 }
-			clamp_variable = { var = antarctica_lab_iter_acclimatization_cold_climate_gain_factor max = 0.1 }
+			set_variable = { antarctica_lab_iter_acclimatization_cold_climate_gain_factor = { value = antarctica_lab_iter_acclimatization_cold_climate_gain_factor add = 0.01 min = 0.1 } }
 			add_to_variable = { antarctica_lab_acclimatization_cold_climate_gain_factor = 0.01 }
 		}
 
@@ -3034,8 +3019,7 @@ antarctica_apply_single_laboratory_iteration_reward = {
 				check_variable = { station_illegal_activities > 0 }
 				check_variable = { antarctica_lab_iter_naval_detection < 0.1 }
 			}
-			add_to_variable = { antarctica_lab_iter_naval_detection = 0.013 }
-			clamp_variable = { var = antarctica_lab_iter_naval_detection max = 0.1 }
+			set_variable = { antarctica_lab_iter_naval_detection = { value = antarctica_lab_iter_naval_detection add = 0.013 min = 0.1 } }
 			add_to_variable = { antarctica_lab_naval_detection = 0.013 }
 		}
 
@@ -3048,8 +3032,7 @@ antarctica_apply_single_laboratory_iteration_reward = {
 
 		if = {
 			limit = { check_variable = { antarctica_lab_iter_local_resources_factor < 0.15 } }
-			add_to_variable = { antarctica_lab_iter_local_resources_factor = 0.01 }
-			clamp_variable = { var = antarctica_lab_iter_local_resources_factor max = 0.15 }
+			set_variable = { antarctica_lab_iter_local_resources_factor = { value = antarctica_lab_iter_local_resources_factor add = 0.01 min = 0.15 } }
 			add_to_variable = { antarctica_lab_local_resources_factor = 0.01 }
 		}
 
@@ -3062,8 +3045,7 @@ antarctica_apply_single_laboratory_iteration_reward = {
 
 		if = {
 			limit = { check_variable = { antarctica_lab_iter_nuclear_fuel_consumption_modifier > -0.15 } }
-			add_to_variable = { antarctica_lab_iter_nuclear_fuel_consumption_modifier = -0.01 }
-			clamp_variable = { var = antarctica_lab_iter_nuclear_fuel_consumption_modifier min = -0.15 }
+			set_variable = { antarctica_lab_iter_nuclear_fuel_consumption_modifier = { value = antarctica_lab_iter_nuclear_fuel_consumption_modifier add = -0.01 max = -0.15 } }
 			add_to_variable = { antarctica_lab_nuclear_fuel_consumption_modifier = -0.01 }
 		}
 
@@ -3081,8 +3063,7 @@ antarctica_apply_single_laboratory_iteration_reward = {
 
 		if = {
 			limit = { check_variable = { antarctica_lab_iter_production_speed_radar_station_factor < 0.15 } }
-			add_to_variable = { antarctica_lab_iter_production_speed_radar_station_factor = 0.013 }
-			clamp_variable = { var = antarctica_lab_iter_production_speed_radar_station_factor max = 0.15 }
+			set_variable = { antarctica_lab_iter_production_speed_radar_station_factor = { value = antarctica_lab_iter_production_speed_radar_station_factor add = 0.013 min = 0.15 } }
 			add_to_variable = { antarctica_lab_production_speed_radar_station_factor = 0.013 }
 		}
 
@@ -3091,8 +3072,7 @@ antarctica_apply_single_laboratory_iteration_reward = {
 				check_variable = { station_illegal_activities > 0 }
 				check_variable = { antarctica_lab_iter_intel_network_gain_factor < 0.15 }
 			}
-			add_to_variable = { antarctica_lab_iter_intel_network_gain_factor = 0.012 }
-			clamp_variable = { var = antarctica_lab_iter_intel_network_gain_factor max = 0.15 }
+			set_variable = { antarctica_lab_iter_intel_network_gain_factor = { value = antarctica_lab_iter_intel_network_gain_factor add = 0.012 min = 0.15 } }
 			add_to_variable = { antarctica_lab_intel_network_gain_factor = 0.012 }
 		}
 
@@ -3109,15 +3089,13 @@ antarctica_apply_single_laboratory_iteration_reward = {
 
 		if = {
 			limit = { check_variable = { antarctica_lab_iter_air_mission_efficiency < 0.15 } }
-			add_to_variable = { antarctica_lab_iter_air_mission_efficiency = 0.012 }
-			clamp_variable = { var = antarctica_lab_iter_air_mission_efficiency max = 0.15 }
+			set_variable = { antarctica_lab_iter_air_mission_efficiency = { value = antarctica_lab_iter_air_mission_efficiency add = 0.012 min = 0.15 } }
 			add_to_variable = { antarctica_lab_air_mission_efficiency = 0.012 }
 		}
 
 		if = {
 			limit = { check_variable = { antarctica_lab_iter_carrier_traffic < 0.15 } }
-			add_to_variable = { antarctica_lab_iter_carrier_traffic = 0.013 }
-			clamp_variable = { var = antarctica_lab_iter_carrier_traffic max = 0.15 }
+			set_variable = { antarctica_lab_iter_carrier_traffic = { value = antarctica_lab_iter_carrier_traffic add = 0.013 min = 0.15 } }
 			add_to_variable = { antarctica_lab_carrier_traffic = 0.013 }
 		}
 
@@ -3129,22 +3107,19 @@ antarctica_apply_single_laboratory_iteration_reward = {
 
 		if = {
 			limit = { check_variable = { antarctica_lab_iter_screening_efficiency < 0.15 } }
-			add_to_variable = { antarctica_lab_iter_screening_efficiency = 0.018 }
-			clamp_variable = { var = antarctica_lab_iter_screening_efficiency max = 0.15 }
+			set_variable = { antarctica_lab_iter_screening_efficiency = { value = antarctica_lab_iter_screening_efficiency add = 0.018 min = 0.15 } }
 			add_to_variable = { antarctica_lab_screening_efficiency = 0.018 }
 		}
 
 		if = {
 			limit = { check_variable = { antarctica_lab_iter_air_accidents_factor > -0.15 } }
-			add_to_variable = { antarctica_lab_iter_air_accidents_factor = -0.012 }
-			clamp_variable = { var = antarctica_lab_iter_air_accidents_factor min = -0.15 }
+			set_variable = { antarctica_lab_iter_air_accidents_factor = { value = antarctica_lab_iter_air_accidents_factor add = -0.012 max = -0.15 } }
 			add_to_variable = { antarctica_lab_air_accidents_factor = -0.012 }
 		}
 
 		if = {
 			limit = { check_variable = { antarctica_lab_iter_airforce_intel_factor < 0.15 } }
-			add_to_variable = { antarctica_lab_iter_airforce_intel_factor = 0.015 }
-			clamp_variable = { var = antarctica_lab_iter_airforce_intel_factor max = 0.15 }
+			set_variable = { antarctica_lab_iter_airforce_intel_factor = { value = antarctica_lab_iter_airforce_intel_factor add = 0.015 min = 0.15 } }
 			add_to_variable = { antarctica_lab_airforce_intel_factor = 0.015 }
 		}
 	}
@@ -3154,8 +3129,7 @@ antarctica_apply_single_laboratory_iteration_reward = {
 
 		if = {
 			limit = { check_variable = { antarctica_lab_iter_productivity_growth_modifier < 0.18 } }
-			add_to_variable = { antarctica_lab_iter_productivity_growth_modifier = 0.03 }
-			clamp_variable = { var = antarctica_lab_iter_productivity_growth_modifier max = 0.18 }
+			set_variable = { antarctica_lab_iter_productivity_growth_modifier = { value = antarctica_lab_iter_productivity_growth_modifier add = 0.03 min = 0.18 } }
 			add_to_variable = { antarctica_lab_productivity_growth_modifier = 0.03 }
 		}
 
@@ -3442,14 +3416,13 @@ antarctica_trigger_blizzard_event = {
 	set_variable = { global.antarctica_blizzard_days_remaining = blizzard_duration }
 	set_variable = { global.antarctica_blizzard_next_damage_check = 14 }
 
-	log = "[GetDateText]: [Root.GetName]: Antarctica blizzard started. Duration: [?blizzard_duration] days"
+	log = "[GetDateText]: [Root.GetTag]: Antarctica blizzard started. Duration: [?blizzard_duration] days"
 }
 
 antarctica_process_blizzard_daily = {
 	if = {
 		limit = { has_global_flag = antarctica_blizzard_active }
-		add_to_variable = { global.antarctica_blizzard_days_remaining = -1 }
-		clamp_variable = { var = global.antarctica_blizzard_days_remaining min = 0 }
+		set_variable = { global.antarctica_blizzard_days_remaining = { value = global.antarctica_blizzard_days_remaining subtract = 1 max = 0 } }
 		add_to_variable = { global.antarctica_blizzard_next_damage_check = -1 }
 
 		if = {
@@ -3462,7 +3435,7 @@ antarctica_process_blizzard_daily = {
 			limit = { check_variable = { global.antarctica_blizzard_days_remaining < 1 } }
 			clr_global_flag = antarctica_blizzard_active
 			antarctica_start_blizzard_repairs = yes
-			log = "[GetDateText]: [Root.GetName]: Antarctica blizzard ended. Starting module repairs."
+			log = "[GetDateText]: [Root.GetTag]: Antarctica blizzard ended. Starting module repairs."
 		}
 	}
 }
@@ -3598,7 +3571,7 @@ antarctica_roll_blizzard_damage_for_slot = {
 
 		clamp_temp_variable = { var = out_reliability min = 0 max = 100 }
 		set_temp_variable_to_random = { var = blizzard_damage_roll min = 0 max = 99 }
-		log = "[GetDateText]: [Root.GetName]: Antarctica blizzard check station = [?station_id] slot = [?blizzard_slot] module = [?station_lab_module] reliability = [?out_reliability] roll = [?blizzard_damage_roll]"
+		log = "[GetDateText]: [Root.GetTag]: Antarctica blizzard check station = [?station_id] slot = [?blizzard_slot] module = [?station_lab_module] reliability = [?out_reliability] roll = [?blizzard_damage_roll]"
 
 		if = {
 			limit = {
@@ -3645,7 +3618,7 @@ antarctica_mark_blizzard_slot_damaged = {
 	set_temp_variable = { station_controller = global.antarctica_station_controller^station_id }
 	antarctica_recalculate_station_module_outputs = yes
 	set_temp_variable = { station_damage_applied = 1 }
-	log = "[GetDateText]: [Root.GetName]: Antarctica module damaged station = [?station_id] slot = [?blizzard_slot] module = [?station_lab_module]"
+	log = "[GetDateText]: [Root.GetTag]: Antarctica module damaged station = [?station_id] slot = [?blizzard_slot] module = [?station_lab_module]"
 	if = {
 		limit = { check_variable = { station_controller > 0 } }
 		var:station_controller = {

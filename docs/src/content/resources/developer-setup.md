@@ -62,7 +62,7 @@ git merge upstream/main
 Or rebase if you prefer a cleaner history:
 
 ```bash
-git checkout my-feature
+git checkout feat/serbian-elections
 git rebase main
 ```
 
@@ -136,7 +136,7 @@ Hooks run automatically on every `git commit`. They catch:
 
 ```bash
 # Run all hooks on specific files
-pre-commit run --files common/national_focus/05_SER_focus.txt
+pre-commit run --files common/national_focus/05_serbia.txt
 
 # Run a specific hook
 pre-commit run md-validate-content
@@ -176,7 +176,7 @@ All development scripts live in `tools/` and can be run by short name:
 ```bash
 python3 tools/run.py --list                           # see all tools
 python3 tools/run.py estimate_gdp USA                 # run by name
-python3 tools/run.py find_idea common/ideas/Greek.txt # partial match works
+python3 tools/run.py find_idea common/ideas/99_GRE_ideas.txt # partial match works
 python3 tools/run.py publish_workshop release --full  # pass args through
 ```
 
@@ -255,16 +255,9 @@ The use of AI tools is permitted provided you follow the AI stylization guide.
 - **Docs/PRs**:
   - AI may draft. Review for accuracy as these are used by Players when looking for more information.
   - AI-generated PRs must include this exact line in the body: "This is an AI-generated PR. Please review accordingly."
-- **Accountability**:
-- Any code that the AI generates, you own, so you are responsible for any issues that may arise from the utilization of this technology.
-- **Attributions**:
-  - Any "Claude" or "Codex" attributions must be removed and the commit must be signed by you.
-    - This includes the following:
-      - "Generated with" footers.
-      - Co Authored by trailers
-      - Links to Claude sessions
-
-The entire point of this is that you are the owner, author, and creator. If you are unwilling to do that then your contributions are not welcome here at Millennium Dawn.
+- **Accountability**: You own the changes. Review and sign your own commits. Do
+  not have an assistant sign for you. Remove AI attribution trailers, generated
+  footers and links to assistant sessions. Keep the required body disclosures.
 
 ---
 
@@ -300,10 +293,10 @@ If you are editing the docs site, see the [Contributing Guide](/dev-resources/co
 # Day-to-Day Workflow
 
 1. **Pull latest** from `main` (or your feature branch).
-2. **Create a branch** for your work: `git checkout -b my-feature`.
+2. **Create a branch** for your work: `git checkout -b feat/serbian-elections`.
 3. **Make changes**: edit files, test in-game.
 4. **Commit**: pre-commit hooks run automatically and flag issues.
-5. **Push** your branch: `git push origin my-feature`.
+5. **Push** your branch: `git push origin feat/serbian-elections`.
 6. **Open a PR** against `main` on GitHub.
 7. **CI validates** your PR automatically. Fix any issues flagged.
 8. **Team leader reviews** and merges.
@@ -315,17 +308,14 @@ PR descriptions start with `## Bottom line`. Explain why when it is not obvious;
 include changed behavior and any limits, not a file-by-file narration. Keep reviews
 to findings with paths, impact, and a suggested fix. Say what was not verified.
 
-Do not add AI attribution trailers or tool-generated footers. Add `Changelog.txt`
-entries only when requested.
+Do not add AI attribution trailers or tool-generated footers. Follow the
+[Changelog Guide](/dev-resources/changelog-guide/) for player-facing changes.
+Skip `Changelog.txt` for internal-only work.
 
 ## Branch Naming
 
-Use descriptive branch names:
-
-- `ser-focus-tree`: new Serbian focus tree.
-- `fix-election-event-bug`: bug fix.
-- `ai-strategy-updates`: AI behavior changes.
-- `docs-developer-guide`: documentation work.
+Follow [Branching Strategy](/dev-resources/git-workflow/#branching-strategy) for
+issue branches, task prefixes and examples.
 
 ---
 

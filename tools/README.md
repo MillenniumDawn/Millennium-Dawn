@@ -40,17 +40,24 @@ add it.
 ```bash
 python -m pytest -n auto --cov --cov-branch --cov-report= --cov-fail-under=0
 python -m coverage report
-ruff check tools
-black --check tools
-pylint tools -j 0 --reports=no --score=no
+python tools/run_quality.py ruff check tools
+python tools/run_quality.py black --check tools
+python tools/run_quality.py pylint tools --reports=no --score=no
 mypy
 npx jscpd@5 tools --config .jscpd.json   # CI: bun run jscpd
 ```
 
-`-n auto` and `-j 0` use every core. `coverage report` owns the coverage
-threshold, so the pytest run only collects. CI measures coverage on Linux only,
-with the `analysis` group installed. Tests that `importorskip` numpy or scipy
-(the mesh and model tools in `tools/assets/`) skip without it, so a local run
+Validators, lint scripts, docs checks, `pytest -n auto` and the quality runner
+use up to four available CPUs locally. CI uses all available CPUs. Set
+`MD_MAX_WORKERS` to a positive integer to override either default, for example
+`MD_MAX_WORKERS=8 python -m pytest -n auto`. Git hooks inherit the setting.
+Plain pytest stays serial. An explicit `-n N` selects that many pytest workers.
+These are worker counts, not OS limits on CPU usage.
+
+`coverage report` owns the coverage threshold, so the pytest run only collects.
+CI measures coverage only on Linux with the `analysis` group installed.
+Tests that `importorskip` numpy or scipy (the mesh and model tools in
+`tools/assets/`) skip without it, so a local run
 hides their coverage. Install `--group analysis` before running the commands
 above on a change to those modules.
 
@@ -176,8 +183,9 @@ belong. A named regression is a row like any other.
 
 Beside its tables, a validator's test file has:
 
-- One test proving `run_validations` calls every `validate_*` check, through
-  `checks_called_by_run`.
+- A test proving an opt-in flag turns its check on, through `checks_called_by_run`.
+  `all_validators_test.py` already proves a default run calls every other check;
+  add a check that a default run skips to its `_NOT_RUN_BY_DEFAULT`.
 - One run against a real tree, with no mocked source, for each check that reads its
   data from the mod.
 - A severity assertion wherever the severity is a decision: an ERROR that gates CI, or
@@ -188,10 +196,12 @@ Setup that two files need goes in `tools/shared/suite.py`. `build_validator` and
 files. `assert_findings` matches findings one to one: a string is a whole finding, a
 tuple is fragments of one. `event_block` and `decision_factory` build one event or one
 decision file from its fields. `decisions_results_for`, `call_site_scan`, `yml_scan`
-and `variable_scan` run one check or one section of a shared scan. `run_tool_script`
-runs a tool as its own process.
+and `variable_scan` run one check or one section of a shared scan. `issue_messages`
+and `issue_rows` read a validator's findings. `pooled_and_in_process` runs a
+validator with a worker pool and without one. `run_tool_script` runs a tool as its
+own process.
 
-A tool with a `main()` is tested in process, with `sys.argv` patched. At most one
+A tool with a `main()` is tested in process through `call_main`. At most one
 test per tool runs the script itself, through `run_tool_script`. Keep one where it
 exists: only a script run catches an import that works only under pytest's path. Do
 not add more, and do not repeat an in-process case as a subprocess.
@@ -201,11 +211,37 @@ of that binary, so it runs on every machine. At most a couple of tests drive the
 binary, and they skip where it is missing. `tests/assets/md_art_convert_test.py` is
 the model.
 
+A scanner with a slow reference loop beside it, such as a brace walk, is checked
+against that loop with a Hypothesis property, not a `random.Random` loop.
+`script_text(pieces)` in `tools/shared/suite.py` draws text from characters or
+snippets; hand-picked inputs go on as `@example`. CI runs a fixed example set
+(`CI=true` replays it locally), so a red run reproduces.
+
 Removing a test as cleanup is its own change. The test must be dead or fail the row
 rules above, and the missed-line and partial-branch totals from `coverage json` must
 not rise. Run the suite with `--cov-context=test` to see which rows share a path.
 Shared paths only pick candidates: equal coverage does not show that two rows check
 the same rule.
+
+To check a row against the rule it pins, use a throwaway checkout and the
+same Python 3.14 environment and `pyproject.toml` dependency groups as the
+tools suite. First verify the relevant test file passes without changes:
+
+```bash
+python3.14 tools/run_suite.py tools/tests/validation/validate_mios_test.py -o addopts= -q
+```
+
+Make one deliberate change to the rule and rerun the file. The row should
+now **fail** (kill the mutant). Keep the mutation in place, remove only
+the row under review, and rerun the same file. If it now passes (the
+mutant survives), that row uniquely catches this particular mutation in
+the file. If it still fails, inspect the other failure before deciding
+the row is redundant. Discard the mutation and row removal afterward.
+
+Automated mutmut results can supplement this check. Do not run its
+pytest runner from a bare `uvx` environment: that environment does not
+inherit the tools suite's dependencies. mutmut 3's package-import setup
+also does not match the suite's flat imports.
 
 ## Quick Start
 
@@ -214,7 +250,7 @@ Use `run.py` to run any tool by short name — no need to remember subdirectory 
 ```bash
 python3 tools/run.py --list                              # see all available tools
 python3 tools/run.py estimate_gdp USA --all              # run a tool by name
-python3 tools/run.py find_idea common/ideas/Greek.txt    # partial names work too
+python3 tools/run.py find_idea common/ideas/99_GRE_ideas.txt    # partial names work too
 python3 tools/run.py publish_workshop release --version 1.12.3  # pass args through
 python3 tools/run.py gfx_entry_generator                   # works on any platform
 python3 tools/balance/mio_report.py REPORT_ALL             # export an Excel MIO balance report
@@ -347,7 +383,7 @@ and targeted-b 115s. It is not a comparable baseline for this worktree.
 
 ## Directory Structure
 
-```
+```text
 tools/
 ├── analysis/          Analysis, reference finders, metrics
 ├── assets/            DDS conversion, GFX generation, texture tools
@@ -365,6 +401,7 @@ tools/
 ├── loc.py             Localisation utilities
 ├── logging_tool.py    Logging utility
 ├── precommit_validate.py Pre-commit hook: runs the commit-stage validators in parallel
+├── run_quality.py     Runs Ruff, Black or pylint with the shared worker budget
 ├── standardize_staged.py Pre-commit hook: routes staged files to standardizers
 ├── generate_validation_report.py CI: generates PR validation reports
 ├── validate_tools.py  CI: validates Python scripts in tools/
@@ -502,7 +539,7 @@ The model tools read their limits from `model_standards.py`, which mirrors the
 `audit_models.py` only reports. `optimize_mesh.py` takes mesh files, never folders, and
 prints what would change unless you pass `--write`. Do not run it over the whole model
 tree: check each changed model in game before committing it. Both need the `analysis`
-group; simplification also needs `pip install meshoptimizer==0.2.30a0`.
+group; simplification also needs the `mesh` group.
 
 `optimize_mesh.py --max-triangles N` goes further for models the guarded pass leaves over
 N. It cuts every connected part in proportion and may merge across hard edges and texture
@@ -634,7 +671,7 @@ report file or a directory of `tests_*.log` files. With no path it reads the use
 A directory reads only the newest report, `--last N` reads the newest N, and files named
 one by one are all read.
 
-```
+```bash
 python3 tools/analysis/script_test_report.py
 python3 tools/analysis/script_test_report.py --last 3 --json
 python3 tools/analysis/script_test_report.py tests_2026_11_28_21_55_34.log
@@ -657,7 +694,7 @@ profile and keep no test report.
 three. It does not start the game. Save each run with `headless_run.py save`, then run it
 from the checkout that was played:
 
-```
+```bash
 python3 tools/analysis/headless_batch_report.py run1 run2 run3 --baseline accepted/error.log --max-gaps 5 --out batch-report
 ```
 

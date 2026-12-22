@@ -25,7 +25,7 @@ cuts every connected part in proportion and may merge across hard edges and
 texture seams, so textures can stretch on boxy models. Check the result in game.
 
 Needs numpy and scipy (`pip install --group analysis`). Simplification also
-needs `pip install meshoptimizer==0.2.30a0`.
+needs meshoptimizer (`pip install --group mesh`).
 """
 
 import argparse
@@ -57,7 +57,7 @@ class MeshoptBackend:
         except ImportError as exc:
             raise SystemExit(
                 "Simplification needs the meshoptimizer package: "
-                "pip install meshoptimizer==0.2.30a0 (or pass --repair-only)"
+                "pip install --group mesh (or pass --repair-only)"
             ) from exc
         pointer = ctypes.POINTER
         # The 0.2.30a0 binding leaves this function untyped, which corrupts
@@ -308,50 +308,59 @@ def _weld_vertices(positions, index, attrs, skin):
     return np.ascontiguousarray(positions[first]), index, attrs, skin
 
 
+def _pair_distance_squared(p, a, b, c):
+    """Squared distance for each matched point and triangle."""
+    ab, ac, bc = b - a, c - a, c - b
+
+    def project(delta):
+        return (ab * delta).sum(1), (ac * delta).sum(1)
+
+    def edge(start, direction, numerator, denominator):
+        safe = np.where(np.abs(denominator) < 1e-30, 1e-30, denominator)
+        closest = start + direction * np.clip(numerator / safe, 0, 1)[:, None]
+        return ((p - closest) ** 2).sum(1)
+
+    d1, d2 = project(p - a)
+    d3, d4 = project(p - b)
+    d5, d6 = project(p - c)
+    va, vb, vc = d3 * d6 - d5 * d4, d5 * d2 - d1 * d6, d1 * d4 - d3 * d2
+    total = va + vb + vc
+    total = np.where(np.abs(total) < 1e-30, 1e-30, total)
+    inside = a + ab * (vb / total)[:, None] + ac * (vc / total)[:, None]
+    return np.minimum.reduce(
+        [
+            np.where(
+                (va >= 0) & (vb >= 0) & (vc >= 0), ((p - inside) ** 2).sum(1), np.inf
+            ),
+            edge(a, ab, d1, d1 - d3),
+            edge(a, ac, d2, d2 - d6),
+            edge(b, bc, d4 - d3, (d4 - d3) + (d5 - d6)),
+        ]
+    )
+
+
 def _point_triangle_distance(points, a, b, c):
     """Distance from each point to the nearest of the triangles (a, b, c)."""
+    from scipy.spatial import KDTree
+
+    # Any vertex bounds the distance. A triangle outside that box cannot win.
+    radius = KDTree(a).query(x=points)[0][:, None]
+    low = np.minimum(np.minimum(a, b), c)
+    high = np.maximum(np.maximum(a, b), c)
     out = np.full(len(points), np.inf)
-    ab, ac, bc = b - a, c - a, c - b
     step = max(1, 1_500_000 // max(len(a), 1))
-
-    def on_segment(start, direction, numerator, denominator):
-        safe = np.where(np.abs(denominator) < 1e-30, 1e-30, denominator)
-        return (
-            start[None] + direction[None] * np.clip(numerator / safe, 0, 1)[..., None]
-        )
-
     for begin in range(0, len(points), step):
-        p = points[begin : begin + step][:, None, :]
-        d1, d2 = (
-            (ab[None] * (p - a[None])).sum(-1),
-            (ac[None] * (p - a[None])).sum(-1),
-        )
-        d3, d4 = (
-            (ab[None] * (p - b[None])).sum(-1),
-            (ac[None] * (p - b[None])).sum(-1),
-        )
-        d5, d6 = (
-            (ab[None] * (p - c[None])).sum(-1),
-            (ac[None] * (p - c[None])).sum(-1),
-        )
-        va, vb, vc = d3 * d6 - d5 * d4, d5 * d2 - d1 * d6, d1 * d4 - d3 * d2
-        total = va + vb + vc
-        total = np.where(np.abs(total) < 1e-30, 1e-30, total)
-        inside = (
-            a[None]
-            + ab[None] * (vb / total)[..., None]
-            + ac[None] * (vc / total)[..., None]
-        )
-        candidates = [
-            np.where(
-                (va >= 0) & (vb >= 0) & (vc >= 0), ((p - inside) ** 2).sum(-1), np.inf
-            ),
-            ((p - on_segment(a, ab, d1, d1 - d3)) ** 2).sum(-1),
-            ((p - on_segment(a, ac, d2, d2 - d6)) ** 2).sum(-1),
-            ((p - on_segment(b, bc, d4 - d3, (d4 - d3) + (d5 - d6))) ** 2).sum(-1),
-        ]
-        out[begin : begin + step] = np.sqrt(np.minimum.reduce(candidates).min(1))
-    return out
+        batch = points[begin : begin + step]
+        bound = radius[begin : begin + step]
+        near = np.ones((len(batch), len(a)), dtype=bool)
+        for axis in range(3):
+            x = batch[:, axis, None].astype(float, copy=False)
+            near &= low[:, axis] - x <= bound
+            near &= x - high[:, axis] <= bound
+        row, face = np.nonzero(near)
+        squared = _pair_distance_squared(batch[row], a[face], b[face], c[face])
+        np.minimum.at(out[begin:], row, squared)
+    return np.sqrt(out)
 
 
 def area_samples(positions, triangles, count, rng):
@@ -380,7 +389,9 @@ def far_from_surface(points, positions, triangles, tolerance, rng):
     """True for each point farther than the tolerance from the triangle mesh."""
     from scipy.spatial import KDTree
 
-    samples = _surface_samples(positions, triangles, GUARD_SAMPLES, rng)
+    # Sampling only rules out suspects. Small queries can go straight to exact checks sooner.
+    count = min(len(points), GUARD_SAMPLES)
+    samples = _surface_samples(positions, triangles, count, rng)
     far = KDTree(samples).query(x=points)[0] > tolerance
     if far.any():
         # The sampled distance only overestimates, so settle these exactly.
@@ -398,14 +409,17 @@ def _face_points(positions, triangles):
 def _strayed(positions, before, after, tolerance, rng):
     """Vertices of faces that strayed: lost from the original or new in the result."""
     marked = np.zeros(len(positions), bool)
+    if np.array_equal(before, after):
+        return marked
     for source, other in ((before, after), (after, before)):
         far = far_from_surface(
             _face_points(positions, source), positions, other, tolerance, rng
         )
         marked[source[far.reshape(4, -1).any(0)].ravel()] = True
     removed = np.setdiff1d(np.unique(before), np.unique(after))
-    far = far_from_surface(positions[removed], positions, after, tolerance, rng)
-    marked[removed[far]] = True
+    if len(removed):
+        far = far_from_surface(positions[removed], positions, after, tolerance, rng)
+        marked[removed[far]] = True
     return marked
 
 
@@ -558,8 +572,7 @@ def main(argv=None):
             rel_path = path.resolve().relative_to(REPO_ROOT).as_posix()
         except ValueError:
             rel_path = path.as_posix()
-        with open(path, "rb") as handle:
-            data = handle.read()
+        data = path.read_bytes()
         try:
             result, report = optimize_file(data, rel_path, backend, args.max_triangles)
         except pdx_mesh.MeshParseError as exc:
@@ -567,8 +580,7 @@ def main(argv=None):
             return 1
         changed = result != data
         if changed and args.write:
-            with open(path, "wb") as handle:
-                handle.write(result)
+            path.write_bytes(result)
         state = (
             "written"
             if changed and args.write
