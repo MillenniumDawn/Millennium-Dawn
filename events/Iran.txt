@@ -16416,6 +16416,15 @@ country_event = {
 		retire_character = PER_ali_shamkhani
 		retire_character = PER_amir_hajizadeh
 		retire_character = PER_mohammad_nazeri
+		retire_character = PER_amir_hajizadeh
+		if = {
+			limit = { has_character = PER_hassan_tehrani_moqaddam }
+			retire_character = PER_hassan_tehrani_moqaddam
+		}
+		if = {
+			limit = { has_character = PER_ahmad_kazemi }
+			retire_character = PER_ahmad_kazemi
+		}
 		delete_unit_template_and_units = {
 			division_template = "IRGC Infantry Battalion"
 			disband = yes
@@ -22763,5 +22772,406 @@ country_event = {
 		ai_chance = {
 			base = 1
 		}
+	}
+}
+
+country_event = {
+	id = iranian_flavor.71
+	hidden = yes
+	is_triggered_only = yes
+
+	immediate = {
+		create_entity = {
+			entity = PER_building_explosion_entity
+			id = 707070
+			x = 3577
+			y = 1247
+			scale = 5.0
+			min_zoom = 150.0
+		}
+
+		country_event = {
+			id = iranian_flavor.70
+			days = 1
+		}
+
+		ISR = {
+			news_event = {
+				id = israel_mechanic.2013
+				days = 1
+			}
+		}
+	}
+}
+
+country_event = { # The Bidganeh Explosion - Success
+	id = iranian_flavor.70
+	title = iranian_flavor.70.t
+	desc = iranian_flavor.70.d
+	picture = GFX_bidganeh_explosion
+
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	immediate = {
+		
+		hidden_effect = {
+			retire_character = PER_hassan_tehrani_moqaddam
+
+			if = {
+				limit = {
+					405 = {
+						is_owned_and_controlled_by = PER
+						arms_factory > 0
+					}
+				}
+
+				405 = {
+					if = {
+						limit = {
+							ROOT = {
+								has_country_flag = PER_bidganeh_critical_success
+							}
+						}
+						remove_building = {
+							type = arms_factory
+							level = 1
+						}
+					}
+					else = {
+						damage_building = {
+							type = arms_factory
+							damage = 1
+						}
+					}
+				}
+			}
+			else = {
+				random_owned_controlled_state = {
+					limit = {
+						arms_factory > 0
+					}
+
+					if = {
+						limit = {
+							ROOT = {
+								has_country_flag = PER_bidganeh_critical_success
+							}
+						}
+						remove_building = {
+							type = arms_factory
+							level = 1
+						}
+					}
+					else = {
+						damage_building = {
+							type = arms_factory
+							damage = 1
+						}
+					}
+				}
+			}
+
+			clr_country_flag = PER_bidganeh_critical_success
+		}
+	}
+
+	option = {
+		name = iranian_flavor.70.a
+		log = "[GetDateText]: [This.GetTag]: iranian_flavor.70.a executed"
+
+		add_stability = -0.02
+		add_political_power = 25
+
+		add_timed_idea = {
+			idea = PER_heightened_counterintelligence
+			days = 360
+		}
+
+		hidden_effect = {
+			news_event = {
+				id = iranian_flavor.79
+				days = 1
+			}
+		}
+
+		ai_chance = {
+			factor = 80
+		}
+	}
+
+	option = {
+		name = iranian_flavor.70.b
+		log = "[GetDateText]: [This.GetTag]: iranian_flavor.70.b executed"
+
+		add_stability = -0.05
+		add_political_power = -25
+		add_war_support = 0.10
+
+		set_temp_variable = {
+			temp_opinion = -5
+		}
+		change_intelligence_community_opinion = yes
+
+		add_named_threat = {
+			threat = 5
+			name = PER_bidganeh_accusation_threat
+		}
+
+		hidden_effect = {
+			set_country_flag = PER_bidganeh_retaliation_unlocked
+			news_event = {
+				id = iranian_flavor.80
+				days = 1
+			}
+		}
+
+		ai_chance = {
+			factor = 20
+		}
+	}
+}
+
+country_event = { # Appointment of the IRGC Aerospace Commander
+	id = iranian_flavor.72
+	title = iranian_flavor.72.t
+	desc = iranian_flavor.72.d
+	picture = GFX_amir_hajizadeh_appointment
+
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	option = {
+		name = iranian_flavor.72.a
+		log = "[GetDateText]: [This.GetTag]: iranian_flavor.72.a executed"
+
+		custom_effect_tooltip = PER_amir_hajizadeh_tt
+		hidden_effect = {
+			set_country_flag = PER_hajizadeh
+		}
+	}
+}
+
+country_event = { # Appointment of Mohammad Nazeri
+	id = iranian_flavor.73
+	title = iranian_flavor.73.t
+	desc = iranian_flavor.73.d
+	picture = GFX_mohammad_nazeri_appointment
+
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	option = {
+		name = iranian_flavor.73.a
+		log = "[GetDateText]: [This.GetTag]: iranian_flavor.73.a executed"
+
+		custom_effect_tooltip = PER_mohammad_nazeri_tt
+		hidden_effect = {
+			set_country_flag = PER_nazeri
+		}
+	}
+}
+
+country_event = { # Sabotage Attempt at Bidganeh - Failure
+	id = iranian_flavor.75
+	title = iranian_flavor.75.t
+	desc = iranian_flavor.75.d
+	picture = GFX_bidganeh_facility
+
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	option = {
+		name = iranian_flavor.75.a
+		log = "[GetDateText]: [This.GetTag]: iranian_flavor.75.a executed"
+
+		if = {
+			limit = {
+				has_dlc = "La Resistance"
+				has_intelligence_agency = yes
+			}
+			if = {
+				limit = {
+					NOT = {
+						has_done_agency_upgrade = upgrade_passive_defense
+					}
+				}
+				hidden_effect = {
+					set_country_flag = MD_skip_treasury_cost
+				}
+				upgrade_intelligence_agency = upgrade_passive_defense
+				hidden_effect = {
+					clr_country_flag = MD_skip_treasury_cost
+				}
+			}
+			else = {
+				add_timed_idea = {
+					idea = PER_heightened_counterintelligence
+					days = 360
+				}
+			}
+		}
+		else = {
+			set_temp_variable = {
+				temp_opinion = 5
+			}
+			change_intelligence_community_opinion = yes
+		}
+	}
+}
+
+country_event = { # The Bidganeh Explosion - Limited Success
+	id = iranian_flavor.77
+	title = iranian_flavor.77.t
+	desc = iranian_flavor.77.d
+	picture = GFX_bidganeh_explosion
+
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	immediate = {
+		hidden_effect = {
+			set_country_flag = {
+				flag = PER_moqaddam_injured
+				days = 180
+				value = 1
+			}
+
+			if = {
+				limit = {
+					405 = {
+						is_owned_and_controlled_by = PER
+						arms_factory > 0
+					}
+				}
+				405 = {
+					damage_building = {
+						type = arms_factory
+						damage = 1
+					}
+				}
+			}
+			else = {
+				random_owned_controlled_state = {
+					limit = {
+						arms_factory > 0
+					}
+					damage_building = {
+						type = arms_factory
+						damage = 1
+					}
+				}
+			}
+		}
+	}
+
+	option = {
+		name = iranian_flavor.77.a
+		log = "[GetDateText]: [This.GetTag]: iranian_flavor.77.a executed"
+
+		add_stability = -0.01
+		add_political_power = 25
+
+		add_timed_idea = {
+			idea = PER_heightened_counterintelligence
+			days = 180
+		}
+
+		hidden_effect = {
+			news_event = {
+				id = iranian_flavor.76
+				days = 1
+			}
+		}
+
+		ai_chance = {
+			factor = 80
+		}
+	}
+
+	option = {
+		name = iranian_flavor.77.b
+		log = "[GetDateText]: [This.GetTag]: iranian_flavor.77.b executed"
+
+		add_stability = -0.05
+		add_political_power = -25
+		add_war_support = 0.05
+
+		set_temp_variable = {
+			temp_opinion = -5
+		}
+		change_intelligence_community_opinion = yes
+
+		add_named_threat = {
+			threat = 5
+			name = PER_bidganeh_accusation_threat
+		}
+
+		hidden_effect = {
+			news_event = {
+				id = iranian_flavor.78
+				days = 1
+			}
+		}
+
+		ai_chance = {
+			factor = 20
+		}
+	}
+}
+
+news_event = { # Bidganeh Explosion - Official Accident
+	id = iranian_flavor.76
+	title = iranian_flavor.76.t
+	desc = iranian_flavor.76.d
+	picture = GFX_bidganeh_facility_explosion
+
+	major = yes
+	is_triggered_only = yes
+
+	option = {
+		name = iranian_flavor.76.a
+	}
+}
+
+news_event = { # Iran Accuses Israel of Sabotage
+	id = iranian_flavor.78
+	title = iranian_flavor.78.t
+	desc = iranian_flavor.78.d
+	picture = GFX_bidganeh_facility_explosion
+
+	major = yes
+	is_triggered_only = yes
+
+	option = {
+		name = iranian_flavor.78.a
+	}
+}
+
+news_event = { # Bidganeh - Official Accident
+	id = iranian_flavor.79
+	title = iranian_flavor.79.t
+	desc = iranian_flavor.79.d
+	picture = GFX_bidganeh_facility_explosion
+
+	is_triggered_only = yes
+	major = yes
+
+	option = {
+		name = iranian_flavor.79.a
+	}
+}
+
+news_event = { # Bidganeh - Iran Accuses Israel
+	id = iranian_flavor.80
+	title = iranian_flavor.80.t
+	desc = iranian_flavor.80.d
+	picture = GFX_bidganeh_facility_explosion
+
+	is_triggered_only = yes
+	major = yes
+
+	option = {
+		name = iranian_flavor.80.a
 	}
 }
