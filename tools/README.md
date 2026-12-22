@@ -51,6 +51,8 @@ Validators, lint scripts, docs checks, `pytest -n auto` and the quality runner
 use up to four available CPUs locally. CI uses all available CPUs. Set
 `MD_MAX_WORKERS` to a positive integer to override either default, for example
 `MD_MAX_WORKERS=8 python -m pytest -n auto`. Git hooks inherit the setting.
+On Python 3.15 the quality runner always gives pylint one worker, because its
+`dill` dependency has no release that supports 3.15.
 Plain pytest stays serial. An explicit `-n N` selects that many pytest workers.
 These are worker counts, not OS limits on CPU usage.
 
