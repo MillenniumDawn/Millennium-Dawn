@@ -2458,6 +2458,27 @@ _GUARD_REPORT_CASES = {
         BANKRUPTCY_GUARD,
         [],
     ),
+    "income beside a building charge": (
+        _BUILD_EFFECT,
+        "",
+        f"{_spend(5)}\n\t\t\tbuild_effect = yes",
+        BANKRUPTCY_GUARD,
+        [],
+    ),
+    "two income lines": (
+        "",
+        "",
+        f"{_spend(5)}\n\t\t\t{_spend(3)}",
+        "",
+        [],
+    ),
+    "income, then two charges": (
+        _BUILD_EFFECT,
+        "",
+        f"{_spend(5)}\n\t\t\tbuild_effect = yes\n\t\t\t{_spend(-4)}",
+        BANKRUPTCY_GUARD,
+        [_SPLIT_CHARGES],
+    ),
 }
 
 

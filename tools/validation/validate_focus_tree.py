@@ -463,18 +463,35 @@ _SEPARATE_CHARGE_BLOCKS = frozenset(
 )
 
 
+def _applies_income(body: str, pos: int) -> bool:
+    """Whether the treasury_change last set before *pos* is a positive literal."""
+    last = None
+    for m in _TREASURY_CHANGE_RE.finditer(body, 0, pos):
+        last = m
+    if last is None or last.group(1) is None:
+        return False
+    if _enclosing_block_label(body, last.start())[0] not in _TREASURY_SET_VERBS:
+        return False
+    value = last.group(1)
+    return bool(_NUMERIC_LITERAL_RE.match(value)) and float(value) > 0
+
+
 def _shown_charges(
     body: str, waivable: FrozenSet[str], is_payer: Callable[[int], bool]
 ) -> int:
-    """Treasury lines one reward shows together.
+    """Treasury charges one reward shows together.
 
     Counts each modify_treasury_effect and each building effect that still
     charges (no skip_payment = 1 in force) outside branches, previews and
-    hidden blocks, in the owner's scope.
+    hidden blocks, in the owner's scope. A modify_treasury_effect applying a
+    positive literal is income, shown apart on purpose, and is not counted.
     """
     count = 0
     for pos, key, waived in _payment_keys(body, False):
-        if key != "modify_treasury_effect" and (key not in waivable or waived):
+        if key == "modify_treasury_effect":
+            if _applies_income(body, pos):
+                continue
+        elif key not in waivable or waived:
             continue
         label, opener = _enclosing_block_label(body, pos)
         while label is not None and label not in _SEPARATE_CHARGE_BLOCKS:
@@ -1185,7 +1202,7 @@ class _FocusFile:
             ]
         )
         return self._cached(
-            "focus_tree.ai_guards.v13",
+            "focus_tree.ai_guards.v14",
             _scan_ai_guards,
             effects,
             commitments,
