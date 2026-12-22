@@ -22,7 +22,9 @@ def main(argv: list[str] | None = None) -> int:
     elif args.tool == "black":
         command.extend(["--workers", workers])
     else:
-        command.extend(["-j", workers])
+        # Parallel pylint needs dill, whose latest release (0.4.1) crashes on 3.15.
+        serial = sys.version_info >= (3, 15)
+        command.extend(["-j", "1" if serial else workers])
     return subprocess.run([*command, *args.args], env=env, check=False).returncode
 
 
