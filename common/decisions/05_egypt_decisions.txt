@@ -3367,6 +3367,8 @@ EGY_regime_balance = {
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision EGY_decree_presidential_pardon"
 			add_stability = 0.02
+			set_temp_variable = { temp_strength = -10 }
+			EGY_change_protests = yes
 			country_event = egypt_mubarak.60
 		}
 
@@ -3436,6 +3438,8 @@ EGY_regime_balance = {
 			add_stability = 0.03
 			set_temp_variable = { temp_bread = -5 }
 			EGY_change_bread_pressure = yes
+			set_temp_variable = { temp_strength = -10 }
+			EGY_change_protests = yes
 			newline = yes
 			set_temp_variable = { treasury_change = -1 }
 			modify_treasury_effect = yes
@@ -3601,6 +3605,8 @@ EGY_regime_balance = {
 			add_stability = 0.03
 			set_temp_variable = { temp_authority = 5 }
 			EGY_change_mubarak_authority = yes
+			set_temp_variable = { temp_strength = -25 }
+			EGY_change_protests = yes
 		}
 
 		timeout_effect = {
@@ -3609,6 +3615,8 @@ EGY_regime_balance = {
 			EGY_change_mubarak_authority = yes
 			set_temp_variable = { temp_influence = 5 }
 			EGY_change_brotherhood_influence = yes
+			set_temp_variable = { temp_strength = 25 }
+			EGY_change_protests = yes
 		}
 	}
 
@@ -3629,12 +3637,16 @@ EGY_regime_balance = {
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision EGY_pledge_factories"
 			add_timed_idea = { idea = EGY_pledge_investment_idea days = 730 }
+			set_temp_variable = { temp_strength = -25 }
+			EGY_change_protests = yes
 		}
 
 		timeout_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision EGY_pledge_factories"
 			set_temp_variable = { temp_authority = -3 }
 			EGY_change_mubarak_authority = yes
+			set_temp_variable = { temp_strength = 25 }
+			EGY_change_protests = yes
 		}
 	}
 
@@ -3655,11 +3667,15 @@ EGY_regime_balance = {
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision EGY_pledge_homes"
 			add_stability = 0.05
+			set_temp_variable = { temp_strength = -25 }
+			EGY_change_protests = yes
 		}
 
 		timeout_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision EGY_pledge_homes"
 			add_stability = -0.03
+			set_temp_variable = { temp_strength = 25 }
+			EGY_change_protests = yes
 		}
 	}
 
@@ -3683,12 +3699,16 @@ EGY_regime_balance = {
 					one_state_agriculture_district = yes
 				}
 			}
+			set_temp_variable = { temp_strength = -25 }
+			EGY_change_protests = yes
 		}
 
 		timeout_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision EGY_pledge_feddans"
 			set_temp_variable = { temp_authority = -3 }
 			EGY_change_mubarak_authority = yes
+			set_temp_variable = { temp_strength = 25 }
+			EGY_change_protests = yes
 		}
 	}
 
@@ -3707,6 +3727,8 @@ EGY_regime_balance = {
 				limit = { country_exists = USA }
 				USA = { add_opinion_modifier = { target = ROOT modifier = EGY_emergency_pledge_kept_opinion } }
 			}
+			set_temp_variable = { temp_strength = -25 }
+			EGY_change_protests = yes
 		}
 
 		cancel_effect = {
@@ -3715,6 +3737,8 @@ EGY_regime_balance = {
 			change_intelligence_community_opinion = yes
 			set_temp_variable = { temp_influence = 5 }
 			EGY_change_brotherhood_influence = yes
+			set_temp_variable = { temp_strength = 25 }
+			EGY_change_protests = yes
 		}
 
 		timeout_effect = {
@@ -3723,6 +3747,8 @@ EGY_regime_balance = {
 			change_intelligence_community_opinion = yes
 			set_temp_variable = { temp_influence = 5 }
 			EGY_change_brotherhood_influence = yes
+			set_temp_variable = { temp_strength = 25 }
+			EGY_change_protests = yes
 		}
 	}
 
@@ -3800,7 +3826,17 @@ arab_spring_category = {
 
 		timeout_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision EGY_eighteen_days_mission timeout"
-			country_event = egypt_mubarak.94
+			if = {
+				limit = {
+					is_ai = yes
+					EGY_mubarak_must_fall = no
+				}
+				random_list = {
+					1 = { country_event = egypt_mubarak.93 }
+					2 = { country_event = egypt_mubarak.94 }
+				}
+			}
+			else = { country_event = egypt_mubarak.94 }
 		}
 	}
 
@@ -3852,6 +3888,57 @@ arab_spring_category = {
 			base = 10
 			modifier = { factor = 0.5 ai_has_high_deficit = yes }
 			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 EGY_mubarak_must_fall = yes }
+			modifier = { factor = 0 check_variable = { arab_spring > 500 } }
+		}
+	}
+
+	EGY_let_the_judges_run_the_vote = {
+		allowed = { original_tag = EGY }
+		icon = decree8
+		cost = 50
+		fire_only_once = yes
+
+		visible = {
+			has_active_mission = EGY_eighteen_days_mission
+			OR = {
+				has_completed_focus = EGY_replace_the_emergency_law
+				has_completed_focus = EGY_reforming_the_judicial_authority_law
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_let_the_judges_run_the_vote"
+			set_temp_variable = { temp_strength = -40 }
+			change_arab_spring_strength = yes
+		}
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0 EGY_mubarak_must_fall = yes }
+			modifier = { factor = 0 check_variable = { arab_spring > 500 } }
+		}
+	}
+
+	EGY_the_cross_and_the_crescent = {
+		allowed = { original_tag = EGY }
+		icon = generic_civil_support
+		cost = 25
+		fire_only_once = yes
+
+		visible = {
+			has_active_mission = EGY_eighteen_days_mission
+			has_completed_focus = EGY_national_unity_and_coptic_christmas
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_the_cross_and_the_crescent"
+			set_temp_variable = { temp_strength = -40 }
+			change_arab_spring_strength = yes
+		}
+
+		ai_will_do = {
+			base = 10
 			modifier = { factor = 0 EGY_mubarak_must_fall = yes }
 			modifier = { factor = 0 check_variable = { arab_spring > 500 } }
 		}
