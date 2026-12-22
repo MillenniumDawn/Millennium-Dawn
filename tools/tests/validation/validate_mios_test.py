@@ -290,12 +290,42 @@ def test_org_block_checks(tmp_path, check, org_id, body, loc_keys, expected):
     _assert_issues(v._issues, expected)
 
 
+_OWN_TRAIT = "initial_trait = { name = generic_trait }"
+
+# case: (TST_org fields, generic_base fields, expected issues)
+_INITIAL_TRAIT_SOURCES: dict[str, tuple[str, str, list[str | tuple[str, ...]]]] = {
+    "no include": ("", _OWN_TRAIT, [("initial-trait-missing", "error line 1:")]),
+    "inherited": ("include = generic_base", _OWN_TRAIT, []),
+    "chain without one": (
+        "include = generic_base",
+        "",
+        [("initial-trait-missing", "TST_org")],
+    ),
+    "unknown include": ("include = generic_absent", "", []),
+    "include cycle": ("include = generic_base", "include = TST_org", []),
+}
+
+
+@pytest.mark.parametrize(
+    "fields,base,expected", _INITIAL_TRAIT_SOURCES.values(), ids=_INITIAL_TRAIT_SOURCES
+)
+def test_initial_trait_source(tmp_path, fields, base, expected):
+    v = _validator(tmp_path)
+    v._org_bodies = {
+        "TST_org": f"TST_org = {{ {fields} }}",
+        "generic_base": f"generic_base = {{ {base} }}",
+    }
+    v._check_initial_trait("TST_org", v._org_bodies["TST_org"], "f.txt", 0)
+    _assert_issues(v._issues, expected)
+
+
 def test_staged_english_localisation_scans_all_mios(tmp_path, monkeypatch):
     org_dir = tmp_path / V.ORG_DIR
     org_dir.mkdir(parents=True)
     (org_dir / "MD_TEST_organizations.txt").write_text(
         "TST_test_org = {\n"
         "\tallowed = { original_tag = TST }\n"
+        "\tinitial_trait = { name = generic_trait }\n"
         "\ttrait = {\n"
         "\t\tname = TST_missing_trait\n"
         "\t}\n"
@@ -305,7 +335,7 @@ def test_staged_english_localisation_scans_all_mios(tmp_path, monkeypatch):
     loc_dir = tmp_path / "localisation" / "english"
     loc_dir.mkdir(parents=True)
     (loc_dir / "MD_mio_l_english.yml").write_text(
-        'l_english:\n other:0 "Other"\n', encoding="utf-8-sig"
+        'l_english:\n generic_trait:0 "Trait"\n', encoding="utf-8-sig"
     )
     monkeypatch.setenv("MD_STAGED_FILES", "localisation/english/MD_mio_l_english.yml")
 
@@ -336,6 +366,7 @@ def test_full_run_on_fixture_dir(tmp_path):
     v = _validator(tmp_path)
     v.run_validations()
     assert sorted(i.category for i in v._issues) == [
+        "initial-trait-missing",
         "initial-trait-name",
         "on-complete-empty",
         "org-allowed-tag",
@@ -348,6 +379,7 @@ def test_full_run_on_fixture_dir(tmp_path):
     assert by_cat["on-complete-empty"].severity == "error"
     assert by_cat["trait-x-bounds"].severity == "error"
     assert by_cat["initial-trait-name"].severity == "error"
+    assert by_cat["initial-trait-missing"].severity == "error"
     assert by_cat["trait-loc-missing"].severity == "error"
 
 
@@ -1199,7 +1231,9 @@ def test_a_staged_scripted_trigger_rescans_orgs_and_references(tmp_path, monkeyp
 
     v.run_validations()
 
-    assert sorted(i.category for i in v._issues) == [
+    assert sorted(
+        i.category for i in v._issues if i.category != "initial-trait-missing"
+    ) == [
         "mio-reference-wrong-tag",
         "org-allowed-tag",
     ]
@@ -1732,6 +1766,16 @@ def _nameless_trait(path, line, org_id, token):
     )
 
 
+def _missing_initial_trait(path, line, org_id):
+    return (
+        "initial-trait-missing",
+        path,
+        line,
+        f"MIO {org_id} has no initial_trait, which crashes the game when the AI "
+        "rates its designer",
+    )
+
+
 def _x_bounds(path, line, x):
     return (
         "trait-x-bounds",
@@ -1755,6 +1799,7 @@ _EDGE_FINDINGS = [
         "icon = GFX_missing_edge matches no spriteType in any interface/*.gfx "
         "(mod or vanilla)",
     ),
+    _missing_initial_trait(_EDGE_TST, 1, "TST_first"),
     (
         "on-complete-empty",
         _EDGE_TST,
@@ -1767,10 +1812,13 @@ _EDGE_FINDINGS = [
         3,
         "MIO TST_edge_org must pin its tag with allowed = { original_tag = TST }",
     ),
+    _missing_initial_trait(_EDGE_TST, 3, "TST_edge_org"),
     _x_bounds(_EDGE_TST, 10, 12),
     _nameless_trait(_EDGE_TST, 8, "TST_edge_org", "TST_edge_trait"),
+    _missing_initial_trait(_EDGE_TST, 16, "TST_last"),
     _x_bounds(_EDGE_TST, 16, 10),
     _nameless_trait(_EDGE_TST, 16, "TST_last", "TST_last_trait"),
+    _missing_initial_trait(_EDGE_TSU, 1, "TSU_crlf_org"),
     _x_bounds(_EDGE_TSU, 3, 11),
     _nameless_trait(_EDGE_TSU, 3, "TSU_crlf_org", "TSU_crlf_trait"),
     _unknown_reference("TST_missing_first", 1),

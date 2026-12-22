@@ -7,6 +7,8 @@ Rules from .claude/docs/mio-reference.md:
   * allowed never reads a game rule, directly or through a scripted trigger:
     it runs once at game start, before the chosen rules apply, so the org would
     be missing for every country when the rule is on
+  * every org has an initial trait, its own or one from its include chain: the
+    AI crashes the game when it rates a designer without one
   * initial traits are named TAG_<...>_trait (or reference a shared
     generic_* trait from MD_generic_organizations_old.txt)
   * trait grid x never exceeds 9 (negative x is the standard organic-layout
@@ -865,6 +867,14 @@ class Validator(BaseValidator):
     def _check_initial_trait(self, org_id: str, body: str, rel: str, body_offset: int):
         m = INITIAL_TRAIT_NAME_RE.search(body)
         if not m:
+            if self._lacks_initial_trait(org_id, body):
+                self.add_error(
+                    "initial-trait-missing",
+                    f"MIO {org_id} has no initial_trait, which crashes the game "
+                    "when the AI rates its designer",
+                    rel,
+                    body_offset + 1,
+                )
             return
         name = m.group(1)
         line = body_offset + body.count("\n", 0, m.start()) + 1
@@ -879,6 +889,20 @@ class Validator(BaseValidator):
                 rel,
                 line,
             )
+
+    def _lacks_initial_trait(self, org_id: str, body: str) -> bool:
+        """True when neither the org nor its resolvable include chain has one."""
+        seen = {org_id}
+        while not _sub_blocks(body, "initial_trait"):
+            include = INCLUDE_RE.search(body)
+            if not include:
+                return True
+            base = include.group(1)
+            if base in seen or base not in self._org_bodies:
+                return False
+            seen.add(base)
+            body = self._org_bodies[base]
+        return False
 
     def _sprite_names(self) -> FrozenSet[str]:
         if self._sprites is None:
