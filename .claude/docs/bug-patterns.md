@@ -17,6 +17,7 @@ Also read [Scripting Edge Cases](scripting-edge-cases.md) and
 - `set_cosmetic_tag = original_tag` (should be `drop_cosmetic_tag = yes`)
 - Missing `country_exists` guard before firing an event to a potentially non-existent tag
 - `AND` of conditions that can never be simultaneously true (e.g. `exists = no` + `is_in_faction_with = X`) in `cancel` or `available` — rethink as `OR` or fix the logic. Caveat: flags and variables persist on dead/unreleased tags, so `NOT = { country_exists = X }` next to `X = { has_country_flag = ... }` is satisfiable and often intentional (subject-release systems); only live-country properties (subject status, opinion, ideas, war) make it a true contradiction
+- An owned or controlled state loop on a country after `annex_country` removed it: it owns no states by then, so run the loop first
 - `for_each_scope_loop` iterating a numeric-index array (only works on scope objects; use `for_each_loop`)
 - GUI buttons with a `trigger` block but no `effects` block (button renders, clicking does nothing)
 - OOB templates using equipment variants the country cannot have at game start (wrong tech level or missing DLC variant)
