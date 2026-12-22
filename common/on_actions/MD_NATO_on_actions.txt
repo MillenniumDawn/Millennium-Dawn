@@ -121,4 +121,34 @@ on_actions = {
 			}
 		}
 	}
+
+	# Road to NATO: partners and prices at the start, then the monthly upkeep of every candidate.
+	on_startup = {
+		effect = {
+			# Countries released later need their partners too.
+			# on_startup also runs on every save load, so each candidate is set up only once.
+			every_possible_country = {
+				limit = {
+					NATO_gate_possible_candidate = yes
+					NOT = { has_country_flag = NATO_gate_initialized }
+				}
+				NATO_gate_init_candidate = yes
+			}
+		}
+	}
+
+	on_monthly = {
+		effect = {
+			# on_monthly fires once for every country, so each candidate is kept up to date in its own scope.
+			if = {
+				limit = {
+					is_in_array = { global.NATO_gate_candidates = THIS }
+					NOT = { has_idea = NATO_member }
+				}
+				NATO_gate_decay = yes
+				NATO_gate_yearly_trust = yes
+				NATO_road_vouch_check = yes
+			}
+		}
+	}
 }
