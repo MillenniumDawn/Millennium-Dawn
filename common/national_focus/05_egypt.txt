@@ -24,6 +24,11 @@ focus_tree = {
 		target = EGY_lessons
 		scroll_wheel_factor = 0.80
 	}
+	shortcut = {
+		name = EGY_mubarak_shortcut
+		target = EGY_the_fourth_term
+		scroll_wheel_factor = 0.80
+	}
 
 	focus = {
 		id = EGY_the_fourth_term
@@ -60,7 +65,7 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_egyptian_politics"
-			country_event = Egypt.1
+			add_political_power = 100
 		}
 
 		ai_will_do = {
@@ -638,7 +643,14 @@ focus_tree = {
 			add_to_variable = { EGY_political_consumer_goods_factor = -0.02 tooltip = consumer_goods_factor_tt }
 			newline = yes
 			decrease_corruption = yes
-			hidden_effect = { country_event = { id = egypt_mubarak.14 days = 30 } }
+			newline = yes
+			country_event = { id = egypt_mubarak.14 days = 30 }
+			custom_effect_tooltip = TT_EFFECTS_FROM_EVENT
+			effect_tooltip = {
+				custom_effect_tooltip = egypt_mubarak.14.a_tt
+				decrease_corruption = yes
+				add_power_balance_value = { id = EGY_succession_bop value = -0.05 }
+			}
 		}
 
 		ai_will_do = { base = 2 }
@@ -940,6 +952,20 @@ focus_tree = {
 				newline = yes
 			}
 			country_event = { id = egypt_mubarak.2 days = 14 }
+			custom_effect_tooltip = TT_EFFECTS_FROM_EVENT
+			effect_tooltip = {
+				custom_effect_tooltip = egypt_mubarak.2.a_tt
+				set_temp_variable = { temp_authority = 3 }
+				EGY_change_mubarak_authority = yes
+				if = {
+					limit = { country_exists = USA }
+					USA = { add_opinion_modifier = { target = ROOT modifier = EGY_nour_prosecuted_opinion } }
+				}
+				newline = yes
+				custom_effect_tooltip = egypt_mubarak.2.b_tt
+				set_temp_variable = { temp_authority = -2 }
+				EGY_change_mubarak_authority = yes
+			}
 			newline = yes
 			set_temp_variable = { temp_authority = 5 }
 			EGY_change_mubarak_authority = yes
@@ -1051,6 +1077,25 @@ focus_tree = {
 			if = {
 				limit = { check_variable = { EGY_brotherhood_influence > 19 } }
 				country_event = { id = egypt_mubarak.3 days = 3 }
+				custom_effect_tooltip = TT_EFFECTS_FROM_EVENT
+				effect_tooltip = {
+					custom_effect_tooltip = egypt_mubarak.3.a_tt
+					set_temp_variable = { temp_opinion = 10 }
+					EGY_change_brotherhood_opinion = yes
+					set_temp_variable = { temp_influence = 5 }
+					EGY_change_brotherhood_influence = yes
+					set_temp_variable = { temp_authority = -2 }
+					EGY_change_mubarak_authority = yes
+					newline = yes
+					custom_effect_tooltip = egypt_mubarak.3.b_tt
+					set_temp_variable = { temp_opinion = -10 }
+					EGY_change_brotherhood_opinion = yes
+					set_temp_variable = { temp_opinion = 3 }
+					change_intelligence_community_opinion = yes
+					set_temp_variable = { temp_influence = -5 }
+					EGY_change_brotherhood_influence = yes
+					add_stability = -0.02
+				}
 			}
 			else = {
 				set_temp_variable = { temp_authority = 3 }
@@ -1832,6 +1877,41 @@ focus_tree = {
 			EGY_change_security_influence = yes
 			newline = yes
 			country_event = egypt_mubarak.79
+			custom_effect_tooltip = TT_EFFECTS_FROM_EVENT
+			effect_tooltip = {
+				custom_effect_tooltip = egypt_mubarak.79.a_tt
+				custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+				add_to_variable = { EGY_political_foreign_subversive_activites = -0.15 tooltip = foreign_subversive_activites_tt }
+				set_temp_variable = { temp_risk = -1 }
+				EGY_change_sinai_bombing_risk = yes
+				set_temp_variable = { temp_opinion = 5 }
+				change_intelligence_community_opinion = yes
+				newline = yes
+				custom_effect_tooltip = egypt_mubarak.79.b_tt
+				set_temp_variable = { temp_risk = -2 }
+				EGY_change_sinai_bombing_risk = yes
+				if = {
+					limit = { owns_state = 213 }
+					213 = { one_state_infrastructure = yes }
+				}
+				newline = yes
+				set_temp_variable = { treasury_change = -1 }
+				modify_treasury_effect = yes
+				newline = yes
+				custom_effect_tooltip = egypt_mubarak.79.c_tt
+				if = {
+					limit = { country_exists = USA }
+					USA = { add_opinion_modifier = { target = ROOT modifier = EGY_sinai_partnership_opinion } }
+				}
+				if = {
+					limit = { country_exists = ISR }
+					ISR = { add_opinion_modifier = { target = ROOT modifier = EGY_sinai_partnership_opinion } }
+				}
+				set_temp_variable = { temp_risk = -1 }
+				EGY_change_sinai_bombing_risk = yes
+				set_temp_variable = { temp_influence = 3 }
+				EGY_change_brotherhood_influence = yes
+			}
 		}
 
 		ai_will_do = { base = 2 }
@@ -2633,6 +2713,14 @@ focus_tree = {
 			PAL = { influence_higher_25 = yes }
 		}
 
+		bypass = {
+			OR = {
+				has_global_flag = MEPP_peace_deal_signed
+				NOT = { country_exists = ISR }
+				NOT = { country_exists = PAL }
+			}
+		}
+
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_a_two_state_settlement"
 			add_to_variable = { isreali_support = 1 }
@@ -2698,7 +2786,22 @@ focus_tree = {
 			ISR = { country_event = { id = egypt_mubarak.61 days = 1 } }
 			newline = yes
 			custom_effect_tooltip = TT_IF_THEY_ACCEPT
-			effect_tooltip = { ISR = { annex_country = { target = HAM transfer_troops = yes } } }
+			effect_tooltip = {
+				ISR = {
+					if = {
+						limit = { country_exists = HAM }
+						annex_country = { target = HAM transfer_troops = yes }
+					}
+					if = {
+						limit = { 209 = { is_owned_by = PAL } }
+						209 = { transfer_state_to = ISR }
+					}
+					if = {
+						limit = { PAL = { is_subject_of = ISR } }
+						end_puppet = PAL
+					}
+				}
+			}
 			newline = yes
 			custom_effect_tooltip = TT_IF_THEY_REJECT
 			effect_tooltip = { add_opinion_modifier = { target = ISR modifier = EGY_gaza_proposal_rejected_opinion } }
@@ -2746,7 +2849,16 @@ focus_tree = {
 			ISR = { country_event = { id = egypt_mubarak.64 days = 1 } }
 			newline = yes
 			custom_effect_tooltip = TT_IF_THEY_ACCEPT
-			effect_tooltip = { 209 = { transfer_state_to = ROOT } }
+			effect_tooltip = {
+				if = {
+					limit = {
+						country_exists = HAM
+						HAM = { owns_state = 209 }
+					}
+					annex_country = { target = HAM transfer_troops = yes }
+				}
+				else = { transfer_state = 209 }
+			}
 			newline = yes
 			custom_effect_tooltip = TT_IF_THEY_REJECT
 			effect_tooltip = { add_opinion_modifier = { target = ISR modifier = EGY_gaza_proposal_rejected_opinion } }
@@ -6682,6 +6794,37 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_second_wave_privatisation"
 			country_event = { id = egypt_mubarak.107 days = 3 }
+			custom_effect_tooltip = TT_EFFECTS_FROM_EVENT
+			effect_tooltip = {
+				custom_effect_tooltip = egypt_mubarak.107.a_tt
+				set_temp_variable = { treasury_change = 4 }
+				modify_treasury_effect = yes
+				set_temp_variable = { int_investment_change = 2 }
+				modify_international_investment_effect = yes
+				newline = yes
+				set_temp_variable = { temp_opinion = -5 }
+				change_the_military_opinion = yes
+				newline = yes
+				custom_effect_tooltip = egypt_mubarak.107.b_tt
+				if = {
+					limit = { has_completed_focus = EGY_partner_the_tycoons }
+					set_temp_variable = { treasury_change = 4 }
+					modify_treasury_effect = yes
+				}
+				else = {
+					set_temp_variable = { treasury_change = 3 }
+					modify_treasury_effect = yes
+				}
+				newline = yes
+				set_temp_variable = { temp_opinion = 5 }
+				change_intelligence_community_opinion = yes
+				newline = yes
+				increase_corruption_chance = yes
+				newline = yes
+				custom_effect_tooltip = egypt_mubarak.107.c_tt
+				set_temp_variable = { treasury_change = 1.5 }
+				modify_treasury_effect = yes
+			}
 			newline = yes
 			add_power_balance_value = { id = EGY_succession_bop value = 0.05 }
 			if = {
@@ -6779,11 +6922,6 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_energy_subsidy_reform"
-			if = {
-				limit = { has_idea = EGY_energy_subsidies_idea }
-				remove_ideas = EGY_energy_subsidies_idea
-				newline = yes
-			}
 			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
 			add_to_variable = { EGY_political_resource_export_multiplier_modifier = 0.05 tooltip = resource_export_multiplier_modifier_tt }
 			newline = yes
@@ -6791,6 +6929,27 @@ focus_tree = {
 			EGY_change_bread_pressure = yes
 			newline = yes
 			country_event = { id = egypt_mubarak.109 days = 15 }
+			custom_effect_tooltip = TT_EFFECTS_FROM_EVENT
+			effect_tooltip = {
+				custom_effect_tooltip = egypt_mubarak.109.a_tt
+				add_stability = -0.03
+				set_temp_variable = { temp_bread = 5 }
+				EGY_change_bread_pressure = yes
+				newline = yes
+				custom_effect_tooltip = egypt_mubarak.109.b_tt
+				set_temp_variable = { treasury_change = -1.5 }
+				modify_treasury_effect = yes
+				add_stability = 0.01
+				newline = yes
+				if = {
+					limit = { has_idea = EGY_bread_subsidy_smart_cards_idea }
+					custom_effect_tooltip = egypt_mubarak.109.c_tt
+					set_temp_variable = { treasury_change = -1 }
+					modify_treasury_effect = yes
+					set_temp_variable = { temp_bread = -5 }
+					EGY_change_bread_pressure = yes
+				}
+			}
 		}
 
 		ai_will_do = { base = 2 }
@@ -6811,17 +6970,16 @@ focus_tree = {
 
 		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_RESOURCE }
 
-		available = {
-			EGY_gamal_in_power = yes
-			has_idea = EGY_energy_subsidies_idea
-		}
+		available = { EGY_gamal_in_power = yes }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_cheap_gas_for_industry"
-			swap_ideas = {
-				remove_idea = EGY_energy_subsidies_idea
-				add_idea = EGY_energy_subsidies_industrial_idea
-			}
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+			add_to_variable = { EGY_political_industrial_capacity_factory = 0.05 tooltip = industrial_capacity_factory_tt }
+			add_to_variable = { EGY_political_resource_export_multiplier_modifier = -0.05 tooltip = resource_export_multiplier_modifier_tt }
+			newline = yes
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_economic_modifier }
+			add_to_variable = { EGY_economic_production_speed_buildings_factor = 0.05 tooltip = production_speed_buildings_factor_tt }
 			newline = yes
 			add_power_balance_value = { id = EGY_succession_bop value = 0.03 }
 			newline = yes
@@ -6883,6 +7041,19 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_imf_programme"
 			country_event = { id = egypt_mubarak.102 days = 3 }
+			custom_effect_tooltip = TT_EFFECTS_FROM_EVENT
+			effect_tooltip = {
+				custom_effect_tooltip = egypt_mubarak.102.a_tt
+				set_temp_variable = { temp_bread = 10 }
+				EGY_change_bread_pressure = yes
+				set_temp_variable = { treasury_change = 3 }
+				modify_treasury_effect = yes
+				newline = yes
+				custom_effect_tooltip = egypt_mubarak.102.b_tt
+				set_temp_variable = { int_investment_change = -2 }
+				modify_international_investment_effect = yes
+				add_stability = 0.02
+			}
 			newline = yes
 			add_ideas = EGY_imf_programme_idea
 			newline = yes
@@ -7002,6 +7173,20 @@ focus_tree = {
 				newline = yes
 			}
 			country_event = { id = egypt_mubarak.111 days = 7 }
+			custom_effect_tooltip = TT_EFFECTS_FROM_EVENT
+			effect_tooltip = {
+				custom_effect_tooltip = egypt_mubarak.111.a_tt
+				set_temp_variable = { treasury_change = 2.5 }
+				modify_treasury_effect = yes
+				newline = yes
+				custom_effect_tooltip = egypt_mubarak.111.b_tt
+				set_temp_variable = { int_investment_change = 3 }
+				modify_international_investment_effect = yes
+				newline = yes
+				custom_effect_tooltip = egypt_mubarak.111.c_tt
+				custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+				add_to_variable = { EGY_political_offices_productivity = 0.05 tooltip = offices_productivity_tt }
+			}
 		}
 
 		ai_will_do = {
@@ -8167,11 +8352,23 @@ focus_tree = {
 			NOT = { has_idea = idea_gcc_member_state }
 			any_of_scopes = {
 				array = global.gcc_member_state
+				exists = yes
 				has_idea = idea_gcc_member_state
 			}
 		}
 
-		bypass = { has_idea = idea_gcc_member_state }
+		bypass = {
+			OR = {
+				has_idea = idea_gcc_member_state
+				NOT = {
+					any_of_scopes = {
+						array = global.gcc_member_state
+						exists = yes
+						has_idea = idea_gcc_member_state
+					}
+				}
+			}
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_gulf_axis"
@@ -8491,6 +8688,8 @@ focus_tree = {
 			has_completed_focus = EGY_the_gas_hub
 		}
 
+		bypass = { has_completed_focus = EGY_gas_for_the_grid }
+
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_eastmed_gas_forum"
 			custom_effect_tooltip = EGY_emgf_invitations_tt
@@ -8609,6 +8808,8 @@ focus_tree = {
 			EGY_tantawi_on_council = yes
 		}
 
+		bypass = { EGY_tantawi_in_power = yes }
+
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_tantawi_stays_at_defence"
 			set_temp_variable = { temp_opinion = 10 }
@@ -8627,11 +8828,21 @@ focus_tree = {
 				USA = { country_event = { id = egypt_mubarak.203 days = 5 } }
 				custom_effect_tooltip = TT_IF_THEY_ACCEPT
 				effect_tooltip = {
-					add_equipment_to_stockpile = {
-						type = medium_tank_chassis_1
-						variant_name = "M1A1 Abrams"
-						amount = 50
-						producer = USA
+					if = {
+						limit = { has_dlc = "No Step Back" }
+						add_equipment_to_stockpile = {
+							type = medium_tank_chassis_1
+							variant_name = "M1A1 Abrams"
+							amount = 50
+							producer = USA
+						}
+					}
+					else = {
+						add_equipment_to_stockpile = {
+							type = MBT_3
+							amount = 50
+							producer = USA
+						}
 					}
 					USA = {
 						add_opinion_modifier = { target = ROOT modifier = medium_increase }
@@ -8799,6 +9010,8 @@ focus_tree = {
 			EGY_anan_on_council = yes
 		}
 
+		bypass = { EGY_anan_in_power = yes }
+
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_sami_anan_as_chief_of_staff"
 			set_temp_variable = { temp_standing = 5 }
@@ -8815,11 +9028,21 @@ focus_tree = {
 				custom_effect_tooltip = TT_IF_THEY_ACCEPT
 				effect_tooltip = {
 					USA = { add_opinion_modifier = { target = ROOT modifier = EGY_anan_staff_talks_opinion } }
-					add_equipment_to_stockpile = {
-						type = heavy_tank_chassis_2
-						variant_name = "AH-64A Apache"
-						amount = 12
-						producer = USA
+					if = {
+						limit = { has_dlc = "No Step Back" }
+						add_equipment_to_stockpile = {
+							type = heavy_tank_chassis_2
+							variant_name = "AH-64A Apache"
+							amount = 12
+							producer = USA
+						}
+					}
+					else = {
+						add_equipment_to_stockpile = {
+							type = attack_helicopter_4
+							amount = 12
+							producer = USA
+						}
 					}
 					army_experience = 15
 					custom_effect_tooltip = EGY_anan_picks_training_tt
@@ -8848,6 +9071,8 @@ focus_tree = {
 			EGY_suleiman_in_power = yes
 			EGY_tantawi_on_council = yes
 		}
+
+		bypass = { EGY_tantawi_in_power = yes }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_military_economy_untouched"
@@ -9075,7 +9300,12 @@ focus_tree = {
 			213 = { is_controlled_by = ROOT }
 		}
 
-		bypass = { NOT = { owns_state = 213 } }
+		bypass = {
+			OR = {
+				NOT = { owns_state = 213 }
+				EGY_anan_in_power = yes
+			}
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_guard_the_arish_pipeline"
@@ -9326,7 +9556,12 @@ focus_tree = {
 			213 = { is_controlled_by = ROOT }
 		}
 
-		bypass = { NOT = { owns_state = 213 } }
+		bypass = {
+			OR = {
+				NOT = { owns_state = 213 }
+				EGY_anan_in_power = yes
+			}
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_generals_operation_sinai"
@@ -9427,7 +9662,12 @@ focus_tree = {
 			213 = { is_controlled_by = ROOT }
 		}
 
-		bypass = { NOT = { owns_state = 213 } }
+		bypass = {
+			OR = {
+				NOT = { owns_state = 213 }
+				EGY_anan_in_power = yes
+			}
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_settle_the_bedouin_question"
@@ -9521,7 +9761,12 @@ focus_tree = {
 			NOT = { has_war_with = USA }
 		}
 
-		bypass = { NOT = { country_exists = USA } }
+		bypass = {
+			OR = {
+				NOT = { country_exists = USA }
+				EGY_anan_in_power = yes
+			}
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_washingtons_general"
@@ -9670,7 +9915,12 @@ focus_tree = {
 			NOT = { has_war_with = USA }
 		}
 
-		bypass = { NOT = { country_exists = USA } }
+		bypass = {
+			OR = {
+				NOT = { country_exists = USA }
+				EGY_anan_in_power = yes
+			}
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_military_cooperation_committee"
@@ -9678,11 +9928,21 @@ focus_tree = {
 			custom_effect_tooltip = TT_EFFECTS_FROM_EVENT
 			effect_tooltip = {
 				custom_effect_tooltip = egypt_mubarak.299.a_tt
-				add_equipment_to_stockpile = {
-					type = small_plane_strike_airframe_2
-					variant_name = "F-16C Blk 50/52"
-					amount = 20
-					producer = USA
+				if = {
+					limit = { has_dlc = "By Blood Alone" }
+					add_equipment_to_stockpile = {
+						type = small_plane_strike_airframe_2
+						variant_name = "F-16C Blk 50/52"
+						amount = 20
+						producer = USA
+					}
+				}
+				else = {
+					add_equipment_to_stockpile = {
+						type = MR_Fighter3
+						amount = 20
+						producer = USA
+					}
 				}
 				newline = yes
 				custom_effect_tooltip = egypt_mubarak.299.b_tt
@@ -10100,6 +10360,12 @@ focus_tree = {
 				newline = yes
 				custom_effect_tooltip = TT_IF_THEY_ACCEPT
 				effect_tooltip = {
+					FRA = {
+						set_temp_variable = { percent_change = 3 }
+						set_temp_variable = { influence_target = EGY.id }
+						change_influence_percentage = yes
+						add_opinion_modifier = { target = EGY modifier = medium_increase }
+					}
 					set_temp_variable = { int_investment_change = 2 }
 					modify_international_investment_effect = yes
 					newline = yes
@@ -10273,6 +10539,12 @@ focus_tree = {
 				newline = yes
 				custom_effect_tooltip = TT_IF_THEY_ACCEPT
 				effect_tooltip = {
+					USA = {
+						set_temp_variable = { percent_change = 4 }
+						set_temp_variable = { influence_target = EGY.id }
+						change_influence_percentage = yes
+						add_opinion_modifier = { target = EGY modifier = medium_increase }
+					}
 					set_temp_variable = { treasury_change = 2 }
 					modify_treasury_effect = yes
 					newline = yes
@@ -10314,6 +10586,8 @@ focus_tree = {
 			EGY_tantawi_on_council = yes
 		}
 
+		bypass = { EGY_tantawi_in_power = yes }
+
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_order_first"
 			add_timed_idea = { idea = EGY_army_in_the_streets_idea days = 365 }
@@ -10343,6 +10617,8 @@ focus_tree = {
 			EGY_suleiman_in_power = yes
 			EGY_tantawi_on_council = yes
 		}
+
+		bypass = { EGY_tantawi_in_power = yes }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_bring_back_the_tourists"
@@ -10450,9 +10726,14 @@ focus_tree = {
 		}
 
 		bypass = {
-			NOT = { country_exists = SAU }
-			NOT = { country_exists = UAE }
-			NOT = { country_exists = QAT }
+			OR = {
+				EGY_tantawi_in_power = yes
+				AND = {
+					NOT = { country_exists = SAU }
+					NOT = { country_exists = UAE }
+					NOT = { country_exists = QAT }
+				}
+			}
 		}
 
 		completion_reward = {
@@ -10549,6 +10830,8 @@ focus_tree = {
 			EGY_tantawi_on_council = yes
 		}
 
+		bypass = { EGY_tantawi_in_power = yes }
+
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_armys_billion"
 			set_temp_variable = { treasury_change = 3 }
@@ -10596,6 +10879,8 @@ focus_tree = {
 			EGY_tantawi_on_council = yes
 		}
 
+		bypass = { EGY_tantawi_in_power = yes }
+
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_minimum_wage"
 			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
@@ -10637,9 +10922,12 @@ focus_tree = {
 		}
 
 		bypass = {
-			custom_override_tooltip = {
-				tooltip = EGY_bread_problem_fixed_trigger_tt
-				check_variable = { EGY_bread_subsidy_level = 0 }
+			OR = {
+				custom_override_tooltip = {
+					tooltip = EGY_bread_problem_fixed_trigger_tt
+					check_variable = { EGY_bread_subsidy_level = 0 }
+				}
+				EGY_tantawi_in_power = yes
 			}
 		}
 
@@ -10675,6 +10963,8 @@ focus_tree = {
 			EGY_tantawi_on_council = yes
 		}
 
+		bypass = { EGY_tantawi_in_power = yes }
+
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_restart_the_factories"
 			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
@@ -10704,6 +10994,8 @@ focus_tree = {
 			EGY_suleiman_in_power = yes
 			EGY_tantawi_on_council = yes
 		}
+
+		bypass = { EGY_tantawi_in_power = yes }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_a_minister_not_a_ruler"
@@ -10803,6 +11095,8 @@ focus_tree = {
 			EGY_tantawi_on_council = yes
 		}
 
+		bypass = { EGY_tantawi_in_power = yes }
+
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_marshals_word"
 			set_temp_variable = { temp_opinion = 10 }
@@ -10863,6 +11157,8 @@ focus_tree = {
 			EGY_suleiman_in_power = yes
 			EGY_tantawi_on_council = yes
 		}
+
+		bypass = { EGY_tantawi_in_power = yes }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_independent_unions"
@@ -10932,6 +11228,8 @@ focus_tree = {
 			EGY_suleiman_in_power = yes
 			EGY_tantawi_on_council = yes
 		}
+
+		bypass = { EGY_tantawi_in_power = yes }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_stability_and_bread"
@@ -11103,6 +11401,12 @@ focus_tree = {
 				custom_effect_tooltip = TT_IF_THEY_ACCEPT
 				newline = yes
 				effect_tooltip = {
+					USA = {
+						set_temp_variable = { percent_change = 3 }
+						set_temp_variable = { influence_target = EGY.id }
+						change_influence_percentage = yes
+						add_opinion_modifier = { target = EGY modifier = small_increase }
+					}
 					if = {
 						limit = {
 							has_dlc = "La Resistance"
@@ -11779,6 +12083,12 @@ focus_tree = {
 				USA = { country_event = { id = egypt_mubarak.285 days = 3 } }
 				custom_effect_tooltip = TT_IF_THEY_ACCEPT
 				effect_tooltip = {
+					USA = {
+						set_temp_variable = { percent_change = 3 }
+						set_temp_variable = { influence_target = EGY.id }
+						change_influence_percentage = yes
+						add_opinion_modifier = { target = EGY modifier = small_increase }
+					}
 					army_experience = 15
 					set_temp_variable = { temp_standing = 5 }
 					EGY_change_anan_standing = yes
@@ -11939,8 +12249,6 @@ focus_tree = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_marshals_interregnum"
 			add_political_power = 75
 			newline = yes
-			set_temp_variable = { temp_influence = 5 }
-			EGY_change_military_influence = yes
 			set_temp_variable = { temp_opinion = 5 }
 			change_the_military_opinion = yes
 		}
@@ -22572,6 +22880,13 @@ focus_tree = {
 			}
 		}
 
+		bypass = {
+			custom_override_tooltip = {
+				tooltip = EGY_project_new_capital_done_tt
+				check_variable = { EGY_project_state^4 = 3 }
+			}
+		}
+
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_water_power_and_roads"
 			set_temp_variable = { skip_payment = 1 }
@@ -23290,8 +23605,6 @@ focus_tree = {
 				217 = { one_state_office_construction = yes }
 				newline = yes
 			}
-			add_ideas = EGY_brain_drain_idea
-			newline = yes
 			set_temp_variable = { treasury_change = -12 }
 			modify_treasury_effect = yes
 		}
@@ -23319,11 +23632,6 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_bring_them_home"
-			if = {
-				limit = { has_idea = EGY_brain_drain_idea }
-				remove_ideas = EGY_brain_drain_idea
-				newline = yes
-			}
 			add_tech_bonus = {
 				name = EGY_bring_them_home
 				bonus = 0.5
@@ -24274,10 +24582,10 @@ focus_tree = {
 						instant_build = yes
 					}
 				}
+				newline = yes
+				set_temp_variable = { treasury_change = -7 }
+				modify_treasury_effect = yes
 			}
-			newline = yes
-			set_temp_variable = { treasury_change = -7 }
-			modify_treasury_effect = yes
 		}
 
 		ai_will_do = {
@@ -25610,15 +25918,19 @@ focus_tree = {
 			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_navy_modifier }
 			add_to_variable = { EGY_navy_production_speed_dockyard_factor = 0.05 tooltip = production_speed_dockyard_factor_tt }
 			newline = yes
-			set_temp_variable = { skip_payment = 1 }
-			216 = { two_state_dockyards = yes }
 			if = {
 				limit = { has_dlc = "Arms Against Tyranny" }
 				mio:EGY_alexandria_shipyard_naval_manufacturer = { add_mio_size = 1 }
+				newline = yes
 			}
-			newline = yes
-			set_temp_variable = { treasury_change = -15 }
-			modify_treasury_effect = yes
+			if = {
+				limit = { owns_state = 216 }
+				set_temp_variable = { skip_payment = 1 }
+				216 = { two_state_dockyards = yes }
+				newline = yes
+				set_temp_variable = { treasury_change = -15 }
+				modify_treasury_effect = yes
+			}
 		}
 
 		ai_will_do = {
@@ -26017,6 +26329,12 @@ focus_tree = {
 			}
 		}
 
+		bypass = {
+			NOT = { country_exists = GER }
+			NOT = { country_exists = USA }
+			NOT = { country_exists = SOV }
+		}
+
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_retire_the_romeos"
 			add_tech_bonus = {
@@ -26213,19 +26531,22 @@ focus_tree = {
 			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_navy_modifier }
 			add_to_variable = { EGY_navy_navy_max_range_factor = 0.05 tooltip = navy_max_range_factor_tt }
 			newline = yes
-			set_temp_variable = { skip_payment = 1 }
-			219 = {
-				add_building_construction = {
-					type = naval_base
-					level = 2
-					province = 12002
-					instant_build = yes
+			if = {
+				limit = { owns_state = 219 }
+				set_temp_variable = { skip_payment = 1 }
+				219 = {
+					add_building_construction = {
+						type = naval_base
+						level = 2
+						province = 12002
+						instant_build = yes
+					}
+					one_state_dockyard = yes
 				}
-				one_state_dockyard = yes
+				newline = yes
+				set_temp_variable = { treasury_change = -7.6 }
+				modify_treasury_effect = yes
 			}
-			newline = yes
-			set_temp_variable = { treasury_change = -7.6 }
-			modify_treasury_effect = yes
 		}
 
 		ai_will_do = {
@@ -26266,22 +26587,25 @@ focus_tree = {
 			add_to_variable = { EGY_navy_naval_detection = 0.05 tooltip = naval_detection_tt }
 			add_to_variable = { EGY_navy_production_speed_naval_base_factor = 0.10 tooltip = production_speed_naval_base_factor_tt }
 			newline = yes
-			216 = {
-				add_building_construction = {
-					type = naval_base
-					level = 3
-					province = 7079
-					instant_build = yes
+			if = {
+				limit = { owns_state = 216 }
+				216 = {
+					add_building_construction = {
+						type = naval_base
+						level = 3
+						province = 7079
+						instant_build = yes
+					}
+					add_building_construction = {
+						type = radar_station
+						level = 1
+						instant_build = yes
+					}
 				}
-				add_building_construction = {
-					type = radar_station
-					level = 1
-					instant_build = yes
-				}
+				newline = yes
+				set_temp_variable = { treasury_change = -1.9 }
+				modify_treasury_effect = yes
 			}
-			newline = yes
-			set_temp_variable = { treasury_change = -1.9 }
-			modify_treasury_effect = yes
 		}
 
 		ai_will_do = {
@@ -26382,85 +26706,91 @@ focus_tree = {
 		search_filters = { FOCUS_FILTER_NAVY FOCUS_FILTER_FOREIGN_POLICY }
 
 		available = {
-			OR = {
-				AND = {
-					country_exists = ERI
-					NOT = { has_war_with = ERI }
-				}
-				AND = {
-					country_exists = DJI
-					NOT = { has_war_with = DJI }
+			custom_override_tooltip = {
+				tooltip = EGY_horn_port_can_be_asked_tt
+				OR = {
+					228 = {
+						owner = {
+							NOT = { tag = EGY }
+							NOT = { has_war_with = EGY }
+						}
+					}
+					230 = {
+						owner = {
+							NOT = { tag = EGY }
+							NOT = { has_war_with = EGY }
+						}
+					}
 				}
 			}
 		}
 
 		bypass = {
-			NOT = { country_exists = ERI }
-			NOT = { country_exists = DJI }
+			owns_state = 228
+			owns_state = 230
 		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_a_harbor_in_the_horn"
 			if = {
 				limit = {
-					country_exists = ERI
-					NOT = { has_war_with = ERI }
-				}
-				ERI = { country_event = { id = egypt_navy.10 days = 2 } }
-				custom_effect_tooltip = TT_IF_THEY_ACCEPT
-				effect_tooltip = {
-					diplomatic_relation = { country = ERI relation = docking_rights active = yes }
-					ERI = {
-						give_military_access = EGY
-						add_opinion_modifier = { target = EGY modifier = medium_increase }
-					}
 					228 = {
-						add_building_construction = {
-							type = naval_base
-							level = 1
-							province = 70
-							instant_build = yes
+						owner = {
+							NOT = { tag = EGY }
+							NOT = { has_war_with = EGY }
 						}
 					}
+				}
+				228 = { owner = { country_event = { id = egypt_navy.10 days = 2 } } }
+				custom_effect_tooltip = TT_IF_THEY_ACCEPT
+				effect_tooltip = {
+					228 = {
+						owner = {
+							EGY = { diplomatic_relation = { country = PREV relation = docking_rights active = yes } }
+							give_military_access = EGY
+							add_opinion_modifier = { target = EGY modifier = medium_increase }
+						}
+					}
+					EGY_build_assab_base = yes
 					EGY_open_horn_port = yes
 				}
 				custom_effect_tooltip = TT_IF_THEY_REJECT
 				effect_tooltip = {
-					add_opinion_modifier = { target = ERI modifier = small_decrease }
+					228 = { owner = { EGY = { add_opinion_modifier = { target = PREV modifier = small_decrease } } } }
 					unlock_decision_tooltip = EGY_resend_eritrean_port_request
 				}
 				newline = yes
 			}
 			if = {
 				limit = {
-					country_exists = DJI
-					NOT = { has_war_with = DJI }
-				}
-				DJI = { country_event = { id = egypt_navy.10 days = 2 } }
-				custom_effect_tooltip = TT_IF_THEY_ACCEPT
-				effect_tooltip = {
-					diplomatic_relation = { country = DJI relation = docking_rights active = yes }
-					DJI = {
-						give_military_access = EGY
-						add_opinion_modifier = { target = EGY modifier = medium_increase }
-					}
 					230 = {
-						add_building_construction = {
-							type = naval_base
-							level = 1
-							province = 8124
-							instant_build = yes
+						owner = {
+							NOT = { tag = EGY }
+							NOT = { has_war_with = EGY }
+							NOT = { owns_state = 228 }
 						}
 					}
+				}
+				230 = { owner = { country_event = { id = egypt_navy.10 days = 2 } } }
+				custom_effect_tooltip = TT_IF_THEY_ACCEPT
+				effect_tooltip = {
+					230 = {
+						owner = {
+							EGY = { diplomatic_relation = { country = PREV relation = docking_rights active = yes } }
+							give_military_access = EGY
+							add_opinion_modifier = { target = EGY modifier = medium_increase }
+						}
+					}
+					EGY_build_djibouti_base = yes
 					EGY_open_horn_port = yes
 				}
 				custom_effect_tooltip = TT_IF_THEY_REJECT
 				effect_tooltip = {
-					add_opinion_modifier = { target = DJI modifier = small_decrease }
+					230 = { owner = { EGY = { add_opinion_modifier = { target = PREV modifier = small_decrease } } } }
 					unlock_decision_tooltip = EGY_resend_djibouti_port_request
 				}
+				newline = yes
 			}
-			newline = yes
 			custom_effect_tooltip = EGY_a_harbor_in_the_horn_tt
 		}
 
@@ -26504,11 +26834,14 @@ focus_tree = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_medusa_or_friendship"
 			country_event = egypt_navy.11
 			custom_effect_tooltip = EGY_medusa_or_friendship_tt
-			custom_effect_tooltip = egypt_navy.11.a
-			effect_tooltip = { EGY_sail_with_athens = yes }
+			if = {
+				limit = { country_exists = GRE }
+				custom_effect_tooltip = egypt_navy.11.a
+				effect_tooltip = { EGY_sail_with_athens = yes }
+				newline = yes
+			}
 			if = {
 				limit = { country_exists = TUR }
-				newline = yes
 				custom_effect_tooltip = egypt_navy.11.b
 				effect_tooltip = { EGY_sail_with_ankara = yes }
 			}
@@ -26784,12 +27117,14 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_never_again_june_1967"
 			set_temp_variable = { skip_payment = 1 }
+			set_temp_variable = { build_cost = 0 }
 			if = {
 				limit = { owns_state = 214 }
 				214 = {
 					one_state_air_base = yes
 					one_state_anti_air = yes
 				}
+				add_to_temp_variable = { build_cost = -5.75 }
 			}
 			if = {
 				limit = { owns_state = 216 }
@@ -26797,10 +27132,14 @@ focus_tree = {
 					one_state_air_base = yes
 					one_state_anti_air = yes
 				}
+				add_to_temp_variable = { build_cost = -5.75 }
 			}
-			newline = yes
-			set_temp_variable = { treasury_change = -11.5 }
-			modify_treasury_effect = yes
+			if = {
+				limit = { check_variable = { build_cost < 0 } }
+				newline = yes
+				set_temp_variable = { treasury_change = build_cost }
+				modify_treasury_effect = yes
+			}
 		}
 
 		ai_will_do = {
@@ -26906,6 +27245,11 @@ focus_tree = {
 						modifier = Major_Importer_RUS_Arms
 					}
 				}
+				custom_effect_tooltip = TT_IF_THEY_REJECT
+				effect_tooltip = {
+					add_political_power = -25
+					add_opinion_modifier = { target = SOV modifier = small_decrease }
+				}
 				newline = yes
 			}
 			if = {
@@ -26920,6 +27264,11 @@ focus_tree = {
 						target = CHI
 						modifier = Major_Importer_CHI_Arms
 					}
+				}
+				custom_effect_tooltip = TT_IF_THEY_REJECT
+				effect_tooltip = {
+					add_political_power = -25
+					add_opinion_modifier = { target = CHI modifier = small_decrease }
 				}
 				newline = yes
 			}
@@ -27926,17 +28275,23 @@ focus_tree = {
 			}
 			newline = yes
 			set_temp_variable = { skip_payment = 1 }
+			set_temp_variable = { build_cost = 0 }
 			if = {
 				limit = { owns_state = 213 }
 				213 = { one_state_anti_air = yes }
+				add_to_temp_variable = { build_cost = -3.25 }
 			}
 			if = {
 				limit = { owns_state = 214 }
 				214 = { one_state_anti_air = yes }
+				add_to_temp_variable = { build_cost = -3.25 }
 			}
-			newline = yes
-			set_temp_variable = { treasury_change = -6.5 }
-			modify_treasury_effect = yes
+			if = {
+				limit = { check_variable = { build_cost < 0 } }
+				newline = yes
+				set_temp_variable = { treasury_change = build_cost }
+				modify_treasury_effect = yes
+			}
 		}
 
 		ai_will_do = {

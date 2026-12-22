@@ -148,7 +148,13 @@ scripted_gui = {
 			egy_card_start_click = {
 				log = "[GetDateText]: [Root.GetTag]: EGY_projects_window start clicked"
 				set_temp_variable = { project_id = v }
-				EGY_start_project = yes
+				if = {
+					limit = {
+						check_variable = { EGY_project_state^project_id = 1 }
+						EGY_project_site_lost = no
+					}
+					EGY_start_project = yes
+				}
 				clear_array = EGY_project_detail
 				add_to_array = { EGY_project_detail = v }
 				EGY_bump_great_projects_gui = yes
@@ -209,7 +215,15 @@ scripted_gui = {
 			egy_card_minus_visible = { check_variable = { EGY_project_state^v = 2 } }
 			egy_card_plus_visible = { check_variable = { EGY_project_state^v = 2 } }
 			egy_card_minus_click_enabled = { check_variable = { EGY_project_funding^v > 0 } }
-			egy_card_plus_click_enabled = { check_variable = { EGY_project_funding^v < 3 } }
+			egy_card_plus_click_enabled = {
+				set_temp_variable = { project_id = v }
+				check_variable = { EGY_project_funding^v < 3 }
+				EGY_project_site_lost = no
+			}
+			egy_card_start_click_enabled = {
+				set_temp_variable = { project_id = v }
+				EGY_project_site_lost = no
+			}
 			egy_card_status_visible = { NOT = { check_variable = { EGY_project_state^v = 1 } } }
 			egy_card_start_visible = { check_variable = { EGY_project_state^v = 1 } }
 			egy_detail_progress_visible = { NOT = { check_variable = { EGY_project_state^v = 4 } } }
