@@ -1,8 +1,8 @@
 ID Localisation
 
 AA_Equipment MANPADS
-L_AT_Equipment ATGM
-H_AT_Equipment Mounted ATGM
+Anti_tank_type ATGM
+Heavy_Anti_tank_type Mounted ATGM
 infantry_weapons_type Small Arms
 land_drone_equipment_type Drone 1985
 cnc_equipment_type C&C Equipment

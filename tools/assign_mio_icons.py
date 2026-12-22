@@ -44,8 +44,8 @@ PREFIX_MAP = {
     "infantry_weapons_type": "smallarms",
     "artillery_equipment": "artillery",
     "AA_Equipment": "aa",
-    "L_AT_Equipment": "atgm",
-    "H_AT_Equipment": "atgm",
+    "Anti_tank_type": "atgm",
+    "Heavy_Anti_tank_type": "atgm",
     # ballistic_missile_equipment -> intentionally no prefix (standard icons)
 }
 
