@@ -44,7 +44,7 @@ import re
 import sys
 from dataclasses import dataclass
 from itertools import product
-from typing import Dict, Iterable, List, NamedTuple, Optional, Set, Tuple
+from typing import Dict, Iterable, Iterator, List, NamedTuple, Optional, Set, Tuple
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -69,7 +69,7 @@ _META_TOKEN_BINDING_RE = re.compile(r'\b(\w+)\s*=\s*"\[\?(\w+)\.GetTokenKey\]"')
 _TOKEN_GUARD_RE = re.compile(r"check_variable\s*=\s*\{\s*(\w+)\s*=\s*token:(\w+)\s*\}")
 
 
-def _iter_blocks(text: str, lo: int, hi: int):
+def _iter_blocks(text: str, lo: int, hi: int) -> Iterator[Tuple[str, int, int, int]]:
     """Yield ``(name, body_lo, body_hi, header_start)`` for each ``name = { ... }``
     block at the top level of the ``text[lo:hi]`` span (nested blocks skipped)."""
     pos = lo
@@ -323,6 +323,14 @@ def parse_hulls(text: str) -> Dict[str, _Hull]:
     return hulls
 
 
+def _iter_duplicate_archetype_blocks(text: str) -> Iterator[Tuple[str, int, int, int]]:
+    """Yield ``(name, lo, hi, start)`` for each top-level duplicate archetype."""
+    for name, blo, bhi, _ in _iter_blocks(text, 0, len(text)):
+        if name != "duplicate_archetypes":
+            continue
+        yield from _iter_blocks(text, blo, bhi)
+
+
 def parse_duplicate_archetypes(
     text: str,
 ) -> Tuple[Dict[str, str], Dict[str, Set[str]]]:
@@ -336,14 +344,11 @@ def parse_duplicate_archetypes(
     """
     dups: Dict[str, str] = {}
     types: Dict[str, Set[str]] = {}
-    for name, blo, bhi, _ in _iter_blocks(text, 0, len(text)):
-        if name != "duplicate_archetypes":
-            continue
-        for dup, dlo, dhi, _ in _iter_blocks(text, blo, bhi):
-            m = re.search(r"\barchetype\s*=\s*(\w+)", _depth0_text(text, dlo, dhi))
-            if m:
-                dups[dup] = m.group(1)
-                types[dup] = _named_type_tokens(text, dlo, dhi, "type")
+    for dup, dlo, dhi, _ in _iter_duplicate_archetype_blocks(text):
+        m = re.search(r"\barchetype\s*=\s*(\w+)", _depth0_text(text, dlo, dhi))
+        if m:
+            dups[dup] = m.group(1)
+            types[dup] = _named_type_tokens(text, dlo, dhi, "type")
     return dups, types
 
 
@@ -656,7 +661,9 @@ def _parse_module_assignments(
     return out
 
 
-def _iter_named_blocks(text: str, lo: int, hi: int, name: str):
+def _iter_named_blocks(
+    text: str, lo: int, hi: int, name: str
+) -> Iterator[Tuple[int, int]]:
     """Yield ``(body_lo, body_hi)`` for every ``name = { ... }`` block at any
     nesting depth of the ``text[lo:hi]`` span."""
     last = text.rfind(name, lo, hi)

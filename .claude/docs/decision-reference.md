@@ -26,6 +26,9 @@ A decision is targeted when it has `targets`, `target_array`, `target_trigger`, 
 | `visible`             | ROOT + FROM | Every tick         |
 | `available`           | ROOT + FROM | Every tick         |
 
+- Never start a targeted decision with `activate_decision`. It runs with no target, so
+  `FROM` falls back to ROOT. Let its triggers open it and announce it with
+  `unlock_decision_tooltip`, or use `activate_targeted_decision` with a `target`.
 - Use `target_root_trigger` for daily ROOT-only filters. It does not enforce a
   cooldown across targets for the AI. When `complete_effect` sets a timed flag on
   ROOT, also check `NOT = { has_country_flag = ... }` in `available`. Use

@@ -238,6 +238,62 @@ def test_unneeded_idea_log_is_a_warning(tmp_path):
     assert validator.errors_found == 0
 
 
+_ANNEX = "\t\tROOT = { annex_country = { target = PREV } }\n"
+_CORES = "\t\tevery_owned_state = { add_core_of = ROOT }\n"
+
+
+def _annexed(loop_line, annex_line=3, loop="every_owned_state"):
+    return (
+        loop_line,
+        f"{loop} runs after the scope above it was annexed (line {annex_line}); "
+        "an annexed country owns no states, so run the loop before the annex",
+    )
+
+
+# case: (body of an every_other_country loop, findings as (line, message))
+_STATE_LOOP_AFTER_ANNEX_CASES = {
+    "loop after the annex": (_ANNEX + _CORES, [_annexed(4)]),
+    "loop before the annex": (_CORES + _ANNEX, []),
+    "annex of another target": (
+        "\t\tROOT = { annex_country = { target = FROM } }\n" + _CORES,
+        [],
+    ),
+    "commented annex": ("\t\t#" + _ANNEX.lstrip("\t") + _CORES, []),
+    "random_owned_state": (
+        _ANNEX + "\t\trandom_owned_state = { add_core_of = ROOT }\n",
+        [_annexed(4, loop="random_owned_state")],
+    ),
+    "every_controlled_state": (
+        _ANNEX + "\t\tevery_controlled_state = { add_core_of = ROOT }\n",
+        [_annexed(4, loop="every_controlled_state")],
+    ),
+    "random_controlled_state": (
+        _ANNEX + "\t\trandom_controlled_state = { add_core_of = ROOT }\n",
+        [_annexed(4, loop="random_controlled_state")],
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    ("body", "expected"),
+    _STATE_LOOP_AFTER_ANNEX_CASES.values(),
+    ids=_STATE_LOOP_AFTER_ANNEX_CASES,
+)
+def test_state_loop_after_annex(tmp_path, body, expected):
+    script = "tst_effect = {\n\tevery_other_country = {\n" + body + "\t}\n}\n"
+    _write(tmp_path, "common/scripted_effects/tst.txt", script)
+
+    validator = _validator(tmp_path)
+    validator.run_validations()
+
+    assert [(i.line, i.message) for i in validator._issues] == expected
+    assert all(
+        (i.category, i.severity, i.file)
+        == ("state-loop-after-annex", "warning", "common/scripted_effects/tst.txt")
+        for i in validator._issues
+    )
+
+
 def _findings(validator):
     return [(i.file, i.line, i.message) for i in validator._issues]
 

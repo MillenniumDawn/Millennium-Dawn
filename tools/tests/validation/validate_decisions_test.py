@@ -2163,7 +2163,7 @@ def test_unused_decisions(monkeypatch, tokens, decisions, missions, unused):
     monkeypatch.setattr(
         V.Validator,
         "_get_activation_removal_scan",
-        lambda self: (decisions, missions, set(), set(), set()),
+        lambda self: (decisions, missions, set(), set(), set(), []),
     )
     factories = [
         decision_factory(_flat("\tallowed = { always = no }\n", token=token))
@@ -2234,7 +2234,7 @@ def test_ai_only_localisation(monkeypatch, decisions, loc_keys, state, expected)
         "_load_localisation_keys": loc_keys,
         "_get_ai_only_by_category": set(),
         "_get_ai_only_categories": dict.fromkeys(state.get("categories", ()), "c.txt"),
-        "_get_activation_removal_scan": (set(), set(), set(), unlocks, set()),
+        "_get_activation_removal_scan": (set(), set(), set(), unlocks, set(), []),
     }
     for name, value in patched.items():
         monkeypatch.setattr(V.Validator, name, lambda self, value=value: value)
@@ -3325,6 +3325,54 @@ _UNLOCK_TARGET_CASES = {
 }
 
 
+_ACTIVATED = "md_activated"
+
+
+def _untargeted(line):
+    return (
+        f"activate_decision = {_ACTIVATED} starts a targeted decision with no "
+        "target, so FROM is the activating country (use "
+        "activate_targeted_decision or unlock_decision_tooltip)",
+        _UNLOCK_FOCUS,
+        line,
+    )
+
+
+# case: (field the activated decision carries, findings)
+_UNTARGETED_ACTIVATION_CASES = {
+    "plain decision": ("\t\tcost = 10\n", []),
+    "targets": ("\t\ttargets = { SUR }\n", [_untargeted(4)]),
+    "target_trigger": (
+        "\t\ttarget_trigger = { FROM = { exists = yes } }\n",
+        [_untargeted(4)],
+    ),
+    "target_array": ("\t\ttarget_array = global.md_partners\n", [_untargeted(4)]),
+    "state_target": ("\t\tstate_target = yes\n", [_untargeted(4)]),
+    "state_target no": ("\t\tstate_target = no\n", []),
+}
+
+
+@pytest.mark.parametrize(
+    ("field", "expected"),
+    _UNTARGETED_ACTIVATION_CASES.values(),
+    ids=_UNTARGETED_ACTIVATION_CASES,
+)
+def test_untargeted_activation(tmp_path, field, expected):
+    decisions = "md_category = {\n" + _nested(_ACTIVATED, field) + "}\n"
+    validator = _unlock_mod(
+        tmp_path,
+        [f"activate_decision = {_ACTIVATED}"],
+        {"common/decisions/activated.txt": decisions},
+    )
+
+    validator.validate_untargeted_activation()
+
+    assert [(i.message, i.file, i.line) for i in validator._issues] == expected
+    assert {(i.severity, i.category) for i in validator._issues} <= {
+        (V.Severity.WARNING, "untargeted-decision-activation")
+    }
+
+
 def _unlock_mod(tmp_path, effects, extra=None):
     reward = "".join(f"\t\t{line}\n" for line in effects)
     focus = f"focus = {{\n\tid = md_test_focus\n\tcompletion_reward = {{\n{reward}\t}}\n}}\n"
@@ -3639,27 +3687,32 @@ def test_quoted_brace_does_not_truncate_decision_block(tmp_path):
     assert V.DecisionFactory(dec=decisions[0]).cost == "42"
 
 
-# case: (file, text, (decisions, missions, removals, unlock references, checked))
+# case: (file, text, (decisions, missions, removals, unlock references, checked,
+#   activate_decision references))
 _ACTIVATION_SCAN_CASES: dict[
     str,
-    tuple[str, str, tuple[set[str], set[str], set[str], list[object], set[str]]],
+    tuple[
+        str,
+        str,
+        tuple[set[str], set[str], set[str], list[object], set[str], list[object]],
+    ],
 ] = {
     # The substring gate must admit a file that only removes targeted decisions.
     "remove_targeted_decision only": (
         "effects.txt",
         "some_effect = {\n"
         "\tremove_targeted_decision = { target = ROOT decision = my_targeted_dec }\n}\n",
-        (set(), set(), {"my_targeted_dec"}, [], set()),
+        (set(), set(), {"my_targeted_dec"}, [], set(), []),
     ),
     "plain activate_decision": (
         "effects.txt",
         "some_effect = {\n\tactivate_decision = my_timed_dec\n}\n",
-        ({"my_timed_dec"}, set(), set(), [], set()),
+        ({"my_timed_dec"}, set(), set(), [], set(), [("my_timed_dec", 2)]),
     ),
     "skipped file": (
         "events/FR_loc_events.txt",
         "remove_decision = some_decision\n",
-        (set(), set(), set(), [], set()),
+        (set(), set(), set(), [], set(), []),
     ),
 }
 
@@ -3690,6 +3743,7 @@ def test_activation_scan_uses_only_shipped_content_roots(tmp_path):
         set(),
         [],
         set(),
+        [],
     )
 
 

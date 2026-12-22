@@ -117,6 +117,12 @@ _REWARD_BLOCK_RE = word_start_re(
     "completion_reward", r"(?:_joint_originator|_joint_member)?\s*=\s*\{"
 )
 
+# Focus effect blocks that carry the focus log (focus-tree-reference.md)
+_FOCUS_EFFECT_KEY_RE = re.compile(
+    r"completion_reward(?:_joint_originator|_joint_member)?|select_effect"
+)
+_FOCUS_LOG_RE = word_start_re("log", r"\s*=")
+
 # PP malus in completion_reward (focus time is the cost).
 # Occurrences inside an effect_tooltip = { } subtree preview a PP change
 # applied elsewhere (e.g. a select_effect) rather than executing it, so
@@ -1154,6 +1160,9 @@ class _FocusFile:
             "focus_tree.search_filters.v1", _scan_missing_search_filters
         )
 
+    def missing_logs(self) -> List[Tuple[str, str, int]]:
+        return self._cached("focus_tree.missing_log.v1", _scan_missing_logs)
+
     def ai_guards(
         self, effects: _EffectFacts, commitments: FrozenSet[str], ideas: _IdeaMoney
     ) -> List[Dict]:
@@ -1433,6 +1442,30 @@ def _scan_missing_search_filters(source: _FocusFile) -> List[Tuple[str, str, int
         for block in source.blocks
         if block.focus_id is not None and not _top_level_search_filters(block.body)
     ]
+
+
+def _scan_missing_logs(source: _FocusFile) -> List[Tuple[str, str, int]]:
+    """Focuses whose completion_reward or select_effect runs something but
+    none of those blocks logs.
+
+    A focus with no effect block, or one holding only a log, has nothing to
+    record, so it is left to other checks.
+    """
+    out: List[Tuple[str, str, int]] = []
+    for block in source.blocks:
+        if block.focus_id is None:
+            continue
+        effects = [
+            body
+            for key, _, body in iter_statements(block.body)
+            if body is not None and _FOCUS_EFFECT_KEY_RE.fullmatch(key)
+        ]
+        runs = any(
+            key != "log" for body in effects for key, _, _ in iter_statements(body)
+        )
+        if runs and not any(_FOCUS_LOG_RE.search(body) for body in effects):
+            out.append((block.focus_id, source.filepath, block.line))
+    return out
 
 
 def _scan_cross_country_fires(
@@ -1806,6 +1839,7 @@ def _scan_focus_file(
     return {
         **indexes,
         "missing_search_filters": source.missing_search_filters(),
+        "missing_logs": source.missing_logs(),
         "ai_guards": source.ai_guards(effects, commitments, ideas),
         "cross_country_fires": source.cross_country_fires(notifications),
         "pp_malus": source.pp_malus(),
@@ -2378,6 +2412,23 @@ class Validator(BaseValidator):
             "Focuses missing search_filters:",
             Severity.WARNING,
             category="missing-search-filters",
+        )
+
+    def validate_missing_focus_log(self):
+        self._log_section("Checking for focuses whose rewards never log...")
+
+        results = [
+            (f"Focus '{focus_id}' runs effects but has no log line", rel, line)
+            for rel, missing in self._reportable_results("missing_logs")
+            for focus_id, _fp, line in missing
+        ]
+
+        self._report(
+            results,
+            "Every focus with effects logs",
+            "Focuses whose completion_reward or select_effect has no log line:",
+            Severity.WARNING,
+            category="missing-focus-log",
         )
 
     # -----------------------------------------------------------------------
@@ -3079,6 +3130,7 @@ class Validator(BaseValidator):
         self.validate_missing_loc_keys()
         self.validate_focus_loc_colors()
         self.validate_missing_search_filters()
+        self.validate_missing_focus_log()
         self.validate_ai_will_do_guards()
         self.validate_cross_country_event_tooltips()
         self.validate_pp_malus_in_rewards()
