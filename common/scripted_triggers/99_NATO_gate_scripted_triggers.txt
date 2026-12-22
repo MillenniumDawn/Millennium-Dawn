@@ -288,3 +288,40 @@ NATO_gate_focus_ready = {
 NATO_gate_ai_mx_support = {
 	check_variable = { NATO_gate_trusted_40 > NATO_gate_mx_above }
 }
+
+# Scope: candidate. Every voting partner has ratified the accession: the five core partners and the extra opponent. The extra supporter does not vote, and a partner that is gone or not a member is skipped.
+# An AI partner ratifies by itself once it no longer stalls the accession, a human partner ratifies by its own decision.
+NATO_gate_voters_ratified = {
+	all_of = {
+		array = NATO_gate_partners
+		value = v
+		index = i
+		OR = {
+			check_variable = { NATO_gate_stance^i > 1 }
+			var:v = {
+				OR = {
+					exists = no
+					NOT = { has_idea = NATO_member }
+					has_country_flag = NATO_Ratified_@ROOT
+				}
+			}
+		}
+	}
+}
+
+# Scope: candidate. Every member whose vote the candidate needs has ratified its accession. A Road to NATO candidate needs its voting partners, any other country every living member; members that no longer exist are skipped so a stale array entry cannot deadlock the accession (#2026).
+NATO_gate_join_ratified = {
+	if = {
+		limit = { check_variable = { NATO_gate_partners^num > 0 } }
+		NATO_gate_voters_ratified = yes
+	}
+	else = {
+		all_of_scopes = {
+			array = global.nato_members
+			OR = {
+				has_country_flag = NATO_Ratified_@ROOT
+				exists = no
+			}
+		}
+	}
+}
