@@ -231,6 +231,8 @@ Call pattern. The setter must be immediately followed by the call:
 - 105 United States of Africa: `AFRICAN_UNION_shared_focus_unite_africa`.
 - 106 Event Horizon blocs: one id for all eleven formation events. Nothing in the EU
   scripts reads the scenario, so an `EH_EUF` bloc can still pass EU112.
+- 107 United Islamic States: `EGY_the_united_islamic_states` commits it. The decision
+  `EGY_proclaim_the_caliphate` only changes the cosmetic tag to `EGY_CALIPHATE`.
 
 ## Cross-guards
 

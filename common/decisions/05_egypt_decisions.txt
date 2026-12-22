@@ -8404,3 +8404,113 @@ EGY_army_audit_category = {
 		}
 	}
 }
+
+EGY_brotherhood_union_category = {
+	EGY_invite_a_brother_government = {
+		icon = generic_political_discourse
+		cost = 50
+		days_re_enable = 180
+
+		targets = { LBA TUN SUD JOR SYR YEM HAM ALG MOR QAT TUR }
+
+		target_root_trigger = {
+			is_faction_leader = yes
+			has_faction_template = faction_template_muslim_brotherhood
+		}
+
+		target_trigger = {
+			FROM = {
+				exists = yes
+				is_muslim_brotherhood = yes
+				is_in_faction = no
+				is_subject = no
+			}
+		}
+
+		available = { FROM = { NOT = { has_war_with = ROOT } } }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_invite_a_brother_government"
+			hidden_effect = { FROM = { country_event = egypt_morsi.9 } }
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			custom_effect_tooltip = EGY_brother_joins_alliance_tt
+		}
+
+		ai_will_do = { base = 50 }
+	}
+
+	EGY_invite_into_the_union = {
+		icon = GFX_decision_invite_to_federation_button
+		cost = 100
+		days_re_enable = 365
+
+		targets = { LBA TUN SUD JOR SYR YEM HAM ALG MOR }
+
+		target_root_trigger = { has_completed_focus = EGY_the_united_islamic_states }
+
+		target_trigger = {
+			FROM = {
+				exists = yes
+				is_muslim_brotherhood = yes
+				is_subject = no
+			}
+		}
+
+		available = {
+			FROM = {
+				influence_higher_30 = yes
+				has_war = no
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_invite_into_the_union"
+			hidden_effect = { FROM = { country_event = egypt_morsi.10 } }
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			custom_effect_tooltip = EGY_union_member_joins_tt
+		}
+
+		ai_will_do = { base = 100 }
+	}
+
+	EGY_proclaim_the_caliphate = {
+		icon = GFX_decision_arab_federation_announce_button
+		cost = 200
+		fire_only_once = yes
+
+		visible = { has_completed_focus = EGY_the_united_islamic_states }
+
+		available = {
+			custom_override_tooltip = {
+				tooltip = EGY_four_union_members_tt
+				count_triggers = {
+					amount = 4
+					LBA = { EGY_is_union_member = yes }
+					TUN = { EGY_is_union_member = yes }
+					SUD = { EGY_is_union_member = yes }
+					JOR = { EGY_is_union_member = yes }
+					SYR = { EGY_is_union_member = yes }
+					YEM = { EGY_is_union_member = yes }
+					HAM = { EGY_is_union_member = yes }
+					ALG = { EGY_is_union_member = yes }
+					MOR = { EGY_is_union_member = yes }
+				}
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_proclaim_the_caliphate"
+			set_cosmetic_tag = EGY_CALIPHATE
+			mark_formed_country_formable = yes
+			newline = yes
+			set_temp_variable = { temp_sister_influence = 5 }
+			EGY_influence_sister_states = yes
+			newline = yes
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+			add_to_variable = { EGY_political_foreign_influence_modifier = 0.10 tooltip = foreign_influence_modifier_tt }
+			hidden_effect = { news_event = { id = egypt_news.7 hours = 6 } }
+		}
+
+		ai_will_do = { base = 100 }
+	}
+}

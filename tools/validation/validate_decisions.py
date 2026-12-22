@@ -757,6 +757,7 @@ _SPECIAL_FORMABLE_IDS = {
     104: "Yugoslavia",
     105: "United States of Africa",
     106: "Event Horizon bloc",
+    107: "United Islamic States",
 }
 _SPECIAL_ID_FLOOR = 100
 _SPECIAL_COMMIT_SIZE = 1000
