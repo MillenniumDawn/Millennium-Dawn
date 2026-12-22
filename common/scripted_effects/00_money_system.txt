@@ -853,11 +853,67 @@ calculate_tax_gain = {
 	}
 }
 
+rent_out_civilian_factory = {
+	custom_effect_tooltip = rent_out_civilian_factory_tt
+	hidden_effect = {
+		add_to_variable = { rented_civilian_factories = 1 }
+		set_country_flag = { flag = civilian_factory_rental_term value = 1 days = 30 }
+		update_civilian_factory_rental_modifier = yes
+	}
+}
+
+recall_rented_civilian_factory = {
+	custom_effect_tooltip = recall_rented_civilian_factory_tt
+	hidden_effect = {
+		add_to_variable = { rented_civilian_factories = -1 }
+		update_civilian_factory_rental_modifier = yes
+	}
+}
+
+# Contracts end early when factories are lost or reserved elsewhere, and when the AI takes over the country
+recall_unavailable_rented_civilian_factories = {
+	set_temp_variable = { civilian_factories_kept = { value = industrial_complex_total subtract = rented_civilian_factories } }
+	if = { limit = { is_ai = yes }
+		set_variable = { rented_civilian_factories = 0 }
+	}
+	else_if = { limit = { check_variable = { civilian_factories_kept < 1 } }
+		set_variable = { rented_civilian_factories = { value = industrial_complex_total subtract = 1 max = 0 } }
+	}
+	else_if = { limit = { num_of_civilian_factories_available_for_projects < 1 }
+		add_to_variable = { rented_civilian_factories = -1 }
+	}
+	update_civilian_factory_rental_modifier = yes
+}
+
+update_civilian_factory_rental_modifier = {
+	if = {
+		limit = {
+			check_variable = { rented_civilian_factories > 0 }
+			NOT = { has_dynamic_modifier = { modifier = civilian_factory_rental_modifier } }
+		}
+		add_dynamic_modifier = { modifier = civilian_factory_rental_modifier }
+	}
+	else_if = {
+		limit = {
+			check_variable = { rented_civilian_factories < 1 }
+			has_dynamic_modifier = { modifier = civilian_factory_rental_modifier }
+		}
+		remove_dynamic_modifier = { modifier = civilian_factory_rental_modifier }
+	}
+	force_update_dynamic_modifier = yes
+}
+
 # Effect: calculate_additional_income_rate
 # Purpose: Aggregates special income sources (seigniorage, ideas, canal revenue, foreign aid)
 calculate_additional_income_rate = {
 	set_variable = { additional_income_base = @base_income_rate }
 	set_variable = { additional_income_rate = additional_income_base }
+
+	if = { limit = { check_variable = { rented_civilian_factories > 0 } }
+		recall_unavailable_rented_civilian_factories = yes
+		set_variable = { civilian_factory_rental_income = { value = rented_civilian_factories multiply = 0.010 } }
+		add_to_variable = { additional_income_rate = civilian_factory_rental_income }
+	}
 
 	if = { limit = { has_idea = bitcoin }
 		add_to_variable = { additional_income_rate = global.bitcoin_reserve_income }

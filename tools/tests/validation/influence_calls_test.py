@@ -9,6 +9,7 @@ before the loop or an earlier pass (issue #4592: Spain's Hispanidad focus stacke
 
 import pytest
 import validate_influence_calls as V
+from validator_common import Severity
 
 LOOP_CALL = "change_influence_percentage = yes"
 FIXED = "\t\t\t\tset_temp_variable = { influence_target = THIS }"
@@ -386,3 +387,211 @@ def test_nested_set_coverage_requires_an_executed_wrapper(wrapper, expected):
         + " }"
     )
     assert len(_findings(script)) == expected
+
+
+# --- influence-self-target -------------------------------------------------
+
+# case: (script, flagged call lines)
+_SELF_TARGET_CASES = {
+    "every_country to THIS": (
+        "every_country = {\n" + FIXED + "\n" + LOOP_CALL + "\n}",
+        [3],
+    ),
+    "default target": ("random_country = {\n" + LOOP_CALL + "\n}", [2]),
+    "THIS.id target": (
+        "for_each_scope_loop = { array = global.members\n"
+        "set_temp_variable = { influence_target = THIS.id }\n" + LOOP_CALL + "\n}",
+        [3],
+    ),
+    "for_each_loop value": (
+        "for_each_loop = { array = members value = member\n"
+        "set_temp_variable = { influence_target = member }\n" + LOOP_CALL + "\n}",
+        [3],
+    ),
+    "for_each_loop default v": (
+        "for_each_loop = { array = members\n"
+        "set_temp_variable = { influence_target = v }\n" + LOOP_CALL + "\n}",
+        [3],
+    ),
+    "loop limit skips ROOT": (
+        "every_country = { limit = { NOT = { tag = ROOT } }\n"
+        + FIXED
+        + "\n"
+        + LOOP_CALL
+        + "\n}",
+        [],
+    ),
+    "if limit skips ROOT": (
+        "every_country = { if = { limit = { NOT = { tag = ROOT } }\n"
+        + FIXED
+        + "\n"
+        + LOOP_CALL
+        + "\n} }",
+        [],
+    ),
+    "numeric iteration explicitly skips ROOT id": (
+        "for_each_loop = { array = members\n"
+        "if = { limit = { NOT = { check_variable = { v = ROOT.id } } }\n"
+        "set_temp_variable = { influence_target = v }\n" + LOOP_CALL + "\n} }",
+        [],
+    ),
+    "named numeric element with negative comparison": (
+        "for_each_loop = { array = members value = member\n"
+        "if = { limit = { check_variable = { "
+        "var = member value = ROOT.id compare = not_equals } }\n"
+        "set_temp_variable = { influence_target = member }\n" + LOOP_CALL + "\n} }",
+        [],
+    ),
+    "numeric gate refers to a different variable": (
+        "for_each_loop = { array = members\n"
+        "if = { limit = { NOT = { check_variable = { other = ROOT.id } } }\n"
+        "set_temp_variable = { influence_target = v }\n" + LOOP_CALL + "\n} }",
+        [4],
+    ),
+    "collection input filters its result": (
+        "every_collection_element = { input = { input = game:all_countries\n"
+        "limit = { NOT = { tag = ROOT } } }\n" + FIXED + "\n" + LOOP_CALL + "\n}",
+        [],
+    ),
+    "collection operator filters last": (
+        "every_collection_element = { input = { input = game:all_countries\n"
+        "operators = { limit = { NOT = { tag = ROOT } } } }\n"
+        + FIXED
+        + "\n"
+        + LOOP_CALL
+        + "\n}",
+        [],
+    ),
+    "later collection operator can reintroduce ROOT": (
+        "every_collection_element = { input = { input = game:all_countries\n"
+        "operators = { limit = { NOT = { tag = ROOT } } country_and_all_subjects } }\n"
+        + FIXED
+        + "\n"
+        + LOOP_CALL
+        + "\n}",
+        [4],
+    ),
+    "collection operator without a filter": (
+        "every_collection_element = { input = { input = game:all_countries\n"
+        "operators = { country_and_all_subjects } }\n"
+        + FIXED
+        + "\n"
+        + LOOP_CALL
+        + "\n}",
+        [4],
+    ),
+    "ROOT outside NOT": (
+        "every_country = { limit = { has_opinion = { target = ROOT value > 0 } }\n"
+        + LOOP_CALL
+        + "\n}",
+        [2],
+    ),
+    "tag_index moves the influencer": (
+        "every_country = { set_temp_variable = { tag_index = CHI }\n"
+        + LOOP_CALL
+        + "\n}",
+        [],
+    ),
+    "fixed target": (
+        "every_country = { set_temp_variable = { influence_target = MEX }\n"
+        + LOOP_CALL
+        + "\n}",
+        [],
+    ),
+    "scope change inside the loop": (
+        "every_country = { ROOT = {\n" + LOOP_CALL + "\n} }",
+        [],
+    ),
+    "loops that skip the scope country": (
+        "every_other_country = { " + LOOP_CALL + " }\n"
+        "every_allied_country = { " + LOOP_CALL + " }\n"
+        "random_other_country = { " + LOOP_CALL + " }",
+        [],
+    ),
+    "call outside any loop": (LOOP_CALL, []),
+    "effect_tooltip preview": (
+        "every_country = { effect_tooltip = { " + LOOP_CALL + " } }",
+        [],
+    ),
+    "hidden_effect keeps the loop scope": (
+        "every_country = { hidden_effect = {\n" + LOOP_CALL + "\n} }",
+        [2],
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    "script, expected", _SELF_TARGET_CASES.values(), ids=_SELF_TARGET_CASES
+)
+def test_self_target(script, expected):
+    assert [line for line, _ in V.scan_self_target_text(script)] == expected
+
+
+@pytest.mark.parametrize(
+    "guard, flags_call",
+    [
+        ("", True),
+        ("tag = ROOT", True),
+        ("tag = JOR", True),
+        ("always = no", False),
+        ("is_neighbor_of = PREV", True),
+        ("is_subject_of = ROOT", False),
+        ("is_neighbor_of = ROOT", False),
+        ("OR = { is_subject_of = ROOT is_ai = yes }", True),
+        ("OR = { is_subject_of = ROOT is_neighbor_of = ROOT }", False),
+        ("AND = { is_subject_of = ROOT is_ai = yes }", False),
+        ("NOT = { is_subject_of = ROOT }", True),
+        ("NOT = { has_opinion = { target = ROOT value > 0 } }", True),
+        ("NOT = { tag = ROOT is_ai = yes }", False),
+        ("NOT = { AND = { tag = ROOT is_ai = yes } }", True),
+        ("NOT = { AND = { tag = ROOT always = yes } }", False),
+        ("NOT = { OR = { tag = ROOT is_ai = yes } }", False),
+        ("hidden_trigger = { NOT = { tag = ROOT } }", False),
+        ("OR = { NOT = { tag = ROOT } ROOT = { is_ai = yes } }", True),
+        ("NOT = { FROM = { tag = ROOT } }", True),
+    ],
+)
+def test_self_target_guard_only_skips_proven_exclusions(guard, flags_call):
+    script = f"every_country = {{ limit = {{ {guard} }}\n{LOOP_CALL}\n}}"
+    assert [line for line, _ in V.scan_self_target_text(script)] == (
+        [2] if flags_call else []
+    )
+
+
+@pytest.mark.parametrize(
+    "comparison, flags_call",
+    [
+        ("var = v value = ROOT.id compare = equals", False),
+        ("var = v value = ROOT.id compare = not_equals", True),
+        ("var = v value = ROOT.id compare = greater_than", True),
+        ("v > ROOT.id", True),
+    ],
+)
+def test_self_target_numeric_guard_needs_a_known_comparison(comparison, flags_call):
+    script = (
+        "for_each_loop = { array = members\n"
+        f"if = {{ limit = {{ NOT = {{ check_variable = {{ {comparison} }} }} }}\n"
+        "set_temp_variable = { influence_target = v }\n" + LOOP_CALL + "\n} }"
+    )
+    assert [line for line, _ in V.scan_self_target_text(script)] == (
+        [4] if flags_call else []
+    )
+
+
+def test_validator_reports_self_target_as_warning(tmp_path):
+    nf = tmp_path / "common" / "national_focus"
+    nf.mkdir(parents=True)
+    (nf / "test.txt").write_text(
+        "focus = { completion_reward = { every_country = {\n"
+        + FIXED
+        + "\n"
+        + LOOP_CALL
+        + "\n} } }\n",
+        encoding="utf-8",
+    )
+    v = V.Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
+    v.run_validations()
+
+    assert [(i.category, i.severity, i.line) for i in v._issues] == [
+        ("influence-self-target", Severity.WARNING, 3)
+    ]
