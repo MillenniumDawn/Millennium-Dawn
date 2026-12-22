@@ -767,6 +767,10 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 - Gates: org-id format, `allowed = { original_tag = TAG }`, non-empty `on_complete`,
   initial-trait naming, and trait-grid x above 9. Negative x is the standard
   first column. `generic_` orgs and `generic_` initial traits are exempt.
+- `initial-trait-missing` (ERROR): neither the org nor its `include` chain has an
+  `initial_trait`. The AI crashes the game when it rates such an org as a designer. An
+  unknown or circular `include` supplies none, and `delete_included_values` can remove
+  the inherited one. `replace_path` hides the vanilla orgs, so they are never a target.
 - `mio-allowed-game-rule` (ERROR): `allowed` reads `has_game_rule`, directly or through
   a scripted trigger. The engine creates each MIO once at game start, before the chosen
   rules apply, so the check sees the default option. A STALKER-rule gate created the
