@@ -2,7 +2,10 @@
 # Arrays by model number, slot 0 is the total of all models:
 # UKR_car_rate = cars a year, UKR_car_cap = plant capacity, UKR_car_built = cars built so far,
 # UKR_car_closed and UKR_car_euro_2 = 0 or 1, UKR_car_fill = percent of capacity for the bars,
-# UKR_car_postpone_cost = price in billions of the next closure delay.
+# UKR_car_project = 1 while output grows and 2 while the model moves to Euro-2,
+# UKR_car_increase_cost, UKR_car_euro_2_cost and UKR_car_postpone_cost = prices in billions,
+# the last one for the next closure delay. UKR_car_models holds the model numbers for the window.
+# UKR_car_history_* arrays hold one entry a year for the window table, slot 0 is everything before.
 
 UKR_car_setup = {
 	add_to_array = { UKR_car_rate = 0 }
@@ -41,9 +44,31 @@ UKR_car_setup = {
 	add_to_array = { UKR_car_postpone_cost = 0.2 }
 	add_to_array = { UKR_car_postpone_cost = 0.2 }
 	694 = { add_dynamic_modifier = { modifier = UKR_car_plant_modifier } }
-	set_variable = { UKR_car_model = 1 }
+	add_to_array = { UKR_car_project = 0 }
+	add_to_array = { UKR_car_project = 0 }
+	add_to_array = { UKR_car_project = 0 }
+	add_to_array = { UKR_car_project = 0 }
+	add_to_array = { UKR_car_project = 0 }
+	add_to_array = { UKR_car_increase_cost = 0 }
+	add_to_array = { UKR_car_increase_cost = 0.4 }
+	add_to_array = { UKR_car_increase_cost = 0.2 }
+	add_to_array = { UKR_car_increase_cost = 0.2 }
+	add_to_array = { UKR_car_increase_cost = 0.4 }
+	add_to_array = { UKR_car_euro_2_cost = 0 }
+	add_to_array = { UKR_car_euro_2_cost = 0.3 }
+	add_to_array = { UKR_car_euro_2_cost = 0.2 }
+	add_to_array = { UKR_car_euro_2_cost = 0.2 }
+	add_to_array = { UKR_car_euro_2_cost = 0.3 }
+	add_to_array = { UKR_car_models = 1 }
+	add_to_array = { UKR_car_models = 2 }
+	add_to_array = { UKR_car_models = 3 }
+	add_to_array = { UKR_car_models = 4 }
 	set_variable = { UKR_car_report_year = global.year }
 	UKR_car_recalculate = yes
+	add_to_array = { UKR_car_history_year = global.year }
+	add_to_array = { UKR_car_history_cars = UKR_car_built^0 }
+	add_to_array = { UKR_car_history_models = UKR_car_models_open }
+	add_to_array = { UKR_car_history_tier = UKR_car_tier }
 }
 
 UKR_car_touch_ui = {
@@ -57,11 +82,16 @@ UKR_car_touch_ui = {
 UKR_car_recalculate = {
 	set_variable = { UKR_car_rate^0 = 0 }
 	set_variable = { UKR_car_built^0 = 0 }
+	set_variable = { UKR_car_models_open = 0 }
 	for_loop_effect = {
 		start = 1
 		end = 5
 		value = car_i
 		add_to_variable = { UKR_car_built^0 = UKR_car_built^car_i }
+		if = {
+			limit = { check_variable = { UKR_car_closed^car_i = 0 } }
+			add_to_variable = { UKR_car_models_open = 1 }
+		}
 		if = {
 			limit = { controls_state = 694 }
 			add_to_variable = { UKR_car_rate^0 = UKR_car_rate^car_i }
@@ -188,8 +218,26 @@ UKR_car_postpone_closure = {
 	UKR_car_recalculate = yes
 }
 
+# The table has room for 15 columns, so the oldest year moves into slot 0
+UKR_car_record_year = {
+	add_to_array = { UKR_car_history_year = UKR_car_report_year }
+	add_to_array = { UKR_car_history_cars = UKR_car_report_output }
+	add_to_array = { UKR_car_history_models = UKR_car_models_open }
+	add_to_array = { UKR_car_history_tier = UKR_car_tier }
+	if = {
+		limit = { check_variable = { UKR_car_history_year^num > 15 } }
+		add_to_variable = { UKR_car_history_year^0 = 1 }
+		add_to_variable = { UKR_car_history_cars^0 = UKR_car_history_cars^1 }
+		remove_from_array = { array = UKR_car_history_year index = 1 }
+		remove_from_array = { array = UKR_car_history_cars index = 1 }
+		remove_from_array = { array = UKR_car_history_models index = 1 }
+		remove_from_array = { array = UKR_car_history_tier index = 1 }
+	}
+}
+
 UKR_car_run_year = {
 	set_variable = { UKR_car_report_output = UKR_car_rate^0 }
+	UKR_car_record_year = yes
 	if = {
 		limit = { controls_state = 694 }
 		random_list = {

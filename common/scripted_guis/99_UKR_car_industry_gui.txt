@@ -1,35 +1,137 @@
 scripted_gui = {
+	UKR_car_open_button_gui = {
+		context_type = player_context
+		window_name = "UKR_car_open_button_window"
+		parent_window_name = "topbar"
+
+		visible = {
+			original_tag = UKR
+			is_ai = no
+			UKR_car_industry_open = yes
+		}
+
+		effects = {
+			UKR_car_open_button_click = {
+				set_variable = { UKR_car_close_confirm = 0 }
+				if = {
+					limit = { has_country_flag = UKR_car_window_open }
+					clr_country_flag = UKR_car_window_open
+				}
+				else = { set_country_flag = UKR_car_window_open }
+				UKR_car_touch_ui = yes
+			}
+		}
+
+		ai_enabled = { always = no }
+	}
+
 	UKR_car_industry_gui = {
-		context_type = decision_category
+		context_type = player_context
 		window_name = "UKR_car_industry_window"
 		dirty = UKR_car_ui_dirty_var
 
+		visible = {
+			original_tag = UKR
+			has_country_flag = UKR_car_window_open
+			UKR_car_industry_open = yes
+		}
+
+		dynamic_lists = {
+			UKR_car_history_grid = {
+				array = UKR_car_history_year
+				entry_container = "UKR_car_history_entry"
+			}
+			UKR_car_model_grid = {
+				array = UKR_car_models
+				entry_container = "UKR_car_model_entry"
+			}
+		}
+
+		triggers = {
+			UKR_car_increase_button_click_enabled = { UKR_car_can_increase = yes }
+			UKR_car_euro_2_button_click_enabled = { UKR_car_can_get_euro_2 = yes }
+			UKR_car_close_button_click_enabled = { UKR_car_can_close = yes }
+		}
+
 		effects = {
-			UKR_car_tavriya_nova_button_click = {
-				set_variable = { UKR_car_model = 1 }
+			UKR_car_close_window_button_click = {
+				clr_country_flag = UKR_car_window_open
+				set_variable = { UKR_car_close_confirm = 0 }
 				UKR_car_touch_ui = yes
 			}
-			UKR_car_kombi_button_click = {
-				set_variable = { UKR_car_model = 2 }
+			UKR_car_increase_button_click = {
+				log = "[GetDateText]: [Root.GetTag]: UKR_car_industry_gui increase clicked for model [?v]"
+				set_variable = { UKR_car_close_confirm = 0 }
+				if = {
+					limit = { UKR_car_can_increase = yes }
+					if = {
+						limit = { check_variable = { v = 1 } }
+						activate_decision = UKR_car_tavriya_nova_expand
+					}
+					else_if = {
+						limit = { check_variable = { v = 2 } }
+						activate_decision = UKR_car_kombi_expand
+					}
+					else_if = {
+						limit = { check_variable = { v = 3 } }
+						activate_decision = UKR_car_pickup_expand
+					}
+					else_if = {
+						limit = { check_variable = { v = 4 } }
+						activate_decision = UKR_car_slavuta_expand
+					}
+				}
 				UKR_car_touch_ui = yes
 			}
-			UKR_car_pickup_button_click = {
-				set_variable = { UKR_car_model = 3 }
+			UKR_car_euro_2_button_click = {
+				log = "[GetDateText]: [Root.GetTag]: UKR_car_industry_gui euro_2 clicked for model [?v]"
+				set_variable = { UKR_car_close_confirm = 0 }
+				if = {
+					limit = { UKR_car_can_get_euro_2 = yes }
+					if = {
+						limit = { check_variable = { v = 1 } }
+						activate_decision = UKR_car_tavriya_nova_euro_2
+					}
+					else_if = {
+						limit = { check_variable = { v = 2 } }
+						activate_decision = UKR_car_kombi_euro_2
+					}
+					else_if = {
+						limit = { check_variable = { v = 3 } }
+						activate_decision = UKR_car_pickup_euro_2
+					}
+					else_if = {
+						limit = { check_variable = { v = 4 } }
+						activate_decision = UKR_car_slavuta_euro_2
+					}
+				}
 				UKR_car_touch_ui = yes
 			}
-			UKR_car_slavuta_button_click = {
-				set_variable = { UKR_car_model = 4 }
+			# The first click arms the button, the second one closes the line
+			UKR_car_close_button_click = {
+				if = {
+					limit = {
+						UKR_car_can_close = yes
+						check_variable = { UKR_car_close_confirm = v }
+					}
+					log = "[GetDateText]: [Root.GetTag]: UKR_car_industry_gui close confirmed for model [?v]"
+					set_variable = { UKR_car_close_confirm = 0 }
+					add_political_power = -3
+					add_stability = -0.02
+					set_temp_variable = { percent_change = -0.3 }
+					change_domestic_influence_percentage = yes
+					set_temp_variable = { car_model = v }
+					UKR_car_close_model = yes
+				}
+				else = { set_variable = { UKR_car_close_confirm = v } }
 				UKR_car_touch_ui = yes
 			}
 		}
 
 		properties = {
-			UKR_car_photo = { image = "[UKR_car_photo]" }
 			UKR_car_tier_bar = { frame = UKR_car_fill^0 }
-			UKR_car_tavriya_nova_bar = { frame = UKR_car_fill^1 }
-			UKR_car_kombi_bar = { frame = UKR_car_fill^2 }
-			UKR_car_pickup_bar = { frame = UKR_car_fill^3 }
-			UKR_car_slavuta_bar = { frame = UKR_car_fill^4 }
+			UKR_car_card_photo = { image = "[UKR_car_card_photo]" }
+			UKR_car_card_bar = { frame = UKR_car_fill^v }
 		}
 
 		ai_enabled = { always = no }
