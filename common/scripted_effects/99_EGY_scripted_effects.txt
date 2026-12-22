@@ -234,8 +234,6 @@ update_coptic_ideas = {
 	}
 }
 
-# Parameters:
-# - temp_influence: signed influence change
 EGY_change_military_influence = {
 	add_to_variable = { EGY_military_influence = temp_influence }
 	clamp_variable = { var = EGY_military_influence min = 0 max = 50 }
@@ -247,8 +245,6 @@ EGY_change_military_influence = {
 	}
 }
 
-# Parameters:
-# - temp_influence: signed influence change
 EGY_change_security_influence = {
 	add_to_variable = { EGY_security_influence = temp_influence }
 	clamp_variable = { var = EGY_security_influence min = 0 max = 50 }
@@ -260,8 +256,6 @@ EGY_change_security_influence = {
 	}
 }
 
-# Parameters:
-# - temp_influence: signed influence change
 EGY_change_brotherhood_influence = {
 	add_to_variable = { EGY_brotherhood_influence = temp_influence }
 	clamp_variable = { var = EGY_brotherhood_influence min = 0 max = 50 }
@@ -315,40 +309,30 @@ EGY_brotherhood_monthly_tick = {
 	}
 }
 
-# Parameters:
-# - temp_authority: signed authority change
 EGY_change_mubarak_authority = {
 	add_to_variable = { EGY_mubarak_authority = temp_authority }
 	clamp_variable = { var = EGY_mubarak_authority min = 0 max = 20 }
 	custom_effect_tooltip = EGY_change_mubarak_authority_tt
 }
 
-# Parameters:
-# - temp_health: signed change to Suleiman's monthly chance of a heart crisis in percent
 EGY_change_suleiman_health_risk = {
 	add_to_variable = { EGY_suleiman_health_risk = temp_health }
 	clamp_variable = { var = EGY_suleiman_health_risk min = 1 max = 10 }
 	custom_effect_tooltip = EGY_change_suleiman_health_risk_tt
 }
 
-# Parameters:
-# - temp_standing: signed change to Tantawi's standing with the military council
 EGY_change_tantawi_standing = {
 	add_to_variable = { EGY_tantawi_standing = temp_standing }
 	clamp_variable = { var = EGY_tantawi_standing min = 0 max = 100 }
 	custom_effect_tooltip = EGY_change_tantawi_standing_tt
 }
 
-# Parameters:
-# - temp_standing: signed change to Anan's standing with the military council
 EGY_change_anan_standing = {
 	add_to_variable = { EGY_anan_standing = temp_standing }
 	clamp_variable = { var = EGY_anan_standing min = 0 max = 100 }
 	custom_effect_tooltip = EGY_change_anan_standing_tt
 }
 
-# Parameters:
-# - temp_standing: signed change to el-Sisi's standing with the military council
 EGY_change_sisi_standing = {
 	add_to_variable = { EGY_sisi_standing = temp_standing }
 	clamp_variable = { var = EGY_sisi_standing min = 0 max = 100 }
@@ -1039,17 +1023,16 @@ EGY_end_libyan_plan_sides = {
 	}
 }
 
-# Parameters:
-# - temp_bread: signed bread pressure change
 EGY_change_bread_pressure = {
-	add_to_variable = { EGY_bread_pressure = temp_bread }
-	clamp_variable = { var = EGY_bread_pressure min = 0 max = 100 }
-	custom_effect_tooltip = EGY_change_bread_pressure_tt
-	hidden_effect = { EGY_update_bread_tier = yes }
+	if = {
+		limit = { NOT = { check_variable = { EGY_bread_subsidy_level = 0 } } }
+		add_to_variable = { EGY_bread_pressure = temp_bread }
+		clamp_variable = { var = EGY_bread_pressure min = 0 max = 100 }
+		custom_effect_tooltip = EGY_change_bread_pressure_tt
+		hidden_effect = { EGY_update_bread_tier = yes }
+	}
 }
 
-# Parameters:
-# - temp_bread: signed bread pressure change before import dependence and supply deals are applied
 EGY_world_food_price_shock = {
 	set_temp_variable = { temp_import_dependence = { value = 100 subtract = EGY_domestic_wheat_share divide = 55 } }
 	set_temp_variable = { temp_deal_factor = { value = EGY_wheat_supply_deals multiply = -0.15 add = 1 } }
@@ -1057,20 +1040,89 @@ EGY_world_food_price_shock = {
 	EGY_change_bread_pressure = yes
 }
 
-# Parameters:
-# - temp_risk: signed change to the monthly Sinai bombing chance in percent
 EGY_change_sinai_bombing_risk = {
 	add_to_variable = { EGY_sinai_bombing_risk = temp_risk }
 	clamp_variable = { var = EGY_sinai_bombing_risk min = 1 max = 10 }
 	custom_effect_tooltip = EGY_sinai_bombing_risk_tt
 }
 
-# Parameters:
-# - temp_wheat: signed change to the domestic share of wheat supply in percent
 EGY_change_domestic_wheat_share = {
-	add_to_variable = { EGY_domestic_wheat_share = temp_wheat }
-	clamp_variable = { var = EGY_domestic_wheat_share min = 0 max = 100 }
-	custom_effect_tooltip = EGY_change_domestic_wheat_share_tt
+	if = {
+		limit = { NOT = { check_variable = { EGY_bread_subsidy_level = 0 } } }
+		add_to_variable = { EGY_domestic_wheat_share = temp_wheat }
+		clamp_variable = { var = EGY_domestic_wheat_share min = 0 max = 100 }
+		custom_effect_tooltip = EGY_change_domestic_wheat_share_tt
+	}
+}
+
+EGY_change_crop_price = {
+	if = {
+		limit = { is_agrarian_economy = yes }
+		AGRI_price_change_effect = yes
+		hidden_effect = { AGRI_update_math_variables = yes }
+	}
+	else = {
+		custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_economic_modifier }
+		add_to_variable = { EGY_economic_agricolture_productivity_modifier = 0.02 tooltip = agricolture_productivity_modifier_tt }
+		newline = yes
+	}
+}
+
+EGY_change_crop_prices = {
+	if = {
+		limit = { is_agrarian_economy = yes }
+		AGRI_price_change_all_crops = yes
+		hidden_effect = { AGRI_update_math_variables = yes }
+	}
+	else = {
+		custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_economic_modifier }
+		add_to_variable = { EGY_economic_agricolture_productivity_modifier = 0.02 tooltip = agricolture_productivity_modifier_tt }
+		newline = yes
+	}
+}
+
+EGY_shift_crop_land = {
+	if = {
+		limit = { is_agrarian_economy = yes }
+		AGRI_shift_crop_allocation = yes
+		hidden_effect = { AGRI_update_math_variables = yes }
+	}
+}
+
+EGY_choose_wheat = {
+	set_temp_variable = { crop_type = 0 }
+	set_temp_variable = { price_change = 4 }
+	EGY_change_crop_price = yes
+	set_temp_variable = { allocation_change = 0.05 }
+	EGY_shift_crop_land = yes
+	set_temp_variable = { temp_wheat = 8 }
+	EGY_change_domestic_wheat_share = yes
+}
+
+EGY_choose_cash_crops = {
+	hidden_effect = { set_country_flag = EGY_grows_cash_crops }
+	set_temp_variable = { crop_type = 1 }
+	set_temp_variable = { price_change = 5 }
+	EGY_change_crop_price = yes
+	set_temp_variable = { allocation_change = -0.45 }
+	EGY_shift_crop_land = yes
+	set_temp_variable = { temp_wheat = -5 }
+	EGY_change_domestic_wheat_share = yes
+}
+
+EGY_end_the_bread_problem = {
+	custom_effect_tooltip = EGY_end_the_bread_problem_tt
+	hidden_effect = {
+		set_temp_variable = { temp_bread = -100 }
+		EGY_change_bread_pressure = yes
+		set_temp_variable = { temp_subsidy_level = 0 }
+		EGY_set_bread_subsidy_level = yes
+		remove_ideas = EGY_baladi_bakeries_idea
+		remove_mission = EGY_ration_register_mission
+		remove_mission = EGY_smart_ration_cards_mission
+		remove_mission = EGY_smart_ration_cards_second_phase
+		remove_mission = EGY_smart_ration_cards_overruns
+	}
 }
 
 EGY_cheapen_coptic_decisions = {
@@ -1132,22 +1184,23 @@ EGY_update_bread_tier = {
 	}
 }
 
-# Parameters:
-# - temp_subsidy_level: 1 Universal, 2 Targeted, 3 Smart Cards
 EGY_set_bread_subsidy_level = {
-	set_variable = { EGY_bread_subsidy_level = temp_subsidy_level }
-	remove_ideas = { EGY_bread_subsidy_universal_idea EGY_bread_subsidy_targeted_idea EGY_bread_subsidy_smart_cards_idea }
 	if = {
-		limit = { check_variable = { EGY_bread_subsidy_level = 1 } }
-		add_ideas = EGY_bread_subsidy_universal_idea
-	}
-	else_if = {
-		limit = { check_variable = { EGY_bread_subsidy_level = 2 } }
-		add_ideas = EGY_bread_subsidy_targeted_idea
-	}
-	else_if = {
-		limit = { check_variable = { EGY_bread_subsidy_level = 3 } }
-		add_ideas = EGY_bread_subsidy_smart_cards_idea
+		limit = { NOT = { check_variable = { EGY_bread_subsidy_level = 0 } } }
+		set_variable = { EGY_bread_subsidy_level = temp_subsidy_level }
+		remove_ideas = { EGY_bread_subsidy_universal_idea EGY_bread_subsidy_targeted_idea EGY_bread_subsidy_smart_cards_idea }
+		if = {
+			limit = { check_variable = { EGY_bread_subsidy_level = 1 } }
+			add_ideas = EGY_bread_subsidy_universal_idea
+		}
+		else_if = {
+			limit = { check_variable = { EGY_bread_subsidy_level = 2 } }
+			add_ideas = EGY_bread_subsidy_targeted_idea
+		}
+		else_if = {
+			limit = { check_variable = { EGY_bread_subsidy_level = 3 } }
+			add_ideas = EGY_bread_subsidy_smart_cards_idea
+		}
 	}
 }
 
@@ -1172,7 +1225,16 @@ EGY_bread_monthly_tick = {
 	set_temp_variable = { temp_deal_relief = EGY_wheat_supply_deals }
 	multiply_temp_variable = { temp_deal_relief = -0.1 }
 	add_to_temp_variable = { temp_bread = temp_deal_relief }
-	clamp_temp_variable = { var = temp_bread min = 0 }
+	if = {
+		limit = { check_variable = { EGY_domestic_wheat_share > 45 } }
+		set_temp_variable = { temp_wheat_relief = { value = EGY_domestic_wheat_share subtract = 45 multiply = -0.05 } }
+		add_to_temp_variable = { temp_bread = temp_wheat_relief }
+	}
+	clamp_temp_variable = { var = temp_bread min = -2 }
+	if = {
+		limit = { has_active_mission = EGY_a_year_without_bread_lines }
+		add_to_temp_variable = { temp_bread = 2 }
+	}
 	add_to_variable = { EGY_bread_pressure = temp_bread }
 	clamp_variable = { var = EGY_bread_pressure min = 0 max = 100 }
 	EGY_update_bread_tier = yes
@@ -1206,8 +1268,6 @@ EGY_bread_monthly_tick = {
 	}
 }
 
-# Parameters:
-# - temp_housing_k: signed change to formal housing in Cairo, in thousands of residents
 EGY_change_formal_housing = {
 	set_temp_variable = { formal_share_before = { value = 100 subtract = EGY_informal_share } }
 	set_temp_variable = {
@@ -1427,8 +1487,6 @@ EGY_add_regime_protest_change = {
 	if = { limit = { has_completed_focus = EGY_watching_the_online_opposition } add_to_variable = { arab_spring_change = 1 } }
 }
 
-# Parameters:
-# - temp_strength: signed change to the protest strength while Mubarak rules
 EGY_change_protests = {
 	if = {
 		limit = {
@@ -3699,8 +3757,6 @@ EGY_set_survey_odds = {
 	}
 }
 
-# Parameters:
-# - temp_au_influence: influence gained on every other African Union member in percent
 EGY_influence_african_union = {
 	custom_effect_tooltip = EGY_influence_african_union_tt
 	hidden_effect = {
@@ -3790,8 +3846,6 @@ EGY_rebuild_project_cards = {
 	}
 }
 
-# Parameters:
-# - project_id: project to open in the Great Projects window
 EGY_unlock_project = {
 	custom_effect_tooltip = EGY_unlock_project_tt
 	hidden_effect = {
@@ -3806,8 +3860,6 @@ EGY_unlock_project = {
 	}
 }
 
-# Parameters:
-# - project_id (set by the caller): project that takes on the style of the current government
 EGY_set_project_leader = {
 	if = {
 		limit = { EGY_follows_morsi_projects = yes }
@@ -3820,8 +3872,6 @@ EGY_set_project_leader = {
 	else = { set_variable = { EGY_project_leader^project_id = 1 } }
 }
 
-# Parameters:
-# - project_id (set by the caller): project to start
 EGY_start_project = {
 	EGY_set_project_leader = yes
 	if = {
@@ -3846,8 +3896,6 @@ EGY_start_project = {
 	EGY_update_projects_expense = yes
 }
 
-# Parameters:
-# - project_id (set by the caller): running project that is dropped without a reward
 EGY_cancel_project = {
 	set_variable = { EGY_project_state^project_id = 4 }
 	if = {
@@ -3859,17 +3907,12 @@ EGY_cancel_project = {
 	EGY_update_projects_expense = yes
 }
 
-# Parameters:
-# - project_id (set by the caller): running project
-# - temp_progress: signed change in percentage points
 EGY_change_project_progress = {
 	custom_effect_tooltip = EGY_change_project_progress_tt
 	add_to_variable = { EGY_project_progress^project_id = temp_progress }
 	clamp_variable = { var = EGY_project_progress^project_id min = 0 max = 99 }
 }
 
-# Parameters:
-# - project_id: project that receives the contract
 EGY_give_project_contract = {
 	custom_effect_tooltip = EGY_give_project_contract_tt
 	hidden_effect = {
@@ -3881,8 +3924,6 @@ EGY_give_project_contract = {
 	}
 }
 
-# Parameters:
-# - project_id: project whose weekly cost is read into project_rate and building pace into project_pace
 EGY_get_project_rate = {
 	set_temp_variable = { project_rate = 0 }
 	if = {
@@ -4101,9 +4142,6 @@ EGY_projects_monthly_tick = {
 		}
 	}
 }
-
-# Parameters:
-# - project_id: project that has reached half of its cost
 EGY_project_half_reward = {
 	set_temp_variable = { skip_payment = 1 }
 	if = {
@@ -4234,8 +4272,6 @@ EGY_project_half_reward = {
 	set_temp_variable = { skip_payment = 0 }
 }
 
-# Parameters:
-# - project_id: finished project
 EGY_project_final_reward = {
 	set_temp_variable = { skip_payment = 1 }
 	if = {
@@ -4441,8 +4477,6 @@ EGY_project_final_reward = {
 	set_temp_variable = { skip_payment = 0 }
 }
 
-# Parameters:
-# - project_id (set by the caller): running project whose leader option is taken
 EGY_project_option_effect = {
 	if = {
 		limit = { check_variable = { project_id = 1 } }
@@ -4610,8 +4644,6 @@ EGY_project_option_effect = {
 	}
 }
 
-# Parameters:
-# - project_id (set by the caller): running project whose leader option is taken
 EGY_take_project_option = {
 	set_variable = { EGY_project_option^project_id = 1 }
 	EGY_project_option_effect = yes

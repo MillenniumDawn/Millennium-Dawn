@@ -4972,7 +4972,11 @@ EGY_bread_subsidies = {
 		days_re_enable = 180
 
 		target_root_trigger = {
-			has_completed_focus = EGY_wheat_import_security
+			OR = {
+				has_completed_focus = EGY_wheat_import_security
+				has_completed_focus = EGY_machines_instead_of_mules
+				has_completed_focus = EGY_granary_of_rome
+			}
 			custom_trigger_tooltip = {
 				tooltip = EGY_wheat_deals_below_three_tt
 				check_variable = { EGY_wheat_supply_deals < 3 }
@@ -5002,6 +5006,80 @@ EGY_bread_subsidies = {
 				add = 4
 				check_variable = { EGY_bread_pressure > 40 }
 			}
+			modifier = {
+				add = 4
+				OR = {
+					has_completed_focus = EGY_machines_instead_of_mules
+					has_country_flag = EGY_grows_cash_crops
+				}
+			}
+		}
+	}
+
+	EGY_close_the_ration_office = {
+		icon = money_dec
+		cost = 50
+
+		visible = {
+			OR = {
+				has_completed_focus = EGY_machines_instead_of_mules
+				has_completed_focus = EGY_granary_of_rome
+			}
+			NOT = { has_active_mission = EGY_a_year_without_bread_lines }
+		}
+
+		available = {
+			EGY_bread_supply_is_secure = yes
+			custom_override_tooltip = {
+				tooltip = EGY_bread_pressure_below_20_tt
+				check_variable = { EGY_bread_pressure < 20 }
+			}
+			NOT = { has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_close_the_ration_office"
+			custom_effect_tooltip = EGY_bread_phase_out_tt
+			activate_mission = EGY_a_year_without_bread_lines
+		}
+
+		ai_will_do = {
+			base = 20
+			modifier = {
+				factor = 0
+				check_variable = { EGY_bread_pressure > 15 }
+			}
+		}
+	}
+
+	EGY_a_year_without_bread_lines = {
+		icon = generic_welfare
+		activation = { always = no }
+		available = { always = no }
+
+		cancel_trigger = {
+			OR = {
+				custom_override_tooltip = {
+					tooltip = EGY_bread_pressure_above_34_tt
+					check_variable = { var = EGY_bread_pressure value = 35 compare = greater_than_or_equals }
+				}
+				NOT = { EGY_bread_supply_is_secure = yes }
+				has_active_mission = bankruptcy_incoming_collapse
+			}
+		}
+
+		days_mission_timeout = 365
+		is_good = yes
+
+		cancel_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_a_year_without_bread_lines"
+			country_event = egypt_economy.284
+		}
+
+		timeout_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_a_year_without_bread_lines"
+			EGY_end_the_bread_problem = yes
+			hidden_effect = { country_event = egypt_economy.285 }
 		}
 	}
 

@@ -1975,6 +1975,13 @@ focus_tree = {
 
 		available = { EGY_mubarak_in_power = yes }
 
+		bypass = {
+			custom_override_tooltip = {
+				tooltip = EGY_bread_problem_fixed_trigger_tt
+				check_variable = { EGY_bread_subsidy_level = 0 }
+			}
+		}
+
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_smart_ration_cards"
 			set_temp_variable = { temp_subsidy_level = 3 }
@@ -2010,6 +2017,13 @@ focus_tree = {
 					tooltip = EGY_bread_pressure_above_59_tt
 					check_variable = { EGY_bread_pressure > 59 }
 				}
+			}
+		}
+
+		bypass = {
+			custom_override_tooltip = {
+				tooltip = EGY_bread_problem_fixed_trigger_tt
+				check_variable = { EGY_bread_subsidy_level = 0 }
 			}
 		}
 
@@ -4904,6 +4918,13 @@ focus_tree = {
 		search_filters = { FOCUS_FILTER_STABILITY FOCUS_FILTER_EXPENDITURE }
 
 		available = { EGY_mubarak_in_power = yes }
+
+		bypass = {
+			custom_override_tooltip = {
+				tooltip = EGY_bread_problem_fixed_trigger_tt
+				check_variable = { EGY_bread_subsidy_level = 0 }
+			}
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_expand_the_ration_cards"
@@ -10613,6 +10634,13 @@ focus_tree = {
 		available = {
 			EGY_suleiman_in_power = yes
 			EGY_tantawi_on_council = yes
+		}
+
+		bypass = {
+			custom_override_tooltip = {
+				tooltip = EGY_bread_problem_fixed_trigger_tt
+				check_variable = { EGY_bread_subsidy_level = 0 }
+			}
 		}
 
 		completion_reward = {
@@ -18961,6 +18989,14 @@ focus_tree = {
 					add_idea = EGY_irrigation_problems1
 				}
 			}
+			set_temp_variable = { price_change = 2 }
+			EGY_change_crop_prices = yes
+			if = {
+				limit = { is_agrarian_economy = yes }
+				set_temp_variable = { AGRI_protections_change = 1 }
+				AGRI_protection_update = yes
+				newline = yes
+			}
 			set_temp_variable = { treasury_change = -2 }
 			modify_treasury_effect = yes
 		}
@@ -18996,6 +19032,8 @@ focus_tree = {
 					add_idea = EGY_irrigation_problems2
 				}
 			}
+			set_temp_variable = { price_change = 2 }
+			EGY_change_crop_prices = yes
 			add_timed_idea = { idea = EGY_lined_canals_idea days = 730 }
 			newline = yes
 			set_temp_variable = { treasury_change = -1.5 }
@@ -19066,8 +19104,10 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_save_the_white_gold"
 			add_timed_idea = { idea = EGY_white_gold_idea days = 730 }
-			set_temp_variable = { temp_opinion = 5 }
-			change_farmers_opinion = yes
+			newline = yes
+			set_temp_variable = { crop_type = 1 }
+			set_temp_variable = { price_change = 3 }
+			EGY_change_crop_price = yes
 			custom_effect_tooltip = EGY_white_gold_mahalla_tt
 			newline = yes
 			set_temp_variable = { treasury_change = -0.5 }
@@ -19095,6 +19135,13 @@ focus_tree = {
 		search_filters = { FOCUS_FILTER_ECONOMY FOCUS_FILTER_STABILITY FOCUS_FILTER_EXPENDITURE }
 
 		available = { 214 = { infrastructure > 2 } }
+
+		bypass = {
+			custom_override_tooltip = {
+				tooltip = EGY_bread_problem_fixed_trigger_tt
+				check_variable = { EGY_bread_subsidy_level = 0 }
+			}
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_silos_instead_of_shounas"
@@ -19138,19 +19185,23 @@ focus_tree = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_cap_the_rice_paddies"
 			add_timed_idea = { idea = EGY_rice_cap_idea days = 730 }
 			newline = yes
+			if = {
+				limit = { is_agrarian_economy = yes }
+				set_temp_variable = { AGRI_protections_change = 1 }
+				AGRI_protection_update = yes
+				newline = yes
+			}
 			country_event = { id = egypt_economy.261 days = 3 }
 			custom_effect_tooltip = TT_EFFECTS_FROM_EVENT
 			effect_tooltip = {
 				custom_effect_tooltip = egypt_economy.261.a_tt
-				set_temp_variable = { temp_opinion = 5 }
-				change_farmers_opinion = yes
+				set_temp_variable = { temp_influence = -2 }
+				EGY_change_brotherhood_influence = yes
 				newline = yes
 				set_temp_variable = { treasury_change = -0.8 }
 				modify_treasury_effect = yes
 				newline = yes
 				custom_effect_tooltip = egypt_economy.261.b_tt
-				set_temp_variable = { temp_opinion = -8 }
-				change_farmers_opinion = yes
 				set_temp_variable = { temp_influence = 2 }
 				EGY_change_brotherhood_influence = yes
 				newline = yes
@@ -19163,8 +19214,8 @@ focus_tree = {
 	}
 
 	focus = {
-		id = EGY_allow_surface
-		icon = farms_red_barn
+		id = EGY_machines_instead_of_mules
+		icon = Generic_Digital_Agriculture
 
 		x = -3
 		y = 2
@@ -19173,17 +19224,97 @@ focus_tree = {
 		cost = 7
 
 		prerequisite = { focus = EGY_fighting_irrigation }
-		mutually_exclusive = { focus = EGY_ban_surface }
+		mutually_exclusive = { focus = EGY_granary_of_rome }
 
-		search_filters = { FOCUS_FILTER_ECONOMY FOCUS_FILTER_ADD_BUILDING FOCUS_FILTER_EXPENDITURE }
+		search_filters = { FOCUS_FILTER_ECONOMY FOCUS_FILTER_RESEARCH }
 
-		available = {
-			custom_override_tooltip = {
-				tooltip = EGY_irrigation_level_two_tt
-				NOT = { has_idea = EGY_irrigation_problems }
-				NOT = { has_idea = EGY_irrigation_problems1 }
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_machines_instead_of_mules"
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_economic_modifier }
+			add_to_variable = { EGY_economic_agricolture_productivity_modifier = 0.05 tooltip = agricolture_productivity_modifier_tt }
+			add_to_variable = { EGY_economic_agriculture_workers_modifier = -0.05 tooltip = agriculture_workers_modifier_tt }
+			newline = yes
+			add_tech_bonus = {
+				name = EGY_machines_instead_of_mules
+				bonus = 0.5
+				uses = 2
+				category = CAT_agriculture
+			}
+			newline = yes
+			if = {
+				limit = { NOT = { has_completed_focus = EGY_wheat_import_security } }
+				unlock_decision_tooltip = EGY_request_wheat_supply_deal
+			}
+			unlock_decision_tooltip = EGY_close_the_ration_office
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { factor = 0 EGY_ai_historical_path = yes }
+		}
+	}
+
+	focus = {
+		id = EGY_granary_of_rome
+		icon = farming_sector
+
+		x = -1
+		y = 2
+		relative_position_id = EGY_agricultural_issues
+
+		cost = 7
+
+		prerequisite = { focus = EGY_fighting_irrigation }
+		mutually_exclusive = { focus = EGY_machines_instead_of_mules }
+
+		search_filters = { FOCUS_FILTER_ECONOMY FOCUS_FILTER_TRADE }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_granary_of_rome"
+			set_temp_variable = { price_change = 4 }
+			EGY_change_crop_prices = yes
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_economic_modifier }
+			add_to_variable = { EGY_economic_agriculture_workers_modifier = 0.1 tooltip = agriculture_workers_modifier_tt }
+			newline = yes
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+			add_to_variable = { EGY_political_literacy_rate_education_modifier = -0.01 tooltip = literacy_rate_education_modifier_tt }
+			newline = yes
+			if = {
+				limit = { NOT = { has_completed_focus = EGY_wheat_import_security } }
+				unlock_decision_tooltip = EGY_request_wheat_supply_deal
+			}
+			unlock_decision_tooltip = EGY_close_the_ration_office
+			newline = yes
+			country_event = { id = egypt_economy.282 days = 3 }
+			custom_effect_tooltip = TT_EFFECTS_FROM_EVENT
+			effect_tooltip = {
+				custom_effect_tooltip = egypt_economy.282.a_tt
+				EGY_choose_wheat = yes
+				newline = yes
+				custom_effect_tooltip = egypt_economy.282.b_tt
+				EGY_choose_cash_crops = yes
 			}
 		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { factor = 5 EGY_ai_historical_path = yes }
+		}
+	}
+
+	focus = {
+		id = EGY_allow_surface
+		icon = farms_red_barn
+
+		x = -2
+		y = 3
+		relative_position_id = EGY_agricultural_issues
+
+		cost = 7
+
+		prerequisite = { focus = EGY_machines_instead_of_mules }
+
+		search_filters = { FOCUS_FILTER_ECONOMY FOCUS_FILTER_ADD_BUILDING FOCUS_FILTER_EXPENDITURE }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_allow_surface"
@@ -19204,7 +19335,7 @@ focus_tree = {
 		}
 
 		ai_will_do = {
-			base = 3
+			base = 5
 			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
 			modifier = { factor = 0 can_staff_an_agriculture_district = no }
 		}
@@ -19214,41 +19345,79 @@ focus_tree = {
 		id = EGY_ban_surface
 		icon = mechanized_agriculture
 
-		x = -1
-		y = 2
+		x = 0
+		y = 3
 		relative_position_id = EGY_agricultural_issues
 
 		cost = 7
 
-		prerequisite = { focus = EGY_fighting_irrigation }
-		mutually_exclusive = { focus = EGY_allow_surface }
+		prerequisite = { focus = EGY_granary_of_rome }
 
-		search_filters = { FOCUS_FILTER_ECONOMY FOCUS_FILTER_RESEARCH }
-
-		available = {
-			custom_override_tooltip = {
-				tooltip = EGY_irrigation_level_two_tt
-				NOT = { has_idea = EGY_irrigation_problems }
-				NOT = { has_idea = EGY_irrigation_problems1 }
-			}
-		}
+		search_filters = { FOCUS_FILTER_ECONOMY FOCUS_FILTER_ADD_BUILDING FOCUS_FILTER_EXPENDITURE }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_ban_surface"
-			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_economic_modifier }
-			add_to_variable = { EGY_economic_agricolture_productivity_modifier = 0.03 tooltip = agricolture_productivity_modifier_tt }
-			newline = yes
-			add_tech_bonus = {
-				name = EGY_ban_surface
-				bonus = 0.5
-				uses = 2
-				category = CAT_agriculture
+			set_temp_variable = { skip_payment = 1 }
+			if = {
+				limit = { owns_state = 216 }
+				216 = { one_state_agriculture_district = yes }
 			}
+			if = {
+				limit = { owns_state = 218 }
+				218 = { one_state_agriculture_district = yes }
+			}
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_economic_modifier }
+			add_to_variable = { EGY_economic_production_speed_agriculture_district_factor = 0.15 tooltip = production_speed_agriculture_district_factor_tt }
+			newline = yes
+			if = {
+				limit = { is_agrarian_economy = yes }
+				set_temp_variable = { AGRI_protections_change = 1 }
+				AGRI_protection_update = yes
+				newline = yes
+			}
+			set_temp_variable = { treasury_change = -7.5 }
+			modify_treasury_effect = yes
 		}
 
 		ai_will_do = {
-			base = 3
-			modifier = { factor = 2 EGY_ai_historical_path = yes }
+			base = 5
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 can_staff_an_agriculture_district = no }
+		}
+	}
+
+	focus = {
+		id = EGY_from_field_to_factory
+		icon = agriculture2
+
+		x = -3
+		y = 4
+		relative_position_id = EGY_agricultural_issues
+
+		cost = 7
+
+		prerequisite = { focus = EGY_allow_surface }
+
+		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_ADD_BUILDING FOCUS_FILTER_EXPENDITURE }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_from_field_to_factory"
+			set_temp_variable = { skip_payment = 1 }
+			if = {
+				limit = { owns_state = 214 }
+				214 = { one_state_industrial_complex = yes }
+			}
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_economic_modifier }
+			add_to_variable = { EGY_economic_civilian_factories_productivity = 0.05 tooltip = civilian_factories_productivity_tt }
+			newline = yes
+			set_temp_variable = { treasury_change = -7.5 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 can_staff_an_industrial_complex = no }
 		}
 	}
 
@@ -19256,8 +19425,8 @@ focus_tree = {
 		id = EGY_second_nile_project
 		icon = hydroelectric
 
-		x = -2
-		y = 3
+		x = -1
+		y = 4
 		relative_position_id = EGY_agricultural_issues
 
 		cost = 10
@@ -19276,8 +19445,10 @@ focus_tree = {
 			if = {
 				limit = { has_idea = EGY_irrigation_problems2 }
 				remove_ideas = EGY_irrigation_problems2
+				newline = yes
 			}
-			newline = yes
+			set_temp_variable = { price_change = 2 }
+			EGY_change_crop_prices = yes
 			set_temp_variable = { project_id = 16 }
 			EGY_unlock_project = yes
 		}
@@ -19286,11 +19457,82 @@ focus_tree = {
 	}
 
 	focus = {
+		id = EGY_the_export_board
+		icon = TAI_fruits
+
+		x = 1
+		y = 4
+		relative_position_id = EGY_agricultural_issues
+
+		cost = 7
+
+		prerequisite = { focus = EGY_ban_surface }
+
+		search_filters = { FOCUS_FILTER_ECONOMY FOCUS_FILTER_TRADE FOCUS_FILTER_FOREIGN_INVESTMENTS }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_export_board"
+			if = {
+				limit = {
+					OR = {
+						has_country_flag = EGY_grows_cash_crops
+						check_variable = { EGY_bread_subsidy_level = 0 }
+					}
+				}
+				custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_economic_modifier }
+				add_to_variable = { EGY_economic_resource_export_multiplier_modifier = 0.05 tooltip = resource_export_multiplier_modifier_tt }
+				newline = yes
+				set_temp_variable = { int_investment_change = 2 }
+				modify_international_investment_effect = yes
+			}
+			else = {
+				set_temp_variable = { temp_wheat = 4 }
+				EGY_change_domestic_wheat_share = yes
+				set_temp_variable = { temp_bread = -10 }
+				EGY_change_bread_pressure = yes
+			}
+		}
+
+		ai_will_do = { base = 5 }
+	}
+
+	focus = {
+		id = EGY_the_farmers_daughter
+		icon = women_in_the_economy
+
+		x = -3
+		y = 5
+		relative_position_id = EGY_agricultural_issues
+
+		cost = 7
+
+		prerequisite = { focus = EGY_from_field_to_factory }
+
+		search_filters = { FOCUS_FILTER_ECONOMY FOCUS_FILTER_INDUSTRY }
+
+		available = {
+			custom_override_tooltip = {
+				tooltip = EGY_literacy_above_70_tt
+				check_variable = { var = literacy_rate value = 0.7 compare = greater_than_or_equals }
+			}
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_farmers_daughter"
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_economic_modifier }
+			add_to_variable = { EGY_economic_offices_productivity = 0.05 tooltip = offices_productivity_tt }
+			add_to_variable = { EGY_economic_country_productivity_growth_modifier = 0.05 tooltip = country_productivity_growth_modifier_tt }
+		}
+
+		ai_will_do = { base = 5 }
+	}
+
+	focus = {
 		id = EGY_new_delta
 		icon = egypt_money
 
-		x = -2
-		y = 4
+		x = -1
+		y = 5
 		relative_position_id = EGY_agricultural_issues
 
 		cost = 7
@@ -19315,6 +19557,30 @@ focus_tree = {
 			newline = yes
 			set_temp_variable = { project_id = 2 }
 			EGY_unlock_project = yes
+		}
+
+		ai_will_do = { base = 6 }
+	}
+
+	focus = {
+		id = EGY_agribusiness
+		icon = indian_agriculture
+
+		x = 1
+		y = 5
+		relative_position_id = EGY_agricultural_issues
+
+		cost = 7
+
+		prerequisite = { focus = EGY_the_export_board }
+
+		search_filters = { FOCUS_FILTER_ECONOMY FOCUS_FILTER_INDUSTRY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_agribusiness"
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_economic_modifier }
+			add_to_variable = { EGY_economic_agriculture_district_income_tax_modifier = 0.2 tooltip = agriculture_district_income_tax_modifier_tt }
+			add_to_variable = { EGY_economic_agriculture_district_worker_requirement_modifier = -0.15 tooltip = agriculture_district_worker_requirement_modifier_tt }
 		}
 
 		ai_will_do = { base = 6 }
@@ -22594,10 +22860,364 @@ focus_tree = {
 	}
 
 	focus = {
+		id = EGY_a_nation_that_reads
+		icon = literacy_rate_improvment
+
+		x = 46
+		y = 1
+		relative_position_id = EGY_egyptian_economy
+
+		cost = 5
+
+		prerequisite = { focus = EGY_egyptian_economy }
+
+		search_filters = { FOCUS_FILTER_ECONOMY FOCUS_FILTER_INTERNAL_AFFAIRS }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_a_nation_that_reads"
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+			add_to_variable = { EGY_political_literacy_rate_education_modifier = 0.01 tooltip = literacy_rate_education_modifier_tt }
+			add_to_variable = { EGY_political_education_cost_multiplier_modifier = -0.05 tooltip = education_cost_multiplier_modifier_tt }
+		}
+
+		ai_will_do = { base = 8 }
+	}
+
+	focus = {
+		id = EGY_schools_for_upper_egypt
+		icon = CHI_school
+
+		x = -2
+		y = 1
+		relative_position_id = EGY_a_nation_that_reads
+
+		cost = 7
+
+		prerequisite = { focus = EGY_a_nation_that_reads }
+
+		search_filters = { FOCUS_FILTER_INTERNAL_AFFAIRS FOCUS_FILTER_INFRASTRUCTURE FOCUS_FILTER_EXPENDITURE }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_schools_for_upper_egypt"
+			set_temp_variable = { LR_change = 0.01 }
+			update_literacy_rate = yes
+			newline = yes
+			set_temp_variable = { skip_payment = 1 }
+			if = {
+				limit = { owns_state = 217 }
+				217 = { one_state_infrastructure = yes }
+			}
+			newline = yes
+			set_temp_variable = { treasury_change = -5.5 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 6
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = EGY_evening_classes
+		icon = teacharmenian
+
+		x = 2
+		y = 1
+		relative_position_id = EGY_a_nation_that_reads
+
+		cost = 5
+
+		prerequisite = { focus = EGY_a_nation_that_reads }
+
+		search_filters = { FOCUS_FILTER_INTERNAL_AFFAIRS }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_evening_classes"
+			add_timed_idea = { idea = EGY_evening_classes_idea days = 1095 }
+		}
+
+		ai_will_do = { base = 8 }
+	}
+
+	focus = {
+		id = EGY_one_school_for_every_child
+		icon = education_reform
+
+		x = -3
+		y = 2
+		relative_position_id = EGY_a_nation_that_reads
+
+		cost = 7
+
+		prerequisite = { focus = EGY_schools_for_upper_egypt }
+		mutually_exclusive = { focus = EGY_the_azhar_institutes }
+
+		search_filters = { FOCUS_FILTER_INTERNAL_AFFAIRS FOCUS_FILTER_SOCIAL_CONSERVATISM }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_one_school_for_every_child"
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+			add_to_variable = { EGY_political_literacy_rate_education_modifier = 0.015 tooltip = literacy_rate_education_modifier_tt }
+			add_to_variable = { EGY_political_foreign_subversive_activites = -0.05 tooltip = foreign_subversive_activites_tt }
+			newline = yes
+			set_temp_variable = { temp_modify_social_con_government = -5 }
+			modify_social_conservatism_government = yes
+			newline = yes
+			set_temp_variable = { temp_influence = 3 }
+			EGY_change_brotherhood_influence = yes
+		}
+
+		ai_will_do = { base = 10 }
+	}
+
+	focus = {
+		id = EGY_the_azhar_institutes
+		icon = al_Azhar
+
+		x = -1
+		y = 2
+		relative_position_id = EGY_a_nation_that_reads
+
+		cost = 7
+
+		prerequisite = { focus = EGY_schools_for_upper_egypt }
+		mutually_exclusive = { focus = EGY_one_school_for_every_child }
+
+		search_filters = { FOCUS_FILTER_INTERNAL_AFFAIRS FOCUS_FILTER_SOCIAL_CONSERVATISM }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_azhar_institutes"
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+			add_to_variable = { EGY_political_literacy_rate_education_modifier = 0.005 tooltip = literacy_rate_education_modifier_tt }
+			add_to_variable = { EGY_political_education_cost_multiplier_modifier = -0.1 tooltip = education_cost_multiplier_modifier_tt }
+			add_to_variable = { EGY_political_drift_defence_factor = 0.05 tooltip = drift_defence_factor_tt }
+			newline = yes
+			set_temp_variable = { temp_modify_social_con_government = 5 }
+			modify_social_conservatism_government = yes
+			newline = yes
+			set_temp_variable = { temp_influence = -5 }
+			EGY_change_brotherhood_influence = yes
+		}
+
+		ai_will_do = { base = 5 }
+	}
+
+	focus = {
+		id = EGY_girls_in_the_front_row
+		icon = muslim_women
+
+		x = 2
+		y = 2
+		relative_position_id = EGY_a_nation_that_reads
+
+		cost = 7
+
+		prerequisite = { focus = EGY_evening_classes }
+
+		search_filters = { FOCUS_FILTER_INTERNAL_AFFAIRS FOCUS_FILTER_ECONOMY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_girls_in_the_front_row"
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+			add_to_variable = { EGY_political_literacy_rate_education_modifier = 0.01 tooltip = literacy_rate_education_modifier_tt }
+			add_to_variable = { EGY_political_total_workforce_modifier = 0.02 tooltip = total_workforce_modifier_tt }
+		}
+
+		ai_will_do = { base = 6 }
+	}
+
+	focus = {
+		id = EGY_the_private_lesson
+		icon = book2
+
+		x = -2
+		y = 3
+		relative_position_id = EGY_a_nation_that_reads
+
+		cost = 5
+
+		prerequisite = {
+			focus = EGY_one_school_for_every_child
+			focus = EGY_the_azhar_institutes
+		}
+
+		search_filters = { FOCUS_FILTER_INTERNAL_AFFAIRS FOCUS_FILTER_ECONOMY }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_private_lesson"
+			country_event = { id = egypt_economy.283 days = 3 }
+			custom_effect_tooltip = TT_EFFECTS_FROM_EVENT
+			effect_tooltip = {
+				custom_effect_tooltip = egypt_economy.283.a_tt
+				custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+				add_to_variable = { EGY_political_literacy_rate_education_modifier = 0.01 tooltip = literacy_rate_education_modifier_tt }
+				newline = yes
+				set_temp_variable = { treasury_change = -1.5 }
+				modify_treasury_effect = yes
+				newline = yes
+				custom_effect_tooltip = egypt_economy.283.b_tt
+				custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+				add_to_variable = { EGY_political_literacy_rate_education_modifier = 0.003 tooltip = literacy_rate_education_modifier_tt }
+				add_to_variable = { EGY_political_population_tax_income_multiplier_modifier = 0.02 tooltip = population_tax_income_multiplier_modifier_tt }
+			}
+		}
+
+		ai_will_do = { base = 6 }
+	}
+
+	focus = {
+		id = EGY_a_diploma_that_builds
+		icon = education_priv
+
+		x = 2
+		y = 3
+		relative_position_id = EGY_a_nation_that_reads
+
+		cost = 7
+
+		prerequisite = { focus = EGY_girls_in_the_front_row }
+
+		search_filters = { FOCUS_FILTER_RADICALIZATION FOCUS_FILTER_INDUSTRY FOCUS_FILTER_COUNTER_DEBUFF }
+
+		available = {
+			custom_override_tooltip = {
+				tooltip = EGY_literacy_above_70_tt
+				check_variable = { var = literacy_rate value = 0.7 compare = greater_than_or_equals }
+			}
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_a_diploma_that_builds"
+			if = {
+				limit = { has_idea = EGY_youth_radicalization_idea }
+				swap_ideas = {
+					remove_idea = EGY_youth_radicalization_idea
+					add_idea = EGY_youth_radicalization_idea_1
+				}
+			}
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_economic_modifier }
+			add_to_variable = { EGY_economic_civilian_factories_productivity = 0.03 tooltip = civilian_factories_productivity_tt }
+		}
+
+		ai_will_do = { base = 8 }
+	}
+
+	focus = {
+		id = EGY_beyond_cairo_university
+		icon = generic_university
+
+		x = -2
+		y = 4
+		relative_position_id = EGY_a_nation_that_reads
+
+		cost = 10
+
+		prerequisite = { focus = EGY_the_private_lesson }
+
+		search_filters = { FOCUS_FILTER_RESEARCH FOCUS_FILTER_ADD_BUILDING FOCUS_FILTER_EXPENDITURE }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_beyond_cairo_university"
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+			add_to_variable = { EGY_political_research_speed_factor = 0.03 tooltip = research_speed_factor_tt }
+			newline = yes
+			set_temp_variable = { skip_payment = 1 }
+			if = {
+				limit = { owns_state = 217 }
+				217 = { one_state_office_construction = yes }
+				newline = yes
+			}
+			add_ideas = EGY_brain_drain_idea
+			newline = yes
+			set_temp_variable = { treasury_change = -12 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 can_staff_an_offices = no }
+		}
+	}
+
+	focus = {
+		id = EGY_bring_them_home
+		icon = blr_encourage_exchange_students
+
+		x = -2
+		y = 5
+		relative_position_id = EGY_a_nation_that_reads
+
+		cost = 7
+
+		prerequisite = { focus = EGY_beyond_cairo_university }
+
+		search_filters = { FOCUS_FILTER_RESEARCH FOCUS_FILTER_COUNTER_DEBUFF }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_bring_them_home"
+			if = {
+				limit = { has_idea = EGY_brain_drain_idea }
+				remove_ideas = EGY_brain_drain_idea
+				newline = yes
+			}
+			add_tech_bonus = {
+				name = EGY_bring_them_home
+				bonus = 0.5
+				uses = 2
+				category = CAT_industry
+			}
+		}
+
+		ai_will_do = { base = 8 }
+	}
+
+	focus = {
+		id = EGY_work_for_graduates
+		icon = brain_power
+
+		x = 0
+		y = 6
+		relative_position_id = EGY_a_nation_that_reads
+
+		cost = 7
+
+		prerequisite = { focus = EGY_bring_them_home }
+		prerequisite = { focus = EGY_a_diploma_that_builds }
+
+		search_filters = { FOCUS_FILTER_RADICALIZATION FOCUS_FILTER_ECONOMY FOCUS_FILTER_COUNTER_DEBUFF }
+
+		available = {
+			custom_override_tooltip = {
+				tooltip = EGY_literacy_above_80_tt
+				check_variable = { var = literacy_rate value = 0.8 compare = greater_than_or_equals }
+			}
+			custom_override_tooltip = {
+				tooltip = EGY_unemployment_below_25_tt
+				check_variable = { total_unemployed_percentage_display < 0.25 }
+			}
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_work_for_graduates"
+			if = {
+				limit = { has_idea = EGY_youth_radicalization_idea_1 }
+				remove_ideas = EGY_youth_radicalization_idea_1
+				newline = yes
+			}
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_economic_modifier }
+			add_to_variable = { EGY_economic_offices_productivity = 0.03 tooltip = offices_productivity_tt }
+		}
+
+		ai_will_do = { base = 10 }
+	}
+
+	focus = {
 		id = EGY_lessons
 		icon = law_of_disengagement
 
-		x = 242
+		x = 252
 		y = 0
 
 		cost = 4
