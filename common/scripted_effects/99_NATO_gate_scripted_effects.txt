@@ -710,3 +710,66 @@ UKR_nato_focus_trust = {
 		NATO_gate_shift_all_trust = yes
 	}
 }
+
+# Scope: candidate. Once a year the closest member asks a serious candidate to meet the spending conditions.
+NATO_road_spending_advice_check = {
+	if = {
+		limit = {
+			OR = {
+				has_idea = defence_00
+				has_idea = defence_01
+				has_idea = police_01
+			}
+		}
+		set_temp_variable = { road_trust_sum = 0 }
+		set_temp_variable = { road_trust_count = 0 }
+		set_temp_variable = { road_trust_best = -101 }
+		for_each_loop = {
+			array = NATO_gate_partners
+			value = p
+			index = i
+			if = {
+				limit = { var:p = { has_idea = NATO_member } }
+				add_to_temp_variable = { road_trust_sum = NATO_gate_trust^i }
+				add_to_temp_variable = { road_trust_count = 1 }
+				if = {
+					limit = { check_variable = { NATO_gate_trust^i > road_trust_best } }
+					set_temp_variable = { road_trust_best = NATO_gate_trust^i }
+					set_variable = { NATO_road_adviser = p }
+				}
+			}
+		}
+		# Serious means past the Intensified Dialogue, or an average partner trust of 30.
+		set_temp_variable = { road_trust_needed = road_trust_count }
+		multiply_temp_variable = { road_trust_needed = 30 }
+		if = {
+			limit = {
+				check_variable = { road_trust_count > 0 }
+				OR = {
+					has_country_flag = NATO_road_open
+					check_variable = { road_trust_sum > road_trust_needed }
+					check_variable = { road_trust_sum = road_trust_needed }
+				}
+			}
+			if = {
+				limit = {
+					OR = {
+						has_idea = defence_00
+						has_idea = defence_01
+					}
+					NOT = { has_country_flag = NATO_road_defence_advised }
+				}
+				set_country_flag = { flag = NATO_road_defence_advised days = 365 value = 1 }
+				country_event = { id = NATO.40 days = 3 }
+			}
+			if = {
+				limit = {
+					has_idea = police_01
+					NOT = { has_country_flag = NATO_road_police_advised }
+				}
+				set_country_flag = { flag = NATO_road_police_advised days = 365 value = 1 }
+				country_event = { id = NATO.41 days = 10 }
+			}
+		}
+	}
+}
