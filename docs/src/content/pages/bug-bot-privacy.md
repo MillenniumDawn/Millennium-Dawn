@@ -18,7 +18,7 @@ When you post in a tracked forum channel, the bot reads and processes:
 - The text and attachments of your report and your follow-up replies in the thread.
 - Your Discord user ID (the numeric ID, not your username).
 - Your mod version and checksum, when you provide them for a report.
-- Your GitHub username, only if you choose to link it with `/register`.
+- Your GitHub username and numeric GitHub user ID, if you link your account with `/register` or a team member links it for you.
 - For registered users, one Discord display name: your server nickname, otherwise your global name, otherwise your username.
 - For attachments, the URLs, filenames, media types, and sizes needed to recover an interrupted upload.
 
@@ -28,7 +28,7 @@ The bot needs the Discord Message Content intent to read report text. It does no
 
 - **Public GitHub issues.** Your report text and attachments are published as an issue on our public GitHub repository so maintainers can track and fix the bug. Issues are attributed to "discord-sync". Your Discord username is not part of the issue, but the issue links back to the Discord thread so maintainers can follow up, and your username is visible there to anyone in the server. Attachments are republished as part of the issue, so do not include personal information in screenshots or files you attach.
 - **AI triage.** Your report text, follow-up replies, screenshots, and the contents of log files you attach may be sent to an AI model to check the report, suggest a title, severity, and likely cause, and find related issues. The model is provided by OpenAI, by Ollama's cloud, or by a local model on our own infrastructure. Each company handles that data under its own policy, linked below. Do not include personal information in reports, screenshots, or logs.
-- **GitHub account linking.** If you run `/register`, the bot stores the link between your Discord account and your GitHub username so commands like `/whoami` can show it. The link is kept until you run `/forget`. For registered users, the bot also caches one Discord display name so maintainers can find you in `/assign` autocomplete. It refreshes that name daily.
+- **GitHub account linking.** If you run `/register`, or a team member links your account, the bot stores the link between your Discord account and your GitHub username so commands like `/whoami` can show it. It also stores your numeric GitHub user ID, how and when the link was made, and, for a link a team member made, a reference to who made it. The ID stays the same when you rename your GitHub account, so the bot regularly looks it up on GitHub to keep your username current. It does not store your GitHub password or access token. The link is kept until you run `/forget` or it is removed with `/register remove`. For registered users, the bot also caches one Discord display name so maintainers can find you in `/assign` autocomplete. It refreshes that name daily.
 - **Internal bookkeeping.** The bot keeps a local database that maps Discord threads to GitHub issues and records operational logs. It stores accepted GitHub webhook payloads locally so it can recover from a crash, and temporarily stores attachment metadata so it can recover an interrupted upload.
 
 The bot does not sell your data, share it with advertisers or data brokers, or use it to build a profile of you. The only third parties that receive your data from the bot are GitHub (to host the issue) and the AI provider in use, OpenAI or Ollama (for triage), and only as needed to run the tracker. Data shared with GitHub is subject to [GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-privacy-statement); triage on OpenAI is subject to [OpenAI's API data controls](https://developers.openai.com/api/docs/guides/your-data); triage on Ollama's cloud is subject to [Ollama's privacy policy](https://ollama.com/privacy); your use of Discord is covered by [Discord's privacy policy](https://discord.com/privacy).
@@ -51,7 +51,7 @@ Retention cleanup runs on a local retention window, which defaults to 30 days.
 - **Attachment-recovery data.** Stalled recovery payloads are erased after one window. A content-free record that the payload was erased or expired stays for one more window. Files already published to GitHub follow the tracker's own attachment retention.
 - **Cached display names** are cleared when you are confirmed to have left the server, or after a full window with no successful refresh.
 - **Thread-to-issue mappings** are kept while the issue is active.
-- **`/register` links** are kept until you run `/forget`.
+- **GitHub account links**, including the GitHub user ID, are kept until you run `/forget` or the link is removed with `/register remove`.
 - **Backups** keep erased data until they rotate. Seven daily backups are kept locally, and off-host copies are kept longer. Retention cleanup and `/forget` do not rewrite them.
 
 ## Your choices
