@@ -412,14 +412,18 @@ NATO_join_accession_effect = {
 }
 
 # Effect: NATO_show_non_ratified_effect
-# Purpose: Lists the members that have not ratified the accession yet. Used by show_non_ratified_countries and its copies.
+# Purpose: Lists the members whose vote the accession needs and that have not ratified it yet. Used by show_non_ratified_countries and its copies.
 # Scope: the country.
 NATO_show_non_ratified_effect = {
 	for_each_scope_loop = {
 		array = global.nato_members
 		tooltip = TT_ALL_NATO_MEMBER_NATIONS_GAIN
 		if = {
-			limit = { NOT = { has_country_flag = NATO_Ratified_@ROOT } }
+			limit = {
+				NOT = { has_country_flag = NATO_Ratified_@ROOT }
+				set_temp_variable = { gate_voter = THIS.id }
+				ROOT = { NATO_gate_needs_vote_of = yes }
+			}
 			set_temp_variable = { selected_tag = THIS.id }
 			TAG_get_name_with_flag = yes
 		}

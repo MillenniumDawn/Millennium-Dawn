@@ -309,6 +309,23 @@ NATO_gate_voters_ratified = {
 	}
 }
 
+# Scope: candidate. The candidate needs the vote of the member in gate_voter: a voting partner (core partner or extra opponent), or any member when the candidate has no partners.
+# Parameters:
+# - gate_voter: ID of the member
+NATO_gate_needs_vote_of = {
+	if = {
+		limit = { check_variable = { NATO_gate_partners^num > 0 } }
+		any_of = {
+			array = NATO_gate_partners
+			value = gv
+			index = gi
+			check_variable = { gv = gate_voter }
+			check_variable = { NATO_gate_stance^gi < 2 }
+		}
+	}
+	else = { always = yes }
+}
+
 # Scope: candidate. Every member whose vote the candidate needs has ratified its accession. A Road to NATO candidate needs its voting partners, any other country every living member; members that no longer exist are skipped so a stale array entry cannot deadlock the accession (#2026).
 NATO_gate_join_ratified = {
 	if = {
