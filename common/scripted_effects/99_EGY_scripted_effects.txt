@@ -2034,13 +2034,21 @@ EGY_build_the_ha_400 = {
 EGY_conclude_arms_deal = {
 	if = {
 		limit = {
-			check_variable = { EGY_arms_deal < 9 }
+			EGY_deal_angers_washington = yes
 			country_exists = USA
 			NOT = { has_war_with = USA }
 		}
 		USA = { country_event = { id = egypt_air.3 days = 5 } }
 	}
-	else = { country_event = { id = egypt_air.6 days = 14 } }
+	else = { EGY_deliver_arms_deal = yes }
+}
+
+EGY_deliver_arms_deal = {
+	if = {
+		limit = { check_variable = { EGY_arms_deal > 16 } }
+		country_event = { id = egypt_army.3 days = 10 }
+	}
+	else = { country_event = { id = egypt_air.6 days = 10 } }
 }
 
 EGY_receive_arms_deal = {
@@ -2100,6 +2108,1014 @@ EGY_receive_arms_deal = {
 		limit = { check_variable = { EGY_arms_deal = 14 } }
 		EGY_receive_rafales = yes
 	}
+}
+
+EGY_design_t90ms = {
+	SOV = {
+		create_equipment_variant = {
+			name = "T-90MS"
+			type = medium_tank_chassis_2
+			allow_without_tech = yes
+			parent_version = 0
+			modules = {
+				main_armament_slot = tank_medium_cannon_3
+				secondary_armament_slot = afv_coax_machine_gun_3
+				ammunition_load_slot = mixed_main_ammo_3
+				turret_type_slot = tank_base_tank_turret
+				suspension_type_slot = tank_torsion_bar_suspension_medium
+				armor_type_slot = nera_armor_gen2
+				engine_type_slot = tank_diesel_engine_gen4
+				reload_type_slot = automatic_loading
+				special_type_slot_1 = smoke_launchers_3
+				special_type_slot_2 = additional_mg
+				special_type_slot_3 = smoothbore_atgm_gen3
+				special_type_slot_4 = tank_battlestation_3
+				special_type_slot_6 = reactive_armor_gen3
+			}
+			upgrades = { tank_nsb_armor_upgrade = 5 }
+			icon = "GFX_SOV_LAND_T_90A_WT"
+		}
+	}
+}
+
+EGY_receive_t90ms = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		hidden_effect = { EGY_design_t90ms = yes }
+		add_equipment_to_stockpile = {
+			type = medium_tank_chassis_2
+			variant_name = "T-90MS"
+			amount = 200
+			producer = SOV
+		}
+	}
+	else = {
+		add_equipment_to_stockpile = {
+			type = MBT_5
+			amount = 200
+			producer = SOV
+		}
+	}
+	if = {
+		limit = { NOT = { has_country_flag = EGY_land_arms_from_sov } }
+		set_country_flag = EGY_land_arms_from_sov
+		EGY_add_land_supplier = yes
+	}
+}
+
+EGY_assemble_t90ms = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		hidden_effect = { EGY_design_t90ms = yes }
+		add_equipment_to_stockpile = {
+			type = medium_tank_chassis_2
+			variant_name = "T-90MS"
+			amount = 50
+			producer = SOV
+		}
+		SOV = {
+			create_production_license = {
+				target = ROOT
+				equipment = {
+					type = medium_tank_chassis_2
+					version_name = "T-90MS"
+				}
+				cost_factor = 0
+			}
+		}
+	}
+	else = {
+		add_equipment_to_stockpile = {
+			type = MBT_5
+			amount = 50
+			producer = SOV
+		}
+		SOV = {
+			create_production_license = {
+				target = ROOT
+				equipment = {
+					type = MBT_5
+				}
+				cost_factor = 0
+			}
+		}
+	}
+	if = {
+		limit = { has_dlc = "Arms Against Tyranny" }
+		mio:EGY_abu_zaabal_specialized_industries_manufacturer = {
+			add_mio_funds = 500
+		}
+	}
+	if = {
+		limit = { NOT = { has_country_flag = EGY_land_arms_from_sov } }
+		set_country_flag = EGY_land_arms_from_sov
+		EGY_add_land_supplier = yes
+	}
+	newline = yes
+	set_temp_variable = { treasury_change = -1 }
+	modify_treasury_effect = yes
+}
+
+EGY_receive_m1a2 = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		add_equipment_to_stockpile = {
+			type = medium_tank_chassis_2
+			variant_name = "M1A2 Abrams"
+			amount = 120
+			producer = USA
+		}
+	}
+	else = {
+		add_equipment_to_stockpile = {
+			type = MBT_4
+			amount = 120
+			producer = USA
+		}
+	}
+}
+
+EGY_assemble_m1a2 = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		add_equipment_to_stockpile = {
+			type = medium_tank_chassis_2
+			variant_name = "M1A2 Abrams"
+			amount = 30
+			producer = USA
+		}
+		USA = {
+			create_production_license = {
+				target = ROOT
+				equipment = {
+					type = medium_tank_chassis_2
+					version_name = "M1A2 Abrams"
+				}
+				cost_factor = 0
+			}
+		}
+	}
+	else = {
+		add_equipment_to_stockpile = {
+			type = MBT_4
+			amount = 30
+			producer = USA
+		}
+		USA = {
+			create_production_license = {
+				target = ROOT
+				equipment = {
+					type = MBT_4
+				}
+				cost_factor = 0
+			}
+		}
+	}
+	if = {
+		limit = { has_dlc = "Arms Against Tyranny" }
+		mio:EGY_abu_zaabal_specialized_industries_manufacturer = {
+			add_mio_funds = 500
+		}
+	}
+	newline = yes
+	set_temp_variable = { treasury_change = -1 }
+	modify_treasury_effect = yes
+}
+
+EGY_design_k2 = {
+	KOR = {
+		create_equipment_variant = {
+			name = "K2 Black Panther"
+			type = medium_tank_chassis_2
+			allow_without_tech = yes
+			parent_version = 0
+			modules = {
+				main_armament_slot = tank_medium_cannon_3
+				secondary_armament_slot = afv_coax_machine_gun_3
+				ammunition_load_slot = mixed_main_ammo_3
+				turret_type_slot = tank_base_tank_turret
+				suspension_type_slot = tank_pneumatic_suspension_medium
+				armor_type_slot = nera_armor_gen2
+				engine_type_slot = tank_diesel_engine_gen4
+				reload_type_slot = automatic_loading
+				special_type_slot_1 = tank_aux_engine_2
+				special_type_slot_2 = smoke_launchers_3
+				special_type_slot_3 = wet_ammo_storage
+				special_type_slot_4 = tank_battlestation_3
+				special_type_slot_6 = reactive_armor_gen2
+			}
+			upgrades = { tank_nsb_armor_upgrade = 6 }
+			icon = "GFX_KOR_MBT_4"
+		}
+	}
+}
+
+EGY_receive_k2 = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		hidden_effect = { EGY_design_k2 = yes }
+		add_equipment_to_stockpile = {
+			type = medium_tank_chassis_2
+			variant_name = "K2 Black Panther"
+			amount = 150
+			producer = KOR
+		}
+	}
+	else = {
+		add_equipment_to_stockpile = {
+			type = MBT_5
+			amount = 150
+			producer = KOR
+		}
+	}
+	if = {
+		limit = { NOT = { has_country_flag = EGY_land_arms_from_kor } }
+		set_country_flag = EGY_land_arms_from_kor
+		EGY_add_land_supplier = yes
+	}
+}
+
+EGY_assemble_k2 = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		hidden_effect = { EGY_design_k2 = yes }
+		add_equipment_to_stockpile = {
+			type = medium_tank_chassis_2
+			variant_name = "K2 Black Panther"
+			amount = 37
+			producer = KOR
+		}
+		KOR = {
+			create_production_license = {
+				target = ROOT
+				equipment = {
+					type = medium_tank_chassis_2
+					version_name = "K2 Black Panther"
+				}
+				cost_factor = 0
+			}
+		}
+	}
+	else = {
+		add_equipment_to_stockpile = {
+			type = MBT_5
+			amount = 37
+			producer = KOR
+		}
+		KOR = {
+			create_production_license = {
+				target = ROOT
+				equipment = {
+					type = MBT_5
+				}
+				cost_factor = 0
+			}
+		}
+	}
+	if = {
+		limit = { has_dlc = "Arms Against Tyranny" }
+		mio:EGY_abu_zaabal_specialized_industries_manufacturer = {
+			add_mio_funds = 500
+		}
+	}
+	if = {
+		limit = { NOT = { has_country_flag = EGY_land_arms_from_kor } }
+		set_country_flag = EGY_land_arms_from_kor
+		EGY_add_land_supplier = yes
+	}
+	newline = yes
+	set_temp_variable = { treasury_change = -1 }
+	modify_treasury_effect = yes
+}
+
+EGY_receive_k9 = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		add_equipment_to_stockpile = {
+			type = medium_tank_artillery_chassis_2
+			variant_name = "K9 Thunder"
+			amount = 120
+			producer = KOR
+		}
+	}
+	else = {
+		add_equipment_to_stockpile = {
+			type = SP_arty_2
+			amount = 120
+			producer = KOR
+		}
+	}
+	if = {
+		limit = { NOT = { has_country_flag = EGY_land_arms_from_kor } }
+		set_country_flag = EGY_land_arms_from_kor
+		EGY_add_land_supplier = yes
+	}
+}
+
+EGY_assemble_k9 = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		add_equipment_to_stockpile = {
+			type = medium_tank_artillery_chassis_2
+			variant_name = "K9 Thunder"
+			amount = 30
+			producer = KOR
+		}
+		KOR = {
+			create_production_license = {
+				target = ROOT
+				equipment = {
+					type = medium_tank_artillery_chassis_2
+					version_name = "K9 Thunder"
+				}
+				cost_factor = 0
+			}
+		}
+	}
+	else = {
+		add_equipment_to_stockpile = {
+			type = SP_arty_2
+			amount = 30
+			producer = KOR
+		}
+		KOR = {
+			create_production_license = {
+				target = ROOT
+				equipment = {
+					type = SP_arty_2
+				}
+				cost_factor = 0
+			}
+		}
+	}
+	if = {
+		limit = { has_dlc = "Arms Against Tyranny" }
+		mio:EGY_abu_zaabal_specialized_industries_manufacturer = {
+			complete_mio_trait = {
+				trait = EGY_abu_zaabal_k9_local_production
+				show_modifiers = no
+			}
+			add_mio_funds = 250
+		}
+	}
+	if = {
+		limit = { NOT = { has_country_flag = EGY_land_arms_from_kor } }
+		set_country_flag = EGY_land_arms_from_kor
+		EGY_add_land_supplier = yes
+	}
+	newline = yes
+	set_temp_variable = { treasury_change = -1 }
+	modify_treasury_effect = yes
+}
+
+EGY_receive_caesar = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		add_equipment_to_stockpile = {
+			type = medium_tank_artillery_chassis_2
+			variant_name = "CAESAR"
+			amount = 60
+			producer = FRA
+		}
+	}
+	else = {
+		add_equipment_to_stockpile = {
+			type = SP_arty_1
+			amount = 60
+			producer = FRA
+		}
+	}
+	if = {
+		limit = { NOT = { has_country_flag = EGY_land_arms_from_fra } }
+		set_country_flag = EGY_land_arms_from_fra
+		EGY_add_land_supplier = yes
+	}
+}
+
+EGY_assemble_caesar = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		add_equipment_to_stockpile = {
+			type = medium_tank_artillery_chassis_2
+			variant_name = "CAESAR"
+			amount = 15
+			producer = FRA
+		}
+		FRA = {
+			create_production_license = {
+				target = ROOT
+				equipment = {
+					type = medium_tank_artillery_chassis_2
+					version_name = "CAESAR"
+				}
+				cost_factor = 0
+			}
+		}
+	}
+	else = {
+		add_equipment_to_stockpile = {
+			type = SP_arty_1
+			amount = 15
+			producer = FRA
+		}
+		FRA = {
+			create_production_license = {
+				target = ROOT
+				equipment = {
+					type = SP_arty_1
+				}
+				cost_factor = 0
+			}
+		}
+	}
+	if = {
+		limit = { has_dlc = "Arms Against Tyranny" }
+		mio:EGY_abu_zaabal_specialized_industries_manufacturer = {
+			add_mio_funds = 500
+		}
+	}
+	if = {
+		limit = { NOT = { has_country_flag = EGY_land_arms_from_fra } }
+		set_country_flag = EGY_land_arms_from_fra
+		EGY_add_land_supplier = yes
+	}
+	newline = yes
+	set_temp_variable = { treasury_change = -1 }
+	modify_treasury_effect = yes
+}
+
+EGY_receive_leopard = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		add_equipment_to_stockpile = {
+			type = medium_tank_chassis_1
+			variant_name = "Leopard 2A6"
+			amount = 120
+			producer = GER
+		}
+	}
+	else = {
+		add_equipment_to_stockpile = {
+			type = MBT_4
+			amount = 120
+			producer = GER
+		}
+	}
+	if = {
+		limit = { NOT = { has_country_flag = EGY_land_arms_from_ger } }
+		set_country_flag = EGY_land_arms_from_ger
+		EGY_add_land_supplier = yes
+	}
+}
+
+EGY_assemble_leopard = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		add_equipment_to_stockpile = {
+			type = medium_tank_chassis_1
+			variant_name = "Leopard 2A6"
+			amount = 30
+			producer = GER
+		}
+		GER = {
+			create_production_license = {
+				target = ROOT
+				equipment = {
+					type = medium_tank_chassis_1
+					version_name = "Leopard 2A6"
+				}
+				cost_factor = 0
+			}
+		}
+	}
+	else = {
+		add_equipment_to_stockpile = {
+			type = MBT_4
+			amount = 30
+			producer = GER
+		}
+		GER = {
+			create_production_license = {
+				target = ROOT
+				equipment = {
+					type = MBT_4
+				}
+				cost_factor = 0
+			}
+		}
+	}
+	if = {
+		limit = { has_dlc = "Arms Against Tyranny" }
+		mio:EGY_abu_zaabal_specialized_industries_manufacturer = {
+			add_mio_funds = 500
+		}
+	}
+	if = {
+		limit = { NOT = { has_country_flag = EGY_land_arms_from_ger } }
+		set_country_flag = EGY_land_arms_from_ger
+		EGY_add_land_supplier = yes
+	}
+	newline = yes
+	set_temp_variable = { treasury_change = -1 }
+	modify_treasury_effect = yes
+}
+
+EGY_receive_g6 = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		add_equipment_to_stockpile = {
+			type = medium_tank_artillery_chassis_1
+			variant_name = "G6"
+			amount = 80
+			producer = SAF
+		}
+	}
+	else = {
+		add_equipment_to_stockpile = {
+			type = SP_arty_1
+			amount = 80
+			producer = SAF
+		}
+	}
+	if = {
+		limit = { NOT = { has_country_flag = EGY_land_arms_from_saf } }
+		set_country_flag = EGY_land_arms_from_saf
+		EGY_add_land_supplier = yes
+	}
+}
+
+EGY_assemble_g6 = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		add_equipment_to_stockpile = {
+			type = medium_tank_artillery_chassis_1
+			variant_name = "G6"
+			amount = 20
+			producer = SAF
+		}
+		SAF = {
+			create_production_license = {
+				target = ROOT
+				equipment = {
+					type = medium_tank_artillery_chassis_1
+					version_name = "G6"
+				}
+				cost_factor = 0
+			}
+		}
+	}
+	else = {
+		add_equipment_to_stockpile = {
+			type = SP_arty_1
+			amount = 20
+			producer = SAF
+		}
+		SAF = {
+			create_production_license = {
+				target = ROOT
+				equipment = {
+					type = SP_arty_1
+				}
+				cost_factor = 0
+			}
+		}
+	}
+	if = {
+		limit = { has_dlc = "Arms Against Tyranny" }
+		mio:EGY_abu_zaabal_specialized_industries_manufacturer = {
+			add_mio_funds = 500
+		}
+	}
+	if = {
+		limit = { NOT = { has_country_flag = EGY_land_arms_from_saf } }
+		set_country_flag = EGY_land_arms_from_saf
+		EGY_add_land_supplier = yes
+	}
+	newline = yes
+	set_temp_variable = { treasury_change = -1 }
+	modify_treasury_effect = yes
+}
+
+EGY_design_casspir = {
+	SAF = {
+		create_equipment_variant = {
+			name = "Casspir"
+			type = medium_tank_amphibious_chassis_1
+			allow_without_tech = yes
+			parent_version = 0
+			modules = {
+				main_armament_slot = afv_machine_gun
+				reload_type_slot = automatic_loading
+				ammunition_load_slot = machine_gun_ammo_1
+				turret_type_slot = tank_no_turret
+				suspension_type_slot = tank_wheeled_suspension_light
+				armor_type_slot = tank_steel_armor_gen1
+				engine_type_slot = tank_diesel_engine_gen2
+				special_type_slot_1 = afv_mine_protection
+				special_type_slot_2 = afv_reverse_doors
+				special_type_slot_4 = tank_battlestation_1
+				special_type_slot_5 = afv_troop_capacity
+			}
+			upgrades = { tank_nsb_armor_upgrade = 3 }
+			icon = "GFX_EGY_LAND_APC2"
+		}
+	}
+}
+
+EGY_receive_casspir = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		hidden_effect = { EGY_design_casspir = yes }
+		add_equipment_to_stockpile = {
+			type = medium_tank_amphibious_chassis_1
+			variant_name = "Casspir"
+			amount = 300
+			producer = SAF
+		}
+	}
+	else = {
+		add_equipment_to_stockpile = {
+			type = APC_3
+			amount = 300
+			producer = SAF
+		}
+	}
+	if = {
+		limit = { NOT = { has_country_flag = EGY_land_arms_from_saf } }
+		set_country_flag = EGY_land_arms_from_saf
+		EGY_add_land_supplier = yes
+	}
+}
+
+EGY_assemble_casspir = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		hidden_effect = { EGY_design_casspir = yes }
+		add_equipment_to_stockpile = {
+			type = medium_tank_amphibious_chassis_1
+			variant_name = "Casspir"
+			amount = 75
+			producer = SAF
+		}
+		SAF = {
+			create_production_license = {
+				target = ROOT
+				equipment = {
+					type = medium_tank_amphibious_chassis_1
+					version_name = "Casspir"
+				}
+				cost_factor = 0
+			}
+		}
+	}
+	else = {
+		add_equipment_to_stockpile = {
+			type = APC_3
+			amount = 75
+			producer = SAF
+		}
+		SAF = {
+			create_production_license = {
+				target = ROOT
+				equipment = {
+					type = APC_3
+				}
+				cost_factor = 0
+			}
+		}
+	}
+	if = {
+		limit = { has_dlc = "Arms Against Tyranny" }
+		mio:EGY_kader_factory_manufacturer = {
+			add_mio_funds = 500
+		}
+	}
+	if = {
+		limit = { NOT = { has_country_flag = EGY_land_arms_from_saf } }
+		set_country_flag = EGY_land_arms_from_saf
+		EGY_add_land_supplier = yes
+	}
+	newline = yes
+	set_temp_variable = { treasury_change = -1 }
+	modify_treasury_effect = yes
+}
+
+EGY_receive_m1a1 = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		add_equipment_to_stockpile = {
+			type = medium_tank_chassis_1
+			variant_name = "M1A1 Abrams"
+			amount = 200
+			producer = USA
+		}
+	}
+	else = {
+		add_equipment_to_stockpile = {
+			type = MBT_3
+			amount = 200
+			producer = USA
+		}
+	}
+}
+
+EGY_assemble_m1a1 = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		add_equipment_to_stockpile = {
+			type = medium_tank_chassis_1
+			variant_name = "M1A1 Abrams"
+			amount = 50
+			producer = USA
+		}
+		USA = {
+			create_production_license = {
+				target = ROOT
+				equipment = {
+					type = medium_tank_chassis_1
+					version_name = "M1A1 Abrams"
+				}
+				cost_factor = 0
+			}
+		}
+	}
+	else = {
+		add_equipment_to_stockpile = {
+			type = MBT_3
+			amount = 50
+			producer = USA
+		}
+		USA = {
+			create_production_license = {
+				target = ROOT
+				equipment = {
+					type = MBT_3
+				}
+				cost_factor = 0
+			}
+		}
+	}
+	if = {
+		limit = { has_dlc = "Arms Against Tyranny" }
+		mio:EGY_abu_zaabal_specialized_industries_manufacturer = {
+			add_mio_funds = 500
+		}
+	}
+	newline = yes
+	set_temp_variable = { treasury_change = -1 }
+	modify_treasury_effect = yes
+}
+
+EGY_add_land_supplier = {
+	if = {
+		limit = { has_completed_focus = EGY_one_army_many_suppliers }
+		custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_military_modifier }
+		add_to_variable = { EGY_military_experience_gain_army_factor = 0.02 tooltip = experience_gain_army_factor_tt }
+		add_to_variable = { EGY_military_equipment_capture_factor = 0.02 tooltip = equipment_capture_factor_tt }
+	}
+	else = {
+		custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_military_modifier }
+		add_to_variable = { EGY_military_supply_consumption_factor = 0.02 tooltip = supply_consumption_factor_tt }
+		add_to_variable = { EGY_land_supplier_bonus = 0.02 }
+	}
+}
+
+EGY_receive_land_arms = {
+	if = {
+		limit = { check_variable = { EGY_arms_deal = 17 } }
+		EGY_receive_t90ms = yes
+	}
+	else_if = {
+		limit = { check_variable = { EGY_arms_deal = 18 } }
+		EGY_receive_m1a2 = yes
+	}
+	else_if = {
+		limit = { check_variable = { EGY_arms_deal = 19 } }
+		EGY_receive_k2 = yes
+	}
+	else_if = {
+		limit = { check_variable = { EGY_arms_deal = 20 } }
+		EGY_receive_k9 = yes
+	}
+	else_if = {
+		limit = { check_variable = { EGY_arms_deal = 21 } }
+		EGY_receive_caesar = yes
+	}
+	else_if = {
+		limit = { check_variable = { EGY_arms_deal = 22 } }
+		EGY_receive_leopard = yes
+	}
+	else_if = {
+		limit = { check_variable = { EGY_arms_deal = 23 } }
+		EGY_receive_g6 = yes
+	}
+	else_if = {
+		limit = { check_variable = { EGY_arms_deal = 24 } }
+		EGY_receive_casspir = yes
+	}
+	else_if = {
+		limit = { check_variable = { EGY_arms_deal = 25 } }
+		EGY_receive_m1a1 = yes
+	}
+}
+
+EGY_assemble_land_arms = {
+	if = {
+		limit = { check_variable = { EGY_arms_deal = 17 } }
+		EGY_assemble_t90ms = yes
+	}
+	else_if = {
+		limit = { check_variable = { EGY_arms_deal = 18 } }
+		EGY_assemble_m1a2 = yes
+	}
+	else_if = {
+		limit = { check_variable = { EGY_arms_deal = 19 } }
+		EGY_assemble_k2 = yes
+	}
+	else_if = {
+		limit = { check_variable = { EGY_arms_deal = 20 } }
+		EGY_assemble_k9 = yes
+	}
+	else_if = {
+		limit = { check_variable = { EGY_arms_deal = 21 } }
+		EGY_assemble_caesar = yes
+	}
+	else_if = {
+		limit = { check_variable = { EGY_arms_deal = 22 } }
+		EGY_assemble_leopard = yes
+	}
+	else_if = {
+		limit = { check_variable = { EGY_arms_deal = 23 } }
+		EGY_assemble_g6 = yes
+	}
+	else_if = {
+		limit = { check_variable = { EGY_arms_deal = 24 } }
+		EGY_assemble_casspir = yes
+	}
+	else_if = {
+		limit = { check_variable = { EGY_arms_deal = 25 } }
+		EGY_assemble_m1a1 = yes
+	}
+}
+
+EGY_rebuild_the_ypr_fleet = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		add_equipment_to_stockpile = {
+			type = medium_tank_flame_chassis_1
+			variant_name = "YPR-765"
+			amount = 150
+			producer = HOL
+		}
+	}
+	else = {
+		add_equipment_to_stockpile = {
+			type = IFV_2
+			amount = 150
+			producer = HOL
+		}
+	}
+	newline = yes
+	set_temp_variable = { treasury_change = -1 }
+	modify_treasury_effect = yes
+}
+
+EGY_develop_the_sena_200 = {
+	if = {
+		limit = { has_dlc = "Arms Against Tyranny" }
+		mio:EGY_abu_zaabal_specialized_industries_manufacturer = {
+			complete_mio_trait = {
+				trait = EGY_abu_zaabal_sena_200_ifv
+				show_modifiers = no
+			}
+			add_mio_funds = 250
+		}
+	}
+	add_tech_bonus = {
+		name = EGY_develop_the_sena_200
+		bonus = 0.5
+		uses = 1
+		category = CAT_infantry_fighting_vehicles
+	}
+	newline = yes
+	set_temp_variable = { treasury_change = -1.5 }
+	modify_treasury_effect = yes
+}
+
+EGY_sign_the_american_agreement = {
+	add_tech_bonus = {
+		name = EGY_sign_the_american_agreement
+		bonus = 0.75
+		uses = 1
+		category = CAT_command_and_control_equipment
+	}
+	custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_military_modifier }
+	add_to_variable = { EGY_military_initiative_factor = 0.05 tooltip = initiative_factor_tt }
+	if = {
+		limit = { country_exists = USA }
+		set_temp_variable = { percent_change = 4 }
+		set_temp_variable = { tag_index = USA.id }
+		set_temp_variable = { influence_target = ROOT.id }
+		change_influence_percentage = yes
+	}
+}
+
+EGY_build_our_own_radios = {
+	add_tech_bonus = {
+		name = EGY_build_our_own_radios
+		bonus = 0.25
+		uses = 1
+		category = CAT_command_and_control_equipment
+	}
+	if = {
+		limit = { has_dlc = "Arms Against Tyranny" }
+		mio:EGY_kader_factory_manufacturer = {
+			add_mio_funds = 500
+		}
+	}
+	set_temp_variable = { percent_change = 2 }
+	change_domestic_influence_percentage = yes
+}
+
+EGY_scrap_the_t55s = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		add_equipment_to_stockpile = {
+			type = medium_tank_chassis_0
+			variant_name = "T-55A"
+			amount = -700
+			producer = SOV
+		}
+		add_equipment_to_stockpile = {
+			type = medium_tank_chassis_0
+			variant_name = "T-62"
+			amount = -400
+			producer = SOV
+		}
+	}
+	else = {
+		add_equipment_to_stockpile = {
+			type = MBT_1
+			amount = -1100
+			producer = SOV
+		}
+	}
+	if = {
+		limit = { has_dlc = "Arms Against Tyranny" }
+		mio:EGY_abu_zaabal_specialized_industries_manufacturer = {
+			add_mio_funds = 500
+		}
+	}
+	newline = yes
+	set_temp_variable = { treasury_change = 1 }
+	modify_treasury_effect = yes
+}
+
+EGY_sell_the_t55s = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		add_equipment_to_stockpile = {
+			type = medium_tank_chassis_0
+			variant_name = "T-55A"
+			amount = -700
+			producer = SOV
+		}
+		add_equipment_to_stockpile = {
+			type = medium_tank_chassis_0
+			variant_name = "T-62"
+			amount = -400
+			producer = SOV
+		}
+	}
+	else = {
+		add_equipment_to_stockpile = {
+			type = MBT_1
+			amount = -1100
+			producer = SOV
+		}
+	}
+	set_temp_variable = { temp_au_influence = 1 }
+	EGY_influence_african_union = yes
+	newline = yes
+	set_temp_variable = { treasury_change = 1.5 }
+	modify_treasury_effect = yes
+}
+
+EGY_keep_the_t55s = {
+	add_timed_idea = {
+		idea = EGY_reserve_depots_idea
+		days = 1825
+	}
+}
+
+EGY_share_the_gun_programme = {
+	add_tech_bonus = {
+		name = EGY_share_the_gun_programme
+		bonus = 0.5
+		uses = 1
+		category = CAT_artillery
+	}
+	add_opinion_modifier = { target = SAF modifier = small_increase }
 }
 
 EGY_defy_washington = {
