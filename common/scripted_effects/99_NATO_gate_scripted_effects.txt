@@ -323,6 +323,8 @@ NATO_gate_profile_history = {
 # Scope: the candidate.
 NATO_gate_init_candidate = {
 	NATO_gate_set_partners = yes
+	set_variable = { NATO_gate_annual_points = 0 }
+	set_country_flag = { flag = NATO_gate_year_running days = 364 value = 1 }
 	set_variable = { NATO_gate_cost_scale = 1 }
 	set_variable = { NATO_gate_mx_above = 1 }
 	set_variable = { NATO_gate_mx_need = 2 }
@@ -533,5 +535,46 @@ NATO_road_refresh_partner_decisions = {
 				}
 			}
 		}
+	}
+}
+
+# Effect: NATO_gate_yearly_trust
+# Purpose: On 1 January the Road steps of the past year raise the trust of every partner. 8 points give supporters +3, neutral partners +2 and opponents +1; 20 points double it. Then the points start again from zero.
+# Scope: the candidate. Run monthly; the 364-day flag set on 1 January lets it act only on the next 1 January.
+NATO_gate_yearly_trust = {
+	if = {
+		limit = { NOT = { has_country_flag = NATO_gate_year_running } }
+		set_country_flag = { flag = NATO_gate_year_running days = 364 value = 1 }
+		set_temp_variable = { gate_year_tier = 0 }
+		if = {
+			limit = { check_variable = { NATO_gate_annual_points > 19 } }
+			set_temp_variable = { gate_year_tier = 2 }
+		}
+		else_if = {
+			limit = { check_variable = { NATO_gate_annual_points > 7 } }
+			set_temp_variable = { gate_year_tier = 1 }
+		}
+		if = {
+			limit = { check_variable = { gate_year_tier > 0 } }
+			for_each_loop = {
+				array = NATO_gate_partners
+				index = i
+				set_temp_variable = { gate_year_gain = 2 }
+				if = {
+					limit = { check_variable = { NATO_gate_stance^i > 0 } }
+					set_temp_variable = { gate_year_gain = 3 }
+				}
+				else_if = {
+					limit = { check_variable = { NATO_gate_stance^i < 0 } }
+					set_temp_variable = { gate_year_gain = 1 }
+				}
+				multiply_temp_variable = { gate_year_gain = gate_year_tier }
+				add_to_variable = { NATO_gate_trust^i = gate_year_gain }
+				clamp_variable = { var = NATO_gate_trust^i min = -100 max = 100 }
+			}
+			NATO_gate_recount_supporters = yes
+		}
+		set_variable = { NATO_gate_last_year_points = NATO_gate_annual_points }
+		set_variable = { NATO_gate_annual_points = 0 }
 	}
 }

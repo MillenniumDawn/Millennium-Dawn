@@ -19,6 +19,7 @@ NATO_decisions = {
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision NATO_road_ipap"
+			add_to_variable = { NATO_gate_annual_points = 4 }
 			custom_effect_tooltip = NATO_gate_russia_notified_tt
 			hidden_effect = {
 				if = {
@@ -82,6 +83,7 @@ NATO_decisions = {
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision NATO_road_intensified_dialogue"
+			add_to_variable = { NATO_gate_annual_points = 4 }
 			if = {
 				limit = { NATO_road_has_ipap = no }
 				custom_effect_tooltip = NATO_gate_russia_notified_tt
@@ -152,6 +154,7 @@ NATO_decisions = {
 
 		remove_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision remove NATO_road_anticorruption_drive"
+			add_to_variable = { NATO_gate_annual_points = 1 }
 			decrease_corruption = yes
 		}
 
@@ -192,6 +195,7 @@ NATO_decisions = {
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision NATO_road_end_neutrality"
+			add_to_variable = { NATO_gate_annual_points = 4 }
 			add_stability = -0.05
 			set_country_flag = NATO_road_open
 			hidden_effect = { NATO_gate_record_sov_influence = yes }
@@ -242,6 +246,7 @@ NATO_decisions = {
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision NATO_road_map_request"
+			add_to_variable = { NATO_gate_annual_points = 4 }
 			custom_effect_tooltip = NATO_gate_russia_notified_tt
 			hidden_effect = {
 				if = {
@@ -305,6 +310,7 @@ NATO_decisions = {
 			if = {
 				limit = { NOT = { has_country_flag = NATO_road_discussions_paid_@FROM } }
 				set_country_flag = { flag = NATO_road_discussions_paid_@FROM days = 2 value = 1 }
+				add_to_variable = { NATO_gate_annual_points = 1 }
 				unlock_decision_tooltip = NATO_road_bilateral_talks
 				set_country_flag = NATO_road_discussions_held_@FROM
 				FROM = {
@@ -382,6 +388,7 @@ NATO_decisions = {
 			if = {
 				limit = { NOT = { has_country_flag = NATO_road_talks_paid_@FROM } }
 				set_country_flag = { flag = NATO_road_talks_paid_@FROM days = 2 value = 1 }
+				add_to_variable = { NATO_gate_annual_points = 1 }
 				if = {
 					limit = { NOT = { has_country_flag = NATO_road_talks_held_@FROM } }
 					unlock_decision_tooltip = NATO_road_joint_exercises
@@ -470,6 +477,7 @@ NATO_decisions = {
 			if = {
 				limit = { NOT = { has_country_flag = NATO_road_exercises_paid_@FROM } }
 				set_country_flag = { flag = NATO_road_exercises_paid_@FROM days = 2 value = 1 }
+				add_to_variable = { NATO_gate_annual_points = 2 }
 				hidden_effect = { remove_opinion_modifier = { target = FROM modifier = NATO_gate_partner_exercises_ours } }
 				add_opinion_modifier = { target = FROM modifier = NATO_gate_partner_exercises_ours }
 				if = {
@@ -616,6 +624,23 @@ NATO_decisions = {
 						set_temp_variable = { treasury_change = -0.1 }
 						modify_treasury_effect = yes
 					}
+					# Opponents that stayed away still see the Alliance train with us.
+					for_each_loop = {
+						array = NATO_gate_partners
+						value = v
+						index = i
+						if = {
+							limit = {
+								check_variable = { NATO_gate_stance^i < 0 }
+								NOT = { is_in_array = { NATO_gate_mx_joined = v } }
+								var:v = { has_idea = NATO_member }
+							}
+							add_to_variable = { NATO_gate_trust^i = 5 }
+							clamp_variable = { var = NATO_gate_trust^i min = -100 max = 100 }
+						}
+					}
+					NATO_gate_recount_supporters = yes
+					add_to_variable = { NATO_gate_annual_points = 4 }
 					country_event = { id = nato_gate_russia.4 days = 1 }
 				}
 			}
