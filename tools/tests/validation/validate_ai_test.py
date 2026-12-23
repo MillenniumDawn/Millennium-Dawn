@@ -174,6 +174,19 @@ _STRATEGIES = {
         [2],
     ),
     "definition": ("common/ai_strategy/example.txt", _ACTION, []),
+    "scope target": (
+        "events/example.txt",
+        "add_ai_strategy = { type = alliance id = ROOT value = 1 }\n"
+        "add_ai_strategy = {\n type = support\n id = PREV.PREV\n value = 1\n}\n"
+        "add_ai_strategy = { type = support id = FROM value = 1 }",
+        [],
+    ),
+    "tag after scope target": (
+        "events/example.txt",
+        "add_ai_strategy = { type = alliance id = ROOT value = 1 }\n"
+        'add_ai_strategy = { type = alliance id = "ABC" value = 1 }',
+        [2],
+    ),
     "not code": (
         "events/example.txt",
         f'# {_ACTION}\nlog = "{_ACTION}"\nnot_{_ACTION}',
