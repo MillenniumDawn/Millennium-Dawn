@@ -17552,15 +17552,15 @@ focus_tree = {
 		y = 1
 		relative_position_id = EGY_egyptian_politics
 
-		cost = 7
+		cost = 5
 
 		prerequisite = { focus = EGY_egyptian_politics }
 
-		search_filters = { FOCUS_FILTER_POLITICAL }
+		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_STABILITY }
 
 		available = {
 			nationalist_military_junta_are_in_power = yes
-			custom_trigger_tooltip = {
+			custom_override_tooltip = {
 				tooltip = EGY_arab_spring_caretaker_finished_tt
 				NOT = { has_country_flag = EGY_arab_spring_caretaker }
 			}
@@ -17568,18 +17568,13 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_junta_coup"
-			set_cosmetic_tag = EGY_REB_S_nationalist
-			set_variable = { dynamic_flag_variant = 8 }
-			news_event = egypt_news.1
-			add_political_power = 100
-			add_popularity = {
-				ideology = democratic
-				popularity = 0.05
-			}
-			add_popularity = {
-				ideology = nationalist
-				popularity = 0.05
-			}
+			add_stability = 0.05
+			newline = yes
+			set_temp_variable = { temp_protest = -5 }
+			EGY_change_protest_strength = yes
+			newline = yes
+			set_temp_variable = { temp_opinion = 5 }
+			change_the_military_opinion = yes
 		}
 
 		ai_will_do = {
@@ -17591,9 +17586,41 @@ focus_tree = {
 
 	focus = {
 		id = EGY_susp_const
-		icon = egypt_flag
+		icon = MEX_Rewrite_the_constitution
 
-		x = -1
+		x = -2
+		y = 1
+		relative_position_id = EGY_junta_coup
+
+		cost = 4
+
+		prerequisite = { focus = EGY_junta_coup }
+
+		search_filters = { FOCUS_FILTER_POLITICAL }
+
+		available = { nationalist_military_junta_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_susp_const"
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+			add_to_variable = { EGY_political_political_power_factor = 0.05 tooltip = political_power_factor_tt }
+			newline = yes
+			add_popularity = { ideology = democratic popularity = -0.03 }
+			recalculate_party = yes
+		}
+
+		ai_will_do = {
+			base = 50
+			modifier = { factor = 25 EGY_ai_historical_path = yes }
+			modifier = { factor = 0 EGY_ai_alt_path = yes }
+		}
+	}
+
+	focus = {
+		id = EGY_promote_adly
+		icon = adly_mansour
+
+		x = 2
 		y = 1
 		relative_position_id = EGY_junta_coup
 
@@ -17606,60 +17633,11 @@ focus_tree = {
 		available = { nationalist_military_junta_are_in_power = yes }
 
 		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_susp_const"
-			add_stability = 0.05
-			set_politics = {
-				ruling_party = nationalist
-				elections_allowed = no
-			}
-			add_popularity = {
-				ideology = democratic
-				popularity = 0.05
-			}
-			add_popularity = {
-				ideology = nationalist
-				popularity = 0.05
-			}
-			add_popularity = {
-				ideology = neutrality
-				popularity = -0.10
-			}
-			add_popularity = {
-				ideology = fascism
-				popularity = -0.10
-			}
-		}
-
-		ai_will_do = {
-			base = 51
-			modifier = { factor = 25 EGY_ai_historical_path = yes }
-			modifier = { factor = 0 EGY_ai_alt_path = yes }
-		}
-	}
-
-	focus = {
-		id = EGY_promote_adly
-		icon = adly_mansour
-
-		x = 1
-		y = 1
-		relative_position_id = EGY_junta_coup
-
-		cost = 2
-
-		prerequisite = { focus = EGY_junta_coup }
-
-		search_filters = { FOCUS_FILTER_POLITICAL }
-
-		available = { nationalist_military_junta_are_in_power = yes }
-
-		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_promote_adly"
 			create_country_leader = {
 				name = "Adly Mansour"
 				picture = "adly_mansour.dds"
 				ideology = Nat_Autocracy
-				expire = "2099.1.1"
 				traits = {
 					nationalist_Nat_Autocracy
 					lawyer
@@ -17667,46 +17645,218 @@ focus_tree = {
 					democratic_reformer
 				}
 			}
-			add_popularity = {
-				ideology = neutrality
-				popularity = -0.10
-			}
-			add_popularity = {
-				ideology = fascism
-				popularity = -0.10
+			newline = yes
+			add_stability = 0.03
+			newline = yes
+			for_each_scope_loop = {
+				array = global.EU_member
+				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+				add_opinion_modifier = { target = EGY modifier = EGY_civilian_president_opinion }
 			}
 		}
 
 		ai_will_do = {
-			base = 51
+			base = 50
 			modifier = { factor = 25 EGY_ai_historical_path = yes }
 			modifier = { factor = 0 EGY_ai_alt_path = yes }
 		}
 	}
 
 	focus = {
-		id = EGY_dissolv_shura
-		icon = egypt_junta
+		id = EGY_operation_sinai
+		icon = attack_isis
 
-		x = -1
+		x = -4
 		y = 2
 		relative_position_id = EGY_junta_coup
 
 		cost = 5
 
 		prerequisite = { focus = EGY_susp_const }
-		prerequisite = { focus = EGY_promote_adly }
 
-		search_filters = { FOCUS_FILTER_POLITICAL }
+		search_filters = { FOCUS_FILTER_ARMY FOCUS_FILTER_POLITICAL }
 
 		available = { nationalist_military_junta_are_in_power = yes }
 
 		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_dissolv_shura"
-			add_political_power = 100
-			custom_effect_tooltip = sis_shura_tt
-			block_defence_decrease = yes
-			increase_military_spending = yes
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_operation_sinai"
+			add_timed_idea = {
+				idea = EGY_operation_sinai_idea
+				days = 1095
+			}
+			newline = yes
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+			add_to_variable = { EGY_political_terror_threat_detection_modifier = 0.05 tooltip = terror_threat_detection_modifier_tt }
+			newline = yes
+			add_popularity = { ideology = fascism popularity = -0.05 }
+			recalculate_party = yes
+		}
+
+		ai_will_do = {
+			base = 50
+			modifier = { factor = 25 EGY_ai_historical_path = yes }
+			modifier = { factor = 0 EGY_ai_alt_path = yes }
+		}
+	}
+
+	focus = {
+		id = EGY_the_squares_of_cairo
+		icon = police_reform
+
+		x = 0
+		y = 2
+		relative_position_id = EGY_junta_coup
+
+		cost = 3
+
+		prerequisite = { focus = EGY_susp_const }
+		prerequisite = { focus = EGY_promote_adly }
+
+		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_INTERNAL_AFFAIRS }
+
+		available = { nationalist_military_junta_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_squares_of_cairo"
+			country_event = egypt_sisi.1
+			newline = yes
+			custom_effect_tooltip = TT_EFFECTS_FROM_EVENT
+			effect_tooltip = {
+				custom_effect_tooltip = egypt_sisi.1.a_tt
+				EGY_clear_the_squares = yes
+			}
+			newline = yes
+			effect_tooltip = {
+				custom_effect_tooltip = egypt_sisi.1.b_tt
+				EGY_mediate_in_the_squares = yes
+			}
+		}
+
+		ai_will_do = {
+			base = 50
+			modifier = { factor = 25 EGY_ai_historical_path = yes }
+			modifier = { factor = 0 EGY_ai_alt_path = yes }
+		}
+	}
+
+	focus = {
+		id = EGY_twelve_billion_from_the_gulf
+		icon = saudi_cooperation
+
+		x = 4
+		y = 2
+		relative_position_id = EGY_junta_coup
+
+		cost = 5
+
+		prerequisite = { focus = EGY_promote_adly }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_FOREIGN_INVESTMENTS }
+
+		available = {
+			nationalist_military_junta_are_in_power = yes
+			OR = {
+				SAU = { exists = yes NOT = { has_war_with = EGY } }
+				UAE = { exists = yes NOT = { has_war_with = EGY } }
+				KUW = { exists = yes NOT = { has_war_with = EGY } }
+			}
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_twelve_billion_from_the_gulf"
+			if = {
+				limit = { SAU = { exists = yes NOT = { has_war_with = EGY } } }
+				SAU = { country_event = { id = egypt_sisi.3 days = 1 } }
+			}
+			if = {
+				limit = { UAE = { exists = yes NOT = { has_war_with = EGY } } }
+				UAE = { country_event = { id = egypt_sisi.3 days = 1 } }
+			}
+			if = {
+				limit = { KUW = { exists = yes NOT = { has_war_with = EGY } } }
+				KUW = { country_event = { id = egypt_sisi.3 days = 1 } }
+			}
+			newline = yes
+			custom_effect_tooltip = TT_IF_EACH_ACCEPTS
+			custom_effect_tooltip = EGY_gulf_billions_tt
+			custom_effect_tooltip = EGY_gulf_fighter_money_tt
+		}
+
+		ai_will_do = {
+			base = 50
+			modifier = { factor = 25 EGY_ai_historical_path = yes }
+			modifier = { factor = 0 EGY_ai_alt_path = yes }
+		}
+	}
+
+	focus = {
+		id = EGY_the_august_curfew
+		icon = elections_banned
+
+		x = -2
+		y = 3
+		relative_position_id = EGY_junta_coup
+
+		cost = 5
+
+		prerequisite = { focus = EGY_the_squares_of_cairo }
+
+		search_filters = { FOCUS_FILTER_STABILITY FOCUS_FILTER_INTERNAL_AFFAIRS }
+
+		available = {
+			nationalist_military_junta_are_in_power = yes
+			has_country_flag = EGY_squares_cleared
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_august_curfew"
+			add_timed_idea = {
+				idea = EGY_august_curfew_idea
+				days = 90
+			}
+			newline = yes
+			set_temp_variable = { temp_protest = -10 }
+			EGY_change_protest_strength = yes
+		}
+
+		ai_will_do = {
+			base = 50
+			modifier = { factor = 25 EGY_ai_historical_path = yes }
+			modifier = { factor = 0 EGY_ai_alt_path = yes }
+		}
+	}
+
+	focus = {
+		id = EGY_the_envoys_return
+		icon = align_to_europe
+
+		x = 2
+		y = 3
+		relative_position_id = EGY_junta_coup
+
+		cost = 10
+
+		prerequisite = { focus = EGY_the_squares_of_cairo }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_DIPLOMACY }
+
+		available = {
+			nationalist_military_junta_are_in_power = yes
+			has_country_flag = EGY_squares_mediated
+		}
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_envoys_return"
+			set_temp_variable = { temp_protest = -10 }
+			EGY_change_protest_strength = yes
+			newline = yes
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+			add_to_variable = { EGY_political_democratic_drift = 0.02 tooltip = democratic_drift_tt }
+			newline = yes
+			if = {
+				limit = { country_exists = USA }
+				USA = { add_opinion_modifier = { target = EGY modifier = EGY_mediated_in_cairo_opinion } }
+			}
 		}
 
 		ai_will_do = {
@@ -17720,65 +17870,119 @@ focus_tree = {
 		id = EGY_repress_brotherhood_sisi
 		icon = ahmadi_capture
 
-		x = 1
-		y = 2
+		x = -4
+		y = 4
 		relative_position_id = EGY_junta_coup
 
-		cost = 4
+		cost = 5
 
-		prerequisite = { focus = EGY_susp_const }
-		prerequisite = { focus = EGY_promote_adly }
+		prerequisite = { focus = EGY_the_august_curfew }
 
-		search_filters = { FOCUS_FILTER_POLITICAL }
+		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_INTERNAL_AFFAIRS }
 
 		available = { nationalist_military_junta_are_in_power = yes }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_repress_brotherhood_sisi"
-			custom_effect_tooltip = bb_ban_tt
-			add_ideas = muslim_brotherhood_crackdown
+			set_temp_variable = { party_index = 12 }
+			set_temp_variable = { party_popularity_increase = -0.10 }
+			set_temp_variable = { temp_outlook_increase = -0.10 }
+			change_relative_party_popularity = yes
+			newline = yes
 			set_temp_variable = { party_index = 12 }
 			ban_party_scripted_call = yes
+			if = {
+				limit = { NOT = { has_idea = muslim_brotherhood_crackdown } }
+				add_timed_idea = {
+					idea = muslim_brotherhood_crackdown
+					days = 1095
+				}
+			}
+			newline = yes
+			if = {
+				limit = { country_exists = QAT }
+				QAT = { add_opinion_modifier = { target = EGY modifier = EGY_outlawed_the_brotherhood_opinion } }
+			}
+			if = {
+				limit = { country_exists = TUR }
+				TUR = { add_opinion_modifier = { target = EGY modifier = EGY_outlawed_the_brotherhood_opinion } }
+			}
 		}
 
 		ai_will_do = {
-			base = 51
+			base = 50
 			modifier = { factor = 25 EGY_ai_historical_path = yes }
 			modifier = { factor = 0 EGY_ai_alt_path = yes }
 		}
 	}
 
 	focus = {
-		id = EGY_operation_sinai
-		icon = attack_isis
+		id = EGY_the_protest_law
+		icon = egypt_junta
 
-		x = 3
-		y = 2
+		x = -2
+		y = 4
 		relative_position_id = EGY_junta_coup
 
 		cost = 5
 
-		prerequisite = { focus = EGY_susp_const }
-		prerequisite = { focus = EGY_promote_adly }
+		prerequisite = { focus = EGY_the_august_curfew }
 
-		search_filters = { FOCUS_FILTER_POLITICAL }
+		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_INTERNAL_AFFAIRS }
 
 		available = { nationalist_military_junta_are_in_power = yes }
 
 		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_operation_sinai"
-			add_timed_idea = {
-				idea = EGY_operation_sinai_idea
-				days = 1095
-			}
-			add_popularity = {
-				ideology = fascism
-				popularity = -0.05
-			}
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_protest_law"
+			set_temp_variable = { temp_protest = -10 }
+			EGY_change_protest_strength = yes
+			newline = yes
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+			add_to_variable = { EGY_political_police_cost_multiplier_modifier = -0.05 tooltip = police_cost_multiplier_modifier_tt }
+			newline = yes
+			add_popularity = { ideology = democratic popularity = -0.03 }
+			recalculate_party = yes
 		}
 
 		ai_will_do = {
-			base = 51
+			base = 50
+			modifier = { factor = 25 EGY_ai_historical_path = yes }
+			modifier = { factor = 0 EGY_ai_alt_path = yes }
+		}
+	}
+
+	focus = {
+		id = EGY_the_committee_of_fifty
+		icon = new_democratic_constitution
+
+		x = 0
+		y = 4
+		relative_position_id = EGY_junta_coup
+
+		cost = 7
+
+		prerequisite = { focus = EGY_the_august_curfew focus = EGY_the_envoys_return }
+
+		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_INTERNAL_FACTION }
+
+		available = { nationalist_military_junta_are_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_committee_of_fifty"
+			set_temp_variable = { temp_protest = -5 }
+			EGY_change_protest_strength = yes
+			newline = yes
+			set_temp_variable = { coptic_opinion_change = 5 }
+			modify_coptic_opinion_effect = yes
+			newline = yes
+			set_temp_variable = { temp_opinion = 5 }
+			change_the_military_opinion = yes
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
+			add_to_variable = { EGY_political_if_the_military_monthly_opinion = 0.5 tooltip = if_the_military_monthly_opinion_tt }
+		}
+
+		ai_will_do = {
+			base = 50
 			modifier = { factor = 25 EGY_ai_historical_path = yes }
 			modifier = { factor = 0 EGY_ai_alt_path = yes }
 		}
@@ -17788,8 +17992,8 @@ focus_tree = {
 		id = EGY_al_sisi_rise
 		icon = al_sisi
 
-		x = 0
-		y = 3
+		x = -5
+		y = 5
 		relative_position_id = EGY_junta_coup
 
 		cost = 7
@@ -17799,8 +18003,16 @@ focus_tree = {
 		available = {
 			OR = {
 				AND = {
-					has_completed_focus = EGY_dissolv_shura
 					nationalist_military_junta_are_in_power = yes
+					has_completed_focus = EGY_the_committee_of_fifty
+					custom_override_tooltip = {
+						tooltip = EGY_protest_strength_below_30_tt
+						check_variable = { protest_strength < 30 }
+					}
+					custom_override_tooltip = {
+						tooltip = EGY_the_military_opinion_60_tt
+						check_variable = { the_military_opinion > 59.99 }
+					}
 				}
 				AND = {
 					date > 2014.6.8
@@ -17812,43 +18024,7 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_al_sisi_rise"
-			custom_effect_tooltip = sisi_dem_tt
-			if = {
-				limit = { NOT = { western_autocrats_are_in_power = yes } }
-				set_temp_variable = { party_index = 0 }
-				unban_party_scripted_call = yes
-				set_temp_variable = { rul_party_temp = 0 }
-				set_temp_variable = { disable_elections = 0 }
-				set_temp_variable = { col_one = 22 }
-				change_ruling_party_effect = yes
-			}
-			set_temp_variable = { party_index = 22 }
-			set_temp_variable = { party_popularity_increase = 0.35 }
-			set_temp_variable = { temp_outlook_increase = 0.35 }
-			change_relative_party_popularity = yes
-			if = {
-				limit = { has_idea = abdel_fattah_el_sisi_army_chief }
-				deactivate_advisor = abdel_fattah_el_sisi_army_chief
-			}
-			if = {
-				limit = { has_idea = abdel_fattah_el_sisi_high_command }
-				deactivate_advisor = abdel_fattah_el_sisi_high_command
-			}
-			hidden_effect = {
-				create_country_leader = {
-					name = "Abdel Fattah el-Sisi"
-					picture = "EGY_Abdel_Fattah_el-Sisi.dds"
-					ideology = Western_Autocracy
-					traits = {
-						western_Western_Autocracy
-						military_career
-						smooth_talking_charmer
-						opposes_muslim_brotherhood
-						ruthless
-					}
-				}
-			}
-			hidden_effect = { update_party_name = yes }
+			EGY_inaugurate_sisi = yes
 		}
 
 		ai_will_do = {
@@ -17859,755 +18035,58 @@ focus_tree = {
 	}
 
 	focus = {
-		id = EGY_prowest_approach
-		icon = egypt_democracy
-
-		x = -1
-		y = 4
-		relative_position_id = EGY_junta_coup
-
-		cost = 4
-
-		prerequisite = { focus = EGY_al_sisi_rise }
-
-		search_filters = { FOCUS_FILTER_POLITICAL }
-
-		available = {
-			has_country_leader = { name = "Abdel Fattah el-Sisi" }
-			western_autocrats_are_in_power = yes
-		}
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_prowest_approach"
-			add_timed_idea = {
-				idea = generic_western_boost_idea2
-				days = 365
-			}
-			add_popularity = { ideology = democratic popularity = 0.05 }
-			recalculate_party = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = { factor = 25 EGY_ai_historical_path = yes }
-			modifier = { factor = 0 EGY_ai_alt_path = yes }
-		}
-	}
-
-	focus = {
-		id = EGY_ally_mubarak
-		icon = mubarakg
-
-		x = 1
-		y = 4
-		relative_position_id = EGY_junta_coup
-
-		cost = 5
-
-		prerequisite = { focus = EGY_al_sisi_rise }
-
-		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_INTERNAL_FACTION }
-
-		available = {
-			has_country_leader = { name = "Abdel Fattah el-Sisi" }
-			western_autocrats_are_in_power = yes
-		}
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_ally_mubarak"
-			set_temp_variable = { temp_modify_social_con_government = -5 }
-			modify_social_conservatism_government = yes
-			set_temp_variable = { temp_opinion = 10 }
-			change_oligarchs_opinion = yes
-			add_popularity = { ideology = democratic popularity = 0.05 }
-			recalculate_party = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = { factor = 25 EGY_ai_historical_path = yes }
-			modifier = { factor = 0 EGY_ai_alt_path = yes }
-		}
-	}
-
-	focus = {
-		id = EGY_keep_secularization
-		icon = focus_secular
-
-		x = 3
-		y = 4
-		relative_position_id = EGY_junta_coup
-
-		cost = 5
-
-		prerequisite = { focus = EGY_al_sisi_rise }
-
-		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_INTERNAL_FACTION }
-
-		available = {
-			has_country_leader = { name = "Abdel Fattah el-Sisi" }
-			western_autocrats_are_in_power = yes
-		}
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_keep_secularization"
-			set_temp_variable = { temp_modify_social_con_government = -5 }
-			modify_social_conservatism_government = yes
-			swap_ideas = {
-				remove_idea = sunni
-				add_idea = pluralist
-			}
-			set_temp_variable = { temp_opinion = 5 }
-			change_the_military_opinion = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = { factor = 25 EGY_ai_historical_path = yes }
-			modifier = { factor = 0 EGY_ai_alt_path = yes }
-		}
-	}
-
-	focus = {
-		id = EGY_energy_subsidies
-		icon = generic_solar
-
-		x = -3
-		y = 4
-		relative_position_id = EGY_junta_coup
-
-		cost = 10
-
-		prerequisite = { focus = EGY_al_sisi_rise }
-
-		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_EXPENDITURE }
-
-		available = {
-			has_country_leader = { name = "Abdel Fattah el-Sisi" }
-			western_autocrats_are_in_power = yes
-		}
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_energy_subsidies"
-			random_owned_state = { add_dynamic_modifier = { modifier = EGY_solar_farms } }
-			random_owned_state = {
-				add_extra_state_shared_building_slots = 1
-				add_building_construction = {
-					type = renewable_energy_infra
-					level = 1
-					instant_build = yes
-				}
-			}
-			random_owned_state = {
-				add_extra_state_shared_building_slots = 1
-				add_building_construction = {
-					type = renewable_energy_infra
-					level = 1
-					instant_build = yes
-				}
-			}
-			newline = yes
-			set_temp_variable = { treasury_change = -18.00 }
-			modify_treasury_effect = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-			modifier = { factor = 25 EGY_ai_historical_path = yes }
-			modifier = { factor = 0 EGY_ai_alt_path = yes }
-		}
-	}
-
-	focus = {
-		id = EGY_cont_us_egy_partn
-		icon = western_investments
-
-		x = 7
-		y = 4
-		relative_position_id = EGY_junta_coup
-
-		cost = 5
-
-		prerequisite = { focus = EGY_al_sisi_rise }
-
-		search_filters = { FOCUS_FILTER_POLITICAL }
-
-		available = {
-			has_country_leader = { name = "Abdel Fattah el-Sisi" }
-			western_autocrats_are_in_power = yes
-			country_exists = USA
-			NOT = { has_war_with = USA }
-		}
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_cont_us_egy_partn"
-			USA = {
-				country_event = Egypt.5
-				add_opinion_modifier = {
-					target = EGY
-					modifier = diplomatic_proximity
-				}
-			}
-			add_opinion_modifier = {
-				target = USA
-				modifier = diplomatic_proximity
-			}
-			set_temp_variable = { party_popularity_increase = 0.05 }
-			set_temp_variable = { temp_outlook_increase = 0.05 }
-			change_relative_party_popularity = yes
-			custom_effect_tooltip = TT_IF_THEY_ACCEPT
-			custom_effect_tooltip = Egypt.7.a
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = { factor = 25 EGY_ai_historical_path = yes }
-			modifier = { factor = 0 EGY_ai_alt_path = yes }
-		}
-	}
-
-	focus = {
-		id = EGY_egy_econ_forum
-		icon = egypt_econ_conf
-
-		x = -3
-		y = 5
-		relative_position_id = EGY_junta_coup
-
-		cost = 10
-
-		prerequisite = { focus = EGY_energy_subsidies focus = EGY_prowest_approach }
-
-		search_filters = { FOCUS_FILTER_POLITICAL }
-
-		available = {
-			has_country_leader = { name = "Abdel Fattah el-Sisi" }
-			western_autocrats_are_in_power = yes
-			NOT = { has_war_with = COM }
-			NOT = { has_war_with = ITA }
-			NOT = { has_war_with = CHI }
-			NOT = { has_war_with = MLW }
-			NOT = { has_war_with = CYP }
-			NOT = { has_war_with = OMA }
-		}
-
-		bypass = {
-			NOT = { country_exists = COM }
-			NOT = { country_exists = ITA }
-			NOT = { country_exists = CHI }
-			NOT = { country_exists = MLW }
-			NOT = { country_exists = CYP }
-			NOT = { country_exists = OMA }
-		}
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_egy_econ_forum"
-			news_event = { id = egypt_news.3 hours = 6 }
-			COM = { country_event = Egypt.115 }
-			ITA = { country_event = Egypt.115 }
-			CHI = { country_event = Egypt.115 }
-			MLW = { country_event = Egypt.115 }
-			CYP = { country_event = Egypt.115 }
-			OMA = { country_event = Egypt.115 }
-			custom_effect_tooltip = TT_IF_THEY_ACCEPT
-			custom_effect_tooltip = Egypt.116.a
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = { factor = 25 EGY_ai_historical_path = yes }
-			modifier = { factor = 0 EGY_ai_alt_path = yes }
-		}
-	}
-
-	focus = {
-		id = EGY_egypt_greece_deal
-		icon = GFX_focus_generic_befriend_greece
-
-		x = -2
-		y = 6
-		relative_position_id = EGY_junta_coup
-
-		cost = 10
-
-		prerequisite = { focus = EGY_egy_econ_forum }
-
-		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_INFLUENCE }
-
-		available = {
-			has_country_leader = { name = "Abdel Fattah el-Sisi" }
-			western_autocrats_are_in_power = yes
-			country_exists = GRE
-			NOT = { has_war_with = GRE }
-		}
-
-		bypass = { NOT = { country_exists = GRE } }
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_egypt_greece_deal"
-			GRE = { country_event = Egypt.28 }
-			CYP = { country_event = Egypt.28 }
-			set_temp_variable = { receiver_nation = EGY.id }
-			set_temp_variable = { sender_nation = GRE.id }
-			set_improved_trade_agreement = yes
-			set_temp_variable = { receiver_nation = EGY.id }
-			set_temp_variable = { sender_nation = CYP.id }
-			set_improved_trade_agreement = yes
-			add_opinion_modifier = { target = GRE modifier = diplomatic_support }
-			reverse_add_opinion_modifier = { target = GRE modifier = diplomatic_support }
-			add_opinion_modifier = { target = CYP modifier = diplomatic_support }
-			reverse_add_opinion_modifier = { target = CYP modifier = diplomatic_support }
-			set_temp_variable = { percent_change = 3 }
-			set_temp_variable = { influence_target = GRE }
-			change_influence_percentage = yes
-			custom_effect_tooltip = TT_IF_THEY_ACCEPT
-			custom_effect_tooltip = Egypt.29.a
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = { factor = 25 EGY_ai_historical_path = yes }
-			modifier = { factor = 0 EGY_ai_alt_path = yes }
-		}
-	}
-
-	focus = {
-		id = EGY_revolut_hero
-		icon = sisitv
-
-		x = 0
-		y = 5
-		relative_position_id = EGY_junta_coup
-
-		cost = 4
-
-		prerequisite = { focus = EGY_prowest_approach }
-		prerequisite = { focus = EGY_ally_mubarak }
-
-		search_filters = { FOCUS_FILTER_POLITICAL }
-
-		available = {
-			has_country_leader = { name = "Abdel Fattah el-Sisi" }
-			western_autocrats_are_in_power = yes
-		}
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_revolut_hero"
-			add_country_leader_trait = triumphant_revolutionary
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = { factor = 25 EGY_ai_historical_path = yes }
-			modifier = { factor = 0 EGY_ai_alt_path = yes }
-		}
-	}
-
-	focus = {
-		id = EGY_heliopolis_speech
-		icon = heliopolis_speech
-
-		x = 0
-		y = 6
-		relative_position_id = EGY_junta_coup
-
-		cost = 5
-
-		prerequisite = { focus = EGY_revolut_hero }
-
-		search_filters = { FOCUS_FILTER_POLITICAL }
-
-		available = {
-			has_country_leader = { name = "Abdel Fattah el-Sisi" }
-			western_autocrats_are_in_power = yes
-		}
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_heliopolis_speech"
-			country_event = egypt.106
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = { factor = 25 EGY_ai_historical_path = yes }
-			modifier = { factor = 0 EGY_ai_alt_path = yes }
-		}
-	}
-
-	focus = {
-		id = EGY_meet_christ
-		icon = land_of_harmony
-
-		x = 2
-		y = 5
-		relative_position_id = EGY_junta_coup
-
-		cost = 4
-
-		prerequisite = { focus = EGY_keep_secularization }
-
-		search_filters = { FOCUS_FILTER_POLITICAL }
-
-		available = {
-			has_country_leader = { name = "Abdel Fattah el-Sisi" }
-			western_autocrats_are_in_power = yes
-		}
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_meet_christ"
-			country_event = egypt.111
-			set_temp_variable = { temp_modify_social_con_government = -5 }
-			modify_social_conservatism_government = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = { factor = 25 EGY_ai_historical_path = yes }
-			modifier = { factor = 0 EGY_ai_alt_path = yes }
-		}
-	}
-
-	focus = {
-		id = EGY_deradical_ulema
-		icon = ummah
+		id = EGY_the_generals_step_back
+		icon = elections_01
 
 		x = 4
 		y = 5
 		relative_position_id = EGY_junta_coup
 
-		cost = 10
+		cost = 7
 
-		prerequisite = { focus = EGY_keep_secularization }
+		prerequisite = { focus = EGY_the_committee_of_fifty }
 
 		search_filters = { FOCUS_FILTER_POLITICAL }
 
 		available = {
-			has_country_leader = { name = "Abdel Fattah el-Sisi" }
-			western_autocrats_are_in_power = yes
-		}
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_deradical_ulema"
-			set_temp_variable = { coptic_opinion_change = 5 }
-			modify_coptic_opinion_effect = yes
-			add_popularity = {
-				ideology = fascism
-				popularity = -0.05
-			}
-			set_temp_variable = { party_popularity_increase = 0.05 }
-			set_temp_variable = { temp_outlook_increase = 0.05 }
-			change_relative_party_popularity = yes
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = { factor = 25 EGY_ai_historical_path = yes }
-			modifier = { factor = 0 EGY_ai_alt_path = yes }
-		}
-	}
-
-	focus = {
-		id = EGY_african_union_aff
-		icon = african_investment
-
-		x = 3
-		y = 6
-		relative_position_id = EGY_junta_coup
-
-		cost = 10
-
-		prerequisite = { focus = EGY_meet_christ focus = EGY_deradical_ulema }
-
-		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_INFLUENCE }
-
-		available = {
-			has_country_leader = { name = "Abdel Fattah el-Sisi" }
-			western_autocrats_are_in_power = yes
-		}
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_african_union_aff"
-			news_event = { id = egypt_news.2 hours = 6 }
-			SOV = { country_event = Egypt.112 }
-			set_temp_variable = { receiver_nation = EGY.id }
-			set_temp_variable = { sender_nation = SOV.id }
-			set_improved_trade_agreement = yes
-			SOV = {
-				for_each_scope_loop = {
-					array = global.AU_member
-					tooltip = TT_ALL_AU_MEMBER_NATIONS_GAIN
-					add_opinion_modifier = { target = ROOT modifier = diplomatic_support }
-					reverse_add_opinion_modifier = { target = ROOT modifier = diplomatic_support }
+			nationalist_military_junta_are_in_power = yes
+			OR = {
+				custom_override_tooltip = {
+					tooltip = EGY_protest_strength_above_50_tt
+					check_variable = { protest_strength > 50 }
 				}
-			}
-			set_temp_variable = { percent_change = 5 }
-			change_domestic_influence_percentage = yes
-			custom_effect_tooltip = TT_IF_THEY_ACCEPT
-			custom_effect_tooltip = Egypt.113.a
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = { factor = 25 EGY_ai_historical_path = yes }
-			modifier = { factor = 0 EGY_ai_alt_path = yes }
-		}
-	}
-
-	focus = {
-		id = EGY_condemn_turk_and_qatar
-		icon = anti_brotherhood_dip
-
-		x = 6
-		y = 5
-		relative_position_id = EGY_junta_coup
-
-		cost = 7
-
-		prerequisite = { focus = EGY_cont_us_egy_partn }
-		will_lead_to_war_with = TUR
-		will_lead_to_war_with = QAT
-		will_lead_to_war_with = SUD
-
-		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_ANNEXATION }
-
-		available = {
-			has_country_leader = { name = "Abdel Fattah el-Sisi" }
-			western_autocrats_are_in_power = yes
-		}
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_condemn_turk_and_qatar"
-			country_event = egypt.120
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = { factor = 25 EGY_ai_historical_path = yes }
-			modifier = { factor = 0 EGY_ai_alt_path = yes }
-		}
-	}
-
-	focus = {
-		id = EGY_us_mil_support
-		icon = USA_primaris_marines
-
-		x = 8
-		y = 5
-		relative_position_id = EGY_junta_coup
-
-		cost = 7
-
-		prerequisite = { focus = EGY_cont_us_egy_partn }
-
-		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_INFLUENCE }
-
-		available = {
-			has_country_leader = { name = "Abdel Fattah el-Sisi" }
-			western_autocrats_are_in_power = yes
-			country_exists = USA
-			NOT = { has_war_with = USA }
-		}
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_us_mil_support"
-			hidden_effect = { add_ideas = EGY_us_helps }
-			set_temp_variable = { additional_income_change = { value = gdp_total multiply = 0.0004 } } #2% of yearly GDP
-			custom_effect_tooltip = additional_income_rate_percent_tt
-			set_temp_variable = { percent_change = 3 }
-			set_temp_variable = { tag_index = USA }
-			change_influence_percentage = yes
-			USA = {
-				add_opinion_modifier = {
-					modifier = military_cooperation
-					target = EGY
-				}
-			}
-			add_opinion_modifier = {
-				modifier = military_cooperation
-				target = USA
-			}
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = { factor = 25 EGY_ai_historical_path = yes }
-			modifier = { factor = 0 EGY_ai_alt_path = yes }
-		}
-	}
-
-	focus = {
-		id = EGY_major_non_nato
-		icon = nato_protect_geo
-
-		x = 7
-		y = 6
-		relative_position_id = EGY_junta_coup
-
-		cost = 6
-
-		prerequisite = { focus = EGY_condemn_turk_and_qatar }
-		prerequisite = { focus = EGY_us_mil_support }
-
-		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_RESEARCH }
-
-		available = {
-			has_country_leader = { name = "Abdel Fattah el-Sisi" }
-			western_autocrats_are_in_power = yes
-			country_exists = USA
-			NOT = { has_war_with = USA }
-		}
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_major_non_nato"
-			USA = { country_event = egypt.118 }
-			NATO_major_non_nato_ally_join = yes
-			custom_effect_tooltip = TT_IF_THEY_ACCEPT
-			custom_effect_tooltip = egypt.118.a
-			custom_effect_tooltip = TT_IF_THEY_REJECT
-			custom_effect_tooltip = egypt.118.b
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = { factor = 25 EGY_ai_historical_path = yes }
-			modifier = { factor = 0 EGY_ai_alt_path = yes }
-		}
-	}
-
-	focus = {
-		id = EGY_ant_bros_tuk
-		icon = attack_syrian_rebels
-
-		x = 5
-		y = 6
-		relative_position_id = EGY_junta_coup
-
-		cost = 7
-
-		prerequisite = { focus = EGY_condemn_turk_and_qatar }
-		prerequisite = { focus = EGY_us_mil_support }
-
-		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_INFLUENCE }
-
-		available = {
-			has_country_leader = { name = "Abdel Fattah el-Sisi" }
-			western_autocrats_are_in_power = yes
-		}
-
-		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_ant_bros_tuk"
-			custom_effect_tooltip = dyn_syr_tt
-			if = {
-				limit = { SYR = { OR = { has_government = communism has_government = democratic has_government = nationalist } } }
-				SYR = { country_event = Egypt.42 }
-				add_equipment_to_stockpile = {
-					type = infantry_weapons_2
-					amount = -2500
-					producer = EGY
-				}
-				add_popularity = {
-					ideology = neutrality
-					popularity = 0.10
-				}
-				reverse_add_opinion_modifier = {
-					modifier = supports_us
-					target = SYR
-				}
-				add_opinion_modifier = {
-					modifier = supports_us
-					target = SYR
-				}
-				set_temp_variable = { percent_change = 3 }
-				set_temp_variable = { influence_target = SYR }
-				change_influence_percentage = yes
-			}
-			else = {
-				SYR = {
-					country_event = Egypt.43
-					add_popularity = {
-						ideology = neutrality
-						popularity = 0.05
-					}
-				}
-				set_temp_variable = { percent_change = 3 }
-				set_temp_variable = { influence_target = SYR }
-				change_influence_percentage = yes
-				EGY = {
-					SYR = {
-						if = {
-							limit = { has_dlc = "By Blood Alone" }
-							send_embargo = PREV
-						}
-						add_opinion_modifier = { target = PREV modifier = embargo }
-						reverse_add_opinion_modifier = { target = PREV modifier = embargo }
-						add_opinion_modifier = { target = PREV modifier = embargo_opinion }
-						reverse_add_opinion_modifier = { target = PREV modifier = embargo_opinion }
+				AND = {
+					has_country_flag = EGY_squares_mediated
+					custom_override_tooltip = {
+						tooltip = EGY_the_military_opinion_50_tt
+						check_variable = { the_military_opinion > 49.99 }
 					}
 				}
 			}
 		}
 
-		ai_will_do = {
-			base = 1
-			modifier = { factor = 25 EGY_ai_historical_path = yes }
-			modifier = { factor = 0 EGY_ai_alt_path = yes }
-		}
-	}
-
-	focus = {
-		id = EGY_cont_two_state_solut
-		icon = two_state_draw_up
-
-		x = 9
-		y = 6
-		relative_position_id = EGY_junta_coup
-
-		cost = 5
-
-		prerequisite = { focus = EGY_condemn_turk_and_qatar }
-		prerequisite = { focus = EGY_us_mil_support }
-
-		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_INFLUENCE }
-
-		available = {
-			has_country_leader = { name = "Abdel Fattah el-Sisi" }
-			western_autocrats_are_in_power = yes
-			country_exists = ISR
-			country_exists = PAL
-			NOT = { has_war_with = ISR }
-			NOT = { has_war_with = PAL }
-		}
-
 		completion_reward = {
-			log = "[GetDateText]: [Root.GetTag]: Focus EGY_cont_two_state_solut"
-			ISR = { country_event = egypt.122 }
-			add_opinion_modifier = {
-				target = PAL
-				modifier = declaration_of_friendship
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_generals_step_back"
+			country_event = egypt_sisi.7
+			newline = yes
+			custom_effect_tooltip = TT_EFFECTS_FROM_EVENT
+			effect_tooltip = {
+				custom_effect_tooltip = egypt_sisi.7.a_tt
+				EGY_give_way_to_a_civilian = yes
 			}
-			reverse_add_opinion_modifier = {
-				target = PAL
-				modifier = declaration_of_friendship
+			newline = yes
+			effect_tooltip = {
+				custom_effect_tooltip = egypt_sisi.7.b_tt
+				EGY_generals_refuse_to_leave = yes
 			}
-			set_temp_variable = { percent_change = 2 }
-			set_temp_variable = { influence_target = PAL }
-			change_influence_percentage = yes
-			custom_effect_tooltip = TT_IF_THEY_ACCEPT
-			custom_effect_tooltip = egypt.122.a
-			custom_effect_tooltip = TT_IF_THEY_REJECT
-			custom_effect_tooltip = egypt.122.b
 		}
 
 		ai_will_do = {
 			base = 1
-			modifier = { factor = 25 EGY_ai_historical_path = yes }
-			modifier = { factor = 0 EGY_ai_alt_path = yes }
+			modifier = { factor = 0 EGY_ai_historical_path = yes }
 		}
 	}
+
 	####ALNOUR
 	focus = {
 		id = EGY_al_nour

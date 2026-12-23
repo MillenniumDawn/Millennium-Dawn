@@ -5554,3 +5554,295 @@ EGY_set_launch_odds = {
 	}
 	set_temp_variable = { launch_failure = { value = 100 subtract = launch_success } }
 }
+
+EGY_change_protest_strength = {
+	custom_effect_tooltip = EGY_change_protest_strength_tt
+	set_variable = { protest_strength = { value = protest_strength add = temp_protest clamp = { min = 0 max = 100 } } }
+}
+
+EGY_begin_the_transition = {
+	custom_effect_tooltip = EGY_the_transition_begins_tt
+	hidden_effect = {
+		set_country_flag = { flag = EGY_army_transition days = 1095 value = 1 }
+		remove_mission = MD_incoming_protest_movement
+		remove_mission = MD_incoming_revolt
+		remove_mission = MD_zero_strength_recovery
+		MD_cleanup_protest_revolt = yes
+		set_variable = { protest_strength = transition_protests }
+		clr_country_flag = EGY_squares_cleared
+		clr_country_flag = EGY_squares_mediated
+		if = {
+			limit = { has_idea = AU_member }
+			set_country_flag = EGY_suspended_from_the_african_union
+		}
+		if = {
+			limit = { has_dynamic_modifier = { modifier = EGY_mubarak_modifier } }
+			remove_dynamic_modifier = { modifier = EGY_mubarak_modifier }
+		}
+		if = {
+			limit = { has_dynamic_modifier = { modifier = EGY_gamal_modifier } }
+			remove_dynamic_modifier = { modifier = EGY_gamal_modifier }
+		}
+		if = {
+			limit = { has_dynamic_modifier = { modifier = EGY_suleiman_modifier } }
+			remove_dynamic_modifier = { modifier = EGY_suleiman_modifier }
+		}
+		remove_mission = EGY_the_transition
+		set_variable = { EGY_transition_days = 730 }
+		activate_mission = EGY_the_transition
+	}
+}
+
+EGY_end_the_transition = {
+	hidden_effect = {
+		remove_mission = EGY_the_transition
+		clr_country_flag = EGY_army_transition
+		clr_country_flag = MD_protest_cooldown
+		clear_variable = EGY_transition_days
+		if = {
+			limit = { has_cosmetic_tag = EGY_REB_S_nationalist }
+			drop_cosmetic_tag = yes
+			clear_variable = dynamic_flag_variant
+		}
+	}
+	if = {
+		limit = {
+			has_country_flag = EGY_suspended_from_the_african_union
+			NOT = { has_idea = AU_member }
+		}
+		add_ideas = AU_member
+	}
+	hidden_effect = { clr_country_flag = EGY_suspended_from_the_african_union }
+}
+
+EGY_transition_monthly_tick = {
+	set_temp_variable = { temp_protest = 2 }
+	if = {
+		limit = { has_country_flag = EGY_squares_cleared }
+		add_to_temp_variable = { temp_protest = 1 }
+	}
+	EGY_change_protest_strength = yes
+	if = {
+		limit = {
+			check_variable = { protest_strength > 70 }
+			EGY_brotherhood_leads_the_opposition = yes
+			NOT = { has_country_flag = EGY_brotherhood_demands_power }
+		}
+		set_country_flag = { flag = EGY_brotherhood_demands_power days = 365 value = 1 }
+		country_event = { id = egypt_sisi.9 days = 3 }
+	}
+}
+
+EGY_clear_the_squares = {
+	set_temp_variable = { temp_protest = -15 }
+	EGY_change_protest_strength = yes
+	newline = yes
+	set_temp_variable = { party_index = 12 }
+	set_temp_variable = { party_popularity_increase = -0.15 }
+	set_temp_variable = { temp_outlook_increase = -0.15 }
+	change_relative_party_popularity = yes
+	newline = yes
+	EGY_defy_washington = yes
+	newline = yes
+	for_each_scope_loop = {
+		array = global.EU_member
+		tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+		add_opinion_modifier = { target = EGY modifier = EGY_cleared_the_squares_opinion }
+	}
+	hidden_effect = { set_country_flag = EGY_squares_cleared }
+}
+
+EGY_mediate_in_the_squares = {
+	set_temp_variable = { temp_protest = -5 }
+	EGY_change_protest_strength = yes
+	newline = yes
+	set_temp_variable = { party_index = 12 }
+	set_temp_variable = { party_popularity_increase = -0.05 }
+	set_temp_variable = { temp_outlook_increase = -0.05 }
+	change_relative_party_popularity = yes
+	newline = yes
+	set_temp_variable = { temp_opinion = -15 }
+	change_the_military_opinion = yes
+	hidden_effect = { set_country_flag = EGY_squares_mediated }
+}
+
+EGY_inaugurate_sisi = {
+	hidden_effect = { set_country_flag = EGY_sisi_inaugurated }
+	if = {
+		limit = { NOT = { western_autocrats_are_in_power = yes } }
+		set_temp_variable = { party_index = 0 }
+		unban_party_scripted_call = yes
+		set_temp_variable = { rul_party_temp = 0 }
+		set_temp_variable = { col_one = 22 }
+		set_temp_variable = { disable_elections = 1 }
+		change_ruling_party_effect = yes
+	}
+	else = {
+		hidden_effect = { disable_elections_with_no_leader_change = yes }
+		if = {
+			limit = { NOT = { EGY_sisi_in_power = yes } }
+			create_country_leader = {
+				name = "Abdel Fattah el-Sisi"
+				picture = "EGY_Abdel_Fattah_el-Sisi.dds"
+				ideology = Western_Autocracy
+				traits = {
+					western_Western_Autocracy
+					military_career
+					smooth_talking_charmer
+					opposes_muslim_brotherhood
+					ruthless
+				}
+			}
+		}
+	}
+	custom_effect_tooltip = EGY_nations_future_party_tt
+	newline = yes
+	set_temp_variable = { party_index = 0 }
+	set_temp_variable = { party_popularity_increase = 0.25 }
+	set_temp_variable = { temp_outlook_increase = 0.25 }
+	change_relative_party_popularity = yes
+	hidden_effect = {
+		if = {
+			limit = { has_idea = abdel_fattah_el_sisi_army_chief }
+			deactivate_advisor = abdel_fattah_el_sisi_army_chief
+		}
+		if = {
+			limit = { has_idea = abdel_fattah_el_sisi_high_command }
+			deactivate_advisor = abdel_fattah_el_sisi_high_command
+		}
+		if = {
+			limit = { NOT = { has_dynamic_modifier = { modifier = EGY_sisi_modifier } } }
+			add_dynamic_modifier = { modifier = EGY_sisi_modifier }
+		}
+		update_party_name = yes
+	}
+	newline = yes
+	custom_effect_tooltip = EGY_sisi_modifier_added_tt
+	EGY_end_the_transition = yes
+	hidden_effect = { news_event = { id = egypt_sisi.11 days = 1 } }
+}
+
+EGY_install_sabahi = {
+	set_temp_variable = { party_index = 6 }
+	unban_party_scripted_call = yes
+	set_temp_variable = { rul_party_temp = 6 }
+	set_temp_variable = { disable_elections = 0 }
+	change_ruling_party_effect = yes
+	hidden_effect = { set_elections_60_months = yes }
+	newline = yes
+	set_temp_variable = { party_index = 6 }
+	set_temp_variable = { party_popularity_increase = 0.20 }
+	set_temp_variable = { temp_outlook_increase = 0.20 }
+	change_relative_party_popularity = yes
+	EGY_end_the_transition = yes
+	hidden_effect = {
+		set_variable = { protest_strength = 25 }
+		news_event = { id = egypt_sisi.10 days = 1 }
+	}
+}
+
+EGY_give_way_to_a_civilian = {
+	EGY_install_sabahi = yes
+	newline = yes
+	set_temp_variable = { mutiny_chance = 35 }
+	if = {
+		limit = { check_variable = { the_military_opinion > 70 } }
+		set_temp_variable = { mutiny_chance = 15 }
+	}
+	custom_effect_tooltip = EGY_officers_may_mutiny_tt
+	hidden_effect = {
+		random = {
+			chance = var:mutiny_chance
+			country_event = { id = egypt_sisi.4 days = 7 }
+		}
+	}
+}
+
+EGY_generals_refuse_to_leave = {
+	set_temp_variable = { temp_opinion = 10 }
+	change_the_military_opinion = yes
+	newline = yes
+	set_temp_variable = { temp_protest = 15 }
+	EGY_change_protest_strength = yes
+	newline = yes
+	set_temp_variable = { uprising_chance = 35 }
+	EGY_opposition_may_rise = yes
+}
+
+EGY_opposition_may_rise = {
+	custom_effect_tooltip = EGY_opposition_may_rise_tt
+	hidden_effect = {
+		random = {
+			chance = var:uprising_chance
+			country_event = { id = egypt_sisi.5 days = 7 }
+		}
+	}
+}
+
+EGY_start_the_officers_war = {
+	hidden_effect = {
+		start_civil_war = {
+			ideology = nationalist
+			set_cosmetic_tag = EGY_REB_S_nationalist
+			set_variable = { dynamic_flag_variant = 8 }
+			size = 0.5
+			add_ideas = EGY_guards_of_secularism
+			add_ideas = EGY_broken_economy_idea
+			add_ideas = EGY_outdated_army_idea
+			add_ideas = muslim_brotherhood_crackdown
+			add_ideas = EGY_corrupt_mil_idea
+			load_focus_tree = egypt_focus
+			states = { 215 213 217 }
+			add_equipment_to_stockpile = {
+				type = infantry_weapons_type
+				amount = 10000
+				producer = EGY
+			}
+			set_temp_variable = { rul_party_temp = 22 }
+			set_temp_variable = { disable_elections = 1 }
+			change_ruling_party_effect = yes
+		}
+	}
+}
+
+EGY_start_the_opposition_war = {
+	hidden_effect = {
+		start_civil_war = {
+			ideology = neutrality
+			size = 0.3
+			add_ideas = EGY_broken_economy_idea
+			add_ideas = EGY_outdated_army_idea
+			load_focus_tree = egypt_focus
+			states = { 217 1198 }
+			add_equipment_to_stockpile = {
+				type = infantry_weapons_type
+				amount = 5000
+				producer = EGY
+			}
+			set_temp_variable = { rul_party_temp = 12 }
+			set_temp_variable = { disable_elections = 1 }
+			change_ruling_party_effect = yes
+		}
+	}
+}
+
+EGY_brotherhood_wins_the_vote = {
+	set_temp_variable = { party_index = 0 }
+	ban_party_scripted_call = yes
+	set_temp_variable = { party_index = 12 }
+	unban_party_scripted_call = yes
+	set_temp_variable = { rul_party_temp = 12 }
+	set_temp_variable = { disable_elections = 0 }
+	change_ruling_party_effect = yes
+	hidden_effect = {
+		set_elections_60_months = yes
+		set_country_flag = EGY_brotherhood_won_the_vote
+	}
+	set_temp_variable = { party_index = 12 }
+	set_temp_variable = { party_popularity_increase = 0.15 }
+	set_temp_variable = { temp_outlook_increase = 0.15 }
+	change_relative_party_popularity = yes
+	EGY_end_the_transition = yes
+	set_variable = { protest_strength = 20 }
+	activate_mission = EGY_the_generals_wait
+}

@@ -10,6 +10,7 @@ add_namespace = egypt_morsi
 add_namespace = egypt_air
 add_namespace = egypt_navy
 add_namespace = egypt_army
+add_namespace = egypt_sisi
 
 #They agree callback
 country_event = {
@@ -3242,8 +3243,17 @@ country_event = {
 		}
 		if = {
 			limit = { NOT = { check_variable = { ruling_party = 22 } } }
+			hidden_effect = {
+				if = {
+					limit = { neutrality_neutral_muslim_brotherhood_are_in_power = yes }
+					set_country_flag = EGY_brotherhood_deposed
+				}
+				else = { clr_country_flag = EGY_brotherhood_deposed }
+			}
+			set_temp_variable = { transition_protests = 40 }
+			EGY_begin_the_transition = yes
 			set_temp_variable = { rul_party_temp = 22 }
-			set_temp_variable = { disable_elections = 0 }
+			set_temp_variable = { disable_elections = 1 }
 			change_ruling_party_effect = yes
 		}
 		set_variable = { the_military_opinion = 70 }
@@ -3260,6 +3270,7 @@ country_event = {
 		}
 		set_cosmetic_tag = EGY_REB_S_nationalist
 		set_variable = { dynamic_flag_variant = 8 }
+		hidden_effect = { news_event = egypt_news.1 }
 		ai_chance = {
 			base = 10
 			modifier = {
@@ -3276,29 +3287,7 @@ country_event = {
 			limit = { has_idea = EGY_guards_of_secularism }
 			remove_ideas = EGY_guards_of_secularism
 		}
-		hidden_effect = {
-			start_civil_war = {
-				ideology = nationalist
-				set_cosmetic_tag = EGY_REB_S_nationalist
-				set_variable = { dynamic_flag_variant = 8 }
-				size = 0.5
-				add_ideas = EGY_guards_of_secularism
-				add_ideas = EGY_broken_economy_idea
-				add_ideas = EGY_outdated_army_idea
-				add_ideas = muslim_brotherhood_crackdown
-				add_ideas = EGY_corrupt_mil_idea
-				load_focus_tree = egypt_focus
-				states = { 215 213 217 }
-				add_equipment_to_stockpile = {
-					type = infantry_weapons_type
-					amount = 10000
-					producer = EGY
-				}
-				set_temp_variable = { rul_party_temp = 22 }
-				set_temp_variable = { disable_elections = 1 }
-				change_ruling_party_effect = yes
-			}
-		}
+		EGY_start_the_officers_war = yes
 		ai_chance = {
 			base = 1
 			modifier = {
@@ -9838,6 +9827,8 @@ country_event = {
 				remove_dynamic_modifier = { modifier = EGY_mubarak_modifier }
 			}
 		}
+		set_temp_variable = { transition_protests = 40 }
+		EGY_begin_the_transition = yes
 		set_temp_variable = { rul_party_temp = 22 }
 		set_temp_variable = { disable_elections = 1 }
 		change_ruling_party_effect = yes
@@ -9970,6 +9961,8 @@ country_event = {
 				remove_dynamic_modifier = { modifier = EGY_gamal_modifier }
 			}
 		}
+		set_temp_variable = { transition_protests = 40 }
+		EGY_begin_the_transition = yes
 		set_temp_variable = { rul_party_temp = 22 }
 		set_temp_variable = { disable_elections = 1 }
 		change_ruling_party_effect = yes
@@ -19711,22 +19704,7 @@ country_event = {
 	option = {
 		name = egypt_mubarak.304.a
 		log = "[GetDateText]: [This.GetTag]: egypt_mubarak.304.a executed"
-		set_temp_variable = { party_index = 0 }
-		ban_party_scripted_call = yes
-		set_temp_variable = { party_index = 12 }
-		unban_party_scripted_call = yes
-		set_temp_variable = { rul_party_temp = 12 }
-		set_temp_variable = { disable_elections = 0 }
-		change_ruling_party_effect = yes
-		hidden_effect = {
-			set_elections_60_months = yes
-			set_country_flag = EGY_brotherhood_won_the_vote
-		}
-		set_temp_variable = { party_index = 12 }
-		set_temp_variable = { party_popularity_increase = 0.15 }
-		set_temp_variable = { temp_outlook_increase = 0.15 }
-		change_relative_party_popularity = yes
-		activate_mission = EGY_the_generals_wait
+		EGY_brotherhood_wins_the_vote = yes
 		ai_chance = {
 			base = 50
 			modifier = { factor = 0 EGY_ai_not_morsi_path = yes }
@@ -19746,6 +19724,10 @@ country_event = {
 		set_temp_variable = { temp_opinion = 5 }
 		change_the_military_opinion = yes
 		custom_effect_tooltip = EGY_vote_without_the_brotherhood_tt
+		hidden_effect = {
+			remove_mission = EGY_the_transition
+			clr_country_flag = MD_protest_cooldown
+		}
 		enable_elections_with_no_leader_change = yes
 		ai_chance = {
 			base = 25
@@ -19756,6 +19738,8 @@ country_event = {
 	option = {
 		name = egypt_mubarak.304.c
 		log = "[GetDateText]: [This.GetTag]: egypt_mubarak.304.c executed"
+		set_temp_variable = { transition_protests = 20 }
+		EGY_begin_the_transition = yes
 		add_stability = -0.05
 		add_popularity = { ideology = democratic popularity = 0.10 }
 		recalculate_party = yes
@@ -22785,4 +22769,314 @@ country_event = {
 		}
 		ai_chance = { base = 1 }
 	}
+}
+
+country_event = {
+	id = egypt_sisi.1
+	title = egypt_sisi.1.t
+	desc = {
+		text = egypt_sisi.1.d_deposed
+		trigger = { has_country_flag = EGY_brotherhood_deposed }
+	}
+	desc = {
+		text = egypt_sisi.1.d_council
+		trigger = { NOT = { has_country_flag = EGY_brotherhood_deposed } }
+	}
+	picture = GFX_HKG_protest_event_police
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_sisi.1.a
+		log = "[GetDateText]: [This.GetTag]: egypt_sisi.1.a executed"
+		EGY_clear_the_squares = yes
+		hidden_effect = { news_event = { id = egypt_sisi.2 days = 1 } }
+		ai_chance = {
+			base = 10
+			modifier = {
+				add = 90
+				EGY_ai_historical_path = yes
+			}
+		}
+	}
+
+	option = {
+		name = egypt_sisi.1.b
+		log = "[GetDateText]: [This.GetTag]: egypt_sisi.1.b executed"
+		EGY_mediate_in_the_squares = yes
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0 EGY_ai_historical_path = yes }
+		}
+	}
+}
+
+news_event = {
+	id = egypt_sisi.2
+	title = egypt_sisi.2.t
+	desc = egypt_sisi.2.d
+	picture = GFX_news_arab_riot_police
+	is_triggered_only = yes
+	major = yes
+
+	option = { name = egypt_sisi.2.a }
+}
+
+country_event = {
+	id = egypt_sisi.3
+	title = egypt_sisi.3.t
+	desc = egypt_sisi.3.d
+	picture = GFX_gcc_meet
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_sisi.3.a
+		log = "[GetDateText]: [This.GetTag]: egypt_sisi.3.a executed"
+		set_temp_variable = { gulf_offer = 1.5 }
+		if = {
+			limit = { original_tag = SAU }
+			set_temp_variable = { gulf_offer = 2.5 }
+		}
+		else_if = {
+			limit = { original_tag = KUW }
+			set_temp_variable = { gulf_offer = 2 }
+		}
+		set_temp_variable = { percent_change = 3 }
+		set_temp_variable = { influence_target = EGY.id }
+		change_influence_percentage = yes
+		newline = yes
+		set_temp_variable = { treasury_change = { value = gulf_offer multiply = -1 } }
+		modify_treasury_effect = yes
+		FROM = {
+			set_temp_variable = { treasury_change = gulf_offer }
+			modify_treasury_effect = yes
+			custom_effect_tooltip = EGY_gulf_fighter_money_tt
+			hidden_effect = {
+				set_country_flag = EGY_gulf_backing_flag
+				country_event = { id = egypt_sisi.50 days = 1 }
+			}
+		}
+		ai_chance = {
+			base = 20
+			modifier = { factor = 0.2 has_opinion = { target = EGY value < -25 } }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = egypt_sisi.3.b
+		log = "[GetDateText]: [This.GetTag]: egypt_sisi.3.b executed"
+		FROM = {
+			add_opinion_modifier = { target = ROOT modifier = EGY_refused_the_gulf_billions_opinion }
+			hidden_effect = { country_event = { id = egypt_sisi.51 days = 1 } }
+		}
+		ai_chance = { base = 5 }
+	}
+}
+
+country_event = {
+	id = egypt_sisi.4
+	title = egypt_sisi.4.t
+	desc = egypt_sisi.4.d
+	picture = GFX_civil_war
+	is_triggered_only = yes
+
+	trigger = {
+		EGY_sabahi_in_power = yes
+		has_civil_war = no
+	}
+
+	option = {
+		name = egypt_sisi.4.a
+		log = "[GetDateText]: [This.GetTag]: egypt_sisi.4.a executed"
+		custom_effect_tooltip = EGY_officers_hold_cairo_tt
+		EGY_start_the_officers_war = yes
+	}
+}
+
+country_event = {
+	id = egypt_sisi.5
+	title = egypt_sisi.5.t
+	desc = egypt_sisi.5.d
+	picture = GFX_civil_war_event_1
+	is_triggered_only = yes
+
+	trigger = {
+		nationalist_military_junta_are_in_power = yes
+		has_civil_war = no
+	}
+
+	option = {
+		name = egypt_sisi.5.a
+		log = "[GetDateText]: [This.GetTag]: egypt_sisi.5.a executed"
+		custom_effect_tooltip = EGY_opposition_holds_the_south_tt
+		EGY_start_the_opposition_war = yes
+	}
+}
+
+country_event = {
+	id = egypt_sisi.7
+	title = egypt_sisi.7.t
+	desc = egypt_sisi.7.d
+	picture = GFX_politics_negotiations
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_sisi.7.a
+		log = "[GetDateText]: [This.GetTag]: egypt_sisi.7.a executed"
+		EGY_give_way_to_a_civilian = yes
+		ai_chance = { base = 2 }
+	}
+
+	option = {
+		name = egypt_sisi.7.b
+		log = "[GetDateText]: [This.GetTag]: egypt_sisi.7.b executed"
+		EGY_generals_refuse_to_leave = yes
+		ai_chance = { base = 1 }
+	}
+}
+
+country_event = {
+	id = egypt_sisi.8
+	title = egypt_sisi.8.t
+	desc = egypt_sisi.8.d
+	picture = GFX_arab_spring_defection
+	is_triggered_only = yes
+
+	trigger = {
+		nationalist_military_junta_are_in_power = yes
+		has_elections = no
+	}
+
+	option = {
+		name = egypt_sisi.8.a
+		log = "[GetDateText]: [This.GetTag]: egypt_sisi.8.a executed"
+		if = {
+			limit = { NOT = { has_completed_focus = EGY_al_sisi_rise } }
+			complete_national_focus = EGY_al_sisi_rise
+		}
+		else = { EGY_inaugurate_sisi = yes }
+		newline = yes
+		add_stability = -0.05
+		newline = yes
+		set_temp_variable = { temp_protest = 15 }
+		EGY_change_protest_strength = yes
+		ai_chance = {
+			base = 10
+			modifier = {
+				add = 90
+				EGY_ai_historical_path = yes
+			}
+			modifier = { factor = 0.5 has_stability < 0.15 }
+		}
+	}
+
+	option = {
+		name = egypt_sisi.8.b
+		log = "[GetDateText]: [This.GetTag]: egypt_sisi.8.b executed"
+		EGY_give_way_to_a_civilian = yes
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0 EGY_ai_historical_path = yes }
+		}
+	}
+
+	option = {
+		name = egypt_sisi.8.c
+		log = "[GetDateText]: [This.GetTag]: egypt_sisi.8.c executed"
+		custom_effect_tooltip = EGY_the_transition_extended_tt
+		hidden_effect = {
+			set_country_flag = { flag = EGY_army_transition days = 400 value = 1 }
+			set_country_flag = { flag = MD_protest_cooldown days = 400 value = 1 }
+			set_variable = { EGY_transition_days = 365 }
+			activate_mission = EGY_the_transition
+		}
+		newline = yes
+		set_temp_variable = { temp_protest = 10 }
+		EGY_change_protest_strength = yes
+		newline = yes
+		set_temp_variable = { uprising_chance = 35 }
+		EGY_opposition_may_rise = yes
+		ai_chance = {
+			base = 1
+			modifier = { factor = 0 EGY_ai_historical_path = yes }
+		}
+	}
+}
+
+country_event = {
+	id = egypt_sisi.9
+	title = egypt_sisi.9.t
+	desc = egypt_sisi.9.d
+	picture = GFX_politics_muslim_brotherhood
+	is_triggered_only = yes
+
+	trigger = {
+		nationalist_military_junta_are_in_power = yes
+		has_civil_war = no
+	}
+
+	option = {
+		name = egypt_sisi.9.a
+		log = "[GetDateText]: [This.GetTag]: egypt_sisi.9.a executed"
+		EGY_brotherhood_wins_the_vote = yes
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0 EGY_ai_historical_path = yes }
+			modifier = { factor = 10 has_global_flag = EGY_BROTHERHOOD_FOCUS_PATH }
+		}
+	}
+
+	option = {
+		name = egypt_sisi.9.b
+		log = "[GetDateText]: [This.GetTag]: egypt_sisi.9.b executed"
+		set_temp_variable = { temp_protest = 10 }
+		EGY_change_protest_strength = yes
+		newline = yes
+		set_temp_variable = { uprising_chance = 50 }
+		EGY_opposition_may_rise = yes
+		ai_chance = { base = 5 }
+	}
+}
+
+news_event = {
+	id = egypt_sisi.10
+	title = egypt_sisi.10.t
+	desc = egypt_sisi.10.d
+	picture = GFX_news_election_rally
+	is_triggered_only = yes
+	major = yes
+
+	option = { name = egypt_sisi.10.a }
+}
+
+news_event = {
+	id = egypt_sisi.11
+	title = egypt_sisi.11.t
+	desc = egypt_sisi.11.d
+	picture = GFX_news_press_conference
+	is_triggered_only = yes
+	major = yes
+
+	option = { name = egypt_sisi.11.a }
+}
+
+country_event = {
+	id = egypt_sisi.50
+	title = egypt_sisi.50.t
+	desc = egypt_sisi.50.d
+	picture = GFX_message_signing
+	is_triggered_only = yes
+
+	option = { name = egypt_sisi.50.a }
+}
+
+country_event = {
+	id = egypt_sisi.51
+	title = egypt_sisi.51.t
+	desc = egypt_sisi.51.d
+	picture = GFX_politics_negotiations
+	is_triggered_only = yes
+
+	option = { name = egypt_sisi.51.a }
 }

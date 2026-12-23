@@ -9115,3 +9115,107 @@ EGY_syrian_rebels_category = {
 		}
 	}
 }
+
+MD_protests_forming = {
+	EGY_the_transition = {
+		icon = generic_military
+		allowed = { original_tag = EGY }
+		activation = { always = no }
+		available = { always = no }
+		cancel_trigger = { nationalist_military_junta_are_in_power = no }
+		cancel_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision cancel EGY_the_transition"
+			EGY_end_the_transition = yes
+		}
+		days_mission_timeout = EGY_transition_days
+		is_good = no
+
+		timeout_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision timeout EGY_the_transition"
+			custom_effect_tooltip = EGY_the_transition_timeout_tt
+			hidden_effect = { country_event = egypt_sisi.8 }
+		}
+	}
+
+	EGY_talk_to_the_parties = {
+		icon = generic_political_discourse
+		allowed = { original_tag = EGY }
+		cost = 50
+		days_re_enable = 180
+
+		visible = { has_active_mission = EGY_the_transition }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_talk_to_the_parties"
+			set_temp_variable = { temp_protest = -8 }
+			EGY_change_protest_strength = yes
+			newline = yes
+			set_temp_variable = { temp_opinion = -3 }
+			change_the_military_opinion = yes
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { factor = 3 check_variable = { protest_strength > 29 } }
+		}
+	}
+
+	EGY_extend_the_curfew = {
+		icon = generic_police_action
+		allowed = { original_tag = EGY }
+		cost = 25
+		days_re_enable = 180
+
+		visible = {
+			has_active_mission = EGY_the_transition
+			has_country_flag = EGY_squares_cleared
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_extend_the_curfew"
+			add_stability = -0.02
+			newline = yes
+			set_temp_variable = { temp_protest = -10 }
+			EGY_change_protest_strength = yes
+			newline = yes
+			for_each_scope_loop = {
+				array = global.EU_member
+				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+				add_opinion_modifier = { target = EGY modifier = EGY_extended_the_curfew_opinion }
+			}
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { factor = 3 check_variable = { protest_strength > 29 } }
+		}
+	}
+
+	EGY_release_the_detainees = {
+		icon = generic_civil_support
+		allowed = { original_tag = EGY }
+		cost = 25
+		fire_only_once = yes
+
+		visible = {
+			has_active_mission = EGY_the_transition
+			has_completed_focus = EGY_the_squares_of_cairo
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_release_the_detainees"
+			set_temp_variable = { temp_protest = -12 }
+			EGY_change_protest_strength = yes
+			newline = yes
+			set_temp_variable = { party_index = 12 }
+			set_temp_variable = { party_popularity_increase = 0.03 }
+			set_temp_variable = { temp_outlook_increase = 0.03 }
+			change_relative_party_popularity = yes
+			newline = yes
+			set_temp_variable = { temp_opinion = -5 }
+			change_the_military_opinion = yes
+		}
+
+		ai_will_do = { base = 1 }
+	}
+}
