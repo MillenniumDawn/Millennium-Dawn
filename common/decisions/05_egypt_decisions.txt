@@ -8824,6 +8824,31 @@ EGY_army_audit_category = {
 	}
 }
 
+EGY_eu_programme_category = {
+	EGY_eu_investment_package = {
+		icon = generic_decision
+		activation = { always = no }
+		available = { always = no }
+		cancel_trigger = { neutrality_neutral_muslim_brotherhood_are_in_power = no }
+		days_mission_timeout = 180
+		fixed_random_seed = no
+		is_good = yes
+
+		timeout_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_eu_investment_package timeout"
+			custom_effect_tooltip = EGY_eu_package_arrives_tt
+			hidden_effect = {
+				EGY_draw_eu_package = yes
+				country_event = egypt_morsi.33
+				if = {
+					limit = { check_variable = { EGY_eu_packages^num > 0 } }
+					activate_mission = EGY_eu_investment_package
+				}
+			}
+		}
+	}
+}
+
 EGY_brotherhood_union_category = {
 	EGY_invite_a_brother_government = {
 		icon = generic_political_discourse
@@ -8840,9 +8865,15 @@ EGY_brotherhood_union_category = {
 		target_trigger = {
 			FROM = {
 				exists = yes
-				is_muslim_brotherhood = yes
 				is_in_faction = no
 				is_subject = no
+				OR = {
+					is_muslim_brotherhood = yes
+					AND = {
+						original_tag = TUR
+						has_opinion = { target = ROOT value > 75 }
+					}
+				}
 			}
 		}
 
@@ -8856,6 +8887,41 @@ EGY_brotherhood_union_category = {
 		}
 
 		ai_will_do = { base = 50 }
+	}
+
+	EGY_bring_into_the_common_market = {
+		icon = money_dec
+		cost = 50
+
+		targets = { LBA TUN SUD JOR SYR YEM HAM ALG MOR QAT TUR }
+
+		target_root_trigger = { has_completed_focus = EGY_the_common_market }
+
+		target_trigger = {
+			FROM = { EGY_is_common_market_partner = yes }
+			NOT = { is_in_array = { EGY_common_market_members = FROM.id } }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_bring_into_the_common_market"
+			set_temp_variable = { receiver_nation = FROM.id }
+			set_temp_variable = { sender_nation = ROOT.id }
+			set_improved_trade_agreement = yes
+			newline = yes
+			FROM = { add_ideas = EGY_common_market_idea }
+			newline = yes
+			if = {
+				limit = { NOT = { has_dynamic_modifier = { modifier = EGY_common_market_modifier } } }
+				custom_effect_tooltip = { localization_key = adds_dynamic_modifier_tt MODIFIER = EGY_common_market_modifier }
+				hidden_effect = { add_dynamic_modifier = { modifier = EGY_common_market_modifier } }
+			}
+			else = { custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_common_market_modifier } }
+			set_temp_variable = { market_partner = FROM.id }
+			EGY_add_common_market_bonus = yes
+			hidden_effect = { add_to_array = { EGY_common_market_members = FROM.id } }
+		}
+
+		ai_will_do = { base = 100 }
 	}
 
 	EGY_invite_into_the_union = {
