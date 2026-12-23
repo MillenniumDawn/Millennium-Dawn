@@ -794,6 +794,16 @@ NATO_decisions = {
 		cost = 50
 		days_re_enable = 365
 
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = NATO_road_expose_russia_ready_tt
+				OR = {
+					NOT = { has_country_flag = NATO_road_expose_russia_cooldown }
+					SOV = { any_enemy_country = { is_in_europe = yes } }
+				}
+			}
+		}
+
 		visible = {
 			has_idea = NATO_member
 			country_exists = SOV
@@ -807,6 +817,7 @@ NATO_decisions = {
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision NATO_road_expose_russia"
+			set_country_flag = { flag = NATO_road_expose_russia_cooldown days = 1460 value = 1 }
 			set_temp_variable = { gate_vouch_gain = -5 }
 			if = {
 				limit = {
@@ -829,6 +840,42 @@ NATO_decisions = {
 
 		ai_will_do = {
 			base = 20
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	# Armenia: Turkey's 2000 embargo keeps its opinion far below every NATO step, so Armenia can pay to lift it.
+	NATO_road_normalise_turkey = {
+		allowed = { original_tag = ARM }
+		icon = GFX_decision_nato
+		fire_only_once = yes
+		cost = 100
+
+		visible = {
+			NATO_road_visible = yes
+			country_exists = TUR
+		}
+
+		available = {
+			NOT = { has_war_with = TUR }
+			NOT = { has_war_with = AZE }
+			has_stability > 0.39
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision NATO_road_normalise_turkey"
+			add_stability = -0.05
+			remove_opinion_modifier = { target = TUR modifier = embargo_opinion }
+			remove_opinion_modifier = { target = TUR modifier = embargo }
+			TUR = {
+				remove_opinion_modifier = { target = ARM modifier = embargo_opinion }
+				remove_opinion_modifier = { target = ARM modifier = embargo }
+			}
+		}
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0 is_historical_focus_on = yes }
 			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
 		}
 	}
