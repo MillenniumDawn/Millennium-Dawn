@@ -43,9 +43,9 @@ PREFIX_MAP = {
     "cnc_equipment_type": "cnc",
     "infantry_weapons_type": "smallarms",
     "artillery_type": "artillery",
-    "Anti_Air_type": "aa",
-    "Anti_tank_type": "atgm",
-    "Heavy_Anti_tank_type": "atgm",
+    "anti_air_type": "aa",
+    "anti_tank_type": "atgm",
+    "heavy_anti_tank_type": "atgm",
     # ballistic_missile_equipment -> intentionally no prefix (standard icons)
 }
 
