@@ -48,6 +48,7 @@ _SCOPE_TARGET_RE = re.compile(
     r"\bid\s*=\s*(?:ROOT|PREV|FROM)(?:\.(?:PREV|FROM))*(?![\w.:@])"
 )
 _PLAYER_ONLY_EXEMPT = validation_config("validate_ai", "player_only_allowed_exempt")
+_STRATEGY_EXEMPT = validation_config("validate_ai", "strategy_in_effect_exempt")
 _BOOLEAN_TRIGGERS = frozenset({"always", "has_war", "is_ai"})
 
 
@@ -282,6 +283,8 @@ class Validator(BaseValidator):
         for kind, relative, line, message in sorted(
             row for rows in results for row in rows
         ):
+            if kind == "ai-strategy-in-effect" and relative in _STRATEGY_EXEMPT:
+                continue
             self.add_warning(kind, message, relative, line)
 
 

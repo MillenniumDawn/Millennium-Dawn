@@ -205,6 +205,12 @@ def test_strategy_effect(tmp_path, path, script, lines):
     _check_warnings(tmp_path, path, script, "ai-strategy-in-effect", lines)
 
 
+def test_exempt_file_keeps_its_strategy_effect(tmp_path, monkeypatch):
+    path, script, _ = _STRATEGIES[next(iter(_STRATEGIES))]
+    monkeypatch.setattr(V, "_STRATEGY_EXEMPT", {path: "synthetic"})
+    _check_warnings(tmp_path, path, script, "ai-strategy-in-effect", [])
+
+
 # name: (category fields, warning lines)
 _CATEGORY_GATES = {
     "player at startup": ("allowed = { has_war = no is_ai = no }", [2]),
