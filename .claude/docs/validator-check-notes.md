@@ -584,8 +584,9 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   check scoped to a foreign payer is matched only to costs in that payer's scope.
   Known gap: an event chain charge never raises `missing-bankruptcy-guard`.
 - `split-treasury-charges` (WARNING): one reward shows two or more owner treasury
-  lines. It counts `modify_treasury_effect` and building effects that read
-  `skip_payment`. Branches, previews, and hidden blocks render apart, so charges there
+  charges. It counts `modify_treasury_effect` and building effects that read
+  `skip_payment`. A `modify_treasury_effect` applying a positive literal is income
+  and is not counted. Branches, previews, and hidden blocks render apart, so charges there
   are not counted. Known gap: an expenditure preset beside a building effect is not
   counted.
 
