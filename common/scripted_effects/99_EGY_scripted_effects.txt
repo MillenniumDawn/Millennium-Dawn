@@ -4198,6 +4198,10 @@ EGY_get_project_rate = {
 		limit = { check_variable = { EGY_contract_project = project_id } }
 		multiply_temp_variable = { project_pace = 1.1 }
 	}
+	if = {
+		limit = { has_country_leader_with_trait = EGY_president_of_the_new_republic }
+		multiply_temp_variable = { project_rate = 0.9 }
+	}
 }
 
 EGY_update_projects_expense = {
@@ -4620,6 +4624,8 @@ EGY_project_final_reward = {
 		EGY_change_formal_housing = yes
 		custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_economic_modifier }
 		add_to_variable = { EGY_economic_bureaucracy_cost_multiplier_modifier = -0.05 tooltip = bureaucracy_cost_multiplier_modifier_tt }
+		newline = yes
+		unlock_decision_tooltip = EGY_move_the_capital
 	}
 	else_if = {
 		limit = { check_variable = { project_id = 6 } }
@@ -5852,10 +5858,13 @@ EGY_start_the_opposition_war = {
 }
 
 EGY_brotherhood_wins_the_vote = {
+	custom_effect_tooltip = set_partyall_allowed_tt
+	hidden_effect = {
+		set_country_flag = free_allow_parties
+		set_partyall_allowed = yes
+	}
 	set_temp_variable = { party_index = 0 }
 	ban_party_scripted_call = yes
-	set_temp_variable = { party_index = 12 }
-	unban_party_scripted_call = yes
 	set_temp_variable = { rul_party_temp = 12 }
 	set_temp_variable = { disable_elections = 0 }
 	change_ruling_party_effect = yes
@@ -5876,33 +5885,38 @@ EGY_let_the_pound_float = {
 	if = {
 		limit = { has_idea = EGY_dollar_shortage_idea }
 		remove_ideas = EGY_dollar_shortage_idea
-		newline = yes
 	}
-	EGY_change_protest_strength = yes
+	add_to_variable = { currency_strength = -0.20 tooltip = currency_strength_modifier_tt }
+	clamp_currency_strength = yes
+	add_ideas = no_foreign_reserve
 	newline = yes
 	add_timed_idea = {
-		idea = EGY_post_float_inflation_idea
+		idea = EGY_the_cheap_pound_idea
 		days = 730
 	}
-	if = {
-		limit = { has_completed_focus = EGY_the_imf_programme }
-		add_timed_idea = {
-			idea = EGY_imf_programme_idea
-			days = 730
-		}
-	}
-	else = {
-		add_ideas = EGY_imf_programme_idea
-		activate_mission = EGY_imf_conditions_mission
-	}
 	newline = yes
-	set_temp_variable = { int_investment_change = 4 }
-	modify_international_investment_effect = yes
+	EGY_change_protest_strength = yes
+	newline = yes
+	activate_mission = EGY_imf_first_review
 	newline = yes
 	set_temp_variable = { treasury_change = 4 }
 	modify_treasury_effect = yes
 	set_temp_variable = { debt_change = 4 }
 	modify_debt_effect = yes
+	set_variable = {
+		debt_ratio = {
+			value = debt
+			divide = gdp_total
+			clamp = { min = 0 max = 5 }
+		}
+	}
+	set_variable = {
+		EGY_imf_debt_target = {
+			value = debt_ratio
+			subtract = 0.03
+			clamp = { min = 0.05 max = 5 }
+		}
+	}
 }
 
 EGY_the_gulf_buys_influence = {
@@ -5937,7 +5951,7 @@ EGY_bump_cooperation_gui = {
 }
 
 EGY_open_cooperation = {
-	custom_effect_tooltip = EGY_open_cooperation_tt
+	unlock_decision_category_tooltip = EGY_foreign_cooperation
 	hidden_effect = {
 		clear_array = global.EGY_cooperation_partners
 		add_to_array = { global.EGY_cooperation_partners = SAU }
