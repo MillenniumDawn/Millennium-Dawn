@@ -28839,3 +28839,218 @@ UKR_an74_400_build = {
 	}
 	else = { add_equipment_to_stockpile = { type = transport_plane2 amount = 2 producer = UKR } }
 }
+
+# Antonov: An-140 variants, the HESA licence and Aviakor
+
+UKR_an140a_create_variant = {
+	if = {
+		limit = {
+			has_dlc = "By Blood Alone"
+			NOT = { has_country_flag = UKR_an140a_variant_created }
+		}
+		set_country_flag = UKR_an140a_variant_created
+		create_equipment_variant = {
+			name = "An-140A"
+			type = large_plane_air_transport_airframe_1
+			parent_version = 0
+			allow_without_tech = yes
+			modules = {
+				fixed_main_weapon_slot = weap_buff_transport
+				fixed_gun_slot = empty
+				engine_type_slot = engine_prop_double_2
+				avionics_type_slot = avionics_manned_3
+				wingform_type_slot = wing_straight
+				special_slot_type_1 = spec_countermeasures_1
+				special_slot_type_2 = spec_redundant_2
+				special_slot_type_3 = empty
+				fixed_auxiliary_weapon_slot_1 = empty
+				fixed_auxiliary_weapon_slot_2 = empty
+			}
+			design_team = mio:UKR_antonov_aircraft_manufacturer
+			icon = "GFX_UKR_AIR_An_70"
+			model = "CHI_transport_plane4_entity"
+		}
+	}
+}
+
+UKR_an140t_create_variant = {
+	if = {
+		limit = {
+			has_dlc = "By Blood Alone"
+			NOT = { has_country_flag = UKR_an140t_variant_created }
+		}
+		set_country_flag = UKR_an140t_variant_created
+		create_equipment_variant = {
+			name = "An-140T"
+			type = large_plane_air_transport_airframe_1
+			parent_version = 0
+			allow_without_tech = yes
+			modules = {
+				fixed_main_weapon_slot = weap_buff_transport
+				fixed_gun_slot = empty
+				engine_type_slot = engine_prop_double_2
+				avionics_type_slot = avionics_manned_2
+				wingform_type_slot = wing_straight
+				special_slot_type_1 = spec_countermeasures_1
+				special_slot_type_2 = spec_redundant_2
+				special_slot_type_3 = empty
+				fixed_auxiliary_weapon_slot_1 = empty
+				fixed_auxiliary_weapon_slot_2 = empty
+			}
+			design_team = mio:UKR_antonov_aircraft_manufacturer
+			icon = "GFX_UKR_AIR_An_70"
+			model = "CHI_transport_plane4_entity"
+		}
+	}
+}
+
+UKR_an140a_build = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		UKR_an140a_create_variant = yes
+		add_equipment_production = {
+			equipment = {
+				type = large_plane_air_transport_airframe_1
+				version_name = "An-140A"
+				creator = "UKR"
+			}
+			requested_factories = 1
+			progress = 0.1
+			amount = 4
+		}
+	}
+	else = { add_equipment_to_stockpile = { type = transport_plane1 amount = 2 producer = UKR } }
+}
+
+UKR_an140t_build = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		UKR_an140t_create_variant = yes
+		add_equipment_production = {
+			equipment = {
+				type = large_plane_air_transport_airframe_1
+				version_name = "An-140T"
+				creator = "UKR"
+			}
+			requested_factories = 1
+			progress = 0.1
+			amount = 6
+		}
+	}
+	else = { add_equipment_to_stockpile = { type = transport_plane1 amount = 2 producer = UKR } }
+}
+
+# Kharkiv managed eleven An-140 before the real line stopped
+UKR_an140_kharkiv_batch_sold = {
+	add_to_variable = { UKR_an140_kharkiv_batches = 1 }
+	set_temp_variable = { treasury_change = 0.03 }
+	if = {
+		limit = { has_idea = UKR_an140_western_certified }
+		set_temp_variable = { treasury_change = 0.045 }
+	}
+	modify_treasury_effect = yes
+	if = {
+		limit = { has_dlc = "Arms Against Tyranny" }
+		mio:UKR_antonov_aircraft_manufacturer = { add_mio_funds = 150 }
+	}
+}
+
+# Six shipments of kits and Isfahan can make the parts itself
+UKR_an140_hesa_kits_shipped = {
+	add_to_variable = { UKR_an140_hesa_shipments = 1 }
+	set_temp_variable = { treasury_change = 0.03 }
+	if = {
+		limit = { has_idea = UKR_an140_hesa_royalties }
+		set_temp_variable = { treasury_change = 0.04 }
+	}
+	modify_treasury_effect = yes
+	if = {
+		limit = { has_dlc = "Arms Against Tyranny" }
+		mio:UKR_antonov_aircraft_manufacturer = { add_mio_funds = 150 }
+	}
+	if = {
+		limit = { country_exists = PER }
+		add_opinion_modifier = { target = PER modifier = improve_trade }
+		reverse_add_opinion_modifier = { target = PER modifier = improve_trade }
+	}
+	if = {
+		limit = { check_variable = { UKR_an140_hesa_shipments = 6 } }
+		country_event = { id = ukraine_tech.332 days = 5 }
+	}
+}
+
+UKR_an140_hesa_cut_off = {
+	set_country_flag = UKR_an140_hesa_cut
+	if = {
+		limit = { has_idea = UKR_an140_hesa_licence_income }
+		remove_ideas = UKR_an140_hesa_licence_income
+	}
+	if = {
+		limit = { has_idea = UKR_an140_hesa_royalties }
+		remove_ideas = UKR_an140_hesa_royalties
+	}
+	if = {
+		limit = { has_idea = UKR_an140_hesa_uncontrolled }
+		remove_ideas = UKR_an140_hesa_uncontrolled
+	}
+	add_ideas = UKR_an140_hesa_embargo
+	if = {
+		limit = { country_exists = PER }
+		add_opinion_modifier = { target = PER modifier = recent_actions_negative }
+		reverse_add_opinion_modifier = { target = PER modifier = recent_actions_negative }
+	}
+}
+
+UKR_aviakor_supply_delivered = {
+	set_temp_variable = { treasury_change = 0.03 }
+	if = {
+		limit = { has_country_flag = UKR_aviakor_acquired }
+		set_temp_variable = { treasury_change = 0.04 }
+	}
+	modify_treasury_effect = yes
+	if = {
+		limit = { has_dlc = "Arms Against Tyranny" }
+		mio:UKR_antonov_aircraft_manufacturer = { add_mio_funds = 150 }
+	}
+}
+
+UKR_aviakor_revoke_effect = {
+	set_country_flag = UKR_aviakor_revoked
+	if = {
+		limit = { has_idea = UKR_aviakor_licence_income }
+		remove_ideas = UKR_aviakor_licence_income
+	}
+	if = {
+		limit = { has_idea = UKR_aviakor_acquired_plant }
+		remove_ideas = UKR_aviakor_acquired_plant
+	}
+	if = {
+		limit = { country_exists = SOV }
+		add_opinion_modifier = { target = SOV modifier = recent_actions_negative }
+		reverse_add_opinion_modifier = { target = SOV modifier = recent_actions_negative }
+	}
+}
+
+# Monthly: a war with Russia ends the Samara deal; the 2002 delegation flight
+UKR_antonov_licence_checks = {
+	if = {
+		limit = {
+			has_country_flag = UKR_aviakor_licensed
+			NOT = { has_country_flag = UKR_aviakor_revoked }
+			NOT = { has_country_flag = UKR_aviakor_lost }
+			has_war_with = SOV
+		}
+		set_country_flag = UKR_aviakor_lost
+		country_event = { id = ukraine_tech.335 days = 7 }
+	}
+	if = {
+		limit = {
+			has_country_flag = UKR_an140_hesa_active
+			NOT = { has_country_flag = UKR_an140_delegation_flight }
+			date > 2002.12.22
+			date < 2003.3.1
+		}
+		set_country_flag = UKR_an140_delegation_flight
+		country_event = { id = ukraine_tech.333 days = 1 }
+	}
+}
