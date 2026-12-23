@@ -40951,6 +40951,7 @@ UKR_antonov_category = {
 
 		remove_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_an140_develop"
+			set_country_flag = UKR_an140_done
 			UKR_an140_deliver = yes
 			air_experience = 10
 			if = {
@@ -41023,6 +41024,7 @@ UKR_antonov_category = {
 
 		remove_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_an158_develop"
+			set_country_flag = UKR_an158_done
 			UKR_an158_deliver = yes
 			air_experience = 10
 			if = {
@@ -41539,6 +41541,229 @@ UKR_antonov_category = {
 		ai_will_do = {
 			base = 0
 			modifier = { add = 5 has_war = yes }
+		}
+	}
+
+	UKR_an26_aew_develop = {
+		icon = GFX_decision_generic_air
+		fire_only_once = yes
+		days_remove = 720
+
+		custom_cost_trigger = { check_variable = { treasury > 0.12 } }
+		custom_cost_text = cost_0_12
+
+		# Only an alternative to the An-71, not a second Ukrainian AEW&C
+		visible = {
+			NOT = { has_country_flag = UKR_restore_an_71_started_flag }
+			NOT = { has_country_flag = UKR_an140_done }
+			NOT = { UKR_an148_family_researched = yes }
+			date < 2014.1.1
+		}
+
+		available = {
+			controls_state = 698
+			country_exists = SWE
+			country_exists = ISR
+			NOT = { has_war_with = SWE }
+			NOT = { has_war_with = ISR }
+			custom_trigger_tooltip = {
+				tooltip = UKR_an26_aew_airframe_tt
+				has_equipment = { large_plane_air_transport_airframe > 0 }
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_an26_aew_develop"
+			set_country_flag = UKR_an26_aew_started
+			set_temp_variable = { treasury_change = -0.12 }
+			modify_treasury_effect = yes
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_an26_aew_develop"
+			set_country_flag = UKR_an26_aew_ready
+			UKR_an26_aew_convert_own = yes
+			add_opinion_modifier = { target = SWE modifier = military_cooperation }
+			add_opinion_modifier = { target = ISR modifier = military_cooperation }
+			air_experience = 10
+		}
+
+		ai_will_do = {
+			base = 5
+			# The AI keeps the An-71 as long as it can still be restored
+			modifier = { factor = 0 date < 2010.10.16 }
+			modifier = { factor = 0 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	UKR_an26_aew_offer = {
+		icon = GFX_decision_generic_air
+		targets = { BLR BUL CRO CZE HUN LIT MLV POL ROM SER SLO }
+		cost = 15
+		days_remove = 90
+
+		target_root_trigger = { UKR_an26_aew_export_open = yes }
+
+		target_trigger = {
+			FROM = {
+				exists = yes
+				NOT = { has_country_flag = UKR_an26_aew_offered }
+			}
+		}
+
+		available = {
+			FROM = {
+				NOT = { has_war_with = ROOT }
+				hidden_trigger = { NOT = { has_country_flag = UKR_an26_aew_offered } }
+			}
+			custom_trigger_tooltip = {
+				tooltip = UKR_an26_aew_airframe_tt
+				has_equipment = { large_plane_air_transport_airframe > 1 }
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_an26_aew_offer"
+			FROM = { set_country_flag = UKR_an26_aew_offered }
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_an26_aew_offer"
+			FROM = { country_event = { id = ukraine_tech.322 hours = 6 } }
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { factor = 0 has_war = yes }
+		}
+	}
+
+	UKR_an140_aew_develop = {
+		icon = GFX_decision_generic_air
+		fire_only_once = yes
+		days_remove = 720
+
+		custom_cost_trigger = {
+			if = {
+				limit = { UKR_aew_experience = yes }
+				check_variable = { treasury > 0.16 }
+			}
+			else = {
+				check_variable = { treasury > 0.2 }
+			}
+		}
+		custom_cost_text = UKR_an140_aew_develop_cost
+
+		# Follows the An-71 and An-26 stage and needs the An-140 itself
+		visible = {
+			has_country_flag = UKR_an140_done
+			UKR_an71_aew_closed = yes
+			UKR_an26_aew_closed = yes
+			NOT = { UKR_an148_family_researched = yes }
+			date < 2019.1.1
+		}
+
+		available = {
+			controls_state = 696
+			country_exists = SWE
+			NOT = { has_war_with = SWE }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_an140_aew_develop"
+			set_country_flag = UKR_an140_aew_started
+			if = {
+				limit = { UKR_aew_experience = yes }
+				set_temp_variable = { treasury_change = -0.16 }
+			}
+			else = {
+				set_temp_variable = { treasury_change = -0.2 }
+			}
+			modify_treasury_effect = yes
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_an140_aew_develop"
+			set_country_flag = UKR_an140_aew_ready
+			UKR_an140_aew_deliver = yes
+			air_experience = 10
+			if = {
+				limit = { has_dlc = "Arms Against Tyranny" }
+				mio:UKR_antonov_aircraft_manufacturer = { add_mio_funds = 300 }
+			}
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { factor = 0 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	UKR_an178_aew_develop = {
+		icon = GFX_decision_generic_air
+		fire_only_once = yes
+		days_remove = 900
+
+		custom_cost_trigger = {
+			if = {
+				limit = { UKR_aew_experience = yes has_country_flag = UKR_an140_aew_ready }
+				check_variable = { treasury > 0.18 }
+			}
+			else_if = {
+				limit = { UKR_aew_experience = yes }
+				check_variable = { treasury > 0.24 }
+			}
+			else = {
+				check_variable = { treasury > 0.3 }
+			}
+		}
+		custom_cost_text = UKR_an178_aew_develop_cost
+
+		# Follows the An-140 stage and needs the An-158 or An-178 itself
+		visible = {
+			UKR_an140_aew_closed = yes
+			OR = {
+				has_country_flag = UKR_an158_done
+				has_country_flag = UKR_an178_done
+			}
+		}
+
+		available = {
+			controls_state = 698
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_an178_aew_develop"
+			if = {
+				limit = { UKR_aew_experience = yes has_country_flag = UKR_an140_aew_ready }
+				set_temp_variable = { treasury_change = -0.18 }
+			}
+			else_if = {
+				limit = { UKR_aew_experience = yes }
+				set_temp_variable = { treasury_change = -0.24 }
+			}
+			else = {
+				set_temp_variable = { treasury_change = -0.3 }
+			}
+			modify_treasury_effect = yes
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_an178_aew_develop"
+			UKR_an178_aew_deliver = yes
+			air_experience = 10
+			if = {
+				limit = { has_dlc = "Arms Against Tyranny" }
+				mio:UKR_antonov_aircraft_manufacturer = { add_mio_funds = 500 }
+			}
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = { factor = 0 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
 		}
 	}
 }
