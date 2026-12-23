@@ -25,7 +25,7 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 
 ## validate_ai.py
 
-- `ai-strategy-in-effect` (WARNING): move `add_ai_strategy` calls to an `enable`-gated
+- `ai-strategy-in-effect` (WARNING; files in `strategy_in_effect_exempt` are skipped): move `add_ai_strategy` calls to an `enable`-gated
   strategy in `common/ai_strategy/`. Skips previews in `effect_tooltip`
   and calls whose `id` is `ROOT`, `PREV` or `FROM`, known only at runtime.
 - `ai-player-only-category` (WARNING): a flat `is_ai = no` in a category's `allowed`
