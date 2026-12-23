@@ -60,7 +60,9 @@ the same block by `add_extra_state_shared_building_slots` or a `remove_building`
 of a shared-slot building the limit proves present. Province placement is
 checked separately. For direct single-level rewards in country event options,
 compare the actual selection requirements with one state guaranteed by the
-event or option trigger. An unresolved selector is advisory, not proof.
+event or option trigger. A filter the checker cannot read is matched only by an
+identical copy of it in that trigger. Otherwise an unresolved selector is
+advisory, not proof.
 
 The same file walk also checks where buildings go and who owns them:
 
@@ -387,21 +389,27 @@ def _capacity_checks(body: str) -> Set[str]:
 
 
 def _state_checks(body: str) -> Set[str]:
-    """Facts required of one state. Unknown filters cannot prove a match."""
+    """Facts required of one state. An unknown filter only matches its own copy."""
     facts = set()
     for name, op, value, child in iter_statement_ops(body):
         if name == "AND" and child is not None:
             facts.update(_state_checks(child))
-        elif name == "is_controlled_by" and value in {"ROOT", "PREV", "OWNER"}:
-            facts.add("controlled")
+            continue
+        found = set()
+        if name == "is_controlled_by" and value in {"ROOT", "PREV", "OWNER"}:
+            found.add("controlled")
         elif name == "is_owned_by" and value in {"ROOT", "PREV"}:
-            facts.add("owned")
+            found.add("owned")
         elif name == "free_building_slots" and child:
-            facts.update(_capacity_checks(child))
+            found.update(_capacity_checks(child))
         elif name in {"region", "is_coastal"} or name in _SHARED_SLOTS:
-            facts.add(f"{name}{op}{value}")
+            found.add(f"{name}{op}{value}")
         else:
-            facts.add("?")
+            found.add("?")
+        if "?" in found:
+            text = value if child is None else " ".join(child.split())
+            found.add(f"?{name}{op}{text}")
+        facts.update(found)
     return facts
 
 
@@ -432,7 +440,8 @@ def _reward_problem(building, selected, offers, grant):
             _DESTINATION,
             "no owned and controlled state proven in the event or option trigger",
         )
-    if "?" in selected or grant is None:
+    unmatched = "?" in selected and not any(selected <= state for state in offers)
+    if unmatched or grant is None:
         return _UNRESOLVED, "could not resolve the selector or slot source"
     if not grant and f"usable:{building}" not in selected:
         return (
@@ -958,7 +967,7 @@ def scan_file(args: Tuple[str, str]) -> Tuple[List[Tuple[str, str, int, str]], d
 
     findings, facts = disk_cache.per_file_cached_by_content(
         mod_path,
-        "building_guards_scan_v10",
+        "building_guards_scan_v11",
         filepath,
         raw + "\x00" + _FINGERPRINT,
         compute,
