@@ -3,12 +3,14 @@
 import json
 
 import pytest
+from hypothesis import given
 from shared.suite import (
     assert_findings,
     collecting_validator,
     initialize_git_repository,
     make_results_tree,
     run_git,
+    script_text,
     write_text,
 )
 
@@ -19,6 +21,11 @@ class _Stub:
 
     def _report(self, results, ok_msg, fail_msg, severity=None, category=""):
         raise AssertionError("unwrapped _report should not run")
+
+
+@given(script_text(iter(["foo"]), max_pieces=2))
+def test_script_text_reuses_snippets_from_an_iterator(text):
+    assert text in {"", "foo", "foofoo"}
 
 
 def test_collecting_validator_appends_results_and_severity():

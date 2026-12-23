@@ -40,17 +40,26 @@ add it.
 ```bash
 python -m pytest -n auto --cov --cov-branch --cov-report= --cov-fail-under=0
 python -m coverage report
-ruff check tools
-black --check tools
-pylint tools -j 0 --reports=no --score=no
+python tools/run_quality.py ruff check tools
+python tools/run_quality.py black --check tools
+python tools/run_quality.py pylint tools --reports=no --score=no
 mypy
 npx jscpd@5 tools --config .jscpd.json   # CI: bun run jscpd
 ```
 
-`-n auto` and `-j 0` use every core. `coverage report` owns the coverage
-threshold, so the pytest run only collects. CI measures coverage on Linux only,
-with the `analysis` group installed. Tests that `importorskip` numpy or scipy
-(the mesh and model tools in `tools/assets/`) skip without it, so a local run
+Validators, lint scripts, docs checks, `pytest -n auto` and the quality runner
+use up to four available CPUs locally. CI uses all available CPUs. Set
+`MD_MAX_WORKERS` to a positive integer to override either default, for example
+`MD_MAX_WORKERS=8 python -m pytest -n auto`. Git hooks inherit the setting.
+On Python 3.15 the quality runner always gives pylint one worker, because its
+`dill` dependency has no release that supports 3.15.
+Plain pytest stays serial. An explicit `-n N` selects that many pytest workers.
+These are worker counts, not OS limits on CPU usage.
+
+`coverage report` owns the coverage threshold, so the pytest run only collects.
+CI measures coverage only on Linux with the `analysis` group installed.
+Tests that `importorskip` numpy or scipy (the mesh and model tools in
+`tools/assets/`) skip without it, so a local run
 hides their coverage. Install `--group analysis` before running the commands
 above on a change to those modules.
 
@@ -376,7 +385,7 @@ and targeted-b 115s. It is not a comparable baseline for this worktree.
 
 ## Directory Structure
 
-```
+```text
 tools/
 ├── analysis/          Analysis, reference finders, metrics
 ├── assets/            DDS conversion, GFX generation, texture tools
@@ -394,6 +403,7 @@ tools/
 ├── loc.py             Localisation utilities
 ├── logging_tool.py    Logging utility
 ├── precommit_validate.py Pre-commit hook: runs the commit-stage validators in parallel
+├── run_quality.py     Runs Ruff, Black or pylint with the shared worker budget
 ├── standardize_staged.py Pre-commit hook: routes staged files to standardizers
 ├── generate_validation_report.py CI: generates PR validation reports
 ├── validate_tools.py  CI: validates Python scripts in tools/
@@ -663,7 +673,7 @@ report file or a directory of `tests_*.log` files. With no path it reads the use
 A directory reads only the newest report, `--last N` reads the newest N, and files named
 one by one are all read.
 
-```
+```bash
 python3 tools/analysis/script_test_report.py
 python3 tools/analysis/script_test_report.py --last 3 --json
 python3 tools/analysis/script_test_report.py tests_2026_11_28_21_55_34.log
@@ -686,7 +696,7 @@ profile and keep no test report.
 three. It does not start the game. Save each run with `headless_run.py save`, then run it
 from the checkout that was played:
 
-```
+```bash
 python3 tools/analysis/headless_batch_report.py run1 run2 run3 --baseline accepted/error.log --max-gaps 5 --out batch-report
 ```
 

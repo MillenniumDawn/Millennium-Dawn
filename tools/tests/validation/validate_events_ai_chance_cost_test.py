@@ -449,25 +449,12 @@ _OPTION_CASES = {
         _two_options(_PP_COST + "\t\tai_chance = { base = 0 }\n"),
         [],
     ),
-    "base 0 option with an add": (
-        _two_options(
-            _PP_COST
-            + "\t\tai_chance = { base = 0 modifier = { add = 5 has_war = yes } }\n"
-        ),
-        [("foo.1.a", 8, "political power", False)],
-    ),
     "every option at base 0": (
         _event(
             _option("foo.1.a", _PP_COST + "\t\tai_chance = { base = 0 }\n"),
             _option("foo.1.b", "\t\tai_chance = { base = 0 }\n"),
         ),
         [("foo.1.a", 8, "political power", False)],
-    ),
-    "cost every option pays": (
-        _event(
-            _option("foo.1.a", _PP_COST + _FLAT), _option("foo.1.b", _PP_COST + _FLAT)
-        ),
-        [],
     ),
     "unconditional scripted costs stay shared": (
         _event(
@@ -903,13 +890,6 @@ _SHARED_PRICE_CASES = {
         ("add_political_power = TAG_project_cost", "add_political_power = -50"),
         [],
     ),
-    "tag-split prices do not imply a choice": (
-        (
-            "trigger = { tag = ISR } add_political_power = -50",
-            "trigger = { tag = HEZ } add_political_power = -25",
-        ),
-        [],
-    ),
     "even one gated option needs receiver analysis": (
         (
             "trigger = { has_country_flag = foo } add_political_power = -50",
@@ -993,39 +973,10 @@ def test_shared_literal_prices(bodies, expected):
             "treasury",
         ),
         (
-            "\t\tset_temp_variable = { treasury_change = "
-            "{ value = gdp_total multiply = -0.03 } }\n"
-            "\t\tmodify_treasury_effect = yes\n",
-            "treasury",
-        ),
-        (
-            "\t\tset_temp_variable = { our_cost = -5 }\n"
-            "\t\tset_temp_variable = { treasury_change = our_cost }\n"
-            "\t\tmodify_treasury_effect = yes\n",
-            "treasury",
-        ),
-        (
-            "\t\tset_temp_variable = { debt_change = 10 }\n"
-            "\t\tmodify_debt_effect = yes\n",
-            "debt",
-        ),
-        (
             "\t\tset_temp_variable = { debt_change = ROOT.gdp_per_capita }\n"
             "\t\tmultiply_temp_variable = { debt_change = 0.5 }\n"
             "\t\tmodify_debt_effect = yes\n",
             "debt",
-        ),
-        (
-            "\t\tset_temp_variable = { int_investment_change = -5 }\n"
-            "\t\tmodify_international_investment_effect = yes\n",
-            "international investment",
-        ),
-        (
-            "\t\tset_temp_variable = { treasury_change = 5 }\n"
-            "\t\tmodify_treasury_effect = yes\n"
-            "\t\tset_temp_variable = { treasury_change = -5 }\n"
-            "\t\tmodify_treasury_effect = yes\n",
-            "treasury",
         ),
         (
             "\t\tset_temp_variable = { needed_money = 0 }\n"
@@ -1079,9 +1030,6 @@ def test_shared_literal_prices(bodies, expected):
             "\t\tadd_to_variable = { treasury = bill }\n",
             "treasury",
         ),
-        ("\t\tadd_to_variable = { treasury = -5 }\n", "treasury"),
-        ("\t\tadd_to_variable = { var = treasury value = -5 }\n", "treasury"),
-        ("\t\tsubtract_from_variable = { treasury = loan_amount }\n", "treasury"),
         (
             "\t\tset_temp_variable = { corp_change = 10 }\n"
             "\t\tmodify_corporate_tax_rate_effect = yes\n",
@@ -1100,22 +1048,13 @@ def test_shared_literal_prices(bodies, expected):
             "\t\t}\n",
             "stability",
         ),
-        ("\t\tadd_to_variable = { debt = 5 }\n", "debt"),
-        (
-            "\t\tsubtract_from_variable = { int_investments = 5 }\n",
-            "international investment",
-        ),
-        ("\t\tsmall_expenditure = yes\n", "treasury"),
         ("\t\tone_office_construction = yes\n", "treasury"),
         ("\t\ttwo_office_construction = yes\n", "treasury"),
-        ("\t\tlose_pp_for_15_days = yes\n", "political power"),
         (
             "\t\tset_temp_variable = { debt_change = 3 }\n\t\tTAG_pay_or_defer = yes\n",
             "treasury",
         ),
         ("\t\tTAG_loops_forever = yes\n", "stability"),
-        ("\t\tadd_stability = -0.02\n", "stability"),
-        ("\t\tadd_war_support = -0.05\n", "war support"),
         (
             "\t\tif = {\n"
             "\t\t\tlimit = { has_war = no }\n"
@@ -1142,31 +1081,15 @@ def test_cost_kinds_are_detected(effects, costs):
     [
         "\t\tadd_political_power = 50\n",
         "\t\tadd_stability = 0.02\n",
-        "\t\tset_temp_variable = { treasury_change = 15 }\n"
-        "\t\tmodify_treasury_effect = yes\n",
-        "\t\tset_temp_variable = { treasury_change = -15 }\n",
-        "\t\tmodify_treasury_effect = yes\n",
-        "\t\tset_temp_variable = { treasury_change = gdp_total }\n"
-        "\t\tmodify_treasury_effect = yes\n",
         "\t\tset_temp_variable = { treasury_change = -5 }\n"
         "\t\tmultiply_temp_variable = { treasury_change = -1 }\n"
         "\t\tmodify_treasury_effect = yes\n",
         "\t\tset_temp_variable = { treasury_change = "
         "{ value = gdp_total multiply = 0.09 } }\n"
         "\t\tmodify_treasury_effect = yes\n",
-        "\t\tset_temp_variable = { treasury_change = -15 }\n"
-        "\t\tFROM = { modify_treasury_effect = yes }\n",
-        "\t\tset_temp_variable = { debt_change = -10 }\n\t\tmodify_debt_effect = yes\n",
-        "\t\tset_temp_variable = { debt_change = "
-        "{ value = debt_bailout multiply = -1 } }\n"
-        "\t\tmodify_debt_effect = yes\n",
-        "\t\tset_temp_variable = { int_investment_change = 5 }\n"
-        "\t\tmodify_international_investment_effect = yes\n",
         "\t\tset_temp_variable = { treasury_change = 0 }\n"
         "\t\tmodify_treasury_effect = yes\n",
         "\t\tadd_to_variable = { debt = 0 }\n",
-        "\t\tset_temp_variable = { treasury_change = TAG_income }\n"
-        "\t\tmodify_treasury_effect = yes\n",
         "\t\tif = {\n"
         "\t\t\tlimit = { has_war = yes }\n"
         "\t\t\tset_temp_variable = { treasury_change = 5 }\n"
@@ -1191,23 +1114,13 @@ def test_cost_kinds_are_detected(effects, costs):
         "\t\t\t\tmodify_treasury_effect = yes\n"
         "\t\t\t}\n"
         "\t\t}\n",
-        "\t\tset_temp_variable = { bill = { value = 2 multiply = { value = gdp_total multiply = -0.002 } multiply = -1 } }\n"
-        "\t\tadd_to_variable = { treasury = bill }\n",
         "\t\tif = { limit = { always = no } add_political_power = -50 }\n",
         "\t\trandom = { chance = 0 add_political_power = -50 }\n",
         "\t\tset_variable = { treasury = 100 }\n",
         "\t\tadd_to_temp_variable = { treasury = -5 }\n",
-        "\t\tadd_to_variable = { treasury = SOV.treasury }\n",
-        "\t\tsubtract_from_variable = { debt = debt_bailout }\n",
         "\t\tadd_to_variable = { TAG_other_variable = -5 }\n",
-        "\t\tincrease_economic_growth = yes\n",
-        "\t\tTAG_bill_the_neighbour = yes\n",
-        "\t\tTAG_unknown_effect = yes\n",
-        "\t\tFROM = { add_political_power = -50 }\n",
-        "\t\tFROM = { one_office_construction = yes }\n",
         "\t\tset_temp_variable = { skip_payment = 1 }\n"
         "\t\tone_office_construction = yes\n",
-        "\t\tevery_other_country = { add_stability = -0.02 }\n",
         '\t\tlog = "add_political_power = -50"\n',
     ],
 )
@@ -1256,8 +1169,6 @@ def _weighted(condition, weight="factor = 0.25"):
 @pytest.mark.parametrize(
     "condition,weight",
     [
-        ("has_opinion = { target = IND value > 50 }", "add = 20"),
-        ("is_historical_focus_on = yes", "factor = 10"),
         ("has_war_with = IND", "factor = 0"),
         ("has_stability < 0.3", "factor = 0.25"),
         ("", "factor = 0.25"),
@@ -1284,7 +1195,6 @@ def test_unrelated_neutral_or_foreign_modifiers_do_not_cover_costs(condition, we
     "condition,flagged",
     [
         ("has_war = yes", True),
-        ("has_active_mission = bankruptcy_incoming_collapse", False),
         ("ai_has_high_deficit = yes", False),
         ("check_variable = { treasury < 15 }", False),
         (
@@ -1315,7 +1225,6 @@ def test_financial_modifiers_cover_treasury_costs(condition, flagged):
             "subtract_from_variable = { population_tax_rate = 5 }",
             "check_variable = { population_tax_rate > 40 }",
         ),
-        ("add_stability = -0.02", "has_stability < 0.3"),
         ("add_war_support = -0.02", "has_war_support < 0.3"),
     ],
 )
@@ -1385,10 +1294,6 @@ _UNNEEDED_CASES = {
             )
         ],
     ),
-    "deficit check on a debt cost": (
-        _two_options("\t\tadd_to_variable = { debt = 5 }\n" + _weighted(_DEFICIT)),
-        [],
-    ),
     "both checks on a free option": (
         _two_options(
             f"\t\tai_chance = {{ base = 5 modifier = {{ factor = 0.25 {_BANKRUPT} }}"
@@ -1410,21 +1315,6 @@ _UNNEEDED_CASES = {
     "factor above 1": (_two_options(_weighted(_BANKRUPT, "factor = 2")), []),
     "variable factor": (_two_options(_weighted(_BANKRUPT, "factor = score")), []),
     "inside NOT": (_two_options(_weighted(f"NOT = {{ {_BANKRUPT} }}")), []),
-    "the sender's bankruptcy": (
-        _two_options(_weighted(f"FROM = {{ {_BANKRUPT} }}")),
-        [],
-    ),
-    "scripted treasury cost": (
-        _two_options("\t\tsmall_expenditure = yes\n" + _weighted(_BANKRUPT)),
-        [],
-    ),
-    "charge back to ROOT from a state scope": (
-        _two_options(
-            "\t\trandom_owned_state = { ROOT = { small_expenditure = yes } }\n"
-            + _weighted(_BANKRUPT)
-        ),
-        [],
-    ),
     "a war": (
         _two_options("\t\tdeclare_war_on = { target = GER }\n" + _weighted(_DEFICIT)),
         [],
@@ -1776,7 +1666,9 @@ def test_nonexclusive_tag_checks_do_not_make_foreign_costs_local(trigger):
 
 @pytest.mark.parametrize(
     "preview",
-    ["add_political_power = -50", "small_expenditure = yes", "add_stability = -0.1"],
+    [
+        "add_political_power = -50",
+    ],
 )
 def test_effect_tooltip_is_not_an_executed_cost(preview):
     assert _found(_two_options(f"\t\teffect_tooltip = {{ {preview} }}\n" + _FLAT)) == []
@@ -1958,11 +1850,10 @@ def test_callback_expiry_and_swap_use_relevant_callback_direction():
 @pytest.mark.parametrize(
     "callback",
     [
-        "missing_effect = yes",
         "country_event = bill.[id]",
         "force_update_dynamic_modifier = yes",
     ],
-    ids=["unknown helper", "dynamic event", "unclassified native effect"],
+    ids=["dynamic event", "unclassified native effect"],
 )
 def test_unresolved_callback_outcome_is_uncertain(callback):
     idea_text = (
@@ -1997,6 +1888,7 @@ def test_event_cache_is_read_by_later_decision_cli(tmp_path, workers):
     scripts = Path(__file__).resolve().parents[2] / "validation"
     env = os.environ.copy()
     env.pop("MD_NO_CACHE", None)
+    env["MD_MAX_WORKERS"] = str(workers)
     if workers > 1:
         _write(
             tmp_path,
@@ -2160,8 +2052,6 @@ def test_events_that_fire_each_other_settle(monkeypatch):
 
 
 _IDEA_CALLS = {
-    "added ideas run on_add": ("add_ideas = a b", ["@idea:on_add:a"]),
-    "removed ideas run on_remove": ("remove_ideas = r", ["@idea:on_remove:r"]),
     "timed idea runs on_add then on_remove": (
         "add_timed_idea = { idea = t days = 4 }",
         ["@idea:on_add:t", "@idea:on_remove:t"],

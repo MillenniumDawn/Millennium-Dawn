@@ -62,6 +62,8 @@
 @max_debt_ratio = 5
 # Target share of gross income used for debt service after a financial collapse
 @financial_collapse_debt_service_target = 0.75
+# Artsakh's opening weekly surplus before Armenian taxes is about 0.15.
+@marz_weekly_tax = 0.15
 # CP Policy Rate value
 @cp_policy_rate_interest = 0.33
 
@@ -282,7 +284,7 @@ set_money_stream_gate = {
 				original_tag = GRE original_tag = GRN original_tag = HEZ original_tag = HLS original_tag = HOL original_tag = HUN
 				original_tag = IRQ original_tag = ISR original_tag = ITA original_tag = JAP original_tag = KAZ original_tag = KHM
 				original_tag = KOR original_tag = KOS original_tag = LBA original_tag = LIC original_tag = MNT original_tag = NKO
-				original_tag = NKR original_tag = NRY original_tag = PER original_tag = QAT original_tag = RAJ original_tag = ROM
+				original_tag = NRY original_tag = PER original_tag = QAT original_tag = RAJ original_tag = ROM
 				original_tag = SAU original_tag = SIN original_tag = SMA original_tag = SOO original_tag = SOV original_tag = SPR
 				original_tag = SWE original_tag = SYR original_tag = TAJ original_tag = TAT original_tag = TNZ original_tag = TRP
 				original_tag = TUR original_tag = UKR original_tag = USA original_tag = VEN original_tag = WAA
@@ -851,11 +853,67 @@ calculate_tax_gain = {
 	}
 }
 
+rent_out_civilian_factory = {
+	custom_effect_tooltip = rent_out_civilian_factory_tt
+	hidden_effect = {
+		add_to_variable = { rented_civilian_factories = 1 }
+		set_country_flag = { flag = civilian_factory_rental_term value = 1 days = 30 }
+		update_civilian_factory_rental_modifier = yes
+	}
+}
+
+recall_rented_civilian_factory = {
+	custom_effect_tooltip = recall_rented_civilian_factory_tt
+	hidden_effect = {
+		add_to_variable = { rented_civilian_factories = -1 }
+		update_civilian_factory_rental_modifier = yes
+	}
+}
+
+# Contracts end early when factories are lost or reserved elsewhere, and when the AI takes over the country
+recall_unavailable_rented_civilian_factories = {
+	set_temp_variable = { civilian_factories_kept = { value = industrial_complex_total subtract = rented_civilian_factories } }
+	if = { limit = { is_ai = yes }
+		set_variable = { rented_civilian_factories = 0 }
+	}
+	else_if = { limit = { check_variable = { civilian_factories_kept < 1 } }
+		set_variable = { rented_civilian_factories = { value = industrial_complex_total subtract = 1 max = 0 } }
+	}
+	else_if = { limit = { num_of_civilian_factories_available_for_projects < 1 }
+		add_to_variable = { rented_civilian_factories = -1 }
+	}
+	update_civilian_factory_rental_modifier = yes
+}
+
+update_civilian_factory_rental_modifier = {
+	if = {
+		limit = {
+			check_variable = { rented_civilian_factories > 0 }
+			NOT = { has_dynamic_modifier = { modifier = civilian_factory_rental_modifier } }
+		}
+		add_dynamic_modifier = { modifier = civilian_factory_rental_modifier }
+	}
+	else_if = {
+		limit = {
+			check_variable = { rented_civilian_factories < 1 }
+			has_dynamic_modifier = { modifier = civilian_factory_rental_modifier }
+		}
+		remove_dynamic_modifier = { modifier = civilian_factory_rental_modifier }
+	}
+	force_update_dynamic_modifier = yes
+}
+
 # Effect: calculate_additional_income_rate
 # Purpose: Aggregates special income sources (seigniorage, ideas, canal revenue, foreign aid)
 calculate_additional_income_rate = {
 	set_variable = { additional_income_base = @base_income_rate }
 	set_variable = { additional_income_rate = additional_income_base }
+
+	if = { limit = { check_variable = { rented_civilian_factories > 0 } }
+		recall_unavailable_rented_civilian_factories = yes
+		set_variable = { civilian_factory_rental_income = { value = rented_civilian_factories multiply = 0.010 } }
+		add_to_variable = { additional_income_rate = civilian_factory_rental_income }
+	}
 
 	if = { limit = { has_idea = bitcoin }
 		add_to_variable = { additional_income_rate = global.bitcoin_reserve_income }
@@ -1215,14 +1273,12 @@ calculate_additional_income_rate = {
 	}
 	# Armenia
 	else_if = {
-		limit = { original_tag = ARM }
-		if = {
-			limit = {
-				has_idea = ARM_has_artsakh_idea
-			}
-			set_variable = { additional_income_ARM_marz_arm = 0.350 }
-			add_to_variable = { additional_income_rate = additional_income_ARM_marz_arm }
+		limit = {
+			tag = ARM
+			NKR_pays_marz_tax = yes
 		}
+		set_variable = { additional_income_ARM_marz_arm = @marz_weekly_tax }
+		add_to_variable = { additional_income_rate = additional_income_ARM_marz_arm }
 	}
 	# Belarus
 	else_if = {
@@ -1291,8 +1347,7 @@ calculate_additional_income_rate = {
 		}
 		if = {
 			limit = { has_idea = BOS_diaspora_remittances }
-			set_variable = { BOS_diaspora_remittances_income = gdp_total }
-			multiply_variable = { BOS_diaspora_remittances_income = 0.002 }	#10% of GDP yearly
+			set_variable = { BOS_diaspora_remittances_income = { value = gdp_total multiply = 0.002 } }	#10% of GDP yearly
 			if = {
 				limit = { has_country_flag = BOS_expanded_dual_citizenship }
 				multiply_variable = { BOS_diaspora_remittances_income = 1.2 }
@@ -2602,17 +2657,19 @@ restructure_debt_after_financial_collapse = {
 			check_variable = { debt > 0 }
 			check_variable = { potential_income > 0 }
 		}
-		set_temp_variable = { restructuring_interest_rate = interest_rate }
-		clamp_temp_variable = { var = restructuring_interest_rate min = 0.8 }
 		calculate_debt_fx_factor = yes
 		set_temp_variable = {
 			restructured_debt = {
 				value = potential_income
 				multiply = @financial_collapse_debt_service_target
 				divide = 0.00019
-				divide = restructuring_interest_rate
+				divide = { value = interest_rate max = 0.8 }
 				divide = debt_fx_factor
 			}
+		}
+		# Subjects cannot default, and the service target alone can leave them at 50% interest.
+		if = { limit = { is_ai = yes is_subject = yes }
+			set_temp_variable = { restructured_debt = { value = restructured_debt min = gdp_total } }
 		}
 		if = { limit = { check_variable = { debt > restructured_debt } }
 			set_variable = { debt = restructured_debt }
@@ -2752,9 +2809,9 @@ update_military_rate = {
 
 			# AA Equipment (cost: 0.012M yearly)
 			add = {
-				value = num_equipment_in_armies@AA_Equipment
+				value = num_equipment_in_armies@anti_air_type
 				multiply = 0.012
-				add = { value = num_equipment@AA_Equipment multiply = 0.0024 } # 0.2 × 0.012
+				add = { value = num_equipment@anti_air_type multiply = 0.0024 } # 0.2 × 0.012
 			}
 
 			# Medium tank AA chassis (cost: 0.231M yearly)
@@ -2766,16 +2823,16 @@ update_military_rate = {
 
 			# Light AT Equipment (cost: 0.011M yearly)
 			add = {
-				value = num_equipment_in_armies@L_AT_Equipment
+				value = num_equipment_in_armies@anti_tank_type
 				multiply = 0.011
-				add = { value = num_equipment@L_AT_Equipment multiply = 0.0022 } # 0.2 × 0.011
+				add = { value = num_equipment@anti_tank_type multiply = 0.0022 } # 0.2 × 0.011
 			}
 
 			# Heavy AT Equipment (cost: 0.5M yearly)
 			add = {
-				value = num_equipment_in_armies@H_AT_Equipment
+				value = num_equipment_in_armies@heavy_anti_tank_type
 				multiply = 0.5
-				add = { value = num_equipment@H_AT_Equipment multiply = 0.1 } # 0.2 × 0.5
+				add = { value = num_equipment@heavy_anti_tank_type multiply = 0.1 } # 0.2 × 0.5
 			}
 
 			# Medium tank amphibious chassis (cost: 0.16M yearly)
@@ -2794,9 +2851,9 @@ update_military_rate = {
 
 			# Artillery equipment (cost: 0.07M yearly)
 			add = {
-				value = num_equipment_in_armies@artillery_equipment
+				value = num_equipment_in_armies@artillery_type
 				multiply = 0.07
-				add = { value = num_equipment@artillery_equipment multiply = 0.014 } # 0.2 × 0.07
+				add = { value = num_equipment@artillery_type multiply = 0.014 } # 0.2 × 0.07
 			}
 
 			# SP Artillery (cost: 0.5M yearly)
@@ -3323,8 +3380,7 @@ update_education_rate = {
 	}
 
 	# Update facility display var if you change the ladder!
-	set_variable = { education_gain = { value = education_spending_base multiply = global.spending_ladder_education^education_index } }
-	clamp_variable = { var = education_gain min = 0 max = @math_expressions_max }
+	set_variable = { education_gain = { value = education_spending_base multiply = global.spending_ladder_education^education_index clamp = { min = 0 max = @math_expressions_max } } }
 
 	#Per-level costs are read only by the law tooltips
 	if = { limit = { is_ai = no }
@@ -3337,9 +3393,7 @@ update_education_rate = {
 		}
 	}
 
-	set_temp_variable = { edu_facilities_mult = { value = education_index multiply = 0.5 add = 1 } }
-	multiply_variable = { THIS.total_facilities_spending_display_var = edu_facilities_mult }
-	clamp_variable = { var = total_facilities_spending_display_var min = 0 }
+	set_variable = { total_facilities_spending_display_var = { value = education_index multiply = 0.5 add = 1 multiply = total_facilities_spending_display_var max = 0 } }
 }
 
 # Effect: update_infra_rate
@@ -3753,14 +3807,6 @@ calculate_additional_expense_rate = {
 
 	# Country Specific
 	if = { limit = { check_variable = { money_stream_gate = 0 } } }
-	else_if = {
-		limit = { original_tag = NKR }
-		if = {
-			limit = { has_idea = NKR_marz_arm }
-			set_variable = { additional_expense_NKR_marz_arm = 0.350 }
-			add_to_variable = { additional_expenses_rate = additional_expense_NKR_marz_arm }
-		}
-	}
 	else_if = {
 		limit = { original_tag = CAN }
 		CAN_calculate_subsidy_bill = yes
@@ -4177,6 +4223,17 @@ calculate_additional_expense_rate = {
 	#Compensate for inflation on the final value
 	set_temp_variable = { additional_expenses_inflation = { value = 1 add = modifier@inflation_cost_multiplier_modifier } }
 	multiply_variable = { additional_expenses_rate = additional_expenses_inflation }
+
+	# A transfer must cost exactly what Armenia receives, regardless of local inflation.
+	if = {
+		limit = {
+			tag = NKR
+			NKR_pays_marz_tax = yes
+		}
+		set_variable = { additional_expense_NKR_marz_arm = @marz_weekly_tax }
+		add_to_variable = { additional_expenses_rate = additional_expense_NKR_marz_arm }
+	}
+
 	if = {
 		limit = {
 			OR = {
@@ -4237,7 +4294,7 @@ prune_overlord_subsidies = {
 			}
 			if = {
 				limit = { is_debug = yes }
-				log = "[GetDateText]: [PREV.GetName]: Subject Subsidization from [PREV.GetName] to [THIS.GetName] has ended."
+				log = "[GetDateText]: [PREV.GetTag]: Subject Subsidization from [PREV.GetTag] to [THIS.GetTag] has ended."
 			}
 			set_country_flag = { flag = canceled_overlord_subsidies_@PREV value = 1 days = 30 }
 			clr_country_flag = overlord_is_subsidizing_us_@PREV
@@ -4496,6 +4553,21 @@ update_display = {
 		}
 	}
 	set_variable = { ai_budget_balance = { value = display_income multiply = ai_deficit_room add = treasury_rate_with_interest } }
+
+	# Active purchases are already in the balance. Convert the remaining budget to a ceiling on equipment cost multipliers.
+	set_variable = {
+		ai_market_max_cost_mult = {
+			value = ai_budget_balance
+			min = display_income
+			divide = {
+				value = global.base_unit_cost
+				multiply = { value = 1 add = modifier@international_market_purchase_modifier }
+				multiply = { value = 1 add = modifier@inflation_cost_multiplier_modifier }
+				clamp = { min = 0.001 max = @math_expressions_max }
+			}
+		}
+	}
+
 	# The fixed deficit tiers are sized for a budget of 50 a week, so a larger economy's deficit is sized down to match.
 	if = {
 		limit = {
@@ -6511,19 +6583,17 @@ calculate_ai_taxes_desire = {
 
 	# --- APPLY AND CLAMP ---
 	if = { limit = { is_debug = yes }
-		log = "[GetDateText]: [THIS.GetName]: AI Tax: Pop [?pop_tax_change] ([?population_tax_rate]%), Corp [?corp_tax_change] ([?corporate_tax_rate]%), Treasury: [?treasury_rate], Interest: [?interest_rate]%"
+		log = "[GetDateText]: [THIS.GetTag]: AI Tax: Pop [?pop_tax_change] ([?population_tax_rate]%), Corp [?corp_tax_change] ([?corporate_tax_rate]%), Treasury: [?treasury_rate], Interest: [?interest_rate]%"
 	}
 
 	if = { limit = { NOT = { check_variable = { pop_tax_change = 0 } } }
 		set_temp_variable = { previous_tax_rate = population_tax_rate }
-		add_to_variable = { population_tax_rate = pop_tax_change }
-		clamp_variable = { var = population_tax_rate min = 0 max = 50 }
+		set_variable = { population_tax_rate = { value = population_tax_rate add = pop_tax_change clamp = { min = 0 max = 50 } } }
 		population_tax_transition_check = yes
 	}
 	if = { limit = { NOT = { check_variable = { corp_tax_change = 0 } } }
 		set_temp_variable = { previous_tax_rate = corporate_tax_rate }
-		add_to_variable = { corporate_tax_rate = corp_tax_change }
-		clamp_variable = { var = corporate_tax_rate min = 0 max = 50 }
+		set_variable = { corporate_tax_rate = { value = corporate_tax_rate add = corp_tax_change clamp = { min = 0 max = 50 } } }
 		corporate_tax_transition_check = yes
 	}
 
@@ -6854,61 +6924,80 @@ recalculate_resources_price = {
 	#If using > 50% of supply, price should go up
 	#If using < 50% of supply, price should go down
 	#Average this around the base price, so that we dont end with constant rising / falling prices
-	divide_temp_variable = { sum_import_steel = sum_steel }
-	divide_temp_variable = { sum_import_rubber = sum_rubber }
-	divide_temp_variable = { sum_import_oil = sum_oil }
-	divide_temp_variable = { sum_import_alum = sum_alum }
-	divide_temp_variable = { sum_import_tungsten = sum_tungsten }
-	divide_temp_variable = { sum_import_chromium = sum_chromium }
-	divide_temp_variable = { sum_import_microchips = sum_microchips }
-	divide_temp_variable = { sum_import_composites = sum_composites }
-
-	multiply_temp_variable = { sum_import_steel = 2 }
-	multiply_temp_variable = { sum_import_rubber = 2 }
-	multiply_temp_variable = { sum_import_oil = 2 }
-	multiply_temp_variable = { sum_import_alum = 2 }
-	multiply_temp_variable = { sum_import_tungsten = 2 }
-	multiply_temp_variable = { sum_import_chromium = 2 }
-	multiply_temp_variable = { sum_import_microchips = 2 }
-	multiply_temp_variable = { sum_import_composites = 2 }
-
-	set_temp_variable = { oil_price_adjuster = global.starting_oil_price }
-	set_temp_variable = { steel_price_adjuster = global.starting_steel_price }
-	set_temp_variable = { rubber_price_adjuster = global.starting_rubber_price }
-	set_temp_variable = { alum_price_adjuster = global.starting_aluminium_price }
-	set_temp_variable = { tungsten_price_adjuster = global.starting_tungsten_price }
-	set_temp_variable = { chromium_price_adjuster = global.starting_chromium_price }
-	set_temp_variable = { microchips_price_adjuster = global.starting_microchips_price }
-	set_temp_variable = { composites_price_adjuster = global.starting_composites_price }
-
-	multiply_temp_variable = { oil_price_adjuster = sum_import_oil }
-	multiply_temp_variable = { oil_price_adjuster = { value = 1 add = global.opec_price_shift } }
-	multiply_temp_variable = { steel_price_adjuster = sum_import_steel }
-	multiply_temp_variable = { rubber_price_adjuster = sum_import_rubber }
-	multiply_temp_variable = { alum_price_adjuster = sum_import_alum }
-	multiply_temp_variable = { tungsten_price_adjuster = sum_import_tungsten }
-	multiply_temp_variable = { chromium_price_adjuster = sum_import_chromium }
-	multiply_temp_variable = { microchips_price_adjuster = sum_import_microchips }
-	multiply_temp_variable = { composites_price_adjuster = sum_import_composites }
-
-	#Clamp the prices at their min / max after adjusting them for supply & demand
-	clamp_temp_variable = { var = steel_price_adjuster min = 0.005 max = 0.120 }
-	clamp_temp_variable = { var = oil_price_adjuster min = 1.36 max = 38 }
-	clamp_temp_variable = { var = rubber_price_adjuster min = 0.018 max = 0.45 }
-	clamp_temp_variable = { var = alum_price_adjuster min = 0.042 max = 1.05 }
-	clamp_temp_variable = { var = tungsten_price_adjuster min = 0.056 max = 1.4 }
-	clamp_temp_variable = { var = chromium_price_adjuster min = 0.036 max = 0.9 }
-	clamp_temp_variable = { var = microchips_price_adjuster min = 1.58 max = 40.0 }
-	clamp_temp_variable = { var = composites_price_adjuster min = 1.42 max = 35.0 }
-
-	set_variable = { global.oil_price = oil_price_adjuster } #Divided 50/50 based on oil/natural gas price #Limited to 5, was 28
-	set_variable = { global.steel_price = steel_price_adjuster } #Based on steel price
-	set_variable = { global.aluminium_price = alum_price_adjuster }	#Based on aluminium price
-	set_variable = { global.tungsten_price = tungsten_price_adjuster }	#Based on copper price
-	set_variable = { global.chromium_price = chromium_price_adjuster }	#Based on gold price
-	set_variable = { global.rubber_price = rubber_price_adjuster }	#Based on rubber price
-	set_variable = { global.microchip_price = microchips_price_adjuster }
-	set_variable = { global.composite_price = composites_price_adjuster }
+	#The supply floor covers a resource that nobody exports
+	set_variable = {
+		global.oil_price = {
+			value = sum_import_oil
+			divide = { value = sum_oil max = 0.001 }
+			multiply = 2
+			multiply = global.starting_oil_price
+			multiply = { value = 1 add = global.opec_price_shift }
+			clamp = { min = 1.36 max = 38 }
+		}
+	}
+	set_variable = {
+		global.steel_price = {
+			value = sum_import_steel
+			divide = { value = sum_steel max = 0.001 }
+			multiply = 2
+			multiply = global.starting_steel_price
+			clamp = { min = 0.005 max = 0.120 }
+		}
+	}
+	set_variable = {
+		global.aluminium_price = {
+			value = sum_import_alum
+			divide = { value = sum_alum max = 0.001 }
+			multiply = 2
+			multiply = global.starting_aluminium_price
+			clamp = { min = 0.042 max = 1.05 }
+		}
+	}
+	set_variable = {
+		global.tungsten_price = {
+			value = sum_import_tungsten
+			divide = { value = sum_tungsten max = 0.001 }
+			multiply = 2
+			multiply = global.starting_tungsten_price
+			clamp = { min = 0.056 max = 1.4 }
+		}
+	}
+	set_variable = {
+		global.chromium_price = {
+			value = sum_import_chromium
+			divide = { value = sum_chromium max = 0.001 }
+			multiply = 2
+			multiply = global.starting_chromium_price
+			clamp = { min = 0.036 max = 0.9 }
+		}
+	}
+	set_variable = {
+		global.rubber_price = {
+			value = sum_import_rubber
+			divide = { value = sum_rubber max = 0.001 }
+			multiply = 2
+			multiply = global.starting_rubber_price
+			clamp = { min = 0.018 max = 0.45 }
+		}
+	}
+	set_variable = {
+		global.microchip_price = {
+			value = sum_import_microchips
+			divide = { value = sum_microchips max = 0.001 }
+			multiply = 2
+			multiply = global.starting_microchips_price
+			clamp = { min = 1.58 max = 40.0 }
+		}
+	}
+	set_variable = {
+		global.composite_price = {
+			value = sum_import_composites
+			divide = { value = sum_composites max = 0.001 }
+			multiply = 2
+			multiply = global.starting_composites_price
+			clamp = { min = 1.42 max = 35.0 }
+		}
+	}
 
 	if = {
 		limit = { is_debug = yes }
@@ -6978,27 +7067,10 @@ calculate_united_nations_base_budget = {
 		add_to_variable = { global.target_civ_count = unsubsidized_civ_count }
 		add_to_variable = { global.average_gdp_capita = gdp_per_capita }
 
-		if = {
-			limit = { check_variable = { peak_const_speed_mod < unsubsidized_const_speed } }
-			set_temp_variable = { peak_const_speed_mod = unsubsidized_const_speed }
-		}
-
-		if = {
-			limit = { check_variable = { peak_research_speed_mod < unsubsidized_research_speed } }
-			set_temp_variable = { peak_research_speed_mod = unsubsidized_research_speed }
-		}
-
-		if = {
-			limit = { check_variable = { peak_civ_count < unsubsidized_civ_count } }
-			set_temp_variable = { peak_civ_count = unsubsidized_civ_count }
-		}
-
-		if = {
-			limit = {
-				check_variable = { peak_prod_mod < overall_productivity }
-			}
-			set_temp_variable = { peak_prod_mod = overall_productivity }
-		}
+		set_temp_variable = { peak_const_speed_mod = { value = peak_const_speed_mod max = unsubsidized_const_speed } }
+		set_temp_variable = { peak_research_speed_mod = { value = peak_research_speed_mod max = unsubsidized_research_speed } }
+		set_temp_variable = { peak_civ_count = { value = peak_civ_count max = unsubsidized_civ_count } }
+		set_temp_variable = { peak_prod_mod = { value = peak_prod_mod max = overall_productivity } }
 		set_country_flag = update_cdf
 		set_country_flag = update_ido
 		set_country_flag = update_esco
@@ -7015,15 +7087,10 @@ calculate_united_nations_base_budget = {
 		divide_variable = { global.average_gdp_capita = un_member_count }
 	}
 
-	multiply_temp_variable = { peak_const_speed_mod = 0.6 }
-	multiply_temp_variable = { peak_civ_count = 0.05 }
-	multiply_temp_variable = { peak_research_speed_mod = 0.4 }
-	multiply_temp_variable = { peak_prod_mod = 0.1 }
-
-	set_variable = { global.world_productivity_target = { value = global.average_world_productivity add = peak_prod_mod } }
-	add_to_variable = { global.target_const_speed_mod = peak_const_speed_mod }
-	add_to_variable = { global.target_research_speed_mod = peak_research_speed_mod }
-	add_to_variable = { global.target_civ_count = peak_civ_count }
+	set_variable = { global.world_productivity_target = { value = peak_prod_mod multiply = 0.1 add = global.average_world_productivity } }
+	add_to_variable = { global.target_const_speed_mod = { value = peak_const_speed_mod multiply = 0.6 } }
+	add_to_variable = { global.target_research_speed_mod = { value = peak_research_speed_mod multiply = 0.4 } }
+	add_to_variable = { global.target_civ_count = { value = peak_civ_count multiply = 0.05 } }
 
 	for_each_loop = {
 		array = sort_scopes

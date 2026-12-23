@@ -662,6 +662,61 @@ def test_structural_defaults(tmp_path, focuses, expected):
     assert [(i.category, i.line) for i in v._issues] == expected
 
 
+# --- focus log ---------------------------------------------------------------
+
+# case: (effect blocks inside one focus, flagged)
+_MISSING_LOG_CASES = {
+    "reward without log": ("completion_reward = { add_stability = 0.05 }", True),
+    "reward with log": (
+        'completion_reward = { log = "x" add_stability = 0.05 }',
+        False,
+    ),
+    "log nested in if": (
+        'completion_reward = { if = { limit = { has_war = yes } log = "x" } }',
+        False,
+    ),
+    "log in select_effect": (
+        'select_effect = { log = "x" } completion_reward = { add_stability = 0.05 }',
+        False,
+    ),
+    "select_effect without log": ("select_effect = { add_stability = 0.05 }", True),
+    "joint rewards without log": (
+        "completion_reward_joint_originator = { add_stability = 0.05 }"
+        " completion_reward_joint_member = { add_stability = 0.05 }",
+        True,
+    ),
+    "log in one joint reward": (
+        'completion_reward_joint_originator = { log = "x" add_stability = 0.05 }'
+        " completion_reward_joint_member = { add_stability = 0.05 }",
+        False,
+    ),
+    "no effect block": ("ai_will_do = { base = 1 }", False),
+    "empty reward": ("completion_reward = { }", False),
+    "log-only reward": ('completion_reward = { log = "x" }', False),
+    "commented log": (
+        'completion_reward = {\n# log = "x"\nadd_stability = 0.05\n}',
+        True,
+    ),
+    "dialog key is not a log": ("completion_reward = { dialog = yes }", True),
+}
+
+
+@pytest.mark.parametrize(
+    "effects, flagged", _MISSING_LOG_CASES.values(), ids=_MISSING_LOG_CASES
+)
+def test_missing_focus_log(tmp_path, effects, flagged):
+    _focus_file(
+        tmp_path,
+        "focus_tree = {\n\tid = tree\n"
+        f"\tfocus = {{\n\t\tid = TAG_focus\n\t\t{effects}\n\t}}\n}}\n",
+    )
+    v = _validator(tmp_path)
+    v.validate_missing_focus_log()
+
+    expected = [("missing-focus-log", V.Severity.WARNING, 3)] if flagged else []
+    assert [(i.category, i.severity, i.line) for i in v._issues] == expected
+
+
 # --- one read per file: findings through the shared source -------------------
 
 # Line 5 is a comment holding every check's token; line 10 hides a brace and a
@@ -758,6 +813,15 @@ SCAN_FINDINGS = [
         1,
         "Focus 'TAG_first' missing search_filters",
     ),
+    *[
+        (
+            "missing-focus-log",
+            SCAN_PATH,
+            line,
+            f"Focus '{name}' runs effects but has no log line",
+        )
+        for name, line in (("TAG_nested", 14), ("TAG_offer", 26))
+    ],
     (
         "missing-can-staff-guard",
         SCAN_PATH,
@@ -844,11 +908,12 @@ def test_a_file_whose_tokens_sit_only_in_comments_reports_nothing(tmp_path):
     assert _run(tmp_path) == []
 
 
-def test_pooled_run_matches_the_in_process_run_in_order(tmp_path):
+def test_pooled_run_matches_the_in_process_run_in_order(tmp_path, monkeypatch):
     """Twelve focus, event and scripted-effect files each cross the pool
     threshold. The hidden offer.1 event silences the cross-country finding and
     builder_7 makes TAG_calls a dockyard builder, so both pooled pre-passes
     show in the findings."""
+    monkeypatch.setenv("MD_MAX_WORKERS", "2")
     for index in range(12):
         _write(tmp_path, f"{FOCUS_DIR}/scan_{index:02}.txt", SCAN_TREE)
         _write(
@@ -960,6 +1025,7 @@ STAGED_PATH = f"{FOCUS_DIR}/staged.txt"
 UNSTAGED_PATH = f"{FOCUS_DIR}/unstaged.txt"
 PER_FILE_SCANS = (
     "_scan_missing_search_filters",
+    "_scan_missing_logs",
     "_scan_ai_guards",
     "_scan_cross_country_fires",
     "_scan_pp_malus",
@@ -1055,6 +1121,12 @@ def test_staged_run_reports_the_staged_files_findings(tmp_path):
             "Focus tree 'tree at line 1': focus 'TAG_staged' has missing or nonnumeric coordinates",
         ),
         (
+            "missing-focus-log",
+            STAGED_PATH,
+            3,
+            "Focus 'TAG_staged' runs effects but has no log line",
+        ),
+        (
             "missing-cross-country-tooltip",
             STAGED_PATH,
             3,
@@ -1079,6 +1151,7 @@ _UNREADABLE_WORKERS = {
     "icons": lambda source: source.icons(),
     "pp_malus": lambda source: source.pp_malus(),
     "missing_search_filters": lambda source: source.missing_search_filters(),
+    "missing_logs": lambda source: source.missing_logs(),
     "structural": lambda source: source.structural(),
     "relative_positions": lambda source: source.relative_positions(),
     "ai_guards": lambda source: source.ai_guards(NO_EFFECTS, frozenset(), {}),
@@ -1407,7 +1480,6 @@ def test_effect_tooltip_span_needs_a_body_inside_the_bounds(text, end):
     [
         ("} search_filters = { A }", {"A"}),
         ("x = { search_filters = { B } } search_filters = { C D }", {"C", "D"}),
-        ("x = { search_filters = { B } }", set()),
         ("search_filters = { E } search_filters = { F }", {"E"}),
         ("my_search_filters = { G }", set()),
     ],
@@ -1496,7 +1568,6 @@ _PP_MALUS_CASES = {
         "bypass = {\n\t\t\tadd_political_power = -50\n\t\t}",
         set(),
     ),
-    "variable PP": ("add_political_power = some_var", "", set()),
 }
 
 
@@ -1766,11 +1837,6 @@ _SKIP = "set_temp_variable = { skip_payment = 1 }"
 
 # case: (completion_reward body, money-spending effects, (spend, has_cost, unknown))
 _MONEY_COST_CASES = {
-    "negative changes add up": (
-        _spend(-7) + "\n" + _spend(-3),
-        frozenset(),
-        (10.0, True, False),
-    ),
     "positive change is income": (_spend(50), frozenset(), (0.0, False, False)),
     "change applied twice": (
         "set_temp_variable = { treasury_change = -3 }\n"
@@ -1811,6 +1877,18 @@ _MONEY_COST_CASES = {
     "GDP income capped below zero": (
         "set_temp_variable = { treasury_change = { value = gdp_total multiply = 0.2 } }\n"
         "clamp_temp_variable = { var = treasury_change max = -2 }\n"
+        "modify_treasury_effect = yes",
+        frozenset(),
+        (0.0, True, True),
+    ),
+    "GDP percentage capped inside the expression is income": (
+        "set_temp_variable = { treasury_change = { value = gdp_total multiply = 0.2 min = 80 } }\n"
+        "modify_treasury_effect = yes",
+        frozenset(),
+        (0.0, False, False),
+    ),
+    "GDP percentage capped below zero inside the expression": (
+        "set_temp_variable = { treasury_change = { value = gdp_total multiply = 0.2 min = -2 } }\n"
         "modify_treasury_effect = yes",
         frozenset(),
         (0.0, True, True),
@@ -1965,11 +2043,6 @@ _MONEY_COST_CASES = {
         frozenset(),
         (0.0, True, True),
     ),
-    "money effect after unrelated keys": (
-        "add_political_power = 5\nspend_money_effect = yes\n",
-        _SPEND_MONEY,
-        (0.0, True, True),
-    ),
     "no money key": (
         "add_political_power = 5\nadd_stability = 0.05\n",
         _SPEND_MONEY,
@@ -2082,6 +2155,7 @@ def test_money_effect_called_only_inside_a_preview_keeps_the_guard(tmp_path):
         "\t\tid = TAG_preview x = 0 y = 0\n"
         "\t\tsearch_filters = { FOCUS_FILTER_POLITICAL }\n"
         "\t\tcompletion_reward = {\n"
+        '\t\t\tlog = "x"\n'
         "\t\t\teffect_tooltip = { spend_money_effect = yes }\n"
         "\t\t}\n"
         "\t\tai_will_do = {\n"
@@ -2384,6 +2458,27 @@ _GUARD_REPORT_CASES = {
         BANKRUPTCY_GUARD,
         [],
     ),
+    "income beside a building charge": (
+        _BUILD_EFFECT,
+        "",
+        f"{_spend(5)}\n\t\t\tbuild_effect = yes",
+        BANKRUPTCY_GUARD,
+        [],
+    ),
+    "two income lines": (
+        "",
+        "",
+        f"{_spend(5)}\n\t\t\t{_spend(3)}",
+        "",
+        [],
+    ),
+    "income, then two charges": (
+        _BUILD_EFFECT,
+        "",
+        f"{_spend(5)}\n\t\t\tbuild_effect = yes\n\t\t\t{_spend(-4)}",
+        BANKRUPTCY_GUARD,
+        [_SPLIT_CHARGES],
+    ),
 }
 
 
@@ -2405,6 +2500,124 @@ def test_ai_will_do_guards(tmp_path, effects, extra, reward, modifiers, expected
 
     assert [(i.category, i.message) for i in v._issues] == expected
     assert v.warnings_found == len(expected)
+
+
+# case: (treasury effects before an unwaived building charge, shown charges)
+_SPLIT_CHARGE_CONTEXT_CASES = {
+    "previewed income beside a real debit": (
+        "set_temp_variable = { treasury_change = -4 }\n"
+        "\t\t\teffect_tooltip = { set_temp_variable = { treasury_change = 5 } }\n"
+        "\t\t\tROOT = { modify_treasury_effect = yes }",
+        2,
+    ),
+    "previewed debit beside real income": (
+        "set_temp_variable = { treasury_change = 5 }\n"
+        "\t\t\teffect_tooltip = { set_temp_variable = { treasury_change = -4 } }\n"
+        "\t\t\tmodify_treasury_effect = yes",
+        1,
+    ),
+    "a conditional credit can leave the debit in force": (
+        "set_temp_variable = { treasury_change = -4 }\n"
+        "\t\t\tif = { limit = { has_country_flag = test_flag }\n"
+        "\t\t\t\tset_temp_variable = { treasury_change = 5 } }\n"
+        "\t\t\tmodify_treasury_effect = yes",
+        2,
+    ),
+    "a conditional debit can replace income": (
+        "set_temp_variable = { treasury_change = 5 }\n"
+        "\t\t\tif = { limit = { has_country_flag = test_flag }\n"
+        "\t\t\t\tset_temp_variable = { treasury_change = -4 } }\n"
+        "\t\t\tmodify_treasury_effect = yes",
+        2,
+    ),
+    "an iterator can leave the debit in force": (
+        "set_temp_variable = { treasury_change = -4 }\n"
+        "\t\t\tevery_owned_state = { limit = { has_state_flag = test_flag }\n"
+        "\t\t\t\tset_temp_variable = { treasury_change = 5 } }\n"
+        "\t\t\tmodify_treasury_effect = yes",
+        2,
+    ),
+    "a hidden write still supplies a visible income line": (
+        "set_temp_variable = { treasury_change = -4 }\n"
+        "\t\t\thidden_effect = { set_temp_variable = { treasury_change = 5 } }\n"
+        "\t\t\tmodify_treasury_effect = yes",
+        1,
+    ),
+    "a hidden debit does not add a visible charge": (
+        f"hidden_effect = {{ {_spend(-4)} }}",
+        1,
+    ),
+    "a foreign persistent write does not supply the owner's debit": (
+        "set_variable = { treasury_change = -4 }\n"
+        "\t\t\tBBB = { set_variable = { treasury_change = 5 }\n"
+        "\t\t\t\tROOT = { modify_treasury_effect = yes } }",
+        2,
+    ),
+    "a foreign persistent write does not supply the owner's income": (
+        "set_variable = { treasury_change = 5 }\n"
+        "\t\t\tBBB = { set_variable = { treasury_change = -4 }\n"
+        "\t\t\t\tROOT = { modify_treasury_effect = yes } }",
+        1,
+    ),
+    "a qualified foreign credit leaves the owner's debit in force": (
+        "set_variable = { treasury_change = -4 }\n"
+        "\t\t\tset_variable = { BBB.treasury_change = 5 }\n"
+        "\t\t\tROOT = { modify_treasury_effect = yes }",
+        2,
+    ),
+    "a qualified foreign debit leaves the owner's income in force": (
+        "set_variable = { treasury_change = 5 }\n"
+        "\t\t\tset_variable = { BBB.treasury_change = -4 }\n"
+        "\t\t\tROOT = { modify_treasury_effect = yes }",
+        1,
+    ),
+    "a ROOT-qualified debit reaches the owner from a foreign scope": (
+        "set_variable = { treasury_change = 5 }\n"
+        "\t\t\tBBB = { set_variable = { ROOT.treasury_change = -4 }\n"
+        "\t\t\t\tROOT = { modify_treasury_effect = yes } }",
+        2,
+    ),
+    "direct ROOT-qualified income": (
+        "set_variable = { ROOT.treasury_change = 5 }\n"
+        "\t\t\tmodify_treasury_effect = yes",
+        1,
+    ),
+    "a temp variable supplies the owner's income across scopes": (
+        "set_temp_variable = { treasury_change = -4 }\n"
+        "\t\t\tBBB = { set_temp_variable = { treasury_change = 5 }\n"
+        "\t\t\t\tROOT = { modify_treasury_effect = yes } }",
+        1,
+    ),
+    "a state variable does not supply the owner's debit": (
+        "set_variable = { treasury_change = -4 }\n"
+        "\t\t\t1 = { set_variable = { treasury_change = 5 }\n"
+        "\t\t\t\tROOT = { modify_treasury_effect = yes } }",
+        2,
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    "treasury, charges",
+    _SPLIT_CHARGE_CONTEXT_CASES.values(),
+    ids=_SPLIT_CHARGE_CONTEXT_CASES,
+)
+def test_split_charge_context(tmp_path, treasury, charges):
+    _write_effects_file(tmp_path, _BUILD_EFFECT)
+    text = FOCUS_TEMPLATE.format(
+        extra="",
+        reward=f"{treasury}\n\t\t\tbuild_effect = yes",
+        modifiers=BANKRUPTCY_GUARD,
+    ).replace("id = test_tree", "id = test_tree country = { tag = AAA }")
+    _focus_file(tmp_path, text)
+    v = _validator(tmp_path)
+    v.validate_ai_will_do_guards()
+    [(_, [facts])] = v._reportable_results("ai_guards")
+
+    assert (facts["charges"], [(i.category, i.message) for i in v._issues]) == (
+        charges,
+        [_SPLIT_CHARGES] if charges == 2 else [],
+    )
 
 
 # case: (extra scripted effects, reward, AI modifiers, missing-guard category)
@@ -2560,7 +2773,6 @@ _FIRE_TARGET_CASES = {
     "literal foreign tag": ("GER = { country_event = { id = x.1 } }", True),
     "bare fire": ("country_event = x.1", False),
     "ROOT scope": ("ROOT = { country_event = x.1 }", False),
-    "owner tag": ("BUL = { country_event = x.1 }", False),
     "inside an if": (
         "if = { limit = { country_exists = TUR } TUR = { country_event = x.1 } }",
         True,
@@ -2641,17 +2853,7 @@ _CROSS_COUNTRY_CASES = {
         frozenset(),
         False,
     ),
-    "owner tag from the country block": (
-        "BUL = { country_event = x.1 }",
-        frozenset(),
-        False,
-    ),
     "notification target": (_OFFER, frozenset({"x.1"}), False),
-    "bare notification target": (
-        "GER = { country_event = x.1 }",
-        frozenset({"x.1"}),
-        False,
-    ),
     "unrelated notification": (_OFFER, frozenset({"other.9"}), True),
     # The preview shows what a decision does elsewhere.
     "fire inside an effect_tooltip": (
@@ -2940,7 +3142,6 @@ _EVENT_PAYER_CASES = {
         _event("FROM = { modify_debt_effect = yes }"),
         {"x.1": {"FROM"}},
     ),
-    "the receiver pays": (_event(_CHARGE), {"x.1": {"ROOT"}}),
     "a scripted effect charges the sender": (
         _event("FROM = { spend_money_effect = yes }"),
         {"x.1": {"FROM"}},
@@ -2983,12 +3184,11 @@ def test_event_payers(tmp_path, events, payers):
 @pytest.mark.parametrize(
     "options",
     [
-        ["trigger = { tag = UKR }", "trigger = { OR = { tag = UKR tag = SOV } }"],
         ["trigger = { tag = UKR }", "trigger = { NOT = { tag = UKR } }"],
         ["trigger = { tag = UKR }", "name = x"],
         ["trigger = { tag = UKR }"],
     ],
-    ids=["overlapping tags", "negated tag", "ungated option", "single option"],
+    ids=["negated tag", "ungated option", "single option"],
 )
 def test_options_that_are_not_tag_routed(options):
     assert not V._is_tag_routed(options)

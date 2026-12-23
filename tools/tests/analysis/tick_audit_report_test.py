@@ -565,6 +565,13 @@ def test_expand_effect_survives_cycles():
     assert ta.expand_effect("loop_a", effects, {}) == ({"loop_a", "loop_b"}, 2)
 
 
+def test_two_cyclic_children_are_both_counted_but_neither_is_cached():
+    effects = {"root": "a = yes b = yes", "a": "root = yes", "b": "root = yes"}
+    cache = {}
+    assert ta.expand_effect("root", effects, cache) == ({"a", "b", "root"}, 4)
+    assert not cache
+
+
 def test_expand_effect_bounds_recursion_depth():
     effects = {
         "chain_%d" % i: "chain_%d = yes" % (i + 1) for i in range(ta.MAX_DEPTH + 20)

@@ -29,12 +29,14 @@ def script_text(pieces, max_pieces=30):
 
     The piece count is drawn evenly from 0 to *max_pieces*; a bare list strategy
     keeps most texts near five pieces and rarely nests deeply."""
-    choices = st.sampled_from(list(pieces))
-    return (
-        st.integers(0, max_pieces)
-        .flatmap(lambda size: st.lists(choices, min_size=size, max_size=size))
-        .map("".join)
-    )
+    choices = st.sampled_from(tuple(pieces))
+    sizes = st.integers(0, max_pieces)
+
+    @st.composite
+    def text(draw):
+        return "".join(draw(choices) for _ in range(draw(sizes)))
+
+    return text()
 
 
 def imagemagick_available() -> bool:
@@ -191,6 +193,13 @@ def assert_findings(results, expected):
         assert match is not None, (entry, results)
         unmatched.remove(match)
     assert not unmatched, unmatched
+
+
+def assert_warning_lines(validator, category, path, lines):
+    """Match every warning's category and location, with no other findings."""
+    assert [(i.category, i.severity, i.file, i.line) for i in validator._issues] == [
+        (category, "warning", path, line) for line in lines
+    ]
 
 
 def issue_categories(validator):

@@ -117,6 +117,12 @@ _REWARD_BLOCK_RE = word_start_re(
     "completion_reward", r"(?:_joint_originator|_joint_member)?\s*=\s*\{"
 )
 
+# Focus effect blocks that carry the focus log (focus-tree-reference.md)
+_FOCUS_EFFECT_KEY_RE = re.compile(
+    r"completion_reward(?:_joint_originator|_joint_member)?|select_effect"
+)
+_FOCUS_LOG_RE = word_start_re("log", r"\s*=")
+
 # PP malus in completion_reward (focus time is the cost).
 # Occurrences inside an effect_tooltip = { } subtree preview a PP change
 # applied elsewhere (e.g. a select_effect) rather than executing it, so
@@ -187,6 +193,7 @@ _TREASURY_CHANGE_RE = re.compile(
     r"treasury_change(?<=\btreasury_change)\s*=\s*(-?\d+(?:\.\d+)?|\{|[A-Za-z_][\w.]*)"
     r"|var(?<=\bvar)\s*=\s*treasury_change\b"
 )
+_TREASURY_TARGET_PREFIX_RE = re.compile(r"([\w^@.:]+)[.:]$")
 _TREASURY_SET_VERBS = frozenset({"set_temp_variable", "set_variable"})
 _TREASURY_MUTATE_VERBS = frozenset(
     {
@@ -208,8 +215,10 @@ _TREASURY_SCALE_VERBS = frozenset({"multiply_temp_variable", "multiply_variable"
 # Matched on the bare name: a source may be read out of another country
 # (GER.gdp_per_capita), and the scope qualifier does not change its sign.
 _TREASURY_NONNEGATIVE_VARIABLES = frozenset({"gdp_total", "gdp_per_capita"})
+# A nonnegative `min` cap keeps the result income, like a clamp_temp_variable max.
 _GDP_INCOME_EXPR = re.compile(
-    r"\{\s*value\s*=\s*(?:gdp_total|gdp_per_capita)\s+multiply\s*=\s*\d+(?:\.\d+)?\s*\}"
+    r"\{\s*value\s*=\s*(?:gdp_total|gdp_per_capita)\s+multiply\s*=\s*\d+(?:\.\d+)?"
+    r"(?:\s+min\s*=\s*\d+(?:\.\d+)?)?\s*\}"
 )
 # Debt and GDP are nonnegative. Caps preserve that sign before negation;
 # afterwards only a minimum preserves a proven nonpositive result.
@@ -455,23 +464,102 @@ _SEPARATE_CHARGE_BLOCKS = frozenset(
 )
 
 
+def _enclosing_blocks(body: str, pos: int) -> Iterator[Tuple[Optional[str], int]]:
+    while True:
+        label, opener = _enclosing_block_label(body, pos)
+        if opener < 0:
+            return
+        yield label, opener
+        pos = opener
+
+
+def _treasury_scope(
+    blocks: Tuple[Tuple[Optional[str], int], ...], owner: Optional[str]
+) -> str | int:
+    """Identify the current scope for a persistent treasury_change write or read."""
+    for label, opener in blocks:
+        if label in _CONTROL_FLOW_SCOPES or label in {"THIS", "random_list"}:
+            continue
+        if label == "ROOT" or (owner is not None and label == owner):
+            return "ROOT"
+        if label is not None and _LITERAL_TAG_RE.fullmatch(label):
+            return label
+        return opener
+    return "ROOT"
+
+
+def _applies_income(
+    body: str,
+    pos: int,
+    apply_blocks: Tuple[Tuple[Optional[str], int], ...],
+    owner: Optional[str],
+) -> bool:
+    """Whether a positive literal reaches this apply on every path we can see."""
+    shared = {opener for _, opener in apply_blocks}
+    always_run = {"hidden_effect", "ROOT", "THIS"}
+    if owner is not None:
+        always_run.add(owner)
+    apply_scope = _treasury_scope(apply_blocks, owner)
+    for m in reversed(list(_TREASURY_CHANGE_RE.finditer(body, 0, pos))):
+        verb, opener = _enclosing_block_label(body, m.start())
+        blocks = tuple(_enclosing_blocks(body, opener))
+        if any(label == "effect_tooltip" for label, _ in blocks):
+            continue
+        same_scope = True
+        if verb is not None and "_temp_" not in verb:
+            # Temp variables are shared across scopes. Ordinary variables are scoped.
+            prefix = _TREASURY_TARGET_PREFIX_RE.search(body, opener + 1, m.start())
+            scope_blocks = ((prefix[1], m.start()), *blocks) if prefix else blocks
+            scope = _treasury_scope(scope_blocks, owner)
+            same_scope = scope == apply_scope
+            if (
+                not same_scope
+                and isinstance(scope, str)
+                and isinstance(apply_scope, str)
+                and (owner is not None or "ROOT" not in {scope, apply_scope})
+            ):
+                continue
+        value = m.group(1)
+        if (
+            verb not in _TREASURY_SET_VERBS
+            or value is None
+            or not _NUMERIC_LITERAL_RE.fullmatch(value)
+            or float(value) <= 0
+        ):
+            return False
+        # A possible positive write still needs an earlier positive fallback.
+        if same_scope and all(
+            label in always_run or i in shared for label, i in blocks
+        ):
+            return True
+    return False
+
+
 def _shown_charges(
-    body: str, waivable: FrozenSet[str], is_payer: Callable[[int], bool]
+    body: str,
+    waivable: FrozenSet[str],
+    is_payer: Callable[[int], bool],
+    own_tags: Optional[FrozenSet[str]],
 ) -> int:
-    """Treasury lines one reward shows together.
+    """Treasury charges one reward shows together.
 
     Counts each modify_treasury_effect and each building effect that still
     charges (no skip_payment = 1 in force) outside branches, previews and
-    hidden blocks, in the owner's scope.
+    hidden blocks, in the owner's scope. A modify_treasury_effect applying a
+    positive literal is income, shown apart on purpose, and is not counted.
     """
     count = 0
+    owner = next(iter(own_tags)) if own_tags and len(own_tags) == 1 else None
     for pos, key, waived in _payment_keys(body, False):
-        if key != "modify_treasury_effect" and (key not in waivable or waived):
+        treasury = key == "modify_treasury_effect"
+        if not treasury and (key not in waivable or waived):
             continue
-        label, opener = _enclosing_block_label(body, pos)
-        while label is not None and label not in _SEPARATE_CHARGE_BLOCKS:
-            label, opener = _enclosing_block_label(body, opener)
-        if label is None and is_payer(pos):
+        blocks = tuple(_enclosing_blocks(body, pos))
+        if any(label in _SEPARATE_CHARGE_BLOCKS for label, _ in blocks):
+            continue
+        if is_payer(pos) and not (
+            treasury and _applies_income(body, pos, blocks, owner)
+        ):
             count += 1
     return count
 
@@ -1152,6 +1240,9 @@ class _FocusFile:
             "focus_tree.search_filters.v1", _scan_missing_search_filters
         )
 
+    def missing_logs(self) -> List[Tuple[str, str, int]]:
+        return self._cached("focus_tree.missing_log.v1", _scan_missing_logs)
+
     def ai_guards(
         self, effects: _EffectFacts, commitments: FrozenSet[str], ideas: _IdeaMoney
     ) -> List[Dict]:
@@ -1174,7 +1265,7 @@ class _FocusFile:
             ]
         )
         return self._cached(
-            "focus_tree.ai_guards.v13",
+            "focus_tree.ai_guards.v15",
             _scan_ai_guards,
             effects,
             commitments,
@@ -1309,7 +1400,9 @@ def _scan_ai_guards(
             s, owner_cost, u = _body_money_cost(
                 scope_body, called_money, waivable, is_payer=owner_pays
             )
-            charges = max(charges, _shown_charges(scope_body, waivable, owner_pays))
+            charges = max(
+                charges, _shown_charges(scope_body, waivable, owner_pays, own)
+            )
             spend += s
             unknown_cost = unknown_cost or u
             previewed_cost = previewed_cost or any(
@@ -1431,6 +1524,30 @@ def _scan_missing_search_filters(source: _FocusFile) -> List[Tuple[str, str, int
         for block in source.blocks
         if block.focus_id is not None and not _top_level_search_filters(block.body)
     ]
+
+
+def _scan_missing_logs(source: _FocusFile) -> List[Tuple[str, str, int]]:
+    """Focuses whose completion_reward or select_effect runs something but
+    none of those blocks logs.
+
+    A focus with no effect block, or one holding only a log, has nothing to
+    record, so it is left to other checks.
+    """
+    out: List[Tuple[str, str, int]] = []
+    for block in source.blocks:
+        if block.focus_id is None:
+            continue
+        effects = [
+            body
+            for key, _, body in iter_statements(block.body)
+            if body is not None and _FOCUS_EFFECT_KEY_RE.fullmatch(key)
+        ]
+        runs = any(
+            key != "log" for body in effects for key, _, _ in iter_statements(body)
+        )
+        if runs and not any(_FOCUS_LOG_RE.search(body) for body in effects):
+            out.append((block.focus_id, source.filepath, block.line))
+    return out
 
 
 def _scan_cross_country_fires(
@@ -1804,6 +1921,7 @@ def _scan_focus_file(
     return {
         **indexes,
         "missing_search_filters": source.missing_search_filters(),
+        "missing_logs": source.missing_logs(),
         "ai_guards": source.ai_guards(effects, commitments, ideas),
         "cross_country_fires": source.cross_country_fires(notifications),
         "pp_malus": source.pp_malus(),
@@ -2376,6 +2494,23 @@ class Validator(BaseValidator):
             "Focuses missing search_filters:",
             Severity.WARNING,
             category="missing-search-filters",
+        )
+
+    def validate_missing_focus_log(self):
+        self._log_section("Checking for focuses whose rewards never log...")
+
+        results = [
+            (f"Focus '{focus_id}' runs effects but has no log line", rel, line)
+            for rel, missing in self._reportable_results("missing_logs")
+            for focus_id, _fp, line in missing
+        ]
+
+        self._report(
+            results,
+            "Every focus with effects logs",
+            "Focuses whose completion_reward or select_effect has no log line:",
+            Severity.WARNING,
+            category="missing-focus-log",
         )
 
     # -----------------------------------------------------------------------
@@ -3077,6 +3212,7 @@ class Validator(BaseValidator):
         self.validate_missing_loc_keys()
         self.validate_focus_loc_colors()
         self.validate_missing_search_filters()
+        self.validate_missing_focus_log()
         self.validate_ai_will_do_guards()
         self.validate_cross_country_event_tooltips()
         self.validate_pp_malus_in_rewards()

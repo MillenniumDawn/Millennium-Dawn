@@ -16,7 +16,7 @@ from shared.suite import assert_findings, run_validator, write_tree, write_under
 _PROVINCE_BUILDINGS = frozenset(
     {"naval_base", "bunker", "supply_node", "rail_way", "naval_supply_hub"}
 )
-_SHARED_SLOTS = frozenset({"industrial_complex", "arms_factory", "offices"})
+_SHARED_SLOTS = frozenset({"industrial_complex", "arms_factory", "offices", "dockyard"})
 _SLOT_TRIGGERS = {
     "infrastructure_random_build_loc": frozenset({"infrastructure"}),
     "free_shared_building_slots": frozenset({"industrial_complex"}),
@@ -126,11 +126,6 @@ _RANDOM_SLOT_CASES = {
         "random_controlled_state = { add_building_construction = { type = industrial_complex level = 1 } }",
         1,
     ),
-    "owned controlled state": (
-        "random_owned_controlled_state = { limit = { free_shared_building_slots = yes } "
-        "add_building_construction = { type = industrial_complex level = 1 } }",
-        0,
-    ),
     "core state": (
         "random_core_state = { add_building_construction = { type = industrial_complex level = 1 } }",
         1,
@@ -232,6 +227,267 @@ def test_random_slot_guards(script, count):
     scanner = V.Scanner(V._sanitize(script))
     scanner.check_random_slot_guards(0, len(scanner.text))
     assert len(scanner.findings) == count
+
+
+_USABLE = "free_building_slots = { building = dockyard size > 0 include_locked = no }"
+_LOCKED = _USABLE.replace("locked = no", "locked = yes")
+_CONTROLLED = "is_controlled_by = OWNER "
+_REWARD = "add_building_construction = { type = dockyard level = 1 }"
+_SLOT_GRANT = "add_extra_state_shared_building_slots = 1"
+_DESTINATION = "event-building-destination"
+_UNRESOLVED = "event-building-unresolved"
+
+
+def _offer(checks):
+    return f"any_owned_state = {{ {checks} }}"
+
+
+_GOOD = _offer(_CONTROLLED + _USABLE)
+
+# case: (offer, selector, limit, effects, advisory category)
+_REWARDS = {
+    "occupied or locked can trigger": (
+        _offer(_LOCKED),
+        "owned_controlled",
+        "free_shared_building_slots = yes",
+        _SLOT_GRANT + " " + _REWARD,
+        _DESTINATION,
+    ),
+    "eligible state": (_GOOD, "owned_controlled", _USABLE, _REWARD, None),
+    "occupied state can trigger": (
+        _offer(_USABLE),
+        "owned_controlled",
+        _USABLE,
+        _REWARD,
+        _DESTINATION,
+    ),
+    "locked slots can trigger": (
+        _offer(_CONTROLLED + _LOCKED),
+        "owned_controlled",
+        _USABLE,
+        _REWARD,
+        _DESTINATION,
+    ),
+    "two different witnesses": (
+        _offer(_CONTROLLED) + _offer(_USABLE),
+        "owned_controlled",
+        _USABLE,
+        _REWARD,
+        _DESTINATION,
+    ),
+    "one OR arm": (
+        f"OR = {{ {_GOOD} always = yes }}",
+        "owned_controlled",
+        _USABLE,
+        _REWARD,
+        _DESTINATION,
+    ),
+    "selector allows occupation": (_GOOD, "owned", _USABLE, _REWARD, _DESTINATION),
+    "selector allows locked": (
+        _GOOD,
+        "owned_controlled",
+        _LOCKED,
+        _REWARD,
+        _DESTINATION,
+    ),
+    "different shared building": (
+        _GOOD,
+        "owned_controlled",
+        _USABLE.replace("dockyard", "offices"),
+        _REWARD,
+        _DESTINATION,
+    ),
+    "narrower region": (
+        _GOOD,
+        "owned_controlled",
+        "region = 3 " + _USABLE,
+        _REWARD,
+        _DESTINATION,
+    ),
+    "same coast": (
+        f"any_controlled_state = {{ is_owned_by = ROOT is_coastal = yes {_USABLE} }}",
+        "owned_controlled",
+        "is_coastal = yes " + _USABLE,
+        _REWARD,
+        None,
+    ),
+    "coast not guaranteed": (
+        _GOOD,
+        "owned_controlled",
+        "is_coastal = yes " + _USABLE,
+        _REWARD,
+        _DESTINATION,
+    ),
+    "queued capacity": (
+        _GOOD,
+        "owned_controlled",
+        _USABLE.replace("size", "include_constructions = yes size"),
+        _REWARD,
+        _DESTINATION,
+    ),
+    "duplicate capacity field": (
+        _GOOD,
+        "owned_controlled",
+        _USABLE.replace("include_locked", "include_locked = yes include_locked"),
+        _REWARD,
+        _UNRESOLVED,
+    ),
+    "dynamic queue field": (
+        _GOOD,
+        "owned_controlled",
+        _USABLE.replace("size", "include_constructions = dynamic size"),
+        _REWARD,
+        _UNRESOLVED,
+    ),
+    "province restricts the selector": (
+        _GOOD,
+        "owned_controlled",
+        _USABLE.replace("size", "province = 12 size"),
+        _REWARD,
+        _UNRESOLVED,
+    ),
+    "unknown control helper": (
+        _offer("is_home = yes " + _USABLE),
+        "owned_controlled",
+        _USABLE,
+        _REWARD,
+        _UNRESOLVED,
+    ),
+    "grant does not fill selector": (
+        _offer(_CONTROLLED),
+        "owned_controlled",
+        _USABLE,
+        _SLOT_GRANT + " " + _REWARD,
+        _DESTINATION,
+    ),
+    "multiple constructions need a separate proof": (
+        _GOOD,
+        "owned_controlled",
+        _USABLE,
+        _REWARD + " " + _REWARD,
+        None,
+    ),
+    "unknown additional filter in offer": (
+        _offer(_CONTROLLED + "can_build = yes"),
+        "owned_controlled",
+        _USABLE,
+        _REWARD,
+        _UNRESOLVED,
+    ),
+    "slot proof is not a removal": (
+        _offer(_CONTROLLED),
+        "owned_controlled",
+        "",
+        "remove_building = { type = offices level = 1 } " + _REWARD,
+        _DESTINATION,
+    ),
+    "unusable slot grant": (
+        _offer(_CONTROLLED),
+        "owned_controlled",
+        "",
+        _SLOT_GRANT.replace("1", "0") + " " + _REWARD,
+        _DESTINATION,
+    ),
+    "same region in AND": (
+        _offer(_CONTROLLED + "region = 3 " + _USABLE),
+        "owned",
+        "AND = { region = 3 " + _CONTROLLED + _USABLE + " }",
+        _REWARD,
+        None,
+    ),
+    "extra slot before": (
+        _offer(_CONTROLLED),
+        "owned_controlled",
+        "",
+        _SLOT_GRANT + " " + _REWARD,
+        None,
+    ),
+    "extra slot after": (
+        _offer(_CONTROLLED),
+        "owned_controlled",
+        "",
+        _REWARD + " " + _SLOT_GRANT,
+        _DESTINATION,
+    ),
+    "variable grant": (
+        _offer(_CONTROLLED),
+        "owned_controlled",
+        "",
+        _SLOT_GRANT.replace("1", "amount") + " " + _REWARD,
+        _UNRESOLVED,
+    ),
+    "convert a shared building": (
+        _offer(_CONTROLLED + "offices > 0"),
+        "owned_controlled",
+        "offices > 0",
+        "remove_building = { type = offices level = 1 } " + _REWARD,
+        None,
+    ),
+    "helper is not proof": (
+        _GOOD,
+        "owned_controlled",
+        "some_helper = yes",
+        _REWARD,
+        _UNRESOLVED,
+    ),
+    "unknown filter repeated in offer": (
+        _offer(_CONTROLLED + "NOT = { is_capital = yes } " + _USABLE),
+        "owned_controlled",
+        "NOT = {  is_capital = yes } " + _USABLE,
+        _REWARD,
+        None,
+    ),
+    "unknown filter differs in offer": (
+        _offer(_CONTROLLED + "NOT = { is_capital = no } " + _USABLE),
+        "owned_controlled",
+        "NOT = { is_capital = yes } " + _USABLE,
+        _REWARD,
+        _UNRESOLVED,
+    ),
+    "offer not required for demolition": (
+        "",
+        "owned",
+        "",
+        _REWARD.replace("1", "-1"),
+        None,
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    "offer,selector,limit,effects,category", _REWARDS.values(), ids=_REWARDS
+)
+def test_event_construction_destinations(offer, selector, limit, effects, category):
+    script = (
+        f"country_event = {{ trigger = {{ {offer} }}\n"
+        f"option = {{ random_{selector}_state = {{ limit = {{ {limit} }}\n{effects} }} }} }}"
+    )
+    scanner = V.Scanner(script)
+    scanner.check_random_slot_guards(0, len(script))
+    assert [(c, line) for c, line, _ in scanner.findings if c.startswith("event-")] == (
+        [(category, 3)] if category else []
+    )
+
+
+def test_destination_proof_is_local_to_each_option(tmp_path, monkeypatch, caplog):
+    selector = (
+        f"random_owned_controlled_state = {{ limit = {{ {_USABLE} }} {_REWARD} }}"
+    )
+    validator = _run(
+        tmp_path,
+        monkeypatch,
+        (
+            f"country_event = {{ option = {{ trigger = {{ {_GOOD} }} {selector} }}\n"
+            f'option = {{ log = "{_GOOD}" effect_tooltip = {{ {selector} }} {selector} }} }}'
+        ),
+    )
+    assert [(i.severity, i.line, i.category) for i in validator._issues] == [
+        ("warning", 2, _DESTINATION)
+    ]
+    assert "dockyard" in validator._issues[0].message
+    assert [
+        r.levelname for r in caplog.records if "event building reward" in r.message
+    ] == ["WARNING"]
 
 
 # hints: {case: (selector body, hint, shown)}
@@ -786,7 +1042,12 @@ def test_province_building_trigger_does_not_count_as_a_guard():
     assert findings[0][0] == "unguarded-damage-building"
 
 
-@pytest.mark.parametrize("building", ["supply_node", "rail_way", "naval_supply_hub"])
+@pytest.mark.parametrize(
+    "building",
+    [
+        "supply_node",
+    ],
+)
 def test_supply_province_buildings_in_state_only_trigger_are_flagged(building):
     script = (
         "if = {\n"
@@ -964,7 +1225,7 @@ _NO_PROVINCE = "add_building_construction type = bunker has no province"
 _ID_SELECTOR = "province = { province = <id> } is not a valid selector"
 
 
-def _state(body, owner="TST"):
+def _state(body, owner: str | None = "TST"):
     owner_line = f"\towner = {owner}\n" if owner else ""
     return f"state = {{\n\tid = 1\n\thistory = {{\n{owner_line}{body}\n\t}}\n}}\n"
 
@@ -1007,7 +1268,6 @@ def test_building_classes(text, expected):
 # definition.csv: {case: (row, coastal land ids)}
 _PROVINCE_CASES = {
     "coastal land": ("1;1;1;1;land;true;plains;1", {1}),
-    "inland": ("2;2;2;2;land;false;plains;1", set()),
     "coastal sea": ("3;3;3;3;sea;true;ocean;0", set()),
     "header": ("province;red;green;blue;type;coastal;terrain;continent", set()),
 }

@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Dict, List, Set, Tuple
 
 import disk_cache
-from shared_utils import list_files, validation_config
+from shared_utils import cpu_budget, list_files, validation_config
 from validate_gfx_references import (
     _load_vanilla_sprite_manifest,
     sprite_names_from_gfx_text,
@@ -261,6 +261,8 @@ def _map_files(func, args_list, workers, pool, chunksize):
     """Use the caller's pool, map in-process for one worker, else a transient pool."""
     if pool is not None:
         return pool.map(func, args_list, chunksize=chunksize)
+    if workers is None:
+        workers = cpu_budget()
     if workers == 1:
         return [func(args) for args in args_list]
     with Pool(processes=workers) as p:
