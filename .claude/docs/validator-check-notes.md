@@ -26,7 +26,8 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 ## validate_ai.py
 
 - `ai-strategy-in-effect` (WARNING): move `add_ai_strategy` calls to an `enable`-gated
-  strategy in `common/ai_strategy/`. Skips previews in `effect_tooltip`.
+  strategy in `common/ai_strategy/`. Skips previews in `effect_tooltip`
+  and calls whose `id` is `ROOT`, `PREV` or `FROM`, known only at runtime.
 - `ai-player-only-category` (WARNING): a flat `is_ai = no` in a category's `allowed`
   excludes later players. Move it to `visible`. Keep the startup gate before a game-rule
   read, including one in a scripted trigger, and for mission exceptions listed in
@@ -86,8 +87,7 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 
 - `influence-self-target` (WARNING): `change_influence_percentage` inside
   `every_country`, `random_country`, or an array or collection loop aims at the
-  iterated country while ROOT stays the influencer, so ROOT's own pass hits error
-  5001. A guard suppresses the warning only if it cannot pass for ROOT. The
+  iterated country while ROOT stays the influencer, so ROOT's own pass hits error 5001. A guard suppresses the warning only if it cannot pass for ROOT. The
   scanner follows `AND`, `OR`, `NOT`, and `hidden_trigger` without changing scope.
   It recognizes `tag = ROOT`, direct self-relations, and an explicit comparison
   of the numeric loop element to `ROOT.id`. A literal tag, a `PREV` relationship,
