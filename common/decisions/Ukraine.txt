@@ -40307,3 +40307,595 @@ UKR_equipment_programs_category = {
 		}
 	}
 }
+
+UKR_antonov_category = {
+	UKR_an124_requisition = {
+		icon = GFX_decision_jet_transport
+		days_remove = 60
+		days_re_enable = 30
+
+		custom_cost_trigger = { check_variable = { treasury > 0.01 } }
+		custom_cost_text = cost_0_01
+
+		visible = {
+			check_variable = { UKR_an124_civil > 0 }
+			NOT = { has_country_flag = UKR_an124_fleet_nationalised }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_an124_requisition"
+			set_temp_variable = { treasury_change = -0.01 }
+			modify_treasury_effect = yes
+			if = {
+				limit = { has_country_flag = UKR_an124_charter_signed }
+				add_stability = -0.02
+				set_temp_variable = { treasury_change = -0.02 }
+				modify_treasury_effect = yes
+			}
+			hidden_effect = {
+				if = {
+					limit = { check_variable = { UKR_an124_civil_upgraded > 0 } }
+					subtract_from_variable = { UKR_an124_civil_upgraded = 1 }
+					set_country_flag = UKR_an124_requisition_upgraded_flag
+				}
+				subtract_from_variable = { UKR_an124_civil = 1 }
+				UKR_antonov_fleet_refresh = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_an124_requisition"
+			add_to_variable = { UKR_an124_military = 1 }
+			if = {
+				limit = { has_country_flag = UKR_an124_requisition_upgraded_flag }
+				clr_country_flag = UKR_an124_requisition_upgraded_flag
+				add_to_variable = { UKR_an124_military_upgraded = 1 }
+				set_temp_variable = { UKR_an124_amount = 1 }
+				UKR_an124_add_upgraded_airframes = yes
+			}
+			else = {
+				set_temp_variable = { UKR_an124_amount = 1 }
+				UKR_an124_add_airframes = yes
+			}
+			air_experience = 5
+			hidden_effect = { UKR_antonov_fleet_refresh = yes }
+		}
+
+		ai_will_do = {
+			base = 0
+			modifier = { add = 5 has_war = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	UKR_an124_return = {
+		icon = GFX_decision_ryanair
+		days_remove = 90
+		days_re_enable = 30
+
+		custom_cost_trigger = { check_variable = { treasury > 0.01 } }
+		custom_cost_text = cost_0_01
+
+		visible = {
+			check_variable = { UKR_an124_military > 0 }
+			NOT = { has_country_flag = UKR_an124_fleet_nationalised }
+		}
+
+		available = {
+			has_war = no
+			custom_trigger_tooltip = {
+				tooltip = UKR_an124_airframe_in_stockpile_tt
+				has_equipment = { large_plane_air_transport_airframe > 0 }
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_an124_return"
+			custom_effect_tooltip = UKR_an124_return_tt
+			hidden_effect = {
+				UKR_an124_withdraw_for_return = yes
+				UKR_antonov_fleet_refresh = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_an124_return"
+			if = {
+				limit = { has_country_flag = UKR_an124_return_pending }
+				clr_country_flag = UKR_an124_return_pending
+				add_to_variable = { UKR_an124_civil = 1 }
+				if = {
+					limit = { has_country_flag = UKR_an124_return_upgraded_flag }
+					clr_country_flag = UKR_an124_return_upgraded_flag
+					add_to_variable = { UKR_an124_civil_upgraded = 1 }
+				}
+				hidden_effect = { UKR_antonov_fleet_refresh = yes }
+			}
+		}
+
+		ai_will_do = { base = 0 }
+	}
+
+	UKR_an124_nationalise_fleet = {
+		icon = GFX_decision_generic_air
+		fire_only_once = yes
+		cost = 75
+		days_remove = 150
+
+		modifier = { political_power_factor = -0.10 }
+
+		visible = {
+			check_variable = { UKR_an124_civil > 2 }
+			NOT = { has_country_flag = UKR_an124_fleet_nationalised }
+		}
+
+		available = { NOT = { has_country_flag = UKR_an124_civil_in_shop } }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_an124_nationalise_fleet"
+			add_stability = -0.03
+			set_country_flag = UKR_an124_fleet_nationalised
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_an124_nationalise_fleet"
+			country_event = { id = ukraine_tech.308 hours = 6 }
+		}
+
+		ai_will_do = {
+			base = 0
+			modifier = { add = 5 has_war = yes }
+		}
+	}
+
+	UKR_an124_charter_framework = {
+		icon = GFX_decision_ryanair
+		fire_only_once = yes
+		cost = 50
+		days_remove = 90
+
+		visible = { NOT = { has_country_flag = UKR_an124_fleet_nationalised } }
+
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = UKR_an124_charter_fleet_tt
+				check_variable = { UKR_an124_civil > 4 }
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_an124_charter_framework"
+			if = {
+				limit = { NOT = { has_country_flag = UKR_an124_fleet_nationalised } }
+				set_country_flag = UKR_an124_charter_signed
+				add_ideas = UKR_an124_charter
+				if = {
+					limit = { has_dlc = "Arms Against Tyranny" }
+					mio:UKR_antonov_aircraft_manufacturer = {
+						add_mio_funds = 600
+						add_to_variable = { free_trait_picks = 1 }
+					}
+				}
+			}
+		}
+
+		ai_will_do = {
+			base = 20
+			modifier = { factor = 0 has_war = yes }
+		}
+	}
+
+	UKR_an124_eighth_hull = {
+		icon = GFX_decision_generic_construction
+		fire_only_once = yes
+		days_remove = 730
+
+		custom_cost_trigger = { check_variable = { treasury > 0.1 } }
+		custom_cost_text = cost_0_1
+
+		modifier = { civilian_factory_use = 2 }
+
+		available = {
+			controls_state = 698
+			has_war = no
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_an124_eighth_hull"
+			set_temp_variable = { treasury_change = -0.1 }
+			modify_treasury_effect = yes
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_an124_eighth_hull"
+			set_country_flag = UKR_an124_eighth_hull_done
+			if = {
+				limit = { has_dlc = "Arms Against Tyranny" }
+				mio:UKR_antonov_aircraft_manufacturer = { add_mio_funds = 300 }
+			}
+			country_event = { id = ukraine_tech.309 hours = 6 }
+		}
+
+		ai_will_do = {
+			base = 20
+			modifier = { factor = 0 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	UKR_an124_modernise_civil = {
+		icon = GFX_decision_generic_factory
+		days_remove = 540
+		days_re_enable = 60
+
+		custom_cost_trigger = { check_variable = { treasury > 0.02 } }
+		custom_cost_text = cost_0_02
+
+		visible = {
+			check_variable = { UKR_an124_civil > 0 }
+			NOT = { has_country_flag = UKR_an124_fleet_nationalised }
+		}
+
+		available = {
+			controls_state = 698
+			custom_trigger_tooltip = {
+				tooltip = UKR_an124_civil_not_upgraded_tt
+				check_variable = { var = UKR_an124_civil value = UKR_an124_civil_upgraded compare = greater_than }
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_an124_modernise_civil"
+			set_temp_variable = { treasury_change = -0.02 }
+			modify_treasury_effect = yes
+			hidden_effect = {
+				set_country_flag = UKR_an124_civil_in_shop
+				subtract_from_variable = { UKR_an124_civil = 1 }
+				UKR_antonov_fleet_refresh = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_an124_modernise_civil"
+			clr_country_flag = UKR_an124_civil_in_shop
+			add_to_variable = { UKR_an124_civil = 1 }
+			add_to_variable = { UKR_an124_civil_upgraded = 1 }
+			if = {
+				limit = { has_dlc = "Arms Against Tyranny" }
+				mio:UKR_antonov_aircraft_manufacturer = { add_mio_funds = 200 }
+			}
+			hidden_effect = { UKR_antonov_fleet_refresh = yes }
+		}
+
+		ai_will_do = {
+			base = 8
+			modifier = { factor = 0 has_war = yes }
+			modifier = { factor = 0 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	UKR_an124_modernise_military = {
+		icon = GFX_decision_generic_air
+		days_remove = 660
+		days_re_enable = 60
+
+		custom_cost_trigger = { check_variable = { treasury > 0.03 } }
+		custom_cost_text = cost_0_03
+
+		visible = { check_variable = { UKR_an124_military > 0 } }
+
+		available = {
+			controls_state = 698
+			custom_trigger_tooltip = {
+				tooltip = UKR_an124_military_not_upgraded_tt
+				check_variable = { var = UKR_an124_military value = UKR_an124_military_upgraded compare = greater_than }
+			}
+			custom_trigger_tooltip = {
+				tooltip = UKR_an124_airframe_in_stockpile_tt
+				if = {
+					limit = { has_dlc = "By Blood Alone" }
+					has_equipment = { large_plane_air_transport_airframe > 0 }
+				}
+				else = { has_equipment = { transport_plane3 > 0 } }
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_an124_modernise_military"
+			custom_effect_tooltip = UKR_an124_modernise_military_tt
+			hidden_effect = {
+				UKR_an124_withdraw_for_upgrade = yes
+				UKR_antonov_fleet_refresh = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_an124_modernise_military"
+			if = {
+				limit = { has_country_flag = UKR_an124_military_in_shop }
+				clr_country_flag = UKR_an124_military_in_shop
+				add_to_variable = { UKR_an124_military = 1 }
+				add_to_variable = { UKR_an124_military_upgraded = 1 }
+				set_temp_variable = { UKR_an124_amount = 1 }
+				UKR_an124_add_upgraded_airframes = yes
+				air_experience = 10
+				if = {
+					limit = { has_dlc = "Arms Against Tyranny" }
+					mio:UKR_antonov_aircraft_manufacturer = { add_mio_funds = 200 }
+				}
+				hidden_effect = { UKR_antonov_fleet_refresh = yes }
+			}
+		}
+
+		ai_will_do = {
+			base = 6
+			modifier = { factor = 0 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	UKR_an124_restart_production = {
+		icon = GFX_decision_jet_transport
+		fire_only_once = yes
+		days_remove = 1095
+
+		custom_cost_trigger = { check_variable = { treasury > 1.0 } }
+		custom_cost_text = cost_1_0
+
+		modifier = {
+			civilian_factory_use = 4
+			political_power_factor = -0.05
+		}
+
+		visible = {
+			has_country_flag = UKR_an124_eighth_hull_done
+			has_country_flag = UKR_an225_second_complete
+		}
+
+		available = {
+			controls_state = 698
+			controls_state = 694
+			has_war = no
+			NOT = { has_idea = UKR_an124_bureau_starved }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_an124_restart_production"
+			set_temp_variable = { treasury_change = -1.0 }
+			modify_treasury_effect = yes
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_an124_restart_production"
+			add_tech_bonus = {
+				name = UKR_an124_restart_production
+				bonus = 0.5
+				uses = 2
+				category = CAT_heavy_aircraft
+			}
+			if = {
+				limit = { has_dlc = "Arms Against Tyranny" }
+				mio:UKR_antonov_aircraft_manufacturer = {
+					add_mio_size = 2
+					add_mio_funds = 2000
+					add_to_variable = { free_trait_picks = 2 }
+				}
+			}
+			country_event = { id = ukraine_tech.312 hours = 6 }
+		}
+
+		ai_will_do = {
+			base = 30
+			modifier = { factor = 0 check_variable = { treasury < 5 } }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	UKR_an225_second_open = {
+		icon = GFX_decision_generic_research
+		fire_only_once = yes
+		cost = 40
+		days_remove = 90
+
+		available = {
+			controls_state = 698
+			has_war = no
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_an225_second_open"
+			set_country_flag = UKR_an225_second_open_flag
+			# The hull was left 60-70% complete
+			set_variable = { UKR_an225_second_progress = 65 }
+			set_variable = { UKR_an225_second_stage_cost = 0.025 }
+			set_variable = { UKR_an225_second_stage_gain = 3 }
+			country_event = { id = ukraine_tech.310 hours = 6 }
+		}
+
+		ai_will_do = {
+			base = 10
+		}
+	}
+
+	UKR_an225_second_stage = {
+		icon = GFX_decision_generic_construction
+		days_remove = 180
+		days_re_enable = 30
+
+		custom_cost_trigger = { check_variable = { var = treasury value = UKR_an225_second_stage_cost compare = greater_than } }
+		custom_cost_text = UKR_an225_second_stage_cost_tt
+
+		modifier = { civilian_factory_use = 3 }
+
+		visible = {
+			has_country_flag = UKR_an225_second_open_flag
+			NOT = { has_country_flag = UKR_an225_second_complete }
+		}
+
+		available = {
+			controls_state = 698
+			# Parts come from the partner, so a war with them stops the work
+			if = {
+				limit = { has_country_flag = UKR_an225_partner_sov }
+				NOT = { has_war_with = SOV }
+			}
+			if = {
+				limit = { has_country_flag = UKR_an225_partner_chi }
+				NOT = { has_war_with = CHI }
+			}
+			if = {
+				limit = { has_country_flag = UKR_an225_partner_tur }
+				NOT = { has_war_with = TUR }
+			}
+			if = {
+				limit = { has_country_flag = UKR_an225_partner_eur }
+				NOT = { has_war_with = GER }
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_an225_second_stage"
+			set_temp_variable = { treasury_change = { value = UKR_an225_second_stage_cost multiply = -1 } }
+			modify_treasury_effect = yes
+			hidden_effect = { set_country_flag = UKR_an225_second_stage_running }
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_an225_second_stage"
+			clr_country_flag = UKR_an225_second_stage_running
+			add_to_variable = { UKR_an225_second_progress = UKR_an225_second_stage_gain }
+			clamp_variable = { var = UKR_an225_second_progress max = 100 }
+			if = {
+				limit = { has_dlc = "Arms Against Tyranny" }
+				mio:UKR_antonov_aircraft_manufacturer = { add_mio_funds = 150 }
+			}
+			if = {
+				limit = { check_variable = { UKR_an225_second_progress > 99 } }
+				set_country_flag = UKR_an225_second_complete
+				country_event = { id = ukraine_tech.311 hours = 6 }
+			}
+		}
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_war = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	UKR_an225_second_abandon = {
+		icon = GFX_decision_generic_factory
+		fire_only_once = yes
+		cost = 25
+
+		visible = {
+			has_country_flag = UKR_an225_second_open_flag
+			NOT = { has_country_flag = UKR_an225_second_complete }
+		}
+
+		available = { NOT = { has_country_flag = UKR_an225_second_stage_running } }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_an225_second_abandon"
+			if = {
+				limit = { has_country_flag = UKR_an225_partner_sov country_exists = SOV }
+				add_opinion_modifier = { target = SOV modifier = recent_actions_negative }
+			}
+			if = {
+				limit = { has_country_flag = UKR_an225_partner_chi country_exists = CHI }
+				add_opinion_modifier = { target = CHI modifier = recent_actions_negative }
+			}
+			if = {
+				limit = { has_country_flag = UKR_an225_partner_tur country_exists = TUR }
+				add_opinion_modifier = { target = TUR modifier = recent_actions_negative }
+			}
+			if = {
+				limit = { has_country_flag = UKR_an225_partner_eur country_exists = GER }
+				add_opinion_modifier = { target = GER modifier = recent_actions_negative }
+			}
+			clr_country_flag = UKR_an225_second_open_flag
+			add_stability = -0.02
+		}
+
+		ai_will_do = { base = 0 }
+	}
+
+	UKR_an225_third_study = {
+		icon = GFX_decision_generic_research
+		fire_only_once = yes
+		cost = 60
+		days_remove = 365
+
+		visible = { has_country_flag = UKR_an225_second_in_service }
+
+		available = {
+			controls_state = 698
+			controls_state = 694
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_an225_third_study"
+			set_country_flag = UKR_an225_third_open_flag
+			set_variable = { UKR_an225_third_progress = 0 }
+			set_variable = { UKR_an225_third_stage_cost = 0.05 }
+			set_variable = { UKR_an225_third_stage_gain = 10 }
+			country_event = { id = ukraine_tech.313 hours = 6 }
+		}
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0 has_war = yes }
+		}
+	}
+
+	UKR_an225_third_stage = {
+		icon = GFX_decision_generic_construction
+		days_remove = 270
+		days_re_enable = 30
+
+		custom_cost_trigger = { check_variable = { var = treasury value = UKR_an225_third_stage_cost compare = greater_than } }
+		custom_cost_text = UKR_an225_third_stage_cost_tt
+
+		modifier = { civilian_factory_use = 4 }
+
+		visible = {
+			has_country_flag = UKR_an225_third_open_flag
+			NOT = { has_country_flag = UKR_an225_third_complete }
+		}
+
+		available = {
+			controls_state = 698
+			controls_state = 694
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_an225_third_stage"
+			set_temp_variable = { treasury_change = { value = UKR_an225_third_stage_cost multiply = -1 } }
+			modify_treasury_effect = yes
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_an225_third_stage"
+			add_to_variable = { UKR_an225_third_progress = UKR_an225_third_stage_gain }
+			clamp_variable = { var = UKR_an225_third_progress max = 100 }
+			if = {
+				limit = { has_dlc = "Arms Against Tyranny" }
+				mio:UKR_antonov_aircraft_manufacturer = { add_mio_funds = 300 }
+			}
+			if = {
+				limit = { check_variable = { UKR_an225_third_progress > 99 } }
+				set_country_flag = UKR_an225_third_complete
+				country_event = { id = ukraine_tech.314 hours = 6 }
+			}
+		}
+
+		ai_will_do = {
+			base = 8
+			modifier = { factor = 0 has_war = yes }
+			modifier = { factor = 0 check_variable = { treasury < 2 } }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+}

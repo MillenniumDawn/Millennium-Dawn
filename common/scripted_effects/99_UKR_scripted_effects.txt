@@ -27660,3 +27660,343 @@ UKR_tech_discount_bm_oplot = {
 		add_tech_bonus = { name = UKR_discount_bm_oplot bonus = 0.25 uses = 1 technology = MBT_5 }
 	}
 }
+
+### Antonov: An-124 fleet bookkeeping ###
+UKR_antonov_fleet_setup = {
+	# Antonov Airlines flew seven An-124-100 in 2000
+	set_variable = { UKR_an124_civil = 7 }
+	set_variable = { UKR_an124_military = 0 }
+	set_variable = { UKR_an124_civil_upgraded = 0 }
+	set_variable = { UKR_an124_military_upgraded = 0 }
+}
+
+# Recomputes the fleet bonuses and attaches or removes the dynamic modifiers.
+UKR_antonov_fleet_refresh = {
+	clamp_variable = { var = UKR_an124_civil_upgraded min = 0 max = UKR_an124_civil }
+	clamp_variable = { var = UKR_an124_military_upgraded min = 0 max = UKR_an124_military }
+
+	# An upgraded airframe counts as one and a half
+	set_variable = { UKR_an124_civil_weight = { value = UKR_an124_civil_upgraded multiply = 0.5 add = UKR_an124_civil } }
+	set_variable = { UKR_an124_military_weight = { value = UKR_an124_military_upgraded multiply = 0.5 add = UKR_an124_military } }
+
+	set_variable = { UKR_an124_invest_cost = { value = UKR_an124_civil_weight multiply = -0.01 } }
+	set_variable = { UKR_an124_invest_duration = { value = UKR_an124_civil_weight multiply = -0.0075 } }
+	set_variable = { UKR_an124_paradrop = { value = UKR_an124_military_weight multiply = 0.03 } }
+	set_variable = { UKR_an124_grace = { value = UKR_an124_military_weight multiply = 8 } }
+	set_variable = { UKR_an124_supply = { value = UKR_an124_military_weight multiply = 0.005 } }
+
+	if = {
+		limit = {
+			check_variable = { UKR_an124_civil > 0 }
+			NOT = { has_dynamic_modifier = { modifier = UKR_an124_airlines_prestige } }
+		}
+		add_dynamic_modifier = { modifier = UKR_an124_airlines_prestige }
+	}
+	else_if = {
+		limit = {
+			check_variable = { UKR_an124_civil < 1 }
+			has_dynamic_modifier = { modifier = UKR_an124_airlines_prestige }
+		}
+		remove_dynamic_modifier = { modifier = UKR_an124_airlines_prestige }
+	}
+
+	if = {
+		limit = {
+			check_variable = { UKR_an124_military > 0 }
+			NOT = { has_dynamic_modifier = { modifier = UKR_an124_strategic_airlift } }
+		}
+		add_dynamic_modifier = { modifier = UKR_an124_strategic_airlift }
+	}
+	else_if = {
+		limit = {
+			check_variable = { UKR_an124_military < 1 }
+			has_dynamic_modifier = { modifier = UKR_an124_strategic_airlift }
+		}
+		remove_dynamic_modifier = { modifier = UKR_an124_strategic_airlift }
+	}
+
+	# The commercial hub in Kyiv; a state modifier reads state variables
+	698 = {
+		set_variable = { UKR_an124_hub_airbase = { value = PREV.UKR_an124_civil_weight multiply = 0.02 } }
+		set_variable = { UKR_an124_hub_repair = { value = PREV.UKR_an124_civil_weight multiply = 0.03 } }
+		set_variable = { UKR_an124_hub_slots = { value = PREV.UKR_an124_civil_weight multiply = 0.01 } }
+		set_variable = { UKR_an124_hub_manpower = { value = PREV.UKR_an124_civil_weight multiply = 0.002 } }
+	}
+	if = {
+		limit = {
+			controls_state = 698
+			check_variable = { UKR_an124_civil > 0 }
+			698 = { NOT = { has_dynamic_modifier = { modifier = UKR_an124_airlines_hub } } }
+		}
+		698 = { add_dynamic_modifier = { modifier = UKR_an124_airlines_hub } }
+	}
+	else_if = {
+		limit = {
+			OR = {
+				NOT = { controls_state = 698 }
+				check_variable = { UKR_an124_civil < 1 }
+			}
+			698 = { has_dynamic_modifier = { modifier = UKR_an124_airlines_hub } }
+		}
+		698 = { remove_dynamic_modifier = { modifier = UKR_an124_airlines_hub } }
+	}
+
+	force_update_dynamic_modifier = yes
+}
+
+UKR_antonov_monthly_income = {
+	if = {
+		limit = {
+			controls_state = 698
+			check_variable = { UKR_an124_civil > 0 }
+		}
+		set_temp_variable = { treasury_change = { value = UKR_an124_civil_weight multiply = 0.002 } }
+		if = {
+			limit = { has_country_flag = UKR_an124_charter_signed }
+			multiply_temp_variable = { treasury_change = 1.5 }
+		}
+		if = {
+			limit = { has_war = yes }
+			multiply_temp_variable = { treasury_change = 0.6 }
+		}
+		modify_treasury_effect = yes
+		if = {
+			limit = { has_dlc = "Arms Against Tyranny" }
+			mio:UKR_antonov_aircraft_manufacturer = { add_mio_funds = 30 }
+		}
+	}
+	if = {
+		limit = {
+			controls_state = 698
+			has_country_flag = UKR_an225_second_in_service
+		}
+		set_temp_variable = { treasury_change = 0.004 }
+		modify_treasury_effect = yes
+	}
+}
+
+# Creates the upgraded An-124 design once; the better one if the avionics allow it.
+UKR_an124_create_upgraded_variant = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		if = { limit = { NOT = { has_tech = gen_4_large } } set_technology = { gen_4_large = 1 popup = no } }
+		if = { limit = { NOT = { has_tech = countermeasures_1 } } set_technology = { countermeasures_1 = 1 popup = no } }
+		if = { limit = { NOT = { has_tech = redundant_1 } } set_technology = { redundant_1 = 1 popup = no } }
+		if = {
+			limit = {
+				has_tech = avionics_4
+				NOT = { has_country_flag = UKR_an124_200m_variant_created }
+			}
+			if = { limit = { NOT = { has_tech = engines_3 } } set_technology = { engines_3 = 1 popup = no } }
+			set_country_flag = UKR_an124_200m_variant_created
+			create_equipment_variant = {
+				name = "An-124-200M-150"
+				type = large_plane_air_transport_airframe_2
+				parent_version = 0
+				modules = {
+					fixed_main_weapon_slot = weap_buff_transport
+					fixed_gun_slot = empty
+					engine_type_slot = engine_jet_six_3
+					avionics_type_slot = avionics_manned_5
+					wingform_type_slot = wing_swept
+					special_slot_type_1 = spec_countermeasures_1
+					special_slot_type_2 = spec_redundant_2
+					special_slot_type_3 = empty
+					fixed_auxiliary_weapon_slot_1 = empty
+					fixed_auxiliary_weapon_slot_2 = empty
+					fixed_auxiliary_weapon_slot_3 = empty
+					special_slot_type_4 = empty
+				}
+				upgrades = { plane_bba_engine_upgrade = 10 }
+				design_team = mio:UKR_antonov_aircraft_manufacturer
+				icon = "GFX_SOV_AIR_An_124"
+				model = "cv_medium_plane_air_transport_airframe_1_entity"
+			}
+		}
+		else_if = {
+			limit = {
+				NOT = { has_tech = avionics_4 }
+				NOT = { has_country_flag = UKR_an124_100m_variant_created }
+			}
+			if = { limit = { NOT = { has_tech = engines_2 } } set_technology = { engines_2 = 1 popup = no } }
+			if = { limit = { NOT = { has_tech = avionics_2 } } set_technology = { avionics_2 = 1 popup = no } }
+			set_country_flag = UKR_an124_100m_variant_created
+			create_equipment_variant = {
+				name = "An-124-100M-150"
+				type = large_plane_air_transport_airframe_2
+				parent_version = 0
+				modules = {
+					fixed_main_weapon_slot = weap_buff_transport
+					fixed_gun_slot = empty
+					engine_type_slot = engine_jet_six_2
+					avionics_type_slot = avionics_manned_3
+					wingform_type_slot = wing_swept
+					special_slot_type_1 = spec_countermeasures_1
+					special_slot_type_2 = spec_redundant_2
+					special_slot_type_3 = empty
+					fixed_auxiliary_weapon_slot_1 = empty
+					fixed_auxiliary_weapon_slot_2 = empty
+					fixed_auxiliary_weapon_slot_3 = empty
+					special_slot_type_4 = empty
+				}
+				upgrades = { plane_bba_engine_upgrade = 10 }
+				design_team = mio:UKR_antonov_aircraft_manufacturer
+				icon = "GFX_SOV_AIR_An_124"
+				model = "cv_medium_plane_air_transport_airframe_1_entity"
+			}
+		}
+	}
+}
+
+# Input: UKR_an124_amount (temp), negative takes airframes out of the stockpile.
+UKR_an124_add_airframes = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		add_equipment_to_stockpile = {
+			type = large_plane_air_transport_airframe_2
+			variant_name = "An-124 Ruslan"
+			amount = UKR_an124_amount
+			producer = UKR
+		}
+	}
+	else = {
+		add_equipment_to_stockpile = { type = transport_plane3 amount = UKR_an124_amount producer = UKR }
+	}
+}
+
+# Input: UKR_an124_amount (temp).
+UKR_an124_add_upgraded_airframes = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		UKR_an124_create_upgraded_variant = yes
+		if = {
+			limit = { has_country_flag = UKR_an124_200m_variant_created }
+			add_equipment_to_stockpile = {
+				type = large_plane_air_transport_airframe_2
+				variant_name = "An-124-200M-150"
+				amount = UKR_an124_amount
+				producer = UKR
+			}
+		}
+		else = {
+			add_equipment_to_stockpile = {
+				type = large_plane_air_transport_airframe_2
+				variant_name = "An-124-100M-150"
+				amount = UKR_an124_amount
+				producer = UKR
+			}
+		}
+	}
+	else = {
+		if = {
+			limit = { has_tech = transport_plane4 }
+			add_equipment_to_stockpile = { type = transport_plane4 amount = UKR_an124_amount producer = UKR }
+		}
+		else = {
+			add_equipment_to_stockpile = { type = transport_plane3 amount = UKR_an124_amount producer = UKR }
+		}
+	}
+}
+
+UKR_an124_start_production = {
+	if = {
+		limit = {
+			has_dlc = "By Blood Alone"
+			has_country_flag = UKR_an124_200m_variant_created
+		}
+		add_equipment_production = {
+			equipment = {
+				type = large_plane_air_transport_airframe_2
+				version_name = "An-124-200M-150"
+				creator = "UKR"
+			}
+			requested_factories = 2
+			amount = 8
+		}
+	}
+	else_if = {
+		limit = {
+			has_dlc = "By Blood Alone"
+			has_country_flag = UKR_an124_100m_variant_created
+		}
+		add_equipment_production = {
+			equipment = {
+				type = large_plane_air_transport_airframe_2
+				version_name = "An-124-100M-150"
+				creator = "UKR"
+			}
+			requested_factories = 2
+			amount = 8
+		}
+	}
+	else_if = {
+		limit = { NOT = { has_dlc = "By Blood Alone" } }
+		add_equipment_production = {
+			equipment = { type = transport_plane3 creator = "UKR" }
+			requested_factories = 2
+			amount = 8
+		}
+	}
+}
+
+# Takes one basic An-124 out of the stockpile. UKR_an124_taken = 1 only if one was really there.
+UKR_an124_withdraw_basic = {
+	set_temp_variable = { UKR_stock_before = num_equipment@large_plane_air_transport_airframe }
+	set_temp_variable = { UKR_an124_amount = -1 }
+	UKR_an124_add_airframes = yes
+	set_temp_variable = { UKR_stock_after = num_equipment@large_plane_air_transport_airframe }
+	if = {
+		limit = { check_variable = { var = UKR_stock_after value = UKR_stock_before compare = less_than } }
+		set_temp_variable = { UKR_an124_taken = 1 }
+	}
+}
+
+UKR_an124_withdraw_upgraded = {
+	set_temp_variable = { UKR_stock_before = num_equipment@large_plane_air_transport_airframe }
+	set_temp_variable = { UKR_an124_amount = -1 }
+	UKR_an124_add_upgraded_airframes = yes
+	set_temp_variable = { UKR_stock_after = num_equipment@large_plane_air_transport_airframe }
+	if = {
+		limit = { check_variable = { var = UKR_stock_after value = UKR_stock_before compare = less_than } }
+		set_temp_variable = { UKR_an124_taken = 1 }
+	}
+}
+
+UKR_an124_withdraw_for_return = {
+	set_temp_variable = { UKR_an124_taken = 0 }
+	if = {
+		limit = { check_variable = { UKR_an124_military_upgraded > 0 } }
+		UKR_an124_withdraw_upgraded = yes
+		if = {
+			limit = { check_variable = { UKR_an124_taken > 0 } }
+			subtract_from_variable = { UKR_an124_military_upgraded = 1 }
+			set_country_flag = UKR_an124_return_upgraded_flag
+		}
+	}
+	if = {
+		limit = {
+			check_variable = { UKR_an124_taken < 1 }
+			check_variable = { var = UKR_an124_military value = UKR_an124_military_upgraded compare = greater_than }
+		}
+		UKR_an124_withdraw_basic = yes
+	}
+	if = {
+		limit = { check_variable = { UKR_an124_taken > 0 } }
+		subtract_from_variable = { UKR_an124_military = 1 }
+		set_country_flag = UKR_an124_return_pending
+		set_temp_variable = { treasury_change = -0.01 }
+		modify_treasury_effect = yes
+	}
+}
+
+UKR_an124_withdraw_for_upgrade = {
+	set_temp_variable = { UKR_an124_taken = 0 }
+	UKR_an124_withdraw_basic = yes
+	if = {
+		limit = { check_variable = { UKR_an124_taken > 0 } }
+		subtract_from_variable = { UKR_an124_military = 1 }
+		set_country_flag = UKR_an124_military_in_shop
+		set_temp_variable = { treasury_change = -0.03 }
+		modify_treasury_effect = yes
+	}
+}
