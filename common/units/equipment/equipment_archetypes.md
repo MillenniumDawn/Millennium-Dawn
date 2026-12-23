@@ -26,7 +26,7 @@ nuclear_missile_equipment Intercontinental Ballistic Missiles
 guided_missile_equipment Ground Launched Cruise Missiles
 hypersonic_missile_equipment Hypersonic Cruise Missiles
 sam_missile_equipment Surface to Air Missiles
-Missile
+satellite_type
 corvette Corvette
 stealth_corvette Stealth Corvette
 frigate Frigate
