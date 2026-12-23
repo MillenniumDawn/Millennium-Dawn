@@ -12,7 +12,7 @@ You can turn the system off with the **Disable Public War Weariness** game rule.
 Weariness is a score from 0 to 100, recalculated on the first of each month.
 
 - **War length:** 2 points per month after the first year of your longest current war.
-- **Casualties:** 10 points per 1,000 casualties per million citizens, after the first 1,000. Only casualties since your last peace count. Citizens are counted when the war starts, so losing or taking territory does not change the rate.
+- **Casualties:** 10 points per 1,000 casualties per million citizens, after the first 1,000. Only casualties since your last peace count. Citizens are counted when the war starts, so losing or taking territory does not change the rate. Countries with fewer than 1 million citizens count as having 1 million.
 - **Defensive wars:** If you are not fighting any offensive war, the score is halved.
 - **World tension:** At 60% world tension or higher, the score is halved again.
 - **Government support:** Below 30% combined support for the ruling party and its coalition partners, existing Weariness rises by up to 15% before the cap. For example, 20% government support raises a score of 40 to 42. This applies regardless of government type or election rules. Missing government data leaves the score unchanged.
