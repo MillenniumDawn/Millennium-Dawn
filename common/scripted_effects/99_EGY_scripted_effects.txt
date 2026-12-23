@@ -5718,6 +5718,7 @@ EGY_inaugurate_sisi = {
 	}
 	newline = yes
 	custom_effect_tooltip = EGY_sisi_modifier_added_tt
+	EGY_open_cooperation = yes
 	EGY_end_the_transition = yes
 	hidden_effect = {
 		news_event = { id = egypt_sisi.11 days = 1 }
@@ -5897,5 +5898,303 @@ EGY_the_gulf_buys_influence = {
 		set_temp_variable = { tag_index = UAE.id }
 		set_temp_variable = { influence_target = EGY.id }
 		change_influence_percentage = yes
+	}
+}
+
+EGY_bump_cooperation_gui = {
+	if = {
+		limit = {
+			is_ai = no
+			check_variable = { global.EGY_cooperation_dirty_update_var < 10000 }
+		}
+		add_to_variable = { global.EGY_cooperation_dirty_update_var = 1 }
+	}
+	else_if = {
+		limit = { is_ai = no }
+		set_variable = { global.EGY_cooperation_dirty_update_var = 1 }
+	}
+}
+
+EGY_open_cooperation = {
+	custom_effect_tooltip = EGY_open_cooperation_tt
+	hidden_effect = {
+		clear_array = global.EGY_cooperation_partners
+		add_to_array = { global.EGY_cooperation_partners = SAU }
+		add_to_array = { global.EGY_cooperation_partners = UAE }
+		add_to_array = { global.EGY_cooperation_partners = QAT }
+		add_to_array = { global.EGY_cooperation_partners = USA }
+		add_to_array = { global.EGY_cooperation_partners = FRA }
+		add_to_array = { global.EGY_cooperation_partners = GER }
+		add_to_array = { global.EGY_cooperation_partners = SOV }
+		add_to_array = { global.EGY_cooperation_partners = CHI }
+		add_to_array = { global.EGY_cooperation_partners = RAJ }
+		add_to_array = { global.EGY_cooperation_partners = SUD }
+		add_to_array = { global.EGY_cooperation_partners = ETH }
+		add_to_array = { global.EGY_cooperation_partners = LBA }
+		add_to_array = { global.EGY_cooperation_partners = GRE }
+		add_to_array = { global.EGY_cooperation_partners = TUR }
+		add_to_array = { global.EGY_cooperation_partners = ISR }
+		for_each_scope_loop = {
+			array = global.EGY_cooperation_partners
+			set_variable = { EGY_cooperation = { value = opinion@EGY multiply = 0.02 add = 1 } }
+			clamp_variable = { var = EGY_cooperation min = 1 max = 2.4 }
+			set_variable = { EGY_cooperation_tier = 1 }
+			set_variable = { EGY_cooperation_bonus = 0 }
+			set_variable = { EGY_cooperation_step = 0.01 }
+		}
+		UAE = { set_variable = { EGY_cooperation_step = 0.02 } }
+		QAT = { set_variable = { EGY_cooperation_step = -0.02 } }
+		ETH = { set_variable = { EGY_cooperation_step = 0.02 } }
+		ISR = { set_variable = { EGY_cooperation_step = 0.02 } }
+		set_variable = { EGY_selected_partner = SAU }
+		set_variable = { EGY_improving_count = 0 }
+		set_country_flag = EGY_cooperation_open
+		EGY_cooperation_weekly_tick = yes
+	}
+}
+
+EGY_close_cooperation = {
+	for_each_scope_loop = {
+		array = global.EGY_cooperation_partners
+		set_variable = { EGY_cooperation = 1 }
+		set_temp_variable = { partner = THIS.id }
+		EGY = { EGY_update_cooperation_tier = yes }
+		clr_country_flag = EGY_improving_cooperation
+		clr_country_flag = EGY_strategic_partner
+	}
+	EGY_update_cooperation_cost = yes
+	clr_country_flag = EGY_cooperation_open
+}
+
+EGY_cooperation_weekly_tick = {
+	if = {
+		limit = { NOT = { has_political_power > 0 } }
+		for_each_scope_loop = {
+			array = global.EGY_cooperation_partners
+			clr_country_flag = EGY_improving_cooperation
+		}
+	}
+	for_each_scope_loop = {
+		array = global.EGY_cooperation_partners
+		if = {
+			limit = { NOT = { EGY_partner_can_cooperate = yes } }
+			set_variable = { EGY_cooperation = 1 }
+			clr_country_flag = EGY_improving_cooperation
+		}
+		else_if = {
+			limit = { has_country_flag = EGY_improving_cooperation }
+			add_to_variable = { EGY_cooperation = 0.14 }
+		}
+		else = {
+			set_temp_variable = { cooperation_loss = { value = opinion@EGY multiply = -0.005 add = 1 multiply = 0.023 } }
+			if = {
+				limit = { check_variable = { EGY_cooperation > 3.5 } }
+				multiply_temp_variable = { cooperation_loss = 2 }
+			}
+			subtract_from_variable = { EGY_cooperation = cooperation_loss }
+		}
+		clamp_variable = { var = EGY_cooperation min = 1 max = 5.5 }
+		set_temp_variable = { partner = THIS.id }
+		EGY = { EGY_update_cooperation_tier = yes }
+	}
+	EGY_update_cooperation_cost = yes
+}
+
+EGY_update_cooperation_cost = {
+	set_temp_variable = { improving = 0 }
+	for_each_scope_loop = {
+		array = global.EGY_cooperation_partners
+		if = {
+			limit = { has_country_flag = EGY_improving_cooperation }
+			add_to_temp_variable = { improving = 1 }
+		}
+	}
+	set_variable = { EGY_improving_count = improving }
+	set_variable = { EGY_sisi_political_power_gain = { value = improving multiply = -0.25 } }
+}
+
+EGY_update_cooperation_tier = {
+	var:partner = {
+		set_temp_variable = { new_tier = EGY_cooperation }
+		round_temp_variable = new_tier
+		clamp_temp_variable = { var = new_tier min = 1 max = 5 }
+		set_temp_variable = { cooperation_bonus = { value = new_tier subtract = EGY_cooperation_tier multiply = EGY_cooperation_step } }
+	}
+	if = {
+		limit = { NOT = { check_variable = { cooperation_bonus = 0 } } }
+		var:partner = { set_variable = { EGY_cooperation_tier = new_tier } }
+		EGY_add_cooperation_bonus = yes
+	}
+}
+
+EGY_add_cooperation_bonus = {
+	var:partner = { add_to_variable = { EGY_cooperation_bonus = cooperation_bonus } }
+	if = {
+		limit = { check_variable = { partner = SAU.id } }
+		add_to_variable = { EGY_sisi_return_on_investment_modifier = cooperation_bonus }
+	}
+	else_if = {
+		limit = { check_variable = { partner = UAE.id } }
+		add_to_variable = { EGY_sisi_production_speed_offices_factor = cooperation_bonus }
+	}
+	else_if = {
+		limit = { check_variable = { partner = QAT.id } }
+		add_to_variable = { EGY_sisi_fossil_pp_fuel_consumption_modifier = cooperation_bonus }
+	}
+	else_if = {
+		limit = { check_variable = { partner = USA.id } }
+		add_to_variable = { EGY_sisi_army_org_factor = cooperation_bonus }
+	}
+	else_if = {
+		limit = { check_variable = { partner = FRA.id } }
+		add_to_variable = { EGY_sisi_air_mission_efficiency = cooperation_bonus }
+	}
+	else_if = {
+		limit = { check_variable = { partner = GER.id } }
+		add_to_variable = { EGY_sisi_civilian_factories_productivity = cooperation_bonus }
+	}
+	else_if = {
+		limit = { check_variable = { partner = SOV.id } }
+		add_to_variable = { EGY_sisi_energy_gain_multiplier = cooperation_bonus }
+	}
+	else_if = {
+		limit = { check_variable = { partner = CHI.id } }
+		add_to_variable = { EGY_sisi_production_speed_buildings_factor = cooperation_bonus }
+	}
+	else_if = {
+		limit = { check_variable = { partner = RAJ.id } }
+		add_to_variable = { EGY_sisi_offices_productivity = cooperation_bonus }
+	}
+	else_if = {
+		limit = { check_variable = { partner = SUD.id } }
+		add_to_variable = { EGY_sisi_agricolture_productivity_modifier = cooperation_bonus }
+	}
+	else_if = {
+		limit = { check_variable = { partner = ETH.id } }
+		add_to_variable = { EGY_sisi_foreign_influence_continent_modifier = cooperation_bonus }
+	}
+	else_if = {
+		limit = { check_variable = { partner = LBA.id } }
+		add_to_variable = { EGY_sisi_oil_export_multiplier_modifier = cooperation_bonus }
+	}
+	else_if = {
+		limit = { check_variable = { partner = GRE.id } }
+		add_to_variable = { EGY_sisi_resource_export_multiplier_modifier = cooperation_bonus }
+	}
+	else_if = {
+		limit = { check_variable = { partner = TUR.id } }
+		add_to_variable = { EGY_sisi_production_speed_industrial_complex_factor = cooperation_bonus }
+	}
+	else_if = {
+		limit = { check_variable = { partner = ISR.id } }
+		add_to_variable = { EGY_sisi_terror_threat_detection_modifier = cooperation_bonus }
+	}
+}
+
+EGY_raise_cooperation = {
+	if = {
+		limit = { var:partner = { EGY_partner_can_cooperate = yes } }
+		custom_effect_tooltip = EGY_raise_cooperation_tt
+		hidden_effect = {
+			var:partner = {
+				add_to_variable = { EGY_cooperation = cooperation_steps }
+				clamp_variable = { var = EGY_cooperation min = 1 max = 5.5 }
+			}
+			EGY_update_cooperation_tier = yes
+		}
+	}
+}
+
+EGY_lower_cooperation = {
+	if = {
+		limit = { var:partner = { EGY_partner_can_cooperate = yes } }
+		custom_effect_tooltip = EGY_lower_cooperation_tt
+		hidden_effect = {
+			var:partner = {
+				subtract_from_variable = { EGY_cooperation = cooperation_steps }
+				clamp_variable = { var = EGY_cooperation min = 1 max = 5.5 }
+			}
+			EGY_update_cooperation_tier = yes
+		}
+	}
+}
+
+EGY_sign_strategic_partnership = {
+	custom_effect_tooltip = EGY_strategic_partnership_tt
+	hidden_effect = {
+		var:partner = {
+			set_country_flag = EGY_strategic_partner
+			set_temp_variable = { cooperation_bonus = EGY_cooperation_bonus }
+			multiply_variable = { EGY_cooperation_step = 2 }
+		}
+		EGY_add_cooperation_bonus = yes
+	}
+	set_temp_variable = { cooperation_steps = 1 }
+	if = {
+		limit = { check_variable = { partner = SAU.id } }
+		set_temp_variable = { partner = QAT.id }
+		EGY_lower_cooperation = yes
+	}
+	else_if = {
+		limit = { check_variable = { partner = UAE.id } }
+		set_temp_variable = { partner = QAT.id }
+		EGY_lower_cooperation = yes
+		set_temp_variable = { partner = TUR.id }
+		EGY_lower_cooperation = yes
+	}
+	else_if = {
+		limit = { check_variable = { partner = QAT.id } }
+		set_temp_variable = { partner = SAU.id }
+		EGY_lower_cooperation = yes
+		set_temp_variable = { partner = UAE.id }
+		EGY_lower_cooperation = yes
+	}
+	else_if = {
+		limit = { check_variable = { partner = USA.id } }
+		set_temp_variable = { partner = SOV.id }
+		EGY_lower_cooperation = yes
+	}
+	else_if = {
+		limit = { check_variable = { partner = SOV.id } }
+		set_temp_variable = { partner = USA.id }
+		EGY_lower_cooperation = yes
+	}
+	else_if = {
+		limit = { check_variable = { partner = CHI.id } }
+		set_temp_variable = { partner = USA.id }
+		EGY_lower_cooperation = yes
+		set_temp_variable = { partner = RAJ.id }
+		EGY_lower_cooperation = yes
+	}
+	else_if = {
+		limit = { check_variable = { partner = RAJ.id } }
+		set_temp_variable = { partner = CHI.id }
+		EGY_lower_cooperation = yes
+	}
+	else_if = {
+		limit = { check_variable = { partner = SUD.id } }
+		set_temp_variable = { partner = ETH.id }
+		EGY_lower_cooperation = yes
+	}
+	else_if = {
+		limit = { check_variable = { partner = ETH.id } }
+		set_temp_variable = { partner = SUD.id }
+		EGY_lower_cooperation = yes
+	}
+	else_if = {
+		limit = { check_variable = { partner = TUR.id } }
+		set_temp_variable = { partner = GRE.id }
+		EGY_lower_cooperation = yes
+	}
+	else_if = {
+		limit = {
+			OR = {
+				check_variable = { partner = FRA.id }
+				check_variable = { partner = LBA.id }
+				check_variable = { partner = GRE.id }
+			}
+		}
+		set_temp_variable = { partner = TUR.id }
+		EGY_lower_cooperation = yes
 	}
 }

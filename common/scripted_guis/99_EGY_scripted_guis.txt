@@ -270,6 +270,64 @@ scripted_gui = {
 		}
 	}
 
+	EGY_cooperation_ui = {
+		context_type = decision_category
+		window_name = "EGY_cooperation_ui_window"
+		dirty = global.EGY_cooperation_dirty_update_var
+		ai_enabled = { always = no }
+
+		dynamic_lists = {
+			egy_cooperation_grid = {
+				array = global.EGY_cooperation_partners
+				entry_container = "EGY_cooperation_entry"
+				change_scope = yes
+			}
+		}
+
+		effects = {
+			egy_partner_flag_click = {
+				log = "[GetDateText]: [Root.GetTag]: EGY_cooperation_ui partner selected"
+				set_temp_variable = { partner = THIS.id }
+				ROOT = {
+					set_variable = { EGY_selected_partner = partner }
+					EGY_bump_cooperation_gui = yes
+				}
+			}
+			egy_partner_improve_click = {
+				log = "[GetDateText]: [Root.GetTag]: EGY_cooperation_ui improve relations clicked"
+				set_country_flag = EGY_improving_cooperation
+				ROOT = {
+					EGY_update_cooperation_cost = yes
+					EGY_bump_cooperation_gui = yes
+				}
+			}
+			egy_partner_stop_click = {
+				log = "[GetDateText]: [Root.GetTag]: EGY_cooperation_ui improve relations stopped"
+				clr_country_flag = EGY_improving_cooperation
+				ROOT = {
+					EGY_update_cooperation_cost = yes
+					EGY_bump_cooperation_gui = yes
+				}
+			}
+		}
+
+		triggers = {
+			egy_partner_improve_visible = { NOT = { has_country_flag = EGY_improving_cooperation } }
+			egy_partner_improve_click_enabled = {
+				EGY_partner_can_cooperate = yes
+				ROOT = {
+					has_political_power > 0
+					check_variable = { EGY_improving_count < 5 }
+				}
+			}
+			egy_partner_stop_visible = { has_country_flag = EGY_improving_cooperation }
+		}
+
+		properties = {
+			egy_partner_flag = { image = "[THIS.GetFlag]" }
+		}
+	}
+
 	EGY_arms_suppliers_ui = {
 		context_type = decision_category
 		window_name = "EGY_arms_suppliers_ui_window"
