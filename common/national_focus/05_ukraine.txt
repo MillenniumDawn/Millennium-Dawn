@@ -22534,4 +22534,84 @@ focus_tree = {
 			modifier = { factor = 2 ai_is_threatened = yes }
 		}
 	}
+
+	# The Kuvaldin easter egg
+	focus = {
+		id = UKR_kuvaldin_roots
+		icon = transitiontomedia
+		x = 100
+		y = 0
+		allow_branch = {
+			has_game_rule = { rule = UKR_kuvaldin_rule option = ENABLED }
+			has_country_flag = UKR_kuvaldin_mfa
+		}
+		cost = 5
+		ai_will_do = { base = 0 }
+		search_filters = { FOCUS_FILTER_POLITICAL }
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_kuvaldin_roots"
+			add_political_power = 25
+		}
+	}
+
+	focus = {
+		id = UKR_kuvaldin_forum
+		icon = trade_with_europe
+		prerequisite = { focus = UKR_kuvaldin_roots }
+		x = 0
+		y = 1
+		relative_position_id = UKR_kuvaldin_roots
+		cost = 5
+		ai_will_do = { base = 0 }
+		search_filters = { FOCUS_FILTER_INFLUENCE }
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_kuvaldin_forum"
+			add_political_power = 25
+		}
+	}
+
+	focus = {
+		id = UKR_kuvaldin_union
+		icon = free_independent_alliance
+		prerequisite = { focus = UKR_kuvaldin_forum }
+		x = 0
+		y = 1
+		relative_position_id = UKR_kuvaldin_forum
+		cost = 5
+		ai_will_do = { base = 0 }
+		available = {
+			country_exists = NIG
+			custom_trigger_tooltip = {
+				tooltip = UKR_kuvaldin_ukr_influence_tt
+				NIG = {
+					any_of = {
+						array = influence_array
+						value = v
+						index = i
+						var:v = { tag = UKR }
+						check_variable = { influence_array_val^i > 4.999 }
+					}
+				}
+			}
+			custom_trigger_tooltip = {
+				tooltip = UKR_kuvaldin_sov_influence_tt
+				NIG = {
+					NOT = {
+						any_of = {
+							array = influence_array
+							value = v
+							index = i
+							var:v = { tag = SOV }
+							check_variable = { influence_array_val^i > 10 }
+						}
+					}
+				}
+			}
+		}
+		search_filters = { FOCUS_FILTER_INFLUENCE }
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus UKR_kuvaldin_union"
+			NIG = { country_event = { id = ukraine_kuvaldin.10 days = 3 } }
+		}
+	}
 }
