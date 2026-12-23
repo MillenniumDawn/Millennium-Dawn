@@ -30,6 +30,7 @@ recalculate_influence = {
 
 # Effect: sort_influence
 # Purpose: This is the main effect that is used to sort the influence array
+# Run it after writing influence_array directly: the change effects below rely on the order and never re-sort
 sort_influence = {
 	resize_temp_array = {
 		array = influence_array_val_temp
@@ -93,40 +94,42 @@ sort_influence = {
 # Effect: calculate_influence_percentage
 # Purpose: This is the main effect that is used to calculate the influence drift percentage
 calculate_influence_percentage = {
-	set_variable = { democratic_drift_influence_var = 0 }
-	set_variable = { neutrality_drift_influence_var = 0 }
-	set_variable = { communism_drift_influence_var = 0 }
-	set_variable = { nationalist_drift_influence_var = 0 }
-	set_variable = { fascism_drift_influence_var = 0 }
+	set_temp_variable = { democratic_sum = 0 }
+	set_temp_variable = { neutrality_sum = 0 }
+	set_temp_variable = { communism_sum = 0 }
+	set_temp_variable = { nationalist_sum = 0 }
+	set_temp_variable = { fascism_sum = 0 }
 
-	for_loop_effect = {
-		end = influence_array_val^num
-		if = { limit = { var:influence_array^v = { has_government = democratic } }
-			add_to_variable = { democratic_drift_influence_var = influence_array_val^v }
+	for_each_loop = {
+		array = influence_array
+		value = v
+		index = i
+		if = { limit = { var:v = { has_government = democratic } }
+			add_to_temp_variable = { democratic_sum = influence_array_val^i }
 		}
-		else_if = { limit = { var:influence_array^v = { has_government = neutrality } }
-			add_to_variable = { neutrality_drift_influence_var = influence_array_val^v }
+		else_if = { limit = { var:v = { has_government = neutrality } }
+			add_to_temp_variable = { neutrality_sum = influence_array_val^i }
 		}
-		else_if = { limit = { var:influence_array^v = { has_government = communism } }
-			add_to_variable = { communism_drift_influence_var = influence_array_val^v }
+		else_if = { limit = { var:v = { has_government = communism } }
+			add_to_temp_variable = { communism_sum = influence_array_val^i }
 		}
-		else_if = { limit = { var:influence_array^v = { has_government = nationalist } }
-			add_to_variable = { nationalist_drift_influence_var = influence_array_val^v }
+		else_if = { limit = { var:v = { has_government = nationalist } }
+			add_to_temp_variable = { nationalist_sum = influence_array_val^i }
 		}
-		else_if = { limit = { var:influence_array^v = { has_government = fascism } }
-			add_to_variable = { fascism_drift_influence_var = influence_array_val^v }
+		else_if = { limit = { var:v = { has_government = fascism } }
+			add_to_temp_variable = { fascism_sum = influence_array_val^i }
 		}
 	}
+
+	set_variable = { democratic_drift_influence_var = { value = democratic_sum multiply = 0.001 } }
+	set_variable = { neutrality_drift_influence_var = { value = neutrality_sum multiply = 0.001 } }
+	set_variable = { communism_drift_influence_var = { value = communism_sum multiply = 0.001 } }
+	set_variable = { nationalist_drift_influence_var = { value = nationalist_sum multiply = 0.001 } }
+	set_variable = { fascism_drift_influence_var = { value = fascism_sum multiply = 0.001 } }
 
 	if = { limit = { NOT = { has_dynamic_modifier = { modifier = influence_drift_modifier } } }
 		add_dynamic_modifier = { modifier = influence_drift_modifier }
 	}
-
-	multiply_variable = { nationalist_drift_influence_var = 0.001 }
-	multiply_variable = { fascism_drift_influence_var = 0.001 }
-	multiply_variable = { neutrality_drift_influence_var = 0.001 }
-	multiply_variable = { communism_drift_influence_var = 0.001 }
-	multiply_variable = { democratic_drift_influence_var = 0.001 }
 }
 
 # Influence actions, shared by the influence GUI and the AI pulse (influence.500).
@@ -595,12 +598,16 @@ automation_influence_daily = {
 # Parameters:
 # - percent_change: The percentage change to the domestic share
 change_domestic_influence_percentage = {
-	add_to_variable = { domestic_influence_amount = percent_change }
-	set_temp_variable = { skip_index = -1 }
-	set_temp_variable = { held_value = domestic_influence_amount }
-	set_temp_variable = { scale_domestic = 0 }
-	redistribute_influence_pool = yes
-	recalculate_influence = yes
+	set_temp_variable = { held_value = { value = domestic_influence_amount add = percent_change clamp = { min = 0 max = 100 } } }
+	set_temp_variable = {
+		influence_scale = {
+			value = 100
+			subtract = held_value
+			divide = { value = 100 subtract = domestic_influence_amount max = 0.01 }
+		}
+	}
+	rescale_influencers = yes
+	finish_influence_change = yes
 
 	custom_effect_tooltip = change_domestic_influence_percentage_tt
 }
@@ -611,51 +618,90 @@ change_domestic_influence_percentage = {
 # - percent_change: The percentage change to the influence
 # - influencer_index: The index of the influencer nation, supports all native country scopes
 change_current_influencer_index_percentage = {
-	set_temp_variable = { percent_change_temp = percent_change }
-	add_to_variable = { influence_array_val^influencer_index = percent_change_temp }
-	set_temp_variable = { skip_index = influencer_index }
-	set_temp_variable = { held_value = influence_array_val^influencer_index }
-	set_temp_variable = { scale_domestic = 1 }
-	redistribute_influence_pool = yes
-	recalculate_influence = yes
+	set_temp_variable = { held_tag = influence_array^influencer_index }
+	set_temp_variable = { held_value = { value = influence_array_val^influencer_index add = percent_change clamp = { min = 0 max = 100 } } }
+	# Domestic counts as at least 1, so a country with no independence left can regain some
+	set_temp_variable = {
+		influence_scale = {
+			value = 100
+			subtract = held_value
+			divide = {
+				value = 100
+				subtract = influence_array_val^influencer_index
+				add = { value = 1 subtract = domestic_influence_amount max = 0 }
+				max = 0.01
+			}
+		}
+	}
 
-	set_temp_variable = { percent_change = percent_change_temp }
+	# Only this influencer can change rank: take it out, scale the rest, put it back in order
+	remove_from_array = { array = influence_array index = influencer_index }
+	remove_from_array = { array = influence_array_val index = influencer_index }
+	rescale_influencers = yes
+	if = { limit = { NOT = { check_variable = { held_value < 0.01 } } }
+		add_to_temp_variable = { foreign_sum = held_value }
+		if = {
+			limit = {
+				any_of = {
+					array = influence_array_val
+					value = v
+					index = i
+					check_variable = { v < held_value }
+					set_temp_variable = { insert_index = i }
+				}
+			}
+			add_to_array = { array = influence_array value = held_tag index = insert_index }
+			add_to_array = { array = influence_array_val value = held_value index = insert_index }
+		}
+		else = {
+			add_to_array = { influence_array = held_tag }
+			add_to_array = { influence_array_val = held_value }
+		}
+	}
+	finish_influence_change = yes
+
 	custom_effect_tooltip = change_index_influencer_tt
 }
 
-# Effect: redistribute_influence_pool
-# Purpose: Rescale the non-locked influence pool so every share sums to 100 after one actor is fixed.
+# Effect: rescale_influencers
+# Purpose: Scale every influencer by the same factor, which keeps influence_array sorted.
 # Parameters:
-# - skip_index: array index of the locked actor to exclude from the pool (-1 = exclude none)
-# - held_value: the locked actor's share; the pool is scaled to fill (100 - held_value)
-# - scale_domestic: 1 to treat domestic_influence_amount as part of the pool, 0 to leave it untouched
-redistribute_influence_pool = {
-	set_temp_variable = { influence_outlook_amount = 0 }
-	if = { limit = { check_variable = { scale_domestic = 1 } }
-		# Floor before summing so the pool is never empty and the shares still add up to 100
-		set_variable = { domestic_influence_amount = { value = domestic_influence_amount max = 1 } }
-		add_to_temp_variable = { influence_outlook_amount = domestic_influence_amount }
-	}
+# - influence_scale: the factor
+# Sets foreign_sum to the new total.
+rescale_influencers = {
+	set_temp_variable = { foreign_sum = 0 }
 	for_each_loop = {
 		array = influence_array_val
 		value = v
 		index = i
-		if = { limit = { NOT = { check_variable = { i = skip_index } } }
-			add_to_temp_variable = { influence_outlook_amount = v }
-		}
+		set_variable = { influence_array_val^i = { value = v multiply = influence_scale } }
+		add_to_temp_variable = { foreign_sum = influence_array_val^i }
 	}
+}
 
-	set_temp_variable = { temp_total = { value = 100 subtract = held_value divide = { value = influence_outlook_amount max = 0.01 } } }
-
-	if = { limit = { check_variable = { scale_domestic = 1 } }
-		multiply_variable = { domestic_influence_amount = temp_total }
-	}
-	for_each_loop = {
-		array = influence_array_val
-		index = i
-		if = { limit = { NOT = { check_variable = { i = skip_index } } }
-			multiply_variable = { influence_array_val^i = temp_total }
+# Effect: finish_influence_change
+# Purpose: Give domestic what the influencers leave, so shares always sum to 100, and update the drift.
+# Parameters:
+# - foreign_sum: total of every influencer's share
+finish_influence_change = {
+	hidden_effect = {
+		set_variable = { domestic_influence_amount = { value = 100 subtract = foreign_sum max = 0 } }
+		# The full sort also drops influencers that are gone or too small, so run it only for those
+		if = {
+			limit = {
+				any_of = {
+					array = influence_array
+					value = v
+					index = i
+					OR = {
+						check_variable = { influence_array_val^i < 0.01 }
+						NOT = { country_exists = var:v }
+					}
+				}
+			}
+			sort_influence = yes
 		}
+		calculate_influence_percentage = yes
 	}
 }
 
