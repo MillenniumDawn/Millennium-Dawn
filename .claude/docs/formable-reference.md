@@ -221,8 +221,9 @@ Call pattern. The setter must be immediately followed by the call:
   still gets the sentinel.
   `leaving_EU` never drops the EFS cosmetic or the sentinel.
 - 103 United Arab Republic: both announces in `UnitedArabRepublic.txt`, plus
-  `EGY_pan_arab_effort` and `LBA_strive_for_uar`. The `EGY_negot_*`,
-  `SYR_the_arab_union`, and `egypt.144` pre-announce sites latch but are not sentinel
+  `EGY_pan_arab_effort` and `LBA_strive_for_uar`. `can_lead_neo_baathist_uar` decides
+  who may hold the neo-Baathist union, Egypt under party 6 included. The
+  `SYR_the_arab_union` and `egypt.144` pre-announce sites latch but are not sentinel
   sites. The only identity with revocation: the falls-apart timeouts and `on_puppet`
   clear both ratchet variables. They key on `formed_*`, which `UAR_unite_*` clears, so a
   united-then-puppeted UAR keeps cosmetic and sentinel.
