@@ -1090,13 +1090,27 @@ EGY_military_cooperation = {
 		available = {
 			NOT = { has_war_with = USA }
 			NOT = { has_idea = EGY_spare_parts_withheld }
+			if = {
+				limit = { has_country_flag = EGY_pays_washington }
+				custom_override_tooltip = {
+					tooltip = EGY_treasury_covers_3_2_tt
+					check_variable = { treasury > 3.2 }
+				}
+			}
 		}
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision EGY_the_f16_block_52_order"
 			USA = { country_event = { id = egypt_mubarak.15 days = 2 } }
 			custom_effect_tooltip = TT_IF_THEY_ACCEPT
-			effect_tooltip = { EGY_receive_f16_block_52 = yes }
+			effect_tooltip = {
+				EGY_receive_f16_block_52 = yes
+				if = {
+					limit = { has_country_flag = EGY_pays_washington }
+					set_temp_variable = { treasury_change = -3.2 }
+					modify_treasury_effect = yes
+				}
+			}
 			custom_effect_tooltip = TT_IF_THEY_REJECT
 			effect_tooltip = { add_opinion_modifier = { target = USA modifier = military_aid_denied } }
 		}
@@ -1106,6 +1120,11 @@ EGY_military_cooperation = {
 			modifier = {
 				factor = 3
 				EGY_ai_historical_path = yes
+			}
+			modifier = {
+				factor = 0
+				has_country_flag = EGY_pays_washington
+				has_active_mission = bankruptcy_incoming_collapse
 			}
 		}
 	}
@@ -1237,16 +1256,10 @@ EGY_military_cooperation = {
 				NOT = { has_country_flag = EGY_arms_deal_pending }
 			}
 			if = {
-				limit = { has_country_flag = EGY_gulf_backing_flag }
+				limit = { NOT = { has_completed_focus = EGY_the_elysee_dinner } }
 				custom_override_tooltip = {
-					tooltip = EGY_treasury_covers_3_tt
-					check_variable = { treasury > 3 }
-				}
-			}
-			else = {
-				custom_override_tooltip = {
-					tooltip = EGY_treasury_covers_5_tt
-					check_variable = { treasury > 5 }
+					tooltip = EGY_treasury_covers_the_rafales_tt
+					EGY_treasury_covers_the_rafales = yes
 				}
 			}
 		}
@@ -1261,23 +1274,14 @@ EGY_military_cooperation = {
 			custom_effect_tooltip = EGY_rafale_sale_tt
 			effect_tooltip = {
 				EGY_receive_rafales = yes
-				if = {
-					limit = { has_country_flag = EGY_gulf_backing_flag }
-					custom_effect_tooltip = EGY_gulf_cofinancing_tt
-					set_temp_variable = { treasury_change = -3 }
-					modify_treasury_effect = yes
-				}
-				else = {
-					set_temp_variable = { treasury_change = -5 }
-					modify_treasury_effect = yes
-				}
+				EGY_pay_for_the_rafales = yes
 			}
 			newline = yes
 			custom_effect_tooltip = EGY_rafale_assembly_tt
 			effect_tooltip = {
 				custom_effect_tooltip = EGY_rafale_licence_tt
-				set_temp_variable = { treasury_change = -2 }
-				modify_treasury_effect = yes
+				set_temp_variable = { rafale_price = 2 }
+				EGY_pay_dassault = yes
 			}
 			newline = yes
 			custom_effect_tooltip = TT_IF_THEY_REJECT
@@ -1453,9 +1457,18 @@ EGY_military_cooperation = {
 				tooltip = EGY_no_arms_deal_pending_tt
 				NOT = { has_country_flag = EGY_arms_deal_pending }
 			}
-			custom_override_tooltip = {
-				tooltip = EGY_treasury_covers_4_tt
-				check_variable = { treasury > 4 }
+			if = {
+				limit = { has_country_flag = EGY_moscow_discount }
+				custom_override_tooltip = {
+					tooltip = EGY_treasury_covers_3_tt
+					check_variable = { treasury > 3 }
+				}
+			}
+			else = {
+				custom_override_tooltip = {
+					tooltip = EGY_treasury_covers_4_tt
+					check_variable = { treasury > 4 }
+				}
 			}
 		}
 
@@ -1465,13 +1478,21 @@ EGY_military_cooperation = {
 				set_country_flag = { flag = EGY_arms_deal_pending value = 1 days = 90 }
 				set_variable = { EGY_arms_deal = 2 }
 				set_variable = { EGY_arms_deal_price = 4 }
+				if = {
+					limit = { has_country_flag = EGY_moscow_discount }
+					set_variable = { EGY_arms_deal_price = 3 }
+				}
 				SOV = { country_event = { id = egypt_air.1 days = 2 } }
 			}
 			custom_effect_tooltip = EGY_arms_request_sov_tt
 			custom_effect_tooltip = TT_IF_THEY_ACCEPT
 			effect_tooltip = {
 				EGY_receive_su35 = yes
-				set_temp_variable = { treasury_change = -4 }
+				if = {
+					limit = { has_country_flag = EGY_moscow_discount }
+					set_temp_variable = { treasury_change = -3 }
+				}
+				else = { set_temp_variable = { treasury_change = -4 } }
 				modify_treasury_effect = yes
 			}
 			custom_effect_tooltip = EGY_washington_reaction_tt
@@ -9851,47 +9872,197 @@ EGY_foreign_cooperation = {
 
 		ai_will_do = { base = 0 }
 	}
-}
 
-EGY_red_lines = {
-	EGY_arm_the_east = {
-		icon = generic_army_support
-		cost = 25
-		days_re_enable = 180
-
-		visible = {
-			has_completed_focus = EGY_the_sirte_line
-			country_exists = HOR
-		}
+	EGY_the_gulf_is_waiting = {
+		icon = border_war
+		days_mission_timeout = 60
+		is_good = no
+		selectable_mission = no
 
 		available = {
-			NOT = { has_war_with = HOR }
-			has_equipment = { infantry_weapons_type > 1499 }
+			custom_override_tooltip = {
+				tooltip = EGY_no_gulf_ally_stands_alone_tt
+				NOT = { EGY_a_gulf_ally_stands_alone = yes }
+			}
+		}
+
+		activation = { always = no }
+
+		timeout_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_the_gulf_is_waiting"
+			custom_effect_tooltip = EGY_the_gulf_shield_ends_tt
+			hidden_effect = { EGY_end_the_gulf_shield = yes }
+		}
+	}
+
+	EGY_balance_between_the_blocs = {
+		icon = negotiate_icon
+		days_mission_timeout = 730
+		is_good = yes
+		selectable_mission = no
+
+		available = {
+			hidden_trigger = { always = no }
+			custom_override_tooltip = {
+				tooltip = EGY_holds_both_sides_tt
+				EGY_holds_both_sides = yes
+			}
+		}
+
+		activation = { always = no }
+
+		timeout_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_balance_between_the_blocs"
+			if = {
+				limit = { EGY_holds_both_sides = yes }
+				custom_effect_tooltip = EGY_two_strategic_partners_tt
+				hidden_effect = { set_country_flag = EGY_two_strategic_partners }
+			}
+			else = { country_event = { id = egypt_sisi.66 days = 1 } }
+		}
+	}
+
+	EGY_the_gas_field = {
+		icon = oil
+		days_mission_timeout = 365
+		is_good = yes
+		selectable_mission = no
+
+		available = { hidden_trigger = { always = no } }
+
+		activation = { always = no }
+
+		timeout_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_the_gas_field"
+			EGY_open_the_gas_field = yes
+		}
+	}
+
+	EGY_the_european_payday = {
+		icon = european_union
+		days_mission_timeout = 730
+		is_good = yes
+		selectable_mission = no
+
+		available = {
+			hidden_trigger = { always = no }
+			has_stability > 0.5
+			NOT = { has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		activation = { always = no }
+
+		timeout_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_the_european_payday"
+			if = {
+				limit = {
+					has_stability > 0.5
+					NOT = { has_active_mission = bankruptcy_incoming_collapse }
+				}
+				set_temp_variable = { deal_share = 0.03 }
+				EGY_receive_a_share_of_gdp = yes
+			}
+			else = {
+				hidden_effect = { set_country_flag = EGY_brussels_did_not_pay }
+				unlock_decision_tooltip = EGY_threaten_to_open_the_coast
+			}
+		}
+	}
+
+	EGY_threaten_to_open_the_coast = {
+		icon = migration_central_asia
+		cost = 50
+		fire_only_once = yes
+
+		visible = { has_country_flag = EGY_brussels_did_not_pay }
+
+		available = {
+			custom_override_tooltip = {
+				tooltip = EGY_a_coast_to_threaten_tt
+				OR = {
+					ITA = { EGY_partner_can_cooperate = yes }
+					GRE = { EGY_partner_can_cooperate = yes }
+					CYP = { EGY_partner_can_cooperate = yes }
+					MLT = { EGY_partner_can_cooperate = yes }
+				}
+			}
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision EGY_arm_the_east"
-			send_equipment = { type = infantry_weapons_type amount = 1500 target = HOR }
-			set_temp_variable = { percent_change = 4 }
-			set_temp_variable = { tag_index = ROOT.id }
-			set_temp_variable = { influence_target = HOR.id }
-			change_influence_percentage = yes
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_threaten_to_open_the_coast"
+			if = {
+				limit = { ITA = { EGY_partner_can_cooperate = yes } }
+				ITA = { country_event = { id = egypt_sisi.61 days = 2 } }
+			}
+			if = {
+				limit = { GRE = { EGY_partner_can_cooperate = yes } }
+				GRE = { country_event = { id = egypt_sisi.61 days = 2 } }
+			}
+			if = {
+				limit = { CYP = { EGY_partner_can_cooperate = yes } }
+				CYP = { country_event = { id = egypt_sisi.61 days = 2 } }
+			}
+			if = {
+				limit = { MLT = { EGY_partner_can_cooperate = yes } }
+				MLT = { country_event = { id = egypt_sisi.61 days = 2 } }
+			}
 			newline = yes
-			set_temp_variable = { treasury_change = -0.5 }
-			modify_treasury_effect = yes
+			custom_effect_tooltip = EGY_the_coast_has_a_price_tt
+			newline = yes
+			for_each_scope_loop = {
+				array = global.EU_member
+				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+				add_opinion_modifier = { target = EGY modifier = EGY_threatened_the_coast_opinion }
+			}
 		}
 
 		ai_will_do = {
 			base = 1
+			modifier = { factor = 4 ai_has_high_deficit = yes }
 			modifier = { factor = 0 EGY_ai_historical_path = yes }
-			modifier = { factor = 0.5 ai_has_high_deficit = yes }
-			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
 		}
 	}
 
-	EGY_volunteers_for_the_east = {
-		icon = sov_volunteer_storm_corps_button
+	EGY_secret_desert_flights = {
+		icon = jet_aircraft
 		cost = 35
+		fire_only_once = yes
+
+		visible = { has_completed_focus = EGY_the_elysee_dinner }
+
+		available = {
+			FRA = { EGY_partner_can_cooperate = yes }
+			custom_override_tooltip = {
+				tooltip = EGY_sinai_is_still_dangerous_tt
+				check_variable = { EGY_sinai_bombing_risk > 1 }
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_secret_desert_flights"
+			set_temp_variable = { temp_risk = -2 }
+			EGY_change_sinai_bombing_risk = yes
+			newline = yes
+			custom_effect_tooltip = EGY_the_flights_may_leak_tt
+			hidden_effect = {
+				random = {
+					chance = 35
+					country_event = { id = egypt_sisi.62 days = 300 random_days = 400 }
+				}
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { add = 4 check_variable = { EGY_sinai_bombing_risk > 4 } }
+		}
+	}
+}
+
+EGY_red_lines = {
+	EGY_arm_the_eastern_tribes = {
+		icon = generic_army_support
+		cost = 25
 		days_re_enable = 180
 
 		visible = {
@@ -9902,67 +10073,117 @@ EGY_red_lines = {
 		available = {
 			NOT = { has_war_with = HOR }
 			HOR = { has_war = yes }
-			has_manpower > 1999
+			has_equipment = { infantry_weapons_type > 1499 }
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision EGY_volunteers_for_the_east"
-			add_manpower = -2000
-			HOR = {
-				add_manpower = 2000
-				add_war_support = 0.02
-			}
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_arm_the_eastern_tribes"
+			EGY_raise_the_eastern_tribes = yes
+			add_equipment_to_stockpile = { type = infantry_weapons_type amount = -1500 }
 		}
 
 		ai_will_do = {
 			base = 1
 			modifier = { factor = 0 EGY_ai_historical_path = yes }
-			modifier = { factor = 0 has_war = yes }
 		}
 	}
 
-	EGY_arm_khartoum = {
-		icon = generic_army_support
-		cost = 25
+	EGY_open_the_sky_from_sidi_barrani = {
+		icon = jet_bomber
+		cost = 35
 		days_re_enable = 180
+		fixed_random_seed = no
 
 		visible = {
-			has_completed_focus = EGY_red_lines_in_sudan
-			country_exists = SUD
+			has_completed_focus = EGY_the_sirte_line
+			country_exists = HOR
 		}
 
 		available = {
-			SUD = {
-				EGY_partner_can_cooperate = yes
-				has_war = yes
+			NOT = { has_war_with = HOR }
+			HOR = { has_war = yes }
+			owns_state = 577
+			custom_override_tooltip = {
+				tooltip = EGY_treasury_covers_0_5_tt
+				check_variable = { treasury > 0.5 }
 			}
-			has_equipment = { infantry_weapons_type > 1499 }
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision EGY_arm_khartoum"
-			send_equipment = { type = infantry_weapons_type amount = 1500 target = SUD }
-			set_temp_variable = { percent_change = 4 }
-			set_temp_variable = { tag_index = ROOT.id }
-			set_temp_variable = { influence_target = SUD.id }
-			change_influence_percentage = yes
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_open_the_sky_from_sidi_barrani"
+			HOR = {
+				add_timed_idea = {
+					idea = EGY_open_sky_idea
+					days = 90
+				}
+			}
 			newline = yes
+			if = {
+				limit = { country_exists = TUR }
+				custom_effect_tooltip = EGY_a_drone_may_answer_tt
+				hidden_effect = {
+					random = {
+						chance = 20
+						country_event = { id = egypt_sisi.71 days = 20 random_days = 40 }
+					}
+				}
+				newline = yes
+			}
 			set_temp_variable = { treasury_change = -0.5 }
 			modify_treasury_effect = yes
 		}
 
 		ai_will_do = {
 			base = 1
-			modifier = { factor = 0 EGY_ai_historical_path = yes }
 			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 EGY_ai_historical_path = yes }
 			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
 		}
 	}
 
-	EGY_volunteers_for_khartoum = {
-		icon = sov_volunteer_storm_corps_button
+	EGY_close_the_salloum_road = {
+		icon = border_war
+		cost = 25
+		days_re_enable = 180
+
+		visible = {
+			has_completed_focus = EGY_the_sirte_line
+			country_exists = HOR
+		}
+
+		available = {
+			NOT = { has_war_with = HOR }
+			HOR = { has_war = yes }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_close_the_salloum_road"
+			HOR = {
+				every_enemy_country = {
+					add_timed_idea = {
+						idea = EGY_salloum_closed_idea
+						days = 90
+					}
+				}
+			}
+			newline = yes
+			set_temp_variable = { deal_share = -0.002 }
+			EGY_receive_a_share_of_gdp = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 EGY_ai_historical_path = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	EGY_drones_from_east_oweinat = {
+		icon = jet_aircraft
 		cost = 35
 		days_re_enable = 180
+		fixed_random_seed = no
 
 		visible = {
 			has_completed_focus = EGY_red_lines_in_sudan
@@ -9970,26 +10191,307 @@ EGY_red_lines = {
 		}
 
 		available = {
-			SUD = {
-				EGY_partner_can_cooperate = yes
-				has_war = yes
+			custom_override_tooltip = {
+				tooltip = EGY_sudan_needs_us_tt
+				EGY_sudan_needs_us = yes
 			}
-			has_manpower > 1999
+			custom_override_tooltip = {
+				tooltip = EGY_a_base_at_east_oweinat_tt
+				218 = { air_base > 0 }
+			}
+			custom_override_tooltip = {
+				tooltip = EGY_treasury_covers_0_5_tt
+				check_variable = { treasury > 0.5 }
+			}
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision EGY_volunteers_for_khartoum"
-			add_manpower = -2000
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_drones_from_east_oweinat"
 			SUD = {
-				add_manpower = 2000
-				add_war_support = 0.02
+				every_enemy_country = {
+					add_timed_idea = {
+						idea = EGY_drones_over_darfur_idea
+						days = 60
+					}
+				}
+			}
+			newline = yes
+			if = {
+				limit = { UAE = { EGY_partner_can_cooperate = yes } }
+				custom_effect_tooltip = EGY_somebody_may_count_the_drones_tt
+				hidden_effect = {
+					random = {
+						chance = 25
+						country_event = { id = egypt_sisi.70 days = 15 random_days = 30 }
+					}
+				}
+				newline = yes
+			}
+			set_temp_variable = { treasury_change = -0.5 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 EGY_ai_historical_path = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	EGY_the_crossing_at_argeen = {
+		icon = migration_central_asia
+		cost = 25
+		days_re_enable = 365
+
+		visible = {
+			has_completed_focus = EGY_red_lines_in_sudan
+			country_exists = SUD
+		}
+
+		available = {
+			custom_override_tooltip = {
+				tooltip = EGY_sudan_needs_us_tt
+				EGY_sudan_needs_us = yes
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_the_crossing_at_argeen"
+			country_event = egypt_sisi.69
+			custom_effect_tooltip = TT_EFFECTS_FROM_EVENT
+			custom_effect_tooltip = egypt_sisi.69.a_tt
+			effect_tooltip = {
+				add_timed_idea = {
+					idea = EGY_argeen_open_idea
+					days = 365
+				}
+				set_temp_variable = { temp_protest = 5 }
+				EGY_change_protest_strength = yes
+			}
+			newline = yes
+			custom_effect_tooltip = egypt_sisi.69.b_tt
+			effect_tooltip = {
+				add_timed_idea = {
+					idea = EGY_argeen_closed_idea
+					days = 365
+				}
+				set_temp_variable = { temp_protest = -3 }
+				EGY_change_protest_strength = yes
+			}
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	EGY_break_the_gold_ring = {
+		icon = generic_police_action
+		cost = 50
+		fire_only_once = yes
+
+		visible = {
+			has_completed_focus = EGY_red_lines_in_sudan
+			country_exists = SUD
+		}
+
+		available = {
+			custom_override_tooltip = {
+				tooltip = EGY_sudan_needs_us_tt
+				EGY_sudan_needs_us = yes
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_break_the_gold_ring"
+			activate_mission = EGY_on_the_forty_days_road
+			custom_effect_tooltip = EGY_gold_ring_odds_tt
+			newline = yes
+			custom_effect_tooltip = EGY_if_the_ring_breaks_tt
+			effect_tooltip = {
+				SUD = {
+					every_enemy_country = {
+						add_timed_idea = {
+							idea = EGY_unpaid_militia_idea
+							days = 365
+						}
+					}
+				}
+				set_temp_variable = { deal_share = 0.005 }
+				EGY_receive_a_share_of_gdp = yes
 			}
 		}
 
 		ai_will_do = {
 			base = 1
 			modifier = { factor = 0 EGY_ai_historical_path = yes }
-			modifier = { factor = 0 has_war = yes }
+		}
+	}
+
+	EGY_on_the_forty_days_road = {
+		icon = generic_police_action
+		days_mission_timeout = 180
+		is_good = yes
+		selectable_mission = no
+
+		available = { hidden_trigger = { always = no } }
+
+		activation = { always = no }
+
+		timeout_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_on_the_forty_days_road"
+			custom_effect_tooltip = EGY_gold_ring_odds_tt
+			hidden_effect = {
+				set_temp_variable = { ring_breaks = 40 }
+				if = {
+					limit = { 218 = { air_base > 0 } }
+					add_to_temp_variable = { ring_breaks = 20 }
+				}
+				if = {
+					limit = { SUD = { EGY_is_close_partner = yes } }
+					add_to_temp_variable = { ring_breaks = 20 }
+				}
+				set_temp_variable = { ring_slips = { value = 100 subtract = ring_breaks } }
+				random_list = {
+					ring_breaks = { country_event = egypt_sisi.73 }
+					ring_slips = { country_event = egypt_sisi.74 }
+				}
+			}
+		}
+	}
+
+	EGY_offer_khartoum_the_treaty_again = {
+		icon = negotiate_icon
+		cost = 50
+
+		visible = {
+			has_country_flag = EGY_khartoum_refused
+			country_exists = SUD
+		}
+
+		available = {
+			SUD = { EGY_partner_can_cooperate = yes }
+			custom_override_tooltip = {
+				tooltip = EGY_a_year_since_khartoum_refused_tt
+				has_country_flag = { flag = EGY_khartoum_refused days > 364 }
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_offer_khartoum_the_treaty_again"
+			hidden_effect = { clr_country_flag = EGY_khartoum_refused }
+			SUD = { country_event = { id = egypt_sisi.28 days = 1 } }
+			newline = yes
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = { EGY_sign_the_khartoum_pact = yes }
+			newline = yes
+			custom_effect_tooltip = TT_IF_THEY_REJECT
+			effect_tooltip = { EGY_khartoum_calls_ankara = yes }
+		}
+
+		ai_will_do = { base = 1 }
+	}
+
+	EGY_broker_a_ceasefire = {
+		icon = negotiate_icon
+		cost = 50
+		days_re_enable = 30
+
+		visible = {
+			has_completed_focus = EGY_cont_two_state_solut
+			EGY_israel_fights_in_gaza = yes
+		}
+
+		available = {
+			ISR = { EGY_partner_can_cooperate = yes }
+			custom_override_tooltip = {
+				tooltip = EGY_half_a_year_since_refusal_tt
+				NOT = { has_country_flag = EGY_gaza_refused_us }
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_broker_a_ceasefire"
+			if = {
+				limit = { ISR = { has_war_with = HAM } }
+				HAM = { country_event = { id = egypt_sisi.63 days = 2 } }
+			}
+			else = { PAL = { country_event = { id = egypt_sisi.63 days = 2 } } }
+			custom_effect_tooltip = EGY_ceasefire_odds_tt
+			newline = yes
+			custom_effect_tooltip = EGY_if_both_sign_tt
+			effect_tooltip = { EGY_the_guns_fall_silent = yes }
+			newline = yes
+			custom_effect_tooltip = EGY_if_either_refuses_tt
+			effect_tooltip = { EGY_the_line_goes_dead = yes }
+		}
+
+		ai_will_do = { base = 5 }
+	}
+
+	EGY_rebuild_gaza = {
+		icon = flag_palestine
+		cost = 50
+		fire_only_once = yes
+
+		visible = { has_country_flag = EGY_the_ceasefire_holds }
+
+		available = {
+			custom_override_tooltip = {
+				tooltip = EGY_gaza_is_at_peace_tt
+				209 = {
+					NOT = { is_owned_by = ISR }
+					OWNER = {
+						NOT = { has_war_with = ISR }
+						NOT = { has_war_with = EGY }
+					}
+				}
+			}
+			custom_override_tooltip = {
+				tooltip = EGY_somebody_pays_for_gaza_tt
+				OR = {
+					QAT = { EGY_is_close_partner = yes }
+					check_variable = { treasury > 7 }
+				}
+			}
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision EGY_rebuild_gaza"
+			209 = {
+				add_building_construction = {
+					type = infrastructure
+					level = 2
+					instant_build = yes
+				}
+				OWNER = {
+					set_temp_variable = { percent_change = 10 }
+					set_temp_variable = { tag_index = EGY.id }
+					set_temp_variable = { influence_target = THIS.id }
+					change_influence_percentage = yes
+				}
+			}
+			newline = yes
+			if = {
+				limit = { QAT = { EGY_is_close_partner = yes } }
+				QAT = { country_event = { id = egypt_sisi.72 days = 1 } }
+				custom_effect_tooltip = EGY_doha_gets_the_bill_tt
+				custom_effect_tooltip = TT_IF_THEY_REJECT
+				effect_tooltip = {
+					set_temp_variable = { treasury_change = -7 }
+					modify_treasury_effect = yes
+				}
+			}
+			else = {
+				set_temp_variable = { treasury_change = -7 }
+				modify_treasury_effect = yes
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 EGY_ai_historical_path = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
 		}
 	}
 
@@ -10052,6 +10554,7 @@ EGY_red_lines = {
 		visible = {
 			has_completed_focus = EGY_the_dam_fills
 			country_exists = ETH
+			NOT = { has_country_flag = EGY_addis_signed }
 		}
 
 		complete_effect = {
@@ -10080,6 +10583,7 @@ EGY_red_lines = {
 			has_completed_focus = EGY_the_dam_fills
 			country_exists = SUD
 			country_exists = ETH
+			NOT = { has_country_flag = EGY_addis_signed }
 		}
 
 		available = { SUD = { EGY_partner_can_cooperate = yes } }
@@ -10115,6 +10619,7 @@ EGY_red_lines = {
 		visible = {
 			has_completed_focus = EGY_the_dam_fills
 			country_exists = ETH
+			NOT = { has_country_flag = EGY_addis_signed }
 		}
 
 		available = {

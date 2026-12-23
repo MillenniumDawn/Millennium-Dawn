@@ -33,11 +33,23 @@ country_event = {
 			array = global.SAU_gcc_crisis_QAT
 			tooltip = TT_ALL_GCC_CRISIS_INVITEES_GAIN
 			if = {
-				limit = { NOT = { tag = ROOT } }
+				limit = {
+					NOT = { tag = ROOT }
+					NOT = { has_country_flag = blockade_QAT }
+				}
 				country_event = SAU_GCC_CRISIS.1
 			}
 		}
 		set_country_flag = blockade_QAT
+		if = {
+			limit = { NOT = { has_country_flag = initiated_blockade_QAT } }
+			set_country_flag = initiated_blockade_QAT
+			if = {
+				limit = { has_idea = idea_gcc_member_state }
+				set_temp_variable = { temp_modify_gcc_unity = -25 }
+				modify_gcc_unity = yes
+			}
+		}
 		USA = { country_event = { id = SAU_GCC_CRISIS.2 days = 5 } }
 		add_opinion_modifier = { target = QAT modifier = Blockade }
 		add_opinion_modifier = { target = QAT modifier = Blockade_Trade }
@@ -62,6 +74,7 @@ country_event = {
 	option = { #join
 		name = SAU_GCC_CRISIS.1.a
 		log = "[GetDateText]: [This.GetTag]: SAU_GCC_CRISIS.1.a executed"
+		set_country_flag = blockade_QAT
 		add_opinion_modifier = { target = QAT modifier = Blockade }
 		add_opinion_modifier = { target = QAT modifier = Blockade_Trade }
 		ai_chance = { base = 1 }
@@ -145,19 +158,13 @@ country_event = {
 	desc = {
 		text = SAU_GCC_CRISIS.3.d.1
 		trigger = {
-			QAT = {
-				has_completed_focus = GCC_improve_relations_with_iran
-				has_completed_focus = GCC_turkish_bases
-			}
+			QAT = { has_completed_focus = GCC_turkish_bases }
 		}
 	}
 	desc = {
 		text = SAU_GCC_CRISIS.3.d.2
 		trigger = {
-			QAT = {
-				has_completed_focus = GCC_improve_relations_with_iran
-				NOT = { has_completed_focus = GCC_turkish_bases }
-			}
+			QAT = { NOT = { has_completed_focus = GCC_turkish_bases } }
 		}
 	}
 

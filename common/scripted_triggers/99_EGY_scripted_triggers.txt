@@ -749,6 +749,79 @@ EGY_partner_can_cooperate = {
 	NOT = { is_subject_of = EGY }
 }
 
+EGY_is_close_partner = {
+	EGY_partner_can_cooperate = yes
+	if = {
+		limit = { EGY = { is_ai = no } }
+		check_variable = { EGY_cooperation_tier > 2 }
+	}
+	else = { has_opinion = { target = EGY value > 37 } }
+}
+
+EGY_holds_both_sides = {
+	OR = {
+		USA = { EGY_is_close_partner = yes }
+		FRA = { EGY_is_close_partner = yes }
+		GER = { EGY_is_close_partner = yes }
+	}
+	OR = {
+		SOV = { EGY_is_close_partner = yes }
+		CHI = { EGY_is_close_partner = yes }
+		RAJ = { EGY_is_close_partner = yes }
+	}
+}
+
+EGY_a_gulf_ally_stands_alone = {
+	any_of_scopes = {
+		array = EGY_gulf_shield
+		has_defensive_war = yes
+		NOT = { has_war_with = EGY }
+		NOT = { any_enemy_country = { has_war_with = EGY } }
+	}
+}
+
+EGY_gulf_pays_for_rafales = {
+	OR = {
+		has_country_flag = EGY_gulf_backing_flag
+		has_completed_focus = EGY_oil_from_riyadh
+	}
+}
+
+EGY_treasury_covers_the_rafales = {
+	set_temp_variable = { rafale_price = 5 }
+	if = {
+		limit = { EGY_gulf_pays_for_rafales = yes }
+		set_temp_variable = { rafale_price = 3 }
+	}
+	if = {
+		limit = { has_country_flag = EGY_paris_discount }
+		multiply_temp_variable = { rafale_price = 0.75 }
+	}
+	check_variable = { treasury > rafale_price }
+}
+
+EGY_guards_the_nile = {
+	EGY_partner_can_cooperate = yes
+	gives_military_access_to = EGY
+}
+
+EGY_israel_fights_in_gaza = {
+	ISR = {
+		exists = yes
+		OR = {
+			has_war_with = PAL
+			has_war_with = HAM
+		}
+	}
+}
+
+EGY_sudan_needs_us = {
+	SUD = {
+		EGY_partner_can_cooperate = yes
+		has_war = yes
+	}
+}
+
 EGY_crosses_the_sirte_line = {
 	has_war_with = HOR
 	NOT = { has_war_with = EGY }
