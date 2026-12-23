@@ -6269,3 +6269,186 @@ EGY_shake_hands_with_ankara = {
 	newline = yes
 	EGY_buy_bayraktars = yes
 }
+
+EGY_sign_the_khartoum_pact = {
+	give_guarantee = SUD
+	SUD = {
+		give_guarantee = EGY
+		give_military_access = EGY
+	}
+	newline = yes
+	set_temp_variable = { temp_opinion = 5 }
+	change_the_military_opinion = yes
+}
+
+EGY_share_the_filling = {
+	set_temp_variable = { partner = ETH.id }
+	set_temp_variable = { cooperation_steps = 1 }
+	EGY_raise_cooperation = yes
+	add_timed_idea = {
+		idea = EGY_dam_shared_filling_idea
+		days = 1095
+	}
+}
+
+EGY_land_in_mogadishu = {
+	send_equipment = { type = infantry_weapons_type amount = 2000 target = SOM }
+	SOM = { give_military_access = EGY }
+	set_temp_variable = { percent_change = 8 }
+	set_temp_variable = { tag_index = EGY.id }
+	set_temp_variable = { influence_target = SOM.id }
+	change_influence_percentage = yes
+	newline = yes
+	set_temp_variable = { partner = ETH.id }
+	set_temp_variable = { cooperation_steps = 2 }
+	EGY_lower_cooperation = yes
+	ETH = { add_opinion_modifier = { target = EGY modifier = EGY_troops_on_our_border_opinion } }
+	ERI = { add_opinion_modifier = { target = EGY modifier = EGY_stands_against_addis_opinion } }
+}
+
+EGY_joins_the_nile_front = {
+	if = {
+		limit = {
+			exists = yes
+			NOT = { has_war_with = EGY }
+		}
+		set_temp_variable = { sender_nation = EGY.id }
+		set_temp_variable = { receiver_nation = THIS.id }
+		EGY = {
+			give_guarantee = PREV
+			set_improved_trade_agreement = yes
+		}
+	}
+}
+
+EGY_count_the_strike_odds = {
+	set_variable = { EGY_dam_strike_odds = 45 }
+	if = {
+		limit = { has_country_flag = EGY_took_the_dam_to_new_york }
+		add_to_variable = { EGY_dam_strike_odds = 10 }
+	}
+	if = {
+		limit = { has_country_flag = EGY_guarded_the_nile }
+		add_to_variable = { EGY_dam_strike_odds = 15 }
+	}
+}
+
+EGY_the_dam_is_hit = {
+	add_war_support = 0.05
+	set_temp_variable = { temp_opinion = 5 }
+	change_the_military_opinion = yes
+	newline = yes
+	custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_sisi_modifier }
+	add_to_variable = { EGY_sisi_agricolture_productivity_modifier = 0.05 tooltip = agricolture_productivity_modifier_tt }
+	newline = yes
+	if = {
+		limit = { country_exists = ETH }
+		ETH = {
+			add_timed_idea = {
+				idea = EGY_breached_dam_idea
+				days = 1095
+			}
+		}
+	}
+}
+
+EGY_the_dam_still_stands = {
+	add_war_support = -0.05
+	set_temp_variable = { temp_opinion = -10 }
+	change_the_military_opinion = yes
+}
+
+EGY_africa_condemns_the_strike = {
+	set_temp_variable = { partner = ETH.id }
+	set_temp_variable = { cooperation_steps = 4 }
+	EGY_lower_cooperation = yes
+	ETH = { add_opinion_modifier = { target = EGY modifier = EGY_bombed_the_dam_opinion } }
+	newline = yes
+	for_each_scope_loop = {
+		array = global.AU_member
+		tooltip = TT_ALL_AU_MEMBER_NATIONS_GAIN
+		if = {
+			limit = {
+				NOT = { tag = EGY }
+				NOT = { tag = ETH }
+			}
+			add_opinion_modifier = { target = EGY modifier = EGY_bombed_a_member_opinion }
+		}
+	}
+	custom_effect_tooltip = EGY_ethiopia_will_answer_tt
+}
+
+EGY_check_the_red_lines = {
+	if = {
+		limit = {
+			has_completed_focus = EGY_the_sirte_line
+			NOT = { has_country_flag = EGY_sirte_line_recent }
+			HOR = {
+				exists = yes
+				has_war = yes
+				NOT = { has_war_with = EGY }
+			}
+			OR = {
+				919 = { CONTROLLER = { EGY_crosses_the_sirte_line = yes } }
+				397 = { CONTROLLER = { EGY_crosses_the_sirte_line = yes } }
+			}
+		}
+		set_country_flag = { flag = EGY_sirte_line_recent days = 365 value = 1 }
+		country_event = egypt_sisi.20
+	}
+	if = {
+		limit = {
+			has_completed_focus = EGY_cont_two_state_solut
+			NOT = { has_country_flag = EGY_sinai_standoff_recent }
+			ISR = {
+				exists = yes
+				NOT = { has_war_with = EGY }
+				OR = {
+					has_war_with = PAL
+					has_war_with = HAM
+				}
+			}
+		}
+		set_country_flag = { flag = EGY_sinai_standoff_recent days = 730 value = 1 }
+		country_event = egypt_sisi.22
+	}
+}
+
+EGY_cross_into_libya = {
+	custom_effect_tooltip = EGY_we_join_the_east_tt
+	hidden_effect = {
+		919 = {
+			CONTROLLER = {
+				if = {
+					limit = { EGY_crosses_the_sirte_line = yes }
+					EGY = {
+						add_to_war = {
+							targeted_alliance = HOR
+							enemy = PREV
+							hostility_reason = asked_to_join
+						}
+					}
+				}
+			}
+		}
+		397 = {
+			CONTROLLER = {
+				if = {
+					limit = { EGY_crosses_the_sirte_line = yes }
+					EGY = {
+						add_to_war = {
+							targeted_alliance = HOR
+							enemy = PREV
+							hostility_reason = asked_to_join
+						}
+					}
+				}
+			}
+		}
+	}
+	set_temp_variable = { temp_opinion = 5 }
+	change_the_military_opinion = yes
+	newline = yes
+	set_temp_variable = { treasury_change = -1 }
+	modify_treasury_effect = yes
+}

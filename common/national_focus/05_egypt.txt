@@ -19653,6 +19653,890 @@ focus_tree = {
 		}
 	}
 
+	focus = {
+		id = EGY_look_both_ways
+		icon = al_sisi
+
+		x = -15
+		y = 1
+		relative_position_id = EGY_al_sisi_rise
+
+		cost = 5
+
+		prerequisite = { focus = EGY_al_sisi_rise }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_DIPLOMACY }
+
+		available = { EGY_sisi_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_look_both_ways"
+			SOV = { add_opinion_modifier = { target = EGY modifier = EGY_came_to_us_first_opinion } }
+			CHI = { add_opinion_modifier = { target = EGY modifier = EGY_came_to_us_first_opinion } }
+			RAJ = { add_opinion_modifier = { target = EGY modifier = EGY_came_to_us_first_opinion } }
+			newline = yes
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_sisi_modifier }
+			add_to_variable = { EGY_sisi_drift_defence_factor = 0.1 tooltip = drift_defence_factor_tt }
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 EGY_ai_historical_path = yes }
+			modifier = { factor = 0 EGY_ai_alt_path = yes }
+		}
+	}
+
+	focus = {
+		id = EGY_sukhois_for_cairo
+		icon = al_sisi
+
+		x = -17
+		y = 2
+		relative_position_id = EGY_al_sisi_rise
+
+		cost = 5
+
+		prerequisite = { focus = EGY_look_both_ways }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_AIRCRAFT }
+
+		available = { EGY_sisi_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_sukhois_for_cairo"
+			set_temp_variable = { partner = SOV.id }
+			set_temp_variable = { cooperation_steps = 1 }
+			EGY_raise_cooperation = yes
+			newline = yes
+			unlock_decision_tooltip = EGY_the_flanker_gamble
+			if = {
+				limit = { USA = { EGY_partner_can_cooperate = yes } }
+				country_event = { id = egypt_sisi.18 days = 7 }
+				newline = yes
+				custom_effect_tooltip = TT_EFFECTS_FROM_EVENT
+				effect_tooltip = {
+					custom_effect_tooltip = egypt_sisi.18.a_tt
+					set_temp_variable = { partner = USA.id }
+					set_temp_variable = { cooperation_steps = 1 }
+					EGY_raise_cooperation = yes
+					set_temp_variable = { partner = SOV.id }
+					set_temp_variable = { cooperation_steps = 2 }
+					EGY_lower_cooperation = yes
+					custom_effect_tooltip = EGY_the_sukhois_are_canceled_tt
+				}
+				newline = yes
+				effect_tooltip = {
+					custom_effect_tooltip = egypt_sisi.18.b_tt
+					add_political_power = -50
+					set_temp_variable = { partner = USA.id }
+					set_temp_variable = { cooperation_steps = 1 }
+					EGY_lower_cooperation = yes
+					set_temp_variable = { partner = SOV.id }
+					set_temp_variable = { cooperation_steps = 1 }
+					EGY_lower_cooperation = yes
+				}
+				newline = yes
+				effect_tooltip = {
+					custom_effect_tooltip = egypt_sisi.18.c_tt
+					set_temp_variable = { partner = SOV.id }
+					set_temp_variable = { cooperation_steps = 1 }
+					EGY_raise_cooperation = yes
+					custom_effect_tooltip = EGY_washington_answers_the_delivery_tt
+				}
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 EGY_ai_historical_path = yes }
+			modifier = { factor = 0 EGY_ai_alt_path = yes }
+		}
+	}
+
+	focus = {
+		id = EGY_the_russian_industrial_zone
+		icon = al_sisi
+
+		x = -17
+		y = 3
+		relative_position_id = EGY_al_sisi_rise
+
+		cost = 7
+
+		prerequisite = { focus = EGY_sukhois_for_cairo }
+
+		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_ADD_BUILDING }
+
+		available = { EGY_sisi_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_russian_industrial_zone"
+			set_temp_variable = { percent_change = 3 }
+			set_temp_variable = { tag_index = SOV.id }
+			set_temp_variable = { influence_target = EGY.id }
+			change_influence_percentage = yes
+			newline = yes
+			if = {
+				limit = { owns_state = 1255 }
+				set_temp_variable = { skip_payment = 1 }
+				1255 = { one_state_industrial_complex = yes }
+				newline = yes
+				set_temp_variable = { treasury_change = -3.75 }
+				modify_treasury_effect = yes
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 EGY_ai_historical_path = yes }
+			modifier = { factor = 0 EGY_ai_alt_path = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 can_staff_an_industrial_complex = no }
+		}
+	}
+
+	focus = {
+		id = EGY_the_sochi_summit
+		icon = al_sisi
+
+		x = -17
+		y = 4
+		relative_position_id = EGY_al_sisi_rise
+
+		cost = 7
+
+		prerequisite = { focus = EGY_the_russian_industrial_zone }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_INFLUENCE }
+
+		available = { EGY_sisi_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_sochi_summit"
+			set_temp_variable = { temp_au_influence = 2 }
+			EGY_influence_african_union = yes
+			newline = yes
+			set_temp_variable = { partner = SOV.id }
+			set_temp_variable = { cooperation_steps = 1 }
+			EGY_raise_cooperation = yes
+			set_temp_variable = { partner = USA.id }
+			set_temp_variable = { cooperation_steps = 1 }
+			EGY_lower_cooperation = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 EGY_ai_historical_path = yes }
+			modifier = { factor = 0 EGY_ai_alt_path = yes }
+		}
+	}
+
+	focus = {
+		id = EGY_the_comprehensive_partnership
+		icon = al_sisi
+
+		x = -15
+		y = 2
+		relative_position_id = EGY_al_sisi_rise
+
+		cost = 5
+
+		prerequisite = { focus = EGY_look_both_ways }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_TRADE }
+
+		available = {
+			EGY_sisi_in_power = yes
+			CHI = { EGY_partner_can_cooperate = yes }
+		}
+
+		bypass = { NOT = { country_exists = CHI } }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_comprehensive_partnership"
+			set_temp_variable = { partner = CHI.id }
+			set_temp_variable = { cooperation_steps = 1 }
+			EGY_raise_cooperation = yes
+			newline = yes
+			set_temp_variable = { sender_nation = ROOT.id }
+			set_temp_variable = { receiver_nation = CHI.id }
+			set_improved_trade_agreement = yes
+			newline = yes
+			set_temp_variable = { percent_change = 3 }
+			set_temp_variable = { tag_index = CHI.id }
+			set_temp_variable = { influence_target = EGY.id }
+			change_influence_percentage = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 EGY_ai_historical_path = yes }
+			modifier = { factor = 0 EGY_ai_alt_path = yes }
+		}
+	}
+
+	focus = {
+		id = EGY_the_teda_zone
+		icon = al_sisi
+
+		x = -15
+		y = 3
+		relative_position_id = EGY_al_sisi_rise
+
+		cost = 7
+
+		prerequisite = { focus = EGY_the_comprehensive_partnership }
+
+		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_ADD_BUILDING FOCUS_FILTER_FOREIGN_INVESTMENTS }
+
+		available = { EGY_sisi_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_teda_zone"
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_sisi_modifier }
+			add_to_variable = { EGY_sisi_industrial_capacity_factory = 0.03 tooltip = industrial_capacity_factory_tt }
+			newline = yes
+			set_temp_variable = { skip_payment = 1 }
+			if = {
+				limit = { owns_state = 1255 }
+				1255 = { one_state_industrial_complex = yes }
+			}
+			if = {
+				limit = { owns_state = 214 }
+				214 = { one_state_industrial_complex = yes }
+			}
+			newline = yes
+			set_temp_variable = { treasury_change = -4 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 EGY_ai_historical_path = yes }
+			modifier = { factor = 0 EGY_ai_alt_path = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 can_staff_an_industrial_complex = no }
+		}
+	}
+
+	focus = {
+		id = EGY_the_panda_bonds
+		icon = al_sisi
+
+		x = -15
+		y = 4
+		relative_position_id = EGY_al_sisi_rise
+
+		cost = 7
+
+		prerequisite = { focus = EGY_the_teda_zone }
+
+		search_filters = { FOCUS_FILTER_ECONOMY }
+
+		available = { EGY_sisi_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_panda_bonds"
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_sisi_modifier }
+			add_to_variable = { EGY_sisi_interest_rate_multiplier_modifier = -0.5 tooltip = interest_rate_multiplier_modifier_tt }
+			newline = yes
+			set_temp_variable = { treasury_change = 4 }
+			modify_treasury_effect = yes
+			set_temp_variable = { debt_change = 4 }
+			modify_debt_effect = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 EGY_ai_historical_path = yes }
+			modifier = { factor = 0 EGY_ai_alt_path = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = EGY_the_republic_day_guest
+		icon = al_sisi
+
+		x = -13
+		y = 2
+		relative_position_id = EGY_al_sisi_rise
+
+		cost = 5
+
+		prerequisite = { focus = EGY_look_both_ways }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_ARMY_XP }
+
+		available = { EGY_sisi_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_republic_day_guest"
+			set_temp_variable = { partner = RAJ.id }
+			set_temp_variable = { cooperation_steps = 1 }
+			EGY_raise_cooperation = yes
+			RAJ = { add_opinion_modifier = { target = EGY modifier = EGY_republic_day_guest_opinion } }
+			newline = yes
+			army_experience = 5
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 EGY_ai_historical_path = yes }
+			modifier = { factor = 0 EGY_ai_alt_path = yes }
+		}
+	}
+
+	focus = {
+		id = EGY_indian_workshops_on_the_canal
+		icon = al_sisi
+
+		x = -13
+		y = 3
+		relative_position_id = EGY_al_sisi_rise
+
+		cost = 7
+
+		prerequisite = { focus = EGY_the_republic_day_guest }
+
+		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_ADD_BUILDING }
+
+		available = { EGY_sisi_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_indian_workshops_on_the_canal"
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_sisi_modifier }
+			add_to_variable = { EGY_sisi_offices_productivity = 0.03 tooltip = offices_productivity_tt }
+			newline = yes
+			if = {
+				limit = { owns_state = 1255 }
+				set_temp_variable = { skip_payment = 1 }
+				1255 = { one_state_office_construction = yes }
+				newline = yes
+				set_temp_variable = { treasury_change = -12 }
+				modify_treasury_effect = yes
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 EGY_ai_historical_path = yes }
+			modifier = { factor = 0 EGY_ai_alt_path = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 can_staff_an_offices = no }
+		}
+	}
+
+	focus = {
+		id = EGY_rupees_for_wheat
+		icon = al_sisi
+
+		x = -13
+		y = 4
+		relative_position_id = EGY_al_sisi_rise
+
+		cost = 7
+
+		prerequisite = { focus = EGY_indian_workshops_on_the_canal }
+
+		search_filters = { FOCUS_FILTER_TRADE FOCUS_FILTER_ECONOMY }
+
+		available = { EGY_sisi_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_rupees_for_wheat"
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_sisi_modifier }
+			add_to_variable = { EGY_sisi_consumer_goods_factor = -0.02 tooltip = consumer_goods_factor_tt }
+			if = {
+				limit = { check_variable = { EGY_bread_subsidy_level > 0 } }
+				newline = yes
+				set_temp_variable = { temp_bread = -10 }
+				EGY_change_bread_pressure = yes
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 EGY_ai_historical_path = yes }
+			modifier = { factor = 0 EGY_ai_alt_path = yes }
+		}
+	}
+
+	focus = {
+		id = EGY_the_brics_seat
+		icon = al_sisi
+
+		x = -15
+		y = 5
+		relative_position_id = EGY_al_sisi_rise
+
+		cost = 7
+
+		prerequisite = { focus = EGY_the_sochi_summit focus = EGY_the_panda_bonds focus = EGY_rupees_for_wheat }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_TRADE }
+
+		available = { EGY_sisi_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_brics_seat"
+			if = {
+				limit = {
+					NOT = { has_idea = RAJ_BRICS }
+					any_of_scopes = {
+						array = global.BRICS_potential
+						has_dynamic_modifier = { modifier = RAJ_brics_leadership }
+						NOT = { has_war_with = EGY }
+					}
+				}
+				BRICS_join_via_event = yes
+				custom_effect_tooltip = TT_IF_THEY_ACCEPT
+				effect_tooltip = { add_ideas = RAJ_BRICS }
+			}
+			else = {
+				set_temp_variable = { partner = SOV.id }
+				set_temp_variable = { cooperation_steps = 1 }
+				EGY_raise_cooperation = yes
+				set_temp_variable = { partner = CHI.id }
+				set_temp_variable = { cooperation_steps = 1 }
+				EGY_raise_cooperation = yes
+				set_temp_variable = { partner = RAJ.id }
+				set_temp_variable = { cooperation_steps = 1 }
+				EGY_raise_cooperation = yes
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 EGY_ai_historical_path = yes }
+			modifier = { factor = 0 EGY_ai_alt_path = yes }
+		}
+	}
+
+	focus = {
+		id = EGY_african_union_aff
+		icon = al_sisi
+
+		x = -8
+		y = 1
+		relative_position_id = EGY_al_sisi_rise
+
+		cost = 5
+
+		prerequisite = { focus = EGY_al_sisi_rise }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_INFLUENCE }
+
+		available = { EGY_sisi_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_african_union_aff"
+			set_temp_variable = { temp_au_influence = 2 }
+			EGY_influence_african_union = yes
+			newline = yes
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_sisi_modifier }
+			add_to_variable = { EGY_sisi_foreign_influence_continent_modifier = 0.1 tooltip = foreign_influence_continent_modifier_tt }
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 EGY_ai_historical_path = yes }
+			modifier = { factor = 0 EGY_ai_alt_path = yes }
+		}
+	}
+
+	focus = {
+		id = EGY_the_union_chair
+		icon = al_sisi
+
+		x = -10
+		y = 2
+		relative_position_id = EGY_al_sisi_rise
+
+		cost = 5
+
+		prerequisite = { focus = EGY_african_union_aff }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_DIPLOMACY }
+
+		available = { EGY_sisi_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_union_chair"
+			for_each_scope_loop = {
+				array = global.AU_member
+				tooltip = TT_ALL_AU_MEMBER_NATIONS_GAIN
+				if = {
+					limit = { NOT = { tag = EGY } }
+					add_opinion_modifier = { target = EGY modifier = EGY_chaired_the_union_opinion }
+				}
+			}
+			newline = yes
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_sisi_modifier }
+			add_to_variable = { EGY_sisi_improve_relations_maintain_cost_factor = -0.15 tooltip = improve_relations_maintain_cost_factor_tt }
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 EGY_ai_historical_path = yes }
+			modifier = { factor = 0 EGY_ai_alt_path = yes }
+		}
+	}
+
+	focus = {
+		id = EGY_red_lines_in_sudan
+		icon = al_sisi
+
+		x = -10
+		y = 3
+		relative_position_id = EGY_al_sisi_rise
+
+		cost = 5
+
+		prerequisite = { focus = EGY_the_union_chair }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_EQUIPMENT }
+
+		available = { EGY_sisi_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_red_lines_in_sudan"
+			set_temp_variable = { partner = SUD.id }
+			set_temp_variable = { cooperation_steps = 1 }
+			EGY_raise_cooperation = yes
+			newline = yes
+			unlock_decision_tooltip = EGY_arm_khartoum
+			unlock_decision_tooltip = EGY_volunteers_for_khartoum
+			unlock_decision_tooltip = EGY_intervene_in_sudan
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 EGY_ai_historical_path = yes }
+			modifier = { factor = 0 EGY_ai_alt_path = yes }
+		}
+	}
+
+	focus = {
+		id = EGY_the_pact_with_burhan
+		icon = al_sisi
+
+		x = -10
+		y = 4
+		relative_position_id = EGY_al_sisi_rise
+
+		cost = 7
+
+		prerequisite = { focus = EGY_red_lines_in_sudan }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_INTERNAL_FACTION }
+
+		available = {
+			EGY_sisi_in_power = yes
+			SUD = { EGY_partner_can_cooperate = yes }
+		}
+
+		bypass = { NOT = { country_exists = SUD } }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_pact_with_burhan"
+			SUD = { country_event = { id = egypt_sisi.28 days = 1 } }
+			newline = yes
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = { EGY_sign_the_khartoum_pact = yes }
+			newline = yes
+			custom_effect_tooltip = TT_IF_THEY_REJECT
+			effect_tooltip = {
+				set_temp_variable = { partner = SUD.id }
+				set_temp_variable = { cooperation_steps = 1 }
+				EGY_lower_cooperation = yes
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 EGY_ai_historical_path = yes }
+			modifier = { factor = 0 EGY_ai_alt_path = yes }
+		}
+	}
+
+	focus = {
+		id = EGY_the_khartoum_declaration
+		icon = al_sisi
+
+		x = -8
+		y = 2
+		relative_position_id = EGY_al_sisi_rise
+
+		cost = 5
+
+		prerequisite = { focus = EGY_african_union_aff }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_ENVIRONMENT }
+
+		available = {
+			EGY_sisi_in_power = yes
+			ETH = { EGY_partner_can_cooperate = yes }
+		}
+
+		bypass = { NOT = { country_exists = ETH } }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_khartoum_declaration"
+			ETH = { country_event = { id = egypt_sisi.27 days = 1 } }
+			newline = yes
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = { EGY_share_the_filling = yes }
+			newline = yes
+			custom_effect_tooltip = TT_IF_THEY_REJECT
+			effect_tooltip = {
+				set_temp_variable = { partner = SUD.id }
+				set_temp_variable = { cooperation_steps = 1 }
+				EGY_raise_cooperation = yes
+				add_war_support = 0.03
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 EGY_ai_historical_path = yes }
+			modifier = { factor = 0 EGY_ai_alt_path = yes }
+		}
+	}
+
+	focus = {
+		id = EGY_the_dam_fills
+		icon = al_sisi
+
+		x = -8
+		y = 3
+		relative_position_id = EGY_al_sisi_rise
+
+		cost = 7
+
+		prerequisite = { focus = EGY_the_khartoum_declaration }
+
+		search_filters = { FOCUS_FILTER_ENVIRONMENT FOCUS_FILTER_ECONOMY FOCUS_FILTER_WAR_SUPPORT }
+
+		available = { EGY_sisi_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_dam_fills"
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_sisi_modifier }
+			add_to_variable = { EGY_sisi_agriculture_workers_modifier = -0.03 tooltip = agriculture_workers_modifier_tt }
+			newline = yes
+			hidden_effect = { EGY_count_the_strike_odds = yes }
+			unlock_decision_tooltip = EGY_take_the_dam_to_new_york
+			unlock_decision_tooltip = EGY_guardians_of_the_nile
+			unlock_decision_tooltip = EGY_strike_the_dam
+			newline = yes
+			set_temp_variable = { treasury_change = -2 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 EGY_ai_historical_path = yes }
+			modifier = { factor = 0 EGY_ai_alt_path = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	focus = {
+		id = EGY_troops_to_mogadishu
+		icon = al_sisi
+
+		x = -8
+		y = 4
+		relative_position_id = EGY_al_sisi_rise
+
+		cost = 7
+
+		prerequisite = { focus = EGY_the_dam_fills }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_EQUIPMENT FOCUS_FILTER_INFLUENCE }
+
+		available = {
+			EGY_sisi_in_power = yes
+			SOM = { EGY_partner_can_cooperate = yes }
+			has_equipment = { infantry_weapons_type > 1999 }
+		}
+
+		bypass = { NOT = { country_exists = SOM } }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_troops_to_mogadishu"
+			SOM = { country_event = { id = egypt_sisi.29 days = 1 } }
+			newline = yes
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = { EGY_land_in_mogadishu = yes }
+			newline = yes
+			custom_effect_tooltip = TT_IF_THEY_REJECT
+			effect_tooltip = {
+				set_temp_variable = { partner = ETH.id }
+				set_temp_variable = { cooperation_steps = 1 }
+				EGY_raise_cooperation = yes
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 EGY_ai_historical_path = yes }
+			modifier = { factor = 0 EGY_ai_alt_path = yes }
+		}
+	}
+
+	focus = {
+		id = EGY_strike_at_derna
+		icon = al_sisi
+
+		x = -6
+		y = 2
+		relative_position_id = EGY_al_sisi_rise
+
+		cost = 5
+
+		prerequisite = { focus = EGY_african_union_aff }
+
+		search_filters = { FOCUS_FILTER_WAR_SUPPORT FOCUS_FILTER_AIRCRAFT FOCUS_FILTER_SECTARIANISM }
+
+		available = { EGY_sisi_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_strike_at_derna"
+			add_war_support = 0.05
+			set_temp_variable = { coptic_opinion_change = 5 }
+			modify_coptic_opinion_effect = yes
+			newline = yes
+			if = {
+				limit = {
+					has_dlc = "Gotterdammerung"
+					any_country = {
+						original_tag = ISI
+						any_owned_state = { is_core_of = LBA }
+					}
+				}
+				set_country_flag = { flag = EGY_derna_strikes_flag days = 730 value = 1 }
+				custom_effect_tooltip = EGY_derna_raid_unlocked_tt
+			}
+			else = {
+				set_temp_variable = { temp_opinion = 5 }
+				change_the_military_opinion = yes
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 EGY_ai_historical_path = yes }
+			modifier = { factor = 0 EGY_ai_alt_path = yes }
+		}
+	}
+
+	focus = {
+		id = EGY_the_sirte_line
+		icon = al_sisi
+
+		x = -6
+		y = 3
+		relative_position_id = EGY_al_sisi_rise
+
+		cost = 7
+
+		prerequisite = { focus = EGY_strike_at_derna }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_WAR_SUPPORT }
+
+		available = { EGY_sisi_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_sirte_line"
+			add_war_support = 0.03
+			newline = yes
+			set_temp_variable = { partner = TUR.id }
+			set_temp_variable = { cooperation_steps = 1 }
+			EGY_lower_cooperation = yes
+			newline = yes
+			custom_effect_tooltip = EGY_opens_the_sirte_line_tt
+			unlock_decision_tooltip = EGY_arm_the_east
+			unlock_decision_tooltip = EGY_volunteers_for_the_east
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 EGY_ai_historical_path = yes }
+			modifier = { factor = 0 EGY_ai_alt_path = yes }
+		}
+	}
+
+	focus = {
+		id = EGY_work_for_egyptians_in_libya
+		icon = al_sisi
+
+		x = -6
+		y = 4
+		relative_position_id = EGY_al_sisi_rise
+
+		cost = 7
+
+		prerequisite = { focus = EGY_the_sirte_line }
+
+		search_filters = { FOCUS_FILTER_ECONOMY FOCUS_FILTER_MIGRANT_CRISIS }
+
+		available = { EGY_sisi_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_work_for_egyptians_in_libya"
+			set_temp_variable = { partner = LBA.id }
+			set_temp_variable = { cooperation_steps = 1 }
+			EGY_raise_cooperation = yes
+			newline = yes
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_sisi_modifier }
+			add_to_variable = { EGY_sisi_civilian_factories_productivity = 0.03 tooltip = civilian_factories_productivity_tt }
+			newline = yes
+			set_temp_variable = { treasury_change = 1.5 }
+			modify_treasury_effect = yes
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 EGY_ai_historical_path = yes }
+			modifier = { factor = 0 EGY_ai_alt_path = yes }
+		}
+	}
+
+	focus = {
+		id = EGY_the_nile_front
+		icon = al_sisi
+
+		x = -8
+		y = 5
+		relative_position_id = EGY_al_sisi_rise
+
+		cost = 7
+
+		prerequisite = { focus = EGY_the_pact_with_burhan focus = EGY_troops_to_mogadishu focus = EGY_work_for_egyptians_in_libya }
+
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_TRADE FOCUS_FILTER_WAR_SUPPORT }
+
+		available = { EGY_sisi_in_power = yes }
+
+		completion_reward = {
+			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_nile_front"
+			SUD = { EGY_joins_the_nile_front = yes }
+			SOM = { EGY_joins_the_nile_front = yes }
+			ERI = { EGY_joins_the_nile_front = yes }
+			newline = yes
+			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_sisi_modifier }
+			add_to_variable = { EGY_sisi_war_support_factor = 0.05 tooltip = war_support_factor_tt }
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = { factor = 25 EGY_ai_historical_path = yes }
+			modifier = { factor = 0 EGY_ai_alt_path = yes }
+		}
+	}
+
 
 
 	####ALNOUR
