@@ -554,11 +554,17 @@ NATO_decisions = {
 		available = {
 			custom_trigger_tooltip = {
 				tooltip = NATO_gate_mx_opinion_tt
-				all_of_scopes = {
+				all_of = {
 					array = NATO_gate_partners
+					value = v
+					index = i
 					OR = {
-						NOT = { has_idea = NATO_member }
-						has_opinion = { target = ROOT value > 9 }
+						var:v = { NOT = { has_idea = NATO_member } }
+						AND = {
+							check_variable = { NATO_gate_stance^i < 0 }
+							var:v = { has_opinion = { target = ROOT value > 0 } }
+						}
+						var:v = { has_opinion = { target = ROOT value > 9 } }
 					}
 				}
 			}
@@ -773,6 +779,57 @@ NATO_decisions = {
 				is_historical_focus_on = yes
 				NOT = { MLV_nato_ai_historical_window = yes }
 			}
+		}
+	}
+
+	# Russia's opponent in the Alliance (Ukraine, or Poland before Ukraine joins) works against Russia's accession.
+	NATO_road_expose_russia = {
+		allowed = {
+			OR = {
+				original_tag = UKR
+				original_tag = POL
+			}
+		}
+		icon = GFX_decision_nato
+		cost = 50
+		days_re_enable = 365
+
+		visible = {
+			has_idea = NATO_member
+			country_exists = SOV
+			SOV = {
+				NOT = { has_idea = NATO_member }
+				has_country_flag = NATO_road_ipap
+			}
+			set_temp_variable = { gate_voter = ROOT.id }
+			SOV = { NATO_gate_is_extra_opponent = yes }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision NATO_road_expose_russia"
+			set_temp_variable = { gate_vouch_gain = -5 }
+			if = {
+				limit = {
+					SOV = {
+						OR = {
+							has_war_with = UKR
+							has_war_with = ROOT
+						}
+					}
+				}
+				set_temp_variable = { gate_vouch_gain = -10 }
+				custom_effect_tooltip = NATO_road_expose_russia_war_tt
+			}
+			else = { custom_effect_tooltip = NATO_road_expose_russia_tt }
+			hidden_effect = {
+				set_temp_variable = { gate_vouch_by = ROOT.id }
+				SOV = { NATO_gate_vouch_support = yes }
+			}
+		}
+
+		ai_will_do = {
+			base = 20
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
 		}
 	}
 }

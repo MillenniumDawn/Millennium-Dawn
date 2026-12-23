@@ -305,18 +305,48 @@ NATO_gate_profile_history = {
 			NATO_gate_add_partner = yes
 		}
 	}
-	for_each_loop = {
-		array = NATO_history_opponents
-		value = gate_history_partner
+	# Russia's opponent is Ukraine once Ukraine is in NATO, and Poland before that.
+	if = {
+		limit = { original_tag = SOV }
+		NATO_gate_russia_opponent_load = yes
 		if = {
 			limit = {
-				var:gate_history_partner = { exists = yes }
-				NOT = { is_in_array = { NATO_gate_partners = gate_history_partner } }
+				var:gate_want_opponent = { exists = yes }
+				NOT = { is_in_array = { NATO_gate_partners = gate_want_opponent } }
 			}
-			set_temp_variable = { gate_new_partner = gate_history_partner }
+			set_temp_variable = { gate_new_partner = gate_want_opponent }
 			set_temp_variable = { gate_new_stance = -2 }
 			NATO_gate_add_partner = yes
 		}
+	}
+	else = {
+		for_each_loop = {
+			array = NATO_history_opponents
+			value = gate_history_partner
+			if = {
+				limit = {
+					var:gate_history_partner = { exists = yes }
+					NOT = { is_in_array = { NATO_gate_partners = gate_history_partner } }
+				}
+				set_temp_variable = { gate_new_partner = gate_history_partner }
+				set_temp_variable = { gate_new_stance = -2 }
+				NATO_gate_add_partner = yes
+			}
+		}
+	}
+}
+
+# Effect: NATO_gate_russia_opponent_load
+# Purpose: Puts Russia's extra opponent into gate_want_opponent: Ukraine once it is in NATO, Poland before that.
+# Scope: any.
+NATO_gate_russia_opponent_load = {
+	set_temp_variable = { gate_want_opponent = POL.id }
+	if = {
+		limit = {
+			country_exists = UKR
+			UKR = { has_idea = NATO_member }
+		}
+		set_temp_variable = { gate_want_opponent = UKR.id }
 	}
 }
 
@@ -467,6 +497,18 @@ NATO_gate_sync_partners = {
 		add_to_array = { NATO_gate_want_core = HOL.id }
 	}
 	set_temp_variable = { gate_resync = 0 }
+	# Russia swaps Poland for Ukraine as its opponent once Ukraine joins.
+	if = {
+		limit = { original_tag = SOV }
+		NATO_gate_russia_opponent_load = yes
+		if = {
+			limit = {
+				var:gate_want_opponent = { exists = yes }
+				NOT = { is_in_array = { NATO_gate_partners = gate_want_opponent } }
+			}
+			set_temp_variable = { gate_resync = 1 }
+		}
+	}
 	for_each_loop = {
 		array = NATO_gate_want_core
 		value = w
@@ -646,6 +688,20 @@ NATO_gate_vouch_support = {
 # Purpose: Sends the one-time events in which a member backs the candidate, once their conditions hold and the member has the 50 political power it pays when it agrees: Ukraine for Georgia and Moldova, Romania for Moldova.
 # Scope: the candidate. Run monthly.
 NATO_road_vouch_check = {
+	# Finland and Sweden speed up their road once Russia goes to war with Ukraine.
+	if = {
+		limit = {
+			OR = {
+				original_tag = FIN
+				original_tag = SWE
+			}
+			NOT = { has_country_flag = NATO_road_war_push_sent }
+			country_exists = SOV
+			SOV = { has_war_with = UKR }
+		}
+		set_country_flag = NATO_road_war_push_sent
+		country_event = { id = NATO.42 days = 1 }
+	}
 	if = {
 		limit = {
 			OR = {
