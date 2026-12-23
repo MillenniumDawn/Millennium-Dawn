@@ -1135,17 +1135,18 @@ change_influence_percentage = {
 		var:influence_target = {
 			set_temp_variable = { influencer_index = -1 }
 
-			# Own break name: a 'break' left set by the caller would end this search early and duplicate the influencer
-			set_temp_variable = { influencer_found = 0 }
-			for_each_loop = {
-				array = influence_array
-				value = v
-				index = i
-				break = influencer_found
-				if = { limit = { check_variable = { v = var:tag_index } }
-					set_temp_variable = { influencer_index = i }
-					set_temp_variable = { influencer_found = 1 }
+			# Searched in a trigger because tooltips skip effect loops, which would hide the cap below
+			if = {
+				limit = {
+					any_of = {
+						array = influence_array
+						value = v
+						index = i
+						check_variable = { v = var:tag_index }
+						set_temp_variable = { influencer_match = i }
+					}
 				}
+				set_temp_variable = { influencer_index = influencer_match }
 			}
 
 			# Apply multiplier in positive interaction
@@ -1167,7 +1168,8 @@ change_influence_percentage = {
 				apply_influence_special_modifiers = yes
 
 				# One change gains 0.25 to 20 points; validate_scripted_params.py flags base values outside that range
-				set_temp_variable = { percent_change = { value = influence_change add = 1 multiply = percent_change clamp = { min = 0.25 max = 20 } } }
+				# Tooltips run this block twice, so scale the caller's input and not percent_change itself
+				set_temp_variable = { percent_change = { value = influence_change add = 1 multiply = percent_change_temp clamp = { min = 0.25 max = 20 } } }
 
 				# Cap the gain at the headroom to 100% so the shown value matches; a new influencer's 100 is above the cap
 				if = { limit = { check_variable = { influencer_index > -1 } }

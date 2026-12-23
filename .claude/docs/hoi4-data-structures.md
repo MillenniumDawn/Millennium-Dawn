@@ -282,6 +282,11 @@ tooltip of a localised scripted trigger before relying on it. A `hidden_effect`
 around bare variable writes alone hides nothing. Keep it when it also hides other
 effects or an explicit tooltip.
 
+To draw a tooltip the engine runs the contents of each scope block (`TAG = { }`,
+`var:x = { }`) twice and skips `for_each_loop`. A temp variable the tooltip prints must
+survive the repeat: set it from an untouched input inside the block, never from itself.
+Search arrays with `any_of` in a `limit`. Example: `change_influence_percentage`.
+
 A failing `visible` hides the object, so it needs no requirement tooltip. AI-only
 decisions need neither tooltip wrappers nor localisation. See
 [Decision Reference](decision-reference.md) for the AI-only gate rules, and
