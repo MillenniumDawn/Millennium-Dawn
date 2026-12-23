@@ -43,6 +43,10 @@ from validator_common import (
 _AI_WEIGHT_RE = re.compile(r"\b(ai_chance|ai_will_do|ai_desire)\s*=\s*\{")
 _ADD_RE = re.compile(r"\badd\s*=\s*(\d+(?:\.\d+)?)")
 _STRATEGY_RE = re.compile(r"\b(add_ai_strategy|effect_tooltip)\s*=\s*\{")
+# A scope as target is only known at runtime, so no static strategy can name it.
+_SCOPE_TARGET_RE = re.compile(
+    r"\bid\s*=\s*(?:ROOT|PREV|FROM)(?:\.(?:PREV|FROM))*(?![\w.:@])"
+)
 _PLAYER_ONLY_EXEMPT = validation_config("validate_ai", "player_only_allowed_exempt")
 _BOOLEAN_TRIGGERS = frozenset({"always", "has_war", "is_ai"})
 
@@ -147,6 +151,9 @@ def _strategy_issues(text: str):
             continue
         if match[1] == "effect_tooltip":
             skip_until = find_unquoted_brace_close(text, match.end() - 1)
+            continue
+        close = find_unquoted_brace_close(text, match.end() - 1)
+        if _SCOPE_TARGET_RE.search(text, match.end(), close):
             continue
         yield (
             "ai-strategy-in-effect",
