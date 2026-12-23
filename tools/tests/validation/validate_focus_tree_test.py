@@ -2502,6 +2502,124 @@ def test_ai_will_do_guards(tmp_path, effects, extra, reward, modifiers, expected
     assert v.warnings_found == len(expected)
 
 
+# case: (treasury effects before an unwaived building charge, shown charges)
+_SPLIT_CHARGE_CONTEXT_CASES = {
+    "previewed income beside a real debit": (
+        "set_temp_variable = { treasury_change = -4 }\n"
+        "\t\t\teffect_tooltip = { set_temp_variable = { treasury_change = 5 } }\n"
+        "\t\t\tROOT = { modify_treasury_effect = yes }",
+        2,
+    ),
+    "previewed debit beside real income": (
+        "set_temp_variable = { treasury_change = 5 }\n"
+        "\t\t\teffect_tooltip = { set_temp_variable = { treasury_change = -4 } }\n"
+        "\t\t\tmodify_treasury_effect = yes",
+        1,
+    ),
+    "a conditional credit can leave the debit in force": (
+        "set_temp_variable = { treasury_change = -4 }\n"
+        "\t\t\tif = { limit = { has_country_flag = test_flag }\n"
+        "\t\t\t\tset_temp_variable = { treasury_change = 5 } }\n"
+        "\t\t\tmodify_treasury_effect = yes",
+        2,
+    ),
+    "a conditional debit can replace income": (
+        "set_temp_variable = { treasury_change = 5 }\n"
+        "\t\t\tif = { limit = { has_country_flag = test_flag }\n"
+        "\t\t\t\tset_temp_variable = { treasury_change = -4 } }\n"
+        "\t\t\tmodify_treasury_effect = yes",
+        2,
+    ),
+    "an iterator can leave the debit in force": (
+        "set_temp_variable = { treasury_change = -4 }\n"
+        "\t\t\tevery_owned_state = { limit = { has_state_flag = test_flag }\n"
+        "\t\t\t\tset_temp_variable = { treasury_change = 5 } }\n"
+        "\t\t\tmodify_treasury_effect = yes",
+        2,
+    ),
+    "a hidden write still supplies a visible income line": (
+        "set_temp_variable = { treasury_change = -4 }\n"
+        "\t\t\thidden_effect = { set_temp_variable = { treasury_change = 5 } }\n"
+        "\t\t\tmodify_treasury_effect = yes",
+        1,
+    ),
+    "a hidden debit does not add a visible charge": (
+        f"hidden_effect = {{ {_spend(-4)} }}",
+        1,
+    ),
+    "a foreign persistent write does not supply the owner's debit": (
+        "set_variable = { treasury_change = -4 }\n"
+        "\t\t\tBBB = { set_variable = { treasury_change = 5 }\n"
+        "\t\t\t\tROOT = { modify_treasury_effect = yes } }",
+        2,
+    ),
+    "a foreign persistent write does not supply the owner's income": (
+        "set_variable = { treasury_change = 5 }\n"
+        "\t\t\tBBB = { set_variable = { treasury_change = -4 }\n"
+        "\t\t\t\tROOT = { modify_treasury_effect = yes } }",
+        1,
+    ),
+    "a qualified foreign credit leaves the owner's debit in force": (
+        "set_variable = { treasury_change = -4 }\n"
+        "\t\t\tset_variable = { BBB.treasury_change = 5 }\n"
+        "\t\t\tROOT = { modify_treasury_effect = yes }",
+        2,
+    ),
+    "a qualified foreign debit leaves the owner's income in force": (
+        "set_variable = { treasury_change = 5 }\n"
+        "\t\t\tset_variable = { BBB.treasury_change = -4 }\n"
+        "\t\t\tROOT = { modify_treasury_effect = yes }",
+        1,
+    ),
+    "a ROOT-qualified debit reaches the owner from a foreign scope": (
+        "set_variable = { treasury_change = 5 }\n"
+        "\t\t\tBBB = { set_variable = { ROOT.treasury_change = -4 }\n"
+        "\t\t\t\tROOT = { modify_treasury_effect = yes } }",
+        2,
+    ),
+    "direct ROOT-qualified income": (
+        "set_variable = { ROOT.treasury_change = 5 }\n"
+        "\t\t\tmodify_treasury_effect = yes",
+        1,
+    ),
+    "a temp variable supplies the owner's income across scopes": (
+        "set_temp_variable = { treasury_change = -4 }\n"
+        "\t\t\tBBB = { set_temp_variable = { treasury_change = 5 }\n"
+        "\t\t\t\tROOT = { modify_treasury_effect = yes } }",
+        1,
+    ),
+    "a state variable does not supply the owner's debit": (
+        "set_variable = { treasury_change = -4 }\n"
+        "\t\t\t1 = { set_variable = { treasury_change = 5 }\n"
+        "\t\t\t\tROOT = { modify_treasury_effect = yes } }",
+        2,
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    "treasury, charges",
+    _SPLIT_CHARGE_CONTEXT_CASES.values(),
+    ids=_SPLIT_CHARGE_CONTEXT_CASES,
+)
+def test_split_charge_context(tmp_path, treasury, charges):
+    _write_effects_file(tmp_path, _BUILD_EFFECT)
+    text = FOCUS_TEMPLATE.format(
+        extra="",
+        reward=f"{treasury}\n\t\t\tbuild_effect = yes",
+        modifiers=BANKRUPTCY_GUARD,
+    ).replace("id = test_tree", "id = test_tree country = { tag = AAA }")
+    _focus_file(tmp_path, text)
+    v = _validator(tmp_path)
+    v.validate_ai_will_do_guards()
+    [(_, [facts])] = v._reportable_results("ai_guards")
+
+    assert (facts["charges"], [(i.category, i.message) for i in v._issues]) == (
+        charges,
+        [_SPLIT_CHARGES] if charges == 2 else [],
+    )
+
+
 # case: (extra scripted effects, reward, AI modifiers, missing-guard category)
 _PAYER_GUARD_CASES = {
     "foreign literal spend": ("", f"SOV = {{ {_spend(-5)} }}", "", None),

@@ -193,6 +193,7 @@ _TREASURY_CHANGE_RE = re.compile(
     r"treasury_change(?<=\btreasury_change)\s*=\s*(-?\d+(?:\.\d+)?|\{|[A-Za-z_][\w.]*)"
     r"|var(?<=\bvar)\s*=\s*treasury_change\b"
 )
+_TREASURY_TARGET_PREFIX_RE = re.compile(r"([\w^@.:]+)[.:]$")
 _TREASURY_SET_VERBS = frozenset({"set_temp_variable", "set_variable"})
 _TREASURY_MUTATE_VERBS = frozenset(
     {
@@ -463,21 +464,82 @@ _SEPARATE_CHARGE_BLOCKS = frozenset(
 )
 
 
-def _applies_income(body: str, pos: int) -> bool:
-    """Whether the treasury_change last set before *pos* is a positive literal."""
-    last = None
-    for m in _TREASURY_CHANGE_RE.finditer(body, 0, pos):
-        last = m
-    if last is None or last.group(1) is None:
-        return False
-    if _enclosing_block_label(body, last.start())[0] not in _TREASURY_SET_VERBS:
-        return False
-    value = last.group(1)
-    return bool(_NUMERIC_LITERAL_RE.match(value)) and float(value) > 0
+def _enclosing_blocks(body: str, pos: int) -> Iterator[Tuple[Optional[str], int]]:
+    while True:
+        label, opener = _enclosing_block_label(body, pos)
+        if opener < 0:
+            return
+        yield label, opener
+        pos = opener
+
+
+def _treasury_scope(
+    blocks: Tuple[Tuple[Optional[str], int], ...], owner: Optional[str]
+) -> str | int:
+    """Identify the current scope for a persistent treasury_change write or read."""
+    for label, opener in blocks:
+        if label in _CONTROL_FLOW_SCOPES or label in {"THIS", "random_list"}:
+            continue
+        if label == "ROOT" or (owner is not None and label == owner):
+            return "ROOT"
+        if label is not None and _LITERAL_TAG_RE.fullmatch(label):
+            return label
+        return opener
+    return "ROOT"
+
+
+def _applies_income(
+    body: str,
+    pos: int,
+    apply_blocks: Tuple[Tuple[Optional[str], int], ...],
+    owner: Optional[str],
+) -> bool:
+    """Whether a positive literal reaches this apply on every path we can see."""
+    shared = {opener for _, opener in apply_blocks}
+    always_run = {"hidden_effect", "ROOT", "THIS"}
+    if owner is not None:
+        always_run.add(owner)
+    apply_scope = _treasury_scope(apply_blocks, owner)
+    for m in reversed(list(_TREASURY_CHANGE_RE.finditer(body, 0, pos))):
+        verb, opener = _enclosing_block_label(body, m.start())
+        blocks = tuple(_enclosing_blocks(body, opener))
+        if any(label == "effect_tooltip" for label, _ in blocks):
+            continue
+        same_scope = True
+        if verb is not None and "_temp_" not in verb:
+            # Temp variables are shared across scopes. Ordinary variables are scoped.
+            prefix = _TREASURY_TARGET_PREFIX_RE.search(body, opener + 1, m.start())
+            scope_blocks = ((prefix[1], m.start()), *blocks) if prefix else blocks
+            scope = _treasury_scope(scope_blocks, owner)
+            same_scope = scope == apply_scope
+            if (
+                not same_scope
+                and isinstance(scope, str)
+                and isinstance(apply_scope, str)
+                and (owner is not None or "ROOT" not in {scope, apply_scope})
+            ):
+                continue
+        value = m.group(1)
+        if (
+            verb not in _TREASURY_SET_VERBS
+            or value is None
+            or not _NUMERIC_LITERAL_RE.fullmatch(value)
+            or float(value) <= 0
+        ):
+            return False
+        # A possible positive write still needs an earlier positive fallback.
+        if same_scope and all(
+            label in always_run or i in shared for label, i in blocks
+        ):
+            return True
+    return False
 
 
 def _shown_charges(
-    body: str, waivable: FrozenSet[str], is_payer: Callable[[int], bool]
+    body: str,
+    waivable: FrozenSet[str],
+    is_payer: Callable[[int], bool],
+    own_tags: Optional[FrozenSet[str]],
 ) -> int:
     """Treasury charges one reward shows together.
 
@@ -487,16 +549,17 @@ def _shown_charges(
     positive literal is income, shown apart on purpose, and is not counted.
     """
     count = 0
+    owner = next(iter(own_tags)) if own_tags and len(own_tags) == 1 else None
     for pos, key, waived in _payment_keys(body, False):
-        if key == "modify_treasury_effect":
-            if _applies_income(body, pos):
-                continue
-        elif key not in waivable or waived:
+        treasury = key == "modify_treasury_effect"
+        if not treasury and (key not in waivable or waived):
             continue
-        label, opener = _enclosing_block_label(body, pos)
-        while label is not None and label not in _SEPARATE_CHARGE_BLOCKS:
-            label, opener = _enclosing_block_label(body, opener)
-        if label is None and is_payer(pos):
+        blocks = tuple(_enclosing_blocks(body, pos))
+        if any(label in _SEPARATE_CHARGE_BLOCKS for label, _ in blocks):
+            continue
+        if is_payer(pos) and not (
+            treasury and _applies_income(body, pos, blocks, owner)
+        ):
             count += 1
     return count
 
@@ -1202,7 +1265,7 @@ class _FocusFile:
             ]
         )
         return self._cached(
-            "focus_tree.ai_guards.v14",
+            "focus_tree.ai_guards.v15",
             _scan_ai_guards,
             effects,
             commitments,
@@ -1337,7 +1400,9 @@ def _scan_ai_guards(
             s, owner_cost, u = _body_money_cost(
                 scope_body, called_money, waivable, is_payer=owner_pays
             )
-            charges = max(charges, _shown_charges(scope_body, waivable, owner_pays))
+            charges = max(
+                charges, _shown_charges(scope_body, waivable, owner_pays, own)
+            )
             spend += s
             unknown_cost = unknown_cost or u
             previewed_cost = previewed_cost or any(
