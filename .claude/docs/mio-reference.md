@@ -32,6 +32,8 @@ CHI_norinco_manufacturer = {
 ## Rules
 
 - Name MIOs `TAG_organization_name` and the initial trait `{org_token}_trait`.
+- Every MIO needs an `initial_trait`, its own or from its `include`. Without one the game
+  crashes when the AI rates the MIO as a designer.
 - Always include `allowed = { original_tag = TAG }`.
 - `allowed` runs once at game start, before the chosen game rules apply. Never read a game
   rule there, even through a scripted trigger: gate by rule in `visible`.

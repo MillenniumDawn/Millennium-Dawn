@@ -45,7 +45,7 @@ LAYOUTS = ((WIDE_SPRITE, 90, 84), (NARROW_SPRITE, 68, 62))
 KEY_RE = re.compile(r"^[a-z][a-z0-9_]*$")
 BUTTON_NAME_RE = re.compile(r'name\s*=\s*"(\w+)_gui_ledger_button"')
 FRAME_RE = re.compile(r"(\w+)_gui_ledger_button\s*=\s*\{\s*frame\s*=\s*(\w+)\s*\}")
-TAB_CLEAR_RE = re.compile(r"^\t*clear_variable = var_open_MD_\w+_gui\n", re.M)
+TAB_CLEAR_RE = re.compile(r"^(\t*)clear_variable = var_open_MD_\w+_gui\n", re.M)
 OPENER_RE = re.compile(r"set_variable = \{ (var_open_MD_\w+_gui) = 2 \}")
 # Loc tokens whose case matters: [scope.Function], $key$, £sprite, §colour codes
 # and backslash escapes such as \n.
@@ -195,7 +195,7 @@ def wire_script(script, key, order, var):
         clears = list(TAB_CLEAR_RE.finditer(handler))
         if clears:
             insert_at = clears[-1].end()
-            indent = re.match(r"\t*", clears[-1].group(0)).group(0)
+            indent = clears[-1].group(1)
         else:
             insert_at = handler.index("\n") + 1
             indent = "\t\t\t\t"

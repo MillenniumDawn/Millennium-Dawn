@@ -38,6 +38,7 @@ Effect snippets (treasury, debt, buildings, factions, influence, party managemen
 
 ## How-To Guides
 
+- [Add Country Income and Expenses](/dev-resources/scripted-effects-reference/#country-income-and-expenses)
 - [Add Subideology Parties](/dev-resources/scripted-effects-reference/#adding-subideology-parties)
 - [Historical Events](/dev-resources/scripted-effects-reference/#historical-events-etd-system)
 - [Variables](/dev-resources/scripted-effects-reference/#variable-basics)

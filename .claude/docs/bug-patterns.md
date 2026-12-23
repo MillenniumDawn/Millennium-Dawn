@@ -17,6 +17,7 @@ Also read [Scripting Edge Cases](scripting-edge-cases.md) and
 - `set_cosmetic_tag = original_tag` (should be `drop_cosmetic_tag = yes`)
 - Missing `country_exists` guard before firing an event to a potentially non-existent tag
 - `AND` of conditions that can never be simultaneously true (e.g. `exists = no` + `is_in_faction_with = X`) in `cancel` or `available` — rethink as `OR` or fix the logic. Caveat: flags and variables persist on dead/unreleased tags, so `NOT = { country_exists = X }` next to `X = { has_country_flag = ... }` is satisfiable and often intentional (subject-release systems); only live-country properties (subject status, opinion, ideas, war) make it a true contradiction
+- An owned or controlled state loop on a country after `annex_country` removed it: it owns no states by then, so run the loop first
 - `for_each_scope_loop` iterating a numeric-index array (only works on scope objects; use `for_each_loop`)
 - GUI buttons with a `trigger` block but no `effects` block (button renders, clicking does nothing)
 - OOB templates using equipment variants the country cannot have at game start (wrong tech level or missing DLC variant)
@@ -45,11 +46,11 @@ Ask these systematically against every changed block. If the answer is "no, it's
 **Timing & State Transitions**
 
 - `available = { always = no }` paired with a `bypass`: if the bypass trigger is unreachable (e.g., depends on a skipped event chain), the player is permanently hard-locked. Verify the bypass can actually fire.
-- `fire_only_once = yes` combined with `days_remove` on the same decision: the engine handles this inconsistently; one clause usually silently overrides the other.
+- A mission intended to repeat after timeout must not use `fire_only_once = yes`.
 - Event fired to another country (`country_event = { id = X days = N }`): what if the target no longer exists when the delay expires? What if already at war with ROOT?
 - `on_action` events referencing scoped variables from the triggering context: verify the variable is still valid in the event's scope.
 - Event option firing its own event ID: infinite loop.
-- `days_remove` without a paired `remove_effect`: the idea/modifier lapses on the timer but its effect never reverses.
+- Does anything use the decision's `days_remove` timer? A missing `remove_effect` alone is not a bug. See [Timers](decision-reference.md#timers).
 
 **Variable & Array Safety**
 
@@ -67,8 +68,7 @@ Ask these systematically against every changed block. If the answer is "no, it's
 **Cross-Country Mechanics**
 
 - Permanent effects applied directly to another nation (not via event): target player has no agency. Includes `add_timed_idea` to a tag, force-joining factions, etc.
-- `will_lead_to_war_with = TAG` without an actual wargoal granted in the same `completion_reward`: the tooltip lies.
-- Focus that sends an event (or chained events) declaring war at the owner's scope needs `will_lead_to_war_with` too, even with no direct wargoal in `completion_reward` (checked by `check_common_mistakes.py`; wargoal grants count as demands).
+- Trace the focus reward and its event chain. A war declaration or wargoal at the focus owner's scope needs a matching `will_lead_to_war_with` hint, even if indirect. Flag an unsupported hint only after checking those paths. A proxy's war does not count.
 
 **GUI & Script-Glue Edge Cases**
 
