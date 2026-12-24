@@ -2809,9 +2809,9 @@ update_military_rate = {
 
 			# AA Equipment (cost: 0.012M yearly)
 			add = {
-				value = num_equipment_in_armies@AA_Equipment
+				value = num_equipment_in_armies@anti_air_type
 				multiply = 0.012
-				add = { value = num_equipment@AA_Equipment multiply = 0.0024 } # 0.2 × 0.012
+				add = { value = num_equipment@anti_air_type multiply = 0.0024 } # 0.2 × 0.012
 			}
 
 			# Medium tank AA chassis (cost: 0.231M yearly)
@@ -2823,16 +2823,16 @@ update_military_rate = {
 
 			# Light AT Equipment (cost: 0.011M yearly)
 			add = {
-				value = num_equipment_in_armies@L_AT_Equipment
+				value = num_equipment_in_armies@anti_tank_type
 				multiply = 0.011
-				add = { value = num_equipment@L_AT_Equipment multiply = 0.0022 } # 0.2 × 0.011
+				add = { value = num_equipment@anti_tank_type multiply = 0.0022 } # 0.2 × 0.011
 			}
 
 			# Heavy AT Equipment (cost: 0.5M yearly)
 			add = {
-				value = num_equipment_in_armies@H_AT_Equipment
+				value = num_equipment_in_armies@heavy_anti_tank_type
 				multiply = 0.5
-				add = { value = num_equipment@H_AT_Equipment multiply = 0.1 } # 0.2 × 0.5
+				add = { value = num_equipment@heavy_anti_tank_type multiply = 0.1 } # 0.2 × 0.5
 			}
 
 			# Medium tank amphibious chassis (cost: 0.16M yearly)
@@ -2851,9 +2851,9 @@ update_military_rate = {
 
 			# Artillery equipment (cost: 0.07M yearly)
 			add = {
-				value = num_equipment_in_armies@artillery_equipment
+				value = num_equipment_in_armies@artillery_type
 				multiply = 0.07
-				add = { value = num_equipment@artillery_equipment multiply = 0.014 } # 0.2 × 0.07
+				add = { value = num_equipment@artillery_type multiply = 0.014 } # 0.2 × 0.07
 			}
 
 			# SP Artillery (cost: 0.5M yearly)
@@ -3614,25 +3614,6 @@ calculate_additional_expense_rate = {
 	else = {
 		set_variable = { space_prod_expense = 0 }
 	}
-	if = {
-		limit = {
-			NOT = { check_variable = { subjects^0 = 0 } }
-			NOT = { check_variable = { subject_subsidization^0 = 0 } }
-		}
-		set_temp_variable = { overlord_subsidies_cost = 0 }
-		for_each_scope_loop = {
-			array = subject_subsidization
-			add_to_temp_variable = {
-				var = overlord_subsidies_cost
-				value = {
-					value = gdp_total
-					multiply = 0.005
-				}
-			}
-		}
-		set_variable = { overlord_subsidies_total_cost = overlord_subsidies_cost }
-		add_to_variable = { additional_expenses_rate = overlord_subsidies_total_cost }
-	}
 	if = { limit = { check_variable = { market_purchase_factories > 0 } }
 		set_temp_variable = {
 			market_purchase_factories_cost = {
@@ -4186,20 +4167,6 @@ calculate_additional_expense_rate = {
 		}
 	}
 	else_if = {
-		limit = { original_tag = DEN }
-		# Pays the colonial subsidy Greenland receives
-		if = {
-			limit = {
-				GRN = {
-					has_idea = GRN_idea_colonial_subsidy
-					is_subject_of = ROOT
-				}
-			}
-			set_variable = { additional_expense_DEN_greenland_subsidy = 0.300 }
-			add_to_variable = { additional_expenses_rate = additional_expense_DEN_greenland_subsidy }
-		}
-	}
-	else_if = {
 		limit = { original_tag = JAP }
 		if = {
 			limit = { has_idea = JAP_focus_renewable_energy_idea }
@@ -4223,6 +4190,41 @@ calculate_additional_expense_rate = {
 	#Compensate for inflation on the final value
 	set_temp_variable = { additional_expenses_inflation = { value = 1 add = modifier@inflation_cost_multiplier_modifier } }
 	multiply_variable = { additional_expenses_rate = additional_expenses_inflation }
+
+	# Fixed transfers are added after inflation so the payer's charge matches the recipient's credit.
+	if = {
+		limit = {
+			NOT = { check_variable = { subjects^0 = 0 } }
+			NOT = { check_variable = { subject_subsidization^0 = 0 } }
+		}
+		set_temp_variable = { overlord_subsidies_cost = 0 }
+		for_each_scope_loop = {
+			array = subject_subsidization
+			add_to_temp_variable = {
+				var = overlord_subsidies_cost
+				value = {
+					value = gdp_total
+					multiply = 0.005
+				}
+			}
+		}
+		set_variable = { overlord_subsidies_total_cost = overlord_subsidies_cost }
+		add_to_variable = { additional_expenses_rate = overlord_subsidies_total_cost }
+	}
+	if = {
+		limit = { original_tag = DEN }
+		# Pays the colonial subsidy Greenland receives
+		if = {
+			limit = {
+				GRN = {
+					has_idea = GRN_idea_colonial_subsidy
+					is_subject_of = ROOT
+				}
+			}
+			set_variable = { additional_expense_DEN_greenland_subsidy = 0.300 }
+			add_to_variable = { additional_expenses_rate = additional_expense_DEN_greenland_subsidy }
+		}
+	}
 
 	# A transfer must cost exactly what Armenia receives, regardless of local inflation.
 	if = {
