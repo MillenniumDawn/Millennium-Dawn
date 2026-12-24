@@ -542,6 +542,123 @@ _DIVISORS = {
     ),
     "unsupported math": ("$", "{ value = x sin = yes }", [_UNKNOWN]),
     "outside expression": ("# $", _RATE, []),
+    "array count plus one": ("$", "{ value = items^num add = 1 }", []),
+    "bare array count": ("$", "items^num", [_ZERO]),
+    "array filled above": ("add_to_array = { items = 1 } $", "items^num", []),
+    "array cleared after fill": (
+        "add_to_array = { items = 1 } clear_array = items $",
+        "items^num",
+        [_ZERO],
+    ),
+    "array removal after fill": (
+        "add_to_array = { items = 1 } remove_from_array = { items = 1 } $",
+        "items^num",
+        [_ZERO],
+    ),
+    "else above a lower bound": (
+        "if = { limit = { check_variable = { rate < 1.3 } } } else = { $ }",
+        "rate",
+        [],
+    ),
+    "else above zero bound only": (
+        "if = { limit = { check_variable = { rate < 0 } } } else = { $ }",
+        "rate",
+        [_ZERO],
+    ),
+    "lower bound stays in its else": (
+        "if = { limit = { check_variable = { rate < 1 } } } else = { } $",
+        "rate",
+        [_ZERO],
+    ),
+    "every arm assigns": (
+        "if = { limit = { a = yes } set_variable = { rate = 5 } } "
+        "else_if = { limit = { b = yes } set_variable = { rate = 6 } } "
+        "else = { set_variable = { rate = 7 } } $",
+        "rate",
+        [],
+    ),
+    "one arm assigns nothing": (
+        "if = { limit = { a = yes } set_variable = { rate = 5 } } else = { } $",
+        "rate",
+        [_ZERO],
+    ),
+    "arms without else": (
+        "if = { limit = { a = yes } set_variable = { rate = 5 } } $",
+        "rate",
+        [_ZERO],
+    ),
+    "arm assigns then rewrites": (
+        "if = { limit = { a = yes } set_variable = { rate = 5 } } "
+        "else = { set_variable = { rate = 7 } set_variable = { rate = x } } $",
+        "rate",
+        [_ZERO],
+    ),
+    "floor survives a loop": (
+        "clamp_variable = { var = rate min = 1 } "
+        "for_each_loop = { array = items value = v add_to_variable = { sum = v } } $",
+        "rate",
+        [],
+    ),
+    "floor reaches into a loop": (
+        "clamp_variable = { var = rate min = 1 } for_each_loop = { array = items $ }",
+        "rate",
+        [],
+    ),
+    "loop writes the divisor later": (
+        "clamp_variable = { var = rate min = 1 } "
+        "for_each_loop = { array = items $ set_variable = { rate = 0 } }",
+        "rate",
+        [_ZERO],
+    ),
+    "loop calls an effect": (
+        "clamp_variable = { var = rate min = 1 } "
+        "for_each_loop = { array = items reset_rate = yes } $",
+        "rate",
+        [_ZERO],
+    ),
+    "loop output overwrites": (
+        "clamp_variable = { var = v min = 1 } "
+        "for_each_loop = { array = items value = v } $",
+        "v",
+        [_ZERO],
+    ),
+    "global floor crosses scope": (
+        "clamp_variable = { var = global.rate min = 1 } every_country = { $ }",
+        _RATE,
+        [],
+    ),
+    "temp floor crosses scope": (
+        "set_temp_variable = { rate = 5 } ROOT = { $ }",
+        "rate",
+        [],
+    ),
+    "local floor stays in its scope": (
+        "set_variable = { rate = 5 } ROOT = { $ }",
+        "rate",
+        [_ZERO],
+    ),
+    "temp write in another scope": (
+        "set_temp_variable = { rate = 5 } "
+        "ROOT = { set_temp_variable = { rate = 0 } } $",
+        "rate",
+        [_ZERO],
+    ),
+    "write in an earlier if": (
+        "set_temp_variable = { rate = 5 } "
+        "if = { limit = { a = yes } set_temp_variable = { rate = 0 } } $",
+        "rate",
+        [_ZERO],
+    ),
+    "meta effect drops floors": (
+        "clamp_variable = { var = rate min = 1 } meta_effect = { text = { } } $",
+        "rate",
+        [_ZERO],
+    ),
+    "rounding drops a floor": (
+        "set_variable = { rate = 0.2 } round_variable = rate $",
+        "rate",
+        [_ZERO],
+    ),
 }
 
 

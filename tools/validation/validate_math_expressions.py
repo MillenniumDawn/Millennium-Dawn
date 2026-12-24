@@ -122,6 +122,7 @@ _Inputs = dict[str, _Bounds | None]
 _POSITIVE = (math.nextafter(0.0, math.inf), math.inf)
 _NEGATIVE = (-math.inf, -_POSITIVE[0])
 _UNBOUNDED = (-math.inf, math.inf)
+_NONNEGATIVE = (0.0, math.inf)
 _DIVISOR_ZERO = "math-divisor-zero"
 _DIVISOR_UNKNOWN = "math-divisor-unresolved"
 _VARIABLE_RE = re.compile(r"[A-Za-z_][\w.:@^]*")
@@ -136,6 +137,44 @@ _ZERO_LIMIT = re.compile(
 _FLOOR_IF = re.compile(
     r"\s*limit\s*=\s*\{\s*check_variable\s*=\s*\{\s*([\w.:@^]+)\s*<\s*(\d+(?:\.\d+)?)\s*\}\s*\}"
     r"\s*set_(?:temp_)?variable\s*=\s*\{\s*\1\s*=\s*(\d+(?:\.\d+)?)\s*\}\s*"
+)
+_BELOW_LIMIT = re.compile(
+    r"\s*limit\s*=\s*\{\s*check_variable\s*=\s*\{\s*([\w.:@^]+)\s*<\s*(\d+(?:\.\d+)?)\s*\}\s*\}"
+)
+
+# Blocks that run once in the caller's scope, and loops that stay in it.
+_PLAIN_BLOCKS = frozenset({"if", "else_if", "else", "hidden_effect"})
+_SAME_SCOPE_LOOPS = frozenset({"for_each_loop", "for_loop_effect", "while_loop_effect"})
+_SET_EFFECTS = frozenset({"set_variable", "set_temp_variable"})
+_CLAMP_EFFECTS = frozenset({"clamp_variable", "clamp_temp_variable"})
+_OTHER_VAR_WRITES = frozenset(
+    {
+        "modulo_variable",
+        "modulo_temp_variable",
+        "set_variable_to_random",
+        "set_temp_variable_to_random",
+    }
+)
+_ARRAY_ADDS = frozenset({"add_to_array", "add_to_temp_array"})
+_ARRAY_EFFECTS = _ARRAY_ADDS | {
+    "remove_from_array",
+    "remove_from_temp_array",
+    "resize_array",
+    "resize_temp_array",
+}
+# `key = name` statements that write `name`.
+_LEAF_WRITES = frozenset(
+    {
+        "clear_variable",
+        "clear_array",
+        "clear_temp_array",
+        "round_variable",
+        "round_temp_variable",
+        "var",
+        "value",
+        "index",
+        "break",
+    }
 )
 
 _STATEMENT_RE = re.compile(r"[^\s{}=]+\s*=\s*")
@@ -196,6 +235,92 @@ def _positive_limit(body: str, disjunction=False, depth=0) -> set[str]:
     return set.intersection(*arms) if disjunction else set.union(*arms)
 
 
+def _base_name(name: str) -> str:
+    """Drop the array index and the scope, so aliases of a variable match."""
+    name = name.split("^")[0]
+    return name if name.startswith("global.") else name.rsplit(".", 1)[-1]
+
+
+def _target(body: str, field: str) -> str:
+    """The name a write block changes: its *field* value, else its first key."""
+    statements = list(_iter_statements(body))
+    for key, value, _, _ in statements:
+        if key == field:
+            return value
+    return statements[0][0] if statements else ""
+
+
+def _written_names(statements, in_limit=False, depth=0) -> set[str] | None:
+    """Names the statements may write, or None when a call could write any."""
+    written: set[str] = set()
+    for key, value, is_block, _ in statements:
+        if not is_block:
+            # `name = yes` outside a limit may be a scripted effect.
+            if not in_limit and key in _LEAF_WRITES:
+                written.add(_base_name(value))
+            elif not in_limit and value == "yes":
+                return None
+        elif key in {"meta_effect", "meta_trigger"} or depth > 20:
+            return None
+        elif VAR_EFFECT_RE.match(f"{key}={{") or key in (
+            _CLAMP_EFFECTS | _OTHER_VAR_WRITES
+        ):
+            written.add(_base_name(_target(value, "var")))
+        elif key in _ARRAY_EFFECTS:
+            written.add(_base_name(_target(value, "array")))
+        else:
+            nested = _written_names(
+                _iter_statements(value), in_limit or key == "limit", depth + 1
+            )
+            if nested is None:
+                return None
+            written |= nested
+    return written
+
+
+def _drop(guarded: _Inputs, written: set[str] | None) -> None:
+    if written is None:
+        guarded.clear()
+        return
+    for name in [name for name in guarded if _base_name(name) in written]:
+        del guarded[name]
+
+
+def _arm_bounds(body: str, constants: _Inputs) -> _Inputs:
+    """Bounds of the variables an if arm assigns and does not write again."""
+    known: _Inputs = {}
+    for statement in _iter_statements(body):
+        key, value, is_block, _ = statement
+        if key == "limit":
+            continue
+        if is_block and key in _SET_EFFECTS:
+            _record_write(key, value, known, constants)
+        else:
+            _drop(known, _written_names([statement]))
+    return known
+
+
+def _either_arm(first: _Inputs, second: _Inputs) -> _Inputs:
+    """Bounds that hold whichever of two arms ran."""
+    return {
+        name: (
+            min(first[name][0], second[name][0]),
+            max(first[name][1], second[name][1]),
+        )
+        for name in first.keys() & second.keys()
+        if first[name] and second[name]
+    }
+
+
+def _temp_names(text: str) -> set[str]:
+    """Variables only ever written as temps, so every scope reads the same one."""
+    temps: set[str] = set()
+    others: set[str] = set()
+    for _, match, body in _iter_blocks(text, VAR_EFFECT_RE):
+        (temps if "_temp_" in match[1] else others).add(_target(body, "var"))
+    return temps - others
+
+
 def _record_clamp(body: str, guarded: _Inputs) -> None:
     fields = {key: value for key, value, _, _ in _iter_statements(body)}
     variable = fields.get("var")
@@ -236,38 +361,75 @@ def _divisor_contexts(text: str) -> dict[int, _Inputs]:
             number = float(match[2])
             constants[match[1]] = (number, number)
 
+    temps = _temp_names(text)
+
     def walk(start: int, end: int, guarded: _Inputs, depth: int = 0) -> None:
         if depth > 40 or text.find("divide", start, end) < 0:
             return
         cursor = start
-        zero_var = None
+        # What an `else` directly after the previous `if` may assume.
+        after_if: tuple[str, _Bounds | None] | None = None
+        arms: _Inputs | None = None
         for name, pos, begin, stop in _child_blocks(text, start, end):
-            if text[cursor:pos].strip():
-                guarded.clear()
-            elif name == "else" and zero_var:
-                guarded[zero_var] = None
-            zero_var = None
+            gap = text[cursor:pos]
+            if gap.strip():
+                _drop(guarded, _written_names(_iter_statements(gap)))
+                after_if = arms = None
+            otherwise, after_if = after_if, None
             cursor = stop + 1
+            body = text[begin:stop]
             if name == "limit":
-                guarded.update(
-                    dict.fromkeys(_positive_limit(text[begin:stop]), _POSITIVE)
-                )
-            elif name in {"clamp_variable", "clamp_temp_variable"}:
-                _record_clamp(text[begin:stop], guarded)
+                guarded.update(dict.fromkeys(_positive_limit(body), _POSITIVE))
+            elif name in _CLAMP_EFFECTS:
+                _record_clamp(body, guarded)
             elif VAR_EFFECT_RE.match(text, pos):
                 if text.find("divide", begin, stop) >= 0:
                     contexts[pos] = constants | guarded
-                _record_write(name, text[begin:stop], guarded, constants)
+                _record_write(name, body, guarded, constants)
+            elif name in _ARRAY_EFFECTS:
+                array = _target(body, "array")
+                _drop(guarded, {_base_name(array)})
+                if name in _ARRAY_ADDS:
+                    guarded[f"{array}^num"] = _POSITIVE
             else:
-                same_scope = name in {"if", "else_if", "else", "hidden_effect"}
-                walk(begin, stop, guarded.copy() if same_scope else {}, depth + 1)
-                guarded.clear()
+                written = (
+                    _written_names([(name, body, True, pos)]) if guarded else set()
+                )
+                if name in _PLAIN_BLOCKS:
+                    inner = dict(guarded)
+                    _drop(guarded, written)
+                else:
+                    # A loop repeats, so its own writes hold nowhere inside it.
+                    _drop(guarded, written)
+                    inner = {
+                        key: bounds
+                        for key, bounds in guarded.items()
+                        if name in _SAME_SCOPE_LOOPS
+                        or key.startswith("global.")
+                        or key in temps
+                    }
+                if name == "else" and otherwise:
+                    inner.update([otherwise])
+                walk(begin, stop, inner, depth + 1)
                 if name == "if":
+                    arms = _arm_bounds(body, constants)
                     if zero_test := _ZERO_LIMIT.match(text, begin, stop):
-                        zero_var = zero_test[1]
+                        after_if = (zero_test[1], None)
+                    elif below := _BELOW_LIMIT.match(text, begin, stop):
+                        if float(below[2]) > 0:
+                            after_if = (below[1], (float(below[2]), math.inf))
                     floor = _FLOOR_IF.fullmatch(text, begin, stop)
                     if floor and float(floor[2]) > 0 and float(floor[3]) > 0:
                         guarded[floor[1]] = _POSITIVE
+                elif name in {"else_if", "else"} and arms is not None:
+                    arms = _either_arm(arms, _arm_bounds(body, constants))
+                    if name == "else":
+                        guarded.update(arms)
+                        arms = None
+                else:
+                    arms = None
+                continue
+            arms = None
 
     walk(0, len(text), {})
     return contexts
@@ -321,9 +483,11 @@ def _divisor_bounds(
     if not block:
         if _NUMBER_RE.fullmatch(value):
             return float(value), float(value)
-        return inputs.get(value) or (
-            _UNBOUNDED if _VARIABLE_RE.fullmatch(value) else None
-        )
+        if known := inputs.get(value):
+            return known
+        if not _VARIABLE_RE.fullmatch(value):
+            return None
+        return _NONNEGATIVE if value.endswith("^num") else _UNBOUNDED
     if depth > 20:
         return None
     result = None
