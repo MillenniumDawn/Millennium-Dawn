@@ -103,6 +103,8 @@
 @education_base_cost_per_capita = 0.00036
 @health_base_cost_per_capita = 0.00062
 @social_base_cost_per_capita = 0.00115
+# Weekly cost of each special project facility at the lowest education level (billion $)
+@education_cost_per_facility = 0.05
 # Civil servant salary per worker, added to the bureaucracy output term in calculate_gdp
 @bureau_salary_per_worker = 0.001
 # tweak this to modify the operative cost of all equipment
@@ -3283,57 +3285,19 @@ update_education_rate = {
 	# Calculate Base Cost + Modifiers
 	set_temp_variable = { education_cost_multiplier = { value = 1 add = modifier@education_cost_multiplier_modifier multiply = common_money_modifier } }
 
-	set_temp_variable = { facilities_cost = 0 }
-	if = {
-		limit = { nuclear_facility > 2 }
-		add_to_temp_variable = { facilities_cost = 0.15 }
-	}
-	else_if = {
-		limit = { nuclear_facility > 1 }
-		add_to_temp_variable = { facilities_cost = 0.1 }
-	}
-	else_if = {
-		limit = { nuclear_facility > 0 }
-		add_to_temp_variable = { facilities_cost = 0.05 }
-	}
-
-	if = {
-		limit = { air_facility > 2 }
-		add_to_temp_variable = { facilities_cost = 0.15 }
-	}
-	else_if = {
-		limit = { air_facility > 1 }
-		add_to_temp_variable = { facilities_cost = 0.1 }
-	}
-	else_if = {
-		limit = { air_facility > 0 }
-		add_to_temp_variable = { facilities_cost = 0.05 }
-	}
-
-	if = {
-		limit = { land_facility > 2 }
-		add_to_temp_variable = { facilities_cost = 0.15 }
-	}
-	else_if = {
-		limit = { land_facility > 1 }
-		add_to_temp_variable = { facilities_cost = 0.1 }
-	}
-	else_if = {
-		limit = { land_facility > 0 }
-		add_to_temp_variable = { facilities_cost = 0.05 }
-	}
-
-	if = {
-		limit = { naval_facility > 2 }
-		add_to_temp_variable = { facilities_cost = 0.15 }
-	}
-	else_if = {
-		limit = { naval_facility > 1 }
-		add_to_temp_variable = { facilities_cost = 0.1 }
-	}
-	else_if = {
-		limit = { naval_facility > 0 }
-		add_to_temp_variable = { facilities_cost = 0.05 }
+	#Every special project facility adds a flat cost
+	set_temp_variable = {
+		facilities_cost = {
+			value = 0
+			every_collection = {
+				named_collection = controlled_states_collection
+				add = building_level@nuclear_facility
+				add = building_level@air_facility
+				add = building_level@land_facility
+				add = building_level@naval_facility
+			}
+			multiply = @education_cost_per_facility
+		}
 	}
 
 	#Set which spending level the country is at
@@ -3350,14 +3314,13 @@ update_education_rate = {
 		}
 	}
 
-	# Update facility display var if you change the ladder!
 	set_variable = { education_gain = { value = education_spending_base multiply = global.spending_ladder_education^education_index clamp = { min = 0 max = @math_expressions_max } } }
 
 	#Per-level costs and display values are read only by the law and budget tooltips
 	if = { limit = { is_ai = no }
 		set_variable = { education_cost_gdp_multiplier_display = { value = gdp_scaling_modifier subtract = 1 } }
 		set_variable = { education_cost_multiplier_display = { value = education_cost_multiplier subtract = 1 } }
-		set_variable = { total_facilities_spending_display_var = { value = education_index multiply = 0.5 add = 1 multiply = facilities_cost } }
+		set_variable = { total_facilities_spending_display_var = { value = facilities_cost multiply = global.spending_ladder_education^education_index } }
 		resize_array = { array = array_education_spend size = 5 value = 0 }
 		for_each_loop = {
 			array = array_education_spend
