@@ -1505,6 +1505,15 @@ scripted_diplomatic_actions = {
 				factor = 0
 				ROOT = { NOT = { check_variable = { pending_overlord_subsidization_offer = 0 } } }
 			}
+			# The balance already counts the subsidies ROOT pays, so only the new bill is compared
+			modifier = {
+				factor = 0
+				check_expr = {
+					value = THIS.gdp_total
+					multiply = 0.005
+					greater_than = { value = ROOT.treasury_rate_with_interest }
+				}
+			}
 		}
 	}
 
@@ -1529,7 +1538,7 @@ scripted_diplomatic_actions = {
 
 		complete_effect = {
 			if = {
-				limit = { ROOT = { has_country_flag = overlord_subsidies } }
+				limit = { is_in_array = { THIS.subject_subsidization = ROOT.id } }
 				set_country_flag = { flag = canceled_overlord_subsidies_@ROOT value = 1 days = 30 }
 				clr_country_flag = overlord_is_subsidizing_us_@ROOT
 				remove_from_array = { subject_subsidization = ROOT.id }
@@ -1568,23 +1577,22 @@ scripted_diplomatic_actions = {
 				add = -10
 				ROOT = { has_opinion = { target = PREV value > 100 } }
 			}
+			# Only the payer cancels over money, and spares a subject that needs the aid until its own finances are critical
 			modifier = {
-				add = 15
-				ROOT = { ai_has_major_economic_problems = yes }
-			}
-			modifier = {
-				add = 25
-				is_subject = no
-				check_variable = { interest_rate > 8.99 }
-			}
-			modifier = {
-				add = 25
-				is_subject = no
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-			modifier = {
-				factor = 0
-				is_in_faction_with = ROOT
+				add = 75
+				is_in_array = { ROOT.subject_subsidization = THIS.id }
+				OR = {
+					ROOT = { ai_has_moderate_economic_problems = yes }
+					ROOT = { has_active_mission = bankruptcy_incoming_collapse }
+					AND = {
+						ROOT = { ai_has_high_deficit = yes }
+						check_expr = {
+							value = THIS.gdp_total
+							multiply = 0.005
+							less_than = { value = THIS.treasury_rate_with_interest }
+						}
+					}
+				}
 			}
 		}
 	}
