@@ -1568,6 +1568,121 @@ _PP_MALUS_CASES = {
         "bypass = {\n\t\t\tadd_political_power = -50\n\t\t}",
         set(),
     ),
+    "price asked for in available": (
+        "if = { limit = { has_war = yes } add_political_power = -50 }",
+        "available = { OR = { has_war = no has_political_power > 49 } }",
+        set(),
+    ),
+    "a matching player-only price": (
+        "if = { limit = { has_country_leader_with_trait = example_trait } "
+        "add_political_power = -50 }",
+        "available = { if = { limit = { "
+        "has_country_leader_with_trait = example_trait is_ai = no } "
+        "has_political_power > 49 } }",
+        set(),
+    ),
+    "a negated check is not a price": (
+        "add_political_power = -50",
+        "available = { NOT = { has_political_power > 49 } }",
+        {"TAG_focus_a"},
+    ),
+    "an unpriced alternative can pass": (
+        "add_political_power = -50",
+        "available = { OR = { has_war = yes has_political_power > 49 } }",
+        {"TAG_focus_a"},
+    ),
+    "a matching arm does not price an open alternative": (
+        "if = { limit = { has_war = yes } add_political_power = -50 }",
+        "available = { OR = { has_country_flag = free "
+        "AND = { has_war = yes has_political_power > 49 } } }",
+        {"TAG_focus_a"},
+    ),
+    "every alternative covers the price": (
+        "add_political_power = -50",
+        "available = { OR = { AND = { has_war = yes has_political_power > 49 } "
+        "AND = { has_war = no has_political_power > 59 } } }",
+        set(),
+    ),
+    "a conditional gate does not price an unconditional charge": (
+        "add_political_power = -50",
+        "available = { if = { limit = { has_war = yes } has_political_power > 49 } }",
+        {"TAG_focus_a"},
+    ),
+    "a flag changed before the charge does not prove the price": (
+        "hidden_effect = { set_country_flag = paid } "
+        "if = { limit = { has_country_flag = paid } add_political_power = -50 }",
+        "available = { if = { limit = { has_country_flag = paid } has_political_power > 49 } }",
+        {"TAG_focus_a"},
+    ),
+    "an idea gained before the charge does not prove the price": (
+        "add_ideas = paid "
+        "if = { limit = { has_idea = paid } add_political_power = -50 }",
+        "available = { if = { limit = { has_idea = paid } has_political_power > 49 } }",
+        {"TAG_focus_a"},
+    ),
+    "stability gained before the charge does not prove the price": (
+        "add_stability = 0.2 "
+        "if = { limit = { has_stability > 0.5 } add_political_power = -50 }",
+        "available = { if = { limit = { has_stability > 0.5 } has_political_power > 49 } }",
+        {"TAG_focus_a"},
+    ),
+    "a debit can consume its own price flag": (
+        "set_country_flag = other_flag "
+        "if = { limit = { has_country_flag = paid } add_political_power = -50 "
+        "clr_country_flag = paid }",
+        "available = { if = { limit = { has_country_flag = paid } has_political_power > 49 } }",
+        set(),
+    ),
+    "a different country has the power": (
+        "add_political_power = -50",
+        "available = { FRA = { THIS = { has_political_power > 49 } } }",
+        {"TAG_focus_a"},
+    ),
+    "the charge targets a different country": (
+        "FRA = { THIS = { add_political_power = -50 } }",
+        "available = { has_political_power > 49 }",
+        {"TAG_focus_a"},
+    ),
+    "an explicit root gate prices a root charge": (
+        "ROOT = { add_political_power = -50 }",
+        "available = { ROOT = { THIS = { has_political_power > 49 } } }",
+        set(),
+    ),
+    "the price covers each charge but not their sum": (
+        "add_political_power = -30 hidden_effect = { add_political_power = -30 }",
+        "available = { has_political_power > 49 }",
+        {"TAG_focus_a"},
+    ),
+    "the price covers two concurrent charges": (
+        "add_political_power = -30 add_political_power = -30",
+        "available = { has_political_power > 59 }",
+        set(),
+    ),
+    "alternative branch charges do not stack": (
+        "add_political_power = -20 "
+        "if = { limit = { has_war = yes } add_political_power = -30 } "
+        "else_if = { limit = { has_stability > 0.5 } add_political_power = -25 } "
+        "else = { add_political_power = -30 }",
+        "available = { has_political_power > 49 }",
+        set(),
+    ),
+    "an extra debit requires the higher tier only on its branch": (
+        "add_political_power = -20 "
+        "if = { limit = { has_war = yes } add_political_power = -40 }",
+        "available = { has_political_power > 19 "
+        "if = { limit = { has_war = yes } has_political_power > 59 } }",
+        set(),
+    ),
+    "available asks for less": (
+        "add_political_power = -50",
+        "available = { has_political_power > 48 }",
+        {"TAG_focus_a"},
+    ),
+    "price asked for elsewhere": (
+        "add_political_power = -50",
+        "bypass = { has_political_power > 50 }",
+        {"TAG_focus_a"},
+    ),
 }
 
 
@@ -1579,21 +1694,35 @@ def test_pp_malus_worker(tmp_path, reward, extra, expected):
     assert {d[0] for d in source.pp_malus()} == expected
 
 
-@pytest.mark.parametrize(
-    "focus_id, warnings",
-    [("TAG_focus_a", 1), (sorted(V._PP_MALUS_EXEMPT_FOCUS_IDS)[0], 0)],
-    ids=["warning, not error", "exempt focus"],
-)
-def test_pp_malus_report(tmp_path, focus_id, warnings):
+def test_pp_malus_is_a_warning(tmp_path):
     _focus_file(
-        tmp_path,
-        PP_TEMPLATE.format(reward="add_political_power = -100", extra="").replace(
-            "TAG_focus_a", focus_id
-        ),
+        tmp_path, PP_TEMPLATE.format(reward="add_political_power = -100", extra="")
     )
     v = _validator(tmp_path)
     v.validate_pp_malus_in_rewards()
-    assert (v.warnings_found, v.errors_found) == (warnings, 0)
+    assert (v.warnings_found, v.errors_found) == (1, 0)
+
+
+@pytest.mark.parametrize(
+    ("rewards", "warnings"),
+    [
+        ("completion_reward_joint_originator = { add_political_power = -50 }", 0),
+        ("completion_reward_joint_member = { add_political_power = -50 }", 1),
+        (
+            "completion_reward = { add_political_power = -50 }\n"
+            "completion_reward_joint_originator = { add_political_power = -50 }",
+            2,
+        ),
+    ],
+)
+def test_pp_malus_joint_reward_payer(tmp_path, rewards, warnings):
+    source = _source(
+        tmp_path,
+        "joint_focus = { id = TAG_joint available = { has_political_power > 49 } "
+        + rewards
+        + " }",
+    )
+    assert len(source.pp_malus()) == warnings
 
 
 # --- ai_will_do guards ------------------------------------------------------
