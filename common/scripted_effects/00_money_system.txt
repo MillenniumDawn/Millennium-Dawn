@@ -3279,11 +3279,9 @@ update_education_rate = {
 	#helps balance large countries (china/india/ecc) and represents poor countries setting up infrastructure that western countries already have
 	#but this was scrapped because poor countries were struggling with high tax rates despite very low spending levels
 	#now spending cost increases with gdpc
-	set_variable = { education_cost_gdp_multiplier_display = { value = gdp_scaling_modifier subtract = 1 } }
 
 	# Calculate Base Cost + Modifiers
 	set_temp_variable = { education_cost_multiplier = { value = 1 add = modifier@education_cost_multiplier_modifier multiply = common_money_modifier } }
-	set_variable = { education_cost_multiplier_display = { value = education_cost_multiplier subtract = 1 } }
 
 	set_temp_variable = { facilities_cost = 0 }
 	if = {
@@ -3338,8 +3336,6 @@ update_education_rate = {
 		add_to_temp_variable = { facilities_cost = 0.05 }
 	}
 
-	set_variable = { THIS.total_facilities_spending_display_var = facilities_cost }
-
 	#Set which spending level the country is at
 	set_temp_variable = { education_index = { value = education_law subtract = 1 clamp = { min = 0 max = 4 } } }
 
@@ -3349,7 +3345,7 @@ update_education_rate = {
 			value = population_total #Unit 100 000
 			multiply = education_cost_multiplier
 			multiply = @education_base_cost_per_capita #billion $ per 10 000 000 people
-			add = total_facilities_spending_display_var
+			add = facilities_cost
 			clamp = { min = 0 max = @math_expressions_max }
 		}
 	}
@@ -3357,8 +3353,11 @@ update_education_rate = {
 	# Update facility display var if you change the ladder!
 	set_variable = { education_gain = { value = education_spending_base multiply = global.spending_ladder_education^education_index clamp = { min = 0 max = @math_expressions_max } } }
 
-	#Per-level costs are read only by the law tooltips
+	#Per-level costs and display values are read only by the law and budget tooltips
 	if = { limit = { is_ai = no }
+		set_variable = { education_cost_gdp_multiplier_display = { value = gdp_scaling_modifier subtract = 1 } }
+		set_variable = { education_cost_multiplier_display = { value = education_cost_multiplier subtract = 1 } }
+		set_variable = { total_facilities_spending_display_var = { value = education_index multiply = 0.5 add = 1 multiply = facilities_cost } }
 		resize_array = { array = array_education_spend size = 5 value = 0 }
 		for_each_loop = {
 			array = array_education_spend
@@ -3367,8 +3366,6 @@ update_education_rate = {
 			set_variable = { array_education_spend^i = { value = education_spending_base multiply = global.spending_ladder_education^i } }
 		}
 	}
-
-	set_variable = { total_facilities_spending_display_var = { value = education_index multiply = 0.5 add = 1 multiply = total_facilities_spending_display_var max = 0 } }
 }
 
 # Effect: update_infra_rate
@@ -4825,11 +4822,8 @@ update_state_variables = {
 # Output (player): workforce_fulfillment_per_growth, the average fulfillment gained per 100% of population growth
 # Parameters:
 # - workforce_total: workers available
-# - open_demand (set by calculate_gdp): jobs still open
-# - open_weight (set by calculate_gdp): demand * priority
-# - open_priority_sum (set by calculate_gdp): priority total
-# - workforce_demand_by_priority (set by calculate_gdp): jobs per priority level
-# - workforce_sectors_by_priority (set by calculate_gdp): sectors per priority level
+# - open_demand (set by calculate_gdp): total jobs in every sector
+# - max_workers_in_<sector> (set by calculate_gdp): jobs per sector
 solve_workforce_priority_share = {
 	set_temp_variable = { workforce_pool = { value = workforce_total clamp = { min = 0 max = @math_expressions_max } } }
 
@@ -4837,6 +4831,86 @@ solve_workforce_priority_share = {
 	set_temp_variable = { workforce_priority_share = 1 }
 	if = {
 		limit = { check_variable = { open_demand > workforce_pool } }
+		# Jobs per priority level and total open weight (jobs * priority)
+		clear_temp_array = workforce_demand_by_priority
+		resize_temp_array = { array = workforce_demand_by_priority size = 11 }
+		add_to_temp_variable = { workforce_demand_by_priority^nuclear_reactor_priority = max_workers_in_nuclear_reactors }
+		add_to_temp_variable = { workforce_demand_by_priority^fossil_powerplant_priority = max_workers_in_fossil_powerplants }
+		add_to_temp_variable = { workforce_demand_by_priority^renewable_energy_priority = max_workers_in_renewable_energy }
+		add_to_temp_variable = { workforce_demand_by_priority^military_factory_priority = max_workers_in_mil_facs }
+		add_to_temp_variable = { workforce_demand_by_priority^naval_factory_priority = max_workers_in_dockyards }
+		add_to_temp_variable = { workforce_demand_by_priority^civilian_factory_priority = max_workers_in_civ_facs }
+		add_to_temp_variable = { workforce_demand_by_priority^office_priority = max_workers_in_offices }
+		add_to_temp_variable = { workforce_demand_by_priority^agriculture_district_priority = max_workers_in_agriculture_district }
+		add_to_temp_variable = { workforce_demand_by_priority^microchip_plant_priority = max_workers_in_microchip_plant }
+		add_to_temp_variable = { workforce_demand_by_priority^composite_plant_priority = max_workers_in_composite_plant }
+		add_to_temp_variable = { workforce_demand_by_priority^synthetic_refinery_priority = max_workers_in_synthetic_refinery }
+		add_to_temp_variable = { workforce_demand_by_priority^internet_station_priority = max_workers_in_internet_stations }
+		add_to_temp_variable = { workforce_demand_by_priority^rail_terminal_priority = max_workers_in_rail_terminals }
+		add_to_temp_variable = { workforce_demand_by_priority^healthcare_priority = max_workers_in_healthcare }
+		add_to_temp_variable = { workforce_demand_by_priority^bureaucracy_priority = max_workers_in_bureaucracy }
+		set_temp_variable = {
+			open_weight = {
+				value = 0
+				add = { value = max_workers_in_nuclear_reactors multiply = nuclear_reactor_priority }
+				add = { value = max_workers_in_fossil_powerplants multiply = fossil_powerplant_priority }
+				add = { value = max_workers_in_renewable_energy multiply = renewable_energy_priority }
+				add = { value = max_workers_in_mil_facs multiply = military_factory_priority }
+				add = { value = max_workers_in_dockyards multiply = naval_factory_priority }
+				add = { value = max_workers_in_civ_facs multiply = civilian_factory_priority }
+				add = { value = max_workers_in_offices multiply = office_priority }
+				add = { value = max_workers_in_agriculture_district multiply = agriculture_district_priority }
+				add = { value = max_workers_in_microchip_plant multiply = microchip_plant_priority }
+				add = { value = max_workers_in_composite_plant multiply = composite_plant_priority }
+				add = { value = max_workers_in_synthetic_refinery multiply = synthetic_refinery_priority }
+				add = { value = max_workers_in_internet_stations multiply = internet_station_priority }
+				add = { value = max_workers_in_rail_terminals multiply = rail_terminal_priority }
+				add = { value = max_workers_in_healthcare multiply = healthcare_priority }
+				add = { value = max_workers_in_bureaucracy multiply = bureaucracy_priority }
+			}
+		}
+		# Sector counts only feed the fulfillment forecast, which only players see
+		clear_temp_array = workforce_sectors_by_priority
+		resize_temp_array = { array = workforce_sectors_by_priority size = 11 }
+		set_temp_variable = { open_priority_sum = 0 }
+		if = {
+			limit = { is_ai = no }
+			add_to_temp_variable = { workforce_sectors_by_priority^nuclear_reactor_priority = { value = max_workers_in_nuclear_reactors greater_than = 0 } }
+			add_to_temp_variable = { workforce_sectors_by_priority^fossil_powerplant_priority = { value = max_workers_in_fossil_powerplants greater_than = 0 } }
+			add_to_temp_variable = { workforce_sectors_by_priority^renewable_energy_priority = { value = max_workers_in_renewable_energy greater_than = 0 } }
+			add_to_temp_variable = { workforce_sectors_by_priority^military_factory_priority = { value = max_workers_in_mil_facs greater_than = 0 } }
+			add_to_temp_variable = { workforce_sectors_by_priority^naval_factory_priority = { value = max_workers_in_dockyards greater_than = 0 } }
+			add_to_temp_variable = { workforce_sectors_by_priority^civilian_factory_priority = { value = max_workers_in_civ_facs greater_than = 0 } }
+			add_to_temp_variable = { workforce_sectors_by_priority^office_priority = { value = max_workers_in_offices greater_than = 0 } }
+			add_to_temp_variable = { workforce_sectors_by_priority^agriculture_district_priority = { value = max_workers_in_agriculture_district greater_than = 0 } }
+			add_to_temp_variable = { workforce_sectors_by_priority^microchip_plant_priority = { value = max_workers_in_microchip_plant greater_than = 0 } }
+			add_to_temp_variable = { workforce_sectors_by_priority^composite_plant_priority = { value = max_workers_in_composite_plant greater_than = 0 } }
+			add_to_temp_variable = { workforce_sectors_by_priority^synthetic_refinery_priority = { value = max_workers_in_synthetic_refinery greater_than = 0 } }
+			add_to_temp_variable = { workforce_sectors_by_priority^internet_station_priority = { value = max_workers_in_internet_stations greater_than = 0 } }
+			add_to_temp_variable = { workforce_sectors_by_priority^rail_terminal_priority = { value = max_workers_in_rail_terminals greater_than = 0 } }
+			add_to_temp_variable = { workforce_sectors_by_priority^healthcare_priority = { value = max_workers_in_healthcare greater_than = 0 } }
+			add_to_temp_variable = { workforce_sectors_by_priority^bureaucracy_priority = { value = max_workers_in_bureaucracy greater_than = 0 } }
+			set_temp_variable = {
+				open_priority_sum = {
+					value = 0
+					add = { value = max_workers_in_nuclear_reactors greater_than = 0 multiply = nuclear_reactor_priority }
+					add = { value = max_workers_in_fossil_powerplants greater_than = 0 multiply = fossil_powerplant_priority }
+					add = { value = max_workers_in_renewable_energy greater_than = 0 multiply = renewable_energy_priority }
+					add = { value = max_workers_in_mil_facs greater_than = 0 multiply = military_factory_priority }
+					add = { value = max_workers_in_dockyards greater_than = 0 multiply = naval_factory_priority }
+					add = { value = max_workers_in_civ_facs greater_than = 0 multiply = civilian_factory_priority }
+					add = { value = max_workers_in_offices greater_than = 0 multiply = office_priority }
+					add = { value = max_workers_in_agriculture_district greater_than = 0 multiply = agriculture_district_priority }
+					add = { value = max_workers_in_microchip_plant greater_than = 0 multiply = microchip_plant_priority }
+					add = { value = max_workers_in_composite_plant greater_than = 0 multiply = composite_plant_priority }
+					add = { value = max_workers_in_synthetic_refinery greater_than = 0 multiply = synthetic_refinery_priority }
+					add = { value = max_workers_in_internet_stations greater_than = 0 multiply = internet_station_priority }
+					add = { value = max_workers_in_rail_terminals greater_than = 0 multiply = rail_terminal_priority }
+					add = { value = max_workers_in_healthcare greater_than = 0 multiply = healthcare_priority }
+					add = { value = max_workers_in_bureaucracy greater_than = 0 multiply = bureaucracy_priority }
+				}
+			}
+		}
 		set_temp_variable = { workforce_remaining = workforce_pool }
 		# Highest level first: it is full once its share reaches 1 / priority
 		for_loop_effect = {
@@ -5066,11 +5140,6 @@ calculate_gdp = {
 	# Base workers per building are millions of people who depend on these jobs, including retail, services and food industry
 	# Each sector asks for max_workers_in_<sector> and has a priority from 1 to 10.
 	# Fulfillment is priority * workforce_priority_share, capped at 100%, so a priority 10 sector is staffed 10 times as readily as a priority 1 sector.
-	clear_temp_array = workforce_demand_by_priority
-	resize_temp_array = { array = workforce_demand_by_priority size = 11 }
-	clear_temp_array = workforce_sectors_by_priority
-	resize_temp_array = { array = workforce_sectors_by_priority size = 11 }
-	set_temp_variable = { open_priority_sum = 0 }
 
 	# Power Plants
 	# Nuclear Reactors
@@ -5330,22 +5399,7 @@ calculate_gdp = {
 		}
 	}
 
-	# Register every sector's jobs: jobs per priority level, total open jobs and total open weight (jobs * priority)
-	add_to_temp_variable = { workforce_demand_by_priority^nuclear_reactor_priority = max_workers_in_nuclear_reactors }
-	add_to_temp_variable = { workforce_demand_by_priority^fossil_powerplant_priority = max_workers_in_fossil_powerplants }
-	add_to_temp_variable = { workforce_demand_by_priority^renewable_energy_priority = max_workers_in_renewable_energy }
-	add_to_temp_variable = { workforce_demand_by_priority^military_factory_priority = max_workers_in_mil_facs }
-	add_to_temp_variable = { workforce_demand_by_priority^naval_factory_priority = max_workers_in_dockyards }
-	add_to_temp_variable = { workforce_demand_by_priority^civilian_factory_priority = max_workers_in_civ_facs }
-	add_to_temp_variable = { workforce_demand_by_priority^office_priority = max_workers_in_offices }
-	add_to_temp_variable = { workforce_demand_by_priority^agriculture_district_priority = max_workers_in_agriculture_district }
-	add_to_temp_variable = { workforce_demand_by_priority^microchip_plant_priority = max_workers_in_microchip_plant }
-	add_to_temp_variable = { workforce_demand_by_priority^composite_plant_priority = max_workers_in_composite_plant }
-	add_to_temp_variable = { workforce_demand_by_priority^synthetic_refinery_priority = max_workers_in_synthetic_refinery }
-	add_to_temp_variable = { workforce_demand_by_priority^internet_station_priority = max_workers_in_internet_stations }
-	add_to_temp_variable = { workforce_demand_by_priority^rail_terminal_priority = max_workers_in_rail_terminals }
-	add_to_temp_variable = { workforce_demand_by_priority^healthcare_priority = max_workers_in_healthcare }
-	add_to_temp_variable = { workforce_demand_by_priority^bureaucracy_priority = max_workers_in_bureaucracy }
+	# Total jobs in every sector
 	set_temp_variable = {
 		open_demand = {
 			value = max_workers_in_nuclear_reactors
@@ -5363,65 +5417,6 @@ calculate_gdp = {
 			add = max_workers_in_rail_terminals
 			add = max_workers_in_healthcare
 			add = max_workers_in_bureaucracy
-		}
-	}
-	set_temp_variable = {
-		open_weight = {
-			value = 0
-			add = { value = max_workers_in_nuclear_reactors multiply = nuclear_reactor_priority }
-			add = { value = max_workers_in_fossil_powerplants multiply = fossil_powerplant_priority }
-			add = { value = max_workers_in_renewable_energy multiply = renewable_energy_priority }
-			add = { value = max_workers_in_mil_facs multiply = military_factory_priority }
-			add = { value = max_workers_in_dockyards multiply = naval_factory_priority }
-			add = { value = max_workers_in_civ_facs multiply = civilian_factory_priority }
-			add = { value = max_workers_in_offices multiply = office_priority }
-			add = { value = max_workers_in_agriculture_district multiply = agriculture_district_priority }
-			add = { value = max_workers_in_microchip_plant multiply = microchip_plant_priority }
-			add = { value = max_workers_in_composite_plant multiply = composite_plant_priority }
-			add = { value = max_workers_in_synthetic_refinery multiply = synthetic_refinery_priority }
-			add = { value = max_workers_in_internet_stations multiply = internet_station_priority }
-			add = { value = max_workers_in_rail_terminals multiply = rail_terminal_priority }
-			add = { value = max_workers_in_healthcare multiply = healthcare_priority }
-			add = { value = max_workers_in_bureaucracy multiply = bureaucracy_priority }
-		}
-	}
-	# Sector counts only feed the fulfillment forecast, which only players see
-	if = {
-		limit = { is_ai = no }
-		add_to_temp_variable = { workforce_sectors_by_priority^nuclear_reactor_priority = { value = max_workers_in_nuclear_reactors greater_than = 0 } }
-		add_to_temp_variable = { workforce_sectors_by_priority^fossil_powerplant_priority = { value = max_workers_in_fossil_powerplants greater_than = 0 } }
-		add_to_temp_variable = { workforce_sectors_by_priority^renewable_energy_priority = { value = max_workers_in_renewable_energy greater_than = 0 } }
-		add_to_temp_variable = { workforce_sectors_by_priority^military_factory_priority = { value = max_workers_in_mil_facs greater_than = 0 } }
-		add_to_temp_variable = { workforce_sectors_by_priority^naval_factory_priority = { value = max_workers_in_dockyards greater_than = 0 } }
-		add_to_temp_variable = { workforce_sectors_by_priority^civilian_factory_priority = { value = max_workers_in_civ_facs greater_than = 0 } }
-		add_to_temp_variable = { workforce_sectors_by_priority^office_priority = { value = max_workers_in_offices greater_than = 0 } }
-		add_to_temp_variable = { workforce_sectors_by_priority^agriculture_district_priority = { value = max_workers_in_agriculture_district greater_than = 0 } }
-		add_to_temp_variable = { workforce_sectors_by_priority^microchip_plant_priority = { value = max_workers_in_microchip_plant greater_than = 0 } }
-		add_to_temp_variable = { workforce_sectors_by_priority^composite_plant_priority = { value = max_workers_in_composite_plant greater_than = 0 } }
-		add_to_temp_variable = { workforce_sectors_by_priority^synthetic_refinery_priority = { value = max_workers_in_synthetic_refinery greater_than = 0 } }
-		add_to_temp_variable = { workforce_sectors_by_priority^internet_station_priority = { value = max_workers_in_internet_stations greater_than = 0 } }
-		add_to_temp_variable = { workforce_sectors_by_priority^rail_terminal_priority = { value = max_workers_in_rail_terminals greater_than = 0 } }
-		add_to_temp_variable = { workforce_sectors_by_priority^healthcare_priority = { value = max_workers_in_healthcare greater_than = 0 } }
-		add_to_temp_variable = { workforce_sectors_by_priority^bureaucracy_priority = { value = max_workers_in_bureaucracy greater_than = 0 } }
-		set_temp_variable = {
-			open_priority_sum = {
-				value = 0
-				add = { value = max_workers_in_nuclear_reactors greater_than = 0 multiply = nuclear_reactor_priority }
-				add = { value = max_workers_in_fossil_powerplants greater_than = 0 multiply = fossil_powerplant_priority }
-				add = { value = max_workers_in_renewable_energy greater_than = 0 multiply = renewable_energy_priority }
-				add = { value = max_workers_in_mil_facs greater_than = 0 multiply = military_factory_priority }
-				add = { value = max_workers_in_dockyards greater_than = 0 multiply = naval_factory_priority }
-				add = { value = max_workers_in_civ_facs greater_than = 0 multiply = civilian_factory_priority }
-				add = { value = max_workers_in_offices greater_than = 0 multiply = office_priority }
-				add = { value = max_workers_in_agriculture_district greater_than = 0 multiply = agriculture_district_priority }
-				add = { value = max_workers_in_microchip_plant greater_than = 0 multiply = microchip_plant_priority }
-				add = { value = max_workers_in_composite_plant greater_than = 0 multiply = composite_plant_priority }
-				add = { value = max_workers_in_synthetic_refinery greater_than = 0 multiply = synthetic_refinery_priority }
-				add = { value = max_workers_in_internet_stations greater_than = 0 multiply = internet_station_priority }
-				add = { value = max_workers_in_rail_terminals greater_than = 0 multiply = rail_terminal_priority }
-				add = { value = max_workers_in_healthcare greater_than = 0 multiply = healthcare_priority }
-				add = { value = max_workers_in_bureaucracy greater_than = 0 multiply = bureaucracy_priority }
-			}
 		}
 	}
 
@@ -5909,19 +5904,6 @@ calculate_gdp = {
 		set_variable = { rail_terminal_gdp_max = gdp_from_rail_terminals }
 		set_variable = { rail_terminal_gdp_current = { value = gdp_from_rail_terminals multiply = rail_terminal_manpower_fulfillment } }
 	}
-	multiply_temp_variable = { gdp_from_civs = civilian_factories_manpower_fulfillment }
-	multiply_temp_variable = { gdp_from_mils = military_factories_manpower_fulfillment }
-	multiply_temp_variable = { gdp_from_dockyards = naval_factories_manpower_fulfillment }
-	multiply_temp_variable = { gdp_from_offices = offices_manpower_fulfillment }
-	multiply_temp_variable = { gdp_from_agriculture_district = agriculture_district_manpower_fulfillment }
-	multiply_temp_variable = { gdp_from_microchip_plant = microchip_plant_manpower_fulfillment }
-	multiply_temp_variable = { gdp_from_composite_plant = composite_plant_manpower_fulfillment }
-	multiply_temp_variable = { gdp_from_synthetic_refinery = synthetic_refinery_manpower_fulfillment }
-	multiply_temp_variable = { gdp_from_nuclear_reactors = nuclear_reactors_manpower_fulfillment }
-	multiply_temp_variable = { gdp_from_fossil_powerplants = fossil_powerplants_manpower_fulfillment }
-	multiply_temp_variable = { gdp_from_renewable_energy = renewable_energy_infra_manpower_fulfillment }
-	multiply_temp_variable = { gdp_from_internet_stations = internet_stations_manpower_fulfillment }
-	multiply_temp_variable = { gdp_from_rail_terminals = rail_terminal_manpower_fulfillment }
 
 	# Healthcare Sector — GDP Contribution
 	# Formula: population_total * 0.01 * gdp_per_capita * level_mult * fulfillment
@@ -5939,27 +5921,27 @@ calculate_gdp = {
 		set_variable = { healthcare_gdp_max = gdp_from_healthcare }
 		set_variable = { healthcare_gdp_current = { value = gdp_from_healthcare multiply = healthcare_manpower_fulfillment } }
 	}
-	multiply_temp_variable = { gdp_from_healthcare = healthcare_manpower_fulfillment }
 
 	# Store as persistent variable for corporate tax calculation in calculate_tax_gain
-	set_variable = { healthcare_gdp_var = gdp_from_healthcare }
+	set_variable = { healthcare_gdp_var = { value = gdp_from_healthcare multiply = healthcare_manpower_fulfillment } }
 
+	# Each sector's output counts only as far as it is staffed
 	set_variable = {
 		gdp_total = {
-			value = gdp_from_civs
-			add = gdp_from_mils
-			add = gdp_from_dockyards
-			add = gdp_from_offices
-			add = gdp_from_agriculture_district
-			add = gdp_from_microchip_plant
-			add = gdp_from_composite_plant
-			add = gdp_from_synthetic_refinery
-			add = gdp_from_nuclear_reactors
-			add = gdp_from_fossil_powerplants
-			add = gdp_from_renewable_energy
-			add = gdp_from_internet_stations
-			add = gdp_from_rail_terminals
-			add = gdp_from_healthcare
+			value = { value = gdp_from_civs multiply = civilian_factories_manpower_fulfillment }
+			add = { value = gdp_from_mils multiply = military_factories_manpower_fulfillment }
+			add = { value = gdp_from_dockyards multiply = naval_factories_manpower_fulfillment }
+			add = { value = gdp_from_offices multiply = offices_manpower_fulfillment }
+			add = { value = gdp_from_agriculture_district multiply = agriculture_district_manpower_fulfillment }
+			add = { value = gdp_from_microchip_plant multiply = microchip_plant_manpower_fulfillment }
+			add = { value = gdp_from_composite_plant multiply = composite_plant_manpower_fulfillment }
+			add = { value = gdp_from_synthetic_refinery multiply = synthetic_refinery_manpower_fulfillment }
+			add = { value = gdp_from_nuclear_reactors multiply = nuclear_reactors_manpower_fulfillment }
+			add = { value = gdp_from_fossil_powerplants multiply = fossil_powerplants_manpower_fulfillment }
+			add = { value = gdp_from_renewable_energy multiply = renewable_energy_infra_manpower_fulfillment }
+			add = { value = gdp_from_internet_stations multiply = internet_stations_manpower_fulfillment }
+			add = { value = gdp_from_rail_terminals multiply = rail_terminal_manpower_fulfillment }
+			add = healthcare_gdp_var
 			add = gdp_from_agriculture
 			add = gdp_from_resource_sector
 		}
@@ -5969,6 +5951,7 @@ calculate_gdp = {
 	set_variable = {
 		military_factory_total_percent = {
 			value = gdp_from_mils
+			multiply = military_factories_manpower_fulfillment
 			divide = { value = gdp_total clamp = { min = 0.001 max = @math_expressions_max } }
 			clamp = { min = 0 max = 1 }
 		}
@@ -5976,6 +5959,7 @@ calculate_gdp = {
 	set_variable = {
 		naval_factory_total_percent = {
 			value = gdp_from_dockyards
+			multiply = naval_factories_manpower_fulfillment
 			divide = { value = gdp_total clamp = { min = 0.001 max = @math_expressions_max } }
 			clamp = { min = 0 max = 1 }
 		}
@@ -6000,60 +5984,60 @@ calculate_gdp = {
 		limit = { is_ai = no }
 		set_variable = {
 			civil_fac_percent = {
-				value = gdp_from_civs
+				value = civilian_factory_gdp_current
 				divide = { value = gdp_total clamp = { min = 0.001 max = @math_expressions_max } }
 				clamp = { min = 0 max = 1 }
 			}
 		}
 		set_variable = {
 			office_fac_percent = {
-				value = gdp_from_offices
+				value = office_gdp_current
 				divide = { value = gdp_total clamp = { min = 0.001 max = @math_expressions_max } }
 				clamp = { min = 0 max = 1 }
 			}
 		}
 		set_variable = {
 			agriculture_district_fac_percent = {
-				value = gdp_from_agriculture_district
+				value = agriculture_district_gdp_current
 				divide = { value = gdp_total clamp = { min = 0.001 max = @math_expressions_max } }
 				clamp = { min = 0 max = 1 }
 			}
 		}
 		set_variable = {
 			microchip_plant_percent = {
-				value = gdp_from_microchip_plant
+				value = microchip_plant_gdp_current
 				divide = { value = gdp_total clamp = { min = 0.001 max = @math_expressions_max } }
 				clamp = { min = 0 max = 1 }
 			}
 		}
 		set_variable = {
 			composite_plant_percent = {
-				value = gdp_from_composite_plant
+				value = composite_plant_gdp_current
 				divide = { value = gdp_total clamp = { min = 0.001 max = @math_expressions_max } }
 				clamp = { min = 0 max = 1 }
 			}
 		}
 		set_variable = {
 			synthetic_refinery_percent = {
-				value = gdp_from_synthetic_refinery
+				value = synthetic_refinery_gdp_current
 				divide = { value = gdp_total clamp = { min = 0.001 max = @math_expressions_max } }
 				clamp = { min = 0 max = 1 }
 			}
 		}
 		set_variable = {
 			infrastructure_gdp_percent = {
-				value = gdp_from_nuclear_reactors
-				add = gdp_from_fossil_powerplants
-				add = gdp_from_renewable_energy
-				add = gdp_from_internet_stations
-				add = gdp_from_rail_terminals
+				value = nuclear_reactor_gdp_current
+				add = fossil_powerplant_gdp_current
+				add = renewable_energy_gdp_current
+				add = internet_station_gdp_current
+				add = rail_terminal_gdp_current
 				divide = { value = gdp_total clamp = { min = 0.001 max = @math_expressions_max } }
 				clamp = { min = 0 max = 1 }
 			}
 		}
 		set_variable = {
 			healthcare_gdp_percent = {
-				value = gdp_from_healthcare
+				value = healthcare_gdp_var
 				divide = { value = gdp_total clamp = { min = 0.001 max = @math_expressions_max } }
 				clamp = { min = 0 max = 1 }
 			}
