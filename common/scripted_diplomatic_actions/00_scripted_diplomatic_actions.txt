@@ -1505,6 +1505,13 @@ scripted_diplomatic_actions = {
 				factor = 0
 				ROOT = { NOT = { check_variable = { pending_overlord_subsidization_offer = 0 } } }
 			}
+			modifier = {
+				factor = 0
+				NOT = {
+					ai_has_major_economic_problems = yes
+					has_active_mission = bankruptcy_incoming_collapse
+				}
+			}
 			# The balance already counts the subsidies ROOT pays, so only the new bill is compared
 			modifier = {
 				factor = 0
@@ -1577,20 +1584,17 @@ scripted_diplomatic_actions = {
 				add = -10
 				ROOT = { has_opinion = { target = PREV value > 100 } }
 			}
-			# Only the payer cancels over money, and spares a subject that needs the aid until its own finances are critical
+			# The payer ends aid it cannot sustain, or that the subject would stay in surplus without
 			modifier = {
 				add = 75
 				is_in_array = { ROOT.subject_subsidization = THIS.id }
 				OR = {
 					ROOT = { ai_has_moderate_economic_problems = yes }
 					ROOT = { has_active_mission = bankruptcy_incoming_collapse }
-					AND = {
-						ROOT = { ai_has_high_deficit = yes }
-						check_expr = {
-							value = THIS.gdp_total
-							multiply = 0.005
-							less_than = { value = THIS.treasury_rate_with_interest }
-						}
+					check_expr = {
+						value = THIS.gdp_total
+						multiply = 0.005
+						less_than = { value = THIS.treasury_rate_with_interest }
 					}
 				}
 			}
