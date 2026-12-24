@@ -930,11 +930,8 @@ calculate_additional_income_rate = {
 	# Apply seigniorage_income_modifier as a multiplier on the issuer base:
 	# income = base × (1 + modifier). When no decision is active modifier = 0,
 	# so the factor is 1.0 and the base is unchanged.
-	set_variable = { seigniorage_income_display = 0 }
-	if = { limit = { check_variable = { seigniorage_base > 0 } }
-		set_variable = { seigniorage_income_display = { value = seigniorage_mod add = 1 multiply = seigniorage_base } }
-		add_to_variable = { additional_income_rate = seigniorage_income_display }
-	}
+	set_variable = { seigniorage_income_display = { value = seigniorage_mod add = 1 multiply = seigniorage_base } }
+	add_to_variable = { additional_income_rate = seigniorage_income_display }
 	# Additional incomes, set income amount as a variable (weekly gain)
 	# Countries without a tag-specific stream (money_stream_gate = 0) stop at the empty first branch
 	if = { limit = { check_variable = { money_stream_gate = 0 } } }
@@ -4924,9 +4921,6 @@ calculate_gdp = {
 		quarterly_inflation_calculation = yes
 	}
 
-	# Reset the Gross Domestic Product
-	set_variable = { var = gdp_total value = 0 }
-
 	# Calculates Unemployment
 	set_temp_variable = {
 		workforce_total = {
@@ -6539,6 +6533,8 @@ calculate_migration_mechanic_values = {
 			add = modifier@maximum_migration_rate_value
 			add = neighbour_war_refugees_display
 			clamp = { min = 0 max = 3.0 }
+			# No migration without other countries
+			multiply = { value = global.countries^num greater_than = 1 }
 		}
 	}
 
@@ -6564,10 +6560,6 @@ calculate_migration_mechanic_values = {
 		}
 	}
 
-	# Check if there are other countries
-	if = { limit = { check_variable = { global.countries^num < 2 } }
-		set_variable = { max_net_immigration_rate = 0 }
-	}
 	# Share the border law lets in
 	set_variable = {
 		immigration_capacity = {
@@ -6877,10 +6869,11 @@ calculate_united_nations_base_budget = {
 		value = v
 
 		var:v = {
-			set_variable = { united_nations_contribution_percent = united_nations_base_expenses }
-			if = {
-				limit = { check_variable = { global.un_operating_budget_base > 0 } }
-				divide_variable = { united_nations_contribution_percent = global.un_operating_budget_base }
+			set_variable = {
+				united_nations_contribution_percent = {
+					value = united_nations_base_expenses
+					if = { limit = { value = global.un_operating_budget_base greater_than = 0 } divide = global.un_operating_budget_base }
+				}
 			}
 		}
 	}
@@ -7025,10 +7018,11 @@ calculate_un_program_budgets = {
 		add_to_variable = { global.unescoe_budget = united_nations_unescoe_funding }
 		add_to_variable = { global.undio_budget = united_nations_unido_funding }
 		add_to_variable = { global.uncdf_budget = united_nations_uncdf_funding }
-		set_variable = { united_nations_aid_program_contribution_percent = united_nations_aid_expenses }
-		if = {
-			limit = { check_variable = { global.total_aid_expenses_sum > 0 } }
-			divide_variable = { united_nations_aid_program_contribution_percent = global.total_aid_expenses_sum }
+		set_variable = {
+			united_nations_aid_program_contribution_percent = {
+				value = united_nations_aid_expenses
+				if = { limit = { value = global.total_aid_expenses_sum greater_than = 0 } divide = global.total_aid_expenses_sum }
+			}
 		}
 		check_for_subsidy_expiration = yes
 	}
