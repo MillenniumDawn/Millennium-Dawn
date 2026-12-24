@@ -537,7 +537,6 @@ from shared_utils import (
     run_with_pool,
     strip_comments,
     strip_inline_comment,
-    validation_config,
 )
 
 
@@ -2378,10 +2377,6 @@ def _check_nor_block(lines):
     return issues
 
 
-_AI_DAILY_CACHE_ALLOWLIST = frozenset(
-    validation_config("check_common_mistakes", "ai_daily_cache_allowlist")
-)
-
 _RE_ON_DAILY_TAG = re.compile(r"^\s*(on_daily_[A-Z]{3}[A-Z_]*)\s*=\s*\{")
 _RE_SET_COUNTRY_FLAG = re.compile(r"\bset_country_flag\s*=\s*(\S+)")
 _RE_CLR_COUNTRY_FLAG = re.compile(r"\bclr_country_flag\s*=\s*(\S+)")
@@ -2421,9 +2416,6 @@ def _check_ai_daily_flag_cache(lines, filepath=""):
         lambda row: _RE_ON_DAILY_TAG.match(src.depth_code[row]),
     ):
         name = header.group(1)
-        if name in _AI_DAILY_CACHE_ALLOWLIST:
-            continue
-
         set_flags, clr_flags = set(), set()
         does_real_work = False
         limit_depth = None
