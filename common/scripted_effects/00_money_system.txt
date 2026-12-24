@@ -189,6 +189,15 @@ setup_spending_law_tables = {
 	add_to_array = { global.health_workers = 0.90 }
 	add_to_array = { global.health_workers = 1.10 }
 
+	clear_array = global.health_gdp_factor
+	resize_array = { array = global.health_gdp_factor size = 1 }
+	add_to_array = { global.health_gdp_factor = @gdp_health_01_factor }
+	add_to_array = { global.health_gdp_factor = @gdp_health_02_factor }
+	add_to_array = { global.health_gdp_factor = @gdp_health_03_factor }
+	add_to_array = { global.health_gdp_factor = @gdp_health_04_factor }
+	add_to_array = { global.health_gdp_factor = @gdp_health_05_factor }
+	add_to_array = { global.health_gdp_factor = @gdp_health_06_factor }
+
 	# Migration bonus of the ruling party, indexed by ruling_party (0-23)
 	clear_array = global.immigration_government_factor
 	add_to_array = { global.immigration_government_factor = -0.05 }
@@ -767,12 +776,11 @@ calculate_tax_gain = {
 	# Healthcare Corporate Income Tax
 	# Represents the private healthcare market: hospitals, pharmaceutical companies, medical devices, insurance
 	# Uses healthcare_gdp_var computed in calculate_gdp (last cycle) as the tax base
-	set_temp_variable = { healthcare_income_rate = { value = health_law multiply = 0.006 add = 0.004 } }
 
 	set_variable = {
 		healthcare_tax_gain = {
 			value = healthcare_gdp_var
-			multiply = healthcare_income_rate
+			multiply = { value = health_law multiply = 0.006 add = 0.004 }
 			multiply = {
 				value = 1
 				add = modifier@healthcare_income_multiplier_modifier
@@ -922,21 +930,15 @@ calculate_additional_income_rate = {
 	# Apply seigniorage_income_modifier as a multiplier on the issuer base:
 	# income = base × (1 + modifier). When no decision is active modifier = 0,
 	# so the factor is 1.0 and the base is unchanged.
-	set_variable = { seigniorage_income_display = 0 }
-	if = { limit = { check_variable = { seigniorage_base > 0 } }
-		add_to_temp_variable = { seigniorage_mod = 1.0 }
-		multiply_temp_variable = { seigniorage_base = seigniorage_mod }
-		add_to_variable = { additional_income_rate = seigniorage_base }
-		set_variable = { seigniorage_income_display = seigniorage_base }
-	}
+	set_variable = { seigniorage_income_display = { value = seigniorage_mod add = 1 multiply = seigniorage_base } }
+	add_to_variable = { additional_income_rate = seigniorage_income_display }
 	# Additional incomes, set income amount as a variable (weekly gain)
 	# Countries without a tag-specific stream (money_stream_gate = 0) stop at the empty first branch
 	if = { limit = { check_variable = { money_stream_gate = 0 } } }
 	else_if = { limit = { original_tag = GRN }
 		if = {
 			limit = { has_idea = GRN_idea_colonial_subsidy }
-			set_temp_variable = { GRN_colonial_subsidy = 0.300 }
-			add_to_variable = { additional_income_rate = GRN_colonial_subsidy }
+			add_to_variable = { additional_income_rate = 0.300 }
 		}
 	}
 	else_if = { limit = { original_tag = HEZ }
@@ -1257,13 +1259,11 @@ calculate_additional_income_rate = {
 		}
 		if = {
 			limit = { has_idea = AFG_agro_income1 }
-			set_variable = { additional_income_AFG_agro_modernisation = 0.12 }
-			add_to_variable = { additional_income_rate = additional_income_AFG_agro_modernisation }
+			add_to_variable = { additional_income_rate = 0.12 }
 		}
 		if = {
 			limit = { has_idea = AFG_western_klep1 }
-			set_variable = { additional_income_AFG_western_klep1 = 0.18 }
-			add_to_variable = { additional_income_rate = additional_income_AFG_western_klep1 }
+			add_to_variable = { additional_income_rate = 0.18 }
 		}
 		if = {
 			limit = { has_idea = AFG_tolls_income1 }
@@ -1329,8 +1329,7 @@ calculate_additional_income_rate = {
 		limit = { original_tag = BOL }
 		if = {
 			limit = { OR = { has_idea = BOL_tourism has_idea = BOL_tourism2 } }
-			set_variable = { additional_income_BOL_tourism = 0.50 }
-			add_to_variable = { additional_income_rate = additional_income_BOL_tourism }
+			add_to_variable = { additional_income_rate = 0.50 }
 		}
 	}
 	# Bosnia
@@ -1747,23 +1746,19 @@ calculate_additional_income_rate = {
 		limit = { original_tag = LIC }
 		if = {
 			limit = { has_idea = LIC_idea_international_investments }
-			set_variable = { additional_income_LIC_international_investments = 0.4 }
-			add_to_variable = { additional_income_rate = additional_income_LIC_international_investments }
+			add_to_variable = { additional_income_rate = 0.4 }
 		}
 		if = {
 			limit = { has_idea = LIC_idea_USA_cooperation }
-			set_variable = { additional_income_LIC_USA_cooperation = 0.1 }
-			add_to_variable = { additional_income_rate = additional_income_LIC_USA_cooperation }
+			add_to_variable = { additional_income_rate = 0.1 }
 		}
 		if = {
 			limit = { has_idea = LIC_idea_EU_cooperation }
-			set_variable = { additional_income_LIC_EU_cooperation = 0.1 }
-			add_to_variable = { additional_income_rate = additional_income_LIC_EU_cooperation }
+			add_to_variable = { additional_income_rate = 0.1 }
 		}
 		if = {
 			limit = { has_idea = LIC_idea_huge_tax_haven }
-			set_variable = { additional_income_LIC_huge_tax_haven = 0.075 }
-			add_to_variable = { additional_income_rate = additional_income_LIC_huge_tax_haven }
+			add_to_variable = { additional_income_rate = 0.075 }
 		}
 	}
 	# Montenegro
@@ -2265,8 +2260,7 @@ calculate_additional_income_rate = {
 			original_tag = CHI
 			check_variable = { CHI_bri_loan_income > 0 }
 		}
-		set_variable = { additional_income_CHI_bri_loans = CHI_bri_loan_income }
-		add_to_variable = { additional_income_rate = additional_income_CHI_bri_loans }
+		add_to_variable = { additional_income_rate = CHI_bri_loan_income }
 	}
 
 	if = {
@@ -2479,8 +2473,7 @@ calculate_additional_income_rate = {
 			country_exists = GRE
 			check_variable = { GRE_interest_income_from_greece > 0 }
 		}
-		set_variable = { additional_income_GRE_creditor = GRE_interest_income_from_greece }
-		add_to_variable = { additional_income_rate = additional_income_GRE_creditor }
+		add_to_variable = { additional_income_rate = GRE_interest_income_from_greece }
 	}
 
 	# Energy Load Sharing Income
@@ -2702,8 +2695,6 @@ update_military_rate = {
 		}
 	}
 
-	set_temp_variable = { military_spending_cost_multiplier = { value = 1 add = modifier@military_spending_cost_multiplier_modifier max = 0 } }
-
 	#Industry cost before the level ladder = (naval + mil factories) * inflation / gdp/c modifier * 1.1
 	set_temp_variable = {
 		defence_industry_base = {
@@ -2712,18 +2703,27 @@ update_military_rate = {
 			multiply = inflation_multiplier
 			divide = gdp_defence_modifier_industry
 			multiply = 1.1 #tweak this to modify industrial cost spending in relations to everything else
-			multiply = military_spending_cost_multiplier
+			multiply = { value = 1 add = modifier@military_spending_cost_multiplier_modifier max = 0 }
 		}
 	}
 	set_temp_variable = { defence_industry_cost = { value = defence_industry_base multiply = global.spending_ladder_defence^def_index } }
 
 	## Calculate the cost of fielded military ##
 	#Shared factors, each read by more than one branch below
-	#Total wage modifier
-	set_temp_variable = { personnel_cost_multiplier = { value = 1 add = modifier@personnel_cost_multiplier_modifier } }
 	#Higher GDP/c makes personnel more expensive (linear approximation 0.004 * gdp/c + 0.129)
 	set_temp_variable = { gdp_defence_modifier_personnel = { value = gdp_per_capita multiply = 0.004 add = 0.129 } }
 	set_temp_variable = { mobilization_level_modifier = { value = 0.25 multiply = def_index add = 0.75 } }
+	#Total wage modifier * GDP/c modifier * mobilization level, shared by land, navy and airforce
+	set_temp_variable = {
+		defence_personnel_factor = {
+			value = 1
+			add = modifier@personnel_cost_multiplier_modifier
+			multiply = gdp_defence_modifier_personnel
+			multiply = mobilization_level_modifier
+		}
+	}
+	#1 while at war, read by the wartime surcharges below
+	set_temp_variable = { defence_at_war = { value = enemies^num greater_than = 0 } }
 
 	### Land ###
 	#Below sets up the personnel cost for mil spending based on how many battalions a country has (divided into special, elite, regular and irregular units)
@@ -2774,14 +2774,9 @@ update_military_rate = {
 
 			# Control factor: scales land against navy and airforce
 			multiply = 0.5
-			multiply = personnel_cost_multiplier
+			multiply = defence_personnel_factor
 			multiply = { value = 1 add = modifier@army_personnel_cost_multiplier_modifier }
-			multiply = gdp_defence_modifier_personnel
-			multiply = mobilization_level_modifier
-			if = {
-				limit = { value = enemies^num greater_than = 0 }
-				multiply = 1.20
-			}
+			multiply = { value = defence_at_war multiply = 0.2 add = 1 }
 			# Control factor: scales personnel against defence industry
 			multiply = 0.00076
 		}
@@ -2951,10 +2946,7 @@ update_military_rate = {
 			multiply = @equipment_operative_cost_multiplier
 			multiply = 0.019
 			multiply = 0.001
-			if = {
-				limit = { value = enemies^num greater_than = 0 }
-				multiply = 1.75
-			}
+			multiply = { value = defence_at_war multiply = 0.75 add = 1 }
 			# Equipment cost modifier, inflation, GDP/c (linear approximation 0.015 * gdp/c + 1) and mobilization level
 			multiply = { value = 1 add = modifier@equipment_cost_multiplier_modifier }
 			multiply = inflation_multiplier
@@ -3015,14 +3007,9 @@ update_military_rate = {
 				multiply = 0.25
 			}
 
-			multiply = personnel_cost_multiplier
+			multiply = defence_personnel_factor
 			multiply = { value = 1 add = modifier@navy_personnel_cost_multiplier_modifier }
-			multiply = gdp_defence_modifier_personnel
-			multiply = mobilization_level_modifier
-			if = {
-				limit = { value = enemies^num greater_than = 0 }
-				multiply = 1.50
-			}
+			multiply = { value = defence_at_war multiply = 0.5 add = 1 }
 			# Control factor: scales personnel against defence industry
 			multiply = 0.001
 		}
@@ -3031,7 +3018,6 @@ update_military_rate = {
 	### Airforce ###
 	# Calculate costs for different aircraft types. Cost weights match land/navy ratios.
 	# Stockpiled planes cost 2/3 of deployed planes.
-	set_temp_variable = { stockpiled_cost_multiplier = 0.667 }
 
 	# Calculate total airforce cost
 	set_temp_variable = {
@@ -3042,7 +3028,7 @@ update_military_rate = {
 				value = num_equipment@large_plane_airframe
 				add = num_equipment@large_plane_cas_airframe
 				add = num_equipment@large_plane_awacs_airframe
-				multiply = stockpiled_cost_multiplier
+				multiply = 0.667
 				add = num_deployed_planes_with_type@large_plane_airframe
 				add = num_deployed_planes_with_type@large_plane_cas_airframe
 				add = num_deployed_planes_with_type@large_plane_awacs_airframe
@@ -3058,7 +3044,7 @@ update_military_rate = {
 				add = num_equipment@medium_plane_air_transport_airframe
 				add = num_equipment@medium_plane_maritime_patrol_airframe
 				add = num_equipment@cv_medium_plane_scout_airframe
-				multiply = stockpiled_cost_multiplier
+				multiply = 0.667
 				add = num_deployed_planes_with_type@large_plane_air_transport_airframe
 				add = num_deployed_planes_with_type@large_plane_maritime_patrol_airframe
 				add = num_deployed_planes_with_type@cv_medium_plane_air_transport_airframe
@@ -3078,7 +3064,7 @@ update_military_rate = {
 				add = num_equipment@small_plane_suicide_airframe
 				add = num_equipment@medium_plane_cas_airframe
 				add = num_equipment@cv_medium_plane_cas_airframe
-				multiply = stockpiled_cost_multiplier
+				multiply = 0.667
 				add = num_deployed_planes_with_type@medium_plane_airframe
 				add = num_deployed_planes_with_type@cv_medium_plane_airframe
 				add = num_deployed_planes_with_type@medium_plane_fighter_airframe
@@ -3099,7 +3085,7 @@ update_military_rate = {
 				add = num_equipment@cv_small_plane_naval_bomber_airframe
 				add = num_equipment@small_plane_strike_airframe
 				add = num_equipment@cv_small_plane_strike_airframe
-				multiply = stockpiled_cost_multiplier
+				multiply = 0.667
 				add = num_deployed_planes_with_type@small_plane_airframe
 				add = num_deployed_planes_with_type@small_plane_cas_airframe
 				add = num_deployed_planes_with_type@small_plane_naval_bomber_airframe
@@ -3120,14 +3106,9 @@ update_military_rate = {
 
 			# Control factor: scales airforce against land and navy
 			multiply = 0.071
-			multiply = personnel_cost_multiplier
+			multiply = defence_personnel_factor
 			multiply = { value = 1 add = modifier@airforce_personnel_cost_multiplier_modifier }
-			multiply = gdp_defence_modifier_personnel
-			multiply = mobilization_level_modifier
-			if = {
-				limit = { value = enemies^num greater_than = 0 }
-				multiply = 1.50
-			}
+			multiply = { value = defence_at_war multiply = 0.5 add = 1 }
 			# Control factors: scale personnel against defence industry
 			multiply = 0.001
 			multiply = 0.667
@@ -3138,15 +3119,6 @@ update_military_rate = {
 	#Add up armed forces
 	set_temp_variable = { personnel_cost = { value = land_count add = navy_count add = airforce_count } }
 
-	#Values for breakdown tooltips
-	set_variable = { defence_breakdown_industry = { value = defence_industry_cost multiply = 7 } }
-	set_variable = { defence_breakdown_land = { value = land_count multiply = 7 add = equipment_operative_cost } }
-	set_variable = { defence_breakdown_navy = { value = navy_count multiply = 7 } }
-	set_variable = { defence_breakdown_airforce = { value = airforce_count multiply = 7 } }
-
-	set_variable = { defence_breakdown_industry_gdp_modifier = { value = 8.1 divide = gdp_defence_modifier_industry subtract = 1 } }	#8.1 = maximum modifier; -1 to work with percentages
-	set_variable = { defence_breakdown_personnel_gdp_modifier = { value = gdp_defence_modifier_personnel multiply = 7.752 subtract = 1 } }	#7.752 = minimum modifier; -1 to work with percentages
-
 	# 0.0000003 to 0.0000015 of GDP a day by capability tier, in whole units so no literal risks rounding to zero.
 	set_temp_variable = {
 		cyber_upkeep_tier_unit = {
@@ -3156,42 +3128,48 @@ update_military_rate = {
 			multiply = 7
 		}
 	}
-	# Divide after the tier multiplier so small GDPs do not round the shared unit to zero.
-	set_variable = { cyber_projected_upkeep_tier_1 = { value = cyber_upkeep_tier_unit multiply = 3 divide = 10000 } }
-	set_variable = { cyber_projected_upkeep_tier_2 = { value = cyber_upkeep_tier_unit multiply = 6 divide = 10000 } }
-	set_variable = { cyber_projected_upkeep_tier_3 = { value = cyber_upkeep_tier_unit multiply = 10 divide = 10000 } }
-	set_variable = { cyber_projected_upkeep_tier_4 = { value = cyber_upkeep_tier_unit multiply = 15 divide = 10000 } }
 
-	set_variable = { defence_breakdown_cyber = 0 }
-	if = {
-		limit = { check_variable = { cyber_capability > 11 } }
-		set_variable = { defence_breakdown_cyber = cyber_projected_upkeep_tier_4 }
+	#Breakdown and cyber tier tooltips are read only by players
+	if = { limit = { is_ai = no }
+		set_variable = { defence_breakdown_industry = { value = defence_industry_cost multiply = 7 } }
+		set_variable = { defence_breakdown_land = { value = land_count multiply = 7 add = equipment_operative_cost } }
+		set_variable = { defence_breakdown_navy = { value = navy_count multiply = 7 } }
+		set_variable = { defence_breakdown_airforce = { value = airforce_count multiply = 7 } }
+
+		set_variable = { defence_breakdown_industry_gdp_modifier = { value = 8.1 divide = gdp_defence_modifier_industry subtract = 1 } }	#8.1 = maximum modifier; -1 to work with percentages
+		set_variable = { defence_breakdown_personnel_gdp_modifier = { value = gdp_defence_modifier_personnel multiply = 7.752 subtract = 1 } }	#7.752 = minimum modifier; -1 to work with percentages
+
+		# Divide after the tier multiplier so small GDPs do not round the shared unit to zero.
+		set_variable = { cyber_projected_upkeep_tier_1 = { value = cyber_upkeep_tier_unit multiply = 3 divide = 10000 } }
+		set_variable = { cyber_projected_upkeep_tier_2 = { value = cyber_upkeep_tier_unit multiply = 6 divide = 10000 } }
+		set_variable = { cyber_projected_upkeep_tier_3 = { value = cyber_upkeep_tier_unit multiply = 10 divide = 10000 } }
+		set_variable = { cyber_projected_upkeep_tier_4 = { value = cyber_upkeep_tier_unit multiply = 15 divide = 10000 } }
 	}
-	else_if = {
-		limit = { check_variable = { cyber_capability > 7 } }
-		set_variable = { defence_breakdown_cyber = cyber_projected_upkeep_tier_3 }
-	}
-	else_if = {
-		limit = { check_variable = { cyber_capability > 3 } }
-		set_variable = { defence_breakdown_cyber = cyber_projected_upkeep_tier_2 }
-	}
-	else_if = {
-		limit = { check_variable = { cyber_capability > 0 } }
-		set_variable = { defence_breakdown_cyber = cyber_projected_upkeep_tier_1 }
+
+	# Steps of 3, 3, 4 and 5 add up to the 3/6/10/15 tier multipliers above
+	set_variable = {
+		defence_breakdown_cyber = {
+			value = { value = cyber_capability greater_than = 0 multiply = 3 }
+			add = { value = cyber_capability greater_than = 3 multiply = 3 }
+			add = { value = cyber_capability greater_than = 7 multiply = 4 }
+			add = { value = cyber_capability greater_than = 11 multiply = 5 }
+			multiply = cyber_upkeep_tier_unit
+			divide = 10000
+		}
 	}
 
 	#Industry cost + personnel, over 7 days, plus equipment upkeep
-	set_temp_variable = {
-		defence_level_cost = {
+	set_variable = {
+		defence_gain = {
 			value = defence_industry_cost
 			add = personnel_cost
 			multiply = 7
 			add = equipment_operative_cost
 			clamp = { min = 0 max = @math_expressions_max }
+			add = defence_breakdown_cyber
+			clamp = { min = 0 max = @math_expressions_max }
 		}
 	}
-
-	set_variable = { defence_gain = { value = defence_level_cost add = defence_breakdown_cyber clamp = { min = 0 max = @math_expressions_max } } }
 
 	#Per-level costs are read only by the law tooltips
 	if = { limit = { is_ai = no }
@@ -3294,9 +3272,6 @@ update_population_spending_rates = {
 # Effect: update_education_rate
 # Purpose: Computes daily education spending based on population, research slots, and selected law level
 update_education_rate = {
-	#Set the base cost of education (billion $ per 10 000 000 people)
-	set_temp_variable = { education_base_cost = @education_base_cost_per_capita }
-
 	#Education spending is more expensive the more research slots a country has
 	set_variable = { research_slot_modifier = { value = 0.04 multiply = amount_research_slots add = -0.2 } }
 
@@ -3304,13 +3279,11 @@ update_education_rate = {
 	#helps balance large countries (china/india/ecc) and represents poor countries setting up infrastructure that western countries already have
 	#but this was scrapped because poor countries were struggling with high tax rates despite very low spending levels
 	#now spending cost increases with gdpc
-	set_variable = { education_cost_gdp_multiplier_display = { value = gdp_scaling_modifier subtract = 1 } }
 
 	# Calculate Base Cost + Modifiers
 	set_temp_variable = { education_cost_multiplier = { value = 1 add = modifier@education_cost_multiplier_modifier multiply = common_money_modifier } }
-	set_variable = { education_cost_multiplier_display = { value = education_cost_multiplier subtract = 1 } }
-	multiply_temp_variable = { education_cost_multiplier = education_base_cost }
 
+	#building_level@ reads 0 for facilities, so their number has to come from triggers
 	set_temp_variable = { facilities_cost = 0 }
 	if = {
 		limit = { nuclear_facility > 2 }
@@ -3364,8 +3337,6 @@ update_education_rate = {
 		add_to_temp_variable = { facilities_cost = 0.05 }
 	}
 
-	set_variable = { THIS.total_facilities_spending_display_var = facilities_cost }
-
 	#Set which spending level the country is at
 	set_temp_variable = { education_index = { value = education_law subtract = 1 clamp = { min = 0 max = 4 } } }
 
@@ -3374,16 +3345,19 @@ update_education_rate = {
 		education_spending_base = {
 			value = population_total #Unit 100 000
 			multiply = education_cost_multiplier
-			add = total_facilities_spending_display_var
+			multiply = @education_base_cost_per_capita #billion $ per 10 000 000 people
+			add = facilities_cost
 			clamp = { min = 0 max = @math_expressions_max }
 		}
 	}
 
-	# Update facility display var if you change the ladder!
 	set_variable = { education_gain = { value = education_spending_base multiply = global.spending_ladder_education^education_index clamp = { min = 0 max = @math_expressions_max } } }
 
-	#Per-level costs are read only by the law tooltips
+	#Per-level costs and display values are read only by the law and budget tooltips
 	if = { limit = { is_ai = no }
+		set_variable = { education_cost_gdp_multiplier_display = { value = gdp_scaling_modifier subtract = 1 } }
+		set_variable = { education_cost_multiplier_display = { value = education_cost_multiplier subtract = 1 } }
+		set_variable = { total_facilities_spending_display_var = { value = facilities_cost multiply = global.spending_ladder_education^education_index } }
 		resize_array = { array = array_education_spend size = 5 value = 0 }
 		for_each_loop = {
 			array = array_education_spend
@@ -3392,8 +3366,6 @@ update_education_rate = {
 			set_variable = { array_education_spend^i = { value = education_spending_base multiply = global.spending_ladder_education^i } }
 		}
 	}
-
-	set_variable = { total_facilities_spending_display_var = { value = education_index multiply = 0.5 add = 1 multiply = total_facilities_spending_display_var max = 0 } }
 }
 
 # Effect: update_infra_rate
@@ -3503,8 +3475,7 @@ calculate_additional_expense_rate = {
 			check_variable = { bri_loan_payment > 0 }
 			CHI = { has_completed_focus = CHI_Belt_and_Road_Initiative }
 		}
-		set_variable = { additional_expense_bri_loan = bri_loan_payment }
-		add_to_variable = { additional_expenses_rate = additional_expense_bri_loan }
+		add_to_variable = { additional_expenses_rate = bri_loan_payment }
 	}
 
 	# Additional expenses, set expense amount as a variable (weekly gain)
@@ -3534,52 +3505,29 @@ calculate_additional_expense_rate = {
 		}
 
 		# NOTE: For now the AI do not lease factories. Do not count these.
-		if = {
-			limit = {
-				check_variable = { leased_civilian_factories > 0 }
+		set_temp_variable = {
+			lease_factories_total_cost = {
+				value = lease_factories_cumulative_cost
+				multiply = gdp_per_capita
+				multiply = 0.001
+				add = { value = lease_factories_cumulative_cost multiply = 0.1 multiply = inflation_multiplier }
 			}
-			set_temp_variable = { lease_civilian_factories_cost = {
-					value = lease_factories_cumulative_cost
-					multiply = gdp_per_capita
-					multiply = 0.001
-					add = { value = lease_factories_cumulative_cost multiply = 0.1 multiply = inflation_multiplier }
-					multiply = leased_civilian_factories
-					divide = leased_factories
-				} }
-			set_variable = { lease_civilian_factories_cost_display = lease_civilian_factories_cost }
-			add_to_variable = { additional_expenses_rate = lease_civilian_factories_cost }
+		}
+		if = { limit = { check_variable = { leased_civilian_factories > 0 } }
+			set_variable = { lease_civilian_factories_cost_display = { value = lease_factories_total_cost multiply = leased_civilian_factories divide = { value = leased_factories max = 1 } } }
+			add_to_variable = { additional_expenses_rate = lease_civilian_factories_cost_display }
 		}
 		if = { limit = { check_variable = { leased_military_factories > 0 } }
-			set_temp_variable = { lease_military_factories_cost = {
-					value = lease_factories_cumulative_cost
-					multiply = gdp_per_capita
-					multiply = 0.001
-					add = { value = lease_factories_cumulative_cost multiply = 0.1 multiply = inflation_multiplier }
-					multiply = leased_military_factories
-					divide = leased_factories
-				} }
-			set_variable = { lease_military_factories_cost_display = lease_military_factories_cost }
-			add_to_variable = { additional_expenses_rate = lease_military_factories_cost }
+			set_variable = { lease_military_factories_cost_display = { value = lease_factories_total_cost multiply = leased_military_factories divide = { value = leased_factories max = 1 } } }
+			add_to_variable = { additional_expenses_rate = lease_military_factories_cost_display }
 		}
 		if = { limit = { check_variable = { leased_dockyards > 0 } }
-			set_temp_variable = { lease_naval_factories_cost = {
-					value = lease_factories_cumulative_cost
-					multiply = gdp_per_capita
-					multiply = 0.001
-					add = { value = lease_factories_cumulative_cost multiply = 0.1 multiply = inflation_multiplier }
-					multiply = leased_dockyards
-					divide = leased_factories
-				} }
-			set_variable = { lease_naval_factories_cost_display = lease_naval_factories_cost }
-			add_to_variable = { additional_expenses_rate = lease_naval_factories_cost }
+			set_variable = { lease_naval_factories_cost_display = { value = lease_factories_total_cost multiply = leased_dockyards divide = { value = leased_factories max = 1 } } }
+			add_to_variable = { additional_expenses_rate = lease_naval_factories_cost_display }
 		}
 		if = {
 			limit = { has_country_flag = active_economic_project }
-			set_variable = { project_decisions_cost = { value = gdp_total multiply = 0.001 } }
-
-			set_temp_variable = { project_cost_multiplier = { value = 1 add = modifier@projects_cost_modifier } }
-			multiply_variable = { project_decisions_cost = project_cost_multiplier }
-
+			set_variable = { project_decisions_cost = { value = gdp_total multiply = 0.001 multiply = { value = 1 add = modifier@projects_cost_modifier } } }
 			add_to_variable = { additional_expenses_rate = project_decisions_cost }
 		}
 	}
@@ -3614,169 +3562,44 @@ calculate_additional_expense_rate = {
 	else = {
 		set_variable = { space_prod_expense = 0 }
 	}
-	if = {
-		limit = {
-			NOT = { check_variable = { subjects^0 = 0 } }
-			NOT = { check_variable = { subject_subsidization^0 = 0 } }
-		}
-		set_temp_variable = { overlord_subsidies_cost = 0 }
-		for_each_scope_loop = {
-			array = subject_subsidization
-			add_to_temp_variable = {
-				var = overlord_subsidies_cost
-				value = {
-					value = gdp_total
-					multiply = 0.005
-				}
-			}
-		}
-		set_variable = { overlord_subsidies_total_cost = overlord_subsidies_cost }
-		add_to_variable = { additional_expenses_rate = overlord_subsidies_total_cost }
-	}
 	if = { limit = { check_variable = { market_purchase_factories > 0 } }
-		set_temp_variable = {
-			market_purchase_factories_cost = {
+		set_variable = {
+			market_purchase_factories_cost_track = {
 				value = 0
+				add = { value = amount_inf_equip_purchased multiply = global.inf_cost_mult }
+				add = { value = amount_cnc_equip_purchased multiply = global.cnc_cost_mult }
+				add = { value = amount_aa_equip_purchased multiply = global.aa_cost_mult }
+				add = { value = amount_at_equip_purchased multiply = global.at_cost_mult }
+				add = { value = amount_hat_equip_purchased multiply = global.hat_cost_mult }
+				add = { value = amount_art_equip_purchased multiply = global.art_cost_mult }
+				add = { value = amount_atk_helo_equip_purchased multiply = global.atk_helo_cost_mult }
+				add = { value = amount_trans_helo_equip_purchased multiply = global.trans_helo_cost_mult }
+				add = { value = amount_util_equip_purchased multiply = global.util_cost_mult }
+				add = { value = amount_mbt_equip_purchased multiply = global.mbt_cost_mult }
+				add = { value = amount_apc_equip_purchased multiply = global.apc_cost_mult }
+				add = { value = amount_ifv_equip_purchased multiply = global.ifv_cost_mult }
+				add = { value = amount_spart_equip_purchased multiply = global.spart_cost_mult }
+				add = { value = amount_light_tank_equip_purchased multiply = global.light_tank_cost_mult }
+				add = { value = amount_spaa_equip_purchased multiply = global.spaa_cost_mult }
+				add = { value = amount_train_equip_purchased multiply = global.train_cost_mult }
+				add = { value = amount_convoy_equip_purchased multiply = global.convoy_cost_mult }
+				add = { value = amount_sml_pln_equip_purchased multiply = global.sml_pln_cost_mult }
+				add = { value = amount_med_pln_equip_purchased multiply = global.med_pln_cost_mult }
+				add = { value = amount_lrg_pln_equip_purchased multiply = global.lrg_pln_cost_mult }
 				add = {
-					value = global.base_unit_cost
-					multiply = global.inf_cost_mult
-					multiply = amount_inf_equip_purchased
-				}
-				add = {
-					value = global.base_unit_cost
-					multiply = global.cnc_cost_mult
-					multiply = amount_cnc_equip_purchased
-				}
-				add = {
-					value = global.base_unit_cost
-					multiply = global.aa_cost_mult
-					multiply = amount_aa_equip_purchased
-				}
-				add = {
-					value = global.base_unit_cost
-					multiply = global.at_cost_mult
-					multiply = amount_at_equip_purchased
-				}
-				add = {
-					value = global.base_unit_cost
-					multiply = global.hat_cost_mult
-					multiply = amount_hat_equip_purchased
-				}
-				add = {
-					value = global.base_unit_cost
-					multiply = global.art_cost_mult
-					multiply = amount_art_equip_purchased
-				}
-				add = {
-					value = global.base_unit_cost
-					multiply = global.atk_helo_cost_mult
-					multiply = amount_atk_helo_equip_purchased
-				}
-				add = {
-					value = global.base_unit_cost
-					multiply = global.trans_helo_cost_mult
-					multiply = amount_trans_helo_equip_purchased
-				}
-				add = {
-					value = global.base_unit_cost
-					multiply = global.util_cost_mult
-					multiply = amount_util_equip_purchased
-				}
-				add = {
-					value = global.base_unit_cost
-					multiply = global.mbt_cost_mult
-					multiply = amount_mbt_equip_purchased
-				}
-				add = {
-					value = global.base_unit_cost
-					multiply = global.apc_cost_mult
-					multiply = amount_apc_equip_purchased
-				}
-				add = {
-					value = global.base_unit_cost
-					multiply = global.ifv_cost_mult
-					multiply = amount_ifv_equip_purchased
-				}
-				add = {
-					value = global.base_unit_cost
-					multiply = global.spart_cost_mult
-					multiply = amount_spart_equip_purchased
-				}
-				add = {
-					value = global.base_unit_cost
-					multiply = global.light_tank_cost_mult
-					multiply = amount_light_tank_equip_purchased
-				}
-				add = {
-					value = global.base_unit_cost
-					multiply = global.spaa_cost_mult
-					multiply = amount_spaa_equip_purchased
-				}
-				add = {
-					value = global.base_unit_cost
-					multiply = global.train_cost_mult
-					multiply = amount_train_equip_purchased
-				}
-				add = {
-					value = global.base_unit_cost
-					multiply = global.convoy_cost_mult
-					multiply = amount_convoy_equip_purchased
-				}
-				add = {
-					value = global.base_unit_cost
-					multiply = global.sml_pln_cost_mult
-					multiply = amount_sml_pln_equip_purchased
-				}
-				add = {
-					value = global.base_unit_cost
-					multiply = global.med_pln_cost_mult
-					multiply = amount_med_pln_equip_purchased
-				}
-				add = {
-					value = global.base_unit_cost
-					multiply = global.lrg_pln_cost_mult
-					multiply = amount_lrg_pln_equip_purchased
-				}
-				add = {
-					value = global.base_unit_cost
+					value = amount_ballistic_missile_equipment_purchased
+					add = amount_nuclear_ballistic_missile_equipment_purchased
+					add = amount_guided_missile_equipment_purchased
+					add = amount_hypersonic_missile_equipment_purchased
+					add = amount_nuclear_missile_equipment_purchased
+					add = amount_sam_missile_equipment_purchased
 					multiply = global.missile_cost_mult
-					multiply = amount_ballistic_missile_equipment_purchased
 				}
-				add = {
-					value = global.base_unit_cost
-					multiply = global.missile_cost_mult
-					multiply = amount_nuclear_ballistic_missile_equipment_purchased
-				}
-				add = {
-					value = global.base_unit_cost
-					multiply = global.missile_cost_mult
-					multiply = amount_guided_missile_equipment_purchased
-				}
-				add = {
-					value = global.base_unit_cost
-					multiply = global.missile_cost_mult
-					multiply = amount_hypersonic_missile_equipment_purchased
-				}
-				add = {
-					value = global.base_unit_cost
-					multiply = global.missile_cost_mult
-					multiply = amount_nuclear_missile_equipment_purchased
-				}
-				add = {
-					value = global.base_unit_cost
-					multiply = global.missile_cost_mult
-					multiply = amount_sam_missile_equipment_purchased
-				}
-				multiply = {
-					value = 1
-					add = modifier@international_market_purchase_modifier
-				}
+				multiply = global.base_unit_cost
+				multiply = { value = 1 add = modifier@international_market_purchase_modifier }
 			}
 		}
-
-		#assign the final cost
-		add_to_variable = { additional_expenses_rate = market_purchase_factories_cost }
-		set_variable = { market_purchase_factories_cost_track = market_purchase_factories_cost }
+		add_to_variable = { additional_expenses_rate = market_purchase_factories_cost_track }
 	}
 	# European Union Contribution Expenses
 	if = { limit = { has_idea = EU_member }
@@ -3790,8 +3613,7 @@ calculate_additional_expense_rate = {
 	# PMC Company Expenses
 	if = {
 		limit = { check_variable = { ROOT.pmc_expenses > 0 } }
-		set_variable = { additional_expenses_pmc_salary = ROOT.pmc_expenses }
-		add_to_variable = { additional_expenses_rate = additional_expenses_pmc_salary }
+		add_to_variable = { additional_expenses_rate = ROOT.pmc_expenses }
 	}
 	# Maritime Industry Event Subsidies
 	if = {
@@ -3822,20 +3644,18 @@ calculate_additional_expense_rate = {
 					has_idea = syria_decreased_agricultural_subsidies
 				}
 			}
-			set_variable = { additional_expense_syria_agricultural_subsidies = gdp_total }
 			if = {
 				limit = { has_idea = syria_agricultural_subsidies }
-				multiply_variable = { additional_expense_syria_agricultural_subsidies = 0.004 }
+				set_variable = { additional_expense_syria_agricultural_subsidies = { value = gdp_total multiply = 0.004 multiply = 0.2 } }
 			}
 			else_if = {
 				limit = { has_idea = syria_increased_agricultural_subsidies }
-				multiply_variable = { additional_expense_syria_agricultural_subsidies = 0.006 }
+				set_variable = { additional_expense_syria_agricultural_subsidies = { value = gdp_total multiply = 0.006 multiply = 0.2 } }
 			}
 			else_if = {
 				limit = { has_idea = syria_decreased_agricultural_subsidies }
-				multiply_variable = { additional_expense_syria_agricultural_subsidies = 0.002 }
+				set_variable = { additional_expense_syria_agricultural_subsidies = { value = gdp_total multiply = 0.002 multiply = 0.2 } }
 			}
-			multiply_variable = { additional_expense_syria_agricultural_subsidies = 0.2 }
 			add_to_variable = { additional_expenses_rate = additional_expense_syria_agricultural_subsidies }
 		}
 		if = {
@@ -3848,28 +3668,26 @@ calculate_additional_expense_rate = {
 					has_idea = syrian_digital_investment5
 				}
 			}
-			set_variable = { additional_expense_syria_digital_investments = gdp_total }
 			if = {
 				limit = { has_idea = syrian_digital_investment1 }
-				multiply_variable = { additional_expense_syria_digital_investments = 0.001 }
+				set_variable = { additional_expense_syria_digital_investments = { value = gdp_total multiply = 0.001 multiply = 0.2 } }
 			}
 			else_if = {
 				limit = { has_idea = syrian_digital_investment2 }
-				multiply_variable = { additional_expense_syria_digital_investments = 0.0025 }
+				set_variable = { additional_expense_syria_digital_investments = { value = gdp_total multiply = 0.0025 multiply = 0.2 } }
 			}
 			else_if = {
 				limit = { has_idea = syrian_digital_investment3 }
-				multiply_variable = { additional_expense_syria_digital_investments = 0.0035 }
+				set_variable = { additional_expense_syria_digital_investments = { value = gdp_total multiply = 0.0035 multiply = 0.2 } }
 			}
 			else_if = {
 				limit = { has_idea = syrian_digital_investment4 }
-				multiply_variable = { additional_expense_syria_digital_investments = 0.005 }
+				set_variable = { additional_expense_syria_digital_investments = { value = gdp_total multiply = 0.005 multiply = 0.2 } }
 			}
 			else_if = {
 				limit = { has_idea = syrian_digital_investment5 }
-				multiply_variable = { additional_expense_syria_digital_investments = 0.006 }
+				set_variable = { additional_expense_syria_digital_investments = { value = gdp_total multiply = 0.006 multiply = 0.2 } }
 			}
-			multiply_variable = { additional_expense_syria_digital_investments = 0.2 }
 			add_to_variable = { additional_expenses_rate = additional_expense_syria_digital_investments }
 		}
 		if = {
@@ -3892,13 +3710,11 @@ calculate_additional_expense_rate = {
 		limit = { original_tag = ROM }
 		if = {
 			limit = { has_idea = ROM_economy_of_the_new_century3 }
-			set_variable = { additional_expense_pnt_liberal_economy = 0.05 }
-			add_to_variable = { additional_expenses_rate = additional_expense_pnt_liberal_economy }
+			add_to_variable = { additional_expenses_rate = 0.05 }
 		}
 		if = {
 			limit = { has_idea = ROM_rural_infrastructure_renewal }
-			set_variable = { additional_expense_pnt_infrastructure_project = 0.05 }
-			add_to_variable = { additional_expenses_rate = additional_expense_pnt_infrastructure_project }
+			add_to_variable = { additional_expenses_rate = 0.05 }
 		}
 	}
 	else_if = {
@@ -3926,8 +3742,7 @@ calculate_additional_expense_rate = {
 		limit = { original_tag = LIC }
 		if = {
 			limit = { has_idea = LIC_idea_foreign_workers }
-			set_variable = { additional_expense_LIC_foreign_workers = 0.01 }
-			add_to_variable = { additional_expenses_rate = additional_expense_LIC_foreign_workers }
+			add_to_variable = { additional_expenses_rate = 0.01 }
 		}
 	}
 	else_if = {
@@ -4186,20 +4001,6 @@ calculate_additional_expense_rate = {
 		}
 	}
 	else_if = {
-		limit = { original_tag = DEN }
-		# Pays the colonial subsidy Greenland receives
-		if = {
-			limit = {
-				GRN = {
-					has_idea = GRN_idea_colonial_subsidy
-					is_subject_of = ROOT
-				}
-			}
-			set_variable = { additional_expense_DEN_greenland_subsidy = 0.300 }
-			add_to_variable = { additional_expenses_rate = additional_expense_DEN_greenland_subsidy }
-		}
-	}
-	else_if = {
 		limit = { original_tag = JAP }
 		if = {
 			limit = { has_idea = JAP_focus_renewable_energy_idea }
@@ -4221,8 +4022,42 @@ calculate_additional_expense_rate = {
 	}
 
 	#Compensate for inflation on the final value
-	set_temp_variable = { additional_expenses_inflation = { value = 1 add = modifier@inflation_cost_multiplier_modifier } }
-	multiply_variable = { additional_expenses_rate = additional_expenses_inflation }
+	multiply_variable = { additional_expenses_rate = { value = 1 add = modifier@inflation_cost_multiplier_modifier } }
+
+	# Fixed transfers are added after inflation so the payer's charge matches the recipient's credit.
+	if = {
+		limit = {
+			NOT = { check_variable = { subjects^0 = 0 } }
+			NOT = { check_variable = { subject_subsidization^0 = 0 } }
+		}
+		set_temp_variable = { overlord_subsidies_cost = 0 }
+		for_each_scope_loop = {
+			array = subject_subsidization
+			add_to_temp_variable = {
+				var = overlord_subsidies_cost
+				value = {
+					value = gdp_total
+					multiply = 0.005
+				}
+			}
+		}
+		set_variable = { overlord_subsidies_total_cost = overlord_subsidies_cost }
+		add_to_variable = { additional_expenses_rate = overlord_subsidies_total_cost }
+	}
+	if = {
+		limit = { original_tag = DEN }
+		# Pays the colonial subsidy Greenland receives
+		if = {
+			limit = {
+				GRN = {
+					has_idea = GRN_idea_colonial_subsidy
+					is_subject_of = ROOT
+				}
+			}
+			set_variable = { additional_expense_DEN_greenland_subsidy = 0.300 }
+			add_to_variable = { additional_expenses_rate = additional_expense_DEN_greenland_subsidy }
+		}
+	}
 
 	# A transfer must cost exactly what Armenia receives, regardless of local inflation.
 	if = {
@@ -4324,18 +4159,15 @@ calculate_int_investments_rate = {
 	#This is how much money we get back in a year, converted to weekly
 	set_variable = { int_investments_rate = { value = int_investments multiply = roi_rate multiply = 0.019 clamp = { min = 0 max = @math_expressions_max } } }
 
-	if = { limit = { check_variable = { int_reinvest_mode = 1 } }
-		set_variable = { int_investments_collected_rate = 0 }
-		set_variable = { int_investments_reinvest_rate = int_investments_rate }
+	# Mode 1 reinvests everything, mode 2 half, any other mode collects everything
+	set_variable = {
+		int_investments_reinvest_rate = {
+			value = { value = int_reinvest_mode equals = 1 }
+			add = { value = int_reinvest_mode equals = 2 multiply = 0.5 }
+			multiply = int_investments_rate
+		}
 	}
-	else_if = { limit = { check_variable = { int_reinvest_mode = 2 } }
-		set_variable = { int_investments_collected_rate = { value = int_investments_rate multiply = 0.5 } }
-		set_variable = { int_investments_reinvest_rate = int_investments_collected_rate }
-	}
-	else = {
-		set_variable = { int_investments_collected_rate = int_investments_rate }
-		set_variable = { int_investments_reinvest_rate = 0 }
-	}
+	set_variable = { int_investments_collected_rate = { value = int_investments_rate subtract = int_investments_reinvest_rate } }
 }
 
 # Effect: calculate_resource_sale_rate
@@ -4986,15 +4818,12 @@ update_state_variables = {
 # Effect: solve_workforce_priority_share
 # Purpose: Finds workforce_priority_share, the fulfillment each priority point buys (fulfillment = priority * share, max 100%).
 #          Levels that reach 100% take only the jobs they have, and the workers left over go to the lower levels.
-# Output (temp): workforce_priority_share
-# Output (player): workforce_fulfillment_per_growth, the average fulfillment gained per 100% of population growth
+# Output (temp): workforce_priority_share, workforce_pool
+# Output (temp, only in a shortage): open_weight, jobs * priority of the sectors still short of workers
 # Parameters:
 # - workforce_total: workers available
-# - open_demand (set by calculate_gdp): jobs still open
-# - open_weight (set by calculate_gdp): demand * priority
-# - open_priority_sum (set by calculate_gdp): priority total
-# - workforce_demand_by_priority (set by calculate_gdp): jobs per priority level
-# - workforce_sectors_by_priority (set by calculate_gdp): sectors per priority level
+# - open_demand (set by calculate_gdp): total jobs in every sector
+# - max_workers_in_<sector> (set by calculate_gdp): jobs per sector
 solve_workforce_priority_share = {
 	set_temp_variable = { workforce_pool = { value = workforce_total clamp = { min = 0 max = @math_expressions_max } } }
 
@@ -5002,6 +4831,44 @@ solve_workforce_priority_share = {
 	set_temp_variable = { workforce_priority_share = 1 }
 	if = {
 		limit = { check_variable = { open_demand > workforce_pool } }
+		# Jobs per priority level and total open weight (jobs * priority)
+		clear_temp_array = workforce_demand_by_priority
+		resize_temp_array = { array = workforce_demand_by_priority size = 11 }
+		add_to_temp_variable = { workforce_demand_by_priority^nuclear_reactor_priority = max_workers_in_nuclear_reactors }
+		add_to_temp_variable = { workforce_demand_by_priority^fossil_powerplant_priority = max_workers_in_fossil_powerplants }
+		add_to_temp_variable = { workforce_demand_by_priority^renewable_energy_priority = max_workers_in_renewable_energy }
+		add_to_temp_variable = { workforce_demand_by_priority^military_factory_priority = max_workers_in_mil_facs }
+		add_to_temp_variable = { workforce_demand_by_priority^naval_factory_priority = max_workers_in_dockyards }
+		add_to_temp_variable = { workforce_demand_by_priority^civilian_factory_priority = max_workers_in_civ_facs }
+		add_to_temp_variable = { workforce_demand_by_priority^office_priority = max_workers_in_offices }
+		add_to_temp_variable = { workforce_demand_by_priority^agriculture_district_priority = max_workers_in_agriculture_district }
+		add_to_temp_variable = { workforce_demand_by_priority^microchip_plant_priority = max_workers_in_microchip_plant }
+		add_to_temp_variable = { workforce_demand_by_priority^composite_plant_priority = max_workers_in_composite_plant }
+		add_to_temp_variable = { workforce_demand_by_priority^synthetic_refinery_priority = max_workers_in_synthetic_refinery }
+		add_to_temp_variable = { workforce_demand_by_priority^internet_station_priority = max_workers_in_internet_stations }
+		add_to_temp_variable = { workforce_demand_by_priority^rail_terminal_priority = max_workers_in_rail_terminals }
+		add_to_temp_variable = { workforce_demand_by_priority^healthcare_priority = max_workers_in_healthcare }
+		add_to_temp_variable = { workforce_demand_by_priority^bureaucracy_priority = max_workers_in_bureaucracy }
+		set_temp_variable = {
+			open_weight = {
+				value = 0
+				add = { value = max_workers_in_nuclear_reactors multiply = nuclear_reactor_priority }
+				add = { value = max_workers_in_fossil_powerplants multiply = fossil_powerplant_priority }
+				add = { value = max_workers_in_renewable_energy multiply = renewable_energy_priority }
+				add = { value = max_workers_in_mil_facs multiply = military_factory_priority }
+				add = { value = max_workers_in_dockyards multiply = naval_factory_priority }
+				add = { value = max_workers_in_civ_facs multiply = civilian_factory_priority }
+				add = { value = max_workers_in_offices multiply = office_priority }
+				add = { value = max_workers_in_agriculture_district multiply = agriculture_district_priority }
+				add = { value = max_workers_in_microchip_plant multiply = microchip_plant_priority }
+				add = { value = max_workers_in_composite_plant multiply = composite_plant_priority }
+				add = { value = max_workers_in_synthetic_refinery multiply = synthetic_refinery_priority }
+				add = { value = max_workers_in_internet_stations multiply = internet_station_priority }
+				add = { value = max_workers_in_rail_terminals multiply = rail_terminal_priority }
+				add = { value = max_workers_in_healthcare multiply = healthcare_priority }
+				add = { value = max_workers_in_bureaucracy multiply = bureaucracy_priority }
+			}
+		}
 		set_temp_variable = { workforce_remaining = workforce_pool }
 		# Highest level first: it is full once its share reaches 1 / priority
 		for_loop_effect = {
@@ -5017,35 +4884,13 @@ solve_workforce_priority_share = {
 					divide = { value = open_weight clamp = { min = 0.0001 max = @math_expressions_max } }
 				}
 			}
-			set_temp_variable = { level_fill = { value = workforce_priority_share multiply = priority_level } }
-			if = {
-				limit = { check_variable = { level_fill < 1 } }
-				set_temp_variable = { share_found = 1 }
-			}
-			else = {
+			set_temp_variable = { share_found = { value = workforce_priority_share multiply = priority_level less_than = 1 } }
+			if = { limit = { check_variable = { share_found = 0 } }
 				set_temp_variable = { level_jobs = workforce_demand_by_priority^priority_level }
 				subtract_from_temp_variable = { workforce_remaining = level_jobs }
 				set_temp_variable = { open_weight = { value = open_weight subtract = { value = level_jobs multiply = priority_level } } }
-				set_temp_variable = { level_sectors = workforce_sectors_by_priority^priority_level }
-				set_temp_variable = { open_priority_sum = { value = open_priority_sum subtract = { value = level_sectors multiply = priority_level } } }
 			}
 		}
-		# Fulfillment of the sectors still short of workers moves by priority * (extra workers / open_weight)
-		if = {
-			limit = { is_ai = no }
-			set_variable = {
-				workforce_fulfillment_per_growth = {
-					value = open_priority_sum
-					multiply = workforce_pool
-					divide = { value = open_weight clamp = { min = 0.0001 max = @math_expressions_max } }
-					divide = 15
-				}
-			}
-		}
-	}
-	else_if = {
-		limit = { is_ai = no }
-		set_variable = { workforce_fulfillment_per_growth = 0 }
 	}
 }
 
@@ -5090,9 +4935,6 @@ calculate_gdp = {
 
 		quarterly_inflation_calculation = yes
 	}
-
-	# Reset the Gross Domestic Product
-	set_variable = { var = gdp_total value = 0 }
 
 	# Calculates Unemployment
 	set_temp_variable = {
@@ -5144,12 +4986,10 @@ calculate_gdp = {
 			multiply = 0.75
 		}
 	}
-	subtract_from_temp_variable = { workforce_total = max_resource_workers }
 	if = { limit = { check_variable = { resource_sector_workers < 0.001 } }
 		set_variable = { resource_sector_worker_fulfillment = 1 }
 		set_variable = { resource_sector_worker_fulfillment_var = 0 }
 		set_variable = { resource_sector_workers = 0 }
-		add_to_temp_variable = { workforce_total = max_resource_workers }
 	}
 	else = {
 		set_variable = {
@@ -5165,11 +5005,8 @@ calculate_gdp = {
 				add = resource_sector_worker_fulfillment
 			}
 		}
-		if = { limit = { check_variable = { resource_sector_workers > max_resource_workers } }
-			set_variable = { resource_sector_workers = max_resource_workers }
-		}
-		subtract_from_temp_variable = { max_resource_workers = resource_sector_workers }
-		add_to_temp_variable = { workforce_total = max_resource_workers }
+		set_variable = { resource_sector_workers = { value = resource_sector_workers min = max_resource_workers } }
+		subtract_from_temp_variable = { workforce_total = resource_sector_workers }
 	}
 	# Calculates GDP from the resource sector
 	set_temp_variable = {
@@ -5244,11 +5081,6 @@ calculate_gdp = {
 	# Base workers per building are millions of people who depend on these jobs, including retail, services and food industry
 	# Each sector asks for max_workers_in_<sector> and has a priority from 1 to 10.
 	# Fulfillment is priority * workforce_priority_share, capped at 100%, so a priority 10 sector is staffed 10 times as readily as a priority 1 sector.
-	clear_temp_array = workforce_demand_by_priority
-	resize_temp_array = { array = workforce_demand_by_priority size = 11 }
-	clear_temp_array = workforce_sectors_by_priority
-	resize_temp_array = { array = workforce_sectors_by_priority size = 11 }
-	set_temp_variable = { open_priority_sum = 0 }
 
 	# Power Plants
 	# Nuclear Reactors
@@ -5486,12 +5318,11 @@ calculate_gdp = {
 	}
 
 	# Healthcare Sector
-	set_temp_variable = { healthcare_workforce_level_scalar = global.health_workers^health_law }
 	set_variable = {
 		max_workers_in_healthcare = {
 			value = population_total
 			multiply = 0.003
-			multiply = healthcare_workforce_level_scalar
+			multiply = global.health_workers^health_law
 			multiply = {
 				value = 1
 				add = modifier@healthcare_workforce_requirement_modifier
@@ -5501,31 +5332,15 @@ calculate_gdp = {
 	}
 
 	# Bureaucracy: civil servants required by the government administration level
-	set_temp_variable = { workers_per_bureau = global.bureau_workers^bureau_law }
 	set_variable = {
 		max_workers_in_bureaucracy = {
 			value = population_total_m
-			multiply = workers_per_bureau
+			multiply = global.bureau_workers^bureau_law
 			clamp = { min = 0 max = @math_expressions_max }
 		}
 	}
 
-	# Register every sector's jobs: jobs per priority level, total open jobs and total open weight (jobs * priority)
-	add_to_temp_variable = { workforce_demand_by_priority^nuclear_reactor_priority = max_workers_in_nuclear_reactors }
-	add_to_temp_variable = { workforce_demand_by_priority^fossil_powerplant_priority = max_workers_in_fossil_powerplants }
-	add_to_temp_variable = { workforce_demand_by_priority^renewable_energy_priority = max_workers_in_renewable_energy }
-	add_to_temp_variable = { workforce_demand_by_priority^military_factory_priority = max_workers_in_mil_facs }
-	add_to_temp_variable = { workforce_demand_by_priority^naval_factory_priority = max_workers_in_dockyards }
-	add_to_temp_variable = { workforce_demand_by_priority^civilian_factory_priority = max_workers_in_civ_facs }
-	add_to_temp_variable = { workforce_demand_by_priority^office_priority = max_workers_in_offices }
-	add_to_temp_variable = { workforce_demand_by_priority^agriculture_district_priority = max_workers_in_agriculture_district }
-	add_to_temp_variable = { workforce_demand_by_priority^microchip_plant_priority = max_workers_in_microchip_plant }
-	add_to_temp_variable = { workforce_demand_by_priority^composite_plant_priority = max_workers_in_composite_plant }
-	add_to_temp_variable = { workforce_demand_by_priority^synthetic_refinery_priority = max_workers_in_synthetic_refinery }
-	add_to_temp_variable = { workforce_demand_by_priority^internet_station_priority = max_workers_in_internet_stations }
-	add_to_temp_variable = { workforce_demand_by_priority^rail_terminal_priority = max_workers_in_rail_terminals }
-	add_to_temp_variable = { workforce_demand_by_priority^healthcare_priority = max_workers_in_healthcare }
-	add_to_temp_variable = { workforce_demand_by_priority^bureaucracy_priority = max_workers_in_bureaucracy }
+	# Total jobs in every sector
 	set_temp_variable = {
 		open_demand = {
 			value = max_workers_in_nuclear_reactors
@@ -5543,90 +5358,6 @@ calculate_gdp = {
 			add = max_workers_in_rail_terminals
 			add = max_workers_in_healthcare
 			add = max_workers_in_bureaucracy
-		}
-	}
-	set_temp_variable = {
-		open_weight = {
-			value = 0
-			add = { value = max_workers_in_nuclear_reactors multiply = nuclear_reactor_priority }
-			add = { value = max_workers_in_fossil_powerplants multiply = fossil_powerplant_priority }
-			add = { value = max_workers_in_renewable_energy multiply = renewable_energy_priority }
-			add = { value = max_workers_in_mil_facs multiply = military_factory_priority }
-			add = { value = max_workers_in_dockyards multiply = naval_factory_priority }
-			add = { value = max_workers_in_civ_facs multiply = civilian_factory_priority }
-			add = { value = max_workers_in_offices multiply = office_priority }
-			add = { value = max_workers_in_agriculture_district multiply = agriculture_district_priority }
-			add = { value = max_workers_in_microchip_plant multiply = microchip_plant_priority }
-			add = { value = max_workers_in_composite_plant multiply = composite_plant_priority }
-			add = { value = max_workers_in_synthetic_refinery multiply = synthetic_refinery_priority }
-			add = { value = max_workers_in_internet_stations multiply = internet_station_priority }
-			add = { value = max_workers_in_rail_terminals multiply = rail_terminal_priority }
-			add = { value = max_workers_in_healthcare multiply = healthcare_priority }
-			add = { value = max_workers_in_bureaucracy multiply = bureaucracy_priority }
-		}
-	}
-	# Sector counts only feed the fulfillment forecast, which only players see
-	if = {
-		limit = { is_ai = no }
-		if = { limit = { check_variable = { max_workers_in_nuclear_reactors > 0 } }
-			add_to_temp_variable = { workforce_sectors_by_priority^nuclear_reactor_priority = 1 }
-			add_to_temp_variable = { open_priority_sum = nuclear_reactor_priority }
-		}
-		if = { limit = { check_variable = { max_workers_in_fossil_powerplants > 0 } }
-			add_to_temp_variable = { workforce_sectors_by_priority^fossil_powerplant_priority = 1 }
-			add_to_temp_variable = { open_priority_sum = fossil_powerplant_priority }
-		}
-		if = { limit = { check_variable = { max_workers_in_renewable_energy > 0 } }
-			add_to_temp_variable = { workforce_sectors_by_priority^renewable_energy_priority = 1 }
-			add_to_temp_variable = { open_priority_sum = renewable_energy_priority }
-		}
-		if = { limit = { check_variable = { max_workers_in_mil_facs > 0 } }
-			add_to_temp_variable = { workforce_sectors_by_priority^military_factory_priority = 1 }
-			add_to_temp_variable = { open_priority_sum = military_factory_priority }
-		}
-		if = { limit = { check_variable = { max_workers_in_dockyards > 0 } }
-			add_to_temp_variable = { workforce_sectors_by_priority^naval_factory_priority = 1 }
-			add_to_temp_variable = { open_priority_sum = naval_factory_priority }
-		}
-		if = { limit = { check_variable = { max_workers_in_civ_facs > 0 } }
-			add_to_temp_variable = { workforce_sectors_by_priority^civilian_factory_priority = 1 }
-			add_to_temp_variable = { open_priority_sum = civilian_factory_priority }
-		}
-		if = { limit = { check_variable = { max_workers_in_offices > 0 } }
-			add_to_temp_variable = { workforce_sectors_by_priority^office_priority = 1 }
-			add_to_temp_variable = { open_priority_sum = office_priority }
-		}
-		if = { limit = { check_variable = { max_workers_in_agriculture_district > 0 } }
-			add_to_temp_variable = { workforce_sectors_by_priority^agriculture_district_priority = 1 }
-			add_to_temp_variable = { open_priority_sum = agriculture_district_priority }
-		}
-		if = { limit = { check_variable = { max_workers_in_microchip_plant > 0 } }
-			add_to_temp_variable = { workforce_sectors_by_priority^microchip_plant_priority = 1 }
-			add_to_temp_variable = { open_priority_sum = microchip_plant_priority }
-		}
-		if = { limit = { check_variable = { max_workers_in_composite_plant > 0 } }
-			add_to_temp_variable = { workforce_sectors_by_priority^composite_plant_priority = 1 }
-			add_to_temp_variable = { open_priority_sum = composite_plant_priority }
-		}
-		if = { limit = { check_variable = { max_workers_in_synthetic_refinery > 0 } }
-			add_to_temp_variable = { workforce_sectors_by_priority^synthetic_refinery_priority = 1 }
-			add_to_temp_variable = { open_priority_sum = synthetic_refinery_priority }
-		}
-		if = { limit = { check_variable = { max_workers_in_internet_stations > 0 } }
-			add_to_temp_variable = { workforce_sectors_by_priority^internet_station_priority = 1 }
-			add_to_temp_variable = { open_priority_sum = internet_station_priority }
-		}
-		if = { limit = { check_variable = { max_workers_in_rail_terminals > 0 } }
-			add_to_temp_variable = { workforce_sectors_by_priority^rail_terminal_priority = 1 }
-			add_to_temp_variable = { open_priority_sum = rail_terminal_priority }
-		}
-		if = { limit = { check_variable = { max_workers_in_healthcare > 0 } }
-			add_to_temp_variable = { workforce_sectors_by_priority^healthcare_priority = 1 }
-			add_to_temp_variable = { open_priority_sum = healthcare_priority }
-		}
-		if = { limit = { check_variable = { max_workers_in_bureaucracy > 0 } }
-			add_to_temp_variable = { workforce_sectors_by_priority^bureaucracy_priority = 1 }
-			add_to_temp_variable = { open_priority_sum = bureaucracy_priority }
 		}
 	}
 
@@ -5882,6 +5613,29 @@ calculate_gdp = {
 	# Share of the workforce each sector employs now and could employ when fully staffed, for the employment menu
 	if = {
 		limit = { is_ai = no }
+		# Average fulfillment gained per 100% of population growth: only sectors short of workers move, each by priority * (extra workers / open_weight)
+		set_variable = {
+			workforce_fulfillment_per_growth = {
+				value = { value = nuclear_reactors_manpower_fulfillment less_than = 1 multiply = nuclear_reactor_priority }
+				add = { value = fossil_powerplants_manpower_fulfillment less_than = 1 multiply = fossil_powerplant_priority }
+				add = { value = renewable_energy_infra_manpower_fulfillment less_than = 1 multiply = renewable_energy_priority }
+				add = { value = military_factories_manpower_fulfillment less_than = 1 multiply = military_factory_priority }
+				add = { value = naval_factories_manpower_fulfillment less_than = 1 multiply = naval_factory_priority }
+				add = { value = civilian_factories_manpower_fulfillment less_than = 1 multiply = civilian_factory_priority }
+				add = { value = offices_manpower_fulfillment less_than = 1 multiply = office_priority }
+				add = { value = agriculture_district_manpower_fulfillment less_than = 1 multiply = agriculture_district_priority }
+				add = { value = microchip_plant_manpower_fulfillment less_than = 1 multiply = microchip_plant_priority }
+				add = { value = composite_plant_manpower_fulfillment less_than = 1 multiply = composite_plant_priority }
+				add = { value = synthetic_refinery_manpower_fulfillment less_than = 1 multiply = synthetic_refinery_priority }
+				add = { value = internet_stations_manpower_fulfillment less_than = 1 multiply = internet_station_priority }
+				add = { value = rail_terminal_manpower_fulfillment less_than = 1 multiply = rail_terminal_priority }
+				add = { value = healthcare_manpower_fulfillment less_than = 1 multiply = healthcare_priority }
+				add = { value = bureaucracy_manpower_fulfillment less_than = 1 multiply = bureaucracy_priority }
+				multiply = workforce_pool
+				divide = { value = open_weight clamp = { min = 0.0001 max = @math_expressions_max } }
+				divide = 15
+			}
+		}
 		set_temp_variable = { workforce_share_scale = { value = 1 divide = { value = workforce_total_display clamp = { min = 0.001 max = @math_expressions_max } } } }
 		set_variable = { nuclear_reactor_workforce_share = { value = workers_in_nuclear_reactors multiply = workforce_share_scale } }
 		set_variable = { nuclear_reactor_workforce_max_share = { value = max_workers_in_nuclear_reactors multiply = workforce_share_scale } }
@@ -6114,36 +5868,16 @@ calculate_gdp = {
 		set_variable = { rail_terminal_gdp_max = gdp_from_rail_terminals }
 		set_variable = { rail_terminal_gdp_current = { value = gdp_from_rail_terminals multiply = rail_terminal_manpower_fulfillment } }
 	}
-	multiply_temp_variable = { gdp_from_civs = civilian_factories_manpower_fulfillment }
-	multiply_temp_variable = { gdp_from_mils = military_factories_manpower_fulfillment }
-	multiply_temp_variable = { gdp_from_dockyards = naval_factories_manpower_fulfillment }
-	multiply_temp_variable = { gdp_from_offices = offices_manpower_fulfillment }
-	multiply_temp_variable = { gdp_from_agriculture_district = agriculture_district_manpower_fulfillment }
-	multiply_temp_variable = { gdp_from_microchip_plant = microchip_plant_manpower_fulfillment }
-	multiply_temp_variable = { gdp_from_composite_plant = composite_plant_manpower_fulfillment }
-	multiply_temp_variable = { gdp_from_synthetic_refinery = synthetic_refinery_manpower_fulfillment }
-	multiply_temp_variable = { gdp_from_nuclear_reactors = nuclear_reactors_manpower_fulfillment }
-	multiply_temp_variable = { gdp_from_fossil_powerplants = fossil_powerplants_manpower_fulfillment }
-	multiply_temp_variable = { gdp_from_renewable_energy = renewable_energy_infra_manpower_fulfillment }
-	multiply_temp_variable = { gdp_from_internet_stations = internet_stations_manpower_fulfillment }
-	multiply_temp_variable = { gdp_from_rail_terminals = rail_terminal_manpower_fulfillment }
 
 	# Healthcare Sector — GDP Contribution
 	# Formula: population_total * 0.01 * gdp_per_capita * level_mult * fulfillment
 	# Global overall_productivity multiplier is applied to the full gdp_total pool below
-	if = { limit = { has_idea = health_01 } set_temp_variable = { health_gdp_level_mult = @gdp_health_01_factor } }
-	else_if = { limit = { has_idea = health_02 } set_temp_variable = { health_gdp_level_mult = @gdp_health_02_factor } }
-	else_if = { limit = { has_idea = health_03 } set_temp_variable = { health_gdp_level_mult = @gdp_health_03_factor } }
-	else_if = { limit = { has_idea = health_04 } set_temp_variable = { health_gdp_level_mult = @gdp_health_04_factor } }
-	else_if = { limit = { has_idea = health_05 } set_temp_variable = { health_gdp_level_mult = @gdp_health_05_factor } }
-	else_if = { limit = { has_idea = health_06 } set_temp_variable = { health_gdp_level_mult = @gdp_health_06_factor } }
-
 	set_temp_variable = {
 		gdp_from_healthcare = {
 			value = population_total
 			multiply = 0.01
 			multiply = gdp_per_capita
-			multiply = health_gdp_level_mult
+			multiply = global.health_gdp_factor^health_law
 		}
 	}
 	if = {
@@ -6151,27 +5885,27 @@ calculate_gdp = {
 		set_variable = { healthcare_gdp_max = gdp_from_healthcare }
 		set_variable = { healthcare_gdp_current = { value = gdp_from_healthcare multiply = healthcare_manpower_fulfillment } }
 	}
-	multiply_temp_variable = { gdp_from_healthcare = healthcare_manpower_fulfillment }
 
 	# Store as persistent variable for corporate tax calculation in calculate_tax_gain
-	set_variable = { healthcare_gdp_var = gdp_from_healthcare }
+	set_variable = { healthcare_gdp_var = { value = gdp_from_healthcare multiply = healthcare_manpower_fulfillment } }
 
+	# Each sector's output counts only as far as it is staffed
 	set_variable = {
 		gdp_total = {
-			value = gdp_from_civs
-			add = gdp_from_mils
-			add = gdp_from_dockyards
-			add = gdp_from_offices
-			add = gdp_from_agriculture_district
-			add = gdp_from_microchip_plant
-			add = gdp_from_composite_plant
-			add = gdp_from_synthetic_refinery
-			add = gdp_from_nuclear_reactors
-			add = gdp_from_fossil_powerplants
-			add = gdp_from_renewable_energy
-			add = gdp_from_internet_stations
-			add = gdp_from_rail_terminals
-			add = gdp_from_healthcare
+			value = { value = gdp_from_civs multiply = civilian_factories_manpower_fulfillment }
+			add = { value = gdp_from_mils multiply = military_factories_manpower_fulfillment }
+			add = { value = gdp_from_dockyards multiply = naval_factories_manpower_fulfillment }
+			add = { value = gdp_from_offices multiply = offices_manpower_fulfillment }
+			add = { value = gdp_from_agriculture_district multiply = agriculture_district_manpower_fulfillment }
+			add = { value = gdp_from_microchip_plant multiply = microchip_plant_manpower_fulfillment }
+			add = { value = gdp_from_composite_plant multiply = composite_plant_manpower_fulfillment }
+			add = { value = gdp_from_synthetic_refinery multiply = synthetic_refinery_manpower_fulfillment }
+			add = { value = gdp_from_nuclear_reactors multiply = nuclear_reactors_manpower_fulfillment }
+			add = { value = gdp_from_fossil_powerplants multiply = fossil_powerplants_manpower_fulfillment }
+			add = { value = gdp_from_renewable_energy multiply = renewable_energy_infra_manpower_fulfillment }
+			add = { value = gdp_from_internet_stations multiply = internet_stations_manpower_fulfillment }
+			add = { value = gdp_from_rail_terminals multiply = rail_terminal_manpower_fulfillment }
+			add = healthcare_gdp_var
 			add = gdp_from_agriculture
 			add = gdp_from_resource_sector
 		}
@@ -6181,6 +5915,7 @@ calculate_gdp = {
 	set_variable = {
 		military_factory_total_percent = {
 			value = gdp_from_mils
+			multiply = military_factories_manpower_fulfillment
 			divide = { value = gdp_total clamp = { min = 0.001 max = @math_expressions_max } }
 			clamp = { min = 0 max = 1 }
 		}
@@ -6188,6 +5923,7 @@ calculate_gdp = {
 	set_variable = {
 		naval_factory_total_percent = {
 			value = gdp_from_dockyards
+			multiply = naval_factories_manpower_fulfillment
 			divide = { value = gdp_total clamp = { min = 0.001 max = @math_expressions_max } }
 			clamp = { min = 0 max = 1 }
 		}
@@ -6212,60 +5948,60 @@ calculate_gdp = {
 		limit = { is_ai = no }
 		set_variable = {
 			civil_fac_percent = {
-				value = gdp_from_civs
+				value = civilian_factory_gdp_current
 				divide = { value = gdp_total clamp = { min = 0.001 max = @math_expressions_max } }
 				clamp = { min = 0 max = 1 }
 			}
 		}
 		set_variable = {
 			office_fac_percent = {
-				value = gdp_from_offices
+				value = office_gdp_current
 				divide = { value = gdp_total clamp = { min = 0.001 max = @math_expressions_max } }
 				clamp = { min = 0 max = 1 }
 			}
 		}
 		set_variable = {
 			agriculture_district_fac_percent = {
-				value = gdp_from_agriculture_district
+				value = agriculture_district_gdp_current
 				divide = { value = gdp_total clamp = { min = 0.001 max = @math_expressions_max } }
 				clamp = { min = 0 max = 1 }
 			}
 		}
 		set_variable = {
 			microchip_plant_percent = {
-				value = gdp_from_microchip_plant
+				value = microchip_plant_gdp_current
 				divide = { value = gdp_total clamp = { min = 0.001 max = @math_expressions_max } }
 				clamp = { min = 0 max = 1 }
 			}
 		}
 		set_variable = {
 			composite_plant_percent = {
-				value = gdp_from_composite_plant
+				value = composite_plant_gdp_current
 				divide = { value = gdp_total clamp = { min = 0.001 max = @math_expressions_max } }
 				clamp = { min = 0 max = 1 }
 			}
 		}
 		set_variable = {
 			synthetic_refinery_percent = {
-				value = gdp_from_synthetic_refinery
+				value = synthetic_refinery_gdp_current
 				divide = { value = gdp_total clamp = { min = 0.001 max = @math_expressions_max } }
 				clamp = { min = 0 max = 1 }
 			}
 		}
 		set_variable = {
 			infrastructure_gdp_percent = {
-				value = gdp_from_nuclear_reactors
-				add = gdp_from_fossil_powerplants
-				add = gdp_from_renewable_energy
-				add = gdp_from_internet_stations
-				add = gdp_from_rail_terminals
+				value = nuclear_reactor_gdp_current
+				add = fossil_powerplant_gdp_current
+				add = renewable_energy_gdp_current
+				add = internet_station_gdp_current
+				add = rail_terminal_gdp_current
 				divide = { value = gdp_total clamp = { min = 0.001 max = @math_expressions_max } }
 				clamp = { min = 0 max = 1 }
 			}
 		}
 		set_variable = {
 			healthcare_gdp_percent = {
-				value = gdp_from_healthcare
+				value = healthcare_gdp_var
 				divide = { value = gdp_total clamp = { min = 0.001 max = @math_expressions_max } }
 				clamp = { min = 0 max = 1 }
 			}
@@ -6418,7 +6154,6 @@ calculate_tax_adjustments = {
 	# Income from one point of each tax. Population tax pays most in large, rich nations; corporate tax also costs consumer goods and productivity.
 	set_temp_variable = { pop_point_income = { value = population_tax divide = { value = population_tax_rate clamp = { min = 1 max = 100 } } } }
 	set_temp_variable = { corp_point_income = { value = corporate_tax divide = { value = corporate_tax_rate clamp = { min = 1 max = 100 } } } }
-	set_temp_variable = { corp_point_income_three_quarters = { value = corp_point_income multiply = 0.75 } }
 
 	# --- TAX INCREASES (deficit response) ---
 
@@ -6452,7 +6187,7 @@ calculate_tax_adjustments = {
 			OR = {
 				check_variable = { population_tax_rate > 39 }
 				has_stability < 0.25
-				check_variable = { pop_point_income < corp_point_income_three_quarters }
+				check_expr = { value = corp_point_income multiply = 0.75 greater_than = pop_point_income }
 				check_variable = { ai_budget_balance < -5 }
 				check_variable = { budget_balance_ratio < -0.15 }
 			}
@@ -6528,8 +6263,7 @@ calculate_tax_adjustments = {
 				# Cheap debt: a real surplus over 10% of income cuts taxes instead of paying down debt at under 3%
 				AND = {
 					check_variable = { interest_rate < 3 }
-					set_temp_variable = { cheap_debt_surplus_floor = { value = display_income multiply = 0.10 } }
-					check_variable = { treasury_rate_with_interest > cheap_debt_surplus_floor }
+					check_expr = { value = display_income multiply = 0.10 less_than = treasury_rate_with_interest }
 				}
 			}
 			check_variable = { interest_rate < 5 }
@@ -6569,8 +6303,7 @@ calculate_tax_adjustments = {
 			check_variable = { population_tax_rate < 40 }
 			has_stability > 0.30
 			check_variable = { pop_point_income > corp_point_income }
-			set_temp_variable = { tax_gap = { value = population_tax_rate subtract = corporate_tax_rate } }
-			check_variable = { tax_gap < 20 }
+			check_expr = { value = population_tax_rate subtract = corporate_tax_rate less_than = 20 }
 			NOT = { check_variable = { policy_transition_tax_stability < -0.1 } }
 		}
 		set_temp_variable = { pop_tax_change = 1 }
@@ -6748,12 +6481,14 @@ calculate_migration_mechanic_values = {
 			add = modifier@maximum_migration_rate_value
 			add = neighbour_war_refugees_display
 			clamp = { min = 0 max = 3.0 }
+			# No migration without other countries
+			multiply = { value = global.countries^num greater_than = 1 }
 		}
 	}
 
-	# Calculate Migration Rate
-	set_temp_variable = {
-		migration_rate_value = {
+	# Share the border law lets in
+	set_variable = {
+		immigration_capacity = {
 			value = modifier@base_migration_rate_value
 			if = {
 				limit = { value = modifier@base_migration_rate_value greater_than = 0 }
@@ -6770,18 +6505,7 @@ calculate_migration_mechanic_values = {
 					clamp = { min = 0.01 max = @math_expressions_max }
 				}
 			}
-		}
-	}
-
-	# Check if there are other countries
-	if = { limit = { check_variable = { global.countries^num < 2 } }
-		set_variable = { max_net_immigration_rate = 0 }
-	}
-	# Share the border law lets in
-	set_variable = {
-		immigration_capacity = {
-			value = max_net_immigration_rate
-			multiply = migration_rate_value
+			multiply = max_net_immigration_rate
 			clamp = { min = 0 max = max_net_immigration_rate }
 		}
 	}
@@ -6901,34 +6625,16 @@ update_population_growth_floor = {
 # Effect: recalculate_resources_price
 # Purpose: Adjusts resource prices based on global supply and demand shifts
 recalculate_resources_price = {
-	#Set the current global supply + demand
-	set_temp_variable = { sum_steel = { value = 0 every_collection = { named_collection = all_countries_collection add = resource_exported@steel } } }
-	set_temp_variable = { sum_rubber = { value = 0 every_collection = { named_collection = all_countries_collection add = resource_exported@rubber } } }
-	set_temp_variable = { sum_oil = { value = 0 every_collection = { named_collection = all_countries_collection add = resource_exported@oil } } }
-	set_temp_variable = { sum_alum = { value = 0 every_collection = { named_collection = all_countries_collection add = resource_exported@aluminium } } }
-	set_temp_variable = { sum_tungsten = { value = 0 every_collection = { named_collection = all_countries_collection add = resource_exported@tungsten } } }
-	set_temp_variable = { sum_chromium = { value = 0 every_collection = { named_collection = all_countries_collection add = resource_exported@chromium } } }
-	set_temp_variable = { sum_microchips = { value = 0 every_collection = { named_collection = all_countries_collection add = resource_exported@microchips } } }
-	set_temp_variable = { sum_composites = { value = 0 every_collection = { named_collection = all_countries_collection add = resource_exported@composites } } }
-
-	set_temp_variable = { sum_import_steel = { value = 0 every_collection = { named_collection = all_countries_collection add = resource_imported@steel } } }
-	set_temp_variable = { sum_import_rubber = { value = 0 every_collection = { named_collection = all_countries_collection add = resource_imported@rubber } } }
-	set_temp_variable = { sum_import_oil = { value = 0 every_collection = { named_collection = all_countries_collection add = resource_imported@oil } } }
-	set_temp_variable = { sum_import_alum = { value = 0 every_collection = { named_collection = all_countries_collection add = resource_imported@aluminium } } }
-	set_temp_variable = { sum_import_tungsten = { value = 0 every_collection = { named_collection = all_countries_collection add = resource_imported@tungsten } } }
-	set_temp_variable = { sum_import_chromium = { value = 0 every_collection = { named_collection = all_countries_collection add = resource_imported@chromium } } }
-	set_temp_variable = { sum_import_microchips = { value = 0 every_collection = { named_collection = all_countries_collection add = resource_imported@microchips } } }
-	set_temp_variable = { sum_import_composites = { value = 0 every_collection = { named_collection = all_countries_collection add = resource_imported@composites } } }
-
-	#Set the % of supply used by doing demand / supply
+	#Set the % of supply used by doing world demand / world supply
 	#If using > 50% of supply, price should go up
 	#If using < 50% of supply, price should go down
 	#Average this around the base price, so that we dont end with constant rising / falling prices
 	#The supply floor covers a resource that nobody exports
 	set_variable = {
 		global.oil_price = {
-			value = sum_import_oil
-			divide = { value = sum_oil max = 0.001 }
+			value = 0
+			every_collection = { named_collection = all_countries_collection add = resource_imported@oil }
+			divide = { value = 0 every_collection = { named_collection = all_countries_collection add = resource_exported@oil } max = 0.001 }
 			multiply = 2
 			multiply = global.starting_oil_price
 			multiply = { value = 1 add = global.opec_price_shift }
@@ -6937,8 +6643,9 @@ recalculate_resources_price = {
 	}
 	set_variable = {
 		global.steel_price = {
-			value = sum_import_steel
-			divide = { value = sum_steel max = 0.001 }
+			value = 0
+			every_collection = { named_collection = all_countries_collection add = resource_imported@steel }
+			divide = { value = 0 every_collection = { named_collection = all_countries_collection add = resource_exported@steel } max = 0.001 }
 			multiply = 2
 			multiply = global.starting_steel_price
 			clamp = { min = 0.005 max = 0.120 }
@@ -6946,8 +6653,9 @@ recalculate_resources_price = {
 	}
 	set_variable = {
 		global.aluminium_price = {
-			value = sum_import_alum
-			divide = { value = sum_alum max = 0.001 }
+			value = 0
+			every_collection = { named_collection = all_countries_collection add = resource_imported@aluminium }
+			divide = { value = 0 every_collection = { named_collection = all_countries_collection add = resource_exported@aluminium } max = 0.001 }
 			multiply = 2
 			multiply = global.starting_aluminium_price
 			clamp = { min = 0.042 max = 1.05 }
@@ -6955,8 +6663,9 @@ recalculate_resources_price = {
 	}
 	set_variable = {
 		global.tungsten_price = {
-			value = sum_import_tungsten
-			divide = { value = sum_tungsten max = 0.001 }
+			value = 0
+			every_collection = { named_collection = all_countries_collection add = resource_imported@tungsten }
+			divide = { value = 0 every_collection = { named_collection = all_countries_collection add = resource_exported@tungsten } max = 0.001 }
 			multiply = 2
 			multiply = global.starting_tungsten_price
 			clamp = { min = 0.056 max = 1.4 }
@@ -6964,8 +6673,9 @@ recalculate_resources_price = {
 	}
 	set_variable = {
 		global.chromium_price = {
-			value = sum_import_chromium
-			divide = { value = sum_chromium max = 0.001 }
+			value = 0
+			every_collection = { named_collection = all_countries_collection add = resource_imported@chromium }
+			divide = { value = 0 every_collection = { named_collection = all_countries_collection add = resource_exported@chromium } max = 0.001 }
 			multiply = 2
 			multiply = global.starting_chromium_price
 			clamp = { min = 0.036 max = 0.9 }
@@ -6973,8 +6683,9 @@ recalculate_resources_price = {
 	}
 	set_variable = {
 		global.rubber_price = {
-			value = sum_import_rubber
-			divide = { value = sum_rubber max = 0.001 }
+			value = 0
+			every_collection = { named_collection = all_countries_collection add = resource_imported@rubber }
+			divide = { value = 0 every_collection = { named_collection = all_countries_collection add = resource_exported@rubber } max = 0.001 }
 			multiply = 2
 			multiply = global.starting_rubber_price
 			clamp = { min = 0.018 max = 0.45 }
@@ -6982,8 +6693,9 @@ recalculate_resources_price = {
 	}
 	set_variable = {
 		global.microchip_price = {
-			value = sum_import_microchips
-			divide = { value = sum_microchips max = 0.001 }
+			value = 0
+			every_collection = { named_collection = all_countries_collection add = resource_imported@microchips }
+			divide = { value = 0 every_collection = { named_collection = all_countries_collection add = resource_exported@microchips } max = 0.001 }
 			multiply = 2
 			multiply = global.starting_microchips_price
 			clamp = { min = 1.58 max = 40.0 }
@@ -6991,8 +6703,9 @@ recalculate_resources_price = {
 	}
 	set_variable = {
 		global.composite_price = {
-			value = sum_import_composites
-			divide = { value = sum_composites max = 0.001 }
+			value = 0
+			every_collection = { named_collection = all_countries_collection add = resource_imported@composites }
+			divide = { value = 0 every_collection = { named_collection = all_countries_collection add = resource_exported@composites } max = 0.001 }
 			multiply = 2
 			multiply = global.starting_composites_price
 			clamp = { min = 1.42 max = 35.0 }
@@ -7014,12 +6727,10 @@ calculate_united_nations_base_budget = {
 	clear_variable = global.target_const_speed_mod
 	clear_variable = global.target_research_speed_mod
 	clear_variable = global.target_civ_count
-	clear_variable = global.average_gdp_capita
 
 	set_temp_variable = { peak_const_speed_mod = 0 }
 	set_temp_variable = { peak_research_speed_mod = 0 }
 	set_temp_variable = { peak_civ_count = 0 }
-	set_temp_variable = { average_gdp_capita = 0 }
 	set_temp_variable = { peak_prod_mod = 0 }
 
 	every_collection_element = {
@@ -7065,7 +6776,6 @@ calculate_united_nations_base_budget = {
 		add_to_variable = { global.target_const_speed_mod = unsubsidized_const_speed }
 		add_to_variable = { global.target_research_speed_mod = unsubsidized_research_speed }
 		add_to_variable = { global.target_civ_count = unsubsidized_civ_count }
-		add_to_variable = { global.average_gdp_capita = gdp_per_capita }
 
 		set_temp_variable = { peak_const_speed_mod = { value = peak_const_speed_mod max = unsubsidized_const_speed } }
 		set_temp_variable = { peak_research_speed_mod = { value = peak_research_speed_mod max = unsubsidized_research_speed } }
@@ -7084,7 +6794,6 @@ calculate_united_nations_base_budget = {
 		divide_variable = { global.target_const_speed_mod = un_member_count }
 		divide_variable = { global.target_research_speed_mod = un_member_count }
 		divide_variable = { global.target_civ_count = un_member_count }
-		divide_variable = { global.average_gdp_capita = un_member_count }
 	}
 
 	set_variable = { global.world_productivity_target = { value = peak_prod_mod multiply = 0.1 add = global.average_world_productivity } }
@@ -7092,24 +6801,20 @@ calculate_united_nations_base_budget = {
 	add_to_variable = { global.target_research_speed_mod = { value = peak_research_speed_mod multiply = 0.4 } }
 	add_to_variable = { global.target_civ_count = { value = peak_civ_count multiply = 0.05 } }
 
-	for_each_loop = {
-		array = sort_scopes
-		value = v
-
-		var:v = {
-			set_variable = { united_nations_contribution_percent = united_nations_base_expenses }
-			if = {
-				limit = { check_variable = { global.un_operating_budget_base > 0 } }
-				divide_variable = { united_nations_contribution_percent = global.un_operating_budget_base }
-			}
-		}
-	}
-
 	sort_scopes_by_value = yes
 	for_each_loop = {
 		array = sorted_scopes
 		value = v
+
 		add_to_array = { global.UN_budget_contribution_tracker = v }
+		var:v = {
+			set_variable = {
+				united_nations_contribution_percent = {
+					value = united_nations_base_expenses
+					if = { limit = { value = global.un_operating_budget_base greater_than = 0 } divide = global.un_operating_budget_base }
+				}
+			}
+		}
 	}
 
 	calculate_un_program_budgets = yes
@@ -7245,10 +6950,11 @@ calculate_un_program_budgets = {
 		add_to_variable = { global.unescoe_budget = united_nations_unescoe_funding }
 		add_to_variable = { global.undio_budget = united_nations_unido_funding }
 		add_to_variable = { global.uncdf_budget = united_nations_uncdf_funding }
-		set_variable = { united_nations_aid_program_contribution_percent = united_nations_aid_expenses }
-		if = {
-			limit = { check_variable = { global.total_aid_expenses_sum > 0 } }
-			divide_variable = { united_nations_aid_program_contribution_percent = global.total_aid_expenses_sum }
+		set_variable = {
+			united_nations_aid_program_contribution_percent = {
+				value = united_nations_aid_expenses
+				if = { limit = { value = global.total_aid_expenses_sum greater_than = 0 } divide = global.total_aid_expenses_sum }
+			}
 		}
 		check_for_subsidy_expiration = yes
 	}
@@ -7295,7 +7001,7 @@ calcluate_program_distributions = {
 	}
 
 	set_temp_variable = {
-		factory_lease_amounts = {
+		un_ido_building_count = {
 			value = global.undio_budget
 			multiply = 0.75
 			divide = global.ido_recipient_divisor
@@ -7303,8 +7009,6 @@ calcluate_program_distributions = {
 			round = yes
 		}
 	}
-
-	set_temp_variable = { un_ido_building_count = factory_lease_amounts }
 
 	every_collection_element = {
 		input = { input = collection:un_ido_recipients_collection }
@@ -7426,14 +7130,12 @@ sort_un_aid_contributor_arrays = {
 # Output: temp array sorted_scopes
 sort_scopes_by_value = {
 	clear_temp_array = sorted_scopes
-	set_temp_variable = { sort_end = sort_values^num }
 	for_loop_effect = {
-		end = sort_end
+		end = sort_values^num
 		value = sort_pass
 
 		find_highest_in_array = { array = sort_values index = sort_idx }
-		set_temp_variable = { sort_scope = sort_scopes^sort_idx }
-		add_to_temp_array = { sorted_scopes = sort_scope }
+		add_to_temp_array = { sorted_scopes = sort_scopes^sort_idx }
 		set_temp_variable = { sort_values^sort_idx = -1 }
 	}
 	clear_temp_array = sort_scopes
