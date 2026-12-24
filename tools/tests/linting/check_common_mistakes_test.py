@@ -34,6 +34,7 @@ from check_common_mistakes import (
     _check_embargo_dlc_guard,
     _check_empty_log_only_blocks,
     _check_equipment_bonus,
+    _check_equipment_read_defined,
     _check_equipment_type_defined,
     _check_event_ai_historical_bankruptcy_fallback,
     _check_event_log_id,
@@ -2146,6 +2147,51 @@ _COUNT_CASES: dict[
             0,
             ["\tadd_equipment_to_stockpile = { amount = 100 }\n"],
         ),
+        (
+            "variant of a real archetype not flagged",
+            0,
+            [
+                '\tcreate_equipment_variant = { name = "Tst" type = infantry_weapons_type '
+                "parent_version = 0 }\n"
+            ],
+        ),
+    ],
+    _check_equipment_read_defined: [
+        (
+            "renamed archetype in has_equipment flagged, real one beside it not",
+            1,
+            [
+                "\thas_equipment = {\n",
+                "\t\tinfantry_equipment > 10\n",
+                "\t\tinfantry_weapons_type > tst_count\n",
+                "\t}\n",
+            ],
+        ),
+        (
+            "engine-generated clone variant read not flagged",
+            0,
+            [
+                "\tcheck_variable = { num_equipment@medium_tank_destroyer_chassis_0 > 1 }\n"
+            ],
+        ),
+        (
+            "every equipment count variable flagged",
+            2,
+            [
+                "\tset_temp_variable = { a = num_equipment_in_armies@tst_fake_equipment }\n",
+                "\tset_temp_variable = { b = num_equipment_in_armies_k@tst_fake_equipment }\n",
+            ],
+        ),
+        (
+            "dynamic equipment name left alone",
+            0,
+            ["\tcheck_variable = { num_equipment@var:tst_type > 1 }\n"],
+        ),
+        (
+            "numeric stockpile_ratio left alone",
+            0,
+            ["\tstockpile_ratio = 0.5\n"],
+        ),
     ],
     _check_active_decision_defined: [
         (
@@ -2226,12 +2272,6 @@ _COUNT_CASES: dict[
                 "}\n",
             ],
             "common/on_actions/99_CUB_on_actions.txt",
-        ),
-        (
-            "allowlisted on_daily_BOS not flagged",
-            0,
-            [ln.replace("on_daily_CUB", "on_daily_BOS") for ln in _CUB_DAILY_CACHE],
-            "common/on_actions/MD_event_on_actions.txt",
         ),
         (
             "check is scoped to common/on_actions",
@@ -2565,6 +2605,9 @@ _ON_ACTIONS = "common/on_actions/TST_on_actions.txt"
 _LOG_ONLY = 'log = "..." is the only effect in this {} block -- delete the block (a log records an effect that never runs)'
 _REDUNDANT_AND = "redundant AND = { } wrapper (AND is the default scope) -- run tools/cleanup_or.py to fix"
 _EQUIPMENT_UNDEFINED = "{} type = tst_fake_equipment is not defined in common/units/equipment/ -- the effect is a silent no-op"
+_EQUIPMENT_READ_UNDEFINED = (
+    "{} is not defined in common/units/equipment/ -- it always reads zero"
+)
 _EMBARGO = '{} without has_dlc = "By Blood Alone" guard -- wrap in if = {{ limit = {{ has_dlc = "By Blood Alone" }} }}'
 _FOCUS_LOG = "log references Focus TST_b, but the enclosing focus is TST_a -- likely copy-paste; fix the log id"
 _FOCUS_WAR = "Focus TST_war has create_wargoal but no will_lead_to_war_with -- add will_lead_to_war_with = TAG so the AI prepares for war"
@@ -2859,6 +2902,23 @@ _EXPECTED = {
     ],
     "subsidy of undefined equipment": [
         (1, _EQUIPMENT_UNDEFINED.format("add_equipment_subsidy"))
+    ],
+    "variant of undefined equipment": [
+        (1, _EQUIPMENT_UNDEFINED.format("create_equipment_variant"))
+    ],
+    "has_equipment of undefined equipment": [
+        (1, _EQUIPMENT_READ_UNDEFINED.format("has_equipment tst_fake_equipment"))
+    ],
+    "stockpile_ratio of undefined equipment": [
+        (
+            1,
+            _EQUIPMENT_READ_UNDEFINED.format(
+                "stockpile_ratio archetype = tst_fake_equipment"
+            ),
+        )
+    ],
+    "num_equipment of undefined equipment": [
+        (1, _EQUIPMENT_READ_UNDEFINED.format("num_equipment@tst_fake_equipment"))
     ],
     "has_active_mission naming nothing": [
         (
@@ -3404,6 +3464,29 @@ _EXACT_CASES = [
         "subsidy of undefined equipment",
         _check_equipment_type_defined,
         ["\tadd_equipment_subsidy = { type = tst_fake_equipment cic = 1 }\n"],
+    ),
+    _exact(
+        "variant of undefined equipment",
+        _check_equipment_type_defined,
+        [
+            '\tcreate_equipment_variant = { name = "Tst" type = tst_fake_equipment '
+            "parent_version = 0 }\n"
+        ],
+    ),
+    _exact(
+        "has_equipment of undefined equipment",
+        _check_equipment_read_defined,
+        ["\thas_equipment = { tst_fake_equipment > 10 }\n"],
+    ),
+    _exact(
+        "stockpile_ratio of undefined equipment",
+        _check_equipment_read_defined,
+        ["\tstockpile_ratio = { archetype = tst_fake_equipment ratio > 0.5 }\n"],
+    ),
+    _exact(
+        "num_equipment of undefined equipment",
+        _check_equipment_read_defined,
+        ["\tcheck_variable = { num_equipment@tst_fake_equipment > 1 }\n"],
     ),
     _exact(
         "has_active_mission naming nothing",

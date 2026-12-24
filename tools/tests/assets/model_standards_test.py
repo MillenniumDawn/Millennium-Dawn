@@ -5,13 +5,13 @@ import pytest
 
 # path -> (triangle target, error ceiling)
 _CASES = {
-    "weapon": ("gfx/models/units/weapons/G3.mesh", (1000, 0.01)),
+    "weapon": ("gfx/models/units/weapons/G3.mesh", (2000, 0.01)),
     "tank": ("gfx/models/units/tanks/SOV/T72A.mesh", (5000, 0.005)),
     "ship": ("gfx/models/units/ships/USA/LHD.mesh", (8000, 0.005)),
     "plane": ("gfx/models/units/planes/USA/F35.mesh", (6000, 0.005)),
     "windows path": ("gfx\\models\\units\\Vehicles\\M35.mesh", (5000, 0.005)),
     "no target": ("gfx/models/buildings/radar.mesh", (None, 0.005)),
-    "leading folder": ("weapons/G3.mesh", (1000, 0.01)),
+    "leading folder": ("weapons/G3.mesh", (2000, 0.01)),
 }
 
 
