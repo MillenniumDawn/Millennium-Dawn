@@ -8,7 +8,7 @@ both together.
 
 # Folder under gfx/models/units -> triangle target for the rendered meshes.
 TRIANGLE_TARGETS = (
-    ("/weapons/", 1000),
+    ("/weapons/", 2000),
     ("/tanks/", 5000),
     ("/vehicles/", 5000),
     ("/ships/", 8000),
