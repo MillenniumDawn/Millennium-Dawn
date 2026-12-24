@@ -4818,8 +4818,8 @@ update_state_variables = {
 # Effect: solve_workforce_priority_share
 # Purpose: Finds workforce_priority_share, the fulfillment each priority point buys (fulfillment = priority * share, max 100%).
 #          Levels that reach 100% take only the jobs they have, and the workers left over go to the lower levels.
-# Output (temp): workforce_priority_share
-# Output (player): workforce_fulfillment_per_growth, the average fulfillment gained per 100% of population growth
+# Output (temp): workforce_priority_share, workforce_pool
+# Output (temp, only in a shortage): open_weight, jobs * priority of the sectors still short of workers
 # Parameters:
 # - workforce_total: workers available
 # - open_demand (set by calculate_gdp): total jobs in every sector
@@ -4869,48 +4869,6 @@ solve_workforce_priority_share = {
 				add = { value = max_workers_in_bureaucracy multiply = bureaucracy_priority }
 			}
 		}
-		# Sector counts only feed the fulfillment forecast, which only players see
-		clear_temp_array = workforce_sectors_by_priority
-		resize_temp_array = { array = workforce_sectors_by_priority size = 11 }
-		set_temp_variable = { open_priority_sum = 0 }
-		if = {
-			limit = { is_ai = no }
-			add_to_temp_variable = { workforce_sectors_by_priority^nuclear_reactor_priority = { value = max_workers_in_nuclear_reactors greater_than = 0 } }
-			add_to_temp_variable = { workforce_sectors_by_priority^fossil_powerplant_priority = { value = max_workers_in_fossil_powerplants greater_than = 0 } }
-			add_to_temp_variable = { workforce_sectors_by_priority^renewable_energy_priority = { value = max_workers_in_renewable_energy greater_than = 0 } }
-			add_to_temp_variable = { workforce_sectors_by_priority^military_factory_priority = { value = max_workers_in_mil_facs greater_than = 0 } }
-			add_to_temp_variable = { workforce_sectors_by_priority^naval_factory_priority = { value = max_workers_in_dockyards greater_than = 0 } }
-			add_to_temp_variable = { workforce_sectors_by_priority^civilian_factory_priority = { value = max_workers_in_civ_facs greater_than = 0 } }
-			add_to_temp_variable = { workforce_sectors_by_priority^office_priority = { value = max_workers_in_offices greater_than = 0 } }
-			add_to_temp_variable = { workforce_sectors_by_priority^agriculture_district_priority = { value = max_workers_in_agriculture_district greater_than = 0 } }
-			add_to_temp_variable = { workforce_sectors_by_priority^microchip_plant_priority = { value = max_workers_in_microchip_plant greater_than = 0 } }
-			add_to_temp_variable = { workforce_sectors_by_priority^composite_plant_priority = { value = max_workers_in_composite_plant greater_than = 0 } }
-			add_to_temp_variable = { workforce_sectors_by_priority^synthetic_refinery_priority = { value = max_workers_in_synthetic_refinery greater_than = 0 } }
-			add_to_temp_variable = { workforce_sectors_by_priority^internet_station_priority = { value = max_workers_in_internet_stations greater_than = 0 } }
-			add_to_temp_variable = { workforce_sectors_by_priority^rail_terminal_priority = { value = max_workers_in_rail_terminals greater_than = 0 } }
-			add_to_temp_variable = { workforce_sectors_by_priority^healthcare_priority = { value = max_workers_in_healthcare greater_than = 0 } }
-			add_to_temp_variable = { workforce_sectors_by_priority^bureaucracy_priority = { value = max_workers_in_bureaucracy greater_than = 0 } }
-			set_temp_variable = {
-				open_priority_sum = {
-					value = 0
-					add = { value = max_workers_in_nuclear_reactors greater_than = 0 multiply = nuclear_reactor_priority }
-					add = { value = max_workers_in_fossil_powerplants greater_than = 0 multiply = fossil_powerplant_priority }
-					add = { value = max_workers_in_renewable_energy greater_than = 0 multiply = renewable_energy_priority }
-					add = { value = max_workers_in_mil_facs greater_than = 0 multiply = military_factory_priority }
-					add = { value = max_workers_in_dockyards greater_than = 0 multiply = naval_factory_priority }
-					add = { value = max_workers_in_civ_facs greater_than = 0 multiply = civilian_factory_priority }
-					add = { value = max_workers_in_offices greater_than = 0 multiply = office_priority }
-					add = { value = max_workers_in_agriculture_district greater_than = 0 multiply = agriculture_district_priority }
-					add = { value = max_workers_in_microchip_plant greater_than = 0 multiply = microchip_plant_priority }
-					add = { value = max_workers_in_composite_plant greater_than = 0 multiply = composite_plant_priority }
-					add = { value = max_workers_in_synthetic_refinery greater_than = 0 multiply = synthetic_refinery_priority }
-					add = { value = max_workers_in_internet_stations greater_than = 0 multiply = internet_station_priority }
-					add = { value = max_workers_in_rail_terminals greater_than = 0 multiply = rail_terminal_priority }
-					add = { value = max_workers_in_healthcare greater_than = 0 multiply = healthcare_priority }
-					add = { value = max_workers_in_bureaucracy greater_than = 0 multiply = bureaucracy_priority }
-				}
-			}
-		}
 		set_temp_variable = { workforce_remaining = workforce_pool }
 		# Highest level first: it is full once its share reaches 1 / priority
 		for_loop_effect = {
@@ -4931,25 +4889,8 @@ solve_workforce_priority_share = {
 				set_temp_variable = { level_jobs = workforce_demand_by_priority^priority_level }
 				subtract_from_temp_variable = { workforce_remaining = level_jobs }
 				set_temp_variable = { open_weight = { value = open_weight subtract = { value = level_jobs multiply = priority_level } } }
-				set_temp_variable = { open_priority_sum = { value = open_priority_sum subtract = { value = workforce_sectors_by_priority^priority_level multiply = priority_level } } }
 			}
 		}
-		# Fulfillment of the sectors still short of workers moves by priority * (extra workers / open_weight)
-		if = {
-			limit = { is_ai = no }
-			set_variable = {
-				workforce_fulfillment_per_growth = {
-					value = open_priority_sum
-					multiply = workforce_pool
-					divide = { value = open_weight clamp = { min = 0.0001 max = @math_expressions_max } }
-					divide = 15
-				}
-			}
-		}
-	}
-	else_if = {
-		limit = { is_ai = no }
-		set_variable = { workforce_fulfillment_per_growth = 0 }
 	}
 }
 
@@ -5672,6 +5613,29 @@ calculate_gdp = {
 	# Share of the workforce each sector employs now and could employ when fully staffed, for the employment menu
 	if = {
 		limit = { is_ai = no }
+		# Average fulfillment gained per 100% of population growth: only sectors short of workers move, each by priority * (extra workers / open_weight)
+		set_variable = {
+			workforce_fulfillment_per_growth = {
+				value = { value = nuclear_reactors_manpower_fulfillment less_than = 1 multiply = nuclear_reactor_priority }
+				add = { value = fossil_powerplants_manpower_fulfillment less_than = 1 multiply = fossil_powerplant_priority }
+				add = { value = renewable_energy_infra_manpower_fulfillment less_than = 1 multiply = renewable_energy_priority }
+				add = { value = military_factories_manpower_fulfillment less_than = 1 multiply = military_factory_priority }
+				add = { value = naval_factories_manpower_fulfillment less_than = 1 multiply = naval_factory_priority }
+				add = { value = civilian_factories_manpower_fulfillment less_than = 1 multiply = civilian_factory_priority }
+				add = { value = offices_manpower_fulfillment less_than = 1 multiply = office_priority }
+				add = { value = agriculture_district_manpower_fulfillment less_than = 1 multiply = agriculture_district_priority }
+				add = { value = microchip_plant_manpower_fulfillment less_than = 1 multiply = microchip_plant_priority }
+				add = { value = composite_plant_manpower_fulfillment less_than = 1 multiply = composite_plant_priority }
+				add = { value = synthetic_refinery_manpower_fulfillment less_than = 1 multiply = synthetic_refinery_priority }
+				add = { value = internet_stations_manpower_fulfillment less_than = 1 multiply = internet_station_priority }
+				add = { value = rail_terminal_manpower_fulfillment less_than = 1 multiply = rail_terminal_priority }
+				add = { value = healthcare_manpower_fulfillment less_than = 1 multiply = healthcare_priority }
+				add = { value = bureaucracy_manpower_fulfillment less_than = 1 multiply = bureaucracy_priority }
+				multiply = workforce_pool
+				divide = { value = open_weight clamp = { min = 0.0001 max = @math_expressions_max } }
+				divide = 15
+			}
+		}
 		set_temp_variable = { workforce_share_scale = { value = 1 divide = { value = workforce_total_display clamp = { min = 0.001 max = @math_expressions_max } } } }
 		set_variable = { nuclear_reactor_workforce_share = { value = workers_in_nuclear_reactors multiply = workforce_share_scale } }
 		set_variable = { nuclear_reactor_workforce_max_share = { value = max_workers_in_nuclear_reactors multiply = workforce_share_scale } }
@@ -6522,9 +6486,9 @@ calculate_migration_mechanic_values = {
 		}
 	}
 
-	# Calculate Migration Rate
-	set_temp_variable = {
-		migration_rate_value = {
+	# Share the border law lets in
+	set_variable = {
+		immigration_capacity = {
 			value = modifier@base_migration_rate_value
 			if = {
 				limit = { value = modifier@base_migration_rate_value greater_than = 0 }
@@ -6541,14 +6505,7 @@ calculate_migration_mechanic_values = {
 					clamp = { min = 0.01 max = @math_expressions_max }
 				}
 			}
-		}
-	}
-
-	# Share the border law lets in
-	set_variable = {
-		immigration_capacity = {
-			value = max_net_immigration_rate
-			multiply = migration_rate_value
+			multiply = max_net_immigration_rate
 			clamp = { min = 0 max = max_net_immigration_rate }
 		}
 	}
@@ -6770,12 +6727,10 @@ calculate_united_nations_base_budget = {
 	clear_variable = global.target_const_speed_mod
 	clear_variable = global.target_research_speed_mod
 	clear_variable = global.target_civ_count
-	clear_variable = global.average_gdp_capita
 
 	set_temp_variable = { peak_const_speed_mod = 0 }
 	set_temp_variable = { peak_research_speed_mod = 0 }
 	set_temp_variable = { peak_civ_count = 0 }
-	set_temp_variable = { average_gdp_capita = 0 }
 	set_temp_variable = { peak_prod_mod = 0 }
 
 	every_collection_element = {
@@ -6821,7 +6776,6 @@ calculate_united_nations_base_budget = {
 		add_to_variable = { global.target_const_speed_mod = unsubsidized_const_speed }
 		add_to_variable = { global.target_research_speed_mod = unsubsidized_research_speed }
 		add_to_variable = { global.target_civ_count = unsubsidized_civ_count }
-		add_to_variable = { global.average_gdp_capita = gdp_per_capita }
 
 		set_temp_variable = { peak_const_speed_mod = { value = peak_const_speed_mod max = unsubsidized_const_speed } }
 		set_temp_variable = { peak_research_speed_mod = { value = peak_research_speed_mod max = unsubsidized_research_speed } }
@@ -6840,7 +6794,6 @@ calculate_united_nations_base_budget = {
 		divide_variable = { global.target_const_speed_mod = un_member_count }
 		divide_variable = { global.target_research_speed_mod = un_member_count }
 		divide_variable = { global.target_civ_count = un_member_count }
-		divide_variable = { global.average_gdp_capita = un_member_count }
 	}
 
 	set_variable = { global.world_productivity_target = { value = peak_prod_mod multiply = 0.1 add = global.average_world_productivity } }
@@ -6848,10 +6801,12 @@ calculate_united_nations_base_budget = {
 	add_to_variable = { global.target_research_speed_mod = { value = peak_research_speed_mod multiply = 0.4 } }
 	add_to_variable = { global.target_civ_count = { value = peak_civ_count multiply = 0.05 } }
 
+	sort_scopes_by_value = yes
 	for_each_loop = {
-		array = sort_scopes
+		array = sorted_scopes
 		value = v
 
+		add_to_array = { global.UN_budget_contribution_tracker = v }
 		var:v = {
 			set_variable = {
 				united_nations_contribution_percent = {
@@ -6860,13 +6815,6 @@ calculate_united_nations_base_budget = {
 				}
 			}
 		}
-	}
-
-	sort_scopes_by_value = yes
-	for_each_loop = {
-		array = sorted_scopes
-		value = v
-		add_to_array = { global.UN_budget_contribution_tracker = v }
 	}
 
 	calculate_un_program_budgets = yes
@@ -7182,14 +7130,12 @@ sort_un_aid_contributor_arrays = {
 # Output: temp array sorted_scopes
 sort_scopes_by_value = {
 	clear_temp_array = sorted_scopes
-	set_temp_variable = { sort_end = sort_values^num }
 	for_loop_effect = {
-		end = sort_end
+		end = sort_values^num
 		value = sort_pass
 
 		find_highest_in_array = { array = sort_values index = sort_idx }
-		set_temp_variable = { sort_scope = sort_scopes^sort_idx }
-		add_to_temp_array = { sorted_scopes = sort_scope }
+		add_to_temp_array = { sorted_scopes = sort_scopes^sort_idx }
 		set_temp_variable = { sort_values^sort_idx = -1 }
 	}
 	clear_temp_array = sort_scopes
