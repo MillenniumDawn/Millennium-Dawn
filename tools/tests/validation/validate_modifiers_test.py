@@ -283,6 +283,50 @@ def test_md_operation_generates_cost_outcome_risk_modifiers(tmp_path):
     assert "increase_graft_risk" in known_good
 
 
+def test_design_cost_factors_follow_md_equipment_and_modules(tmp_path):
+    """The vanilla doc lists vanilla archetypes MD replaced, so a design cost
+    factor resolves only against MD's own equipment, clones and modules."""
+    doc_dir = tmp_path / "resources" / "documentation"
+    doc_dir.mkdir(parents=True)
+    (doc_dir / "modifiers_documentation.md").write_text(
+        '##  <span id="_design_cost_factor"></span><Equipment>_design_cost_factor\n\n'
+        "* **Modified types**: tst_vanilla_equipment\n",
+        encoding="utf-8",
+    )
+    equipment_dir = tmp_path / "common" / "units" / "equipment"
+    (equipment_dir / "modules").mkdir(parents=True)
+    (equipment_dir / "tst_equipment.txt").write_text(
+        "equipments = {\n"
+        "\ttst_gun_type = {\n\t\tis_archetype = yes\n\t}\n"
+        "\ttst_gun_1 = {\n\t\tarchetype = tst_gun_type\n\t}\n"
+        "}\n"
+        "duplicate_archetypes = {\n"
+        "\ttst_clone_gun = {\n\t\tarchetype = tst_gun\n\t}\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    (equipment_dir / "modules" / "tst_modules.txt").write_text(
+        "equipment_modules = {\n\ttst_module = {\n\t\tcategory = tst\n\t}\n}\n",
+        encoding="utf-8",
+    )
+    _write_idea_file(
+        tmp_path,
+        "\t\t\t\ttst_gun_type_design_cost_factor = -0.1\n"
+        "\t\t\t\ttst_clone_gun_1_design_cost_factor = -0.1\n"
+        "\t\t\t\tmodule_tst_module_design_cost_factor = -0.1\n"
+        "\t\t\t\ttst_vanilla_equipment_design_cost_factor = -0.1\n"
+        "\t\t\t\ttst_renamed_type_design_cost_factor = -0.1\n",
+    )
+
+    validator = Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
+    validator.validate_modifier_names(validator._build_known_good_set())
+
+    assert sorted(issue.message for issue in validator._issues) == [
+        "Unknown modifier 'tst_renamed_type_design_cost_factor'",
+        "Unknown modifier 'tst_vanilla_equipment_design_cost_factor'",
+    ]
+
+
 def test_dynamic_modifier_attacker_flag_is_structural(tmp_path):
     """`attacker_modifier = yes` is a documented vanilla dynamic-modifier
     field (combat read flag), not a modifier key — it must not warn."""
