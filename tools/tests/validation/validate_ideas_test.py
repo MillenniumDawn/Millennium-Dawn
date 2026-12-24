@@ -648,7 +648,6 @@ def test_undefined_and_case_mismatched_refs_are_separated(tmp_path):
         "\thas_idea = KNOWN_idea\n"
         "\thas_idea = known_idea\n"
         "\tadd_ideas = missing_idea\n"
-        "\tadd_ideas = generic_spirit\n"
         "\tadd_ideas = var:dynamic_token\n"
         "\tadd_ideas = tribute_[ROOTTAG]\n"
         "\tadd_ideas = 420\n"
@@ -1140,6 +1139,22 @@ def test_character_idea_tokens_join_the_defined_set(tmp_path):
     assert defined["CLEAN_idea"][0] == "country"
     assert issues_by_file == {}
     assert list(ideas_by_file.values()) == [["CLEAN_idea"]]
+
+
+def test_generated_advisors_are_named_after_their_token_base(tmp_path):
+    _write(
+        tmp_path,
+        "history/general/advisors.txt",
+        "every_possible_country = {\n"
+        "\tgenerate_character = {\n\t\ttoken_base = generic_head\n"
+        "\t\tadvisor = { idea_token = advisor }\n\t}\n"
+        "\tgenerate_character = { advisor = { idea_token = no_base } }\n"
+        "}\n",
+    )
+
+    defined, _issues, _ideas = _validator(tmp_path)._parse_all_ideas()
+
+    assert set(defined) == {"generic_head_advisor", "no_base"}
 
 
 def test_repeated_undefined_reference_is_reported_once(tmp_path):
