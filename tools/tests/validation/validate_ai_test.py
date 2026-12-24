@@ -174,6 +174,19 @@ _STRATEGIES = {
         [2],
     ),
     "definition": ("common/ai_strategy/example.txt", _ACTION, []),
+    "scope target": (
+        "events/example.txt",
+        "add_ai_strategy = { type = alliance id = ROOT value = 1 }\n"
+        "add_ai_strategy = {\n type = support\n id = PREV.PREV\n value = 1\n}\n"
+        "add_ai_strategy = { type = support id = FROM value = 1 }",
+        [],
+    ),
+    "tag after scope target": (
+        "events/example.txt",
+        "add_ai_strategy = { type = alliance id = ROOT value = 1 }\n"
+        'add_ai_strategy = { type = alliance id = "ABC" value = 1 }',
+        [2],
+    ),
     "not code": (
         "events/example.txt",
         f'# {_ACTION}\nlog = "{_ACTION}"\nnot_{_ACTION}',
@@ -190,6 +203,12 @@ def _check_warnings(tmp_path, path, script, category, lines):
 @pytest.mark.parametrize("path,script,lines", _STRATEGIES.values(), ids=_STRATEGIES)
 def test_strategy_effect(tmp_path, path, script, lines):
     _check_warnings(tmp_path, path, script, "ai-strategy-in-effect", lines)
+
+
+def test_exempt_file_keeps_its_strategy_effect(tmp_path, monkeypatch):
+    path, script, _ = _STRATEGIES[next(iter(_STRATEGIES))]
+    monkeypatch.setattr(V, "_STRATEGY_EXEMPT", {path: "synthetic"})
+    _check_warnings(tmp_path, path, script, "ai-strategy-in-effect", [])
 
 
 # name: (category fields, warning lines)

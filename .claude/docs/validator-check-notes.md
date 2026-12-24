@@ -25,8 +25,9 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 
 ## validate_ai.py
 
-- `ai-strategy-in-effect` (WARNING): move `add_ai_strategy` calls to an `enable`-gated
-  strategy in `common/ai_strategy/`. Skips previews in `effect_tooltip`.
+- `ai-strategy-in-effect` (WARNING; files in `strategy_in_effect_exempt` are skipped): move `add_ai_strategy` calls to an `enable`-gated
+  strategy in `common/ai_strategy/`. Skips previews in `effect_tooltip`
+  and calls whose `id` is `ROOT`, `PREV` or `FROM`, known only at runtime.
 - `ai-player-only-category` (WARNING): a flat `is_ai = no` in a category's `allowed`
   excludes later players. Move it to `visible`. Keep the startup gate before a game-rule
   read, including one in a scripted trigger, and for mission exceptions listed in
@@ -86,8 +87,7 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 
 - `influence-self-target` (WARNING): `change_influence_percentage` inside
   `every_country`, `random_country`, or an array or collection loop aims at the
-  iterated country while ROOT stays the influencer, so ROOT's own pass hits error
-  5001. A guard suppresses the warning only if it cannot pass for ROOT. The
+  iterated country while ROOT stays the influencer, so ROOT's own pass hits error 5001. A guard suppresses the warning only if it cannot pass for ROOT. The
   scanner follows `AND`, `OR`, `NOT`, and `hidden_trigger` without changing scope.
   It recognizes `tag = ROOT`, direct self-relations, and an explicit comparison
   of the numeric loop element to `ROOT.id`. A literal tag, a `PREV` relationship,
@@ -584,8 +584,9 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   check scoped to a foreign payer is matched only to costs in that payer's scope.
   Known gap: an event chain charge never raises `missing-bankruptcy-guard`.
 - `split-treasury-charges` (WARNING): one reward shows two or more owner treasury
-  lines. It counts `modify_treasury_effect` and building effects that read
-  `skip_payment`. Branches, previews, and hidden blocks render apart, so charges there
+  charges. It counts `modify_treasury_effect` and building effects that read
+  `skip_payment`. A `modify_treasury_effect` applying a positive literal is income
+  and is not counted. Branches, previews, and hidden blocks render apart, so charges there
   are not counted. Known gap: an expenditure preset beside a building effect is not
   counted.
 
@@ -742,12 +743,17 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 
 - `texture-not-dds-data` (ERROR): a `.dds` under `gfx/` or `map/` holding PNG, JPEG,
   TGA or data too short for a DDS header.
-- `texture-art-standard`: legacy header, format and mipmaps from
+- `texture-art-standard`: legacy header, format, mipmaps and portrait size from
   `tools/assets/model_standards.py`. ERROR for staged and PR-changed DDS files,
   WARNING in a full scan. Flat event pictures and large portraits can stay
   uncompressed. Headers cannot prove alpha usage or compression quality. Use the
   printed `dds_standardize.py` preview, or re-export from source when it cannot fix
   the file. The DDS checks need neither numpy nor Pillow.
+- Portraits under `gfx/leaders/` must be 156x210 or 38x51. `dds_standardize.py` never
+  changes the size, so crop to shape and resize from source. The check cannot tell
+  which of the two sizes a file should be, and it does not see a script that newly
+  points at an old off-size file. Art drawn by a custom GUI panel is exempt through
+  `PORTRAIT_SIZE_RULES`. Confirm that no character or leader uses a file before adding it.
 - The commit hook also runs `tools/assets/audit_models.py` for files under
   `gfx/models/`. Broken mesh data is an ERROR. Triangle count and texture size
   findings are WARNINGs. These checks need numpy and log a skip without it.
@@ -767,6 +773,10 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 - Gates: org-id format, `allowed = { original_tag = TAG }`, non-empty `on_complete`,
   initial-trait naming, and trait-grid x above 9. Negative x is the standard
   first column. `generic_` orgs and `generic_` initial traits are exempt.
+- `initial-trait-missing` (ERROR): neither the org nor its `include` chain has an
+  `initial_trait`. The AI crashes the game when it rates such an org as a designer. An
+  unknown or circular `include` supplies none, and `delete_included_values` can remove
+  the inherited one. `replace_path` hides the vanilla orgs, so they are never a target.
 - `mio-allowed-game-rule` (ERROR): `allowed` reads `has_game_rule`, directly or through
   a scripted trigger. The engine creates each MIO once at game start, before the chosen
   rules apply, so the check sees the default option. A STALKER-rule gate created the
