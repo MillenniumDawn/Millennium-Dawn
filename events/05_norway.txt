@@ -1146,7 +1146,7 @@ country_event = {
 		set_temp_variable = { int_investment_change = { value = treasury_change multiply = -1 } }
 		modify_international_investment_effect = yes
 		custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = NRY_petroleum_fund_modifier }
-		add_to_variable = { NRY_fund_oil_export_modifier = 0.02 tooltip = return_on_investment_modifier_tt }
+		add_to_variable = { NRY_fund_oil_export_modifier = 0.02 tooltip = oil_export_multiplier_modifier_tt }
 		ai_chance = {
 			base = 2
 			modifier = { add = 20 has_global_flag = NRY_PROGRESS_FOCUS_PATH }
@@ -1269,6 +1269,7 @@ country_event = {
 	option = {
 		name = norway.110.a
 		log = "[GetDateText]: [This.GetTag]: norway.110.a executed"
+		set_country_flag = NRY_progress_cabinet_offered
 		set_temp_variable = { remove_col_one = 20 }
 		remove_coalition_members_effect = yes
 		set_temp_variable = { party_index = 20 }
@@ -1945,6 +1946,7 @@ country_event = {
 	option = {
 		name = norway.171.a
 		log = "[GetDateText]: [Root.GetTag]: norway.171.a executed"
+		set_country_flag = { flag = NRY_farm_settlement_signed days = 365 value = 1 }
 		set_temp_variable = { treasury_change = -1.50 }
 		modify_treasury_effect = yes
 		add_ideas = NRY_agricultural_settlement_idea
@@ -1959,6 +1961,7 @@ country_event = {
 	option = {
 		name = norway.171.b
 		log = "[GetDateText]: [Root.GetTag]: norway.171.b executed"
+		set_country_flag = { flag = NRY_farm_settlement_signed days = 365 value = 1 }
 		add_stability = -0.02
 		add_political_power = 50
 		ai_chance = {
@@ -3733,6 +3736,8 @@ country_event = {
 		country_exists = UKR
 		SOV = { has_war_with = UKR }
 		NOT = { has_war_with = SOV }
+		NOT = { has_war_with = UKR }
+		NOT = { is_in_faction_with = SOV }
 	}
 
 	# A larger one-time transfer
@@ -4290,7 +4295,7 @@ country_event = {
 	}
 }
 
-# Haakon marries Mette-Marit Tjessem Hoiby. Fired by the approval decision and, on 25 August 2001, by the yearly effects
+# Haakon marries Mette-Marit Tjessem Hoiby. Fired by the approval decision and, on 25 August 2001, by norway_royal.12
 country_event = {
 	id = norway_royal.6
 	title = norway_royal.6.t
@@ -4309,6 +4314,23 @@ country_event = {
 		add_stability = 0.02
 		add_ideas = NRY_royal_commoner_bride
 		ai_chance = { base = 1 }
+	}
+}
+
+# 25 August 2001: the historical wedding waits while a Swedish or Japanese courtship is pending
+country_event = {
+	id = norway_royal.12
+	is_triggered_only = yes
+	hidden = yes
+
+	trigger = { NOT = { has_country_flag = NRY_haakon_married } }
+
+	immediate = {
+		if = {
+			limit = { has_country_flag = NRY_royal_courtship_pending }
+			country_event = { id = norway_royal.12 days = 7 }
+		}
+		else = { country_event = norway_royal.6 }
 	}
 }
 
