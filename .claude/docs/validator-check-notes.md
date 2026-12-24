@@ -743,12 +743,17 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 
 - `texture-not-dds-data` (ERROR): a `.dds` under `gfx/` or `map/` holding PNG, JPEG,
   TGA or data too short for a DDS header.
-- `texture-art-standard`: legacy header, format and mipmaps from
+- `texture-art-standard`: legacy header, format, mipmaps and portrait size from
   `tools/assets/model_standards.py`. ERROR for staged and PR-changed DDS files,
   WARNING in a full scan. Flat event pictures and large portraits can stay
   uncompressed. Headers cannot prove alpha usage or compression quality. Use the
   printed `dds_standardize.py` preview, or re-export from source when it cannot fix
   the file. The DDS checks need neither numpy nor Pillow.
+- Portraits under `gfx/leaders/` must be 156x210 or 38x51. `dds_standardize.py` never
+  changes the size, so crop to shape and resize from source. The check cannot tell
+  which of the two sizes a file should be, and it does not see a script that newly
+  points at an old off-size file. Art drawn by a custom GUI panel is exempt through
+  `PORTRAIT_SIZE_RULES`. Confirm that no character or leader uses a file before adding it.
 - The commit hook also runs `tools/assets/audit_models.py` for files under
   `gfx/models/`. Broken mesh data is an ERROR. Triangle count and texture size
   findings are WARNINGs. These checks need numpy and log a skip without it.
