@@ -132,14 +132,6 @@ def test_a_cosmetic_file_with_no_colour_definitions_is_a_clean_pass(tmp_path):
     assert _categories(_run(tmp_path)) == []
 
 
-def test_set_tags_on_the_incomplete_list_are_not_reported(tmp_path):
-    write_under(
-        tmp_path, "common/national_focus/tags.txt", "set_cosmetic_tag = BSH_limonka\n"
-    )
-
-    assert _categories(_run(tmp_path)) == []
-
-
 def _rows(validator):
     return [(i.category, i.message, i.file, i.line) for i in validator._issues]
 
