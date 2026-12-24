@@ -4870,6 +4870,7 @@ solve_workforce_priority_share = {
 			}
 		}
 		set_temp_variable = { workforce_remaining = workforce_pool }
+		set_temp_variable = { workforce_priority_share = 0 }
 		# Highest level first: it is full once its share reaches 1 / priority
 		for_loop_effect = {
 			start = 10
@@ -4882,6 +4883,8 @@ solve_workforce_priority_share = {
 				workforce_priority_share = {
 					value = workforce_remaining
 					divide = { value = open_weight clamp = { min = 0.0001 max = @math_expressions_max } }
+					# Filling a level never lowers the share; rounding could turn it negative and unstaff every sector
+					max = workforce_priority_share
 				}
 			}
 			set_temp_variable = { share_found = { value = workforce_priority_share multiply = priority_level less_than = 1 } }
