@@ -3614,25 +3614,6 @@ calculate_additional_expense_rate = {
 	else = {
 		set_variable = { space_prod_expense = 0 }
 	}
-	if = {
-		limit = {
-			NOT = { check_variable = { subjects^0 = 0 } }
-			NOT = { check_variable = { subject_subsidization^0 = 0 } }
-		}
-		set_temp_variable = { overlord_subsidies_cost = 0 }
-		for_each_scope_loop = {
-			array = subject_subsidization
-			add_to_temp_variable = {
-				var = overlord_subsidies_cost
-				value = {
-					value = gdp_total
-					multiply = 0.005
-				}
-			}
-		}
-		set_variable = { overlord_subsidies_total_cost = overlord_subsidies_cost }
-		add_to_variable = { additional_expenses_rate = overlord_subsidies_total_cost }
-	}
 	if = { limit = { check_variable = { market_purchase_factories > 0 } }
 		set_temp_variable = {
 			market_purchase_factories_cost = {
@@ -4186,20 +4167,6 @@ calculate_additional_expense_rate = {
 		}
 	}
 	else_if = {
-		limit = { original_tag = DEN }
-		# Pays the colonial subsidy Greenland receives
-		if = {
-			limit = {
-				GRN = {
-					has_idea = GRN_idea_colonial_subsidy
-					is_subject_of = ROOT
-				}
-			}
-			set_variable = { additional_expense_DEN_greenland_subsidy = 0.300 }
-			add_to_variable = { additional_expenses_rate = additional_expense_DEN_greenland_subsidy }
-		}
-	}
-	else_if = {
 		limit = { original_tag = JAP }
 		if = {
 			limit = { has_idea = JAP_focus_renewable_energy_idea }
@@ -4223,6 +4190,41 @@ calculate_additional_expense_rate = {
 	#Compensate for inflation on the final value
 	set_temp_variable = { additional_expenses_inflation = { value = 1 add = modifier@inflation_cost_multiplier_modifier } }
 	multiply_variable = { additional_expenses_rate = additional_expenses_inflation }
+
+	# Fixed transfers are added after inflation so the payer's charge matches the recipient's credit.
+	if = {
+		limit = {
+			NOT = { check_variable = { subjects^0 = 0 } }
+			NOT = { check_variable = { subject_subsidization^0 = 0 } }
+		}
+		set_temp_variable = { overlord_subsidies_cost = 0 }
+		for_each_scope_loop = {
+			array = subject_subsidization
+			add_to_temp_variable = {
+				var = overlord_subsidies_cost
+				value = {
+					value = gdp_total
+					multiply = 0.005
+				}
+			}
+		}
+		set_variable = { overlord_subsidies_total_cost = overlord_subsidies_cost }
+		add_to_variable = { additional_expenses_rate = overlord_subsidies_total_cost }
+	}
+	if = {
+		limit = { original_tag = DEN }
+		# Pays the colonial subsidy Greenland receives
+		if = {
+			limit = {
+				GRN = {
+					has_idea = GRN_idea_colonial_subsidy
+					is_subject_of = ROOT
+				}
+			}
+			set_variable = { additional_expense_DEN_greenland_subsidy = 0.300 }
+			add_to_variable = { additional_expenses_rate = additional_expense_DEN_greenland_subsidy }
+		}
+	}
 
 	# A transfer must cost exactly what Armenia receives, regardless of local inflation.
 	if = {
