@@ -19,15 +19,6 @@ on_actions = {
 			set_variable = { TUR_pkk_construction_penalty = { value = TUR_PKK_strength multiply = -0.004 } }
 			set_variable = { TUR_pkk_manpower_penalty = { value = TUR_PKK_strength multiply = -0.005 } }
 			set_variable = { TUR_pkk_org_regain_penalty = { value = TUR_PKK_strength multiply = -0.003 } }
-
-			if = {
-				limit = {
-					has_country_flag = TUR_republic_contest_pending
-					NOT = { has_country_flag = TUR_republic_contest_running }
-				}
-				TUR_republic_resolve_contest = yes
-			}
-			TUR_republic_update_dirty = yes
 		}
 	}
 
@@ -35,6 +26,12 @@ on_actions = {
 		#Forced events
 		effect = {
 			TUR_parties_random = yes
+			if = {
+				limit = { TUR_tsk_active = yes }
+				TUR_tsk_preview = yes
+				set_temp_variable = { TUR_tsk_delta = TUR_tsk_net }
+				TUR_tsk_change = yes
+			}
 			if = {
 				limit = { has_country_leader = { character = TUR_bulent_ecevit ruling_only = yes } }
 				TUR_ecevit_monthly = yes
@@ -141,6 +138,53 @@ on_actions = {
 					}
 					remove_ideas = TUR_minority_government
 				}
+			}
+		}
+	}
+
+	on_startup = {
+		effect = { TUR = { TUR_tsk_initialize = yes TUR_tsk_check_war = yes } }
+	}
+
+	on_daily_TUR = {
+		effect = { TUR_tsk_daily = yes }
+	}
+
+	on_state_control_changed = {
+		effect = {
+			if = {
+				limit = { FROM.FROM = { OR = { state = 1244 state = 159 } } TUR = { has_country_flag = TUR_tsk_war } }
+				TUR = { TUR_tsk_check_war = yes }
+			}
+		}
+	}
+
+	on_capitulation_immediate = {
+		effect = {
+			if = {
+				limit = { original_tag = TUR TUR = { TUR_tsk_cities = yes } }
+				TUR = { TUR_tsk_resolve = yes }
+			}
+		}
+	}
+
+	on_civil_war_end_before_annexation = {
+		effect = {
+			if = {
+				limit = { tag = TUR has_country_flag = TUR_tsk_war FROM = { has_country_flag = TUR_tsk_mutiny } }
+				set_country_flag = TUR_tsk_engine_peace
+				TUR_tsk_resolve = yes
+			}
+			else_if = {
+				limit = { has_country_flag = TUR_tsk_mutiny FROM = { tag = TUR has_country_flag = TUR_tsk_war } }
+				FROM = {
+					set_country_flag = TUR_tsk_defeated
+					set_country_flag = TUR_tsk_engine_peace
+					TUR_tsk_resolve = yes
+				}
+				clr_country_flag = TUR_tsk_mutiny
+				set_country_flag = TUR_tsk_initialized
+				TUR_tsk_install = yes
 			}
 		}
 	}

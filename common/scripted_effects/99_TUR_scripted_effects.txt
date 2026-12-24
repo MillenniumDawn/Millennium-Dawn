@@ -885,68 +885,856 @@ TUR_create_syrian_buffer = {
 	}
 }
 
-TUR_republic_update_dirty = {
+TUR_tsk_initialize = {
 	if = {
-		limit = { is_ai = no }
+		limit = { tag = TUR NOT = { has_country_flag = TUR_tsk_initialized } }
+		set_country_flag = TUR_tsk_initialized
+		set_variable = { TUR_tsk_confidence = 60 }
 		if = {
-			limit = { check_variable = { global.TUR_republic_dirty_update_var < 10000 } }
-			add_to_variable = { global.TUR_republic_dirty_update_var = 1 }
+			limit = { has_completed_focus = TUR_oust_the_military_from_politics }
+			TUR_tsk_settle = yes
 		}
-		else = {
-			set_variable = { global.TUR_republic_dirty_update_var = 1 }
+		else_if = {
+			limit = { nationalist_military_junta_are_in_power = yes }
+			set_country_flag = TUR_tsk_regime
+		}
+		else_if = {
+			limit = { has_variable = TUR_military_standing_value }
+			set_variable = { TUR_tsk_confidence = { value = TUR_military_standing_value divide = 2 round = yes add = 50 clamp = { min = 10 max = 90 } } }
+		}
+		else_if = {
+			limit = { has_variable = TUR_military_discontent }
+			set_variable = { TUR_tsk_confidence = { value = 100 subtract = TUR_military_discontent clamp = { min = 10 max = 90 } } }
+		}
+		set_country_flag = { flag = TUR_tsk_roll days = 120 value = 1 }
+		TUR_tsk_preview = yes
+	}
+}
+
+# Country scope. TUR_tsk_delta is the signed Confidence change.
+TUR_tsk_change = {
+	if = {
+		limit = { TUR_tsk_active = yes }
+		add_to_variable = { TUR_tsk_confidence = TUR_tsk_delta }
+		clamp_variable = { var = TUR_tsk_confidence min = 0 max = 100 }
+		if = {
+			limit = { check_variable = { TUR_tsk_confidence = 0 } }
+			set_country_flag = TUR_tsk_locked
+			TUR_tsk_stop = yes
+			country_event = { id = tur_tsk.1 }
 		}
 	}
 }
 
-TUR_republic_recount = {
-	set_variable = { TUR_praetorianism = 0 }
-	for_each_loop = {
-		array = TUR_republic_owner
-		value = TUR_republic_owner_v
+TUR_tsk_preview = {
+	set_variable = { TUR_tsk_budget = 0 }
+	if = { limit = { check_variable = { military_law < 3 } } set_variable = { TUR_tsk_budget = -2 } }
+	else_if = { limit = { check_variable = { military_law = 3 } } set_variable = { TUR_tsk_budget = -1 } }
+	else_if = { limit = { check_variable = { military_law > 4 } } set_variable = { TUR_tsk_budget = 1 } }
+	set_variable = { TUR_tsk_prices = 0 }
+	if = { limit = { NOT = { check_variable = { inflation_rate_var < 0.2 } } } set_variable = { TUR_tsk_prices = -2 } }
+	else_if = { limit = { NOT = { check_variable = { inflation_rate_var < 0.1 } } } set_variable = { TUR_tsk_prices = -1 } }
+	set_variable = { TUR_tsk_social = 0 }
+	if = {
+		limit = { has_variable = social_conservatism_government }
+		if = { limit = { check_variable = { social_conservatism_government < 25 } } set_variable = { TUR_tsk_social = 1 } }
+		else_if = { limit = { check_variable = { social_conservatism_government > 74 } } set_variable = { TUR_tsk_social = -2 } }
+		else_if = { limit = { check_variable = { social_conservatism_government > 49 } } set_variable = { TUR_tsk_social = -1 } }
+	}
+	set_variable = { TUR_tsk_graft = 0 }
+	if = { limit = { check_variable = { corruption_level < 3 } } set_variable = { TUR_tsk_graft = 1 } }
+	else_if = { limit = { check_variable = { corruption_level > 7 } } set_variable = { TUR_tsk_graft = -2 } }
+	else_if = { limit = { check_variable = { corruption_level > 5 } } set_variable = { TUR_tsk_graft = -1 } }
+	set_variable = { TUR_tsk_party = 0 }
+	if = {
+		limit = { has_variable = ruling_party }
 		if = {
-			limit = { check_variable = { TUR_republic_owner_v = 1 } }
-			add_to_variable = { TUR_praetorianism = 1 }
+			limit = {
+				OR = {
+					check_variable = { ruling_party = 1 }
+					check_variable = { ruling_party = 2 }
+					check_variable = { ruling_party = 3 }
+					check_variable = { ruling_party = 16 }
+					check_variable = { ruling_party = 18 }
+					AND = { check_variable = { ruling_party = 13 } NOT = { has_completed_focus = TUR_beacon_of_islam } }
+				}
+			}
+			set_variable = { TUR_tsk_party = 1 }
+		}
+		else_if = {
+			limit = {
+				OR = {
+					AND = { check_variable = { ruling_party = 0 } NOT = { has_completed_focus = TUR_beacon_of_islam } }
+					check_variable = { ruling_party = 4 }
+					check_variable = { ruling_party = 5 }
+					check_variable = { ruling_party = 6 }
+					check_variable = { ruling_party = 7 }
+					check_variable = { ruling_party = 11 }
+					check_variable = { ruling_party = 13 }
+					check_variable = { ruling_party = 14 }
+					check_variable = { ruling_party = 15 }
+					check_variable = { ruling_party = 17 }
+					check_variable = { ruling_party = 19 }
+					check_variable = { ruling_party = 20 }
+					check_variable = { ruling_party = 21 }
+					check_variable = { ruling_party = 23 }
+					check_variable = { ruling_party = 8 }
+					check_variable = { ruling_party = 9 }
+					check_variable = { ruling_party = 10 }
+					check_variable = { ruling_party = 12 }
+				}
+			}
+			set_variable = { TUR_tsk_party = -1 }
 		}
 	}
-	TUR_republic_update_dirty = yes
+	set_variable = { TUR_tsk_pkk = 0 }
+	if = {
+		limit = { TUR_tsk_conflict = yes }
+		if = { limit = { has_country_flag = TUR_tsk_recent } set_variable = { TUR_tsk_pkk = 1 } }
+		else_if = { limit = { has_country_flag = { flag = TUR_tsk_fighting days > 89 } } set_variable = { TUR_tsk_pkk = -1 } }
+	}
+	set_variable = { TUR_tsk_net = { value = TUR_tsk_budget add = TUR_tsk_prices add = TUR_tsk_social add = TUR_tsk_graft add = TUR_tsk_party add = TUR_tsk_pkk clamp = { min = -4 max = 3 } } }
 }
 
-# Effect: TUR_republic_start_contest
-# Purpose: Spends Political Power to start taking an institution for the government
-# Parameters:
-# - TUR_republic_slot: institution slot 0-8 in TUR_republic_owner
-# - TUR_republic_slot_owner: current owner of that slot (1 Establishment, 3 Independent)
-TUR_republic_start_contest = {
-	set_variable = { TUR_republic_contest_slot = TUR_republic_slot }
-	set_country_flag = TUR_republic_contest_pending
+TUR_tsk_clear_task = {
+	clr_country_flag = TUR_tsk_task
+	clr_country_flag = TUR_tsk_offer
+	clr_country_flag = TUR_tsk_demand
+	clr_country_flag = TUR_tsk_bargain
+	clear_variable = TUR_tsk_base
+	clear_variable = TUR_tsk_progress
+	clear_variable = TUR_tsk_level
+	clr_country_flag = TUR_tsk_pick_budget
+	clr_country_flag = TUR_tsk_pick_audit
+	clr_country_flag = TUR_tsk_pick_base
+	clr_country_flag = TUR_tsk_pick_ops
+	clr_country_flag = TUR_tsk_pick_strike
+	clr_country_flag = TUR_tsk_pick_uas
+	clr_country_flag = TUR_tsk_pick_rotary
+	clr_country_flag = TUR_tsk_pick_airshield
+	clr_country_flag = TUR_tsk_pick_procurement
+	clr_country_flag = TUR_tsk_pick_riflemen
+	clr_country_flag = TUR_tsk_pick_academy
+	clr_country_flag = TUR_tsk_pick_gendarmerie
+	clr_country_flag = TUR_tsk_pick_marines
+	clr_country_flag = TUR_tsk_pick_corvette
+	clr_country_flag = TUR_tsk_pick_navlab
+	clr_country_flag = TUR_tsk_pick_night
+	clr_country_flag = TUR_tsk_pick_command
+	clr_country_flag = TUR_tsk_pick_concealment
+	clr_country_flag = TUR_tsk_pick_support
+	clr_country_flag = TUR_tsk_pick_selection
+	clr_country_flag = TUR_tsk_pick_small_arms
+	clr_country_flag = TUR_tsk_pick_black_sea
+	clr_country_flag = TUR_tsk_pick_reserve
+	clr_country_flag = TUR_tsk_pick_signals
+	clr_country_flag = TUR_tsk_pick_shipyard
+	clr_country_flag = TUR_tsk_pick_arsenal
+	clr_country_flag = TUR_tsk_pick_corridor
+	clr_country_flag = TUR_tsk_pick_dispersal
+	clr_country_flag = TUR_tsk_pick_straits
+	clr_country_flag = TUR_tsk_pick_highland
+	clr_country_flag = TUR_tsk_pick_coast
+	clr_country_flag = TUR_tsk_pick_mobilization
+	clr_country_flag = TUR_tsk_pick_motor_pool
+	clr_country_flag = TUR_tsk_pick_field_signals
+	clr_country_flag = TUR_tsk_pick_joint
+}
+
+TUR_tsk_stop = {
+	TUR_tsk_clear_task = yes
+	if = { limit = { has_active_mission = TUR_tsk_job_budget } remove_mission = TUR_tsk_job_budget }
+	if = { limit = { has_active_mission = TUR_tsk_job_audit } remove_mission = TUR_tsk_job_audit }
+	if = { limit = { has_active_mission = TUR_tsk_job_base } remove_mission = TUR_tsk_job_base }
+	if = { limit = { has_active_mission = TUR_tsk_job_ops } remove_mission = TUR_tsk_job_ops }
+	if = { limit = { has_active_mission = TUR_tsk_job_strike } remove_mission = TUR_tsk_job_strike }
+	if = { limit = { has_active_mission = TUR_tsk_job_uas } remove_mission = TUR_tsk_job_uas }
+	if = { limit = { has_active_mission = TUR_tsk_job_rotary } remove_mission = TUR_tsk_job_rotary }
+	if = { limit = { has_active_mission = TUR_tsk_job_airshield } remove_mission = TUR_tsk_job_airshield }
+	if = { limit = { has_active_mission = TUR_tsk_job_procurement } remove_mission = TUR_tsk_job_procurement }
+	if = { limit = { has_active_mission = TUR_tsk_job_riflemen } remove_mission = TUR_tsk_job_riflemen }
+	if = { limit = { has_active_mission = TUR_tsk_job_academy } remove_mission = TUR_tsk_job_academy }
+	if = { limit = { has_active_mission = TUR_tsk_job_gendarmerie } remove_mission = TUR_tsk_job_gendarmerie }
+	if = { limit = { has_active_mission = TUR_tsk_job_marines } remove_mission = TUR_tsk_job_marines }
+	if = { limit = { has_active_mission = TUR_tsk_job_corvette } remove_mission = TUR_tsk_job_corvette }
+	if = { limit = { has_active_mission = TUR_tsk_job_navlab } remove_mission = TUR_tsk_job_navlab }
+	if = { limit = { has_active_mission = TUR_tsk_job_night } remove_mission = TUR_tsk_job_night }
+	if = { limit = { has_active_mission = TUR_tsk_job_command } remove_mission = TUR_tsk_job_command }
+	if = { limit = { has_active_mission = TUR_tsk_job_concealment } remove_mission = TUR_tsk_job_concealment }
+	if = { limit = { has_active_mission = TUR_tsk_job_support } remove_mission = TUR_tsk_job_support }
+	if = { limit = { has_active_mission = TUR_tsk_job_selection } remove_mission = TUR_tsk_job_selection }
+	if = { limit = { has_active_mission = TUR_tsk_job_small_arms } remove_mission = TUR_tsk_job_small_arms }
+	if = { limit = { has_active_mission = TUR_tsk_job_black_sea } remove_mission = TUR_tsk_job_black_sea }
+	if = { limit = { has_active_mission = TUR_tsk_job_reserve } remove_mission = TUR_tsk_job_reserve }
+	if = { limit = { has_active_mission = TUR_tsk_job_signals } remove_mission = TUR_tsk_job_signals }
+	if = { limit = { has_active_mission = TUR_tsk_job_shipyard } remove_mission = TUR_tsk_job_shipyard }
+	if = { limit = { has_active_mission = TUR_tsk_job_arsenal } remove_mission = TUR_tsk_job_arsenal }
+	if = { limit = { has_active_mission = TUR_tsk_job_corridor } remove_mission = TUR_tsk_job_corridor }
+	if = { limit = { has_active_mission = TUR_tsk_job_dispersal } remove_mission = TUR_tsk_job_dispersal }
+	if = { limit = { has_active_mission = TUR_tsk_job_straits } remove_mission = TUR_tsk_job_straits }
+	if = { limit = { has_active_mission = TUR_tsk_job_highland } remove_mission = TUR_tsk_job_highland }
+	if = { limit = { has_active_mission = TUR_tsk_job_coast } remove_mission = TUR_tsk_job_coast }
+	if = { limit = { has_active_mission = TUR_tsk_job_mobilization } remove_mission = TUR_tsk_job_mobilization }
+	if = { limit = { has_active_mission = TUR_tsk_job_motor_pool } remove_mission = TUR_tsk_job_motor_pool }
+	if = { limit = { has_active_mission = TUR_tsk_job_field_signals } remove_mission = TUR_tsk_job_field_signals }
+	if = { limit = { has_active_mission = TUR_tsk_job_joint } remove_mission = TUR_tsk_job_joint }
+	remove_ideas = {
+		TUR_tsk_field_exercises
+		TUR_tsk_open_contracts
+		TUR_tsk_ankara_ground_crews
+		TUR_tsk_patrol_debriefs
+		TUR_tsk_forward_controllers
+		TUR_tsk_drone_recon
+		TUR_tsk_gunship_trials
+		TUR_tsk_interceptor_control
+		TUR_tsk_common_orders
+		TUR_tsk_assault_drills
+		TUR_tsk_instructor_corps
+		TUR_tsk_district_liaisons
+		TUR_tsk_landing_drills
+		TUR_tsk_milgem_production
+		TUR_tsk_sea_trials
+		TUR_tsk_night_patrols
+		TUR_tsk_digital_orders
+		TUR_tsk_concealed_positions
+		TUR_tsk_covering_fire
+		TUR_tsk_commando_assaults
+		TUR_tsk_rifle_drills
+		TUR_tsk_samsun_radar
+		TUR_tsk_fuel_dispatch
+		TUR_tsk_eastern_network
+		TUR_tsk_izmir_repairs
+		TUR_tsk_bursa_shifts
+		TUR_tsk_adana_convoys
+		TUR_tsk_forward_airfields
+		TUR_tsk_straits_defenses
+		TUR_tsk_mountain_maintenance
+		TUR_tsk_coastal_relief
+		TUR_tsk_reserve_kits
+		TUR_tsk_transport_columns
+		TUR_tsk_reserve_radios
+		TUR_tsk_maritime_strikes
+	}
+}
+
+TUR_tsk_settle = {
+	if = {
+		limit = { NOT = { has_country_flag = TUR_tsk_supremacy } }
+		set_country_flag = TUR_tsk_supremacy
+		TUR_tsk_stop = yes
+		remove_ideas = TUR_guards_of_kemalism
+		add_ideas = TUR_tsk_civilian
+	}
+}
+
+TUR_tsk_install = {
+	clr_country_flag = TUR_tsk_refused
+	set_country_flag = TUR_tsk_regime
+	clr_country_flag = TUR_tsk_locked
+	TUR_tsk_stop = yes
+	if = {
+		limit = { nationalist_military_junta_are_in_power = no }
+		set_temp_variable = { party_index = 22 }
+		set_temp_variable = { party_popularity_increase = 0.15 }
+		set_temp_variable = { temp_outlook_increase = 0.15 }
+		change_relative_party_popularity = yes
+		set_temp_variable = { rul_party_temp = 22 }
+		set_temp_variable = { disable_elections = 1 }
+		change_ruling_party_effect = yes
+	}
+}
+
+TUR_tsk_split = {
 	if = {
 		limit = {
+			has_country_flag = TUR_tsk_refused
+			has_civil_war = no
 			OR = {
-				check_variable = { TUR_republic_slot = 1 }
-				check_variable = { TUR_republic_slot = 2 }
+				AND = { owns_state = 1246 has_full_control_of_state = 1246 }
+				AND = { owns_state = 157 has_full_control_of_state = 157 }
+				AND = { owns_state = 160 has_full_control_of_state = 160 }
 			}
-			check_variable = { TUR_republic_owner^0 = 2 }
 		}
-		add_political_power = -25
-		set_country_flag = { flag = TUR_republic_contest_running value = 1 days = 30 }
+		clr_country_flag = TUR_tsk_refused
+		save_global_event_target_as = TUR_tsk_cabinet
+		if = {
+			limit = {
+				owns_state = 1246
+				has_full_control_of_state = 1246
+				owns_state = 157
+				has_full_control_of_state = 157
+				owns_state = 161
+				has_full_control_of_state = 161
+				owns_state = 158
+				has_full_control_of_state = 158
+				owns_state = 1032
+				has_full_control_of_state = 1032
+				owns_state = 160
+				has_full_control_of_state = 160
+			}
+			start_civil_war = {
+				ideology = nationalist
+				size = 0.4
+				army_ratio = 0.4
+				capital = 1246
+				states = { 1246 157 161 158 1032 160 }
+			}
+		}
+		else_if = {
+			limit = {
+				owns_state = 1246
+				has_full_control_of_state = 1246
+			}
+			start_civil_war = {
+				ideology = nationalist
+				size = 0.4
+				army_ratio = 0.4
+				capital = 1246
+				states = { 1246 }
+			}
+		}
+		else_if = {
+			limit = {
+				owns_state = 157
+				has_full_control_of_state = 157
+			}
+			start_civil_war = {
+				ideology = nationalist
+				size = 0.4
+				army_ratio = 0.4
+				capital = 157
+				states = { 157 }
+			}
+		}
+		else = {
+			start_civil_war = {
+				ideology = nationalist
+				size = 0.4
+				army_ratio = 0.4
+				capital = 160
+				states = { 160 }
+			}
+		}
+		random_other_country = {
+			limit = { original_tag = TUR has_war_with = TUR OR = { owns_state = 1246 owns_state = 157 owns_state = 160 } }
+			save_global_event_target_as = TUR_tsk_rebels
+			set_country_flag = TUR_tsk_mutiny
+			clr_country_flag = TUR_tsk_locked
+			clr_country_flag = TUR_tsk_initialized
+			TUR_tsk_install = yes
+			event_target:TUR_tsk_cabinet = { set_country_flag = TUR_tsk_war }
+		}
+		if = {
+			limit = { NOT = { has_country_flag = TUR_tsk_war } }
+			set_country_flag = TUR_tsk_refused
+		}
 	}
-	else = {
-		add_political_power = -50
-		set_country_flag = { flag = TUR_republic_contest_running value = 1 days = 90 }
-	}
-	if = {
-		limit = { check_variable = { TUR_republic_slot_owner = 1 } }
-		add_to_variable = { TUR_military_discontent = 10 }
-	}
-	else = {
-		add_to_variable = { TUR_military_discontent = 3 }
-	}
-	clamp_variable = { var = TUR_military_discontent min = 0 max = 100 }
-	TUR_republic_update_dirty = yes
 }
 
-TUR_republic_resolve_contest = {
-	set_variable = { TUR_republic_owner^TUR_republic_contest_slot = 2 }
-	clr_country_flag = TUR_republic_contest_pending
-	TUR_republic_recount = yes
+TUR_tsk_resolve = {
+	if = {
+		limit = { has_country_flag = TUR_tsk_war }
+		if = {
+			limit = { OR = { TUR_tsk_cities = yes has_country_flag = TUR_tsk_defeated } }
+			clr_country_flag = TUR_tsk_war
+			TUR_tsk_install = yes
+		}
+		else = {
+			clr_country_flag = TUR_tsk_war
+			clr_country_flag = TUR_tsk_locked
+			TUR_tsk_settle = yes
+			add_timed_idea = { idea = TUR_tsk_rebuild days = 365 }
+			country_event = { id = tur_tsk.2 }
+		}
+		clr_country_flag = TUR_tsk_defeated
+		if = {
+			limit = { NOT = { has_country_flag = TUR_tsk_engine_peace } event_target:TUR_tsk_rebels = { exists = yes } }
+			annex_country = { target = event_target:TUR_tsk_rebels transfer_troops = yes }
+		}
+		clr_country_flag = TUR_tsk_engine_peace
+		clear_global_event_target = TUR_tsk_rebels
+		clear_global_event_target = TUR_tsk_cabinet
+	}
+}
+
+TUR_tsk_check_war = {
+	if = {
+		limit = { tag = TUR has_country_flag = TUR_tsk_war }
+		if = {
+			limit = { NOT = { has_event_target = TUR_tsk_rebels } }
+			random_other_country = {
+				limit = { original_tag = TUR has_country_flag = TUR_tsk_mutiny }
+				save_global_event_target_as = TUR_tsk_rebels
+			}
+		}
+		if = {
+			limit = {
+				OR = {
+					TUR_tsk_cities = yes
+					AND = { has_civil_war = no NOT = { event_target:TUR_tsk_rebels = { exists = yes } } }
+					AND = { NOT = { has_war_with = event_target:TUR_tsk_rebels } event_target:TUR_tsk_rebels = { has_capitulated = yes } }
+				}
+			}
+			TUR_tsk_resolve = yes
+		}
+	}
+}
+
+TUR_tsk_choose = {
+	random_list = {
+		10 = {
+			modifier = { factor = 0 OR = { has_country_flag = TUR_tsk_did_budget TUR_tsk_can_budget = no } }
+			modifier = { factor = 5 check_variable = { military_law < 4 } }
+			set_country_flag = TUR_tsk_pick_budget
+			set_country_flag = TUR_tsk_did_budget
+		}
+		10 = {
+			modifier = { factor = 0 OR = { has_country_flag = TUR_tsk_did_audit TUR_tsk_can_audit = no } }
+			modifier = { factor = 5 check_variable = { corruption_level > 7 } }
+			set_country_flag = TUR_tsk_pick_audit
+			set_country_flag = TUR_tsk_did_audit
+		}
+		10 = {
+			modifier = { factor = 0 OR = { has_country_flag = TUR_tsk_did_base TUR_tsk_can_base = no } }
+			set_country_flag = TUR_tsk_pick_base
+			set_country_flag = TUR_tsk_did_base
+		}
+		10 = {
+			modifier = { factor = 0 OR = { has_country_flag = TUR_tsk_did_ops TUR_tsk_can_ops = no } }
+			modifier = { factor = 5 check_variable = { TUR_tsk_pkk < 0 } }
+			set_country_flag = TUR_tsk_pick_ops
+			set_country_flag = TUR_tsk_did_ops
+		}
+		10 = {
+			modifier = { factor = 0 OR = { has_country_flag = TUR_tsk_did_strike TUR_tsk_can_strike = no } }
+			modifier = { factor = 5 TUR_tsk_conflict = yes }
+			set_country_flag = TUR_tsk_pick_strike
+			set_country_flag = TUR_tsk_did_strike
+		}
+		4 = {
+			modifier = { factor = 0 OR = { has_country_flag = TUR_tsk_did_uas TUR_tsk_can_uas = no } }
+			set_country_flag = TUR_tsk_pick_uas
+			set_country_flag = TUR_tsk_did_uas
+		}
+		4 = {
+			modifier = { factor = 0 OR = { has_country_flag = TUR_tsk_did_rotary TUR_tsk_can_rotary = no } }
+			set_country_flag = TUR_tsk_pick_rotary
+			set_country_flag = TUR_tsk_did_rotary
+		}
+		4 = {
+			modifier = { factor = 0 OR = { has_country_flag = TUR_tsk_did_airshield TUR_tsk_can_airshield = no } }
+			set_country_flag = TUR_tsk_pick_airshield
+			set_country_flag = TUR_tsk_did_airshield
+		}
+		4 = {
+			modifier = { factor = 0 OR = { has_country_flag = TUR_tsk_did_procurement TUR_tsk_can_procurement = no } }
+			set_country_flag = TUR_tsk_pick_procurement
+			set_country_flag = TUR_tsk_did_procurement
+		}
+		4 = {
+			modifier = { factor = 0 OR = { has_country_flag = TUR_tsk_did_riflemen TUR_tsk_can_riflemen = no } }
+			set_country_flag = TUR_tsk_pick_riflemen
+			set_country_flag = TUR_tsk_did_riflemen
+		}
+		4 = {
+			modifier = { factor = 0 OR = { has_country_flag = TUR_tsk_did_academy TUR_tsk_can_academy = no } }
+			set_country_flag = TUR_tsk_pick_academy
+			set_country_flag = TUR_tsk_did_academy
+		}
+		4 = {
+			modifier = { factor = 0 OR = { has_country_flag = TUR_tsk_did_gendarmerie TUR_tsk_can_gendarmerie = no } }
+			set_country_flag = TUR_tsk_pick_gendarmerie
+			set_country_flag = TUR_tsk_did_gendarmerie
+		}
+		4 = {
+			modifier = { factor = 0 OR = { has_country_flag = TUR_tsk_did_marines TUR_tsk_can_marines = no } }
+			set_country_flag = TUR_tsk_pick_marines
+			set_country_flag = TUR_tsk_did_marines
+		}
+		4 = {
+			modifier = { factor = 0 OR = { has_country_flag = TUR_tsk_did_corvette TUR_tsk_can_corvette = no } }
+			set_country_flag = TUR_tsk_pick_corvette
+			set_country_flag = TUR_tsk_did_corvette
+		}
+		4 = {
+			modifier = { factor = 0 OR = { has_country_flag = TUR_tsk_did_navlab TUR_tsk_can_navlab = no } }
+			set_country_flag = TUR_tsk_pick_navlab
+			set_country_flag = TUR_tsk_did_navlab
+		}
+		4 = {
+			modifier = { factor = 0 OR = { has_country_flag = TUR_tsk_did_night TUR_tsk_can_night = no } }
+			set_country_flag = TUR_tsk_pick_night
+			set_country_flag = TUR_tsk_did_night
+		}
+		4 = {
+			modifier = { factor = 0 OR = { has_country_flag = TUR_tsk_did_command TUR_tsk_can_command = no } }
+			set_country_flag = TUR_tsk_pick_command
+			set_country_flag = TUR_tsk_did_command
+		}
+		4 = {
+			modifier = { factor = 0 OR = { has_country_flag = TUR_tsk_did_concealment TUR_tsk_can_concealment = no } }
+			set_country_flag = TUR_tsk_pick_concealment
+			set_country_flag = TUR_tsk_did_concealment
+		}
+		4 = {
+			modifier = { factor = 0 OR = { has_country_flag = TUR_tsk_did_support TUR_tsk_can_support = no } }
+			set_country_flag = TUR_tsk_pick_support
+			set_country_flag = TUR_tsk_did_support
+		}
+		4 = {
+			modifier = { factor = 0 OR = { has_country_flag = TUR_tsk_did_selection TUR_tsk_can_selection = no } }
+			set_country_flag = TUR_tsk_pick_selection
+			set_country_flag = TUR_tsk_did_selection
+		}
+		4 = {
+			modifier = { factor = 0 OR = { has_country_flag = TUR_tsk_did_small_arms TUR_tsk_can_small_arms = no } }
+			set_country_flag = TUR_tsk_pick_small_arms
+			set_country_flag = TUR_tsk_did_small_arms
+		}
+		4 = {
+			modifier = { factor = 0 OR = { has_country_flag = TUR_tsk_did_black_sea TUR_tsk_can_black_sea = no } }
+			set_country_flag = TUR_tsk_pick_black_sea
+			set_country_flag = TUR_tsk_did_black_sea
+		}
+		4 = {
+			modifier = { factor = 0 OR = { has_country_flag = TUR_tsk_did_reserve TUR_tsk_can_reserve = no } }
+			set_country_flag = TUR_tsk_pick_reserve
+			set_country_flag = TUR_tsk_did_reserve
+		}
+		4 = {
+			modifier = { factor = 0 OR = { has_country_flag = TUR_tsk_did_signals TUR_tsk_can_signals = no } }
+			set_country_flag = TUR_tsk_pick_signals
+			set_country_flag = TUR_tsk_did_signals
+		}
+		4 = {
+			modifier = { factor = 0 OR = { has_country_flag = TUR_tsk_did_shipyard TUR_tsk_can_shipyard = no } }
+			set_country_flag = TUR_tsk_pick_shipyard
+			set_country_flag = TUR_tsk_did_shipyard
+		}
+		4 = {
+			modifier = { factor = 0 OR = { has_country_flag = TUR_tsk_did_arsenal TUR_tsk_can_arsenal = no } }
+			set_country_flag = TUR_tsk_pick_arsenal
+			set_country_flag = TUR_tsk_did_arsenal
+		}
+		4 = {
+			modifier = { factor = 0 OR = { has_country_flag = TUR_tsk_did_corridor TUR_tsk_can_corridor = no } }
+			set_country_flag = TUR_tsk_pick_corridor
+			set_country_flag = TUR_tsk_did_corridor
+		}
+		4 = {
+			modifier = { factor = 0 OR = { has_country_flag = TUR_tsk_did_dispersal TUR_tsk_can_dispersal = no } }
+			set_country_flag = TUR_tsk_pick_dispersal
+			set_country_flag = TUR_tsk_did_dispersal
+		}
+		2 = {
+			modifier = { factor = 0 OR = { has_country_flag = TUR_tsk_did_straits TUR_tsk_can_straits = no } }
+			modifier = { factor = 0.1 is_ai = yes }
+			set_country_flag = TUR_tsk_pick_straits
+			set_country_flag = TUR_tsk_did_straits
+		}
+		2 = {
+			modifier = { factor = 0 OR = { has_country_flag = TUR_tsk_did_highland TUR_tsk_can_highland = no } }
+			modifier = { factor = 0.1 is_ai = yes }
+			set_country_flag = TUR_tsk_pick_highland
+			set_country_flag = TUR_tsk_did_highland
+		}
+		2 = {
+			modifier = { factor = 0 OR = { has_country_flag = TUR_tsk_did_coast TUR_tsk_can_coast = no } }
+			modifier = { factor = 0.1 is_ai = yes }
+			set_country_flag = TUR_tsk_pick_coast
+			set_country_flag = TUR_tsk_did_coast
+		}
+		4 = {
+			modifier = { factor = 0 OR = { has_country_flag = TUR_tsk_did_mobilization TUR_tsk_can_mobilization = no } }
+			set_country_flag = TUR_tsk_pick_mobilization
+			set_country_flag = TUR_tsk_did_mobilization
+		}
+		4 = {
+			modifier = { factor = 0 OR = { has_country_flag = TUR_tsk_did_motor_pool TUR_tsk_can_motor_pool = no } }
+			set_country_flag = TUR_tsk_pick_motor_pool
+			set_country_flag = TUR_tsk_did_motor_pool
+		}
+		4 = {
+			modifier = { factor = 0 OR = { has_country_flag = TUR_tsk_did_field_signals TUR_tsk_can_field_signals = no } }
+			set_country_flag = TUR_tsk_pick_field_signals
+			set_country_flag = TUR_tsk_did_field_signals
+		}
+		4 = {
+			modifier = { factor = 0 OR = { has_country_flag = TUR_tsk_did_joint TUR_tsk_can_joint = no } }
+			set_country_flag = TUR_tsk_pick_joint
+			set_country_flag = TUR_tsk_did_joint
+		}
+	}
+}
+
+TUR_tsk_pressure = {
+	set_country_flag = TUR_tsk_offer
+	set_country_flag = TUR_tsk_demand
+	set_country_flag = { flag = TUR_tsk_rest days = 180 value = 1 }
+	TUR_tsk_choose = yes
+	country_event = { id = tur_tsk.4 }
+}
+
+TUR_tsk_operation = {
+	if = {
+		limit = { TUR_tsk_active = yes TUR_tsk_conflict = yes }
+		set_country_flag = { flag = TUR_tsk_recent days = 90 value = 1 }
+		if = {
+			limit = { has_active_mission = TUR_tsk_job_ops }
+			add_to_variable = { TUR_tsk_progress = 1 }
+		}
+	}
+}
+
+TUR_tsk_accept_demand = {
+	clr_country_flag = TUR_tsk_offer
+	set_country_flag = TUR_tsk_task
+	if = {
+		limit = { has_country_flag = TUR_tsk_pick_budget }
+		set_variable = { TUR_tsk_base = military_law }
+		set_variable = { TUR_tsk_progress = 0 }
+		activate_mission = TUR_tsk_job_budget
+		if = { limit = { has_country_flag = TUR_tsk_bargain } add_days_mission_timeout = { mission = TUR_tsk_job_budget days = 60 } }
+	}
+	else_if = {
+		limit = { has_country_flag = TUR_tsk_pick_audit }
+		set_variable = { TUR_tsk_base = corruption_level }
+		activate_mission = TUR_tsk_job_audit
+		if = { limit = { has_country_flag = TUR_tsk_bargain } add_days_mission_timeout = { mission = TUR_tsk_job_audit days = 60 } }
+	}
+	else_if = {
+		limit = { has_country_flag = TUR_tsk_pick_base }
+		159 = { set_variable = { TUR.TUR_tsk_base = THIS.building_level@air_base } }
+		set_variable = { TUR_tsk_level = TUR_tsk_base }
+		activate_mission = TUR_tsk_job_base
+		if = { limit = { has_country_flag = TUR_tsk_bargain } add_days_mission_timeout = { mission = TUR_tsk_job_base days = 60 } }
+	}
+	else_if = {
+		limit = { has_country_flag = TUR_tsk_pick_ops }
+		set_variable = { TUR_tsk_progress = 0 }
+		activate_mission = TUR_tsk_job_ops
+		if = { limit = { has_country_flag = TUR_tsk_bargain } add_days_mission_timeout = { mission = TUR_tsk_job_ops days = 60 } }
+	}
+	else_if = {
+		limit = { has_country_flag = TUR_tsk_pick_strike }
+		activate_mission = TUR_tsk_job_strike
+		if = { limit = { has_country_flag = TUR_tsk_bargain } add_days_mission_timeout = { mission = TUR_tsk_job_strike days = 60 } }
+	}
+	else_if = {
+		limit = { has_country_flag = TUR_tsk_pick_uas }
+		activate_mission = TUR_tsk_job_uas
+		if = { limit = { has_country_flag = TUR_tsk_bargain } add_days_mission_timeout = { mission = TUR_tsk_job_uas days = 60 } }
+	}
+	else_if = {
+		limit = { has_country_flag = TUR_tsk_pick_rotary }
+		activate_mission = TUR_tsk_job_rotary
+		if = { limit = { has_country_flag = TUR_tsk_bargain } add_days_mission_timeout = { mission = TUR_tsk_job_rotary days = 60 } }
+	}
+	else_if = {
+		limit = { has_country_flag = TUR_tsk_pick_airshield }
+		activate_mission = TUR_tsk_job_airshield
+		if = { limit = { has_country_flag = TUR_tsk_bargain } add_days_mission_timeout = { mission = TUR_tsk_job_airshield days = 60 } }
+	}
+	else_if = {
+		limit = { has_country_flag = TUR_tsk_pick_procurement }
+		activate_mission = TUR_tsk_job_procurement
+		if = { limit = { has_country_flag = TUR_tsk_bargain } add_days_mission_timeout = { mission = TUR_tsk_job_procurement days = 60 } }
+	}
+	else_if = {
+		limit = { has_country_flag = TUR_tsk_pick_riflemen }
+		activate_mission = TUR_tsk_job_riflemen
+		if = { limit = { has_country_flag = TUR_tsk_bargain } add_days_mission_timeout = { mission = TUR_tsk_job_riflemen days = 60 } }
+	}
+	else_if = {
+		limit = { has_country_flag = TUR_tsk_pick_academy }
+		activate_mission = TUR_tsk_job_academy
+		if = { limit = { has_country_flag = TUR_tsk_bargain } add_days_mission_timeout = { mission = TUR_tsk_job_academy days = 60 } }
+	}
+	else_if = {
+		limit = { has_country_flag = TUR_tsk_pick_gendarmerie }
+		activate_mission = TUR_tsk_job_gendarmerie
+		if = { limit = { has_country_flag = TUR_tsk_bargain } add_days_mission_timeout = { mission = TUR_tsk_job_gendarmerie days = 60 } }
+	}
+	else_if = {
+		limit = { has_country_flag = TUR_tsk_pick_marines }
+		activate_mission = TUR_tsk_job_marines
+		if = { limit = { has_country_flag = TUR_tsk_bargain } add_days_mission_timeout = { mission = TUR_tsk_job_marines days = 60 } }
+	}
+	else_if = {
+		limit = { has_country_flag = TUR_tsk_pick_corvette }
+		activate_mission = TUR_tsk_job_corvette
+		if = { limit = { has_country_flag = TUR_tsk_bargain } add_days_mission_timeout = { mission = TUR_tsk_job_corvette days = 60 } }
+	}
+	else_if = {
+		limit = { has_country_flag = TUR_tsk_pick_navlab }
+		activate_mission = TUR_tsk_job_navlab
+		if = { limit = { has_country_flag = TUR_tsk_bargain } add_days_mission_timeout = { mission = TUR_tsk_job_navlab days = 60 } }
+	}
+	else_if = {
+		limit = { has_country_flag = TUR_tsk_pick_night }
+		activate_mission = TUR_tsk_job_night
+		if = { limit = { has_country_flag = TUR_tsk_bargain } add_days_mission_timeout = { mission = TUR_tsk_job_night days = 60 } }
+	}
+	else_if = {
+		limit = { has_country_flag = TUR_tsk_pick_command }
+		activate_mission = TUR_tsk_job_command
+		if = { limit = { has_country_flag = TUR_tsk_bargain } add_days_mission_timeout = { mission = TUR_tsk_job_command days = 60 } }
+	}
+	else_if = {
+		limit = { has_country_flag = TUR_tsk_pick_concealment }
+		activate_mission = TUR_tsk_job_concealment
+		if = { limit = { has_country_flag = TUR_tsk_bargain } add_days_mission_timeout = { mission = TUR_tsk_job_concealment days = 60 } }
+	}
+	else_if = {
+		limit = { has_country_flag = TUR_tsk_pick_support }
+		activate_mission = TUR_tsk_job_support
+		if = { limit = { has_country_flag = TUR_tsk_bargain } add_days_mission_timeout = { mission = TUR_tsk_job_support days = 60 } }
+	}
+	else_if = {
+		limit = { has_country_flag = TUR_tsk_pick_selection }
+		activate_mission = TUR_tsk_job_selection
+		if = { limit = { has_country_flag = TUR_tsk_bargain } add_days_mission_timeout = { mission = TUR_tsk_job_selection days = 60 } }
+	}
+	else_if = {
+		limit = { has_country_flag = TUR_tsk_pick_small_arms }
+		activate_mission = TUR_tsk_job_small_arms
+		if = { limit = { has_country_flag = TUR_tsk_bargain } add_days_mission_timeout = { mission = TUR_tsk_job_small_arms days = 60 } }
+	}
+	else_if = {
+		limit = { has_country_flag = TUR_tsk_pick_black_sea }
+		activate_mission = TUR_tsk_job_black_sea
+		if = { limit = { has_country_flag = TUR_tsk_bargain } add_days_mission_timeout = { mission = TUR_tsk_job_black_sea days = 60 } }
+	}
+	else_if = {
+		limit = { has_country_flag = TUR_tsk_pick_reserve }
+		activate_mission = TUR_tsk_job_reserve
+		if = { limit = { has_country_flag = TUR_tsk_bargain } add_days_mission_timeout = { mission = TUR_tsk_job_reserve days = 60 } }
+	}
+	else_if = {
+		limit = { has_country_flag = TUR_tsk_pick_signals }
+		activate_mission = TUR_tsk_job_signals
+		if = { limit = { has_country_flag = TUR_tsk_bargain } add_days_mission_timeout = { mission = TUR_tsk_job_signals days = 60 } }
+	}
+	else_if = {
+		limit = { has_country_flag = TUR_tsk_pick_shipyard }
+		activate_mission = TUR_tsk_job_shipyard
+		if = { limit = { has_country_flag = TUR_tsk_bargain } add_days_mission_timeout = { mission = TUR_tsk_job_shipyard days = 60 } }
+	}
+	else_if = {
+		limit = { has_country_flag = TUR_tsk_pick_arsenal }
+		activate_mission = TUR_tsk_job_arsenal
+		if = { limit = { has_country_flag = TUR_tsk_bargain } add_days_mission_timeout = { mission = TUR_tsk_job_arsenal days = 60 } }
+	}
+	else_if = {
+		limit = { has_country_flag = TUR_tsk_pick_corridor }
+		activate_mission = TUR_tsk_job_corridor
+		if = { limit = { has_country_flag = TUR_tsk_bargain } add_days_mission_timeout = { mission = TUR_tsk_job_corridor days = 60 } }
+	}
+	else_if = {
+		limit = { has_country_flag = TUR_tsk_pick_dispersal }
+		activate_mission = TUR_tsk_job_dispersal
+		if = { limit = { has_country_flag = TUR_tsk_bargain } add_days_mission_timeout = { mission = TUR_tsk_job_dispersal days = 60 } }
+	}
+	else_if = {
+		limit = { has_country_flag = TUR_tsk_pick_straits }
+		activate_mission = TUR_tsk_job_straits
+		if = { limit = { has_country_flag = TUR_tsk_bargain } add_days_mission_timeout = { mission = TUR_tsk_job_straits days = 60 } }
+	}
+	else_if = {
+		limit = { has_country_flag = TUR_tsk_pick_highland }
+		activate_mission = TUR_tsk_job_highland
+		if = { limit = { has_country_flag = TUR_tsk_bargain } add_days_mission_timeout = { mission = TUR_tsk_job_highland days = 60 } }
+	}
+	else_if = {
+		limit = { has_country_flag = TUR_tsk_pick_coast }
+		activate_mission = TUR_tsk_job_coast
+		if = { limit = { has_country_flag = TUR_tsk_bargain } add_days_mission_timeout = { mission = TUR_tsk_job_coast days = 60 } }
+	}
+	else_if = {
+		limit = { has_country_flag = TUR_tsk_pick_mobilization }
+		activate_mission = TUR_tsk_job_mobilization
+		if = { limit = { has_country_flag = TUR_tsk_bargain } add_days_mission_timeout = { mission = TUR_tsk_job_mobilization days = 60 } }
+	}
+	else_if = {
+		limit = { has_country_flag = TUR_tsk_pick_motor_pool }
+		activate_mission = TUR_tsk_job_motor_pool
+		if = { limit = { has_country_flag = TUR_tsk_bargain } add_days_mission_timeout = { mission = TUR_tsk_job_motor_pool days = 60 } }
+	}
+	else_if = {
+		limit = { has_country_flag = TUR_tsk_pick_field_signals }
+		activate_mission = TUR_tsk_job_field_signals
+		if = { limit = { has_country_flag = TUR_tsk_bargain } add_days_mission_timeout = { mission = TUR_tsk_job_field_signals days = 60 } }
+	}
+	else_if = {
+		limit = { has_country_flag = TUR_tsk_pick_joint }
+		activate_mission = TUR_tsk_job_joint
+		if = { limit = { has_country_flag = TUR_tsk_bargain } add_days_mission_timeout = { mission = TUR_tsk_job_joint days = 60 } }
+	}
+}
+
+TUR_tsk_fail = {
+	if = {
+		limit = { TUR_tsk_active = yes has_country_flag = TUR_tsk_task }
+		set_temp_variable = { TUR_tsk_delta = -8 }
+		if = { limit = { has_country_flag = TUR_tsk_bargain } set_temp_variable = { TUR_tsk_delta = -6 } }
+		else_if = { limit = { has_country_flag = TUR_tsk_demand } set_temp_variable = { TUR_tsk_delta = -12 } }
+		else = { set_country_flag = { flag = TUR_tsk_cooldown days = 90 value = 1 } }
+		TUR_tsk_clear_task = yes
+		country_event = { id = tur_tsk.6 }
+		TUR_tsk_change = yes
+	}
+}
+
+TUR_tsk_daily = {
+	if = { limit = { NOT = { has_country_flag = TUR_tsk_initialized } } TUR_tsk_initialize = yes }
+	if = { limit = { has_country_flag = TUR_tsk_war } TUR_tsk_check_war = yes }
+	else_if = { limit = { has_country_flag = TUR_tsk_refused } TUR_tsk_split = yes }
+	else_if = {
+		limit = { NOT = { has_country_flag = TUR_tsk_locked } NOT = { has_country_flag = TUR_tsk_supremacy } }
+		if = {
+			limit = { nationalist_military_junta_are_in_power = yes NOT = { has_country_flag = TUR_tsk_regime } }
+			TUR_tsk_install = yes
+		}
+		else_if = {
+			limit = { nationalist_military_junta_are_in_power = no has_country_flag = TUR_tsk_regime }
+			clr_country_flag = TUR_tsk_regime
+			set_variable = { TUR_tsk_confidence = 50 }
+			set_country_flag = { flag = TUR_tsk_roll days = 120 value = 1 }
+		}
+	}
+	if = {
+		limit = { TUR_tsk_active = yes }
+		if = {
+			limit = { TUR_tsk_conflict = yes }
+			if = { limit = { NOT = { has_country_flag = TUR_tsk_fighting } } set_country_flag = TUR_tsk_fighting }
+		}
+		else_if = {
+			limit = { has_country_flag = TUR_tsk_fighting }
+			clr_country_flag = TUR_tsk_fighting
+			clr_country_flag = TUR_tsk_recent
+		}
+		TUR_tsk_preview = yes
+		if = {
+			limit = { has_active_mission = TUR_tsk_job_budget }
+			if = { limit = { check_variable = { military_law > TUR_tsk_base } } add_to_variable = { TUR_tsk_progress = 1 } }
+			else = { set_variable = { TUR_tsk_progress = 0 } }
+		}
+		else_if = {
+			limit = { has_active_mission = TUR_tsk_job_base }
+			159 = { set_variable = { TUR.TUR_tsk_level = THIS.building_level@air_base } }
+		}
+		if = {
+			limit = { has_country_flag = TUR_tsk_offer TUR_tsk_selected_valid = no }
+			TUR_tsk_clear_task = yes
+			set_country_flag = { flag = TUR_tsk_cooldown days = 30 value = 1 }
+			country_event = { id = tur_tsk.7 }
+		}
+		if = {
+			limit = { NOT = { has_country_flag = TUR_tsk_roll } NOT = { has_country_flag = TUR_tsk_rest } TUR_tsk_free = yes TUR_tsk_any = yes }
+			set_country_flag = { flag = TUR_tsk_roll days = 120 value = 1 }
+			set_temp_variable = { TUR_tsk_chance = 25 }
+			if = { limit = { check_variable = { TUR_tsk_confidence < 31 } } multiply_temp_variable = { TUR_tsk_chance = 2 } }
+			random = { chance = var:TUR_tsk_chance TUR_tsk_pressure = yes }
+		}
+	}
 }
