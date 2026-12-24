@@ -60,3 +60,19 @@ _FORMAT_CASES = {
 )
 def test_texture_format_follows_the_folder(path, expected):
     assert model_standards.texture_format(path) == expected
+
+
+# path -> allowed sizes, or None for any
+_PORTRAIT_SIZE_CASES = {
+    "leader portrait": ("gfx/leaders/USA/portrait.dds", ((156, 210), (38, 51))),
+    "panel folder": ("gfx/leaders/CHI/national_committee/a.dds", None),
+    "panel file": ("gfx/leaders/CZE/spidla.dds", None),
+    "other gui art": ("gfx/interface/topbar/a.dds", None),
+}
+
+
+@pytest.mark.parametrize(
+    "path, expected", _PORTRAIT_SIZE_CASES.values(), ids=_PORTRAIT_SIZE_CASES.keys()
+)
+def test_portrait_sizes_follow_the_folder(path, expected):
+    assert model_standards.portrait_sizes(path) == expected
