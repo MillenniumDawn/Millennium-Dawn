@@ -18,8 +18,9 @@ native timing to confirm a change matters.
 
 Say this to the user. An op is one scripted statement: set a variable, check a
 condition, fire an event, call an effect. A node's count is its own statements plus
-everything it calls. More ops means more work per tick. It is a proxy for cost, not
-measured milliseconds.
+everything it calls. An op inside a math expression counts as 0.75, because the engine
+runs the same operation about 25% faster there. More ops means more work per tick. It is
+a proxy for cost, not measured milliseconds.
 
 The output is a call tree, not a call graph. An effect called from three hooks is
 counted under all three, so tree totals exceed the flat per-hook numbers. That is

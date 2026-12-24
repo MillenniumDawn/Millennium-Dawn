@@ -116,9 +116,9 @@ _SCAN_CASES = {
         'log = "set_variable = { fake = 1 }"\nmy_set_variable = { extra = 1 }',
         [],
     ),
-    "dynamic targets stay whole": (
-        "set_variable = { slots^i = 1 } set_variable = { total@PREV = 1 } set_variable = { count_[i] = 2 }",
-        ["slots^i", "total@PREV", "count_[i]"],
+    "elements are tracked by name": (
+        "set_variable = { slots^i = 1 } set_variable = { ROOT.total@PREV = 1 } set_variable = { count_[i] = 2 }",
+        ["slots", "total", "count_[i]"],
     ),
     "temp only": ("set_temp_variable = { transient = 1 }", []),
     "only the engine write is tracked": (
@@ -525,12 +525,12 @@ def test_only_the_unread_variable_is_reported(tmp_path):
         ["events/empty.txt"],
         ["events/ignored.txt"],
     ],
-    ids=["nothing", "no script", "no writes", "only excluded writes"],
+    ids=["nothing", "no script", "no writes", "only meta_effect names"],
 )
 def test_no_tracked_writes_avoid_the_reference_walk(tmp_path, monkeypatch, staged):
     validator = _mod_with_variables(tmp_path)
     _write(tmp_path, "events/empty.txt", "always = yes")
-    _write(tmp_path, "events/ignored.txt", "set_variable = { slots^index = 1 }")
+    _write(tmp_path, "events/ignored.txt", "set_variable = { slots_[INDEX] = 1 }")
     validator.staged_files = [str(tmp_path / name) for name in staged]
 
     def unexpected_walk(*args, **kwargs):
@@ -540,6 +540,26 @@ def test_no_tracked_writes_avoid_the_reference_walk(tmp_path, monkeypatch, stage
     monkeypatch.setattr(validate_set_variables, "list_files", unexpected_walk)
     validator.run_validations()
     assert not validator._issues
+
+
+@pytest.mark.parametrize(
+    "read, unused",
+    [
+        ("check_variable = { TST_slots^0 > 0 }", False),
+        ("for_each_loop = { array = TST_slots }", False),
+        ("check_variable = { TST_slots_count > 0 }", True),
+        ("check_variable = { index > 0 }", True),
+    ],
+)
+def test_array_elements_are_read_by_the_array_name(tmp_path, read, unused):
+    path = "common/scripted_effects/test.txt"
+    _write(tmp_path, path, "set_variable = { TST_slots^index = 1 }")
+    _write(tmp_path, "events/read.txt", read)
+    validator = Validator(str(tmp_path), use_colors=False, workers=1)
+    validator.run_validations()
+    assert _findings(validator) == (
+        [("TST_slots (refs: 0)", path, 1)] if unused else []
+    )
 
 
 @pytest.mark.parametrize(
