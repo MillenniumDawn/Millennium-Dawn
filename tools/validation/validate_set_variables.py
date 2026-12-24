@@ -16,13 +16,11 @@ from shared_utils import (
     cpu_budget,
     find_mod_root,
     list_files,
-    validation_config,
 )
 from validator_common import (
     BaseValidator,
     FileOpener,
     Severity,
-    drop_partial_matches,
     run_validator_main,
     should_skip_file,
 )
@@ -41,6 +39,10 @@ def _resolve_mod_root(path: str) -> str:
     return find_mod_root(path, ("common", "localisation")) or os.path.abspath(path)
 
 
+# Reads of `slots^i` and `total@ROOT` count under the name in front.
+_SUBSCRIPT_RE = re.compile(r"[\^@].*")
+
+
 def _scan_set_variables(text: str) -> List[Tuple[str, int]]:
     variables = []
     previous, line = 0, 1
@@ -48,7 +50,7 @@ def _scan_set_variables(text: str) -> List[Tuple[str, int]]:
         for name, offset in variable_writes(blank_quoted_strings(text)):
             line += text.count("\n", previous, offset)
             previous = offset
-            variables.append((variable_name(name), line))
+            variables.append((_SUBSCRIPT_RE.sub("", variable_name(name)), line))
     return variables
 
 
@@ -332,7 +334,7 @@ class Validator(BaseValidator):
             display_patterns.update(display)
         return var_ref_counts, dynamic_patterns, display_patterns
 
-    def validate_set_variables(self, false_positives):
+    def validate_set_variables(self):
         self._log_section(
             "Checking set_variable usage (variables set but not referenced)..."
         )
@@ -345,7 +347,8 @@ class Validator(BaseValidator):
             workers=1,
             pool=self._get_pool() if len(scripts) >= 10 else None,
         )
-        tracked = sorted(drop_partial_matches(paths, false_positives))
+        # A meta_effect fills in `[TOKEN]`, so the real name is not in the text.
+        tracked = sorted(name for name in paths if "[" not in name)
         self.log(f"Found {len(tracked)} unique variables set via set_variable")
         if not tracked:
             return
@@ -396,9 +399,7 @@ class Validator(BaseValidator):
         if self.min_references:
             self.log(f"Minimum references required: {self.min_references}")
 
-        self.validate_set_variables(
-            list(validation_config("validate_set_variables", "false_positives"))
-        )
+        self.validate_set_variables()
 
 
 def add_extra_args(parser):

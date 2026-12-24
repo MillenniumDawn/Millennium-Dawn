@@ -56,8 +56,8 @@ def test_collect_definitions_narrows_to_the_staged_files(tmp_path, monkeypatch):
 def test_a_false_positive_name_is_not_reported_as_unused(tmp_path):
     write_under(
         tmp_path,
-        "common/scripted_triggers/years.txt",
-        "trigger_year_2020 = { }\nordinary_trigger = { }\n",
+        "common/scripted_triggers/hooks.txt",
+        "DIPLOMACY_WAR_ENABLE_TRIGGER = { }\nordinary_trigger = { }\n",
     )
 
     validator = _validator(tmp_path)
@@ -65,7 +65,7 @@ def test_a_false_positive_name_is_not_reported_as_unused(tmp_path):
 
     messages = [issue.message for issue in validator._issues]
     assert any("ordinary_trigger" in message for message in messages)
-    assert not any("trigger_year_2020" in message for message in messages)
+    assert not any("DIPLOMACY_WAR" in message for message in messages)
 
 
 def test_a_name_defined_twice_is_reported_at_both_sites(tmp_path):
@@ -99,11 +99,23 @@ def test_an_unreadable_definition_file_does_not_hide_the_rest(tmp_path):
 @pytest.mark.parametrize(
     "name, filename, expected",
     [
-        ("trigger_year_2020", "x.txt", True),
-        ("anything", "00_game_rule_triggers.txt", True),
+        ("DIPLOMACY_WAR_ENABLE_TRIGGER", "x.txt", True),
+        ("DIPLOMACY_WAR_ENABLE_TRIGGER_OVERRIDES_GAME", "x.txt", True),
+        ("is_diplomatic_action_valid_embargo", "x.txt", True),
+        ("should_not_activate_active_crypto_bonuses", "x.txt", True),
+        ("my_should_initiate_resistance", "x.txt", False),
+        ("anything", "00_scripted_triggers.txt", True),
         ("ordinary", "x.txt", False),
     ],
-    ids=["year trigger", "game rule file", "ordinary"],
+    ids=[
+        "diplomacy gate",
+        "diplomacy override",
+        "diplomatic action",
+        "vanilla hook",
+        "longer name",
+        "preset library file",
+        "ordinary",
+    ],
 )
 def test_false_positive_names(name, filename, expected):
     assert V._is_false_positive(name, filename) is expected
