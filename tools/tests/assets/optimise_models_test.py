@@ -11,6 +11,7 @@ np = pytest.importorskip("numpy")
 pytest.importorskip("scipy")
 
 import mesh_pack
+import model_standards
 import optimise_models
 import pdx_mesh
 from shared.suite import mesh_bytes, mesh_plate, mesh_root, with_material
@@ -59,6 +60,7 @@ def test_transplant_moves_geometry_and_keeps_materials():
 
 @pytest.fixture
 def repo(tmp_path, monkeypatch):
+    monkeypatch.setattr(model_standards, "TRIANGLE_TARGETS", (("/weapons/", 1000),))
     monkeypatch.setattr(optimise_models, "REPO_ROOT", tmp_path)
     monkeypatch.setattr(optimise_models, "RUNS", tmp_path / ".optimise-model")
     folder = tmp_path / "gfx/models/units/weapons"
