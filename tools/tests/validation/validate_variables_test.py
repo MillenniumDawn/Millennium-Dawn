@@ -496,9 +496,21 @@ _LIFECYCLE_CASES = {
         "set_{kind}_flag=TST_@ROOT_done\nhas_{kind}_flag=TST_AAA_done",
         [("TST_@ROOT_done", 1), ("TST_AAA_done", 2)],
     ),
+    "different scope words inside literal flag names": (
+        "set_{kind}_flag=TST_@ROOT_done\nhas_{kind}_flag=TST_@FROM_done",
+        [("TST_@FROM_done", 2), ("TST_@ROOT_done", 1)],
+    ),
     "meta_effect template": (
         "set_{kind}_flag=TST_[KIND]_by_@ROOT\nhas_{kind}_flag=TST_gps_by_@PREV",
         [],
+    ),
+    "meta_effect template with a stored tag": (
+        "set_{kind}_flag=TST_[KIND]_by_@ROOT\nhas_{kind}_flag=TST_gps_by_AAA",
+        [],
+    ),
+    "a scoped template cannot match a literal at-sign tag": (
+        "set_{kind}_flag=TST_[KIND]_by_@ROOT\nhas_{kind}_flag=TST_gps_by_@AAA",
+        [("TST_gps_by_@AAA", 2)],
     ),
 }
 

@@ -596,8 +596,10 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   check scoped to a foreign payer is matched only to costs in that payer's scope.
   Known gap: an event chain charge never raises `missing-bankruptcy-guard`.
 - `pp-malus-completion-reward` (WARNING): a literal `add_political_power` loss in a
-  reward. A loss the focus's `available` asks for with `has_political_power > N` is a
-  stated price and is not reported. A gate below the charge is.
+  reward. Every eligible path through `available` must require enough PP from the
+  payer to cover the literal debits that can execute together. The validator uses
+  direct trigger and effect structure for this check. Indirect scripted branches
+  can require manual review.
 - `split-treasury-charges` (WARNING): one reward shows two or more owner treasury
   charges. It counts `modify_treasury_effect` and building effects that read
   `skip_payment`. A `modify_treasury_effect` applying a positive literal is income

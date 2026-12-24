@@ -1236,8 +1236,34 @@ _COVERAGE_VALUE_RE = re.compile(r'"[^"\n]*"|[A-Za-z0-9_.:@^?-]+')
 _COVERAGE_SINGLE_SCOPE_RE = re.compile(r"[A-Z][A-Z0-9]{2}|[0-9]+")
 # Two identical statements need not agree: they roll dice or read temp variables.
 _COVERAGE_UNSTABLE_RE = re.compile(r"\brandom(?:_list)?\s*[=<>]|temp_variable")
+_COVERAGE_TEMP_WRITE_RE = re.compile(
+    r"\b(?:set|add_to|subtract_from|multiply|divide|modulo|round|clamp|clear)_temp_variable\w*\s*="
+)
+_COVERAGE_PREV_RE = re.compile(r"\bPREV\b")
+_COVERAGE_OPAQUE_UNSTABLE_RE = re.compile(
+    rf"{_COVERAGE_UNSTABLE_RE.pattern}|{_COVERAGE_PREV_RE.pattern}"
+)
+_COVERAGE_SCRIPT_CALL_RE = re.compile(r"([A-Za-z0-9_.:@^?-]+)\s*=\s*(?:yes|no)\b")
 _COVERAGE_STATE_PREDICATES = {"has_state_flag", "has_global_flag"}
 _COVERAGE_SEARCH_BUDGET = 20_000
+
+
+def _coverage_depends_on(
+    body: str, definitions: Dict[str, str], pattern: re.Pattern[str]
+) -> bool:
+    """Check a trigger and its scripted calls, including inside opaque blocks."""
+    pending = [body]
+    visited = set()
+    while pending:
+        block = blank_quoted_strings(pending.pop())
+        if pattern.search(block):
+            return True
+        if definitions:
+            for key in _COVERAGE_SCRIPT_CALL_RE.findall(block):
+                if key in definitions and key not in visited:
+                    visited.add(key)
+                    pending.append(definitions[key])
+    return False
 
 
 def _coverage_statements(body: str):
@@ -1354,6 +1380,9 @@ def _coverage_expr(
             if term is None:
                 return None
         elif block is not None and key in {"ROOT", "THIS"}:
+            # Entering the same country again can still change what PREV reads.
+            if _COVERAGE_PREV_RE.search(block):
+                return None
             term = parse(block, () if key == "ROOT" else scope)
             if term is None:
                 return None
@@ -1362,14 +1391,19 @@ def _coverage_expr(
             if term is None:
                 return None
         elif block is not None:
+            if _coverage_depends_on(block, definitions, _COVERAGE_OPAQUE_UNSTABLE_RE):
+                return None
             term = ("atom", (scope, key, operator, " ".join(block.split())))
         elif scalar in {"yes", "no"}:
             atom = (scope, key, operator, "yes")
             definition = definitions.get(key)
             if definition is not None and atom not in links:
-                if _COVERAGE_UNSTABLE_RE.search(definition):
+                if _coverage_depends_on(
+                    definition, definitions, _COVERAGE_OPAQUE_UNSTABLE_RE
+                ):
                     return None
-                # Registered before parsing so a self-reference cannot recurse.
+                # Keep stable predicates opaque when their definitions cannot be parsed.
+                # Register before parsing so a self-reference cannot recurse.
                 links[atom] = None
                 links[atom] = parse(definition)
             term = ("atom", atom)
@@ -1423,6 +1457,17 @@ def _coverage_conjuncts(expr) -> Iterator[tuple]:
         yield expr
 
 
+def _only_literal_receiver_tags(condition) -> bool:
+    return all(
+        not scope
+        and key in {"tag", "original_tag"}
+        and operator == "="
+        and not operand.isdigit()
+        and _COVERAGE_SINGLE_SCOPE_RE.fullmatch(operand)
+        for scope, key, operator, operand in _coverage_atoms(condition)
+    )
+
+
 def _trigger_conditions(
     trigger: str,
     state_event: bool,
@@ -1431,13 +1476,22 @@ def _trigger_conditions(
 ) -> List[tuple]:
     """Every condition a trigger block requires, without the unsupported ones."""
     conditions: List[tuple] = []
+    writes_temps = _coverage_depends_on(trigger, definitions, _COVERAGE_TEMP_WRITE_RE)
     for key, operator, scalar, block in _coverage_statements(trigger) or []:
         value = scalar if block is None else "{" + block + "}"
         expr = _coverage_expr(
-            f"{key} {operator} {value}", state_event, definitions, links
+            f"{key} {operator} {value}",
+            state_event,
+            {} if writes_temps else definitions,
+            links,
         )
         if expr is not None:
-            conditions.extend(_coverage_conjuncts(expr))
+            # A comparison can read a value its trigger just wrote.
+            conditions.extend(
+                condition
+                for condition in _coverage_conjuncts(expr)
+                if not writes_temps or _only_literal_receiver_tags(condition)
+            )
     return conditions
 
 
@@ -1465,10 +1519,7 @@ def _event_stays_closed(
         conditions = [
             condition
             for condition in conditions
-            if all(
-                not scope and key in {"tag", "original_tag"}
-                for scope, key, *_ in _coverage_atoms(condition)
-            )
+            if _only_literal_receiver_tags(condition)
         ]
     return [("not", condition) for condition in conditions]
 

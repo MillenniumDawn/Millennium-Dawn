@@ -1445,17 +1445,21 @@ class Validator(BaseValidator):
     # stored as `flag_USA`. `flag_@USA` and `flag_@ROOT_left` stay as written.
     _SCOPED_FLAG_RE = re.compile(
         r"(.*)@(?:ROOT|FROM|PREV|THIS|OWNER|CONTROLLER|CAPITAL"
-        r"|(?:var|event_target):\S+|[A-Z]+\.\S+)"
+        r"|(?:var|event_target):\S+|[A-Z]+\.\S+)\Z"
     )
     # Civil wars can also produce runtime tags such as `TAG_CW_0`. Narrower than
     # `\w+`, which would capture unrelated lowercase flags.
     _RUNTIME_TAG = r"[A-Z][A-Z0-9_]{1,11}"
 
+    @staticmethod
+    def _flag_template_pattern(name: str) -> str:
+        return r"\w+".join(map(re.escape, re.split(r"\[[^\]]*\]", name)))
+
     @classmethod
     def _build_dynamic_flag_matchers(cls, flags):
         """Patterns for the names each `flag_@SCOPE` can be stored under."""
         return [
-            re.compile(f"^{re.escape(scoped[1])}{cls._RUNTIME_TAG}$")
+            re.compile(f"^{cls._flag_template_pattern(scoped[1])}{cls._RUNTIME_TAG}$")
             for flag in flags
             if (scoped := cls._SCOPED_FLAG_RE.fullmatch(flag))
         ]
@@ -1471,7 +1475,7 @@ class Validator(BaseValidator):
         families = {self._SCOPED_FLAG_RE.sub(r"\1@", name) for name in counterparts}
         # A meta_effect fills in the token of `flag_[TOKEN]_@ROOT`.
         templates = [
-            re.compile(r"\w+".join(map(re.escape, re.split(r"\[[^\]]*\]", family))))
+            re.compile(self._flag_template_pattern(family))
             for family in families
             if "[" in family
         ]

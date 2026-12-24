@@ -46,7 +46,7 @@ _NOT_STATE = "option = { trigger = { NOT = { has_state_flag = foo } } }"
             "news_event",
             True,
         ),
-        # An immediate can change a flag, but not the receiver's tag.
+        # An immediate cannot rewrite a literal tag operand.
         (
             "immediate = { do = yes } trigger = { tag = USA } " + _A,
             "country_event",
@@ -55,6 +55,25 @@ _NOT_STATE = "option = { trigger = { NOT = { has_state_flag = foo } } }"
         (
             "immediate = { do = yes } trigger = { has_country_flag = a } "
             "option = { trigger = { has_country_flag = a } }",
+            "country_event",
+            True,
+        ),
+        (
+            "trigger = { tag = event_target:victim } "
+            "immediate = { FRA = { save_event_target_as = victim } } "
+            "option = { trigger = { tag = event_target:victim } }",
+            "country_event",
+            True,
+        ),
+        (
+            "trigger = { USA = { ROOT = { is_in_faction_with = PREV } } } "
+            "option = { trigger = { FRA = { ROOT = { is_in_faction_with = PREV } } } }",
+            "country_event",
+            True,
+        ),
+        (
+            "trigger = { is_in_faction_with = PREV } "
+            "option = { trigger = { ROOT = { is_in_faction_with = PREV } } }",
             "country_event",
             True,
         ),
@@ -118,6 +137,11 @@ _DEFINITIONS = {
     "site_held": "OR = { AND = { has_country_flag = a controls_state = 1 } "
     "AND = { has_country_flag = b controls_state = 2 } }",
     "dice": "random = 50",
+    "linked_dice": "dice = yes",
+    "compares_previous": "is_in_faction_with = PREV",
+    "zero_roll": "set_temp_variable = { roll = 0 }",
+    "deterministic": "if = { limit = { has_war = yes } has_stability > 0.6 } "
+    "else_if = { limit = { has_stability > 0.3 } has_stability > 0.5 }",
 }
 
 
@@ -147,6 +171,7 @@ _DEFINITIONS = {
         (('has_dlc = "Ab"', 'NOT = { has_dlc = "Cd" }'), True),
         (("check_variable = { temp_variable > 0 }", "always = no"), True),
         (("dice = yes", "dice = no"), True),
+        (("deterministic = yes", "deterministic = no"), False),
         # A scripted trigger's definition ties it to the flags it requires.
         (
             (
@@ -240,6 +265,43 @@ _SHARED_CASES = {
     ),
     "major": ("major = yes " + _WAR, [], []),
     "immediate": ("immediate = { set_country_flag = x } " + _WAR, [], []),
+    "the same variable check after writing its input": (
+        "trigger = { check_variable = { roll > 0.5 } } "
+        + _options("set_temp_variable = { roll = 0 } check_variable = { roll > 0.5 }"),
+        [],
+        [],
+    ),
+    "modulo changes the input of a variable check": (
+        "trigger = { check_variable = { roll > 10 } } "
+        + _options(
+            "modulo_temp_variable = { roll = 5 } check_variable = { roll > 10 }"
+        ),
+        [],
+        [],
+    ),
+    "a scripted trigger can read a different previous scope": (
+        "trigger = { USA = { ROOT = { compares_previous = yes } } } "
+        + _options("FRA = { ROOT = { compares_previous = yes } }"),
+        [],
+        [],
+    ),
+    "a scripted alias to a dice roll does not make a shared gate": (
+        "trigger = { linked_dice = yes } " + _options("linked_dice = yes"),
+        [],
+        [],
+    ),
+    "a scripted dice roll in an opaque scope does not make a shared gate": (
+        "trigger = { any_country = { linked_dice = yes } } "
+        + _options("any_country = { linked_dice = yes }"),
+        [],
+        [],
+    ),
+    "an alias writes the input of a variable check": (
+        "trigger = { check_variable = { roll > 0.5 } } "
+        + _options("zero_roll = yes check_variable = { roll > 0.5 }"),
+        [],
+        [],
+    ),
 }
 
 
