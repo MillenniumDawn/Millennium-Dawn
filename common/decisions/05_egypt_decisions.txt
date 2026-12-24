@@ -5264,6 +5264,7 @@ EGY_bread_subsidies = {
 
 		ai_will_do = {
 			base = 1
+			modifier = { factor = 10 has_active_mission = EGY_imf_first_review }
 			modifier = {
 				factor = 0
 				check_variable = { EGY_bread_pressure > 49 }
@@ -6556,9 +6557,10 @@ EGY_economic_decisions = {
 		is_good = no
 
 		available = {
+			hidden_trigger = { always = no }
 			custom_override_tooltip = {
 				tooltip = EGY_imf_debt_goal_tt
-				check_variable = { debt_ratio < EGY_imf_debt_target }
+				NOT = { check_variable = { debt_ratio > EGY_imf_debt_target } }
 			}
 			custom_override_tooltip = {
 				tooltip = EGY_imf_bread_goal_tt
@@ -6566,20 +6568,25 @@ EGY_economic_decisions = {
 			}
 		}
 
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision EGY_imf_first_review complete"
-			set_variable = { EGY_imf_corruption_target = corruption_level }
-			activate_mission = EGY_imf_second_review
-			newline = yes
-			set_temp_variable = { treasury_change = 4 }
-			modify_treasury_effect = yes
-			set_temp_variable = { debt_change = 4 }
-			modify_debt_effect = yes
-		}
-
 		timeout_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision EGY_imf_first_review timeout"
-			add_timed_idea = { idea = EGY_imf_programme_suspended_idea days = 730 }
+			if = {
+				limit = {
+					NOT = { check_variable = { debt_ratio > EGY_imf_debt_target } }
+					NOT = { check_variable = { EGY_bread_subsidy_level = 1 } }
+				}
+				log = "[GetDateText]: [Root.GetTag]: Decision EGY_imf_first_review passed"
+				set_variable = { EGY_imf_corruption_target = corruption_level }
+				activate_mission = EGY_imf_second_review
+				newline = yes
+				set_temp_variable = { treasury_change = 4 }
+				modify_treasury_effect = yes
+				set_temp_variable = { debt_change = 4 }
+				modify_debt_effect = yes
+			}
+			else = {
+				log = "[GetDateText]: [Root.GetTag]: Decision EGY_imf_first_review failed"
+				add_timed_idea = { idea = EGY_imf_programme_suspended_idea days = 730 }
+			}
 		}
 	}
 
