@@ -2698,7 +2698,6 @@ update_military_rate = {
 		}
 	}
 
-
 	#Industry cost before the level ladder = (naval + mil factories) * inflation / gdp/c modifier * 1.1
 	set_temp_variable = {
 		defence_industry_base = {
@@ -2714,11 +2713,20 @@ update_military_rate = {
 
 	## Calculate the cost of fielded military ##
 	#Shared factors, each read by more than one branch below
-	#Total wage modifier
-	set_temp_variable = { personnel_cost_multiplier = { value = 1 add = modifier@personnel_cost_multiplier_modifier } }
 	#Higher GDP/c makes personnel more expensive (linear approximation 0.004 * gdp/c + 0.129)
 	set_temp_variable = { gdp_defence_modifier_personnel = { value = gdp_per_capita multiply = 0.004 add = 0.129 } }
 	set_temp_variable = { mobilization_level_modifier = { value = 0.25 multiply = def_index add = 0.75 } }
+	#Total wage modifier * GDP/c modifier * mobilization level, shared by land, navy and airforce
+	set_temp_variable = {
+		defence_personnel_factor = {
+			value = 1
+			add = modifier@personnel_cost_multiplier_modifier
+			multiply = gdp_defence_modifier_personnel
+			multiply = mobilization_level_modifier
+		}
+	}
+	#1 while at war, read by the wartime surcharges below
+	set_temp_variable = { defence_at_war = { value = enemies^num greater_than = 0 } }
 
 	### Land ###
 	#Below sets up the personnel cost for mil spending based on how many battalions a country has (divided into special, elite, regular and irregular units)
@@ -2769,14 +2777,9 @@ update_military_rate = {
 
 			# Control factor: scales land against navy and airforce
 			multiply = 0.5
-			multiply = personnel_cost_multiplier
+			multiply = defence_personnel_factor
 			multiply = { value = 1 add = modifier@army_personnel_cost_multiplier_modifier }
-			multiply = gdp_defence_modifier_personnel
-			multiply = mobilization_level_modifier
-			if = {
-				limit = { value = enemies^num greater_than = 0 }
-				multiply = 1.20
-			}
+			multiply = { value = defence_at_war multiply = 0.2 add = 1 }
 			# Control factor: scales personnel against defence industry
 			multiply = 0.00076
 		}
@@ -2785,7 +2788,7 @@ update_military_rate = {
 	#Land equipment
 	#num_equipment is for stockpile, num_equipment_in_armies is for deployed, num_equipment_in_armies_k is for small arms and support eq (1 = 1000 eq)
 	#Each item folds deployed cost + stockpile cost straight into the equipment_operative_cost accumulator
-	set_variable = {
+	set_temp_variable = {
 		equipment_operative_cost = {
 			value = 0
 			# Infantry equipment (per 1000 guns, cost: 0.3M yearly)
@@ -2946,10 +2949,7 @@ update_military_rate = {
 			multiply = @equipment_operative_cost_multiplier
 			multiply = 0.019
 			multiply = 0.001
-			if = {
-				limit = { value = enemies^num greater_than = 0 }
-				multiply = 1.75
-			}
+			multiply = { value = defence_at_war multiply = 0.75 add = 1 }
 			# Equipment cost modifier, inflation, GDP/c (linear approximation 0.015 * gdp/c + 1) and mobilization level
 			multiply = { value = 1 add = modifier@equipment_cost_multiplier_modifier }
 			multiply = inflation_multiplier
@@ -3010,14 +3010,9 @@ update_military_rate = {
 				multiply = 0.25
 			}
 
-			multiply = personnel_cost_multiplier
+			multiply = defence_personnel_factor
 			multiply = { value = 1 add = modifier@navy_personnel_cost_multiplier_modifier }
-			multiply = gdp_defence_modifier_personnel
-			multiply = mobilization_level_modifier
-			if = {
-				limit = { value = enemies^num greater_than = 0 }
-				multiply = 1.50
-			}
+			multiply = { value = defence_at_war multiply = 0.5 add = 1 }
 			# Control factor: scales personnel against defence industry
 			multiply = 0.001
 		}
@@ -3026,7 +3021,6 @@ update_military_rate = {
 	### Airforce ###
 	# Calculate costs for different aircraft types. Cost weights match land/navy ratios.
 	# Stockpiled planes cost 2/3 of deployed planes.
-	set_temp_variable = { stockpiled_cost_multiplier = 0.667 }
 
 	# Calculate total airforce cost
 	set_temp_variable = {
@@ -3037,7 +3031,7 @@ update_military_rate = {
 				value = num_equipment@large_plane_airframe
 				add = num_equipment@large_plane_cas_airframe
 				add = num_equipment@large_plane_awacs_airframe
-				multiply = stockpiled_cost_multiplier
+				multiply = 0.667
 				add = num_deployed_planes_with_type@large_plane_airframe
 				add = num_deployed_planes_with_type@large_plane_cas_airframe
 				add = num_deployed_planes_with_type@large_plane_awacs_airframe
@@ -3053,7 +3047,7 @@ update_military_rate = {
 				add = num_equipment@medium_plane_air_transport_airframe
 				add = num_equipment@medium_plane_maritime_patrol_airframe
 				add = num_equipment@cv_medium_plane_scout_airframe
-				multiply = stockpiled_cost_multiplier
+				multiply = 0.667
 				add = num_deployed_planes_with_type@large_plane_air_transport_airframe
 				add = num_deployed_planes_with_type@large_plane_maritime_patrol_airframe
 				add = num_deployed_planes_with_type@cv_medium_plane_air_transport_airframe
@@ -3073,7 +3067,7 @@ update_military_rate = {
 				add = num_equipment@small_plane_suicide_airframe
 				add = num_equipment@medium_plane_cas_airframe
 				add = num_equipment@cv_medium_plane_cas_airframe
-				multiply = stockpiled_cost_multiplier
+				multiply = 0.667
 				add = num_deployed_planes_with_type@medium_plane_airframe
 				add = num_deployed_planes_with_type@cv_medium_plane_airframe
 				add = num_deployed_planes_with_type@medium_plane_fighter_airframe
@@ -3094,7 +3088,7 @@ update_military_rate = {
 				add = num_equipment@cv_small_plane_naval_bomber_airframe
 				add = num_equipment@small_plane_strike_airframe
 				add = num_equipment@cv_small_plane_strike_airframe
-				multiply = stockpiled_cost_multiplier
+				multiply = 0.667
 				add = num_deployed_planes_with_type@small_plane_airframe
 				add = num_deployed_planes_with_type@small_plane_cas_airframe
 				add = num_deployed_planes_with_type@small_plane_naval_bomber_airframe
@@ -3115,14 +3109,9 @@ update_military_rate = {
 
 			# Control factor: scales airforce against land and navy
 			multiply = 0.071
-			multiply = personnel_cost_multiplier
+			multiply = defence_personnel_factor
 			multiply = { value = 1 add = modifier@airforce_personnel_cost_multiplier_modifier }
-			multiply = gdp_defence_modifier_personnel
-			multiply = mobilization_level_modifier
-			if = {
-				limit = { value = enemies^num greater_than = 0 }
-				multiply = 1.50
-			}
+			multiply = { value = defence_at_war multiply = 0.5 add = 1 }
 			# Control factors: scale personnel against defence industry
 			multiply = 0.001
 			multiply = 0.667
@@ -3133,15 +3122,6 @@ update_military_rate = {
 	#Add up armed forces
 	set_temp_variable = { personnel_cost = { value = land_count add = navy_count add = airforce_count } }
 
-	#Values for breakdown tooltips
-	set_variable = { defence_breakdown_industry = { value = defence_industry_cost multiply = 7 } }
-	set_variable = { defence_breakdown_land = { value = land_count multiply = 7 add = equipment_operative_cost } }
-	set_variable = { defence_breakdown_navy = { value = navy_count multiply = 7 } }
-	set_variable = { defence_breakdown_airforce = { value = airforce_count multiply = 7 } }
-
-	set_variable = { defence_breakdown_industry_gdp_modifier = { value = 8.1 divide = gdp_defence_modifier_industry subtract = 1 } }	#8.1 = maximum modifier; -1 to work with percentages
-	set_variable = { defence_breakdown_personnel_gdp_modifier = { value = gdp_defence_modifier_personnel multiply = 7.752 subtract = 1 } }	#7.752 = minimum modifier; -1 to work with percentages
-
 	# 0.0000003 to 0.0000015 of GDP a day by capability tier, in whole units so no literal risks rounding to zero.
 	set_temp_variable = {
 		cyber_upkeep_tier_unit = {
@@ -3151,11 +3131,23 @@ update_military_rate = {
 			multiply = 7
 		}
 	}
-	# Divide after the tier multiplier so small GDPs do not round the shared unit to zero.
-	set_variable = { cyber_projected_upkeep_tier_1 = { value = cyber_upkeep_tier_unit multiply = 3 divide = 10000 } }
-	set_variable = { cyber_projected_upkeep_tier_2 = { value = cyber_upkeep_tier_unit multiply = 6 divide = 10000 } }
-	set_variable = { cyber_projected_upkeep_tier_3 = { value = cyber_upkeep_tier_unit multiply = 10 divide = 10000 } }
-	set_variable = { cyber_projected_upkeep_tier_4 = { value = cyber_upkeep_tier_unit multiply = 15 divide = 10000 } }
+
+	#Breakdown and cyber tier tooltips are read only by players
+	if = { limit = { is_ai = no }
+		set_variable = { defence_breakdown_industry = { value = defence_industry_cost multiply = 7 } }
+		set_variable = { defence_breakdown_land = { value = land_count multiply = 7 add = equipment_operative_cost } }
+		set_variable = { defence_breakdown_navy = { value = navy_count multiply = 7 } }
+		set_variable = { defence_breakdown_airforce = { value = airforce_count multiply = 7 } }
+
+		set_variable = { defence_breakdown_industry_gdp_modifier = { value = 8.1 divide = gdp_defence_modifier_industry subtract = 1 } }	#8.1 = maximum modifier; -1 to work with percentages
+		set_variable = { defence_breakdown_personnel_gdp_modifier = { value = gdp_defence_modifier_personnel multiply = 7.752 subtract = 1 } }	#7.752 = minimum modifier; -1 to work with percentages
+
+		# Divide after the tier multiplier so small GDPs do not round the shared unit to zero.
+		set_variable = { cyber_projected_upkeep_tier_1 = { value = cyber_upkeep_tier_unit multiply = 3 divide = 10000 } }
+		set_variable = { cyber_projected_upkeep_tier_2 = { value = cyber_upkeep_tier_unit multiply = 6 divide = 10000 } }
+		set_variable = { cyber_projected_upkeep_tier_3 = { value = cyber_upkeep_tier_unit multiply = 10 divide = 10000 } }
+		set_variable = { cyber_projected_upkeep_tier_4 = { value = cyber_upkeep_tier_unit multiply = 15 divide = 10000 } }
+	}
 
 	# Steps of 3, 3, 4 and 5 add up to the 3/6/10/15 tier multipliers above
 	set_variable = {
