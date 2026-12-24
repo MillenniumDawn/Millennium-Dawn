@@ -26,7 +26,6 @@ import disk_cache
 import focus_geometry
 from focus_geometry import HIDE_RULE_PREFIX, HIDE_RULE_TERMS, analyze_layout
 from shared_utils import AVAILABLE_OPEN_RE as _AVAILABLE_BLOCK_START
-from shared_utils import TRIGGER_OPEN_RE as _OPTION_TRIGGER_RE
 from shared_utils import (
     blank_quoted_strings,
     get_staged_files,
@@ -47,6 +46,7 @@ from validate_events import (
     item_payers,
     load_cost_lookups,
     load_event_payments,
+    option_tag_tests,
     split_roles,
     war_target_payers,
 )
@@ -295,7 +295,6 @@ _EVENT_BLOCK_RE = re.compile(r"^(country_event|news_event)\s*=\s*\{", re.M)
 _EVENT_ID_RE = re.compile(r"\bid\s*=\s*([\w.]+)")
 _EVENT_OPTION_RE = word_start_re("option", r"\s*=\s*\{")
 _EVENT_HIDDEN_RE = word_start_re("hidden", r"\s*=\s*yes\b")
-_NEGATION_RE = re.compile(r"\bNOT\s*=\s*\{")
 # Option bookkeeping that is not an outcome: the label, the log line, the AI
 # weight and the visibility trigger. An option with nothing else does nothing.
 _OPTION_NAME_RE = re.compile(r"\bname\s*=\s*[\w.\"]+")
@@ -895,29 +894,35 @@ def _resolve_scripted_effect_chains(
 
 
 def _is_tag_routed(option_bodies: List[str]) -> bool:
-    """True when option-level triggers pin every option to a distinct tag.
+    """True when literal tag triggers show each recipient at most one option.
 
     `poland.47` gives `.a` a `trigger = { original_tag = UKR }` and `.b` a
     `trigger = { original_tag = SOV }`. Ukraine only ever sees `.a`, Russia only
-    `.b` — the event declares two options but hands each recipient exactly one.
-    That is a notification, not an offer, so there is no accept branch to
-    preview. A negated trigger is unanalysable here, so bail and stay noisy.
+    `.b`. `israel.41` gives Hezbollah `.a` with `tag = HEZ` and the sender `.b`
+    with `NOT = { tag = HEZ }`. Either way the event declares two options but
+    hands each recipient one: a notification, not an offer, so there is no
+    accept branch to preview. An ungated option or any trigger other than tag
+    tests and their negations is unanalysable here, so bail and stay noisy.
     """
     if len(option_bodies) < 2:
         return False
-    claimed: Set[str] = set()
+    options = []
     for body in option_bodies:
-        tm = _OPTION_TRIGGER_RE.search(body)
-        if not tm:
+        tests = option_tag_tests(body)
+        if not tests:
             return False
-        tbody, tend = _extract_block(body, tm.start())
-        if tend == -1 or _NEGATION_RE.search(tbody):
-            return False
-        tags = set(_TAG_ASSIGN_RE.findall(tbody))
-        if not tags or tags & claimed:
-            return False
-        claimed |= tags
-    return True
+        options.append(tests)
+    if len({field for tests in options for field, _, _ in tests}) > 1:
+        return False
+    tags = {tag for tests in options for _, tag, _ in tests}
+    return all(
+        sum(
+            all((receiver == tag) == required for _, tag, required in tests)
+            for tests in options
+        )
+        <= 1
+        for receiver in [*tags, None]
+    )
 
 
 def _is_flavor_only(option_bodies: List[str]) -> bool:

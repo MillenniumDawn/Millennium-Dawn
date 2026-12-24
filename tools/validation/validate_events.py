@@ -1498,7 +1498,7 @@ def has_unproved_option_coverage(
     return not _option_triggers_cover_receivers(triggers, event_type, definitions or {})
 
 
-def _news_option_tag_tests(option: str) -> list[tuple[str, str, bool]] | None:
+def option_tag_tests(option: str) -> list[tuple[str, str, bool]] | None:
     """Read a conjunction of literal tag requirements and NOT exclusions."""
     triggers = [block for key, _, block in iter_statements(option) if key == "trigger"]
     if not triggers:
@@ -1539,7 +1539,7 @@ def find_news_option_coverage_issues(body: str) -> list[tuple[str, int]]:
     for key, _, option in fields:
         if key != "option" or option is None:
             continue
-        tests = _news_option_tag_tests(option)
+        tests = option_tag_tests(option)
         if tests is None:
             return []
         options.append(tests)

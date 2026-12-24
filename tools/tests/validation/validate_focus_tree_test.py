@@ -3003,7 +3003,7 @@ def test_owner_costs_through_events(tmp_path, reward, events, cost):
 
 
 # A nested fire is not a definition; tag-routed options give nobody a choice
-# unless the tags overlap, one option is negated or one is ungated.
+# unless the tags overlap, the fallback misses a claimed tag or one is ungated.
 EVENTS = """country_event = {
 \tid = offer.1
 \toption = { name = offer.1.a add_political_power = 10 }
@@ -3082,6 +3082,19 @@ country_event = {
 }
 
 country_event = {
+\tid = routed_open_fallback.1
+\toption = {
+\t\tname = routed_open_fallback.1.a
+\t\ttrigger = { tag = UKR }
+\t\tadd_political_power = 10
+\t}
+\toption = {
+\t\tname = routed_open_fallback.1.b
+\t\ttrigger = { NOT = { tag = SOV } }
+\t}
+}
+
+country_event = {
 \tid = half_routed.1
 \toption = {
 \t\tname = half_routed.1.a
@@ -3124,7 +3137,14 @@ def test_notification_event_ids(tmp_path):
     _write(tmp_path, "events/Unparseable.txt", UNPARSEABLE_EVENTS)
 
     assert _validator(tmp_path)._event_notifications() == frozenset(
-        {"notice.1", "quiet.1", "flavor.1", "routed.1", "quoted.1"}
+        {
+            "notice.1",
+            "quiet.1",
+            "flavor.1",
+            "routed.1",
+            "routed_negated.1",
+            "quoted.1",
+        }
     )
 
 
@@ -3184,14 +3204,49 @@ def test_event_payers(tmp_path, events, payers):
 @pytest.mark.parametrize(
     "options",
     [
-        ["trigger = { tag = UKR }", "trigger = { NOT = { tag = UKR } }"],
+        ["trigger = { tag = UKR }", "trigger = { NOT = { tag = SOV } }"],
+        [
+            "trigger = { tag = UKR }",
+            "trigger = { NOT = { tag = UKR } has_idea = x }",
+        ],
+        [
+            "trigger = { tag = UKR }",
+            "trigger = { NOT = { tag = UKR } }",
+            "trigger = { NOT = { tag = UKR } }",
+        ],
+        ["trigger = { tag = UKR }", "trigger = { NOT = { OR = { tag = UKR } } }"],
+        ["trigger = { tag = UKR }", "trigger = { original_tag = SOV }"],
         ["trigger = { tag = UKR }", "name = x"],
         ["trigger = { tag = UKR }"],
     ],
-    ids=["negated tag", "ungated option", "single option"],
+    ids=[
+        "fallback misses a claimed tag",
+        "fallback with another condition",
+        "two fallbacks",
+        "nested negation",
+        "tag and original_tag mixed",
+        "ungated option",
+        "single option",
+    ],
 )
 def test_options_that_are_not_tag_routed(options):
     assert not V._is_tag_routed(options)
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        ["trigger = { tag = UKR }", "trigger = { NOT = { tag = UKR } }"],
+        [
+            "trigger = { NOT = { tag = UKR } NOT = { tag = SOV } }",
+            "trigger = { tag = UKR }",
+            "trigger = { tag = SOV }",
+        ],
+    ],
+    ids=["complement pair", "fallback first"],
+)
+def test_options_routed_with_a_fallback(options):
+    assert V._is_tag_routed(options)
 
 
 def test_flavor_only_bails_on_an_unbalanced_inert_block():
