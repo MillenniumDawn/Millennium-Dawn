@@ -2,7 +2,11 @@
 
 import pytest
 from shared.suite import write_under_str as _write
-from validate_events import Validator, has_unproved_option_coverage
+from validate_events import (
+    Validator,
+    find_shared_option_conditions,
+    has_unproved_option_coverage,
+)
 
 _A = "option = { trigger = { tag = USA } }"
 _NOT_A = "option = { trigger = { NOT = { tag = USA } } }"
@@ -34,7 +38,32 @@ _NOT_STATE = "option = { trigger = { NOT = { has_state_flag = foo } } }"
             "trigger = { original_tag = USA } "
             "option = { trigger = { original_tag = USA } }",
             "news_event",
+            False,
+        ),
+        # Every country sees a major event, whatever its trigger says of the sender.
+        (
+            "major = yes trigger = { tag = USA } " + _A,
+            "news_event",
             True,
+        ),
+        # An immediate can change a flag, but not the receiver's tag.
+        (
+            "immediate = { do = yes } trigger = { tag = USA } " + _A,
+            "country_event",
+            False,
+        ),
+        (
+            "immediate = { do = yes } trigger = { has_country_flag = a } "
+            "option = { trigger = { has_country_flag = a } }",
+            "country_event",
+            True,
+        ),
+        # The unreadable half of the event trigger does not void the rest.
+        ("trigger = { random = 10 tag = USA } " + _A, "country_event", False),
+        (
+            _A + " option = { trigger = { ROOT = { NOT = { tag = USA } } } }",
+            "country_event",
+            False,
         ),
         ("option = { trigger = { always = yes } }" + _RANDOM, "country_event", False),
         (
@@ -162,6 +191,95 @@ _DEFINITIONS = {
 def test_statement_coverage(triggers, expected):
     body = _options(*triggers)
     assert has_unproved_option_coverage(body, "country_event", _DEFINITIONS) == expected
+
+
+_WAR = _options("has_war = yes tag = USA", "has_war = yes tag = FRA")
+
+# case: (event body, conditions to move, conditions the event trigger has)
+_SHARED_CASES = {
+    "missing from the event trigger": (_WAR, ["has_war = yes"], []),
+    "already in the event trigger": (
+        "trigger = { has_war = yes } " + _WAR,
+        [],
+        ["has_war = yes"],
+    ),
+    "implied by the event trigger": (
+        "trigger = { has_country_flag = a controls_state = 1 } "
+        + _options("site_held = yes"),
+        [],
+        ["site_held = yes"],
+    ),
+    "one option": (_options("has_war = no"), ["NOT = { has_war = yes }"], []),
+    "an option always shows": (_WAR + " option = { name = b }", [], []),
+    "no options": ("trigger = { has_war = yes }", [], []),
+    "nested AND": (
+        _options("AND = { a = 1 b = 1 }", "a = 1 c = 1"),
+        ["a = 1"],
+        [],
+    ),
+    "inside one state scope": (
+        _options("698 = { a = 1 b = 1 }", "698 = { a = 1 b = 2 }"),
+        ["698 = { a = 1 }"],
+        [],
+    ),
+    "the same check in two states": (
+        _options("584 = { a = 1 }", "240 = { a = 1 }"),
+        [],
+        [],
+    ),
+    "blocks and alternatives": (
+        _options("OR = { any_state = { a = 1 } always = no }"),
+        ["OR = { any_state = { a = 1 } always = no }"],
+        [],
+    ),
+    "a dice roll": (_options("random = 50", "random = 50"), [], []),
+    "a malformed gate": (
+        _WAR + " option = { trigger = { a = 1 } trigger = { has_war = yes } }",
+        [],
+        [],
+    ),
+    "major": ("major = yes " + _WAR, [], []),
+    "immediate": ("immediate = { set_country_flag = x } " + _WAR, [], []),
+}
+
+
+@pytest.mark.parametrize(
+    ("body", "movable", "repeated"), _SHARED_CASES.values(), ids=_SHARED_CASES
+)
+def test_shared_option_conditions(body, movable, repeated):
+    assert find_shared_option_conditions(body, "country_event", _DEFINITIONS) == (
+        movable,
+        repeated,
+    )
+
+
+def test_validator_reports_shared_option_conditions(tmp_path):
+    _write(
+        tmp_path,
+        "events/shared.txt",
+        "country_event = { id = move.1 "
+        "option = { trigger = { a = 1 b = 1 } } }\n"
+        "country_event = { id = drop.2 trigger = { a = 1 } "
+        "option = { trigger = { a = 1 } } }\n",
+    )
+    validator = Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
+    validator.validate_shared_option_triggers()
+    assert [(i.line, i.severity, i.category, i.message) for i in validator._issues] == [
+        (
+            1,
+            "warning",
+            "event-option-shared-trigger",
+            "move.1: every option requires `a = 1` and 1 more;"
+            " move it to the event trigger",
+        ),
+        (
+            2,
+            "warning",
+            "event-option-shared-trigger",
+            "drop.2: every option requires `a = 1`;"
+            " the event trigger already requires it, so drop it",
+        ),
+    ]
 
 
 def test_validator_reads_scripted_triggers(tmp_path):

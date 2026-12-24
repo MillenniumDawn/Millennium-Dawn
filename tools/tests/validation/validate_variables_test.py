@@ -315,22 +315,23 @@ def test_flags_and_targets_worker_matches_the_separate_scans(tmp_path):
     assert set(flags["global"][1]) == {"TST_one_g"}
 
 
-def test_dynamic_flag_matcher_only_expands_scope_substitutions():
+# Read back in game: only a closing scope keyword becomes the country's tag.
+def test_dynamic_flag_matcher_only_expands_a_closing_scope():
     patterns = V.Validator._build_dynamic_flag_matchers(
-        ["accords_@ROOT_left", "trade_agreement@USA", "plain_flag"]
+        ["left_@ROOT", "accords_@ROOT_left", "trade_agreement@USA", "plain_flag"]
     )
 
     assert len(patterns) == 1
-    assert patterns[0].match("accords_MOR_left")
-    assert patterns[0].match("accords_MOR_CW_0_left")
-    assert not patterns[0].match("accords_lowercase_left")
+    assert patterns[0].match("left_MOR")
+    assert patterns[0].match("left_MOR_CW_0")
+    assert not patterns[0].match("left_lowercase")
 
 
 def _flag_demo(*lines):
     return "TST_demo = {\n" + "".join(f"\t{line}\n" for line in lines) + "}\n"
 
 
-_DYNAMIC = {"accords_@ROOT_left": "flags.txt"}
+_DYNAMIC = {"accords_left_@ROOT": "flags.txt"}
 
 # case: (check, flags.txt or None, the paths it reports from, the paths that
 #        clear them, (flag, line) per finding)
@@ -342,11 +343,11 @@ _FLAG_REPORT_CASES = {
         {},
         [("TST_gone", 2)],
     ),
-    # `accords_@ROOT_left` is set as `accords_MOR_left` at runtime.
+    # `accords_left_@ROOT` is set as `accords_left_MOR` at runtime.
     "cleared flag with a dynamic setter": (
         "validate_cleared_flags",
-        _flag_demo("clr_country_flag = accords_MOR_left"),
-        {"accords_MOR_left": "flags.txt"},
+        _flag_demo("clr_country_flag = accords_left_MOR"),
+        {"accords_left_MOR": "flags.txt"},
         _DYNAMIC,
         [],
     ),
@@ -380,8 +381,8 @@ _FLAG_REPORT_CASES = {
     ),
     "read flag with a dynamic setter": (
         "validate_missing_flags",
-        _flag_demo("has_country_flag = accords_MOR_left"),
-        {"accords_MOR_left": "flags.txt"},
+        _flag_demo("has_country_flag = accords_left_MOR"),
+        {"accords_left_MOR": "flags.txt"},
         _DYNAMIC,
         [],
     ),
@@ -401,8 +402,8 @@ _FLAG_REPORT_CASES = {
     ),
     "set flag with a dynamic reader": (
         "validate_unused_flags",
-        _flag_demo("set_country_flag = accords_MOR_left"),
-        {"accords_MOR_left": "flags.txt"},
+        _flag_demo("set_country_flag = accords_left_MOR"),
+        {"accords_left_MOR": "flags.txt"},
         _DYNAMIC,
         [],
     ),
@@ -425,7 +426,7 @@ def test_flag_reports(tmp_path, check, content, reported, matched, expected):
     candidates = {
         name: sites.get(name, (filename, 0)) for name, filename in reported.items()
     }
-    getattr(validator, check)("country", [], candidates, matched)
+    getattr(validator, check)("country", candidates, matched)
 
     assert _found(validator) == [(flag, _FLAGS, line) for flag, line in expected]
 
@@ -467,7 +468,36 @@ _LIFECYCLE_CASES = {
         [("TST_missing", 2)],
     ),
     "dynamic counterpart": (
+        "set_{kind}_flag=TST_done_@ROOT\nhas_{kind}_flag=TST_done_AAA",
+        [],
+    ),
+    "literal counterpart": (
+        "set_{kind}_flag=TST_done_AAA\nhas_{kind}_flag=TST_done_@FROM",
+        [],
+    ),
+    "another scope": (
+        "set_{kind}_flag=TST_done_@ROOT\nhas_{kind}_flag=TST_done_@PREV",
+        [],
+    ),
+    "scoped flag without a setter": (
+        "has_{kind}_flag=TST_gone_@ROOT",
+        [("TST_gone_@ROOT", 1)],
+    ),
+    # The engine leaves a literal tag after @ as text, so ROOT never sets this one.
+    "tag after @": (
+        "set_{kind}_flag=TST_done_@ROOT\nhas_{kind}_flag=TST_done_@AAA",
+        [("TST_done_@AAA", 2), ("TST_done_@ROOT", 1)],
+    ),
+    "tag after @ on both sides": (
+        "set_{kind}_flag=TST_done_@AAA\nhas_{kind}_flag=TST_done_@AAA",
+        [],
+    ),
+    "scope before more text": (
         "set_{kind}_flag=TST_@ROOT_done\nhas_{kind}_flag=TST_AAA_done",
+        [("TST_@ROOT_done", 1), ("TST_AAA_done", 2)],
+    ),
+    "meta_effect template": (
+        "set_{kind}_flag=TST_[KIND]_by_@ROOT\nhas_{kind}_flag=TST_gps_by_@PREV",
         [],
     ),
 }

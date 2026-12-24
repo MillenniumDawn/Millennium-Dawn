@@ -33,7 +33,6 @@ from shared_utils import (
     iter_statements,
     label_before_brace,
     read_text_under,
-    validation_config,
     word_start_re,
 )
 from shared_utils import extract_block_from_text as _extract_block
@@ -129,10 +128,7 @@ _FOCUS_LOG_RE = word_start_re("log", r"\s*=")
 # they are not flagged.
 _EFFECT_TOOLTIP_START = word_start_re("effect_tooltip", r"\s*=\s*\{")
 _PP_MALUS_RE = word_start_re("add_political_power", r"\s*=\s*(-\d+(?:\.\d+)?)\b")
-
-_PP_MALUS_EXEMPT_FOCUS_IDS = frozenset(
-    validation_config("validate_focus_tree", "pp_malus_exempt_focus_ids")
-)
+_PP_GATE_RE = word_start_re("has_political_power", r"\s*>\s*(\d+(?:\.\d+)?)")
 
 # ai_will_do staffing/bankruptcy guards (issue #2233 +
 # search-filters.md). Building type -> the scripted trigger
@@ -1604,7 +1600,8 @@ def _scan_pp_malus(source: _FocusFile) -> List[Tuple[str, str, int]]:
 
     Occurrences inside an effect_tooltip = { } subtree are skipped — those
     preview a PP change applied elsewhere (e.g. a select_effect) rather
-    than executing the malus.
+    than executing the malus. So is a charge that `available` asks the player
+    to hold first: that is a stated price.
     """
     text = source.text
     out: List[Tuple[str, str, int]] = []
@@ -1612,11 +1609,23 @@ def _scan_pp_malus(source: _FocusFile) -> List[Tuple[str, str, int]]:
         if not _PP_MALUS_RE.search(text, block.start, block.end):
             continue
         focus_id = block.focus_id if block.focus_id is not None else "?"
+        held = max(
+            (
+                float(amount)
+                for key, _value, gate in iter_statements(block.body)
+                if key == "available" and gate is not None
+                for amount in _PP_GATE_RE.findall(gate)
+            ),
+            default=0.0,
+        )
         for _, rstart, rend in _iter_reward_blocks(
             text, block.start, block.end, pairs=source.pairs
         ):
             tooltip_spans = _effect_tooltip_spans(text, rstart, rend)
             for match in _PP_MALUS_RE.finditer(text, rstart, rend):
+                # `> 99` asks for the 100 the reward takes.
+                if held and -float(match.group(1)) <= held + 1:
+                    continue
                 if not any(
                     start <= match.start() < end for start, end in tooltip_spans
                 ):
@@ -2793,7 +2802,7 @@ class Validator(BaseValidator):
         only. Scope is the literal-negative-number pattern: variable forms
         and timed lose-PP ideas are not detected. effect_tooltip previews of
         a PP change applied elsewhere (e.g. via select_effect) are skipped, as
-        are the focuses in _PP_MALUS_EXEMPT_FOCUS_IDS.
+        is a charge the focus's `available` asks for.
         """
         self._log_section("Checking for PP malus in focus completion_reward...")
 
@@ -2807,7 +2816,6 @@ class Validator(BaseValidator):
             )
             for rel, maluses in self._reportable_results("pp_malus")
             for focus_id, _fp, line in maluses
-            if focus_id not in _PP_MALUS_EXEMPT_FOCUS_IDS
         ]
 
         self._report(

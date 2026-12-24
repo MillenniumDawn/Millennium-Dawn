@@ -1568,6 +1568,21 @@ _PP_MALUS_CASES = {
         "bypass = {\n\t\t\tadd_political_power = -50\n\t\t}",
         set(),
     ),
+    "price asked for in available": (
+        "if = { limit = { has_war = yes } add_political_power = -50 }",
+        "available = { OR = { has_war = no has_political_power > 49 } }",
+        set(),
+    ),
+    "available asks for less": (
+        "add_political_power = -50",
+        "available = { has_political_power > 48 }",
+        {"TAG_focus_a"},
+    ),
+    "price asked for elsewhere": (
+        "add_political_power = -50",
+        "bypass = { has_political_power > 50 }",
+        {"TAG_focus_a"},
+    ),
 }
 
 
@@ -1579,21 +1594,13 @@ def test_pp_malus_worker(tmp_path, reward, extra, expected):
     assert {d[0] for d in source.pp_malus()} == expected
 
 
-@pytest.mark.parametrize(
-    "focus_id, warnings",
-    [("TAG_focus_a", 1), (sorted(V._PP_MALUS_EXEMPT_FOCUS_IDS)[0], 0)],
-    ids=["warning, not error", "exempt focus"],
-)
-def test_pp_malus_report(tmp_path, focus_id, warnings):
+def test_pp_malus_is_a_warning(tmp_path):
     _focus_file(
-        tmp_path,
-        PP_TEMPLATE.format(reward="add_political_power = -100", extra="").replace(
-            "TAG_focus_a", focus_id
-        ),
+        tmp_path, PP_TEMPLATE.format(reward="add_political_power = -100", extra="")
     )
     v = _validator(tmp_path)
     v.validate_pp_malus_in_rewards()
-    assert (v.warnings_found, v.errors_found) == (warnings, 0)
+    assert (v.warnings_found, v.errors_found) == (1, 0)
 
 
 # --- ai_will_do guards ------------------------------------------------------
