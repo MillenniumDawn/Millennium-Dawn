@@ -318,13 +318,20 @@ class SelfTargetScanner:
     def _calls(self, start: int, end: int, current: Optional[_Pass]) -> None:
         if current is None or not current.hits_root():
             return
+        # An array loop keeps the caller's scope, so only the element can be compared.
+        skip = (
+            "NOT = { tag = ROOT }"
+            if current.value is None
+            else f"check_variable = {{ var = {current.value} "
+            "value = ROOT.id compare = not_equals }"
+        )
         for match in _CALL_RE.finditer(self.text, start, end):
             self.findings.append(
                 (
                     line_for_offset(self.offsets, match.start()),
                     f"change_influence_percentage = yes targets each country of "
                     f"{current.loop} (line {current.line}), which can include ROOT; "
-                    f"skip ROOT with limit = {{ NOT = {{ tag = ROOT }} }}",
+                    f"skip ROOT with limit = {{ {skip} }}",
                 )
             )
 
