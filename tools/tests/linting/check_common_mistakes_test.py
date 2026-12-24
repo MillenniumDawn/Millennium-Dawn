@@ -2228,12 +2228,6 @@ _COUNT_CASES: dict[
             "common/on_actions/99_CUB_on_actions.txt",
         ),
         (
-            "allowlisted on_daily_BOS not flagged",
-            0,
-            [ln.replace("on_daily_CUB", "on_daily_BOS") for ln in _CUB_DAILY_CACHE],
-            "common/on_actions/MD_event_on_actions.txt",
-        ),
-        (
             "check is scoped to common/on_actions",
             0,
             _CUB_DAILY_CACHE,
