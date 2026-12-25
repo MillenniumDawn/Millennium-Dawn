@@ -183,9 +183,7 @@ BATCHES: Dict[str, Tuple[ValidatorSpec, ...]] = {
             ("common", "events", "history"),
             strict=False,
         ),
-        ValidatorSpec(
-            "ai-weight-order", "validate_ai_weight_order.py", ("common", "events")
-        ),
+        ValidatorSpec("ai", "validate_ai.py", ("common", "events", "history")),
         ValidatorSpec("technologies", "validate_technologies.py", ("common",)),
         ValidatorSpec("special-projects", "validate_special_projects.py", ("common",)),
         ValidatorSpec(
@@ -200,6 +198,11 @@ BATCHES: Dict[str, Tuple[ValidatorSpec, ...]] = {
             strict=False,
         ),
         ValidatorSpec("file-naming", "validate_file_naming.py", ("common", "events")),
+        ValidatorSpec(
+            "script-bundles",
+            "validate_script_bundles.py",
+            ("common", "events", "history", "tests"),
+        ),
         ValidatorSpec(
             "party-loc",
             "validate_party_loc.py",
@@ -302,7 +305,9 @@ def _node_aliases(node: str) -> Set[str]:
 
 def _import_names(tree: ast.AST) -> Set[str]:
     names: Set[str] = set()
-    for item in ast.walk(tree):
+    pending = [tree]
+    while pending:
+        item = pending.pop()
         if isinstance(item, ast.Import):
             names.update(alias.name for alias in item.names)
         elif isinstance(item, ast.ImportFrom):
@@ -313,6 +318,9 @@ def _import_names(tree: ast.AST) -> Set[str]:
                 names.update(alias.name for alias in item.names)
                 if item.module:
                     names.add(item.module.rsplit(".", 1)[-1])
+        elif not isinstance(item, ast.expr):
+            # An expression cannot contain an import statement.
+            pending.extend(ast.iter_child_nodes(item))
     return names
 
 
@@ -334,7 +342,6 @@ def _build_import_graph(nodes: Optional[Dict[str, str]] = None) -> Dict[str, Set
             with open(path, "r", encoding="utf-8") as handle:
                 tree = ast.parse(handle.read(), filename=path)
         except OSError, SyntaxError, ValueError:
-            graph[node] = set()  # Conservative: treat as importing nothing.
             continue
         for name in _import_names(tree):
             target = by_alias.get(name)

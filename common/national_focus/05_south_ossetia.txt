@@ -1132,21 +1132,14 @@ focus_tree = {
 
 		prerequisite = { focus = SOO_Dzuarikau_Tskhinvali_pipeline }
 
-		search_filters = { FOCUS_FILTER_OSSETIA_MAIN FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_OSSETIA_MAIN FOCUS_FILTER_INDUSTRY FOCUS_FILTER_EXPENDITURE }
 
 		available = { owns_state = 705 }
 
 		completion_reward = {
 			log = "[GetDateText]: [THIS.GetTag]: focus SOO_Revive_soviet_era_works"
-			705 = {
-				add_extra_state_shared_building_slots = 1
-				add_building_construction = {
-					type = industrial_complex
-					level = 1
-					instant_build = yes
-				}
-			}
-			set_temp_variable = { treasury_change = -9.50 }
+			705 = { add_extra_state_shared_building_slots = 1 }
+			set_temp_variable = { treasury_change = -2 }
 			modify_treasury_effect = yes
 			decrease_centralization = yes
 			add_ideas = SOO_The_soviet_era_Works_state_mod5
@@ -1160,7 +1153,7 @@ focus_tree = {
 			}
 			modifier = {
 				factor = 0
-				can_staff_an_industrial_complex = no
+				check_variable = { treasury < 2 }
 			}
 		}
 	}
@@ -1293,20 +1286,11 @@ focus_tree = {
 			log = "[GetDateText]: [THIS.GetTag]: focus SOO_private_sector"
 			set_temp_variable = { temp_opinion = 5 }
 			change_small_medium_business_owners_opinion = yes
-			one_office_construction = yes
+			set_temp_variable = { temp_productivity_change = 25 }
+			flat_productivity_change_effect = yes
 		}
 
-		ai_will_do = {
-			base = 155
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-			modifier = {
-				factor = 0
-				can_staff_an_offices = no
-			}
-		}
+		ai_will_do = { base = 155 }
 	}
 
 	focus = {
@@ -1322,18 +1306,25 @@ focus_tree = {
 		prerequisite = { focus = SOO_private_sector }
 		prerequisite = { focus = SOO_increase_tolls_on_Roki_Tunnel }
 
-		search_filters = { FOCUS_FILTER_OSSETIA_MAIN }
+		search_filters = { FOCUS_FILTER_OSSETIA_MAIN FOCUS_FILTER_INFRASTRUCTURE FOCUS_FILTER_EXPENDITURE }
 
 		available = { owns_state = 705 }
 
 		completion_reward = {
 			log = "[GetDateText]: [THIS.GetTag]: focus SOO_Develop_Tskhinvali"
-			one_random_infrastructure = yes
+			if = { limit = { any_controlled_state = { infrastructure_random_build_loc = yes } }
+				one_random_infrastructure = yes
+			}
 			705 = { add_dynamic_modifier = { modifier = SOO_Tskhinvali_district } }
 		}
 
 		ai_will_do = {
 			base = 155
+			modifier = {
+				factor = 0
+				check_variable = { treasury < 3.5 }
+				any_controlled_state = { infrastructure_random_build_loc = yes }
+			}
 			modifier = {
 				factor = 0
 				has_active_mission = bankruptcy_incoming_collapse
@@ -1353,18 +1344,25 @@ focus_tree = {
 
 		prerequisite = { focus = SOO_Develop_Tskhinvali }
 
-		search_filters = { FOCUS_FILTER_OSSETIA_MAIN }
+		search_filters = { FOCUS_FILTER_OSSETIA_MAIN FOCUS_FILTER_INFRASTRUCTURE FOCUS_FILTER_EXPENDITURE }
 
 		available = { owns_state = 705 }
 
 		completion_reward = {
 			log = "[GetDateText]: [THIS.GetTag]: focus SOO_Develop_Java"
-			one_random_infrastructure = yes
+			if = { limit = { any_controlled_state = { infrastructure_random_build_loc = yes } }
+				one_random_infrastructure = yes
+			}
 			705 = { add_dynamic_modifier = { modifier = SOO_Java_townlet } }
 		}
 
 		ai_will_do = {
 			base = 155
+			modifier = {
+				factor = 0
+				check_variable = { treasury < 3.5 }
+				any_controlled_state = { infrastructure_random_build_loc = yes }
+			}
 			modifier = {
 				factor = 0
 				has_active_mission = bankruptcy_incoming_collapse
@@ -1390,20 +1388,12 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [THIS.GetTag]: focus SOO_konserv_zavod"
-			one_random_industrial_complex = yes
+			add_ideas = agricultural_investments
+			set_temp_variable = { temp_opinion = 5 }
+			change_farmers_opinion = yes
 		}
 
-		ai_will_do = {
-			base = 155
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-			modifier = {
-				factor = 0
-				can_staff_an_industrial_complex = no
-			}
-		}
+		ai_will_do = { base = 155 }
 	}
 
 	focus = {
@@ -1776,21 +1766,12 @@ focus_tree = {
 			log = "[GetDateText]: [THIS.GetTag]: focus SOO_protect_small_business"
 			set_temp_variable = { temp_opinion = 10 }
 			change_small_medium_business_owners_opinion = yes
-			one_office_construction = yes
 			set_temp_variable = { party_popularity_increase = 0.05 }
 			change_relative_party_popularity = yes
 		}
 
 		ai_will_do = {
 			base = 155
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-			modifier = {
-				factor = 0
-				can_staff_an_offices = no
-			}
 			modifier = { factor = 25 has_global_flag = SOO_NATIONALIST_FOCUS_PATH }
 			modifier = { factor = 0 SOO_ai_not_nationalist_path = yes }
 		}
@@ -1808,7 +1789,7 @@ focus_tree = {
 
 		prerequisite = { focus = SOO_anti_birecracy }
 
-		search_filters = { FOCUS_FILTER_OSSETIA_PEOPLE FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_OSSETIA_PEOPLE FOCUS_FILTER_INDUSTRY FOCUS_FILTER_EXPENDITURE }
 
 		available = {
 			OR = {
@@ -1820,10 +1801,11 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [THIS.GetTag]: focus SOO_invest_climat"
-			705 = { add_extra_state_shared_building_slots = 2 }
+			capital_scope = { add_extra_state_shared_building_slots = 2 }
+			set_temp_variable = { temp_productivity_change = 25 }
+			flat_productivity_change_effect = yes
 			set_temp_variable = { treasury_change = -1 }
 			modify_treasury_effect = yes
-			one_office_construction = yes
 		}
 
 		ai_will_do = {
@@ -1834,7 +1816,7 @@ focus_tree = {
 			}
 			modifier = {
 				factor = 0
-				can_staff_an_offices = no
+				check_variable = { treasury < 1 }
 			}
 			modifier = { factor = 25 has_global_flag = SOO_NATIONALIST_FOCUS_PATH }
 			modifier = { factor = 0 SOO_ai_not_nationalist_path = yes }
@@ -3022,19 +3004,12 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [THIS.GetTag]: focus SOO_new_economic"
 			increase_economic_growth = yes
-			two_random_industrial_complex = yes
+			set_temp_variable = { temp_productivity_change = 25 }
+			flat_productivity_change_effect = yes
 		}
 
 		ai_will_do = {
 			base = 155
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-			modifier = {
-				factor = 0
-				can_staff_an_industrial_complex = no
-			}
 			modifier = { factor = 25 has_global_flag = SOO_COMMUNIST_FOCUS_PATH }
 			modifier = { factor = 0 SOO_ai_not_communist_path = yes }
 		}

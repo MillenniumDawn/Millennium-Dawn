@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Dict, List, Set, Tuple
 
 import disk_cache
-from shared_utils import list_files, validation_config
+from shared_utils import cpu_budget, list_files, validation_config
 from validate_gfx_references import (
     _load_vanilla_sprite_manifest,
     sprite_names_from_gfx_text,
@@ -214,6 +214,8 @@ def process_file_for_used_localisations(
         text_file,
         lambda: _scan_loc_token_candidates(text_file, is_sl),
     )
+    if not bracketed and not explicit:
+        return ([], {})
     tokens = _filter_bracket_loc_candidates(bracketed, search_names) | explicit
 
     # Scripted-localisation, GUI, and English localisation files use bracket
@@ -259,6 +261,8 @@ def _map_files(func, args_list, workers, pool, chunksize):
     """Use the caller's pool, map in-process for one worker, else a transient pool."""
     if pool is not None:
         return pool.map(func, args_list, chunksize=chunksize)
+    if workers is None:
+        workers = cpu_budget()
     if workers == 1:
         return [func(args) for args in args_list]
     with Pool(processes=workers) as p:
@@ -386,7 +390,6 @@ class Validator(BaseValidator):
 
     def validate_missing_scripted_localisations(
         self,
-        false_positives,
         defined_locs: List[str],
         used_locs: List[str],
         used_paths: Dict[str, str],
@@ -397,9 +400,7 @@ class Validator(BaseValidator):
 
         defined_locs_lower = [loc.lower() for loc in defined_locs]
         used_lower_to_original = {loc.lower(): loc for loc in used_locs}
-        used_locs_lower = drop_partial_matches(
-            (loc.lower() for loc in used_locs), false_positives
-        )
+        used_locs_lower = [loc.lower() for loc in used_locs]
 
         results = []
         reported = set()
@@ -437,7 +438,6 @@ class Validator(BaseValidator):
 
     def validate_unused_scripted_localisations(
         self,
-        false_positives,
         defined_locs: List[str],
         defined_paths: Dict[str, str],
         used_locs: List[str],
@@ -446,14 +446,13 @@ class Validator(BaseValidator):
             "Checking unused scripted localisations (defined but not used)..."
         )
 
-        unused_only = validation_config(
-            "validate_scripted_localisation", "unused_only_false_positives"
-        )
-
         defined_lower_to_original = {loc.lower(): loc for loc in defined_locs}
         used_locs_lower = [loc.lower() for loc in used_locs]
         defined_locs_lower = drop_partial_matches(
-            (loc.lower() for loc in defined_locs), (*false_positives, *unused_only)
+            (loc.lower() for loc in defined_locs),
+            validation_config(
+                "validate_scripted_localisation", "unused_only_false_positives"
+            ),
         )
 
         results = []
@@ -603,11 +602,6 @@ class Validator(BaseValidator):
             )
             return
 
-        # Entries match as substrings, so a short suffix entry swallows real names.
-        false_positives = list(
-            validation_config("validate_scripted_localisation", "false_positives")
-        )
-
         getter_refs: Dict[str, List[Tuple[str, int]]] = {}
         if self.staged_only:
             # Staged scans cover a handful of files, so they map in-process.
@@ -673,10 +667,10 @@ class Validator(BaseValidator):
             missing_locs, missing_paths = all_used_locs, all_used_paths
 
         self.validate_missing_scripted_localisations(
-            false_positives, all_defined_locs, missing_locs, missing_paths
+            all_defined_locs, missing_locs, missing_paths
         )
         self.validate_unused_scripted_localisations(
-            false_positives, defined_locs, defined_paths, all_used_locs
+            defined_locs, defined_paths, all_used_locs
         )
         self.validate_getter_spelling(all_defined_locs, getter_refs)
 

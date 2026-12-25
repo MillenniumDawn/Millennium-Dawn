@@ -31,7 +31,7 @@ NATO_decisions = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove NATO_ask_to_join_f35_program"
+			log = "[GetDateText]: [Root.GetTag]: Decision remove NATO_ask_to_join_f35_program"
 			USA = { country_event = usa.89 }
 		}
 
@@ -45,7 +45,7 @@ NATO_decisions = {
 		cost = 100
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision leave_NATO"
+			log = "[GetDateText]: [Root.GetTag]: Decision leave_NATO"
 			NATO_leave = yes
 		}
 
@@ -229,7 +229,7 @@ NATO_decisions = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision show_non_ratified_countries"
+			log = "[GetDateText]: [Root.GetTag]: Decision show_non_ratified_countries"
 			for_each_scope_loop = {
 				array = global.nato_members
 				tooltip = TT_ALL_NATO_MEMBER_NATIONS_GAIN
@@ -250,6 +250,11 @@ NATO_decisions = {
 		available = {
 			has_government = democratic
 			has_elections = yes
+			has_war = no
+			if = {
+				limit = { NATO_gate_candidate = yes }
+				NATO_gate_aspirant_ready = yes
+			}
 			if = {
 				limit = { original_tag = SWI }
 				NOT = {
@@ -273,7 +278,7 @@ NATO_decisions = {
 		cost = 150
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision become_NATO_aspirant"
+			log = "[GetDateText]: [Root.GetTag]: Decision become_NATO_aspirant"
 			for_each_scope_loop = {
 				array = global.nato_members
 				tooltip = TT_ALL_NATO_MEMBER_NATIONS_GAIN
@@ -285,6 +290,10 @@ NATO_decisions = {
 				}
 			}
 			set_country_flag = NATO_Aspirant
+			if = {
+				limit = { NATO_gate_candidate = yes }
+				hidden_effect = { NATO_gate_record_sov_influence = yes }
+			}
 			update_nato_dirty_variable = yes
 		}
 
@@ -470,10 +479,16 @@ NATO_decisions = {
 				factor = 0
 				date < 2002.1.1
 			}
-			# Historical AI mostly follows the real accession timeline.
+			# Historical AI follows the real accession timeline. Ukraine and Georgia keep their gated accession steps.
 			modifier = {
 				factor = 0.1
 				is_historical_focus_on = yes
+				NATO_gate_candidate = yes
+			}
+			modifier = {
+				factor = 0
+				is_historical_focus_on = yes
+				NATO_gate_candidate = no
 				NOT = {
 					OR = {
 						AND = {
@@ -557,6 +572,11 @@ NATO_decisions = {
 			has_government = democratic
 			has_elections = yes
 			has_added_tension_amount < 5
+			has_war = no
+			if = {
+				limit = { NATO_gate_candidate = yes }
+				NATO_gate_map_ready = yes
+			}
 			custom_trigger_tooltip = {
 				tooltip = TT_NO_MILITARY_INTERNAL_FACTION
 				NOT = { has_idea = the_military }
@@ -593,8 +613,12 @@ NATO_decisions = {
 		cost = 100
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision finish_NATO_membership_action_plan"
+			log = "[GetDateText]: [Root.GetTag]: Decision finish_NATO_membership_action_plan"
 			set_country_flag = NATO_Accession_Voting
+			if = {
+				limit = { NATO_gate_candidate = yes }
+				hidden_effect = { NATO_gate_record_sov_influence = yes }
+			}
 			add_to_array = { global.NATO_Accession_Candidates = THIS }
 			NATO_auto_ratify_accession = yes
 			# Refresh the ratification GUI so members see the new candidate without reopening the tab.
@@ -663,12 +687,13 @@ NATO_decisions = {
 				is_subject = no
 			}
 			NOT = { has_country_flag = NATO_Ratified_@FROM }
+			NOT = { NATO_gate_member_opposes_from = yes }
 		}
 
 		cost = 20
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision ratify_country_accession target: [From.GetName]"
+			log = "[GetDateText]: [Root.GetTag]: Decision ratify_country_accession target: [From.GetTag]"
 			hidden_effect = { set_country_flag = NATO_Ratified_@FROM }
 			update_nato_dirty_variable = yes
 		}
@@ -738,7 +763,6 @@ NATO_decisions = {
 						original_tag = CRO
 						original_tag = MNT
 						original_tag = FYR
-						original_tag = UKR
 						original_tag = SWE
 						original_tag = FIN
 					}
@@ -753,6 +777,11 @@ NATO_decisions = {
 
 		available = {
 			is_subject = no
+			has_war = no
+			if = {
+				limit = { NATO_gate_candidate = yes }
+				NATO_gate_join_ready = yes
+			}
 			custom_trigger_tooltip = {
 				tooltip = TT_ALL_NATO_MEMBERS_RATIFIED
 				# Every living member must have ratified. Members that no longer exist
@@ -769,7 +798,7 @@ NATO_decisions = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision join_NATO"
+			log = "[GetDateText]: [Root.GetTag]: Decision join_NATO"
 			# Join NATO.
 			NATO_join = yes
 			# Remove the candidate stuff.
@@ -896,7 +925,7 @@ NATO_decisions = {
 		days_remove = 80
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision nato_enhance_forward_presence_brigade"
+			log = "[GetDateText]: [Root.GetTag]: Decision nato_enhance_forward_presence_brigade"
 			country_event = { id = USA_FOCUS.2 days = 1 }
 		}
 
@@ -924,7 +953,7 @@ NATO_decisions = {
 		days_remove = 80
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision nato_deploy_turkish_brigade"
+			log = "[GetDateText]: [Root.GetTag]: Decision nato_deploy_turkish_brigade"
 			country_event = { id = USA_FOCUS.4 days = 1 }
 		}
 
@@ -951,7 +980,7 @@ NATO_ukraine_help = {
 		custom_cost_text = cost_10_0
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision send_money_to_UKR"
+			log = "[GetDateText]: [Root.GetTag]: Decision send_money_to_UKR"
 			set_temp_variable = { treasury_change = -10 }
 			modify_treasury_effect = yes
 			set_temp_variable = { percent_change = 3 }
@@ -988,23 +1017,23 @@ NATO_ukraine_help = {
 		available = {
 			has_equipment = { infantry_weapons_type > 1999 }
 			has_equipment = { cnc_equipment_type > 299 }
-			has_equipment = { L_AT_Equipment > 99 }
-			has_equipment = { AA_Equipment > 99 }
+			has_equipment = { anti_tank_type > 99 }
+			has_equipment = { anti_air_type > 99 }
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision send_light_equipment"
+			log = "[GetDateText]: [Root.GetTag]: Decision send_light_equipment"
 			set_temp_variable = { percent_change = 2 }
 			set_temp_variable = { influence_target = UKR.id }
 			change_influence_percentage = yes
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision send_light_equipment"
+			log = "[GetDateText]: [Root.GetTag]: Decision send_light_equipment"
 			send_equipment = { type = infantry_weapons_type amount = 2000 target = UKR }
 			send_equipment = { type = cnc_equipment_type amount = 300 target = UKR }
-			send_equipment = { type = L_AT_Equipment amount = 100 target = UKR }
-			send_equipment = { type = AA_Equipment amount = 100 target = UKR }
+			send_equipment = { type = anti_tank_type amount = 100 target = UKR }
+			send_equipment = { type = anti_air_type amount = 100 target = UKR }
 			UKR = {
 				hidden_effect = {
 					add_to_variable = { UKR_aid_report_infantry = 2000 }
@@ -1032,23 +1061,23 @@ NATO_ukraine_help = {
 
 		available = {
 			has_equipment = { util_vehicle_type > 149 }
-			has_equipment = { H_AT_Equipment > 99 }
-			has_equipment = { artillery_equipment > 99 }
+			has_equipment = { heavy_anti_tank_type > 99 }
+			has_equipment = { artillery_type > 99 }
 			has_equipment = { medium_tank_amphibious_chassis > 99 }
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision send_medium_equipment"
+			log = "[GetDateText]: [Root.GetTag]: Decision send_medium_equipment"
 			set_temp_variable = { percent_change = 2 }
 			set_temp_variable = { influence_target = UKR.id }
 			change_influence_percentage = yes
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision send_medium_equipment"
+			log = "[GetDateText]: [Root.GetTag]: Decision send_medium_equipment"
 			send_equipment = { type = util_vehicle_type amount = 150 target = UKR }
-			send_equipment = { type = H_AT_Equipment amount = 100 target = UKR }
-			send_equipment = { type = artillery_equipment amount = 100 target = UKR }
+			send_equipment = { type = heavy_anti_tank_type amount = 100 target = UKR }
+			send_equipment = { type = artillery_type amount = 100 target = UKR }
 			send_equipment = { type = medium_tank_amphibious_chassis amount = 100 target = UKR }
 			UKR = {
 				hidden_effect = {
@@ -1083,14 +1112,14 @@ NATO_ukraine_help = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision send_heavy_equipment"
+			log = "[GetDateText]: [Root.GetTag]: Decision send_heavy_equipment"
 			set_temp_variable = { percent_change = 2 }
 			set_temp_variable = { influence_target = UKR.id }
 			change_influence_percentage = yes
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision send_heavy_equipment"
+			log = "[GetDateText]: [Root.GetTag]: Decision send_heavy_equipment"
 			send_equipment = { type = medium_tank_flame_chassis amount = 150 target = UKR }
 			send_equipment = { type = medium_tank_chassis amount = 100 target = UKR }
 			send_equipment = { type = medium_tank_artillery_chassis amount = 50 target = UKR }
@@ -1123,14 +1152,14 @@ NATO_ukraine_help = {
 		available = { has_equipment = { medium_plane_airframe > 50 } }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision send_mr_planes_equipment_nonbba"
+			log = "[GetDateText]: [Root.GetTag]: Decision send_mr_planes_equipment_nonbba"
 			set_temp_variable = { percent_change = 2 }
 			set_temp_variable = { influence_target = UKR.id }
 			change_influence_percentage = yes
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision send_mr_planes_equipment_nonbba"
+			log = "[GetDateText]: [Root.GetTag]: Decision send_mr_planes_equipment_nonbba"
 			add_equipment_to_stockpile = {
 				type = medium_plane_airframe
 				amount = -50
@@ -1165,14 +1194,14 @@ NATO_ukraine_help = {
 		available = { has_equipment = { small_plane_strike_airframe > 50 } }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision send_strike_planes_equipment_nonbba"
+			log = "[GetDateText]: [Root.GetTag]: Decision send_strike_planes_equipment_nonbba"
 			set_temp_variable = { percent_change = 2 }
 			set_temp_variable = { influence_target = UKR.id }
 			change_influence_percentage = yes
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision send_strike_planes_equipment_nonbba"
+			log = "[GetDateText]: [Root.GetTag]: Decision send_strike_planes_equipment_nonbba"
 			send_equipment = { type = small_plane_strike_airframe amount = 50 target = UKR }
 			UKR = {
 				hidden_effect = {
@@ -1199,14 +1228,14 @@ NATO_ukraine_help = {
 		available = { has_equipment = { medium_plane_fighter_airframe > 50 } }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision send_mr_planes_equipment_bba"
+			log = "[GetDateText]: [Root.GetTag]: Decision send_mr_planes_equipment_bba"
 			set_temp_variable = { percent_change = 2 }
 			set_temp_variable = { influence_target = UKR.id }
 			change_influence_percentage = yes
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision send_mr_planes_equipment_bba"
+			log = "[GetDateText]: [Root.GetTag]: Decision send_mr_planes_equipment_bba"
 			add_equipment_to_stockpile = {
 				type = medium_plane_fighter_airframe
 				amount = -50
@@ -1242,14 +1271,14 @@ NATO_ukraine_help = {
 		available = { has_equipment = { small_plane_strike_airframe > 50 } }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision send_strike_planes_equipment_bba"
+			log = "[GetDateText]: [Root.GetTag]: Decision send_strike_planes_equipment_bba"
 			set_temp_variable = { percent_change = 2 }
 			set_temp_variable = { influence_target = UKR.id }
 			change_influence_percentage = yes
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision send_strike_planes_equipment_bba"
+			log = "[GetDateText]: [Root.GetTag]: Decision send_strike_planes_equipment_bba"
 			add_equipment_to_stockpile = {
 				type = small_plane_strike_airframe
 				amount = -50
@@ -1286,7 +1315,7 @@ NATO_ukraine_help = {
 		available = { NOT = { has_idea = NATO_ukraine_help } }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision order_guns_for_UKR"
+			log = "[GetDateText]: [Root.GetTag]: Decision order_guns_for_UKR"
 			set_temp_variable = { treasury_change = -3.5 }
 			modify_treasury_effect = yes
 			set_temp_variable = { percent_change = 1 }
@@ -1299,7 +1328,7 @@ NATO_ukraine_help = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision order_guns_for_UKR"
+			log = "[GetDateText]: [Root.GetTag]: Decision order_guns_for_UKR"
 			UKR = {
 				add_equipment_to_stockpile = {
 					type = infantry_weapons_type
@@ -1338,7 +1367,7 @@ NATO_ukraine_help = {
 		available = { NOT = { has_idea = NATO_ukraine_help } }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision order_cnc_for_UKR"
+			log = "[GetDateText]: [Root.GetTag]: Decision order_cnc_for_UKR"
 			set_temp_variable = { treasury_change = -3.5 }
 			modify_treasury_effect = yes
 			set_temp_variable = { percent_change = 1 }
@@ -1351,7 +1380,7 @@ NATO_ukraine_help = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision order_cnc_for_UKR"
+			log = "[GetDateText]: [Root.GetTag]: Decision order_cnc_for_UKR"
 			UKR = {
 				add_equipment_to_stockpile = {
 					type = cnc_equipment_type
@@ -1390,7 +1419,7 @@ NATO_ukraine_help = {
 		available = { NOT = { has_idea = NATO_ukraine_help } }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision order_at_aa_for_UKR"
+			log = "[GetDateText]: [Root.GetTag]: Decision order_at_aa_for_UKR"
 			set_temp_variable = { treasury_change = -5 }
 			modify_treasury_effect = yes
 			set_temp_variable = { percent_change = 1 }
@@ -1403,14 +1432,14 @@ NATO_ukraine_help = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision order_at_aa_for_UKR"
+			log = "[GetDateText]: [Root.GetTag]: Decision order_at_aa_for_UKR"
 			UKR = {
 				add_equipment_to_stockpile = {
-					type = L_AT_Equipment
+					type = anti_tank_type
 					amount = 200
 				}
 				add_equipment_to_stockpile = {
-					type = AA_Equipment
+					type = anti_air_type
 					amount = 200
 				}
 				hidden_effect = {
@@ -1427,8 +1456,8 @@ NATO_ukraine_help = {
 				factor = 5
 				UKR = {
 					OR = {
-						has_equipment = { L_AT_Equipment < 800 }
-						has_equipment = { AA_Equipment < 800 }
+						has_equipment = { anti_tank_type < 800 }
+						has_equipment = { anti_air_type < 800 }
 					}
 				}
 			}
@@ -1452,7 +1481,7 @@ NATO_ukraine_help = {
 		available = { NOT = { has_idea = NATO_ukraine_help } }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision order_util_for_UKR"
+			log = "[GetDateText]: [Root.GetTag]: Decision order_util_for_UKR"
 			set_temp_variable = { treasury_change = -3.5 }
 			modify_treasury_effect = yes
 			set_temp_variable = { percent_change = 1 }
@@ -1465,7 +1494,7 @@ NATO_ukraine_help = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision order_util_for_UKR"
+			log = "[GetDateText]: [Root.GetTag]: Decision order_util_for_UKR"
 			UKR = {
 				add_equipment_to_stockpile = {
 					type = util_vehicle_type
@@ -1504,7 +1533,7 @@ NATO_ukraine_help = {
 		available = { NOT = { has_idea = NATO_ukraine_help } }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision order_apc_for_UKR"
+			log = "[GetDateText]: [Root.GetTag]: Decision order_apc_for_UKR"
 			set_temp_variable = { treasury_change = -3.5 }
 			modify_treasury_effect = yes
 			set_temp_variable = { percent_change = 1 }
@@ -1517,7 +1546,7 @@ NATO_ukraine_help = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision order_apc_for_UKR"
+			log = "[GetDateText]: [Root.GetTag]: Decision order_apc_for_UKR"
 			UKR = {
 				add_equipment_to_stockpile = {
 					type = medium_tank_amphibious_chassis
@@ -1556,7 +1585,7 @@ NATO_ukraine_help = {
 		available = { NOT = { has_idea = NATO_ukraine_help } }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision order_ifv_for_UKR"
+			log = "[GetDateText]: [Root.GetTag]: Decision order_ifv_for_UKR"
 			set_temp_variable = { treasury_change = -5 }
 			modify_treasury_effect = yes
 			set_temp_variable = { percent_change = 1 }
@@ -1569,7 +1598,7 @@ NATO_ukraine_help = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision order_ifv_for_UKR"
+			log = "[GetDateText]: [Root.GetTag]: Decision order_ifv_for_UKR"
 			UKR = {
 				add_equipment_to_stockpile = {
 					type = medium_tank_flame_chassis
@@ -1608,7 +1637,7 @@ NATO_ukraine_help = {
 		available = { NOT = { has_idea = NATO_ukraine_help } }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision order_spart_for_UKR"
+			log = "[GetDateText]: [Root.GetTag]: Decision order_spart_for_UKR"
 			set_temp_variable = { treasury_change = -3.5 }
 			modify_treasury_effect = yes
 			set_temp_variable = { percent_change = 1 }
@@ -1621,7 +1650,7 @@ NATO_ukraine_help = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision order_spart_for_UKR"
+			log = "[GetDateText]: [Root.GetTag]: Decision order_spart_for_UKR"
 			UKR = {
 				add_equipment_to_stockpile = {
 					type = medium_tank_artillery_chassis
@@ -1660,7 +1689,7 @@ NATO_ukraine_help = {
 		available = { NOT = { has_idea = NATO_ukraine_help } }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision order_mbt_for_UKR"
+			log = "[GetDateText]: [Root.GetTag]: Decision order_mbt_for_UKR"
 			set_temp_variable = { treasury_change = -7.5 }
 			modify_treasury_effect = yes
 			set_temp_variable = { percent_change = 1 }
@@ -1673,7 +1702,7 @@ NATO_ukraine_help = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision order_mbt_for_UKR"
+			log = "[GetDateText]: [Root.GetTag]: Decision order_mbt_for_UKR"
 			UKR = {
 				add_equipment_to_stockpile = {
 					type = medium_tank_chassis
@@ -1718,7 +1747,7 @@ NATO_CSTO_agreement = {
 		# 	NOT = { has_global_flag = NATO_CSTO_treaty_ratified }
 		# }
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision propose_agreement_talks"
+			log = "[GetDateText]: [Root.GetTag]: Decision propose_agreement_talks"
 			random_other_country = {
 				limit = {
 					has_idea = CSTO_member
@@ -1731,81 +1760,53 @@ NATO_CSTO_agreement = {
 		ai_will_do = { base = 10 }
 	}
 
-	NATO_CSTO_AI_breach_fix = {
-		visible = {
-			is_ai = yes
-			has_country_flag = NATO_CSTO_agreement_breach_warning
-		}
-
-		days_re_enable = 60
-
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision NATO_CSTO_AI_breach_fix"
-			random_owned_controlled_state = {
-				PREV = {
-					delete_unit = {
-						state = PREV
-						disband = yes
-					}
-				}
-			}
-		}
-
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				threat > 0.4
-			}
-		}
-	}
-
 	NATO_CSTO_breach_mission = {
-		available = { always = yes }
+		available = { always = no }
 		activation = { always = no }
 		days_mission_timeout = 120
 		selectable_mission = no
 		is_good = no
 
 		cancel_trigger = {
-			if = {
-				limit = { has_idea = NATO_member }
-				custom_trigger_tooltip = {
-					tooltip = NATO_CSTO_violation_TT
-					check_variable = { global.var_nato_inf_count < 1000 }
-					check_variable = { global.var_nato_tank_count < 400 }
+			OR = {
+				has_global_flag = NATO_CSTO_treaty_adandoned
+				is_faction_leader = no
+				NOT = { OR = { has_idea = NATO_member has_idea = CSTO_member } }
+				AND = {
+					has_idea = NATO_member
+					NOT = {
+						OR = {
+							custom_trigger_tooltip = {
+								tooltip = NATO_CSTO_breach_over_infantry_cap_tt
+								check_variable = { global.var_nato_inf_count > 1000 }
+							}
+							custom_trigger_tooltip = {
+								tooltip = NATO_CSTO_breach_over_tank_cap_tt
+								check_variable = { global.var_nato_tank_count > 800 }
+							}
+						}
+					}
 				}
-			}
-			else = {
-				custom_trigger_tooltip = {
-					tooltip = NATO_CSTO_violation_TT
-					check_variable = { global.var_csto_inf_count < 1000 }
-					check_variable = { global.var_csto_tank_count < 400 }
-				}
-			}
-		}
-
-		cancel_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision cancel effect NATO_CSTO_breach_mission"
-			if = {
-				limit = { has_idea = NATO_member }
-				for_each_scope_loop = {
-					array = global.nato_members
-					tooltip = TT_ALL_NATO_MEMBER_NATIONS_GAIN
-					set_country_flag = { flag = NATO_CSTO_agreement_breach_warning value = 0 }
-				}
-			}
-			else = {
-				for_each_scope_loop = {
-					array = global.CSTO_member
-					tooltip = TT_ALL_CSTO_MEMBER_NATIONS_GAIN
-					set_country_flag = { flag = NATO_CSTO_agreement_breach_warning value = 0 }
+				AND = {
+					has_idea = CSTO_member
+					NOT = {
+						OR = {
+							custom_trigger_tooltip = {
+								tooltip = NATO_CSTO_breach_over_infantry_cap_tt
+								check_variable = { global.var_csto_inf_count > 1000 }
+							}
+							custom_trigger_tooltip = {
+								tooltip = NATO_CSTO_breach_over_tank_cap_tt
+								check_variable = { global.var_csto_tank_count > 800 }
+							}
+						}
+					}
 				}
 			}
 		}
 
 		timeout_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision timeout effect NATO_CSTO_breach_mission"
+			log = "[GetDateText]: [Root.GetTag]: Decision timeout effect NATO_CSTO_breach_mission"
 			set_global_flag = NATO_CSTO_treaty_adandoned
 			if = {
 				limit = { has_idea = NATO_member }
@@ -1874,7 +1875,7 @@ generic_coalition_politics_decisions = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove request_MNNA_status"
+			log = "[GetDateText]: [Root.GetTag]: Decision remove request_MNNA_status"
 			random_scope_in_array = {
 				array = global.nato_members
 				limit = {
@@ -1984,7 +1985,6 @@ generic_coalition_politics_decisions = {
 
 	denounce_status_as_major_non_NATO_ally = {
 		icon = GFX_decision_generic_leave_nato_small
-		available = { has_idea = Major_Non_NATO_Ally }
 
 		visible = {
 			NOT = { has_global_flag = GAME_RULE_nato_disabled }
@@ -1994,7 +1994,7 @@ generic_coalition_politics_decisions = {
 		cost = 100
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision denounce_status_as_major_non_NATO_ally"
+			log = "[GetDateText]: [Root.GetTag]: Decision denounce_status_as_major_non_NATO_ally"
 			NATO_major_non_nato_ally_leave = yes
 			USA = {
 				add_opinion_modifier = { target = PREV modifier = left_alliance }

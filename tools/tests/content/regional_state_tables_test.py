@@ -4,7 +4,7 @@ import re
 from collections import Counter
 
 from shared.paths import REPO_ROOT
-from shared_utils import iter_statement_ops, read_script, validation_config
+from shared_utils import iter_statement_ops, read_script
 
 
 def _named_blocks(text):
@@ -68,12 +68,7 @@ def test_paired_regional_state_inventories():
     )
     differences, duplicates = _inventory(members, owners)
     assert not duplicates, duplicates
-    allowed = validation_config("regional_state_tables", "pending_review").keys()
-    assert differences == allowed, (
-        f"undeclared: {sorted(differences - allowed)}, stale: "
-        f"{sorted(allowed - differences)}. Update regional_state_tables in "
-        "validation_config.json."
-    )
+    assert not differences, sorted(differences)
 
 
 def test_drift_is_directional_and_duplicates_do_not_disappear_in_sets():

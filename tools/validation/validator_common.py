@@ -11,10 +11,10 @@ import time
 from dataclasses import dataclass
 from decimal import Decimal
 from itertools import chain
-from multiprocessing import cpu_count
 from multiprocessing.pool import Pool
 from pathlib import Path
 from typing import (
+    AbstractSet,
     Any,
     Callable,
     Dict,
@@ -46,6 +46,7 @@ from shared_utils import (
     find_line_number,
     find_unquoted_block_end,
     find_unquoted_brace_close,
+    flat_block_text,
     get_staged_files,
     iter_statements,
     line_for_offset,
@@ -54,6 +55,7 @@ from shared_utils import (
     log_message,
     normalize_path_separators,
     print_timing_summary,
+    read_script,
     run_validator_main,
     should_skip_file,
     strip_comments,
@@ -247,6 +249,7 @@ KNOWN_VANILLA_LOC_KEYS = frozenset(
         "navy_screen_defence_factor_tt",
         "non_core_manpower_tt",
         "planning_speed_factor_tt",
+        "political_power_gain_tt",
         "production_factory_efficiency_gain_factor_tt",
         "production_factory_max_efficiency_factor_tt",
         "production_factory_start_efficiency_factor_tt",
@@ -413,8 +416,11 @@ KNOWN_VANILLA_LOC_KEYS = frozenset(
 )
 
 # Object header opening a `{` block. Numeric names so `random_list` weight
-# buckets (`50 = { ... }`) and state ids (`652 = { ... }`) parse as blocks.
-_BLOCK_RE = re.compile(r"([A-Za-z_0-9@][A-Za-z0-9_.@]*(?::[A-Za-z0-9_]+)?)\s*=\s*\{")
+# buckets (`50 = { ... }`) and state ids (`652 = { ... }`) parse as blocks. The
+# lookbehind and `*+` try each word once instead of from every character.
+_BLOCK_RE = re.compile(
+    r"(?<![A-Za-z_0-9@])([A-Za-z_0-9@][A-Za-z0-9_.@]*+(?::[A-Za-z0-9_]+)?)\s*=\s*\{"
+)
 
 
 def _child_blocks(text: str, start: int, end: int) -> List[Tuple[str, int, int, int]]:
@@ -436,6 +442,65 @@ def _child_blocks(text: str, start: int, end: int) -> List[Tuple[str, int, int, 
 # Literal zero AI weights. The lookahead keeps `0.5` from reading as zero.
 FACTOR_ZERO_RE = re.compile(r"\bfactor\s*=\s*0(?:\.0+)?(?![\d.])")
 BASE_ZERO_RE = re.compile(r"\bbase\s*=\s*0(?:\.0+)?(?![\d.])")
+_TRIGGER_CALL_RE = re.compile(r"\b([A-Za-z_]\w*)\s*=\s*(?:yes|no)\b")
+GAME_RULE_RE = re.compile(r"\bhas_game_rule\s*=\s*\{")
+
+
+def root_cooldowns(effect: str) -> Set[str]:
+    """Timed flags set on the actor by a decision's complete_effect."""
+    flags = set()
+    body = flat_block_text(blank_quoted_strings(effect))
+    for key, _, start, end in _child_blocks(body, 0, len(body)):
+        if key == "set_country_flag":
+            fields = {k: v for k, v, _ in iter_statements(body[start:end])}
+            name = fields.get("flag")
+            if name and fields.get("days"):
+                flags.add(name)
+        elif key in {"ROOT", "THIS", "hidden_effect", "if", "else_if", "else"}:
+            flags.update(root_cooldowns(body[start:end]))
+    return flags
+
+
+def excluded_country_flags(trigger: str, negated: bool = False) -> Set[str]:
+    """Flags the actor must lack. NOT with several children means none may hold."""
+    flags = set()
+    for key, value, child in iter_statements(flat_block_text(trigger)):
+        if negated and key == "has_country_flag" and value:
+            flags.add(value)
+        elif child is not None:
+            if key == "NOT" and not negated:
+                flags.update(excluded_country_flags(child, True))
+            elif key in {
+                "ROOT",
+                "THIS",
+                "hidden_trigger",
+                "custom_trigger_tooltip",
+            } or (key == ("OR" if negated else "AND")):
+                flags.update(excluded_country_flags(child, negated))
+    return flags
+
+
+def called_triggers(block: str, names: AbstractSet[str]) -> List[str]:
+    """Scripted triggers from *names* that *block* calls as `name = yes` or `= no`."""
+    return [m[1] for m in _TRIGGER_CALL_RE.finditer(block) if m[1] in names]
+
+
+def matching_triggers(triggers: Mapping[str, str], pattern: re.Pattern) -> Set[str]:
+    """Triggers that match the pattern directly or call a matching trigger."""
+    matches = {name for name, body in triggers.items() if pattern.search(body)}
+    callees = {
+        name: called_triggers(body, triggers.keys()) for name, body in triggers.items()
+    }
+    grew = True
+    while grew:
+        grew = False
+        for name, called in callees.items():
+            if name not in matches and matches.intersection(called):
+                matches.add(name)
+                grew = True
+    return matches
+
+
 _WEIGHT_ADD_RE = re.compile(r"\badd\s*=")
 
 
@@ -990,9 +1055,8 @@ class BaseValidator:
         self.output_file = output_file
         self.use_colors = use_colors
         self.staged_only = staged_only
-        # Half the cores by default, and never more than the shared budget:
-        # a caller that asks for more must not be able to take the whole box.
-        self.workers = min(workers or max(1, cpu_count() // 2), cpu_budget())
+        budget = cpu_budget()
+        self.workers = min(workers or budget, budget)
         self.no_cache = no_cache
         # Pool workers call disk_cache at module level and never see `self`, so the
         # env var is the only channel that reaches them (fork inherits it).
@@ -1026,6 +1090,22 @@ class BaseValidator:
         if key not in self._shared_cache:
             self._shared_cache[key] = factory_fn()
         return cast(T, self._shared_cache[key])
+
+    def _get_scripted_triggers(self) -> Dict[str, str]:
+        """Body of every scripted trigger, read once per run even in staged mode."""
+
+        def load() -> Dict[str, str]:
+            paths = self._collect_files(
+                ["common/scripted_triggers/**/*.txt"], ignore_staged=True
+            )
+            return {
+                name: body
+                for path in paths
+                for name, _, body in iter_statements(read_script(path))
+                if body is not None
+            }
+
+        return self.cached("scripted_triggers", load)
 
     def parse_files_cached(
         self,

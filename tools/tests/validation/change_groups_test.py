@@ -105,9 +105,12 @@ def test_validation_tool_change_runs_full_suite(path):
     assert groups["full_suite"] is True
     assert groups["tools"] is True
     assert all(
-        groups[name] is True for name in change_groups.GROUP_PATTERNS if name != "style"
+        groups[name] is True
+        for name in change_groups.GROUP_PATTERNS
+        if name not in ("style", "docs")
     )
     assert groups["style"] is False
+    assert groups["docs"] is False
 
 
 def test_validation_config_change_requests_focus_style_scan():
@@ -286,7 +289,6 @@ def test_unshipped_path_skips_index_validation():
     (
         "docs/src/content/changelogSections/v2-0-changes.md",
         "tools/docs_checks/check_perf_budgets.py",
-        ".github/workflows/docs-quality.yml",
     ),
 )
 def test_docs_change_runs_docs_quality(path):
@@ -295,6 +297,12 @@ def test_docs_change_runs_docs_quality(path):
     assert groups["docs"] is True
     assert groups["content"] is False
     assert groups["full_suite"] is False
+
+
+def test_docs_quality_skips_unrelated_full_suite_changes():
+    assert change_groups.classify(["tools/validation/x.py"])["docs"] is False
+    assert change_groups.classify([], dispatch=True)["docs"] is False
+    assert change_groups.classify([".github/workflows/test-suite-jobs.yml"])["docs"]
 
 
 @pytest.mark.parametrize(

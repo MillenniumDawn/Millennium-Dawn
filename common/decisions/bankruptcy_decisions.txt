@@ -41,7 +41,7 @@ bankruptcy_decisions = {
 		days_re_enable = 365
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision bankruptcy_cheap_loans_from_imf"
+			log = "[GetDateText]: [Root.GetTag]: Decision bankruptcy_cheap_loans_from_imf"
 			custom_effect_tooltip = cheap_loans_from_imf_tt
 			ingame_update_setup = yes
 			activate_mission = cheap_loan_from_the_imf_mission
@@ -78,16 +78,14 @@ bankruptcy_decisions = {
 		days_re_enable = 180
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision bankruptcy_cheap_loans_from_african_investment_fund"
+			log = "[GetDateText]: [Root.GetTag]: Decision bankruptcy_cheap_loans_from_african_investment_fund"
 			if = { limit = { is_ai = yes }
 				add_political_power = -25
 			}
 			else = {
 				add_political_power = -50
 			}
-			set_temp_variable = { debt_addition = debt }
-			multiply_temp_variable = { debt_addition = 0.05 }
-			round_temp_variable = debt_addition
+			set_temp_variable = { debt_addition = { value = debt multiply = 0.05 round = yes } }
 			add_to_variable = { debt = debt_addition }
 			custom_effect_tooltip = cheap_loans_from_amf_tt
 			ingame_update_setup = yes
@@ -139,7 +137,7 @@ bankruptcy_decisions = {
 		days_remove = 7
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision bankruptcy_seek_bailout_from_biggest_influencer"
+			log = "[GetDateText]: [Root.GetTag]: Decision bankruptcy_seek_bailout_from_biggest_influencer"
 			if = { limit = { is_ai = yes }
 				add_political_power = -50
 			}
@@ -206,7 +204,7 @@ bankruptcy_decisions = {
 		days_remove = 7
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision bankruptcy_seek_bailout_from_second_biggest_influencer"
+			log = "[GetDateText]: [Root.GetTag]: Decision bankruptcy_seek_bailout_from_second_biggest_influencer"
 			if = { limit = { is_ai = yes }
 				add_political_power = -50
 			}
@@ -280,7 +278,7 @@ bankruptcy_decisions = {
 		days_remove = 7
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision bankruptcy_seek_bailout_from_neighbour"
+			log = "[GetDateText]: [Root.GetTag]: Decision bankruptcy_seek_bailout_from_neighbour"
 			if = { limit = { is_ai = yes }
 				add_political_power = -50
 			}
@@ -314,7 +312,10 @@ bankruptcy_decisions = {
 
 	bankruptcy_seek_bailout_from_overlord = {
 
-		visible = { is_subject = yes }
+		visible = {
+			is_subject = yes
+			overlord = { NOT = { has_dynamic_modifier = { modifier = very_high_interest_country_modifiers } } }
+		}
 
 		icon = GFX_decision_bancru_ask_overlord_button
 
@@ -323,9 +324,7 @@ bankruptcy_decisions = {
 				limit = { is_ai = no }
 				treasury_lower_than_5 = yes
 			}
-			is_subject = yes
 			NOT = { has_decision = bankruptcy_seek_bailout_from_imf }
-			overlord = { NOT = { has_dynamic_modifier = { modifier = very_high_interest_country_modifiers } } }
 		}
 
 		days_re_enable = 360
@@ -333,7 +332,7 @@ bankruptcy_decisions = {
 		days_remove = 7
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision bankruptcy_seek_bailout_from_overlord"
+			log = "[GetDateText]: [Root.GetTag]: Decision bankruptcy_seek_bailout_from_overlord"
 			if = { limit = { is_ai = yes }
 				add_political_power = -50
 			}
@@ -360,6 +359,24 @@ bankruptcy_decisions = {
 					ai_fiscal_last_resort_open = no
 					check_variable = { interest_rate < 15 }
 					has_political_power < 0
+				}
+			}
+			modifier = {
+				factor = 0
+				is_subject = yes
+				overlord = {
+					is_ai = yes
+					OR = {
+						check_variable = { interest_rate > 15 }
+						# bankruptcy.5 checks the full request even though the overlord pays half.
+						check_expr = {
+							value = ROOT.debt
+							multiply = 0.50
+							clamp = { min = 1 max = 10000000 }
+							round = yes
+							greater_than = { value = treasury min = gdp_total }
+						}
+					}
 				}
 			}
 		}
@@ -396,7 +413,7 @@ bankruptcy_decisions = {
 		cost = 50
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision bankruptcy_seek_bailout_from_imf"
+			log = "[GetDateText]: [Root.GetTag]: Decision bankruptcy_seek_bailout_from_imf"
 			set_variable = {
 				debt_bailout = {
 					value = debt
@@ -846,7 +863,7 @@ bankruptcy_decisions = {
 		cost = 100
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision bankruptcy_seek_bailout_from_african_monetary_fund"
+			log = "[GetDateText]: [Root.GetTag]: Decision bankruptcy_seek_bailout_from_african_monetary_fund"
 			set_temp_variable = {
 				debt_change = {
 					value = debt
@@ -856,9 +873,7 @@ bankruptcy_decisions = {
 			}
 			modify_debt_effect = yes
 			# Persist absolute amount for display in tooltip (temp vars unreliable in tooltip render)
-			set_variable = { debt_bailout = debt_change }
-			multiply_variable = { debt_bailout = -1 }
-			round_variable = debt_bailout
+			set_variable = { debt_bailout = { value = debt_change multiply = -1 round = yes } }
 			custom_effect_tooltip = bankruptcy_seek_bailout_from_amf_tt
 			clear_variable = debt_bailout
 			random_other_country = {
@@ -913,7 +928,7 @@ bankruptcy_decisions = {
 		days_mission_timeout = 360
 
 		timeout_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision bankruptcy_incoming_collapse"
+			log = "[GetDateText]: [Root.GetTag]: Decision bankruptcy_incoming_collapse"
 			set_temp_variable = { party_popularity_increase = -0.10 }
 			set_temp_variable = { temp_outlook_increase = -0.10 }
 			change_relative_party_popularity = yes
@@ -935,7 +950,7 @@ bankruptcy_decisions = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision bankruptcy_incoming_collapse"
+			log = "[GetDateText]: [Root.GetTag]: Decision bankruptcy_incoming_collapse"
 			add_political_power = 150
 		}
 	}
@@ -948,7 +963,6 @@ bankruptcy_decisions = {
 
 		available = {
 			is_subject = no
-			interest_rate_higher_than_15 = yes
 			# Half of a smaller debt rounds to nothing owed, so the default would be free and repeatable
 			custom_trigger_tooltip = {
 				tooltip = debt_higher_than_2_tt
@@ -961,16 +975,14 @@ bankruptcy_decisions = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision bankruptcy_default_on_debts (Debt: [?debt]b, Interest Rate: [?interest_rate]%, GDP: [?gdp_total]b, Treasury: [?treasury]b)"
+			log = "[GetDateText]: [Root.GetTag]: Decision bankruptcy_default_on_debts (Debt: [?debt]b, Interest Rate: [?interest_rate]%, GDP: [?gdp_total]b, Treasury: [?treasury]b)"
 			# Cartels
 			if = { limit = { has_dynamic_modifier = { modifier = cartel_penalties } }
 				set_temp_variable = { cart_strength_change = 10 }
 				set_temp_variable = { cart_influence_change = 20 }
 				modify_cartel_variables_effect = yes
 			}
-			set_variable = { debt_default_left = debt }
-			multiply_variable = { debt_default_left = 0.5 }
-			round_variable = debt_default_left
+			set_variable = { debt_default_left = { value = debt multiply = 0.5 round = yes } }
 			set_variable = { debt_default_total = debt_default_left }
 			multiply_variable = { debt = 0.1 }
 			depression = yes
@@ -1026,7 +1038,7 @@ bankruptcy_decisions = {
 		days_mission_timeout = 365
 
 		timeout_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision cheap_loan_from_the_imf_mission"
+			log = "[GetDateText]: [Root.GetTag]: Decision cheap_loan_from_the_imf_mission"
 			set_temp_variable = { party_popularity_increase = -0.05 }
 			set_temp_variable = { temp_outlook_increase = -0.05 }
 			change_relative_party_popularity = yes
@@ -1106,7 +1118,7 @@ bankruptcy_decisions = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision cheap_loan_from_the_imf_mission"
+			log = "[GetDateText]: [Root.GetTag]: Decision cheap_loan_from_the_imf_mission"
 			add_political_power = 150
 			set_temp_variable = { party_popularity_increase = 0.05 }
 			set_temp_variable = { temp_outlook_increase = 0.05 }
@@ -1143,7 +1155,7 @@ debt_default_decisions = {
 		days_mission_timeout = 360
 
 		timeout_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision debt_default_main_mission"
+			log = "[GetDateText]: [Root.GetTag]: Decision debt_default_main_mission"
 			if = {
 				limit = { is_subject = no }
 				if = { limit = { check_variable = { influence_array^0 > 0 } }
@@ -1218,9 +1230,9 @@ debt_default_decisions = {
 				}
 			}
 			else = {
+				set_temp_variable = { subject_default_charge = { value = debt_default_left multiply = 0.50 } }
 				OVERLORD = {
-					set_variable = { debt_from_subject = debt_default_left }
-					multiply_variable = { debt_from_subject = 0.50 }
+					add_to_variable = { debt_from_subject = subject_default_charge }
 					country_event = { id = bankruptcy.14 hours = 6 }
 					effect_tooltip = {
 						ROOT = {
@@ -1240,7 +1252,7 @@ debt_default_decisions = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision debt_default_main_mission"
+			log = "[GetDateText]: [Root.GetTag]: Decision debt_default_main_mission"
 			clear_variable = debt_default_left
 			clear_variable = debt_default_total
 			add_timed_idea = { idea = debt_default_ecomomic_boom days = 360 }
@@ -1263,7 +1275,7 @@ debt_default_decisions = {
 		days_re_enable = 7
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision debt_default_pay_10_from_treasury"
+			log = "[GetDateText]: [Root.GetTag]: Decision debt_default_pay_10_from_treasury"
 			# The refinance turns half of GDP into about 0.64x GDP of debt: one payment from under 5% stays under the 15% default gate
 			set_temp_variable = { treasury_change = { value = gdp_total multiply = 0.5 add = treasury min = 10 min = debt_default_left max = 0 } }
 			custom_effect_tooltip = debt_default_pay_10_from_treasury_tt
@@ -1289,7 +1301,7 @@ debt_default_decisions = {
 		days_re_enable = 7
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision debt_default_pay_50_from_treasury"
+			log = "[GetDateText]: [Root.GetTag]: Decision debt_default_pay_50_from_treasury"
 			set_temp_variable = { treasury_change = { value = debt_default_left min = 50 } }
 			custom_effect_tooltip = debt_default_pay_50_from_treasury_tt
 			subtract_from_variable = { debt_default_left = treasury_change }
@@ -1311,12 +1323,10 @@ debt_default_decisions = {
 		cost = 25
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision debt_default_concessions_to_the_imf"
+			log = "[GetDateText]: [Root.GetTag]: Decision debt_default_concessions_to_the_imf"
 			set_temp_variable = { percent_change = -10 }
 			change_domestic_influence_percentage = yes
-			set_temp_variable = { debt_default_reduction = debt_default_total }
-			multiply_temp_variable = { debt_default_reduction = 0.25 }
-			round_temp_variable = debt_default_reduction
+			set_temp_variable = { debt_default_reduction = { value = debt_default_total multiply = 0.25 round = yes } }
 			custom_effect_tooltip = debt_default_concessions_to_the_imf_tt
 			subtract_from_variable = { debt_default_left = debt_default_reduction }
 			clamp_variable = {
@@ -1426,7 +1436,7 @@ debt_default_decisions = {
 		cost = 25
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision debt_default_political_concessions_to_biggest_influencer"
+			log = "[GetDateText]: [Root.GetTag]: Decision debt_default_political_concessions_to_biggest_influencer"
 			var:influence_array^0 = {
 				set_temp_variable = { percent_change = 15 }
 				set_temp_variable = { tag_index = THIS.id }
@@ -1438,9 +1448,7 @@ debt_default_decisions = {
 					value = 1
 				}
 			}
-			set_temp_variable = { debt_default_reduction = debt_default_total }
-			multiply_temp_variable = { debt_default_reduction = 0.4 }
-			round_temp_variable = debt_default_reduction
+			set_temp_variable = { debt_default_reduction = { value = debt_default_total multiply = 0.4 round = yes } }
 			custom_effect_tooltip = debt_default_political_concessions_to_biggest_influencer_tt
 			subtract_from_variable = { debt_default_left = debt_default_reduction }
 			clamp_variable = {
@@ -1471,7 +1479,7 @@ debt_default_decisions = {
 		cost = 25
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision debt_default_political_concessions_to_second_biggest_influencer"
+			log = "[GetDateText]: [Root.GetTag]: Decision debt_default_political_concessions_to_second_biggest_influencer"
 			var:influence_array^1 = {
 				set_temp_variable = { percent_change = 10 }
 				set_temp_variable = { tag_index = THIS.id }
@@ -1483,9 +1491,7 @@ debt_default_decisions = {
 					value = 1
 				}
 			}
-			set_temp_variable = { debt_default_reduction = debt_default_total }
-			multiply_temp_variable = { debt_default_reduction = 0.4 }
-			round_temp_variable = debt_default_reduction
+			set_temp_variable = { debt_default_reduction = { value = debt_default_total multiply = 0.4 round = yes } }
 			custom_effect_tooltip = debt_default_political_concessions_to_biggest_influencer_tt
 			subtract_from_variable = { debt_default_left = debt_default_reduction }
 			clamp_variable = {
@@ -1515,7 +1521,7 @@ debt_default_decisions = {
 		cost = 25
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision debt_default_sell_civilian_factories"
+			log = "[GetDateText]: [Root.GetTag]: Decision debt_default_sell_civilian_factories"
 			custom_effect_tooltip = sell_10_billion_factory
 			subtract_from_variable = { debt_default_left = 10 }
 			random_owned_state = {
@@ -1567,7 +1573,7 @@ debt_default_decisions = {
 		cost = 25
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision debt_default_dismantle_military_factories"
+			log = "[GetDateText]: [Root.GetTag]: Decision debt_default_dismantle_military_factories"
 			custom_effect_tooltip = sell_10_billion_factory
 			subtract_from_variable = { debt_default_left = 10 }
 			random_owned_state = {
@@ -1617,7 +1623,7 @@ debt_default_decisions = {
 		cost = 25
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision debt_default_scrap_dockyard"
+			log = "[GetDateText]: [Root.GetTag]: Decision debt_default_scrap_dockyard"
 			custom_effect_tooltip = sell_10_billion_factory
 			subtract_from_variable = { debt_default_left = 10 }
 			random_owned_state = {
@@ -1670,7 +1676,7 @@ debt_default_decisions = {
 		cost = 25
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision debt_default_cut_down_government_services"
+			log = "[GetDateText]: [Root.GetTag]: Decision debt_default_cut_down_government_services"
 			custom_effect_tooltip = sell_15_billion_factory
 			subtract_from_variable = { debt_default_left = 15 }
 			random_owned_state = {

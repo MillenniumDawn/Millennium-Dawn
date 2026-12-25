@@ -354,6 +354,28 @@ def test_category_set_is_part_of_the_parser_cache_key(tmp_path, gate):
     assert {issue.issue_type for issue in second} == {f"{gate}-in-slotless-category"}
 
 
+@pytest.mark.parametrize("aggregate", [False, True])
+def test_idea_findings_round_trip_through_cache(tmp_path, monkeypatch, aggregate):
+    monkeypatch.delenv("MD_NO_CACHE", raising=False)
+    path = _write(
+        tmp_path,
+        "common/ideas/test.txt",
+        _ideas("country", _idea("sample", "cancel = { always = no }")),
+    )
+    validator = _validator(tmp_path)
+
+    def scan():
+        if aggregate:
+            return validator._parse_all_ideas()[1][str(path)]
+        return _parse_ideas_from_file(str(path), str(tmp_path), NO_CATEGORIES)[1]
+
+    cold = scan()
+    assert cold[0].issue_type == "cancel-always-no"
+    parser = "_parse_ideas_from_file" if aggregate else "_parse_ideas_from_text"
+    monkeypatch.setattr(validate_ideas, parser, lambda *_: pytest.fail("cache miss"))
+    assert scan() == cold
+
+
 # ---- quality findings from the parser --------------------------------------------
 
 _SLOTLESS_ALLOWED = "allowed-in-slotless-category"
@@ -626,7 +648,6 @@ def test_undefined_and_case_mismatched_refs_are_separated(tmp_path):
         "\thas_idea = KNOWN_idea\n"
         "\thas_idea = known_idea\n"
         "\tadd_ideas = missing_idea\n"
-        "\tadd_ideas = generic_spirit\n"
         "\tadd_ideas = var:dynamic_token\n"
         "\tadd_ideas = tribute_[ROOTTAG]\n"
         "\tadd_ideas = 420\n"
@@ -1118,6 +1139,22 @@ def test_character_idea_tokens_join_the_defined_set(tmp_path):
     assert defined["CLEAN_idea"][0] == "country"
     assert issues_by_file == {}
     assert list(ideas_by_file.values()) == [["CLEAN_idea"]]
+
+
+def test_generated_advisors_are_named_after_their_token_base(tmp_path):
+    _write(
+        tmp_path,
+        "history/general/advisors.txt",
+        "every_possible_country = {\n"
+        "\tgenerate_character = {\n\t\ttoken_base = generic_head\n"
+        "\t\tadvisor = { idea_token = advisor }\n\t}\n"
+        "\tgenerate_character = { advisor = { idea_token = no_base } }\n"
+        "}\n",
+    )
+
+    defined, _issues, _ideas = _validator(tmp_path)._parse_all_ideas()
+
+    assert set(defined) == {"generic_head_advisor", "no_base"}
 
 
 def test_repeated_undefined_reference_is_reported_once(tmp_path):

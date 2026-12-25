@@ -275,6 +275,8 @@ focus_tree = {
 
 		prerequisite = { focus = GENERIC_the_state }
 
+		cost = 10
+
 		search_filters = { FOCUS_FILTER_STABILITY FOCUS_FILTER_INTERNAL_AFFAIRS }
 
 		completion_reward = {
@@ -320,6 +322,8 @@ focus_tree = {
 		relative_position_id = GENERIC_political_reform
 
 		prerequisite = { focus = GENERIC_the_state }
+
+		cost = 7.8
 
 		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_CORRUPTION }
 
@@ -410,11 +414,14 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus GENERIC_build_intelligence_stations"
+			set_temp_variable = { skip_payment = 1 }
 			custom_override_tooltip = {
 				tooltip = GENERIC_radar_sites_tt
 				one_radar_station = yes
 				one_radar_station = yes
 			}
+			set_temp_variable = { treasury_change = -3.5 }
+			modify_treasury_effect = yes
 			set_temp_variable = { temp_opinion = 10 }
 			change_intelligence_community_opinion = yes
 			change_the_military_opinion = yes
@@ -539,6 +546,8 @@ focus_tree = {
 		relative_position_id = GENERIC_political_reform
 
 		prerequisite = { focus = GENERIC_cyber_warfare_program }
+
+		cost = 10
 
 		search_filters = { FOCUS_FILTER_RESEARCH FOCUS_FILTER_INTERNAL_FACTION }
 
@@ -696,7 +705,7 @@ focus_tree = {
 		prerequisite = { focus = GENERIC_international_diplomacy }
 		prerequisite = { focus = GENERIC_build_roads }
 
-		search_filters = { FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_EXPENDITURE }
 
 		available = { has_tech = internet_1 }
 
@@ -713,6 +722,11 @@ focus_tree = {
 
 		ai_will_do = {
 			base = 1
+			modifier = {
+				factor = 0
+				check_expr = { value = owned_controlled_states^num min = 2 multiply = 3 greater_than = treasury }
+				any_controlled_state = { network_infrastructure_random_build_loc = yes }
+			}
 			modifier = {
 				factor = 0
 				has_active_mission = bankruptcy_incoming_collapse
@@ -2437,7 +2451,7 @@ focus_tree = {
 		icon = raw_materials
 
 		x = 9
-		y = 3
+		y = 4
 		relative_position_id = GENERIC_build_roads
 
 		cost = 10
@@ -2572,7 +2586,7 @@ focus_tree = {
 		id = GENERIC_fiscal_consolidation
 		icon = money
 
-		x = -2
+		x = -4
 		y = 2
 		relative_position_id = GENERIC_ease_of_business_reforms
 
@@ -2616,8 +2630,8 @@ focus_tree = {
 		id = GENERIC_stabilization_program
 		icon = economic_prosperity
 
-		x = -4
-		y = 2
+		x = -5
+		y = 1
 		relative_position_id = GENERIC_ease_of_business_reforms
 
 		cost = 7.86
@@ -2631,7 +2645,7 @@ focus_tree = {
 				tooltip = GENERIC_stabilization_program_available_tt
 				OR = {
 					check_variable = { inflation_rate_var > 0.05 }
-					check_variable = { budget_balance_ratio < -0.10 }
+					check_expr = { value = display_income multiply = -0.10 greater_than = treasury_rate }
 					check_variable = { treasury_rate < -3.00 }
 					check_variable = { debt_ratio > 0.5 }
 				}
@@ -2669,11 +2683,17 @@ focus_tree = {
 
 		prerequisite = { focus = GENERIC_ease_of_business_reforms }
 
-		search_filters = { FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_EXPENDITURE }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus GENERIC_agricultural_district_subsidization"
-			one_random_agriculture_district = yes
+			if = {
+				limit = {
+					ai_workforce_too_small_for_farm = no
+					any_controlled_state = { free_shared_building_slots = yes }
+				}
+				one_random_agriculture_district = yes
+			}
 			add_ideas = agricultural_investments
 			set_temp_variable = { temp_opinion = 10 }
 			change_farmers_opinion = yes
@@ -2685,11 +2705,18 @@ focus_tree = {
 			base = 1
 			modifier = {
 				factor = 0
+				ai_workforce_too_small_for_farm = no
 				can_staff_an_agriculture_district = no
+				any_controlled_state = { free_shared_building_slots = yes }
 			}
 			modifier = {
 				factor = 0
-				check_variable = { total_unemployed_percentage_display < 0.01 }
+				ai_workforce_too_small_for_farm = no
+				OR = {
+					check_variable = { total_unemployed_percentage_display < 0.01 }
+					check_variable = { treasury < 3.75 }
+				}
+				any_controlled_state = { free_shared_building_slots = yes }
 			}
 			modifier = {
 				factor = 0
@@ -2778,7 +2805,7 @@ focus_tree = {
 		prerequisite = { focus = GENERIC_agricultural_district_subsidization }
 		mutually_exclusive = { focus = GENERIC_subsistence_agriculture_investments }
 
-		search_filters = { FOCUS_FILTER_INTERNAL_FACTION FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_EXPENDITURE }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus GENERIC_commercialized_agriculture_investments"
@@ -2789,9 +2816,15 @@ focus_tree = {
 
 		ai_will_do = {
 			base = 1
+			modifier = { factor = 0 can_staff_an_agriculture_district = no }
 			modifier = {
 				factor = 0
-				can_staff_an_agriculture_district = no
+				check_variable = { owned_controlled_states^num > 1 }
+				check_expr = { value = workers_per_agriculture_district_display multiply = 2 greater_than = total_unemployed_k }
+			}
+			modifier = {
+				factor = 0
+				check_expr = { value = owned_controlled_states^num min = 2 multiply = 3.75 greater_than = treasury }
 			}
 			modifier = {
 				factor = 2
@@ -2806,7 +2839,7 @@ focus_tree = {
 
 	focus = {
 		id = GENERIC_encourage_more_commercial_agriculture
-		icon = focus_generic_modernize_agriculture_2
+		icon = GFX_focus_generic_agricultural_subsidies
 
 		x = 9
 		y = 3
@@ -2858,8 +2891,15 @@ focus_tree = {
 			log = "[GetDateText]: [Root.GetTag]: Focus GENERIC_a_new_breadbasket"
 			set_temp_variable = { temp_opinion = 5 }
 			change_farmers_opinion = yes
-			set_temp_variable = { skip_payment = 1 }
-			one_random_agriculture_district = yes
+			if = { limit = { ai_workforce_too_small_for_farm = yes }
+				set_temp_variable = { temp_productivity_change = 25 }
+				flat_productivity_change_effect = yes
+			}
+			else = {
+				set_temp_variable = { skip_payment = 1 }
+				one_random_agriculture_district = yes
+				set_temp_variable = { skip_payment = 0 }
+			}
 			if = {
 				limit = { has_idea = farmers }
 				custom_effect_tooltip = if_farmers_opinion_at_least_enthusiastic_tt
@@ -2878,18 +2918,14 @@ focus_tree = {
 			modifier = {
 				factor = 0
 				can_staff_an_agriculture_district = no
+				ai_workforce_too_small_for_farm = no
 			}
 			modifier = {
 				factor = 2
 				is_agrarian_economy = yes
 			}
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
 		}
 	}
-
 
 	focus = {
 		id = GENERIC_mobilize_the_working_class
@@ -2917,14 +2953,16 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus GENERIC_mobilize_the_working_class"
 			add_war_support = 0.05
-			set_temp_variable = { treasury_change = { value = gdp_total multiply = -0.15 min = -0.5 max = -7.5 } }
-			modify_treasury_effect = yes
-			capital_scope = {
-				add_extra_state_shared_building_slots = 1
-				add_building_construction = {
-					type = industrial_complex
-					level = 1
-					instant_build = yes
+			capital_scope = { add_extra_state_shared_building_slots = 1 }
+			if = { limit = { ai_workforce_too_small_for_factory = no }
+				set_temp_variable = { treasury_change = { value = gdp_total multiply = -0.15 min = -0.5 max = -7.5 } }
+				modify_treasury_effect = yes
+				capital_scope = {
+					add_building_construction = {
+						type = industrial_complex
+						level = 1
+						instant_build = yes
+					}
 				}
 			}
 		}
@@ -2933,14 +2971,17 @@ focus_tree = {
 			base = 3
 			modifier = {
 				factor = 0.1
+				ai_workforce_too_small_for_factory = no
 				ai_should_delay_civilian_factory_focus = yes
 			}
 			modifier = {
 				factor = 0
+				ai_workforce_too_small_for_factory = no
 				interest_rate_lower_than_15 = no
 			}
 			modifier = {
 				factor = 0
+				ai_workforce_too_small_for_factory = no
 				can_staff_an_industrial_complex = no
 			}
 			modifier = {
@@ -3043,18 +3084,26 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus GENERIC_light_industry_investments"
-			set_temp_variable = { treasury_change = { value = gdp_total multiply = -0.15 min = -0.5 max = -7.5 } }
-			modify_treasury_effect = yes
-			capital_scope = {
-				add_extra_state_shared_building_slots = 1
-				add_building_construction = {
-					type = industrial_complex
-					level = 1
-					instant_build = yes
-				}
-				add_building_construction = {
-					type = fossil_powerplant
-					level = 1
+			if = { limit = { ai_workforce_too_small_for_factory = yes }
+				set_temp_variable = { treasury_change = { value = gdp_total multiply = -0.03 } }
+				modify_treasury_effect = yes
+				set_temp_variable = { temp_productivity_change = 25 }
+				flat_productivity_change_effect = yes
+			}
+			else = {
+				set_temp_variable = { treasury_change = { value = gdp_total multiply = -0.15 min = -0.5 max = -7.5 } }
+				modify_treasury_effect = yes
+				capital_scope = {
+					add_extra_state_shared_building_slots = 1
+					add_building_construction = {
+						type = industrial_complex
+						level = 1
+						instant_build = yes
+					}
+					add_building_construction = {
+						type = fossil_powerplant
+						level = 1
+					}
 				}
 			}
 		}
@@ -3063,7 +3112,13 @@ focus_tree = {
 			base = 25
 			modifier = {
 				factor = 0.1
+				ai_workforce_too_small_for_factory = no
 				ai_should_delay_civilian_factory_focus = yes
+			}
+			modifier = {
+				factor = 0
+				ai_workforce_too_small_for_factory = yes
+				check_expr = { value = gdp_total multiply = 0.03 greater_than = treasury }
 			}
 			modifier = {
 				factor = 0
@@ -3075,6 +3130,7 @@ focus_tree = {
 			}
 			modifier = {
 				factor = 0
+				ai_workforce_too_small_for_factory = no
 				can_staff_an_industrial_complex = no
 			}
 			modifier = {
@@ -3357,7 +3413,7 @@ focus_tree = {
 		icon = national_grid
 
 		x = -2
-		y = 3
+		y = 2
 		relative_position_id = GENERIC_ease_of_business_reforms
 
 		cost = 10
@@ -3381,6 +3437,16 @@ focus_tree = {
 					level = 1
 				}
 			}
+			if = {
+				limit = {
+					OR = {
+						original_tag = AGL
+						original_tag = UNI
+					}
+				}
+				newline = yes
+				unlock_decision_category_tooltip = AGL_electrification_category
+			}
 		}
 
 		ai_will_do = {
@@ -3388,6 +3454,11 @@ focus_tree = {
 			modifier = {
 				factor = 5
 				has_an_energy_deficit = yes
+			}
+			modifier = {
+				factor = 0
+				has_an_energy_deficit = no
+				check_expr = { value = gdp_total multiply = 0.15 clamp = { min = 0.5 max = 10.5 } greater_than = treasury }
 			}
 			modifier = {
 				factor = 0
@@ -3563,9 +3634,9 @@ focus_tree = {
 		id = GENERIC_hydroelectric_energy_expansion
 		icon = hydroelectric2
 
-		x = 1
-		y = 4
-		relative_position_id = GENERIC_ease_of_business_reforms
+		x = 2
+		y = 1
+		relative_position_id = GENERIC_energy_sector
 
 		cost = 7.86
 
@@ -3606,9 +3677,9 @@ focus_tree = {
 		id = GENERIC_geothermal_energy_expansion
 		icon = oil_production2
 
-		x = 2
-		y = 5
-		relative_position_id = GENERIC_ease_of_business_reforms
+		x = 0
+		y = 1
+		relative_position_id = GENERIC_energy_sector
 
 		cost = 7.86
 
@@ -3786,6 +3857,8 @@ focus_tree = {
 		}
 
 		search_filters = { FOCUS_FILTER_RESEARCH FOCUS_FILTER_ADD_BUILDING }
+
+		cost = 10
 
 		available = {
 			if = {
@@ -5721,14 +5794,8 @@ focus_tree = {
 		search_filters = { FOCUS_FILTER_EXPENDITURE FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_AIRCRAFT }
 
 		available = {
-			if = {
-				limit = { has_dlc = "Gotterdammerung" }
-				has_tech = air_defense
-			}
-			else = {
-				has_tech = air_defense_non_got
-				has_open_anti_air_site = yes
-			}
+			has_tech = air_defense
+			OR = { has_dlc = "Gotterdammerung" has_open_anti_air_site = yes }
 		}
 
 		completion_reward = {
@@ -5790,13 +5857,7 @@ focus_tree = {
 		search_filters = { FOCUS_FILTER_EXPENDITURE FOCUS_FILTER_MILITARY_LAWS FOCUS_FILTER_AIRCRAFT }
 
 		available = {
-			if = {
-				limit = { has_dlc = "Gotterdammerung" }
-				has_tech = air_defense
-			}
-			else = {
-				has_tech = air_defense_non_got
-			}
+			has_tech = air_defense
 			has_open_anti_air_site = yes
 		}
 
@@ -5864,15 +5925,7 @@ focus_tree = {
 				category = CAT_anti_air
 			}
 			if = {
-				limit = {
-					OR = {
-						AND = {
-							has_dlc = "Gotterdammerung"
-							has_tech = air_defense
-						}
-						has_tech = air_defense_non_got
-					}
-				}
+				limit = { has_tech = air_defense }
 				one_anti_air = yes
 			}
 		}

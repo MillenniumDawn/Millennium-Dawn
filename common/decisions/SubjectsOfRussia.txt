@@ -16,7 +16,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SUB_subject_annex"
+			log = "[GetDateText]: [Root.GetTag]: Decision SUB_subject_annex"
 			russia_subjects_annex = yes
 		}
 
@@ -52,7 +52,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SUB_economic_integrate"
+			log = "[GetDateText]: [Root.GetTag]: Decision SUB_economic_integrate"
 			custom_effect_tooltip = SUB_sovfed_pmr_subject_economic_tt
 			hidden_effect = {
 				country_event = subject_rus.131
@@ -76,7 +76,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SUB_economic_integrate_yes"
+			log = "[GetDateText]: [Root.GetTag]: Decision SUB_economic_integrate_yes"
 			custom_effect_tooltip = SUB_sovfed_pmr_subject_economic_tt
 			hidden_effect = {
 				country_event = subject_rus.131
@@ -99,7 +99,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SUB_army_integrate"
+			log = "[GetDateText]: [Root.GetTag]: Decision SUB_army_integrate"
 			custom_effect_tooltip = SUB_sovfed_subject_army_tt
 			hidden_effect = {
 				country_event = subject_rus.132
@@ -119,7 +119,7 @@ SOV_sovfed_category = {
 		available = { NOT = { has_government = democratic } }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SUB_state_annex"
+			log = "[GetDateText]: [Root.GetTag]: Decision SUB_state_annex"
 			russia_state_annex = yes
 		}
 
@@ -154,7 +154,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SUB_subsidies"
+			log = "[GetDateText]: [Root.GetTag]: Decision SUB_subsidies"
 			russia_subject_money_small = yes
 		}
 
@@ -185,11 +185,67 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SUB_change_status"
+			log = "[GetDateText]: [Root.GetTag]: Decision SUB_change_status"
 			SOV = { country_event = { id = subject_rus.66 days = 1 } }
 		}
 
 		ai_will_do = { base = 355 }
+	}
+
+	SOV_invite_subject_to_cis = {
+		allowed = { original_tag = SOV }
+		icon = sovfed_paper_button
+		days_re_enable = 365
+
+		target_root_trigger = { has_completed_focus = SOV_cis_unity_state }
+		targets = { BLR AZE ARM UKR MLV TRK TAJ KYR GEO KAZ UZB LAT LIT EST PMR SOO ABK }
+		target_trigger = {
+			SOV_can_admit_cis_subject = yes
+			FROM = { NOT = { has_idea = CIS_member_state_idea } }
+		}
+
+		available = {
+			hidden_trigger = { SOV_can_admit_cis_subject = yes }
+			FROM = { NOT = { has_idea = CIS_member_state_idea } }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision SOV_invite_subject_to_cis for [FROM.GetTag]"
+			FROM = { country_event = sov_liberals.11 }
+		}
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 2 FROM = { has_opinion = { target = ROOT value > 30 } } }
+		}
+	}
+
+	SOV_admit_cis_subject = {
+		allowed = { original_tag = SOV }
+		icon = sovfed_paper_button
+
+		target_root_trigger = { has_completed_focus = SOV_cis_unity_state }
+		targets = { BLR AZE ARM UKR MLV TRK TAJ KYR GEO KAZ UZB LAT LIT EST PMR SOO ABK }
+		target_trigger = {
+			SOV_can_admit_cis_subject = yes
+			FROM = { has_idea = CIS_member_state_idea }
+		}
+
+		available = {
+			hidden_trigger = { SOV_can_admit_cis_subject = yes }
+			FROM = { has_idea = CIS_member_state_idea }
+		}
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision SOV_admit_cis_subject for [FROM.GetTag]"
+			custom_effect_tooltip = SOV_admit_cis_subject_tt
+			hidden_effect = { FROM = { SOV_join_cis_confederation = yes } }
+		}
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 2 FROM = { is_in_faction_with = ROOT } }
+		}
 	}
 
 	#GOVERNORATES OF RUSSIAN EMPIRE - CREATE
@@ -197,13 +253,6 @@ SOV_sovfed_category = {
 		allowed = { original_tag = SOV }
 		icon = GFX_decision_sovfed_governorate_button
 		days_remove = 180
-
-		available = {
-			custom_trigger_tooltip = {
-				tooltip = SOV_available_governorate_create_tt
-				SOV_russian_empire_create_governorates_availables = yes
-			}
-		}
 
 		visible = {
 			custom_trigger_tooltip = {
@@ -217,7 +266,7 @@ SOV_sovfed_category = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove SUB_rusempire_governorates_create"
+			log = "[GetDateText]: [Root.GetTag]: Decision remove SUB_rusempire_governorates_create"
 			SOV_russian_governorates_created = yes
 		}
 
@@ -229,8 +278,6 @@ SOV_sovfed_category = {
 		allowed = { original_tag = SOV }
 		icon = GFX_decision_sovfed_governorate_button
 		days_remove = 140
-		available = { SOV_russian_empire_annex_governorates_availables = yes }
-
 		visible = {
 			SOV_russian_empire_annex_governorates_availables = yes
 			OR = {
@@ -240,7 +287,7 @@ SOV_sovfed_category = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove SUB_rusempire_governorates_annex"
+			log = "[GetDateText]: [Root.GetTag]: Decision remove SUB_rusempire_governorates_annex"
 			SOV_russian_governorates_annex = yes
 		}
 
@@ -252,6 +299,7 @@ SOV_sovfed_category = {
 		allowed = { original_tag = SOV }
 		icon = GFX_decision_sovfed_governorate_button
 		days_remove = 80
+		ai_hint_pp_cost = 460
 
 		visible = {
 			SOV_russian_empire_destroy_republic_caucas_availables = yes
@@ -259,11 +307,14 @@ SOV_sovfed_category = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove SUB_rusempire_governorates_caucas_destroy"
+			log = "[GetDateText]: [Root.GetTag]: Decision remove SUB_rusempire_governorates_caucas_destroy"
 			SOV_russian_republics_destroy_caucas = yes
 		}
 
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 0
+			modifier = { add = 1 SOV_ai_can_start_republic_dissolution = yes }
+		}
 	}
 
 	#GOVERNORATES OF RUSSIAN EMPIRE - OTHER DESTROY
@@ -271,6 +322,7 @@ SOV_sovfed_category = {
 		allowed = { original_tag = SOV }
 		icon = GFX_decision_sovfed_governorate_button
 		days_remove = 80
+		ai_hint_pp_cost = 200
 
 		visible = {
 			SOV_russian_empire_destroy_republic_other_availables = yes
@@ -278,11 +330,14 @@ SOV_sovfed_category = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove SUB_rusempire_governorates_other_destroy"
+			log = "[GetDateText]: [Root.GetTag]: Decision remove SUB_rusempire_governorates_other_destroy"
 			SOV_russian_republics_destroy_other = yes
 		}
 
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 0
+			modifier = { add = 1 SOV_ai_can_start_republic_dissolution = yes }
+		}
 	}
 
 	#GOVERNORATES OF RUSSIAN EMPIRE - SIBERIA AND URAL DESTROY
@@ -290,6 +345,7 @@ SOV_sovfed_category = {
 		allowed = { original_tag = SOV }
 		icon = GFX_decision_sovfed_governorate_button
 		days_remove = 80
+		ai_hint_pp_cost = 940
 
 		visible = {
 			SOV_russian_empire_destroy_republic_siberia_availables = yes
@@ -297,11 +353,14 @@ SOV_sovfed_category = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove SUB_rusempire_governorates_siberia_destroy"
+			log = "[GetDateText]: [Root.GetTag]: Decision remove SUB_rusempire_governorates_siberia_destroy"
 			SOV_russian_republics_destroy_siberia = yes
 		}
 
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 0
+			modifier = { add = 1 SOV_ai_can_start_republic_dissolution = yes }
+		}
 	}
 
 	#GOVERNORATES OF RUSSIAN EMPIRE - POVOLJIE DESTROY
@@ -309,6 +368,7 @@ SOV_sovfed_category = {
 		allowed = { original_tag = SOV }
 		icon = GFX_decision_sovfed_governorate_button
 		days_remove = 80
+		ai_hint_pp_cost = 660
 
 		visible = {
 			SOV_russian_empire_destroy_republic_povoljie_availables = yes
@@ -316,11 +376,14 @@ SOV_sovfed_category = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove SUB_rusempire_governorates_povoljie_destroy"
+			log = "[GetDateText]: [Root.GetTag]: Decision remove SUB_rusempire_governorates_povoljie_destroy"
 			SOV_russian_republics_destroy_povoljie = yes
 		}
 
-		ai_will_do = { base = 0 }
+		ai_will_do = {
+			base = 0
+			modifier = { add = 1 SOV_ai_can_start_republic_dissolution = yes }
+		}
 	}
 
 	#SOVIET REPUBLIC - ANNEX
@@ -336,7 +399,7 @@ SOV_sovfed_category = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove SUB_russvoiet_republic_annex"
+			log = "[GetDateText]: [Root.GetTag]: Decision remove SUB_russvoiet_republic_annex"
 			SOV_soviet_republic_annex = yes
 		}
 
@@ -359,7 +422,7 @@ SOV_sovfed_category = {
 		available = { date > 2003.1.1 }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SOV_moscos_build2"
+			log = "[GetDateText]: [Root.GetTag]: Decision SOV_moscos_build2"
 			if = {
 				limit = { 652 = { check_variable = { SOV_city_level > 7 } } }
 				set_temp_variable = { treasury_change = -25 }
@@ -379,7 +442,7 @@ SOV_sovfed_category = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove SOV_moscos_build2"
+			log = "[GetDateText]: [Root.GetTag]: Decision remove SOV_moscos_build2"
 			SOV_moscow_build_script = yes
 		}
 
@@ -403,7 +466,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SOV_ekb_build"
+			log = "[GetDateText]: [Root.GetTag]: Decision SOV_ekb_build"
 			if = {
 				limit = { 676 = { check_variable = { SOV_city_level > 2 } } }
 				set_temp_variable = { treasury_change = -15 }
@@ -415,7 +478,7 @@ SOV_sovfed_category = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove SOV_ekb_build"
+			log = "[GetDateText]: [Root.GetTag]: Decision remove SOV_ekb_build"
 			SOV_ekb_build_script = yes
 		}
 
@@ -435,7 +498,7 @@ SOV_sovfed_category = {
 		visible = { NOT = { has_country_flag = SUB_unification_to_open } }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SOV_unification_to_open"
+			log = "[GetDateText]: [Root.GetTag]: Decision SOV_unification_to_open"
 			set_country_flag = SUB_unification_to_open
 		}
 
@@ -450,7 +513,7 @@ SOV_sovfed_category = {
 		visible = { has_country_flag = SUB_unification_to_open }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SOV_unification_to_close"
+			log = "[GetDateText]: [Root.GetTag]: Decision SOV_unification_to_close"
 			clr_country_flag = SUB_unification_to_open
 		}
 
@@ -471,7 +534,7 @@ SOV_sovfed_category = {
 		cost = 100
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SOV_perm_unif"
+			log = "[GetDateText]: [Root.GetTag]: Decision SOV_perm_unif"
 			custom_effect_tooltip = SOV_subjectsepar_minus_tt
 			hidden_effect = { SUB_separatism_minus_subject = yes }
 			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = SUB_perm_organization }
@@ -495,7 +558,7 @@ SOV_sovfed_category = {
 		cost = 100
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SOV_krasnoyarsk_unif"
+			log = "[GetDateText]: [Root.GetTag]: Decision SOV_krasnoyarsk_unif"
 			custom_effect_tooltip = SOV_subjectsepar_minus_tt
 			hidden_effect = { SUB_separatism_minus_subject = yes }
 			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = SUB_krasnoyarsk_organization }
@@ -519,7 +582,7 @@ SOV_sovfed_category = {
 		cost = 100
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SOV_transbaikal_unif"
+			log = "[GetDateText]: [Root.GetTag]: Decision SOV_transbaikal_unif"
 			custom_effect_tooltip = SOV_subjectsepar_minus_tt
 			hidden_effect = { SUB_separatism_minus_subject = yes }
 			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = SUB_transbaikal_organization }
@@ -543,7 +606,7 @@ SOV_sovfed_category = {
 		cost = 100
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SOV_cumchatka_unif"
+			log = "[GetDateText]: [Root.GetTag]: Decision SOV_cumchatka_unif"
 			custom_effect_tooltip = SOV_subjectsepar_minus_tt
 			hidden_effect = { SUB_separatism_minus_subject = yes }
 			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = SUB_cumchatka_organization }
@@ -566,7 +629,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SOV_taxes_to_open"
+			log = "[GetDateText]: [Root.GetTag]: Decision SOV_taxes_to_open"
 			clr_country_flag = SUB_taxes_to_close
 			set_country_flag = SUB_taxes_to_open
 		}
@@ -582,7 +645,7 @@ SOV_sovfed_category = {
 		visible = { SUB_can_change_subjects_taxes = yes }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SOV_taxes_to_close"
+			log = "[GetDateText]: [Root.GetTag]: Decision SOV_taxes_to_close"
 			clr_country_flag = SUB_taxes_to_open
 			set_country_flag = SUB_taxes_to_close
 		}
@@ -598,7 +661,7 @@ SOV_sovfed_category = {
 		visible = { SUB_can_change_subjects_taxes = yes }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SOV_rise_up_taxes_caucas"
+			log = "[GetDateText]: [Root.GetTag]: Decision SOV_rise_up_taxes_caucas"
 			country_event = subject_rus.101
 		}
 
@@ -613,7 +676,7 @@ SOV_sovfed_category = {
 		visible = { SUB_can_change_subjects_taxes = yes }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SOV_fall_up_taxes_caucas"
+			log = "[GetDateText]: [Root.GetTag]: Decision SOV_fall_up_taxes_caucas"
 			country_event = subject_rus.111
 		}
 
@@ -628,7 +691,7 @@ SOV_sovfed_category = {
 		visible = { SUB_can_change_subjects_taxes = yes }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SOV_rise_up_taxes_siberia"
+			log = "[GetDateText]: [Root.GetTag]: Decision SOV_rise_up_taxes_siberia"
 			country_event = subject_rus.103
 		}
 
@@ -643,7 +706,7 @@ SOV_sovfed_category = {
 		visible = { SUB_can_change_subjects_taxes = yes }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SOV_fall_up_taxes_siberia"
+			log = "[GetDateText]: [Root.GetTag]: Decision SOV_fall_up_taxes_siberia"
 			country_event = subject_rus.113
 		}
 
@@ -658,7 +721,7 @@ SOV_sovfed_category = {
 		visible = { SUB_can_change_subjects_taxes = yes }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SOV_rise_up_taxes_volga"
+			log = "[GetDateText]: [Root.GetTag]: Decision SOV_rise_up_taxes_volga"
 			country_event = subject_rus.106
 		}
 
@@ -673,7 +736,7 @@ SOV_sovfed_category = {
 		visible = { SUB_can_change_subjects_taxes = yes }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SOV_fall_up_taxes_volga"
+			log = "[GetDateText]: [Root.GetTag]: Decision SOV_fall_up_taxes_volga"
 			country_event = subject_rus.116
 		}
 
@@ -688,7 +751,7 @@ SOV_sovfed_category = {
 		visible = { SUB_can_change_subjects_taxes = yes }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SOV_rise_up_taxes_other"
+			log = "[GetDateText]: [Root.GetTag]: Decision SOV_rise_up_taxes_other"
 			country_event = subject_rus.108
 		}
 
@@ -703,7 +766,7 @@ SOV_sovfed_category = {
 		visible = { SUB_can_change_subjects_taxes = yes }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SOV_fall_up_taxes_other"
+			log = "[GetDateText]: [Root.GetTag]: Decision SOV_fall_up_taxes_other"
 			country_event = subject_rus.118
 		}
 
@@ -729,7 +792,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SOV_added_TAT"
+			log = "[GetDateText]: [Root.GetTag]: Decision SOV_added_TAT"
 			add_ideas = TAT_vpk5
 			set_temp_variable = { treasury_change = -3 }
 			modify_treasury_effect = yes
@@ -760,7 +823,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SOV_added_tatarstan1"
+			log = "[GetDateText]: [Root.GetTag]: Decision SOV_added_tatarstan1"
 			add_ideas = TAT_vpk6
 			set_temp_variable = { treasury_change = -3 }
 			modify_treasury_effect = yes
@@ -791,7 +854,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SOV_added_BSH"
+			log = "[GetDateText]: [Root.GetTag]: Decision SOV_added_BSH"
 			add_ideas = BSH_vpk5
 			set_temp_variable = { treasury_change = -3 }
 			modify_treasury_effect = yes
@@ -822,7 +885,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SOV_added_bashkortostan1"
+			log = "[GetDateText]: [Root.GetTag]: Decision SOV_added_bashkortostan1"
 			add_ideas = BSH_vpk6
 			set_temp_variable = { treasury_change = -3 }
 			modify_treasury_effect = yes
@@ -853,7 +916,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SOV_added_CRM"
+			log = "[GetDateText]: [Root.GetTag]: Decision SOV_added_CRM"
 			add_ideas = CRM_naval1
 			set_temp_variable = { treasury_change = -3 }
 			modify_treasury_effect = yes
@@ -884,7 +947,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SOV_added_crimea1"
+			log = "[GetDateText]: [Root.GetTag]: Decision SOV_added_crimea1"
 			add_ideas = CRM_naval2
 			set_temp_variable = { treasury_change = -3 }
 			modify_treasury_effect = yes
@@ -915,7 +978,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SOV_added_gudermez"
+			log = "[GetDateText]: [Root.GetTag]: Decision SOV_added_gudermez"
 			add_ideas = CHE_gudermes3_idea1
 			set_temp_variable = { treasury_change = -3 }
 			modify_treasury_effect = yes
@@ -946,7 +1009,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SOV_added_gudermez1"
+			log = "[GetDateText]: [Root.GetTag]: Decision SOV_added_gudermez1"
 			add_ideas = CHE_gudermes3_idea2
 			set_temp_variable = { treasury_change = -3 }
 			modify_treasury_effect = yes
@@ -977,7 +1040,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SOV_added_kharkivz"
+			log = "[GetDateText]: [Root.GetTag]: Decision SOV_added_kharkivz"
 			add_ideas = HPR_concern_sov
 			set_temp_variable = { treasury_change = -3 }
 			modify_treasury_effect = yes
@@ -1009,7 +1072,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SOV_added_kharkivz1"
+			log = "[GetDateText]: [Root.GetTag]: Decision SOV_added_kharkivz1"
 			add_ideas = HPR_concern_sov1
 			set_temp_variable = { treasury_change = -3 }
 			modify_treasury_effect = yes
@@ -1040,7 +1103,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SOV_added_uralz"
+			log = "[GetDateText]: [Root.GetTag]: Decision SOV_added_uralz"
 			add_ideas = URA_ekb_concern_idea_other
 			set_temp_variable = { treasury_change = -3 }
 			modify_treasury_effect = yes
@@ -1071,7 +1134,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SOV_added_uralz1"
+			log = "[GetDateText]: [Root.GetTag]: Decision SOV_added_uralz1"
 			add_ideas = URA_ekb_concern_idea_other1
 			set_temp_variable = { treasury_change = -3 }
 			modify_treasury_effect = yes
@@ -1106,7 +1169,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision BSH_subject_aes"
+			log = "[GetDateText]: [Root.GetTag]: Decision BSH_subject_aes"
 			SOV = { country_event = subject_rus.5 }
 		}
 
@@ -1137,7 +1200,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision BSH_unite_idel_ural"
+			log = "[GetDateText]: [Root.GetTag]: Decision BSH_unite_idel_ural"
 			SOV = { country_event = { id = subject_rus.8 days = 1 } }
 		}
 
@@ -1168,7 +1231,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision BSH_unite_volga"
+			log = "[GetDateText]: [Root.GetTag]: Decision BSH_unite_volga"
 			SOV = { country_event = { id = subject_rus.48 days = 1 } }
 		}
 
@@ -1200,7 +1263,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision BSH_clear_air"
+			log = "[GetDateText]: [Root.GetTag]: Decision BSH_clear_air"
 			SOV = { country_event = { id = subject_rus.60 days = 1 } }
 		}
 
@@ -1231,7 +1294,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision TAT_unite_idel_ural"
+			log = "[GetDateText]: [Root.GetTag]: Decision TAT_unite_idel_ural"
 			SOV = { country_event = { id = subject_rus.17 days = 1 } }
 		}
 
@@ -1263,7 +1326,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision TAT_clear_air"
+			log = "[GetDateText]: [Root.GetTag]: Decision TAT_clear_air"
 			SOV = { country_event = { id = subject_rus.60 days = 1 } }
 		}
 
@@ -1296,7 +1359,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision KHM_clear_air"
+			log = "[GetDateText]: [Root.GetTag]: Decision KHM_clear_air"
 			SOV = { country_event = { id = subject_rus.60 days = 1 } }
 		}
 
@@ -1332,7 +1395,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision CHE_attack_GEO"
+			log = "[GetDateText]: [Root.GetTag]: Decision CHE_attack_GEO"
 			SOV = { country_event = chechnya.2 }
 		}
 
@@ -1367,7 +1430,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision CHE_attack_POL"
+			log = "[GetDateText]: [Root.GetTag]: Decision CHE_attack_POL"
 			SOV = { country_event = chechnya.1 }
 		}
 
@@ -1405,7 +1468,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision CHE_attack_BLR"
+			log = "[GetDateText]: [Root.GetTag]: Decision CHE_attack_BLR"
 			SOV = { country_event = chechnya.3 }
 		}
 
@@ -1440,7 +1503,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision CHE_attack_UKR"
+			log = "[GetDateText]: [Root.GetTag]: Decision CHE_attack_UKR"
 			SOV = { country_event = chechnya.12 }
 		}
 
@@ -1475,7 +1538,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision CHE_bund_sil"
+			log = "[GetDateText]: [Root.GetTag]: Decision CHE_bund_sil"
 			SOV = { country_event = chechnya.26 }
 		}
 
@@ -1505,7 +1568,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision CHE_assassinate_russian_president"
+			log = "[GetDateText]: [Root.GetTag]: Decision CHE_assassinate_russian_president"
 			SOV = { country_event = chechnya.11 }
 		}
 
@@ -1536,7 +1599,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision CHE_unite_ing_last"
+			log = "[GetDateText]: [Root.GetTag]: Decision CHE_unite_ing_last"
 			SOV = { country_event = { id = subject_rus.32 days = 1 } }
 		}
 
@@ -1573,7 +1636,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision KUB_unite_adyg"
+			log = "[GetDateText]: [Root.GetTag]: Decision KUB_unite_adyg"
 			SOV = { country_event = { id = kuban.18 days = 1 } }
 		}
 
@@ -1602,7 +1665,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision KUB_unite_adyg_united_SOV"
+			log = "[GetDateText]: [Root.GetTag]: Decision KUB_unite_adyg_united_SOV"
 			SOV = { country_event = { id = kuban.15 days = 1 } }
 		}
 
@@ -1640,7 +1703,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision KUB_terskaya_sr"
+			log = "[GetDateText]: [Root.GetTag]: Decision KUB_terskaya_sr"
 			SOV = { country_event = { id = kuban.21 days = 1 } }
 		}
 
@@ -1672,7 +1735,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision KUB_stavropolskaya_sr"
+			log = "[GetDateText]: [Root.GetTag]: Decision KUB_stavropolskaya_sr"
 			SOV = { country_event = { id = kuban.24 days = 1 } }
 		}
 
@@ -1704,7 +1767,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision KUB_chechnya_sr"
+			log = "[GetDateText]: [Root.GetTag]: Decision KUB_chechnya_sr"
 			SOV = { country_event = { id = kuban.22 days = 1 } }
 		}
 
@@ -1736,7 +1799,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision KUB_rostov_sr"
+			log = "[GetDateText]: [Root.GetTag]: Decision KUB_rostov_sr"
 			SOV = { country_event = { id = kuban.23 days = 1 } }
 		}
 
@@ -1768,7 +1831,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision KUB_unite_karachaevo"
+			log = "[GetDateText]: [Root.GetTag]: Decision KUB_unite_karachaevo"
 			SOV = { country_event = { id = kuban.30 days = 1 } }
 		}
 
@@ -1802,7 +1865,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision PMR_attack_MLV"
+			log = "[GetDateText]: [Root.GetTag]: Decision PMR_attack_MLV"
 			SOV = { country_event = { id = subject_rus.42 days = 1 } }
 		}
 
@@ -1836,7 +1899,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision PMR_annex_MLV"
+			log = "[GetDateText]: [Root.GetTag]: Decision PMR_annex_MLV"
 			SOV = { country_event = { id = subject_rus.127 days = 1 } }
 		}
 
@@ -1876,7 +1939,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision URA_unite_with_kurgan"
+			log = "[GetDateText]: [Root.GetTag]: Decision URA_unite_with_kurgan"
 			SOV = { country_event = { id = ural_event.8 days = 1 } }
 		}
 
@@ -1909,7 +1972,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision URA_unite_with_chelyaba"
+			log = "[GetDateText]: [Root.GetTag]: Decision URA_unite_with_chelyaba"
 			SOV = { country_event = { id = ural_event.11 days = 1 } }
 		}
 
@@ -1942,7 +2005,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision URA_unite_with_orenburg"
+			log = "[GetDateText]: [Root.GetTag]: Decision URA_unite_with_orenburg"
 			SOV = { country_event = { id = ural_event.13 days = 1 } }
 		}
 
@@ -1975,7 +2038,7 @@ SOV_sovfed_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision URA_unite_with_perm"
+			log = "[GetDateText]: [Root.GetTag]: Decision URA_unite_with_perm"
 			SOV = { country_event = { id = ural_event.15 days = 1 } }
 		}
 
@@ -1998,7 +2061,7 @@ SUB_nationalism_category = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SUB_anti_SOV"
+			log = "[GetDateText]: [Root.GetTag]: Decision SUB_anti_SOV"
 			set_temp_variable = { modify_subjectavtoritet = -48 }
 			modify_subjectavtoritet_support = yes
 			SOV = { country_event = subject_rus.25 }
@@ -2028,7 +2091,7 @@ SUB_nationalism_category = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SUB_ural_separatism"
+			log = "[GetDateText]: [Root.GetTag]: Decision SUB_ural_separatism"
 			URA_ural_spirit_separatism = yes
 		}
 
@@ -2050,7 +2113,7 @@ SUB_nationalism_category = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SUB_kuban_separatism"
+			log = "[GetDateText]: [Root.GetTag]: Decision SUB_kuban_separatism"
 			set_temp_variable = { modify_subjectinped = 6 }
 			modify_subjectinped_support = yes
 		}
@@ -2075,7 +2138,7 @@ URA_policy_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision URA_romanov_MNT"
+			log = "[GetDateText]: [Root.GetTag]: Decision URA_romanov_MNT"
 			MNT = { country_event = { id = ural_event.39 days = 1 } }
 		}
 
@@ -2100,7 +2163,7 @@ URA_policy_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision URA_romanov_ALB"
+			log = "[GetDateText]: [Root.GetTag]: Decision URA_romanov_ALB"
 			ALB = { country_event = { id = ural_event.39 days = 1 } }
 		}
 
@@ -2125,7 +2188,7 @@ URA_policy_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision URA_romanov_FYR"
+			log = "[GetDateText]: [Root.GetTag]: Decision URA_romanov_FYR"
 			FYR = { country_event = { id = ural_event.39 days = 1 } }
 		}
 
@@ -2150,7 +2213,7 @@ URA_policy_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision URA_romanov_GAM"
+			log = "[GetDateText]: [Root.GetTag]: Decision URA_romanov_GAM"
 			GAM = { country_event = { id = ural_event.39 days = 1 } }
 		}
 
@@ -2174,7 +2237,7 @@ URA_policy_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision URA_romanov_TRI"
+			log = "[GetDateText]: [Root.GetTag]: Decision URA_romanov_TRI"
 			TRI = { country_event = { id = ural_event.39 days = 1 } }
 		}
 
@@ -2197,7 +2260,7 @@ URA_policy_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision URA_romanov_montenegro_influency"
+			log = "[GetDateText]: [Root.GetTag]: Decision URA_romanov_montenegro_influency"
 			set_temp_variable = { treasury_change = -2.5 }
 			modify_treasury_effect = yes
 			set_temp_variable = { percent_change = 1 }
@@ -2224,7 +2287,7 @@ URA_policy_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision URA_romanov_albania_influency"
+			log = "[GetDateText]: [Root.GetTag]: Decision URA_romanov_albania_influency"
 			set_temp_variable = { treasury_change = -2.5 }
 			modify_treasury_effect = yes
 			set_temp_variable = { percent_change = 1 }
@@ -2251,7 +2314,7 @@ URA_policy_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision URA_romanov_macedonia_influency"
+			log = "[GetDateText]: [Root.GetTag]: Decision URA_romanov_macedonia_influency"
 			set_temp_variable = { treasury_change = -2.5 }
 			modify_treasury_effect = yes
 			set_temp_variable = { percent_change = 1 }
@@ -2278,7 +2341,7 @@ URA_policy_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision URA_romanov_gambia_influency"
+			log = "[GetDateText]: [Root.GetTag]: Decision URA_romanov_gambia_influency"
 			set_temp_variable = { treasury_change = -2.5 }
 			modify_treasury_effect = yes
 			set_temp_variable = { percent_change = 1 }
@@ -2305,7 +2368,7 @@ URA_policy_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision URA_romanov_trinidad_influency"
+			log = "[GetDateText]: [Root.GetTag]: Decision URA_romanov_trinidad_influency"
 			set_temp_variable = { treasury_change = -2.5 }
 			modify_treasury_effect = yes
 			set_temp_variable = { percent_change = 1 }
@@ -2329,7 +2392,7 @@ URA_policy_category = {
 		visible = { has_completed_focus = URA_rne_ekb_all_nazbol }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision URA_nazbols_ekb"
+			log = "[GetDateText]: [Root.GetTag]: Decision URA_nazbols_ekb"
 			SOV = {
 				set_temp_variable = { party_index = 21 }
 				set_temp_variable = { party_popularity_increase = 0.05 }
@@ -2349,7 +2412,7 @@ URA_policy_category = {
 		visible = { has_completed_focus = URA_rne_nazbol_unite_propaganda }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision URA_nazbols_unite"
+			log = "[GetDateText]: [Root.GetTag]: Decision URA_nazbols_unite"
 			SOV = {
 				set_temp_variable = { party_index = 21 }
 				set_temp_variable = { party_popularity_increase = 0.05 }
@@ -2369,7 +2432,7 @@ URA_policy_category = {
 		visible = { has_completed_focus = URA_rne_nazbol_revanshizm_propaganda }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision URA_nazbols_revanshizm"
+			log = "[GetDateText]: [Root.GetTag]: Decision URA_nazbols_revanshizm"
 			SOV = {
 				set_temp_variable = { party_index = 21 }
 				set_temp_variable = { party_popularity_increase = 0.05 }
@@ -2396,7 +2459,7 @@ URA_policy_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision URA_ger_promka"
+			log = "[GetDateText]: [Root.GetTag]: Decision URA_ger_promka"
 			set_country_flag = URA_deal_offer
 			GER = { country_event = { id = ural_event.24 days = 1 } }
 		}
@@ -2420,7 +2483,7 @@ URA_policy_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision URA_returm_ekb_promka"
+			log = "[GetDateText]: [Root.GetTag]: Decision URA_returm_ekb_promka"
 			add_ideas = URA_ekb_concern_idea
 			set_temp_variable = { treasury_change = -1.5 }
 			modify_treasury_effect = yes
@@ -2444,7 +2507,7 @@ URA_policy_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision URA_returm_ugmk_promka"
+			log = "[GetDateText]: [Root.GetTag]: Decision URA_returm_ugmk_promka"
 			add_ideas = URA_ugmk_idea4
 			set_temp_variable = { treasury_change = -1.5 }
 			modify_treasury_effect = yes
@@ -2468,7 +2531,7 @@ URA_policy_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision URA_returm_kurgan_promka"
+			log = "[GetDateText]: [Root.GetTag]: Decision URA_returm_kurgan_promka"
 			add_ideas = URA_kurgan_concern_idea
 			set_temp_variable = { treasury_change = -1.5 }
 			modify_treasury_effect = yes
@@ -2492,7 +2555,7 @@ URA_policy_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision URA_returm_chelyaba_promka"
+			log = "[GetDateText]: [Root.GetTag]: Decision URA_returm_chelyaba_promka"
 			add_ideas = URA_chelyaba_concern_idea
 			set_temp_variable = { treasury_change = -1.5 }
 			modify_treasury_effect = yes
@@ -2515,13 +2578,13 @@ TAT_tatneft_category = {
 		fire_only_once = yes
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision TAT_tatneft_start"
+			log = "[GetDateText]: [Root.GetTag]: Decision TAT_tatneft_start"
 			set_temp_variable = { treasury_change = -4 }
 			modify_treasury_effect = yes
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision TAT_tatneft_start"
+			log = "[GetDateText]: [Root.GetTag]: Decision TAT_tatneft_start"
 			set_country_flag = TAT_neftehimshina
 			random_core_state = {
 				add_resource = {
@@ -2552,13 +2615,13 @@ TAT_tatneft_category = {
 		visible = { has_country_flag = TAT_neftehimshina }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision TAT_tatneft_tech"
+			log = "[GetDateText]: [Root.GetTag]: Decision TAT_tatneft_tech"
 			set_temp_variable = { treasury_change = -2 }
 			modify_treasury_effect = yes
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision TAT_tatneft_tech"
+			log = "[GetDateText]: [Root.GetTag]: Decision TAT_tatneft_tech"
 			set_country_flag = TAT_tech
 			swap_ideas = {
 				remove_idea = TAT_tatneft_idea
@@ -2581,13 +2644,13 @@ TAT_tatneft_category = {
 		visible = { has_country_flag = TAT_tech }
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision TAT_tatneft_tech2"
+			log = "[GetDateText]: [Root.GetTag]: Decision TAT_tatneft_tech2"
 			set_temp_variable = { treasury_change = -2 }
 			modify_treasury_effect = yes
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision TAT_tatneft_tech2"
+			log = "[GetDateText]: [Root.GetTag]: Decision TAT_tatneft_tech2"
 			swap_ideas = {
 				remove_idea = TAT_tatneft_idea1
 				add_idea = TAT_tatneft_idea2
@@ -2611,7 +2674,7 @@ TAT_tatneft_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision TAT_tatneft_TUR"
+			log = "[GetDateText]: [Root.GetTag]: Decision TAT_tatneft_TUR"
 			TUR = { country_event = { id = subject_rus.22 days = 1 } }
 		}
 	}
@@ -2632,7 +2695,7 @@ TAT_tatneft_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision TAT_tatneft_PER"
+			log = "[GetDateText]: [Root.GetTag]: Decision TAT_tatneft_PER"
 			PER = { country_event = { id = subject_rus.22 days = 1 } }
 		}
 	}
@@ -2653,7 +2716,7 @@ TAT_tatneft_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision TAT_tatneft_IRQ"
+			log = "[GetDateText]: [Root.GetTag]: Decision TAT_tatneft_IRQ"
 			IRQ = { country_event = { id = subject_rus.22 days = 1 } }
 		}
 	}
@@ -2674,7 +2737,7 @@ TAT_tatneft_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision TAT_tatneft_SYR"
+			log = "[GetDateText]: [Root.GetTag]: Decision TAT_tatneft_SYR"
 			SYR = { country_event = { id = subject_rus.22 days = 1 } }
 		}
 	}
@@ -2695,7 +2758,7 @@ TAT_tatneft_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision TAT_tatneft_LBA"
+			log = "[GetDateText]: [Root.GetTag]: Decision TAT_tatneft_LBA"
 			LBA = { country_event = { id = subject_rus.22 days = 1 } }
 		}
 	}
@@ -2716,7 +2779,7 @@ TAT_tatneft_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision TAT_tatneft_SUD"
+			log = "[GetDateText]: [Root.GetTag]: Decision TAT_tatneft_SUD"
 			SUD = { country_event = { id = subject_rus.22 days = 1 } }
 		}
 	}
@@ -2737,7 +2800,7 @@ TAT_tatneft_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision TAT_tatneft_SAU"
+			log = "[GetDateText]: [Root.GetTag]: Decision TAT_tatneft_SAU"
 			SAU = { country_event = { id = subject_rus.22 days = 1 } }
 		}
 	}
@@ -2758,7 +2821,7 @@ TAT_tatneft_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision TAT_tatneft_ALG"
+			log = "[GetDateText]: [Root.GetTag]: Decision TAT_tatneft_ALG"
 			ALG = { country_event = { id = subject_rus.22 days = 1 } }
 		}
 	}
@@ -2783,7 +2846,7 @@ TAT_tatneft_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision TAT_tatneft_KLM"
+			log = "[GetDateText]: [Root.GetTag]: Decision TAT_tatneft_KLM"
 			KLM = { country_event = { id = subject_rus.22 days = 1 } }
 		}
 	}
@@ -2808,7 +2871,7 @@ TAT_tatneft_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision TAT_tatneft_NEE"
+			log = "[GetDateText]: [Root.GetTag]: Decision TAT_tatneft_NEE"
 			NEE = { country_event = { id = subject_rus.22 days = 1 } }
 		}
 	}
@@ -2839,7 +2902,7 @@ SIL_bund_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SIL_bund_pol_police"
+			log = "[GetDateText]: [Root.GetTag]: Decision SIL_bund_pol_police"
 			POL = {
 				set_temp_variable = { modify_silesiabund = -5 }
 				modify_silesiabund_support = yes
@@ -2871,7 +2934,7 @@ SIL_bund_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SIL_bund_pol_spec"
+			log = "[GetDateText]: [Root.GetTag]: Decision SIL_bund_pol_spec"
 			POL = {
 				set_temp_variable = { modify_silesiabund = -9 }
 				modify_silesiabund_support = yes
@@ -2910,7 +2973,7 @@ SIL_bund_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SIL_bund_pol_nati"
+			log = "[GetDateText]: [Root.GetTag]: Decision SIL_bund_pol_nati"
 			POL = {
 				set_temp_variable = { modify_silesiabund = -5 }
 				modify_silesiabund_support = yes
@@ -2949,7 +3012,7 @@ SIL_bund_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SIL_bund_pol_UKR"
+			log = "[GetDateText]: [Root.GetTag]: Decision SIL_bund_pol_UKR"
 			POL = {
 				set_temp_variable = { modify_silesiabund = -4 }
 				modify_silesiabund_support = yes
@@ -2981,7 +3044,7 @@ SIL_bund_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SIL_bund_pol_es"
+			log = "[GetDateText]: [Root.GetTag]: Decision SIL_bund_pol_es"
 			POL = {
 				set_temp_variable = { modify_silesiabund = -7 }
 				modify_silesiabund_support = yes
@@ -3025,7 +3088,7 @@ SIL_bund_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SIL_bund_pol_visegrad"
+			log = "[GetDateText]: [Root.GetTag]: Decision SIL_bund_pol_visegrad"
 			POL = {
 				set_temp_variable = { modify_silesiabund = -7 }
 				modify_silesiabund_support = yes
@@ -3049,10 +3112,6 @@ SIL_bund_category = {
 				NOT = { is_subject_of = SOV }
 				NOT = { is_in_faction_with = SOV }
 			}
-			custom_trigger_tooltip = {
-				tooltip = SIL_bund_finish_tt
-				check_variable = { POL.silesiabund < 15 }
-			}
 		}
 
 		visible = {
@@ -3069,7 +3128,7 @@ SIL_bund_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SIL_bund_pol_end"
+			log = "[GetDateText]: [Root.GetTag]: Decision SIL_bund_pol_end"
 			hidden_effect = { POL = { set_country_flag = SIL_end_bund } }
 		}
 
@@ -3107,7 +3166,7 @@ SIL_bund_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SIL_bund_sov_finance"
+			log = "[GetDateText]: [Root.GetTag]: Decision SIL_bund_sov_finance"
 			set_temp_variable = { treasury_change = -7 }
 			modify_treasury_effect = yes
 			POL = {
@@ -3146,7 +3205,7 @@ SIL_bund_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SIL_bund_sov_vlianie"
+			log = "[GetDateText]: [Root.GetTag]: Decision SIL_bund_sov_vlianie"
 			POL = {
 				set_temp_variable = { modify_silesiabund = 5 }
 				modify_silesiabund_support = yes
@@ -3184,7 +3243,7 @@ SIL_bund_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SIL_bund_sov_weapons"
+			log = "[GetDateText]: [Root.GetTag]: Decision SIL_bund_sov_weapons"
 			POL = {
 				set_temp_variable = { modify_silesiabund = 5 }
 				modify_silesiabund_support = yes
@@ -3238,7 +3297,7 @@ SIL_bund_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SIL_bund_sov_warsaw"
+			log = "[GetDateText]: [Root.GetTag]: Decision SIL_bund_sov_warsaw"
 			POL = {
 				set_temp_variable = { modify_silesiabund = 5 }
 				modify_silesiabund_support = yes
@@ -3261,10 +3320,6 @@ SIL_bund_category = {
 					NOT = { is_in_faction_with = SOV }
 				}
 			}
-			custom_trigger_tooltip = {
-				tooltip = SIL_bund_start_tt
-				check_variable = { POL.silesiabund > 85 }
-			}
 		}
 
 		visible = {
@@ -3283,7 +3338,7 @@ SIL_bund_category = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SIL_bund_sov_start"
+			log = "[GetDateText]: [Root.GetTag]: Decision SIL_bund_sov_start"
 			country_event = chechnya.27
 			hidden_effect = { POL = { set_country_flag = SIL_start_bund } }
 		}
@@ -3320,7 +3375,7 @@ SIL_bund_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SIL_bund_che_boeviks"
+			log = "[GetDateText]: [Root.GetTag]: Decision SIL_bund_che_boeviks"
 			add_equipment_to_stockpile = {
 				type = infantry_weapons_4
 				amount = -2300
@@ -3359,7 +3414,7 @@ SIL_bund_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision SIL_bund_che_diaspora"
+			log = "[GetDateText]: [Root.GetTag]: Decision SIL_bund_che_diaspora"
 			POL = {
 				set_temp_variable = { modify_silesiabund = 4 }
 				modify_silesiabund_support = yes
@@ -3383,7 +3438,7 @@ form_idel_ural = {
 		days_remove = 180
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision BSH_integrate_TAT"
+			log = "[GetDateText]: [Root.GetTag]: Decision BSH_integrate_TAT"
 			set_cosmetic_tag = BSH_IDL
 			BSH = {
 				annex_country = { target = TAT transfer_troops = yes }
@@ -3407,7 +3462,7 @@ form_idel_ural = {
 		days_remove = 180
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision TAT_integrate_BSH"
+			log = "[GetDateText]: [Root.GetTag]: Decision TAT_integrate_BSH"
 			set_cosmetic_tag = BSH_IDL
 			TAT = {
 				annex_country = { target = BSH transfer_troops = yes }
@@ -3431,7 +3486,7 @@ form_idel_ural = {
 		days_remove = 180
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision BSH_integrate_tatar"
+			log = "[GetDateText]: [Root.GetTag]: Decision BSH_integrate_tatar"
 			set_cosmetic_tag = BSH_IDL
 			BSH = { add_state_core = 661 }
 		}
@@ -3453,7 +3508,7 @@ form_idel_ural = {
 		days_remove = 180
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision TAT_integrate_bshkir"
+			log = "[GetDateText]: [Root.GetTag]: Decision TAT_integrate_bshkir"
 			set_cosmetic_tag = BSH_IDL
 			TAT = { add_state_core = 664 }
 		}
@@ -3470,7 +3525,7 @@ KHM_reunifcation_category = {
 		cost = 25
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision KHM_core_rus"
+			log = "[GetDateText]: [Root.GetTag]: Decision KHM_core_rus"
 			khanti_territory_core = yes
 		}
 
@@ -3491,7 +3546,7 @@ KHM_reunifcation_category = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision KHM_subject_rus"
+			log = "[GetDateText]: [Root.GetTag]: Decision KHM_subject_rus"
 			russia_khm_subjects = yes
 		}
 
@@ -3541,7 +3596,7 @@ KHM_reunifcation_category = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision KHM_subject_annexion"
+			log = "[GetDateText]: [Root.GetTag]: Decision KHM_subject_annexion"
 			khanti_subjects_annex = yes
 		}
 

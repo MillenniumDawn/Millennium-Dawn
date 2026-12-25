@@ -292,8 +292,7 @@ set_sel_pmc_units = {
 		add_to_array = { selected_units = 006 }
 		add_to_array = { selected_units = 007 }
 		# comp_check is the 0-based index into the global.merc_* arrays
-		set_variable = { comp_check = selected_pmc }
-		subtract_from_variable = { comp_check = 1 }
+		set_variable = { comp_check = { value = selected_pmc subtract = 1 } }
 	}
 }
 un_recog_setup_check = {
@@ -593,8 +592,7 @@ start_unsc_next_term_voting = {
 	clear_variable = global.unsc_reroll_count
 	clear_array = global.new_council_members
 
-	set_temp_variable = { even_year_checker = global.year }
-	modulo_temp_variable = { even_year_checker = 2 }
+	set_temp_variable = { even_year_checker = { value = global.year mod = 2 } }
 
 	set_temp_variable = { south_america_seat_tracker = 1 }
 	if = {
@@ -696,8 +694,7 @@ start_unsc_next_term_voting = {
 		}
 	}
 	#Fallback: if regional pools couldn't fill all 5 seats, pick from any UN member
-	set_temp_variable = { seats_needed = 5 }
-	subtract_from_temp_variable = { seats_needed = global.new_council_members^num }
+	set_temp_variable = { seats_needed = { value = 5 subtract = global.new_council_members^num } }
 	for_loop_effect = {
 		end = seats_needed
 		random_scope_in_array = {
@@ -786,8 +783,7 @@ update_security_council_peeps = {
 	}
 
 	# Seats without a confirmed replacement: departing members serve another term.
-	set_temp_variable = { remaining_seats = 10 }
-	subtract_from_temp_variable = { remaining_seats = set_index }
+	set_temp_variable = { remaining_seats = { value = 10 subtract = set_index } }
 	set_temp_variable = { set = 0 }
 	for_loop_effect = {
 		end = remaining_seats
@@ -1719,8 +1715,7 @@ general_assembly_vote_finished = {
 				limit = {
 					un_ga_2_3_required = yes
 				}
-				add_to_variable = { global.general_operating_budget_contribute_percent = -0.0001 }
-				clamp_variable = { var = global.general_operating_budget_contribute_percent min = 0.0001 max = 0.001 }
+				set_variable = { global.general_operating_budget_contribute_percent = { value = global.general_operating_budget_contribute_percent subtract = 0.0001 clamp = { min = 0.0001 max = 0.001 } } }
 			}
 		} else_if = {
 			limit = {
@@ -1730,8 +1725,7 @@ general_assembly_vote_finished = {
 				limit = {
 					un_ga_2_3_required = yes
 				}
-				add_to_variable = { global.general_operating_budget_contribute_percent = 0.0001 }
-				clamp_variable = { var = global.general_operating_budget_contribute_percent min = 0.0001 max = 0.001 }
+				set_variable = { global.general_operating_budget_contribute_percent = { value = global.general_operating_budget_contribute_percent add = 0.0001 clamp = { min = 0.0001 max = 0.001 } } }
 			}
 		} else_if = {
 			limit = {
@@ -1928,7 +1922,7 @@ full_satellite_system_access = {
 				add_access_COM_mil_vars = yes
 			}
 
-			set_country_flag = { flag = recently_accepted_mil_COM_@ROOT value = 1 days = 180 }
+			set_country_flag = { flag = recently_accepted_mil_com_@ROOT value = 1 days = 180 }
 		}
 	}
 
@@ -1949,7 +1943,7 @@ full_satellite_system_access = {
 				add_access_COM_civ_vars = yes
 			}
 
-			set_country_flag = { flag = recently_accepted_civ_COM_@ROOT value = 1 days = 180 }
+			set_country_flag = { flag = recently_accepted_civ_com_@ROOT value = 1 days = 180 }
 		}
 	}
 }
@@ -1964,7 +1958,7 @@ calculate_final_un_benefits = {
 		limit = { has_country_flag = is_getting_esco_subsidies }
 		add_to_temp_variable = {
 			var = current_receiving_budget_tracker
-			value = { value = global.unescoe_budget divide = global.esco_recipient_divisor }
+			value = { value = global.unescoe_budget divide = { value = global.esco_recipient_divisor max = 1 } }
 		}
 		subtract_from_temp_variable = { contribution_multiplier = 0.2 }
 	}
@@ -1972,7 +1966,7 @@ calculate_final_un_benefits = {
 		limit = { has_country_flag = is_getting_ido_subsidies }
 		add_to_temp_variable = {
 			var = current_receiving_budget_tracker
-			value = { value = global.undio_budget divide = global.ido_recipient_divisor }
+			value = { value = global.undio_budget divide = { value = global.ido_recipient_divisor max = 1 } }
 		}
 		subtract_from_temp_variable = { contribution_multiplier = 0.2 }
 	}
@@ -1980,14 +1974,14 @@ calculate_final_un_benefits = {
 		limit = { has_country_flag = is_getting_cdf_subsidies }
 		add_to_temp_variable = {
 			var = current_receiving_budget_tracker
-			value = { value = global.uncdf_budget divide = global.cdf_recipient_divisor }
+			value = { value = global.uncdf_budget divide = { value = global.cdf_recipient_divisor max = 1 } }
 		}
 		subtract_from_temp_variable = { contribution_multiplier = 0.2 }
 	}
 	set_temp_variable = {
 		current_receiving_budget_tracker = {
 			value = current_receiving_budget_tracker
-			divide = global.full_aid_budget_calculator
+			divide = { value = global.full_aid_budget_calculator max = 0.001 }
 			multiply = -2
 		}
 	}
@@ -2078,16 +2072,18 @@ revoke_un_cdf_subsidies = {
 check_for_subsidy_expiration = {
 	if = {
 		limit = { has_country_flag = is_getting_esco_subsidies }
-		set_temp_variable = { research_check = modifier@research_speed_factor }
-		subtract_from_temp_variable = { research_check = un_esco_research_speed_var }
+		set_temp_variable = { research_check = { value = modifier@research_speed_factor subtract = un_esco_research_speed_var } }
 		set_temp_variable = { unsubsidized_political_power_daily = political_power_daily }
 		set_temp_variable = { political_power_factor_with_esco = { value = modifier@political_power_factor add = 1 } }
 		if = {
 			limit = { check_variable = { political_power_factor_with_esco > 0 } }
-			set_temp_variable = { political_power_factor_without_esco = political_power_factor_with_esco }
-			subtract_from_temp_variable = { political_power_factor_without_esco = un_esco_political_power_var }
-			multiply_temp_variable = { unsubsidized_political_power_daily = political_power_factor_without_esco }
-			divide_temp_variable = { unsubsidized_political_power_daily = political_power_factor_with_esco }
+			set_temp_variable = {
+				unsubsidized_political_power_daily = {
+					value = unsubsidized_political_power_daily
+					multiply = { value = political_power_factor_with_esco subtract = un_esco_political_power_var }
+					divide = political_power_factor_with_esco
+				}
+			}
 		}
 		if = {
 			limit = {
@@ -2102,10 +2098,8 @@ check_for_subsidy_expiration = {
 	}
 	if = {
 		limit = { has_country_flag = is_getting_ido_subsidies }
-		set_temp_variable = { construction_check = modifier@production_speed_buildings_factor }
-		subtract_from_temp_variable = { construction_check = un_ido_construction_speed_var }
-		set_temp_variable = { unsubsidized_civ_count = industrial_complex_total }
-		subtract_from_temp_variable = { unsubsidized_civ_count = un_ido_old_building_count }
+		set_temp_variable = { construction_check = { value = modifier@production_speed_buildings_factor subtract = un_ido_construction_speed_var } }
+		set_temp_variable = { unsubsidized_civ_count = { value = industrial_complex_total subtract = un_ido_old_building_count } }
 		if = {
 			limit = {
 				OR = {
@@ -2218,6 +2212,7 @@ un_ai_sc_consider_action = {
 			array = global.can_be_sc_sanctioned
 			limit = {
 				NOT = { has_global_flag = sc_action_against@THIS }
+				NOT = { has_global_flag = un_ai_sc_recent_target@THIS }
 			}
 
 			ROOT = {
@@ -2258,17 +2253,25 @@ un_ai_sc_consider_action = {
 			}
 
 			# Weighted random - don't always propose
+			# seed = random: without it the roll repeats every month and the AI never proposes
 			if = {
 				limit = {
 					check_variable = { sc_ai_action_type > 0 }
 				}
 
-				random = {
-					chance = 40
-					set_temp_variable = { sc_new_vote_type = sc_ai_action_type }
-					set_temp_variable = { sc_new_vote_nation = sc_ai_target }
-					var:sc_ai_target = { set_global_flag = sc_action_against@THIS }
-					update_sc_vote = yes
+				random_list = {
+					seed = random
+					40 = {
+						set_temp_variable = { sc_new_vote_type = sc_ai_action_type }
+						set_temp_variable = { sc_new_vote_nation = sc_ai_target }
+						var:sc_ai_target = {
+							set_global_flag = sc_action_against@THIS
+							# Every finished vote clears sc_action_against, so keep the AI off this target for a year
+							set_global_flag = { flag = un_ai_sc_recent_target@THIS days = 365 value = 1 }
+						}
+						update_sc_vote = yes
+					}
+					60 = { }
 				}
 			}
 		}
@@ -2286,7 +2289,9 @@ un_ai_ga_consider_resolution = {
 			NOT = { has_global_flag = current_ongoing_ga_vote }
 		}
 
+		# seed = random: without it the roll repeats every month and always lands on "do nothing"
 		random_list = {
+			seed = random
 			# Type 10: Poverty Reduction
 			10 = {
 				modifier = {
@@ -2568,8 +2573,13 @@ recognition_grant_increment = {
 		# One-time notification when recognition first reaches the UN-ascension threshold (40% of GA)
 		if = {
 			limit = { NOT = { has_country_flag = un_ascension_eligible_notified } }
-			set_temp_variable = { recog_threshold = { value = 0 every_collection = { named_collection = un_general_assembly_members_collection add = 1 } } }
-			multiply_temp_variable = { recog_threshold = 0.4 }
+			set_temp_variable = {
+				recog_threshold = {
+					value = 0
+					every_collection = { named_collection = un_general_assembly_members_collection add = 1 }
+					multiply = 0.4
+				}
+			}
 			if = {
 				limit = { check_variable = { recognised_by^num > recog_threshold } }
 				set_country_flag = un_ascension_eligible_notified

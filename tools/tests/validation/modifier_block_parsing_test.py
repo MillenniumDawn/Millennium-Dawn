@@ -14,6 +14,7 @@ from validate_modifiers import (
     _harvest_idea_slot_cost_factors,
     _harvest_md_operation_names,
     _harvest_md_sub_unit_names,
+    _harvest_special_project_speed_factors,
     _is_ai_weight_block,
     _load_documented_modifiers,
     _redundant_enable_gates,
@@ -193,6 +194,18 @@ def test_operation_harvest_ignores_empty_files(tmp_path):
     ops = tmp_path / "ops.txt"
     ops.write_text("increase_graft = {\n\ticon = GFX_x\n}\n", encoding="utf-8")
     assert _harvest_md_operation_names([str(empty), str(ops)]) == {"increase_graft"}
+
+
+def test_special_project_harvest_builds_speed_factors(tmp_path):
+    empty = tmp_path / "empty.txt"
+    empty.write_text("", encoding="utf-8")
+    projects = tmp_path / "projects.txt"
+    projects.write_text(
+        "sp_test_reactor = {\n\tproject_tags = sp_tag_energy\n}\n", encoding="utf-8"
+    )
+    assert _harvest_special_project_speed_factors([str(empty), str(projects)]) == {
+        "sp_test_reactor_speed_factor"
+    }
 
 
 # --- documentation parsing --------------------------------------------------

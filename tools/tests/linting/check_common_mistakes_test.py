@@ -34,6 +34,7 @@ from check_common_mistakes import (
     _check_embargo_dlc_guard,
     _check_empty_log_only_blocks,
     _check_equipment_bonus,
+    _check_equipment_read_defined,
     _check_equipment_type_defined,
     _check_event_ai_historical_bankruptcy_fallback,
     _check_event_log_id,
@@ -52,6 +53,7 @@ from check_common_mistakes import (
     _check_is_x_nation_runtime,
     _check_leader_rotation,
     _check_log_nested_quote,
+    _check_log_subject_name,
     _check_modifier_ref_defined,
     _check_mutually_exclusive_contradictions,
     _check_nor_block,
@@ -71,7 +73,7 @@ from check_common_mistakes import (
     _negates_bankruptcy_mission,
 )
 from cleanup_or import find_redundant_and_blocks, find_single_condition_or_blocks
-from shared.suite import write_under_str
+from shared.suite import write_under, write_under_str
 
 _WAR_CHAIN_EVENTS = {
     "alg_war.1": (
@@ -180,11 +182,11 @@ _CUB_DAILY_CACHE = [
 ]
 
 
-def _logged_decision(text):
+def _logged_decision(text, fields=""):
     """TST_decision whose complete_effect carries one log line."""
     return [
         "TST_category = {\n",
-        "\tTST_decision = {\n",
+        f"\tTST_decision = {{{fields}\n",
         "\t\tcomplete_effect = {\n",
         f'\t\t\tlog = "{text}"\n',
         "\t\t}\n",
@@ -1072,6 +1074,122 @@ _COUNT_CASES: dict[
             ],
         ),
     ],
+    _check_log_subject_name: [
+        (
+            "focus log names the country with GetName",
+            1,
+            [
+                "\tfocus = {\n",
+                "\t\tid = TST_named\n",
+                "\t\tcompletion_reward = {\n",
+                '\t\t\tlog = "[GetDateText]: [This.GetName]: focus TST_named executed"\n',
+                "\t\t}\n",
+                "\t}\n",
+            ],
+        ),
+        (
+            "effect log names the country with GetName",
+            1,
+            ['\tlog = "[GetDateText]: [ROOT.GetName]: Effect TST_effect"\n'],
+        ),
+        (
+            "disabled log is checked but mentions in prose or trailing comments are not",
+            1,
+            [
+                '  # log = "[GetDateText]: [This.GetName]: tst.1.a executed"\n',
+                '# Example: log = "[GetDateText]: [This.GetName]: example"\n',
+                'x = yes # log = "[GetDateText]: [Root.GetName]: example"\n',
+            ],
+        ),
+        (
+            "disabled operation keeps nested country scope and stops at live code",
+            0,
+            [
+                "# on_operation_completed = {\n",
+                "#   effect = {\n",
+                '#     log = "[GetDateText]: [This.GetName]: }"\n',
+                "#     ROOT = {\n",
+                '#       log = "[GetDateText]: [This.GetTag]: success"\n',
+                "#     }\n",
+                "#   }\n",
+                'log = "[GetDateText]: [This.GetTag]: country"\n',
+            ],
+        ),
+        (
+            "hard-coded country before a content id, option or decision",
+            3,
+            [
+                'log = "[GetDateText]: Test Republic: TST_factory built in [THIS.GetName]"\n',
+                '#log = "[GetDateText]: Test Republic: test.1.a executed"\n',
+                'log = "[GetDateText]: Test Republic: Decision test"\n',
+            ],
+        ),
+        (
+            "diagnostics and a state name are not countries",
+            0,
+            [
+                'log = "[GetDateText]: ERROR: TST_effect called with invalid arguments"\n',
+                'log = "[GetDateText]: GLOBAL: Event summary"\n',
+                'log = "[GetDateText]: [PREV.GetTag]: TST_factory built in [THIS.GetName]"\n',
+                'log = "[GetDateText]: [THIS.GetTag]: [FROM.GetName] has died"\n',
+            ],
+        ),
+        (
+            "operation has two countries and no tag of its own",
+            2,
+            [
+                "\ton_operation_completed = {\n",
+                "\t\teffect = {\n",
+                '\t\t\t#log = "This: [This.GetName] From: [From.GetName] Root: [Root.GetName]"\n',
+                '\t\t\tROOT = { log = "[GetDateText]: [This.GetTag]: success" }\n',
+                "\t\t}\n",
+                "\t}\n",
+            ],
+        ),
+        (
+            "states, operatives and operations do not have tags",
+            3,
+            [
+                'state_event = { option = { log = "[GetDateText]: [This.GetTag]: tst.1.a executed" } }\n',
+                'operative_leader_event = { immediate = { log = "[GetDateText]: [Root.GetTag]: event tst.1" } }\n',
+                'on_operation_completed = { effect = { log = "This: [This.GetTag]" } }\n',
+            ],
+        ),
+        (
+            "decision names its target country",
+            1,
+            _logged_decision(
+                "[GetDateText]: [Root.GetTag]: Decision TST_decision target: [From.GetName]",
+                " targets = { TST }",
+            ),
+            True,
+        ),
+        (
+            "do not infer a target from a nested field",
+            0,
+            _logged_decision(
+                "[GetDateText]: [Root.GetTag]: Decision TST_decision [From.GetName]",
+                " custom = { targets = { TST } }",
+            ),
+            True,
+        ),
+        (
+            "GetTag subject with a GetName state not flagged",
+            0,
+            ['\tlog = "[GetDateText]: [ROOT.GetTag]: built in [?state.GetName]"\n'],
+        ),
+        (
+            "operative event subject is a character, not flagged",
+            0,
+            [
+                "operative_leader_event = {\n",
+                "\toption = {\n",
+                '\t\tlog = "[GetDateText]: [This.GetName]: tst.1.a executed"\n',
+                "\t}\n",
+                "}\n",
+            ],
+        ),
+    ],
     _check_focus_log_id: [
         (
             "mismatch suppressed by unlock_national_focus in same block",
@@ -1106,18 +1224,6 @@ _COUNT_CASES: dict[
                 "\t\tid = TST_austria-este\n",
                 "\t\tcompletion_reward = {\n",
                 '\t\t\tlog = "[GetDateText]: [Root.GetTag]: Focus TST_austria-este"\n',
-                "\t\t}\n",
-                "\t}\n",
-            ],
-        ),
-        (
-            "focus log names the country with GetName",
-            1,
-            [
-                "\tfocus = {\n",
-                "\t\tid = TST_named\n",
-                "\t\tcompletion_reward = {\n",
-                '\t\t\tlog = "[GetDateText]: [This.GetName]: focus TST_named executed"\n',
                 "\t\t}\n",
                 "\t}\n",
             ],
@@ -1209,6 +1315,11 @@ _COUNT_CASES: dict[
             "log with no Decision word naming another id flagged",
             1,
             _logged_decision("[GetDateText]: [Root.GetName]: TST_other"),
+        ),
+        (
+            "GetTag log with no Decision word naming another id flagged",
+            1,
+            _logged_decision("[GetDateText]: [Root.GetTag]: TST_other"),
         ),
         (
             "log with no Decision word, filler word and trailing space flagged",
@@ -2036,6 +2147,51 @@ _COUNT_CASES: dict[
             0,
             ["\tadd_equipment_to_stockpile = { amount = 100 }\n"],
         ),
+        (
+            "variant of a real archetype not flagged",
+            0,
+            [
+                '\tcreate_equipment_variant = { name = "Tst" type = infantry_weapons_type '
+                "parent_version = 0 }\n"
+            ],
+        ),
+    ],
+    _check_equipment_read_defined: [
+        (
+            "renamed archetype in has_equipment flagged, real one beside it not",
+            1,
+            [
+                "\thas_equipment = {\n",
+                "\t\tinfantry_equipment > 10\n",
+                "\t\tinfantry_weapons_type > tst_count\n",
+                "\t}\n",
+            ],
+        ),
+        (
+            "engine-generated clone variant read not flagged",
+            0,
+            [
+                "\tcheck_variable = { num_equipment@medium_tank_destroyer_chassis_0 > 1 }\n"
+            ],
+        ),
+        (
+            "every equipment count variable flagged",
+            2,
+            [
+                "\tset_temp_variable = { a = num_equipment_in_armies@tst_fake_equipment }\n",
+                "\tset_temp_variable = { b = num_equipment_in_armies_k@tst_fake_equipment }\n",
+            ],
+        ),
+        (
+            "dynamic equipment name left alone",
+            0,
+            ["\tcheck_variable = { num_equipment@var:tst_type > 1 }\n"],
+        ),
+        (
+            "numeric stockpile_ratio left alone",
+            0,
+            ["\tstockpile_ratio = 0.5\n"],
+        ),
     ],
     _check_active_decision_defined: [
         (
@@ -2116,12 +2272,6 @@ _COUNT_CASES: dict[
                 "}\n",
             ],
             "common/on_actions/99_CUB_on_actions.txt",
-        ),
-        (
-            "allowlisted on_daily_BOS not flagged",
-            0,
-            [ln.replace("on_daily_CUB", "on_daily_BOS") for ln in _CUB_DAILY_CACHE],
-            "common/on_actions/MD_event_on_actions.txt",
         ),
         (
             "check is scoped to common/on_actions",
@@ -2455,6 +2605,9 @@ _ON_ACTIONS = "common/on_actions/TST_on_actions.txt"
 _LOG_ONLY = 'log = "..." is the only effect in this {} block -- delete the block (a log records an effect that never runs)'
 _REDUNDANT_AND = "redundant AND = { } wrapper (AND is the default scope) -- run tools/cleanup_or.py to fix"
 _EQUIPMENT_UNDEFINED = "{} type = tst_fake_equipment is not defined in common/units/equipment/ -- the effect is a silent no-op"
+_EQUIPMENT_READ_UNDEFINED = (
+    "{} is not defined in common/units/equipment/ -- it always reads zero"
+)
 _EMBARGO = '{} without has_dlc = "By Blood Alone" guard -- wrap in if = {{ limit = {{ has_dlc = "By Blood Alone" }} }}'
 _FOCUS_LOG = "log references Focus TST_b, but the enclosing focus is TST_a -- likely copy-paste; fix the log id"
 _FOCUS_WAR = "Focus TST_war has create_wargoal but no will_lead_to_war_with -- add will_lead_to_war_with = TAG so the AI prepares for war"
@@ -2749,6 +2902,23 @@ _EXPECTED = {
     ],
     "subsidy of undefined equipment": [
         (1, _EQUIPMENT_UNDEFINED.format("add_equipment_subsidy"))
+    ],
+    "variant of undefined equipment": [
+        (1, _EQUIPMENT_UNDEFINED.format("create_equipment_variant"))
+    ],
+    "has_equipment of undefined equipment": [
+        (1, _EQUIPMENT_READ_UNDEFINED.format("has_equipment tst_fake_equipment"))
+    ],
+    "stockpile_ratio of undefined equipment": [
+        (
+            1,
+            _EQUIPMENT_READ_UNDEFINED.format(
+                "stockpile_ratio archetype = tst_fake_equipment"
+            ),
+        )
+    ],
+    "num_equipment of undefined equipment": [
+        (1, _EQUIPMENT_READ_UNDEFINED.format("num_equipment@tst_fake_equipment"))
     ],
     "has_active_mission naming nothing": [
         (
@@ -3296,6 +3466,29 @@ _EXACT_CASES = [
         ["\tadd_equipment_subsidy = { type = tst_fake_equipment cic = 1 }\n"],
     ),
     _exact(
+        "variant of undefined equipment",
+        _check_equipment_type_defined,
+        [
+            '\tcreate_equipment_variant = { name = "Tst" type = tst_fake_equipment '
+            "parent_version = 0 }\n"
+        ],
+    ),
+    _exact(
+        "has_equipment of undefined equipment",
+        _check_equipment_read_defined,
+        ["\thas_equipment = { tst_fake_equipment > 10 }\n"],
+    ),
+    _exact(
+        "stockpile_ratio of undefined equipment",
+        _check_equipment_read_defined,
+        ["\tstockpile_ratio = { archetype = tst_fake_equipment ratio > 0.5 }\n"],
+    ),
+    _exact(
+        "num_equipment of undefined equipment",
+        _check_equipment_read_defined,
+        ["\tcheck_variable = { num_equipment@tst_fake_equipment > 1 }\n"],
+    ),
+    _exact(
         "has_active_mission naming nothing",
         _check_active_decision_defined,
         ["\thas_active_mission = tst_fake_mission\n"],
@@ -3746,3 +3939,46 @@ def test_unrelated_not_beside_the_mission_is_not_a_negation():
     assert not _negates_bankruptcy_mission(
         "NOT = { has_war = yes } has_active_mission = bankruptcy_incoming_collapse"
     )
+
+
+def test_event_index_skips_non_definitions_and_non_script_files(tmp_path):
+    write_under(tmp_path, "events/ignored.md", "country_event = { id = ignored.1 }")
+    path = write_under(
+        tmp_path,
+        "events/edge.txt",
+        "country_event = { id = caller.1 }\n"
+        "country_event = { id = tst.1 is_triggered_only = yes }\n"
+        "country_event = { is_triggered_only = yes }\n",
+    )
+    assert common_mistakes._build_event_index(str(tmp_path)) == {"tst.1": str(path)}
+    assert common_mistakes._build_event_index(None) == {}
+    assert common_mistakes._build_event_index(str(tmp_path / "missing")) == {}
+
+
+def test_event_block_lookup_keeps_missing_files_cached(tmp_path, monkeypatch):
+    path = str(tmp_path / "missing.txt")
+    monkeypatch.setattr(common_mistakes, "_EVENT_BLOCKS", {})
+    index = {"tst.1": path}
+    assert common_mistakes._get_event_block("tst.1", event_index=index) is None
+    assert common_mistakes._EVENT_BLOCKS == {path: {}}
+    assert common_mistakes._get_event_block("tst.1", event_index=index) is None
+
+
+def test_event_index_lookup_handles_a_root_without_events(tmp_path, monkeypatch):
+    monkeypatch.setattr(common_mistakes, "get_root_dir", lambda: str(tmp_path))
+    monkeypatch.setattr(common_mistakes, "_EVENT_INDEX_BUILT", False)
+    monkeypatch.setattr(common_mistakes, "_EVENT_INDEX", {})
+    assert common_mistakes._get_event_block("tst.1") is None
+    assert common_mistakes._EVENT_INDEX_BUILT is True
+
+
+def test_event_index_handles_a_definition_file_removed_after_collection(
+    tmp_path, monkeypatch
+):
+    write_under(tmp_path, "events/edge.txt", "country_event = { id = tst.1 }")
+
+    def unreadable(*args, **kwargs):
+        raise OSError("removed file")
+
+    monkeypatch.setattr(common_mistakes, "open", unreadable, raising=False)
+    assert common_mistakes._build_event_index(str(tmp_path)) == {}

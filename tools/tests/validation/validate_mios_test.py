@@ -1,11 +1,11 @@
 """Tests for `validate_mios.py` (MIO organization definitions)."""
 
-import random
 import re
 
 import pytest
 import validate_mios as V
-from shared.suite import write_under
+from hypothesis import example, given, settings
+from shared.suite import script_text, write_under
 
 
 def _validator(tmp_path):
@@ -35,7 +35,7 @@ def test_commented_org_blocks_are_not_parsed():
     ]
 
 
-_NO_LOC = frozenset()
+_NO_LOC: frozenset[str] = frozenset()
 
 _BLOCK_CHECKS = {
     "id": lambda v, org, body, loc: v._check_id(org, "f.txt", 3),
@@ -57,7 +57,9 @@ _BLOCK_CHECKS = {
 }
 
 # check: {case: (org id, org body, English loc keys, expected issues)}
-_BLOCK_CASES = {
+_BLOCK_CASES: dict[
+    str, dict[str, tuple[str, str, frozenset[str], list[str | tuple[str, ...]]]]
+] = {
     "id": {
         "lowercase generic id is shared": (
             "generic_AFV_equipment_organization",
@@ -288,12 +290,61 @@ def test_org_block_checks(tmp_path, check, org_id, body, loc_keys, expected):
     _assert_issues(v._issues, expected)
 
 
+_OWN_TRAIT = "initial_trait = { name = generic_trait }"
+
+# case: (TST_org fields, generic_base fields, expected issues)
+_INITIAL_TRAIT_SOURCES: dict[str, tuple[str, str, list[str | tuple[str, ...]]]] = {
+    "no include": ("", _OWN_TRAIT, [("initial-trait-missing", "error line 1:")]),
+    "inherited": ("include = generic_base", _OWN_TRAIT, []),
+    "chain without one": (
+        "include = generic_base",
+        "",
+        [("initial-trait-missing", "TST_org")],
+    ),
+    "unknown include": (
+        "include = generic_absent",
+        "",
+        [("initial-trait-missing", "TST_org")],
+    ),
+    "include cycle": (
+        "include = generic_base",
+        "include = TST_org",
+        [("initial-trait-missing", "TST_org")],
+    ),
+    "inherited one deleted": (
+        "include = generic_base delete_included_values = { name initial_trait }",
+        _OWN_TRAIT,
+        [("initial-trait-missing", "TST_org")],
+    ),
+    "inherited one replaced": (
+        "include = generic_base delete_included_values = { initial_trait } "
+        + _OWN_TRAIT,
+        "",
+        [],
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    "fields,base,expected", _INITIAL_TRAIT_SOURCES.values(), ids=_INITIAL_TRAIT_SOURCES
+)
+def test_initial_trait_source(tmp_path, fields, base, expected):
+    v = _validator(tmp_path)
+    v._org_bodies = {
+        "TST_org": f"TST_org = {{ {fields} }}",
+        "generic_base": f"generic_base = {{ {base} }}",
+    }
+    v._check_initial_trait("TST_org", v._org_bodies["TST_org"], "f.txt", 0)
+    _assert_issues(v._issues, expected)
+
+
 def test_staged_english_localisation_scans_all_mios(tmp_path, monkeypatch):
     org_dir = tmp_path / V.ORG_DIR
     org_dir.mkdir(parents=True)
     (org_dir / "MD_TEST_organizations.txt").write_text(
         "TST_test_org = {\n"
         "\tallowed = { original_tag = TST }\n"
+        "\tinitial_trait = { name = generic_trait }\n"
         "\ttrait = {\n"
         "\t\tname = TST_missing_trait\n"
         "\t}\n"
@@ -303,7 +354,7 @@ def test_staged_english_localisation_scans_all_mios(tmp_path, monkeypatch):
     loc_dir = tmp_path / "localisation" / "english"
     loc_dir.mkdir(parents=True)
     (loc_dir / "MD_mio_l_english.yml").write_text(
-        'l_english:\n other:0 "Other"\n', encoding="utf-8-sig"
+        'l_english:\n generic_trait:0 "Trait"\n', encoding="utf-8-sig"
     )
     monkeypatch.setenv("MD_STAGED_FILES", "localisation/english/MD_mio_l_english.yml")
 
@@ -334,6 +385,7 @@ def test_full_run_on_fixture_dir(tmp_path):
     v = _validator(tmp_path)
     v.run_validations()
     assert sorted(i.category for i in v._issues) == [
+        "initial-trait-missing",
         "initial-trait-name",
         "on-complete-empty",
         "org-allowed-tag",
@@ -346,6 +398,7 @@ def test_full_run_on_fixture_dir(tmp_path):
     assert by_cat["on-complete-empty"].severity == "error"
     assert by_cat["trait-x-bounds"].severity == "error"
     assert by_cat["initial-trait-name"].severity == "error"
+    assert by_cat["initial-trait-missing"].severity == "error"
     assert by_cat["trait-loc-missing"].severity == "error"
 
 
@@ -892,6 +945,15 @@ def test_scripted_trigger_allowed_block_pins_the_tag(tmp_path):
     assert [i.category for i in v._issues] == ["org-allowed-tag"]
 
 
+def test_allowed_block_with_a_tagless_trigger_accepts_any_tag(tmp_path):
+    v = _reference_validator(tmp_path)
+    body = "\tallowed = { OR = { GENERIC_test_allowed = yes is_usa_or_breakaway = yes } }\n"
+    assert v._allowed_tags(body) == frozenset()
+    assert v._allowed_tags("\tallowed = { is_usa_or_breakaway = yes }\n") == frozenset(
+        {"USA", "TEX"}
+    )
+
+
 def test_org_index_is_built_once_and_survives_an_unreadable_file(tmp_path):
     v = _reference_validator(tmp_path)
     (tmp_path / V.ORG_DIR / "broken.txt").mkdir()
@@ -1188,7 +1250,9 @@ def test_a_staged_scripted_trigger_rescans_orgs_and_references(tmp_path, monkeyp
 
     v.run_validations()
 
-    assert sorted(i.category for i in v._issues) == [
+    assert sorted(
+        i.category for i in v._issues if i.category != "initial-trait-missing"
+    ) == [
         "mio-reference-wrong-tag",
         "org-allowed-tag",
     ]
@@ -1224,6 +1288,41 @@ def test_staged_caller_edit_does_not_scan_unrelated_callers(tmp_path, monkeypatc
     validator = references.Validator(str(tmp_path), staged_only=True, workers=1)
     validator.run_validations()
     assert validator._issues == []
+
+
+@pytest.mark.parametrize(
+    ("record", "expected"),
+    [
+        (None, ["history/countries/TST - Test.txt"]),
+        (b"M\0events/valid.txt\0", []),
+        (
+            b"R100\0events/old.txt\0history/countries/TST - Test.txt\0"
+            b"C100\0history/countries/TST - Test.txt\0docs/copy.txt\0",
+            ["history/countries/TST - Test.txt"],
+        ),
+        (
+            b"R100\0common/scripted_triggers/deleted.txt\0docs/moved.txt\0",
+            ["history/countries/TST - Test.txt"],
+        ),
+        (b"M\0common/README.md\0", []),
+    ],
+)
+def test_hosted_reference_scope(tmp_path, monkeypatch, record, expected):
+    from validate_mio_references import Validator as ReferenceValidator
+
+    write_under(tmp_path, f"{V.ORG_DIR}/kept.txt", "GENERIC_kept = { }\n")
+    write_under(tmp_path, "events/valid.txt", "mio:GENERIC_kept = { }\n")
+    write_under(tmp_path, "history/countries/TST - Test.txt", "mio:TST_missing = { }\n")
+    if record is not None:
+        scope = tmp_path / "name-status.nul"
+        scope.write_bytes(record)
+        monkeypatch.setenv("MD_MIO_NAME_STATUS", str(scope))
+
+    validator = ReferenceValidator(str(tmp_path), workers=1)
+    validator.run_validations()
+    assert [(i.file, i.category) for i in validator._issues] == [
+        (path, "mio-reference-unknown") for path in expected
+    ]
 
 
 def test_staged_run_with_no_mio_input_skips(tmp_path, monkeypatch):
@@ -1380,9 +1479,96 @@ def test_nested_relative_position_is_not_a_trait_anchor():
 
 
 _T = _geometry_trait
+_RADARS = _T("a", mutual=["b"]) + _T("b")
+_BRANCHES = (
+    _RADARS
+    + _T("shared", any_parents=["a", "b"])
+    + _T("x", parents=["a", "shared"])
+    + _T("y", parents=["shared", "b"])
+)
+_CAPSTONE = _T("z", parents=["x", "y"])
+
+# case: (tree, minimal builds or None for unknown)
+_BUILD_CASES = {
+    "incompatible ancestors": (_BRANCHES + _CAPSTONE, set()),
+    "either branch reaches capstone": (
+        _BRANCHES + _T("z", any_parents=["x", "y"]),
+        {frozenset("axz") | {"shared"}, frozenset("byz") | {"shared"}},
+    ),
+    "one legal combination": (
+        _BRANCHES + _T("z", parents=["a"], any_parents=["x", "y"]),
+        {frozenset("axz") | {"shared"}},
+    ),
+    "redundant alternative": (
+        _BRANCHES + _T("z", any_parents=["a", "x"]),
+        {frozenset("az")},
+    ),
+    "unresolved alternative": (_BRANCHES + _T("z", any_parents=["missing", "x"]), None),
+    "unsupported parent count": (
+        _BRANCHES
+        + _T("z").replace(
+            "token = z",
+            "token = z parent = { traits = { a b x } num_parents_needed = 2 }",
+        ),
+        None,
+    ),
+    "cycle": (_T("x", parents=["z"]) + _T("z", parents=["x"]), None),
+    "ambiguous token": (_BRANCHES + _T("x") + _CAPSTONE, None),
+    "quoted prerequisite": (
+        _BRANCHES
+        + _T("z", parents=["x"]).replace(
+            "token = z", 'token = z desc = "all_parents = { y }"'
+        ),
+        {frozenset({"a", "shared", "x", "z"})},
+    ),
+    "effect is not a prerequisite": (
+        _BRANCHES
+        + _T("z", parents=["x"]).replace(
+            "token = z", "token = z on_complete = { parent = { y } }"
+        ),
+        {frozenset({"a", "shared", "x", "z"})},
+    ),
+    "incompatible pair across alternatives": (
+        _BRANCHES + _T("z", parents=["y"], any_parents=["a", "x"]),
+        set(),
+    ),
+    "bounded product": (
+        "".join(_T(f"p{i}") for i in range(18))
+        + _T("x", any_parents=[f"p{i}" for i in range(9)])
+        + _T("y", any_parents=[f"p{i}" for i in range(9, 18)])
+        + _CAPSTONE,
+        None,
+    ),
+    "too many alternatives": (
+        "".join(_T(f"p{i}") for i in range(65))
+        + _T("z", any_parents=[f"p{i}" for i in range(65)]),
+        None,
+    ),
+}
+
+
+@pytest.mark.parametrize("tree,expected", _BUILD_CASES.values(), ids=_BUILD_CASES)
+def test_minimal_trait_builds(tree, expected):
+    assert V._trait_builds(V._parse_org_traits(tree))["z"] == expected
+
 
 # case: (org body, another org's body, expected issues)
 _GEOMETRY_CASES = {
+    "conflict through shared intermediate": (
+        _BRANCHES + _CAPSTONE,
+        "",
+        [("trait-unreachable", "warning line 20:", "`z`", "`x`", "`y`")],
+    ),
+    "same exclusive ancestor": (
+        _RADARS + _T("x", parents=["a"]) + _T("y", parents=["a"]) + _CAPSTONE,
+        "",
+        [],
+    ),
+    "unresolved include is not an unrelated tree": (
+        "include = missing\n" + _CAPSTONE,
+        _BRANCHES,
+        [],
+    ),
     "child below its parent": (
         _T("root", x=0, y=0) + _T("child", x=0, y=1, rel="root", parents=["root"]),
         "",
@@ -1462,6 +1648,69 @@ def test_trait_geometry(tmp_path, body, other_org, expected):
     _assert_issues(v._issues, expected)
 
 
+# case: (derived fields, staged base only, expected warning lines)
+_ADDED_CAPSTONE = _CAPSTONE.replace("trait =", "add_trait =")
+_INCLUDED_TRAITS = {
+    "full": (_CAPSTONE, False, [3]),
+    "base edited": (_CAPSTONE, True, [3]),
+    "added to inherited tree": (_ADDED_CAPSTONE, True, [3]),
+    "inherited branch removed": ("remove_trait = { x }\n" + _CAPSTONE, False, []),
+    "modified prerequisites": (
+        "override_trait = { token = x any_parent = { b } }\n" + _CAPSTONE,
+        True,
+        [],
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    "fields,staged,expected", _INCLUDED_TRAITS.values(), ids=_INCLUDED_TRAITS
+)
+def test_indirect_mutex_follows_the_included_tree(
+    tmp_path, monkeypatch, fields, staged, expected
+):
+    derived = f"{V.ORG_DIR}/derived.txt"
+    write_under(
+        tmp_path, derived, "TST_org = {\n\tinclude = generic_base\n" + fields + "}\n"
+    )
+    base = f"{V.ORG_DIR}/base.txt"
+    write_under(tmp_path, base, "generic_base = {\n" + _BRANCHES + "}\n")
+    if staged:
+        monkeypatch.setenv("MD_STAGED_FILES", base)
+    v = V.Validator(str(tmp_path), workers=1, staged_only=staged)
+    v.run_validations()
+    issues = [i for i in v._issues if i.category == "trait-unreachable"]
+    _assert_issues(
+        issues, [("trait-unreachable", f"warning line {n}:", "`z`") for n in expected]
+    )
+    assert [issue.file for issue in issues] == [derived for _ in expected]
+    if staged:
+        assert [i for i in v._issues if i.file == derived] == issues
+
+
+def test_staged_base_only_rechecks_reachable_dependents(tmp_path, monkeypatch):
+    base = f"{V.ORG_DIR}/base.txt"
+    derived = f"{V.ORG_DIR}/derived.txt"
+    write_under(tmp_path, base, "generic_base = {\n" + _BRANCHES + "}\n")
+    write_under(
+        tmp_path,
+        f"{V.ORG_DIR}/middle.txt",
+        "generic_middle = { include = generic_base }\n",
+    )
+    write_under(
+        tmp_path,
+        derived,
+        "TST_org = {\n\tinclude = generic_middle\n" + _CAPSTONE + "}\n"
+        "other = {\n" + _T("c", mutual=["d"]) + _T("d", parents=["c"]) + "}\n",
+    )
+    monkeypatch.setenv("MD_STAGED_FILES", base)
+    v = V.Validator(str(tmp_path), workers=1, staged_only=True)
+    v.run_validations()
+    assert [
+        (i.category, i.severity, i.line) for i in v._issues if i.file == derived
+    ] == [("trait-unreachable", "warning", 3)]
+
+
 # ---- edge-case files through a full run ------------------------------------
 
 _EDGE_TST = f"{V.ORG_DIR}/MD_TST_organizations.txt"
@@ -1536,6 +1785,16 @@ def _nameless_trait(path, line, org_id, token):
     )
 
 
+def _missing_initial_trait(path, line, org_id):
+    return (
+        "initial-trait-missing",
+        path,
+        line,
+        f"MIO {org_id} has no initial_trait, which crashes the game when the AI "
+        "rates its designer",
+    )
+
+
 def _x_bounds(path, line, x):
     return (
         "trait-x-bounds",
@@ -1559,6 +1818,7 @@ _EDGE_FINDINGS = [
         "icon = GFX_missing_edge matches no spriteType in any interface/*.gfx "
         "(mod or vanilla)",
     ),
+    _missing_initial_trait(_EDGE_TST, 1, "TST_first"),
     (
         "on-complete-empty",
         _EDGE_TST,
@@ -1571,10 +1831,13 @@ _EDGE_FINDINGS = [
         3,
         "MIO TST_edge_org must pin its tag with allowed = { original_tag = TST }",
     ),
+    _missing_initial_trait(_EDGE_TST, 3, "TST_edge_org"),
     _x_bounds(_EDGE_TST, 10, 12),
     _nameless_trait(_EDGE_TST, 8, "TST_edge_org", "TST_edge_trait"),
+    _missing_initial_trait(_EDGE_TST, 16, "TST_last"),
     _x_bounds(_EDGE_TST, 16, 10),
     _nameless_trait(_EDGE_TST, 16, "TST_last", "TST_last_trait"),
+    _missing_initial_trait(_EDGE_TSU, 1, "TSU_crlf_org"),
     _x_bounds(_EDGE_TSU, 3, 11),
     _nameless_trait(_EDGE_TSU, 3, "TSU_crlf_org", "TSU_crlf_trait"),
     _unknown_reference("TST_missing_first", 1),
@@ -1685,53 +1948,55 @@ def _walk_left_open_braces(text, pos):
     return found
 
 
-def _random_texts(pieces, seed, count=400, longest=30):
-    rng = random.Random(seed)
-    for _ in range(count):
-        yield "".join(rng.choice(pieces) for _ in range(rng.randint(0, longest)))
+@settings(max_examples=400)
+@example("")
+@example("}")
+@example("{")
+@example(" { } }")
+@example("a { b { c { d } } } e")
+@example("{ { {")
+@example('" { "}')
+@given(script_text('{}"# a\n'))
+def test_block_end_matches_the_character_walk(text):
+    for start in range(len(text) + 1):
+        assert V._block_end(text, start) == _walk_block_end(text, start), start
 
 
-def test_block_end_matches_the_character_walk():
-    fixed = ["", "}", "{", " { } }", "a { b { c { d } } } e", "{ { {", '" { "}']
-    for text in [*fixed, *_random_texts('{}"# a\n', seed=1)]:
-        for start in range(len(text) + 1):
-            assert V._block_end(text, start) == _walk_block_end(text, start), (
-                text,
-                start,
-            )
+@settings(max_examples=400)
+@example("} a { a } } a")
+@example("{ a { { a } a")
+@example("a } } { a")
+@given(script_text("{}a\n"))
+def test_open_braces_match_the_leftward_walk(text):
+    positions = [i for i, char in enumerate(text) if char == "a"]
+    for pos, stack in zip(positions, V._open_braces(text, positions)):
+        assert list(reversed(stack)) == _walk_left_open_braces(text, pos), pos
 
 
-def test_open_braces_match_the_leftward_walk():
-    fixed = ["} a { a } } a", "{ a { { a } a", "a } } { a"]
-    for text in [*fixed, *_random_texts("{}a\n", seed=2)]:
-        positions = [i for i, char in enumerate(text) if char == "a"]
-        for pos, stack in zip(positions, V._open_braces(text, positions)):
-            assert list(reversed(stack)) == _walk_left_open_braces(text, pos), (
-                text,
-                pos,
-            )
-
-
-def test_focus_spans_match_the_line_anchored_regex():
-    pieces = [
-        "focus = {",
-        "shared_focus = {",
-        "joint_focus={",
-        "has_completed_focus = {",
-        "focus_tree = {",
-        "focus\n=\n{",
-        "\t",
-        " ",
-        "\n",
-        "}",
-        "x",
-    ]
-    for text in _random_texts(pieces, seed=3):
-        expected = [
-            (m.start(), _walk_block_end(text, m.end()))
-            for m in V.FOCUS_BLOCK_RE.finditer(text)
+@settings(max_examples=400)
+@given(
+    script_text(
+        [
+            "focus = {",
+            "shared_focus = {",
+            "joint_focus={",
+            "has_completed_focus = {",
+            "focus_tree = {",
+            "focus\n=\n{",
+            "\t",
+            " ",
+            "\n",
+            "}",
+            "x",
         ]
-        assert V._focus_spans(text) == expected, text
+    )
+)
+def test_focus_spans_match_the_line_anchored_regex(text):
+    expected = [
+        (m.start(), _walk_block_end(text, m.end()))
+        for m in V.FOCUS_BLOCK_RE.finditer(text)
+    ]
+    assert V._focus_spans(text) == expected
 
 
 _LOOKBEHIND_FORMS = [
@@ -1769,51 +2034,69 @@ _PATTERN_PIECES = [
 ]
 
 
-def test_literal_first_patterns_match_the_lookbehind_forms():
-    # `\b` counts a non-ASCII letter as a word character; the others do not.
-    fixed = ["éoriginal_tag = GER", "étoken = a", "xmio:a mio:b", "original_tag=GER"]
-    for text in [*fixed, *_random_texts(_PATTERN_PIECES, seed=4)]:
-        for new, old in _LOOKBEHIND_FORMS:
-            got = [(m.span(), m.groups()) for m in new.finditer(text)]
-            want = [(m.span(), m.groups()) for m in re.finditer(old, text)]
-            assert got == want, (old, text)
-        for keyword in ("trait", "initial_trait"):
-            opener = re.compile(r"(?<![A-Za-z0-9_])" + keyword + r"\s*=\s*\{")
-            want_blocks = [
-                (m.start(), text[m.end() : _walk_block_end(text, m.end()) - 1])
-                for m in opener.finditer(text)
-            ]
-            assert V._sub_blocks(text, keyword) == want_blocks, (keyword, text)
+# `\b` counts a non-ASCII letter as a word character; the others do not.
+@settings(max_examples=400)
+@example("éoriginal_tag = GER")
+@example("étoken = a")
+@example("xmio:a mio:b")
+@example("original_tag=GER")
+@example('text = x text="a b" name = n include = i token = t')
+@given(script_text(_PATTERN_PIECES))
+def test_literal_first_patterns_match_the_lookbehind_forms(text):
+    for new, old in _LOOKBEHIND_FORMS:
+        got = [(m.span(), m.groups()) for m in new.finditer(text)]
+        want = [(m.span(), m.groups()) for m in re.finditer(old, text)]
+        assert got == want, old
+    for keyword in ("trait", "initial_trait"):
+        opener = re.compile(r"(?<![A-Za-z0-9_])" + keyword + r"\s*=\s*\{")
+        want_blocks = [
+            (m.start(), text[m.end() : _walk_block_end(text, m.end()) - 1])
+            for m in opener.finditer(text)
+        ]
+        assert V._sub_blocks(text, keyword) == want_blocks, keyword
 
 
-def test_relative_position_scan_matches_the_depth_walk():
+_RELATIVE_PIECES = [
+    "relative_position_id = a",
+    "relative_position_id = b",
+    "{",
+    "}",
+    " ",
+    "_",
+]
+
+
+@settings(max_examples=400)
+@given(script_text(_RELATIVE_PIECES))
+def test_relative_position_scan_matches_the_depth_walk(text):
     old = re.compile(r"(?<![A-Za-z0-9_])relative_position_id\s*=\s*([A-Za-z0-9_]+)")
-    pieces = ["relative_position_id = a", "relative_position_id = b", "{", "}", " "]
-    for text in _random_texts(pieces + ["_"], seed=5):
-        body = "trait = { token = t " + text + " }"
-        inner = V._sub_blocks(body, "trait")[0][1]
-        depth = 0
-        expected = None
-        for index, char in enumerate(inner):
-            if char in "{}":
-                depth += 1 if char == "{" else -1
-            elif depth == 0 and (match := old.match(inner, index)):
-                expected = match.group(1)
-                break
-        assert V._parse_org_traits(body)["t"].rel == expected, text
+    body = "trait = { token = t " + text + " }"
+    inner = V._sub_blocks(body, "trait")[0][1]
+    depth = 0
+    expected = None
+    for index, char in enumerate(inner):
+        if char in "{}":
+            depth += 1 if char == "{" else -1
+        elif depth == 0 and (match := old.match(inner, index)):
+            expected = match.group(1)
+            break
+    assert V._parse_org_traits(body)["t"].rel == expected
 
 
-def test_icon_lines_match_counting_from_the_top():
-    pieces = ["icon = a", 'icon="b c"', "xicon = d", "# icon = e", '"', "#"]
-    for text in _random_texts(pieces + ["\n", "\r\n", "\x0c", " ", "{"], seed=6):
-        expected = []
-        offset = 0
-        for raw_line in text.splitlines():
-            code, _comment = V.split_code_and_comment(raw_line)
-            for match in V.ICON_ASSIGNMENT_RE.finditer(V.blank_quoted_strings(code)):
-                expected.append(text.count("\n", 0, offset + match.start()) + 1)
-            offset += len(raw_line) + 1
-        assert [line for _name, line in V._iter_icon_values(text)] == expected, text
+_ICON_PIECES = ["icon = a", 'icon="b c"', "xicon = d", "# icon = e", '"', "#"]
+
+
+@settings(max_examples=400)
+@given(script_text([*_ICON_PIECES, "\n", "\r\n", "\x0c", " ", "{"]))
+def test_icon_lines_match_counting_from_the_top(text):
+    expected = []
+    offset = 0
+    for raw_line in text.splitlines():
+        code, _comment = V.split_code_and_comment(raw_line)
+        for match in V.ICON_ASSIGNMENT_RE.finditer(V.blank_quoted_strings(code)):
+            expected.append(text.count("\n", 0, offset + match.start()) + 1)
+        offset += len(raw_line) + 1
+    assert [line for _name, line in V._iter_icon_values(text)] == expected
 
 
 def test_reference_only_run_checks_callers_without_org_metadata(tmp_path):
@@ -1824,3 +2107,137 @@ def test_reference_only_run_checks_callers_without_org_metadata(tmp_path):
     v.run_validations()
     assert [issue.category for issue in v._issues] == ["mio-reference-unknown"]
     assert v._issues[0].file == "common/national_focus/05_test.txt"
+
+
+_RULE_TRIGGERS = (
+    "reads_rule = { has_game_rule = { rule = r option = o } }\n"
+    "calls_rule = { reads_rule = yes }\n"
+)
+
+
+@pytest.mark.parametrize(
+    ("allowed", "reason"),
+    [
+        ("has_game_rule = { rule = r option = o }", "reads has_game_rule"),
+        ("OR = { calls_rule = yes is_usa_or_breakaway = yes }", "calls calls_rule"),
+        ("is_usa_or_breakaway = yes", None),
+    ],
+    ids=["rule", "trigger chain", "tag trigger"],
+)
+def test_allowed_game_rule(tmp_path, allowed, reason):
+    v = _reference_validator(tmp_path)
+    (tmp_path / V.SCRIPTED_TRIGGER_DIR / "rules.txt").write_text(
+        _RULE_TRIGGERS, encoding="utf-8"
+    )
+    write_under(
+        tmp_path,
+        f"{V.ORG_DIR}/rules.txt",
+        f"GENERIC_test_org = {{\n\tallowed = {{ {allowed} }}\n"
+        "\tvisible = { reads_rule = yes }\n}\n",
+    )
+    v.run_validations()
+    messages = [i.message for i in v._issues if i.category == "mio-allowed-game-rule"]
+    if reason is None:
+        assert not messages
+    else:
+        assert len(messages) == 1 and reason in messages[0]
+
+
+def test_mio_policy_scan_runs_icon_and_modifier_checks(tmp_path):
+    write_under(
+        tmp_path,
+        f"{V.POLICY_DIR}/edge.txt",
+        "organization_modifier = { military_industrial_organization_research_bonus = invalid }\n"
+        "icon = not_a_sprite\n",
+    )
+    validator = V.Validator(str(tmp_path), use_colors=False, workers=1)
+    validator.run_validations()
+    assert [
+        (issue.category, issue.file, issue.line) for issue in validator._issues
+    ] == [("mio-icon-not-gfx", f"{V.POLICY_DIR}/edge.txt", 2)]
+
+
+def test_mio_run_handles_files_removed_after_collection(tmp_path, monkeypatch):
+    validator = V.Validator(str(tmp_path), use_colors=False, workers=1)
+    missing = str(tmp_path / "missing.txt")
+    for method in ("_org_files", "_bonus_files", "_doctrine_files", "_reference_files"):
+        monkeypatch.setattr(validator, method, lambda: [missing])
+    monkeypatch.setattr(validator, "_org_universe", dict)
+    validator.run_validations()
+    assert validator._issues == []
+
+
+def test_mio_tag_and_geometry_indexes_handle_missing_entries(tmp_path, monkeypatch):
+    validator = V.Validator(str(tmp_path), use_colors=False, workers=1)
+    monkeypatch.setattr(validator, "_trait_index", dict)
+    validator._check_trait_geometry(
+        "TST_org", "trait = { }\ntrait = {\n token = missing\n}", "edge.txt", 0
+    )
+    assert validator._allowed_tags("trait = { }") == frozenset()
+    monkeypatch.setattr(
+        validator,
+        "_collect_files",
+        lambda *args, **kwargs: [str(tmp_path / "missing.txt")],
+    )
+    assert validator._scripted_trigger_tags() == {}
+    assert validator._issues == []
+
+
+def test_mio_geometry_reports_symmetric_mutex_pairs_once(tmp_path, monkeypatch):
+    body = (
+        "trait = {\n token = BBB\n position = { x = 0 y = 1 }\n"
+        " mutually_exclusive = { AAA NO_POS }\n}\n"
+        "trait = {\n token = AAA\n position = { x = 0 y = 2 }\n"
+        " mutually_exclusive = { BBB }\n}\n"
+        "trait = {\n token = NO_POS\n mutually_exclusive = { BBB }\n}\n"
+        "trait = {\n token = CHILD\n position = { x = 0 y = 3 }\n"
+        " parent = { AAA BBB }\n}\n"
+    )
+    index = V._parse_org_traits(body)
+    validator = V.Validator(str(tmp_path), use_colors=False, workers=1)
+    monkeypatch.setattr(validator, "_trait_index", lambda: index)
+    validator._check_trait_geometry("TST_org", body, "edge.txt", 0)
+    assert [
+        (issue.category, issue.file, issue.line, issue.message)
+        for issue in validator._issues
+    ] == [
+        (
+            "trait-geometry-mutex-row",
+            "edge.txt",
+            1,
+            "mutually exclusive traits `BBB` and `AAA` sit on different rows"
+            " (1 vs 2); exclusive traits share a row",
+        ),
+        (
+            "trait-geometry-mutex-parents",
+            "edge.txt",
+            15,
+            "trait `CHILD` requires both `AAA` and `BBB`, but they are mutually"
+            " exclusive — the trait is locked out; use any_parent",
+        ),
+    ]
+
+
+def test_mio_scripted_trigger_index_ignores_blocks_without_tag_selectors(tmp_path):
+    write_under(
+        tmp_path,
+        f"{V.SCRIPTED_TRIGGER_DIR}/edge.txt",
+        "any_tag = {\n always = yes\n}\nTST_only = {\n original_tag = TST\n}\n",
+    )
+    validator = V.Validator(str(tmp_path), use_colors=False, workers=1)
+    tags = validator._scripted_trigger_tags()
+    assert tags == {"TST_only": frozenset({"TST"})}
+    assert validator._scripted_trigger_tags() is tags
+
+
+def test_mio_nested_bonus_with_unknown_equipment_does_not_invent_dead_stats(tmp_path):
+    validator = V.Validator(str(tmp_path), use_colors=False, workers=1)
+    equipment = V.build_equipment_stat_index(str(tmp_path))
+    validator._check_nested_equipment_bonus(
+        "equipment_bonus = {\n no_equipment = {\n build_cost_ic = -0.1\n }\n}",
+        "edge.txt",
+        equipment,
+    )
+    assert [
+        (issue.category, issue.file, issue.line) for issue in validator._issues
+    ] == [("mio-equipment-type-unknown", "edge.txt", 2)]

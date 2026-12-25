@@ -7,7 +7,7 @@ import os
 import re
 import sys
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import astuple, dataclass
 from typing import Dict, FrozenSet, List, Optional, Set, Tuple
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
@@ -107,9 +107,6 @@ from shared_utils import (
     get_slotless_idea_categories as _get_slotless_idea_categories,
 )
 
-_VANILLA_IDEA_PREFIXES: Tuple[str, ...] = tuple(
-    validation_config("validate_ideas", "vanilla_idea_prefixes")
-)
 _INSTANT_EXEMPT_PREFIXES: Tuple[str, ...] = tuple(
     validation_config("validate_ideas", "equipment_bonus_instant_exempt")
 )
@@ -143,6 +140,8 @@ _NO_OF_FRAMES = re.compile(r"\bno[Oo]f[Ff]rames\s*=\s*(\d+)")
 
 # character idea_token entries (Validator._parse_all_ideas).
 _IDEA_TOKEN_RE = re.compile(r"\bidea_token\s*=\s*([A-Za-z0-9_]+)")
+_GENERATE_CHARACTER_RE = re.compile(r"\bgenerate_character\s*=\s*\{")
+_TOKEN_BASE_RE = re.compile(r"\btoken_base\s*=\s*([A-Za-z0-9_]+)")
 # redundant allowed_civil_war = { always = no } (Validator.validate_idea_quality).
 _ALLOWED_CIVIL_WAR_ALWAYS_NO = re.compile(
     r"allowed_civil_war\s*=\s*\{\s*always\s*=\s*no\s*\}"
@@ -449,16 +448,18 @@ def _parse_ideas_from_file(
     category_key = hashlib.sha256(
         repr(tuple(sorted(slotless_categories))).encode("utf-8")
     ).hexdigest()
+
+    def parse():
+        defined, issues = _parse_ideas_from_text(text, slotless_categories)
+        return defined, [astuple(issue) for issue in issues]
+
     # The category set belongs in the content tag, not the namespace: a
     # namespace is a cache column, so varying it strands a full set of rows
     # per category set instead of replacing them in place.
-    return disk_cache.per_file_cached_by_content(
-        mod_path,
-        "ideas.defs.v5",
-        filepath,
-        f"{text}\x00{category_key}",
-        lambda: _parse_ideas_from_text(text, slotless_categories),
+    defined, records = disk_cache.per_file_cached_by_content(
+        mod_path, "ideas.defs.v5", filepath, f"{text}\x00{category_key}", parse
     )
+    return defined, [IdeaIssue(*record) for record in records]
 
 
 def _parse_ideas_from_text(
@@ -734,6 +735,23 @@ def _scan_idea_refs_for_unused(args: Tuple[str, str]) -> List[str]:
     )
 
 
+def _character_idea_tokens(text: str) -> List[str]:
+    """Advisor idea names; `generate_character` puts its `token_base` in front."""
+    tokens: List[str] = []
+    plain = []
+    pos = 0
+    for match in _GENERATE_CHARACTER_RE.finditer(text):
+        body, end = extract_block_from_text(text, match.end() - 1)
+        base = _TOKEN_BASE_RE.search(body)
+        if end == -1 or base is None:
+            continue
+        plain.append(text[pos : match.start()])
+        pos = end
+        tokens.extend(f"{base[1]}_{name}" for name in _IDEA_TOKEN_RE.findall(body))
+    plain.append(text[pos:])
+    return _IDEA_TOKEN_RE.findall("".join(plain)) + tokens
+
+
 def _check_file_for_refs(args: Tuple[str, frozenset, dict, str]) -> List[str]:
     """Pool worker: return undefined idea references found in one file.
 
@@ -769,8 +787,6 @@ def _check_file_for_refs(args: Tuple[str, frozenset, dict, str]) -> List[str]:
         if idea in defined_ideas_frozen:
             continue
         if "[" in idea or "]" in idea or ":" in idea:
-            continue
-        if idea.startswith(_VANILLA_IDEA_PREFIXES):
             continue
         # Skip pure numbers and very short tokens that are clearly not idea names
         if idea.isdigit() or len(idea) < 3:
@@ -813,7 +829,9 @@ class Validator(BaseValidator):
         saved = self.staged_only
         self.staged_only = False
         idea_files = self._collect_files(["common/ideas/**/*.txt"])
-        char_files = self._collect_files(["common/characters/**/*.txt"])
+        char_files = self._collect_files(
+            ["common/characters/**/*.txt", "history/general/**/*.txt"]
+        )
         idea_tag_files = self._collect_files(["common/idea_tags/**/*.txt"])
         self.staged_only = saved
         self.log(f"  Parsing {len(idea_files)} idea files...")
@@ -821,7 +839,7 @@ class Validator(BaseValidator):
 
         def _build():
             all_defined: Dict[str, Tuple[str, Optional[str], Optional[str]]] = {}
-            issues_by_file: Dict[str, List[IdeaIssue]] = {}
+            records = {}
             ideas_by_file: Dict[str, List[str]] = {}
             for filepath in idea_files:
                 defined, issues = _parse_ideas_from_file(
@@ -832,7 +850,7 @@ class Validator(BaseValidator):
                 all_defined.update(defined)
                 ideas_by_file[filepath] = list(defined.keys())
                 if issues:
-                    issues_by_file[filepath] = issues
+                    records[filepath] = [astuple(issue) for issue in issues]
             char_tokens = 0
             for filepath in char_files:
                 text = FileOpener.open_text_file(
@@ -840,21 +858,22 @@ class Validator(BaseValidator):
                 )
                 if not text or "idea_token" not in text:
                     continue
-                for token in _IDEA_TOKEN_RE.findall(text):
+                for token in _character_idea_tokens(text):
                     if token not in all_defined:
                         all_defined[token] = ("character", None, None)
                         char_tokens += 1
-            return all_defined, issues_by_file, ideas_by_file, char_tokens
+            return all_defined, records, ideas_by_file, char_tokens
 
-        all_defined, issues_by_file, ideas_by_file, char_tokens = (
-            disk_cache.aggregate_cached(
-                self.mod_path,
-                "ideas.all_defs",
-                idea_files + char_files + idea_tag_files,
-                _build,
-                namespace="ideas",
-            )
+        all_defined, records, ideas_by_file, char_tokens = disk_cache.aggregate_cached(
+            self.mod_path,
+            "ideas.all_defs",
+            idea_files + char_files + idea_tag_files,
+            _build,
+            namespace="ideas",
         )
+        issues_by_file = {
+            path: [IdeaIssue(*row) for row in rows] for path, rows in records.items()
+        }
         self.log(f"  Found {char_tokens} character idea_token entries")
         return all_defined, issues_by_file, ideas_by_file
 

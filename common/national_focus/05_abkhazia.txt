@@ -220,26 +220,16 @@ focus_tree = {
 		prerequisite = { focus = ABK_sports_development }
 		prerequisite = { focus = ABK_education_development }
 
-		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_STABILITY }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus ABK_wine"
-			one_random_industrial_complex = yes
+			add_ideas = agricultural_investments
 			add_political_power = 25
 			add_stability = 0.03
 		}
 
-		ai_will_do = {
-			base = 20
-			modifier = {
-				factor = 0
-				can_staff_an_industrial_complex = no
-			}
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-		}
+		ai_will_do = { base = 20 }
 	}
 	#UNESKO
 	focus = {
@@ -256,7 +246,14 @@ focus_tree = {
 
 		search_filters = { FOCUS_FILTER_POLITICAL }
 
-		available = { NOT = { has_idea = non_state_actor } }
+		# Previously gated on losing non_state_actor (ABK_declare_kingdom / ABK_we_are_country)
+		available = {
+			OR = {
+				has_completed_focus = ABK_declare_kingdom
+				has_completed_focus = ABK_we_are_country
+				NOT = { has_idea = lacks_international_recognition }
+			}
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus ABK_unesko"
@@ -290,7 +287,14 @@ focus_tree = {
 
 		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_EXPENDITURE }
 
-		available = { NOT = { has_idea = non_state_actor } }
+		# Previously gated on losing non_state_actor (ABK_declare_kingdom / ABK_we_are_country)
+		available = {
+			OR = {
+				has_completed_focus = ABK_declare_kingdom
+				has_completed_focus = ABK_we_are_country
+				NOT = { has_idea = lacks_international_recognition }
+			}
+		}
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus ABK_free_zone"
@@ -1427,7 +1431,7 @@ focus_tree = {
 
 		prerequisite = { focus = ABK_one_party }
 
-		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_EXPENDITURE }
 
 		available = { emerging_communist_state_are_in_power = yes }
 
@@ -1435,10 +1439,11 @@ focus_tree = {
 			log = "[GetDateText]: [Root.GetTag]: Focus ABK_nep"
 			set_temp_variable = { temp_opinion = 5 }
 			change_farmers_opinion = yes
-			set_temp_variable = { treasury_change = -9.5 }
-			modify_treasury_effect = yes
 			add_stability = 0.025
-			one_random_industrial_complex = yes
+			set_temp_variable = { temp_productivity_change = 25 }
+			flat_productivity_change_effect = yes
+			set_temp_variable = { treasury_change = { value = gdp_total multiply = -0.03 } }
+			modify_treasury_effect = yes
 		}
 
 		ai_will_do = {
@@ -1449,7 +1454,7 @@ focus_tree = {
 			}
 			modifier = {
 				factor = 0
-				can_staff_an_industrial_complex = no
+				check_expr = { value = gdp_total multiply = 0.03 greater_than = treasury }
 			}
 			modifier = { factor = 25 has_global_flag = ABK_COMMUNIST_FOCUS_PATH }
 			modifier = { factor = 0 ABK_ai_not_communist_path = yes }
@@ -1800,19 +1805,14 @@ focus_tree = {
 			set_temp_variable = { tag_index = ENG.id }
 			set_temp_variable = { percent_change = 5.1 }
 			change_influence_percentage = yes
-			one_office_construction = yes
+			set_temp_variable = { temp_productivity_change = 25 }
+			flat_productivity_change_effect = yes
+			set_temp_variable = { temp_opinion = 5 }
+			change_small_medium_business_owners_opinion = yes
 		}
 
 		ai_will_do = {
 			base = 20
-			modifier = {
-				factor = 0
-				can_staff_an_offices = no
-			}
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
 			modifier = { factor = 25 has_global_flag = ABK_MONARCHY_FOCUS_PATH }
 			modifier = { factor = 0 ABK_ai_not_monarchy_path = yes }
 		}
@@ -1938,21 +1938,13 @@ focus_tree = {
 				set_temp_variable = { int_investment_change = 8.5 }
 				modify_international_investment_effect = yes
 			}
-			random_owned_controlled_state = {
-				add_extra_state_shared_building_slots = 1
-				add_building_construction = {
-					type = industrial_complex
-					level = 1
-				}
-			}
+			capital_scope = { add_extra_state_shared_building_slots = 1 }
+			set_temp_variable = { temp_productivity_change = 50 }
+			flat_productivity_change_effect = yes
 		}
 
 		ai_will_do = {
 			base = 20
-			modifier = {
-				factor = 0
-				can_staff_an_industrial_complex = no
-			}
 			modifier = { factor = 25 has_global_flag = ABK_MONARCHY_FOCUS_PATH }
 			modifier = { factor = 0 ABK_ai_not_monarchy_path = yes }
 		}
@@ -2070,7 +2062,7 @@ focus_tree = {
 
 		prerequisite = { focus = ABK_invest_from_tur }
 
-		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_ECONOMY FOCUS_FILTER_EXPENDITURE }
 
 		available = {
 			is_subject = no
@@ -2088,16 +2080,17 @@ focus_tree = {
 			set_temp_variable = { percent_change = 15 }
 			set_temp_variable = { tag_index = TUR }
 			change_influence_percentage = yes
-			set_temp_variable = { treasury_change = -4.5 }
+			set_temp_variable = { treasury_change = { value = gdp_total multiply = -0.03 } }
 			modify_treasury_effect = yes
-			one_office_construction = yes
+			set_temp_variable = { temp_productivity_change = 25 }
+			flat_productivity_change_effect = yes
 		}
 
 		ai_will_do = {
 			base = 20
 			modifier = {
 				factor = 0
-				can_staff_an_offices = no
+				check_expr = { value = gdp_total multiply = 0.03 greater_than = treasury }
 			}
 			modifier = {
 				factor = 0
@@ -2766,7 +2759,11 @@ focus_tree = {
 			log = "[GetDateText]: [Root.GetTag]: Focus ABK_declare_kingdom"
 			set_cosmetic_tag = ABK_King
 			clr_country_flag = dynamic_flag
-			remove_ideas = non_state_actor
+			# Russia recognizes the new kingdom (replaces the old non_state_actor removal)
+			if = {
+				limit = { country_exists = SOV }
+				SOV = { ROOT = { recognition_grant_increment = yes } }
+			}
 			set_temp_variable = { percent_change = 18 }
 			change_domestic_influence_percentage = yes
 		}
@@ -3304,21 +3301,13 @@ focus_tree = {
 				set_temp_variable = { int_investment_change = 8.5 }
 				modify_international_investment_effect = yes
 			}
-			random_owned_controlled_state = {
-				add_extra_state_shared_building_slots = 1
-				add_building_construction = {
-					type = industrial_complex
-					level = 1
-				}
-			}
+			capital_scope = { add_extra_state_shared_building_slots = 1 }
+			set_temp_variable = { temp_productivity_change = 50 }
+			flat_productivity_change_effect = yes
 		}
 
 		ai_will_do = {
 			base = 20
-			modifier = {
-				factor = 0
-				can_staff_an_industrial_complex = no
-			}
 			modifier = { factor = 25 ABK_ai_historical_path = yes }
 			modifier = { factor = 0 ABK_ai_not_historical_path = yes }
 		}
@@ -3799,22 +3788,13 @@ focus_tree = {
 				set_temp_variable = { int_investment_change = 12 }
 				modify_international_investment_effect = yes
 			}
-			capital_scope = {
-				add_extra_state_shared_building_slots = 1
-				add_building_construction = {
-					type = offices
-					instant_build = yes
-					level = 1
-				}
-			}
+			capital_scope = { add_extra_state_shared_building_slots = 1 }
+			set_temp_variable = { temp_productivity_change = 25 }
+			flat_productivity_change_effect = yes
 		}
 
 		ai_will_do = {
 			base = 20
-			modifier = {
-				factor = 0
-				can_staff_an_offices = no
-			}
 			modifier = { factor = 25 ABK_ai_historical_path = yes }
 			modifier = { factor = 0 ABK_ai_not_historical_path = yes }
 		}
@@ -3847,7 +3827,15 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus ABK_we_are_country"
-			remove_ideas = non_state_actor
+			# Russia and China recognize Abkhazia (replaces the old non_state_actor removal)
+			if = {
+				limit = { country_exists = SOV }
+				SOV = { ROOT = { recognition_grant_increment = yes } }
+			}
+			if = {
+				limit = { country_exists = CHI }
+				CHI = { ROOT = { recognition_grant_increment = yes } }
+			}
 		}
 
 		ai_will_do = {
@@ -4332,7 +4320,7 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus ABK_china_sosiski"
 			add_equipment_to_stockpile = {
-				type = Anti_tank_2 #
+				type = anti_tank_2 #
 				amount = 75
 				producer = CHI
 			}

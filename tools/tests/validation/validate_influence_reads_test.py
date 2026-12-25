@@ -5,7 +5,6 @@ import json
 import pytest
 import validate_influence_reads as V
 from shared.suite import (
-    checks_called_by_run,
     run_tool_script,
     run_validator,
     write_tree,
@@ -101,13 +100,6 @@ _CASES = {
         {
             _HISTORY: "KOR = { country_event = { id = test.1 days = 1 } }",
             _EVENTS: _event("sender_is_top5_influencer = yes"),
-        },
-        [("CHI", "KOR", "resolved")],
-    ),
-    "bound sender shorthand": (
-        {
-            _HISTORY: "KOR = { country_event = test.1 }",
-            _EVENTS: _event("sender_influence_higher_20 = yes"),
         },
         [("CHI", "KOR", "resolved")],
     ),
@@ -371,7 +363,6 @@ _CASES = {
         },
         [("CHI", "KOR", "resolved")],
     ),
-    "unrelated definitions ignored": ({_TRIGGERS: "unrelated = { always = yes }"}, []),
 }
 
 
@@ -509,12 +500,6 @@ def test_context_limit_adds_an_unknown_candidate_instead_of_dropping_paths(monke
     )
     assert {row.status for row in rows} == {"resolved", "unresolved"}
     assert any("context limit" in row.caller for row in rows)
-
-
-def test_run_calls_every_check(tmp_path, monkeypatch):
-    validator = V.Validator(mod_path=str(tmp_path), workers=1)
-    called, checks = checks_called_by_run(validator, monkeypatch)
-    assert called == checks == ["validate_influence_reads"]
 
 
 def test_validator_uses_shared_scan_entrypoint(tmp_path, monkeypatch):

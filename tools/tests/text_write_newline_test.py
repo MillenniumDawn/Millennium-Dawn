@@ -11,11 +11,8 @@ required instead.
 """
 
 import ast
-import os
 
 from shared.paths import REPO_ROOT
-from shared.paths import TOOLS_DIR as TOOLS_ROOT
-from shared_utils import read_text_under
 
 # Deliberate exemptions, as "<repo-relative path>:<line>". Add an entry only for
 # a write whose consumer genuinely requires platform-native line endings, and
@@ -46,77 +43,36 @@ def _is_text_write(call: ast.Call) -> bool:
     return "b" not in mode and bool(_WRITE_MODES & set(mode))
 
 
-def _callee_name(call: ast.Call) -> str | None:
-    if isinstance(call.func, ast.Name):
-        return call.func.id
-    if isinstance(call.func, ast.Attribute):
-        return call.func.attr
-    return None
+def _write_calls(tool_calls):
+    for path, name, node in tool_calls:
+        if name not in {"open", "write_text"}:
+            continue
+        yield f"{path.relative_to(REPO_ROOT).as_posix()}:{node.lineno}", name, node
 
 
-def _has_newline_kwarg(call: ast.Call) -> bool:
-    return any(kw.arg == "newline" for kw in call.keywords)
-
-
-def _python_sources():
-    for dirpath, dirnames, filenames in os.walk(TOOLS_ROOT):
-        dirnames[:] = [d for d in dirnames if d not in ("tests", "__pycache__")]
-        for filename in filenames:
-            if filename.endswith(".py") and not filename.endswith("_test.py"):
-                yield os.path.join(dirpath, filename)
-
-
-def _offenders():
-    found = []
-    for path in _python_sources():
-        tree = ast.parse(
-            read_text_under(path, TOOLS_ROOT, encoding="utf-8", errors="strict"),
-            filename=path,
-        )
-        rel = os.path.relpath(path, REPO_ROOT).replace(os.sep, "/")
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.Call):
-                continue
-            name = _callee_name(node)
-            if isinstance(node.func, ast.Attribute) and name == "write_text":
-                reason = "Path.write_text — use open(..., newline='') instead"
-            elif (
-                name == "open" and _is_text_write(node) and not _has_newline_kwarg(node)
-            ):
-                reason = "text-mode open() without newline=''"
-            else:
-                continue
-            location = f"{rel}:{node.lineno}"
-            if location in _ALLOWLIST:
-                continue
-            found.append(f"{location}: {reason}")
-    return found
-
-
-def test_no_untranslated_text_writes():
-    offenders = _offenders()
+def test_no_untranslated_text_writes(tool_calls):
+    offenders = []
+    for location, name, node in _write_calls(tool_calls):
+        if location in _ALLOWLIST:
+            continue
+        if name == "write_text" and isinstance(node.func, ast.Attribute):
+            offenders.append(
+                f"{location}: Path.write_text — use open(..., newline='') instead"
+            )
+        elif (
+            name == "open"
+            and _is_text_write(node)
+            and not any(kw.arg == "newline" for kw in node.keywords)
+        ):
+            offenders.append(f"{location}: text-mode open() without newline=''")
     assert not offenders, "Text writes that will emit CRLF on Windows:\n" + "\n".join(
         sorted(offenders)
     )
 
 
-def test_allowlist_entries_still_exist():
+def test_allowlist_entries_still_exist(tool_calls):
     """A stale allowlist entry silently exempts whatever moves onto that line."""
-    if not _ALLOWLIST:
-        return
-    live = set()
-    for path in _python_sources():
-        rel = os.path.relpath(path, REPO_ROOT).replace(os.sep, "/")
-        tree = ast.parse(
-            read_text_under(path, TOOLS_ROOT, encoding="utf-8", errors="strict"),
-            filename=path,
-        )
-        for node in ast.walk(tree):
-            if isinstance(node, ast.Call) and _callee_name(node) in (
-                "open",
-                "write_text",
-            ):
-                live.add(f"{rel}:{node.lineno}")
+    live = {location for location, _, _ in _write_calls(tool_calls)}
     assert not (
         _ALLOWLIST - live
     ), f"Allowlist entries no longer exist: {_ALLOWLIST - live}"

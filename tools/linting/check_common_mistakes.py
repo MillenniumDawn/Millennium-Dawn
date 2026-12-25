@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """
 Check for common scripting mistakes in HOI4 mod files.
 
@@ -27,6 +26,8 @@ Detects mechanically-checkable rule violations:
   - send_embargo/break_embargo without has_dlc = "By Blood Alone" guard
   - divide_variable by a variable without a zero guard
   - Duplicate consecutive add_to_variable / add_to_temp_variable lines
+  - Direct additions to or subtractions from internal faction opinion outside
+    history/ and the shared faction effects
   - every_country with has_idea = X_member when a pre-built array exists
     (display_individual_scopes loops exempt -- conversion collapses their output)
   - is_in_faction = TAG (boolean trigger misused with a tag; should be is_in_faction_with)
@@ -48,6 +49,7 @@ Detects mechanically-checkable rule violations:
   - log = "...Focus X" / "...Decision X" / "...Event X" / a stock idea log where X
     doesn't match the enclosing focus/decision/event/idea id (copy-paste bug from
     duplicating a neighbor)
+  - Country names instead of tags in logs, or a tag for a decision's state target
   - An idea on_add/on_remove log beside nothing but tooltips, which records no state
     change (warning)
   - Event AI choices that all reach factor 0 when historical focus and the
@@ -78,8 +80,10 @@ Detects mechanically-checkable rule violations:
   - add_equipment_bonus with no name/project, or a bonus type outside
     script_enum_equipment_bonus_type -- either way the engine drops the effect
   - add_equipment_to_stockpile / send_equipment / add_equipment_production /
-    add_equipment_subsidy naming equipment that common/units/equipment/ doesn't
-    define (a vanilla archetype MD renamed, or a miscased variant)
+    add_equipment_subsidy / create_equipment_variant naming equipment that
+    common/units/equipment/ doesn't define (a vanilla archetype MD renamed, or a
+    miscased variant), and has_equipment / stockpile_ratio archetype /
+    num_equipment@ reading such a name
   - has_active_mission / has_active_decision / has_active_timed_decision naming
     no decision (the trigger reads false forever)
   - add_opinion_modifier / add_relation_modifier naming an undefined modifier
@@ -93,7 +97,7 @@ import os
 import re
 import sys
 from bisect import bisect_left, bisect_right
-from functools import cached_property, lru_cache
+from functools import cached_property, lru_cache, partial
 from itertools import accumulate
 from pathlib import Path
 
@@ -155,7 +159,14 @@ _RE_EQUIPMENT_BONUS_NAME = re.compile(r"\b(?:name|project)\s*=")
 # a mission, or any of the other things `type` is overloaded for.
 _RE_EQUIPMENT_EFFECT_OPEN = re.compile(
     r"\b(add_equipment_to_stockpile|send_equipment|add_equipment_production|"
-    r"add_equipment_subsidy)\s*=\s*\{"
+    r"add_equipment_subsidy|create_equipment_variant)\s*=\s*\{"
+)
+_RE_HAS_EQUIPMENT_OPEN = re.compile(r"\bhas_equipment\s*=\s*\{")
+_RE_HAS_EQUIPMENT_ENTRY = re.compile(r"([A-Za-z_]\w*)\s*[<>]")
+_RE_STOCKPILE_RATIO_OPEN = re.compile(r"\bstockpile_ratio\s*=\s*\{")
+# A dynamic name (num_equipment@var:x) is left alone.
+_RE_EQUIPMENT_COUNT_VAR = re.compile(
+    r"\b(num_equipment(?:_in_armies(?:_k)?)?)@([A-Za-z_]\w*)(?![\w:^.])"
 )
 _RE_EQUIPMENT_ENTRY = re.compile(r"^\t(\w+)\s*=\s*\{", re.M)
 _RE_ARCHETYPE = re.compile(r"\barchetype\s*=\s*([A-Za-z_]\w*)")
@@ -204,10 +215,17 @@ _RE_FOCUS_ANY_BLOCK_OPEN = re.compile(
     r"^\s*(?:focus|shared_focus|joint_focus)\s*=\s*\{"
 )
 _RE_LOG_FOCUS_TOKEN = re.compile(r'log\s*=\s*"[^"]*\bFocus\s+([\w-]+)', re.IGNORECASE)
-# Run reports key focus logs on the tag; a display name is not unique.
-_RE_LOG_FOCUS_NAME = re.compile(
-    r'log\s*=\s*"\[GetDateText\]:\s*\[\w+\.(GetName)\]:\s*Focus\b', re.IGNORECASE
+# Run reports key log lines on the subject tag; a display name is not unique.
+_RE_LOG_TEXT = re.compile(r'\blog\s*=\s*"([^"\n]*)"', re.IGNORECASE)
+_RE_DISABLED_LOG = re.compile(r"^\s*#\s*log\s*=", re.IGNORECASE)
+_RE_LOG_SUBJECT = re.compile(r"\[GetDateText\]:\s*(?=\[[\w.]+\]:)", re.IGNORECASE)
+# A literal before a content ID is a subject, unlike free-form diagnostic labels.
+_RE_LOG_LITERAL = re.compile(
+    r"\[GetDateText\]:\s*([^\[\]:]+):\s*"
+    r"(?=[A-Z0-9]{3}_|\w+\.\d+\.|(?i:Focus|Decision|Mission|Event|Idea)\b)"
 )
+_RE_LOG_GETTER = re.compile(r"\[(\w+)\.(GetName|GetTag)\]", re.IGNORECASE)
+_RE_LOG_FROM = re.compile(r"\[From\.Get", re.IGNORECASE)
 _LOG_NOT_NEEDED_KEYS = {"log", "custom_effect_tooltip", "effect_tooltip"}
 # "Decision <keyword...> <id>" (or "Mission ...") tolerates a chain of filler
 # words before the real id: the block-name keywords (remove/complete/completed/
@@ -238,7 +256,7 @@ _RE_NEXT_WORD = re.compile(r"\s+([\w-]+)")
 # a copied id.
 _LOG_FILLER_ALT = "|".join(sorted(_DECISION_LOG_FILLER_WORDS))
 _RE_LOG_BARE_ID = re.compile(
-    r'log\s*=\s*"\[GetDateText\]:\s*\[\w+\.GetName\]:'
+    r'log\s*=\s*"\[GetDateText\]:\s*\[\w+\.Get(?:Name|Tag)\]:'
     rf"(?:\s+(?:{_LOG_FILLER_ALT})\b)*\s+(?!(?:{_LOG_FILLER_ALT})\b)([\w-]+)\s*\"",
     re.IGNORECASE,
 )
@@ -257,7 +275,7 @@ _RE_AI_ASSIGNMENT = re.compile(r"\b([A-Za-z_]+)\s*=\s*([-A-Za-z0-9_.]+)")
 # namespace.number.letter). [\w.]+ is greedy, so on the second style it
 # swallows the trailing ".<letter>" into the token -- checked against both
 # forms below rather than assuming the bare id alone. The canonical form omits
-# the Event word: "[GetDateText]: [This.GetName]: tag_ns.N.a executed".
+# the Event word: "[GetDateText]: [This.GetTag]: tag_ns.N.a executed".
 _RE_LOG_EVENT_TOKEN = re.compile(r'log\s*=\s*"[^"]*\bEvent\s+([\w.]+)', re.IGNORECASE)
 _RE_LOG_EVENT_OPTION_SUFFIX = re.compile(r"\s+Option\s+([a-zA-Z])\b", re.IGNORECASE)
 _RE_LOG_EVENT_EXECUTED_TOKEN = re.compile(
@@ -386,6 +404,8 @@ _RE_LOGGED_EFFECT_BLOCK_OPEN = re.compile(
 )
 _RE_IS_IN_FACTION_TAG = re.compile(r"\bis_in_faction\s*=\s*(?!yes\b|no\b)(\w+)")
 _RE_TRADE_AGREEMENT_WITH = re.compile(r"\bhas_trade_agreement_with\s*=")
+_FACTION_EFFECTS = "common/scripted_effects/00_internal_faction_effects.txt"
+_OPINION_WRITES = ("add_to_variable", "subtract_from_variable")
 _TRADE_MODIFIER_HOME = "common/scripted_effects/00_economic_effects.txt"
 _RE_TRADE_MODIFIER = re.compile(
     r"\b(has_opinion_modifier|modifier)\s*=\s*(mutual_trade_agreement|mutual_trade_opinion"
@@ -511,11 +531,13 @@ def _init_worker(focuses, decisions, nation_flags):
 
 from cleanup_or import find_redundant_and_blocks, find_single_condition_or_blocks
 from shared_utils import (
+    NON_COUNTRY_LOG_EVENTS,
     PARTY_SLOT_NAMES,
     Timer,
     clean_filepath,
     collect_files_by_mode,
     create_linting_parser,
+    decision_target_getter,
     find_unquoted_brace_close,
     get_non_selectable_idea_categories,
     get_root_dir,
@@ -524,7 +546,6 @@ from shared_utils import (
     run_with_pool,
     strip_comments,
     strip_inline_comment,
-    validation_config,
 )
 
 
@@ -2365,10 +2386,6 @@ def _check_nor_block(lines):
     return issues
 
 
-_AI_DAILY_CACHE_ALLOWLIST = frozenset(
-    validation_config("check_common_mistakes", "ai_daily_cache_allowlist")
-)
-
 _RE_ON_DAILY_TAG = re.compile(r"^\s*(on_daily_[A-Z]{3}[A-Z_]*)\s*=\s*\{")
 _RE_SET_COUNTRY_FLAG = re.compile(r"\bset_country_flag\s*=\s*(\S+)")
 _RE_CLR_COUNTRY_FLAG = re.compile(r"\bclr_country_flag\s*=\s*(\S+)")
@@ -2408,9 +2425,6 @@ def _check_ai_daily_flag_cache(lines, filepath=""):
         lambda row: _RE_ON_DAILY_TAG.match(src.depth_code[row]),
     ):
         name = header.group(1)
-        if name in _AI_DAILY_CACHE_ALLOWLIST:
-            continue
-
         set_flags, clr_flags = set(), set()
         does_real_work = False
         limit_depth = None
@@ -2897,8 +2911,10 @@ def _check_equipment_type_defined(lines):
     """
     issues = []
     src = _source(lines)
-    # Every opener alternative starts add_equipment_ or is send_equipment.
-    if "add_equipment_" not in src.raw and "send_equipment" not in src.raw:
+    if not any(
+        literal in src.raw
+        for literal in ("add_equipment_", "send_equipment", "create_equipment_variant")
+    ):
         return issues
     text = src.text
     for match in _RE_EQUIPMENT_EFFECT_OPEN.finditer(text):
@@ -2918,6 +2934,57 @@ def _check_equipment_type_defined(lines):
                 f"common/units/equipment/ -- the effect is a silent no-op",
             )
         )
+    return issues
+
+
+def _check_equipment_read_defined(lines):
+    """Flag a trigger or variable reading equipment nothing defines.
+
+    has_equipment, stockpile_ratio's archetype and num_equipment@ take an id from
+    common/units/equipment/. A renamed archetype left behind reads zero with no
+    error, so the condition quietly never passes.
+    """
+    issues = []
+    src = _source(lines)
+    if not any(
+        literal in src.raw
+        for literal in ("has_equipment", "stockpile_ratio", "num_equipment")
+    ):
+        return issues
+    text = src.text
+    refs = []
+    for match in _RE_HAS_EQUIPMENT_OPEN.finditer(text):
+        body = _block_body(text, match.end())
+        for entry in _RE_HAS_EQUIPMENT_ENTRY.finditer(body):
+            refs.append(
+                (match.end() + entry.start(), f"has_equipment {entry[1]}", entry[1])
+            )
+    for match in _RE_STOCKPILE_RATIO_OPEN.finditer(text):
+        archetype = _RE_ARCHETYPE.search(_block_body(text, match.end()))
+        if archetype:
+            refs.append(
+                (
+                    match.end() + archetype.start(),
+                    f"stockpile_ratio archetype = {archetype[1]}",
+                    archetype[1],
+                )
+            )
+    for match in _RE_EQUIPMENT_COUNT_VAR.finditer(text):
+        refs.append((match.start(), match[0], match[2]))
+    if not refs:
+        return issues
+    names = _equipment_names()
+    if names is None:
+        return issues
+    for pos, ref, name in sorted(refs):
+        if name not in names:
+            issues.append(
+                (
+                    text.count("\n", 0, pos) + 1,
+                    f"{ref} is not defined in common/units/equipment/ -- it always "
+                    f"reads zero",
+                )
+            )
     return issues
 
 
@@ -3127,9 +3194,6 @@ def _find_focus_log_mismatches(lines):
     focus intentionally completing or unlocking a sibling and logging the
     sibling's id, not a copy-paste bug. Shared by _check_focus_log_id and
     fix_log_ids.py so both use the same detection.
-
-    A focus log that names its country with GetName is returned the same way,
-    with GetTag as the replacement.
     """
     src = _source(lines)
     results = []
@@ -3153,31 +3217,16 @@ def _find_focus_log_mismatches(lines):
                 token = m.group(1)
                 if token != focus_id and token not in suppressed:
                     results.append((start + k, m.start(1), m.end(1), focus_id, token))
-            name = _RE_LOG_FOCUS_NAME.search(cl)
-            if name:
-                results.append(
-                    (start + k, name.start(1), name.end(1), "GetTag", name.group(1))
-                )
     return results
 
 
 def _check_focus_log_id(lines):
     """Flag log = "...Focus <token>" lines whose token doesn't match the
     enclosing focus/shared_focus/joint_focus block's own id -- almost always a
-    copy-paste leftover from duplicating a neighboring focus. Also flag a focus
-    log that names its country with GetName instead of GetTag.
+    copy-paste leftover from duplicating a neighboring focus.
     """
     issues = []
     for line_idx, _s, _e, focus_id, token in _find_focus_log_mismatches(lines):
-        if focus_id == "GetTag":
-            issues.append(
-                (
-                    line_idx + 1,
-                    f"focus log names its country with {token} -- use GetTag so "
-                    "run reports can tell countries apart",
-                )
-            )
-            continue
         issues.append(
             (
                 line_idx + 1,
@@ -3185,6 +3234,90 @@ def _check_focus_log_id(lines):
                 f"{focus_id} -- likely copy-paste; fix the log id",
             )
         )
+    return issues
+
+
+def _log_messages(src):
+    for row in _lines_with(src, "log"):
+        line = src.code[row]
+        if _RE_DISABLED_LOG.match(src[row]):
+            line = strip_inline_comment(src[row].replace("#", " ", 1))
+        for log in _RE_LOG_TEXT.finditer(line):
+            yield row, line, *log.span(1)
+
+
+def _log_block_getters(src, key, scopes):
+    opener = re.compile(rf"\b{key}\s*=\s*\{{")
+    disabled_opener = re.compile(rf"^\s*#\s*{key}\s*=\s*\{{")
+    for start in _lines_with(src, key):
+        disabled = disabled_opener.match(src[start])
+        if not disabled and not opener.search(src.depth_code[start]):
+            continue
+        depth = 0
+        for row in range(start, len(src)):
+            code = src.depth_code[row]
+            if disabled:
+                if code.strip():  # A partial comment block must not scope live code.
+                    break
+                code = _code_for_depth(src[row].replace("#", " ", 1))
+            if "log" in src[row]:
+                # A block nested inside the option or effect can change THIS.
+                prefix = code.partition("log")[0]
+                direct = depth + prefix.count("{") - prefix.count("}") <= 2
+                yield row, {**scopes, "THIS": "GetName" if direct else None}
+            depth += code.count("{") - code.count("}")
+            if depth <= 0:
+                break
+
+
+def _log_scope_getters(src, decisions):
+    """Only infer non-subject scopes where the enclosing block defines them."""
+    if decisions:
+        if not _RE_LOG_FROM.search(src.raw):
+            return
+        for start, end in _iter_decision_subblocks(src):
+            rows = [i for i in range(start, end) if _RE_LOG_FROM.search(src[i])]
+            if rows:
+                getter = decision_target_getter(src[start:end])
+                for row in rows:
+                    yield row, {"FROM": getter}
+        return
+    for key in NON_COUNTRY_LOG_EVENTS:
+        yield from _log_block_getters(src, key, {"ROOT": "GetName"})
+    yield from _log_block_getters(
+        src, "on_operation_completed", {"FROM": "GetTag", "ROOT": "GetTag"}
+    )
+
+
+def _find_log_subject_names(lines, decisions=False):
+    """Yield log replacement spans. A literal country has no safe inferred scope."""
+    src = _source(lines)
+    getters = dict(_log_scope_getters(src, decisions))
+    for row, line, start, end in _log_messages(src):
+        literal = _RE_LOG_LITERAL.match(line, start, end)
+        if literal and literal[1].strip() not in {"ERROR", "GLOBAL"}:
+            yield row, *literal.span(1), None, literal[1]
+        subject = _RE_LOG_SUBJECT.match(line, start, end)
+        scopes = getters.get(row, {})
+        for ref in _RE_LOG_GETTER.finditer(line, start, end):
+            is_subject = subject and ref.start() == subject.end()
+            expected = scopes.get(ref[1].upper(), "GetTag" if is_subject else None)
+            if expected and ref[2] != expected:
+                yield row, *ref.span(2), expected, ref[2]
+
+
+def _check_log_subject_name(lines, decisions=False):
+    """Check the country subject and targets whose scope the script establishes."""
+    issues = []
+    for row, _, _, fix, found in _find_log_subject_names(lines, decisions):
+        if fix == "GetName":
+            message = f"log uses {found} for a non-country scope -- use GetName"
+        else:
+            message = (
+                f"log names its country with {found} -- use GetTag so run reports "
+                "can tell countries apart"
+            )
+        issues.append((row + 1, message))
     return issues
 
 
@@ -4267,6 +4400,64 @@ def classify_file_path(filepath):
     )
 
 
+def read_faction_opinions(root):
+    """Map each internal faction's opinion variable to its change effect."""
+    path = Path(root) / "common/ideas/00_law_internal_factions_ideas.txt"
+    try:
+        with path.open(encoding="utf-8-sig") as handle:
+            source = _Source(handle.readlines())
+    except FileNotFoundError:
+        return {}
+    effects = {}
+    for block in source.tree:
+        if block.key != "ideas":
+            continue
+        for category in block.children:
+            if category.key != "internal_factions":
+                continue
+            for idea in category.children:
+                if idea.value is None:
+                    name = f"{idea.key}_opinion"
+                    prefix = "change_the_" if idea.key == "wahabi_ulema" else "change_"
+                    effects[name] = prefix + name
+    return effects
+
+
+def _check_faction_opinion_changes(lines, filepath, mod_path, faction_opinions):
+    raw = lines.raw
+    if "_opinion" not in raw or not any(op in raw for op in _OPINION_WRITES):
+        return []
+    root = Path(os.path.abspath(mod_path or get_root_dir()))
+    path = Path(os.path.abspath(filepath))
+    if path.is_relative_to(root / "history") or path == root / _FACTION_EFFECTS:
+        return []
+    if faction_opinions is None:
+        faction_opinions = read_faction_opinions(root)
+
+    issues = []
+    pending = list(lines.tree)
+    while pending:
+        node = pending.pop()
+        pending.extend(node.children)
+        if node.op != "=" or node.key not in _OPINION_WRITES:
+            continue
+        for child in node.children:
+            target = child.value if child.key == "var" else child.key
+            if not target or target.startswith(("global.", "var:global.")):
+                continue
+            name = target.rsplit(".", 1)[-1].removeprefix("var:")
+            if effect := faction_opinions.get(name):
+                issues.append(
+                    (
+                        node.line,
+                        f"{node.key} bypasses the opinion limits for {name} -- "
+                        f"use set_temp_variable = {{ temp_opinion = <signed change> }} "
+                        f"then {effect} = yes",
+                    )
+                )
+    return sorted(issues)
+
+
 def _check_recruit_character_location(lines, filepath, mod_path):
     if "recruit_character" not in lines.raw:
         return []
@@ -4288,7 +4479,7 @@ def _check_recruit_character_location(lines, filepath, mod_path):
     ]
 
 
-def check_file(filepath, *, mod_path=None):
+def check_file(filepath, *, mod_path=None, faction_opinions=None):
     """Check a single file for common mistakes. Returns (errors, shadowed, warnings),
     each a list of (filepath, line_num, message) tuples. Shadowed branches and
     warnings are kept apart so the validator can report them under their own
@@ -4494,6 +4685,9 @@ def check_file(filepath, *, mod_path=None):
     for ln, msg in find_redundant_and_blocks(lines):
         issues.append((ln, msg))
     issues.extend(_check_recruit_character_location(lines, filepath, mod_path))
+    issues.extend(
+        _check_faction_opinion_changes(lines, filepath, mod_path, faction_opinions)
+    )
     issues.extend(_check_mutually_exclusive_contradictions(lines))
     issues.extend(_check_has_idea_mutex_in_not_block(lines))
     issues.extend(_check_country_exists_scope_contradiction(lines))
@@ -4547,9 +4741,11 @@ def check_file(filepath, *, mod_path=None):
     issues.extend(_check_log_nested_quote(lines))
     issues.extend(_check_equipment_bonus(lines))
     issues.extend(_check_equipment_type_defined(lines))
+    issues.extend(_check_equipment_read_defined(lines))
     issues.extend(_check_active_decision_defined(lines))
     issues.extend(_check_modifier_ref_defined(lines))
     if is_common_or_events_file:
+        issues.extend(_check_log_subject_name(lines, is_decision_file))
         issues.extend(_check_every_owned_controlled_state(lines))
         issues.extend(_check_bare_statement_token(lines))
 
@@ -4603,7 +4799,7 @@ def main():
 
     with Timer("checking") as t:
         results = run_with_pool(
-            check_file,
+            partial(check_file, faction_opinions=read_faction_opinions(root_dir)),
             files_list,
             args.workers,
             initializer=_init_worker,

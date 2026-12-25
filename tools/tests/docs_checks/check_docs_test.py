@@ -215,7 +215,33 @@ def _main(monkeypatch, *argv, passed=True):
 def test_main_runs_every_check_by_default(monkeypatch):
     names = [check.name for check in check_docs.ALL_CHECKS]
 
-    assert _main(monkeypatch) == (0, [(names, False, 4)])
+    assert _main(monkeypatch) == (0, [(names, False, None)])
+
+
+# case: (explicit limit, source workers, dist workers)
+_WORKER_LIMITS = {
+    "shared budget": (None, 2, 2),
+    "explicit limit": (1, 1, 1),
+    "no more than checks": (8, 3, 2),
+}
+
+
+@pytest.mark.parametrize(
+    ("limit", "sources", "dist"), _WORKER_LIMITS.values(), ids=_WORKER_LIMITS
+)
+def test_parallel_phases_share_the_worker_budget(monkeypatch, limit, sources, dist):
+    sizes = []
+
+    def record(checks, workers):
+        sizes.append((checks[0].phase, workers))
+        return []
+
+    monkeypatch.setenv("MD_MAX_WORKERS", "2")
+    monkeypatch.setattr(check_docs, "_run_parallel", record)
+    monkeypatch.setattr(check_docs, "_run_dist_parallel", record)
+    selected = [_check(name) for name in ("flags", "hygiene", "lint:md", "og", "links")]
+    check_docs.run_checks(selected, max_workers=limit)
+    assert sizes == [("sources", sources), ("dist", dist)]
 
 
 def test_main_passes_the_selection_and_options_on(monkeypatch):

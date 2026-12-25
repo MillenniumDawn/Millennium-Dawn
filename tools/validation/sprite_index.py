@@ -216,7 +216,7 @@ class SpriteSizeIndex:
         self._vanilla = vanilla_sizes or {}
         self.unreadable = 0
 
-    def __contains__(self, name: str) -> bool:
+    def __contains__(self, name: object) -> bool:
         return name in self._textures or name in self._vanilla
 
     def __len__(self) -> int:

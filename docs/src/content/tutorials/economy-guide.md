@@ -166,7 +166,7 @@ Corporate tax is calculated from multiple building types:
 **Corporate Tax side effects:**
 
 - **Productivity Growth**: Higher taxes reduce productivity growth (20% tax = 0%, 40% tax = -10%)
-- **Consumer Goods**: Each 1% corporate tax adds 0.015% to the consumer goods penalty
+- **Consumer Goods**: Each point of corporate tax adds 1.5 percentage points to consumer goods, leaving fewer civilian factories for construction. The Corporate Tax tooltip shows the total as **Tax Cost**
 - **Investment Cost**: Higher taxes increase the cost of receiving foreign investments
 
 ### Population Tax
@@ -177,7 +177,9 @@ Population tax scales with:
 - GDP per capita (wealthier populations pay more)
 - Your chosen tax rate
 
-Higher population taxes apply a **stability penalty** (1% tax rate = -0.01% stability).
+Higher population taxes apply a **stability penalty**: each point of tax costs 1% stability.
+
+Wealth raises tax income faster than it raises spending costs. Per person, population tax grows with 0.75 + 0.008 × GDP per capita (in thousands of dollars). Bureaucracy, police, health, and social spending grow with 1 + 0.006 × GDP per capita. At $3.5k GDP per capita that is 0.78 against 1.02. At $55k it is 1.19 against 1.33. At the same tax rates and spending levels, a poor, populous country raises about 15% less tax for each dollar it spends than a rich one. Expect to run lower spending levels than a rich country until GDP per capita grows.
 
 ### Resource Exports
 
@@ -344,6 +346,8 @@ Tax rates are adjusted through the economy interface:
 
 **Tax Rate Change Cost**: Each point costs 50 political power, so a 5 point step costs 250. National spirits can raise or lower this cost.
 
+**Expected Rates**: Each tax shows an expected rate (**exp.**) that rises with GDP per capita. Population tax runs from 20% to 35%, and corporate tax from 17% to 29%. The economic cycle moves the corporate rate from 4 points lower in a depression to 2 points higher in a boom. Raising a tax above its expected rate costs stability for a while: 2% per point of population tax and 1.2% per point of corporate tax, up to -20% for taxes, recovering 0.5 points a month. Cutting below it gives a small bonus. Poor countries have the lowest expected rates, so they pay this cost soonest when they raise taxes to close a deficit. The tax tooltips and the **Policy Transition Costs** spirit show the current values.
+
 For many countries, **20-30% corporate tax** is a practical starting range. A 20% rate avoids the productivity growth penalty; rates above that trade some long-term growth for additional revenue. Adjust the rate to your budget and development strategy rather than treating this range as a universal target.
 
 ---
@@ -487,7 +491,9 @@ The rate works on inflation in two ways:
 - **Against the neutral rate.** The neutral rate uses inflation or a low-inflation baseline, whichever is higher, plus 0.5 to 2.5 points. It is limited to 1-30%. Each point your rate sits above neutral removes 0.2% of inflation a quarter. Each point below adds 0.2%, so negative rates provide additional inflation stimulus during deflation. The effect stops at 3% either way.
 - **As a share of inflation.** Inflation above about 2% carries into the next quarter. At a rate of 0%, 90% of it carries over. Each positive point of the rate takes 2.5 points off that share, down to 25% once the rate reaches 26%. Negative rates do not raise this share above 90%; their additional stimulus comes from the gap below neutral. This works at any inflation level, so a high rate still pulls down inflation that is far above 30%. A budget deficit above the sustainable 2-8% of GDP shrinks each point's cut. At 10% of GDP over that level the cut is halved, and it goes no lower, so a deficit never cancels the rate.
 
-AI-controlled countries move their rate toward a target once a quarter, provided no rate-change cooldown is active. During deflation, that target uses the actual negative inflation rate plus the natural real rate and can fall to -10%. Otherwise it matches the neutral rate. The AI moves three points when it is more than 5 points from the target, and one point when it is more than half a point away. It never cuts below -10% or raises above 20%, so only a player can take it to 30%. Each AI change starts a 60-day cooldown.
+**Heavy debt changes the trade.** Each rate point also adds 0.33 points of debt interest, and a deficit above the sustainable level adds inflation of its own. That push grows with your debt and with a weak currency. On debt worth 150% of GDP under a reserve currency at strength 0.5, one rate point adds about 1% of GDP a year in interest (0.33% × 1.5 × 2). If that interest keeps your deficit above the sustainable level, the hike can add more inflation than it removes. When debt is heavy, close the deficit before you raise the rate.
+
+AI-controlled countries move their rate toward a target once a quarter, provided no rate-change cooldown is active. During deflation, that target uses the actual negative inflation rate plus the natural real rate and can fall to -10%. Otherwise it matches the neutral rate. The AI moves three points when it is more than 5 points from the target, and one point when it is more than half a point away. It never cuts below -10% or raises above 20%, so only a player can take it to 30%. Each AI change starts a 60-day cooldown. The target looks only at inflation, so an AI country with heavy debt still raises its rate toward 20% when inflation is high.
 
 Manual changes update debt costs immediately. Inflation responds at the next quarterly calculation and is averaged over four quarters, so do not expect a rate increase to remove inflation at once.
 
@@ -1256,7 +1262,7 @@ Compare the **Treasury** cost in a focus tooltip with your treasury and your GDP
 
 1. **Cut recurring spending.** Lower the spending levels you can live without for a year. Military spending is usually the largest saving.
 2. **Raise taxes with care.** Higher taxes add income and dampen inflation. Each point costs 50 political power, so pick a rate you can keep.
-3. **Raise the policy rate if inflation is high.** Each point cuts how much inflation carries into the next quarter and adds 0.33 points of debt interest. See [Central Bank Policy Rate](#central-bank-policy-rate).
+3. **Raise the policy rate if inflation is high.** Each point cuts how much inflation carries into the next quarter and adds 0.33 points of debt interest. With heavy debt, that interest can feed more inflation than the rate removes until the deficit is closed. See [Central Bank Policy Rate](#central-bank-policy-rate).
 4. **Take a cheap IMF loan while you still qualify.** It needs interest below 15%, among other requirements. See [IMF and Bailouts](#imf-and-bailouts).
 5. **Leave Expand Money Supply alone** while inflation is high. It amplifies inflation and weakens your currency.
 6. **Give it a year.** Inflation is averaged over four quarters, so a good quarter shows up slowly.
@@ -1277,17 +1283,24 @@ The better order is to cut spending and adjust taxes until the weekly balance is
 
 ### Difficulty Relief
 
-The two easiest difficulties give the player economic relief. The two hardest give the same relief to AI countries. Regular gives none.
+AI countries get economic relief on every difficulty except Civilian, Regular included. The player gets it only on Civilian and Recruit. Rows missing from the table get none.
 
-| Difficulty | Who Benefits | Currency Strength Floor | Positive Quarterly Inflation |
-| ---------- | ------------ | ----------------------- | ---------------------------- |
-| Civilian   | Player       | 1.00                    | -50%                         |
-| Recruit    | Player       | 0.75                    | -25%                         |
-| Regular    | Nobody       | None                    | None                         |
-| Veteran    | AI           | 0.75                    | -25%                         |
-| Elite      | AI           | 1.00                    | -50%                         |
+| Difficulty | Side   | Spending | Tax Revenue | Interest | Currency Floor | Inflation Gain |
+| ---------- | ------ | -------- | ----------- | -------- | -------------- | -------------- |
+| Civilian   | Player | -10%     | None        | -2       | 1.00           | -50%           |
+| Recruit    | Player | -5%      | None        | -1       | 0.75           | -25%           |
+| Recruit    | AI     | -5%      | +5%         | None     | None           | None           |
+| Regular    | AI     | -15%     | +15%        | -1       | None           | None           |
+| Veteran    | AI     | -20%     | +20%        | -2       | 0.75           | -25%           |
+| Elite      | AI     | -30%     | +30%        | -3       | 1.00           | -50%           |
 
-The floor is applied when currency strength updates each month. The inflation relief scales a positive quarterly result before the four-quarter average, so it slows inflation growth and does not cut your current rate at once. Deflation is unchanged. A higher floor also lowers resource export income in local terms. If you follow a guide or a screenshot, check which difficulty it was made on.
+- **Spending** lowers the cost of military personnel and of bureaucracy, police, education, health, and social spending.
+- **Tax Revenue** raises income from both taxes.
+- **Interest** is in points of the annual interest rate.
+- **Currency Floor** is applied when currency strength updates each month. A higher floor also lowers resource export income in local terms.
+- **Inflation Gain** is the **Positive Quarterly Inflation** modifier. It scales a positive quarterly result before the four-quarter average, so it slows inflation growth and does not cut your current rate at once. Deflation is unchanged.
+
+On Regular, an AI country pays 15% less for the same spending levels, collects 15% more tax, and pays 1 point less interest than you would in its place. Do not judge what a start can afford by how the AI runs it. An observer game on Civilian shows the AI economy without relief. If you follow a guide or a screenshot, check which difficulty it was made on.
 
 ---
 

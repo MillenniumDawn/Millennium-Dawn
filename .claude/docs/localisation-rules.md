@@ -48,18 +48,37 @@ other. Pick a `name = X` nothing else uses, even when the display text matches.
 - Use a real apostrophe, not a backtick. Use Latin letters, not Cyrillic lookalikes.
   English files hold English text only.
 - Replace every copied country name, demonym, and culture reference.
-- Use first-person collective (we, us, our nation) when the country is the subject and
-  third person for the target. Tutorial tooltips may use second person sparingly.
 - Keep lore in past or present tense and option buttons action-oriented.
 - Verify durations, percentages, currency, and other mechanical claims against the
   actual effects and triggers. Do not repeat modifier values the modifier tooltip
   already shows.
+
+### Description voice
+
+- Write focus, event, decision, and idea descriptions from inside the setting. Give the
+  reader a reason to care: a place affected, a problem people face, or a choice with a
+  cost. Use a detail particular to the country or situation instead of generic praise.
+- Do not address the player as `you` or tell them what to click. Use `we` and `our`
+  when the country speaks, or name the people or institutions involved. Changing
+  `you will build` to `we will build` does not make a tooltip into a story.
+- Leave numerical effects and requirements to tooltips or required spirit footers.
+  Tutorial tooltips can address the player directly when giving instructions. Event
+  options should still read as actions.
+
+Avoid: “You will upgrade the railway to Trondheim and improve supply.”
+
+Prefer: “Freight and passenger trains share the climb over Dovrefjell. One late train
+can throw off the timetable all the way to Trondheim.”
 
 ### Preserve dynamic text
 
 When polishing values, keep formatting and substitution tokens byte for byte:
 `§Y...§!`, `£icon`, `\n`, `[scope.Getter]`, `[?var|format]`, `[!trigger]`, and
 `[scripted_loc]`. A prose edit must not change the mechanic or break a getter.
+
+`[?my_flag:days_left]` and `[?my_flag:days]` show a timed country flag. They always show 0
+for a global flag, with or without `global.`. State flags are untested, so check one in
+game. Use the flag's own name, not the key's.
 
 Write getters in their documented spelling from
 `resources/documentation/loc_objects_documentation.md` (`GetNameWithFlag`, not
@@ -86,6 +105,12 @@ A color code is `§X`, closed by `§!`. Colors are defined under `textcolors` in
 - The `§0` to `§9` gradient codes are for graph series, never prose.
 - A literal section sign is `§§`. A single `§` always starts a color code, even before a
   space, and floods `error.log` when the next character is not a color.
+- A literal dollar sign is `$$` (`$$25 billion`, `$$[?gdp_total|1]B`). A single `$` opens a
+  `$KEY$` reference, and the engine logs `Unmatched '$'` in `text.log` each time the text
+  is drawn. The exception is a key a GUI element names as its `pdx_tooltip` or
+  `pdx_tooltip_delayed`: GUI tooltips print `$$` as two dollar signs and do not log a lone
+  `$`, so that text uses a single `$`. Text the tooltip pulls in through scripted
+  localisation (`[name]`) is formatted as usual and uses `$$`. GUI `text` fields use `$$`.
 - No stray character between the code and the text (`§RY` is wrong).
 - Color only the term that carries the meaning, not the whole sentence. Do not build a
   per-country palette.
@@ -94,17 +119,8 @@ A color code is `§X`, closed by `§!`. Colors are defined under `textcolors` in
 
 ## Subideologies
 
-```plaintext
-TAG.ideology: "£PARTY_ICON (ABBRV) - Party Name"
-TAG.ideology_icon: "£PARTY_ICON"
-TAG.ideology_desc: "(Dominant Ideology) - Party Name (Language: Native Name, ABBRV)\n\nDescription paragraph."
-```
-
-- The description opens with the ideology group in parentheses, then the English party
-  name, then native names as `Language: Native Name` and the abbreviation.
-- The body is 2 to 5 sentences on founding, orientation, history, and alignments, in
-  third person. Each entry gets its own body.
-- Hooks and slots: [Party Localisation](party-loc-reference.md).
+Follow [Party Localisation](party-loc-reference.md) for format, icons, slots and
+hooks. Describe each party in the third person under its current identity.
 
 ## Events, ideas, and focuses
 

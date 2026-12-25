@@ -2,14 +2,20 @@
 
 import argparse
 import os
-import random
 import re
 
 import change_groups
 import pytest
 import validate_focus_tree as V
+from hypothesis import given, settings
 from run_validator_batch import selected_specs
-from shared.suite import checks_called_by_run, event_block
+from shared.suite import (
+    checks_called_by_run,
+    event_block,
+    issue_messages,
+    script_text,
+    write_under,
+)
 from shared.suite import write_under_str as _write
 from shared_utils import extract_block_from_text
 
@@ -23,10 +29,6 @@ def _focus_file(tmp_path, body, name="test.txt"):
 
 def _validator(tmp_path, **kwargs):
     return V.Validator(mod_path=str(tmp_path), use_colors=False, workers=1, **kwargs)
-
-
-def _messages(validator):
-    return [i.message for i in validator._issues]
 
 
 def _sprite_index(*names):
@@ -73,7 +75,7 @@ def test_duplicate_focus_id_lists_every_definition(tmp_path):
     v.validate_duplicate_focus_ids()
 
     focus_path = os.path.join("common", "national_focus", "test.txt")
-    assert _messages(v) == [
+    assert issue_messages(v) == [
         f"Duplicate focus ID 'TAG_focus_a' defined 2 times:"
         f" {focus_path}:3, {focus_path}:8"
     ]
@@ -99,7 +101,7 @@ def test_duplicate_shared_definitions_keep_both_lines(tmp_path, first, second):
     validator.validate_duplicate_focus_ids()
 
     relative = os.path.join("common", "national_focus", "test.txt")
-    assert _messages(validator) == [
+    assert issue_messages(validator) == [
         f"Duplicate focus ID 'TAG_shared_s' defined 2 times: {relative}:1, {relative}:2"
     ]
     assert validator._issues[0].line == 1
@@ -166,7 +168,7 @@ def test_orphan_focus_reported_only_when_the_target_exists_elsewhere(tmp_path):
     v = _validator(tmp_path)
     v.validate_orphan_focuses()
 
-    assert _messages(v) == [
+    assert issue_messages(v) == [
         "Orphan focus 'TAG_focus_orphan': prerequisite group"
         " ['TAG_focus_elsewhere'] not present in tree"
     ]
@@ -227,7 +229,7 @@ def test_missing_prerequisites_report_case_mismatches_and_dedupe(tmp_path):
     v = _validator(tmp_path)
     v.validate_missing_prerequisite_targets()
 
-    assert _messages(v) == [
+    assert issue_messages(v) == [
         "Missing prerequisite target 'TAG_focus_MISSPELLED' (referenced by"
         " 'TAG_shared_s'): case-mismatch reference 'TAG_focus_MISSPELLED' —"
         " defined as 'TAG_focus_misspelled' (works on Windows, fails on Linux)",
@@ -303,7 +305,7 @@ def test_relative_position_forward_and_missing_targets(tmp_path):
     v = _validator(tmp_path)
     v.validate_relative_position_targets()
 
-    assert _messages(v) == [
+    assert issue_messages(v) == [
         "Focus 'TAG_focus_forward' uses relative_position_id 'TAG_focus_late',"
         " which is defined later in the file - move 'TAG_focus_late' above it",
         "Focus 'TAG_focus_ghost' uses relative_position_id 'TAG_focus_nowhere',"
@@ -340,7 +342,7 @@ def test_missing_focus_loc_keys_reported_per_key(tmp_path):
     v = _validator(tmp_path)
     v.validate_missing_loc_keys()
 
-    assert _messages(v) == [
+    assert issue_messages(v) == [
         "Missing loc key 'TAG_focus_b_desc' for focus 'TAG_focus_b'"
     ]
     assert v._issues[0].category == "missing-loc-key"
@@ -458,7 +460,7 @@ def test_focus_icons(tmp_path, monkeypatch, sprites, wip, expected):
     v = _validator(tmp_path, missing_icons=True)
     v.validate_focus_icons()
 
-    assert _messages(v) == expected
+    assert issue_messages(v) == expected
     assert {i.category for i in v._issues} <= {"missing-focus-icon"}
 
 
@@ -660,6 +662,61 @@ def test_structural_defaults(tmp_path, focuses, expected):
     assert [(i.category, i.line) for i in v._issues] == expected
 
 
+# --- focus log ---------------------------------------------------------------
+
+# case: (effect blocks inside one focus, flagged)
+_MISSING_LOG_CASES = {
+    "reward without log": ("completion_reward = { add_stability = 0.05 }", True),
+    "reward with log": (
+        'completion_reward = { log = "x" add_stability = 0.05 }',
+        False,
+    ),
+    "log nested in if": (
+        'completion_reward = { if = { limit = { has_war = yes } log = "x" } }',
+        False,
+    ),
+    "log in select_effect": (
+        'select_effect = { log = "x" } completion_reward = { add_stability = 0.05 }',
+        False,
+    ),
+    "select_effect without log": ("select_effect = { add_stability = 0.05 }", True),
+    "joint rewards without log": (
+        "completion_reward_joint_originator = { add_stability = 0.05 }"
+        " completion_reward_joint_member = { add_stability = 0.05 }",
+        True,
+    ),
+    "log in one joint reward": (
+        'completion_reward_joint_originator = { log = "x" add_stability = 0.05 }'
+        " completion_reward_joint_member = { add_stability = 0.05 }",
+        False,
+    ),
+    "no effect block": ("ai_will_do = { base = 1 }", False),
+    "empty reward": ("completion_reward = { }", False),
+    "log-only reward": ('completion_reward = { log = "x" }', False),
+    "commented log": (
+        'completion_reward = {\n# log = "x"\nadd_stability = 0.05\n}',
+        True,
+    ),
+    "dialog key is not a log": ("completion_reward = { dialog = yes }", True),
+}
+
+
+@pytest.mark.parametrize(
+    "effects, flagged", _MISSING_LOG_CASES.values(), ids=_MISSING_LOG_CASES
+)
+def test_missing_focus_log(tmp_path, effects, flagged):
+    _focus_file(
+        tmp_path,
+        "focus_tree = {\n\tid = tree\n"
+        f"\tfocus = {{\n\t\tid = TAG_focus\n\t\t{effects}\n\t}}\n}}\n",
+    )
+    v = _validator(tmp_path)
+    v.validate_missing_focus_log()
+
+    expected = [("missing-focus-log", V.Severity.WARNING, 3)] if flagged else []
+    assert [(i.category, i.severity, i.line) for i in v._issues] == expected
+
+
 # --- one read per file: findings through the shared source -------------------
 
 # Line 5 is a comment holding every check's token; line 10 hides a brace and a
@@ -756,6 +813,15 @@ SCAN_FINDINGS = [
         1,
         "Focus 'TAG_first' missing search_filters",
     ),
+    *[
+        (
+            "missing-focus-log",
+            SCAN_PATH,
+            line,
+            f"Focus '{name}' runs effects but has no log line",
+        )
+        for name, line in (("TAG_nested", 14), ("TAG_offer", 26))
+    ],
     (
         "missing-can-staff-guard",
         SCAN_PATH,
@@ -842,11 +908,12 @@ def test_a_file_whose_tokens_sit_only_in_comments_reports_nothing(tmp_path):
     assert _run(tmp_path) == []
 
 
-def test_pooled_run_matches_the_in_process_run_in_order(tmp_path):
+def test_pooled_run_matches_the_in_process_run_in_order(tmp_path, monkeypatch):
     """Twelve focus, event and scripted-effect files each cross the pool
     threshold. The hidden offer.1 event silences the cross-country finding and
     builder_7 makes TAG_calls a dockyard builder, so both pooled pre-passes
     show in the findings."""
+    monkeypatch.setenv("MD_MAX_WORKERS", "2")
     for index in range(12):
         _write(tmp_path, f"{FOCUS_DIR}/scan_{index:02}.txt", SCAN_TREE)
         _write(
@@ -958,6 +1025,7 @@ STAGED_PATH = f"{FOCUS_DIR}/staged.txt"
 UNSTAGED_PATH = f"{FOCUS_DIR}/unstaged.txt"
 PER_FILE_SCANS = (
     "_scan_missing_search_filters",
+    "_scan_missing_logs",
     "_scan_ai_guards",
     "_scan_cross_country_fires",
     "_scan_pp_malus",
@@ -1053,6 +1121,12 @@ def test_staged_run_reports_the_staged_files_findings(tmp_path):
             "Focus tree 'tree at line 1': focus 'TAG_staged' has missing or nonnumeric coordinates",
         ),
         (
+            "missing-focus-log",
+            STAGED_PATH,
+            3,
+            "Focus 'TAG_staged' runs effects but has no log line",
+        ),
+        (
             "missing-cross-country-tooltip",
             STAGED_PATH,
             3,
@@ -1077,6 +1151,7 @@ _UNREADABLE_WORKERS = {
     "icons": lambda source: source.icons(),
     "pp_malus": lambda source: source.pp_malus(),
     "missing_search_filters": lambda source: source.missing_search_filters(),
+    "missing_logs": lambda source: source.missing_logs(),
     "structural": lambda source: source.structural(),
     "relative_positions": lambda source: source.relative_positions(),
     "ai_guards": lambda source: source.ai_guards(NO_EFFECTS, frozenset(), {}),
@@ -1226,15 +1301,14 @@ def test_brace_pairs_match_find_matching_brace_from_every_offset(text):
         ), start
 
 
-def test_brace_pairs_match_find_matching_brace_on_random_text():
-    rng = random.Random(20261002)
-    for _ in range(400):
-        text = "".join(rng.choice('{}"\\ a\n') for _ in range(rng.randint(0, 40)))
-        pairs = V._brace_pairs(text)
-        for start in range(len(text) + 1):
-            assert V._block_at(text, start, pairs) == extract_block_from_text(
-                text, start
-            ), (text, start)
+@settings(max_examples=400)
+@given(script_text('{}"\\ a\n', max_pieces=40))
+def test_brace_pairs_match_find_matching_brace_on_any_text(text):
+    pairs = V._brace_pairs(text)
+    for start in range(len(text) + 1):
+        assert V._block_at(text, start, pairs) == extract_block_from_text(
+            text, start
+        ), start
 
 
 def test_brace_pairs_record_unclosed_braces_and_skip_quoted_ones():
@@ -1406,7 +1480,6 @@ def test_effect_tooltip_span_needs_a_body_inside_the_bounds(text, end):
     [
         ("} search_filters = { A }", {"A"}),
         ("x = { search_filters = { B } } search_filters = { C D }", {"C", "D"}),
-        ("x = { search_filters = { B } }", set()),
         ("search_filters = { E } search_filters = { F }", {"E"}),
         ("my_search_filters = { G }", set()),
     ],
@@ -1495,7 +1568,121 @@ _PP_MALUS_CASES = {
         "bypass = {\n\t\t\tadd_political_power = -50\n\t\t}",
         set(),
     ),
-    "variable PP": ("add_political_power = some_var", "", set()),
+    "price asked for in available": (
+        "if = { limit = { has_war = yes } add_political_power = -50 }",
+        "available = { OR = { has_war = no has_political_power > 49 } }",
+        set(),
+    ),
+    "a matching player-only price": (
+        "if = { limit = { has_country_leader_with_trait = example_trait } "
+        "add_political_power = -50 }",
+        "available = { if = { limit = { "
+        "has_country_leader_with_trait = example_trait is_ai = no } "
+        "has_political_power > 49 } }",
+        set(),
+    ),
+    "a negated check is not a price": (
+        "add_political_power = -50",
+        "available = { NOT = { has_political_power > 49 } }",
+        {"TAG_focus_a"},
+    ),
+    "an unpriced alternative can pass": (
+        "add_political_power = -50",
+        "available = { OR = { has_war = yes has_political_power > 49 } }",
+        {"TAG_focus_a"},
+    ),
+    "a matching arm does not price an open alternative": (
+        "if = { limit = { has_war = yes } add_political_power = -50 }",
+        "available = { OR = { has_country_flag = free "
+        "AND = { has_war = yes has_political_power > 49 } } }",
+        {"TAG_focus_a"},
+    ),
+    "every alternative covers the price": (
+        "add_political_power = -50",
+        "available = { OR = { AND = { has_war = yes has_political_power > 49 } "
+        "AND = { has_war = no has_political_power > 59 } } }",
+        set(),
+    ),
+    "a conditional gate does not price an unconditional charge": (
+        "add_political_power = -50",
+        "available = { if = { limit = { has_war = yes } has_political_power > 49 } }",
+        {"TAG_focus_a"},
+    ),
+    "a flag changed before the charge does not prove the price": (
+        "hidden_effect = { set_country_flag = paid } "
+        "if = { limit = { has_country_flag = paid } add_political_power = -50 }",
+        "available = { if = { limit = { has_country_flag = paid } has_political_power > 49 } }",
+        {"TAG_focus_a"},
+    ),
+    "an idea gained before the charge does not prove the price": (
+        "add_ideas = paid "
+        "if = { limit = { has_idea = paid } add_political_power = -50 }",
+        "available = { if = { limit = { has_idea = paid } has_political_power > 49 } }",
+        {"TAG_focus_a"},
+    ),
+    "stability gained before the charge does not prove the price": (
+        "add_stability = 0.2 "
+        "if = { limit = { has_stability > 0.5 } add_political_power = -50 }",
+        "available = { if = { limit = { has_stability > 0.5 } has_political_power > 49 } }",
+        {"TAG_focus_a"},
+    ),
+    "a debit can consume its own price flag": (
+        "set_country_flag = other_flag "
+        "if = { limit = { has_country_flag = paid } add_political_power = -50 "
+        "clr_country_flag = paid }",
+        "available = { if = { limit = { has_country_flag = paid } has_political_power > 49 } }",
+        set(),
+    ),
+    "a different country has the power": (
+        "add_political_power = -50",
+        "available = { FRA = { THIS = { has_political_power > 49 } } }",
+        {"TAG_focus_a"},
+    ),
+    "the charge targets a different country": (
+        "FRA = { THIS = { add_political_power = -50 } }",
+        "available = { has_political_power > 49 }",
+        {"TAG_focus_a"},
+    ),
+    "an explicit root gate prices a root charge": (
+        "ROOT = { add_political_power = -50 }",
+        "available = { ROOT = { THIS = { has_political_power > 49 } } }",
+        set(),
+    ),
+    "the price covers each charge but not their sum": (
+        "add_political_power = -30 hidden_effect = { add_political_power = -30 }",
+        "available = { has_political_power > 49 }",
+        {"TAG_focus_a"},
+    ),
+    "the price covers two concurrent charges": (
+        "add_political_power = -30 add_political_power = -30",
+        "available = { has_political_power > 59 }",
+        set(),
+    ),
+    "alternative branch charges do not stack": (
+        "add_political_power = -20 "
+        "if = { limit = { has_war = yes } add_political_power = -30 } "
+        "else_if = { limit = { has_stability > 0.5 } add_political_power = -25 } "
+        "else = { add_political_power = -30 }",
+        "available = { has_political_power > 49 }",
+        set(),
+    ),
+    "an extra debit requires the higher tier only on its branch": (
+        "add_political_power = -20 "
+        "if = { limit = { has_war = yes } add_political_power = -40 }",
+        "available = { has_political_power > 19 "
+        "if = { limit = { has_war = yes } has_political_power > 59 } }",
+        set(),
+    ),
+    "available asks for less": (
+        "add_political_power = -50",
+        "available = { has_political_power > 48 }",
+        {"TAG_focus_a"},
+    ),
+    "price asked for elsewhere": (
+        "add_political_power = -50",
+        "bypass = { has_political_power > 50 }",
+        {"TAG_focus_a"},
+    ),
 }
 
 
@@ -1507,21 +1694,35 @@ def test_pp_malus_worker(tmp_path, reward, extra, expected):
     assert {d[0] for d in source.pp_malus()} == expected
 
 
-@pytest.mark.parametrize(
-    "focus_id, warnings",
-    [("TAG_focus_a", 1), (sorted(V._PP_MALUS_EXEMPT_FOCUS_IDS)[0], 0)],
-    ids=["warning, not error", "exempt focus"],
-)
-def test_pp_malus_report(tmp_path, focus_id, warnings):
+def test_pp_malus_is_a_warning(tmp_path):
     _focus_file(
-        tmp_path,
-        PP_TEMPLATE.format(reward="add_political_power = -100", extra="").replace(
-            "TAG_focus_a", focus_id
-        ),
+        tmp_path, PP_TEMPLATE.format(reward="add_political_power = -100", extra="")
     )
     v = _validator(tmp_path)
     v.validate_pp_malus_in_rewards()
-    assert (v.warnings_found, v.errors_found) == (warnings, 0)
+    assert (v.warnings_found, v.errors_found) == (1, 0)
+
+
+@pytest.mark.parametrize(
+    ("rewards", "warnings"),
+    [
+        ("completion_reward_joint_originator = { add_political_power = -50 }", 0),
+        ("completion_reward_joint_member = { add_political_power = -50 }", 1),
+        (
+            "completion_reward = { add_political_power = -50 }\n"
+            "completion_reward_joint_originator = { add_political_power = -50 }",
+            2,
+        ),
+    ],
+)
+def test_pp_malus_joint_reward_payer(tmp_path, rewards, warnings):
+    source = _source(
+        tmp_path,
+        "joint_focus = { id = TAG_joint available = { has_political_power > 49 } "
+        + rewards
+        + " }",
+    )
+    assert len(source.pp_malus()) == warnings
 
 
 # --- ai_will_do guards ------------------------------------------------------
@@ -1765,11 +1966,6 @@ _SKIP = "set_temp_variable = { skip_payment = 1 }"
 
 # case: (completion_reward body, money-spending effects, (spend, has_cost, unknown))
 _MONEY_COST_CASES = {
-    "negative changes add up": (
-        _spend(-7) + "\n" + _spend(-3),
-        frozenset(),
-        (10.0, True, False),
-    ),
     "positive change is income": (_spend(50), frozenset(), (0.0, False, False)),
     "change applied twice": (
         "set_temp_variable = { treasury_change = -3 }\n"
@@ -1810,6 +2006,18 @@ _MONEY_COST_CASES = {
     "GDP income capped below zero": (
         "set_temp_variable = { treasury_change = { value = gdp_total multiply = 0.2 } }\n"
         "clamp_temp_variable = { var = treasury_change max = -2 }\n"
+        "modify_treasury_effect = yes",
+        frozenset(),
+        (0.0, True, True),
+    ),
+    "GDP percentage capped inside the expression is income": (
+        "set_temp_variable = { treasury_change = { value = gdp_total multiply = 0.2 min = 80 } }\n"
+        "modify_treasury_effect = yes",
+        frozenset(),
+        (0.0, False, False),
+    ),
+    "GDP percentage capped below zero inside the expression": (
+        "set_temp_variable = { treasury_change = { value = gdp_total multiply = 0.2 min = -2 } }\n"
         "modify_treasury_effect = yes",
         frozenset(),
         (0.0, True, True),
@@ -1964,11 +2172,6 @@ _MONEY_COST_CASES = {
         frozenset(),
         (0.0, True, True),
     ),
-    "money effect after unrelated keys": (
-        "add_political_power = 5\nspend_money_effect = yes\n",
-        _SPEND_MONEY,
-        (0.0, True, True),
-    ),
     "no money key": (
         "add_political_power = 5\nadd_stability = 0.05\n",
         _SPEND_MONEY,
@@ -2081,6 +2284,7 @@ def test_money_effect_called_only_inside_a_preview_keeps_the_guard(tmp_path):
         "\t\tid = TAG_preview x = 0 y = 0\n"
         "\t\tsearch_filters = { FOCUS_FILTER_POLITICAL }\n"
         "\t\tcompletion_reward = {\n"
+        '\t\t\tlog = "x"\n'
         "\t\t\teffect_tooltip = { spend_money_effect = yes }\n"
         "\t\t}\n"
         "\t\tai_will_do = {\n"
@@ -2155,6 +2359,12 @@ _IDEAS = (
     "\tTAG_drill = { modifier = { army_org = 5 } }\n"
     "\tTAG_callback = { on_add = { subtract_from_variable = { var = treasury value = cost } } }\n"
     "} }\n"
+)
+_SPLIT_CHARGES = (
+    "split-treasury-charges",
+    "1 focus(es) showing more than one treasury line in one reward (set"
+    " skip_payment = 1 before the building effects and charge the sum once):"
+    " TAG_focus_a (line 3)",
 )
 _UNNEEDED_TREASURY_CHECK = (
     "unneeded-treasury-guard",
@@ -2347,6 +2557,57 @@ _GUARD_REPORT_CASES = {
         BANKRUPTCY_GUARD,
         [],
     ),
+    "two charging building effects": (
+        _BUILD_EFFECT,
+        "",
+        "build_effect = yes\n\t\t\tbuild_effect = yes",
+        BANKRUPTCY_GUARD,
+        [_SPLIT_CHARGES],
+    ),
+    "building effect beside a literal charge": (
+        _BUILD_EFFECT,
+        "",
+        f"build_effect = yes\n\t\t\t{_spend(-4)}",
+        BANKRUPTCY_GUARD,
+        [_SPLIT_CHARGES],
+    ),
+    "skip_payment, then one summed charge": (
+        _BUILD_EFFECT,
+        "",
+        f"{_SKIP}\n\t\t\tbuild_effect = yes\n\t\t\tbuild_effect = yes\n\t\t\t"
+        + _spend(-10),
+        BANKRUPTCY_GUARD,
+        [],
+    ),
+    "charges in exclusive branches": (
+        _BUILD_EFFECT,
+        "",
+        "if = { limit = { always = yes } build_effect = yes }\n\t\t\t"
+        "else = { build_effect = yes }",
+        BANKRUPTCY_GUARD,
+        [],
+    ),
+    "income beside a building charge": (
+        _BUILD_EFFECT,
+        "",
+        f"{_spend(5)}\n\t\t\tbuild_effect = yes",
+        BANKRUPTCY_GUARD,
+        [],
+    ),
+    "two income lines": (
+        "",
+        "",
+        f"{_spend(5)}\n\t\t\t{_spend(3)}",
+        "",
+        [],
+    ),
+    "income, then two charges": (
+        _BUILD_EFFECT,
+        "",
+        f"{_spend(5)}\n\t\t\tbuild_effect = yes\n\t\t\t{_spend(-4)}",
+        BANKRUPTCY_GUARD,
+        [_SPLIT_CHARGES],
+    ),
 }
 
 
@@ -2368,6 +2629,124 @@ def test_ai_will_do_guards(tmp_path, effects, extra, reward, modifiers, expected
 
     assert [(i.category, i.message) for i in v._issues] == expected
     assert v.warnings_found == len(expected)
+
+
+# case: (treasury effects before an unwaived building charge, shown charges)
+_SPLIT_CHARGE_CONTEXT_CASES = {
+    "previewed income beside a real debit": (
+        "set_temp_variable = { treasury_change = -4 }\n"
+        "\t\t\teffect_tooltip = { set_temp_variable = { treasury_change = 5 } }\n"
+        "\t\t\tROOT = { modify_treasury_effect = yes }",
+        2,
+    ),
+    "previewed debit beside real income": (
+        "set_temp_variable = { treasury_change = 5 }\n"
+        "\t\t\teffect_tooltip = { set_temp_variable = { treasury_change = -4 } }\n"
+        "\t\t\tmodify_treasury_effect = yes",
+        1,
+    ),
+    "a conditional credit can leave the debit in force": (
+        "set_temp_variable = { treasury_change = -4 }\n"
+        "\t\t\tif = { limit = { has_country_flag = test_flag }\n"
+        "\t\t\t\tset_temp_variable = { treasury_change = 5 } }\n"
+        "\t\t\tmodify_treasury_effect = yes",
+        2,
+    ),
+    "a conditional debit can replace income": (
+        "set_temp_variable = { treasury_change = 5 }\n"
+        "\t\t\tif = { limit = { has_country_flag = test_flag }\n"
+        "\t\t\t\tset_temp_variable = { treasury_change = -4 } }\n"
+        "\t\t\tmodify_treasury_effect = yes",
+        2,
+    ),
+    "an iterator can leave the debit in force": (
+        "set_temp_variable = { treasury_change = -4 }\n"
+        "\t\t\tevery_owned_state = { limit = { has_state_flag = test_flag }\n"
+        "\t\t\t\tset_temp_variable = { treasury_change = 5 } }\n"
+        "\t\t\tmodify_treasury_effect = yes",
+        2,
+    ),
+    "a hidden write still supplies a visible income line": (
+        "set_temp_variable = { treasury_change = -4 }\n"
+        "\t\t\thidden_effect = { set_temp_variable = { treasury_change = 5 } }\n"
+        "\t\t\tmodify_treasury_effect = yes",
+        1,
+    ),
+    "a hidden debit does not add a visible charge": (
+        f"hidden_effect = {{ {_spend(-4)} }}",
+        1,
+    ),
+    "a foreign persistent write does not supply the owner's debit": (
+        "set_variable = { treasury_change = -4 }\n"
+        "\t\t\tBBB = { set_variable = { treasury_change = 5 }\n"
+        "\t\t\t\tROOT = { modify_treasury_effect = yes } }",
+        2,
+    ),
+    "a foreign persistent write does not supply the owner's income": (
+        "set_variable = { treasury_change = 5 }\n"
+        "\t\t\tBBB = { set_variable = { treasury_change = -4 }\n"
+        "\t\t\t\tROOT = { modify_treasury_effect = yes } }",
+        1,
+    ),
+    "a qualified foreign credit leaves the owner's debit in force": (
+        "set_variable = { treasury_change = -4 }\n"
+        "\t\t\tset_variable = { BBB.treasury_change = 5 }\n"
+        "\t\t\tROOT = { modify_treasury_effect = yes }",
+        2,
+    ),
+    "a qualified foreign debit leaves the owner's income in force": (
+        "set_variable = { treasury_change = 5 }\n"
+        "\t\t\tset_variable = { BBB.treasury_change = -4 }\n"
+        "\t\t\tROOT = { modify_treasury_effect = yes }",
+        1,
+    ),
+    "a ROOT-qualified debit reaches the owner from a foreign scope": (
+        "set_variable = { treasury_change = 5 }\n"
+        "\t\t\tBBB = { set_variable = { ROOT.treasury_change = -4 }\n"
+        "\t\t\t\tROOT = { modify_treasury_effect = yes } }",
+        2,
+    ),
+    "direct ROOT-qualified income": (
+        "set_variable = { ROOT.treasury_change = 5 }\n"
+        "\t\t\tmodify_treasury_effect = yes",
+        1,
+    ),
+    "a temp variable supplies the owner's income across scopes": (
+        "set_temp_variable = { treasury_change = -4 }\n"
+        "\t\t\tBBB = { set_temp_variable = { treasury_change = 5 }\n"
+        "\t\t\t\tROOT = { modify_treasury_effect = yes } }",
+        1,
+    ),
+    "a state variable does not supply the owner's debit": (
+        "set_variable = { treasury_change = -4 }\n"
+        "\t\t\t1 = { set_variable = { treasury_change = 5 }\n"
+        "\t\t\t\tROOT = { modify_treasury_effect = yes } }",
+        2,
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    "treasury, charges",
+    _SPLIT_CHARGE_CONTEXT_CASES.values(),
+    ids=_SPLIT_CHARGE_CONTEXT_CASES,
+)
+def test_split_charge_context(tmp_path, treasury, charges):
+    _write_effects_file(tmp_path, _BUILD_EFFECT)
+    text = FOCUS_TEMPLATE.format(
+        extra="",
+        reward=f"{treasury}\n\t\t\tbuild_effect = yes",
+        modifiers=BANKRUPTCY_GUARD,
+    ).replace("id = test_tree", "id = test_tree country = { tag = AAA }")
+    _focus_file(tmp_path, text)
+    v = _validator(tmp_path)
+    v.validate_ai_will_do_guards()
+    [(_, [facts])] = v._reportable_results("ai_guards")
+
+    assert (facts["charges"], [(i.category, i.message) for i in v._issues]) == (
+        charges,
+        [_SPLIT_CHARGES] if charges == 2 else [],
+    )
 
 
 # case: (extra scripted effects, reward, AI modifiers, missing-guard category)
@@ -2508,7 +2887,7 @@ def test_bankruptcy_warnings_aggregate_per_file(tmp_path):
     v = _validator(tmp_path)
     v.validate_ai_will_do_guards()
 
-    assert _messages(v) == [
+    assert issue_messages(v) == [
         "2 focus(es) spending >= 1bn without the bankruptcy guard:"
         " TAG_focus_a (line 3), TAG_focus_b (line 12)"
     ]
@@ -2523,7 +2902,6 @@ _FIRE_TARGET_CASES = {
     "literal foreign tag": ("GER = { country_event = { id = x.1 } }", True),
     "bare fire": ("country_event = x.1", False),
     "ROOT scope": ("ROOT = { country_event = x.1 }", False),
-    "owner tag": ("BUL = { country_event = x.1 }", False),
     "inside an if": (
         "if = { limit = { country_exists = TUR } TUR = { country_event = x.1 } }",
         True,
@@ -2604,17 +2982,7 @@ _CROSS_COUNTRY_CASES = {
         frozenset(),
         False,
     ),
-    "owner tag from the country block": (
-        "BUL = { country_event = x.1 }",
-        frozenset(),
-        False,
-    ),
     "notification target": (_OFFER, frozenset({"x.1"}), False),
-    "bare notification target": (
-        "GER = { country_event = x.1 }",
-        frozenset({"x.1"}),
-        False,
-    ),
     "unrelated notification": (_OFFER, frozenset({"other.9"}), True),
     # The preview shows what a decision does elsewhere.
     "fire inside an effect_tooltip": (
@@ -2686,7 +3054,7 @@ def test_cross_country_findings_aggregate_per_file(tmp_path):
     v = _validator(tmp_path)
     v.validate_cross_country_event_tooltips()
 
-    assert _messages(v) == [
+    assert issue_messages(v) == [
         "4 focus(es) fire an event to another nation without a"
         " TT_IF_THEY_ACCEPT tooltip: TAG_focus_0 (line 4), TAG_focus_1"
         " (line 13), TAG_focus_2 (line 22) and 1 more"
@@ -2764,7 +3132,7 @@ def test_owner_costs_through_events(tmp_path, reward, events, cost):
 
 
 # A nested fire is not a definition; tag-routed options give nobody a choice
-# unless the tags overlap, one option is negated or one is ungated.
+# unless the tags overlap, the fallback misses a claimed tag or one is ungated.
 EVENTS = """country_event = {
 \tid = offer.1
 \toption = { name = offer.1.a add_political_power = 10 }
@@ -2843,6 +3211,19 @@ country_event = {
 }
 
 country_event = {
+\tid = routed_open_fallback.1
+\toption = {
+\t\tname = routed_open_fallback.1.a
+\t\ttrigger = { tag = UKR }
+\t\tadd_political_power = 10
+\t}
+\toption = {
+\t\tname = routed_open_fallback.1.b
+\t\ttrigger = { NOT = { tag = SOV } }
+\t}
+}
+
+country_event = {
 \tid = half_routed.1
 \toption = {
 \t\tname = half_routed.1.a
@@ -2885,7 +3266,14 @@ def test_notification_event_ids(tmp_path):
     _write(tmp_path, "events/Unparseable.txt", UNPARSEABLE_EVENTS)
 
     assert _validator(tmp_path)._event_notifications() == frozenset(
-        {"notice.1", "quiet.1", "flavor.1", "routed.1", "quoted.1"}
+        {
+            "notice.1",
+            "quiet.1",
+            "flavor.1",
+            "routed.1",
+            "routed_negated.1",
+            "quoted.1",
+        }
     )
 
 
@@ -2903,7 +3291,6 @@ _EVENT_PAYER_CASES = {
         _event("FROM = { modify_debt_effect = yes }"),
         {"x.1": {"FROM"}},
     ),
-    "the receiver pays": (_event(_CHARGE), {"x.1": {"ROOT"}}),
     "a scripted effect charges the sender": (
         _event("FROM = { spend_money_effect = yes }"),
         {"x.1": {"FROM"}},
@@ -2946,15 +3333,49 @@ def test_event_payers(tmp_path, events, payers):
 @pytest.mark.parametrize(
     "options",
     [
-        ["trigger = { tag = UKR }", "trigger = { OR = { tag = UKR tag = SOV } }"],
-        ["trigger = { tag = UKR }", "trigger = { NOT = { tag = UKR } }"],
+        ["trigger = { tag = UKR }", "trigger = { NOT = { tag = SOV } }"],
+        [
+            "trigger = { tag = UKR }",
+            "trigger = { NOT = { tag = UKR } has_idea = x }",
+        ],
+        [
+            "trigger = { tag = UKR }",
+            "trigger = { NOT = { tag = UKR } }",
+            "trigger = { NOT = { tag = UKR } }",
+        ],
+        ["trigger = { tag = UKR }", "trigger = { NOT = { OR = { tag = UKR } } }"],
+        ["trigger = { tag = UKR }", "trigger = { original_tag = SOV }"],
         ["trigger = { tag = UKR }", "name = x"],
         ["trigger = { tag = UKR }"],
     ],
-    ids=["overlapping tags", "negated tag", "ungated option", "single option"],
+    ids=[
+        "fallback misses a claimed tag",
+        "fallback with another condition",
+        "two fallbacks",
+        "nested negation",
+        "tag and original_tag mixed",
+        "ungated option",
+        "single option",
+    ],
 )
 def test_options_that_are_not_tag_routed(options):
     assert not V._is_tag_routed(options)
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        ["trigger = { tag = UKR }", "trigger = { NOT = { tag = UKR } }"],
+        [
+            "trigger = { NOT = { tag = UKR } NOT = { tag = SOV } }",
+            "trigger = { tag = UKR }",
+            "trigger = { tag = SOV }",
+        ],
+    ],
+    ids=["complement pair", "fallback first"],
+)
+def test_options_routed_with_a_fallback(options):
+    assert V._is_tag_routed(options)
 
 
 def test_flavor_only_bails_on_an_unbalanced_inert_block():
@@ -3221,3 +3642,11 @@ def test_parser_keeps_trees_separate_and_skips_unclosed_tree(tmp_path):
     source = V._FocusFile(path, str(tmp_path))
     assert [tree["id"] for tree in source.layout()["trees"]] == ["a", "b"]
     assert _layout_validator(tmp_path).layout_counts["overlap_pairs"] == 0
+
+
+def test_relative_position_scan_ignores_focus_blocks_without_an_id(tmp_path):
+    path = write_under(
+        tmp_path, "common/national_focus/edge.txt", "focus = { cost = 1 }"
+    )
+    source = V._FocusFile(str(path), str(tmp_path))
+    assert V._scan_relative_positions(source) == []

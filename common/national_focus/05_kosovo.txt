@@ -51,7 +51,7 @@ focus_tree = {
 
 		search_filters = { FOCUS_FILTER_POLITICAL }
 
-		available = { has_idea = non_state_actor }
+		available = { has_idea = lacks_international_recognition }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus KOS_patch_the_scars"
@@ -76,7 +76,7 @@ focus_tree = {
 
 		search_filters = { FOCUS_FILTER_POLITICAL }
 
-		available = { has_idea = non_state_actor }
+		available = { has_idea = lacks_international_recognition }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus KOS_for_freedom"
@@ -105,7 +105,7 @@ focus_tree = {
 
 		search_filters = { FOCUS_FILTER_POLITICAL }
 
-		available = { has_idea = non_state_actor }
+		available = { has_idea = lacks_international_recognition }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus KOS_break_away"
@@ -131,13 +131,12 @@ focus_tree = {
 
 		search_filters = { FOCUS_FILTER_POLITICAL }
 
-		available = { has_idea = non_state_actor }
+		available = { has_idea = lacks_international_recognition }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus KOS_ties_albania"
 			custom_effect_tooltip = KOS_boost_unity_5
-			add_to_variable = { var = KOS_albania value = 0.05 }
-			clamp_variable = { var = KOS_albania min = 0 max = 1 }
+			set_variable = { KOS_albania = { value = KOS_albania add = 0.05 clamp = { min = 0 max = 1 } } }
 			set_temp_variable = { influence_target = ALB }
 			set_temp_variable = { percent_change = 5 }
 			change_influence_percentage = yes
@@ -160,7 +159,7 @@ focus_tree = {
 
 		search_filters = { FOCUS_FILTER_POLITICAL }
 
-		available = { has_idea = non_state_actor }
+		available = { has_idea = lacks_international_recognition }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus KOS_offer_support"
@@ -185,7 +184,7 @@ focus_tree = {
 
 		search_filters = { FOCUS_FILTER_POLITICAL }
 
-		available = { has_idea = non_state_actor }
+		available = { has_idea = lacks_international_recognition }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus KOS_Referendum"
@@ -624,8 +623,12 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus KOS_Rural_Industry"
+			set_temp_variable = { skip_payment = 1 }
 			one_random_infrastructure = yes
 			one_random_industrial_complex = yes
+			set_temp_variable = { skip_payment = 0 }
+			set_temp_variable = { treasury_change = -11 }
+			modify_treasury_effect = yes
 		}
 
 		ai_will_do = {
@@ -1858,7 +1861,10 @@ focus_tree = {
 			international_systems_update = yes
 		}
 
-		ai_will_do = { base = 12 }
+		ai_will_do = {
+			base = 12
+			modifier = { factor = 0 is_historical_focus_on = yes }
+		}
 	}
 	#
 	focus = {
@@ -2522,7 +2528,11 @@ focus_tree = {
 		available = {
 			emerging_communist_state_are_in_power = yes
 			is_subject = no
-			NOT = { has_idea = non_state_actor }
+			# Previously gated on losing non_state_actor, which happened in KOS_struggle_for_recognition (kosovo.3)
+			OR = {
+				has_completed_focus = KOS_struggle_for_recognition
+				NOT = { has_idea = lacks_international_recognition }
+			}
 			is_yugo_dominant_trigger = yes
 			yugoslav_consensus_trigger = yes
 			NOT = { has_idea = formed_yugoslavia }
@@ -2581,8 +2591,7 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus KOS_cooperate"
 			custom_effect_tooltip = KOS_SER_opinion_increase_2
-			add_to_variable = { var = KOS_serbs value = 0.02 }
-			clamp_variable = { var = KOS_serbs min = 0 max = 1 }
+			set_variable = { KOS_serbs = { value = KOS_serbs add = 0.02 clamp = { min = 0 max = 1 } } }
 		}
 
 		ai_will_do = {
@@ -2611,8 +2620,7 @@ focus_tree = {
 			set_temp_variable = { temp_opinion = 5 }
 			change_international_bankers_opinion = yes
 			custom_effect_tooltip = KOS_SER_opinion_increase_2
-			add_to_variable = { var = KOS_serbs value = 0.02 }
-			clamp_variable = { var = KOS_serbs min = 0 max = 1 }
+			set_variable = { KOS_serbs = { value = KOS_serbs add = 0.02 clamp = { min = 0 max = 1 } } }
 		}
 
 		ai_will_do = { base = 8 }
@@ -2666,8 +2674,7 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus KOS_military_partners"
 			custom_effect_tooltip = KOS_SER_opinion_increase_2
-			add_to_variable = { var = KOS_serbs value = 0.02 }
-			clamp_variable = { var = KOS_serbs min = 0 max = 1 }
+			set_variable = { KOS_serbs = { value = KOS_serbs add = 0.02 clamp = { min = 0 max = 1 } } }
 			set_temp_variable = { treasury_change = -2.75 }
 			modify_treasury_effect = yes
 			add_equipment_to_stockpile = {
@@ -2720,8 +2727,7 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus KOS_never_forgive"
 			custom_effect_tooltip = KOS_SER_opinion_decrease_2
-			add_to_variable = { var = KOS_serbs value = -0.02 }
-			clamp_variable = { var = KOS_serbs min = 0 max = 1 }
+			set_variable = { KOS_serbs = { value = KOS_serbs add = -0.02 clamp = { min = 0 max = 1 } } }
 		}
 
 		ai_will_do = {
@@ -2758,8 +2764,7 @@ focus_tree = {
 			set_temp_variable = { treasury_change = -2.00 }
 			modify_treasury_effect = yes
 			custom_effect_tooltip = KOS_SER_opinion_decrease_2
-			add_to_variable = { var = KOS_serbs value = -0.02 }
-			clamp_variable = { var = KOS_serbs min = 0 max = 1 }
+			set_variable = { KOS_serbs = { value = KOS_serbs add = -0.02 clamp = { min = 0 max = 1 } } }
 		}
 
 		ai_will_do = {
@@ -2794,8 +2799,7 @@ focus_tree = {
 				add_war_support = -0.05
 			}
 			custom_effect_tooltip = KOS_SER_opinion_decrease_2
-			add_to_variable = { var = KOS_serbs value = -0.02 }
-			clamp_variable = { var = KOS_serbs min = 0 max = 1 }
+			set_variable = { KOS_serbs = { value = KOS_serbs add = -0.02 clamp = { min = 0 max = 1 } } }
 		}
 
 		ai_will_do = {
@@ -2896,8 +2900,7 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus KOS_push_for_albanian_unity"
 			custom_effect_tooltip = KOS_boost_unity
-			add_to_variable = { var = KOS_albania value = 0.02 }
-			clamp_variable = { var = KOS_albania min = 0 max = 1 }
+			set_variable = { KOS_albania = { value = KOS_albania add = 0.02 clamp = { min = 0 max = 1 } } }
 			set_temp_variable = { influence_target = ALB }
 			set_temp_variable = { percent_change = 3 }
 			change_influence_percentage = yes
@@ -2990,8 +2993,7 @@ focus_tree = {
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus KOS_support_minorities"
 			custom_effect_tooltip = KOS_SER_opinion_increase_2
-			add_to_variable = { var = KOS_serbs value = 0.02 }
-			clamp_variable = { var = KOS_serbs min = 0 max = 1 }
+			set_variable = { KOS_serbs = { value = KOS_serbs add = 0.02 clamp = { min = 0 max = 1 } } }
 		}
 
 		ai_will_do = {

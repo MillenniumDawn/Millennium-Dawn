@@ -17,15 +17,13 @@ country_event = {
 		# One brigade at 90% support, up to four once support collapses
 		set_temp_variable = { regime_support = party_pop_array^ruling_party }
 		set_temp_variable = { wave_size = { value = 1 subtract = regime_support multiply = 4 add = 0.5 } }
-		set_variable = { SYR_defector_wave_size = wave_size }
-		round_variable = SYR_defector_wave_size
-		clamp_variable = { var = SYR_defector_wave_size min = 1 max = 4 }
+		set_variable = { SYR_defector_wave_size = { value = wave_size round = yes clamp = { min = 1 max = 4 } } }
 	}
 
 	# Hunt down the deserters
 	option = {
 		name = SyriaCivilWar.1.a
-		log = "[GetDateText]: [This.GetName]: SyriaCivilWar.1.a executed ([?SYR_defector_wave_size] brigades)"
+		log = "[GetDateText]: [This.GetTag]: SyriaCivilWar.1.a executed ([?SYR_defector_wave_size] brigades)"
 		set_temp_variable = { SYR_defector_count = SYR_defector_wave_size }
 		SYR_defectors_join_fsa = yes
 		add_stability = -0.02
@@ -43,11 +41,10 @@ country_event = {
 	# Offer an amnesty to those who return
 	option = {
 		name = SyriaCivilWar.1.b
-		log = "[GetDateText]: [This.GetName]: SyriaCivilWar.1.b executed ([?SYR_defector_wave_size] brigades)"
+		log = "[GetDateText]: [This.GetTag]: SyriaCivilWar.1.b executed ([?SYR_defector_wave_size] brigades)"
 		add_political_power = -50
 		custom_effect_tooltip = SYR_defectors_amnesty_tt
-		set_temp_variable = { SYR_defector_count = SYR_defector_wave_size }
-		subtract_from_temp_variable = { SYR_defector_count = 1 }
+		set_temp_variable = { SYR_defector_count = { value = SYR_defector_wave_size subtract = 1 } }
 		if = {
 			limit = { check_variable = { SYR_defector_count > 0 } }
 			SYR_defectors_join_fsa = yes
@@ -62,7 +59,7 @@ country_event = {
 	# Blame foreign conspirators
 	option = {
 		name = SyriaCivilWar.1.c
-		log = "[GetDateText]: [This.GetName]: SyriaCivilWar.1.c executed ([?SYR_defector_wave_size] brigades)"
+		log = "[GetDateText]: [This.GetTag]: SyriaCivilWar.1.c executed ([?SYR_defector_wave_size] brigades)"
 		set_temp_variable = { SYR_defector_count = SYR_defector_wave_size }
 		SYR_defectors_join_fsa = yes
 		add_war_support = 0.01
@@ -89,13 +86,10 @@ country_event = {
 	# Withdraw and leave the north to the Kurds
 	option = {
 		name = SyriaCivilWar.20.a
-		log = "[GetDateText]: [This.GetName]: SyriaCivilWar.20.a executed"
+		log = "[GetDateText]: [This.GetTag]: SyriaCivilWar.20.a executed"
 		SYR_release_rojava = yes
 		custom_effect_tooltip = SYR_history_kurdish_trust_up_tt
-		hidden_effect = {
-			add_to_variable = { SYR_kurdish_trust = 2 }
-			clamp_variable = { var = SYR_kurdish_trust min = -10 max = 10 }
-		}
+		set_variable = { SYR_kurdish_trust = { value = SYR_kurdish_trust add = 2 clamp = { min = -10 max = 10 } } }
 		ai_chance = {
 			base = 10
 			modifier = { add = 10 surrender_progress > 0.2 }
@@ -106,14 +100,11 @@ country_event = {
 	# Hold the north
 	option = {
 		name = SyriaCivilWar.20.b
-		log = "[GetDateText]: [This.GetName]: SyriaCivilWar.20.b executed"
+		log = "[GetDateText]: [This.GetTag]: SyriaCivilWar.20.b executed"
 		add_political_power = -25
 		custom_effect_tooltip = SYR_history_kurdish_trust_down_tt
 		custom_effect_tooltip = SYR_kurdish_north_ask_again_tt
-		hidden_effect = {
-			add_to_variable = { SYR_kurdish_trust = -3 }
-			clamp_variable = { var = SYR_kurdish_trust min = -10 max = 10 }
-		}
+		set_variable = { SYR_kurdish_trust = { value = SYR_kurdish_trust add = -3 clamp = { min = -10 max = 10 } } }
 		ai_chance = {
 			base = 10
 			modifier = { factor = 2 SYR_ai_not_historical_path = yes }
@@ -137,7 +128,7 @@ country_event = {
 	# Declare a general amnesty
 	option = {
 		name = SyriaCivilWar.30.a
-		log = "[GetDateText]: [This.GetName]: SyriaCivilWar.30.a executed"
+		log = "[GetDateText]: [This.GetTag]: SyriaCivilWar.30.a executed"
 		add_stability = 0.05
 		add_war_support = -0.05
 		add_manpower = 5000
@@ -156,7 +147,7 @@ country_event = {
 	# Hunt down the collaborators
 	option = {
 		name = SyriaCivilWar.30.b
-		log = "[GetDateText]: [This.GetName]: SyriaCivilWar.30.b executed"
+		log = "[GetDateText]: [This.GetTag]: SyriaCivilWar.30.b executed"
 		add_stability = -0.03
 		add_war_support = 0.03
 		add_political_power = 50
@@ -194,7 +185,7 @@ country_event = {
 	# Welcome them back
 	option = {
 		name = SyriaCivilWar.31.a
-		log = "[GetDateText]: [This.GetName]: SyriaCivilWar.31.a executed"
+		log = "[GetDateText]: [This.GetTag]: SyriaCivilWar.31.a executed"
 		set_temp_variable = { treasury_change = -2 }
 		modify_treasury_effect = yes
 		add_manpower = 10000
@@ -209,7 +200,7 @@ country_event = {
 	# Screen everyone who returns
 	option = {
 		name = SyriaCivilWar.31.b
-		log = "[GetDateText]: [This.GetName]: SyriaCivilWar.31.b executed"
+		log = "[GetDateText]: [This.GetTag]: SyriaCivilWar.31.b executed"
 		add_manpower = 4000
 		add_political_power = 25
 		ai_chance = {
@@ -227,12 +218,22 @@ country_event = {
 	picture = GFX_politics_talks
 	is_triggered_only = yes
 
-	trigger = { has_global_flag = GLOBAL_syrian_civil_war_over }
+	trigger = {
+		has_global_flag = GLOBAL_syrian_civil_war_over
+		OR = {
+			NOT = { original_tag = NUS }
+			country_exists = CHI
+			AND = {
+				country_exists = SOV
+				country_exists = PER
+			}
+		}
+	}
 
 	# Court the Gulf and Western donors
 	option = {
 		name = SyriaCivilWar.32.a
-		log = "[GetDateText]: [This.GetName]: SyriaCivilWar.32.a executed"
+		log = "[GetDateText]: [This.GetTag]: SyriaCivilWar.32.a executed"
 		trigger = { NOT = { original_tag = NUS } }
 		set_temp_variable = { treasury_change = 6 }
 		modify_treasury_effect = yes
@@ -246,7 +247,7 @@ country_event = {
 	# Sign reconstruction contracts with Moscow and Tehran
 	option = {
 		name = SyriaCivilWar.32.b
-		log = "[GetDateText]: [This.GetName]: SyriaCivilWar.32.b executed"
+		log = "[GetDateText]: [This.GetTag]: SyriaCivilWar.32.b executed"
 		trigger = {
 			country_exists = SOV
 			country_exists = PER
@@ -269,7 +270,7 @@ country_event = {
 	# Take Chinese loans to rebuild the roads and rails
 	option = {
 		name = SyriaCivilWar.32.c
-		log = "[GetDateText]: [This.GetName]: SyriaCivilWar.32.c executed"
+		log = "[GetDateText]: [This.GetTag]: SyriaCivilWar.32.c executed"
 		trigger = { country_exists = CHI }
 		set_temp_variable = { treasury_change = 7 }
 		modify_treasury_effect = yes
@@ -305,7 +306,7 @@ country_event = {
 	# Accept the ceasefire lines
 	option = {
 		name = SyriaCivilWar.35.a
-		log = "[GetDateText]: [This.GetName]: SyriaCivilWar.35.a executed"
+		log = "[GetDateText]: [This.GetTag]: SyriaCivilWar.35.a executed"
 		custom_effect_tooltip = SYR_ceasefire_lines_tt
 		hidden_effect = {
 			every_owned_state = {
@@ -325,7 +326,7 @@ country_event = {
 	# This war is not over
 	option = {
 		name = SyriaCivilWar.35.b
-		log = "[GetDateText]: [This.GetName]: SyriaCivilWar.35.b executed"
+		log = "[GetDateText]: [This.GetTag]: SyriaCivilWar.35.b executed"
 		add_war_support = 0.03
 		custom_effect_tooltip = SYR_ceasefire_ask_again_tt
 		ai_chance = {
@@ -411,7 +412,7 @@ country_event = {
 
 	option = {
 		name = SyriaCivilWar.40.a
-		log = "[GetDateText]: [This.GetName]: SyriaCivilWar.40.a executed"
+		log = "[GetDateText]: [This.GetTag]: SyriaCivilWar.40.a executed"
 		custom_effect_tooltip = SYR_isis_resurgence_tt
 	}
 }

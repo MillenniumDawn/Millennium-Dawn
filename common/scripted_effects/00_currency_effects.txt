@@ -4,6 +4,7 @@
 # Script Constants
 @currency_strength_min = 0.15
 @currency_strength_max = 2.0
+@currency_export_factor_max = 1.5
 
 # Fundamentals push currency_strength each month; a pull draws it back toward currency_strength_base.
 @currency_pull = 0.01
@@ -350,9 +351,9 @@ calculate_currency_strength = {
 				subtract = modifier@currency_strength_modifier
 				multiply = @currency_pull
 			}
+			clamp = { min = -0.01 max = 0.02 }
 		}
 	}
-	clamp_temp_variable = { var = currency_delta min = -0.01 max = 0.02 }
 
 	# Issuers and hard-money standards drift within a tighter band.
 	if = { limit = { check_variable = { currency_issuer_gate > 0 } }
@@ -405,8 +406,7 @@ calculate_currency_strength = {
 	}
 
 	# Move by a share of the current level, or a weak currency's fixed step reads as ever-larger depreciation.
-	multiply_temp_variable = { currency_delta = currency_strength }
-	add_to_variable = { currency_strength = currency_delta }
+	add_to_variable = { currency_strength = { value = currency_delta multiply = currency_strength } }
 
 	# Metal standards pull currency_strength back toward par (1.0).
 	if = {
@@ -466,7 +466,7 @@ refresh_currency_inflation_effects = {
 	set_variable = {
 		currency_inflation_feed = {
 			value = 1
-			divide = currency_strength
+			divide = { value = currency_strength max = @currency_strength_min }
 			subtract = 1
 			multiply = @currency_inflation_sensitivity
 		}
@@ -492,7 +492,8 @@ apply_currency_multipliers = {
 	set_temp_variable = {
 		inv_factor = {
 			value = 1
-			divide = currency_strength
+			divide = { value = currency_strength max = @currency_strength_min }
+			clamp = { min = 0 max = @currency_export_factor_max }
 		}
 	}
 
@@ -595,20 +596,14 @@ reserve_roi_from_strength = {
 	set_temp_variable = {
 		tmp_reserve_roi = {
 			value = 1
-			divide = tmp_strength
+			divide = { value = tmp_strength max = @currency_strength_min }
 			multiply = -1
 			add = 1
 			multiply = tmp_roi_mult
+			add = { value = tmp_adopters multiply = @reserve_network_factor }
+			clamp = { min = -0.03 max = 0.03 }
 		}
 	}
-	set_temp_variable = {
-		tmp_network = {
-			value = tmp_adopters
-			multiply = @reserve_network_factor
-		}
-	}
-	add_to_temp_variable = { tmp_reserve_roi = tmp_network }
-	clamp_temp_variable = { var = tmp_reserve_roi min = -0.03 max = 0.03 }
 }
 
 # Runs at the end of calculate_currency_strength. Non-holders keep tmp_reserve_roi 0,
@@ -726,9 +721,9 @@ calculate_reserve_roi_bonus = {
 				value = tmp_reserve_roi
 				multiply = @reserve_trade_slope
 				add = @reserve_trade_base
+				clamp = { min = @reserve_trade_base max = @reserve_trade_max }
 			}
 		}
-		clamp_variable = { var = reserve_trade_bonus min = @reserve_trade_base max = @reserve_trade_max }
 	}
 	refresh_currency_inflation_effects = yes
 }
@@ -768,10 +763,10 @@ build_reserve_projection = {
 			value = tmp_reserve_roi
 			multiply = @reserve_trade_slope
 			add = @reserve_trade_base
+			clamp = { min = @reserve_trade_base max = @reserve_trade_max }
+			add = tmp_static_trade
 		}
 	}
-	clamp_temp_variable = { var = tmp_proj_trade min = @reserve_trade_base max = @reserve_trade_max }
-	add_to_temp_variable = { tmp_proj_trade = tmp_static_trade }
 	set_temp_variable = {
 		tmp_proj_infl = {
 			value = tmp_reserve_roi

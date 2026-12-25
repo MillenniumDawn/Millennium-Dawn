@@ -238,6 +238,19 @@ def test_venv_python_path_finds_the_interpreter(monkeypatch, tmp_path):
     assert dev_setup.venv_python_path() == python
 
 
+@pytest.mark.parametrize("active", [False, True], ids=["system", "worktree"])
+def test_linked_venv_uses_the_shared_hook_interpreter(monkeypatch, tmp_path, active):
+    checkout = tmp_path / "checkout"
+    python = venv_python(checkout)
+    write(python, "")
+    link = tmp_path / ".venv"
+    link.symlink_to(checkout / ".venv", target_is_directory=True)
+    monkeypatch.setattr(sys, "prefix", str(link) if active else sys.base_prefix)
+    monkeypatch.setattr(dev_setup, "reexec_with", sys.exit)
+
+    assert run_main(monkeypatch, "--check") == python
+
+
 def test_create_venv_reuses_an_existing_interpreter(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(dev_setup, "REPO_ROOT", tmp_path)
     python = venv_python(tmp_path)
@@ -704,7 +717,13 @@ def test_install_hooks_wires_the_guard_into_pre_commit(hook_repo, state):
         )
     if state in {"standalone", "stale"}:
         name = "pre-push" if state == "standalone" else "pre-push.legacy"
-        write_hook(hooks / name, f"#!/bin/sh\n{guard_text()}")
+        guard = guard_text()
+        if state == "stale":
+            guard = guard.replace(
+                "# Millennium Dawn pre-push history guard.",
+                "# Match the pre-cut commit used by .github/workflows/history-guard.yml.",
+            )
+        write_hook(hooks / name, f"#!/bin/sh\n{guard}")
 
     assert dev_setup.install_hooks() is True
     assert dev_setup.check_hooks_installed() is True

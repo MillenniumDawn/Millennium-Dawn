@@ -83,10 +83,49 @@ on_actions = {
 		}
 	}
 
+	on_daily_USA = {
+		effect = {
+			if = {
+				limit = {
+					NOT = { has_global_flag = GAME_RULE_eu_disabled }
+					original_tag = USA
+					NOT = { is_in_array = { global.EU_potential = THIS.id } }
+				}
+				EU_schedule_external_panel_ai_day = yes
+			}
+		}
+	}
+
+	on_daily_CHI = {
+		effect = {
+			if = {
+				limit = {
+					NOT = { has_global_flag = GAME_RULE_eu_disabled }
+					original_tag = CHI
+					NOT = { is_in_array = { global.EU_potential = THIS.id } }
+				}
+				EU_schedule_external_panel_ai_day = yes
+			}
+		}
+	}
+
 	on_daily = {
 		effect = {
 			energy_on_daily = yes
 			resource_storage_system = yes
+			if = {
+				limit = { NOT = { has_global_flag = GAME_RULE_eu_disabled } }
+				if = {
+					limit = {
+						OR = {
+							NOT = { has_variable = global.eu_panel_ai_day }
+							NOT = { check_variable = { global.eu_panel_ai_day = global.num_days } }
+						}
+					}
+					set_variable = { global.eu_panel_ai_day = global.num_days }
+					EU_schedule_panel_ai_day = yes
+				}
+			}
 			# INFO: If you are a player and updating the UI for the research one for the next 90 days
 			if = { limit = { is_ai = no }
 				if = {
@@ -192,16 +231,6 @@ on_actions = {
 	on_ace_killed = {
 		random_events = {
 			100 = MD_ace_died.1
-		}
-	}
-
-	# During justifying wargoals
-	# triggered daily, so make sure there is a sink somewhere not firing events
-	# country, FROM = target nation
-	on_justifying_wargoal_pulse = {
-		effect = {
-			# reset every day, stays lingering for some time after justification is finished
-			set_country_flag = { flag = country_is_justified_on_flag value = 1 days = 70 }
 		}
 	}
 
@@ -498,7 +527,7 @@ on_actions = {
 	# ROOT is capitulated country, FROM is winner
 	on_capitulation = {
 		effect = {
-			if = { limit = { OR = { is_debug = yes has_global_flag = GLOBAL_md_benchmark_logging } }
+			if = { limit = { has_global_flag = GLOBAL_md_benchmark_logging }
 				log = "[GetDateText]: [ROOT.GetTag]: Capitulated to [FROM.GetTag]: Debt Ratio: [?ROOT.debt_ratio] Interest Rate: [?ROOT.interest_rate] Treasury Rate: [?ROOT.treasury_rate]"
 			}
 			FROM = {
@@ -993,11 +1022,7 @@ on_actions = {
 			# Iraqi Forces Scatter
 			if = {
 				limit = {
-					has_country_flag = IRQ_war_with_america
-					ROOT = {
-						original_tag = IRQ
-						NOT = { has_country_flag = is_iraq_mnf }
-					}
+					IRQ_can_begin_occupation = yes
 					FROM = {
 						OR = {
 							original_tag = USA
@@ -1433,6 +1458,10 @@ on_actions = {
 	#ROOT is winner #FROM gets annexed
 	on_civil_war_end = {
 		effect = {
+			if = { limit = { ROOT = { has_idea = PER_azadegan_last_stand } }
+				ROOT = { news_event = { id = iranian_flavor.68 hours = 6 } }
+			}
+
 			if = { limit = { ROOT = { original_tag = ITA } }
 				ROOT = {
 					custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = ITA_multipurpose_modifier }
@@ -1636,6 +1665,9 @@ on_actions = {
 
 	on_startup = {
 		effect = {
+			# Debug runs log like benchmark runs; all log gates read this one flag
+			if = { limit = { is_debug = yes } set_global_flag = GLOBAL_md_benchmark_logging }
+
 			# Global System Initialization
 			# Month Configuration for Other Sources
 			set_variable = { global.month = 1 }
@@ -1688,8 +1720,7 @@ on_actions = {
 				# Renewable Randomization Variable Calculations
 				random_renewable_variable_calculation = yes
 
-				set_variable = { global.next_year = global.year }
-				add_to_variable = { global.next_year = 1 }
+				set_variable = { global.next_year = { value = global.year add = 1 } }
 			}
 			LBA = {
 				update_gaddafi_family_ideas = yes
@@ -1732,9 +1763,7 @@ on_actions = {
 				# Bootstrap gdpc_converging_var before any GDP run.
 				# gdpc=0 causes 90% subsistence + near-zero GDP, making any post-run snap useless.
 				# Seeds: North America/Africa = 27.5, Europe = 50. Poor countries self-correct.
-				set_variable = { gdpc_converging_var = overall_productivity }
-				multiply_variable = { gdpc_converging_var = 0.05 }
-				clamp_variable = { var = gdpc_converging_var min = 2 }
+				set_variable = { gdpc_converging_var = { value = overall_productivity multiply = 0.05 max = 2 } }
 				calculate_influence_percentage = yes #set alignment drifts from influence
 				startup_politics = yes
 				cyber_nation_startup = yes #must precede ingame_update_setup so cyber_capability is set before update_military_rate checks it
@@ -1774,12 +1803,7 @@ on_actions = {
 				add_dynamic_modifier = { modifier = inflation_dynamic_modifier }
 				add_dynamic_modifier = { modifier = currency_effects_modifier }
 
-				# Sets Global vars for investment then resizes array
-				set_variable = { project_build_amount^-1 = 1 }
-				set_variable = { constructable_buildings = 1 }
-				set_country_flag = investments_hide_investment_window
-
-				resize_array = { array = project_array value = 0 size = 15 } # Index starts at 0
+				ingame_init_investment_system = yes
 				init_auto_influence_array = yes
 				IP_idea_configuration = yes
 				mio_catalog_refresh_no_entries_yes = yes
@@ -1825,7 +1849,6 @@ on_actions = {
 				# Calculate Utilities
 				calculate_starting_utility_stockpile = yes
 				setup_missile_configuration_effect = yes
-				mio_catalog_rebuild_visible_yes = yes
 
 				# Needed for inflation initialization
 				# TOOD: Better review/improve this so this is less of a problem here
@@ -2032,7 +2055,7 @@ on_actions = {
 			}
 			if = {
 				limit = { is_debug = yes }
-				log = "[GetDateText]: [This.GetName]: country [ROOT.GetName]|[THIS.GetName] is puppeted by [FROM.GetName]"
+				log = "[GetDateText]: [This.GetTag]: country [ROOT.GetTag] is puppeted by [FROM.GetTag]"
 			}
 			if = {
 				limit = { FROM = { tag = CHI } }
@@ -2117,7 +2140,7 @@ on_actions = {
 	# ROOT = attacker, FROM = defender
 	on_declare_war = {
 		effect = {
-			if = { limit = { OR = { is_debug = yes has_global_flag = GLOBAL_md_benchmark_logging } }
+			if = { limit = { has_global_flag = GLOBAL_md_benchmark_logging }
 				set_temp_variable = { war_attacker_crisis = 0 }
 				if = { limit = { OR = { has_active_mission = bankruptcy_incoming_collapse has_active_mission = debt_default_main_mission } }
 					set_temp_variable = { war_attacker_crisis = 1 }
@@ -2201,7 +2224,6 @@ on_actions = {
 						for_each_loop = {
 							array = project_array
 							if = { limit = { check_variable = { v < 0 } }
-								set_variable = { project_type = i }
 								var:project_array^i = {
 									if = {
 										limit = { CONTROLLER = { has_war_with = ROOT } }
@@ -2214,7 +2236,6 @@ on_actions = {
 								}
 							}
 						}
-						clear_variable = project_type
 					}
 				}
 
@@ -2223,6 +2244,7 @@ on_actions = {
 					limit = {
 						ROOT = {
 							original_tag = FROM
+							is_dynamic_country = yes
 							# A side declaring on two same-tag countries, as in a three-way civil war, is set up once
 							NOT = { has_country_flag = civil_war_side_set_up }
 						}
@@ -2247,7 +2269,12 @@ on_actions = {
 						}
 					}
 					#assumes ROOT = civil war tag
-					FROM = { add_civil_war_debuff = yes }
+					FROM = {
+						if = {
+							limit = { NOT = { has_country_flag = civil_war_spare_original } }
+							add_civil_war_debuff = yes
+						}
+					}
 					ROOT = {
 						add_civil_war_debuff = yes
 						if = {
@@ -2300,9 +2327,7 @@ on_actions = {
 						add_to_temp_variable = { civil_war_factories = num_of_civilian_factories }
 						if = {
 							limit = { check_variable = { civil_war_factories > 0 } }
-							set_temp_variable = { civil_war_rebel_debt = civil_war_debt }
-							multiply_temp_variable = { civil_war_rebel_debt = num_of_civilian_factories }
-							divide_temp_variable = { civil_war_rebel_debt = civil_war_factories }
+							set_temp_variable = { civil_war_rebel_debt = { value = civil_war_debt multiply = num_of_civilian_factories divide = civil_war_factories } }
 						}
 						set_variable = { debt = civil_war_rebel_debt }
 						subtract_from_temp_variable = { civil_war_debt = civil_war_rebel_debt }
@@ -2350,6 +2375,8 @@ on_actions = {
 						update_neighbors_effects = yes
 						economic_cycle_drift_popularity = yes #drift from neighbor
 
+						set_country_group_flags = yes
+
 						#Add into UAR array
 						if = {
 							limit = {
@@ -2358,8 +2385,17 @@ on_actions = {
 							add_to_array = { global.arabic_countries = THIS.id }
 						}
 
-						#Recognition
-						add_ideas = { lacks_international_recognition }
+						if = {
+							limit = { has_country_flag = civil_war_defending_government }
+							clr_country_flag = civil_war_defending_government
+							FROM = {
+								if = {
+									limit = { NOT = { has_idea = lacks_international_recognition } }
+									add_ideas = lacks_international_recognition
+								}
+							}
+						}
+						else = { add_ideas = lacks_international_recognition }
 
 						#Jihadist uprising
 						if = {
@@ -2644,7 +2680,13 @@ on_actions = {
 					}
 
 					# spawn some units in case there are too few
-					if = { limit = { FROM = { check_variable = { num_divisions < 6 } } }
+					if = {
+						limit = {
+							FROM = {
+								check_variable = { num_divisions < 6 }
+								NOT = { has_country_flag = civil_war_spare_original }
+							}
+						}
 						FROM = {
 							# A country declaring on two same-tag sides reaches this twice
 							if = {
@@ -2669,8 +2711,7 @@ on_actions = {
 								}
 							}
 
-							set_temp_variable = { div_count = 5 }
-							subtract_from_temp_variable = { div_count = num_divisions }
+							set_temp_variable = { div_count = { value = 5 subtract = num_divisions } }
 
 							if = {
 								limit = { capital_scope = { is_fully_controlled_by = FROM } }
@@ -2721,8 +2762,7 @@ on_actions = {
 								}
 							}
 
-							set_temp_variable = { div_count = 5 }
-							subtract_from_temp_variable = { div_count = num_divisions }
+							set_temp_variable = { div_count = { value = 5 subtract = num_divisions } }
 
 							if = {
 								limit = { capital_scope = { is_fully_controlled_by = ROOT } }
@@ -2747,6 +2787,8 @@ on_actions = {
 							set_country_flag = civil_war_units_spawned_flag
 						}
 					}
+
+					FROM = { clr_country_flag = civil_war_spare_original }
 				}
 				FROM = {
 					update_military_rate = yes

@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Validate event definitions in Millennium Dawn.
 
 Based on Kaiserreich Autotests by Pelmen (https://github.com/Pelmen323),
@@ -1237,8 +1236,34 @@ _COVERAGE_VALUE_RE = re.compile(r'"[^"\n]*"|[A-Za-z0-9_.:@^?-]+')
 _COVERAGE_SINGLE_SCOPE_RE = re.compile(r"[A-Z][A-Z0-9]{2}|[0-9]+")
 # Two identical statements need not agree: they roll dice or read temp variables.
 _COVERAGE_UNSTABLE_RE = re.compile(r"\brandom(?:_list)?\s*[=<>]|temp_variable")
+_COVERAGE_TEMP_WRITE_RE = re.compile(
+    r"\b(?:set|add_to|subtract_from|multiply|divide|modulo|round|clamp|clear)_temp_variable\w*\s*="
+)
+_COVERAGE_PREV_RE = re.compile(r"\bPREV\b")
+_COVERAGE_OPAQUE_UNSTABLE_RE = re.compile(
+    rf"{_COVERAGE_UNSTABLE_RE.pattern}|{_COVERAGE_PREV_RE.pattern}"
+)
+_COVERAGE_SCRIPT_CALL_RE = re.compile(r"([A-Za-z0-9_.:@^?-]+)\s*=\s*(?:yes|no)\b")
 _COVERAGE_STATE_PREDICATES = {"has_state_flag", "has_global_flag"}
 _COVERAGE_SEARCH_BUDGET = 20_000
+
+
+def _coverage_depends_on(
+    body: str, definitions: Dict[str, str], pattern: re.Pattern[str]
+) -> bool:
+    """Check a trigger and its scripted calls, including inside opaque blocks."""
+    pending = [body]
+    visited = set()
+    while pending:
+        block = blank_quoted_strings(pending.pop())
+        if pattern.search(block):
+            return True
+        if definitions:
+            for key in _COVERAGE_SCRIPT_CALL_RE.findall(block):
+                if key in definitions and key not in visited:
+                    visited.add(key)
+                    pending.append(definitions[key])
+    return False
 
 
 def _coverage_statements(body: str):
@@ -1291,7 +1316,7 @@ def _coverage_expr(
         )
 
     terms = []
-    last_limit = None
+    last_limit: Optional[tuple] = None
     for key, operator, scalar, block in statements:
         limit, last_limit = last_limit, None
         if key in {"AND", "OR", "NOT"}:
@@ -1354,19 +1379,31 @@ def _coverage_expr(
             )
             if term is None:
                 return None
+        elif block is not None and key in {"ROOT", "THIS"}:
+            # Entering the same country again can still change what PREV reads.
+            if _COVERAGE_PREV_RE.search(block):
+                return None
+            term = parse(block, () if key == "ROOT" else scope)
+            if term is None:
+                return None
         elif block is not None and _COVERAGE_SINGLE_SCOPE_RE.fullmatch(key):
             term = parse(block, scope + (key,))
             if term is None:
                 return None
         elif block is not None:
+            if _coverage_depends_on(block, definitions, _COVERAGE_OPAQUE_UNSTABLE_RE):
+                return None
             term = ("atom", (scope, key, operator, " ".join(block.split())))
         elif scalar in {"yes", "no"}:
             atom = (scope, key, operator, "yes")
             definition = definitions.get(key)
             if definition is not None and atom not in links:
-                if _COVERAGE_UNSTABLE_RE.search(definition):
+                if _coverage_depends_on(
+                    definition, definitions, _COVERAGE_OPAQUE_UNSTABLE_RE
+                ):
                     return None
-                # Registered before parsing so a self-reference cannot recurse.
+                # Keep stable predicates opaque when their definitions cannot be parsed.
+                # Register before parsing so a self-reference cannot recurse.
                 links[atom] = None
                 links[atom] = parse(definition)
             term = ("atom", atom)
@@ -1412,19 +1449,88 @@ def _coverage_atoms(expr):
             yield from _coverage_atoms(child)
 
 
-def _option_triggers_cover_receivers(
-    triggers: list[str], event_type: str, definitions: Dict[str, str]
-) -> bool:
-    """Prove that no assignment of the atoms leaves every option hidden."""
-    state_event = event_type == "state_event"
-    links: Dict[tuple, Optional[tuple]] = {}
-    expressions = [
-        expr
-        for trigger in triggers
-        if (expr := _coverage_expr(trigger, state_event, definitions, links))
+def _coverage_conjuncts(expr) -> Iterator[tuple]:
+    if expr[0] == "and":
+        for child in expr[1]:
+            yield from _coverage_conjuncts(child)
+    else:
+        yield expr
+
+
+def _only_literal_receiver_tags(condition) -> bool:
+    return all(
+        not scope
+        and key in {"tag", "original_tag"}
+        and operator == "="
+        and not operand.isdigit()
+        and _COVERAGE_SINGLE_SCOPE_RE.fullmatch(operand)
+        for scope, key, operator, operand in _coverage_atoms(condition)
+    )
+
+
+def _trigger_conditions(
+    trigger: str,
+    state_event: bool,
+    definitions: Dict[str, str],
+    links: Dict[tuple, Optional[tuple]],
+) -> List[tuple]:
+    """Every condition a trigger block requires, without the unsupported ones."""
+    conditions: List[tuple] = []
+    writes_temps = _coverage_depends_on(trigger, definitions, _COVERAGE_TEMP_WRITE_RE)
+    for key, operator, scalar, block in _coverage_statements(trigger) or []:
+        value = scalar if block is None else "{" + block + "}"
+        expr = _coverage_expr(
+            f"{key} {operator} {value}",
+            state_event,
+            {} if writes_temps else definitions,
+            links,
+        )
+        if expr is not None:
+            # A comparison can read a value its trigger just wrote.
+            conditions.extend(
+                condition
+                for condition in _coverage_conjuncts(expr)
+                if not writes_temps or _only_literal_receiver_tags(condition)
+            )
+    return conditions
+
+
+def _event_stays_closed(
+    fields: list,
+    state_event: bool,
+    definitions: Dict[str, str],
+    links: Dict[tuple, Optional[tuple]],
+) -> List[tuple]:
+    """The cases where the event's own trigger keeps it from opening.
+
+    The engine checks it on every fire, scripted ones included. It proves nothing
+    for a `major` event, where only the firing country is checked. An `immediate`
+    runs before the options are read, so only the receiver's tag outlives it.
+    """
+    if ("major", "yes", None) in fields:
+        return []
+    conditions = [
+        condition
+        for key, _value, block in fields
+        if key == "trigger" and block is not None
+        for condition in _trigger_conditions(block, state_event, definitions, links)
     ]
+    if any(key == "immediate" for key, *_ in fields):
+        conditions = [
+            condition
+            for condition in conditions
+            if _only_literal_receiver_tags(condition)
+        ]
+    return [("not", condition) for condition in conditions]
+
+
+def _always_covered(
+    expressions: List[tuple], links: Dict[tuple, Optional[tuple]]
+) -> bool:
+    """Prove that every assignment of the atoms makes some expression true."""
     if not expressions:
         return False
+    expressions = list(expressions)
     # An assignment where an atom disagrees with its definition cannot happen,
     # so it counts as covered just like a visible option.
     for atom, meaning in links.items():
@@ -1472,34 +1578,101 @@ def _option_triggers_cover_receivers(
     return covered([_coverage_assign(expr, None, False) for expr in expressions])
 
 
+def _option_gates(fields: list) -> List[Optional[str]]:
+    """Each option's trigger block, or [] when some option always shows.
+
+    None stands for an option whose gate is malformed.
+    """
+    gates: List[Optional[str]] = []
+    for key, _value, option in fields:
+        if key != "option" or option is None:
+            continue
+        blocks = [block for k, _v, block in iter_statements(option) if k == "trigger"]
+        if not blocks:
+            return []
+        gates.append(blocks[0] if len(blocks) == 1 else None)
+    return gates
+
+
 def has_unproved_option_coverage(
     body: str, event_type: str, definitions: Optional[Dict[str, str]] = None
 ) -> bool:
     """Report all-gated options unless their coverage is proven."""
     fields = list(iter_statements(strip_comments(body)))
+    gates = _option_gates(fields)
+    if not gates:
+        return False
+    state_event = event_type == "state_event"
+    links: Dict[tuple, Optional[tuple]] = {}
     options = [
-        block for key, _value, block in fields if key == "option" and block is not None
+        expr
+        for gate in gates
+        if gate is not None
+        and (expr := _coverage_expr(gate, state_event, definitions or {}, links))
     ]
     if not options:
+        return True
+    if _always_covered(options, links):
         return False
-    triggers = []
-    for option in options:
-        gates = [
-            (value, block)
-            for key, value, block in iter_statements(option)
-            if key == "trigger"
-        ]
-        if not gates:
-            return False
-        if len(gates) != 1 or gates[0][1] is None:
-            continue
-        triggers.append(gates[0][1])
-    # A direct event call may bypass the event's own trigger; do not use that
-    # trigger as a receiver restriction without knowing the call site.
-    return not _option_triggers_cover_receivers(triggers, event_type, definitions or {})
+    closed = _event_stays_closed(fields, state_event, definitions or {}, links)
+    return not (closed and _always_covered(options + closed, links))
 
 
-def _news_option_tag_tests(option: str) -> list[tuple[str, str, bool]] | None:
+def _condition_text(expr) -> str:
+    kind, value = expr
+    if kind == "const":
+        return f"always = {'yes' if value else 'no'}"
+    if kind == "atom":
+        scope, key, operator, operand = value
+        if " " in operand and not operand.startswith('"'):
+            operand = f"{{ {operand} }}"
+        text = f"{key} {operator} {operand}"
+        for name in reversed(scope):
+            text = f"{name} = {{ {text} }}"
+        return text
+    if kind == "not":
+        return f"NOT = {{ {_condition_text(value)} }}"
+    inner = " ".join(_condition_text(child) for child in value)
+    return f"OR = {{ {inner} }}" if kind == "or" else inner
+
+
+def find_shared_option_conditions(
+    body: str, event_type: str, definitions: Optional[Dict[str, str]] = None
+) -> Tuple[List[str], List[str]]:
+    """Conditions every option repeats: (missing from the event trigger, already in it).
+
+    Such a condition hides every option at once, which opens an event nobody can
+    answer. In the event trigger it stops the event instead.
+    """
+    fields = list(iter_statements(strip_comments(body)))
+    gates = _option_gates(fields)
+    if (
+        not gates
+        or ("major", "yes", None) in fields
+        or any(key == "immediate" for key, *_ in fields)
+    ):
+        return [], []
+    state_event = event_type == "state_event"
+    links: Dict[tuple, Optional[tuple]] = {}
+    per_option = [
+        _trigger_conditions(gate or "", state_event, definitions or {}, links)
+        for gate in gates
+    ]
+    shared = [
+        condition
+        for condition in dict.fromkeys(per_option[0])
+        if all(condition in conditions for conditions in per_option[1:])
+    ]
+    closed = _event_stays_closed(fields, state_event, definitions or {}, links)
+    movable: List[str] = []
+    repeated: List[str] = []
+    for condition in shared:
+        known = closed and _always_covered([condition, *closed], links)
+        (repeated if known else movable).append(_condition_text(condition))
+    return movable, repeated
+
+
+def option_tag_tests(option: str) -> list[tuple[str, str, bool]] | None:
     """Read a conjunction of literal tag requirements and NOT exclusions."""
     triggers = [block for key, _, block in iter_statements(option) if key == "trigger"]
     if not triggers:
@@ -1540,7 +1713,7 @@ def find_news_option_coverage_issues(body: str) -> list[tuple[str, int]]:
     for key, _, option in fields:
         if key != "option" or option is None:
             continue
-        tests = _news_option_tag_tests(option)
+        tests = option_tag_tests(option)
         if tests is None:
             return []
         options.append(tests)
@@ -1642,7 +1815,8 @@ _VARIABLE_EFFECTS = frozenset(
 _IDEA_MUTATION_BLOCKS = frozenset(
     {"add_ideas", "remove_ideas", "add_timed_idea", "remove_timed_idea", "swap_ideas"}
 )
-_BLOCK_TOKEN_RE = re.compile(r"(?:([\w.:@^]+)\s*=\s*)?\{|\}")
+# The lookbehind and `++` try each word once instead of from every character.
+_BLOCK_TOKEN_RE = re.compile(r"(?:(?<![\w.:@^])([\w.:@^]++)\s*=\s*)?\{|\}")
 _OPTION_NAME_RE = re.compile(r'\bname\s*=\s*"?([\w.]+)')
 _AI_WEIGHT_LITERAL_RE = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)")
 _FINANCIAL_GUARD_RE = re.compile(
@@ -4809,19 +4983,61 @@ class Validator(BaseValidator):
             category="news-option-coverage",
         )
 
+    def _get_trigger_definitions(self) -> Dict[str, str]:
+        """Scripted trigger bodies by name, staged or not."""
+
+        def scan():
+            return {
+                name: block
+                for path in self._collect_files(
+                    ["common/scripted_triggers/**/*.txt"], ignore_staged=True
+                )
+                for name, _scalar, block in iter_statements(
+                    read_script(path, keep_quotes=True)
+                )
+                if block is not None
+            }
+
+        return self.cached("trigger_definitions", scan)
+
+    def validate_shared_option_triggers(self):
+        """Warn when every option repeats a condition that belongs to the event."""
+        self._log_section("Checking conditions shared by every event option...")
+        meta, _ = self._get_event_metadata()
+        definitions = self._get_trigger_definitions()
+        results = []
+        for ev in meta:
+            movable, repeated = find_shared_option_conditions(
+                ev["body"], ev["type"], definitions
+            )
+            for conditions, advice in (
+                (movable, "move it to the event trigger"),
+                (repeated, "the event trigger already requires it, so drop it"),
+            ):
+                if not conditions:
+                    continue
+                more = f" and {len(conditions) - 1} more" if conditions[1:] else ""
+                results.append(
+                    (
+                        f"{ev['id'] or 'unknown'}: every option requires"
+                        f" `{conditions[0]}`{more}; {advice}",
+                        ev["path"],
+                        ev["line"],
+                    )
+                )
+        self._report(
+            results,
+            "✓ No condition is shared by every option of an event",
+            "Events whose options all repeat a condition the event trigger should hold:",
+            Severity.WARNING,
+            category="event-option-shared-trigger",
+        )
+
     def validate_all_gated_option_coverage(self):
         """Warn when no option is known to be available for every receiver."""
         self._log_section("Checking all-gated event option coverage...")
         meta, _ = self._get_event_metadata()
-        definitions: Dict[str, str] = {}
-        for path in self._collect_files(
-            ["common/scripted_triggers/**/*.txt"], ignore_staged=True
-        ):
-            for name, _scalar, block in iter_statements(
-                read_script(path, keep_quotes=True)
-            ):
-                if block is not None:
-                    definitions[name] = block
+        definitions = self._get_trigger_definitions()
         results = [
             (
                 f"{ev['id'] or 'unknown'}: every option has a trigger and no fallback;"
@@ -4980,6 +5196,7 @@ class Validator(BaseValidator):
         self.validate_duplicate_option_names()
         self.validate_news_option_coverage()
         self.validate_all_gated_option_coverage()
+        self.validate_shared_option_triggers()
         self.validate_corruption_pp_cost()
         self.validate_ai_chance_ignores_cost()
         self.validate_unneeded_treasury_checks()

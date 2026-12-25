@@ -819,3 +819,30 @@ def test_law_trace_keeps_balance_only_changes(tmp_path):
     assert result.returncode == 0, result.stderr
     assert "| 2000-02-10 |" in result.stdout
     assert "2000-02-14" not in result.stdout
+
+
+def test_counts_groups_matching_message_text_without_counting_payloads(tmp_path):
+    log = tmp_path / "game.log"
+    _write(
+        log,
+        [
+            _line((2000, 2, 1), "AAA", "DEBUG: action queued 1"),
+            _line((2000, 2, 2), "AAA", "DEBUG: action queued 2"),
+            _line((2000, 2, 3), "AAA", "unrelated"),
+            _line((2000, 2, 4), "BBB", "DEBUG: action queued 3"),
+        ],
+    )
+    result = run_tool_script(
+        "analysis/benchmark_report.py",
+        "counts",
+        f"run={log}",
+        "--who",
+        "AAA",
+        "--kind",
+        "label",
+        "--match",
+        "action queued",
+    )
+    assert result.returncode == 0, result.stderr
+    assert "| action queued | 2 |" in result.stdout
+    assert "| Total | 2 |" in result.stdout

@@ -34,6 +34,7 @@ PREFIX_MAP = {
     "mio_cat_only_small_ships": "small_ship",
     "helicopter_operator": "heli_operator",
     "carrier": "carrier",
+    "aircraft_carrier": "carrier",
     "attack_submarine": "submarine",
     "convoy": "convoy",
     "mio_cat_eq_only_transport": "transport_airplane",
@@ -41,10 +42,10 @@ PREFIX_MAP = {
     "guided_missile_equipment": "guided_missile",
     "cnc_equipment_type": "cnc",
     "infantry_weapons_type": "smallarms",
-    "artillery_equipment": "artillery",
-    "AA_Equipment": "aa",
-    "L_AT_Equipment": "atgm",
-    "H_AT_Equipment": "atgm",
+    "artillery_type": "artillery",
+    "anti_air_type": "aa",
+    "anti_tank_type": "atgm",
+    "heavy_anti_tank_type": "atgm",
     # ballistic_missile_equipment -> intentionally no prefix (standard icons)
 }
 
