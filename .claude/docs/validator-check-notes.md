@@ -731,9 +731,12 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   variable expression includes zero, not necessarily a runtime failure. The scan
   follows nested operands, ordered `min`, `max`, `clamp`, addition, subtraction
   and scaling by a known number. It recognizes literal constants, direct assignments
-  and simple same-scope guards, including a math `if` comparing a variable to zero.
-  Every `OR` arm must prove the guard. A write, unknown call or scope change can
-  invalidate the proof.
+  and simple guards, including a math `if` comparing a variable to zero, the `else`
+  of a lower-bound check, an `if`/`else` chain that assigns in every arm, and
+  `array^num` after an add to that array. Every `OR` arm must prove the guard.
+  A guard holds through later blocks and loops that do not write the variable. A scope
+  change keeps it only for `global.` variables and names the file writes only as temps.
+  A write, including a loop's default `v` and `i`, or an unknown call drops it.
   `math-divisor-unresolved` (WARNING) means the scan could not bound the operand,
   for example an unknown macro. It does not follow initialization in other scripts.
 - `ai-weight-temp-variable` (WARNING): a temp-variable write inside `ai_will_do`,
