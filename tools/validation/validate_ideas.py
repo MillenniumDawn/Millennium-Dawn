@@ -808,7 +808,6 @@ class Validator(BaseValidator):
 
     def __init__(self, *args, **kwargs):
         self.missing_name_loc = kwargs.pop("missing_name_loc", False)
-        self.missing_loc = kwargs.pop("missing_loc", False)
         self.unused_ideas = kwargs.pop("unused_ideas", True)
         self.suggest_consolidation = kwargs.pop("suggest_consolidation", False)
         super().__init__(*args, **kwargs)
@@ -1167,8 +1166,7 @@ class Validator(BaseValidator):
         """Flag ideas whose name key has no English loc, so tooltips show the raw id.
 
         Hidden categories never display. Character idea_tokens render from the
-        character's own name and are not in `ideas_by_file`. --missing-loc
-        adds the missing `_desc` keys.
+        character's own name and are not in `ideas_by_file`.
         """
         self._log_section("Checking for ideas with missing localisation keys...")
         if not ideas_by_file:
@@ -1184,20 +1182,14 @@ class Validator(BaseValidator):
 
         findings: List[Issue] = []
         for filepath in sorted(ideas_by_file):
-            missing: List[Tuple[str, str, str, str]] = []
+            missing: List[Tuple[str, str, str]] = []
             for idea_name in ideas_by_file[filepath]:
                 cat, name_override, _pic = defined_ideas[idea_name]
                 if cat in hidden_cats:
                     continue
                 name_key = name_override or idea_name
-                keys = [(name_key, Severity.ERROR)]
-                if self.missing_loc:
-                    keys.append((f"{name_key}_desc", Severity.WARNING))
-                missing.extend(
-                    (idea_name, cat, key, severity)
-                    for key, severity in keys
-                    if key not in loc_keys
-                )
+                if name_key not in loc_keys:
+                    missing.append((idea_name, cat, name_key))
             if not missing:
                 continue
 
@@ -1208,10 +1200,10 @@ class Validator(BaseValidator):
             for m in _IDEA_BLOCK_START.finditer(blank_quoted_strings(text)):
                 def_lines.setdefault(m.group(1), text.count("\n", 0, m.start()) + 1)
             rel = os.path.relpath(filepath, self.mod_path)
-            for idea_name, cat, key, severity in missing:
+            for idea_name, cat, key in missing:
                 findings.append(
                     Issue(
-                        severity=severity,
+                        severity=Severity.ERROR,
                         category="missing-idea-localisation",
                         message=f"'{idea_name}' ({cat}) is missing loc key '{key}'",
                         file=rel,
@@ -1614,7 +1606,7 @@ class Validator(BaseValidator):
                 "Skipping loc-consolidation suggestions (pass --suggest-consolidation to enable)"
             )
 
-        if self.missing_name_loc or self.missing_loc:
+        if self.missing_name_loc:
             self.validate_missing_localisation(defined_ideas, ideas_in_scope)
         else:
             self._log_section(
@@ -1637,12 +1629,6 @@ def _add_extra_args(parser):
         action="store_true",
         dest="missing_name_loc",
         help="Report ideas whose name loc key is missing (CI passes this)",
-    )
-    parser.add_argument(
-        "--missing-loc",
-        action="store_true",
-        dest="missing_loc",
-        help="Report ideas missing a name or _desc loc key (noisy until backlog is cleared)",
     )
     parser.add_argument(
         "--unused-ideas",

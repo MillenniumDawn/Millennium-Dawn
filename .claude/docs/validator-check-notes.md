@@ -265,12 +265,6 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   organization names, and `validate_decisions.id_case_abbreviations`
   from `validation_config.json`. Multiple abbreviations can appear in the same ID.
   The separate cosmetic targeting check still verifies the decision's country target.
-- `decision-prefix-owner` (WARNING, opt-in `--prefix-owner`, not in CI): a decision whose
-  tag prefix names a country its `allowed` does not admit. The owner is the decision's
-  flat `allowed` pin, else its category's. Prefixes that are not country tags are
-  skipped. Shared systems often prefix with the subject country (`CHI_jap_*`,
-  `SIL_bund_*`), so most findings are intended. Run it by hand to spot copy-paste
-  prefixes such as `VOJ_*` on Serbian decisions.
 - A `Decision <id>` or `Mission <id>` log naming another decision is caught by
   `_check_decision_log_id` in `check_common_mistakes.py`, not here.
   `tools/linting/fix_log_ids.py` rewrites it.
@@ -667,8 +661,8 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   key has no English loc shows its raw id in every tooltip that grants it. The key is the
   `name = X` override when set, otherwise the idea id. Hidden categories and character
   `idea_token` entries are exempt. The CI core batch and the nightly run pass the flag.
-  The commit hook does not, so there is no local signal. `--missing-loc` adds missing
-  `_desc` keys as WARNING findings and runs nowhere by default.
+  The commit hook does not, so there is no local signal. Missing `_desc` keys are not
+  checked: a description needs human text, and the game shows none when it is missing.
 - `loc-key-collision` (WARNING): an idea's `name = X` override resolves its name to `X`
   and its description to `X_desc`. When `X` is also a focus or decision id and resolves
   in English loc, one string silently overrides the other. Intentional sharing is allowed.
@@ -1200,8 +1194,7 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   comments, quoted strings, native effect blocks, and scripted trigger parameters are
   not flagged. Both unsupported-syntax checks stay advisory pending backlog triage.
 - `call-shares-line` (ERROR): a contracted call sharing its line with another statement.
-  Single-call wrappers and trailing comments are accepted. `--audit-shared-lines` adds
-  uncontracted mixed lines as WARNING.
+  Single-call wrappers and trailing comments are accepted.
 - `influence-gain-over-cap` and `influence-gain-under-floor` (WARNING): a literal
   `percent_change` above 20, or above 0 and below 0.25, visible at a
   `change_influence_percentage` call. The base is the last
