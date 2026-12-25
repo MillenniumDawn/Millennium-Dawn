@@ -12,7 +12,7 @@ scripted_gui = {
 
 		effects = {
 			UKR_car_open_button_click = {
-				set_variable = { UKR_car_close_confirm = 0 }
+				set_variable = { UKR_car_confirm_action = 0 }
 				if = {
 					limit = { has_country_flag = UKR_car_window_open }
 					clr_country_flag = UKR_car_window_open
@@ -69,11 +69,11 @@ scripted_gui = {
 		effects = {
 			UKR_car_close_window_button_click = {
 				clr_country_flag = UKR_car_window_open
-				set_variable = { UKR_car_close_confirm = 0 }
+				set_variable = { UKR_car_confirm_action = 0 }
 				UKR_car_touch_ui = yes
 			}
 			UKR_car_tab_button_click = {
-				set_variable = { UKR_car_close_confirm = 0 }
+				set_variable = { UKR_car_confirm_action = 0 }
 				set_variable = { UKR_car_maker_selected = v }
 				UKR_car_refresh_window = yes
 			}
@@ -86,56 +86,24 @@ scripted_gui = {
 				UKR_car_refresh_window = yes
 			}
 			UKR_car_launch_button_click = {
-				log = "[GetDateText]: [Root.GetTag]: UKR_car_industry_gui launch clicked for model [?v]"
-				set_variable = { UKR_car_close_confirm = 0 }
-				if = {
-					limit = { UKR_car_can_launch = yes }
-					set_temp_variable = { car_model = v }
-					set_temp_variable = { car_project = 3 }
-					UKR_car_start_project = yes
-				}
-				UKR_car_touch_ui = yes
+				set_temp_variable = { car_model = v }
+				set_temp_variable = { car_project = 3 }
+				UKR_car_ask = yes
 			}
 			UKR_car_increase_button_click = {
-				log = "[GetDateText]: [Root.GetTag]: UKR_car_industry_gui increase clicked for model [?v]"
-				set_variable = { UKR_car_close_confirm = 0 }
-				if = {
-					limit = { UKR_car_can_increase = yes }
-					set_temp_variable = { car_model = v }
-					set_temp_variable = { car_project = 1 }
-					UKR_car_start_project = yes
-				}
-				UKR_car_touch_ui = yes
+				set_temp_variable = { car_model = v }
+				set_temp_variable = { car_project = 1 }
+				UKR_car_ask = yes
 			}
 			UKR_car_euro_2_button_click = {
-				log = "[GetDateText]: [Root.GetTag]: UKR_car_industry_gui euro_2 clicked for model [?v]"
-				set_variable = { UKR_car_close_confirm = 0 }
-				if = {
-					limit = { UKR_car_can_get_euro_2 = yes }
-					set_temp_variable = { car_model = v }
-					set_temp_variable = { car_project = 2 }
-					UKR_car_start_project = yes
-				}
-				UKR_car_touch_ui = yes
+				set_temp_variable = { car_model = v }
+				set_temp_variable = { car_project = 2 }
+				UKR_car_ask = yes
 			}
-			# The first click arms the button, the second one closes the line
 			UKR_car_close_button_click = {
-				if = {
-					limit = {
-						UKR_car_can_close = yes
-						check_variable = { UKR_car_close_confirm = v }
-					}
-					log = "[GetDateText]: [Root.GetTag]: UKR_car_industry_gui close confirmed for model [?v]"
-					set_variable = { UKR_car_close_confirm = 0 }
-					set_temp_variable = { car_model = v }
-					add_political_power = -3
-					add_stability = -0.02
-					set_temp_variable = { percent_change = -0.3 }
-					change_domestic_influence_percentage = yes
-					UKR_car_close_model = yes
-				}
-				else = { set_variable = { UKR_car_close_confirm = v } }
-				UKR_car_touch_ui = yes
+				set_temp_variable = { car_model = v }
+				set_temp_variable = { car_project = 4 }
+				UKR_car_ask = yes
 			}
 		}
 
@@ -144,6 +112,63 @@ scripted_gui = {
 			UKR_car_plant_logo = { image = "[UKR_car_plant_logo]" }
 			UKR_car_card_photo = { image = "[UKR_car_card_photo]" }
 			UKR_car_card_bar = { frame = UKR_car_fill^v }
+		}
+
+		ai_enabled = { always = no }
+	}
+
+	UKR_car_confirm_gui = {
+		context_type = player_context
+		parent_scripted_gui = UKR_car_industry_gui
+		window_name = "UKR_car_confirm_window"
+		dirty = UKR_car_ui_dirty_var
+
+		visible = {
+			original_tag = UKR
+			has_country_flag = UKR_car_window_open
+			check_variable = { UKR_car_confirm_action > 0 }
+		}
+
+		# v is the model number
+		dynamic_lists = {
+			UKR_car_confirm_grid = {
+				array = UKR_car_confirm
+				entry_container = "UKR_car_confirm_entry"
+			}
+		}
+
+		triggers = {
+			UKR_car_confirm_button_click_enabled = { UKR_car_can_confirm = yes }
+		}
+
+		effects = {
+			UKR_car_confirm_button_click = {
+				log = "[GetDateText]: [Root.GetTag]: UKR_car_confirm_gui action [?UKR_car_confirm_action] confirmed for model [?v]"
+				if = {
+					limit = { UKR_car_can_confirm = yes }
+					set_temp_variable = { car_model = v }
+					set_temp_variable = { car_project = UKR_car_confirm_action }
+					if = {
+						limit = { check_variable = { UKR_car_confirm_action = 4 } }
+						add_political_power = -3
+						add_stability = -0.02
+						set_temp_variable = { percent_change = -0.3 }
+						change_domestic_influence_percentage = yes
+						UKR_car_close_model = yes
+					}
+					else = { UKR_car_start_project = yes }
+				}
+				set_variable = { UKR_car_confirm_action = 0 }
+				UKR_car_touch_ui = yes
+			}
+			UKR_car_cancel_button_click = {
+				set_variable = { UKR_car_confirm_action = 0 }
+				UKR_car_touch_ui = yes
+			}
+		}
+
+		properties = {
+			UKR_car_confirm_photo = { image = "[UKR_car_card_photo]" }
 		}
 
 		ai_enabled = { always = no }
