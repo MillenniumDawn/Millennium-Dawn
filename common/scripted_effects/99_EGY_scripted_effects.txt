@@ -6805,10 +6805,65 @@ EGY_receive_a_share_of_gdp = {
 	modify_treasury_effect = yes
 }
 
-EGY_borrow_a_share_of_gdp = {
+EGY_charge_the_union = {
+	for_each_scope_loop = {
+		array = global.EU_member
+		tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
+		set_temp_variable = { treasury_change = { value = EGY.gdp_total multiply = EU_pop_ratio } }
+		multiply_temp_variable = { treasury_change = -0.03 }
+		modify_treasury_effect = yes
+	}
+}
+
+EGY_ask_brussels = {
+	set_country_flag = { flag = EGY_asked_brussels value = 1 days = 365 }
+	clr_country_flag = EGY_brussels_did_not_pay
+	set_temp_variable = { proposer = 0 }
+	if = {
+		limit = {
+			NOT = { check_variable = { global.eu_commission = EUU.id } }
+			var:global.eu_commission = {
+				has_idea = EU_commission_office_idea
+				EU_can_vote_in_council = yes
+			}
+		}
+		set_temp_variable = { proposer = global.eu_commission }
+	}
+	else = {
+		set_temp_variable = { largest_share = 0 }
+		for_each_scope_loop = {
+			array = global.EU_member
+			if = {
+				limit = {
+					EU_can_vote_in_council = yes
+					check_variable = { EU_pop_ratio > largest_share }
+				}
+				set_temp_variable = { largest_share = EU_pop_ratio }
+				set_temp_variable = { proposer = THIS.id }
+			}
+		}
+	}
+	if = {
+		limit = { check_variable = { proposer > 0 } }
+		var:proposer = { country_event = { id = egypt_sisi.85 days = 1 } }
+	}
+	else = { country_event = { id = egypt_sisi.88 days = 1 } }
+}
+
+EGY_sign_with_brussels = {
+	custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_sisi_modifier }
+	add_to_variable = { EGY_sisi_migration_rate_value_factor = -0.1 tooltip = migration_rate_value_factor_tt }
+	newline = yes
+	set_temp_variable = { deal_share = 0.03 }
 	EGY_receive_a_share_of_gdp = yes
-	set_temp_variable = { debt_change = { value = gdp_total multiply = deal_share } }
-	modify_debt_effect = yes
+	newline = yes
+	activate_mission = EGY_the_european_payday
+}
+
+EGY_brussels_votes_no = {
+	hidden_effect = { set_country_flag = EGY_brussels_did_not_pay }
+	unlock_decision_tooltip = EGY_threaten_to_open_the_coast
+	unlock_decision_tooltip = EGY_ask_brussels_again
 }
 
 EGY_count_the_yuan = {
