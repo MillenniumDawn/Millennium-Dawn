@@ -5977,6 +5977,11 @@ EGY_open_cooperation = {
 		}
 		UAE = { set_variable = { EGY_cooperation_step = 0.02 } }
 		QAT = { set_variable = { EGY_cooperation_step = -0.02 } }
+		if = {
+			limit = { has_country_flag = EGY_washington_remembers }
+			USA = { add_to_variable = { EGY_cooperation = 1 } }
+			clr_country_flag = EGY_washington_remembers
+		}
 		ETH = { set_variable = { EGY_cooperation_step = 0.02 } }
 		ISR = { set_variable = { EGY_cooperation_step = 0.02 } }
 		set_variable = { EGY_selected_partner = SAU }
@@ -6401,27 +6406,18 @@ EGY_sign_the_khartoum_pact = {
 	change_the_military_opinion = yes
 }
 
-EGY_khartoum_calls_ankara = {
-	if = {
-		limit = {
-			country_exists = TUR
-			SUD = { NOT = { has_war_with = TUR } }
-		}
-		set_temp_variable = { percent_change = 8 }
-		set_temp_variable = { tag_index = TUR.id }
-		set_temp_variable = { influence_target = SUD.id }
-		change_influence_percentage = yes
-		TUR = {
-			diplomatic_relation = {
-				country = SUD
-				relation = docking_rights
-				active = yes
-			}
-		}
-		newline = yes
-	}
+EGY_khartoum_sends_us_home = {
 	custom_effect_tooltip = EGY_ask_khartoum_again_tt
 	hidden_effect = { set_country_flag = EGY_khartoum_refused }
+}
+
+EGY_pay_the_officers_in_khartoum = {
+	set_temp_variable = { deal_share = -0.005 }
+	EGY_receive_a_share_of_gdp = yes
+	set_temp_variable = { percent_change = 10 }
+	set_temp_variable = { tag_index = EGY.id }
+	set_temp_variable = { influence_target = SUD.id }
+	change_influence_percentage = yes
 }
 
 EGY_share_the_filling = {
@@ -6598,6 +6594,23 @@ EGY_check_the_red_lines = {
 	}
 }
 
+EGY_haftar_pays_in_oil = {
+	if = {
+		limit = {
+			owns_state = 577
+			HOR = { owns_state = 397 }
+			397 = {
+				has_resources_amount = {
+					resource = oil
+					amount > 3
+				}
+			}
+		}
+		397 = { add_resource = { type = oil amount = -4 } }
+		577 = { add_resource = { type = oil amount = 4 } }
+	}
+}
+
 EGY_shield_the_east = {
 	HOR = {
 		add_timed_idea = {
@@ -6695,6 +6708,98 @@ EGY_lift_the_blockade = {
 	}
 }
 
+EGY_drop_our_boycott = {
+	custom_effect_tooltip = EGY_we_drop_the_boycott_tt
+	hidden_effect = {
+		remove_opinion_modifier = { target = QAT modifier = Blockade }
+		remove_opinion_modifier = { target = QAT modifier = Blockade_Trade }
+		clr_country_flag = blockade_QAT
+		clr_country_flag = initiated_blockade_QAT
+	}
+}
+
+EGY_receive_the_aramco_oil = {
+	add_timed_idea = {
+		idea = EGY_aramco_oil_idea
+		days = 1095
+	}
+	newline = yes
+	random_owned_state = { add_resource = { type = oil amount = 6 } }
+	newline = yes
+	custom_effect_tooltip = EGY_gulf_fighter_money_tt
+	hidden_effect = { set_country_flag = EGY_gulf_backing_flag }
+}
+
+EGY_buy_the_aramco_oil = {
+	EGY_receive_the_aramco_oil = yes
+	newline = yes
+	set_temp_variable = { deal_share = -0.01 }
+	EGY_receive_a_share_of_gdp = yes
+}
+
+EGY_paris_pours_the_wine = {
+	if = {
+		limit = {
+			OR = {
+				is_in_array = { EGY_delivered_arms = 14 }
+				has_country_flag = EGY_paris_discount
+			}
+		}
+		set_temp_variable = { partner = FRA.id }
+		set_temp_variable = { cooperation_steps = 1 }
+		EGY_raise_cooperation = yes
+	}
+	else = {
+		custom_effect_tooltip = EGY_the_rafale_is_cheaper_tt
+		hidden_effect = { set_country_flag = EGY_paris_discount }
+	}
+}
+
+EGY_build_the_wind_farm = {
+	set_temp_variable = { skip_payment = 1 }
+	219 = { one_state_renewable_energy_infra = yes }
+	newline = yes
+	set_temp_variable = { treasury_change = { value = berlin_price multiply = -1 } }
+	modify_treasury_effect = yes
+}
+
+EGY_bright_star_returns = {
+	every_army_leader = { gain_xp = 500 }
+	newline = yes
+	add_timed_idea = {
+		idea = EGY_american_instructors_idea
+		days = 1095
+	}
+	newline = yes
+	add_equipment_to_stockpile = {
+		type = heavy_util_vehicle_5
+		amount = 300
+		producer = USA
+	}
+}
+
+EGY_instructors_from_moscow = {
+	every_army_leader = { gain_xp = 200 }
+	newline = yes
+	set_temp_variable = { partner = SOV.id }
+	set_temp_variable = { cooperation_steps = 1 }
+	EGY_raise_cooperation = yes
+}
+
+EGY_the_army_trains_alone = {
+	every_army_leader = { gain_xp = 100 }
+	army_experience = 25
+}
+
+EGY_moscow_opens_the_catalog = {
+	set_temp_variable = { partner = SOV.id }
+	set_temp_variable = { cooperation_steps = 1 }
+	EGY_raise_cooperation = yes
+	newline = yes
+	unlock_decision_tooltip = EGY_the_flanker_gamble
+	hidden_effect = { set_country_flag = EGY_moscow_offers_sukhois }
+}
+
 EGY_receive_a_share_of_gdp = {
 	set_temp_variable = { treasury_change = { value = gdp_total multiply = deal_share } }
 	modify_treasury_effect = yes
@@ -6706,16 +6811,23 @@ EGY_borrow_a_share_of_gdp = {
 	modify_debt_effect = yes
 }
 
+EGY_count_the_yuan = {
+	set_temp_variable = { yuan_loan = { value = EGY.gdp_total multiply = 0.03 } }
+	set_temp_variable = { yuan_ceiling = { value = CHI.gdp_total multiply = 0.03 } }
+	clamp_temp_variable = { var = yuan_loan max = yuan_ceiling }
+}
+
 EGY_borrow_in_yuan = {
 	add_timed_idea = {
 		idea = EGY_yuan_swap_idea
 		days = 1095
 	}
-	custom_effect_tooltip = EGY_beijing_reads_the_books_tt
-	hidden_effect = { country_event = { id = egypt_sisi.56 days = 182 } }
 	newline = yes
-	set_temp_variable = { deal_share = 0.03 }
-	EGY_borrow_a_share_of_gdp = yes
+	EGY_count_the_yuan = yes
+	set_temp_variable = { treasury_change = yuan_loan }
+	modify_treasury_effect = yes
+	set_temp_variable = { debt_change = yuan_loan }
+	modify_debt_effect = yes
 }
 
 EGY_buy_wheat_in_rupees = {
@@ -6765,26 +6877,19 @@ EGY_receive_indian_helicopters = {
 EGY_buy_indian_helicopters = {
 	EGY_receive_indian_helicopters = yes
 	newline = yes
-	set_temp_variable = { debt_change = 1.5 }
-	modify_debt_effect = yes
+	set_temp_variable = { treasury_change = -1.5 }
+	modify_treasury_effect = yes
 }
 
 EGY_pay_dassault = {
-	if = {
-		limit = { has_completed_focus = EGY_the_elysee_dinner }
-		set_temp_variable = { debt_change = rafale_price }
-		modify_debt_effect = yes
-	}
-	else = {
-		set_temp_variable = { treasury_change = { value = rafale_price multiply = -1 } }
-		modify_treasury_effect = yes
-	}
+	set_temp_variable = { treasury_change = { value = rafale_price multiply = -1 } }
+	modify_treasury_effect = yes
 }
 
 EGY_pay_for_the_rafales = {
 	set_temp_variable = { rafale_price = 5 }
 	if = {
-		limit = { EGY_gulf_pays_for_rafales = yes }
+		limit = { has_country_flag = EGY_gulf_backing_flag }
 		custom_effect_tooltip = EGY_gulf_cofinancing_tt
 		set_temp_variable = { rafale_price = 3 }
 	}
@@ -6797,7 +6902,8 @@ EGY_pay_for_the_rafales = {
 }
 
 EGY_open_the_gas_field = {
-	custom_effect_tooltip = EGY_the_gas_field_opens_tt
+	effect_tooltip = { 216 = { add_resource = { type = oil amount = 2 } } }
+	custom_effect_tooltip = EGY_one_more_per_member_tt
 	hidden_effect = {
 		set_temp_variable = { other_members = { value = EGY_gas_forum_members^num subtract = 1 } }
 		for_each_scope_loop = {

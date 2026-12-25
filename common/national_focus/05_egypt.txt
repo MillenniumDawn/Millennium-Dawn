@@ -17611,8 +17611,18 @@ focus_tree = {
 			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_political_modifier }
 			add_to_variable = { EGY_political_democratic_drift = 0.02 tooltip = democratic_drift_tt }
 			newline = yes
-			if = {
-				limit = { country_exists = USA }
+			USA = { country_event = { id = egypt_sisi.89 days = 1 } }
+			newline = yes
+			custom_effect_tooltip = EGY_if_washington_rewards_us_tt
+			effect_tooltip = {
+				set_temp_variable = { treasury_change = 1 }
+				modify_treasury_effect = yes
+				custom_effect_tooltip = EGY_washington_remembers_tt
+				USA = { add_opinion_modifier = { target = EGY modifier = EGY_mediated_in_cairo_opinion } }
+			}
+			newline = yes
+			custom_effect_tooltip = EGY_if_washington_is_cautious_tt
+			effect_tooltip = {
 				USA = { add_opinion_modifier = { target = EGY modifier = EGY_mediated_in_cairo_opinion } }
 			}
 		}
@@ -18595,15 +18605,28 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_oil_from_riyadh"
-			add_timed_idea = {
-				idea = EGY_aramco_oil_idea
-				days = 1095
+			SAU = { country_event = { id = egypt_sisi.75 days = 1 } }
+			newline = yes
+			custom_effect_tooltip = EGY_if_riyadh_sells_tt
+			effect_tooltip = {
+				EGY_buy_the_aramco_oil = yes
+				set_temp_variable = { percent_change = 5 }
+				set_temp_variable = { tag_index = SAU.id }
+				set_temp_variable = { influence_target = EGY.id }
+				change_influence_percentage = yes
 			}
 			newline = yes
-			random_owned_state = { add_resource = { type = oil amount = 6 } }
+			custom_effect_tooltip = EGY_if_riyadh_gives_tt
+			effect_tooltip = {
+				EGY_receive_the_aramco_oil = yes
+				set_temp_variable = { percent_change = 10 }
+				set_temp_variable = { tag_index = SAU.id }
+				set_temp_variable = { influence_target = EGY.id }
+				change_influence_percentage = yes
+			}
 			newline = yes
-			set_temp_variable = { debt_change = { value = gdp_total multiply = 0.01 } }
-			modify_debt_effect = yes
+			custom_effect_tooltip = TT_IF_THEY_REJECT
+			custom_effect_tooltip = EGY_no_tankers_come_tt
 		}
 
 		ai_will_do = {
@@ -18833,7 +18856,7 @@ focus_tree = {
 	}
 
 	focus = {
-		id = EGY_the_al_ula_accord #Well the embargo should atleast take place then and have a trigger its active and there should be interaction with the nations
+		id = EGY_the_al_ula_accord
 		icon = al_sisi
 
 		x = -20
@@ -18864,16 +18887,38 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_al_ula_accord"
-			EGY_lift_the_blockade = yes
-			QAT = { country_event = { id = egypt_sisi.57 days = 1 } }
-			newline = yes
 			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_sisi_modifier }
 			add_to_variable = { EGY_sisi_interest_rate_multiplier_modifier = -0.5 tooltip = interest_rate_multiplier_modifier_tt }
 			newline = yes
-			custom_effect_tooltip = TT_IF_THEY_ACCEPT
-			effect_tooltip = {
-				set_temp_variable = { deal_share = 0.03 }
-				EGY_receive_a_share_of_gdp = yes
+			if = {
+				limit = {
+					EGY_riyadh_keeps_the_boycott = yes
+					SAU = { EGY_partner_can_cooperate = yes }
+				}
+				SAU = { country_event = { id = egypt_sisi.83 days = 1 } }
+				newline = yes
+				custom_effect_tooltip = EGY_if_riyadh_agrees_tt
+				effect_tooltip = {
+					EGY_lift_the_blockade = yes
+					custom_effect_tooltip = EGY_doha_may_pay_3_tt
+				}
+				newline = yes
+				custom_effect_tooltip = EGY_if_riyadh_refuses_tt
+				effect_tooltip = {
+					EGY_drop_our_boycott = yes
+					custom_effect_tooltip = EGY_doha_may_pay_1_5_tt
+				}
+			}
+			else_if = {
+				limit = { EGY_riyadh_keeps_the_boycott = yes }
+				EGY_drop_our_boycott = yes
+				custom_effect_tooltip = EGY_doha_may_pay_1_5_tt
+				hidden_effect = { QAT = { country_event = { id = egypt_sisi.57 days = 1 } } }
+			}
+			else = {
+				EGY_lift_the_blockade = yes
+				custom_effect_tooltip = EGY_doha_may_pay_3_tt
+				hidden_effect = { QAT = { country_event = { id = egypt_sisi.57 days = 1 } } }
 			}
 		}
 
@@ -18925,7 +18970,7 @@ focus_tree = {
 	}
 
 	focus = {
-		id = EGY_us_mil_support #Should be an event chain to train generals for usa to train the generals, giving a timed idea and just use the effect of gain xp but then atleast 500. Don't put it in hidden.
+		id = EGY_us_mil_support
 		icon = al_sisi
 
 		x = -22
@@ -18947,13 +18992,18 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_us_mil_support"
-			custom_effect_tooltip = EGY_every_general_trains_tt
-			hidden_effect = { every_army_leader = { gain_xp = 25 } }
+			USA = { country_event = { id = egypt_sisi.79 days = 1 } }
 			newline = yes
-			add_equipment_to_stockpile = {
-				type = heavy_util_vehicle_5
-				amount = 300
-				producer = USA
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = { EGY_bright_star_returns = yes }
+			newline = yes
+			custom_effect_tooltip = TT_IF_THEY_REJECT
+			effect_tooltip = {
+				custom_effect_tooltip = egypt_sisi.80.a_tt
+				EGY_instructors_from_moscow = yes
+				newline = yes
+				custom_effect_tooltip = egypt_sisi.80.b_tt
+				EGY_the_army_trains_alone = yes
 			}
 		}
 
@@ -18965,7 +19015,7 @@ focus_tree = {
 	}
 
 	focus = {
-		id = EGY_the_elysee_dinner #i would rewrite the tooltip so its very clear that if has completd the focus x, then x also happens
+		id = EGY_the_elysee_dinner
 		icon = align_to_france
 
 		x = -14
@@ -18989,14 +19039,30 @@ focus_tree = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_elysee_dinner"
 			if = {
 				limit = { NOT = { is_in_array = { EGY_delivered_arms = 14 } } }
-				custom_effect_tooltip = EGY_rafales_on_credit_tt
 				unlock_decision_tooltip = EGY_the_rafale_contract
 				newline = yes
-				custom_effect_tooltip = { localization_key = EGY_with_focus_done_tt FOCUS = EGY_oil_from_riyadh }
-				custom_effect_tooltip = EGY_the_gulf_pays_two_tt
+				if = {
+					limit = { has_country_flag = EGY_gulf_backing_flag }
+					custom_effect_tooltip = EGY_gulf_fighter_money_tt
+				}
+				else = { custom_effect_tooltip = EGY_the_gulf_pays_two_tt }
 				newline = yes
 			}
 			unlock_decision_tooltip = EGY_secret_desert_flights
+			newline = yes
+			FRA = { country_event = { id = egypt_sisi.76 days = 1 } }
+			newline = yes
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = {
+				EGY_paris_pours_the_wine = yes
+				set_temp_variable = { percent_change = 3 }
+				set_temp_variable = { tag_index = FRA.id }
+				set_temp_variable = { influence_target = EGY.id }
+				change_influence_percentage = yes
+			}
+			newline = yes
+			custom_effect_tooltip = TT_IF_THEY_REJECT
+			custom_effect_tooltip = EGY_paris_serves_no_dessert_tt
 		}
 
 		ai_will_do = {
@@ -19033,27 +19099,27 @@ focus_tree = {
 			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_sisi_modifier }
 			add_to_variable = { EGY_sisi_renewable_energy_gain_multiplier = 0.05 tooltip = renewable_energy_gain_multiplier_tt }
 			newline = yes
-			if = {
-				limit = { owns_state = 219 }
-				set_temp_variable = { skip_payment = 1 }
-				219 = { one_state_renewable_energy_infra = yes }
-				newline = yes
-				set_temp_variable = { debt_change = 8.5 }
-				modify_debt_effect = yes
-				newline = yes
-				custom_effect_tooltip = EGY_with_berlin_at_3_tt
-				if = {
-					limit = { GER = { EGY_is_close_partner = yes } }
-					set_temp_variable = { debt_change = -4.25 }
-					modify_debt_effect = yes
-				}
-				else = {
-					effect_tooltip = {
-						set_temp_variable = { debt_change = -4.25 }
-						modify_debt_effect = yes
-					}
-				}
+			GER = { country_event = { id = egypt_sisi.77 days = 1 } }
+			custom_effect_tooltip = EGY_berlin_softens_at_3_tt
+			newline = yes
+			custom_effect_tooltip = EGY_if_berlin_is_soft_tt
+			effect_tooltip = {
+				set_temp_variable = { berlin_price = 4.25 }
+				EGY_build_the_wind_farm = yes
+				set_temp_variable = { percent_change = 5 }
+				set_temp_variable = { tag_index = GER.id }
+				set_temp_variable = { influence_target = EGY.id }
+				change_influence_percentage = yes
 			}
+			newline = yes
+			custom_effect_tooltip = EGY_if_berlin_sells_tt
+			effect_tooltip = {
+				set_temp_variable = { berlin_price = 8.5 }
+				EGY_build_the_wind_farm = yes
+			}
+			newline = yes
+			custom_effect_tooltip = TT_IF_THEY_REJECT
+			custom_effect_tooltip = EGY_nobody_builds_tt
 		}
 
 		ai_will_do = {
@@ -19099,7 +19165,7 @@ focus_tree = {
 	}
 
 	focus = {
-		id = EGY_egypt_greece_deal #Use native effect tooltips to tell about the oil
+		id = EGY_egypt_greece_deal
 		icon = GFX_goal_generic_oil_refinery
 
 		x = -14
@@ -19152,10 +19218,12 @@ focus_tree = {
 				limit = { JOR = { EGY_partner_can_cooperate = yes } }
 				JOR = { country_event = { id = egypt_sisi.59 days = 1 } }
 			}
-			activate_mission = EGY_the_gas_field
 			newline = yes
-			custom_effect_tooltip = TT_IF_THEY_ACCEPT
 			custom_effect_tooltip = EGY_the_gas_forum_tt
+			newline = yes
+			activate_mission = EGY_the_gas_field
+			custom_effect_tooltip = EGY_when_the_field_opens_tt
+			effect_tooltip = { EGY_open_the_gas_field = yes }
 			newline = yes
 			set_temp_variable = { deal_share = -0.005 }
 			EGY_receive_a_share_of_gdp = yes
@@ -19348,16 +19416,21 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_sukhois_for_cairo"
-			set_temp_variable = { partner = SOV.id }
-			set_temp_variable = { cooperation_steps = 1 }
-			EGY_raise_cooperation = yes
+			SOV = { country_event = { id = egypt_sisi.81 days = 1 } }
 			newline = yes
-			unlock_decision_tooltip = EGY_the_flanker_gamble
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = { EGY_moscow_opens_the_catalog = yes }
+			newline = yes
+			custom_effect_tooltip = TT_IF_THEY_REJECT
+			effect_tooltip = {
+				set_temp_variable = { partner = USA.id }
+				set_temp_variable = { cooperation_steps = 1 }
+				EGY_raise_cooperation = yes
+			}
 			if = {
 				limit = { USA = { EGY_partner_can_cooperate = yes } }
-				country_event = { id = egypt_sisi.18 days = 7 }
 				newline = yes
-				custom_effect_tooltip = TT_EFFECTS_FROM_EVENT
+				custom_effect_tooltip = EGY_washington_writes_a_letter_tt
 				effect_tooltip = {
 					custom_effect_tooltip = egypt_sisi.18.a_tt
 					set_temp_variable = { partner = USA.id }
@@ -19398,7 +19471,7 @@ focus_tree = {
 	}
 
 	focus = {
-		id = EGY_the_comprehensive_partnership #I would just say they get 1% influence every week and the if they reject has almost same effect as accept with the reasury. That should change
+		id = EGY_the_comprehensive_partnership
 		icon = al_sisi
 
 		x = -28
@@ -19427,8 +19500,9 @@ focus_tree = {
 			newline = yes
 			custom_effect_tooltip = TT_IF_THEY_REJECT
 			effect_tooltip = {
-				set_temp_variable = { deal_share = 0.03 }
-				EGY_borrow_a_share_of_gdp = yes
+				set_temp_variable = { partner = USA.id }
+				set_temp_variable = { cooperation_steps = 1 }
+				EGY_raise_cooperation = yes
 			}
 		}
 
@@ -19463,22 +19537,18 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_republic_day_guest"
-			if = {
-				limit = {
-					check_variable = { EGY_bread_subsidy_level > 0 }
-					check_variable = { EGY_wheat_supply_deals < 3 }
-				}
-				RAJ = { country_event = { id = egypt_sisi.54 days = 1 } }
-				newline = yes
-				custom_effect_tooltip = TT_IF_THEY_ACCEPT
-				effect_tooltip = { EGY_buy_wheat_in_rupees = yes }
-				newline = yes
-				custom_effect_tooltip = TT_IF_THEY_REJECT
+			RAJ = { country_event = { id = egypt_sisi.54 days = 1 } }
+			newline = yes
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = {
+				EGY_buy_wheat_in_rupees = yes
+				set_temp_variable = { percent_change = 3 }
+				set_temp_variable = { tag_index = RAJ.id }
+				set_temp_variable = { influence_target = EGY.id }
+				change_influence_percentage = yes
 			}
-			else = {
-				country_event = { id = egypt_sisi.55 days = 1 }
-				custom_effect_tooltip = TT_EFFECTS_FROM_EVENT
-			}
+			newline = yes
+			custom_effect_tooltip = EGY_if_delhi_keeps_the_wheat_tt
 			effect_tooltip = { EGY_buy_indian_helicopters = yes }
 		}
 
@@ -19612,7 +19682,7 @@ focus_tree = {
 	}
 
 	focus = {
-		id = EGY_the_pact_with_burhan #What has this to do with Turkey?
+		id = EGY_the_pact_with_burhan
 		icon = al_sisi
 
 		x = -9
@@ -19640,7 +19710,11 @@ focus_tree = {
 			effect_tooltip = { EGY_sign_the_khartoum_pact = yes }
 			newline = yes
 			custom_effect_tooltip = TT_IF_THEY_REJECT
-			effect_tooltip = { EGY_khartoum_calls_ankara = yes }
+			effect_tooltip = {
+				EGY_khartoum_sends_us_home = yes
+				custom_effect_tooltip = EGY_we_can_pay_the_officers_tt
+				EGY_pay_the_officers_in_khartoum = yes
+			}
 		}
 
 		ai_will_do = {
@@ -19837,7 +19911,7 @@ focus_tree = {
 
 		prerequisite = { focus = EGY_strike_at_derna }
 
-		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_DIPLOMACY }
+		search_filters = { FOCUS_FILTER_FOREIGN_POLICY FOCUS_FILTER_DIPLOMACY FOCUS_FILTER_RESOURCE }
 
 		available = {
 			EGY_sisi_in_power = yes
@@ -19850,8 +19924,16 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_sirte_line"
-			EGY_shield_the_east = yes
+			HOR = { country_event = { id = egypt_sisi.82 days = 1 } }
 			newline = yes
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = {
+				EGY_shield_the_east = yes
+				newline = yes
+				EGY_haftar_pays_in_oil = yes
+			}
+			newline = yes
+			custom_effect_tooltip = EGY_either_way_tt
 			set_temp_variable = { partner = TUR.id }
 			set_temp_variable = { cooperation_steps = 1 }
 			EGY_lower_cooperation = yes

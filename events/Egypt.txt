@@ -22991,7 +22991,7 @@ country_event = {
 	option = {
 		name = egypt_sisi.18.a
 		log = "[GetDateText]: [This.GetTag]: egypt_sisi.18.a executed"
-		set_country_flag = EGY_sukhois_canceled
+		clr_country_flag = EGY_moscow_offers_sukhois
 		custom_effect_tooltip = EGY_the_sukhois_are_canceled_tt
 		set_temp_variable = { partner = USA.id }
 		set_temp_variable = { cooperation_steps = 1 }
@@ -23276,10 +23276,8 @@ country_event = {
 	option = {
 		name = egypt_sisi.28.b
 		log = "[GetDateText]: [This.GetTag]: egypt_sisi.28.b executed"
-		FROM = {
-			EGY_khartoum_calls_ankara = yes
-			hidden_effect = { country_event = { id = egypt_sisi.51 days = 1 } }
-		}
+		add_political_power = 25
+		hidden_effect = { FROM = { country_event = { id = egypt_sisi.84 days = 1 } } }
 		ai_chance = { base = 5 }
 	}
 }
@@ -23526,6 +23524,9 @@ country_event = {
 	option = {
 		name = egypt_sisi.53.a
 		log = "[GetDateText]: [This.GetTag]: egypt_sisi.53.a executed"
+		EGY_count_the_yuan = yes
+		set_temp_variable = { treasury_change = { value = yuan_loan multiply = -1 } }
+		modify_treasury_effect = yes
 		FROM = {
 			EGY_borrow_in_yuan = yes
 			hidden_effect = { country_event = { id = egypt_sisi.50 days = 1 } }
@@ -23533,6 +23534,8 @@ country_event = {
 		ai_chance = {
 			base = 20
 			modifier = { factor = 0.3 has_opinion = { target = EGY value < -25 } }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
 		}
 	}
 
@@ -23542,8 +23545,9 @@ country_event = {
 		add_political_power = 25
 		newline = yes
 		FROM = {
-			set_temp_variable = { deal_share = 0.03 }
-			EGY_borrow_a_share_of_gdp = yes
+			set_temp_variable = { partner = USA.id }
+			set_temp_variable = { cooperation_steps = 1 }
+			EGY_raise_cooperation = yes
 			hidden_effect = { country_event = { id = egypt_sisi.51 days = 1 } }
 		}
 		ai_chance = { base = 5 }
@@ -23559,6 +23563,12 @@ country_event = {
 
 	option = {
 		name = egypt_sisi.54.a
+		trigger = {
+			EGY = {
+				check_variable = { EGY_bread_subsidy_level > 0 }
+				check_variable = { EGY_wheat_supply_deals < 3 }
+			}
+		}
 		log = "[GetDateText]: [This.GetTag]: egypt_sisi.54.a executed"
 		set_temp_variable = { percent_change = 3 }
 		set_temp_variable = { influence_target = EGY.id }
@@ -23601,6 +23611,12 @@ country_event = {
 		name = egypt_sisi.55.a
 		log = "[GetDateText]: [This.GetTag]: egypt_sisi.55.a executed"
 		EGY_buy_indian_helicopters = yes
+		hidden_effect = {
+			RAJ = {
+				set_temp_variable = { treasury_change = 1.5 }
+				modify_treasury_effect = yes
+			}
+		}
 		ai_chance = {
 			base = 10
 			modifier = { factor = 0.5 ai_has_high_deficit = yes }
@@ -23617,43 +23633,36 @@ country_event = {
 }
 
 country_event = {
-	id = egypt_sisi.56
-	is_triggered_only = yes
-	hidden = yes
-
-	trigger = {
-		has_idea = EGY_yuan_swap_idea
-		country_exists = CHI
-	}
-
-	immediate = {
-		log = "[GetDateText]: [This.GetTag]: egypt_sisi.56 executed"
-		set_temp_variable = { percent_change = 1 }
-		set_temp_variable = { tag_index = CHI.id }
-		set_temp_variable = { influence_target = EGY.id }
-		change_influence_percentage = yes
-		country_event = { id = egypt_sisi.56 days = 182 }
-	}
-}
-
-country_event = {
 	id = egypt_sisi.57
 	title = egypt_sisi.57.t
-	desc = egypt_sisi.57.d
+	desc = {
+		text = egypt_sisi.57.d_together
+		trigger = { NOT = { EGY_riyadh_keeps_the_boycott = yes } }
+	}
+	desc = {
+		text = egypt_sisi.57.d_alone
+		trigger = { EGY_riyadh_keeps_the_boycott = yes }
+	}
 	picture = GFX_gcc_meet
 	is_triggered_only = yes
 
 	option = {
 		name = egypt_sisi.57.a
 		log = "[GetDateText]: [This.GetTag]: egypt_sisi.57.a executed"
+		set_temp_variable = { deal_share = 0.03 }
+		if = {
+			limit = { EGY_riyadh_keeps_the_boycott = yes }
+			set_temp_variable = { deal_share = 0.015 }
+		}
 		set_temp_variable = { percent_change = 3 }
+		set_temp_variable = { tag_index = ROOT.id }
 		set_temp_variable = { influence_target = EGY.id }
 		change_influence_percentage = yes
 		newline = yes
-		set_temp_variable = { treasury_change = { value = EGY.gdp_total multiply = -0.03 } }
+		set_temp_variable = { treasury_change = { value = EGY.gdp_total multiply = deal_share } }
+		multiply_temp_variable = { treasury_change = -1 }
 		modify_treasury_effect = yes
-		FROM = {
-			set_temp_variable = { deal_share = 0.03 }
+		EGY = {
 			EGY_receive_a_share_of_gdp = yes
 			hidden_effect = { country_event = { id = egypt_sisi.50 days = 1 } }
 		}
@@ -23668,7 +23677,7 @@ country_event = {
 		name = egypt_sisi.57.b
 		log = "[GetDateText]: [This.GetTag]: egypt_sisi.57.b executed"
 		add_political_power = 25
-		hidden_effect = { FROM = { country_event = { id = egypt_sisi.51 days = 1 } } }
+		hidden_effect = { EGY = { country_event = { id = egypt_sisi.51 days = 1 } } }
 		ai_chance = { base = 3 }
 	}
 }
@@ -23733,6 +23742,13 @@ country_event = {
 				country_event = { id = egypt_sisi.50 days = 1 }
 			}
 		}
+		effect_tooltip = {
+			random_owned_controlled_state = {
+				prioritize = { 144 145 205 83 212 }
+				add_resource = { type = oil amount = 2 }
+			}
+		}
+		custom_effect_tooltip = EGY_one_more_per_member_tt
 		newline = yes
 		set_temp_variable = { deal_share = -0.005 }
 		EGY_receive_a_share_of_gdp = yes
@@ -24229,4 +24245,445 @@ country_event = {
 	is_triggered_only = yes
 
 	option = { name = egypt_sisi.74.a }
+}
+
+country_event = {
+	id = egypt_sisi.75
+	title = egypt_sisi.75.t
+	desc = egypt_sisi.75.d
+	picture = GFX_gas_tanker
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_sisi.75.a
+		log = "[GetDateText]: [This.GetTag]: egypt_sisi.75.a executed"
+		set_temp_variable = { percent_change = 5 }
+		set_temp_variable = { tag_index = SAU.id }
+		set_temp_variable = { influence_target = EGY.id }
+		change_influence_percentage = yes
+		newline = yes
+		set_temp_variable = { treasury_change = { value = EGY.gdp_total multiply = 0.01 } }
+		modify_treasury_effect = yes
+		FROM = {
+			EGY_buy_the_aramco_oil = yes
+			hidden_effect = { country_event = { id = egypt_sisi.50 days = 1 } }
+		}
+		ai_chance = {
+			base = 20
+			modifier = { factor = 0.2 has_opinion = { target = EGY value < -25 } }
+		}
+	}
+
+	option = {
+		name = egypt_sisi.75.b
+		log = "[GetDateText]: [This.GetTag]: egypt_sisi.75.b executed"
+		set_temp_variable = { percent_change = 10 }
+		set_temp_variable = { tag_index = SAU.id }
+		set_temp_variable = { influence_target = EGY.id }
+		change_influence_percentage = yes
+		newline = yes
+		set_temp_variable = { treasury_change = { value = EGY.gdp_total multiply = -0.01 } }
+		modify_treasury_effect = yes
+		FROM = {
+			EGY_receive_the_aramco_oil = yes
+			hidden_effect = { country_event = { id = egypt_sisi.50 days = 1 } }
+		}
+		ai_chance = {
+			base = 4
+			modifier = { factor = 3 has_opinion = { target = EGY value > 50 } }
+			modifier = { factor = 0.2 has_opinion = { target = EGY value < -25 } }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = egypt_sisi.75.c
+		log = "[GetDateText]: [This.GetTag]: egypt_sisi.75.c executed"
+		add_political_power = 25
+		hidden_effect = { FROM = { country_event = { id = egypt_sisi.51 days = 1 } } }
+		ai_chance = {
+			base = 3
+			modifier = { factor = 4 has_opinion = { target = EGY value < -25 } }
+		}
+	}
+}
+
+country_event = {
+	id = egypt_sisi.76
+	title = egypt_sisi.76.t
+	desc = egypt_sisi.76.d
+	picture = GFX_FRA_generic
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_sisi.76.a
+		log = "[GetDateText]: [This.GetTag]: egypt_sisi.76.a executed"
+		set_temp_variable = { percent_change = 3 }
+		set_temp_variable = { tag_index = FRA.id }
+		set_temp_variable = { influence_target = EGY.id }
+		change_influence_percentage = yes
+		FROM = {
+			EGY_paris_pours_the_wine = yes
+			hidden_effect = { country_event = { id = egypt_sisi.50 days = 1 } }
+		}
+		ai_chance = {
+			base = 20
+			modifier = { factor = 0.2 has_opinion = { target = EGY value < -25 } }
+			modifier = { factor = 2 ai_has_high_deficit = yes }
+		}
+	}
+
+	option = {
+		name = egypt_sisi.76.b
+		log = "[GetDateText]: [This.GetTag]: egypt_sisi.76.b executed"
+		add_political_power = 25
+		hidden_effect = { FROM = { country_event = { id = egypt_sisi.51 days = 1 } } }
+		ai_chance = { base = 5 }
+	}
+}
+
+country_event = {
+	id = egypt_sisi.77
+	title = egypt_sisi.77.t
+	desc = egypt_sisi.77.d
+	picture = GFX_GER_generic
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_sisi.77.a
+		log = "[GetDateText]: [This.GetTag]: egypt_sisi.77.a executed"
+		custom_effect_tooltip = TT_IF_THEY_ACCEPT
+		effect_tooltip = {
+			set_temp_variable = { percent_change = 5 }
+			set_temp_variable = { tag_index = GER.id }
+			set_temp_variable = { influence_target = EGY.id }
+			change_influence_percentage = yes
+			set_temp_variable = { treasury_change = 4.25 }
+			modify_treasury_effect = yes
+		}
+		hidden_effect = {
+			FROM = {
+				set_variable = { EGY_berlin_price = 4.25 }
+				country_event = { id = egypt_sisi.78 days = 1 }
+			}
+		}
+		ai_chance = {
+			base = 8
+			modifier = { factor = 4 EGY_is_close_partner = yes }
+			modifier = { factor = 0.2 has_opinion = { target = EGY value < -25 } }
+		}
+	}
+
+	option = {
+		name = egypt_sisi.77.b
+		log = "[GetDateText]: [This.GetTag]: egypt_sisi.77.b executed"
+		custom_effect_tooltip = TT_IF_THEY_ACCEPT
+		effect_tooltip = {
+			set_temp_variable = { treasury_change = 8.5 }
+			modify_treasury_effect = yes
+		}
+		hidden_effect = {
+			FROM = {
+				set_variable = { EGY_berlin_price = 8.5 }
+				country_event = { id = egypt_sisi.78 days = 1 }
+			}
+		}
+		ai_chance = { base = 12 }
+	}
+
+	option = {
+		name = egypt_sisi.77.c
+		log = "[GetDateText]: [This.GetTag]: egypt_sisi.77.c executed"
+		add_political_power = 25
+		hidden_effect = { FROM = { country_event = { id = egypt_sisi.51 days = 1 } } }
+		ai_chance = {
+			base = 2
+			modifier = { factor = 5 has_opinion = { target = EGY value < -25 } }
+		}
+	}
+}
+
+country_event = {
+	id = egypt_sisi.78
+	title = egypt_sisi.78.t
+	desc = {
+		text = egypt_sisi.78.d_soft
+		trigger = { check_variable = { EGY_berlin_price < 5 } }
+	}
+	desc = {
+		text = egypt_sisi.78.d_market
+		trigger = { check_variable = { EGY_berlin_price > 5 } }
+	}
+	picture = GFX_GER_generic
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_sisi.78.a
+		trigger = { owns_state = 219 }
+		log = "[GetDateText]: [This.GetTag]: egypt_sisi.78.a executed"
+		set_temp_variable = { berlin_price = EGY_berlin_price }
+		EGY_build_the_wind_farm = yes
+		if = {
+			limit = { check_variable = { EGY_berlin_price < 5 } }
+			set_temp_variable = { percent_change = 5 }
+			set_temp_variable = { tag_index = GER.id }
+			set_temp_variable = { influence_target = EGY.id }
+			change_influence_percentage = yes
+		}
+		hidden_effect = {
+			GER = {
+				set_temp_variable = { treasury_change = berlin_price }
+				modify_treasury_effect = yes
+			}
+		}
+		ai_chance = {
+			base = 10
+			modifier = { factor = 3 EGY_ai_historical_path = yes }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = egypt_sisi.78.b
+		log = "[GetDateText]: [This.GetTag]: egypt_sisi.78.b executed"
+		add_political_power = 25
+		ai_chance = { base = 4 }
+	}
+}
+
+country_event = {
+	id = egypt_sisi.79
+	title = egypt_sisi.79.t
+	desc = egypt_sisi.79.d
+	picture = GFX_american_troops
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_sisi.79.a
+		log = "[GetDateText]: [This.GetTag]: egypt_sisi.79.a executed"
+		army_experience = 10
+		FROM = {
+			EGY_bright_star_returns = yes
+			hidden_effect = { country_event = { id = egypt_sisi.50 days = 1 } }
+		}
+		ai_chance = {
+			base = 20
+			modifier = { factor = 0.2 has_opinion = { target = EGY value < -25 } }
+		}
+	}
+
+	option = {
+		name = egypt_sisi.79.b
+		log = "[GetDateText]: [This.GetTag]: egypt_sisi.79.b executed"
+		add_political_power = 25
+		hidden_effect = { FROM = { country_event = { id = egypt_sisi.80 days = 1 } } }
+		ai_chance = { base = 5 }
+	}
+}
+
+country_event = {
+	id = egypt_sisi.80
+	title = egypt_sisi.80.t
+	desc = egypt_sisi.80.d
+	picture = GFX_russian_us_troops_together_training
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_sisi.80.a
+		trigger = { SOV = { EGY_partner_can_cooperate = yes } }
+		log = "[GetDateText]: [This.GetTag]: egypt_sisi.80.a executed"
+		EGY_instructors_from_moscow = yes
+		ai_chance = { base = 6 }
+	}
+
+	option = {
+		name = egypt_sisi.80.b
+		log = "[GetDateText]: [This.GetTag]: egypt_sisi.80.b executed"
+		EGY_the_army_trains_alone = yes
+		ai_chance = { base = 6 }
+	}
+}
+
+country_event = {
+	id = egypt_sisi.81
+	title = egypt_sisi.81.t
+	desc = egypt_sisi.81.d
+	picture = GFX_SOV_generic
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_sisi.81.a
+		log = "[GetDateText]: [This.GetTag]: egypt_sisi.81.a executed"
+		add_political_power = 25
+		newline = yes
+		FROM = {
+			EGY_moscow_opens_the_catalog = yes
+			hidden_effect = {
+				country_event = { id = egypt_sisi.50 days = 1 }
+				if = {
+					limit = { USA = { EGY_partner_can_cooperate = yes } }
+					country_event = { id = egypt_sisi.18 days = 7 }
+				}
+			}
+		}
+		ai_chance = {
+			base = 20
+			modifier = { factor = 0.2 has_opinion = { target = EGY value < -25 } }
+		}
+	}
+
+	option = {
+		name = egypt_sisi.81.b
+		log = "[GetDateText]: [This.GetTag]: egypt_sisi.81.b executed"
+		army_experience = 5
+		FROM = {
+			set_temp_variable = { partner = USA.id }
+			set_temp_variable = { cooperation_steps = 1 }
+			EGY_raise_cooperation = yes
+			hidden_effect = { country_event = { id = egypt_sisi.51 days = 1 } }
+		}
+		ai_chance = { base = 4 }
+	}
+}
+
+country_event = {
+	id = egypt_sisi.82
+	title = egypt_sisi.82.t
+	desc = egypt_sisi.82.d
+	picture = GFX_libya_generic_country_event
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_sisi.82.a
+		log = "[GetDateText]: [This.GetTag]: egypt_sisi.82.a executed"
+		FROM = {
+			EGY_shield_the_east = yes
+			newline = yes
+			EGY_haftar_pays_in_oil = yes
+			hidden_effect = { country_event = { id = egypt_sisi.50 days = 1 } }
+		}
+		ai_chance = {
+			base = 20
+			modifier = { factor = 0.2 has_opinion = { target = EGY value < -25 } }
+			modifier = { factor = 2 has_war = yes }
+		}
+	}
+
+	option = {
+		name = egypt_sisi.82.b
+		log = "[GetDateText]: [This.GetTag]: egypt_sisi.82.b executed"
+		add_political_power = 25
+		hidden_effect = { FROM = { country_event = { id = egypt_sisi.51 days = 1 } } }
+		ai_chance = { base = 4 }
+	}
+}
+
+country_event = {
+	id = egypt_sisi.83
+	title = egypt_sisi.83.t
+	desc = egypt_sisi.83.d
+	picture = GFX_gcc_meet
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_sisi.83.a
+		log = "[GetDateText]: [This.GetTag]: egypt_sisi.83.a executed"
+		FROM = {
+			EGY_lift_the_blockade = yes
+			hidden_effect = {
+				country_event = { id = egypt_sisi.50 days = 1 }
+				QAT = { country_event = { id = egypt_sisi.57 days = 2 } }
+			}
+		}
+		ai_chance = {
+			base = 15
+			modifier = { factor = 0.3 has_opinion = { target = QAT value < -75 } }
+			modifier = { factor = 2 has_opinion = { target = EGY value > 50 } }
+		}
+	}
+
+	option = {
+		name = egypt_sisi.83.b
+		log = "[GetDateText]: [This.GetTag]: egypt_sisi.83.b executed"
+		add_political_power = 25
+		FROM = {
+			EGY_drop_our_boycott = yes
+			hidden_effect = {
+				country_event = { id = egypt_sisi.51 days = 1 }
+				QAT = { country_event = { id = egypt_sisi.57 days = 2 } }
+			}
+		}
+		ai_chance = { base = 6 }
+	}
+}
+
+country_event = {
+	id = egypt_sisi.84
+	title = egypt_sisi.84.t
+	desc = egypt_sisi.84.d
+	picture = GFX_sudan_darfur_rebels
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_sisi.84.a
+		log = "[GetDateText]: [This.GetTag]: egypt_sisi.84.a executed"
+		EGY_khartoum_sends_us_home = yes
+		ai_chance = { base = 10 }
+	}
+
+	option = {
+		name = egypt_sisi.84.b
+		trigger = { SUD = { EGY_partner_can_cooperate = yes } }
+		log = "[GetDateText]: [This.GetTag]: egypt_sisi.84.b executed"
+		EGY_khartoum_sends_us_home = yes
+		newline = yes
+		EGY_pay_the_officers_in_khartoum = yes
+		ai_chance = {
+			base = 8
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+}
+
+country_event = {
+	id = egypt_sisi.89
+	title = egypt_sisi.89.t
+	desc = egypt_sisi.89.d
+	picture = GFX_USA_generic
+	is_triggered_only = yes
+
+	option = {
+		name = egypt_sisi.89.a
+		log = "[GetDateText]: [This.GetTag]: egypt_sisi.89.a executed"
+		add_opinion_modifier = { target = EGY modifier = EGY_mediated_in_cairo_opinion }
+		set_temp_variable = { treasury_change = -1 }
+		modify_treasury_effect = yes
+		FROM = {
+			set_temp_variable = { treasury_change = 1 }
+			modify_treasury_effect = yes
+			custom_effect_tooltip = EGY_washington_remembers_tt
+			hidden_effect = {
+				set_country_flag = EGY_washington_remembers
+				country_event = { id = egypt_sisi.50 days = 1 }
+			}
+		}
+		ai_chance = {
+			base = 15
+			modifier = { factor = 0.2 has_opinion = { target = EGY value < -25 } }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = egypt_sisi.89.b
+		log = "[GetDateText]: [This.GetTag]: egypt_sisi.89.b executed"
+		add_opinion_modifier = { target = EGY modifier = EGY_mediated_in_cairo_opinion }
+		add_political_power = 25
+		hidden_effect = { FROM = { country_event = { id = egypt_sisi.51 days = 1 } } }
+		ai_chance = { base = 8 }
+	}
 }
