@@ -2511,7 +2511,7 @@ calculate_debt_fx_factor = {
 			value = 1
 			if = {
 				limit = { value = no_foreign_reserve  equals = 0 }
-				divide = currency_strength
+				divide = { value = currency_strength max = 0.15 }
 				clamp = { min = 0 max = @max_debt_fx_factor }
 			}
 		}
@@ -2538,7 +2538,7 @@ calculate_interest_rate = {
 	else = {
 		# Country has debt - calculate interest rate, debt_rate, and debt_ratio
 		#Base value comes from debt/gdp ratio
-		set_variable = { debt_interest_premium = { value = debt divide = gdp_total multiply = 10 } }
+		set_variable = { debt_interest_premium = { value = debt divide = { value = gdp_total max = 0.1 } multiply = 10 } }
 
 		#CB policy rate raises sovereign borrowing premium — tighter monetary policy = costlier debt
 		#Coefficient 0.33: a 6% CB rate adds +1.98pp to interest_rate
@@ -2620,7 +2620,7 @@ calculate_interest_rate = {
 		set_variable = {
 			debt_ratio = {
 				value = debt
-				divide = gdp_total
+				divide = { value = gdp_total max = 0.1 }
 				clamp = { min = 0 max = @max_debt_ratio }
 			}
 		}
@@ -2657,7 +2657,7 @@ restructure_debt_after_financial_collapse = {
 				multiply = @financial_collapse_debt_service_target
 				divide = 0.00019
 				divide = { value = interest_rate max = 0.8 }
-				divide = debt_fx_factor
+				divide = { value = debt_fx_factor max = 0.1 }
 			}
 		}
 		# Subjects cannot default, and the service target alone can leave them at 50% interest.
@@ -6023,7 +6023,7 @@ calculate_gdp = {
 	set_variable = {
 		gdp_per_capita = {
 			value = gdp_total
-			divide = population_total_m
+			divide = { value = population_total_m max = 0.0001 }
 			clamp = { min = 0 max = 100000 }
 		}
 	}
@@ -6410,7 +6410,7 @@ calculate_migration_mechanic_values = {
 	set_variable = {
 		immigration_productivity_calculations_display = {
 			value = overall_productivity
-			divide = global.average_world_productivity
+			divide = { value = global.average_world_productivity max = 1 }
 			subtract = 1
 		}
 	}
