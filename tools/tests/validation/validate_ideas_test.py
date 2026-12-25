@@ -1444,28 +1444,13 @@ def _missing_loc_findings(tmp_path, **kwargs):
 _ABSENT = "'TAG_absent' (country) is missing loc key 'TAG_absent'"
 
 
-@pytest.mark.parametrize(
-    "flags, expected",
-    [
-        ({}, [_ABSENT]),
-        (
-            {"missing_loc": True},
-            [
-                _ABSENT,
-                "'TAG_absent' (country) is missing loc key 'TAG_absent_desc'",
-                "'TAG_no_desc' (country) is missing loc key 'TAG_no_desc_desc'",
-            ],
-        ),
-    ],
-    ids=["name keys", "with --missing-loc"],
-)
-def test_missing_localisation(tmp_path, flags, expected):
-    findings = _missing_loc_findings(tmp_path, **flags)
-    assert [message for _category, message, _file, _line in findings] == expected
+def test_missing_localisation_reports_only_name_keys(tmp_path):
+    findings = _missing_loc_findings(tmp_path)
+    assert [message for _category, message, _file, _line in findings] == [_ABSENT]
     assert findings[0][2:] == ("common/ideas/test.txt", 14)
 
 
-def test_name_and_desc_severities_follow_the_definition(tmp_path, no_vanilla_gfx):
+def test_missing_name_keys_are_errors_at_the_definition(tmp_path, no_vanilla_gfx):
     _write(tmp_path, "common/idea_tags/00_idea.txt", IDEA_TAGS)
     _write(
         tmp_path,
@@ -1483,7 +1468,7 @@ def test_name_and_desc_severities_follow_the_definition(tmp_path, no_vanilla_gfx
         ' DIRECT_idea_desc: "Direct description."\n'
         ' shared_name: "Shared Name"\n shared_name_desc: "Shared description."\n',
     )
-    validator = _validator(tmp_path, missing_loc=True)
+    validator = _validator(tmp_path)
 
     validator.validate_missing_localisation(*_defined_and_files(validator))
 
@@ -1491,11 +1476,6 @@ def test_name_and_desc_severities_follow_the_definition(tmp_path, no_vanilla_gfx
         (
             Severity.ERROR,
             "'MISSING_idea' (country) is missing loc key 'MISSING_idea'",
-            4,
-        ),
-        (
-            Severity.WARNING,
-            "'MISSING_idea' (country) is missing loc key 'MISSING_idea_desc'",
             4,
         ),
     ]
@@ -1795,7 +1775,7 @@ def _write_run_mod(tmp_path):
 
 
 def test_run_calls_every_check(tmp_path, monkeypatch):
-    validator = _validator(tmp_path, missing_loc=True, suggest_consolidation=True)
+    validator = _validator(tmp_path, missing_name_loc=True, suggest_consolidation=True)
     monkeypatch.setattr(validator, "_parse_all_ideas", lambda: ({}, {}, {"f": ["x"]}))
     validator.unused_ideas = True
     called, checks = checks_called_by_run(validator, monkeypatch)
@@ -1852,7 +1832,7 @@ def test_run(tmp_path, no_vanilla_gfx, flags, staged, expected):
 
 def test_optional_flags_enable_the_advisory_checks(tmp_path, no_vanilla_gfx):
     _write_run_mod(tmp_path)
-    validator = _validator(tmp_path, missing_loc=True, suggest_consolidation=True)
+    validator = _validator(tmp_path, missing_name_loc=True, suggest_consolidation=True)
 
     validator.run_validations()
 
@@ -1861,7 +1841,7 @@ def test_optional_flags_enable_the_advisory_checks(tmp_path, no_vanilla_gfx):
         "missing-idea-localisation",
     }
     assert any(
-        "is missing loc key 'DEAD_spirit_desc'" in issue.message
+        "is missing loc key 'DEAD_spirit'" in issue.message
         for issue in validator._issues
     )
 
@@ -1924,13 +1904,11 @@ def test_extra_cli_arguments_default_to_the_documented_values(tmp_path):
     defaults = parser.parse_args([])
     assert (
         defaults.missing_name_loc,
-        defaults.missing_loc,
         defaults.unused_ideas,
         defaults.suggest_consolidation,
-    ) == (False, False, True, False)
+    ) == (False, True, False)
     assert parser.parse_args(["--no-unused-ideas"]).unused_ideas is False
     assert parser.parse_args(["--missing-name-loc"]).missing_name_loc is True
-    assert parser.parse_args(["--missing-loc"]).missing_loc is True
     assert parser.parse_args(["--suggest-consolidation"]).suggest_consolidation is True
 
 
@@ -1999,10 +1977,10 @@ def test_strict_core_gate_fails_only_for_missing_idea_names(
             "localisation/english/MD_test_l_english.yml",
             RUN_LOC + ' DEAD_spirit: "Dead Spirit"\n',
         )
-        flags = ["--missing-loc"]
 
     assert _run_script(tmp_path, monkeypatch, *flags) == expected_code
-    missing_key = (
-        "DEAD_spirit_desc" if descriptions_only else name_override or "DEAD_spirit"
-    )
-    assert f"missing loc key '{missing_key}'" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    if descriptions_only:
+        assert "missing loc key" not in err
+    else:
+        assert f"missing loc key '{name_override or 'DEAD_spirit'}'" in err
