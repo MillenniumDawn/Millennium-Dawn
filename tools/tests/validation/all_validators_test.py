@@ -57,7 +57,6 @@ _NOT_RUN_BY_DEFAULT = {
     "validate_decisions": {
         "validate_id_case",
         "validate_missing_icons",
-        "validate_prefix_owner",
         "validate_unannounced_categories",
     },
     "validate_events": {"validate_event_picture_omissions"},

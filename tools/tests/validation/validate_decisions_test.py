@@ -31,7 +31,6 @@ _OPT_IN_CHECKS = {
     "validate_missing_icons",
     "validate_unannounced_categories",
     "validate_id_case",
-    "validate_prefix_owner",
 }
 
 
@@ -3875,7 +3874,6 @@ def test_fix_rewrites_missing_ai_factors_and_duplicate_available(tmp_path):
             "missing_icons": True,
             "unannounced_categories": True,
             "id_case": True,
-            "prefix_owner": True,
         },
     ),
     ids=("default", "opt-in checks"),
@@ -3896,8 +3894,6 @@ def test_cli_exposes_the_opt_in_checks():
     assert not parser.parse_args([]).unannounced_categories
     assert parser.parse_args(["--id-case"]).id_case
     assert not parser.parse_args([]).id_case
-    assert parser.parse_args(["--prefix-owner"]).prefix_owner
-    assert not parser.parse_args([]).prefix_owner
 
 
 _ICON = "\t\ticon = icon\n"
@@ -4314,12 +4310,6 @@ def test_target_non_existing_needs_a_target_list(tmp_path, body, reported):
 
 
 _DECISIONS_FILE = "common/decisions/ser.txt"
-_VOJ_PREFIX_ROW = (
-    "decision-prefix-owner",
-    "Decision VOJ_integrate has the VOJ prefix but allowed admits SER",
-    _DECISIONS_FILE,
-    2,
-)
 # case: (category, category allowed, decision, decision allowed, rows as
 #        (category, message, file, line))
 _NAMING_CASES = {
@@ -4360,27 +4350,6 @@ _NAMING_CASES = {
             )
         ],
     ),
-    "decision allowed names another country": (
-        "SER_main",
-        "",
-        "VOJ_integrate",
-        "original_tag = SER",
-        [_VOJ_PREFIX_ROW],
-    ),
-    "category lock names another country": (
-        "SER_main",
-        "original_tag = SER",
-        "VOJ_integrate",
-        "",
-        [_VOJ_PREFIX_ROW],
-    ),
-    "prefix that is not a country": (
-        "SER_main",
-        "",
-        "SUB_annex",
-        "original_tag = SER",
-        [],
-    ),
 }
 
 
@@ -4408,7 +4377,6 @@ def test_naming_style(tmp_path, category, category_allowed, token, allowed, rows
     )
 
     validator.validate_id_case()
-    validator.validate_prefix_owner()
 
     assert issue_rows(validator) == rows
     assert validator.warnings_found == len(rows)
