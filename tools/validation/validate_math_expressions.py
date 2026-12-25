@@ -145,6 +145,11 @@ _BELOW_LIMIT = re.compile(
 # Blocks that run once in the caller's scope, and loops that stay in it.
 _PLAIN_BLOCKS = frozenset({"if", "else_if", "else", "hidden_effect"})
 _SAME_SCOPE_LOOPS = frozenset({"for_each_loop", "for_loop_effect", "while_loop_effect"})
+# Temps these loops write when the script does not name its own.
+_LOOP_DEFAULTS = {
+    "for_each_loop": frozenset({"v", "i"}),
+    "for_loop_effect": frozenset({"v"}),
+}
 _SET_EFFECTS = frozenset({"set_variable", "set_temp_variable"})
 _CLAMP_EFFECTS = frozenset({"clamp_variable", "clamp_temp_variable"})
 _OTHER_VAR_WRITES = frozenset(
@@ -274,7 +279,7 @@ def _written_names(statements, in_limit=False, depth=0) -> set[str] | None:
             )
             if nested is None:
                 return None
-            written |= nested
+            written |= nested | _LOOP_DEFAULTS.get(key, frozenset())
     return written
 
 

@@ -622,6 +622,21 @@ _DIVISORS = {
         "v",
         [_ZERO],
     ),
+    "for_each_loop writes v by default": (
+        "set_temp_variable = { v = 5 } for_each_loop = { array = items } $",
+        "v",
+        [_ZERO],
+    ),
+    "for_each_loop writes i by default": (
+        "set_temp_variable = { i = 5 } for_each_loop = { array = items } $",
+        "i",
+        [_ZERO],
+    ),
+    "for_loop_effect writes v by default": (
+        "set_temp_variable = { v = 5 } for_loop_effect = { end = 3 $ }",
+        "v",
+        [_ZERO],
+    ),
     "global floor crosses scope": (
         "clamp_variable = { var = global.rate min = 1 } every_country = { $ }",
         _RATE,
