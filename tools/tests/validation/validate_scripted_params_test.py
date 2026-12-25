@@ -1359,11 +1359,11 @@ def test_only_contracted_calls_sharing_a_line_are_errors(tmp_path):
     validator = vsp.Validator(str(tmp_path), use_colors=False, workers=1)
     validator.run_validations()
 
+    assert validator.errors_found == 1
+    assert validator.warnings_found == 0
     assert [
         (issue.category, issue.severity, issue.line) for issue in validator._issues
     ] == [(_SHARED, vsp.Severity.ERROR, 2)]
-    assert validator.errors_found == 1
-    assert validator.warnings_found == 0
 
 
 @pytest.mark.parametrize(
