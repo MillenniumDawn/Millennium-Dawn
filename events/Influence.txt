@@ -10,16 +10,13 @@ country_event = {
 	hidden = yes
 	immediate = {
 		log = "[GetDateText]: [This.GetTag]: influence.0 executed"
-		set_variable = { five_gift_sum = gdp_total }
-		multiply_variable = { five_gift_sum = 0.05 }
+		set_variable = { five_gift_sum = { value = gdp_total multiply = 0.05 } }
 		clamp_variable = { var = five_gift_sum min = 1 max = 5000 } # Max Gift Amount Period
 
-		set_variable = { ten_gift_sum = gdp_total }
-		multiply_variable = { ten_gift_sum = 0.10 }
+		set_variable = { ten_gift_sum = { value = gdp_total multiply = 0.10 } }
 		clamp_variable = { var = ten_gift_sum min = 1 max = 5000 } # Max Gift Amount Period
 
-		set_variable = { fifteen_gift_sum = gdp_total }
-		multiply_variable = { fifteen_gift_sum = 0.15 }
+		set_variable = { fifteen_gift_sum = { value = gdp_total multiply = 0.15 } }
 		clamp_variable = { var = fifteen_gift_sum min = 1 max = 5000 } # Max Gift Amount Period
 
 		FROM = { country_event = influence.1 }
@@ -40,10 +37,9 @@ country_event = {
 		name = influence.1.a
 		log = "[GetDateText]: [This.GetTag]: influence.1.a executed"
 
-		set_temp_variable = { temp_amount_gift_sum = FROM.five_gift_sum }
-		multiply_temp_variable = { temp_amount_gift_sum = -1 }
-		custom_effect_tooltip = economic_aid_influence_value_TT
-		add_to_variable = { treasury = temp_amount_gift_sum }
+		set_temp_variable = { treasury_change = FROM.five_gift_sum }
+		multiply_temp_variable = { treasury_change = -1 }
+		modify_treasury_effect = yes
 		FROM = {
 			set_country_flag = sending_five_percent_of_gdp_@PREV
 			effect_tooltip = {
@@ -84,10 +80,9 @@ country_event = {
 	option = {
 		name = influence.1.b
 		log = "[GetDateText]: [This.GetTag]: influence.1.b executed"
-		set_temp_variable = { temp_amount_gift_sum = FROM.ten_gift_sum }
-		multiply_temp_variable = { temp_amount_gift_sum = -1 }
-		custom_effect_tooltip = economic_aid_influence_value_TT
-		add_to_variable = { treasury = temp_amount_gift_sum }
+		set_temp_variable = { treasury_change = FROM.ten_gift_sum }
+		multiply_temp_variable = { treasury_change = -1 }
+		modify_treasury_effect = yes
 		FROM = {
 			set_country_flag = sending_ten_percent_of_gdp_@PREV
 			effect_tooltip = {
@@ -128,10 +123,9 @@ country_event = {
 		name = influence.1.c
 		log = "[GetDateText]: [This.GetTag]: influence.1.c executed"
 
-		set_temp_variable = { temp_amount_gift_sum = FROM.fifteen_gift_sum }
-		multiply_temp_variable = { temp_amount_gift_sum = -1 }
-		custom_effect_tooltip = economic_aid_influence_value_TT
-		add_to_variable = { treasury = temp_amount_gift_sum }
+		set_temp_variable = { treasury_change = FROM.fifteen_gift_sum }
+		multiply_temp_variable = { treasury_change = -1 }
+		modify_treasury_effect = yes
 		FROM = {
 			set_country_flag = sending_fifteen_percent_of_gdp_@PREV
 			effect_tooltip = {
@@ -269,7 +263,7 @@ country_event = {
 		if = {
 			limit = { has_country_flag = sending_five_percent_of_gdp_@FROM }
 
-			set_temp_variable = { temp_amount_gift_sum = five_gift_sum }
+			set_temp_variable = { treasury_change = five_gift_sum }
 
 			custom_effect_tooltip = accept_money
 			set_temp_variable = { percent_change = 2 }
@@ -280,7 +274,7 @@ country_event = {
 		else_if = {
 			limit = { has_country_flag = sending_ten_percent_of_gdp_@FROM }
 
-			set_temp_variable = { temp_amount_gift_sum = ten_gift_sum }
+			set_temp_variable = { treasury_change = ten_gift_sum }
 
 			custom_effect_tooltip = accept_money
 			set_temp_variable = { percent_change = 4 }
@@ -291,7 +285,7 @@ country_event = {
 		else_if = {
 			limit = { has_country_flag = sending_fifteen_percent_of_gdp_@FROM }
 
-			set_temp_variable = { temp_amount_gift_sum = fifteen_gift_sum }
+			set_temp_variable = { treasury_change = fifteen_gift_sum }
 
 			custom_effect_tooltip = accept_money
 			set_temp_variable = { percent_change = 6 }
@@ -300,8 +294,7 @@ country_event = {
 			add_opinion_modifier = { target = FROM modifier = given_gift_fifteen }
 		}
 
-		custom_effect_tooltip = economic_aid_influence_value_TT
-		add_to_variable = { treasury = temp_amount_gift_sum }
+		modify_treasury_effect = yes
 
 		clr_country_flag = sending_five_percent_of_gdp_@FROM
 		clr_country_flag = sending_ten_percent_of_gdp_@FROM
@@ -383,19 +376,18 @@ country_event = {
 		# Returns Funds to the Influencer Nation
 		if = {
 			limit = { has_country_flag = sending_five_percent_of_gdp_@FROM }
-			set_temp_variable = { temp_amount_gift_sum = five_gift_sum }
+			set_temp_variable = { treasury_change = five_gift_sum }
 		}
 		else_if = {
 			limit = { has_country_flag = sending_ten_percent_of_gdp_@FROM }
-			set_temp_variable = { temp_amount_gift_sum = ten_gift_sum }
+			set_temp_variable = { treasury_change = ten_gift_sum }
 		}
 		else_if = {
 			limit = { has_country_flag = sending_fifteen_percent_of_gdp_@FROM }
-			set_temp_variable = { temp_amount_gift_sum = fifteen_gift_sum }
+			set_temp_variable = { treasury_change = fifteen_gift_sum }
 		}
 		FROM = {
-			custom_effect_tooltip = economic_aid_influence_value_TT
-			add_to_variable = { treasury = temp_amount_gift_sum }
+			modify_treasury_effect = yes
 
 			country_event = diplomatic_response.2
 		}
@@ -724,20 +716,13 @@ country_event = {
 		else_if = { limit = { has_government = fascism }
 			add_to_temp_variable = { fail_influence_multiplier = influence_fascism }
 		}
-		multiply_temp_variable = { fail_influence_multiplier = 0.01 }
-		add_to_temp_variable = { fail_influence_multiplier = stability }
-
-		multiply_variable = { fail_factor_biggest = fail_influence_multiplier }
+		set_variable = { fail_factor_biggest = { value = fail_factor_biggest multiply = { value = fail_influence_multiplier multiply = 0.01 add = stability } } }
 
 		## Coup success rate ##
 		# Base success rate is popularity of the attacking Outlook
 		# This is multiplied by how much foreign influence there is in support for the attacking Outlook
 		if = { limit = { FROM = { has_government = democratic } }
-			set_variable = { success_factor_biggest = party_popularity@democratic }
-
-			set_temp_variable = { success_influence_multiplier = influence_democratic }
-			multiply_temp_variable = { success_influence_multiplier = 0.01 }
-			multiply_variable = { success_factor_biggest = success_influence_multiplier }
+			set_variable = { success_factor_biggest = { value = party_popularity@democratic multiply = { value = influence_democratic multiply = 0.01 } } }
 
 			# Storing the biggest party
 			set_temp_variable = { prevmax_temp = 0 }
@@ -785,11 +770,7 @@ country_event = {
 			}
 		}
 		else_if = { limit = { FROM = { has_government = neutrality } }
-			set_variable = { success_factor_biggest = party_popularity@neutrality }
-
-			set_temp_variable = { success_influence_multiplier = influence_neutrality }
-			multiply_temp_variable = { success_influence_multiplier = 0.01 }
-			multiply_variable = { success_factor_biggest = success_influence_multiplier }
+			set_variable = { success_factor_biggest = { value = party_popularity@neutrality multiply = { value = influence_neutrality multiply = 0.01 } } }
 
 			#storing biggest party
 			set_temp_variable = { prevmax_temp = 0 }
@@ -877,11 +858,7 @@ country_event = {
 			}
 		}
 		else_if = { limit = { FROM = { has_government = communism } }
-			set_variable = { success_factor_biggest = party_popularity@communism }
-
-			set_temp_variable = { success_influence_multiplier = influence_communism }
-			multiply_temp_variable = { success_influence_multiplier = 0.01 }
-			multiply_variable = { success_factor_biggest = success_influence_multiplier }
+			set_variable = { success_factor_biggest = { value = party_popularity@communism multiply = { value = influence_communism multiply = 0.01 } } }
 
 			#storing biggest party
 			set_temp_variable = { prevmax_temp = 0 }
@@ -949,11 +926,7 @@ country_event = {
 			}
 		}
 		else_if = { limit = { FROM = { has_government = nationalist } }
-			set_variable = { success_factor_biggest = party_popularity@nationalist }
-
-			set_temp_variable = { success_influence_multiplier = influence_nationalist }
-			multiply_temp_variable = { success_influence_multiplier = 0.01 }
-			multiply_variable = { success_factor_biggest = success_influence_multiplier }
+			set_variable = { success_factor_biggest = { value = party_popularity@nationalist multiply = { value = influence_nationalist multiply = 0.01 } } }
 
 			#storing biggest party
 			set_temp_variable = { prevmax_temp = 0 }
@@ -1000,11 +973,7 @@ country_event = {
 			}
 		}
 		else_if = { limit = { FROM = { has_government = fascism } }
-			set_variable = { success_factor_biggest = party_popularity@fascism }
-
-			set_temp_variable = { success_influence_multiplier = influence_fascism }
-			multiply_temp_variable = { success_influence_multiplier = 0.01 }
-			multiply_variable = { success_factor_biggest = success_influence_multiplier }
+			set_variable = { success_factor_biggest = { value = party_popularity@fascism multiply = { value = influence_fascism multiply = 0.01 } } }
 
 			#storing biggest party
 			set_temp_variable = { prevmax_temp = 0 }
@@ -1031,11 +1000,15 @@ country_event = {
 			}
 		}
 
-		set_temp_variable = { influence_defense_modifier = 1 }
-		subtract_from_temp_variable = { influence_defense_modifier = modifier@foreign_influence_defense_modifier }
+		set_temp_variable = { influence_defense_modifier = { value = 1 subtract = modifier@foreign_influence_defense_modifier } }
 		FROM = {
-			add_to_temp_variable = { influence_defense_modifier = modifier@foreign_influence_modifier }
-			add_to_temp_variable = { influence_defense_modifier = modifier@influence_coup_modifier }
+			set_temp_variable = {
+				influence_defense_modifier = {
+					value = influence_defense_modifier
+					add = modifier@foreign_influence_modifier
+					add = modifier@influence_coup_modifier
+				}
+			}
 
 			# Infiltrated services back the coup, at the same 0.15 per token the coup operation gives its revolters
 			if = { limit = { has_operation_token = { tag = ROOT token = token_army } }
@@ -1055,9 +1028,7 @@ country_event = {
 		### Chance of civil war ###
 		#Base chance is from the popularity of all other Outlooks except defending and attacking
 		#More pluralistic -> higher chance of civil war
-		set_variable = { civil_war_factor = stability }
-		multiply_variable = { civil_war_factor = -1 }
-		add_to_variable = { civil_war_factor = 1 }
+		set_variable = { civil_war_factor = { value = stability multiply = -1 add = 1 } }
 
 		#Modify civil war chance based on the influence of "neutral" Outlooks
 		set_temp_variable = { civil_war_influence_multiplier = 100 }
@@ -2291,8 +2262,8 @@ country_event = {
 		trigger = {
 			OR = {
 				has_equipment = { infantry_weapons_type > 250 }
-				has_equipment = { L_AT_Equipment > 10 }
-				has_equipment = { AA_Equipment > 10 }
+				has_equipment = { anti_tank_type > 10 }
+				has_equipment = { anti_air_type > 10 }
 			}
 		}
 		log = "[GetDateText]: [This.GetTag]: influence.52.a executed"
@@ -2341,7 +2312,7 @@ country_event = {
 		name = influence.52.e
 		trigger = {
 			OR = {
-				has_equipment = { H_AT_Equipment > 10 }
+				has_equipment = { heavy_anti_tank_type > 10 }
 				AND = {
 					has_dlc = "Gotterdammerung"
 					has_equipment = { sam_missile_equipment > 5 }
@@ -2403,8 +2374,8 @@ country_event = {
 			limit = { has_country_flag = shipment_of_infantry_weapons }
 			effect_tooltip = {
 				send_equipment = { type = infantry_weapons_type amount = 250 target = event_target:military_aid_target }
-				send_equipment = { type = L_AT_Equipment amount = 10 target = event_target:military_aid_target }
-				send_equipment = { type = AA_Equipment amount = 10 target = event_target:military_aid_target }
+				send_equipment = { type = anti_tank_type amount = 10 target = event_target:military_aid_target }
+				send_equipment = { type = anti_air_type amount = 10 target = event_target:military_aid_target }
 			}
 		}
 		else_if = {
@@ -2419,7 +2390,7 @@ country_event = {
 		else_if = {
 			limit = { has_country_flag = sending_modern_equipment_package }
 			effect_tooltip = {
-				send_equipment = { type = H_AT_Equipment amount = 10 target = event_target:military_aid_target }
+				send_equipment = { type = heavy_anti_tank_type amount = 10 target = event_target:military_aid_target }
 				if = {
 					limit = { has_dlc = "Gotterdammerung" }
 					send_equipment = { type = sam_missile_equipment amount = 5 target = event_target:military_aid_target }
@@ -2454,8 +2425,8 @@ country_event = {
 			limit = { has_country_flag = shipment_of_infantry_weapons }
 			effect_tooltip = {
 				send_equipment = { type = infantry_weapons_type amount = 750 target = event_target:military_aid_target }
-				send_equipment = { type = L_AT_Equipment amount = 30 target = event_target:military_aid_target }
-				send_equipment = { type = AA_Equipment amount = 30 target = event_target:military_aid_target }
+				send_equipment = { type = anti_tank_type amount = 30 target = event_target:military_aid_target }
+				send_equipment = { type = anti_air_type amount = 30 target = event_target:military_aid_target }
 			}
 		}
 		else_if = {
@@ -2470,7 +2441,7 @@ country_event = {
 		else_if = {
 			limit = { has_country_flag = sending_modern_equipment_package }
 			effect_tooltip = {
-				send_equipment = { type = H_AT_Equipment amount = 30 target = event_target:military_aid_target }
+				send_equipment = { type = heavy_anti_tank_type amount = 30 target = event_target:military_aid_target }
 				if = {
 					limit = { has_dlc = "Gotterdammerung" }
 					send_equipment = { type = sam_missile_equipment amount = 15 target = event_target:military_aid_target }
@@ -2506,8 +2477,8 @@ country_event = {
 			limit = { has_country_flag = shipment_of_infantry_weapons }
 			effect_tooltip = {
 				send_equipment = { type = infantry_weapons_type amount = 1250 target = event_target:military_aid_target }
-				send_equipment = { type = L_AT_Equipment amount = 50 target = event_target:military_aid_target }
-				send_equipment = { type = AA_Equipment amount = 50 target = event_target:military_aid_target }
+				send_equipment = { type = anti_tank_type amount = 50 target = event_target:military_aid_target }
+				send_equipment = { type = anti_air_type amount = 50 target = event_target:military_aid_target }
 			}
 		}
 		else_if = {
@@ -2522,7 +2493,7 @@ country_event = {
 		else_if = {
 			limit = { has_country_flag = sending_modern_equipment_package }
 			effect_tooltip = {
-				send_equipment = { type = H_AT_Equipment amount = 50 target = event_target:military_aid_target }
+				send_equipment = { type = heavy_anti_tank_type amount = 50 target = event_target:military_aid_target }
 				if = {
 					limit = { has_dlc = "Gotterdammerung" }
 					send_equipment = { type = sam_missile_equipment amount = 25 target = event_target:military_aid_target }
@@ -2598,10 +2569,8 @@ country_event = {
 		if = {
 			limit = { FROM = { has_country_flag = shipment_of_infantry_weapons } }
 			FROM = { clr_country_flag = shipment_of_infantry_weapons }
-			set_temp_variable = { infantry_amount = 250 }
-			multiply_temp_variable = { infantry_amount = aid_size_mult }
-			set_temp_variable = { support_amount = 10 }
-			multiply_temp_variable = { support_amount = aid_size_mult }
+			set_temp_variable = { infantry_amount = { value = 250 multiply = aid_size_mult } }
+			set_temp_variable = { support_amount = { value = 10 multiply = aid_size_mult } }
 			FROM = {
 				if = {
 					limit = { has_equipment = { infantry_weapons_type > 250 } }
@@ -2612,17 +2581,17 @@ country_event = {
 					}
 				}
 				if = {
-					limit = { has_equipment = { L_AT_Equipment > 10 } }
+					limit = { has_equipment = { anti_tank_type > 10 } }
 					send_equipment = {
-						type = L_AT_Equipment
+						type = anti_tank_type
 						amount = support_amount
 						target = PREV
 					}
 				}
 				if = {
-					limit = { has_equipment = { AA_Equipment > 10 } }
+					limit = { has_equipment = { anti_air_type > 10 } }
 					send_equipment = {
-						type = AA_Equipment
+						type = anti_air_type
 						amount = support_amount
 						target = PREV
 					}
@@ -2637,8 +2606,7 @@ country_event = {
 		if = {
 			limit = { FROM = { has_country_flag = forwarding_light_armor_vehicles } }
 			FROM = { clr_country_flag = forwarding_light_armor_vehicles }
-			set_temp_variable = { vehicle_amount = 10 }
-			multiply_temp_variable = { vehicle_amount = aid_size_mult }
+			set_temp_variable = { vehicle_amount = { value = 10 multiply = aid_size_mult } }
 			FROM = {
 				if = {
 					limit = { has_equipment = { medium_tank_chassis > 10 } }
@@ -2682,15 +2650,13 @@ country_event = {
 		if = {
 			limit = { FROM = { has_country_flag = sending_modern_equipment_package } }
 			FROM = { clr_country_flag = sending_modern_equipment_package }
-			set_temp_variable = { modern_amount = 10 }
-			multiply_temp_variable = { modern_amount = aid_size_mult }
-			set_temp_variable = { drone_amount = 5 }
-			multiply_temp_variable = { drone_amount = aid_size_mult }
+			set_temp_variable = { modern_amount = { value = 10 multiply = aid_size_mult } }
+			set_temp_variable = { drone_amount = { value = 5 multiply = aid_size_mult } }
 			FROM = {
 				if = {
-					limit = { has_equipment = { H_AT_Equipment > 10 } }
+					limit = { has_equipment = { heavy_anti_tank_type > 10 } }
 					send_equipment = {
-						type = H_AT_Equipment
+						type = heavy_anti_tank_type
 						amount = modern_amount
 						target = PREV
 					}
@@ -2772,8 +2738,8 @@ country_event = {
 			modifier = { #Sacrifice Influence for free guns
 				OR = {
 					has_equipment = { infantry_weapons_type < 250 }
-					has_equipment = { L_AT_Equipment < 10 }
-					has_equipment = { AA_Equipment < 10 }
+					has_equipment = { anti_tank_type < 10 }
+					has_equipment = { anti_air_type < 10 }
 				}
 				factor = 100
 			}

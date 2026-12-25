@@ -295,19 +295,13 @@ country_event = {
 	option = {
 		name = kim_jong_il_death.3.a
 		add_political_power = 100
-		hidden_effect = {
-			80 = {
-				add_to_variable = { var = NKO_kim_jong_un value = 6 }
-				clamp_variable = { var = NKO_kim_jong_un min = 0 max = 100 }
-				subtract_from_variable = { var = NKO_kim_jong_nam value = 6 }
-				clamp_variable = { var = NKO_kim_jong_nam min = 0 max = 100 }
-			}
-			20 = {
-				add_to_variable = { var = NKO_kim_jong_nam value = 2 }
-				clamp_variable = { var = NKO_kim_jong_nam min = 0 max = 100 }
-				subtract_from_variable = { var = NKO_kim_jong_un value = 2 }
-				clamp_variable = { var = NKO_kim_jong_un min = 0 max = 100 }
-			}
+		80 = {
+			set_variable = { NKO_kim_jong_un = { value = NKO_kim_jong_un add = 6 clamp = { min = 0 max = 100 } } }
+			set_variable = { NKO_kim_jong_nam = { value = NKO_kim_jong_nam subtract = 6 clamp = { min = 0 max = 100 } } }
+		}
+		20 = {
+			set_variable = { NKO_kim_jong_nam = { value = NKO_kim_jong_nam add = 2 clamp = { min = 0 max = 100 } } }
+			set_variable = { NKO_kim_jong_un = { value = NKO_kim_jong_un subtract = 2 clamp = { min = 0 max = 100 } } }
 		}
 		log = "[GetDateText]: [This.GetTag]: kim_jong_il_death.3.a executed"
 	}
@@ -336,10 +330,12 @@ news_event = {
 	option = {
 		name = kim_jong_il_death.4.b
 		trigger = {
-			OR = {
-				has_idea = large_power
-				has_idea = great_power
-				has_idea = super_power
+			NOT = {
+				OR = {
+					has_idea = non_power
+					has_idea = minor_power
+					has_idea = regional_power
+				}
 			}
 		}
 		ai_chance = { base = 100 }
@@ -368,10 +364,12 @@ news_event = {
 	option = {
 		name = kim_jong_il_death.5.b
 		trigger = {
-			OR = {
-				has_idea = large_power
-				has_idea = great_power
-				has_idea = super_power
+			NOT = {
+				OR = {
+					has_idea = non_power
+					has_idea = minor_power
+					has_idea = regional_power
+				}
 			}
 		}
 		ai_chance = { base = 100 }
@@ -402,10 +400,12 @@ news_event = {
 		name = kim_jong_il_death.6.b
 		trigger = {
 			NOT = { tag = KOR }
-			OR = {
-				has_idea = large_power
-				has_idea = great_power
-				has_idea = super_power
+			NOT = {
+				OR = {
+					has_idea = non_power
+					has_idea = minor_power
+					has_idea = regional_power
+				}
 			}
 		}
 		ai_chance = { base = 100 }
@@ -439,10 +439,8 @@ country_event = {
 		name = kim_jong_il_death.7.a
 		log = "[GetDateText]: [This.GetTag]: kim_jong_il_death.7.a executed" #Tell Kim Jong-un about this information.
 		NKO = {
-			add_to_variable = { var = NKO_kim_jong_un value = 5 }
-			clamp_variable = { var = NKO_kim_jong_un min = 0 max = 100 }
-			subtract_from_variable = { var = NKO_kim_jong_nam value = 5 }
-			clamp_variable = { var = NKO_kim_jong_nam min = 0 max = 100 }
+			set_variable = { NKO_kim_jong_un = { value = NKO_kim_jong_un add = 5 clamp = { min = 0 max = 100 } } }
+			set_variable = { NKO_kim_jong_nam = { value = NKO_kim_jong_nam subtract = 5 clamp = { min = 0 max = 100 } } }
 		}
 		ai_chance = {
 			base = 50
@@ -1808,7 +1806,7 @@ country_event = {
 			limit = { hidden_trigger = { check_variable = { NKO_spa_eq_reward = 7 } } }
 			NKO_spa_give_latest_sp_rocket_arty = yes
 		}
-		hidden_effect = { clear_variable = NKO_spa_eq_reward }
+		clear_variable = NKO_spa_eq_reward
 	}
 }
 
@@ -1943,7 +1941,13 @@ country_event = {
 
 	option = {
 		name = NKO_spa.27.factory_take
-		trigger = { has_country_flag = NKO_spa_27_rolled_factory }
+		trigger = {
+			has_country_flag = NKO_spa_27_rolled_factory
+			any_owned_state = {
+				is_controlled_by = ROOT
+				is_capital = no
+			}
+		}
 		log = "[GetDateText]: [Root.GetTag]: NKO_spa.27.factory_take executed"
 		random_owned_controlled_state = {
 			limit = { is_capital = no }
@@ -1988,7 +1992,13 @@ country_event = {
 
 	option = {
 		name = NKO_spa.27.military_take
-		trigger = { has_country_flag = NKO_spa_27_rolled_military }
+		trigger = {
+			has_country_flag = NKO_spa_27_rolled_military
+			any_owned_state = {
+				is_controlled_by = ROOT
+				is_capital = no
+			}
+		}
 		log = "[GetDateText]: [Root.GetTag]: NKO_spa.27.military_take executed"
 		random_owned_controlled_state = {
 			limit = { is_capital = no }
@@ -2027,7 +2037,13 @@ country_event = {
 
 	option = {
 		name = NKO_spa.27.refinery_take
-		trigger = { has_country_flag = NKO_spa_27_rolled_refinery }
+		trigger = {
+			has_country_flag = NKO_spa_27_rolled_refinery
+			any_owned_state = {
+				is_controlled_by = ROOT
+				is_capital = no
+			}
+		}
 		log = "[GetDateText]: [Root.GetTag]: NKO_spa.27.refinery_take executed"
 		random_owned_controlled_state = {
 			limit = { is_capital = no }
@@ -2058,6 +2074,10 @@ country_event = {
 			NOT = { has_country_flag = NKO_spa_27_rolled_factory }
 			NOT = { has_country_flag = NKO_spa_27_rolled_military }
 			NOT = { has_country_flag = NKO_spa_27_rolled_refinery }
+			any_owned_state = {
+				is_controlled_by = ROOT
+				is_capital = no
+			}
 		}
 		log = "[GetDateText]: [Root.GetTag]: NKO_spa.27.agri_take executed"
 		random_owned_controlled_state = {
@@ -2127,7 +2147,13 @@ country_event = {
 	is_triggered_only = yes
 	fire_only_once = yes
 
-	trigger = { NKO_spa_mechanic_enabled = yes }
+	trigger = {
+		NKO_spa_mechanic_enabled = yes
+		any_owned_state = {
+			is_controlled_by = ROOT
+			is_capital = no
+		}
+	}
 
 	option = {
 		name = NKO_spa.32.a
@@ -2360,7 +2386,13 @@ country_event = {
 	is_triggered_only = yes
 	fire_only_once = yes
 
-	trigger = { NKO_spa_mechanic_enabled = yes }
+	trigger = {
+		NKO_spa_mechanic_enabled = yes
+		any_owned_state = {
+			is_controlled_by = ROOT
+			is_capital = no
+		}
+	}
 
 	option = {
 		name = NKO_spa.47.a
@@ -3953,6 +3985,12 @@ country_event = {
 
 	option = {
 		name = NKO_spa.54.factory
+		trigger = {
+			any_owned_state = {
+				is_controlled_by = ROOT
+				is_capital = no
+			}
+		}
 		log = "[GetDateText]: [Root.GetTag]: NKO_spa.54.factory executed"
 		random_owned_controlled_state = {
 			limit = { is_capital = no }

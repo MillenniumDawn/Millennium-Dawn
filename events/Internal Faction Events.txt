@@ -707,8 +707,7 @@ country_event = {
 		log = "[GetDateText]: [This.GetTag]: internal_factions_events.9.o1 executed"	#Buy some shares
 		set_temp_variable = { treasury_change = { value = gdp_total multiply = -0.04 } }
 		modify_treasury_effect = yes
-		set_temp_variable = { int_investment_change = treasury_change }
-		multiply_temp_variable = { int_investment_change = -1 }
+		set_temp_variable = { int_investment_change = { value = treasury_change multiply = -1 } }
 		modify_international_investment_effect = yes
 
 		set_country_flag = { flag = industry_lists_exchange value = 1 days = 90 }
@@ -1266,10 +1265,8 @@ country_event = {
 		set_temp_variable = { temp_opinion = 3 }
 		change_farmers_opinion = yes
 
-		set_temp_variable = { gdp_percent = gdp_total }
-		multiply_temp_variable = { gdp_percent = -0.1 }
 
-		set_temp_variable = { treasury_change = gdp_percent }
+		set_temp_variable = { treasury_change = { value = gdp_total multiply = -0.1 } }
 		modify_treasury_effect = yes
 		ai_chance = {
 			base = 1
@@ -1403,8 +1400,6 @@ country_event = {
 		change_the_military_opinion = yes
 		set_temp_variable = { temp_opinion = 10 }
 		change_defense_industry_opinion = yes
-		set_temp_variable = { treasury_change = -13 }
-		modify_treasury_effect = yes
 
 		random_neighbor_country = { # adds negative opinion modifier to a random neighbour
 			limit = {
@@ -1447,7 +1442,11 @@ country_event = {
 			}
 		}
 
+		set_temp_variable = { skip_payment = 1 }
 		two_random_arms_factory = yes
+		set_temp_variable = { skip_payment = 0 }
+		set_temp_variable = { treasury_change = -28 }
+		modify_treasury_effect = yes
 		ai_chance = {
 			base = 1
 			modifier = { factor = 0 check_variable = { treasury < 28 } }
@@ -1494,8 +1493,7 @@ country_event = {
 		set_temp_variable = { temp_opinion = 10 }
 		change_maritime_industry_opinion = yes
 
-		set_temp_variable = { mar_industry_calculator = gdp_total }
-		multiply_temp_variable = { mar_industry_calculator = 0.002 }
+		set_temp_variable = { mar_industry_calculator = { value = gdp_total multiply = 0.002 } }
 		custom_effect_tooltip = internal_factions_events_additional_expense_tt
 
 		set_country_flag = { flag = MAR_industry_subsidies days = 180 value = 1 }
@@ -1853,8 +1851,7 @@ country_event = {
 		set_temp_variable = { temp_opinion = 10 }
 		change_maritime_industry_opinion = yes
 
-		set_temp_variable = { mar_industry_calculator = gdp_total }
-		multiply_temp_variable = { mar_industry_calculator = 0.002 }
+		set_temp_variable = { mar_industry_calculator = { value = gdp_total multiply = 0.002 } }
 		custom_effect_tooltip = internal_factions_events_additional_expense_tt
 
 		set_country_flag = { flag = MAR_industry_subsidies days = 180 value = 1 }
@@ -2008,8 +2005,7 @@ country_event = {
 		name = internal_factions_events.27.o1
 		log = "[GetDateText]: [This.GetTag]: internal_factions_events.27.o1 executed"
 
-		set_temp_variable = { mar_industry_calculator = gdp_total }
-		multiply_temp_variable = { mar_industry_calculator = 0.002 }
+		set_temp_variable = { mar_industry_calculator = { value = gdp_total multiply = 0.002 } }
 		custom_effect_tooltip = internal_factions_events_additional_expense_tt # Calculator Tooltip
 
 		set_temp_variable = { temp_opinion = 15 }
@@ -2219,8 +2215,7 @@ country_event = {
 	option = {
 		name = internal_factions_events.29.a
 		log = "[GetDateText]: [This.GetTag]: internal_factions_events.29.a executed"
-		set_variable = { reduction_target_farmers_tax_rate = corporate_tax_rate }
-		subtract_from_variable = { reduction_target_farmers_tax_rate = 5 }
+		set_variable = { reduction_target_farmers_tax_rate = { value = corporate_tax_rate subtract = 5 } }
 
 		activate_mission = reduce_taxes_farmer_mission
 		set_country_flag = { flag = FARM_recently_requested_tax_cuts value = 1 days = 270 }
@@ -2538,6 +2533,10 @@ country_event = {
 		}
 		check_variable = { agriculture_district_total > 0 }
 		NOT = { has_country_flag = recent_agricultural_industry_office_conversion }
+		any_owned_state = {
+			is_controlled_by = ROOT
+			agriculture_district > 0
+		}
 	}
 
 	mean_time_to_happen = {
@@ -2598,7 +2597,7 @@ country_event = {
 
 		random_owned_controlled_state = {
 			limit = {
-				check_variable = { building_level@agriculture_district > 0 }
+				agriculture_district > 0
 			}
 			remove_building = {
 				type = agriculture_district
@@ -2665,8 +2664,9 @@ country_event = {
 		check_variable = { agriculture_district_total > 0 }
 		NOT = { has_country_flag = recent_agricultural_industry_dockyard_conversion }
 		any_owned_state = {
+			is_controlled_by = ROOT
 			is_coastal = yes
-			check_variable = { building_level@agriculture_district > 0 }
+			agriculture_district > 0
 		}
 	}
 
@@ -2728,7 +2728,7 @@ country_event = {
 		random_owned_controlled_state = {
 			limit = {
 				is_coastal = yes
-				check_variable = { building_level@agriculture_district > 0 }
+				agriculture_district > 0
 			}
 			remove_building = {
 				type = agriculture_district
@@ -4446,12 +4446,19 @@ country_event = {
 	# Approve expansion
 	option = {
 		name = internal_factions_events.55.o1
+		trigger = {
+			any_owned_state = {
+				is_controlled_by = ROOT
+				is_coastal = yes
+				free_building_slots = { building = dockyard size > 0 include_locked = no include_constructions = yes }
+			}
+		}
 		log = "[GetDateText]: [This.GetTag]: internal_factions_events.55.o1 executed"
 		set_temp_variable = { treasury_change = { value = gdp_total multiply = -0.015 } }
 		modify_treasury_effect = yes
 		set_temp_variable = { temp_opinion = 10 }
 		change_maritime_industry_opinion = yes
-		random_owned_state = {
+		random_owned_controlled_state = {
 			limit = {
 				is_coastal = yes
 				free_building_slots = { building = dockyard size > 0 include_locked = no include_constructions = yes }

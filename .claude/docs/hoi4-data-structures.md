@@ -15,6 +15,15 @@ national identity. Use `original_tag` for nation-restricted objects such as MIOs
 slotted ideas; use `tag` only when the literal current tag matters. Unslotted ideas
 have separate rules in [Idea Reference](idea-reference.md).
 
+- If a country disappears and its dynamic successor survives, `TAG = { ... }`,
+  `country_exists = TAG` and stored country references can all resolve to the
+  successor. None of those checks proves the original country survived.
+- Character tokens resolve in the current country. Enter the character's owner's
+  scope before using the token, especially after a civil war splits the roster.
+- In state scope, storing `THIS` as a value stores a negative scope reference, not
+  the numeric state ID. Use the reference to scope back into the state, not as an
+  array index or a number to compare with a state ID.
+
 ## State and naming
 
 - Prefix country-specific variables and flags with `TAG_`, globals with `GLOBAL_`,
@@ -50,6 +59,12 @@ my_var@PREV               # targeted variable: one value per target country
   `check_variable = { my_var@PREV > 0 }`, `clear_variable = my_var@PREV`. Vanilla La
   Resistance uses this form. When code has to loop over the related countries, use a
   partner array on the owner instead.
+- When `source` holds a country, `value = var:source.some_array^i` reads zero.
+  Enter the stored scope first: `var:source = { set_temp_variable = { result = some_array^i } }`.
+  Read `result` by bare name back in the caller. `var:some_array^i = { ... }` is
+  a scope switch, not a value read.
+- `find_lowest_in_array` returns the last index tied for the lowest value. For
+  `[2, 0, 0]` it returns index 2, not 1.
 - Arrays cap at 1000 elements. `add_to_array` past index 999 silently does nothing.
 - In a loop, `value = v` holds the scalar element, not an array reference. Scope with
   `var:v = { ... }` or `var:ARRAY^i = { ... }`. Never `var:v^i`.
@@ -77,8 +92,9 @@ the first write instead:
 
 Use a math expression instead of a chain of `set_temp_variable`, `add_to_variable`, and
 `multiply_variable` when the goal is a calculated value. The engine evaluates it in one
-pass, which matters most on hot paths. Keep a temp only when an intermediate is reused,
-or for `modulo_variable` and `clamp_variable`, which do not take expressions.
+pass, which matters most on hot paths. Keep a temp only when an intermediate is reused.
+Keep `modulo_variable` as its own step: `mod` gives different results on fractional or
+negative operands.
 
 The expression is the value of the effect: a base `value = ...` followed by statements
 that mutate an accumulator. Two equivalent shapes:
@@ -105,6 +121,23 @@ set_temp_variable = {
 It is also valid as the value of `add_to_variable`, `subtract_from_variable`,
 `multiply_variable`, and `divide_variable`. A self-referencing
 `set_variable = { X = { value = X  add = { ... } } }` reads the pre-write value.
+
+### Folding a chain
+
+Adjacent ops on one variable fold into one expression:
+
+- A chain that starts with `set` uses that value as the base. Any other chain starts from
+  the variable itself: `set_variable = { X = { value = X  add = 5 } }`.
+- `clamp_variable` folds in too, but the names flip. The expression `min = N` keeps the
+  lower value, so it caps. `max = N` keeps the higher value, so it floors.
+  `clamp_variable = { var = X min = 0 }` becomes `max = 0`, `max = 100` becomes
+  `min = 100`, and both bounds become `clamp = { min = 0 max = 100 }`.
+- Keep `clamp_variable` when it has both bounds and either one is a variable. `clamp`
+  differs from it when the upper bound drops below the lower one.
+- A later step that reads the variable itself gets the stored value, not the running
+  result. Split the chain there.
+- Folding drops the 3-decimal rounding between steps, so a result can change in the
+  last decimal.
 
 Traps:
 
@@ -140,9 +173,14 @@ is itself an expression, so they nest. Full list:
 
 A statement in that file is valid. For anything else, grep MD and vanilla for precedent,
 since the engine silently zeroes what it cannot parse. Operands confirmed working:
-`array^i`, `array^num`, nested operand blocks, `ROOT.`/`THIS.`/`PREV.` reads, and
-targeted game variables (`opinion@PREV`, `building_level@X`, `modifier@X`). Those are
-plain variables: use them directly, with no temp copy.
+`array^i`, `array^num`, nested operand blocks, `ROOT.`/`THIS.`/`PREV.`/`global.` reads,
+tag reads such as `COL.oil_exports`, `var:` reads, and targeted game variables
+(`opinion@PREV`, `building_level@X`, `modifier@X`). Those are plain variables: use them
+directly, with no temp copy.
+
+State-id reads (`145.X`) have no precedent. Scope into the state instead, where temp
+variables still read: `145 = { set_variable = { X = { value = X  add = change } } }`.
+Uppercase `GLOBAL.` reads (`events/PreahVihear.txt`) are not yet confirmed by a load.
 
 `validate_math_expressions.py` reports the sibling form and `FROM` reads in CI.
 
@@ -240,7 +278,14 @@ any_of_scopes = {           # scopes into each element
 Bare variable checks, array checks, and variable writes produce no useful tooltip. Give
 visible requirements a `custom_trigger_tooltip` and summarize effects with
 `custom_effect_tooltip`, or use an effect's `tooltip = KEY` form. Verify the rendered
-tooltip of a localised scripted trigger before relying on it.
+tooltip of a localised scripted trigger before relying on it. A `hidden_effect`
+around bare variable writes alone hides nothing. Keep it when it also hides other
+effects or an explicit tooltip.
+
+To draw a tooltip the engine runs the contents of each effect scope block (`TAG = { }`,
+`var:x = { }`) twice and skips `for_each_loop`. Scope blocks and `any_of` in a trigger run
+once, as in the real effect. Work out a value the tooltip prints in a scripted trigger
+called from a `limit`. Example: `calculate_influence_change`.
 
 A failing `visible` hides the object, so it needs no requirement tooltip. AI-only
 decisions need neither tooltip wrappers nor localisation. See

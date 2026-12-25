@@ -1,6 +1,6 @@
 ---
 name: md-tick-profiler
-description: Profile MD's recurring per-tick scripted workload (the daily/weekly/monthly on_action hooks and everything they run) as a flamegraph sized by script ops, plus a text report. Use for any question about MD performance, lag, tick cost, on_actions, or why the game is slow, even without the word "profiler".
+description: Profile recurring script work. Use for any MD performance, lag, slow game, tick cost or on_actions question.
 user-invocable: true
 allowed-tools:
   - Bash
@@ -18,8 +18,9 @@ native timing to confirm a change matters.
 
 Say this to the user. An op is one scripted statement: set a variable, check a
 condition, fire an event, call an effect. A node's count is its own statements plus
-everything it calls. More ops means more work per tick. It is a proxy for cost, not
-measured milliseconds.
+everything it calls. An op inside a math expression counts as 0.75, because the engine
+runs the same operation about 25% faster there. More ops means more work per tick. It is
+a proxy for cost, not measured milliseconds.
 
 The output is a call tree, not a call graph. An effect called from three hooks is
 counted under all three, so tree totals exceed the flat per-hook numbers. That is

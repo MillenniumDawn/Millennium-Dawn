@@ -85,9 +85,7 @@ bankruptcy_decisions = {
 			else = {
 				add_political_power = -50
 			}
-			set_temp_variable = { debt_addition = debt }
-			multiply_temp_variable = { debt_addition = 0.05 }
-			round_temp_variable = debt_addition
+			set_temp_variable = { debt_addition = { value = debt multiply = 0.05 round = yes } }
 			add_to_variable = { debt = debt_addition }
 			custom_effect_tooltip = cheap_loans_from_amf_tt
 			ingame_update_setup = yes
@@ -361,6 +359,24 @@ bankruptcy_decisions = {
 					ai_fiscal_last_resort_open = no
 					check_variable = { interest_rate < 15 }
 					has_political_power < 0
+				}
+			}
+			modifier = {
+				factor = 0
+				is_subject = yes
+				overlord = {
+					is_ai = yes
+					OR = {
+						check_variable = { interest_rate > 15 }
+						# bankruptcy.5 checks the full request even though the overlord pays half.
+						check_expr = {
+							value = ROOT.debt
+							multiply = 0.50
+							clamp = { min = 1 max = 10000000 }
+							round = yes
+							greater_than = { value = treasury min = gdp_total }
+						}
+					}
 				}
 			}
 		}
@@ -857,9 +873,7 @@ bankruptcy_decisions = {
 			}
 			modify_debt_effect = yes
 			# Persist absolute amount for display in tooltip (temp vars unreliable in tooltip render)
-			set_variable = { debt_bailout = debt_change }
-			multiply_variable = { debt_bailout = -1 }
-			round_variable = debt_bailout
+			set_variable = { debt_bailout = { value = debt_change multiply = -1 round = yes } }
 			custom_effect_tooltip = bankruptcy_seek_bailout_from_amf_tt
 			clear_variable = debt_bailout
 			random_other_country = {
@@ -968,9 +982,7 @@ bankruptcy_decisions = {
 				set_temp_variable = { cart_influence_change = 20 }
 				modify_cartel_variables_effect = yes
 			}
-			set_variable = { debt_default_left = debt }
-			multiply_variable = { debt_default_left = 0.5 }
-			round_variable = debt_default_left
+			set_variable = { debt_default_left = { value = debt multiply = 0.5 round = yes } }
 			set_variable = { debt_default_total = debt_default_left }
 			multiply_variable = { debt = 0.1 }
 			depression = yes
@@ -1218,9 +1230,9 @@ debt_default_decisions = {
 				}
 			}
 			else = {
+				set_temp_variable = { subject_default_charge = { value = debt_default_left multiply = 0.50 } }
 				OVERLORD = {
-					set_variable = { debt_from_subject = debt_default_left }
-					multiply_variable = { debt_from_subject = 0.50 }
+					add_to_variable = { debt_from_subject = subject_default_charge }
 					country_event = { id = bankruptcy.14 hours = 6 }
 					effect_tooltip = {
 						ROOT = {
@@ -1314,9 +1326,7 @@ debt_default_decisions = {
 			log = "[GetDateText]: [Root.GetTag]: Decision debt_default_concessions_to_the_imf"
 			set_temp_variable = { percent_change = -10 }
 			change_domestic_influence_percentage = yes
-			set_temp_variable = { debt_default_reduction = debt_default_total }
-			multiply_temp_variable = { debt_default_reduction = 0.25 }
-			round_temp_variable = debt_default_reduction
+			set_temp_variable = { debt_default_reduction = { value = debt_default_total multiply = 0.25 round = yes } }
 			custom_effect_tooltip = debt_default_concessions_to_the_imf_tt
 			subtract_from_variable = { debt_default_left = debt_default_reduction }
 			clamp_variable = {
@@ -1438,9 +1448,7 @@ debt_default_decisions = {
 					value = 1
 				}
 			}
-			set_temp_variable = { debt_default_reduction = debt_default_total }
-			multiply_temp_variable = { debt_default_reduction = 0.4 }
-			round_temp_variable = debt_default_reduction
+			set_temp_variable = { debt_default_reduction = { value = debt_default_total multiply = 0.4 round = yes } }
 			custom_effect_tooltip = debt_default_political_concessions_to_biggest_influencer_tt
 			subtract_from_variable = { debt_default_left = debt_default_reduction }
 			clamp_variable = {
@@ -1483,9 +1491,7 @@ debt_default_decisions = {
 					value = 1
 				}
 			}
-			set_temp_variable = { debt_default_reduction = debt_default_total }
-			multiply_temp_variable = { debt_default_reduction = 0.4 }
-			round_temp_variable = debt_default_reduction
+			set_temp_variable = { debt_default_reduction = { value = debt_default_total multiply = 0.4 round = yes } }
 			custom_effect_tooltip = debt_default_political_concessions_to_biggest_influencer_tt
 			subtract_from_variable = { debt_default_left = debt_default_reduction }
 			clamp_variable = {

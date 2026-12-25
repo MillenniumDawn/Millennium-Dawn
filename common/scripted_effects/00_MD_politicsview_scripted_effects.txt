@@ -390,8 +390,7 @@ effect_puppet_match_ruling_party_to_overlord = {		#Used in target scope
 	set_temp_variable = { outlook_party_index = rul_party_temp }
 	set_outlook_from_party_index = yes
 	set_outlook_popularity_from_id = yes
-	subtract_from_temp_variable = { puppet_outlook_swing = outlook_popularity }
-	clamp_temp_variable = { var = puppet_outlook_swing min = 0 }
+	set_temp_variable = { puppet_outlook_swing = { value = puppet_outlook_swing subtract = outlook_popularity max = 0 } }
 	set_temp_variable = { outlook_popularity_change = puppet_outlook_swing }
 	change_outlook_popularity = yes
 
@@ -901,10 +900,7 @@ update_majority_threshold = {
 
 campaign_spending_initial = {
 	# ads_budget_effect = campaign_funding_count * 0.04 + 0.60, clamped to [0.60, 1.24]
-	set_variable = { ads_budget_effect = campaign_funding_count }
-	clamp_variable = { var = ads_budget_effect min = 0 max = 16 }
-	multiply_variable = { ads_budget_effect = 0.04 }
-	add_to_variable = { ads_budget_effect = 0.60 }
+	set_variable = { ads_budget_effect = { value = campaign_funding_count clamp = { min = 0 max = 16 } multiply = 0.04 add = 0.60 } }
 
 	# floor for low funding
 	if = { limit = { check_variable = { campaign_funding_count < 3 } }
@@ -2002,7 +1998,17 @@ change_ruling_party_effect = {
 			check_variable = { rul_party_temp < 24 }
 		}
 		hidden_effect = {
-			if = { limit = { check_variable = { disable_elections = 0 } }
+			if = { limit = { check_variable = { disable_elections = 0 } has_elections = no }
+				# Count the term from today, not the history date of the last election held
+				meta_effect = {
+					text = {
+						set_politics = { ruling_party = THIS elections_allowed = yes last_election = "[YEAR].[MONTH].1" }
+					}
+					YEAR = "[?global.year]"
+					MONTH = "[?global.month]"
+				}
+			}
+			else_if = { limit = { check_variable = { disable_elections = 0 } }
 				set_politics = { ruling_party = THIS elections_allowed = yes }
 			}
 			else = { set_politics = { ruling_party = THIS elections_allowed = no } }

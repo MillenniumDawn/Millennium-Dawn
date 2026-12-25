@@ -16,13 +16,15 @@ from typing import Any, Dict, FrozenSet, Iterator, List, Optional, Set, Tuple
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import disk_cache
-from equipment_module_slots import blank_comments
+from equipment_module_slots import blank_comments, build_indexes
 from shared_utils import (
     blank_quoted_strings,
     compute_line_offsets,
     extract_block_from_text,
     iter_statement_ops,
+    iter_statements,
     line_for_offset,
+    read_text_strict,
     validation_config,
 )
 from validator_common import (
@@ -111,8 +113,9 @@ _PARAMETRIC_MODIFIER_PATTERNS: Tuple[re.Pattern, ...] = tuple(
         r"^[a-z][a-z0-9_]*_xp_gain_factor$",
         # <Unit>-keyed
         r"^experience_gain_[a-z][a-z0-9_]*_(?:combat|mission|training)_factor$",
-        # <Equipment> / <EquipmentModule> / <Unit>-keyed design cost
-        r"^[a-z][a-z0-9_]*_design_cost_factor$",
+        # <Equipment> / <EquipmentModule> / <Unit>-keyed design cost factors are
+        # expanded against MD's own definitions in _build_known_good_set instead,
+        # so one named after a renamed archetype is reported.
         r"^production_cost_max_[a-z][a-z0-9_]*$",
         # <Doctrine>-keyed (covers _mastery_gain and _track_mastery_gain)
         r"^[a-z][a-z0-9_]*_mastery_gain_factor$",
@@ -696,6 +699,13 @@ _TIMED_GRANT_RE = re.compile(
     r"\b(?P<kind>add_timed_idea|add_dynamic_modifier)\s*=\s*\{(?P<body>[^{}]*)\}"
 )
 _GRANT_NAME_RE = re.compile(r"\b(?:idea|modifier)\s*=\s*([A-Za-z0-9_.@:]+)")
+_DYNAMIC_GRANT_RE = re.compile(
+    r"\badd_dynamic_modifier\s*=\s*\{[^{}]*?\bmodifier\s*=\s*([\w.@:\[\]]+)(?=\s|\})"
+)
+_ARRAY_TOKEN_RE = re.compile(
+    r"\badd_to_array\s*=\s*\{\s*([\w.]+)\s*=\s*token:(\w+)\s*\}"
+)
+_META_GRANT_NAME_RE = re.compile(r"(\w*)\[(\w+)\](\w*)")
 # The engine adds these to a state while one of the building's levels is damaged.
 _STATE_DAMAGE_MODIFIER_RE = re.compile(r"\bstate_damage_modifier\s*=\s*\{([^{}]*)\}")
 _GRANT_DAYS_RE = re.compile(r"\bdays\s*=")
@@ -804,21 +814,51 @@ def _scan_grants(text: str) -> Tuple[List[str], List[str]]:
     return timed, permanent
 
 
-def _scan_dynamic_modifier_grants(text: str) -> List[str]:
-    """Every dynamic modifier name an `add_dynamic_modifier` block or a
-    building's `state_damage_modifier` grants.
+def _loop_grant_templates(
+    body: str, array: str = "", value: str = ""
+) -> Iterator[Tuple[str, str, str]]:
+    """Yield (array, prefix, suffix) only for grants bound to the loop value."""
+    for key, _, block in iter_statements(body):
+        if not block or "add_dynamic_modifier" not in block:
+            continue
+        if key == "for_each_loop":
+            fields = {k: v for k, v, _ in iter_statements(block) if v}
+            if "array" in fields and "value" in fields:
+                yield from _loop_grant_templates(
+                    block, fields["array"], fields["value"]
+                )
+        elif key == "meta_effect":
+            if not array:
+                continue
+            params = list(iter_statements(block))
+            script = next((b for k, _, b in params if k == "text" and b), "")
+            for name in _DYNAMIC_GRANT_RE.findall(blank_quoted_strings(script)):
+                match = _META_GRANT_NAME_RE.fullmatch(name)
+                if not match:
+                    continue
+                prefix, param, suffix = match.groups()
+                binding = (param, f"[?{value}.GetTokenKey]", None)
+                if (prefix or suffix) and binding in params:
+                    yield array, prefix, suffix
+        else:
+            yield from _loop_grant_templates(block, array, value)
 
-    Only a grant makes a definition do anything: `has_dynamic_modifier` and
-    `remove_dynamic_modifier` read or clear one that something else added.
-    """
-    clean = blank_quoted_strings(blank_comments(text))
-    granted: List[str] = []
-    for match in _TIMED_GRANT_RE.finditer(clean):
-        if match.group("kind") == "add_dynamic_modifier":
-            granted.extend(_GRANT_NAME_RE.findall(match.group("body")))
+
+def _scan_dynamic_modifier_grants(
+    text: str,
+) -> Tuple[List[str], List[Tuple[str, str]], List[Tuple[str, str, str]]]:
+    """Keep token additions separate: a different file can loop over the array."""
+    script = blank_comments(text)
+    clean = blank_quoted_strings(script)
+    names = _DYNAMIC_GRANT_RE.findall(clean)
+    granted = [name for name in names if "[" not in name]
+    templates = []
+    if any("[" in name for name in names):
+        templates = list(_loop_grant_templates(script))
+    tokens = _ARRAY_TOKEN_RE.findall(clean) if "token:" in clean else []
     for match in _STATE_DAMAGE_MODIFIER_RE.finditer(clean):
         granted.extend(match.group(1).split())
-    return granted
+    return granted, tokens, templates
 
 
 def _direct_depth(rel: str) -> int:
@@ -1198,7 +1238,32 @@ class Validator(BaseValidator):
                 "missing ~4000 vanilla modifiers, expect false positives. Ensure "
                 "resources/documentation is checked out (CI sparse-checkout)."
             )
-        known_good |= documented
+        # common/units/equipment is replace_path, so the doc's vanilla archetypes
+        # (artillery_equipment) do not exist in MD. Equipment and module design
+        # cost factors come from MD's own definitions instead.
+        known_good |= {
+            name
+            for name in documented
+            if not name.endswith("_design_cost_factor") or name.startswith("unit_")
+        }
+        equipment = build_indexes(
+            [
+                read_text_strict(path)
+                for path in self._collect_files(
+                    ["common/units/equipment/*.txt"], ignore_staged=True
+                )
+            ],
+            [
+                read_text_strict(path)
+                for path in self._collect_files(
+                    ["common/units/equipment/modules/*.txt"], ignore_staged=True
+                )
+            ],
+        )
+        design_cost_factors = {
+            f"{name}_design_cost_factor" for name in equipment.hull_sources
+        } | {f"module_{name}_design_cost_factor" for name in equipment.module_category}
+        known_good |= design_cost_factors
 
         # Engine-generated <slot>_cost_factor modifiers from every idea slot.
         idea_tag_files = self._collect_files(
@@ -1253,7 +1318,9 @@ class Validator(BaseValidator):
 
         self.log(
             f"  Known-good modifier set: {len(known_good)} names "
-            f"({len(documented)} documented, {len(slot_factors)} slot cost factors, "
+            f"({len(documented)} documented, "
+            f"{len(design_cost_factors)} MD design cost factors, "
+            f"{len(slot_factors)} slot cost factors, "
             f"{len(doctrine_factors)} doctrine cost factors, "
             f"{len(sub_unit_modifiers)} MD sub-unit modifiers, "
             f"{len(operation_modifiers)} MD operation modifiers, "
@@ -1524,20 +1591,28 @@ class Validator(BaseValidator):
             return
 
         granted: Set[str] = set()
+        arrays: Dict[str, Set[str]] = {}
+        templates: Set[Tuple[str, str, str]] = set()
         for filepath in self._collect_files(self._GRANT_PATTERNS, ignore_staged=True):
             text = FileOpener.open_text_file(
                 filepath, lowercase=False, strip_comments_flag=False
             )
             if not text:
                 continue
+            names, tokens, loops = disk_cache.per_file_cached_by_content(
+                self.mod_path,
+                "modifiers.dynamic_grants",
+                filepath,
+                text,
+                partial(_scan_dynamic_modifier_grants, text),
+            )
+            granted.update(names)
+            templates.update(loops)
+            for array, token in tokens:
+                arrays.setdefault(array, set()).add(token)
+        for array, prefix, suffix in templates:
             granted.update(
-                disk_cache.per_file_cached_by_content(
-                    self.mod_path,
-                    "modifiers.dynamic_grants",
-                    filepath,
-                    text,
-                    partial(_scan_dynamic_modifier_grants, text),
-                )
+                f"{prefix}{token}{suffix}" for token in arrays.get(array, ())
             )
         self.log(
             f"  {len(definitions)} dynamic modifiers defined, "
@@ -1545,9 +1620,7 @@ class Validator(BaseValidator):
         )
 
         findings: List[Issue] = []
-        for name in sorted(definitions):
-            if name in granted:
-                continue
+        for name in sorted(definitions.keys() - granted):
             rel, line = definitions[name]
             findings.append(
                 Issue(

@@ -283,6 +283,50 @@ def test_md_operation_generates_cost_outcome_risk_modifiers(tmp_path):
     assert "increase_graft_risk" in known_good
 
 
+def test_design_cost_factors_follow_md_equipment_and_modules(tmp_path):
+    """The vanilla doc lists vanilla archetypes MD replaced, so a design cost
+    factor resolves only against MD's own equipment, clones and modules."""
+    doc_dir = tmp_path / "resources" / "documentation"
+    doc_dir.mkdir(parents=True)
+    (doc_dir / "modifiers_documentation.md").write_text(
+        '##  <span id="_design_cost_factor"></span><Equipment>_design_cost_factor\n\n'
+        "* **Modified types**: tst_vanilla_equipment\n",
+        encoding="utf-8",
+    )
+    equipment_dir = tmp_path / "common" / "units" / "equipment"
+    (equipment_dir / "modules").mkdir(parents=True)
+    (equipment_dir / "tst_equipment.txt").write_text(
+        "equipments = {\n"
+        "\ttst_gun_type = {\n\t\tis_archetype = yes\n\t}\n"
+        "\ttst_gun_1 = {\n\t\tarchetype = tst_gun_type\n\t}\n"
+        "}\n"
+        "duplicate_archetypes = {\n"
+        "\ttst_clone_gun = {\n\t\tarchetype = tst_gun\n\t}\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    (equipment_dir / "modules" / "tst_modules.txt").write_text(
+        "equipment_modules = {\n\ttst_module = {\n\t\tcategory = tst\n\t}\n}\n",
+        encoding="utf-8",
+    )
+    _write_idea_file(
+        tmp_path,
+        "\t\t\t\ttst_gun_type_design_cost_factor = -0.1\n"
+        "\t\t\t\ttst_clone_gun_1_design_cost_factor = -0.1\n"
+        "\t\t\t\tmodule_tst_module_design_cost_factor = -0.1\n"
+        "\t\t\t\ttst_vanilla_equipment_design_cost_factor = -0.1\n"
+        "\t\t\t\ttst_renamed_type_design_cost_factor = -0.1\n",
+    )
+
+    validator = Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
+    validator.validate_modifier_names(validator._build_known_good_set())
+
+    assert sorted(issue.message for issue in validator._issues) == [
+        "Unknown modifier 'tst_renamed_type_design_cost_factor'",
+        "Unknown modifier 'tst_vanilla_equipment_design_cost_factor'",
+    ]
+
+
 def test_dynamic_modifier_attacker_flag_is_structural(tmp_path):
     """`attacker_modifier = yes` is a documented vanilla dynamic-modifier
     field (combat read flag), not a modifier key — it must not warn."""
@@ -490,6 +534,82 @@ def test_unused_dynamic_modifiers_reports_only_ungranted(tmp_path):
     ]
     assert [i.line for i in issues] == [4, 7]
     assert all(i.severity == Severity.WARNING for i in issues)
+
+
+# case: (grant template, bound variable, names the loop grants)
+_META_GRANTS = {
+    "loop members only": (
+        "[F]_dynamic_modifier",
+        "item",
+        {"farmers_dynamic_modifier", "oligarchs_dynamic_modifier"},
+    ),
+    "different variable": ("[F]_dynamic_modifier", "other", set()),
+    "different parameter": ("[X]_dynamic_modifier", "item", set()),
+    "bare loop parameter": ("[F]", "item", set()),
+    "literal prefix": ("group_[F]", "item", {"group_farmers"}),
+}
+
+
+@pytest.mark.parametrize(
+    ("template", "variable", "granted"), _META_GRANTS.values(), ids=_META_GRANTS
+)
+def test_unused_dynamic_modifiers_accepts_meta_effect_grants(
+    tmp_path, template, variable, granted
+):
+    definitions = {
+        "farmers",
+        "farmers_dynamic_modifier",
+        "oligarchs_dynamic_modifier",
+        "farmers_static_modifier",
+        "orphan_dynamic_modifier",
+        "group_",
+        "group_farmers",
+    }
+    body = "".join(f"{name} = {{ }}\n" for name in sorted(definitions))
+    _write_definitions(tmp_path, body=body)
+    _write(
+        tmp_path,
+        "common/scripted_effects/setup.txt",
+        "setup = {\n"
+        "  add_to_array = { global.members = token:farmers }\n"
+        "  add_to_array = { global.members = token:oligarchs }\n"
+        "  add_to_array = { global.others = token:orphan }\n"
+        "  # add_to_array = { global.members = token:orphan }\n"
+        '  log = "add_to_array = { global.members = token:orphan }"\n'
+        "}\n",
+    )
+    _write(
+        tmp_path,
+        "common/scripted_effects/test.txt",
+        "loop_effect = { for_each_loop = { array = global.members value = item\n"
+        "  if = { limit = { has_idea = var:item } meta_effect = {\n"
+        f"    text = {{ add_dynamic_modifier = {{ modifier = {template} }} }}\n"
+        f'    F = "[?{variable}.GetTokenKey]"\n'
+        "  } }\n} }\n",
+    )
+
+    validator = Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
+    validator.validate_unused_dynamic_modifiers()
+
+    assert _unused_names(validator) == sorted(definitions - granted)
+
+
+def test_unused_dynamic_modifiers_ignores_a_bare_meta_grant(tmp_path):
+    _write_definitions(
+        tmp_path, body="farmers_dynamic_modifier = {\n\tenable = { always = yes }\n}\n"
+    )
+    _write(
+        tmp_path,
+        "common/scripted_effects/test.txt",
+        "loop_effect = {\n\tmeta_effect = {\n\t\ttext = {\n"
+        "\t\t\tadd_dynamic_modifier = { modifier = [X] }\n"
+        '\t\t}\n\t\tX = "[?token.GetTokenKey]"\n\t}\n}\n',
+    )
+
+    validator = Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
+    validator.validate_unused_dynamic_modifiers()
+
+    assert _unused_names(validator) == ["farmers_dynamic_modifier"]
 
 
 def test_unused_dynamic_modifiers_can_be_disabled(tmp_path):

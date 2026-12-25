@@ -11,6 +11,7 @@ np = pytest.importorskip("numpy")
 pytest.importorskip("scipy")
 
 import mesh_pack
+import model_standards
 import optimise_models
 import pdx_mesh
 from shared.suite import mesh_bytes, mesh_plate, mesh_root, with_material
@@ -27,7 +28,7 @@ def _checks(open_edges, share, stretch=0.20):
 @pytest.mark.parametrize(
     "path, group, limit",
     [
-        ("gfx/models/units/weapons/a.mesh", "weapons", 1000),
+        ("gfx/models/units/weapons/a.mesh", "weapons", 2000),
         ("gfx/models/units/tanks/SOV/t.mesh", "tanks", 5000),
         ("gfx/models/units/infantry/FRA/i.mesh", "infantry", 5000),
         ("gfx/models/units/geo_fal.mesh", "other", 8000),
@@ -59,6 +60,7 @@ def test_transplant_moves_geometry_and_keeps_materials():
 
 @pytest.fixture
 def repo(tmp_path, monkeypatch):
+    monkeypatch.setattr(model_standards, "TRIANGLE_TARGETS", (("/weapons/", 1000),))
     monkeypatch.setattr(optimise_models, "REPO_ROOT", tmp_path)
     monkeypatch.setattr(optimise_models, "RUNS", tmp_path / ".optimise-model")
     folder = tmp_path / "gfx/models/units/weapons"
@@ -179,6 +181,14 @@ def test_resolve_finds_pdxmesh_names_and_refuses_unknown_inputs(repo):
     assert optimise_models.resolve(["RIFLE_MESH", "weapons/rifle.mesh"]) == [rel]
     with pytest.raises(SystemExit, match="Not a mesh"):
         optimise_models.resolve(["no_such_mesh"])
+
+
+def test_malformed_manifest_identifies_the_file(tmp_path):
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text("{", encoding="utf-8")
+    with pytest.raises(json.JSONDecodeError) as caught:
+        optimise_models.load(tmp_path)
+    assert f"Reading {manifest}" in caught.value.__notes__
 
 
 def test_steps_refuse_a_missing_or_existing_run(repo):

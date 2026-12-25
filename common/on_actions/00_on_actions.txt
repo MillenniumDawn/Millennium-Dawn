@@ -1022,11 +1022,7 @@ on_actions = {
 			# Iraqi Forces Scatter
 			if = {
 				limit = {
-					has_country_flag = IRQ_war_with_america
-					ROOT = {
-						original_tag = IRQ
-						NOT = { has_country_flag = is_iraq_mnf }
-					}
+					IRQ_can_begin_occupation = yes
 					FROM = {
 						OR = {
 							original_tag = USA
@@ -1724,8 +1720,7 @@ on_actions = {
 				# Renewable Randomization Variable Calculations
 				random_renewable_variable_calculation = yes
 
-				set_variable = { global.next_year = global.year }
-				add_to_variable = { global.next_year = 1 }
+				set_variable = { global.next_year = { value = global.year add = 1 } }
 			}
 			LBA = {
 				update_gaddafi_family_ideas = yes
@@ -1768,9 +1763,7 @@ on_actions = {
 				# Bootstrap gdpc_converging_var before any GDP run.
 				# gdpc=0 causes 90% subsistence + near-zero GDP, making any post-run snap useless.
 				# Seeds: North America/Africa = 27.5, Europe = 50. Poor countries self-correct.
-				set_variable = { gdpc_converging_var = overall_productivity }
-				multiply_variable = { gdpc_converging_var = 0.05 }
-				clamp_variable = { var = gdpc_converging_var min = 2 }
+				set_variable = { gdpc_converging_var = { value = overall_productivity multiply = 0.05 max = 2 } }
 				calculate_influence_percentage = yes #set alignment drifts from influence
 				startup_politics = yes
 				cyber_nation_startup = yes #must precede ingame_update_setup so cyber_capability is set before update_military_rate checks it
@@ -2231,7 +2224,6 @@ on_actions = {
 						for_each_loop = {
 							array = project_array
 							if = { limit = { check_variable = { v < 0 } }
-								set_variable = { project_type = i }
 								var:project_array^i = {
 									if = {
 										limit = { CONTROLLER = { has_war_with = ROOT } }
@@ -2244,7 +2236,6 @@ on_actions = {
 								}
 							}
 						}
-						clear_variable = project_type
 					}
 				}
 
@@ -2336,9 +2327,7 @@ on_actions = {
 						add_to_temp_variable = { civil_war_factories = num_of_civilian_factories }
 						if = {
 							limit = { check_variable = { civil_war_factories > 0 } }
-							set_temp_variable = { civil_war_rebel_debt = civil_war_debt }
-							multiply_temp_variable = { civil_war_rebel_debt = num_of_civilian_factories }
-							divide_temp_variable = { civil_war_rebel_debt = civil_war_factories }
+							set_temp_variable = { civil_war_rebel_debt = { value = civil_war_debt multiply = num_of_civilian_factories divide = civil_war_factories } }
 						}
 						set_variable = { debt = civil_war_rebel_debt }
 						subtract_from_temp_variable = { civil_war_debt = civil_war_rebel_debt }
@@ -2722,8 +2711,7 @@ on_actions = {
 								}
 							}
 
-							set_temp_variable = { div_count = 5 }
-							subtract_from_temp_variable = { div_count = num_divisions }
+							set_temp_variable = { div_count = { value = 5 subtract = num_divisions } }
 
 							if = {
 								limit = { capital_scope = { is_fully_controlled_by = FROM } }
@@ -2774,8 +2762,7 @@ on_actions = {
 								}
 							}
 
-							set_temp_variable = { div_count = 5 }
-							subtract_from_temp_variable = { div_count = num_divisions }
+							set_temp_variable = { div_count = { value = 5 subtract = num_divisions } }
 
 							if = {
 								limit = { capital_scope = { is_fully_controlled_by = ROOT } }

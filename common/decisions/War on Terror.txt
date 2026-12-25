@@ -82,7 +82,7 @@ war_on_terror_category = {
 			}
 			custom_trigger_tooltip = {
 				tooltip = TT_UNSC_NO_PENDING_SUBJECT_VOTE
-				NOT = { has_global_flag = sc_action_against@TAL }
+				NOT = { has_global_flag = sc_action_againstTAL }
 			}
 		}
 
@@ -210,7 +210,7 @@ war_on_terror_category = {
 			}
 			custom_trigger_tooltip = {
 				tooltip = TT_UNSC_NO_PENDING_SUBJECT_VOTE
-				NOT = { has_global_flag = sc_action_against@TAL }
+				NOT = { has_global_flag = sc_action_againstTAL }
 			}
 			is_on_un_sec_council = yes
 		}
@@ -563,7 +563,7 @@ war_on_terror_category = {
 			}
 			custom_trigger_tooltip = {
 				tooltip = TT_UNSC_NO_PENDING_SUBJECT_VOTE
-				NOT = { has_global_flag = sc_action_against@IRQ }
+				NOT = { has_global_flag = sc_action_againstIRQ }
 			}
 			is_on_un_sec_council = yes
 		}
@@ -637,6 +637,13 @@ war_on_terror_category = {
 
 		visible = {
 			has_country_flag = USA_wot_iraq_invasion_prepared
+			country_exists = IRQ
+			IRQ = {
+				if = {
+					limit = { is_subject = yes }
+					OVERLORD = { IRQ_can_offer_handover = yes }
+				}
+			}
 			NOT = { has_country_flag = collapsed_nation }
 			NOT = { has_country_flag = USA_wot_iraq_gave_us_cause }
 		}
@@ -658,6 +665,12 @@ war_on_terror_category = {
 		days_remove = 120
 		fire_only_once = yes
 
+		cancel_trigger = {
+			OR = {
+				NOT = { country_exists = IRQ }
+				IRQ = { is_subject = yes }
+			}
+		}
 		war_with_on_remove = IRQ
 
 		remove_effect = {
@@ -676,22 +689,19 @@ war_on_terror_category = {
 				set_country_flag = IRQ_war_with_america
 			}
 
-			for_each_scope_loop = {
-				array = global.nato_members
-				if = {
-					limit = { NOT = { original_tag = USA } }
-					country_event = { id = wot.17 days = 5 random_hours = 72 }
+			if = {
+				limit = { IRQ = { is_subject = no } }
+				for_each_scope_loop = {
+					array = global.nato_members
+					if = {
+						limit = { NOT = { original_tag = USA } }
+						country_event = { id = wot.17 days = 5 random_hours = 72 }
+					}
 				}
+				AST = { country_event = { id = wot.17 days = 5 random_hours = 72 } }
+				hidden_effect = { IRQ = { country_event = iraq_war.1 } }
 			}
-			AST = {
-				country_event = { id = wot.17 days = 5 random_hours = 72 }
-			}
-			# Iraq gets warned
-			hidden_effect = {
-				IRQ = {
-					country_event = iraq_war.1
-				}
-			}
+			else = { custom_effect_tooltip = IRQ_request_handover_tt }
 		}
 
 		ai_will_do = {
@@ -738,6 +748,7 @@ war_on_terror_category = {
 	}
 
 	USA_invasion_in_iraq_mission = {
+		cancel_trigger = { IRQ = { is_subject = yes } }
 		available = {
 			NOT = { has_country_flag = USA_wot_iraq_invasion_failed }
 			has_war_with = IRQ

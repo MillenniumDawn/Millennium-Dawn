@@ -132,8 +132,7 @@ EU_apply_europeanism_drift = {
 				limit = {
 					check_variable = { modifier@europeanism_drift > 0 }
 				}
-				add_to_variable = { THIS.europeanism = modifier@europeanism_drift }
-				clamp_variable = { var = THIS.europeanism min = 0 max = 1 }
+				set_variable = { THIS.europeanism = { value = THIS.europeanism add = modifier@europeanism_drift clamp = { min = 0 max = 1 } } }
 			}
 		}
 	}
@@ -1070,8 +1069,6 @@ election_POTEF_in_member_state = {
 		value = max_1_tmp
 		index = max_index_1_tmp
 	}
-	set_variable = { THIS.POTEF_winner_value = max_1_tmp }
-	set_variable = { THIS.POTEF_winner = max_index_1_tmp }
 	add_to_variable = { global.POTEF_winner^max_index_1_tmp = 1 }
 	update_eu_dirty_variable = yes
 }
@@ -1510,11 +1507,11 @@ distribute_eu_office_exp = {
 		tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
 		set_variable = { EU_global_exp_subsidies = 0 }
 		if = { limit = { EU_is_leader_of_foreign_policy = yes }
-			set_variable = { EU_global_exp_subsidies = { value = global.EU_global_exp_total divide = foreign_policy_holders } }
+			set_variable = { EU_global_exp_subsidies = { value = global.EU_global_exp_total divide = { value = foreign_policy_holders max = 1 } } }
 		}
 		set_variable = { EU_admin_subsidies = 0 }
 		if = { limit = { OR = { has_idea = EU_frontex_office_idea has_idea = EU_commission_office_idea } }
-			set_variable = { EU_admin_subsidies = { value = global.EU_admin_exp_total divide = admin_holders } }
+			set_variable = { EU_admin_subsidies = { value = global.EU_admin_exp_total divide = { value = admin_holders max = 1 } } }
 		}
 	}
 }
@@ -1528,7 +1525,7 @@ EU_budget_total_gain = {
 			var = THIS.EU_budget_ratio_gain
 			value = {
 				value = THIS.EU_budget_total_gain
-				divide = global.EU_total_exp
+				divide = { value = global.EU_total_exp max = 0.001 }
 			}
 		}
 		set_variable = { var = THIS.EU_budget_net value = { value = THIS.EU_budget_total_gain subtract = THIS.EU_budget_contribution } }

@@ -4,6 +4,7 @@ add_namespace = ukraine_varyag
 add_namespace = ukraine_s200
 add_namespace = ukraine_aa
 add_namespace = ukraine_aa_production
+add_namespace = ukraine_nota_production
 add_namespace = ukraine_aa_site
 add_namespace = ukraine_stylet
 add_namespace = ukraine_revolution
@@ -101,6 +102,12 @@ add_namespace = ukraine_t72_production
 add_namespace = ukraine_t72_export
 add_namespace = ukraine_t80
 add_namespace = ukraine_yatagan_tender
+add_namespace = ukraine_equipment_programs
+add_namespace = ukraine_wartime_decisions
+add_namespace = ukraine_storage_s60
+add_namespace = ukraine_storage_ks19
+add_namespace = ukraine_kuvaldin
+add_namespace = ukraine_kyiv_motorcycle_plant
 ##############MAIDAN##############
 #Start Protest
 country_event = {
@@ -596,9 +603,7 @@ country_event = {
 						set_temp_variable = { rul_party_temp = 1 }
 						set_temp_variable = { disable_elections = 1 }
 						change_ruling_party_effect = yes
-						set_temp_variable = { current_cons_popularity = party_pop_array^1 }
-						multiply_temp_variable = { current_cons_popularity = 0.5 }
-						add_to_variable = { party_pop_array^1 = current_cons_popularity }
+						set_variable = { party_pop_array^1 = { value = party_pop_array^1 multiply = 1.5 } }
 						recalculate_party = yes
 						retire_country_leader = yes
 					}
@@ -1629,10 +1634,7 @@ country_event = {
 			}
 			modifier = {
 				add = 6
-				OR = {
-					has_country_flag = UKR_developed_an_lbl_flag
-					has_country_flag = UKR_developed_an_bfv_flag
-				}
+				has_country_flag = UKR_developed_an_bfv_flag
 			}
 			modifier = {
 				add = 6
@@ -1903,8 +1905,7 @@ country_event = {
 			modifier = { factor = 0.5 has_political_power < 240 }
 			modifier = { factor = 0 has_political_power < 120 }
 		}
-		add_to_variable = { UKR_verkhovna_support = 35 }
-		clamp_variable = { var = UKR_verkhovna_support min = 0 max = 450 }
+		set_variable = { UKR_verkhovna_support = { value = UKR_verkhovna_support add = 35 clamp = { min = 0 max = 450 } } }
 		custom_effect_tooltip = UKR_gain_some_seats_tt
 		add_political_power = -120
 	}
@@ -3758,7 +3759,6 @@ country_event = {
 	option = {
 		name = ukraine_revolution.49.a
 		log = "[GetDateText]: [This.GetTag]: ukraine_revolution.49.a executed"
-		trigger = { NOV = { UKR_novorossiya_participant_eligible = yes } }
 		UKR_accept_novorossiya = yes
 		UKR_queue_provisional_novorossiya_flavor = yes
 		ai_chance = {
@@ -3773,7 +3773,6 @@ country_event = {
 	option = {
 		name = ukraine_revolution.49.b
 		log = "[GetDateText]: [This.GetTag]: ukraine_revolution.49.b executed"
-		trigger = { NOV = { UKR_novorossiya_participant_eligible = yes } }
 		if = {
 			limit = { NOV = { is_subject_of = UKR } }
 			set_autonomy = {
@@ -3791,7 +3790,6 @@ country_event = {
 	option = {
 		name = ukraine_revolution.49.c
 		log = "[GetDateText]: [This.GetTag]: ukraine_revolution.49.c executed"
-		trigger = { NOV = { UKR_novorossiya_participant_eligible = yes } }
 		set_temp_variable = { tension_change = 20 }
 		UKR_add_political_tension = yes
 		UKR_queue_provisional_novorossiya_flavor = yes
@@ -4783,6 +4781,9 @@ country_event = {
 	desc = ukraine_our_ukraine.5.d
 	picture = GFX_paris_convention
 	is_triggered_only = yes
+	trigger = {
+		any_owned_state = { is_controlled_by = ROOT }
+	}
 
 	option = {
 		name = ukraine_our_ukraine.5.a
@@ -5521,19 +5522,19 @@ country_event = {
 		}
 		if = {
 			limit = { check_variable = { UKR_aid_report_lat > 0 } }
-			effect_tooltip = { add_equipment_to_stockpile = { type = L_AT_Equipment amount = UKR_aid_report_lat } }
+			effect_tooltip = { add_equipment_to_stockpile = { type = anti_tank_type amount = UKR_aid_report_lat } }
 		}
 		if = {
 			limit = { check_variable = { UKR_aid_report_aa > 0 } }
-			effect_tooltip = { add_equipment_to_stockpile = { type = AA_Equipment amount = UKR_aid_report_aa } }
+			effect_tooltip = { add_equipment_to_stockpile = { type = anti_air_type amount = UKR_aid_report_aa } }
 		}
 		if = {
 			limit = { check_variable = { UKR_aid_report_hat > 0 } }
-			effect_tooltip = { add_equipment_to_stockpile = { type = H_AT_Equipment amount = UKR_aid_report_hat } }
+			effect_tooltip = { add_equipment_to_stockpile = { type = heavy_anti_tank_type amount = UKR_aid_report_hat } }
 		}
 		if = {
 			limit = { check_variable = { UKR_aid_report_artillery > 0 } }
-			effect_tooltip = { add_equipment_to_stockpile = { type = artillery_equipment amount = UKR_aid_report_artillery } }
+			effect_tooltip = { add_equipment_to_stockpile = { type = artillery_type amount = UKR_aid_report_artillery } }
 		}
 		if = {
 			limit = { check_variable = { UKR_aid_report_util > 0 } }
@@ -6436,11 +6437,9 @@ country_event = {
 				modify_treasury_effect = yes
 				annex_country = { target = PMR transfer_troops = yes }
 				PMR = { every_core_state = { add_core_of = UKR } }
-				hidden_effect = {
-					add_to_variable = { treasury = PMR.treasury }
-					add_to_variable = { debt = PMR.debt }
-					add_to_variable = { int_investments = PMR.int_investments }
-				}
+				add_to_variable = { treasury = PMR.treasury }
+				add_to_variable = { debt = PMR.debt }
+				add_to_variable = { int_investments = PMR.int_investments }
 			}
 		}
 		if = {
@@ -6459,11 +6458,9 @@ country_event = {
 				modify_treasury_effect = yes
 				annex_country = { target = HUN transfer_troops = yes }
 				HUN = { every_core_state = { add_core_of = UKR } }
-				hidden_effect = {
-					add_to_variable = { treasury = HUN.treasury }
-					add_to_variable = { debt = HUN.debt }
-					add_to_variable = { int_investments = HUN.int_investments }
-				}
+				add_to_variable = { treasury = HUN.treasury }
+				add_to_variable = { debt = HUN.debt }
+				add_to_variable = { int_investments = HUN.int_investments }
 			}
 		}
 		if = {
@@ -6474,11 +6471,9 @@ country_event = {
 				modify_treasury_effect = yes
 				annex_country = { target = BLR transfer_troops = yes }
 				BLR = { every_core_state = { add_core_of = UKR } }
-				hidden_effect = {
-					add_to_variable = { treasury = BLR.treasury }
-					add_to_variable = { debt = BLR.debt }
-					add_to_variable = { int_investments = BLR.int_investments }
-				}
+				add_to_variable = { treasury = BLR.treasury }
+				add_to_variable = { debt = BLR.debt }
+				add_to_variable = { int_investments = BLR.int_investments }
 			}
 		}
 		if = {
@@ -6489,11 +6484,9 @@ country_event = {
 				modify_treasury_effect = yes
 				annex_country = { target = MLV transfer_troops = yes }
 				MLV = { every_core_state = { add_core_of = UKR } }
-				hidden_effect = {
-					add_to_variable = { treasury = MLV.treasury }
-					add_to_variable = { debt = MLV.debt }
-					add_to_variable = { int_investments = MLV.int_investments }
-				}
+				add_to_variable = { treasury = MLV.treasury }
+				add_to_variable = { debt = MLV.debt }
+				add_to_variable = { int_investments = MLV.int_investments }
 			}
 		}
 		ai_chance = {
@@ -7387,8 +7380,7 @@ country_event = {
 			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
 		}
 		add_political_power = -20
-		add_to_variable = { UKR_verkhovna_support = 20 }
-		clamp_variable = { var = UKR_verkhovna_support min = 0 max = 450 }
+		set_variable = { UKR_verkhovna_support = { value = UKR_verkhovna_support add = 20 clamp = { min = 0 max = 450 } } }
 		set_temp_variable = { party_index = 6 } #PR
 		set_temp_variable = { party_popularity_increase = 0.008 }
 		set_temp_variable = { temp_outlook_increase = 0.008 }
@@ -7421,8 +7413,7 @@ country_event = {
 			modifier = { factor = 0 has_global_flag = UKR_HISTORICAL_FOCUS_PATH }
 		}
 		add_political_power = 15
-		add_to_variable = { UKR_verkhovna_support = -15 }
-		clamp_variable = { var = UKR_verkhovna_support min = 0 max = 450 }
+		set_variable = { UKR_verkhovna_support = { value = UKR_verkhovna_support add = -15 clamp = { min = 0 max = 450 } } }
 		set_temp_variable = { party_index = 6 } #PR
 		set_temp_variable = { party_popularity_increase = -0.005 }
 		set_temp_variable = { temp_outlook_increase = -0.005 }
@@ -8124,8 +8115,7 @@ country_event = {
 			modifier = { factor = 0.25 has_stability < 0.3 }
 		}
 		add_stability = -0.01
-		add_to_variable = { UKR_verkhovna_support = 15 }
-		clamp_variable = { var = UKR_verkhovna_support min = 0 max = 450 }
+		set_variable = { UKR_verkhovna_support = { value = UKR_verkhovna_support add = 15 clamp = { min = 0 max = 450 } } }
 		set_temp_variable = { party_index = 6 } #PR
 		set_temp_variable = { party_popularity_increase = 0.006 }
 		set_temp_variable = { temp_outlook_increase = 0.006 }
@@ -8161,8 +8151,7 @@ country_event = {
 		name = ukraine_stay.2.b
 		log = "[GetDateText]: [This.GetTag]: ukraine_stay.2.b executed"
 		ai_chance = { base = 45 }
-		add_to_variable = { UKR_verkhovna_support = -10 }
-		clamp_variable = { var = UKR_verkhovna_support min = 0 max = 450 }
+		set_variable = { UKR_verkhovna_support = { value = UKR_verkhovna_support add = -10 clamp = { min = 0 max = 450 } } }
 		set_temp_variable = { party_index = 1 } #NRU
 		set_temp_variable = { party_popularity_increase = 0.004 }
 		set_temp_variable = { temp_outlook_increase = 0.004 }
@@ -8654,8 +8643,7 @@ country_event = {
 			base = 75
 			modifier = { add = 25 has_global_flag = UKR_HISTORICAL_FOCUS_PATH }
 		}
-		add_to_variable = { UKR_verkhovna_support = 10 }
-		clamp_variable = { var = UKR_verkhovna_support min = 0 max = 450 }
+		set_variable = { UKR_verkhovna_support = { value = UKR_verkhovna_support add = 10 clamp = { min = 0 max = 450 } } }
 		set_temp_variable = { party_index = 4 } #KPU
 		set_temp_variable = { party_popularity_increase = 0.008 }
 		set_temp_variable = { temp_outlook_increase = 0.008 }
@@ -8802,8 +8790,7 @@ country_event = {
 		}
 		add_stability = -0.02
 		set_country_flag = UKR_bill_4105_prelim
-		add_to_variable = { UKR_verkhovna_support = 10 }
-		clamp_variable = { var = UKR_verkhovna_support min = 0 max = 450 }
+		set_variable = { UKR_verkhovna_support = { value = UKR_verkhovna_support add = 10 clamp = { min = 0 max = 450 } } }
 		set_temp_variable = { party_index = 1 } #NRU
 		set_temp_variable = { party_popularity_increase = 0.005 }
 		set_temp_variable = { temp_outlook_increase = 0.005 }
@@ -9014,8 +9001,7 @@ country_event = {
 		name = ukraine_ccourt.5.b
 		log = "[GetDateText]: [This.GetTag]: ukraine_ccourt.5.b executed"
 		ai_chance = { base = 40 }
-		add_to_variable = { UKR_verkhovna_support = -5 }
-		clamp_variable = { var = UKR_verkhovna_support min = 0 max = 450 }
+		set_variable = { UKR_verkhovna_support = { value = UKR_verkhovna_support add = -5 clamp = { min = 0 max = 450 } } }
 		set_temp_variable = { party_index = 4 } #KPU
 		set_temp_variable = { party_popularity_increase = 0.003 }
 		set_temp_variable = { temp_outlook_increase = 0.003 }
@@ -10294,8 +10280,7 @@ country_event = { # Several members of Parliament go in opposition
 		name = ukraine_parliament.30.a #Quite Sad
 		log = "[GetDateText]: [This.GetTag]:ukraine_parliament.30.a executed"
 		custom_effect_tooltip = UKR_lose_some_seats_tt
-		add_to_variable = { UKR_verkhovna_support = -10 }
-		clamp_variable = { var = UKR_verkhovna_support min = 0 max = 450 }
+		set_variable = { UKR_verkhovna_support = { value = UKR_verkhovna_support add = -10 clamp = { min = 0 max = 450 } } }
 		ai_chance = {
 			base = 3
 		}
@@ -10335,8 +10320,7 @@ country_event = { # Several members of Parliament support us
 		name = ukraine_parliament.31.a #Good
 		log = "[GetDateText]: [This.GetTag]:ukraine_parliament.31.a executed"
 		custom_effect_tooltip = UKR_gain_some_seats_tt
-		add_to_variable = { UKR_verkhovna_support = 5 }
-		clamp_variable = { var = UKR_verkhovna_support min = 0 max = 450 }
+		set_variable = { UKR_verkhovna_support = { value = UKR_verkhovna_support add = 5 clamp = { min = 0 max = 450 } } }
 		ai_chance = {
 			base = 3
 		}
@@ -10366,8 +10350,7 @@ country_event = { # Parliament wants to increase funding for Local Buildings
 		set_temp_variable = { treasury_change = -12 }
 		modify_treasury_effect = yes
 		custom_effect_tooltip = UKR_gain_some_seats_tt
-		add_to_variable = { UKR_verkhovna_support = 5 }
-		clamp_variable = { var = UKR_verkhovna_support min = 0 max = 450 }
+		set_variable = { UKR_verkhovna_support = { value = UKR_verkhovna_support add = 5 clamp = { min = 0 max = 450 } } }
 		random_owned_controlled_state = {
 			add_extra_state_shared_building_slots = 3
 		}
@@ -10462,8 +10445,7 @@ country_event = { # Parliament demands higher healthcare
 		log = "[GetDateText]: [This.GetTag]:ukraine_parliament.34.a executed"
 		increase_healthcare_budget = yes
 		custom_effect_tooltip = UKR_gain_some_seats_tt
-		add_to_variable = { UKR_verkhovna_support = 5 }
-		clamp_variable = { var = UKR_verkhovna_support min = 0 max = 450 }
+		set_variable = { UKR_verkhovna_support = { value = UKR_verkhovna_support add = 5 clamp = { min = 0 max = 450 } } }
 		set_party_index_to_ruling_party = yes
 		ai_chance = {
 			base = 3
@@ -10474,8 +10456,7 @@ country_event = { # Parliament demands higher healthcare
 		name = ukraine_parliament.34.b #Win them over
 		log = "[GetDateText]: [This.GetTag]:ukraine_parliament.34.b executed"
 		custom_effect_tooltip = UKR_lose_some_seats_tt
-		add_to_variable = { UKR_verkhovna_support = -10 }
-		clamp_variable = { var = UKR_verkhovna_support min = 0 max = 450 }
+		set_variable = { UKR_verkhovna_support = { value = UKR_verkhovna_support add = -10 clamp = { min = 0 max = 450 } } }
 		set_party_index_to_ruling_party = yes
 		ai_chance = {
 			base = 3
@@ -10506,8 +10487,7 @@ country_event = { # Parliament demands higher pensions
 		log = "[GetDateText]: [This.GetTag]:ukraine_parliament.35.a executed"
 		increase_social_spending = yes
 		custom_effect_tooltip = UKR_gain_some_seats_tt
-		add_to_variable = { UKR_verkhovna_support = 5 }
-		clamp_variable = { var = UKR_verkhovna_support min = 0 max = 450 }
+		set_variable = { UKR_verkhovna_support = { value = UKR_verkhovna_support add = 5 clamp = { min = 0 max = 450 } } }
 		set_party_index_to_ruling_party = yes
 		ai_chance = {
 			base = 3
@@ -10518,8 +10498,7 @@ country_event = { # Parliament demands higher pensions
 		name = ukraine_parliament.35.b #Win them over
 		log = "[GetDateText]: [This.GetTag]:ukraine_parliament.35.b executed"
 		custom_effect_tooltip = UKR_lose_some_seats_tt
-		add_to_variable = { UKR_verkhovna_support = -10 }
-		clamp_variable = { var = UKR_verkhovna_support min = 0 max = 450 }
+		set_variable = { UKR_verkhovna_support = { value = UKR_verkhovna_support add = -10 clamp = { min = 0 max = 450 } } }
 		set_party_index_to_ruling_party = yes
 		ai_chance = {
 			base = 3
@@ -10550,8 +10529,7 @@ country_event = { # Parliament demands higher security funding
 		log = "[GetDateText]: [This.GetTag]:ukraine_parliament.36.a executed"
 		increase_policing_budget = yes
 		custom_effect_tooltip = UKR_gain_some_seats_tt
-		add_to_variable = { UKR_verkhovna_support = 5 }
-		clamp_variable = { var = UKR_verkhovna_support min = 0 max = 450 }
+		set_variable = { UKR_verkhovna_support = { value = UKR_verkhovna_support add = 5 clamp = { min = 0 max = 450 } } }
 		set_party_index_to_ruling_party = yes
 		ai_chance = {
 			base = 3
@@ -10562,8 +10540,7 @@ country_event = { # Parliament demands higher security funding
 		name = ukraine_parliament.36.b #Win them over
 		log = "[GetDateText]: [This.GetTag]:ukraine_parliament.36.b executed"
 		custom_effect_tooltip = UKR_lose_some_seats_tt
-		add_to_variable = { UKR_verkhovna_support = -10 }
-		clamp_variable = { var = UKR_verkhovna_support min = 0 max = 450 }
+		set_variable = { UKR_verkhovna_support = { value = UKR_verkhovna_support add = -10 clamp = { min = 0 max = 450 } } }
 		set_party_index_to_ruling_party = yes
 		ai_chance = {
 			base = 3
@@ -10594,8 +10571,7 @@ country_event = { # Parliament demands higher education funding
 		log = "[GetDateText]: [This.GetTag]:ukraine_parliament.37.a executed"
 		increase_education_budget = yes
 		custom_effect_tooltip = UKR_gain_some_seats_tt
-		add_to_variable = { UKR_verkhovna_support = 5 }
-		clamp_variable = { var = UKR_verkhovna_support min = 0 max = 450 }
+		set_variable = { UKR_verkhovna_support = { value = UKR_verkhovna_support add = 5 clamp = { min = 0 max = 450 } } }
 		set_party_index_to_ruling_party = yes
 		ai_chance = {
 			base = 3
@@ -10606,8 +10582,7 @@ country_event = { # Parliament demands higher education funding
 		name = ukraine_parliament.37.b #Win them over
 		log = "[GetDateText]: [This.GetTag]:ukraine_parliament.37.b executed"
 		custom_effect_tooltip = UKR_lose_some_seats_tt
-		add_to_variable = { UKR_verkhovna_support = -10 }
-		clamp_variable = { var = UKR_verkhovna_support min = 0 max = 450 }
+		set_variable = { UKR_verkhovna_support = { value = UKR_verkhovna_support add = -10 clamp = { min = 0 max = 450 } } }
 		set_party_index_to_ruling_party = yes
 		ai_chance = {
 			base = 3
@@ -10637,8 +10612,7 @@ country_event = { # Parliament demands higher military funding
 		log = "[GetDateText]: [This.GetTag]:ukraine_parliament.38.a executed"
 		increase_military_spending = yes
 		custom_effect_tooltip = UKR_gain_some_seats_tt
-		add_to_variable = { UKR_verkhovna_support = 5 }
-		clamp_variable = { var = UKR_verkhovna_support min = 0 max = 450 }
+		set_variable = { UKR_verkhovna_support = { value = UKR_verkhovna_support add = 5 clamp = { min = 0 max = 450 } } }
 		set_party_index_to_ruling_party = yes
 		ai_chance = {
 			base = 3
@@ -10649,8 +10623,7 @@ country_event = { # Parliament demands higher military funding
 		name = ukraine_parliament.38.b #Win them over
 		log = "[GetDateText]: [This.GetTag]:ukraine_parliament.38.b executed"
 		custom_effect_tooltip = UKR_lose_some_seats_tt
-		add_to_variable = { UKR_verkhovna_support = -10 }
-		clamp_variable = { var = UKR_verkhovna_support min = 0 max = 450 }
+		set_variable = { UKR_verkhovna_support = { value = UKR_verkhovna_support add = -10 clamp = { min = 0 max = 450 } } }
 		set_party_index_to_ruling_party = yes
 		ai_chance = {
 			base = 3
@@ -10818,8 +10791,12 @@ country_event = {
 		log = "[GetDateText]: [This.GetTag]: subject_ukr.2.a executed"
 		set_temp_variable = { modify_subjectavtoritet = -38 }
 		modify_subjectavtoritet_support = yes
+		set_temp_variable = { skip_payment = 1 }
 		one_random_industrial_complex = yes
 		one_random_fossil_fuel_powerplant = yes
+		set_temp_variable = { skip_payment = 0 }
+		set_temp_variable = { treasury_change = -10.75 }
+		modify_treasury_effect = yes
 		ai_chance = {
 			base = 100
 			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
@@ -14065,7 +14042,7 @@ country_event = {
 					NOT = { has_dlc = "No Step Back" }
 					AND = {
 						has_tech = tank_components_tech_3
-						has_tech = Heavy_Anti_tank_3
+						has_tech = heavy_anti_tank_3
 					}
 				}
 			}
@@ -14116,7 +14093,7 @@ country_event = {
 					NOT = { has_dlc = "No Step Back" }
 					AND = {
 						has_tech = tank_components_tech_3
-						has_tech = Heavy_Anti_tank_3
+						has_tech = heavy_anti_tank_3
 					}
 				}
 			}
@@ -14413,7 +14390,7 @@ country_event = {
 					NOT = { has_dlc = "No Step Back" }
 					AND = {
 						has_tech = tank_components_tech_3
-						has_tech = Heavy_Anti_tank_3
+						has_tech = heavy_anti_tank_3
 					}
 				}
 			}
@@ -14963,7 +14940,7 @@ country_event = {
 						NOT = { has_dlc = "No Step Back" }
 						AND = {
 							has_tech = tank_components_tech_3
-							has_tech = Heavy_Anti_tank_3
+							has_tech = heavy_anti_tank_3
 						}
 					}
 				}
@@ -15742,9 +15719,7 @@ country_event = {
 
 		UKR_t55_count_developed_models = yes
 
-		set_temp_variable = { t55_dev_days = t55_prior_models }
-		multiply_temp_variable = { t55_dev_days = -75 }
-		add_to_temp_variable = { t55_dev_days = 690 }
+		set_temp_variable = { t55_dev_days = { value = t55_prior_models multiply = -75 add = 690 } }
 
 		set_temp_variable = { treasury_change = { value = UKR_storage_bmp55_development_cost multiply = -1 } }
 		modify_treasury_effect = yes
@@ -16204,11 +16179,9 @@ country_event = {
 
 		set_country_flag = ukr_modernize_sov_equipment_t55_procurement_program_t55_5tdf_flag
 
-		hidden_effect = {
-			set_variable = { ukraine_t55_company_days = 120 }
-			set_variable = { ukraine_t55_battalion_days = 360 }
-			set_variable = { ukraine_t55_batch_model = 1 }
-		}
+		set_variable = { ukraine_t55_company_days = 120 }
+		set_variable = { ukraine_t55_battalion_days = 360 }
+		set_variable = { ukraine_t55_batch_model = 1 }
 
 		country_event = ukr_modernize_sov_equipment_t55_procurement_program.3
 	}
@@ -16244,11 +16217,9 @@ country_event = {
 
 		set_country_flag = ukr_modernize_sov_equipment_t55_procurement_program_t55_64_flag
 
-		hidden_effect = {
-			set_variable = { ukraine_t55_company_days = 150 }
-			set_variable = { ukraine_t55_battalion_days = 420 }
-			set_variable = { ukraine_t55_batch_model = 2 }
-		}
+		set_variable = { ukraine_t55_company_days = 150 }
+		set_variable = { ukraine_t55_battalion_days = 420 }
+		set_variable = { ukraine_t55_batch_model = 2 }
 
 		country_event = ukr_modernize_sov_equipment_t55_procurement_program.3
 	}
@@ -16284,11 +16255,9 @@ country_event = {
 
 		set_country_flag = ukr_modernize_sov_equipment_t55_procurement_program_t55agm_flag
 
-		hidden_effect = {
-			set_variable = { ukraine_t55_company_days = 180 }
-			set_variable = { ukraine_t55_battalion_days = 540 }
-			set_variable = { ukraine_t55_batch_model = 3 }
-		}
+		set_variable = { ukraine_t55_company_days = 180 }
+		set_variable = { ukraine_t55_battalion_days = 540 }
+		set_variable = { ukraine_t55_batch_model = 3 }
 
 		country_event = ukr_modernize_sov_equipment_t55_procurement_program.3
 	}
@@ -16325,11 +16294,9 @@ country_event = {
 
 		set_country_flag = ukr_modernize_sov_equipment_t55_procurement_program_bmp55_flag
 
-		hidden_effect = {
-			set_variable = { ukraine_t55_company_days = 150 }
-			set_variable = { ukraine_t55_battalion_days = 480 }
-			set_variable = { ukraine_t55_batch_model = 4 }
-		}
+		set_variable = { ukraine_t55_company_days = 150 }
+		set_variable = { ukraine_t55_battalion_days = 480 }
+		set_variable = { ukraine_t55_batch_model = 4 }
 
 		country_event = ukr_modernize_sov_equipment_t55_procurement_program.3
 	}
@@ -16855,9 +16822,7 @@ country_event = {
 
 		UKR_t55_count_developed_models = yes
 
-		set_temp_variable = { t55_dev_days = t55_prior_models }
-		multiply_temp_variable = { t55_dev_days = -15 }
-		add_to_temp_variable = { t55_dev_days = 150 }
+		set_temp_variable = { t55_dev_days = { value = t55_prior_models multiply = -15 add = 150 } }
 
 		set_temp_variable = { treasury_change = { value = UKR_storage_t62_5tdf_development_cost multiply = -1 } }
 		modify_treasury_effect = yes
@@ -16896,9 +16861,7 @@ country_event = {
 
 		UKR_t55_count_developed_models = yes
 
-		set_temp_variable = { t55_dev_days = t55_prior_models }
-		multiply_temp_variable = { t55_dev_days = -15 }
-		add_to_temp_variable = { t55_dev_days = 180 }
+		set_temp_variable = { t55_dev_days = { value = t55_prior_models multiply = -15 add = 180 } }
 
 		set_temp_variable = { treasury_change = { value = UKR_storage_t62ag_development_cost multiply = -1 } }
 		modify_treasury_effect = yes
@@ -17221,11 +17184,9 @@ country_event = {
 
 		set_country_flag = ukr_modernize_sov_equipment_t62_procurement_program_t62_5tdf_flag
 
-		hidden_effect = {
-			set_variable = { ukraine_t62_company_days = 120 }
-			set_variable = { ukraine_t62_battalion_days = 360 }
-			set_variable = { ukraine_t62_batch_model = 1 }
-		}
+		set_variable = { ukraine_t62_company_days = 120 }
+		set_variable = { ukraine_t62_battalion_days = 360 }
+		set_variable = { ukraine_t62_batch_model = 1 }
 
 		country_event = ukr_modernize_sov_equipment_t62_procurement_program.3
 	}
@@ -17261,11 +17222,9 @@ country_event = {
 
 		set_country_flag = ukr_modernize_sov_equipment_t62_procurement_program_t62ag_flag
 
-		hidden_effect = {
-			set_variable = { ukraine_t62_company_days = 150 }
-			set_variable = { ukraine_t62_battalion_days = 420 }
-			set_variable = { ukraine_t62_batch_model = 2 }
-		}
+		set_variable = { ukraine_t62_company_days = 150 }
+		set_variable = { ukraine_t62_battalion_days = 420 }
+		set_variable = { ukraine_t62_batch_model = 2 }
 
 		country_event = ukr_modernize_sov_equipment_t62_procurement_program.3
 	}
@@ -17301,11 +17260,9 @@ country_event = {
 
 		set_country_flag = ukr_modernize_sov_equipment_t62_procurement_program_t62agm_flag
 
-		hidden_effect = {
-			set_variable = { ukraine_t62_company_days = 180 }
-			set_variable = { ukraine_t62_battalion_days = 540 }
-			set_variable = { ukraine_t62_batch_model = 3 }
-		}
+		set_variable = { ukraine_t62_company_days = 180 }
+		set_variable = { ukraine_t62_battalion_days = 540 }
+		set_variable = { ukraine_t62_batch_model = 3 }
 
 		country_event = ukr_modernize_sov_equipment_t62_procurement_program.3
 	}
@@ -20938,13 +20895,11 @@ country_event = {
 
 	is_triggered_only = yes
 
+	trigger = { has_country_flag = UKR_utility_vehicle_tender_1_choice_krasz_flag }
+
 	option = {
 		name = ukraine_utility_vehicle_tender.6.a
 		log = "[GetDateText]: [Root.GetTag]: Event ukraine_utility_vehicle_tender.6.a"
-
-		trigger = {
-			has_country_flag = UKR_utility_vehicle_tender_1_choice_krasz_flag
-		}
 
 		ai_chance = {
 			base = 20
@@ -20967,10 +20922,6 @@ country_event = {
 	option = {
 		name = ukraine_utility_vehicle_tender.6.b
 		log = "[GetDateText]: [Root.GetTag]: Event ukraine_utility_vehicle_tender.6.b"
-
-		trigger = {
-			has_country_flag = UKR_utility_vehicle_tender_1_choice_krasz_flag
-		}
 
 		ai_chance = {
 			base = 20
@@ -26997,7 +26948,7 @@ country_event = {
 		set_technology = { anti_tank_3 = 1 }
 		create_equipment_variant = {
 			name = "RK-2 Stuhna-P"
-			type = Anti_tank_3
+			type = anti_tank_3
 			upgrades = {
 				L_AT_fire_control = 2
 				L_AT_warhead = 1
@@ -27034,13 +26985,13 @@ country_event = {
 		}
 		if = {
 			limit = {
-				NOT = { has_tech = Anti_tank_3 }
+				NOT = { has_tech = anti_tank_3 }
 			}
-			set_technology = { Anti_tank_3 = 1 }
+			set_technology = { anti_tank_3 = 1 }
 		}
 		create_equipment_variant = {
 			name = "RK-2 Stuhna-P"
-			type = Anti_tank_3
+			type = anti_tank_3
 			upgrades = {
 				L_AT_fire_control = 2
 				L_AT_warhead = 1
@@ -27053,7 +27004,7 @@ country_event = {
 
 		add_equipment_production = {
 			equipment = {
-				type = Anti_tank_3
+				type = anti_tank_3
 				version_name = "RK-2 Stuhna-P"
 			}
 			requested_factories = 1
@@ -27147,13 +27098,13 @@ country_event = {
 		}
 		if = {
 			limit = {
-				NOT = { has_tech = Anti_tank_3 }
+				NOT = { has_tech = anti_tank_3 }
 			}
-			set_technology = { Anti_tank_3 = 1 }
+			set_technology = { anti_tank_3 = 1 }
 		}
 		create_equipment_variant = {
 			name = "RK-2 Stuhna-P"
-			type = Anti_tank_3
+			type = anti_tank_3
 			upgrades = {
 				L_AT_fire_control = 2
 				L_AT_warhead = 1
@@ -27166,7 +27117,7 @@ country_event = {
 
 		add_equipment_production = {
 			equipment = {
-				type = Anti_tank_3
+				type = anti_tank_3
 				version_name = "RK-2 Stuhna-P"
 			}
 			requested_factories = 1
@@ -27199,7 +27150,7 @@ country_event = {
 
 		create_equipment_variant = {
 			name = "RK-3 Corsar"
-			type = Anti_tank_2
+			type = anti_tank_2
 
 			upgrades = {
 				L_AT_fire_control = 2
@@ -27229,7 +27180,7 @@ country_event = {
 
 		create_equipment_variant = {
 			name = "RK-3 Corsar"
-			type = Anti_tank_2
+			type = anti_tank_2
 
 			upgrades = {
 				L_AT_fire_control = 2
@@ -27246,7 +27197,7 @@ country_event = {
 
 		add_equipment_production = {
 			equipment = {
-				type = Anti_tank_2
+				type = anti_tank_2
 				version_name = "RK-3 Corsar"
 			}
 			requested_factories = 1
@@ -27329,7 +27280,7 @@ country_event = {
 
 		create_equipment_variant = {
 			name = "RK-3 Corsar"
-			type = Anti_tank_2
+			type = anti_tank_2
 
 			upgrades = {
 				L_AT_fire_control = 2
@@ -27346,7 +27297,7 @@ country_event = {
 
 		add_equipment_production = {
 			equipment = {
-				type = Anti_tank_2
+				type = anti_tank_2
 				version_name = "RK-3 Corsar"
 			}
 			requested_factories = 1
@@ -27379,7 +27330,7 @@ country_event = {
 
 		create_equipment_variant = {
 			name = "RK-2M Stuhna-PM"
-			type = Anti_tank_3
+			type = anti_tank_3
 
 			upgrades = {
 				L_AT_fire_control = 3
@@ -27411,7 +27362,7 @@ country_event = {
 
 		create_equipment_variant = {
 			name = "RK-2M Stuhna-PM"
-			type = Anti_tank_3
+			type = anti_tank_3
 
 			upgrades = {
 				L_AT_fire_control = 3
@@ -27430,7 +27381,7 @@ country_event = {
 
 		add_equipment_production = {
 			equipment = {
-				type = Anti_tank_2
+				type = anti_tank_2
 				version_name = "RK-2M Stuhna-PM"
 			}
 			requested_factories = 1
@@ -27483,13 +27434,13 @@ country_event = {
 		ai_chance = { base = 1 }
 		if = {
 			limit = {
-				NOT = { has_tech = Heavy_Anti_tank_3 }
+				NOT = { has_tech = heavy_anti_tank_3 }
 			}
-			set_technology = { Heavy_Anti_tank_3 = 1 }
+			set_technology = { heavy_anti_tank_3 = 1 }
 		}
 		create_equipment_variant = {
 			name = "Barrier-S"
-			type = Heavy_Anti_tank_3
+			type = heavy_anti_tank_3
 			upgrades = {
 				H_AT_fire_control = 2
 				H_AT_warhead = 1
@@ -27515,13 +27466,13 @@ country_event = {
 		ai_chance = { base = 10 }
 		if = {
 			limit = {
-				NOT = { has_tech = Heavy_Anti_tank_3 }
+				NOT = { has_tech = heavy_anti_tank_3 }
 			}
-			set_technology = { Heavy_Anti_tank_3 = 1 }
+			set_technology = { heavy_anti_tank_3 = 1 }
 		}
 		create_equipment_variant = {
 			name = "Barrier-S"
-			type = Heavy_Anti_tank_3
+			type = heavy_anti_tank_3
 			upgrades = {
 				H_AT_fire_control = 2
 				H_AT_warhead = 1
@@ -27534,7 +27485,7 @@ country_event = {
 		}
 		add_equipment_production = {
 			equipment = {
-				type = Heavy_Anti_tank_3
+				type = heavy_anti_tank_3
 				version_name = "Barrier-S"
 			}
 			requested_factories = 1
@@ -27558,7 +27509,7 @@ country_event = {
 		original_tag = UKR
 		controls_state = 698 #Kyiv
 		has_country_flag = UKR_equipment_develop_domestic_bulava_atgm_flag
-		has_tech = Anti_tank_3
+		has_tech = anti_tank_3
 	}
 
 	option = {
@@ -27568,7 +27519,7 @@ country_event = {
 
 		create_equipment_variant = {
 			name = "Bulava"
-			type = Anti_tank_3
+			type = anti_tank_3
 			upgrades = {
 				L_AT_fire_control = 5
 				L_AT_warhead = 4
@@ -27576,7 +27527,7 @@ country_event = {
 			}
 			parent_version = 0
 			design_team = mio:UKR_luch_aa_at_equipment_manufacturer
-			icon = "GFX_UKR_Anti_tank_4_medium"
+			icon = "GFX_UKR_anti_tank_4_medium"
 		}
 	}
 
@@ -27594,7 +27545,7 @@ country_event = {
 
 		create_equipment_variant = {
 			name = "Bulava"
-			type = Anti_tank_3
+			type = anti_tank_3
 			upgrades = {
 				L_AT_fire_control = 5
 				L_AT_warhead = 4
@@ -27602,12 +27553,12 @@ country_event = {
 			}
 			parent_version = 0
 			design_team = mio:UKR_luch_aa_at_equipment_manufacturer
-			icon = "GFX_UKR_Anti_tank_4_medium"
+			icon = "GFX_UKR_anti_tank_4_medium"
 		}
 
 		add_equipment_production = {
 			equipment = {
-				type = Anti_tank_3
+				type = anti_tank_3
 				version_name = "Bulava"
 			}
 			requested_factories = 1
@@ -27679,7 +27630,7 @@ country_event = {
 		modify_treasury_effect = yes
 
 		add_equipment_to_stockpile = {
-			type = Anti_tank_3
+			type = anti_tank_3
 			variant_name = "Skif"
 			amount = 100
 			producer = UKR
@@ -27710,7 +27661,7 @@ country_event = {
 		modify_treasury_effect = yes
 
 		add_equipment_to_stockpile = {
-			type = Anti_tank_3
+			type = anti_tank_3
 			variant_name = "Skif"
 			amount = 250
 			producer = UKR
@@ -27743,7 +27694,7 @@ country_event = {
 		modify_treasury_effect = yes
 
 		add_equipment_to_stockpile = {
-			type = Anti_tank_3
+			type = anti_tank_3
 			variant_name = "Skif"
 			amount = 250
 			producer = UKR
@@ -27757,7 +27708,7 @@ country_event = {
 				target = AZE
 				cost_factor = 1
 				equipment = {
-					type = Anti_tank_3
+					type = anti_tank_3
 					version_name = "Skif"
 				}
 			}
@@ -27799,7 +27750,7 @@ country_event = {
 		modify_treasury_effect = yes
 
 		add_equipment_to_stockpile = {
-			type = Anti_tank_3
+			type = anti_tank_3
 			variant_name = "Skif"
 			amount = 200
 			producer = UKR
@@ -27830,7 +27781,7 @@ country_event = {
 		modify_treasury_effect = yes
 
 		add_equipment_to_stockpile = {
-			type = Anti_tank_3
+			type = anti_tank_3
 			variant_name = "Skif"
 			amount = 500
 			producer = UKR
@@ -27863,7 +27814,7 @@ country_event = {
 		modify_treasury_effect = yes
 
 		add_equipment_to_stockpile = {
-			type = Anti_tank_3
+			type = anti_tank_3
 			variant_name = "Skif"
 			amount = 500
 			producer = UKR
@@ -27877,7 +27828,7 @@ country_event = {
 				target = SAU
 				cost_factor = 1
 				equipment = {
-					type = Anti_tank_3
+					type = anti_tank_3
 					version_name = "Skif"
 				}
 			}
@@ -27919,7 +27870,7 @@ country_event = {
 		modify_treasury_effect = yes
 
 		add_equipment_to_stockpile = {
-			type = Anti_tank_3
+			type = anti_tank_3
 			variant_name = "Skif"
 			amount = 50
 			producer = UKR
@@ -27950,7 +27901,7 @@ country_event = {
 		modify_treasury_effect = yes
 
 		add_equipment_to_stockpile = {
-			type = Anti_tank_3
+			type = anti_tank_3
 			variant_name = "Skif"
 			amount = 150
 			producer = UKR
@@ -27983,7 +27934,7 @@ country_event = {
 		modify_treasury_effect = yes
 
 		add_equipment_to_stockpile = {
-			type = Anti_tank_3
+			type = anti_tank_3
 			variant_name = "Skif"
 			amount = 150
 			producer = UKR
@@ -27997,7 +27948,7 @@ country_event = {
 				target = GEO
 				cost_factor = 1
 				equipment = {
-					type = Anti_tank_3
+					type = anti_tank_3
 					version_name = "Skif"
 				}
 			}
@@ -28032,12 +27983,12 @@ country_event = {
 		log = "[GetDateText]: [This.GetTag]: ukraine_equipment_develop_domestic_atgm.13.a executed"
 
 		if = {
-			limit = { NOT = { has_tech = Heavy_Anti_tank_3 } }
+			limit = { NOT = { has_tech = heavy_anti_tank_3 } }
 			add_tech_bonus = {
 				name = ukraine_equipment_develop_domestic_atgm.13.name
 				bonus = 0.15
 				uses = 1
-				technology = Heavy_Anti_tank_3
+				technology = heavy_anti_tank_3
 			}
 		}
 
@@ -28057,7 +28008,7 @@ country_event = {
 		original_tag = UKR
 		controls_state = 698 #Kyiv
 		has_country_flag = UKR_equipment_develop_domestic_bulava_atgm_flag
-		has_tech = Anti_tank_4
+		has_tech = anti_tank_4
 	}
 
 	option = {
@@ -28081,19 +28032,19 @@ country_event = {
 
 		create_equipment_variant = {
 			name = "Bulava"
-			type = Anti_tank_4
+			type = anti_tank_4
 			upgrades = {
 				L_AT_fire_control = 1
 				L_AT_warhead = 1
 			}
 			parent_version = 0
 			design_team = mio:UKR_luch_aa_at_equipment_manufacturer
-			icon = "GFX_UKR_Anti_tank_4_medium"
+			icon = "GFX_UKR_anti_tank_4_medium"
 		}
 
 		add_equipment_production = {
 			equipment = {
-				type = Anti_tank_4
+				type = anti_tank_4
 				version_name = "Bulava"
 			}
 			requested_factories = 1
@@ -34257,7 +34208,8 @@ country_event = {
 	option = {
 		name = ukraine_warehouse_explosions.1.b
 		log = "[GetDateText]: [This.GetTag]:ukraine_warehouse_explosions.1.b executed"
-		hidden_effect = { add_to_variable = { UKR_depot_neglect = 2 } } # neglect score: what separatists can seize from storage
+		# neglect score: what separatists can seize from storage
+		add_to_variable = { UKR_depot_neglect = 2 }
 
 		ai_chance = {
 			base = 0.3
@@ -34277,7 +34229,8 @@ country_event = {
 	option = {
 		name = ukraine_warehouse_explosions.1.c
 		log = "[GetDateText]: [This.GetTag]:ukraine_warehouse_explosions.1.c executed"
-		hidden_effect = { add_to_variable = { UKR_depot_neglect = 4 } } # neglect score: what separatists can seize from storage
+		# neglect score: what separatists can seize from storage
+		add_to_variable = { UKR_depot_neglect = 4 }
 
 		ai_chance = {
 			base = 0.6
@@ -34381,7 +34334,8 @@ country_event = {
 	option = {
 		name = ukraine_warehouse_explosions.2.b
 		log = "[GetDateText]: [This.GetTag]:ukraine_warehouse_explosions.2.b executed"
-		hidden_effect = { add_to_variable = { UKR_depot_neglect = 1 } } # neglect score: what separatists can seize from storage
+		# neglect score: what separatists can seize from storage
+		add_to_variable = { UKR_depot_neglect = 1 }
 
 		ai_chance = {
 			base = 0.4
@@ -34453,7 +34407,8 @@ country_event = {
 	option = {
 		name = ukraine_warehouse_explosions.2.c
 		log = "[GetDateText]: [This.GetTag]:ukraine_warehouse_explosions.2.c executed"
-		hidden_effect = { add_to_variable = { UKR_depot_neglect = 2 } } # neglect score: what separatists can seize from storage
+		# neglect score: what separatists can seize from storage
+		add_to_variable = { UKR_depot_neglect = 2 }
 
 		ai_chance = {
 			base = 0.4
@@ -34653,7 +34608,8 @@ country_event = {
 	option = {
 		name = ukraine_warehouse_explosions.3.b
 		log = "[GetDateText]: [This.GetTag]:ukraine_warehouse_explosions.3.b executed"
-		hidden_effect = { add_to_variable = { UKR_depot_neglect = 1 } } # neglect score: what separatists can seize from storage
+		# neglect score: what separatists can seize from storage
+		add_to_variable = { UKR_depot_neglect = 1 }
 
 		ai_chance = {
 			base = 1
@@ -34753,7 +34709,8 @@ country_event = {
 	option = {
 		name = ukraine_warehouse_explosions.3.c
 		log = "[GetDateText]: [This.GetTag]:ukraine_warehouse_explosions.3.c executed"
-		hidden_effect = { add_to_variable = { UKR_depot_neglect = 2 } } # neglect score: what separatists can seize from storage
+		# neglect score: what separatists can seize from storage
+		add_to_variable = { UKR_depot_neglect = 2 }
 
 		ai_chance = {
 			base = 1
@@ -34964,7 +34921,8 @@ country_event = {
 	option = {
 		name = ukraine_warehouse_explosions.4.b
 		log = "[GetDateText]: [This.GetTag]:ukraine_warehouse_explosions.4.b executed"
-		hidden_effect = { add_to_variable = { UKR_depot_neglect = 1 } } # neglect score: what separatists can seize from storage
+		# neglect score: what separatists can seize from storage
+		add_to_variable = { UKR_depot_neglect = 1 }
 
 		ai_chance = {
 			base = 1
@@ -35053,7 +35011,8 @@ country_event = {
 	option = {
 		name = ukraine_warehouse_explosions.4.c
 		log = "[GetDateText]: [This.GetTag]:ukraine_warehouse_explosions.4.c executed"
-		hidden_effect = { add_to_variable = { UKR_depot_neglect = 2 } } # neglect score: what separatists can seize from storage
+		# neglect score: what separatists can seize from storage
+		add_to_variable = { UKR_depot_neglect = 2 }
 
 		ai_chance = {
 			base = 1
@@ -35249,7 +35208,8 @@ country_event = {
 	option = {
 		name = ukraine_warehouse_explosions.5.b
 		log = "[GetDateText]: [This.GetTag]:ukraine_warehouse_explosions.5.b executed"
-		hidden_effect = { add_to_variable = { UKR_depot_neglect = 1 } } # neglect score: what separatists can seize from storage
+		# neglect score: what separatists can seize from storage
+		add_to_variable = { UKR_depot_neglect = 1 }
 
 		ai_chance = {
 			base = 1
@@ -35331,7 +35291,8 @@ country_event = {
 	option = {
 		name = ukraine_warehouse_explosions.5.c
 		log = "[GetDateText]: [This.GetTag]:ukraine_warehouse_explosions.5.c executed"
-		hidden_effect = { add_to_variable = { UKR_depot_neglect = 2 } } # neglect score: what separatists can seize from storage
+		# neglect score: what separatists can seize from storage
+		add_to_variable = { UKR_depot_neglect = 2 }
 
 		ai_chance = {
 			base = 1
@@ -35525,7 +35486,8 @@ country_event = {
 	option = {
 		name = ukraine_warehouse_explosions.6.b
 		log = "[GetDateText]: [This.GetTag]:ukraine_warehouse_explosions.6.b executed"
-		hidden_effect = { add_to_variable = { UKR_depot_neglect = 1 } } # neglect score: what separatists can seize from storage
+		# neglect score: what separatists can seize from storage
+		add_to_variable = { UKR_depot_neglect = 1 }
 
 		ai_chance = {
 			base = 1
@@ -35606,7 +35568,8 @@ country_event = {
 	option = {
 		name = ukraine_warehouse_explosions.6.c
 		log = "[GetDateText]: [This.GetTag]:ukraine_warehouse_explosions.6.c executed"
-		hidden_effect = { add_to_variable = { UKR_depot_neglect = 2 } } # neglect score: what separatists can seize from storage
+		# neglect score: what separatists can seize from storage
+		add_to_variable = { UKR_depot_neglect = 2 }
 
 		ai_chance = {
 			base = 1
@@ -35790,7 +35753,8 @@ country_event = {
 	option = {
 		name = ukraine_warehouse_explosions.7.b
 		log = "[GetDateText]: [This.GetTag]:ukraine_warehouse_explosions.7.b executed"
-		hidden_effect = { add_to_variable = { UKR_depot_neglect = 1 } } # neglect score: what separatists can seize from storage
+		# neglect score: what separatists can seize from storage
+		add_to_variable = { UKR_depot_neglect = 1 }
 
 		ai_chance = {
 			base = 1
@@ -35862,7 +35826,8 @@ country_event = {
 	option = {
 		name = ukraine_warehouse_explosions.7.c
 		log = "[GetDateText]: [This.GetTag]:ukraine_warehouse_explosions.7.c executed"
-		hidden_effect = { add_to_variable = { UKR_depot_neglect = 2 } } # neglect score: what separatists can seize from storage
+		# neglect score: what separatists can seize from storage
+		add_to_variable = { UKR_depot_neglect = 2 }
 
 		ai_chance = {
 			base = 1
@@ -38806,8 +38771,7 @@ news_event = {
 		name = ukr_economy_rate.1.a
 		log = "[GetDateText]: [This.GetTag]: ukr_economy_rate.1.a executed"
 
-		subtract_from_variable = { cb_policy_rate = 1 }
-		clamp_variable = { var = cb_policy_rate min = 0 }
+		set_variable = { cb_policy_rate = { value = cb_policy_rate subtract = 1 max = 0 } }
 		set_country_flag = { flag = temp_cb_rate_changed value = 1 days = 60 }
 		custom_effect_tooltip = { localization_key = modifies_cb_policy_rate_tt RATE = 1 }
 
@@ -38848,8 +38812,7 @@ news_event = {
 		name = ukr_economy_rate.2.a
 		log = "[GetDateText]: [This.GetTag]: ukr_economy_rate.2.a executed"
 
-		subtract_from_variable = { cb_policy_rate = 2 }
-		clamp_variable = { var = cb_policy_rate min = 0 }
+		set_variable = { cb_policy_rate = { value = cb_policy_rate subtract = 2 max = 0 } }
 		set_country_flag = { flag = temp_cb_rate_changed value = 1 days = 60 }
 		custom_effect_tooltip = { localization_key = modifies_cb_policy_rate_tt RATE = 2 }
 
@@ -38890,8 +38853,7 @@ news_event = {
 		name = ukr_economy_rate.2.a
 		log = "[GetDateText]: [This.GetTag]: ukr_economy_rate.3.a executed"
 
-		subtract_from_variable = { cb_policy_rate = 3 }
-		clamp_variable = { var = cb_policy_rate min = 0 }
+		set_variable = { cb_policy_rate = { value = cb_policy_rate subtract = 3 max = 0 } }
 		set_country_flag = { flag = temp_cb_rate_changed value = 1 days = 60 }
 		custom_effect_tooltip = { localization_key = modifies_cb_policy_rate_tt RATE = 3 }
 
@@ -38933,8 +38895,7 @@ news_event = {
 		name = ukr_economy_rate.2.a
 		log = "[GetDateText]: [This.GetTag]: ukr_economy_rate.4.a executed"
 
-		subtract_from_variable = { cb_policy_rate = 4 }
-		clamp_variable = { var = cb_policy_rate min = 0 }
+		set_variable = { cb_policy_rate = { value = cb_policy_rate subtract = 4 max = 0 } }
 		set_country_flag = { flag = temp_cb_rate_changed value = 1 days = 60 }
 		custom_effect_tooltip = { localization_key = modifies_cb_policy_rate_tt RATE = 4 }
 
@@ -40468,7 +40429,7 @@ country_event = {
 		name = ukraine_develop_light_helicopters.10.a
 		log = "[GetDateText]: [This.GetTag]: ukraine_develop_light_helicopters.10.a executed"
 		ai_chance = { base = 1 }
-		hidden_effect = { set_variable = { UKR_heavy_helicopter_retirement_plan = 1 } }
+		set_variable = { UKR_heavy_helicopter_retirement_plan = 1 }
 		activate_mission = UKR_heavy_helicopter_retirement_mission
 	}
 
@@ -40513,7 +40474,7 @@ country_event = {
 		name = ukraine_develop_light_helicopters.11.a
 		log = "[GetDateText]: [This.GetTag]: ukraine_develop_light_helicopters.11.a executed"
 		ai_chance = { base = 1 }
-		hidden_effect = { set_variable = { UKR_heavy_helicopter_retirement_plan = 2 } }
+		set_variable = { UKR_heavy_helicopter_retirement_plan = 2 }
 		activate_mission = UKR_heavy_helicopter_retirement_mission
 	}
 
@@ -40521,7 +40482,7 @@ country_event = {
 		name = ukraine_develop_light_helicopters.11.b
 		log = "[GetDateText]: [This.GetTag]: ukraine_develop_light_helicopters.11.b executed"
 		ai_chance = { base = 1 }
-		hidden_effect = { set_variable = { UKR_heavy_helicopter_retirement_plan = 3 } }
+		set_variable = { UKR_heavy_helicopter_retirement_plan = 3 }
 		activate_mission = UKR_heavy_helicopter_retirement_mission
 	}
 }
@@ -40549,7 +40510,7 @@ country_event = {
 			modifier = { factor = 0.5 has_stability < 0.4 }
 			modifier = { factor = 0.5 has_war_support < 0.4 }
 		}
-		hidden_effect = { clear_variable = UKR_heavy_helicopter_retirement_plan }
+		clear_variable = UKR_heavy_helicopter_retirement_plan
 		add_stability = -0.01
 		add_war_support = -0.025
 	}
@@ -41623,12 +41584,7 @@ country_event = {
 			}
 			modifier = {
 				add = 10
-				UKR = {
-					OR = {
-						has_country_flag = UKR_developed_an_lbl_flag
-						has_country_flag = UKR_developed_an_bfv_flag
-					}
-				}
+				UKR = { has_country_flag = UKR_developed_an_bfv_flag }
 			}
 			modifier = {
 				add = 10
@@ -41748,12 +41704,7 @@ country_event = {
 			}
 			modifier = {
 				add = -4
-				UKR = {
-					OR = {
-						has_country_flag = UKR_developed_an_lbl_flag
-						has_country_flag = UKR_developed_an_bfv_flag
-					}
-				}
+				UKR = { has_country_flag = UKR_developed_an_bfv_flag }
 			}
 			modifier = {
 				add = -4
@@ -43906,6 +43857,130 @@ country_event = {
 }
 
 country_event = {
+	id = ukr_modernize_sov_equipment_storage_sale.44
+	title = ukr_modernize_sov_equipment_storage_sale.44.name
+	desc = {
+		text = ukr_modernize_sov_equipment_storage_sale.44.desc_again
+		trigger = { check_variable = { UKR_mine_t64_companies > 0 } }
+	}
+	desc = {
+		text = ukr_modernize_sov_equipment_storage_sale.44.desc
+		trigger = { NOT = { check_variable = { UKR_mine_t64_companies > 0 } } }
+	}
+	picture = GFX_UKR_Separatist_Militia_On_Armour
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = UKR
+		country_exists = SOV
+		NOT = { is_in_faction_with = SOV }
+		OR = {
+			has_war_with = DPR
+			has_war_with = LPR
+		}
+	}
+
+	immediate = {
+		log = "[GetDateText]: [Root.GetTag]: event ukr_modernize_sov_equipment_storage_sale.44"
+		hidden_effect = {
+			set_variable_to_random = { var = UKR_mine_t64bv_count min = 2 max = 9 integer = yes } # 2 to 8
+			set_variable = { UKR_mine_t64b_count = { value = 10 subtract = UKR_mine_t64bv_count } }
+			set_variable = { UKR_mine_fagot_count = 0 }
+			if = {
+				limit = {
+					has_dlc = "No Step Back" # Russia stocks no Fagot without it
+					SOV = { has_equipment = { anti_tank_2 > 19 } }
+				}
+				set_variable = { UKR_mine_fagot_count = 20 }
+			}
+			set_variable_to_random = { var = UKR_mine_cnc_level min = 1 max = 3 integer = yes } # 1 or 2
+			if = {
+				limit = {
+					check_variable = { UKR_mine_cnc_level = 2 }
+					NOT = { SOV = { has_equipment = { cnc_equipment_2 > 49 } } }
+				}
+				set_variable = { UKR_mine_cnc_level = 1 }
+			}
+		}
+	}
+
+	option = {
+		name = ukr_modernize_sov_equipment_storage_sale.44.a
+		log = "[GetDateText]: [This.GetTag]: ukr_modernize_sov_equipment_storage_sale.44.a executed"
+
+		if = {
+			limit = { has_war_with = DPR }
+			DPR = { UKR_donbas_receive_t64_company = yes }
+		}
+		else = {
+			LPR = { UKR_donbas_receive_t64_company = yes }
+		}
+		hidden_effect = {
+			add_to_variable = { UKR_mine_t64_companies = 1 }
+			# Three companies for sure, a fourth half of the time
+			if = {
+				limit = { check_variable = { UKR_mine_t64_companies < 3 } }
+				country_event = { id = ukr_modernize_sov_equipment_storage_sale.44 days = 60 random_days = 60 }
+			}
+			else_if = {
+				limit = { check_variable = { UKR_mine_t64_companies = 3 } }
+				random_list = {
+					50 = { country_event = { id = ukr_modernize_sov_equipment_storage_sale.44 days = 60 random_days = 60 } }
+					50 = { country_event = { id = ukr_modernize_sov_equipment_storage_sale.45 days = 60 random_days = 60 } }
+				}
+			}
+			else = { country_event = { id = ukr_modernize_sov_equipment_storage_sale.45 days = 60 random_days = 60 } }
+		}
+	}
+}
+
+country_event = {
+	id = ukr_modernize_sov_equipment_storage_sale.45
+	title = ukr_modernize_sov_equipment_storage_sale.45.name
+	desc = ukr_modernize_sov_equipment_storage_sale.45.desc
+	picture = GFX_UKR_T72_Modernization
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = UKR
+		country_exists = SOV
+		NOT = { is_in_faction_with = SOV }
+		OR = {
+			has_war_with = DPR
+			has_war_with = LPR
+		}
+	}
+
+	immediate = {
+		log = "[GetDateText]: [Root.GetTag]: event ukr_modernize_sov_equipment_storage_sale.45"
+		hidden_effect = {
+			set_variable_to_random = { var = UKR_convoy_t72b1989_count min = 3 max = 7 integer = yes } # 3 to 6
+			set_variable_to_random = { var = UKR_convoy_cnc_level min = 2 max = 4 integer = yes } # 2 or 3
+			if = {
+				limit = {
+					check_variable = { UKR_convoy_cnc_level = 3 }
+					NOT = { SOV = { has_equipment = { cnc_equipment_3 > 99 } } }
+				}
+				set_variable = { UKR_convoy_cnc_level = 2 }
+			}
+		}
+	}
+
+	option = {
+		name = ukr_modernize_sov_equipment_storage_sale.45.a
+		log = "[GetDateText]: [This.GetTag]: ukr_modernize_sov_equipment_storage_sale.45.a executed"
+
+		if = {
+			limit = { has_war_with = DPR }
+			DPR = { UKR_donbas_receive_newer_weapons = yes }
+		}
+		else = {
+			LPR = { UKR_donbas_receive_newer_weapons = yes }
+		}
+	}
+}
+
+country_event = {
 	id = ukr_modernize_sov_equipment_storage_sale.29
 	title = ukr_modernize_sov_equipment_storage_sale.29.name
 	desc = ukr_modernize_sov_equipment_storage_sale.29.desc
@@ -44407,6 +44482,177 @@ country_event = {
 }
 
 country_event = {
+	id = ukraine_wartime_decisions.1
+	title = {
+		text = ukraine_wartime_decisions.1.name
+		trigger = { UKR_at_war_with_russia_or_proxies = yes }
+	}
+	title = {
+		text = ukraine_wartime_decisions.1.name_peace
+		trigger = { NOT = { UKR_at_war_with_russia_or_proxies = yes } }
+	}
+	desc = {
+		text = ukraine_wartime_decisions.1.desc
+		trigger = { UKR_at_war_with_russia_or_proxies = yes }
+	}
+	desc = {
+		text = ukraine_wartime_decisions.1.desc_peace
+		trigger = { NOT = { UKR_at_war_with_russia_or_proxies = yes } }
+	}
+	picture = GFX_UKR_Army_Column_On_The_Move
+	is_triggered_only = yes
+
+	minor_flavor = yes
+
+	option = {
+		name = ukraine_wartime_decisions.1.a
+		trigger = { UKR_at_war_with_russia_or_proxies = yes }
+	}
+	option = {
+		name = ukraine_wartime_decisions.1.b
+		trigger = { NOT = { UKR_at_war_with_russia_or_proxies = yes } }
+	}
+}
+
+country_event = {
+	id = ukraine_storage_s60.1
+	title = ukraine_storage_s60.1.name
+	desc = ukraine_storage_s60.1.desc
+	picture = GFX_UKR_Storage_of_Soviet_Equipment_s60
+	is_triggered_only = yes
+
+	option = {
+		name = ukraine_storage_s60.1.a
+		trigger = { UKR_storage_s60_mount_mtlb_possible = yes }
+		log = "[GetDateText]: [This.GetTag]: ukraine_storage_s60.1.a executed"
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		custom_effect_tooltip = UKR_storage_s60_mount_mtlb_image_tt
+		set_temp_variable = { treasury_change = -0.02 }
+		modify_treasury_effect = yes
+		subtract_from_variable = { ukraine_has_mtlb_stockpile = 20 tooltip = UKR_storage_mtlb_taken_tt }
+		hidden_effect = { UKR_storage_refresh = yes }
+		hidden_effect = { set_country_flag = UKR_storage_s60_mount_mtlb_flag }
+		custom_effect_tooltip = UKR_storage_s60_mount_mtlb_wait_tt
+	}
+
+	option = {
+		name = ukraine_storage_s60.1.b
+		trigger = { UKR_storage_s60_mount_man_possible = yes }
+		log = "[GetDateText]: [This.GetTag]: ukraine_storage_s60.1.b executed"
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		custom_effect_tooltip = UKR_storage_s60_mount_man_image_tt
+		set_temp_variable = { treasury_change = -0.03 }
+		modify_treasury_effect = yes
+		hidden_effect = { set_country_flag = UKR_storage_s60_mount_man_flag }
+		custom_effect_tooltip = UKR_storage_s60_mount_man_wait_tt
+	}
+
+	option = {
+		name = ukraine_storage_s60.1.c
+		trigger = { UKR_storage_s60_mount_kraz_possible = yes }
+		log = "[GetDateText]: [This.GetTag]: ukraine_storage_s60.1.c executed"
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		custom_effect_tooltip = UKR_storage_s60_mount_kraz_image_tt
+		set_temp_variable = { treasury_change = -0.02 }
+		modify_treasury_effect = yes
+		hidden_effect = { set_country_flag = UKR_storage_s60_mount_kraz_flag }
+		custom_effect_tooltip = UKR_storage_s60_mount_kraz_wait_tt
+	}
+
+	option = {
+		name = ukraine_storage_s60.1.d
+		trigger = { UKR_storage_s60_mount_kamaz_possible = yes }
+		log = "[GetDateText]: [This.GetTag]: ukraine_storage_s60.1.d executed"
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		custom_effect_tooltip = UKR_storage_s60_mount_kamaz_image_tt
+		set_temp_variable = { treasury_change = -0.01 }
+		modify_treasury_effect = yes
+		hidden_effect = { set_country_flag = UKR_storage_s60_mount_kamaz_flag }
+		custom_effect_tooltip = UKR_storage_s60_mount_kamaz_wait_tt
+	}
+
+	option = {
+		name = ukraine_storage_s60.1.e
+		log = "[GetDateText]: [This.GetTag]: ukraine_storage_s60.1.e executed"
+		ai_chance = {
+			base = 0
+			modifier = { add = 10 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		add_to_variable = { ukraine_has_s60_stockpile = 20 tooltip = UKR_storage_s60_returned_tt }
+		hidden_effect = { UKR_storage_refresh = yes }
+		remove_decision = UKR_storage_s60_mount
+	}
+}
+
+country_event = {
+	id = ukraine_storage_ks19.1
+	title = ukraine_storage_ks19.1.name
+	desc = ukraine_storage_ks19.1.desc
+	picture = GFX_UKR_Storage_of_Soviet_Equipment_ks19
+	is_triggered_only = yes
+
+	option = {
+		name = ukraine_storage_ks19.1.a
+		trigger = { UKR_storage_ks19_mount_tatra_possible = yes }
+		log = "[GetDateText]: [This.GetTag]: ukraine_storage_ks19.1.a executed"
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		custom_effect_tooltip = UKR_storage_ks19_mount_tatra_image_tt
+		set_temp_variable = { treasury_change = -0.05 }
+		modify_treasury_effect = yes
+		hidden_effect = { set_country_flag = UKR_storage_ks19_mount_tatra_flag }
+		custom_effect_tooltip = UKR_storage_ks19_mount_tatra_wait_tt
+	}
+
+	option = {
+		name = ukraine_storage_ks19.1.b
+		trigger = { UKR_storage_ks19_mount_man_possible = yes }
+		log = "[GetDateText]: [This.GetTag]: ukraine_storage_ks19.1.b executed"
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		custom_effect_tooltip = UKR_storage_ks19_mount_man_image_tt
+		set_temp_variable = { treasury_change = -0.04 }
+		modify_treasury_effect = yes
+		hidden_effect = { set_country_flag = UKR_storage_ks19_mount_man_flag }
+		custom_effect_tooltip = UKR_storage_ks19_mount_man_wait_tt
+	}
+
+	option = {
+		name = ukraine_storage_ks19.1.c
+		log = "[GetDateText]: [This.GetTag]: ukraine_storage_ks19.1.c executed"
+		ai_chance = {
+			base = 0
+			modifier = { add = 10 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		add_to_variable = { ukraine_has_ks19_stockpile = 20 tooltip = UKR_storage_ks19_returned_tt }
+		hidden_effect = { UKR_storage_refresh = yes }
+		remove_decision = UKR_storage_ks19_mount
+	}
+}
+
+country_event = {
 	id = ukraine_croatian_mig21.1
 	title = ukraine_croatian_mig21.1.name
 	desc = {
@@ -44518,6 +44764,38 @@ country_event = {
 
 	minor_flavor = yes
 	option = { name = ukraine_croatian_mig21.5.a }
+}
+
+country_event = {
+	id = ukraine_croatian_mig21.6
+	title = ukraine_croatian_mig21.6.name
+	desc = ukraine_croatian_mig21.6.desc
+	picture = GFX_UKR_Storage_of_Soviet_Equipment_mig21_croatia
+	is_triggered_only = yes
+
+	option = {
+		name = ukraine_croatian_mig21.6.a
+		log = "[GetDateText]: [This.GetTag]: ukraine_croatian_mig21.6.a executed"
+		ai_chance = { base = 8 }
+		set_variable = { UKR_mig21_croatia_price = 0.014 }
+		CRO = { country_event = ukraine_croatian_mig21.1 }
+	}
+
+	option = {
+		name = ukraine_croatian_mig21.6.b
+		log = "[GetDateText]: [This.GetTag]: ukraine_croatian_mig21.6.b executed"
+		ai_chance = { base = 3 }
+		set_country_flag = UKR_mig21_croatia_upgraded_flag
+		set_variable = { UKR_mig21_croatia_price = 0.024 }
+		CRO = { country_event = ukraine_croatian_mig21.1 }
+	}
+
+	option = {
+		name = ukraine_croatian_mig21.6.c
+		log = "[GetDateText]: [This.GetTag]: ukraine_croatian_mig21.6.c executed"
+		ai_chance = { base = 0 }
+		clr_country_flag = UKR_mig21_croatia_open_flag
+	}
 }
 
 country_event = {
@@ -46081,6 +46359,430 @@ country_event = {
 }
 
 country_event = {
+	id = ukraine_aa_production.16
+	title = {
+		text = ukraine_aa_production.16.name
+		trigger = { UKR_aa_kharkiv_site_controlled = yes }
+	}
+	title = {
+		text = ukraine_aa_production.site_lost.name
+		trigger = { NOT = { UKR_aa_kharkiv_site_controlled = yes } }
+	}
+	desc = ukraine_aa_production.16.desc
+	picture = GFX_generic_factory
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = UKR
+		has_country_flag = UKR_develop_kentavr_spaa_flag
+		NOT = { has_country_flag = UKR_aa_kentavr_produced_flag }
+		NOT = { has_country_flag = UKR_aa_kentavr_waiting_flag }
+		NOT = { has_country_flag = UKR_aa_kentavr_cancelled_flag }
+	}
+
+	option = {
+		name = ukraine_aa_production.16.a
+		log = "[GetDateText]: [This.GetTag]: ukraine_aa_production.16.a executed"
+		trigger = {
+			UKR_aa_kharkiv_site_controlled = yes
+			UKR_aa_kharkiv_site_has_factory = yes
+		}
+		ai_chance = { base = 10 }
+		custom_effect_tooltip = UKR_aa_production_image_kentavr_tt
+		UKR_sov_production_kentavr = yes
+	}
+
+	option = {
+		name = ukraine_aa_production.16.b
+		log = "[GetDateText]: [This.GetTag]: ukraine_aa_production.16.b executed"
+		trigger = {
+			UKR_aa_kharkiv_site_controlled = yes
+			NOT = { UKR_aa_kharkiv_site_has_factory = yes }
+			OR = {
+				has_country_flag = UKR_aa_kharkiv_building_flag
+				check_variable = { treasury > 1.0 }
+			}
+		}
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		custom_effect_tooltip = UKR_aa_production_image_kentavr_tt
+		set_country_flag = UKR_aa_kentavr_waiting_flag
+		if = {
+			limit = { has_country_flag = UKR_aa_kharkiv_building_flag }
+			custom_effect_tooltip = UKR_aa_production_join_kharkiv_tt
+		}
+		else = {
+			set_temp_variable = { ukr_aa_build_cost = 1.0 }
+			set_temp_variable = { ukr_aa_build_months = 12 }
+			UKR_aa_kharkiv_order_build = yes
+		}
+	}
+
+	option = {
+		name = ukraine_aa_production.16.c
+		log = "[GetDateText]: [This.GetTag]: ukraine_aa_production.16.c executed"
+		trigger = {
+			OR = {
+				NOT = { UKR_aa_kharkiv_site_controlled = yes }
+				NOT = { UKR_aa_kharkiv_site_has_factory = yes }
+			}
+		}
+		ai_chance = { base = 2 }
+		custom_effect_tooltip = UKR_aa_production_postpone_tt
+		hidden_effect = { country_event = { id = ukraine_aa_production.16 days = 300 random_days = 60 } }
+	}
+
+	option = {
+		name = ukraine_aa_production.16.d
+		log = "[GetDateText]: [This.GetTag]: ukraine_aa_production.16.d executed"
+		ai_chance = { base = 1 }
+		custom_effect_tooltip = UKR_aa_production_refuse_tt
+	}
+}
+
+country_event = {
+	id = ukraine_nota_production.1
+	title = {
+		text = ukraine_nota_production.1.name
+		trigger = { UKR_aa_kharkiv_site_controlled = yes }
+	}
+	title = {
+		text = ukraine_nota_production.site_lost.name
+		trigger = { NOT = { UKR_aa_kharkiv_site_controlled = yes } }
+	}
+	desc = ukraine_nota_production.1.desc
+	picture = GFX_generic_factory
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = UKR
+		has_country_flag = UKR_develop_nota_flag
+		NOT = { has_country_flag = UKR_nota_produced_flag }
+		NOT = { has_country_flag = UKR_nota_waiting_flag }
+		NOT = { has_country_flag = UKR_nota_cancelled_flag }
+	}
+
+	option = {
+		name = ukraine_nota_production.1.a
+		log = "[GetDateText]: [This.GetTag]: ukraine_nota_production.1.a executed"
+		trigger = {
+			UKR_aa_kharkiv_site_controlled = yes
+			UKR_aa_kharkiv_site_has_factory = yes
+		}
+		ai_chance = { base = 10 }
+		custom_effect_tooltip = UKR_nota_production_image_tt
+		UKR_sov_production_nota = yes
+	}
+
+	option = {
+		name = ukraine_nota_production.1.b
+		log = "[GetDateText]: [This.GetTag]: ukraine_nota_production.1.b executed"
+		trigger = {
+			UKR_aa_kharkiv_site_controlled = yes
+			NOT = { UKR_aa_kharkiv_site_has_factory = yes }
+			OR = {
+				has_country_flag = UKR_aa_kharkiv_building_flag
+				check_variable = { treasury > 1.0 }
+			}
+		}
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		custom_effect_tooltip = UKR_nota_production_image_tt
+		set_country_flag = UKR_nota_waiting_flag
+		if = {
+			limit = { has_country_flag = UKR_aa_kharkiv_building_flag }
+			custom_effect_tooltip = UKR_aa_production_join_kharkiv_tt
+		}
+		else = {
+			set_temp_variable = { ukr_aa_build_cost = 1.0 }
+			set_temp_variable = { ukr_aa_build_months = 12 }
+			UKR_aa_kharkiv_order_build = yes
+		}
+	}
+
+	option = {
+		name = ukraine_nota_production.1.c
+		log = "[GetDateText]: [This.GetTag]: ukraine_nota_production.1.c executed"
+		trigger = {
+			OR = {
+				NOT = { UKR_aa_kharkiv_site_controlled = yes }
+				NOT = { UKR_aa_kharkiv_site_has_factory = yes }
+			}
+		}
+		ai_chance = { base = 2 }
+		custom_effect_tooltip = UKR_aa_production_postpone_tt
+		hidden_effect = { country_event = { id = ukraine_nota_production.1 days = 300 random_days = 60 } }
+	}
+
+	option = {
+		name = ukraine_nota_production.1.d
+		log = "[GetDateText]: [This.GetTag]: ukraine_nota_production.1.d executed"
+		ai_chance = { base = 1 }
+		custom_effect_tooltip = UKR_aa_production_refuse_tt
+	}
+}
+
+country_event = {
+	id = ukraine_nota_production.2
+	title = {
+		text = ukraine_nota_production.2.name
+		trigger = { UKR_aa_kharkiv_site_controlled = yes }
+	}
+	title = {
+		text = ukraine_nota_production.site_lost.name
+		trigger = { NOT = { UKR_aa_kharkiv_site_controlled = yes } }
+	}
+	desc = ukraine_nota_production.2.desc
+	picture = GFX_generic_factory
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = UKR
+		has_country_flag = UKR_modernize_nota_flag
+		NOT = { has_country_flag = UKR_nota_m_produced_flag }
+		NOT = { has_country_flag = UKR_nota_m_waiting_flag }
+		NOT = { has_country_flag = UKR_nota_m_cancelled_flag }
+	}
+
+	option = {
+		name = ukraine_nota_production.2.a
+		log = "[GetDateText]: [This.GetTag]: ukraine_nota_production.2.a executed"
+		trigger = {
+			UKR_aa_kharkiv_site_controlled = yes
+			UKR_aa_kharkiv_site_has_factory = yes
+		}
+		ai_chance = { base = 10 }
+		custom_effect_tooltip = UKR_nota_m_production_image_tt
+		UKR_sov_production_nota_m = yes
+	}
+
+	option = {
+		name = ukraine_nota_production.2.b
+		log = "[GetDateText]: [This.GetTag]: ukraine_nota_production.2.b executed"
+		trigger = {
+			UKR_aa_kharkiv_site_controlled = yes
+			NOT = { UKR_aa_kharkiv_site_has_factory = yes }
+			OR = {
+				has_country_flag = UKR_aa_kharkiv_building_flag
+				check_variable = { treasury > 1.0 }
+			}
+		}
+		ai_chance = {
+			base = 5
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		custom_effect_tooltip = UKR_nota_m_production_image_tt
+		set_country_flag = UKR_nota_m_waiting_flag
+		if = {
+			limit = { has_country_flag = UKR_aa_kharkiv_building_flag }
+			custom_effect_tooltip = UKR_aa_production_join_kharkiv_tt
+		}
+		else = {
+			set_temp_variable = { ukr_aa_build_cost = 1.0 }
+			set_temp_variable = { ukr_aa_build_months = 12 }
+			UKR_aa_kharkiv_order_build = yes
+		}
+	}
+
+	option = {
+		name = ukraine_nota_production.2.c
+		log = "[GetDateText]: [This.GetTag]: ukraine_nota_production.2.c executed"
+		trigger = {
+			OR = {
+				NOT = { UKR_aa_kharkiv_site_controlled = yes }
+				NOT = { UKR_aa_kharkiv_site_has_factory = yes }
+			}
+		}
+		ai_chance = { base = 2 }
+		custom_effect_tooltip = UKR_aa_production_postpone_tt
+		hidden_effect = { country_event = { id = ukraine_nota_production.2 days = 300 random_days = 60 } }
+	}
+
+	option = {
+		name = ukraine_nota_production.2.d
+		log = "[GetDateText]: [This.GetTag]: ukraine_nota_production.2.d executed"
+		ai_chance = { base = 1 }
+		custom_effect_tooltip = UKR_aa_production_refuse_tt
+	}
+}
+
+country_event = {
+	id = ukraine_nota_production.3
+	title = ukraine_nota_production.3.name
+	desc = ukraine_nota_production.3.desc
+	picture = GFX_generic_factory
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = UKR
+		has_country_flag = UKR_develop_nota_flag
+		NOT = { has_country_flag = UKR_nota_named_flag }
+	}
+
+	option = {
+		name = ukraine_nota_production.3.a
+		log = "[GetDateText]: [This.GetTag]: ukraine_nota_production.3.a executed"
+		ai_chance = { base = 10 }
+		set_variable = { UKR_nota_index = 104 }
+		custom_effect_tooltip = UKR_nota_index_t104_tt
+		hidden_effect = { country_event = ukraine_nota_production.4 }
+	}
+
+	option = {
+		name = ukraine_nota_production.3.b
+		log = "[GetDateText]: [This.GetTag]: ukraine_nota_production.3.b executed"
+		ai_chance = { base = 10 }
+		set_variable = { UKR_nota_index = 124 }
+		custom_effect_tooltip = UKR_nota_index_t124_tt
+		hidden_effect = { country_event = ukraine_nota_production.4 }
+	}
+
+	option = {
+		name = ukraine_nota_production.3.c
+		log = "[GetDateText]: [This.GetTag]: ukraine_nota_production.3.c executed"
+		ai_chance = { base = 10 }
+		set_variable = { UKR_nota_index = 152 }
+		custom_effect_tooltip = UKR_nota_index_t152_tt
+		hidden_effect = { country_event = ukraine_nota_production.4 }
+	}
+}
+
+country_event = {
+	id = ukraine_nota_production.4
+	title = ukraine_nota_production.4.name
+	desc = ukraine_nota_production.4.desc
+	picture = GFX_generic_factory
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = UKR
+		has_country_flag = UKR_develop_nota_flag
+		NOT = { has_country_flag = UKR_nota_named_flag }
+	}
+
+	option = {
+		name = ukraine_nota_production.4.a
+		log = "[GetDateText]: [This.GetTag]: ukraine_nota_production.4.a executed"
+		ai_chance = { base = 10 }
+		custom_effect_tooltip = UKR_nota_name_project_tt
+		hidden_effect = { country_event = ukraine_nota_production.5 }
+	}
+
+	option = {
+		name = ukraine_nota_production.4.b
+		log = "[GetDateText]: [This.GetTag]: ukraine_nota_production.4.b executed"
+		ai_chance = { base = 10 }
+		custom_effect_tooltip = UKR_nota_name_new_tt
+		hidden_effect = { country_event = ukraine_nota_production.6 }
+	}
+}
+
+country_event = {
+	id = ukraine_nota_production.5
+	title = ukraine_nota_production.5.name
+	desc = ukraine_nota_production.5.desc
+	picture = GFX_generic_factory
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = UKR
+		has_country_flag = UKR_develop_nota_flag
+		NOT = { has_country_flag = UKR_nota_named_flag }
+	}
+
+	option = {
+		name = ukraine_nota_production.5.a
+		log = "[GetDateText]: [This.GetTag]: ukraine_nota_production.5.a executed"
+		ai_chance = { base = 10 }
+		set_variable = { UKR_nota_name = 1 }
+		custom_effect_tooltip = UKR_nota_name_nota_tt
+		UKR_nota_set_serial_name = yes
+	}
+
+	option = {
+		name = ukraine_nota_production.5.b
+		log = "[GetDateText]: [This.GetTag]: ukraine_nota_production.5.b executed"
+		ai_chance = { base = 10 }
+		set_variable = { UKR_nota_name = 2 }
+		custom_effect_tooltip = UKR_nota_name_molot_tt
+		UKR_nota_set_serial_name = yes
+	}
+
+	option = {
+		name = ukraine_nota_production.5.c
+		log = "[GetDateText]: [This.GetTag]: ukraine_nota_production.5.c executed"
+		ai_chance = { base = 10 }
+		set_variable = { UKR_nota_name = 3 }
+		custom_effect_tooltip = UKR_nota_name_boxer_tt
+		UKR_nota_set_serial_name = yes
+	}
+}
+
+country_event = {
+	id = ukraine_nota_production.6
+	title = ukraine_nota_production.6.name
+	desc = ukraine_nota_production.6.desc
+	picture = GFX_generic_factory
+
+	is_triggered_only = yes
+
+	trigger = {
+		original_tag = UKR
+		has_country_flag = UKR_develop_nota_flag
+		NOT = { has_country_flag = UKR_nota_named_flag }
+	}
+
+	option = {
+		name = ukraine_nota_production.6.a
+		log = "[GetDateText]: [This.GetTag]: ukraine_nota_production.6.a executed"
+		ai_chance = { base = 10 }
+		set_variable = { UKR_nota_name = 4 }
+		custom_effect_tooltip = UKR_nota_name_berdysh_tt
+		UKR_nota_set_serial_name = yes
+	}
+
+	option = {
+		name = ukraine_nota_production.6.b
+		log = "[GetDateText]: [This.GetTag]: ukraine_nota_production.6.b executed"
+		ai_chance = { base = 10 }
+		set_variable = { UKR_nota_name = 5 }
+		custom_effect_tooltip = UKR_nota_name_kleinod_tt
+		UKR_nota_set_serial_name = yes
+	}
+
+	option = {
+		name = ukraine_nota_production.6.c
+		log = "[GetDateText]: [This.GetTag]: ukraine_nota_production.6.c executed"
+		ai_chance = { base = 10 }
+		set_variable = { UKR_nota_name = 6 }
+		custom_effect_tooltip = UKR_nota_name_pernach_tt
+		UKR_nota_set_serial_name = yes
+	}
+
+	option = {
+		name = ukraine_nota_production.6.d
+		log = "[GetDateText]: [This.GetTag]: ukraine_nota_production.6.d executed"
+		ai_chance = { base = 10 }
+		set_variable = { UKR_nota_name = 7 }
+		custom_effect_tooltip = UKR_nota_name_hranit_tt
+		UKR_nota_set_serial_name = yes
+	}
+}
+
+country_event = {
 	id = ukraine_aa_site.1
 	title = ukraine_aa_site.1.name
 	desc = ukraine_aa_site.1.desc
@@ -46478,7 +47180,7 @@ country_event = {
 		log = "[GetDateText]: [This.GetTag]: ukraine_varyag.2.a executed"
 		if = {
 			limit = { original_tag = UKR }
-			unlock_decision_category_tooltip = UKR_reorganize_navy_category
+			unlock_decision_category_tooltip = UKR_equipment_programs_category
 			unlock_decision_tooltip = UKR_varyag_buy_back_hull
 		}
 		else = {
@@ -47878,12 +48580,10 @@ country_event = {
 		log = "[GetDateText]: [This.GetTag]: ukraine_modernize_or_develop_mrls.3.b executed"
 		custom_effect_tooltip = UKR_modernize_or_develop_mrls_vilkha_image_tt
 		ai_chance = { base = 35 }
-		hidden_effect = {
-			set_variable = { UKR_mrls_shepetivka_wartime_days = 180 }
-			set_variable = { UKR_mrls_shepetivka_wartime_nt_days = 270 }
-			set_variable = { UKR_mrls_vilkha_days = 190 }
-			set_variable = { UKR_mrls_vilkha_nt_days = 290 }
-		}
+		set_variable = { UKR_mrls_shepetivka_wartime_days = 180 }
+		set_variable = { UKR_mrls_shepetivka_wartime_nt_days = 270 }
+		set_variable = { UKR_mrls_vilkha_days = 190 }
+		set_variable = { UKR_mrls_vilkha_nt_days = 290 }
 		set_country_flag = UKR_modernize_or_develop_mrls_stage3_kyiv_flag
 		custom_effect_tooltip = UKR_modernize_or_develop_mrls_joint_wartime_tt
 		custom_effect_tooltip = UKR_modernize_or_develop_mrls_luch_priority_tt
@@ -51196,4 +51896,300 @@ country_event = {
 
 	minor_flavor = yes
 	option = { name = ukraine_yatagan_tender.11.a }
+}
+
+# Military Equipment Programs: first button count. The program triggers check ROOT, which is not Ukraine in on_startup.
+country_event = {
+	id = ukraine_equipment_programs.1
+	is_triggered_only = yes
+	hidden = yes
+
+	immediate = {
+		log = "[GetDateText]: [Root.GetTag]: event ukraine_equipment_programs.1"
+		UKR_eqp_refresh = yes
+	}
+}
+
+# The Kuvaldin easter egg
+country_event = {
+	id = ukraine_kuvaldin.1
+	title = ukraine_kuvaldin.1.t
+	desc = ukraine_kuvaldin.1.d
+	picture = GFX_UKR_Kuvaldin_Concert
+	is_triggered_only = yes
+	option = {
+		name = ukraine_kuvaldin.1.a
+		log = "[GetDateText]: [This.GetTag]: ukraine_kuvaldin.1.a executed"
+		add_political_power = 1
+		add_stability = 0.01
+		if = {
+			limit = { has_game_rule = { rule = allow_fictional_content option = yes } }
+			custom_effect_tooltip = ukraine_kuvaldin_next_2_tt
+			hidden_effect = { country_event = { id = ukraine_kuvaldin.2 days = 180 } }
+		}
+	}
+}
+
+country_event = {
+	id = ukraine_kuvaldin.2
+	title = ukraine_kuvaldin.2.t
+	desc = ukraine_kuvaldin.2.d
+	picture = GFX_UKR_Kuvaldin_Press
+	is_triggered_only = yes
+	option = {
+		name = ukraine_kuvaldin.2.a
+		log = "[GetDateText]: [This.GetTag]: ukraine_kuvaldin.2.a executed"
+		custom_effect_tooltip = ukraine_kuvaldin_next_3_tt
+		hidden_effect = { country_event = { id = ukraine_kuvaldin.3 days = 120 } }
+	}
+}
+
+country_event = {
+	id = ukraine_kuvaldin.3
+	title = ukraine_kuvaldin.3.t
+	desc = ukraine_kuvaldin.3.d
+	picture = GFX_UKR_Kuvaldin_Cabinet
+	is_triggered_only = yes
+	option = {
+		name = ukraine_kuvaldin.3.a
+		log = "[GetDateText]: [This.GetTag]: ukraine_kuvaldin.3.a executed"
+		custom_effect_tooltip = ukraine_kuvaldin_next_4_tt
+		hidden_effect = { country_event = { id = ukraine_kuvaldin.4 days = 365 } }
+	}
+	option = {
+		name = ukraine_kuvaldin.3.b
+		log = "[GetDateText]: [This.GetTag]: ukraine_kuvaldin.3.b executed"
+		custom_effect_tooltip = ukraine_kuvaldin_end_tt
+	}
+}
+
+country_event = {
+	id = ukraine_kuvaldin.4
+	title = ukraine_kuvaldin.4.t
+	desc = ukraine_kuvaldin.4.d
+	picture = GFX_UKR_Kuvaldin_Abuja
+	is_triggered_only = yes
+	option = {
+		name = ukraine_kuvaldin.4.a
+		log = "[GetDateText]: [This.GetTag]: ukraine_kuvaldin.4.a executed"
+		custom_effect_tooltip = ukraine_kuvaldin_next_5_tt
+		hidden_effect = { country_event = { id = ukraine_kuvaldin.5 days = 365 } }
+	}
+	option = {
+		name = ukraine_kuvaldin.4.b
+		log = "[GetDateText]: [This.GetTag]: ukraine_kuvaldin.4.b executed"
+		custom_effect_tooltip = ukraine_kuvaldin_end_tt
+	}
+}
+
+country_event = {
+	id = ukraine_kuvaldin.5
+	title = ukraine_kuvaldin.5.t
+	desc = ukraine_kuvaldin.5.d
+	picture = GFX_UKR_Kuvaldin_Cabinet
+	is_triggered_only = yes
+	option = {
+		name = ukraine_kuvaldin.5.a
+		log = "[GetDateText]: [This.GetTag]: ukraine_kuvaldin.5.a executed"
+		custom_effect_tooltip = ukraine_kuvaldin_branch_tt
+		set_country_flag = UKR_kuvaldin_mfa
+		mark_focus_tree_layout_dirty = yes
+	}
+	option = {
+		name = ukraine_kuvaldin.5.b
+		log = "[GetDateText]: [This.GetTag]: ukraine_kuvaldin.5.b executed"
+		custom_effect_tooltip = ukraine_kuvaldin_end_tt
+	}
+}
+
+country_event = {
+	id = ukraine_kuvaldin.10
+	title = ukraine_kuvaldin.10.t
+	desc = ukraine_kuvaldin.10.d
+	picture = GFX_UKR_Kuvaldin_Alliance
+	is_triggered_only = yes
+	option = {
+		name = ukraine_kuvaldin.10.a
+		custom_effect_tooltip = ukraine_kuvaldin_answer_tt
+		log = "[GetDateText]: [This.GetTag]: ukraine_kuvaldin.10.a executed"
+		give_guarantee = UKR
+		give_military_access = UKR
+		add_opinion_modifier = { target = UKR modifier = UKR_kuvaldin_alliance }
+		add_ideas = UKR_kuvaldin_spirit
+		UKR = {
+			give_guarantee = PREV
+			give_military_access = PREV
+			add_opinion_modifier = { target = PREV modifier = UKR_kuvaldin_alliance }
+			add_ideas = UKR_kuvaldin_spirit
+			hidden_effect = { country_event = { id = ukraine_kuvaldin.11 days = 1 } }
+		}
+	}
+	option = {
+		name = ukraine_kuvaldin.10.b
+		log = "[GetDateText]: [This.GetTag]: ukraine_kuvaldin.10.b executed"
+		custom_effect_tooltip = ukraine_kuvaldin_answer_tt
+		hidden_effect = { UKR = { country_event = { id = ukraine_kuvaldin.12 days = 1 } } }
+	}
+}
+
+country_event = {
+	id = ukraine_kuvaldin.11
+	title = ukraine_kuvaldin.11.t
+	desc = ukraine_kuvaldin.11.d
+	picture = GFX_UKR_Kuvaldin_Alliance
+	is_triggered_only = yes
+	option = {
+		name = ukraine_kuvaldin.11.a
+	}
+}
+
+country_event = {
+	id = ukraine_kuvaldin.12
+	title = ukraine_kuvaldin.12.t
+	desc = ukraine_kuvaldin.12.d
+	picture = GFX_UKR_Kuvaldin_Refusal
+	is_triggered_only = yes
+	option = {
+		name = ukraine_kuvaldin.12.a
+	}
+}
+
+# Kyiv Motorcycle Plant
+country_event = {
+	id = ukraine_kyiv_motorcycle_plant.1
+	title = ukraine_kyiv_motorcycle_plant.1.t
+	desc = ukraine_kyiv_motorcycle_plant.1.d
+	picture = GFX_UKR_Kyiv_Motorcycle_Plant_Logo
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	option = {
+		name = ukraine_kyiv_motorcycle_plant.1.a
+		log = "[GetDateText]: [Root.GetTag]: ukraine_kyiv_motorcycle_plant.1.a executed"
+		set_temp_variable = { treasury_change = -3.6 }
+		modify_treasury_effect = yes
+		set_temp_variable = { percent_change = 2 }
+		change_domestic_influence_percentage = yes
+		set_country_flag = UKR_support_kyiv_motorcycle_plant_flag
+		unlock_decision_category_tooltip = UKR_kyiv_motorcycle_plant_category
+		custom_effect_tooltip = UKR_kyiv_motorcycle_plant_investment_event_tt
+		hidden_effect = { country_event = { id = ukraine_kyiv_motorcycle_plant.2 days = 120 random_days = 10 random_hours = 6 } }
+
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.25 check_variable = { treasury < 3.6 } }
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+		}
+	}
+
+	option = {
+		name = ukraine_kyiv_motorcycle_plant.1.b
+		log = "[GetDateText]: [Root.GetTag]: ukraine_kyiv_motorcycle_plant.1.b executed"
+		set_temp_variable = { treasury_change = -0.3 }
+		modify_treasury_effect = yes
+		set_temp_variable = { percent_change = 0.5 }
+		change_domestic_influence_percentage = yes
+		set_country_flag = UKR_support_kyiv_motorcycle_plant_flag
+		unlock_decision_category_tooltip = UKR_kyiv_motorcycle_plant_category
+		custom_effect_tooltip = UKR_kyiv_motorcycle_plant_support_event_tt
+		hidden_effect = { country_event = { id = ukraine_kyiv_motorcycle_plant.3 days = 30 random_days = 5 random_hours = 6 } }
+
+		ai_chance = {
+			base = 60
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = ukraine_kyiv_motorcycle_plant.1.c
+		log = "[GetDateText]: [Root.GetTag]: ukraine_kyiv_motorcycle_plant.1.c executed"
+		set_temp_variable = { treasury_change = 0.3 }
+		modify_treasury_effect = yes
+		#Kyiv Oblast
+		698 = {
+			custom_effect_tooltip = {
+				localization_key = tooltip_remove_productivity_from_state
+				PRODUCTIVITY_AMOUNT = "5"
+			}
+			subtract_from_variable = { productivity_state_var = 5 }
+			add_state_modifier = {
+				modifier = {
+					local_manpower = -0.01
+					local_factories = -0.02
+				}
+			}
+		}
+
+		ai_chance = { base = 10 }
+	}
+}
+
+country_event = {
+	id = ukraine_kyiv_motorcycle_plant.2
+	title = ukraine_kyiv_motorcycle_plant.2.t
+	desc = ukraine_kyiv_motorcycle_plant.2.d
+	picture = GFX_UKR_Kyiv_Motorcycle_Plant_Interior
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = { controls_state = 698 } #Kyiv Oblast
+
+	option = {
+		name = ukraine_kyiv_motorcycle_plant.2.a
+		log = "[GetDateText]: [Root.GetTag]: ukraine_kyiv_motorcycle_plant.2.a executed"
+		#Kyiv Oblast
+		698 = {
+			custom_effect_tooltip = {
+				localization_key = tooltip_add_productivity_to_state
+				PRODUCTIVITY_AMOUNT = "15"
+			}
+			add_to_variable = { productivity_state_var = 15 }
+			add_extra_state_shared_building_slots = 1
+			add_building_construction = {
+				type = industrial_complex
+				level = 1
+				instant_build = yes
+			}
+			add_state_modifier = {
+				modifier = {
+					state_productivity_growth_modifier = 0.02
+					state_production_speed_industrial_complex_factor = 0.02
+					local_manpower = 0.03
+					local_factories = 0.03
+				}
+			}
+		}
+		set_country_flag = UKR_investments_to_kyiv_motorcycle_plant_flag
+	}
+}
+
+country_event = {
+	id = ukraine_kyiv_motorcycle_plant.3
+	title = ukraine_kyiv_motorcycle_plant.3.t
+	desc = ukraine_kyiv_motorcycle_plant.3.d
+	picture = GFX_UKR_Kyiv_Motorcycle_Plant_Interior
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = { controls_state = 698 } #Kyiv Oblast
+
+	option = {
+		name = ukraine_kyiv_motorcycle_plant.3.a
+		log = "[GetDateText]: [Root.GetTag]: ukraine_kyiv_motorcycle_plant.3.a executed"
+		#Kyiv Oblast
+		698 = {
+			custom_effect_tooltip = {
+				localization_key = tooltip_add_productivity_to_state
+				PRODUCTIVITY_AMOUNT = "10"
+			}
+			add_to_variable = { productivity_state_var = 10 }
+			add_extra_state_shared_building_slots = 1
+			add_state_modifier = {
+				modifier = {
+					state_productivity_growth_modifier = 0.02
+				}
+			}
+		}
+	}
 }

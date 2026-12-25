@@ -271,10 +271,7 @@ country_event = {
 			}
 			modifier = {
 				add = 6
-				OR = {
-					has_country_flag = UKR_developed_an_lbl_flag
-					has_country_flag = UKR_developed_an_bfv_flag
-				}
+				has_country_flag = UKR_developed_an_bfv_flag
 			}
 			modifier = {
 				add = 6
@@ -3932,14 +3929,12 @@ country_event = {
 
 	option = {
 		name = sov_other.13.a
-		trigger = { tag = UKR }
 		log = "[GetDateText]: [This.GetTag]: sov_other.13.a executed"
 		hidden_effect = { SOV = { country_event = sov_other.14 } }
 	}
 
 	option = {
 		name = sov_other.13.b
-		trigger = { tag = UKR }
 		log = "[GetDateText]: [This.GetTag]: sov_other.13.b executed"
 		hidden_effect = { SOV = { country_event = sov_other.15 } }
 	}
@@ -5893,11 +5888,8 @@ country_event = {
 				set_temp_variable = { rul_party_temp = 2 }
 				set_temp_variable = { disable_elections = 1 }
 				change_ruling_party_effect = yes
-				set_temp_variable = { current_cons_popularity = party_pop_array^2 }
-				multiply_temp_variable = { current_cons_popularity = 0.5 }
 				set_temp_variable = { party_index = 2 }
-				set_temp_variable = { party_popularity_increase = current_cons_popularity }
-				multiply_temp_variable = { party_popularity_increase = -1 }
+				set_temp_variable = { party_popularity_increase = { value = party_pop_array^2 multiply = 0.5 multiply = -1 } }
 				change_relative_party_popularity = yes
 			}
 		}
@@ -5932,11 +5924,8 @@ country_event = {
 				set_temp_variable = { rul_party_temp = 2 }
 				set_temp_variable = { disable_elections = 1 }
 				change_ruling_party_effect = yes
-				set_temp_variable = { current_cons_popularity = party_pop_array^2 }
-				multiply_temp_variable = { current_cons_popularity = 0.5 }
 				set_temp_variable = { party_index = 2 }
-				set_temp_variable = { party_popularity_increase = current_cons_popularity }
-				multiply_temp_variable = { party_popularity_increase = -1 }
+				set_temp_variable = { party_popularity_increase = { value = party_pop_array^2 multiply = 0.5 multiply = -1 } }
 				change_relative_party_popularity = yes
 			}
 		}
@@ -6280,6 +6269,8 @@ country_event = {
 	desc = sov_nationalists.53.d
 	picture = GFX_sov_empire_new_russian_army
 	is_triggered_only = yes
+
+	trigger = { OR = { tag = SOV tag = AZE } }
 
 	option = {
 		name = sov_nationalists.53.o1
@@ -8198,8 +8189,7 @@ country_event = {
 	option = {
 		name = sov_dissolution.10.b
 		log = "[GetDateText]: [This.GetTag]: sov_dissolution.10.b executed"
-		subtract_from_variable = { reunification_progress = 10 }
-		clamp_variable = { var = reunification_progress min = 0 }
+		set_variable = { reunification_progress = { value = reunification_progress subtract = 10 max = 0 } }
 		custom_effect_tooltip = SOV_reunification_minus_10
 		ai_chance = { base = 10 }
 	}
@@ -8229,8 +8219,7 @@ country_event = {
 	option = {
 		name = sov_dissolution.11.b
 		log = "[GetDateText]: [This.GetTag]: sov_dissolution.11.b executed"
-		subtract_from_variable = { reunification_progress = 10 }
-		clamp_variable = { var = reunification_progress min = 0 }
+		set_variable = { reunification_progress = { value = reunification_progress subtract = 10 max = 0 } }
 		custom_effect_tooltip = SOV_reunification_minus_10
 		ai_chance = { base = 10 }
 	}
@@ -8262,8 +8251,7 @@ country_event = {
 	option = {
 		name = sov_dissolution.12.b
 		log = "[GetDateText]: [This.GetTag]: sov_dissolution.12.b executed"
-		subtract_from_variable = { reunification_progress = 10 }
-		clamp_variable = { var = reunification_progress min = 0 }
+		set_variable = { reunification_progress = { value = reunification_progress subtract = 10 max = 0 } }
 		custom_effect_tooltip = SOV_reunification_minus_10
 		ai_chance = { base = 10 }
 	}
@@ -8334,8 +8322,7 @@ country_event = {
 	option = {
 		name = sov_dissolution.14.b
 		log = "[GetDateText]: [This.GetTag]: sov_dissolution.14.b executed"
-		subtract_from_variable = { reunification_progress = 15 }
-		clamp_variable = { var = reunification_progress min = 0 }
+		set_variable = { reunification_progress = { value = reunification_progress subtract = 15 max = 0 } }
 		custom_effect_tooltip = SOV_reunification_minus_15
 		ai_chance = { base = 30 }
 	}
@@ -10641,31 +10628,7 @@ country_event = {
 		name = sov_liberals.14.a
 		log = "[GetDateText]: [This.GetTag]: sov_liberals.14.a"
 		SOV = { country_event = { id = sov_liberals.15 days = 1 } }
-		hidden_effect = {
-			set_country_flag = CIS_subject_agree
-			add_ideas = CIS_confederation_member_idea
-			SOV = {
-				set_autonomy = {
-					target = ROOT
-					autonomy_state = autonomy_state_cis
-				}
-			}
-			set_temp_variable = { rul_party_temp = SOV.ruling_party }
-			set_temp_variable = { disable_elections = 1 }
-			if = {
-				limit = { SOV = { has_elections = yes } }
-				set_temp_variable = { disable_elections = 0 }
-			}
-			change_ruling_party_effect = yes
-			if = {
-				limit = { has_elections = yes }
-				set_elections_60_months = yes
-			}
-			set_temp_variable = { party_index = rul_party_temp }
-			set_temp_variable = { party_popularity_increase = 0.20 }
-			set_temp_variable = { temp_outlook_increase = 0.20 }
-			change_relative_party_popularity = yes
-		}
+		hidden_effect = { SOV_join_cis_confederation = yes }
 		ai_chance = {
 			base = 1
 			modifier = {
