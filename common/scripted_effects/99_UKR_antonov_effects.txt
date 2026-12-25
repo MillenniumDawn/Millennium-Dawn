@@ -1,0 +1,314 @@
+# Antonov development tree window
+UKR_antonov_touch_ui = {
+	if = {
+		limit = { check_variable = { UKR_antonov_ui_dirty_var < 10000 } }
+		add_to_variable = { UKR_antonov_ui_dirty_var = 1 }
+	}
+	else = { set_variable = { UKR_antonov_ui_dirty_var = 1 } }
+}
+
+# States: 1 locked, 2 not ready, 3 can start, 4 in progress, 5 done
+UKR_antonov_refresh_states = {
+	for_each_loop = {
+		array = UKR_antonov_nodes
+		value = v
+		if = {
+			limit = { check_variable = { v > 0 } }
+			set_variable = { UKR_antonov_state^v = 1 }
+			if = {
+				limit = { UKR_antonov_node_active = yes }
+				set_variable = { UKR_antonov_state^v = 4 }
+			}
+			else_if = {
+				limit = { UKR_antonov_node_can_start = yes }
+				set_variable = { UKR_antonov_state^v = 3 }
+			}
+			else_if = {
+				limit = { UKR_antonov_node_done = yes }
+				set_variable = { UKR_antonov_state^v = 5 }
+			}
+			else_if = {
+				limit = { UKR_antonov_node_shown = yes }
+				set_variable = { UKR_antonov_state^v = 2 }
+			}
+		}
+	}
+	UKR_antonov_touch_ui = yes
+}
+
+# The tree is a grid of 6 columns and 5 rows. A node is 0 in an empty cell and -1 where only a line passes
+# A link adds up 1 left, 2 up, 4 down and 8 right, plus 1 for the frame number
+UKR_antonov_show_tab = {
+	clear_array = UKR_antonov_nodes
+	clear_array = UKR_antonov_links
+	resize_array = { UKR_antonov_nodes = 30 }
+	resize_array = { UKR_antonov_links = 30 }
+	resize_array = { UKR_antonov_state = 73 }
+	# An-124 and An-225
+	if = {
+		limit = { check_variable = { UKR_antonov_tab = 1 } }
+		set_variable = { UKR_antonov_nodes^0 = 1 }
+		set_variable = { UKR_antonov_nodes^1 = 2 }
+		set_variable = { UKR_antonov_nodes^2 = 3 }
+		set_variable = { UKR_antonov_nodes^6 = 4 }
+		set_variable = { UKR_antonov_nodes^7 = -1 }
+		set_variable = { UKR_antonov_nodes^8 = 5 }
+		set_variable = { UKR_antonov_nodes^12 = 6 }
+		set_variable = { UKR_antonov_nodes^13 = 7 }
+		set_variable = { UKR_antonov_nodes^14 = 8 }
+		set_variable = { UKR_antonov_nodes^15 = 9 }
+		set_variable = { UKR_antonov_links^7 = 10 }
+		set_variable = { UKR_antonov_links^8 = 14 }
+		set_variable = { UKR_antonov_links^13 = 10 }
+		set_variable = { UKR_antonov_links^14 = 12 }
+		set_variable = { UKR_antonov_links^15 = 10 }
+	}
+	# An-70 and An-188
+	else_if = {
+		limit = { check_variable = { UKR_antonov_tab = 2 } }
+		set_variable = { UKR_antonov_nodes^2 = 12 }
+		set_variable = { UKR_antonov_nodes^6 = 10 }
+		set_variable = { UKR_antonov_nodes^7 = 11 }
+		set_variable = { UKR_antonov_nodes^8 = 13 }
+		set_variable = { UKR_antonov_nodes^9 = 15 }
+		set_variable = { UKR_antonov_nodes^10 = 16 }
+		set_variable = { UKR_antonov_nodes^11 = 17 }
+		set_variable = { UKR_antonov_nodes^14 = 14 }
+		set_variable = { UKR_antonov_nodes^19 = 18 }
+		set_variable = { UKR_antonov_links^2 = 13 }
+		set_variable = { UKR_antonov_links^3 = 6 }
+		set_variable = { UKR_antonov_links^7 = 14 }
+		set_variable = { UKR_antonov_links^8 = 16 }
+		set_variable = { UKR_antonov_links^9 = 16 }
+		set_variable = { UKR_antonov_links^10 = 10 }
+		set_variable = { UKR_antonov_links^11 = 10 }
+		set_variable = { UKR_antonov_links^13 = 7 }
+		set_variable = { UKR_antonov_links^14 = 11 }
+		set_variable = { UKR_antonov_links^15 = 4 }
+		set_variable = { UKR_antonov_links^19 = 11 }
+	}
+	# An-26 and An-132
+	else_if = {
+		limit = { check_variable = { UKR_antonov_tab = 3 } }
+		set_variable = { UKR_antonov_nodes^0 = 19 }
+		set_variable = { UKR_antonov_nodes^1 = 20 }
+		set_variable = { UKR_antonov_nodes^7 = 22 }
+		set_variable = { UKR_antonov_nodes^8 = 25 }
+		set_variable = { UKR_antonov_nodes^13 = 23 }
+		set_variable = { UKR_antonov_nodes^14 = 26 }
+		set_variable = { UKR_antonov_nodes^15 = 27 }
+		set_variable = { UKR_antonov_nodes^16 = 28 }
+		set_variable = { UKR_antonov_nodes^19 = 24 }
+		set_variable = { UKR_antonov_nodes^24 = 21 }
+		set_variable = { UKR_antonov_links^1 = 14 }
+		set_variable = { UKR_antonov_links^7 = 15 }
+		set_variable = { UKR_antonov_links^8 = 14 }
+		set_variable = { UKR_antonov_links^13 = 15 }
+		set_variable = { UKR_antonov_links^14 = 16 }
+		set_variable = { UKR_antonov_links^15 = 10 }
+		set_variable = { UKR_antonov_links^16 = 10 }
+		set_variable = { UKR_antonov_links^19 = 11 }
+		set_variable = { UKR_antonov_links^20 = 4 }
+	}
+	# An-74 and An-140
+	else_if = {
+		limit = { check_variable = { UKR_antonov_tab = 4 } }
+		set_variable = { UKR_antonov_nodes^1 = 37 }
+		set_variable = { UKR_antonov_nodes^3 = 29 }
+		set_variable = { UKR_antonov_nodes^4 = -1 }
+		set_variable = { UKR_antonov_nodes^5 = 33 }
+		set_variable = { UKR_antonov_nodes^7 = 35 }
+		set_variable = { UKR_antonov_nodes^8 = 36 }
+		set_variable = { UKR_antonov_nodes^10 = 32 }
+		set_variable = { UKR_antonov_nodes^12 = 34 }
+		set_variable = { UKR_antonov_nodes^13 = 38 }
+		set_variable = { UKR_antonov_nodes^19 = 39 }
+		set_variable = { UKR_antonov_nodes^20 = 40 }
+		set_variable = { UKR_antonov_nodes^22 = 30 }
+		set_variable = { UKR_antonov_nodes^23 = 31 }
+		set_variable = { UKR_antonov_nodes^25 = 41 }
+		set_variable = { UKR_antonov_nodes^26 = 42 }
+		set_variable = { UKR_antonov_links^1 = 13 }
+		set_variable = { UKR_antonov_links^4 = 10 }
+		set_variable = { UKR_antonov_links^5 = 14 }
+		set_variable = { UKR_antonov_links^7 = 15 }
+		set_variable = { UKR_antonov_links^8 = 10 }
+		set_variable = { UKR_antonov_links^11 = 4 }
+		set_variable = { UKR_antonov_links^13 = 16 }
+		set_variable = { UKR_antonov_links^19 = 15 }
+		set_variable = { UKR_antonov_links^20 = 10 }
+		set_variable = { UKR_antonov_links^25 = 11 }
+		set_variable = { UKR_antonov_links^26 = 10 }
+	}
+	# An-148 and An-178
+	else_if = {
+		limit = { check_variable = { UKR_antonov_tab = 5 } }
+		set_variable = { UKR_antonov_nodes^2 = 44 }
+		set_variable = { UKR_antonov_nodes^5 = 50 }
+		set_variable = { UKR_antonov_nodes^6 = 29 }
+		set_variable = { UKR_antonov_nodes^7 = 43 }
+		set_variable = { UKR_antonov_nodes^8 = 46 }
+		set_variable = { UKR_antonov_nodes^9 = 47 }
+		set_variable = { UKR_antonov_nodes^11 = 51 }
+		set_variable = { UKR_antonov_nodes^13 = 48 }
+		set_variable = { UKR_antonov_nodes^17 = 52 }
+		set_variable = { UKR_antonov_nodes^18 = 72 }
+		set_variable = { UKR_antonov_nodes^19 = 49 }
+		set_variable = { UKR_antonov_nodes^25 = 45 }
+		set_variable = { UKR_antonov_links^2 = 13 }
+		set_variable = { UKR_antonov_links^7 = 10 }
+		set_variable = { UKR_antonov_links^8 = 12 }
+		set_variable = { UKR_antonov_links^9 = 10 }
+		set_variable = { UKR_antonov_links^13 = 13 }
+		set_variable = { UKR_antonov_links^19 = 16 }
+		set_variable = { UKR_antonov_links^25 = 11 }
+	}
+	# Airliners
+	else_if = {
+		limit = { check_variable = { UKR_antonov_tab = 6 } }
+		set_variable = { UKR_antonov_nodes^1 = 54 }
+		set_variable = { UKR_antonov_nodes^2 = 55 }
+		set_variable = { UKR_antonov_nodes^6 = 53 }
+		set_variable = { UKR_antonov_nodes^7 = 56 }
+		set_variable = { UKR_antonov_nodes^8 = 57 }
+		set_variable = { UKR_antonov_nodes^13 = 58 }
+		set_variable = { UKR_antonov_nodes^14 = 59 }
+		set_variable = { UKR_antonov_nodes^19 = 60 }
+		set_variable = { UKR_antonov_nodes^20 = 61 }
+		set_variable = { UKR_antonov_nodes^24 = 5 }
+		set_variable = { UKR_antonov_links^1 = 13 }
+		set_variable = { UKR_antonov_links^2 = 10 }
+		set_variable = { UKR_antonov_links^7 = 16 }
+		set_variable = { UKR_antonov_links^8 = 10 }
+		set_variable = { UKR_antonov_links^13 = 15 }
+		set_variable = { UKR_antonov_links^14 = 10 }
+		set_variable = { UKR_antonov_links^19 = 15 }
+		set_variable = { UKR_antonov_links^20 = 10 }
+		set_variable = { UKR_antonov_links^25 = 4 }
+	}
+	# Engines and Drones
+	else_if = {
+		limit = { check_variable = { UKR_antonov_tab = 7 } }
+		set_variable = { UKR_antonov_nodes^0 = 69 }
+		set_variable = { UKR_antonov_nodes^1 = 62 }
+		set_variable = { UKR_antonov_nodes^6 = 70 }
+		set_variable = { UKR_antonov_nodes^7 = 63 }
+		set_variable = { UKR_antonov_nodes^12 = 71 }
+		set_variable = { UKR_antonov_nodes^13 = 68 }
+		if = {
+			limit = { has_country_flag = UKR_developed_horlytsia_flag }
+			set_variable = { UKR_antonov_nodes^18 = 65 }
+		}
+		else = { set_variable = { UKR_antonov_nodes^18 = 64 } }
+		if = {
+			limit = { has_country_flag = UKR_developed_horlytsia_flag }
+			set_variable = { UKR_antonov_nodes^19 = 67 }
+		}
+		else = { set_variable = { UKR_antonov_nodes^19 = 66 } }
+		set_variable = { UKR_antonov_links^1 = 10 }
+		set_variable = { UKR_antonov_links^7 = 10 }
+		set_variable = { UKR_antonov_links^13 = 10 }
+		set_variable = { UKR_antonov_links^19 = 10 }
+	}
+	UKR_antonov_refresh_states = yes
+}
+
+UKR_antonov_toggle_window = {
+	if = {
+		limit = { has_country_flag = UKR_antonov_window_open }
+		clr_country_flag = UKR_antonov_window_open
+		UKR_antonov_touch_ui = yes
+	}
+	else = {
+		set_country_flag = UKR_antonov_window_open
+		if = {
+			limit = { check_variable = { UKR_antonov_tab < 1 } }
+			set_variable = { UKR_antonov_tab = 1 }
+		}
+		if = {
+			limit = { check_variable = { UKR_antonov_tabs^num < 1 } }
+			add_to_array = { UKR_antonov_tabs = 1 }
+			add_to_array = { UKR_antonov_tabs = 2 }
+			add_to_array = { UKR_antonov_tabs = 3 }
+			add_to_array = { UKR_antonov_tabs = 4 }
+			add_to_array = { UKR_antonov_tabs = 5 }
+			add_to_array = { UKR_antonov_tabs = 6 }
+			add_to_array = { UKR_antonov_tabs = 7 }
+		}
+		UKR_antonov_show_tab = yes
+	}
+}
+
+# v is the number of the node. The decision itself charges its price
+UKR_antonov_start_node = {
+	if = { limit = { check_variable = { v = 1 } } activate_decision = UKR_an124_charter_framework }
+	else_if = { limit = { check_variable = { v = 2 } } activate_decision = UKR_an124_modernise_civil }
+	else_if = { limit = { check_variable = { v = 3 } } activate_decision = UKR_an124_modernise_military }
+	else_if = { limit = { check_variable = { v = 4 } } activate_decision = UKR_an124_eighth_hull }
+	else_if = { limit = { check_variable = { v = 5 } } activate_decision = UKR_an124_restart_production }
+	else_if = { limit = { check_variable = { v = 6 } } activate_decision = UKR_an225_second_open }
+	else_if = { limit = { check_variable = { v = 7 } } activate_decision = UKR_an225_second_stage }
+	else_if = { limit = { check_variable = { v = 8 } } activate_decision = UKR_an225_third_study }
+	else_if = { limit = { check_variable = { v = 9 } } activate_decision = UKR_an225_third_stage }
+	else_if = { limit = { check_variable = { v = 10 } } activate_decision = UKR_an70_resume_trials }
+	else_if = { limit = { check_variable = { v = 11 } } activate_decision = UKR_an70_trial_block }
+	else_if = { limit = { check_variable = { v = 12 } } activate_decision = UKR_an70_fix_propulsion }
+	else_if = { limit = { check_variable = { v = 13 } } activate_decision = UKR_an70_fix_systems }
+	else_if = { limit = { check_variable = { v = 14 } } activate_decision = UKR_an70_fix_certification }
+	else_if = { limit = { check_variable = { v = 15 } } activate_decision = UKR_an70_launch_series }
+	else_if = { limit = { check_variable = { v = 16 } } activate_decision = UKR_an188_study }
+	else_if = { limit = { check_variable = { v = 17 } } activate_decision = UKR_an188_build }
+	else_if = { limit = { check_variable = { v = 18 } } activate_decision = UKR_an112kc_bid }
+	else_if = { limit = { check_variable = { v = 19 } } activate_decision = UKR_an26_vita }
+	else_if = { limit = { check_variable = { v = 20 } } activate_decision = UKR_an26_conversions }
+	else_if = { limit = { check_variable = { v = 21 } } activate_decision = UKR_an26_fleet_ttle }
+	else_if = { limit = { check_variable = { v = 22 } } activate_decision = UKR_an32_contract }
+	else_if = { limit = { check_variable = { v = 23 } } activate_decision = UKR_an26_europe_overhaul }
+	else_if = { limit = { check_variable = { v = 24 } } activate_decision = UKR_an32_middle_east }
+	else_if = { limit = { check_variable = { v = 25 } } activate_decision = UKR_an32re_india }
+	else_if = { limit = { check_variable = { v = 26 } } activate_decision = UKR_an132_programme }
+	else_if = { limit = { check_variable = { v = 27 } } activate_decision = UKR_an132_demonstrator }
+	else_if = { limit = { check_variable = { v = 28 } } activate_decision = UKR_an132_gunship }
+	else_if = { limit = { check_variable = { v = 29 } } activate_decision = UKR_an74_tk300_develop }
+	else_if = { limit = { check_variable = { v = 30 } } activate_decision = UKR_an74_import_substitution }
+	else_if = { limit = { check_variable = { v = 31 } } activate_decision = UKR_an74_export_contract }
+	else_if = { limit = { check_variable = { v = 32 } } activate_decision = UKR_khaz_debt_question }
+	else_if = { limit = { check_variable = { v = 33 } } activate_decision = UKR_an74_400_stretch }
+	else_if = { limit = { check_variable = { v = 34 } } activate_decision = UKR_an140_develop }
+	else_if = { limit = { check_variable = { v = 35 } } activate_decision = UKR_an140_100 }
+	else_if = { limit = { check_variable = { v = 36 } } activate_decision = UKR_an140_t_freighter }
+	else_if = { limit = { check_variable = { v = 37 } } activate_decision = UKR_an140_western_engines }
+	else_if = { limit = { check_variable = { v = 38 } } activate_decision = UKR_an140_kharkiv_batch }
+	else_if = { limit = { check_variable = { v = 39 } } activate_decision = UKR_an140_hesa_licence }
+	else_if = { limit = { check_variable = { v = 40 } } activate_decision = UKR_an140_hesa_kits }
+	else_if = { limit = { check_variable = { v = 41 } } activate_decision = UKR_aviakor_question }
+	else_if = { limit = { check_variable = { v = 42 } } activate_decision = UKR_aviakor_supply }
+	else_if = { limit = { check_variable = { v = 43 } } activate_decision = UKR_an148_develop }
+	else_if = { limit = { check_variable = { v = 44 } } activate_decision = UKR_an158_develop }
+	else_if = { limit = { check_variable = { v = 45 } } activate_decision = UKR_an178_kharkiv_line }
+	else_if = { limit = { check_variable = { v = 46 } } activate_decision = UKR_an168_business }
+	else_if = { limit = { check_variable = { v = 47 } } activate_decision = UKR_an168_mp }
+	else_if = { limit = { check_variable = { v = 48 } } activate_decision = UKR_an178_isr }
+	else_if = { limit = { check_variable = { v = 49 } } activate_decision = UKR_an178_special_mission }
+	else_if = { limit = { check_variable = { v = 50 } } activate_decision = UKR_an26_aew_develop }
+	else_if = { limit = { check_variable = { v = 51 } } activate_decision = UKR_an140_aew_develop }
+	else_if = { limit = { check_variable = { v = 52 } } activate_decision = UKR_an178_aew_develop }
+	else_if = { limit = { check_variable = { v = 53 } } activate_decision = UKR_airliner_archive }
+	else_if = { limit = { check_variable = { v = 54 } } activate_decision = UKR_an180_redesign }
+	else_if = { limit = { check_variable = { v = 55 } } activate_decision = UKR_an180_launch }
+	else_if = { limit = { check_variable = { v = 56 } } activate_decision = UKR_an218_redesign }
+	else_if = { limit = { check_variable = { v = 57 } } activate_decision = UKR_an218_launch }
+	else_if = { limit = { check_variable = { v = 58 } } activate_decision = UKR_an318_redesign }
+	else_if = { limit = { check_variable = { v = 59 } } activate_decision = UKR_an318_launch }
+	else_if = { limit = { check_variable = { v = 60 } } activate_decision = UKR_an418_redesign }
+	else_if = { limit = { check_variable = { v = 61 } } activate_decision = UKR_an418_launch }
+	else_if = { limit = { check_variable = { v = 62 } } activate_decision = UKR_engine_ai322f }
+	else_if = { limit = { check_variable = { v = 63 } } activate_decision = UKR_engine_ai9500f }
+	else_if = { limit = { check_variable = { v = 64 } } activate_decision = UKR_develop_lyutyi }
+	else_if = { limit = { check_variable = { v = 65 } } activate_decision = UKR_develop_lyutyi_horlytsia }
+	else_if = { limit = { check_variable = { v = 66 } } activate_decision = UKR_develop_jet_lyutyi }
+	else_if = { limit = { check_variable = { v = 67 } } activate_decision = UKR_develop_jet_lyutyi_horlytsia }
+	else_if = { limit = { check_variable = { v = 68 } } activate_decision = UKR_develop_an_ta1 }
+	set_variable = { UKR_antonov_state^v = 4 }
+	UKR_antonov_touch_ui = yes
+}
