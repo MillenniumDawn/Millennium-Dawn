@@ -12,6 +12,7 @@ The following page is a non-exhaustive list of contributors from over the years 
 - [Fellow Modders/Teams](#fellow-moddersteams)
 - [Voice Lines](#voice-lines)
 - [3D Models](#3d-models)
+- [Photos](#photos)
 - [Musicians](#musicians)
   - [Asia Radio Station](#asia-radio-station)
 
@@ -259,6 +260,37 @@ The following page is a non-exhaustive list of contributors from over the years 
 - **RTmanfre** - Italian 3D models/textures and other models
 - **LADIRE - Laboratorio di Disegno e Restauro** - [Tomb of Cyrus the Great 3D Model](https://sketchfab.com/3d-models/tomba-di-ciro-ii-il-grande-a-pasargade-iran-5644d98b98e64f958839263cc485bf1f) (CC BY-NC 4.0)
 
+# Photos
+
+Photos from Wikimedia Commons in the Ukrainian Car Manufacturing window. They were cropped, resized, sharpened and framed.
+
+- **Trop86** - [ZAZ Sens 102224](https://commons.wikimedia.org/wiki/File:ZAZ_Sens_102224.jpg) ([CC0](https://creativecommons.org/publicdomain/zero/1.0/))
+- **Toreodor** - [ZAZ Forza liftback black front](https://commons.wikimedia.org/wiki/File:ZAZ_Forza_liftback_black_front.jpg) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), [Bogdan 2310 white front](https://commons.wikimedia.org/wiki/File:Bogdan_2310_white_front.jpg) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))
+- **Throwawayacc222** - [2012 ZAZ Vida SF6950 purple front](https://commons.wikimedia.org/wiki/File:2012_ZAZ_Vida_SF6950_purple_front.jpg) ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)), [2011 Bogdan 2110 silver front](https://commons.wikimedia.org/wiki/File:2011_Bogdan_2110_silver_front.jpg) ([CC0](https://creativecommons.org/publicdomain/zero/1.0/))
+- **Retired electrician** - [Moscow, VAZ-21099 white, Sept 2025 01](https://commons.wikimedia.org/wiki/File:Moscow,_VAZ-21099_white,_Sept_2025_01.jpg) ([CC0](https://creativecommons.org/publicdomain/zero/1.0/)), [Moscow, Great Wall Safe, Mar 2026 02](https://commons.wikimedia.org/wiki/File:Moscow,_Great_Wall_Safe,_Mar_2026_02.jpg) ([CC0](https://creativecommons.org/publicdomain/zero/1.0/))
+- **IFCAR** - [Hyundai-Accent-GLS-sedan](https://commons.wikimedia.org/wiki/File:Hyundai-Accent-GLS-sedan.jpg) (public domain)
+- **alex74_2011** - [2010 UAZ-315196 black front](https://commons.wikimedia.org/wiki/File:2010_UAZ-315196_black_front.jpg) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))
+- **Vauxford** - [2005 SsangYong Rexton RX270 S 2.7 Front](https://commons.wikimedia.org/wiki/File:2005_SsangYong_Rexton_RX270_S_2.7_Front.jpg) ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)), [1999 Skoda Octavia SLX TDi 1.9](https://commons.wikimedia.org/wiki/File:1999_Skoda_Octavia_SLX_TDi_1.9.jpg) ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)), [2001 Skoda Fabia Comfort 8V 1.4 Front](https://commons.wikimedia.org/wiki/File:2001_Skoda_Fabia_Comfort_8V_1.4_Front.jpg) ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/))
+- **RL GNZLZ from Chile** - [Geely CK 1.3 GS 2012 (33473340860)](https://commons.wikimedia.org/wiki/File:Geely_CK_1.3_GS_2012_%2833473340860%29.jpg) ([CC BY-SA 2.0](https://creativecommons.org/licenses/by-sa/2.0/))
+- **Thomas doerfer** - [Skoda Superb blau](https://commons.wikimedia.org/wiki/File:Skoda_Superb_blau.JPG) ([CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/))
+- **Cutlass** - [2017 Škoda Kodiaq in Candy White, front right, 06-05-2025](https://commons.wikimedia.org/wiki/File:2017_%C5%A0koda_Kodiaq_in_Candy_White,_front_right,_06-05-2025.jpg) ([CC0](https://creativecommons.org/publicdomain/zero/1.0/))
+- **Tokumeigakarinoaoshima** - [Audi A6 2.4 (C5) front](https://commons.wikimedia.org/wiki/File:Audi_A6_2.4_%28C5%29_front.JPG) ([CC0](https://creativecommons.org/publicdomain/zero/1.0/))
+- **Kevauto** - [2005 SouEast (Mitsubishi) Lioncel, front 8.5.18](https://commons.wikimedia.org/wiki/File:2005_SouEast_%28Mitsubishi%29_Lioncel,_front_8.5.18.jpg) ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/))
+- **Novoklimov** - [КрАЗ-65055 в Украине](https://commons.wikimedia.org/wiki/File:%D0%9A%D1%80%D0%90%D0%97-65055_%D0%B2_%D0%A3%D0%BA%D1%80%D0%B0%D0%B8%D0%BD%D0%B5.jpg) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), [KrAZ-6510](https://commons.wikimedia.org/wiki/File:KrAZ-6510.jpg) ([CC0](https://creativecommons.org/publicdomain/zero/1.0/))
+- **On tour** - [Bogdan A091](https://commons.wikimedia.org/wiki/File:Bogdan_A091.JPG) ([CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/))
+- **Zinnsoldat** - [BAZ A079.24, Kyiv, 2019](https://commons.wikimedia.org/wiki/File:BAZ_A079.24,_Kyiv,_2019.jpg) ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)), [BC ABM INPR75 (Isuzu NPR75), Kyiv, 2019](https://commons.wikimedia.org/wiki/File:BC_ABM_INPR75_%28Isuzu_NPR75%29,_Kyiv,_2019.jpg) ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/))
+- **M 93** - [Opel Astra G Classic](https://commons.wikimedia.org/wiki/File:Opel_Astra_G_Classic.jpg) ([CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/))
+- **Віктор Vizu** - [ZAZ I-VAN](https://commons.wikimedia.org/wiki/File:ZAZ_I-VAN.jpg) ([CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/))
+- **OSX** - [1999 Daewoo Nubira (J100) SE sedan (2015-07-03) 01](https://commons.wikimedia.org/wiki/File:1999_Daewoo_Nubira_%28J100%29_SE_sedan_%282015-07-03%29_01.jpg) (public domain)
+- **Blue25** - [1999 Daewoo Leganza](https://commons.wikimedia.org/wiki/File:1999_Daewoo_Leganza.jpg) ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/))
+- **Artequm1** - [2003 Izh-2717-90 dark red front](https://commons.wikimedia.org/wiki/File:2003_Izh-2717-90_dark_red_front.jpg) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/))
+- **Caughtin16k** - [GAZ-3302 GAZ museum](https://commons.wikimedia.org/wiki/File:GAZ-3302_GAZ_museum.jpg) ([CC0](https://creativecommons.org/publicdomain/zero/1.0/))
+- **Milhouse35** - [FAW CA1031](https://commons.wikimedia.org/wiki/File:FAW_CA1031.JPG) ([CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/))
+- **Павел Королевский (Chelyabinsk74)** - [Bogdan-A092](https://commons.wikimedia.org/wiki/File:Bogdan-A092.jpg) ([CC BY 3.0](https://creativecommons.org/licenses/by/3.0/))
+- **Alex Blokha** - [Bogdan A069 one door in Dnipro](https://commons.wikimedia.org/wiki/File:Bogdan_A069_one_door_in_Dnipro.jpg) ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/))
+- **Вальдимар** - [AtamanA09314front](https://commons.wikimedia.org/wiki/File:AtamanA09314front.JPG) ([CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/))
+- **Andshel** - [Амурск, июль 2015 года (56)](https://commons.wikimedia.org/wiki/File:%D0%90%D0%BC%D1%83%D1%80%D1%81%D0%BA,_%D0%B8%D1%8E%D0%BB%D1%8C_2015_%D0%B3%D0%BE%D0%B4%D0%B0_%2856%29.JPG) ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/))
+- **YuriyTer** - [Ataman-А092H6-Lviv-2019-Route-57](https://commons.wikimedia.org/wiki/File:Ataman-%D0%90092H6-Lviv-2019-Route-57.jpg) ([CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/))
 
 # Musicians
 
