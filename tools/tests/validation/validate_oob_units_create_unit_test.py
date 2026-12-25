@@ -9,7 +9,6 @@ or sit behind a has_template guard: persistent.cpp reports a missing runtime
 template as a malformed token.
 """
 
-import argparse
 from textwrap import indent
 
 import pytest
@@ -242,33 +241,22 @@ def test_division_factor_floor(tmp_path, factor, category):
         ]
 
 
-def _missing_factor_validator(tmp_path, **kwargs):
+def _missing_factor_validator(tmp_path):
     target = tmp_path / "common" / "national_focus" / "test.txt"
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(
         _GUARDED.replace(" start_equipment_factor = 1.0", ""), encoding="utf-8"
     )
-    validator = Validator(str(tmp_path), workers=1, **kwargs)
+    validator = Validator(str(tmp_path), workers=1)
     validator.validate_created_units()
     return validator
 
 
-@pytest.mark.parametrize(
-    ("kwargs", "reported"),
-    [({}, False), ({"missing_equipment_factor": True}, True)],
-    ids=["off by default", "flag on"],
-)
-def test_missing_equipment_factor(tmp_path, kwargs, reported):
-    validator = _missing_factor_validator(tmp_path, **kwargs)
-    assert validator.missing_equipment_factor is reported
-    assert (_NO_FACTOR in _cats(validator._issues)) is reported
-
-
-def test_missing_equipment_factor_flag_is_registered():
-    parser = argparse.ArgumentParser()
-    oob._add_extra_args(parser)
-    assert parser.parse_args(["--missing-equipment-factor"]).missing_equipment_factor
-    assert not parser.parse_args([]).missing_equipment_factor
+def test_missing_equipment_factor_is_reported_by_default(tmp_path):
+    validator = _missing_factor_validator(tmp_path)
+    assert [i.severity for i in validator._issues if i.category == _NO_FACTOR] == [
+        Severity.WARNING
+    ]
 
 
 # ---- division string parsing -----------------------------------------------

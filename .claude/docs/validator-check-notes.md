@@ -1036,7 +1036,7 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   `common/ai_templates`.
 - `create_unit` is checked for state scope, `owner`, block keys, a single-line division
   string that parses, zero or near-zero factors, and template order.
-- `missing-equipment-factor` (WARNING, opt-in `--missing-equipment-factor`).
+- `missing-equipment-factor` (WARNING): the division string sets no `start_equipment_factor`.
 - `out-of-bounds-division` (WARNING): the parser rejects German and Danish letters
   (`äöüßæøå`) in the division string, even inside quotes. Other accents render.
 - `missing-template-ensure` (WARNING): a `create_unit` naming a template that
