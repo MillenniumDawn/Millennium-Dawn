@@ -12,6 +12,10 @@ Also checks .gui `font = "x"` against the bitmapfonts declared in interface/*.gf
 
 Checks literal portrait filenames and gfx paths on create_country_leader.
 
+Checks that every generic general and admiral in portraits/*.txt is a GFX_
+sprite with a `_small` partner, both textures exist, and each texture that is
+on disk has its own portrait size.
+
 Also reports vanilla sprites, windows and elements that an MD file at a vanilla
 interface path drops, from vanilla_ui_paths.txt.
 """
@@ -19,6 +23,7 @@ interface path drops, from vanilla_ui_paths.txt.
 import glob
 import os
 import re
+import struct
 import subprocess
 import sys
 from functools import lru_cache
@@ -26,8 +31,10 @@ from pathlib import Path
 from typing import Callable, Dict, FrozenSet, Iterator, List, Optional, Set, Tuple
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "assets"))
 
 import disk_cache
+from model_standards import PORTRAIT_SIZES
 from shared_utils import COUNTRY_TAG_ASSIGNMENT_LINE_RE as _COUNTRY_TAG_RE
 from shared_utils import (
     blank_quoted_strings,
@@ -875,6 +882,47 @@ def raw_leader_portrait_paths(text: str) -> List[Tuple[str, int]]:
                 (value, line_for_offset(offsets, body_offset + picture.start()))
             )
     return hits
+
+
+_COMMANDER_POOL = re.compile(r"\b(?:army|navy)\s*=\s*\{")
+_GENDER_POOL = re.compile(r"\b(?:male|female)\s*=\s*\{")
+_PORTRAIT_ENTRY = re.compile(r'"([^"\n]*)"|([^\s{}"=]+)')
+LARGE_PORTRAIT_SIZE, SMALL_PORTRAIT_SIZE = PORTRAIT_SIZES
+
+
+def commander_portrait_entries(text: str) -> List[Tuple[str, int]]:
+    """Entries of the army and navy pools in a portraits/*.txt file."""
+    raw = strip_comments(text)
+    script = blank_quoted_strings(raw)
+    offsets = compute_line_offsets(raw)
+    hits = []
+    for pool in _COMMANDER_POOL.finditer(script):
+        body, end = extract_block_from_text(script, pool.end() - 1)
+        if end == -1:
+            continue
+        for gender in _GENDER_POOL.finditer(body):
+            start = pool.end() + gender.end()
+            entries, close = extract_block_from_text(script, start - 1)
+            if close == -1:
+                continue
+            for entry in _PORTRAIT_ENTRY.finditer(raw, start, close - 1):
+                hits.append(
+                    (_quoted_or_bare(entry), line_for_offset(offsets, entry.start()))
+                )
+    return hits
+
+
+def dds_size(path: str) -> Optional[Tuple[int, int]]:
+    """(width, height) from a DDS header, or None when the file is not readable."""
+    try:
+        with open(path, "rb") as handle:
+            head = handle.read(20)
+    except OSError:
+        return None
+    if len(head) < 20 or not head.startswith(b"DDS "):
+        return None
+    height, width = struct.unpack_from("<II", head, 12)
+    return width, height
 
 
 def _split_gfx_paths(data: bytes) -> List[str]:
@@ -2245,6 +2293,55 @@ class Validator(BaseValidator):
             category="unresolved-leader-portrait-file",
         )
 
+    def _check_commander_portraits(self) -> None:
+        self._log_section("Checking generic general and admiral portraits")
+        textures = {name: texture for name, _f, texture, _l in self._mod_defs}
+        paths = _portrait_texture_paths(self.mod_path, use_git=True)
+        findings = []
+        for filepath in self._collect_files(["portraits/*.txt"], ignore_staged=True):
+            text = _read_raw(filepath)
+            if text is None:
+                continue
+            rel = os.path.relpath(filepath, self.mod_path)
+            for name, line in commander_portrait_entries(text):
+                problems = []
+                if not name.startswith("GFX_"):
+                    problems.append("is a raw path; use a GFX_ sprite")
+                elif name not in textures:
+                    problems.append("is not defined in interface/*.gfx")
+                else:
+                    small = name + "_small"
+                    if small not in textures:
+                        problems.append(f"has no {small} sprite")
+                    for sprite, size in (
+                        (name, LARGE_PORTRAIT_SIZE),
+                        (small, SMALL_PORTRAIT_SIZE),
+                    ):
+                        texture = textures.get(sprite, "").replace("\\", "/")
+                        if not texture:
+                            continue
+                        if texture not in paths:
+                            problems.append(
+                                f"{sprite} texture '{texture}' was not found"
+                            )
+                            continue
+                        actual = dds_size(os.path.join(self.mod_path, texture))
+                        if actual and actual != size:
+                            problems.append(
+                                f"{sprite} texture is {actual[0]}x{actual[1]}, "
+                                f"not {size[0]}x{size[1]}"
+                            )
+                findings.extend(
+                    (f"Portrait '{name}' {problem}", rel, line) for problem in problems
+                )
+        self._report(
+            findings,
+            ok_msg="Every generic general and admiral has a large and small portrait",
+            fail_msg="Generic general and admiral portraits:",
+            severity=Severity.ERROR,
+            category="commander-portrait",
+        )
+
     def run_validations(self) -> None:
         defined, mod_defined = self._build_gfx_definitions()
         # Case-insensitive index of mod-only sprites — never suggest a
@@ -2254,6 +2351,7 @@ class Validator(BaseValidator):
         self._check_duplicate_definitions()
         self._check_sprite_texture_folders()
         self._check_undefined_fonts()
+        self._check_commander_portraits()
 
         gui_refs = self._collect_gui_refs(defined)
         sgui_refs = self._collect_sgui_refs(defined)
