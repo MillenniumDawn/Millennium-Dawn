@@ -80,8 +80,10 @@ Detects mechanically-checkable rule violations:
   - add_equipment_bonus with no name/project, or a bonus type outside
     script_enum_equipment_bonus_type -- either way the engine drops the effect
   - add_equipment_to_stockpile / send_equipment / add_equipment_production /
-    add_equipment_subsidy naming equipment that common/units/equipment/ doesn't
-    define (a vanilla archetype MD renamed, or a miscased variant)
+    add_equipment_subsidy / create_equipment_variant naming equipment that
+    common/units/equipment/ doesn't define (a vanilla archetype MD renamed, or a
+    miscased variant), and has_equipment / stockpile_ratio archetype /
+    num_equipment@ reading such a name
   - has_active_mission / has_active_decision / has_active_timed_decision naming
     no decision (the trigger reads false forever)
   - add_opinion_modifier / add_relation_modifier naming an undefined modifier
@@ -157,7 +159,14 @@ _RE_EQUIPMENT_BONUS_NAME = re.compile(r"\b(?:name|project)\s*=")
 # a mission, or any of the other things `type` is overloaded for.
 _RE_EQUIPMENT_EFFECT_OPEN = re.compile(
     r"\b(add_equipment_to_stockpile|send_equipment|add_equipment_production|"
-    r"add_equipment_subsidy)\s*=\s*\{"
+    r"add_equipment_subsidy|create_equipment_variant)\s*=\s*\{"
+)
+_RE_HAS_EQUIPMENT_OPEN = re.compile(r"\bhas_equipment\s*=\s*\{")
+_RE_HAS_EQUIPMENT_ENTRY = re.compile(r"([A-Za-z_]\w*)\s*[<>]")
+_RE_STOCKPILE_RATIO_OPEN = re.compile(r"\bstockpile_ratio\s*=\s*\{")
+# A dynamic name (num_equipment@var:x) is left alone.
+_RE_EQUIPMENT_COUNT_VAR = re.compile(
+    r"\b(num_equipment(?:_in_armies(?:_k)?)?)@([A-Za-z_]\w*)(?![\w:^.])"
 )
 _RE_EQUIPMENT_ENTRY = re.compile(r"^\t(\w+)\s*=\s*\{", re.M)
 _RE_ARCHETYPE = re.compile(r"\barchetype\s*=\s*([A-Za-z_]\w*)")
@@ -537,7 +546,6 @@ from shared_utils import (
     run_with_pool,
     strip_comments,
     strip_inline_comment,
-    validation_config,
 )
 
 
@@ -2378,10 +2386,6 @@ def _check_nor_block(lines):
     return issues
 
 
-_AI_DAILY_CACHE_ALLOWLIST = frozenset(
-    validation_config("check_common_mistakes", "ai_daily_cache_allowlist")
-)
-
 _RE_ON_DAILY_TAG = re.compile(r"^\s*(on_daily_[A-Z]{3}[A-Z_]*)\s*=\s*\{")
 _RE_SET_COUNTRY_FLAG = re.compile(r"\bset_country_flag\s*=\s*(\S+)")
 _RE_CLR_COUNTRY_FLAG = re.compile(r"\bclr_country_flag\s*=\s*(\S+)")
@@ -2421,9 +2425,6 @@ def _check_ai_daily_flag_cache(lines, filepath=""):
         lambda row: _RE_ON_DAILY_TAG.match(src.depth_code[row]),
     ):
         name = header.group(1)
-        if name in _AI_DAILY_CACHE_ALLOWLIST:
-            continue
-
         set_flags, clr_flags = set(), set()
         does_real_work = False
         limit_depth = None
@@ -2910,8 +2911,10 @@ def _check_equipment_type_defined(lines):
     """
     issues = []
     src = _source(lines)
-    # Every opener alternative starts add_equipment_ or is send_equipment.
-    if "add_equipment_" not in src.raw and "send_equipment" not in src.raw:
+    if not any(
+        literal in src.raw
+        for literal in ("add_equipment_", "send_equipment", "create_equipment_variant")
+    ):
         return issues
     text = src.text
     for match in _RE_EQUIPMENT_EFFECT_OPEN.finditer(text):
@@ -2931,6 +2934,57 @@ def _check_equipment_type_defined(lines):
                 f"common/units/equipment/ -- the effect is a silent no-op",
             )
         )
+    return issues
+
+
+def _check_equipment_read_defined(lines):
+    """Flag a trigger or variable reading equipment nothing defines.
+
+    has_equipment, stockpile_ratio's archetype and num_equipment@ take an id from
+    common/units/equipment/. A renamed archetype left behind reads zero with no
+    error, so the condition quietly never passes.
+    """
+    issues = []
+    src = _source(lines)
+    if not any(
+        literal in src.raw
+        for literal in ("has_equipment", "stockpile_ratio", "num_equipment")
+    ):
+        return issues
+    text = src.text
+    refs = []
+    for match in _RE_HAS_EQUIPMENT_OPEN.finditer(text):
+        body = _block_body(text, match.end())
+        for entry in _RE_HAS_EQUIPMENT_ENTRY.finditer(body):
+            refs.append(
+                (match.end() + entry.start(), f"has_equipment {entry[1]}", entry[1])
+            )
+    for match in _RE_STOCKPILE_RATIO_OPEN.finditer(text):
+        archetype = _RE_ARCHETYPE.search(_block_body(text, match.end()))
+        if archetype:
+            refs.append(
+                (
+                    match.end() + archetype.start(),
+                    f"stockpile_ratio archetype = {archetype[1]}",
+                    archetype[1],
+                )
+            )
+    for match in _RE_EQUIPMENT_COUNT_VAR.finditer(text):
+        refs.append((match.start(), match[0], match[2]))
+    if not refs:
+        return issues
+    names = _equipment_names()
+    if names is None:
+        return issues
+    for pos, ref, name in sorted(refs):
+        if name not in names:
+            issues.append(
+                (
+                    text.count("\n", 0, pos) + 1,
+                    f"{ref} is not defined in common/units/equipment/ -- it always "
+                    f"reads zero",
+                )
+            )
     return issues
 
 
@@ -4687,6 +4741,7 @@ def check_file(filepath, *, mod_path=None, faction_opinions=None):
     issues.extend(_check_log_nested_quote(lines))
     issues.extend(_check_equipment_bonus(lines))
     issues.extend(_check_equipment_type_defined(lines))
+    issues.extend(_check_equipment_read_defined(lines))
     issues.extend(_check_active_decision_defined(lines))
     issues.extend(_check_modifier_ref_defined(lines))
     if is_common_or_events_file:

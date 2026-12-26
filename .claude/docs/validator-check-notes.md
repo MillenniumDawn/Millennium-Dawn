@@ -526,6 +526,18 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   `original_tag` tests and direct `NOT` exclusions, using the same identity field
   throughout. It checks each named tag and everyone else. Mixed identity fields,
   other predicates, and in-game recipient reachability are not evaluated.
+- `event-option-coverage-unproved` (WARNING): every option has a `trigger` and the
+  check cannot prove that one of them always shows. The event's own `trigger` counts as
+  known, since the engine checks it on every fire. Two limits: it proves nothing for a
+  `major` event, whose options other countries read, and after an `immediate` only its
+  `tag` and `original_tag` checks still count. When only the callers guarantee an
+  option, put the condition in the event trigger, or add a reason to
+  `option_coverage_exempt`.
+- `event-option-shared-trigger` (WARNING): every option repeats one condition. Move it to
+  the event `trigger`, or drop it when the event trigger already requires it, directly
+  or through a scripted trigger. Conditions compare per scope, so the same check in two
+  states is not shared. Not checked: `major` events, events with an `immediate`, dice
+  rolls, temp variables, and conditions that match in meaning but not in text.
 - Other gaps from #5738 are not checked:
   - Double building charges need both payments resolved to the same country and
     reachable path. Adjacent costs alone do not prove a double charge.
@@ -583,9 +595,15 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   commitments, and chains follow "Who pays" under `validate_events.py`; a treasury
   check scoped to a foreign payer is matched only to costs in that payer's scope.
   Known gap: an event chain charge never raises `missing-bankruptcy-guard`.
+- `pp-malus-completion-reward` (WARNING): a literal `add_political_power` loss in a
+  reward. Every eligible path through `available` must require enough PP from the
+  payer to cover the literal debits that can execute together. The validator uses
+  direct trigger and effect structure for this check. Indirect scripted branches
+  can require manual review.
 - `split-treasury-charges` (WARNING): one reward shows two or more owner treasury
-  lines. It counts `modify_treasury_effect` and building effects that read
-  `skip_payment`. Branches, previews, and hidden blocks render apart, so charges there
+  charges. It counts `modify_treasury_effect` and building effects that read
+  `skip_payment`. A `modify_treasury_effect` applying a positive literal is income
+  and is not counted. Branches, previews, and hidden blocks render apart, so charges there
   are not counted. Known gap: an expenditure preset beside a building effect is not
   counted.
 
@@ -713,9 +731,12 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   variable expression includes zero, not necessarily a runtime failure. The scan
   follows nested operands, ordered `min`, `max`, `clamp`, addition, subtraction
   and scaling by a known number. It recognizes literal constants, direct assignments
-  and simple same-scope guards, including a math `if` comparing a variable to zero.
-  Every `OR` arm must prove the guard. A write, unknown call or scope change can
-  invalidate the proof.
+  and simple guards, including a math `if` comparing a variable to zero, the `else`
+  of a lower-bound check, an `if`/`else` chain that assigns in every arm, and
+  `array^num` after an add to that array. Every `OR` arm must prove the guard.
+  A guard holds through later blocks and loops that do not write the variable. A scope
+  change keeps it only for `global.` variables and names the file writes only as temps.
+  A write, including a loop's default `v` and `i`, or an unknown call drops it.
   `math-divisor-unresolved` (WARNING) means the scan could not bound the operand,
   for example an unknown macro. It does not follow initialization in other scripts.
 - `ai-weight-temp-variable` (WARNING): a temp-variable write inside `ai_will_do`,
@@ -742,12 +763,17 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 
 - `texture-not-dds-data` (ERROR): a `.dds` under `gfx/` or `map/` holding PNG, JPEG,
   TGA or data too short for a DDS header.
-- `texture-art-standard`: legacy header, format and mipmaps from
+- `texture-art-standard`: legacy header, format, mipmaps and portrait size from
   `tools/assets/model_standards.py`. ERROR for staged and PR-changed DDS files,
   WARNING in a full scan. Flat event pictures and large portraits can stay
   uncompressed. Headers cannot prove alpha usage or compression quality. Use the
   printed `dds_standardize.py` preview, or re-export from source when it cannot fix
   the file. The DDS checks need neither numpy nor Pillow.
+- Portraits under `gfx/leaders/` must be 156x210 or 38x51. `dds_standardize.py` never
+  changes the size, so crop to shape and resize from source. The check cannot tell
+  which of the two sizes a file should be, and it does not see a script that newly
+  points at an old off-size file. Art drawn by a custom GUI panel is exempt through
+  `PORTRAIT_SIZE_RULES`. Confirm that no character or leader uses a file before adding it.
 - The commit hook also runs `tools/assets/audit_models.py` for files under
   `gfx/models/`. Broken mesh data is an ERROR. Triangle count and texture size
   findings are WARNINGs. These checks need numpy and log a skip without it.
@@ -1286,6 +1312,12 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 
 ## validate_variables.py
 
+- Flags set but never read, read but never set, or cleared but never set (ERROR,
+  category `variables`). `flag_@SCOPE` matches the same flag under another scope and the
+  plain name with a tag, `flag_USA`. `flag_@USA` and `flag_@ROOT_left` match only
+  themselves, as in game; see "Flag Names With a Scope" in `scripting-edge-cases.md`. A
+  `[TOKEN]` a `meta_effect` fills in matches any word, and names holding one are not
+  reported.
 - `redundant-hidden-variable-effect` (WARNING): `hidden_effect` wraps only bare
   variable writes. Mixed effects, explicit tooltips and changes to dynamic modifier
   backing variables that would need a tooltip are exempt.
@@ -1348,7 +1380,8 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   textures used. Without a HOI4 install, MD meshes that override a vanilla path read
   as unused.
 - `validate_set_variables.py` and `validate_scripted_localisation.py` are CI-only and
-  strict. Run them directly for a local check.
+  strict. Run them directly for a local check. `validate_set_variables.py` tracks
+  `slots^i` and `total@ROOT` as `slots` and `total`, so any read of the name counts.
 - `sprite_index.py` indexes mod `.gfx` plus a live install. It reads `vanilla_sprites.txt`
   only for sizes (`build_sprite_size_index`) and for `validate_ideas.py`. Event pictures
   use `include_vanilla=False`, since MD must not rely on vanilla event pictures.

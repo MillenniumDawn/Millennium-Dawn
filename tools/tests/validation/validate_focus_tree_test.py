@@ -1568,6 +1568,121 @@ _PP_MALUS_CASES = {
         "bypass = {\n\t\t\tadd_political_power = -50\n\t\t}",
         set(),
     ),
+    "price asked for in available": (
+        "if = { limit = { has_war = yes } add_political_power = -50 }",
+        "available = { OR = { has_war = no has_political_power > 49 } }",
+        set(),
+    ),
+    "a matching player-only price": (
+        "if = { limit = { has_country_leader_with_trait = example_trait } "
+        "add_political_power = -50 }",
+        "available = { if = { limit = { "
+        "has_country_leader_with_trait = example_trait is_ai = no } "
+        "has_political_power > 49 } }",
+        set(),
+    ),
+    "a negated check is not a price": (
+        "add_political_power = -50",
+        "available = { NOT = { has_political_power > 49 } }",
+        {"TAG_focus_a"},
+    ),
+    "an unpriced alternative can pass": (
+        "add_political_power = -50",
+        "available = { OR = { has_war = yes has_political_power > 49 } }",
+        {"TAG_focus_a"},
+    ),
+    "a matching arm does not price an open alternative": (
+        "if = { limit = { has_war = yes } add_political_power = -50 }",
+        "available = { OR = { has_country_flag = free "
+        "AND = { has_war = yes has_political_power > 49 } } }",
+        {"TAG_focus_a"},
+    ),
+    "every alternative covers the price": (
+        "add_political_power = -50",
+        "available = { OR = { AND = { has_war = yes has_political_power > 49 } "
+        "AND = { has_war = no has_political_power > 59 } } }",
+        set(),
+    ),
+    "a conditional gate does not price an unconditional charge": (
+        "add_political_power = -50",
+        "available = { if = { limit = { has_war = yes } has_political_power > 49 } }",
+        {"TAG_focus_a"},
+    ),
+    "a flag changed before the charge does not prove the price": (
+        "hidden_effect = { set_country_flag = paid } "
+        "if = { limit = { has_country_flag = paid } add_political_power = -50 }",
+        "available = { if = { limit = { has_country_flag = paid } has_political_power > 49 } }",
+        {"TAG_focus_a"},
+    ),
+    "an idea gained before the charge does not prove the price": (
+        "add_ideas = paid "
+        "if = { limit = { has_idea = paid } add_political_power = -50 }",
+        "available = { if = { limit = { has_idea = paid } has_political_power > 49 } }",
+        {"TAG_focus_a"},
+    ),
+    "stability gained before the charge does not prove the price": (
+        "add_stability = 0.2 "
+        "if = { limit = { has_stability > 0.5 } add_political_power = -50 }",
+        "available = { if = { limit = { has_stability > 0.5 } has_political_power > 49 } }",
+        {"TAG_focus_a"},
+    ),
+    "a debit can consume its own price flag": (
+        "set_country_flag = other_flag "
+        "if = { limit = { has_country_flag = paid } add_political_power = -50 "
+        "clr_country_flag = paid }",
+        "available = { if = { limit = { has_country_flag = paid } has_political_power > 49 } }",
+        set(),
+    ),
+    "a different country has the power": (
+        "add_political_power = -50",
+        "available = { FRA = { THIS = { has_political_power > 49 } } }",
+        {"TAG_focus_a"},
+    ),
+    "the charge targets a different country": (
+        "FRA = { THIS = { add_political_power = -50 } }",
+        "available = { has_political_power > 49 }",
+        {"TAG_focus_a"},
+    ),
+    "an explicit root gate prices a root charge": (
+        "ROOT = { add_political_power = -50 }",
+        "available = { ROOT = { THIS = { has_political_power > 49 } } }",
+        set(),
+    ),
+    "the price covers each charge but not their sum": (
+        "add_political_power = -30 hidden_effect = { add_political_power = -30 }",
+        "available = { has_political_power > 49 }",
+        {"TAG_focus_a"},
+    ),
+    "the price covers two concurrent charges": (
+        "add_political_power = -30 add_political_power = -30",
+        "available = { has_political_power > 59 }",
+        set(),
+    ),
+    "alternative branch charges do not stack": (
+        "add_political_power = -20 "
+        "if = { limit = { has_war = yes } add_political_power = -30 } "
+        "else_if = { limit = { has_stability > 0.5 } add_political_power = -25 } "
+        "else = { add_political_power = -30 }",
+        "available = { has_political_power > 49 }",
+        set(),
+    ),
+    "an extra debit requires the higher tier only on its branch": (
+        "add_political_power = -20 "
+        "if = { limit = { has_war = yes } add_political_power = -40 }",
+        "available = { has_political_power > 19 "
+        "if = { limit = { has_war = yes } has_political_power > 59 } }",
+        set(),
+    ),
+    "available asks for less": (
+        "add_political_power = -50",
+        "available = { has_political_power > 48 }",
+        {"TAG_focus_a"},
+    ),
+    "price asked for elsewhere": (
+        "add_political_power = -50",
+        "bypass = { has_political_power > 50 }",
+        {"TAG_focus_a"},
+    ),
 }
 
 
@@ -1579,21 +1694,35 @@ def test_pp_malus_worker(tmp_path, reward, extra, expected):
     assert {d[0] for d in source.pp_malus()} == expected
 
 
-@pytest.mark.parametrize(
-    "focus_id, warnings",
-    [("TAG_focus_a", 1), (sorted(V._PP_MALUS_EXEMPT_FOCUS_IDS)[0], 0)],
-    ids=["warning, not error", "exempt focus"],
-)
-def test_pp_malus_report(tmp_path, focus_id, warnings):
+def test_pp_malus_is_a_warning(tmp_path):
     _focus_file(
-        tmp_path,
-        PP_TEMPLATE.format(reward="add_political_power = -100", extra="").replace(
-            "TAG_focus_a", focus_id
-        ),
+        tmp_path, PP_TEMPLATE.format(reward="add_political_power = -100", extra="")
     )
     v = _validator(tmp_path)
     v.validate_pp_malus_in_rewards()
-    assert (v.warnings_found, v.errors_found) == (warnings, 0)
+    assert (v.warnings_found, v.errors_found) == (1, 0)
+
+
+@pytest.mark.parametrize(
+    ("rewards", "warnings"),
+    [
+        ("completion_reward_joint_originator = { add_political_power = -50 }", 0),
+        ("completion_reward_joint_member = { add_political_power = -50 }", 1),
+        (
+            "completion_reward = { add_political_power = -50 }\n"
+            "completion_reward_joint_originator = { add_political_power = -50 }",
+            2,
+        ),
+    ],
+)
+def test_pp_malus_joint_reward_payer(tmp_path, rewards, warnings):
+    source = _source(
+        tmp_path,
+        "joint_focus = { id = TAG_joint available = { has_political_power > 49 } "
+        + rewards
+        + " }",
+    )
+    assert len(source.pp_malus()) == warnings
 
 
 # --- ai_will_do guards ------------------------------------------------------
@@ -2458,6 +2587,27 @@ _GUARD_REPORT_CASES = {
         BANKRUPTCY_GUARD,
         [],
     ),
+    "income beside a building charge": (
+        _BUILD_EFFECT,
+        "",
+        f"{_spend(5)}\n\t\t\tbuild_effect = yes",
+        BANKRUPTCY_GUARD,
+        [],
+    ),
+    "two income lines": (
+        "",
+        "",
+        f"{_spend(5)}\n\t\t\t{_spend(3)}",
+        "",
+        [],
+    ),
+    "income, then two charges": (
+        _BUILD_EFFECT,
+        "",
+        f"{_spend(5)}\n\t\t\tbuild_effect = yes\n\t\t\t{_spend(-4)}",
+        BANKRUPTCY_GUARD,
+        [_SPLIT_CHARGES],
+    ),
 }
 
 
@@ -2479,6 +2629,124 @@ def test_ai_will_do_guards(tmp_path, effects, extra, reward, modifiers, expected
 
     assert [(i.category, i.message) for i in v._issues] == expected
     assert v.warnings_found == len(expected)
+
+
+# case: (treasury effects before an unwaived building charge, shown charges)
+_SPLIT_CHARGE_CONTEXT_CASES = {
+    "previewed income beside a real debit": (
+        "set_temp_variable = { treasury_change = -4 }\n"
+        "\t\t\teffect_tooltip = { set_temp_variable = { treasury_change = 5 } }\n"
+        "\t\t\tROOT = { modify_treasury_effect = yes }",
+        2,
+    ),
+    "previewed debit beside real income": (
+        "set_temp_variable = { treasury_change = 5 }\n"
+        "\t\t\teffect_tooltip = { set_temp_variable = { treasury_change = -4 } }\n"
+        "\t\t\tmodify_treasury_effect = yes",
+        1,
+    ),
+    "a conditional credit can leave the debit in force": (
+        "set_temp_variable = { treasury_change = -4 }\n"
+        "\t\t\tif = { limit = { has_country_flag = test_flag }\n"
+        "\t\t\t\tset_temp_variable = { treasury_change = 5 } }\n"
+        "\t\t\tmodify_treasury_effect = yes",
+        2,
+    ),
+    "a conditional debit can replace income": (
+        "set_temp_variable = { treasury_change = 5 }\n"
+        "\t\t\tif = { limit = { has_country_flag = test_flag }\n"
+        "\t\t\t\tset_temp_variable = { treasury_change = -4 } }\n"
+        "\t\t\tmodify_treasury_effect = yes",
+        2,
+    ),
+    "an iterator can leave the debit in force": (
+        "set_temp_variable = { treasury_change = -4 }\n"
+        "\t\t\tevery_owned_state = { limit = { has_state_flag = test_flag }\n"
+        "\t\t\t\tset_temp_variable = { treasury_change = 5 } }\n"
+        "\t\t\tmodify_treasury_effect = yes",
+        2,
+    ),
+    "a hidden write still supplies a visible income line": (
+        "set_temp_variable = { treasury_change = -4 }\n"
+        "\t\t\thidden_effect = { set_temp_variable = { treasury_change = 5 } }\n"
+        "\t\t\tmodify_treasury_effect = yes",
+        1,
+    ),
+    "a hidden debit does not add a visible charge": (
+        f"hidden_effect = {{ {_spend(-4)} }}",
+        1,
+    ),
+    "a foreign persistent write does not supply the owner's debit": (
+        "set_variable = { treasury_change = -4 }\n"
+        "\t\t\tBBB = { set_variable = { treasury_change = 5 }\n"
+        "\t\t\t\tROOT = { modify_treasury_effect = yes } }",
+        2,
+    ),
+    "a foreign persistent write does not supply the owner's income": (
+        "set_variable = { treasury_change = 5 }\n"
+        "\t\t\tBBB = { set_variable = { treasury_change = -4 }\n"
+        "\t\t\t\tROOT = { modify_treasury_effect = yes } }",
+        1,
+    ),
+    "a qualified foreign credit leaves the owner's debit in force": (
+        "set_variable = { treasury_change = -4 }\n"
+        "\t\t\tset_variable = { BBB.treasury_change = 5 }\n"
+        "\t\t\tROOT = { modify_treasury_effect = yes }",
+        2,
+    ),
+    "a qualified foreign debit leaves the owner's income in force": (
+        "set_variable = { treasury_change = 5 }\n"
+        "\t\t\tset_variable = { BBB.treasury_change = -4 }\n"
+        "\t\t\tROOT = { modify_treasury_effect = yes }",
+        1,
+    ),
+    "a ROOT-qualified debit reaches the owner from a foreign scope": (
+        "set_variable = { treasury_change = 5 }\n"
+        "\t\t\tBBB = { set_variable = { ROOT.treasury_change = -4 }\n"
+        "\t\t\t\tROOT = { modify_treasury_effect = yes } }",
+        2,
+    ),
+    "direct ROOT-qualified income": (
+        "set_variable = { ROOT.treasury_change = 5 }\n"
+        "\t\t\tmodify_treasury_effect = yes",
+        1,
+    ),
+    "a temp variable supplies the owner's income across scopes": (
+        "set_temp_variable = { treasury_change = -4 }\n"
+        "\t\t\tBBB = { set_temp_variable = { treasury_change = 5 }\n"
+        "\t\t\t\tROOT = { modify_treasury_effect = yes } }",
+        1,
+    ),
+    "a state variable does not supply the owner's debit": (
+        "set_variable = { treasury_change = -4 }\n"
+        "\t\t\t1 = { set_variable = { treasury_change = 5 }\n"
+        "\t\t\t\tROOT = { modify_treasury_effect = yes } }",
+        2,
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    "treasury, charges",
+    _SPLIT_CHARGE_CONTEXT_CASES.values(),
+    ids=_SPLIT_CHARGE_CONTEXT_CASES,
+)
+def test_split_charge_context(tmp_path, treasury, charges):
+    _write_effects_file(tmp_path, _BUILD_EFFECT)
+    text = FOCUS_TEMPLATE.format(
+        extra="",
+        reward=f"{treasury}\n\t\t\tbuild_effect = yes",
+        modifiers=BANKRUPTCY_GUARD,
+    ).replace("id = test_tree", "id = test_tree country = { tag = AAA }")
+    _focus_file(tmp_path, text)
+    v = _validator(tmp_path)
+    v.validate_ai_will_do_guards()
+    [(_, [facts])] = v._reportable_results("ai_guards")
+
+    assert (facts["charges"], [(i.category, i.message) for i in v._issues]) == (
+        charges,
+        [_SPLIT_CHARGES] if charges == 2 else [],
+    )
 
 
 # case: (extra scripted effects, reward, AI modifiers, missing-guard category)
@@ -2864,7 +3132,7 @@ def test_owner_costs_through_events(tmp_path, reward, events, cost):
 
 
 # A nested fire is not a definition; tag-routed options give nobody a choice
-# unless the tags overlap, one option is negated or one is ungated.
+# unless the tags overlap, the fallback misses a claimed tag or one is ungated.
 EVENTS = """country_event = {
 \tid = offer.1
 \toption = { name = offer.1.a add_political_power = 10 }
@@ -2943,6 +3211,19 @@ country_event = {
 }
 
 country_event = {
+\tid = routed_open_fallback.1
+\toption = {
+\t\tname = routed_open_fallback.1.a
+\t\ttrigger = { tag = UKR }
+\t\tadd_political_power = 10
+\t}
+\toption = {
+\t\tname = routed_open_fallback.1.b
+\t\ttrigger = { NOT = { tag = SOV } }
+\t}
+}
+
+country_event = {
 \tid = half_routed.1
 \toption = {
 \t\tname = half_routed.1.a
@@ -2985,7 +3266,14 @@ def test_notification_event_ids(tmp_path):
     _write(tmp_path, "events/Unparseable.txt", UNPARSEABLE_EVENTS)
 
     assert _validator(tmp_path)._event_notifications() == frozenset(
-        {"notice.1", "quiet.1", "flavor.1", "routed.1", "quoted.1"}
+        {
+            "notice.1",
+            "quiet.1",
+            "flavor.1",
+            "routed.1",
+            "routed_negated.1",
+            "quoted.1",
+        }
     )
 
 
@@ -3045,14 +3333,49 @@ def test_event_payers(tmp_path, events, payers):
 @pytest.mark.parametrize(
     "options",
     [
-        ["trigger = { tag = UKR }", "trigger = { NOT = { tag = UKR } }"],
+        ["trigger = { tag = UKR }", "trigger = { NOT = { tag = SOV } }"],
+        [
+            "trigger = { tag = UKR }",
+            "trigger = { NOT = { tag = UKR } has_idea = x }",
+        ],
+        [
+            "trigger = { tag = UKR }",
+            "trigger = { NOT = { tag = UKR } }",
+            "trigger = { NOT = { tag = UKR } }",
+        ],
+        ["trigger = { tag = UKR }", "trigger = { NOT = { OR = { tag = UKR } } }"],
+        ["trigger = { tag = UKR }", "trigger = { original_tag = SOV }"],
         ["trigger = { tag = UKR }", "name = x"],
         ["trigger = { tag = UKR }"],
     ],
-    ids=["negated tag", "ungated option", "single option"],
+    ids=[
+        "fallback misses a claimed tag",
+        "fallback with another condition",
+        "two fallbacks",
+        "nested negation",
+        "tag and original_tag mixed",
+        "ungated option",
+        "single option",
+    ],
 )
 def test_options_that_are_not_tag_routed(options):
     assert not V._is_tag_routed(options)
+
+
+@pytest.mark.parametrize(
+    "options",
+    [
+        ["trigger = { tag = UKR }", "trigger = { NOT = { tag = UKR } }"],
+        [
+            "trigger = { NOT = { tag = UKR } NOT = { tag = SOV } }",
+            "trigger = { tag = UKR }",
+            "trigger = { tag = SOV }",
+        ],
+    ],
+    ids=["complement pair", "fallback first"],
+)
+def test_options_routed_with_a_fallback(options):
+    assert V._is_tag_routed(options)
 
 
 def test_flavor_only_bails_on_an_unbalanced_inert_block():

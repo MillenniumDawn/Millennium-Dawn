@@ -47,7 +47,7 @@ Count triangles in the exported low-poly mesh, not faces in the source model. Co
 
 | Model Type       | Triangle Target |
 | ---------------- | --------------- |
-| Weapons          | 1,000           |
+| Weapons          | 2,000           |
 | Armor & Vehicles | 5,000           |
 | Ships            | 8,000           |
 | Aircraft         | 6,000           |

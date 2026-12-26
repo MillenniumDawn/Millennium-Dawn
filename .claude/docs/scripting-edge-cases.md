@@ -174,6 +174,20 @@ available = {
 Mirror the vacant case in the tooltip. Guard a `var:`-stored country with
 `check_variable = { var:holder > 0 }` before scoping in, since an unset holder reads 0.
 
+## Flag Names With a Scope
+
+The engine swaps a scope keyword that ends a flag name for that country's tag.
+`flag_@ROOT` set by France is stored as `flag_FRA`, and `flag_@PREV` reads it. Checked in
+game for `@ROOT`, `@THIS`, `@FROM`, and `@PREV` on country flags, and for global and state
+flags. Other forms do not work this way:
+
+- `flag_@FRA` stays as written, so it never matches `flag_@ROOT`. Name the country
+  directly: `has_country_flag = flag_FRA`.
+- `flag_@ROOT_left` stays as written for every country. Put the scope last:
+  `flag_left_@ROOT`.
+- Without an underscore the tag joins the name: `flag@ROOT` is `flagFRA`.
+- Flag names ignore case.
+
 ## Effect Scope Interpolation
 
 Whether `target =` accepts `event_target:` is per effect.
