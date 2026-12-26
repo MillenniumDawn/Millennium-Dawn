@@ -674,10 +674,19 @@ def _texture_paths(mesh_path, root, index):
 def check(args):
     """Compare a mesh built outside this pipeline (Blender, a bake, a remodel)
     with its original: what the game relies on, and per-instance weight."""
+    roots = [pdx_mesh.parse(Path(p).read_bytes()) for p in (args.original, args.result)]
+    broken = [
+        f"broken mesh data: {name} x{count}"
+        for name, count in sorted(audit_models.mesh_findings(roots[1]).items())
+    ]
+    # Out-of-range indices or short arrays would break the measurements below.
+    if any("index_out_of_range" in p or "length_mismatch" in p for p in broken):
+        for problem in broken:
+            print(f"FAILED: {problem}")
+        return 1
     index = _texture_index()
     sides = []
-    for path in (args.original, args.result):
-        root = pdx_mesh.parse(Path(path).read_bytes())
+    for path, root in zip((args.original, args.result), roots):
         positions, triangles, uv = mesh_review.geometry(root)
         found = mesh_review.weight(root) | mesh_review.topology(positions, triangles)
         found["uv_coverage"] = mesh_review.uv_coverage(uv, triangles)
@@ -688,11 +697,7 @@ def check(args):
     (before_root, before), (after_root, after) = sides
     for key in ("triangles", *WEIGHT_KEYS, "texture_bytes"):
         print(f"{key:>22}: {before[key]:>12,} -> {after[key]:>12,}")
-    problems = mesh_review.integrity(before_root, after_root)
-    problems += [
-        f"broken mesh data: {name} x{count}"
-        for name, count in sorted(audit_models.mesh_findings(after_root).items())
-    ]
+    problems = mesh_review.integrity(before_root, after_root) + broken
     problems += mesh_review.weight_failures(before, after)
     for problem in problems:
         print(f"FAILED: {problem}")

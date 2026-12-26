@@ -304,8 +304,15 @@ def test_apply_reports_ids_not_in_the_run(optimised, capsys):
         (mesh_plate(cells=4, spike=False), 0, "checks passed"),
         (mesh_plate(cells=4, spike=False, tri=[[0, 1, 6]]), 0, "checks passed"),
         (mesh_plate(cells=5, spike=False), 1, "more GPU vertices"),
+        (mesh_plate(cells=4, spike=False, tri=[[0, 1, 99]]), 1, "index_out_of_range"),
+        (mesh_plate(cells=4, spike=False, u0=[[0, 0]] * 3), 1, "u0_length_mismatch"),
+        (
+            mesh_plate(cells=4, spike=False, n=[[0, 0, 1]] * 24 + [[0, 0, np.nan]]),
+            1,
+            "n_invalid_values",
+        ),
     ],
-    ids=["same", "fewer triangles", "more vertices"],
+    ids=["same", "fewer triangles", "more vertices", "bad index", "short array", "nan"],
 )
 def test_check_compares_weight_and_integrity(
     tmp_path, monkeypatch, capsys, result, code, says
