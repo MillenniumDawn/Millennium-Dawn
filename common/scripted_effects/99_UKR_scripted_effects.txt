@@ -27662,3 +27662,1767 @@ UKR_tech_discount_bm_oplot = {
 		add_tech_bonus = { name = UKR_discount_bm_oplot bonus = 0.25 uses = 1 technology = MBT_5 }
 	}
 }
+
+### Antonov: An-124 fleet bookkeeping ###
+UKR_antonov_fleet_setup = {
+	# Antonov Airlines flew seven An-124-100 in 2000
+	set_variable = { UKR_an124_civil = 7 }
+	set_variable = { UKR_an124_military = 0 }
+	set_variable = { UKR_an124_civil_upgraded = 0 }
+	set_variable = { UKR_an124_military_upgraded = 0 }
+}
+
+# Recomputes the fleet bonuses and attaches or removes the dynamic modifiers.
+UKR_antonov_fleet_refresh = {
+	clamp_variable = { var = UKR_an124_civil_upgraded min = 0 max = UKR_an124_civil }
+	clamp_variable = { var = UKR_an124_military_upgraded min = 0 max = UKR_an124_military }
+
+	# An upgraded airframe counts as one and a half
+	set_variable = { UKR_an124_civil_weight = { value = UKR_an124_civil_upgraded multiply = 0.5 add = UKR_an124_civil } }
+	set_temp_variable = { UKR_other_civil = { value = UKR_an70_civil add = UKR_an188_civil multiply = 0.5 } }
+	add_to_variable = { UKR_an124_civil_weight = UKR_other_civil }
+	set_variable = { UKR_an124_military_weight = { value = UKR_an124_military_upgraded multiply = 0.5 add = UKR_an124_military } }
+
+	set_variable = { UKR_an124_invest_cost = { value = UKR_an124_civil_weight multiply = -0.01 } }
+	set_variable = { UKR_an124_invest_duration = { value = UKR_an124_civil_weight multiply = -0.0075 } }
+	set_variable = { UKR_an124_paradrop = { value = UKR_an124_military_weight multiply = 0.03 } }
+	set_variable = { UKR_an124_grace = { value = UKR_an124_military_weight multiply = 8 } }
+	set_variable = { UKR_an124_supply = { value = UKR_an124_military_weight multiply = 0.005 } }
+
+	if = {
+		limit = {
+			check_variable = { UKR_an124_civil_weight > 0 }
+			NOT = { has_dynamic_modifier = { modifier = UKR_an124_airlines_prestige } }
+		}
+		add_dynamic_modifier = { modifier = UKR_an124_airlines_prestige }
+	}
+	else_if = {
+		limit = {
+			check_variable = { UKR_an124_civil_weight < 0.5 }
+			has_dynamic_modifier = { modifier = UKR_an124_airlines_prestige }
+		}
+		remove_dynamic_modifier = { modifier = UKR_an124_airlines_prestige }
+	}
+
+	if = {
+		limit = {
+			check_variable = { UKR_an124_military > 0 }
+			NOT = { has_dynamic_modifier = { modifier = UKR_an124_strategic_airlift } }
+		}
+		add_dynamic_modifier = { modifier = UKR_an124_strategic_airlift }
+	}
+	else_if = {
+		limit = {
+			check_variable = { UKR_an124_military < 1 }
+			has_dynamic_modifier = { modifier = UKR_an124_strategic_airlift }
+		}
+		remove_dynamic_modifier = { modifier = UKR_an124_strategic_airlift }
+	}
+
+	# The commercial hub in Kyiv; a state modifier reads state variables
+	698 = {
+		set_variable = { UKR_an124_hub_airbase = { value = PREV.UKR_an124_civil_weight multiply = 0.02 } }
+		set_variable = { UKR_an124_hub_repair = { value = PREV.UKR_an124_civil_weight multiply = 0.03 } }
+		set_variable = { UKR_an124_hub_slots = { value = PREV.UKR_an124_civil_weight multiply = 0.01 } }
+		set_variable = { UKR_an124_hub_manpower = { value = PREV.UKR_an124_civil_weight multiply = 0.002 } }
+	}
+	if = {
+		limit = {
+			controls_state = 698
+			check_variable = { UKR_an124_civil_weight > 0 }
+			698 = { NOT = { has_dynamic_modifier = { modifier = UKR_an124_airlines_hub } } }
+		}
+		698 = { add_dynamic_modifier = { modifier = UKR_an124_airlines_hub } }
+	}
+	else_if = {
+		limit = {
+			OR = {
+				NOT = { controls_state = 698 }
+				check_variable = { UKR_an124_civil_weight < 0.5 }
+			}
+			698 = { has_dynamic_modifier = { modifier = UKR_an124_airlines_hub } }
+		}
+		698 = { remove_dynamic_modifier = { modifier = UKR_an124_airlines_hub } }
+	}
+
+	force_update_dynamic_modifier = yes
+}
+
+UKR_antonov_monthly_income = {
+	if = {
+		limit = {
+			controls_state = 698
+			check_variable = { UKR_an124_civil_weight > 0 }
+		}
+		set_temp_variable = { treasury_change = { value = UKR_an124_civil_weight multiply = 0.002 } }
+		if = {
+			limit = { has_country_flag = UKR_an124_charter_signed }
+			multiply_temp_variable = { treasury_change = 1.5 }
+		}
+		if = {
+			limit = { has_war = yes }
+			multiply_temp_variable = { treasury_change = 0.6 }
+		}
+		modify_treasury_effect = yes
+		if = {
+			limit = { has_dlc = "Arms Against Tyranny" }
+			mio:UKR_antonov_aircraft_manufacturer = { add_mio_funds = 30 }
+		}
+	}
+	if = {
+		limit = {
+			controls_state = 698
+			has_country_flag = UKR_an225_second_in_service
+		}
+		set_temp_variable = { treasury_change = 0.004 }
+		modify_treasury_effect = yes
+	}
+}
+
+# Creates the upgraded An-124 design once; the better one if the avionics allow it.
+UKR_an124_create_upgraded_variant = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		if = { limit = { NOT = { has_tech = gen_4_large } } set_technology = { gen_4_large = 1 popup = no } }
+		if = { limit = { NOT = { has_tech = countermeasures_1 } } set_technology = { countermeasures_1 = 1 popup = no } }
+		if = { limit = { NOT = { has_tech = redundant_1 } } set_technology = { redundant_1 = 1 popup = no } }
+		if = {
+			limit = {
+				has_tech = avionics_4
+				NOT = { has_country_flag = UKR_an124_200m_variant_created }
+			}
+			if = { limit = { NOT = { has_tech = engines_3 } } set_technology = { engines_3 = 1 popup = no } }
+			set_country_flag = UKR_an124_200m_variant_created
+			create_equipment_variant = {
+				name = "An-124-200M-150"
+				type = large_plane_air_transport_airframe_2
+				parent_version = 0
+				modules = {
+					fixed_main_weapon_slot = weap_buff_transport
+					fixed_gun_slot = empty
+					engine_type_slot = engine_jet_six_3
+					avionics_type_slot = avionics_manned_5
+					wingform_type_slot = wing_swept
+					special_slot_type_1 = spec_countermeasures_1
+					special_slot_type_2 = spec_redundant_2
+					special_slot_type_3 = empty
+					fixed_auxiliary_weapon_slot_1 = empty
+					fixed_auxiliary_weapon_slot_2 = empty
+					fixed_auxiliary_weapon_slot_3 = empty
+					special_slot_type_4 = empty
+				}
+				upgrades = { plane_bba_engine_upgrade = 10 }
+				design_team = mio:UKR_antonov_aircraft_manufacturer
+				icon = "GFX_SOV_AIR_An_124"
+				model = "cv_medium_plane_air_transport_airframe_1_entity"
+			}
+		}
+		else_if = {
+			limit = {
+				NOT = { has_tech = avionics_4 }
+				NOT = { has_country_flag = UKR_an124_100m_variant_created }
+			}
+			if = { limit = { NOT = { has_tech = engines_2 } } set_technology = { engines_2 = 1 popup = no } }
+			if = { limit = { NOT = { has_tech = avionics_2 } } set_technology = { avionics_2 = 1 popup = no } }
+			set_country_flag = UKR_an124_100m_variant_created
+			create_equipment_variant = {
+				name = "An-124-100M-150"
+				type = large_plane_air_transport_airframe_2
+				parent_version = 0
+				modules = {
+					fixed_main_weapon_slot = weap_buff_transport
+					fixed_gun_slot = empty
+					engine_type_slot = engine_jet_six_2
+					avionics_type_slot = avionics_manned_3
+					wingform_type_slot = wing_swept
+					special_slot_type_1 = spec_countermeasures_1
+					special_slot_type_2 = spec_redundant_2
+					special_slot_type_3 = empty
+					fixed_auxiliary_weapon_slot_1 = empty
+					fixed_auxiliary_weapon_slot_2 = empty
+					fixed_auxiliary_weapon_slot_3 = empty
+					special_slot_type_4 = empty
+				}
+				upgrades = { plane_bba_engine_upgrade = 10 }
+				design_team = mio:UKR_antonov_aircraft_manufacturer
+				icon = "GFX_SOV_AIR_An_124"
+				model = "cv_medium_plane_air_transport_airframe_1_entity"
+			}
+		}
+	}
+}
+
+# Input: UKR_an124_amount (temp), negative takes airframes out of the stockpile.
+UKR_an124_add_airframes = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		add_equipment_to_stockpile = {
+			type = large_plane_air_transport_airframe_2
+			variant_name = "An-124 Ruslan"
+			amount = UKR_an124_amount
+			producer = UKR
+		}
+	}
+	else = {
+		add_equipment_to_stockpile = { type = transport_plane3 amount = UKR_an124_amount producer = UKR }
+	}
+}
+
+# Input: UKR_an124_amount (temp).
+UKR_an124_add_upgraded_airframes = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		UKR_an124_create_upgraded_variant = yes
+		if = {
+			limit = { has_country_flag = UKR_an124_200m_variant_created }
+			add_equipment_to_stockpile = {
+				type = large_plane_air_transport_airframe_2
+				variant_name = "An-124-200M-150"
+				amount = UKR_an124_amount
+				producer = UKR
+			}
+		}
+		else = {
+			add_equipment_to_stockpile = {
+				type = large_plane_air_transport_airframe_2
+				variant_name = "An-124-100M-150"
+				amount = UKR_an124_amount
+				producer = UKR
+			}
+		}
+	}
+	else = {
+		if = {
+			limit = { has_tech = transport_plane4 }
+			add_equipment_to_stockpile = { type = transport_plane4 amount = UKR_an124_amount producer = UKR }
+		}
+		else = {
+			add_equipment_to_stockpile = { type = transport_plane3 amount = UKR_an124_amount producer = UKR }
+		}
+	}
+}
+
+UKR_an124_start_production = {
+	if = {
+		limit = {
+			has_dlc = "By Blood Alone"
+			has_country_flag = UKR_an124_200m_variant_created
+		}
+		add_equipment_production = {
+			equipment = {
+				type = large_plane_air_transport_airframe_2
+				version_name = "An-124-200M-150"
+				creator = "UKR"
+			}
+			requested_factories = 2
+			amount = 8
+		}
+	}
+	else_if = {
+		limit = {
+			has_dlc = "By Blood Alone"
+			has_country_flag = UKR_an124_100m_variant_created
+		}
+		add_equipment_production = {
+			equipment = {
+				type = large_plane_air_transport_airframe_2
+				version_name = "An-124-100M-150"
+				creator = "UKR"
+			}
+			requested_factories = 2
+			amount = 8
+		}
+	}
+	else_if = {
+		limit = { NOT = { has_dlc = "By Blood Alone" } }
+		add_equipment_production = {
+			equipment = { type = transport_plane3 creator = "UKR" }
+			requested_factories = 2
+			amount = 8
+		}
+	}
+}
+
+# Takes one basic An-124 out of the stockpile. UKR_an124_taken = 1 only if one was really there.
+UKR_an124_withdraw_basic = {
+	set_temp_variable = { UKR_stock_before = num_equipment@large_plane_air_transport_airframe }
+	set_temp_variable = { UKR_an124_amount = -1 }
+	UKR_an124_add_airframes = yes
+	set_temp_variable = { UKR_stock_after = num_equipment@large_plane_air_transport_airframe }
+	if = {
+		limit = { check_variable = { var = UKR_stock_after value = UKR_stock_before compare = less_than } }
+		set_temp_variable = { UKR_an124_taken = 1 }
+	}
+}
+
+UKR_an124_withdraw_upgraded = {
+	set_temp_variable = { UKR_stock_before = num_equipment@large_plane_air_transport_airframe }
+	set_temp_variable = { UKR_an124_amount = -1 }
+	UKR_an124_add_upgraded_airframes = yes
+	set_temp_variable = { UKR_stock_after = num_equipment@large_plane_air_transport_airframe }
+	if = {
+		limit = { check_variable = { var = UKR_stock_after value = UKR_stock_before compare = less_than } }
+		set_temp_variable = { UKR_an124_taken = 1 }
+	}
+}
+
+UKR_an124_withdraw_for_return = {
+	set_temp_variable = { UKR_an124_taken = 0 }
+	if = {
+		limit = { check_variable = { UKR_an124_military_upgraded > 0 } }
+		UKR_an124_withdraw_upgraded = yes
+		if = {
+			limit = { check_variable = { UKR_an124_taken > 0 } }
+			subtract_from_variable = { UKR_an124_military_upgraded = 1 }
+			set_country_flag = UKR_an124_return_upgraded_flag
+		}
+	}
+	if = {
+		limit = {
+			check_variable = { UKR_an124_taken < 1 }
+			check_variable = { var = UKR_an124_military value = UKR_an124_military_upgraded compare = greater_than }
+		}
+		UKR_an124_withdraw_basic = yes
+	}
+	if = {
+		limit = { check_variable = { UKR_an124_taken > 0 } }
+		subtract_from_variable = { UKR_an124_military = 1 }
+		set_country_flag = UKR_an124_return_pending
+		set_temp_variable = { treasury_change = -0.01 }
+		modify_treasury_effect = yes
+	}
+}
+
+UKR_an124_withdraw_for_upgrade = {
+	set_temp_variable = { UKR_an124_taken = 0 }
+	UKR_an124_withdraw_basic = yes
+	if = {
+		limit = { check_variable = { UKR_an124_taken > 0 } }
+		subtract_from_variable = { UKR_an124_military = 1 }
+		set_country_flag = UKR_an124_military_in_shop
+		set_temp_variable = { treasury_change = -0.03 }
+		modify_treasury_effect = yes
+	}
+}
+
+# Antonov: base airframes
+
+UKR_an74_tk300_create_variant = {
+	if = {
+		limit = {
+			has_dlc = "By Blood Alone"
+			NOT = { has_country_flag = UKR_an74_tk300_variant_created }
+		}
+		set_country_flag = UKR_an74_tk300_variant_created
+		create_equipment_variant = {
+			name = "An-74TK-300"
+			type = large_plane_air_transport_airframe_1
+			parent_version = 0
+			allow_without_tech = yes
+			modules = {
+				fixed_main_weapon_slot = weap_buff_transport
+				fixed_gun_slot = empty
+				engine_type_slot = engine_jet_double_2
+				avionics_type_slot = avionics_manned_2
+				wingform_type_slot = wing_straight
+				special_slot_type_1 = empty
+				special_slot_type_2 = spec_redundant_2
+				special_slot_type_3 = empty
+				fixed_auxiliary_weapon_slot_1 = empty
+				fixed_auxiliary_weapon_slot_2 = empty
+			}
+			design_team = mio:UKR_antonov_aircraft_manufacturer
+			icon = "GFX_UKR_AIR_An_74TK300"
+			model = "CHI_medium_plane_air_transport_airframe_1_entity"
+		}
+	}
+}
+
+UKR_an74_tk300_deliver = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		UKR_an74_tk300_create_variant = yes
+		add_equipment_to_stockpile = { type = large_plane_air_transport_airframe_1 variant_name = "An-74TK-300" amount = 2 producer = UKR }
+	}
+	else = { add_equipment_to_stockpile = { type = transport_plane2 amount = 2 producer = UKR } }
+}
+
+UKR_an140_create_variant = {
+	if = {
+		limit = {
+			has_dlc = "By Blood Alone"
+			NOT = { has_country_flag = UKR_an140_variant_created }
+		}
+		set_country_flag = UKR_an140_variant_created
+		create_equipment_variant = {
+			name = "An-140"
+			type = large_plane_air_transport_airframe_1
+			parent_version = 0
+			allow_without_tech = yes
+			modules = {
+				fixed_main_weapon_slot = weap_buff_transport
+				fixed_gun_slot = empty
+				engine_type_slot = engine_prop_double_2
+				avionics_type_slot = avionics_manned_2
+				wingform_type_slot = wing_straight
+				special_slot_type_1 = empty
+				special_slot_type_2 = spec_redundant_2
+				special_slot_type_3 = empty
+				fixed_auxiliary_weapon_slot_1 = empty
+				fixed_auxiliary_weapon_slot_2 = empty
+			}
+			design_team = mio:UKR_antonov_aircraft_manufacturer
+			icon = "GFX_UKR_AIR_An_24"
+			model = "CHI_medium_plane_air_transport_airframe_1_entity"
+		}
+	}
+}
+
+UKR_an140_deliver = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		UKR_an140_create_variant = yes
+		add_equipment_to_stockpile = { type = large_plane_air_transport_airframe_1 variant_name = "An-140" amount = 2 producer = UKR }
+	}
+	else = { add_equipment_to_stockpile = { type = transport_plane1 amount = 2 producer = UKR } }
+}
+
+UKR_an148_create_variant = {
+	if = {
+		limit = {
+			has_dlc = "By Blood Alone"
+			NOT = { has_country_flag = UKR_an148_variant_created }
+		}
+		set_country_flag = UKR_an148_variant_created
+		create_equipment_variant = {
+			name = "An-148"
+			type = large_plane_air_transport_airframe_2
+			parent_version = 0
+			allow_without_tech = yes
+			modules = {
+				fixed_main_weapon_slot = weap_buff_transport
+				fixed_gun_slot = empty
+				engine_type_slot = engine_jet_double_2
+				avionics_type_slot = avionics_manned_3
+				wingform_type_slot = wing_swept
+				special_slot_type_1 = empty
+				special_slot_type_2 = spec_redundant_2
+				special_slot_type_3 = empty
+				fixed_auxiliary_weapon_slot_1 = empty
+				fixed_auxiliary_weapon_slot_2 = empty
+			}
+			design_team = mio:UKR_antonov_aircraft_manufacturer
+			icon = "GFX_UKR_AIR_An_178"
+			model = "CHI_medium_plane_air_transport_airframe_1_entity"
+		}
+	}
+}
+
+UKR_an148_deliver = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		UKR_an148_create_variant = yes
+		add_equipment_to_stockpile = { type = large_plane_air_transport_airframe_2 variant_name = "An-148" amount = 2 producer = UKR }
+	}
+	else = { add_equipment_to_stockpile = { type = transport_plane2 amount = 2 producer = UKR } }
+}
+
+UKR_an158_create_variant = {
+	if = {
+		limit = {
+			has_dlc = "By Blood Alone"
+			NOT = { has_country_flag = UKR_an158_variant_created }
+		}
+		set_country_flag = UKR_an158_variant_created
+		create_equipment_variant = {
+			name = "An-158"
+			type = large_plane_air_transport_airframe_2
+			parent_version = 0
+			allow_without_tech = yes
+			modules = {
+				fixed_main_weapon_slot = weap_buff_transport
+				fixed_gun_slot = empty
+				engine_type_slot = engine_jet_double_3
+				avionics_type_slot = avionics_manned_3
+				wingform_type_slot = wing_swept
+				special_slot_type_1 = empty
+				special_slot_type_2 = spec_redundant_2
+				special_slot_type_3 = empty
+				fixed_auxiliary_weapon_slot_1 = empty
+				fixed_auxiliary_weapon_slot_2 = empty
+			}
+			design_team = mio:UKR_antonov_aircraft_manufacturer
+			icon = "GFX_UKR_AIR_An_178"
+			model = "CHI_medium_plane_air_transport_airframe_1_entity"
+		}
+	}
+}
+
+UKR_an158_deliver = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		UKR_an158_create_variant = yes
+		add_equipment_to_stockpile = { type = large_plane_air_transport_airframe_2 variant_name = "An-158" amount = 2 producer = UKR }
+	}
+	else = { add_equipment_to_stockpile = { type = transport_plane2 amount = 2 producer = UKR } }
+}
+
+UKR_an188_create_variant = {
+	if = {
+		limit = {
+			has_dlc = "By Blood Alone"
+			NOT = { has_country_flag = UKR_an188_variant_created }
+		}
+		set_country_flag = UKR_an188_variant_created
+		if = {
+			limit = {
+				OR = {
+					has_country_flag = UKR_an188_partner_usa
+					has_country_flag = UKR_an188_partner_tur
+				}
+			}
+			create_equipment_variant = {
+				name = "An-188"
+				type = large_plane_air_transport_airframe_3
+				parent_version = 0
+				allow_without_tech = yes
+				modules = {
+					fixed_main_weapon_slot = weap_buff_transport
+					fixed_gun_slot = empty
+					engine_type_slot = engine_jet_quad_3
+					avionics_type_slot = avionics_manned_5
+					wingform_type_slot = wing_swept
+					special_slot_type_1 = spec_countermeasures_1
+					special_slot_type_2 = spec_redundant_2
+					special_slot_type_3 = empty
+					fixed_auxiliary_weapon_slot_1 = empty
+					fixed_auxiliary_weapon_slot_2 = empty
+				}
+				design_team = mio:UKR_antonov_aircraft_manufacturer
+				icon = "GFX_UKR_AIR_An_188"
+				model = "CHI_transport_plane4_entity"
+			}
+		}
+		else_if = {
+			limit = { has_country_flag = UKR_an188_partner_sov }
+			create_equipment_variant = {
+				name = "An-188"
+				type = large_plane_air_transport_airframe_3
+				parent_version = 0
+				allow_without_tech = yes
+				modules = {
+					fixed_main_weapon_slot = weap_buff_transport
+					fixed_gun_slot = empty
+					engine_type_slot = engine_jet_quad_2
+					avionics_type_slot = avionics_manned_3
+					wingform_type_slot = wing_swept
+					special_slot_type_1 = spec_countermeasures_1
+					special_slot_type_2 = spec_redundant_2
+					special_slot_type_3 = empty
+					fixed_auxiliary_weapon_slot_1 = empty
+					fixed_auxiliary_weapon_slot_2 = empty
+				}
+				design_team = mio:UKR_antonov_aircraft_manufacturer
+				icon = "GFX_UKR_AIR_An_188"
+				model = "CHI_transport_plane4_entity"
+			}
+		}
+		else = {
+			create_equipment_variant = {
+				name = "An-188"
+				type = large_plane_air_transport_airframe_3
+				parent_version = 0
+				allow_without_tech = yes
+				modules = {
+					fixed_main_weapon_slot = weap_buff_transport
+					fixed_gun_slot = empty
+					engine_type_slot = engine_jet_quad_2
+					avionics_type_slot = avionics_manned_4
+					wingform_type_slot = wing_swept
+					special_slot_type_1 = spec_countermeasures_1
+					special_slot_type_2 = spec_redundant_2
+					special_slot_type_3 = empty
+					fixed_auxiliary_weapon_slot_1 = empty
+					fixed_auxiliary_weapon_slot_2 = empty
+				}
+				design_team = mio:UKR_antonov_aircraft_manufacturer
+				icon = "GFX_UKR_AIR_An_188"
+				model = "CHI_transport_plane4_entity"
+			}
+		}
+	}
+}
+
+UKR_an188_deliver = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		UKR_an188_create_variant = yes
+		add_equipment_to_stockpile = { type = large_plane_air_transport_airframe_3 variant_name = "An-188" amount = 2 producer = UKR }
+	}
+	else = { add_equipment_to_stockpile = { type = transport_plane6 amount = 2 producer = UKR } }
+}
+
+UKR_an112kc_create_variant = {
+	if = {
+		limit = {
+			has_dlc = "By Blood Alone"
+			NOT = { has_country_flag = UKR_an112kc_variant_created }
+		}
+		set_country_flag = UKR_an112kc_variant_created
+		create_equipment_variant = {
+			name = "An-112KC"
+			type = large_plane_air_transport_airframe_2
+			parent_version = 0
+			allow_without_tech = yes
+			modules = {
+				fixed_main_weapon_slot = weap_buff_transport
+				fixed_gun_slot = empty
+				engine_type_slot = engine_jet_double_3
+				avionics_type_slot = avionics_manned_3
+				wingform_type_slot = wing_swept
+				special_slot_type_1 = empty
+				special_slot_type_2 = spec_redundant_2
+				special_slot_type_3 = spec_refuel_2
+				fixed_auxiliary_weapon_slot_1 = empty
+				fixed_auxiliary_weapon_slot_2 = empty
+			}
+			design_team = mio:UKR_antonov_aircraft_manufacturer
+			icon = "GFX_UKR_AIR_An_188"
+			model = "CHI_medium_plane_air_transport_airframe_1_entity"
+		}
+	}
+}
+
+UKR_an112kc_deliver = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		UKR_an112kc_create_variant = yes
+		add_equipment_to_stockpile = { type = large_plane_air_transport_airframe_2 variant_name = "An-112KC" amount = 1 producer = UKR }
+	}
+	else = { add_equipment_to_stockpile = { type = transport_plane4 amount = 1 producer = UKR } }
+}
+
+# Opens the An-70 line; the design itself already exists from history
+UKR_an70_start_production = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		add_equipment_production = {
+			equipment = {
+				type = large_plane_air_transport_airframe_2
+				version_name = "An-70"
+				creator = "UKR"
+			}
+			requested_factories = 2
+			progress = 0.1
+		}
+	}
+	else = {
+		add_equipment_production = {
+			equipment = {
+				type = transport_plane4
+				creator = "UKR"
+			}
+			requested_factories = 2
+			progress = 0.1
+		}
+	}
+}
+
+# An-70 order book: quota 2, 4, 4, 6, 6, 8 ... capped by what is still outstanding
+UKR_an70_count_fleet = {
+	set_variable = { UKR_an70_fleet = { value = num_equipment@large_plane_air_transport_airframe add = num_deployed_planes_with_type@large_plane_air_transport_airframe } }
+}
+
+UKR_an70_next_year = {
+	add_to_variable = { UKR_an70_year = 1 }
+	set_temp_variable = { UKR_an70_year_odd = UKR_an70_year }
+	modulo_temp_variable = { UKR_an70_year_odd = 2 }
+	set_variable = { UKR_an70_quota = { value = 2 add = UKR_an70_year subtract = UKR_an70_year_odd } }
+	set_temp_variable = { UKR_an70_left = { value = UKR_an70_order subtract = UKR_an70_delivered } }
+	clamp_variable = { var = UKR_an70_quota max = UKR_an70_left }
+	UKR_an70_count_fleet = yes
+	set_variable = { UKR_an70_target = { value = UKR_an70_fleet add = UKR_an70_quota } }
+	set_country_flag = UKR_an70_order_running
+	activate_mission = UKR_an70_delivery_mission
+}
+
+UKR_an70_year_delivered = {
+	add_to_variable = { UKR_an70_delivered = UKR_an70_quota }
+	air_experience = 5
+	if = {
+		limit = { check_variable = { var = UKR_an70_delivered value = UKR_an70_order compare = greater_than_or_equals } }
+		clr_country_flag = UKR_an70_order_running
+		if = {
+			limit = { has_idea = UKR_an70_export_order }
+			remove_ideas = UKR_an70_export_order
+		}
+		add_ideas = UKR_an70_order_fulfilled
+	}
+	else = { country_event = { id = ukraine_antonov.12 days = 1 } }
+}
+
+UKR_an70_to_airlines_effect = {
+	set_temp_variable = { UKR_stock_before = num_equipment@large_plane_air_transport_airframe }
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		add_equipment_to_stockpile = { type = large_plane_air_transport_airframe_2 variant_name = "An-70" amount = -1 producer = UKR }
+	}
+	else = { add_equipment_to_stockpile = { type = transport_plane4 amount = -1 } }
+	set_temp_variable = { UKR_stock_after = num_equipment@large_plane_air_transport_airframe }
+	if = {
+		limit = { check_variable = { var = UKR_stock_after value = UKR_stock_before compare = less_than } }
+		add_to_variable = { UKR_an70_civil = 1 }
+		UKR_antonov_fleet_refresh = yes
+	}
+}
+
+UKR_an70_return_airframe = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		add_equipment_to_stockpile = { type = large_plane_air_transport_airframe_2 variant_name = "An-70" amount = UKR_amount producer = UKR }
+	}
+	else = { add_equipment_to_stockpile = { type = transport_plane4 amount = UKR_amount producer = UKR } }
+}
+
+UKR_an188_to_airlines_effect = {
+	set_temp_variable = { UKR_stock_before = num_equipment@large_plane_air_transport_airframe }
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		add_equipment_to_stockpile = { type = large_plane_air_transport_airframe_3 variant_name = "An-188" amount = -1 producer = UKR }
+	}
+	else = { add_equipment_to_stockpile = { type = transport_plane6 amount = -1 } }
+	set_temp_variable = { UKR_stock_after = num_equipment@large_plane_air_transport_airframe }
+	if = {
+		limit = { check_variable = { var = UKR_stock_after value = UKR_stock_before compare = less_than } }
+		add_to_variable = { UKR_an188_civil = 1 }
+		UKR_antonov_fleet_refresh = yes
+	}
+}
+
+UKR_an188_return_airframe = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		UKR_an188_create_variant = yes
+		add_equipment_to_stockpile = { type = large_plane_air_transport_airframe_3 variant_name = "An-188" amount = UKR_amount producer = UKR }
+	}
+	else = { add_equipment_to_stockpile = { type = transport_plane6 amount = UKR_amount producer = UKR } }
+}
+
+# Antonov: An-26 AEW&C with a Swedish radar and Israeli mission systems (no such project existed)
+UKR_an26_aew_create_variant = {
+	if = {
+		limit = {
+			has_dlc = "By Blood Alone"
+			NOT = { has_country_flag = UKR_an26_aew_variant_created }
+		}
+		set_country_flag = UKR_an26_aew_variant_created
+		create_equipment_variant = {
+			name = "An-26 AEW&C"
+			type = large_plane_awacs_airframe_1
+			parent_version = 0
+			allow_without_tech = yes
+			modules = {
+				fixed_main_weapon_slot = weap_buff_awacs_2
+				fixed_gun_slot = empty
+				engine_type_slot = engine_prop_double_1
+				avionics_type_slot = avionics_manned_2
+				wingform_type_slot = wing_straight
+				special_slot_type_1 = spec_countermeasures_1
+				special_slot_type_2 = spec_redundant_2
+				special_slot_type_3 = empty
+				fixed_auxiliary_weapon_slot_1 = empty
+				fixed_auxiliary_weapon_slot_2 = empty
+			}
+			design_team = mio:UKR_antonov_aircraft_manufacturer
+			icon = "GFX_UKR_AIR_An_26"
+			model = "SOV_awacs_equipment_entity"
+		}
+	}
+}
+
+UKR_an26_aew_create_licence_variant = {
+	if = {
+		limit = {
+			has_dlc = "By Blood Alone"
+			NOT = { has_country_flag = UKR_an26_aew_licence_variant_created }
+		}
+		set_country_flag = UKR_an26_aew_licence_variant_created
+		create_equipment_variant = {
+			name = "An-26 AEW&C"
+			type = large_plane_awacs_airframe_1
+			parent_version = 0
+			allow_without_tech = yes
+			modules = {
+				fixed_main_weapon_slot = weap_buff_awacs_2
+				fixed_gun_slot = empty
+				engine_type_slot = engine_prop_double_1
+				avionics_type_slot = avionics_manned_2
+				wingform_type_slot = wing_straight
+				special_slot_type_1 = spec_countermeasures_1
+				special_slot_type_2 = spec_redundant_2
+				special_slot_type_3 = empty
+				fixed_auxiliary_weapon_slot_1 = empty
+				fixed_auxiliary_weapon_slot_2 = empty
+			}
+			icon = "GFX_UKR_AIR_An_26"
+			model = "SOV_awacs_equipment_entity"
+		}
+	}
+}
+
+# Two of our own An-26 become AEW&C aircraft
+UKR_an26_aew_convert_own = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		UKR_an26_aew_create_variant = yes
+		add_equipment_to_stockpile = { type = large_plane_air_transport_airframe_1 variant_name = "An-26" amount = -2 producer = UKR }
+		add_equipment_to_stockpile = { type = large_plane_awacs_airframe_1 variant_name = "An-26 AEW&C" amount = 2 producer = UKR }
+	}
+	else = {
+		add_equipment_to_stockpile = { type = transport_plane1 amount = -2 }
+		add_equipment_to_stockpile = { type = awacs_equipment_1 amount = 2 producer = UKR }
+	}
+}
+
+# Antonov: AEW&C on the An-140 (Erieye) and the An-158/178
+UKR_an140_aew_create_variant = {
+	if = {
+		limit = {
+			has_dlc = "By Blood Alone"
+			NOT = { has_country_flag = UKR_an140_aew_variant_created }
+		}
+		set_country_flag = UKR_an140_aew_variant_created
+		create_equipment_variant = {
+			name = "An-140 AEW&C"
+			type = large_plane_awacs_airframe_2
+			parent_version = 0
+			allow_without_tech = yes
+			modules = {
+				fixed_main_weapon_slot = weap_buff_awacs_2
+				fixed_gun_slot = empty
+				engine_type_slot = engine_prop_double_2
+				avionics_type_slot = avionics_manned_2
+				wingform_type_slot = wing_straight
+				special_slot_type_1 = spec_countermeasures_1
+				special_slot_type_2 = spec_redundant_2
+				special_slot_type_3 = empty
+				special_slot_type_4 = empty
+				fixed_auxiliary_weapon_slot_1 = empty
+				fixed_auxiliary_weapon_slot_2 = empty
+				fixed_auxiliary_weapon_slot_3 = empty
+			}
+			design_team = mio:UKR_antonov_aircraft_manufacturer
+			icon = "GFX_UKR_AIR_An_71"
+			model = "SOV_awacs_equipment_entity"
+		}
+	}
+}
+
+UKR_an140_aew_deliver = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		UKR_an140_aew_create_variant = yes
+		add_equipment_to_stockpile = { type = large_plane_awacs_airframe_2 variant_name = "An-140 AEW&C" amount = 2 producer = UKR }
+	}
+	else = { add_equipment_to_stockpile = { type = awacs_equipment_1 amount = 2 producer = UKR } }
+}
+
+UKR_an178_aew_create_variant = {
+	if = {
+		limit = {
+			has_dlc = "By Blood Alone"
+			NOT = { has_country_flag = UKR_an178_aew_variant_created }
+		}
+		set_country_flag = UKR_an178_aew_variant_created
+		create_equipment_variant = {
+			name = "An-158 AEW&C"
+			type = large_plane_awacs_airframe_3
+			parent_version = 0
+			allow_without_tech = yes
+			modules = {
+				fixed_main_weapon_slot = weap_buff_awacs_3
+				fixed_gun_slot = empty
+				engine_type_slot = engine_jet_double_3
+				avionics_type_slot = avionics_manned_3
+				wingform_type_slot = wing_swept
+				special_slot_type_1 = spec_countermeasures_1
+				special_slot_type_2 = spec_redundant_2
+				special_slot_type_3 = empty
+				special_slot_type_4 = empty
+				fixed_auxiliary_weapon_slot_1 = empty
+				fixed_auxiliary_weapon_slot_2 = empty
+				fixed_auxiliary_weapon_slot_3 = empty
+			}
+			design_team = mio:UKR_antonov_aircraft_manufacturer
+			icon = "GFX_UKR_AIR_An_178"
+			model = "SOV_awacs_equipment_entity"
+		}
+	}
+}
+
+UKR_an178_aew_deliver = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		UKR_an178_aew_create_variant = yes
+		add_equipment_to_stockpile = { type = large_plane_awacs_airframe_3 variant_name = "An-158 AEW&C" amount = 2 producer = UKR }
+	}
+	else = { add_equipment_to_stockpile = { type = awacs_equipment_2 amount = 2 producer = UKR } }
+}
+
+# Antonov: An-26 life extension and the An-132
+
+UKR_an26re_create_variant = {
+	if = {
+		limit = {
+			has_dlc = "By Blood Alone"
+			NOT = { has_country_flag = UKR_an26re_variant_created }
+		}
+		set_country_flag = UKR_an26re_variant_created
+		create_equipment_variant = {
+			name = "An-26RE"
+			type = large_plane_air_transport_airframe_2
+			parent_version = 0
+			allow_without_tech = yes
+			modules = {
+				fixed_main_weapon_slot = weap_buff_transport
+				fixed_gun_slot = empty
+				engine_type_slot = engine_prop_double_2
+				avionics_type_slot = avionics_manned_3
+				wingform_type_slot = wing_straight
+				special_slot_type_1 = spec_countermeasures_1
+				special_slot_type_2 = spec_redundant_2
+				special_slot_type_3 = empty
+				fixed_auxiliary_weapon_slot_1 = empty
+				fixed_auxiliary_weapon_slot_2 = empty
+			}
+			design_team = mio:UKR_antonov_aircraft_manufacturer
+			icon = "GFX_UKR_AIR_An_26"
+			model = "CHI_transport_plane4_entity"
+		}
+	}
+}
+
+# Turns up to three stockpiled An-26 into An-26RE, one for one
+UKR_an26re_upgrade = {
+	UKR_an26re_create_variant = yes
+	set_temp_variable = { UKR_stock_before = num_equipment@large_plane_air_transport_airframe }
+	add_equipment_to_stockpile = { type = large_plane_air_transport_airframe_1 variant_name = "An-26" amount = -3 producer = UKR }
+	set_temp_variable = { UKR_an26_taken = UKR_stock_before }
+	subtract_from_temp_variable = { UKR_an26_taken = num_equipment@large_plane_air_transport_airframe }
+	if = {
+		limit = { check_variable = { UKR_an26_taken > 0 } }
+		add_equipment_to_stockpile = { type = large_plane_air_transport_airframe_2 variant_name = "An-26RE" amount = UKR_an26_taken producer = UKR }
+		add_to_variable = { UKR_an26_ttle_done = 1 }
+		air_experience = 10
+	}
+	else = {
+		# No An-26 was free, so the money comes back
+		set_temp_variable = { treasury_change = 0.03 }
+		modify_treasury_effect = yes
+	}
+}
+
+# Overhaul work for European operators; the third job certifies the plant
+UKR_an26_europe_job_done = {
+	add_to_variable = { UKR_an32_contracts = 1 }
+	add_to_variable = { UKR_an26_europe_jobs = 1 }
+	set_temp_variable = { treasury_change = 0.05 }
+	modify_treasury_effect = yes
+	if = {
+		limit = { check_variable = { UKR_an26_europe_jobs = 3 } }
+		add_ideas = UKR_an26_nato_certified_shop
+		add_tech_bonus = {
+			name = UKR_an26_europe_overhaul
+			bonus = 0.25
+			uses = 1
+			category = CAT_heavy_aircraft
+		}
+	}
+	if = {
+		limit = { has_dlc = "Arms Against Tyranny" }
+		mio:UKR_antonov_aircraft_manufacturer = { add_mio_funds = 200 }
+	}
+}
+
+# Saudi Arabia either orders the An-132 or walks away; on our own rights there is no launch customer
+UKR_an132_launch_customer = {
+	if = {
+		limit = {
+			has_country_flag = UKR_an132_shared_ip
+			country_exists = SAU
+			NOT = { has_war_with = SAU }
+			date < 2019.4.1
+		}
+		country_event = { id = ukraine_antonov.20 days = 60 }
+	}
+	else_if = {
+		limit = { has_country_flag = UKR_an132_shared_ip }
+		country_event = { id = ukraine_antonov.21 days = 60 }
+	}
+	else = { add_political_power = 20 }
+}
+
+UKR_an132d_create_variant = {
+	if = {
+		limit = {
+			has_dlc = "By Blood Alone"
+			NOT = { has_country_flag = UKR_an132d_variant_created }
+		}
+		set_country_flag = UKR_an132d_variant_created
+		create_equipment_variant = {
+			name = "An-132D"
+			type = large_plane_air_transport_airframe_2
+			parent_version = 0
+			allow_without_tech = yes
+			modules = {
+				fixed_main_weapon_slot = weap_buff_transport
+				fixed_gun_slot = empty
+				engine_type_slot = engine_prop_double_2
+				avionics_type_slot = avionics_manned_4
+				wingform_type_slot = wing_straight
+				special_slot_type_1 = spec_countermeasures_1
+				special_slot_type_2 = spec_redundant_2
+				special_slot_type_3 = empty
+				fixed_auxiliary_weapon_slot_1 = empty
+				fixed_auxiliary_weapon_slot_2 = empty
+			}
+			design_team = mio:UKR_antonov_aircraft_manufacturer
+			icon = "GFX_UKR_AIR_An_26"
+			model = "CHI_transport_plane4_entity"
+		}
+	}
+}
+
+UKR_an132_gunship_create_variant = {
+	if = {
+		limit = {
+			has_dlc = "By Blood Alone"
+			NOT = { has_country_flag = UKR_an132_gunship_variant_created }
+		}
+		set_country_flag = UKR_an132_gunship_variant_created
+		create_equipment_variant = {
+			name = "An-132 Gunship"
+			type = large_plane_air_transport_airframe_2
+			parent_version = 0
+			allow_without_tech = yes
+			modules = {
+				fixed_main_weapon_slot = weap_ag_gunship_1
+				fixed_gun_slot = empty
+				engine_type_slot = engine_prop_double_2
+				avionics_type_slot = avionics_manned_3
+				wingform_type_slot = wing_straight
+				special_slot_type_1 = spec_countermeasures_1
+				special_slot_type_2 = spec_redundant_2
+				special_slot_type_3 = empty
+				fixed_auxiliary_weapon_slot_1 = empty
+				fixed_auxiliary_weapon_slot_2 = empty
+			}
+			design_team = mio:UKR_antonov_aircraft_manufacturer
+			icon = "GFX_UKR_AIR_An_26"
+			model = "CHI_transport_plane4_entity"
+		}
+	}
+}
+
+UKR_an132d_build = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		UKR_an132d_create_variant = yes
+		add_equipment_to_stockpile = { type = large_plane_air_transport_airframe_2 variant_name = "An-132D" amount = 1 producer = UKR }
+		add_equipment_production = {
+			equipment = {
+				type = large_plane_air_transport_airframe_2
+				version_name = "An-132D"
+				creator = "UKR"
+			}
+			requested_factories = 1
+			progress = 0.1
+			amount = 6
+		}
+	}
+	else = { add_equipment_to_stockpile = { type = transport_plane2 amount = 1 producer = UKR } }
+}
+
+UKR_an132_gunship_build = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		UKR_an132_gunship_create_variant = yes
+		add_equipment_production = {
+			equipment = {
+				type = large_plane_air_transport_airframe_2
+				version_name = "An-132 Gunship"
+				creator = "UKR"
+			}
+			requested_factories = 1
+			progress = 0.1
+			amount = 4
+		}
+	}
+}
+
+# Antonov: the An-196 Lyutyi long range strike drone and its jet version
+UKR_lyutyi_deliver = {
+	if = {
+		limit = { NOT = { has_tech = suicide_drone_5 } }
+		set_technology = { suicide_drone_5 = 1 popup = no }
+	}
+	add_equipment_to_stockpile = { type = kamikaze_drone_5 amount = 100 producer = UKR }
+	add_equipment_production = {
+		equipment = {
+			type = kamikaze_drone_5
+			creator = "UKR"
+		}
+		requested_factories = 2
+		progress = 0.1
+	}
+}
+UKR_jet_lyutyi_deliver = {
+	if = {
+		limit = { NOT = { has_tech = suicide_drone_6 } }
+		set_technology = { suicide_drone_6 = 1 popup = no }
+	}
+	add_equipment_to_stockpile = { type = kamikaze_drone_6 amount = 60 producer = UKR }
+	add_equipment_production = {
+		equipment = {
+			type = kamikaze_drone_6
+			creator = "UKR"
+		}
+		requested_factories = 2
+		progress = 0.1
+	}
+}
+
+# Antonov: the stretched An-74-400 from Kharkiv
+
+UKR_an74_400_create_variant = {
+	if = {
+		limit = {
+			has_dlc = "By Blood Alone"
+			NOT = { has_country_flag = UKR_an74_400_variant_created }
+		}
+		set_country_flag = UKR_an74_400_variant_created
+		create_equipment_variant = {
+			name = "An-74-400"
+			type = large_plane_air_transport_airframe_2
+			parent_version = 0
+			allow_without_tech = yes
+			modules = {
+				fixed_main_weapon_slot = weap_buff_transport
+				fixed_gun_slot = empty
+				engine_type_slot = engine_jet_double_3
+				avionics_type_slot = avionics_manned_3
+				wingform_type_slot = wing_straight
+				special_slot_type_1 = spec_countermeasures_1
+				special_slot_type_2 = spec_redundant_2
+				special_slot_type_3 = empty
+				fixed_auxiliary_weapon_slot_1 = empty
+				fixed_auxiliary_weapon_slot_2 = empty
+			}
+			design_team = mio:UKR_antonov_aircraft_manufacturer
+			icon = "GFX_UKR_AIR_An_74TK300"
+			model = "CHI_transport_plane4_entity"
+		}
+	}
+}
+
+UKR_an74_400_build = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		UKR_an74_400_create_variant = yes
+		add_equipment_production = {
+			equipment = {
+				type = large_plane_air_transport_airframe_2
+				version_name = "An-74-400"
+				creator = "UKR"
+			}
+			requested_factories = 1
+			progress = 0.1
+			amount = 4
+		}
+	}
+	else = { add_equipment_to_stockpile = { type = transport_plane2 amount = 2 producer = UKR } }
+}
+
+# Antonov: An-140 variants, the HESA licence and Aviakor
+
+UKR_an140a_create_variant = {
+	if = {
+		limit = {
+			has_dlc = "By Blood Alone"
+			NOT = { has_country_flag = UKR_an140a_variant_created }
+		}
+		set_country_flag = UKR_an140a_variant_created
+		create_equipment_variant = {
+			name = "An-140A"
+			type = large_plane_air_transport_airframe_1
+			parent_version = 0
+			allow_without_tech = yes
+			modules = {
+				fixed_main_weapon_slot = weap_buff_transport
+				fixed_gun_slot = empty
+				engine_type_slot = engine_prop_double_2
+				avionics_type_slot = avionics_manned_3
+				wingform_type_slot = wing_straight
+				special_slot_type_1 = spec_countermeasures_1
+				special_slot_type_2 = spec_redundant_2
+				special_slot_type_3 = empty
+				fixed_auxiliary_weapon_slot_1 = empty
+				fixed_auxiliary_weapon_slot_2 = empty
+			}
+			design_team = mio:UKR_antonov_aircraft_manufacturer
+			icon = "GFX_UKR_AIR_An_24"
+			model = "CHI_transport_plane4_entity"
+		}
+	}
+}
+
+UKR_an140t_create_variant = {
+	if = {
+		limit = {
+			has_dlc = "By Blood Alone"
+			NOT = { has_country_flag = UKR_an140t_variant_created }
+		}
+		set_country_flag = UKR_an140t_variant_created
+		create_equipment_variant = {
+			name = "An-140T"
+			type = large_plane_air_transport_airframe_1
+			parent_version = 0
+			allow_without_tech = yes
+			modules = {
+				fixed_main_weapon_slot = weap_buff_transport
+				fixed_gun_slot = empty
+				engine_type_slot = engine_prop_double_2
+				avionics_type_slot = avionics_manned_2
+				wingform_type_slot = wing_straight
+				special_slot_type_1 = spec_countermeasures_1
+				special_slot_type_2 = spec_redundant_2
+				special_slot_type_3 = empty
+				fixed_auxiliary_weapon_slot_1 = empty
+				fixed_auxiliary_weapon_slot_2 = empty
+			}
+			design_team = mio:UKR_antonov_aircraft_manufacturer
+			icon = "GFX_UKR_AIR_An_24"
+			model = "CHI_transport_plane4_entity"
+		}
+	}
+}
+
+UKR_an140a_build = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		UKR_an140a_create_variant = yes
+		add_equipment_production = {
+			equipment = {
+				type = large_plane_air_transport_airframe_1
+				version_name = "An-140A"
+				creator = "UKR"
+			}
+			requested_factories = 1
+			progress = 0.1
+			amount = 4
+		}
+	}
+	else = { add_equipment_to_stockpile = { type = transport_plane1 amount = 2 producer = UKR } }
+}
+
+UKR_an140t_build = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		UKR_an140t_create_variant = yes
+		add_equipment_production = {
+			equipment = {
+				type = large_plane_air_transport_airframe_1
+				version_name = "An-140T"
+				creator = "UKR"
+			}
+			requested_factories = 1
+			progress = 0.1
+			amount = 6
+		}
+	}
+	else = { add_equipment_to_stockpile = { type = transport_plane1 amount = 2 producer = UKR } }
+}
+
+# Kharkiv managed eleven An-140 before the real line stopped
+UKR_an140_kharkiv_batch_sold = {
+	add_to_variable = { UKR_an140_kharkiv_batches = 1 }
+	set_temp_variable = { treasury_change = 0.03 }
+	if = {
+		limit = { has_idea = UKR_an140_western_certified }
+		set_temp_variable = { treasury_change = 0.045 }
+	}
+	modify_treasury_effect = yes
+	if = {
+		limit = { has_dlc = "Arms Against Tyranny" }
+		mio:UKR_antonov_aircraft_manufacturer = { add_mio_funds = 150 }
+	}
+}
+
+# Six shipments of kits and Isfahan can make the parts itself
+UKR_an140_hesa_kits_shipped = {
+	add_to_variable = { UKR_an140_hesa_shipments = 1 }
+	set_temp_variable = { treasury_change = 0.03 }
+	if = {
+		limit = { has_idea = UKR_an140_hesa_royalties }
+		set_temp_variable = { treasury_change = 0.04 }
+	}
+	modify_treasury_effect = yes
+	if = {
+		limit = { has_dlc = "Arms Against Tyranny" }
+		mio:UKR_antonov_aircraft_manufacturer = { add_mio_funds = 150 }
+	}
+	if = {
+		limit = { country_exists = PER }
+		add_opinion_modifier = { target = PER modifier = improve_trade }
+		reverse_add_opinion_modifier = { target = PER modifier = improve_trade }
+	}
+	if = {
+		limit = { check_variable = { UKR_an140_hesa_shipments = 6 } }
+		country_event = { id = ukraine_antonov.25 days = 5 }
+	}
+}
+
+UKR_an140_hesa_cut_off = {
+	if = {
+		limit = { NOT = { has_country_flag = UKR_an140_hesa_cut } }
+		set_country_flag = UKR_an140_hesa_cut
+		if = {
+			limit = { has_idea = UKR_an140_hesa_licence_income }
+			remove_ideas = UKR_an140_hesa_licence_income
+		}
+		if = {
+			limit = { has_idea = UKR_an140_hesa_royalties }
+			remove_ideas = UKR_an140_hesa_royalties
+		}
+		if = {
+			limit = { has_idea = UKR_an140_hesa_uncontrolled }
+			remove_ideas = UKR_an140_hesa_uncontrolled
+		}
+		add_ideas = UKR_an140_hesa_embargo
+		if = {
+			limit = { country_exists = PER }
+			add_opinion_modifier = { target = PER modifier = recent_actions_negative }
+			reverse_add_opinion_modifier = { target = PER modifier = recent_actions_negative }
+		}
+	}
+}
+
+UKR_aviakor_supply_delivered = {
+	set_temp_variable = { treasury_change = 0.03 }
+	if = {
+		limit = { has_country_flag = UKR_aviakor_acquired }
+		set_temp_variable = { treasury_change = 0.04 }
+	}
+	modify_treasury_effect = yes
+	if = {
+		limit = { has_dlc = "Arms Against Tyranny" }
+		mio:UKR_antonov_aircraft_manufacturer = { add_mio_funds = 150 }
+	}
+}
+
+UKR_aviakor_revoke_effect = {
+	set_country_flag = UKR_aviakor_revoked
+	if = {
+		limit = { has_idea = UKR_aviakor_licence_income }
+		remove_ideas = UKR_aviakor_licence_income
+	}
+	if = {
+		limit = { has_idea = UKR_aviakor_acquired_plant }
+		remove_ideas = UKR_aviakor_acquired_plant
+	}
+	if = {
+		limit = { country_exists = SOV }
+		add_opinion_modifier = { target = SOV modifier = recent_actions_negative }
+		reverse_add_opinion_modifier = { target = SOV modifier = recent_actions_negative }
+	}
+}
+
+# Monthly: a war with Russia ends the Samara deal; the 2002 delegation flight
+UKR_antonov_licence_checks = {
+	if = {
+		limit = {
+			has_country_flag = UKR_aviakor_licensed
+			NOT = { has_country_flag = UKR_aviakor_revoked }
+			NOT = { has_country_flag = UKR_aviakor_lost }
+			has_war_with = SOV
+		}
+		set_country_flag = UKR_aviakor_lost
+		country_event = { id = ukraine_antonov.28 days = 7 }
+	}
+	if = {
+		limit = {
+			has_country_flag = UKR_an140_hesa_active
+			NOT = { has_country_flag = UKR_an140_hesa_cut }
+			has_war_with = PER
+		}
+		UKR_an140_hesa_cut_off = yes
+	}
+	if = {
+		limit = {
+			has_country_flag = UKR_an140_hesa_active
+			NOT = { has_country_flag = UKR_an140_hesa_cut }
+			NOT = { has_country_flag = UKR_an140_delegation_flight }
+			date > 2002.12.22
+			date < 2003.3.1
+		}
+		set_country_flag = UKR_an140_delegation_flight
+		country_event = { id = ukraine_antonov.26 days = 1 }
+	}
+}
+
+# Antonov: military versions of the An-148 / An-168 / An-178
+
+UKR_an168mp_create_variant = {
+	if = {
+		limit = {
+			has_dlc = "By Blood Alone"
+			NOT = { has_country_flag = UKR_an168mp_variant_created }
+		}
+		set_country_flag = UKR_an168mp_variant_created
+		create_equipment_variant = {
+			name = "An-168MP"
+			type = large_plane_maritime_patrol_airframe_1
+			parent_version = 0
+			allow_without_tech = yes
+			modules = {
+				fixed_main_weapon_slot = weap_as_hardpoint_2
+				fixed_gun_slot = empty
+				engine_type_slot = engine_jet_double_2
+				avionics_type_slot = avionics_manned_3
+				wingform_type_slot = wing_swept
+				special_slot_type_1 = spec_countermeasures_1
+				special_slot_type_2 = spec_redundant_2
+				special_slot_type_3 = empty
+				fixed_auxiliary_weapon_slot_1 = empty
+				fixed_auxiliary_weapon_slot_2 = empty
+			}
+			design_team = mio:UKR_antonov_aircraft_manufacturer
+			icon = "GFX_UKR_AIR_An_178"
+			model = "CHI_medium_plane_air_transport_airframe_1_entity"
+		}
+	}
+}
+
+UKR_an168mp_build = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		UKR_an168mp_create_variant = yes
+		add_equipment_production = {
+			equipment = {
+				type = large_plane_maritime_patrol_airframe_1
+				version_name = "An-168MP"
+				creator = "UKR"
+			}
+			requested_factories = 1
+			progress = 0.1
+			amount = 4
+		}
+	}
+	else = { add_equipment_to_stockpile = { type = naval_plane3 amount = 4 producer = UKR } }
+}
+
+UKR_an178mp_create_variant = {
+	if = {
+		limit = {
+			has_dlc = "By Blood Alone"
+			NOT = { has_country_flag = UKR_an178mp_variant_created }
+		}
+		set_country_flag = UKR_an178mp_variant_created
+		create_equipment_variant = {
+			name = "An-178MP"
+			type = large_plane_maritime_patrol_airframe_2
+			parent_version = 0
+			allow_without_tech = yes
+			modules = {
+				fixed_main_weapon_slot = weap_as_hardpoint_3
+				fixed_gun_slot = empty
+				engine_type_slot = engine_jet_double_3
+				avionics_type_slot = avionics_manned_4
+				wingform_type_slot = wing_swept
+				special_slot_type_1 = spec_countermeasures_1
+				special_slot_type_2 = spec_redundant_2
+				special_slot_type_3 = empty
+				fixed_auxiliary_weapon_slot_1 = empty
+				fixed_auxiliary_weapon_slot_2 = empty
+			}
+			design_team = mio:UKR_antonov_aircraft_manufacturer
+			icon = "GFX_UKR_AIR_An_178"
+			model = "CHI_medium_plane_air_transport_airframe_1_entity"
+		}
+	}
+}
+
+UKR_an178mp_build = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		UKR_an178mp_create_variant = yes
+		add_equipment_production = {
+			equipment = {
+				type = large_plane_maritime_patrol_airframe_2
+				version_name = "An-178MP"
+				creator = "UKR"
+			}
+			requested_factories = 1
+			progress = 0.1
+			amount = 4
+		}
+	}
+	else = { add_equipment_to_stockpile = { type = naval_plane4 amount = 4 producer = UKR } }
+}
+
+UKR_an178_tanker_create_variant = {
+	if = {
+		limit = {
+			has_dlc = "By Blood Alone"
+			NOT = { has_country_flag = UKR_an178_tanker_variant_created }
+		}
+		set_country_flag = UKR_an178_tanker_variant_created
+		create_equipment_variant = {
+			name = "An-178 Tanker"
+			type = large_plane_air_transport_airframe_3
+			parent_version = 0
+			allow_without_tech = yes
+			modules = {
+				fixed_main_weapon_slot = weap_buff_transport
+				fixed_gun_slot = empty
+				engine_type_slot = engine_jet_double_3
+				avionics_type_slot = avionics_manned_3
+				wingform_type_slot = wing_swept
+				special_slot_type_1 = spec_countermeasures_1
+				special_slot_type_2 = spec_redundant_2
+				special_slot_type_3 = spec_refuel_2
+				fixed_auxiliary_weapon_slot_1 = empty
+				fixed_auxiliary_weapon_slot_2 = empty
+			}
+			design_team = mio:UKR_antonov_aircraft_manufacturer
+			icon = "GFX_UKR_AIR_An_178"
+			model = "CHI_medium_plane_air_transport_airframe_1_entity"
+		}
+	}
+}
+
+UKR_an178_tanker_build = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		UKR_an178_tanker_create_variant = yes
+		add_equipment_production = {
+			equipment = {
+				type = large_plane_air_transport_airframe_3
+				version_name = "An-178 Tanker"
+				creator = "UKR"
+			}
+			requested_factories = 1
+			progress = 0.1
+			amount = 3
+		}
+	}
+	else = { add_equipment_to_stockpile = { type = transport_plane5 amount = 2 producer = UKR } }
+}
+
+UKR_an178_command_create_variant = {
+	if = {
+		limit = {
+			has_dlc = "By Blood Alone"
+			NOT = { has_country_flag = UKR_an178_command_variant_created }
+		}
+		set_country_flag = UKR_an178_command_variant_created
+		create_equipment_variant = {
+			name = "An-178 Command Post"
+			type = large_plane_air_transport_airframe_3
+			parent_version = 0
+			allow_without_tech = yes
+			modules = {
+				fixed_main_weapon_slot = weap_buff_transport
+				fixed_gun_slot = empty
+				engine_type_slot = engine_jet_double_3
+				avionics_type_slot = avionics_manned_5
+				wingform_type_slot = wing_swept
+				special_slot_type_1 = spec_countermeasures_2
+				special_slot_type_2 = spec_redundant_2
+				special_slot_type_3 = empty
+				fixed_auxiliary_weapon_slot_1 = empty
+				fixed_auxiliary_weapon_slot_2 = empty
+			}
+			design_team = mio:UKR_antonov_aircraft_manufacturer
+			icon = "GFX_UKR_AIR_An_178"
+			model = "CHI_medium_plane_air_transport_airframe_1_entity"
+		}
+	}
+}
+
+UKR_an178_command_build = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		UKR_an178_command_create_variant = yes
+		add_equipment_production = {
+			equipment = {
+				type = large_plane_air_transport_airframe_3
+				version_name = "An-178 Command Post"
+				creator = "UKR"
+			}
+			requested_factories = 1
+			progress = 0.1
+			amount = 3
+		}
+	}
+	else = { add_equipment_to_stockpile = { type = transport_plane5 amount = 2 producer = UKR } }
+}
+
+UKR_an178_medevac_create_variant = {
+	if = {
+		limit = {
+			has_dlc = "By Blood Alone"
+			NOT = { has_country_flag = UKR_an178_medevac_variant_created }
+		}
+		set_country_flag = UKR_an178_medevac_variant_created
+		create_equipment_variant = {
+			name = "An-178 Medical"
+			type = large_plane_air_transport_airframe_3
+			parent_version = 0
+			allow_without_tech = yes
+			modules = {
+				fixed_main_weapon_slot = weap_buff_transport
+				fixed_gun_slot = empty
+				engine_type_slot = engine_jet_double_3
+				avionics_type_slot = avionics_manned_4
+				wingform_type_slot = wing_swept
+				special_slot_type_1 = spec_countermeasures_2
+				special_slot_type_2 = spec_redundant_2
+				special_slot_type_3 = empty
+				fixed_auxiliary_weapon_slot_1 = empty
+				fixed_auxiliary_weapon_slot_2 = empty
+			}
+			design_team = mio:UKR_antonov_aircraft_manufacturer
+			icon = "GFX_UKR_AIR_An_178"
+			model = "CHI_medium_plane_air_transport_airframe_1_entity"
+		}
+	}
+}
+
+UKR_an178_medevac_build = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		UKR_an178_medevac_create_variant = yes
+		add_equipment_production = {
+			equipment = {
+				type = large_plane_air_transport_airframe_3
+				version_name = "An-178 Medical"
+				creator = "UKR"
+			}
+			requested_factories = 1
+			progress = 0.1
+			amount = 3
+		}
+	}
+	else = { add_equipment_to_stockpile = { type = transport_plane5 amount = 2 producer = UKR } }
+}
+
+# Antonov: Ivchenko-Progress engines for the existing An-LBL and An-BFV
+
+UKR_an_lbl_ai322f_create_variant = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		create_equipment_variant = {
+			name = "An-LBL AI-322F"
+			type = small_plane_strike_airframe_2
+			parent_version = 0
+			allow_without_tech = yes
+			modules = {
+				fixed_main_weapon_slot = weap_mp_med_hardpoint_3
+				fixed_gun_slot = weap_multi_gun_3
+				fixed_auxiliary_weapon_slot_1 = weap_mp_med_hardpoint_3
+				engine_type_slot = engine_light_double_4
+				avionics_type_slot = avionics_manned_3
+				wingform_type_slot = wing_swept
+				special_slot_type_1 = spec_countermeasures_3
+				special_slot_type_2 = spec_redundant_2
+			}
+			upgrades = { plane_bba_radar_upgrade = 2 }
+			design_team = mio:UKR_antonov_aircraft_manufacturer
+			icon = "GFX_UKR_AIR_An_LBL"
+			model = "small_plane_cas_airframe_3_entity"
+		}
+	}
+	else = {
+		create_equipment_variant = {
+			name = "An-LBL AI-322F"
+			type = L_Strike_fighter4
+			allow_without_tech = yes
+			upgrades = {
+				plane_range_upgrade = 2
+				plane_engine_upgrade = 3
+			}
+			design_team = mio:UKR_antonov_aircraft_manufacturer
+			icon = "GFX_UKR_AIR_An_LBL"
+		}
+	}
+}
+
+UKR_an_bfv_ai9500f_create_variant = {
+	if = {
+		limit = { has_dlc = "By Blood Alone" }
+		create_equipment_variant = {
+			name = "An-BFV AI-9500F"
+			type = medium_plane_fighter_airframe_2
+			parent_version = 0
+			allow_without_tech = yes
+			modules = {
+				fixed_main_weapon_slot = weap_a2a_hardpoint_3
+				fixed_gun_slot = weap_multi_gun_3
+				fixed_auxiliary_weapon_slot_1 = weap_ag_cas_hardpoint_3
+				fixed_auxiliary_weapon_slot_2 = weap_mp_light_hardpoint_3
+				engine_type_slot = engine_jet_double_4
+				avionics_type_slot = avionics_manned_2
+				wingform_type_slot = wing_swept
+				special_slot_type_1 = spec_countermeasures_3
+				special_slot_type_2 = spec_tgp_1
+				special_slot_type_3 = spec_redundant_2
+				special_slot_type_4 = empty
+			}
+			upgrades = { plane_bba_radar_upgrade = 2 }
+			design_team = mio:UKR_antonov_aircraft_manufacturer
+			icon = "GFX_UKR_AIR_An_BFV"
+			model = "eastern_european_gfx_medium_plane_airframe_3_entity"
+		}
+	}
+	else = {
+		create_equipment_variant = {
+			name = "An-BFV AI-9500F"
+			type = MR_Fighter4
+			allow_without_tech = yes
+			upgrades = {
+				plane_range_upgrade = 2
+				plane_engine_upgrade = 3
+			}
+			design_team = mio:UKR_antonov_aircraft_manufacturer
+			icon = "GFX_UKR_AIR_An_BFV"
+		}
+	}
+}
+
+# Antonov: the revived airliners
+UKR_airliner_industry_advance = {
+	if = {
+		limit = { has_idea = UKR_airliner_industry_3 }
+		swap_ideas = { remove_idea = UKR_airliner_industry_3 add_idea = UKR_airliner_industry_4 }
+	}
+	else_if = {
+		limit = { has_idea = UKR_airliner_industry_2 }
+		swap_ideas = { remove_idea = UKR_airliner_industry_2 add_idea = UKR_airliner_industry_3 }
+	}
+	else_if = {
+		limit = { has_idea = UKR_airliner_industry_1 }
+		swap_ideas = { remove_idea = UKR_airliner_industry_1 add_idea = UKR_airliner_industry_2 }
+	}
+	else = { add_ideas = UKR_airliner_industry_1 }
+	if = {
+		limit = {
+			has_country_flag = UKR_an180_launched
+			has_country_flag = UKR_an218_launched
+			has_country_flag = UKR_an318_launched
+			NOT = { has_country_flag = UKR_airliner_range_complete }
+		}
+		set_country_flag = UKR_airliner_range_complete
+		country_event = { id = ukraine_antonov.31 days = 30 }
+	}
+}

@@ -1,0 +1,77 @@
+scripted_gui = {
+	UKR_antonov_open_button_gui = {
+		context_type = player_context
+		window_name = "UKR_antonov_open_button_window"
+		parent_window_name = "topbar"
+
+		visible = {
+			original_tag = UKR
+			is_ai = no
+			has_completed_focus = UKR_antonov
+		}
+
+		effects = {
+			UKR_antonov_open_button_click = { UKR_antonov_toggle_window = yes }
+		}
+
+		ai_enabled = { always = no }
+	}
+
+	UKR_antonov_tree_gui = {
+		context_type = player_context
+		window_name = "UKR_antonov_tree_window"
+		dirty = UKR_antonov_ui_dirty_var
+
+		visible = {
+			original_tag = UKR
+			has_country_flag = UKR_antonov_window_open
+			has_completed_focus = UKR_antonov
+		}
+
+		# v is the number of the tab or of the node, cell is the place in the grid
+		dynamic_lists = {
+			UKR_antonov_tab_grid = {
+				array = UKR_antonov_tabs
+				entry_container = "UKR_antonov_tab_entry"
+			}
+			UKR_antonov_node_grid = {
+				array = UKR_antonov_nodes
+				index = cell
+				entry_container = "UKR_antonov_node_entry"
+			}
+		}
+
+		triggers = {
+			UKR_antonov_tab_selected_visible = { check_variable = { UKR_antonov_tab = v } }
+			UKR_antonov_link_visible = { check_variable = { UKR_antonov_links^cell > 0 } }
+			UKR_antonov_pass_visible = { check_variable = { v = -1 } }
+			UKR_antonov_node_frame_visible = { check_variable = { v > 0 } }
+			UKR_antonov_node_picture_visible = { check_variable = { v > 0 } }
+			UKR_antonov_node_text_visible = { check_variable = { v > 0 } }
+			UKR_antonov_node_state_text_visible = { check_variable = { v > 0 } }
+			UKR_antonov_node_button_visible = { check_variable = { v > 0 } }
+			UKR_antonov_node_button_click_enabled = { UKR_antonov_node_can_start = yes }
+		}
+
+		effects = {
+			UKR_antonov_close_window_button_click = { UKR_antonov_toggle_window = yes }
+			UKR_antonov_tab_button_click = {
+				set_variable = { UKR_antonov_tab = v }
+				UKR_antonov_show_tab = yes
+			}
+			UKR_antonov_node_button_click = {
+				log = "[GetDateText]: [Root.GetTag]: UKR_antonov_tree_gui node [?v] started"
+				UKR_antonov_start_node = yes
+			}
+		}
+
+		properties = {
+			UKR_antonov_tab_background = { image = "[UKR_antonov_tab_background]" }
+			UKR_antonov_link = { frame = UKR_antonov_links^cell }
+			UKR_antonov_node_frame = { frame = UKR_antonov_state^v }
+			UKR_antonov_node_picture = { image = "[UKR_antonov_node_icon]" }
+		}
+
+		ai_enabled = { always = no }
+	}
+}

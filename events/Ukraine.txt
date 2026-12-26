@@ -107,6 +107,7 @@ add_namespace = ukraine_wartime_decisions
 add_namespace = ukraine_storage_s60
 add_namespace = ukraine_storage_ks19
 add_namespace = ukraine_kuvaldin
+add_namespace = ukraine_antonov
 add_namespace = ukraine_kyiv_motorcycle_plant
 ##############MAIDAN##############
 #Start Protest
@@ -28792,6 +28793,1252 @@ country_event = {
 	}
 }
 
+# Antonov: the Ruslan fleet joins the Air Force
+country_event = {
+	id = ukraine_antonov.1
+	title = ukraine_antonov.1.t
+	desc = ukraine_antonov.1.d
+	picture = GFX_UKR_generic
+	is_triggered_only = yes
+
+	option = {
+		name = ukraine_antonov.1.a
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.1.a executed"
+		set_temp_variable = { UKR_an124_amount = { value = UKR_an124_civil subtract = UKR_an124_civil_upgraded } }
+		UKR_an124_add_airframes = yes
+		if = {
+			limit = { check_variable = { UKR_an124_civil_upgraded > 0 } }
+			set_temp_variable = { UKR_an124_amount = UKR_an124_civil_upgraded }
+			UKR_an124_add_upgraded_airframes = yes
+		}
+		add_to_variable = { UKR_an124_military = UKR_an124_civil }
+		add_to_variable = { UKR_an124_military_upgraded = UKR_an124_civil_upgraded }
+		set_variable = { UKR_an124_civil = 0 }
+		set_variable = { UKR_an124_civil_upgraded = 0 }
+		air_experience = 25
+		add_war_support = 0.03
+		if = {
+			limit = { has_idea = UKR_an124_charter }
+			remove_ideas = UKR_an124_charter
+			clr_country_flag = UKR_an124_charter_signed
+			add_stability = -0.03
+		}
+		add_timed_idea = { idea = UKR_an124_bureau_starved days = 1095 }
+		hidden_effect = { UKR_antonov_fleet_refresh = yes }
+		ai_chance = { base = 100 }
+	}
+}
+
+# Antonov: who gets the eighth Ruslan
+country_event = {
+	id = ukraine_antonov.2
+	title = ukraine_antonov.2.t
+	desc = ukraine_antonov.2.d
+	picture = GFX_UKR_generic
+	is_triggered_only = yes
+
+	option = {
+		name = ukraine_antonov.2.a
+		trigger = { country_exists = UAE }
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.2.a executed"
+		set_temp_variable = { treasury_change = 0.12 }
+		modify_treasury_effect = yes
+		add_opinion_modifier = { target = UAE modifier = improve_trade }
+		reverse_add_opinion_modifier = { target = UAE modifier = improve_trade }
+		ai_chance = {
+			base = 50
+			modifier = { factor = 10 is_historical_focus_on = yes }
+		}
+	}
+
+	option = {
+		name = ukraine_antonov.2.b
+		trigger = {
+			country_exists = SOV
+			NOT = { has_war_with = SOV }
+		}
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.2.b executed"
+		set_temp_variable = { treasury_change = 0.08 }
+		modify_treasury_effect = yes
+		add_opinion_modifier = { target = SOV modifier = improve_trade }
+		reverse_add_opinion_modifier = { target = SOV modifier = improve_trade }
+		ai_chance = {
+			base = 15
+			modifier = { factor = 0 is_historical_focus_on = yes }
+		}
+	}
+
+	option = {
+		name = ukraine_antonov.2.c
+		trigger = { NOT = { has_country_flag = UKR_an124_fleet_nationalised } }
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.2.c executed"
+		add_to_variable = { UKR_an124_civil = 1 }
+		hidden_effect = { UKR_antonov_fleet_refresh = yes }
+		ai_chance = {
+			base = 20
+			modifier = { factor = 0 is_historical_focus_on = yes }
+		}
+	}
+
+	option = {
+		name = ukraine_antonov.2.e
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.2.e executed"
+		add_to_variable = { UKR_an124_military = 1 }
+		set_temp_variable = { UKR_an124_amount = 1 }
+		UKR_an124_add_airframes = yes
+		air_experience = 10
+		hidden_effect = { UKR_antonov_fleet_refresh = yes }
+		ai_chance = {
+			base = 15
+			modifier = { factor = 4 has_war = yes }
+			modifier = { factor = 0 is_historical_focus_on = yes }
+		}
+	}
+}
+
+# Antonov: who pays for the second An-225
+country_event = {
+	id = ukraine_antonov.3
+	title = ukraine_antonov.3.t
+	desc = ukraine_antonov.3.d
+	picture = GFX_UKR_generic
+	is_triggered_only = yes
+
+	option = {
+		name = ukraine_antonov.3.a
+		trigger = {
+			country_exists = SOV
+			NOT = { has_war_with = SOV }
+		}
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.3.a executed"
+		set_country_flag = UKR_an225_partner_sov
+		set_variable = { UKR_an225_second_stage_cost = 0.04 }
+		set_variable = { UKR_an225_second_stage_gain = 12 }
+		add_opinion_modifier = { target = SOV modifier = improve_trade }
+		reverse_add_opinion_modifier = { target = SOV modifier = improve_trade }
+		ai_chance = { base = 30 }
+	}
+
+	option = {
+		name = ukraine_antonov.3.b
+		trigger = {
+			country_exists = CHI
+			NOT = { has_war_with = CHI }
+		}
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.3.b executed"
+		set_country_flag = UKR_an225_partner_chi
+		set_variable = { UKR_an225_second_stage_cost = 0.02 }
+		set_variable = { UKR_an225_second_stage_gain = 16 }
+		add_opinion_modifier = { target = CHI modifier = improve_trade }
+		reverse_add_opinion_modifier = { target = CHI modifier = improve_trade }
+		ai_chance = { base = 25 }
+	}
+
+	option = {
+		name = ukraine_antonov.3.c
+		trigger = {
+			country_exists = TUR
+			NOT = { has_war_with = TUR }
+		}
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.3.c executed"
+		set_country_flag = UKR_an225_partner_tur
+		set_variable = { UKR_an225_second_stage_cost = 0.04 }
+		set_variable = { UKR_an225_second_stage_gain = 10 }
+		add_opinion_modifier = { target = TUR modifier = military_cooperation }
+		reverse_add_opinion_modifier = { target = TUR modifier = military_cooperation }
+		ai_chance = { base = 15 }
+	}
+
+	option = {
+		name = ukraine_antonov.3.e
+		trigger = {
+			country_exists = GER
+			NOT = { has_war_with = GER }
+		}
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.3.e executed"
+		set_country_flag = UKR_an225_partner_eur
+		set_variable = { UKR_an225_second_stage_cost = 0.044 }
+		set_variable = { UKR_an225_second_stage_gain = 8 }
+		add_opinion_modifier = { target = GER modifier = improve_trade }
+		reverse_add_opinion_modifier = { target = GER modifier = improve_trade }
+		ai_chance = { base = 15 }
+	}
+
+	option = {
+		name = ukraine_antonov.3.f
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.3.f executed"
+		add_political_power = 25
+		ai_chance = { base = 5 }
+	}
+}
+
+# Antonov: the second An-225 rolls out
+country_event = {
+	id = ukraine_antonov.4
+	title = ukraine_antonov.4.t
+	desc = ukraine_antonov.4.d
+	picture = GFX_UKR_generic
+	is_triggered_only = yes
+
+	option = {
+		name = ukraine_antonov.4.a
+		trigger = {
+			has_country_flag = UKR_an225_partner_chi
+			country_exists = CHI
+		}
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.4.a executed"
+		set_temp_variable = { treasury_change = 0.15 }
+		modify_treasury_effect = yes
+		add_ideas = UKR_an225_licence_exported
+		add_opinion_modifier = { target = CHI modifier = improve_trade }
+		reverse_add_opinion_modifier = { target = CHI modifier = improve_trade }
+		if = {
+			limit = { has_dlc = "Arms Against Tyranny" }
+			mio:UKR_antonov_aircraft_manufacturer = { add_mio_funds = 1000 }
+		}
+		ai_chance = { base = 70 }
+	}
+
+	option = {
+		name = ukraine_antonov.4.b
+		trigger = {
+			has_country_flag = UKR_an225_partner_chi
+			country_exists = CHI
+		}
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.4.b executed"
+		add_ideas = UKR_an225_second_airframe
+		set_country_flag = UKR_an225_second_in_service
+		add_opinion_modifier = { target = CHI modifier = recent_actions_negative }
+		reverse_add_opinion_modifier = { target = CHI modifier = rival }
+		add_stability = -0.03
+		ai_chance = {
+			base = 30
+			modifier = { factor = 0.25 has_stability < 0.4 }
+		}
+	}
+
+	option = {
+		name = ukraine_antonov.4.c
+		trigger = {
+			NOT = {
+				AND = {
+					has_country_flag = UKR_an225_partner_chi
+					country_exists = CHI
+				}
+			}
+		}
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.4.c executed"
+		add_ideas = UKR_an225_second_airframe
+		set_country_flag = UKR_an225_second_in_service
+		add_war_support = 0.03
+		add_political_power = 50
+		air_experience = 30
+		if = {
+			limit = { has_dlc = "Arms Against Tyranny" }
+			mio:UKR_antonov_aircraft_manufacturer = {
+				add_mio_funds = 1000
+				add_to_variable = { free_trait_picks = 1 }
+			}
+		}
+		ai_chance = { base = 100 }
+	}
+}
+
+# Antonov: the An-124 line reopens
+country_event = {
+	id = ukraine_antonov.5
+	title = ukraine_antonov.5.t
+	desc = ukraine_antonov.5.d
+	picture = GFX_UKR_generic
+	is_triggered_only = yes
+
+	immediate = { hidden_effect = { UKR_an124_create_upgraded_variant = yes } }
+
+	option = {
+		name = ukraine_antonov.5.a
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.5.a executed"
+		add_ideas = UKR_an124_serial_military
+		UKR_an124_start_production = yes
+		air_experience = 40
+		add_war_support = 0.03
+		ai_chance = {
+			base = 40
+			modifier = { factor = 3 has_war = yes }
+		}
+	}
+
+	option = {
+		name = ukraine_antonov.5.b
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.5.b executed"
+		add_ideas = UKR_an124_serial_export
+		UKR_an124_start_production = yes
+		set_temp_variable = { treasury_change = 0.3 }
+		modify_treasury_effect = yes
+		if = {
+			limit = { has_dlc = "Arms Against Tyranny" }
+			mio:UKR_antonov_aircraft_manufacturer = { add_mio_funds = 1000 }
+		}
+		ai_chance = {
+			base = 60
+			modifier = { factor = 0 has_war = yes }
+		}
+	}
+}
+
+# Antonov: what the third An-225 should be
+country_event = {
+	id = ukraine_antonov.6
+	title = ukraine_antonov.6.t
+	desc = ukraine_antonov.6.d
+	picture = GFX_UKR_generic
+	is_triggered_only = yes
+
+	option = {
+		name = ukraine_antonov.6.a
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.6.a executed"
+		set_variable = { UKR_an225_third_stage_cost = 0.1 }
+		set_variable = { UKR_an225_third_stage_gain = 20 }
+		ai_chance = { base = 55 }
+	}
+
+	option = {
+		name = ukraine_antonov.6.b
+		trigger = { check_variable = { treasury > 0.5 } }
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.6.b executed"
+		set_country_flag = UKR_an225_third_clean_sheet
+		set_variable = { UKR_an225_third_stage_cost = 0.16 }
+		set_variable = { UKR_an225_third_stage_gain = 14 }
+		add_tech_bonus = {
+			name = ukraine_antonov.6.t
+			bonus = 0.4
+			uses = 2
+			category = CAT_composites
+		}
+		ai_chance = { base = 45 }
+	}
+}
+
+# Antonov: the third An-225 rolls out
+country_event = {
+	id = ukraine_antonov.7
+	title = ukraine_antonov.7.t
+	desc = ukraine_antonov.7.d
+	picture = GFX_UKR_generic
+	is_triggered_only = yes
+
+	option = {
+		name = ukraine_antonov.7.a
+		trigger = { NOT = { has_country_flag = UKR_an225_third_clean_sheet } }
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.7.a executed"
+		add_ideas = UKR_an225_third_airframe
+		add_political_power = 100
+		add_stability = 0.04
+		add_war_support = 0.03
+		air_experience = 30
+		if = {
+			limit = { has_dlc = "Arms Against Tyranny" }
+			mio:UKR_antonov_aircraft_manufacturer = {
+				add_mio_funds = 1500
+				add_to_variable = { free_trait_picks = 1 }
+			}
+		}
+		ai_chance = { base = 100 }
+	}
+
+	option = {
+		name = ukraine_antonov.7.b
+		trigger = { has_country_flag = UKR_an225_third_clean_sheet }
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.7.b executed"
+		add_ideas = UKR_an225_new_generation
+		add_political_power = 120
+		add_stability = 0.05
+		add_war_support = 0.03
+		air_experience = 40
+		if = {
+			limit = { has_dlc = "Arms Against Tyranny" }
+			mio:UKR_antonov_aircraft_manufacturer = {
+				add_mio_funds = 2000
+				add_to_variable = { free_trait_picks = 2 }
+			}
+		}
+		ai_chance = { base = 100 }
+	}
+}
+
+# Antonov: who builds the An-148
+country_event = {
+	id = ukraine_antonov.8
+	title = ukraine_antonov.8.t
+	desc = ukraine_antonov.8.d
+	picture = GFX_UKR_Antonov_An_178_Build
+	is_triggered_only = yes
+
+	option = {
+		name = ukraine_antonov.8.a
+		trigger = {
+			country_exists = SOV
+			NOT = { has_war_with = SOV }
+		}
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.8.a executed"
+		set_temp_variable = { treasury_change = 0.1 }
+		modify_treasury_effect = yes
+		add_opinion_modifier = { target = SOV modifier = improve_trade }
+		reverse_add_opinion_modifier = { target = SOV modifier = improve_trade }
+		ai_chance = { base = 40 }
+	}
+
+	option = {
+		name = ukraine_antonov.8.b
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.8.b executed"
+		add_political_power = 30
+		ai_chance = { base = 20 }
+	}
+
+	option = {
+		name = ukraine_antonov.8.c
+		trigger = { controls_state = 696 }
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.8.c executed"
+		set_temp_variable = { treasury_change = -0.05 }
+		modify_treasury_effect = yes
+		set_country_flag = UKR_an148_kharkiv_partner
+		ai_chance = {
+			base = 40
+			modifier = { factor = 0 check_variable = { treasury < 1 } }
+		}
+	}
+}
+
+# Antonov: An-70 with Russia or alone
+country_event = {
+	id = ukraine_antonov.9
+	title = ukraine_antonov.9.t
+	desc = ukraine_antonov.9.d
+	picture = GFX_UKR_generic
+	is_triggered_only = yes
+
+	option = {
+		name = ukraine_antonov.9.a
+		trigger = {
+			country_exists = SOV
+			NOT = { has_war_with = SOV }
+		}
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.9.a executed"
+		set_country_flag = UKR_an70_path_chosen
+		set_country_flag = UKR_an70_partner_sov
+		set_variable = { UKR_an70_block_cost = 0.02 }
+		set_variable = { UKR_an70_block_gain = 25 }
+		add_opinion_modifier = { target = SOV modifier = military_cooperation }
+		reverse_add_opinion_modifier = { target = SOV modifier = military_cooperation }
+		ai_chance = { base = 60 }
+	}
+
+	option = {
+		name = ukraine_antonov.9.b
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.9.b executed"
+		set_country_flag = UKR_an70_path_chosen
+		set_country_flag = UKR_an70_partner_solo
+		# Alone it costs about twice as much and takes half as long again
+		set_variable = { UKR_an70_block_cost = 0.028 }
+		set_variable = { UKR_an70_block_gain = 18 }
+		ai_chance = { base = 40 }
+	}
+}
+
+# Antonov: China is interested in the An-70
+country_event = {
+	id = ukraine_antonov.10
+	title = ukraine_antonov.10.t
+	desc = ukraine_antonov.10.d
+	picture = GFX_UKR_generic
+	is_triggered_only = yes
+
+	option = {
+		name = ukraine_antonov.10.a
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.10.a executed"
+		set_variable = { UKR_an70_block_cost = 0.015 }
+		set_variable = { UKR_an70_block_gain = 25 }
+		add_opinion_modifier = { target = CHI modifier = military_cooperation }
+		reverse_add_opinion_modifier = { target = CHI modifier = military_cooperation }
+		ai_chance = { base = 50 }
+	}
+
+	option = {
+		name = ukraine_antonov.10.b
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.10.b executed"
+		add_political_power = 60
+		add_stability = 0.02
+		ai_chance = { base = 50 }
+	}
+}
+
+# Antonov: the An-70 launch customer
+country_event = {
+	id = ukraine_antonov.11
+	title = ukraine_antonov.11.t
+	desc = ukraine_antonov.11.d
+	picture = GFX_UKR_generic
+	is_triggered_only = yes
+
+	option = {
+		name = ukraine_antonov.11.a
+		trigger = {
+			check_variable = { UKR_an70_fixes > 2 }
+			country_exists = SOV
+			NOT = { has_war_with = SOV }
+		}
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.11.a executed"
+		set_variable = { UKR_an70_order = 60 }
+		set_temp_variable = { treasury_change = 0.2 }
+		modify_treasury_effect = yes
+		add_ideas = UKR_an70_export_order
+		UKR_an70_start_production = yes
+		UKR_an70_next_year = yes
+		ai_chance = { base = 50 }
+	}
+
+	option = {
+		name = ukraine_antonov.11.b
+		trigger = {
+			country_exists = CHI
+			NOT = { has_war_with = CHI }
+		}
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.11.b executed"
+		set_variable = { UKR_an70_order = 40 }
+		set_temp_variable = { treasury_change = 0.15 }
+		modify_treasury_effect = yes
+		add_ideas = UKR_an70_export_order
+		UKR_an70_start_production = yes
+		UKR_an70_next_year = yes
+		ai_chance = { base = 30 }
+	}
+
+	option = {
+		name = ukraine_antonov.11.c
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.11.c executed"
+		set_variable = { UKR_an70_order = 12 }
+		UKR_an70_start_production = yes
+		UKR_an70_next_year = yes
+		ai_chance = { base = 20 }
+	}
+}
+
+# Antonov: next An-70 delivery year
+country_event = {
+	id = ukraine_antonov.12
+	is_triggered_only = yes
+	hidden = yes
+
+	immediate = {
+		log = "[GetDateText]: [Root.GetTag]: event ukraine_antonov.12"
+		UKR_an70_next_year = yes
+	}
+}
+
+# Antonov: who helps with the An-188
+country_event = {
+	id = ukraine_antonov.13
+	title = ukraine_antonov.13.t
+	desc = ukraine_antonov.13.d
+	picture = GFX_UKR_generic
+	is_triggered_only = yes
+
+	option = {
+		name = ukraine_antonov.13.a
+		trigger = { has_country_flag = UKR_an70_in_series }
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.13.a executed"
+		set_country_flag = UKR_an188_path_chosen
+		set_variable = { UKR_an188_cost = 0.5 }
+		ai_chance = { base = 20 }
+	}
+
+	option = {
+		name = ukraine_antonov.13.b
+		trigger = {
+			NOT = { has_country_flag = UKR_an70_in_series }
+			date > 2015.1.1
+			country_exists = TUR
+			NOT = { has_war_with = TUR }
+		}
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.13.b executed"
+		set_country_flag = UKR_an188_path_chosen
+		set_country_flag = UKR_an188_partner_tur
+		set_variable = { UKR_an188_cost = 0.4 }
+		ai_chance = { base = 40 }
+	}
+
+	option = {
+		name = ukraine_antonov.13.c
+		trigger = {
+			has_country_flag = UKR_an70_in_series
+			has_country_flag = UKR_an70_partner_sov
+			country_exists = SOV
+			NOT = { has_war_with = SOV }
+		}
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.13.c executed"
+		set_country_flag = UKR_an188_path_chosen
+		set_country_flag = UKR_an188_partner_sov
+		set_variable = { UKR_an188_cost = 0.35 }
+		ai_chance = { base = 30 }
+	}
+
+	option = {
+		name = ukraine_antonov.13.e
+		trigger = {
+			country_exists = USA
+			NOT = { has_war_with = USA }
+		}
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.13.e executed"
+		set_country_flag = UKR_an188_path_chosen
+		set_country_flag = UKR_an188_partner_usa
+		set_variable = { UKR_an188_cost = 0.6 }
+		ai_chance = { base = 30 }
+	}
+
+	option = {
+		name = ukraine_antonov.13.f
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.13.f executed"
+		add_political_power = 10
+		ai_chance = { base = 5 }
+	}
+}
+
+# Antonov: the An-112KC tanker bid
+country_event = {
+	id = ukraine_antonov.14
+	title = ukraine_antonov.14.t
+	desc = ukraine_antonov.14.d
+	picture = GFX_UKR_generic
+	is_triggered_only = yes
+
+	option = {
+		name = ukraine_antonov.14.a
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.14.a executed"
+		add_political_power = -30
+		add_tech_bonus = {
+			name = ukraine_antonov.14.t
+			bonus = 0.25
+			uses = 1
+			category = CAT_heavy_aircraft
+		}
+		ai_chance = {
+			base = 30
+			modifier = { factor = 0 has_political_power < 30 }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = ukraine_antonov.14.b
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.14.b executed"
+		set_temp_variable = { treasury_change = -0.12 }
+		modify_treasury_effect = yes
+		add_ideas = UKR_an112kc_us_presence
+		UKR_an112kc_deliver = yes
+		ai_chance = {
+			base = 20
+			modifier = { factor = 0 check_variable = { treasury < 1 } }
+		}
+	}
+
+	option = {
+		name = ukraine_antonov.14.c
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.14.c executed"
+		add_political_power = 30
+		ai_chance = { base = 50 }
+	}
+}
+
+# Antonov: an An-26 AEW&C offer reaches a European operator
+country_event = {
+	id = ukraine_antonov.15
+	title = ukraine_antonov.15.t
+	desc = ukraine_antonov.15.d
+	picture = GFX_UKR_generic
+	is_triggered_only = yes
+
+	option = {
+		name = ukraine_antonov.15.a
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.15.a executed"
+		set_temp_variable = { treasury_change = -0.1 }
+		modify_treasury_effect = yes
+		if = {
+			limit = {
+				has_dlc = "By Blood Alone"
+				FROM = { has_country_flag = UKR_an26_aew_variant_created }
+			}
+			add_equipment_to_stockpile = { type = large_plane_awacs_airframe_1 variant_name = "An-26 AEW&C" amount = 2 producer = UKR }
+		}
+		# Export only: the design belongs to the buyer, Ukraine gets no variant of its own
+		else_if = {
+			limit = { has_dlc = "By Blood Alone" }
+			UKR_an26_aew_create_licence_variant = yes
+			add_equipment_to_stockpile = { type = large_plane_awacs_airframe_1 variant_name = "An-26 AEW&C" amount = 2 }
+		}
+		else = { add_equipment_to_stockpile = { type = awacs_equipment_1 amount = 2 producer = UKR } }
+		FROM = {
+			if = {
+				limit = { has_dlc = "By Blood Alone" }
+				add_equipment_to_stockpile = { type = large_plane_air_transport_airframe_1 variant_name = "An-26" amount = -2 producer = UKR }
+			}
+			else = { add_equipment_to_stockpile = { type = transport_plane1 amount = -2 } }
+			# The radar and mission systems are bought abroad
+			set_temp_variable = { treasury_change = 0.06 }
+			modify_treasury_effect = yes
+			country_event = { id = ukraine_antonov.16 hours = 6 }
+		}
+		ai_chance = {
+			base = 30
+			modifier = { factor = 0.25 has_equipment = { large_plane_awacs_airframe > 0 } }
+			modifier = { factor = 0.5 has_idea = NATO_member }
+			modifier = { factor = 0 check_variable = { treasury < 0.5 } }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = ukraine_antonov.15.b
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.15.b executed"
+		FROM = { country_event = { id = ukraine_antonov.17 hours = 6 } }
+		ai_chance = { base = 70 }
+	}
+}
+
+country_event = {
+	id = ukraine_antonov.16
+	title = ukraine_antonov.16.t
+	desc = ukraine_antonov.16.d
+	picture = GFX_UKR_generic
+	is_triggered_only = yes
+
+	option = {
+		name = ukraine_antonov.16.a
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.16.a executed"
+		if = {
+			limit = { has_dlc = "Arms Against Tyranny" }
+			mio:UKR_antonov_aircraft_manufacturer = { add_mio_funds = 300 }
+		}
+	}
+}
+
+country_event = {
+	id = ukraine_antonov.17
+	title = ukraine_antonov.17.t
+	desc = ukraine_antonov.17.d
+	picture = GFX_UKR_generic
+	is_triggered_only = yes
+
+	option = { name = ukraine_antonov.17.a }
+}
+
+# Antonov: which An-26 / An-32 contract came through
+country_event = {
+	id = ukraine_antonov.18
+	title = ukraine_antonov.18.t
+	desc = ukraine_antonov.18.d
+	picture = GFX_UKR_generic
+	is_triggered_only = yes
+
+	option = {
+		name = ukraine_antonov.18.a
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.18.a executed"
+		set_temp_variable = { treasury_change = 0.02 }
+		modify_treasury_effect = yes
+		add_political_power = 20
+		add_stability = 0.01
+		ai_chance = { base = 40 }
+	}
+
+	option = {
+		name = ukraine_antonov.18.b
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.18.b executed"
+		set_temp_variable = { treasury_change = 0.03 }
+		modify_treasury_effect = yes
+		navy_experience = 10
+		ai_chance = { base = 30 }
+	}
+
+	option = {
+		name = ukraine_antonov.18.c
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.18.c executed"
+		set_temp_variable = { treasury_change = 0.02 }
+		modify_treasury_effect = yes
+		if = {
+			limit = { has_dlc = "Arms Against Tyranny" }
+			mio:UKR_antonov_aircraft_manufacturer = { add_mio_funds = 200 }
+		}
+		ai_chance = { base = 30 }
+	}
+}
+
+# Antonov: the Saudi terms for the An-132
+country_event = {
+	id = ukraine_antonov.19
+	title = ukraine_antonov.19.t
+	desc = ukraine_antonov.19.d
+	picture = GFX_UKR_generic
+	is_triggered_only = yes
+
+	option = {
+		name = ukraine_antonov.19.a
+		trigger = { country_exists = SAU
+			NOT = { has_war_with = SAU } }
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.19.a executed"
+		set_country_flag = UKR_an132_active
+		set_country_flag = UKR_an132_shared_ip
+		set_temp_variable = { treasury_change = 0.07 }
+		modify_treasury_effect = yes
+		add_ideas = UKR_an132_saudi_partnership
+		add_opinion_modifier = { target = SAU modifier = military_cooperation }
+		reverse_add_opinion_modifier = { target = SAU modifier = military_cooperation }
+		ai_chance = { base = 60 }
+	}
+
+	option = {
+		name = ukraine_antonov.19.b
+		trigger = { check_variable = { treasury > 0.1 } }
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.19.b executed"
+		set_country_flag = UKR_an132_active
+		set_temp_variable = { treasury_change = -0.1 }
+		modify_treasury_effect = yes
+		add_political_power = 40
+		ai_chance = {
+			base = 25
+			modifier = { factor = 0 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = ukraine_antonov.19.c
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.19.c executed"
+		add_political_power = 25
+		ai_chance = { base = 15 }
+	}
+}
+
+# Antonov: the An-132 launch customer
+country_event = {
+	id = ukraine_antonov.20
+	title = ukraine_antonov.20.t
+	desc = ukraine_antonov.20.d
+	picture = GFX_UKR_generic
+	is_triggered_only = yes
+
+	option = {
+		name = ukraine_antonov.20.a
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.20.a executed"
+		set_temp_variable = { treasury_change = 0.18 }
+		modify_treasury_effect = yes
+		if = {
+			limit = { has_idea = UKR_an132_saudi_partnership }
+			remove_ideas = UKR_an132_saudi_partnership
+		}
+		add_ideas = UKR_an132_launch_order
+		air_experience = 20
+		ai_chance = { base = 100 }
+	}
+}
+
+# Antonov: Saudi Arabia walks away from the An-132
+country_event = {
+	id = ukraine_antonov.21
+	title = ukraine_antonov.21.t
+	desc = ukraine_antonov.21.d
+	picture = GFX_UKR_generic
+	is_triggered_only = yes
+
+	option = {
+		name = ukraine_antonov.21.a
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.21.a executed"
+		if = {
+			limit = { has_idea = UKR_an132_saudi_partnership }
+			remove_ideas = UKR_an132_saudi_partnership
+		}
+		add_timed_idea = { idea = UKR_an132_stalled days = 730 }
+		add_political_power = -50
+		add_stability = -0.02
+		ai_chance = { base = 100 }
+	}
+}
+
+# Antonov: which An-74 customer signed
+country_event = {
+	id = ukraine_antonov.22
+	title = ukraine_antonov.22.t
+	desc = ukraine_antonov.22.d
+	picture = GFX_UKR_generic
+	is_triggered_only = yes
+
+	option = {
+		name = ukraine_antonov.22.a
+		trigger = { country_exists = KAZ
+			NOT = { has_war_with = KAZ } }
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.22.a executed"
+		set_temp_variable = { treasury_change = 0.04 }
+		modify_treasury_effect = yes
+		add_opinion_modifier = { target = KAZ modifier = improve_trade }
+		reverse_add_opinion_modifier = { target = KAZ modifier = improve_trade }
+		ai_chance = { base = 35 }
+	}
+
+	option = {
+		name = ukraine_antonov.22.b
+		trigger = { country_exists = EGY
+			NOT = { has_war_with = EGY } }
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.22.b executed"
+		set_temp_variable = { treasury_change = 0.045 }
+		modify_treasury_effect = yes
+		add_opinion_modifier = { target = EGY modifier = military_cooperation }
+		reverse_add_opinion_modifier = { target = EGY modifier = military_cooperation }
+		ai_chance = { base = 25 }
+	}
+
+	option = {
+		name = ukraine_antonov.22.c
+		trigger = { country_exists = PER
+			NOT = { has_war_with = PER } }
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.22.c executed"
+		set_temp_variable = { treasury_change = 0.05 }
+		modify_treasury_effect = yes
+		add_opinion_modifier = { target = PER modifier = military_cooperation }
+		reverse_add_opinion_modifier = { target = PER modifier = military_cooperation }
+		add_political_power = -20
+		ai_chance = {
+			base = 20
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = ukraine_antonov.22.e
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.22.e executed"
+		set_temp_variable = { treasury_change = 0.025 }
+		modify_treasury_effect = yes
+		add_political_power = 10
+		ai_chance = { base = 20 }
+	}
+}
+
+# Antonov: the Kharkiv plant's debts
+country_event = {
+	id = ukraine_antonov.23
+	title = ukraine_antonov.23.t
+	desc = ukraine_antonov.23.d
+	picture = GFX_UKR_generic
+	is_triggered_only = yes
+
+	option = {
+		name = ukraine_antonov.23.a
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.23.a executed"
+		set_country_flag = UKR_khaz_resolved
+		add_ideas = UKR_khaz_privatised
+		set_temp_variable = { treasury_change = 0.03 }
+		modify_treasury_effect = yes
+		add_political_power = -40
+		add_stability = -0.02
+		ai_chance = {
+			base = 40
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 0 has_stability < 0.2 }
+		}
+	}
+
+	option = {
+		name = ukraine_antonov.23.b
+		trigger = { check_variable = { treasury > 0.17 } }
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.23.b executed"
+		set_country_flag = UKR_khaz_resolved
+		set_temp_variable = { treasury_change = -0.17 }
+		modify_treasury_effect = yes
+		add_ideas = UKR_khaz_state_funded
+		add_stability = 0.02
+		add_political_power = 20
+		ai_chance = {
+			base = 40
+			modifier = { factor = 0 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = ukraine_antonov.23.c
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.23.c executed"
+		set_country_flag = UKR_khaz_liquidated
+		add_ideas = UKR_khaz_closed
+		add_stability = -0.05
+		add_war_support = -0.02
+		set_temp_variable = { treasury_change = 0.01 }
+		modify_treasury_effect = yes
+		ai_chance = {
+			base = 20
+			modifier = { factor = 0 has_stability < 0.3 }
+			modifier = { factor = 0 has_war_support < 0.3 }
+		}
+	}
+}
+
+# Antonov: Iran asks for an An-140 licence
+country_event = {
+	id = ukraine_antonov.24
+	title = ukraine_antonov.24.t
+	desc = ukraine_antonov.24.d
+	picture = GFX_UKR_generic
+	is_triggered_only = yes
+
+	option = {
+		name = ukraine_antonov.24.a
+		trigger = { country_exists = PER
+			NOT = { has_war_with = PER } }
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.24.a executed"
+		set_country_flag = UKR_an140_hesa_resolved
+		set_country_flag = UKR_an140_hesa_active
+		add_ideas = UKR_an140_hesa_licence_income
+		set_temp_variable = { treasury_change = 0.06 }
+		modify_treasury_effect = yes
+		add_opinion_modifier = { target = PER modifier = improve_trade }
+		reverse_add_opinion_modifier = { target = PER modifier = improve_trade }
+		ai_chance = { base = 60 }
+	}
+
+	option = {
+		name = ukraine_antonov.24.b
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.24.b executed"
+		set_country_flag = UKR_an140_hesa_resolved
+		add_political_power = 40
+		ai_chance = { base = 40 }
+	}
+}
+
+# Antonov: Isfahan no longer needs our kits
+country_event = {
+	id = ukraine_antonov.25
+	title = ukraine_antonov.25.t
+	desc = ukraine_antonov.25.d
+	picture = GFX_UKR_generic
+	is_triggered_only = yes
+
+	trigger = { NOT = { has_country_flag = UKR_an140_hesa_cut } }
+
+	option = {
+		name = ukraine_antonov.25.a
+		trigger = { country_exists = PER
+			NOT = { has_war_with = PER } }
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.25.a executed"
+		if = {
+			limit = { has_idea = UKR_an140_hesa_licence_income }
+			remove_ideas = UKR_an140_hesa_licence_income
+		}
+		add_ideas = UKR_an140_hesa_royalties
+		add_political_power = -30
+		ai_chance = {
+			base = 45
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = ukraine_antonov.25.b
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.25.b executed"
+		UKR_an140_hesa_cut_off = yes
+		add_political_power = -25
+		ai_chance = {
+			base = 25
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = ukraine_antonov.25.c
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.25.c executed"
+		if = {
+			limit = { has_idea = UKR_an140_hesa_licence_income }
+			remove_ideas = UKR_an140_hesa_licence_income
+		}
+		add_ideas = UKR_an140_hesa_uncontrolled
+		set_temp_variable = { treasury_change = 0.04 }
+		modify_treasury_effect = yes
+		ai_chance = { base = 30 }
+	}
+}
+
+# Antonov: the delegation flight to Isfahan
+country_event = {
+	id = ukraine_antonov.26
+	title = ukraine_antonov.26.t
+	desc = ukraine_antonov.26.d
+	picture = GFX_UKR_generic
+	is_triggered_only = yes
+
+	option = {
+		name = ukraine_antonov.26.a
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.26.a executed"
+		add_timed_idea = { idea = UKR_antonov_lost_designers days = 1095 }
+		add_stability = -0.02
+		add_political_power = -40
+		ai_chance = {
+			base = 100
+			modifier = { factor = 1 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 1 has_stability < 0.2 }
+		}
+	}
+}
+
+# Antonov: what to do about Samara
+country_event = {
+	id = ukraine_antonov.27
+	title = ukraine_antonov.27.t
+	desc = ukraine_antonov.27.d
+	picture = GFX_UKR_generic
+	is_triggered_only = yes
+
+	option = {
+		name = ukraine_antonov.27.a
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.27.a executed"
+		set_country_flag = UKR_aviakor_resolved
+		set_country_flag = UKR_aviakor_revoked
+		add_political_power = 30
+		add_opinion_modifier = { target = SOV modifier = recent_actions_negative }
+		ai_chance = { base = 15 }
+	}
+
+	option = {
+		name = ukraine_antonov.27.b
+		trigger = { check_variable = { treasury > 0.15 }
+			country_exists = SOV
+			NOT = { has_war_with = SOV } }
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.27.b executed"
+		set_country_flag = UKR_aviakor_resolved
+		set_country_flag = UKR_aviakor_licensed
+		set_country_flag = UKR_aviakor_acquired
+		set_temp_variable = { treasury_change = -0.15 }
+		modify_treasury_effect = yes
+		add_ideas = UKR_aviakor_acquired_plant
+		add_opinion_modifier = { target = SOV modifier = improve_trade }
+		reverse_add_opinion_modifier = { target = SOV modifier = improve_trade }
+		ai_chance = {
+			base = 20
+			modifier = { factor = 0 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = ukraine_antonov.27.c
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.27.c executed"
+		set_country_flag = UKR_aviakor_resolved
+		set_country_flag = UKR_aviakor_licensed
+		add_ideas = UKR_aviakor_licence_income
+		set_temp_variable = { treasury_change = 0.03 }
+		modify_treasury_effect = yes
+		ai_chance = { base = 65 }
+	}
+}
+
+# Antonov: Samara builds without us
+country_event = {
+	id = ukraine_antonov.28
+	title = ukraine_antonov.28.t
+	desc = ukraine_antonov.28.d
+	picture = GFX_UKR_generic
+	is_triggered_only = yes
+
+	option = {
+		name = ukraine_antonov.28.a
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.28.a executed"
+		if = {
+			limit = { has_idea = UKR_aviakor_licence_income }
+			remove_ideas = UKR_aviakor_licence_income
+		}
+		if = {
+			limit = { has_idea = UKR_aviakor_acquired_plant }
+			remove_ideas = UKR_aviakor_acquired_plant
+			add_stability = -0.03
+			add_political_power = -60
+		}
+		ai_chance = {
+			base = 100
+			modifier = { factor = 1 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = { factor = 1 has_stability < 0.2 }
+		}
+	}
+}
+
+# Antonov: which mission kit goes into the An-178
+country_event = {
+	id = ukraine_antonov.29
+	title = ukraine_antonov.29.t
+	desc = ukraine_antonov.29.d
+	picture = GFX_UKR_Antonov_An_178_Main
+	is_triggered_only = yes
+
+	option = {
+		name = ukraine_antonov.29.a
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.29.a executed"
+		UKR_an178_tanker_build = yes
+		add_ideas = UKR_an178_tanker_kit
+		air_experience = 20
+		ai_chance = { base = 35 }
+	}
+
+	option = {
+		name = ukraine_antonov.29.b
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.29.b executed"
+		UKR_an178_command_build = yes
+		add_ideas = UKR_an178_command_kit
+		army_experience = 20
+		air_experience = 10
+		ai_chance = { base = 35 }
+	}
+
+	option = {
+		name = ukraine_antonov.29.c
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.29.c executed"
+		UKR_an178_medevac_build = yes
+		add_ideas = UKR_an178_medevac_kit
+		add_war_support = 0.03
+		ai_chance = { base = 30 }
+	}
+}
+
+# Antonov: what survives in the airliner archive
+country_event = {
+	id = ukraine_antonov.30
+	title = ukraine_antonov.30.t
+	desc = ukraine_antonov.30.d
+	picture = GFX_UKR_generic
+	is_triggered_only = yes
+
+	option = {
+		name = ukraine_antonov.30.a
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.30.a executed"
+		add_ideas = UKR_airliner_design_office
+		add_political_power = 20
+		ai_chance = { base = 100 }
+	}
+}
+
+# Antonov: the An-180, An-218 and An-318 are all in production
+country_event = {
+	id = ukraine_antonov.31
+	title = ukraine_antonov.31.t
+	desc = ukraine_antonov.31.d
+	picture = GFX_UKR_generic
+	is_triggered_only = yes
+
+	option = {
+		name = ukraine_antonov.31.a
+		log = "[GetDateText]: [Root.GetTag]: ukraine_antonov.31.a executed"
+		add_political_power = 100
+		air_experience = 30
+		add_war_support = 0.02
+		if = {
+			limit = { has_dlc = "Arms Against Tyranny" }
+			mio:UKR_antonov_aircraft_manufacturer = { add_mio_funds = 6000 }
+		}
+		ai_chance = { base = 100 }
+	}
+}
+
 country_event = {
 	id = ukraine_reorganize_navy_restore_1124.1
 	title = ukraine_reorganize_navy_restore_1124.1.name
@@ -41470,6 +42717,7 @@ country_event = {
 	option = {
 		name = UKR_an178_development.5.a
 		log = "[GetDateText]: [This.GetTag]: UKR_an178_development.5.a executed"
+		set_country_flag = UKR_an178_done
 		if = {
 			limit = {
 				NOT = { has_tech = gen_5_large }
