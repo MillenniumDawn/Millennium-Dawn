@@ -118,6 +118,7 @@ The second must-have module to keep your station running is the housing module. 
 Laboratories are the modules that generate Iteration Progress over time. When Iteration Progress reaches 100%, it will reset and grant effects from active laboratories, either a single-use research bonus and/or cumulative modifiers up to a certain limit, mostly ~15%-25%. If a station has at least 3 active laboratories, their Iteration Speed is doubled. If a station is not at its max tier (where all slots are unlocked), each iteration will also bring the station closer to ranking up to the next tier.
 
 Overall statistics:
+
 | Module Name                         | Energy Usage | Reliability | Required Staff | Installation Cost | Construction Time | Upkeep Cost |
 | ----------------------------------- | ------------ | ----------- | -------------- | ----------------- | ----------------- | ----------- |
 | Cryo-Genetic Seed Vault             | 110 kW       | 95%         | 3 people       | $3b               | 30 days           | $0.05b      |
@@ -134,6 +135,7 @@ Overall statistics:
 | Ice Core Deep Drilling Rig          | 190 kW       | 93%         | 4 people       | $1.15b            | 10 days           | $0.09b      |
 
 Lab bonuses per iteration (research bonuses does not stack):
+
 | Module Name                        | Research Bonus I              | Research Bonus II                                          | Modifier I                           | Modifier II                           | Modifier III          | Illegal Research                                              |
 | ---------------------------------- | ----------------------------- | ---------------------------------------------------------- | ------------------------------------ | ------------------------------------- | --------------------- | ------------------------------------------------------------- |
 | Cryo-Genetic Seed Vault            | Agriculture Tech +8%          | Genes Tech +8%                                             | Population Growth +0.2%              | None                                  | None                  | None                                                          |
@@ -146,7 +148,7 @@ Lab bonuses per iteration (research bonuses does not stack):
 | High-Frequency Radio Station       | Encryption Tech +6%           | Computing Tech +8%                                         | Radar Station Production Speed +1.3% | None                                  | None                  | Decryption +1.5%, Intel Network Gain +1.2%                    |
 | Global Weather Observatory         | Aircraft Equipment Tech +6.5% | None                                                       | Air Mission Efficiency +1.2%         | Aircraft Carrier Traffic +1.3%        | None                  | None                                                          |
 | Stratospheric Balloon Launchpad    | None                          | None                                                       | Screening Efficiency +1.8%           | Air Accidents -1.2%                   | Air Force Intel +1.5% | None                                                          |
-| Quantum Research Vault             | AI Tech +6%                   | 3D Printing Tech +6%, Computing Tech +6%                   | Productivity Growth +0.03              | None                                  | None                  | None                                                          |
+| Quantum Research Vault             | AI Tech +6%                   | 3D Printing Tech +6%, Computing Tech +6%                   | Productivity Growth +0.03            | None                                  | None                  | None                                                          |
 | Ice Core Deep Drilling Rig         | Excavation Tech +5%           | +15% boost for Genes, Industry, Agriculture, or Microchips | None                                 | None                                  | None                  | None                                                          |
 
 4. Life Support
@@ -172,6 +174,7 @@ Stations with fuel-based power plants can add additional fuel tank farms. It's f
 | Extra Heat Recovery System    | None          | 20 days           | 2 people        | $0.04b      | +15% fuel usage efficiency |
 
 There is a total of 27 startup Research Stations, one for each country that had at least one station before the year 2000. These include:
+
 | Country             | Station Name                  |
 | ------------------- | ----------------------------- |
 | Argentina           | Esperanza                     |
