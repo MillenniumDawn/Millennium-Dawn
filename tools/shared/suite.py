@@ -533,6 +533,22 @@ def with_material(root, **textures):
     return root
 
 
+def review_checks(open_edges, share, stretch=0.20, **weight) -> dict:
+    """What `mesh_review.gate` reads about one mesh, for the model tool tests."""
+    return {
+        "open_edge_length": open_edges,
+        "intersection_share": share,
+        "uv_stretch": stretch,
+        "triangles": 1000,
+        "gpu_vertices": 600,
+        "vertices_per_triangle": 0.6,
+        "duplicate_faces": 0,
+        "inverted_faces": 0,
+        "uv_coverage": 0.5,
+        **weight,
+    }
+
+
 def rigid_part() -> dict:
     """A small plate skinned to bone 1 with full weight on every vertex."""
     plate = mesh_plate(cells=2, spike=False)
