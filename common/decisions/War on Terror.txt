@@ -249,9 +249,6 @@ war_on_terror_category = {
 			}
 			NOT = { has_country_flag = collapsed_nation }
 		}
-		available = {
-			treasury_higher_than_10 = yes
-		}
 
 		cost = 200
 
@@ -260,12 +257,6 @@ war_on_terror_category = {
 		fixed_random_seed = no
 
 		war_with_on_remove = TAL
-
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision usa_operation_enduring_freedom"
-			set_temp_variable = { treasury_change = -10 }
-			modify_treasury_effect = yes
-		}
 
 		remove_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision remove usa_operation_enduring_freedom"
@@ -346,6 +337,29 @@ war_on_terror_category = {
 					load_oob = "AFG_uprising_by_US"
 				}
 			}
+			else_if = {
+				limit = {
+					country_exists = TAL
+					AFG = { NOT = { has_war_with = TAL } }
+				}
+				if = {
+					limit = { AFG = { has_country_flag = AFG_active_taliban_insurgency } }
+					hidden_effect = {
+						clr_global_flag = GLOBAL_afghan_civil_war_over
+						AFG = {
+							reset_taliban_strength = yes
+							clr_country_flag = AFG_active_taliban_insurgency
+						}
+						AFG_clear_ci_supporters = yes
+					}
+				}
+				AFG = {
+					declare_war_on = {
+						target = TAL
+						type = civil_war
+					}
+				}
+			}
 			hidden_effect = {
 				news_event = {
 					id = wotnews.7
@@ -391,7 +405,6 @@ war_on_terror_category = {
 				factor = 2
 				is_historical_focus_on = yes
 			}
-			modifier = { factor = 0.5 ai_has_high_deficit = yes }
 			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
 		}
 	}
