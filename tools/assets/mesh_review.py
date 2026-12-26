@@ -3,9 +3,12 @@
 Geometry checks mirror Blender's 3D-Print Toolbox (non-manifold edges, flipped
 winding, duplicate, degenerate and loose geometry) plus UV bounds and stretch,
 surface distance both ways, silhouette overlap and image similarity of the
-review renders. `integrity` lists what the game relies on that must not change:
-part and material names, joints, locators and skin layout.
+review renders. `weight` and `texture_memory` measure what a model costs per
+instance beyond its triangles. `integrity` lists what the game relies on that
+must not change: part and material names, joints, locators and skin layout.
 """
+
+from pathlib import Path
 
 import mesh_pack
 import numpy as np
@@ -27,6 +30,12 @@ INTERSECTION_SLACK = 0.01
 REMODEL_INTERSECTION = 0.02
 STRETCH_GROWTH = 0.50
 STRETCH_SLACK = 0.10
+# A cut must not add GPU vertices, texture memory or duplicate faces, and may
+# add inverted faces up to this share of its triangles. Inverted faces render
+# dark, and vanish where the game culls back faces.
+INVERTED_SLACK = 0.002
+UV_COVERAGE_CELLS = 128
+UV_COVERAGE_SAMPLES = 400_000
 # Close-up shape check on the large renders; see `shape_spots`.
 CLOSEUP = 1024
 SPOT_CELLS = 24
@@ -67,6 +76,36 @@ def gate(before, after, triangles, limit, remodel=False, spots=None):
             f"texture smeared across faces: stretch {after['uv_stretch']:.2f}"
             f" vs {before['uv_stretch']:.2f} in the original"
         )
+    return failures + weight_failures(before, after)
+
+
+def weight_failures(before, after):
+    """Ways a result costs more than its original per instance, from `weight`
+    plus `duplicate_faces` from `topology` and, when both sides have it,
+    `texture_bytes` from `texture_memory`."""
+    failures = []
+    if after["gpu_vertices"] > before["gpu_vertices"]:
+        failures.append(
+            f"more GPU vertices than the original: {after['gpu_vertices']:,}"
+            f" vs {before['gpu_vertices']:,}"
+        )
+    if after["duplicate_faces"] > before["duplicate_faces"]:
+        failures.append(
+            f"duplicate faces added: {after['duplicate_faces']:,}"
+            f" vs {before['duplicate_faces']:,} in the original"
+        )
+    allowed = before["inverted_faces"] + INVERTED_SLACK * after["triangles"]
+    if after["inverted_faces"] > allowed:
+        failures.append(
+            f"faces turned inside out: {after['inverted_faces']:,}"
+            f" vs {before['inverted_faces']:,} in the original"
+        )
+    if after.get("texture_bytes", 0) > before.get("texture_bytes", 0) > 0:
+        failures.append(
+            f"more texture memory than the original:"
+            f" {after['texture_bytes'] / 2**20:.2f} MB"
+            f" vs {before['texture_bytes'] / 2**20:.2f} MB"
+        )
     return failures
 
 
@@ -92,6 +131,77 @@ def geometry(root):
         np.vstack(triangles),
         None if np.isnan(uv).all() else uv,
     )
+
+
+def weight(root):
+    """Per-instance cost of the drawn parts: triangles, GPU vertices (every
+    split vertex is a separate vertex shader run) and inverted faces, whose
+    winding opposes their own shading normals."""
+    triangles = vertices = inverted = 0
+    for part in pdx_mesh.mesh_parts(root):
+        if not part.rendered:
+            continue
+        points, attrs, _ = part.arrays()
+        faces = part.mesh.props["tri"][1].reshape(-1, 3).astype(np.int64)
+        triangles += len(faces)
+        vertices += len(points)
+        if "n" in attrs and len(faces):
+            p = points.astype(np.float64)
+            winding = np.cross(
+                p[faces[:, 1]] - p[faces[:, 0]], p[faces[:, 2]] - p[faces[:, 0]]
+            )
+            shading = attrs["n"].astype(np.float64)[faces].sum(1)
+            inverted += int(((winding * shading).sum(1) < 0).sum())
+    return {
+        "triangles": triangles,
+        "gpu_vertices": vertices,
+        "vertices_per_triangle": round(vertices / triangles, 3) if triangles else 0.0,
+        "inverted_faces": inverted,
+    }
+
+
+def uv_coverage(uv, triangles):
+    """Share of the texture that some face samples: the first UV set, clipped to
+    0..1, on a UV_COVERAGE_CELLS grid. Low coverage means paid-for pixels that
+    nothing shows."""
+    if uv is None or not len(triangles):
+        return 0.0
+    flat = np.c_[np.clip(uv, 0, 1), np.zeros(len(uv))]
+    rng = np.random.default_rng(2)
+    points = optimize_mesh.area_samples(flat, triangles, UV_COVERAGE_SAMPLES, rng)
+    cells = np.minimum(
+        (points[:, :2] * UV_COVERAGE_CELLS).astype(int), UV_COVERAGE_CELLS - 1
+    )
+    used = np.unique(cells[:, 0] * UV_COVERAGE_CELLS + cells[:, 1])
+    return round(len(used) / UV_COVERAGE_CELLS**2, 3)
+
+
+def texture_names(root):
+    """Texture file names the drawn parts' materials use, in order, once each."""
+    names = []
+    for part in pdx_mesh.mesh_parts(root):
+        material = part.mesh.child("material")
+        if not part.rendered or material is None:
+            continue
+        for key in ("diff", "n", "spec"):
+            for name in _strings(material, key):
+                text = name.decode("latin-1")
+                if text and text not in names:
+                    names.append(text)
+    return names
+
+
+def texture_memory(paths):
+    """Bytes of every mip level of the given DDS files, from their headers: what
+    they take in video memory once loaded."""
+    import dds_mipmaps
+
+    total = 0
+    for path in paths:
+        texture, _ = dds_mipmaps.read_header(Path(path).read_bytes())
+        if texture:
+            total += sum(texture.level_size(level) for level in range(texture.mipmaps))
+    return total
 
 
 def diagonal(positions):

@@ -17,11 +17,18 @@ import pdx_mesh
 from shared.suite import mesh_bytes, mesh_plate, mesh_root, with_material
 
 
-def _checks(open_edges, share, stretch=0.20):
+def _checks(open_edges, share, stretch=0.20, **weight):
     return {
         "open_edge_length": open_edges,
         "intersection_share": share,
         "uv_stretch": stretch,
+        "triangles": 1000,
+        "gpu_vertices": 600,
+        "vertices_per_triangle": 0.6,
+        "duplicate_faces": 0,
+        "inverted_faces": 0,
+        "uv_coverage": 0.5,
+        **weight,
     }
 
 
@@ -303,3 +310,23 @@ def test_render_stops_a_hung_blender(optimised, monkeypatch):
 def test_apply_reports_ids_not_in_the_run(optimised, capsys):
     assert optimise_models.main(["apply", "t", "ghost"]) == 1
     assert "ghost: not in this run" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "result, code, says",
+    [
+        (mesh_plate(cells=4, spike=False), 0, "checks passed"),
+        (mesh_plate(cells=4, spike=False, tri=[[0, 1, 6]]), 0, "checks passed"),
+        (mesh_plate(cells=5, spike=False), 1, "more GPU vertices"),
+    ],
+    ids=["same", "fewer triangles", "more vertices"],
+)
+def test_check_compares_weight_and_integrity(
+    tmp_path, monkeypatch, capsys, result, code, says
+):
+    monkeypatch.setattr(optimise_models, "_texture_index", dict)
+    original, candidate = tmp_path / "a.mesh", tmp_path / "b.mesh"
+    original.write_bytes(mesh_bytes(mesh_plate(cells=4, spike=False)))
+    candidate.write_bytes(mesh_bytes(result))
+    assert optimise_models.main(["check", str(original), str(candidate)]) == code
+    assert says in capsys.readouterr().out
