@@ -689,6 +689,10 @@ def check(args):
     for key in ("triangles", *WEIGHT_KEYS, "texture_bytes"):
         print(f"{key:>22}: {before[key]:>12,} -> {after[key]:>12,}")
     problems = mesh_review.integrity(before_root, after_root)
+    problems += [
+        f"broken mesh data: {name} x{count}"
+        for name, count in sorted(audit_models.mesh_findings(after_root).items())
+    ]
     problems += mesh_review.weight_failures(before, after)
     for problem in problems:
         print(f"FAILED: {problem}")
