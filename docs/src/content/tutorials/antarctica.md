@@ -166,10 +166,10 @@ Stations with fuel-based power plants can add additional fuel tank farms. It's f
 
 | Module Name                   | Fuel Capacity | Construction Time | Required Staff  | Upkeep Cost | Additional Note            |
 | ----------------------------- | ------------- | ----------------- | --------------- | ----------- | -------------------------- |
-| Basic Reinforced Fuel Tanks   | 2000          | 10 days           | 2               | $0.02b      | None                       |
-| Medium Fuel Tank Farm         | 5000          | 16 days           | 2               | $0.04b      | None                       |
-| Large Fuel Tank Farm          | 12 000        | 25 days           | 3               | $0.06b      | None                       |
-| Extra Heat Recovery System    | None          | 20 days           | 2               | $0.04b      | +15% fuel usage efficiency |
+| Basic Reinforced Fuel Tanks   | 2000          | 10 days           | 2 people        | $0.02b      | None                       |
+| Medium Fuel Tank Farm         | 5000          | 16 days           | 2 people        | $0.04b      | None                       |
+| Large Fuel Tank Farm          | 12 000        | 25 days           | 3 people        | $0.06b      | None                       |
+| Extra Heat Recovery System    | None          | 20 days           | 2 people        | $0.04b      | +15% fuel usage efficiency |
 
 There is a total of 27 startup Research Stations, one for each country that had at least one station before the year 2000. These include:
 | Country             | Station Name                  |
