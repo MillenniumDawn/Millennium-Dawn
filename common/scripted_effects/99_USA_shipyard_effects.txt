@@ -13,3 +13,87 @@ USA_shipyard_setup = {
 	add_dynamic_modifier = { modifier = shipyard_crisis_modifier }
 	shipyard_recalc = yes
 }
+
+# American yards stopped building frigates after the Oliver Hazard Perry class, so from 2002 frigates
+# and corvettes cost up to double. The surcharge moves in steps of 10 points: each drydock
+# modernization lifts one step from both hulls and a small ship focus lifts five from its own.
+USA_shipyard_sync_small_ships = {
+	set_temp_variable = { USA_shipyard_frigate_target = 0 }
+	set_temp_variable = { USA_shipyard_corvette_target = 0 }
+	if = {
+		limit = { date > 2001.12.31 }
+		set_temp_variable = { USA_shipyard_frigate_target = 10 }
+		subtract_from_temp_variable = { USA_shipyard_frigate_target = shipyard_drydock_stage }
+		set_temp_variable = { USA_shipyard_corvette_target = USA_shipyard_frigate_target }
+		if = {
+			limit = { has_completed_focus = USA_focus_frigate_fighters }
+			subtract_from_temp_variable = { USA_shipyard_frigate_target = 5 }
+		}
+		if = {
+			limit = { has_completed_focus = USA_focus_corvette_combat_flexibility }
+			subtract_from_temp_variable = { USA_shipyard_corvette_target = 5 }
+		}
+	}
+	while_loop_effect = {
+		limit = { check_variable = { USA_shipyard_frigate_steps < USA_shipyard_frigate_target } }
+		USA_shipyard_frigate_step_up = yes
+		add_to_variable = { USA_shipyard_frigate_steps = 1 }
+	}
+	while_loop_effect = {
+		limit = { check_variable = { USA_shipyard_frigate_steps > USA_shipyard_frigate_target } }
+		USA_shipyard_frigate_step_down = yes
+		subtract_from_variable = { USA_shipyard_frigate_steps = 1 }
+	}
+	while_loop_effect = {
+		limit = { check_variable = { USA_shipyard_corvette_steps < USA_shipyard_corvette_target } }
+		USA_shipyard_corvette_step_up = yes
+		add_to_variable = { USA_shipyard_corvette_steps = 1 }
+	}
+	while_loop_effect = {
+		limit = { check_variable = { USA_shipyard_corvette_steps > USA_shipyard_corvette_target } }
+		USA_shipyard_corvette_step_down = yes
+		subtract_from_variable = { USA_shipyard_corvette_steps = 1 }
+	}
+}
+
+USA_shipyard_frigate_step_up = {
+	add_equipment_bonus = {
+		name = USA_shipyard_small_ship_equipment
+		bonus = {
+			frigate = { instant = yes build_cost_ic = 0.1 }
+			stealth_frigate = { instant = yes build_cost_ic = 0.1 }
+			heavy_frigate = { instant = yes build_cost_ic = 0.1 }
+		}
+	}
+}
+
+USA_shipyard_frigate_step_down = {
+	add_equipment_bonus = {
+		name = USA_shipyard_small_ship_equipment
+		bonus = {
+			frigate = { instant = yes build_cost_ic = -0.1 }
+			stealth_frigate = { instant = yes build_cost_ic = -0.1 }
+			heavy_frigate = { instant = yes build_cost_ic = -0.1 }
+		}
+	}
+}
+
+USA_shipyard_corvette_step_up = {
+	add_equipment_bonus = {
+		name = USA_shipyard_small_ship_equipment
+		bonus = {
+			corvette = { instant = yes build_cost_ic = 0.1 }
+			stealth_corvette = { instant = yes build_cost_ic = 0.1 }
+		}
+	}
+}
+
+USA_shipyard_corvette_step_down = {
+	add_equipment_bonus = {
+		name = USA_shipyard_small_ship_equipment
+		bonus = {
+			corvette = { instant = yes build_cost_ic = -0.1 }
+			stealth_corvette = { instant = yes build_cost_ic = -0.1 }
+		}
+	}
+}

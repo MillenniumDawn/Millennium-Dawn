@@ -1,6 +1,7 @@
 # Country scope. Needs the setup variables of the TAG_shipyard_setup effect.
 # Refreshes cost, drift and modifier variables from shipyard_crisis_level.
 shipyard_recalc = {
+	shipyard_tech_recalc = yes
 	set_temp_variable = { shipyard_years_late = 0 }
 	if = {
 		limit = { shipyard_is_late_phase = yes }
@@ -19,6 +20,21 @@ shipyard_recalc = {
 	add_to_variable = { shipyard_cost_mult = shipyard_level_part }
 	set_variable = { shipyard_cost_drydock = shipyard_cost_base }
 	multiply_variable = { shipyard_cost_drydock = shipyard_cost_mult }
+	# A modernization costs 0.015% of GDP per backlog point, counting at least 5 points, plus 5%
+	# per dockyard up to double. The base price only covers a country whose GDP is not counted yet.
+	if = {
+		limit = { check_variable = { gdp_total > 0 } }
+		set_variable = { shipyard_cost_drydock = shipyard_crisis_level }
+		clamp_variable = { var = shipyard_cost_drydock min = 5 max = 100 }
+		multiply_variable = { shipyard_cost_drydock = 0.015 }
+		multiply_variable = { shipyard_cost_drydock = gdp_total }
+		divide_variable = { shipyard_cost_drydock = 100 }
+		set_temp_variable = { shipyard_price_size = num_of_naval_factories }
+		divide_temp_variable = { shipyard_price_size = 20 }
+		add_to_temp_variable = { shipyard_price_size = 1 }
+		clamp_temp_variable = { var = shipyard_price_size min = 1 max = 2 }
+		multiply_variable = { shipyard_cost_drydock = shipyard_price_size }
+	}
 
 	if = {
 		limit = { shipyard_is_late_phase = yes }
@@ -43,6 +59,13 @@ shipyard_recalc = {
 		multiply_temp_variable = { shipyard_relief = -1 }
 		add_to_temp_variable = { shipyard_relief = 2 }
 	}
+	multiply_variable = { shipyard_drift = shipyard_relief }
+	set_temp_variable = { shipyard_relief = { value = shipyard_tech_points multiply = 0.02 } }
+	if = {
+		limit = { shipyard_is_recovering = no }
+		multiply_temp_variable = { shipyard_relief = -1 }
+	}
+	add_to_temp_variable = { shipyard_relief = 1 }
 	multiply_variable = { shipyard_drift = shipyard_relief }
 	if = {
 		limit = {
@@ -83,6 +106,8 @@ shipyard_recalc = {
 
 	shipyard_refresh_facilities = yes
 
+	shipyard_relief_recalc = yes
+
 	shipyard_country_recalc = yes
 	force_update_dynamic_modifier = yes
 	shipyard_sync_equipment = yes
@@ -106,7 +131,7 @@ shipyard_refresh_facilities = {
 			shipyard_update_dirty_variable = yes
 		}
 	}
-	# Discounts reach every builder of the facilities; the surcharge locks only participants.
+	# Discounts and both facility surcharges reach every builder, even with a single dockyard.
 	if = {
 		limit = {
 			OR = {
@@ -135,10 +160,7 @@ shipyard_refresh_facilities = {
 		set_variable = { shipyard_submarine_yard = shipyard_working_halls }
 		set_variable = { shipyard_capital_yard_total = shipyard_total_slipways }
 		set_variable = { shipyard_submarine_yard_total = shipyard_total_halls }
-		if = {
-			limit = { has_country_flag = shipyard_facilities_active }
-			shipyard_sync_yard_locks = yes
-		}
+		shipyard_sync_yard_locks = yes
 		shipyard_sync_yard_discounts = yes
 	}
 }
@@ -175,6 +197,11 @@ shipyard_add_slipway_discount = {
 		bonus = {
 			destroyer = { instant = yes build_cost_ic = -0.15 }
 			stealth_destroyer = { instant = yes build_cost_ic = -0.15 }
+			# The carrier type also covers helicopter operators.
+			cruiser = { instant = yes build_cost_ic = -0.07 }
+			battle_cruiser = { instant = yes build_cost_ic = -0.07 }
+			battleship = { instant = yes build_cost_ic = -0.07 }
+			carrier = { instant = yes build_cost_ic = -0.07 }
 		}
 	}
 }
@@ -185,6 +212,10 @@ shipyard_remove_slipway_discount = {
 		bonus = {
 			destroyer = { instant = yes build_cost_ic = 0.15 }
 			stealth_destroyer = { instant = yes build_cost_ic = 0.15 }
+			cruiser = { instant = yes build_cost_ic = 0.07 }
+			battle_cruiser = { instant = yes build_cost_ic = 0.07 }
+			battleship = { instant = yes build_cost_ic = 0.07 }
+			carrier = { instant = yes build_cost_ic = 0.07 }
 		}
 	}
 }
@@ -194,6 +225,7 @@ shipyard_add_hall_discount = {
 		name = shipyard_hall_discount
 		bonus = {
 			attack_submarine = { instant = yes build_cost_ic = -0.15 }
+			missile_submarine = { instant = yes build_cost_ic = -0.07 }
 		}
 	}
 }
@@ -203,6 +235,181 @@ shipyard_remove_hall_discount = {
 		name = shipyard_hall_discount
 		bonus = {
 			attack_submarine = { instant = yes build_cost_ic = 0.15 }
+			missile_submarine = { instant = yes build_cost_ic = 0.07 }
+		}
+	}
+}
+
+# Country scope. A production tech gives 2 points, a production line tech 1 point and a hull class
+# 1 point per generation, so parallel hulls of one class do not stack.
+shipyard_tech_recalc = {
+	set_variable = { shipyard_tech_points = 0 }
+	if = {
+		limit = { has_tech = printing_5 }
+		add_to_variable = { shipyard_tech_points = 2 }
+	}
+	if = {
+		limit = { has_tech = printing_6 }
+		add_to_variable = { shipyard_tech_points = 2 }
+	}
+	if = {
+		limit = { has_tech = printing_7 }
+		add_to_variable = { shipyard_tech_points = 2 }
+	}
+	if = {
+		limit = { has_tech = robotics_1 }
+		add_to_variable = { shipyard_tech_points = 2 }
+	}
+	if = {
+		limit = { has_tech = robotics_2 }
+		add_to_variable = { shipyard_tech_points = 2 }
+	}
+	if = {
+		limit = { has_tech = robotics_3 }
+		add_to_variable = { shipyard_tech_points = 2 }
+	}
+	if = {
+		limit = { has_tech = production_line_improvements_3 }
+		add_to_variable = { shipyard_tech_points = 1 }
+	}
+	if = {
+		limit = { has_tech = production_line_improvements_4 }
+		add_to_variable = { shipyard_tech_points = 1 }
+	}
+	if = {
+		limit = { has_tech = production_line_improvements_5 }
+		add_to_variable = { shipyard_tech_points = 1 }
+	}
+	# Light hulls, 2010.
+	if = {
+		limit = {
+			OR = {
+				has_tech = corvette_hull_4
+				has_tech = frigate_hull_4
+				has_tech = stealth_corvette_hull_1
+				has_tech = stealth_frigate_hull_1
+			}
+		}
+		add_to_variable = { shipyard_tech_points = 1 }
+	}
+	# Light hulls, 2025.
+	if = {
+		limit = {
+			OR = {
+				has_tech = corvette_hull_5
+				has_tech = frigate_hull_5
+				has_tech = stealth_corvette_hull_2
+				has_tech = stealth_frigate_hull_2
+			}
+		}
+		add_to_variable = { shipyard_tech_points = 1 }
+	}
+	# Heavy hulls, 2005-2015.
+	if = {
+		limit = {
+			OR = {
+				has_tech = destroyer_hull_3
+				has_tech = cruiser_hull_3
+				has_tech = stealth_destroyer_hull_1
+			}
+		}
+		add_to_variable = { shipyard_tech_points = 1 }
+	}
+	# Heavy hulls, 2025-2030.
+	if = {
+		limit = {
+			OR = {
+				has_tech = destroyer_hull_4
+				has_tech = cruiser_hull_4
+				has_tech = stealth_destroyer_hull_2
+			}
+		}
+		add_to_variable = { shipyard_tech_points = 1 }
+	}
+	# Submarines, 2010.
+	if = {
+		limit = {
+			OR = {
+				has_tech = attack_submarine_hull_4
+				has_tech = missile_submarine_hull_4
+			}
+		}
+		add_to_variable = { shipyard_tech_points = 1 }
+	}
+	# Submarines, 2025.
+	if = {
+		limit = {
+			OR = {
+				has_tech = attack_submarine_hull_5
+				has_tech = missile_submarine_hull_5
+			}
+		}
+		add_to_variable = { shipyard_tech_points = 1 }
+	}
+	# Capital ships, 2005-2020.
+	if = {
+		limit = {
+			OR = {
+				has_tech = aircraft_carrier_hull_3
+				has_tech = helicopter_operator_hull_3
+				has_tech = battleship_hull_3
+			}
+		}
+		add_to_variable = { shipyard_tech_points = 1 }
+	}
+	# Capital ships, 2025-2045.
+	if = {
+		limit = {
+			OR = {
+				has_tech = aircraft_carrier_hull_4
+				has_tech = helicopter_operator_hull_4
+				has_tech = battleship_hull_4
+			}
+		}
+		add_to_variable = { shipyard_tech_points = 1 }
+	}
+}
+
+# Country scope. Backlog points one finished modernization or training removes. The relief grows
+# with the backlog and shrinks with the number of dockyards the same project has to cover.
+shipyard_relief_recalc = {
+	set_variable = { shipyard_drydock_relief = shipyard_crisis_level }
+	add_to_variable = { shipyard_drydock_relief = 12 }
+	multiply_variable = { shipyard_drydock_relief = shipyard_crisis_level }
+	multiply_variable = { shipyard_drydock_relief = 0.16 }
+	set_temp_variable = { shipyard_relief_size = num_of_naval_factories }
+	add_to_temp_variable = { shipyard_relief_size = 12 }
+	if = {
+		limit = { check_variable = { shipyard_relief_size > 0 } }
+		divide_variable = { shipyard_drydock_relief = shipyard_relief_size }
+	}
+	set_variable = { shipyard_workforce_relief = { value = shipyard_drydock_relief multiply = 0.5 } }
+	clamp_variable = { var = shipyard_drydock_relief min = 0 max = 15 }
+	clamp_variable = { var = shipyard_workforce_relief min = 0 max = 6 }
+}
+
+# Called by shipyard_monthly after the overload check. Twelve months with at least 80% of the
+# staffed dockyards at work bring the yearly review, and overload starts the count again.
+# The AI cannot free dockyards, so its overloaded months still count.
+shipyard_steady_work_check = {
+	set_temp_variable = { shipyard_steady_minimum = { value = shipyard_effective_dockyards multiply = 0.8 } }
+	if = {
+		limit = {
+			is_ai = no
+			check_variable = { shipyard_overload_months > 0 }
+		}
+		set_variable = { shipyard_steady_months = 0 }
+	}
+	else_if = {
+		limit = {
+			check_variable = { shipyard_dockyards > 1 }
+			check_variable = { var = shipyard_dockyards_in_use value = shipyard_steady_minimum compare = greater_than_or_equals }
+		}
+		add_to_variable = { shipyard_steady_months = 1 }
+		if = {
+			limit = { check_variable = { shipyard_steady_months > 11 } }
+			set_variable = { shipyard_steady_months = 0 }
+			country_event = { id = md_shipyard.2 days = 1 }
 		}
 	}
 }
@@ -211,6 +418,7 @@ shipyard_remove_hall_discount = {
 shipyard_monthly = {
 	set_temp_variable = { shipyard_month_change = shipyard_drift }
 	shipyard_overload_check = yes
+	shipyard_steady_work_check = yes
 	add_to_variable = { shipyard_crisis_level = shipyard_month_change }
 	clamp_variable = { var = shipyard_crisis_level min = 0 max = 100 }
 	shipyard_recalc = yes
@@ -235,7 +443,8 @@ shipyard_drydock_complete = {
 		add_to_variable = { shipyard_drydock_stage = 1 }
 		custom_effect_tooltip = shipyard_drydock_stage_complete_tt
 	}
-	set_temp_variable = { shipyard_crisis_change = -15 }
+	shipyard_relief_recalc = yes
+	set_temp_variable = { shipyard_crisis_change = { value = shipyard_drydock_relief multiply = -1 } }
 	shipyard_change_crisis = yes
 }
 
@@ -245,7 +454,8 @@ shipyard_workforce_complete = {
 		add_to_variable = { shipyard_workforce_stage = 1 }
 		custom_effect_tooltip = shipyard_workforce_stage_complete_tt
 	}
-	set_temp_variable = { shipyard_crisis_change = -6 }
+	shipyard_relief_recalc = yes
+	set_temp_variable = { shipyard_crisis_change = { value = shipyard_workforce_relief multiply = -1 } }
 	shipyard_change_crisis = yes
 }
 
@@ -341,8 +551,14 @@ shipyard_overload_check = {
 		}
 		else_if = {
 			limit = { NOT = { has_country_flag = shipyard_overload_grace_flag } }
-			add_to_temp_variable = { shipyard_month_change = 1 }
-			add_stability = -0.01
+			# The AI cannot free dockyards, so its backlog does not grow from overload. War footing spares the player too.
+			if = {
+				limit = {
+					is_ai = no
+					shipyard_war_footing = no
+				}
+				add_to_temp_variable = { shipyard_month_change = 1 }
+			}
 			every_owned_state = {
 				limit = {
 					check_variable = { building_level@dockyard > 0 }
@@ -354,10 +570,26 @@ shipyard_overload_check = {
 				limit = { NOT = { has_dynamic_modifier = { modifier = shipyard_overload_national_modifier } } }
 				add_dynamic_modifier = { modifier = shipyard_overload_national_modifier days = 60 }
 			}
+			# A player who refused gets the offer again every six months.
+			set_temp_variable = { shipyard_overload_cycle = shipyard_overload_months }
+			modulo_temp_variable = { var = shipyard_overload_cycle value = 6 }
 			if = {
-				limit = { is_ai = yes }
+				limit = {
+					OR = {
+						is_ai = yes
+						check_variable = { shipyard_overload_cycle = 0 }
+					}
+				}
 				country_event = { id = md_shipyard.1 days = 1 }
 			}
+		}
+		# Offer the player another three months before the grace period runs out.
+		else_if = {
+			limit = {
+				is_ai = no
+				has_country_flag = { flag = shipyard_overload_grace_flag days > 80 }
+			}
+			country_event = { id = md_shipyard.1 days = 1 }
 		}
 	}
 	else = {
@@ -373,6 +605,8 @@ shipyard_effective_from_crisis = {
 	multiply_variable = { shipyard_effective_dockyards = -0.5 }
 	add_to_variable = { shipyard_effective_dockyards = 1 }
 	multiply_variable = { shipyard_effective_dockyards = shipyard_dockyards }
+	# Round to the nearest whole dockyard, so a small backlog does not idle a full yard.
+	add_to_variable = { shipyard_effective_dockyards = 0.5 }
 	set_temp_variable = { shipyard_eff_fraction = shipyard_effective_dockyards }
 	modulo_temp_variable = { var = shipyard_eff_fraction value = 1 }
 	subtract_from_variable = { shipyard_effective_dockyards = shipyard_eff_fraction }
@@ -601,6 +835,10 @@ shipyard_country_recalc = {
 	if = {
 		limit = { original_tag = POL }
 		POL_shipyard_sync_destroyers = yes
+	}
+	else_if = {
+		limit = { original_tag = USA }
+		USA_shipyard_sync_small_ships = yes
 	}
 }
 

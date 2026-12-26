@@ -148,6 +148,10 @@ defined_text = {
 defined_text = {
 	name = shipyard_panel_hull_costs
 	text = {
+		trigger = { original_tag = USA }
+		localization_key = USA_SHIPYARD_HULL_COSTS_TT
+	}
+	text = {
 		trigger = { original_tag = SOV }
 		localization_key = SOV_SHIPYARD_HULL_COSTS_TT
 	}
@@ -203,6 +207,38 @@ defined_text = {
 }
 
 defined_text = {
+	name = USA_shipyard_small_ship_status
+	text = {
+		trigger = { date < 2002.1.1 }
+		localization_key = USA_SHIPYARD_SMALL_SHIPS_PENDING_TT
+	}
+	text = {
+		trigger = {
+			OR = {
+				check_variable = { USA_shipyard_frigate_steps > 0 }
+				check_variable = { USA_shipyard_corvette_steps > 0 }
+			}
+			set_temp_variable = {
+				USA_shipyard_frigate_surcharge = {
+					value = USA_shipyard_frigate_steps
+					multiply = 10
+				}
+			}
+			set_temp_variable = {
+				USA_shipyard_corvette_surcharge = {
+					value = USA_shipyard_corvette_steps
+					multiply = 10
+				}
+			}
+		}
+		localization_key = USA_SHIPYARD_SMALL_SHIPS_ACTIVE_TT
+	}
+	text = {
+		localization_key = USA_SHIPYARD_SMALL_SHIPS_READY_TT
+	}
+}
+
+defined_text = {
 	name = shipyard_facility_summary
 	text = {
 		trigger = {
@@ -226,6 +262,12 @@ defined_text = {
 	text = {
 		trigger = {
 			check_variable = { shipyard_capital_yard > 0 }
+			set_temp_variable = {
+				shipyard_tooltip_large_discount = {
+					value = shipyard_slipway_discount_steps
+					multiply = 7
+				}
+			}
 		}
 		localization_key = SHIPYARD_CAPITAL_FACILITY_READY_TT
 	}
@@ -258,6 +300,12 @@ defined_text = {
 	text = {
 		trigger = {
 			check_variable = { shipyard_submarine_yard > 0 }
+			set_temp_variable = {
+				shipyard_tooltip_large_discount = {
+					value = shipyard_hall_discount_steps
+					multiply = 7
+				}
+			}
 		}
 		localization_key = SHIPYARD_MISSILE_FACILITY_READY_TT
 	}
@@ -443,7 +491,19 @@ defined_text = {
 				add_to_temp_variable = { shipyard_cost_missile_sub = 3.0 }
 			}
 			add_to_temp_variable = { shipyard_cost_destroyer = { value = shipyard_slipway_discount_steps multiply = -0.15 } }
+			add_to_temp_variable = { shipyard_cost_cruiser = { value = shipyard_slipway_discount_steps multiply = -0.07 } }
+			add_to_temp_variable = { shipyard_cost_heavy = { value = shipyard_slipway_discount_steps multiply = -0.07 } }
+			add_to_temp_variable = { shipyard_cost_helicopter = { value = shipyard_slipway_discount_steps multiply = -0.07 } }
+			add_to_temp_variable = { shipyard_cost_carrier = { value = shipyard_slipway_discount_steps multiply = -0.07 } }
 			add_to_temp_variable = { shipyard_cost_attack_sub = { value = shipyard_hall_discount_steps multiply = -0.15 } }
+			add_to_temp_variable = { shipyard_cost_missile_sub = { value = shipyard_hall_discount_steps multiply = -0.07 } }
+
+			set_temp_variable = { shipyard_cost_corvette = shipyard_cost_small }
+			if = {
+				limit = { original_tag = USA }
+				add_to_temp_variable = { shipyard_cost_frigate = { value = USA_shipyard_frigate_steps multiply = 0.1 } }
+				add_to_temp_variable = { shipyard_cost_corvette = { value = USA_shipyard_corvette_steps multiply = 0.1 } }
+			}
 		}
 		localization_key = shipyard_production_hull_costs_tt
 	}
