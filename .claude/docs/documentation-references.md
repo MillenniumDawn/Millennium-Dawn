@@ -86,6 +86,7 @@ All files below live in `.claude/docs/`.
 | `md-custom-modifiers.md`         | Where custom modifier keys live; faction opinion keys        |
 | `meta-effect-patterns.md`        | `meta_effect`/`meta_trigger` dispatch; `[!]` tooltips        |
 | `mio-reference.md`               | MIO structure, per-block modifier keys, trait-grid rules     |
+| `model-optimization.md`          | Mesh cut tools, weight gates, hidden faces, #7289 lessons    |
 | `music-system.md`                | Stations, playlists, chance weights, radio GUI wiring        |
 | `namelist-reference.md`          | Division/ship name-list files and mandatory groups           |
 | `oob-design-reference.md`        | Land OOB design and stockpiling equipment from removed units |

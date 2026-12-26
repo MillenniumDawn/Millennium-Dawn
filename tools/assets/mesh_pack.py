@@ -11,8 +11,17 @@ import numpy as np
 import pdx_mesh
 
 UV_SETS = ("u0", "u1", "u2", "u3")
-# Review views: name, azimuth and elevation in degrees, in Blender space.
-VIEWS = (("front", 35, 20), ("side", 90, 0), ("top", 0, 90), ("rear", 215, 20))
+# Review views: name, azimuth and elevation in degrees, in Blender space. The
+# map camera looks down from 30 to 90 degrees at units turned any way, so both
+# sides and a steep view are checked.
+VIEWS = (
+    ("front", 35, 20),
+    ("side", 90, 0),
+    ("left", 270, 20),
+    ("top", 0, 90),
+    ("high", 145, 60),
+    ("rear", 215, 20),
+)
 
 
 def to_blender(vectors):

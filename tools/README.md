@@ -530,7 +530,10 @@ DDS conversion, GFX entry generation, texture and flag tools.
 | **flag-reference-checker.py**  | Validates flag references across the mod                                          |
 | **gfx_entry_generator_gui.py** | GFX sprite entry generator with GUI, calls into the root `gfx_entry_generator.py` |
 | **mesh_cap.py**                | Hard triangle cap behind `optimize_mesh.py --max-triangles`, part by part         |
+| **mesh_interiors.py**          | Removes faces no camera reaches, treating back faces as not drawn                 |
+| **mesh_review.py**             | Review gate: topology, UVs, render metrics, per-instance weight and integrity     |
 | **model_standards.py**         | Triangle targets, error limits and texture rules shared by the model tools        |
+| **optimise_models.py**         | Batch cut with Blender renders and a review gate; `check` compares any two meshes |
 | **optimize_mesh.py**           | Repairs and simplifies the mesh files you name, guarding thin parts               |
 | **pdx_mesh.py**                | Reader and writer for Paradox binary `.mesh` files                                |
 | **resize_decision_icons.py**   | Resizes wrong-slot decision icon art in place or as a sibling sprite              |
@@ -541,7 +544,8 @@ The model tools read their limits from `model_standards.py`, which mirrors the
 `audit_models.py` only reports. `optimize_mesh.py` takes mesh files, never folders, and
 prints what would change unless you pass `--write`. Do not run it over the whole model
 tree: check each changed model in game before committing it. Both need the `analysis`
-group; simplification also needs the `mesh` group.
+group; simplification also needs the `mesh` group. `mesh_interiors.py` follows the same
+rules and needs the `mesh` group for its ray casts.
 
 `optimize_mesh.py --max-triangles N` goes further for models the guarded pass leaves over
 N. It cuts every connected part in proportion and may merge across hard edges and texture
