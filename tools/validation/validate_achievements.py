@@ -7,12 +7,17 @@ achievement. A country's `original_tag` never changes after campaign start
 re-checking the same `original_tag = TAG` in `happened` is redundant, the tag
 can only match the tags `possible` already admitted. This validator flags that
 duplicate so `happened` only states the in-game condition actually being earned.
+
+Because `possible` runs at game start, a gate whose `tag` and `original_tag`
+entries all name countries that own no state at start can never pass. A
+released nation is gated together with the starting countries that release and
+tag-switch into it. This validator flags gates where no listed tag exists.
 """
 
 import os
 import re
 import sys
-from typing import List, Optional, Tuple
+from typing import List, Optional, Set, Tuple
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -28,6 +33,9 @@ from validator_common import (
 _VALIDATE_PATTERNS = ["common/achievements/**/*.txt"]
 
 _ORIGINAL_TAG_RE = re.compile(r"\boriginal_tag\s*=\s*([A-Za-z0-9_]+)\b")
+_POSSIBLE_TAG_RE = re.compile(r"\b(?:original_)?tag\s*=\s*([A-Z0-9]{3})\b")
+_STATE_OWNER_RE = re.compile(r"^\s*owner\s*=\s*([A-Z0-9]{3})\b", re.MULTILINE)
+_STATES_DIR = os.path.join("history", "states")
 
 
 def _find_block(
@@ -81,6 +89,49 @@ def _scan_file(
     return findings
 
 
+def _scan_possible_tags(args) -> List[Tuple[str, int, List[str]]]:
+    """Worker: (rel, line, tags) for each `possible` block that gates on tags."""
+    filepath, mod_path = args
+    try:
+        text = FileOpener.open_text_file(
+            filepath, strip_comments_flag=True, lowercase=False
+        )
+    except (OSError, UnicodeDecodeError):
+        return []
+    rel = os.path.relpath(filepath, mod_path).replace(os.sep, "/")
+    found: List[Tuple[str, int, List[str]]] = []
+    for _, _, body_start, body_end in _child_blocks(text, 0, len(text)):
+        possible = _find_block(text, body_start, body_end, "possible")
+        if possible is None:
+            continue
+        matches = list(_POSSIBLE_TAG_RE.finditer(text, possible[0], possible[1]))
+        if matches:
+            line = text.count("\n", 0, matches[0].start()) + 1
+            found.append((rel, line, [m.group(1) for m in matches]))
+    return found
+
+
+def _start_owners(mod_path: str) -> Set[str]:
+    """Tags that own at least one state in history/states."""
+    owners: Set[str] = set()
+    states_dir = os.path.join(mod_path, _STATES_DIR)
+    if not os.path.isdir(states_dir):
+        return owners
+    for name in os.listdir(states_dir):
+        if not name.endswith(".txt"):
+            continue
+        try:
+            text = FileOpener.open_text_file(
+                os.path.join(states_dir, name),
+                strip_comments_flag=True,
+                lowercase=False,
+            )
+        except (OSError, UnicodeDecodeError):
+            continue
+        owners.update(_STATE_OWNER_RE.findall(text))
+    return owners
+
+
 class Validator(BaseValidator):
     TITLE = "ACHIEVEMENT VALIDATION"
 
@@ -117,8 +168,47 @@ class Validator(BaseValidator):
             category="achievement-original-tag-redundant",
         )
 
+    def validate_possible_tags_exist(self):
+        self._log_section("Checking achievement possible tags exist at game start...")
+
+        files = self._collect_files(_VALIDATE_PATTERNS)
+        owners = _start_owners(self.mod_path)
+        batches = self._pool_map(
+            _scan_possible_tags, [(f, self.mod_path) for f in files]
+        )
+
+        results: List[Issue] = []
+        for batch in batches:
+            for rel, line, tags in batch:
+                if any(tag in owners for tag in tags):
+                    continue
+                listed = ", ".join(tags)
+                results.append(
+                    Issue(
+                        severity=Severity.ERROR,
+                        category="achievement-possible-tag-absent",
+                        message=(
+                            f"No tag in this `possible` gate ({listed}) owns a"
+                            " state at game start, so it can never pass. Also"
+                            " gate on the starting countries that release and"
+                            " tag-switch into them."
+                        ),
+                        file=rel,
+                        line=line,
+                    )
+                )
+
+        self._report(
+            results,
+            "All achievement possible tags exist at game start",
+            "Achievement possible gates on tags that do not exist at game start:",
+            severity=Severity.ERROR,
+            category="achievement-possible-tag-absent",
+        )
+
     def run_validations(self):
         self.validate_achievements()
+        self.validate_possible_tags_exist()
 
 
 if __name__ == "__main__":

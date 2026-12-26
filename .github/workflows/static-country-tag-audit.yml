@@ -1,0 +1,42 @@
+name: Static country tag audit
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/static-country-tag-audit.yml
+      - tools/analysis/audit_static_country_tags.py
+
+permissions:
+  contents: read
+cache-mode: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          filter: blob:none
+          persist-credentials: false
+          sparse-checkout: |
+            common
+            events
+            history
+            tools/analysis
+      - name: Audit static country tags
+        shell: bash
+        run: |
+          status=0
+          python tools/analysis/audit_static_country_tags.py \
+            > "$RUNNER_TEMP/static-country-tags.json" || status=$?
+          python tools/analysis/audit_static_country_tags.py --summary |
+            tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$status"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: always() && !cancelled()
+        with:
+          name: static-country-tags
+          path: ${{ runner.temp }}/static-country-tags.json
+          if-no-files-found: error

@@ -1,29 +1,14 @@
 ---
 title: Counter-Terrorism
-description: Stub guide to counter-terrorism in Millennium Dawn
+description: How to read threat and intelligence, adjust counter-terror spending, and work with other countries.
 ---
 
-This page is a stub. It covers the basics and will grow.
+Open **International Systems → Counter-Terror Operations** and select an organization from **Terrorist Organizations**. **Terror Threat Level** tells you how likely that group is to attack. **Intel Accuracy** tells you how well your country knows the group. **Terror Defense Level** measures protection at home, not the strength of the selected group.
 
-Millennium Dawn tracks terrorist organizations as their own actors. Each one has a headquarters and a threat level, and each country keeps its own intelligence on them. Manage your external and domestic operations from the **Counter-Terror** screen, which lists terror threat by nation.
+## What to do first
 
-## Raids
+- **Improve defense at home:** Left-click **Counter-Terror Spending** to raise defense and detection at the cost of higher Internal Security Spending. Right-click to lower them. Either change costs 50 Political Power.
+- **Learn about one group:** **Intel Analyst Focus** shifts attention toward the selected organization and away from the others. For a temporary boost, use **Intel Gathering Op**, then **Exploit Intelligence** on that same group. Gathering alone stores the information; exploiting it raises Intel Accuracy.
+- **Work with another country:** Choose a region and select a foreign country before using **Send Advisors** or **Joint Training**. Selecting the organization alone does not select a partner. The other country can decline.
 
-Counter-terror raids strike an organization directly:
-
-- **High-Value Target Raid** kills or captures members of the organization.
-- **Weapons Cache Raid** destroys a weapons cache.
-- **Training Camp Raid** destroys a training site.
-- **Drone Ops** flies recon and strike missions.
-- **Elimination Raid** goes after the headquarters. A successful one removes the organization.
-
-## Other Basics
-
-- Infiltrating an organization lasts until that organization is destroyed.
-- Terrorism can escalate internationally. Every country then gets its own event, with effects on stability, the policing budget, and party popularity.
-
-## Related Documentation
-
-- [International Systems Guide](/player-tutorials/international-systems/) for the War on Terror and raid sanctions
-- [Intelligence Agencies](/player-tutorials/intelligence-agencies/)
-- [Game Rules](/player-tutorials/game-rules/) for the raid rules
+Raids use the separate raids interface. A successful **Elimination Raid** removes the organization; a limited success can move its headquarters instead. See [Game Rules](/player-tutorials/game-rules/) for raid settings and [International Systems](/player-tutorials/international-systems/#sanctions) for raid sanctions.

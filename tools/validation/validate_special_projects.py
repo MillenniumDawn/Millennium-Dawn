@@ -23,9 +23,9 @@ Both are WARNING. Events, decisions and scripted effects are not read.
 `inherit_special_projects_from_prev` copies completed projects between countries
 with one line per project, so the list has to follow the project files.
 
-A project is open to every country when its `allowed` holds only `always = yes`,
-`has_dlc` and `has_game_rule`, alone or under `NOT`, `OR` and `AND`. Any other
-trigger, a comparison, or `always = no` anywhere ties it to a country or scenario.
+A project is open to every country when its `allowed` holds only `always = yes`
+and `has_dlc`, alone or under `NOT`, `OR` and `AND`. Any other trigger, a
+comparison, or `always = no` anywhere ties it to a country.
 
 `sp-inherit-missing`: an open project is not in the effect.
 
@@ -36,6 +36,12 @@ trigger, a comparison, or `always = no` anywhere ties it to a country or scenari
 `sp-inherit-effect-missing`: the effect or its file is gone.
 
 All four are ERROR.
+
+`sp-allowed-game-rule` (ERROR): a project's `allowed` reads a game rule, directly
+or through a scripted trigger. The engine fills the project pool from `allowed`
+once at game start and reads only tag, original_tag and has_dlc there, so a rule
+check sees the default option: the project is missing for every country when the
+rule is on, or exists despite it. Put the rule check in `visible`.
 """
 
 import os
@@ -49,13 +55,18 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 from shared_utils import (  # noqa: E402
     blank_quoted_strings,
     compute_line_offsets,
+    iter_statements,
     line_for_offset,
     list_files,
+    read_script,
     read_text_strict,
 )
 from validator_common import (  # noqa: E402
+    GAME_RULE_RE,
     BaseValidator,
     _child_blocks,
+    called_triggers,
+    matching_triggers,
     run_validator_main,
     strip_comments,
 )
@@ -85,13 +96,12 @@ _KEY_RE = re.compile(r"([A-Za-z_][A-Za-z0-9_]*)\s*=")
 # `always = no` closes a project even under NOT, which nobody writes.
 _CLOSED_RE = re.compile(r"\balways\s*=\s*no\b|[<>]")
 # An `allowed` body made of these alone leaves the project open to every country.
-_OPEN_ALLOWED = frozenset(
-    {"always", "has_dlc", "has_game_rule", "rule", "option", "NOT", "OR", "AND"}
-)
+_OPEN_ALLOWED = frozenset({"always", "has_dlc", "NOT", "OR", "AND"})
 
 _PROJECTS_DIR = "common/special_projects/projects"
 _INHERIT_FILE = "common/scripted_effects/00_special_project_effects.txt"
 _INHERIT_EFFECT = "inherit_special_projects_from_prev"
+_TRIGGERS_DIR = "common/scripted_triggers"
 _SOURCE_DIRS = (
     ("tech", "common/technologies"),
     ("focus", "common/national_focus"),
@@ -358,9 +368,45 @@ class Validator(BaseValidator):
                 line_for_offset(offsets, offset),
             )
 
+    def _rule_triggers(self) -> Set[str]:
+        """Scripted triggers that read a game rule, directly or by calling one."""
+        bodies: Dict[str, str] = {}
+        for path in list_files(os.path.join(self.mod_path, _TRIGGERS_DIR)):
+            for name, _scalar, body in iter_statements(read_script(path)):
+                if body is not None:
+                    bodies[name] = body
+        return matching_triggers(bodies, GAME_RULE_RE)
+
+    def validate_allowed_game_rule(self):
+        self._log_section("Special project allowed blocks")
+        readers = self._rule_triggers()
+        for path in list_files(os.path.join(self.mod_path, _PROJECTS_DIR)):
+            text = _read(path)
+            offsets = compute_line_offsets(text)
+            for name, name_start, start, end in _child_blocks(text, 0, len(text)):
+                for sub, _, s_start, s_end in _child_blocks(text, start, end):
+                    if sub != "allowed":
+                        continue
+                    allowed = text[s_start:s_end]
+                    if GAME_RULE_RE.search(allowed):
+                        reason = "reads has_game_rule"
+                    elif called := called_triggers(allowed, readers):
+                        reason = f"calls {called[0]}, which reads has_game_rule"
+                    else:
+                        continue
+                    self.add_error(
+                        "sp-allowed-game-rule",
+                        f"special project {name} allowed {reason}; allowed runs once "
+                        "at game start and sees only the default rule, so move the "
+                        "check to visible",
+                        self._relative(path),
+                        line_for_offset(offsets, name_start),
+                    )
+
     def run_validations(self):
         self.validate_unlock_tooltips()
         self.validate_inherit_list()
+        self.validate_allowed_game_rule()
 
 
 if __name__ == "__main__":

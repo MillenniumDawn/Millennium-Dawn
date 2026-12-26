@@ -77,7 +77,7 @@ def main(event=None):
         geg.generate_goals(MOD_ROOT, gfxbool=0)
         messagebox.showinfo(
             "Done",
-            "goals.gfx and goals_shine.gfx have been generated.\n\nSee the console for details.",
+            "MD_goals.gfx and MD_goals_shine.gfx have been generated.\n\nSee the console for details.",
         )
     elif sel == 2:
         geg.generate_event_pictures(MOD_ROOT)

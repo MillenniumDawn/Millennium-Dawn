@@ -2,12 +2,10 @@
 #WARNING: This system *very* heavily relies on multiple arrays, and those arrays have indexes that MUST line up for the system to work
 #DO NOT MESS WITH THIS CODE UNLESS YOU UNDERSTAND HOW ARRAYS, LOOPS, AND SORTING THOSE WORK
 #Setup Functions
+#ct_mass_gather_store_var (by slot) and the ct_*_org_arr arrays (by org id, 10 entries) exist only after their first write, so size them before writing
 counter_terror_nation_startup = {
 	set_temp_variable = { ct_org_count = global.active_terror_orgs^num }
 	ct_resize_nation_intel = yes
-	resize_array = { ct_attacked_by_org_arr = 10 }
-	resize_array = { ct_infiltrated_org_arr = 10 }
-	resize_array = { ct_failed_infil_org_arr = 10 }
 	counter_terror_individual = yes
 }
 
@@ -15,7 +13,10 @@ ct_resize_nation_intel = {
 	resize_array = { international_terror_org_intel = ct_org_count }
 	resize_array = { international_terror_org_specific_intel = ct_org_count }
 	resize_array = { international_terror_org_temp_specific_intel = ct_org_count }
-	resize_array = { ct_mass_gather_store_var = ct_org_count }
+	if = {
+		limit = { check_variable = { ct_mass_gather_store_var^num > 0 } }
+		resize_array = { ct_mass_gather_store_var = ct_org_count }
+	}
 }
 
 counter_terror_global_setup = {
@@ -72,6 +73,14 @@ add_on_creation = {
 			set_variable = { global.staggered_setup_tracker = 0 }
 			add_to_array = { global.ct_last_week = THIS }
 		}
+	}
+	# A reused dynamic tag keeps its old bucket but starts with no arrays
+	else_if = {
+		limit = {
+			country_exists = THIS
+			NOT = { check_variable = { international_terror_org_intel^num = global.active_terror_orgs^num } }
+		}
+		counter_terror_nation_startup = yes
 	}
 }
 
@@ -210,21 +219,46 @@ remove_org = {
 		else = {
 			var:ct_removed_org_hq = { clr_state_flag = is_regional_terror_base }
 		}
-		for_each_scope_loop = {
+		# A dead tag's entry resolves to its live dynamic country; a second pass would remove another slot
+		for_each_loop = {
 			array = global.ct_first_week
-			ct_remove_nation_org_state = yes
+			value = ct_bucket_entry
+			var:ct_bucket_entry = {
+				if = {
+					limit = { check_variable = { ct_bucket_entry = THIS } }
+					ct_remove_nation_org_state = yes
+				}
+			}
 		}
-		for_each_scope_loop = {
+		for_each_loop = {
 			array = global.ct_second_week
-			ct_remove_nation_org_state = yes
+			value = ct_bucket_entry
+			var:ct_bucket_entry = {
+				if = {
+					limit = { check_variable = { ct_bucket_entry = THIS } }
+					ct_remove_nation_org_state = yes
+				}
+			}
 		}
-		for_each_scope_loop = {
+		for_each_loop = {
 			array = global.ct_third_week
-			ct_remove_nation_org_state = yes
+			value = ct_bucket_entry
+			var:ct_bucket_entry = {
+				if = {
+					limit = { check_variable = { ct_bucket_entry = THIS } }
+					ct_remove_nation_org_state = yes
+				}
+			}
 		}
-		for_each_scope_loop = {
+		for_each_loop = {
 			array = global.ct_last_week
-			ct_remove_nation_org_state = yes
+			value = ct_bucket_entry
+			var:ct_bucket_entry = {
+				if = {
+					limit = { check_variable = { ct_bucket_entry = THIS } }
+					ct_remove_nation_org_state = yes
+				}
+			}
 		}
 		international_systems_force_update = yes
 	}
@@ -234,7 +268,10 @@ ct_remove_nation_org_state = {
 	remove_from_array = { array = international_terror_org_intel index = targeted_org }
 	remove_from_array = { array = international_terror_org_specific_intel index = targeted_org }
 	remove_from_array = { array = international_terror_org_temp_specific_intel index = targeted_org }
-	remove_from_array = { array = ct_mass_gather_store_var index = targeted_org }
+	if = {
+		limit = { check_variable = { ct_mass_gather_store_var^num > 0 } }
+		remove_from_array = { array = ct_mass_gather_store_var index = targeted_org }
+	}
 	if = {
 		limit = { check_variable = { selected_org > targeted_org } }
 		subtract_from_variable = { selected_org = 1 }
@@ -243,9 +280,18 @@ ct_remove_nation_org_state = {
 		limit = { check_variable = { selected_org = targeted_org } }
 		set_variable = { selected_org = 0 }
 	}
-	set_variable = { ct_attacked_by_org_arr^ct_cleared_org_id = 0 }
-	set_variable = { ct_infiltrated_org_arr^ct_cleared_org_id = 0 }
-	set_variable = { ct_failed_infil_org_arr^ct_cleared_org_id = 0 }
+	if = {
+		limit = { check_variable = { ct_attacked_by_org_arr^ct_cleared_org_id > 0 } }
+		set_variable = { ct_attacked_by_org_arr^ct_cleared_org_id = 0 }
+	}
+	if = {
+		limit = { check_variable = { ct_infiltrated_org_arr^ct_cleared_org_id > 0 } }
+		set_variable = { ct_infiltrated_org_arr^ct_cleared_org_id = 0 }
+	}
+	if = {
+		limit = { check_variable = { ct_failed_infil_org_arr^ct_cleared_org_id > 0 } }
+		set_variable = { ct_failed_infil_org_arr^ct_cleared_org_id = 0 }
+	}
 }
 
 # One tick per staggered pass (~28 days); 13 ticks cover the old 365-day flag window.
@@ -253,12 +299,11 @@ ct_remove_nation_org_state = {
 ct_decay_org_id_state = {
 	if = {
 		limit = { check_variable = { ct_decay_pending > 0 } }
-		for_each_loop = {
-			array = ct_attacked_by_org_arr
-			value = ct_decay_v
-			index = ct_decay_i
+		for_loop_effect = {
+			end = 10
+			value = ct_decay_i
 			if = {
-				limit = { check_variable = { ct_decay_v > 0 } }
+				limit = { check_variable = { ct_attacked_by_org_arr^ct_decay_i > 0 } }
 				subtract_from_variable = { ct_attacked_by_org_arr^ct_decay_i = 1 }
 			}
 			if = {
@@ -267,6 +312,11 @@ ct_decay_org_id_state = {
 			}
 		}
 		subtract_from_variable = { ct_decay_pending = 1 }
+		if = {
+			limit = { check_variable = { ct_decay_pending = 0 } }
+			clear_array = ct_attacked_by_org_arr
+			clear_array = ct_failed_infil_org_arr
+		}
 	}
 }
 
@@ -414,10 +464,11 @@ ct_pick_starting_hq = {
 		max = max_pick
 		integer = yes
 	}
+	# Store THIS like the other HQ writers; a raw state id never matches the HQ lookups
 	var:ct_org_start_pool^start_spot = {
 		set_state_flag = is_regional_terror_base
+		add_to_array = { global.active_terror_hq = THIS }
 	}
-	add_to_array = { global.active_terror_hq = ct_org_start_pool^start_spot }
 	resize_temp_array = { ct_org_start_pool = 0 }
 }
 
@@ -506,7 +557,7 @@ counter_terror_individual = {
 	#Start by adjusting social conservatism
 	if = {
 		limit = { is_debug = yes }
-		log = "[GetDateText]: [THIS.GetName] starting counter terror run."
+		log = "[GetDateText]: [THIS.GetTag] starting counter terror run."
 	}
 	if = {
 		limit = {
@@ -568,7 +619,10 @@ social_conservatism_adjust = {
 		country_event = { id = radicalization.1 random_hours = 24 }
 	}
 
-	update_social_conservatism_idea = yes
+	if = {
+		limit = { has_dynamic_modifier = social_conservatism_modifier }
+		update_social_conservatism_modifier = yes
+	}
 }
 
 calculate_national_global_threat_detection = {
@@ -1200,7 +1254,7 @@ resolve_terror_attack = {
 		random = {
 			chance = attack_chance_succeed
 			set_country_flag = { flag = global_attack_succeeded days = 2 value = 1 }
-			log = "[GetDateText]: [THIS.GetName] Was hit by an international terror attack"
+			log = "[GetDateText]: [THIS.GetTag]: Was hit by an international terror attack"
 			add_to_variable = { global.active_terror_org_vis_lvl^cur_attack_index = 5 }
 			subtract_from_variable = { global.active_terror_org_threat_lvl^cur_attack_index = 5 }
 			# Snapshot org id and reach now — org array indices can shift before the delayed MD_terror.1 fires
@@ -1243,7 +1297,7 @@ resolve_terror_attack = {
 				max = 100
 			}
 			#fire the stopped the event here
-			log = "[GetDateText]: [THIS.GetName] prevented an international terror attack"
+			log = "[GetDateText]: [THIS.GetTag]: prevented an international terror attack"
 			country_event = {
 				id = MD_terror.2
 				days = 1

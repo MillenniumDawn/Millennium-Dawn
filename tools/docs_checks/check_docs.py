@@ -28,18 +28,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable
 
-try:
-    from common import DIST_DIR, REPO_ROOT, SITE_BASEURL, CheckResult, run_cmd
-except ImportError:  # when imported as a package module
-    from .common import DIST_DIR, REPO_ROOT, SITE_BASEURL, CheckResult, run_cmd
-
 HERE = Path(__file__).resolve().parent
 
 # The individual checks are sibling modules. Each exposes `run(...) -> (bool, str)`
 # so the runner can call them in-process (one orchestrator, no subprocess fan-out).
 # The check list below is the single source of truth for what runs and when.
-if str(HERE) not in sys.path:
-    sys.path.insert(0, str(HERE))
+for directory in (HERE.parent, HERE):
+    if str(directory) not in sys.path:
+        sys.path.insert(0, str(directory))
 
 import check_accessibility_basics as _a11y  # noqa: E402
 import check_content_html as _content_html  # noqa: E402
@@ -50,6 +46,9 @@ import check_link_syntax as _link_syntax  # noqa: E402
 import check_og_images as _og  # noqa: E402
 import check_perf_budgets as _perf  # noqa: E402
 import check_site_links as _links  # noqa: E402
+from shared_utils import cpu_budget
+
+from docs_checks.common import DIST_DIR, REPO_ROOT, SITE_BASEURL, CheckResult, run_cmd
 
 # Bun/Node checks stay as subprocesses: they drive external tools, not Python.
 _BUN_CHECKS = {
@@ -210,8 +209,10 @@ def _run_dist_parallel(checks: list[Check], max_workers: int) -> list[CheckResul
 def run_checks(
     checks: list[Check],
     skip_build: bool = False,
-    max_workers: int = 4,
+    max_workers: int | None = None,
 ) -> list[CheckResult]:
+    if max_workers is None:
+        max_workers = cpu_budget()
     results: list[CheckResult] = []
     phases = ["sources", "build", "dist"] if not skip_build else ["sources", "dist"]
     build_ran = any(c.name == "build" for c in checks) and not skip_build
@@ -238,10 +239,9 @@ def run_checks(
                 results.append(
                     CheckResult(check.name, False, "skipped: build failed", 0.0)
                 )
-        elif phase == "dist":
-            results.extend(_run_dist_parallel(phase_checks, max_workers))
         else:
-            results.extend(_run_parallel(phase_checks, max_workers))
+            run = _run_dist_parallel if phase == "dist" else _run_parallel
+            results.extend(run(phase_checks, min(max_workers, len(phase_checks))))
 
     return results
 
@@ -285,9 +285,7 @@ def main() -> int:
     parser.add_argument(
         "--list", action="store_true", help="List available checks and exit."
     )
-    parser.add_argument(
-        "--max-workers", type=int, default=4, help="Max parallel workers."
-    )
+    parser.add_argument("--max-workers", type=int, help="Max parallel workers.")
     args = parser.parse_args()
 
     if args.list:

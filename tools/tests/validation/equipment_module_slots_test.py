@@ -7,8 +7,6 @@ module->category, module-driven slot unlocks) and each finding kind against
 synthetic hull/module fixtures.
 """
 
-import random
-
 import pytest
 from equipment_module_slots import (
     _depth0_text,
@@ -27,6 +25,8 @@ from equipment_module_slots import (
     parse_variant_names,
     role_strip_frames,
 )
+from hypothesis import example, given, settings
+from shared.suite import script_text
 from shared.suite import write_under as _write
 from validate_ai_equipment import Validator
 
@@ -463,6 +463,79 @@ def _created_kinds(content):
     return [
         f.kind
         for f in check_created_variants(created_variant_spans(content), _indexes())
+    ]
+
+
+@pytest.mark.parametrize(
+    ("other_module", "nested", "expected"),
+    [
+        ("module_test_gun", False, []),
+        ("module_test_banned", False, ["category_mismatch"]),
+        ("empty", False, ["category_mismatch", "missing_required_module"]),
+        ("module_test_gun", True, []),
+    ],
+)
+def test_guarded_meta_variant_checks_each_module_choice(other_module, nested, expected):
+    content = f"""
+if = {{
+    limit = {{
+        OR = {{
+            check_variable = {{ chosen_gun = token:module_test_gun }}
+            check_variable = {{ chosen_gun = token:{other_module} }}
+        }}
+    }}
+    meta_effect = {{
+        text = {{
+            create_equipment_variant = {{
+                type = req_ship_hull_1
+                modules = {{
+                    fixed_ship_battery_slot = [GUN]
+                    fixed_ship_ammo_slot = module_test_gun_ammo
+                }}
+            }}
+        }}
+        GUN = "[?chosen_gun.GetTokenKey]"
+    }}
+}}
+"""
+    if nested:
+        content = f"if = {{ limit = {{ always = yes }} {content} }}"
+    assert sorted(_created_kinds(content)) == expected
+
+
+@pytest.mark.parametrize("intervening_effect", [False, True])
+def test_meta_module_needs_an_unconditional_guard_at_call(intervening_effect):
+    content = """
+if = {
+    limit = {
+        OR = {
+            check_variable = { chosen_gun = token:module_test_gun }
+            always = yes
+        }
+    }
+    meta_effect = {
+        text = {
+            create_equipment_variant = {
+                type = req_ship_hull_1
+                modules = {
+                    fixed_ship_battery_slot = [GUN]
+                    fixed_ship_ammo_slot = module_test_gun_ammo
+                }
+            }
+        }
+        GUN = "[?chosen_gun.GetTokenKey]"
+    }
+}
+"""
+    if intervening_effect:
+        content = content.replace("            always = yes\n", "").replace(
+            "    meta_effect = {",
+            "    set_variable = { chosen_gun = token:module_test_banned }\n"
+            "    meta_effect = {",
+        )
+    assert sorted(_created_kinds(content)) == [
+        "category_mismatch",
+        "missing_required_module",
     ]
 
 
@@ -1487,6 +1560,18 @@ def test_role_icon_range(hull, role, kinds):
     ] == kinds
 
 
+def test_support_ship_hulls_use_the_naval_strip():
+    hulls = """
+equipments = {
+	rule_tender = { is_archetype = yes type = support_ship }
+	rule_tender_1 = { archetype = rule_tender module_slots = inherit }
+}
+"""
+    index = build_indexes([hulls], [], [])
+    target = "group = { design = { role_icon_index = 3 target_variant = { type = rule_tender_1 } } }"
+    assert check_target_variant_role_icons(target, index, _FRAMES) == []
+
+
 def test_role_strip_frames_reads_only_declared_strips():
     frames = role_strip_frames(
         [
@@ -1763,20 +1848,18 @@ def _walk_depth0_text(text, lo, hi):
     return "".join(out)
 
 
-def test_depth0_text_matches_the_character_walk():
+@settings(max_examples=300)
+@example('"a{b}"\\')
+@example('x = { y } z "{" w')
+@example("} a { b")
+@example('\\" { "} c')
+@given(script_text('{}"\\ a=\n', max_pieces=24))
+def test_depth0_text_matches_the_character_walk(text):
     """Quoted braces stay text, an escaped quote does not toggle, a stray `}`
     hides the rest, and index 0 checks the last character for a backslash."""
-    rng = random.Random(20261002)
-    fixed = ['"a{b}"\\', 'x = { y } z "{" w', "} a { b", '\\" { "} c']
-    texts = fixed + [
-        "".join(rng.choice('{}"\\ a=\n') for _ in range(rng.randint(0, 24)))
-        for _ in range(300)
-    ]
-    for text in texts:
-        for lo in range(len(text) + 1):
-            for hi in range(lo, len(text) + 1):
-                assert _depth0_text(text, lo, hi) == _walk_depth0_text(text, lo, hi), (
-                    text,
-                    lo,
-                    hi,
-                )
+    for lo in range(len(text) + 1):
+        for hi in range(lo, len(text) + 1):
+            assert _depth0_text(text, lo, hi) == _walk_depth0_text(text, lo, hi), (
+                lo,
+                hi,
+            )

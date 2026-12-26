@@ -9,12 +9,12 @@ the AI can reach is exempt.
 
 import pytest
 import validate_variables as V
-from shared.suite import variable_scan
+from shared.suite import build_validator, variable_scan
 from shared.suite import write_under as _write
 
 
 def _validator(tmp_path, **kwargs):
-    return V.Validator(str(tmp_path), use_colors=False, workers=1, **kwargs)
+    return build_validator(V.Validator, tmp_path, **kwargs)
 
 
 # --- available blocks -------------------------------------------------------
@@ -751,6 +751,18 @@ def _requirement_issues(tmp_path, triggers, available, loc=""):
             "",
             "TST_direct_tt_NOT",
             id="negated tooltip written in place",
+        ),
+        pytest.param(
+            "DIPLOMACY_TST_ENABLE_TRIGGER = {\n"
+            "\tNOT = { custom_trigger_tooltip = { tooltip = TST_diplo_tt always = yes } }\n"
+            "}\n"
+            "TST_uncalled = {\n"
+            "\tNOT = { custom_trigger_tooltip = { tooltip = TST_other_tt always = yes } }\n"
+            "}\n",
+            "",
+            "",
+            "TST_diplo_tt_NOT",
+            id="only a diplomacy enable trigger renders on its own",
         ),
         pytest.param(
             _GDP_TRIGGER.replace("custom_trigger_tooltip", "custom_override_tooltip"),

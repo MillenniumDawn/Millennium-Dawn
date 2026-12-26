@@ -25,9 +25,9 @@ from __future__ import annotations
 import argparse
 import csv
 import glob
-import os
 import re
 import sys
+from pathlib import Path
 
 import numpy as np
 from PIL import Image
@@ -39,18 +39,15 @@ def clampf(x, lo, hi):
 
 # --- NASA POWER grid (data/nasa_wind_solar_grid.csv), uniform 8-degree spacing ---
 def _load_grid():
-    path = os.path.join(
-        os.path.dirname(os.path.abspath(__file__)), "data", "nasa_wind_solar_grid.csv"
-    )
-    pts, lats, lons = {}, set(), set()
-    for line in open(path):
-        if not line[0].isdigit() and not line.startswith("-"):
+    path = Path(__file__).parent / "data" / "nasa_wind_solar_grid.csv"
+    pts = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if not line[:1].isdigit() and not line.startswith("-"):
             continue
         la, lo, ws, ghi = line.split(",")
-        pts[(int(la), int(lo))] = (float(ws), float(ghi))
-        lats.add(int(la))
-        lons.add(int(lo))
-    lats, lons = sorted(lats, reverse=True), sorted(lons)
+        pts[int(la), int(lo)] = float(ws), float(ghi)
+    lats = sorted({la for la, _ in pts}, reverse=True)
+    lons = sorted({lo for _, lo in pts})
     ws = [[pts[(la, lo)][0] for lo in lons] for la in lats]
     ghi = [[pts[(la, lo)][1] for lo in lons] for la in lats]
     return lats, lons, ws, ghi
@@ -137,44 +134,41 @@ def cf_of(lat, lon, coastal, terrain, elevn):
 
 # --- per-province geometry from the map ---------------------------------------
 def load_province_geo(root):
-    rgb2id, ptype, pcoast, pterr = {}, {}, {}, {}
-    with open(os.path.join(root, "map", "definition.csv"), encoding="latin-1") as f:
+    # Bin zero holds unmapped colors, so even province 0 has its own bin.
+    rgb2bin = np.zeros((256, 256, 256), dtype=np.int32)
+    ptype, pcoast, pterr = {}, {}, {}
+    folder = Path(root) / "map"
+    with (folder / "definition.csv").open(encoding="latin-1") as f:
         for row in csv.reader(f, delimiter=";"):
             if len(row) < 8 or not row[0].isdigit():
                 continue
             pid = int(row[0])
-            rgb2id[(int(row[1]) << 16) | (int(row[2]) << 8) | int(row[3])] = pid
+            rgb2bin[int(row[1]), int(row[2]), int(row[3])] = pid + 1
             ptype[pid], pcoast[pid], pterr[pid] = (
                 row[4],
                 row[5].strip().lower() == "true",
                 row[6],
             )
-    im = np.asarray(
-        Image.open(os.path.join(root, "map", "provinces.bmp")).convert("RGB")
-    )
-    H, W, _ = im.shape
-    enc = (
-        (im[:, :, 0].astype(np.uint32) << 16)
-        | (im[:, :, 1].astype(np.uint32) << 8)
-        | im[:, :, 2].astype(np.uint32)
-    ).ravel()
-    keys = np.array(sorted(rgb2id), dtype=np.uint32)
-    vals = np.array([rgb2id[k] for k in keys], dtype=np.int32)
-    idx = np.clip(np.searchsorted(keys, enc), 0, len(keys) - 1)
-    pid = np.where(keys[idx] == enc, vals[idx], -1)
-    ht = (
-        np.asarray(Image.open(os.path.join(root, "map", "heightmap.bmp")).convert("L"))
-        .ravel()
-        .astype(np.float64)
-    )
-    ys, xs = np.divmod(np.arange(H * W), W)
-    v = pid >= 0
-    n = int(pid.max()) + 1
-    cnt = np.bincount(pid[v], minlength=n)
+    im = np.asarray(Image.open(folder / "provinces.bmp").convert("RGBA"))
+    ht = np.asarray(Image.open(folder / "heightmap.bmp").convert("L"))
+
+    # Each horizontal run contributes its length, midpoint and total elevation.
+    height, width, _ = im.shape
+    colors = im.view(np.uint32).reshape(height, width)
+    changed = np.ones(colors.shape, dtype=bool)
+    changed[:, 1:] = colors[:, 1:] != colors[:, :-1]
+    starts = np.flatnonzero(changed)
+    lengths = np.diff(starts, append=colors.size)
+    y, x = np.divmod(starts, width)
+    red, green, blue, _ = im[y, x].T
+    bins = rgb2bin[red, green, blue]
+    heights = np.add.reduceat(ht.reshape(colors.size), starts, dtype=np.uint32)
+    cnt = np.bincount(bins, weights=lengths)[1:].astype(np.intp)
     with np.errstate(invalid="ignore"):
-        cx = np.bincount(pid[v], weights=xs[v], minlength=n) / cnt
-        cy = np.bincount(pid[v], weights=ys[v], minlength=n) / cnt
-        hm = np.bincount(pid[v], weights=ht[v], minlength=n) / cnt
+        midpoints = x + (lengths - 1) / 2
+        cx = np.bincount(bins, weights=midpoints * lengths)[1:] / cnt
+        cy = np.bincount(bins, weights=y * lengths)[1:] / cnt
+        hm = np.bincount(bins, weights=heights)[1:] / cnt
     return {
         "cnt": cnt,
         "cx": cx,
@@ -207,11 +201,10 @@ def state_geo(provs, geo):
     coastal = any(geo["coast"].get(p) for p in provs if p < len(cnt))
     terr_count = {}
     for p in land:
-        terr_count[geo["terr"].get(p, "plains")] = (
-            terr_count.get(geo["terr"].get(p, "plains"), 0) + cnt[p]
-        )
+        terrain = geo["terr"].get(p, "plains")
+        terr_count[terrain] = terr_count.get(terrain, 0) + cnt[p]
     lat, lon = project(cx, cy)
-    return lat, lon, coastal, max(terr_count, key=terr_count.get), elevn
+    return lat, lon, coastal, max(terr_count, key=terr_count.__getitem__), elevn
 
 
 # --- writing the value into the state files -----------------------------------
@@ -263,10 +256,10 @@ def main():
 
     # Pass 1: raw capacity factor for every state.
     states, noprov = [], 0
-    for path in sorted(
-        glob.glob(os.path.join(args.root, "history", "states", "*.txt"))
-    ):
-        raw = open(path, "rb").read()
+    folder = Path(args.root) / "history" / "states"
+    for name in sorted(glob.glob("*.txt", root_dir=folder)):
+        path = folder / name
+        raw = path.read_bytes()
         text = raw.decode("utf-8-sig")
         if args.existing_only and not SET_RE.search(text):
             continue
@@ -294,7 +287,7 @@ def main():
         if args.apply and action != "skip":
             out = new_text.replace("\r\n", "\n").encode("utf-8")
             if out != raw:
-                open(path, "wb").write(out)
+                path.write_bytes(out)
 
     print(
         f"{'APPLIED' if args.apply else 'DRY RUN'} | updated={updated} inserted={inserted} "

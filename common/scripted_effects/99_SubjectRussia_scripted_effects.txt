@@ -78,7 +78,6 @@ russia_subject_money_small = {
 				original_tag = MEL
 				original_tag = MOV
 				original_tag = UDM
-				original_tag = LAG
 			}
 		}
 		SOV = { country_event = { id = subject_rus.45 days = 1 } }
@@ -698,11 +697,9 @@ URA_ural_monarchy_empire = {
 		add_political_power = -100
 		annex_country = { target = MNT transfer_troops = yes }
 		MNT = { every_core_state = { add_core_of = URA } }
-		hidden_effect = {
-			add_to_variable = { treasury = MNT.treasury }
-			add_to_variable = { debt = MNT.debt }
-			add_to_variable = { int_investments = MNT.int_investments }
-		}
+		add_to_variable = { treasury = MNT.treasury }
+		add_to_variable = { debt = MNT.debt }
+		add_to_variable = { int_investments = MNT.int_investments }
 	}
 	if = {
 		limit = {
@@ -717,11 +714,9 @@ URA_ural_monarchy_empire = {
 		add_political_power = -100
 		annex_country = { target = ALB transfer_troops = yes }
 		ALB = { every_core_state = { add_core_of = URA } }
-		hidden_effect = {
-			add_to_variable = { treasury = ALB.treasury }
-			add_to_variable = { debt = ALB.debt }
-			add_to_variable = { int_investments = ALB.int_investments }
-		}
+		add_to_variable = { treasury = ALB.treasury }
+		add_to_variable = { debt = ALB.debt }
+		add_to_variable = { int_investments = ALB.int_investments }
 	}
 	if = {
 		limit = {
@@ -736,11 +731,9 @@ URA_ural_monarchy_empire = {
 		add_political_power = -100
 		annex_country = { target = FYR transfer_troops = yes }
 		FYR = { every_core_state = { add_core_of = URA } }
-		hidden_effect = {
-			add_to_variable = { treasury = FYR.treasury }
-			add_to_variable = { debt = FYR.debt }
-			add_to_variable = { int_investments = FYR.int_investments }
-		}
+		add_to_variable = { treasury = FYR.treasury }
+		add_to_variable = { debt = FYR.debt }
+		add_to_variable = { int_investments = FYR.int_investments }
 	}
 	if = {
 		limit = {
@@ -755,11 +748,9 @@ URA_ural_monarchy_empire = {
 		add_political_power = -100
 		annex_country = { target = GAM transfer_troops = yes }
 		GAM = { every_core_state = { add_core_of = URA } }
-		hidden_effect = {
-			add_to_variable = { treasury = GAM.treasury }
-			add_to_variable = { debt = GAM.debt }
-			add_to_variable = { int_investments = GAM.int_investments }
-		}
+		add_to_variable = { treasury = GAM.treasury }
+		add_to_variable = { debt = GAM.debt }
+		add_to_variable = { int_investments = GAM.int_investments }
 	}
 	if = {
 		limit = {
@@ -774,11 +765,9 @@ URA_ural_monarchy_empire = {
 		add_political_power = -100
 		annex_country = { target = TRI transfer_troops = yes }
 		TRI = { every_core_state = { add_core_of = URA } }
-		hidden_effect = {
-			add_to_variable = { treasury = TRI.treasury }
-			add_to_variable = { debt = TRI.debt }
-			add_to_variable = { int_investments = TRI.int_investments }
-		}
+		add_to_variable = { treasury = TRI.treasury }
+		add_to_variable = { debt = TRI.debt }
+		add_to_variable = { int_investments = TRI.int_investments }
 	}
 }
 ###########URAL REPUBLIC - EKB METRO###########
@@ -858,9 +847,13 @@ SUB_subjects_integrate_economic_of_russia = {
 	}
 	# Influence still accrues per newly shared company, so integrating again as Moscow keeps
 	# buying firms is worth the same as it was when each company arrived as its own spirit.
-	set_temp_variable = { percent_change = SOV.SOV_econ_sphere_company_count }
-	subtract_from_temp_variable = { percent_change = SUB_russian_companies_integrated }
-	multiply_temp_variable = { percent_change = 2 }
+	set_temp_variable = {
+		percent_change = {
+			value = SOV.SOV_econ_sphere_company_count
+			subtract = SUB_russian_companies_integrated
+			multiply = 2
+		}
+	}
 	set_temp_variable = { tag_index = SOV }
 	change_influence_percentage = yes
 	set_variable = { SUB_russian_companies_integrated = SOV.SOV_econ_sphere_company_count }
@@ -1260,6 +1253,7 @@ SUB_apply_annex_transfer = {
 	set_temp_variable = { temp_outlook_increase = popularity_change }
 	change_relative_party_popularity = yes
 	var:tag_index = {
+		hidden_effect = { every_unit_leader = { set_nationality = SOV } }
 		SOV = {
 			annex_country = { target = PREV transfer_troops = yes }
 		}
@@ -1267,7 +1261,6 @@ SUB_apply_annex_transfer = {
 	}
 	hidden_effect = {
 		var:tag_index = {
-			every_unit_leader = { set_nationality = SOV }
 			add_to_variable = { PREV.treasury = treasury }
 			add_to_variable = { PREV.debt = debt }
 			add_to_variable = { PREV.int_investments = int_investments }
@@ -1431,8 +1424,7 @@ SOV_subject_taxation_payment = {
 
 	modify_treasury_effect = yes
 	SOV = {
-		set_temp_variable = { treasury_change = PREV.treasury_change }
-		multiply_temp_variable = { treasury_change = -1 }
+		set_temp_variable = { treasury_change = { value = PREV.treasury_change multiply = -1 } }
 		modify_treasury_effect = yes
 	}
 }

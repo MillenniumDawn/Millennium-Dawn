@@ -186,6 +186,85 @@ _AMMO_CASES = {
 }
 
 
+def test_optional_weapon_omission_can_leave_ammunition_without_provider(tmp_path):
+    hulls = _AMMO_HULLS.replace(
+        "main_armament_slot = { required = yes ", "main_armament_slot = { "
+    )
+    optional = "{ any_of = { afv_machine_gun_3 empty } }"
+    one = _design(
+        "one_optional",
+        f"main_armament_slot = {optional} ammunition_load_slot = machine_gun_ammo",
+    )
+    both = _design(
+        "both_optional",
+        f"main_armament_slot = {optional} secondary_armament_slot = {optional} "
+        "ammunition_load_slot = machine_gun_ammo",
+    )
+    fallback = _design(
+        "fixed_fallback",
+        f"main_armament_slot = {optional} secondary_armament_slot = afv_machine_gun_3 "
+        "ammunition_load_slot = machine_gun_ammo",
+    )
+    _tree(
+        tmp_path,
+        {
+            "groups": _group(one + both + fallback),
+            "hulls": hulls,
+            "files": {"common/units/equipment/modules/test.txt": _AMMO_MODULES},
+        },
+    )
+    validator = build_validator(Validator, tmp_path)
+    validator._validate_variant_modules()
+    assert [issue.category for issue in validator._issues] == [
+        "ai-equipment-ammo-without-provider",
+        "ai-equipment-ammo-without-provider",
+    ]
+    assert [
+        (record["design"], record.get("empty_provider_slots"))
+        for record in validator.analysis_records
+    ] == [
+        ("one_optional", ["main_armament_slot"]),
+        ("both_optional", ["main_armament_slot", "secondary_armament_slot"]),
+        ("fixed_fallback", None),
+    ]
+
+
+def test_staged_module_definition_checks_unchanged_ammunition(tmp_path, monkeypatch):
+    modules = "common/units/equipment/modules/test.txt"
+    design = _design(
+        slots="main_armament_slot = afv_machine_gun_3 "
+        "ammunition_load_slot = machine_gun_ammo"
+    )
+    _tree(
+        tmp_path,
+        {
+            "groups": _group(design),
+            "hulls": _AMMO_HULLS,
+            "files": {modules: _AMMO_MODULES},
+        },
+    )
+    path = tmp_path / modules
+    changed = _AMMO_MODULES.replace(
+        "ammunition_load_slot = { machine_gun_ammo }",
+        "ammunition_load_slot = { autocannon_ammo }",
+    )
+    path.write_text(changed, encoding="utf-8", newline="")
+    monkeypatch.setenv("MD_STAGED_FILES", modules)
+    validator = build_validator(Validator, tmp_path, staged_only=True)
+    validator._validate_variant_modules()
+    assert_findings(
+        [issue.message for issue in validator._issues],
+        [("ammunition_load_slot", "machine_gun_ammo")],
+    )
+
+    monkeypatch.setenv("MD_STAGED_FILES", "events/unrelated.txt")
+    (tmp_path / "events").mkdir()
+    (tmp_path / "events/unrelated.txt").touch()
+    validator = build_validator(Validator, tmp_path, staged_only=True)
+    validator._validate_variant_modules()
+    assert not validator._issues
+
+
 @pytest.mark.parametrize(("slots", "expected"), _AMMO_CASES.values(), ids=_AMMO_CASES)
 def test_weapon_ammunition_alternatives(tmp_path, slots, expected):
     design = _design(

@@ -26,8 +26,14 @@ A decision is targeted when it has `targets`, `target_array`, `target_trigger`, 
 | `visible`             | ROOT + FROM | Every tick         |
 | `available`           | ROOT + FROM | Every tick         |
 
-- When `target_root_trigger` is false, the engine skips `target_trigger`, `visible`, and
-  `available` for every target. Move every ROOT-only condition there from `visible`.
+- Never start a targeted decision with `activate_decision`. It runs with no target, so
+  `FROM` falls back to ROOT. Let its triggers open it and announce it with
+  `unlock_decision_tooltip`, or use `activate_targeted_decision` with a `target`.
+- Use `target_root_trigger` for daily ROOT-only filters. It does not enforce a
+  cooldown across targets for the AI. When `complete_effect` sets a timed flag on
+  ROOT, also check `NOT = { has_country_flag = ... }` in `available`. Use
+  `hidden_trigger` there if the player does not need the reason. `days_re_enable`
+  on one target does not block the other targets.
 - Conditions that read `FROM` stay in `target_trigger` or `visible`. That includes
   dynamic flags such as `has_country_flag = flag_@FROM`.
 - `hidden_trigger` and `always = yes` do nothing inside `target_root_trigger`.
@@ -39,6 +45,9 @@ A decision is targeted when it has `targets`, `target_array`, `target_trigger`, 
   `NOT = { tag = ROOT }` is a dead condition evaluated per target per day.
 - Do not repeat the category's `allowed` on each decision. Restrict the nation once on
   the category and put dynamic conditions in `available` or `visible`.
+- Keep `has_game_rule` in `visible`, not in a decision or category's `allowed`, even
+  through a scripted trigger. A player-only `allowed` can check a rule after a
+  top-level `is_ai = no`, as the multiplayer categories do.
 
 ```
 targets = { TAG TAG ... }        # Explicit list
@@ -82,7 +91,7 @@ A state-targeted decision adds `state_target = yes`, a state array such as
 own line as the first statement, using the decision's own id:
 
 ```
- log = "[GetDateText]: [Root.GetName]: Decision DECISION_ID"
+ log = "[GetDateText]: [Root.GetTag]: Decision DECISION_ID"
 ```
 
 - A copied id from a neighboring decision is the common mistake.
@@ -104,6 +113,11 @@ A decision is AI-only when a human can never see it:
 decision is not AI-only.
 
 A category's `is_ai = yes` goes in its `allowed`. The game logs no error for it there.
+
+For a player-only category put `is_ai = no` in `visible`. In `allowed` it checks
+only who played the country at game start. A player switching countries later
+will miss the category. Keep the startup gate when it protects a game-rule read
+or must prevent missions from activating for the AI. Hidden missions still tick.
 
 An AI-only decision or category takes no localisation and no tooltip wrappers. Nothing
 renders them, and a key would still have to be translated. Write the trigger bare:
@@ -140,6 +154,11 @@ effect that opens it should say so:
   meaning inverts.
 - Categories with no `visible`, or gated only on tag or date, have nothing to announce.
   AI-only categories are exempt.
+- A category the unlock opens needs a decision the player can take soon after. A
+  targeted decision whose `target_trigger` rarely matches, such as one that needs a
+  civil war, leaves the category empty most games. Widen the target or add a decision.
+- The category `_desc` says what the decisions do and what they cost. Mood text alone
+  does not explain the system.
 
 ## Randomised effects
 
@@ -171,8 +190,9 @@ mission and halve it on a high deficit:
   A bankruptcy check on it is still fine, a deficit check is not.
 - Do not lower the weight on bankruptcy or a high deficit for a decision that costs its
   own country no money. A war, a spending law raise, an idea or money modifier that
-  raises a cost, and a bill an event it fires sends back count as money. A charge to
-  the target or another tag does not.
+  raises a cost, an idea the money system bills through `additional_expenses_rate`, and
+  a bill an event it fires sends back count as money. A charge to the target or another
+  tag does not.
 
 The Spanish decisions in `common/decisions/Spain.txt` are the reference.
 
@@ -204,9 +224,13 @@ pick must remain.
 ## Timers
 
 - `days_remove = N` keeps a decision active for N days. Use it only when something
-  reads the timer: a `remove_effect` that runs at the end, a `modifier` or
-  `targeted_modifier` that lasts while it is active, or a `has_decision` check.
+  reads the timer: a `remove_effect`, `war_with_on_remove`, or `war_with_target_on_remove`
+  at expiry, a `modifier` or `targeted_modifier` while active, or a `has_decision` check.
 - For a cooldown before a repeatable decision comes back, use `days_re_enable`.
+- A `fire_only_once = yes` mission that times out does not re-arm in the same
+  session, even if its `activation` stays true. Leave it off a repeating mission.
+  The timeout probe in [#7336](https://github.com/MillenniumDawn/Millennium-Dawn/pull/7336)
+  did not cover reloading a save.
 
 ## Formables
 
@@ -228,7 +252,7 @@ URA_world_opr = {
  }
 
  complete_effect = {
-  log = "[GetDateText]: [Root.GetName]: Decision URA_world_opr"
+  log = "[GetDateText]: [Root.GetTag]: Decision URA_world_opr"
   OPR = { country_event = { id = subject_rus.121 days = 1 } }
  }
 
@@ -256,7 +280,7 @@ ISR_pal_rooting_terrorists = {
  cancel_if_not_visible = yes
 
  timeout_effect = {
-  log = "[GetDateText]: [Root.GetName]: Decision ISR_pal_rooting_terrorists"
+  log = "[GetDateText]: [Root.GetTag]: Decision ISR_pal_rooting_terrorists"
   custom_effect_tooltip = ISR_operation_result_outcome_tt
   hidden_effect = {
    clr_country_flag = ISR_start_operation

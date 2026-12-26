@@ -9,6 +9,7 @@ is_reserve_currency_issuer = {
 		has_country_flag = is_cny_issuer
 		has_country_flag = is_nlg_issuer
 		has_country_flag = is_brl_issuer
+		has_country_flag = is_dem_issuer
 	}
 }
 
@@ -30,6 +31,7 @@ uses_own_reserve_currency = {
 		AND = { has_country_flag = is_chf_issuer has_idea = swiss_frank }
 		AND = { has_country_flag = is_nlg_issuer has_idea = gulden }
 		AND = { has_country_flag = is_brl_issuer has_idea = brazilian_real }
+		AND = { has_country_flag = is_dem_issuer has_idea = deutsche_mark }
 	}
 }
 
@@ -362,6 +364,15 @@ ai_fiscal_last_resort_open = {
 	}
 }
 
+NKR_pays_marz_tax = {
+	ARM = { has_idea = ARM_has_artsakh_idea }
+	NKR = {
+		is_subject_of = ARM
+		has_autonomy_state = autonomy_marz_arm
+		has_idea = NKR_marz_arm
+	}
+}
+
 # Balance
 ai_has_deficit = {
 	check_variable = { ai_budget_balance < -0.05 }
@@ -380,6 +391,44 @@ ai_is_fiscally_stressed = {
 		AND = {
 			check_variable = { debt_ratio > 0.5 }
 			check_variable = { interest_rate > 8 }
+		}
+	}
+}
+
+ai_should_delay_civilian_factory_focus = {
+	ai_is_fiscally_stressed = yes
+	check_expr = {
+		value = gdp_total
+		multiply = 0.15
+		clamp = { min = 0.5 max = 7.5 }
+		greater_than = treasury
+	}
+}
+
+generic_arms_expansion_exceeds_treasury = {
+	OR = {
+		check_variable = { treasury < 7.5 }
+		AND = {
+			num_of_factories > 20
+			check_variable = { treasury < 15 }
+		}
+		AND = {
+			num_of_factories > 44
+			check_variable = { treasury < 22.5 }
+		}
+	}
+}
+
+ai_should_delay_generic_arms_expansion = {
+	OR = {
+		AND = {
+			num_of_civilian_factories < 5
+			threat < 0.25
+			ai_is_threatened = no
+		}
+		AND = {
+			ai_is_fiscally_stressed = yes
+			generic_arms_expansion_exceeds_treasury = yes
 		}
 	}
 }
@@ -496,6 +545,25 @@ bankruptcy_default_intervention_trigger = {
 			has_idea = EU_member
 			ROOT = { has_idea = EU_member }
 		}
+	}
+}
+
+# workforce_total_display is in millions, but the staffing requirement is in thousands.
+ai_workforce_too_small_for_factory = {
+	custom_trigger_tooltip = {
+		tooltip = ai_workforce_too_small_for_factory_tt
+		is_ai = yes
+		check_variable = { workforce_total_display > 0 }
+		check_expr = { value = workforce_total_display multiply = 1000 less_than = workers_per_civ_fac_display }
+	}
+}
+
+ai_workforce_too_small_for_farm = {
+	custom_trigger_tooltip = {
+		tooltip = ai_workforce_too_small_for_farm_tt
+		is_ai = yes
+		check_variable = { workforce_total_display > 0 }
+		check_expr = { value = workforce_total_display multiply = 1000 less_than = workers_per_agriculture_district_display }
 	}
 }
 
@@ -971,6 +1039,14 @@ gdp_total_lower_than_1000 = {
 	}
 }
 
+literacy_below_70 = {
+	custom_trigger_tooltip = {
+		tooltip = literacy_below_70_tt
+		has_variable = literacy_rate
+		check_variable = { literacy_rate < 0.7 }
+	}
+}
+
 # Overall Productivity Checks
 overall_productivity_greater_than_650 = {
 	custom_trigger_tooltip = {
@@ -1068,7 +1144,10 @@ has_resource = {
 	OR = {
 		oil > 0
 		aluminium > 0
-		rubber > 0
+		AND = {
+			rubber > 0
+			NOT = { synthetic_refinery > 0 }
+		}
 		tungsten > 0
 		steel > 0
 		chromium > 0
@@ -1101,6 +1180,16 @@ ai_needs_more_composites = {
 			check_variable = { resource_produced@composites < composite_use_cap }
 		}
 	}
+}
+
+can_rent_out_civilian_factory = {
+	is_ai = no
+	has_game_rule = { rule = rule_civilian_factory_rental option = yes }
+	check_variable = { leased_civilian_factories < 1 }
+	check_variable = { rented_civilian_factories < 20 }
+	set_temp_variable = { civilian_factories_kept = { value = industrial_complex_total subtract = rented_civilian_factories } }
+	check_variable = { civilian_factories_kept > 1 }
+	num_of_civilian_factories_available_for_projects > 1
 }
 
 # At war with enemies at least three quarters as strong: civilian building waits so arms factories get the lines

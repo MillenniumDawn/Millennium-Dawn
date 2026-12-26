@@ -1,14 +1,19 @@
-#!/usr/bin/env python3
 """Validate Military-Industrial Organization definitions in Millennium Dawn.
 
 Rules from .claude/docs/mio-reference.md:
   * org ids are TAG_organization_name (3-uppercase tag prefix); the shared
     GENERIC_/generic_ orgs are exempt
   * orgs pin their tag with allowed = { original_tag = TAG }
+  * allowed never reads a game rule, directly or through a scripted trigger:
+    it runs once at game start, before the chosen rules apply, so the org would
+    be missing for every country when the rule is on
+  * every org has an initial trait, its own or one from its include chain: the
+    AI crashes the game when it rates a designer without one
   * initial traits are named TAG_<...>_trait (or reference a shared
     generic_* trait from MD_generic_organizations_old.txt)
   * trait grid x never exceeds 9 (negative x is the standard organic-layout
     first column; only the upper bound is a finding)
+  * trait prerequisites have a compatible build through the included tree
   * on_complete blocks are never empty (they need expenditure_for_mio_upgrade
     = yes or custom effects)
   * tree_header_text uses a localisation key, never a literal quoted string
@@ -64,7 +69,13 @@ from shared_utils import (
 )
 from sprite_index import build_sprite_index
 from validate_style import _is_escaped, split_code_and_comment
-from validator_common import BaseValidator, run_validator_main
+from validator_common import (
+    GAME_RULE_RE,
+    BaseValidator,
+    called_triggers,
+    matching_triggers,
+    run_validator_main,
+)
 
 ORG_DIR = "common/military_industrial_organization/organizations"
 POLICY_DIR = "common/military_industrial_organization/policies"
@@ -101,7 +112,7 @@ ORIGINAL_TAG_RE = re.compile(
     r"original_tag(?<!\woriginal_tag)\s*=\s*([A-Z][A-Z0-9_]{1,7})\b"
 )
 # `allowed = { is_benelux_country = yes }`: a scripted trigger standing in for the tag list.
-SCRIPTED_TRIGGER_USE_RE = re.compile(r"\b([a-z][a-z0-9_]*)\s*=\s*yes\b")
+SCRIPTED_TRIGGER_USE_RE = re.compile(r"\b([A-Za-z][A-Za-z0-9_]*)\s*=\s*yes\b")
 INITIAL_TRAIT_NAME_RE = re.compile(
     r"initial_trait\s*=\s*\{\s*name\s*=\s*([A-Za-z0-9_]+)"
 )
@@ -124,6 +135,8 @@ _PARENT_BLOCK_RE = re.compile(
 _MUTUALLY_EXCLUSIVE_RE = re.compile(
     _keyword("mutually_exclusive") + r"\s*=\s*\{([^{}]*)\}"
 )
+_COUNTED_PARENT_RE = re.compile(_keyword("parent") + r"\s*=\s*\{[^{}]*\{")
+_TRAIT_EDIT_RE = re.compile(r"\b(?:override_trait|remove_trait)\s*=")
 _BARE_TOKEN_RE = re.compile(r"[A-Za-z0-9_]+")
 
 ICON_ASSIGNMENT_RE = re.compile(r"(?<![A-Za-z0-9_])icon\s*=")
@@ -355,20 +368,28 @@ class _Trait:
     parents: Set[str] = field(default_factory=set)
     any_parents: Set[str] = field(default_factory=set)
     mutual: Set[str] = field(default_factory=set)
+    ambiguous: bool = False
 
 
-def _parse_org_traits(body: str) -> Dict[str, _Trait]:
+def _trait_fields(inner: str, pattern: re.Pattern[str]):
+    for match in pattern.finditer(inner):
+        if inner.count("{", 0, match.start()) == inner.count("}", 0, match.start()):
+            yield match
+
+
+def _parse_org_traits(body: str, keyword: str = "trait") -> Dict[str, _Trait]:
     """Parse one org body into token -> trait geometry data.
 
-    Only traits with a resolvable token and integer x/y participate; everything
-    else is geometry the file cannot prove and is left out by the caller.
+    Coordinates are optional for prerequisite checks.
     """
     traits: Dict[str, _Trait] = {}
-    for start, inner in _sub_blocks(body, "trait"):
-        token_m = TOKEN_RE.search(inner)
+    for start, inner in _sub_blocks(blank_quoted_strings(body), keyword):
+        token_m = next(_trait_fields(inner, TOKEN_RE), None)
         if not token_m:
             continue
-        trait = _Trait(line=start)
+        trait = _Trait(
+            line=start, ambiguous=any(_trait_fields(inner, _COUNTED_PARENT_RE))
+        )
         pos = _POSITION_BLOCK_RE.search(inner)
         if pos:
             inner_pos = pos.group(1)
@@ -377,17 +398,76 @@ def _parse_org_traits(body: str) -> Dict[str, _Trait]:
                     trait.x = int(value)
                 else:
                     trait.y = int(value)
-        for rel in _RELATIVE_POSITION_RE.finditer(inner):
-            if inner.count("{", 0, rel.start()) == inner.count("}", 0, rel.start()):
-                trait.rel = rel.group(1)
-                break
-        for m in _PARENT_BLOCK_RE.finditer(inner):
+        for rel in _trait_fields(inner, _RELATIVE_POSITION_RE):
+            trait.rel = rel.group(1)
+            break
+        for m in _trait_fields(inner, _PARENT_BLOCK_RE):
             key = "any_parents" if m.group(1) == "any_parent" else "parents"
             getattr(trait, key).update(_BARE_TOKEN_RE.findall(m.group(2)))
-        for m in _MUTUALLY_EXCLUSIVE_RE.finditer(inner):
+        for m in _trait_fields(inner, _MUTUALLY_EXCLUSIVE_RE):
             trait.mutual.update(_BARE_TOKEN_RE.findall(m.group(1)))
-        traits.setdefault(token_m.group(1), trait)
+        existing = traits.setdefault(token_m.group(1), trait)
+        if existing is not trait:
+            existing.ambiguous = True
     return traits
+
+
+_Builds = set[frozenset[str]]
+_MAX_BUILDS = 64
+
+
+def _merge_builds(traits, paths, choices) -> _Builds | None:
+    merged: _Builds = set()
+    # Keep pruning and the search cutoff independent of the Python hash seed.
+    ordered = sorted(choices, key=sorted)
+    for path in sorted(paths, key=sorted):
+        for choice in ordered:
+            candidate = path | choice
+            if any(traits[t].mutual & candidate for t in candidate):
+                continue
+            if any(prior <= candidate for prior in merged):
+                continue
+            merged = {prior for prior in merged if not candidate < prior}
+            merged.add(candidate)
+            if len(merged) > _MAX_BUILDS:
+                return None
+    return merged
+
+
+def _trait_builds(traits: Dict[str, _Trait]) -> dict[str, _Builds | None]:
+    """Minimal compatible prerequisite sets. Empty means impossible, None unknown."""
+    builds: dict[str, _Builds | None] = {}
+
+    def resolve(token: str, depth: int) -> _Builds | None:
+        if token in builds:
+            return builds[token]
+        trait = traits.get(token)
+        if trait is None or trait.ambiguous or depth > 64:
+            return None
+        builds[token] = None  # A recursive read is a cycle, not a contradiction.
+        paths = {frozenset({token})}
+        groups = [{parent} for parent in sorted(trait.parents)]
+        if trait.any_parents:
+            groups.append(trait.any_parents)
+        for group in groups:
+            choices: _Builds = set()
+            for parent in sorted(group):
+                options = resolve(parent, depth + 1)
+                if options is None:
+                    return None
+                choices.update(options)
+                if len(choices) > _MAX_BUILDS:
+                    return None
+            merged = _merge_builds(traits, paths, choices)
+            if merged is None:
+                return None
+            paths = merged
+        builds[token] = paths
+        return paths
+
+    for token in traits:
+        builds[token] = resolve(token, 0)
+    return builds
 
 
 class Validator(BaseValidator):
@@ -399,7 +479,9 @@ class Validator(BaseValidator):
     # Lazily built once per run; all are full-repo indexes.
     _org_texts: Optional[Dict[str, Tuple[str, List[Tuple[int, int, str]]]]] = None
     _org_allowed: Optional[Dict[str, FrozenSet[str]]] = None
+    _trigger_bodies: Optional[Dict[str, str]] = None
     _trigger_tags: Optional[Dict[str, FrozenSet[str]]] = None
+    _rule_readers: Optional[FrozenSet[str]] = None
     _sprites: Optional[FrozenSet[str]] = None
     _tags: Optional[FrozenSet[str]] = None
     _traits: Optional[Dict[str, _Trait]] = None
@@ -453,6 +535,17 @@ class Validator(BaseValidator):
             (Path(self.mod_path) / SCRIPTED_TRIGGER_DIR).resolve()
         )
 
+    def _affects_unchanged_references(self, path: Path) -> bool:
+        """Changes to these indexes can invalidate a caller that did not change."""
+        if path.suffix != ".txt":
+            return False
+        root = Path(self.mod_path).resolve()
+        return (
+            path.parent in (root / ORG_DIR, root / COUNTRY_TAG_DIR)
+            or self._is_scripted_trigger_input(path)
+            or self._is_equipment_input(path)
+        )
+
     def _reference_files(self) -> List[str]:
         """Script files that may carry a `mio:` reference, minus the org dir."""
 
@@ -466,7 +559,7 @@ class Validator(BaseValidator):
             REFERENCE_PATTERNS,
             extra_skip=_in_org_dir,
             ignore_staged=self.staged_only
-            and any(self._is_scripted_trigger_input(path) for path in staged),
+            and any(self._affects_unchanged_references(path) for path in staged),
         )
 
     def _org_allowed_tags(self) -> Dict[str, FrozenSet[str]]:
@@ -494,27 +587,46 @@ class Validator(BaseValidator):
         tags: Set[str] = set(ORIGINAL_TAG_RE.findall(inner))
         triggers = self._scripted_trigger_tags()
         for name in SCRIPTED_TRIGGER_USE_RE.findall(inner):
-            tags.update(triggers.get(name, ()))
+            if name not in triggers:
+                # A trigger that names no tag can pass for any country.
+                return frozenset()
+            tags.update(triggers[name])
         return frozenset(tags)
+
+    def _scripted_trigger_bodies(self) -> Dict[str, str]:
+        """scripted trigger name -> comment-blanked body, read once per run."""
+        if self._trigger_bodies is None:
+            bodies: Dict[str, str] = {}
+            for filepath in self._collect_files(
+                [f"{SCRIPTED_TRIGGER_DIR}/*.txt"], ignore_staged=True
+            ):
+                try:
+                    text = blank_comments(Path(filepath).read_text(encoding="utf-8"))
+                except (OSError, UnicodeDecodeError):
+                    continue
+                for start, end, name in _block_spans(text):
+                    bodies[name] = text[start:end]
+            self._trigger_bodies = bodies
+        return self._trigger_bodies
 
     def _scripted_trigger_tags(self) -> Dict[str, FrozenSet[str]]:
         """scripted trigger name -> every `original_tag` its body names."""
-        if self._trigger_tags is not None:
-            return self._trigger_tags
-        triggers: Dict[str, FrozenSet[str]] = {}
-        for filepath in self._collect_files(
-            [f"{SCRIPTED_TRIGGER_DIR}/*.txt"], ignore_staged=True
-        ):
-            try:
-                text = blank_comments(Path(filepath).read_text(encoding="utf-8"))
-            except (OSError, UnicodeDecodeError):
-                continue
-            for start, end, name in _block_spans(text):
-                tags = ORIGINAL_TAG_RE.findall(text[start:end])
+        if self._trigger_tags is None:
+            triggers: Dict[str, FrozenSet[str]] = {}
+            for name, body in self._scripted_trigger_bodies().items():
+                tags = ORIGINAL_TAG_RE.findall(body)
                 if tags:
                     triggers[name] = frozenset(tags)
-        self._trigger_tags = triggers
-        return triggers
+            self._trigger_tags = triggers
+        return self._trigger_tags
+
+    def _rule_trigger_names(self) -> FrozenSet[str]:
+        """Scripted triggers that read a game rule, directly or by calling one."""
+        if self._rule_readers is None:
+            self._rule_readers = frozenset(
+                matching_triggers(self._scripted_trigger_bodies(), GAME_RULE_RE)
+            )
+        return self._rule_readers
 
     def _org_universe(self) -> Dict[str, Tuple[str, List[Tuple[int, int, str]]]]:
         """Normalized path -> (comment-blanked text, org spans) for every
@@ -634,6 +746,7 @@ class Validator(BaseValidator):
                 body_offset = clean.count("\n", 0, start)
                 self._check_id(org_id, rel, body_offset)
                 self._check_allowed(org_id, body, rel, body_offset)
+                self._check_allowed_game_rule(org_id, body, rel, body_offset)
                 self._check_initial_trait(org_id, body, rel, body_offset)
                 self._check_positions(org_id, body, rel, body_offset)
                 self._check_trait_geometry(org_id, body, rel, body_offset)
@@ -642,6 +755,8 @@ class Validator(BaseValidator):
                 self._check_header_text(org_id, body, rel, body_offset, loc_keys)
                 self._check_trait_localisation(org_id, body, rel, body_offset, loc_keys)
                 self._check_org_trait_bonuses(org_id, body, rel, body_offset, equipment)
+
+        self._check_staged_dependents(files)
 
         for filepath in bonus_files:
             try:
@@ -663,6 +778,16 @@ class Validator(BaseValidator):
                 blank_comments(text), rel, equipment, dead_stats=False
             )
 
+        reference_hits = self._check_references(reference_files, equipment)
+
+        self.log(
+            f"  Scanned {len(files) + len(bonus_files)} files | "
+            f"{org_count} organizations | "
+            f"{reference_hits} files with mio: references"
+        )
+
+    def _check_references(self, reference_files, equipment):
+        """Run just the caller checks, without unrelated MIO definition checks."""
         reference_hits = 0
         for filepath in reference_files:
             # ~6k script files reach this loop and only a few dozen name a MIO,
@@ -684,11 +809,7 @@ class Validator(BaseValidator):
             self._check_mio_references(clean, rel)
             self._check_design_team_coverage(clean, rel, equipment)
 
-        self.log(
-            f"  Scanned {len(files) + len(bonus_files)} files | "
-            f"{org_count} organizations | "
-            f"{reference_hits} files with mio: references"
-        )
+        return reference_hits
 
     @staticmethod
     def _is_shared(org_id: str) -> bool:
@@ -723,9 +844,35 @@ class Validator(BaseValidator):
                 body_offset + 1,
             )
 
+    def _check_allowed_game_rule(
+        self, org_id: str, body: str, rel: str, body_offset: int
+    ):
+        for _start, allowed in _sub_blocks(body, "allowed"):
+            if GAME_RULE_RE.search(allowed):
+                reason = "reads has_game_rule"
+            elif called := called_triggers(allowed, self._rule_trigger_names()):
+                reason = f"calls {called[0]}, which reads has_game_rule"
+            else:
+                continue
+            self.add_error(
+                "mio-allowed-game-rule",
+                f"MIO {org_id} allowed {reason}; allowed runs once at game start "
+                "and sees only the default rule, so move the check to visible",
+                rel,
+                body_offset + 1,
+            )
+
     def _check_initial_trait(self, org_id: str, body: str, rel: str, body_offset: int):
         m = INITIAL_TRAIT_NAME_RE.search(body)
         if not m:
+            if self._lacks_initial_trait(org_id, body):
+                self.add_error(
+                    "initial-trait-missing",
+                    f"MIO {org_id} has no initial_trait, which crashes the game "
+                    "when the AI rates its designer",
+                    rel,
+                    body_offset + 1,
+                )
             return
         name = m.group(1)
         line = body_offset + body.count("\n", 0, m.start()) + 1
@@ -740,6 +887,24 @@ class Validator(BaseValidator):
                 rel,
                 line,
             )
+
+    def _lacks_initial_trait(self, org_id: str, body: str) -> bool:
+        """True when neither the org nor its include chain supplies one."""
+        seen = {org_id}
+        while not _sub_blocks(body, "initial_trait"):
+            include = INCLUDE_RE.search(body)
+            deleted = any(
+                "initial_trait" in _BARE_TOKEN_RE.findall(inner)
+                for _, inner in _sub_blocks(body, "delete_included_values")
+            )
+            if deleted or not include:
+                return True
+            base = include.group(1)
+            if base in seen or base not in self._org_bodies:
+                return True
+            seen.add(base)
+            body = self._org_bodies[base]
+        return False
 
     def _sprite_names(self) -> FrozenSet[str]:
         if self._sprites is None:
@@ -811,7 +976,7 @@ class Validator(BaseValidator):
         for _org_id, body in self._iter_all_org_blocks():
             for token, trait in _parse_org_traits(body).items():
                 if token in index:
-                    index[token] = _Trait(line=trait.line, x=None, y=None)
+                    index[token] = _Trait(line=trait.line, ambiguous=True)
                 else:
                     index[token] = trait
         self._traits = index
@@ -841,6 +1006,84 @@ class Validator(BaseValidator):
             return None
         return base[0] + trait.x, base[1] + trait.y
 
+    @staticmethod
+    def _local_traits(body, index) -> Dict[str, _Trait]:
+        local = {}
+        for _, inner in _sub_blocks(body, "trait"):
+            token = next(_trait_fields(inner, TOKEN_RE), None)
+            if token and token[1] in index:
+                local[token[1]] = index[token[1]]
+        return local
+
+    def _org_builds(self, org_id, body, local, index):
+        """Only the org and its include chain can supply prerequisite traits."""
+        seen = {org_id}
+        traits = local.copy()
+        while not _TRAIT_EDIT_RE.search(body):
+            match = INCLUDE_RE.search(body)
+            if not match:
+                return _trait_builds(traits)
+            base = match.group(1)
+            if base in seen or base not in self._org_bodies:
+                return {}
+            seen.add(base)
+            body = blank_quoted_strings(self._org_bodies[base])
+            inherited = self._local_traits(body, index)
+            added = _parse_org_traits(body, "add_trait")
+            if inherited.keys() & added.keys() or traits.keys() & (
+                inherited.keys() | added.keys()
+            ):
+                return {}
+            traits.update(inherited)
+            traits.update(added)
+        return {}
+
+    def _check_staged_dependents(self, files: List[str]) -> None:
+        """A staged base edit must not run unrelated strict checks on unchanged files."""
+        if not self.staged_only or not files:
+            return
+        selected = {os.path.normpath(f) for f in files}
+        dependents: dict[str, list[tuple[str, str, str, int]]] = {}
+        pending: list[str] = []
+        universe = self._org_universe()
+        for path, (text, spans) in universe.items():
+            if path in selected:
+                pending.extend(org for _, _, org in spans)
+                continue
+            for start, end, org in spans:
+                body = blank_quoted_strings(text[start:end])
+                if match := INCLUDE_RE.search(body):
+                    dependents.setdefault(match[1], []).append((org, body, path, start))
+        while pending:
+            for org, body, path, start in dependents.pop(pending.pop(), []):
+                pending.append(org)
+                rel = Path(path).relative_to(self.mod_path).as_posix()
+                offset = universe[path][0].count("\n", 0, start)
+                local = self._local_traits(body, self._trait_index())
+                self._check_trait_reachability(org, body, rel, offset, local, set())
+
+    def _check_trait_reachability(self, org_id, body, rel, body_offset, local, blocked):
+        added = _parse_org_traits(body, "add_trait")
+        if local.keys() & added.keys() or not (local or added):
+            return
+        local = local | added
+        builds = self._org_builds(org_id, body, local, self._trait_index())
+        for token, trait in local.items():
+            if token in blocked or builds.get(token) != set():
+                continue
+            if not all(builds.get(p) for p in trait.parents):
+                continue  # Report the first conflict, not every descendant.
+            parents = ", ".join(
+                f"`{p}`" for p in sorted(trait.parents | trait.any_parents)
+            )
+            self.add_warning(
+                "trait-unreachable",
+                f"trait `{token}` has no compatible build through {parents}; "
+                "check mutually exclusive ancestors",
+                rel,
+                body_offset + body.count("\n", 0, trait.line) + 1,
+            )
+
     def _check_trait_geometry(self, org_id: str, body: str, rel: str, body_offset: int):
         """Trait-grid rules from mio-reference.md, resolved where determinable:
 
@@ -851,16 +1094,11 @@ class Validator(BaseValidator):
         whose parent tokens match no org are skipped rather than guessed.
         """
         index = self._trait_index()
-        for _start, inner in _sub_blocks(body, "trait"):
-            token_m = TOKEN_RE.search(inner)
-            if not token_m:
-                continue
-            token = token_m.group(1)
-            trait = index.get(token)
-            if trait is None:
-                continue
+        body = blank_quoted_strings(body)
+        local = self._local_traits(body, index)
+        blocked = set()
+        for token, trait in local.items():
             line = body_offset + body.count("\n", 0, trait.line) + 1
-
             child_pos = self._resolve_position(token, index)
             if child_pos is not None:
                 for parent in sorted(trait.parents | trait.any_parents):
@@ -898,21 +1136,13 @@ class Validator(BaseValidator):
                         line,
                     )
 
-            exclusive_parents = sorted(
-                p
-                for p in trait.parents
-                if p in index and (index[p].mutual & trait.parents)
-            )
-            seen_pairs: Set[Tuple[str, str]] = set()
-            for parent in exclusive_parents:
+            seen_pairs = set()
+            for parent in sorted(trait.parents & index.keys()):
                 for other in sorted(index[parent].mutual & trait.parents):
-                    if parent < other:
-                        pair = (parent, other)
-                    else:
-                        pair = (other, parent)
-                    if pair in seen_pairs:
+                    if (other, parent) in seen_pairs:
                         continue
-                    seen_pairs.add(pair)
+                    seen_pairs.add((parent, other))
+                    blocked.add(token)
                     self.add_error(
                         "trait-geometry-mutex-parents",
                         f"trait `{token}` requires both `{parent}` and "
@@ -921,6 +1151,7 @@ class Validator(BaseValidator):
                         rel,
                         line,
                     )
+        self._check_trait_reachability(org_id, body, rel, body_offset, local, blocked)
 
     def _check_org_modifier_range(self, body: str, rel: str, line_offset: int):
         for block_start, inner in _sub_blocks(body, "organization_modifier"):

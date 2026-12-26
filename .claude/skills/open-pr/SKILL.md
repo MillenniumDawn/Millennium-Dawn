@@ -1,6 +1,6 @@
 ---
 name: open-pr
-description: Create a draft PR with a BLUF body, linked issues, and the Changelog.txt line for the branch.
+description: Create a draft PR or update an open PR, including issue links and player-facing changelog entries.
 user-invocable: true
 allowed-tools:
   - Bash
@@ -11,88 +11,28 @@ allowed-tools:
   - Grep
 ---
 
-Create a draft PR for the current branch.
+# Publish a PR
 
-Arguments (optional, space-separated): issue numbers to close (`1354 1261`) and a quoted
-title override (`"Fix Cuba AI and Egypt bugs"`).
+Arguments: $ARGUMENTS (optional issue numbers and quoted title).
 
-Requested arguments: $ARGUMENTS
-
-## Steps
-
-### 1. Read the branch
-
-```
-git rev-parse --abbrev-ref HEAD
-git log origin/main..HEAD --oneline
-git diff origin/main...HEAD --stat
-git diff origin/main...HEAD
-```
-
-With no commits ahead of `main`, stop: "No commits ahead of main, nothing to open a PR
-for."
-
-### 2. Issues
-
-Bare integers in `$ARGUMENTS` are issues to close. For each, run
-`gh issue view <N> --repo MillenniumDawn/Millennium-Dawn --json number,title,body,labels`
-and use it to describe the change accurately. Skip a number `gh` cannot read and say so.
-
-With no issue numbers, collect `#N` references from the commit messages as candidates.
-Do not add `Closes` lines for them. Report them at the end.
-
-### 3. Title
-
-Use the quoted title verbatim. Otherwise use the most descriptive commit subject, under
-70 characters, and append `(#N, #M)` when issues were given.
-
-### 4. Body
-
-BLUF format, as `AGENTS.md` requires:
-
-```
-## Bottom line
-
-One or two sentences: what changes for the player, and anything the reviewer must know.
-
-## How
-
-- Only for details that are not obvious from the bottom line.
-
-Closes #N
-
-BLUF
-```
-
-- Start with `## Bottom line` and end with `BLUF` on its own line.
-- Lead with the outcome the player sees, not the implementation. No root-cause
-  narration, file paths, or commit hashes in the bottom line.
-- Add `## Why` only when the reason is not obvious. Add `## How` only for non-obvious
-  details, as plain one-line bullets. Omit empty sections.
-- Say what was checked and what was not, such as "Not tested in game."
-- One `Closes #N` per line, above `BLUF`. When different bullets close different
-  issues, append `Closes #N` to the bullet it belongs to.
-- No test plan in the body. `/test-plan` adds one when asked.
-- Never use em dashes in the title, body, or changelog.
-
-### 5. Changelog
-
-For game-file changes not yet listed, add the one BLUF line through `/changelog` and
-commit it separately as `Update Changelog.txt` before creating the PR. Skip this when
-the diff has no game files, and say so.
-
-### 6. Push and create
-
-```
-git push -u origin HEAD
-gh pr create --draft --repo MillenniumDawn/Millennium-Dawn --title "<title>" --body-file <file>
-```
-
-Write the body to a scratch file and pass it with `--body-file`.
-
-### 7. Report
-
-1. The PR URL.
-2. The changelog line added, or why it was skipped.
-3. Any `#N` candidates found in commits, with: "To link these issues, re-run as
-   `/open-pr N M`."
+1. Identify the branch. Review `git log origin/main..HEAD --oneline` and
+   `git diff origin/main...HEAD`. Stop on `main` or no commits ahead.
+2. Verify each supplied issue with `gh issue view <N> --json number,title,body,labels`.
+   Report and skip unreadable numbers. Without issue numbers, report commit
+   references as candidates for `/open-pr N M`, not issues to close.
+3. Skip `Changelog.txt` for internal work. For player-facing changes follow
+   [changelog](../changelog/SKILL.md). Commit any new or extended entries
+   separately as `Update Changelog.txt`.
+4. Run `git push -u origin HEAD`, then
+   `gh pr list --head <branch> --state open --json number,title,body,url,headRepositoryOwner`.
+   Stop on failure or ambiguity. Check the source repository before editing.
+5. Use the quoted title verbatim or a descriptive commit subject under 70 characters
+   plus `(#N, #M)` for verified issues. Write the body to a scratch file per
+   `AGENTS.md`: outcome and audience first, no paths or hashes in the opening.
+   Include checks and limits. Add Why or How only for non-obvious details.
+   Put each `Closes #N` on its own line before the required AI disclosure and
+   final `BLUF`. Add a test plan only if requested.
+6. Publish once and report the URL, changelog result and skipped issues:
+   - New: `gh pr create --draft --repo MillenniumDawn/Millennium-Dawn --title "<title>" --body-file <file>`.
+   - Existing: preserve links, test plan, reviewer notes and draft status.
+     Use `gh pr edit <number> --body-file <file>` and change the title only if needed.

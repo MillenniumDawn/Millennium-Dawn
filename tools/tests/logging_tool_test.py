@@ -9,7 +9,8 @@ import pytest
 from shared.paths import TOOLS_DIR
 from shared.suite import write_text
 
-_LOG = 'log = "[GetDateText]: [Root.GetName]: '
+_LOG = 'log = "[GetDateText]: [Root.GetTag]: '
+_FOCUS_LOG = f"{_LOG}Focus "
 _ANY_LOG = 'log = "[GetDateText]'
 
 
@@ -154,13 +155,13 @@ def test_needs_log_only_for_a_block_that_runs_something_unlogged(block, expected
 def test_logged_opener_keeps_comments_and_explodes_packed_blocks():
     assert logging_tool._logged_opener("\t\ton_add = { # note\n", "add idea x") == (
         "\t\ton_add = { # note\n"
-        '\t\t\tlog = "[GetDateText]: [Root.GetName]: add idea x"\n'
+        '\t\t\tlog = "[GetDateText]: [Root.GetTag]: add idea x"\n'
     )
     assert logging_tool._logged_opener(
         "\t\ton_add = { set_variable = { a = 1 } } # note\n", "add idea x"
     ) == (
         "\t\ton_add = { # note\n"
-        '\t\t\tlog = "[GetDateText]: [Root.GetName]: add idea x"\n'
+        '\t\t\tlog = "[GetDateText]: [Root.GetTag]: add idea x"\n'
         "\t\t\tset_variable = { a = 1 }\n"
         "\t\t}\n"
     )
@@ -190,14 +191,14 @@ def test_focus_add_then_remove_logs_each_reward_that_runs_something(tmp_path):
 \tfocus = {
 \t\tid = TEST_logged
 \t\tcompletion_reward = {
-\t\t\tlog = "[GetDateText]: [Root.GetName]: Focus TEST_logged"
+\t\t\tlog = "[GetDateText]: [Root.GetTag]: Focus TEST_logged"
 \t\t\tadd_political_power = 4
 \t\t}
 \t}
 \tfocus = {
 \t\tid = TEST_dead
 \t\tcompletion_reward = {
-\t\t\tlog = "[GetDateText]: [Root.GetName]: Focus TEST_dead"
+\t\t\tlog = "[GetDateText]: [Root.GetTag]: Focus TEST_dead"
 \t\t}
 \t}
 }
@@ -216,21 +217,21 @@ shared_focus = {
     assert logging_tool.focus_add(tmp_path) == 3
 
     content = _read(source)
-    assert content.count(_LOG + "Focus ") == 5
+    assert content.count(_FOCUS_LOG) == 5
     assert (
         "\t\tcompletion_reward = {\n"
-        f'\t\t\t{_LOG}Focus TEST_regular"\n'
+        f'\t\t\t{_FOCUS_LOG}TEST_regular"\n'
         "\t\t\tadd_political_power = 1\n"
     ) in content
     assert (
         "\t\tcompletion_reward = {\n"
-        f'\t\t\t{_LOG}Focus TEST_inline"\n'
+        f'\t\t\t{_FOCUS_LOG}TEST_inline"\n'
         "\t\t\tadd_political_power = 3\n"
         "\t\t}\n"
     ) in content
     assert (
         "\tcompletion_reward = {\n"
-        f'\t\t{_LOG}Focus TEST_shared"\n'
+        f'\t\t{_FOCUS_LOG}TEST_shared"\n'
         "\t\tadd_political_power = 2\n"
         "\t}\n"
     ) in content
@@ -240,7 +241,7 @@ shared_focus = {
 
     assert logging_tool.focus_remove(tmp_path) == 5
     removed = _read(source)
-    assert _LOG + "Focus " not in removed
+    assert _FOCUS_LOG not in removed
     assert "add_political_power = 1" in removed
 
 
@@ -335,6 +336,21 @@ country_event = {
     removed = _read(source)
     assert _ANY_LOG not in removed
     assert "set_country_flag = one" in removed
+
+
+@pytest.mark.parametrize("event", ["operative_leader_event", "state_event"])
+def test_event_add_names_non_country_subjects(tmp_path, event):
+    source = write_text(
+        tmp_path / "events" / "events.txt",
+        _padded(
+            f"{event} = {{\n"
+            "\tid = test.1\n"
+            "\timmediate = { set_variable = { test = 1 } }\n"
+            "}\n"
+        ),
+    )
+    assert logging_tool.event_add(tmp_path) == 1
+    assert 'log = "[GetDateText]: [Root.GetName]: event test.1"' in _read(source)
 
 
 def test_event_add_targets_only_immediate_blocks_that_run_something(tmp_path):
@@ -458,13 +474,27 @@ def test_idea_remove_reports_an_unreadable_entry(tmp_path, capsys):
 # ---- decisions ---------------------------------------------------------------
 
 
-def test_decision_add_then_remove_logs_each_effect_and_names_the_target(tmp_path):
+@pytest.mark.parametrize(
+    ("target", "getter"),
+    [
+        ("target_trigger = { always = yes }", "GetTag"),
+        (
+            'target_root_trigger = { always = yes }\n\t\tname = "state_target = yes"',
+            "GetTag",
+        ),
+        ("target_array = owned_states state_target = yes", "GetName"),
+    ],
+    ids=["country", "quoted state target", "state"],
+)
+def test_decision_add_then_remove_logs_each_effect_and_names_the_target(
+    tmp_path, target, getter
+):
     decisions_dir = tmp_path / "common" / "decisions"
     source = write_text(
         decisions_dir / "decisions.txt",
         _padded("""decision_category = {
 \tTEST_decision = {
-\t\ttarget_trigger = { always = yes }
+\t\tTARGET_FIELDS
 \t\tcomplete_effect = { add_political_power = 1 }
 \t\tremove_effect = {
 \t\t\tadd_political_power = -1
@@ -483,18 +513,18 @@ def test_decision_add_then_remove_logs_each_effect_and_names_the_target(tmp_path
 \t\tremove_effect = { log = "[GetDateText]: [Root.GetName]: Decision remove TEST_no_effect" }
 \t}
 }
-"""),
+""".replace("TARGET_FIELDS", target)),
     )
     categories = write_text(decisions_dir / "categories.txt", _padded("category = {\n"))
     write_text(decisions_dir / "empty.txt", _padded("# no decisions here\n"))
 
     assert logging_tool.decision_add(tmp_path) == 4
     content = _read(source)
-    assert content.count("Decision TEST_decision target: [From.GetName]") == 1
-    assert content.count("Decision remove TEST_decision target: [From.GetName]") == 1
+    assert content.count(f"Decision TEST_decision target: [From.{getter}]") == 1
+    assert content.count(f"Decision remove TEST_decision target: [From.{getter}]") == 1
     assert (
         "\t\ttimeout_effect = {\n"
-        f'\t\t\t{_LOG}Decision timeout TEST_decision target: [From.GetName]"\n'
+        f'\t\t\t{_LOG}Decision timeout TEST_decision target: [From.{getter}]"\n'
         "\t\t\tadd_political_power = 2\n"
         "\t\t}\n"
     ) in content

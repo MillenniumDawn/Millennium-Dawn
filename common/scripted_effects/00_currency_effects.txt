@@ -4,6 +4,7 @@
 # Script Constants
 @currency_strength_min = 0.15
 @currency_strength_max = 2.0
+@currency_export_factor_max = 1.5
 
 # Fundamentals push currency_strength each month; a pull draws it back toward currency_strength_base.
 @currency_pull = 0.01
@@ -45,6 +46,7 @@
 @chf_roi_curve = 0.0225
 @nlg_roi_curve = 0.0225
 @brl_roi_curve = 0.03
+@dem_roi_curve = 0.0375
 @reserve_network_factor = 0.0002
 
 # Trade opinion for holding a reserve currency: a flat base every holder gets, rising
@@ -80,7 +82,7 @@ update_currency_issuers = {
 			set_country_flag = is_usd_issuer
 		} }
 
-	# EUR: EUU if it exists, otherwise Berlin (state 45)
+	# EUR: EUU if it exists, otherwise Berlin (state 45), or Paris (state 56) once Berlin issues the Deutsche Mark
 	if = { limit = { check_variable = { global.eur_issuer > 0 } }
 		var:global.eur_issuer = { clr_country_flag = is_eur_issuer }
 	}
@@ -89,6 +91,12 @@ update_currency_issuers = {
 			set_variable = { global.eur_issuer = THIS }
 			set_country_flag = is_eur_issuer
 		}
+	}
+	else_if = { limit = { 45 = { owner = { has_idea = deutsche_mark } } }
+		56 = { owner = {
+				set_variable = { global.eur_issuer = THIS }
+				set_country_flag = is_eur_issuer
+			} }
 	}
 	else = {
 		45 = { owner = {
@@ -157,6 +165,18 @@ update_currency_issuers = {
 	885 = { owner = {
 			set_variable = { global.brl_issuer = THIS }
 			set_country_flag = is_brl_issuer
+		} }
+
+	# DEM: Berlin (state 45), only once its owner has reintroduced the Deutsche Mark
+	if = { limit = { check_variable = { global.dem_issuer > 0 } }
+		var:global.dem_issuer = { clr_country_flag = is_dem_issuer }
+		clear_variable = global.dem_issuer
+	}
+	45 = { owner = {
+			if = { limit = { has_idea = deutsche_mark }
+				set_variable = { global.dem_issuer = THIS }
+				set_country_flag = is_dem_issuer
+			}
 		} }
 
 	# Early-out gate for the currency ladders that test the issuer flags
@@ -276,6 +296,9 @@ calculate_currency_strength = {
 		else_if = { limit = { has_country_flag = is_brl_issuer }
 			set_temp_variable = { issuer_adopters = global.brl_reserve_adoption_count }
 		}
+		else_if = { limit = { has_country_flag = is_dem_issuer }
+			set_temp_variable = { issuer_adopters = global.dem_reserve_adoption_count }
+		}
 
 		if = { limit = { has_country_flag = is_chf_issuer }
 			set_temp_variable = { haven_weight = @currency_haven_chf }
@@ -328,9 +351,9 @@ calculate_currency_strength = {
 				subtract = modifier@currency_strength_modifier
 				multiply = @currency_pull
 			}
+			clamp = { min = -0.01 max = 0.02 }
 		}
 	}
-	clamp_temp_variable = { var = currency_delta min = -0.01 max = 0.02 }
 
 	# Issuers and hard-money standards drift within a tighter band.
 	if = { limit = { check_variable = { currency_issuer_gate > 0 } }
@@ -358,6 +381,9 @@ calculate_currency_strength = {
 		else_if = { limit = { has_country_flag = is_brl_issuer }
 			clamp_temp_variable = { var = currency_delta min = -0.01 max = 0.015 }
 		}
+		else_if = { limit = { has_country_flag = is_dem_issuer }
+			clamp_temp_variable = { var = currency_delta min = -0.007 max = 0.015 }
+		}
 		# The CNY issuer has no band of its own and falls through to the metal standards
 		else_if = { limit = { has_idea = gold_standard_back }
 			clamp_temp_variable = { var = currency_delta min = -0.005 max = 0.008 }
@@ -380,8 +406,7 @@ calculate_currency_strength = {
 	}
 
 	# Move by a share of the current level, or a weak currency's fixed step reads as ever-larger depreciation.
-	multiply_temp_variable = { currency_delta = currency_strength }
-	add_to_variable = { currency_strength = currency_delta }
+	add_to_variable = { currency_strength = { value = currency_delta multiply = currency_strength } }
 
 	# Metal standards pull currency_strength back toward par (1.0).
 	if = {
@@ -441,7 +466,7 @@ refresh_currency_inflation_effects = {
 	set_variable = {
 		currency_inflation_feed = {
 			value = 1
-			divide = currency_strength
+			divide = { value = currency_strength max = @currency_strength_min }
 			subtract = 1
 			multiply = @currency_inflation_sensitivity
 		}
@@ -467,7 +492,8 @@ apply_currency_multipliers = {
 	set_temp_variable = {
 		inv_factor = {
 			value = 1
-			divide = currency_strength
+			divide = { value = currency_strength max = @currency_strength_min }
+			clamp = { min = 0 max = @currency_export_factor_max }
 		}
 	}
 
@@ -553,6 +579,11 @@ calculate_seigniorage_income = {
 				seigniorage_base = { value = global.brl_reserve_adoption_count  multiply = @seigniorage_per_adopter }
 			}
 		}
+		else_if = { limit = { has_country_flag = is_dem_issuer }
+			set_temp_variable = {
+				seigniorage_base = { value = global.dem_reserve_adoption_count  multiply = @seigniorage_per_adopter }
+			}
+		}
 	}
 }
 
@@ -565,20 +596,14 @@ reserve_roi_from_strength = {
 	set_temp_variable = {
 		tmp_reserve_roi = {
 			value = 1
-			divide = tmp_strength
+			divide = { value = tmp_strength max = @currency_strength_min }
 			multiply = -1
 			add = 1
 			multiply = tmp_roi_mult
+			add = { value = tmp_adopters multiply = @reserve_network_factor }
+			clamp = { min = -0.03 max = 0.03 }
 		}
 	}
-	set_temp_variable = {
-		tmp_network = {
-			value = tmp_adopters
-			multiply = @reserve_network_factor
-		}
-	}
-	add_to_temp_variable = { tmp_reserve_roi = tmp_network }
-	clamp_temp_variable = { var = tmp_reserve_roi min = -0.03 max = 0.03 }
 }
 
 # Runs at the end of calculate_currency_strength. Non-holders keep tmp_reserve_roi 0,
@@ -677,6 +702,15 @@ calculate_reserve_roi_bonus = {
 			reserve_roi_from_strength = yes
 		}
 	}
+	else_if = { limit = { has_idea = deutsche_mark }
+		set_temp_variable = { tmp_holds_reserve = 1 }
+		set_temp_variable = { tmp_roi_mult = @dem_roi_curve }
+		set_temp_variable = { tmp_adopters = global.dem_reserve_adoption_count }
+		if = { limit = { check_variable = { global.dem_issuer > 0 } }
+			var:global.dem_issuer = { set_temp_variable = { tmp_strength = currency_strength } }
+			reserve_roi_from_strength = yes
+		}
+	}
 
 	set_variable = { reserve_roi_bonus = tmp_reserve_roi }
 	set_variable = { reserve_trade_bonus = 0 }
@@ -687,9 +721,9 @@ calculate_reserve_roi_bonus = {
 				value = tmp_reserve_roi
 				multiply = @reserve_trade_slope
 				add = @reserve_trade_base
+				clamp = { min = @reserve_trade_base max = @reserve_trade_max }
 			}
 		}
-		clamp_variable = { var = reserve_trade_bonus min = @reserve_trade_base max = @reserve_trade_max }
 	}
 	refresh_currency_inflation_effects = yes
 }
@@ -729,10 +763,10 @@ build_reserve_projection = {
 			value = tmp_reserve_roi
 			multiply = @reserve_trade_slope
 			add = @reserve_trade_base
+			clamp = { min = @reserve_trade_base max = @reserve_trade_max }
+			add = tmp_static_trade
 		}
 	}
-	clamp_temp_variable = { var = tmp_proj_trade min = @reserve_trade_base max = @reserve_trade_max }
-	add_to_temp_variable = { tmp_proj_trade = tmp_static_trade }
 	set_temp_variable = {
 		tmp_proj_infl = {
 			value = tmp_reserve_roi
@@ -881,4 +915,17 @@ calculate_reserve_projections = {
 	set_variable = { global.proj_roi_brl = tmp_proj_roi }
 	set_variable = { global.proj_trade_brl = tmp_proj_trade }
 	set_variable = { global.proj_infl_brl = tmp_proj_infl }
+
+	# Deutsche Mark
+	set_temp_variable = { tmp_reserve_roi = 0 }
+	set_temp_variable = { tmp_roi_mult = @dem_roi_curve }
+	set_temp_variable = { tmp_adopters = global.dem_reserve_adoption_count }
+	if = { limit = { check_variable = { global.dem_issuer > 0 } }
+		var:global.dem_issuer = { set_temp_variable = { tmp_strength = currency_strength } }
+		reserve_roi_from_strength = yes
+	}
+	build_reserve_projection = yes
+	set_variable = { global.proj_roi_dem = tmp_proj_roi }
+	set_variable = { global.proj_trade_dem = tmp_proj_trade }
+	set_variable = { global.proj_infl_dem = tmp_proj_infl }
 }

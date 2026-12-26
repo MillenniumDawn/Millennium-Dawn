@@ -80,7 +80,7 @@ update_operation_ai = {
 				limit = { has_country_flag = generic_operation_completed }
 				if = {
 					limit = { is_debug = yes }
-					log = "[GetDateText]: [Root.GetName]: Operation AI finished [?generic_operation_type_to_run.GetTokenKey] against [?generic_operation_target.GetTag]"
+					log = "[GetDateText]: [Root.GetTag]: Operation AI finished [?generic_operation_type_to_run.GetTokenKey] against [?generic_operation_target.GetTag]"
 				}
 				operation_ai_clear_selection = yes
 			}
@@ -97,6 +97,13 @@ update_operation_ai = {
 					check_variable = { generic_operation_type_to_run = token:operation_targeted_sabotage_resources }
 				}
 				var:generic_operation_target = { NOT = { has_war_with = PREV } }
+			}
+			operation_ai_clear_selection = yes
+		}
+		else_if = {
+			limit = {
+				check_variable = { generic_operation_type_to_run = token:operation_coup_government }
+				var:generic_operation_target = { coup_operation_target_available = no }
 			}
 			operation_ai_clear_selection = yes
 		}
@@ -184,9 +191,7 @@ update_operation_ai = {
 				set_temp_variable = { cand_type = token:operation_infiltrate_armed_forces_airforce }
 				set_temp_variable = { cand_score = 50 }
 				var:generic_operation_target = {
-					set_temp_variable = { t = num_deployed_planes }
-					multiply_temp_variable = { t = 0.1 }
-					add_to_temp_variable = { cand_score = t }
+					add_to_temp_variable = { cand_score = { value = num_deployed_planes multiply = 0.1 } }
 				}
 				clamp_temp_variable = { var = cand_score max = 180 }
 				set_temp_variable = { cand_network = 50 }
@@ -314,6 +319,15 @@ update_operation_ai = {
 			}
 
 			if = {
+				limit = { var:generic_operation_target = { coup_operation_target_available = yes } }
+				set_temp_variable = { cand_type = token:operation_coup_government }
+				set_temp_variable = { cand_score = 120 }
+				set_temp_variable = { cand_network = 70 }
+				set_temp_variable = { cand_operatives = 2 }
+				operation_ai_add_candidate = yes
+			}
+
+			if = {
 				limit = {
 					var:generic_operation_target = {
 						any_controlled_state = { has_resistance = yes }
@@ -331,14 +345,8 @@ update_operation_ai = {
 					}
 					set_temp_variable = { cand_type = token:operation_make_resistance_contacts }
 					var:generic_operation_target = {
-						set_temp_variable = { t = num_controlled_states }
-						subtract_from_temp_variable = { t = num_owned_states }
+						set_temp_variable = { cand_score = { value = num_controlled_states subtract = num_owned_states max = 1 multiply = 15 add = 50 min = 200 } }
 					}
-					clamp_temp_variable = { var = t min = 1 }
-					set_temp_variable = { cand_score = t }
-					multiply_temp_variable = { cand_score = 15 }
-					add_to_temp_variable = { cand_score = 50 }
-					clamp_temp_variable = { var = cand_score max = 200 }
 					set_temp_variable = { cand_network = 40 }
 					set_temp_variable = { cand_operatives = 2 }
 					operation_ai_add_candidate = yes
@@ -419,7 +427,7 @@ update_operation_ai = {
 					set_country_flag = { flag = generic_operation_network_phase value = 1 days = 365 }
 					if = {
 						limit = { is_debug = yes }
-						log = "[GetDateText]: [Root.GetName]: Operation AI picked [?generic_operation_type_to_run.GetTokenKey] against [?generic_operation_target.GetTag]"
+						log = "[GetDateText]: [Root.GetTag]: Operation AI picked [?generic_operation_type_to_run.GetTokenKey] against [?generic_operation_target.GetTag]"
 					}
 				}
 			}
@@ -440,10 +448,7 @@ update_operation_ai = {
 operation_ai_add_candidate = {
 	if = {
 		limit = { NOT = { check_variable = { free_operatives < cand_operatives } } }
-		set_temp_variable = { t = random }
-		multiply_temp_variable = { t = 0.5 }
-		add_to_temp_variable = { t = 0.5 }
-		multiply_temp_variable = { cand_score = t }
+		set_temp_variable = { cand_score = { value = cand_score multiply = { value = random multiply = 0.5 add = 0.5 } } }
 		if = {
 			limit = {
 				num_finished_operations = {
@@ -484,7 +489,7 @@ operation_ai_clear_selection = {
 operation_ai_time_out_target = {
 	if = {
 		limit = { is_debug = yes }
-		log = "[GetDateText]: [Root.GetName]: Operation AI timed out [?generic_operation_type_to_run.GetTokenKey] against [?generic_operation_target.GetTag]"
+		log = "[GetDateText]: [Root.GetTag]: Operation AI timed out [?generic_operation_type_to_run.GetTokenKey] against [?generic_operation_target.GetTag]"
 	}
 	var:generic_operation_target = { set_country_flag = { flag = generic_operation_timeout_@ROOT value = 1 days = 180 } }
 	set_variable = { generic_operation_target = 0 }

@@ -51,15 +51,18 @@ country-level `any_owned_state = { arms_factory > 0 }` does not prove the
 state the effect runs on has that building. `effect_tooltip` subtrees are
 skipped because they only preview effects and never execute.
 
-The advisory random-state slot check covers direct construction effects with
-positive or unknown levels in selected random-state iterators and randomly
-limited every-state iterators. It
-looks for a free slot proven in the selector's own limit (`free_building_slots`
-or a scripted trigger built on it), or made earlier in the same block by
-`add_extra_state_shared_building_slots` or a `remove_building` of a building
-the limit proves present. Shared-slot buildings share one proof. Province
-buildings are skipped: `free_building_slots` only checks them for a fixed
-province.
+The advisory random-state slot check covers direct construction of buildings
+with `level_cap = { shares_slots = yes }` and positive or unknown levels in
+selected random-state iterators and randomly limited every-state iterators.
+It looks for a shared slot proven in the selector's own limit
+(`free_building_slots` or a scripted trigger built on it), or made earlier in
+the same block by `add_extra_state_shared_building_slots` or a `remove_building`
+of a shared-slot building the limit proves present. Province placement is
+checked separately. For direct single-level rewards in country event options,
+compare the actual selection requirements with one state guaranteed by the
+event or option trigger. A filter the checker cannot read is matched only by an
+identical copy of it in that trigger. Otherwise an unresolved selector is
+advisory, not proof.
 
 The same file walk also checks where buildings go and who owns them:
 
@@ -88,7 +91,13 @@ import disk_cache  # noqa: E402 — same-dir import after sys.path tweak above
 from guard_scan import SKIP_BLOCKS as _SKIP_BLOCKS  # noqa: E402
 from guard_scan import Context, read_file, report_findings  # noqa: E402
 from guard_scan import sanitize as _sanitize  # noqa: E402
-from shared_utils import blank_quoted_strings, compute_line_offsets, line_for_offset
+from shared_utils import (
+    blank_quoted_strings,
+    compute_line_offsets,
+    iter_statement_ops,
+    iter_statements,
+    line_for_offset,
+)
 from validator_common import (
     FACTOR_ZERO_RE,
     BaseValidator,
@@ -125,6 +134,15 @@ _EXTRA_SHARED_SLOTS_RE = re.compile(
 )
 _SLOT_BUILDING_RE = re.compile(r"\bbuilding\s*=\s*([A-Za-z_][A-Za-z0-9_]*)")
 _SLOT_COUNT_RE = re.compile(r"\bsize\s*(>=|==|>|<=|!=|<)\s*(-?\d+)(?![\w.])")
+_REWARD_STATES = {
+    "any_owned_state": {"owned"},
+    "any_controlled_state": {"controlled"},
+    "random_owned_state": {"owned"},
+    "random_controlled_state": {"controlled"},
+    "random_owned_controlled_state": {"owned", "controlled"},
+}
+_DESTINATION = "event-building-destination"
+_UNRESOLVED = "event-building-unresolved"
 
 _BUILDING_EFFECTS = {
     "damage_building": "unguarded-damage-building",
@@ -346,6 +364,98 @@ def slot_triggers(text: str) -> Dict[str, FrozenSet[str]]:
         if guards:
             found[name] = frozenset(guards)
     return found
+
+
+def _capacity_checks(body: str) -> Set[str]:
+    fields = list(iter_statement_ops(body))
+    slots = {k: (op, v) for k, op, v, _ in fields}
+    op, building = slots.pop("building", ("", None))
+    size = slots.pop("size", None)
+    if (
+        not building
+        or op != "="
+        or size not in {(">", "0"), (">=", "1")}
+        or len(fields) != len(slots) + 2
+        or slots.keys() - {"include_locked", "include_constructions"}
+        or any(pair not in {("=", "yes"), ("=", "no")} for pair in slots.values())
+    ):
+        return {"?"}
+    facts = {f"capacity:{building}"}
+    if slots.get("include_locked", ("=", "no")) == ("=", "no"):
+        facts.add(f"usable:{building}")
+    if slots.get("include_constructions") == ("=", "yes"):
+        facts.add(f"unqueued:{building}")
+    return facts
+
+
+def _state_checks(body: str) -> Set[str]:
+    """Facts required of one state. An unknown filter only matches its own copy."""
+    facts = set()
+    for name, op, value, child in iter_statement_ops(body):
+        if name == "AND" and child is not None:
+            facts.update(_state_checks(child))
+            continue
+        found = set()
+        if name == "is_controlled_by" and value in {"ROOT", "PREV", "OWNER"}:
+            found.add("controlled")
+        elif name == "is_owned_by" and value in {"ROOT", "PREV"}:
+            found.add("owned")
+        elif name == "free_building_slots" and child:
+            found.update(_capacity_checks(child))
+        elif name in {"region", "is_coastal"} or name in _SHARED_SLOTS:
+            found.add(f"{name}{op}{value}")
+        else:
+            found.add("?")
+        if "?" in found:
+            text = value if child is None else " ".join(child.split())
+            found.add(f"?{name}{op}{text}")
+        facts.update(found)
+    return facts
+
+
+def _offered_states(body: str) -> list[Set[str]]:
+    states = []
+    for name, _, child in iter_statements(body):
+        if child is None:
+            continue
+        if name in {"AND", "hidden_trigger"}:
+            states.extend(_offered_states(child))
+        elif name in {"any_owned_state", "any_controlled_state"}:
+            states.append(_REWARD_STATES[name] | _state_checks(child))
+    return states
+
+
+def _reward_problem(building, selected, offers, grant):
+    """Prove existence and safety separately: any eligible state vs every pick."""
+    required = {"owned", "controlled"}
+    if "?" not in selected and not required <= selected:
+        return (
+            _DESTINATION,
+            "selector can pick a state not owned and controlled by the recipient",
+        )
+    if not any(required <= state for state in offers) and not any(
+        "?" in state for state in offers
+    ):
+        return (
+            _DESTINATION,
+            "no owned and controlled state proven in the event or option trigger",
+        )
+    unmatched = "?" in selected and not any(selected <= state for state in offers)
+    if unmatched or grant is None:
+        return _UNRESOLVED, "could not resolve the selector or slot source"
+    if not grant and f"usable:{building}" not in selected:
+        return (
+            _DESTINATION,
+            "selector does not require an unlocked slot for this building",
+        )
+    if not any(selected <= state for state in offers):
+        if any("?" in state for state in offers):
+            return _UNRESOLVED, "could not resolve the offer's state requirements"
+        return (
+            _DESTINATION,
+            "offer does not guarantee a state matching the selector's limit",
+        )
+    return None
 
 
 def _has_level_bound(text: str, building: str) -> bool:
@@ -643,7 +753,9 @@ class Scanner:
             )
             self.findings.append(("province-building-state-trigger", line, message))
 
-    def check_random_slot_guards(self, start: int, end: int):
+    def check_random_slot_guards(
+        self, start: int, end: int, offers: list[Set[str]] | None = None
+    ):
         text = self.text[start:end]
         if "add_building_construction" not in text or not any(
             name in text for name in _CHECKED_RANDOM_SELECTORS
@@ -660,7 +772,47 @@ class Scanner:
                 selected = bool(_RANDOM_SELECT_RE.search(direct))
             if selected:
                 self._check_selected_constructions(body_start, body_end, blocks)
-            self.check_random_slot_guards(body_start, body_end)
+                if offers is not None and name in _REWARD_STATES:
+                    self._check_event_reward(name, body_start, blocks, offers)
+            nested: list[Set[str]] | None = None
+            if name == "country_event" or (name == "option" and offers is not None):
+                nested = list(offers or ()) if name == "option" else []
+                for key, _, begin, stop in blocks:
+                    if key == "trigger":
+                        nested.extend(_offered_states(self.text[begin:stop]))
+            self.check_random_slot_guards(body_start, body_end, nested)
+
+    def _check_event_reward(self, selector, start, blocks, offers):
+        if sum(key == "add_building_construction" for key, *_ in blocks) != 1:
+            return
+        selected = _REWARD_STATES[selector].copy()
+        for key, _, begin, stop in blocks:
+            if key == "limit":
+                selected.update(_state_checks(self.text[begin:stop]))
+        grant = False
+        cursor = start
+        for key, pos, begin, stop in blocks:
+            for action, amount, _ in iter_statements(self.text[cursor:pos]):
+                if action == "add_extra_state_shared_building_slots" and amount:
+                    grant = bool(amount.lstrip("0")) if amount.isdecimal() else None
+            cursor = stop + 1
+            if key not in {"remove_building", "add_building_construction"}:
+                continue
+            fields = {k: v for k, v, _ in iter_statements(self.text[begin:stop])}
+            building = fields.get("type")
+            if building not in _SHARED_SLOTS or fields.get("level") != "1":
+                continue
+            if key == "remove_building":
+                if f"{building}>0" in selected or f"{building}>=1" in selected:
+                    grant = True
+                continue
+            problem = _reward_problem(building, selected, offers, grant)
+            if problem:
+                category, reason = problem
+                line = line_for_offset(self.offsets, pos)
+                self.findings.append(
+                    (category, line, f"Event reward {building}: {reason}")
+                )
 
     def _check_selected_constructions(self, start: int, end: int, blocks):
         limits = [self.text[s:e] for child, _, s, e in blocks if child == "limit"]
@@ -684,7 +836,7 @@ class Scanner:
                 if building in present:
                     guards.add(building)
                 continue
-            if child != "add_building_construction" or building in _PROVINCIAL:
+            if child != "add_building_construction" or building not in _SHARED_SLOTS:
                 continue
             fields = _direct_text(
                 self.text, c_start, c_end, _child_blocks(self.text, c_start, c_end)
@@ -692,9 +844,7 @@ class Scanner:
             level = _CONSTRUCTION_LEVEL_RE.search(fields)
             if level and int(level.group(1)) <= 0:
                 continue
-            if building in guards or (
-                building in _SHARED_SLOTS and guards & _SHARED_SLOTS
-            ):
+            if guards & _SHARED_SLOTS:
                 continue
             message = (
                 f"randomly selected state builds {building} without a recognized "
@@ -704,9 +854,7 @@ class Scanner:
                 message += (
                     "; a level bound is present but slot availability is not verified"
                 )
-            if building in _SHARED_SLOTS and _EXTRA_SHARED_SLOTS_RE.search(
-                self.text, c_end, end
-            ):
+            if _EXTRA_SHARED_SLOTS_RE.search(self.text, c_end, end):
                 message += "; the extra shared slots are only added after it"
             line = line_for_offset(self.offsets, c_start)
             self.findings.append(("random-building-slot-guard", line, message))
@@ -819,7 +967,7 @@ def scan_file(args: Tuple[str, str]) -> Tuple[List[Tuple[str, str, int, str]], d
 
     findings, facts = disk_cache.per_file_cached_by_content(
         mod_path,
-        "building_guards_scan_v10",
+        "building_guards_scan_v11",
         filepath,
         raw + "\x00" + _FINGERPRINT,
         compute,
@@ -942,8 +1090,15 @@ class Validator(BaseValidator):
             "randomly selected building construction",
             ("random-building-slot-guard",),
             self.add_warning,
-            "random building construction(s) without a recognized slot guard",
-            "Checked random-state building constructions have recognized slot guards",
+            "random shared-slot construction(s) without a recognized slot guard",
+            "Checked random-state shared-slot constructions have recognized slot guards",
+        )
+        section(
+            "event building destinations",
+            (_DESTINATION, _UNRESOLVED),
+            self.add_warning,
+            "event building reward(s) needing a destination review",
+            "No event building destination warnings",
         )
         section(
             "add_building_construction province targets",

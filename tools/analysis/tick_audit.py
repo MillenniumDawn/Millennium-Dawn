@@ -55,6 +55,7 @@ import os
 import re
 import sys
 from collections import defaultdict
+from functools import lru_cache
 
 # tools/ (parent of analysis/) on path for shared_utils, mirroring sibling tools.
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
@@ -107,10 +108,26 @@ MAX_DEPTH = 40
 # work, e.g. on_daily_GER).
 STMT_RE = re.compile(IDENT + r"\s*=")
 
+# The engine runs an operation about 25% faster inside a math expression than as
+# its own effect or check, so ops in there count for less.
+MATH_OP_WEIGHT = 0.75
+# A math expression is a block that opens with its base `value = ...`.
+MATH_EXPR_RE = re.compile(r"=\s*\{\s*value\s*=")
 
+
+@lru_cache(maxsize=None)
 def count_statements(body):
-    """Rough count of `key = ...` operations (effects + checks) in `body`."""
-    return len(STMT_RE.findall(body))
+    """Weighted count of `key = ...` operations (effects + checks) in `body`."""
+    math_ops = 0
+    pos = 0
+    while match := MATH_EXPR_RE.search(body, pos):
+        expression, end = extract_block_from_text(body, match.start())
+        if end == -1:
+            break
+        math_ops += len(STMT_RE.findall(expression))
+        pos = end
+    other_ops = len(STMT_RE.findall(body)) - math_ops
+    return round(other_ops + math_ops * MATH_OP_WEIGHT)
 
 
 def _parse_int(value):
@@ -329,35 +346,37 @@ def extract_plain_events_block(body):
 # --- transitive expansion ---------------------------------------------------
 
 
-def expand_effect(name, effects, cache, _stack):
-    """Transitive closure of scripted_effect calls from `name`.
+def expand_effect(name, effects, cache):
+    """Walk known callees; repeated calls to one callee in one body count once."""
+    stack = set()
 
-    Returns (reached_effects, call_edges) where reached_effects is the set of
-    scripted_effects invoked (excluding `name` itself) and call_edges is the
-    total number of call sites walked — a proxy for per-tick work volume.
-    Recursion is bounded and cycle-safe.
-    """
-    if name in cache:
-        return cache[name]
-    if name in _stack or len(_stack) > MAX_DEPTH:
-        return set(), 0
-    body = effects.get(name)
-    if body is None:
-        return set(), 0
-    _stack.add(name)
-    reached = set()
-    edges = 0
-    for callee in extract_scripted_calls(body, effects):
-        edges += 1
-        reached.add(callee)
-        sub_reached, sub_edges = expand_effect(callee, effects, cache, _stack)
-        reached |= sub_reached
-        edges += sub_edges
-    _stack.discard(name)
-    result = (reached, edges)
-    # Only memoize acyclic results (stack empty of this name already handled).
-    cache[name] = result
-    return result
+    def walk(current, remaining):
+        if current in stack or remaining < 0 or current not in effects:
+            return set(), 0, None
+        if current in cache and cache[current][2] <= remaining:
+            return cache[current]
+
+        stack.add(current)
+        reached = set()
+        edges = 0
+        height = 0
+        for callee in extract_scripted_calls(effects[current], effects):
+            children, count, child_height = walk(callee, remaining - 1)
+            reached.add(callee)
+            reached.update(children)
+            edges += 1 + count
+            if height is not None:
+                height = None if child_height is None else max(height, child_height + 1)
+        stack.remove(current)
+
+        result = (reached, edges, height)
+        # Only complete subtrees can be reused from a different root or depth.
+        if height is not None:
+            cache[current] = result
+        return result
+
+    reached, edges, _ = walk(name, MAX_DEPTH)
+    return reached, edges
 
 
 def _named_subblock(body, key):
@@ -381,7 +400,7 @@ def collect_hooks(effects, events, effect_cache):
         edges = 0
         for name in direct_calls:
             reached.add(name)
-            sub, sub_edges = expand_effect(name, effects, effect_cache, set())
+            sub, sub_edges = expand_effect(name, effects, effect_cache)
             reached |= sub
             edges += 1 + sub_edges
         # Work proxy: inline statements in the hook (effects + checks + event
@@ -898,7 +917,8 @@ def render_text(report, top, cadence_filter, use_colors):
             "the same game hour (on_monthly at 1:00 on the 1st), so a "
             "period's work lands in one tick. 'ops' counts `key = ...` statements "
             "(effects + limit/trigger checks) in each hook plus every "
-            "scripted_effect it reaches - a work proxy, not CPU time. "
+            "scripted_effect it reaches - a work proxy, not CPU time. An op "
+            f"inside a math expression counts as {MATH_OP_WEIGHT}. "
             "`country_event ... days=N` is a one-shot delay unless the event "
             "reschedules itself (counted under loops).",
             use_colors,
@@ -1085,8 +1105,9 @@ _FLAMEGRAPH_HTML = r"""<!doctype html>
   profiler is useful for bounded in-game spot tests, while this reconstructs
   what each recurring tick runs by reading the scripts. Every node is sized by <b>ops</b> — the
   count of <code>key = …</code> statements it runs (effects <i>and</i>
-  limit/trigger checks), including everything it calls. It's a proxy for cost,
-  not measured milliseconds. Click a row to open what it calls; click a file to
+  limit/trigger checks), including everything it calls. Statements inside a math
+  expression count as 0.75, since the engine runs them faster. It's a proxy for
+  cost, not measured milliseconds. Click a row to open what it calls; click a file to
   jump to it in VS&nbsp;Code.</div>
   <div class="legend">
     <span><i class="sw" style="background:var(--hook)"></i>on_action hook</span>

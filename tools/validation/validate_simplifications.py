@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 """Flag consecutive scope blocks that can be merged into one.
 
 Two sibling blocks that open the *same deterministic scope* back to back, with
@@ -20,7 +19,7 @@ they are never suggested.
 
 Four more collapses are flagged on top of the same-scope merge:
 
-  * two-bucket `random_list` with one empty bucket -> `random = { chance = N }`
+  * unseeded two-bucket `random_list` with one empty bucket -> `random = { chance = N }`
   * runs of identical adjacent `create_unit` blocks -> one block + `count = N`
   * empty `visible` / `available` / `allowed` blocks -> delete (engine default)
   * `random_state` limited by `controller = { tag = X }` / `is_controlled_by = X`
@@ -247,8 +246,8 @@ def _find_scope_expansion(src: _Script):
     return results
 
 
-# random_list with exactly two weight buckets where one is empty is a Bernoulli
-# trial in the wrong syntax; it collapses to a single `random = { chance = N }`.
+# An unseeded random_list with exactly two weight buckets where one is empty
+# can collapse to a single `random = { chance = N }`.
 # Three+ buckets, or two non-empty buckets, must stay (see simplification-patterns.md).
 _RANDOM_LIST_RE = _keyword_block_re("random_list")
 _WEIGHT_RE = re.compile(r"^[0-9]+(?:\.[0-9]+)?$")
@@ -258,8 +257,8 @@ def _find_two_bucket_random(src: _Script):
     """Return (line, chance) for each two-bucket random_list with one empty
     bucket, where chance is the probability the non-empty bucket fires.
 
-    Buckets containing ``modifier = { }`` blocks are skipped — ``random = {}
-    chance = N`` has no modifier support, so the conversion is not valid."""
+    Skip lists with a direct ``seed`` assignment or a bucket modifier because
+    ``random = { chance = N }`` cannot preserve either."""
     text = src.text
     results = []
     for m in _RANDOM_LIST_RE.finditer(text):
@@ -269,17 +268,24 @@ def _find_two_bucket_random(src: _Script):
         body = text[m.end() : end - 1]
         buckets = []  # (weight, is_empty, has_modifier) for each direct-child bucket
         pos = 0
-        malformed = False
+        unsupported = False
         while pos < len(body):
             bm = _OPEN_RE.search(body, pos)
+            gap_end = bm.start() if bm else len(body)
+            if any(
+                name == "seed"
+                for name, _, _ in _iter_direct_assignments(body[pos:gap_end])
+            ):
+                unsupported = True  # random cannot preserve an explicit seed
+                break
             if not bm:
                 break
             bbody, bend = extract_block_from_text(body, bm.end() - 1)
             if bend == -1:
-                malformed = True
+                unsupported = True
                 break
             if not _WEIGHT_RE.match(bm.group(1)):
-                malformed = True  # non-weight child: not a plain bucket list
+                unsupported = True  # non-weight child: not a plain bucket list
                 break
             buckets.append(
                 (
@@ -289,7 +295,7 @@ def _find_two_bucket_random(src: _Script):
                 )
             )
             pos = bend
-        if malformed or len(buckets) != 2:
+        if unsupported or len(buckets) != 2:
             continue
         empties = [w for w, e, _ in buckets if e]
         non_empty = [(w, has_mod) for w, e, has_mod in buckets if not e]
@@ -1189,16 +1195,15 @@ def _idea_variable_groups(src: _Script):
                     src, None, cat_start, cat_end
                 )
             }
-            if (
-                None not in levels.values()
-                and len({v for v, _ in levels.values()}) == 1
-            ):
-                groups.update(
-                    {
-                        idea: (category, var, level)
-                        for idea, (var, level) in levels.items()
-                    }
-                )
+            members = {}
+            variable = None
+            for idea, pair in levels.items():
+                if pair is None or (variable is not None and pair[0] != variable):
+                    break
+                variable, level = pair
+                members[idea] = (category, variable, level)
+            else:
+                groups.update(members)
     return groups
 
 
@@ -1232,11 +1237,10 @@ def _idea_ladder_findings(chains, groups):
     skipped."""
     findings = []
     for line, branches in chains:
-        entries = [groups.get(idea) for idea, _ in branches]
-        owners = {entry[:2] if entry else None for entry in entries}
-        if len(owners) != 1 or None in owners:
+        entries = [groups[idea] for idea, _ in branches if idea in groups]
+        if len(entries) != len(branches) or len({e[:2] for e in entries}) != 1:
             continue
-        category, variable = next(iter(owners))
+        category, variable = entries[0][:2]
         written = {name for _, values in branches for _, name in values}
         if variable in written or not _linear_in_level(
             branches, [entry[2] for entry in entries]

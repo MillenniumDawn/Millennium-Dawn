@@ -7,7 +7,7 @@ import re
 
 import pytest
 import validate_localisation as VL
-from shared.suite import build_validator, write_under_str
+from shared.suite import build_validator, write_under, write_under_str, yml_scan
 from validator_common import Severity
 
 
@@ -210,6 +210,24 @@ _SCRIPT_READ_CASES = {
         "}\n",
         {"missing_party"},
     ),
+    "only direct executable writes count": (
+        "common/e.txt",
+        'log = "set_variable = { quoted_var = 1 }"\n'
+        "custom_set_variable={prefixed_var=1}\n"
+        "set_variable={actual_var={var=nested_var}}\n"
+        "has_variable=quoted_var has_variable=prefixed_var has_variable=nested_var\n"
+        "has_variable=actual_var\n",
+        {"quoted_var", "prefixed_var", "nested_var"},
+    ),
+    "temporary and scalar writers": (
+        "common/e.txt",
+        "set_temp_variable={value=1 var\t=\ttemp_var}\n"
+        "set_temp_variable_to_random=sample_var randomize_variable=roll_var\n"
+        "round_variable=rounded_var resize_temp_array={size=2 array=slots}\n"
+        "has_variable=temp_var has_variable=sample_var has_variable=roll_var\n"
+        "has_variable=rounded_var has_variable=slots has_variable=missing_var",
+        {"missing_var"},
+    ),
     "engine random and vanilla writes": (
         "common/e.txt",
         "x = {\n"
@@ -335,6 +353,16 @@ _SCRIPT_READ_CASES = {
         "}\n",
         set(),
     ),
+    "meta_effect template names": (
+        "common/e.txt",
+        "x = {\n"
+        "\thas_variable = [F]_opinion\n"
+        "\tcheck_variable = { [F]_opinion > 0 }\n"
+        "\thas_variable = missing_[F]\n"
+        "\thas_variable = missing_party\n"
+        "}\n",
+        {"missing_party"},
+    ),
 }
 
 
@@ -437,3 +465,44 @@ def test_writes_behind_each_literal_gate_still_count(tmp_path):
 def test_check_variable_opener_matches_only_where_a_word_boundary_does(text, spans):
     assert [m.span() for m in VL._CHECK_VARIABLE_OPEN_RE.finditer(text)] == spans
     assert spans == [m.span() for m in re.finditer(r"\bcheck_variable\s*=\s*\{", text)]
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [
+        ("", ""),
+        ("ROOT.GetName", ""),
+        ("FROM.CONTROLLER:some_value", "some_value"),
+        ("123:some_value", "123:some_value"),
+        ("FROM.123:some_value", "123:some_value"),
+    ],
+)
+def test_localisation_variable_names_keep_scope_and_promote_rules(raw, expected):
+    assert VL._loc_var_name(raw) == expected
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("", set()),
+        ("for_each_loop = { value = loop_value", set()),
+        ("dynamic_lists = { entry = { value = list_value }", set()),
+        (
+            "dynamic_lists = { metadata = yes entry = { value = list_value } }",
+            {"list_value"},
+        ),
+        ("set_variable = { var = some_value", {"some_value"}),
+    ],
+)
+def test_localisation_variable_writes_keep_malformed_block_behavior(
+    tmp_path, text, expected
+):
+    path = write_under(tmp_path, "common/scripted_effects/edge.txt", text)
+    assert VL.process_txt_for_var_writes((str(path),)) == expected
+
+
+def test_localisation_variable_reference_scan_keeps_exact_lines(tmp_path):
+    path = write_under(
+        tmp_path, "edge.yml", 'l_english:\n KEY:0 "[?some_value] [?ROOT.GetName]"\n'
+    )
+    assert yml_scan(path, "var_refs") == [("some_value", "edge.yml", 2)]

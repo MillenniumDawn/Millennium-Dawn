@@ -169,9 +169,7 @@ types = {
 						divide_temp_variable = { building_damage_by_missile = damage_split }
 					}
 
-					set_temp_variable = { max_clamp = aa_tgt }
-					add_to_temp_variable = { max_clamp = radar_tgt }
-					add_to_temp_variable = { max_clamp = airbase_tgt }
+					set_temp_variable = { max_clamp = { value = aa_tgt add = radar_tgt add = airbase_tgt } }
 
 					clamp_temp_variable = {
 						var = building_damage_by_missile
@@ -267,9 +265,7 @@ types = {
 						divide_temp_variable = { building_damage_by_missile = damage_split }
 					}
 
-					set_temp_variable = { max_clamp = aa_tgt }
-					add_to_temp_variable = { max_clamp = radar_tgt }
-					add_to_temp_variable = { max_clamp = airbase_tgt }
+					set_temp_variable = { max_clamp = { value = aa_tgt add = radar_tgt add = airbase_tgt } }
 
 					clamp_temp_variable = {
 						var = building_damage_by_missile
@@ -365,9 +361,7 @@ types = {
 						divide_temp_variable = { building_damage_by_missile = damage_split }
 					}
 
-					set_temp_variable = { max_clamp = aa_tgt }
-					add_to_temp_variable = { max_clamp = radar_tgt }
-					add_to_temp_variable = { max_clamp = airbase_tgt }
+					set_temp_variable = { max_clamp = { value = aa_tgt add = radar_tgt add = airbase_tgt } }
 
 					clamp_temp_variable = {
 						var = building_damage_by_missile
@@ -1176,13 +1170,12 @@ types = {
 						set_temp_variable = { ROOT.num_divs_targeted = THIS.num_armies_in_state@var:ROOT.target_state }
 					}
 
-					set_temp_variable = { missile_damage_spread = 150 }
-					divide_temp_variable = { missile_damage_spread = num_divs_targeted }
+					clamp_temp_variable = { var = num_divs_targeted min = 1 }
+					set_temp_variable = { missile_damage_spread = { value = 150 divide = num_divs_targeted } }
 
 					multiply_temp_variable = { missile_damage_to_unit = missile_damage_spread }
 
-					set_temp_variable = { str_dam = missile_damage_to_unit }
-					multiply_temp_variable = { str_dam = 0.4 }
+					set_temp_variable = { str_dam = { value = missile_damage_to_unit multiply = 0.4 } }
 					subtract_from_temp_variable = { missile_damage_to_unit = str_dam }
 
 					#Test using OWNER = var:ROOT.victim_country
@@ -1244,13 +1237,12 @@ types = {
 
 					log = "[?num_divs_targeted] number of targeted divisions"
 
-					set_temp_variable = { missile_damage_spread = 150 }
-					divide_temp_variable = { missile_damage_spread = num_divs_targeted }
+					clamp_temp_variable = { var = num_divs_targeted min = 1 }
+					set_temp_variable = { missile_damage_spread = { value = 150 divide = num_divs_targeted } }
 
 					multiply_temp_variable = { missile_damage_to_unit = missile_damage_spread }
 
-					set_temp_variable = { str_dam = missile_damage_to_unit }
-					multiply_temp_variable = { str_dam = 0.4 }
+					set_temp_variable = { str_dam = { value = missile_damage_to_unit multiply = 0.4 } }
 					subtract_from_temp_variable = { missile_damage_to_unit = str_dam }
 
 					log = "[?str_dam] STR Damage, [?missile_damage_to_unit] ORG Damage"
@@ -1314,13 +1306,12 @@ types = {
 
 					log = "[?num_divs_targeted] number of targeted divisions"
 
-					set_temp_variable = { missile_damage_spread = 150 }
-					divide_temp_variable = { missile_damage_spread = num_divs_targeted }
+					clamp_temp_variable = { var = num_divs_targeted min = 1 }
+					set_temp_variable = { missile_damage_spread = { value = 150 divide = num_divs_targeted } }
 
 					multiply_temp_variable = { missile_damage_to_unit = missile_damage_spread }
 
-					set_temp_variable = { str_dam = missile_damage_to_unit }
-					multiply_temp_variable = { str_dam = 0.4 }
+					set_temp_variable = { str_dam = { value = missile_damage_to_unit multiply = 0.4 } }
 					subtract_from_temp_variable = { missile_damage_to_unit = str_dam }
 
 					log = "[?str_dam] STR Damage, [?missile_damage_to_unit] ORG Damage"
@@ -1544,6 +1535,207 @@ types = {
 				OR = {
 					FROM = { is_subject_of = ROOT }
 					is_subject_of = FROM
+				}
+			}
+		}
+	}
+
+	PER_retaliation_military_industry_raid = {
+		allowed = {
+			original_tag = PER
+		}
+
+		category = military_resource_raids
+
+		days_to_prepare = 3
+		command_power = 20
+		fire_only_once = yes
+
+		custom_map_icon = GFX_raid_type_icon_ISR_bidganeh_raid
+		target_icon = GFX_other_target_icon
+		launch_sound = raid_launch_nuclear_missile
+
+		arrow = {
+			type = air
+		}
+
+		visible = {
+			has_country_flag = PER_bidganeh_retaliation_unlocked
+			has_capitulated = no
+		}
+
+		show_target = {
+			FROM = {
+				original_tag = ISR
+			}
+		}
+
+		available = {
+			has_country_flag = PER_bidganeh_retaliation_unlocked
+			country_exists = ISR
+
+			NOT = {
+				is_in_faction_with = ISR
+			}
+		}
+
+		launchable = {
+			has_country_flag = PER_bidganeh_retaliation_unlocked
+		}
+
+		target_type = {
+			state = {
+				is_owned_and_controlled_by = ISR
+				arms_factory > 0
+			}
+		}
+
+		unit_requirements = {
+			equipment = {
+				type = {
+					guided_missile_equipment
+					ballistic_missile_equipment
+					hypersonic_missile_equipment
+				}
+				amount = { min = 10 }
+			}
+		}
+
+		starting_point = {
+			types = { rocket_site }
+		}
+
+		success_factors = {
+			success = {
+				base = 0.40
+			}
+			critical = {
+				base = 0.10
+			}
+			disaster = {
+				base = 0.30
+			}
+		}
+
+		success_levels = {
+			failure = {
+				actor_effects = {
+					var:actor_country = {
+						clr_country_flag = PER_bidganeh_retaliation_unlocked
+
+						hidden_effect = {
+							ISR = {
+								news_event = {
+									id = israel_mechanic.2017
+									days = 1
+								}
+							}
+						}
+					}
+				}
+			}
+
+			limited_success = {
+				actor_effects = {
+					var:actor_country = {
+						clr_country_flag = PER_bidganeh_retaliation_unlocked
+
+						hidden_effect = {
+							ISR = {
+								news_event = {
+									id = israel_mechanic.2017
+									days = 1
+								}
+							}
+						}
+					}
+				}
+
+				victim_effects = {
+					var:target_state = {
+						if = {
+							limit = {
+								arms_factory > 0
+							}
+							damage_building = {
+								type = arms_factory
+								damage = 0.5
+							}
+						}
+					}
+				}
+			}
+
+			success = {
+				actor_effects = {
+					var:actor_country = {
+						clr_country_flag = PER_bidganeh_retaliation_unlocked
+
+						hidden_effect = {
+							ISR = {
+								news_event = {
+									id = israel_mechanic.2017
+									days = 1
+								}
+							}
+						}
+					}
+				}
+
+				victim_effects = {
+					var:target_state = {
+						if = {
+							limit = {
+								arms_factory > 0
+							}
+							damage_building = {
+								type = arms_factory
+								damage = 1
+							}
+						}
+					}
+				}
+			}
+
+			critical_success = {
+				actor_effects = {
+					var:actor_country = {
+						clr_country_flag = PER_bidganeh_retaliation_unlocked
+
+						hidden_effect = {
+							ISR = {
+								news_event = {
+									id = israel_mechanic.2017
+									days = 1
+								}
+							}
+						}
+					}
+				}
+
+				victim_effects = {
+					var:target_state = {
+						if = {
+							limit = {
+								arms_factory > 0
+							}
+							damage_building = {
+								type = arms_factory
+								damage = 2
+							}
+						}
+					}
+				}
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+
+			modifier = {
+				factor = 0
+				NOT = {
+					has_country_flag = PER_bidganeh_retaliation_unlocked
 				}
 			}
 		}

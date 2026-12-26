@@ -1,6 +1,5 @@
 # International Investments System
-# Player (GUI) and AI (investments_event.500) both call start_project_two.
-# Slot conventions: ^-1 = staging, ^-2 = snapshot, ^0..14 = active projects.
+# Slot conventions: ^-1 = staging, ^0..14 = active projects.
 # Building types: 1=CIC, 2=MIC, 3=Dockyard, 4=Infra, 5=Offices, 6=SAM, 7=Radar,
 #                 8=Airbase, 9=Fuel, 10=Internet, 11=Renewable, 12=Fossil, 13=Nuclear, 14=Agri
 
@@ -41,7 +40,7 @@ init_investment_system = {
 	set_variable = { global.build_const_cost_array^13 = 62500 } # NUCLEAR
 	set_variable = { global.build_const_cost_array^14 = 22500 } # AGRICULTURE
 
-	# Max build amount per building type (for GUI clamp, indexed by type 1..14)
+	# Max build amount per building type (0 until a building is selected)
 	set_variable = { global.max_build_amount_array^0 = 0 }
 	set_variable = { global.max_build_amount_array^1 = 10 } # CIC
 	set_variable = { global.max_build_amount_array^2 = 10 } # MIC
@@ -57,15 +56,45 @@ init_investment_system = {
 	set_variable = { global.max_build_amount_array^12 = 10 } # FOSSIL
 	set_variable = { global.max_build_amount_array^13 = 10 } # NUCLEAR
 	set_variable = { global.max_build_amount_array^14 = 10 } # AGRICULTURE
+
+	# Building-select GUI entries, in display order (7 per row)
+	add_to_array = { global.investment_building_types = 1 }
+	add_to_array = { global.investment_building_types = 2 }
+	add_to_array = { global.investment_building_types = 3 }
+	add_to_array = { global.investment_building_types = 14 }
+	add_to_array = { global.investment_building_types = 5 }
+	add_to_array = { global.investment_building_types = 4 }
+	add_to_array = { global.investment_building_types = 10 }
+	add_to_array = { global.investment_building_types = 12 }
+	add_to_array = { global.investment_building_types = 11 }
+	add_to_array = { global.investment_building_types = 13 }
+	add_to_array = { global.investment_building_types = 9 }
+	add_to_array = { global.investment_building_types = 8 }
+	add_to_array = { global.investment_building_types = 6 }
+	add_to_array = { global.investment_building_types = 7 }
+
+	# GFX_buildings_strip frame per building type
+	resize_array = { array = global.investment_building_frame value = 0 size = 15 }
+	set_variable = { global.investment_building_frame^1 = 1 } # CIC
+	set_variable = { global.investment_building_frame^2 = 2 } # MIC
+	set_variable = { global.investment_building_frame^3 = 4 } # NIC
+	set_variable = { global.investment_building_frame^4 = 3 } # INFRA
+	set_variable = { global.investment_building_frame^5 = 35 } # OFFICES
+	set_variable = { global.investment_building_frame^6 = 9 } # AA
+	set_variable = { global.investment_building_frame^7 = 11 } # RADAR
+	set_variable = { global.investment_building_frame^8 = 5 } # AIRBASE
+	set_variable = { global.investment_building_frame^9 = 14 } # FUEL_SILO
+	set_variable = { global.investment_building_frame^10 = 32 } # INTERNET
+	set_variable = { global.investment_building_frame^11 = 10 } # REF
+	set_variable = { global.investment_building_frame^12 = 34 } # FOSSIL
+	set_variable = { global.investment_building_frame^13 = 27 } # NUCLEAR
+	set_variable = { global.investment_building_frame^14 = 33 } # AGRICULTURE
 }
 
-# Called in the spawning of a new nation in-game
-# Purely used to update the variables of a nation if you are trying to play as a releasable
+# Called at game start and in the spawning of a new nation in-game
 ingame_init_investment_system = {
 	set_variable = { project_build_amount^-1 = 1 }
 	set_country_flag = investments_hide_investment_window
-
-	resize_array = { array = project_array value = 0 size = 15 } # Index starts at 0
 }
 
 # Increment GUI refresh counter (avoids per-tick redraws).
@@ -76,6 +105,13 @@ refresh_investment_gui = {
 	else = {
 		add_to_variable = { global.refresh_investment_gui = 1 }
 	}
+}
+
+# THIS is the selected state. Route through the investor so the recipient gets the correct FROM.
+dispatch_staged_investment = {
+	set_variable = { ROOT.investments_state_target = THIS.id }
+	CONTROLLER = { set_variable = { ROOT.investments_nation_target = THIS.id } }
+	ROOT = { country_event = investments_event.3 }
 }
 
 send_pending_investment_offer = {
@@ -91,11 +127,9 @@ send_pending_investment_offer = {
 initialize_pending_investment_offer = {
 	# Fully funded offers (investor right-click) charge the investor 110% and the recipient nothing
 	set_variable = { pending_offer_fully_funded = FROM.investment_offer_fully_funded }
-	FROM = { clear_variable = investment_offer_fully_funded }
-	set_variable = { investor_cost = FROM.project_monetary_cost_effect }
-	multiply_variable = { investor_cost = -0.1 }
 	set_variable = { pending_offer_total_cost = FROM.project_monetary_cost^-1 }
-	set_variable = { pending_offer_duration = FROM.project_construction_duration^-1 }
+	set_variable = { investor_cost = { value = pending_offer_total_cost multiply = 0.1 } }
+	set_variable = { pending_offer_duration = FROM.project_total_construction_duration_display^-1 }
 	set_variable = { pending_offer_amount = FROM.project_build_amount^-1 }
 	set_variable = { pending_offer_type = FROM.project_building_type^-1 }
 	set_variable = { pending_offer_state = FROM.investments_state_target }
@@ -122,18 +156,6 @@ accept_pending_investment_offer = {
 				check_variable = { var = investment_spendable_treasury value = investment_offer_cost compare = greater_than_or_equals }
 				ROOT = { pending_investment_can_start = yes }
 			}
-			set_variable = { project_building_type^-1 = PREV.pending_offer_type }
-			set_variable = { project_build_amount^-1 = PREV.pending_offer_amount }
-			set_variable = { project_monetary_cost^-1 = PREV.pending_offer_total_cost }
-			set_variable = { project_construction_duration^-1 = PREV.pending_offer_duration }
-			set_variable = { investments_state_target = PREV.pending_offer_state }
-			set_variable = {
-				project_monetary_cost_effect = {
-					value = PREV.pending_offer_total_cost
-					multiply = -1
-				}
-			}
-
 			start_project_two = yes
 		}
 		if = { limit = { check_variable = { investment_project_started = 1 } }
@@ -155,12 +177,24 @@ accept_pending_investment_offer = {
 					}
 				}
 
-				set_temp_variable = { treasury_change = { value = PREV.project_monetary_cost_effect multiply = 0.1 } }
+				set_temp_variable = { treasury_change = { value = investor_cost multiply = -1 } }
 				if = { limit = { check_variable = { pending_offer_fully_funded = 1 } }
 					PREV = { modify_treasury_effect = yes }
 				}
 				else = {
 					modify_treasury_effect = yes
+				}
+				if = {
+					limit = {
+						has_event_target = BRA_bndes_borrower
+						check_variable = { corruption_level > 5 }
+						NOT = { has_country_flag = BRA_bndes_scandal_rolled }
+					}
+					set_country_flag = BRA_bndes_scandal_rolled
+					random = {
+						chance = 30
+						FROM = { country_event = { id = brazil.114 days = 120 random_days = 120 } }
+					}
 				}
 			}
 		}
@@ -169,6 +203,13 @@ accept_pending_investment_offer = {
 		}
 		clr_country_flag = investments_ai_pending
 	}
+	clear_pending_investment_offer = yes
+	if = { limit = { OR = { is_ai = no FROM = { is_ai = no } } }
+		refresh_investment_gui = yes
+	}
+}
+
+clear_pending_investment_offer = {
 	clear_variable = pending_offer_fully_funded
 	clear_variable = investor_cost
 	clear_variable = pending_offer_total_cost
@@ -178,82 +219,41 @@ accept_pending_investment_offer = {
 	clear_variable = pending_offer_state
 }
 
-# Recomputes staging-slot (^-1) cost/duration when player tweaks GUI.
-# Scope: ROOT = investor, PREV = selected state.
+# ROOT is the investor, PREV is the selected state.
 update_gui = {
-	project_monetary_cost_calculation = yes
-
-	set_variable = { project_type = project_building_type^-1 }
-	set_variable = { project = -1 }
-	PREV = { precompute_state_construction_data = yes }
-	calculate_project_duration = yes
-	clear_variable = project_type
-	clear_variable = project
-}
-
-
-# Calculate treasury cost for project (staging slot ^-1).
-project_monetary_cost_calculation = {
-	# Array lookup: project_building_type^-1 (1..14) indexes build_cost_array
-	set_temp_variable = { _cost_idx = project_building_type^-1 }
-	set_variable = { project_monetary_cost^-1 = global.build_cost_array^_cost_idx }
-
-	# AC Build Cost Modifiers
-	set_temp_variable = { investments_cost_modifier = 1 }
+	set_temp_variable = { project_type = project_building_type^-1 }
 	PREV = {
+		precompute_state_construction_data = yes
 		CONTROLLER = {
-			add_to_temp_variable = { investments_cost_modifier = THIS.modifier@receiving_investment_cost_modifier }
-			if = {
-				limit = {
-					ROOT = {
-						OR = {
-							has_idea = full_isr_boycotte
-							has_idea = econ_isr_boycotte
-						}
-					}
+			set_temp_variable = {
+				investments_cost_modifier = {
+					value = 1
+					add = modifier@receiving_investment_cost_modifier
+					add = investment_bilateral_cost
+					add = ROOT.modifier@investment_cost_modifier
 				}
-				add_to_temp_variable = { investments_cost_modifier = 0.5 }
-			}
-			if = {
-				limit = { has_idea = EU_member }
-				if = {
-					limit = {
-						PREV.PREV = { has_idea = EU_ECB_office_idea }
-					}
-					add_to_temp_variable = { investments_cost_modifier = -0.15 }
-				}
-				if = {
-					limit = {
-						PREV.PREV = { has_idea = EU_ECOFIN_office_idea }
-					}
-					add_to_temp_variable = { investments_cost_modifier = -0.05 }
-				}
-			}
-			if = {
-				limit = {
-					has_idea = FRA_idea_development_investment
-					PREV.PREV = { original_tag = FRA }
-				}
-				add_to_temp_variable = { investments_cost_modifier = -0.05 }
-			}
-			if = {
-				limit = {
-					PREV.PREV = {
-						is_in_array = { investment_treaty_partners = PREV }
-					}
-				}
-				add_to_temp_variable = { investments_cost_modifier = -0.05 }
 			}
 		}
 	}
-	add_to_temp_variable = { investments_cost_modifier = ROOT.modifier@investment_cost_modifier }
-
-	# Calculates modified Build Cost
 	set_variable = { displayable_monetary_cost_modifier = investments_cost_modifier }
-	multiply_variable = { var = project_monetary_cost^-1 value = investments_cost_modifier }
-	multiply_variable = { var = project_monetary_cost^-1 value = project_build_amount^-1 }
-	set_variable = { project_monetary_cost_effect = project_monetary_cost^-1 }
-	multiply_variable = { project_monetary_cost_effect = -1 }
+	set_variable = {
+		project_monetary_cost^-1 = {
+			value = global.build_cost_array^project_type
+			multiply = investments_cost_modifier
+			multiply = project_build_amount^-1
+		}
+	}
+
+	set_variable = { project = -1 }
+	calculate_project_duration = yes
+	set_variable = { displayable_construction_modifier = construction_speed }
+	set_variable = {
+		project_total_construction_duration_display^-1 = {
+			value = project_construction_duration^-1
+			multiply = project_build_amount^-1
+		}
+	}
+	clear_variable = project
 }
 
 # Get construction speed for project_type (1..14). Cost from array; modifiers type-specific.
@@ -306,13 +306,19 @@ get_building_construction_values = {
 		add_to_temp_variable = { var = construction_speed value = modifier@production_speed_agriculture_district_factor }
 	}
 
-	add_to_temp_variable = { var = construction_speed value = -0.40 }
-	add_to_temp_variable = { var = construction_speed value = modifier@production_speed_buildings_factor }
-	clamp_temp_variable = { var = construction_speed min = 0 }
+	set_temp_variable = {
+		construction_speed = {
+			value = construction_speed
+			add = -0.40
+			add = modifier@production_speed_buildings_factor
+			max = 0
+		}
+	}
 }
 
-# Find first available project slot (0..14), set new_project.
+# Find first available project slot (0..14), set new_project. Sizes project_array for an investor's first project.
 get_available_project = {
+	resize_array = { array = project_array value = 0 size = 15 }
 	# Own break name: the shared 'break' would stop the caller's next loop
 	for_each_loop = {
 		array = project_array
@@ -347,11 +353,7 @@ get_project_slot_in_state = {
 
 # Add completed building to state (called by complete_project).
 add_finished_buildings = {
-	set_temp_variable = { var_cost = ROOT.project_monetary_cost^ROOT.project }
-	multiply_temp_variable = { var_cost = -1 }
-	set_temp_variable = { _remaining = ROOT.project_build_amount^ROOT.project }
-	clamp_temp_variable = { var = _remaining min = 1 }
-	divide_temp_variable = { var = var_cost value = _remaining }
+	set_temp_variable = { var_cost = { value = ROOT.project_monetary_cost^ROOT.project multiply = -1 divide = { value = ROOT.project_build_amount^ROOT.project max = 1 } } }
 
 	# Buildings to Add
 	if = { limit = { check_variable = { ROOT.project_building_type^ROOT.project = 1 } }
@@ -405,15 +407,7 @@ add_finished_buildings = {
 # receiving_investment_duration_temp, consumed by calculate_project_duration.
 precompute_state_construction_data = {
 	# State-local construction speed bonus (infra + internet + state-flag effects)
-	set_temp_variable = { local_state_modifier = 0 }
-
-	set_temp_variable = { tmp_speed = building_level@infrastructure }
-	multiply_temp_variable = { tmp_speed = 0.15 }
-	add_to_temp_variable = { local_state_modifier = tmp_speed }
-
-	set_temp_variable = { tmp_speed = building_level@internet_station }
-	multiply_temp_variable = { tmp_speed = 0.05 }
-	add_to_temp_variable = { local_state_modifier = tmp_speed }
+	set_temp_variable = { local_state_modifier = { value = building_level@infrastructure multiply = 0.15 add = { value = building_level@internet_station multiply = 0.05 } } }
 
 	if = { limit = { has_state_flag = currently_encouraged_investments }
 		add_to_temp_variable = { local_state_modifier = 0.15 }
@@ -423,57 +417,62 @@ precompute_state_construction_data = {
 	}
 
 	# Net duration modifier from target controller.
-	set_temp_variable = { receiving_investment_duration_temp = 0 }
 	CONTROLLER = {
-		if = {
-			limit = {
-				PREV.PREV = {
-					OR = {
-						has_idea = full_isr_boycotte
-						has_idea = econ_isr_boycotte
-					}
-				}
+		get_investment_bilateral_modifiers = yes
+		set_temp_variable = {
+			receiving_investment_duration_temp = {
+				value = investment_bilateral_duration
+				add = THIS.modifier@receiving_investment_duration_modifier
 			}
-			add_to_temp_variable = { receiving_investment_duration_temp = 1 }
 		}
+	}
+}
 
-		if = { limit = { has_idea = EU_member }
-			if = {
-				limit = {
-					PREV.PREV = { has_idea = EU_ECB_office_idea }
-				}
-				add_to_temp_variable = { receiving_investment_duration_temp = -0.15 }
-			}
-			if = {
-				limit = {
-					PREV.PREV = { has_idea = EU_ECOFIN_office_idea }
-				}
-				add_to_temp_variable = { receiving_investment_duration_temp = -0.05 }
-			}
-		}
-
-		if = {
-			limit = {
-				has_idea = FRA_idea_development_investment
-				PREV.PREV = { original_tag = FRA }
-			}
-			add_to_temp_variable = { receiving_investment_duration_temp = -0.05 }
-		}
-		if = {
-			limit = {
-				PREV.PREV = {
-					is_in_array = { investment_treaty_partners = PREV }
+get_investment_bilateral_modifiers = {
+	# PREV.PREV.id identifies the investor, but switching directly to PREV.PREV stays on the controller.
+	set_temp_variable = { investment_investor = PREV.PREV.id }
+	set_temp_variable = { investment_bilateral_cost = 0 }
+	set_temp_variable = { investment_bilateral_duration = 0 }
+	if = {
+		limit = {
+			tag = ISR
+			var:investment_investor = {
+				OR = {
+					has_idea = full_isr_boycotte
+					has_idea = econ_isr_boycotte
 				}
 			}
-			add_to_temp_variable = { receiving_investment_duration_temp = -0.05 }
 		}
-		add_to_temp_variable = { receiving_investment_duration_temp = THIS.modifier@receiving_investment_duration_modifier }
+		add_to_temp_variable = { investment_bilateral_cost = 0.5 }
+		add_to_temp_variable = { investment_bilateral_duration = 1 }
+	}
+	if = { limit = { has_idea = EU_member }
+		if = { limit = { var:investment_investor = { has_idea = EU_ECB_office_idea } }
+			add_to_temp_variable = { investment_bilateral_cost = -0.15 }
+			add_to_temp_variable = { investment_bilateral_duration = -0.15 }
+		}
+		if = { limit = { var:investment_investor = { has_idea = EU_ECOFIN_office_idea } }
+			add_to_temp_variable = { investment_bilateral_cost = -0.05 }
+			add_to_temp_variable = { investment_bilateral_duration = -0.05 }
+		}
+	}
+	if = {
+		limit = {
+			has_idea = FRA_idea_development_investment
+			var:investment_investor = { original_tag = FRA }
+		}
+		add_to_temp_variable = { investment_bilateral_cost = -0.05 }
+		add_to_temp_variable = { investment_bilateral_duration = -0.05 }
+	}
+	if = { limit = { var:investment_investor = { is_in_array = { investment_treaty_partners = PREV } } }
+		add_to_temp_variable = { investment_bilateral_cost = -0.05 }
+		add_to_temp_variable = { investment_bilateral_duration = -0.05 }
 	}
 }
 
 # Effect: calculate_project_duration
 # Purpose: Calculates an investment project's duration. Call precompute_state_construction_data first
-# Writes: project_construction_duration^project, project_construction_duration^-2 (snapshot).
+# Output: project_construction_duration^project in days per level, construction_speed
 # Parameters:
 # - local_state_modifier (set by precompute_state_construction_data): state modifier total
 # - receiving_investment_duration_temp (set by precompute_state_construction_data): duration modifier
@@ -494,82 +493,47 @@ calculate_project_duration = {
 		}
 	}
 
-	set_variable = { displayable_construction_modifier = construction_speed }
-
-	# Assume 5 × 15 Civilian Industry devoted to a single construction line
-	multiply_temp_variable = { construction_speed = 75 }
-	divide_temp_variable = { building_cost = construction_speed }
-
+	# One construction line uses 15 civilian factories at 5 points each.
 	set_variable = {
 		project_construction_duration^project = {
 			value = building_cost
-			round = yes
-		}
-	}
-
-	set_variable = { project_construction_duration^-2 = project_construction_duration^project }
-
-	# Total queue duration (only meaningful for active slots)
-	if = { limit = { check_variable = { project > -1 } }
-		set_variable = {
-			project_total_construction_duration_display^project = {
-				value = project_construction_duration^project
-				multiply = project_build_amount^project
-			}
-		}
-	}
-
-	# GUI Duration preview variable (staged, ^-1 access for display before project starts)
-	set_variable = {
-		project_total_construction_duration_display^-1 = {
-			value = building_cost
-			multiply = project_build_amount^-1
+			divide = { value = construction_speed multiply = 75 }
 			round = yes
 		}
 	}
 }
 
-
-# Start project: allocate slot, deduct treasury, activate decisions.
-# Called from accept_pending_investment_offer inside FROM = { }: THIS = the investor and
-# ROOT = the target country. Investor variables live on THIS/PREV, never ROOT.
+# THIS is the investor. PREV holds the offer, which can differ from the current GUI selection.
 start_project_two = {
 	# Get available project
 	get_available_project = yes
 
 	if = { limit = { is_debug = yes }
-		log = "[GetDateText]: [THIS.GetName]: DEBUG: start_project_two - new_project = [?new_project], state = [?investments_state_target], building_type = [?project_building_type^-1], amount = [?project_build_amount^-1]"
+		log = "[GetDateText]: [THIS.GetTag]: DEBUG: start_project_two - new_project = [?new_project], state = [?PREV.pending_offer_state], building_type = [?PREV.pending_offer_type], amount = [?PREV.pending_offer_amount]"
 	}
 
 	# new_project sets the correct index for the new project
 	if = { limit = { has_variable = new_project }
 
-		# Initializes the Project
 		set_variable = { project = new_project }
-		set_variable = { project_type = project_building_type^-1 }
+		set_temp_variable = { project_type = PREV.pending_offer_type }
+		set_variable = { project_build_amount^project = PREV.pending_offer_amount }
+		set_variable = { project_building_type^project = project_type }
+		set_variable = { project_monetary_cost^project = PREV.pending_offer_total_cost }
+		set_variable = { project_array^project = PREV.pending_offer_state }
+		set_variable = { project_target_country^project = PREV.id }
 
-		# Active Project Variables (must precede calculate_project_duration so it can read build_amount^project)
-		set_variable = { project_build_amount^project = project_build_amount^-1 }
-		set_variable = { project_building_type^project = project_building_type^-1 }
-		set_variable = { project_monetary_cost^project = project_monetary_cost^-1 }
-
-		var:investments_state_target = {
+		var:project_array^project = {
 			add_to_array = { projects_in_state = PREV.id }
-			# Create a new array for this
-			add_to_array = { project_type_in_state = PREV.project_building_type^-1 }
-			# Sets the starting nation
-			set_variable = { PREV.project_array^PREV.project = THIS.id }
-			CONTROLLER = {
-				set_variable = { PREV.PREV.project_target_country^PREV.PREV.project = THIS.id }
-			}
+			add_to_array = { project_type_in_state = project_type }
 			precompute_state_construction_data = yes
 		}
 
 		calculate_project_duration = yes
 
 		# Activate Project
-		add_to_variable = { treasury = project_monetary_cost_effect } # Project Monetary Cost Effect is -1
-		subtract_from_variable = { int_investments = project_monetary_cost_effect }
+		subtract_from_variable = { treasury = project_monetary_cost^project }
+		add_to_variable = { int_investments = project_monetary_cost^project }
 		add_to_variable = { active_projects = 1 }
 
 		# Initializes the target decisions for the investment project
@@ -577,30 +541,27 @@ start_project_two = {
 		set_temp_variable = { investment_project_started = 1 }
 
 		if = { limit = { is_debug = yes }
-			log = "[GetDateText]: [THIS.GetName]: DEBUG: start_project_two - project started at slot [?new_project], cost = [?project_monetary_cost^-1], duration = [?project_construction_duration^new_project] days"
+			log = "[GetDateText]: [THIS.GetTag]: DEBUG: start_project_two - project started at slot [?new_project], cost = [?project_monetary_cost^project], duration = [?project_construction_duration^project] days"
 		}
 
 		clear_variable = project
-		clear_variable = project_type
 		clear_variable = new_project
 	}
 	else = {
 		if = { limit = { is_debug = yes }
-			log = "[GetDateText]: [THIS.GetName]: DEBUG: start_project_two - FAILED: no available project slot (all 15 full)"
+			log = "[GetDateText]: [THIS.GetTag]: DEBUG: start_project_two - FAILED: no available project slot (all 15 full)"
 		}
 	}
-
-	refresh_investment_gui = yes
 }
 
 # Called when project segment finishes (investments_event.0).
 complete_project = {
 	if = { limit = { is_debug = yes }
-		log = "[GetDateText]: [THIS.GetName]: DEBUG: complete_project - project = [?project], remaining_segments = [?project_build_amount^project]"
+		log = "[GetDateText]: [THIS.GetTag]: DEBUG: complete_project - project = [?project], remaining_segments = [?project_build_amount^project]"
 	}
 
 	if = { limit = { check_variable = { project_array^project < 0 } }
-		set_variable = { project_type = project_building_type^project }
+		set_temp_variable = { project_type = project_building_type^project }
 
 		random_state = {
 			limit = { state = PREV.project_array^PREV.project }
@@ -627,16 +588,15 @@ complete_project = {
 	}
 
 	clear_variable = project
-	clear_variable = project_type
 
-	refresh_investment_gui = yes
+	if = { limit = { is_ai = no } refresh_investment_gui = yes }
 }
 
 # Cancel or complete project: refund investor, give 10% to target.
 end_project = {
 	hidden_effect = {
 		if = { limit = { is_debug = yes }
-			log = "[GetDateText]: [THIS.GetName]: DEBUG: end_project - project = [?project], refund = [?project_monetary_cost^project]"
+			log = "[GetDateText]: [THIS.GetTag]: DEBUG: end_project - project = [?project], refund = [?project_monetary_cost^project]"
 		}
 
 		# INFO: project_array^project holds the target state id, stored negative (HOI4 encodes state scopes as negative). Empty slots are 0.
@@ -660,8 +620,7 @@ end_project = {
 				set_temp_variable = { _refund = { value = project_monetary_cost^project min = int_investments max = 0 } }
 				add_to_variable = { var = treasury value = _refund }
 				subtract_from_variable = { var = int_investments value = _refund }
-				set_temp_variable = { return_to_sender = project_monetary_cost^project }
-				multiply_temp_variable = { return_to_sender = 0.10 }
+				set_temp_variable = { return_to_sender = { value = project_monetary_cost^project multiply = 0.10 } }
 				var:project_array^project = {
 					if = { limit = { NOT = { is_controlled_by = PREV } }
 						CONTROLLER = { add_to_variable = { var = treasury value = return_to_sender } }
@@ -674,14 +633,13 @@ end_project = {
 			clear_variable = project_build_amount^project
 			clear_variable = project_building_type^project
 			clear_variable = project_construction_duration^project
-			clear_variable = project_total_construction_duration_display^project
 			clear_variable = project_target_country^project
 			clear_variable = project_monetary_cost^project
 		}
 
 		clear_variable = project
 
-		refresh_investment_gui = yes
+		if = { limit = { is_ai = no } refresh_investment_gui = yes }
 	}
 }
 
@@ -738,77 +696,38 @@ initialize_end_project_decisions = {
 
 # State-owned investment limit: set 120-day flags (max 6 concurrent).
 state_owned_concurrent_investment_limit_implement = {
-	set_temp_variable = { soi_expiry_date = global.date }
-	add_to_temp_variable = { soi_expiry_date = 2.88 }
+	set_temp_variable = { soi_expiry_date = { value = global.date add = 0.0288 } } # 120 days; one date unit is 100,000 hours
 
 	set_temp_variable = { max_soi_slots = modifier@internal_investment_slot_number }
-	set_temp_variable = { soi_allocated = 0 }
-
-	if = {
-		limit = {
-			check_variable = { soi_allocated = 0 }
-			check_variable = { max_soi_slots > 0 }
-			NOT = { has_country_flag = soi_slot_1 }
-		}
+	if = { limit = { check_variable = { max_soi_slots > 0 } NOT = { has_country_flag = soi_slot_1 } }
 		set_country_flag = { flag = soi_slot_1 value = 1 days = 120 }
 		set_variable = { soi_slot_state^1 = PREV.id }
 		set_variable = { soi_slot_expiry^1 = soi_expiry_date }
-		set_temp_variable = { soi_allocated = 1 }
 	}
-	if = {
-		limit = {
-			check_variable = { soi_allocated = 0 }
-			check_variable = { max_soi_slots > 1 }
-			NOT = { has_country_flag = soi_slot_2 }
-		}
+	else_if = { limit = { check_variable = { max_soi_slots > 1 } NOT = { has_country_flag = soi_slot_2 } }
 		set_country_flag = { flag = soi_slot_2 value = 1 days = 120 }
 		set_variable = { soi_slot_state^2 = PREV.id }
 		set_variable = { soi_slot_expiry^2 = soi_expiry_date }
-		set_temp_variable = { soi_allocated = 1 }
 	}
-	if = {
-		limit = {
-			check_variable = { soi_allocated = 0 }
-			check_variable = { max_soi_slots > 2 }
-			NOT = { has_country_flag = soi_slot_3 }
-		}
+	else_if = { limit = { check_variable = { max_soi_slots > 2 } NOT = { has_country_flag = soi_slot_3 } }
 		set_country_flag = { flag = soi_slot_3 value = 1 days = 120 }
 		set_variable = { soi_slot_state^3 = PREV.id }
 		set_variable = { soi_slot_expiry^3 = soi_expiry_date }
-		set_temp_variable = { soi_allocated = 1 }
 	}
-	if = {
-		limit = {
-			check_variable = { soi_allocated = 0 }
-			check_variable = { max_soi_slots > 3 }
-			NOT = { has_country_flag = soi_slot_4 }
-		}
+	else_if = { limit = { check_variable = { max_soi_slots > 3 } NOT = { has_country_flag = soi_slot_4 } }
 		set_country_flag = { flag = soi_slot_4 value = 1 days = 120 }
 		set_variable = { soi_slot_state^4 = PREV.id }
 		set_variable = { soi_slot_expiry^4 = soi_expiry_date }
-		set_temp_variable = { soi_allocated = 1 }
 	}
-	if = {
-		limit = {
-			check_variable = { soi_allocated = 0 }
-			check_variable = { max_soi_slots > 4 }
-			NOT = { has_country_flag = soi_slot_5 }
-		}
+	else_if = { limit = { check_variable = { max_soi_slots > 4 } NOT = { has_country_flag = soi_slot_5 } }
 		set_country_flag = { flag = soi_slot_5 value = 1 days = 120 }
 		set_variable = { soi_slot_state^5 = PREV.id }
 		set_variable = { soi_slot_expiry^5 = soi_expiry_date }
-		set_temp_variable = { soi_allocated = 1 }
 	}
-	if = {
-		limit = {
-			check_variable = { soi_allocated = 0 }
-			check_variable = { max_soi_slots > 5 }
-			NOT = { has_country_flag = soi_slot_6 }
-		}
+	else_if = { limit = { check_variable = { max_soi_slots > 5 } NOT = { has_country_flag = soi_slot_6 } }
 		set_country_flag = { flag = soi_slot_6 value = 1 days = 120 }
 		set_variable = { soi_slot_state^6 = PREV.id }
 		set_variable = { soi_slot_expiry^6 = soi_expiry_date }
-		set_temp_variable = { soi_allocated = 1 }
 	}
 }
 
