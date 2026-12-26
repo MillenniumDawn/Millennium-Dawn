@@ -183,7 +183,9 @@ def render_views(frame, out_dir, label, size):
     shading = scene.display.shading
     shading.light = "STUDIO"
     shading.color_type = "TEXTURE"
-    shading.show_backface_culling = False
+    # The game is assumed to skip back faces, so a removed face that only a back
+    # face hid shows here as a hole.
+    shading.show_backface_culling = True
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     for name, azimuth, elevation in mesh_pack.VIEWS:
@@ -229,13 +231,13 @@ def review_checks(path):
     """What the review gate needs to know about one mesh file."""
     import mesh_review
 
-    positions, triangles, uv = mesh_review.geometry(
-        pdx_mesh.parse(Path(path).read_bytes())
-    )
+    root = pdx_mesh.parse(Path(path).read_bytes())
+    positions, triangles, uv = mesh_review.geometry(root)
     checks = mesh_review.topology(positions, triangles)
     checks |= mesh_review.uv_report(positions, triangles, uv)
+    checks |= mesh_review.weight(root)
+    checks["uv_coverage"] = mesh_review.uv_coverage(uv, triangles)
     checks["intersection_share"] = intersection_share(path)
-    checks["triangles"] = len(triangles)
     return checks
 
 

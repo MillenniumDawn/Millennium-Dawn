@@ -83,9 +83,24 @@ def _skin_findings(part, count):
     return found
 
 
+def _skeleton_findings(root):
+    """Joints whose index is not 0..N-1 in order or whose parent does not exist."""
+    found = Counter()
+    for shape in pdx_mesh.walk(root):
+        skeleton = shape.child("skeleton")
+        joints = skeleton.children if skeleton else []
+        indices = [int(j.props["ix"][1][0]) for j in joints if "ix" in j.props]
+        if sorted(indices) != list(range(len(indices))):
+            found["joint_index_not_sequential"] += 1
+        for joint in joints:
+            if "pa" in joint.props and not 0 <= joint.props["pa"][1][0] < len(joints):
+                found["joint_parent_out_of_range"] += 1
+    return found
+
+
 def mesh_findings(root):
     """Count each kind of problem across the meshes of a parsed file."""
-    found = Counter()
+    found = _skeleton_findings(root)
     for part in pdx_mesh.mesh_parts(root):
         positions = part.mesh.props["p"][1].reshape(-1, 3)
         count = len(positions)

@@ -200,3 +200,19 @@ def test_main_prints_findings_and_totals(tmp_path, monkeypatch, capsys):
 def test_main_rejects_missing_path(tmp_path, capsys):
     assert audit_models.main([str(tmp_path / "nowhere")]) == 2
     assert "Not found" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "joint, prop, value, expected",
+    [
+        (1, "ix", 2, "joint_index_not_sequential"),
+        (1, "pa", 5, "joint_parent_out_of_range"),
+    ],
+)
+def test_mesh_findings_flags_broken_skeletons(joint, prop, value, expected):
+    root = pdx_mesh.parse(mesh_bytes(_QUAD, joints=2))
+    skeleton = next(
+        n.child("skeleton") for n in pdx_mesh.walk(root) if n.child("skeleton")
+    )
+    skeleton.children[joint].props[prop] = ("i", np.array([value], "<i4"))
+    assert dict(audit_models.mesh_findings(root)) == {expected: 1}

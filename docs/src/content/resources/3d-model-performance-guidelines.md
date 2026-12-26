@@ -98,7 +98,7 @@ Work on one model at a time and look at each result in game before you commit it
 `tools/assets/optimise_models.py` runs the steps above in batches of five models. It needs Blender.
 
 1. It cuts each model in a work folder. `gfx/` stays untouched. The cut aims at the limit, which is the budget plus 10%. When you apply a result over the budget, the tool says so.
-2. Blender renders each model before and after, from four fixed angles, with and without wireframe, plus a large side close-up.
+2. Blender renders each model before and after, from six fixed angles, with and without wireframe, plus a large side close-up. The views cover both sides and a steep top-down angle, and back faces are hidden the way the game draws them, so a hole that only a back face covered shows up.
 3. Each model gets one picture with the renders, the measurements, and the review gate result.
 4. You look at the picture and decide whether to apply the result.
 5. Applied models are copied into `gfx/`. Then the integrity check and the audit run. A result that changed since it was rendered, or that fails the review gate, is not applied.
@@ -111,6 +111,7 @@ The measurements are:
 - **Bounding box drift**.
 - **Topology checks**, as in Blender's 3D-Print Toolbox: holes, non-manifold or flipped edges, and duplicate, degenerate, or loose geometry.
 - **UV checks**: UVs out of bounds, and texture stretch.
+- **Weight**: GPU vertices, vertices per triangle, inverted faces, duplicate faces, and how much of the texture the UVs use.
 
 A review gate blocks a result that:
 
@@ -121,8 +122,70 @@ A review gate blocks a result that:
 - has parts cutting through each other. This uses a Blender BVH overlap test.
   - A cut mesh may not cut through itself more than its original, since most originals are built from overlapping pieces.
   - A mesh rebuilt from scratch must be one clean shell: at most 2% of its surface may cut through other faces.
+- costs more than the original in any other way: more GPU vertices, more duplicate faces, more texture memory, or more faces turned inside out than 0.2% of its triangles.
+
+### Checking a Model Made Another Way
+
+A mesh made in Blender, rebaked, or cut by your own script gets the same weight and integrity checks with `check`. It needs no Blender. It looks up the textures each mesh names, next to the mesh first and then under `gfx/`, so put a new texture next to the new mesh.
+
+```bash
+python3 tools/assets/optimise_models.py check gfx/models/units/HACS/HACS_BF38.mesh work/HACS_BF38.mesh
+```
+
+It prints triangles, GPU vertices, vertices per triangle, inverted and duplicate faces, texture use and texture memory, before and after, then every failure. Passing `check` does not replace the renders: look at the model too.
 
 The scripts are `tools/assets/optimise_models.py`, `blender_pdx.py`, `mesh_pack.py`, and `mesh_review.py`.
+
+## Cutting an Existing Model
+
+Most of the models over budget came from outside the team and are not worth rebuilding by hand. These rules come from the cuts done for issue #7289 and the reviews of them.
+
+### What Counts as Weight
+
+Triangles are only one part of the cost. A cut that lowers triangles but raises any of these is heavier in game:
+
+- **GPU vertices.** A vertex is split wherever its faces disagree on UVs or normals, and every split vertex is drawn on its own. A cut that gives each triangle its own UV island can end up with more vertices than the original. Aim for fewer than 1.5 vertices per triangle.
+- **Texture memory.** A 2048 texture with mipmaps takes four times the memory of a 1024 one. A new UV layout that leaves most of the texture empty pays for pixels nobody sees.
+- **Faces that show nothing.** Interiors, faces inside other parts and doubled faces cost the same as visible ones.
+
+### Pick the Route
+
+Try these in order and stop at the first that looks right.
+
+1. **The assisted pipeline.** It works for most vehicles, ships and planes with clean, connected geometry.
+2. **Remove hidden faces only.** Many models carry interiors that no camera can see. Removing them changes nothing on screen, so it is the safest cut. A face counts as hidden only when no view reaches it. A face hidden only behind back faces is not hidden, because the game does not draw back faces. See **Removing Hidden Faces** below.
+3. **Cut each piece on its own.** Infantry and kitbashed models are built from many overlapping pieces, and a single cut tears them at the joins. Cut each connected piece separately and give the pieces that matter more triangles.
+4. **Rebuild and rebake.** Remesh the model, then bake its old texture onto new UVs. Use this only when the other routes fail. Keep the texture at the size the original had, and check the result with `check` for vertices and texture memory.
+
+### Removing Hidden Faces
+
+Run this before any other cut. It prints what would go until you add `--write`, and it needs the `mesh` group.
+
+```bash
+python3 tools/assets/mesh_interiors.py gfx/models/units/vehicles/USA/MATV.mesh
+python3 tools/assets/mesh_interiors.py --write gfx/models/units/vehicles/USA/MATV.mesh
+```
+
+On a skinned model it tests each bone's faces on their own, so animation does not uncover them. After the ray test it checks the original from 289 views and puts back any removed face that shows, but sampling can still miss a narrow gap, so render the result too. Removing hidden faces leaves open edges where they met visible ones, so the review gate reports it as not closed. Judge it by the renders instead: they should match the original exactly.
+
+### Keep These Whole
+
+Players notice damage in these places first. Keep them whole or give them extra triangles, even if the model ends up over budget. Say so in the pull request.
+
+- Faces, mouths, hands, and helmet rims.
+- Thin parts such as barrels, antennas, headset booms and cables.
+- Layered gear such as armor plates, helmet covers and masks. If you cut the piece underneath, it shows through the piece on top.
+
+On a skinned model, remove a hidden face only when it stays hidden in every animation frame, not just in the rest pose.
+
+### Before You Open the Pull Request
+
+- `check` passes, or the pull request explains each failure.
+- You looked at the renders from all six views with back faces hidden, and at close-ups of the places in **Keep These Whole**.
+- For an animated model, you looked at posed frames, not only the rest pose.
+- The pull request body lists triangles, GPU vertices and texture memory, before and after.
+
+The game is assumed to skip back faces, as the review renders do. This has not yet been checked in game. If you see a hole in game that the renders did not show, report it.
 
 ### When You Touch a Model
 

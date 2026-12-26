@@ -8,6 +8,7 @@ Run the steps in order. Work happens in
     optimise RUN             repair and simplify to the triangle budget
     render RUN               Blender renders, metrics and one before/after sheet
     apply RUN ID...          copy accepted models into gfx/ and check them
+    check ORIGINAL RESULT    weight and integrity of a mesh made any other way
 
 INPUT is a .mesh file or folder (absolute, repo-relative or relative to
 gfx/models/units/) or a pdxmesh name from gfx/entities. Needs numpy, scipy,
@@ -378,6 +379,7 @@ def measure(run, item):
         _read_json(renders / f"{side}_checks.json") for side in ("before", "after")
     ]
     metrics["intersection_share"] = [c["intersection_share"] for c in checks]
+    metrics["weight"] = [{key: c[key] for key in WEIGHT_KEYS} for c in checks]
     metrics["limit"] = limit_of(item)
     metrics["shape_spots"] = spots
     metrics["check_failures"] = mesh_review.gate(
@@ -388,6 +390,13 @@ def measure(run, item):
     return metrics
 
 
+WEIGHT_KEYS = (
+    "gpu_vertices",
+    "vertices_per_triangle",
+    "inverted_faces",
+    "duplicate_faces",
+    "uv_coverage",
+)
 CHECK_COLOURS = {
     "pass": (70, 160, 70),
     "fail": (200, 60, 60),
@@ -407,9 +416,9 @@ def _closeup(image):
         min(right + pad, image.size[0]),
         min(bottom + pad, image.size[1]),
     )
-    scale = TILE * 4 / (box[2] - box[0])
+    scale = TILE * len(mesh_pack.VIEWS) / (box[2] - box[0])
     crop = image.crop(box)
-    crop = crop.resize((TILE * 4, round(crop.size[1] * scale)))
+    crop = crop.resize((TILE * len(mesh_pack.VIEWS), round(crop.size[1] * scale)))
     tile = Image.new("RGBA", crop.size, (225, 225, 225, 255))
     tile.alpha_composite(crop)
     return tile, box, scale
@@ -427,6 +436,18 @@ def _mark(tile, spots, scale, origin=(0, 0)):
         draw.rectangle(corners, outline=(230, 30, 30, 255), width=2)
 
 
+def _weight_line(weight):
+    """GPU vertices, vertices per triangle and texture use, before -> after."""
+    before, after = weight
+    return (
+        f"GPU vertices {before['gpu_vertices']:,} -> {after['gpu_vertices']:,}"
+        f"   per triangle {before['vertices_per_triangle']:.2f} ->"
+        f" {after['vertices_per_triangle']:.2f}   inverted faces"
+        f" {before['inverted_faces']:,} -> {after['inverted_faces']:,}"
+        f"   texture used {before['uv_coverage']:.0%} -> {after['uv_coverage']:.0%}"
+    )
+
+
 def compose_sheet(run, item, metrics):
     """One picture per model: before and after, shaded and wire, plus the checks."""
     import textwrap
@@ -441,7 +462,8 @@ def compose_sheet(run, item, metrics):
             f"{item['budget']:,}, limit {limit_of(item):,})   silhouette "
             f"{metrics['silhouette_iou_min']:.3f}   SSIM {metrics['ssim_mean']:.3f}",
             None,
-        )
+        ),
+        (_weight_line(metrics["weight"]), None),
     ]
     failures = metrics.get("check_failures", [])
     if failures:
@@ -455,7 +477,7 @@ def compose_sheet(run, item, metrics):
             (
                 "Checks passed: within the limit, closed like the original, "
                 "no new parts cutting through each other, texture not smeared, "
-                "same shape up close",
+                "same shape up close, no more vertices or broken faces",
                 CHECK_COLOURS["pass"],
             )
         )
@@ -465,14 +487,16 @@ def compose_sheet(run, item, metrics):
     closeup_height = sum(c[0].size[1] for c in closeups)
     sheet = Image.new(
         "RGBA",
-        (TILE * 4, header + TILE * 4 + closeup_height),
+        (TILE * len(mesh_pack.VIEWS), header + TILE * 4 + closeup_height),
         (70, 70, 70, 255),
     )
     draw = ImageDraw.Draw(sheet)
     for number, (line, colour) in enumerate(lines):
         top = 6 + 28 * number
         if colour:
-            draw.rectangle((0, top, TILE * 4, top + 28), fill=colour + (255,))
+            draw.rectangle(
+                (0, top, TILE * len(mesh_pack.VIEWS), top + 28), fill=colour + (255,)
+            )
         draw.text((10, top + 4), line, fill="white", font=font)
     shapes = _shapes(run, item)
     labels = ("BEFORE", "AFTER", "BEFORE wire", "AFTER wire")
@@ -636,6 +660,52 @@ def apply(args):
     return 1 if failed or missing else 0
 
 
+def _texture_paths(mesh_path, root, index):
+    """DDS files the mesh's materials name: next to the mesh first, then in gfx/."""
+    paths = []
+    for name in mesh_review.texture_names(root):
+        local = Path(mesh_path).parent / name
+        path = local if local.is_file() else index.get(name.lower())
+        if path:
+            paths.append(path)
+    return paths
+
+
+def check(args):
+    """Compare a mesh built outside this pipeline (Blender, a bake, a remodel)
+    with its original: what the game relies on, and per-instance weight."""
+    roots = [pdx_mesh.parse(Path(p).read_bytes()) for p in (args.original, args.result)]
+    broken = [
+        f"broken mesh data: {name} x{count}"
+        for name, count in sorted(audit_models.mesh_findings(roots[1]).items())
+    ]
+    # Out-of-range indices or short arrays would break the measurements below.
+    if any("index_out_of_range" in p or "length_mismatch" in p for p in broken):
+        for problem in broken:
+            print(f"FAILED: {problem}")
+        return 1
+    index = _texture_index()
+    sides = []
+    for path, root in zip((args.original, args.result), roots):
+        positions, triangles, uv = mesh_review.geometry(root)
+        found = mesh_review.weight(root) | mesh_review.topology(positions, triangles)
+        found["uv_coverage"] = mesh_review.uv_coverage(uv, triangles)
+        found["texture_bytes"] = mesh_review.texture_memory(
+            _texture_paths(path, root, index)
+        )
+        sides.append((root, found))
+    (before_root, before), (after_root, after) = sides
+    for key in ("triangles", *WEIGHT_KEYS, "texture_bytes"):
+        print(f"{key:>22}: {before[key]:>12,} -> {after[key]:>12,}")
+    problems = mesh_review.integrity(before_root, after_root) + broken
+    problems += mesh_review.weight_failures(before, after)
+    for problem in problems:
+        print(f"FAILED: {problem}")
+    if not problems:
+        print("weight and integrity checks passed; still render it and look")
+    return 1 if problems else 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
@@ -655,6 +725,10 @@ def main(argv=None):
     step.add_argument("run")
     step.add_argument("ids", nargs="+")
     step.set_defaults(handler=apply)
+    step = commands.add_parser("check")
+    step.add_argument("original")
+    step.add_argument("result")
+    step.set_defaults(handler=check)
     args = parser.parse_args(argv)
     return args.handler(args)
 

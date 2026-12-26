@@ -7,7 +7,15 @@ pytest.importorskip("scipy")
 
 import mesh_review
 import pdx_mesh
-from shared.suite import MESH_QUAD, mesh_plate, mesh_root, rigid_part, with_material
+from shared.suite import (
+    MESH_QUAD,
+    dds_texture,
+    mesh_plate,
+    mesh_root,
+    rigid_part,
+    with_material,
+)
+from shared.suite import review_checks as _checks
 
 
 def _add_locator(root, name, position):
@@ -154,14 +162,6 @@ def test_open_edge_length_is_zero_only_for_a_closed_mesh():
     assert mesh_review.topology(box, np.array(faces))["open_edge_length"] == 0
 
 
-def _checks(open_edges, share, stretch=0.20):
-    return {
-        "open_edge_length": open_edges,
-        "intersection_share": share,
-        "uv_stretch": stretch,
-    }
-
-
 @pytest.mark.parametrize(
     "after, triangles, remodel, failures",
     [
@@ -181,6 +181,65 @@ def test_gate_holds_cuts_to_the_original_and_remodels_to_one_clean_shell(
     found = mesh_review.gate(_checks(2.0, 0.40), after, triangles, 1100, remodel)
     assert len(found) == len(failures)
     assert all(word in text for word, text in zip(failures, found))
+
+
+@pytest.mark.parametrize(
+    "after, failures",
+    [
+        (_checks(2.0, 0.40), []),
+        (_checks(2.0, 0.40, gpu_vertices=601), ["more GPU vertices"]),
+        (_checks(2.0, 0.40, duplicate_faces=1), ["duplicate faces"]),
+        (_checks(2.0, 0.40, inverted_faces=2), []),
+        (_checks(2.0, 0.40, inverted_faces=3), ["inside out"]),
+        (_checks(2.0, 0.40, texture_bytes=2**20), []),
+        (_checks(2.0, 0.40, texture_bytes=2**20 + 1), ["texture memory"]),
+    ],
+)
+def test_gate_fails_results_that_cost_more_than_the_original(after, failures):
+    before = _checks(2.0, 0.40, texture_bytes=2**20)
+    found = mesh_review.gate(before, after, 1000, 1100)
+    assert len(found) == len(failures)
+    assert all(word in text for word, text in zip(failures, found))
+
+
+def test_weight_counts_drawn_vertices_and_inverted_faces():
+    flipped = {**MESH_QUAD, "tri": [0, 1, 2, 0, 3, 2]}
+    root = mesh_root(flipped, mesh_plate(cells=2, shader="Collision"))
+    assert mesh_review.weight(root) == {
+        "triangles": 2,
+        "gpu_vertices": 4,
+        "vertices_per_triangle": 2.0,
+        "inverted_faces": 1,
+    }
+
+
+@pytest.mark.parametrize(
+    "uv, expected",
+    [
+        ([[0, 0], [1, 0], [1, 1], [0, 1]], 1.0),
+        ([[0, 0], [0.5, 0], [0.5, 0.5], [0, 0.5]], 0.25),
+        ([[-1, -1], [2, -1], [2, 2], [-1, 2]], 1.0),
+        (None, 0.0),
+    ],
+)
+def test_uv_coverage_is_the_share_of_texture_cells_faces_reach(uv, expected):
+    triangles = np.array(MESH_QUAD["tri"]).reshape(-1, 3)
+    found = mesh_review.uv_coverage(
+        None if uv is None else np.array(uv, float), triangles
+    )
+    assert found == pytest.approx(expected, abs=0.01)
+
+
+def test_texture_names_and_memory_cover_every_slot_once(tmp_path):
+    root = with_material(
+        mesh_root(MESH_QUAD, MESH_QUAD), diff="a.dds", n="flat_n.dds", spec="flat_n.dds"
+    )
+    assert mesh_review.texture_names(root) == ["a.dds", "flat_n.dds"]
+    full = tmp_path / "full.dds"
+    full.write_bytes(dds_texture(8, 8, mipmaps=4, body=bytes(56)))
+    top = tmp_path / "top.dds"
+    top.write_bytes(dds_texture(8, 8, b"DXT5", body=bytes(64)))
+    assert mesh_review.texture_memory([full, top]) == 56 + 64
 
 
 def _silhouette(extra=None, shift=0):

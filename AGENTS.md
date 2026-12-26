@@ -75,7 +75,8 @@ Before editing, read only matching sections under `.claude/docs/` unless noted.
   or puppeting: `faction-rules.md`.
 - Intelligence upgrades: `common/intelligence_agency_upgrades/README.md`.
   Menu/loading art: `loading-screen-system.md`. Models, entities, landmarks:
-  `entity-system.md`. Power and energy tech: `energy-power-balance.md`.
+  `entity-system.md`. Mesh cuts and model weight: `model-optimization.md`.
+  Power and energy tech: `energy-power-balance.md`.
 - Hot paths/repeated logic: `performance-patterns.md`, `simplification-patterns.md`.
   Reviews: `known-false-positives.md`, `bug-patterns.md`. Renames: `refactor-checklist.md`.
 - Subagents: `agent-conventions.md`. Other topics: `documentation-references.md`.
