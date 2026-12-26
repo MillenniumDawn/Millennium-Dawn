@@ -1,5 +1,7 @@
 """Tests for mesh_review: topology, UVs, image metrics, the gate and integrity."""
 
+from collections.abc import Callable
+
 import pytest
 
 np = pytest.importorskip("numpy")
@@ -7,7 +9,15 @@ pytest.importorskip("scipy")
 
 import mesh_review
 import pdx_mesh
-from shared.suite import MESH_QUAD, mesh_plate, mesh_root, rigid_part, with_material
+from shared.suite import (
+    MESH_QUAD,
+    dds_texture,
+    mesh_plate,
+    mesh_root,
+    rigid_part,
+    with_material,
+)
+from shared.suite import review_checks as _checks
 
 
 def _add_locator(root, name, position):
@@ -61,6 +71,7 @@ def test_uv_report_counts_out_of_bounds_and_stretch():
     positions, triangles, uv = mesh_review.geometry(mesh_root(plate))
     clean = mesh_review.uv_report(positions, triangles, uv)
     assert clean == {"uv_out_of_bounds": 0.0, "uv_stretch": 0.0}
+    assert uv is not None
     stretched = uv.copy()
     stretched[stretched[:, 0] > 0.5, 0] *= 3
     report = mesh_review.uv_report(positions, triangles, stretched)
@@ -109,12 +120,15 @@ def test_integrity_flags_what_the_game_relies_on(change):
     before, after = build(), build()
     part = pdx_mesh.mesh_parts(after)[0]
     skin = part.skin
+    locator = after.child("locator")
+    skeleton = part.shape.child("skeleton")
+    assert locator is not None and skeleton is not None
     if change == "locator":
-        after.child("locator").children[0].name = "muzzle2"
+        locator.children[0].name = "muzzle2"
     elif change == "moved":
-        after.child("locator").children[0].props["p"] = ("f", np.ones(3, "<f4"))
+        locator.children[0].props["p"] = ("f", np.ones(3, "<f4"))
     elif change == "joint":
-        after.child("object").children[0].child("skeleton").children.pop()
+        skeleton.children.pop()
     elif change == "material":
         with_material(after, diff="b.dds")
     elif change == "bone":
@@ -154,14 +168,6 @@ def test_open_edge_length_is_zero_only_for_a_closed_mesh():
     assert mesh_review.topology(box, np.array(faces))["open_edge_length"] == 0
 
 
-def _checks(open_edges, share, stretch=0.20):
-    return {
-        "open_edge_length": open_edges,
-        "intersection_share": share,
-        "uv_stretch": stretch,
-    }
-
-
 @pytest.mark.parametrize(
     "after, triangles, remodel, failures",
     [
@@ -181,6 +187,87 @@ def test_gate_holds_cuts_to_the_original_and_remodels_to_one_clean_shell(
     found = mesh_review.gate(_checks(2.0, 0.40), after, triangles, 1100, remodel)
     assert len(found) == len(failures)
     assert all(word in text for word, text in zip(failures, found))
+
+
+@pytest.mark.parametrize(
+    "after, failures",
+    [
+        (_checks(2.0, 0.40), []),
+        (_checks(2.0, 0.40, gpu_vertices=601), ["more GPU vertices"]),
+        (_checks(2.0, 0.40, duplicate_faces=1), ["duplicate faces"]),
+        (_checks(2.0, 0.40, inverted_faces=2), []),
+        (_checks(2.0, 0.40, inverted_faces=3), ["inside out"]),
+        (_checks(2.0, 0.40, texture_bytes=2**20), []),
+        (_checks(2.0, 0.40, texture_bytes=2**20 + 1), ["texture memory"]),
+    ],
+)
+def test_gate_fails_results_that_cost_more_than_the_original(after, failures):
+    before = _checks(2.0, 0.40, texture_bytes=2**20)
+    found = mesh_review.gate(before, after, 1000, 1100)
+    assert len(found) == len(failures)
+    assert all(word in text for word, text in zip(failures, found))
+
+
+def test_weight_counts_drawn_vertices_and_inverted_faces():
+    flipped = {**MESH_QUAD, "tri": [0, 1, 2, 0, 3, 2]}
+    root = mesh_root(flipped, mesh_plate(cells=2, shader="Collision"))
+    assert mesh_review.weight(root) == {
+        "triangles": 2,
+        "gpu_vertices": 4,
+        "vertices_per_triangle": 2.0,
+        "inverted_faces": 1,
+    }
+
+
+@pytest.mark.parametrize(
+    "uv, expected",
+    [
+        ([[0, 0], [1, 0], [1, 1], [0, 1]], 1.0),
+        ([[0, 0], [0.5, 0], [0.5, 0.5], [0, 0.5]], 0.25),
+        ([[-1, -1], [2, -1], [2, 2], [-1, 2]], 1.0),
+        (None, 0.0),
+    ],
+)
+def test_uv_coverage_is_the_share_of_texture_cells_faces_reach(uv, expected):
+    triangles = np.array(MESH_QUAD["tri"]).reshape(-1, 3)
+    found = mesh_review.uv_coverage(
+        None if uv is None else np.array(uv, float), triangles
+    )
+    assert found == pytest.approx(expected, abs=0.01)
+
+
+def test_uv_coverage_ignores_parts_without_uvs():
+    plain = {k: v for k, v in MESH_QUAD.items() if k != "u0"}
+    _, triangles, uv = mesh_review.geometry(mesh_root(plain, MESH_QUAD))
+    assert mesh_review.uv_coverage(uv, triangles) == 1.0
+
+
+def test_texture_names_and_memory_cover_every_slot_once(tmp_path):
+    root = with_material(
+        mesh_root(MESH_QUAD, MESH_QUAD), diff="a.dds", n="flat_n.dds", spec="flat_n.dds"
+    )
+    assert mesh_review.texture_names(root) == ["a.dds", "flat_n.dds"]
+    full = tmp_path / "full.dds"
+    full.write_bytes(dds_texture(8, 8, mipmaps=4, body=bytes(56)))
+    top = tmp_path / "top.dds"
+    top.write_bytes(dds_texture(8, 8, b"DXT5", body=bytes(64)))
+    assert mesh_review.texture_memory([full, top]) == 56 + 64
+
+
+def test_texture_lookup_rejects_paths_outside_the_mesh_folder(tmp_path):
+    work = tmp_path / "work"
+    work.mkdir()
+    texture = tmp_path / "other.dds"
+    texture.touch()
+    assert mesh_review.texture_path(work, "../other.dds", {}) is None
+    assert mesh_review.texture_path(work, str(texture), {}) is None
+
+
+def test_gate_counts_new_textures_on_a_previously_untextured_mesh():
+    before = _checks(0.0, 0.0, texture_bytes=0)
+    after = _checks(0.0, 0.0, texture_bytes=2**20)
+    (failure,) = mesh_review.gate(before, after, 1000, 1100)
+    assert "texture memory" in failure
 
 
 def _silhouette(extra=None, shift=0):
@@ -213,7 +300,7 @@ def _collision_only():
 
 
 # case: (call, expected)
-_EMPTY_INPUT_CASES = {
+_EMPTY_INPUT_CASES: dict[str, tuple[Callable[[], object], object]] = {
     "geometry without drawn parts": (
         lambda: mesh_review.geometry(_collision_only())[2],
         None,
