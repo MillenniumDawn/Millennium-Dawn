@@ -137,23 +137,16 @@ on_actions = {
 					ai_race_prepare_weekly_bill = yes
 				}
 
-				# Pay down debt automatically this weekly tick
+				# Use the surplus after this week's financing bill.
 				if = {
 					limit = {
-						has_country_flag = automatically_pay_off_debt_enabled
-						check_variable = { treasury_rate > 0 }
+						check_variable = { auto_debt_repayment_rate > 0 }
+						check_variable = { treasury_rate_gain > 0 }
 						check_variable = { debt > 0 }
 					}
-					# Capped at the remainder, or the overpayment is taken from the treasury without clearing any debt
-					set_temp_variable = { treasury_rate_debt_payment = { value = treasury_rate multiply = 0.25 min = debt } }
+					set_temp_variable = { treasury_rate_debt_payment = { value = treasury_rate_gain multiply = auto_debt_repayment_rate min = debt } }
 					subtract_from_variable = { debt = treasury_rate_debt_payment }
 					subtract_from_temp_variable = { treasury_rate_gain = treasury_rate_debt_payment }
-
-					if = {
-						limit = { check_variable = { debt < 0.001 } }
-						set_variable = { debt = 0 }
-						clr_country_flag = automatically_pay_off_debt_enabled
-					}
 				}
 
 				add_to_variable = { treasury = treasury_rate_gain }
