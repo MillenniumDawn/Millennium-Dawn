@@ -1,5 +1,6 @@
 # Author(s): Birdy, LordBogdanoff , hopekeeper, qwerty483
 add_namespace = ukraine_news
+add_namespace = ukraine_pmr
 add_namespace = ukraine_varyag
 add_namespace = ukraine_s200
 add_namespace = ukraine_aa
@@ -91,6 +92,7 @@ add_namespace = UKR_an178_development
 add_namespace = ukraine_sevastopol
 add_namespace = ukraine_gongadze
 add_namespace = ukraine_yushchenko
+add_namespace = ukraine_borders
 add_namespace = ukraine_sc
 add_namespace = ukraine_stay
 add_namespace = ukraine_reform03
@@ -2354,17 +2356,24 @@ country_event = {
 	fire_only_once = yes
 
 	trigger = {
+		NOT = { has_completed_focus = UKR_kuchma_seek_third_term }
+		NOT = { has_completed_focus = UKR_negotiate_orange_maidan }
+		NOT = { has_completed_focus = UKR_lyvochkin }
 		tag = UKR
 		country_exists = UKR
-		is_ai = yes
 		neutrality_neutral_conservatism_are_in_power = yes
+		NOT = { AND = { is_ai = yes has_global_flag = UKR_REGIONS_FOCUS_PATH } }
+		NOT = {
+			AND = {
+				has_completed_focus = UKR_join_ukraine_without_kuchma
+				has_completed_focus = UKR_stay_for_fair_election
+			}
+		}
 		NOT = { has_country_flag = UKR_orange_2004_started }
 		NOT = { has_country_flag = UKR_orange_2004_resolved }
 		NOT = { has_country_flag = UKR_orange_maidan_2004 }
 		NOT = { has_country_flag = UKR_western_crisis_2004 }
 		NOT = { has_country_flag = UKR_seuar_rise }
-		NOT = { has_completed_focus = UKR_negotiate_orange_maidan }
-		NOT = { has_completed_focus = UKR_lyvochkin }
 	}
 
 	option = {
@@ -4418,10 +4427,6 @@ country_event = {
 		log = "[GetDateText]: [This.GetTag]: ukraine_kuchma.17.a executed"
 		set_country_flag = UKR_seuar_rise
 		set_country_flag = UKR_orange_2004_resolved
-		if = {
-			limit = { has_idea = UKR_crisis_political4 }
-			remove_ideas = UKR_crisis_political4
-		}
 		hidden_effect = { country_event = { id = ukraine_revolution.10 days = 7 } }
 		ai_chance = {
 			base = 100
@@ -4580,10 +4585,6 @@ country_event = {
 		log = "[GetDateText]: [This.GetTag]: ukraine_kuchma.21.a executed"
 		set_country_flag = UKR_western_crisis_2004
 		set_country_flag = UKR_orange_2004_resolved
-		if = {
-			limit = { has_idea = UKR_crisis_political4 }
-			remove_ideas = UKR_crisis_political4
-		}
 		add_timed_idea = {
 			idea = UKR_western_crisis_idea
 			days = 180
@@ -4718,95 +4719,6 @@ country_event = {
 			modifier = { factor = 0.5 ai_has_high_deficit = yes }
 		}
 	}
-}
-
-country_event = {
-	id = ukraine_our_ukraine.4
-	title = ukraine_our_ukraine.4.t
-	desc = ukraine_our_ukraine.4.d
-	picture = GFX_paris_convention
-	is_triggered_only = yes
-
-	option = {
-		name = ukraine_our_ukraine.4.a
-		log = "[GetDateText]: [This.GetTag]: ukraine_our_ukraine.4.a executed"
-		set_temp_variable = { treasury_change = -11 }
-		modify_treasury_effect = yes
-		add_to_variable = { int_investments = 3.50 }
-		set_temp_variable = { percent_change = 3.03 }
-		set_temp_variable = { tag_index = ROOT }
-		set_temp_variable = { influence_target = UKR }
-		change_influence_percentage = yes
-		FROM = {
-			country_event = {
-				id = ukraine_our_ukraine.5
-				days = 1
-			}
-		}
-		ai_chance = {
-			base = 50
-			modifier = {
-				has_opinion = { target = UKR value > 30 }
-				add = 50
-			}
-			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
-			modifier = { factor = 0.5 ai_has_high_deficit = yes }
-		}
-	}
-
-	option = {
-		name = ukraine_our_ukraine.4.b
-		log = "[GetDateText]: [This.GetTag]: ukraine_our_ukraine.4.b executed"
-		hidden_effect = {
-			FROM = {
-				country_event = {
-					id = ukraine_our_ukraine.6
-					days = 1
-				}
-			}
-		}
-		ai_chance = {
-			base = 50
-			modifier = {
-				has_opinion = { target = UKR value < 30 }
-				add = 50
-			}
-		}
-	}
-}
-
-country_event = {
-	id = ukraine_our_ukraine.5
-	title = ukraine_our_ukraine.5.t
-	desc = ukraine_our_ukraine.5.d
-	picture = GFX_paris_convention
-	is_triggered_only = yes
-	trigger = {
-		any_owned_state = { is_controlled_by = ROOT }
-	}
-
-	option = {
-		name = ukraine_our_ukraine.5.a
-		log = "[GetDateText]: [This.GetTag]: ukraine_our_ukraine.5.a executed"
-		random_owned_controlled_state = {
-			add_extra_state_shared_building_slots = 1
-			add_building_construction = {
-				type = industrial_complex
-				level = 1
-				instant_build = yes
-			}
-		}
-	}
-}
-
-country_event = {
-	id = ukraine_our_ukraine.6
-	title = ukraine_our_ukraine.6.t
-	desc = ukraine_our_ukraine.6.d
-	picture = GFX_paris_convention
-	is_triggered_only = yes
-
-	option = { name = ukraine_our_ukraine.6.a }
 }
 
 country_event = {
@@ -7340,6 +7252,22 @@ country_event = {
 			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
 		}
 		add_political_power = -15
+		if = {
+			limit = { has_idea = UKR_yanukovych_premier_idea }
+			remove_ideas = UKR_yanukovych_premier_idea
+		}
+		clr_country_flag = UKR_yanukovych_pm
+		set_country_flag = UKR_yanukovych_rejected
+		if = {
+			limit = { has_country_flag = UKR_prev_pm_pustovoitenko }
+			add_ideas = UKR_pustovoitenko_premier_idea
+		}
+		else = {
+			add_ideas = UKR_kinakh_premier_idea
+		}
+		add_to_variable = { UKR_sdpu_influence = 20 }
+		clamp_variable = { var = UKR_sdpu_influence min = 0 max = 100 }
+		custom_effect_tooltip = UKR_sdpu_influence_up_tt
 		set_temp_variable = { party_index = 15 } #TU
 		set_temp_variable = { party_popularity_increase = 0.005 }
 		set_temp_variable = { temp_outlook_increase = 0.005 }
@@ -7451,6 +7379,7 @@ country_event = {
 			base = 55
 			modifier = { add = 40 has_global_flag = UKR_HISTORICAL_FOCUS_PATH }
 			modifier = { add = 30 has_global_flag = UKR_REGIONS_FOCUS_PATH }
+			modifier = { factor = 0 has_global_flag = UKR_DEMOCRATIC_FOCUS_PATH }
 			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
 			modifier = { factor = 0.5 has_stability < 0.4 }
 		}
@@ -7470,7 +7399,8 @@ country_event = {
 			base = 45
 			modifier = { add = 50 has_global_flag = UKR_DEMOCRATIC_FOCUS_PATH }
 			modifier = { add = 20 has_stability < 0.4 }
-			modifier = { factor = 0.4 has_global_flag = UKR_HISTORICAL_FOCUS_PATH }
+			modifier = { factor = 0 UKR_ai_without_kuchma_path = yes }
+			modifier = { factor = 0 has_global_flag = UKR_HISTORICAL_FOCUS_PATH }
 		}
 	}
 }
@@ -7491,6 +7421,7 @@ country_event = {
 	option = { # Let the siloviki make it personal
 		name = ukraine_gongadze.2.a
 		log = "[GetDateText]: [This.GetTag]: ukraine_gongadze.2.a executed"
+		set_country_flag = UKR_gongadze_crisis_resolved
 		add_stability = -0.03
 		set_temp_variable = { tension_change = 3 }
 		UKR_add_political_tension = yes
@@ -7509,6 +7440,7 @@ country_event = {
 	option = { # Keep it to the paperwork
 		name = ukraine_gongadze.2.b
 		log = "[GetDateText]: [This.GetTag]: ukraine_gongadze.2.b executed"
+		set_country_flag = UKR_gongadze_crisis_resolved
 		add_political_power = -25
 		add_stability = -0.01
 		ai_chance = {
@@ -7537,9 +7469,15 @@ country_event = {
 		name = ukraine_gongadze.3.a
 		log = "[GetDateText]: [This.GetTag]: ukraine_gongadze.3.a executed"
 		add_political_power = -30
-		random_list = {
-			65 = { country_event = { id = ukraine_gongadze.4 days = 20 } }
-			35 = { country_event = { id = ukraine_gongadze.5 days = 20 } }
+		if = {
+			limit = { is_ai = yes has_global_flag = UKR_DEMOCRATIC_FOCUS_PATH }
+			country_event = { id = ukraine_gongadze.4 days = 20 }
+		}
+		else = {
+			random_list = {
+				65 = { country_event = { id = ukraine_gongadze.4 days = 20 } }
+				35 = { country_event = { id = ukraine_gongadze.5 days = 20 } }
+			}
 		}
 		ai_chance = {
 			base = 50
@@ -7563,6 +7501,7 @@ country_event = {
 			base = 50
 			modifier = { add = 45 has_global_flag = UKR_HISTORICAL_FOCUS_PATH }
 			modifier = { add = 25 has_global_flag = UKR_REGIONS_FOCUS_PATH }
+			modifier = { factor = 0 has_global_flag = UKR_DEMOCRATIC_FOCUS_PATH }
 			modifier = { factor = 0 has_stability < 0.3 }
 		}
 	}
@@ -7581,6 +7520,7 @@ country_event = {
 	option = {
 		name = ukraine_gongadze.4.a
 		log = "[GetDateText]: [This.GetTag]: ukraine_gongadze.4.a executed"
+		set_country_flag = UKR_gongadze_crisis_resolved
 		set_country_flag = UKR_gongadze_survives
 		add_political_power = 20
 		add_stability = 0.02
@@ -7604,6 +7544,7 @@ country_event = {
 	option = {
 		name = ukraine_gongadze.5.a
 		log = "[GetDateText]: [This.GetTag]: ukraine_gongadze.5.a executed"
+		set_country_flag = UKR_gongadze_crisis_resolved
 		set_temp_variable = { tension_change = 2 }
 		UKR_add_political_tension = yes
 	}
@@ -7668,7 +7609,7 @@ country_event = {
 	trigger = {
 		original_tag = UKR
 		has_government = neutrality
-		has_idea = UKR_yushenko_premier_idea
+		has_idea = UKR_yushchenko_premier_idea
 		NOT = { has_country_flag = UKR_gongadze_survives }
 	}
 
@@ -7808,8 +7749,8 @@ country_event = {
 		log = "[GetDateText]: [This.GetTag]: ukraine_yushchenko.4.a executed"
 		set_country_flag = UKRH_yushchenko_out
 		if = {
-			limit = { has_idea = UKR_yushenko_premier_idea }
-			remove_ideas = UKR_yushenko_premier_idea
+			limit = { has_idea = UKR_yushchenko_premier_idea }
+			remove_ideas = UKR_yushchenko_premier_idea
 		}
 		add_political_power = 25
 		add_stability = -0.02
@@ -7826,7 +7767,6 @@ country_event = {
 	option = { # Keep him, take his appointments
 		name = ukraine_yushchenko.4.b
 		log = "[GetDateText]: [This.GetTag]: ukraine_yushchenko.4.b executed"
-		set_country_flag = UKR_yushchenko_clipped
 		add_political_power = -50
 		add_stability = 0.02
 		ai_chance = {
@@ -7838,6 +7778,69 @@ country_event = {
 		}
 	}
 }
+##############BORDER RESPONSES##############
+country_event = {
+	id = ukraine_borders.1
+	title = ukraine_borders.1.t
+	desc = ukraine_borders.1.d
+	picture = GFX_UKR_Verkhovna_Rada_Voting
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = { FROM = { tag = UKR } }
+
+	option = {
+		name = ukraine_borders.1.a
+		log = "[GetDateText]: [This.GetTag]: ukraine_borders.1.a executed"
+		add_opinion_modifier = { target = FROM modifier = UKR_border_reassurance }
+		ai_chance = {
+			base = 30
+			modifier = { add = 50 has_opinion = { target = FROM value > 0 } }
+		}
+	}
+
+	option = {
+		name = ukraine_borders.1.b
+		log = "[GetDateText]: [This.GetTag]: ukraine_borders.1.b executed"
+		add_opinion_modifier = { target = FROM modifier = UKR_border_scepticism }
+		ai_chance = {
+			base = 30
+			modifier = { add = 50 has_opinion = { target = FROM value < 0 } }
+		}
+	}
+}
+
+country_event = {
+	id = ukraine_borders.2
+	title = ukraine_borders.2.t
+	desc = ukraine_borders.2.d
+	picture = GFX_UKR_Verkhovna_Rada_Voting
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = { FROM = { tag = UKR } }
+
+	option = {
+		name = ukraine_borders.2.a
+		log = "[GetDateText]: [This.GetTag]: ukraine_borders.2.a executed"
+		add_opinion_modifier = { target = FROM modifier = UKR_border_claim_rejected }
+		ai_chance = {
+			base = 30
+			modifier = { add = 50 has_opinion = { target = FROM value < 0 } }
+		}
+	}
+
+	option = {
+		name = ukraine_borders.2.b
+		log = "[GetDateText]: [This.GetTag]: ukraine_borders.2.b executed"
+		add_opinion_modifier = { target = FROM modifier = UKR_border_claim_managed }
+		ai_chance = {
+			base = 30
+			modifier = { add = 50 has_opinion = { target = FROM value > 0 } }
+		}
+	}
+}
+
 #15 July 2001 (Yushchenko stays)
 country_event = {
 	id = ukraine_stay.0
@@ -8183,7 +8186,12 @@ country_event = {
 
 	trigger = {
 		original_tag = UKR
-		NOT = { has_country_flag = UKRH_yushchenko_out }
+		NOT = {
+			OR = {
+				has_country_flag = UKRH_yushchenko_out
+				has_completed_focus = UKR_support_yushchenko_2000
+			}
+		}
 	}
 
 	option = {
@@ -8199,8 +8207,8 @@ country_event = {
 		set_country_flag = UKRH_yushchenko_out
 		set_country_flag = UKR_yushchenko_removed_2002
 		if = {
-			limit = { has_idea = UKR_yushenko_premier_idea }
-			remove_ideas = UKR_yushenko_premier_idea
+			limit = { has_idea = UKR_yushchenko_premier_idea }
+			remove_ideas = UKR_yushchenko_premier_idea
 		}
 		set_temp_variable = { party_index = 1 } #NRU
 		set_temp_variable = { party_popularity_increase = 0.02 }
@@ -9138,6 +9146,7 @@ country_event = {
 	fire_only_once = yes
 
 	trigger = {
+		NOT = { has_completed_focus = UKR_kuchma_seek_third_term }
 		original_tag = UKR
 		neutrality_neutral_conservatism_are_in_power = yes
 		has_country_flag = UKR_kuchma_third_term_run
@@ -36131,6 +36140,7 @@ country_event = {
 	option = {
 		name = ukr_history.3.a
 		log = "[GetDateText]: [Root.GetTag]: ukr_history.3.a executed"
+		set_country_flag = UKR_ukraine_without_kuchma_crisis
 		set_temp_variable = { party_index = 14 }
 		set_temp_variable = { party_popularity_increase = -0.0064 }
 		set_temp_variable = { temp_outlook_increase = -0.0064 }
@@ -36165,6 +36175,7 @@ country_event = {
 	option = {
 		name = ukr_history.3.b
 		log = "[GetDateText]: [Root.GetTag]: ukr_history.3.b executed"
+		set_country_flag = UKR_ukraine_without_kuchma_crisis
 
 		ai_chance = {
 			base = 0
@@ -36217,6 +36228,7 @@ country_event = {
 	option = {
 		name = ukr_history.4.a
 		log = "[GetDateText]: [Root.GetTag]: ukr_history.4.a executed"
+		set_country_flag = UKR_bankova_protest_resolved
 		set_temp_variable = { party_index = 14 }
 		set_temp_variable = { party_popularity_increase = 0.0149 }
 		set_temp_variable = { temp_outlook_increase = 0.0149 }
@@ -36240,6 +36252,63 @@ country_event = {
 		hidden_effect = { recalculate_party = yes }
 	}
 }
+
+# Moroz answers the invitation. Chance to join = 40 + SPU support in percent + protest strength / 5, at most 85
+country_event = {
+	id = ukr_history.64
+	title = ukr_history.64.t
+	desc = {
+		text = ukr_history.64.d_yes
+		trigger = { has_country_flag = UKR_ubk_spu_joined }
+	}
+	desc = {
+		text = ukr_history.64.d_no
+		trigger = { NOT = { has_country_flag = UKR_ubk_spu_joined } }
+	}
+	picture = GFX_UKR_Verkhovna_Rada_Ukrainian_House
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = { original_tag = UKR }
+
+	immediate = {
+		hidden_effect = {
+			set_temp_variable = { ubk_moroz_chance = party_pop_array^18 }
+			multiply_temp_variable = { ubk_moroz_chance = 100 }
+			add_to_temp_variable = { ubk_moroz_chance = 40 }
+			set_temp_variable = { ubk_protest_part = protest_strength }
+			divide_temp_variable = { ubk_protest_part = 5 }
+			add_to_temp_variable = { ubk_moroz_chance = ubk_protest_part }
+			clamp_temp_variable = { var = ubk_moroz_chance min = 0 max = 85 }
+			set_temp_variable_to_random = { var = ubk_moroz_roll min = 0 max = 100 }
+			if = {
+				limit = { check_variable = { ubk_moroz_roll < ubk_moroz_chance } }
+				set_country_flag = UKR_ubk_spu_joined
+			}
+		}
+	}
+
+	option = {
+		name = ukr_history.64.a
+		trigger = { has_country_flag = UKR_ubk_spu_joined }
+		log = "[GetDateText]: [Root.GetTag]: ukr_history.64.a executed"
+		set_temp_variable = { party_index = 18 }
+		set_temp_variable = { party_popularity_increase = 0.02 }
+		set_temp_variable = { temp_outlook_increase = 0.01 }
+		change_relative_party_popularity = yes
+		set_variable = { protest_strength = { value = protest_strength add = 5 clamp = { min = 0 max = 100 } } }
+		custom_effect_tooltip = UKR_ubk_spu_joined_tt
+		hidden_effect = { recalculate_party = yes }
+	}
+
+	option = {
+		name = ukr_history.64.b
+		trigger = { NOT = { has_country_flag = UKR_ubk_spu_joined } }
+		log = "[GetDateText]: [Root.GetTag]: ukr_history.64.b executed"
+		custom_effect_tooltip = UKR_ubk_spu_refused_tt
+	}
+}
+
 
 country_event = {
 	id = ukr_history.5
@@ -36287,7 +36356,10 @@ country_event = {
 		remove_coalition_members_effect = yes
 		set_temp_variable = { remove_col_one = 2 }
 		remove_coalition_members_effect = yes
-		country_event = { id = ukraine_rada.13 days = 33 }
+		if = {
+			limit = { NOT = { has_completed_focus = UKR_continue_historical_course } }
+			country_event = { id = ukraine_rada.13 days = 33 }
+		}
 		hidden_effect = { recalculate_party = yes }
 	}
 }
@@ -36303,7 +36375,8 @@ country_event = {
 	trigger = {
 		neutrality_neutral_conservatism_are_in_power = yes
 		OR = {
-			has_completed_focus = UKR_deal_yushenko
+			has_completed_focus = UKR_deal_yushchenko
+			has_completed_focus = UKR_support_yushchenko_2000
 			has_country_flag = UKRH_yushchenko_out
 		}
 	}
@@ -36358,7 +36431,7 @@ country_event = {
 
 	trigger = {
 		neutrality_neutral_conservatism_are_in_power = yes
-		has_completed_focus = UKR_gain_rada_support
+		has_completed_focus = UKR_za_yedu_bloc_2002
 	}
 
 	option = {
@@ -36457,6 +36530,64 @@ country_event = {
 	}
 }
 
+# The 2002 Rada election: 50% gives a majority and the chance to start an impeachment
+country_event = {
+	id = ukr_history.65
+	title = ukr_history.65.t
+	desc = {
+		text = ukr_history.65.d_majority
+		trigger = { has_country_flag = UKR_ubk_rada_majority }
+	}
+	desc = {
+		text = ukr_history.65.d_minority
+		trigger = { NOT = { has_country_flag = UKR_ubk_rada_majority } }
+	}
+	picture = GFX_UKR_Election_Polling_Station
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = { original_tag = UKR }
+
+	immediate = {
+		hidden_effect = {
+			set_temp_variable = { ubk_votes = party_pop_array^1 }
+			add_to_temp_variable = { ubk_votes = party_pop_array^3 }
+			if = {
+				limit = { has_country_flag = UKR_ubk_spu_joined }
+				add_to_temp_variable = { ubk_votes = party_pop_array^18 }
+			}
+			if = {
+				limit = { check_variable = { ubk_votes > 0.4999 } }
+				set_country_flag = UKR_ubk_rada_majority
+				set_country_flag = UKR_ubk_impeachment_possible
+			}
+		}
+	}
+
+	option = {
+		name = ukr_history.65.a
+		trigger = { has_country_flag = UKR_ubk_rada_majority }
+		ai_chance = {
+			base = 1
+			modifier = { factor = 0.5 has_stability < 0.3 }
+		}
+		log = "[GetDateText]: [Root.GetTag]: ukr_history.65.a executed"
+		add_political_power = 50
+		add_stability = -0.02
+		custom_effect_tooltip = UKR_ubk_rada_majority_tt
+		custom_effect_tooltip = UKR_ubk_impeachment_possible_tt
+	}
+
+	option = {
+		name = ukr_history.65.c
+		trigger = { NOT = { has_country_flag = UKR_ubk_rada_majority } }
+		log = "[GetDateText]: [Root.GetTag]: ukr_history.65.c executed"
+		set_variable = { protest_strength = { value = protest_strength subtract = 10 clamp = { min = 0 max = 100 } } }
+		custom_effect_tooltip = UKR_ubk_no_impeachment_tt
+	}
+}
+
+
 country_event = {
 	id = ukr_history.9
 	title = ukr_history.9.t
@@ -36465,7 +36596,10 @@ country_event = {
 	is_triggered_only = yes
 	fire_only_once = yes
 
-	trigger = { neutrality_neutral_conservatism_are_in_power = yes }
+	trigger = {
+		neutrality_neutral_conservatism_are_in_power = yes
+		NOT = { has_country_flag = UKR_ubk_rada_majority }
+	}
 
 	option = {
 		name = ukr_history.9.a
@@ -36487,6 +36621,7 @@ country_event = {
 		set_temp_variable = { temp_outlook_increase = -0.003 }
 		change_relative_party_popularity = yes
 		set_variable = { Neutral_conservatism_leader = 1 } # Volodymyr Lytvyn
+		set_country_flag = UKR_lytvyn_speaker
 		hidden_effect = { recalculate_party = yes }
 	}
 }
@@ -36519,6 +36654,148 @@ country_event = {
 		hidden_effect = { recalculate_party = yes }
 	}
 }
+
+# The indictment: 300 votes (2/3). Communists and the street add to the opposition's votes
+country_event = {
+	id = ukr_history.66
+	title = ukr_history.66.t
+	desc = ukr_history.66.d
+	picture = GFX_UKR_Verkhovna_Rada_Voting
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = { original_tag = UKR }
+
+	immediate = {
+		hidden_effect = {
+			set_temp_variable = { ubk_votes = party_pop_array^1 }
+			add_to_temp_variable = { ubk_votes = party_pop_array^3 }
+			if = {
+				limit = { has_country_flag = UKR_ubk_spu_joined }
+				add_to_temp_variable = { ubk_votes = party_pop_array^18 }
+			}
+			add_to_temp_variable = { ubk_votes = party_pop_array^4 }
+			set_temp_variable = { ubk_protest_part = protest_strength }
+			divide_temp_variable = { ubk_protest_part = 1000 }
+			add_to_temp_variable = { ubk_votes = ubk_protest_part }
+			if = {
+				limit = { has_country_flag = UKR_lytvyn_mediates }
+				subtract_from_temp_variable = { ubk_votes = 0.05 }
+			}
+			if = {
+				limit = { has_country_flag = UKR_moroz_speaker_2002 }
+				add_to_temp_variable = { ubk_votes = 0.03 }
+			}
+			if = {
+				limit = { check_variable = { ubk_votes > 0.6599 } }
+				set_country_flag = UKR_ubk_indictment_passed
+			}
+		}
+	}
+
+	option = {
+		name = ukr_history.66.a
+		trigger = { has_country_flag = UKR_ubk_indictment_passed }
+		log = "[GetDateText]: [Root.GetTag]: ukr_history.66.a executed"
+		set_temp_variable = { tension_change = 5 }
+		UKR_add_political_tension = yes
+		custom_effect_tooltip = UKR_ubk_final_vote_tt
+		country_event = { id = ukr_history.67 days = 30 }
+	}
+
+	option = {
+		name = ukr_history.66.b
+		trigger = { NOT = { has_country_flag = UKR_ubk_indictment_passed } }
+		log = "[GetDateText]: [Root.GetTag]: ukr_history.66.b executed"
+		set_variable = { protest_strength = { value = protest_strength subtract = 20 clamp = { min = 0 max = 100 } } }
+		set_temp_variable = { party_index = 1 }
+		set_temp_variable = { party_popularity_increase = -0.015 }
+		set_temp_variable = { temp_outlook_increase = -0.015 }
+		change_relative_party_popularity = yes
+		set_temp_variable = { party_index = 3 }
+		set_temp_variable = { party_popularity_increase = -0.015 }
+		set_temp_variable = { temp_outlook_increase = -0.015 }
+		change_relative_party_popularity = yes
+		hidden_effect = { recalculate_party = yes }
+	}
+}
+
+# The courts and the final vote: 338 votes (3/4)
+country_event = {
+	id = ukr_history.67
+	title = ukr_history.67.t
+	desc = {
+		text = ukr_history.67.d_removed
+		trigger = { has_country_flag = UKR_kuchma_impeached }
+	}
+	desc = {
+		text = ukr_history.67.d_survives
+		trigger = { NOT = { has_country_flag = UKR_kuchma_impeached } }
+	}
+	picture = GFX_UKR_Verkhovna_Rada_Vote_By_Hands
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = { original_tag = UKR }
+
+	immediate = {
+		hidden_effect = {
+			set_temp_variable = { ubk_votes = party_pop_array^1 }
+			add_to_temp_variable = { ubk_votes = party_pop_array^3 }
+			if = {
+				limit = { has_country_flag = UKR_ubk_spu_joined }
+				add_to_temp_variable = { ubk_votes = party_pop_array^18 }
+			}
+			add_to_temp_variable = { ubk_votes = party_pop_array^4 }
+			set_temp_variable = { ubk_protest_part = protest_strength }
+			divide_temp_variable = { ubk_protest_part = 1000 }
+			add_to_temp_variable = { ubk_votes = ubk_protest_part }
+			if = {
+				limit = { has_country_flag = UKR_lytvyn_mediates }
+				subtract_from_temp_variable = { ubk_votes = 0.05 }
+			}
+			if = {
+				limit = { has_country_flag = UKR_moroz_speaker_2002 }
+				add_to_temp_variable = { ubk_votes = 0.03 }
+			}
+			if = {
+				limit = { check_variable = { ubk_votes > 0.7499 } }
+				set_country_flag = UKR_kuchma_impeached
+			}
+		}
+	}
+
+	option = {
+		name = ukr_history.67.a
+		trigger = { has_country_flag = UKR_kuchma_impeached }
+		ai_chance = {
+			base = 1
+			modifier = { factor = 0.5 has_stability < 0.3 }
+		}
+		log = "[GetDateText]: [Root.GetTag]: ukr_history.67.a executed"
+		add_stability = -0.05
+		set_temp_variable = { party_index = 1 }
+		set_temp_variable = { party_popularity_increase = 0.03 }
+		set_temp_variable = { temp_outlook_increase = 0.03 }
+		change_relative_party_popularity = yes
+		set_temp_variable = { party_index = 3 }
+		set_temp_variable = { party_popularity_increase = 0.02 }
+		set_temp_variable = { temp_outlook_increase = 0.02 }
+		change_relative_party_popularity = yes
+		hidden_effect = { recalculate_party = yes }
+	}
+
+	option = {
+		name = ukr_history.67.b
+		trigger = { NOT = { has_country_flag = UKR_kuchma_impeached } }
+		log = "[GetDateText]: [Root.GetTag]: ukr_history.67.b executed"
+		add_ideas = UKR_kuchma_under_indictment_idea
+		set_temp_variable = { tension_change = 10 }
+		UKR_add_political_tension = yes
+	}
+}
+
+
 
 country_event = {
 	id = ukr_history.11
@@ -36619,7 +36896,7 @@ country_event = {
 	trigger = {
 		neutrality_neutral_conservatism_are_in_power = yes
 		OR = {
-			has_completed_focus = UKR_appoint_yanukovich
+			OR = { has_completed_focus = UKR_appoint_yanukovych has_completed_focus = UKR_bet_on_yanukovych has_completed_focus = UKR_replace_kinakh_yanukovych }
 			has_country_flag = UKR_yanukovych_pm
 		}
 	}
@@ -36675,6 +36952,555 @@ country_event = {
 		hidden_effect = { recalculate_party = yes }
 	}
 }
+
+# Summer 2003: Donetsk against the Kyiv Seven
+country_event = {
+	id = ukr_history.68
+	title = ukr_history.68.t
+	desc = ukr_history.68.d
+	picture = GFX_UKR_Yanukovych_And_Akhmetov
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		original_tag = UKR
+		has_completed_focus = UKR_medvedchuk_administration
+		neutrality_neutral_conservatism_are_in_power = yes
+	}
+
+	option = {
+		name = ukr_history.68.a
+		log = "[GetDateText]: [Root.GetTag]: ukr_history.68.a executed"
+		ai_chance = {
+			base = 50
+			modifier = { factor = 0.2 has_global_flag = UKR_REGIONS_FOCUS_PATH }
+		}
+		add_to_variable = { UKR_sdpu_influence = 10 }
+		clamp_variable = { var = UKR_sdpu_influence min = 0 max = 100 }
+		custom_effect_tooltip = UKR_sdpu_influence_up_tt
+		set_temp_variable = { party_index = 6 }
+		set_temp_variable = { party_popularity_increase = -0.02 }
+		set_temp_variable = { temp_outlook_increase = -0.02 }
+		change_relative_party_popularity = yes
+		hidden_effect = { recalculate_party = yes }
+	}
+
+	option = {
+		name = ukr_history.68.b
+		log = "[GetDateText]: [Root.GetTag]: ukr_history.68.b executed"
+		ai_chance = {
+			base = 50
+			modifier = { add = 50 has_global_flag = UKR_HISTORICAL_FOCUS_PATH }
+		}
+		subtract_from_variable = { UKR_sdpu_influence = 10 }
+		clamp_variable = { var = UKR_sdpu_influence min = 0 max = 100 }
+		custom_effect_tooltip = UKR_sdpu_influence_down_tt
+		set_temp_variable = { party_index = 6 }
+		set_temp_variable = { party_popularity_increase = 0.02 }
+		set_temp_variable = { temp_outlook_increase = 0.02 }
+		change_relative_party_popularity = yes
+		hidden_effect = { recalculate_party = yes }
+	}
+}
+
+# 29 September 2003: Russia builds a dam toward Tuzla Island
+country_event = {
+	id = ukr_history.69
+	title = ukr_history.69.t
+	desc = ukr_history.69.d
+	picture = GFX_negotiations
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		original_tag = UKR
+		country_exists = SOV
+		NOT = { has_war_with = SOV }
+		NOT = { is_subject_of = SOV }
+		NOT = { is_in_faction_with = SOV }
+		NOT = { has_idea = CSTO_member }
+		NOT = { has_idea = NATO_member }
+		owns_state = 669
+		controls_state = 669
+		# Skip if Russia already started the dam through its Crimean balance of power decision
+		NOT = { has_country_flag = UKR_tuzla_crisis }
+		NOT = { SOV = { has_country_flag = SOV_crimea_tuzla_dam_started_flag } }
+		UKR_crimean_bop_can_build_kerch_bridge = yes
+	}
+
+	# The historical dam starts the Crimean balance of power mission and closes the Russian decision
+	immediate = {
+		hidden_effect = {
+			SOV = {
+				set_country_flag = SOV_crimea_tuzla_dam_started_flag
+				set_temp_variable = { treasury_change = -0.6 }
+				modify_treasury_effect = yes
+			}
+			activate_mission = UKR_crimean_bop_tuzla_dam_mission
+		}
+	}
+
+	option = {
+		name = ukr_history.69.a
+		log = "[GetDateText]: [Root.GetTag]: ukr_history.69.a executed"
+		custom_effect_tooltip = UKR_tuzla_dam_mission_started_tt
+		unlock_decision_tooltip = UKR_crimean_bop_stop_tuzla_dam
+		ai_chance = {
+			base = 70
+			modifier = { factor = 0.5 UKR_pro_russian_support_30 = yes }
+		}
+		set_country_flag = UKR_tuzla_crisis
+		add_stability = 0.03
+		SOV = { add_opinion_modifier = { target = UKR modifier = UKR_tuzla_standoff } }
+	}
+
+	option = {
+		name = ukr_history.69.b
+		trigger = { UKR_pro_russian_support_30 = yes }
+		log = "[GetDateText]: [Root.GetTag]: ukr_history.69.b executed"
+		custom_effect_tooltip = UKR_tuzla_dam_mission_started_tt
+		ai_chance = {
+			base = 20
+			modifier = { factor = 0.5 has_stability < 0.3 }
+		}
+		set_country_flag = UKR_tuzla_crisis
+		add_stability = -0.05
+		set_temp_variable = { percent_change = 3 }
+		set_temp_variable = { tag_index = SOV }
+		set_temp_variable = { influence_target = UKR }
+		change_influence_percentage = yes
+		add_popularity = {
+			ideology = nationalist
+			popularity = -0.02
+		}
+	}
+
+	option = {
+		name = ukr_history.69.c
+		log = "[GetDateText]: [Root.GetTag]: ukr_history.69.c executed"
+		custom_effect_tooltip = UKR_tuzla_dam_mission_started_tt
+		ai_chance = {
+			base = 10
+			modifier = { factor = 0.5 has_stability < 0.3 }
+		}
+		set_country_flag = UKR_tuzla_crisis
+		add_stability = -0.02
+	}
+}
+
+# Nationalist presidency (KUN or Svoboda): after the language law, the first wave of renamed cities
+country_event = {
+	id = ukr_history.73
+	title = ukr_history.73.t
+	desc = ukr_history.73.d
+	picture = GFX_UKR_Verkhovna_Rada_Chamber
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	option = {
+		name = ukr_history.73.a
+		log = "[GetDateText]: [Root.GetTag]: ukr_history.73.a executed"
+		if = {
+			limit = { 700 = { is_owned_by = ROOT } }
+			set_province_name = { id = 9558 name = "Sheptytskyi" }
+		}
+		if = {
+			limit = { 1249 = { is_owned_by = ROOT } }
+			set_province_name = { id = 6593 name = "Zviahel" }
+		}
+		if = {
+			limit = { 1250 = { is_owned_by = ROOT } }
+			set_province_name = { id = 3430 name = "Kamianets-Podilskyi" }
+		}
+		add_popularity = { ideology = nationalist popularity = 0.01 }
+		hidden_effect = { country_event = { id = ukr_history.74 days = 90 } }
+	}
+}
+
+# Three months later: the second wave, Dnipro and Kropyvnytskyi
+country_event = {
+	id = ukr_history.74
+	title = {
+		text = ukr_history.74.t
+		trigger = { NOT = { has_country_flag = UKR_city_renaming_moderate } }
+	}
+	title = {
+		text = ukr_history.74.t_moderate
+		trigger = { has_country_flag = UKR_city_renaming_moderate }
+	}
+	desc = {
+		text = ukr_history.74.d
+		trigger = { NOT = { has_country_flag = UKR_city_renaming_moderate } }
+	}
+	desc = {
+		text = ukr_history.74.d_moderate
+		trigger = { has_country_flag = UKR_city_renaming_moderate }
+	}
+	picture = GFX_UKR_Verkhovna_Rada_Chamber
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	option = {
+		name = ukr_history.74.a
+		log = "[GetDateText]: [Root.GetTag]: ukr_history.74.a executed"
+		# The oblast centres wait for the constitutional amendment on the moderate (Yushchenko) path
+		if = {
+			limit = { 1087 = { is_owned_by = ROOT } }
+			if = {
+				limit = { NOT = { has_country_flag = UKR_city_renaming_moderate } }
+				set_province_name = { id = 11437 name = UKR_dnipro_right_bank_name }
+				set_province_name = { id = 16481 name = UKR_dnipro_left_bank_name }
+			}
+			set_province_name = { id = 16480 name = "Kamianske" }
+		}
+		if = {
+			limit = { 1090 = { is_owned_by = ROOT } }
+			if = {
+				limit = { NOT = { has_country_flag = UKR_city_renaming_moderate } }
+				set_province_name = { id = 3452 name = "Kropyvnytskyi" }
+			}
+			set_province_name = { id = 6478 name = "Oleksandriia" }
+		}
+		if = {
+			limit = { 1086 = { is_owned_by = ROOT } }
+			set_province_name = { id = 11683 name = "Mykolayiv" }
+			set_province_name = { id = 6597 name = "Pervomaisk" }
+		}
+		if = {
+			limit = { 696 = { is_owned_by = ROOT } }
+			set_province_name = { id = 16502 name = "Chuhuiv" }
+			set_province_name = { id = 11541 name = "Kupiansk" }
+		}
+		add_popularity = { ideology = nationalist popularity = 0.01 }
+		set_temp_variable = { tension_change = 3 }
+		UKR_add_political_tension = yes
+		set_country_flag = UKR_city_renaming_wave2_done
+		hidden_effect = { country_event = { id = ukr_history.75 days = 90 } }
+	}
+}
+
+# Three months later: the third wave, the Black Sea, the Donbas and Crimea
+country_event = {
+	id = ukr_history.75
+	title = ukr_history.75.t
+	desc = ukr_history.75.d
+	picture = GFX_UKR_Verkhovna_Rada_Chamber
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	option = {
+		name = ukr_history.75.a
+		log = "[GetDateText]: [Root.GetTag]: ukr_history.75.a executed"
+		if = {
+			limit = { 695 = { is_owned_by = ROOT } }
+			set_province_name = { id = 16525 name = "Chornomorsk" }
+			set_province_name = { id = 16529 name = "Pivdenne" }
+		}
+		if = {
+			limit = { 333 = { is_owned_by = ROOT } }
+			set_province_name = { id = 3704 name = "Izmail" }
+		}
+		if = {
+			limit = { 1030 = { is_owned_by = ROOT } }
+			set_province_name = { id = 16479 name = "Bakhmut" }
+			set_province_name = { id = 16467 name = "Avdiivka" }
+		}
+		if = {
+			limit = { 693 = { is_owned_by = ROOT } }
+			set_province_name = { id = 16468 name = "Makiivka" }
+			set_province_name = { id = 16461 name = "Ilovaisk" }
+		}
+		if = {
+			limit = { 1075 = { is_owned_by = ROOT } }
+			set_province_name = { id = 16469 name = "Khrustalnyi" }
+		}
+		if = {
+			limit = {
+				669 = { is_owned_by = ROOT }
+				NOT = { has_country_flag = UKR_crimean_tatar_names_restored }
+			}
+			set_province_name = { id = 6724 name = "Dzhankoi" }
+			set_province_name = { id = 11649 name = "Yevpatoriia" }
+		}
+		set_temp_variable = { tension_change = 5 }
+		UKR_add_political_tension = yes
+		if = {
+			limit = { country_exists = SOV }
+			set_temp_variable = { percent_change = -2 }
+			set_temp_variable = { tag_index = SOV }
+			set_temp_variable = { influence_target = UKR }
+			change_influence_percentage = yes
+		}
+		set_country_flag = UKR_city_renaming_done
+	}
+}
+
+# The constitutional amendment on the oblast names: the player chooses Dnipro or Sicheslav
+country_event = {
+	id = ukr_history.76
+	title = ukr_history.76.t
+	desc = ukr_history.76.d
+	picture = GFX_UKR_Verkhovna_Rada_Voting
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	immediate = {
+		hidden_effect = {
+			if = {
+				limit = {
+					has_country_flag = UKR_city_renaming_moderate
+					1087 = { is_owned_by = ROOT }
+				}
+				set_province_name = { id = 11437 name = UKR_dnipro_right_bank_name }
+				set_province_name = { id = 16481 name = UKR_dnipro_left_bank_name }
+			}
+			if = {
+				limit = {
+					has_country_flag = UKR_city_renaming_moderate
+					1090 = { is_owned_by = ROOT }
+				}
+				set_province_name = { id = 3452 name = "Kropyvnytskyi" }
+			}
+		}
+	}
+
+	option = {
+		name = ukr_history.76.a
+		log = "[GetDateText]: [Root.GetTag]: ukr_history.76.a executed"
+		ai_chance = { base = 50 }
+		if = {
+			limit = { 1087 = { is_owned_by = ROOT } }
+			1087 = { set_state_name = "Dnipro" }
+		}
+		if = {
+			limit = { 1090 = { is_owned_by = ROOT } }
+			1090 = { set_state_name = "Kropyvnytskyi" }
+		}
+		set_temp_variable = { tension_change = 5 }
+		UKR_add_political_tension = yes
+	}
+
+	option = {
+		name = ukr_history.76.b
+		log = "[GetDateText]: [Root.GetTag]: ukr_history.76.b executed"
+		ai_chance = { base = 50 }
+		if = {
+			limit = { 1087 = { is_owned_by = ROOT } }
+			1087 = { set_state_name = "Sicheslav" }
+		}
+		if = {
+			limit = { 1090 = { is_owned_by = ROOT } }
+			1090 = { set_state_name = "Kropyvnytskyi" }
+		}
+		set_temp_variable = { tension_change = 5 }
+		UKR_add_political_tension = yes
+	}
+}
+
+# Crimean Tatar branch (2005+ presidencies): which Crimean Tatar place names come back
+country_event = {
+	id = ukr_history.77
+	title = ukr_history.77.t
+	desc = ukr_history.77.d
+	picture = GFX_UKR_Verkhovna_Rada_Voting
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	option = {
+		name = ukr_history.77.a
+		log = "[GetDateText]: [Root.GetTag]: ukr_history.77.a executed"
+		ai_chance = { base = 60 }
+		set_country_flag = UKR_crimean_tatar_names_restored
+		if = {
+			limit = { 669 = { is_owned_by = ROOT } }
+			set_province_name = { id = 3722 name = "Ermeni Bazar" }
+			set_province_name = { id = 6724 name = "Canköy" }
+			set_province_name = { id = 11649 name = "Kezlev" }
+		}
+	}
+
+	option = {
+		name = ukr_history.77.b
+		log = "[GetDateText]: [Root.GetTag]: ukr_history.77.b executed"
+		ai_chance = {
+			base = 40
+			modifier = { factor = 0.5 has_stability < 0.4 }
+		}
+		set_country_flag = UKR_crimean_tatar_names_restored
+		if = {
+			limit = { 669 = { is_owned_by = ROOT } }
+			set_province_name = { id = 3722 name = "Ermeni Bazar" }
+			set_province_name = { id = 6724 name = "Canköy" }
+			set_province_name = { id = 11649 name = "Kezlev" }
+			set_province_name = { id = 705 name = "Aqmescit" }
+			set_province_name = { id = 3686 name = "Aqyar" }
+			set_province_name = { id = 9680 name = "Keriç" }
+		}
+		if = {
+			limit = { 1112 = { is_controlled_by = ROOT } }
+			set_province_name = { id = 3468 name = "Aqyar Bay" }
+		}
+		add_stability = -0.02
+		set_temp_variable = { tension_change = 2 }
+		UKR_add_political_tension = yes
+	}
+}
+
+# January 2006: Gazprom cuts the gas to Ukraine (Kinakh presidency)
+country_event = {
+	id = ukr_history.70
+	title = ukr_history.70.t
+	desc = ukr_history.70.d
+	picture = GFX_negotiations
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	option = {
+		name = ukr_history.70.a
+		log = "[GetDateText]: [Root.GetTag]: ukr_history.70.a executed"
+		ai_chance = {
+			base = 60
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		add_stability = 0.02
+		if = {
+			limit = { country_exists = SOV }
+			set_temp_variable = { percent_change = 2 }
+			set_temp_variable = { tag_index = SOV }
+			set_temp_variable = { influence_target = UKR }
+			change_influence_percentage = yes
+		}
+		set_temp_variable = { temp_opinion = 5 }
+		change_oligarchs_opinion = yes
+		set_temp_variable = { treasury_change = -1 }
+		modify_treasury_effect = yes
+	}
+
+	option = {
+		name = ukr_history.70.b
+		log = "[GetDateText]: [Root.GetTag]: ukr_history.70.b executed"
+		ai_chance = {
+			base = 40
+			modifier = { factor = 0.5 has_stability < 0.3 }
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		add_stability = -0.03
+		if = {
+			limit = { country_exists = GER }
+			GER = { add_opinion_modifier = { target = UKR modifier = small_increase } }
+		}
+		if = {
+			limit = { country_exists = POL }
+			POL = { add_opinion_modifier = { target = UKR modifier = small_increase } }
+		}
+		if = {
+			limit = { country_exists = SOV }
+			SOV = { add_opinion_modifier = { target = UKR modifier = small_decrease } }
+		}
+		set_temp_variable = { treasury_change = -2 }
+		modify_treasury_effect = yes
+	}
+}
+
+# April 2007: the Rada against the President (Kinakh presidency, no reform compromise)
+country_event = {
+	id = ukr_history.71
+	title = ukr_history.71.t
+	desc = ukr_history.71.d
+	picture = GFX_negotiations
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	option = {
+		name = ukr_history.71.a
+		log = "[GetDateText]: [Root.GetTag]: ukr_history.71.a executed"
+		ai_chance = {
+			base = 40
+			modifier = { factor = 0.5 has_stability < 0.3 }
+		}
+		add_stability = -0.04
+		set_temp_variable = { tension_change = 5 }
+		UKR_add_political_tension = yes
+		set_temp_variable = { party_index = 14 }
+		set_temp_variable = { party_popularity_increase = 0.03 }
+		set_temp_variable = { temp_outlook_increase = 0.03 }
+		change_relative_party_popularity = yes
+		hidden_effect = { recalculate_party = yes }
+	}
+
+	option = {
+		name = ukr_history.71.b
+		log = "[GetDateText]: [Root.GetTag]: ukr_history.71.b executed"
+		ai_chance = {
+			base = 60
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		add_political_power = -50
+		add_stability = 0.02
+		set_temp_variable = { tension_change = -3 }
+		UKR_add_political_tension = yes
+	}
+}
+
+
+# January 2009: the second gas war (Kinakh presidency)
+country_event = {
+	id = ukr_history.72
+	title = ukr_history.72.t
+	desc = ukr_history.72.d
+	picture = GFX_negotiations
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	option = {
+		name = ukr_history.72.a
+		log = "[GetDateText]: [Root.GetTag]: ukr_history.72.a executed"
+		ai_chance = {
+			base = 60
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+		add_stability = 0.02
+		if = {
+			limit = { country_exists = SOV }
+			set_temp_variable = { percent_change = 2 }
+			set_temp_variable = { tag_index = SOV }
+			set_temp_variable = { influence_target = UKR }
+			change_influence_percentage = yes
+		}
+		set_temp_variable = { treasury_change = -3 }
+		modify_treasury_effect = yes
+	}
+
+	option = {
+		name = ukr_history.72.b
+		log = "[GetDateText]: [Root.GetTag]: ukr_history.72.b executed"
+		ai_chance = {
+			base = 40
+			modifier = { factor = 0.5 has_stability < 0.3 }
+		}
+		add_stability = -0.04
+		if = {
+			limit = { country_exists = GER }
+			GER = { add_opinion_modifier = { target = UKR modifier = medium_increase } }
+		}
+		if = {
+			limit = { country_exists = FRA }
+			FRA = { add_opinion_modifier = { target = UKR modifier = small_increase } }
+		}
+		if = {
+			limit = { country_exists = POL }
+			POL = { add_opinion_modifier = { target = UKR modifier = medium_increase } }
+		}
+		if = {
+			limit = { country_exists = SOV }
+			SOV = { add_opinion_modifier = { target = UKR modifier = small_decrease } }
+		}
+	}
+}
+
+
+
+
 
 country_event = {
 	id = ukr_history.15
@@ -36838,8 +37664,22 @@ country_event = {
 
 country_event = {
 	id = ukr_history.18
-	title = ukr_history.18.t
-	desc = ukr_history.18.d
+	title = {
+		text = ukr_history.18.t
+		trigger = { NOT = { has_country_flag = UKR_tm_reform_deal } }
+	}
+	title = {
+		text = ukr_history.18.t_passed
+		trigger = { has_country_flag = UKR_tm_reform_deal }
+	}
+	desc = {
+		text = ukr_history.18.d
+		trigger = { NOT = { has_country_flag = UKR_tm_reform_deal } }
+	}
+	desc = {
+		text = ukr_history.18.d_passed
+		trigger = { has_country_flag = UKR_tm_reform_deal }
+	}
 	picture = GFX_UKR_Verkhovna_Rada_Voting
 	is_triggered_only = yes
 	fire_only_once = yes
@@ -36852,6 +37692,7 @@ country_event = {
 
 	option = {
 		name = ukr_history.18.a
+		trigger = { NOT = { has_country_flag = UKR_tm_reform_deal } }
 		log = "[GetDateText]: [Root.GetTag]: ukr_history.18.a executed"
 		set_temp_variable = { party_index = 1 }
 		set_temp_variable = { party_popularity_increase = 0.01 }
@@ -36868,6 +37709,33 @@ country_event = {
 		set_temp_variable = { party_index = 0 }
 		set_temp_variable = { party_popularity_increase = -0.005 }
 		set_temp_variable = { temp_outlook_increase = -0.005 }
+		change_relative_party_popularity = yes
+		hidden_effect = { recalculate_party = yes }
+	}
+
+	option = {
+		name = ukr_history.18.b
+		trigger = { has_country_flag = UKR_tm_reform_deal }
+		log = "[GetDateText]: [Root.GetTag]: ukr_history.18.b executed"
+		set_country_flag = UKR_reform_2004_passed
+		custom_effect_tooltip = UKR_reform_2004_passed_tt
+		set_temp_variable = { tension_change = -3 }
+		UKR_add_political_tension = yes
+		set_temp_variable = { party_index = 18 }
+		set_temp_variable = { party_popularity_increase = 0.01 }
+		set_temp_variable = { temp_outlook_increase = 0.01 }
+		change_relative_party_popularity = yes
+		set_temp_variable = { party_index = 3 }
+		set_temp_variable = { party_popularity_increase = -0.005 }
+		set_temp_variable = { temp_outlook_increase = -0.005 }
+		change_relative_party_popularity = yes
+		set_temp_variable = { party_index = 1 }
+		set_temp_variable = { party_popularity_increase = 0.005 }
+		set_temp_variable = { temp_outlook_increase = 0.005 }
+		change_relative_party_popularity = yes
+		set_temp_variable = { party_index = 0 }
+		set_temp_variable = { party_popularity_increase = 0.003 }
+		set_temp_variable = { temp_outlook_increase = 0.003 }
 		change_relative_party_popularity = yes
 		hidden_effect = { recalculate_party = yes }
 	}
@@ -36979,6 +37847,47 @@ country_event = {
 	}
 }
 
+# 13 August 2004, Oleksandr Yakovenko runs for the Communists of Workers and Peasants
+# SDPU(o) turns pro-Russian once Medvedchuk is Kuchma's chosen successor
+country_event = {
+	id = ukr_history.85
+	title = ukr_history.85.t
+	desc = ukr_history.85.d
+	picture = GFX_UKR_Verkhovna_Rada_Chamber
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	option = {
+		name = ukr_history.85.a
+		log = "[GetDateText]: [Root.GetTag]: ukr_history.85.a executed"
+		custom_effect_tooltip = UKR_sdpu_pro_russian_tt
+		set_country_flag = UKR_sdpu_pro_russian
+	}
+}
+
+country_event = {
+	id = ukr_history.80
+	title = ukr_history.80.t
+	desc = ukr_history.80.d
+	picture = GFX_UKR_Election_Polling_Station
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		NOT = { has_completed_focus = UKR_stay_for_fair_election }
+	}
+
+	option = {
+		name = ukr_history.80.a
+		log = "[GetDateText]: [Root.GetTag]: ukr_history.80.a executed"
+		set_temp_variable = { party_index = 4 }
+		set_temp_variable = { party_popularity_increase = -0.005 }
+		set_temp_variable = { temp_outlook_increase = -0.005 }
+		change_relative_party_popularity = yes
+		hidden_effect = { recalculate_party = yes }
+	}
+}
+
 country_event = {
 	id = ukr_history.22
 	title = ukr_history.22.t
@@ -36989,7 +37898,7 @@ country_event = {
 
 	trigger = {
 		neutrality_neutral_conservatism_are_in_power = yes
-		has_completed_focus = UKR_deal_yushenko
+		has_completed_focus = UKR_deal_yushchenko
 	}
 
 	option = {
@@ -37053,6 +37962,79 @@ country_event = {
 	}
 }
 
+# 7 October 2004, two candidates from Kyiv: Omelchenko and Chernovetskyi
+country_event = {
+	id = ukr_history.81
+	title = ukr_history.81.t
+	desc = ukr_history.81.d
+	picture = GFX_UKR_Election_Polling_Station
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		NOT = { has_completed_focus = UKR_stay_for_fair_election }
+	}
+
+	option = {
+		name = ukr_history.81.a
+		log = "[GetDateText]: [Root.GetTag]: ukr_history.81.a executed"
+		set_temp_variable = { party_index = 1 }
+		set_temp_variable = { party_popularity_increase = -0.005 }
+		set_temp_variable = { temp_outlook_increase = -0.005 }
+		change_relative_party_popularity = yes
+		hidden_effect = { recalculate_party = yes }
+	}
+}
+
+# 15 October 2004, the small right-wing candidates: Chornovil, Boiko and Kozak
+country_event = {
+	id = ukr_history.82
+	title = ukr_history.82.t
+	desc = ukr_history.82.d
+	picture = GFX_UKR_Election_Polling_Station
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		NOT = { has_completed_focus = UKR_stay_for_fair_election }
+	}
+
+	option = {
+		name = ukr_history.82.a
+		log = "[GetDateText]: [Root.GetTag]: ukr_history.82.a executed"
+		set_temp_variable = { party_index = 1 }
+		set_temp_variable = { party_popularity_increase = -0.002 }
+		set_temp_variable = { temp_outlook_increase = -0.002 }
+		change_relative_party_popularity = yes
+		hidden_effect = { recalculate_party = yes }
+	}
+}
+
+# 20 October 2004, Mykhailo Brodsky withdraws in favour of Yushchenko
+country_event = {
+	id = ukr_history.83
+	title = ukr_history.83.t
+	desc = ukr_history.83.d
+	picture = GFX_UKR_Election_Polling_Station
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	trigger = {
+		NOT = { has_completed_focus = UKR_stay_for_fair_election }
+		has_completed_focus = UKR_yushchenko_presidential_campaign
+	}
+
+	option = {
+		name = ukr_history.83.a
+		log = "[GetDateText]: [Root.GetTag]: ukr_history.83.a executed"
+		set_temp_variable = { party_index = 1 }
+		set_temp_variable = { party_popularity_increase = 0.003 }
+		set_temp_variable = { temp_outlook_increase = 0.003 }
+		change_relative_party_popularity = yes
+		hidden_effect = { recalculate_party = yes }
+	}
+}
+
 country_event = {
 	id = ukr_history.23
 	title = ukr_history.23.t
@@ -37062,8 +38044,9 @@ country_event = {
 	fire_only_once = yes
 
 	trigger = {
+		NOT = { has_completed_focus = UKR_kuchma_seek_third_term }
 		neutrality_neutral_conservatism_are_in_power = yes
-		has_completed_focus = UKR_appoint_yanukovich
+		OR = { has_completed_focus = UKR_appoint_yanukovych has_completed_focus = UKR_bet_on_yanukovych has_completed_focus = UKR_replace_kinakh_yanukovych }
 	}
 
 	option = {
@@ -37126,8 +38109,9 @@ country_event = {
 	fire_only_once = yes
 
 	trigger = {
+		NOT = { has_completed_focus = UKR_kuchma_seek_third_term }
 		neutrality_neutral_conservatism_are_in_power = yes
-		has_completed_focus = UKR_appoint_yanukovich
+		OR = { has_completed_focus = UKR_appoint_yanukovych has_completed_focus = UKR_bet_on_yanukovych has_completed_focus = UKR_replace_kinakh_yanukovych }
 	}
 
 	option = {
@@ -37173,7 +38157,11 @@ country_event = {
 	is_triggered_only = yes
 	fire_only_once = yes
 
-	trigger = { neutrality_neutral_conservatism_are_in_power = yes }
+	trigger = {
+		neutrality_neutral_conservatism_are_in_power = yes
+		has_country_flag = UKR_tihipko_runs_hq
+		NOT = { has_completed_focus = UKR_kuchma_seek_third_term }
+	}
 
 	option = {
 		name = ukr_history.25.a
@@ -37245,6 +38233,7 @@ country_event = {
 	trigger = {
 		neutrality_neutral_conservatism_are_in_power = yes
 		has_country_flag = UKR_orange_2004_started
+		NOT = { has_country_flag = UKR_reform_2004_passed }
 	}
 
 	option = {
@@ -37322,7 +38311,7 @@ country_event = {
 
 	trigger = {
 		western_conservatism_are_in_power = yes
-		has_completed_focus = UKR_our_ukraine_timoha
+		has_completed_focus = UKR_our_ukraine_tymoshenko_premier
 	}
 
 	option = {
@@ -37378,7 +38367,7 @@ country_event = {
 		change_relative_party_popularity = yes
 		add_political_power = -100
 		add_stability = -0.02
-		hidden_effect = { recalculate_party = yes }
+		hidden_effect = { recalculate_party = yes country_event = { id = ukr_history.30 days = 30 } }
 	}
 }
 
@@ -37470,7 +38459,53 @@ country_event = {
 		set_temp_variable = { party_popularity_increase = -0.005 }
 		set_temp_variable = { temp_outlook_increase = -0.005 }
 		change_relative_party_popularity = yes
-		hidden_effect = { recalculate_party = yes }
+		hidden_effect = {
+			recalculate_party = yes
+			set_country_flag = UKR_rada_2006_held
+			if = {
+				limit = {
+					has_completed_focus = UKR_bratstvo_backing
+					check_variable = { UKR_bratstvo_rating > 2.99 }
+				}
+				country_event = { id = ukr_history.78 days = 1 }
+			}
+			else_if = {
+				limit = { has_completed_focus = UKR_bratstvo_backing }
+				country_event = { id = ukr_history.79 days = 1 }
+			}
+		}
+	}
+}
+
+# Bratstvo enters the 2006 Rada
+country_event = {
+	id = ukr_history.78
+	title = ukr_history.78.t
+	desc = ukr_history.78.d
+	picture = GFX_UKR_Verkhovna_Rada_Voting
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	option = {
+		name = ukr_history.78.a
+		log = "[GetDateText]: [Root.GetTag]: ukr_history.78.a executed"
+		add_ideas = UKR_bratstvo_faction_idea
+	}
+}
+
+# Bratstvo misses the 2006 Rada
+country_event = {
+	id = ukr_history.79
+	title = ukr_history.78.t
+	desc = ukr_history.79.d
+	picture = GFX_UKR_Verkhovna_Rada_Voting
+	is_triggered_only = yes
+	fire_only_once = yes
+
+	option = {
+		name = ukr_history.79.a
+		log = "[GetDateText]: [Root.GetTag]: ukr_history.79.a executed"
+		clear_variable = UKR_bratstvo_rating
 	}
 }
 
@@ -37481,6 +38516,11 @@ country_event = {
 	picture = GFX_negotiations
 	is_triggered_only = yes
 	fire_only_once = yes
+
+	trigger = {
+		western_conservatism_are_in_power = yes
+		NOT = { has_completed_focus = UKR_kinakh_presidency }
+	}
 
 	option = {
 		name = ukr_history.32.a
@@ -37523,6 +38563,13 @@ country_event = {
 	is_triggered_only = yes
 	fire_only_once = yes
 
+	trigger = {
+		western_conservatism_are_in_power = yes
+		NOT = { has_completed_focus = UKR_moroz_presidency }
+		NOT = { has_completed_focus = UKR_spu_moroz_speaker }
+		NOT = { has_completed_focus = UKR_kinakh_presidency }
+	}
+
 	option = {
 		name = ukr_history.33.a
 		log = "[GetDateText]: [Root.GetTag]: ukr_history.33.a executed"
@@ -37563,6 +38610,11 @@ country_event = {
 	picture = GFX_negotiations
 	is_triggered_only = yes
 	fire_only_once = yes
+
+	trigger = {
+		western_conservatism_are_in_power = yes
+		NOT = { has_completed_focus = UKR_kinakh_presidency }
+	}
 
 	option = {
 		name = ukr_history.34.a
@@ -37789,6 +38841,11 @@ country_event = {
 	is_triggered_only = yes
 	fire_only_once = yes
 
+	trigger = {
+		western_conservatism_are_in_power = yes
+		NOT = { has_completed_focus = UKR_kinakh_presidency }
+	}
+
 	option = {
 		name = ukr_history.39.a
 		log = "[GetDateText]: [Root.GetTag]: ukr_history.39.a executed"
@@ -37826,6 +38883,10 @@ country_event = {
 	is_triggered_only = yes
 	fire_only_once = yes
 
+	trigger = {
+		western_conservatism_are_in_power = yes
+	}
+
 	option = {
 		name = ukr_history.40.a
 		log = "[GetDateText]: [Root.GetTag]: ukr_history.40.a executed"
@@ -37852,6 +38913,10 @@ country_event = {
 	picture = GFX_UKR_Verkhovna_Rada_Chamber
 	is_triggered_only = yes
 	fire_only_once = yes
+
+	trigger = {
+		western_conservatism_are_in_power = yes
+	}
 
 	option = {
 		name = ukr_history.41.a
@@ -37880,6 +38945,10 @@ country_event = {
 	is_triggered_only = yes
 	fire_only_once = yes
 
+	trigger = {
+		NOT = { has_completed_focus = UKR_medvedchuk_presidency }
+	}
+
 	option = {
 		name = ukr_history.42.a
 		log = "[GetDateText]: [Root.GetTag]: ukr_history.42.a executed"
@@ -37903,6 +38972,11 @@ country_event = {
 	picture = GFX_UKR_Verkhovna_Rada_Voting
 	is_triggered_only = yes
 	fire_only_once = yes
+
+	trigger = {
+		western_conservatism_are_in_power = yes
+		NOT = { has_completed_focus = UKR_kinakh_presidency }
+	}
 
 	option = {
 		name = ukr_history.43.a
@@ -37967,6 +39041,11 @@ country_event = {
 	is_triggered_only = yes
 	fire_only_once = yes
 
+	trigger = {
+		western_conservatism_are_in_power = yes
+		NOT = { has_completed_focus = UKR_kinakh_presidency }
+	}
+
 	option = {
 		name = ukr_history.44.a
 		log = "[GetDateText]: [Root.GetTag]: ukr_history.44.a executed"
@@ -38006,6 +39085,11 @@ country_event = {
 	is_triggered_only = yes
 	fire_only_once = yes
 
+	trigger = {
+		western_conservatism_are_in_power = yes
+		NOT = { has_completed_focus = UKR_kinakh_presidency }
+	}
+
 	option = {
 		name = ukr_history.45.a
 		log = "[GetDateText]: [Root.GetTag]: ukr_history.45.a executed"
@@ -38038,6 +39122,11 @@ country_event = {
 	picture = GFX_UKR_Verkhovna_Rada_Chamber
 	is_triggered_only = yes
 	fire_only_once = yes
+
+	trigger = {
+		western_conservatism_are_in_power = yes
+		NOT = { has_completed_focus = UKR_kinakh_presidency }
+	}
 
 	option = {
 		name = ukr_history.46.a
@@ -38193,6 +39282,11 @@ country_event = {
 	is_triggered_only = yes
 	fire_only_once = yes
 
+	trigger = {
+		western_conservatism_are_in_power = yes
+		NOT = { has_completed_focus = UKR_kinakh_presidency }
+	}
+
 	option = {
 		name = ukr_history.50.a
 		log = "[GetDateText]: [Root.GetTag]: ukr_history.50.a executed"
@@ -38252,7 +39346,6 @@ country_event = {
 
 	trigger = {
 		western_conservatism_are_in_power = yes
-		NOT = { has_completed_focus = UKR_our_ukraine_cheap_gas_negotiate }
 	}
 
 	option = {
@@ -38317,6 +39410,11 @@ country_event = {
 	picture = GFX_UKR_Verkhovna_Rada_Chamber
 	is_triggered_only = yes
 	fire_only_once = yes
+
+	trigger = {
+		NOT = { has_completed_focus = UKR_nationalist_presidency }
+		NOT = { has_completed_focus = UKR_svoboda_presidency }
+	}
 
 	option = {
 		name = ukr_history.53.a
@@ -38421,6 +39519,11 @@ country_event = {
 	picture = GFX_UKR_Election_Polling_Station
 	is_triggered_only = yes
 	fire_only_once = yes
+
+	trigger = {
+		western_conservatism_are_in_power = yes
+		NOT = { has_completed_focus = UKR_kinakh_presidency }
+	}
 
 	option = {
 		name = ukr_history.56.a
@@ -38539,6 +39642,22 @@ country_event = {
 		set_temp_variable = { temp_outlook_increase = -0.005 }
 		change_relative_party_popularity = yes
 		hidden_effect = { recalculate_party = yes }
+	}
+}
+
+# Kharkiv Pact offer in spring 2010, only for the governments that Russia would offer it to
+country_event = {
+	id = ukr_history.84
+	hidden = yes
+	is_triggered_only = yes
+
+	trigger = {
+		UKR_kharkiv_pact_2010_eligible = yes
+	}
+
+	immediate = {
+		log = "[GetDateText]: [Root.GetTag]: event ukr_history.84"
+		country_event = ukraine_regions.13
 	}
 }
 
@@ -38725,6 +39844,7 @@ country_event = {
 	option = {
 		name = ukr_history.63.a
 		log = "[GetDateText]: [Root.GetTag]: ukr_history.63.a executed"
+		set_country_flag = UKRH_tymoshenko_arrest
 		set_temp_variable = { party_index = 3 }
 		set_temp_variable = { party_popularity_increase = 0.015 }
 		set_temp_variable = { temp_outlook_increase = 0.015 }
@@ -51907,6 +53027,64 @@ country_event = {
 	immediate = {
 		log = "[GetDateText]: [Root.GetTag]: event ukraine_equipment_programs.1"
 		UKR_eqp_refresh = yes
+	}
+}
+
+country_event = {
+	id = ukraine_pmr.1
+	title = ukraine_pmr.1.t
+	desc = ukraine_pmr.1.d
+	picture = GFX_treaty
+	is_triggered_only = yes
+
+	option = {
+		name = ukraine_pmr.1.a
+		log = "[GetDateText]: [This.GetTag]: ukraine_pmr.1.a executed"
+		PMR = { country_event = { id = ukraine_pmr.2 days = 3 } }
+		ai_chance = { base = 90 }
+	}
+
+	option = {
+		name = ukraine_pmr.1.b
+		ai_chance = { base = 10 }
+	}
+}
+
+country_event = {
+	id = ukraine_pmr.2
+	title = ukraine_pmr.2.t
+	desc = ukraine_pmr.2.d
+	picture = GFX_treaty
+	is_triggered_only = yes
+
+	option = {
+		name = ukraine_pmr.2.a
+		log = "[GetDateText]: [This.GetTag]: ukraine_pmr.2.a executed"
+		FROM = {
+			annex_country = { target = PMR transfer_troops = yes }
+			add_to_variable = { treasury = PMR.treasury }
+			add_to_variable = { debt = PMR.debt }
+			add_to_variable = { int_investments = PMR.int_investments }
+		}
+		ai_chance = {
+			base = 25
+			modifier = {
+				factor = 3
+				NOT = { country_exists = SOV }
+			}
+		}
+	}
+
+	option = {
+		name = ukraine_pmr.2.b
+		log = "[GetDateText]: [This.GetTag]: ukraine_pmr.2.b executed"
+		FROM = {
+			create_wargoal = {
+				type = annex_everything
+				target = PMR
+			}
+		}
+		ai_chance = { base = 75 }
 	}
 }
 

@@ -163,11 +163,29 @@ UKR_promote_western_interests_available = {
 	}
 }
 
+# Crimean Tatar focuses move the Crimean balance of power only while Ukraine holds Crimea and no settlement or war has frozen it
+UKR_mejlis_crimea_influence_possible = {
+	has_country_flag = UKR_crimean_bop_initialized_flag
+	NOT = { has_country_flag = UKR_crimean_bop_settlement_resolved_flag }
+	UKR_crimean_bop_crimea_is_held = yes
+	NOT = { UKR_crimean_bop_war_blocks_actions = yes }
+}
+
+# SDPU(o) sits in the western autocracy slot; after event ukr_history.85 Ukrainian checks count it as pro-Russian until the slot becomes People's Front
+UKR_sdpu_is_pro_russian = {
+	has_country_flag = UKR_sdpu_pro_russian
+	western_autocrats_are_in_power = yes
+	NOT = { date > 2014.9.10 }
+}
+
 UKR_is_pro_west = {
 	custom_trigger_tooltip = {
 		tooltip = UKR_is_pro_west_tt
 		OR = {
-			western_autocrats_are_in_power = yes
+			AND = {
+				western_autocrats_are_in_power = yes
+				UKR_sdpu_is_pro_russian = no
+			}
 			western_conservatism_are_in_power = yes
 			western_liberals_are_in_power = yes
 			western_social_democrats_are_in_power = yes
@@ -192,6 +210,7 @@ UKR_is_pro_east = {
 			salafist_caliphate_are_in_power = yes
 			neutrality_neutral_social_are_in_power = yes
 			neutrality_neutral_communism_are_in_power = yes
+			UKR_sdpu_is_pro_russian = yes
 		}
 	}
 }
@@ -209,6 +228,49 @@ UKR_pro_russian_support_30 = {
 		}
 	}
 }
+# Pro-Russian parties (KPU, Regions, PSPU, Union of Communists, and SDPU(o) after its turn to Moscow) together have less support than the nationalist parties
+UKR_pro_russian_below_nationalists = {
+	custom_trigger_tooltip = {
+		tooltip = UKR_pro_russian_below_nationalists_tt
+		set_temp_variable = { UKR_pro_russian_pop = party_pop_array^4 }
+		if = {
+			limit = { has_country_flag = UKR_sdpu_pro_russian }
+			add_to_temp_variable = { UKR_pro_russian_pop = party_pop_array^0 }
+		}
+		add_to_temp_variable = { UKR_pro_russian_pop = party_pop_array^6 }
+		add_to_temp_variable = { UKR_pro_russian_pop = party_pop_array^7 }
+		add_to_temp_variable = { UKR_pro_russian_pop = party_pop_array^19 }
+		set_temp_variable = { UKR_nationalist_pop = party_pop_array^20 }
+		add_to_temp_variable = { UKR_nationalist_pop = party_pop_array^21 }
+		add_to_temp_variable = { UKR_nationalist_pop = party_pop_array^22 }
+		add_to_temp_variable = { UKR_nationalist_pop = party_pop_array^23 }
+		check_variable = { UKR_nationalist_pop > UKR_pro_russian_pop }
+	}
+}
+# Who gets the Kharkiv Pact offer from Russia in spring 2010
+UKR_kharkiv_pact_2010_eligible = {
+	# President: a pro-Russian party by index; SDPU(o) only after its turn to Moscow
+	OR = {
+		UKR_sdpu_is_pro_russian = yes
+		check_variable = { ruling_party = 4 }
+		check_variable = { ruling_party = 7 }
+		check_variable = { ruling_party = 19 }
+		AND = {
+			check_variable = { ruling_party = 6 }
+			NOT = { has_completed_focus = UKR_back_yanukovych_presidency }
+			NOT = { has_completed_focus = UKR_spu_back_yanukovych }
+		}
+	}
+	# Government: no pro-Western or nationalist party in the coalition
+	NOT = { is_in_array = { gov_coalition_array = 1 } }
+	NOT = { is_in_array = { gov_coalition_array = 2 } }
+	NOT = { is_in_array = { gov_coalition_array = 3 } }
+	NOT = { is_in_array = { gov_coalition_array = 20 } }
+	NOT = { is_in_array = { gov_coalition_array = 21 } }
+	NOT = { is_in_array = { gov_coalition_array = 22 } }
+	NOT = { is_in_array = { gov_coalition_array = 23 } }
+}
+
 UKR_novorossiya_participant_eligible = {
 	OR = {
 		is_subject_of = UKR
@@ -542,6 +604,20 @@ UKR_ai_not_red_path = {
 		has_global_flag = UKR_REGIONS_FOCUS_PATH
 		has_global_flag = UKR_NATIONALIST_FOCUS_PATH
 		has_global_flag = UKR_VITRENKO_FOCUS_PATH
+	}
+}
+
+UKR_ai_left_path = {
+	OR = {
+		UKR_ai_red_path = yes
+		has_global_flag = UKR_VITRENKO_FOCUS_PATH
+	}
+}
+
+UKR_ai_without_kuchma_path = {
+	OR = {
+		UKR_ai_left_path = yes
+		has_global_flag = UKR_NATIONALIST_FOCUS_PATH
 	}
 }
 
@@ -6483,4 +6559,23 @@ UKR_parade_full_ready = {
 		has_country_flag = UKR_donets_done_flag
 		has_country_flag = UKR_zsu_23_4u_done_flag
 	}
+}
+
+UKR_applied_to_union_state = {
+	OR = {
+		has_completed_focus = UKR_apply_to_union_state
+		has_completed_focus = UKR_kuchma_union_state
+		has_completed_focus = UKR_symonenko_union_state
+		has_completed_focus = UKR_vitrenko_union_state
+	}
+}
+
+# After a third Kuchma term or Kinakh's presidency the successor can come from any of the party trees
+UKR_kuchma_third_term_succession = {
+	OR = {
+		has_completed_focus = UKR_kuchma_declare_winner
+		has_completed_focus = UKR_kinakh_end_of_term
+	}
+	neutrality_neutral_conservatism_are_in_power = yes
+	date > 2010.2.1
 }
