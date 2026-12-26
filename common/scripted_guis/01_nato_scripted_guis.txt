@@ -6,7 +6,10 @@ scripted_gui = {
 
 		visible = {
 			is_ai = no
-			check_variable = { global.NATO_Accession_Candidates^num > 0 }
+			OR = {
+				check_variable = { global.NATO_Accession_Candidates^num > 0 }
+				NATO_road_filter_visible = yes
+			}
 		}
 
 		dynamic_lists = {
@@ -20,19 +23,81 @@ scripted_gui = {
 				entry_container = NATO_waiting_on_ratify_list
 				change_scope = yes
 			}
+			NATO_gate_core_gridbox = {
+				array = NATO_gate_core_list
+				entry_container = NATO_gate_filter_entry
+				change_scope = no
+				value = gate_filter_slot
+			}
+			NATO_gate_support_gridbox = {
+				array = NATO_gate_support_list
+				entry_container = NATO_gate_filter_entry
+				change_scope = no
+				value = gate_filter_slot
+			}
+			NATO_gate_oppose_gridbox = {
+				array = NATO_gate_oppose_list
+				entry_container = NATO_gate_filter_entry
+				change_scope = no
+				value = gate_filter_slot
+			}
+		}
+
+		triggers = {
+			# The ratification list and the partner filter share the same space, a Road candidate sees the filter.
+			nato_member_ratify_tracker_gridbox_visible = { NOT = { NATO_road_filter_visible = yes } }
+			nato_member_waiting_to_ratify_gridbox_visible = { NOT = { NATO_road_filter_visible = yes } }
+			NATO_gate_filter_all_button_visible = { NATO_road_filter_visible = yes }
+			NATO_gate_filter_all_label_visible = { NATO_road_filter_visible = yes }
+			NATO_gate_filter_title_visible = { NATO_road_filter_visible = yes }
+			NATO_gate_core_gridbox_visible = { NATO_road_filter_visible = yes }
+			NATO_gate_support_label_visible = {
+				NATO_road_filter_visible = yes
+				check_variable = { NATO_gate_support_list^num > 0 }
+			}
+			NATO_gate_support_gridbox_visible = {
+				NATO_road_filter_visible = yes
+				check_variable = { NATO_gate_support_list^num > 0 }
+			}
+			NATO_gate_oppose_label_visible = {
+				NATO_road_filter_visible = yes
+				check_variable = { NATO_gate_oppose_list^num > 0 }
+			}
+			NATO_gate_oppose_gridbox_visible = {
+				NATO_road_filter_visible = yes
+				check_variable = { NATO_gate_oppose_list^num > 0 }
+			}
 		}
 
 		effects = {
+			NATO_gate_filter_all_button_click = {
+				set_variable = { NATO_gate_partner_filter = 0 }
+				NATO_road_refresh_partner_decisions = yes
+				update_nato_dirty_variable = yes
+			}
+			# gate_filter_slot is the clicked partner's slot in the candidate's arrays.
+			NATO_gate_filter_entry_button_click = {
+				set_temp_variable = { gate_clicked_partner = NATO_gate_partners^gate_filter_slot }
+				if = {
+					limit = { check_variable = { NATO_gate_partner_filter = gate_clicked_partner } }
+					set_variable = { NATO_gate_partner_filter = 0 }
+				}
+				else = { set_variable = { NATO_gate_partner_filter = gate_clicked_partner } }
+				NATO_road_refresh_partner_decisions = yes
+				update_nato_dirty_variable = yes
+			}
 			nato_current_list_button_click = {
 				clear_array = ROOT.cur_nat_disp_rat_list
 				for_each_loop = {
 					array = global.nato_members
 					value = v
 
+					set_temp_variable = { gate_voter = v }
 					var:v = {
 						if = {
 							limit = {
 								NOT = { has_country_flag = NATO_Ratified_@PREV }
+								PREV = { NATO_gate_needs_vote_of = yes }
 							}
 							add_to_array = { ROOT.cur_nat_disp_rat_list = THIS }
 						}
@@ -40,5 +105,7 @@ scripted_gui = {
 				}
 			}
 		}
+
+		ai_enabled = { always = no }
 	}
 }

@@ -168,7 +168,16 @@ country_event = { #(USA) [FROM.GetName] requests to join NATO
 	option = { #We accept!
 		name = NATO.14.a
 		log = "[GetDateText]: [This.GetTag]: NATO.14.a executed"
-		trigger = { FROM = { has_war = no } }
+		trigger = {
+			FROM = {
+				has_war = no
+				if = {
+					limit = { NATO_road_original_candidate = yes }
+					NATO_gate_join_ready = yes
+				}
+				else = { NATO_gate_no_member_veto = yes }
+			}
+		}
 		add_political_power = 25
 		FROM = { country_event = { id = NATO.9 hours = 6 } }
 		ai_chance = {
@@ -452,5 +461,166 @@ country_event = {
 	option = {
 		name = NATO_CSTO.3.a
 		ai_chance = { base = 20 }
+	}
+}
+
+# Spending advice for candidates, sent by NATO_road_spending_advice_check.
+country_event = {
+	id = NATO.40
+	title = NATO.40.t
+	desc = NATO.40.d
+	picture = GFX_NATO_defence_spending
+	is_triggered_only = yes
+
+	option = {
+		name = NATO.40.a
+		log = "[GetDateText]: [This.GetTag]: NATO.40.a executed"
+		add_political_power = -50
+		if = {
+			limit = { has_idea = defence_00 }
+			increase_military_spending = yes
+		}
+		increase_military_spending = yes
+		# The AI would otherwise drift back below the standard.
+		if = {
+			limit = { is_ai = yes }
+			set_temp_variable = { desire_change = 1 }
+			change_expected_defense_spending = yes
+		}
+		ai_chance = {
+			base = 9
+			modifier = { factor = 0 NOT = { NATO_road_ai_wants = yes } }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = NATO.40.b
+		ai_chance = { base = 1 }
+	}
+}
+
+country_event = {
+	id = NATO.41
+	title = NATO.41.t
+	desc = NATO.41.d
+	picture = "[NATO_road_police_event_picture]"
+	is_triggered_only = yes
+
+	option = {
+		name = NATO.41.a
+		log = "[GetDateText]: [This.GetTag]: NATO.41.a executed"
+		add_political_power = -50
+		increase_policing_budget = yes
+		# The AI would otherwise drift back below the standard.
+		if = {
+			limit = { is_ai = yes }
+			set_temp_variable = { desire_change = 1 }
+			change_expected_police_spending = yes
+		}
+		ai_chance = {
+			base = 9
+			modifier = { factor = 0 NOT = { NATO_road_ai_wants = yes } }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	option = {
+		name = NATO.41.b
+		ai_chance = { base = 1 }
+	}
+}
+
+# Russia goes to war with Ukraine and Finland or Sweden speeds up its road to NATO. Scope: Finland or Sweden.
+country_event = {
+	id = NATO.42
+	title = NATO.42.t
+	desc = NATO.42.d
+	picture = GFX_NATO_nordic_turn
+	is_triggered_only = yes
+
+	trigger = { NOT = { has_idea = NATO_member } }
+
+	option = {
+		name = NATO.42.a
+		log = "[GetDateText]: [This.GetTag]: NATO.42.a executed"
+		custom_effect_tooltip = NATO.42.a_tt
+		hidden_effect = {
+			set_temp_variable = { gate_vouch_gain = 10 }
+			set_temp_variable = { gate_vouch_by = 0 }
+			NATO_gate_vouch_support = yes
+		}
+		if = {
+			limit = { has_country_flag = NATO_road_dialogue_running }
+			clr_country_flag = NATO_road_dialogue_running
+		}
+	}
+}
+
+# A candidate invites this NATO partner to multinational exercises. Scope: the partner, FROM = the candidate.
+country_event = {
+	id = NATO.43
+	title = NATO.43.t
+	desc = NATO.43.d
+	picture = GFX_NATO_exercises
+	is_triggered_only = yes
+
+	immediate = {
+		hidden_effect = {
+			NATO_gate_read_trust_from = yes
+			set_variable = { NATO_gate_mx_trust = gate_trust_now }
+		}
+	}
+
+	option = {
+		name = NATO.43.a
+		log = "[GetDateText]: [This.GetTag]: NATO.43.a executed"
+		custom_effect_tooltip = NATO.43.a_tt
+		FROM = { add_to_array = { NATO_gate_mx_joined = ROOT.id } }
+		ai_chance = {
+			base = 10
+			modifier = { add = 30 check_variable = { NATO_gate_mx_trust > 39 } }
+			modifier = { add = 35 check_variable = { NATO_gate_mx_trust > 59 } }
+			modifier = { add = 25 check_variable = { NATO_gate_mx_trust > 79 } }
+			modifier = { factor = 0 NATO_gate_member_opposes_from = yes }
+			modifier = { factor = 0 check_variable = { treasury < 0.1 } }
+		}
+	}
+
+	option = {
+		name = NATO.43.b
+		ai_chance = {
+			base = 90
+			modifier = { add = -30 check_variable = { NATO_gate_mx_trust > 39 } }
+			modifier = { add = -35 check_variable = { NATO_gate_mx_trust > 59 } }
+			modifier = { add = -25 check_variable = { NATO_gate_mx_trust > 79 } }
+			modifier = { add = 100 check_variable = { treasury < 0.1 } }
+		}
+	}
+}
+
+# The multinational exercises the candidate hosts went ahead.
+country_event = {
+	id = NATO.44
+	title = NATO.44.t
+	desc = NATO.44.d
+	picture = GFX_NATO_exercises
+	is_triggered_only = yes
+
+	option = {
+		name = NATO.44.a
+	}
+}
+
+# Too few partners joined, so the multinational exercises were called off.
+country_event = {
+	id = NATO.45
+	title = NATO.45.t
+	desc = NATO.45.d
+	picture = GFX_NATO_exercises
+	is_triggered_only = yes
+
+	option = {
+		name = NATO.45.a
 	}
 }

@@ -1,0 +1,464 @@
+# Scope: the country. The Road to NATO decisions are shown: a candidate that is not a subject and has not joined yet.
+NATO_road_visible = {
+	NATO_gate_possible_candidate = yes
+	is_subject = no
+	NOT = { has_idea = NATO_member }
+	OR = {
+		is_ai = no
+		NATO_road_ai_wants = yes
+	}
+}
+
+# Scope: country. Ukraine, Georgia and Moldova keep their own AI timing.
+NATO_road_original_candidate = {
+	OR = {
+		original_tag = UKR
+		original_tag = GEO
+		original_tag = MLV
+	}
+}
+
+# Scope: candidate. The historical AI starts the Road early enough to apply and join on the real dates.
+NATO_road_ai_history_window = {
+	OR = {
+		original_tag = EST
+		original_tag = LAT
+		original_tag = LIT
+		original_tag = ROM
+		original_tag = BUL
+		original_tag = SLO
+		original_tag = SLV
+		original_tag = ALB
+		original_tag = FYR
+		AND = {
+			original_tag = CRO
+			date > 2002.5.14
+		}
+		AND = {
+			original_tag = MNT
+			date > 2008.1.1
+		}
+		AND = {
+			OR = {
+				original_tag = FIN
+				original_tag = SWE
+			}
+			date > 2022.5.18
+		}
+	}
+}
+
+# Scope: candidate. An AI that follows the real accession dates.
+NATO_road_ai_on_timeline = {
+	is_ai = yes
+	is_historical_focus_on = yes
+	NATO_road_ai_history_window = yes
+}
+
+# Scope: candidate. Without historical focus the AI turns west for the same reasons it applies for NATO.
+NATO_road_ai_drawn_west = {
+	date > 2002.1.1
+	has_government = democratic
+	NOT = { original_tag = ADO }
+	NOT = { original_tag = LIC }
+	NOT = { original_tag = MNC }
+	NOT = { original_tag = HLS }
+	NOT = { original_tag = MLT }
+	OR = {
+		has_opinion = { target = USA value > 100 }
+		has_opinion = { target = GER value > 100 }
+		has_opinion = { target = FRA value > 100 }
+		has_opinion = { target = ENG value > 100 }
+		var:influence_array^0 = { has_idea = NATO_member }
+		SOV = {
+			NOT = { has_government = democratic }
+			has_war = yes
+		}
+	}
+}
+
+# Scope: candidate. AI only: the country wants into NATO, so it spends on the Road.
+NATO_road_ai_wants = {
+	NOT = { original_tag = SOV }
+	if = {
+		limit = {
+			OR = {
+				NATO_road_original_candidate = yes
+				has_country_flag = NATO_Aspirant
+			}
+		}
+		always = yes
+	}
+	else_if = {
+		limit = { is_historical_focus_on = yes }
+		NATO_road_ai_history_window = yes
+	}
+	else = { NATO_road_ai_drawn_west = yes }
+}
+
+# Scope: the country. A human candidate takes the aspirant, Membership Action Plan and F-35 steps through the NATO_road copies, which carry the candidate's own prices.
+NATO_road_human_candidate = {
+	is_ai = no
+	NATO_gate_possible_candidate = yes
+}
+
+# Scope: candidate. The road starts with an IPAP. Ukraine opens it with Intensified Dialogue instead.
+NATO_road_has_ipap = {
+	NOT = { original_tag = UKR }
+}
+
+# Scope: candidate. The constitution declares neutrality, so the road has an End Neutrality step instead of Intensified Dialogue.
+NATO_road_has_neutrality = {
+	original_tag = MLV
+}
+
+# Scope: candidate. The road has an Intensified Dialogue step.
+NATO_road_has_dialogue = {
+	NOT = { NATO_road_has_neutrality = yes }
+}
+
+# Scope: candidate. Corruption above level 3 opens the Anti-Corruption Drive.
+NATO_road_has_corruption_drive = {
+	OR = {
+		has_idea = corruption_level_04
+		has_idea = corruption_level_05
+		has_idea = corruption_level_06
+		has_idea = corruption_level_07
+		has_idea = corruption_level_08
+		has_idea = corruption_level_09
+		has_idea = corruption_level_10
+	}
+}
+
+# Scope: candidate. The IPAP may be signed from this date on.
+NATO_road_ipap_date = {
+	if = {
+		limit = { original_tag = GEO }
+		date > 2004.10.29
+	}
+	else_if = {
+		limit = { original_tag = MLV }
+		date > 2006.5.19
+	}
+	else = { date > 2000.1.1 }
+}
+
+# Scope: candidate. Intensified Dialogue may be opened from this date on.
+NATO_road_dialogue_date = {
+	if = {
+		limit = { original_tag = UKR }
+		date > 2005.4.20
+	}
+	else_if = {
+		limit = { original_tag = GEO }
+		date > 2006.9.21
+	}
+	else = { date > 2000.1.1 }
+}
+
+# Scope: candidate. The Membership Action Plan may be requested from this date on. Moldova has no date, it only has to end its neutrality.
+NATO_road_map_date = {
+	if = {
+		limit = { original_tag = UKR }
+		date > 2008.1.14
+	}
+	else_if = {
+		limit = { original_tag = GEO }
+		date > 2008.4.3
+	}
+}
+
+# Scope: candidate. The government may sign the IPAP. Moldova only excludes the Socialists and the Shor camp, the others need a government open to NATO.
+NATO_road_ipap_ready = {
+	if = {
+		limit = { original_tag = MLV }
+		custom_trigger_tooltip = {
+			tooltip = MLV_nato_no_hostile_party_tt
+			NOT = { MLV_nato_hostile_party = yes }
+		}
+	}
+	else = { NATO_gate_government_ok = yes }
+}
+
+# Scope: candidate. AI only: the candidate's political path rules out the next step.
+NATO_road_ai_blocked = {
+	if = {
+		limit = { original_tag = GEO }
+		GEO_ai_not_except_russian_nationalist_communist_path = yes
+	}
+	else_if = {
+		limit = { original_tag = MLV }
+		MLV_nato_hostile_party = yes
+	}
+	else = { always = no }
+}
+
+# Scope: candidate. AI only: the historical AI may take the step now. Moldova waits for Russia to move against Ukraine, the others follow the date gates.
+NATO_road_ai_window = {
+	if = {
+		limit = { original_tag = MLV }
+		MLV_nato_ai_historical_window = yes
+	}
+	else = { always = yes }
+}
+
+# Scope: candidate. Partners trust the candidate at half the usual rate.
+NATO_gate_trust_halved = {
+	if = {
+		limit = { original_tag = GEO }
+		GEO_nato_trust_halved = yes
+	}
+	else = { always = no }
+}
+
+# Scope: candidate. The candidate can pay for the multinational exercises.
+NATO_gate_mx_affordable = {
+	check_variable = { treasury > 0.099 }
+	if = {
+		limit = { check_variable = { NATO_gate_cost_scale > 1 } }
+		has_political_power > 299.999
+	}
+	else = { has_political_power > 149.999 }
+}
+
+# Scope: candidate. The candidate has the experience the multinational exercises use up.
+NATO_gate_mx_experienced = {
+	if = {
+		limit = { check_variable = { NATO_gate_cost_scale > 1 } }
+		has_army_experience > 49.99
+		has_air_experience > 24.99
+	}
+	else = {
+		has_army_experience > 9.99
+		has_air_experience > 4.99
+	}
+}
+
+# Scope: the country. The partner filter row is shown: a candidate that has its partners.
+NATO_road_filter_visible = {
+	NATO_road_visible = yes
+	check_variable = { NATO_gate_partners^num > 0 }
+}
+
+# Scope: the country. Road to NATO decisions without a partner show only while the partner filter picks no partner. The AI always sees every decision.
+# Decisions with a partner also show while NATO_gate_partner_filter holds that partner's id (checked in their visible against FROM.id).
+NATO_gate_partner_filter_off = {
+	OR = {
+		is_ai = yes
+		NOT = { check_variable = { NATO_gate_partner_filter > 0 } }
+	}
+}
+
+# Scope: candidate. Pro-Western democrats lead the government, so a member's lobbying on our behalf counts in full. Georgian Dream and Shevardnadze's Union of Citizens do not count.
+NATO_road_pro_western_government = {
+	has_government = democratic
+	if = {
+		limit = { original_tag = GEO }
+		NOT = { GEO_nato_trust_halved = yes }
+	}
+}
+
+# Scope: candidate. A pro-Russian government leads, so a member's lobbying on our behalf counts for nothing.
+NATO_road_pro_russian_government = {
+	has_government = communism
+}
+
+# Scope: Moldova. Moldova does not hold Transnistria, a foreign power or Russian troops keep it, and the allies have not accepted an accession without Article 5 there.
+# Transnistria stays open after Russia annexes the PMR, because the state itself is still lost.
+MLV_nato_transnistria_open = {
+	NOT = { controls_state = 149 }
+	OR = {
+		NOT = { country_exists = PMR }
+		PMR = {
+			has_idea = PMR_14_army
+			NOT = { is_subject_of = ROOT }
+		}
+	}
+	NOT = { has_country_flag = MLV_nato_carveout }
+}
+
+# Scope: Moldova. The question of Transnistria does not block the accession.
+MLV_nato_territory_settled = {
+	custom_trigger_tooltip = {
+		tooltip = MLV_nato_territory_settled_tt
+		NOT = { MLV_nato_transnistria_open = yes }
+	}
+}
+
+# Scope: Moldova. The Socialists or the Shor party and its pro-Russian allies lead the government, so Moldova cannot even sign the IPAP.
+MLV_nato_hostile_party = {
+	OR = {
+		emerging_anarchist_communism_are_in_power = yes
+		emerging_reactionaries_are_in_power = yes
+	}
+}
+
+# Scope: Moldova. Governments that may pursue NATO membership: the democratic parties, the Social Democrats and the New Right.
+MLV_nato_government_allowed = {
+	OR = {
+		has_government = democratic
+		neutrality_neutral_social_are_in_power = yes
+		nationalist_fascist_are_in_power = yes
+	}
+}
+
+# Scope: Moldova. Historical AI moves past the IPAP only after 2014 and only once Russia has moved against Ukraine.
+MLV_nato_ai_historical_window = {
+	date > 2014.1.1
+	country_exists = SOV
+	SOV = {
+		OR = {
+			has_completed_focus = SOV_annexation_of_crimea
+			has_war_with = UKR
+		}
+	}
+}
+
+# Scope: any. Moldova exists and is not in NATO, so a focus may still give a war goal against it. In NATO only Transnistria stays a target.
+MLV_nato_open_to_war_goal = {
+	country_exists = MLV
+	MLV = { NOT = { has_idea = NATO_member } }
+}
+
+# Scope: candidate. The real invitation of the country's enlargement round has passed. Countries that did not join in reality never pass it.
+NATO_road_invitation_date_reached = {
+	if = {
+		limit = {
+			OR = {
+				original_tag = EST
+				original_tag = LAT
+				original_tag = LIT
+				original_tag = ROM
+				original_tag = BUL
+				original_tag = SLO
+				original_tag = SLV
+			}
+		}
+		date > 2002.11.21
+	}
+	else_if = {
+		limit = {
+			OR = {
+				original_tag = ALB
+				original_tag = CRO
+			}
+		}
+		date > 2008.4.3
+	}
+	else_if = {
+		limit = {
+			original_tag = MNT
+		}
+		date > 2015.12.2
+	}
+	else_if = {
+		limit = {
+			original_tag = FYR
+		}
+		date > 2018.7.11
+	}
+	else_if = {
+		limit = {
+			OR = {
+				original_tag = FIN
+				original_tag = SWE
+			}
+		}
+		date > 2022.6.29
+	}
+	else = { always = no }
+}
+
+# Scope: candidate. The real accession date of the country has passed.
+NATO_road_accession_date_reached = {
+	if = {
+		limit = {
+			OR = {
+				original_tag = EST
+				original_tag = LAT
+				original_tag = LIT
+				original_tag = ROM
+				original_tag = BUL
+				original_tag = SLO
+				original_tag = SLV
+			}
+		}
+		date > 2004.3.29
+	}
+	else_if = {
+		limit = {
+			OR = {
+				original_tag = ALB
+				original_tag = CRO
+			}
+		}
+		date > 2009.4.1
+	}
+	else_if = {
+		limit = {
+			original_tag = MNT
+		}
+		date > 2017.6.5
+	}
+	else_if = {
+		limit = {
+			original_tag = FYR
+		}
+		date > 2020.3.27
+	}
+	else_if = {
+		limit = {
+			original_tag = FIN
+		}
+		date > 2023.4.4
+	}
+	else_if = {
+		limit = {
+			original_tag = SWE
+		}
+		date > 2024.3.7
+	}
+	else = { always = no }
+}
+
+# Scope: candidate. The country joined NATO after 2000 in reality.
+NATO_road_historical_joiner = {
+	OR = {
+		original_tag = EST
+		original_tag = LAT
+		original_tag = LIT
+		original_tag = ROM
+		original_tag = BUL
+		original_tag = SLO
+		original_tag = SLV
+		original_tag = ALB
+		original_tag = CRO
+		original_tag = MNT
+		original_tag = FYR
+		original_tag = FIN
+		original_tag = SWE
+	}
+}
+
+# Scope: candidate. The historical AI waits for its real invitation before it finishes the Action Plan.
+NATO_road_ai_before_invitation = {
+	is_ai = yes
+	is_historical_focus_on = yes
+	NATO_road_historical_joiner = yes
+	NOT = { NATO_road_invitation_date_reached = yes }
+}
+
+# Scope: candidate. The historical AI waits for its real accession date before it joins.
+NATO_road_ai_before_accession = {
+	is_ai = yes
+	is_historical_focus_on = yes
+	NATO_road_historical_joiner = yes
+	NOT = { NATO_road_accession_date_reached = yes }
+}
+
+# Scope: candidate. The historical AI has had its real invitation.
+NATO_road_ai_invited = {
+	is_ai = yes
+	is_historical_focus_on = yes
+	NATO_road_invitation_date_reached = yes
+}
