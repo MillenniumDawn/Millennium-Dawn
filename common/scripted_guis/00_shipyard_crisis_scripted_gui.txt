@@ -1,20 +1,75 @@
 scripted_gui = {
 
-	shipyard_crisis_gui = {
-		context_type = decision_category
-		window_name = "shipyard_crisis_decision_ui_window"
+	shipyard_window_button_gui = {
+		context_type = player_context
+		parent_window_token = production_tab
+		window_name = "shipyard_window_button_container"
 
 		dirty = shipyard_ui_dirty_var
 
+		visible = {
+			is_ai = no
+			has_dynamic_modifier = { modifier = shipyard_crisis_modifier }
+		}
+
 		triggers = {
-			shipyard_crisis_drydock_text_visible = { NOT = { original_tag = POL } }
-			shipyard_crisis_workforce_text_visible = { NOT = { original_tag = POL } }
+			shipyard_window_button_glow_visible = { has_country_flag = shipyard_project_news }
+		}
+
+		effects = {
+			shipyard_window_button_click = { shipyard_window_toggle = yes }
+		}
+
+		ai_enabled = { always = no }
+	}
+
+	shipyard_window_gui = {
+		context_type = player_context
+		parent_window_token = production_tab
+		window_name = "shipyard_window"
+
+		dirty = shipyard_ui_dirty_var
+
+		visible = {
+			is_ai = no
+			has_country_flag = shipyard_window_open
+			has_dynamic_modifier = { modifier = shipyard_crisis_modifier }
+		}
+
+		# v is the project id
+		dynamic_lists = {
+			shipyard_project_grid = {
+				array = shipyard_projects
+				entry_container = "shipyard_project_entry"
+			}
+		}
+
+		triggers = {
+			shipyard_window_no_projects_visible = { original_tag = POL }
+			shipyard_project_bar_visible = { shipyard_project_is_running = yes }
+			shipyard_project_start_button_visible = {
+				shipyard_project_is_running = no
+				shipyard_project_is_completed = no
+			}
+			shipyard_project_start_button_click_enabled = { shipyard_project_can_start = yes }
+		}
+
+		effects = {
+			shipyard_window_close_click = { shipyard_window_toggle = yes }
+			shipyard_project_start_button_click = {
+				log = "[GetDateText]: [Root.GetTag]: shipyard_window_gui project [?v] started"
+				if = {
+					limit = { shipyard_project_can_start = yes }
+					set_temp_variable = { shipyard_project = v }
+					shipyard_project_start = yes
+				}
+			}
 		}
 
 		properties = {
-			shipyard_crisis_bar = {
-				frame = shipyard_crisis_level
-			}
+			shipyard_window_bar = { frame = shipyard_crisis_level }
+			shipyard_project_icon = { image = "[shipyard_project_icon]" }
+			shipyard_project_bar = { frame = shipyard_project_fill^v }
 		}
 
 		ai_enabled = { always = no }

@@ -197,3 +197,169 @@ shipyard_has_national_setup = {
 		original_tag = ARG
 	}
 }
+
+# Same conditions as the visible blocks of the five national decisions in 99_shipyard_recovery_decisions.txt.
+shipyard_has_national_project = {
+	NOT = { has_country_flag = shipyard_national_project_done }
+	OR = {
+		AND = {
+			original_tag = TUR
+			OR = {
+				check_variable = { shipyard_crisis_level > 0 }
+				check_variable = { shipyard_project_end^9 > 0 }
+				155 = {
+					is_owned_and_controlled_by = PREV
+					check_variable = { building_level@submarine_hall = 0 }
+				}
+			}
+		}
+		AND = { original_tag = RAJ date > 2005.10.1 }
+		AND = { original_tag = BRA date > 2008.12.23 }
+		AND = { original_tag = CAN date > 2010.6.3 }
+		AND = { original_tag = AST date > 2011.8.1 }
+	}
+}
+
+shipyard_holds_national_project_site = {
+	if = {
+		limit = { original_tag = TUR }
+		custom_trigger_tooltip = {
+			tooltip = TUR_shipyard_golcuk_control_tt
+			owns_state = 155
+			controls_state = 155
+		}
+	}
+	else_if = {
+		limit = { original_tag = RAJ }
+		custom_trigger_tooltip = {
+			tooltip = RAJ_shipyard_scorpene_line_control_tt
+			owns_state = 471
+			controls_state = 471
+		}
+	}
+	else_if = {
+		limit = { original_tag = BRA }
+		custom_trigger_tooltip = {
+			tooltip = BRA_shipyard_prosub_control_tt
+			owns_state = 883
+			controls_state = 883
+		}
+	}
+	else_if = {
+		limit = { original_tag = CAN }
+		custom_trigger_tooltip = {
+			tooltip = CAN_shipyard_national_strategy_control_tt
+			owns_state = 760
+			controls_state = 760
+		}
+	}
+	else_if = {
+		limit = { original_tag = AST }
+		custom_trigger_tooltip = {
+			tooltip = AST_shipyard_collins_sustainment_control_tt
+			owns_state = 745
+			controls_state = 745
+		}
+	}
+	else = { always = no }
+}
+
+# In the window triggers below, v is the project id from shipyard_projects.
+
+shipyard_project_is_running = { check_variable = { shipyard_project_end^v > 0 } }
+
+shipyard_project_is_completed = {
+	OR = {
+		AND = { check_variable = { v = 1 } check_variable = { shipyard_drydock_stage > 4 } }
+		AND = { check_variable = { v = 2 } check_variable = { shipyard_workforce_stage > 2 } }
+		AND = { check_variable = { v = 7 } check_variable = { shipyard_consolidation_stage > 2 } }
+	}
+}
+
+shipyard_project_is_paused = { check_variable = { shipyard_project_ready^v > global.num_days } }
+
+shipyard_project_can_start = {
+	hidden_trigger = {
+		shipyard_project_is_running = no
+		shipyard_project_is_completed = no
+	}
+	custom_trigger_tooltip = {
+		tooltip = shipyard_project_pp_tt
+		NOT = { check_variable = { political_power < shipyard_project_pp^v } }
+	}
+	if = {
+		limit = { check_variable = { shipyard_project_cost^v > 0 } }
+		custom_trigger_tooltip = {
+			tooltip = shipyard_project_treasury_tt
+			NOT = { check_variable = { treasury < shipyard_project_cost^v } }
+		}
+	}
+	if = {
+		limit = { shipyard_project_is_paused = yes }
+		custom_trigger_tooltip = {
+			tooltip = shipyard_project_paused_tt
+			always = no
+		}
+	}
+	if = {
+		limit = {
+			check_variable = { v < 3 }
+			NOT = {
+				OR = {
+					original_tag = USA
+					original_tag = SOV
+					original_tag = UKR
+				}
+			}
+		}
+		custom_trigger_tooltip = {
+			tooltip = shipyard_recovery_work_remaining_tt
+			check_variable = { shipyard_crisis_level > 0 }
+		}
+	}
+	if = {
+		limit = { check_variable = { v = 3 } }
+		custom_trigger_tooltip = {
+			tooltip = shipyard_allied_dockyards_tt
+			shipyard_has_allied_dockyards = yes
+		}
+	}
+	if = {
+		limit = { check_variable = { v = 4 } }
+		custom_trigger_tooltip = {
+			tooltip = UKR_shipyard_free_slipway_tt
+			NOT = { check_variable = { shipyard_dockyards > shipyard_effective_dockyards } }
+		}
+	}
+	if = {
+		limit = { check_variable = { v = 5 } }
+		custom_trigger_tooltip = {
+			tooltip = UKR_shipyard_crisis_under_80_tt
+			check_variable = { shipyard_crisis_level < 80 }
+		}
+	}
+	if = {
+		limit = { check_variable = { v = 6 } }
+		custom_trigger_tooltip = {
+			tooltip = UKR_shipyard_needs_frigate_slipways_tt
+			check_variable = { ukr_yard_tier = 3 }
+		}
+		custom_trigger_tooltip = {
+			tooltip = UKR_shipyard_crisis_under_60_tt
+			check_variable = { shipyard_crisis_level < 60 }
+		}
+		custom_trigger_tooltip = {
+			tooltip = UKR_shipyard_needs_merger_tt
+			check_variable = { shipyard_consolidation_stage > 0 }
+		}
+		custom_trigger_tooltip = {
+			tooltip = UKR_shipyard_owns_mykolayiv_tt
+			owns_state = 1086
+			controls_state = 1086
+		}
+	}
+	if = {
+		limit = { check_variable = { v = 9 } }
+		shipyard_holds_national_project_site = yes
+	}
+}
