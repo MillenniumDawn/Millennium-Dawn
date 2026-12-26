@@ -40,3 +40,78 @@ EST_ai_path_setup = {
 		}
 	}
 }
+
+# Changes how integrated our Russian-speaking community is and refreshes EST_russophone_community.
+# set_temp_variable = { EST_integration_change = 5 }
+# EST_change_russophone_integration = yes
+EST_change_russophone_integration = {
+	add_to_variable = { EST_russophone_integration = EST_integration_change }
+	clamp_variable = { var = EST_russophone_integration min = 0 max = 100 }
+	if = {
+		limit = { check_variable = { EST_integration_change > 0 } }
+		custom_effect_tooltip = EST_russophone_integration_up_tt
+	}
+	else = {
+		custom_effect_tooltip = EST_russophone_integration_down_tt
+	}
+	EST_update_russophone_community = yes
+	if = {
+		limit = {
+			has_idea = multi_ethnic_state_idea
+			check_variable = { EST_russophone_integration > 74 }
+		}
+		remove_ideas = multi_ethnic_state_idea
+	}
+}
+
+EST_update_russophone_community = {
+	hidden_effect = {
+		set_variable = { EST_rc_stability = { value = EST_russophone_integration subtract = 50 multiply = 0.002 } }
+		set_variable = { EST_rc_political_power = { value = EST_russophone_integration subtract = 50 multiply = 0.001 } }
+		set_variable = { EST_rc_conscription = { value = EST_russophone_integration subtract = 50 multiply = 0.0006 } }
+		force_update_dynamic_modifier = yes
+	}
+}
+
+# Changes how much old Soviet-standard equipment we still hold and refreshes EST_soviet_legacy_equipment.
+# set_temp_variable = { EST_legacy_change = -10 }
+# EST_change_soviet_legacy_stock = yes
+EST_change_soviet_legacy_stock = {
+	add_to_variable = { EST_soviet_legacy_stock = EST_legacy_change }
+	clamp_variable = { var = EST_soviet_legacy_stock min = 0 max = 100 }
+	custom_effect_tooltip = EST_soviet_legacy_stock_change_tt
+	EST_update_soviet_legacy_equipment = yes
+}
+
+EST_update_soviet_legacy_equipment = {
+	hidden_effect = {
+		set_variable = { EST_sls_combat = { value = 50 subtract = EST_soviet_legacy_stock multiply = 0.0006 } }
+		set_variable = { EST_sls_reinforce = { value = EST_soviet_legacy_stock subtract = 50 multiply = 0.0004 } }
+		force_update_dynamic_modifier = yes
+	}
+}
+
+# Changes Estonia's will to defend (kaitsetahe) and refreshes EST_will_to_defend.
+# set_temp_variable = { EST_wtd_change = 5 }
+# EST_change_will_to_defend = yes
+EST_change_will_to_defend = {
+	add_to_variable = { EST_will_to_defend = EST_wtd_change }
+	clamp_variable = { var = EST_will_to_defend min = 0 max = 100 }
+	if = {
+		limit = { check_variable = { EST_wtd_change > 0 } }
+		custom_effect_tooltip = EST_will_to_defend_up_tt
+	}
+	else = {
+		custom_effect_tooltip = EST_will_to_defend_down_tt
+	}
+	EST_update_will_to_defend = yes
+}
+
+EST_update_will_to_defend = {
+	hidden_effect = {
+		set_variable = { EST_wtd_war_support = { value = EST_will_to_defend subtract = 50 multiply = 0.002 } }
+		set_variable = { EST_wtd_morale = { value = EST_will_to_defend subtract = 50 multiply = 0.002 } }
+		set_variable = { EST_wtd_resistance = { value = EST_will_to_defend subtract = 50 multiply = 0.005 } }
+		force_update_dynamic_modifier = yes
+	}
+}
