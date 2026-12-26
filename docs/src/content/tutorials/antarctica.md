@@ -149,6 +149,28 @@ Research bonuses:
 | Quantum Research Vault              | AI Tech +3.4%            | 3D Tech +2.6%, Computing Tech +3%   | Productivity Growth +3%                  | None            | None                    | None                                         |
 | Ice Core Deep Drilling Rig          | Excavation Tech +2.5%    | Ice Tech Boost +1                   | None                                     | None                                    | None                    | None                                         |
 
+4. Life Support
+
+This module has only 1 slot per station. Its role is to boost the staff satisfaction and add a bit more realism to the overall design - no station can survive without fresh water, a proper temperature and a waste recycling.
+
+| Module Name                   | Energy Usage | Construction Time | Staff Satisfaction | Upkeep Cost | Additional Note                         |
+| ----------------------------- | ------------ | ----------------- | ------------------ | ----------- | --------------------------------------- |
+| Open-Loop Utilities           | 20 kW        | 3 days            | -6%                | $0.02b      | Observers will put a fine when detected |
+| Basic Recycling Core          | 40 kW        | 6 days            | +2%                | $0.04b      | None                                    |
+| Standard Recycling Core       | 60 kW        | 5 days            | +4%                | $0.06b      | None                                    |
+| Zero-Waste Complex            | 80 kW        | 5 days            | +6%                | $0.08b      | None                                    |
+
+5. Fuel Storage
+
+Stations with a fuel-based power plants can add an additional fuel tank farms. It's kinda self-explanatory why it can be helpful for such setups. Additionaly, there's also a special module which reduces fuel usage of a power plants.
+
+| Module Name                   | Fuel Capacity | Construction Time | Required Staff  | Upkeep Cost | Additional Note            |
+| ----------------------------- | ------------- | ----------------- | --------------- | ----------- | -------------------------- |
+| Basic Reinforced Fuel Tanks   | 2000          | 10 days           | 2               | $0.02b      | None                       |
+| Medium Fuel Tank Farm         | 5000          | 16 days           | 2               | $0.04b      | None                       |
+| Large Fuel Tank Farm          | 12 000        | 25 days           | 3               | $0.06b      | None                       |
+| Extra Heat Recovery System    | None          | 20 days           | 2               | $0.04b      | +15% fuel usage efficiency |
+
 There's a total of 27 startup Research Stations, one per each country that had at least one station before year 2000. That includes:
 | Country             | Station Name                  |
 | ------------------- | ----------------------------- |
@@ -185,6 +207,6 @@ There's a total of 27 startup Research Stations, one per each country that had a
 ## Strategic Tips
 
 1. **Renewable power sources are very convenient.** It's better to invest early in solar panels or wind turbines instead of refuealing the generators all the time.
-2. **Adjust your laboratories to your goals.** You probably shouldn't install laboratory with naval research speed if you don't plan on develeping your navy. And if you're playing a country with pre-installed station, you can always replace its modules.
+2. **Adjust your laboratories to your goals.** You probably shouldn't install laboratory with naval research speed if you don't plan on developing your navy. And if you're playing a country with pre-installed station, you can always replace its modules.
 3. **Develop Research Station asap.** Single iteration takes many months to complete. The sooner you'll start them, the faster you'll be able to get significant benefits from laboratories.
 4. **Be careful with illegal research.** You will get notified when a country sends its Observers. If you're playing on singleplayer, you can pause immediately and begin process to stop the illegal research, which will be completed right before the Observers will arrive. If you're on multiplayer... well, let's hope you have a nice reflex.
