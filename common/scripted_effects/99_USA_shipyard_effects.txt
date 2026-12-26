@@ -14,25 +14,20 @@ USA_shipyard_setup = {
 	shipyard_recalc = yes
 }
 
-# American yards stopped building frigates after the Oliver Hazard Perry class, so from 2002 frigates
-# and corvettes cost up to double. The surcharge moves in steps of 10 points: each drydock
+# American yards stopped building frigates after the Oliver Hazard Perry class, so frigates and
+# corvettes start 50% more expensive. The surcharge moves in steps of 5 points: each drydock
 # modernization lifts one step from both hulls and a small ship focus lifts five from its own.
 USA_shipyard_sync_small_ships = {
-	set_temp_variable = { USA_shipyard_frigate_target = 0 }
-	set_temp_variable = { USA_shipyard_corvette_target = 0 }
+	set_temp_variable = { USA_shipyard_frigate_target = 10 }
+	subtract_from_temp_variable = { USA_shipyard_frigate_target = shipyard_drydock_stage }
+	set_temp_variable = { USA_shipyard_corvette_target = USA_shipyard_frigate_target }
 	if = {
-		limit = { date > 2001.12.31 }
-		set_temp_variable = { USA_shipyard_frigate_target = 10 }
-		subtract_from_temp_variable = { USA_shipyard_frigate_target = shipyard_drydock_stage }
-		set_temp_variable = { USA_shipyard_corvette_target = USA_shipyard_frigate_target }
-		if = {
-			limit = { has_completed_focus = USA_focus_frigate_fighters }
-			subtract_from_temp_variable = { USA_shipyard_frigate_target = 5 }
-		}
-		if = {
-			limit = { has_completed_focus = USA_focus_corvette_combat_flexibility }
-			subtract_from_temp_variable = { USA_shipyard_corvette_target = 5 }
-		}
+		limit = { has_completed_focus = USA_focus_frigate_fighters }
+		subtract_from_temp_variable = { USA_shipyard_frigate_target = 5 }
+	}
+	if = {
+		limit = { has_completed_focus = USA_focus_corvette_combat_flexibility }
+		subtract_from_temp_variable = { USA_shipyard_corvette_target = 5 }
 	}
 	while_loop_effect = {
 		limit = { check_variable = { USA_shipyard_frigate_steps < USA_shipyard_frigate_target } }
@@ -60,9 +55,9 @@ USA_shipyard_frigate_step_up = {
 	add_equipment_bonus = {
 		name = USA_shipyard_small_ship_equipment
 		bonus = {
-			frigate = { instant = yes build_cost_ic = 0.1 }
-			stealth_frigate = { instant = yes build_cost_ic = 0.1 }
-			heavy_frigate = { instant = yes build_cost_ic = 0.1 }
+			frigate = { instant = yes build_cost_ic = 0.05 }
+			stealth_frigate = { instant = yes build_cost_ic = 0.05 }
+			heavy_frigate = { instant = yes build_cost_ic = 0.05 }
 		}
 	}
 }
@@ -71,9 +66,9 @@ USA_shipyard_frigate_step_down = {
 	add_equipment_bonus = {
 		name = USA_shipyard_small_ship_equipment
 		bonus = {
-			frigate = { instant = yes build_cost_ic = -0.1 }
-			stealth_frigate = { instant = yes build_cost_ic = -0.1 }
-			heavy_frigate = { instant = yes build_cost_ic = -0.1 }
+			frigate = { instant = yes build_cost_ic = -0.05 }
+			stealth_frigate = { instant = yes build_cost_ic = -0.05 }
+			heavy_frigate = { instant = yes build_cost_ic = -0.05 }
 		}
 	}
 }
@@ -82,8 +77,8 @@ USA_shipyard_corvette_step_up = {
 	add_equipment_bonus = {
 		name = USA_shipyard_small_ship_equipment
 		bonus = {
-			corvette = { instant = yes build_cost_ic = 0.1 }
-			stealth_corvette = { instant = yes build_cost_ic = 0.1 }
+			corvette = { instant = yes build_cost_ic = 0.05 }
+			stealth_corvette = { instant = yes build_cost_ic = 0.05 }
 		}
 	}
 }
@@ -92,8 +87,8 @@ USA_shipyard_corvette_step_down = {
 	add_equipment_bonus = {
 		name = USA_shipyard_small_ship_equipment
 		bonus = {
-			corvette = { instant = yes build_cost_ic = -0.1 }
-			stealth_corvette = { instant = yes build_cost_ic = -0.1 }
+			corvette = { instant = yes build_cost_ic = -0.05 }
+			stealth_corvette = { instant = yes build_cost_ic = -0.05 }
 		}
 	}
 }
