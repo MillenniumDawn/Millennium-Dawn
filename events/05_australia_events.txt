@@ -1132,6 +1132,127 @@ country_event = {
 	}
 }
 
+add_namespace = AST_timor_event 
+
+country_event = {
+	id = AST_timor_event.1
+	title = AST_timor_event.1.t
+	desc = AST_timor_event.1.d
+	picture = GFX_weapons_arms1
+	is_triggered_only = yes
+
+	option = {
+		log = "[GetDateText]: [This.GetName]: AST_timor_event.1.a executed"
+		name = AST_timor_event.1.a
+		AST = {
+			send_equipment = {
+				equipment = infantry_weapons_type
+				amount = 2000
+				target = TIM
+			}
+			send_equipment = {
+				equipment = util_vehicle_type
+				amount = 600
+				target = TIM
+			}
+			send_equipment = {
+				equipment = Anti_tank_1
+				amount = 200
+				target = TIM
+			}
+			country_event = {
+				id = AST_timor_event.2
+				days = 1
+			}
+		}
+		newline = yes
+		add_timed_idea = {
+			idea = australian_military_advisors_ast
+			days = 160
+		}
+		add_war_support = 0.02
+		ai_chance = {
+			base = 1
+		}
+	}
+
+	option = {
+		name = AST_timor_event.1.b
+		log = "[GetDateText]: [This.GetName]: AST_timor_event.1.b executed"
+		AST = {
+			country_event = {
+				id = AST_timor_event.3
+				days = 1
+			}
+		}
+		ai_chance = {
+			base = 0
+		}
+	}
+}
+
+country_event = {
+	id = AST_timor_event.2
+	title = AST_timor_event.2.t
+	desc = AST_timor_event.2.d
+	picture = GFX_timor_independence
+	is_triggered_only = yes
+
+	option = {
+		log = "[GetDateText]: [This.GetName]: AST_timor_event.2.a executed"
+		name = AST_timor_event.2.a
+		effect_tooltip = {
+			send_equipment = {
+				equipment = infantry_weapons_type
+				amount = 2000
+				target = TIM
+			}
+			send_equipment = {
+				equipment = util_vehicle_type
+				amount = 600
+				target = TIM
+			}
+			send_equipment = {
+				equipment = Anti_tank_1
+				amount = 200
+				target = TIM
+			}
+			newline = yes
+			TIM = {
+				add_timed_idea = {
+					idea = australian_military_advisors_ast
+					days = 160
+				}
+				add_war_support = 0.02
+				add_opinion_modifier = {
+					target = AST
+					modifier = supports_us
+				}
+			}
+		}
+		newline = yes
+		set_temp_variable = { percent_change = 4 }
+		set_temp_variable = { tag_index = AST.id }
+		set_temp_variable = { influence_target = TIM.id }
+		change_influence_percentage = yes
+	}
+}
+
+country_event = {
+	id = AST_timor_event.3
+	title = AST_timor_event.3.t
+	desc = AST_timor_event.3.d
+	picture = GFX_timor_independence
+	is_triggered_only = yes
+
+	option = {
+		log = "[GetDateText]: [This.GetName]: AST_timor_event.3.a executed"
+		name = AST_timor_event.3.a
+		add_political_power = -20
+	}
+}
+
+
 add_namespace = the_white_paper
 
 country_event = {
@@ -9804,7 +9925,9 @@ country_event = {
 	is_triggered_only = yes
 
 	trigger = {
-		has_civil_war = no
+		NOT = {
+			has_idea = australian_civil_war_ast
+		}
 	}
 
 	option = {
@@ -11218,13 +11341,158 @@ country_event = {
 	}
 }
 
+add_namespace = AST_coalition_civil_war_events
+
+country_event = {
+	id = AST_coalition_civil_war_events.1
+	title = AST_coalition_civil_war_events.1.t
+	desc = AST_coalition_civil_war_events.1.d
+	picture = GFX_aus_adf
+	is_triggered_only = yes
+
+	option = {
+		log = "[GetDateText]: [This.GetName]: AST_coalition_civil_war_events.1.a executed"
+		name = AST_coalition_civil_war_events.1.a
+		send_equipment = {
+			equipment = infantry_weapons_type   # archetype: any tier
+			amount = 2000
+			target = event_target:AST_vicsa_target
+		}
+		send_equipment = {
+			equipment = cnc_equipment_type
+			amount = 500
+			target = event_target:AST_vicsa_target
+		}
+		send_equipment = {
+			equipment = anti_tank_type
+			amount = 150
+			target = event_target:AST_vicsa_target
+		}
+		send_equipment = {
+			equipment = anti_air_type
+			amount = 75
+			target = event_target:AST_vicsa_target
+		}
+		newline = yes
+		event_target:AST_vicsa_target = {
+			country_event = { id = AST_coalition_civil_war_events.2 days = 1 }
+			add_opinion_modifier = {
+				target = ROOT
+				modifier = military_aid
+			}
+			set_temp_variable = { percent_change = 4 }
+			set_temp_variable = { tag_index = ROOT.id }
+			set_temp_variable = { influence_target = THIS.id }
+			change_influence_percentage = yes
+		}
+		trigger = {
+			has_equipment = { infantry_weapons_type > 1999 }
+			has_equipment = { cnc_equipment_type > 499 }
+			has_equipment = { anti_tank_type > 149 }
+			has_equipment = { anti_air_type > 74 }		
+		}
+		ai_chance = {
+			base = 10
+			modifier = {
+				has_opinion = {
+					target = event_target:AST_vicsa_target
+					value < 0
+				}
+				factor = 0.5
+			}
+			modifier = { factor = 0.7 has_war = yes }
+			modifier = { factor = 0 has_equipment = { infantry_weapons_type < 2000 } }
+			modifier = { factor = 0 has_equipment = { cnc_equipment_type < 500 } }
+			modifier = { factor = 0 has_equipment = { anti_tank_type < 150 } }
+			modifier = { factor = 0 has_equipment = { anti_air_type < 75 } }
+			modifier = { factor = 0 has_government = communism }
+			modifier = { factor = 0.5 has_government = nationalist }
+			modifier = { factor = 0.2 has_idea = no_military }
+		}
+	}
+
+	option = {
+		log = "[GetDateText]: [This.GetName]: AST_coalition_civil_war_events.1.b executed"
+		name = AST_coalition_civil_war_events.1.b
+		add_political_power = 20
+		event_target:AST_vicsa_target = {
+			country_event = { id = AST_coalition_civil_war_events.3 days = 1 }
+		}
+		ai_chance = {
+			base = 1
+			modifier = {
+				has_opinion = {
+					target = event_target:AST_vicsa_target
+					value < 0
+				}
+				add = 9
+			}
+			modifier = { add = 5 has_government = nationalist }
+			modifier = { add = 10 has_idea = no_military }
+		}
+	}
+}
+
+country_event = {
+	id = AST_coalition_civil_war_events.2
+	title = AST_coalition_civil_war_events.2.t
+	desc = AST_coalition_civil_war_events.2.d
+	picture = GFX_sell_weapons_ak
+	is_triggered_only = yes
+
+	option = {
+		log = "[GetDateText]: [This.GetName]: AST_coalition_civil_war_events.2.a executed"
+		name = AST_coalition_civil_war_events.2.a
+		effect_tooltip = {
+			FROM = {
+				send_equipment = {
+					equipment = infantry_weapons_type   # archetype: any tier
+					amount = 2000
+					target = THIS
+				}
+				send_equipment = {
+					equipment = cnc_equipment_type
+					amount = 500
+					target = THIS
+				}
+				send_equipment = {
+					equipment = anti_tank_type
+					amount = 150
+					target = THIS
+				}
+				send_equipment = {
+					equipment = anti_air_type
+					amount = 75
+					target = THIS
+				}
+			}
+		}
+		add_political_power = 10
+		add_war_support = 0.01
+	}
+}
+
+country_event = {
+	id = AST_coalition_civil_war_events.3
+	title = AST_coalition_civil_war_events.3.t
+	desc = AST_coalition_civil_war_events.3.d
+	picture = GFX_generic_soldiers
+	is_triggered_only = yes
+
+	option = {
+		log = "[GetDateText]: [This.GetName]: AST_coalition_civil_war_events.3.a executed"
+		name = AST_coalition_civil_war_events.3.a
+		add_political_power = -10
+	}
+}
+
 add_namespace = AST_fash_civil_events
 
 country_event = {
 	id = AST_fash_civil_events.1
 	title = AST_fash_civil_events.1.t
 	desc = AST_fash_civil_events.1.d
-	picture = GFX_event_pmcs
+	picture = GFX_aus_adf
 	is_triggered_only = yes
 
 	option = {
@@ -11241,12 +11509,18 @@ country_event = {
 			logistics_skill = 1
 		}
 		set_country_flag = ast_sewell_in
+		ai_chance = {
+			base = 1
+		}
 	}
 
 	option = {
 		log = "[GetDateText]: [This.GetName]: AST_fash_civil_events.1.b executed"
 		name = AST_fash_civil_events.1.b
 		add_political_power = 25
+		ai_chance = {
+			base = 0
+		}
 	}
 }
 
@@ -11261,6 +11535,26 @@ country_event = {
 		log = "[GetDateText]: [This.GetName]: AST_fash_civil_events.2.a executed"
 		name = AST_fash_civil_events.2.a
 		add_war_support = 0.02
+	}
+}
+
+country_event = {
+	id = AST_fash_civil_events.3
+	title = AST_fash_civil_events.3.t
+	desc = AST_fash_civil_events.3.d
+	picture = GFX_raid_city_fire
+	is_triggered_only = yes
+
+	option = {
+		log = "[GetDateText]: [This.GetName]: AST_fash_civil_events.3.a executed"
+		name = AST_fash_civil_events.3.a
+		add_war_support = -0.02
+		effect_tooltip = {
+			add_timed_idea = {
+				idea = brown_shirt_partisans_ast
+				days = 90
+			}
+		}
 	}
 }
 
@@ -12257,7 +12551,9 @@ country_event = {
 	is_triggered_only = yes
 
 	trigger = {
-		has_civil_war = no
+		NOT = {
+			has_idea = australian_civil_war_ast
+		}
 	}
 
 	title = {
@@ -13177,9 +13473,11 @@ country_event = {
 	is_triggered_only = yes
 
 	trigger = {
-		has_civil_war = no
 		NOT = {
-			has_completed_focus = AST_rethink_negative_gearing
+			OR = {
+				has_idea = australian_civil_war_ast
+				has_completed_focus = AST_rethink_negative_gearing
+			}
 		}
 	}
 
@@ -13206,7 +13504,9 @@ country_event = {
 
 	trigger = {
 		western_liberals_are_in_power = no
-		has_civil_war = no
+		NOT = {
+			has_idea = australian_civil_war_ast
+		}
 	}
 
 	option = {
