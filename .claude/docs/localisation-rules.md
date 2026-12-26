@@ -48,12 +48,27 @@ other. Pick a `name = X` nothing else uses, even when the display text matches.
 - Use a real apostrophe, not a backtick. Use Latin letters, not Cyrillic lookalikes.
   English files hold English text only.
 - Replace every copied country name, demonym, and culture reference.
-- Use first-person collective (we, us, our nation) when the country is the subject and
-  third person for the target. Tutorial tooltips may use second person sparingly.
 - Keep lore in past or present tense and option buttons action-oriented.
 - Verify durations, percentages, currency, and other mechanical claims against the
   actual effects and triggers. Do not repeat modifier values the modifier tooltip
   already shows.
+
+### Description voice
+
+- Write focus, event, decision, and idea descriptions from inside the setting. Give the
+  reader a reason to care: a place affected, a problem people face, or a choice with a
+  cost. Use a detail particular to the country or situation instead of generic praise.
+- Do not address the player as `you` or tell them what to click. Use `we` and `our`
+  when the country speaks, or name the people or institutions involved. Changing
+  `you will build` to `we will build` does not make a tooltip into a story.
+- Leave numerical effects and requirements to tooltips or required spirit footers.
+  Tutorial tooltips can address the player directly when giving instructions. Event
+  options should still read as actions.
+
+Avoid: “You will upgrade the railway to Trondheim and improve supply.”
+
+Prefer: “Freight and passenger trains share the climb over Dovrefjell. One late train
+can throw off the timetable all the way to Trondheim.”
 
 ### Preserve dynamic text
 
@@ -104,17 +119,8 @@ A color code is `§X`, closed by `§!`. Colors are defined under `textcolors` in
 
 ## Subideologies
 
-```plaintext
-TAG.ideology: "£PARTY_ICON (ABBRV) - Party Name"
-TAG.ideology_icon: "£PARTY_ICON"
-TAG.ideology_desc: "(Dominant Ideology) - Party Name (Language: Native Name, ABBRV)\n\nDescription paragraph."
-```
-
-- The description opens with the ideology group in parentheses, then the English party
-  name, then native names as `Language: Native Name` and the abbreviation.
-- The body is 2 to 5 sentences on founding, orientation, history, and alignments, in
-  third person. Each entry gets its own body.
-- Hooks and slots: [Party Localisation](party-loc-reference.md).
+Follow [Party Localisation](party-loc-reference.md) for format, icons, slots and
+hooks. Describe each party in the third person under its current identity.
 
 ## Events, ideas, and focuses
 

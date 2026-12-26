@@ -123,8 +123,12 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
   equipment change, so the batch does not also run the reference check.
 - Interface changes select the focus-tree validator so removing or renaming a sprite
   can report a missing focus icon even when the focus is unchanged.
-- Everything that fans out shares `cpu_budget()` in `tools/shared_utils.py`: 75% of the
-  cores locally, all of them on CI. `MD_MAX_WORKERS=N` overrides it.
+- `cpu_budget()` in `tools/shared_utils.py` defaults to four workers or fewer on
+  smaller machines. CI uses all available CPUs. A positive `MD_MAX_WORKERS` overrides
+  either default. Pre-commit processes file batches serially so concurrent copies
+  cannot each start a full worker pool. `tools/run_quality.py` passes the budget to
+  Ruff, Black and pylint. The push hook uses `pytest -n auto`; its workers run nested
+  tools serially unless a test explicitly exercises a pool.
 
 ## CI artifacts and reports
 
@@ -228,7 +232,8 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
 `validation_config.json` at the repo root holds every suppression list the validators and `tools/analysis/ai_path_report.py` read: false positives, exemptions, and known-good names. To add or drop an entry, edit the JSON, not the validator.
 
 - Shape: `version`, then one object per validator script (`validate_ideas`, `check_common_mistakes`, ...), each holding named lists. A list maps each entry to the reason it is exempt. Leave the reason empty only when nobody knows it.
-- Matching depends on the list. Most match whole names, `*_prefixes` and `equipment_bonus_instant_exempt` match name starts, the `validate_variables`, `validate_set_variables`, and `validate_scripted_localisation` lists match substrings (so a short entry can swallow real names), and `false_positive_patterns` holds regexes.
+- Matching depends on the list. Most match whole names, `*_prefixes` and `equipment_bonus_instant_exempt` match name starts, and the `validate_scripted_localisation` list matches substrings, so a short entry can swallow real names.
+- To check whether an entry is still needed, remove it and compare a full run's sidecars. A finding does not always name the entry that hides it.
 - `missing_auto_icon_exempt_categories` matches exact scripted-panel idea categories. It suppresses only absent implicit icons; explicit pictures, case mismatches, and WIP icons pending art are still checked.
 - `shared_utils.validation_config(validator, key)` returns one list. A missing file, section, or key raises, and so does a `version` other than 1.
 - Rule sets that describe the engine (block keywords, vanilla loc keys, placeholder textures, naming-convention prefixes) stay in code. Only lists that silence findings on specific content belong in the config.

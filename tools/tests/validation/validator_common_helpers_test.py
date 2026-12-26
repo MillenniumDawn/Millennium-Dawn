@@ -581,6 +581,7 @@ def test_worktree_collection_and_basename_index_use_checkout_root(
 
 
 def test_pool_map_falls_back_to_sequential_without_a_pool(tmp_path, monkeypatch):
+    monkeypatch.setenv("MD_MAX_WORKERS", "2")
     v = _Dummy(mod_path=str(tmp_path), use_colors=False, workers=2)
     monkeypatch.setattr(v, "_get_pool", lambda: None)
     assert v._pool_map(str, list(range(12))) == [str(i) for i in range(12)]

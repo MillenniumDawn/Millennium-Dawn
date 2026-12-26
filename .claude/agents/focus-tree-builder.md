@@ -18,7 +18,7 @@ Use the reference's bankruptcy rule based on reward spending, not focus duration
 Building effects may already charge treasury; do not charge twice.
 
 Follow the reference's "Building effects", "Reward tooltips", and "Layout" rules: one
-priced treasury line per reward, no gap after idea effects, custom tooltips only for
+priced treasury line per reward, no extra blank line after swaps, custom tooltips only for
 mechanics, and no crossed lines. Events a focus fires follow "Option balance" in
 `.claude/docs/event-reference.md`.
 

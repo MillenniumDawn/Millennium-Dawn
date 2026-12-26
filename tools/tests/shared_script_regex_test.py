@@ -1,11 +1,11 @@
 """The shared script shapes, and that consumers do not recompile them."""
 
 import ast
-from pathlib import Path
 
 import pytest
 import shared_utils
 import validator_common
+from shared.paths import TOOLS_DIR
 
 _SHARED_PATTERNS = {
     shape.pattern
@@ -49,26 +49,18 @@ def test_shared_shapes_do_not_match_longer_keys(shape, text):
     assert shape.search(text) is None
 
 
-def test_shared_shapes_are_not_compiled_in_consumers():
-    root = Path(shared_utils.__file__).parent
+def test_shared_shapes_are_not_compiled_in_consumers(tool_calls):
     duplicates = []
-    for path in root.rglob("*.py"):
-        if "tests" in path.parts or path.name in {
-            "shared_utils.py",
-            "validator_common.py",
-        }:
+    for path, name, node in tool_calls:
+        if name != "compile" or path.name in {"shared_utils.py", "validator_common.py"}:
             continue
-        tree = ast.parse(path.read_text(encoding="utf-8-sig"))
-        for node in ast.walk(tree):
-            if (
-                isinstance(node, ast.Call)
-                and isinstance(node.func, ast.Attribute)
-                and isinstance(node.func.value, ast.Name)
-                and node.func.value.id == "re"
-                and node.func.attr == "compile"
-                and node.args
-                and isinstance(node.args[0], ast.Constant)
-                and node.args[0].value in _SHARED_PATTERNS
-            ):
-                duplicates.append(f"{path.relative_to(root)}:{node.lineno}")
+        if (
+            isinstance(node.func, ast.Attribute)
+            and isinstance(node.func.value, ast.Name)
+            and node.func.value.id == "re"
+            and node.args
+            and isinstance(node.args[0], ast.Constant)
+            and node.args[0].value in _SHARED_PATTERNS
+        ):
+            duplicates.append(f"{path.relative_to(TOOLS_DIR)}:{node.lineno}")
     assert not duplicates, "Use the shared script shape: " + ", ".join(duplicates)

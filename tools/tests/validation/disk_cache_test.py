@@ -44,18 +44,8 @@ def _patch_helper_change(monkeypatch, helper_name):
     monkeypatch.setattr(type(helper), "read_bytes", changed_read_bytes)
 
 
-def _close_cache_connections():
-    with disk_cache._conns_lock:
-        for key in list(disk_cache._conns):
-            conn = disk_cache._conns.pop(key)
-            try:
-                conn.close()
-            except (OSError, disk_cache.sqlite3.Error):
-                pass
-
-
 def _copy_cache(src, dst):
-    _close_cache_connections()
+    disk_cache.close_connections(str(src))
     shutil.copytree(src / disk_cache._CACHE_DIR_NAME, dst / disk_cache._CACHE_DIR_NAME)
 
 
@@ -308,8 +298,8 @@ def test_guard_scan_users_declare_the_helper():
     )
 
 
-def test_fingerprint_covers_every_module_the_owner_imports():
-    graph = validator_batches._build_import_graph()
+def test_fingerprint_covers_every_module_the_owner_imports(repository_import_graph):
+    graph = repository_import_graph
     # Reversed, the importer walk reaches every module a node imports.
     imported_by = {node: set() for node in graph}
     for importer, targets in graph.items():
@@ -802,6 +792,42 @@ def test_prune_old_versions_survives_a_failing_removal(tmp_path, monkeypatch):
     )
 
     assert disk_cache.prune_old_versions(str(tmp_path)) == []
+
+
+def test_closing_one_checkout_keeps_its_entries_and_other_connections(tmp_path):
+    first, second = _two_identical_files(tmp_path)
+    calls, compute = _warm_content(first)
+    original = disk_cache._connect(str(first))
+    other = disk_cache._connect(str(second))
+    assert original is not None and other is not None
+
+    disk_cache.close_connections(str(first))
+
+    with pytest.raises(disk_cache.sqlite3.ProgrammingError):
+        original.execute("SELECT 1")
+    assert disk_cache._connect(str(second)) is other
+    assert other.execute("SELECT 1").fetchone() == (1,)
+    result = disk_cache.per_file_cached_by_content(
+        str(first), "ns", str(first / "common/x.txt"), "hello", compute
+    )
+    assert result == "hello"
+    assert calls == [1]
+
+
+def test_close_all_continues_after_a_database_error(tmp_path, monkeypatch):
+    class Busy:
+        def close(self):
+            raise disk_cache.sqlite3.OperationalError("busy")
+
+    monkeypatch.setattr(disk_cache, "_conns", {(os.getpid(), "busy"): Busy()})
+    conn = disk_cache._connect(str(tmp_path))
+    assert conn is not None
+
+    disk_cache.close_connections()
+
+    assert not disk_cache._conns
+    with pytest.raises(disk_cache.sqlite3.ProgrammingError):
+        conn.execute("SELECT 1")
 
 
 def test_clear_closes_open_connections_even_when_close_fails(tmp_path, monkeypatch):

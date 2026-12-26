@@ -80,27 +80,27 @@ increase_spending_if_possible = {
 		}
 
 		set_temp_variable = { desire_change = 1 }
-		# A law trimmed for a deficit in the last 180 days is not bumped straight back
+		# Only the recovery pass can undo a marked cut after its cooldown.
 		random_list = {
 			10 = {
-				modifier = { factor = 0 has_country_flag = ai_deficit_trim_bureau }
+				modifier = { factor = 0 OR = { has_country_flag = ai_deficit_trim_bureau has_country_flag = ai_deficit_cut_bureau } }
 				change_expected_bureaucracy_spending = yes
 			}
 			10 = {
 				change_expected_education_spending = yes
 			}
 			10 = {
-				modifier = { factor = 0 has_country_flag = ai_deficit_trim_health }
+				modifier = { factor = 0 OR = { has_country_flag = ai_deficit_trim_health has_country_flag = ai_deficit_cut_health } }
 				change_expected_health_spending = yes
 			}
 			10 = {
-				modifier = { factor = 0 has_country_flag = ai_deficit_trim_police }
+				modifier = { factor = 0 OR = { has_country_flag = ai_deficit_trim_police has_country_flag = ai_deficit_cut_police } }
 				# Democracies do not drift toward a police state
 				modifier = { factor = 0 has_government = democratic western_autocrats_are_in_power = no }
 				change_expected_police_spending = yes
 			}
 			10 = {
-				modifier = { factor = 0 has_country_flag = ai_deficit_trim_social }
+				modifier = { factor = 0 OR = { has_country_flag = ai_deficit_trim_social has_country_flag = ai_deficit_cut_social } }
 				change_expected_social_spending = yes
 			}
 		}
@@ -528,17 +528,18 @@ ai_lower_expected_spending_on_deficit = {
 		else_if = {
 			limit = {
 				check_variable = { budget_balance_ratio > 0.08 }
+				check_variable = { treasury_rate_with_interest > 0 }
 				OR = {
-					has_country_flag = ai_deficit_cut_social
-					has_country_flag = ai_deficit_cut_health
-					has_country_flag = ai_deficit_cut_police
-					has_country_flag = ai_deficit_cut_bureau
+					ai_can_restore_social_spending = yes
+					ai_can_restore_health_spending = yes
+					ai_can_restore_police_spending = yes
+					ai_can_restore_bureau_spending = yes
 				}
 			}
 			set_temp_variable = { desire_change = 1 }
 			random_list = {
 				10 = {
-					modifier = { factor = 0 NOT = { has_country_flag = ai_deficit_cut_social } }
+					modifier = { factor = 0 ai_can_restore_social_spending = no }
 					clr_country_flag = ai_deficit_cut_social
 					set_country_flag = { flag = ai_deficit_trim_social days = 180 value = 1 }
 					change_expected_social_spending = yes
@@ -548,7 +549,7 @@ ai_lower_expected_spending_on_deficit = {
 					}
 				}
 				10 = {
-					modifier = { factor = 0 NOT = { has_country_flag = ai_deficit_cut_health } }
+					modifier = { factor = 0 ai_can_restore_health_spending = no }
 					clr_country_flag = ai_deficit_cut_health
 					set_country_flag = { flag = ai_deficit_trim_health days = 180 value = 1 }
 					change_expected_health_spending = yes
@@ -558,7 +559,7 @@ ai_lower_expected_spending_on_deficit = {
 					}
 				}
 				10 = {
-					modifier = { factor = 0 NOT = { has_country_flag = ai_deficit_cut_police } }
+					modifier = { factor = 0 ai_can_restore_police_spending = no }
 					clr_country_flag = ai_deficit_cut_police
 					set_country_flag = { flag = ai_deficit_trim_police days = 180 value = 1 }
 					change_expected_police_spending = yes
@@ -568,7 +569,7 @@ ai_lower_expected_spending_on_deficit = {
 					}
 				}
 				10 = {
-					modifier = { factor = 0 NOT = { has_country_flag = ai_deficit_cut_bureau } }
+					modifier = { factor = 0 ai_can_restore_bureau_spending = no }
 					clr_country_flag = ai_deficit_cut_bureau
 					set_country_flag = { flag = ai_deficit_trim_bureau days = 180 value = 1 }
 					change_expected_bureaucracy_spending = yes

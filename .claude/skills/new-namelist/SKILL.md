@@ -1,6 +1,6 @@
 ---
 name: new-namelist
-description: 'Scaffold division name lists, ship hull names, ship class design names, and air wing name blocks for a country. Use when asked to create namelists or unit/ship/squadron names for a TAG, e.g. "/new-namelist GHA".'
+description: Create country namelists for divisions, ship hulls and classes, air wings or squadrons.
 ---
 
 **Syntax:** `/new-namelist <TAG>`

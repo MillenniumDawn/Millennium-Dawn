@@ -72,7 +72,8 @@ def fold(text, all_variables=False):
             i += 1
             continue
         end, _, scope, target, initial = start
-        indent = re.match(r"[ \t]*", lines[i])[0]
+        line = lines[i]
+        indent = line[: len(line) - len(line.lstrip(" \t"))]
         ops = []
         if (
             all_variables or target == "treasury_change"

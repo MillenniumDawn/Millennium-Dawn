@@ -84,6 +84,96 @@ def test_recruit_character_is_history_only(tmp_path, path, script, expected_line
     ]
 
 
+_FACTION_IDEAS = "common/ideas/00_law_internal_factions_ideas.txt"
+_DIRECT_ADD = "add_to_variable = { guild_opinion = 15 }"
+
+# case: (path, script, expected call lines)
+_FACTION_OPINION_CASES = {
+    "decision": ("common/decisions/test.txt", f"effect = {{ {_DIRECT_ADD} }}", [1]),
+    "scoped shorthand": (
+        "common/national_focus/test.txt",
+        "completion_reward = {\n"
+        "\tadd_to_variable = { ROOT.guild_opinion = { value = -10 } }\n"
+        f"\t{_DIRECT_ADD}\n}}",
+        [2, 3],
+    ),
+    "long form": (
+        "events/test.txt",
+        "option = {\n\tsubtract_from_variable # split call\n"
+        "\t= { value = amount var = var:guild_opinion }\n}",
+        [2],
+    ),
+    "not writes to faction opinion": (
+        "events/test.txt",
+        "add_to_variable = { other_opinion = guild_opinion }\n"
+        "subtract_from_variable = { var = amount value = guild_opinion }\n"
+        "add_to_variable = { guild_opinion_min = 1 }\n"
+        "add_to_variable = { global.guild_opinion = 1 }\n"
+        "subtract_from_variable = { var = var:global.guild_opinion value = 1 }\n"
+        "set_variable = { guild_opinion = 60 }\n"
+        "add_to_temp_variable = { guild_opinion = 1 }\n"
+        "set_temp_variable = { temp_opinion = 10 } change_guild_opinion = yes\n"
+        f'# {_DIRECT_ADD}\nlog = "{_DIRECT_ADD}"',
+        [],
+    ),
+    "history": ("history/countries/test.txt", _DIRECT_ADD, []),
+    "nested history": ("common/scripted_effects/history/test.txt", _DIRECT_ADD, [1]),
+    "shared effects": (
+        "common/scripted_effects/00_internal_faction_effects.txt",
+        _DIRECT_ADD,
+        [],
+    ),
+    "same filename": ("events/00_internal_faction_effects.txt", _DIRECT_ADD, [1]),
+}
+
+
+@pytest.mark.parametrize(
+    "path, script, expected_lines",
+    _FACTION_OPINION_CASES.values(),
+    ids=_FACTION_OPINION_CASES,
+)
+def test_direct_faction_opinion_changes(tmp_path, path, script, expected_lines):
+    mod = tmp_path / "history" / "mod"
+    _write(
+        mod,
+        _FACTION_IDEAS,
+        "ideas = { internal_factions = { guild = {} } country = { other = {} } }\n",
+    )
+    _write(mod, path, script + "\n")
+
+    validator = _validator(mod)
+    validator.run_validations()
+
+    assert [(i.category, i.severity, i.file, i.line) for i in validator._issues] == [
+        ("common-mistakes", "error", path, line) for line in expected_lines
+    ]
+    for issue in validator._issues:
+        assert "temp_opinion" in issue.message
+        assert "change_guild_opinion = yes" in issue.message
+
+
+def test_cached_staged_opinion_check_follows_faction_definitions(tmp_path, monkeypatch):
+    monkeypatch.delenv("MD_NO_CACHE", raising=False)
+    path = _write(tmp_path, "events/test.txt", _DIRECT_ADD + "\n")
+
+    def run(idea):
+        _write(
+            tmp_path,
+            _FACTION_IDEAS,
+            f"ideas = {{ internal_factions = {{ {idea} = {{}} }} }}\n",
+        )
+        validator = common_mistakes.Validator(
+            str(tmp_path), use_colors=False, workers=1, staged_only=True
+        )
+        validator.staged_files = [str(path)]
+        validator.run_validations()
+        return validator.errors_found
+
+    assert run("other") == 0
+    assert run("guild") == 1
+    assert run("other") == 0
+
+
 def test_shadowed_branch_is_its_own_error_category(tmp_path):
     _write(
         tmp_path,
@@ -103,6 +193,33 @@ def test_shadowed_branch_is_its_own_error_category(tmp_path):
     assert validator.errors_found == 1
 
 
+def test_log_scope_errors_reach_the_validator(tmp_path):
+    path = "common/decisions/test.txt"
+    _write(
+        tmp_path,
+        path,
+        "group = {\n"
+        "\tstate = {\n"
+        '\t\tlog = "[GetDateText]: [Root.GetTag]: Decision state in [FROM.GetTag]"\n'
+        "\t\tstate_target = yes\n"
+        "\t}\n"
+        "\tcountry = {\n"
+        "\t\ttarget_array = partners # state_target = yes\n"
+        '\t\t#log = "[GetDateText]: [Root.GetName]: Decision country on [From.GetName]"\n'
+        "\t}\n"
+        "}\n",
+    )
+    validator = _validator(tmp_path)
+    validator.run_validations()
+    assert [(i.severity, i.file, i.line) for i in validator._issues] == [
+        ("error", path, 3),
+        ("error", path, 8),
+        ("error", path, 8),
+    ]
+    assert "use GetName" in validator._issues[0].message
+    assert all("use GetTag" in i.message for i in validator._issues[1:])
+
+
 def test_unneeded_idea_log_is_a_warning(tmp_path):
     _write(
         tmp_path,
@@ -119,6 +236,62 @@ def test_unneeded_idea_log_is_a_warning(tmp_path):
         ("unneeded-idea-log", "warning", "common/ideas/tst.txt", 4)
     ]
     assert validator.errors_found == 0
+
+
+_ANNEX = "\t\tROOT = { annex_country = { target = PREV } }\n"
+_CORES = "\t\tevery_owned_state = { add_core_of = ROOT }\n"
+
+
+def _annexed(loop_line, annex_line=3, loop="every_owned_state"):
+    return (
+        loop_line,
+        f"{loop} runs after the scope above it was annexed (line {annex_line}); "
+        "an annexed country owns no states, so run the loop before the annex",
+    )
+
+
+# case: (body of an every_other_country loop, findings as (line, message))
+_STATE_LOOP_AFTER_ANNEX_CASES = {
+    "loop after the annex": (_ANNEX + _CORES, [_annexed(4)]),
+    "loop before the annex": (_CORES + _ANNEX, []),
+    "annex of another target": (
+        "\t\tROOT = { annex_country = { target = FROM } }\n" + _CORES,
+        [],
+    ),
+    "commented annex": ("\t\t#" + _ANNEX.lstrip("\t") + _CORES, []),
+    "random_owned_state": (
+        _ANNEX + "\t\trandom_owned_state = { add_core_of = ROOT }\n",
+        [_annexed(4, loop="random_owned_state")],
+    ),
+    "every_controlled_state": (
+        _ANNEX + "\t\tevery_controlled_state = { add_core_of = ROOT }\n",
+        [_annexed(4, loop="every_controlled_state")],
+    ),
+    "random_controlled_state": (
+        _ANNEX + "\t\trandom_controlled_state = { add_core_of = ROOT }\n",
+        [_annexed(4, loop="random_controlled_state")],
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    ("body", "expected"),
+    _STATE_LOOP_AFTER_ANNEX_CASES.values(),
+    ids=_STATE_LOOP_AFTER_ANNEX_CASES,
+)
+def test_state_loop_after_annex(tmp_path, body, expected):
+    script = "tst_effect = {\n\tevery_other_country = {\n" + body + "\t}\n}\n"
+    _write(tmp_path, "common/scripted_effects/tst.txt", script)
+
+    validator = _validator(tmp_path)
+    validator.run_validations()
+
+    assert [(i.line, i.message) for i in validator._issues] == expected
+    assert all(
+        (i.category, i.severity, i.file)
+        == ("state-loop-after-annex", "warning", "common/scripted_effects/tst.txt")
+        for i in validator._issues
+    )
 
 
 def _findings(validator):

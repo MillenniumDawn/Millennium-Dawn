@@ -5,7 +5,11 @@ vanilla cross-reference there; these cover the loader and the shared .gfx
 name parser the generator reuses.
 """
 
+import pytest
 import validate_gfx_references as vg
+import validate_mio_icons
+import validate_mios
+from shared.suite import write_under
 
 
 def test_manifest_size_column_is_optional(tmp_path, monkeypatch):
@@ -15,6 +19,34 @@ def test_manifest_size_column_is_optional(tmp_path, monkeypatch):
 
     assert vg._load_vanilla_sprite_manifest() == frozenset({"GFX_a", "GFX_b", "GFX_c"})
     assert vg._load_vanilla_sprite_sizes() == {"GFX_a": (33, 32)}
+
+
+def test_sprite_names_follow_in_place_manifest_updates(tmp_path, monkeypatch):
+    manifest = tmp_path / "vanilla_sprites.txt"
+    monkeypatch.setattr(vg, "_VANILLA_SPRITES_MANIFEST", str(manifest))
+    manifest.write_text("GFX_a 32x32\n", encoding="utf-8")
+    assert vg._load_vanilla_sprite_manifest() == {"GFX_a"}
+    manifest.write_text("GFX_b 32x32\n", encoding="utf-8")
+    assert vg._load_vanilla_sprite_manifest() == {"GFX_b"}
+
+
+@pytest.mark.parametrize(
+    "validator",
+    [validate_mio_icons.Validator, validate_mios.Validator],
+    ids=["icons", "orgs"],
+)
+def test_mio_sprites_use_the_install_instead_of_the_manifest(
+    tmp_path, monkeypatch, validator
+):
+    mod = tmp_path / "mod"
+    game = tmp_path / "game"
+    write_under(mod, "interface/mod.gfx", "spriteType = { name = GFX_mod }")
+    write_under(game, "interface/game.gfx", "spriteType = { name = GFX_game }")
+    manifest = write_under(tmp_path, "vanilla_sprites.txt", "GFX_outdated\n")
+    monkeypatch.setattr(vg, "_VANILLA_SPRITES_MANIFEST", str(manifest))
+    monkeypatch.setenv("HOI4_PATH", str(game))
+
+    assert validator(str(mod), workers=1)._sprite_names() == {"GFX_mod", "GFX_game"}
 
 
 def test_missing_manifest_reads_as_absent(tmp_path, monkeypatch):

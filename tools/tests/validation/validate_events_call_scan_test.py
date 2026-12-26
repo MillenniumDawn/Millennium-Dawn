@@ -47,7 +47,7 @@ _SKIP_AWARE_WORKERS = [
     if worker is not V.scan_event_definition_types
 ]
 
-_CALL_SITE_EMPTY = [
+_CALL_SITE_EMPTY: list[tuple[str, object]] = [
     ("longform", []),
     ("invalid", []),
     ("typed", []),
@@ -979,6 +979,7 @@ def test_pooled_shared_scan_matches_the_in_process_scan(tmp_path, monkeypatch):
     """Enough files to cross the pool threshold: the workers must rebuild every
     finding, line included, from their arguments alone."""
     monkeypatch.setenv("MD_NO_CACHE", "1")
+    monkeypatch.setenv("MD_MAX_WORKERS", "2")
     files = {"events/Ev.txt": STAGED_EVENTS}
     files.update(
         {f"common/scripted_effects/{n:02}.txt": _pooled_caller(n) for n in range(12)}

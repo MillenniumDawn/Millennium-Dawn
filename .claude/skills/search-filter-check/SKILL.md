@@ -1,6 +1,6 @@
 ---
 name: search-filter-check
-description: "Validate search_filters on every focus in a file (or all focus files changed on the branch) against the approved filter list and the two-layer custom+generic convention. Use when asked to check or fix search filters on a focus tree."
+description: Check or fix focus tree search_filters and custom/generic pairings in a file or branch.
 ---
 
 **Syntax:** `/search-filter-check [file_path]`. Without a path, check every

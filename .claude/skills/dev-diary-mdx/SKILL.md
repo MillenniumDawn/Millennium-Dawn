@@ -1,10 +1,6 @@
 ---
 name: dev-diary-mdx
-description: >-
-  Convert a Millennium Dawn dev diary .docx into a publish-ready .mdx for the docs
-  site: frontmatter, headers, and images placed in reading order, with the author's
-  voice preserved. Use when given a dev-diary .docx to format or publish, or
-  "dev diary 057"-style numbering.
+description: Convert a dev diary .docx to site MDX with images in order. Use for numbered diaries like dev diary 057.
 ---
 
 # Dev Diary to MDX

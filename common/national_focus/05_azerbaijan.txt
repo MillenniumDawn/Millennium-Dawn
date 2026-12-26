@@ -427,7 +427,7 @@ focus_tree = {
 
 		prerequisite = { focus = AZE_aze_the_state }
 
-		search_filters = { FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_ECONOMY }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus AZE_aze_the_economy"
@@ -437,10 +437,7 @@ focus_tree = {
 
 		ai_will_do = {
 			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
+			modifier = { factor = 5 ai_has_high_deficit = yes }
 		}
 	}
 
@@ -484,7 +481,7 @@ focus_tree = {
 
 		prerequisite = { focus = AZE_aze_repres_done_right }
 
-		search_filters = { FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_FOREIGN_INVESTMENTS FOCUS_FILTER_EXPENDITURE }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus AZE_aze_economy_forum"
@@ -499,6 +496,7 @@ focus_tree = {
 
 		ai_will_do = {
 			base = 1
+			modifier = { factor = 0.1 check_expr = { value = gdp_total multiply = 0.05 greater_than = treasury } }
 			modifier = {
 				factor = 0
 				has_active_mission = bankruptcy_incoming_collapse
@@ -519,7 +517,7 @@ focus_tree = {
 
 		prerequisite = { focus = AZE_aze_economy_forum }
 
-		search_filters = { FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_ECONOMY }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus AZE_aze_money_stimulum"
@@ -529,10 +527,7 @@ focus_tree = {
 
 		ai_will_do = {
 			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
+			modifier = { factor = 5 ai_has_high_deficit = yes }
 		}
 	}
 
@@ -549,7 +544,7 @@ focus_tree = {
 
 		prerequisite = { focus = AZE_aze_the_economy }
 
-		search_filters = { FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_RESOURCE FOCUS_FILTER_EXPENDITURE }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus AZE_aze_rev_sov_oil_plants"
@@ -566,6 +561,7 @@ focus_tree = {
 
 		ai_will_do = {
 			base = 1
+			modifier = { factor = 0 check_variable = { treasury < 5.63 } }
 			modifier = {
 				factor = 0
 				has_active_mission = bankruptcy_incoming_collapse
@@ -2004,7 +2000,7 @@ focus_tree = {
 
 		prerequisite = { focus = AZE_aze_arrest_leaders }
 
-		search_filters = { FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_INDUSTRY FOCUS_FILTER_EXPENDITURE }
 
 		available = { neutrality_neutral_autocracy_are_in_power = yes }
 
@@ -2015,6 +2011,7 @@ focus_tree = {
 
 		ai_will_do = {
 			base = 1
+			modifier = { factor = 0 check_variable = { treasury < 7.5 } }
 			modifier = {
 				factor = 0
 				has_active_mission = bankruptcy_incoming_collapse
@@ -2566,7 +2563,7 @@ focus_tree = {
 					amount = 5000
 				}
 				add_equipment_to_stockpile = {
-					type = artillery_equipment
+					type = artillery_type
 					producer = PER
 					amount = 100
 				}
@@ -2583,7 +2580,7 @@ focus_tree = {
 					amount = 5000
 				}
 				add_equipment_to_stockpile = {
-					type = artillery_equipment
+					type = artillery_type
 					producer = SOV
 					amount = 100
 				}
@@ -4979,7 +4976,7 @@ focus_tree = {
 				amount = 1000
 			}
 			add_equipment_to_stockpile = {
-				type = artillery_equipment
+				type = artillery_type
 				producer = AZE
 				amount = 40
 			}
@@ -5885,7 +5882,7 @@ focus_tree = {
 				amount = 1000
 			}
 			add_equipment_to_stockpile = {
-				type = artillery_equipment
+				type = artillery_type
 				producer = AZE
 				amount = 50
 			}
@@ -7443,7 +7440,7 @@ focus_tree = {
 				amount = 1000
 			}
 			add_equipment_to_stockpile = {
-				type = artillery_equipment
+				type = artillery_type
 				producer = PER
 				amount = 50
 			}
@@ -7534,9 +7531,12 @@ focus_tree = {
 			for_each_scope_loop = {
 				array = global.EU_member
 				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				set_temp_variable = { percent_change = 5 }
-				set_temp_variable = { influence_target = THIS }
-				change_influence_percentage = yes
+				if = {
+					limit = { NOT = { tag = ROOT } }
+					set_temp_variable = { percent_change = 5 }
+					set_temp_variable = { influence_target = THIS }
+					change_influence_percentage = yes
+				}
 			}
 		}
 
@@ -8939,9 +8939,12 @@ focus_tree = {
 			log = "[GetDateText]: [Root.GetTag]: Focus AZE_Local_cooperation"
 			for_each_scope_loop = {
 				array = global.guam_member_state
-				set_temp_variable = { percent_change = 4 }
-				set_temp_variable = { influence_target = THIS }
-				change_influence_percentage = yes
+				if = {
+					limit = { NOT = { tag = ROOT } }
+					set_temp_variable = { percent_change = 4 }
+					set_temp_variable = { influence_target = THIS }
+					change_influence_percentage = yes
+				}
 			}
 			custom_effect_tooltip = AZE_GUAM_cooperation_TT
 		}
@@ -8968,9 +8971,12 @@ focus_tree = {
 			for_each_scope_loop = {
 				array = global.EU_member
 				tooltip = TT_ALL_EU_MEMBER_NATIONS_GAIN
-				set_temp_variable = { percent_change = 3 }
-				set_temp_variable = { influence_target = THIS }
-				change_influence_percentage = yes
+				if = {
+					limit = { NOT = { tag = ROOT } }
+					set_temp_variable = { percent_change = 3 }
+					set_temp_variable = { influence_target = THIS }
+					change_influence_percentage = yes
+				}
 			}
 		}
 
@@ -9830,24 +9836,21 @@ focus_tree = {
 		prerequisite = { focus = AZE_arms_factory }
 		mutually_exclusive = { focus = AZE_old_school_production }
 
-		search_filters = { FOCUS_FILTER_POLITICAL FOCUS_FILTER_INDUSTRY }
+		search_filters = { FOCUS_FILTER_RESEARCH FOCUS_FILTER_INDUSTRY }
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus AZE_it_indusrty"
-			one_office_construction = yes
+			add_tech_bonus = {
+				name = AZE_it_indusrty
+				bonus = 0.5
+				uses = 1
+				category = CAT_information_technology
+			}
+			set_temp_variable = { temp_productivity_change = 25 }
+			flat_productivity_change_effect = yes
 		}
 
-		ai_will_do = {
-			base = 1
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-			modifier = {
-				factor = 0
-				can_staff_an_offices = no
-			}
-		}
+		ai_will_do = { base = 1 }
 	}
 
 	focus = {

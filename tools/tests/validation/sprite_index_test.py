@@ -13,11 +13,6 @@ import sprite_index
 from validate_gfx_references import _load_vanilla_sprite_manifest
 
 
-@pytest.fixture(autouse=True)
-def _no_vanilla_install(monkeypatch):
-    monkeypatch.setattr(sprite_index, "_vanilla_gfx_files", lambda: [])
-
-
 def _write_gfx(tmp_path, name, body):
     interface = tmp_path / "interface"
     interface.mkdir(exist_ok=True)

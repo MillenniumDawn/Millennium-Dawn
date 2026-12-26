@@ -7,11 +7,6 @@ from shared.paths import VALIDATION_DIR
 from shared.suite import write_under
 
 
-@pytest.fixture(scope="module")
-def repository_import_graph():
-    return vb._build_import_graph()
-
-
 @pytest.fixture
 def reuse_repository_import_graph(monkeypatch, repository_import_graph):
     # Each selection gets its own mutable graph without reparsing unchanged sources.
@@ -381,6 +376,26 @@ def test_import_graph_parses_comma_and_relative_imports(tmp_path):
         "validation/validate_comma",
         "shared_utils",
     }
+
+
+def test_import_graph_finds_imports_nested_in_handlers_and_cases(tmp_path):
+    module = write_under(
+        tmp_path,
+        "module.py",
+        "def load(name):\n"
+        "    try:\n"
+        "        match name:\n"
+        "            case 'a':\n"
+        "                import primary\n"
+        "    except ImportError:\n"
+        "        from fallback import load\n",
+    )
+    nodes = {
+        "module": str(module),
+        "primary": str(write_under(tmp_path, "primary.py", "")),
+        "fallback": str(write_under(tmp_path, "fallback.py", "")),
+    }
+    assert vb._build_import_graph(nodes)["module"] == {"primary", "fallback"}
 
 
 def test_module_importers_follow_the_transitive_chain(repository_import_graph):

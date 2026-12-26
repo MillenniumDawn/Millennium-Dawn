@@ -11,6 +11,7 @@ import validate_dynamic_tokens
 import validate_variables as V
 import validator_common
 from shared.suite import (
+    assert_warning_lines,
     build_validator,
     checks_called_by_run,
     run_validator,
@@ -22,9 +23,12 @@ from validate_dynamic_tokens import scan_dynamic_tokens_text
 
 _SHARED_CHECKS = (
     "validate_clamp_range_conflicts",
+    "validate_equipment_reads",
+    "validate_hidden_variable_writes",
     "validate_math_precision",
     "validate_missing_variable_tooltips",
     "validate_negated_trigger_tooltips",
+    "validate_scoped_array_values",
     "validate_treasury_state_scope",
     "validate_unlocalised_available_flags",
     "validate_unregistered_dynamic_tokens",
@@ -129,11 +133,116 @@ def test_unsafe_event_target_exists(tmp_path, script, line):
     validator = _validator(tmp_path)
     validator.validate_unsafe_event_target_exists()
 
-    assert [(i.category, i.severity, i.file, i.line) for i in validator._issues] == (
-        [("unsafe-event-target-exists", "warning", path, line)] if line else []
+    assert_warning_lines(
+        validator, "unsafe-event-target-exists", path, [line] if line else []
     )
     if line:
         assert "NOT = { has_event_target = Example }" in validator._issues[0].message
+
+
+_SET = "set_variable = { count = 1 }"
+# name: (body of hidden_effect, should warn)
+_HIDDEN_WRITES = {
+    "bare": (_SET, True),
+    "mixed variable forms": (
+        "set_temp_variable = { a = { value = count add = 1 } } add_to_variable = { b = 2 } "
+        "subtract_from_temp_variable = { a = 1 } multiply_variable = { b = 2 } "
+        "divide_variable = { b = 2 } modulo_variable = { b = 2 } round_variable = a "
+        "clamp_temp_variable = { var = a max = 2 } randomize_variable = { var = b } "
+        "set_variable_to_random = a clear_variable = b",
+        True,
+    ),
+    "comment": (_SET + " # tooltip = used", True),
+    "inline tooltip": (
+        _SET + " add_to_variable = { x = 1 tooltip = change_tt }",
+        False,
+    ),
+    "modifier": ("subtract_from_variable = { var = ROOT.change value = 1 }", False),
+    "other effect": (_SET + " add_stability = 0.1", False),
+    "nested effect": ("if = { limit = { has_war = yes } " + _SET + " }", False),
+    "empty": ("", False),
+}
+
+
+def _assert_variable_warning(tmp_path, check, source, category, lines):
+    path = "common/scripted_effects/example.txt"
+    _write(tmp_path, path, source)
+    validator = _validator(tmp_path)
+    getattr(validator, check)()
+    assert_warning_lines(validator, category, path, lines)
+
+
+@pytest.mark.parametrize("body,warn", _HIDDEN_WRITES.values(), ids=_HIDDEN_WRITES)
+def test_hidden_variable_writes(tmp_path, body, warn):
+    _write(
+        tmp_path,
+        "common/dynamic_modifiers/example.txt",
+        "bonus = {\n\tstability_factor = change\n}\n",
+    )
+    _assert_variable_warning(
+        tmp_path,
+        "validate_hidden_variable_writes",
+        f'log = "hidden_effect = {{ {_SET} }}"\nhidden_effect = {{ {body}\n}}',
+        "redundant-hidden-variable-effect",
+        [2] if warn else [],
+    )
+
+
+# name: (value, should warn)
+_EQUIPMENT_READS = {
+    "subtype": ("num_equipment@frame_1", True),
+    "named subtype": ("num_equipment@model", True),
+    "cloned subtype": ("num_equipment@copy_1", True),
+    "archetype": ("num_equipment@frame", False),
+    "duplicate archetype": ("num_equipment@copy", False),
+    "unknown": ("num_equipment@other_1", False),
+    "dynamic": ("num_equipment@model[INDEX]", False),
+    "deployed": ("num_equipment_in_armies@model", False),
+    "quoted": ('"num_equipment@model"', False),
+}
+
+
+@pytest.mark.parametrize("value,warn", _EQUIPMENT_READS.values(), ids=_EQUIPMENT_READS)
+def test_equipment_reads(tmp_path, value, warn):
+    _write(
+        tmp_path,
+        "common/units/equipment/example.txt",
+        "equipments = { frame = { is_archetype = yes } frame_1 = { archetype = frame } "
+        "model = { archetype = frame } }\n"
+        "duplicate_archetypes = { copy = { archetype = frame } }",
+    )
+    _assert_variable_warning(
+        tmp_path,
+        "validate_equipment_reads",
+        f"# num_equipment@model\nvalue = {value}",
+        "num-equipment-subtype",
+        [2] if warn else [],
+    )
+
+
+# name: (script, warning lines)
+_ARRAY_VALUES = {
+    "dynamic owner": ("set_temp_variable = { result = var:source.values^i }", [1]),
+    "comparison": ("check_variable = { x >\n var:s.values^0 }", [2]),
+    "both operands": (
+        "check_variable = { var:TAG_source.values^i > var:s.values^0 }",
+        [1, 1],
+    ),
+    "scope block": ("var:source.values^i = { result = yes }", []),
+    "inside scope": ("var:source = { set_temp_variable = { result = values^i } }", []),
+    "static scope": (
+        "x = var:ROOT.values^i y = var:global.values^0 z = var:AAA.values^i",
+        [],
+    ),
+    "not code": ('log = "x = var:s.values^0" # x = var:s.values^0', []),
+}
+
+
+@pytest.mark.parametrize("script,lines", _ARRAY_VALUES.values(), ids=_ARRAY_VALUES)
+def test_scoped_array_values(tmp_path, script, lines):
+    _assert_variable_warning(
+        tmp_path, "validate_scoped_array_values", script, "scoped-array-value", lines
+    )
 
 
 # --- flag scanning and reporting --------------------------------------------
@@ -206,22 +315,23 @@ def test_flags_and_targets_worker_matches_the_separate_scans(tmp_path):
     assert set(flags["global"][1]) == {"TST_one_g"}
 
 
-def test_dynamic_flag_matcher_only_expands_scope_substitutions():
+# Read back in game: only a closing scope keyword becomes the country's tag.
+def test_dynamic_flag_matcher_only_expands_a_closing_scope():
     patterns = V.Validator._build_dynamic_flag_matchers(
-        ["accords_@ROOT_left", "trade_agreement@USA", "plain_flag"]
+        ["left_@ROOT", "accords_@ROOT_left", "trade_agreement@USA", "plain_flag"]
     )
 
     assert len(patterns) == 1
-    assert patterns[0].match("accords_MOR_left")
-    assert patterns[0].match("accords_MOR_CW_0_left")
-    assert not patterns[0].match("accords_lowercase_left")
+    assert patterns[0].match("left_MOR")
+    assert patterns[0].match("left_MOR_CW_0")
+    assert not patterns[0].match("left_lowercase")
 
 
 def _flag_demo(*lines):
     return "TST_demo = {\n" + "".join(f"\t{line}\n" for line in lines) + "}\n"
 
 
-_DYNAMIC = {"accords_@ROOT_left": "flags.txt"}
+_DYNAMIC = {"accords_left_@ROOT": "flags.txt"}
 
 # case: (check, flags.txt or None, the paths it reports from, the paths that
 #        clear them, (flag, line) per finding)
@@ -233,11 +343,11 @@ _FLAG_REPORT_CASES = {
         {},
         [("TST_gone", 2)],
     ),
-    # `accords_@ROOT_left` is set as `accords_MOR_left` at runtime.
+    # `accords_left_@ROOT` is set as `accords_left_MOR` at runtime.
     "cleared flag with a dynamic setter": (
         "validate_cleared_flags",
-        _flag_demo("clr_country_flag = accords_MOR_left"),
-        {"accords_MOR_left": "flags.txt"},
+        _flag_demo("clr_country_flag = accords_left_MOR"),
+        {"accords_left_MOR": "flags.txt"},
         _DYNAMIC,
         [],
     ),
@@ -271,8 +381,8 @@ _FLAG_REPORT_CASES = {
     ),
     "read flag with a dynamic setter": (
         "validate_missing_flags",
-        _flag_demo("has_country_flag = accords_MOR_left"),
-        {"accords_MOR_left": "flags.txt"},
+        _flag_demo("has_country_flag = accords_left_MOR"),
+        {"accords_left_MOR": "flags.txt"},
         _DYNAMIC,
         [],
     ),
@@ -292,8 +402,8 @@ _FLAG_REPORT_CASES = {
     ),
     "set flag with a dynamic reader": (
         "validate_unused_flags",
-        _flag_demo("set_country_flag = accords_MOR_left"),
-        {"accords_MOR_left": "flags.txt"},
+        _flag_demo("set_country_flag = accords_left_MOR"),
+        {"accords_left_MOR": "flags.txt"},
         _DYNAMIC,
         [],
     ),
@@ -316,7 +426,7 @@ def test_flag_reports(tmp_path, check, content, reported, matched, expected):
     candidates = {
         name: sites.get(name, (filename, 0)) for name, filename in reported.items()
     }
-    getattr(validator, check)("country", [], candidates, matched)
+    getattr(validator, check)("country", candidates, matched)
 
     assert _found(validator) == [(flag, _FLAGS, line) for flag, line in expected]
 
@@ -358,8 +468,49 @@ _LIFECYCLE_CASES = {
         [("TST_missing", 2)],
     ),
     "dynamic counterpart": (
-        "set_{kind}_flag=TST_@ROOT_done\nhas_{kind}_flag=TST_AAA_done",
+        "set_{kind}_flag=TST_done_@ROOT\nhas_{kind}_flag=TST_done_AAA",
         [],
+    ),
+    "literal counterpart": (
+        "set_{kind}_flag=TST_done_AAA\nhas_{kind}_flag=TST_done_@FROM",
+        [],
+    ),
+    "another scope": (
+        "set_{kind}_flag=TST_done_@ROOT\nhas_{kind}_flag=TST_done_@PREV",
+        [],
+    ),
+    "scoped flag without a setter": (
+        "has_{kind}_flag=TST_gone_@ROOT",
+        [("TST_gone_@ROOT", 1)],
+    ),
+    # The engine leaves a literal tag after @ as text, so ROOT never sets this one.
+    "tag after @": (
+        "set_{kind}_flag=TST_done_@ROOT\nhas_{kind}_flag=TST_done_@AAA",
+        [("TST_done_@AAA", 2), ("TST_done_@ROOT", 1)],
+    ),
+    "tag after @ on both sides": (
+        "set_{kind}_flag=TST_done_@AAA\nhas_{kind}_flag=TST_done_@AAA",
+        [],
+    ),
+    "scope before more text": (
+        "set_{kind}_flag=TST_@ROOT_done\nhas_{kind}_flag=TST_AAA_done",
+        [("TST_@ROOT_done", 1), ("TST_AAA_done", 2)],
+    ),
+    "different scope words inside literal flag names": (
+        "set_{kind}_flag=TST_@ROOT_done\nhas_{kind}_flag=TST_@FROM_done",
+        [("TST_@FROM_done", 2), ("TST_@ROOT_done", 1)],
+    ),
+    "meta_effect template": (
+        "set_{kind}_flag=TST_[KIND]_by_@ROOT\nhas_{kind}_flag=TST_gps_by_@PREV",
+        [],
+    ),
+    "meta_effect template with a stored tag": (
+        "set_{kind}_flag=TST_[KIND]_by_@ROOT\nhas_{kind}_flag=TST_gps_by_AAA",
+        [],
+    ),
+    "a scoped template cannot match a literal at-sign tag": (
+        "set_{kind}_flag=TST_[KIND]_by_@ROOT\nhas_{kind}_flag=TST_gps_by_@AAA",
+        [("TST_gps_by_@AAA", 2)],
     ),
 }
 

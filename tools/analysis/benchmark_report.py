@@ -1163,7 +1163,7 @@ def print_law_trace(
 ) -> int:
     cats = list(wanted) or law_categories(points[0][1])
     rows = []
-    last_key: list[float | None] | None = None
+    last_key: list[float] | None = None
     for date, fields in points:
         key = [
             fields.get(f"{cat}{suffix}", 0)

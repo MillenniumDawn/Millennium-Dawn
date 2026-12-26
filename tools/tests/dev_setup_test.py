@@ -238,6 +238,19 @@ def test_venv_python_path_finds_the_interpreter(monkeypatch, tmp_path):
     assert dev_setup.venv_python_path() == python
 
 
+@pytest.mark.parametrize("active", [False, True], ids=["system", "worktree"])
+def test_linked_venv_uses_the_shared_hook_interpreter(monkeypatch, tmp_path, active):
+    checkout = tmp_path / "checkout"
+    python = venv_python(checkout)
+    write(python, "")
+    link = tmp_path / ".venv"
+    link.symlink_to(checkout / ".venv", target_is_directory=True)
+    monkeypatch.setattr(sys, "prefix", str(link) if active else sys.base_prefix)
+    monkeypatch.setattr(dev_setup, "reexec_with", sys.exit)
+
+    assert run_main(monkeypatch, "--check") == python
+
+
 def test_create_venv_reuses_an_existing_interpreter(monkeypatch, tmp_path, capsys):
     monkeypatch.setattr(dev_setup, "REPO_ROOT", tmp_path)
     python = venv_python(tmp_path)

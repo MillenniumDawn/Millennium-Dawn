@@ -144,13 +144,17 @@ def _from_masks(data, width, height, bits, masks, has_alpha):
     return out
 
 
-def _open_image(data):
-    from PIL import Image, UnidentifiedImageError
+def _decode(data):
+    from PIL import Image
 
+    with Image.open(io.BytesIO(data)) as image:
+        return np.asarray(image.convert("RGBA"))
+
+
+def _open_image(data):
     try:
-        with Image.open(io.BytesIO(data)) as image:
-            return np.asarray(image.convert("RGBA")), None
-    except (UnidentifiedImageError, OSError, NotImplementedError, ValueError) as exc:
+        return _decode(data), None
+    except (OSError, NotImplementedError, ValueError) as exc:
         return None, f"cannot decode: {exc}"
 
 
@@ -216,7 +220,7 @@ def read(data):
 
 def quality(rgba, compressed):
     """(decibels of the visible colour, decibels of alpha, 99.9th percentile error)."""
-    decoded, _ = _open_image(compressed)
+    decoded = _decode(compressed)
     cover = rgba[..., 3].astype(np.float64) / 255.0
     diff = rgba[..., :3].astype(np.float64) - decoded[..., :3]
     alpha = rgba[..., 3].astype(np.float64) - decoded[..., 3]
@@ -252,9 +256,8 @@ def _fourcc_for(rule, rgba):
     return b"DXT1"
 
 
-def _shrink(data, max_size):
+def _shrink(data, texture, max_size):
     """A DXT file halved until its longer side fits. Stored levels are reused when possible."""
-    texture, _ = dds_mipmaps.read_header(data)
     drop = 0
     while max(texture.width >> drop, texture.height >> drop) > max_size:
         drop += 1
@@ -272,7 +275,7 @@ def _shrink(data, max_size):
         )
     from PIL import Image
 
-    rgba, _ = _open_image(dds_mipmaps.strip(data, texture))
+    rgba = _decode(dds_mipmaps.strip(data, texture))
     small = np.asarray(
         Image.fromarray(rgba).resize((width, height), Image.Resampling.LANCZOS)
     )
@@ -288,45 +291,43 @@ def standardize(data, rel_path, max_size=None, keep_raw=False):
     if rule == model_standards.FORMAT_KEEP:
         return data, []
     kind, payload, problem = read(data)
-    if kind is None:
+    if payload is None:
         return data, [f"skipped: {problem}"]
     done = []
     out = data
-    if kind == "blocks":
-        if payload is not data:
-            out = payload
+    if isinstance(payload, (bytes, bytearray)):
+        out = payload
+        texture, problem = dds_mipmaps.read_header(out)
+        if texture is None:
+            return data, [f"skipped: {problem}"]
+        if out is not data:
             done.append("replaced the DX10 header")
-        texture, _ = dds_mipmaps.read_header(out)
         if keep_raw and texture.fourcc in (b"DXT1", b"DXT5"):
             rgba, problem = _open_image(dds_mipmaps.strip(out, texture))
             if rgba is None:
                 return data, [f"skipped: {problem}"]
             out = as_raw(rgba)
             done.append("uncompressed for transparencecheck")
-    elif _wants_blocks(rule, payload) and not keep_raw:
+    elif not keep_raw and _wants_blocks(rule, payload):
         out = as_blocks(payload, _fourcc_for(rule, payload))
         done.append("compressed, as the standards say")
-    elif kind == "image":
-        out = as_raw(payload)
-        done.append("rewritten as A8R8G8B8")
-    gated = rule != model_standards.FORMAT_ICON and not _wants_blocks(rule, payload)
-    if kind != "blocks" and gated and not keep_raw:
-        trial = as_blocks(payload, _fourcc_for(rule, payload))
-        if passes_gate(payload, trial):
-            out = trial
-            done.append("compressed, passes the quality gate")
+    else:
+        if kind == "image":
+            out = as_raw(payload)
+            done.append("rewritten as A8R8G8B8")
+        if not keep_raw and rule != model_standards.FORMAT_ICON:
+            trial = as_blocks(payload, _fourcc_for(rule, payload))
+            if passes_gate(payload, trial):
+                out = trial
+                done.append("compressed, passes the quality gate")
     is_model = (
         rule == model_standards.FORMAT_COMPRESSED and "/gfx/models/" in "/" + rel_path
     )
-    texture, _ = dds_mipmaps.read_header(out)
-    if (
-        max_size
-        and is_model
-        and texture.fourcc
-        and max(texture.width, texture.height) > max_size
-    ):
-        out = _shrink(out, max_size)
-        done.append(f"shrunk to fit {max_size} px")
+    if max_size and is_model:
+        texture, _ = dds_mipmaps.read_header(out)
+        if texture and texture.fourcc and max(texture.width, texture.height) > max_size:
+            out = _shrink(out, texture, max_size)
+            done.append(f"shrunk to fit {max_size} px")
     action, _ = dds_mipmaps.plan(out, rel_path)
     if action in ("add", "strip"):
         out = dds_mipmaps.apply(out, action)
@@ -340,8 +341,7 @@ def run(paths, root, fix=False, write=False, max_size=None):
     checked = transparency_checked(root)
     for path in dds_mipmaps.collect(paths):
         rel_path = dds_mipmaps._relative(path, root)
-        with open(path, "rb") as handle:
-            data = handle.read()
+        data = path.read_bytes()
         result, done = standardize(
             data, rel_path, max_size, rel_path.lower() in checked
         )
@@ -353,14 +353,13 @@ def run(paths, root, fix=False, write=False, max_size=None):
             totals["changed"] += 1
             totals["bytes"] += len(result) - len(data)
             if fix and write:
-                with open(path, "wb") as handle:
-                    handle.write(result)
+                path.write_bytes(result)
         print(f"{rel_path}: {'; '.join(done)}")
     return totals
 
 
 def main(argv=None):
-    parser = dds_mipmaps.base_parser(__doc__.splitlines()[0])
+    parser = dds_mipmaps.base_parser((__doc__ or "").partition("\n")[0])
     parser.add_argument(
         "--max-size", type=int, help="halve model textures until they fit this size"
     )

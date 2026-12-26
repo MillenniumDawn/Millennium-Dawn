@@ -269,6 +269,49 @@ def test_apply_to_industry_inserts_missing_speed_and_infra(industry_path, monkey
     assert "\t\tproduction_speed_fossil_powerplant_factor = 0.25" in text
 
 
+# Case: existing modifiers, rewritten lines, speed and infrastructure flags.
+_POWER = "fossil_pp_energy_generation_modifier"
+_SPEED = "production_speed_fossil_powerplant_factor"
+_INFRA = "fossil_infra_cost_multiplier_modifier"
+_ANCHORS = {
+    "insert both after power": (
+        f"\t\t{_POWER}=0\n",
+        f"\t\t{_POWER} = 0.5\n\t\t{_SPEED} = 0.25\n\t\t{_INFRA} = -0.04\n",
+        ("speed+", "infra+"),
+    ),
+    "use first speed line and its indent": (
+        f"\t\t\t{_SPEED}=0\n\t\t{_SPEED}=1\n",
+        f"\t\t\t{_SPEED} = 0.25\n\t\t\t{_INFRA} = -0.04\n\t\t{_SPEED}=1\n",
+        ("speed=", "infra+"),
+    ),
+    "no anchor": ("", "", ("speed+", "infra+")),
+}
+
+
+@pytest.mark.parametrize("body, expected, flags", _ANCHORS.values(), ids=_ANCHORS)
+def test_modifier_insertion_anchors(tmp_path, monkeypatch, body, expected, flags):
+    tech = "fuel_efficiency_01"
+    head = f"\t{tech} = {{\n"
+    path = write_text(tmp_path / "industry.txt", head + body + "\t}\n")
+    monkeypatch.setattr(sc, "INDUSTRY", str(path))
+    edits = {tech: ENERGY_EDITS[tech]}
+    report, missing = sc.apply_to_industry((0.3, 1.0, 1.0, 1.0), edits, apply=True)
+    assert not missing
+    assert report == [(tech, *edits[tech], *flags)]
+    assert path.read_bytes() == (head + expected + "\t}\n").encode()
+
+
+def test_bad_industry_encoding_names_the_file_without_writing(
+    industry_path, monkeypatch
+):
+    industry_path.write_bytes(b"\xff")
+    monkeypatch.setattr(sc, "INDUSTRY", str(industry_path))
+    with pytest.raises(UnicodeDecodeError) as caught:
+        sc.apply_to_industry((0.3, 1.0, 1.0, 1.0), ENERGY_EDITS, apply=True)
+    assert str(industry_path) in caught.value.__notes__[0]
+    assert industry_path.read_bytes() == b"\xff"
+
+
 # --- CLI paths -------------------------------------------------------------
 
 

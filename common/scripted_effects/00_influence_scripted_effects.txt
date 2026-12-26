@@ -30,6 +30,7 @@ recalculate_influence = {
 
 # Effect: sort_influence
 # Purpose: This is the main effect that is used to sort the influence array
+# Run it after writing influence_array directly: the change effects below rely on the order and never re-sort
 sort_influence = {
 	resize_temp_array = {
 		array = influence_array_val_temp
@@ -93,40 +94,42 @@ sort_influence = {
 # Effect: calculate_influence_percentage
 # Purpose: This is the main effect that is used to calculate the influence drift percentage
 calculate_influence_percentage = {
-	set_variable = { democratic_drift_influence_var = 0 }
-	set_variable = { neutrality_drift_influence_var = 0 }
-	set_variable = { communism_drift_influence_var = 0 }
-	set_variable = { nationalist_drift_influence_var = 0 }
-	set_variable = { fascism_drift_influence_var = 0 }
+	set_temp_variable = { democratic_sum = 0 }
+	set_temp_variable = { neutrality_sum = 0 }
+	set_temp_variable = { communism_sum = 0 }
+	set_temp_variable = { nationalist_sum = 0 }
+	set_temp_variable = { fascism_sum = 0 }
 
-	for_loop_effect = {
-		end = influence_array_val^num
-		if = { limit = { var:influence_array^v = { has_government = democratic } }
-			add_to_variable = { democratic_drift_influence_var = influence_array_val^v }
+	for_each_loop = {
+		array = influence_array
+		value = v
+		index = i
+		if = { limit = { var:v = { has_government = democratic } }
+			add_to_temp_variable = { democratic_sum = influence_array_val^i }
 		}
-		else_if = { limit = { var:influence_array^v = { has_government = neutrality } }
-			add_to_variable = { neutrality_drift_influence_var = influence_array_val^v }
+		else_if = { limit = { var:v = { has_government = neutrality } }
+			add_to_temp_variable = { neutrality_sum = influence_array_val^i }
 		}
-		else_if = { limit = { var:influence_array^v = { has_government = communism } }
-			add_to_variable = { communism_drift_influence_var = influence_array_val^v }
+		else_if = { limit = { var:v = { has_government = communism } }
+			add_to_temp_variable = { communism_sum = influence_array_val^i }
 		}
-		else_if = { limit = { var:influence_array^v = { has_government = nationalist } }
-			add_to_variable = { nationalist_drift_influence_var = influence_array_val^v }
+		else_if = { limit = { var:v = { has_government = nationalist } }
+			add_to_temp_variable = { nationalist_sum = influence_array_val^i }
 		}
-		else_if = { limit = { var:influence_array^v = { has_government = fascism } }
-			add_to_variable = { fascism_drift_influence_var = influence_array_val^v }
+		else_if = { limit = { var:v = { has_government = fascism } }
+			add_to_temp_variable = { fascism_sum = influence_array_val^i }
 		}
 	}
+
+	set_variable = { democratic_drift_influence_var = { value = democratic_sum multiply = 0.001 } }
+	set_variable = { neutrality_drift_influence_var = { value = neutrality_sum multiply = 0.001 } }
+	set_variable = { communism_drift_influence_var = { value = communism_sum multiply = 0.001 } }
+	set_variable = { nationalist_drift_influence_var = { value = nationalist_sum multiply = 0.001 } }
+	set_variable = { fascism_drift_influence_var = { value = fascism_sum multiply = 0.001 } }
 
 	if = { limit = { NOT = { has_dynamic_modifier = { modifier = influence_drift_modifier } } }
 		add_dynamic_modifier = { modifier = influence_drift_modifier }
 	}
-
-	multiply_variable = { nationalist_drift_influence_var = 0.001 }
-	multiply_variable = { fascism_drift_influence_var = 0.001 }
-	multiply_variable = { neutrality_drift_influence_var = 0.001 }
-	multiply_variable = { communism_drift_influence_var = 0.001 }
-	multiply_variable = { democratic_drift_influence_var = 0.001 }
 }
 
 # Influence actions, shared by the influence GUI and the AI pulse (influence.500).
@@ -595,13 +598,16 @@ automation_influence_daily = {
 # Parameters:
 # - percent_change: The percentage change to the domestic share
 change_domestic_influence_percentage = {
-	add_to_variable = { domestic_influence_amount = percent_change }
-	set_temp_variable = { skip_index = -1 }
-	set_temp_variable = { held_value = domestic_influence_amount }
-	set_temp_variable = { scale_domestic = 0 }
-	set_temp_variable = { extra_outlook = 0 }
-	redistribute_influence_pool = yes
-	recalculate_influence = yes
+	set_temp_variable = { held_value = { value = domestic_influence_amount add = percent_change clamp = { min = 0 max = 100 } } }
+	set_temp_variable = {
+		influence_scale = {
+			value = 100
+			subtract = held_value
+			divide = { value = 100 subtract = domestic_influence_amount max = 0.01 }
+		}
+	}
+	rescale_influencers = yes
+	finish_influence_change = yes
 
 	custom_effect_tooltip = change_domestic_influence_percentage_tt
 }
@@ -612,490 +618,90 @@ change_domestic_influence_percentage = {
 # - percent_change: The percentage change to the influence
 # - influencer_index: The index of the influencer nation, supports all native country scopes
 change_current_influencer_index_percentage = {
-	set_temp_variable = { percent_change_temp = percent_change }
-	add_to_variable = { influence_array_val^influencer_index = percent_change_temp }
-	set_temp_variable = { skip_index = influencer_index }
-	set_temp_variable = { held_value = influence_array_val^influencer_index }
-	set_temp_variable = { scale_domestic = 1 }
-	set_temp_variable = { extra_outlook = 0 }
-	redistribute_influence_pool = yes
-	recalculate_influence = yes
+	set_temp_variable = { held_tag = influence_array^influencer_index }
+	set_temp_variable = { held_value = { value = influence_array_val^influencer_index add = percent_change clamp = { min = 0 max = 100 } } }
+	# Domestic counts as at least 1, so a country with no independence left can regain some
+	set_temp_variable = {
+		influence_scale = {
+			value = 100
+			subtract = held_value
+			divide = {
+				value = 100
+				subtract = influence_array_val^influencer_index
+				add = { value = 1 subtract = domestic_influence_amount max = 0 }
+				max = 0.01
+			}
+		}
+	}
 
-	set_temp_variable = { percent_change = percent_change_temp }
+	# Only this influencer can change rank: take it out, scale the rest, put it back in order
+	remove_from_array = { array = influence_array index = influencer_index }
+	remove_from_array = { array = influence_array_val index = influencer_index }
+	rescale_influencers = yes
+	if = { limit = { NOT = { check_variable = { held_value < 0.01 } } }
+		add_to_temp_variable = { foreign_sum = held_value }
+		if = {
+			limit = {
+				any_of = {
+					array = influence_array_val
+					value = v
+					index = i
+					check_variable = { v < held_value }
+					set_temp_variable = { insert_index = i }
+				}
+			}
+			add_to_array = { array = influence_array value = held_tag index = insert_index }
+			add_to_array = { array = influence_array_val value = held_value index = insert_index }
+		}
+		else = {
+			add_to_array = { influence_array = held_tag }
+			add_to_array = { influence_array_val = held_value }
+		}
+	}
+	finish_influence_change = yes
+
 	custom_effect_tooltip = change_index_influencer_tt
 }
 
-# Effect: redistribute_influence_pool
-# Purpose: Rescale the non-locked influence pool so every share sums to 100 after one actor is fixed.
+# Effect: rescale_influencers
+# Purpose: Scale every influencer by the same factor, which keeps influence_array sorted.
 # Parameters:
-# - skip_index: array index of the locked actor to exclude from the pool (-1 = exclude none)
-# - held_value: the locked actor's share; the pool is scaled to fill (100 - held_value)
-# - scale_domestic: 1 to treat domestic_influence_amount as part of the pool, 0 to leave it untouched
-# - extra_outlook: extra mass added to the divisor only (e.g. a demoted top influencer's old value)
-redistribute_influence_pool = {
-	set_temp_variable = { influence_outlook_amount = extra_outlook }
-	if = { limit = { check_variable = { scale_domestic = 1 } }
-		# Floor before summing so the pool is never empty and the shares still add up to 100
-		set_variable = { domestic_influence_amount = { value = domestic_influence_amount max = 1 } }
-		add_to_temp_variable = { influence_outlook_amount = domestic_influence_amount }
-	}
+# - influence_scale: the factor
+# Sets foreign_sum to the new total.
+rescale_influencers = {
+	set_temp_variable = { foreign_sum = 0 }
 	for_each_loop = {
 		array = influence_array_val
 		value = v
 		index = i
-		if = { limit = { NOT = { check_variable = { i = skip_index } } }
-			add_to_temp_variable = { influence_outlook_amount = v }
-		}
-	}
-
-	set_temp_variable = { temp_total = { value = 100 subtract = held_value divide = { value = influence_outlook_amount max = 0.01 } } }
-
-	if = { limit = { check_variable = { scale_domestic = 1 } }
-		multiply_variable = { domestic_influence_amount = temp_total }
-	}
-	for_each_loop = {
-		array = influence_array_val
-		index = i
-		if = { limit = { NOT = { check_variable = { i = skip_index } } }
-			multiply_variable = { influence_array_val^i = temp_total }
-		}
+		set_variable = { influence_array_val^i = { value = v multiply = influence_scale } }
+		add_to_temp_variable = { foreign_sum = influence_array_val^i }
 	}
 }
 
-# Effect: apply_influence_special_modifiers
-# Purpose: Per-country influence-effectiveness modifiers folded into influence_change before the
-# final +1 multiplier in change_influence_percentage. Runs in the influence-target scope with
-# the influencer is held in tag_index; only the matching tag_index / original_tag branch runs.
-apply_influence_special_modifiers = {
-	# How-to: gate on the influencer (tag_index) or the target (original_tag, = current scope),
-	# then check the target's idea. Add the delta to influence_change. Only the matching branch runs.
-
-	if = {
-		limit = {
-			OR = {
-				AND = {
-					check_variable = { tag_index = global.usd_issuer }
-					has_idea = us_dollar
-				}
-				AND = {
-					check_variable = { tag_index = global.eur_issuer }
-					has_idea = euro
-				}
-				AND = {
-					check_variable = { tag_index = global.cny_issuer }
-					OR = { has_idea = chinese_yuan has_idea = chinese_yuan_2 has_idea = chinese_yuan_3 }
-				}
-				AND = {
-					check_variable = { tag_index = global.rub_issuer }
-					has_idea = russia_rouble
-				}
-				AND = {
-					check_variable = { tag_index = global.jpy_issuer }
-					has_idea = japanese_yen
-				}
-				AND = {
-					check_variable = { tag_index = global.gbp_issuer }
-					has_idea = british_pound
-				}
-				AND = {
-					check_variable = { tag_index = global.chf_issuer }
-					has_idea = swiss_frank
-				}
-				AND = {
-					check_variable = { tag_index = global.nlg_issuer }
-					has_idea = gulden
-				}
-				AND = {
-					check_variable = { tag_index = global.brl_issuer }
-					has_idea = brazilian_real
-				}
-				AND = {
-					check_variable = { tag_index = global.dem_issuer }
-					has_idea = deutsche_mark
-				}
-			}
-			NOT = { uses_own_reserve_currency = yes }
-		}
-		add_to_temp_variable = { influence_change = 0.03 }
-	}
-
-	# -- Influencer-specific (only the matching tag_index branch evaluates) --
-	if = { limit = { check_variable = { tag_index = ISR } }
-		if = { limit = { has_idea = full_isr_boycotte } add_to_temp_variable = { influence_change = -0.10 } }
-		if = { limit = { has_idea = pol_isr_boycotte } add_to_temp_variable = { influence_change = -0.05 } }
-	}
-	else_if = { limit = { check_variable = { tag_index = USA } }
-		if = { limit = { has_idea = USA_usaid } add_to_temp_variable = { influence_change = 0.05 } }
-	}
-	else_if = { limit = { check_variable = { tag_index = FRA.id } }
-		if = { limit = { OR = { has_idea = cfa_franc has_idea = cfa_franc_2 } } add_to_temp_variable = { influence_change = 0.10 } }
-		if = { limit = { has_idea = the_eco } add_to_temp_variable = { influence_change = 0.12 } }
-		if = { limit = { has_dynamic_modifier = { modifier = AFRICA_idea_nepad_modifier } } add_to_temp_variable = { influence_change = 0.10 } }
-	}
-	else_if = { limit = { check_variable = { tag_index = PER } }
-		if = { limit = { has_idea = IRQ_expulsion_of_iranian_idea } add_to_temp_variable = { influence_change = -0.15 } }
-	}
-	else_if = { limit = { check_variable = { tag_index = CHI } }
-		if = { limit = { has_idea = NKO_china_economic_assistant } add_to_temp_variable = { influence_change = 0.5 } }
-		if = { limit = { OR = { has_idea = SOV_foreign_chinacars_idea has_idea = SOV_foreign_chinacars_idea1 has_idea = SOV_foreign_chinacars_idea2 } } add_to_temp_variable = { influence_change = 0.03 } }
-	}
-	else_if = { limit = { check_variable = { tag_index = SOV } }
+# Effect: finish_influence_change
+# Purpose: Give domestic what the influencers leave, so shares always sum to 100, and update the drift.
+# Parameters:
+# - foreign_sum: total of every influencer's share
+finish_influence_change = {
+	hidden_effect = {
+		set_variable = { domestic_influence_amount = { value = 100 subtract = foreign_sum max = 0 } }
+		# The full sort also drops influencers that are gone or too small, so run it only for those
 		if = {
 			limit = {
-				OR = {
-					has_idea = PMR_gazprom_gaz
-					has_idea = PMR_ruble_efffect_idea
-					has_idea = PMR_russian_legacy
-					has_idea = SOV_IRQ_base
-					has_idea = SOV_nord_stream_idea
-					has_idea = SOV_nord_stream2_idea
-					has_idea = SOV_blue_stream_idea
-					has_idea = SOV_turkey_stream_idea
-					has_idea = PMR_14_army
-					AND = {
-						has_completed_focus = PMR_sov_invest
-						NOT = { has_country_flag = PMR_sov_invest }
+				any_of = {
+					array = influence_array
+					value = v
+					index = i
+					OR = {
+						check_variable = { influence_array_val^i < 0.01 }
+						NOT = { country_exists = var:v }
 					}
-					has_idea = USR_parlament_idea
-					has_idea = USR_gos_sovet_idea
-					has_idea = USR_council_ministers_idea
-					has_idea = USR_money_palata_idea
-					has_idea = USR_eternal_commitie_idea
-					has_idea = USR_valute_idea
-					has_idea = USR_civils_idea
-					has_idea = USR_economic_space_idea
-					has_idea = BUL_lukoil_russian_idea
-					has_idea = BUL_lukoil_russian_idea1
 				}
 			}
-			add_to_temp_variable = { influence_change = 0.15 }
+			sort_influence = yes
 		}
-	}
-	else_if = { limit = { check_variable = { tag_index = GRE } }
-		if = { limit = { has_idea = GRE_enosis_campaign_idea } add_to_temp_variable = { influence_change = 0.15 } }
-		if = { limit = { has_idea = GRE_enosis_campaign_idea_2 } add_to_temp_variable = { influence_change = 0.20 } }
-	}
-	else_if = { limit = { check_variable = { tag_index = JAP } }
-		if = { limit = { JAP = { has_completed_focus = JAP_cool_japan_doctrine } } add_to_temp_variable = { influence_change = 0.10 } }
-		if = { limit = { JAP = { has_completed_focus = JAP_gross_national_cool } } add_to_temp_variable = { influence_change = 0.05 } }
-	}
-	else_if = { limit = { check_variable = { tag_index = ENG } }
-		if = { limit = { has_dynamic_modifier = { modifier = Commonwealth_member_modifier } } add_to_temp_variable = { influence_change = 0.10 } }
-	}
-	else_if = { limit = { check_variable = { tag_index = HLS } }
-		if = { limit = { has_idea = christian HLS = { has_idea = HLS_idea_holy_see } } add_to_temp_variable = { influence_change = 0.10 } }
-	}
-
-	# -- Multi-influencer / influencer-property (independent, always checked) --
-	if = {
-		limit = {
-			OR = { check_variable = { tag_index = PER } check_variable = { tag_index = USA } }
-			has_idea = IRQ_expulsion_of_foreigners_idea
-		}
-		add_to_temp_variable = { influence_change = -0.25 }
-	}
-	if = {
-		limit = {
-			OR = { check_variable = { tag_index = ISR } check_variable = { tag_index = USA } }
-			has_idea = PER_strength_of_our_lobby
-		}
-		add_to_temp_variable = { influence_change = -0.25 }
-	}
-	if = {
-		limit = {
-			has_idea = sunni
-			var:tag_index = { has_idea = muslim_brotherhood_faction_member }
-		}
-		add_to_temp_variable = { influence_change = 0.10 }
-	}
-	# Intel on Target
-	if = { limit = { has_dlc = "La Resistance" }
-		if = { limit = { var:tag_index = { check_variable = { civilian_intel@PREV > 75 } } }
-			add_to_temp_variable = { influence_change = 0.10 }
-		}
-	}
-
-	# -- Target-specific (only the matching original_tag block evaluates) --
-	if = {
-		limit = {
-			original_tag = ARM
-		}
-		if = {
-			limit = {
-				OR = {
-					check_variable = { ARM_econ_grand_tobacco_level > 0 }
-					check_variable = { ARM_econ_masis_tobacco_level > 0 }
-				}
-				check_variable = { tag_index = CAN }
-			}
-			add_to_temp_variable = { influence_change = 0.10 }
-		}
-		if = {
-			limit = {
-				OR = {
-					check_variable = { ARM_econ_hsbc_level > 0 }
-					check_variable = { ARM_econ_education_brit_level > 0 }
-				}
-				check_variable = { tag_index = ENG }
-			}
-			add_to_temp_variable = { influence_change = 0.10 }
-		}
-		if = {
-			limit = {
-				OR = {
-					check_variable = { ARM_econ_ycrdi_level > 0 }
-					has_idea = ARM_Eraz_idea
-					check_variable = { ARM_econ_education_mgu_level > 0 }
-				}
-				check_variable = { tag_index = SOV }
-			}
-			add_to_temp_variable = { influence_change = 0.10 }
-		}
-		if = {
-			limit = {
-				has_idea = CHE_republic_rf
-				check_variable = { tag_index = SOV }
-			}
-			add_to_temp_variable = { influence_change = 0.99 }
-		}
-		if = {
-			limit = {
-				check_variable = { ARM_econ_shoghakn_level = 2 }
-				check_variable = { tag_index = ISR }
-			}
-			add_to_temp_variable = { influence_change = 0.10 }
-		}
-		if = {
-			limit = {
-				check_variable = { ARM_econ_veon_level > 0 }
-				check_variable = { tag_index = HOL }
-			}
-			add_to_temp_variable = { influence_change = 0.10 }
-		}
-		if = {
-			limit = {
-				has_idea = ARM_armbel_trade_center
-				check_variable = { tag_index = BLR }
-			}
-			add_to_temp_variable = { influence_change = 0.10 }
-		}
-		if = {
-			limit = {
-				OR = {
-					check_variable = { ARM_econ_it_level > 1 }
-					check_variable = { ARM_econ_education_aua_level > 0 }
-					has_idea = ARM_usa_embaracy_idea
-				}
-				check_variable = { tag_index = USA }
-			}
-			add_to_temp_variable = { influence_change = 0.10 }
-		}
-		if = {
-			limit = {
-				has_idea = ARM_usa_ngo_leave_idea
-				check_variable = { tag_index = USA }
-			}
-			add_to_temp_variable = { influence_change = -0.15 }
-		}
-		if = {
-			limit = {
-				has_idea = ARM_zhirayr_no_russian_idea
-				check_variable = { tag_index = SOV }
-			}
-			add_to_temp_variable = { influence_change = -0.15 }
-		}
-		if = {
-			limit = {
-				OR = {
-					check_variable = { ARM_econ_education_erasmus_level > 0 }
-					has_idea = ARM_armenian_foreign_legion_idea
-					check_variable = { ARM_econ_education_france_level > 0 }
-				}
-				check_variable = { tag_index = FRA }
-			}
-			add_to_temp_variable = { influence_change = 0.10 }
-		}
-		if = {
-			limit = {
-				check_variable = { ARM_econ_education_erasmus_level > 0 }
-				check_variable = { tag_index = GER }
-			}
-			add_to_temp_variable = { influence_change = 0.10 }
-		}
-
-	}
-
-	if = {
-		limit = {
-			original_tag = PMR
-		}
-		if = {
-			limit = {
-				has_completed_focus = PMR_ge_invest
-				NOT = { has_country_flag = PMR_ger_invest }
-				check_variable = { tag_index = GER }
-			}
-			add_to_temp_variable = { influence_change = 0.10 }
-		}
-
-		if = {
-			limit = {
-				has_completed_focus = PMR_ita_invest
-				NOT = { has_country_flag = PMR_ita_invest }
-				check_variable = { tag_index = ITA }
-			}
-			add_to_temp_variable = { influence_change = 0.10 }
-		}
-
-		if = {
-			limit = {
-				has_completed_focus = PMR_rom_invest
-				NOT = { has_country_flag = PMR_rom_invest }
-				check_variable = { tag_index = ROM }
-			}
-			add_to_temp_variable = { influence_change = 0.10 }
-		}
-
-		if = {
-			limit = {
-				has_completed_focus = PMR_aus_invest
-				NOT = { has_country_flag = PMR_aus_invest }
-				check_variable = { tag_index = AUS }
-			}
-			add_to_temp_variable = { influence_change = 0.10 }
-		}
-		if = {
-			limit = {
-				has_completed_focus = PMR_hun_invest
-				NOT = { has_country_flag = PMR_hun_invest }
-				check_variable = { tag_index = HUN }
-			}
-			add_to_temp_variable = { influence_change = 0.10 }
-		}
-
-		if = {
-			limit = {
-				has_completed_focus = PMR_ukr_invest
-				NOT = { has_country_flag = PMR_ukr_invest }
-				check_variable = { tag_index = UKR }
-			}
-			add_to_temp_variable = { influence_change = 0.10 }
-		}
-		if = {
-			limit = {
-				has_idea = PMR_chinese_economic
-				check_variable = { tag_index = CHI }
-			}
-			add_to_temp_variable = { influence_change = 0.15 }
-		}
-		if = {
-			limit = {
-				has_idea = PMR_inter_rao
-				check_variable = { tag_index = SOV }
-			}
-			add_to_temp_variable = { influence_change = 0.10 }
-		}
-		if = {
-			limit = {
-				OR = {
-					has_idea = PMR_reform_debuff1
-					has_idea = PMR_annex_efffect_idea1
-					has_idea = PMR_army_efffect_idea1
-				}
-				check_variable = { tag_index = MLV }
-			}
-			add_to_temp_variable = { influence_change = 0.15 }
-		}
-		if = {
-			limit = {
-				OR = {
-					has_idea = PMR_ukr_army
-					has_idea = PMR_grivna_efffect_idea
-				}
-				check_variable = { tag_index = UKR }
-			}
-			add_to_temp_variable = { influence_change = 0.15 }
-		}
-	}
-
-	if = {
-		limit = {
-			OR = {
-				original_tag = BLR
-				original_tag = UKR
-			}
-			has_idea = ARM_zhirayr_in_blr_ukr_idea
-			check_variable = { tag_index = ARM }
-		}
-		add_to_temp_variable = { influence_change = 0.10 }
-	}
-
-
-	if = {
-		limit = {
-			original_tag = TAJ
-		}
-		if = {
-			limit = {
-				has_idea = TAJ_tajik_barrier2
-				check_variable = { tag_index = SOV }
-			}
-			add_to_temp_variable = { influence_change = -0.25 }
-		}
-
-		if = {
-			limit = {
-				OR = {
-					has_idea = TAJ_201st_base
-					has_idea = TAJ_201st_base_upgrade
-				}
-				check_variable = { tag_index = SOV }
-			}
-			add_to_temp_variable = { influence_change = 0.30 }
-		}
-
-		if = {
-			limit = {
-				has_idea = TAJ_201st_base_usa
-				check_variable = { tag_index = USA }
-			}
-			add_to_temp_variable = { influence_change = 0.15 }
-		}
-		if = {
-			limit = {
-				has_idea = TAJ_201st_base_raj
-				check_variable = { tag_index = RAJ }
-			}
-			add_to_temp_variable = { influence_change = 0.15 }
-		}
-		if = {
-			limit = {
-				has_idea = TAJ_201st_base_chi
-				check_variable = { tag_index = CHI }
-			}
-			add_to_temp_variable = { influence_change = 0.15 }
-		}
-
-		if = {
-			limit = {
-				has_idea = TAJ_gulfs_bankroll_idea
-				check_variable = { tag_index = SAU }
-			}
-			add_to_temp_variable = { influence_change = 0.15 }
-		}
-	}
-
-	if = {
-		limit = {
-			original_tag = PER
-			has_idea = PER_fighting_colonialism
-			OR = {
-				check_variable = { tag_index = SOV }
-				check_variable = { tag_index = USA }
-				check_variable = { tag_index = ENG }
-			}
-		}
-		add_to_temp_variable = { influence_change = -0.25 }
+		calculate_influence_percentage = yes
 	}
 }
 
@@ -1107,6 +713,7 @@ apply_influence_special_modifiers = {
 # - influence_target: The tag of the influence target nation (defaults to THIS if not set)
 change_influence_percentage = {
 	# Defaults stay local: the caller's inputs are restored at the end, so the next call defaults again
+	set_temp_variable = { percent_change_input = percent_change }
 	set_temp_variable = { tag_index_input = tag_index }
 	set_temp_variable = { influence_target_input = influence_target }
 	if = { limit = { check_variable = { tag_index = 0 } }
@@ -1115,66 +722,20 @@ change_influence_percentage = {
 	if = { limit = { check_variable = { influence_target = 0 } }
 		set_temp_variable = { influence_target = THIS.id }
 	}
-	set_temp_variable = { tg = tag_index }
-	set_temp_variable = { it = influence_target }
 
 	# Debugging/Logging Handling  in the first section
 	if = { limit = { is_debug = yes }
 		var:influence_target = { set_temp_variable = { itd = domestic_influence_amount } }
-		log = "[GetDateText]: [ROOT.GetTag]: DEBUG: Influence Change, Influencer: [?var:tg.GetTag], Influencee: [?var:it.GetTag], Influence Domestic Independence: [?itd]"
+		log = "[GetDateText]: [ROOT.GetTag]: DEBUG: Influence Change, Influencer: [?var:tag_index.GetTag], Influencee: [?var:influence_target.GetTag], Influence Domestic Independence: [?itd]"
 	}
 
-	set_temp_variable = { percent_change_temp = percent_change }
 	# DO NOT ADD YOURSELF TO YOUR OWN INFLUENCE ARRAY
-	if = { limit = { check_variable = { tg = it } }
+	if = { limit = { check_variable = { tag_index = influence_target } }
 		custom_effect_tooltip = change_influencer_tt_error
-		log = "[GetDateText]: [ROOT.GetTag]: ERROR: Influencer and Influencee are the same. Error Code: 5001. Influencer: [?var:tg.GetTag], Influencee: [?var:it.GetTag]"
+		log = "[GetDateText]: [ROOT.GetTag]: ERROR: Influencer and Influencee are the same. Error Code: 5001. Influencer: [?var:tag_index.GetTag], Influencee: [?var:influence_target.GetTag]"
 	}
-	else = {
-		# The realized gain is worked out outside hidden_effect so the tooltip line can show it
-		var:influence_target = {
-			set_temp_variable = { influencer_index = -1 }
-
-			# Own break name: a 'break' left set by the caller would end this search early and duplicate the influencer
-			set_temp_variable = { influencer_found = 0 }
-			for_each_loop = {
-				array = influence_array
-				value = v
-				index = i
-				break = influencer_found
-				if = { limit = { check_variable = { v = var:tag_index } }
-					set_temp_variable = { influencer_index = i }
-					set_temp_variable = { influencer_found = 1 }
-				}
-			}
-
-			# Apply multiplier in positive interaction
-			# You shouldn't lose more because you are a bigger power
-			if = { limit = { check_variable = { percent_change > 0 } }
-
-				var:tag_index = {
-					set_temp_variable = { influence_change = modifier@foreign_influence_modifier }
-					if = { limit = { is_on_same_continent_as = PREV }
-						add_to_temp_variable = { influence_change = modifier@foreign_influence_home_continent_modifier }
-					}
-					else = {
-						add_to_temp_variable = { influence_change = modifier@foreign_influence_continent_modifier }
-					}
-				}
-
-				subtract_from_temp_variable = { influence_change = modifier@foreign_influence_defense_modifier }
-
-				apply_influence_special_modifiers = yes
-
-				# One change gains 0.25 to 20 points; validate_scripted_params.py flags base values outside that range
-				set_temp_variable = { percent_change = { value = influence_change add = 1 multiply = percent_change clamp = { min = 0.25 max = 20 } } }
-
-				# Cap the gain at the headroom to 100% so the shown value matches; a new influencer's 100 is above the cap
-				if = { limit = { check_variable = { influencer_index > -1 } }
-					set_temp_variable = { percent_change = { value = percent_change min = { value = 100 subtract = influence_array_val^influencer_index } } }
-				}
-			}
-		}
+	else_if = { limit = { calculate_influence_change = yes }
+		set_temp_variable = { percent_change = influence_result }
 		custom_effect_tooltip = change_influencer_tt
 
 		hidden_effect = {
@@ -1184,19 +745,11 @@ change_influence_percentage = {
 					add_to_array = { influence_array = var:tag_index }
 					add_to_array = { influence_array_val = 0 }
 				}
-
-				# Lock this influencer's updated value; rebalance domestic + every other share around it.
-				add_to_variable = { influence_array_val^influencer_index = percent_change }
-				set_temp_variable = { skip_index = influencer_index }
-				set_temp_variable = { held_value = influence_array_val^influencer_index }
-				set_temp_variable = { scale_domestic = 1 }
-				set_temp_variable = { extra_outlook = 0 }
-				redistribute_influence_pool = yes
-				recalculate_influence = yes
+				change_current_influencer_index_percentage = yes
 			}
 		}
 	}
-	set_temp_variable = { percent_change = percent_change_temp }
+	set_temp_variable = { percent_change = percent_change_input }
 	set_temp_variable = { tag_index = tag_index_input }
 	set_temp_variable = { influence_target = influence_target_input }
 }
@@ -1279,8 +832,7 @@ create_new_auto_influencer_request = {
 
 	if = { limit = { has_variable = new_auto_influencer }
 		set_variable = { auto_influence_array^new_auto_influencer = PREV.id }
-		add_to_variable = { auto_influence_users = 1 }
-		clamp_variable = { var = auto_influence_users min = 0 max = 10 }
+		set_variable = { auto_influence_users = { value = auto_influence_users add = 1 clamp = { min = 0 max = 10 } } }
 		clear_variable = new_auto_influencer
 	}
 	custom_effect_tooltip = influence_create_new_auto_request_TT
@@ -1307,8 +859,7 @@ remove_auto_influencer_request = {
 
 	if = { limit = { check_variable = { index > -1 } }
 		set_variable = { auto_influence_array^index = 0 }
-		subtract_from_variable = { auto_influence_users = 1 }
-		clamp_variable = { var = auto_influence_users min = 0 max = 10 }
+		set_variable = { auto_influence_users = { value = auto_influence_users subtract = 1 clamp = { min = 0 max = 10 } } }
 	}
 	custom_effect_tooltip = influence_remove_auto_request_TT
 }
