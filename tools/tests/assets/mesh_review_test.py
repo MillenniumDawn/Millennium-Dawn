@@ -1,5 +1,7 @@
 """Tests for mesh_review: topology, UVs, image metrics, the gate and integrity."""
 
+from collections.abc import Callable
+
 import pytest
 
 np = pytest.importorskip("numpy")
@@ -69,6 +71,7 @@ def test_uv_report_counts_out_of_bounds_and_stretch():
     positions, triangles, uv = mesh_review.geometry(mesh_root(plate))
     clean = mesh_review.uv_report(positions, triangles, uv)
     assert clean == {"uv_out_of_bounds": 0.0, "uv_stretch": 0.0}
+    assert uv is not None
     stretched = uv.copy()
     stretched[stretched[:, 0] > 0.5, 0] *= 3
     report = mesh_review.uv_report(positions, triangles, stretched)
@@ -117,12 +120,15 @@ def test_integrity_flags_what_the_game_relies_on(change):
     before, after = build(), build()
     part = pdx_mesh.mesh_parts(after)[0]
     skin = part.skin
+    locator = after.child("locator")
+    skeleton = part.shape.child("skeleton")
+    assert locator is not None and skeleton is not None
     if change == "locator":
-        after.child("locator").children[0].name = "muzzle2"
+        locator.children[0].name = "muzzle2"
     elif change == "moved":
-        after.child("locator").children[0].props["p"] = ("f", np.ones(3, "<f4"))
+        locator.children[0].props["p"] = ("f", np.ones(3, "<f4"))
     elif change == "joint":
-        after.child("object").children[0].child("skeleton").children.pop()
+        skeleton.children.pop()
     elif change == "material":
         with_material(after, diff="b.dds")
     elif change == "bone":
@@ -230,6 +236,12 @@ def test_uv_coverage_is_the_share_of_texture_cells_faces_reach(uv, expected):
     assert found == pytest.approx(expected, abs=0.01)
 
 
+def test_uv_coverage_ignores_parts_without_uvs():
+    plain = {k: v for k, v in MESH_QUAD.items() if k != "u0"}
+    _, triangles, uv = mesh_review.geometry(mesh_root(plain, MESH_QUAD))
+    assert mesh_review.uv_coverage(uv, triangles) == 1.0
+
+
 def test_texture_names_and_memory_cover_every_slot_once(tmp_path):
     root = with_material(
         mesh_root(MESH_QUAD, MESH_QUAD), diff="a.dds", n="flat_n.dds", spec="flat_n.dds"
@@ -240,6 +252,22 @@ def test_texture_names_and_memory_cover_every_slot_once(tmp_path):
     top = tmp_path / "top.dds"
     top.write_bytes(dds_texture(8, 8, b"DXT5", body=bytes(64)))
     assert mesh_review.texture_memory([full, top]) == 56 + 64
+
+
+def test_texture_lookup_rejects_paths_outside_the_mesh_folder(tmp_path):
+    work = tmp_path / "work"
+    work.mkdir()
+    texture = tmp_path / "other.dds"
+    texture.touch()
+    assert mesh_review.texture_path(work, "../other.dds", {}) is None
+    assert mesh_review.texture_path(work, str(texture), {}) is None
+
+
+def test_gate_counts_new_textures_on_a_previously_untextured_mesh():
+    before = _checks(0.0, 0.0, texture_bytes=0)
+    after = _checks(0.0, 0.0, texture_bytes=2**20)
+    (failure,) = mesh_review.gate(before, after, 1000, 1100)
+    assert "texture memory" in failure
 
 
 def _silhouette(extra=None, shift=0):
@@ -272,7 +300,7 @@ def _collision_only():
 
 
 # case: (call, expected)
-_EMPTY_INPUT_CASES = {
+_EMPTY_INPUT_CASES: dict[str, tuple[Callable[[], object], object]] = {
     "geometry without drawn parts": (
         lambda: mesh_review.geometry(_collision_only())[2],
         None,

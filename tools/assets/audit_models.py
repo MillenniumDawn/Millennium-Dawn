@@ -84,16 +84,18 @@ def _skin_findings(part, count):
 
 
 def _skeleton_findings(root):
-    """Joints whose index is not 0..N-1 in order or whose parent does not exist."""
+    """Joint indices must cover 0..N-1 once each, and parents must exist."""
     found = Counter()
     for shape in pdx_mesh.walk(root):
         skeleton = shape.child("skeleton")
         joints = skeleton.children if skeleton else []
-        indices = [int(j.props["ix"][1][0]) for j in joints if "ix" in j.props]
-        if sorted(indices) != list(range(len(indices))):
+        if not joints:
+            continue
+        indices = {pdx_mesh.joint_index(j) for j in joints} - {None}
+        if indices != set(range(len(joints))):
             found["joint_index_not_sequential"] += 1
         for joint in joints:
-            if "pa" in joint.props and not 0 <= joint.props["pa"][1][0] < len(joints):
+            if "pa" in joint.props and pdx_mesh.joint_index(joint, "pa") not in indices:
                 found["joint_parent_out_of_range"] += 1
     return found
 
@@ -102,7 +104,11 @@ def mesh_findings(root):
     """Count each kind of problem across the meshes of a parsed file."""
     found = _skeleton_findings(root)
     for part in pdx_mesh.mesh_parts(root):
-        positions = part.mesh.props["p"][1].reshape(-1, 3)
+        points = part.mesh.props["p"][1]
+        if points.size % 3:
+            found["p_length_mismatch"] += 1
+            continue
+        positions = points.reshape(-1, 3)
         count = len(positions)
         index = part.mesh.props["tri"][1]
         if index.size % 3 or (index.size and (index.min() < 0 or index.max() >= count)):
@@ -118,6 +124,16 @@ def mesh_findings(root):
         if part.skin is not None:
             found.update(_skin_findings(part, count))
     return Counter({name: n for name, n in found.items() if n})
+
+
+def unsafe_geometry(findings):
+    """Findings that prevent indexing, reshaping or sampling the mesh safely."""
+    return sorted(
+        name
+        for name in findings
+        if name.endswith(("_index_out_of_range", "_length_mismatch", "_invalid_values"))
+        or name in ("skin_not_four_slots", "skin_invalid_weights")
+    )
 
 
 def rendered_triangles(root):
@@ -201,7 +217,7 @@ def run(paths, root=REPO_ROOT):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=(__doc__ or "").partition("\n")[0])
     parser.add_argument(
         "paths",
         nargs="*",

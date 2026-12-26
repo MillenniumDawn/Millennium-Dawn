@@ -26,6 +26,7 @@ import shutil
 import subprocess
 import sys
 import time
+from collections import ChainMap
 from pathlib import Path
 
 import audit_models
@@ -123,13 +124,6 @@ def geometry_key(root):
     return digest.hexdigest()
 
 
-def _texture_index():
-    index = {}
-    for path in (REPO_ROOT / "gfx").rglob("*.dds"):
-        index.setdefault(path.name.lower(), str(path))
-    return index
-
-
 def textures(root, rel_path, index):
     """Diffuse texture per drawn part: next to the mesh first, then anywhere in gfx/."""
     found = {}
@@ -140,10 +134,9 @@ def textures(root, rel_path, index):
         if not names:
             continue
         name = names[0].rstrip(b"\0").decode("latin-1")
-        local = folder / name
-        path = str(local) if local.is_file() else index.get(name.lower())
+        path = mesh_review.texture_path(folder, name, index)
         if path:
-            found[str(number)] = path
+            found[str(number)] = str(path)
     return found
 
 
@@ -189,7 +182,7 @@ def prepare(args):
     run = RUNS / name
     if (run / "manifest.json").exists():
         raise SystemExit(f"Run {name} already exists")
-    texture_index = _texture_index()
+    texture_index = mesh_review.texture_index(REPO_ROOT / "gfx")
     items, by_key, skipped = [], {}, []
     for rel_path in paths:
         data = (REPO_ROOT / rel_path).read_bytes()
@@ -341,11 +334,12 @@ def _after_hash(run, item):
     return hashlib.sha256((run / "after" / item["rel"]).read_bytes()).hexdigest()
 
 
-def measure(run, item):
+def measure(run, item, texture_checks):
     """Metrics for one model, saved to metrics/<id>.json."""
     from PIL import Image
 
     shapes = _shapes(run, item)
+    item["triangles_after"] = len(shapes[1][1])
     metrics = {
         "triangles": [item["triangles_before"], item["triangles_after"]],
         "after_sha256": _after_hash(run, item),
@@ -376,7 +370,8 @@ def measure(run, item):
     metrics["ssim_mean"] = round(sum(v["ssim"] for v in views) / len(views), 4)
     renders = run / "renders" / item["id"]
     checks = [
-        _read_json(renders / f"{side}_checks.json") for side in ("before", "after")
+        _read_json(renders / f"{side}_checks.json") | texture_checks[side]
+        for side in ("before", "after")
     ]
     metrics["intersection_share"] = [c["intersection_share"] for c in checks]
     metrics["weight"] = [{key: c[key] for key in WEIGHT_KEYS} for c in checks]
@@ -396,6 +391,7 @@ WEIGHT_KEYS = (
     "inverted_faces",
     "duplicate_faces",
     "uv_coverage",
+    "texture_bytes",
 )
 CHECK_COLOURS = {
     "pass": (70, 160, 70),
@@ -439,12 +435,18 @@ def _mark(tile, spots, scale, origin=(0, 0)):
 def _weight_line(weight):
     """GPU vertices, vertices per triangle and texture use, before -> after."""
     before, after = weight
+    memory = [
+        "unknown" if w["texture_bytes"] is None else f"{w['texture_bytes']:,}"
+        for w in weight
+    ]
     return (
         f"GPU vertices {before['gpu_vertices']:,} -> {after['gpu_vertices']:,}"
         f"   per triangle {before['vertices_per_triangle']:.2f} ->"
         f" {after['vertices_per_triangle']:.2f}   inverted faces"
         f" {before['inverted_faces']:,} -> {after['inverted_faces']:,}"
+        f"   duplicate faces {before['duplicate_faces']:,} -> {after['duplicate_faces']:,}"
         f"   texture used {before['uv_coverage']:.0%} -> {after['uv_coverage']:.0%}"
+        f"   bytes {memory[0]} -> {memory[1]}"
     )
 
 
@@ -537,18 +539,32 @@ def render(args):
     if not items:
         raise SystemExit("Nothing to render: run optimise first")
     jobs = []
+    texture_checks = {}
+    shared = mesh_review.texture_index(REPO_ROOT / "gfx")
     for item in items:
         out = run / "renders" / item["id"]
+        source = (REPO_ROOT / item["rel"]).parent
+        local = {p.name.lower(): p for p in source.glob("*.dds", case_sensitive=False)}
+        index = ChainMap(local, shared)
+        texture_checks[item["id"]] = {}
         for side in ("before", "after"):
-            done = (out / "before_front.png").exists() and (
-                out / "before_checks.json"
-            ).exists()
-            if side == "before" and done:
-                continue
+            path = run / side / item["rel"]
+            root = pdx_mesh.parse(path.read_bytes())
+            texture_checks[item["id"]][side] = mesh_review.texture_report(
+                root, path, index
+            )
+            if side == "before":
+                views = [v[0] for v in mesh_pack.VIEWS]
+                if not all(name in item["frame"]["views"] for name in views):
+                    item["frame"] = mesh_pack.frame(mesh_review.geometry(root)[0])
+                elif (out / "before_checks.json").is_file() and all(
+                    (out / f"before_{name}.png").is_file() for name in views
+                ):
+                    continue
             jobs.append(
                 {
-                    "mesh": str(run / side / item["rel"]),
-                    "textures": item["textures"],
+                    "mesh": str(path),
+                    "textures": textures(root, path, index),
                     "frame": item["frame"],
                     "out": str(out),
                     "label": side,
@@ -582,7 +598,7 @@ def render(args):
         print(result.stdout[-3000:], result.stderr[-3000:], file=sys.stderr)
         raise SystemExit("Blender render failed")
     for item in items:
-        metrics = measure(run, item)
+        metrics = measure(run, item, texture_checks[item["id"]])
         item["status"] = "rendered"
         sheet = compose_sheet(run, item, metrics)
         print(
@@ -660,44 +676,39 @@ def apply(args):
     return 1 if failed or missing else 0
 
 
-def _texture_paths(mesh_path, root, index):
-    """DDS files the mesh's materials name: next to the mesh first, then in gfx/."""
-    paths = []
-    for name in mesh_review.texture_names(root):
-        local = Path(mesh_path).parent / name
-        path = local if local.is_file() else index.get(name.lower())
-        if path:
-            paths.append(path)
-    return paths
-
-
 def check(args):
     """Compare a mesh built outside this pipeline (Blender, a bake, a remodel)
     with its original: what the game relies on, and per-instance weight."""
-    roots = [pdx_mesh.parse(Path(p).read_bytes()) for p in (args.original, args.result)]
-    broken = [
-        f"broken mesh data: {name} x{count}"
-        for name, count in sorted(audit_models.mesh_findings(roots[1]).items())
-    ]
-    # Out-of-range indices or short arrays would break the measurements below.
-    if any("index_out_of_range" in p or "length_mismatch" in p for p in broken):
-        for problem in broken:
-            print(f"FAILED: {problem}")
-        return 1
-    index = _texture_index()
+    meshes = []
+    for path in (args.original, args.result):
+        try:
+            root = pdx_mesh.parse(Path(path).read_bytes())
+        except (OSError, pdx_mesh.MeshParseError) as exc:
+            print(f"FAILED: {path}: {exc}")
+            return 1
+        findings = audit_models.mesh_findings(root)
+        if audit_models.unsafe_geometry(findings):
+            for name, count in sorted(findings.items()):
+                print(f"FAILED: {path}: broken mesh data: {name} x{count}")
+            return 1
+        meshes.append((path, root, findings))
+    index = mesh_review.texture_index(REPO_ROOT / "gfx")
     sides = []
-    for path, root in zip((args.original, args.result), roots):
+    for path, root, _ in meshes:
         positions, triangles, uv = mesh_review.geometry(root)
         found = mesh_review.weight(root) | mesh_review.topology(positions, triangles)
         found["uv_coverage"] = mesh_review.uv_coverage(uv, triangles)
-        found["texture_bytes"] = mesh_review.texture_memory(
-            _texture_paths(path, root, index)
-        )
-        sides.append((root, found))
-    (before_root, before), (after_root, after) = sides
-    for key in ("triangles", *WEIGHT_KEYS, "texture_bytes"):
-        print(f"{key:>22}: {before[key]:>12,} -> {after[key]:>12,}")
-    problems = mesh_review.integrity(before_root, after_root) + broken
+        found.update(mesh_review.texture_report(root, path, index))
+        sides.append(found)
+    before, after = sides
+    for key in ("triangles", *WEIGHT_KEYS):
+        values = ["unknown" if s[key] is None else f"{s[key]:,}" for s in sides]
+        print(f"{key:>22}: {values[0]:>12} -> {values[1]:>12}")
+    (_, original, _), (_, result, broken) = meshes
+    problems = mesh_review.integrity(original, result)
+    problems += [
+        f"broken mesh data: {name} x{count}" for name, count in sorted(broken.items())
+    ]
     problems += mesh_review.weight_failures(before, after)
     for problem in problems:
         print(f"FAILED: {problem}")

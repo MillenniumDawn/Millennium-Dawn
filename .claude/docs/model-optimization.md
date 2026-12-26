@@ -19,11 +19,10 @@ All in `tools/assets/`.
 | Gate, weight and integrity checks      | `mesh_review.py`                             |
 | Blender import, export and renders     | `blender_pdx.py` (runs inside Blender)       |
 
-Budgets, error limits and texture rules live only in `model_standards.py`.
+Budgets and texture rules live in `model_standards.py`. Review thresholds live in `mesh_review.py`.
 
-Install the `analysis`, `runtime` and `mesh` groups. The model tool tests skip, not
-fail, when numpy, scipy or meshoptimizer are missing, so a local pass without them
-proves nothing. Run them with all four groups:
+Install all four groups. Tests that need NumPy, SciPy, meshoptimizer, trimesh or
+embreex skip when those dependencies are missing.
 
 ```bash
 uv run --group dev --group runtime --group analysis --group mesh \
@@ -38,7 +37,7 @@ work. Point `MD_BLENDER` at a wrapper that runs `python3 <script> -- <args>`.
 
 - Gate on GPU vertices and texture memory, not only triangles. `check` and the render
   gate fail a result that raises either.
-- Per-triangle UV islands from smart UV projection triple the vertex count. Keep the
+- A separate UV island per triangle can raise the vertex count to three per triangle. Keep the
   original UVs unless the route is a rebake, and then keep the original texture size.
 - Index order matters for vertex cost. meshoptimizer's `optimize_vertex_cache` alone
   can cut as-shipped vertex work on a badly ordered original with no geometry change.
@@ -47,14 +46,15 @@ work. Point `MD_BLENDER` at a wrapper that runs `python3 <script> -- <args>`.
 
 - The game is assumed to cull back faces (unverified in game). Review renders cull
   them too, from the six views in `mesh_pack.VIEWS`.
-- A face is hidden only when every ray from it is blocked by a front face. Counting
-  back faces as blockers removed visible windshields and decks in the first interior pass.
+- Rays leaving the front of a face must hit a surface facing the viewer. Counting
+  back faces here removed visible windshields and decks in the first pass. Rays
+  leaving the back must hit some surface in case both sides are drawn.
 - Many originals carry reversed duplicate faces to be two-sided. Treat such a pair as
   one opaque surface.
 - Run hidden-face removal after any keep-whole step, or the kept piece brings its
   hidden faces back (heads under masks kept about 3,000 hidden triangles).
-- On skinned models, test per rigid group (one part, one dominant bone) with only that
-  group as occluders, and leave faces on blended vertices alone.
+- Test each rigid group separately. All three vertices must have their full weight
+  on the same bone in the same part. Keep faces on blended vertices.
 - Sampled ray tests miss narrow gaps. Confirm with a pixel check of the original from
   many views and restore every removed face that shows.
 - `mesh_interiors.py` does all of the above. Use it instead of a one-off cull script.

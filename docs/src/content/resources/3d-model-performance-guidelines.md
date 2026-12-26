@@ -98,7 +98,7 @@ Work on one model at a time and look at each result in game before you commit it
 `tools/assets/optimise_models.py` runs the steps above in batches of five models. It needs Blender.
 
 1. It cuts each model in a work folder. `gfx/` stays untouched. The cut aims at the limit, which is the budget plus 10%. When you apply a result over the budget, the tool says so.
-2. Blender renders each model before and after, from six fixed angles, with and without wireframe, plus a large side close-up. The views cover both sides and a steep top-down angle, and back faces are hidden the way the game draws them, so a hole that only a back face covered shows up.
+2. Blender renders each model before and after, from six fixed angles, with and without wireframe, plus a large side close-up. The views cover both sides and a steep top-down angle. Blender hides back faces so you can spot holes that only a back face covered.
 3. Each model gets one picture with the renders, the measurements, and the review gate result.
 4. You look at the picture and decide whether to apply the result.
 5. Applied models are copied into `gfx/`. Then the integrity check and the audit run. A result that changed since it was rendered, or that fails the review gate, is not applied.
@@ -111,18 +111,19 @@ The measurements are:
 - **Bounding box drift**.
 - **Topology checks**, as in Blender's 3D-Print Toolbox: holes, non-manifold or flipped edges, and duplicate, degenerate, or loose geometry.
 - **UV checks**: UVs out of bounds, and texture stretch.
-- **Weight**: GPU vertices, vertices per triangle, inverted faces, duplicate faces, and how much of the texture the UVs use.
+- **Weight**: GPU vertices, vertices per triangle, inverted faces, duplicate faces, texture memory, and how much of the texture the UVs use.
 
 A review gate blocks a result that:
 
 - is more than 10% over budget,
 - has more open edges than the original,
 - stretches the texture more than half again as much as the original, which paints gaps or zigzags onto closed faces,
-- has a different outline up close: the four views are rendered at 1024 pixels and compared cell by cell, and spots that differ get red boxes, or
+- has a different outline up close: all six views are rendered at 1024 pixels and compared cell by cell, and spots that differ get red boxes,
 - has parts cutting through each other. This uses a Blender BVH overlap test.
   - A cut mesh may not cut through itself more than its original, since most originals are built from overlapping pieces.
   - A mesh rebuilt from scratch must be one clean shell: at most 2% of its surface may cut through other faces.
-- costs more than the original in any other way: more GPU vertices, more duplicate faces, more texture memory, or more faces turned inside out than 0.2% of its triangles.
+- adds GPU vertices, duplicate faces, or texture memory. The gate also fails if a named texture is missing or unreadable.
+- adds inverted faces numbering more than 0.2% of the result's triangles.
 
 ### Checking a Model Made Another Way
 
@@ -153,7 +154,7 @@ Triangles are only one part of the cost. A cut that lowers triangles but raises 
 Try these in order and stop at the first that looks right.
 
 1. **The assisted pipeline.** It works for most vehicles, ships and planes with clean, connected geometry.
-2. **Remove hidden faces only.** Many models carry interiors that no camera can see. Removing them changes nothing on screen, so it is the safest cut. A face counts as hidden only when no view reaches it. A face hidden only behind back faces is not hidden, because the game does not draw back faces. See **Removing Hidden Faces** below.
+2. **Remove hidden faces only.** Many models carry interiors that no camera can see. The tool keeps faces hidden only by back faces because they can show when back-face culling is on. See **Removing Hidden Faces** below.
 3. **Cut each piece on its own.** Infantry and kitbashed models are built from many overlapping pieces, and a single cut tears them at the joins. Cut each connected piece separately and give the pieces that matter more triangles.
 4. **Rebuild and rebake.** Remesh the model, then bake its old texture onto new UVs. Use this only when the other routes fail. Keep the texture at the size the original had, and check the result with `check` for vertices and texture memory.
 
@@ -166,7 +167,7 @@ python3 tools/assets/mesh_interiors.py gfx/models/units/vehicles/USA/MATV.mesh
 python3 tools/assets/mesh_interiors.py --write gfx/models/units/vehicles/USA/MATV.mesh
 ```
 
-On a skinned model it tests each bone's faces on their own, so animation does not uncover them. After the ray test it checks the original from 289 views and puts back any removed face that shows, but sampling can still miss a narrow gap, so render the result too. Removing hidden faces leaves open edges where they met visible ones, so the review gate reports it as not closed. Judge it by the renders instead: they should match the original exactly.
+On a skinned model, the tool tests faces attached entirely to one bone against others on that same bone in the same part. It keeps faces with blended vertices. After the ray test it checks the original from 289 views and puts back removed faces it sees. Sampling can still miss a narrow gap, so render the result too. A cut can leave open edges where hidden faces met visible ones. If the gate flags them, check that the renders match the original and explain the finding in the pull request.
 
 ### Keep These Whole
 

@@ -8,7 +8,7 @@ instance beyond its triangles. `integrity` lists what the game relies on that
 must not change: part and material names, joints, locators and skin layout.
 """
 
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import mesh_pack
 import numpy as np
@@ -100,11 +100,13 @@ def weight_failures(before, after):
             f"faces turned inside out: {after['inverted_faces']:,}"
             f" vs {before['inverted_faces']:,} in the original"
         )
-    if after.get("texture_bytes", 0) > before.get("texture_bytes", 0) > 0:
+    for side, checks in (("original", before), ("result", after)):
+        if "texture_error" in checks:
+            failures.append(f"{side} texture memory unknown: {checks['texture_error']}")
+    old, new = before.get("texture_bytes"), after.get("texture_bytes")
+    if old is not None and new is not None and new > old:
         failures.append(
-            f"more texture memory than the original:"
-            f" {after['texture_bytes'] / 2**20:.2f} MB"
-            f" vs {before['texture_bytes'] / 2**20:.2f} MB"
+            f"more texture memory than the original: {new:,} vs {old:,} bytes"
         )
     return failures
 
@@ -166,6 +168,10 @@ def uv_coverage(uv, triangles):
     nothing shows."""
     if uv is None or not len(triangles):
         return 0.0
+    # Geometry uses NaN placeholders for parts without a first UV set.
+    triangles = triangles[np.isfinite(uv).all(1)[triangles].all(1)]
+    if not len(triangles):
+        return 0.0
     flat = np.c_[np.clip(uv, 0, 1), np.zeros(len(uv))]
     rng = np.random.default_rng(2)
     points = optimize_mesh.area_samples(flat, triangles, UV_COVERAGE_SAMPLES, rng)
@@ -191,6 +197,46 @@ def texture_names(root):
     return names
 
 
+def texture_index(gfx):
+    """Case-insensitive filename lookup for textures shared across gfx/."""
+    index = {}
+    for path in gfx.rglob("*.dds", case_sensitive=False):
+        index.setdefault(path.name.lower(), path)
+    return index
+
+
+def texture_path(folder, name, index):
+    """A mesh names files, not paths. Prefer the local copy even on case-sensitive disks."""
+    if PureWindowsPath(name).name != name:
+        return None
+    local = folder / name
+    if local.is_file():
+        return local
+    key = name.lower()
+    return next(
+        (
+            p
+            for p in folder.glob("*.dds", case_sensitive=False)
+            if p.name.lower() == key
+        ),
+        index.get(key),
+    )
+
+
+def texture_report(root, mesh_path, index):
+    """Never compare partial totals if a named texture cannot be measured."""
+    paths = set()
+    try:
+        for name in texture_names(root):
+            path = texture_path(Path(mesh_path).parent, name, index)
+            if path is None:
+                raise ValueError(f"{name} not found")
+            paths.add(path)
+        return {"texture_bytes": texture_memory(paths)}
+    except (OSError, ValueError) as exc:
+        return {"texture_bytes": None, "texture_error": str(exc)}
+
+
 def texture_memory(paths):
     """Bytes of every mip level of the given DDS files, from their headers: what
     they take in video memory once loaded."""
@@ -198,9 +244,16 @@ def texture_memory(paths):
 
     total = 0
     for path in paths:
-        texture, _ = dds_mipmaps.read_header(Path(path).read_bytes())
-        if texture:
-            total += sum(texture.level_size(level) for level in range(texture.mipmaps))
+        data = Path(path).read_bytes()
+        texture, reason = dds_mipmaps.read_header(data)
+        if texture is None:
+            raise ValueError(f"{path}: {reason}")
+        if texture.mipmaps > texture.full_chain:
+            raise ValueError(f"{path}: too many mip levels")
+        size = sum(texture.level_size(level) for level in range(texture.mipmaps))
+        if len(data) < dds_mipmaps.HEADER_SIZE + size:
+            raise ValueError(f"{path}: truncated mip chain")
+        total += size
     return total
 
 
@@ -452,6 +505,8 @@ def integrity(before_root, after_root):
                 if _strings(old, key) != _strings(new, key):
                     problems.append(f"{name}: material {key} changed")
         part = after[name]
+        if before[name].triangles and not part.triangles:
+            problems.append(f"{name}: no triangles left in drawn part")
         if (before[name].skin is None) != (part.skin is None):
             problems.append(f"{name}: skin added or removed")
         if part.skin is not None:

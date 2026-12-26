@@ -227,8 +227,8 @@ def intersection_share(path):
     return round(share, 4)
 
 
-def review_checks(path):
-    """What the review gate needs to know about one mesh file."""
+def review_checks(path, texture_index=None):
+    """Batch jobs measure textures in the host, standalone reviews do it here."""
     import mesh_review
 
     root = pdx_mesh.parse(Path(path).read_bytes())
@@ -236,6 +236,8 @@ def review_checks(path):
     checks = mesh_review.topology(positions, triangles)
     checks |= mesh_review.uv_report(positions, triangles, uv)
     checks |= mesh_review.weight(root)
+    if texture_index is not None:
+        checks |= mesh_review.texture_report(root, path, texture_index)
     checks["uv_coverage"] = mesh_review.uv_coverage(uv, triangles)
     checks["intersection_share"] = intersection_share(path)
     return checks
@@ -262,7 +264,8 @@ def compare_with_original(original_path, candidate_path, limit, out_dir="closeup
     """
     import mesh_review
 
-    after = review_checks(candidate_path)
+    index = mesh_review.texture_index(Path(__file__).resolve().parents[2] / "gfx")
+    after = review_checks(candidate_path, index)
     for label, path in (("before", original_path), ("after", candidate_path)):
         preview(path, original_path, out_dir, label, size=mesh_review.CLOSEUP)
     spots = {
@@ -273,7 +276,7 @@ def compare_with_original(original_path, candidate_path, limit, out_dir="closeup
         for name, _, _ in mesh_pack.VIEWS
     }
     return mesh_review.gate(
-        review_checks(original_path),
+        review_checks(original_path, index),
         after,
         after["triangles"],
         limit,

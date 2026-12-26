@@ -28,12 +28,11 @@ import argparse
 import sys
 from pathlib import Path
 
+import audit_models
 import mesh_pack
 import numpy as np
 import pdx_mesh
 
-REPO_ROOT = Path(__file__).resolve().parents[2]
-VERTEX_WIDTHS = {"p": 3, "n": 3, "ta": 4, "u0": 2, "u1": 2, "u2": 2, "u3": 2}
 # Directions tested from each sample point, and the grid rays per view for the
 # coarse pass that marks surely visible faces before the exact test.
 DIRECTIONS = 512
@@ -41,8 +40,6 @@ COARSE_DIRECTIONS = 64
 COARSE_RESOLUTION = 256
 # A ray walks past at most this many back faces before it counts as escaped.
 MAX_HITS = 24
-# A bone holds a vertex alone above this weight.
-RIGID_WEIGHT = 0.99
 # The map camera never looks up at a unit, so no view comes from far below.
 VIEW_ELEVATIONS = (-30, -15, 0, 15, 30, 45, 60, 75, 85)
 VIEW_AZIMUTHS = tuple(np.arange(0, 360, 11.25))
@@ -87,22 +84,20 @@ def face_normals(positions, triangles):
     return normals / (np.linalg.norm(normals, axis=1, keepdims=True) + 1e-30)
 
 
+def _face_groups(positions, triangles):
+    """Group coincident faces by their three whole corners, ignoring winding."""
+    _, vertices = np.unique(positions, axis=0, return_inverse=True)
+    corners = np.sort(vertices.ravel()[triangles], axis=1)
+    _, first, group = np.unique(corners, axis=0, return_index=True, return_inverse=True)
+    return first, group.ravel()
+
+
 def two_sided(positions, triangles):
-    """Faces with a twin on the same corners facing the other way: together they
-    are one surface drawn from both sides."""
-    scale = np.linalg.norm(np.ptp(positions, axis=0)) * 1e-6 + 1e-12
-    corners = np.sort(np.round(positions[triangles] / scale).astype(np.int64), axis=1)
-    _, group = np.unique(
-        corners.reshape(len(triangles), -1), axis=0, return_inverse=True
-    )
-    group = group.ravel()
+    """Faces with a twin on the same corners facing the other way."""
+    first, group = _face_groups(positions, triangles)
     normals = face_normals(positions, triangles)
-    found = np.zeros(len(triangles), bool)
-    for number in np.flatnonzero(np.bincount(group) > 1):
-        members = np.flatnonzero(group == number)
-        if (normals[members] @ normals[members[0]]).min() < 0:
-            found[members] = True
-    return found
+    reversed_faces = (normals * normals[first[group]]).sum(1) < 0
+    return np.isin(group, group[reversed_faces])
 
 
 class Scene:
@@ -123,11 +118,10 @@ class Scene:
         for _ in range(limit):
             if not len(active):
                 break
-            faces, ray, hits = self.rays.intersects_id(
+            hits, ray, faces = self.rays.intersects_location(
                 origins[active],
                 np.tile(direction, (len(active), 1)),
                 multiple_hits=False,
-                return_locations=True,
             )
             ids = active[ray]
             stop = stops(faces, ids)
@@ -151,7 +145,7 @@ class Scene:
     def blocked(self, origins, direction, front_only):
         """Per ray from `origins` along `direction`, whether a face stops it.
         Where `front_only`, only faces drawn toward a viewer beyond the face
-        stop it: those whose front points back along the ray."""
+        stop it: those whose front points along the ray toward the viewer."""
 
         def stops(faces, rays):
             facing = (self.normals[faces] @ direction > 0) | self.two_sided[faces]
@@ -226,9 +220,8 @@ def rigid_groups(part, triangles):
         return np.zeros(len(triangles), np.int64)
     weights, bones = skin["w"], skin["ix"]
     rows = np.arange(len(weights))
-    alone = np.where(weights.max(1) > RIGID_WEIGHT, bones[rows, weights.argmax(1)], -1)[
-        triangles
-    ]
+    single = (np.count_nonzero(weights, axis=1) == 1) & (weights.max(1) == 1)
+    alone = np.where(single, bones[rows, weights.argmax(1)], -1)[triangles]
     rigid = (alone[:, 0] == alone[:, 1]) & (alone[:, 1] == alone[:, 2])
     return np.where(rigid & (alone[:, 0] >= 0), alone[:, 0], -1)
 
@@ -259,6 +252,8 @@ def hidden_faces(part, rng):
 def restore(parts, hidden):
     """Per part, the hidden faces that the whole original model shows from the
     restore views, with back faces skipped and with both sides drawn."""
+    if not any(mask.any() for mask in hidden):
+        return hidden
     positions, triangles, owner, offset = [], [], [], 0
     for number, part in enumerate(parts):
         points = part.arrays()[0].astype(np.float64)
@@ -269,13 +264,15 @@ def restore(parts, hidden):
         offset += len(points)
     removed = np.concatenate(hidden)
     owner = np.concatenate(owner)
-    if not removed.any():
-        return [np.zeros(len(mask), bool) for mask in hidden]
     points, faces = np.vstack(positions), np.vstack(triangles)
     scene = Scene(points, faces)
     seen = np.zeros(len(faces), bool)
     for cull in (True, False):
         seen |= seen_faces(scene, points, view_directions(), VIEW_RESOLUTION, cull)
+    if scene.two_sided.any():
+        # Embree may return either twin, including the one facing away from the camera.
+        _, group = _face_groups(points, faces)
+        seen |= np.isin(group, group[seen & scene.two_sided])
     shown = seen & removed
     return [shown[owner == number] for number in range(len(parts))]
 
@@ -288,7 +285,7 @@ def remove(part, keep):
     count = props["p"][1].size // 3
     triangles = props["tri"][1].reshape(-1, 3)
     used, local = np.unique(triangles[keep].ravel(), return_inverse=True)
-    for name, width in VERTEX_WIDTHS.items():
+    for name, width in pdx_mesh.VERTEX_ATTRS.items():
         if name in props and props[name][1].size == count * width:
             kind, values = props[name]
             props[name] = (
@@ -330,6 +327,9 @@ def main(argv=None):
             raise SystemExit(f"{path}: not a .mesh file")
     for path in args.meshes:
         root = pdx_mesh.parse(path.read_bytes())
+        broken = audit_models.unsafe_geometry(audit_models.mesh_findings(root))
+        if broken:
+            raise SystemExit(f"{path}: broken mesh data: {', '.join(broken)}")
         before, after, restored = strip(root)
         print(
             f"{path}: {before:,} -> {after:,} triangles"

@@ -3,8 +3,6 @@
 import pytest
 
 np = pytest.importorskip("numpy")
-pytest.importorskip("trimesh")
-pytest.importorskip("embreex")
 
 import mesh_interiors
 import pdx_mesh
@@ -75,6 +73,12 @@ def _merged(*boxes):
     return merged
 
 
+@pytest.fixture
+def ray_backend():
+    pytest.importorskip("trimesh")
+    pytest.importorskip("embreex")
+
+
 def _strip(part, joints=0):
     root = mesh_root(part, joints=joints)
     result = mesh_interiors.strip(root)
@@ -93,6 +97,7 @@ def _strip(part, joints=0):
     ],
     ids=["closed", "open side", "inverted pane"],
 )
+@pytest.mark.usefixtures("ray_backend")
 def test_strip_removes_only_faces_no_drawn_face_hides(outer, after):
     (before, found, _), kept = _strip(_merged(_box(2, **outer), _box(1)))
     assert before == len(_merged(_box(2, **outer), _box(1))["tri"])
@@ -113,6 +118,7 @@ def _blended(count):
     [(_one_bone, 12), (_blended, 24)],
     ids=["rigid", "blended"],
 )
+@pytest.mark.usefixtures("ray_backend")
 def test_strip_keeps_faces_on_blended_vertices(inner_skin, after):
     part = _merged(_box(2, skin=_one_bone), _box(1, skin=inner_skin))
     (_, found, _), _ = _strip(part, joints=2)
@@ -125,6 +131,41 @@ def test_two_sided_finds_reversed_twins_only():
     assert mesh_interiors.two_sided(quad, triangles).tolist() == [True, True, False]
 
 
+def test_two_sided_does_not_mix_coordinates_from_different_corners():
+    points = np.array(
+        [[0, 0, 0], [1, 2, 0], [2, 1, 0], [0, 1, 0], [1, 0, 0], [2, 2, 0]], float
+    )
+    triangles = np.array([[0, 1, 2], [3, 4, 5]])
+    assert not mesh_interiors.two_sided(points, triangles).any()
+
+
+def test_restore_keeps_both_twins_when_ray_hits_only_one(monkeypatch):
+    box = _box(1)
+    box["tri"] = np.array([[0, 1, 2], [2, 1, 0], [0, 2, 3]])
+    parts = pdx_mesh.mesh_parts(mesh_root(box))
+    monkeypatch.setattr(mesh_interiors, "_intersector", lambda *_: None)
+    monkeypatch.setattr(
+        mesh_interiors, "seen_faces", lambda *_: np.array([True, False, False])
+    )
+    (shown,) = mesh_interiors.restore(parts, [np.array([False, True, True])])
+    assert shown.tolist() == [False, True, False]
+
+
+def test_small_second_weight_still_moves_the_face():
+    box = _box(1, skin=_one_bone)
+    box["ix"][0, 1] = 1
+    box["w"][0] = [0.995, 0.005, 0, 0]
+    (part,) = pdx_mesh.mesh_parts(mesh_root(box, joints=2))
+    groups = mesh_interiors.rigid_groups(part, box["tri"])
+    assert groups.tolist() == [-1, -1] + [0] * 10
+
+
+def test_strip_skips_a_collision_only_mesh():
+    root = mesh_root({**_box(1), "shader": "Collision"})
+    assert mesh_interiors.strip(root) == (0, 0, 0)
+
+
+@pytest.mark.usefixtures("ray_backend")
 def test_main_writes_only_with_write(tmp_path):
     path = tmp_path / "box.mesh"
     data = mesh_bytes(_merged(_box(2), _box(1)))
@@ -133,6 +174,17 @@ def test_main_writes_only_with_write(tmp_path):
     assert path.read_bytes() == data
     assert mesh_interiors.main(["--write", str(path)]) == 0
     assert pdx_mesh.mesh_parts(pdx_mesh.parse(path.read_bytes()))[0].triangles == 12
+
+
+def test_main_refuses_to_rewrite_broken_skin(tmp_path):
+    path = tmp_path / "bad.mesh"
+    box = _box(1, skin=_one_bone)
+    box["w"] = box["w"][:-1]
+    data = mesh_bytes(box, joints=1)
+    path.write_bytes(data)
+    with pytest.raises(SystemExit, match="skin_not_four_slots"):
+        mesh_interiors.main(["--write", str(path)])
+    assert path.read_bytes() == data
 
 
 def test_main_refuses_folders(tmp_path):
