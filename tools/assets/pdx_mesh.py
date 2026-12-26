@@ -162,6 +162,12 @@ def walk(node: Node) -> Iterator[Node]:
         yield from walk(child)
 
 
+def joint_index(joint: Node, key: str = "ix") -> int | None:
+    """A single integer joint or parent index, or None if missing or malformed."""
+    kind, values = joint.props.get(key, (None, ()))
+    return int(values[0]) if kind == "i" and len(values) == 1 else None
+
+
 def mesh_parts(root: Node) -> list:
     """Every mesh that has geometry, in file order, with its skin and skeleton size."""
     parts = []
@@ -169,9 +175,9 @@ def mesh_parts(root: Node) -> list:
         skeleton = shape.child("skeleton")
         joints = skeleton.children if skeleton else []
         roots = [
-            int(j.props["ix"][1][0])
+            index
             for j in joints
-            if "pa" not in j.props and "ix" in j.props
+            if "pa" not in j.props and (index := joint_index(j)) is not None
         ]
         for mesh in shape.children:
             if mesh.name == "mesh" and "p" in mesh.props and "tri" in mesh.props:
