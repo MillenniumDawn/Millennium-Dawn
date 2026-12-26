@@ -15,21 +15,7 @@ import model_standards
 import optimise_models
 import pdx_mesh
 from shared.suite import mesh_bytes, mesh_plate, mesh_root, with_material
-
-
-def _checks(open_edges, share, stretch=0.20, **weight):
-    return {
-        "open_edge_length": open_edges,
-        "intersection_share": share,
-        "uv_stretch": stretch,
-        "triangles": 1000,
-        "gpu_vertices": 600,
-        "vertices_per_triangle": 0.6,
-        "duplicate_faces": 0,
-        "inverted_faces": 0,
-        "uv_coverage": 0.5,
-        **weight,
-    }
+from shared.suite import review_checks as _checks
 
 
 @pytest.mark.parametrize(

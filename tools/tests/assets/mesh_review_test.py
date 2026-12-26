@@ -15,6 +15,7 @@ from shared.suite import (
     rigid_part,
     with_material,
 )
+from shared.suite import review_checks as _checks
 
 
 def _add_locator(root, name, position):
@@ -159,21 +160,6 @@ def test_open_edge_length_is_zero_only_for_a_closed_mesh():
         [1, 7, 3],
     ]
     assert mesh_review.topology(box, np.array(faces))["open_edge_length"] == 0
-
-
-def _checks(open_edges, share, stretch=0.20, **weight):
-    return {
-        "open_edge_length": open_edges,
-        "intersection_share": share,
-        "uv_stretch": stretch,
-        "triangles": 1000,
-        "gpu_vertices": 600,
-        "vertices_per_triangle": 0.6,
-        "duplicate_faces": 0,
-        "inverted_faces": 0,
-        "uv_coverage": 0.5,
-        **weight,
-    }
 
 
 @pytest.mark.parametrize(

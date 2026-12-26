@@ -43,9 +43,10 @@ COARSE_RESOLUTION = 256
 MAX_HITS = 24
 # A bone holds a vertex alone above this weight.
 RIGID_WEIGHT = 0.99
-VIEW_ELEVATIONS = (-75, -60, -45, -30, -15, 0, 15, 30, 45, 60, 75, 85)
+# The map camera never looks up at a unit, so no view comes from far below.
+VIEW_ELEVATIONS = (-30, -15, 0, 15, 30, 45, 60, 75, 85)
 VIEW_AZIMUTHS = tuple(np.arange(0, 360, 11.25))
-VIEW_RESOLUTION = 384
+VIEW_RESOLUTION = 320
 
 
 def _intersector(positions, triangles):
@@ -70,13 +71,13 @@ def directions(count):
 
 
 def view_directions():
-    """Directions toward the viewer for the restore pass, plus straight up and down."""
+    """Directions toward the viewer for the restore pass, plus straight down from above."""
     views = [
         [np.cos(e) * np.sin(a), np.sin(e), np.cos(e) * np.cos(a)]
         for e in np.radians(VIEW_ELEVATIONS)
         for a in np.radians(VIEW_AZIMUTHS)
     ]
-    return np.array(views + [[0, 1, 0], [0, -1, 0]])
+    return np.array(views + [[0, 1, 0]])
 
 
 def face_normals(positions, triangles):
@@ -113,57 +114,50 @@ class Scene:
         self.two_sided = two_sided(positions, triangles)
         self.eps = 1e-5 * (np.linalg.norm(np.ptp(positions, axis=0)) or 1.0)
 
+    def walk(self, origins, direction, stops, limit=MAX_HITS):
+        """Per ray from `origins` along `direction`, the first face where
+        `stops(faces, rays)` holds (-1 where none does within `limit` hits)."""
+        found = np.full(len(origins), -1)
+        origins = np.array(origins, np.float64)
+        active = np.arange(len(origins))
+        for _ in range(limit):
+            if not len(active):
+                break
+            faces, ray, hits = self.rays.intersects_id(
+                origins[active],
+                np.tile(direction, (len(active), 1)),
+                multiple_hits=False,
+                return_locations=True,
+            )
+            ids = active[ray]
+            stop = stops(faces, ids)
+            found[ids[stop]] = faces[stop]
+            origins[ids[~stop]] = hits[~stop] + direction * self.eps
+            active = ids[~stop]
+        return found
+
     def first_drawn(self, origins, direction, cull=True):
         """Per ray, the first face drawn along `direction` (-1 where none is):
         with `cull`, back faces are walked past. `direction` points from the
         origins away from the viewer."""
-        found = np.full(len(origins), -1)
-        origins = np.array(origins, np.float64)
-        active = np.arange(len(origins))
-        for _ in range(MAX_HITS if cull else 1):
-            if not len(active):
-                break
-            faces, ray, hits = self.rays.intersects_id(
-                origins[active],
-                np.tile(direction, (len(active), 1)),
-                multiple_hits=False,
-                return_locations=True,
-            )
-            ids = active[ray]
-            drawn = np.ones(len(faces), bool)
-            if cull:
-                drawn = (self.normals[faces] @ direction < 0) | self.two_sided[faces]
-            found[ids[drawn]] = faces[drawn]
-            origins[ids[~drawn]] = hits[~drawn] + direction * self.eps
-            active = ids[~drawn]
-        return found
+
+        def drawn(faces, _):
+            if not cull:
+                return np.ones(len(faces), bool)
+            return (self.normals[faces] @ direction < 0) | self.two_sided[faces]
+
+        return self.walk(origins, direction, drawn, MAX_HITS if cull else 1)
 
     def blocked(self, origins, direction, front_only):
         """Per ray from `origins` along `direction`, whether a face stops it.
-        Where `front_only`, only faces drawn toward the origin stop it."""
-        stopped = np.zeros(len(origins), bool)
-        origins = np.array(origins, np.float64)
-        active = np.arange(len(origins))
-        for _ in range(MAX_HITS):
-            if not len(active):
-                break
-            faces, ray, hits = self.rays.intersects_id(
-                origins[active],
-                np.tile(direction, (len(active), 1)),
-                multiple_hits=False,
-                return_locations=True,
-            )
-            ids = active[ray]
-            # A viewer down the ray sees a face whose front points back along it.
-            stops = (
-                (self.normals[faces] @ direction > 0)
-                | self.two_sided[faces]
-                | ~front_only[ids]
-            )
-            stopped[ids[stops]] = True
-            origins[ids[~stops]] = hits[~stops] + direction * self.eps
-            active = ids[~stops]
-        return stopped
+        Where `front_only`, only faces drawn toward a viewer beyond the face
+        stop it: those whose front points back along the ray."""
+
+        def stops(faces, rays):
+            facing = (self.normals[faces] @ direction > 0) | self.two_sided[faces]
+            return facing | ~front_only[rays]
+
+        return self.walk(origins, direction, stops) >= 0
 
 
 def _grid(positions, direction, resolution, jitter=(0.5, 0.5)):

@@ -166,7 +166,7 @@ python3 tools/assets/mesh_interiors.py gfx/models/units/vehicles/USA/MATV.mesh
 python3 tools/assets/mesh_interiors.py --write gfx/models/units/vehicles/USA/MATV.mesh
 ```
 
-On a skinned model it tests each bone's faces on their own, so animation does not uncover them. After the ray test it checks the original from 386 views and puts back any removed face that shows, but sampling can still miss a narrow gap, so render the result too. Removing hidden faces leaves open edges where they met visible ones, so the review gate reports it as not closed. Judge it by the renders instead: they should match the original exactly.
+On a skinned model it tests each bone's faces on their own, so animation does not uncover them. After the ray test it checks the original from 289 views and puts back any removed face that shows, but sampling can still miss a narrow gap, so render the result too. Removing hidden faces leaves open edges where they met visible ones, so the review gate reports it as not closed. Judge it by the renders instead: they should match the original exactly.
 
 ### Keep These Whole
 
