@@ -35,10 +35,9 @@ STALKER_has_working_radiation_lab = {
 
 # Country scope, read by STALKER.151's text: this country backed the faction that won the last Tearling exchange.
 STALKER_backed_tearling_winner = {
-	var:global.STALKER_event_zone = {
-		check_variable = { STALKER_zone_tearling_backed > 0 }
-		check_variable = { STALKER_zone_tearling_backed = STALKER_zone_tearling_leader }
+	698 = {
 		has_variable = STALKER_zone_tearling_backer
+		check_variable = { STALKER_zone_tearling_backed = STALKER_zone_tearling_leader }
 		var:STALKER_zone_tearling_backer = { tag = ROOT }
 	}
 }
@@ -48,24 +47,7 @@ STALKER_scenario_enabled = {
 	has_global_flag = GLOBAL_STALKER_zone_registry_initialized
 }
 
-STALKER_can_resolve_strelok_raid = {
-	STALKER_scenario_enabled = yes
-	NOT = { has_global_flag = STALKER_2012_resolved }
-	698 = {
-		STALKER_is_active_zone_anchor = yes
-		check_variable = { STALKER_zone_id = 1 }
-		is_controlled_by = ROOT
-	}
-}
-
-STALKER_2011_unresolved = {
-	NOT = { has_global_flag = STALKER_strelok_turned_back }
-	NOT = { has_global_flag = STALKER_strelok_marked }
-	NOT = { has_global_flag = STALKER_strelok_remembers }
-}
-
 STALKER_global_zones_enabled = {
-	STALKER_scenario_enabled = yes
 	NOT = {
 		has_game_rule = {
 			rule = rule_stalker_kaimanov_global_zones
@@ -74,29 +56,33 @@ STALKER_global_zones_enabled = {
 	}
 }
 
+# The Kaymanov ending has happened and the game rule lets Zones open around the world.
+STALKER_global_zones_awakening = {
+	has_global_flag = STALKER_kaimanov_outcome
+	STALKER_global_zones_enabled = yes
+}
+
 STALKER_meme_content_enabled = {
-	STALKER_scenario_enabled = yes
 	has_game_rule = {
 		rule = rule_stalker_meme_content
 		option = ENABLED
 	}
 }
 
-STALKER_is_zone_location = {
-	has_state_flag = STALKER_zone_location
-}
-
-STALKER_is_active_zone = {
-	has_state_flag = STALKER_zone_active
-}
-
 STALKER_is_active_zone_anchor = {
 	has_state_flag = STALKER_zone_active
-	has_state_flag = STALKER_zone_anchor
 }
 
-STALKER_controls_active_zone = {
-	has_dynamic_modifier = { modifier = STALKER_zone_administration }
+# State scope: the Zone is active and its controller has chosen the opening policy.
+STALKER_is_managed_zone = {
+	STALKER_is_active_zone_anchor = yes
+	NOT = { has_state_flag = STALKER_zone_policy_pending }
+}
+
+# State scope, ROOT is the country: a Zone it holds and can act in. Most Zone decisions target this.
+STALKER_is_own_managed_zone = {
+	STALKER_is_managed_zone = yes
+	is_controlled_by = ROOT
 }
 
 STALKER_zone_in_crisis = {
@@ -109,11 +95,75 @@ STALKER_zone_in_crisis = {
 	}
 }
 
+# STALKER_refresh_zone_administration keeps the array current.
+STALKER_controls_active_zone = {
+	check_variable = { STALKER_controlled_zones^num > 0 }
+}
+
 STALKER_controls_original_zone = {
-	STALKER_scenario_enabled = yes
-	698 = {
+	controls_state = 698
+	698 = { STALKER_is_active_zone_anchor = yes }
+}
+
+# Event scope: ROOT still holds the Zone that STALKER_target_zone saved. Control can change while an event is open.
+STALKER_controls_event_zone = {
+	has_event_target = STALKER_zone_event_target
+	event_target:STALKER_zone_event_target = {
 		STALKER_is_active_zone_anchor = yes
-		check_variable = { STALKER_zone_id = 1 }
 		is_controlled_by = ROOT
+	}
+}
+
+# Dated choices for the original Zone. Each stays open until its result variable is set.
+STALKER_can_resolve_clear_sky = {
+	NOT = { has_variable = global.STALKER_2011_route }
+	STALKER_controls_original_zone = yes
+}
+
+STALKER_can_resolve_strelok_raid = {
+	NOT = { has_variable = global.STALKER_2012_route }
+	STALKER_controls_original_zone = yes
+}
+
+STALKER_can_resolve_fairway = {
+	has_variable = global.STALKER_2012_route
+	NOT = { has_variable = global.STALKER_fairway_result }
+	STALKER_controls_original_zone = yes
+}
+
+STALKER_can_resolve_sircaa = {
+	NOT = { has_variable = global.STALKER_sircaa_result }
+	STALKER_controls_original_zone = yes
+}
+
+STALKER_can_choose_battle_route = {
+	check_variable = { global.STALKER_battle_stage = 1 }
+	NOT = { has_variable = global.STALKER_2022_battle_route }
+	STALKER_controls_original_zone = yes
+}
+
+STALKER_can_resolve_aftermath = {
+	check_variable = { global.STALKER_battle_stage = 2 }
+	STALKER_controls_original_zone = yes
+}
+
+# Country scope: the current field report has reached this country and is still unanswered.
+STALKER_has_open_field_report = {
+	controls_state = 698
+	698 = {
+		STALKER_is_managed_zone = yes
+		has_state_flag = STALKER_field_notice_pending
+	}
+}
+
+# Country scope: evidence preserved in the Red Forest makes one MDST purge cheaper.
+STALKER_has_purge_discount = {
+	controls_state = 698
+	698 = {
+		OR = {
+			check_variable = { STALKER_field_forest_result = 1 }
+			check_variable = { STALKER_field_forest_result = 2 }
+		}
+		NOT = { has_state_flag = STALKER_field_purge_used }
 	}
 }

@@ -800,8 +800,8 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   the inherited one. `replace_path` hides the vanilla orgs, so they are never a target.
 - `mio-allowed-game-rule` (ERROR): `allowed` reads `has_game_rule`, directly or through
   a scripted trigger. The engine creates each MIO once at game start, before the chosen
-  rules apply, so the check sees the default option. A STALKER-rule gate created the
-  MIO for no country with the rule on. Put rule checks in `visible`.
+  rules apply, so the check sees the default option and the MIO can exist for no
+  country even with the rule on. Put rule checks in `visible`.
 - Trait geometry (ERROR): `trait-geometry-parent-row` (child on or above its parent's
   row), `trait-geometry-mutex-row` (mutually exclusive traits on different rows),
   `trait-geometry-mutex-parents` (a `parent` or `all_parents` list naming two mutually
@@ -1259,6 +1259,15 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   child scope's `annex_country = { target = PREV }` annexed the country. Only a direct
   `annex_country` child of that scope counts; one inside an `if` is a known gap.
   WARNING until the Event Horizon fix in #7688 reaches main.
+- `uppercase-loop-name` (ERROR): a `value`, `index` or `break` name with an uppercase
+  letter in an effect loop. The engine reads such a name as 0. `any_of` and `all_of` are
+  not checked, since they read either case.
+- `scope-loop-fixed-roll` (ERROR): an unseeded roll, `random_neighbor_state` or
+  `random_scope_in_array` inside `for_each_scope_loop`, directly or up to three scripted
+  effects deep. Display-only `effect_tooltip` subtrees are skipped. Focus rewards and
+  deeper chains, which lead into new-country setup, run once and are skipped. Other
+  `random_*` scopes are not checked, since many only look up the one match for their
+  `limit`.
 - `shared_focus_prefixes` in the config exempts `EH_` focus ids.
 - The decision log id check also reads a log with no `Decision` word, when the string is
   only the standard prefix, filler words, and one id. Longer text is skipped, so a log

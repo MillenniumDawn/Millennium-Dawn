@@ -318,6 +318,13 @@ per-category variables at the delivery site and fire one report. Worked example:
 - Skip the event for AI owners and clear the accumulators.
 - Use `minor_flavor = yes` on the report.
 
+## Logging
+
+Log an option that has effects, once, with its own id. Do not add a second log in the
+`immediate`, in a hidden event, or in a scripted effect the option calls. A scripted
+effect logs only a rare change that no option or decision records, such as a system
+turning on.
+
 ## Reuse effect tooltips
 
 `effect_tooltip = { <the real effect> }` renders the engine's own tooltip without
