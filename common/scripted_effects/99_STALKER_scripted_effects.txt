@@ -375,17 +375,8 @@ STALKER_request_zone_policy = {
 STALKER_awaken_reference_zone = {
 	STALKER_request_zone_policy = yes
 	if = {
-		limit = {
-			controller = {
-				is_major = yes
-				NOT = { has_country_flag = STALKER_reaction_pending }
-			}
-		}
-		controller = {
-			set_country_flag = { flag = STALKER_reaction_pending value = 1 days = 31 }
-			set_variable = { STALKER_reaction_zone = PREV }
-			country_event = { id = STALKER.136 days = 30 }
-		}
+		limit = { controller = { is_major = yes } }
+		controller = { country_event = { id = STALKER.136 days = 30 } }
 	}
 }
 
@@ -403,6 +394,16 @@ STALKER_activate_zone = {
 		STALKER_apply_2022_zone_outcome_profile = yes
 		STALKER_clamp_zone_society = yes
 		controller = { STALKER_refresh_zone_administration = yes }
+		if = {
+			limit = {
+				check_variable = { global.STALKER_active_zone_anchors^num = 1 }
+				NOT = { has_global_flag = STALKER_kaimanov_outcome }
+			}
+			every_country = {
+				limit = { original_tag = BLR is_ai = no }
+				country_event = STALKER.67
+			}
+		}
 	}
 }
 
@@ -615,6 +616,7 @@ STALKER_monthly_pulse = {
 				STALKER_update_zone_mutants = yes
 				STALKER_update_zone_factions = yes
 				STALKER_update_foreign_intel = yes
+				STALKER_clamp_zone_society = yes
 				STALKER_roll_access_request = yes
 				STALKER_update_zone_footprint = yes
 			}
@@ -1203,7 +1205,6 @@ STALKER_update_zone_factions = {
 		}
 		STALKER_check_zone_war_start = yes
 	}
-	STALKER_clamp_zone_society = yes
 }
 
 # Rivals go to war when both are strong and neither clearly leads: Duty and Freedom (1), the military and bandits (2),
