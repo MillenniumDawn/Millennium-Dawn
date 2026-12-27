@@ -248,6 +248,24 @@ A tree can be perfectly balanced and still feel formulaic. These questions catch
   Log focus rewards, decisions and event options that run effects. Dismiss-only
   options need no log. Follow the [event examples](/dev-resources/code-stylization-guide/#events).
 
+- **Does each flag record something the game cannot already answer?**
+  Check before adding one. A result variable already says which option was picked and
+  that the choice is settled. An array already says who joined. A yearly event block
+  already runs once. Remove any flag that repeats them.
+
+- **Is the system in one file per folder?**
+  Keep one events file, one decisions file, one scripted effects file and one English
+  localisation file for each system. Use section comments instead of a file for each feature.
+
+- **Is recurring work done once?**
+  Use one monthly pulse for the system, with one loop over its array. Avoid hidden events
+  that only wait or pass a choice along, and avoid per-country `on_monthly` blocks.
+
+- **Did I leave working files in the PR?**
+  Remove playtest checklists, debug notes, status notes and design write-ups of your system
+  from `docs/` and `.claude/`. Notes go in the PR or issue, and the code explains the system.
+  Update or delete any page your change makes stale.
+
 - **Do all my focuses have `ai_will_do`?**
   If not, add them.
 
