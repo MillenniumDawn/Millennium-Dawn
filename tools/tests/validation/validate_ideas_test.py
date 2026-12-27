@@ -1517,6 +1517,110 @@ def test_a_name_override_resolves_to_the_shared_key(tmp_path):
     assert shared._issues == []
 
 
+# TAG_spirit always has a name key.
+# case: (category, idea lines, history script, extra loc, description key flagged)
+_STARTING_DESC_CASES = {
+    "granted with no key": (
+        "country",
+        (),
+        "add_ideas = { TAG_spirit }",
+        "",
+        "TAG_spirit_desc",
+    ),
+    "granted with a blank value": (
+        "country",
+        (),
+        "add_ideas = TAG_spirit",
+        ' TAG_spirit_desc: ""\n',
+        "TAG_spirit_desc",
+    ),
+    "timed grant": (
+        "country",
+        (),
+        "add_timed_idea = { idea = TAG_spirit days = 30 }",
+        "",
+        "TAG_spirit_desc",
+    ),
+    "name override reads its own description": (
+        "country",
+        ("name = TAG_shared",),
+        "add_ideas = { TAG_spirit }",
+        ' TAG_shared: "Shared"\n TAG_spirit_desc: "Text."\n',
+        "TAG_shared_desc",
+    ),
+    "described": (
+        "country",
+        (),
+        "add_ideas = { TAG_spirit }",
+        ' TAG_spirit_desc: "Text."\n',
+        None,
+    ),
+    "only checked and removed": (
+        "country",
+        (),
+        "if = { limit = { has_idea = TAG_spirit } remove_ideas = TAG_spirit }",
+        "",
+        None,
+    ),
+    "hidden category": (
+        "hidden_ideas",
+        (),
+        "add_ideas = { TAG_spirit }",
+        "",
+        None,
+    ),
+    "slotted category": (
+        "political_advisor",
+        (),
+        "add_ideas = { TAG_spirit }",
+        "",
+        None,
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    ("category", "lines", "history", "loc", "desc_key"),
+    _STARTING_DESC_CASES.values(),
+    ids=_STARTING_DESC_CASES,
+)
+def test_starting_spirits_need_a_description(
+    tmp_path, category, lines, history, loc, desc_key
+):
+    _write(tmp_path, "common/idea_tags/00_idea.txt", IDEA_TAGS)
+    _write(
+        tmp_path,
+        "common/ideas/test.txt",
+        _ideas(category, _idea("TAG_spirit", *lines)),
+    )
+    _write(
+        tmp_path, "history/countries/TAG - Test.txt", f"2000.1.1 = {{ {history} }}\n"
+    )
+    _write(
+        tmp_path,
+        "localisation/english/MD_test_l_english.yml",
+        'l_english:\n TAG_spirit: "Spirit"\n' + loc,
+    )
+    validator = _validator(tmp_path, missing_starting_desc=True)
+
+    validator.validate_missing_localisation(*_defined_and_files(validator))
+
+    assert _findings(validator) == (
+        [
+            (
+                "missing-starting-desc",
+                f"'TAG_spirit' (country) is a starting spirit with no text for"
+                f" '{desc_key}'",
+                "common/ideas/test.txt",
+                3,
+            )
+        ]
+        if desc_key
+        else []
+    )
+    assert all(issue.severity == Severity.WARNING for issue in validator._issues)
+
+
 def test_missing_localisation_reads_no_loc_without_idea_files_in_scope(
     tmp_path, monkeypatch
 ):
@@ -1803,6 +1907,11 @@ _RUN_CASES = {
         ],
     ),
     "--missing-name-loc": ({"missing_name_loc": True}, None, [_DEAD_NAME]),
+    "--missing-starting-desc alone still checks names": (
+        {"missing_starting_desc": True},
+        None,
+        [_DEAD_NAME],
+    ),
     "--missing-name-loc staged on the idea file": (
         {"missing_name_loc": True},
         ["common/ideas/test.txt"],
@@ -1904,11 +2013,13 @@ def test_extra_cli_arguments_default_to_the_documented_values(tmp_path):
     defaults = parser.parse_args([])
     assert (
         defaults.missing_name_loc,
+        defaults.missing_starting_desc,
         defaults.unused_ideas,
         defaults.suggest_consolidation,
-    ) == (False, True, False)
+    ) == (False, False, True, False)
     assert parser.parse_args(["--no-unused-ideas"]).unused_ideas is False
     assert parser.parse_args(["--missing-name-loc"]).missing_name_loc is True
+    assert parser.parse_args(["--missing-starting-desc"]).missing_starting_desc is True
     assert parser.parse_args(["--suggest-consolidation"]).suggest_consolidation is True
 
 
@@ -1977,10 +2088,14 @@ def test_strict_core_gate_fails_only_for_missing_idea_names(
             "localisation/english/MD_test_l_english.yml",
             RUN_LOC + ' DEAD_spirit: "Dead Spirit"\n',
         )
+        _write(
+            tmp_path, "history/countries/TAG - Test.txt", "add_ideas = DEAD_spirit\n"
+        )
 
     assert _run_script(tmp_path, monkeypatch, *flags) == expected_code
     err = capsys.readouterr().err
     if descriptions_only:
         assert "missing loc key" not in err
+        assert "no text for 'DEAD_spirit_desc'" in err
     else:
         assert f"missing loc key '{name_override or 'DEAD_spirit'}'" in err

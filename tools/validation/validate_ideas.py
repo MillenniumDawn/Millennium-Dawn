@@ -8,7 +8,7 @@ import re
 import sys
 from collections import defaultdict
 from dataclasses import astuple, dataclass
-from typing import Dict, FrozenSet, List, Optional, Set, Tuple
+from typing import Dict, FrozenSet, Iterable, List, Optional, Set, Tuple
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
@@ -189,18 +189,11 @@ def _blank_effect_tooltips(text: str) -> str:
     return "".join(pieces)
 
 
-def _weekly_modifier_issues(
-    idea_texts: Dict[str, str], script_texts: Dict[str, str]
-) -> List[Tuple[str, int, str]]:
-    """Find weekly modifiers on country ideas with statically permanent grants.
-
-    Timed-only ideas are exempt. An idea with a known permanent grant or no
-    statically resolved grant is reported; the latter is advisory because a
-    dynamic reference may grant it permanently.
-    """
+def _granted_ideas(script_texts: Iterable[str]) -> Tuple[Set[str], Set[str]]:
+    """Return the ideas these scripts add by name, as (timed, permanent)."""
     timed: Set[str] = set()
     permanent: Set[str] = set()
-    for raw_text in script_texts.values():
+    for raw_text in script_texts:
         if "add_idea" not in raw_text and "add_timed_idea" not in raw_text:
             continue
         text = _blank_effect_tooltips(blank_quoted_strings(blank_comments(raw_text)))
@@ -223,7 +216,19 @@ def _weekly_modifier_issues(
             permanent.update(
                 re.findall(r"\b[A-Za-z][A-Za-z0-9_.:-]*\b", _blank_nested_braces(block))
             )
+    return timed, permanent
 
+
+def _weekly_modifier_issues(
+    idea_texts: Dict[str, str], script_texts: Dict[str, str]
+) -> List[Tuple[str, int, str]]:
+    """Find weekly modifiers on country ideas with statically permanent grants.
+
+    Timed-only ideas are exempt. An idea with a known permanent grant or no
+    statically resolved grant is reported; the latter is advisory because a
+    dynamic reference may grant it permanently.
+    """
+    timed, permanent = _granted_ideas(script_texts.values())
     findings: List[Tuple[str, int, str]] = []
     idea_start = re.compile(r"([A-Za-z][A-Za-z0-9_-]*)\s*=\s*\{")
     for filepath, raw_text in idea_texts.items():
@@ -808,6 +813,7 @@ class Validator(BaseValidator):
 
     def __init__(self, *args, **kwargs):
         self.missing_name_loc = kwargs.pop("missing_name_loc", False)
+        self.missing_starting_desc = kwargs.pop("missing_starting_desc", False)
         self.unused_ideas = kwargs.pop("unused_ideas", True)
         self.suggest_consolidation = kwargs.pop("suggest_consolidation", False)
         super().__init__(*args, **kwargs)
@@ -1158,6 +1164,15 @@ class Validator(BaseValidator):
             category="loc-consolidation",
         )
 
+    def _starting_spirits(self) -> Set[str]:
+        """Return every idea `history/countries/` grants, timed or permanent."""
+        files = self._collect_files(["history/countries/*.txt"], ignore_staged=True)
+        timed, permanent = _granted_ideas(
+            FileOpener.open_text_file(path, lowercase=False, strip_comments_flag=False)
+            for path in files
+        )
+        return timed | permanent
+
     def validate_missing_localisation(
         self,
         defined_ideas: Dict[str, Tuple[str, Optional[str], Optional[str]]],
@@ -1167,11 +1182,14 @@ class Validator(BaseValidator):
 
         Hidden categories never display. Character idea_tokens render from the
         character's own name and are not in `ideas_by_file`.
+        --missing-starting-desc adds the national spirits a country file grants
+        whose `_desc` is missing or blank.
         """
         self._log_section("Checking for ideas with missing localisation keys...")
         if not ideas_by_file:
             self.log("  No idea files in scope, skipping the loc index")
             return
+        starting = self._starting_spirits() if self.missing_starting_desc else set()
 
         from validate_localisation import get_all_loc_keys
 
@@ -1182,14 +1200,37 @@ class Validator(BaseValidator):
 
         findings: List[Issue] = []
         for filepath in sorted(ideas_by_file):
-            missing: List[Tuple[str, str, str]] = []
+            missing: List[Tuple[str, str, str, str]] = []
             for idea_name in ideas_by_file[filepath]:
                 cat, name_override, _pic = defined_ideas[idea_name]
                 if cat in hidden_cats:
                     continue
                 name_key = name_override or idea_name
+                label = f"'{idea_name}' ({cat})"
                 if name_key not in loc_keys:
-                    missing.append((idea_name, cat, name_key))
+                    missing.append(
+                        (
+                            idea_name,
+                            Severity.ERROR,
+                            "missing-idea-localisation",
+                            f"{label} is missing loc key '{name_key}'",
+                        )
+                    )
+                desc = loc_keys.get(f"{name_key}_desc", "").strip('" ')
+                if (
+                    idea_name in starting
+                    and cat in self.slotless_categories
+                    and not desc
+                ):
+                    missing.append(
+                        (
+                            idea_name,
+                            Severity.WARNING,
+                            "missing-starting-desc",
+                            f"{label} is a starting spirit with no text for"
+                            f" '{name_key}_desc'",
+                        )
+                    )
             if not missing:
                 continue
 
@@ -1200,12 +1241,12 @@ class Validator(BaseValidator):
             for m in _IDEA_BLOCK_START.finditer(blank_quoted_strings(text)):
                 def_lines.setdefault(m.group(1), text.count("\n", 0, m.start()) + 1)
             rel = os.path.relpath(filepath, self.mod_path)
-            for idea_name, cat, key in missing:
+            for idea_name, severity, category, message in missing:
                 findings.append(
                     Issue(
-                        severity=Severity.ERROR,
-                        category="missing-idea-localisation",
-                        message=f"'{idea_name}' ({cat}) is missing loc key '{key}'",
+                        severity=severity,
+                        category=category,
+                        message=message,
                         file=rel,
                         line=def_lines.get(idea_name, 0),
                     )
@@ -1606,7 +1647,7 @@ class Validator(BaseValidator):
                 "Skipping loc-consolidation suggestions (pass --suggest-consolidation to enable)"
             )
 
-        if self.missing_name_loc:
+        if self.missing_name_loc or self.missing_starting_desc:
             self.validate_missing_localisation(defined_ideas, ideas_in_scope)
         else:
             self._log_section(
@@ -1629,6 +1670,13 @@ def _add_extra_args(parser):
         action="store_true",
         dest="missing_name_loc",
         help="Report ideas whose name loc key is missing (CI passes this)",
+    )
+    parser.add_argument(
+        "--missing-starting-desc",
+        action="store_true",
+        dest="missing_starting_desc",
+        help="Also warn on starting national spirits with a missing or blank _desc"
+        " (CI passes this)",
     )
     parser.add_argument(
         "--unused-ideas",

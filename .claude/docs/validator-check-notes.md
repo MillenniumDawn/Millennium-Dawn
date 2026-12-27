@@ -662,8 +662,12 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   key has no English loc shows its raw id in every tooltip that grants it. The key is the
   `name = X` override when set, otherwise the idea id. Hidden categories and character
   `idea_token` entries are exempt. The CI core batch and the nightly run pass the flag.
-  The commit hook does not, so there is no local signal. Missing `_desc` keys are not
-  checked: a description needs human text, and the game shows none when it is missing.
+  The commit hook does not, so there is no local signal.
+- `missing-starting-desc` (WARNING, opt-in `--missing-starting-desc`, passed in CI): a
+  national spirit granted with `add_ideas` or `add_timed_idea` in `history/countries/`
+  whose `X_desc` is missing or blank. The game shows nothing in its place. Grants from
+  `on_startup` and scripted effects are not followed, and spirits added later in the game
+  are not checked.
 - `loc-key-collision` (WARNING): an idea's `name = X` override resolves its name to `X`
   and its description to `X_desc`. When `X` is also a focus or decision id and resolves
   in English loc, one string silently overrides the other. Intentional sharing is allowed.

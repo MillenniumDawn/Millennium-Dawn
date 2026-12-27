@@ -76,7 +76,11 @@ BATCHES: Dict[str, Tuple[ValidatorSpec, ...]] = {
             "ideas",
             "validate_ideas.py",
             _CORE_GROUPS,
-            args=("--missing-name-loc", "--suggest-consolidation"),
+            args=(
+                "--missing-name-loc",
+                "--missing-starting-desc",
+                "--suggest-consolidation",
+            ),
         ),
         ValidatorSpec("set-variables", "validate_set_variables.py", _CORE_GROUPS),
         # Cross-references the committed vanilla_defines.txt manifest.
