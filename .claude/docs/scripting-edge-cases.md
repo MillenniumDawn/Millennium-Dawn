@@ -25,6 +25,24 @@ relevant to the effects and triggers you are changing.
   `investment_treaty_partners`. Add to both sides only when the partner is not there yet,
   and remove from both. Count agreements with `trade_agreement_partners^num`; there is
   no separate counter. `has_trade_agreement_with` is not a valid trigger.
+- Write the `value`, `index` and `break` names of `for_each_loop`, `for_loop_effect`,
+  `find_highest_in_array` and similar effects in lowercase. With an uppercase letter the
+  value and index always read 0 and the break never stops the loop, with no error in the
+  log. `any_of` and `all_of` accept either case.
+- `for_each_scope_loop` gives each entry a fixed random seed. A plain roll or pick inside it,
+  or in an effect it calls, gives the same result every time the loop runs: `random`,
+  `random_list`, `randomize_temp_variable`, `random_neighbor_state`, `random_scope_in_array`.
+  Loop with `for_each_loop` and enter `var:my_value = { }` instead. Its results change each
+  time the effect runs. Entering the same scope twice in one run still repeats them.
+- `random_list` with `seed = random` and `set_temp_variable_to_random` vary in every loop. A
+  seeded list does not cover a plain roll or pick nested inside it.
+- `on_startup` has no scope. A scripted effect called there directly errors with
+  "provided: None" and does nothing. Wrap the call in `random_country = { }`.
+- `clamp_variable` on an unset variable is a runtime error. Set the variable first, even
+  to 0.
+- A saved event target lasts for the whole effect chain. In a loop, the value from one
+  pass is still set on the next. A fired event keeps its own copy, so name the subject in
+  event text with `[my_target.GetName]`. A global variable shows whichever event wrote last.
 - There is no `has_idea = democratic_*`. Check the ruling subideology through the
   matching scripted trigger: `western_conservatism_are_in_power`,
   `western_liberals_are_in_power`, `western_social_democrats_are_in_power`, or

@@ -308,6 +308,9 @@ PR descriptions start with `## Bottom line`. Explain why when it is not obvious;
 include changed behavior and any limits, not a file-by-file narration. Keep reviews
 to findings with paths, impact, and a suggested fix. Say what was not verified.
 
+Playtest steps, test results, debug notes and port status go in the PR or issue. Do not
+commit them as files.
+
 Do not add AI attribution trailers or tool-generated footers. Follow the
 [Changelog Guide](/dev-resources/changelog-guide/) for player-facing changes.
 Skip `Changelog.txt` for internal-only work.

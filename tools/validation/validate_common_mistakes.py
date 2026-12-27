@@ -2,6 +2,7 @@
 
 import hashlib
 import os
+import re
 import sys
 from functools import partial
 from pathlib import Path
@@ -18,7 +19,14 @@ from linting.check_common_mistakes import (
     read_faction_opinions,
 )
 from operation_rules import operation_gates
-from shared_utils import get_root_dir, iter_statements, line_of, read_script
+from shared_utils import (
+    find_unquoted_block_end,
+    find_unquoted_brace_close,
+    get_root_dir,
+    iter_statements,
+    line_of,
+    read_script,
+)
 from validator_common import BaseValidator, Severity, _child_blocks, run_validator_main
 
 # What check_file reads besides the file it checks, under get_root_dir().
@@ -127,6 +135,98 @@ def _state_loops_after_annex(text):
     return found
 
 
+_NAMING_LOOP_RE = re.compile(
+    r"\b(for_each_loop|for_each_scope_loop|for_loop_effect|while_loop_effect"
+    r"|find_highest_in_array|find_lowest_in_array)\s*=\s*\{"
+)
+_LOOP_NAME_KEYS = frozenset({"value", "index", "break"})
+
+
+def _uppercase_loop_names(text):
+    """(loop, key, name, offset) for loop variables the engine cannot read back.
+
+    A loop fills `value` and `index` and reads `break` under a lowercase name. With
+    an uppercase letter in it, the value and index read 0 and the break never stops
+    the loop, with no error in the log. `any_of` and `all_of` are not affected.
+    """
+    found = []
+    for match in _NAMING_LOOP_RE.finditer(text):
+        close = find_unquoted_brace_close(text, match.end() - 1)
+        if close < 0:
+            continue
+        for key, name, _ in iter_statements(text[match.end() : close]):
+            if key in _LOOP_NAME_KEYS and name and name != name.lower():
+                found.append((match.group(1), key, name, match.start()))
+    return found
+
+
+_SCOPE_LOOP_RE = re.compile(r"\bfor_each_scope_loop\s*=\s*\{")
+_EFFECT_TOOLTIP_RE = re.compile(r"(?<![\w.:@^])effect_tooltip\s*=\s*\{")
+_NON_NEWLINE = re.compile(r"[^\n]")
+_ROLL_RE = re.compile(
+    r"\b(random|random_list|random_neighbor_state|random_scope_in_array"
+    r"|randomize_temp_variable|randomize_variable)\s*=\s*"
+)
+_EFFECT_CALL_RE = re.compile(r"\b(\w+)\s*=\s*yes\b")
+
+
+def _read_scope_roll_script(path):
+    """Blank preview effects without shifting source lines or scanning strings."""
+    text = read_script(path)
+    if "effect_tooltip" not in text:
+        return text
+    parts = []
+    start = 0
+    while match := _EFFECT_TOOLTIP_RE.search(text, start):
+        end, balanced = find_unquoted_block_end(text, match.end())
+        if not balanced:
+            break
+        parts.extend(
+            (
+                text[start : match.start()],
+                _NON_NEWLINE.sub(" ", text[match.start() : end]),
+            )
+        )
+        start = end
+    parts.append(text[start:])
+    return "".join(parts)
+
+
+def _unseeded_roll(body):
+    """The first roll in *body* that uses the scope's seed, or None."""
+    for match in _ROLL_RE.finditer(body):
+        if match.group(1) == "random_list" and body.startswith("{", match.end()):
+            close = find_unquoted_brace_close(body, match.end())
+            keys = {key for key, _, _ in iter_statements(body[match.end() + 1 : close])}
+            if "seed" in keys:
+                continue
+        return match.group(1)
+    return None
+
+
+def _roll_path(body, effects, memo, depth=3):
+    """How *body* reaches an unseeded roll: [effect, ..., roll], or None.
+
+    Calls are followed *depth* deep. Longer chains lead into new-country setup,
+    which runs once, so a fixed roll there never repeats.
+    """
+    roll = _unseeded_roll(body)
+    if roll:
+        return [roll]
+    if not depth:
+        return None
+    for match in _EFFECT_CALL_RE.finditer(body):
+        name = match.group(1)
+        if name not in effects:
+            continue
+        key = (name, depth)
+        if key not in memo:
+            memo[key] = _roll_path(effects[name], effects, memo, depth - 1)
+        if memo[key]:
+            return [name, *memo[key]]
+    return None
+
+
 def _missing_equipment_enum_entries(root, files):
     enum_path = "common/script_enums.txt"
     enum_file = Path(root) / enum_path
@@ -212,6 +312,67 @@ class Validator(BaseValidator):
             category="state-loop-after-annex",
         )
 
+    def _check_loop_names(self, files):
+        results = []
+        for path in files:
+            text = read_script(path)
+            for loop, key, name, pos in _uppercase_loop_names(text):
+                results.append(
+                    (
+                        f"{loop} uses {key} = {name}; the engine only reads "
+                        f"lowercase loop names, so use {name.lower()}",
+                        os.path.relpath(path, self.mod_path),
+                        line_of(text, pos),
+                    )
+                )
+        self._report(
+            results,
+            "No uppercase loop variable names",
+            "Loop variables with uppercase letters, which always read 0:",
+            severity=Severity.ERROR,
+            category="uppercase-loop-name",
+        )
+
+    def _check_scope_loop_rolls(self, files):
+        loops = []
+        for path in files:
+            # A focus reward runs once, so a fixed roll there never repeats.
+            if "national_focus" in Path(path).parts:
+                continue
+            text = _read_scope_roll_script(path)
+            for match in _SCOPE_LOOP_RE.finditer(text):
+                close = find_unquoted_brace_close(text, match.end() - 1)
+                if close >= 0:
+                    loops.append((path, text, match.start(), text[match.end() : close]))
+        effects, memo = {}, {}
+        if loops:
+            for path in self._collect_files(
+                ["common/scripted_effects/*.txt"], ignore_staged=True
+            ):
+                text = _read_scope_roll_script(path)
+                for name, _, start, end in _child_blocks(text, 0, len(text)):
+                    effects[name] = text[start:end]
+        results = []
+        for path, text, pos, body in loops:
+            route = _roll_path(body, effects, memo)
+            if route:
+                results.append(
+                    (
+                        f"for_each_scope_loop reaches {' > '.join(route)} without a "
+                        "seed; each entry gets the same result every time, so use "
+                        "for_each_loop and enter its value with var:",
+                        os.path.relpath(path, self.mod_path),
+                        line_of(text, pos),
+                    )
+                )
+        self._report(
+            results,
+            "No unseeded rolls in scope loops",
+            "Rolls in for_each_scope_loop that repeat the same result:",
+            severity=Severity.ERROR,
+            category="scope-loop-fixed-roll",
+        )
+
     def run_validations(self):
         self._check_operation_rules()
         files = self._collect_files(
@@ -244,6 +405,8 @@ class Validator(BaseValidator):
         else:
             focuses, decisions, flags = _scan_global_refs(self.mod_path)
         self._check_state_loops_after_annex(files)
+        self._check_loop_names(files)
+        self._check_scope_loop_rolls(files)
         errors = _missing_equipment_enum_entries(self.mod_path, files)
         shadowed, warnings = [], []
         faction_opinions = read_faction_opinions(self.mod_path)
