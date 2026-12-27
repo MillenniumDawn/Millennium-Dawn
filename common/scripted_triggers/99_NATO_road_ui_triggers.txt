@@ -171,10 +171,79 @@ NATO_road_multinational_available = {
 	}
 }
 
-# The window is for a candidate that already has partners.
+# Decisions of one country only.
+GEO_nato_pledge_available = {
+	NATO_gate_government_ok = yes
+	NOT = { GEO_nato_at_war = yes }
+	if = {
+		limit = { has_country_flag = GEO_flag_chose_atak }
+		has_completed_focus = GEO_tskinvali_attack
+	}
+}
+
+GEO_nato_carveout_available = {
+	NOT = { GEO_nato_at_war = yes }
+	custom_trigger_tooltip = {
+		tooltip = GEO_nato_pledge_done_tt
+		has_country_flag = GEO_nato_pledge
+	}
+	custom_trigger_tooltip = {
+		tooltip = GEO_nato_carveout_support_tt
+		check_variable = { NATO_gate_supporters > 2 }
+	}
+}
+
+MLV_nato_carveout_available = {
+	has_war = no
+	custom_trigger_tooltip = {
+		tooltip = MLV_nato_carveout_support_tt
+		check_variable = { NATO_gate_supporters > 2 }
+	}
+}
+
+NATO_road_normalise_turkey_available = {
+	NOT = { has_war_with = TUR }
+	NOT = { has_war_with = AZE }
+	has_stability > 0.39
+}
+
+# Member side: Ukraine or Poland while Russia is on the Road.
+NATO_road_expose_russia_visible = {
+	has_idea = NATO_member
+	country_exists = SOV
+	SOV = {
+		NOT = { has_idea = NATO_member }
+		has_country_flag = NATO_road_ipap
+	}
+	set_temp_variable = { gate_voter = THIS.id }
+	SOV = { NATO_gate_is_extra_opponent = yes }
+}
+
+NATO_road_expose_russia_available = {
+	custom_trigger_tooltip = {
+		tooltip = NATO_road_expose_russia_ready_tt
+		OR = {
+			NOT = { has_country_flag = NATO_road_expose_russia_cooldown }
+			SOV = { any_enemy_country = { is_in_europe = yes } }
+		}
+	}
+}
+
+# The window is for a candidate that already has partners, and for the member that can expose Russia.
 NATO_road_ui_available = {
-	NATO_road_visible = yes
-	check_variable = { NATO_gate_partners^num > 0 }
+	OR = {
+		AND = {
+			NATO_road_visible = yes
+			check_variable = { NATO_gate_partners^num > 0 }
+		}
+		AND = {
+			OR = {
+				original_tag = UKR
+				original_tag = POL
+			}
+			NATO_road_expose_russia_visible = yes
+		}
+	}
 }
 
 # Step ids: 1 IPAP, 2 Intensified Dialogue, 3 End Neutrality, 4 MAP request, 5 Aspirant, 6 Action Plan, 7 Ratification.
@@ -272,5 +341,68 @@ NATO_road_ui_step_possible = {
 		NATO_finish_map_visible = yes
 		NATO_finish_map_available = yes
 	}
+	else_if = {
+		limit = { check_variable = { NATO_road_ui_step = 8 } }
+		custom_trigger_tooltip = {
+			tooltip = NATO_road_ui_step_not_done_tt
+			NOT = { has_country_flag = GEO_nato_pledge }
+		}
+		has_political_power > 99.999
+		original_tag = GEO
+		NATO_road_visible = yes
+		GEO_nato_war_branch_started = yes
+		GEO_nato_pledge_available = yes
+	}
+	else_if = {
+		limit = { check_variable = { NATO_road_ui_step = 9 } }
+		custom_trigger_tooltip = {
+			tooltip = NATO_road_ui_step_not_done_tt
+			NOT = { NATO_road_ui_carveout_done = yes }
+		}
+		has_political_power > 249.999
+		NATO_road_visible = yes
+		NATO_road_ui_carveout_ready = yes
+	}
+	else_if = {
+		limit = { check_variable = { NATO_road_ui_step = 10 } }
+		custom_trigger_tooltip = {
+			tooltip = NATO_road_ui_step_not_done_tt
+			NOT = { has_country_flag = NATO_road_turkey_normalised }
+		}
+		has_political_power > 99.999
+		NATO_road_visible = yes
+		country_exists = TUR
+		NATO_road_normalise_turkey_available = yes
+	}
+	else_if = {
+		limit = { check_variable = { NATO_road_ui_step = 11 } }
+		has_political_power > 49.999
+		NATO_road_expose_russia_visible = yes
+		custom_trigger_tooltip = {
+			tooltip = NATO_road_ui_cooldown_tt
+			NOT = { has_country_flag = NATO_road_ui_expose_wait }
+		}
+		NATO_road_expose_russia_available = yes
+	}
 	else = { always = no }
+}
+
+NATO_road_ui_carveout_done = {
+	OR = {
+		has_country_flag = GEO_nato_carveout
+		has_country_flag = MLV_nato_carveout
+	}
+}
+
+NATO_road_ui_carveout_ready = {
+	if = {
+		limit = { original_tag = GEO }
+		GEO_nato_occupation_active = yes
+		GEO_nato_carveout_available = yes
+	}
+	else = {
+		original_tag = MLV
+		MLV_nato_transnistria_open = yes
+		MLV_nato_carveout_available = yes
+	}
 }

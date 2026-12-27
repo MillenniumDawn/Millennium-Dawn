@@ -273,6 +273,64 @@ NATO_road_multinational_finish = {
 	hidden_effect = { clear_array = NATO_gate_mx_joined }
 }
 
+GEO_nato_pledge_take = {
+	set_country_flag = GEO_nato_pledge
+	custom_effect_tooltip = GEO_nato_pledge_tt
+	hidden_effect = { GEO_nato_lift_provocation = yes }
+}
+
+GEO_nato_carveout_take = {
+	set_country_flag = GEO_nato_carveout
+	custom_effect_tooltip = NATO_article5_carveout_effect_tt
+	hidden_effect = {
+		set_country_flag = NATO_article5_carveout
+		705 = { set_state_flag = NATO_article5_carveout }
+		706 = { set_state_flag = NATO_article5_carveout }
+	}
+}
+
+MLV_nato_carveout_take = {
+	set_country_flag = MLV_nato_carveout
+	custom_effect_tooltip = NATO_article5_carveout_effect_tt
+	hidden_effect = {
+		set_country_flag = NATO_article5_carveout
+		149 = { set_state_flag = NATO_article5_carveout }
+	}
+}
+
+NATO_road_normalise_turkey_take = {
+	set_country_flag = NATO_road_turkey_normalised
+	add_stability = -0.05
+	remove_opinion_modifier = { target = TUR modifier = embargo_opinion }
+	remove_opinion_modifier = { target = TUR modifier = embargo }
+	TUR = {
+		remove_opinion_modifier = { target = ARM modifier = embargo_opinion }
+		remove_opinion_modifier = { target = ARM modifier = embargo }
+	}
+}
+
+NATO_road_expose_russia_take = {
+	set_country_flag = { flag = NATO_road_expose_russia_cooldown days = 1460 value = 1 }
+	set_temp_variable = { gate_vouch_gain = -5 }
+	if = {
+		limit = {
+			SOV = {
+				OR = {
+					has_war_with = UKR
+					has_war_with = ROOT
+				}
+			}
+		}
+		set_temp_variable = { gate_vouch_gain = -10 }
+		custom_effect_tooltip = NATO_road_expose_russia_war_tt
+	}
+	else = { custom_effect_tooltip = NATO_road_expose_russia_tt }
+	hidden_effect = {
+		set_temp_variable = { gate_vouch_by = ROOT.id }
+		SOV = { NATO_gate_vouch_support = yes }
+	}
+}
+
 # Redraws the window.
 NATO_road_ui_touch = {
 	if = {
@@ -285,20 +343,23 @@ NATO_road_ui_touch = {
 # Window data. Scope: the player candidate. Everything per partner is indexed like NATO_gate_partners.
 NATO_road_ui_refresh = {
 	clear_array = NATO_road_ui_cards
-	for_each_loop = {
-		array = NATO_gate_core_list
-		value = slot
-		add_to_array = { NATO_road_ui_cards = slot }
-	}
-	for_each_loop = {
-		array = NATO_gate_oppose_list
-		value = slot
-		add_to_array = { NATO_road_ui_cards = slot }
-	}
-	for_each_loop = {
-		array = NATO_gate_support_list
-		value = slot
-		add_to_array = { NATO_road_ui_cards = slot }
+	if = {
+		limit = { NOT = { has_idea = NATO_member } }
+		for_each_loop = {
+			array = NATO_gate_core_list
+			value = slot
+			add_to_array = { NATO_road_ui_cards = slot }
+		}
+		for_each_loop = {
+			array = NATO_gate_oppose_list
+			value = slot
+			add_to_array = { NATO_road_ui_cards = slot }
+		}
+		for_each_loop = {
+			array = NATO_gate_support_list
+			value = slot
+			add_to_array = { NATO_road_ui_cards = slot }
+		}
 	}
 
 	clear_array = NATO_road_ui_opinion
@@ -420,24 +481,67 @@ NATO_road_ui_refresh = {
 	# Steps of this candidate
 	clear_array = NATO_road_ui_steps
 	if = {
-		limit = { NATO_road_has_ipap = yes }
-		add_to_array = { NATO_road_ui_steps = 1 }
+		limit = { has_idea = NATO_member }
+		add_to_array = { NATO_road_ui_steps = 11 }
 	}
-	if = {
-		limit = { NATO_road_has_neutrality = yes }
-		add_to_array = { NATO_road_ui_steps = 3 }
+	else = {
+		if = {
+			limit = { NATO_road_has_ipap = yes }
+			add_to_array = { NATO_road_ui_steps = 1 }
+		}
+		if = {
+			limit = { NATO_road_has_neutrality = yes }
+			add_to_array = { NATO_road_ui_steps = 3 }
+		}
+		else = { add_to_array = { NATO_road_ui_steps = 2 } }
+		add_to_array = { NATO_road_ui_steps = 4 }
+		add_to_array = { NATO_road_ui_steps = 5 }
+		add_to_array = { NATO_road_ui_steps = 6 }
+		add_to_array = { NATO_road_ui_steps = 7 }
+		if = {
+			limit = {
+				original_tag = GEO
+				OR = {
+					GEO_nato_war_branch_started = yes
+					has_country_flag = GEO_nato_pledge
+				}
+			}
+			add_to_array = { NATO_road_ui_steps = 8 }
+		}
+		if = {
+			limit = {
+				OR = {
+					NATO_road_ui_carveout_done = yes
+					AND = {
+						original_tag = GEO
+						GEO_nato_occupation_active = yes
+					}
+					AND = {
+						original_tag = MLV
+						MLV_nato_transnistria_open = yes
+					}
+				}
+			}
+			add_to_array = { NATO_road_ui_steps = 9 }
+		}
+		if = {
+			limit = {
+				original_tag = ARM
+				country_exists = TUR
+			}
+			add_to_array = { NATO_road_ui_steps = 10 }
+		}
 	}
-	else = { add_to_array = { NATO_road_ui_steps = 2 } }
-	add_to_array = { NATO_road_ui_steps = 4 }
-	add_to_array = { NATO_road_ui_steps = 5 }
-	add_to_array = { NATO_road_ui_steps = 6 }
-	add_to_array = { NATO_road_ui_steps = 7 }
 	NATO_road_ui_touch = yes
 }
 
 # Selects the first step that is not done yet.
 NATO_road_ui_select_current = {
 	if = {
+		limit = { has_idea = NATO_member }
+		set_variable = { NATO_road_ui_step = 11 }
+	}
+	else_if = {
 		limit = { NATO_road_ui_done_6 = yes }
 		set_variable = { NATO_road_ui_step = 7 }
 	}
