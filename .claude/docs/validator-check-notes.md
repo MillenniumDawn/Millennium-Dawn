@@ -248,10 +248,11 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   `available`, or `allowed`, or a category gated that way. `is_ai = yes` nested in `OR`,
   `if`, or a tag scope is conditional. `custom_cost_text` and categories named by
   `unlock_decision_category_tooltip` are exempt.
-- `missing-decision-icon` (WARNING, opt-in `--missing-icons`, not in CI): a decision
+- `missing-decision-icon` (WARNING, opt-in `--missing-icons`, passed in CI): a decision
   `icon = X` passes if `X`, `GFX_decision_X`, or `GFX_X` exists. A category `icon = X`
   takes `GFX_decision_category_` instead. A category `picture` is the full sprite name.
-  Needs a live install to avoid vanilla noise. The flag also drives the focus-tree check.
+  Without an install, vanilla names come from `vanilla_sprites.txt`. The flag also
+  drives the focus-tree check.
 - `unannounced-decision-category` (WARNING, opt-in `--unannounced-categories`, passed in
   CI): a category whose `visible` waits on a flag, focus, idea, or variable, with no
   `unlock_decision_category_tooltip` naming it and no `unlock_decision_tooltip` naming
@@ -493,7 +494,7 @@ backlogs live in GitHub issues, not here. Pipeline rules:
     receiver's tag, income an idea earns through money-system script that reads
     `has_idea`, and tax rate changes, which count in either direction.
 - `event-corruption-pp-cost` (WARNING, opt-in with
-  `--check-corruption-pp-costs`): event options with a literal negative
+  `--check-corruption-pp-costs`, passed in CI): event options with a literal negative
   `add_political_power` and `decrease_corruption` in the choosing country, without a
   recognized local guard. Each decrease refunds 150 PP at level 1, so only a charge
   above 150 PP per decrease is reported. Event/option triggers and nested `if`
@@ -518,7 +519,7 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   Findings are review candidates, not proven content bugs. Dynamic PP costs,
   scripted-effect bodies, caller conditions, surrounding conditions in foreign scopes,
   and indirect corruption mutations are not followed. Mutually exclusive branches are
-  aggregated. These gaps keep the check opt-in. No decisions are checked.
+  aggregated. These gaps keep the check at WARNING. No decisions are checked.
 
 - `news-option-coverage` (WARNING): a visible `major = yes` news event must give
   each recipient exactly one option. Checks broadcasts with no event `trigger`
