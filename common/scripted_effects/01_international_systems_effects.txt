@@ -996,6 +996,35 @@ un_sc_new_members_re_roll = {
 	}
 }
 
+# Effect: unsc_lobby_permanent_member
+# Purpose: Wins a permanent member's backing for THIS country's seat bid
+# Parameters:
+# - v: the permanent member
+unsc_lobby_permanent_member = {
+	log = "[GetDateText]: [THIS.GetTag]: lobbied [?v.GetTag] for a permanent Security Council seat"
+	add_political_power = -250
+	custom_effect_tooltip = UNSC_lobby_member_effect_tt
+	var:v = {
+		set_country_flag = recognition_campaign_UNSC@PREV
+		add_opinion_modifier = {
+			target = PREV
+			modifier = is_trying_to_win_our_favour
+		}
+	}
+}
+
+unsc_submit_permanent_seat_application = {
+	log = "[GetDateText]: [THIS.GetTag]: applied for a permanent Security Council seat"
+	add_political_power = -100
+	set_global_flag = unsc_permanent_seat_application_active
+	set_variable = { global.unsc_permanent_seat_applicant = THIS.id }
+	set_country_flag = unsc_permanent_seat_sc_pending
+	set_global_flag = sc_action_against@THIS
+	set_temp_variable = { sc_new_vote_type = 8 }
+	set_temp_variable = { sc_new_vote_nation = THIS.id }
+	update_sc_vote = yes
+}
+
 unsc_clear_permanent_seat_lobbying = {
 	for_each_loop = {
 		array = global.p5_sc_members
@@ -2166,6 +2195,40 @@ rebuild_ga_ai_active_pool = {
 				has_political_power > 250
 			}
 			add_to_array = { global.ga_ai_active_pool = THIS }
+		}
+	}
+}
+
+# Runs with the UN queue pulse. An AI applicant files its bid once it can, otherwise it lobbies one permanent member.
+unsc_ai_permanent_seat_campaign = {
+	every_collection_element = {
+		input = { input = collection:un_general_assembly_members_collection }
+		if = {
+			limit = {
+				is_ai = yes
+				can_campaign_for_permanent_unsc_seat = yes
+			}
+			if = {
+				limit = {
+					# An aggressor's bid loses the Assembly and burns the year-long retry cooldown.
+					has_offensive_war = no
+					unsc_can_submit_permanent_seat_application = yes
+				}
+				unsc_submit_permanent_seat_application = yes
+			}
+			else = {
+				set_temp_variable = { md_lobbied = 0 }
+				for_each_loop = {
+					array = global.p5_sc_members
+					value = v
+					break = md_lobbied
+					if = {
+						limit = { unsc_can_lobby_permanent_member = yes }
+						unsc_lobby_permanent_member = yes
+						set_temp_variable = { md_lobbied = 1 }
+					}
+				}
+			}
 		}
 	}
 }
