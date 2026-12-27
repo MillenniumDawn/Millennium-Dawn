@@ -9944,6 +9944,30 @@ UKR_equipment_programs_category = {
 		}
 	}
 
+	UKR_choose_btr_line = {
+		icon = GFX_decision_icon_UKR_modernize_sov_btr70
+		fire_only_once = yes
+		ai_will_do = { base = 10 }
+
+		visible = {
+			UKR_eqp_show_apc = yes
+			UKR_choose_btr_line_shown = yes
+		}
+
+		cost = 5
+		days_remove = 30
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_choose_btr_line"
+			set_country_flag = UKR_choose_btr_line_taken
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_choose_btr_line"
+			country_event = ukraine_btr_line.1
+		}
+	}
+
 	UKR_modernize_btr_70m = {
 		icon = GFX_decision_icon_UKR_modernize_sov_btr70
 		fire_only_once = yes
@@ -9980,28 +10004,8 @@ UKR_equipment_programs_category = {
 			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_modernize_btr_70m"
 			UKR_count_sov_modernization = yes
 			army_experience = 2
-			create_equipment_variant = {
-				name = "BTR-70M"
-				type = medium_tank_amphibious_chassis_1
-				parent_version = 0
-				modules = {
-					main_armament_slot = afv_machine_gun_2
-					turret_type_slot = tank_base_tank_turret
-					reload_type_slot = manual_loading
-					suspension_type_slot = tank_wheeled_suspension_medium
-					armor_type_slot = tank_steel_armor_gen1
-					engine_type_slot = tank_diesel_engine_gen2
-					special_type_slot_1 = afv_gun_ports
-					special_type_slot_4 = tank_battlestation_1
-					special_type_slot_5 = afv_troop_capacity
-					ammunition_load_slot = machine_gun_ammo_2
-					secondary_armament_slot = afv_coax_machine_gun_2
-				}
-				upgrades = { tank_nsb_armor_upgrade = 0 }
-				icon = "GFX_UKR_LAND_AFV_Wheeled_BTR_70_BTR_70"
-				model = btr80_vehicle_entity
-				design_team = mio:UKR_kmdb_tank_manufacturer
-			}
+			UKR_sov_variant_btr_70m = yes
+			country_event = ukraine_btr_production.1
 			set_country_flag = UKR_modernize_btr_70m_flag
 		}
 	}
@@ -10043,7 +10047,7 @@ UKR_equipment_programs_category = {
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision UKR_modernize_btr_70m_kba2"
 			hidden_effect = {
-				set_temp_variable = { treasury_change = -0.01 }
+				set_temp_variable = { treasury_change = -0.02 }
 				modify_treasury_effect = yes
 			}
 			set_country_flag = UKR_modernize_btr_70m_kba2_taken
@@ -10053,29 +10057,8 @@ UKR_equipment_programs_category = {
 			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_modernize_btr_70m_kba2"
 			UKR_count_sov_modernization = yes
 			army_experience = 2
-			create_equipment_variant = {
-				name = "BTR-70M-KBA-2"
-				type = medium_tank_amphibious_chassis_1
-				parent_version = 1
-				modules = {
-					main_armament_slot = small_autocannon_2
-					turret_type_slot = tank_base_tank_turret
-					reload_type_slot = automatic_loading
-					suspension_type_slot = tank_wheeled_suspension_medium
-					armor_type_slot = tank_steel_armor_gen1
-					engine_type_slot = tank_diesel_engine_gen2
-					special_type_slot_2 = smoke_launchers
-					special_type_slot_3 = empty
-					special_type_slot_4 = tank_battlestation_2
-					special_type_slot_5 = afv_troop_capacity
-					ammunition_load_slot = mixed_autocannon_ammo_2
-					secondary_armament_slot = afv_coax_machine_gun_2
-				}
-				upgrades = { tank_nsb_armor_upgrade = 0 }
-				icon = "GFX_UKR_LAND_AFV_Wheeled_BTR_70_BTR_70_KBA2"
-				model = btr80a_vehicle_entity
-				design_team = mio:UKR_kmdb_tank_manufacturer
-			}
+			UKR_sov_variant_btr_70m_kba2 = yes
+			country_event = ukraine_btr_production.2
 			set_country_flag = UKR_modernize_btr_70m_kba2_flag
 		}
 	}
@@ -10096,7 +10079,7 @@ UKR_equipment_programs_category = {
 		}
 
 		custom_cost_trigger = { UKR_modernize_btr_70m_hrim_cost = yes }
-		custom_cost_text = cost_0_02
+		custom_cost_text = UKR_hrim_cost_text
 
 		available = { UKR_modernize_btr_70m_hrim_ready = yes }
 
@@ -10112,12 +10095,13 @@ UKR_equipment_programs_category = {
 		}
 
 		on_map_mode = map_and_decisions_view
-		days_remove = 60
+		days_remove = var:UKR_hrim_days
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision UKR_modernize_btr_70m_hrim"
 			hidden_effect = {
-				set_temp_variable = { treasury_change = -0.01 }
+				set_temp_variable = { treasury_change = UKR_hrim_cost }
+				multiply_temp_variable = { treasury_change = -1 }
 				modify_treasury_effect = yes
 			}
 			set_country_flag = UKR_modernize_btr_70m_hrim_taken
@@ -10127,31 +10111,8 @@ UKR_equipment_programs_category = {
 			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_modernize_btr_70m_hrim"
 			UKR_count_sov_modernization = yes
 			army_experience = 3
-			create_equipment_variant = {
-				name = "BTR-70M Hrim"
-				type = medium_tank_amphibious_chassis_1
-				parent_version = 1 #Current Version: 1
-				allow_without_tech = yes
-				modules = {
-					main_armament_slot = small_autocannon_2
-					turret_type_slot = tank_base_tank_turret
-					reload_type_slot = automatic_loading
-					suspension_type_slot = tank_wheeled_suspension_medium
-					armor_type_slot = tank_steel_armor_gen1
-					engine_type_slot = tank_diesel_engine_gen2
-					special_type_slot_1 = afv_atgm_gen2
-					special_type_slot_2 = smoke_launchers
-					special_type_slot_3 = afv_gun_ports
-					special_type_slot_4 = tank_battlestation_2
-					special_type_slot_5 = afv_troop_capacity
-					ammunition_load_slot = mixed_autocannon_ammo_2
-					secondary_armament_slot = crows_mg
-				}
-				upgrades = { tank_nsb_armor_upgrade = 1 }
-				icon = "GFX_UKR_LAND_AFV_Wheeled_BTR_70_BTR_70_Hrim"
-				model = btr80a_vehicle_entity
-				design_team = mio:UKR_kmdb_tank_manufacturer
-			}
+			UKR_sov_variant_btr_70m_hrim = yes
+			country_event = ukraine_btr_production.3
 			set_country_flag = UKR_modernize_btr_70m_hrim_flag
 		}
 	}
@@ -10167,7 +10128,7 @@ UKR_equipment_programs_category = {
 		}
 
 		custom_cost_trigger = { UKR_modernize_btr_7_cost = yes }
-		custom_cost_text = cost_0_02
+		custom_cost_text = UKR_btr7_cost_text
 
 		visible = {
 			UKR_eqp_show_apc = yes
@@ -10188,12 +10149,13 @@ UKR_equipment_programs_category = {
 		}
 
 		on_map_mode = map_and_decisions_view
-		days_remove = 120
+		days_remove = var:UKR_btr7_days
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision UKR_modernize_btr_7"
 			hidden_effect = {
-				set_temp_variable = { treasury_change = -0.02 }
+				set_temp_variable = { treasury_change = UKR_btr7_cost }
+				multiply_temp_variable = { treasury_change = -1 }
 				modify_treasury_effect = yes
 			}
 			set_country_flag = UKR_modernize_btr_7_taken
@@ -10203,33 +10165,7 @@ UKR_equipment_programs_category = {
 			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_modernize_btr_7"
 			UKR_count_sov_modernization = yes
 			army_experience = 3
-			create_equipment_variant = {
-				name = "BTR-7 Zakhysnyk"
-				type = medium_tank_amphibious_chassis_1
-				parent_version = 1
-				modules = {
-					main_armament_slot = afv_machine_gun_2
-					turret_type_slot = tank_base_tank_turret
-					reload_type_slot = manual_loading
-					suspension_type_slot = tank_wheeled_suspension_medium
-					armor_type_slot = tank_steel_armor_gen1
-					engine_type_slot = tank_diesel_engine_gen2
-					special_type_slot_1 = afv_atgm_gen2
-					special_type_slot_2 = smoke_launchers
-					special_type_slot_3 = afv_gun_ports
-					special_type_slot_4 = tank_battlestation_2
-					special_type_slot_5 = afv_troop_capacity
-					ammunition_load_slot = machine_gun_ammo_2
-					secondary_armament_slot = afv_coax_machine_gun_2
-				}
-				upgrades = { tank_nsb_armor_upgrade = 1 }
-				icon = "GFX_UKR_LAND_AFV_Wheeled_BTR_70_BTR_7"
-				model = btr80a_vehicle_entity
-				design_team = mio:UKR_mykolayiv_plant_tank_manufacturer
-			}
-			1086 = { #Mykolayiv
-				add_state_modifier = { modifier = { state_productivity_growth_modifier = 0.04 } }
-			}
+			UKR_btr7_create_variant = yes
 		}
 	}
 
@@ -10269,28 +10205,8 @@ UKR_equipment_programs_category = {
 			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_modernize_btr_70t"
 			UKR_count_sov_modernization = yes
 			army_experience = 3
-			create_equipment_variant = {
-				name = "BTR-70T"
-				type = medium_tank_amphibious_chassis_1
-				parent_version = 1
-				modules = {
-					main_armament_slot = afv_machine_gun_2
-					turret_type_slot = tank_base_tank_turret
-					reload_type_slot = manual_loading
-					suspension_type_slot = tank_wheeled_suspension_medium
-					armor_type_slot = tank_steel_armor_gen1
-					engine_type_slot = tank_diesel_engine_gen2
-					special_type_slot_1 = afv_gun_ports
-					special_type_slot_4 = tank_battlestation_2
-					special_type_slot_3 = empty
-					special_type_slot_5 = afv_troop_capacity
-					ammunition_load_slot = machine_gun_ammo_2
-					secondary_armament_slot = afv_coax_machine_gun_2
-				}
-				upgrades = { tank_nsb_armor_upgrade = 1 }
-				icon = "GFX_UKR_LAND_AFV_Wheeled_BTR_70_BTR_70"
-				model = btr80_vehicle_entity
-			}
+			UKR_sov_variant_btr_70t = yes
+			country_event = ukraine_btr_production.4
 			set_country_flag = UKR_modernize_btr_70t_flag
 		}
 	}
@@ -10342,30 +10258,8 @@ UKR_equipment_programs_category = {
 			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_modernize_varan"
 			UKR_count_sov_modernization = yes
 			army_experience = 3
-			create_equipment_variant = {
-				name = "Varan"
-				type = medium_tank_amphibious_chassis_1
-				parent_version = 0
-				allow_without_tech = yes
-				modules = {
-					main_armament_slot = small_autocannon_3
-					turret_type_slot = tank_base_tank_turret
-					reload_type_slot = automatic_loading
-					suspension_type_slot = tank_wheeled_suspension_medium
-					armor_type_slot = tank_steel_armor_gen2
-					engine_type_slot = tank_diesel_engine_gen2
-					special_type_slot_1 = front_mounted_engine
-					special_type_slot_2 = smoke_launchers_2
-					special_type_slot_3 = afv_gun_ports
-					special_type_slot_4 = tank_battlestation_2_thermal
-					special_type_slot_5 = afv_troop_capacity
-					ammunition_load_slot = mixed_autocannon_ammo_2
-					secondary_armament_slot = afv_atgm_gen3
-				}
-				upgrades = { tank_nsb_armor_upgrade = 0 }
-				icon = "GFX_UKR_LAND_AFV_Wheeled_Varan_Varan"
-				model = "UKR_btr3_entity"
-			}
+			UKR_sov_variant_varan = yes
+			country_event = ukraine_btr_production.5
 		}
 	}
 
@@ -10406,7 +10300,7 @@ UKR_equipment_programs_category = {
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision UKR_modernize_btr_80_kba2"
 			hidden_effect = {
-				set_temp_variable = { treasury_change = -0.01 }
+				set_temp_variable = { treasury_change = -0.02 }
 				modify_treasury_effect = yes
 			}
 			set_country_flag = UKR_modernize_btr_80_kba2_taken
@@ -10416,29 +10310,8 @@ UKR_equipment_programs_category = {
 			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_modernize_btr_80_kba2"
 			UKR_count_sov_modernization = yes
 			army_experience = 2
-			create_equipment_variant = {
-				name = "BTR-80-KBA-2"
-				type = medium_tank_amphibious_chassis_1
-				parent_version = 0
-				modules = {
-					main_armament_slot = small_autocannon_2
-					turret_type_slot = tank_base_tank_turret
-					reload_type_slot = automatic_loading
-					suspension_type_slot = tank_wheeled_suspension_medium
-					armor_type_slot = tank_steel_armor_gen2
-					engine_type_slot = tank_diesel_engine_gen2
-					special_type_slot_2 = smoke_launchers
-					special_type_slot_3 = empty
-					special_type_slot_4 = tank_battlestation_2
-					special_type_slot_5 = afv_troop_capacity
-					ammunition_load_slot = mixed_autocannon_ammo_2
-					secondary_armament_slot = afv_coax_machine_gun_2
-				}
-				upgrades = { tank_nsb_armor_upgrade = 1 }
-				icon = "GFX_UKR_LAND_AFV_Wheeled_BTR_80_BTR_80_KBA2"
-				model = btr80a_vehicle_entity
-				design_team = mio:UKR_kmdb_tank_manufacturer
-			}
+			UKR_sov_variant_btr_80_kba2 = yes
+			country_event = ukraine_btr_production.6
 			set_country_flag = UKR_modernize_btr_80_kba2_flag
 		}
 	}
@@ -10459,7 +10332,7 @@ UKR_equipment_programs_category = {
 		}
 
 		custom_cost_trigger = { UKR_modernize_btr_80m_hrim_cost = yes }
-		custom_cost_text = cost_0_02
+		custom_cost_text = UKR_hrim_cost_text
 
 		available = { UKR_modernize_btr_80m_hrim_ready = yes }
 
@@ -10475,12 +10348,13 @@ UKR_equipment_programs_category = {
 		}
 
 		on_map_mode = map_and_decisions_view
-		days_remove = 60
+		days_remove = var:UKR_hrim_days
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision UKR_modernize_btr_80m_hrim"
 			hidden_effect = {
-				set_temp_variable = { treasury_change = -0.01 }
+				set_temp_variable = { treasury_change = UKR_hrim_cost }
+				multiply_temp_variable = { treasury_change = -1 }
 				modify_treasury_effect = yes
 			}
 			set_country_flag = UKR_modernize_btr_80m_hrim_taken
@@ -10490,31 +10364,8 @@ UKR_equipment_programs_category = {
 			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_modernize_btr_80m_hrim"
 			UKR_count_sov_modernization = yes
 			army_experience = 2
-			create_equipment_variant = {
-				name = "BTR-80M Hrim"
-				type = medium_tank_amphibious_chassis_1
-				parent_version = 0 #Current Version: 1
-				allow_without_tech = yes
-				modules = {
-					main_armament_slot = small_autocannon_2
-					turret_type_slot = tank_base_tank_turret
-					reload_type_slot = automatic_loading
-					suspension_type_slot = tank_wheeled_suspension_medium
-					armor_type_slot = tank_steel_armor_gen2
-					engine_type_slot = tank_diesel_engine_gen2
-					special_type_slot_1 = afv_gun_ports
-					special_type_slot_2 = smoke_launchers
-					special_type_slot_3 = afv_atgm_gen2
-					special_type_slot_4 = tank_battlestation_2
-					special_type_slot_5 = afv_troop_capacity
-					ammunition_load_slot = mixed_autocannon_ammo_2
-					secondary_armament_slot = crows_mg
-				}
-				upgrades = { tank_nsb_armor_upgrade = 1 }
-				icon = "GFX_UKR_LAND_AFV_Wheeled_BTR_80_BTR_80_Hrim"
-				model = btr80a_vehicle_entity
-				design_team = mio:UKR_kmdb_tank_manufacturer
-			}
+			UKR_sov_variant_btr_80m_hrim = yes
+			country_event = ukraine_btr_production.7
 			set_country_flag = UKR_modernize_btr_80m_hrim_flag
 		}
 	}
@@ -10566,29 +10417,9 @@ UKR_equipment_programs_category = {
 			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_modernize_btr_80up"
 			UKR_count_sov_modernization = yes
 			army_experience = 2
-			create_equipment_variant = {
-				name = "BTR-80UP"
-				type = medium_tank_amphibious_chassis_1
-				parent_version = 0
-				modules = {
-					main_armament_slot = afv_machine_gun_2
-					turret_type_slot = tank_base_tank_turret
-					reload_type_slot = manual_loading
-					suspension_type_slot = tank_wheeled_suspension_medium
-					armor_type_slot = tank_steel_armor_gen2
-					engine_type_slot = tank_diesel_engine_gen2
-					special_type_slot_2 = smoke_launchers
-					special_type_slot_3 = empty
-					special_type_slot_4 = tank_battlestation_1
-					special_type_slot_5 = afv_troop_capacity
-					ammunition_load_slot = machine_gun_ammo_2
-					secondary_armament_slot = afv_coax_machine_gun_2
-				}
-				upgrades = { tank_nsb_armor_upgrade = 2 }
-				icon = "GFX_UKR_LAND_AFV_Wheeled_BTR_80_BTR_80"
-				model = UKR_btr3_entity
-				design_team = mio:UKR_mykolayiv_plant_tank_manufacturer
-			}
+			UKR_sov_variant_btr_80up = yes
+			country_event = ukraine_btr_production.10
+			country_event = { id = ukraine_btr_line.8 days = 60 random_days = 30 }
 		}
 	}
 
@@ -10628,28 +10459,595 @@ UKR_equipment_programs_category = {
 			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_modernize_btr_80t"
 			UKR_count_sov_modernization = yes
 			army_experience = 2
-			create_equipment_variant = {
-				name = "BTR-80T"
-				type = medium_tank_amphibious_chassis_1
-				parent_version = 0
-				modules = {
-					main_armament_slot = afv_machine_gun_2
-					turret_type_slot = tank_base_tank_turret
-					reload_type_slot = manual_loading
-					suspension_type_slot = tank_wheeled_suspension_medium
-					armor_type_slot = tank_steel_armor_gen2
-					engine_type_slot = tank_diesel_engine_gen3
-					special_type_slot_1 = afv_gun_ports
-					special_type_slot_2 = smoke_launchers
-					special_type_slot_4 = tank_battlestation_1
-					special_type_slot_5 = afv_troop_capacity
-					ammunition_load_slot = machine_gun_ammo_2
-					secondary_armament_slot = afv_coax_machine_gun_2
-				}
-				upgrades = { tank_nsb_armor_upgrade = 1 }
-				icon = "GFX_UKR_LAND_AFV_Wheeled_BTR_80_BTR_80"
-				model = btr80_vehicle_entity
+			UKR_sov_variant_btr_80t = yes
+			country_event = ukraine_btr_production.11
+		}
+	}
+
+	UKR_modernize_btr_70m_hrim_no_tech = {
+		icon = GFX_decision_icon_UKR_modernize_sov_btr70
+		fire_only_once = yes
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			UKR_eqp_show_apc = yes
+			UKR_modernize_btr_70m_hrim_no_tech_shown = yes
+		}
+
+		custom_cost_trigger = { UKR_modernize_btr_70m_hrim_no_tech_cost = yes }
+
+		custom_cost_text = development_cost_0_04_pp_10_army_5
+		ai_hint_pp_cost = 10
+
+		available = { UKR_modernize_btr_70m_hrim_no_tech_ready = yes }
+
+		modifier = {
+			research_speed_factor = 0.02
+			industrial_capacity_factory = -0.004
+		}
+
+		highlight_states = {
+			highlight_states_trigger = { state = 696 }
+			highlight_color_while_active = 3
+			highlight_color_before_active = 2
+		}
+
+		on_map_mode = map_and_decisions_view
+		days_remove = 90
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_modernize_btr_70m_hrim_no_tech"
+			set_country_flag = UKR_modernize_btr_70m_hrim_no_tech_taken_flag
+			hidden_effect = {
+				add_political_power = -10
+				army_experience = -5
+				set_temp_variable = { treasury_change = -0.04 }
+				modify_treasury_effect = yes
 			}
+			set_country_flag = UKR_modernize_btr_70m_hrim_no_tech_taken
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_modernize_btr_70m_hrim_no_tech"
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				set_technology = { tank_components_tech_3 = 1 popup = no }
+			}
+			UKR_count_sov_modernization = yes
+			army_experience = 3
+			UKR_sov_variant_btr_70m_hrim = yes
+			country_event = ukraine_btr_production.3
+			set_country_flag = UKR_modernize_btr_70m_hrim_flag
+		}
+	}
+
+	UKR_modernize_btr_70di_svitiaz = {
+		icon = GFX_decision_icon_UKR_modernize_sov_btr70
+		fire_only_once = yes
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			UKR_eqp_show_apc = yes
+			UKR_modernize_btr_70di_svitiaz_shown = yes
+		}
+
+		custom_cost_trigger = { UKR_modernize_btr_70di_svitiaz_cost = yes }
+		custom_cost_text = cost_0_02
+
+		available = { UKR_modernize_btr_70di_svitiaz_ready = yes }
+
+		on_map_mode = map_and_decisions_view
+		days_remove = 90
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_modernize_btr_70di_svitiaz"
+			hidden_effect = {
+				set_temp_variable = { treasury_change = -0.02 }
+				modify_treasury_effect = yes
+			}
+			set_country_flag = UKR_modernize_btr_70di_svitiaz_taken
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_modernize_btr_70di_svitiaz"
+			UKR_count_sov_modernization = yes
+			add_unit_bonus = {
+				name = ukr_btr70di_svitiaz
+				communications_company = {
+					max_organisation = 0.1
+					defense = 0.1
+				}
+			}
+		}
+	}
+
+	UKR_modernize_bmm70_kovcheh = {
+		icon = GFX_decision_icon_UKR_modernize_sov_btr70
+		fire_only_once = yes
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			UKR_eqp_show_apc = yes
+			UKR_modernize_bmm70_kovcheh_shown = yes
+		}
+
+		custom_cost_trigger = { UKR_modernize_bmm70_kovcheh_cost = yes }
+		custom_cost_text = cost_0_02
+
+		available = { UKR_modernize_bmm70_kovcheh_ready = yes }
+
+		on_map_mode = map_and_decisions_view
+		days_remove = 90
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_modernize_bmm70_kovcheh"
+			hidden_effect = {
+				set_temp_variable = { treasury_change = -0.02 }
+				modify_treasury_effect = yes
+			}
+			set_country_flag = UKR_modernize_bmm70_kovcheh_taken
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_modernize_bmm70_kovcheh"
+			UKR_count_sov_modernization = yes
+			add_unit_bonus = {
+				name = ukr_bmm70_kovcheh
+				combat_service_support_company = {
+					casualty_trickleback = 0.05
+					experience_loss_factor = -0.05
+				}
+			}
+		}
+	}
+
+	UKR_modernize_brem7k = {
+		icon = GFX_decision_icon_UKR_modernize_sov_btr70
+		fire_only_once = yes
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			UKR_eqp_show_apc = yes
+			UKR_modernize_brem7k_shown = yes
+		}
+
+		custom_cost_trigger = { UKR_modernize_brem7k_cost = yes }
+		custom_cost_text = cost_0_02
+
+		available = { UKR_modernize_brem7k_ready = yes }
+
+		on_map_mode = map_and_decisions_view
+		days_remove = 90
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_modernize_brem7k"
+			hidden_effect = {
+				set_temp_variable = { treasury_change = -0.02 }
+				modify_treasury_effect = yes
+			}
+			set_country_flag = UKR_modernize_brem7k_taken
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_modernize_brem7k"
+			UKR_count_sov_modernization = yes
+			add_unit_bonus = {
+				name = ukr_brem7k
+				combat_maintenance_company = {
+					equipment_capture_factor = 0.03
+					recovery = 0.05
+					reliability_factor = 0.03
+				}
+				hq_maintenance = {
+					equipment_capture_factor = 0.02
+					reliability_factor = 0.02
+				}
+			}
+		}
+	}
+
+	UKR_modernize_varan_no_tech = {
+		icon = GFX_decision_icon_UKR_modernize_sov_btr70
+		fire_only_once = yes
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		custom_cost_trigger = { UKR_modernize_varan_no_tech_cost = yes }
+		custom_cost_text = development_cost_0_04_pp_10_army_5
+		ai_hint_pp_cost = 10
+
+		visible = {
+			UKR_eqp_show_apc = yes
+			UKR_modernize_varan_no_tech_shown = yes
+		}
+
+		available = { UKR_modernize_varan_no_tech_ready = yes }
+
+		modifier = {
+			research_speed_factor = 0.02
+			industrial_capacity_factory = -0.004
+		}
+
+		highlight_states = {
+			highlight_states_trigger = { state = 698 }
+			highlight_color_while_active = 3
+			highlight_color_before_active = 2
+		}
+
+		on_map_mode = map_and_decisions_view
+		days_remove = 180
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_modernize_varan_no_tech"
+			set_country_flag = UKR_modernize_varan_no_tech_taken_flag
+			hidden_effect = {
+				add_political_power = -10
+				army_experience = -5
+				set_temp_variable = { treasury_change = -0.04 }
+				modify_treasury_effect = yes
+			}
+			set_country_flag = UKR_modernize_varan_no_tech_taken
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_modernize_varan_no_tech"
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				set_technology = { small_autocannon_tech_3 = 1 Heavy_Anti_tank_3 = 1 popup = no }
+			}
+			UKR_count_sov_modernization = yes
+			army_experience = 3
+			UKR_sov_variant_varan = yes
+			country_event = ukraine_btr_production.5
+			set_country_flag = UKR_varan_developed_flag
+			UKR_varan_check_hulls = yes
+		}
+	}
+
+	UKR_varan_order_battalion = {
+		icon = GFX_decision_icon_UKR_modernize_sov_btr70
+		ai_will_do = { base = 5 }
+
+		visible = {
+			UKR_eqp_show_apc = yes
+			UKR_varan_order_battalion_shown = yes
+		}
+
+		available = { UKR_varan_order_battalion_ready = yes }
+
+		days_re_enable = 30
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_varan_order_battalion"
+			set_country_flag = UKR_varan_mission_flag
+			activate_mission = UKR_varan_hulls_mission
+		}
+	}
+
+	UKR_modernize_btr_80m_hrim_no_tech = {
+		icon = GFX_decision_icon_UKR_modernize_sov_btr70
+		fire_only_once = yes
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			UKR_eqp_show_apc = yes
+			UKR_modernize_btr_80m_hrim_no_tech_shown = yes
+		}
+
+		custom_cost_trigger = { UKR_modernize_btr_80m_hrim_no_tech_cost = yes }
+
+		custom_cost_text = development_cost_0_04_pp_10_army_5
+		ai_hint_pp_cost = 10
+
+		available = { UKR_modernize_btr_80m_hrim_no_tech_ready = yes }
+
+		modifier = {
+			research_speed_factor = 0.02
+			industrial_capacity_factory = -0.004
+		}
+
+		highlight_states = {
+			highlight_states_trigger = { state = 696 }
+			highlight_color_while_active = 3
+			highlight_color_before_active = 2
+		}
+
+		on_map_mode = map_and_decisions_view
+		days_remove = 90
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_modernize_btr_80m_hrim_no_tech"
+			set_country_flag = UKR_modernize_btr_80m_hrim_no_tech_taken_flag
+			hidden_effect = {
+				add_political_power = -10
+				army_experience = -5
+				set_temp_variable = { treasury_change = -0.04 }
+				modify_treasury_effect = yes
+			}
+			set_country_flag = UKR_modernize_btr_80m_hrim_no_tech_taken
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_modernize_btr_80m_hrim_no_tech"
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				set_technology = { tank_components_tech_3 = 1 popup = no }
+			}
+			UKR_count_sov_modernization = yes
+			army_experience = 2
+			UKR_sov_variant_btr_80m_hrim = yes
+			country_event = ukraine_btr_production.7
+			set_country_flag = UKR_modernize_btr_80m_hrim_flag
+		}
+	}
+
+	UKR_modernize_btr_80um_rohan = {
+		icon = GFX_decision_icon_UKR_modernize_sov_btr70
+		fire_only_once = yes
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			UKR_eqp_show_ifv = yes
+			UKR_modernize_btr_80um_rohan_shown = yes
+		}
+
+		custom_cost_trigger = { UKR_modernize_btr_80um_rohan_cost = yes }
+		custom_cost_text = cost_0_03
+
+		available = { UKR_modernize_btr_80um_rohan_ready = yes }
+
+		on_map_mode = map_and_decisions_view
+		days_remove = 150
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_modernize_btr_80um_rohan"
+			hidden_effect = {
+				set_temp_variable = { treasury_change = -0.03 }
+				modify_treasury_effect = yes
+			}
+			set_country_flag = UKR_modernize_btr_80um_rohan_taken
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_modernize_btr_80um_rohan"
+			UKR_count_domestic_development = yes
+			UKR_sov_variant_btr_80um_rohan = yes
+			country_event = ukraine_btr_production.8
+			country_event = { id = ukraine_btr_line.4 days = 30 }
+		}
+	}
+
+	UKR_modernize_btr_80um_rohan_no_tech = {
+		icon = GFX_decision_icon_UKR_modernize_sov_btr70
+		fire_only_once = yes
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			UKR_eqp_show_ifv = yes
+			UKR_modernize_btr_80um_rohan_no_tech_shown = yes
+		}
+
+		custom_cost_trigger = { UKR_modernize_btr_80um_rohan_no_tech_cost = yes }
+		custom_cost_text = development_cost_0_05_pp_10_army_7
+		ai_hint_pp_cost = 10
+
+		available = { UKR_modernize_btr_80um_rohan_no_tech_ready = yes }
+
+		on_map_mode = map_and_decisions_view
+		days_remove = 225
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_modernize_btr_80um_rohan_no_tech"
+			set_country_flag = UKR_modernize_btr_80um_rohan_no_tech_taken_flag
+			hidden_effect = {
+				add_political_power = -10
+				army_experience = -7
+				set_temp_variable = { treasury_change = -0.05 }
+				modify_treasury_effect = yes
+			}
+			set_country_flag = UKR_modernize_btr_80um_rohan_no_tech_taken
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_modernize_btr_80um_rohan_no_tech"
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				set_technology = { assault_gun_tech_2 = 1 popup = no }
+			}
+			UKR_count_domestic_development = yes
+			UKR_sov_variant_btr_80um_rohan = yes
+			country_event = ukraine_btr_production.8
+			country_event = { id = ukraine_btr_line.4 days = 30 }
+		}
+	}
+
+	UKR_produce_bmp3_unlicensed = {
+		icon = GFX_decision_icon_UKR_modernize_sov_btr70
+		fire_only_once = yes
+
+		ai_will_do = {
+			base = 10
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		visible = {
+			UKR_eqp_show_ifv = yes
+			UKR_produce_bmp3_unlicensed_shown = yes
+		}
+		custom_cost_trigger = { UKR_produce_bmp3_unlicensed_cost = yes }
+		custom_cost_text = cost_0_05
+
+		available = { UKR_produce_bmp3_unlicensed_ready = yes }
+
+		on_map_mode = map_and_decisions_view
+		days_remove = 180
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_produce_bmp3_unlicensed"
+			hidden_effect = {
+				set_temp_variable = { treasury_change = -0.05 }
+				modify_treasury_effect = yes
+			}
+			set_country_flag = UKR_produce_bmp3_unlicensed_taken
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove UKR_produce_bmp3_unlicensed"
+			UKR_sov_variant_bmp3_kharkiv = yes
+			country_event = ukraine_btr_production.9
+			SOV = { country_event = { id = ukraine_btr_line.5 days = 7 } }
+		}
+	}
+
+	UKR_btr70_hulls_to_btr3 = {
+		icon = GFX_decision_icon_UKR_develop_domestic_btr3
+
+		ai_will_do = { base = 5 }
+
+		visible = {
+			UKR_eqp_show_apc = yes
+			UKR_btr70_hulls_to_btr3_shown = yes
+		}
+
+		available = { UKR_btr70_hulls_to_btr3_ready = yes }
+
+		days_re_enable = 90
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_btr70_hulls_to_btr3"
+			set_country_flag = UKR_btr70_hulls_mission_flag
+			activate_mission = UKR_btr70_hulls_mission
+		}
+	}
+
+	UKR_varan_hulls_mission = {
+		icon = GFX_decision_icon_UKR_modernize_sov_btr70
+		activation = { always = no }
+
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = UKR_btr70_hulls_in_stock_tt
+				if = {
+					limit = { has_dlc = "No Step Back" }
+					has_equipment = { medium_tank_amphibious_chassis_1 > 39 }
+				}
+				else = { has_equipment = { APC_3 > 39 } }
+			}
+		}
+
+		days_mission_timeout = 120
+		days_remove = 1
+		selectable_mission = no
+		is_good = yes
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_varan_hulls_mission"
+			clr_country_flag = UKR_varan_mission_flag
+			set_country_flag = UKR_varan_delivering_flag
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				add_equipment_to_stockpile = { type = medium_tank_amphibious_chassis_1 variant_name = "BTR-70" amount = -40 producer = SOV }
+			}
+			else = { add_equipment_to_stockpile = { type = APC_3 amount = -40 } }
+			subtract_from_variable = { UKR_btr70_hulls_left = 40 }
+			set_temp_variable = { treasury_change = -0.08 }
+			modify_treasury_effect = yes
+			country_event = { id = ukraine_varan.3 days = 90 }
+		}
+
+		timeout_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision timeout UKR_varan_hulls_mission"
+			clr_country_flag = UKR_varan_mission_flag
+			country_event = ukraine_varan.4
+		}
+	}
+
+	UKR_btr70_hulls_mission = {
+		icon = GFX_decision_icon_UKR_develop_domestic_btr3
+		activation = { always = no }
+
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = UKR_btr70_hulls_in_stock_tt
+				if = {
+					limit = { has_dlc = "No Step Back" }
+					has_equipment = { medium_tank_amphibious_chassis_1 > 39 }
+				}
+				else = { has_equipment = { APC_3 > 39 } }
+			}
+		}
+
+		days_mission_timeout = 90
+		days_remove = 1
+		selectable_mission = no
+		is_good = yes
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision UKR_btr70_hulls_mission"
+			clr_country_flag = UKR_btr70_hulls_mission_flag
+			set_country_flag = UKR_btr70_conversion_running_flag
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				add_equipment_to_stockpile = { type = medium_tank_amphibious_chassis_1 variant_name = "BTR-70" amount = -40 producer = SOV }
+			}
+			else = { add_equipment_to_stockpile = { type = APC_3 amount = -40 } }
+			698 = {
+				if = {
+					limit = { arms_factory > 0 }
+					remove_building = { type = arms_factory level = 1 }
+				}
+			}
+			subtract_from_variable = { UKR_btr70_hulls_left = 40 }
+			UKR_varan_check_hulls = yes
+			set_temp_variable = { treasury_change = -0.04 }
+			modify_treasury_effect = yes
+			country_event = { id = ukraine_btr70_hulls.1 days = 90 }
+		}
+
+		timeout_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision timeout UKR_btr70_hulls_mission"
+			clr_country_flag = UKR_btr70_hulls_mission_flag
+			country_event = ukraine_btr70_hulls.2
 		}
 	}
 
