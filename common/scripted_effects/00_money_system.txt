@@ -4159,14 +4159,7 @@ calculate_int_investments_rate = {
 	#This is how much money we get back in a year, converted to weekly
 	set_variable = { int_investments_rate = { value = int_investments multiply = roi_rate multiply = 0.019 clamp = { min = 0 max = @math_expressions_max } } }
 
-	# Mode 1 reinvests everything, mode 2 half, any other mode collects everything
-	set_variable = {
-		int_investments_reinvest_rate = {
-			value = { value = int_reinvest_mode equals = 1 }
-			add = { value = int_reinvest_mode equals = 2 multiply = 0.5 }
-			multiply = int_investments_rate
-		}
-	}
+	set_variable = { int_investments_reinvest_rate = { value = int_investments_rate multiply = int_reinvest_rate } }
 	set_variable = { int_investments_collected_rate = { value = int_investments_rate subtract = int_investments_reinvest_rate } }
 }
 
@@ -4378,10 +4371,10 @@ update_display = {
 			value = 6
 			subtract = interest_rate
 			multiply = 0.03
-			clamp = { min = 0 max = 0.15 }
-			min = { value = 1 subtract = debt_ratio multiply = 0.3 }
+			clamp = { min = 0 max = 0.05 }
+			min = { value = 1 subtract = debt_ratio multiply = 0.1 }
 			subtract = { value = inflation_rate_var subtract = 0.04 clamp = { min = 0 max = 0.15 } }
-			clamp = { min = 0 max = 0.15 }
+			clamp = { min = 0 max = 0.05 }
 		}
 	}
 	set_variable = { ai_budget_balance = { value = display_income multiply = ai_deficit_room add = treasury_rate_with_interest } }
