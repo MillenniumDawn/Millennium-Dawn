@@ -6,7 +6,7 @@ loading the steps. Keep the trigger short. Link to the relevant section in
 references. Keep model choices in `.claude/agents/`.
 
 Run `python3 .claude/check_skills.py` from the repo root to check names,
-descriptions and local file references. For clients that discover `.agents/skills/`,
+descriptions, local file references and unlisted `.claude/docs/` files. For clients that discover `.agents/skills/`,
 run it with `--link` once per checkout. This links the whole directory, including scripts and references,
 without tracking a symlink in Git. It saves an existing directory as
 `.agents/skills.backup` and refuses to overwrite a backup or redirect another link.
