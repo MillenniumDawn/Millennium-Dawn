@@ -5,18 +5,19 @@ Scripted map modes live in `common/map_modes/`. Engine keys are in
 
 ## Colorblind rules
 
-`tools/tests/content/map_mode_palette_test.py` enforces these. Add every new mode to its
-`MAP_MODES` table, or the test fails. Colors are simulated with the Machado (2009)
-matrices at full severity and compared with CIEDE2000 (ΔE).
+`tools/tests/content/map_mode_palette_test.py` enforces these on every mode in the folder.
+It reads the kind from the colors: five or more that only get brighter are a ramp, and
+the rest are categorical. Colors are simulated with the Machado (2009) matrices at full
+severity and compared with CIEDE2000 (ΔE).
 
 - **Categorical modes.** One palette. Any two colors of one mode stay at least ΔE 10
   apart under normal vision and ΔE 15 under protanopia, deuteranopia, and tritanopia.
 - **Ramps.** Bands run from worst to best in code order, brightness rises
   every step, and neighbors stay ΔE 10 apart under all four visions. Darker is worse.
   Use one band per legend line, with thresholds that match the legend text.
-- **Ruling Party.** Its 25 colors (24 parties and a fallback) cannot reach ΔE 15, so
-  the bar is ΔE 10 under all four visions. Keep each party near its outlook's hue
-  family when retuning.
+- **Crowded modes.** 20 or more colors cannot reach ΔE 15, so the bar is ΔE 10 under all
+  four visions. In the Ruling Party mode, keep each party near its outlook's hue family
+  when retuning.
 - Never lower a bar to pass. Merge or cut categories instead, as the EU mode does by
   grouping nine offices into five tiers.
 
