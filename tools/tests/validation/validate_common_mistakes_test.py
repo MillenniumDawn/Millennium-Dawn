@@ -366,6 +366,16 @@ _SCOPE_LOOP_ROLL_CASES = {
         None,
     ),
     "random value": ("set_temp_variable_to_random = { var = x max = 100 }", "", None),
+    "neighbor pick": (
+        _SEEDED % "random_neighbor_state = { add_manpower = 1 }",
+        "",
+        "random_neighbor_state",
+    ),
+    "array pick": (
+        "random_scope_in_array = { array = tst add_stability = 0.1 }",
+        "",
+        "random_scope_in_array",
+    ),
 }
 
 
@@ -387,6 +397,15 @@ def test_unseeded_roll_in_scope_loop(tmp_path, body, helpers, route):
     )
     if route:
         assert f"reaches {route} without a seed" in found[0].message
+
+
+def test_roll_in_scope_loop_of_a_focus_is_ignored(tmp_path):
+    _write(tmp_path, "common/national_focus/tst.txt", _SCOPE_LOOP.format(_ROLL))
+
+    validator = _validator(tmp_path)
+    validator.run_validations()
+
+    assert not [i for i in validator._issues if i.category == "scope-loop-fixed-roll"]
 
 
 def _findings(validator):

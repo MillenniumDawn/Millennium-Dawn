@@ -29,11 +29,13 @@ relevant to the effects and triggers you are changing.
   `find_highest_in_array` and similar effects in lowercase. With an uppercase letter the
   value and index always read 0 and the break never stops the loop, with no error in the
   log. `any_of` and `all_of` accept either case.
-- `for_each_scope_loop` gives each entry a fixed random seed. `random`, a plain
-  `random_list` and `randomize_temp_variable` inside it, or in an effect it calls, give the
-  same result every time. Use `random_list` with `seed = random`, or
-  `set_temp_variable_to_random` and a comparison. A seeded list does not cover a plain roll
-  nested inside it.
+- `for_each_scope_loop` gives each entry a fixed random seed. A plain roll or pick inside it,
+  or in an effect it calls, gives the same result every time the loop runs: `random`,
+  `random_list`, `randomize_temp_variable`, `random_neighbor_state`, `random_scope_in_array`.
+  Loop with `for_each_loop` and enter `var:my_value = { }` instead. Its results change each
+  time the effect runs. Entering the same scope twice in one run still repeats them.
+- `random_list` with `seed = random` and `set_temp_variable_to_random` vary in every loop. A
+  seeded list does not cover a plain roll or pick nested inside it.
 - `on_startup` has no scope. A scripted effect called there directly errors with
   "provided: None" and does nothing. Wrap the call in `random_country = { }`.
 - `clamp_variable` on an unset variable is a runtime error. Set the variable first, even

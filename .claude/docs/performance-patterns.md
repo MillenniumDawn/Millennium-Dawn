@@ -67,11 +67,11 @@ for 29 misses in every decision. Give each country an array of its own targets, 
 when control changes, and point `target_array` at it:
 
 ```
-target_array = STALKER_controlled_zones
+target_array = my_controlled_targets
 ```
 
 Countries with an empty array have no targets, so the `target_root_trigger` that filtered
-them goes too. When only one state can qualify, use `targets = { 698 }`.
+them goes too. When only one state can qualify, use `targets = { <state id> }`.
 
 ## `ai_strategy` enable math
 

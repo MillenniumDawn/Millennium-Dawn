@@ -1,6 +1,6 @@
 # Author(s): Doolittle
 # AI International Recognition effects
-# Called from on_monthly. Scoping: for_each_scope_loop over global.Unrecognised_States, so THIS = unrecognized nation.
+# Called from on_monthly. Scoping: loops over global.Unrecognised_States, so THIS = unrecognized nation.
 #cycle to see if we should do anything at all
 recog_ai_monthly = {
 	if = {
@@ -8,36 +8,39 @@ recog_ai_monthly = {
 		log = "[GetDateText]: GLOBAL: Recognition AI monthly tick — [?global.Unrecognised_States^num] unrecognized states"
 	}
 
-	for_each_scope_loop = {
+	# Not for_each_scope_loop: there each state would get the same candidate every month.
+	for_each_loop = {
 		array = global.Unrecognised_States
-
-		if = {
-			limit = {
-				is_ai = yes
-				is_subject = no
-				has_civil_war = no
-				has_idea = lacks_international_recognition
-				NOT = { has_country_flag = recog_ai_cooldown }
-			}
-			# Per-month action probability — staggers NSAs so they don't all campaign on the
-			# same tick. With the 90-day post-action cooldown, this works out to a little over
-			# one action a year per NSA, spread evenly instead of bunched on month 1.
-			random_list = {
-				seed = random
-				15 = {
-					recog_ai_evaluate_actions = yes
+		value = unrecognised_state
+		var:unrecognised_state = {
+			if = {
+				limit = {
+					is_ai = yes
+					is_subject = no
+					has_civil_war = no
+					has_idea = lacks_international_recognition
+					NOT = { has_country_flag = recog_ai_cooldown }
 				}
-				85 = { }
+				# Per-month action probability — staggers NSAs so they don't all campaign on the
+				# same tick. With the 90-day post-action cooldown, this works out to a little over
+				# one action a year per NSA, spread evenly instead of bunched on month 1.
+				random_list = {
+					seed = random
+					15 = {
+						recog_ai_evaluate_actions = yes
+					}
+					85 = { }
+				}
 			}
-		}
 
-		if = {
-			limit = {
-				has_civil_war = no
-				has_idea = lacks_international_recognition
-				country_exists = THIS
+			if = {
+				limit = {
+					has_civil_war = no
+					has_idea = lacks_international_recognition
+					country_exists = THIS
+				}
+				recog_ai_consider_grants = yes
 			}
-			recog_ai_consider_grants = yes
 		}
 	}
 }

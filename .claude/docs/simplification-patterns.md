@@ -41,8 +41,6 @@ Keep timed cooldowns, and a flag for a past event that nothing else records.
 - Loop the system's array once and call each step inside that loop. Do not add a
   per-country `on_monthly` for work one loop can do.
 
-Reference: `STALKER_monthly_pulse` and `STALKER_deliver_dated_choices`.
-
 ## Repeated guards and tails
 
 - Name a guard that three or more events or decisions share as a scripted trigger.
@@ -55,9 +53,9 @@ Reference: `STALKER_monthly_pulse` and `STALKER_deliver_dated_choices`.
   `multiply = 0.1` and `add = { value = X multiply = 0.9 }`. No temp variable is needed.
 - End a change with one shared effect that clamps and refreshes, not a copy of those
   lines in every option.
-- Let effects show themselves. Give a variable change one shared `tooltip =` key, such as
-  `STALKER_zone_containment_change_tt`, and put only bookkeeping in `hidden_effect`. Keep
-  `custom_effect_tooltip` for what the numbers cannot say.
+- Let effects show themselves. Give each variable one shared `tooltip =` key for its
+  changes, such as `my_variable_change_tt`, and put only bookkeeping in `hidden_effect`.
+  Keep `custom_effect_tooltip` for what the numbers cannot say.
 - Two options with the same name and effects but different tooltips are one option. Pick
   the tooltip with `if` and `else`.
 

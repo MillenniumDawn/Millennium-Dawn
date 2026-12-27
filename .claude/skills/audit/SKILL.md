@@ -73,7 +73,7 @@ starts here, before reading for style. Count first, then report:
    decisions the AI can alternate between, and an open membership every AI country joins.
 8. **Style.** Report more than about 15 decisions in one category, decisions with no
    section comments, and a hand-written tooltip that repeats numbers the effects can show.
-   Compare with `common/decisions/Spain.txt` and `events/Spain.txt`.
+   Compare with finished content of the same kind.
 9. **Dead paths.** Check date and counter conditions against each other. A branch whose
    conditions can never be true together is dead, with its events and localisation.
 

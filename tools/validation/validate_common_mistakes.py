@@ -161,7 +161,8 @@ def _uppercase_loop_names(text):
 
 _SCOPE_LOOP_RE = re.compile(r"\bfor_each_scope_loop\s*=\s*\{")
 _ROLL_RE = re.compile(
-    r"\b(random|random_list|randomize_temp_variable|randomize_variable)\s*=\s*"
+    r"\b(random|random_list|random_neighbor_state|random_scope_in_array"
+    r"|randomize_temp_variable|randomize_variable)\s*=\s*"
 )
 _EFFECT_CALL_RE = re.compile(r"\b(\w+)\s*=\s*yes\b")
 
@@ -310,6 +311,9 @@ class Validator(BaseValidator):
     def _check_scope_loop_rolls(self, files):
         loops = []
         for path in files:
+            # A focus reward runs once, so a fixed roll there never repeats.
+            if "national_focus" in Path(path).parts:
+                continue
             text = read_script(path)
             for match in _SCOPE_LOOP_RE.finditer(text):
                 close = find_unquoted_brace_close(text, match.end() - 1)
@@ -331,7 +335,7 @@ class Validator(BaseValidator):
                     (
                         f"for_each_scope_loop reaches {' > '.join(route)} without a "
                         "seed; each entry gets the same result every time, so use "
-                        "random_list with seed = random",
+                        "for_each_loop and enter its value with var:",
                         os.path.relpath(path, self.mod_path),
                         line_of(text, pos),
                     )
