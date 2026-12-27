@@ -1,23 +1,22 @@
 add_namespace = STALKER
 
 # Core Zone
+
 country_event = {
 	id = STALKER.1
 	title = STALKER.1.t
 	desc = {
-		trigger = { var:global.STALKER_event_zone = { check_variable = { STALKER_zone_id = 1 } } }
+		trigger = { check_variable = { global.STALKER_event_zone_id = 1 } }
 		text = STALKER.1.d
 	}
 	desc = {
-		trigger = { var:global.STALKER_event_zone = { check_variable = { STALKER_zone_id = 27 } } }
+		trigger = { check_variable = { global.STALKER_event_zone_id = 27 } }
 		text = STALKER.1.d_lake_mungo
 	}
 	desc = {
 		trigger = {
-			var:global.STALKER_event_zone = {
-				NOT = { check_variable = { STALKER_zone_id = 1 } }
-				NOT = { check_variable = { STALKER_zone_id = 27 } }
-			}
+			NOT = { check_variable = { global.STALKER_event_zone_id = 1 } }
+			NOT = { check_variable = { global.STALKER_event_zone_id = 27 } }
 		}
 		text = STALKER.1.d_global
 	}
@@ -25,10 +24,8 @@ country_event = {
 	is_triggered_only = yes
 
 	trigger = {
-		STALKER_scenario_enabled = yes
 		has_event_target = STALKER_zone_event_target
 		event_target:STALKER_zone_event_target = {
-			STALKER_is_zone_location = yes
 			has_state_flag = STALKER_zone_policy_pending
 			is_controlled_by = ROOT
 		}
@@ -53,8 +50,7 @@ country_event = {
 				event_target:STALKER_zone_event_target = {
 					clr_state_flag = STALKER_zone_policy_pending
 					add_to_variable = { STALKER_zone_containment = 30 }
-					STALKER_clamp_zone_society = yes
-					controller = { STALKER_refresh_zone_administration = yes }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -78,8 +74,7 @@ country_event = {
 				event_target:STALKER_zone_event_target = {
 					clr_state_flag = STALKER_zone_policy_pending
 					add_to_variable = { STALKER_zone_exploitation = 30 }
-					STALKER_clamp_zone_society = yes
-					controller = { STALKER_refresh_zone_administration = yes }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -95,14 +90,7 @@ country_event = {
 	is_triggered_only = yes
 	minor_flavor = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_event_target = STALKER_zone_event_target
-		event_target:STALKER_zone_event_target = {
-			STALKER_is_active_zone_anchor = yes
-			is_controlled_by = ROOT
-		}
-	}
+	trigger = { STALKER_controls_event_zone = yes }
 
 	option = {
 		name = STALKER.2.a
@@ -111,34 +99,18 @@ country_event = {
 
 	option = {
 		name = STALKER.2.b
-		trigger = {
-			NOT = { has_political_power < 50 }
-			has_event_target = STALKER_zone_event_target
-			event_target:STALKER_zone_event_target = {
-				STALKER_is_active_zone_anchor = yes
-				is_controlled_by = ROOT
-			}
-		}
+		trigger = { NOT = { has_political_power < 50 } }
 		log = "[GetDateText]: [This.GetTag]: STALKER.2.b executed"
 		custom_effect_tooltip = STALKER.2.b_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					NOT = { has_political_power < 50 }
-					has_event_target = STALKER_zone_event_target
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-				}
+				limit = { STALKER_controls_event_zone = yes }
 				add_political_power = -50
 				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_containment = 15 }
 					add_to_variable = { STALKER_zone_activity = -10 }
 					add_to_variable = { STALKER_zone_exploitation = -5 }
-					STALKER_clamp_zone_society = yes
-					clamp_variable = { var = STALKER_zone_activity min = 0 max = 100 }
-					ROOT = { STALKER_refresh_zone_administration = yes }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -154,32 +126,17 @@ country_event = {
 
 	option = {
 		name = STALKER.2.c
-		trigger = {
-			NOT = { has_political_power < 25 }
-			has_event_target = STALKER_zone_event_target
-			event_target:STALKER_zone_event_target = {
-				STALKER_is_active_zone_anchor = yes
-				is_controlled_by = ROOT
-			}
-		}
+		trigger = { NOT = { has_political_power < 25 } }
 		log = "[GetDateText]: [This.GetTag]: STALKER.2.c executed"
 		custom_effect_tooltip = STALKER.2.c_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					NOT = { has_political_power < 25 }
-					has_event_target = STALKER_zone_event_target
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-				}
+				limit = { STALKER_controls_event_zone = yes }
 				add_political_power = -25
 				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_exploitation = 15 }
 					add_to_variable = { STALKER_zone_containment = -5 }
-					STALKER_clamp_zone_society = yes
-					ROOT = { STALKER_refresh_zone_administration = yes }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -201,33 +158,20 @@ country_event = {
 	picture = GFX_libya_militia_training
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_event_target = STALKER_zone_event_target
-		event_target:STALKER_zone_event_target = {
-			STALKER_is_active_zone_anchor = yes
-			is_controlled_by = ROOT
-		}
-	}
+	trigger = { STALKER_controls_event_zone = yes }
 
 	option = {
 		name = STALKER.3.a
 		log = "[GetDateText]: [This.GetTag]: STALKER.3.a executed"
 		custom_effect_tooltip = STALKER.3.a_tt
 		hidden_effect = {
-			event_target:STALKER_zone_event_target = {
-				if = {
-					limit = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-					if = {
-						limit = { check_variable = { STALKER_zone_id = 1 } }
-						add_to_variable = { STALKER_zone_duty = 10 }
-						add_to_variable = { STALKER_zone_freedom = -15 }
-					}
+			if = {
+				limit = { STALKER_controls_event_zone = yes }
+				event_target:STALKER_zone_event_target = {
+					add_to_variable = { STALKER_zone_duty = 10 }
+					add_to_variable = { STALKER_zone_freedom = -15 }
 					add_to_variable = { STALKER_zone_stalkers = -5 }
-					STALKER_clamp_zone_society = yes
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -239,19 +183,13 @@ country_event = {
 		log = "[GetDateText]: [This.GetTag]: STALKER.3.b executed"
 		custom_effect_tooltip = STALKER.3.b_tt
 		hidden_effect = {
-			event_target:STALKER_zone_event_target = {
-				if = {
-					limit = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-					if = {
-						limit = { check_variable = { STALKER_zone_id = 1 } }
-						add_to_variable = { STALKER_zone_freedom = 10 }
-						add_to_variable = { STALKER_zone_duty = -15 }
-					}
+			if = {
+				limit = { STALKER_controls_event_zone = yes }
+				event_target:STALKER_zone_event_target = {
+					add_to_variable = { STALKER_zone_freedom = 10 }
+					add_to_variable = { STALKER_zone_duty = -15 }
 					add_to_variable = { STALKER_zone_stalkers = -5 }
-					STALKER_clamp_zone_society = yes
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -263,20 +201,14 @@ country_event = {
 		log = "[GetDateText]: [This.GetTag]: STALKER.3.c executed"
 		custom_effect_tooltip = STALKER.3.c_tt
 		hidden_effect = {
-			event_target:STALKER_zone_event_target = {
-				if = {
-					limit = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-					if = {
-						limit = { check_variable = { STALKER_zone_id = 1 } }
-						add_to_variable = { STALKER_zone_duty = -10 }
-						add_to_variable = { STALKER_zone_freedom = -10 }
-					}
+			if = {
+				limit = { STALKER_controls_event_zone = yes }
+				event_target:STALKER_zone_event_target = {
+					add_to_variable = { STALKER_zone_duty = -10 }
+					add_to_variable = { STALKER_zone_freedom = -10 }
 					add_to_variable = { STALKER_zone_stalkers = -10 }
 					add_to_variable = { STALKER_zone_bandits = 5 }
-					STALKER_clamp_zone_society = yes
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -291,30 +223,20 @@ country_event = {
 	picture = GFX_generic_nuclear_smuggling
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_event_target = STALKER_zone_event_target
-		event_target:STALKER_zone_event_target = {
-			STALKER_is_active_zone_anchor = yes
-			is_controlled_by = ROOT
-		}
-	}
+	trigger = { STALKER_controls_event_zone = yes }
 
 	option = {
 		name = STALKER.4.a
 		log = "[GetDateText]: [This.GetTag]: STALKER.4.a executed"
 		custom_effect_tooltip = STALKER.4.a_tt
 		hidden_effect = {
-			event_target:STALKER_zone_event_target = {
-				if = {
-					limit = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-					ROOT = { add_political_power = -25 }
+			if = {
+				limit = { STALKER_controls_event_zone = yes }
+				add_political_power = -25
+				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_bandits = -15 }
 					add_to_variable = { STALKER_zone_stalkers = -5 }
-					STALKER_clamp_zone_society = yes
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -333,17 +255,14 @@ country_event = {
 		add_stability = -0.01
 		custom_effect_tooltip = STALKER.4.b_tt
 		hidden_effect = {
-			event_target:STALKER_zone_event_target = {
-				if = {
-					limit = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
+			if = {
+				limit = { STALKER_controls_event_zone = yes }
+				add_to_variable = { STALKER_artifact_stockpile = 3 }
+				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_bandits = 5 }
-					STALKER_clamp_zone_society = yes
+					STALKER_settle_zone = yes
 				}
 			}
-			add_to_variable = { STALKER_artifact_stockpile = 3 }
 		}
 		ai_chance = {
 			base = 40
@@ -359,26 +278,13 @@ country_event = {
 	picture = GFX_nuclear_power_plant
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_event_target = STALKER_zone_event_target
-		event_target:STALKER_zone_event_target = {
-			STALKER_is_active_zone_anchor = yes
-			is_controlled_by = ROOT
-		}
-	}
+	trigger = { STALKER_controls_event_zone = yes }
 
 	option = {
 		name = STALKER.5.a
 		log = "[GetDateText]: [This.GetTag]: STALKER.5.a executed"
 		custom_effect_tooltip = STALKER.5.a_tt
-		hidden_effect = {
-			event_target:STALKER_zone_event_target = {
-
-				STALKER_clamp_zone_society = yes
-			}
-			add_to_variable = { STALKER_artifact_stockpile = 5 }
-		}
+		add_to_variable = { STALKER_artifact_stockpile = 5 }
 		ai_chance = { base = 70 }
 	}
 
@@ -387,18 +293,15 @@ country_event = {
 		log = "[GetDateText]: [This.GetTag]: STALKER.5.b executed"
 		custom_effect_tooltip = STALKER.5.b_tt
 		hidden_effect = {
-			event_target:STALKER_zone_event_target = {
-				if = {
-					limit = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
+			if = {
+				limit = { STALKER_controls_event_zone = yes }
+				event_target:STALKER_zone_event_target = {
 					if = {
 						limit = { check_variable = { STALKER_zone_id = 1 } }
 						add_to_variable = { STALKER_zone_freedom = 10 }
 					}
 					add_to_variable = { STALKER_zone_stalkers = 5 }
-					STALKER_clamp_zone_society = yes
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -415,14 +318,8 @@ country_event = {
 	minor_flavor = yes
 
 	trigger = {
-		STALKER_scenario_enabled = yes
-		has_event_target = STALKER_zone_event_target
-		event_target:STALKER_zone_event_target = {
-			STALKER_is_active_zone_anchor = yes
-			check_variable = { STALKER_zone_id = 1 }
-			has_state_flag = STALKER_perimeter_breach_active
-			is_controlled_by = ROOT
-		}
+		STALKER_controls_event_zone = yes
+		event_target:STALKER_zone_event_target = { has_state_flag = STALKER_perimeter_breach_active }
 	}
 
 	option = { name = STALKER.6.a }
@@ -436,15 +333,7 @@ country_event = {
 	is_triggered_only = yes
 	minor_flavor = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_event_target = STALKER_zone_event_target
-		event_target:STALKER_zone_event_target = {
-			STALKER_is_active_zone_anchor = yes
-			check_variable = { STALKER_zone_id = 1 }
-			is_controlled_by = ROOT
-		}
-	}
+	trigger = { STALKER_controls_event_zone = yes }
 
 	option = { name = STALKER.7.a }
 }
@@ -457,28 +346,19 @@ country_event = {
 	is_triggered_only = yes
 	minor_flavor = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_event_target = STALKER_zone_event_target
-		event_target:STALKER_zone_event_target = {
-			STALKER_is_active_zone_anchor = yes
-			check_variable = { STALKER_zone_id = 1 }
-			is_controlled_by = ROOT
-		}
-	}
+	trigger = { STALKER_controls_event_zone = yes }
 
 	option = { name = STALKER.8.a }
 }
 
 # X-Labs
+
 country_event = {
 	id = STALKER.10
 	title = STALKER.10.t
 	desc = STALKER.10.d
 	picture = GFX_nuclear_power_plant
 	is_triggered_only = yes
-
-	trigger = { STALKER_scenario_enabled = yes }
 
 	option = {
 		name = STALKER.10.a
@@ -496,16 +376,10 @@ country_event = {
 		custom_effect_tooltip = STALKER.10.b_tt
 		hidden_effect = {
 			if = {
-				limit = { has_event_target = STALKER_zone_event_target }
+				limit = { STALKER_controls_event_zone = yes }
 				event_target:STALKER_zone_event_target = {
-					if = {
-						limit = {
-							STALKER_is_active_zone_anchor = yes
-							is_controlled_by = ROOT
-						}
-						add_to_variable = { STALKER_zone_containment = 10 }
-						STALKER_clamp_zone_society = yes
-					}
+					add_to_variable = { STALKER_zone_containment = 10 }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -520,8 +394,6 @@ country_event = {
 	picture = GFX_nuclear_power_plant
 	is_triggered_only = yes
 
-	trigger = { STALKER_scenario_enabled = yes }
-
 	option = {
 		name = STALKER.11.a
 		log = "[GetDateText]: [This.GetTag]: STALKER.11.a executed"
@@ -529,16 +401,10 @@ country_event = {
 		custom_effect_tooltip = STALKER.11.a_tt
 		hidden_effect = {
 			if = {
-				limit = { has_event_target = STALKER_zone_event_target }
+				limit = { STALKER_controls_event_zone = yes }
 				event_target:STALKER_zone_event_target = {
-					if = {
-						limit = {
-							STALKER_is_active_zone_anchor = yes
-							is_controlled_by = ROOT
-						}
-						set_variable = { STALKER_zone_activity = { value = STALKER_zone_activity add = -10 clamp = { min = 0 max = 100 } } }
-						STALKER_clamp_zone_society = yes
-					}
+					add_to_variable = { STALKER_zone_activity = -10 }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -553,16 +419,10 @@ country_event = {
 		hidden_effect = { add_to_variable = { STALKER_xlab_research_factor = 0.01 } }
 		hidden_effect = {
 			if = {
-				limit = { has_event_target = STALKER_zone_event_target }
+				limit = { STALKER_controls_event_zone = yes }
 				event_target:STALKER_zone_event_target = {
-					if = {
-						limit = {
-							STALKER_is_active_zone_anchor = yes
-							is_controlled_by = ROOT
-						}
-						add_to_variable = { STALKER_zone_stalkers = -10 }
-						STALKER_clamp_zone_society = yes
-					}
+					add_to_variable = { STALKER_zone_stalkers = -10 }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -577,8 +437,6 @@ country_event = {
 	picture = GFX_nuclear_power_plant
 	is_triggered_only = yes
 
-	trigger = { STALKER_scenario_enabled = yes }
-
 	option = {
 		name = STALKER.12.a
 		log = "[GetDateText]: [This.GetTag]: STALKER.12.a executed"
@@ -586,19 +444,12 @@ country_event = {
 		custom_effect_tooltip = STALKER.12.a_tt
 		hidden_effect = {
 			if = {
-				limit = { has_event_target = STALKER_zone_event_target }
+				limit = { STALKER_controls_event_zone = yes }
+				add_political_power = -50
 				event_target:STALKER_zone_event_target = {
-					if = {
-						limit = {
-							STALKER_is_active_zone_anchor = yes
-							is_controlled_by = ROOT
-						}
-						ROOT = { add_political_power = -50 }
-						add_to_variable = { STALKER_zone_exploitation = 10 }
-						add_to_variable = { STALKER_zone_stalkers = 10 }
-						STALKER_clamp_zone_society = yes
-						ROOT = { STALKER_refresh_zone_administration = yes }
-					}
+					add_to_variable = { STALKER_zone_exploitation = 10 }
+					add_to_variable = { STALKER_zone_stalkers = 10 }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -618,16 +469,10 @@ country_event = {
 		custom_effect_tooltip = STALKER.12.b_tt
 		hidden_effect = {
 			if = {
-				limit = { has_event_target = STALKER_zone_event_target }
+				limit = { STALKER_controls_event_zone = yes }
 				event_target:STALKER_zone_event_target = {
-					if = {
-						limit = {
-							STALKER_is_active_zone_anchor = yes
-							is_controlled_by = ROOT
-						}
-						add_to_variable = { STALKER_zone_containment = 10 }
-						STALKER_clamp_zone_society = yes
-					}
+					add_to_variable = { STALKER_zone_containment = 10 }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -642,8 +487,6 @@ country_event = {
 	picture = GFX_nuclear_power_plant
 	is_triggered_only = yes
 
-	trigger = { STALKER_scenario_enabled = yes }
-
 	option = {
 		name = STALKER.13.a
 		log = "[GetDateText]: [This.GetTag]: STALKER.13.a executed"
@@ -652,7 +495,6 @@ country_event = {
 		add_political_power = -50
 		custom_effect_tooltip = STALKER.13.a_tt
 		hidden_effect = {
-			set_country_flag = STALKER_mdst_counterintelligence
 			country_event = { id = STALKER.14 days = 180 }
 		}
 		ai_chance = {
@@ -668,7 +510,6 @@ country_event = {
 		custom_effect_tooltip = STALKER_xlab_final_stage_reward_tt
 		custom_effect_tooltip = STALKER.13.b_tt
 		hidden_effect = {
-			set_country_flag = STALKER_mdst_compartmentalised
 			random = {
 				chance = 40
 				country_event = { id = STALKER.15 days = 365 }
@@ -692,13 +533,7 @@ country_event = {
 	picture = GFX_crime_fighting
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_country_flag = STALKER_mdst_counterintelligence
-	}
-
 	immediate = {
-		log = "[GetDateText]: [This.GetTag]: STALKER.14 immediate executed"
 		random = {
 			chance = 50
 			set_country_flag = STALKER_mdst_network_exposed
@@ -730,22 +565,16 @@ country_event = {
 	picture = GFX_crime_fighting
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_country_flag = STALKER_mdst_compartmentalised
-		NOT = { has_country_flag = STALKER_mdst_leaked }
-	}
-
 	option = {
 		name = STALKER.15.a
 		log = "[GetDateText]: [This.GetTag]: STALKER.15.a executed"
 		add_stability = -0.03
-		hidden_effect = { set_country_flag = STALKER_mdst_leaked }
 		ai_chance = { base = 1 }
 	}
 }
 
 # International response
+
 country_event = {
 	id = STALKER.20
 	title = STALKER.20.t
@@ -759,8 +588,6 @@ country_event = {
 	}
 	picture = GFX_crime_fighting
 	is_triggered_only = yes
-
-	trigger = { STALKER_scenario_enabled = yes }
 
 	option = {
 		name = STALKER.20.a
@@ -793,7 +620,9 @@ country_event = {
 			event_target:STALKER_zone_controller_target = { exists = yes }
 		}
 		log = "[GetDateText]: [This.GetTag]: STALKER.20.b executed"
-		event_target:STALKER_zone_controller_target = { add_opinion_modifier = { target = ROOT modifier = STALKER_returned_artifacts } }
+		event_target:STALKER_zone_controller_target = {
+			add_opinion_modifier = { target = ROOT modifier = STALKER_returned_artifacts }
+		}
 		ai_chance = {
 			base = 50
 			modifier = {
@@ -812,32 +641,25 @@ country_event = {
 	is_triggered_only = yes
 
 	trigger = {
-		STALKER_scenario_enabled = yes
 		has_event_target = STALKER_access_requester
-		has_event_target = STALKER_zone_event_target
 		event_target:STALKER_access_requester = { exists = yes }
-		event_target:STALKER_zone_event_target = {
-			STALKER_is_active_zone_anchor = yes
-			is_controlled_by = ROOT
-		}
+		STALKER_controls_event_zone = yes
 	}
 
 	option = {
 		name = STALKER.21.a
 		log = "[GetDateText]: [This.GetTag]: STALKER.21.a executed"
 		custom_effect_tooltip = STALKER.21.a_tt
-		event_target:STALKER_access_requester = { add_opinion_modifier = { target = ROOT modifier = STALKER_granted_zone_access } }
+		event_target:STALKER_access_requester = {
+			add_opinion_modifier = { target = ROOT modifier = STALKER_granted_zone_access }
+		}
 		hidden_effect = {
-			event_target:STALKER_access_requester = { STALKER_grant_zone_research_access = yes }
-			event_target:STALKER_zone_event_target = {
-				if = {
-					limit = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
+			if = {
+				limit = { STALKER_controls_event_zone = yes }
+				event_target:STALKER_access_requester = { STALKER_grant_zone_research_access = yes }
+				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_exploitation = 5 }
-					STALKER_clamp_zone_society = yes
-					ROOT = { STALKER_refresh_zone_administration = yes }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -853,7 +675,9 @@ country_event = {
 	option = {
 		name = STALKER.21.b
 		log = "[GetDateText]: [This.GetTag]: STALKER.21.b executed"
-		event_target:STALKER_access_requester = { add_opinion_modifier = { target = ROOT modifier = STALKER_refused_zone_access } }
+		event_target:STALKER_access_requester = {
+			add_opinion_modifier = { target = ROOT modifier = STALKER_refused_zone_access }
+		}
 		ai_chance = { base = 50 }
 	}
 }
@@ -866,8 +690,6 @@ country_event = {
 	is_triggered_only = yes
 
 	trigger = {
-		STALKER_scenario_enabled = yes
-		NOT = { has_country_flag = STALKER_ipsf_member }
 		has_event_target = STALKER_ipsf_host
 		event_target:STALKER_ipsf_host = { exists = yes }
 	}
@@ -879,7 +701,6 @@ country_event = {
 		custom_effect_tooltip = STALKER.23.a_tt
 		event_target:STALKER_ipsf_host = { add_opinion_modifier = { target = ROOT modifier = STALKER_ipsf_contribution } }
 		hidden_effect = {
-			set_country_flag = STALKER_ipsf_member
 			STALKER_grant_zone_research_access = yes
 			STALKER_reinforce_host_zones = yes
 		}
@@ -930,23 +751,16 @@ country_event = {
 	picture = GFX_libya_militia_training
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_event_target = STALKER_zone_event_target
-		event_target:STALKER_zone_event_target = {
-			STALKER_is_active_zone_anchor = yes
-			is_controlled_by = ROOT
-		}
-	}
+	trigger = { STALKER_controls_event_zone = yes }
 
 	option = {
 		name = STALKER.27.a
 		log = "[GetDateText]: [This.GetTag]: STALKER.27.a executed"
 		custom_effect_tooltip = STALKER.27.a_tt
 		hidden_effect = {
-			event_target:STALKER_zone_event_target = {
-				if = {
-					limit = { is_controlled_by = ROOT }
+			if = {
+				limit = { STALKER_controls_event_zone = yes }
+				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_bandits = -25 }
 					if = {
 						limit = { check_variable = { STALKER_zone_id = 1 } }
@@ -954,7 +768,7 @@ country_event = {
 					}
 					add_to_variable = { STALKER_zone_containment = 10 }
 					add_to_variable = { STALKER_zone_stalkers = -10 }
-					STALKER_clamp_zone_society = yes
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -966,9 +780,9 @@ country_event = {
 		log = "[GetDateText]: [This.GetTag]: STALKER.27.b executed"
 		custom_effect_tooltip = STALKER.27.b_tt
 		hidden_effect = {
-			event_target:STALKER_zone_event_target = {
-				if = {
-					limit = { is_controlled_by = ROOT }
+			if = {
+				limit = { STALKER_controls_event_zone = yes }
+				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_bandits = -15 }
 					if = {
 						limit = { check_variable = { STALKER_zone_id = 1 } }
@@ -977,8 +791,7 @@ country_event = {
 					add_to_variable = { STALKER_zone_stalkers = 10 }
 					add_to_variable = { STALKER_zone_exploitation = 5 }
 					add_to_variable = { STALKER_zone_containment = -5 }
-					STALKER_clamp_zone_society = yes
-					ROOT = { STALKER_refresh_zone_administration = yes }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -989,7 +802,7 @@ country_event = {
 		name = STALKER.27.c
 		trigger = {
 			check_variable = { global.STALKER_smuggled_artifacts > 4.99 }
-			event_target:STALKER_zone_event_target = { is_controlled_by = ROOT }
+			STALKER_controls_event_zone = yes
 		}
 		log = "[GetDateText]: [This.GetTag]: STALKER.27.c executed"
 		custom_effect_tooltip = STALKER.27.c_tt
@@ -997,14 +810,14 @@ country_event = {
 			if = {
 				limit = {
 					check_variable = { global.STALKER_smuggled_artifacts > 4.99 }
-					event_target:STALKER_zone_event_target = { is_controlled_by = ROOT }
+					STALKER_controls_event_zone = yes
 				}
 				add_to_variable = { global.STALKER_smuggled_artifacts = -5 }
 				add_to_variable = { STALKER_artifact_stockpile = 5 }
 				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_bandits = 10 }
 					add_to_variable = { STALKER_zone_containment = -10 }
-					STALKER_clamp_zone_society = yes
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -1017,14 +830,13 @@ country_event = {
 		log = "[GetDateText]: [This.GetTag]: STALKER.27.e executed"
 		custom_effect_tooltip = STALKER.27.e_tt
 		hidden_effect = {
-			event_target:STALKER_zone_event_target = {
-				if = {
-					limit = { is_controlled_by = ROOT }
+			if = {
+				limit = { STALKER_controls_event_zone = yes }
+				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_bandits = -20 }
 					add_to_variable = { STALKER_zone_containment = 5 }
 					add_to_variable = { STALKER_zone_exploitation = 5 }
-					STALKER_clamp_zone_society = yes
-					ROOT = { STALKER_refresh_zone_administration = yes }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -1033,6 +845,7 @@ country_event = {
 }
 
 # The 2022 battle and its aftermath
+
 country_event = {
 	id = STALKER.30
 	title = STALKER.30.t
@@ -1040,17 +853,7 @@ country_event = {
 	picture = GFX_UKR_Warehouse_Explosions_Novobohdanivka
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_global_flag = STALKER_battle_for_the_zone
-		NOT = { has_global_flag = STALKER_2022_outcome_resolved }
-		NOT = { check_variable = { global.STALKER_2022_battle_route > 0 } }
-		has_event_target = STALKER_zone_event_target
-		event_target:STALKER_zone_event_target = {
-			STALKER_is_active_zone_anchor = yes
-			is_controlled_by = ROOT
-		}
-	}
+	trigger = { STALKER_can_choose_battle_route = yes }
 
 	option = {
 		name = STALKER.30.a
@@ -1059,30 +862,20 @@ country_event = {
 			limit = { STALKER_global_zones_enabled = yes }
 			custom_effect_tooltip = STALKER.30.a_tt
 		}
-		if = {
-			limit = { NOT = { STALKER_global_zones_enabled = yes } }
-			custom_effect_tooltip = STALKER.30.a_tt_contained
-		}
+		else = { custom_effect_tooltip = STALKER.30.a_tt_contained }
 		hidden_effect = {
-			event_target:STALKER_zone_event_target = {
+			if = {
+				limit = { STALKER_can_choose_battle_route = yes }
+				set_variable = { global.STALKER_2022_battle_route = 1 }
 				if = {
-					limit = {
-						NOT = { has_global_flag = STALKER_2022_outcome_resolved }
-						NOT = { check_variable = { global.STALKER_2022_battle_route > 0 } }
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-					ROOT = {
-						set_variable = { global.STALKER_2022_battle_route = 1 }
-						if = {
-							limit = { PREV = { check_variable = { STALKER_zone_military > 39 } } }
-							add_political_power = -25
-						}
-						else = { add_political_power = -50 }
-					}
+					limit = { 698 = { check_variable = { STALKER_zone_military > 39 } } }
+					add_political_power = -25
+				}
+				else = { add_political_power = -50 }
+				698 = {
 					add_to_variable = { STALKER_zone_containment = 20 }
 					add_to_variable = { STALKER_zone_stalkers = -10 }
-					STALKER_clamp_zone_society = yes
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -1090,7 +883,7 @@ country_event = {
 			base = 50
 			modifier = {
 				add = 30
-				event_target:STALKER_zone_event_target = { check_variable = { STALKER_zone_containment < 30 } }
+				698 = { check_variable = { STALKER_zone_containment < 30 } }
 			}
 			modifier = {
 				factor = 0
@@ -1099,7 +892,7 @@ country_event = {
 			modifier = {
 				factor = 0
 				has_political_power < 50
-				event_target:STALKER_zone_event_target = { NOT = { check_variable = { STALKER_zone_military > 39 } } }
+				NOT = { 698 = { check_variable = { STALKER_zone_military > 39 } } }
 			}
 			modifier = {
 				factor = 0
@@ -1115,26 +908,17 @@ country_event = {
 			limit = { STALKER_global_zones_enabled = yes }
 			custom_effect_tooltip = STALKER.30.b_tt
 		}
-		if = {
-			limit = { NOT = { STALKER_global_zones_enabled = yes } }
-			custom_effect_tooltip = STALKER.30.b_tt_contained
-		}
+		else = { custom_effect_tooltip = STALKER.30.b_tt_contained }
 		hidden_effect = {
-			event_target:STALKER_zone_event_target = {
-				if = {
-					limit = {
-						NOT = { has_global_flag = STALKER_2022_outcome_resolved }
-						NOT = { check_variable = { global.STALKER_2022_battle_route > 0 } }
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-					ROOT = { set_variable = { global.STALKER_2022_battle_route = 2 } }
+			if = {
+				limit = { STALKER_can_choose_battle_route = yes }
+				set_variable = { global.STALKER_2022_battle_route = 2 }
+				698 = {
 					set_variable = { STALKER_zone_ward = { value = STALKER_zone_ward add = 15 clamp = { min = 0 max = 100 } } }
 					add_to_variable = { STALKER_zone_containment = 10 }
 					add_to_variable = { STALKER_zone_exploitation = 10 }
 					add_to_variable = { STALKER_zone_freedom = -10 }
-					STALKER_clamp_zone_society = yes
-					ROOT = { STALKER_refresh_zone_administration = yes }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -1142,7 +926,7 @@ country_event = {
 			base = 30
 			modifier = {
 				add = 20
-				event_target:STALKER_zone_event_target = { check_variable = { STALKER_zone_exploitation > 29 } }
+				698 = { check_variable = { STALKER_zone_exploitation > 29 } }
 			}
 		}
 	}
@@ -1154,24 +938,16 @@ country_event = {
 			limit = { STALKER_global_zones_enabled = yes }
 			custom_effect_tooltip = STALKER.30.c_tt
 		}
-		if = {
-			limit = { NOT = { STALKER_global_zones_enabled = yes } }
-			custom_effect_tooltip = STALKER.30.c_tt_contained
-		}
+		else = { custom_effect_tooltip = STALKER.30.c_tt_contained }
 		hidden_effect = {
-			event_target:STALKER_zone_event_target = {
-				if = {
-					limit = {
-						NOT = { has_global_flag = STALKER_2022_outcome_resolved }
-						NOT = { check_variable = { global.STALKER_2022_battle_route > 0 } }
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-					ROOT = { set_variable = { global.STALKER_2022_battle_route = 3 } }
+			if = {
+				limit = { STALKER_can_choose_battle_route = yes }
+				set_variable = { global.STALKER_2022_battle_route = 3 }
+				698 = {
 					set_variable = { STALKER_zone_spark = { value = STALKER_zone_spark add = 10 clamp = { min = 0 max = 100 } } }
 					add_to_variable = { STALKER_zone_stalkers = 10 }
 					add_to_variable = { STALKER_zone_bandits = 10 }
-					STALKER_clamp_zone_society = yes
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -1179,28 +955,23 @@ country_event = {
 			base = 20
 			modifier = {
 				add = -15
-				event_target:STALKER_zone_event_target = { check_variable = { STALKER_zone_bandits > 49 } }
+				698 = { check_variable = { STALKER_zone_bandits > 49 } }
 			}
 		}
 	}
 
 	option = {
 		name = STALKER.30.e
-		trigger = { has_global_flag = STALKER_strelok_opposed }
+		trigger = { check_variable = { global.STALKER_2012_route = 1 } }
 		log = "[GetDateText]: [This.GetTag]: STALKER.30.e executed"
 		custom_effect_tooltip = STALKER.30.e_tt
 		hidden_effect = {
-			event_target:STALKER_zone_event_target = {
-				if = {
-					limit = {
-						NOT = { has_global_flag = STALKER_2022_outcome_resolved }
-						NOT = { check_variable = { global.STALKER_2022_battle_route > 0 } }
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-					ROOT = { set_variable = { global.STALKER_2022_battle_route = 4 } }
+			if = {
+				limit = { STALKER_can_choose_battle_route = yes }
+				set_variable = { global.STALKER_2022_battle_route = 4 }
+				698 = {
 					add_to_variable = { STALKER_zone_military = 5 }
-					STALKER_clamp_zone_society = yes
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -1208,7 +979,7 @@ country_event = {
 			base = 25
 			modifier = {
 				add = 25
-				event_target:STALKER_zone_event_target = { check_variable = { STALKER_zone_containment > 49 } }
+				698 = { check_variable = { STALKER_zone_containment > 49 } }
 			}
 		}
 	}
@@ -1277,29 +1048,19 @@ country_event = {
 	picture = GFX_nuclear_power_plant
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_event_target = STALKER_zone_event_target
-		event_target:STALKER_zone_event_target = {
-			STALKER_is_active_zone_anchor = yes
-			is_controlled_by = ROOT
-		}
-	}
+	trigger = { STALKER_controls_event_zone = yes }
 
 	option = {
 		name = STALKER.33.a
 		log = "[GetDateText]: [This.GetTag]: STALKER.33.a executed"
 		custom_effect_tooltip = STALKER.33.a_tt
 		hidden_effect = {
-			event_target:STALKER_zone_event_target = {
-				if = {
-					limit = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-					ROOT = { add_political_power = -50 }
+			if = {
+				limit = { STALKER_controls_event_zone = yes }
+				add_political_power = -50
+				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_containment = 20 }
-					STALKER_clamp_zone_society = yes
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -1325,15 +1086,11 @@ country_event = {
 		log = "[GetDateText]: [This.GetTag]: STALKER.33.b executed"
 		custom_effect_tooltip = STALKER.33.b_tt
 		hidden_effect = {
-			event_target:STALKER_zone_event_target = {
-				if = {
-					limit = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
+			if = {
+				limit = { STALKER_controls_event_zone = yes }
+				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_exploitation = 15 }
-					STALKER_clamp_zone_society = yes
-					ROOT = { STALKER_refresh_zone_administration = yes }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -1352,66 +1109,17 @@ country_event = {
 		log = "[GetDateText]: [This.GetTag]: STALKER.33.c executed"
 		custom_effect_tooltip = STALKER.33.c_tt
 		hidden_effect = {
-			event_target:STALKER_zone_event_target = {
-				if = {
-					limit = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
+			if = {
+				limit = { STALKER_controls_event_zone = yes }
+				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_containment = 15 }
 					add_to_variable = { STALKER_zone_exploitation = 10 }
 					add_to_variable = { STALKER_zone_activity = -10 }
-					STALKER_clamp_zone_society = yes
-					clamp_variable = { var = STALKER_zone_activity min = 0 max = 100 }
-					ROOT = { STALKER_refresh_zone_administration = yes }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
 		ai_chance = { base = 100 }
-	}
-}
-
-# Routing events: the yearly dispatch fires these on 1 March and 1 November 2022, and each reaches the Zone's controller at that moment.
-country_event = {
-	id = STALKER.34
-	hidden = yes
-	is_triggered_only = yes
-
-	trigger = {
-		STALKER_scenario_enabled = yes
-		NOT = { has_global_flag = STALKER_battle_for_the_zone }
-	}
-
-	immediate = {
-		log = "[GetDateText]: [This.GetTag]: STALKER.34 immediate executed"
-		set_global_flag = STALKER_battle_for_the_zone
-		STALKER_begin_battle_for_the_zone = yes
-	}
-}
-
-country_event = {
-	id = STALKER.35
-	hidden = yes
-	is_triggered_only = yes
-
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_global_flag = STALKER_battle_for_the_zone
-		NOT = { has_global_flag = STALKER_2022_outcome_resolved }
-	}
-
-	immediate = {
-		log = "[GetDateText]: [This.GetTag]: STALKER.35 immediate executed"
-		if = {
-			limit = { check_variable = { global.STALKER_2022_battle_route = 1 } }
-			STALKER_trigger_military_sealing_outcome = yes
-		}
-		else_if = {
-			limit = { check_variable = { global.STALKER_2022_battle_route = 4 } }
-			STALKER_trigger_strelok_outcome = yes
-		}
-		else = { STALKER_trigger_kaimanov_outcome = yes }
-		STALKER_schedule_2022_aftermath = yes
 	}
 }
 
@@ -1424,24 +1132,6 @@ news_event = {
 	is_triggered_only = yes
 
 	option = { name = STALKER.36.a }
-}
-
-country_event = {
-	id = STALKER.37
-	hidden = yes
-	is_triggered_only = yes
-
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_global_flag = STALKER_2022_outcome_resolved
-		NOT = { has_global_flag = STALKER_2022_aftermath_resolved }
-		STALKER_controls_active_zone = yes
-	}
-
-	immediate = {
-		log = "[GetDateText]: [This.GetTag]: STALKER.37 immediate executed"
-		STALKER_dispatch_2022_aftermath = yes
-	}
 }
 
 country_event = {
@@ -1495,18 +1185,7 @@ country_event = {
 	picture = GFX_nuclear_power_plant
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_global_flag = STALKER_2022_outcome_resolved
-		NOT = { has_global_flag = STALKER_2022_aftermath_resolved }
-		has_event_target = STALKER_zone_event_target
-		event_target:STALKER_zone_event_target = {
-			STALKER_is_active_zone_anchor = yes
-			check_variable = { STALKER_zone_id = 1 }
-			has_state_flag = STALKER_2022_aftermath_due
-			is_controlled_by = ROOT
-		}
-	}
+	trigger = { STALKER_can_resolve_aftermath = yes }
 
 	option = {
 		name = STALKER.38.a
@@ -1515,24 +1194,15 @@ country_event = {
 		custom_effect_tooltip = STALKER.38.a_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					NOT = { has_global_flag = STALKER_2022_aftermath_resolved }
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						check_variable = { STALKER_zone_id = 1 }
-						is_controlled_by = ROOT
-						has_state_flag = STALKER_2022_aftermath_due
-					}
-				}
-				event_target:STALKER_zone_event_target = {
+				limit = { STALKER_can_resolve_aftermath = yes }
+				set_global_flag = STALKER_2022_aftermath_resolved
+				698 = {
 					add_to_variable = { STALKER_zone_containment = 10 }
 					add_to_variable = { STALKER_zone_activity = -10 }
 					add_to_variable = { STALKER_zone_duty = 5 }
 					add_to_variable = { STALKER_zone_bandits = -10 }
-					clamp_variable = { var = STALKER_zone_activity min = 0 max = 100 }
-					STALKER_clamp_zone_society = yes
+					STALKER_settle_zone = yes
 				}
-				STALKER_resolve_2022_aftermath = yes
 			}
 		}
 		ai_chance = { base = 50 }
@@ -1545,23 +1215,15 @@ country_event = {
 		custom_effect_tooltip = STALKER.38.b_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					NOT = { has_global_flag = STALKER_2022_aftermath_resolved }
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						check_variable = { STALKER_zone_id = 1 }
-						is_controlled_by = ROOT
-						has_state_flag = STALKER_2022_aftermath_due
-					}
-				}
-				event_target:STALKER_zone_event_target = {
+				limit = { STALKER_can_resolve_aftermath = yes }
+				set_global_flag = STALKER_2022_aftermath_resolved
+				698 = {
 					add_to_variable = { STALKER_zone_exploitation = 10 }
 					add_to_variable = { STALKER_zone_stalkers = 5 }
 					add_to_variable = { STALKER_zone_freedom = 5 }
 					add_to_variable = { STALKER_zone_duty = -5 }
-					STALKER_clamp_zone_society = yes
+					STALKER_settle_zone = yes
 				}
-				STALKER_resolve_2022_aftermath = yes
 			}
 		}
 		ai_chance = { base = 50 }
@@ -1574,23 +1236,15 @@ country_event = {
 		custom_effect_tooltip = STALKER.38.c_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					NOT = { has_global_flag = STALKER_2022_aftermath_resolved }
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						check_variable = { STALKER_zone_id = 1 }
-						is_controlled_by = ROOT
-						has_state_flag = STALKER_2022_aftermath_due
-					}
-				}
-				event_target:STALKER_zone_event_target = {
+				limit = { STALKER_can_resolve_aftermath = yes }
+				set_global_flag = STALKER_2022_aftermath_resolved
+				698 = {
 					add_to_variable = { STALKER_zone_duty = 10 }
 					add_to_variable = { STALKER_zone_containment = 10 }
 					add_to_variable = { STALKER_zone_bandits = -10 }
 					add_to_variable = { STALKER_zone_exploitation = -5 }
-					STALKER_clamp_zone_society = yes
+					STALKER_settle_zone = yes
 				}
-				STALKER_resolve_2022_aftermath = yes
 			}
 		}
 		ai_chance = { base = 50 }
@@ -1603,25 +1257,16 @@ country_event = {
 		custom_effect_tooltip = STALKER.38.d_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					NOT = { has_global_flag = STALKER_2022_aftermath_resolved }
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						check_variable = { STALKER_zone_id = 1 }
-						is_controlled_by = ROOT
-						has_state_flag = STALKER_2022_aftermath_due
-					}
-				}
-				event_target:STALKER_zone_event_target = {
+				limit = { STALKER_can_resolve_aftermath = yes }
+				set_global_flag = STALKER_2022_aftermath_resolved
+				698 = {
 					add_to_variable = { STALKER_zone_exploitation = 10 }
 					add_to_variable = { STALKER_zone_activity = 5 }
 					add_to_variable = { STALKER_zone_stalkers = 5 }
 					add_to_variable = { STALKER_zone_freedom = 5 }
 					add_to_variable = { STALKER_zone_containment = -5 }
-					clamp_variable = { var = STALKER_zone_activity min = 0 max = 100 }
-					STALKER_clamp_zone_society = yes
+					STALKER_settle_zone = yes
 				}
-				STALKER_resolve_2022_aftermath = yes
 			}
 		}
 		ai_chance = { base = 50 }
@@ -1634,23 +1279,15 @@ country_event = {
 		custom_effect_tooltip = STALKER.38.e_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					NOT = { has_global_flag = STALKER_2022_aftermath_resolved }
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						check_variable = { STALKER_zone_id = 1 }
-						is_controlled_by = ROOT
-						has_state_flag = STALKER_2022_aftermath_due
-					}
-				}
-				event_target:STALKER_zone_event_target = {
+				limit = { STALKER_can_resolve_aftermath = yes }
+				set_global_flag = STALKER_2022_aftermath_resolved
+				698 = {
 					add_to_variable = { STALKER_zone_freedom = 10 }
 					add_to_variable = { STALKER_zone_stalkers = 10 }
 					add_to_variable = { STALKER_zone_exploitation = 10 }
 					add_to_variable = { STALKER_zone_containment = -10 }
-					STALKER_clamp_zone_society = yes
+					STALKER_settle_zone = yes
 				}
-				STALKER_resolve_2022_aftermath = yes
 			}
 		}
 		ai_chance = { base = 50 }
@@ -1663,54 +1300,18 @@ country_event = {
 		custom_effect_tooltip = STALKER.38.f_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					NOT = { has_global_flag = STALKER_2022_aftermath_resolved }
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						check_variable = { STALKER_zone_id = 1 }
-						is_controlled_by = ROOT
-						has_state_flag = STALKER_2022_aftermath_due
-					}
-				}
-				event_target:STALKER_zone_event_target = {
+				limit = { STALKER_can_resolve_aftermath = yes }
+				set_global_flag = STALKER_2022_aftermath_resolved
+				698 = {
 					add_to_variable = { STALKER_zone_duty = 10 }
 					add_to_variable = { STALKER_zone_containment = 15 }
 					add_to_variable = { STALKER_zone_activity = -10 }
 					add_to_variable = { STALKER_zone_stalkers = -5 }
-					clamp_variable = { var = STALKER_zone_activity min = 0 max = 100 }
-					STALKER_clamp_zone_society = yes
+					STALKER_settle_zone = yes
 				}
-				STALKER_resolve_2022_aftermath = yes
 			}
 		}
 		ai_chance = { base = 50 }
-	}
-
-	option = {
-		name = STALKER.38.h
-		trigger = { check_variable = { global.STALKER_2022_battle_route = 4 } }
-		log = "[GetDateText]: [This.GetTag]: STALKER.38.h executed"
-		custom_effect_tooltip = STALKER.38.h_tt
-		hidden_effect = {
-			if = {
-				limit = {
-					NOT = { has_global_flag = STALKER_2022_aftermath_resolved }
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						check_variable = { STALKER_zone_id = 1 }
-						is_controlled_by = ROOT
-						has_state_flag = STALKER_2022_aftermath_due
-					}
-				}
-				event_target:STALKER_zone_event_target = {
-					add_to_variable = { STALKER_zone_containment = 10 }
-					set_variable = { STALKER_zone_activity = { value = STALKER_zone_activity add = -5 clamp = { min = 0 max = 100 } } }
-					STALKER_clamp_zone_society = yes
-				}
-				STALKER_resolve_2022_aftermath = yes
-			}
-		}
-		ai_chance = { base = 100 }
 	}
 
 	option = {
@@ -1725,21 +1326,32 @@ country_event = {
 		custom_effect_tooltip = STALKER.38.g_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					NOT = { has_global_flag = STALKER_2022_aftermath_resolved }
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						check_variable = { STALKER_zone_id = 1 }
-						is_controlled_by = ROOT
-						has_state_flag = STALKER_2022_aftermath_due
-					}
-				}
-				event_target:STALKER_zone_event_target = {
+				limit = { STALKER_can_resolve_aftermath = yes }
+				set_global_flag = STALKER_2022_aftermath_resolved
+				698 = {
 					add_to_variable = { STALKER_zone_containment = 5 }
-					set_variable = { STALKER_zone_activity = { value = STALKER_zone_activity add = -5 clamp = { min = 0 max = 100 } } }
-					STALKER_clamp_zone_society = yes
+					add_to_variable = { STALKER_zone_activity = -5 }
+					STALKER_settle_zone = yes
 				}
-				STALKER_resolve_2022_aftermath = yes
+			}
+		}
+		ai_chance = { base = 100 }
+	}
+
+	option = {
+		name = STALKER.38.h
+		trigger = { check_variable = { global.STALKER_2022_battle_route = 4 } }
+		log = "[GetDateText]: [This.GetTag]: STALKER.38.h executed"
+		custom_effect_tooltip = STALKER.38.h_tt
+		hidden_effect = {
+			if = {
+				limit = { STALKER_can_resolve_aftermath = yes }
+				set_global_flag = STALKER_2022_aftermath_resolved
+				698 = {
+					add_to_variable = { STALKER_zone_containment = 10 }
+					add_to_variable = { STALKER_zone_activity = -5 }
+					STALKER_settle_zone = yes
+				}
 			}
 		}
 		ai_chance = { base = 100 }
@@ -1758,6 +1370,7 @@ news_event = {
 }
 
 # Regional stories
+
 country_event = {
 	id = STALKER.41
 	title = STALKER.41.t
@@ -1765,32 +1378,19 @@ country_event = {
 	picture = GFX_nuclear_power_plant
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_event_target = STALKER_zone_event_target
-		event_target:STALKER_zone_event_target = {
-			STALKER_is_active_zone_anchor = yes
-			is_controlled_by = ROOT
-		}
-	}
+	trigger = { STALKER_controls_event_zone = yes }
 
 	option = {
 		name = STALKER.41.a
 		log = "[GetDateText]: [This.GetTag]: STALKER.41.a executed"
 		custom_effect_tooltip = STALKER.41.a_tt
 		hidden_effect = {
-			event_target:STALKER_zone_event_target = {
-				if = {
-					limit = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
+			if = {
+				limit = { STALKER_controls_event_zone = yes }
+				add_political_power = -25
+				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_exploitation = 5 }
-					STALKER_clamp_zone_society = yes
-					ROOT = {
-						STALKER_refresh_zone_administration = yes
-						add_political_power = -25
-					}
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -1808,20 +1408,15 @@ country_event = {
 		log = "[GetDateText]: [This.GetTag]: STALKER.41.b executed"
 		custom_effect_tooltip = STALKER.41.b_tt
 		hidden_effect = {
-			event_target:STALKER_zone_event_target = {
-				if = {
-					limit = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
+			if = {
+				limit = { STALKER_controls_event_zone = yes }
+				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_stalkers = -5 }
-					STALKER_clamp_zone_society = yes
+					STALKER_settle_zone = yes
 				}
 			}
 		}
-		ai_chance = {
-			base = 40
-		}
+		ai_chance = { base = 40 }
 	}
 }
 
@@ -1832,29 +1427,19 @@ country_event = {
 	picture = GFX_crime_fighting
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_event_target = STALKER_zone_event_target
-		event_target:STALKER_zone_event_target = {
-			STALKER_is_active_zone_anchor = yes
-			is_controlled_by = ROOT
-		}
-	}
+	trigger = { STALKER_controls_event_zone = yes }
 
 	option = {
 		name = STALKER.42.a
 		log = "[GetDateText]: [This.GetTag]: STALKER.42.a executed"
 		custom_effect_tooltip = STALKER.42.a_tt
 		hidden_effect = {
-			event_target:STALKER_zone_event_target = {
-				if = {
-					limit = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
+			if = {
+				limit = { STALKER_controls_event_zone = yes }
+				add_stability = -0.02
+				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_containment = 10 }
-					STALKER_clamp_zone_society = yes
-					ROOT = { add_stability = -0.02 }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -1872,21 +1457,16 @@ country_event = {
 		log = "[GetDateText]: [This.GetTag]: STALKER.42.b executed"
 		custom_effect_tooltip = STALKER.42.b_tt
 		hidden_effect = {
-			event_target:STALKER_zone_event_target = {
-				if = {
-					limit = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
+			if = {
+				limit = { STALKER_controls_event_zone = yes }
+				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_stalkers = 10 }
 					add_to_variable = { STALKER_zone_bandits = 5 }
-					STALKER_clamp_zone_society = yes
+					STALKER_settle_zone = yes
 				}
 			}
 		}
-		ai_chance = {
-			base = 50
-		}
+		ai_chance = { base = 50 }
 	}
 }
 
@@ -1897,29 +1477,19 @@ country_event = {
 	picture = GFX_generic_nuclear_smuggling
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_event_target = STALKER_zone_event_target
-		event_target:STALKER_zone_event_target = {
-			STALKER_is_active_zone_anchor = yes
-			is_controlled_by = ROOT
-		}
-	}
+	trigger = { STALKER_controls_event_zone = yes }
 
 	option = {
 		name = STALKER.43.a
 		log = "[GetDateText]: [This.GetTag]: STALKER.43.a executed"
 		custom_effect_tooltip = STALKER.43.a_tt
 		hidden_effect = {
-			event_target:STALKER_zone_event_target = {
-				if = {
-					limit = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
+			if = {
+				limit = { STALKER_controls_event_zone = yes }
+				small_expenditure = yes
+				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_bandits = -15 }
-					STALKER_clamp_zone_society = yes
-					ROOT = { small_expenditure = yes }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -1937,21 +1507,16 @@ country_event = {
 		log = "[GetDateText]: [This.GetTag]: STALKER.43.b executed"
 		custom_effect_tooltip = STALKER.43.b_tt
 		hidden_effect = {
-			event_target:STALKER_zone_event_target = {
-				if = {
-					limit = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
+			if = {
+				limit = { STALKER_controls_event_zone = yes }
+				add_to_variable = { STALKER_artifact_stockpile = 3 }
+				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_bandits = 5 }
-					STALKER_clamp_zone_society = yes
-					ROOT = { add_to_variable = { STALKER_artifact_stockpile = 3 } }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
-		ai_chance = {
-			base = 40
-		}
+		ai_chance = { base = 40 }
 	}
 }
 
@@ -1962,35 +1527,22 @@ country_event = {
 	picture = GFX_nuclear_power_plant
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_event_target = STALKER_zone_event_target
-		event_target:STALKER_zone_event_target = {
-			STALKER_is_active_zone_anchor = yes
-			is_controlled_by = ROOT
-		}
-	}
+	trigger = { STALKER_controls_event_zone = yes }
 
 	option = {
 		name = STALKER.44.a
 		log = "[GetDateText]: [This.GetTag]: STALKER.44.a executed"
 		custom_effect_tooltip = STALKER.44.a_tt
 		hidden_effect = {
-			event_target:STALKER_zone_event_target = {
-				if = {
-					limit = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
+			if = {
+				limit = { STALKER_controls_event_zone = yes }
+				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_exploitation = 10 }
-					STALKER_clamp_zone_society = yes
-					ROOT = { STALKER_refresh_zone_administration = yes }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
-		ai_chance = {
-			base = 50
-		}
+		ai_chance = { base = 50 }
 	}
 
 	option = {
@@ -1998,20 +1550,15 @@ country_event = {
 		log = "[GetDateText]: [This.GetTag]: STALKER.44.b executed"
 		custom_effect_tooltip = STALKER.44.b_tt
 		hidden_effect = {
-			event_target:STALKER_zone_event_target = {
-				if = {
-					limit = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
+			if = {
+				limit = { STALKER_controls_event_zone = yes }
+				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_containment = 10 }
-					STALKER_clamp_zone_society = yes
+					STALKER_settle_zone = yes
 				}
 			}
 		}
-		ai_chance = {
-			base = 50
-		}
+		ai_chance = { base = 50 }
 	}
 }
 
@@ -2022,14 +1569,7 @@ country_event = {
 	picture = GFX_nuclear_power_plant
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_event_target = STALKER_zone_event_target
-		event_target:STALKER_zone_event_target = {
-			STALKER_is_active_zone_anchor = yes
-			is_controlled_by = ROOT
-		}
-	}
+	trigger = { STALKER_controls_event_zone = yes }
 
 	option = {
 		name = STALKER.45.a
@@ -2037,21 +1577,13 @@ country_event = {
 		custom_effect_tooltip = STALKER.45.a_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-				}
-				ROOT = {
-					add_political_power = -25
-					small_expenditure = yes
-				}
+				limit = { STALKER_controls_event_zone = yes }
+				add_political_power = -25
+				small_expenditure = yes
 				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_containment = 15 }
-					set_variable = { STALKER_zone_activity = { value = STALKER_zone_activity add = -5 clamp = { min = 0 max = 100 } } }
-					STALKER_clamp_zone_society = yes
-					ROOT = { STALKER_refresh_zone_administration = yes }
+					add_to_variable = { STALKER_zone_activity = -5 }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -2074,20 +1606,13 @@ country_event = {
 		custom_effect_tooltip = STALKER.45.b_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-				}
-				ROOT = { add_to_variable = { STALKER_artifact_stockpile = 1 } }
+				limit = { STALKER_controls_event_zone = yes }
+				add_to_variable = { STALKER_artifact_stockpile = 1 }
 				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_exploitation = 10 }
 					add_to_variable = { STALKER_zone_activity = 5 }
 					add_to_variable = { STALKER_zone_containment = -10 }
-					clamp_variable = { var = STALKER_zone_activity min = 0 max = 100 }
-					STALKER_clamp_zone_society = yes
-					ROOT = { STALKER_refresh_zone_administration = yes }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -2102,14 +1627,7 @@ country_event = {
 	picture = GFX_nuclear_power_plant
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_event_target = STALKER_zone_event_target
-		event_target:STALKER_zone_event_target = {
-			STALKER_is_active_zone_anchor = yes
-			is_controlled_by = ROOT
-		}
-	}
+	trigger = { STALKER_controls_event_zone = yes }
 
 	option = {
 		name = STALKER.46.a
@@ -2117,25 +1635,17 @@ country_event = {
 		custom_effect_tooltip = STALKER.46.a_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-				}
-				ROOT = {
-					add_political_power = -25
-					small_expenditure = yes
-				}
+				limit = { STALKER_controls_event_zone = yes }
+				add_political_power = -25
+				small_expenditure = yes
 				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_containment = 10 }
 					if = {
 						limit = { check_variable = { STALKER_zone_id = 1 } }
 						add_to_variable = { STALKER_zone_duty = 5 }
 					}
-					set_variable = { STALKER_zone_mutants = { value = STALKER_zone_mutants add = -10 clamp = { min = 0 max = 100 } } }
-					STALKER_clamp_zone_society = yes
-					ROOT = { STALKER_refresh_zone_administration = yes }
+					add_to_variable = { STALKER_zone_mutants = -10 }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -2158,22 +1668,14 @@ country_event = {
 		custom_effect_tooltip = STALKER.46.b_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-				}
-				ROOT = {
-					add_political_power = -15
-					add_to_variable = { STALKER_artifact_stockpile = 2 }
-				}
+				limit = { STALKER_controls_event_zone = yes }
+				add_political_power = -15
+				add_to_variable = { STALKER_artifact_stockpile = 2 }
 				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_stalkers = 10 }
 					add_to_variable = { STALKER_zone_exploitation = 10 }
 					add_to_variable = { STALKER_zone_containment = -5 }
-					STALKER_clamp_zone_society = yes
-					ROOT = { STALKER_refresh_zone_administration = yes }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -2194,14 +1696,7 @@ country_event = {
 	picture = GFX_crime_fighting
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_event_target = STALKER_zone_event_target
-		event_target:STALKER_zone_event_target = {
-			STALKER_is_active_zone_anchor = yes
-			is_controlled_by = ROOT
-		}
-	}
+	trigger = { STALKER_controls_event_zone = yes }
 
 	option = {
 		name = STALKER.47.a
@@ -2209,22 +1704,14 @@ country_event = {
 		custom_effect_tooltip = STALKER.47.a_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-				}
-				ROOT = {
-					add_political_power = -30
-					add_stability = -0.01
-				}
+				limit = { STALKER_controls_event_zone = yes }
+				add_political_power = -30
+				add_stability = -0.01
 				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_bandits = -15 }
 					add_to_variable = { STALKER_zone_containment = 10 }
 					add_to_variable = { STALKER_zone_stalkers = -5 }
-					STALKER_clamp_zone_society = yes
-					ROOT = { STALKER_refresh_zone_administration = yes }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -2245,16 +1732,9 @@ country_event = {
 		custom_effect_tooltip = STALKER.47.b_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-				}
-				ROOT = {
-					small_expenditure = yes
-					add_to_variable = { STALKER_artifact_stockpile = 2 }
-				}
+				limit = { STALKER_controls_event_zone = yes }
+				small_expenditure = yes
+				add_to_variable = { STALKER_artifact_stockpile = 2 }
 				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_exploitation = 10 }
 					add_to_variable = { STALKER_zone_stalkers = 5 }
@@ -2262,8 +1742,7 @@ country_event = {
 						limit = { check_variable = { STALKER_zone_id = 1 } }
 						add_to_variable = { STALKER_zone_freedom = 5 }
 					}
-					STALKER_clamp_zone_society = yes
-					ROOT = { STALKER_refresh_zone_administration = yes }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -2285,14 +1764,7 @@ country_event = {
 	picture = GFX_generic_nuclear_smuggling
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_event_target = STALKER_zone_event_target
-		event_target:STALKER_zone_event_target = {
-			STALKER_is_active_zone_anchor = yes
-			is_controlled_by = ROOT
-		}
-	}
+	trigger = { STALKER_controls_event_zone = yes }
 
 	option = {
 		name = STALKER.48.a
@@ -2300,25 +1772,15 @@ country_event = {
 		custom_effect_tooltip = STALKER.48.a_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-				}
-				ROOT = {
-					add_political_power = -20
-					set_temp_variable = { treasury_change = { value = gdp_total multiply = -0.001 } }
-					modify_treasury_effect = yes
-				}
+				limit = { STALKER_controls_event_zone = yes }
+				add_political_power = -20
+				set_temp_variable = { treasury_change = { value = gdp_total multiply = -0.001 } }
+				modify_treasury_effect = yes
 				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_containment = 10 }
 					add_to_variable = { STALKER_zone_mutants = -10 }
 					add_to_variable = { STALKER_zone_activity = -5 }
-					clamp_variable = { var = STALKER_zone_mutants min = 0 max = 100 }
-					clamp_variable = { var = STALKER_zone_activity min = 0 max = 100 }
-					STALKER_clamp_zone_society = yes
-					ROOT = { STALKER_refresh_zone_administration = yes }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -2341,19 +1803,13 @@ country_event = {
 		custom_effect_tooltip = STALKER.48.b_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-				}
-				ROOT = { add_to_variable = { STALKER_artifact_stockpile = 1 } }
+				limit = { STALKER_controls_event_zone = yes }
+				add_to_variable = { STALKER_artifact_stockpile = 1 }
 				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_exploitation = 15 }
 					add_to_variable = { STALKER_zone_containment = -5 }
-					set_variable = { STALKER_zone_mutants = { value = STALKER_zone_mutants add = 5 clamp = { min = 0 max = 100 } } }
-					STALKER_clamp_zone_society = yes
-					ROOT = { STALKER_refresh_zone_administration = yes }
+					add_to_variable = { STALKER_zone_mutants = 5 }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -2362,6 +1818,7 @@ country_event = {
 }
 
 # Artifact market
+
 news_event = {
 	id = STALKER.50
 	title = STALKER.50.t
@@ -2374,6 +1831,7 @@ news_event = {
 }
 
 # Belarus
+
 country_event = {
 	id = STALKER.60
 	title = STALKER.60.t
@@ -2381,20 +1839,11 @@ country_event = {
 	picture = GFX_generic_nuclear_smuggling
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		original_tag = BLR
-	}
-
 	immediate = {
-		log = "[GetDateText]: [This.GetTag]: STALKER.60 immediate executed"
 		add_to_variable = { global.STALKER_smuggled_artifacts = 3 }
 		698 = {
-			if = {
-				limit = { STALKER_is_active_zone_anchor = yes }
-				add_to_variable = { STALKER_zone_bandits = 5 }
-				STALKER_clamp_zone_society = yes
-			}
+			add_to_variable = { STALKER_zone_bandits = 5 }
+			STALKER_clamp_zone_society = yes
 		}
 	}
 
@@ -2444,11 +1893,8 @@ country_event = {
 			}
 			add_to_variable = { STALKER_artifact_stockpile = 5 }
 			698 = {
-				if = {
-					limit = { STALKER_is_active_zone_anchor = yes }
-					add_to_variable = { STALKER_zone_bandits = -10 }
-					STALKER_clamp_zone_society = yes
-				}
+				add_to_variable = { STALKER_zone_bandits = -10 }
+				STALKER_clamp_zone_society = yes
 			}
 		}
 	}
@@ -2467,7 +1913,13 @@ country_event = {
 		add_political_power = -50
 		custom_effect_tooltip = STALKER.62.a_tt
 		set_variable = { STALKER_polesie_security = { value = STALKER_polesie_security add = 15 clamp = { min = 0 max = 100 } } }
-		set_variable = { global.STALKER_smuggled_artifacts = { value = global.STALKER_smuggled_artifacts add = -5 clamp = { min = 0 max = 1000 } } }
+		set_variable = {
+			global.STALKER_smuggled_artifacts = {
+				value = global.STALKER_smuggled_artifacts
+				add = -5
+				clamp = { min = 0 max = 1000 }
+			}
+		}
 		ai_chance = {
 			base = 60
 			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
@@ -2485,7 +1937,9 @@ country_event = {
 		hidden_effect = {
 			set_temp_variable = { treasury_change = 0.5 }
 			modify_treasury_effect = yes
-			set_variable = { STALKER_polesie_security = { value = STALKER_polesie_security add = -10 clamp = { min = 0 max = 100 } } }
+			set_variable = {
+				STALKER_polesie_security = { value = STALKER_polesie_security add = -10 clamp = { min = 0 max = 100 } }
+			}
 			add_to_variable = { global.STALKER_smuggled_artifacts = 5 }
 		}
 		ai_chance = { base = 40 }
@@ -2500,14 +1954,10 @@ country_event = {
 	is_triggered_only = yes
 
 	trigger = {
-		STALKER_scenario_enabled = yes
 		has_event_target = STALKER_commission_proposer
 		event_target:STALKER_commission_proposer = { exists = yes }
 		NOT = { has_global_flag = STALKER_joint_zone_commission }
-		698 = {
-			STALKER_is_active_zone_anchor = yes
-			is_controlled_by = ROOT
-		}
+		STALKER_controls_original_zone = yes
 	}
 
 	option = {
@@ -2518,10 +1968,7 @@ country_event = {
 			if = {
 				limit = {
 					NOT = { has_global_flag = STALKER_joint_zone_commission }
-					698 = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
+					STALKER_controls_original_zone = yes
 				}
 				set_global_flag = STALKER_joint_zone_commission
 				698 = {
@@ -2532,7 +1979,9 @@ country_event = {
 				event_target:STALKER_commission_proposer = {
 					add_opinion_modifier = { target = ROOT modifier = STALKER_granted_zone_access }
 					STALKER_grant_zone_research_access = yes
-					set_variable = { STALKER_polesie_security = { value = STALKER_polesie_security add = 10 clamp = { min = 0 max = 100 } } }
+					set_variable = {
+						STALKER_polesie_security = { value = STALKER_polesie_security add = 10 clamp = { min = 0 max = 100 } }
+					}
 					country_event = STALKER.65
 				}
 			}
@@ -2601,6 +2050,7 @@ country_event = {
 }
 
 # Monolith
+
 country_event = {
 	id = STALKER.70
 	title = STALKER.70.t
@@ -2608,21 +2058,13 @@ country_event = {
 	picture = GFX_libya_militia_training
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_event_target = STALKER_zone_event_target
-		event_target:STALKER_zone_event_target = {
-			STALKER_is_active_zone_anchor = yes
-			is_controlled_by = ROOT
-		}
-	}
+	trigger = { STALKER_controls_event_zone = yes }
 
 	immediate = {
-		log = "[GetDateText]: [This.GetTag]: STALKER.70 immediate executed"
 		event_target:STALKER_zone_event_target = {
 			add_to_variable = { STALKER_zone_containment = -10 }
 			add_to_variable = { STALKER_zone_stalkers = -5 }
-			STALKER_clamp_zone_society = yes
+			STALKER_settle_zone = yes
 		}
 	}
 
@@ -2632,21 +2074,13 @@ country_event = {
 		custom_effect_tooltip = STALKER.70.a_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-				}
-				ROOT = { add_political_power = -50 }
+				limit = { STALKER_controls_event_zone = yes }
+				add_political_power = -50
 				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_monolith = -20 }
 					STALKER_monolith_defections = yes
-					if = {
-						limit = { check_variable = { STALKER_zone_id = 1 } }
-						add_to_variable = { STALKER_zone_duty = 5 }
-					}
-					STALKER_clamp_zone_society = yes
+					add_to_variable = { STALKER_zone_duty = 5 }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -2666,15 +2100,10 @@ country_event = {
 		custom_effect_tooltip = STALKER.70.b_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-				}
+				limit = { STALKER_controls_event_zone = yes }
 				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_containment = 5 }
-					STALKER_clamp_zone_society = yes
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -2689,21 +2118,13 @@ country_event = {
 	picture = GFX_nuclear_power_plant
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_event_target = STALKER_zone_event_target
-		event_target:STALKER_zone_event_target = {
-			STALKER_is_active_zone_anchor = yes
-			is_controlled_by = ROOT
-		}
-	}
+	trigger = { STALKER_controls_event_zone = yes }
 
 	immediate = {
-		log = "[GetDateText]: [This.GetTag]: STALKER.71 immediate executed"
 		event_target:STALKER_zone_event_target = {
 			add_to_variable = { STALKER_zone_stalkers = -10 }
 			add_to_variable = { STALKER_zone_monolith = 5 }
-			STALKER_clamp_zone_society = yes
+			STALKER_settle_zone = yes
 		}
 	}
 
@@ -2720,17 +2141,12 @@ country_event = {
 		custom_effect_tooltip = STALKER.71.b_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-				}
-				ROOT = { add_political_power = -25 }
+				limit = { STALKER_controls_event_zone = yes }
+				add_political_power = -25
 				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_monolith = -5 }
 					add_to_variable = { STALKER_zone_containment = 5 }
-					STALKER_clamp_zone_society = yes
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -2746,6 +2162,7 @@ country_event = {
 }
 
 # MDST
+
 country_event = {
 	id = STALKER.80
 	title = STALKER.80.t
@@ -2753,13 +2170,9 @@ country_event = {
 	picture = GFX_crime_fighting
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_variable = STALKER_mdst_penetration
-	}
+	trigger = { has_variable = STALKER_mdst_penetration }
 
 	immediate = {
-		log = "[GetDateText]: [This.GetTag]: STALKER.80 immediate executed"
 		set_temp_variable = { STALKER_mdst_stolen = { value = STALKER_artifact_stockpile clamp = { min = 0 max = 5 } } }
 		subtract_from_variable = { STALKER_artifact_stockpile = STALKER_mdst_stolen }
 		add_to_variable = { global.STALKER_smuggled_artifacts = STALKER_mdst_stolen }
@@ -2800,10 +2213,7 @@ country_event = {
 	picture = GFX_crime_fighting
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_variable = STALKER_mdst_penetration
-	}
+	trigger = { has_variable = STALKER_mdst_penetration }
 
 	option = {
 		name = STALKER.81.a
@@ -2811,7 +2221,9 @@ country_event = {
 		unlock_decision_category_tooltip = STALKER_mdst_category
 		custom_effect_tooltip = STALKER.81.a_tt
 		hidden_effect = {
-			set_variable = { STALKER_mdst_penetration = { value = STALKER_mdst_penetration add = -10 clamp = { min = 0 max = 80 } } }
+			set_variable = {
+				STALKER_mdst_penetration = { value = STALKER_mdst_penetration add = -10 clamp = { min = 0 max = 80 } }
+			}
 			add_opinion_modifier = { target = FROM modifier = STALKER_mdst_warning_heeded }
 		}
 		ai_chance = { base = 70 }
@@ -2836,6 +2248,7 @@ country_event = {
 }
 
 # Mutants
+
 country_event = {
 	id = STALKER.90
 	title = STALKER.90.t
@@ -2843,14 +2256,7 @@ country_event = {
 	picture = GFX_libya_militia_training
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_event_target = STALKER_zone_event_target
-		event_target:STALKER_zone_event_target = {
-			STALKER_is_active_zone_anchor = yes
-			is_controlled_by = ROOT
-		}
-	}
+	trigger = { STALKER_controls_event_zone = yes }
 
 	option = {
 		name = STALKER.90.a
@@ -2858,18 +2264,12 @@ country_event = {
 		custom_effect_tooltip = STALKER.90.a_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-				}
-				ROOT = { add_political_power = -25 }
+				limit = { STALKER_controls_event_zone = yes }
+				add_political_power = -25
 				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_mutants = -20 }
 					add_to_variable = { STALKER_zone_stalkers = 5 }
-					clamp_variable = { var = STALKER_zone_mutants min = 0 max = 100 }
-					STALKER_clamp_zone_society = yes
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -2889,15 +2289,10 @@ country_event = {
 		custom_effect_tooltip = STALKER.90.b_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-				}
+				limit = { STALKER_controls_event_zone = yes }
 				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_containment = 5 }
-					STALKER_clamp_zone_society = yes
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -2912,14 +2307,7 @@ country_event = {
 	picture = GFX_libya_militia_training
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_event_target = STALKER_zone_event_target
-		event_target:STALKER_zone_event_target = {
-			STALKER_is_active_zone_anchor = yes
-			is_controlled_by = ROOT
-		}
-	}
+	trigger = { STALKER_controls_event_zone = yes }
 
 	option = {
 		name = STALKER.91.a
@@ -2927,23 +2315,14 @@ country_event = {
 		custom_effect_tooltip = STALKER.91.a_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-				}
-				ROOT = {
-					add_political_power = -25
-					small_expenditure = yes
-				}
+				limit = { STALKER_controls_event_zone = yes }
+				add_political_power = -25
+				small_expenditure = yes
 				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_mutants = -20 }
 					add_to_variable = { STALKER_zone_containment = 5 }
 					add_to_variable = { STALKER_zone_bandits = -5 }
-					clamp_variable = { var = STALKER_zone_mutants min = 0 max = 100 }
-					STALKER_clamp_zone_society = yes
-					ROOT = { STALKER_refresh_zone_administration = yes }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -2968,22 +2347,13 @@ country_event = {
 		custom_effect_tooltip = STALKER.91.b_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-				}
-				ROOT = {
-					add_political_power = -15
-					add_to_variable = { STALKER_artifact_stockpile = 1 }
-				}
+				limit = { STALKER_controls_event_zone = yes }
+				add_political_power = -15
+				add_to_variable = { STALKER_artifact_stockpile = 1 }
 				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_mutants = -15 }
 					add_to_variable = { STALKER_zone_stalkers = 10 }
-					clamp_variable = { var = STALKER_zone_mutants min = 0 max = 100 }
-					STALKER_clamp_zone_society = yes
-					ROOT = { STALKER_refresh_zone_administration = yes }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -3003,16 +2373,10 @@ country_event = {
 		custom_effect_tooltip = STALKER.91.c_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-				}
+				limit = { STALKER_controls_event_zone = yes }
 				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_exploitation = 5 }
-					STALKER_clamp_zone_society = yes
-					ROOT = { STALKER_refresh_zone_administration = yes }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -3027,14 +2391,7 @@ country_event = {
 	picture = GFX_UKR_Warehouse_Explosions_Main
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_event_target = STALKER_zone_event_target
-		event_target:STALKER_zone_event_target = {
-			STALKER_is_active_zone_anchor = yes
-			is_controlled_by = ROOT
-		}
-	}
+	trigger = { STALKER_controls_event_zone = yes }
 
 	option = {
 		name = STALKER.92.a
@@ -3042,19 +2399,12 @@ country_event = {
 		custom_effect_tooltip = STALKER.92.a_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-				}
-				ROOT = { add_political_power = -30 }
+				limit = { STALKER_controls_event_zone = yes }
+				add_political_power = -30
 				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_mutants = -15 }
 					add_to_variable = { STALKER_zone_containment = 10 }
-					clamp_variable = { var = STALKER_zone_mutants min = 0 max = 100 }
-					STALKER_clamp_zone_society = yes
-					ROOT = { STALKER_refresh_zone_administration = yes }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -3074,18 +2424,12 @@ country_event = {
 		custom_effect_tooltip = STALKER.92.b_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-				}
-				ROOT = { add_stability = -0.01 }
+				limit = { STALKER_controls_event_zone = yes }
+				add_stability = -0.01
 				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_containment = -10 }
-					set_variable = { STALKER_zone_activity = { value = STALKER_zone_activity add = 5 clamp = { min = 0 max = 100 } } }
-					STALKER_clamp_zone_society = yes
-					ROOT = { STALKER_refresh_zone_administration = yes }
+					add_to_variable = { STALKER_zone_activity = 5 }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -3097,32 +2441,18 @@ country_event = {
 
 	option = {
 		name = STALKER.92.c
-		trigger = {
-			event_target:STALKER_zone_event_target = {
-				check_variable = { STALKER_zone_duty > 14 }
-			}
-		}
+		trigger = { event_target:STALKER_zone_event_target = { check_variable = { STALKER_zone_duty > 14 } } }
 		log = "[GetDateText]: [This.GetTag]: STALKER.92.c executed"
 		custom_effect_tooltip = STALKER.92.c_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-				}
+				limit = { STALKER_controls_event_zone = yes }
 				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_mutants = -20 }
-					if = {
-						limit = { check_variable = { STALKER_zone_id = 1 } }
-						add_to_variable = { STALKER_zone_duty = 10 }
-						add_to_variable = { STALKER_zone_freedom = -5 }
-					}
+					add_to_variable = { STALKER_zone_duty = 10 }
+					add_to_variable = { STALKER_zone_freedom = -5 }
 					add_to_variable = { STALKER_zone_containment = 5 }
-					clamp_variable = { var = STALKER_zone_mutants min = 0 max = 100 }
-					STALKER_clamp_zone_society = yes
-					ROOT = { STALKER_refresh_zone_administration = yes }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -3137,14 +2467,7 @@ country_event = {
 	picture = GFX_UKR_Warehouse_Explosions_Main
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_event_target = STALKER_zone_event_target
-		event_target:STALKER_zone_event_target = {
-			STALKER_is_active_zone_anchor = yes
-			is_controlled_by = ROOT
-		}
-	}
+	trigger = { STALKER_controls_event_zone = yes }
 
 	option = {
 		name = STALKER.93.a
@@ -3152,20 +2475,13 @@ country_event = {
 		custom_effect_tooltip = STALKER.93.a_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-				}
-				ROOT = { add_political_power = -40 }
+				limit = { STALKER_controls_event_zone = yes }
+				add_political_power = -40
 				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_mutants = -25 }
 					add_to_variable = { STALKER_zone_containment = 10 }
 					add_to_variable = { STALKER_zone_exploitation = -5 }
-					clamp_variable = { var = STALKER_zone_mutants min = 0 max = 100 }
-					STALKER_clamp_zone_society = yes
-					ROOT = { STALKER_refresh_zone_administration = yes }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -3175,38 +2491,24 @@ country_event = {
 			modifier = {
 				factor = 0
 				has_political_power < 40
-				event_target:STALKER_zone_event_target = {
-					check_variable = { STALKER_zone_activity > 19 }
-				}
+				event_target:STALKER_zone_event_target = { check_variable = { STALKER_zone_activity > 19 } }
 			}
 		}
 	}
 
 	option = {
 		name = STALKER.93.b
-		trigger = {
-			event_target:STALKER_zone_event_target = {
-				check_variable = { STALKER_zone_activity > 19 }
-			}
-		}
+		trigger = { event_target:STALKER_zone_event_target = { check_variable = { STALKER_zone_activity > 19 } } }
 		log = "[GetDateText]: [This.GetTag]: STALKER.93.b executed"
 		custom_effect_tooltip = STALKER.93.b_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-				}
+				limit = { STALKER_controls_event_zone = yes }
 				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_mutants = -15 }
 					add_to_variable = { STALKER_zone_activity = 5 }
 					add_to_variable = { STALKER_zone_stalkers = 5 }
-					clamp_variable = { var = STALKER_zone_mutants min = 0 max = 100 }
-					clamp_variable = { var = STALKER_zone_activity min = 0 max = 100 }
-					STALKER_clamp_zone_society = yes
-					ROOT = { STALKER_refresh_zone_administration = yes }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -3221,14 +2523,7 @@ country_event = {
 	picture = GFX_generic_nuclear_smuggling
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_event_target = STALKER_zone_event_target
-		event_target:STALKER_zone_event_target = {
-			STALKER_is_active_zone_anchor = yes
-			is_controlled_by = ROOT
-		}
-	}
+	trigger = { STALKER_controls_event_zone = yes }
 
 	option = {
 		name = STALKER.94.a
@@ -3236,22 +2531,14 @@ country_event = {
 		custom_effect_tooltip = STALKER.94.a_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-				}
-				ROOT = {
-					set_temp_variable = { treasury_change = { value = gdp_total multiply = 0.004 } }
-					modify_treasury_effect = yes
-				}
+				limit = { STALKER_controls_event_zone = yes }
+				set_temp_variable = { treasury_change = { value = gdp_total multiply = 0.004 } }
+				modify_treasury_effect = yes
 				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_exploitation = 10 }
 					add_to_variable = { STALKER_zone_containment = -5 }
-					set_variable = { STALKER_zone_mutants = { value = STALKER_zone_mutants add = -10 clamp = { min = 0 max = 100 } } }
-					STALKER_clamp_zone_society = yes
-					ROOT = { STALKER_refresh_zone_administration = yes }
+					add_to_variable = { STALKER_zone_mutants = -10 }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -3264,21 +2551,13 @@ country_event = {
 		custom_effect_tooltip = STALKER.94.b_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-				}
-				ROOT = {
-					add_political_power = -15
-					add_to_variable = { STALKER_artifact_stockpile = 2 }
-				}
+				limit = { STALKER_controls_event_zone = yes }
+				add_political_power = -15
+				add_to_variable = { STALKER_artifact_stockpile = 2 }
 				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_containment = 10 }
 					add_to_variable = { STALKER_zone_bandits = -5 }
-					STALKER_clamp_zone_society = yes
-					ROOT = { STALKER_refresh_zone_administration = yes }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -3294,6 +2573,7 @@ country_event = {
 }
 
 # Optional crossover
+
 country_event = {
 	id = STALKER.100
 	title = STALKER.100.t
@@ -3301,14 +2581,7 @@ country_event = {
 	picture = GFX_libya_militia_training
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_meme_content_enabled = yes
-		has_event_target = STALKER_zone_event_target
-		event_target:STALKER_zone_event_target = {
-			STALKER_is_active_zone_anchor = yes
-			is_controlled_by = ROOT
-		}
-	}
+	trigger = { STALKER_controls_event_zone = yes }
 
 	option = {
 		name = STALKER.100.a
@@ -3323,15 +2596,10 @@ country_event = {
 		custom_effect_tooltip = STALKER.100.b_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-				}
+				limit = { STALKER_controls_event_zone = yes }
 				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_containment = 2 }
-					STALKER_clamp_zone_society = yes
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -3346,20 +2614,12 @@ country_event = {
 	picture = GFX_crime_fighting
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_meme_content_enabled = yes
-		has_event_target = STALKER_zone_event_target
-		event_target:STALKER_zone_event_target = {
-			STALKER_is_active_zone_anchor = yes
-			is_controlled_by = ROOT
-		}
-	}
+	trigger = { STALKER_controls_event_zone = yes }
 
 	immediate = {
-		log = "[GetDateText]: [This.GetTag]: STALKER.101 immediate executed"
 		event_target:STALKER_zone_event_target = {
 			add_to_variable = { STALKER_zone_bandits = 5 }
-			STALKER_clamp_zone_society = yes
+			STALKER_settle_zone = yes
 		}
 	}
 
@@ -3378,20 +2638,12 @@ country_event = {
 	picture = GFX_nuclear_power_plant
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_meme_content_enabled = yes
-		has_event_target = STALKER_zone_event_target
-		event_target:STALKER_zone_event_target = {
-			STALKER_is_active_zone_anchor = yes
-			is_controlled_by = ROOT
-		}
-	}
+	trigger = { STALKER_controls_event_zone = yes }
 
 	immediate = {
-		log = "[GetDateText]: [This.GetTag]: STALKER.102 immediate executed"
 		event_target:STALKER_zone_event_target = {
 			add_to_variable = { STALKER_zone_stalkers = 5 }
-			STALKER_clamp_zone_society = yes
+			STALKER_settle_zone = yes
 		}
 	}
 
@@ -3410,14 +2662,7 @@ country_event = {
 	picture = GFX_generic_nuclear_smuggling
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_meme_content_enabled = yes
-		has_event_target = STALKER_zone_event_target
-		event_target:STALKER_zone_event_target = {
-			STALKER_is_active_zone_anchor = yes
-			is_controlled_by = ROOT
-		}
-	}
+	trigger = { STALKER_controls_event_zone = yes }
 
 	option = {
 		name = STALKER.103.a
@@ -3440,16 +2685,11 @@ country_event = {
 		custom_effect_tooltip = STALKER.103.b_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-				}
+				limit = { STALKER_controls_event_zone = yes }
 				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_bandits = -5 }
 					add_to_variable = { STALKER_zone_stalkers = -5 }
-					STALKER_clamp_zone_society = yes
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -3465,19 +2705,8 @@ country_event = {
 	is_triggered_only = yes
 
 	trigger = {
-		STALKER_meme_content_enabled = yes
-		NOT = { has_global_flag = STALKER_alice_said_hello }
-		has_event_target = STALKER_zone_event_target
-		event_target:STALKER_zone_event_target = {
-			check_variable = { STALKER_zone_id = 27 }
-			STALKER_is_active_zone_anchor = yes
-			is_controlled_by = ROOT
-		}
-	}
-
-	immediate = {
-		log = "[GetDateText]: [This.GetTag]: STALKER.105 immediate executed"
-		set_global_flag = STALKER_alice_said_hello
+		NOT = { has_variable = global.STALKER_alice_choice }
+		STALKER_controls_event_zone = yes
 	}
 
 	option = {
@@ -3486,16 +2715,10 @@ country_event = {
 		custom_effect_tooltip = STALKER.105.a_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-				}
+				limit = { STALKER_controls_event_zone = yes }
 				set_variable = { global.STALKER_alice_choice = 1 }
 				set_global_flag = { flag = STALKER_alice_return_wait value = 1 days = 180 }
 			}
-			else = { clr_global_flag = STALKER_alice_said_hello }
 		}
 		ai_chance = { base = 1 }
 	}
@@ -3507,24 +2730,16 @@ country_event = {
 		custom_effect_tooltip = STALKER.105.b_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-				}
+				limit = { STALKER_controls_event_zone = yes }
 				set_variable = { global.STALKER_alice_choice = 2 }
 				set_global_flag = { flag = STALKER_alice_return_wait value = 1 days = 180 }
 				add_political_power = -25
 				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_exploitation = 5 }
 					add_to_variable = { STALKER_zone_activity = 5 }
-					STALKER_clamp_zone_society = yes
-					clamp_variable = { var = STALKER_zone_activity min = 0 max = 100 }
-					ROOT = { STALKER_refresh_zone_administration = yes }
+					STALKER_settle_zone = yes
 				}
 			}
-			else = { clr_global_flag = STALKER_alice_said_hello }
 		}
 		ai_chance = {
 			base = 1
@@ -3538,22 +2753,15 @@ country_event = {
 		custom_effect_tooltip = STALKER.105.c_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-				}
+				limit = { STALKER_controls_event_zone = yes }
 				set_variable = { global.STALKER_alice_choice = 3 }
 				set_global_flag = { flag = STALKER_alice_return_wait value = 1 days = 180 }
 				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_containment = 5 }
 					add_to_variable = { STALKER_zone_exploitation = -3 }
-					STALKER_clamp_zone_society = yes
-					ROOT = { STALKER_refresh_zone_administration = yes }
+					STALKER_settle_zone = yes
 				}
 			}
-			else = { clr_global_flag = STALKER_alice_said_hello }
 		}
 		ai_chance = { base = 1 }
 	}
@@ -3578,21 +2786,11 @@ country_event = {
 	is_triggered_only = yes
 
 	trigger = {
-		STALKER_meme_content_enabled = yes
 		NOT = { has_global_flag = STALKER_alice_returned }
-		check_variable = { global.STALKER_alice_choice > 0 }
-		has_event_target = STALKER_zone_event_target
-		event_target:STALKER_zone_event_target = {
-			check_variable = { STALKER_zone_id = 27 }
-			STALKER_is_active_zone_anchor = yes
-			is_controlled_by = ROOT
-		}
+		STALKER_controls_event_zone = yes
 	}
 
-	immediate = {
-		log = "[GetDateText]: [This.GetTag]: STALKER.106 immediate executed"
-		set_global_flag = STALKER_alice_returned
-	}
+	immediate = { set_global_flag = STALKER_alice_returned }
 
 	option = {
 		name = STALKER.106.a
@@ -3600,18 +2798,11 @@ country_event = {
 		custom_effect_tooltip = STALKER.106.a_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-				}
+				limit = { STALKER_controls_event_zone = yes }
 				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_exploitation = 5 }
 					add_to_variable = { STALKER_zone_activity = 5 }
-					STALKER_clamp_zone_society = yes
-					clamp_variable = { var = STALKER_zone_activity min = 0 max = 100 }
-					ROOT = { STALKER_refresh_zone_administration = yes }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -3624,17 +2815,11 @@ country_event = {
 		custom_effect_tooltip = STALKER.106.b_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-				}
+				limit = { STALKER_controls_event_zone = yes }
 				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_containment = 5 }
 					add_to_variable = { STALKER_zone_activity = -5 }
-					STALKER_clamp_zone_society = yes
-					clamp_variable = { var = STALKER_zone_activity min = 0 max = 100 }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -3643,29 +2828,29 @@ country_event = {
 }
 
 # Zone footprint
+
 country_event = {
 	id = STALKER.110
 	title = {
 		text = STALKER.110.t_drift
-		trigger = { has_event_target = STALKER_footprint_released_target }
+		trigger = { var:global.STALKER_event_zone = { check_variable = { STALKER_zone_drifting = 1 } } }
 	}
 	title = {
 		text = STALKER.110.t
-		trigger = { NOT = { has_event_target = STALKER_footprint_released_target } }
+		trigger = { NOT = { var:global.STALKER_event_zone = { check_variable = { STALKER_zone_drifting = 1 } } } }
 	}
 	desc = {
 		text = STALKER.110.d_drift
-		trigger = { has_event_target = STALKER_footprint_released_target }
+		trigger = { var:global.STALKER_event_zone = { check_variable = { STALKER_zone_drifting = 1 } } }
 	}
 	desc = {
 		text = STALKER.110.d
-		trigger = { NOT = { has_event_target = STALKER_footprint_released_target } }
+		trigger = { NOT = { var:global.STALKER_event_zone = { check_variable = { STALKER_zone_drifting = 1 } } } }
 	}
 	picture = GFX_nuclear_power_plant
 	is_triggered_only = yes
 
 	trigger = {
-		STALKER_scenario_enabled = yes
 		has_event_target = STALKER_footprint_event_target
 		event_target:STALKER_footprint_event_target = {
 			has_state_flag = STALKER_zone_footprint
@@ -3722,12 +2907,11 @@ country_event = {
 	picture = GFX_nuclear_power_plant
 	is_triggered_only = yes
 
-	trigger = { STALKER_scenario_enabled = yes }
-
 	option = { name = STALKER.111.a }
 }
 
 # Faction wars
+
 country_event = {
 	id = STALKER.120
 	title = STALKER.120.t
@@ -3735,14 +2919,7 @@ country_event = {
 	picture = GFX_libya_militia_training
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_event_target = STALKER_zone_event_target
-		event_target:STALKER_zone_event_target = {
-			STALKER_is_active_zone_anchor = yes
-			is_controlled_by = ROOT
-		}
-	}
+	trigger = { STALKER_controls_event_zone = yes }
 
 	option = {
 		name = STALKER.120.a
@@ -3751,20 +2928,14 @@ country_event = {
 		hidden_effect = {
 			if = {
 				limit = {
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-						check_variable = { STALKER_zone_war_type > 0 }
-					}
+					STALKER_controls_event_zone = yes
+					event_target:STALKER_zone_event_target = { check_variable = { STALKER_zone_war_stage > 0 } }
 				}
-				ROOT = { add_political_power = -25 }
+				add_political_power = -25
 				event_target:STALKER_zone_event_target = {
 					if = {
 						limit = { check_variable = { STALKER_zone_war_type = 1 } }
-						if = {
-							limit = { check_variable = { STALKER_zone_id = 1 } }
-							add_to_variable = { STALKER_zone_duty = 10 }
-						}
+						add_to_variable = { STALKER_zone_duty = 10 }
 					}
 					else_if = {
 						limit = { check_variable = { STALKER_zone_war_type = 2 } }
@@ -3777,7 +2948,7 @@ country_event = {
 					else = {
 						set_variable = { STALKER_zone_noon = { value = STALKER_zone_noon add = 10 clamp = { min = 0 max = 100 } } }
 					}
-					STALKER_clamp_zone_society = yes
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -3802,20 +2973,14 @@ country_event = {
 		hidden_effect = {
 			if = {
 				limit = {
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-						check_variable = { STALKER_zone_war_type > 0 }
-					}
+					STALKER_controls_event_zone = yes
+					event_target:STALKER_zone_event_target = { check_variable = { STALKER_zone_war_stage > 0 } }
 				}
-				ROOT = { add_political_power = -25 }
+				add_political_power = -25
 				event_target:STALKER_zone_event_target = {
 					if = {
 						limit = { check_variable = { STALKER_zone_war_type = 1 } }
-						if = {
-							limit = { check_variable = { STALKER_zone_id = 1 } }
-							add_to_variable = { STALKER_zone_freedom = 10 }
-						}
+						add_to_variable = { STALKER_zone_freedom = 10 }
 					}
 					else_if = {
 						limit = { check_variable = { STALKER_zone_war_type = 2 } }
@@ -3826,9 +2991,9 @@ country_event = {
 						set_variable = { STALKER_zone_spark = { value = STALKER_zone_spark add = 10 clamp = { min = 0 max = 100 } } }
 					}
 					else = {
-						set_variable = { STALKER_zone_monolith = { value = STALKER_zone_monolith add = 10 clamp = { min = 0 max = 100 } } }
+						add_to_variable = { STALKER_zone_monolith = 10 }
 					}
-					STALKER_clamp_zone_society = yes
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -3860,7 +3025,7 @@ country_event = {
 	desc = {
 		trigger = {
 			var:global.STALKER_event_zone = {
-				check_variable = { STALKER_zone_last_war_type = 1 }
+				check_variable = { STALKER_zone_war_type = 1 }
 				check_variable = { STALKER_zone_war_winner = 1 }
 			}
 		}
@@ -3869,7 +3034,7 @@ country_event = {
 	desc = {
 		trigger = {
 			var:global.STALKER_event_zone = {
-				check_variable = { STALKER_zone_last_war_type = 1 }
+				check_variable = { STALKER_zone_war_type = 1 }
 				check_variable = { STALKER_zone_war_winner = 2 }
 			}
 		}
@@ -3878,7 +3043,7 @@ country_event = {
 	desc = {
 		trigger = {
 			var:global.STALKER_event_zone = {
-				check_variable = { STALKER_zone_last_war_type = 2 }
+				check_variable = { STALKER_zone_war_type = 2 }
 				check_variable = { STALKER_zone_war_winner = 1 }
 			}
 		}
@@ -3887,7 +3052,7 @@ country_event = {
 	desc = {
 		trigger = {
 			var:global.STALKER_event_zone = {
-				check_variable = { STALKER_zone_last_war_type = 2 }
+				check_variable = { STALKER_zone_war_type = 2 }
 				check_variable = { STALKER_zone_war_winner = 2 }
 			}
 		}
@@ -3896,7 +3061,7 @@ country_event = {
 	desc = {
 		trigger = {
 			var:global.STALKER_event_zone = {
-				check_variable = { STALKER_zone_last_war_type = 3 }
+				check_variable = { STALKER_zone_war_type = 3 }
 				check_variable = { STALKER_zone_war_winner = 1 }
 			}
 		}
@@ -3905,7 +3070,7 @@ country_event = {
 	desc = {
 		trigger = {
 			var:global.STALKER_event_zone = {
-				check_variable = { STALKER_zone_last_war_type = 3 }
+				check_variable = { STALKER_zone_war_type = 3 }
 				check_variable = { STALKER_zone_war_winner = 2 }
 			}
 		}
@@ -3914,7 +3079,7 @@ country_event = {
 	desc = {
 		trigger = {
 			var:global.STALKER_event_zone = {
-				check_variable = { STALKER_zone_last_war_type = 4 }
+				check_variable = { STALKER_zone_war_type = 4 }
 				check_variable = { STALKER_zone_war_winner = 1 }
 			}
 		}
@@ -3923,7 +3088,7 @@ country_event = {
 	desc = {
 		trigger = {
 			var:global.STALKER_event_zone = {
-				check_variable = { STALKER_zone_last_war_type = 4 }
+				check_variable = { STALKER_zone_war_type = 4 }
 				check_variable = { STALKER_zone_war_winner = 2 }
 			}
 		}
@@ -3932,27 +3097,7 @@ country_event = {
 	picture = GFX_libya_militia_training
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_event_target = STALKER_zone_event_target
-	}
-
 	option = { name = STALKER.121.a }
-}
-
-country_event = {
-	id = STALKER.122
-	title = STALKER.122.t
-	desc = STALKER.122.d
-	picture = GFX_libya_militia_training
-	is_triggered_only = yes
-
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_event_target = STALKER_zone_event_target
-	}
-
-	option = { name = STALKER.122.a }
 }
 
 country_event = {
@@ -3962,15 +3107,11 @@ country_event = {
 	picture = GFX_libya_militia_training
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_event_target = STALKER_zone_event_target
-	}
-
 	option = { name = STALKER.123.a }
 }
 
 # World reaction
+
 news_event = {
 	id = STALKER.130
 	title = STALKER.130.t
@@ -3978,8 +3119,6 @@ news_event = {
 	picture = GFX_fukushima_nuclear_disaster_news
 	major = yes
 	is_triggered_only = yes
-
-	trigger = { has_variable = global.STALKER_event_zone }
 
 	option = { name = STALKER.130.a }
 }
@@ -3991,10 +3130,7 @@ country_event = {
 	picture = GFX_generic_nuclear_smuggling
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		FROM = { exists = yes }
-	}
+	trigger = { FROM = { exists = yes } }
 
 	option = {
 		name = STALKER.131.a
@@ -4029,7 +3165,6 @@ country_event = {
 	is_triggered_only = yes
 
 	trigger = {
-		STALKER_scenario_enabled = yes
 		has_event_target = STALKER_zone_host_target
 		event_target:STALKER_zone_host_target = { exists = yes }
 		NOT = { tag = event_target:STALKER_zone_host_target }
@@ -4042,13 +3177,9 @@ country_event = {
 		custom_effect_tooltip = STALKER.132.a_tt
 		event_target:STALKER_zone_host_target = { add_opinion_modifier = { target = ROOT modifier = STALKER_ipsf_contribution } }
 		hidden_effect = {
-			for_each_scope_loop = {
-				array = global.STALKER_active_zone_anchors
-				if = {
-					limit = { check_variable = { STALKER_zone_id = 1 } }
-					add_to_variable = { STALKER_zone_containment = 10 }
-					STALKER_clamp_zone_society = yes
-				}
+			698 = {
+				add_to_variable = { STALKER_zone_containment = 10 }
+				STALKER_clamp_zone_society = yes
 			}
 		}
 		ai_chance = {
@@ -4084,7 +3215,6 @@ country_event = {
 	is_triggered_only = yes
 
 	trigger = {
-		STALKER_scenario_enabled = yes
 		has_event_target = STALKER_zone_host_target
 		event_target:STALKER_zone_host_target = { exists = yes }
 		NOT = { tag = event_target:STALKER_zone_host_target }
@@ -4097,13 +3227,9 @@ country_event = {
 		custom_effect_tooltip = STALKER.133.a_tt
 		event_target:STALKER_zone_host_target = { add_opinion_modifier = { target = ROOT modifier = STALKER_ipsf_contribution } }
 		hidden_effect = {
-			for_each_scope_loop = {
-				array = global.STALKER_active_zone_anchors
-				if = {
-					limit = { check_variable = { STALKER_zone_id = 1 } }
-					add_to_variable = { STALKER_zone_containment = 5 }
-					STALKER_clamp_zone_society = yes
-				}
+			698 = {
+				add_to_variable = { STALKER_zone_containment = 5 }
+				STALKER_clamp_zone_society = yes
 			}
 		}
 		ai_chance = {
@@ -4140,7 +3266,6 @@ country_event = {
 	is_triggered_only = yes
 
 	trigger = {
-		STALKER_scenario_enabled = yes
 		has_event_target = STALKER_zone_controller_target
 		event_target:STALKER_zone_controller_target = { exists = yes }
 	}
@@ -4213,7 +3338,6 @@ country_event = {
 	is_triggered_only = yes
 
 	trigger = {
-		STALKER_scenario_enabled = yes
 		has_variable = STALKER_reaction_zone
 		var:STALKER_reaction_zone = {
 			STALKER_is_active_zone_anchor = yes
@@ -4227,17 +3351,11 @@ country_event = {
 		custom_effect_tooltip = STALKER.136.a_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					has_variable = STALKER_reaction_zone
-					var:STALKER_reaction_zone = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-				}
+				limit = { var:STALKER_reaction_zone = { is_controlled_by = ROOT } }
 				add_political_power = -50
 				var:STALKER_reaction_zone = {
 					add_to_variable = { STALKER_zone_containment = 15 }
-					STALKER_clamp_zone_society = yes
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -4257,18 +3375,11 @@ country_event = {
 		custom_effect_tooltip = STALKER.136.b_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					has_variable = STALKER_reaction_zone
-					var:STALKER_reaction_zone = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-				}
+				limit = { var:STALKER_reaction_zone = { is_controlled_by = ROOT } }
 				var:STALKER_reaction_zone = {
 					add_to_variable = { STALKER_zone_exploitation = 10 }
-					STALKER_clamp_zone_society = yes
+					STALKER_settle_zone = yes
 				}
-				STALKER_refresh_zone_administration = yes
 			}
 		}
 		ai_chance = { base = 40 }
@@ -4282,28 +3393,15 @@ country_event = {
 	picture = GFX_politics_talks
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_country_flag = STALKER_unsc_seat
-		NOT = { has_country_flag = STALKER_unsc_voted }
-		NOT = { has_global_flag = STALKER_unsc_resolved }
-	}
+	trigger = { is_in_array = { global.STALKER_unsc_pending = THIS } }
 
 	option = {
 		name = STALKER.137.a
 		log = "[GetDateText]: [This.GetTag]: STALKER.137.a executed"
 		custom_effect_tooltip = STALKER.137.a_tt
 		hidden_effect = {
-			if = {
-				limit = {
-					NOT = { has_country_flag = STALKER_unsc_voted }
-					NOT = { has_global_flag = STALKER_unsc_resolved }
-				}
-				set_country_flag = STALKER_unsc_voted
-				add_to_variable = { global.STALKER_unsc_containment = 1 }
-				add_to_variable = { global.STALKER_unsc_ballots = 1 }
-				STALKER_finish_security_council = yes
-			}
+			add_to_variable = { global.STALKER_unsc_containment = 1 }
+			STALKER_cast_council_ballot = yes
 		}
 		ai_chance = {
 			base = 40
@@ -4319,17 +3417,8 @@ country_event = {
 		log = "[GetDateText]: [This.GetTag]: STALKER.137.b executed"
 		custom_effect_tooltip = STALKER.137.b_tt
 		hidden_effect = {
-			if = {
-				limit = {
-					NOT = { has_country_flag = STALKER_unsc_voted }
-					NOT = { has_global_flag = STALKER_unsc_resolved }
-				}
-				set_country_flag = STALKER_unsc_voted
-				set_country_flag = STALKER_unsc_voted_access
-				add_to_variable = { global.STALKER_unsc_access = 1 }
-				add_to_variable = { global.STALKER_unsc_ballots = 1 }
-				STALKER_finish_security_council = yes
-			}
+			add_to_array = { global.STALKER_unsc_access_voters = THIS }
+			STALKER_cast_council_ballot = yes
 		}
 		ai_chance = {
 			base = 40
@@ -4345,16 +3434,8 @@ country_event = {
 		log = "[GetDateText]: [This.GetTag]: STALKER.137.c executed"
 		custom_effect_tooltip = STALKER.137.c_tt
 		hidden_effect = {
-			if = {
-				limit = {
-					NOT = { has_country_flag = STALKER_unsc_voted }
-					NOT = { has_global_flag = STALKER_unsc_resolved }
-				}
-				set_country_flag = STALKER_unsc_voted
-				add_to_variable = { global.STALKER_unsc_adjourn = 1 }
-				add_to_variable = { global.STALKER_unsc_ballots = 1 }
-				STALKER_finish_security_council = yes
-			}
+			add_to_variable = { global.STALKER_unsc_adjourn = 1 }
+			STALKER_cast_council_ballot = yes
 		}
 		ai_chance = { base = 20 }
 	}
@@ -4379,15 +3460,11 @@ news_event = {
 	major = yes
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_global_flag = STALKER_unsc_resolved
-	}
-
 	option = { name = STALKER.138.a }
 }
 
 # Foreign intelligence
+
 country_event = {
 	id = STALKER.140
 	title = STALKER.140.t
@@ -4395,14 +3472,7 @@ country_event = {
 	picture = GFX_crime_fighting
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_event_target = STALKER_zone_event_target
-		event_target:STALKER_zone_event_target = {
-			STALKER_is_active_zone_anchor = yes
-			is_controlled_by = ROOT
-		}
-	}
+	trigger = { STALKER_controls_event_zone = yes }
 
 	option = {
 		name = STALKER.140.a
@@ -4410,15 +3480,12 @@ country_event = {
 		custom_effect_tooltip = STALKER.140.a_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = ROOT
-					}
-				}
-				ROOT = { add_political_power = -25 }
+				limit = { STALKER_controls_event_zone = yes }
+				add_political_power = -25
 				event_target:STALKER_zone_event_target = {
-					set_variable = { STALKER_zone_foreign_intel = { value = STALKER_zone_foreign_intel add = -25 clamp = { min = 0 max = 100 } } }
+					set_variable = {
+						STALKER_zone_foreign_intel = { value = STALKER_zone_foreign_intel add = -25 clamp = { min = 0 max = 100 } }
+					}
 				}
 			}
 		}
@@ -4447,15 +3514,7 @@ country_event = {
 	picture = GFX_crime_fighting
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_event_target = STALKER_zone_event_target
-		event_target:STALKER_zone_event_target = {
-			STALKER_is_active_zone_anchor = yes
-			check_variable = { STALKER_zone_id = 1 }
-			is_controlled_by = ROOT
-		}
-	}
+	trigger = { STALKER_controls_event_zone = yes }
 
 	option = {
 		name = STALKER.141.a
@@ -4463,20 +3522,12 @@ country_event = {
 		custom_effect_tooltip = STALKER.141.a_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						check_variable = { STALKER_zone_id = 1 }
-						is_controlled_by = ROOT
-					}
-				}
+				limit = { STALKER_controls_event_zone = yes }
 				add_political_power = -25
 				event_target:STALKER_zone_event_target = {
 					add_to_variable = { STALKER_zone_mercenaries = 8 }
 					add_to_variable = { STALKER_zone_military = -3 }
-					clamp_variable = { var = STALKER_zone_mercenaries min = 0 max = 100 }
-					clamp_variable = { var = STALKER_zone_military min = 0 max = 100 }
-					STALKER_clamp_zone_society = yes
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -4500,16 +3551,10 @@ country_event = {
 		custom_effect_tooltip = STALKER.141.b_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					event_target:STALKER_zone_event_target = {
-						STALKER_is_active_zone_anchor = yes
-						check_variable = { STALKER_zone_id = 1 }
-						is_controlled_by = ROOT
-					}
-				}
+				limit = { STALKER_controls_event_zone = yes }
 				event_target:STALKER_zone_event_target = {
-					set_variable = { STALKER_zone_mercenaries = { value = STALKER_zone_mercenaries add = -15 clamp = { min = 0 max = 100 } } }
-					STALKER_clamp_zone_society = yes
+					add_to_variable = { STALKER_zone_mercenaries = -15 }
+					STALKER_settle_zone = yes
 				}
 			}
 		}
@@ -4524,6 +3569,7 @@ country_event = {
 }
 
 # Tearling exchange
+
 country_event = {
 	id = STALKER.150
 	title = STALKER.150.t
@@ -4531,14 +3577,7 @@ country_event = {
 	picture = GFX_crime_fighting
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_event_target = STALKER_zone_event_target
-		event_target:STALKER_zone_event_target = {
-			STALKER_is_active_zone_anchor = yes
-			is_controlled_by = ROOT
-		}
-	}
+	trigger = { STALKER_controls_event_zone = yes }
 
 	option = {
 		name = STALKER.150.a
@@ -4547,13 +3586,11 @@ country_event = {
 		hidden_effect = {
 			if = {
 				limit = {
-					event_target:STALKER_zone_event_target = {
-						is_controlled_by = ROOT
-						has_variable = STALKER_zone_tearling_months
-					}
+					STALKER_controls_event_zone = yes
+					698 = { check_variable = { STALKER_zone_tearling_months > 0 } }
 				}
 				add_political_power = -25
-				event_target:STALKER_zone_event_target = {
+				698 = {
 					set_variable = { STALKER_zone_tearling_backed = 1 }
 					set_variable = { STALKER_zone_tearling_backer = ROOT }
 				}
@@ -4571,20 +3608,16 @@ country_event = {
 
 	option = {
 		name = STALKER.150.b
-		trigger = { event_target:STALKER_zone_event_target = { check_variable = { STALKER_zone_id = 1 } } }
 		log = "[GetDateText]: [This.GetTag]: STALKER.150.b executed"
 		custom_effect_tooltip = STALKER.150.back_tt
 		hidden_effect = {
 			if = {
 				limit = {
-					event_target:STALKER_zone_event_target = {
-						is_controlled_by = ROOT
-						has_variable = STALKER_zone_tearling_months
-						check_variable = { STALKER_zone_id = 1 }
-					}
+					STALKER_controls_event_zone = yes
+					698 = { check_variable = { STALKER_zone_tearling_months > 0 } }
 				}
 				add_political_power = -25
-				event_target:STALKER_zone_event_target = {
+				698 = {
 					set_variable = { STALKER_zone_tearling_backed = 2 }
 					set_variable = { STALKER_zone_tearling_backer = ROOT }
 				}
@@ -4594,7 +3627,7 @@ country_event = {
 			base = 20
 			modifier = {
 				add = 20
-				event_target:STALKER_zone_event_target = { check_variable = { STALKER_zone_containment > 49 } }
+				698 = { check_variable = { STALKER_zone_containment > 49 } }
 			}
 			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
 			modifier = {
@@ -4606,20 +3639,16 @@ country_event = {
 
 	option = {
 		name = STALKER.150.c
-		trigger = { event_target:STALKER_zone_event_target = { check_variable = { STALKER_zone_id = 1 } } }
 		log = "[GetDateText]: [This.GetTag]: STALKER.150.c executed"
 		custom_effect_tooltip = STALKER.150.back_tt
 		hidden_effect = {
 			if = {
 				limit = {
-					event_target:STALKER_zone_event_target = {
-						is_controlled_by = ROOT
-						has_variable = STALKER_zone_tearling_months
-						check_variable = { STALKER_zone_id = 1 }
-					}
+					STALKER_controls_event_zone = yes
+					698 = { check_variable = { STALKER_zone_tearling_months > 0 } }
 				}
 				add_political_power = -25
-				event_target:STALKER_zone_event_target = {
+				698 = {
 					set_variable = { STALKER_zone_tearling_backed = 3 }
 					set_variable = { STALKER_zone_tearling_backer = ROOT }
 				}
@@ -4629,7 +3658,7 @@ country_event = {
 			base = 20
 			modifier = {
 				add = 20
-				event_target:STALKER_zone_event_target = { check_variable = { STALKER_zone_exploitation > 29 } }
+				698 = { check_variable = { STALKER_zone_exploitation > 29 } }
 			}
 			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
 			modifier = {
@@ -4646,13 +3675,11 @@ country_event = {
 		hidden_effect = {
 			if = {
 				limit = {
-					event_target:STALKER_zone_event_target = {
-						is_controlled_by = ROOT
-						has_variable = STALKER_zone_tearling_months
-					}
+					STALKER_controls_event_zone = yes
+					698 = { check_variable = { STALKER_zone_tearling_months > 0 } }
 				}
 				add_political_power = -25
-				event_target:STALKER_zone_event_target = {
+				698 = {
 					set_variable = { STALKER_zone_tearling_backed = 4 }
 					set_variable = { STALKER_zone_tearling_backer = ROOT }
 				}
@@ -4691,51 +3718,27 @@ country_event = {
 	is_triggered_only = yes
 	minor_flavor = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_event_target = STALKER_zone_event_target
-	}
-
 	option = { name = STALKER.151.a }
 }
 
 # Strelok, 2012
-# The 2012 yearly dispatch fires this once. It reaches the original Zone's controller.
-country_event = {
-	id = STALKER.160
-	hidden = yes
-	is_triggered_only = yes
-
-	trigger = {
-		STALKER_scenario_enabled = yes
-		NOT = { has_global_flag = STALKER_2012_resolved }
-	}
-
-	immediate = {
-		log = "[GetDateText]: [This.GetTag]: STALKER.160 immediate executed"
-		STALKER_begin_strelok_raid = yes
-	}
-}
 
 country_event = {
 	id = STALKER.161
 	title = STALKER.161.t
 	desc = {
-		trigger = { has_global_flag = STALKER_strelok_marked }
+		trigger = { check_variable = { global.STALKER_2011_route = 2 } }
 		text = STALKER.161.d_marked
 	}
 	desc = {
-		trigger = { has_global_flag = STALKER_strelok_remembers }
+		trigger = { check_variable = { global.STALKER_2011_route = 3 } }
 		text = STALKER.161.d_remembers
 	}
 	desc = { text = STALKER.161.d }
 	picture = GFX_nuclear_power_plant
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_can_resolve_strelok_raid = yes
-		has_event_target = STALKER_zone_event_target
-	}
+	trigger = { STALKER_can_resolve_strelok_raid = yes }
 
 	option = {
 		name = STALKER.161.a
@@ -4744,14 +3747,23 @@ country_event = {
 		hidden_effect = {
 			if = {
 				limit = { STALKER_can_resolve_strelok_raid = yes }
-				STALKER_apply_strelok_shutdown = yes
+				set_variable = { global.STALKER_2012_route = 1 }
+				set_global_flag = { flag = STALKER_strider_delay value = 1 days = 60 }
+				698 = {
+					add_to_variable = { STALKER_zone_monolith = -40 }
+					add_to_variable = { STALKER_zone_activity = 15 }
+					add_to_variable = { STALKER_zone_containment = -10 }
+					add_to_variable = { STALKER_zone_stalkers = 10 }
+					STALKER_settle_zone = yes
+				}
+				STALKER_close_strelok_raid = yes
 			}
 		}
 		ai_chance = {
 			base = 30
 			modifier = {
 				add = 20
-				event_target:STALKER_zone_event_target = { check_variable = { STALKER_zone_monolith > 39 } }
+				698 = { check_variable = { STALKER_zone_monolith > 39 } }
 			}
 		}
 	}
@@ -4763,15 +3775,22 @@ country_event = {
 		hidden_effect = {
 			if = {
 				limit = { STALKER_can_resolve_strelok_raid = yes }
+				set_variable = { global.STALKER_2012_route = 2 }
 				add_political_power = -50
-				STALKER_apply_strelok_stopped = yes
+				698 = {
+					add_to_variable = { STALKER_zone_military = 15 }
+					add_to_variable = { STALKER_zone_containment = 15 }
+					add_to_variable = { STALKER_zone_monolith = 5 }
+					STALKER_settle_zone = yes
+				}
+				STALKER_close_strelok_raid = yes
 			}
 		}
 		ai_chance = {
 			base = 50
 			modifier = {
 				add = 20
-				event_target:STALKER_zone_event_target = { check_variable = { STALKER_zone_containment < 40 } }
+				698 = { check_variable = { STALKER_zone_containment < 40 } }
 			}
 			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
 			modifier = {
@@ -4788,7 +3807,14 @@ country_event = {
 		hidden_effect = {
 			if = {
 				limit = { STALKER_can_resolve_strelok_raid = yes }
-				STALKER_apply_strelok_taken = yes
+				set_variable = { global.STALKER_2012_route = 3 }
+				698 = {
+					add_to_variable = { STALKER_zone_monolith = 20 }
+					add_to_variable = { STALKER_zone_activity = -10 }
+					add_to_variable = { STALKER_zone_containment = 5 }
+					STALKER_settle_zone = yes
+				}
+				STALKER_close_strelok_raid = yes
 			}
 		}
 		ai_chance = { base = 20 }
@@ -4799,20 +3825,20 @@ news_event = {
 	id = STALKER.162
 	title = STALKER.162.t
 	desc = {
-		trigger = { has_global_flag = STALKER_strelok_turned_back }
+		trigger = { check_variable = { global.STALKER_2012_route = 4 } }
 		text = STALKER.162.d_turned_back
 	}
 	desc = {
 		trigger = {
 			check_variable = { global.STALKER_2012_route = 1 }
-			has_global_flag = STALKER_strelok_marked
+			check_variable = { global.STALKER_2011_route = 2 }
 		}
 		text = STALKER.162.d_shutdown_marked
 	}
 	desc = {
 		trigger = {
 			check_variable = { global.STALKER_2012_route = 1 }
-			has_global_flag = STALKER_strelok_remembers
+			check_variable = { global.STALKER_2011_route = 3 }
 		}
 		text = STALKER.162.d_shutdown_remembers
 	}
@@ -4836,6 +3862,7 @@ news_event = {
 }
 
 # Dated Zone legend
+
 # 2006. News only. Zone management still starts in 2008.
 news_event = {
 	id = STALKER.170
@@ -4844,8 +3871,6 @@ news_event = {
 	picture = GFX_fukushima_nuclear_disaster_news
 	major = yes
 	is_triggered_only = yes
-
-	trigger = { STALKER_scenario_enabled = yes }
 
 	option = { name = STALKER.170.a }
 }
@@ -4859,8 +3884,6 @@ news_event = {
 	major = yes
 	is_triggered_only = yes
 
-	trigger = { STALKER_scenario_enabled = yes }
-
 	option = { name = STALKER.171.a }
 }
 
@@ -4871,15 +3894,7 @@ country_event = {
 	picture = GFX_nuclear_power_plant
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		STALKER_2011_unresolved = yes
-		698 = {
-			STALKER_is_active_zone_anchor = yes
-			check_variable = { STALKER_zone_id = 1 }
-			is_controlled_by = ROOT
-		}
-	}
+	trigger = { STALKER_can_resolve_clear_sky = yes }
 
 	option = {
 		name = STALKER.172.a
@@ -4887,8 +3902,9 @@ country_event = {
 		custom_effect_tooltip = STALKER.172.a_tt
 		hidden_effect = {
 			if = {
-				limit = { STALKER_controls_original_zone = yes }
-				STALKER_apply_clear_sky_spared = yes
+				limit = { STALKER_can_resolve_clear_sky = yes }
+				set_variable = { global.STALKER_2011_route = 1 }
+				news_event = STALKER.173
 			}
 		}
 		ai_chance = {
@@ -4906,8 +3922,13 @@ country_event = {
 		custom_effect_tooltip = STALKER.172.b_tt
 		hidden_effect = {
 			if = {
-				limit = { STALKER_controls_original_zone = yes }
-				STALKER_apply_clear_sky_canon = yes
+				limit = { STALKER_can_resolve_clear_sky = yes }
+				set_variable = { global.STALKER_2011_route = 2 }
+				698 = {
+					set_variable = { STALKER_zone_clear_sky = 0 }
+					STALKER_settle_zone = yes
+				}
+				news_event = STALKER.173
 			}
 		}
 		ai_chance = { base = 45 }
@@ -4919,8 +3940,13 @@ country_event = {
 		custom_effect_tooltip = STALKER.172.c_tt
 		hidden_effect = {
 			if = {
-				limit = { STALKER_controls_original_zone = yes }
-				STALKER_apply_clear_sky_helped = yes
+				limit = { STALKER_can_resolve_clear_sky = yes }
+				set_variable = { global.STALKER_2011_route = 3 }
+				698 = {
+					set_variable = { STALKER_zone_clear_sky = 0 }
+					STALKER_settle_zone = yes
+				}
+				news_event = STALKER.173
 			}
 		}
 		ai_chance = {
@@ -4937,15 +3963,15 @@ news_event = {
 	id = STALKER.173
 	title = STALKER.173.t
 	desc = {
-		trigger = { has_global_flag = STALKER_strelok_turned_back }
+		trigger = { check_variable = { global.STALKER_2011_route = 1 } }
 		text = STALKER.173.d_spared
 	}
 	desc = {
-		trigger = { has_global_flag = STALKER_strelok_remembers }
+		trigger = { check_variable = { global.STALKER_2011_route = 3 } }
 		text = STALKER.173.d_helped
 	}
 	desc = {
-		trigger = { has_global_flag = STALKER_strelok_marked }
+		trigger = { check_variable = { global.STALKER_2011_route = 2 } }
 		text = STALKER.173.d_marked
 	}
 	picture = GFX_news_nuclear_plant
@@ -4970,65 +3996,62 @@ country_event = {
 	picture = GFX_SLO_peacekeepers
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		NOT = { has_variable = global.STALKER_fairway_result }
-		OR = {
-			has_global_flag = STALKER_strelok_turned_back
-			has_variable = global.STALKER_2012_route
-		}
-		698 = {
-			STALKER_is_active_zone_anchor = yes
-			check_variable = { STALKER_zone_id = 1 }
-			is_controlled_by = ROOT
-		}
-	}
+	trigger = { STALKER_can_resolve_fairway = yes }
 
 	option = {
 		name = STALKER.174.a
-		trigger = { check_variable = { global.STALKER_2012_route = 1 } }
-		log = "[GetDateText]: [This.GetTag]: STALKER.174.a open executed"
-		custom_effect_tooltip = STALKER.174.a_open_tt
+		trigger = { NOT = { check_variable = { global.STALKER_2012_route = 3 } } }
+		log = "[GetDateText]: [This.GetTag]: STALKER.174.a executed"
+		if = {
+			limit = { check_variable = { global.STALKER_2012_route = 1 } }
+			custom_effect_tooltip = STALKER.174.a_open_tt
+		}
+		else = { custom_effect_tooltip = STALKER.174.a_closed_tt }
 		hidden_effect = {
 			if = {
-				limit = { STALKER_controls_original_zone = yes }
-				STALKER_apply_fairway_evacuate = yes
+				limit = { STALKER_can_resolve_fairway = yes }
+				set_variable = { global.STALKER_fairway_result = 1 }
+				698 = {
+					if = {
+						limit = { check_variable = { global.STALKER_2012_route = 1 } }
+						add_to_variable = { STALKER_zone_scientists = 8 }
+						add_to_variable = { STALKER_zone_military = 5 }
+					}
+					else = {
+						add_to_variable = { STALKER_zone_scientists = 5 }
+						add_to_variable = { STALKER_zone_military = -5 }
+					}
+					add_to_variable = { STALKER_zone_containment = 5 }
+					STALKER_settle_zone = yes
+				}
+				news_event = STALKER.175
 			}
 		}
-		ai_chance = { base = 40 }
-	}
-
-	option = {
-		name = STALKER.174.a
-		trigger = {
-			OR = {
-				check_variable = { global.STALKER_2012_route = 2 }
-				has_global_flag = STALKER_strelok_turned_back
+		ai_chance = {
+			base = 40
+			modifier = {
+				add = 20
+				NOT = { check_variable = { global.STALKER_2012_route = 1 } }
 			}
 		}
-		log = "[GetDateText]: [This.GetTag]: STALKER.174.a closed executed"
-		custom_effect_tooltip = STALKER.174.a_closed_tt
-		hidden_effect = {
-			if = {
-				limit = { STALKER_controls_original_zone = yes }
-				STALKER_apply_fairway_evacuate = yes
-			}
-		}
-		ai_chance = { base = 60 }
 	}
 
 	option = {
 		name = STALKER.174.b
-		trigger = {
-			check_variable = { global.STALKER_2012_route = 1 }
-			NOT = { has_global_flag = STALKER_strelok_turned_back }
-		}
+		trigger = { check_variable = { global.STALKER_2012_route = 1 } }
 		log = "[GetDateText]: [This.GetTag]: STALKER.174.b executed"
 		custom_effect_tooltip = STALKER.174.b_tt
 		hidden_effect = {
 			if = {
-				limit = { STALKER_controls_original_zone = yes }
-				STALKER_apply_fairway_foothold = yes
+				limit = { STALKER_can_resolve_fairway = yes }
+				set_variable = { global.STALKER_fairway_result = 2 }
+				698 = {
+					add_to_variable = { STALKER_zone_military = 10 }
+					add_to_variable = { STALKER_zone_scientists = 5 }
+					add_to_variable = { STALKER_zone_containment = 5 }
+					STALKER_settle_zone = yes
+				}
+				news_event = STALKER.175
 			}
 		}
 		ai_chance = { base = 35 }
@@ -5036,35 +4059,38 @@ country_event = {
 
 	option = {
 		name = STALKER.174.c
-		trigger = { check_variable = { global.STALKER_2012_route = 1 } }
-		log = "[GetDateText]: [This.GetTag]: STALKER.174.c open executed"
-		custom_effect_tooltip = STALKER.174.c_open_tt
+		trigger = { NOT = { check_variable = { global.STALKER_2012_route = 3 } } }
+		log = "[GetDateText]: [This.GetTag]: STALKER.174.c executed"
+		if = {
+			limit = { check_variable = { global.STALKER_2012_route = 1 } }
+			custom_effect_tooltip = STALKER.174.c_open_tt
+		}
+		else = { custom_effect_tooltip = STALKER.174.c_closed_tt }
 		hidden_effect = {
 			if = {
-				limit = { STALKER_controls_original_zone = yes }
-				STALKER_apply_fairway_bury = yes
+				limit = { STALKER_can_resolve_fairway = yes }
+				set_variable = { global.STALKER_fairway_result = 3 }
+				698 = {
+					if = {
+						limit = { check_variable = { global.STALKER_2012_route = 1 } }
+						add_to_variable = { STALKER_zone_military = -5 }
+					}
+					else = {
+						add_to_variable = { STALKER_zone_military = -10 }
+					}
+					add_to_variable = { STALKER_zone_activity = 5 }
+					STALKER_settle_zone = yes
+				}
+				news_event = STALKER.175
 			}
 		}
-		ai_chance = { base = 25 }
-	}
-
-	option = {
-		name = STALKER.174.c
-		trigger = {
-			OR = {
-				check_variable = { global.STALKER_2012_route = 2 }
-				has_global_flag = STALKER_strelok_turned_back
+		ai_chance = {
+			base = 25
+			modifier = {
+				add = 15
+				NOT = { check_variable = { global.STALKER_2012_route = 1 } }
 			}
 		}
-		log = "[GetDateText]: [This.GetTag]: STALKER.174.c closed executed"
-		custom_effect_tooltip = STALKER.174.c_closed_tt
-		hidden_effect = {
-			if = {
-				limit = { STALKER_controls_original_zone = yes }
-				STALKER_apply_fairway_bury = yes
-			}
-		}
-		ai_chance = { base = 40 }
 	}
 
 	option = {
@@ -5074,8 +4100,15 @@ country_event = {
 		custom_effect_tooltip = STALKER.174.e_tt
 		hidden_effect = {
 			if = {
-				limit = { STALKER_controls_original_zone = yes }
-				STALKER_apply_fairway_massacre = yes
+				limit = { STALKER_can_resolve_fairway = yes }
+				set_variable = { global.STALKER_fairway_result = 4 }
+				698 = {
+					add_to_variable = { STALKER_zone_military = -10 }
+					add_to_variable = { STALKER_zone_monolith = 10 }
+					add_to_variable = { STALKER_zone_activity = 5 }
+					STALKER_settle_zone = yes
+				}
+				news_event = STALKER.175
 			}
 		}
 		ai_chance = { base = 100 }
@@ -5125,47 +4158,30 @@ news_event = {
 country_event = {
 	id = STALKER.176
 	title = STALKER.176.t
-	desc = {
-		trigger = { has_global_flag = STALKER_scar_survived }
-		text = STALKER.176.d_scar
-	}
-	desc = { text = STALKER.176.d }
+	desc = STALKER.176.d_scar
 	picture = GFX_politics_talks
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		NOT = { has_variable = global.STALKER_sircaa_result }
-		698 = {
-			STALKER_is_active_zone_anchor = yes
-			check_variable = { STALKER_zone_id = 1 }
-			is_controlled_by = ROOT
-		}
-	}
+	trigger = { STALKER_can_resolve_sircaa = yes }
 
 	option = {
 		name = STALKER.176.a
-		trigger = { has_global_flag = STALKER_scar_survived }
-		log = "[GetDateText]: [This.GetTag]: STALKER.176.a scar executed"
+		log = "[GetDateText]: [This.GetTag]: STALKER.176.a executed"
 		custom_effect_tooltip = STALKER.176.a_scar_tt
 		hidden_effect = {
 			if = {
-				limit = { STALKER_controls_original_zone = yes }
-				STALKER_apply_sircaa_charter = yes
-			}
-		}
-		ai_chance = { base = 60 }
-	}
-
-	option = {
-		name = STALKER.176.a
-		trigger = { NOT = { has_global_flag = STALKER_scar_survived } }
-		log = "[GetDateText]: [This.GetTag]: STALKER.176.a executed"
-		custom_effect_tooltip = STALKER.176.a_tt
-		hidden_effect = {
-			if = {
-				limit = { STALKER_controls_original_zone = yes }
-				STALKER_apply_sircaa_charter = yes
+				limit = { STALKER_can_resolve_sircaa = yes }
+				set_variable = { global.STALKER_sircaa_result = 1 }
+				698 = {
+					set_variable = { STALKER_zone_ward = { value = STALKER_zone_ward clamp = { min = 15 max = 100 } } }
+					set_variable = { STALKER_zone_spark = { value = STALKER_zone_spark clamp = { min = 10 max = 100 } } }
+					if = {
+						limit = { check_variable = { STALKER_field_yantar_result = 1 } }
+						add_to_variable = { STALKER_zone_scientists = 5 }
+					}
+					STALKER_settle_zone = yes
+				}
+				news_event = STALKER.177
 			}
 		}
 		ai_chance = { base = 60 }
@@ -5173,33 +4189,22 @@ country_event = {
 
 	option = {
 		name = STALKER.176.b
-		trigger = { has_global_flag = STALKER_scar_survived }
-		log = "[GetDateText]: [This.GetTag]: STALKER.176.b scar executed"
+		log = "[GetDateText]: [This.GetTag]: STALKER.176.b executed"
 		custom_effect_tooltip = STALKER.176.b_scar_tt
 		hidden_effect = {
 			if = {
-				limit = { STALKER_controls_original_zone = yes }
-				STALKER_apply_sircaa_army = yes
-			}
-		}
-		ai_chance = {
-			base = 40
-			modifier = {
-				add = 20
-				698 = { check_variable = { STALKER_zone_military > 39 } }
-			}
-		}
-	}
-
-	option = {
-		name = STALKER.176.b
-		trigger = { NOT = { has_global_flag = STALKER_scar_survived } }
-		log = "[GetDateText]: [This.GetTag]: STALKER.176.b executed"
-		custom_effect_tooltip = STALKER.176.b_tt
-		hidden_effect = {
-			if = {
-				limit = { STALKER_controls_original_zone = yes }
-				STALKER_apply_sircaa_army = yes
+				limit = { STALKER_can_resolve_sircaa = yes }
+				set_variable = { global.STALKER_sircaa_result = 2 }
+				698 = {
+					set_variable = { STALKER_zone_spark = { value = STALKER_zone_spark clamp = { min = 10 max = 100 } } }
+					add_to_variable = { STALKER_zone_military = 10 }
+					if = {
+						limit = { check_variable = { STALKER_field_yantar_result = 1 } }
+						add_to_variable = { STALKER_zone_scientists = 5 }
+					}
+					STALKER_settle_zone = yes
+				}
+				news_event = STALKER.177
 			}
 		}
 		ai_chance = {
@@ -5216,26 +4221,12 @@ news_event = {
 	id = STALKER.177
 	title = STALKER.177.t
 	desc = {
-		trigger = {
-			check_variable = { global.STALKER_sircaa_result = 1 }
-			has_global_flag = STALKER_scar_survived
-		}
+		trigger = { check_variable = { global.STALKER_sircaa_result = 1 } }
 		text = STALKER.177.d_charter_scar
 	}
 	desc = {
-		trigger = { check_variable = { global.STALKER_sircaa_result = 1 } }
-		text = STALKER.177.d_charter
-	}
-	desc = {
-		trigger = {
-			check_variable = { global.STALKER_sircaa_result = 2 }
-			has_global_flag = STALKER_scar_survived
-		}
-		text = STALKER.177.d_army_scar
-	}
-	desc = {
 		trigger = { check_variable = { global.STALKER_sircaa_result = 2 } }
-		text = STALKER.177.d_army
+		text = STALKER.177.d_army_scar
 	}
 	picture = GFX_UN_joint_command
 	major = yes
@@ -5244,104 +4235,8 @@ news_event = {
 	option = { name = STALKER.177.a }
 }
 
-# Waits out the Fairway delay, then gives the choice to whoever holds the Zone.
-country_event = {
-	id = STALKER.178
-	hidden = yes
-	is_triggered_only = yes
-
-	trigger = { STALKER_scenario_enabled = yes }
-
-	immediate = {
-		log = "[GetDateText]: [This.GetTag]: STALKER.178 immediate executed"
-		STALKER_deliver_fairway = yes
-	}
-}
-
-# Route 1 only. Fires the existing Noon news once Strider's people wake.
-country_event = {
-	id = STALKER.179
-	hidden = yes
-	is_triggered_only = yes
-
-	trigger = {
-		STALKER_scenario_enabled = yes
-		NOT = { has_global_flag = STALKER_strider_told }
-	}
-
-	immediate = {
-		log = "[GetDateText]: [This.GetTag]: STALKER.179 immediate executed"
-		STALKER_deliver_strider = yes
-	}
-}
-
-country_event = {
-	id = STALKER.180
-	hidden = yes
-	is_triggered_only = yes
-
-	trigger = {
-		STALKER_scenario_enabled = yes
-		STALKER_2011_unresolved = yes
-	}
-
-	immediate = {
-		log = "[GetDateText]: [This.GetTag]: STALKER.180 immediate executed"
-		698 = {
-			if = {
-				limit = {
-					STALKER_is_active_zone_anchor = yes
-					check_variable = { STALKER_zone_id = 1 }
-					controller = { exists = yes }
-					NOT = { has_global_flag = STALKER_2011_delay }
-					OR = {
-						NOT = { has_variable = global.STALKER_2011_recipient }
-						NOT = { is_controlled_by = var:global.STALKER_2011_recipient }
-					}
-				}
-				controller = {
-					set_variable = { global.STALKER_2011_recipient = THIS.id }
-					country_event = STALKER.172
-				}
-			}
-		}
-	}
-}
-
-country_event = {
-	id = STALKER.181
-	hidden = yes
-	is_triggered_only = yes
-
-	trigger = {
-		STALKER_scenario_enabled = yes
-		NOT = { has_variable = global.STALKER_sircaa_result }
-	}
-
-	immediate = {
-		log = "[GetDateText]: [This.GetTag]: STALKER.181 immediate executed"
-		698 = {
-			if = {
-				limit = {
-					STALKER_is_active_zone_anchor = yes
-					check_variable = { STALKER_zone_id = 1 }
-					controller = { exists = yes }
-					NOT = { has_global_flag = STALKER_sircaa_delay }
-					OR = {
-						NOT = { has_variable = global.STALKER_sircaa_recipient }
-						NOT = { is_controlled_by = var:global.STALKER_sircaa_recipient }
-					}
-				}
-				controller = {
-					set_variable = { global.STALKER_sircaa_recipient = THIS.id }
-					country_event = STALKER.176
-				}
-			}
-		}
-	}
-}
-
 # Polar artifact study
+
 # The polar artifact study ends for the country that ran it, unless observers seized the samples or its laboratory stopped.
 country_event = {
 	id = STALKER.190
@@ -5350,10 +4245,7 @@ country_event = {
 	picture = GFX_antarctic_treaty_generic_picture
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		NOT = { has_country_flag = STALKER_polar_study_cut_short }
-	}
+	trigger = { NOT = { has_country_flag = STALKER_polar_study_cut_short } }
 
 	option = {
 		name = STALKER.190.a
@@ -5394,21 +4286,19 @@ country_event = {
 	hidden = yes
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		has_dynamic_modifier = { modifier = STALKER_polar_artifact_samples }
-	}
+	trigger = { has_dynamic_modifier = { modifier = STALKER_polar_artifact_samples } }
 
 	immediate = {
 		if = {
 			limit = { NOT = { STALKER_has_working_radiation_lab = yes } }
-			STALKER_polar_study_lab_lost = yes
+			STALKER_end_polar_study = yes
 		}
 		else = { country_event = { id = STALKER.192 days = 1 } }
 	}
 }
 
 # Field campaigns
+
 country_event = {
 	id = STALKER.200
 	title = STALKER.200.t
@@ -5416,17 +4306,7 @@ country_event = {
 	picture = GFX_politics_surveillence
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		698 = {
-			STALKER_is_active_zone_anchor = yes
-			check_variable = { STALKER_zone_id = 1 }
-			NOT = { has_state_flag = STALKER_zone_policy_pending }
-			is_controlled_by = ROOT
-			check_variable = { STALKER_field_case = 1 }
-			check_variable = { STALKER_field_step = 0 }
-		}
-	}
+	trigger = { STALKER_has_open_field_report = yes }
 
 	option = {
 		name = STALKER.200.a
@@ -5434,18 +4314,11 @@ country_event = {
 		custom_effect_tooltip = STALKER.200.a_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					STALKER_scenario_enabled = yes
-					698 = {
-						STALKER_is_active_zone_anchor = yes
-						check_variable = { STALKER_zone_id = 1 }
-						NOT = { has_state_flag = STALKER_zone_policy_pending }
-						is_controlled_by = ROOT
-						check_variable = { STALKER_field_case = 1 }
-						check_variable = { STALKER_field_step = 0 }
-					}
+				limit = { STALKER_has_open_field_report = yes }
+				698 = {
+					set_variable = { STALKER_field_step = 1 }
+					clr_state_flag = STALKER_field_notice_pending
 				}
-				698 = { set_variable = { STALKER_field_step = 1 } clr_state_flag = STALKER_field_notice_pending }
 			}
 		}
 		ai_chance = {
@@ -5460,18 +4333,12 @@ country_event = {
 		custom_effect_tooltip = STALKER.200.b_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					STALKER_scenario_enabled = yes
-					698 = {
-						STALKER_is_active_zone_anchor = yes
-						check_variable = { STALKER_zone_id = 1 }
-						NOT = { has_state_flag = STALKER_zone_policy_pending }
-						is_controlled_by = ROOT
-						check_variable = { STALKER_field_case = 1 }
-						check_variable = { STALKER_field_step = 0 }
-					}
+				limit = { STALKER_has_open_field_report = yes }
+				698 = {
+					set_variable = { STALKER_field_yantar_result = 4 }
+					add_to_variable = { STALKER_zone_bandits = 10 }
+					STALKER_finish_field_campaign = yes
 				}
-				698 = { set_variable = { STALKER_field_yantar_result = 4 } add_to_variable = { STALKER_zone_bandits = 10 } STALKER_finish_field_campaign = yes }
 			}
 		}
 		ai_chance = {
@@ -5488,17 +4355,7 @@ country_event = {
 	picture = GFX_special_forces
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		698 = {
-			STALKER_is_active_zone_anchor = yes
-			check_variable = { STALKER_zone_id = 1 }
-			NOT = { has_state_flag = STALKER_zone_policy_pending }
-			is_controlled_by = ROOT
-			check_variable = { STALKER_field_case = 1 }
-			check_variable = { STALKER_field_step = 3 }
-		}
-	}
+	trigger = { STALKER_has_open_field_report = yes }
 
 	option = {
 		name = STALKER.201.a
@@ -5506,18 +4363,11 @@ country_event = {
 		custom_effect_tooltip = STALKER.201.a_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					STALKER_scenario_enabled = yes
-					698 = {
-						STALKER_is_active_zone_anchor = yes
-						check_variable = { STALKER_zone_id = 1 }
-						NOT = { has_state_flag = STALKER_zone_policy_pending }
-						is_controlled_by = ROOT
-						check_variable = { STALKER_field_case = 1 }
-						check_variable = { STALKER_field_step = 3 }
-					}
+				limit = { STALKER_has_open_field_report = yes }
+				698 = {
+					set_variable = { STALKER_field_step = 4 }
+					clr_state_flag = STALKER_field_notice_pending
 				}
-				698 = { set_variable = { STALKER_field_step = 4 } clr_state_flag = STALKER_field_notice_pending }
 			}
 		}
 		ai_chance = {
@@ -5534,17 +4384,7 @@ country_event = {
 	picture = GFX_politics_talks
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		698 = {
-			STALKER_is_active_zone_anchor = yes
-			check_variable = { STALKER_zone_id = 1 }
-			NOT = { has_state_flag = STALKER_zone_policy_pending }
-			is_controlled_by = ROOT
-			check_variable = { STALKER_field_case = 1 }
-			check_variable = { STALKER_field_step = 6 }
-		}
-	}
+	trigger = { STALKER_has_open_field_report = yes }
 
 	option = {
 		name = STALKER.202.a
@@ -5552,24 +4392,19 @@ country_event = {
 		custom_effect_tooltip = STALKER.202.a_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					STALKER_scenario_enabled = yes
-					698 = {
-						STALKER_is_active_zone_anchor = yes
-						check_variable = { STALKER_zone_id = 1 }
-						NOT = { has_state_flag = STALKER_zone_policy_pending }
-						is_controlled_by = ROOT
-						check_variable = { STALKER_field_case = 1 }
-						check_variable = { STALKER_field_step = 6 }
-					}
-				}
+				limit = { STALKER_has_open_field_report = yes }
 				698 = {
 					set_variable = { STALKER_field_yantar_result = 1 }
 					add_to_variable = { STALKER_zone_scientists = 10 }
 					add_to_variable = { STALKER_zone_exploitation = 5 }
 					STALKER_finish_field_campaign = yes
 				}
-				add_tech_bonus = { name = STALKER.202.t bonus = 0.25 uses = 1 category = CAT_electronics }
+				add_tech_bonus = {
+					name = STALKER.202.t
+					bonus = 0.25
+					uses = 1
+					category = CAT_electronics
+				}
 			}
 		}
 		ai_chance = {
@@ -5584,17 +4419,7 @@ country_event = {
 		custom_effect_tooltip = STALKER.202.b_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					STALKER_scenario_enabled = yes
-					698 = {
-						STALKER_is_active_zone_anchor = yes
-						check_variable = { STALKER_zone_id = 1 }
-						NOT = { has_state_flag = STALKER_zone_policy_pending }
-						is_controlled_by = ROOT
-						check_variable = { STALKER_field_case = 1 }
-						check_variable = { STALKER_field_step = 6 }
-					}
-				}
+				limit = { STALKER_has_open_field_report = yes }
 				698 = {
 					set_variable = { STALKER_field_yantar_result = 2 }
 					add_to_variable = { STALKER_zone_containment = 10 }
@@ -5615,17 +4440,7 @@ country_event = {
 		custom_effect_tooltip = STALKER.202.c_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					STALKER_scenario_enabled = yes
-					698 = {
-						STALKER_is_active_zone_anchor = yes
-						check_variable = { STALKER_zone_id = 1 }
-						NOT = { has_state_flag = STALKER_zone_policy_pending }
-						is_controlled_by = ROOT
-						check_variable = { STALKER_field_case = 1 }
-						check_variable = { STALKER_field_step = 6 }
-					}
-				}
+				limit = { STALKER_has_open_field_report = yes }
 				698 = {
 					set_variable = { STALKER_field_yantar_result = 3 }
 					add_to_variable = { STALKER_zone_military = 10 }
@@ -5648,17 +4463,7 @@ country_event = {
 	picture = GFX_generic_abandoned_coastal_warehouse
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		698 = {
-			STALKER_is_active_zone_anchor = yes
-			check_variable = { STALKER_zone_id = 1 }
-			NOT = { has_state_flag = STALKER_zone_policy_pending }
-			is_controlled_by = ROOT
-			check_variable = { STALKER_field_case = 2 }
-			check_variable = { STALKER_field_step = 0 }
-		}
-	}
+	trigger = { STALKER_has_open_field_report = yes }
 
 	option = {
 		name = STALKER.203.a
@@ -5666,18 +4471,11 @@ country_event = {
 		custom_effect_tooltip = STALKER.203.a_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					STALKER_scenario_enabled = yes
-					698 = {
-						STALKER_is_active_zone_anchor = yes
-						check_variable = { STALKER_zone_id = 1 }
-						NOT = { has_state_flag = STALKER_zone_policy_pending }
-						is_controlled_by = ROOT
-						check_variable = { STALKER_field_case = 2 }
-						check_variable = { STALKER_field_step = 0 }
-					}
+				limit = { STALKER_has_open_field_report = yes }
+				698 = {
+					set_variable = { STALKER_field_step = 1 }
+					clr_state_flag = STALKER_field_notice_pending
 				}
-				698 = { set_variable = { STALKER_field_step = 1 } clr_state_flag = STALKER_field_notice_pending }
 			}
 		}
 		ai_chance = {
@@ -5692,18 +4490,12 @@ country_event = {
 		custom_effect_tooltip = STALKER.203.b_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					STALKER_scenario_enabled = yes
-					698 = {
-						STALKER_is_active_zone_anchor = yes
-						check_variable = { STALKER_zone_id = 1 }
-						NOT = { has_state_flag = STALKER_zone_policy_pending }
-						is_controlled_by = ROOT
-						check_variable = { STALKER_field_case = 2 }
-						check_variable = { STALKER_field_step = 0 }
-					}
+				limit = { STALKER_has_open_field_report = yes }
+				698 = {
+					set_variable = { STALKER_field_road_result = 4 }
+					add_to_variable = { STALKER_zone_bandits = 10 }
+					STALKER_finish_field_campaign = yes
 				}
-				698 = { set_variable = { STALKER_field_road_result = 4 } add_to_variable = { STALKER_zone_bandits = 10 } STALKER_finish_field_campaign = yes }
 			}
 		}
 		ai_chance = {
@@ -5720,17 +4512,7 @@ country_event = {
 	picture = GFX_generic_abandoned_coastal_warehouse
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		698 = {
-			STALKER_is_active_zone_anchor = yes
-			check_variable = { STALKER_zone_id = 1 }
-			NOT = { has_state_flag = STALKER_zone_policy_pending }
-			is_controlled_by = ROOT
-			check_variable = { STALKER_field_case = 2 }
-			check_variable = { STALKER_field_step = 3 }
-		}
-	}
+	trigger = { STALKER_has_open_field_report = yes }
 
 	option = {
 		name = STALKER.204.a
@@ -5738,18 +4520,11 @@ country_event = {
 		custom_effect_tooltip = STALKER.204.a_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					STALKER_scenario_enabled = yes
-					698 = {
-						STALKER_is_active_zone_anchor = yes
-						check_variable = { STALKER_zone_id = 1 }
-						NOT = { has_state_flag = STALKER_zone_policy_pending }
-						is_controlled_by = ROOT
-						check_variable = { STALKER_field_case = 2 }
-						check_variable = { STALKER_field_step = 3 }
-					}
+				limit = { STALKER_has_open_field_report = yes }
+				698 = {
+					set_variable = { STALKER_field_step = 4 }
+					clr_state_flag = STALKER_field_notice_pending
 				}
-				698 = { set_variable = { STALKER_field_step = 4 } clr_state_flag = STALKER_field_notice_pending }
 			}
 		}
 		ai_chance = {
@@ -5766,17 +4541,7 @@ country_event = {
 	picture = GFX_generic_soldiers
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		698 = {
-			STALKER_is_active_zone_anchor = yes
-			check_variable = { STALKER_zone_id = 1 }
-			NOT = { has_state_flag = STALKER_zone_policy_pending }
-			is_controlled_by = ROOT
-			check_variable = { STALKER_field_case = 2 }
-			check_variable = { STALKER_field_step = 6 }
-		}
-	}
+	trigger = { STALKER_has_open_field_report = yes }
 
 	option = {
 		name = STALKER.205.a
@@ -5784,17 +4549,7 @@ country_event = {
 		custom_effect_tooltip = STALKER.205.a_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					STALKER_scenario_enabled = yes
-					698 = {
-						STALKER_is_active_zone_anchor = yes
-						check_variable = { STALKER_zone_id = 1 }
-						NOT = { has_state_flag = STALKER_zone_policy_pending }
-						is_controlled_by = ROOT
-						check_variable = { STALKER_field_case = 2 }
-						check_variable = { STALKER_field_step = 6 }
-					}
-				}
+				limit = { STALKER_has_open_field_report = yes }
 				698 = {
 					set_variable = { STALKER_field_road_result = 1 }
 					add_to_variable = { STALKER_zone_duty = 5 }
@@ -5816,17 +4571,7 @@ country_event = {
 		custom_effect_tooltip = STALKER.205.b_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					STALKER_scenario_enabled = yes
-					698 = {
-						STALKER_is_active_zone_anchor = yes
-						check_variable = { STALKER_zone_id = 1 }
-						NOT = { has_state_flag = STALKER_zone_policy_pending }
-						is_controlled_by = ROOT
-						check_variable = { STALKER_field_case = 2 }
-						check_variable = { STALKER_field_step = 6 }
-					}
-				}
+				limit = { STALKER_has_open_field_report = yes }
 				698 = {
 					set_variable = { STALKER_field_road_result = 2 }
 					add_to_variable = { STALKER_zone_duty = 10 }
@@ -5848,17 +4593,7 @@ country_event = {
 		custom_effect_tooltip = STALKER.205.c_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					STALKER_scenario_enabled = yes
-					698 = {
-						STALKER_is_active_zone_anchor = yes
-						check_variable = { STALKER_zone_id = 1 }
-						NOT = { has_state_flag = STALKER_zone_policy_pending }
-						is_controlled_by = ROOT
-						check_variable = { STALKER_field_case = 2 }
-						check_variable = { STALKER_field_step = 6 }
-					}
-				}
+				limit = { STALKER_has_open_field_report = yes }
 				698 = {
 					set_variable = { STALKER_field_road_result = 3 }
 					add_to_variable = { STALKER_zone_freedom = 10 }
@@ -5882,17 +4617,7 @@ country_event = {
 	picture = GFX_politics_surveillence
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		698 = {
-			STALKER_is_active_zone_anchor = yes
-			check_variable = { STALKER_zone_id = 1 }
-			NOT = { has_state_flag = STALKER_zone_policy_pending }
-			is_controlled_by = ROOT
-			check_variable = { STALKER_field_case = 3 }
-			check_variable = { STALKER_field_step = 0 }
-		}
-	}
+	trigger = { STALKER_has_open_field_report = yes }
 
 	option = {
 		name = STALKER.206.a
@@ -5900,18 +4625,11 @@ country_event = {
 		custom_effect_tooltip = STALKER.206.a_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					STALKER_scenario_enabled = yes
-					698 = {
-						STALKER_is_active_zone_anchor = yes
-						check_variable = { STALKER_zone_id = 1 }
-						NOT = { has_state_flag = STALKER_zone_policy_pending }
-						is_controlled_by = ROOT
-						check_variable = { STALKER_field_case = 3 }
-						check_variable = { STALKER_field_step = 0 }
-					}
+				limit = { STALKER_has_open_field_report = yes }
+				698 = {
+					set_variable = { STALKER_field_step = 1 }
+					clr_state_flag = STALKER_field_notice_pending
 				}
-				698 = { set_variable = { STALKER_field_step = 1 } clr_state_flag = STALKER_field_notice_pending }
 			}
 		}
 		ai_chance = {
@@ -5926,18 +4644,12 @@ country_event = {
 		custom_effect_tooltip = STALKER.206.b_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					STALKER_scenario_enabled = yes
-					698 = {
-						STALKER_is_active_zone_anchor = yes
-						check_variable = { STALKER_zone_id = 1 }
-						NOT = { has_state_flag = STALKER_zone_policy_pending }
-						is_controlled_by = ROOT
-						check_variable = { STALKER_field_case = 3 }
-						check_variable = { STALKER_field_step = 0 }
-					}
+				limit = { STALKER_has_open_field_report = yes }
+				698 = {
+					set_variable = { STALKER_field_forest_result = 4 }
+					add_to_variable = { STALKER_zone_bandits = 10 }
+					STALKER_finish_field_campaign = yes
 				}
-				698 = { set_variable = { STALKER_field_forest_result = 4 } add_to_variable = { STALKER_zone_bandits = 10 } STALKER_finish_field_campaign = yes }
 			}
 		}
 		ai_chance = {
@@ -5954,17 +4666,7 @@ country_event = {
 	picture = GFX_special_forces
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		698 = {
-			STALKER_is_active_zone_anchor = yes
-			check_variable = { STALKER_zone_id = 1 }
-			NOT = { has_state_flag = STALKER_zone_policy_pending }
-			is_controlled_by = ROOT
-			check_variable = { STALKER_field_case = 3 }
-			check_variable = { STALKER_field_step = 3 }
-		}
-	}
+	trigger = { STALKER_has_open_field_report = yes }
 
 	option = {
 		name = STALKER.207.a
@@ -5972,18 +4674,11 @@ country_event = {
 		custom_effect_tooltip = STALKER.207.a_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					STALKER_scenario_enabled = yes
-					698 = {
-						STALKER_is_active_zone_anchor = yes
-						check_variable = { STALKER_zone_id = 1 }
-						NOT = { has_state_flag = STALKER_zone_policy_pending }
-						is_controlled_by = ROOT
-						check_variable = { STALKER_field_case = 3 }
-						check_variable = { STALKER_field_step = 3 }
-					}
+				limit = { STALKER_has_open_field_report = yes }
+				698 = {
+					set_variable = { STALKER_field_step = 4 }
+					clr_state_flag = STALKER_field_notice_pending
 				}
-				698 = { set_variable = { STALKER_field_step = 4 } clr_state_flag = STALKER_field_notice_pending }
 			}
 		}
 		ai_chance = {
@@ -6000,17 +4695,7 @@ country_event = {
 	picture = GFX_politics_surveillence
 	is_triggered_only = yes
 
-	trigger = {
-		STALKER_scenario_enabled = yes
-		698 = {
-			STALKER_is_active_zone_anchor = yes
-			check_variable = { STALKER_zone_id = 1 }
-			NOT = { has_state_flag = STALKER_zone_policy_pending }
-			is_controlled_by = ROOT
-			check_variable = { STALKER_field_case = 3 }
-			check_variable = { STALKER_field_step = 6 }
-		}
-	}
+	trigger = { STALKER_has_open_field_report = yes }
 
 	option = {
 		name = STALKER.208.a
@@ -6018,17 +4703,7 @@ country_event = {
 		custom_effect_tooltip = STALKER.208.a_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					STALKER_scenario_enabled = yes
-					698 = {
-						STALKER_is_active_zone_anchor = yes
-						check_variable = { STALKER_zone_id = 1 }
-						NOT = { has_state_flag = STALKER_zone_policy_pending }
-						is_controlled_by = ROOT
-						check_variable = { STALKER_field_case = 3 }
-						check_variable = { STALKER_field_step = 6 }
-					}
-				}
+				limit = { STALKER_has_open_field_report = yes }
 				698 = {
 					set_variable = { STALKER_field_forest_result = 1 }
 					add_to_variable = { STALKER_zone_stalkers = 10 }
@@ -6049,24 +4724,19 @@ country_event = {
 		custom_effect_tooltip = STALKER.208.b_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					STALKER_scenario_enabled = yes
-					698 = {
-						STALKER_is_active_zone_anchor = yes
-						check_variable = { STALKER_zone_id = 1 }
-						NOT = { has_state_flag = STALKER_zone_policy_pending }
-						is_controlled_by = ROOT
-						check_variable = { STALKER_field_case = 3 }
-						check_variable = { STALKER_field_step = 6 }
-					}
-				}
+				limit = { STALKER_has_open_field_report = yes }
 				698 = {
 					set_variable = { STALKER_field_forest_result = 2 }
 					add_to_variable = { STALKER_zone_scientists = 10 }
 					add_to_variable = { STALKER_zone_activity = 5 }
 					STALKER_finish_field_campaign = yes
 				}
-				add_tech_bonus = { name = STALKER.208.t bonus = 0.25 uses = 1 category = CAT_electronics }
+				add_tech_bonus = {
+					name = STALKER.208.t
+					bonus = 0.25
+					uses = 1
+					category = CAT_electronics
+				}
 			}
 		}
 		ai_chance = {
@@ -6081,17 +4751,7 @@ country_event = {
 		custom_effect_tooltip = STALKER.208.c_tt
 		hidden_effect = {
 			if = {
-				limit = {
-					STALKER_scenario_enabled = yes
-					698 = {
-						STALKER_is_active_zone_anchor = yes
-						check_variable = { STALKER_zone_id = 1 }
-						NOT = { has_state_flag = STALKER_zone_policy_pending }
-						is_controlled_by = ROOT
-						check_variable = { STALKER_field_case = 3 }
-						check_variable = { STALKER_field_step = 6 }
-					}
-				}
+				limit = { STALKER_has_open_field_report = yes }
 				698 = {
 					set_variable = { STALKER_field_forest_result = 3 }
 					add_to_variable = { STALKER_zone_containment = 10 }

@@ -1,351 +1,478 @@
+# Registry and activation
+
 STALKER_initialize_zone_registry = {
 	if = {
-		limit = {
-			has_game_rule = { rule = rule_stalker_scenario option = ENABLED }
-			NOT = { has_global_flag = GLOBAL_STALKER_zone_registry_initialized }
+		limit = { has_game_rule = { rule = rule_stalker_scenario option = ENABLED } }
+		698 = {
+			set_variable = { STALKER_zone_id = 1 }
+			STALKER_register_zone_anchor = yes
 		}
-		STALKER_register_zone_001_ukraine = yes
-		STALKER_register_reference_map_zones = yes
-		STALKER_register_randomized_zones = yes
+		if = {
+			limit = { STALKER_global_zones_enabled = yes }
+			STALKER_register_global_zones = yes
+		}
 		set_global_flag = GLOBAL_STALKER_zone_registry_initialized
+	}
+}
+
+# State scope. The state already holds its STALKER_zone_id and, outside Chornobyl, its STALKER_zone_profile:
+# 1 remote, 2 populated, 3 wild, 4 strategic.
+STALKER_register_zone_anchor = {
+	set_state_flag = STALKER_zone_anchor
+	add_to_array = { global.STALKER_zone_anchor_states = THIS }
+}
+
+# Reference-map outbreaks (issue #4791). Registration is inert; Zones awaken after the Kaimanov outcome.
+# The randomized rule rolls each site at 60%. A site with alternatives picks one, and the reference map always
+# takes the first. Zones 5, 12, 15 and 27 have no marker on the reference image; they are this scenario's own.
+STALKER_register_global_zones = {
+	set_temp_variable = { STALKER_zone_chance = 100 }
+	if = {
+		limit = { has_game_rule = { rule = rule_stalker_kaimanov_global_zones option = RANDOMIZED } }
+		set_temp_variable = { STALKER_zone_chance = 60 }
+	}
+	# North America
+	random = { # Manitoba, west of Hudson Bay
+		chance = STALKER_zone_chance
+		757 = {
+			set_variable = { STALKER_zone_id = 2 }
+			set_variable = { STALKER_zone_profile = 1 }
+			STALKER_register_zone_anchor = yes
+		}
+	}
+	random = { # Eastern Quebec
+		chance = STALKER_zone_chance
+		762 = {
+			set_variable = { STALKER_zone_id = 3 }
+			set_variable = { STALKER_zone_profile = 2 }
+			STALKER_register_zone_anchor = yes
+		}
+	}
+	random = { # Tennessee, Oak Ridge
+		chance = STALKER_zone_chance
+		793 = {
+			set_variable = { STALKER_zone_id = 4 }
+			set_variable = { STALKER_zone_profile = 4 }
+			STALKER_register_zone_anchor = yes
+		}
+	}
+	random = { # New Mexico at the Trinity site, or Chihuahua
+		chance = STALKER_zone_chance
+		random_list = {
+			10 = {
+				803 = {
+					set_variable = { STALKER_zone_id = 5 }
+					set_variable = { STALKER_zone_profile = 4 }
+					STALKER_register_zone_anchor = yes
+				}
+			}
+			10 = {
+				modifier = {
+					factor = 0
+					check_variable = { STALKER_zone_chance = 100 }
+				}
+				830 = {
+					set_variable = { STALKER_zone_id = 32 }
+					set_variable = { STALKER_zone_profile = 1 }
+					STALKER_register_zone_anchor = yes
+				}
+			}
+		}
+	}
+	# Greenland and the North Atlantic
+	random = { # Kitaa, two western markers
+		chance = STALKER_zone_chance
+		1161 = {
+			set_variable = { STALKER_zone_id = 6 }
+			set_variable = { STALKER_zone_profile = 1 }
+			STALKER_register_zone_anchor = yes
+		}
+	}
+	random = { # Tunu
+		chance = STALKER_zone_chance
+		1162 = {
+			set_variable = { STALKER_zone_id = 7 }
+			set_variable = { STALKER_zone_profile = 1 }
+			STALKER_register_zone_anchor = yes
+		}
+	}
+	random = { # Iceland
+		chance = STALKER_zone_chance
+		7 = {
+			set_variable = { STALKER_zone_id = 8 }
+			set_variable = { STALKER_zone_profile = 1 }
+			STALKER_register_zone_anchor = yes
+		}
+	}
+	# South America
+	random = { # Loreto
+		chance = STALKER_zone_chance
+		900 = {
+			set_variable = { STALKER_zone_id = 9 }
+			set_variable = { STALKER_zone_profile = 3 }
+			STALKER_register_zone_anchor = yes
+		}
+	}
+	random = { # Amazonas
+		chance = STALKER_zone_chance
+		892 = {
+			set_variable = { STALKER_zone_id = 10 }
+			set_variable = { STALKER_zone_profile = 3 }
+			STALKER_register_zone_anchor = yes
+		}
+	}
+	random = { # Para
+		chance = STALKER_zone_chance
+		891 = {
+			set_variable = { STALKER_zone_id = 11 }
+			set_variable = { STALKER_zone_profile = 3 }
+			STALKER_register_zone_anchor = yes
+		}
+	}
+	random = { # Paraguayan Chaco, or Argentina's Gran Chaco
+		chance = STALKER_zone_chance
+		random_list = {
+			10 = {
+				896 = {
+					set_variable = { STALKER_zone_id = 12 }
+					set_variable = { STALKER_zone_profile = 3 }
+					STALKER_register_zone_anchor = yes
+				}
+			}
+			10 = {
+				modifier = {
+					factor = 0
+					check_variable = { STALKER_zone_chance = 100 }
+				}
+				449 = {
+					set_variable = { STALKER_zone_id = 33 }
+					set_variable = { STALKER_zone_profile = 3 }
+					STALKER_register_zone_anchor = yes
+				}
+			}
+		}
+	}
+	# Europe
+	random = { # West Midlands
+		chance = STALKER_zone_chance
+		12 = {
+			set_variable = { STALKER_zone_id = 13 }
+			set_variable = { STALKER_zone_profile = 2 }
+			STALKER_register_zone_anchor = yes
+		}
+	}
+	random = { # Poitou Limousin
+		chance = STALKER_zone_chance
+		958 = {
+			set_variable = { STALKER_zone_id = 14 }
+			set_variable = { STALKER_zone_profile = 2 }
+			STALKER_register_zone_anchor = yes
+		}
+	}
+	random = { # Wielkopolska
+		chance = STALKER_zone_chance
+		111 = {
+			set_variable = { STALKER_zone_id = 15 }
+			set_variable = { STALKER_zone_profile = 2 }
+			STALKER_register_zone_anchor = yes
+		}
+	}
+	random = { # Rostov, a border marker near Stavropol and Kalmykia
+		chance = STALKER_zone_chance
+		667 = {
+			set_variable = { STALKER_zone_id = 16 }
+			set_variable = { STALKER_zone_profile = 2 }
+			STALKER_register_zone_anchor = yes
+		}
+	}
+	# Middle East
+	random = { # Bushehr, or Hormuzgan
+		chance = STALKER_zone_chance
+		random_list = {
+			10 = {
+				1146 = {
+					set_variable = { STALKER_zone_id = 17 }
+					set_variable = { STALKER_zone_profile = 4 }
+					STALKER_register_zone_anchor = yes
+				}
+			}
+			10 = {
+				modifier = {
+					factor = 0
+					check_variable = { STALKER_zone_chance = 100 }
+				}
+				978 = {
+					set_variable = { STALKER_zone_id = 34 }
+					set_variable = { STALKER_zone_profile = 4 }
+					STALKER_register_zone_anchor = yes
+				}
+			}
+		}
+	}
+	# Russia beyond the Urals
+	random = { # Khanty-Mansi
+		chance = STALKER_zone_chance
+		678 = {
+			set_variable = { STALKER_zone_id = 18 }
+			set_variable = { STALKER_zone_profile = 4 }
+			STALKER_register_zone_anchor = yes
+		}
+	}
+	random = { # Krasnoyarsk, Taymyr coast
+		chance = STALKER_zone_chance
+		682 = {
+			set_variable = { STALKER_zone_id = 19 }
+			set_variable = { STALKER_zone_profile = 1 }
+			STALKER_register_zone_anchor = yes
+		}
+	}
+	random = { # Yakutia, the dim marker
+		chance = STALKER_zone_chance
+		688 = {
+			set_variable = { STALKER_zone_id = 20 }
+			set_variable = { STALKER_zone_profile = 1 }
+			STALKER_register_zone_anchor = yes
+		}
+	}
+	random = { # Magadan
+		chance = STALKER_zone_chance
+		1136 = {
+			set_variable = { STALKER_zone_id = 21 }
+			set_variable = { STALKER_zone_profile = 1 }
+			STALKER_register_zone_anchor = yes
+		}
+	}
+	random = { # Chukotka
+		chance = STALKER_zone_chance
+		689 = {
+			set_variable = { STALKER_zone_id = 22 }
+			set_variable = { STALKER_zone_profile = 1 }
+			STALKER_register_zone_anchor = yes
+		}
+	}
+	# Central Asia
+	random = { # Aksai Chin, or Ladakh
+		chance = STALKER_zone_chance
+		random_list = {
+			10 = {
+				591 = {
+					set_variable = { STALKER_zone_id = 31 }
+					set_variable = { STALKER_zone_profile = 1 }
+					STALKER_register_zone_anchor = yes
+				}
+			}
+			10 = {
+				modifier = {
+					factor = 0
+					check_variable = { STALKER_zone_chance = 100 }
+				}
+				993 = {
+					set_variable = { STALKER_zone_id = 35 }
+					set_variable = { STALKER_zone_profile = 1 }
+					STALKER_register_zone_anchor = yes
+				}
+			}
+		}
+	}
+	# East and Southeast Asia
+	random = { # Northern Hebei
+		chance = STALKER_zone_chance
+		434 = {
+			set_variable = { STALKER_zone_id = 23 }
+			set_variable = { STALKER_zone_profile = 2 }
+			STALKER_register_zone_anchor = yes
+		}
+	}
+	random = { # Central Thailand
+		chance = STALKER_zone_chance
+		508 = {
+			set_variable = { STALKER_zone_id = 24 }
+			set_variable = { STALKER_zone_profile = 2 }
+			STALKER_register_zone_anchor = yes
+		}
+	}
+	random = { # West Papua
+		chance = STALKER_zone_chance
+		638 = {
+			set_variable = { STALKER_zone_id = 25 }
+			set_variable = { STALKER_zone_profile = 3 }
+			STALKER_register_zone_anchor = yes
+		}
+	}
+	# Australia
+	random = { # Northern Territory
+		chance = STALKER_zone_chance
+		747 = {
+			set_variable = { STALKER_zone_id = 26 }
+			set_variable = { STALKER_zone_profile = 1 }
+			STALKER_register_zone_anchor = yes
+		}
+	}
+	random = { # New South Wales, the Lake Mungo Anomalous Zone
+		chance = STALKER_zone_chance
+		1221 = {
+			set_variable = { STALKER_zone_id = 27 }
+			set_variable = { STALKER_zone_profile = 1 }
+			STALKER_register_zone_anchor = yes
+		}
+	}
+	# Africa
+	random = { # Mauritanian Sahara
+		chance = STALKER_zone_chance
+		371 = {
+			set_variable = { STALKER_zone_id = 28 }
+			set_variable = { STALKER_zone_profile = 1 }
+			STALKER_register_zone_anchor = yes
+		}
+	}
+	random = { # Benue
+		chance = STALKER_zone_chance
+		336 = {
+			set_variable = { STALKER_zone_id = 29 }
+			set_variable = { STALKER_zone_profile = 2 }
+			STALKER_register_zone_anchor = yes
+		}
+	}
+	random = { # Southeastern Cameroon, Plateaux-Cuvette or Bangui
+		chance = STALKER_zone_chance
+		random_list = {
+			10 = {
+				321 = {
+					set_variable = { STALKER_zone_id = 30 }
+					set_variable = { STALKER_zone_profile = 3 }
+					STALKER_register_zone_anchor = yes
+				}
+			}
+			10 = {
+				modifier = {
+					factor = 0
+					check_variable = { STALKER_zone_chance = 100 }
+				}
+				316 = {
+					set_variable = { STALKER_zone_id = 36 }
+					set_variable = { STALKER_zone_profile = 3 }
+					STALKER_register_zone_anchor = yes
+				}
+			}
+			10 = {
+				modifier = {
+					factor = 0
+					check_variable = { STALKER_zone_chance = 100 }
+				}
+				324 = {
+					set_variable = { STALKER_zone_id = 37 }
+					set_variable = { STALKER_zone_profile = 3 }
+					STALKER_register_zone_anchor = yes
+				}
+			}
+		}
+	}
+}
+
+# State scope: asks the controller for a policy. The flag expires so a lost answer cannot freeze the Zone; the
+# event times out long before.
+STALKER_request_zone_policy = {
+	set_state_flag = { flag = STALKER_zone_policy_pending value = 1 days = 60 }
+	STALKER_target_zone = yes
+	controller = { country_event = STALKER.1 }
+}
+
+STALKER_awaken_reference_zone = {
+	STALKER_request_zone_policy = yes
+	if = {
+		limit = { controller = { is_major = yes } }
+		controller = {
+			set_variable = { STALKER_reaction_zone = PREV }
+			country_event = { id = STALKER.136 days = 30 }
+		}
 	}
 }
 
 STALKER_activate_zone = {
 	if = {
-		limit = {
-			STALKER_scenario_enabled = yes
-			STALKER_is_zone_location = yes
-			has_state_flag = STALKER_zone_anchor
-			NOT = { STALKER_is_active_zone = yes }
-		}
+		limit = { NOT = { STALKER_is_active_zone_anchor = yes } }
 		log = "[GetDateText]: Activated STALKER Zone [?STALKER_zone_id] in [THIS.GetName]"
 		set_state_flag = STALKER_zone_active
+		set_state_flag = STALKER_first_emission_pending
+		set_state_flag = { flag = STALKER_emission_cooldown value = 1 days = 90 }
 		add_dynamic_modifier = { modifier = STALKER_zone_presence }
-		if = {
-			limit = { NOT = { is_in_array = { global.STALKER_active_zone_states = THIS } } }
-			add_to_array = { global.STALKER_active_zone_states = THIS }
-		}
-		if = {
-			limit = { has_state_flag = STALKER_zone_anchor }
-			set_variable = { STALKER_zone_activity = 60 }
-			set_variable = { STALKER_zone_containment = 30 }
-			set_variable = { STALKER_zone_exploitation = 0 }
-			STALKER_initialize_zone_society = yes
-			STALKER_update_zone_leader = yes
-			STALKER_apply_zone_profile = yes
-			STALKER_apply_2022_zone_outcome_profile = yes
-			set_state_flag = STALKER_first_emission_pending
-			set_state_flag = { flag = STALKER_emission_cooldown value = 1 days = 90 }
-			if = {
-				limit = { NOT = { is_in_array = { global.STALKER_active_zone_anchors = THIS } } }
-				add_to_array = { global.STALKER_active_zone_anchors = THIS }
-			}
-			if = {
-				limit = { controller = { exists = yes } }
-				controller = { STALKER_refresh_zone_administration = yes }
-			}
-		}
+		add_to_array = { global.STALKER_active_zone_anchors = THIS }
+		STALKER_initialize_zone = yes
+		STALKER_apply_zone_profile = yes
+		STALKER_apply_2022_zone_outcome_profile = yes
+		STALKER_clamp_zone_society = yes
+		controller = { STALKER_refresh_zone_administration = yes }
 	}
 }
 
-STALKER_refresh_zone_administration = {
+STALKER_initialize_zone = {
+	set_variable = { STALKER_zone_activity = 60 }
+	set_variable = { STALKER_zone_containment = 30 }
+	set_variable = { STALKER_zone_exploitation = 0 }
+	set_variable = { STALKER_zone_stalkers = 20 }
+	set_variable = { STALKER_zone_duty = 0 }
+	set_variable = { STALKER_zone_freedom = 0 }
+	set_variable = { STALKER_zone_bandits = 30 }
+	set_variable = { STALKER_zone_monolith = 0 }
+	set_variable = { STALKER_zone_scientists = 15 }
+	set_variable = { STALKER_zone_military = 20 }
+	set_variable = { STALKER_zone_mercenaries = 0 }
+	set_variable = { STALKER_zone_mutants = 0 }
+	set_variable = { STALKER_zone_foreign_intel = 0 }
 	if = {
-		limit = { STALKER_scenario_enabled = yes }
-		add_to_variable = { global.STALKER_zone_overview_dirty = 1 }
-		save_event_target_as = STALKER_zone_administrator
-		set_variable = { STALKER_zone_upkeep_factor = 0 }
-		set_variable = { STALKER_zone_research_factor = 0 }
-		set_variable = { STALKER_zone_garrison_factor = 0 }
-		if = {
-			limit = { check_variable = { global.STALKER_active_zone_anchors^num > 0 } }
-			for_each_scope_loop = {
-				array = global.STALKER_active_zone_anchors
-				if = {
-					limit = {
-						STALKER_is_active_zone_anchor = yes
-						is_controlled_by = event_target:STALKER_zone_administrator
-					}
-					event_target:STALKER_zone_administrator = {
-						add_to_variable = { STALKER_zone_upkeep_factor = 0.01 }
-						add_to_variable = { STALKER_zone_research_factor = PREV.STALKER_zone_exploitation }
-						add_to_variable = { STALKER_zone_garrison_factor = -0.005 }
-					}
-				}
-			}
-			for_each_scope_loop = {
-				array = global.STALKER_active_zone_anchors
-				for_each_scope_loop = {
-					array = STALKER_zone_footprint
-					if = {
-						limit = { is_controlled_by = event_target:STALKER_zone_administrator }
-						event_target:STALKER_zone_administrator = { add_to_variable = { STALKER_zone_garrison_factor = -0.0025 } }
-					}
-				}
-			}
-			set_variable = { STALKER_zone_research_factor = { value = STALKER_zone_research_factor multiply = 0.0005 clamp = { min = 0 max = 0.1 } } }
-		}
-		if = {
-			limit = { check_variable = { STALKER_zone_upkeep_factor > 0 } }
-			if = {
-				limit = { NOT = { has_dynamic_modifier = { modifier = STALKER_zone_administration } } }
-				add_dynamic_modifier = { modifier = STALKER_zone_administration }
-			}
-		}
-		else_if = {
-			limit = { has_dynamic_modifier = { modifier = STALKER_zone_administration } }
-			remove_dynamic_modifier = { modifier = STALKER_zone_administration }
-		}
+		limit = { check_variable = { STALKER_zone_id = 1 } }
+		set_variable = { STALKER_zone_duty = 20 }
+		set_variable = { STALKER_zone_freedom = 20 }
+		set_variable = { STALKER_zone_monolith = 15 }
+		set_variable = { STALKER_zone_clear_sky = 20 }
+		set_variable = { STALKER_zone_mercenaries = 10 }
+		set_variable = { STALKER_field_case = 1 }
 	}
 }
 
-STALKER_reinforce_containment = {
+# Regional profiles adjust a Zone's starting values once it awakens.
+STALKER_apply_zone_profile = {
 	if = {
-		limit = {
-			STALKER_scenario_enabled = yes
-			STALKER_is_active_zone_anchor = yes
-			NOT = { has_state_flag = STALKER_zone_policy_pending }
-		}
-		log = "[GetDateText]: Reinforced STALKER Zone containment in [THIS.GetName]"
-		set_state_flag = { flag = STALKER_zone_reinforced value = 1 days = 180 }
-		add_to_variable = { STALKER_zone_containment = 20 }
+		limit = { check_variable = { STALKER_zone_profile = 1 } }
+		add_to_variable = { STALKER_zone_activity = 10 }
+		add_to_variable = { STALKER_zone_containment = 10 }
+		add_to_variable = { STALKER_zone_stalkers = -10 }
+		add_to_variable = { STALKER_zone_bandits = -15 }
+	}
+	else_if = {
+		limit = { check_variable = { STALKER_zone_profile = 2 } }
+		add_to_variable = { STALKER_zone_containment = -10 }
+		add_to_variable = { STALKER_zone_stalkers = 10 }
+		add_to_variable = { STALKER_zone_bandits = 10 }
+	}
+	else_if = {
+		limit = { check_variable = { STALKER_zone_profile = 3 } }
+		add_to_variable = { STALKER_zone_activity = 10 }
+		add_to_variable = { STALKER_zone_containment = -10 }
+		add_to_variable = { STALKER_zone_bandits = 15 }
+	}
+	else_if = {
+		limit = { check_variable = { STALKER_zone_profile = 4 } }
+		add_to_variable = { STALKER_zone_containment = 15 }
+		add_to_variable = { STALKER_zone_exploitation = 10 }
+		add_to_variable = { STALKER_zone_military = 10 }
+	}
+}
+
+STALKER_apply_2022_zone_outcome_profile = {
+	if = {
+		limit = { check_variable = { global.STALKER_2022_battle_route = 2 } }
 		add_to_variable = { STALKER_zone_activity = -10 }
-		add_to_variable = { STALKER_zone_exploitation = -5 }
-		clamp_variable = { var = STALKER_zone_containment min = 0 max = 100 }
-		clamp_variable = { var = STALKER_zone_activity min = 0 max = 100 }
-		clamp_variable = { var = STALKER_zone_exploitation min = 0 max = 100 }
-		if = {
-			limit = { controller = { exists = yes } }
-			controller = { STALKER_refresh_zone_administration = yes }
-		}
+		add_to_variable = { STALKER_zone_containment = 15 }
+	}
+	else_if = {
+		limit = { check_variable = { global.STALKER_2022_battle_route = 3 } }
+		add_to_variable = { STALKER_zone_activity = 15 }
+		add_to_variable = { STALKER_zone_containment = -10 }
 	}
 }
 
-STALKER_monthly_emission_pulse = {
-	if = {
-		limit = {
-			STALKER_scenario_enabled = yes
-			check_variable = { global.STALKER_active_zone_anchors^num > 0 }
-		}
-		for_each_scope_loop = {
-			array = global.STALKER_active_zone_anchors
-			if = {
-				limit = {
-					STALKER_is_active_zone_anchor = yes
-					NOT = { has_state_flag = STALKER_zone_policy_pending }
-					NOT = { has_state_flag = STALKER_emission_cooldown }
-				}
-				if = {
-					limit = {
-						has_state_flag = STALKER_first_emission_pending
-						NOT = { has_state_flag = STALKER_first_emission_occurred }
-					}
-					clr_state_flag = STALKER_first_emission_pending
-					set_state_flag = STALKER_first_emission_occurred
-					STALKER_trigger_emission = yes
-				}
-				else = {
-					set_temp_variable = {
-						STALKER_emission_chance = {
-							value = STALKER_zone_activity
-							add = STALKER_zone_exploitation
-							subtract = STALKER_zone_containment
-							multiply = 0.2
-							clamp = { min = 2 max = 20 }
-						}
-					}
-					random = {
-						chance = STALKER_emission_chance
-						STALKER_trigger_emission = yes
-					}
-				}
-			}
-		}
-	}
-}
-
-STALKER_trigger_emission = {
-	if = {
-		limit = {
-			STALKER_scenario_enabled = yes
-			STALKER_is_active_zone_anchor = yes
-			NOT = { has_state_flag = STALKER_zone_policy_pending }
-			NOT = { has_state_flag = STALKER_emission_cooldown }
-		}
-		log = "[GetDateText]: STALKER emission triggered in [THIS.GetName]"
-		set_state_flag = { flag = STALKER_emission_cooldown value = 1 days = 180 }
-		add_dynamic_modifier = { modifier = STALKER_emission_disruption days = 60 }
-		if = {
-			limit = {
-				check_variable = { STALKER_zone_containment < 40 }
-				infrastructure > 0
-			}
-			damage_building = {
-				type = infrastructure
-				damage = 1
-			}
-		}
-		set_temp_variable = { STALKER_emission_stability = -0.02 }
-		set_temp_variable = { STALKER_emission_activity = 10 }
-		set_temp_variable = { STALKER_emission_mutants = 15 }
-		set_temp_variable = { STALKER_emission_containment = -5 }
-		if = {
-			limit = { has_state_flag = STALKER_emission_shelter }
-			clr_state_flag = STALKER_emission_shelter
-			set_temp_variable = { STALKER_emission_stability = -0.005 }
-			set_temp_variable = { STALKER_emission_activity = 4 }
-			set_temp_variable = { STALKER_emission_mutants = 5 }
-			set_temp_variable = { STALKER_emission_containment = 0 }
-		}
-		if = {
-			limit = { controller = { has_country_flag = STALKER_psi_shielding } }
-			set_temp_variable = { STALKER_emission_stability = 0 }
-		}
-		add_to_variable = { STALKER_zone_activity = STALKER_emission_activity }
-		add_to_variable = { STALKER_zone_containment = STALKER_emission_containment }
-		add_to_variable = { STALKER_zone_mutants = STALKER_emission_mutants }
-		clamp_variable = { var = STALKER_zone_activity min = 0 max = 100 }
-		clamp_variable = { var = STALKER_zone_containment min = 0 max = 100 }
-		STALKER_report_major_emission = yes
-		clamp_variable = { var = STALKER_zone_mutants min = 0 max = 100 }
-		if = {
-			limit = { controller = { exists = yes } }
-			controller = {
-				if = {
-					limit = { check_variable = { STALKER_emission_stability < 0 } }
-					add_stability = STALKER_emission_stability
-					if = {
-						limit = { PREV = { check_variable = { STALKER_zone_containment < 20 } } }
-						add_stability = -0.01
-					}
-				}
-				STALKER_refresh_zone_administration = yes
-				PREV = { STALKER_target_zone = yes }
-				country_event = STALKER.2
-			}
-		}
-	}
-}
-
-STALKER_monthly_perimeter_breach_pulse = {
-	if = {
-		limit = { STALKER_scenario_enabled = yes }
-		698 = {
-			if = {
-				limit = {
-					STALKER_is_active_zone_anchor = yes
-					check_variable = { STALKER_zone_id = 1 }
-					has_state_flag = STALKER_perimeter_breach_active
-					NOT = { has_state_flag = STALKER_perimeter_breach_preparation }
-				}
-				STALKER_resolve_perimeter_breach = yes
-			}
-			else_if = {
-				limit = {
-					STALKER_is_active_zone_anchor = yes
-					check_variable = { STALKER_zone_id = 1 }
-					NOT = { has_state_flag = STALKER_zone_policy_pending }
-					NOT = { has_state_flag = STALKER_perimeter_breach_active }
-					NOT = { has_state_flag = STALKER_perimeter_breach_cooldown }
-					NOT = { check_variable = { STALKER_zone_activity < 65 } }
-					NOT = { check_variable = { STALKER_zone_containment > 30 } }
-				}
-				log = "[GetDateText]: Perimeter breach started in [THIS.GetName]"
-				set_state_flag = STALKER_perimeter_breach_active
-				set_state_flag = { flag = STALKER_perimeter_breach_preparation value = 1 days = 90 }
-				if = {
-					limit = { controller = { exists = yes is_ai = no } }
-					STALKER_target_zone = yes
-					controller = { country_event = STALKER.6 }
-				}
-			}
-		}
-	}
-}
-
-# An AI controller rarely holds the 50 political power containment costs, so a Zone in crisis is paid for from its treasury.
-STALKER_monthly_ai_zone_relief_pulse = {
-	if = {
-		limit = {
-			STALKER_scenario_enabled = yes
-			check_variable = { global.STALKER_active_zone_anchors^num > 0 }
-		}
-		for_each_scope_loop = {
-			array = global.STALKER_active_zone_anchors
-			if = {
-				limit = {
-					STALKER_is_active_zone_anchor = yes
-					NOT = { has_state_flag = STALKER_zone_policy_pending }
-					NOT = { has_state_flag = STALKER_zone_reinforced }
-					OR = {
-						check_variable = { STALKER_zone_containment < 30 }
-						has_state_flag = STALKER_perimeter_breach_active
-					}
-					controller = {
-						exists = yes
-						is_ai = yes
-						has_political_power < 50
-						NOT = { has_active_mission = bankruptcy_incoming_collapse }
-						NOT = { check_variable = { treasury < 10 } }
-					}
-				}
-				log = "[GetDateText]: AI Zone relief in [THIS.GetName]"
-				controller = { small_expenditure = yes }
-				STALKER_reinforce_containment = yes
-			}
-		}
-	}
-}
-
-STALKER_resolve_perimeter_breach = {
-	if = {
-		limit = { has_state_flag = STALKER_perimeter_breach_active }
-		log = "[GetDateText]: Perimeter breach resolved in [THIS.GetName]"
-		clr_state_flag = STALKER_perimeter_breach_active
-		clr_state_flag = STALKER_perimeter_patrol_used
-		set_state_flag = { flag = STALKER_perimeter_breach_cooldown value = 1 days = 365 }
-		if = {
-			limit = {
-				NOT = { check_variable = { STALKER_zone_containment < 40 } }
-				check_variable = { STALKER_zone_activity < 65 }
-			}
-			add_to_variable = { STALKER_zone_containment = 5 }
-			add_to_variable = { STALKER_zone_bandits = -5 }
-			STALKER_clamp_zone_society = yes
-			if = {
-				limit = { controller = { exists = yes } }
-				controller = {
-					STALKER_refresh_zone_administration = yes
-					if = {
-						limit = { is_ai = no }
-						PREV = { STALKER_target_zone = yes }
-						country_event = STALKER.7
-					}
-				}
-			}
-		}
-		else = {
-			add_to_variable = { STALKER_zone_activity = 10 }
-			add_to_variable = { STALKER_zone_bandits = 10 }
-			add_to_variable = { STALKER_zone_containment = -10 }
-			add_dynamic_modifier = { modifier = STALKER_emission_disruption days = 60 }
-			STALKER_clamp_zone_society = yes
-			clamp_variable = { var = STALKER_zone_activity min = 0 max = 100 }
-			if = {
-				limit = { controller = { exists = yes } }
-				controller = {
-					add_stability = -0.02
-					STALKER_refresh_zone_administration = yes
-					if = {
-						limit = { is_ai = no }
-						PREV = { STALKER_target_zone = yes }
-						country_event = STALKER.8
-					}
-				}
-			}
-		}
-	}
-}
+# Zone state
 
 # Event text cannot read a state held in an event target, so the Zone is also recorded in globals that
 # text triggers read through var: and STALKER_zone_name reads by ID.
@@ -355,579 +482,10 @@ STALKER_target_zone = {
 	set_variable = { global.STALKER_event_zone_id = STALKER_zone_id }
 }
 
-# The only STALKER entry point in MD_on_actions; each subsystem adds its monthly pulse here.
-STALKER_monthly_pulse = {
-	STALKER_monthly_perimeter_breach_pulse = yes
-	STALKER_monthly_ai_zone_relief_pulse = yes
-	STALKER_monthly_emission_pulse = yes
-	STALKER_monthly_society_pulse = yes
-	STALKER_monthly_international_pulse = yes
-	STALKER_monthly_market_pulse = yes
-	STALKER_monthly_proliferation_pulse = yes
-	STALKER_monthly_meme_pulse = yes
-	STALKER_monthly_footprint_pulse = yes
-	STALKER_monthly_world_pulse = yes
-	STALKER_monthly_strelok_pulse = yes
-	STALKER_monthly_legend_pulse = yes
-	STALKER_monthly_intel_pulse = yes
-	STALKER_monthly_faction_wars_pulse = yes
-	STALKER_monthly_field_campaigns_pulse = yes
-}
-
-# Parameters:
-# - STALKER_new_zone_id - stable Zone ID for the anchor state in scope
-# - STALKER_new_zone_profile - regional profile: 1 remote, 2 populated, 3 wild, 4 strategic (0 for Chornobyl)
-STALKER_register_zone_anchor = {
-	set_state_flag = STALKER_zone_location
-	set_state_flag = STALKER_zone_anchor
-	set_variable = { STALKER_zone_id = STALKER_new_zone_id }
-	set_variable = { STALKER_zone_profile = STALKER_new_zone_profile }
-	if = {
-		limit = { NOT = { is_in_array = { global.STALKER_zone_location_states = THIS } } }
-		add_to_array = { global.STALKER_zone_location_states = THIS }
-	}
-	if = {
-		limit = { NOT = { is_in_array = { global.STALKER_zone_anchor_states = THIS } } }
-		add_to_array = { global.STALKER_zone_anchor_states = THIS }
-	}
-}
-
-STALKER_register_zone_001_ukraine = {
-	if = {
-		limit = { has_game_rule = { rule = rule_stalker_scenario option = ENABLED } }
-		698 = {
-			set_temp_variable = { STALKER_new_zone_id = 1 }
-			set_temp_variable = { STALKER_new_zone_profile = 0 }
-			STALKER_register_zone_anchor = yes
-		}
-	}
-}
-
-# Kaimanov reference-map outbreaks (issue #4791). Registration is inert; activation arrives with the 2022 arc.
-# 27 markers map to 26 states: Kitaa carries both western Greenland markers. Zones 5, 12, 15 and 27 have no marker
-# on the reference image; they are this scenario's own additions.
-STALKER_register_reference_map_zones = {
-	if = {
-		limit = { has_game_rule = { rule = rule_stalker_kaimanov_global_zones option = REFERENCE_MAP } }
-		# North America
-		757 = {
-			set_temp_variable = { STALKER_new_zone_id = 2 }
-			set_temp_variable = { STALKER_new_zone_profile = 1 }
-			STALKER_register_zone_anchor = yes
-		} # Manitoba, west of Hudson Bay
-		762 = {
-			set_temp_variable = { STALKER_new_zone_id = 3 }
-			set_temp_variable = { STALKER_new_zone_profile = 2 }
-			STALKER_register_zone_anchor = yes
-		} # Eastern Quebec
-		793 = {
-			set_temp_variable = { STALKER_new_zone_id = 4 }
-			set_temp_variable = { STALKER_new_zone_profile = 4 }
-			STALKER_register_zone_anchor = yes
-		} # Tennessee, Oak Ridge
-		803 = {
-			set_temp_variable = { STALKER_new_zone_id = 5 }
-			set_temp_variable = { STALKER_new_zone_profile = 4 }
-			STALKER_register_zone_anchor = yes
-		} # New Mexico, Trinity; border marker, Chihuahua (830) is the alternative
-		# Greenland and the North Atlantic
-		1161 = {
-			set_temp_variable = { STALKER_new_zone_id = 6 }
-			set_temp_variable = { STALKER_new_zone_profile = 1 }
-			STALKER_register_zone_anchor = yes
-		} # Kitaa, two western markers
-		1162 = {
-			set_temp_variable = { STALKER_new_zone_id = 7 }
-			set_temp_variable = { STALKER_new_zone_profile = 1 }
-			STALKER_register_zone_anchor = yes
-		} # Tunu
-		7 = {
-			set_temp_variable = { STALKER_new_zone_id = 8 }
-			set_temp_variable = { STALKER_new_zone_profile = 1 }
-			STALKER_register_zone_anchor = yes
-		} # Iceland
-		# South America
-		900 = {
-			set_temp_variable = { STALKER_new_zone_id = 9 }
-			set_temp_variable = { STALKER_new_zone_profile = 3 }
-			STALKER_register_zone_anchor = yes
-		} # Loreto
-		892 = {
-			set_temp_variable = { STALKER_new_zone_id = 10 }
-			set_temp_variable = { STALKER_new_zone_profile = 3 }
-			STALKER_register_zone_anchor = yes
-		} # Amazonas
-		891 = {
-			set_temp_variable = { STALKER_new_zone_id = 11 }
-			set_temp_variable = { STALKER_new_zone_profile = 3 }
-			STALKER_register_zone_anchor = yes
-		} # Para
-		896 = {
-			set_temp_variable = { STALKER_new_zone_id = 12 }
-			set_temp_variable = { STALKER_new_zone_profile = 3 }
-			STALKER_register_zone_anchor = yes
-		} # Paraguayan Chaco; border marker, Argentina's Gran Chaco (449) is the alternative
-		# Europe
-		12 = {
-			set_temp_variable = { STALKER_new_zone_id = 13 }
-			set_temp_variable = { STALKER_new_zone_profile = 2 }
-			STALKER_register_zone_anchor = yes
-		} # West Midlands
-		958 = {
-			set_temp_variable = { STALKER_new_zone_id = 14 }
-			set_temp_variable = { STALKER_new_zone_profile = 2 }
-			STALKER_register_zone_anchor = yes
-		} # Poitou Limousin
-		111 = {
-			set_temp_variable = { STALKER_new_zone_id = 15 }
-			set_temp_variable = { STALKER_new_zone_profile = 2 }
-			STALKER_register_zone_anchor = yes
-		} # Wielkopolska
-		667 = {
-			set_temp_variable = { STALKER_new_zone_id = 16 }
-			set_temp_variable = { STALKER_new_zone_profile = 2 }
-			STALKER_register_zone_anchor = yes
-		} # Rostov; border marker near Stavropol and Kalmykia
-		# Middle East
-		1146 = {
-			set_temp_variable = { STALKER_new_zone_id = 17 }
-			set_temp_variable = { STALKER_new_zone_profile = 4 }
-			STALKER_register_zone_anchor = yes
-		} # Bushehr, the large blue marker; Gulf coast marker, Hormuzgan (978) is the alternative
-		# Russia beyond the Urals
-		678 = {
-			set_temp_variable = { STALKER_new_zone_id = 18 }
-			set_temp_variable = { STALKER_new_zone_profile = 4 }
-			STALKER_register_zone_anchor = yes
-		} # Khanty-Mansi
-		682 = {
-			set_temp_variable = { STALKER_new_zone_id = 19 }
-			set_temp_variable = { STALKER_new_zone_profile = 1 }
-			STALKER_register_zone_anchor = yes
-		} # Krasnoyarsk, Taymyr coast
-		688 = {
-			set_temp_variable = { STALKER_new_zone_id = 20 }
-			set_temp_variable = { STALKER_new_zone_profile = 1 }
-			STALKER_register_zone_anchor = yes
-		} # Yakutia, the dim marker
-		1136 = {
-			set_temp_variable = { STALKER_new_zone_id = 21 }
-			set_temp_variable = { STALKER_new_zone_profile = 1 }
-			STALKER_register_zone_anchor = yes
-		} # Magadan
-		689 = {
-			set_temp_variable = { STALKER_new_zone_id = 22 }
-			set_temp_variable = { STALKER_new_zone_profile = 1 }
-			STALKER_register_zone_anchor = yes
-		} # Chukotka
-		# Central Asia
-		591 = {
-			set_temp_variable = { STALKER_new_zone_id = 31 }
-			set_temp_variable = { STALKER_new_zone_profile = 1 }
-			STALKER_register_zone_anchor = yes
-		} # Aksai Chin; border marker, Ladakh (993) is the alternative
-		# East and Southeast Asia
-		434 = {
-			set_temp_variable = { STALKER_new_zone_id = 23 }
-			set_temp_variable = { STALKER_new_zone_profile = 2 }
-			STALKER_register_zone_anchor = yes
-		} # Northern Hebei
-		508 = {
-			set_temp_variable = { STALKER_new_zone_id = 24 }
-			set_temp_variable = { STALKER_new_zone_profile = 2 }
-			STALKER_register_zone_anchor = yes
-		} # Central Thailand
-		638 = {
-			set_temp_variable = { STALKER_new_zone_id = 25 }
-			set_temp_variable = { STALKER_new_zone_profile = 3 }
-			STALKER_register_zone_anchor = yes
-		} # West Papua
-		# Australia
-		747 = {
-			set_temp_variable = { STALKER_new_zone_id = 26 }
-			set_temp_variable = { STALKER_new_zone_profile = 1 }
-			STALKER_register_zone_anchor = yes
-		} # Northern Territory
-		1221 = {
-			set_temp_variable = { STALKER_new_zone_id = 27 }
-			set_temp_variable = { STALKER_new_zone_profile = 1 }
-			STALKER_register_zone_anchor = yes
-		} # New South Wales, the Lake Mungo Anomalous Zone
-		# Africa
-		371 = {
-			set_temp_variable = { STALKER_new_zone_id = 28 }
-			set_temp_variable = { STALKER_new_zone_profile = 1 }
-			STALKER_register_zone_anchor = yes
-		} # Mauritanian Sahara
-		336 = {
-			set_temp_variable = { STALKER_new_zone_id = 29 }
-			set_temp_variable = { STALKER_new_zone_profile = 2 }
-			STALKER_register_zone_anchor = yes
-		} # Benue
-		321 = {
-			set_temp_variable = { STALKER_new_zone_id = 30 }
-			set_temp_variable = { STALKER_new_zone_profile = 3 }
-			STALKER_register_zone_anchor = yes
-		} # Southeastern Cameroon; tripoint marker, Plateaux-Cuvette (316) and Bangui (324) are the alternatives
-	}
-}
-
-# Each reference Zone registers with a 60% chance; a Zone with a recorded alternative site picks one of
-# its sites at random. Alternative sites use Zone IDs 32 to 37.
-STALKER_register_randomized_zones = {
-	if = {
-		limit = { has_game_rule = { rule = rule_stalker_kaimanov_global_zones option = RANDOMIZED } }
-		# North America
-		random = {
-			chance = 60
-			757 = {
-				set_temp_variable = { STALKER_new_zone_id = 2 }
-				set_temp_variable = { STALKER_new_zone_profile = 1 }
-				STALKER_register_zone_anchor = yes
-			}
-		} # Manitoba
-		random = {
-			chance = 60
-			762 = {
-				set_temp_variable = { STALKER_new_zone_id = 3 }
-				set_temp_variable = { STALKER_new_zone_profile = 2 }
-				STALKER_register_zone_anchor = yes
-			}
-		} # Eastern Quebec
-		random = {
-			chance = 60
-			793 = {
-				set_temp_variable = { STALKER_new_zone_id = 4 }
-				set_temp_variable = { STALKER_new_zone_profile = 4 }
-				STALKER_register_zone_anchor = yes
-			}
-		} # Tennessee
-		random_list = { # New Mexico or Chihuahua
-			30 = {
-				803 = {
-					set_temp_variable = { STALKER_new_zone_id = 5 }
-					set_temp_variable = { STALKER_new_zone_profile = 4 }
-					STALKER_register_zone_anchor = yes
-				}
-			}
-			30 = {
-				830 = {
-					set_temp_variable = { STALKER_new_zone_id = 32 }
-					set_temp_variable = { STALKER_new_zone_profile = 1 }
-					STALKER_register_zone_anchor = yes
-				}
-			}
-			40 = { }
-		}
-		# Greenland and the North Atlantic
-		random = {
-			chance = 60
-			1161 = {
-				set_temp_variable = { STALKER_new_zone_id = 6 }
-				set_temp_variable = { STALKER_new_zone_profile = 1 }
-				STALKER_register_zone_anchor = yes
-			}
-		} # Kitaa
-		random = {
-			chance = 60
-			1162 = {
-				set_temp_variable = { STALKER_new_zone_id = 7 }
-				set_temp_variable = { STALKER_new_zone_profile = 1 }
-				STALKER_register_zone_anchor = yes
-			}
-		} # Tunu
-		random = {
-			chance = 60
-			7 = {
-				set_temp_variable = { STALKER_new_zone_id = 8 }
-				set_temp_variable = { STALKER_new_zone_profile = 1 }
-				STALKER_register_zone_anchor = yes
-			}
-		} # Iceland
-		# South America
-		random = {
-			chance = 60
-			900 = {
-				set_temp_variable = { STALKER_new_zone_id = 9 }
-				set_temp_variable = { STALKER_new_zone_profile = 3 }
-				STALKER_register_zone_anchor = yes
-			}
-		} # Loreto
-		random = {
-			chance = 60
-			892 = {
-				set_temp_variable = { STALKER_new_zone_id = 10 }
-				set_temp_variable = { STALKER_new_zone_profile = 3 }
-				STALKER_register_zone_anchor = yes
-			}
-		} # Amazonas
-		random = {
-			chance = 60
-			891 = {
-				set_temp_variable = { STALKER_new_zone_id = 11 }
-				set_temp_variable = { STALKER_new_zone_profile = 3 }
-				STALKER_register_zone_anchor = yes
-			}
-		} # Para
-		random_list = { # Paraguayan Chaco or Gran Chaco
-			30 = {
-				896 = {
-					set_temp_variable = { STALKER_new_zone_id = 12 }
-					set_temp_variable = { STALKER_new_zone_profile = 3 }
-					STALKER_register_zone_anchor = yes
-				}
-			}
-			30 = {
-				449 = {
-					set_temp_variable = { STALKER_new_zone_id = 33 }
-					set_temp_variable = { STALKER_new_zone_profile = 3 }
-					STALKER_register_zone_anchor = yes
-				}
-			}
-			40 = { }
-		}
-		# Europe
-		random = {
-			chance = 60
-			12 = {
-				set_temp_variable = { STALKER_new_zone_id = 13 }
-				set_temp_variable = { STALKER_new_zone_profile = 2 }
-				STALKER_register_zone_anchor = yes
-			}
-		} # West Midlands
-		random = {
-			chance = 60
-			958 = {
-				set_temp_variable = { STALKER_new_zone_id = 14 }
-				set_temp_variable = { STALKER_new_zone_profile = 2 }
-				STALKER_register_zone_anchor = yes
-			}
-		} # Poitou Limousin
-		random = {
-			chance = 60
-			111 = {
-				set_temp_variable = { STALKER_new_zone_id = 15 }
-				set_temp_variable = { STALKER_new_zone_profile = 2 }
-				STALKER_register_zone_anchor = yes
-			}
-		} # Wielkopolska
-		random = {
-			chance = 60
-			667 = {
-				set_temp_variable = { STALKER_new_zone_id = 16 }
-				set_temp_variable = { STALKER_new_zone_profile = 2 }
-				STALKER_register_zone_anchor = yes
-			}
-		} # Rostov
-		# Middle East
-		random_list = { # Bushehr or Hormuzgan
-			30 = {
-				1146 = {
-					set_temp_variable = { STALKER_new_zone_id = 17 }
-					set_temp_variable = { STALKER_new_zone_profile = 4 }
-					STALKER_register_zone_anchor = yes
-				}
-			}
-			30 = {
-				978 = {
-					set_temp_variable = { STALKER_new_zone_id = 34 }
-					set_temp_variable = { STALKER_new_zone_profile = 4 }
-					STALKER_register_zone_anchor = yes
-				}
-			}
-			40 = { }
-		}
-		# Russia beyond the Urals
-		random = {
-			chance = 60
-			678 = {
-				set_temp_variable = { STALKER_new_zone_id = 18 }
-				set_temp_variable = { STALKER_new_zone_profile = 4 }
-				STALKER_register_zone_anchor = yes
-			}
-		} # Khanty-Mansi
-		random = {
-			chance = 60
-			682 = {
-				set_temp_variable = { STALKER_new_zone_id = 19 }
-				set_temp_variable = { STALKER_new_zone_profile = 1 }
-				STALKER_register_zone_anchor = yes
-			}
-		} # Krasnoyarsk
-		random = {
-			chance = 60
-			688 = {
-				set_temp_variable = { STALKER_new_zone_id = 20 }
-				set_temp_variable = { STALKER_new_zone_profile = 1 }
-				STALKER_register_zone_anchor = yes
-			}
-		} # Yakutia
-		random = {
-			chance = 60
-			1136 = {
-				set_temp_variable = { STALKER_new_zone_id = 21 }
-				set_temp_variable = { STALKER_new_zone_profile = 1 }
-				STALKER_register_zone_anchor = yes
-			}
-		} # Magadan
-		random = {
-			chance = 60
-			689 = {
-				set_temp_variable = { STALKER_new_zone_id = 22 }
-				set_temp_variable = { STALKER_new_zone_profile = 1 }
-				STALKER_register_zone_anchor = yes
-			}
-		} # Chukotka
-		# Central Asia
-		random_list = { # Aksai Chin or Ladakh
-			30 = {
-				591 = {
-					set_temp_variable = { STALKER_new_zone_id = 31 }
-					set_temp_variable = { STALKER_new_zone_profile = 1 }
-					STALKER_register_zone_anchor = yes
-				}
-			}
-			30 = {
-				993 = {
-					set_temp_variable = { STALKER_new_zone_id = 35 }
-					set_temp_variable = { STALKER_new_zone_profile = 1 }
-					STALKER_register_zone_anchor = yes
-				}
-			}
-			40 = { }
-		}
-		# East and Southeast Asia
-		random = {
-			chance = 60
-			434 = {
-				set_temp_variable = { STALKER_new_zone_id = 23 }
-				set_temp_variable = { STALKER_new_zone_profile = 2 }
-				STALKER_register_zone_anchor = yes
-			}
-		} # Northern Hebei
-		random = {
-			chance = 60
-			508 = {
-				set_temp_variable = { STALKER_new_zone_id = 24 }
-				set_temp_variable = { STALKER_new_zone_profile = 2 }
-				STALKER_register_zone_anchor = yes
-			}
-		} # Central Thailand
-		random = {
-			chance = 60
-			638 = {
-				set_temp_variable = { STALKER_new_zone_id = 25 }
-				set_temp_variable = { STALKER_new_zone_profile = 3 }
-				STALKER_register_zone_anchor = yes
-			}
-		} # West Papua
-		# Australia
-		random = {
-			chance = 60
-			747 = {
-				set_temp_variable = { STALKER_new_zone_id = 26 }
-				set_temp_variable = { STALKER_new_zone_profile = 1 }
-				STALKER_register_zone_anchor = yes
-			}
-		} # Northern Territory
-		random = {
-			chance = 60
-			1221 = {
-				set_temp_variable = { STALKER_new_zone_id = 27 }
-				set_temp_variable = { STALKER_new_zone_profile = 1 }
-				STALKER_register_zone_anchor = yes
-			}
-		} # New South Wales
-		# Africa
-		random = {
-			chance = 60
-			371 = {
-				set_temp_variable = { STALKER_new_zone_id = 28 }
-				set_temp_variable = { STALKER_new_zone_profile = 1 }
-				STALKER_register_zone_anchor = yes
-			}
-		} # Mauritanian Sahara
-		random = {
-			chance = 60
-			336 = {
-				set_temp_variable = { STALKER_new_zone_id = 29 }
-				set_temp_variable = { STALKER_new_zone_profile = 2 }
-				STALKER_register_zone_anchor = yes
-			}
-		} # Benue
-		random_list = { # Southeastern Cameroon or Plateaux-Cuvette or Bangui
-			20 = {
-				321 = {
-					set_temp_variable = { STALKER_new_zone_id = 30 }
-					set_temp_variable = { STALKER_new_zone_profile = 3 }
-					STALKER_register_zone_anchor = yes
-				}
-			}
-			20 = {
-				316 = {
-					set_temp_variable = { STALKER_new_zone_id = 36 }
-					set_temp_variable = { STALKER_new_zone_profile = 3 }
-					STALKER_register_zone_anchor = yes
-				}
-			}
-			20 = {
-				324 = {
-					set_temp_variable = { STALKER_new_zone_id = 37 }
-					set_temp_variable = { STALKER_new_zone_profile = 3 }
-					STALKER_register_zone_anchor = yes
-				}
-			}
-			40 = { }
-		}
-	}
-}
-
-STALKER_activate_zone_001_ukraine = {
-	if = {
-		limit = { STALKER_scenario_enabled = yes }
-		STALKER_initialize_zone_registry = yes
-		for_each_scope_loop = {
-			array = global.STALKER_zone_anchor_states
-			if = {
-				limit = {
-					STALKER_is_zone_location = yes
-					has_state_flag = STALKER_zone_anchor
-					check_variable = { STALKER_zone_id = 1 }
-					NOT = { STALKER_is_active_zone = yes }
-				}
-				set_state_flag = { flag = STALKER_zone_policy_pending value = 1 days = 60 }
-				if = {
-					limit = { controller = { exists = yes } }
-					STALKER_target_zone = yes
-					controller = { country_event = STALKER.1 }
-				}
-				else = { STALKER_activate_zone = yes }
-			}
-		}
-	}
-}
-
-STALKER_initialize_zone_society = {
-	set_variable = { STALKER_zone_stalkers = 20 }
-	set_variable = { STALKER_zone_duty = 0 }
-	set_variable = { STALKER_zone_freedom = 0 }
-	set_variable = { STALKER_zone_bandits = 30 }
-	set_variable = { STALKER_zone_monolith = 0 }
-	set_variable = { STALKER_zone_scientists = 15 }
-	set_variable = { STALKER_zone_military = 20 }
-	set_variable = { STALKER_zone_mercenaries = 0 }
-	set_variable = { STALKER_zone_foreign_intel = 0 }
-	if = {
-		limit = { check_variable = { STALKER_zone_id = 1 } }
-		set_variable = { STALKER_zone_duty = 20 }
-		set_variable = { STALKER_zone_freedom = 20 }
-		set_variable = { STALKER_zone_monolith = 15 }
-		set_variable = { STALKER_zone_clear_sky = 20 }
-		set_variable = { STALKER_zone_mercenaries = 10 }
-	}
-}
-
 STALKER_clamp_zone_society = {
+	clamp_variable = { var = STALKER_zone_activity min = 0 max = 100 }
+	clamp_variable = { var = STALKER_zone_containment min = 0 max = 100 }
+	clamp_variable = { var = STALKER_zone_exploitation min = 0 max = 100 }
 	clamp_variable = { var = STALKER_zone_stalkers min = 0 max = 100 }
 	clamp_variable = { var = STALKER_zone_duty min = 0 max = 100 }
 	clamp_variable = { var = STALKER_zone_freedom min = 0 max = 100 }
@@ -936,37 +494,306 @@ STALKER_clamp_zone_society = {
 	clamp_variable = { var = STALKER_zone_scientists min = 0 max = 100 }
 	clamp_variable = { var = STALKER_zone_military min = 0 max = 100 }
 	clamp_variable = { var = STALKER_zone_mercenaries min = 0 max = 100 }
-	clamp_variable = { var = STALKER_zone_containment min = 0 max = 100 }
-	clamp_variable = { var = STALKER_zone_exploitation min = 0 max = 100 }
+	clamp_variable = { var = STALKER_zone_mutants min = 0 max = 100 }
 	STALKER_update_zone_leader = yes
 	add_to_variable = { global.STALKER_zone_overview_dirty = 1 }
 }
 
-STALKER_monthly_society_pulse = {
-	if = {
-		limit = {
-			STALKER_scenario_enabled = yes
-			check_variable = { global.STALKER_active_zone_anchors^num > 0 }
+# State scope: call once after an event or decision changes a Zone's values.
+STALKER_settle_zone = {
+	STALKER_clamp_zone_society = yes
+	controller = { STALKER_refresh_zone_research = yes }
+}
+
+# Country scope: rebuilds the list of Zones the country holds and their cost. Call when control or a footprint changes.
+STALKER_refresh_zone_administration = {
+	clear_array = STALKER_controlled_zones
+	set_variable = { STALKER_zone_garrison_factor = 0 }
+	save_event_target_as = STALKER_zone_administrator
+	for_each_scope_loop = {
+		array = global.STALKER_active_zone_anchors
+		if = {
+			limit = { is_controlled_by = event_target:STALKER_zone_administrator }
+			event_target:STALKER_zone_administrator = {
+				add_to_array = { STALKER_controlled_zones = PREV }
+				add_to_variable = { STALKER_zone_garrison_factor = -0.005 }
+			}
 		}
 		for_each_scope_loop = {
-			array = global.STALKER_active_zone_anchors
+			array = STALKER_zone_footprint
 			if = {
-				limit = {
-					STALKER_is_active_zone_anchor = yes
-					NOT = { has_state_flag = STALKER_zone_policy_pending }
-				}
-				STALKER_update_zone_society = yes
-				STALKER_collect_zone_artifacts = yes
-				STALKER_roll_zone_society_events = yes
-				STALKER_roll_regional_event = yes
-				STALKER_update_zone_mutants = yes
-				STALKER_update_zone_factions = yes
-				STALKER_update_zone_leader = yes
+				limit = { is_controlled_by = event_target:STALKER_zone_administrator }
+				event_target:STALKER_zone_administrator = { add_to_variable = { STALKER_zone_garrison_factor = -0.0025 } }
 			}
 		}
 	}
+	set_variable = { STALKER_zone_upkeep_factor = { value = STALKER_controlled_zones^num multiply = 0.01 } }
+	STALKER_refresh_zone_research = yes
+	if = {
+		limit = { STALKER_controls_active_zone = yes }
+		if = {
+			limit = { NOT = { has_dynamic_modifier = { modifier = STALKER_zone_administration } } }
+			add_dynamic_modifier = { modifier = STALKER_zone_administration }
+		}
+	}
+	else_if = {
+		limit = { has_dynamic_modifier = { modifier = STALKER_zone_administration } }
+		remove_dynamic_modifier = { modifier = STALKER_zone_administration }
+	}
+}
+
+# Country scope: research follows exploitation, up to 10% however many Zones the country holds.
+STALKER_refresh_zone_research = {
+	set_temp_variable = { STALKER_total_exploitation = 0 }
+	for_each_scope_loop = {
+		array = STALKER_controlled_zones
+		add_to_temp_variable = { STALKER_total_exploitation = STALKER_zone_exploitation }
+	}
+	set_variable = { STALKER_zone_research_factor = { value = STALKER_total_exploitation multiply = 0.0005 clamp = { min = 0 max = 0.1 } } }
 	add_to_variable = { global.STALKER_zone_overview_dirty = 1 }
 }
+
+STALKER_reinforce_containment = {
+	set_state_flag = { flag = STALKER_zone_reinforced value = 1 days = 180 }
+	add_to_variable = { STALKER_zone_containment = 20 }
+	add_to_variable = { STALKER_zone_activity = -10 }
+	add_to_variable = { STALKER_zone_exploitation = -5 }
+	STALKER_settle_zone = yes
+}
+
+# Records which faction holds the most influence, so readouts can name it without comparing every pair.
+# Codes follow the order below from 1. A tie at the top records 0, which the readouts show as Contested.
+STALKER_update_zone_leader = {
+	clear_temp_array = STALKER_influence
+	add_to_temp_array = { STALKER_influence = -1 }
+	add_to_temp_array = { STALKER_influence = STALKER_zone_duty }
+	add_to_temp_array = { STALKER_influence = STALKER_zone_freedom }
+	add_to_temp_array = { STALKER_influence = STALKER_zone_bandits }
+	add_to_temp_array = { STALKER_influence = STALKER_zone_monolith }
+	add_to_temp_array = { STALKER_influence = STALKER_zone_scientists }
+	add_to_temp_array = { STALKER_influence = STALKER_zone_military }
+	add_to_temp_array = { STALKER_influence = STALKER_zone_ward }
+	add_to_temp_array = { STALKER_influence = STALKER_zone_spark }
+	add_to_temp_array = { STALKER_influence = STALKER_zone_clear_sky }
+	add_to_temp_array = { STALKER_influence = STALKER_zone_noon }
+	add_to_temp_array = { STALKER_influence = STALKER_zone_mercenaries }
+	find_highest_in_array = {
+		array = STALKER_influence
+		value = STALKER_lead
+		index = STALKER_leader
+	}
+	set_temp_variable = { STALKER_leaders = 0 }
+	for_each_loop = {
+		array = STALKER_influence
+		value = STALKER_strength
+		if = {
+			limit = { check_variable = { STALKER_strength = STALKER_lead } }
+			add_to_temp_variable = { STALKER_leaders = 1 }
+		}
+	}
+	if = {
+		limit = { check_variable = { STALKER_leaders > 1 } }
+		set_temp_variable = { STALKER_leader = 0 }
+	}
+	set_variable = { STALKER_zone_leader = STALKER_leader }
+}
+
+# Monthly pulse
+
+# The only STALKER entry point in MD_on_actions, called while any Zone is active. Add monthly work here.
+STALKER_monthly_pulse = {
+	STALKER_update_perimeter_breach = yes
+	for_each_scope_loop = {
+		array = global.STALKER_active_zone_anchors
+		if = {
+			limit = { STALKER_is_managed_zone = yes }
+			STALKER_relieve_ai_zone = yes
+			STALKER_roll_emission = yes
+			STALKER_update_zone_society = yes
+			STALKER_collect_zone_artifacts = yes
+			STALKER_roll_zone_society_events = yes
+			STALKER_roll_regional_event = yes
+			STALKER_update_zone_mutants = yes
+			STALKER_update_zone_factions = yes
+			STALKER_update_foreign_intel = yes
+			STALKER_roll_access_request = yes
+			STALKER_update_zone_footprint = yes
+		}
+	}
+	STALKER_roll_artifact_seizure = yes
+	STALKER_update_polesie = yes
+	STALKER_update_mdst = yes
+	STALKER_roll_world_reaction = yes
+	STALKER_update_dated_legend = yes
+	STALKER_update_field_campaigns = yes
+	STALKER_update_tearling_exchange = yes
+	if = {
+		limit = { has_global_flag = STALKER_global_proliferation }
+		STALKER_update_proliferation = yes
+	}
+	if = {
+		limit = { STALKER_meme_content_enabled = yes }
+		STALKER_roll_crossover_event = yes
+	}
+}
+
+# Emissions and perimeter breaches
+
+STALKER_roll_emission = {
+	if = {
+		limit = { NOT = { has_state_flag = STALKER_emission_cooldown } }
+		if = {
+			limit = { has_state_flag = STALKER_first_emission_pending }
+			clr_state_flag = STALKER_first_emission_pending
+			STALKER_trigger_emission = yes
+		}
+		else = {
+			set_temp_variable = {
+				STALKER_emission_chance = {
+					value = STALKER_zone_activity
+					add = STALKER_zone_exploitation
+					subtract = STALKER_zone_containment
+					multiply = 0.2
+					clamp = { min = 2 max = 20 }
+				}
+			}
+			random = {
+				chance = STALKER_emission_chance
+				STALKER_trigger_emission = yes
+			}
+		}
+	}
+}
+
+# A catastrophic emission, one that leaves containment below 20, makes world news at most once a year.
+STALKER_trigger_emission = {
+	set_state_flag = { flag = STALKER_emission_cooldown value = 1 days = 180 }
+	add_dynamic_modifier = { modifier = STALKER_emission_disruption days = 60 }
+	if = {
+		limit = {
+			check_variable = { STALKER_zone_containment < 40 }
+			infrastructure > 0
+		}
+		damage_building = {
+			type = infrastructure
+			damage = 1
+		}
+	}
+	if = {
+		limit = { has_state_flag = STALKER_emission_shelter }
+		clr_state_flag = STALKER_emission_shelter
+		set_temp_variable = { STALKER_emission_stability = -0.005 }
+		add_to_variable = { STALKER_zone_activity = 4 }
+		add_to_variable = { STALKER_zone_mutants = 5 }
+	}
+	else = {
+		set_temp_variable = { STALKER_emission_stability = -0.02 }
+		add_to_variable = { STALKER_zone_activity = 10 }
+		add_to_variable = { STALKER_zone_mutants = 15 }
+		add_to_variable = { STALKER_zone_containment = -5 }
+	}
+	STALKER_settle_zone = yes
+	STALKER_target_zone = yes
+	if = {
+		limit = { NOT = { controller = { has_country_flag = STALKER_psi_shielding } } }
+		if = {
+			limit = { check_variable = { STALKER_zone_containment < 20 } }
+			add_to_temp_variable = { STALKER_emission_stability = -0.01 }
+		}
+		controller = { add_stability = STALKER_emission_stability }
+	}
+	if = {
+		limit = {
+			check_variable = { STALKER_zone_containment < 20 }
+			NOT = { has_global_flag = STALKER_major_emission_news_cooldown }
+		}
+		set_global_flag = { flag = STALKER_major_emission_news_cooldown value = 1 days = 365 }
+		controller = { news_event = STALKER.130 }
+	}
+	controller = { country_event = STALKER.2 }
+}
+
+STALKER_update_perimeter_breach = {
+	698 = {
+		if = {
+			limit = { has_state_flag = STALKER_perimeter_breach_active }
+			if = {
+				limit = { NOT = { has_state_flag = STALKER_perimeter_breach_preparation } }
+				STALKER_resolve_perimeter_breach = yes
+			}
+		}
+		else_if = {
+			limit = {
+				STALKER_is_managed_zone = yes
+				NOT = { has_state_flag = STALKER_perimeter_breach_cooldown }
+				NOT = { check_variable = { STALKER_zone_activity < 65 } }
+				NOT = { check_variable = { STALKER_zone_containment > 30 } }
+			}
+			set_state_flag = STALKER_perimeter_breach_active
+			set_state_flag = { flag = STALKER_perimeter_breach_preparation value = 1 days = 90 }
+			if = {
+				limit = { controller = { is_ai = no } }
+				STALKER_target_zone = yes
+				controller = { country_event = STALKER.6 }
+			}
+		}
+	}
+}
+
+STALKER_resolve_perimeter_breach = {
+	clr_state_flag = STALKER_perimeter_breach_active
+	clr_state_flag = STALKER_perimeter_patrol_used
+	set_state_flag = { flag = STALKER_perimeter_breach_cooldown value = 1 days = 365 }
+	if = {
+		limit = {
+			NOT = { check_variable = { STALKER_zone_containment < 40 } }
+			check_variable = { STALKER_zone_activity < 65 }
+		}
+		add_to_variable = { STALKER_zone_containment = 5 }
+		add_to_variable = { STALKER_zone_bandits = -5 }
+		if = {
+			limit = { controller = { is_ai = no } }
+			STALKER_target_zone = yes
+			controller = { country_event = STALKER.7 }
+		}
+	}
+	else = {
+		add_to_variable = { STALKER_zone_activity = 10 }
+		add_to_variable = { STALKER_zone_bandits = 10 }
+		add_to_variable = { STALKER_zone_containment = -10 }
+		add_dynamic_modifier = { modifier = STALKER_emission_disruption days = 60 }
+		controller = { add_stability = -0.02 }
+		if = {
+			limit = { controller = { is_ai = no } }
+			STALKER_target_zone = yes
+			controller = { country_event = STALKER.8 }
+		}
+	}
+	STALKER_settle_zone = yes
+}
+
+# An AI controller rarely holds the 50 political power containment costs, so a Zone in crisis is paid for from its treasury.
+STALKER_relieve_ai_zone = {
+	if = {
+		limit = {
+			NOT = { has_state_flag = STALKER_zone_reinforced }
+			OR = {
+				check_variable = { STALKER_zone_containment < 30 }
+				has_state_flag = STALKER_perimeter_breach_active
+			}
+			controller = {
+				is_ai = yes
+				has_political_power < 50
+				NOT = { has_active_mission = bankruptcy_incoming_collapse }
+				NOT = { check_variable = { treasury < 10 } }
+			}
+		}
+		controller = { small_expenditure = yes }
+		STALKER_reinforce_containment = yes
+	}
+}
+
+# Society and factions
 
 # Stalkers and bandits drift a tenth of the way toward targets set by policy and faction influence.
 STALKER_update_zone_society = {
@@ -1015,7 +842,6 @@ STALKER_update_zone_society = {
 		}
 		add_to_variable = { STALKER_zone_monolith = { value = STALKER_monolith_target subtract = STALKER_zone_monolith multiply = 0.1 } }
 	}
-	STALKER_clamp_zone_society = yes
 }
 
 # The perimeter seizes and licensed buyers purchase part of the haul; bandits skim what reaches the state.
@@ -1056,204 +882,591 @@ STALKER_collect_zone_artifacts = {
 	multiply_temp_variable = { STALKER_state_artifacts = STALKER_bandit_skim }
 	set_variable = { STALKER_zone_black_market = { value = STALKER_zone_artifact_haul subtract = STALKER_state_artifacts } }
 	add_to_variable = { global.STALKER_smuggled_artifacts = STALKER_zone_black_market }
-	if = {
-		limit = { controller = { exists = yes } }
-		controller = {
-			add_to_variable = {
-				STALKER_artifact_stockpile = { value = PREV.STALKER_zone_artifact_haul subtract = PREV.STALKER_zone_black_market }
-			}
+	controller = {
+		add_to_variable = {
+			STALKER_artifact_stockpile = { value = PREV.STALKER_zone_artifact_haul subtract = PREV.STALKER_zone_black_market }
 		}
 	}
 }
 
 STALKER_roll_zone_society_events = {
 	if = {
-		limit = { controller = { exists = yes } }
-		if = {
-			limit = {
-				NOT = { has_state_flag = STALKER_perimeter_breach_active }
-				check_variable = { STALKER_zone_bandits > 59 }
-				check_variable = { STALKER_zone_containment < 40 }
-				controller = { NOT = { has_country_flag = STALKER_faction_crisis_cooldown } }
-			}
+		limit = {
+			NOT = { has_state_flag = STALKER_perimeter_breach_active }
+			check_variable = { STALKER_zone_bandits > 59 }
+			check_variable = { STALKER_zone_containment < 40 }
+			controller = { NOT = { has_country_flag = STALKER_faction_crisis_cooldown } }
+		}
+		STALKER_target_zone = yes
+		controller = {
+			set_country_flag = { flag = STALKER_faction_crisis_cooldown value = 1 days = 365 }
+			country_event = STALKER.27
+		}
+	}
+	if = {
+		limit = {
+			check_variable = { STALKER_zone_id = 1 }
+			NOT = { has_state_flag = STALKER_faction_clash_cooldown }
+			check_variable = { STALKER_zone_duty > 19 }
+			check_variable = { STALKER_zone_freedom > 19 }
+		}
+		random = {
+			chance = 5
+			set_state_flag = { flag = STALKER_faction_clash_cooldown value = 1 days = 365 }
 			STALKER_target_zone = yes
-			controller = {
-				set_country_flag = { flag = STALKER_faction_crisis_cooldown value = 1 days = 365 }
-				country_event = STALKER.27
+			controller = { country_event = STALKER.3 }
+		}
+	}
+	if = {
+		limit = {
+			NOT = { has_state_flag = STALKER_black_market_cooldown }
+			check_variable = { STALKER_zone_bandits > 29 }
+		}
+		random = {
+			chance = 10
+			set_state_flag = { flag = STALKER_black_market_cooldown value = 1 days = 365 }
+			STALKER_target_zone = yes
+			controller = { country_event = STALKER.4 }
+		}
+	}
+	if = {
+		limit = {
+			check_variable = { STALKER_zone_id = 1 }
+			NOT = { has_state_flag = STALKER_monolith_event_cooldown }
+			check_variable = { STALKER_zone_monolith > 19 }
+		}
+		random = {
+			chance = 5
+			set_state_flag = { flag = STALKER_monolith_event_cooldown value = 1 days = 365 }
+			STALKER_target_zone = yes
+			if = {
+				limit = { check_variable = { STALKER_zone_monolith > 39 } }
+				controller = { country_event = STALKER.70 }
+			}
+			else = {
+				controller = { country_event = STALKER.71 }
 			}
 		}
-		if = {
-			limit = {
-				check_variable = { STALKER_zone_id = 1 }
-				NOT = { has_state_flag = STALKER_faction_clash_cooldown }
-				check_variable = { STALKER_zone_duty > 19 }
-				check_variable = { STALKER_zone_freedom > 19 }
-			}
-			random = {
-				chance = 5
-				set_state_flag = { flag = STALKER_faction_clash_cooldown value = 1 days = 365 }
-				STALKER_target_zone = yes
-				controller = { country_event = STALKER.3 }
-			}
+	}
+	if = {
+		limit = {
+			NOT = { has_state_flag = STALKER_unusual_artifact_cooldown }
+			check_variable = { STALKER_zone_artifact_haul > 0.99 }
 		}
-		if = {
-			limit = {
-				NOT = { has_state_flag = STALKER_black_market_cooldown }
-				check_variable = { STALKER_zone_bandits > 29 }
-			}
-			random = {
-				chance = 10
-				set_state_flag = { flag = STALKER_black_market_cooldown value = 1 days = 365 }
-				STALKER_target_zone = yes
-				controller = { country_event = STALKER.4 }
-			}
+		random = {
+			chance = 5
+			set_state_flag = { flag = STALKER_unusual_artifact_cooldown value = 1 days = 365 }
+			STALKER_target_zone = yes
+			controller = { country_event = STALKER.5 }
 		}
-		if = {
-			limit = {
-				check_variable = { STALKER_zone_id = 1 }
-				NOT = { has_state_flag = STALKER_monolith_event_cooldown }
-				check_variable = { STALKER_zone_monolith > 19 }
-			}
-			random = {
-				chance = 5
-				set_state_flag = { flag = STALKER_monolith_event_cooldown value = 1 days = 365 }
-				STALKER_target_zone = yes
-				if = {
-					limit = { check_variable = { STALKER_zone_monolith > 39 } }
-					controller = { country_event = STALKER.70 }
+	}
+}
+
+# Mutants drift toward a level set by activity against containment, and prey on the stalkers already inside.
+STALKER_update_zone_mutants = {
+	set_temp_variable = {
+		STALKER_mutant_target = {
+			value = STALKER_zone_activity
+			subtract = STALKER_zone_containment
+			multiply = 0.4
+			add = 15
+			clamp = { min = 0 max = 100 }
+		}
+	}
+	add_to_variable = { STALKER_zone_mutants = { value = STALKER_mutant_target subtract = STALKER_zone_mutants multiply = 0.1 } }
+	add_to_variable = { STALKER_zone_stalkers = { value = STALKER_zone_mutants multiply = -0.05 } }
+	if = {
+		limit = {
+			check_variable = { STALKER_zone_mutants > 49 }
+			NOT = { has_state_flag = STALKER_mutant_breach_cooldown }
+		}
+		random = {
+			chance = 5
+			if = {
+				limit = { has_state_flag = STALKER_fortified_perimeter }
+				random = {
+					chance = 50
+					STALKER_mutant_breach = yes
 				}
-				else = {
-					controller = { country_event = STALKER.71 }
-				}
+			}
+			else = {
+				STALKER_mutant_breach = yes
 			}
 		}
+	}
+	if = {
+		limit = {
+			check_variable = { STALKER_zone_mutants > 59 }
+			NOT = { has_state_flag = STALKER_pseudogiant_cooldown }
+		}
+		random = {
+			chance = 5
+			set_state_flag = { flag = STALKER_pseudogiant_cooldown value = 1 days = 365 }
+			STALKER_target_zone = yes
+			controller = { country_event = STALKER.93 }
+		}
+	}
+	if = {
+		limit = {
+			check_variable = { STALKER_zone_mutants > 39 }
+			check_variable = { STALKER_zone_activity > 29 }
+			NOT = { has_state_flag = STALKER_controller_surge_cooldown }
+		}
+		random = {
+			chance = 5
+			set_state_flag = { flag = STALKER_controller_surge_cooldown value = 1 days = 365 }
+			STALKER_target_zone = yes
+			controller = { country_event = STALKER.92 }
+		}
+	}
+	if = {
+		limit = {
+			check_variable = { STALKER_zone_mutants > 29 }
+			NOT = { has_state_flag = STALKER_bloodsucker_lair_cooldown }
+		}
+		random = {
+			chance = 5
+			set_state_flag = { flag = STALKER_bloodsucker_lair_cooldown value = 1 days = 365 }
+			STALKER_target_zone = yes
+			controller = { country_event = STALKER.91 }
+		}
+	}
+	if = {
+		limit = {
+			check_variable = { STALKER_zone_exploitation > 25 }
+			check_variable = { STALKER_zone_mutants > 20 }
+			NOT = { has_state_flag = STALKER_bio_harvest_cooldown }
+		}
+		random = {
+			chance = 5
+			set_state_flag = { flag = STALKER_bio_harvest_cooldown value = 1 days = 365 }
+			STALKER_target_zone = yes
+			controller = { country_event = STALKER.94 }
+		}
+	}
+}
+
+# A breach needs a neighbouring state the Zone's controller also holds; without one, nothing happens and no cooldown starts.
+STALKER_mutant_breach = {
+	controller = { save_event_target_as = STALKER_mutant_controller }
+	STALKER_target_zone = yes
+	random_neighbor_state = {
+		limit = {
+			is_controlled_by = event_target:STALKER_mutant_controller
+			NOT = { has_dynamic_modifier = { modifier = STALKER_mutant_incursion } }
+		}
+		add_dynamic_modifier = { modifier = STALKER_mutant_incursion days = 60 }
+		PREV = { set_state_flag = { flag = STALKER_mutant_breach_cooldown value = 1 days = 365 } }
+		event_target:STALKER_mutant_controller = { country_event = STALKER.90 }
+	}
+}
+
+# Scientists follow exploitation and flee bandits; the military follows containment and resents Freedom.
+STALKER_update_zone_factions = {
+	set_temp_variable = {
+		STALKER_scientist_target = {
+			value = STALKER_zone_exploitation
+			multiply = 0.4
+			subtract = { value = STALKER_zone_bandits multiply = 0.3 }
+			add = 10
+			clamp = { min = 0 max = 100 }
+		}
+	}
+	add_to_variable = { STALKER_zone_scientists = { value = STALKER_scientist_target subtract = STALKER_zone_scientists multiply = 0.1 } }
+	set_temp_variable = {
+		STALKER_military_target = {
+			value = STALKER_zone_containment
+			multiply = 0.5
+			subtract = { value = STALKER_zone_freedom multiply = 0.2 }
+			add = 10
+			clamp = { min = 0 max = 100 }
+		}
+	}
+	add_to_variable = { STALKER_zone_military = { value = STALKER_military_target subtract = STALKER_zone_military multiply = 0.1 } }
+	# The Ward and the Spark exist once their own variables are set. A Ward charter must not create the Spark.
+	if = {
+		limit = { has_variable = STALKER_zone_ward }
+		set_temp_variable = {
+			STALKER_ward_target = {
+				value = STALKER_zone_containment
+				multiply = 0.4
+				add = { value = STALKER_zone_scientists multiply = 0.2 }
+				add = 10
+				clamp = { min = 0 max = 100 }
+			}
+		}
+		add_to_variable = { STALKER_zone_ward = { value = STALKER_ward_target subtract = STALKER_zone_ward multiply = 0.1 } }
+		add_to_variable = { STALKER_zone_bandits = { value = STALKER_zone_ward multiply = -0.02 } }
+	}
+	if = {
+		limit = { has_variable = STALKER_zone_spark }
+		set_temp_variable = {
+			STALKER_spark_target = {
+				value = STALKER_zone_activity
+				multiply = 0.4
+				subtract = { value = STALKER_zone_containment multiply = 0.3 }
+				add = 10
+				clamp = { min = 0 max = 100 }
+			}
+		}
+		add_to_variable = { STALKER_zone_spark = { value = STALKER_spark_target subtract = STALKER_zone_spark multiply = 0.1 } }
+		add_to_variable = { STALKER_zone_activity = { value = STALKER_zone_spark multiply = 0.02 } }
+	}
+	# Clear Sky studies the emissions and damps activity until the 2011 assault.
+	if = {
+		limit = { check_variable = { STALKER_zone_clear_sky > 0 } }
+		set_temp_variable = {
+			STALKER_clear_sky_target = {
+				value = STALKER_zone_activity
+				multiply = 0.3
+				subtract = { value = STALKER_zone_bandits multiply = 0.2 }
+				add = 10
+				clamp = { min = 1 max = 100 }
+			}
+		}
+		add_to_variable = { STALKER_zone_clear_sky = { value = STALKER_clear_sky_target subtract = STALKER_zone_clear_sky multiply = 0.1 } }
+		add_to_variable = { STALKER_zone_activity = { value = STALKER_zone_clear_sky multiply = -0.02 } }
+	}
+	# Noon, former Monolith soldiers, wears down its old brothers and draws on the stalkers around it.
+	if = {
+		limit = { has_variable = STALKER_zone_noon }
+		set_temp_variable = {
+			STALKER_noon_target = {
+				value = STALKER_zone_stalkers
+				multiply = 0.2
+				add = 5
+				clamp = { min = 0 max = 100 }
+			}
+		}
+		add_to_variable = { STALKER_zone_noon = { value = STALKER_noon_target subtract = STALKER_zone_noon multiply = 0.1 } }
+		add_to_variable = { STALKER_zone_monolith = { value = STALKER_zone_noon multiply = -0.03 } }
+	}
+	if = {
+		limit = { check_variable = { STALKER_zone_war_stage > 0 } }
+		STALKER_progress_zone_war = yes
+	}
+	else_if = {
+		limit = { NOT = { has_state_flag = STALKER_zone_war_cooldown } }
+		STALKER_check_zone_war_start = yes
+	}
+	STALKER_clamp_zone_society = yes
+}
+
+# Rivals go to war when both are strong and neither clearly leads: Duty and Freedom (1), the military and bandits (2),
+# the Ward and the Spark (3), or Noon and the Monolith (4). STALKER_zone_war_type keeps the last war's type.
+STALKER_check_zone_war_start = {
+	set_temp_variable = { STALKER_duty_lead = { value = STALKER_zone_duty subtract = STALKER_zone_freedom } }
+	set_temp_variable = { STALKER_military_lead = { value = STALKER_zone_military subtract = STALKER_zone_bandits } }
+	set_temp_variable = { STALKER_ward_lead = { value = STALKER_zone_ward subtract = STALKER_zone_spark } }
+	set_temp_variable = { STALKER_noon_lead = { value = STALKER_zone_noon subtract = STALKER_zone_monolith } }
+	set_temp_variable = { STALKER_rivalry = 0 }
+	if = {
+		limit = {
+			check_variable = { STALKER_zone_duty > 34 }
+			check_variable = { STALKER_zone_freedom > 34 }
+			check_variable = { STALKER_duty_lead < 10 }
+			check_variable = { STALKER_duty_lead > -10 }
+		}
+		set_temp_variable = { STALKER_rivalry = 1 }
+	}
+	else_if = {
+		limit = {
+			check_variable = { STALKER_zone_military > 34 }
+			check_variable = { STALKER_zone_bandits > 34 }
+			check_variable = { STALKER_military_lead < 10 }
+			check_variable = { STALKER_military_lead > -10 }
+		}
+		set_temp_variable = { STALKER_rivalry = 2 }
+	}
+	else_if = {
+		limit = {
+			check_variable = { STALKER_zone_ward > 34 }
+			check_variable = { STALKER_zone_spark > 34 }
+			check_variable = { STALKER_ward_lead < 10 }
+			check_variable = { STALKER_ward_lead > -10 }
+		}
+		set_temp_variable = { STALKER_rivalry = 3 }
+	}
+	if = {
+		limit = { check_variable = { STALKER_rivalry > 0 } }
+		random = {
+			chance = 10
+			STALKER_begin_zone_war = yes
+		}
+	}
+	# Noon runs smaller than the other factions, so its war with the Monolith needs less strength to start.
+	if = {
+		limit = {
+			NOT = { check_variable = { STALKER_zone_war_stage > 0 } }
+			check_variable = { STALKER_zone_noon > 24 }
+			check_variable = { STALKER_zone_monolith > 24 }
+			check_variable = { STALKER_noon_lead < 15 }
+			check_variable = { STALKER_noon_lead > -15 }
+		}
+		random = {
+			chance = 10
+			set_temp_variable = { STALKER_rivalry = 4 }
+			STALKER_begin_zone_war = yes
+		}
+	}
+}
+
+# Parameters:
+# - STALKER_rivalry - temp variable: war type to start
+STALKER_begin_zone_war = {
+	set_variable = { STALKER_zone_war_type = STALKER_rivalry }
+	set_variable = { STALKER_zone_war_stage = 1 }
+	STALKER_target_zone = yes
+	controller = { country_event = STALKER.120 }
+}
+
+# Each war month bleeds the Zone; every other month on average the war moves on, and after stage 3 it is decided.
+STALKER_progress_zone_war = {
+	add_to_variable = { STALKER_zone_stalkers = -3 }
+	add_to_variable = { STALKER_zone_containment = -3 }
+	random = {
+		chance = 50
+		add_to_variable = { STALKER_zone_war_stage = 1 }
+	}
+	if = {
+		limit = { check_variable = { STALKER_zone_war_stage > 3 } }
+		STALKER_resolve_zone_war = yes
+	}
+}
+
+STALKER_resolve_zone_war = {
+	set_variable = { STALKER_zone_war_winner = 2 }
+	if = {
+		limit = { check_variable = { STALKER_zone_war_type = 1 } }
 		if = {
+			limit = { check_variable = { STALKER_zone_duty > STALKER_zone_freedom } }
+			set_variable = { STALKER_zone_war_winner = 1 }
+			add_to_variable = { STALKER_zone_duty = 15 }
+			add_to_variable = { STALKER_zone_freedom = -25 }
+		}
+		else = {
+			add_to_variable = { STALKER_zone_freedom = 15 }
+			add_to_variable = { STALKER_zone_duty = -25 }
+		}
+	}
+	else_if = {
+		limit = { check_variable = { STALKER_zone_war_type = 2 } }
+		if = {
+			limit = { check_variable = { STALKER_zone_military > STALKER_zone_bandits } }
+			set_variable = { STALKER_zone_war_winner = 1 }
+			add_to_variable = { STALKER_zone_military = 15 }
+			add_to_variable = { STALKER_zone_bandits = -25 }
+		}
+		else = {
+			add_to_variable = { STALKER_zone_bandits = 15 }
+			add_to_variable = { STALKER_zone_military = -25 }
+		}
+	}
+	else_if = {
+		limit = { check_variable = { STALKER_zone_war_type = 3 } }
+		if = {
+			limit = { check_variable = { STALKER_zone_ward > STALKER_zone_spark } }
+			set_variable = { STALKER_zone_war_winner = 1 }
+			add_to_variable = { STALKER_zone_ward = 15 }
+			add_to_variable = { STALKER_zone_spark = -25 }
+		}
+		else = {
+			add_to_variable = { STALKER_zone_spark = 15 }
+			add_to_variable = { STALKER_zone_ward = -25 }
+		}
+		clamp_variable = { var = STALKER_zone_ward min = 0 max = 100 }
+		clamp_variable = { var = STALKER_zone_spark min = 0 max = 100 }
+	}
+	else = {
+		if = {
+			limit = { check_variable = { STALKER_zone_noon > STALKER_zone_monolith } }
+			set_variable = { STALKER_zone_war_winner = 1 }
+			add_to_variable = { STALKER_zone_noon = 15 }
+			add_to_variable = { STALKER_zone_monolith = -25 }
+		}
+		else = {
+			add_to_variable = { STALKER_zone_monolith = 15 }
+			add_to_variable = { STALKER_zone_noon = -25 }
+		}
+		clamp_variable = { var = STALKER_zone_noon min = 0 max = 100 }
+	}
+	set_variable = { STALKER_zone_war_stage = 0 }
+	set_state_flag = { flag = STALKER_zone_war_cooldown value = 1 days = 730 }
+	STALKER_target_zone = yes
+	controller = { country_event = STALKER.121 }
+}
+
+# Beating the Monolith back can break some fighters' conditioning; the first defectors found Noon.
+STALKER_monolith_defections = {
+	random = {
+		chance = 50
+		if = {
+			limit = { NOT = { has_variable = STALKER_zone_noon } }
+			STALKER_target_zone = yes
+			controller = { country_event = STALKER.123 }
+		}
+		set_variable = { STALKER_zone_noon = { value = STALKER_zone_noon add = 10 clamp = { min = 0 max = 100 } } }
+	}
+}
+
+# Tearling exchange
+
+# GSC's pre-launch Faction Wars Discord event (November 2024): SIRCAA asked every faction to bring in Tearlings,
+# thanked the faction that gathered the most, and paid every faction a share. The Ward works only in the original Zone.
+STALKER_update_tearling_exchange = {
+	698 = {
+		if = {
+			limit = { check_variable = { STALKER_zone_tearling_months > 0 } }
+			STALKER_gather_tearlings = yes
+		}
+		else_if = {
 			limit = {
-				NOT = { has_state_flag = STALKER_unusual_artifact_cooldown }
-				check_variable = { STALKER_zone_artifact_haul > 0.99 }
+				has_global_flag = STALKER_2022_outcome_resolved
+				NOT = { has_state_flag = STALKER_tearling_cooldown }
 			}
 			random = {
 				chance = 5
-				set_state_flag = { flag = STALKER_unusual_artifact_cooldown value = 1 days = 365 }
-				STALKER_target_zone = yes
-				controller = { country_event = STALKER.5 }
+				STALKER_start_tearling_drive = yes
 			}
 		}
 	}
 }
 
-# Records which faction holds the most influence, so readouts can name it without comparing every pair.
-# A tie at the top records 0, which the readouts show as Contested.
-STALKER_update_zone_leader = {
-	set_temp_variable = { STALKER_leader = 1 }
-	set_temp_variable = { STALKER_lead = STALKER_zone_duty }
-	set_temp_variable = { STALKER_lead_tied = 0 }
-	if = {
-		limit = { check_variable = { STALKER_zone_freedom > STALKER_lead } }
-		set_temp_variable = { STALKER_leader = 2 }
-		set_temp_variable = { STALKER_lead = STALKER_zone_freedom }
-		set_temp_variable = { STALKER_lead_tied = 0 }
-	}
-	else_if = {
-		limit = { check_variable = { STALKER_zone_freedom = STALKER_lead } }
-		set_temp_variable = { STALKER_lead_tied = 1 }
-	}
-	if = {
-		limit = { check_variable = { STALKER_zone_bandits > STALKER_lead } }
-		set_temp_variable = { STALKER_leader = 3 }
-		set_temp_variable = { STALKER_lead = STALKER_zone_bandits }
-		set_temp_variable = { STALKER_lead_tied = 0 }
-	}
-	else_if = {
-		limit = { check_variable = { STALKER_zone_bandits = STALKER_lead } }
-		set_temp_variable = { STALKER_lead_tied = 1 }
-	}
-	if = {
-		limit = { check_variable = { STALKER_zone_monolith > STALKER_lead } }
-		set_temp_variable = { STALKER_leader = 4 }
-		set_temp_variable = { STALKER_lead = STALKER_zone_monolith }
-		set_temp_variable = { STALKER_lead_tied = 0 }
-	}
-	else_if = {
-		limit = { check_variable = { STALKER_zone_monolith = STALKER_lead } }
-		set_temp_variable = { STALKER_lead_tied = 1 }
-	}
-	if = {
-		limit = { check_variable = { STALKER_zone_scientists > STALKER_lead } }
-		set_temp_variable = { STALKER_leader = 5 }
-		set_temp_variable = { STALKER_lead = STALKER_zone_scientists }
-		set_temp_variable = { STALKER_lead_tied = 0 }
-	}
-	else_if = {
-		limit = { check_variable = { STALKER_zone_scientists = STALKER_lead } }
-		set_temp_variable = { STALKER_lead_tied = 1 }
-	}
-	if = {
-		limit = { check_variable = { STALKER_zone_military > STALKER_lead } }
-		set_temp_variable = { STALKER_leader = 6 }
-		set_temp_variable = { STALKER_lead = STALKER_zone_military }
-		set_temp_variable = { STALKER_lead_tied = 0 }
-	}
-	else_if = {
-		limit = { check_variable = { STALKER_zone_military = STALKER_lead } }
-		set_temp_variable = { STALKER_lead_tied = 1 }
-	}
-	if = {
-		limit = { has_variable = STALKER_zone_ward check_variable = { STALKER_zone_ward > STALKER_lead } }
-		set_temp_variable = { STALKER_leader = 7 }
-		set_temp_variable = { STALKER_lead = STALKER_zone_ward }
-		set_temp_variable = { STALKER_lead_tied = 0 }
-	}
-	else_if = {
-		limit = { has_variable = STALKER_zone_ward check_variable = { STALKER_zone_ward = STALKER_lead } }
-		set_temp_variable = { STALKER_lead_tied = 1 }
-	}
-	if = {
-		limit = { has_variable = STALKER_zone_spark check_variable = { STALKER_zone_spark > STALKER_lead } }
-		set_temp_variable = { STALKER_leader = 8 }
-		set_temp_variable = { STALKER_lead = STALKER_zone_spark }
-		set_temp_variable = { STALKER_lead_tied = 0 }
-	}
-	else_if = {
-		limit = { has_variable = STALKER_zone_spark check_variable = { STALKER_zone_spark = STALKER_lead } }
-		set_temp_variable = { STALKER_lead_tied = 1 }
-	}
-	if = {
-		limit = { has_variable = STALKER_zone_clear_sky check_variable = { STALKER_zone_clear_sky > STALKER_lead } }
-		set_temp_variable = { STALKER_leader = 9 }
-		set_temp_variable = { STALKER_lead = STALKER_zone_clear_sky }
-		set_temp_variable = { STALKER_lead_tied = 0 }
-	}
-	else_if = {
-		limit = { has_variable = STALKER_zone_clear_sky check_variable = { STALKER_zone_clear_sky = STALKER_lead } }
-		set_temp_variable = { STALKER_lead_tied = 1 }
-	}
-	if = {
-		limit = { has_variable = STALKER_zone_noon check_variable = { STALKER_zone_noon > STALKER_lead } }
-		set_temp_variable = { STALKER_leader = 10 }
-		set_temp_variable = { STALKER_lead = STALKER_zone_noon }
-		set_temp_variable = { STALKER_lead_tied = 0 }
-	}
-	else_if = {
-		limit = { has_variable = STALKER_zone_noon check_variable = { STALKER_zone_noon = STALKER_lead } }
-		set_temp_variable = { STALKER_lead_tied = 1 }
-	}
-	if = {
-		limit = { check_variable = { STALKER_zone_mercenaries > STALKER_lead } }
-		set_temp_variable = { STALKER_leader = 11 }
-		set_temp_variable = { STALKER_lead = STALKER_zone_mercenaries }
-		set_temp_variable = { STALKER_lead_tied = 0 }
-	}
-	else_if = {
-		limit = { check_variable = { STALKER_zone_mercenaries = STALKER_lead } }
-		set_temp_variable = { STALKER_lead_tied = 1 }
-	}
-	if = {
-		limit = { check_variable = { STALKER_lead_tied = 1 } }
-		set_temp_variable = { STALKER_leader = 0 }
-	}
-	set_variable = { STALKER_zone_leader = STALKER_leader }
+STALKER_start_tearling_drive = {
+	set_variable = { STALKER_zone_tearling_months = 3 }
+	set_variable = { STALKER_zone_tearling_backed = 0 }
+	clear_variable = STALKER_zone_tearling_backer
+	set_variable = { STALKER_zone_tearlings_stalkers = 0 }
+	set_variable = { STALKER_zone_tearlings_duty = 0 }
+	set_variable = { STALKER_zone_tearlings_freedom = 0 }
+	set_variable = { STALKER_zone_tearlings_scientists = 0 }
+	set_variable = { STALKER_zone_tearlings_bandits = 0 }
+	STALKER_target_zone = yes
+	controller = { country_event = STALKER.150 }
 }
+
+# Each faction gathers in proportion to its strength, with luck; the faction the controller backs gathers 5 more.
+STALKER_gather_tearlings = {
+	set_temp_variable_to_random = { var = STALKER_tearling_roll min = 0 max = 6 integer = yes }
+	add_to_variable = { STALKER_zone_tearlings_stalkers = { value = STALKER_zone_stalkers multiply = 0.2 add = STALKER_tearling_roll } }
+	set_temp_variable_to_random = { var = STALKER_tearling_roll min = 0 max = 6 integer = yes }
+	add_to_variable = { STALKER_zone_tearlings_duty = { value = STALKER_zone_duty multiply = 0.2 add = STALKER_tearling_roll } }
+	set_temp_variable_to_random = { var = STALKER_tearling_roll min = 0 max = 6 integer = yes }
+	add_to_variable = { STALKER_zone_tearlings_freedom = { value = STALKER_zone_freedom multiply = 0.2 add = STALKER_tearling_roll } }
+	set_temp_variable_to_random = { var = STALKER_tearling_roll min = 0 max = 6 integer = yes }
+	add_to_variable = { STALKER_zone_tearlings_scientists = { value = STALKER_zone_scientists multiply = 0.2 add = STALKER_tearling_roll } }
+	set_temp_variable_to_random = { var = STALKER_tearling_roll min = 0 max = 6 integer = yes }
+	add_to_variable = { STALKER_zone_tearlings_bandits = { value = STALKER_zone_bandits multiply = 0.2 add = STALKER_tearling_roll } }
+	if = {
+		limit = { check_variable = { STALKER_zone_tearling_backed = 1 } }
+		add_to_variable = { STALKER_zone_tearlings_stalkers = 5 }
+	}
+	else_if = {
+		limit = { check_variable = { STALKER_zone_tearling_backed = 2 } }
+		add_to_variable = { STALKER_zone_tearlings_duty = 5 }
+	}
+	else_if = {
+		limit = { check_variable = { STALKER_zone_tearling_backed = 3 } }
+		add_to_variable = { STALKER_zone_tearlings_freedom = 5 }
+	}
+	else_if = {
+		limit = { check_variable = { STALKER_zone_tearling_backed = 4 } }
+		add_to_variable = { STALKER_zone_tearlings_scientists = 5 }
+	}
+	add_to_variable = { STALKER_zone_tearling_months = -1 }
+	if = {
+		limit = { check_variable = { STALKER_zone_tearling_months < 1 } }
+		STALKER_resolve_tearling_drive = yes
+	}
+}
+
+# Leader codes: 1 loners, 2 Duty, 3 Freedom, 4 Ecologists, 5 bandits. Ties go to the earlier code.
+STALKER_resolve_tearling_drive = {
+	round_variable = STALKER_zone_tearlings_stalkers
+	round_variable = STALKER_zone_tearlings_duty
+	round_variable = STALKER_zone_tearlings_freedom
+	round_variable = STALKER_zone_tearlings_scientists
+	round_variable = STALKER_zone_tearlings_bandits
+	set_variable = {
+		global.STALKER_tearlings_total = {
+			value = STALKER_zone_tearlings_stalkers
+			add = STALKER_zone_tearlings_duty
+			add = STALKER_zone_tearlings_freedom
+			add = STALKER_zone_tearlings_scientists
+			add = STALKER_zone_tearlings_bandits
+		}
+	}
+	set_variable = { STALKER_zone_tearling_leader = 1 }
+	set_variable = { global.STALKER_tearlings_best = STALKER_zone_tearlings_stalkers }
+	if = {
+		limit = { check_variable = { STALKER_zone_tearlings_duty > global.STALKER_tearlings_best } }
+		set_variable = { STALKER_zone_tearling_leader = 2 }
+		set_variable = { global.STALKER_tearlings_best = STALKER_zone_tearlings_duty }
+	}
+	if = {
+		limit = { check_variable = { STALKER_zone_tearlings_freedom > global.STALKER_tearlings_best } }
+		set_variable = { STALKER_zone_tearling_leader = 3 }
+		set_variable = { global.STALKER_tearlings_best = STALKER_zone_tearlings_freedom }
+	}
+	if = {
+		limit = { check_variable = { STALKER_zone_tearlings_scientists > global.STALKER_tearlings_best } }
+		set_variable = { STALKER_zone_tearling_leader = 4 }
+		set_variable = { global.STALKER_tearlings_best = STALKER_zone_tearlings_scientists }
+	}
+	if = {
+		limit = { check_variable = { STALKER_zone_tearlings_bandits > global.STALKER_tearlings_best } }
+		set_variable = { STALKER_zone_tearling_leader = 5 }
+		set_variable = { global.STALKER_tearlings_best = STALKER_zone_tearlings_bandits }
+	}
+	add_to_variable = { STALKER_zone_stalkers = 3 }
+	add_to_variable = { STALKER_zone_duty = 3 }
+	add_to_variable = { STALKER_zone_freedom = 3 }
+	add_to_variable = { STALKER_zone_scientists = 3 }
+	add_to_variable = { STALKER_zone_bandits = 3 }
+	add_to_variable = { STALKER_zone_ward = 5 }
+	clamp_variable = { var = STALKER_zone_ward min = 0 max = 100 }
+	if = {
+		limit = { check_variable = { STALKER_zone_tearling_leader = 1 } }
+		add_to_variable = { STALKER_zone_stalkers = 10 }
+	}
+	else_if = {
+		limit = { check_variable = { STALKER_zone_tearling_leader = 2 } }
+		add_to_variable = { STALKER_zone_duty = 10 }
+	}
+	else_if = {
+		limit = { check_variable = { STALKER_zone_tearling_leader = 3 } }
+		add_to_variable = { STALKER_zone_freedom = 10 }
+	}
+	else_if = {
+		limit = { check_variable = { STALKER_zone_tearling_leader = 4 } }
+		add_to_variable = { STALKER_zone_scientists = 10 }
+	}
+	else = {
+		add_to_variable = { STALKER_zone_bandits = 10 }
+	}
+	STALKER_clamp_zone_society = yes
+	set_state_flag = { flag = STALKER_tearling_cooldown value = 1 days = 730 }
+	STALKER_target_zone = yes
+	controller = { country_event = STALKER.151 }
+	if = {
+		limit = {
+			has_variable = STALKER_zone_tearling_backer
+			var:STALKER_zone_tearling_backer = { exists = yes }
+		}
+		if = {
+			limit = { check_variable = { STALKER_zone_tearling_backed = STALKER_zone_tearling_leader } }
+			var:STALKER_zone_tearling_backer = { add_political_power = 50 }
+		}
+		var:STALKER_zone_tearling_backer = {
+			if = {
+				limit = { NOT = { controls_state = PREV } }
+				country_event = STALKER.151
+			}
+		}
+	}
+}
+
+# Artifact market and research access
 
 # Exports push the world artifact price down and purchases push it up, within fixed bounds.
 STALKER_sell_artifacts_abroad = {
@@ -1272,51 +1485,159 @@ STALKER_purchase_market_artifacts = {
 	set_variable = { global.STALKER_artifact_price = { value = global.STALKER_artifact_price add = 0.02 clamp = { min = 0.1 max = 0.5 } } }
 }
 
-# The world price drifts back toward 0.2 once the post-Kaymanov market has set it.
-STALKER_monthly_market_pulse = {
-	if = {
-		limit = { has_global_flag = STALKER_global_proliferation }
-		if = {
-			limit = { check_variable = { global.STALKER_artifact_price < 0.195 } }
-			add_to_variable = { global.STALKER_artifact_price = 0.005 }
-		}
-		else_if = {
-			limit = { check_variable = { global.STALKER_artifact_price > 0.205 } }
-			add_to_variable = { global.STALKER_artifact_price = -0.005 }
-		}
-	}
-}
-
 STALKER_add_consortium_member = {
 	add_to_array = { global.STALKER_consortium_members = THIS }
 	add_dynamic_modifier = { modifier = STALKER_consortium_membership }
 }
 
+# Smuggled artifacts pool globally; every five can surface as a foreign customs seizure. The seizure is traced
+# to the Zone whose black market leaked the most last month.
+STALKER_roll_artifact_seizure = {
+	if = {
+		limit = {
+			check_variable = { global.STALKER_smuggled_artifacts > 4.99 }
+			NOT = { has_global_flag = STALKER_artifact_seizure_cooldown }
+		}
+		random = {
+			chance = 25
+			set_temp_variable = { STALKER_seizure_best = 0 }
+			for_each_scope_loop = {
+				array = global.STALKER_active_zone_anchors
+				if = {
+					limit = { check_variable = { STALKER_zone_black_market > STALKER_seizure_best } }
+					set_temp_variable = { STALKER_seizure_best = STALKER_zone_black_market }
+					controller = { save_event_target_as = STALKER_zone_controller_target }
+				}
+			}
+			random_scope_in_array = {
+				array = global.majors
+				limit = {
+					exists = yes
+					NOT = { STALKER_controls_active_zone = yes }
+				}
+				set_global_flag = { flag = STALKER_artifact_seizure_cooldown value = 1 days = 180 }
+				add_to_variable = { global.STALKER_smuggled_artifacts = -5 }
+				country_event = STALKER.20
+			}
+		}
+	}
+}
+
+STALKER_roll_access_request = {
+	if = {
+		limit = { NOT = { has_state_flag = STALKER_access_request_cooldown } }
+		random = {
+			chance = 5
+			STALKER_target_zone = yes
+			controller = { save_event_target_as = STALKER_zone_controller_target }
+			random_scope_in_array = {
+				array = global.majors
+				limit = {
+					exists = yes
+					NOT = { STALKER_controls_active_zone = yes }
+					NOT = { is_in_array = { global.STALKER_research_access_countries = THIS } }
+					NOT = { has_war_with = event_target:STALKER_zone_controller_target }
+				}
+				PREV = { set_state_flag = { flag = STALKER_access_request_cooldown value = 1 days = 365 } }
+				save_event_target_as = STALKER_access_requester
+				event_target:STALKER_zone_controller_target = { country_event = STALKER.21 }
+			}
+		}
+	}
+}
+
+STALKER_grant_zone_research_access = {
+	if = {
+		limit = { NOT = { is_in_array = { global.STALKER_research_access_countries = THIS } } }
+		add_to_array = { global.STALKER_research_access_countries = THIS }
+		add_dynamic_modifier = { modifier = STALKER_foreign_zone_access }
+	}
+}
+
+# Foreign services follow the access agreements and the artifact money into every Zone.
+STALKER_update_foreign_intel = {
+	set_temp_variable = {
+		STALKER_intel_target = {
+			value = global.STALKER_research_access_countries^num
+			multiply = 5
+			add = { value = STALKER_zone_exploitation multiply = 0.4 }
+			clamp = { min = 0 max = 100 }
+		}
+	}
+	add_to_variable = { STALKER_zone_foreign_intel = { value = STALKER_intel_target subtract = STALKER_zone_foreign_intel multiply = 0.1 } }
+	if = {
+		limit = { check_variable = { STALKER_zone_id = 1 } }
+		set_temp_variable = {
+			STALKER_merc_target = {
+				value = STALKER_zone_foreign_intel
+				multiply = 0.7
+				add = { value = STALKER_zone_exploitation multiply = 0.15 }
+				clamp = { min = 0 max = 100 }
+			}
+		}
+		add_to_variable = { STALKER_zone_mercenaries = { value = STALKER_merc_target subtract = STALKER_zone_mercenaries multiply = 0.1 } }
+		if = {
+			limit = {
+				check_variable = { STALKER_zone_mercenaries > 39 }
+				NOT = { has_state_flag = STALKER_mercenary_cooldown }
+			}
+			random = {
+				chance = 10
+				set_state_flag = { flag = STALKER_mercenary_cooldown value = 1 days = 365 }
+				STALKER_target_zone = yes
+				controller = { country_event = STALKER.141 }
+			}
+		}
+	}
+	if = {
+		limit = { check_variable = { STALKER_zone_foreign_intel > 49 } }
+		controller = {
+			if = {
+				limit = { has_variable = STALKER_mdst_penetration }
+				set_variable = { STALKER_mdst_penetration = { value = STALKER_mdst_penetration add = 1 clamp = { min = 0 max = 80 } } }
+			}
+		}
+		if = {
+			limit = { NOT = { has_state_flag = STALKER_foreign_agents_cooldown } }
+			random = {
+				chance = 10
+				set_state_flag = { flag = STALKER_foreign_agents_cooldown value = 1 days = 365 }
+				STALKER_target_zone = yes
+				controller = { country_event = STALKER.140 }
+			}
+		}
+	}
+}
+
+# Each call adds 5 containment and removes 5 bandit influence in every Zone the host controls.
+STALKER_reinforce_host_zones = {
+	event_target:STALKER_ipsf_host = {
+		for_each_scope_loop = {
+			array = STALKER_controlled_zones
+			add_to_variable = { STALKER_zone_containment = 5 }
+			add_to_variable = { STALKER_zone_bandits = -5 }
+			STALKER_clamp_zone_society = yes
+		}
+	}
+}
+
 # How the rest of the world reacts to the Zones: diplomacy before Kaimanov, casualties among foreign teams.
-STALKER_monthly_world_pulse = {
-	STALKER_refresh_unsc_expected = yes
-	STALKER_finish_security_council = yes
+STALKER_roll_world_reaction = {
 	if = {
 		limit = {
 			NOT = { has_global_flag = STALKER_kaimanov_outcome }
-			NOT = { has_global_flag = STALKER_ipsf_formed }
+			NOT = { has_variable = global.STALKER_ipsf_host }
 			NOT = { has_global_flag = STALKER_great_power_talks_cooldown }
-			any_of_scopes = {
-				array = global.STALKER_active_zone_anchors
-				check_variable = { STALKER_zone_id = 1 }
-				check_variable = { STALKER_zone_containment < 40 }
-			}
+			698 = { check_variable = { STALKER_zone_containment < 40 } }
 		}
 		random = {
 			chance = 10
 			set_global_flag = { flag = STALKER_great_power_talks_cooldown value = 1 days = 730 }
-			random_scope_in_array = {
-				array = global.STALKER_active_zone_anchors
-				limit = {
-					check_variable = { STALKER_zone_id = 1 }
-					controller = { exists = yes }
+			698 = {
+				controller = {
+					save_global_event_target_as = STALKER_zone_host_target
+					set_variable = { global.STALKER_zone_host_target = THIS }
 				}
-				controller = { save_global_event_target_as = STALKER_zone_host_target set_variable = { global.STALKER_zone_host_target = THIS } }
 			}
 			if = {
 				limit = { country_exists = USA }
@@ -1332,9 +1653,10 @@ STALKER_monthly_world_pulse = {
 		limit = { NOT = { has_global_flag = STALKER_expedition_casualty_cooldown } }
 		random = {
 			chance = 3
-			random_country = {
+			random_scope_in_array = {
+				array = global.STALKER_research_access_countries
 				limit = {
-					has_country_flag = STALKER_zone_research_access
+					exists = yes
 					NOT = { STALKER_controls_active_zone = yes }
 				}
 				set_global_flag = { flag = STALKER_expedition_casualty_cooldown value = 1 days = 365 }
@@ -1342,7 +1664,6 @@ STALKER_monthly_world_pulse = {
 				set_variable = { global.STALKER_casualty_country = THIS }
 				random_scope_in_array = {
 					array = global.STALKER_active_zone_anchors
-					limit = { controller = { exists = yes } }
 					controller = { save_event_target_as = STALKER_zone_controller_target }
 				}
 				country_event = STALKER.134
@@ -1352,197 +1673,289 @@ STALKER_monthly_world_pulse = {
 	}
 }
 
-# A catastrophic emission (containment already below 20) makes world news, at most once a year.
-STALKER_report_major_emission = {
+# The Belarusian half of the exclusion zone (the Polesie reserve) slips a little each month unless Minsk reinforces it.
+STALKER_update_polesie = {
 	if = {
 		limit = {
-			check_variable = { STALKER_zone_containment < 20 }
-			NOT = { has_global_flag = STALKER_major_emission_news_cooldown }
-			controller = { exists = yes }
+			NOT = { has_global_flag = STALKER_kaimanov_outcome }
+			country_exists = BLR
 		}
-		set_global_flag = { flag = STALKER_major_emission_news_cooldown value = 1 days = 365 }
+		BLR = {
+			if = {
+				limit = { NOT = { has_variable = STALKER_polesie_security } }
+				set_variable = { STALKER_polesie_security = 40 }
+			}
+			set_variable = { STALKER_polesie_security = { value = STALKER_polesie_security add = -1 clamp = { min = 0 max = 100 } } }
+			if = {
+				limit = {
+					check_variable = { STALKER_polesie_security < 30 }
+					NOT = { has_country_flag = STALKER_polesie_leak_cooldown }
+				}
+				random = {
+					chance = 10
+					set_country_flag = { flag = STALKER_polesie_leak_cooldown value = 1 days = 90 }
+					country_event = STALKER.60
+				}
+			}
+		}
+	}
+}
+
+# Success scales with Polesie security; a high roll exposes officials on the smugglers' payroll.
+STALKER_run_kgb_investigation = {
+	set_temp_variable = { STALKER_kgb_roll = 0 }
+	randomize_temp_variable = { var = STALKER_kgb_roll min = 1 max = 100 distribution = uniform }
+	set_temp_variable = { STALKER_kgb_success = { value = STALKER_polesie_security divide = 2 add = 25 } }
+	if = {
+		limit = { check_variable = { STALKER_kgb_roll < STALKER_kgb_success } }
+		country_event = STALKER.61
+	}
+	else_if = {
+		limit = { check_variable = { STALKER_kgb_roll > 80 } }
+		country_event = STALKER.62
+	}
+	else = {
+		country_event = STALKER.64
+	}
+}
+
+# X-Labs and MDST
+
+# Investigation knowledge belongs to the government that funds it, so progress lives on ROOT, not the Zone.
+STALKER_run_xlab_expedition = {
+	ROOT = {
+		add_to_variable = {
+			STALKER_xlab_progress = {
+				value = PREV.STALKER_zone_stalkers
+				add = PREV.STALKER_zone_exploitation
+				multiply = 0.1
+				add = 20
+				subtract = { value = PREV.STALKER_zone_monolith multiply = 0.2 }
+				add = { value = PREV.STALKER_zone_scientists multiply = 0.1 }
+				clamp = { min = 5 max = 100 }
+			}
+		}
+	}
+	random = {
+		chance = 25
+		add_to_variable = { STALKER_zone_stalkers = -5 }
+		STALKER_settle_zone = yes
+	}
+	if = {
+		limit = {
+			ROOT = {
+				check_variable = { STALKER_xlab_progress > 99.99 }
+				check_variable = { STALKER_xlab_stage < 4 }
+			}
+		}
 		STALKER_target_zone = yes
-		controller = { news_event = STALKER.130 }
+		ROOT = { STALKER_advance_xlab_stage = yes }
 	}
 }
 
-# One scripted Council session after the worldwide Kaymanov news. Not a UN resolution type.
-# Ballots are sent to each permanent member, and to the original Zone's controller when that country is not already seated.
-STALKER_schedule_security_council = {
+STALKER_advance_xlab_stage = {
+	set_variable = { STALKER_xlab_progress = 0 }
+	add_to_variable = { STALKER_xlab_stage = 1 }
+	add_to_variable = { STALKER_xlab_research_factor = 0.01 }
 	if = {
-		limit = {
-			STALKER_scenario_enabled = yes
-			NOT = { has_global_flag = STALKER_unsc_scheduled }
-		}
-		set_global_flag = STALKER_unsc_scheduled
-		set_variable = { global.STALKER_unsc_ballots = 0 }
-		set_variable = { global.STALKER_unsc_containment = 0 }
-		set_variable = { global.STALKER_unsc_access = 0 }
-		set_variable = { global.STALKER_unsc_adjourn = 0 }
-		set_variable = { global.STALKER_unsc_expected = 0 }
-		set_variable = { global.STALKER_unsc_result = 0 }
-		for_each_scope_loop = {
-			array = global.p5_sc_members
+		limit = { NOT = { has_dynamic_modifier = { modifier = STALKER_xlab_findings } } }
+		add_dynamic_modifier = { modifier = STALKER_xlab_findings }
+	}
+	if = {
+		limit = { check_variable = { STALKER_xlab_stage < 4 } }
+		add_to_variable = { STALKER_artifact_stockpile = 5 }
+	}
+	if = {
+		limit = { check_variable = { STALKER_xlab_stage = 1 } }
+		country_event = STALKER.10
+	}
+	else_if = {
+		limit = { check_variable = { STALKER_xlab_stage = 2 } }
+		country_event = STALKER.11
+	}
+	else_if = {
+		limit = { check_variable = { STALKER_xlab_stage = 3 } }
+		country_event = STALKER.12
+	}
+	else = {
+		STALKER_expose_mdst_penetration = yes
+		country_event = STALKER.13
+	}
+}
+
+# The wider-network reveal shows how deep MDST already reaches; nobody sees it before then.
+STALKER_expose_mdst_penetration = {
+	if = {
+		limit = { NOT = { has_variable = STALKER_mdst_penetration } }
+		set_temp_variable = { STALKER_mdst_roll = 0 }
+		randomize_temp_variable = { var = STALKER_mdst_roll min = 20 max = 50 distribution = uniform }
+		set_variable = { STALKER_mdst_penetration = { value = STALKER_mdst_roll round = yes } }
+		add_to_array = { global.STALKER_mdst_aware_countries = THIS }
+	}
+}
+
+# An unchecked network recruits a little each month and steals research in proportion to its reach.
+STALKER_update_mdst = {
+	for_each_scope_loop = {
+		array = global.STALKER_mdst_aware_countries
+		if = {
+			limit = { exists = yes }
+			set_variable = { STALKER_mdst_penetration = { value = STALKER_mdst_penetration add = 1 clamp = { min = 0 max = 80 } } }
 			if = {
 				limit = {
-					exists = yes
-					NOT = { has_country_flag = STALKER_unsc_seat }
+					check_variable = { STALKER_mdst_penetration > 9 }
+					NOT = { has_country_flag = STALKER_mdst_theft_cooldown }
 				}
-				set_country_flag = STALKER_unsc_seat
-				country_event = { id = STALKER.137 days = 50 }
-				add_to_variable = { global.STALKER_unsc_expected = 1 }
-			}
-		}
-		698 = {
-			if = {
-				limit = {
-					controller = {
-						exists = yes
-						NOT = { has_country_flag = STALKER_unsc_seat }
-					}
+				set_temp_variable = { STALKER_mdst_theft_chance = { value = STALKER_mdst_penetration multiply = 0.2 } }
+				random = {
+					chance = STALKER_mdst_theft_chance
+					set_country_flag = { flag = STALKER_mdst_theft_cooldown value = 1 days = 180 }
+					country_event = STALKER.80
 				}
-				controller = {
-					set_country_flag = STALKER_unsc_seat
-					country_event = { id = STALKER.137 days = 50 }
-				}
-				add_to_variable = { global.STALKER_unsc_expected = 1 }
 			}
 		}
 	}
 }
 
-STALKER_refresh_unsc_expected = {
-	if = {
-		limit = {
-			has_global_flag = STALKER_unsc_scheduled
-			NOT = { has_global_flag = STALKER_unsc_resolved }
-		}
-		set_variable = { global.STALKER_unsc_expected = global.STALKER_unsc_ballots }
-		every_country = {
-			limit = {
-				has_country_flag = STALKER_unsc_seat
-				NOT = { has_country_flag = STALKER_unsc_voted }
-			}
-			add_to_variable = { global.STALKER_unsc_expected = 1 }
-		}
-	}
-}
+# Zone footprint
 
-STALKER_finish_security_council = {
-	STALKER_refresh_unsc_expected = yes
+# A barely contained, highly active Zone spills into neighbouring states; a well-held one pulls back. A
+# reference Zone at its full footprint can split, and one between the two extremes drifts.
+STALKER_update_zone_footprint = {
 	if = {
-		limit = {
-			has_global_flag = STALKER_unsc_scheduled
-			NOT = { has_global_flag = STALKER_unsc_resolved }
-			check_variable = { global.STALKER_unsc_ballots = global.STALKER_unsc_expected }
-		}
-		set_global_flag = STALKER_unsc_resolved
-		set_variable = { global.STALKER_unsc_result = 3 }
+		limit = { NOT = { has_state_flag = STALKER_footprint_cooldown } }
 		if = {
 			limit = {
-				check_variable = { global.STALKER_unsc_containment > global.STALKER_unsc_access }
-				check_variable = { global.STALKER_unsc_containment > global.STALKER_unsc_adjourn }
+				check_variable = { STALKER_zone_id > 1 }
+				check_variable = { STALKER_zone_id < 100 }
+				NOT = { has_state_flag = STALKER_zone_split }
+				check_variable = { STALKER_zone_activity > 89 }
+				check_variable = { STALKER_zone_containment < 25 }
+				check_variable = { STALKER_zone_footprint^num > 2 }
 			}
-			set_variable = { global.STALKER_unsc_result = 1 }
+			random = {
+				chance = 10
+				STALKER_split_zone = yes
+			}
 		}
 		else_if = {
 			limit = {
-				check_variable = { global.STALKER_unsc_access > global.STALKER_unsc_containment }
-				check_variable = { global.STALKER_unsc_access > global.STALKER_unsc_adjourn }
+				check_variable = { STALKER_zone_activity > 74 }
+				check_variable = { STALKER_zone_containment < 40 }
+				NOT = { check_variable = { STALKER_zone_footprint^num > 2 } }
 			}
-			set_variable = { global.STALKER_unsc_result = 2 }
-			every_country = {
-				limit = { has_country_flag = STALKER_unsc_voted_access }
-				STALKER_grant_zone_research_access = yes
+			random = {
+				chance = 10
+				set_variable = { STALKER_zone_drifting = 0 }
+				STALKER_extend_zone_footprint = yes
 			}
 		}
-		news_event = STALKER.138
+		else_if = {
+			limit = {
+				check_variable = { STALKER_zone_containment > 69 }
+				check_variable = { STALKER_zone_activity < 40 }
+				check_variable = { STALKER_zone_footprint^num > 0 }
+			}
+			random = {
+				chance = 10
+				STALKER_recede_zone_footprint = yes
+			}
+		}
+		else_if = {
+			limit = {
+				check_variable = { STALKER_zone_activity > 49 }
+				check_variable = { STALKER_zone_containment < 70 }
+				check_variable = { STALKER_zone_footprint^num > 0 }
+			}
+			random = {
+				chance = 5
+				set_variable = { STALKER_zone_drifting = 1 }
+				STALKER_extend_zone_footprint = yes
+			}
+		}
 	}
 }
 
-# After Kaimanov, the registered reference-map Zones awaken one at a time rather than all at once.
-STALKER_monthly_proliferation_pulse = {
-	if = {
+# State scope. When the state's STALKER_zone_drifting is 1, the oldest footprint state is released for the new
+# one, so the Zone's edge moves. STALKER.110's text reads the same variable.
+STALKER_extend_zone_footprint = {
+	controller = { save_event_target_as = STALKER_footprint_controller }
+	random_neighbor_state = {
 		limit = {
-			STALKER_scenario_enabled = yes
-			has_global_flag = STALKER_global_proliferation
+			is_controlled_by = event_target:STALKER_footprint_controller
+			NOT = { has_state_flag = STALKER_zone_anchor }
+			NOT = { has_state_flag = STALKER_zone_footprint }
 		}
-		random = {
-			chance = 50
-			random_scope_in_array = {
-				array = global.STALKER_zone_anchor_states
-				limit = {
-					STALKER_is_zone_location = yes
-					NOT = { check_variable = { STALKER_zone_id = 1 } }
-					NOT = { STALKER_is_active_zone = yes }
-					NOT = { has_state_flag = STALKER_zone_policy_pending }
-				}
-				STALKER_awaken_reference_zone = yes
+		set_state_flag = STALKER_zone_footprint
+		add_dynamic_modifier = { modifier = STALKER_zone_presence }
+		save_event_target_as = STALKER_footprint_event_target
+		PREV = {
+			if = {
+				limit = { check_variable = { STALKER_zone_drifting = 1 } }
+				STALKER_release_oldest_footprint = yes
 			}
+			add_to_array = { STALKER_zone_footprint = PREV }
+			set_state_flag = { flag = STALKER_footprint_cooldown value = 1 days = 180 }
+			STALKER_target_zone = yes
+		}
+		event_target:STALKER_footprint_controller = {
+			STALKER_refresh_zone_administration = yes
+			country_event = STALKER.110
 		}
 	}
 }
 
-STALKER_awaken_reference_zone = {
-	log = "[GetDateText]: STALKER reference Zone [?STALKER_zone_id] awakens in [THIS.GetName]"
-	# Expires so a lost policy answer cannot freeze the Zone; the event times out long before.
-	set_state_flag = { flag = STALKER_zone_policy_pending value = 1 days = 60 }
-	if = {
-		limit = { controller = { exists = yes } }
-		STALKER_target_zone = yes
-		controller = { country_event = STALKER.1 }
-		if = {
-			limit = { controller = { is_major = yes } }
-			controller = {
-				set_variable = { STALKER_reaction_zone = PREV }
-				country_event = { id = STALKER.136 days = 30 }
-			}
-		}
+# The newest footprint state is released first.
+STALKER_recede_zone_footprint = {
+	set_state_flag = { flag = STALKER_footprint_cooldown value = 1 days = 180 }
+	set_temp_variable = { STALKER_footprint_last = { value = STALKER_zone_footprint^num subtract = 1 } }
+	set_temp_variable = { STALKER_footprint_state = STALKER_zone_footprint^STALKER_footprint_last }
+	remove_from_array = { array = STALKER_zone_footprint index = STALKER_footprint_last }
+	var:STALKER_footprint_state = { STALKER_clear_zone_footprint_state = yes }
+	STALKER_target_zone = yes
+	controller = {
+		STALKER_refresh_zone_administration = yes
+		country_event = STALKER.111
 	}
-	else = { STALKER_activate_zone = yes }
 }
 
-# Regional profiles adjust a Zone's starting values once it awakens.
-STALKER_apply_zone_profile = {
-	if = {
-		limit = { check_variable = { STALKER_zone_profile = 1 } }
-		add_to_variable = { STALKER_zone_activity = 10 }
-		add_to_variable = { STALKER_zone_containment = 10 }
-		add_to_variable = { STALKER_zone_stalkers = -10 }
-		add_to_variable = { STALKER_zone_bandits = -15 }
-	}
-	else_if = {
-		limit = { check_variable = { STALKER_zone_profile = 2 } }
-		add_to_variable = { STALKER_zone_containment = -10 }
-		add_to_variable = { STALKER_zone_stalkers = 10 }
-		add_to_variable = { STALKER_zone_bandits = 10 }
-	}
-	else_if = {
-		limit = { check_variable = { STALKER_zone_profile = 3 } }
-		add_to_variable = { STALKER_zone_activity = 10 }
-		add_to_variable = { STALKER_zone_containment = -10 }
-		add_to_variable = { STALKER_zone_bandits = 15 }
-	}
-	else_if = {
-		limit = { check_variable = { STALKER_zone_profile = 4 } }
-		add_to_variable = { STALKER_zone_containment = 15 }
-		add_to_variable = { STALKER_zone_exploitation = 10 }
-		if = {
-			limit = { check_variable = { STALKER_zone_id = 1 } }
-			add_to_variable = { STALKER_zone_duty = 10 }
-		}
-		else = { add_to_variable = { STALKER_zone_military = 10 } }
-	}
-	clamp_variable = { var = STALKER_zone_activity min = 0 max = 100 }
-	STALKER_clamp_zone_society = yes
+# Leaves the released state in the STALKER_footprint_state temp variable.
+STALKER_release_oldest_footprint = {
+	set_temp_variable = { STALKER_footprint_state = STALKER_zone_footprint^0 }
+	remove_from_array = { array = STALKER_zone_footprint index = 0 }
+	var:STALKER_footprint_state = { STALKER_clear_zone_footprint_state = yes }
 }
+
+STALKER_clear_zone_footprint_state = {
+	clr_state_flag = STALKER_zone_footprint
+	if = {
+		limit = { has_dynamic_modifier = { modifier = STALKER_zone_presence } }
+		remove_dynamic_modifier = { modifier = STALKER_zone_presence }
+	}
+}
+
+# The oldest footprint state breaks away as a new Zone whose ID is this Zone's plus 100.
+STALKER_split_zone = {
+	set_state_flag = STALKER_zone_split
+	set_state_flag = { flag = STALKER_footprint_cooldown value = 1 days = 180 }
+	add_to_variable = { STALKER_zone_activity = -15 }
+	STALKER_release_oldest_footprint = yes
+	var:STALKER_footprint_state = {
+		set_variable = { STALKER_zone_id = { value = PREV.STALKER_zone_id add = 100 } }
+		set_variable = { STALKER_zone_profile = PREV.STALKER_zone_profile }
+		STALKER_register_zone_anchor = yes
+		STALKER_awaken_reference_zone = yes
+	}
+	controller = { STALKER_refresh_zone_administration = yes }
+}
+
+# Regional stories
 
 STALKER_roll_regional_event = {
 	if = {
 		limit = {
 			check_variable = { STALKER_zone_profile > 0 }
 			NOT = { has_state_flag = STALKER_regional_event_cooldown }
-			controller = { exists = yes }
 		}
 		random = {
 			chance = 5
@@ -1620,1816 +2033,310 @@ STALKER_roll_regional_event = {
 	}
 }
 
-# A barely contained, highly active Zone spills into neighbouring states; a well-held one pulls back. A
-# reference Zone at its full footprint can split, and one between the two extremes drifts.
-STALKER_monthly_footprint_pulse = {
-	for_each_scope_loop = {
-		array = global.STALKER_active_zone_anchors
-		if = {
+# Global proliferation
+
+# After Kaimanov the reference-map Zones awaken one at a time, and the world artifact price drifts back toward 0.2.
+STALKER_update_proliferation = {
+	random = {
+		chance = 50
+		random_scope_in_array = {
+			array = global.STALKER_zone_anchor_states
 			limit = {
-				STALKER_is_active_zone_anchor = yes
+				NOT = { STALKER_is_active_zone_anchor = yes }
 				NOT = { has_state_flag = STALKER_zone_policy_pending }
-				NOT = { has_state_flag = STALKER_footprint_cooldown }
-				controller = { exists = yes }
 			}
-			if = {
-				limit = {
-					check_variable = { STALKER_zone_id > 1 }
-					check_variable = { STALKER_zone_id < 100 }
-					NOT = { has_state_flag = STALKER_zone_split }
-					check_variable = { STALKER_zone_activity > 89 }
-					check_variable = { STALKER_zone_containment < 25 }
-					check_variable = { STALKER_zone_footprint^num > 2 }
-				}
-				random = {
-					chance = 10
-					STALKER_split_zone = yes
-				}
-			}
-			else_if = {
-				limit = {
-					check_variable = { STALKER_zone_activity > 74 }
-					check_variable = { STALKER_zone_containment < 40 }
-					NOT = { check_variable = { STALKER_zone_footprint^num > 2 } }
-				}
-				random = {
-					chance = 10
-					STALKER_spread_zone_footprint = yes
-				}
-			}
-			else_if = {
-				limit = {
-					check_variable = { STALKER_zone_containment > 69 }
-					check_variable = { STALKER_zone_activity < 40 }
-					check_variable = { STALKER_zone_footprint^num > 0 }
-				}
-				random = {
-					chance = 10
-					STALKER_recede_zone_footprint = yes
-				}
-			}
-			else_if = {
-				limit = {
-					check_variable = { STALKER_zone_activity > 49 }
-					check_variable = { STALKER_zone_containment < 70 }
-					check_variable = { STALKER_zone_footprint^num > 0 }
-				}
-				random = {
-					chance = 5
-					STALKER_drift_zone_footprint = yes
-				}
-			}
+			STALKER_awaken_reference_zone = yes
 		}
-	}
-}
-
-STALKER_spread_zone_footprint = {
-	controller = { save_event_target_as = STALKER_footprint_controller }
-	random_neighbor_state = {
-		limit = {
-			is_controlled_by = event_target:STALKER_footprint_controller
-			NOT = { STALKER_is_zone_location = yes }
-			NOT = { has_state_flag = STALKER_zone_footprint }
-		}
-		set_state_flag = STALKER_zone_footprint
-		set_variable = { STALKER_footprint_anchor = PREV }
-		add_dynamic_modifier = { modifier = STALKER_zone_presence }
-		save_event_target_as = STALKER_footprint_event_target
-		PREV = {
-			add_to_array = { STALKER_zone_footprint = PREV }
-			set_state_flag = { flag = STALKER_footprint_cooldown value = 1 days = 180 }
-		}
-		log = "[GetDateText]: STALKER Zone [?PREV.STALKER_zone_id] spreads into [THIS.GetTag]"
-		PREV = { STALKER_target_zone = yes }
-		event_target:STALKER_footprint_controller = {
-			STALKER_refresh_zone_administration = yes
-			country_event = STALKER.110
-		}
-	}
-}
-
-# The newest footprint state is released first.
-STALKER_recede_zone_footprint = {
-	set_state_flag = { flag = STALKER_footprint_cooldown value = 1 days = 180 }
-	set_temp_variable = { STALKER_footprint_last = { value = STALKER_zone_footprint^num subtract = 1 } }
-	set_temp_variable = { STALKER_footprint_state = STALKER_zone_footprint^STALKER_footprint_last }
-	remove_from_array = { array = STALKER_zone_footprint index = STALKER_footprint_last }
-	STALKER_target_zone = yes
-	var:STALKER_footprint_state = {
-		STALKER_clear_zone_footprint_state = yes
-		save_event_target_as = STALKER_footprint_event_target
-		log = "[GetDateText]: STALKER Zone recedes from [THIS.GetTag]"
 	}
 	if = {
-		limit = { controller = { exists = yes } }
-		controller = {
-			STALKER_refresh_zone_administration = yes
-			country_event = STALKER.111
-		}
+		limit = { check_variable = { global.STALKER_artifact_price < 0.195 } }
+		add_to_variable = { global.STALKER_artifact_price = 0.005 }
 	}
+	else_if = {
+		limit = { check_variable = { global.STALKER_artifact_price > 0.205 } }
+		add_to_variable = { global.STALKER_artifact_price = -0.005 }
+	}
+	STALKER_finish_security_council = yes
 }
 
-# The oldest footprint state is released and a new neighbour taken, so the Zone's edge moves.
-STALKER_drift_zone_footprint = {
-	controller = { save_event_target_as = STALKER_footprint_controller }
-	set_temp_variable = { STALKER_footprint_count = STALKER_zone_footprint^num }
-	random_neighbor_state = {
-		limit = {
-			is_controlled_by = event_target:STALKER_footprint_controller
-			NOT = { STALKER_is_zone_location = yes }
-			NOT = { has_state_flag = STALKER_zone_footprint }
-		}
-		set_state_flag = STALKER_zone_footprint
-		set_variable = { STALKER_footprint_anchor = PREV }
-		add_dynamic_modifier = { modifier = STALKER_zone_presence }
-		save_event_target_as = STALKER_footprint_event_target
-		PREV = { add_to_array = { STALKER_zone_footprint = PREV } }
+# One scripted Council session after the worldwide Kaymanov news. Not a UN resolution type.
+# Ballots go to the permanent members and to the original Zone's controller. global.STALKER_unsc_pending holds
+# the countries that have not voted.
+STALKER_open_security_council = {
+	for_each_scope_loop = {
+		array = global.p5_sc_members
+		STALKER_send_council_ballot = yes
 	}
+	698 = { controller = { STALKER_send_council_ballot = yes } }
+}
+
+STALKER_send_council_ballot = {
 	if = {
-		limit = { check_variable = { STALKER_zone_footprint^num > STALKER_footprint_count } }
-		set_state_flag = { flag = STALKER_footprint_cooldown value = 1 days = 180 }
-		set_temp_variable = { STALKER_footprint_state = STALKER_zone_footprint^0 }
-		remove_from_array = { array = STALKER_zone_footprint index = 0 }
-		var:STALKER_footprint_state = {
-			STALKER_clear_zone_footprint_state = yes
-			save_event_target_as = STALKER_footprint_released_target
-		}
-		log = "[GetDateText]: STALKER Zone [?STALKER_zone_id] drifts into a new neighbouring state"
-		STALKER_target_zone = yes
-		event_target:STALKER_footprint_controller = {
-			STALKER_refresh_zone_administration = yes
-			country_event = STALKER.110
-		}
-	}
-}
-
-# The oldest footprint state breaks away as a new Zone whose ID is this Zone's plus 100.
-STALKER_split_zone = {
-	set_state_flag = STALKER_zone_split
-	set_state_flag = { flag = STALKER_footprint_cooldown value = 1 days = 180 }
-	add_to_variable = { STALKER_zone_activity = -15 }
-	set_temp_variable = { STALKER_footprint_state = STALKER_zone_footprint^0 }
-	remove_from_array = { array = STALKER_zone_footprint index = 0 }
-	var:STALKER_footprint_state = {
-		STALKER_clear_zone_footprint_state = yes
-		set_temp_variable = { STALKER_new_zone_id = { value = PREV.STALKER_zone_id add = 100 } }
-		set_temp_variable = { STALKER_new_zone_profile = PREV.STALKER_zone_profile }
-		STALKER_register_zone_anchor = yes
-		log = "[GetDateText]: STALKER Zone [?PREV.STALKER_zone_id] splits into [THIS.GetTag]"
-		STALKER_awaken_reference_zone = yes
-	}
-	if = {
-		limit = { controller = { exists = yes } }
-		controller = { STALKER_refresh_zone_administration = yes }
-	}
-}
-
-STALKER_clear_zone_footprint_state = {
-	clr_state_flag = STALKER_zone_footprint
-	clear_variable = STALKER_footprint_anchor
-	if = {
-		limit = { has_dynamic_modifier = { modifier = STALKER_zone_presence } }
-		remove_dynamic_modifier = { modifier = STALKER_zone_presence }
-	}
-}
-
-STALKER_monthly_international_pulse = {
-	if = {
-		limit = {
-			STALKER_scenario_enabled = yes
-			check_variable = { global.STALKER_active_zone_anchors^num > 0 }
-		}
-		STALKER_roll_artifact_seizure = yes
-		STALKER_monthly_polesie_pulse = yes
-		for_each_scope_loop = {
-			array = global.STALKER_active_zone_anchors
-			if = {
-				limit = {
-					STALKER_is_active_zone_anchor = yes
-					NOT = { has_state_flag = STALKER_zone_policy_pending }
-					NOT = { has_state_flag = STALKER_access_request_cooldown }
-					controller = { exists = yes }
-				}
-				random = {
-					chance = 5
-					STALKER_send_access_request = yes
-				}
-			}
-		}
-		STALKER_monthly_mdst_pulse = yes
-	}
-}
-
-# Smuggled artifacts pool globally; every five can surface as a foreign customs seizure. The seizure is traced
-# to the Zone whose black market leaked the most last month.
-STALKER_roll_artifact_seizure = {
-	if = {
-		limit = {
-			check_variable = { global.STALKER_smuggled_artifacts > 4.99 }
-			NOT = { has_global_flag = STALKER_artifact_seizure_cooldown }
-		}
-		random = {
-			chance = 25
-			set_temp_variable = { STALKER_seizure_state = 0 }
-			set_temp_variable = { STALKER_seizure_best = 0 }
-			for_each_scope_loop = {
-				array = global.STALKER_active_zone_anchors
-				if = {
-					limit = {
-						controller = { exists = yes }
-						check_variable = { STALKER_zone_black_market > STALKER_seizure_best }
-					}
-					set_temp_variable = { STALKER_seizure_best = STALKER_zone_black_market }
-					set_temp_variable = { STALKER_seizure_state = THIS }
-				}
-			}
-			if = {
-				limit = { NOT = { check_variable = { STALKER_seizure_state = 0 } } }
-				var:STALKER_seizure_state = {
-					controller = { save_event_target_as = STALKER_zone_controller_target }
-				}
-			}
-			random_scope_in_array = {
-				array = global.majors
-				limit = {
-					exists = yes
-					NOT = { STALKER_controls_active_zone = yes }
-				}
-				set_global_flag = { flag = STALKER_artifact_seizure_cooldown value = 1 days = 180 }
-				add_to_variable = { global.STALKER_smuggled_artifacts = -5 }
-				country_event = STALKER.20
-			}
-		}
-	}
-}
-
-STALKER_send_access_request = {
-	STALKER_target_zone = yes
-	controller = { save_event_target_as = STALKER_zone_controller_target }
-	random_scope_in_array = {
-		array = global.majors
 		limit = {
 			exists = yes
-			NOT = { STALKER_controls_active_zone = yes }
-			NOT = { has_country_flag = STALKER_zone_research_access }
-			NOT = { has_war_with = event_target:STALKER_zone_controller_target }
+			NOT = { is_in_array = { global.STALKER_unsc_pending = THIS } }
 		}
-		PREV = { set_state_flag = { flag = STALKER_access_request_cooldown value = 1 days = 365 } }
-		save_event_target_as = STALKER_access_requester
-		event_target:STALKER_zone_controller_target = { country_event = STALKER.21 }
+		add_to_array = { global.STALKER_unsc_pending = THIS }
+		country_event = { id = STALKER.137 days = 50 }
 	}
 }
 
-STALKER_grant_zone_research_access = {
-	if = {
-		limit = { NOT = { has_country_flag = STALKER_zone_research_access } }
-		add_to_variable = { global.STALKER_research_access_count = 1 }
-	}
-	set_country_flag = STALKER_zone_research_access
-	if = {
-		limit = { NOT = { has_dynamic_modifier = { modifier = STALKER_foreign_zone_access } } }
-		add_dynamic_modifier = { modifier = STALKER_foreign_zone_access }
-	}
+STALKER_cast_council_ballot = {
+	remove_from_array = { global.STALKER_unsc_pending = THIS }
+	STALKER_finish_security_council = yes
 }
 
-# Each call adds 5 containment and removes 5 bandit influence in every Zone the host controls.
-STALKER_reinforce_host_zones = {
-	for_each_scope_loop = {
-		array = global.STALKER_active_zone_anchors
-		if = {
-			limit = {
-				STALKER_is_active_zone_anchor = yes
-				is_controlled_by = event_target:STALKER_ipsf_host
-			}
-			add_to_variable = { STALKER_zone_containment = 5 }
-			add_to_variable = { STALKER_zone_bandits = -5 }
-			STALKER_clamp_zone_society = yes
-		}
-	}
-}
-
-# Foreign services follow the access agreements and the artifact money into every Zone.
-STALKER_monthly_intel_pulse = {
-	for_each_scope_loop = {
-		array = global.STALKER_active_zone_anchors
-		if = {
-			limit = {
-				STALKER_is_active_zone_anchor = yes
-				NOT = { has_state_flag = STALKER_zone_policy_pending }
-				controller = { exists = yes }
-			}
-			set_temp_variable = {
-				STALKER_intel_target = {
-					value = global.STALKER_research_access_count
-					multiply = 5
-					add = { value = STALKER_zone_exploitation multiply = 0.4 }
-					clamp = { min = 0 max = 100 }
-				}
-			}
-			set_variable = {
-				STALKER_zone_foreign_intel = {
-					value = STALKER_zone_foreign_intel
-					add = { value = STALKER_intel_target subtract = STALKER_zone_foreign_intel multiply = 0.1 }
-					clamp = { min = 0 max = 100 }
-				}
-			}
-			if = {
-				limit = { check_variable = { STALKER_zone_id = 1 } }
-				set_temp_variable = {
-					STALKER_merc_target = {
-						value = STALKER_zone_foreign_intel
-						multiply = 0.7
-						add = { value = STALKER_zone_exploitation multiply = 0.15 }
-						clamp = { min = 0 max = 100 }
-					}
-				}
-				set_variable = {
-					STALKER_zone_mercenaries = {
-						value = STALKER_zone_mercenaries
-						add = { value = STALKER_merc_target subtract = STALKER_zone_mercenaries multiply = 0.1 }
-						clamp = { min = 0 max = 100 }
-					}
-				}
-				STALKER_update_zone_leader = yes
-				if = {
-					limit = {
-						check_variable = { STALKER_zone_mercenaries > 39 }
-						NOT = { has_state_flag = STALKER_mercenary_cooldown }
-					}
-					random = {
-						chance = 10
-						set_state_flag = { flag = STALKER_mercenary_cooldown value = 1 days = 365 }
-						STALKER_target_zone = yes
-						controller = { country_event = STALKER.141 }
-					}
-				}
-			}
-			if = {
-				limit = { check_variable = { STALKER_zone_foreign_intel > 49 } }
-				controller = {
-					if = {
-						limit = { has_variable = STALKER_mdst_penetration }
-						set_variable = { STALKER_mdst_penetration = { value = STALKER_mdst_penetration add = 1 clamp = { min = 0 max = 80 } } }
-					}
-				}
-				if = {
-					limit = { NOT = { has_state_flag = STALKER_foreign_agents_cooldown } }
-					random = {
-						chance = 10
-						set_state_flag = { flag = STALKER_foreign_agents_cooldown value = 1 days = 365 }
-						STALKER_target_zone = yes
-						controller = { country_event = STALKER.140 }
-					}
-				}
-			}
-		}
-	}
-}
-
-# The Belarusian half of the exclusion zone (the Polesie reserve) slips a little each month unless Minsk reinforces it.
-STALKER_monthly_polesie_pulse = {
+# global.STALKER_unsc_result: 1 containment, 2 access, 3 adjourned.
+STALKER_finish_security_council = {
 	if = {
 		limit = {
-			NOT = { has_global_flag = STALKER_kaimanov_outcome }
-			698 = { STALKER_is_active_zone_anchor = yes }
-			country_exists = BLR
-		}
-		BLR = {
-			if = {
-				limit = { NOT = { has_variable = STALKER_polesie_security } }
-				set_variable = { STALKER_polesie_security = 40 }
-			}
-			set_variable = { STALKER_polesie_security = { value = STALKER_polesie_security add = -1 clamp = { min = 0 max = 100 } } }
-			if = {
-				limit = {
-					check_variable = { STALKER_polesie_security < 30 }
-					NOT = { has_country_flag = STALKER_polesie_leak_cooldown }
-				}
-				random = {
-					chance = 10
-					set_country_flag = { flag = STALKER_polesie_leak_cooldown value = 1 days = 90 }
-					country_event = STALKER.60
+			NOT = { has_variable = global.STALKER_unsc_result }
+			NOT = {
+				any_of_scopes = {
+					array = global.STALKER_unsc_pending
+					exists = yes
 				}
 			}
 		}
-	}
-}
-
-# Success scales with Polesie security; a high roll exposes officials on the smugglers' payroll.
-STALKER_run_kgb_investigation = {
-	set_temp_variable = { STALKER_kgb_roll = 0 }
-	randomize_temp_variable = { var = STALKER_kgb_roll min = 1 max = 100 distribution = uniform }
-	set_temp_variable = { STALKER_kgb_success = { value = STALKER_polesie_security divide = 2 add = 25 } }
-	if = {
-		limit = { check_variable = { STALKER_kgb_roll < STALKER_kgb_success } }
-		country_event = STALKER.61
-	}
-	else_if = {
-		limit = { check_variable = { STALKER_kgb_roll > 80 } }
-		country_event = STALKER.62
-	}
-	else = {
-		country_event = STALKER.64
-	}
-}
-
-# Treaty observers who reach a station during a polar artifact study seize the samples and report them.
-# The cut-short flag outlives the 180-day result event by a day.
-STALKER_polar_study_detected = {
-	if = {
-		limit = { has_dynamic_modifier = { modifier = STALKER_polar_artifact_samples } }
-		remove_dynamic_modifier = { modifier = STALKER_polar_artifact_samples }
-	}
-	set_country_flag = { flag = STALKER_polar_study_cut_short days = 181 value = 1 }
-	news_event = STALKER.191
-}
-
-# The study's Radiation Laboratory stopped: damage, lost fuel or power, a replaced module or a dismantled station.
-# The samples are lost and the result never comes.
-STALKER_polar_study_lab_lost = {
-	log = "[GetDateText]: [THIS.GetTag]: STALKER polar artifact study ended, laboratory down"
-	if = {
-		limit = { has_dynamic_modifier = { modifier = STALKER_polar_artifact_samples } }
-		remove_dynamic_modifier = { modifier = STALKER_polar_artifact_samples }
-	}
-	set_country_flag = { flag = STALKER_polar_study_cut_short days = 181 value = 1 }
-}
-
-# Scientists follow exploitation and flee bandits; the military follows containment and resents Freedom.
-STALKER_update_zone_factions = {
-	set_temp_variable = {
-		STALKER_scientist_target = {
-			value = STALKER_zone_exploitation
-			multiply = 0.4
-			subtract = { value = STALKER_zone_bandits multiply = 0.3 }
-			add = 10
-			clamp = { min = 0 max = 100 }
-		}
-	}
-	add_to_variable = { STALKER_zone_scientists = { value = STALKER_scientist_target subtract = STALKER_zone_scientists multiply = 0.1 } }
-	set_temp_variable = {
-		STALKER_military_target = {
-			value = STALKER_zone_containment
-			multiply = 0.5
-			subtract = { value = STALKER_zone_freedom multiply = 0.2 }
-			add = 10
-			clamp = { min = 0 max = 100 }
-		}
-	}
-	add_to_variable = { STALKER_zone_military = { value = STALKER_military_target subtract = STALKER_zone_military multiply = 0.1 } }
-	STALKER_clamp_zone_society = yes
-	# The Ward and the Spark exist once their own variables are set. A Ward charter must not create the Spark.
-	if = {
-		limit = { has_variable = STALKER_zone_ward }
-		set_temp_variable = {
-			STALKER_ward_target = {
-				value = STALKER_zone_containment
-				multiply = 0.4
-				add = { value = STALKER_zone_scientists multiply = 0.2 }
-				add = 10
-				clamp = { min = 0 max = 100 }
-			}
-		}
-		set_variable = {
-			STALKER_zone_ward = {
-				value = STALKER_zone_ward
-				add = { value = STALKER_ward_target subtract = STALKER_zone_ward multiply = 0.1 }
-				clamp = { min = 0 max = 100 }
-			}
-		}
-		add_to_variable = { STALKER_zone_bandits = { value = STALKER_zone_ward multiply = -0.02 } }
-		STALKER_clamp_zone_society = yes
-	}
-	if = {
-		limit = { has_variable = STALKER_zone_spark }
-		set_temp_variable = {
-			STALKER_spark_target = {
-				value = STALKER_zone_activity
-				multiply = 0.4
-				subtract = { value = STALKER_zone_containment multiply = 0.3 }
-				add = 10
-				clamp = { min = 0 max = 100 }
-			}
-		}
-		set_variable = {
-			STALKER_zone_spark = {
-				value = STALKER_zone_spark
-				add = { value = STALKER_spark_target subtract = STALKER_zone_spark multiply = 0.1 }
-				clamp = { min = 0 max = 100 }
-			}
-		}
-		set_variable = {
-			STALKER_zone_activity = {
-				value = STALKER_zone_activity
-				add = { value = STALKER_zone_spark multiply = 0.02 }
-				clamp = { min = 0 max = 100 }
-			}
-		}
-		STALKER_clamp_zone_society = yes
-	}
-	# Clear Sky studies the emissions and damps activity. From 2011 the dated assault owns its fall.
-	if = {
-		limit = {
-			has_variable = STALKER_zone_clear_sky
-			check_variable = { STALKER_zone_clear_sky > 0 }
-		}
-		set_temp_variable = {
-			STALKER_clear_sky_target = {
-				value = STALKER_zone_activity
-				multiply = 0.3
-				subtract = { value = STALKER_zone_bandits multiply = 0.2 }
-				add = 10
-				clamp = { min = 1 max = 100 }
-			}
-		}
-		set_variable = {
-			STALKER_zone_clear_sky = {
-				value = STALKER_zone_clear_sky
-				add = { value = STALKER_clear_sky_target subtract = STALKER_zone_clear_sky multiply = 0.1 }
-				clamp = { min = 0 max = 100 }
-			}
-		}
-		set_variable = {
-			STALKER_zone_activity = {
-				value = STALKER_zone_activity
-				add = { value = STALKER_zone_clear_sky multiply = -0.02 }
-				clamp = { min = 0 max = 100 }
-			}
-		}
-		if = {
-			limit = { NOT = { has_global_flag = STALKER_strelok_turned_back } }
-			add_to_variable = { STALKER_zone_clear_sky_months = 1 }
-			if = {
-				limit = {
-					check_variable = { STALKER_zone_clear_sky_months > 35 }
-					NOT = { has_global_flag = STALKER_2011_dispatched }
-					date < 2010.12.1
-					controller = { exists = yes }
-				}
-				random = {
-					chance = 10
-					set_variable = { STALKER_zone_clear_sky = 0 }
-					set_global_flag = STALKER_scar_survived
-					STALKER_target_zone = yes
-					controller = { country_event = STALKER.122 }
-				}
-			}
-		}
-	}
-	# Noon, former Monolith soldiers, wears down its old brothers and draws on the stalkers around it.
-	if = {
-		limit = { has_variable = STALKER_zone_noon }
-		set_temp_variable = {
-			STALKER_noon_target = {
-				value = STALKER_zone_stalkers
-				multiply = 0.2
-				add = 5
-				clamp = { min = 0 max = 100 }
-			}
-		}
-		set_variable = {
-			STALKER_zone_noon = {
-				value = STALKER_zone_noon
-				add = { value = STALKER_noon_target subtract = STALKER_zone_noon multiply = 0.1 }
-				clamp = { min = 0 max = 100 }
-			}
-		}
-		add_to_variable = { STALKER_zone_monolith = { value = STALKER_zone_noon multiply = -0.03 } }
-		STALKER_clamp_zone_society = yes
-	}
-	if = {
-		limit = { check_variable = { STALKER_zone_war_type > 0 } }
-		STALKER_progress_zone_war = yes
-	}
-	else_if = {
-		limit = {
-			NOT = { has_state_flag = STALKER_zone_war_cooldown }
-			controller = { exists = yes }
-		}
-		STALKER_check_zone_war_start = yes
-	}
-}
-
-# Rivals go to war when both are strong and neither clearly leads: Duty and Freedom (1), the military and bandits (2),
-# the Ward and the Spark (3), or Noon and the Monolith (4).
-STALKER_check_zone_war_start = {
-	set_temp_variable = { STALKER_war_gap = { value = STALKER_zone_duty subtract = STALKER_zone_freedom } }
-	if = {
-		limit = {
-			check_variable = { STALKER_zone_duty > 34 }
-			check_variable = { STALKER_zone_freedom > 34 }
-			check_variable = { STALKER_war_gap < 10 }
-			check_variable = { STALKER_war_gap > -10 }
-		}
-		random = {
-			chance = 10
-			set_variable = { STALKER_zone_war_type = 1 }
-			STALKER_begin_zone_war = yes
-		}
-	}
-	else = {
-		set_temp_variable = { STALKER_war_gap = { value = STALKER_zone_military subtract = STALKER_zone_bandits } }
 		if = {
 			limit = {
-				check_variable = { STALKER_zone_military > 34 }
-				check_variable = { STALKER_zone_bandits > 34 }
-				check_variable = { STALKER_war_gap < 10 }
-				check_variable = { STALKER_war_gap > -10 }
+				check_variable = { global.STALKER_unsc_containment > global.STALKER_unsc_access_voters^num }
+				check_variable = { global.STALKER_unsc_containment > global.STALKER_unsc_adjourn }
 			}
-			random = {
-				chance = 10
-				set_variable = { STALKER_zone_war_type = 2 }
-				STALKER_begin_zone_war = yes
-			}
+			set_variable = { global.STALKER_unsc_result = 1 }
 		}
 		else_if = {
-			limit = { has_variable = STALKER_zone_ward }
-			set_temp_variable = { STALKER_war_gap = { value = STALKER_zone_ward subtract = STALKER_zone_spark } }
-			if = {
-				limit = {
-					check_variable = { STALKER_zone_ward > 34 }
-					check_variable = { STALKER_zone_spark > 34 }
-					check_variable = { STALKER_war_gap < 10 }
-					check_variable = { STALKER_war_gap > -10 }
-				}
-				random = {
-					chance = 10
-					set_variable = { STALKER_zone_war_type = 3 }
-					STALKER_begin_zone_war = yes
+			limit = {
+				check_variable = { global.STALKER_unsc_access_voters^num > global.STALKER_unsc_containment }
+				check_variable = { global.STALKER_unsc_access_voters^num > global.STALKER_unsc_adjourn }
+			}
+			set_variable = { global.STALKER_unsc_result = 2 }
+			for_each_scope_loop = {
+				array = global.STALKER_unsc_access_voters
+				if = {
+					limit = { exists = yes }
+					STALKER_grant_zone_research_access = yes
 				}
 			}
 		}
-	}
-	# Noon runs smaller than the other factions, so its war with the Monolith needs less strength to start.
-	if = {
-		limit = {
-			check_variable = { STALKER_zone_war_type = 0 }
-			has_variable = STALKER_zone_noon
-			check_variable = { STALKER_zone_noon > 24 }
-			check_variable = { STALKER_zone_monolith > 24 }
-		}
-		set_temp_variable = { STALKER_war_gap = { value = STALKER_zone_noon subtract = STALKER_zone_monolith } }
-		if = {
-			limit = {
-				check_variable = { STALKER_war_gap < 15 }
-				check_variable = { STALKER_war_gap > -15 }
-			}
-			random = {
-				chance = 10
-				set_variable = { STALKER_zone_war_type = 4 }
-				STALKER_begin_zone_war = yes
-			}
-		}
+		else = { set_variable = { global.STALKER_unsc_result = 3 } }
+		news_event = STALKER.138
 	}
 }
 
-STALKER_begin_zone_war = {
-	set_variable = { STALKER_zone_war_stage = 1 }
-	log = "[GetDateText]: STALKER war type [?STALKER_zone_war_type] begins in [THIS.GetName]"
-	STALKER_target_zone = yes
-	controller = { country_event = STALKER.120 }
-}
+# Dated Zone legend
 
-# Each war month bleeds the Zone; every other month on average the war moves on, and after stage 3 it is decided.
-STALKER_progress_zone_war = {
-	add_to_variable = { STALKER_zone_stalkers = -3 }
-	add_to_variable = { STALKER_zone_containment = -3 }
-	STALKER_clamp_zone_society = yes
-	random = {
-		chance = 50
-		add_to_variable = { STALKER_zone_war_stage = 1 }
-	}
-	if = {
-		limit = { check_variable = { STALKER_zone_war_stage > 3 } }
-		STALKER_resolve_zone_war = yes
-	}
-}
-
-STALKER_resolve_zone_war = {
-	set_temp_variable = { STALKER_war_winner = 2 }
+# The original Zone's dated story. A choice goes to whoever controls the Zone, and again after control changes,
+# until its result is set:
+# global.STALKER_2011_route: 1 Strelok turned back, 2 marked, 3 remembers. Scar survives all three.
+# global.STALKER_2012_route: 1 C-Consciousness shut down, 2 Strelok stopped, 3 taken, 4 never arrived
+# global.STALKER_fairway_result: 1 evacuate, 2 foothold, 3 bury, 4 massacre
+# global.STALKER_sircaa_result: 1 charter, 2 army
+# global.STALKER_2022_battle_route: 1 army, 2 Ward, 3 stalkers, 4 Strelok
+STALKER_update_dated_legend = {
 	if = {
 		limit = {
-			check_variable = { STALKER_zone_war_type = 1 }
-			check_variable = { STALKER_zone_duty > STALKER_zone_freedom }
+			date > 2012.3.31
+			check_variable = { global.STALKER_2011_route = 1 }
+			NOT = { has_variable = global.STALKER_2012_route }
 		}
-		set_temp_variable = { STALKER_war_winner = 1 }
-	}
-	else_if = {
-		limit = {
-			check_variable = { STALKER_zone_war_type = 2 }
-			check_variable = { STALKER_zone_military > STALKER_zone_bandits }
-		}
-		set_temp_variable = { STALKER_war_winner = 1 }
-	}
-	else_if = {
-		limit = {
-			check_variable = { STALKER_zone_war_type = 3 }
-			check_variable = { STALKER_zone_ward > STALKER_zone_spark }
-		}
-		set_temp_variable = { STALKER_war_winner = 1 }
-	}
-	else_if = {
-		limit = {
-			check_variable = { STALKER_zone_war_type = 4 }
-			check_variable = { STALKER_zone_noon > STALKER_zone_monolith }
-		}
-		set_temp_variable = { STALKER_war_winner = 1 }
+		set_variable = { global.STALKER_2012_route = 4 }
+		STALKER_close_strelok_raid = yes
 	}
 	if = {
-		limit = { check_variable = { STALKER_zone_war_type = 1 } }
-		if = {
-			limit = { check_variable = { STALKER_war_winner = 1 } }
-			if = {
-				limit = { check_variable = { STALKER_zone_id = 1 } }
-				add_to_variable = { STALKER_zone_duty = 15 }
-				add_to_variable = { STALKER_zone_freedom = -25 }
-			}
+		limit = {
+			check_variable = { global.STALKER_2012_route = 1 }
+			NOT = { has_global_flag = STALKER_strider_delay }
+			698 = { NOT = { has_variable = STALKER_zone_noon } }
 		}
-		else = {
-			if = {
-				limit = { check_variable = { STALKER_zone_id = 1 } }
-				add_to_variable = { STALKER_zone_freedom = 15 }
-				add_to_variable = { STALKER_zone_duty = -25 }
-			}
-		}
-	}
-	else_if = {
-		limit = { check_variable = { STALKER_zone_war_type = 4 } }
-		if = {
-			limit = { check_variable = { STALKER_war_winner = 1 } }
-			add_to_variable = { STALKER_zone_noon = 15 }
-			add_to_variable = { STALKER_zone_monolith = -25 }
-		}
-		else = {
-			add_to_variable = { STALKER_zone_monolith = 15 }
-			add_to_variable = { STALKER_zone_noon = -25 }
-		}
-		clamp_variable = { var = STALKER_zone_noon min = 0 max = 100 }
-	}
-	else_if = {
-		limit = { check_variable = { STALKER_zone_war_type = 3 } }
-		if = {
-			limit = { check_variable = { STALKER_war_winner = 1 } }
-			add_to_variable = { STALKER_zone_ward = 15 }
-			add_to_variable = { STALKER_zone_spark = -25 }
-		}
-		else = {
-			add_to_variable = { STALKER_zone_spark = 15 }
-			add_to_variable = { STALKER_zone_ward = -25 }
-		}
-		clamp_variable = { var = STALKER_zone_ward min = 0 max = 100 }
-		clamp_variable = { var = STALKER_zone_spark min = 0 max = 100 }
-	}
-	else = {
-		if = {
-			limit = { check_variable = { STALKER_war_winner = 1 } }
-			add_to_variable = { STALKER_zone_military = 15 }
-			add_to_variable = { STALKER_zone_bandits = -25 }
-		}
-		else = {
-			add_to_variable = { STALKER_zone_bandits = 15 }
-			add_to_variable = { STALKER_zone_military = -25 }
-		}
-	}
-	STALKER_clamp_zone_society = yes
-	set_variable = { STALKER_zone_war_winner = STALKER_war_winner }
-	set_variable = { STALKER_zone_last_war_type = STALKER_zone_war_type }
-	set_state_flag = { flag = STALKER_zone_war_cooldown value = 1 days = 730 }
-	STALKER_target_zone = yes
-	if = {
-		limit = { controller = { exists = yes } }
-		controller = { country_event = STALKER.121 }
-	}
-	set_variable = { STALKER_zone_war_type = 0 }
-	set_variable = { STALKER_zone_war_stage = 0 }
-}
-
-# Beating the Monolith back can break some fighters' conditioning; the first defectors found Noon.
-STALKER_monolith_defections = {
-	random = {
-		chance = 50
-		if = {
-			limit = {
-				NOT = { has_variable = STALKER_zone_noon }
-				controller = { exists = yes }
-			}
+		698 = {
+			set_variable = { STALKER_zone_noon = 10 }
+			STALKER_clamp_zone_society = yes
 			STALKER_target_zone = yes
 			controller = { country_event = STALKER.123 }
 		}
-		set_variable = { STALKER_zone_noon = { value = STALKER_zone_noon add = 10 clamp = { min = 0 max = 100 } } }
 	}
-}
-
-# GSC's pre-launch Faction Wars Discord event (November 2024): SIRCAA asked every faction to bring in Tearlings,
-# thanked the faction that gathered the most, and paid every faction a share.
-STALKER_monthly_faction_wars_pulse = {
 	if = {
 		limit = {
-			STALKER_scenario_enabled = yes
-			check_variable = { global.STALKER_active_zone_anchors^num > 0 }
+			date > 2022.2.28
+			NOT = { has_global_flag = STALKER_battle_for_the_zone }
 		}
-		for_each_scope_loop = {
-			array = global.STALKER_active_zone_anchors
-			if = {
-				limit = {
-					STALKER_is_active_zone_anchor = yes
-					has_variable = STALKER_zone_ward
-				}
-				if = {
-					limit = { has_variable = STALKER_zone_tearling_months }
-					STALKER_gather_tearlings = yes
-				}
-				else_if = {
-					limit = {
-						has_global_flag = STALKER_2022_outcome_resolved
-						NOT = { has_state_flag = STALKER_tearling_cooldown }
-						controller = { exists = yes }
-					}
-					random = {
-						chance = 5
-						STALKER_start_tearling_drive = yes
-					}
-				}
-			}
-		}
-	}
-}
-
-STALKER_start_tearling_drive = {
-	set_variable = { STALKER_zone_tearling_months = 3 }
-	set_variable = { STALKER_zone_tearling_backed = 0 }
-	clear_variable = STALKER_zone_tearling_backer
-	set_variable = { STALKER_zone_tearlings_stalkers = 0 }
-	set_variable = { STALKER_zone_tearlings_duty = 0 }
-	set_variable = { STALKER_zone_tearlings_freedom = 0 }
-	set_variable = { STALKER_zone_tearlings_scientists = 0 }
-	set_variable = { STALKER_zone_tearlings_bandits = 0 }
-	STALKER_target_zone = yes
-	controller = { country_event = STALKER.150 }
-}
-
-# Each faction gathers in proportion to its strength, with luck; the faction the controller backs gathers 5 more.
-STALKER_gather_tearlings = {
-	set_temp_variable_to_random = { var = STALKER_tearling_roll min = 0 max = 6 integer = yes }
-	add_to_variable = { STALKER_zone_tearlings_stalkers = { value = STALKER_zone_stalkers multiply = 0.2 add = STALKER_tearling_roll } }
-	if = {
-		limit = { check_variable = { STALKER_zone_id = 1 } }
-		set_temp_variable_to_random = { var = STALKER_tearling_roll min = 0 max = 6 integer = yes }
-		add_to_variable = { STALKER_zone_tearlings_duty = { value = STALKER_zone_duty multiply = 0.2 add = STALKER_tearling_roll } }
-		set_temp_variable_to_random = { var = STALKER_tearling_roll min = 0 max = 6 integer = yes }
-		add_to_variable = { STALKER_zone_tearlings_freedom = { value = STALKER_zone_freedom multiply = 0.2 add = STALKER_tearling_roll } }
-	}
-	set_temp_variable_to_random = { var = STALKER_tearling_roll min = 0 max = 6 integer = yes }
-	add_to_variable = { STALKER_zone_tearlings_scientists = { value = STALKER_zone_scientists multiply = 0.2 add = STALKER_tearling_roll } }
-	set_temp_variable_to_random = { var = STALKER_tearling_roll min = 0 max = 6 integer = yes }
-	add_to_variable = { STALKER_zone_tearlings_bandits = { value = STALKER_zone_bandits multiply = 0.2 add = STALKER_tearling_roll } }
-	if = {
-		limit = { check_variable = { STALKER_zone_tearling_backed = 1 } }
-		add_to_variable = { STALKER_zone_tearlings_stalkers = 5 }
+		STALKER_begin_battle_for_the_zone = yes
 	}
 	else_if = {
 		limit = {
-			check_variable = { STALKER_zone_id = 1 }
-			check_variable = { STALKER_zone_tearling_backed = 2 }
+			date > 2022.10.31
+			NOT = { has_global_flag = STALKER_2022_outcome_resolved }
 		}
-		add_to_variable = { STALKER_zone_tearlings_duty = 5 }
+		STALKER_resolve_battle_for_the_zone = yes
 	}
-	else_if = {
-		limit = {
-			check_variable = { STALKER_zone_id = 1 }
-			check_variable = { STALKER_zone_tearling_backed = 3 }
-		}
-		add_to_variable = { STALKER_zone_tearlings_freedom = 5 }
-	}
-	else_if = {
-		limit = { check_variable = { STALKER_zone_tearling_backed = 4 } }
-		add_to_variable = { STALKER_zone_tearlings_scientists = 5 }
-	}
-	add_to_variable = { STALKER_zone_tearling_months = -1 }
-	if = {
-		limit = { check_variable = { STALKER_zone_tearling_months < 1 } }
-		STALKER_resolve_tearling_drive = yes
-	}
+	698 = { controller = { STALKER_deliver_dated_choices = yes } }
 }
 
-# Leader codes: 1 loners, 2 Duty, 3 Freedom, 4 Ecologists, 5 bandits. Ties go to the earlier code.
-STALKER_resolve_tearling_drive = {
-	round_variable = STALKER_zone_tearlings_stalkers
-	round_variable = STALKER_zone_tearlings_duty
-	round_variable = STALKER_zone_tearlings_freedom
-	round_variable = STALKER_zone_tearlings_scientists
-	round_variable = STALKER_zone_tearlings_bandits
-	set_variable = { STALKER_zone_tearling_leader = 1 }
-	set_variable = { STALKER_zone_tearling_best = STALKER_zone_tearlings_stalkers }
+STALKER_deliver_dated_choices = {
 	if = {
-		limit = { check_variable = { STALKER_zone_tearlings_duty > STALKER_zone_tearling_best } }
-		set_variable = { STALKER_zone_tearling_leader = 2 }
-		set_variable = { STALKER_zone_tearling_best = STALKER_zone_tearlings_duty }
-	}
-	if = {
-		limit = { check_variable = { STALKER_zone_tearlings_freedom > STALKER_zone_tearling_best } }
-		set_variable = { STALKER_zone_tearling_leader = 3 }
-		set_variable = { STALKER_zone_tearling_best = STALKER_zone_tearlings_freedom }
-	}
-	if = {
-		limit = { check_variable = { STALKER_zone_tearlings_scientists > STALKER_zone_tearling_best } }
-		set_variable = { STALKER_zone_tearling_leader = 4 }
-		set_variable = { STALKER_zone_tearling_best = STALKER_zone_tearlings_scientists }
-	}
-	if = {
-		limit = { check_variable = { STALKER_zone_tearlings_bandits > STALKER_zone_tearling_best } }
-		set_variable = { STALKER_zone_tearling_leader = 5 }
-		set_variable = { STALKER_zone_tearling_best = STALKER_zone_tearlings_bandits }
-	}
-	add_to_variable = { STALKER_zone_stalkers = 3 }
-	if = {
-		limit = { check_variable = { STALKER_zone_id = 1 } }
-		add_to_variable = { STALKER_zone_duty = 3 }
-		add_to_variable = { STALKER_zone_freedom = 3 }
-	}
-	add_to_variable = { STALKER_zone_scientists = 3 }
-	add_to_variable = { STALKER_zone_bandits = 3 }
-	if = {
-		limit = { check_variable = { STALKER_zone_tearling_leader = 1 } }
-		add_to_variable = { STALKER_zone_stalkers = 10 }
-	}
-	else_if = {
-		limit = { check_variable = { STALKER_zone_tearling_leader = 2 } }
-		if = {
-			limit = { check_variable = { STALKER_zone_id = 1 } }
-			add_to_variable = { STALKER_zone_duty = 10 }
+		limit = {
+			date > 2011.3.11
+			STALKER_can_resolve_clear_sky = yes
+			NOT = { check_variable = { global.STALKER_2011_recipient = THIS.id } }
 		}
-	}
-	else_if = {
-		limit = { check_variable = { STALKER_zone_tearling_leader = 3 } }
-		if = {
-			limit = { check_variable = { STALKER_zone_id = 1 } }
-			add_to_variable = { STALKER_zone_freedom = 10 }
-		}
-	}
-	else_if = {
-		limit = { check_variable = { STALKER_zone_tearling_leader = 4 } }
-		add_to_variable = { STALKER_zone_scientists = 10 }
-	}
-	else = {
-		add_to_variable = { STALKER_zone_bandits = 10 }
-	}
-	set_variable = { STALKER_zone_ward = { value = STALKER_zone_ward add = 5 clamp = { min = 0 max = 100 } } }
-	STALKER_clamp_zone_society = yes
-	set_state_flag = { flag = STALKER_tearling_cooldown value = 1 days = 730 }
-	set_variable = {
-		global.STALKER_tearlings_total = {
-			value = STALKER_zone_tearlings_stalkers
-			add = STALKER_zone_tearlings_duty
-			add = STALKER_zone_tearlings_freedom
-			add = STALKER_zone_tearlings_scientists
-			add = STALKER_zone_tearlings_bandits
-		}
-	}
-	set_variable = { global.STALKER_tearlings_best = STALKER_zone_tearling_best }
-	STALKER_target_zone = yes
-	log = "[GetDateText]: Tearling exchange resolved in [THIS.GetName]: leader [?STALKER_zone_tearling_leader], total [?global.STALKER_tearlings_total]"
-	if = {
-		limit = { controller = { exists = yes } }
-		controller = { country_event = STALKER.151 }
+		set_variable = { global.STALKER_2011_recipient = THIS.id }
+		country_event = STALKER.172
 	}
 	if = {
 		limit = {
-			has_variable = STALKER_zone_tearling_backer
-			var:STALKER_zone_tearling_backer = { exists = yes }
-		}
-		if = {
-			limit = { check_variable = { STALKER_zone_tearling_backed = STALKER_zone_tearling_leader } }
-			var:STALKER_zone_tearling_backer = { add_political_power = 50 }
-		}
-		var:STALKER_zone_tearling_backer = {
-			if = {
-				limit = { NOT = { controls_state = PREV } }
-				country_event = STALKER.151
-			}
-		}
-	}
-	clear_variable = STALKER_zone_tearling_months
-	clear_variable = STALKER_zone_tearlings_stalkers
-	clear_variable = STALKER_zone_tearlings_duty
-	clear_variable = STALKER_zone_tearlings_freedom
-	clear_variable = STALKER_zone_tearlings_scientists
-	clear_variable = STALKER_zone_tearlings_bandits
-	clear_variable = STALKER_zone_tearling_best
-}
-
-# Mutants drift toward a level set by activity against containment, and prey on the stalkers already inside.
-STALKER_update_zone_mutants = {
-	set_temp_variable = {
-		STALKER_mutant_target = {
-			value = STALKER_zone_activity
-			subtract = STALKER_zone_containment
-			multiply = 0.4
-			add = 15
-			clamp = { min = 0 max = 100 }
-		}
-	}
-	set_variable = {
-		STALKER_zone_mutants = {
-			value = STALKER_zone_mutants
-			add = { value = STALKER_mutant_target subtract = STALKER_zone_mutants multiply = 0.1 }
-			clamp = { min = 0 max = 100 }
-		}
-	}
-	add_to_variable = { STALKER_zone_stalkers = { value = STALKER_zone_mutants multiply = -0.05 } }
-	STALKER_clamp_zone_society = yes
-	if = {
-		limit = {
-			check_variable = { STALKER_zone_mutants > 49 }
-			NOT = { has_state_flag = STALKER_mutant_breach_cooldown }
-			controller = { exists = yes }
-		}
-		random = {
-			chance = 5
-			if = {
-				limit = { has_state_flag = STALKER_fortified_perimeter }
-				random = {
-					chance = 50
-					STALKER_mutant_breach = yes
-				}
-			}
-			else = {
-				STALKER_mutant_breach = yes
-			}
-		}
-	}
-	if = {
-		limit = { controller = { exists = yes } }
-		if = {
-			limit = {
-				check_variable = { STALKER_zone_mutants > 59 }
-				NOT = { has_state_flag = STALKER_pseudogiant_cooldown }
-			}
-			random = {
-				chance = 5
-				set_state_flag = { flag = STALKER_pseudogiant_cooldown value = 1 days = 365 }
-				STALKER_target_zone = yes
-				controller = { country_event = STALKER.93 }
-			}
-		}
-		if = {
-			limit = {
-				check_variable = { STALKER_zone_mutants > 39 }
-				check_variable = { STALKER_zone_activity > 29 }
-				NOT = { has_state_flag = STALKER_controller_surge_cooldown }
-			}
-			random = {
-				chance = 5
-				set_state_flag = { flag = STALKER_controller_surge_cooldown value = 1 days = 365 }
-				STALKER_target_zone = yes
-				controller = { country_event = STALKER.92 }
-			}
-		}
-		if = {
-			limit = {
-				check_variable = { STALKER_zone_mutants > 29 }
-				NOT = { has_state_flag = STALKER_bloodsucker_lair_cooldown }
-			}
-			random = {
-				chance = 5
-				set_state_flag = { flag = STALKER_bloodsucker_lair_cooldown value = 1 days = 365 }
-				STALKER_target_zone = yes
-				controller = { country_event = STALKER.91 }
-			}
-		}
-		if = {
-			limit = {
-				check_variable = { STALKER_zone_exploitation > 25 }
-				check_variable = { STALKER_zone_mutants > 20 }
-				NOT = { has_state_flag = STALKER_bio_harvest_cooldown }
-			}
-			random = {
-				chance = 5
-				set_state_flag = { flag = STALKER_bio_harvest_cooldown value = 1 days = 365 }
-				STALKER_target_zone = yes
-				controller = { country_event = STALKER.94 }
-			}
-		}
-	}
-}
-
-# A breach needs a neighbouring state the Zone's controller also holds; without one, nothing happens and no cooldown starts.
-STALKER_mutant_breach = {
-	controller = { save_event_target_as = STALKER_mutant_controller }
-	STALKER_target_zone = yes
-	random_neighbor_state = {
-		limit = {
-			is_controlled_by = event_target:STALKER_mutant_controller
-			NOT = { has_dynamic_modifier = { modifier = STALKER_mutant_incursion } }
-		}
-		add_dynamic_modifier = { modifier = STALKER_mutant_incursion days = 60 }
-		PREV = { set_state_flag = { flag = STALKER_mutant_breach_cooldown value = 1 days = 365 } }
-		event_target:STALKER_mutant_controller = { country_event = STALKER.90 }
-	}
-}
-
-# The wider-network reveal shows how deep MDST already reaches; nobody sees it before then.
-STALKER_expose_mdst_penetration = {
-	if = {
-		limit = { NOT = { has_variable = STALKER_mdst_penetration } }
-		set_temp_variable = { STALKER_mdst_roll = 0 }
-		randomize_temp_variable = { var = STALKER_mdst_roll min = 20 max = 50 distribution = uniform }
-		set_variable = { STALKER_mdst_penetration = { value = STALKER_mdst_roll round = yes } }
-		add_to_array = { global.STALKER_mdst_aware_countries = THIS }
-	}
-}
-
-# An unchecked network recruits a little each month and steals research in proportion to its reach.
-STALKER_monthly_mdst_pulse = {
-	for_each_scope_loop = {
-		array = global.STALKER_mdst_aware_countries
-		if = {
-			limit = {
-				exists = yes
-				has_variable = STALKER_mdst_penetration
-			}
-			set_variable = { STALKER_mdst_penetration = { value = STALKER_mdst_penetration add = 1 clamp = { min = 0 max = 80 } } }
-			if = {
-				limit = {
-					check_variable = { STALKER_mdst_penetration > 9 }
-					NOT = { has_country_flag = STALKER_mdst_theft_cooldown }
-				}
-				set_temp_variable = { STALKER_mdst_theft_chance = { value = STALKER_mdst_penetration divide = 5 } }
-				random = {
-					chance = STALKER_mdst_theft_chance
-					set_country_flag = { flag = STALKER_mdst_theft_cooldown value = 1 days = 180 }
-					country_event = STALKER.80
-				}
-			}
-		}
-	}
-}
-
-# Investigation knowledge belongs to the government that funds it, so progress lives on ROOT, not the Zone.
-STALKER_run_xlab_expedition = {
-	ROOT = {
-		add_to_variable = {
-			STALKER_xlab_progress = {
-				value = PREV.STALKER_zone_stalkers
-				add = PREV.STALKER_zone_exploitation
-				multiply = 0.1
-				add = 20
-				subtract = { value = PREV.STALKER_zone_monolith multiply = 0.2 }
-				add = { value = PREV.STALKER_zone_scientists multiply = 0.1 }
-				clamp = { min = 5 max = 100 }
-			}
-		}
-	}
-	random = {
-		chance = 25
-		add_to_variable = { STALKER_zone_stalkers = -5 }
-		STALKER_clamp_zone_society = yes
-	}
-	if = {
-		limit = {
-			ROOT = {
-				check_variable = { STALKER_xlab_progress > 99.99 }
-				check_variable = { STALKER_xlab_stage < 4 }
-			}
-		}
-		STALKER_target_zone = yes
-		ROOT = { STALKER_advance_xlab_stage = yes }
-	}
-}
-
-STALKER_advance_xlab_stage = {
-	set_variable = { STALKER_xlab_progress = 0 }
-	add_to_variable = { STALKER_xlab_stage = 1 }
-	add_to_variable = { STALKER_xlab_research_factor = 0.01 }
-	if = {
-		limit = { NOT = { has_dynamic_modifier = { modifier = STALKER_xlab_findings } } }
-		add_dynamic_modifier = { modifier = STALKER_xlab_findings }
-	}
-	if = {
-		limit = { check_variable = { STALKER_xlab_stage < 4 } }
-		add_to_variable = { STALKER_artifact_stockpile = 5 }
-	}
-	if = {
-		limit = { check_variable = { STALKER_xlab_stage = 1 } }
-		country_event = STALKER.10
-	}
-	else_if = {
-		limit = { check_variable = { STALKER_xlab_stage = 2 } }
-		country_event = STALKER.11
-	}
-	else_if = {
-		limit = { check_variable = { STALKER_xlab_stage = 3 } }
-		country_event = STALKER.12
-	}
-	else = {
-		STALKER_expose_mdst_penetration = yes
-		country_event = STALKER.13
-	}
-}
-
-# Rare in-joke events, only for players who enable the crossover rule and hold a Zone.
-STALKER_monthly_meme_pulse = {
-	if = {
-		limit = {
-			STALKER_meme_content_enabled = yes
-			has_global_flag = STALKER_alice_said_hello
-			check_variable = { global.STALKER_alice_choice > 0 }
-			NOT = { has_global_flag = STALKER_alice_return_wait }
-			NOT = { has_global_flag = STALKER_alice_returned }
-			1221 = {
-				check_variable = { STALKER_zone_id = 27 }
-				STALKER_is_active_zone_anchor = yes
-				controller = {
-					exists = yes
-					is_ai = no
-				}
-			}
-		}
-		1221 = {
-			STALKER_target_zone = yes
-			controller = { country_event = STALKER.106 }
-		}
-	}
-	if = {
-		limit = {
-			STALKER_meme_content_enabled = yes
-			NOT = { has_global_flag = STALKER_meme_cooldown }
-		}
-		random = {
-			chance = 5
-			random_scope_in_array = {
-				array = global.STALKER_active_zone_anchors
-				limit = {
-					STALKER_is_active_zone_anchor = yes
-					NOT = { has_state_flag = STALKER_zone_policy_pending }
-					controller = {
-						exists = yes
-						is_ai = no
-					}
-				}
-				set_global_flag = { flag = STALKER_meme_cooldown value = 1 days = 180 }
-				STALKER_target_zone = yes
-				controller = {
-					if = {
-						limit = {
-							event_target:STALKER_zone_event_target = { check_variable = { STALKER_zone_id = 27 } }
-							NOT = { has_global_flag = STALKER_alice_said_hello }
-						}
-						country_event = STALKER.105
-					}
-					else = {
-						random_list = {
-							25 = { country_event = STALKER.100 }
-							25 = { country_event = STALKER.101 }
-							25 = { country_event = STALKER.102 }
-							25 = { country_event = STALKER.103 }
-						}
-					}
-				}
-			}
-		}
-	}
-}
-
-# Zone 1 dates. 2011 sets one of STALKER_strelok_marked, STALKER_strelok_turned_back,
-# or STALKER_strelok_remembers. Fairway reads the 2012 route four months later.
-# global.STALKER_fairway_result is 1 evacuate, 2 foothold, 3 bury, 4 massacre.
-# global.STALKER_sircaa_result is 1 charter, 2 army.
-
-STALKER_schedule_fairway = {
-	if = {
-		limit = { NOT = { has_global_flag = STALKER_fairway_scheduled } }
-		set_global_flag = STALKER_fairway_scheduled
-		set_global_flag = { flag = STALKER_fairway_delay value = 1 days = 120 }
-		if = {
-			limit = { country_exists = USA }
-			USA = { country_event = { id = STALKER.178 days = 120 } }
-		}
-	}
-}
-
-STALKER_monthly_legend_pulse = {
-	698 = {
-		if = {
-			limit = {
-				STALKER_scenario_enabled = yes
-				STALKER_is_active_zone_anchor = yes
-				check_variable = { STALKER_zone_id = 1 }
-				controller = { exists = yes }
-			}
-			if = {
-				limit = {
-					has_global_flag = STALKER_2011_dispatched
-					NOT = { has_global_flag = STALKER_2011_delay }
-					STALKER_2011_unresolved = yes
-					OR = {
-						NOT = { has_variable = global.STALKER_2011_recipient }
-						NOT = { is_controlled_by = var:global.STALKER_2011_recipient }
-					}
-				}
-				controller = {
-					set_variable = { global.STALKER_2011_recipient = THIS.id }
-					country_event = STALKER.172
-				}
-			}
-			if = {
-				limit = {
-					has_global_flag = STALKER_sircaa_dispatched
-					NOT = { has_global_flag = STALKER_sircaa_delay }
-					NOT = { has_variable = global.STALKER_sircaa_result }
-					OR = {
-						NOT = { has_variable = global.STALKER_sircaa_recipient }
-						NOT = { is_controlled_by = var:global.STALKER_sircaa_recipient }
-					}
-				}
-				controller = {
-					set_variable = { global.STALKER_sircaa_recipient = THIS.id }
-					country_event = STALKER.176
-				}
-			}
-		}
-	}
-	if = {
-		limit = {
-			STALKER_scenario_enabled = yes
-			has_global_flag = STALKER_fairway_scheduled
-			NOT = { has_global_flag = STALKER_fairway_delay }
-			NOT = { has_variable = global.STALKER_fairway_result }
-		}
-		STALKER_deliver_fairway = yes
-	}
-	STALKER_deliver_strider = yes
-}
-
-STALKER_deliver_strider = {
-	if = {
-		limit = {
-			STALKER_scenario_enabled = yes
-			has_global_flag = STALKER_strelok_opposed
-			NOT = { has_global_flag = STALKER_strider_delay }
-			NOT = { has_global_flag = STALKER_strider_told }
-		}
-		698 = {
-			if = {
-				limit = {
-					STALKER_is_active_zone_anchor = yes
-					check_variable = { STALKER_zone_id = 1 }
-					controller = { exists = yes }
-				}
-				set_global_flag = STALKER_strider_told
-				if = {
-					limit = { NOT = { has_variable = STALKER_zone_noon } }
-					set_variable = { STALKER_zone_noon = { value = STALKER_zone_noon add = 10 clamp = { min = 0 max = 100 } } }
-					STALKER_clamp_zone_society = yes
-					STALKER_target_zone = yes
-					controller = { country_event = STALKER.123 }
-				}
-			}
-		}
-	}
-}
-
-STALKER_deliver_fairway = {
-	698 = {
-		if = {
-			limit = {
-				STALKER_is_active_zone_anchor = yes
-				check_variable = { STALKER_zone_id = 1 }
-				controller = { exists = yes }
-				has_global_flag = STALKER_fairway_scheduled
-				NOT = { has_global_flag = STALKER_fairway_delay }
-				NOT = { has_variable = global.STALKER_fairway_result }
-				OR = {
-					NOT = { has_variable = global.STALKER_fairway_recipient }
-					NOT = { is_controlled_by = var:global.STALKER_fairway_recipient }
-				}
-			}
-			controller = {
-				set_variable = { global.STALKER_fairway_recipient = THIS.id }
-				country_event = STALKER.174
-			}
-		}
-	}
-}
-
-STALKER_apply_clear_sky_spared = {
-	if = {
-		limit = { STALKER_2011_unresolved = yes }
-		set_global_flag = STALKER_strelok_turned_back
-		set_global_flag = STALKER_scar_survived
-		log = "[GetDateText]: STALKER 2011, Clear Sky turned Strelok back"
-		news_event = STALKER.173
-	}
-}
-
-STALKER_apply_clear_sky_canon = {
-	if = {
-		limit = { STALKER_2011_unresolved = yes }
-		set_global_flag = STALKER_strelok_marked
-		set_global_flag = STALKER_scar_survived
-		log = "[GetDateText]: STALKER 2011, Clear Sky fell and Strelok was marked"
-		698 = {
-			if = {
-				limit = { STALKER_is_active_zone_anchor = yes }
-				set_variable = { STALKER_zone_clear_sky = 0 }
-				STALKER_clamp_zone_society = yes
-				if = {
-					limit = { controller = { exists = yes } }
-					controller = { STALKER_refresh_zone_administration = yes }
-				}
-			}
-		}
-		news_event = STALKER.173
-	}
-}
-
-STALKER_apply_clear_sky_helped = {
-	if = {
-		limit = { STALKER_2011_unresolved = yes }
-		set_global_flag = STALKER_strelok_remembers
-		set_global_flag = STALKER_scar_survived
-		log = "[GetDateText]: STALKER 2011, Strelok went through and Clear Sky fell"
-		698 = {
-			if = {
-				limit = { STALKER_is_active_zone_anchor = yes }
-				set_variable = { STALKER_zone_clear_sky = 0 }
-				STALKER_clamp_zone_society = yes
-				if = {
-					limit = { controller = { exists = yes } }
-					controller = { STALKER_refresh_zone_administration = yes }
-				}
-			}
-		}
-		news_event = STALKER.173
-	}
-}
-
-STALKER_apply_fairway_evacuate = {
-	if = {
-		limit = { NOT = { has_variable = global.STALKER_fairway_result } }
-		set_variable = { global.STALKER_fairway_result = 1 }
-		log = "[GetDateText]: STALKER Fairway evacuated the scientists"
-		698 = {
-			if = {
-				limit = { STALKER_is_active_zone_anchor = yes }
-				if = {
-					limit = { check_variable = { global.STALKER_2012_route = 1 } }
-					add_to_variable = { STALKER_zone_scientists = 8 }
-					add_to_variable = { STALKER_zone_military = 5 }
-					add_to_variable = { STALKER_zone_containment = 5 }
-				}
-				else = {
-					add_to_variable = { STALKER_zone_scientists = 5 }
-					add_to_variable = { STALKER_zone_military = -5 }
-					add_to_variable = { STALKER_zone_containment = 5 }
-				}
-				clamp_variable = { var = STALKER_zone_containment min = 0 max = 100 }
-				STALKER_clamp_zone_society = yes
-				if = {
-					limit = { controller = { exists = yes } }
-					controller = { STALKER_refresh_zone_administration = yes }
-				}
-			}
-		}
-		news_event = STALKER.175
-	}
-}
-
-STALKER_apply_fairway_foothold = {
-	if = {
-		limit = { NOT = { has_variable = global.STALKER_fairway_result } }
-		set_variable = { global.STALKER_fairway_result = 2 }
-		log = "[GetDateText]: STALKER Fairway held a foothold in Pripyat"
-		698 = {
-			if = {
-				limit = { STALKER_is_active_zone_anchor = yes }
-				add_to_variable = { STALKER_zone_military = 10 }
-				add_to_variable = { STALKER_zone_scientists = 5 }
-				set_variable = { STALKER_zone_containment = { value = STALKER_zone_containment add = 5 clamp = { min = 0 max = 100 } } }
-				STALKER_clamp_zone_society = yes
-				if = {
-					limit = { controller = { exists = yes } }
-					controller = { STALKER_refresh_zone_administration = yes }
-				}
-			}
-		}
-		news_event = STALKER.175
-	}
-}
-
-STALKER_apply_fairway_bury = {
-	if = {
-		limit = { NOT = { has_variable = global.STALKER_fairway_result } }
-		set_variable = { global.STALKER_fairway_result = 3 }
-		log = "[GetDateText]: STALKER Fairway was buried"
-		698 = {
-			if = {
-				limit = { STALKER_is_active_zone_anchor = yes }
-				if = {
-					limit = { check_variable = { global.STALKER_2012_route = 1 } }
-					add_to_variable = { STALKER_zone_military = -5 }
-				}
-				else = {
-					add_to_variable = { STALKER_zone_military = -10 }
-				}
-				set_variable = { STALKER_zone_activity = { value = STALKER_zone_activity add = 5 clamp = { min = 0 max = 100 } } }
-				STALKER_clamp_zone_society = yes
-				if = {
-					limit = { controller = { exists = yes } }
-					controller = { STALKER_refresh_zone_administration = yes }
-				}
-			}
-		}
-		news_event = STALKER.175
-	}
-}
-
-STALKER_apply_fairway_massacre = {
-	if = {
-		limit = { NOT = { has_variable = global.STALKER_fairway_result } }
-		set_variable = { global.STALKER_fairway_result = 4 }
-		log = "[GetDateText]: STALKER Fairway was destroyed at the plant"
-		698 = {
-			if = {
-				limit = { STALKER_is_active_zone_anchor = yes }
-				add_to_variable = { STALKER_zone_military = -10 }
-				add_to_variable = { STALKER_zone_monolith = 10 }
-				set_variable = { STALKER_zone_activity = { value = STALKER_zone_activity add = 5 clamp = { min = 0 max = 100 } } }
-				STALKER_clamp_zone_society = yes
-				if = {
-					limit = { controller = { exists = yes } }
-					controller = { STALKER_refresh_zone_administration = yes }
-				}
-			}
-		}
-		news_event = STALKER.175
-	}
-}
-
-STALKER_raise_ward_to_charter = {
-	if = {
-		limit = {
-			OR = {
-				NOT = { has_variable = STALKER_zone_ward }
-				check_variable = { STALKER_zone_ward < 15 }
-			}
-		}
-		set_variable = { STALKER_zone_ward = 15 }
-	}
-	if = {
-		limit = { has_global_flag = STALKER_scar_survived }
-		if = {
-			limit = {
-				OR = {
-					NOT = { has_variable = STALKER_zone_spark }
-					check_variable = { STALKER_zone_spark < 10 }
-				}
-			}
-			set_variable = { STALKER_zone_spark = 10 }
-		}
-	}
-}
-
-STALKER_apply_sircaa_charter = {
-	if = {
-		limit = { NOT = { has_variable = global.STALKER_sircaa_result } }
-		set_variable = { global.STALKER_sircaa_result = 1 }
-		log = "[GetDateText]: STALKER chartered SIRCAA"
-		698 = {
-			if = {
-				limit = { STALKER_is_active_zone_anchor = yes }
-				STALKER_raise_ward_to_charter = yes
-				if = {
-					limit = { check_variable = { STALKER_field_yantar_result = 1 } }
-					add_to_variable = { STALKER_zone_scientists = 5 }
-				}
-				STALKER_clamp_zone_society = yes
-				if = {
-					limit = { controller = { exists = yes } }
-					controller = { STALKER_refresh_zone_administration = yes }
-				}
-			}
-		}
-		news_event = STALKER.177
-	}
-}
-
-STALKER_apply_sircaa_army = {
-	if = {
-		limit = { NOT = { has_variable = global.STALKER_sircaa_result } }
-		set_variable = { global.STALKER_sircaa_result = 2 }
-		log = "[GetDateText]: STALKER kept the Zone under the army"
-		698 = {
-			if = {
-				limit = { STALKER_is_active_zone_anchor = yes }
-				if = {
-					limit = { has_global_flag = STALKER_scar_survived }
-					if = {
-						limit = {
-							OR = {
-								NOT = { has_variable = STALKER_zone_spark }
-								check_variable = { STALKER_zone_spark < 10 }
-							}
-						}
-						set_variable = { STALKER_zone_spark = 10 }
-					}
-				}
-				add_to_variable = { STALKER_zone_military = 10 }
-				if = {
-					limit = { check_variable = { STALKER_field_yantar_result = 1 } }
-					add_to_variable = { STALKER_zone_scientists = 5 }
-				}
-				STALKER_clamp_zone_society = yes
-				if = {
-					limit = { controller = { exists = yes } }
-					controller = { STALKER_refresh_zone_administration = yes }
-				}
-			}
-		}
-		news_event = STALKER.177
-	}
-}
-
-STALKER_monthly_strelok_pulse = {
-	if = {
-		limit = {
-			STALKER_scenario_enabled = yes
-			has_global_flag = STALKER_2012_dispatched
-			NOT = { has_global_flag = STALKER_2012_resolved }
 			date > 2012.3.31
+			STALKER_can_resolve_strelok_raid = yes
+			NOT = { check_variable = { global.STALKER_2012_recipient = THIS.id } }
 		}
-		STALKER_begin_strelok_raid = yes
+		set_variable = { global.STALKER_2012_recipient = THIS.id }
+		698 = { STALKER_target_zone = yes }
+		country_event = STALKER.161
+	}
+	if = {
+		limit = {
+			STALKER_can_resolve_fairway = yes
+			NOT = { has_global_flag = STALKER_fairway_delay }
+			NOT = { check_variable = { global.STALKER_fairway_recipient = THIS.id } }
+		}
+		set_variable = { global.STALKER_fairway_recipient = THIS.id }
+		country_event = STALKER.174
+	}
+	if = {
+		limit = {
+			date > 2018.3.21
+			STALKER_can_resolve_sircaa = yes
+			NOT = { check_variable = { global.STALKER_sircaa_recipient = THIS.id } }
+		}
+		set_variable = { global.STALKER_sircaa_recipient = THIS.id }
+		country_event = STALKER.176
+	}
+	if = {
+		limit = {
+			STALKER_can_choose_battle_route = yes
+			NOT = { check_variable = { global.STALKER_battle_recipient = THIS.id } }
+		}
+		set_variable = { global.STALKER_battle_recipient = THIS.id }
+		698 = { STALKER_target_zone = yes }
+		country_event = STALKER.30
+	}
+	if = {
+		limit = {
+			date > 2023.10.31
+			STALKER_can_resolve_aftermath = yes
+			NOT = { check_variable = { global.STALKER_aftermath_recipient = THIS.id } }
+		}
+		set_variable = { global.STALKER_aftermath_recipient = THIS.id }
+		698 = { STALKER_target_zone = yes }
+		country_event = STALKER.38
 	}
 }
 
-# 2012. global.STALKER_2012_route is 1 when Strelok shuts the C-Consciousness down,
-# 2 when the military stops him, and 3 when the C-Consciousness takes him.
-# Route 1 leaves him alive and opposed to the Zone, which opens his 2022 ending.
+STALKER_close_strelok_raid = {
+	set_global_flag = { flag = STALKER_fairway_delay value = 1 days = 120 }
+	news_event = STALKER.162
+}
 
-STALKER_begin_strelok_raid = {
-	if = {
-		limit = { NOT = { has_global_flag = STALKER_2012_resolved } }
+STALKER_begin_battle_for_the_zone = {
+	set_global_flag = STALKER_battle_for_the_zone
+	698 = {
+		STALKER_close_field_preparation = yes
+		set_variable = { STALKER_zone_ward = { value = STALKER_zone_ward clamp = { min = 25 max = 100 } } }
+		set_variable = { STALKER_zone_spark = { value = STALKER_zone_spark clamp = { min = 15 max = 90 } add = 10 } }
+		add_to_variable = { STALKER_zone_activity = 20 }
+		add_to_variable = { STALKER_zone_containment = -15 }
 		if = {
-			limit = { has_global_flag = STALKER_strelok_turned_back }
-			set_global_flag = STALKER_2012_resolved
-			news_event = STALKER.162
-			STALKER_schedule_fairway = yes
-		}
-		else = {
-			698 = {
-				if = {
-					limit = {
-						STALKER_is_active_zone_anchor = yes
-						check_variable = { STALKER_zone_id = 1 }
-						controller = { exists = yes }
-						OR = {
-							NOT = { has_variable = global.STALKER_2012_recipient }
-							NOT = { is_controlled_by = var:global.STALKER_2012_recipient }
-						}
-					}
-					STALKER_target_zone = yes
-					controller = {
-						set_variable = { global.STALKER_2012_recipient = THIS.id }
-						country_event = STALKER.161
-					}
-				}
+			limit = {
+				check_variable = { STALKER_field_road_result > 0 }
+				check_variable = { STALKER_field_road_result < 4 }
 			}
+			add_to_variable = { STALKER_zone_containment = 5 }
+		}
+		STALKER_settle_zone = yes
+	}
+}
+
+STALKER_resolve_battle_for_the_zone = {
+	log = "[GetDateText]: STALKER 2022 battle resolved, route [?global.STALKER_2022_battle_route]"
+	set_global_flag = STALKER_2022_outcome_resolved
+	if = {
+		# The army seals the eighth pod.
+		limit = { check_variable = { global.STALKER_2022_battle_route = 1 } }
+		698 = {
+			add_to_variable = { STALKER_zone_activity = -20 }
+			add_to_variable = { STALKER_zone_containment = 15 }
+			add_to_variable = { STALKER_zone_stalkers = 10 }
+			STALKER_settle_zone = yes
+		}
+		news_event = STALKER.36
+	}
+	else_if = {
+		# Strelok destroys the eighth pod.
+		limit = { check_variable = { global.STALKER_2022_battle_route = 4 } }
+		698 = {
+			add_to_variable = { STALKER_zone_activity = -30 }
+			add_to_variable = { STALKER_zone_containment = 10 }
+			add_to_variable = { STALKER_zone_stalkers = -15 }
+			add_to_variable = { STALKER_zone_monolith = -20 }
+			STALKER_settle_zone = yes
+		}
+		news_event = STALKER.39
+	}
+	else = {
+		# Skif spares the Doctor and enters the eighth pod: geographic containment of the original Zone fails.
+		set_global_flag = STALKER_kaimanov_outcome
+		news_event = STALKER.31
+		698 = {
+			add_to_variable = { STALKER_zone_activity = 20 }
+			add_to_variable = { STALKER_zone_containment = -20 }
+			STALKER_settle_zone = yes
+			STALKER_target_zone = yes
+			controller = { country_event = STALKER.33 }
+		}
+		if = {
+			limit = { STALKER_global_zones_enabled = yes }
+			set_global_flag = STALKER_global_proliferation
+			set_variable = { global.STALKER_artifact_price = 0.2 }
+			news_event = { id = STALKER.32 days = 30 }
+			STALKER_open_security_council = yes
 		}
 	}
 }
 
-STALKER_apply_strelok_shutdown = {
-	if = {
-		limit = { NOT = { has_global_flag = STALKER_2012_resolved } }
-		set_global_flag = STALKER_2012_resolved
-		set_global_flag = STALKER_strelok_opposed
-		set_variable = { global.STALKER_2012_route = 1 }
-		log = "[GetDateText]: STALKER 2012 route 1, Strelok shut down the C-Consciousness"
-		698 = {
-			if = {
-				limit = { STALKER_is_active_zone_anchor = yes }
-				add_to_variable = { STALKER_zone_monolith = -40 }
-				add_to_variable = { STALKER_zone_activity = 15 }
-				add_to_variable = { STALKER_zone_containment = -10 }
-				add_to_variable = { STALKER_zone_stalkers = 10 }
-				clamp_variable = { var = STALKER_zone_activity min = 0 max = 100 }
-				STALKER_clamp_zone_society = yes
-				if = {
-					limit = { controller = { exists = yes } }
-					controller = { STALKER_refresh_zone_administration = yes }
-				}
-			}
-		}
-		news_event = STALKER.162
-		STALKER_schedule_fairway = yes
-		set_global_flag = { flag = STALKER_strider_delay value = 1 days = 60 }
-		698 = {
+# Field campaigns
+
+STALKER_update_field_campaigns = {
+	698 = {
+		if = {
+			limit = { STALKER_is_managed_zone = yes }
+			STALKER_complete_field_assignment = yes
 			if = {
 				limit = {
-					STALKER_is_active_zone_anchor = yes
-					controller = { exists = yes }
+					OR = {
+						check_variable = { STALKER_field_step = 2 }
+						check_variable = { STALKER_field_step = 5 }
+					}
+					NOT = { has_state_flag = STALKER_field_work_wait }
 				}
-				if = {
-					limit = { country_exists = USA }
-					USA = { country_event = { id = STALKER.179 days = 60 } }
-				}
+				add_to_variable = { STALKER_field_step = 1 }
 			}
-		}
-	}
-}
-
-STALKER_apply_strelok_stopped = {
-	if = {
-		limit = { NOT = { has_global_flag = STALKER_2012_resolved } }
-		set_global_flag = STALKER_2012_resolved
-		set_variable = { global.STALKER_2012_route = 2 }
-		log = "[GetDateText]: STALKER 2012 route 2, the military stopped Strelok"
-		698 = {
-			if = {
-				limit = { STALKER_is_active_zone_anchor = yes }
-				add_to_variable = { STALKER_zone_military = 15 }
-				add_to_variable = { STALKER_zone_containment = 15 }
-				add_to_variable = { STALKER_zone_monolith = 5 }
-				STALKER_clamp_zone_society = yes
-				if = {
-					limit = { controller = { exists = yes } }
-					controller = { STALKER_refresh_zone_administration = yes }
-				}
-			}
-		}
-		news_event = STALKER.162
-		STALKER_schedule_fairway = yes
-	}
-}
-
-STALKER_apply_strelok_taken = {
-	if = {
-		limit = { NOT = { has_global_flag = STALKER_2012_resolved } }
-		set_global_flag = STALKER_2012_resolved
-		set_variable = { global.STALKER_2012_route = 3 }
-		log = "[GetDateText]: STALKER 2012 route 3, the C-Consciousness took Strelok"
-		698 = {
-			if = {
-				limit = { STALKER_is_active_zone_anchor = yes }
-				add_to_variable = { STALKER_zone_monolith = 20 }
-				add_to_variable = { STALKER_zone_activity = -10 }
-				add_to_variable = { STALKER_zone_containment = 5 }
-				clamp_variable = { var = STALKER_zone_activity min = 0 max = 100 }
-				STALKER_clamp_zone_society = yes
-				if = {
-					limit = { controller = { exists = yes } }
-					controller = { STALKER_refresh_zone_administration = yes }
-				}
-			}
-		}
-		news_event = STALKER.162
-		STALKER_schedule_fairway = yes
-	}
-}
-
-STALKER_monthly_field_campaigns_pulse = {
-	if = {
-		limit = { STALKER_scenario_enabled = yes }
-		698 = {
-			if = {
-				limit = { has_global_flag = STALKER_battle_for_the_zone }
-				STALKER_close_field_preparation = yes
-			}
+			controller = { set_temp_variable = { STALKER_field_holder = THIS.id } }
 			if = {
 				limit = {
-					STALKER_is_active_zone_anchor = yes
-					check_variable = { STALKER_zone_id = 1 }
-					NOT = { has_state_flag = STALKER_zone_policy_pending }
-					controller = { exists = yes }
-				}
-				STALKER_complete_field_supplies = yes
-				STALKER_complete_field_patrol = yes
-				if = {
-					limit = { NOT = { has_variable = STALKER_field_case } }
-					set_variable = { STALKER_field_case = 1 }
-				}
-				if = {
-					limit = {
-						OR = { check_variable = { STALKER_field_step = 2 } check_variable = { STALKER_field_step = 5 } }
-						NOT = { has_state_flag = STALKER_field_work_wait }
+					check_variable = { STALKER_field_case < 4 }
+					OR = {
+						check_variable = { STALKER_field_step = 0 }
+						check_variable = { STALKER_field_step = 3 }
+						check_variable = { STALKER_field_step = 6 }
 					}
-					add_to_variable = { STALKER_field_step = 1 }
-				}
-				controller = { set_temp_variable = { STALKER_field_holder = THIS.id } }
-				if = {
-					limit = { NOT = { check_variable = { STALKER_field_recipient = STALKER_field_holder } } }
-					clr_state_flag = STALKER_field_notice_pending
-				}
-				if = {
-					limit = {
-						check_variable = { STALKER_field_case < 4 }
-						OR = { check_variable = { STALKER_field_step = 0 } check_variable = { STALKER_field_step = 3 } check_variable = { STALKER_field_step = 6 } }
+					OR = {
 						NOT = { has_state_flag = STALKER_field_notice_pending }
+						NOT = { check_variable = { STALKER_field_recipient = STALKER_field_holder } }
 					}
-					set_variable = { STALKER_field_recipient = STALKER_field_holder }
-					set_state_flag = { flag = STALKER_field_notice_pending value = 1 days = 35 }
-					STALKER_dispatch_field_report = yes
 				}
+				set_variable = { STALKER_field_recipient = STALKER_field_holder }
+				set_state_flag = { flag = STALKER_field_notice_pending value = 1 days = 35 }
+				STALKER_dispatch_field_report = yes
 			}
 		}
 	}
@@ -3437,39 +2344,66 @@ STALKER_monthly_field_campaigns_pulse = {
 
 STALKER_dispatch_field_report = {
 	if = {
-		limit = { check_variable = { STALKER_field_case = 1 } check_variable = { STALKER_field_step = 0 } }
+		limit = {
+			check_variable = { STALKER_field_case = 1 }
+			check_variable = { STALKER_field_step = 0 }
+		}
 		controller = { country_event = { id = STALKER.200 days = 1 } }
 	}
-	if = {
-		limit = { check_variable = { STALKER_field_case = 1 } check_variable = { STALKER_field_step = 3 } }
+	else_if = {
+		limit = {
+			check_variable = { STALKER_field_case = 1 }
+			check_variable = { STALKER_field_step = 3 }
+		}
 		controller = { country_event = { id = STALKER.201 days = 1 } }
 	}
-	if = {
-		limit = { check_variable = { STALKER_field_case = 1 } check_variable = { STALKER_field_step = 6 } }
+	else_if = {
+		limit = {
+			check_variable = { STALKER_field_case = 1 }
+			check_variable = { STALKER_field_step = 6 }
+		}
 		controller = { country_event = { id = STALKER.202 days = 1 } }
 	}
-	if = {
-		limit = { check_variable = { STALKER_field_case = 2 } check_variable = { STALKER_field_step = 0 } }
+	else_if = {
+		limit = {
+			check_variable = { STALKER_field_case = 2 }
+			check_variable = { STALKER_field_step = 0 }
+		}
 		controller = { country_event = { id = STALKER.203 days = 1 } }
 	}
-	if = {
-		limit = { check_variable = { STALKER_field_case = 2 } check_variable = { STALKER_field_step = 3 } }
+	else_if = {
+		limit = {
+			check_variable = { STALKER_field_case = 2 }
+			check_variable = { STALKER_field_step = 3 }
+		}
 		controller = { country_event = { id = STALKER.204 days = 1 } }
 	}
-	if = {
-		limit = { check_variable = { STALKER_field_case = 2 } check_variable = { STALKER_field_step = 6 } }
+	else_if = {
+		limit = {
+			check_variable = { STALKER_field_case = 2 }
+			check_variable = { STALKER_field_step = 6 }
+		}
 		controller = { country_event = { id = STALKER.205 days = 1 } }
 	}
-	if = {
-		limit = { check_variable = { STALKER_field_case = 3 } check_variable = { STALKER_field_step = 0 } }
+	else_if = {
+		limit = {
+			check_variable = { STALKER_field_case = 3 }
+			check_variable = { STALKER_field_step = 0 }
+		}
 		controller = { country_event = { id = STALKER.206 days = 1 } }
 	}
-	if = {
-		limit = { check_variable = { STALKER_field_case = 3 } check_variable = { STALKER_field_step = 3 } }
+	else_if = {
+		limit = {
+			check_variable = { STALKER_field_case = 3 }
+			check_variable = { STALKER_field_step = 3 }
+		}
 		controller = { country_event = { id = STALKER.207 days = 1 } }
 	}
-	if = {
-		limit = { check_variable = { STALKER_field_case = 3 } check_variable = { STALKER_field_step = 6 } }
+	else_if = {
+		limit = {
+			check_variable = { STALKER_field_case = 3 }
+			check_variable = { STALKER_field_step = 6 }
+		}
 		controller = { country_event = { id = STALKER.208 days = 1 } }
 	}
 }
@@ -3478,17 +2412,24 @@ STALKER_finish_field_campaign = {
 	add_to_variable = { STALKER_field_case = 1 }
 	set_variable = { STALKER_field_step = 0 }
 	clr_state_flag = STALKER_field_notice_pending
-	clamp_variable = { var = STALKER_zone_activity min = 0 max = 100 }
-	STALKER_clamp_zone_society = yes
-	controller = { STALKER_refresh_zone_administration = yes }
+	STALKER_settle_zone = yes
 }
 
 STALKER_close_field_preparation = {
 	if = {
 		limit = { check_variable = { STALKER_field_case < 4 } }
-		if = { limit = { NOT = { has_variable = STALKER_field_yantar_result } } set_variable = { STALKER_field_yantar_result = 4 } }
-		if = { limit = { NOT = { has_variable = STALKER_field_road_result } } set_variable = { STALKER_field_road_result = 4 } }
-		if = { limit = { NOT = { has_variable = STALKER_field_forest_result } } set_variable = { STALKER_field_forest_result = 4 } }
+		if = {
+			limit = { NOT = { has_variable = STALKER_field_yantar_result } }
+			set_variable = { STALKER_field_yantar_result = 4 }
+		}
+		if = {
+			limit = { NOT = { has_variable = STALKER_field_road_result } }
+			set_variable = { STALKER_field_road_result = 4 }
+		}
+		if = {
+			limit = { NOT = { has_variable = STALKER_field_forest_result } }
+			set_variable = { STALKER_field_forest_result = 4 }
+		}
 		set_variable = { STALKER_field_case = 4 }
 		set_variable = { STALKER_field_step = 0 }
 		clr_state_flag = STALKER_field_work_wait
@@ -3496,24 +2437,25 @@ STALKER_close_field_preparation = {
 	}
 }
 
-STALKER_complete_field_supplies = {
+# STALKER_field_assignment: 1 supply escort, 2 road patrol. Each wait flag times the work, then the cooldown.
+STALKER_complete_field_assignment = {
 	if = {
-		limit = { has_state_flag = STALKER_field_supplies_assigned NOT = { has_state_flag = STALKER_field_supplies_wait } }
-		clr_state_flag = STALKER_field_supplies_assigned
-		clr_state_flag = STALKER_field_recurring_busy
+		limit = {
+			check_variable = { STALKER_field_assignment = 1 }
+			NOT = { has_state_flag = STALKER_field_supplies_wait }
+		}
+		set_variable = { STALKER_field_assignment = 0 }
 		set_state_flag = { flag = STALKER_field_supplies_wait value = 1 days = 180 }
 		add_to_variable = { STALKER_zone_scientists = 5 }
 		add_to_variable = { STALKER_zone_containment = 5 }
-		STALKER_clamp_zone_society = yes
-		controller = { STALKER_refresh_zone_administration = yes }
+		STALKER_settle_zone = yes
 	}
-}
-
-STALKER_complete_field_patrol = {
-	if = {
-		limit = { has_state_flag = STALKER_field_patrol_assigned NOT = { has_state_flag = STALKER_field_patrol_wait } }
-		clr_state_flag = STALKER_field_patrol_assigned
-		clr_state_flag = STALKER_field_recurring_busy
+	else_if = {
+		limit = {
+			check_variable = { STALKER_field_assignment = 2 }
+			NOT = { has_state_flag = STALKER_field_patrol_wait }
+		}
+		set_variable = { STALKER_field_assignment = 0 }
 		set_state_flag = { flag = STALKER_field_patrol_wait value = 1 days = 180 }
 		add_to_variable = { STALKER_zone_bandits = -5 }
 		add_to_variable = { STALKER_zone_activity = -5 }
@@ -3532,238 +2474,73 @@ STALKER_complete_field_patrol = {
 			add_to_variable = { STALKER_zone_freedom = 5 }
 			add_to_variable = { STALKER_zone_duty = -5 }
 		}
-		clamp_variable = { var = STALKER_zone_activity min = 0 max = 100 }
-		STALKER_clamp_zone_society = yes
-		controller = { STALKER_refresh_zone_administration = yes }
+		STALKER_settle_zone = yes
 	}
 }
 
-STALKER_begin_battle_for_the_zone = {
-	for_each_scope_loop = {
-		array = global.STALKER_active_zone_anchors
-		if = {
-			limit = {
-				STALKER_is_active_zone_anchor = yes
-				check_variable = { STALKER_zone_id = 1 }
-			}
-			log = "[GetDateText]: The Battle for the Zone begins in [THIS.GetName]"
-			STALKER_close_field_preparation = yes
-			if = {
+# Polar artifact study
+
+# The samples are lost and the result never comes. The flag outlives the 180-day result event by a day.
+STALKER_end_polar_study = {
+	if = {
+		limit = { has_dynamic_modifier = { modifier = STALKER_polar_artifact_samples } }
+		remove_dynamic_modifier = { modifier = STALKER_polar_artifact_samples }
+	}
+	set_country_flag = { flag = STALKER_polar_study_cut_short value = 1 days = 181 }
+}
+
+# Treaty observers who reach a station during a polar artifact study seize the samples and report them.
+STALKER_polar_study_detected = {
+	STALKER_end_polar_study = yes
+	news_event = STALKER.191
+}
+
+# Optional crossover
+
+# Rare in-joke events, only for players who enable the crossover rule and hold a Zone.
+STALKER_roll_crossover_event = {
+	if = {
+		limit = {
+			has_variable = global.STALKER_alice_choice
+			NOT = { has_global_flag = STALKER_alice_return_wait }
+			NOT = { has_global_flag = STALKER_alice_returned }
+			1221 = { controller = { is_ai = no } }
+		}
+		1221 = {
+			STALKER_target_zone = yes
+			controller = { country_event = STALKER.106 }
+		}
+	}
+	if = {
+		limit = { NOT = { has_global_flag = STALKER_meme_cooldown } }
+		random = {
+			chance = 5
+			random_scope_in_array = {
+				array = global.STALKER_active_zone_anchors
 				limit = {
-					OR = {
-						NOT = { has_variable = STALKER_zone_ward }
-						check_variable = { STALKER_zone_ward < 25 }
+					STALKER_is_managed_zone = yes
+					controller = { is_ai = no }
+				}
+				set_global_flag = { flag = STALKER_meme_cooldown value = 1 days = 180 }
+				STALKER_target_zone = yes
+				if = {
+					limit = {
+						check_variable = { STALKER_zone_id = 27 }
+						NOT = { has_variable = global.STALKER_alice_choice }
+					}
+					controller = { country_event = STALKER.105 }
+				}
+				else = {
+					controller = {
+						random_list = {
+							25 = { country_event = STALKER.100 }
+							25 = { country_event = STALKER.101 }
+							25 = { country_event = STALKER.102 }
+							25 = { country_event = STALKER.103 }
+						}
 					}
 				}
-				set_variable = { STALKER_zone_ward = 25 }
-			}
-			if = {
-				limit = {
-					OR = {
-						NOT = { has_variable = STALKER_zone_spark }
-						check_variable = { STALKER_zone_spark < 15 }
-					}
-				}
-				set_variable = { STALKER_zone_spark = 15 }
-			}
-			if = {
-				limit = { has_global_flag = STALKER_scar_survived }
-				set_variable = { STALKER_zone_spark = { value = STALKER_zone_spark add = 10 clamp = { min = 0 max = 100 } } }
-			}
-			add_to_variable = { STALKER_zone_activity = 20 }
-			add_to_variable = { STALKER_zone_containment = -15 }
-			if = {
-				limit = {
-					check_variable = { STALKER_field_road_result > 0 }
-					check_variable = { STALKER_field_road_result < 4 }
-					NOT = { has_state_flag = STALKER_field_battle_payoff }
-				}
-				set_state_flag = STALKER_field_battle_payoff
-				add_to_variable = { STALKER_zone_containment = 5 }
-			}
-			clamp_variable = { var = STALKER_zone_activity min = 0 max = 100 }
-			STALKER_clamp_zone_society = yes
-			if = {
-				limit = { controller = { exists = yes } }
-				STALKER_target_zone = yes
-				controller = { country_event = STALKER.30 }
 			}
 		}
-	}
-}
-
-STALKER_apply_2022_zone_outcome_profile = {
-	if = {
-		limit = {
-			has_global_flag = STALKER_global_proliferation
-			check_variable = { STALKER_zone_id > 1 }
-			check_variable = { global.STALKER_2022_battle_route = 2 }
-		}
-		add_to_variable = { STALKER_zone_activity = -10 }
-		add_to_variable = { STALKER_zone_containment = 15 }
-	}
-	else_if = {
-		limit = {
-			has_global_flag = STALKER_global_proliferation
-			check_variable = { STALKER_zone_id > 1 }
-			check_variable = { global.STALKER_2022_battle_route = 3 }
-		}
-		add_to_variable = { STALKER_zone_activity = 15 }
-		add_to_variable = { STALKER_zone_containment = -10 }
-	}
-	clamp_variable = { var = STALKER_zone_activity min = 0 max = 100 }
-	STALKER_clamp_zone_society = yes
-}
-
-# The military sealing route ends the crisis without Kaimanov or global proliferation.
-STALKER_trigger_military_sealing_outcome = {
-	set_global_flag = STALKER_2022_outcome_resolved
-	log = "[GetDateText]: STALKER military sealing outcome reached"
-	for_each_scope_loop = {
-		array = global.STALKER_active_zone_anchors
-		if = {
-			limit = {
-				STALKER_is_active_zone_anchor = yes
-				check_variable = { STALKER_zone_id = 1 }
-			}
-			add_to_variable = { STALKER_zone_activity = -20 }
-			add_to_variable = { STALKER_zone_containment = 15 }
-			add_to_variable = { STALKER_zone_stalkers = 10 }
-			clamp_variable = { var = STALKER_zone_activity min = 0 max = 100 }
-			STALKER_clamp_zone_society = yes
-			if = {
-				limit = { controller = { exists = yes } }
-				controller = { STALKER_refresh_zone_administration = yes }
-			}
-		}
-	}
-	news_event = STALKER.36
-}
-
-# Strelok ends the crisis himself. The eighth pod is never entered, and the Zone does not spread.
-STALKER_trigger_strelok_outcome = {
-	set_global_flag = STALKER_2022_outcome_resolved
-	log = "[GetDateText]: STALKER Strelok outcome reached"
-	for_each_scope_loop = {
-		array = global.STALKER_active_zone_anchors
-		if = {
-			limit = {
-				STALKER_is_active_zone_anchor = yes
-				check_variable = { STALKER_zone_id = 1 }
-			}
-			add_to_variable = { STALKER_zone_activity = -30 }
-			add_to_variable = { STALKER_zone_containment = 10 }
-			add_to_variable = { STALKER_zone_stalkers = -15 }
-			add_to_variable = { STALKER_zone_monolith = -20 }
-			clamp_variable = { var = STALKER_zone_activity min = 0 max = 100 }
-			STALKER_clamp_zone_society = yes
-			if = {
-				limit = { controller = { exists = yes } }
-				controller = { STALKER_refresh_zone_administration = yes }
-			}
-		}
-	}
-	news_event = STALKER.39
-}
-
-# Skif spares the Doctor and enters the eighth pod: geographic containment of the original Zone fails.
-STALKER_trigger_kaimanov_outcome = {
-	set_global_flag = STALKER_2022_outcome_resolved
-	set_global_flag = STALKER_kaimanov_outcome
-	log = "[GetDateText]: STALKER Kaimanov outcome reached"
-	news_event = STALKER.31
-	for_each_scope_loop = {
-		array = global.STALKER_active_zone_anchors
-		if = {
-			limit = {
-				STALKER_is_active_zone_anchor = yes
-				check_variable = { STALKER_zone_id = 1 }
-			}
-			add_to_variable = { STALKER_zone_activity = 20 }
-			add_to_variable = { STALKER_zone_containment = -20 }
-			clamp_variable = { var = STALKER_zone_activity min = 0 max = 100 }
-			STALKER_clamp_zone_society = yes
-			if = {
-				limit = { controller = { exists = yes } }
-				STALKER_target_zone = yes
-				controller = { country_event = STALKER.33 }
-			}
-		}
-	}
-	if = {
-		limit = { STALKER_global_zones_enabled = yes }
-		set_global_flag = STALKER_global_proliferation
-		set_variable = { global.STALKER_artifact_price = 0.2 }
-		news_event = { id = STALKER.32 days = 30 }
-		STALKER_schedule_security_council = yes
-	}
-}
-
-STALKER_schedule_2022_aftermath = {
-	for_each_scope_loop = {
-		array = global.STALKER_active_zone_anchors
-		if = {
-			limit = {
-				STALKER_is_active_zone_anchor = yes
-				check_variable = { STALKER_zone_id = 1 }
-			}
-			set_state_flag = { flag = STALKER_2022_aftermath_delay days = 365 value = 1 }
-		}
-	}
-}
-
-STALKER_check_2022_aftermath = {
-	if = {
-		limit = {
-			STALKER_scenario_enabled = yes
-			STALKER_controls_active_zone = yes
-			has_global_flag = STALKER_2022_outcome_resolved
-			NOT = { has_global_flag = STALKER_2022_aftermath_resolved }
-		}
-		every_controlled_state = {
-			limit = {
-				STALKER_is_active_zone_anchor = yes
-				check_variable = { STALKER_zone_id = 1 }
-				NOT = { has_state_flag = STALKER_2022_aftermath_delay }
-				NOT = { has_state_flag = STALKER_2022_aftermath_due }
-			}
-			ROOT = { country_event = STALKER.37 }
-		}
-	}
-}
-
-STALKER_dispatch_2022_aftermath = {
-	for_each_scope_loop = {
-		array = global.STALKER_active_zone_anchors
-		if = {
-			limit = {
-				STALKER_is_active_zone_anchor = yes
-				check_variable = { STALKER_zone_id = 1 }
-				NOT = { has_state_flag = STALKER_2022_aftermath_delay }
-			}
-			set_state_flag = STALKER_2022_aftermath_due
-			if = {
-				limit = { controller = { exists = yes } }
-				STALKER_target_zone = yes
-				controller = { country_event = STALKER.38 }
-			}
-		}
-	}
-}
-
-STALKER_resolve_2022_aftermath = {
-	if = {
-		limit = {
-			has_event_target = STALKER_zone_event_target
-			event_target:STALKER_zone_event_target = {
-				STALKER_is_active_zone_anchor = yes
-				check_variable = { STALKER_zone_id = 1 }
-				has_state_flag = STALKER_2022_aftermath_due
-				is_controlled_by = ROOT
-			}
-		}
-		event_target:STALKER_zone_event_target = { clr_state_flag = STALKER_2022_aftermath_due }
-		set_global_flag = STALKER_2022_aftermath_resolved
-		STALKER_refresh_zone_administration = yes
 	}
 }
