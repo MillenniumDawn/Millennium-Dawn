@@ -578,6 +578,22 @@ def test_self_target_numeric_guard_needs_a_known_comparison(comparison, flags_ca
     )
 
 
+@pytest.mark.parametrize(
+    "loop, hint",
+    [
+        ("every_country = {", "NOT = { tag = ROOT }"),
+        (
+            "for_each_loop = { array = members value = member\n"
+            "set_temp_variable = { influence_target = member }",
+            "check_variable = { var = member value = ROOT.id compare = not_equals }",
+        ),
+    ],
+)
+def test_self_target_message_suggests_a_working_guard(loop, hint):
+    ((_, message),) = V.scan_self_target_text(f"{loop}\n{LOOP_CALL}\n}}")
+    assert message.endswith(f"skip ROOT with limit = {{ {hint} }}")
+
+
 def test_validator_reports_self_target_as_warning(tmp_path):
     nf = tmp_path / "common" / "national_focus"
     nf.mkdir(parents=True)

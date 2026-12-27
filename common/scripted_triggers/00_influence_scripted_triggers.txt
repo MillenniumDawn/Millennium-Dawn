@@ -856,3 +856,494 @@ has_domestic_independence_greater_than = {
 		check_variable = { domestic_influence_amount > temp_value }
 	}
 }
+
+# Purpose: works out what change_influence_percentage shows and applies. Always true, so every line must stay true.
+# A trigger because tooltips run effect scope blocks twice and skip effect loops.
+# Parameters:
+# - percent_change_input: base change in points
+# - tag_index: influencer
+# - influence_target: target
+# Sets influence_result to the final change and influencer_index to the influencer's slot, or -1 without one.
+calculate_influence_change = {
+	set_temp_variable = { influence_result = percent_change_input }
+	set_temp_variable = { influencer_index = -1 }
+	set_temp_variable = { influencer_share = 0 }
+
+	var:influence_target = {
+		if = {
+			limit = {
+				any_of = {
+					array = influence_array
+					value = v
+					index = i
+					check_variable = { v = var:tag_index }
+					set_temp_variable = { influencer_index = i }
+				}
+			}
+			set_temp_variable = { influencer_share = influence_array_val^influencer_index }
+		}
+
+		# Only gains scale: a bigger power should not lose more
+		if = {
+			limit = { check_variable = { percent_change_input > 0 } }
+			var:tag_index = {
+				set_temp_variable = { influence_change = modifier@foreign_influence_modifier }
+				if = {
+					limit = { is_on_same_continent_as = PREV }
+					add_to_temp_variable = { influence_change = modifier@foreign_influence_home_continent_modifier }
+				}
+				else = {
+					add_to_temp_variable = { influence_change = modifier@foreign_influence_continent_modifier }
+				}
+			}
+			subtract_from_temp_variable = { influence_change = modifier@foreign_influence_defense_modifier }
+			apply_influence_special_modifiers = yes
+
+			# One change gains 0.25 to 20 points, up to 100% in total; validate_scripted_params.py flags base values outside that range
+			set_temp_variable = {
+				influence_result = {
+					value = influence_change
+					add = 1
+					multiply = percent_change_input
+					clamp = { min = 0.25 max = 20 }
+					min = { value = 100 subtract = influencer_share }
+				}
+			}
+		}
+	}
+}
+
+# Purpose: adds the per-country modifiers to influence_change. Always true.
+# Runs in the target's scope, with the influencer in tag_index.
+apply_influence_special_modifiers = {
+	# How-to: gate on the influencer (tag_index) or the target (original_tag, = current scope),
+	# then check the target's idea. Add the delta to influence_change. Only the matching branch runs.
+
+	if = {
+		limit = {
+			OR = {
+				AND = {
+					check_variable = { tag_index = global.usd_issuer }
+					has_idea = us_dollar
+				}
+				AND = {
+					check_variable = { tag_index = global.eur_issuer }
+					has_idea = euro
+				}
+				AND = {
+					check_variable = { tag_index = global.cny_issuer }
+					OR = { has_idea = chinese_yuan has_idea = chinese_yuan_2 has_idea = chinese_yuan_3 }
+				}
+				AND = {
+					check_variable = { tag_index = global.rub_issuer }
+					has_idea = russia_rouble
+				}
+				AND = {
+					check_variable = { tag_index = global.jpy_issuer }
+					has_idea = japanese_yen
+				}
+				AND = {
+					check_variable = { tag_index = global.gbp_issuer }
+					has_idea = british_pound
+				}
+				AND = {
+					check_variable = { tag_index = global.chf_issuer }
+					has_idea = swiss_frank
+				}
+				AND = {
+					check_variable = { tag_index = global.nlg_issuer }
+					has_idea = gulden
+				}
+				AND = {
+					check_variable = { tag_index = global.brl_issuer }
+					has_idea = brazilian_real
+				}
+				AND = {
+					check_variable = { tag_index = global.dem_issuer }
+					has_idea = deutsche_mark
+				}
+			}
+			NOT = { uses_own_reserve_currency = yes }
+		}
+		add_to_temp_variable = { influence_change = 0.03 }
+	}
+
+	# -- Influencer-specific (only the matching tag_index branch evaluates) --
+	if = { limit = { check_variable = { tag_index = ISR } }
+		if = { limit = { has_idea = full_isr_boycotte } add_to_temp_variable = { influence_change = -0.10 } }
+		if = { limit = { has_idea = pol_isr_boycotte } add_to_temp_variable = { influence_change = -0.05 } }
+	}
+	else_if = { limit = { check_variable = { tag_index = USA } }
+		if = { limit = { has_idea = USA_usaid } add_to_temp_variable = { influence_change = 0.05 } }
+	}
+	else_if = { limit = { check_variable = { tag_index = FRA.id } }
+		if = { limit = { OR = { has_idea = cfa_franc has_idea = cfa_franc_2 } } add_to_temp_variable = { influence_change = 0.10 } }
+		if = { limit = { has_idea = the_eco } add_to_temp_variable = { influence_change = 0.12 } }
+		if = { limit = { has_dynamic_modifier = { modifier = AFRICA_idea_nepad_modifier } } add_to_temp_variable = { influence_change = 0.10 } }
+	}
+	else_if = { limit = { check_variable = { tag_index = PER } }
+		if = { limit = { has_idea = IRQ_expulsion_of_iranian_idea } add_to_temp_variable = { influence_change = -0.15 } }
+	}
+	else_if = { limit = { check_variable = { tag_index = CHI } }
+		if = { limit = { has_idea = NKO_china_economic_assistant } add_to_temp_variable = { influence_change = 0.5 } }
+		if = { limit = { OR = { has_idea = SOV_foreign_chinacars_idea has_idea = SOV_foreign_chinacars_idea1 has_idea = SOV_foreign_chinacars_idea2 } } add_to_temp_variable = { influence_change = 0.03 } }
+	}
+	else_if = { limit = { check_variable = { tag_index = SOV } }
+		if = {
+			limit = {
+				OR = {
+					has_idea = PMR_gazprom_gaz
+					has_idea = PMR_ruble_efffect_idea
+					has_idea = PMR_russian_legacy
+					has_idea = SOV_IRQ_base
+					has_idea = SOV_nord_stream_idea
+					has_idea = SOV_nord_stream2_idea
+					has_idea = SOV_blue_stream_idea
+					has_idea = SOV_turkey_stream_idea
+					has_idea = PMR_14_army
+					AND = {
+						has_completed_focus = PMR_sov_invest
+						NOT = { has_country_flag = PMR_sov_invest }
+					}
+					has_idea = USR_parlament_idea
+					has_idea = USR_gos_sovet_idea
+					has_idea = USR_council_ministers_idea
+					has_idea = USR_money_palata_idea
+					has_idea = USR_eternal_commitie_idea
+					has_idea = USR_valute_idea
+					has_idea = USR_civils_idea
+					has_idea = USR_economic_space_idea
+					has_idea = BUL_lukoil_russian_idea
+					has_idea = BUL_lukoil_russian_idea1
+				}
+			}
+			add_to_temp_variable = { influence_change = 0.15 }
+		}
+	}
+	else_if = { limit = { check_variable = { tag_index = GRE } }
+		if = { limit = { has_idea = GRE_enosis_campaign_idea } add_to_temp_variable = { influence_change = 0.15 } }
+		if = { limit = { has_idea = GRE_enosis_campaign_idea_2 } add_to_temp_variable = { influence_change = 0.20 } }
+	}
+	else_if = { limit = { check_variable = { tag_index = JAP } }
+		if = { limit = { JAP = { has_completed_focus = JAP_cool_japan_doctrine } } add_to_temp_variable = { influence_change = 0.10 } }
+		if = { limit = { JAP = { has_completed_focus = JAP_gross_national_cool } } add_to_temp_variable = { influence_change = 0.05 } }
+	}
+	else_if = { limit = { check_variable = { tag_index = ENG } }
+		if = { limit = { has_dynamic_modifier = { modifier = Commonwealth_member_modifier } } add_to_temp_variable = { influence_change = 0.10 } }
+	}
+	else_if = { limit = { check_variable = { tag_index = HLS } }
+		if = { limit = { has_idea = christian HLS = { has_idea = HLS_idea_holy_see } } add_to_temp_variable = { influence_change = 0.10 } }
+	}
+
+	# -- Multi-influencer / influencer-property (independent, always checked) --
+	if = {
+		limit = {
+			OR = { check_variable = { tag_index = PER } check_variable = { tag_index = USA } }
+			has_idea = IRQ_expulsion_of_foreigners_idea
+		}
+		add_to_temp_variable = { influence_change = -0.25 }
+	}
+	if = {
+		limit = {
+			OR = { check_variable = { tag_index = ISR } check_variable = { tag_index = USA } }
+			has_idea = PER_strength_of_our_lobby
+		}
+		add_to_temp_variable = { influence_change = -0.25 }
+	}
+	if = {
+		limit = {
+			has_idea = sunni
+			var:tag_index = { has_idea = muslim_brotherhood_faction_member }
+		}
+		add_to_temp_variable = { influence_change = 0.10 }
+	}
+	# Intel on Target
+	if = { limit = { has_dlc = "La Resistance" }
+		if = { limit = { var:tag_index = { check_variable = { civilian_intel@PREV > 75 } } }
+			add_to_temp_variable = { influence_change = 0.10 }
+		}
+	}
+
+	# -- Target-specific (only the matching original_tag block evaluates) --
+	if = {
+		limit = {
+			original_tag = ARM
+		}
+		if = {
+			limit = {
+				OR = {
+					check_variable = { ARM_econ_grand_tobacco_level > 0 }
+					check_variable = { ARM_econ_masis_tobacco_level > 0 }
+				}
+				check_variable = { tag_index = CAN }
+			}
+			add_to_temp_variable = { influence_change = 0.10 }
+		}
+		if = {
+			limit = {
+				OR = {
+					check_variable = { ARM_econ_hsbc_level > 0 }
+					check_variable = { ARM_econ_education_brit_level > 0 }
+				}
+				check_variable = { tag_index = ENG }
+			}
+			add_to_temp_variable = { influence_change = 0.10 }
+		}
+		if = {
+			limit = {
+				OR = {
+					check_variable = { ARM_econ_ycrdi_level > 0 }
+					has_idea = ARM_Eraz_idea
+					check_variable = { ARM_econ_education_mgu_level > 0 }
+				}
+				check_variable = { tag_index = SOV }
+			}
+			add_to_temp_variable = { influence_change = 0.10 }
+		}
+		if = {
+			limit = {
+				has_idea = CHE_republic_rf
+				check_variable = { tag_index = SOV }
+			}
+			add_to_temp_variable = { influence_change = 0.99 }
+		}
+		if = {
+			limit = {
+				check_variable = { ARM_econ_shoghakn_level = 2 }
+				check_variable = { tag_index = ISR }
+			}
+			add_to_temp_variable = { influence_change = 0.10 }
+		}
+		if = {
+			limit = {
+				check_variable = { ARM_econ_veon_level > 0 }
+				check_variable = { tag_index = HOL }
+			}
+			add_to_temp_variable = { influence_change = 0.10 }
+		}
+		if = {
+			limit = {
+				has_idea = ARM_armbel_trade_center
+				check_variable = { tag_index = BLR }
+			}
+			add_to_temp_variable = { influence_change = 0.10 }
+		}
+		if = {
+			limit = {
+				OR = {
+					check_variable = { ARM_econ_it_level > 1 }
+					check_variable = { ARM_econ_education_aua_level > 0 }
+					has_idea = ARM_usa_embaracy_idea
+				}
+				check_variable = { tag_index = USA }
+			}
+			add_to_temp_variable = { influence_change = 0.10 }
+		}
+		if = {
+			limit = {
+				has_idea = ARM_usa_ngo_leave_idea
+				check_variable = { tag_index = USA }
+			}
+			add_to_temp_variable = { influence_change = -0.15 }
+		}
+		if = {
+			limit = {
+				has_idea = ARM_zhirayr_no_russian_idea
+				check_variable = { tag_index = SOV }
+			}
+			add_to_temp_variable = { influence_change = -0.15 }
+		}
+		if = {
+			limit = {
+				OR = {
+					check_variable = { ARM_econ_education_erasmus_level > 0 }
+					has_idea = ARM_armenian_foreign_legion_idea
+					check_variable = { ARM_econ_education_france_level > 0 }
+				}
+				check_variable = { tag_index = FRA }
+			}
+			add_to_temp_variable = { influence_change = 0.10 }
+		}
+		if = {
+			limit = {
+				check_variable = { ARM_econ_education_erasmus_level > 0 }
+				check_variable = { tag_index = GER }
+			}
+			add_to_temp_variable = { influence_change = 0.10 }
+		}
+
+	}
+
+	if = {
+		limit = {
+			original_tag = PMR
+		}
+		if = {
+			limit = {
+				has_completed_focus = PMR_ge_invest
+				NOT = { has_country_flag = PMR_ger_invest }
+				check_variable = { tag_index = GER }
+			}
+			add_to_temp_variable = { influence_change = 0.10 }
+		}
+
+		if = {
+			limit = {
+				has_completed_focus = PMR_ita_invest
+				NOT = { has_country_flag = PMR_ita_invest }
+				check_variable = { tag_index = ITA }
+			}
+			add_to_temp_variable = { influence_change = 0.10 }
+		}
+
+		if = {
+			limit = {
+				has_completed_focus = PMR_rom_invest
+				NOT = { has_country_flag = PMR_rom_invest }
+				check_variable = { tag_index = ROM }
+			}
+			add_to_temp_variable = { influence_change = 0.10 }
+		}
+
+		if = {
+			limit = {
+				has_completed_focus = PMR_aus_invest
+				NOT = { has_country_flag = PMR_aus_invest }
+				check_variable = { tag_index = AUS }
+			}
+			add_to_temp_variable = { influence_change = 0.10 }
+		}
+		if = {
+			limit = {
+				has_completed_focus = PMR_hun_invest
+				NOT = { has_country_flag = PMR_hun_invest }
+				check_variable = { tag_index = HUN }
+			}
+			add_to_temp_variable = { influence_change = 0.10 }
+		}
+
+		if = {
+			limit = {
+				has_completed_focus = PMR_ukr_invest
+				NOT = { has_country_flag = PMR_ukr_invest }
+				check_variable = { tag_index = UKR }
+			}
+			add_to_temp_variable = { influence_change = 0.10 }
+		}
+		if = {
+			limit = {
+				has_idea = PMR_chinese_economic
+				check_variable = { tag_index = CHI }
+			}
+			add_to_temp_variable = { influence_change = 0.15 }
+		}
+		if = {
+			limit = {
+				has_idea = PMR_inter_rao
+				check_variable = { tag_index = SOV }
+			}
+			add_to_temp_variable = { influence_change = 0.10 }
+		}
+		if = {
+			limit = {
+				OR = {
+					has_idea = PMR_reform_debuff1
+					has_idea = PMR_annex_efffect_idea1
+					has_idea = PMR_army_efffect_idea1
+				}
+				check_variable = { tag_index = MLV }
+			}
+			add_to_temp_variable = { influence_change = 0.15 }
+		}
+		if = {
+			limit = {
+				OR = {
+					has_idea = PMR_ukr_army
+					has_idea = PMR_grivna_efffect_idea
+				}
+				check_variable = { tag_index = UKR }
+			}
+			add_to_temp_variable = { influence_change = 0.15 }
+		}
+	}
+
+	if = {
+		limit = {
+			OR = {
+				original_tag = BLR
+				original_tag = UKR
+			}
+			has_idea = ARM_zhirayr_in_blr_ukr_idea
+			check_variable = { tag_index = ARM }
+		}
+		add_to_temp_variable = { influence_change = 0.10 }
+	}
+
+
+	if = {
+		limit = {
+			original_tag = TAJ
+		}
+		if = {
+			limit = {
+				has_idea = TAJ_tajik_barrier2
+				check_variable = { tag_index = SOV }
+			}
+			add_to_temp_variable = { influence_change = -0.25 }
+		}
+
+		if = {
+			limit = {
+				OR = {
+					has_idea = TAJ_201st_base
+					has_idea = TAJ_201st_base_upgrade
+				}
+				check_variable = { tag_index = SOV }
+			}
+			add_to_temp_variable = { influence_change = 0.30 }
+		}
+
+		if = {
+			limit = {
+				has_idea = TAJ_201st_base_usa
+				check_variable = { tag_index = USA }
+			}
+			add_to_temp_variable = { influence_change = 0.15 }
+		}
+		if = {
+			limit = {
+				has_idea = TAJ_201st_base_raj
+				check_variable = { tag_index = RAJ }
+			}
+			add_to_temp_variable = { influence_change = 0.15 }
+		}
+		if = {
+			limit = {
+				has_idea = TAJ_201st_base_chi
+				check_variable = { tag_index = CHI }
+			}
+			add_to_temp_variable = { influence_change = 0.15 }
+		}
+
+		if = {
+			limit = {
+				has_idea = TAJ_gulfs_bankroll_idea
+				check_variable = { tag_index = SAU }
+			}
+			add_to_temp_variable = { influence_change = 0.15 }
+		}
+	}
+
+	if = {
+		limit = {
+			original_tag = PER
+			has_idea = PER_fighting_colonialism
+			OR = {
+				check_variable = { tag_index = SOV }
+				check_variable = { tag_index = USA }
+				check_variable = { tag_index = ENG }
+			}
+		}
+		add_to_temp_variable = { influence_change = -0.25 }
+	}
+}

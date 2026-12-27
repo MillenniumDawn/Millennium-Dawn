@@ -10,6 +10,10 @@ Scripted effects library: `docs/src/content/resources/scripted-effects-reference
   `tools/linting/fix_log_ids.py` fixes copied log ids.
 - Only an option that runs effects gets a log. Omit a log-only `immediate` block.
 - Logs name countries with `GetTag`, never `GetName`. A state or character keeps `GetName`.
+- The engine checks an event's `trigger` on every fire, from script too. It reads a
+  delayed event's trigger on arrival, not when it is queued.
+- Put a condition every option needs in the event `trigger`, not in each option. An event
+  whose options are all hidden still opens, with no way to answer it.
 - `fire_only_once = yes` does not stop an on_action from firing the event again. Guard
   in the caller's `limit`, on state the event changes or on a flag set at queue time.
 - Only news events use `major = yes`. Fire one broadcast, never one per country
@@ -313,6 +317,13 @@ per-category variables at the delivery site and fire one report. Worked example:
   fired at `days = N`. An untimed flag wedges the system the first time an event drops.
 - Skip the event for AI owners and clear the accumulators.
 - Use `minor_flavor = yes` on the report.
+
+## Logging
+
+Log an option that has effects, once, with its own id. Do not add a second log in the
+`immediate`, in a hidden event, or in a scripted effect the option calls. A scripted
+effect logs only a rare change that no option or decision records, such as a system
+turning on.
 
 ## Reuse effect tooltips
 

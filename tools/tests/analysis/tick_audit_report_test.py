@@ -616,6 +616,35 @@ def test_count_statements_counts_effects_and_checks():
     assert ta.count_statements("limit = { has_war = yes }\nadd_stability = 0.01") == 3
 
 
+def test_count_statements_discounts_math_expressions():
+    expression = "{ value = a add = { value = b multiply = c } }"
+    # 2 effect ops at full weight, 4 expression ops at 0.75.
+    assert ta.count_statements("set_variable = { x = " + expression + " }") == 5
+    long_form = "set_variable = { var = x value = " + expression + " }"
+    assert ta.count_statements(long_form) == 6
+    # check_expr is itself the expression, so only its own key keeps full weight.
+    assert (
+        ta.count_statements("check_expr = { value = a multiply = b less_than = 1 }")
+        == 3
+    )
+
+
+def test_count_statements_keeps_full_weight_outside_expressions():
+    flag = "set_country_flag = { flag = f value = 1 days = 30 }"
+    assert ta.count_statements(flag) == 4
+    assert ta.count_statements("set_variable = { x = { value = a add = b") == 4
+
+
+def test_folding_a_chain_into_an_expression_lowers_ops():
+    chain = (
+        "set_temp_variable = { t = a }\n"
+        "multiply_temp_variable = { t = b }\n"
+        "add_to_variable = { x = t }"
+    )
+    folded = "add_to_variable = { x = { value = a multiply = b } }"
+    assert ta.count_statements(folded) < ta.count_statements(chain)
+
+
 def test_parse_int_rejects_non_numeric():
     assert ta._parse_int("12") == 12
     assert ta._parse_int("ROOT.timer_var") is None

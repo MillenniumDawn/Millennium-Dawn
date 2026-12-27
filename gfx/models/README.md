@@ -42,6 +42,10 @@ pdxmesh = {
 
 For a missing normal or specular map, reuse a shared one: `basic_normal.dds` and `basic_specular.dds` for units, and `MD_building_normaltex.dds` and `MD_building_speculartex.dds` for buildings.
 
+## Check animated models
+
+Follow [Check Animated Seams](../../docs/src/content/resources/3d-model-performance-guidelines.md#check-animated-seams) for source-matched poses, wrist close-ups, equipment checks and map views. Use `optimise_models.py pose` to locate exposed background and separating skin vertices before rendering. Keep the high-fidelity piece when a cut breaks motion or shading.
+
 ## Checking your work
 
 The `md-validate-mesh-textures` pre-commit hook runs when you stage anything under `gfx/`. To run it by hand:

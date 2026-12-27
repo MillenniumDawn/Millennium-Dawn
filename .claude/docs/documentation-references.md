@@ -48,6 +48,12 @@ Docs hold rules, shapes, and traps. Open backlogs, finding counts, and change hi
 go in GitHub issues and commit messages, not in a doc. Do not copy inventories the
 script files already hold, and do not cite line numbers.
 
+Never commit playtest plans, acceptance or smoke checklists, test run sheets, console
+debug recipes, log-code tables, or port status. They go in the PR or issue. Do not write
+a design or architecture doc for one system. Its code is the reference. List every
+file in `.claude/docs/` in the table below. `python3 .claude/check_skills.py` fails on
+one that is missing. If a doc is not worth a row, delete it.
+
 Write the answer or action first where useful. Keep prose terse and tables readable
 in plaintext: pad columns using the repo's Prettier settings and keep each whole
 padded row within 100 characters. Shorten cells or use a list instead of a wide table.
@@ -55,7 +61,7 @@ For website frontmatter, headings, and links, read `docs/CONTRIBUTING.md`.
 
 ### Naming Scheme
 
-Most filenames end in one of four suffixes: `-reference` (structure or valid-key lookup), `-rules` (must-follow conventions), `-patterns` (recipe/refactor catalogs), or `-system` (subsystem architecture). A few docs use a plain descriptive name when none of those fit.
+Most filenames end in one of four suffixes: `-reference` (structure or valid-key lookup), `-rules` (must-follow conventions), `-patterns` (recipe/refactor catalogs), or `-system` (rules and traps for a shared engine system). A few docs use a plain descriptive name when none of those fit.
 
 All files below live in `.claude/docs/`.
 
@@ -67,7 +73,6 @@ All files below live in `.claude/docs/`.
 | `bug-patterns.md`                | Known bug patterns: scan signatures, diff-review questions   |
 | `content-guidelines.md`          | Review sweeps and links to the team checklist                |
 | `counter-terrorism-reference.md` | CT slots, lifecycle, country coverage, cadence, recipients   |
-| `debug-commands.md`              | Console recipes for testing MD systems (EU/USoE focus)       |
 | `decision-reference.md`          | Decision structure, targeted-decision perf, examples         |
 | `diplomatic-action-reference.md` | Scripted diplomatic actions: files, ROOT/THIS/PREV scopes    |
 | `dynamic-modifier-tooltips.md`   | `adds_` vs `modifies_dynamic_modifier_tt` tooltips           |
@@ -81,11 +86,12 @@ All files below live in `.claude/docs/`.
 | `idea-reference.md`              | Idea structure: pictures, tiered naming, `name =` gotchas    |
 | `known-false-positives.md`       | Intentional bug-lookalikes; review agents must skip them     |
 | `loading-screen-system.md`       | Loading rotation vs menu picker, `GFX_<x>_small`, generator  |
-| `loc-smoke-checklist.md`         | In-game checks for dynamic loc that tests cannot prove       |
 | `localisation-rules.md`          | English `.yml` rules: BOM, file naming, key formatting       |
+| `map-mode-reference.md`          | Map mode colors and palettes, including colorblind rules     |
 | `md-custom-modifiers.md`         | Where custom modifier keys live; faction opinion keys        |
 | `meta-effect-patterns.md`        | `meta_effect`/`meta_trigger` dispatch; `[!]` tooltips        |
 | `mio-reference.md`               | MIO structure, per-block modifier keys, trait-grid rules     |
+| `model-optimization.md`          | Mesh cut tools, weight gates, hidden faces, #7289 lessons    |
 | `music-system.md`                | Stations, playlists, chance weights, radio GUI wiring        |
 | `namelist-reference.md`          | Division/ship name-list files and mandatory groups           |
 | `oob-design-reference.md`        | Land OOB design and stockpiling equipment from removed units |

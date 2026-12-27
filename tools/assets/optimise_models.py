@@ -8,6 +8,8 @@ Run the steps in order. Work happens in
     optimise RUN             repair and simplify to the triangle budget
     render RUN               Blender renders, metrics and one before/after sheet
     apply RUN ID...          copy accepted models into gfx/ and check them
+    pose CLIP SAMPLE FILE... compare skinned meshes at one zero-based sample
+    check ORIGINAL RESULT    weight and integrity of a mesh made any other way
 
 INPUT is a .mesh file or folder (absolute, repo-relative or relative to
 gfx/models/units/) or a pdxmesh name from gfx/entities. Needs numpy, scipy,
@@ -25,6 +27,7 @@ import shutil
 import subprocess
 import sys
 import time
+from collections import ChainMap
 from pathlib import Path
 
 import audit_models
@@ -122,13 +125,6 @@ def geometry_key(root):
     return digest.hexdigest()
 
 
-def _texture_index():
-    index = {}
-    for path in (REPO_ROOT / "gfx").rglob("*.dds"):
-        index.setdefault(path.name.lower(), str(path))
-    return index
-
-
 def textures(root, rel_path, index):
     """Diffuse texture per drawn part: next to the mesh first, then anywhere in gfx/."""
     found = {}
@@ -139,10 +135,9 @@ def textures(root, rel_path, index):
         if not names:
             continue
         name = names[0].rstrip(b"\0").decode("latin-1")
-        local = folder / name
-        path = str(local) if local.is_file() else index.get(name.lower())
+        path = mesh_review.texture_path(folder, name, index)
         if path:
-            found[str(number)] = path
+            found[str(number)] = str(path)
     return found
 
 
@@ -188,7 +183,7 @@ def prepare(args):
     run = RUNS / name
     if (run / "manifest.json").exists():
         raise SystemExit(f"Run {name} already exists")
-    texture_index = _texture_index()
+    texture_index = mesh_review.texture_index(REPO_ROOT / "gfx")
     items, by_key, skipped = [], {}, []
     for rel_path in paths:
         data = (REPO_ROOT / rel_path).read_bytes()
@@ -340,11 +335,12 @@ def _after_hash(run, item):
     return hashlib.sha256((run / "after" / item["rel"]).read_bytes()).hexdigest()
 
 
-def measure(run, item):
+def measure(run, item, texture_checks):
     """Metrics for one model, saved to metrics/<id>.json."""
     from PIL import Image
 
     shapes = _shapes(run, item)
+    item["triangles_after"] = len(shapes[1][1])
     metrics = {
         "triangles": [item["triangles_before"], item["triangles_after"]],
         "after_sha256": _after_hash(run, item),
@@ -375,9 +371,11 @@ def measure(run, item):
     metrics["ssim_mean"] = round(sum(v["ssim"] for v in views) / len(views), 4)
     renders = run / "renders" / item["id"]
     checks = [
-        _read_json(renders / f"{side}_checks.json") for side in ("before", "after")
+        _read_json(renders / f"{side}_checks.json") | texture_checks[side]
+        for side in ("before", "after")
     ]
     metrics["intersection_share"] = [c["intersection_share"] for c in checks]
+    metrics["weight"] = [{key: c[key] for key in WEIGHT_KEYS} for c in checks]
     metrics["limit"] = limit_of(item)
     metrics["shape_spots"] = spots
     metrics["check_failures"] = mesh_review.gate(
@@ -388,6 +386,14 @@ def measure(run, item):
     return metrics
 
 
+WEIGHT_KEYS = (
+    "gpu_vertices",
+    "vertices_per_triangle",
+    "inverted_faces",
+    "duplicate_faces",
+    "uv_coverage",
+    "texture_bytes",
+)
 CHECK_COLOURS = {
     "pass": (70, 160, 70),
     "fail": (200, 60, 60),
@@ -407,9 +413,9 @@ def _closeup(image):
         min(right + pad, image.size[0]),
         min(bottom + pad, image.size[1]),
     )
-    scale = TILE * 4 / (box[2] - box[0])
+    scale = TILE * len(mesh_pack.VIEWS) / (box[2] - box[0])
     crop = image.crop(box)
-    crop = crop.resize((TILE * 4, round(crop.size[1] * scale)))
+    crop = crop.resize((TILE * len(mesh_pack.VIEWS), round(crop.size[1] * scale)))
     tile = Image.new("RGBA", crop.size, (225, 225, 225, 255))
     tile.alpha_composite(crop)
     return tile, box, scale
@@ -427,6 +433,24 @@ def _mark(tile, spots, scale, origin=(0, 0)):
         draw.rectangle(corners, outline=(230, 30, 30, 255), width=2)
 
 
+def _weight_line(weight):
+    """GPU vertices, vertices per triangle and texture use, before -> after."""
+    before, after = weight
+    memory = [
+        "unknown" if w["texture_bytes"] is None else f"{w['texture_bytes']:,}"
+        for w in weight
+    ]
+    return (
+        f"GPU vertices {before['gpu_vertices']:,} -> {after['gpu_vertices']:,}"
+        f"   per triangle {before['vertices_per_triangle']:.2f} ->"
+        f" {after['vertices_per_triangle']:.2f}   inverted faces"
+        f" {before['inverted_faces']:,} -> {after['inverted_faces']:,}"
+        f"   duplicate faces {before['duplicate_faces']:,} -> {after['duplicate_faces']:,}"
+        f"   texture used {before['uv_coverage']:.0%} -> {after['uv_coverage']:.0%}"
+        f"   bytes {memory[0]} -> {memory[1]}"
+    )
+
+
 def compose_sheet(run, item, metrics):
     """One picture per model: before and after, shaded and wire, plus the checks."""
     import textwrap
@@ -441,7 +465,8 @@ def compose_sheet(run, item, metrics):
             f"{item['budget']:,}, limit {limit_of(item):,})   silhouette "
             f"{metrics['silhouette_iou_min']:.3f}   SSIM {metrics['ssim_mean']:.3f}",
             None,
-        )
+        ),
+        (_weight_line(metrics["weight"]), None),
     ]
     failures = metrics.get("check_failures", [])
     if failures:
@@ -455,7 +480,7 @@ def compose_sheet(run, item, metrics):
             (
                 "Checks passed: within the limit, closed like the original, "
                 "no new parts cutting through each other, texture not smeared, "
-                "same shape up close",
+                "same shape up close, no more vertices or broken faces",
                 CHECK_COLOURS["pass"],
             )
         )
@@ -465,14 +490,16 @@ def compose_sheet(run, item, metrics):
     closeup_height = sum(c[0].size[1] for c in closeups)
     sheet = Image.new(
         "RGBA",
-        (TILE * 4, header + TILE * 4 + closeup_height),
+        (TILE * len(mesh_pack.VIEWS), header + TILE * 4 + closeup_height),
         (70, 70, 70, 255),
     )
     draw = ImageDraw.Draw(sheet)
     for number, (line, colour) in enumerate(lines):
         top = 6 + 28 * number
         if colour:
-            draw.rectangle((0, top, TILE * 4, top + 28), fill=colour + (255,))
+            draw.rectangle(
+                (0, top, TILE * len(mesh_pack.VIEWS), top + 28), fill=colour + (255,)
+            )
         draw.text((10, top + 4), line, fill="white", font=font)
     shapes = _shapes(run, item)
     labels = ("BEFORE", "AFTER", "BEFORE wire", "AFTER wire")
@@ -513,18 +540,32 @@ def render(args):
     if not items:
         raise SystemExit("Nothing to render: run optimise first")
     jobs = []
+    texture_checks = {}
+    shared = mesh_review.texture_index(REPO_ROOT / "gfx")
     for item in items:
         out = run / "renders" / item["id"]
+        source = (REPO_ROOT / item["rel"]).parent
+        local = {p.name.lower(): p for p in source.glob("*.dds", case_sensitive=False)}
+        index = ChainMap(local, shared)
+        texture_checks[item["id"]] = {}
         for side in ("before", "after"):
-            done = (out / "before_front.png").exists() and (
-                out / "before_checks.json"
-            ).exists()
-            if side == "before" and done:
-                continue
+            path = run / side / item["rel"]
+            root = pdx_mesh.parse(path.read_bytes())
+            texture_checks[item["id"]][side] = mesh_review.texture_report(
+                root, path, index
+            )
+            if side == "before":
+                views = [v[0] for v in mesh_pack.VIEWS]
+                if not all(name in item["frame"]["views"] for name in views):
+                    item["frame"] = mesh_pack.frame(mesh_review.geometry(root)[0])
+                elif (out / "before_checks.json").is_file() and all(
+                    (out / f"before_{name}.png").is_file() for name in views
+                ):
+                    continue
             jobs.append(
                 {
-                    "mesh": str(run / side / item["rel"]),
-                    "textures": item["textures"],
+                    "mesh": str(path),
+                    "textures": textures(root, path, index),
                     "frame": item["frame"],
                     "out": str(out),
                     "label": side,
@@ -558,7 +599,7 @@ def render(args):
         print(result.stdout[-3000:], result.stderr[-3000:], file=sys.stderr)
         raise SystemExit("Blender render failed")
     for item in items:
-        metrics = measure(run, item)
+        metrics = measure(run, item, texture_checks[item["id"]])
         item["status"] = "rendered"
         sheet = compose_sheet(run, item, metrics)
         print(
@@ -636,6 +677,60 @@ def apply(args):
     return 1 if failed or missing else 0
 
 
+def check(args):
+    """Compare a mesh built outside this pipeline (Blender, a bake, a remodel)
+    with its original: what the game relies on, and per-instance weight."""
+    meshes = []
+    for path in (args.original, args.result):
+        try:
+            root = pdx_mesh.parse(Path(path).read_bytes())
+        except (OSError, pdx_mesh.MeshParseError) as exc:
+            print(f"FAILED: {path}: {exc}")
+            return 1
+        findings = audit_models.mesh_findings(root)
+        if audit_models.unsafe_geometry(findings):
+            for name, count in sorted(findings.items()):
+                print(f"FAILED: {path}: broken mesh data: {name} x{count}")
+            return 1
+        meshes.append((path, root, findings))
+    index = mesh_review.texture_index(REPO_ROOT / "gfx")
+    sides = []
+    for path, root, _ in meshes:
+        positions, triangles, uv = mesh_review.geometry(root)
+        found = mesh_review.weight(root) | mesh_review.topology(positions, triangles)
+        found["uv_coverage"] = mesh_review.uv_coverage(uv, triangles)
+        found.update(mesh_review.texture_report(root, path, index))
+        sides.append(found)
+    before, after = sides
+    for key in ("triangles", *WEIGHT_KEYS):
+        values = ["unknown" if s[key] is None else f"{s[key]:,}" for s in sides]
+        print(f"{key:>22}: {values[0]:>12} -> {values[1]:>12}")
+    (_, original, _), (_, result, broken) = meshes
+    problems = mesh_review.integrity(original, result)
+    problems += [
+        f"broken mesh data: {name} x{count}" for name, count in sorted(broken.items())
+    ]
+    problems += mesh_review.weight_failures(before, after)
+    for problem in problems:
+        print(f"FAILED: {problem}")
+    if not problems:
+        print("weight and integrity checks passed; still render it and look")
+    return 1 if problems else 0
+
+
+def pose(args):
+    import mesh_pose
+
+    try:
+        report = mesh_pose.review(
+            args.meshes, args.clip, args.sample, args.view, args.crop
+        )
+    except (OSError, ValueError, KeyError, IndexError, AttributeError) as exc:
+        raise SystemExit(f"Cannot screen pose: {exc}") from exc
+    print(json.dumps(report, indent=2))
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
@@ -655,6 +750,28 @@ def main(argv=None):
     step.add_argument("run")
     step.add_argument("ids", nargs="+")
     step.set_defaults(handler=apply)
+    step = commands.add_parser("check")
+    step.add_argument("original")
+    step.add_argument("result")
+    step.set_defaults(handler=check)
+    step = commands.add_parser("pose", help="advisory opaque geometry comparison")
+    step.add_argument("clip", help="local .anim with matching joints")
+    step.add_argument("sample", type=int, help="zero-based frame number")
+    step.add_argument(
+        "meshes", nargs="+", help="original first, then comparison meshes"
+    )
+    step.add_argument(
+        "--view", choices=[v[0] for v in mesh_pack.VIEWS], default="front"
+    )
+    step.add_argument(
+        "--crop",
+        nargs=4,
+        type=int,
+        default=[0, 0, 1024, 1024],
+        metavar=("X", "Y", "RIGHT", "BOTTOM"),
+        help="half-open box on the 1024 px original frame",
+    )
+    step.set_defaults(handler=pose)
     args = parser.parse_args(argv)
     return args.handler(args)
 

@@ -39,6 +39,6 @@ def test_unknown_version_is_rejected(tmp_path, monkeypatch):
     U._load_validation_config.cache_clear()
     try:
         with pytest.raises(ValueError, match="expected version 1"):
-            U.validation_config("validate_ideas", "vanilla_idea_prefixes")
+            U.validation_config("validate_ideas", "equipment_bonus_instant_exempt")
     finally:
         U._load_validation_config.cache_clear()

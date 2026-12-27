@@ -48,12 +48,27 @@ other. Pick a `name = X` nothing else uses, even when the display text matches.
 - Use a real apostrophe, not a backtick. Use Latin letters, not Cyrillic lookalikes.
   English files hold English text only.
 - Replace every copied country name, demonym, and culture reference.
-- Use first-person collective (we, us, our nation) when the country is the subject and
-  third person for the target. Tutorial tooltips may use second person sparingly.
 - Keep lore in past or present tense and option buttons action-oriented.
 - Verify durations, percentages, currency, and other mechanical claims against the
   actual effects and triggers. Do not repeat modifier values the modifier tooltip
   already shows.
+
+### Description voice
+
+- Write focus, event, decision, and idea descriptions from inside the setting. Give the
+  reader a reason to care: a place affected, a problem people face, or a choice with a
+  cost. Use a detail particular to the country or situation instead of generic praise.
+- Do not address the player as `you` or tell them what to click. Use `we` and `our`
+  when the country speaks, or name the people or institutions involved. Changing
+  `you will build` to `we will build` does not make a tooltip into a story.
+- Leave numerical effects and requirements to tooltips or required spirit footers.
+  Tutorial tooltips can address the player directly when giving instructions. Event
+  options should still read as actions.
+
+Avoid: “You will upgrade the railway to Trondheim and improve supply.”
+
+Prefer: “Freight and passenger trains share the climb over Dovrefjell. One late train
+can throw off the timetable all the way to Trondheim.”
 
 ### Preserve dynamic text
 
@@ -68,8 +83,8 @@ game. Use the flag's own name, not the key's.
 Write getters in their documented spelling from
 `resources/documentation/loc_objects_documentation.md` (`GetNameWithFlag`, not
 `GetNamewithFlag`). An unknown getter (`GetAdj`) renders as nothing and logs no error.
-Tests cannot prove that dynamic text renders. After changing it, run the
-[Localisation Smoke Checklist](loc-smoke-checklist.md).
+Tests cannot prove that dynamic text renders. After changing it, check it in game and
+report the result in the PR.
 
 ## Color Codes
 

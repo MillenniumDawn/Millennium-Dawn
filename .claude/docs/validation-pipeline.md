@@ -24,7 +24,9 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
 - The suite runs under `pytest -n auto`, so a test writes only under `tmp_path`.
 - Worker pools in tests start with `spawn` on every OS. A pool worker sees what it
   imports and what it is passed, not state a test patched in the parent.
-- Tests that read live game files live in `tools/tests/content/`. The `Content tests`
+- Tests that read live game files live in `tools/tests/content/`. Each one checks a rule
+  over all matching content. It never names a country, ID, color count or price, so adding
+  or removing content needs no test change. The `Content tests`
   job runs them once on tools or game content changes, except for the offline-report
   lane. The tools test jobs skip that directory and check out only the few game files
   named in the workflow.
@@ -73,7 +75,7 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
 - The events batch enables `--check-ai-chance-costs` as WARNING while the existing
   backlog is reviewed. It checks relevant AI modifiers, not just their presence, and
   ignores display-only `effect_tooltip` costs. Commit hooks leave this cross-reference
-  scan disabled; functional Indonesia contracts run in the `Content tests` job.
+  scan disabled.
 - Strictness can differ by stage. `validate_ai_equipment.py` runs without `--strict`
   locally and with it in CI.
 - `git push` runs the full tools suite (`tools-pytest`, about a minute) only when the
@@ -232,7 +234,8 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
 `validation_config.json` at the repo root holds every suppression list the validators and `tools/analysis/ai_path_report.py` read: false positives, exemptions, and known-good names. To add or drop an entry, edit the JSON, not the validator.
 
 - Shape: `version`, then one object per validator script (`validate_ideas`, `check_common_mistakes`, ...), each holding named lists. A list maps each entry to the reason it is exempt. Leave the reason empty only when nobody knows it.
-- Matching depends on the list. Most match whole names, `*_prefixes` and `equipment_bonus_instant_exempt` match name starts, the `validate_variables`, `validate_set_variables`, and `validate_scripted_localisation` lists match substrings (so a short entry can swallow real names), and `false_positive_patterns` holds regexes.
+- Matching depends on the list. Most match whole names, `*_prefixes` and `equipment_bonus_instant_exempt` match name starts, and the `validate_scripted_localisation` list matches substrings, so a short entry can swallow real names.
+- To check whether an entry is still needed, remove it and compare a full run's sidecars. A finding does not always name the entry that hides it.
 - `missing_auto_icon_exempt_categories` matches exact scripted-panel idea categories. It suppresses only absent implicit icons; explicit pictures, case mismatches, and WIP icons pending art are still checked.
 - `shared_utils.validation_config(validator, key)` returns one list. A missing file, section, or key raises, and so does a `version` other than 1.
 - Rule sets that describe the engine (block keywords, vanilla loc keys, placeholder textures, naming-convention prefixes) stay in code. Only lists that silence findings on specific content belong in the config.

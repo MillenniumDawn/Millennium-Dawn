@@ -34,7 +34,6 @@ from shared_utils import (
     list_files,
     read_text_strict,
     strip_comments,
-    validation_config,
     word_start_re,
 )
 from validate_dynamic_tokens import CATEGORY as DYNAMIC_TOKEN_CATEGORY
@@ -48,7 +47,6 @@ from validator_common import (
     BaseValidator,
     FileOpener,
     Severity,
-    drop_partial_matches,
     run_validator_main,
     should_skip_file,
 )
@@ -1443,117 +1441,110 @@ class Validator(BaseValidator):
         ]
         self._report(rows, ok_msg, fail_msg, category="variables")
 
-    # HOI4 scope keywords that can appear in @SCOPE substitutions inside flag names
-    _SCOPE_KEYWORDS = (
-        "ROOT",
-        "FROM",
-        "PREV",
-        "THIS",
-        "OWNER",
-        "CONTROLLER",
-        "CAPITAL",
+    # The engine swaps a closing `@ROOT` for that country's tag: `flag_@ROOT` is
+    # stored as `flag_USA`. `flag_@USA` and `flag_@ROOT_left` stay as written.
+    _SCOPED_FLAG_RE = re.compile(
+        r"(.*)@(?:ROOT|FROM|PREV|THIS|OWNER|CONTROLLER|CAPITAL"
+        r"|(?:var|event_target):\S+|[A-Z]+\.\S+)\Z"
     )
+    # Civil wars can also produce runtime tags such as `TAG_CW_0`. Narrower than
+    # `\w+`, which would capture unrelated lowercase flags.
+    _RUNTIME_TAG = r"[A-Z][A-Z0-9_]{1,11}"
+
+    @staticmethod
+    def _flag_template_pattern(name: str) -> str:
+        return r"\w+".join(map(re.escape, re.split(r"\[[^\]]*\]", name)))
 
     @classmethod
     def _build_dynamic_flag_matchers(cls, flags):
-        """Build regex patterns from flags containing @SCOPE substitutions.
-
-        A flag like ``libya_casablanca_accords_@ROOT_left`` is set at runtime as
-        ``libya_casablanca_accords_MOR_left``, ``_ALG_left``, etc. Convert the
-        ``@SCOPE`` segments to a 3-letter tag wildcard so literal flag checks
-        can be matched back to their dynamic setter. Only recognized HOI4 scope
-        keywords are treated as substitution points — an ``@`` followed by
-        anything else is left literal.
-        """
-        scope_pat = re.compile(
-            r"@(?:" + "|".join(cls._SCOPE_KEYWORDS) + r")(?![A-Za-z0-9])"
-        )
-        patterns = []
-        # Country tags are upper-case letters/digits (``ISR``, ``CHI``).
-        # During civil wars, runtime tags can also appear as
-        # ``TAG_CW_0`` etc., so allow underscores and digits. This is
-        # narrower than ``\w+`` (which matched lowercase and could
-        # incorrectly capture unrelated literal flags).
-        tag_wildcard = r"[A-Z][A-Z0-9_]{1,11}"
-        for flag in flags:
-            if "@" not in flag:
-                continue
-            if not scope_pat.search(flag):
-                continue
-            parts = scope_pat.split(flag)
-            pattern_str = tag_wildcard.join(re.escape(p) for p in parts)
-            patterns.append(re.compile(f"^{pattern_str}$"))
-        return patterns
+        """Patterns for the names each `flag_@SCOPE` can be stored under."""
+        return [
+            re.compile(f"^{cls._flag_template_pattern(scoped[1])}{cls._RUNTIME_TAG}$")
+            for flag in flags
+            if (scoped := cls._SCOPED_FLAG_RE.fullmatch(flag))
+        ]
 
     def _report_unmatched_flags(
         self,
-        false_positives: list,
         candidates: _Sites,
         counterparts: Collection[str],
         ok_msg: str,
         fail_msg: str,
     ):
         dynamic_patterns = self._build_dynamic_flag_matchers(counterparts)
+        families = {self._SCOPED_FLAG_RE.sub(r"\1@", name) for name in counterparts}
+        # A meta_effect fills in the token of `flag_[TOKEN]_@ROOT`.
+        templates = [
+            re.compile(self._flag_template_pattern(family))
+            for family in families
+            if "[" in family
+        ]
+
+        def matched(flag: str) -> bool:
+            family = self._SCOPED_FLAG_RE.sub(r"\1@", flag)
+            return (
+                family in families
+                or any(template.fullmatch(family) for template in templates)
+                or any(pattern.match(flag) for pattern in dynamic_patterns)
+                or any(
+                    pattern.match(name)
+                    for pattern in self._build_dynamic_flag_matchers([flag])
+                    for name in counterparts
+                )
+            )
+
         results = {
-            flag: candidates[flag]
-            for flag in drop_partial_matches(candidates, false_positives)
-            if flag not in counterparts
-            and not any(p.match(flag) for p in dynamic_patterns)
+            flag: site
+            for flag, site in candidates.items()
+            if "[" not in flag and not matched(flag)
         }
         self._report_with_locations(results, ok_msg, fail_msg)
 
     def validate_cleared_flags(
         self,
         flag_type: str,
-        false_positives: list,
         cleared_paths: _Sites,
         set_paths: _Sites,
     ):
         self._log_section(f"Checking cleared {flag_type} flags that are never set...")
         self._report_unmatched_flags(
-            false_positives,
             cleared_paths,
             set_paths,
             f"✓ No issues found with cleared {flag_type} flags",
-            f"Cleared {flag_type} flags that are never set were encountered. Flags with @ are skipped.",
+            f"Cleared {flag_type} flags that are never set were encountered.",
         )
 
     def validate_missing_flags(
         self,
         flag_type: str,
-        false_positives: list,
         used_paths: _Sites,
         set_paths: _Sites,
     ):
         self._log_section(f"Checking missing {flag_type} flags (used but not set)...")
         self._report_unmatched_flags(
-            false_positives,
             used_paths,
             set_paths,
             f"✓ No issues found with missing {flag_type} flags",
-            f"Missing {flag_type} flags were encountered - they are not set via 'set_{flag_type}_flag'. Flags with @ are skipped.",
+            f"Missing {flag_type} flags were encountered - they are not set via 'set_{flag_type}_flag'.",
         )
 
     def validate_unused_flags(
         self,
         flag_type: str,
-        false_positives: list,
         set_paths: _Sites,
         used: Collection[str],
     ):
         self._log_section(f"Checking unused {flag_type} flags (set but not used)...")
         self._report_unmatched_flags(
-            false_positives,
             set_paths,
             used,
             f"✓ No issues found with unused {flag_type} flags",
-            f"Unused {flag_type} flags were encountered - no 'has_{flag_type}_flag' reads them, and no '[?flag:days_left]' timer shows them (timers cannot show global flags). Flags with @ are skipped.",
+            f"Unused {flag_type} flags were encountered - no 'has_{flag_type}_flag' reads them, and no '[?flag:days_left]' timer shows them (timers cannot show global flags).",
         )
 
     def validate_flag_timers(self, timers: _Sites, set_paths: _Sites):
         self._log_section("Checking flag timers whose flag is never set...")
         self._report_unmatched_flags(
-            [],
             timers,
             set_paths,
             "✓ No issues found with flag timers",
@@ -2298,26 +2289,15 @@ class Validator(BaseValidator):
 
     def validate_missing_event_targets(self, used_paths: _Sites, set_paths: _Sites):
         self._log_section("Checking missing event targets (used but not set)...")
-        false_positives = validation_config(
-            "validate_variables", "missing_event_target_false_positives"
-        )
-        used_targets = drop_partial_matches(used_paths, false_positives)
         self._report_with_locations(
-            {name: used_paths[name] for name in used_targets if name not in set_paths},
+            {name: site for name, site in used_paths.items() if name not in set_paths},
             "✓ No issues found with missing event targets",
             "Used event targets that are not set were encountered.",
         )
 
     def validate_unused_event_targets(self, set_paths: _Sites, used_paths: _Sites):
         self._log_section("Checking unused event targets (set but not used)...")
-        false_positives = validation_config(
-            "validate_variables", "unused_event_target_false_positives"
-        )
-        candidates = tuple(
-            name
-            for name in drop_partial_matches(set_paths, false_positives)
-            if name not in used_paths
-        )
+        candidates = tuple(name for name in set_paths if name not in used_paths)
         found: set[str] = set()
         if candidates:
             if self.staged_files:
@@ -2367,16 +2347,6 @@ class Validator(BaseValidator):
         all_txt_files = script_files(self.mod_path)
         self.log(f"Found {len(all_txt_files)} scripts for flag and event target checks")
 
-        generic, country, global_, country_unused = (
-            list(validation_config("validate_variables", key))
-            for key in (
-                "flag_false_positives_generic",
-                "flag_false_positives_country",
-                "flag_false_positives_global",
-                "flag_false_positives_country_unused",
-            )
-        )
-
         # One pass reads each file once for every flag type and event target.
         scans = self._pool_map(
             process_file_for_flags_and_targets,
@@ -2395,16 +2365,12 @@ class Validator(BaseValidator):
             for name, path, line in timer_reads
         }
         self.validate_flag_timers(timers, timed)
-        for flag_type, fp_cleared, fp_missing, fp_unused in [
-            ("country", country, country, country_unused),
-            ("global", generic, generic, global_),
-            ("state", generic, generic, generic),
-        ]:
+        for flag_type in _FLAG_TYPES:
             set_paths, used_paths, cleared_paths = lifecycles[flag_type]
-            self.validate_cleared_flags(flag_type, fp_cleared, cleared_paths, set_paths)
-            self.validate_missing_flags(flag_type, fp_missing, used_paths, set_paths)
+            self.validate_cleared_flags(flag_type, cleared_paths, set_paths)
+            self.validate_missing_flags(flag_type, used_paths, set_paths)
             used = used_paths if flag_type == "global" else used_paths | timers
-            self.validate_unused_flags(flag_type, fp_unused, set_paths, used)
+            self.validate_unused_flags(flag_type, set_paths, used)
 
         et_set, et_used, et_cleared = _merge_three_dicts(
             targets for _flags, targets in scans

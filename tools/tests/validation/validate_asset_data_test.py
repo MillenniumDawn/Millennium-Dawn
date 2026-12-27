@@ -216,9 +216,15 @@ _ART_CASES = {
     "8-bit": ("gfx/interface", dds_texture(16, 16, b"", bits=8), V.RAW),
     "zero-sized template": ("gfx/interface", dds_texture(42, 0), "image dimensions"),
     "malformed header": ("gfx/interface", _set_u32(RAW_DDS, 4, 0), "header size"),
-    "small portrait": ("gfx/leaders/TAG", dds_texture(120, 99), V.RAW),
-    "100 px portrait": ("gfx/leaders", DXT1_DDS, None),
-    "flat large portrait": ("gfx/leaders", dds_texture(120, 100, b""), None),
+    "small portrait": ("gfx/leaders/TAG", dds_texture(38, 51), V.RAW),
+    "raw small portrait": ("gfx/leaders/TAG", dds_texture(38, 51, b""), None),
+    "large portrait": ("gfx/leaders", dds_texture(156, 210), None),
+    "flat large portrait": ("gfx/leaders", dds_texture(156, 210, b""), None),
+    "off-size portrait": (
+        "gfx/leaders",
+        dds_texture(160, 210),
+        "crop 160x210 to shape, then resize to 156x210 or 38x51",
+    ),
     "DXT1 event art": ("gfx/event_pictures", DXT1_DDS, "use DXT5"),
     "DXT5 event art": ("gfx/event_pictures", DXT5_DDS, None),
     "flat event art": ("gfx/event_pictures", RAW_DDS, None),
@@ -252,6 +258,12 @@ def test_texture_standard(tmp_path, monkeypatch, folder, header, guidance):
         )
         assert guidance in issue.message
         assert f"python3 tools/assets/dds_standardize.py '{name}'" in issue.message
+
+
+@pytest.mark.parametrize("short_side, problem", [(99, f"use {V.RAW}"), (100, None)])
+def test_portrait_format_changes_at_100_px(short_side, problem):
+    rule = V.standards.FORMAT_PORTRAIT
+    assert V._format_problem(DXT1_DDS, rule, short_side) == problem
 
 
 def test_explicit_pr_scope_is_strict(tmp_path, monkeypatch):

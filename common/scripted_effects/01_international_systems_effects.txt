@@ -231,6 +231,7 @@ on_startup_international = {
 		for_each_scope_loop = {
 			array = global.Unrecognised_States
 			random_list = {
+				seed = random
 				25 = { }
 				25 = { set_country_flag = { flag = recog_ai_cooldown days = 30 value = 1 } }
 				25 = { set_country_flag = { flag = recog_ai_cooldown days = 120 value = 1 } }
@@ -793,25 +794,28 @@ update_security_council_peeps = {
 	}
 
 	# A vote holder rotated off the council hands its finishing mission to a seated member.
-	for_each_scope_loop = {
+	for_each_loop = {
 		array = md_departing_sc_members
-		if = {
-			limit = {
-				has_country_flag = has_sc_mission
-				NOT = { is_in_array = { global.security_council_members = THIS } }
-			}
-			clr_country_flag = has_sc_mission
-			set_temp_variable = { md_vote_mission_reassigned = 0 }
-			random_scope_in_array = {
-				array = global.security_council_members
-				limit = { exists = yes }
-				set_country_flag = has_sc_mission
-				activate_mission = UN_SC_voting_mission
-				PREV = { set_temp_variable = { md_vote_mission_reassigned = 1 } }
-			}
+		value = departing_member
+		var:departing_member = {
 			if = {
-				limit = { check_variable = { md_vote_mission_reassigned = 0 } }
-				un_abort_sc_vote = yes
+				limit = {
+					has_country_flag = has_sc_mission
+					NOT = { is_in_array = { global.security_council_members = THIS } }
+				}
+				clr_country_flag = has_sc_mission
+				set_temp_variable = { md_vote_mission_reassigned = 0 }
+				random_scope_in_array = {
+					array = global.security_council_members
+					limit = { exists = yes }
+					set_country_flag = has_sc_mission
+					activate_mission = UN_SC_voting_mission
+					PREV = { set_temp_variable = { md_vote_mission_reassigned = 1 } }
+				}
+				if = {
+					limit = { check_variable = { md_vote_mission_reassigned = 0 } }
+					un_abort_sc_vote = yes
+				}
 			}
 		}
 	}
@@ -1922,7 +1926,7 @@ full_satellite_system_access = {
 				add_access_COM_mil_vars = yes
 			}
 
-			set_country_flag = { flag = recently_accepted_mil_COM_@ROOT value = 1 days = 180 }
+			set_country_flag = { flag = recently_accepted_mil_com_@ROOT value = 1 days = 180 }
 		}
 	}
 
@@ -1943,7 +1947,7 @@ full_satellite_system_access = {
 				add_access_COM_civ_vars = yes
 			}
 
-			set_country_flag = { flag = recently_accepted_civ_COM_@ROOT value = 1 days = 180 }
+			set_country_flag = { flag = recently_accepted_civ_com_@ROOT value = 1 days = 180 }
 		}
 	}
 }
@@ -1958,7 +1962,7 @@ calculate_final_un_benefits = {
 		limit = { has_country_flag = is_getting_esco_subsidies }
 		add_to_temp_variable = {
 			var = current_receiving_budget_tracker
-			value = { value = global.unescoe_budget divide = global.esco_recipient_divisor }
+			value = { value = global.unescoe_budget divide = { value = global.esco_recipient_divisor max = 1 } }
 		}
 		subtract_from_temp_variable = { contribution_multiplier = 0.2 }
 	}
@@ -1966,7 +1970,7 @@ calculate_final_un_benefits = {
 		limit = { has_country_flag = is_getting_ido_subsidies }
 		add_to_temp_variable = {
 			var = current_receiving_budget_tracker
-			value = { value = global.undio_budget divide = global.ido_recipient_divisor }
+			value = { value = global.undio_budget divide = { value = global.ido_recipient_divisor max = 1 } }
 		}
 		subtract_from_temp_variable = { contribution_multiplier = 0.2 }
 	}
@@ -1974,14 +1978,14 @@ calculate_final_un_benefits = {
 		limit = { has_country_flag = is_getting_cdf_subsidies }
 		add_to_temp_variable = {
 			var = current_receiving_budget_tracker
-			value = { value = global.uncdf_budget divide = global.cdf_recipient_divisor }
+			value = { value = global.uncdf_budget divide = { value = global.cdf_recipient_divisor max = 1 } }
 		}
 		subtract_from_temp_variable = { contribution_multiplier = 0.2 }
 	}
 	set_temp_variable = {
 		current_receiving_budget_tracker = {
 			value = current_receiving_budget_tracker
-			divide = global.full_aid_budget_calculator
+			divide = { value = global.full_aid_budget_calculator max = 0.001 }
 			multiply = -2
 		}
 	}
