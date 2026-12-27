@@ -10,7 +10,7 @@ tags={
 	"Balance"
 	"Fixes"
 }
-supported_version="1.19.*"
+supported_version="1.20.*"
 remote_file_id="2777392649"
 
 replace_path = "events"
@@ -68,7 +68,7 @@ replace_path = "history/countries/"
 replace_path = "events/"
 replace_path = "gfx/loadingscreens"
 replace_path = "portraits"
-replace_path = "scenario_tests/"
+replace_path = "tests"
 replace_path = "common/factions"
 replace_path = "common/factions/goals"
 replace_path = "common/factions/icons"

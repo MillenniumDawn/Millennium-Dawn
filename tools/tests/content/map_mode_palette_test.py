@@ -204,7 +204,7 @@ _CATEGORY_COUNTS = {
     "GCC_map_mode": 2,
     "SCO_map_mode": 4,
     "influence_map_mode": 7,
-    "reserve_currency_map_mode": 11,
+    "reserve_currency_map_mode": 12,
     "subideology_map_mode": 25,
     "gdp_c_map_mode": 6,
     "productivity_map_mode": 8,

@@ -349,3 +349,16 @@ def test_run_validations_scans_music_files(tmp_path):
     categories = {i.category for i in v._issues}
     assert "brace-matching" in categories
     assert v.errors_found == 1
+
+
+def test_run_validations_checks_only_braces_in_graphic_db_files(tmp_path):
+    write_under(
+        tmp_path,
+        "gfx/interface/equipmentdesigner/graphic_db/00_plane_icons.txt",
+        "GEO = {\n    pool={\n\t}\nGER = {\n}\n",
+    )
+
+    v = V.Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
+    v.run_validations()
+
+    assert [(i.category, i.line) for i in v._issues] == [("brace-matching", 1)]

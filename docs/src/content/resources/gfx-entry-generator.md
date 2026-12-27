@@ -17,11 +17,13 @@ description: How to use gfx_entry_generator.py for goals
 
 5. You will be asked to enter the mod folder name. Typically you would want to enter: 'Millennium_Dawn\'
 
-6. Enter '1' to generate goals.gfx
+6. Enter '1' to generate MD_goals.gfx
 
 7. Next, enter '0'. (We dont append 'GFX' in front of the goals icons)
 
-8. New goals.gfx and goals_shine.gfx should now be generated
+8. New MD_goals.gfx and MD_goals_shine.gfx should now be generated
+
+Vanilla's goals.gfx still loads, so use a vanilla icon by its vanilla sprite name, for example `icon = GFX_focus_generic_combined_arms`. Do not copy vanilla art into gfx/interface/goals.
 
 <h2>Extra:</h2>
 
@@ -39,7 +41,7 @@ Python is an interpreted, object-oriented, high-level programming language with 
 
 "python command dont work / I dont have python installed, how do I download it?"<br>
 
-In order to install python you can access Windows Store and search for "Python 3.12", once it is installed you are good to go, enter Step 3) again. <br>
+In order to install python you can access Windows Store and search for "Python 3.14", once it is installed you are good to go, enter Step 3) again. <br>
 
 "I dont use windows, how can I get python?" <br>
 

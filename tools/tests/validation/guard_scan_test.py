@@ -3,7 +3,7 @@
 import disk_cache
 import guard_scan
 import pytest
-import validate_ai_weight_order
+import validate_ai
 import validate_dynamic_modifier_guards
 import validate_influence_calls
 
@@ -25,11 +25,11 @@ _CASES = [
         None,
     ),
     (
-        validate_ai_weight_order,
+        validate_ai,
         "ai_chance = { modifier = { factor = 0 } modifier = { add = 5 } }",
         "ai_chance adds after a factor = 0 modifier, which brings the zeroed "
         "weight back; move the factor = 0 modifiers last",
-        None,
+        "ai-weight-zero-then-add",
     ),
 ]
 

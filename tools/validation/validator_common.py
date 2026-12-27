@@ -11,13 +11,14 @@ import time
 from dataclasses import dataclass
 from decimal import Decimal
 from itertools import chain
-from multiprocessing import cpu_count
 from multiprocessing.pool import Pool
 from pathlib import Path
 from typing import (
+    AbstractSet,
     Any,
     Callable,
     Dict,
+    FrozenSet,
     Iterable,
     List,
     Mapping,
@@ -45,6 +46,7 @@ from shared_utils import (
     find_line_number,
     find_unquoted_block_end,
     find_unquoted_brace_close,
+    flat_block_text,
     get_staged_files,
     iter_statements,
     line_for_offset,
@@ -53,6 +55,7 @@ from shared_utils import (
     log_message,
     normalize_path_separators,
     print_timing_summary,
+    read_script,
     run_validator_main,
     should_skip_file,
     strip_comments,
@@ -80,8 +83,11 @@ MONEY_MODIFIER_RE = re.compile(
 SPENDING_LEVEL = "spending_level"
 _UNKNOWN_MONEY_MODIFIER = "_unknown_money_modifier"
 _IDEA_CALLBACK = "_idea_callback"
+# Billed by the money system while held, so only adding the idea commits money.
+_RUNNING_EXPENSE = "_running_expense"
 _SPENDING_LEVEL_RE = re.compile(r"\bspending_new_level\s*=\s*([^\s}]+)")
 _LITERAL_RE = re.compile(r"[+-]?(?:\d+(?:\.\d*)?|\.\d+)")
+_PLAIN_VARIABLE_RE = re.compile(r"[A-Za-z_]\w*")
 _IDEA_LIST_KEYS = frozenset({"add_ideas", "remove_ideas"})
 _TOOLTIP_VARIABLE_KEYS = frozenset({"add_to_variable", "subtract_from_variable"})
 _MONEY_HINT_RE = re.compile(
@@ -243,6 +249,7 @@ KNOWN_VANILLA_LOC_KEYS = frozenset(
         "navy_screen_defence_factor_tt",
         "non_core_manpower_tt",
         "planning_speed_factor_tt",
+        "political_power_gain_tt",
         "production_factory_efficiency_gain_factor_tt",
         "production_factory_max_efficiency_factor_tt",
         "production_factory_start_efficiency_factor_tt",
@@ -409,8 +416,11 @@ KNOWN_VANILLA_LOC_KEYS = frozenset(
 )
 
 # Object header opening a `{` block. Numeric names so `random_list` weight
-# buckets (`50 = { ... }`) and state ids (`652 = { ... }`) parse as blocks.
-_BLOCK_RE = re.compile(r"([A-Za-z_0-9@][A-Za-z0-9_.@]*(?::[A-Za-z0-9_]+)?)\s*=\s*\{")
+# buckets (`50 = { ... }`) and state ids (`652 = { ... }`) parse as blocks. The
+# lookbehind and `*+` try each word once instead of from every character.
+_BLOCK_RE = re.compile(
+    r"(?<![A-Za-z_0-9@])([A-Za-z_0-9@][A-Za-z0-9_.@]*+(?::[A-Za-z0-9_]+)?)\s*=\s*\{"
+)
 
 
 def _child_blocks(text: str, start: int, end: int) -> List[Tuple[str, int, int, int]]:
@@ -432,6 +442,65 @@ def _child_blocks(text: str, start: int, end: int) -> List[Tuple[str, int, int, 
 # Literal zero AI weights. The lookahead keeps `0.5` from reading as zero.
 FACTOR_ZERO_RE = re.compile(r"\bfactor\s*=\s*0(?:\.0+)?(?![\d.])")
 BASE_ZERO_RE = re.compile(r"\bbase\s*=\s*0(?:\.0+)?(?![\d.])")
+_TRIGGER_CALL_RE = re.compile(r"\b([A-Za-z_]\w*)\s*=\s*(?:yes|no)\b")
+GAME_RULE_RE = re.compile(r"\bhas_game_rule\s*=\s*\{")
+
+
+def root_cooldowns(effect: str) -> Set[str]:
+    """Timed flags set on the actor by a decision's complete_effect."""
+    flags = set()
+    body = flat_block_text(blank_quoted_strings(effect))
+    for key, _, start, end in _child_blocks(body, 0, len(body)):
+        if key == "set_country_flag":
+            fields = {k: v for k, v, _ in iter_statements(body[start:end])}
+            name = fields.get("flag")
+            if name and fields.get("days"):
+                flags.add(name)
+        elif key in {"ROOT", "THIS", "hidden_effect", "if", "else_if", "else"}:
+            flags.update(root_cooldowns(body[start:end]))
+    return flags
+
+
+def excluded_country_flags(trigger: str, negated: bool = False) -> Set[str]:
+    """Flags the actor must lack. NOT with several children means none may hold."""
+    flags = set()
+    for key, value, child in iter_statements(flat_block_text(trigger)):
+        if negated and key == "has_country_flag" and value:
+            flags.add(value)
+        elif child is not None:
+            if key == "NOT" and not negated:
+                flags.update(excluded_country_flags(child, True))
+            elif key in {
+                "ROOT",
+                "THIS",
+                "hidden_trigger",
+                "custom_trigger_tooltip",
+            } or (key == ("OR" if negated else "AND")):
+                flags.update(excluded_country_flags(child, negated))
+    return flags
+
+
+def called_triggers(block: str, names: AbstractSet[str]) -> List[str]:
+    """Scripted triggers from *names* that *block* calls as `name = yes` or `= no`."""
+    return [m[1] for m in _TRIGGER_CALL_RE.finditer(block) if m[1] in names]
+
+
+def matching_triggers(triggers: Mapping[str, str], pattern: re.Pattern) -> Set[str]:
+    """Triggers that match the pattern directly or call a matching trigger."""
+    matches = {name for name, body in triggers.items() if pattern.search(body)}
+    callees = {
+        name: called_triggers(body, triggers.keys()) for name, body in triggers.items()
+    }
+    grew = True
+    while grew:
+        grew = False
+        for name, called in callees.items():
+            if name not in matches and matches.intersection(called):
+                matches.add(name)
+                grew = True
+    return matches
+
+
 _WEIGHT_ADD_RE = re.compile(r"\badd\s*=")
 
 
@@ -548,6 +617,94 @@ def idea_money_modifiers(texts: Iterable[str]) -> Dict[str, Dict[str, Decimal]]:
     return ideas
 
 
+def _limit_ideas(limit: str) -> Set[str]:
+    """Ideas a `limit` requires: has_idea at its top or under OR and AND, not NOT."""
+    found: Set[str] = set()
+    for key, value, block in iter_statements(limit):
+        if key == "has_idea" and value and value.strip():
+            found.add(value)
+        elif key in ("OR", "AND") and block is not None:
+            found |= _limit_ideas(block)
+    return found
+
+
+def _added_variable(block: str) -> Tuple[str, str]:
+    """The target variable and amount of an `add_to_variable` block."""
+    fields = {field: scalar for field, scalar, _nested in iter_statements(block)}
+    fields.pop("tooltip", None)
+    if "var" in fields:
+        return fields.get("var") or "", fields.get("value") or ""
+    variable = next(iter(fields), "")
+    return variable, fields.get(variable) or ""
+
+
+def mark_running_expense_ideas(
+    ideas: Dict[str, Dict[str, Decimal]], texts: Iterable[str]
+) -> None:
+    """Mark in *ideas* every idea that gates an `additional_expenses_rate` charge.
+
+    The money system bills those ideas each week from a scripted effect, so
+    adding one commits money although the idea has no money modifier. A plain
+    variable later added into the rate counts as the rate, so ideas that feed a
+    subtotal are marked too. *texts* are scripted effect files with comments
+    stripped.
+    """
+
+    def additions(block: str) -> Iterable[Tuple[str, str]]:
+        for key, _value, inner in iter_statements(block):
+            if inner is None:
+                continue
+            if key == "add_to_variable":
+                yield _added_variable(inner)
+            else:
+                yield from additions(inner)
+
+    rate_texts = [
+        blank_quoted_strings(text)
+        for text in texts
+        if "additional_expenses_rate" in text
+    ]
+    charged = {"additional_expenses_rate"}
+    for text in rate_texts:
+        charged.update(
+            amount
+            for variable, amount in additions(text)
+            if variable == "additional_expenses_rate"
+            and _PLAIN_VARIABLE_RE.fullmatch(amount)
+        )
+
+    def visit(key: str, block: str, gates: FrozenSet[str]) -> None:
+        if key == "add_to_variable":
+            variable, amount = _added_variable(block)
+            if variable in charged and not amount.startswith("-"):
+                for name in gates:
+                    ideas.setdefault(name, {})[_RUNNING_EXPENSE] = Decimal(0)
+            return
+        branch = key in ("if", "else_if")
+        inner_gates = gates
+        if branch:
+            limit = next(
+                (
+                    inner
+                    for field, _v, inner in iter_statements(block)
+                    if field == "limit"
+                ),
+                None,
+            )
+            inner_gates = gates | _limit_ideas(limit or "")
+        for child, _v, child_block in iter_statements(block):
+            if child_block is None or child == "limit":
+                continue
+            # A nested else runs when this limit fails, so it keeps the outer gates
+            nested_else = branch and child in ("else", "else_if")
+            visit(child, child_block, gates if nested_else else inner_gates)
+
+    for text in rate_texts:
+        for key, _value, block in iter_statements(text):
+            if block is not None:
+                visit(key, block, frozenset())
+
+
 def script_commits_money(text: str, ideas: Mapping[str, Mapping[str, Decimal]]) -> bool:
     """Whether script in *text* commits money beyond a direct charge.
 
@@ -634,8 +791,10 @@ def _block_commits_money(body: str, ideas: Mapping[str, Mapping[str, Decimal]]) 
         for idea in names:
             if idea not in ideas or _UNKNOWN_MONEY_MODIFIER in ideas[idea]:
                 return True
+            if sign == 1 and _RUNNING_EXPENSE in ideas[idea]:
+                return True
             for modifier, level in ideas[idea].items():
-                if modifier == _IDEA_CALLBACK:
+                if modifier in (_IDEA_CALLBACK, _RUNNING_EXPENSE):
                     continue
                 delta[modifier] = delta.get(modifier, Decimal(0)) + sign * level
     return any(money_modifier_raises_cost(name, net) for name, net in delta.items())
@@ -896,9 +1055,8 @@ class BaseValidator:
         self.output_file = output_file
         self.use_colors = use_colors
         self.staged_only = staged_only
-        # Half the cores by default, and never more than the shared budget:
-        # a caller that asks for more must not be able to take the whole box.
-        self.workers = min(workers or max(1, cpu_count() // 2), cpu_budget())
+        budget = cpu_budget()
+        self.workers = min(workers or budget, budget)
         self.no_cache = no_cache
         # Pool workers call disk_cache at module level and never see `self`, so the
         # env var is the only channel that reaches them (fork inherits it).
@@ -932,6 +1090,22 @@ class BaseValidator:
         if key not in self._shared_cache:
             self._shared_cache[key] = factory_fn()
         return cast(T, self._shared_cache[key])
+
+    def _get_scripted_triggers(self) -> Dict[str, str]:
+        """Body of every scripted trigger, read once per run even in staged mode."""
+
+        def load() -> Dict[str, str]:
+            paths = self._collect_files(
+                ["common/scripted_triggers/**/*.txt"], ignore_staged=True
+            )
+            return {
+                name: body
+                for path in paths
+                for name, _, body in iter_statements(read_script(path))
+                if body is not None
+            }
+
+        return self.cached("scripted_triggers", load)
 
     def parse_files_cached(
         self,
@@ -1341,6 +1515,27 @@ class BaseValidator:
             if rel.startswith(prefixes):
                 return True
         return False
+
+    def graphic_db_files(self) -> List[str]:
+        """Equipment designer graphic_db files, which should_skip_file drops with gfx/."""
+        files = list_files(
+            os.path.join(
+                self.mod_path,
+                "gfx",
+                "interface",
+                "equipmentdesigner",
+                "graphic_db",
+            ),
+            recursive=False,
+        )
+        if not self.staged_only:
+            return files
+        # join() leaves an absolute staged path as it is.
+        staged = {
+            os.path.abspath(os.path.join(self.mod_path, f))
+            for f in self.staged_files or []
+        }
+        return [f for f in files if os.path.abspath(f) in staged]
 
     def _collect_files(
         self,

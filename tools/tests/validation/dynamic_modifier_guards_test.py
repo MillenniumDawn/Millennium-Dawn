@@ -92,7 +92,7 @@ def test_cross_scope_guard_is_clean():
     assert _findings(script) == []
 
 
-def test_guard_nested_in_an_or_is_clean():
+def test_guard_nested_in_an_or_is_not_a_legacy_error():
     script = (
         "if = {\n"
         "\tlimit = {\n"
@@ -107,7 +107,7 @@ def test_guard_nested_in_an_or_is_clean():
     assert _findings(script) == []
 
 
-def test_scoped_presence_trigger_counts_as_a_guard():
+def test_scoped_presence_trigger_counts_for_legacy_gate():
     """common/decisions/Syria.txt passes `scope =` to has_dynamic_modifier."""
     script = (
         "if = {\n"
@@ -118,7 +118,7 @@ def test_scoped_presence_trigger_counts_as_a_guard():
     assert _findings(script) == []
 
 
-def test_guard_carries_into_nested_scopes():
+def test_legacy_gate_carries_names_into_nested_scopes():
     script = (
         "if = {\n"
         "\tlimit = { has_dynamic_modifier = { modifier = TUR_pkk_presence } }\n"
@@ -233,3 +233,113 @@ def test_run_stays_quiet_when_every_removal_is_guarded(tmp_path, monkeypatch):
 
     assert validator._issues == []
     assert any("All remove_dynamic_modifier" in line for line in validator.output_lines)
+
+
+# --- positive same-scope assessment (advisory during rollout) ------------
+
+
+def _advisories(script):
+    return [
+        (line, message)
+        for line, message, advisory in V._scan_script(script)
+        if advisory
+    ]
+
+
+def test_negated_check_is_uncertain_not_an_ungated_error():
+    text = """if = {
+        limit = { NOT = { has_dynamic_modifier = { modifier = sample } } }
+        remove_dynamic_modifier = { modifier = sample }
+    }"""
+    assert V.scan_text(text) == []
+    assert [line for line, _ in _advisories(text)] == [3]
+
+
+def test_each_or_arm_must_supply_same_fact():
+    presence = "has_dynamic_modifier = { modifier = sample }"
+    effect = "remove_dynamic_modifier = { modifier = sample }"
+    flag = "has_country_flag = flag"
+    state_presence = f"215 = {{ {presence} }}"
+    for body in (
+        f"{presence} {flag}",
+        f"{flag} {presence}",
+        f"{presence} NOT = {{ {presence} }}",
+        f"{presence} 215 = {{ {presence} }}",
+        f"{presence} has_dynamic_modifier = {{ modifier = sample scope = SYR }}",
+    ):
+        text = f"if = {{ limit = {{ OR = {{ {body} }} }} {effect} }}"
+        assert V.scan_text(text) == [], body
+        assert len(_advisories(text)) == 1, body
+
+    # A positive conjunct remains necessary even if the OR proves nothing.
+    conjunct = f"{presence} OR = {{ {presence} {flag} }}"
+    text = f"if = {{ limit = {{ {conjunct} }} {effect} }}"
+    assert _advisories(text) == []
+
+    branches = f"{state_presence} AND = {{ {state_presence} {flag} }}"
+    text = f"if = {{ limit = {{ OR = {{ {branches} }} }} 215 = {{ {effect} }} }}"
+    assert _advisories(text) == []
+
+
+def test_same_literal_state_is_required_and_hidden_effect_keeps_scope():
+    presence = "has_dynamic_modifier = { modifier = sample }"
+    effect = "remove_dynamic_modifier = { modifier = sample }"
+    text = (
+        f"if = {{ limit = {{ 215 = {{ {presence} }} }}\n"
+        f"hidden_effect = {{ 215 = {{ {effect} }} }}\n"
+        f"216 = {{ {effect} }}\n"
+        f"random_list = {{ 215 = {{ {effect} }} }} }}"
+    )
+    assert V.scan_text(text) == []
+    assert [line for line, _ in _advisories(text)] == [3, 4]
+
+
+def test_unrecognized_nested_scope_does_not_prove_presence():
+    effect = "remove_dynamic_modifier = { modifier = sample }"
+    text = (
+        "if = { limit = { event_target:country = { "
+        "has_dynamic_modifier = { modifier = sample } } }\n"
+        f"event_target:country = {{ {effect} }} }}"
+    )
+    assert V.scan_text(text) == []
+    assert [line for line, _ in _advisories(text)] == [2]
+
+
+def test_source_qualifiers_must_be_matching_and_literal():
+    def script(guard, remove):
+        check = f"has_dynamic_modifier = {{ modifier = sample {guard} }}"
+        effect = f"remove_dynamic_modifier = {{ modifier = sample {remove} }}"
+        return f"if = {{ limit = {{ {check} }} {effect} }}"
+
+    for guard, remove in (
+        ("scope = SYR", ""),
+        ("scope = SYR", "scope = IRQ"),
+        ("", "scope = SYR"),
+        ("scope = ROOT", "scope = ROOT"),
+        ('scope = "SYR"', ""),
+        ("scope = SYR scope = SYR", "scope = SYR"),
+    ):
+        text = script(guard, remove)
+        assert V.scan_text(text) == []
+        assert len(_advisories(text)) == 1, (guard, remove)
+    assert _advisories(script("scope = SYR", "scope = SYR")) == []
+    assert _advisories(script("", "")) == []
+
+
+def test_validator_records_advisory_separately_from_legacy_errors(
+    tmp_path, monkeypatch
+):
+    validator = _validate(
+        tmp_path,
+        monkeypatch,
+        "if = {\n"
+        "    limit = { NOT = { has_dynamic_modifier = { modifier = sample } } }\n"
+        "    remove_dynamic_modifier = { modifier = sample }\n"
+        "}\n"
+        "remove_dynamic_modifier = { modifier = other_sample }\n",
+    )
+    assert validator.errors_found == validator.warnings_found == 1
+    assert [(i.severity, i.category, i.line) for i in validator._issues] == [
+        ("error", "unguarded-remove-dynamic-modifier", 5),
+        ("warning", "unproven-remove-dynamic-modifier-guard", 3),
+    ]

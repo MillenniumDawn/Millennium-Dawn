@@ -4,12 +4,20 @@
 Within each category, untagged entries come first, then [TAG] entries in
 alphabetical order of their first tag. No blank line sits between two entries,
 and blank lines are never repeated. Exact duplicate entries and entries that
-merge_changelog.py --fix would tidy are reported as warnings.
+merge_changelog.py --fix would tidy are reported as warnings. An entry added by
+the staged change (or by committed changes compared with --base-ref) that runs
+past MAX_ENTRY_LENGTH is an error: one line per distinct change.
 """
 
+import argparse
 import re
+import subprocess
 import sys
 from pathlib import Path
+
+# Generous enough for a tag, a country list and an issue suffix.
+MAX_ENTRY_LENGTH = 200
+HUNK_RE = re.compile(r"^@@ -\d+(?:,\d+)? \+(\d+)")
 
 VERSION_RE = re.compile(r"^v\d+\.\d+")
 CATEGORY_RE = re.compile(r"^\s*[^\s-][^:]*:\s*$")
@@ -180,15 +188,157 @@ def duplicate_warnings(lines):
     return warnings
 
 
-def main():
-    path = Path(sys.argv[1] if len(sys.argv) > 1 else "Changelog.txt")
+def added_line_numbers(diff_text: str):
+    """Line numbers of the additions in a unified diff, counted in the new file."""
+    numbers = []
+    new_line = 0
+    for raw in diff_text.splitlines():
+        if raw.startswith(("---", "+++")):
+            continue
+        hunk = HUNK_RE.match(raw)
+        if hunk:
+            new_line = int(hunk.group(1))
+            continue
+        if raw.startswith("+"):
+            numbers.append(new_line)
+            new_line += 1
+        elif not raw.startswith("-"):
+            new_line += 1
+    return numbers
+
+
+def long_added_entries(lines, added):
+    """Errors for added entries longer than MAX_ENTRY_LENGTH.
+
+    Only lines the change introduces are measured, so the existing long
+    entries stay as they are.
+    """
+    top = top_version(lines)
+    errors = []
+    for number in sorted(set(added)):
+        if not 1 <= number <= len(top):
+            continue
+        line = top[number - 1]
+        if not ENTRY_RE.match(line):
+            continue
+        length = len(line.rstrip())
+        if length <= MAX_ENTRY_LENGTH:
+            continue
+        errors.append(
+            f"line {number}: entry is {length} characters; "
+            f"write one line per distinct change, at most {MAX_ENTRY_LENGTH}"
+        )
+    return errors
+
+
+def staged_diff_added_lines(path: Path, *revision):
+    """Index lines added against revision (default HEAD), or None when git fails."""
     try:
-        lines = path.read_text(encoding="utf-8-sig").splitlines()
+        diff = subprocess.run(
+            [
+                "git",
+                "diff",
+                "--cached",
+                "--unified=0",
+                "--no-color",
+                *revision,
+                "--",
+                str(path),
+            ],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    except OSError:
+        return None
+    return added_line_numbers(diff.stdout) if diff.returncode == 0 else None
+
+
+def staged_added_lines(path: Path):
+    """Line numbers this commit adds to path, empty when git cannot tell.
+
+    During a merge, a line counts only when MERGE_HEAD lacks it too, so the
+    merged branch's existing entries are not measured again.
+    """
+    added = staged_diff_added_lines(path)
+    if added is None:
+        return []
+    merged = staged_diff_added_lines(path, "MERGE_HEAD")
+    if merged is None:
+        return added
+    return sorted(set(added) & set(merged))
+
+
+def commit_sha(ref: str) -> str:
+    return subprocess.run(
+        ["git", "rev-parse", "--verify", "--end-of-options", f"{ref}^{{commit}}"],
+        capture_output=True,
+        text=True,
+        check=True,
+    ).stdout.strip()
+
+
+def committed_changelog(path: Path, base_ref: str, head_ref: str | None):
+    """Use the same committed tree for the text and the added line numbers."""
+    base = commit_sha(base_ref)
+    if head_ref is None:
+        head = "HEAD"
+        subprocess.run(
+            ["git", "diff", "--quiet", head, "--", str(path)],
+            capture_output=True,
+            check=True,
+        )
+        text = path.read_text(encoding="utf-8-sig")
+    else:
+        head = commit_sha(head_ref)
+        text = subprocess.run(
+            ["git", "cat-file", "blob", f"{head}:{path.as_posix()}"],
+            capture_output=True,
+            encoding="utf-8-sig",
+            check=True,
+        ).stdout
+    diff = subprocess.run(
+        ["git", "diff", "--unified=0", "--no-color", base, head, "--", str(path)],
+        capture_output=True,
+        encoding="utf-8",
+        check=True,
+    )
+    return text.splitlines(), added_line_numbers(diff.stdout)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("path", nargs="?", type=Path, default=Path("Changelog.txt"))
+    parser.add_argument(
+        "--base-ref", help="compare committed changes against this Git revision"
+    )
+    parser.add_argument(
+        "--head-ref", help="read the changelog from this commit without checking it out"
+    )
+    args = parser.parse_args()
+    if args.head_ref is not None and args.base_ref is None:
+        parser.error("--head-ref requires --base-ref")
+    path = args.path
+    try:
+        if args.base_ref is None:
+            lines = path.read_text(encoding="utf-8-sig").splitlines()
+            added = staged_added_lines(path)
+        else:
+            lines, added = committed_changelog(path, args.base_ref, args.head_ref)
     except OSError as e:
         print(f"{path}: Unreadable - {e}", file=sys.stderr)
         return 1
+    except subprocess.SubprocessError as e:
+        head = args.head_ref or "HEAD"
+        print(
+            f"{path}: could not compare {head} with {args.base_ref!r}; "
+            f"ensure the base exists and the changelog matches {head} ({e})",
+            file=sys.stderr,
+        )
+        return 1
 
     errors = check_lines(lines)
+    errors += long_added_entries(lines, added)
     warnings = duplicate_warnings(lines)
     if not errors and order_lines(clean_lines(lines)[0]) != lines:
         warnings.append(

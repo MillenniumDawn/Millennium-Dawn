@@ -1,0 +1,87 @@
+Scripted Event Test Bundles
+
+Each file represents a separate test bundle with a collection of tests.
+
+Test info is written to the user profile HOI4 directory under logs/tests/tests_<timestamp>.log
+
+Millennium Dawn notes:
+- descriptor.mod sets replace_path = "tests", so only these bundles load. Vanilla's
+  1936 bundles referenced tags and focuses MD does not have.
+- The game evaluates every test once per game day, in player games too, with or
+  without -debug.
+- Every failure writes a full TEST_FAIL_<test-name>_<game-date>.hoi4 save (about
+  160 MB) to the save games folder. acceptable_fail_rate does not stop it. Every
+  fail block needs a guard so a player game never writes one: is_ai = yes in the
+  tested country, or NOT = { any_country = { is_ai = no } } for a fact about the
+  whole world. The latter loops over every country, so put it last.
+- Tests have no scope. A scripted trigger outside a country block logs "Invalid
+  Scope" each day and reads as false.
+- A bundle whose last_date is before 2000.1.1 is complete at game start and never
+  runs. Results only show in the RESULTS section once last_date passes; before that,
+  read the live OK and FAIL lines.
+- Summarize reports with tools/analysis/script_test_report.py. It exits 1 when a
+  test fails more often than its acceptable_fail_rate.
+- Name each test for what went wrong, end its window with a date before last_date in
+  success or fail, and keep triggers cheap. acceptable_fail_rate values here are
+  starting guesses; tune them from several runs.
+- Test facts, not balance numbers. Trends and tuned thresholds belong in the
+  tools/analysis reports.
+- Tests that fail on purpose to get dated saves stay out of this folder. Load them
+  from a separate local mod, and remove them before loading one of those saves,
+  because tests start over on load.
+- CI checks these files with tools/validation/validate_script_bundles.py.
+- Loggers print with each result, but check what they read first: the
+  infantry_weapons_1 logger below printed 0 for USA in a 2000 probe.
+
+Syntax:
+----------------
+
+# After last_date, the whole test bundle will be considered complete, and a
+# final report will be logged for all the tests in this bundle.
+last_date = 2005.2.1
+
+tests = {
+
+	# The token is used as the name of the test in reports.
+	USA_ai_headed_for_financial_collapse_before_2005 = {
+		# If this test fails at or below the following rate, it is not really a
+		# significant failure, but represents randomness that is considered
+		# acceptable.  Useful when executing multiple runs, such as on multiple
+		# computers on automated overnight runs.  Defaults to 0.
+		acceptable_fail_rate = 0.2
+		# The test name should be written to state what happens when the test fails.
+
+		# success is an and-trigger that, when true, reports a success to the
+		# test log, and decrements the number of remaining runs left for the test.
+		success = {
+			date > 2005.1.1
+		}
+
+		# fail is an and-trigger that, when true, reports a failure to the
+		# test log, and decrements the number of remaining runs left for the test.
+		# A save file will also be generated based on the moment in the game when
+		# this test failed, in the default save directory with the file name
+		# TEST_FAIL_<test-name>_<game-date>.hoi4.
+		fail = {
+			date < 2005.1.1
+			USA = { is_ai = yes has_active_mission = bankruptcy_incoming_collapse }
+		}
+
+		# success and fail triggers should be continuously evaluated until the
+		# total number of times that either one evaluated to true has reached
+		# run_count.  After this point, the test is no longer evaluated.
+		# Defaults to 1.  If set to -1, the test will never quit evaluating.
+		run_count = 1
+
+		# A list of loggers that will report additional info in the log file
+		# whenever the success or fail trigger evaluates to true.
+		loggers = {
+			log_equipment_in_field = {
+				country = USA
+				value = infantry_weapons_1
+			}
+		}
+	}
+
+	# ... other tests
+}

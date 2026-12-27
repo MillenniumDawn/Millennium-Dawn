@@ -1,0 +1,29 @@
+# Begin and apply in the recipient; collect in each donor before annexation.
+begin_research_transfer = {
+	clear_temp_array = research_transfer_pool
+}
+
+collect_research_transfer = {
+	for_each_loop = {
+		array = researched_techs
+		value = transfer_tech
+		if = {
+			limit = { NOT = { is_in_array = { array = research_transfer_pool value = transfer_tech } } }
+			add_to_temp_array = { research_transfer_pool = transfer_tech }
+		}
+	}
+}
+
+apply_research_transfer = {
+	for_each_loop = {
+		array = research_transfer_pool
+		value = transfer_tech
+		if = {
+			limit = { NOT = { has_tech = var:transfer_tech } }
+			meta_effect = {
+				text = { set_technology = { [technology] = 1 popup = no } }
+				technology = "[?transfer_tech.GetTokenKey]"
+			}
+		}
+	}
+}

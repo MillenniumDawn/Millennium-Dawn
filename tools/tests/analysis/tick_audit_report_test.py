@@ -548,30 +548,65 @@ def test_write_flamegraph_substitutes_every_placeholder(mod_root, tmp_path):
 
 
 def test_expand_effect_unknown_name_is_empty():
-    assert ta.expand_effect("no_such_effect", {}, {}, set()) == (set(), 0)
+    assert ta.expand_effect("no_such_effect", {}, {}) == (set(), 0)
 
 
 def test_expand_effect_memoizes_repeat_lookups():
     effects = {"a": "b = yes", "b": "c = yes", "c": "add_stability = 0.01"}
     cache = {}
-    first = ta.expand_effect("a", effects, cache, set())
+    first = ta.expand_effect("a", effects, cache)
     assert first == ({"b", "c"}, 2)
     assert "b" in cache
-    assert ta.expand_effect("a", effects, cache, set()) == first
+    assert ta.expand_effect("a", effects, cache) == first
 
 
 def test_expand_effect_survives_cycles():
     effects = {"loop_a": "loop_b = yes", "loop_b": "loop_a = yes"}
-    assert ta.expand_effect("loop_a", effects, {}, set()) == ({"loop_a", "loop_b"}, 2)
+    assert ta.expand_effect("loop_a", effects, {}) == ({"loop_a", "loop_b"}, 2)
+
+
+def test_two_cyclic_children_are_both_counted_but_neither_is_cached():
+    effects = {"root": "a = yes b = yes", "a": "root = yes", "b": "root = yes"}
+    cache = {}
+    assert ta.expand_effect("root", effects, cache) == ({"a", "b", "root"}, 4)
+    assert not cache
 
 
 def test_expand_effect_bounds_recursion_depth():
     effects = {
         "chain_%d" % i: "chain_%d = yes" % (i + 1) for i in range(ta.MAX_DEPTH + 20)
     }
-    reached, edges = ta.expand_effect("chain_0", effects, {}, set())
+    reached, edges = ta.expand_effect("chain_0", effects, {})
     assert len(reached) == ta.MAX_DEPTH + 1
     assert edges == ta.MAX_DEPTH + 1
+
+
+def test_effect_cycle_keeps_the_leaf_from_either_root():
+    effects = {"a": "b = yes leaf = yes", "b": "a = yes", "leaf": ""}
+    for roots in (("a", "b"), ("b", "a")):
+        cache = {}
+        for root in roots:
+            assert ta.expand_effect(root, effects, cache) == ({"a", "b", "leaf"}, 3)
+
+
+def test_effect_diamond_counts_paths_not_repeated_literal_calls():
+    effects = {
+        "root": "a = yes a = yes b = yes missing = yes",
+        "a": "shared = yes",
+        "b": "shared = yes",
+        "shared": "leaf = yes",
+        "leaf": "",
+    }
+    assert ta.expand_effect("root", effects, {}) == ({"a", "b", "shared", "leaf"}, 6)
+
+
+def test_effect_depth_bound_is_not_bypassed_or_cached(monkeypatch):
+    monkeypatch.setattr(ta, "MAX_DEPTH", 1)
+    effects = {"a": "b = yes", "b": "c = yes", "c": "d = yes", "d": ""}
+    for roots in (("a", "b"), ("b", "a")):
+        cache = {}
+        results = {root: ta.expand_effect(root, effects, cache) for root in roots}
+        assert results == {"a": ({"b", "c"}, 2), "b": ({"c", "d"}, 2)}
 
 
 # --- parser edge cases ------------------------------------------------------
@@ -579,6 +614,35 @@ def test_expand_effect_bounds_recursion_depth():
 
 def test_count_statements_counts_effects_and_checks():
     assert ta.count_statements("limit = { has_war = yes }\nadd_stability = 0.01") == 3
+
+
+def test_count_statements_discounts_math_expressions():
+    expression = "{ value = a add = { value = b multiply = c } }"
+    # 2 effect ops at full weight, 4 expression ops at 0.75.
+    assert ta.count_statements("set_variable = { x = " + expression + " }") == 5
+    long_form = "set_variable = { var = x value = " + expression + " }"
+    assert ta.count_statements(long_form) == 6
+    # check_expr is itself the expression, so only its own key keeps full weight.
+    assert (
+        ta.count_statements("check_expr = { value = a multiply = b less_than = 1 }")
+        == 3
+    )
+
+
+def test_count_statements_keeps_full_weight_outside_expressions():
+    flag = "set_country_flag = { flag = f value = 1 days = 30 }"
+    assert ta.count_statements(flag) == 4
+    assert ta.count_statements("set_variable = { x = { value = a add = b") == 4
+
+
+def test_folding_a_chain_into_an_expression_lowers_ops():
+    chain = (
+        "set_temp_variable = { t = a }\n"
+        "multiply_temp_variable = { t = b }\n"
+        "add_to_variable = { x = t }"
+    )
+    folded = "add_to_variable = { x = { value = a multiply = b } }"
+    assert ta.count_statements(folded) < ta.count_statements(chain)
 
 
 def test_parse_int_rejects_non_numeric():

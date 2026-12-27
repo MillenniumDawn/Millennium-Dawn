@@ -1,6 +1,6 @@
 ---
 name: rework-brief
-description: 'Rewrite a country rework or additions task issue into a mechanic-by-mechanic design brief: study its mockups, inventory the country''s existing assets, and reframe each mechanic with tooling hints stripped. Use when asked to reframe, clarify, or rewrite a rework task or roadmap issue, e.g. "/rework-brief JAP 801".'
+description: Reframe a country rework or roadmap issue as a design brief organized by mechanic.
 disable-model-invocation: true
 ---
 

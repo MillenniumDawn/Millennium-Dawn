@@ -154,7 +154,7 @@ ct_ai_select_target_org = {
 		}
 		set_variable = { selected_ct_nation = global.active_terror_hq_country^selected_org }
 		if = {
-			limit = { is_debug = yes }
+			limit = { has_global_flag = GLOBAL_md_benchmark_logging }
 			log = "[GetDateText]: [THIS.GetTag]: DEBUG: CT AI target selected — org [?selected_org], HQ nation [?selected_ct_nation], score [?ct_ai_best_score]"
 		}
 	}
@@ -243,7 +243,7 @@ ct_ai_exploit_intel = {
 	set_variable = { ct_mass_gather_store_var^selected_org = 0 }
 	add_to_variable = { international_terror_org_temp_specific_intel^selected_org = exploit_int }
 
-	if = { limit = { is_debug = yes }
+	if = { limit = { has_global_flag = GLOBAL_md_benchmark_logging }
 		log = "[GetDateText]: [THIS.GetTag]: DEBUG: CT AI exploited intel on org [?selected_org], gained [?exploit_int] temp specific intel"
 	}
 }
@@ -263,14 +263,20 @@ ct_ai_arrest_sympathizers = {
 	multiply_temp_variable = { threat_reducer = 0.5 }
 	add_to_variable = { international_terror_org_temp_specific_intel^selected_org = threat_reducer }
 
-	set_temp_variable = { random_bad_luck = { value = 100 subtract = international_terror_org_intel^selected_org subtract = ct_intel_agency_value } }
-	clamp_temp_variable = { var = random_bad_luck min = 0 max = 100 }
+	set_temp_variable = {
+		random_bad_luck = {
+			value = 100
+			subtract = international_terror_org_intel^selected_org
+			subtract = ct_intel_agency_value
+			clamp = { min = 0 max = 100 }
+		}
+	}
 	random = {
 		chance = random_bad_luck
 		country_event = MD_terror.6
 	}
 
-	if = { limit = { is_debug = yes }
+	if = { limit = { has_global_flag = GLOBAL_md_benchmark_logging }
 		log = "[GetDateText]: [THIS.GetTag]: DEBUG: CT AI arrested sympathizers — org [?selected_org], threat reduced by [?threat_reducer]"
 	}
 }
@@ -297,7 +303,7 @@ ct_ai_seize_assets = {
 	subtract_from_variable = { global.active_terror_org_threat_lvl^selected_org = treasury_change }
 	subtract_from_variable = { global.active_terror_org_vis_lvl^selected_org = treasury_change }
 
-	if = { limit = { is_debug = yes }
+	if = { limit = { has_global_flag = GLOBAL_md_benchmark_logging }
 		log = "[GetDateText]: [THIS.GetTag]: DEBUG: CT AI seized assets — org [?selected_org], treasury +[?treasury_change]"
 	}
 }
@@ -312,6 +318,7 @@ ct_ai_mass_gathering = {
 		distribution = uniform
 	}
 	add_to_temp_variable = { num_add = 1 }
+	resize_array = { array = ct_mass_gather_store_var size = global.active_terror_orgs^num }
 	add_to_variable = { ct_mass_gather_store_var^selected_org = num_add }
 
 	set_country_flag = { flag = recent_ct_intel_op days = 210 value = 1 }
@@ -321,7 +328,7 @@ ct_ai_mass_gathering = {
 		country_event = MD_terror.5
 	}
 
-	if = { limit = { is_debug = yes }
+	if = { limit = { has_global_flag = GLOBAL_md_benchmark_logging }
 		log = "[GetDateText]: [THIS.GetTag]: DEBUG: CT AI mass gathering — org [?selected_org], gathered [?num_add] intel"
 	}
 }
@@ -352,8 +359,9 @@ ct_ai_infiltrate_agent = {
 				max = 0.5
 			}
 			add_to_variable = { international_terror_org_specific_intel^selected_org = random_add }
+			resize_array = { ct_infiltrated_org_arr = 10 }
 			set_variable = { ct_infiltrated_org_arr^ct_infil_org_id = 1 }
-			if = { limit = { is_debug = yes }
+			if = { limit = { has_global_flag = GLOBAL_md_benchmark_logging }
 				log = "[GetDateText]: [THIS.GetTag]: DEBUG: CT AI infiltration SUCCESS — org [?selected_org], specific intel +[?random_add]"
 			}
 		}
@@ -365,9 +373,10 @@ ct_ai_infiltrate_agent = {
 				max = -0.05
 			}
 			add_to_variable = { international_terror_org_specific_intel^selected_org = random_add }
+			resize_array = { ct_failed_infil_org_arr = 10 }
 			set_variable = { ct_failed_infil_org_arr^ct_infil_org_id = 13 }
 			set_variable = { ct_decay_pending = 13 }
-			if = { limit = { is_debug = yes }
+			if = { limit = { has_global_flag = GLOBAL_md_benchmark_logging }
 				log = "[GetDateText]: [THIS.GetTag]: DEBUG: CT AI infiltration FAILED — org [?selected_org], specific intel [?random_add]"
 			}
 		}
@@ -391,7 +400,7 @@ ct_ai_analyst_focus = {
 		}
 	}
 
-	if = { limit = { is_debug = yes }
+	if = { limit = { has_global_flag = GLOBAL_md_benchmark_logging }
 		log = "[GetDateText]: [THIS.GetTag]: DEBUG: CT AI analyst focus — org [?selected_org], specific intel +0.02"
 	}
 }
@@ -403,7 +412,7 @@ ct_ai_increase_funding = {
 	add_to_variable = { ct_global_base_detect_var = 0.5 }
 	add_to_variable = { ct_police_cost_var = 0.01 }
 
-	if = { limit = { is_debug = yes }
+	if = { limit = { has_global_flag = GLOBAL_md_benchmark_logging }
 		log = "[GetDateText]: [THIS.GetTag]: DEBUG: CT AI increased funding — defense = [?ct_home_defense_var], detect = [?ct_global_base_detect_var]"
 	}
 }
@@ -417,24 +426,24 @@ ct_ai_major_power_actions = {
 	if = {
 		limit = { NOT = { check_variable = { selected_org = -1 } } }
 
-		# if = {
-		# 	limit = {
-		# 		has_political_power > 150
-		# 		has_valid_ct_nation_selected = yes
-		# 		var:selected_ct_nation = {
-		# 			NOT = { has_country_flag = has_ct_advisor_from@PREV }
-		# 			NOT = { has_country_flag = refused_ct_advisors_from@PREV }
-		# 			NOT = { salafist_caliphate_are_in_power = yes }
-		# 			NOT = { salafist_caliphate_are_in_coalition = yes }
-		# 		}
-		# 	}
-		# 	add_political_power = -100
-		# 	country_event = MD_terror.12
-		# 	set_country_flag = { flag = ct_ai_major_cooldown days = 90 value = 1 }
-		# 	if = { limit = { is_debug = yes }
-		# 		log = "[GetDateText]: [THIS.GetTag]: DEBUG: CT AI sending advisor to [?selected_ct_nation]"
-		# 	}
-		# }
+		if = {
+			limit = {
+				has_political_power > 150
+				has_valid_ct_nation_selected = yes
+				var:selected_ct_nation = {
+					NOT = { has_country_flag = has_ct_advisor_from@PREV }
+					NOT = { has_country_flag = refused_ct_advisors_from@PREV }
+					NOT = { salafist_caliphate_are_in_power = yes }
+					NOT = { salafist_caliphate_are_in_coalition = yes }
+				}
+			}
+			add_political_power = -100
+			country_event = MD_terror.12
+			set_country_flag = { flag = ct_ai_major_cooldown days = 90 value = 1 }
+			if = { limit = { has_global_flag = GLOBAL_md_benchmark_logging }
+				log = "[GetDateText]: [THIS.GetTag]: DEBUG: CT AI sending advisor to [?selected_ct_nation]"
+			}
+		}
 		if = {
 			limit = {
 				has_political_power > 150
@@ -449,7 +458,7 @@ ct_ai_major_power_actions = {
 				set_country_flag = ct_drone_op_prepared_by@PREV
 			}
 			set_country_flag = { flag = ct_ai_major_cooldown days = 90 value = 1 }
-			if = { limit = { is_debug = yes }
+			if = { limit = { has_global_flag = GLOBAL_md_benchmark_logging }
 				log = "[GetDateText]: [THIS.GetTag]: DEBUG: CT AI preparing drone op against org [?selected_org] in [?selected_ct_nation]"
 			}
 		}

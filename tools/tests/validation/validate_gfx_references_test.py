@@ -6,7 +6,7 @@ import sys
 
 import pytest
 import validate_gfx_references as vg
-from shared.suite import broken_symlink, run_validator, write_under
+from shared.suite import broken_symlink, dds_stub, run_git, run_validator, write_under
 from shared_utils import extract_block_from_text
 from validate_gfx_references import Validator as GfxReferenceValidator
 from validator_common import Severity
@@ -18,6 +18,7 @@ _REAL_VANILLA_GUI_FILES = vg._vanilla_gui_files
 _REAL_VANILLA_GUI_REF_INDEX = vg._vanilla_gui_ref_index
 _REAL_SPRITE_MANIFEST = vg._load_vanilla_sprite_manifest
 _REAL_FONT_MANIFEST = vg._load_vanilla_font_manifest
+_REAL_UI_PATHS = vg._load_vanilla_ui_paths
 
 
 @pytest.fixture(autouse=True)
@@ -127,19 +128,22 @@ def test_committed_manifests_skip_comments_and_blank_lines(
 
 
 @pytest.mark.parametrize(
-    "loader, attribute",
+    "loader, attribute, empty",
     [
-        (_REAL_SPRITE_MANIFEST, "_VANILLA_SPRITES_MANIFEST"),
-        (_REAL_FONT_MANIFEST, "_VANILLA_FONTS_MANIFEST"),
-        (vg._load_vanilla_gui_basenames, "_VANILLA_GUI_MANIFEST"),
+        (_REAL_SPRITE_MANIFEST, "_VANILLA_SPRITES_MANIFEST", frozenset()),
+        (_REAL_FONT_MANIFEST, "_VANILLA_FONTS_MANIFEST", frozenset()),
+        (vg._load_vanilla_gui_basenames, "_VANILLA_GUI_MANIFEST", frozenset()),
+        (_REAL_UI_PATHS, "_VANILLA_UI_PATHS_MANIFEST", {}),
     ],
-    ids=["sprites", "fonts", "gui files"],
+    ids=["sprites", "fonts", "gui files", "ui paths"],
 )
-def test_corrupt_manifest_reads_as_empty(tmp_path, monkeypatch, loader, attribute):
+def test_corrupt_manifest_reads_as_empty(
+    tmp_path, monkeypatch, loader, attribute, empty
+):
     manifest = tmp_path / "manifest.txt"
     manifest.write_bytes(b"ENTRY_ONE\n\xff\xfe not utf-8 \x80\n")
     monkeypatch.setattr(vg, attribute, str(manifest))
-    assert loader() == frozenset()
+    assert loader() == empty
 
 
 def test_vanilla_gui_ref_index_keys_refs_by_basename(tmp_path, monkeypatch):
@@ -1232,6 +1236,76 @@ def test_staged_duplicates_need_a_staged_definition(tmp_path, gfx, category, rep
     assert len(issues) == len(reported)
 
 
+# --- sprite texture folders -------------------------------------------------
+
+# case: (sprite name, texture, expected folders in the finding or None)
+_TEXTURE_FOLDER_CASES = {
+    "idea on focus art": (
+        "GFX_idea_x",
+        "gfx/interface/goals/x.dds",
+        "gfx/interface/ideas/ or gfx/interface/officer_corp/",
+    ),
+    "idea on idea art": ("GFX_idea_x", "gfx/interface/ideas/x.dds", None),
+    "idea on officer corps art": (
+        "GFX_idea_x",
+        "gfx/interface/officer_corp/x.dds",
+        None,
+    ),
+    "mixed-case idea prefix and path": (
+        "GFX_Idea_x",
+        r"GFX\Interface\Ideas\x.dds",
+        None,
+    ),
+    "idea shares keyboard x glyph": (
+        "GFX_idea_x",
+        "gfx/texticons/keys_and_clicks/x.dds",
+        None,
+    ),
+    "x idea on a different texticon": (
+        "GFX_idea_x",
+        "gfx/texticons/keys_and_clicks/y.dds",
+        "gfx/interface/ideas/ or gfx/interface/officer_corp/",
+    ),
+    "another idea on the x glyph": (
+        "GFX_idea_other",
+        "gfx/texticons/keys_and_clicks/x.dds",
+        "gfx/interface/ideas/ or gfx/interface/officer_corp/",
+    ),
+    "decision on idea art": (
+        "GFX_decision_x",
+        "gfx/interface/ideas/x.dds",
+        "gfx/interface/decisions/ or gfx/texticons/",
+    ),
+    "decision on texticon art": ("GFX_decision_x", "gfx/texticons/x.dds", None),
+    "other prefix is not checked": ("GFX_focus_x", "gfx/interface/ideas/x.dds", None),
+}
+
+
+@pytest.mark.parametrize(
+    "name, texture, expected", _TEXTURE_FOLDER_CASES.values(), ids=_TEXTURE_FOLDER_CASES
+)
+def test_sprite_texture_folder_mismatch(name, texture, expected):
+    assert vg.sprite_texture_folder_mismatch(name, texture) == expected
+
+
+def test_sprite_texture_folder_check_reports_only_staged_files(tmp_path):
+    _write_gfx(
+        tmp_path, "a.gfx", _sprite("GFX_idea_staged", "gfx/interface/goals/a.dds")
+    )
+    _write_gfx(
+        tmp_path, "b.gfx", _sprite("GFX_idea_other", "gfx/interface/goals/b.dds")
+    )
+    validator = _validator(tmp_path)
+    validator.staged_only = True
+    validator.staged_files = [_iface(tmp_path, "a.gfx")]
+    validator._build_gfx_definitions()
+    validator._check_sprite_texture_folders()
+
+    issues = _categories(validator, "sprite-texture-folder")
+    assert [i.message.split(" ->")[0] for i in issues] == ["GFX_idea_staged"]
+    assert issues[0].severity == Severity.WARNING
+
+
 # --- unused sprites ---------------------------------------------------------
 
 # case: (defined sprites, references, vanilla names, (category, sprite) per finding)
@@ -1400,7 +1474,7 @@ _NEVER_REFERENCED = (
 
 
 # The unused report is ~6.7k findings on a full repo, so a default run and CI
-# skip it, including the script ref collection that feeds only it.
+# skip it.
 @pytest.mark.parametrize(
     "report_unused, hide, reported",
     [(False, None, False), (True, None, True), (True, "1", False), (True, "0", True)],
@@ -1413,12 +1487,6 @@ def test_unused_report_gate(tmp_path, monkeypatch, report_unused, hide, reported
     kwargs = {"report_unused": True} if report_unused else {}
     validator = _validator(tmp_path, **kwargs)
     assert validator.report_unused is report_unused
-    if not report_unused:
-        monkeypatch.setattr(
-            validator,
-            "_collect_script_refs",
-            lambda: pytest.fail("script refs collected"),
-        )
 
     validator.run_validations()
 
@@ -1441,6 +1509,168 @@ def test_staged_report_unused_run_skips_the_full_repo_passes(tmp_path, monkeypat
     validator.run_validations()
 
     assert not _categories(validator, "unused-sprite")
+
+
+# --- vanilla UI dropped by overrides ----------------------------------------
+
+# Every case exempts `view legacy`, which no fixture defines.
+_UI_PATHS = {
+    "interface/topbar.gfx": [
+        ["GFX_kept"],
+        ["GFX_lost"],
+        ["GFX_still_loaded"],
+        ["GFX_decision_lost"],
+        ["GFX_decision_category_lost"],
+        ["GFX_idea_lost"],
+    ],
+    "interface/other.gfx": [["GFX_still_loaded"]],
+    "interface/factions/topbar.gfx": [["GFX_other_path"]],
+    "interface/engine.gfx": [["GFX_engine", "engine"]],
+    "interface/view.gui": [
+        ["view"],
+        ["view", "legacy"],
+        ["view", "speed"],
+        ["item", "label"],
+    ],
+}
+_TOPBAR_GFX = "spriteTypes = {\n" + _sprite("GFX_kept", "gfx/kept.dds") + "}\n"
+
+
+def _gui_ref(sprite):
+    return f'guiTypes = {{\n\ticonType = {{ name = "x" spriteType = "{sprite}" }}\n}}\n'
+
+
+def _view(*children):
+    body = "".join(f'\t\t\ticonType = {{ name = "{c}" }}\n' for c in children)
+    return (
+        'guiTypes = {\n\tcontainerWindowType = {\n\t\tname = "view"\n'
+        f"\t\tcontainerWindowType = {{\n{body}\t\t}}\n\t}}\n}}\n"
+    )
+
+
+_DROPPED_CASES = {
+    "unused content art": ({}, []),
+    "gui ref": (
+        {"interface/md_view.gui": _gui_ref("GFX_lost")},
+        [("dropped-vanilla-sprite", "interface/topbar.gfx", "interface/md_view.gui:2")],
+    ),
+    "script ref": (
+        {"events/x.txt": "x = { picture = GFX_lost }\n"},
+        [("dropped-vanilla-sprite", "interface/topbar.gfx", "events/x.txt uses")],
+    ),
+    "sprite mentioned only in a log": (
+        {"events/x.txt": 'x = { log = "picture = GFX_lost" }\n'},
+        [],
+    ),
+    "decision key outside icon block": (
+        {"common/decisions/x.txt": "x = { unrelated = {\n key = lost\n } }\n"},
+        [],
+    ),
+    "conditional decision icon": (
+        {"common/decisions/x.txt": 'x = { pick = { icon = { key = "lost" } } }\n'},
+        [
+            (
+                "dropped-vanilla-sprite",
+                "interface/topbar.gfx",
+                "Sprite 'GFX_decision_lost'",
+            )
+        ],
+    ),
+    "bare category icon": (
+        {"common/decisions/categories/x.txt": "x = { icon = lost }\n"},
+        [
+            (
+                "dropped-vanilla-sprite",
+                "interface/topbar.gfx",
+                "Sprite 'GFX_decision_category_lost'",
+            )
+        ],
+    ),
+    "bare idea picture": (
+        {"common/ideas/x.txt": "ideas = { x = { picture = lost } }\n"},
+        [("dropped-vanilla-sprite", "interface/topbar.gfx", "Sprite 'GFX_idea_lost'")],
+    ),
+    "equipment icon pool": (
+        {"gfx/interface/equipmentdesigner/graphic_db/x.txt": "icons = { GFX_lost }\n"},
+        [("dropped-vanilla-sprite", "interface/topbar.gfx", "graphic_db/x.txt uses")],
+    ),
+    "english loc ref": (
+        {"localisation/english/x_l_english.yml": 'l_english:\n x: "£lost"\n'},
+        [("dropped-vanilla-sprite", "interface/topbar.gfx", "x_l_english.yml:2")],
+    ),
+    "non-english loc ref": (
+        {"localisation/french/x_l_french.yml": 'l_french:\n x: "£lost"\n'},
+        [],
+    ),
+    "md defines it": (
+        {
+            "interface/md.gfx": "spriteTypes = {\n"
+            + _sprite("GFX_lost", "gfx/lost.dds")
+            + "}\n",
+            "interface/md_view.gui": _gui_ref("GFX_lost"),
+        },
+        [],
+    ),
+    "another vanilla file loads it": (
+        {"interface/md_view.gui": _gui_ref("GFX_still_loaded")},
+        [],
+    ),
+    "same basename, other path": (
+        {"interface/md_view.gui": _gui_ref("GFX_other_path")},
+        [],
+    ),
+    "engine sprite": (
+        {"interface/engine.gfx": "spriteTypes = {\n}\n"},
+        [("dropped-engine-sprite", "interface/engine.gfx", "GFX_engine")],
+    ),
+    "window and element kept": ({"interface/view.gui": _view("speed")}, []),
+    "engine element dropped": (
+        {"interface/view.gui": _view("other")},
+        [("dropped-engine-gui-element", "interface/view.gui", "element 'speed'")],
+    ),
+    "engine window dropped": (
+        {"interface/view.gui": "guiTypes = {\n}\n"},
+        [("dropped-engine-gui-element", "interface/view.gui", "Window 'view' is")],
+    ),
+    "window moved to another file": (
+        {"interface/view.gui": "guiTypes = {\n}\n", "interface/md.gui": _view("speed")},
+        [],
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    "files, expected", _DROPPED_CASES.values(), ids=_DROPPED_CASES.keys()
+)
+def test_dropped_vanilla_ui(tmp_path, monkeypatch, files, expected):
+    monkeypatch.setattr(vg, "_load_vanilla_ui_paths", lambda: _UI_PATHS)
+    monkeypatch.setattr(vg, "validation_config", lambda *_: {"view legacy": ""})
+    _write(tmp_path / "interface" / "topbar.gfx", _TOPBAR_GFX)
+    for relative, body in files.items():
+        _write(tmp_path / relative, body)
+
+    validator = run_validator(GfxReferenceValidator, tmp_path)
+
+    found = [i for i in validator._issues if i.category.startswith("dropped-")]
+    assert [(i.category, i.file) for i in found] == [(c, f) for c, f, _ in expected]
+    for issue, (_category, _file, needle) in zip(found, expected):
+        assert needle in issue.message
+
+
+def test_dropped_vanilla_ui_is_skipped_under_staged(tmp_path, monkeypatch):
+    monkeypatch.setattr(vg, "_load_vanilla_ui_paths", lambda: _UI_PATHS)
+    _write(tmp_path / "interface" / "topbar.gfx", _TOPBAR_GFX)
+    _write(tmp_path / "interface" / "md_view.gui", _gui_ref("GFX_lost"))
+    validator = _validator(tmp_path)
+    validator.staged_only = True
+    validator.staged_files = [str(tmp_path / "interface" / "topbar.gfx")]
+    monkeypatch.setattr(
+        validator, "_collect_script_refs", lambda: pytest.fail("script refs collected")
+    )
+
+    validator.run_validations()
+
+    assert not [i for i in validator._issues if i.category.startswith("dropped-")]
 
 
 # --- raw icon paths ---------------------------------------------------------
@@ -1608,3 +1838,176 @@ def test_main_exits_zero_on_a_clean_mod(tmp_path, monkeypatch):
     with pytest.raises(SystemExit) as exit_info:
         vg.main()
     assert exit_info.value.code == 0
+
+
+def test_literal_country_leader_portrait_parser():
+    text = (
+        '# create_country_leader = { picture = "comment.dds" }\n'
+        'log = "create_country_leader = { picture = fake.dds }"\n'
+        'other = { picture = "other.dds" }\n'
+        "AAA = { create_country_leader = {\n"
+        '    name = "A # comment-looking { picture = nope.dds } leader"\n'
+        "    traits = { picture = nested.dds }\n"
+        '    picture = "missing.dds" # picture = not_this.dds\n'
+        "} }\n"
+        "create_country_leader = { picture = GFX_portrait_AAA }\n"
+        'create_country_leader = { picture = "[Root.GetName].dds" }\n'
+        'create_country_leader = { picture = "$PORTRAIT$.dds" }\n'
+        "create_country_leader = { picture = gfx\\leaders\\AAA\\other.dds }\n"
+    )
+    assert vg.raw_leader_portrait_paths(text) == [
+        ("missing.dds", 7),
+        ("gfx/leaders/AAA/other.dds", 12),
+    ]
+
+
+def test_literal_country_leader_portrait_lookup(tmp_path, monkeypatch):
+    vanilla = tmp_path / "vanilla"
+    mod = tmp_path / "mod"
+    _write(vanilla / "gfx" / "leaders" / "AAA" / "vanilla.dds", "")
+    monkeypatch.setattr(vg, "find_hoi4_install", lambda: str(vanilla))
+    _write(mod / "gfx" / "leaders" / "AAA" / "Exact.dds", "")
+    _write(mod / "gfx" / "leaders" / "BBB" / "Elsewhere.dds", "")
+    relative = "common/national_focus/01_example.txt"
+    path = _write(
+        mod / relative,
+        "create_country_leader = { picture = vanilla.dds }\n"
+        "create_country_leader = { picture = Exact.dds }\n"
+        "create_country_leader = { picture = Elsewhere.dds }\n"
+        "create_country_leader = { picture = exact.dds }\n"
+        "create_country_leader = { picture = gfx/leaders/AAA/Elsewhere.dds }\n"
+        "create_country_leader = { picture = missing.dds }\n"
+        "create_country_leader = { picture = GFX_portrait_AAA }\n",
+    )
+    validator = _validator(mod, workers=1, no_cache=True)
+    validator._check_raw_leader_portraits([path])
+    findings = _categories(validator, "unresolved-leader-portrait-file")
+    assert [(item.file, item.line) for item in findings] == [
+        (relative, 4),
+        (relative, 5),
+        (relative, 6),
+    ]
+    assert all(item.severity == Severity.WARNING for item in findings)
+    assert "differs in case" in findings[0].message
+    assert "Elsewhere.dds" in findings[1].message
+    assert "missing.dds" in findings[2].message
+
+
+def test_country_leader_portrait_index_handles_sparse_checkout(tmp_path):
+    portrait = "gfx/leaders/AAA/Indexed.dds"
+    file = tmp_path / portrait
+    _write(file, "")
+    run_git(tmp_path, "init")
+    run_git(tmp_path, "add", portrait)
+    file.unlink()
+    assert portrait in vg._portrait_texture_paths(str(tmp_path), use_git=True)
+    run_git(tmp_path, "add", "-u")
+    assert portrait not in vg._portrait_texture_paths(str(tmp_path), use_git=True)
+
+
+def test_leader_portrait_manifest_for_packaged_ci_workspace(tmp_path, monkeypatch):
+    monkeypatch.setattr(vg, "find_hoi4_install", lambda: None)
+    (tmp_path / ".gfx-paths").write_bytes(b"gfx/leaders/AAA/Packaged.dds\0")
+    relative = "common/national_focus/01_example.txt"
+    path = _write(
+        tmp_path / relative,
+        "create_country_leader = { picture = Packaged.dds }\n"
+        "create_country_leader = { picture = Missing.dds }\n",
+    )
+    validator = _validator(tmp_path, workers=1, no_cache=True)
+    validator._check_raw_leader_portraits([path])
+    findings = _categories(validator, "unresolved-leader-portrait-file")
+    assert [(item.file, item.line) for item in findings] == [(relative, 2)]
+
+
+def test_commander_portrait_entries_read_army_and_navy_pools():
+    text = (
+        "continent = {\n"
+        "\tname = europe\n"
+        '\tarmy = { male = { "GFX_a" # "GFX_commented"\n'
+        "\t\tGFX_bare } }\n"
+        "}\n"
+        '"AAA" = {\n'
+        '\tpolitical = { male = { "GFX_politician" } }\n'
+        '\tnavy = { female = { "gfx/leaders/raw.dds" } }\n'
+        "}\n"
+    )
+    assert vg.commander_portrait_entries(text) == [
+        ("GFX_a", 3),
+        ("GFX_bare", 4),
+        ("gfx/leaders/raw.dds", 8),
+    ]
+
+
+def _portrait_texture(tmp_path, rel, size):
+    path = tmp_path / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(dds_stub(*size))
+    return rel
+
+
+def test_commander_portraits_need_a_sized_large_and_small_sprite(tmp_path):
+    large, small = vg.LARGE_PORTRAIT_SIZE, vg.SMALL_PORTRAIT_SIZE
+    sprites = []
+    for name, large_size, small_size in (
+        ("GFX_good", large, small),
+        ("GFX_swapped", small, large),
+        ("GFX_lonely", large, None),
+    ):
+        sprites.append(
+            _sprite(
+                name, _portrait_texture(tmp_path, f"gfx/leaders/{name}.dds", large_size)
+            )
+        )
+        if small_size:
+            texture = f"gfx/leaders/small/{name}_small.dds"
+            sprites.append(
+                _sprite(
+                    f"{name}_small", _portrait_texture(tmp_path, texture, small_size)
+                )
+            )
+    sprites.append(_sprite("GFX_absent", "gfx/leaders/absent.dds"))
+    _write_gfx(tmp_path, "portraits.gfx", *sprites)
+    relative = "portraits/00_portraits.txt"
+    _write(
+        tmp_path / relative,
+        "continent = {\n\tname = europe\n\tarmy = { male = {\n"
+        '\t\t"GFX_good"\n\t\t"GFX_swapped"\n\t\t"GFX_lonely"\n'
+        '\t\t"GFX_absent"\n\t\t"GFX_undefined"\n\t\t"gfx/leaders/raw.dds"\n'
+        "\t} }\n}\n",
+    )
+    validator = _validator(tmp_path, workers=1, no_cache=True)
+    validator._build_gfx_definitions()
+    validator._check_commander_portraits()
+    findings = _categories(validator, "commander-portrait")
+    assert all(item.severity == Severity.ERROR for item in findings)
+    assert all(item.file == relative for item in findings)
+    assert [(item.line, item.message.split("' ", 1)[1]) for item in findings] == [
+        (5, "GFX_swapped texture is 38x51, not 156x210"),
+        (5, "GFX_swapped_small texture is 156x210, not 38x51"),
+        (6, "has no GFX_lonely_small sprite"),
+        (7, "has no GFX_absent_small sprite"),
+        (7, "GFX_absent texture 'gfx/leaders/absent.dds' was not found"),
+        (8, "is not defined in interface/*.gfx"),
+        (9, "is a raw path; use a GFX_ sprite"),
+    ]
+
+
+def test_commander_portrait_sizes_are_skipped_without_the_art(tmp_path):
+    (tmp_path / ".gfx-paths").write_bytes(
+        b"gfx/leaders/packaged.dds\0gfx/leaders/packaged_small.dds\0"
+    )
+    _write_gfx(
+        tmp_path,
+        "portraits.gfx",
+        _sprite("GFX_packaged", "gfx/leaders/packaged.dds"),
+        _sprite("GFX_packaged_small", "gfx/leaders/packaged_small.dds"),
+    )
+    _write(
+        tmp_path / "portraits" / "00_portraits.txt",
+        'continent = { navy = { male = { "GFX_packaged" } } }\n',
+    )
+    validator = _validator(tmp_path, workers=1, no_cache=True)
+    validator._build_gfx_definitions()
+    validator._check_commander_portraits()
+    assert _categories(validator, "commander-portrait") == []

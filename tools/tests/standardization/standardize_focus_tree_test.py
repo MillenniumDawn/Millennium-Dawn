@@ -305,7 +305,7 @@ def test_single_line_effect_blocks_with_trailing_comments_get_log():
         )
         assert out[block_start].strip() == f"{block_name} = {{"
         assert out[block_start + 1].strip() == (
-            'log = "[GetDateText]: [Root.GetName]: Focus TST_reward"'
+            'log = "[GetDateText]: [Root.GetTag]: Focus TST_reward"'
         )
         assert out[block_start + 2].strip() == "add_political_power = 50"
         assert out[block_start + 3].strip() == f"}} {comment}"
@@ -327,7 +327,7 @@ def test_single_line_effect_block_gets_log_inside_braces():
     )
     assert out[reward_start].strip() == "completion_reward = {"
     assert out[reward_start + 1].strip() == (
-        'log = "[GetDateText]: [Root.GetName]: Focus TST_reward"'
+        'log = "[GetDateText]: [Root.GetTag]: Focus TST_reward"'
     )
     assert out[reward_start + 2].strip() == "add_political_power = 50"
     assert out[reward_start + 3].strip() == "}"
@@ -348,7 +348,7 @@ def test_hyphenated_focus_id_log_corrected():
     out = format_focus_block(props)
     log_lines = [l for l in out if "log =" in l]
     assert len(log_lines) == 1
-    assert '[Root.GetName]: Focus TST_austria-este"' in log_lines[0]
+    assert '[Root.GetTag]: Focus TST_austria-este"' in log_lines[0]
 
 
 def test_id_line_comment_kept_out_of_log():
@@ -364,7 +364,7 @@ def test_id_line_comment_kept_out_of_log():
     )
     out = format_focus_block(props)
     log_lines = [l.strip() for l in out if "log =" in l]
-    assert log_lines == ['log = "[GetDateText]: [Root.GetName]: Focus TST_coup"']
+    assert log_lines == ['log = "[GetDateText]: [Root.GetTag]: Focus TST_coup"']
 
 
 def test_comment_brace_does_not_shift_indent():
@@ -529,7 +529,7 @@ def test_focus_nested_lines_are_reindented_by_brace_depth(tmp_path):
 \tfocus = {
 \t\tid = TST_x
 \t\tcompletion_reward = {
-\t\t\tlog = "[GetDateText]: [Root.GetName]: Focus TST_x"
+\t\t\tlog = "[GetDateText]: [Root.GetTag]: Focus TST_x"
 \t\t\t34 = {
 \t\t\t\tadd_building_construction = {
 \t\t\t\ttype = infrastructure
@@ -596,7 +596,7 @@ _COMMENTED_FOCUS = [
     "\t\tcost = 5\n",
     "\n",
     "\t\tcompletion_reward = {\n",
-    '\t\t\tlog = "[GetDateText]: [Root.GetName]: Focus TST_x"\n',
+    '\t\t\tlog = "[GetDateText]: [Root.GetTag]: Focus TST_x"\n',
     "\t\t\tadd_political_power = 50\n",
     "\t\t}\n",
     "\n",
@@ -822,7 +822,7 @@ def test_effect_block_with_log_leaves_unloggable_blocks_alone():
 
 def test_effect_block_with_log_keeps_effects_packed_after_the_log():
     packed = [
-        '\t\tcompletion_reward = { log = "[GetDateText]: [Root.GetName]: Focus TST_x"'
+        '\t\tcompletion_reward = { log = "[GetDateText]: [Root.GetTag]: Focus TST_x"'
         " add_ideas = { TST_idea } }\n"
     ]
 
@@ -850,7 +850,7 @@ def test_effect_block_collapses_single_leaf_children():
     )
     assert out == [
         "\t\tcompletion_reward = {",
-        '\t\t\tlog = "[GetDateText]: [Root.GetName]: Focus TST_x"',
+        '\t\t\tlog = "[GetDateText]: [Root.GetTag]: Focus TST_x"',
         "\t\t\tset_temp_variable = { party_popularity_increase = 0.1 }",
         "\t\t\tchange_relative_party_popularity = yes",
         "\t\t}",

@@ -4,8 +4,8 @@
 #cycle to see if we should do anything at all
 recog_ai_monthly = {
 	if = {
-		limit = { is_debug = yes }
-		log = "[GetDateText]: Recognition AI monthly tick — [?global.Unrecognised_States^num] unrecognized states"
+		limit = { has_global_flag = GLOBAL_md_benchmark_logging }
+		log = "[GetDateText]: GLOBAL: Recognition AI monthly tick — [?global.Unrecognised_States^num] unrecognized states"
 	}
 
 	for_each_scope_loop = {
@@ -20,10 +20,10 @@ recog_ai_monthly = {
 				NOT = { has_country_flag = recog_ai_cooldown }
 			}
 			# Per-month action probability — staggers NSAs so they don't all campaign on the
-			# same tick. With the 90-day post-action cooldown, this works out to ~3 actions/year
-			# per NSA, spread evenly instead of bunched on month 1.
+			# same tick. With the 90-day post-action cooldown, this works out to a little over
+			# one action a year per NSA, spread evenly instead of bunched on month 1.
 			random = {
-				chance = 30
+				chance = 15
 				recog_ai_evaluate_actions = yes
 			}
 		}
@@ -41,17 +41,23 @@ recog_ai_monthly = {
 
 #determine what action you should do now
 recog_ai_evaluate_actions = {
-	set_temp_variable = { recog_threshold = { value = 0 every_collection = { named_collection = un_general_assembly_members_collection add = 1 } } }
-	multiply_temp_variable = { recog_threshold = 0.4 }
+	set_temp_variable = {
+		recog_threshold = {
+			value = 0
+			every_collection = { named_collection = un_general_assembly_members_collection add = 1 }
+			multiply = 0.4
+		}
+	}
 
 	if = { limit = { has_political_power > 200 }
 		if = {
 			limit = {
 				check_variable = { recognised_by^num > recog_threshold }
 				NOT = { has_country_flag = recent_un_ascension_attempt }
+				is_historical_focus_on = no
 			}
 			if = {
-				limit = { is_debug = yes }
+				limit = { has_global_flag = GLOBAL_md_benchmark_logging }
 				log = "[GetDateText]: [THIS.GetTag]: Recognition AI — initiating UN Ascension vote (support = [?recognised_by^num], threshold = [?recog_threshold])"
 			}
 			set_country_flag = { flag = recent_un_ascension_attempt days = 365 value = 1 }
@@ -65,11 +71,11 @@ recog_ai_evaluate_actions = {
 				NOT = { has_country_flag = recent_global_recog_request_campaign }
 			}
 			if = {
-				limit = { is_debug = yes }
+				limit = { has_global_flag = GLOBAL_md_benchmark_logging }
 				log = "[GetDateText]: [THIS.GetTag]: Recognition AI — campaigning for recognition (PP = [?political_power])"
 			}
 			add_political_power = -200
-			set_country_flag = { flag = recent_global_recog_request_campaign days = 365 value = 1 }
+			set_country_flag = { flag = recent_global_recog_request_campaign days = 730 value = 1 }
 			hidden_effect = { country_event = recognition.17 }
 			set_country_flag = { flag = recog_ai_cooldown days = 90 value = 1 }
 		}
@@ -78,7 +84,7 @@ recog_ai_evaluate_actions = {
 				NOT = { has_country_flag = recent_global_recog_campaign }
 			}
 			if = {
-				limit = { is_debug = yes }
+				limit = { has_global_flag = GLOBAL_md_benchmark_logging }
 				log = "[GetDateText]: [THIS.GetTag]: Recognition AI — improving UN relations (PP = [?political_power])"
 			}
 			add_political_power = -200
@@ -96,7 +102,7 @@ recog_ai_evaluate_actions = {
 				has_political_power > 350
 			}
 			if = {
-				limit = { is_debug = yes }
+				limit = { has_global_flag = GLOBAL_md_benchmark_logging }
 				log = "[GetDateText]: [THIS.GetTag]: Recognition AI — asking for independence from [?original_owners^0.GetTag] (PP = [?political_power])"
 			}
 			add_political_power = -350
@@ -122,30 +128,39 @@ recog_ai_consider_grants = {
 			has_opinion = { target = PREV value > 30 }
 		}
 
-		random = {
-			chance = 30
-			add_political_power = -25
-			set_country_flag = { flag = recog_ai_grant_cooldown days = 180 value = 1 }
-			save_event_target_as = recog_ai_recogniser
-
-			# PREV here is the breakaway (outer every_country scope); target = PREV makes the modifier apply to the breakaway.
-			PREV = {
-				add_opinion_modifier = { target = PREV modifier = recognises_us }
-				recognition_grant_increment = yes
-
-				random_scope_in_array = {
-					array = original_owners
-					limit = {
-						exists = yes
-						NOT = { is_in_array = { PREV.recognised_by = THIS } }
-					}
-					add_opinion_modifier = { target = event_target:recog_ai_recogniser modifier = recognises_them }
+		# Checked after the pick, so a blocked pick uses up the month and grants stay rare.
+		if = {
+			limit = {
+				PREV = {
+					NOT = { recog_prev_backs_original_owner = yes }
+					NOT = { recog_prev_deterred_by_owner_power = yes }
 				}
 			}
+			random = {
+				chance = 30
+				add_political_power = -25
+				set_country_flag = { flag = recog_ai_grant_cooldown days = 180 value = 1 }
+				save_event_target_as = recog_ai_recogniser
 
-			if = {
-				limit = { is_debug = yes }
-				log = "[GetDateText]: [THIS.GetTag]: Recognition AI — granted recognition to [?PREV.GetTag]"
+				# PREV here is the breakaway (outer every_country scope); target = PREV makes the modifier apply to the breakaway.
+				PREV = {
+					add_opinion_modifier = { target = PREV modifier = recognises_us }
+					recognition_grant_increment = yes
+
+					random_scope_in_array = {
+						array = original_owners
+						limit = {
+							exists = yes
+							NOT = { is_in_array = { PREV.recognised_by = THIS } }
+						}
+						add_opinion_modifier = { target = event_target:recog_ai_recogniser modifier = recognises_them }
+					}
+				}
+
+				if = {
+					limit = { has_global_flag = GLOBAL_md_benchmark_logging }
+					log = "[GetDateText]: [THIS.GetTag]: Recognition AI — granted recognition to [?PREV.GetTag]"
+				}
 			}
 		}
 	}

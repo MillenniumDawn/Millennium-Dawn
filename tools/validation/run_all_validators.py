@@ -28,11 +28,13 @@ _POLL_SECONDS = 0.05
 
 
 # The manual texture audit needs the full gfx tree, which cache warm-up omits.
+# The standardization report is manual-only, so no PR batch has results to compare.
 _AUTO_RUN_EXCLUDED_SCRIPTS = frozenset(
     (
         "validate_tools.py",
         "run_all_validators.py",
         "validate_unused_textures.py",
+        "validate_standardization.py",
     )
 )
 
@@ -331,10 +333,8 @@ def main():
         "--no-cache",
         action="store_true",
         help=(
-            "Bypass the .validation_cache/ disk cache for this run. Use when "
-            "iterating on validator logic — cache keys on file stat, not on "
-            "validator source, so logic changes are otherwise invisible until "
-            "CACHE_VERSION bumps. Sets MD_NO_CACHE=1 for child validators."
+            "Bypass the .validation_cache/ disk cache for this run. Sets "
+            "MD_NO_CACHE=1 for child validators."
         ),
     )
     parser.add_argument(

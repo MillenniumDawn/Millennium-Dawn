@@ -2,7 +2,7 @@
 
 import pytest
 import validate_events as V
-from shared.suite import event_block
+from shared.suite import build_validator, event_block
 from shared.suite import write_under_str as _write
 
 COUNTRY_ART = (217, 163)
@@ -20,7 +20,7 @@ CONDITIONAL_FIELD = (
 
 
 def _validator(tmp_path):
-    return V.Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
+    return build_validator(V.Validator, tmp_path)
 
 
 def _event(event_type, event_id, *fields):

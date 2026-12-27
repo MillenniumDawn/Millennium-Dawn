@@ -19,6 +19,7 @@ The following page is a non-exhaustive list of contributors from over the years 
 
 | Name                 | Discord                         | GitHub            | PDX           | Email                         |
 | -------------------- | ------------------------------- | ----------------- | ------------- | ----------------------------- |
+| Felipe Marquezini    | -                               | @marquezinii      | -             | -                             |
 | Denys Markin         | -                               | @denys-markin     | -             | -                             |
 | Jason Breen          | -                               | @JasonBreen       | -             | -                             |
 | kotru21              | -                               | @kotru21          | -             | -                             |

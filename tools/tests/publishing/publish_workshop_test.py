@@ -75,6 +75,8 @@ _EXCLUDES = pw.DEFAULT_EXCLUDES
         ("common/__pycache__/foo.txt", True),
         ("common/foo.pyo", True),
         ("common/national_focus/germany.txt", False),
+        # Script test bundles ship with the mod.
+        ("tests/economy.txt", False),
     ],
 )
 def test_archive_path_excluded(path_str, expected):

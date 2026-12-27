@@ -6,6 +6,7 @@ is the only guard against typo'd modifiers in ideas/focuses/decisions.
 
 import pytest
 from shared.paths import REPO_ROOT
+from shared.suite import write_under as _write
 from validate_modifiers import (
     _DOC_REL_PATH,
     Validator,
@@ -282,6 +283,50 @@ def test_md_operation_generates_cost_outcome_risk_modifiers(tmp_path):
     assert "increase_graft_risk" in known_good
 
 
+def test_design_cost_factors_follow_md_equipment_and_modules(tmp_path):
+    """The vanilla doc lists vanilla archetypes MD replaced, so a design cost
+    factor resolves only against MD's own equipment, clones and modules."""
+    doc_dir = tmp_path / "resources" / "documentation"
+    doc_dir.mkdir(parents=True)
+    (doc_dir / "modifiers_documentation.md").write_text(
+        '##  <span id="_design_cost_factor"></span><Equipment>_design_cost_factor\n\n'
+        "* **Modified types**: tst_vanilla_equipment\n",
+        encoding="utf-8",
+    )
+    equipment_dir = tmp_path / "common" / "units" / "equipment"
+    (equipment_dir / "modules").mkdir(parents=True)
+    (equipment_dir / "tst_equipment.txt").write_text(
+        "equipments = {\n"
+        "\ttst_gun_type = {\n\t\tis_archetype = yes\n\t}\n"
+        "\ttst_gun_1 = {\n\t\tarchetype = tst_gun_type\n\t}\n"
+        "}\n"
+        "duplicate_archetypes = {\n"
+        "\ttst_clone_gun = {\n\t\tarchetype = tst_gun\n\t}\n"
+        "}\n",
+        encoding="utf-8",
+    )
+    (equipment_dir / "modules" / "tst_modules.txt").write_text(
+        "equipment_modules = {\n\ttst_module = {\n\t\tcategory = tst\n\t}\n}\n",
+        encoding="utf-8",
+    )
+    _write_idea_file(
+        tmp_path,
+        "\t\t\t\ttst_gun_type_design_cost_factor = -0.1\n"
+        "\t\t\t\ttst_clone_gun_1_design_cost_factor = -0.1\n"
+        "\t\t\t\tmodule_tst_module_design_cost_factor = -0.1\n"
+        "\t\t\t\ttst_vanilla_equipment_design_cost_factor = -0.1\n"
+        "\t\t\t\ttst_renamed_type_design_cost_factor = -0.1\n",
+    )
+
+    validator = Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
+    validator.validate_modifier_names(validator._build_known_good_set())
+
+    assert sorted(issue.message for issue in validator._issues) == [
+        "Unknown modifier 'tst_renamed_type_design_cost_factor'",
+        "Unknown modifier 'tst_vanilla_equipment_design_cost_factor'",
+    ]
+
+
 def test_dynamic_modifier_attacker_flag_is_structural(tmp_path):
     """`attacker_modifier = yes` is a documented vanilla dynamic-modifier
     field (combat read flag), not a modifier key — it must not warn."""
@@ -411,7 +456,7 @@ def test_empty_dynamic_modifier_file_is_skipped(tmp_path):
 
 
 def test_full_run_covers_every_check(tmp_path):
-    _write_idea_file(tmp_path, "\t\t\t\tcompletely_fake_modifier_field = 0.1\n")
+    _write_idea_file(tmp_path, "\t\t\t\tcompletely_fake_modifier_field = 0\n")
     dynamic_dir = tmp_path / "common" / "dynamic_modifiers"
     dynamic_dir.mkdir(parents=True)
     (dynamic_dir / "test.txt").write_text(
@@ -432,9 +477,173 @@ def test_full_run_covers_every_check(tmp_path):
     assert categories == {
         "unknown-modifier",
         "dynamic-modifier-name-loc",
+        "unused-dynamic-modifier",
         "redundant-enable-gate",
         "dynamic-modifier-enable-block",
+        "zero-modifier",
     }
+
+
+_DEFINITIONS = (
+    "granted_modifier = {\n\tenable = { always = yes }\n}\n"
+    "dead_modifier = {\n\tenable = { always = yes }\n}\n"
+    "read_only_modifier = {\n\tenable = { always = yes }\n}\n"
+    "damaged_modifier = {\n\tenable = { always = yes }\n}\n"
+)
+
+
+def _write_definitions(tmp_path, name="test.txt", body=_DEFINITIONS):
+    return _write(tmp_path, f"common/dynamic_modifiers/{name}", body)
+
+
+def _unused_names(validator):
+    return [
+        issue.message.split("'")[1]
+        for issue in validator._issues
+        if issue.category == "unused-dynamic-modifier"
+    ]
+
+
+def test_unused_dynamic_modifiers_reports_only_ungranted(tmp_path):
+    _write_definitions(tmp_path)
+    _write(
+        tmp_path,
+        "common/national_focus/test.txt",
+        "focus = {\n\tcompletion_reward = {\n"
+        "\t\tadd_dynamic_modifier = { modifier = granted_modifier }\n"
+        "\t\thas_dynamic_modifier = { modifier = read_only_modifier }\n"
+        "\t\tremove_dynamic_modifier = { modifier = read_only_modifier }\n"
+        "\t}\n}\n",
+    )
+    _write(
+        tmp_path,
+        "common/buildings/test.txt",
+        "buildings = {\n\tcanal = {\n"
+        "\t\tstate_damage_modifier = { damaged_modifier }\n"
+        "\t}\n}\n",
+    )
+
+    validator = Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
+    validator.validate_unused_dynamic_modifiers()
+
+    assert _unused_names(validator) == ["dead_modifier", "read_only_modifier"]
+    issues = [i for i in validator._issues if i.category == "unused-dynamic-modifier"]
+    assert [i.file for i in issues] == [
+        "common/dynamic_modifiers/test.txt",
+        "common/dynamic_modifiers/test.txt",
+    ]
+    assert [i.line for i in issues] == [4, 7]
+    assert all(i.severity == Severity.WARNING for i in issues)
+
+
+# case: (grant template, bound variable, names the loop grants)
+_META_GRANTS = {
+    "loop members only": (
+        "[F]_dynamic_modifier",
+        "item",
+        {"farmers_dynamic_modifier", "oligarchs_dynamic_modifier"},
+    ),
+    "different variable": ("[F]_dynamic_modifier", "other", set()),
+    "different parameter": ("[X]_dynamic_modifier", "item", set()),
+    "bare loop parameter": ("[F]", "item", set()),
+    "literal prefix": ("group_[F]", "item", {"group_farmers"}),
+}
+
+
+@pytest.mark.parametrize(
+    ("template", "variable", "granted"), _META_GRANTS.values(), ids=_META_GRANTS
+)
+def test_unused_dynamic_modifiers_accepts_meta_effect_grants(
+    tmp_path, template, variable, granted
+):
+    definitions = {
+        "farmers",
+        "farmers_dynamic_modifier",
+        "oligarchs_dynamic_modifier",
+        "farmers_static_modifier",
+        "orphan_dynamic_modifier",
+        "group_",
+        "group_farmers",
+    }
+    body = "".join(f"{name} = {{ }}\n" for name in sorted(definitions))
+    _write_definitions(tmp_path, body=body)
+    _write(
+        tmp_path,
+        "common/scripted_effects/setup.txt",
+        "setup = {\n"
+        "  add_to_array = { global.members = token:farmers }\n"
+        "  add_to_array = { global.members = token:oligarchs }\n"
+        "  add_to_array = { global.others = token:orphan }\n"
+        "  # add_to_array = { global.members = token:orphan }\n"
+        '  log = "add_to_array = { global.members = token:orphan }"\n'
+        "}\n",
+    )
+    _write(
+        tmp_path,
+        "common/scripted_effects/test.txt",
+        "loop_effect = { for_each_loop = { array = global.members value = item\n"
+        "  if = { limit = { has_idea = var:item } meta_effect = {\n"
+        f"    text = {{ add_dynamic_modifier = {{ modifier = {template} }} }}\n"
+        f'    F = "[?{variable}.GetTokenKey]"\n'
+        "  } }\n} }\n",
+    )
+
+    validator = Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
+    validator.validate_unused_dynamic_modifiers()
+
+    assert _unused_names(validator) == sorted(definitions - granted)
+
+
+def test_unused_dynamic_modifiers_ignores_a_bare_meta_grant(tmp_path):
+    _write_definitions(
+        tmp_path, body="farmers_dynamic_modifier = {\n\tenable = { always = yes }\n}\n"
+    )
+    _write(
+        tmp_path,
+        "common/scripted_effects/test.txt",
+        "loop_effect = {\n\tmeta_effect = {\n\t\ttext = {\n"
+        "\t\t\tadd_dynamic_modifier = { modifier = [X] }\n"
+        '\t\t}\n\t\tX = "[?token.GetTokenKey]"\n\t}\n}\n',
+    )
+
+    validator = Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
+    validator.validate_unused_dynamic_modifiers()
+
+    assert _unused_names(validator) == ["farmers_dynamic_modifier"]
+
+
+def test_unused_dynamic_modifiers_can_be_disabled(tmp_path):
+    _write_definitions(tmp_path)
+    validator = Validator(
+        mod_path=str(tmp_path),
+        use_colors=False,
+        workers=1,
+        unused_dynamic_modifiers=False,
+    )
+    validator.run_validations()
+    assert _unused_names(validator) == []
+
+
+def test_unused_dynamic_modifiers_staged_only_reports_staged_definitions(tmp_path):
+    _write_definitions(tmp_path)
+    _write_definitions(
+        tmp_path,
+        "other.txt",
+        "other_dead_modifier = {\n\tenable = { always = yes }\n}\n",
+    )
+    validator = Validator(
+        mod_path=str(tmp_path), staged_only=True, use_colors=False, workers=1
+    )
+    validator.staged_files = [
+        str(tmp_path / "common" / "dynamic_modifiers" / "test.txt")
+    ]
+    validator.validate_unused_dynamic_modifiers()
+    assert _unused_names(validator) == [
+        "damaged_modifier",
+        "dead_modifier",
+        "granted_modifier",
+        "read_only_modifier",
+    ]
 
 
 # Tooltips render the bare modifier name, so a _TT key alone shows the token.
@@ -466,3 +675,109 @@ def test_dynamic_modifier_needs_a_bare_name_loc_key(tmp_path, loc_keys, flagged)
     assert [(i.severity, i.category) for i in validator._issues] == (
         [(Severity.ERROR, "dynamic-modifier-name-loc")] if flagged else []
     )
+
+
+@pytest.mark.parametrize(
+    ("path", "script", "expected"),
+    [
+        (
+            "common/ideas/sample.txt",
+            "ideas = { country = { sample = { equipment_bonus = {\n"
+            "  chassis = { reliability = 0.0 hard_attack = .01 instant = yes }\n"
+            "  } modifier = { stability_factor = -0.00 war_support_factor = 0 }\n"
+            "} } }",
+            [
+                (2, "reliability", "0.0"),
+                (3, "stability_factor", "-0.00"),
+                (3, "war_support_factor", "0"),
+            ],
+        ),
+        (
+            "common/ideas/sample.txt",
+            "sample = { modifier = {\n"
+            "  bonus_a = +0.0 bonus_b = .0 bonus_c = 0.00001\n"
+            "  bonus_d = 1e-999 bonus_e = some_variable bonus_f = @constant\n"
+            "  bonus_g = 0junk # bonus_h = 0.0\n"
+            '  log = "bonus_i = 0.0 { # text }"\n'
+            '  bonus_j = "0.0"\n'
+            "} }",
+            [(2, "bonus_a", "+0.0"), (2, "bonus_b", ".0")],
+        ),
+        (
+            "common/dynamic_modifiers/sample.txt",
+            "sample = { stability_factor = 0\n"
+            "  enable = { num_of_factories = 0 } attacker_modifier = yes\n"
+            "  remove_trigger = { stability_factor = 0 }\n"
+            "}",
+            [(1, "stability_factor", "0")],
+        ),
+        (
+            "common/modifiers/sample.txt",
+            "static = { test_factor = 0 }",
+            [(1, "test_factor", "0")],
+        ),
+        (
+            "common/unit_leader/sample.txt",
+            "leader_traits = { example = { attack_skill = 0 } }",
+            [(1, "attack_skill", "0")],
+        ),
+        (
+            "common/unit_leader/sample.txt",
+            "leader_traits = { example = {\n"
+            "  gui_row = 0 gui_column = 0 num_parents_needed = 0\n"
+            "  modifier = { river = { attack = 0.0 defense = 0.10 } }\n"
+            "  corps_commander_modifier = { attack = 0 }\n"
+            "  field_marshal_modifier = { defense = -0.0 }\n"
+            "  non_shared_modifier = { organization = +0 }\n"
+            "  sub_unit_modifiers = { submarine = { naval_visibility = 0 } }\n"
+            "  gain_xp = { modifier = { river = { attack = 0 } } }\n"
+            "} }",
+            [
+                (3, "attack", "0.0"),
+                (4, "attack", "0"),
+                (5, "defense", "-0.0"),
+                (6, "organization", "+0"),
+                (7, "naval_visibility", "0"),
+            ],
+        ),
+        (
+            "events/sample.txt",
+            "option = { ai_chance = { modifier = { stability = 0 factor = 0 } }\n"
+            "  add_equipment_bonus = { name = sample bonus = {"
+            " tank = { reliability = -0.0 instant = 0 } } }\n"
+            "  set_variable = { sample = 0 }\n"
+            "  targeted_modifier = { tag = ABC attack_factor = 0 }\n"
+            "}",
+            [(2, "reliability", "-0.0"), (4, "attack_factor", "0")],
+        ),
+        (
+            "common/military_industrial_organization/organizations/sample.txt",
+            "trait = { equipment_bonus = { reliability = 0.0 }\n"
+            "  production_bonus = { production_capacity_factor = 0 }\n"
+            "  organization_modifier = { organization_gain = 0 }\n"
+            "}",
+            [
+                (1, "reliability", "0.0"),
+                (2, "production_capacity_factor", "0"),
+                (3, "organization_gain", "0"),
+            ],
+        ),
+        (
+            "history/countries/sample.txt",
+            "set_variable = { stability_factor = 0 }\n"
+            "value = { modifier = { stability = 0 add = 0 } }\n"
+            "add_timed_idea = { idea = sample days = 0 }\n"
+            "research_bonus = { industry = 0 }",
+            [],
+        ),
+    ],
+)
+def test_zero_modifier_payloads(tmp_path, path, script, expected):
+    _write(tmp_path, path, script)
+    validator = Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
+    validator.validate_zero_modifiers()
+
+    assert [
+        (issue.line, issue.message.split(" has no")[0]) for issue in validator._issues
+    ] == [(line, f"{key} = {value}") for line, key, value in expected]
+    assert all(issue.severity == Severity.WARNING for issue in validator._issues)

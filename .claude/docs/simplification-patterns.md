@@ -24,8 +24,11 @@ scope, evaluation order, side effects, and tooltips before calling a rewrite saf
   scope to different targets or set variables the next branch reads.
 - Multiply by a reciprocal instead of dividing by a constant:
   `multiply_variable = { var = x value = 0.01 }`. No divide-by-zero risk.
-- A two-bucket `random_list` with one empty bucket is `random = { chance = N ... }`.
-  `N` is the weight of the non-empty bucket.
+- A two-bucket `random_list` with one empty bucket can become `random = { chance = N ... }`
+  only if the list has no explicit seed or bucket weight modifiers and the chance can be
+  expressed without rounding. Compute `N` as `100 * non_empty_weight / total_weight`.
+  For example, a non-empty weight of 2 and an empty weight of 3 give a 40% chance.
+  Keep the original list if converting it would lose the seed or change the odds.
 
 ## Array lookup tables
 
@@ -158,12 +161,33 @@ add_to_variable = {
 }
 ```
 
-- Fold only a temp that is read exactly once.
+- Fold only a temp that is read exactly once. Temps survive scope changes, so check
+  localisation `[?name]` reads and scripted effects called later in the same effect.
 - An effect-level `if` does not carry over. Inside an expression the `limit` is itself
   an expression: `if = { limit = { value = X equals = 0 } add = 15 }`.
 - A malformed expression evaluates to 0 without an error. Verify folds by loading the
   game and reading `error.log`. Fix the first `script_math.cpp` error in a file first.
   The rest are usually cascade.
+
+## Threshold ladders
+
+Three or more adjacent `if` blocks that each compare one variable with a constant and
+add a constant to another variable are one math expression. A comparator term is 1 or 0,
+so `multiply` turns it into the step.
+
+```
+set_temp_variable = {
+    score = {
+        value = score
+        add = { value = interest_rate greater_than = 10 multiply = 10 }
+        add = { value = interest_rate greater_than = 12 multiply = 10 }
+        add = { value = interest_rate greater_than = 14 multiply = 10 }
+    }
+}
+```
+
+A comparator sum reads every variable before any add. Do not fold when a step adds to
+the variable that another step tests.
 
 ## Splitting an `every_country` with `OR`
 

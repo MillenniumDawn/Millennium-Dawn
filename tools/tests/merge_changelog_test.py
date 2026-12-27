@@ -6,7 +6,7 @@ import merge_changelog
 import pytest
 from check_changelog import check_lines, duplicate_warnings
 from merge_changelog import consolidation_candidates, merge_text
-from shared.suite import initialize_git_repository, run_git
+from shared.suite import call_main, initialize_git_repository, run_git
 
 SCRIPT = Path(__file__).resolve().parents[1] / "merge_changelog.py"
 PARTY_LINE = " - Standardized party names for the countries: DEN, EGY{}\n"
@@ -254,11 +254,6 @@ def test_merge_tree_uses_the_driver(tmp_path):
     assert merge_tree(tmp_path, "main-side", "pr-clash").returncode == 1
 
 
-def _run_main(monkeypatch, *args):
-    monkeypatch.setattr(sys, "argv", [str(SCRIPT), *(str(arg) for arg in args)])
-    return merge_changelog.main()
-
-
 def test_fix_cli_cleans_sorts_and_warns_without_touching_history(
     tmp_path, monkeypatch, capsys
 ):
@@ -270,7 +265,7 @@ def test_fix_cli_cleans_sorts_and_warns_without_touching_history(
         ).encode()
     )
     monkeypatch.chdir(tmp_path)
-    assert _run_main(monkeypatch, "--fix") == 0
+    assert call_main(monkeypatch, merge_changelog, "--fix") == 0
     assert (
         path.read_bytes()
         == (
@@ -284,7 +279,7 @@ def test_fix_cli_cleans_sorts_and_warns_without_touching_history(
         "Changelog.txt: line 8: warning: duplicate of line 5; keep one of Content and AI",
     ]
     first = path.read_bytes()
-    assert _run_main(monkeypatch, "--fix", path) == 0
+    assert call_main(monkeypatch, merge_changelog, "--fix", path) == 0
     assert path.read_bytes() == first
     assert check_lines(first.decode().splitlines()) == []
 
@@ -293,7 +288,7 @@ def test_preview_cli_reports_without_writing(tmp_path, monkeypatch, capsys):
     path = tmp_path / "Changelog.txt"
     original = top(" - [USA] U\n", "  - [USA] U\n").encode()
     path.write_bytes(original)
-    assert _run_main(monkeypatch, "--preview", path) == 0
+    assert call_main(monkeypatch, merge_changelog, "--preview", path) == 0
     assert path.read_bytes() == original
     assert "line 5: warning: duplicate of line 4" in capsys.readouterr().out
 
@@ -309,13 +304,13 @@ def test_beta_cli_replaces_version_sections_and_keeps_intro(tmp_path, monkeypatc
         "---\ntitle: Beta Changelog\n---\n\n## Purpose of this Page\n\nBeta changes.\n"
     )
     page.write_text(intro + "\n## v2.0.9\n\n### Content\n\n- Old beta entry\n")
-    assert _run_main(monkeypatch, "--beta", path) == 0
+    assert call_main(monkeypatch, merge_changelog, "--beta", path) == 0
     assert page.read_text() == (
         intro + "\n## v2.1.0\n\n### Content\n\n- Global.\n- [USA] U.\n"
         "\n### AI\n\n- Smarter AI.\n"
     )
     first = page.read_bytes()
-    assert _run_main(monkeypatch, "--beta", path) == 0
+    assert call_main(monkeypatch, merge_changelog, "--beta", path) == 0
     assert page.read_bytes() == first
 
 
@@ -326,7 +321,10 @@ def test_release_cli_writes_the_next_page_and_keeps_its_order(tmp_path, monkeypa
     sections.mkdir(parents=True)
     (sections / "v2-0-changes.md").write_text("---\ntitle: v2.0.0\norder: 14\n---\n")
     (sections / "v2-0-hotfixes.md").write_text("---\norder: 15\nhidden: true\n---\n")
-    assert _run_main(monkeypatch, "--release", "The Next Chapter", path) == 0
+    assert (
+        call_main(monkeypatch, merge_changelog, "--release", "The Next Chapter", path)
+        == 0
+    )
     page = sections / "v2-1-the-next-chapter.md"
     assert page.read_text() == (
         "---\ntitle: \"v2.1.0 'The Next Chapter'\"\n"
@@ -335,7 +333,10 @@ def test_release_cli_writes_the_next_page_and_keeps_its_order(tmp_path, monkeypa
     )
     first = page.read_bytes()
     (sections / "v2-2-later.md").write_text("---\norder: 20\n---\n")
-    assert _run_main(monkeypatch, "--release", "The Next Chapter", path) == 0
+    assert (
+        call_main(monkeypatch, merge_changelog, "--release", "The Next Chapter", path)
+        == 0
+    )
     assert page.read_bytes() == first
 
 
@@ -344,7 +345,7 @@ def test_driver_cli_sorts_both_sides_insertions(tmp_path, monkeypatch):
     base.write_bytes(changelog().encode())
     ours.write_bytes(changelog(" - [USA] U\n").encode())
     theirs.write_bytes(changelog(" - [ENG] E\n", " - Global\n").encode())
-    assert _run_main(monkeypatch, base, ours, theirs) == 0
+    assert call_main(monkeypatch, merge_changelog, base, ours, theirs) == 0
     assert (
         ours.read_bytes()
         == changelog(" - Global\n", " - [ENG] E\n", " - [USA] U\n").encode()
@@ -357,7 +358,7 @@ def test_driver_cli_leaves_unresolved_edits_untouched(tmp_path, monkeypatch):
     for path, color in zip(paths, ("red", "blue", "green")):
         path.write_bytes(changelog(f" - Added a {color} tank\n").encode())
     original = paths[1].read_bytes()
-    assert _run_main(monkeypatch, *paths) == 1
+    assert call_main(monkeypatch, merge_changelog, *paths) == 1
     assert paths[1].read_bytes() == original
 
 
@@ -368,7 +369,7 @@ def test_fix_cli_refuses_conflict_markers(tmp_path, monkeypatch, marker):
     path = tmp_path / "Changelog.txt"
     original = changelog(f"{marker}\n", " - [USA] U\n", " - Global\n").encode()
     path.write_bytes(original)
-    assert _run_main(monkeypatch, "--fix", path) == 1
+    assert call_main(monkeypatch, merge_changelog, "--fix", path) == 1
     assert path.read_bytes() == original
 
 
@@ -377,7 +378,7 @@ def test_fix_cli_reports_unreadable_input(tmp_path, monkeypatch, capsys, content
     path = tmp_path / "Changelog.txt"
     if content is not None:
         path.write_bytes(content)
-    assert _run_main(monkeypatch, "--fix", path) == 1
+    assert call_main(monkeypatch, merge_changelog, "--fix", path) == 1
     assert "Cannot update changelog" in capsys.readouterr().err
 
 
@@ -393,5 +394,5 @@ def test_fix_cli_reports_unreadable_input(tmp_path, monkeypatch, capsys, content
 )
 def test_cli_rejects_invalid_arguments(monkeypatch, args):
     with pytest.raises(SystemExit) as exc:
-        _run_main(monkeypatch, *args)
+        call_main(monkeypatch, merge_changelog, *args)
     assert exc.value.code == 2

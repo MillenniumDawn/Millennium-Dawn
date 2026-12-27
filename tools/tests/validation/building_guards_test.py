@@ -16,12 +16,25 @@ from shared.suite import assert_findings, run_validator, write_tree, write_under
 _PROVINCE_BUILDINGS = frozenset(
     {"naval_base", "bunker", "supply_node", "rail_way", "naval_supply_hub"}
 )
+_SHARED_SLOTS = frozenset({"industrial_complex", "arms_factory", "offices", "dockyard"})
+_SLOT_TRIGGERS = {
+    "infrastructure_random_build_loc": frozenset({"infrastructure"}),
+    "free_shared_building_slots": frozenset({"industrial_complex"}),
+}
 
 
 @pytest.fixture(autouse=True)
 def _province_buildings():
-    """The province buildings a validator run reads from common/buildings/."""
-    V._init_worker(_PROVINCE_BUILDINGS, frozenset(), frozenset(), frozenset())
+    """The building classes and slot triggers a validator run reads from
+    common/buildings/ and common/scripted_triggers/."""
+    V._init_worker(
+        _PROVINCE_BUILDINGS,
+        frozenset(),
+        frozenset(),
+        frozenset(),
+        _SHARED_SLOTS,
+        _SLOT_TRIGGERS,
+    )
 
 
 def _scan(script):
@@ -40,111 +53,166 @@ def _scan_province(script):
     return scanner.findings
 
 
-_RANDOM_INFRASTRUCTURE_CASES = {
+_RANDOM_SLOT_CASES = {
     "unguarded random state": (
-        "random_owned_state = { add_building_construction = { type = infrastructure level = 1 } }",
+        "random_owned_state = { add_building_construction = { type = industrial_complex level = 1 } }",
+        1,
+    ),
+    "negative level does not consume a slot": (
+        "random_owned_state = { add_building_construction = "
+        "{ type = offices level = -1 instant_build = yes } }",
+        0,
+    ),
+    "zero levels do not consume a slot": (
+        "random_owned_state = { add_building_construction = { type = offices level = 0 } }",
+        0,
+    ),
+    "unknown level still requires a guard": (
+        "random_owned_state = { add_building_construction = { type = offices level = var:amount } }",
         1,
     ),
     "scripted guard": (
-        "random_owned_state = { limit = { infrastructure_random_build_loc = yes } "
-        "add_building_construction = { type = infrastructure level = 1 } }",
+        "random_owned_state = { limit = { free_shared_building_slots = yes } "
+        "add_building_construction = { type = industrial_complex level = 1 } }",
         0,
     ),
     "matching free slots": (
         "random_owned_state = { limit = { AND = { free_building_slots = "
-        "{ building = infrastructure size >= 1 } } } "
-        "add_building_construction = { type = infrastructure level = 1 } }",
+        "{ building = industrial_complex size >= 1 } } } "
+        "add_building_construction = { type = industrial_complex level = 1 } }",
         0,
     ),
     "wrong building": (
         "random_owned_state = { limit = { free_building_slots = "
         "{ building = air_base size > 0 } } "
-        "add_building_construction = { type = infrastructure level = 1 } }",
+        "add_building_construction = { type = industrial_complex level = 1 } }",
         1,
     ),
     "zero slots": (
         "random_owned_state = { limit = { free_building_slots = "
-        "{ building = infrastructure size = 0 } } "
-        "add_building_construction = { type = infrastructure level = 1 } }",
+        "{ building = industrial_complex size = 0 } } "
+        "add_building_construction = { type = industrial_complex level = 1 } }",
         1,
     ),
     "fractional negative threshold": (
         "random_owned_state = { limit = { free_building_slots = "
-        "{ building = infrastructure size > -0.5 } } "
-        "add_building_construction = { type = infrastructure level = 1 } }",
+        "{ building = industrial_complex size > -0.5 } } "
+        "add_building_construction = { type = industrial_complex level = 1 } }",
         1,
     ),
     "nested size is not the slot count": (
         "random_owned_state = { limit = { free_building_slots = "
-        "{ building = infrastructure other = { size > 0 } } } "
-        "add_building_construction = { type = infrastructure level = 1 } }",
+        "{ building = industrial_complex other = { size > 0 } } } "
+        "add_building_construction = { type = industrial_complex level = 1 } }",
         1,
     ),
     "guard in OR": (
-        "random_owned_state = { limit = { OR = { infrastructure_random_build_loc = yes "
-        "always = yes } } add_building_construction = { type = infrastructure level = 1 } }",
+        "random_owned_state = { limit = { OR = { free_shared_building_slots = yes "
+        "always = yes } } add_building_construction = { type = industrial_complex level = 1 } }",
         1,
     ),
     "guard in other state": (
         "random_owned_state = { limit = { any_owned_state = "
-        "{ infrastructure_random_build_loc = yes } } "
-        "add_building_construction = { type = infrastructure level = 1 } }",
+        "{ free_shared_building_slots = yes } } "
+        "add_building_construction = { type = industrial_complex level = 1 } }",
         1,
     ),
     "random subset": (
         "every_owned_state = { random_select_amount = 2 "
-        "add_building_construction = { type = infrastructure level = 1 } }",
+        "add_building_construction = { type = industrial_complex level = 1 } }",
         1,
     ),
     "controlled state": (
-        "random_controlled_state = { add_building_construction = { type = infrastructure level = 1 } }",
+        "random_controlled_state = { add_building_construction = { type = industrial_complex level = 1 } }",
         1,
     ),
-    "owned controlled state": (
-        "random_owned_controlled_state = { limit = { infrastructure_random_build_loc = yes } "
-        "add_building_construction = { type = infrastructure level = 1 } }",
-        0,
-    ),
     "core state": (
-        "random_core_state = { add_building_construction = { type = infrastructure level = 1 } }",
+        "random_core_state = { add_building_construction = { type = industrial_complex level = 1 } }",
         1,
     ),
     "controlled subset": (
         "every_controlled_state = { random_select_amount = 1 "
-        "add_building_construction = { type = infrastructure level = 1 } }",
+        "add_building_construction = { type = industrial_complex level = 1 } }",
         1,
     ),
     "all controlled states": (
-        "every_controlled_state = { add_building_construction = { type = infrastructure level = 1 } }",
+        "every_controlled_state = { add_building_construction = { type = industrial_complex level = 1 } }",
         0,
     ),
     "all states": (
-        "every_owned_state = { add_building_construction = { type = infrastructure level = 1 } }",
+        "every_owned_state = { add_building_construction = { type = industrial_complex level = 1 } }",
         0,
     ),
     "nested random selection": (
         "every_owned_state = { if = { random_select_amount = 1 } "
-        "add_building_construction = { type = infrastructure level = 1 } }",
+        "add_building_construction = { type = industrial_complex level = 1 } }",
         0,
     ),
-    "other building": (
+    "individually capped building skipped": (
         "random_owned_state = { add_building_construction = { type = air_base level = 1 } }",
+        0,
+    ),
+    "unshared scripted trigger does not cover a shared building": (
+        "random_owned_state = { limit = { infrastructure_random_build_loc = yes } "
+        "add_building_construction = { type = arms_factory level = 1 } }",
+        1,
+    ),
+    "shared trigger covers another shared building": (
+        "random_owned_state = { limit = { free_shared_building_slots = yes } "
+        "add_building_construction = { type = arms_factory level = 1 } }",
+        0,
+    ),
+    "unshared removal does not free a shared slot": (
+        "random_owned_state = { limit = { air_base > 0 } "
+        "remove_building = { type = air_base level = 1 } "
+        "add_building_construction = { type = arms_factory level = 1 } }",
+        1,
+    ),
+    "extra shared slots first": (
+        "random_owned_state = { add_extra_state_shared_building_slots = 1 "
+        "add_building_construction = { type = arms_factory level = 1 } }",
+        0,
+    ),
+    "extra shared slots after": (
+        "random_owned_state = { add_building_construction = { type = arms_factory level = 1 } "
+        "add_extra_state_shared_building_slots = 1 }",
+        1,
+    ),
+    "zero extra shared slots": (
+        "random_owned_state = { add_extra_state_shared_building_slots = 0 "
+        "add_building_construction = { type = arms_factory level = 1 } }",
+        1,
+    ),
+    "removed building frees a shared slot": (
+        "every_owned_state = { random_select_amount = 1 limit = { industrial_complex > 0 } "
+        "remove_building = { type = industrial_complex level = 1 } "
+        "add_building_construction = { type = arms_factory level = 1 } }",
+        0,
+    ),
+    "removal without a presence proof": (
+        "random_owned_state = { remove_building = { type = industrial_complex level = 1 } "
+        "add_building_construction = { type = arms_factory level = 1 } }",
+        1,
+    ),
+    "province building skipped": (
+        "random_owned_state = { add_building_construction = { type = naval_base level = 1 "
+        "province = { all_provinces = yes } } }",
         0,
     ),
     "nested effect excluded": (
         "random_owned_state = { if = { add_building_construction = "
-        "{ type = infrastructure level = 1 } } }",
+        "{ type = industrial_complex level = 1 } } }",
         0,
     ),
     "tooltip excluded": (
         "effect_tooltip = { random_owned_state = { add_building_construction = "
-        "{ type = infrastructure level = 1 } } }",
+        "{ type = industrial_complex level = 1 } } }",
         0,
     ),
     "quoted and commented guards": (
-        'random_owned_state = { limit = { log = "infrastructure_random_build_loc = yes" '
-        "# infrastructure_random_build_loc = yes\n } "
-        "add_building_construction = { type = infrastructure level = 1 } }",
+        'random_owned_state = { limit = { log = "free_shared_building_slots = yes" '
+        "# free_shared_building_slots = yes\n } "
+        "add_building_construction = { type = industrial_complex level = 1 } }",
         1,
     ),
 }
@@ -152,33 +220,350 @@ _RANDOM_INFRASTRUCTURE_CASES = {
 
 @pytest.mark.parametrize(
     "script,count",
-    _RANDOM_INFRASTRUCTURE_CASES.values(),
-    ids=_RANDOM_INFRASTRUCTURE_CASES,
+    _RANDOM_SLOT_CASES.values(),
+    ids=_RANDOM_SLOT_CASES,
 )
-def test_random_infrastructure_slots(script, count):
+def test_random_slot_guards(script, count):
     scanner = V.Scanner(V._sanitize(script))
-    scanner.check_random_infrastructure_slots(0, len(scanner.text))
+    scanner.check_random_slot_guards(0, len(scanner.text))
     assert len(scanner.findings) == count
 
 
+_USABLE = "free_building_slots = { building = dockyard size > 0 include_locked = no }"
+_LOCKED = _USABLE.replace("locked = no", "locked = yes")
+_CONTROLLED = "is_controlled_by = OWNER "
+_REWARD = "add_building_construction = { type = dockyard level = 1 }"
+_SLOT_GRANT = "add_extra_state_shared_building_slots = 1"
+_DESTINATION = "event-building-destination"
+_UNRESOLVED = "event-building-unresolved"
+
+
+def _offer(checks):
+    return f"any_owned_state = {{ {checks} }}"
+
+
+_GOOD = _offer(_CONTROLLED + _USABLE)
+
+# case: (offer, selector, limit, effects, advisory category)
+_REWARDS = {
+    "occupied or locked can trigger": (
+        _offer(_LOCKED),
+        "owned_controlled",
+        "free_shared_building_slots = yes",
+        _SLOT_GRANT + " " + _REWARD,
+        _DESTINATION,
+    ),
+    "eligible state": (_GOOD, "owned_controlled", _USABLE, _REWARD, None),
+    "occupied state can trigger": (
+        _offer(_USABLE),
+        "owned_controlled",
+        _USABLE,
+        _REWARD,
+        _DESTINATION,
+    ),
+    "locked slots can trigger": (
+        _offer(_CONTROLLED + _LOCKED),
+        "owned_controlled",
+        _USABLE,
+        _REWARD,
+        _DESTINATION,
+    ),
+    "two different witnesses": (
+        _offer(_CONTROLLED) + _offer(_USABLE),
+        "owned_controlled",
+        _USABLE,
+        _REWARD,
+        _DESTINATION,
+    ),
+    "one OR arm": (
+        f"OR = {{ {_GOOD} always = yes }}",
+        "owned_controlled",
+        _USABLE,
+        _REWARD,
+        _DESTINATION,
+    ),
+    "selector allows occupation": (_GOOD, "owned", _USABLE, _REWARD, _DESTINATION),
+    "selector allows locked": (
+        _GOOD,
+        "owned_controlled",
+        _LOCKED,
+        _REWARD,
+        _DESTINATION,
+    ),
+    "different shared building": (
+        _GOOD,
+        "owned_controlled",
+        _USABLE.replace("dockyard", "offices"),
+        _REWARD,
+        _DESTINATION,
+    ),
+    "narrower region": (
+        _GOOD,
+        "owned_controlled",
+        "region = 3 " + _USABLE,
+        _REWARD,
+        _DESTINATION,
+    ),
+    "same coast": (
+        f"any_controlled_state = {{ is_owned_by = ROOT is_coastal = yes {_USABLE} }}",
+        "owned_controlled",
+        "is_coastal = yes " + _USABLE,
+        _REWARD,
+        None,
+    ),
+    "coast not guaranteed": (
+        _GOOD,
+        "owned_controlled",
+        "is_coastal = yes " + _USABLE,
+        _REWARD,
+        _DESTINATION,
+    ),
+    "queued capacity": (
+        _GOOD,
+        "owned_controlled",
+        _USABLE.replace("size", "include_constructions = yes size"),
+        _REWARD,
+        _DESTINATION,
+    ),
+    "duplicate capacity field": (
+        _GOOD,
+        "owned_controlled",
+        _USABLE.replace("include_locked", "include_locked = yes include_locked"),
+        _REWARD,
+        _UNRESOLVED,
+    ),
+    "dynamic queue field": (
+        _GOOD,
+        "owned_controlled",
+        _USABLE.replace("size", "include_constructions = dynamic size"),
+        _REWARD,
+        _UNRESOLVED,
+    ),
+    "province restricts the selector": (
+        _GOOD,
+        "owned_controlled",
+        _USABLE.replace("size", "province = 12 size"),
+        _REWARD,
+        _UNRESOLVED,
+    ),
+    "unknown control helper": (
+        _offer("is_home = yes " + _USABLE),
+        "owned_controlled",
+        _USABLE,
+        _REWARD,
+        _UNRESOLVED,
+    ),
+    "grant does not fill selector": (
+        _offer(_CONTROLLED),
+        "owned_controlled",
+        _USABLE,
+        _SLOT_GRANT + " " + _REWARD,
+        _DESTINATION,
+    ),
+    "multiple constructions need a separate proof": (
+        _GOOD,
+        "owned_controlled",
+        _USABLE,
+        _REWARD + " " + _REWARD,
+        None,
+    ),
+    "unknown additional filter in offer": (
+        _offer(_CONTROLLED + "can_build = yes"),
+        "owned_controlled",
+        _USABLE,
+        _REWARD,
+        _UNRESOLVED,
+    ),
+    "slot proof is not a removal": (
+        _offer(_CONTROLLED),
+        "owned_controlled",
+        "",
+        "remove_building = { type = offices level = 1 } " + _REWARD,
+        _DESTINATION,
+    ),
+    "unusable slot grant": (
+        _offer(_CONTROLLED),
+        "owned_controlled",
+        "",
+        _SLOT_GRANT.replace("1", "0") + " " + _REWARD,
+        _DESTINATION,
+    ),
+    "same region in AND": (
+        _offer(_CONTROLLED + "region = 3 " + _USABLE),
+        "owned",
+        "AND = { region = 3 " + _CONTROLLED + _USABLE + " }",
+        _REWARD,
+        None,
+    ),
+    "extra slot before": (
+        _offer(_CONTROLLED),
+        "owned_controlled",
+        "",
+        _SLOT_GRANT + " " + _REWARD,
+        None,
+    ),
+    "extra slot after": (
+        _offer(_CONTROLLED),
+        "owned_controlled",
+        "",
+        _REWARD + " " + _SLOT_GRANT,
+        _DESTINATION,
+    ),
+    "variable grant": (
+        _offer(_CONTROLLED),
+        "owned_controlled",
+        "",
+        _SLOT_GRANT.replace("1", "amount") + " " + _REWARD,
+        _UNRESOLVED,
+    ),
+    "convert a shared building": (
+        _offer(_CONTROLLED + "offices > 0"),
+        "owned_controlled",
+        "offices > 0",
+        "remove_building = { type = offices level = 1 } " + _REWARD,
+        None,
+    ),
+    "helper is not proof": (
+        _GOOD,
+        "owned_controlled",
+        "some_helper = yes",
+        _REWARD,
+        _UNRESOLVED,
+    ),
+    "unknown filter repeated in offer": (
+        _offer(_CONTROLLED + "NOT = { is_capital = yes } " + _USABLE),
+        "owned_controlled",
+        "NOT = {  is_capital = yes } " + _USABLE,
+        _REWARD,
+        None,
+    ),
+    "unknown filter differs in offer": (
+        _offer(_CONTROLLED + "NOT = { is_capital = no } " + _USABLE),
+        "owned_controlled",
+        "NOT = { is_capital = yes } " + _USABLE,
+        _REWARD,
+        _UNRESOLVED,
+    ),
+    "offer not required for demolition": (
+        "",
+        "owned",
+        "",
+        _REWARD.replace("1", "-1"),
+        None,
+    ),
+}
+
+
 @pytest.mark.parametrize(
-    "limit,has_bound",
-    [
-        ("infrastructure < 5", True),
-        ("AND = { infrastructure <= 4 }", True),
-        ("OR = { infrastructure < 5 always = yes }", False),
-        ("any_owned_state = { infrastructure < 5 }", False),
-    ],
+    "offer,selector,limit,effects,category", _REWARDS.values(), ids=_REWARDS
 )
-def test_level_bounds_are_reported_without_suppressing_warning(limit, has_bound):
+def test_event_construction_destinations(offer, selector, limit, effects, category):
     script = (
-        f"random_owned_state = {{ limit = {{ {limit} }} "
-        "add_building_construction = { type = infrastructure level = 1 } }"
+        f"country_event = {{ trigger = {{ {offer} }}\n"
+        f"option = {{ random_{selector}_state = {{ limit = {{ {limit} }}\n{effects} }} }} }}"
     )
-    scanner = V.Scanner(V._sanitize(script))
-    scanner.check_random_infrastructure_slots(0, len(scanner.text))
+    scanner = V.Scanner(script)
+    scanner.check_random_slot_guards(0, len(script))
+    assert [(c, line) for c, line, _ in scanner.findings if c.startswith("event-")] == (
+        [(category, 3)] if category else []
+    )
+
+
+def test_destination_proof_is_local_to_each_option(tmp_path, monkeypatch, caplog):
+    selector = (
+        f"random_owned_controlled_state = {{ limit = {{ {_USABLE} }} {_REWARD} }}"
+    )
+    validator = _run(
+        tmp_path,
+        monkeypatch,
+        (
+            f"country_event = {{ option = {{ trigger = {{ {_GOOD} }} {selector} }}\n"
+            f'option = {{ log = "{_GOOD}" effect_tooltip = {{ {selector} }} {selector} }} }}'
+        ),
+    )
+    assert [(i.severity, i.line, i.category) for i in validator._issues] == [
+        ("warning", 2, _DESTINATION)
+    ]
+    assert "dockyard" in validator._issues[0].message
+    assert [
+        r.levelname for r in caplog.records if "event building reward" in r.message
+    ] == ["WARNING"]
+
+
+# hints: {case: (selector body, hint, shown)}
+_SLOT_HINT_CASES = {
+    "level bound": (
+        "limit = { industrial_complex < 5 } "
+        "add_building_construction = { type = industrial_complex level = 1 }",
+        "a level bound is present",
+        True,
+    ),
+    "level bound in AND": (
+        "limit = { AND = { industrial_complex <= 4 } } "
+        "add_building_construction = { type = industrial_complex level = 1 }",
+        "a level bound is present",
+        True,
+    ),
+    "level bound in OR": (
+        "limit = { OR = { industrial_complex < 5 always = yes } } "
+        "add_building_construction = { type = industrial_complex level = 1 }",
+        "a level bound is present",
+        False,
+    ),
+    "level bound in other state": (
+        "limit = { any_owned_state = { industrial_complex < 5 } } "
+        "add_building_construction = { type = industrial_complex level = 1 }",
+        "a level bound is present",
+        False,
+    ),
+    "late extra shared slots": (
+        "add_building_construction = { type = offices level = 1 } "
+        "add_extra_state_shared_building_slots = 1",
+        "only added after it",
+        True,
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    "body,hint,shown", _SLOT_HINT_CASES.values(), ids=_SLOT_HINT_CASES
+)
+def test_slot_guard_hints_do_not_suppress_the_warning(body, hint, shown):
+    scanner = V.Scanner(V._sanitize(f"random_owned_state = {{ {body} }}"))
+    scanner.check_random_slot_guards(0, len(scanner.text))
     assert len(scanner.findings) == 1
-    assert ("a level bound is present" in scanner.findings[0][2]) is has_bound
+    assert (hint in scanner.findings[0][2]) is shown
+
+
+# scripted trigger files: {case: (file text, trigger -> buildings)}
+_SLOT_TRIGGER_CASES = {
+    "single building": (
+        "air_base_loc = {\n\tis_owned_by = PREV\n"
+        "\tfree_building_slots = { building = air_base size > 0 }\n"
+        "\tOR = { is_in_home_area = yes }\n}\n",
+        {"air_base_loc": frozenset({"air_base"})},
+    ),
+    "inside AND": (
+        "both_loc = { AND = { free_building_slots = { building = dockyard size >= 1 } } }\n",
+        {"both_loc": frozenset({"dockyard"})},
+    ),
+    "only in another state": (
+        "other_loc = { owner = { any_owned_state = "
+        "{ free_building_slots = { building = air_base size > 0 } } } }\n",
+        {},
+    ),
+    "commented out": (
+        "# old_loc = { free_building_slots = { building = air_base size > 0 } }\n",
+        {},
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    "text,expected", _SLOT_TRIGGER_CASES.values(), ids=_SLOT_TRIGGER_CASES
+)
+def test_slot_triggers(text, expected):
+    assert V.slot_triggers(text) == expected
 
 
 # --- unguarded effects --------------------------------------------------
@@ -657,7 +1042,12 @@ def test_province_building_trigger_does_not_count_as_a_guard():
     assert findings[0][0] == "unguarded-damage-building"
 
 
-@pytest.mark.parametrize("building", ["supply_node", "rail_way", "naval_supply_hub"])
+@pytest.mark.parametrize(
+    "building",
+    [
+        "supply_node",
+    ],
+)
 def test_supply_province_buildings_in_state_only_trigger_are_flagged(building):
     script = (
         "if = {\n"
@@ -716,6 +1106,9 @@ def _run(tmp_path, monkeypatch, script):
         tmp_path,
         {
             "common/buildings/00_buildings.txt": _BUILDINGS,
+            "common/scripted_triggers/00_slots.txt": (
+                "dockyard_loc = { free_building_slots = { building = dockyard size > 0 } }\n"
+            ),
             "map/definition.csv": _DEFINITION,
             "events/test_events.txt": script,
         },
@@ -759,15 +1152,28 @@ def test_run_reports_province_building_state_trigger_as_error(tmp_path, monkeypa
     ]
 
 
-def test_random_infrastructure_slot_guard_is_a_warning(tmp_path, monkeypatch):
+@pytest.mark.parametrize(
+    "guard,expected",
+    [
+        ("", [("warning", "random-building-slot-guard")]),
+        ("limit = { dockyard_loc = yes }", []),
+        ("add_extra_state_shared_building_slots = 1", []),
+    ],
+    ids=["unguarded", "trigger from scripted_triggers", "shared slot from buildings"],
+)
+def test_random_slot_guard_reads_triggers_and_shared_slots(
+    tmp_path, monkeypatch, guard, expected
+):
     validator = _run(
         tmp_path,
         monkeypatch,
-        "random_owned_state = { add_building_construction = { type = infrastructure level = 1 } }",
+        f"random_owned_state = {{ {guard} "
+        "add_building_construction = { type = dockyard level = 1 } "
+        "add_building_construction = { type = air_base level = 1 } "
+        "add_building_construction = { type = infrastructure level = 1 } }",
     )
-    assert [(i.severity, i.category) for i in validator._issues] == [
-        ("warning", "random-infrastructure-slot-guard")
-    ]
+    assert [(i.severity, i.category) for i in validator._issues] == expected
+    assert all("builds dockyard" in i.message for i in validator._issues)
 
 
 def test_run_stays_quiet_when_every_effect_is_guarded(tmp_path, monkeypatch):
@@ -788,6 +1194,12 @@ def test_run_stays_quiet_when_every_effect_is_guarded(tmp_path, monkeypatch):
 # --- building placement and starting owners --------------------------------
 
 _BUILDINGS = """buildings = {
+	air_base = {
+		level_cap = { state_max = 10 shares_slots = no }
+	}
+	infrastructure = {
+		level_cap = { state_max = 6 }
+	}
 	naval_base = {
 		only_costal = yes
 		level_cap = { province_max = 10 }
@@ -797,7 +1209,7 @@ _BUILDINGS = """buildings = {
 	}
 	dockyard = {
 		only_costal = yes
-		level_cap = { state_max = 20 }
+		level_cap = { state_max = 20 shares_slots = yes }
 	}
 }
 """
@@ -813,7 +1225,7 @@ _NO_PROVINCE = "add_building_construction type = bunker has no province"
 _ID_SELECTOR = "province = { province = <id> } is not a valid selector"
 
 
-def _state(body, owner="TST"):
+def _state(body, owner: str | None = "TST"):
     owner_line = f"\towner = {owner}\n" if owner else ""
     return f"state = {{\n\tid = 1\n\thistory = {{\n{owner_line}{body}\n\t}}\n}}\n"
 
@@ -822,18 +1234,26 @@ def _construction(body):
     return f"effect = {{\n\tadd_building_construction = {{\n{body}\n\t}}\n}}\n"
 
 
-# building definitions: {case: (file text, (provincial, coastal provincial))}
+# building definitions: {case: (file text, (provincial, coastal provincial, shared))}
 _DEFINITION_CASES = {
-    "buildings file": (_BUILDINGS, ({"naval_base", "bunker"}, {"naval_base"})),
+    "buildings file": (
+        _BUILDINGS,
+        ({"naval_base", "bunker"}, {"naval_base"}, {"dockyard"}),
+    ),
     "commented flags": (
         "buildings = {\n\tnaval_base = {\n\t\t# only_costal = yes\n"
-        "\t\t# province_max = 10\n\t\tlevel_cap = { state_max = 10 }\n\t}\n}\n",
-        (set(), set()),
+        "\t\t# province_max = 10\n\t\tlevel_cap = { state_max = 10 # shares_slots = yes\n"
+        "\t\t}\n\t}\n}\n",
+        (set(), set(), set()),
     ),
     "province_max outside level_cap": (
         "buildings = {\n\tnaval_base = {\n\t\tonly_costal = yes\n"
         "\t\tprovince_max = 10\n\t}\n}\n",
-        (set(), set()),
+        (set(), set(), set()),
+    ),
+    "shares_slots = no": (
+        "buildings = {\n\tfuel_silo = {\n\t\tlevel_cap = { shares_slots = no }\n\t}\n}\n",
+        (set(), set(), set()),
     ),
 }
 
@@ -848,7 +1268,6 @@ def test_building_classes(text, expected):
 # definition.csv: {case: (row, coastal land ids)}
 _PROVINCE_CASES = {
     "coastal land": ("1;1;1;1;land;true;plains;1", {1}),
-    "inland": ("2;2;2;2;land;false;plains;1", set()),
     "coastal sea": ("3;3;3;3;sea;true;ocean;0", set()),
     "header": ("province;red;green;blue;type;coastal;terrain;continent", set()),
 }

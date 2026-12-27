@@ -6,9 +6,10 @@ import re
 import sys
 from collections import defaultdict
 from decimal import Decimal
-from functools import cached_property
+from functools import cache, cached_property
 from typing import (
     Any,
+    Callable,
     Dict,
     FrozenSet,
     Iterator,
@@ -22,33 +23,41 @@ from typing import (
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import disk_cache
+import focus_geometry
 from focus_geometry import HIDE_RULE_PREFIX, HIDE_RULE_TERMS, analyze_layout
 from shared_utils import AVAILABLE_OPEN_RE as _AVAILABLE_BLOCK_START
-from shared_utils import TRIGGER_OPEN_RE as _OPTION_TRIGGER_RE
 from shared_utils import (
     blank_quoted_strings,
     get_staged_files,
     iter_statements,
     label_before_brace,
     read_text_under,
-    validation_config,
     word_start_re,
 )
 from shared_utils import extract_block_from_text as _extract_block
-from sprite_index import build_sprite_index
+from sprite_index import build_icon_sprite_index, build_wip_sprite_index
 from validate_events import (
     CostLookups,
     EventPayments,
     ItemFacts,
+    _coverage_assign,
+    _coverage_atoms,
+    _coverage_conjuncts,
+    _coverage_expr,
+    _coverage_statements,
     chooser_kinds,
     commits_money,
     item_payers,
     load_cost_lookups,
     load_event_payments,
+    option_tag_tests,
     split_roles,
     war_target_payers,
 )
 from validator_common import BANKRUPTCY_GUARD_RE as _BANKRUPTCY_GUARD_RE
+from validator_common import (
+    DEFICIT_GUARD_RE as _DEFICIT_GUARD_RE,
+)
 from validator_common import (
     FACTOR_ZERO_RE,
     BaseValidator,
@@ -96,16 +105,8 @@ def _fmt_codes(codes: List[str]) -> str:
 
 # focus ID extraction
 _FOCUS_ID_RE = word_start_re("focus", r"\s*=\s*\{")
-_ID_LINE_RE = re.compile(r"\bid\s*=\s*(\S+)")
 
-# focus icon: `icon = X` or `icon = "GFX X"`. The value resolves verbatim to a
-# spriteType of that exact name (MD uses bare names like `money` as well as
-# GFX_-prefixed ones), so it is checked against the full sprite-name index.
-# Quoted values are captured whole, including embedded/trailing spaces, because
-# the engine matches the sprite name verbatim (a quoted value with a space is a
-# real, distinct sprite name, not two tokens).
 _FOCUS_BLOCK_START = re.compile(r"\b(?:focus|shared_focus|joint_focus)\s*=\s*\{")
-_ICON_LINE_RE = word_start_re("icon", r'\s*=\s*(?:"([^"]*)"|([^\s{}]+))')
 _RELATIVE_POSITION_RE = word_start_re("relative_position_id", r"\s*=\s*(\S+)")
 
 # prerequisite blocks: prerequisite = { focus = A  focus = B }
@@ -120,16 +121,52 @@ _REWARD_BLOCK_RE = word_start_re(
     "completion_reward", r"(?:_joint_originator|_joint_member)?\s*=\s*\{"
 )
 
+# Focus effect blocks that carry the focus log (focus-tree-reference.md)
+_FOCUS_EFFECT_KEY_RE = re.compile(
+    r"completion_reward(?:_joint_originator|_joint_member)?|select_effect"
+)
+_FOCUS_LOG_RE = word_start_re("log", r"\s*=")
+
 # PP malus in completion_reward (focus time is the cost).
 # Occurrences inside an effect_tooltip = { } subtree preview a PP change
 # applied elsewhere (e.g. a select_effect) rather than executing it, so
 # they are not flagged.
 _EFFECT_TOOLTIP_START = word_start_re("effect_tooltip", r"\s*=\s*\{")
 _PP_MALUS_RE = word_start_re("add_political_power", r"\s*=\s*(-\d+(?:\.\d+)?)\b")
-
-_PP_MALUS_EXEMPT_FOCUS_IDS = frozenset(
-    validation_config("validate_focus_tree", "pp_malus_exempt_focus_ids")
+_PP_NUMBER_RE = re.compile(r"-?\d+(?:\.\d+)?$")
+_PP_BRANCH_PREDICATES = {
+    "has_country_flag",
+    "has_country_leader_with_trait",
+    "has_government",
+    "has_idea",
+    "has_stability",
+    "has_war",
+    "is_ai",
+}
+_PP_PLAYER_ATOM = ((), "is_ai", "=", "yes")
+_PP_PATH_LIMIT = 64
+_PP_GUARD_WRITES = {
+    "set_country_flag": "has_country_flag",
+    "clr_country_flag": "has_country_flag",
+    "modify_country_flag": "has_country_flag",
+    "add_country_leader_trait": "has_country_leader_with_trait",
+    "remove_country_leader_trait": "has_country_leader_with_trait",
+    "set_politics": "has_government",
+    "add_ideas": "has_idea",
+    "add_timed_idea": "has_idea",
+    "remove_ideas": "has_idea",
+    "remove_ideas_with_trait": "has_idea",
+    "swap_ideas": "has_idea",
+    "add_stability": "has_stability",
+    "set_stability": "has_stability",
+    "declare_war_on": "has_war",
+    "add_to_war": "has_war",
+    "white_peace": "has_war",
+}
+_PP_GUARD_WRITE_RE = re.compile(
+    r"\b(" + "|".join(_PP_GUARD_WRITES) + r")\s*=\s*([^\s{}]+|\{)"
 )
+_PP_FACT_VALUE_RE = re.compile(r"[\w.-]+")
 
 # ai_will_do staffing/bankruptcy guards (issue #2233 +
 # search-filters.md). Building type -> the scripted trigger
@@ -190,6 +227,7 @@ _TREASURY_CHANGE_RE = re.compile(
     r"treasury_change(?<=\btreasury_change)\s*=\s*(-?\d+(?:\.\d+)?|\{|[A-Za-z_][\w.]*)"
     r"|var(?<=\bvar)\s*=\s*treasury_change\b"
 )
+_TREASURY_TARGET_PREFIX_RE = re.compile(r"([\w^@.:]+)[.:]$")
 _TREASURY_SET_VERBS = frozenset({"set_temp_variable", "set_variable"})
 _TREASURY_MUTATE_VERBS = frozenset(
     {
@@ -211,6 +249,33 @@ _TREASURY_SCALE_VERBS = frozenset({"multiply_temp_variable", "multiply_variable"
 # Matched on the bare name: a source may be read out of another country
 # (GER.gdp_per_capita), and the scope qualifier does not change its sign.
 _TREASURY_NONNEGATIVE_VARIABLES = frozenset({"gdp_total", "gdp_per_capita"})
+# A nonnegative `min` cap keeps the result income, like a clamp_temp_variable max.
+_GDP_INCOME_EXPR = re.compile(
+    r"\{\s*value\s*=\s*(?:gdp_total|gdp_per_capita)\s+multiply\s*=\s*\d+(?:\.\d+)?"
+    r"(?:\s+min\s*=\s*\d+(?:\.\d+)?)?\s*\}"
+)
+# Debt and GDP are nonnegative. Caps preserve that sign before negation;
+# afterwards only a minimum preserves a proven nonpositive result.
+# Only prove new scaled compositions for unit fractions: larger intermediate
+# products have no documented safe upper bound in engine arithmetic.
+_DEBT_FACTOR = r"(?:0(?:\.\d+)?|1(?:\.0+)?)"
+_DEBT_BASIS = r"(?:debt|gdp_total)"
+_DEBT_BOUND = (
+    rf"(?:{_DEBT_BASIS}|\{{\s*value\s*=\s*{_DEBT_BASIS}"
+    rf"(?:\s+multiply\s*=\s*{_DEBT_FACTOR})?\s*\}})"
+)
+_DEBT_CUT_EXPR = re.compile(
+    # Keep recognizing the original, uncomposed debt-cut form.
+    r"\{\s*value\s*=\s*debt\s+multiply\s*=\s*-\d+(?:\.\d+)?\s*\}|"
+    r"\{\s*value\s*=\s*debt"
+    rf"(?:\s+multiply\s*=\s*{_DEBT_FACTOR})?"
+    rf"(?:\s+(?:min|max)\s*=\s*{_DEBT_BOUND})*"
+    rf"\s+multiply\s*=\s*-{_DEBT_FACTOR}"
+    rf"(?:\s+min\s*=\s*{_DEBT_BOUND})*\s*\}}"
+)
+_NONNEGATIVE_TREASURY_CAP = re.compile(
+    r"\{\s*var\s*=\s*treasury_change\s+max\s*=\s*\d+(?:\.\d+)?\s*\}"
+)
 _NUMERIC_LITERAL_RE = re.compile(r"^-?\d+(?:\.\d+)?$")
 # modify_treasury_effect and its variants (e.g. modify_treasury_effect_corruption,
 # which scales the applied amount by a corruption-level idea before adding it to
@@ -264,7 +329,6 @@ _EVENT_BLOCK_RE = re.compile(r"^(country_event|news_event)\s*=\s*\{", re.M)
 _EVENT_ID_RE = re.compile(r"\bid\s*=\s*([\w.]+)")
 _EVENT_OPTION_RE = word_start_re("option", r"\s*=\s*\{")
 _EVENT_HIDDEN_RE = word_start_re("hidden", r"\s*=\s*yes\b")
-_NEGATION_RE = re.compile(r"\bNOT\s*=\s*\{")
 # Option bookkeeping that is not an outcome: the label, the log line, the AI
 # weight and the visibility trigger. An option with nothing else does nothing.
 _OPTION_NAME_RE = re.compile(r"\bname\s*=\s*[\w.\"]+")
@@ -354,6 +418,28 @@ def _is_conjunctive_guard(body: str, pos: int, *, negated: bool = False) -> bool
     return "OR" not in labels and (negated or "NOT" not in labels)
 
 
+def _country_scope_at(body: str, pos: int, own_tags: Optional[FrozenSet[str]]) -> str:
+    """Return the country role enclosing a treasury effect or check."""
+    label, opener = _enclosing_block_label(body, pos)
+    while label is not None:
+        if label == "FROM":
+            return "FROM"
+        if label in {"ROOT", "PREV", "OWNER", "CONTROLLER", "CAPITAL"}:
+            return "ROOT"
+        if _LITERAL_TAG_RE.fullmatch(label) and label not in _NON_TAG_KEYWORDS:
+            return "ROOT" if own_tags and label in own_tags else label
+        if _COUNTRY_ITERATOR_RE.match(label):
+            return "_OTHER"
+        label, opener = _enclosing_block_label(body, opener)
+    return "ROOT"
+
+
+def _may_be_focus_owner(role: str, own_tags: Optional[FrozenSet[str]]) -> bool:
+    return role == "ROOT" or (
+        own_tags is None and bool(_LITERAL_TAG_RE.fullmatch(role))
+    )
+
+
 def _effect_tooltip_spans(text: str, start: int, end: int) -> List[Tuple[int, int]]:
     """Spans of every `effect_tooltip = { }` subtree between *start* and *end*.
 
@@ -397,11 +483,135 @@ def _payment_keys(body: str, waived_at_start: bool) -> Iterator[Tuple[int, str, 
             yield m.start(), m["key"], not waived.isdisjoint(stack)
 
 
+# A charge inside one of these renders apart from the reward's other lines, or not at all.
+_SEPARATE_CHARGE_BLOCKS = frozenset(
+    {
+        "if",
+        "else_if",
+        "else",
+        "random_list",
+        "random",
+        "hidden_effect",
+        "effect_tooltip",
+    }
+)
+
+
+def _enclosing_blocks(body: str, pos: int) -> Iterator[Tuple[Optional[str], int]]:
+    while True:
+        label, opener = _enclosing_block_label(body, pos)
+        if opener < 0:
+            return
+        yield label, opener
+        pos = opener
+
+
+def _treasury_scope(
+    blocks: Tuple[Tuple[Optional[str], int], ...], owner: Optional[str]
+) -> str | int:
+    """Identify the current scope for a persistent treasury_change write or read."""
+    for label, opener in blocks:
+        if label in _CONTROL_FLOW_SCOPES or label in {"THIS", "random_list"}:
+            continue
+        if label == "ROOT" or (owner is not None and label == owner):
+            return "ROOT"
+        if label is not None and _LITERAL_TAG_RE.fullmatch(label):
+            return label
+        return opener
+    return "ROOT"
+
+
+def _applies_income(
+    body: str,
+    pos: int,
+    apply_blocks: Tuple[Tuple[Optional[str], int], ...],
+    owner: Optional[str],
+) -> bool:
+    """Whether a positive literal reaches this apply on every path we can see."""
+    shared = {opener for _, opener in apply_blocks}
+    always_run = {"hidden_effect", "ROOT", "THIS"}
+    if owner is not None:
+        always_run.add(owner)
+    apply_scope = _treasury_scope(apply_blocks, owner)
+    for m in reversed(list(_TREASURY_CHANGE_RE.finditer(body, 0, pos))):
+        verb, opener = _enclosing_block_label(body, m.start())
+        blocks = tuple(_enclosing_blocks(body, opener))
+        if any(label == "effect_tooltip" for label, _ in blocks):
+            continue
+        same_scope = True
+        if verb is not None and "_temp_" not in verb:
+            # Temp variables are shared across scopes. Ordinary variables are scoped.
+            prefix = _TREASURY_TARGET_PREFIX_RE.search(body, opener + 1, m.start())
+            scope_blocks = ((prefix[1], m.start()), *blocks) if prefix else blocks
+            scope = _treasury_scope(scope_blocks, owner)
+            same_scope = scope == apply_scope
+            if (
+                not same_scope
+                and isinstance(scope, str)
+                and isinstance(apply_scope, str)
+                and (owner is not None or "ROOT" not in {scope, apply_scope})
+            ):
+                continue
+        value = m.group(1)
+        if (
+            verb not in _TREASURY_SET_VERBS
+            or value is None
+            or not _NUMERIC_LITERAL_RE.fullmatch(value)
+            or float(value) <= 0
+        ):
+            return False
+        # A possible positive write still needs an earlier positive fallback.
+        if same_scope and all(
+            label in always_run or i in shared for label, i in blocks
+        ):
+            return True
+    return False
+
+
+def _shown_charges(
+    body: str,
+    waivable: FrozenSet[str],
+    is_payer: Callable[[int], bool],
+    own_tags: Optional[FrozenSet[str]],
+) -> int:
+    """Treasury charges one reward shows together.
+
+    Counts each modify_treasury_effect and each building effect that still
+    charges (no skip_payment = 1 in force) outside branches, previews and
+    hidden blocks, in the owner's scope. A modify_treasury_effect applying a
+    positive literal is income, shown apart on purpose, and is not counted.
+    """
+    count = 0
+    owner = next(iter(own_tags)) if own_tags and len(own_tags) == 1 else None
+    for pos, key, waived in _payment_keys(body, False):
+        treasury = key == "modify_treasury_effect"
+        if not treasury and (key not in waivable or waived):
+            continue
+        blocks = tuple(_enclosing_blocks(body, pos))
+        if any(label in _SEPARATE_CHARGE_BLOCKS for label, _ in blocks):
+            continue
+        if is_payer(pos) and not (
+            treasury and _applies_income(body, pos, blocks, owner)
+        ):
+            count += 1
+    return count
+
+
+def _cost_operand(match: re.Match[str], free_expr: re.Pattern[str]) -> str | None:
+    # A proven income or debt cut contributes zero spend, not an unknown charge.
+    value = match.group(1)
+    if value == "{" and free_expr.match(match.string, match.start(1)):
+        return "0"
+    return value
+
+
 def _body_money_cost(
     body: str,
     money_effects: FrozenSet[str],
     waivable: FrozenSet[str] = frozenset(),
     waived_at_start: bool = False,
+    *,
+    is_payer: Optional[Callable[[int], bool]] = None,
 ) -> Tuple[float, bool, bool]:
     """Money an effect body spends. Returns (spend, has_cost, unknown).
 
@@ -419,7 +629,8 @@ def _body_money_cost(
     An amount whose sign is still known to be positive after scaling is income,
     not an unknown cost, so it counts as neither.
     Amounts inside effect_tooltip previews (outcomes applied elsewhere) are
-    ignored.
+    ignored. With *is_payer*, only effects at matching positions count, while
+    temp variable writes in every scope can still supply their amounts.
     """
     spans = _effect_tooltip_spans(body, 0, len(body))
 
@@ -430,7 +641,12 @@ def _body_money_cost(
     for m in _TREASURY_CHANGE_RE.finditer(body):
         if previewed(m.start()):
             continue
-        verb, _ = _enclosing_block_label(body, m.start())
+        verb, opener = _enclosing_block_label(body, m.start())
+        if verb in {"clamp_temp_variable", "clamp_variable"} and (
+            _NONNEGATIVE_TREASURY_CAP.match(body, opener)
+        ):
+            # A nonnegative ceiling cannot turn income into a charge or change a loss.
+            continue
         if verb in _TREASURY_MUTATE_VERBS:
             val = m.group(1)
             scaled = (
@@ -443,7 +659,7 @@ def _body_money_cost(
             else:
                 events.append((m.start(), "mutate", None))
         elif verb in _TREASURY_SET_VERBS:
-            events.append((m.start(), "set", m.group(1)))
+            events.append((m.start(), "set", _cost_operand(m, _GDP_INCOME_EXPR)))
     for m in _MODIFY_TREASURY_RE.finditer(body):
         if not previewed(m.start()):
             events.append((m.start(), "apply", "variant" if m.group(1) else None))
@@ -473,7 +689,7 @@ def _body_money_cost(
     seg_neg = False
     seg_sign_unknown = False
     seg_var_base = False
-    for _, kind, val in events:
+    for pos, kind, val in events:
         if kind == "set":
             seg_has_set = True
             if val is not None and _NUMERIC_LITERAL_RE.match(val):
@@ -531,7 +747,7 @@ def _body_money_cost(
                 cur_unknown = True
                 cur_income = False
             # a non-negative applied treasury_change is income, not a cost
-            if not cur_income:
+            if not cur_income and (is_payer is None or is_payer(pos)):
                 if cur_unknown:
                     has_cost = True
                     unknown = True
@@ -542,14 +758,14 @@ def _body_money_cost(
             seg_neg, seg_sign_unknown, seg_var_base = False, False, False
 
     # debt_change carries over between applies like treasury_change. Only a
-    # segment whose every set is a literal cut is known to be free.
+    # segment whose every set is a known cut is free.
     debt_events: List[Tuple[int, str, Optional[str]]] = []
     for m in _DEBT_CHANGE_RE.finditer(body):
         if previewed(m.start()):
             continue
         verb, _ = _enclosing_block_label(body, m.start())
         if verb in _TREASURY_SET_VERBS:
-            debt_events.append((m.start(), "set", m.group(1)))
+            debt_events.append((m.start(), "set", _cost_operand(m, _DEBT_CUT_EXPR)))
         elif verb in _TREASURY_MUTATE_VERBS:
             debt_events.append((m.start(), "set", None))
     for m in _MODIFY_DEBT_RE.finditer(body):
@@ -558,7 +774,7 @@ def _body_money_cost(
     debt_events.sort()
     cut = False  # debt_change set outside this body
     seg_cut, seg_has_set = True, False
-    for _, kind, val in debt_events:
+    for pos, kind, val in debt_events:
         if kind == "set":
             seg_has_set = True
             seg_cut = (
@@ -570,7 +786,7 @@ def _body_money_cost(
             continue
         if seg_has_set:
             cut = seg_cut
-        if not cut:
+        if not cut and (is_payer is None or is_payer(pos)):
             has_cost = True
             unknown = True
             break
@@ -582,6 +798,7 @@ def _body_money_cost(
                 key in money_effects
                 and not previewed(pos)
                 and not (waived and key in waivable)
+                and (is_payer is None or is_payer(pos))
             ):
                 has_cost = True
                 unknown = True
@@ -646,7 +863,7 @@ def _scripted_effect_facts(
     text = _read_scripted_effect_file(filepath, mod_path)
     return disk_cache.per_file_cached_by_content(
         mod_path,
-        "focus_tree.scripted_effects",
+        "focus_tree.scripted_effects.v2",
         filepath,
         text,
         lambda: _parse_scripted_effect_file(text),
@@ -711,29 +928,35 @@ def _resolve_scripted_effect_chains(
 
 
 def _is_tag_routed(option_bodies: List[str]) -> bool:
-    """True when option-level triggers pin every option to a distinct tag.
+    """True when literal tag triggers show each recipient at most one option.
 
     `poland.47` gives `.a` a `trigger = { original_tag = UKR }` and `.b` a
     `trigger = { original_tag = SOV }`. Ukraine only ever sees `.a`, Russia only
-    `.b` — the event declares two options but hands each recipient exactly one.
-    That is a notification, not an offer, so there is no accept branch to
-    preview. A negated trigger is unanalysable here, so bail and stay noisy.
+    `.b`. `israel.41` gives Hezbollah `.a` with `tag = HEZ` and the sender `.b`
+    with `NOT = { tag = HEZ }`. Either way the event declares two options but
+    hands each recipient one: a notification, not an offer, so there is no
+    accept branch to preview. An ungated option or any trigger other than tag
+    tests and their negations is unanalysable here, so bail and stay noisy.
     """
     if len(option_bodies) < 2:
         return False
-    claimed: Set[str] = set()
+    options = []
     for body in option_bodies:
-        tm = _OPTION_TRIGGER_RE.search(body)
-        if not tm:
+        tests = option_tag_tests(body)
+        if not tests:
             return False
-        tbody, tend = _extract_block(body, tm.start())
-        if tend == -1 or _NEGATION_RE.search(tbody):
-            return False
-        tags = set(_TAG_ASSIGN_RE.findall(tbody))
-        if not tags or tags & claimed:
-            return False
-        claimed |= tags
-    return True
+        options.append(tests)
+    if len({field for tests in options for field, _, _ in tests}) > 1:
+        return False
+    tags = {tag for tests in options for _, tag, _ in tests}
+    return all(
+        sum(
+            all((receiver == tag) == required for _, tag, required in tests)
+            for tests in options
+        )
+        <= 1
+        for receiver in [*tags, None]
+    )
 
 
 def _is_flavor_only(option_bodies: List[str]) -> bool:
@@ -888,6 +1111,14 @@ def _prereq_groups(body: str) -> List[List[str]]:
     return [group for group in groups if group]
 
 
+def _direct_focus_id(body: str) -> Optional[str]:
+    """Read only the focus's own ID, not IDs in nested effect blocks."""
+    for key, scalar, block in iter_statements(strip_comments(body)):
+        if key == "id" and scalar is not None and block is None:
+            return scalar
+    return None
+
+
 def _parse_focus_ids_from_block(
     text: str, start: int, end: int, pairs: Dict[int, int]
 ) -> List[Tuple[str, int, List[List[str]]]]:
@@ -911,12 +1142,11 @@ def _parse_focus_ids_from_block(
             search_start = m.end()
             continue
 
-        id_match = _ID_LINE_RE.search(body)
-        if not id_match:
+        focus_id = _direct_focus_id(body)
+        if not focus_id:
             search_start = body_end
             continue
 
-        focus_id = id_match.group(1)
         line_offset += text.count("\n", counted, m.start())
         counted = m.start()
 
@@ -946,8 +1176,7 @@ def _iter_focus_blocks_with_id(
         if not body:
             pos = m.end()
             continue
-        idm = _ID_LINE_RE.search(body)
-        yield (idm.group(1) if idm else None), body, m.start(), end
+        yield _direct_focus_id(body), body, m.start(), end
         pos = end
 
 
@@ -1037,7 +1266,7 @@ class _FocusFile:
         return self._cached("focus_tree.parse", _parse_focus_text)
 
     def icons(self) -> List[Tuple[str, str, str, int]]:
-        return self._cached("focus_tree.icons", _scan_focus_icons)
+        return self._cached("focus_tree.icons.v2", _scan_focus_icons)
 
     def relative_positions(self) -> List[Tuple[str, Optional[str], str, int]]:
         return self._cached("focus_tree.relative_positions", _scan_relative_positions)
@@ -1049,6 +1278,9 @@ class _FocusFile:
         return self._cached(
             "focus_tree.search_filters.v1", _scan_missing_search_filters
         )
+
+    def missing_logs(self) -> List[Tuple[str, str, int]]:
+        return self._cached("focus_tree.missing_log.v1", _scan_missing_logs)
 
     def ai_guards(
         self, effects: _EffectFacts, commitments: FrozenSet[str], ideas: _IdeaMoney
@@ -1072,7 +1304,7 @@ class _FocusFile:
             ]
         )
         return self._cached(
-            "focus_tree.ai_guards.v10",
+            "focus_tree.ai_guards.v15",
             _scan_ai_guards,
             effects,
             commitments,
@@ -1089,27 +1321,34 @@ class _FocusFile:
         )
 
     def pp_malus(self) -> List[Tuple[str, str, int]]:
-        return self._cached("focus_tree.pp_malus", _scan_pp_malus)
+        return self._cached("focus_tree.pp_malus.v2", _scan_pp_malus)
 
     def structural(self) -> List[Tuple[str, str, str, int]]:
         return self._cached("focus_tree.structural", _scan_focus_structural)
 
 
 def _scan_focus_icons(source: _FocusFile) -> List[Tuple[str, str, str, int]]:
-    """Return (focus_id, icon, filepath, line) for each focus.
+    """Return (focus_id, icon, filepath, line) for each sprite a focus names.
 
-    Takes the first `icon =` inside each focus/shared_focus/joint_focus block.
-    Focuses that omit `icon` (or use a dynamic `[...]` value) are skipped.
+    Reads the focus's own `icon` statements. `icon = X` (or a quoted name,
+    spaces and all) names one sprite. The block form names one per key:
+    `icon = { X = { <trigger> } Y = yes }`. Dynamic `[...]` names are skipped.
     """
     out: List[Tuple[str, str, str, int]] = []
     for focus_id, body, _, _, line in source.blocks:
         if focus_id is None:
             continue
-        icm = _ICON_LINE_RE.search(body)
-        if icm:
-            icon = icm.group(1) if icm.group(1) is not None else icm.group(2)
-            if "[" not in icon and "]" not in icon:
-                out.append((focus_id, icon, source.filepath, line))
+        for key, scalar, block in iter_statements(body):
+            if key != "icon":
+                continue
+            names = (
+                [scalar] if block is None else [k for k, _, _ in iter_statements(block)]
+            )
+            out.extend(
+                (focus_id, name, source.filepath, line)
+                for name in names
+                if name is not None and "[" not in name and "]" not in name
+            )
     return out
 
 
@@ -1124,7 +1363,7 @@ def _scan_ai_guards(
     Returns one dict per focus: id, line, search filters, the staffable
     building types its rewards construct (directly or via a scripted effect
     from *effects*, and never from inside an effect_tooltip, which only
-    previews), the money its rewards spend (spend / unknown), whether an
+    previews), the money its rewards charge the owner (spend / unknown), whether an
     effect_tooltip previews a cost the focus commits to but pays elsewhere
     (a cross-country offer settled in the event), the treasury checks its
     ai_will_do lowers the weight on (see lowering_treasury_checks), and the
@@ -1133,9 +1372,8 @@ def _scan_ai_guards(
     scripted triggers are not recognized).
 
     has_cost, pp_cost (a literal political power loss), and commits_money
-    (validate_events.commits_money) read only what the owner runs, by
-    validate_events.split_roles. The events and scripted effects the rewards
-    start go in fires and calls for the parent to trace.
+    (validate_events.commits_money) consider costs to the owner. The events and
+    scripted effects the rewards start go in fires and calls for the parent to trace.
     """
     staffable_map, money_effects, waivable = effects
     own = source.owner_tags or None
@@ -1148,11 +1386,13 @@ def _scan_ai_guards(
 
         buildings: Set[str] = set()
         spend = 0.0
+        money_cost_roles: Set[str] = set()
         has_cost = False
         unknown_cost = False
         previewed_cost = False
         pp_cost = False
         commits = False
+        charges = 0
         fires: List[Tuple[str, Optional[str]]] = []
         calls: List[Tuple[str, str]] = []
         for rbody, _, _ in _iter_reward_blocks(
@@ -1191,7 +1431,17 @@ def _scan_ai_guards(
                         if t in _STAFFABLE_TRIGGERS
                     )
                 bpos = bend
-            s, _, u = _body_money_cost(rbody, called_money, waivable)
+            scope_body = blank_quoted_strings(rbody)
+
+            def owner_pays(pos: int, body: str = scope_body) -> bool:
+                return _may_be_focus_owner(_country_scope_at(body, pos, own), own)
+
+            s, owner_cost, u = _body_money_cost(
+                scope_body, called_money, waivable, is_payer=owner_pays
+            )
+            charges = max(
+                charges, _shown_charges(scope_body, waivable, owner_pays, own)
+            )
             spend += s
             unknown_cost = unknown_cost or u
             previewed_cost = previewed_cost or any(
@@ -1200,22 +1450,21 @@ def _scan_ai_guards(
                 )[1]
                 for s0, e0 in spans
             )
-            texts, reward_fires, reward_calls = split_roles(
-                blank_quoted_strings(rbody), own
+            texts, reward_fires, reward_calls = split_roles(scope_body, own)
+            money_cost_roles.update(
+                role
+                for role, text in texts.items()
+                if role != "ROOT" and _body_money_cost(text, called_money, waivable)[1]
             )
             fires += reward_fires
             calls += reward_calls
             owner_text = " ".join(
-                text
-                for role, text in texts.items()
-                if role == "ROOT" or (own is None and _LITERAL_TAG_RE.match(role))
+                text for role, text in texts.items() if _may_be_focus_owner(role, own)
             )
             # A tax rate change moves potential_income, which the bankruptcy
             # mission weighs against debt_rate.
             has_cost = (
-                has_cost
-                or _body_money_cost(owner_text, called_money, waivable)[1]
-                or bool(_TAX_RATE_EFFECT_RE.search(owner_text))
+                has_cost or owner_cost or bool(_TAX_RATE_EFFECT_RE.search(owner_text))
             )
             pp_cost = pp_cost or bool(_PP_MALUS_RE.search(owner_text))
             targets = war_target_payers(texts)
@@ -1231,6 +1480,7 @@ def _scan_ai_guards(
 
         guards: Set[str] = set()
         treasury_checks: Set[str] = set()
+        treasury_checks_by_role: Dict[str, Set[str]] = defaultdict(set)
         am = _AI_WILL_DO_START.search(fbody)
         if am:
             abody, _ = _extract_block(fbody, am.start())
@@ -1256,9 +1506,24 @@ def _scan_ai_guards(
                             if _is_conjunctive_guard(mbody, gm.start(1), negated=True):
                                 guards.add(gm.group(1))
                         for gm in _BANKRUPTCY_GUARD_RE.finditer(mbody):
-                            if _is_conjunctive_guard(mbody, gm.start()):
+                            if _is_conjunctive_guard(
+                                mbody, gm.start()
+                            ) and _may_be_focus_owner(
+                                _country_scope_at(mbody, gm.start(), own), own
+                            ):
                                 guards.add("bankruptcy_incoming_collapse")
-                    treasury_checks |= lowering_treasury_checks(mbody)
+                    lowered_checks = lowering_treasury_checks(mbody)
+                    treasury_checks |= lowered_checks
+                    for check, pattern in (
+                        ("bankruptcy", _BANKRUPTCY_GUARD_RE),
+                        ("deficit", _DEFICIT_GUARD_RE),
+                    ):
+                        if check not in lowered_checks:
+                            continue
+                        for gm in pattern.finditer(mbody):
+                            if _is_conjunctive_guard(mbody, gm.start()):
+                                role = _country_scope_at(mbody, gm.start(), own)
+                                treasury_checks_by_role[role].add(check)
                     mpos = mend
 
         out.append(
@@ -1270,15 +1535,18 @@ def _scan_ai_guards(
                 "buildings": buildings,
                 "guards": guards,
                 "spend": spend,
+                "money_cost_roles": money_cost_roles,
                 "has_cost": has_cost,
                 "unknown": unknown_cost,
                 "previewed_cost": previewed_cost,
                 "pp_cost": pp_cost,
                 "commits_money": commits,
+                "charges": charges,
                 "fires": tuple(fires),
                 "calls": tuple(calls),
                 "owner_tags": own,
                 "treasury_checks": treasury_checks,
+                "treasury_checks_by_role": dict(treasury_checks_by_role),
             }
         )
     return out
@@ -1295,6 +1563,30 @@ def _scan_missing_search_filters(source: _FocusFile) -> List[Tuple[str, str, int
         for block in source.blocks
         if block.focus_id is not None and not _top_level_search_filters(block.body)
     ]
+
+
+def _scan_missing_logs(source: _FocusFile) -> List[Tuple[str, str, int]]:
+    """Focuses whose completion_reward or select_effect runs something but
+    none of those blocks logs.
+
+    A focus with no effect block, or one holding only a log, has nothing to
+    record, so it is left to other checks.
+    """
+    out: List[Tuple[str, str, int]] = []
+    for block in source.blocks:
+        if block.focus_id is None:
+            continue
+        effects = [
+            body
+            for key, _, body in iter_statements(block.body)
+            if body is not None and _FOCUS_EFFECT_KEY_RE.fullmatch(key)
+        ]
+        runs = any(
+            key != "log" for body in effects for key, _, _ in iter_statements(body)
+        )
+        if runs and not any(_FOCUS_LOG_RE.search(body) for body in effects):
+            out.append((block.focus_id, source.filepath, block.line))
+    return out
 
 
 def _scan_cross_country_fires(
@@ -1345,30 +1637,271 @@ def _scan_cross_country_fires(
     return out
 
 
-def _scan_pp_malus(source: _FocusFile) -> List[Tuple[str, str, int]]:
-    """Return (focus_id, filepath, line) for each negative, literal
-    add_political_power inside a focus's completion_reward.
+class _PPPath(NamedTuple):
+    charges: Tuple[int, ...] = ()
+    facts: Tuple[Tuple[tuple, bool], ...] = ()
 
-    Occurrences inside an effect_tooltip = { } subtree are skipped — those
-    preview a PP change applied elsewhere (e.g. a select_effect) rather
-    than executing the malus.
-    """
+
+def _pp_effect_matches(body: str, pattern: re.Pattern) -> List[re.Match]:
+    body = blank_quoted_strings(body)
+    previews = _effect_tooltip_spans(body, 0, len(body))
+    return [
+        m
+        for m in pattern.finditer(body)
+        if not any(start <= m.start() < end for start, end in previews)
+    ]
+
+
+def _pp_guard_write(effect: str, operand: Optional[str]) -> Tuple[str, Optional[str]]:
+    key = _PP_GUARD_WRITES[effect]
+    if key == "has_country_flag" and operand and _PP_FACT_VALUE_RE.fullmatch(operand):
+        return key, operand
+    return key, None
+
+
+def _pp_guard_changes(body: str) -> Iterator[Tuple[str, Optional[str]]]:
+    for match in _pp_effect_matches(body, _PP_GUARD_WRITE_RE):
+        yield _pp_guard_write(match[1], match[2])
+
+
+def _pp_limit_facts(
+    condition: tuple, truth: bool, changed: FrozenSet[Tuple[str, Optional[str]]]
+) -> Iterator[Tuple[tuple, bool]]:
+    """Read literal owner predicates implied by taking or skipping a branch."""
+    expr = _coverage_assign(condition, None, False)
+    for kind, value in _coverage_conjuncts(expr) if truth else [expr]:
+        holds = truth
+        if kind == "not":
+            kind, value = value
+            holds = not truth
+        if kind == "atom":
+            scope, key, _operator, operand = value
+            if (
+                not scope
+                and key in _PP_BRANCH_PREDICATES
+                and _PP_FACT_VALUE_RE.fullmatch(operand)
+                and (key, None) not in changed
+                and (key, operand) not in changed
+            ):
+                yield value, holds
+
+
+def _pp_branch_facts(
+    branch: str, changed: FrozenSet[Tuple[str, Optional[str]]]
+) -> Tuple[tuple, tuple]:
+    limits = [
+        body
+        for key, operator, _, body in _coverage_statements(branch) or []
+        if key == "limit" and operator == "="
+    ]
+    if len(limits) == 1 and limits[0] is not None:
+        condition = _coverage_expr(limits[0], False, {}, {})
+        if condition is not None:
+            return (
+                tuple(_pp_limit_facts(condition, True, changed)),
+                tuple(_pp_limit_facts(condition, False, changed)),
+            )
+    return (), ()
+
+
+def _pp_reward_paths(
+    body: str,
+    payer: Optional[str],
+    debits: List[Tuple[Decimal, Optional[str]]],
+    changed: FrozenSet[Tuple[str, Optional[str]]] = frozenset(),
+) -> Optional[List[_PPPath]]:
+    """Enumerate literal debits in effect order, keeping branch alternatives separate."""
+    paths = [_PPPath()]
+    statements = _coverage_statements(body)
+    if statements is None:
+        return None
+    i = 0
+    while i < len(statements):
+        key, operator, scalar, block = statements[i]
+        i += 1
+        if key == "add_political_power" and operator == "=" and scalar is not None:
+            if scalar.startswith("-") and _PP_NUMBER_RE.fullmatch(scalar):
+                paths = [_PPPath(p.charges + (len(debits),), p.facts) for p in paths]
+                debits.append((-Decimal(scalar), payer))
+            continue
+        if key in _PP_GUARD_WRITES and operator == "=":
+            changed = changed | {_pp_guard_write(key, scalar)}
+            continue
+        if block is None or key in {"effect_tooltip", "limit"}:
+            continue
+        if key == "if":
+            branches = [(key, operator, scalar, block)]
+            while i < len(statements) and statements[i][0] in {"else_if", "else"}:
+                branches.append(statements[i])
+                i += 1
+            choices = []
+            missed: Tuple[Tuple[tuple, bool], ...] = ()
+            next_changed = changed
+            for branch_key, branch_op, _, branch in branches:
+                if branch is None or branch_op != "=":
+                    return None
+                next_changed = next_changed.union(_pp_guard_changes(branch))
+                inner = _pp_reward_paths(branch, payer, debits, changed)
+                if inner is None:
+                    return None
+                taken, skipped = (
+                    _pp_branch_facts(branch, changed)
+                    if payer == "ROOT" and branch_key != "else"
+                    else ((), ())
+                )
+                choices.extend(
+                    _PPPath(p.charges, missed + taken + p.facts) for p in inner
+                )
+                missed += skipped
+            changed = next_changed
+            if not any(p.charges for p in choices):
+                continue
+            if branches[-1][0] != "else":
+                choices.append(_PPPath(facts=missed))
+        elif key in {"else_if", "else"}:
+            return None
+        else:
+            before = changed
+            changed = changed.union(_pp_guard_changes(block))
+            if not _PP_MALUS_RE.search(block):
+                continue
+            if operator == "=" and (
+                key in {"ROOT", "THIS", "FROM", "hidden_effect"}
+                or (_LITERAL_TAG_RE.fullmatch(key) and key not in _NON_TAG_KEYWORDS)
+            ):
+                scope = payer if key in {"THIS", "hidden_effect"} else key
+                choices = _pp_reward_paths(block, scope, debits, before)
+                if choices is None:
+                    return None
+            else:
+                # Iteration and dynamic scopes do not establish the payer or multiplicity.
+                start = len(debits)
+                debits.extend(
+                    (-Decimal(m[1]), None)
+                    for m in _pp_effect_matches(block, _PP_MALUS_RE)
+                )
+                choices = [_PPPath(tuple(range(start, len(debits))))]
+        if len(paths) * len(choices) > _PP_PATH_LIMIT:
+            return None
+        paths = [
+            _PPPath(p.charges + q.charges, p.facts + q.facts)
+            for p in paths
+            for q in choices
+        ]
+    return paths
+
+
+def _pp_covers_cost(gate: tuple, cost: Decimal, facts: tuple) -> bool:
+    # An `is_ai = no` price advertises what the player pays. Keep an explicit
+    # AI-only branch when it is the only way to reach the charge.
+    possible: Dict[tuple, Set[bool]] = defaultdict(set)
+    for atom, truth in facts:
+        possible[atom].add(truth)
+    possible.setdefault(_PP_PLAYER_ATOM, {False})
+    for atom, values in possible.items():
+        if len(values) == 1:
+            gate = _coverage_assign(gate, atom, next(iter(values)))
+    if gate == ("const", False):
+        return False
+    for atom in set(_coverage_atoms(gate)):
+        scope, key, operator, amount = atom
+        # MD uses `> 49` as a threshold for a price of 50.
+        if (
+            not scope
+            and key == "has_political_power"
+            and operator == ">"
+            and _PP_NUMBER_RE.fullmatch(amount)
+            and cost <= Decimal(amount) + 1
+        ):
+            gate = _coverage_assign(gate, atom, False)
+    return gate == ("const", False)
+
+
+def _pp_unpriced(gate: tuple, reward: str, matches: List[re.Match]) -> Set[int]:
+    debits: List[Tuple[Decimal, Optional[str]]] = []
+    paths = _pp_reward_paths(reward, "ROOT", debits)
+    if paths is None or [cost for cost, _ in debits] != [
+        -Decimal(m[1]) for m in matches
+    ]:
+        return set(range(len(matches)))
+    unpriced = {i for i, (_, payer) in enumerate(debits) if payer != "ROOT"}
+    for path in paths:
+        root_charges = [i for i in path.charges if debits[i][1] == "ROOT"]
+        if not root_charges:
+            continue
+        # Unknown scopes may also charge the owner and cannot lower the budget.
+        cost = sum(
+            (debits[i][0] for i in path.charges if debits[i][1] in {"ROOT", None}),
+            Decimal(0),
+        )
+        if not _pp_covers_cost(gate, cost, path.facts):
+            unpriced.update(root_charges)
+    return unpriced
+
+
+def _scan_pp_malus(source: _FocusFile) -> List[Tuple[str, str, int]]:
+    """Flag literal reward debits without a provable price for their charge path."""
     text = source.text
     out: List[Tuple[str, str, int]] = []
     for block in source.blocks:
         if not _PP_MALUS_RE.search(text, block.start, block.end):
             continue
         focus_id = block.focus_id if block.focus_id is not None else "?"
-        for _, rstart, rend in _iter_reward_blocks(
+        available = [
+            gate for key, _, gate in iter_statements(block.body) if key == "available"
+        ]
+        gate = None
+        if (
+            len(available) == 1
+            and available[0]
+            and "has_political_power" in available[0]
+        ):
+            gate = _coverage_expr(available[0], False, {}, {})
+        rewards = []
+        for reward, start, _ in _iter_reward_blocks(
             text, block.start, block.end, pairs=source.pairs
         ):
-            tooltip_spans = _effect_tooltip_spans(text, rstart, rend)
-            for match in _PP_MALUS_RE.finditer(text, rstart, rend):
-                if not any(
-                    start <= match.start() < end for start, end in tooltip_spans
-                ):
-                    line = block.line_at(text, match.start())
-                    out.append((focus_id, source.filepath, line))
+            matches = _pp_effect_matches(reward, _PP_MALUS_RE)
+            offset = text.index("{", start)
+            key = text[start:offset].split("=")[0].strip()
+            rewards.append(
+                (key, reward, matches, [offset + 1 + m.start() for m in matches])
+            )
+
+        if text.startswith("joint_focus", block.start) and gate is not None:
+            # Only the originator passed available. That country also runs the
+            # generic reward, so include it in the originator's total.
+            own = [
+                entry
+                for entry in rewards
+                if entry[0] != "completion_reward_joint_member"
+            ]
+            combined = "\n".join(
+                f"hidden_effect = {{ {reward} }}" for _, reward, _, _ in own
+            )
+            matches = [m for _, _, hits, _ in own for m in hits]
+            own_offsets = [pos for _, _, _, offsets in own for pos in offsets]
+            positions = {own_offsets[i] for i in _pp_unpriced(gate, combined, matches)}
+            positions.update(
+                pos
+                for key, _, _, offsets in rewards
+                if key != "completion_reward_joint_originator"
+                for pos in offsets
+            )
+        else:
+            positions = {
+                offsets[i]
+                for _, reward, matches, offsets in rewards
+                for i in (
+                    _pp_unpriced(gate, reward, matches)
+                    if gate is not None and matches
+                    else range(len(matches))
+                )
+            }
+        out.extend(
+            (focus_id, source.filepath, block.line_at(text, p))
+            for p in sorted(positions)
+        )
     return out
 
 
@@ -1549,7 +2082,8 @@ def _parse_focus_text(source: _FocusFile) -> Dict:
     Keys:
       "filepath"      — absolute path
       "trees"         — list of tree dicts (see below)
-      "shared_defs"   — dict of shared_focus_id -> (line, filepath)
+      "shared_defs"   — canonical shared/joint definition data for each ID
+      "shared_duplicate_lines" — earlier lines, present only for redefinitions
 
     Each tree dict:
       "focuses"       — list of (focus_id, abs_line, prereq_groups)
@@ -1575,15 +2109,15 @@ def _parse_focus_text(source: _FocusFile) -> Dict:
         if not body:
             pos = m.end()
             continue
-        id_match = _ID_LINE_RE.search(body)
-        if id_match:
-            sfid = id_match.group(1)
+        sfid = _direct_focus_id(body)
+        if sfid:
             abs_line += text.count("\n", counted, m.start())
             counted = m.start()
             prereq_groups = _prereq_groups(body)
-            # Store shared focus definition for the global duplicate check and
-            # prerequisite resolution.  We also expose (line, filepath) so the
-            # caller can report accurate locations.
+            # Keep the last definition canonical within this file.
+            if earlier := result["shared_defs"].get(sfid):
+                duplicate_lines = result.setdefault("shared_duplicate_lines", {})
+                duplicate_lines.setdefault(sfid, []).append(earlier["line"])
             result["shared_defs"][sfid] = {
                 "line": abs_line,
                 "filepath": filepath,
@@ -1667,12 +2201,90 @@ def _scan_focus_file(
     return {
         **indexes,
         "missing_search_filters": source.missing_search_filters(),
+        "missing_logs": source.missing_logs(),
         "ai_guards": source.ai_guards(effects, commitments, ideas),
         "cross_country_fires": source.cross_country_fires(notifications),
         "pp_malus": source.pp_malus(),
         "structural": source.structural(),
         "icons": source.icons() if icons else [],
     }
+
+
+def _reachable_prerequisites(
+    groups_by_id: Dict[str, List[List[str]]],
+    witnesses: Dict[str, List[str]] | None = None,
+) -> Set[str]:
+    """Find structural roots and their dependents: AND of blocks, OR within each."""
+    waiting: Dict[str, List[Tuple[str, int]]] = defaultdict(list)
+    outstanding = {}
+    pending = []
+    for fid, groups in groups_by_id.items():
+        if not groups:
+            pending.append(fid)
+        outstanding[fid] = len(groups)
+        for index, group in enumerate(groups):
+            for alternative in set(group):
+                if alternative in groups_by_id:
+                    waiting[alternative].append((fid, index))
+
+    satisfied: Set[Tuple[str, int]] = set()
+    reachable = set(pending)
+    while pending:
+        completed = pending.pop()
+        for requirement in waiting.pop(completed, ()):
+            if requirement in satisfied:
+                continue
+            satisfied.add(requirement)
+            fid, _ = requirement
+            if witnesses is not None:
+                witnesses.setdefault(fid, []).append(completed)
+            outstanding[fid] -= 1
+            if outstanding[fid] == 0:
+                reachable.add(fid)
+                pending.append(fid)
+    return reachable
+
+
+def _has_compatible_cycle_path(
+    groups: Dict[str, List[List[str]]],
+    exclusions: Dict[str, List[str]],
+    cycle: FrozenSet[str],
+) -> bool:
+    """Certify one ordering without attempting to solve all branch choices."""
+
+    def has_witness(choices: Dict[str, List[List[str]]]) -> bool:
+        witnesses: Dict[str, List[str]] = {}
+        if not cycle <= _reachable_prerequisites(choices, witnesses):
+            return False
+
+        # Take only the alternatives actually used, including their prerequisites.
+        proof = {}
+        pending = list(cycle)
+        while pending:
+            fid = pending.pop()
+            if fid in proof:
+                continue
+            prerequisites = witnesses.get(fid, [])
+            proof[fid] = [[parent] for parent in prerequisites]
+            pending.extend(prerequisites)
+
+        # If X excludes completed Y, X must occur before Y when both are used.
+        # This is directional: a one-way declaration does not block both orders.
+        for fid in proof:
+            for other in exclusions.get(fid, ()):
+                if other != fid and other in proof:
+                    proof[other].append([fid])
+        return len(_reachable_prerequisites(proof)) == len(proof)
+
+    # Prefer routes that avoid the cycle members' blockers. If that removes a
+    # legitimate ordering, try the full graph. Neither pass searches all routes:
+    # without a compatible witness, keep the conservative hard diagnostic.
+    blockers = {other for fid in cycle for other in exclusions.get(fid, ())} - cycle
+    if blockers & groups.keys():
+        preferred = {fid: reqs for fid, reqs in groups.items() if fid not in blockers}
+        if has_witness(preferred):
+            return True
+    return has_witness(groups)
 
 
 # (all_focuses, focus_info): see Validator._build_focus_registry.
@@ -1807,8 +2419,11 @@ class Validator(BaseValidator):
         for parsed in parsed_files:
             fp = parsed["filepath"]
             # shared focus definitions
+            duplicate_lines = parsed.get("shared_duplicate_lines", {})
             for sfid, sdata in parsed["shared_defs"].items():
-                all_focuses[sfid].append((fp, sdata["line"]))
+                locations = all_focuses[sfid]
+                locations.extend((fp, line) for line in duplicate_lines.get(sfid, []))
+                locations.append((fp, sdata["line"]))
                 if sfid not in focus_info:
                     focus_info[sfid] = (fp, sdata["line"], sdata["prereq_groups"])
             # focuses inside trees
@@ -2161,6 +2776,23 @@ class Validator(BaseValidator):
             category="missing-search-filters",
         )
 
+    def validate_missing_focus_log(self):
+        self._log_section("Checking for focuses whose rewards never log...")
+
+        results = [
+            (f"Focus '{focus_id}' runs effects but has no log line", rel, line)
+            for rel, missing in self._reportable_results("missing_logs")
+            for focus_id, _fp, line in missing
+        ]
+
+        self._report(
+            results,
+            "Every focus with effects logs",
+            "Focuses whose completion_reward or select_effect has no log line:",
+            Severity.WARNING,
+            category="missing-focus-log",
+        )
+
     # -----------------------------------------------------------------------
     # Check 5c: ai_will_do staffing / bankruptcy guards
     # -----------------------------------------------------------------------
@@ -2207,7 +2839,7 @@ class Validator(BaseValidator):
         can_staff (issue #2233): a focus whose reward builds a staffable
         building — directly or via a scripted effect — needs the matching
         can_staff_an_* = no modifier so the AI skips it with no free workers.
-        Bankruptcy: a focus whose reward spends money needs a
+        Bankruptcy: a focus whose reward charges its owner needs a
         has_active_mission = bankruptcy_incoming_collapse modifier. Spend is
         the money the reward actually costs (summed negative treasury_change,
         or a money-spending scripted effect), not the focus completion time —
@@ -2244,7 +2876,11 @@ class Validator(BaseValidator):
         unknown_spend_by_file: Dict[str, List[Tuple[str, int]]] = defaultdict(list)
         unneeded_by_file: Dict[str, List[Tuple[str, int]]] = defaultdict(list)
         miscategorized_by_file: Dict[str, List[Tuple[str, int]]] = defaultdict(list)
+        split_charges_by_file: Dict[str, List[Tuple[str, int]]] = defaultdict(list)
         for d, rel in reportable:
+            if d["charges"] > 1:
+                split_charges_by_file[rel].append((d["id"], d["line"]))
+
             unguarded = sorted(
                 b for b in d["buildings"] if _STAFFABLE_TRIGGERS[b] not in d["guards"]
             )
@@ -2277,8 +2913,11 @@ class Validator(BaseValidator):
                     ),
                     bool(d["owner_tags"]),
                 )
+                payer_checks = set()
+                for role in d["money_cost_roles"]:
+                    payer_checks.update(d["treasury_checks_by_role"].get(role, set()))
                 if unneeded_treasury_checks(
-                    d["treasury_checks"],
+                    d["treasury_checks"] - payer_checks,
                     d["has_cost"]
                     or d["previewed_cost"]
                     or d["commits_money"]
@@ -2354,6 +2993,18 @@ class Validator(BaseValidator):
             Severity.WARNING,
             category="focus-filter-mismatch",
         )
+        self._report(
+            _aggregate(
+                split_charges_by_file,
+                "focus(es) showing more than one treasury line in one reward (set"
+                " skip_payment = 1 before the building effects and charge the sum"
+                " once)",
+            ),
+            "Every focus reward shows at most one treasury line",
+            "Files with focus rewards split across several treasury lines:",
+            Severity.WARNING,
+            category="split-treasury-charges",
+        )
 
     def _event_notifications(self) -> FrozenSet[str]:
         """Ids of the events the target cannot answer, from one pass over the
@@ -2421,8 +3072,9 @@ class Validator(BaseValidator):
         balance choice needing per-site judgment, so this reports at WARNING
         only. Scope is the literal-negative-number pattern: variable forms
         and timed lose-PP ideas are not detected. effect_tooltip previews of
-        a PP change applied elsewhere (e.g. via select_effect) are skipped, as
-        are the focuses in _PP_MALUS_EXEMPT_FOCUS_IDS.
+        a PP change applied elsewhere (e.g. via select_effect) are skipped.
+        An advertised price must cover the owner's combined literal debits
+        along each applicable reward path.
         """
         self._log_section("Checking for PP malus in focus completion_reward...")
 
@@ -2436,7 +3088,6 @@ class Validator(BaseValidator):
             )
             for rel, maluses in self._reportable_results("pp_malus")
             for focus_id, _fp, line in maluses
-            if focus_id not in _PP_MALUS_EXEMPT_FOCUS_IDS
         ]
 
         self._report(
@@ -2492,6 +3143,43 @@ class Validator(BaseValidator):
                 for focus_id, _line, prereq_groups in tree["focuses"]:
                     _add_edges(focus_id, prereq_groups)
 
+        # Keep the structural graph global (including shared/joint definitions),
+        # but an escape must be available in the same tree, not just elsewhere.
+        # Most trees have no cycle; only compute reachability for affected trees.
+        @cache
+        def tree_contexts():
+            layouts = [scan["layout"] for scan in self._focus_scans()]
+            shared_index = focus_geometry._shared_index(layouts)
+            contexts = []
+            for layout in layouts:
+                for tree in layout["trees"]:
+                    # Use the same closure as geometry: importing a shared root
+                    # also brings in its eligible shared/joint descendants.
+                    focuses, _ = focus_geometry._assemble(tree, *shared_index)
+                    groups = {
+                        focus["id"]: [g for g in focus["prerequisites"] if g]
+                        for focus in focuses
+                    }
+                    exclusions = {
+                        focus["id"]: focus["mutually_exclusive"]
+                        for focus in focuses
+                        if focus["mutually_exclusive"]
+                    }
+                    contexts.append((groups, exclusions))
+            return contexts
+
+        @cache
+        def reachable_in_tree(index):
+            return _reachable_prerequisites(tree_contexts()[index][0])
+
+        def has_escape(index, cycle_key):
+            if not cycle_key <= reachable_in_tree(index):
+                return False
+            groups, exclusions = tree_contexts()[index]
+            return not exclusions or _has_compatible_cycle_path(
+                groups, exclusions, cycle_key
+            )
+
         # Iterative white/gray/black DFS with an explicit work stack: prerequisite
         # chains can run 1000+ deep, so a recursive DFS would blow the Python
         # recursion limit. Every node is finalized to BLACK when it pops, so no
@@ -2501,6 +3189,7 @@ class Validator(BaseValidator):
         color: Dict[str, int] = {fid: WHITE for fid in node_info}
 
         results = []
+        advisory = []
         reported_cycles: Set[FrozenSet] = set()
 
         def _record_cycle(cycle: List[str]) -> None:
@@ -2511,9 +3200,20 @@ class Validator(BaseValidator):
                 return
             reported_cycles.add(cycle_key)
             line, fp = node_info[cycle[0]]
-            results.append(
+            contexts = [
+                i
+                for i, (groups, _) in enumerate(tree_contexts())
+                if cycle_key <= groups.keys()
+            ]
+            if contexts and all(has_escape(i, cycle_key) for i in contexts):
+                bucket = advisory
+                label = "Escapable prerequisite cycle (OR alternative)"
+            else:
+                bucket = results
+                label = "Dependency cycle detected"
+            bucket.append(
                 (
-                    f"Dependency cycle detected: {' -> '.join(cycle)}",
+                    f"{label}: {' -> '.join(cycle)}",
                     os.path.relpath(fp, self.mod_path),
                     line,
                 )
@@ -2557,44 +3257,53 @@ class Validator(BaseValidator):
             Severity.ERROR,
             category="dependency-cycle",
         )
+        self._report(
+            advisory,
+            "No escapable prerequisite cycles found",
+            "Structural cycles with a reachable OR alternative:",
+            Severity.WARNING,
+            category="escapable-dependency-cycle",
+        )
 
     # -----------------------------------------------------------------------
     # Entry point
     # -----------------------------------------------------------------------
 
     def validate_focus_icons(self):
-        """Flag focuses whose `icon = X` sprite is not defined.
+        """Flag focuses whose `icon = X` sprite is not defined, or is WIP art.
 
         A focus icon resolves verbatim to a spriteType named exactly `X` (MD
         uses bare names like `money` as well as `GFX_`-prefixed ones). When no
         such sprite exists in any interface/*.gfx (mod or vanilla) the focus
-        shows a placeholder icon.
+        shows a placeholder icon. Without a HOI4 install (CI), vanilla names
+        come from vanilla_sprites.txt. A sprite drawn from WIP stand-in art
+        loads, but is still pending a real icon.
         """
         self._log_section("Checking for focuses with missing icons...")
 
-        # Built sequentially (no pool_map): a sub-second scan that can't be left
-        # empty by a 'spawn' pool worker that fails to start. An empty index
-        # would otherwise flag every focus icon as missing.
-        sprites = build_sprite_index(self.mod_path, gfx_only=False)
-        if len(sprites) < 1000:
+        sprites = build_icon_sprite_index(self.mod_path)
+        if not sprites:
             self.log(
-                f"  Only {len(sprites)} GFX sprites loaded — sprite definitions "
-                "did not load; skipping the icon check",
-                "warning",
+                "  Sprite definitions did not load; skipping the icon check", "warning"
             )
             return
+        wip = build_wip_sprite_index(self.mod_path)
 
-        results = [
-            (f"Missing icon sprite '{icon}' for focus '{focus_id}'", rel, line)
-            for rel, icons in self._reportable_results("icons")
-            for focus_id, icon, _fp, line in icons
-            if icon not in sprites
-        ]
+        results = []
+        for rel, icons in self._reportable_results("icons"):
+            for focus_id, icon, _fp, line in icons:
+                if icon not in sprites:
+                    message = f"Missing icon sprite '{icon}' for focus '{focus_id}'"
+                elif icon in wip:
+                    message = f"WIP icon '{icon}' for focus '{focus_id}', pending art"
+                else:
+                    continue
+                results.append((message, rel, line))
 
         self._report(
             results,
             "No missing focus icons found",
-            "Focuses with missing icons (icon sprite not defined in interface/*.gfx):",
+            "Focuses with missing or WIP icons:",
             Severity.WARNING,
             category="missing-focus-icon",
         )
@@ -2783,6 +3492,7 @@ class Validator(BaseValidator):
         self.validate_missing_loc_keys()
         self.validate_focus_loc_colors()
         self.validate_missing_search_filters()
+        self.validate_missing_focus_log()
         self.validate_ai_will_do_guards()
         self.validate_cross_country_event_tooltips()
         self.validate_pp_malus_in_rewards()

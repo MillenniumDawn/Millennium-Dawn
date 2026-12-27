@@ -16,7 +16,6 @@ This reduces file proliferation without coupling the scenario to Targeted Operat
 - **Monthly work.** Add calls to `STALKER_monthly_pulse` in
   `common/scripted_effects/99_STALKER_scripted_effects.txt`. Do not add separate pulses to
   `MD_on_actions.txt`.
-- **Changelog.** Each STALKER PR adds one BLUF line to `Changelog.txt`, as `AGENTS.md` requires.
 - **Target `main`.** This upstream port has no Targeted Operations dependency. Incorporate the
   latest upstream `main` and merge STALKER PRs one at a time.
 
@@ -57,16 +56,16 @@ names and events against the in-game text as documented by the S.T.A.L.K.E.R. Wi
 The event ID blocks below are unchanged. Each filename is relative to its normal engine directory:
 `events/`, `common/decisions/`, `common/scripted_effects/` or `localisation/english/`.
 
-| Module | Event IDs | Event file | Related gameplay sources |
-| --- | --- | --- | --- |
-| Core Zone, X-Labs, artifact market, Antarctic study | 1–19, 50–59, 190–199 | `STALKER.txt` | `STALKER_decisions.txt`, `STALKER_global_decisions.txt`, `99_STALKER_scripted_effects.txt`, `99_STALKER_society_effects.txt`, `99_STALKER_world_effects.txt`, `MD_STALKER_l_english.yml` |
-| International, Belarus, Zone footprints, foreign intelligence and world reaction | 20–29, 60–69, 110–119, 130–149 | `STALKER_world.txt` | `STALKER_decisions.txt`, `99_STALKER_world_effects.txt`, `MD_STALKER_world_l_english.yml` |
-| 2022 battle and aftermath | 30–39 | `STALKER_2022.txt` | `99_STALKER_legend_effects.txt`, `MD_STALKER_2022_l_english.yml` |
-| Regional stories | 40–49 | `STALKER_regional.txt` | `99_STALKER_world_effects.txt`, `MD_STALKER_world_l_english.yml` |
-| Monolith, mutants, MDST, factions and Tearling faction wars | 70–99, 120–129, 150–159 | `STALKER_factions.txt` | `STALKER_decisions.txt`, `99_STALKER_faction_effects.txt`, `MD_STALKER_factions_l_english.yml` (faction names and wars), `MD_STALKER_l_english.yml` (remaining keys) |
-| Optional crossover | 100–109 | `STALKER_crossover.txt` | `99_STALKER_faction_effects.txt`, `MD_STALKER_crossover_l_english.yml` |
-| Strelok and dated Zone Legend | 160–181 | `STALKER_legend.txt` | `99_STALKER_legend_effects.txt`, `MD_STALKER_legend_l_english.yml` |
-| Field campaigns | 200–209 | `STALKER_field_campaigns.txt` | `STALKER_field_campaigns_decisions.txt`, `99_STALKER_legend_effects.txt`, `MD_STALKER_legend_l_english.yml` |
+| Module                                                                           | Event IDs                      | Event file                    | Related gameplay sources                                                                                                                                                                 |
+| -------------------------------------------------------------------------------- | ------------------------------ | ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Core Zone, X-Labs, artifact market, Antarctic study                              | 1–19, 50–59, 190–199           | `STALKER.txt`                 | `STALKER_decisions.txt`, `STALKER_global_decisions.txt`, `99_STALKER_scripted_effects.txt`, `99_STALKER_society_effects.txt`, `99_STALKER_world_effects.txt`, `MD_STALKER_l_english.yml` |
+| International, Belarus, Zone footprints, foreign intelligence and world reaction | 20–29, 60–69, 110–119, 130–149 | `STALKER_world.txt`           | `STALKER_decisions.txt`, `99_STALKER_world_effects.txt`, `MD_STALKER_world_l_english.yml`                                                                                                |
+| 2022 battle and aftermath                                                        | 30–39                          | `STALKER_2022.txt`            | `99_STALKER_legend_effects.txt`, `MD_STALKER_2022_l_english.yml`                                                                                                                         |
+| Regional stories                                                                 | 40–49                          | `STALKER_regional.txt`        | `99_STALKER_world_effects.txt`, `MD_STALKER_world_l_english.yml`                                                                                                                         |
+| Monolith, mutants, MDST, factions and Tearling faction wars                      | 70–99, 120–129, 150–159        | `STALKER_factions.txt`        | `STALKER_decisions.txt`, `99_STALKER_faction_effects.txt`, `MD_STALKER_factions_l_english.yml` (faction names and wars), `MD_STALKER_l_english.yml` (remaining keys)                     |
+| Optional crossover                                                               | 100–109                        | `STALKER_crossover.txt`       | `99_STALKER_faction_effects.txt`, `MD_STALKER_crossover_l_english.yml`                                                                                                                   |
+| Strelok and dated Zone Legend                                                    | 160–181                        | `STALKER_legend.txt`          | `99_STALKER_legend_effects.txt`, `MD_STALKER_legend_l_english.yml`                                                                                                                       |
+| Field campaigns                                                                  | 200–209                        | `STALKER_field_campaigns.txt` | `STALKER_field_campaigns_decisions.txt`, `99_STALKER_legend_effects.txt`, `MD_STALKER_legend_l_english.yml`                                                                              |
 
 The remaining standalone scripted-effect modules are
 `99_STALKER_zone_placements.txt` (Zone registry layout) and

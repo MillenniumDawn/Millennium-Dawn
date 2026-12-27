@@ -1,4 +1,4 @@
-Civil_war_decisions = {
+civil_war_decisions = {
 
 	confiscate_civilian_vehicles = {
 		cost = 50
@@ -7,13 +7,13 @@ Civil_war_decisions = {
 		days_re_enable = 30
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision confiscate_civilian_vehicles"
+			log = "[GetDateText]: [Root.GetTag]: Decision confiscate_civilian_vehicles"
 			set_temp_variable = { treasury_change = -0.1 }
 			modify_treasury_effect = yes
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove confiscate_civilian_vehicles"
+			log = "[GetDateText]: [Root.GetTag]: Decision remove confiscate_civilian_vehicles"
 			add_equipment_to_stockpile = {
 				type = util_vehicle_1
 				amount = 100
@@ -39,13 +39,13 @@ Civil_war_decisions = {
 		days_re_enable = 30
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision smuggle_small_arms"
+			log = "[GetDateText]: [Root.GetTag]: Decision smuggle_small_arms"
 			set_temp_variable = { treasury_change = -0.1 }
 			modify_treasury_effect = yes
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove smuggle_small_arms"
+			log = "[GetDateText]: [Root.GetTag]: Decision remove smuggle_small_arms"
 			add_equipment_to_stockpile = {
 				type = infantry_weapons_1
 				amount = 700
@@ -72,20 +72,20 @@ Civil_war_decisions = {
 		days_re_enable = 30
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision smuggle_heavy_weapons"
+			log = "[GetDateText]: [Root.GetTag]: Decision smuggle_heavy_weapons"
 			set_temp_variable = { treasury_change = -0.2 }
 			modify_treasury_effect = yes
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove smuggle_heavy_weapons"
+			log = "[GetDateText]: [Root.GetTag]: Decision remove smuggle_heavy_weapons"
 			add_equipment_to_stockpile = {
-				type = Anti_Air_0
+				type = anti_air_0
 				amount = 75
 				producer = SOV
 			}
 			add_equipment_to_stockpile = {
-				type = Anti_tank_1
+				type = anti_tank_1
 				amount = 75
 				producer = SOV
 			}
@@ -97,10 +97,10 @@ Civil_war_decisions = {
 				factor = 1.5			#Small arms and truck are prioritised
 				OR = {
 					has_equipment = {
-						AA_Equipment < 100
+						anti_air_type < 100
 					}
 					has_equipment = {
-						L_AT_Equipment < 100
+						anti_tank_type < 100
 					}
 				}
 			}
@@ -115,13 +115,13 @@ Civil_war_decisions = {
 		days_re_enable = 30
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision buy_fuel_from_black_market"
+			log = "[GetDateText]: [Root.GetTag]: Decision buy_fuel_from_black_market"
 			set_temp_variable = { treasury_change = -0.01 }
 			modify_treasury_effect = yes
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision remove buy_fuel_from_black_market"
+			log = "[GetDateText]: [Root.GetTag]: Decision remove buy_fuel_from_black_market"
 			add_fuel = 10000
 		}
 
@@ -135,13 +135,51 @@ Civil_war_decisions = {
 		}
 	}
 
+	# Any side in a civil war can ask one of its five largest foreign influencers for help, once a month
+	civil_war_request_foreign_support = {
+		icon = generic_civil_support
+
+		target_root_trigger = { NOT = { has_country_flag = civil_war_support_requested } }
+		target_array = influence_array
+		target_trigger = {
+			sender_is_top5_influencer = yes
+			FROM = {
+				NOT = { has_war_with = ROOT }
+				NOT = { has_country_flag = civil_war_support_requests_refused }
+			}
+		}
+
+		days_remove = 10
+		days_re_enable = 90
+
+		available = { hidden_trigger = { NOT = { has_country_flag = civil_war_support_requested } } }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision civil_war_request_foreign_support"
+			set_country_flag = { flag = civil_war_support_requested days = 30 value = 1 }
+			custom_effect_tooltip = TT_IF_THEY_ACCEPT
+			effect_tooltip = { custom_effect_tooltip = civil_war_support_offer_tt }
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision civil_war_request_foreign_support"
+			FROM = { country_event = civil_war_support.1 }
+		}
+
+		ai_will_do = {
+			base = 10
+			modifier = { add = 10 FROM = { has_opinion = { target = ROOT value > 24 } } }
+			modifier = { add = 10 surrender_progress > 0.2 }
+		}
+	}
+
 	force_conscript_children = {
 		available = {
 			NOT = { has_country_flag = Conscripting_Child_Soldiers }
 		}
 		cost = 200
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetName]: Decision force_conscript_children"
+			log = "[GetDateText]: [Root.GetTag]: Decision force_conscript_children"
 			add_ideas = child_soldiers
 			unlock_decision_category_tooltip = child_soldiers_category
 			set_country_flag = Conscripting_Child_Soldiers

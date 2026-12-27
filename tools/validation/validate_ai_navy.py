@@ -50,7 +50,7 @@ SCREEN_TYPES = {
     "stealth_corvette",
     "patrol_boat",
 }
-SUB_TYPES = {"missile_submarine", "attack_submarine"}
+SUB_TYPES = {"missile_submarine", "attack_submarine", "midget_submarine"}
 
 # NAI define limits — from common/defines/MD_defines.lua
 # These cap how many ships the AI puts per type category in a single taskforce.

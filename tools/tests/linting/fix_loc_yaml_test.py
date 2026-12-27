@@ -7,6 +7,7 @@ import sys
 import fix_loc_yaml
 import pytest
 from fix_loc_yaml import check_line, fix_line, process_file
+from shared.suite import call_main
 
 
 def _missing_close_quote(line):
@@ -15,11 +16,6 @@ def _missing_close_quote(line):
 
 def _issue_types(line):
     return sorted(kind for _ln, kind, _desc in check_line(line, 1))
-
-
-def _run_main(monkeypatch, *argv):
-    monkeypatch.setattr(sys, "argv", [fix_loc_yaml.__file__, *argv])
-    fix_loc_yaml.main()
 
 
 def test_version_key_preserves_value():
@@ -191,7 +187,7 @@ def test_main_exits_nonzero_when_check_mode_finds_problems(
     path.write_bytes(b' KEY:0 "value"\n')
 
     with pytest.raises(SystemExit) as excinfo:
-        _run_main(monkeypatch, str(path))
+        call_main(monkeypatch, fix_loc_yaml, str(path))
 
     assert excinfo.value.code == 1
     assert "Run with --fix to auto-fix" in capsys.readouterr().out
@@ -201,14 +197,14 @@ def test_main_fix_mode_reports_the_repair_count(tmp_path, monkeypatch, capsys):
     path = tmp_path / "test_l_english.yml"
     path.write_bytes(b' KEY:0 "value"\n')
 
-    _run_main(monkeypatch, "--fix", str(path))
+    call_main(monkeypatch, fix_loc_yaml, "--fix", str(path))
 
     assert path.read_bytes() == b' KEY: "value"\n'
     assert "Fixed 1 issue(s)" in capsys.readouterr().out
 
 
 def test_main_skips_paths_that_do_not_exist(tmp_path, monkeypatch, capsys):
-    _run_main(monkeypatch, str(tmp_path / "gone_l_english.yml"))
+    call_main(monkeypatch, fix_loc_yaml, str(tmp_path / "gone_l_english.yml"))
 
     assert capsys.readouterr().out == ""
 
@@ -221,7 +217,7 @@ def test_main_defaults_to_the_english_localisation_directory(
     (english / "MD_test_l_english.yml").write_bytes(b' KEY:0 "value"\n')
     monkeypatch.chdir(tmp_path)
 
-    _run_main(monkeypatch, "--fix")
+    call_main(monkeypatch, fix_loc_yaml, "--fix")
 
     assert (english / "MD_test_l_english.yml").read_bytes() == b' KEY: "value"\n'
     assert "Fixed 1 issue(s)" in capsys.readouterr().out
@@ -233,7 +229,7 @@ def test_main_exits_nonzero_on_an_undecodable_file(tmp_path, monkeypatch, capsys
     path.write_bytes(original)
 
     with pytest.raises(SystemExit) as excinfo:
-        _run_main(monkeypatch, "--fix", str(path))
+        call_main(monkeypatch, fix_loc_yaml, "--fix", str(path))
 
     assert excinfo.value.code == 1
     assert path.read_bytes() == original

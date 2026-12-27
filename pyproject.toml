@@ -36,11 +36,11 @@ extraPaths = [
 ]
 venvPath = "."
 venv = ".venv"
-pythonVersion = "3.12"
+pythonVersion = "3.14"
 
 [tool.ruff]
 line-length = 88
-target-version = "py312"
+target-version = "py314"
 
 [tool.ruff.lint]
 # E + F are pyflakes/pycodestyle defaults: undefined names, unused imports and
@@ -77,7 +77,7 @@ known-first-party = ["common"]
 "tools/validation/validator_common.py" = ["F401"]
 
 [tool.pylint.main]
-py-version = "3.12"
+py-version = "3.14"
 recursive = true
 ignore = ["__pycache__"]
 init-hook = "import sys; sys.path.extend(['tools', 'tools/analysis', 'tools/assets', 'tools/balance', 'tools/docs_checks', 'tools/generators', 'tools/linting', 'tools/publishing', 'tools/report_lib', 'tools/standardization', 'tools/validation'])"
@@ -98,12 +98,13 @@ branch = true
 source = ["tools"]
 
 [tool.coverage.report]
-omit = ["tools/tests/**", "**/__pycache__/**"]
+# blender_pdx.py runs only inside Blender's Python; CI has no bpy.
+omit = ["tools/tests/**", "**/__pycache__/**", "tools/assets/blender_pdx.py"]
 include_namespace_packages = true
 fail_under = 95
 
 [tool.mypy]
-python_version = "3.12"
+python_version = "3.14"
 files = [
   "tools/report_lib",
   "tools/shared_utils.py",
@@ -120,26 +121,27 @@ pretty = true
 # `pip install --group <name>` (PEP 735, pip >= 25.1). Replaces the old
 # tools/requirements.txt and tools/report_lib/requirements-dev.txt.
 # A few tools import these at runtime; everything else is stdlib-only.
-runtime = ["requests==2.34.2", "pillow==12.2.0"]
+runtime = ["requests==2.34.2", "pillow==13.0.0"]
 # What the suite itself needs, and all the CI test jobs install. pytest-xdist
 # runs the suite across cores; pytest-cov collects coverage from those workers.
 test = [
-  "pytest>=9.1.0",
-  "pytest-xdist==3.8.0",
-  "pytest-cov==7.0.0",
-  "pre-commit==4.6.2",
-  "coverage==7.10.7",
-  "pyyaml>=6.0.3",
+  "pytest>=9.2.0",
+  "pytest-xdist==3.9.0",
+  "pytest-cov==7.1.0",
+  "hypothesis==6.177.1",
+  "pre-commit==4.7.0",
+  "coverage==7.18.0",
+  "pyyaml>=6.0.5",
 ]
 # The test group plus lint and format tooling. Ruff checks Python
 # correctness/imports; Black is the sole formatter; Pylint checks correctness
 # diagnostics and mypy checks the typed report and validator-core surfaces.
 dev = [
   {include-group = "test"},
-  "ruff==0.15.17",
-  "black==26.5.1",
-  "mypy==2.3.0",
-  "pylint==4.0.6",
+  "ruff==0.17.8",
+  "black==26.12.0",
+  "mypy==2.5.0",
+  "pylint==4.2.0",
 ]
 # Optional: only the numeric balance/analysis scripts need these
 # (tools/balance/set_energy_tech_scurves.py, tools/analysis/renewable_power_per_cost.py,
@@ -149,9 +151,14 @@ dev = [
 # test leg installs this group; without it the pyradox tests skip instead of
 # running.
 analysis = [
-  "numpy>=1.24",
-  "scipy>=1.10",
-  "matplotlib>=3.7",
-  "pyradox-txt-parser>=5",
-  "xlsxwriter>=3.2"
+  "numpy>=2.5.5",
+  "scipy>=1.18.1",
+  "matplotlib>=3.11.2",
+  "pyradox-txt-parser>=5.0.1",
+  "xlsxwriter>=3.3.6"
   ]
+# Optional: mesh simplification in tools/assets/optimize_mesh.py and
+# optimise_models.py, and hidden-face removal in mesh_interiors.py.
+# meshoptimizer is source-only and needs a C++ compiler, so no CI job installs
+# this group.
+mesh = ["meshoptimizer==0.2.30a0", "trimesh>=5.2.6", "embreex>=4.4.0"]

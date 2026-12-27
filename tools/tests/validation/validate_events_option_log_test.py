@@ -6,7 +6,7 @@ option's id points the reader at the wrong option (issue #5266).
 
 import pytest
 import validate_events as V
-from shared.suite import build_validator, write_tree
+from shared.suite import build_validator, write_tree, write_under
 from shared_utils import validation_config
 
 _NAME = "\t\tname = foo.1.a\n"
@@ -147,3 +147,24 @@ def test_option_log_id_exemptions_map_an_option_to_a_reason():
 
     assert isinstance(entries, dict)
     assert all(isinstance(k, str) and isinstance(v, str) for k, v in entries.items())
+
+
+@pytest.mark.parametrize("relative", ["tools/edge.txt", "events/missing.txt"])
+def test_event_option_log_worker_handles_skipped_and_missing_files(tmp_path, relative):
+    assert (
+        V._extract_option_logs_without_effects(
+            str(tmp_path / relative), mod_path=str(tmp_path)
+        )
+        == []
+    )
+
+
+def test_event_option_log_worker_reports_effect_free_options(tmp_path):
+    path = write_under(
+        tmp_path,
+        "events/edge.txt",
+        'country_event = { option = { name = tst.1.a log = "tst.1.a" } }',
+    )
+    assert V._extract_option_logs_without_effects(
+        str(path), mod_path=str(tmp_path)
+    ) == [("tst.1.a", str(path), 1)]

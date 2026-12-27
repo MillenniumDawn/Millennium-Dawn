@@ -8,6 +8,12 @@
 # Recession - Level 2
 # Depression - Level 1
 
+# Cap on the AI's economic cycle loan as a share of GDP; the rest of the charge must be cash
+@ai_cycle_loan_max_gdp_share = 0.10
+@ai_cycle_loan_fee_multiplier = 1.01
+# Cap on economic_cycles_cost_factor inside the cycle charge, so stacking cannot inflate it
+@economic_cycles_cost_factor_cap = 2
+
 # Increase Economic Growth - Rewritten
 increase_economic_growth = {
 	set_country_flag = disable_cycle_costs
@@ -82,6 +88,89 @@ decrease_two_level_economic_growth = {
 		swap_ideas = { remove_idea = recession add_idea = depression }
 	}
 	clr_country_flag = disable_cycle_costs
+}
+
+# The AI's only way out of the tiers that shrink productivity (the ideas carry no AI weight). It stops at Stable Growth;
+# Fast Growth and Economic Boom come only from content. The charge scales by economic_cycles_cost_factor, capped at
+# @economic_cycles_cost_factor_cap, which sets the players' political power price. Debt repayment keeps big treasuries
+# near zero, so the AI may borrow the shortfall — at most @ai_cycle_loan_max_gdp_share of GDP — when the factor is under
+# +200% and the loan's interest fits in the weekly surplus. The tag checks mirror the tiers' available blocks.
+ai_buy_economic_cycle_upgrade = {
+	if = {
+		limit = {
+			OR = {
+				has_idea = depression
+				AND = {
+					OR = {
+						has_idea = recession
+						has_idea = stagnation
+					}
+					NOT = {
+						AND = {
+							original_tag = TUR
+							has_idea = TUR_no_economic_plan
+						}
+					}
+					NOT = {
+						AND = {
+							original_tag = USA
+							OR = {
+								has_idea = USA_economic_crisis_light_idea
+								has_idea = USA_economic_crisis_medium_idea
+								has_idea = USA_economic_crisis_severe_idea
+							}
+						}
+					}
+				}
+			}
+			NOT = {
+				AND = {
+					original_tag = BRA
+					OR = {
+						has_idea = BRA_idea_crippled_currency_one
+						has_idea = BRA_idea_crippled_currency_two
+					}
+				}
+			}
+			NOT = { has_country_flag = ai_cycle_upgrade_hold }
+			ai_has_deficit = no
+			NOT = { has_active_mission = bankruptcy_incoming_collapse }
+			ai_is_fiscally_stressed = no
+			set_temp_variable = { cycle_upgrade_charge = { value = econ_cycle_upg_cost multiply = { value = 1 add = { value = modifier@economic_cycles_cost_factor min = @economic_cycles_cost_factor_cap } max = 0 } } }
+			set_temp_variable = { cycle_upgrade_reserve = { value = cycle_upgrade_charge multiply = 2 } }
+			OR = {
+				check_variable = { treasury > cycle_upgrade_reserve }
+				AND = {
+					check_variable = { modifier@economic_cycles_cost_factor < 2 }
+					set_temp_variable = { cycle_upgrade_loan = { value = cycle_upgrade_charge subtract = treasury max = 0 multiply = @ai_cycle_loan_fee_multiplier } }
+					# Estimate weekly interest on the loan including the fee. A debt-free country has a current rate of 0
+					# and pays at least 0.8% once it borrows.
+					set_temp_variable = { cycle_upgrade_interest = { value = cycle_upgrade_loan multiply = 0.00019 multiply = { value = interest_rate max = 0.8 } } }
+					check_variable = { treasury_rate > cycle_upgrade_interest }
+					# The loan including the fee is capped at 10% of GDP.
+					set_temp_variable = { cycle_upgrade_loan_cap = { value = gdp_total multiply = @ai_cycle_loan_max_gdp_share } }
+					check_variable = { var = cycle_upgrade_loan value = cycle_upgrade_loan_cap compare = less_than_or_equals }
+				}
+			}
+		}
+		set_temp_variable = { cycle_upgrade_charge = { value = econ_cycle_upg_cost multiply = { value = 1 add = { value = modifier@economic_cycles_cost_factor min = @economic_cycles_cost_factor_cap } max = 0 } } }
+		set_temp_variable = { treasury_change = { value = cycle_upgrade_charge multiply = -1 } }
+		modify_treasury_effect = yes
+		set_temp_variable = { cycle_upgrade_borrowed = 0 }
+		if = { limit = { check_variable = { treasury < 0 } }
+			# Manual and automatic borrowing both charge a 1% fee
+			set_temp_variable = { cycle_upgrade_borrowed = { value = 0 subtract = treasury multiply = @ai_cycle_loan_fee_multiplier } }
+			set_variable = { treasury = 0 }
+			set_temp_variable = { debt_change = cycle_upgrade_borrowed }
+			modify_debt_effect = yes
+			calculate_interest_rate = yes
+		}
+		increase_economic_growth = yes
+		set_country_flag = { flag = ai_cycle_upgrade_hold days = 180 value = 1 }
+		if = { limit = { has_global_flag = GLOBAL_md_benchmark_logging }
+			log = "[GetDateText]: [THIS.GetTag]: AI Economic Cycle Upgrade: Treasury: [?treasury] Charge: [?cycle_upgrade_charge] Borrowed: [?cycle_upgrade_borrowed]"
+		}
+	}
 }
 
 #Bureau Adjustment - Decrease Bureau Law
@@ -935,7 +1024,7 @@ increase_military_spending = {
 		limit = { has_idea = defence_05 }
 		swap_ideas = { remove_idea = defence_05 add_idea = defence_06 }
 	}
-	if = {
+	else_if = {
 		limit = {
 			has_war = no
 			# Fascists and Caliph can go higher
@@ -1566,8 +1655,7 @@ modify_treasury_effect = {
 # - debt_change: amount added to the debt, negative to pay it down
 modify_debt_effect = {
 	custom_effect_tooltip = modify_debt_effect_tt
-	add_to_variable = { debt = debt_change }
-	clamp_variable = { var = debt min = 0 }
+	set_variable = { debt = { value = debt add = debt_change max = 0 } }
 	update_money_dirty_variable = yes
 }
 
@@ -1587,7 +1675,7 @@ imf_debt_relief_accepted_effect = {
 # imf_debt_relief_rejected_effect
 # Purpose: Declines an IMF bailout offer - discards it and starts the rejected idea
 imf_debt_relief_rejected_effect = {
-	hidden_effect = { clear_variable = debt_bailout }
+	clear_variable = debt_bailout
 	add_timed_idea = { idea = IMF_debt_relief_rejected days = 360 }
 	ingame_update_setup = yes
 }
@@ -1617,77 +1705,29 @@ enable_debt_rate_payments = {
 }
 
 # modify_corporate_tax_rate_effect
-# Purpose: Calculates the difference between the current corporate_tax_rate and then adds the desired corp_change or adds the full value of the corp_change
+# Purpose: Adds corp_change to corporate_tax_rate, trimming the change so the rate stays within 0-50
 # Parameters:
 # - corp_change: tax rate change
 modify_corporate_tax_rate_effect = {
-	set_temp_variable = { calculator = corporate_tax_rate }
-	set_temp_variable = { calculator_diff = 0 } # Distance to Value
-
-	if = { limit = { check_variable = { corp_change < 0 } }
-		subtract_from_temp_variable = { calculator_diff = calculator }
-		subtract_from_temp_variable = { calculator_diff = corp_change }
-		multiply_temp_variable = { calculator_diff = 1 }
-		if = { limit = { check_variable = { calculator_diff > 0 } }
-			add_to_temp_variable = { corp_change = calculator_diff }
-		}
-	}
-	if = { limit = { check_variable = { corp_change > 0 } }
-		subtract_from_temp_variable = { calculator_diff = calculator }
-		subtract_from_temp_variable = { calculator_diff = corp_change }
-		add_to_temp_variable = { calculator_diff = 50 }
-		multiply_temp_variable = { calculator_diff = -1 }
-		if = { limit = { check_variable = { calculator_diff > 0 } }
-			subtract_from_temp_variable = { corp_change = calculator_diff }
-		}
-	}
+	set_temp_variable = { corp_change = { value = corporate_tax_rate add = corp_change clamp = { min = 0 max = 50 } subtract = corporate_tax_rate } }
 
 	if = { limit = { NOT = { check_variable = { corp_change = 0 } } }
 		custom_effect_tooltip = modify_corporate_tax_rate_tt
 		add_to_variable = { var = corporate_tax_rate value = corp_change }
-		clamp_variable = {
-			var = corporate_tax_rate
-			min = 0
-			max = 50
-		}
 		ingame_update_setup = yes
 	}
 }
 
 # modify_population_tax_rate_effect
-# Purpose: Calculates the difference between the current population_tax_rate and then adds the desired pop_change or adds the full value of the pop_change
+# Purpose: Adds pop_change to population_tax_rate, trimming the change so the rate stays within 0-50
 # Parameters:
 # - pop_change: tax rate change
 modify_population_tax_rate_effect = {
-	set_temp_variable = { calculator = population_tax_rate }
-	set_temp_variable = { calculator_diff = 0 } # Distance to Value
-
-	if = { limit = { check_variable = { pop_change < 0 } }
-		subtract_from_temp_variable = { calculator_diff = calculator }
-		subtract_from_temp_variable = { calculator_diff = pop_change }
-		multiply_temp_variable = { calculator_diff = 1 }
-		if = { limit = { check_variable = { calculator_diff > 0 } }
-			add_to_temp_variable = { pop_change = calculator_diff }
-		}
-	}
-	if = { limit = { check_variable = { pop_change > 0 } }
-		subtract_from_temp_variable = { calculator_diff = calculator }
-		subtract_from_temp_variable = { calculator_diff = pop_change }
-		add_to_temp_variable = { calculator_diff = 50 }
-		multiply_temp_variable = { calculator_diff = -1 }
-		if = { limit = { check_variable = { calculator_diff > 0 } }
-			subtract_from_temp_variable = { pop_change = calculator_diff }
-		}
-	}
+	set_temp_variable = { pop_change = { value = population_tax_rate add = pop_change clamp = { min = 0 max = 50 } subtract = population_tax_rate } }
 
 	if = { limit = { NOT = { check_variable = { pop_change = 0 } } }
 		custom_effect_tooltip = modify_population_tax_rate_tt
 		add_to_variable = { var = population_tax_rate value = pop_change }
-		clamp_variable = {
-			var = population_tax_rate
-			min = 0
-			max = 50
-		}
 		ingame_update_setup = yes
 	}
 }

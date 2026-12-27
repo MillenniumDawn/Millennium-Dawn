@@ -9,40 +9,26 @@ import os
 import re
 from typing import List, Tuple
 
+_ADD_IDEAS = re.compile(r"add_ideas\s*=\s*\{?\s*([A-Za-z0-9_]+)\s*\}?")
+_TIMED_START = re.compile(r"add_timed_idea\s*=\s*\{")
+_IDEA = re.compile(r"idea\s*=\s*([A-Za-z0-9_]+)")
+
 
 def find_idea_patterns(
     content: str, filename: str = ""
 ) -> List[Tuple[str, int, str, str]]:
     results = []
-    lines = content.split("\n")
-
-    simple_pattern = r"^\s*add_ideas\s*=\s*(?:{?\s*)?([A-Za-z0-9_]+)(?:\s*}?)?\s*$"
-    timed_pattern = r"^\s*add_timed_idea\s*=\s*{"
-    idea_in_timed_pattern = r"^\s*idea\s*=\s*([A-Za-z0-9_]+)\s*$"
-
     in_timed_block = False
-
-    for line_num, line in enumerate(lines, 1):
-        line_stripped = line.strip()
-
-        simple_match = re.match(simple_pattern, line)
-        if simple_match:
-            idea_tag = simple_match.group(1)
-            results.append((idea_tag, line_num, line_stripped, "add_ideas"))
-            continue
-
-        timed_start_match = re.match(timed_pattern, line)
-        if timed_start_match:
+    for line_num, raw in enumerate(content.split("\n"), 1):
+        line = raw.strip()
+        if match := _ADD_IDEAS.fullmatch(line):
+            results.append((match[1], line_num, line, "add_ideas"))
+        elif _TIMED_START.match(line):
             in_timed_block = True
-            continue
-
-        if in_timed_block:
-            idea_match = re.match(idea_in_timed_pattern, line)
-            if idea_match:
-                idea_tag = idea_match.group(1)
-                results.append((idea_tag, line_num, line_stripped, "add_timed_idea"))
-
-            if line_stripped == "}" or line_stripped.endswith("}"):
+        elif in_timed_block:
+            if match := _IDEA.fullmatch(line):
+                results.append((match[1], line_num, line, "add_timed_idea"))
+            if line.endswith("}"):
                 in_timed_block = False
 
     return results
@@ -52,21 +38,20 @@ def search_file(filepath: str) -> List[Tuple[str, int, str, str]]:
     try:
         with open(filepath, "r", encoding="utf-8", errors="replace") as f:
             content = f.read()
-        return find_idea_patterns(content, os.path.basename(filepath))
-    except Exception as e:
+    except (OSError, ValueError) as e:
         print(f"Error reading file {filepath}: {e}")
         return []
+    return find_idea_patterns(content)
 
 
-def search_directory(directory: str, file_extensions: List[str] = None) -> dict:
+def search_directory(directory: str, file_extensions: List[str] | None = None) -> dict:
     results = {}
-
-    if file_extensions is None:
-        file_extensions = [".txt", ".yml", ".yaml"]
-
-    for root, dirs, files in os.walk(directory):
+    extensions = (
+        (".txt", ".yml", ".yaml") if file_extensions is None else tuple(file_extensions)
+    )
+    for root, _, files in os.walk(directory):
         for file in files:
-            if any(file.endswith(ext) for ext in file_extensions):
+            if file.endswith(extensions):
                 filepath = os.path.join(root, file)
                 file_results = search_file(filepath)
                 if file_results:
@@ -81,18 +66,8 @@ def filter_excluded_tags(
     if not exclude_prefixes:
         return matches
 
-    filtered_matches = []
-    for idea_tag, line_num, full_line, pattern_type in matches:
-        should_exclude = False
-        for prefix in exclude_prefixes:
-            if idea_tag.startswith(prefix):
-                should_exclude = True
-                break
-
-        if not should_exclude:
-            filtered_matches.append((idea_tag, line_num, full_line, pattern_type))
-
-    return filtered_matches
+    prefixes = tuple(exclude_prefixes)
+    return [match for match in matches if not match[0].startswith(prefixes)]
 
 
 def print_results(
@@ -145,7 +120,6 @@ Examples:
         "-e",
         "--extensions",
         nargs="+",
-        default=[".txt", ".yml", ".yaml"],
         help="File extensions to include when searching directories",
     )
     parser.add_argument(
@@ -174,45 +148,27 @@ Examples:
 
     all_results = {}
 
-    if args.directory:
-        for path in args.paths:
-            if os.path.isdir(path):
-                dir_results = search_directory(path, args.extensions)
-                all_results.update(dir_results)
-            else:
+    for path in args.paths:
+        if args.directory:
+            if not os.path.isdir(path):
                 print(f"Warning: {path} is not a directory, skipping...")
-    else:
-        for path in args.paths:
-            if os.path.isfile(path):
-                file_results = search_file(path)
-                if file_results:
-                    all_results[path] = file_results
-            else:
+                continue
+            files = search_directory(path, args.extensions)
+        else:
+            if not os.path.isfile(path):
                 print(f"Warning: {path} is not a file, skipping...")
+                continue
+            files = {path: search_file(path)}
 
-    if args.pattern_type != "all":
-        filtered_results = {}
-        for filepath, matches in all_results.items():
-            filtered_matches = [
-                match for match in matches if match[3] == args.pattern_type
-            ]
-            if filtered_matches:
-                filtered_results[filepath] = filtered_matches
-        all_results = filtered_results
-
-    if args.exclude:
-        filtered_results = {}
-        for filepath, matches in all_results.items():
-            filtered_matches = filter_excluded_tags(matches, args.exclude)
-            if filtered_matches:
-                filtered_results[filepath] = filtered_matches
-        all_results = filtered_results
+        for filepath, matches in files.items():
+            if args.pattern_type != "all":
+                matches = [m for m in matches if m[3] == args.pattern_type]
+            matches = filter_excluded_tags(matches, args.exclude)
+            if matches:
+                all_results[filepath] = matches
 
     if args.unique_tags:
-        unique_tags = set()
-        for matches in all_results.values():
-            for idea_tag, _, _, _ in matches:
-                unique_tags.add(idea_tag)
+        unique_tags = {m[0] for matches in all_results.values() for m in matches}
 
         print(f"Found {len(unique_tags)} unique idea tags:")
         for tag in sorted(unique_tags):

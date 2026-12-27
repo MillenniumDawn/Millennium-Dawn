@@ -8,7 +8,9 @@ the way it does.
 Only six `on_action` hooks run on a clock:
 
 - `on_daily`, `on_weekly`, `on_monthly` are global. They run once per country per
-  period, and the engine staggers them across the period.
+  period, all in the same game hour: every country's `on_monthly` fires at 1:00 on the
+  1st. Moving work from a single-fire `every_country` into the per-country hook does not
+  spread it out.
 - `on_daily_<TAG>`, `on_weekly_<TAG>`, `on_monthly_<TAG>` run for that country only.
 
 `on_monthly` is native. The tool finds hooks by parsing `common/on_actions/` and scopes
@@ -20,6 +22,9 @@ each as GLOBAL or the TAG whichever file it sits in. A global `on_weekly` inside
 `ops` counts `key = ...` statements: effects and the `limit` and trigger checks the
 engine evaluates each tick.
 
+- A statement inside a math expression (`= { value = ... }` or `check_expr`) counts as
+  0.75, because the engine runs the same operation about 25% faster there. The weight is
+  an estimate, `MATH_OP_WEIGHT` in the tool. Each body's sum is rounded to a whole op.
 - A node's `ops` is the statements directly in its body.
 - A node's `total` is its own ops plus everything it calls. Bar size uses `total`.
 - It is a proxy, never time. Native `profile` measures time for a bounded workload.

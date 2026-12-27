@@ -10,6 +10,7 @@ import importlib
 
 import pytest
 from shared.paths import VALIDATION_DIR
+from shared.suite import checks_called_by_run
 from validator_common import BaseValidator
 
 VALIDATORS = sorted(p.stem for p in VALIDATION_DIR.glob("validate_*.py"))
@@ -49,3 +50,27 @@ def test_validator_runs_on_empty_tree(tmp_path, modname):
     # Must not raise on an empty mod tree — validators have to tolerate missing
     # directories/files gracefully.
     validator.run_all_validations()
+
+
+# Checks a default run skips: opt-in flags, or standalone audits.
+_NOT_RUN_BY_DEFAULT = {
+    "validate_decisions": {
+        "validate_id_case",
+        "validate_missing_icons",
+        "validate_prefix_owner",
+        "validate_unannounced_categories",
+    },
+    "validate_events": {"validate_event_picture_omissions"},
+    "validate_focus_tree": {"validate_focus_icons"},
+    "validate_ideas": {"validate_loc_consolidation", "validate_missing_localisation"},
+    "validate_variables": {"validate_redundant_focus_flags"},
+}
+
+
+@pytest.mark.parametrize("modname", VALIDATORS)
+def test_default_run_calls_every_check(tmp_path, monkeypatch, modname):
+    _mod, classes = _validator_class(modname)
+    validator = classes[0](mod_path=str(tmp_path), use_colors=False, workers=1)
+    called, checks = checks_called_by_run(validator, monkeypatch)
+    skipped = _NOT_RUN_BY_DEFAULT.get(modname, set())
+    assert set(called) == set(checks) - skipped

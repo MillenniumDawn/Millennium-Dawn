@@ -1,0 +1,50 @@
+EU_ai_add_mff_candidates = {
+	if = {
+		limit = { EU_mff_min_call_rate_raise_available = yes }
+		set_temp_variable = { EU_AI_panel_action_candidate_id = 3001 }
+		set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 }
+		if = { limit = { check_variable = { global.var_europeanism > 0.80 } check_variable = { global.EU_average_eco_lvl > 5 } check_variable = { global.EU_budget_min_call_rate < 2.5 } } add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 1 } }
+		if = { limit = { check_variable = { global.var_europeanism > 0.80 } check_variable = { global.EU_average_eco_lvl > 4 } check_variable = { global.EU_budget_min_call_rate < 2.0 } } add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 1 } }
+		if = { limit = { check_variable = { global.var_europeanism > 0.80 } check_variable = { global.EU_average_eco_lvl > 3 } check_variable = { global.EU_budget_min_call_rate < 1.5 } } add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 1 } }
+		if = { limit = { check_variable = { global.var_europeanism > 0.80 } check_variable = { global.EU_average_eco_lvl > 2 } check_variable = { global.EU_budget_min_call_rate < 1.0 } } add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 1 } }
+		if = { limit = { check_variable = { global.var_europeanism > 0.80 } check_variable = { global.EU_average_eco_lvl > 1 } check_variable = { global.EU_budget_min_call_rate < 0.5 } } add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 1 } }
+		EU_ai_consider_panel_action = yes
+	}
+	if = {
+		limit = { EU_mff_min_call_rate_lower_available = yes }
+		set_temp_variable = { EU_AI_panel_action_candidate_id = 3002 }
+		set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 }
+		if = { limit = { check_variable = { global.var_europeanism < 0.80 } check_variable = { global.EU_average_eco_lvl > 5 } check_variable = { global.EU_budget_min_call_rate > 2.5 } } add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 1 } }
+		if = { limit = { check_variable = { global.var_europeanism < 0.80 } check_variable = { global.EU_average_eco_lvl > 4 } check_variable = { global.EU_budget_min_call_rate > 2.0 } } add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 1 } }
+		if = { limit = { check_variable = { global.var_europeanism < 0.80 } check_variable = { global.EU_average_eco_lvl > 3 } check_variable = { global.EU_budget_min_call_rate > 1.5 } } add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 1 } }
+		if = { limit = { check_variable = { global.var_europeanism < 0.80 } check_variable = { global.EU_average_eco_lvl > 2 } check_variable = { global.EU_budget_min_call_rate > 1.0 } } add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 1 } }
+		if = { limit = { check_variable = { global.var_europeanism < 0.80 } check_variable = { global.EU_average_eco_lvl > 1 } check_variable = { global.EU_budget_min_call_rate > 0.5 } } add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 1 } }
+		if = { limit = { check_variable = { global.var_europeanism < 0.80 } check_variable = { global.EU_average_eco_lvl < 1 } check_variable = { global.EU_budget_min_call_rate > 0.0 } } add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 1 } }
+		EU_ai_consider_panel_action = yes
+	}
+	if = {
+		limit = { EU_mff_global_call_rate_raise_available = yes }
+		set_temp_variable = { EU_AI_panel_action_candidate_id = 3003 }
+		set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 }
+		if = { limit = { check_variable = { global.var_europeanism < 0.80 } check_variable = { global.EU_average_eco_lvl < 3 } } add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 1 } }
+		EU_ai_consider_panel_action = yes
+	}
+	if = {
+		limit = { EU_mff_global_call_rate_lower_available = yes }
+		set_temp_variable = { EU_AI_panel_action_candidate_id = 3004 }
+		set_temp_variable = { EU_AI_panel_action_candidate_weight = 0 }
+		if = { limit = { check_variable = { global.var_europeanism > 0.80 } check_variable = { global.EU_average_eco_lvl > 3 } } add_to_temp_variable = { EU_AI_panel_action_candidate_weight = 1 } }
+		EU_ai_consider_panel_action = yes
+	}
+}
+
+# Effect: EU_ai_dispatch_mff_action
+# Purpose: Runs the MFF call-rate action the AI panel pulse picked
+# Parameters:
+# - EU_AI_panel_action_selected: MFF action id, 3001 to 3004
+EU_ai_dispatch_mff_action = {
+	if = { limit = { check_variable = { EU_AI_panel_action_selected = 3001 } } EU_mff_raise_min_call_rate = yes }
+	else_if = { limit = { check_variable = { EU_AI_panel_action_selected = 3002 } } EU_mff_lower_min_call_rate = yes }
+	else_if = { limit = { check_variable = { EU_AI_panel_action_selected = 3003 } } EU_mff_raise_global_call_rate = yes }
+	else_if = { limit = { check_variable = { EU_AI_panel_action_selected = 3004 } } EU_mff_lower_global_call_rate = yes }
+}

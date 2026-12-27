@@ -1,9 +1,7 @@
 name: PR Cache Cleanup
 
-# Removes legacy workspace caches when a PR closes.
-
 on:
-  # This job never checks out or executes PR code.
+  # Fork PRs need the base repository's token. Never check out PR code here.
   pull_request_target:
     types: [closed]
 
@@ -15,44 +13,24 @@ jobs:
     name: Delete PR caches
     runs-on: ubuntu-latest
     steps:
-      - name: Delete legacy caches scoped to this PR's merge ref
+      - name: Delete caches scoped to the closed PR's merge ref
         env:
           GH_TOKEN: ${{ github.token }}
+          PR_REF: refs/pull/${{ github.event.pull_request.number }}/merge
         run: |
-          ref="refs/pull/${{ github.event.pull_request.number }}/merge"
-          cache_url="repos/${{ github.repository }}/actions/caches"
-          # --paginate: a long-lived PR can hold >100 entries. The || arm
-          # tolerates a delete/eviction race (404) without failing the job.
+          cache_url="repos/$GITHUB_REPOSITORY/actions/caches"
           cache_ids=$(gh api --paginate \
-            "${cache_url}?ref=${ref}&per_page=100" \
-            --jq '.actions_caches[].id')
+            "$cache_url?ref=$PR_REF&per_page=100" --jq '.actions_caches[].id')
+          if [[ -z $cache_ids ]]; then
+            echo "No caches found for $PR_REF"
+            exit 0
+          fi
           while read -r id; do
-            [ -z "$id" ] && continue
-            gh api -X DELETE "${cache_url}/${id}" \
-              && echo "deleted cache ${id}" \
-              || echo "cache ${id} already gone"
-          done <<< "$cache_ids"
-
-      # Remove legacy branch-scoped workspace bundles.
-      - name: Delete workspace bundles scoped to this PR's head branch
-        if: >-
-          github.event.pull_request.head.repo.full_name == github.repository
-        env:
-          GH_TOKEN: ${{ github.token }}
-          # Keep contributor-controlled branch text out of the shell template.
-          HEAD_REF: ${{ github.event.pull_request.head.ref }}
-        run: |
-          [ -n "$HEAD_REF" ] || exit 0
-          cache_url="repos/${{ github.repository }}/actions/caches"
-          # -f, not a hand-built query string: gh url-encodes the value, so a
-          # branch name containing & or # cannot rewrite the request.
-          cache_ids=$(gh api --paginate --method GET "$cache_url" \
-            -f ref="refs/heads/${HEAD_REF}" -F per_page=100 \
-            --jq '.actions_caches[]
-                  | select(.key | startswith("md-workspace-")) | .id')
-          while read -r id; do
-            [ -z "$id" ] && continue
-            gh api -X DELETE "${cache_url}/${id}" \
-              && echo "deleted cache ${id}" \
-              || echo "cache ${id} already gone"
+            if response=$(gh api --include -X DELETE "${cache_url}/${id}"); then
+              echo "Deleted cache $id"
+            elif [[ ${response%%$'\n'*} == HTTP/*" 404 "* ]]; then
+              echo "Cache $id already gone"
+            else
+              exit 1
+            fi
           done <<< "$cache_ids"

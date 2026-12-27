@@ -11,7 +11,7 @@ from typing import Dict, FrozenSet, List, Optional, Set, Tuple
 
 import disk_cache
 from shared_utils import COUNTRY_TAG_ASSIGNMENT_LINE_RE as _COUNTRY_TAG_RE
-from shared_utils import list_files, validation_config
+from shared_utils import list_files
 from validator_common import (
     DEFAULT_EXTRA_SKIP_PATTERNS,
     BaseValidator,
@@ -159,11 +159,13 @@ def process_file_for_cosmetic_tag_in_loc(
     # One scan for any tag at all; most loc files hold none.
     if not re.search("|".join(map(re.escape, sorted(tags_to_find))), cleaned):
         return counts
+    # A tag holds no whitespace, so `tag:` only occurs in a word with a colon.
+    keys = "\n".join(word for word in cleaned.split() if ":" in word)
     suffixes = [":"] + [s + ":" for s in MD_IDEOLOGY_SUFFIXES]
     for tag in tags_to_find:
-        if tag not in cleaned:
+        if tag not in keys:
             continue
-        total = sum(cleaned.count(f"{tag}{sfx}") for sfx in suffixes)
+        total = sum(keys.count(f"{tag}{sfx}") for sfx in suffixes)
         if total > 0:
             counts[tag] = total
     return counts
@@ -274,7 +276,7 @@ class Validator(BaseValidator):
                 category="missing-cosmetic-tag",
             )
 
-    def validate_unused_cosmetic_tags(self, false_positives: list):
+    def validate_unused_cosmetic_tags(self):
         self._log_section("Checking unused cosmetic tags (set but never referenced)...")
 
         _, _, set_tags_src, set_paths_src, files = self._scan_for_both_tags()
@@ -347,8 +349,6 @@ class Validator(BaseValidator):
                     for tag, count in counts.items():
                         cosmetic_tags[tag] += count
 
-        for tag in false_positives:
-            cosmetic_tags.pop(tag, None)
         unused = [tag for tag in cosmetic_tags if cosmetic_tags[tag] == 0]
 
         if unused:
@@ -428,9 +428,7 @@ class Validator(BaseValidator):
 
         # Cross-reference checks scan all .tga/.yml files — skip in staged mode
         if not self.staged_only:
-            self.validate_unused_cosmetic_tags(
-                list(validation_config("validate_cosmetic_tags", "incomplete_tags"))
-            )
+            self.validate_unused_cosmetic_tags()
             self.validate_unused_cosmetic_tag_colors()
 
 
