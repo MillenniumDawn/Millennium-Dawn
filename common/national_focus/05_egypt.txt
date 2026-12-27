@@ -18034,7 +18034,7 @@ focus_tree = {
 						add_to_temp_variable = { int_investment_change = 1 }
 					}
 				}
-				clamp_temp_variable = { var = int_investment_change min = 2 max = 6 }
+				clamp_temp_variable = { var = int_investment_change max = 6 }
 				modify_international_investment_effect = yes
 			}
 		}
@@ -18067,18 +18067,11 @@ focus_tree = {
 			log = "[GetDateText]: [Root.GetTag]: Focus EGY_the_canal_certificates"
 			add_war_support = 0.03
 			newline = yes
-			set_temp_variable = { project_id = 6 }
 			if = {
-				limit = { check_variable = { EGY_project_state^6 = 0 } }
-				EGY_unlock_project = yes
-			}
-			else_if = {
 				limit = { check_variable = { EGY_project_state^6 < 3 } }
+				set_temp_variable = { project_id = 6 }
 				set_temp_variable = { temp_progress = 10 }
-				EGY_change_project_progress = yes
-			}
-			if = {
-				limit = { check_variable = { EGY_project_state^6 < 3 } }
+				EGY_unlock_or_advance_project = yes
 				newline = yes
 				add_ideas = EGY_canal_certificates_idea
 				newline = yes
@@ -18334,7 +18327,8 @@ focus_tree = {
 				set_temp_variable = { project_id = 4 }
 				EGY_give_project_contract = yes
 			}
-			else = {
+			else_if = {
+				limit = { check_variable = { EGY_project_state^17 < 3 } }
 				set_temp_variable = { project_id = 17 }
 				EGY_give_project_contract = yes
 			}
@@ -18567,6 +18561,7 @@ focus_tree = {
 			}
 			newline = yes
 			custom_effect_tooltip = TT_IF_EACH_ACCEPTS
+			effect_tooltip = { EGY_guarantee_the_gulf = yes }
 			custom_effect_tooltip = EGY_the_gulf_shield_tt
 			custom_effect_tooltip = EGY_the_gulf_expects_us_tt
 		}
@@ -18678,10 +18673,8 @@ focus_tree = {
 				EGY_keep_the_islands = yes
 			}
 			newline = yes
-			effect_tooltip = {
-				custom_effect_tooltip = egypt_sisi.15.c_tt
-				custom_effect_tooltip = EGY_the_court_decides_tt
-			}
+			custom_effect_tooltip = egypt_sisi.15.c_tt
+			custom_effect_tooltip = EGY_the_court_decides_tt
 		}
 
 		ai_will_do = {
@@ -18756,7 +18749,7 @@ focus_tree = {
 			}
 			newline = yes
 			custom_effect_tooltip = TT_IF_EACH_ACCEPTS
-			custom_effect_tooltip = EGY_we_may_use_the_harbor_tt
+			effect_tooltip = { EGY_open_the_red_sea_harbors = yes }
 			custom_effect_tooltip = EGY_a_harbor_opens_tt
 		}
 
@@ -18906,24 +18899,40 @@ focus_tree = {
 				custom_effect_tooltip = TT_IF_THEY_ACCEPT
 				effect_tooltip = {
 					EGY_lift_the_blockade = yes
-					custom_effect_tooltip = EGY_doha_may_pay_3_tt
+					newline = yes
+					custom_effect_tooltip = EGY_if_doha_pays_tt
+					set_temp_variable = { deal_share = 0.03 }
+					EGY_receive_the_doha_deposit = yes
 				}
 				newline = yes
 				custom_effect_tooltip = TT_IF_THEY_REJECT
 				effect_tooltip = {
 					EGY_drop_our_boycott = yes
-					custom_effect_tooltip = EGY_doha_may_pay_1_5_tt
+					newline = yes
+					custom_effect_tooltip = EGY_if_doha_pays_tt
+					set_temp_variable = { deal_share = 0.015 }
+					EGY_receive_the_doha_deposit = yes
 				}
 			}
 			else_if = {
 				limit = { EGY_riyadh_keeps_the_boycott = yes }
 				EGY_drop_our_boycott = yes
-				custom_effect_tooltip = EGY_doha_may_pay_1_5_tt
+				newline = yes
+				custom_effect_tooltip = EGY_if_doha_pays_tt
+				effect_tooltip = {
+					set_temp_variable = { deal_share = 0.015 }
+					EGY_receive_the_doha_deposit = yes
+				}
 				hidden_effect = { QAT = { country_event = { id = egypt_sisi.57 days = 1 } } }
 			}
 			else = {
 				EGY_lift_the_blockade = yes
-				custom_effect_tooltip = EGY_doha_may_pay_3_tt
+				newline = yes
+				custom_effect_tooltip = EGY_if_doha_pays_tt
+				effect_tooltip = {
+					set_temp_variable = { deal_share = 0.03 }
+					EGY_receive_the_doha_deposit = yes
+				}
 				hidden_effect = { QAT = { country_event = { id = egypt_sisi.57 days = 1 } } }
 			}
 		}
@@ -18964,7 +18973,13 @@ focus_tree = {
 			USA = { country_event = { id = egypt_sisi.24 days = 1 } }
 			newline = yes
 			custom_effect_tooltip = TT_IF_THEY_ACCEPT
-			effect_tooltip = { EGY_washington_ends_the_freeze = yes }
+			effect_tooltip = {
+				set_temp_variable = { percent_change = 3 }
+				set_temp_variable = { tag_index = USA.id }
+				set_temp_variable = { influence_target = EGY.id }
+				change_influence_percentage = yes
+				EGY_washington_ends_the_freeze = yes
+			}
 			newline = yes
 			custom_effect_tooltip = TT_IF_THEY_REJECT
 			effect_tooltip = { EGY_washington_keeps_the_jets = yes }
@@ -19052,12 +19067,6 @@ focus_tree = {
 			if = {
 				limit = { NOT = { is_in_array = { EGY_delivered_arms = 14 } } }
 				unlock_decision_tooltip = EGY_the_rafale_contract
-				newline = yes
-				if = {
-					limit = { has_country_flag = EGY_gulf_backing_flag }
-					custom_effect_tooltip = EGY_gulf_fighter_money_tt
-				}
-				else = { custom_effect_tooltip = EGY_the_gulf_pays_two_tt }
 				newline = yes
 			}
 			unlock_decision_tooltip = EGY_secret_desert_flights
@@ -19456,32 +19465,17 @@ focus_tree = {
 				custom_effect_tooltip = EGY_washington_writes_a_letter_tt
 				effect_tooltip = {
 					custom_effect_tooltip = egypt_sisi.18.a_tt
-					set_temp_variable = { partner = USA.id }
-					set_temp_variable = { cooperation_steps = 1 }
-					EGY_raise_cooperation = yes
-					set_temp_variable = { partner = SOV.id }
-					set_temp_variable = { cooperation_steps = 2 }
-					EGY_lower_cooperation = yes
-					custom_effect_tooltip = EGY_the_sukhois_are_canceled_tt
+					EGY_cancel_the_sukhois = yes
 				}
 				newline = yes
 				effect_tooltip = {
 					custom_effect_tooltip = egypt_sisi.18.b_tt
-					add_political_power = -50
-					set_temp_variable = { partner = USA.id }
-					set_temp_variable = { cooperation_steps = 1 }
-					EGY_lower_cooperation = yes
-					set_temp_variable = { partner = SOV.id }
-					set_temp_variable = { cooperation_steps = 1 }
-					EGY_lower_cooperation = yes
+					EGY_stall_washington = yes
 				}
 				newline = yes
 				effect_tooltip = {
 					custom_effect_tooltip = egypt_sisi.18.c_tt
-					set_temp_variable = { partner = SOV.id }
-					set_temp_variable = { cooperation_steps = 1 }
-					EGY_raise_cooperation = yes
-					custom_effect_tooltip = EGY_washington_answers_the_delivery_tt
+					EGY_stand_by_the_sukhois = yes
 				}
 			}
 		}
@@ -19820,7 +19814,7 @@ focus_tree = {
 			custom_effect_tooltip = { localization_key = modifies_dynamic_modifier_tt MODIFIER = EGY_sisi_modifier }
 			add_to_variable = { EGY_sisi_agriculture_workers_modifier = -0.03 tooltip = agriculture_workers_modifier_tt }
 			newline = yes
-			hidden_effect = { EGY_count_the_strike_odds = yes }
+			add_to_variable = { EGY_dam_strike_odds = 45 }
 			unlock_decision_tooltip = EGY_take_the_dam_to_new_york
 			unlock_decision_tooltip = EGY_guardians_of_the_nile
 			unlock_decision_tooltip = EGY_strike_the_dam
@@ -19950,7 +19944,6 @@ focus_tree = {
 			EGY_sisi_in_power = yes
 			custom_override_tooltip = {
 				tooltip = EGY_the_libyan_army_at_peace_tt
-				country_exists = HOR
 				HOR = { EGY_partner_can_cooperate = yes }
 			}
 		}
@@ -20004,10 +19997,7 @@ focus_tree = {
 				tooltip = EGY_a_libyan_government_tt
 				OR = {
 					LBA = { EGY_partner_can_cooperate = yes }
-					AND = {
-						country_exists = HOR
-						HOR = { EGY_partner_can_cooperate = yes }
-					}
+					HOR = { EGY_partner_can_cooperate = yes }
 				}
 			}
 		}
@@ -20017,17 +20007,20 @@ focus_tree = {
 			if = {
 				limit = { LBA = { EGY_partner_can_cooperate = yes } }
 				LBA = { country_event = { id = egypt_sisi.67 days = 1 } }
+				set_temp_variable = { builder = LBA.id }
+				set_temp_variable = { builders_bill = { value = LBA.gdp_total multiply = 0.05 } }
 			}
 			else_if = {
 				limit = { country_exists = HOR }
 				HOR = { country_event = { id = egypt_sisi.67 days = 1 } }
+				set_temp_variable = { builder = HOR.id }
+				set_temp_variable = { builders_bill = { value = HOR.gdp_total multiply = 0.05 } }
 			}
 			newline = yes
 			custom_effect_tooltip = TT_IF_THEY_ACCEPT
 			effect_tooltip = {
 				custom_effect_tooltip = EGY_the_builders_cross_salloum_tt
-				set_temp_variable = { temp_protest = -8 }
-				EGY_change_protest_strength = yes
+				EGY_libya_hires_the_builders = yes
 			}
 			newline = yes
 			custom_effect_tooltip = TT_IF_THEY_REJECT

@@ -4171,6 +4171,17 @@ EGY_change_project_progress = {
 	clamp_variable = { var = EGY_project_progress^project_id min = 0 max = 99 }
 }
 
+EGY_unlock_or_advance_project = {
+	if = {
+		limit = { check_variable = { EGY_project_state^project_id = 0 } }
+		EGY_unlock_project = yes
+	}
+	else_if = {
+		limit = { check_variable = { EGY_project_state^project_id < 3 } }
+		EGY_change_project_progress = yes
+	}
+}
+
 EGY_give_project_contract = {
 	custom_effect_tooltip = EGY_give_project_contract_tt
 	hidden_effect = {
@@ -5704,7 +5715,6 @@ EGY_inaugurate_sisi = {
 			}
 		}
 	}
-	custom_effect_tooltip = EGY_nations_future_party_tt
 	newline = yes
 	set_temp_variable = { party_index = 0 }
 	set_temp_variable = { party_popularity_increase = 0.25 }
@@ -5923,14 +5933,14 @@ EGY_let_the_pound_float = {
 
 EGY_the_gulf_buys_influence = {
 	if = {
-		limit = { SAU = { exists = yes NOT = { has_war_with = EGY } } }
+		limit = { SAU = { EGY_partner_can_cooperate = yes } }
 		set_temp_variable = { percent_change = 5 }
 		set_temp_variable = { tag_index = SAU.id }
 		set_temp_variable = { influence_target = EGY.id }
 		change_influence_percentage = yes
 	}
 	if = {
-		limit = { UAE = { exists = yes NOT = { has_war_with = EGY } } }
+		limit = { UAE = { EGY_partner_can_cooperate = yes } }
 		set_temp_variable = { percent_change = 5 }
 		set_temp_variable = { tag_index = UAE.id }
 		set_temp_variable = { influence_target = EGY.id }
@@ -6000,34 +6010,22 @@ EGY_close_cooperation = {
 		array = global.EGY_cooperation_partners
 		set_variable = { EGY_cooperation = 1 }
 		set_temp_variable = { partner = THIS.id }
-		EGY = { EGY_update_cooperation_tier = yes }
+		EGY_update_cooperation_tier = yes
 		clr_country_flag = EGY_improving_cooperation
 		clr_country_flag = EGY_strategic_partner
 	}
 	EGY_update_cooperation_cost = yes
 	clr_country_flag = EGY_cooperation_open
 	EGY_end_the_gulf_shield = yes
-	if = {
-		limit = { has_active_mission = EGY_the_gulf_is_waiting }
-		remove_mission = EGY_the_gulf_is_waiting
-	}
-	if = {
-		limit = { has_active_mission = EGY_balance_between_the_blocs }
-		remove_mission = EGY_balance_between_the_blocs
-	}
-	if = {
-		limit = { has_active_mission = EGY_the_european_payday }
-		remove_mission = EGY_the_european_payday
-	}
+	remove_mission = EGY_the_gulf_is_waiting
+	remove_mission = EGY_balance_between_the_blocs
+	remove_mission = EGY_the_european_payday
 	if = {
 		limit = { has_active_mission = EGY_the_gas_field }
 		remove_mission = EGY_the_gas_field
 		EGY_open_the_gas_field = yes
 	}
-	if = {
-		limit = { has_active_mission = EGY_on_the_forty_days_road }
-		remove_mission = EGY_on_the_forty_days_road
-	}
+	remove_mission = EGY_on_the_forty_days_road
 }
 
 EGY_ai_improves_cooperation = {
@@ -6051,15 +6049,17 @@ EGY_ai_improves_cooperation = {
 }
 
 EGY_cooperation_weekly_tick = {
+	set_temp_variable = { can_pay = 0 }
 	if = {
-		limit = { NOT = { has_political_power > 0 } }
-		for_each_scope_loop = {
-			array = global.EGY_cooperation_partners
-			clr_country_flag = EGY_improving_cooperation
-		}
+		limit = { has_political_power > 0 }
+		set_temp_variable = { can_pay = 1 }
 	}
 	for_each_scope_loop = {
 		array = global.EGY_cooperation_partners
+		if = {
+			limit = { check_variable = { can_pay = 0 } }
+			clr_country_flag = EGY_improving_cooperation
+		}
 		if = {
 			limit = { NOT = { EGY_partner_can_cooperate = yes } }
 			set_variable = { EGY_cooperation = 1 }
@@ -6079,7 +6079,7 @@ EGY_cooperation_weekly_tick = {
 		}
 		clamp_variable = { var = EGY_cooperation min = 1 max = 5.5 }
 		set_temp_variable = { partner = THIS.id }
-		EGY = { EGY_update_cooperation_tier = yes }
+		EGY_update_cooperation_tier = yes
 	}
 	EGY_update_cooperation_cost = yes
 }
@@ -6098,16 +6098,12 @@ EGY_update_cooperation_cost = {
 }
 
 EGY_update_cooperation_tier = {
-	var:partner = {
-		set_temp_variable = { new_tier = EGY_cooperation }
-		round_temp_variable = new_tier
-		clamp_temp_variable = { var = new_tier min = 1 max = 5 }
-		set_temp_variable = { cooperation_bonus = { value = new_tier subtract = EGY_cooperation_tier multiply = EGY_cooperation_step } }
-	}
+	set_temp_variable = { new_tier = { value = EGY_cooperation round = yes clamp = { min = 1 max = 5 } } }
 	if = {
-		limit = { NOT = { check_variable = { cooperation_bonus = 0 } } }
-		var:partner = { set_variable = { EGY_cooperation_tier = new_tier } }
-		EGY_add_cooperation_bonus = yes
+		limit = { NOT = { check_variable = { new_tier = EGY_cooperation_tier } } }
+		set_temp_variable = { cooperation_bonus = { value = new_tier subtract = EGY_cooperation_tier multiply = EGY_cooperation_step } }
+		set_variable = { EGY_cooperation_tier = new_tier }
+		EGY = { EGY_add_cooperation_bonus = yes }
 	}
 }
 
@@ -6183,8 +6179,8 @@ EGY_raise_cooperation = {
 			var:partner = {
 				add_to_variable = { EGY_cooperation = cooperation_steps }
 				clamp_variable = { var = EGY_cooperation min = 1 max = 5.5 }
+				EGY_update_cooperation_tier = yes
 			}
-			EGY_update_cooperation_tier = yes
 		}
 	}
 }
@@ -6197,8 +6193,8 @@ EGY_lower_cooperation = {
 			var:partner = {
 				subtract_from_variable = { EGY_cooperation = cooperation_steps }
 				clamp_variable = { var = EGY_cooperation min = 1 max = 5.5 }
+				EGY_update_cooperation_tier = yes
 			}
-			EGY_update_cooperation_tier = yes
 		}
 	}
 }
@@ -6317,16 +6313,11 @@ EGY_keep_the_islands = {
 }
 
 EGY_sell_ras_el_hekma = {
-	set_temp_variable = { project_id = 15 }
 	if = {
-		limit = { check_variable = { EGY_project_state^15 = 0 } }
-		EGY_unlock_project = yes
-		newline = yes
-	}
-	else_if = {
 		limit = { check_variable = { EGY_project_state^15 < 3 } }
+		set_temp_variable = { project_id = 15 }
 		set_temp_variable = { temp_progress = 20 }
-		EGY_change_project_progress = yes
+		EGY_unlock_or_advance_project = yes
 		newline = yes
 	}
 	set_temp_variable = { deal_share = 0.03 }
@@ -6424,6 +6415,26 @@ EGY_pay_the_officers_in_khartoum = {
 	change_influence_percentage = yes
 }
 
+EGY_open_argeen = {
+	add_timed_idea = {
+		idea = EGY_argeen_open_idea
+		days = 365
+	}
+	newline = yes
+	set_temp_variable = { temp_protest = 5 }
+	EGY_change_protest_strength = yes
+}
+
+EGY_close_argeen = {
+	add_timed_idea = {
+		idea = EGY_argeen_closed_idea
+		days = 365
+	}
+	newline = yes
+	set_temp_variable = { temp_protest = -3 }
+	EGY_change_protest_strength = yes
+}
+
 EGY_share_the_filling = {
 	set_temp_variable = { partner = ETH.id }
 	set_temp_variable = { cooperation_steps = 1 }
@@ -6464,22 +6475,6 @@ EGY_eritrea_joins_in = {
 		set_temp_variable = { tag_index = EGY.id }
 		set_temp_variable = { influence_target = ERI.id }
 		change_influence_percentage = yes
-	}
-}
-
-EGY_count_the_strike_odds = {
-	set_variable = { EGY_dam_strike_odds = 45 }
-	if = {
-		limit = { has_country_flag = EGY_took_the_dam_to_new_york }
-		add_to_variable = { EGY_dam_strike_odds = 10 }
-	}
-	if = {
-		limit = { has_country_flag = EGY_guarded_the_nile }
-		add_to_variable = { EGY_dam_strike_odds = 15 }
-	}
-	if = {
-		limit = { has_country_flag = EGY_addis_refused_the_front }
-		add_to_variable = { EGY_dam_strike_odds = 10 }
 	}
 }
 
@@ -6549,14 +6544,8 @@ EGY_check_the_red_lines = {
 		limit = {
 			has_completed_focus = EGY_cont_two_state_solut
 			NOT = { has_country_flag = EGY_sinai_standoff_recent }
-			ISR = {
-				exists = yes
-				NOT = { has_war_with = EGY }
-				OR = {
-					has_war_with = PAL
-					has_war_with = HAM
-				}
-			}
+			EGY_israel_fights_in_gaza = yes
+			NOT = { has_war_with = ISR }
 		}
 		set_country_flag = { flag = EGY_sinai_standoff_recent days = 730 value = 1 }
 		country_event = egypt_sisi.22
@@ -6590,14 +6579,15 @@ EGY_shield_the_east = {
 }
 
 EGY_collect_the_shield_money = {
+	set_temp_variable = { shield_payment = { value = gdp_total multiply = 0.0033 divide = 52 } }
 	set_variable = { EGY_gulf_shield_income = 0 }
 	for_each_scope_loop = {
 		array = EGY_gulf_shield
 		set_variable = { gulf_shield_payment = 0 }
 		if = {
 			limit = { EGY_partner_can_cooperate = yes }
-			set_variable = { gulf_shield_payment = { value = EGY.gdp_total multiply = 0.0033 divide = 52 } }
-			EGY = { add_to_variable = { EGY_gulf_shield_income = PREV.gulf_shield_payment } }
+			set_variable = { gulf_shield_payment = shield_payment }
+			EGY = { add_to_variable = { EGY_gulf_shield_income = shield_payment } }
 		}
 	}
 	if = {
@@ -6626,6 +6616,21 @@ EGY_end_the_gulf_shield = {
 	}
 	clear_array = EGY_gulf_shield
 	set_variable = { EGY_gulf_shield_income = 0 }
+}
+
+EGY_guarantee_the_gulf = {
+	if = {
+		limit = { SAU = { EGY_partner_can_cooperate = yes } }
+		give_guarantee = SAU
+	}
+	if = {
+		limit = { UAE = { EGY_partner_can_cooperate = yes } }
+		give_guarantee = UAE
+	}
+	if = {
+		limit = { KUW = { EGY_partner_can_cooperate = yes } }
+		give_guarantee = KUW
+	}
 }
 
 EGY_break_with_doha = {
@@ -6657,6 +6662,7 @@ EGY_lift_the_blockade = {
 	custom_effect_tooltip = EGY_the_blockade_ends_tt
 	hidden_effect = {
 		every_country = {
+			limit = { has_country_flag = blockade_QAT }
 			if = {
 				limit = {
 					has_country_flag = initiated_blockade_QAT
@@ -6678,13 +6684,21 @@ EGY_lift_the_blockade = {
 }
 
 EGY_drop_our_boycott = {
-	custom_effect_tooltip = EGY_we_drop_the_boycott_tt
+	remove_opinion_modifier = { target = QAT modifier = Blockade }
+	remove_opinion_modifier = { target = QAT modifier = Blockade_Trade }
+	custom_effect_tooltip = EGY_riyadh_keeps_its_boycott_tt
 	hidden_effect = {
-		remove_opinion_modifier = { target = QAT modifier = Blockade }
-		remove_opinion_modifier = { target = QAT modifier = Blockade_Trade }
 		clr_country_flag = blockade_QAT
 		clr_country_flag = initiated_blockade_QAT
 	}
+}
+
+EGY_receive_the_doha_deposit = {
+	set_temp_variable = { percent_change = 3 }
+	set_temp_variable = { tag_index = QAT.id }
+	set_temp_variable = { influence_target = EGY.id }
+	change_influence_percentage = yes
+	EGY_receive_a_share_of_gdp = yes
 }
 
 EGY_receive_the_aramco_oil = {
@@ -6767,6 +6781,33 @@ EGY_moscow_opens_the_catalog = {
 	newline = yes
 	unlock_decision_tooltip = EGY_the_flanker_gamble
 	hidden_effect = { set_country_flag = EGY_moscow_offers_sukhois }
+}
+
+EGY_cancel_the_sukhois = {
+	clr_country_flag = EGY_moscow_offers_sukhois
+	custom_effect_tooltip = EGY_the_sukhois_are_canceled_tt
+	set_temp_variable = { partner = USA.id }
+	set_temp_variable = { cooperation_steps = 1 }
+	EGY_raise_cooperation = yes
+	set_temp_variable = { partner = SOV.id }
+	set_temp_variable = { cooperation_steps = 2 }
+	EGY_lower_cooperation = yes
+}
+
+EGY_stall_washington = {
+	add_political_power = -50
+	set_temp_variable = { partner = USA.id }
+	set_temp_variable = { cooperation_steps = 1 }
+	EGY_lower_cooperation = yes
+	set_temp_variable = { partner = SOV.id }
+	EGY_lower_cooperation = yes
+}
+
+EGY_stand_by_the_sukhois = {
+	set_temp_variable = { partner = SOV.id }
+	set_temp_variable = { cooperation_steps = 1 }
+	EGY_raise_cooperation = yes
+	custom_effect_tooltip = EGY_washington_answers_the_delivery_tt
 }
 
 EGY_receive_a_share_of_gdp = {
@@ -6960,6 +7001,65 @@ EGY_count_the_harbors = {
 	}
 }
 
+EGY_open_the_red_sea_harbors = {
+	if = {
+		limit = { SAU = { EGY_partner_can_cooperate = yes } }
+		diplomatic_relation = {
+			country = SAU
+			relation = docking_rights
+			active = yes
+		}
+	}
+	if = {
+		limit = { JOR = { EGY_partner_can_cooperate = yes } }
+		diplomatic_relation = {
+			country = JOR
+			relation = docking_rights
+			active = yes
+		}
+	}
+	if = {
+		limit = { SUD = { EGY_partner_can_cooperate = yes } }
+		diplomatic_relation = {
+			country = SUD
+			relation = docking_rights
+			active = yes
+		}
+	}
+	if = {
+		limit = { YEM = { EGY_partner_can_cooperate = yes } }
+		diplomatic_relation = {
+			country = YEM
+			relation = docking_rights
+			active = yes
+		}
+	}
+	if = {
+		limit = { DJI = { EGY_partner_can_cooperate = yes } }
+		diplomatic_relation = {
+			country = DJI
+			relation = docking_rights
+			active = yes
+		}
+	}
+	if = {
+		limit = { ERI = { EGY_partner_can_cooperate = yes } }
+		diplomatic_relation = {
+			country = ERI
+			relation = docking_rights
+			active = yes
+		}
+	}
+	if = {
+		limit = { SOM = { EGY_partner_can_cooperate = yes } }
+		diplomatic_relation = {
+			country = SOM
+			relation = docking_rights
+			active = yes
+		}
+	}
+}
+
 EGY_pave_the_western_desert = {
 	if = {
 		limit = { owns_state = 577 }
@@ -6974,6 +7074,17 @@ EGY_pave_the_western_desert = {
 		set_temp_variable = { treasury_change = -3.5 }
 		modify_treasury_effect = yes
 	}
+}
+
+EGY_libya_hires_the_builders = {
+	set_temp_variable = { percent_change = 5 }
+	set_temp_variable = { tag_index = EGY.id }
+	set_temp_variable = { influence_target = builder }
+	change_influence_percentage = yes
+	set_temp_variable = { temp_protest = -8 }
+	EGY_change_protest_strength = yes
+	set_temp_variable = { treasury_change = builders_bill }
+	modify_treasury_effect = yes
 }
 
 EGY_addis_signs = {
@@ -7010,15 +7121,26 @@ EGY_the_front_closes = {
 		}
 		newline = yes
 	}
-	custom_effect_tooltip = EGY_strike_odds_10_tt
-	hidden_effect = {
-		set_country_flag = EGY_addis_refused_the_front
-		EGY_count_the_strike_odds = yes
-	}
+	add_to_variable = { EGY_dam_strike_odds = 10 tooltip = EGY_strike_odds_10_tt }
 }
 
 EGY_the_guns_fall_silent = {
 	custom_effect_tooltip = EGY_israel_and_gaza_make_peace_tt
+	effect_tooltip = {
+		ISR = { add_timed_idea = { idea = EGY_gaza_truce_idea days = 1095 } }
+		if = {
+			limit = {
+				HAM = {
+					OR = {
+						has_war_with = ISR
+						has_idea = EGY_gaza_truce_idea
+					}
+				}
+			}
+			HAM = { add_timed_idea = { idea = EGY_gaza_truce_idea days = 1095 } }
+		}
+		else = { PAL = { add_timed_idea = { idea = EGY_gaza_truce_idea days = 1095 } } }
+	}
 	newline = yes
 	if = {
 		limit = { country_exists = PAL }
