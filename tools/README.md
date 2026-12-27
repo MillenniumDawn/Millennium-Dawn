@@ -531,6 +531,7 @@ DDS conversion, GFX entry generation, texture and flag tools.
 | **gfx_entry_generator_gui.py** | GFX sprite entry generator with GUI, calls into the root `gfx_entry_generator.py` |
 | **mesh_cap.py**                | Hard triangle cap behind `optimize_mesh.py --max-triangles`, part by part         |
 | **mesh_interiors.py**          | Removes faces no camera reaches, treating back faces as not drawn                 |
+| **mesh_pose.py**               | Advisory animated seam and coverage checks for `optimise_models.py pose`          |
 | **mesh_review.py**             | Review gate: topology, UVs, render metrics, per-instance weight and integrity     |
 | **model_standards.py**         | Triangle targets, error limits and texture rules shared by the model tools        |
 | **optimise_models.py**         | Batch cut with Blender renders and a review gate; `check` compares any two meshes |
