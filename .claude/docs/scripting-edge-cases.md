@@ -25,9 +25,10 @@ relevant to the effects and triggers you are changing.
   `investment_treaty_partners`. Add to both sides only when the partner is not there yet,
   and remove from both. Count agreements with `trade_agreement_partners^num`; there is
   no separate counter. `has_trade_agreement_with` is not a valid trigger.
-- Write the `value` and `index` names of `for_each_loop`, `find_highest_in_array` and
-  similar loops in lowercase. A name with an uppercase letter always reads 0, with no
-  error in the log.
+- Write the `value`, `index` and `break` names of `for_each_loop`, `for_loop_effect`,
+  `find_highest_in_array` and similar effects in lowercase. With an uppercase letter the
+  value and index always read 0 and the break never stops the loop, with no error in the
+  log. `any_of` and `all_of` accept either case.
 - `on_startup` has no scope. A scripted effect called there directly errors with
   "provided: None" and does nothing. Wrap the call in `random_country = { }`.
 - `clamp_variable` on an unset variable is a runtime error. Set the variable first, even

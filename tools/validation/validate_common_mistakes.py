@@ -2,6 +2,7 @@
 
 import hashlib
 import os
+import re
 import sys
 from functools import partial
 from pathlib import Path
@@ -18,7 +19,13 @@ from linting.check_common_mistakes import (
     read_faction_opinions,
 )
 from operation_rules import operation_gates
-from shared_utils import get_root_dir, iter_statements, line_of, read_script
+from shared_utils import (
+    find_unquoted_brace_close,
+    get_root_dir,
+    iter_statements,
+    line_of,
+    read_script,
+)
 from validator_common import BaseValidator, Severity, _child_blocks, run_validator_main
 
 # What check_file reads besides the file it checks, under get_root_dir().
@@ -127,6 +134,31 @@ def _state_loops_after_annex(text):
     return found
 
 
+_NAMING_LOOP_RE = re.compile(
+    r"\b(for_each_loop|for_each_scope_loop|for_loop_effect|while_loop_effect"
+    r"|find_highest_in_array|find_lowest_in_array)\s*=\s*\{"
+)
+_LOOP_NAME_KEYS = frozenset({"value", "index", "break"})
+
+
+def _uppercase_loop_names(text):
+    """(loop, key, name, offset) for loop variables the engine cannot read back.
+
+    A loop fills `value` and `index` and reads `break` under a lowercase name. With
+    an uppercase letter in it, the value and index read 0 and the break never stops
+    the loop, with no error in the log. `any_of` and `all_of` are not affected.
+    """
+    found = []
+    for match in _NAMING_LOOP_RE.finditer(text):
+        close = find_unquoted_brace_close(text, match.end() - 1)
+        if close < 0:
+            continue
+        for key, name, _ in iter_statements(text[match.end() : close]):
+            if key in _LOOP_NAME_KEYS and name and name != name.lower():
+                found.append((match.group(1), key, name, match.start()))
+    return found
+
+
 def _missing_equipment_enum_entries(root, files):
     enum_path = "common/script_enums.txt"
     enum_file = Path(root) / enum_path
@@ -212,6 +244,27 @@ class Validator(BaseValidator):
             category="state-loop-after-annex",
         )
 
+    def _check_loop_names(self, files):
+        results = []
+        for path in files:
+            text = read_script(path)
+            for loop, key, name, pos in _uppercase_loop_names(text):
+                results.append(
+                    (
+                        f"{loop} uses {key} = {name}; the engine only reads "
+                        f"lowercase loop names, so use {name.lower()}",
+                        os.path.relpath(path, self.mod_path),
+                        line_of(text, pos),
+                    )
+                )
+        self._report(
+            results,
+            "No uppercase loop variable names",
+            "Loop variables with uppercase letters, which always read 0:",
+            severity=Severity.ERROR,
+            category="uppercase-loop-name",
+        )
+
     def run_validations(self):
         self._check_operation_rules()
         files = self._collect_files(
@@ -244,6 +297,7 @@ class Validator(BaseValidator):
         else:
             focuses, decisions, flags = _scan_global_refs(self.mod_path)
         self._check_state_loops_after_annex(files)
+        self._check_loop_names(files)
         errors = _missing_equipment_enum_entries(self.mod_path, files)
         shadowed, warnings = [], []
         faction_opinions = read_faction_opinions(self.mod_path)

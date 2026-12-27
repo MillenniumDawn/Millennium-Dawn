@@ -294,6 +294,55 @@ def test_state_loop_after_annex(tmp_path, body, expected):
     )
 
 
+# case: (script, expected (line, key, name) findings)
+_LOOP_NAME_CASES = {
+    "value and index": (
+        "find_highest_in_array = {\n\tarray = TST_scores\n"
+        "\tvalue = TST_best\n\tindex = TST_slot\n}\n",
+        [(1, "value", "TST_best"), (1, "index", "TST_slot")],
+    ),
+    "mixed-case break": (
+        "for_each_loop = { array = tst break = temp_TST_stop }\n",
+        [(1, "break", "temp_TST_stop")],
+    ),
+    "nested loop": (
+        "for_each_loop = {\n\tarray = tst\n\tvalue = outer\n"
+        "\tfor_loop_effect = { end = 3 value = Inner }\n}\n",
+        [(4, "value", "Inner")],
+    ),
+    "lowercase names": (
+        "for_each_loop = { array = TST_scores value = v index = i break = stop }\n",
+        [],
+    ),
+    "value of an inner effect": (
+        "for_each_loop = { array = tst set_variable = { var = x value = TST_y } }\n",
+        [],
+    ),
+    "trigger loops read uppercase names": (
+        "limit = { any_of = { array = tst value = TST_x check_variable = { TST_x > 0 } } }\n",
+        [],
+    ),
+}
+
+
+@pytest.mark.parametrize(
+    "script, expected", _LOOP_NAME_CASES.values(), ids=_LOOP_NAME_CASES
+)
+def test_uppercase_loop_names(tmp_path, script, expected):
+    path = "common/scripted_effects/tst.txt"
+    _write(tmp_path, path, script)
+
+    validator = _validator(tmp_path)
+    validator.run_validations()
+
+    assert [(i.category, i.severity, i.file) for i in validator._issues] == [
+        ("uppercase-loop-name", "error", path)
+    ] * len(expected)
+    for issue, (line, key, name) in zip(validator._issues, expected, strict=True):
+        assert issue.line == line
+        assert f"{key} = {name};" in issue.message
+
+
 def _findings(validator):
     return [(i.file, i.line, i.message) for i in validator._issues]
 

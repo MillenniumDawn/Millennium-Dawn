@@ -64,7 +64,12 @@ starts here, before reading for style. Count first, then report:
    repeat an option's or decision's own log.
 6. **Files.** Report more than one file for the system in the same engine directory or in
    `localisation/english/`.
-7. **Dead paths.** Check date and counter conditions against each other. A branch whose
+7. **AI weights.** Report a political power balance check in an event's `ai_chance` or
+   option `trigger`, an extra treasury check beside the standard bankruptcy line, a check
+   for a cost the option does not have, and an `add` after a lowering `factor`. Rules:
+   "Cost-aware AI weights" in [events](../../docs/event-reference.md) and
+   [decisions](../../docs/decision-reference.md#cost-aware-ai-weights).
+8. **Dead paths.** Check date and counter conditions against each other. A branch whose
    conditions can never be true together is dead, with its events and localisation.
 
 Give the before count and the smallest replacement for each finding. A new system that
