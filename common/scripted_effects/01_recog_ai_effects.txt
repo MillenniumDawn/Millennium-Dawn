@@ -1,6 +1,6 @@
 # Author(s): Doolittle
 # AI International Recognition effects
-# Called from on_monthly. Scoping: for_each_scope_loop over global.Unrecognised_States, so THIS = unrecognized nation.
+# Called from on_monthly. Scoping: loops over global.Unrecognised_States, so THIS = unrecognized nation.
 #cycle to see if we should do anything at all
 recog_ai_monthly = {
 	if = {
@@ -8,33 +8,39 @@ recog_ai_monthly = {
 		log = "[GetDateText]: GLOBAL: Recognition AI monthly tick — [?global.Unrecognised_States^num] unrecognized states"
 	}
 
-	for_each_scope_loop = {
+	# Not for_each_scope_loop: there each state would get the same candidate every month.
+	for_each_loop = {
 		array = global.Unrecognised_States
+		value = unrecognised_state
+		var:unrecognised_state = {
+			if = {
+				limit = {
+					is_ai = yes
+					is_subject = no
+					has_civil_war = no
+					has_idea = lacks_international_recognition
+					NOT = { has_country_flag = recog_ai_cooldown }
+				}
+				# Per-month action probability — staggers NSAs so they don't all campaign on the
+				# same tick. With the 90-day post-action cooldown, this works out to a little over
+				# one action a year per NSA, spread evenly instead of bunched on month 1.
+				random_list = {
+					seed = random
+					15 = {
+						recog_ai_evaluate_actions = yes
+					}
+					85 = { }
+				}
+			}
 
-		if = {
-			limit = {
-				is_ai = yes
-				is_subject = no
-				has_civil_war = no
-				has_idea = lacks_international_recognition
-				NOT = { has_country_flag = recog_ai_cooldown }
+			if = {
+				limit = {
+					has_civil_war = no
+					has_idea = lacks_international_recognition
+					country_exists = THIS
+				}
+				recog_ai_consider_grants = yes
 			}
-			# Per-month action probability — staggers NSAs so they don't all campaign on the
-			# same tick. With the 90-day post-action cooldown, this works out to a little over
-			# one action a year per NSA, spread evenly instead of bunched on month 1.
-			random = {
-				chance = 15
-				recog_ai_evaluate_actions = yes
-			}
-		}
-
-		if = {
-			limit = {
-				has_civil_war = no
-				has_idea = lacks_international_recognition
-				country_exists = THIS
-			}
-			recog_ai_consider_grants = yes
 		}
 	}
 }
@@ -136,31 +142,34 @@ recog_ai_consider_grants = {
 					NOT = { recog_prev_deterred_by_owner_power = yes }
 				}
 			}
-			random = {
-				chance = 30
-				add_political_power = -25
-				set_country_flag = { flag = recog_ai_grant_cooldown days = 180 value = 1 }
-				save_event_target_as = recog_ai_recogniser
+			random_list = {
+				seed = random
+				30 = {
+					add_political_power = -25
+					set_country_flag = { flag = recog_ai_grant_cooldown days = 180 value = 1 }
+					save_event_target_as = recog_ai_recogniser
 
-				# PREV here is the breakaway (outer every_country scope); target = PREV makes the modifier apply to the breakaway.
-				PREV = {
-					add_opinion_modifier = { target = PREV modifier = recognises_us }
-					recognition_grant_increment = yes
+					# PREV here is the breakaway (outer every_country scope); target = PREV makes the modifier apply to the breakaway.
+					PREV = {
+						add_opinion_modifier = { target = PREV modifier = recognises_us }
+						recognition_grant_increment = yes
 
-					random_scope_in_array = {
-						array = original_owners
-						limit = {
-							exists = yes
-							NOT = { is_in_array = { PREV.recognised_by = THIS } }
+						random_scope_in_array = {
+							array = original_owners
+							limit = {
+								exists = yes
+								NOT = { is_in_array = { PREV.recognised_by = THIS } }
+							}
+							add_opinion_modifier = { target = event_target:recog_ai_recogniser modifier = recognises_them }
 						}
-						add_opinion_modifier = { target = event_target:recog_ai_recogniser modifier = recognises_them }
+					}
+
+					if = {
+						limit = { has_global_flag = GLOBAL_md_benchmark_logging }
+						log = "[GetDateText]: [THIS.GetTag]: Recognition AI — granted recognition to [?PREV.GetTag]"
 					}
 				}
-
-				if = {
-					limit = { has_global_flag = GLOBAL_md_benchmark_logging }
-					log = "[GetDateText]: [THIS.GetTag]: Recognition AI — granted recognition to [?PREV.GetTag]"
-				}
+				70 = { }
 			}
 		}
 	}
