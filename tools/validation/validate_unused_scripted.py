@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 # Find scripted effects and triggers defined in common/scripted_effects/ and
 # common/scripted_triggers/ that are never called anywhere in the mod, and
 # collections defined in common/collections/ that nothing references.
@@ -34,10 +33,11 @@ _CUSTOM_TT_REF_RE = re.compile(
 _COLLECTION_REF_RE = re.compile(r"(?:\bcollection:|\bnamed_collection\s*=\s*)(\w+)")
 _SCRIPT_GLOBS = ["common/**/*.txt", "events/**/*.txt", "history/**/*.txt"]
 
-FALSE_POSITIVE_PATTERNS = [
-    re.compile(p)
-    for p in validation_config("validate_unused_scripted", "false_positive_patterns")
-]
+# Definitions the engine calls by name.
+_ENGINE_HOOK_RE = re.compile(
+    r"DIPLOMACY_\w+_ENABLE_TRIGGER\w*|is_diplomatic_action_valid_\w+"
+    r"|should_initiate_resistance|should_(?:not_)?activate_active_crypto_bonuses"
+)
 FALSE_POSITIVE_NAMES = frozenset(
     validation_config("validate_unused_scripted", "false_positive_names")
 )
@@ -55,7 +55,7 @@ def _is_false_positive(name: str, filepath: str) -> bool:
         return True
     if name in FALSE_POSITIVE_NAMES or name in PENDING_IMPLEMENTATION_NAMES:
         return True
-    return any(pattern.search(name) for pattern in FALSE_POSITIVE_PATTERNS)
+    return _ENGINE_HOOK_RE.fullmatch(name) is not None
 
 
 def extract_definitions(args: Tuple[str, str]) -> List[Tuple[str, str, int]]:

@@ -1,5 +1,6 @@
 """Tests for deterministic date polling in pulse on-actions."""
 
+import validate_on_actions
 from validate_on_actions import scan_deterministic_date_polls
 
 
@@ -196,13 +197,14 @@ def test_random_without_a_chance_stays_deterministic():
     ]
 
 
-def test_exempt_retry_poll_is_not_reported():
+def test_exempt_retry_poll_is_not_reported(monkeypatch):
+    monkeypatch.setattr(validate_on_actions, "_DATE_POLL_EXEMPT_IDS", {"historical.9"})
     text = """on_actions = {
 	on_monthly_TAG = {
 		effect = {
 			if = {
 				limit = { date > 2007.11.24 }
-				country_event = the_new_look_rudd.1
+				country_event = historical.9
 			}
 		}
 	}

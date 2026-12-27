@@ -16,7 +16,7 @@ from typing import Any, Dict, FrozenSet, Iterator, List, Optional, Set, Tuple
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 import disk_cache
-from equipment_module_slots import blank_comments
+from equipment_module_slots import blank_comments, build_indexes
 from shared_utils import (
     blank_quoted_strings,
     compute_line_offsets,
@@ -24,6 +24,7 @@ from shared_utils import (
     iter_statement_ops,
     iter_statements,
     line_for_offset,
+    read_text_strict,
     validation_config,
 )
 from validator_common import (
@@ -112,8 +113,9 @@ _PARAMETRIC_MODIFIER_PATTERNS: Tuple[re.Pattern, ...] = tuple(
         r"^[a-z][a-z0-9_]*_xp_gain_factor$",
         # <Unit>-keyed
         r"^experience_gain_[a-z][a-z0-9_]*_(?:combat|mission|training)_factor$",
-        # <Equipment> / <EquipmentModule> / <Unit>-keyed design cost
-        r"^[a-z][a-z0-9_]*_design_cost_factor$",
+        # <Equipment> / <EquipmentModule> / <Unit>-keyed design cost factors are
+        # expanded against MD's own definitions in _build_known_good_set instead,
+        # so one named after a renamed archetype is reported.
         r"^production_cost_max_[a-z][a-z0-9_]*$",
         # <Doctrine>-keyed (covers _mastery_gain and _track_mastery_gain)
         r"^[a-z][a-z0-9_]*_mastery_gain_factor$",
@@ -1236,7 +1238,32 @@ class Validator(BaseValidator):
                 "missing ~4000 vanilla modifiers, expect false positives. Ensure "
                 "resources/documentation is checked out (CI sparse-checkout)."
             )
-        known_good |= documented
+        # common/units/equipment is replace_path, so the doc's vanilla archetypes
+        # (artillery_equipment) do not exist in MD. Equipment and module design
+        # cost factors come from MD's own definitions instead.
+        known_good |= {
+            name
+            for name in documented
+            if not name.endswith("_design_cost_factor") or name.startswith("unit_")
+        }
+        equipment = build_indexes(
+            [
+                read_text_strict(path)
+                for path in self._collect_files(
+                    ["common/units/equipment/*.txt"], ignore_staged=True
+                )
+            ],
+            [
+                read_text_strict(path)
+                for path in self._collect_files(
+                    ["common/units/equipment/modules/*.txt"], ignore_staged=True
+                )
+            ],
+        )
+        design_cost_factors = {
+            f"{name}_design_cost_factor" for name in equipment.hull_sources
+        } | {f"module_{name}_design_cost_factor" for name in equipment.module_category}
+        known_good |= design_cost_factors
 
         # Engine-generated <slot>_cost_factor modifiers from every idea slot.
         idea_tag_files = self._collect_files(
@@ -1291,7 +1318,9 @@ class Validator(BaseValidator):
 
         self.log(
             f"  Known-good modifier set: {len(known_good)} names "
-            f"({len(documented)} documented, {len(slot_factors)} slot cost factors, "
+            f"({len(documented)} documented, "
+            f"{len(design_cost_factors)} MD design cost factors, "
+            f"{len(slot_factors)} slot cost factors, "
             f"{len(doctrine_factors)} doctrine cost factors, "
             f"{len(sub_unit_modifiers)} MD sub-unit modifiers, "
             f"{len(operation_modifiers)} MD operation modifiers, "

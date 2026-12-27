@@ -430,6 +430,20 @@ _REWARDS = {
         _REWARD,
         _UNRESOLVED,
     ),
+    "unknown filter repeated in offer": (
+        _offer(_CONTROLLED + "NOT = { is_capital = yes } " + _USABLE),
+        "owned_controlled",
+        "NOT = {  is_capital = yes } " + _USABLE,
+        _REWARD,
+        None,
+    ),
+    "unknown filter differs in offer": (
+        _offer(_CONTROLLED + "NOT = { is_capital = no } " + _USABLE),
+        "owned_controlled",
+        "NOT = { is_capital = yes } " + _USABLE,
+        _REWARD,
+        _UNRESOLVED,
+    ),
     "offer not required for demolition": (
         "",
         "owned",

@@ -1,12 +1,12 @@
 ID Localisation
 
-AA_Equipment MANPADS
-L_AT_Equipment ATGM
-H_AT_Equipment Mounted ATGM
+anti_air_type MANPADS
+anti_tank_type ATGM
+heavy_anti_tank_type Mounted ATGM
 infantry_weapons_type Small Arms
 land_drone_equipment_type Drone 1985
 cnc_equipment_type C&C Equipment
-artillery_equipment Artillery
+artillery_type Artillery
 space_artillery_equipment_type Orbital Fire Control Relay
 util_vehicle_type Utility Vehicle
 heavy_util_vehicle_type Heavy Utility Vehicle
@@ -26,7 +26,7 @@ nuclear_missile_equipment Intercontinental Ballistic Missiles
 guided_missile_equipment Ground Launched Cruise Missiles
 hypersonic_missile_equipment Hypersonic Cruise Missiles
 sam_missile_equipment Surface to Air Missiles
-Missile
+satellite_type
 corvette Corvette
 stealth_corvette Stealth Corvette
 frigate Frigate

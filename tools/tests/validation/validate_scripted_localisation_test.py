@@ -28,7 +28,7 @@ def test_scripted_loc_keeps_and_reports_undefined_bracketed_invocation(tmp_path)
     assert used == ["MissingNestedLoc"]
 
     validator = V.Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
-    validator.validate_missing_scripted_localisations([], ["Wrapper"], used, paths)
+    validator.validate_missing_scripted_localisations(["Wrapper"], used, paths)
     assert len(validator._issues) == 1
     assert validator._issues[0].category == "missing-scripted-loc"
     assert "missingnestedloc" in validator._issues[0].message.lower()
@@ -90,7 +90,7 @@ def test_english_yml_keeps_undefined_bracketed_invocation(tmp_path):
     assert paths == {"MissingYmlLoc": "consumer_l_english.yml"}
 
     validator = V.Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
-    validator.validate_missing_scripted_localisations([], [], used, paths)
+    validator.validate_missing_scripted_localisations([], used, paths)
     assert validator._issues[0].file == "localisation/english/consumer_l_english.yml"
 
 
@@ -363,7 +363,6 @@ def test_unused_definition_is_reported_with_its_line(tmp_path):
     )
     validator = V.Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
     validator.validate_unused_scripted_localisations(
-        [],
         ["UsedLoc", "OrphanLoc"],
         {"UsedLoc": "defs.txt", "OrphanLoc": "defs.txt"},
         ["UsedLoc"],
@@ -380,7 +379,7 @@ def test_unused_definition_is_reported_with_its_line(tmp_path):
 def test_unused_definition_whose_file_is_gone_is_not_reported(tmp_path):
     validator = V.Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
     validator.validate_unused_scripted_localisations(
-        [], ["OrphanLoc"], {"OrphanLoc": "deleted.txt"}, []
+        ["OrphanLoc"], {"OrphanLoc": "deleted.txt"}, []
     )
     assert validator._issues == []
 
@@ -393,7 +392,7 @@ def test_unused_check_skips_the_preemptive_party_slot_library(tmp_path):
     )
     validator = V.Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
     validator.validate_unused_scripted_localisations(
-        [], ["eu_parl_pg_party_7"], {"eu_parl_pg_party_7": "defs.txt"}, []
+        ["eu_parl_pg_party_7"], {"eu_parl_pg_party_7": "defs.txt"}, []
     )
     assert validator._issues == []
 
@@ -401,7 +400,7 @@ def test_unused_check_skips_the_preemptive_party_slot_library(tmp_path):
 def test_missing_check_ignores_a_reference_it_cannot_locate(tmp_path):
     validator = V.Validator(mod_path=str(tmp_path), use_colors=False, workers=1)
     validator.validate_missing_scripted_localisations(
-        [], [], ["GhostLoc"], {"GhostLoc": "no_such_file.txt"}
+        [], ["GhostLoc"], {"GhostLoc": "no_such_file.txt"}
     )
     assert validator._issues == []
 

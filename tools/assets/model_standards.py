@@ -8,7 +8,7 @@ both together.
 
 # Folder under gfx/models/units -> triangle target for the rendered meshes.
 TRIANGLE_TARGETS = (
-    ("/weapons/", 1000),
+    ("/weapons/", 2000),
     ("/tanks/", 5000),
     ("/vehicles/", 5000),
     ("/ships/", 8000),
@@ -94,6 +94,15 @@ TEXTURE_FORMATS = (
 # A portrait narrower than this is a small portrait.
 SMALL_PORTRAIT_SIZE = 100
 
+# Width and height the game's portrait frames are drawn for: large, then small.
+PORTRAIT_SIZES = ((156, 210), (38, 51))
+PORTRAIT_SIZE_RULES = (
+    # Art for a custom GUI panel, which sets its own size.
+    ("/gfx/leaders/chi/national_committee/", None),
+    ("/gfx/leaders/cze/spidla.dds", None),
+    ("/gfx/leaders/", PORTRAIT_SIZES),
+)
+
 # Art the standards list as uncompressed is still compressed when the result
 # stays this close to the original: at least this many decibels, and 99.9% of
 # texels within this error (0-255). Large smooth backgrounds pass; icons with
@@ -128,3 +137,8 @@ def mipmap_rule(rel_path):
 def texture_format(rel_path):
     """The format a texture path should be stored in."""
     return _lookup(TEXTURE_FORMATS, rel_path, FORMAT_KEEP)
+
+
+def portrait_sizes(rel_path):
+    """Sizes allowed for a portrait path, or None when any size will do."""
+    return _lookup(PORTRAIT_SIZE_RULES, rel_path, None)

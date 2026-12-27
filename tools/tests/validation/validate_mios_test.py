@@ -2129,8 +2129,13 @@ def test_allowed_game_rule(tmp_path, allowed, reason):
     (tmp_path / V.SCRIPTED_TRIGGER_DIR / "rules.txt").write_text(
         _RULE_TRIGGERS, encoding="utf-8"
     )
-    body = f"\tallowed = {{ {allowed} }}\n\tvisible = {{ reads_rule = yes }}\n"
-    v._check_allowed_game_rule("GENERIC_test_org", body, "f.txt", 0)
+    write_under(
+        tmp_path,
+        f"{V.ORG_DIR}/rules.txt",
+        f"GENERIC_test_org = {{\n\tallowed = {{ {allowed} }}\n"
+        "\tvisible = { reads_rule = yes }\n}\n",
+    )
+    v.run_validations()
     messages = [i.message for i in v._issues if i.category == "mio-allowed-game-rule"]
     if reason is None:
         assert not messages

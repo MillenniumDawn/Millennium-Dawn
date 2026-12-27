@@ -1998,7 +1998,17 @@ change_ruling_party_effect = {
 			check_variable = { rul_party_temp < 24 }
 		}
 		hidden_effect = {
-			if = { limit = { check_variable = { disable_elections = 0 } }
+			if = { limit = { check_variable = { disable_elections = 0 } has_elections = no }
+				# Count the term from today, not the history date of the last election held
+				meta_effect = {
+					text = {
+						set_politics = { ruling_party = THIS elections_allowed = yes last_election = "[YEAR].[MONTH].1" }
+					}
+					YEAR = "[?global.year]"
+					MONTH = "[?global.month]"
+				}
+			}
+			else_if = { limit = { check_variable = { disable_elections = 0 } }
 				set_politics = { ruling_party = THIS elections_allowed = yes }
 			}
 			else = { set_politics = { ruling_party = THIS elections_allowed = no } }

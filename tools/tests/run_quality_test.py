@@ -2,23 +2,35 @@
 
 import subprocess
 import sys
+from types import SimpleNamespace
 
 import pytest
 import run_quality
 
-# tool: (worker flags, forwarded arguments)
-_TOOLS = {
-    "ruff": ([], ["check", "--force-exclude", "--fix"]),
-    "black": (["--workers", "6"], ["--check"]),
-    "pylint": (["-j", "6"], ["--reports=no", "--score=no"]),
+_PYLINT_OPTIONS = ["--reports=no", "--score=no"]
+
+# case: (tool, Python version, worker flags, forwarded arguments)
+_CASES = {
+    "ruff": ("ruff", (3, 14), [], ["check", "--force-exclude", "--fix"]),
+    "black": ("black", (3, 14), ["--workers", "6"], ["--check"]),
+    "pylint": ("pylint", (3, 14), ["-j", "6"], _PYLINT_OPTIONS),
+    "pylint on 3.15": ("pylint", (3, 15), ["-j", "1"], _PYLINT_OPTIONS),
 }
 
 
-@pytest.mark.parametrize("tool", _TOOLS)
-def test_quality_runner_budgets_the_tool_and_propagates_failures(monkeypatch, tool):
-    flags, options = _TOOLS[tool]
+@pytest.mark.parametrize(
+    ("tool", "version", "flags", "options"), _CASES.values(), ids=_CASES
+)
+def test_quality_runner_budgets_the_tool_and_propagates_failures(
+    monkeypatch, tool, version, flags, options
+):
     files = ["tools/a file.py", "tools/b.py"]
     monkeypatch.setenv("MD_MAX_WORKERS", "6")
+    monkeypatch.setattr(
+        run_quality,
+        "sys",
+        SimpleNamespace(executable=sys.executable, version_info=version),
+    )
 
     def run(command, *, env, check):
         assert command == [sys.executable, "-m", tool, *flags, *options, *files]
