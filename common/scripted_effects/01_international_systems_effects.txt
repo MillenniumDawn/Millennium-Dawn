@@ -386,6 +386,54 @@ un_on_game_start_war_add = {
 	}
 }
 
+un_open_sc_vote = {
+	if = {
+		limit = { any_of_scopes = { array = global.security_council_members is_eligible_current_sc_voter = yes } }
+		set_global_flag = current_ongoing_sc_vote
+		set_variable = { global.un_sc_vote_end_day = { value = global.num_days add = 5 } }
+		set_variable = { global.un_sc_vote_end_date = { value = global.date add = 0.0012 } } # 5 days; one date unit is 100,000 hours
+	}
+}
+
+un_open_ga_vote = {
+	if = {
+		limit = { any_of_scopes = { array = global.UN_general_assembly exists = yes } }
+		set_global_flag = current_ongoing_ga_vote
+		set_variable = { global.un_ga_vote_end_day = { value = global.num_days add = 5 } }
+		set_variable = { global.un_ga_vote_end_date = { value = global.date add = 0.0012 } } # 5 days; one date unit is 100,000 hours
+	}
+}
+
+# Runs from on_daily. Finishers run in an event on the vote subject because recognition.73 prints FROM.
+un_close_expired_votes = {
+	if = {
+		limit = {
+			has_global_flag = current_ongoing_sc_vote
+			NOT = { check_variable = { global.num_days < global.un_sc_vote_end_day } }
+		}
+		var:global.current_sc_vote_nation = {
+			if = {
+				limit = { exists = yes }
+				country_event = UNSC.101
+			}
+			else = { clear_united_nations_member_state = yes }
+		}
+	}
+	if = {
+		limit = {
+			has_global_flag = current_ongoing_ga_vote
+			NOT = { check_variable = { global.num_days < global.un_ga_vote_end_day } }
+		}
+		var:global.current_ga_vote_nation = {
+			if = {
+				limit = { exists = yes }
+				country_event = UN.101
+			}
+			else = { clear_united_nations_member_state = yes }
+		}
+	}
+}
+
 update_sc_vote = {
 	if = {
 		limit = {
@@ -790,30 +838,6 @@ update_security_council_peeps = {
 		set_variable = { global.security_council_members^set_index = md_departing_sc_members^set }
 		add_to_temp_variable = { set = 1 }
 		add_to_temp_variable = { set_index = 1 }
-	}
-
-	# A vote holder rotated off the council hands its finishing mission to a seated member.
-	for_each_scope_loop = {
-		array = md_departing_sc_members
-		if = {
-			limit = {
-				has_country_flag = has_sc_mission
-				NOT = { is_in_array = { global.security_council_members = THIS } }
-			}
-			clr_country_flag = has_sc_mission
-			set_temp_variable = { md_vote_mission_reassigned = 0 }
-			random_scope_in_array = {
-				array = global.security_council_members
-				limit = { exists = yes }
-				set_country_flag = has_sc_mission
-				activate_mission = UN_SC_voting_mission
-				PREV = { set_temp_variable = { md_vote_mission_reassigned = 1 } }
-			}
-			if = {
-				limit = { check_variable = { md_vote_mission_reassigned = 0 } }
-				un_abort_sc_vote = yes
-			}
-		}
 	}
 
 	clear_array = global.confirmed_new_council_members
@@ -2600,12 +2624,6 @@ un_abort_ga_vote = {
 			unsc_fail_permanent_seat_application = yes
 		}
 	}
-	# Disarm any surviving mission holder or its stale mission finishes the next live vote early.
-	random_scope_in_array = {
-		array = global.UN_general_assembly
-		limit = { has_country_flag = has_ga_mission }
-		clr_country_flag = has_ga_mission
-	}
 	for_each_loop = {
 		array = global.UN_general_assembly
 		value = v
@@ -2641,11 +2659,6 @@ un_abort_sc_vote = {
 		var:global.current_sc_vote_nation = {
 			clr_global_flag = sc_action_against@THIS
 		}
-	}
-	random_scope_in_array = {
-		array = global.security_council_members
-		limit = { has_country_flag = has_sc_mission }
-		clr_country_flag = has_sc_mission
 	}
 	for_each_loop = {
 		array = global.security_council_members
@@ -2755,46 +2768,6 @@ clear_united_nations_member_state = {
 		limit = { check_variable = { global.unsc_permanent_seat_applicant = THIS.id } }
 		unsc_clear_permanent_seat_lobbying = yes
 		unsc_end_permanent_seat_application = yes
-	}
-
-	# GA voting-mission holder is dying: hand the mission to another member, else abort the vote.
-	if = {
-		limit = { has_country_flag = has_ga_mission }
-		clr_country_flag = has_ga_mission
-		set_temp_variable = { md_vote_mission_reassigned = 0 }
-		random_scope_in_array = {
-			array = global.UN_general_assembly
-			limit = {
-				exists = yes
-				NOT = { tag = PREV }
-			}
-			set_country_flag = has_ga_mission
-			activate_mission = UN_GA_voting_mission
-			PREV = { set_temp_variable = { md_vote_mission_reassigned = 1 } }
-		}
-		if = {
-			limit = { check_variable = { md_vote_mission_reassigned = 0 } }
-			un_abort_ga_vote = yes
-		}
-	}
-	if = {
-		limit = { has_country_flag = has_sc_mission }
-		clr_country_flag = has_sc_mission
-		set_temp_variable = { md_vote_mission_reassigned = 0 }
-		random_scope_in_array = {
-			array = global.security_council_members
-			limit = {
-				exists = yes
-				NOT = { tag = PREV }
-			}
-			set_country_flag = has_sc_mission
-			activate_mission = UN_SC_voting_mission
-			PREV = { set_temp_variable = { md_vote_mission_reassigned = 1 } }
-		}
-		if = {
-			limit = { check_variable = { md_vote_mission_reassigned = 0 } }
-			un_abort_sc_vote = yes
-		}
 	}
 
 	# The nation the live vote is about is dying: no vote can resolve, so abort and idle the queue.
