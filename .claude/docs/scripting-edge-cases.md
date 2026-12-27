@@ -39,7 +39,8 @@ relevant to the effects and triggers you are changing.
 - `clamp_variable` on an unset variable is a runtime error. Set the variable first, even
   to 0.
 - A saved event target lasts for the whole effect chain. In a loop, the value from one
-  pass is still set on the next.
+  pass is still set on the next. A fired event keeps its own copy, so name the subject in
+  event text with `[my_target.GetName]`. A global variable shows whichever event wrote last.
 - There is no `has_idea = democratic_*`. Check the ruling subideology through the
   matching scripted trigger: `western_conservatism_are_in_power`,
   `western_liberals_are_in_power`, `western_social_democrats_are_in_power`, or
