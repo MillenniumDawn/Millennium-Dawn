@@ -179,6 +179,32 @@ Players notice damage in these places first. Keep them whole or give them extra 
 
 On a skinned model, remove a hidden face only when it stays hidden in every animation frame, not just in the rest pose.
 
+### Check Animated Seams
+
+Keep the higher-fidelity piece when a cut leaves daylight through clothing or separates a hand in motion. A small wrist can disappear while the whole silhouette still matches closely. A defect can also be present in the original.
+
+1. Save the **pre-optimization source**, **shipping model**, **current PR head** and **proposed repair** separately. Record their commits. Resolve each entity's mesh, material overrides, clips, attachment nodes and scale in its own tree. Verify diffuse, normal and specular maps, alpha channels and stored mip levels. Report ambiguous or missing references.
+2. Start with a few high-flexion frames. Include both sides of a grip, idle, movement, standing attack, kneeling support attack and transitions. For the modern infantry clips try zero-based support attack samples 0 and 36, attack 32 and idle 15. Use the actual assigned clips where available. Label a substituted pose as a stress test.
+3. Match framing, lighting, culling, resolution and mip sampling within each row. Compare all six review views, including both sides and above, at normal map zoom and close up. Look into both cuffs. Check fingers, palms, wrists, sleeve linings, armpits, collar, neck, vest edges, straps, bent knees and boots. Turn equipment off to expose occluded gaps, then attach the correct gear to check the grip and clipping.
+4. Compare opaque masks on a contrasting background with textured renders. If a gap disappears with culling off, inspect face orientation and missing front surfaces. If it appears only with materials, check alpha, UVs and overrides. An open grip, space between fingers or a separate clothing layer can be intentional. Inspect coincident corners that separate in motion and vertices weighted to animated equipment sockets. Preserve valid UV splits and opposite-winding pairs. Avoid filling openings indiscriminately.
+5. Restore damaged pieces from source or repair the proven seam locally. Verify winding, normals, tangents, UVs, joint indices, normalized weights, skeleton, animation links, attachment transforms and LODs. Repeat the same crops and map views. Reject new clipping or shading defects. Include before and after images, local pixel counts and the geometry and texture costs in the PR.
+
+#### Screen One Pose
+
+With the mesh and analysis dependencies installed, run this read-only command on extracted files. Put the original first so all comparisons use its posed camera.
+
+```bash
+python3 tools/assets/optimise_models.py pose modern_infantry_support_attack.anim 0 source.mesh main.mesh current.mesh repair.mesh --view front
+```
+
+The first pass samples every fourth pixel on a 1024 × 1024 frame. Recheck a reported area by adding `--crop 704 324 761 397` for the raised wrist of `MID_MDinfantry_6` in this pose. Coordinates start at the top left. Right and bottom are exclusive. Choose fresh bounds for a different model, view or sample.
+
+- `lost` counts source hits that became background. `gained` counts the reverse. Compare both counts with the exposed areas in `loss_regions`. A displaced surface can increase both.
+- `enclosed_background` and `isolated_foreground` also run on the source. Inspect these regions even when the two versions match. `backface_only` counts misses that hit geometry with culling off.
+- `separated_corners` and `distorted_face_edges` cover the whole posed mesh, even for a crop. They can flag layered clothing. Removed vertices leave no pair to compare, so zero splits cannot clear a visible hole.
+
+These are **advisory** opaque geometry checks. They omit textures, attachments, shader behavior and animation blending. Keep the regular review gates and verify the result in a fresh game before accepting it.
+
 ### Before You Open the Pull Request
 
 - `check` passes, or the pull request explains each failure.
