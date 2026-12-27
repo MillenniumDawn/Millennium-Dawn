@@ -401,6 +401,12 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 
 ## validate_history.py
 
+- Faction opinion variables (ERROR): country history `set_variable` writes that use a
+  bare internal faction id (from `common/ideas/00_law_internal_factions_ideas.txt`)
+  instead of `<id>_opinion`. `setup_init_factions` defaults a missing
+  `<id>_opinion` to 50, so the intended starting opinion is silently lost.
+  Both `id = N` and `var = id value = N` forms are checked; comments and quoted
+  strings are ignored.
 - `history-influence-order` (WARNING): country history writes to `influence_array`
   or `influence_array_val` need preceding `init_influence` and following
   `sort_influence` (or its `recalculate_influence` wrapper). A later initialization
