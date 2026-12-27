@@ -51,6 +51,8 @@ Reference: `STALKER_monthly_pulse` and `STALKER_deliver_dated_choices`.
 - Drop a check another line already proves: `exists` on a state's controller, `available`
   repeating `visible`, or a flag that lasts as long as the decision's own `days_re_enable`.
 - Wrap steps that apply to one member of a loop in one check, not one check per step.
+- Fold "set a target, then move a tenth toward it" into one expression: end it with
+  `multiply = 0.1` and `add = { value = X multiply = 0.9 }`. No temp variable is needed.
 - End a change with one shared effect that clamps and refreshes, not a copy of those
   lines in every option.
 - Two options with the same name and effects but different tooltips are one option. Pick

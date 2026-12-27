@@ -556,7 +556,7 @@ STALKER_reinforce_containment = {
 }
 
 # Records which faction holds the most influence, so readouts can name it without comparing every pair.
-# Codes follow the order below from 1. A tie at the top records 0, which the readouts show as Contested.
+# The engine ignores uppercase value and index names. Codes follow the order below from 1. A tie at the top records 0, which the readouts show as Contested.
 STALKER_update_zone_leader = {
 	clear_temp_array = STALKER_influence
 	add_to_temp_array = { STALKER_influence = -1 }
@@ -573,23 +573,23 @@ STALKER_update_zone_leader = {
 	add_to_temp_array = { STALKER_influence = STALKER_zone_mercenaries }
 	find_highest_in_array = {
 		array = STALKER_influence
-		value = STALKER_lead
-		index = STALKER_leader
+		value = stalker_lead
+		index = stalker_leader
 	}
-	set_temp_variable = { STALKER_leaders = 0 }
+	set_temp_variable = { stalker_leaders = 0 }
 	for_each_loop = {
 		array = STALKER_influence
-		value = STALKER_strength
+		value = stalker_strength
 		if = {
-			limit = { check_variable = { STALKER_strength = STALKER_lead } }
-			add_to_temp_variable = { STALKER_leaders = 1 }
+			limit = { check_variable = { stalker_strength = stalker_lead } }
+			add_to_temp_variable = { stalker_leaders = 1 }
 		}
 	}
 	if = {
-		limit = { check_variable = { STALKER_leaders > 1 } }
-		set_temp_variable = { STALKER_leader = 0 }
+		limit = { check_variable = { stalker_leaders > 1 } }
+		set_temp_variable = { stalker_leader = 0 }
 	}
-	set_variable = { STALKER_zone_leader = STALKER_leader }
+	set_variable = { STALKER_zone_leader = stalker_leader }
 }
 
 # Monthly pulse
@@ -789,10 +789,10 @@ STALKER_relieve_ai_zone = {
 
 # Society and factions
 
-# Stalkers and bandits drift a tenth of the way toward targets set by policy and faction influence.
+# Every faction moves a tenth of the way each month toward a target set by policy and its rivals.
 STALKER_update_zone_society = {
-	set_temp_variable = {
-		STALKER_stalker_target = {
+	set_variable = {
+		STALKER_zone_stalkers = {
 			value = STALKER_zone_exploitation
 			multiply = 0.6
 			add = { value = STALKER_zone_freedom multiply = 0.3 }
@@ -801,9 +801,10 @@ STALKER_update_zone_society = {
 			subtract = { value = STALKER_zone_monolith multiply = 0.3 }
 			add = 25
 			clamp = { min = 0 max = 100 }
+			multiply = 0.1
+			add = { value = STALKER_zone_stalkers multiply = 0.9 }
 		}
 	}
-	add_to_variable = { STALKER_zone_stalkers = { value = STALKER_stalker_target subtract = STALKER_zone_stalkers multiply = 0.1 } }
 	set_temp_variable = {
 		STALKER_bandit_target = {
 			value = STALKER_zone_stalkers
@@ -825,16 +826,17 @@ STALKER_update_zone_society = {
 	add_to_variable = { STALKER_zone_bandits = { value = STALKER_bandit_target subtract = STALKER_zone_bandits multiply = 0.1 } }
 	if = {
 		limit = { check_variable = { STALKER_zone_id = 1 } }
-		set_temp_variable = {
-			STALKER_monolith_target = {
+		set_variable = {
+			STALKER_zone_monolith = {
 				value = STALKER_zone_activity
 				subtract = STALKER_zone_containment
 				multiply = 0.3
 				add = 10
 				clamp = { min = 0 max = 100 }
+				multiply = 0.1
+				add = { value = STALKER_zone_monolith multiply = 0.9 }
 			}
 		}
-		add_to_variable = { STALKER_zone_monolith = { value = STALKER_monolith_target subtract = STALKER_zone_monolith multiply = 0.1 } }
 	}
 }
 
@@ -958,16 +960,17 @@ STALKER_roll_zone_society_events = {
 
 # Mutants drift toward a level set by activity against containment, and prey on the stalkers already inside.
 STALKER_update_zone_mutants = {
-	set_temp_variable = {
-		STALKER_mutant_target = {
+	set_variable = {
+		STALKER_zone_mutants = {
 			value = STALKER_zone_activity
 			subtract = STALKER_zone_containment
 			multiply = 0.4
 			add = 15
 			clamp = { min = 0 max = 100 }
+			multiply = 0.1
+			add = { value = STALKER_zone_mutants multiply = 0.9 }
 		}
 	}
-	add_to_variable = { STALKER_zone_mutants = { value = STALKER_mutant_target subtract = STALKER_zone_mutants multiply = 0.1 } }
 	add_to_variable = { STALKER_zone_stalkers = { value = STALKER_zone_mutants multiply = -0.05 } }
 	if = {
 		limit = {
@@ -1057,85 +1060,91 @@ STALKER_mutant_breach = {
 
 # Scientists follow exploitation and flee bandits; the military follows containment and resents Freedom.
 STALKER_update_zone_factions = {
-	set_temp_variable = {
-		STALKER_scientist_target = {
+	set_variable = {
+		STALKER_zone_scientists = {
 			value = STALKER_zone_exploitation
 			multiply = 0.4
 			subtract = { value = STALKER_zone_bandits multiply = 0.3 }
 			add = 10
 			clamp = { min = 0 max = 100 }
+			multiply = 0.1
+			add = { value = STALKER_zone_scientists multiply = 0.9 }
 		}
 	}
-	add_to_variable = { STALKER_zone_scientists = { value = STALKER_scientist_target subtract = STALKER_zone_scientists multiply = 0.1 } }
-	set_temp_variable = {
-		STALKER_military_target = {
+	set_variable = {
+		STALKER_zone_military = {
 			value = STALKER_zone_containment
 			multiply = 0.5
 			subtract = { value = STALKER_zone_freedom multiply = 0.2 }
 			add = 10
 			clamp = { min = 0 max = 100 }
+			multiply = 0.1
+			add = { value = STALKER_zone_military multiply = 0.9 }
 		}
 	}
-	add_to_variable = { STALKER_zone_military = { value = STALKER_military_target subtract = STALKER_zone_military multiply = 0.1 } }
 	# The factions below exist only in the original Zone.
 	if = {
 		limit = { check_variable = { STALKER_zone_id = 1 } }
 		# The Ward and the Spark exist once their own variables are set. A Ward charter must not create the Spark.
 		if = {
 			limit = { has_variable = STALKER_zone_ward }
-			set_temp_variable = {
-				STALKER_ward_target = {
+			set_variable = {
+				STALKER_zone_ward = {
 					value = STALKER_zone_containment
 					multiply = 0.4
 					add = { value = STALKER_zone_scientists multiply = 0.2 }
 					add = 10
 					clamp = { min = 0 max = 100 }
+					multiply = 0.1
+					add = { value = STALKER_zone_ward multiply = 0.9 }
 				}
 			}
-			add_to_variable = { STALKER_zone_ward = { value = STALKER_ward_target subtract = STALKER_zone_ward multiply = 0.1 } }
 			add_to_variable = { STALKER_zone_bandits = { value = STALKER_zone_ward multiply = -0.02 } }
 		}
 		if = {
 			limit = { has_variable = STALKER_zone_spark }
-			set_temp_variable = {
-				STALKER_spark_target = {
+			set_variable = {
+				STALKER_zone_spark = {
 					value = STALKER_zone_activity
 					multiply = 0.4
 					subtract = { value = STALKER_zone_containment multiply = 0.3 }
 					add = 10
 					clamp = { min = 0 max = 100 }
+					multiply = 0.1
+					add = { value = STALKER_zone_spark multiply = 0.9 }
 				}
 			}
-			add_to_variable = { STALKER_zone_spark = { value = STALKER_spark_target subtract = STALKER_zone_spark multiply = 0.1 } }
 			add_to_variable = { STALKER_zone_activity = { value = STALKER_zone_spark multiply = 0.02 } }
 		}
 		# Clear Sky studies the emissions and damps activity until the 2011 assault.
 		if = {
 			limit = { check_variable = { STALKER_zone_clear_sky > 0 } }
-			set_temp_variable = {
-				STALKER_clear_sky_target = {
+			set_variable = {
+				STALKER_zone_clear_sky = {
 					value = STALKER_zone_activity
 					multiply = 0.3
 					subtract = { value = STALKER_zone_bandits multiply = 0.2 }
 					add = 10
 					clamp = { min = 1 max = 100 }
+					multiply = 0.1
+					add = { value = STALKER_zone_clear_sky multiply = 0.9 }
 				}
 			}
-			add_to_variable = { STALKER_zone_clear_sky = { value = STALKER_clear_sky_target subtract = STALKER_zone_clear_sky multiply = 0.1 } }
 			add_to_variable = { STALKER_zone_activity = { value = STALKER_zone_clear_sky multiply = -0.02 } }
 		}
 		# Noon, former Monolith soldiers, wears down its old brothers and draws on the stalkers around it.
 		if = {
 			limit = { has_variable = STALKER_zone_noon }
-			set_temp_variable = {
-				STALKER_noon_target = {
+			set_variable = {
+				STALKER_zone_noon = {
 					value = STALKER_zone_stalkers
 					multiply = 0.2
 					add = 5
 					clamp = { min = 0 max = 100 }
+					multiply = 0.1
+					add = { value = STALKER_zone_noon multiply = 0.9 }
 				}
 			}
-			add_to_variable = { STALKER_zone_noon = { value = STALKER_noon_target subtract = STALKER_zone_noon multiply = 0.1 } }
 			add_to_variable = { STALKER_zone_monolith = { value = STALKER_zone_noon multiply = -0.03 } }
 		}
 	}
@@ -1561,26 +1570,28 @@ STALKER_grant_zone_research_access = {
 
 # Foreign services follow the access agreements and the artifact money into every Zone.
 STALKER_update_foreign_intel = {
-	set_temp_variable = {
-		STALKER_intel_target = {
+	set_variable = {
+		STALKER_zone_foreign_intel = {
 			value = global.STALKER_research_access_countries^num
 			multiply = 5
 			add = { value = STALKER_zone_exploitation multiply = 0.4 }
 			clamp = { min = 0 max = 100 }
+			multiply = 0.1
+			add = { value = STALKER_zone_foreign_intel multiply = 0.9 }
 		}
 	}
-	add_to_variable = { STALKER_zone_foreign_intel = { value = STALKER_intel_target subtract = STALKER_zone_foreign_intel multiply = 0.1 } }
 	if = {
 		limit = { check_variable = { STALKER_zone_id = 1 } }
-		set_temp_variable = {
-			STALKER_merc_target = {
+		set_variable = {
+			STALKER_zone_mercenaries = {
 				value = STALKER_zone_foreign_intel
 				multiply = 0.7
 				add = { value = STALKER_zone_exploitation multiply = 0.15 }
 				clamp = { min = 0 max = 100 }
+				multiply = 0.1
+				add = { value = STALKER_zone_mercenaries multiply = 0.9 }
 			}
 		}
-		add_to_variable = { STALKER_zone_mercenaries = { value = STALKER_merc_target subtract = STALKER_zone_mercenaries multiply = 0.1 } }
 		if = {
 			limit = {
 				check_variable = { STALKER_zone_mercenaries > 39 }
