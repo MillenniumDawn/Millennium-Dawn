@@ -4,6 +4,66 @@ Use a pattern only when it preserves behavior and makes the code easier to read.
 helper or lookup table must remove meaningful duplication, not just a few lines. Check
 scope, evaluation order, side effects, and tooltips before calling a rewrite safe.
 
+## State the game can already answer
+
+Before adding a flag, name the trigger that would answer the same question. If one does,
+there is no flag to add. Common redundant state:
+
+- One flag per outcome of one choice (`X_spared`, `X_marked`, `X_helped`). Store one
+  result variable, such as `global.X_route`. `has_variable` on it also means the choice
+  is resolved, so `X_resolved` goes too.
+- A flag set in the same block as a variable, an array entry, a dynamic modifier or
+  another flag. Read that instead.
+- A "dispatched" or "told" flag around something that already runs once: a
+  `trigger_year_YYYY_events` block, or an event with one caller that fires once.
+- A "done" flag set where its "pending" flag is cleared. Keep one of them.
+- A flag on each member plus a counter. An array of who has joined, or who still has to
+  vote, gives both.
+- Two names for one set: two flags always set together, or an array nothing reads.
+- A flag for each step of one sequence (`X_started`, `X_resolved`, `X_answered`). Use one
+  stage variable.
+- A flag that repeats another flag plus a game rule. Name the pair as a scripted trigger.
+- One recipient or counter variable per choice. Use one array for all of them.
+- A `defined_text` branch per id that only prints a state or country name. Store the scope
+  and print it: `localization_key = "[?global.X_zone.GetName]"`.
+
+Keep timed cooldowns, and a flag for a past event that nothing else records.
+
+## One pulse, no relays
+
+- Put a system's dated story beats in its monthly pulse as `date > X` plus "not resolved
+  yet". A hidden event queued on a carrier country is lost when the carrier is annexed,
+  so it soon needs a delay flag and a monthly fallback as well.
+- When a choice belongs to whoever holds a state, add its event id to one array of sent
+  choices. Clear the array when the state changes hands, so the pulse sends the choice again.
+- Gate the pulse once, where it is called. Do not repeat the gate in every effect and
+  event trigger under it.
+- Loop the system's array once and call each step inside that loop. Do not add a
+  per-country `on_monthly` for work one loop can do.
+
+## Repeated guards and tails
+
+- Name a guard that three or more events or decisions share as a scripted trigger.
+- An option re-checks only what can change while its window is open, such as who controls
+  the state. The event `trigger` already proved the rest.
+- Drop a check another line already proves: `exists` on a state's controller, `available`
+  repeating `visible`, or a flag that lasts as long as the decision's own `days_re_enable`.
+- Wrap steps that apply to one member of a loop in one check, not one check per step.
+- Fold "set a target, then move a tenth toward it" into one expression: end it with
+  `multiply = 0.1` and `add = { value = X multiply = 0.9 }`. No temp variable is needed.
+- End a change with one shared effect that clamps and refreshes, not a copy of those
+  lines in every option.
+- Let effects show themselves. Give each variable one shared `tooltip =` key for its
+  changes, such as `my_variable_change_tt`, and put only bookkeeping in `hidden_effect`.
+  Keep `custom_effect_tooltip` for what the numbers cannot say.
+- Two options with the same name and effects but different tooltips are one option. Pick
+  the tooltip with `if` and `else`.
+
+## One file per system
+
+A system gets one file in each engine directory, and one English localisation file. Use
+section comments inside it. Do not add a file for each feature, event chain or fix.
+
 ## Local simplifications
 
 - Trigger contexts already AND their children. Drop a redundant `AND` wrapper.
