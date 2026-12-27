@@ -6,9 +6,9 @@ Scripted map modes live in `common/map_modes/`. Engine keys are in
 ## Colorblind rules
 
 `tools/tests/content/map_mode_palette_test.py` enforces these on every mode in the folder.
-It reads the kind from the colors: five or more that only get brighter are a ramp, and
-the rest are categorical. Colors are simulated with the Machado (2009) matrices at full
-severity and compared with CIEDE2000 (ΔE).
+It identifies ramps by one `if`/`else_if`/`else` chain with at least five color bands
+and thresholds on one numeric variable. Colors are simulated with the Machado (2009)
+matrices at full severity and compared with CIEDE2000 (ΔE).
 
 - **Categorical modes.** One palette. Any two colors of one mode stay at least ΔE 10
   apart under normal vision and ΔE 15 under protanopia, deuteranopia, and tritanopia.

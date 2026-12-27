@@ -20,6 +20,7 @@ from linting.check_common_mistakes import (
 )
 from operation_rules import operation_gates
 from shared_utils import (
+    find_unquoted_block_end,
     find_unquoted_brace_close,
     get_root_dir,
     iter_statements,
@@ -160,11 +161,35 @@ def _uppercase_loop_names(text):
 
 
 _SCOPE_LOOP_RE = re.compile(r"\bfor_each_scope_loop\s*=\s*\{")
+_EFFECT_TOOLTIP_RE = re.compile(r"(?<![\w.:@^])effect_tooltip\s*=\s*\{")
+_NON_NEWLINE = re.compile(r"[^\n]")
 _ROLL_RE = re.compile(
     r"\b(random|random_list|random_neighbor_state|random_scope_in_array"
     r"|randomize_temp_variable|randomize_variable)\s*=\s*"
 )
 _EFFECT_CALL_RE = re.compile(r"\b(\w+)\s*=\s*yes\b")
+
+
+def _read_scope_roll_script(path):
+    """Blank preview effects without shifting source lines or scanning strings."""
+    text = read_script(path)
+    if "effect_tooltip" not in text:
+        return text
+    parts = []
+    start = 0
+    while match := _EFFECT_TOOLTIP_RE.search(text, start):
+        end, balanced = find_unquoted_block_end(text, match.end())
+        if not balanced:
+            break
+        parts.extend(
+            (
+                text[start : match.start()],
+                _NON_NEWLINE.sub(" ", text[match.start() : end]),
+            )
+        )
+        start = end
+    parts.append(text[start:])
+    return "".join(parts)
 
 
 def _unseeded_roll(body):
@@ -314,7 +339,7 @@ class Validator(BaseValidator):
             # A focus reward runs once, so a fixed roll there never repeats.
             if "national_focus" in Path(path).parts:
                 continue
-            text = read_script(path)
+            text = _read_scope_roll_script(path)
             for match in _SCOPE_LOOP_RE.finditer(text):
                 close = find_unquoted_brace_close(text, match.end() - 1)
                 if close >= 0:
@@ -324,7 +349,7 @@ class Validator(BaseValidator):
             for path in self._collect_files(
                 ["common/scripted_effects/*.txt"], ignore_staged=True
             ):
-                text = read_script(path)
+                text = _read_scope_roll_script(path)
                 for name, _, start, end in _child_blocks(text, 0, len(text)):
                     effects[name] = text[start:end]
         results = []

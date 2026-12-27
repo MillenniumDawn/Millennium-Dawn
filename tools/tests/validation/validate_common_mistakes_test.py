@@ -350,6 +350,37 @@ _SEEDED = "random_list = { seed = random 5 = { %s } 95 = { } }"
 # case: (loop body, helper effects, expected route)
 _SCOPE_LOOP_ROLL_CASES = {
     "direct": (_ROLL, "", "random"),
+    "preview roll beside a hidden roll": (
+        f"effect_tooltip = {{ effect_tooltip = {{ {_ROLL} }} }}\n"
+        "hidden_effect = { random_neighbor_state = { add_manpower = 1 } }",
+        "",
+        "random_neighbor_state",
+    ),
+    "preview helper call": (
+        "effect_tooltip = { tst_a = yes }",
+        f"tst_a = {{ {_ROLL} }}\n",
+        None,
+    ),
+    "helper previews a roll": (
+        "tst_a = yes",
+        f"tst_a = {{ effect_tooltip = {{ {_ROLL} }} }}\n",
+        None,
+    ),
+    "quoted tooltip and roll": (
+        'log = "effect_tooltip = { random = yes }"',
+        "",
+        None,
+    ),
+    "unbalanced quoted tooltip before a roll": (
+        'log = "effect_tooltip = {" ' + _ROLL,
+        "",
+        "random",
+    ),
+    "scope named like a preview": (
+        f"event_target:effect_tooltip = {{ {_ROLL} }}",
+        "",
+        "random",
+    ),
     "unseeded list": ("random_list = { 5 = { } 95 = { } }", "", "random_list"),
     "seeded list": (_SEEDED % "add_stability = 0.1", "", None),
     "roll inside a seeded list": (_SEEDED % _ROLL, "", "random"),
@@ -379,6 +410,13 @@ _SCOPE_LOOP_ROLL_CASES = {
 }
 
 
+def _scope_roll_findings(tmp_path, path, script):
+    _write(tmp_path, path, script)
+    validator = _validator(tmp_path)
+    validator.run_validations()
+    return [i for i in validator._issues if i.category == "scope-loop-fixed-roll"]
+
+
 @pytest.mark.parametrize(
     "body, helpers, route",
     _SCOPE_LOOP_ROLL_CASES.values(),
@@ -386,12 +424,7 @@ _SCOPE_LOOP_ROLL_CASES = {
 )
 def test_unseeded_roll_in_scope_loop(tmp_path, body, helpers, route):
     path = "common/scripted_effects/tst.txt"
-    _write(tmp_path, path, _SCOPE_LOOP.format(body) + helpers)
-
-    validator = _validator(tmp_path)
-    validator.run_validations()
-
-    found = [i for i in validator._issues if i.category == "scope-loop-fixed-roll"]
+    found = _scope_roll_findings(tmp_path, path, _SCOPE_LOOP.format(body) + helpers)
     assert [(i.severity, i.file, i.line) for i in found] == (
         [("error", path, 2)] if route else []
     )
@@ -399,13 +432,18 @@ def test_unseeded_roll_in_scope_loop(tmp_path, body, helpers, route):
         assert f"reaches {route} without a seed" in found[0].message
 
 
+def test_preview_loop_does_not_shift_the_executed_loop_line(tmp_path):
+    path = "common/scripted_effects/tst.txt"
+    preview = _SCOPE_LOOP.format(_ROLL).replace("tst_loop", "effect_tooltip")
+    found = _scope_roll_findings(
+        tmp_path, path, f"tst_preview = {{\n{preview}}}\n" + _SCOPE_LOOP.format(_ROLL)
+    )
+    assert [(i.severity, i.file, i.line) for i in found] == [("error", path, 10)]
+
+
 def test_roll_in_scope_loop_of_a_focus_is_ignored(tmp_path):
-    _write(tmp_path, "common/national_focus/tst.txt", _SCOPE_LOOP.format(_ROLL))
-
-    validator = _validator(tmp_path)
-    validator.run_validations()
-
-    assert not [i for i in validator._issues if i.category == "scope-loop-fixed-roll"]
+    path = "common/national_focus/tst.txt"
+    assert not _scope_roll_findings(tmp_path, path, _SCOPE_LOOP.format(_ROLL))
 
 
 def _findings(validator):

@@ -1264,9 +1264,10 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   not checked, since they read either case.
 - `scope-loop-fixed-roll` (ERROR): an unseeded roll, `random_neighbor_state` or
   `random_scope_in_array` inside `for_each_scope_loop`, directly or up to three scripted
-  effects deep. Focus rewards and deeper chains, which lead into new-country setup, run
-  once and are skipped. Other `random_*` scopes are not checked, since many only look up
-  the one match for their `limit`.
+  effects deep. Display-only `effect_tooltip` subtrees are skipped. Focus rewards and
+  deeper chains, which lead into new-country setup, run once and are skipped. Other
+  `random_*` scopes are not checked, since many only look up the one match for their
+  `limit`.
 - `shared_focus_prefixes` in the config exempts `EH_` focus ids.
 - The decision log id check also reads a log with no `Decision` word, when the string is
   only the standard prefix, filler words, and one id. Longer text is skipped, so a log
