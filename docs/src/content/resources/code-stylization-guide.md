@@ -13,6 +13,9 @@ Keep the change local, reuse existing behavior, and add only what the task needs
   Do not turn a few clear lines into a one-use wrapper.
 - Query existing game state instead of maintaining flags that mirror it. Keep flags
   for historical transitions or state the engine cannot otherwise answer.
+- Store the result of a choice in one variable, not one flag for each outcome.
+- Keep each system in one file per folder, with section comments. Do not add a file for
+  each feature.
 - Keep behavior-preserving cleanup separate from gameplay changes.
 - Remove unused code and commented-out blocks. Add a comment only for a non-obvious
   reason, in one short line. Do not narrate the code. The doc header on a scripted
