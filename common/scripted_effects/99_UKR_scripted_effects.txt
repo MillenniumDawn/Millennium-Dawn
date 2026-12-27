@@ -27682,6 +27682,7 @@ UKR_tech_discount_bm_oplot = {
 # UKR_car_launch_cost, UKR_car_increase_cost, UKR_car_euro_cost, UKR_car_postpone_cost = prices in billions
 # UKR_car_euro_price = price of the chosen standard, UKR_car_euro_cost and half of it more for each standard that is skipped
 # UKR_car_project, UKR_car_months, UKR_car_project_months = running project (1 Increase, 2 Euro, 3 Launch, 5 Develop), months left and its full length
+# UKR_car_kmz_choice = future of the Kyiv Motorcycle Plant: 0 not chosen, 1 large investment, 2 small support, 3 no support
 # Arrays by company and plant:
 # UKR_car_org_maker, UKR_car_org_oblast = company and oblast of a plant
 # UKR_car_org_steps, UKR_car_org_job, UKR_car_org_months, UKR_car_org_job_months = steps done to open a company (3 is open), the running step, its months left and full length
@@ -28798,6 +28799,7 @@ UKR_car_setup = {
 	set_variable = { UKR_car_org_steps^107 = 3 }
 	# KMZ
 	set_variable = { UKR_car_org_maker^108 = 108 }
+	set_variable = { UKR_car_kmz_choice = 0 }
 	set_variable = { UKR_car_org_name_rank^108 = 50 }
 	# Etalon
 	set_variable = { UKR_car_org_maker^109 = 109 }
@@ -29075,7 +29077,6 @@ UKR_car_recalculate = {
 	if = { limit = { controls_state = 1085 } set_variable = { UKR_car_oblast_held^6 = 1 } }
 	if = { limit = { controls_state = 1091 } set_variable = { UKR_car_oblast_held^7 = 1 } }
 	if = { limit = { controls_state = 698 } set_variable = { UKR_car_oblast_held^8 = 1 } }
-	if = { limit = { has_country_flag = UKR_support_kyiv_motorcycle_plant_flag } set_variable = { UKR_car_org_steps^108 = 3 } }
 	for_loop_effect = {
 		start = 1
 		end = UKR_car_maker^num
@@ -29390,14 +29391,30 @@ UKR_car_start_project = {
 # Effect: UKR_car_get_step
 # Purpose: Set car_step_cost, car_step_pp and car_step_months of one step to open a company
 # Parameters:
-# - car_company (set by caller of UKR_car_start_step): 104 Eurocar, 105 Ostcar, 109 Etalon, 110 Ataman
+# - car_company (set by caller of UKR_car_start_step): 104 Eurocar, 105 Ostcar, 108 KMZ, 109 Etalon, 110 Ataman
 # - car_step (set by caller of UKR_car_start_step): 1 to 3
 UKR_car_get_step = {
 	set_temp_variable = { car_step_cost = 0 }
 	set_temp_variable = { car_step_pp = 0 }
 	set_temp_variable = { car_step_months = 3 }
-	# The agreement on land, or leaving the Bohdan group for Ataman
+	# The three choices for the Kyiv Motorcycle Plant, the last one brings money
 	if = {
+		limit = { check_variable = { car_company = 108 } }
+		set_temp_variable = { car_step_cost = 3.6 }
+		set_temp_variable = { car_step_months = 4 }
+		if = {
+			limit = { check_variable = { car_step = 2 } }
+			set_temp_variable = { car_step_cost = 0.3 }
+			set_temp_variable = { car_step_months = 1 }
+		}
+		else_if = {
+			limit = { check_variable = { car_step = 3 } }
+			set_temp_variable = { car_step_cost = -0.3 }
+			set_temp_variable = { car_step_months = 0 }
+		}
+	}
+	# The agreement on land, or leaving the Bohdan group for Ataman
+	else_if = {
 		limit = {
 			OR = {
 				AND = { check_variable = { car_step = 2 } check_variable = { car_company < 110 } }
@@ -29433,10 +29450,40 @@ UKR_car_get_step = {
 	else = { set_temp_variable = { car_step_cost = 0.05 } }
 }
 
+# Effect: UKR_car_choose_kmz
+# Purpose: Record the choice for the Kyiv Motorcycle Plant and give what comes at once
+# Parameters:
+# - car_step: 1 large investment, 2 small support, 3 no support
+UKR_car_choose_kmz = {
+	set_variable = { UKR_car_kmz_choice = car_step }
+	if = {
+		limit = { check_variable = { car_step = 3 } }
+		set_variable = { UKR_car_org_job^108 = 0 }
+		#Kyiv Oblast
+		698 = {
+			subtract_from_variable = { productivity_state_var = 5 }
+			add_state_modifier = {
+				modifier = {
+					local_manpower = -0.01
+					local_factories = -0.02
+				}
+			}
+		}
+	}
+	else = {
+		set_temp_variable = { percent_change = 2 }
+		if = {
+			limit = { check_variable = { car_step = 2 } }
+			set_temp_variable = { percent_change = 0.5 }
+		}
+		change_domestic_influence_percentage = yes
+	}
+}
+
 # Effect: UKR_car_start_step
 # Purpose: Pay for one step to open a company and start it
 # Parameters:
-# - car_company: 104 Eurocar, 105 Ostcar, 109 Etalon, 110 Ataman
+# - car_company: 104 Eurocar, 105 Ostcar, 108 KMZ, 109 Etalon, 110 Ataman
 # - car_step: 1 to 3
 # - car_license: model that the license is for, 0 if the step is not a license of Ostcar
 UKR_car_start_step = {
@@ -29452,7 +29499,51 @@ UKR_car_start_step = {
 		limit = { check_variable = { car_license > 0 } }
 		set_variable = { UKR_car_license_job = car_license }
 	}
+	if = {
+		limit = { check_variable = { car_company = 108 } }
+		UKR_car_choose_kmz = yes
+	}
 	UKR_car_recalculate = yes
+}
+
+# The money has reached the Kyiv Motorcycle Plant
+UKR_car_finish_kmz_choice = {
+	set_variable = { UKR_car_org_steps^108 = 3 }
+	set_country_flag = UKR_support_kyiv_motorcycle_plant_flag
+	if = {
+		limit = { check_variable = { UKR_car_kmz_choice = 1 } }
+		set_country_flag = UKR_investments_to_kyiv_motorcycle_plant_flag
+		#Kyiv Oblast
+		698 = {
+			add_to_variable = { productivity_state_var = 15 }
+			add_extra_state_shared_building_slots = 1
+			add_building_construction = {
+				type = industrial_complex
+				level = 1
+				instant_build = yes
+			}
+			add_state_modifier = {
+				modifier = {
+					state_productivity_growth_modifier = 0.02
+					state_production_speed_industrial_complex_factor = 0.02
+					local_manpower = 0.03
+					local_factories = 0.03
+				}
+			}
+		}
+	}
+	else = {
+		#Kyiv Oblast
+		698 = {
+			add_to_variable = { productivity_state_var = 10 }
+			add_extra_state_shared_building_slots = 1
+			add_state_modifier = {
+				modifier = {
+					state_productivity_growth_modifier = 0.02
+				}
+			}
+		}
+	}
 }
 
 UKR_car_monthly = {
@@ -29525,6 +29616,10 @@ UKR_car_monthly = {
 					}
 					set_variable = { UKR_car_license^UKR_car_license_job = 1 }
 				}
+				if = {
+					limit = { check_variable = { car_company = 108 } }
+					UKR_car_finish_kmz_choice = yes
+				}
 				# The second license of Ostcar does not count as a new step
 				set_variable = { UKR_car_org_steps^car_company = { value = UKR_car_org_steps^car_company max = UKR_car_org_job^car_company } }
 				set_variable = { UKR_car_org_job^car_company = 0 }
@@ -29541,6 +29636,30 @@ UKR_car_monthly = {
 			NOT = { has_active_mission = bankruptcy_incoming_collapse }
 		}
 		UKR_car_ai_start_project = yes
+	}
+	if = {
+		limit = {
+			is_ai = yes
+			check_variable = { UKR_car_kmz_choice = 0 }
+			check_variable = { UKR_car_oblast_held^8 = 1 }
+			check_variable = { treasury > 0.3 }
+		}
+		set_temp_variable = { car_company = 108 }
+		set_temp_variable = { car_license = 0 }
+		random_list = {
+			10 = {
+				modifier = { factor = 0 check_variable = { treasury < 3.6 } }
+				modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+				modifier = { factor = 0.5 ai_has_high_deficit = yes }
+				set_temp_variable = { car_step = 1 }
+			}
+			60 = {
+				modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+				set_temp_variable = { car_step = 2 }
+			}
+			10 = { set_temp_variable = { car_step = 3 } }
+		}
+		UKR_car_start_step = yes
 	}
 }
 
@@ -30291,11 +30410,16 @@ UKR_car_refresh_page = {
 		limit = { check_variable = { UKR_car_page = 2 } }
 		add_to_array = { UKR_car_page_org = UKR_car_view }
 		set_temp_variable = { car_company = UKR_car_focus_maker }
-		# Steps to open the company, and later the second license of Ostcar
+		# Steps to open the company, the choice for the Kyiv Motorcycle Plant, and later the second license of Ostcar
 		if = {
 			limit = {
 				check_variable = { UKR_car_view < 121 }
-				NOT = { check_variable = { UKR_car_view = 108 } }
+				NOT = {
+					AND = {
+						check_variable = { UKR_car_view = 108 }
+						check_variable = { UKR_car_kmz_choice = 3 }
+					}
+				}
 				OR = {
 					check_variable = { UKR_car_org_steps^UKR_car_view < 3 }
 					check_variable = { UKR_car_org_job^UKR_car_view > 0 }
@@ -30333,6 +30457,10 @@ UKR_car_refresh_page = {
 						OR = {
 							check_variable = { UKR_car_org_job^UKR_car_view = car_step }
 							AND = {
+								check_variable = { UKR_car_view = 108 }
+								check_variable = { UKR_car_kmz_choice = 0 }
+							}
+							AND = {
 								check_variable = { car_step = 1 }
 								check_variable = { UKR_car_view = 105 }
 								check_variable = { UKR_car_org_steps^105 = 3 }
@@ -30346,7 +30474,10 @@ UKR_car_refresh_page = {
 					set_variable = { UKR_car_step_state^car_step = 1 }
 				}
 				else_if = {
-					limit = { check_variable = { car_step = car_next_step } }
+					limit = {
+						check_variable = { car_step = car_next_step }
+						NOT = { check_variable = { UKR_car_view = 108 } }
+					}
 					set_variable = { UKR_car_step_state^car_step = 2 }
 				}
 				add_to_array = { UKR_car_page_steps = car_step }
