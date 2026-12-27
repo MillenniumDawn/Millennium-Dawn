@@ -114,7 +114,8 @@ stops there instead of finding an enclosing repository. A tool that installs,
 configures, or writes to default paths also gets a module fixture that points
 those defaults at `tmp_path`. `dev_setup_test.py` also refuses any command a test
 did not stub.
-A test that reads live game files goes in `tools/tests/content/`. CI runs that
+A test that reads live game files goes in `tools/tests/content/`. It checks a rule over
+all matching content and never pins a country, ID or count. CI runs that
 directory once, in the `Content tests` job, on tools or game content changes. The
 tools test jobs skip it and check out only the game paths listed in the
 `tools-tests` checkout in `test-suite.yml`, which two live readers need:
