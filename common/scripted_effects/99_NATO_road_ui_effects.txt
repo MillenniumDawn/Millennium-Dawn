@@ -1,0 +1,465 @@
+# Road to NATO actions, shared by the window and the decisions the AI takes.
+
+NATO_road_ipap_take = {
+	add_to_variable = { NATO_gate_annual_points = 4 }
+	custom_effect_tooltip = NATO_gate_russia_notified_tt
+	hidden_effect = {
+		if = {
+			limit = {
+				country_exists = SOV
+				NOT = { original_tag = SOV }
+			}
+			SOV = { country_event = { id = nato_gate_russia.1 days = 7 } }
+		}
+	}
+	set_country_flag = NATO_road_ipap
+	hidden_effect = { NATO_gate_record_sov_influence = yes }
+	if = {
+		limit = { NATO_road_has_neutrality = yes }
+		NATO_gate_open_partner_opinion = yes
+	}
+}
+
+NATO_road_dialogue_take = {
+	add_to_variable = { NATO_gate_annual_points = 4 }
+	if = {
+		limit = { NATO_road_has_ipap = no }
+		custom_effect_tooltip = NATO_gate_russia_notified_tt
+		hidden_effect = {
+			if = {
+				limit = {
+					country_exists = SOV
+					NOT = { original_tag = SOV }
+				}
+				SOV = { country_event = { id = nato_gate_russia.1 days = 7 } }
+			}
+		}
+	}
+	set_country_flag = NATO_road_open
+	set_country_flag = { flag = NATO_road_dialogue_running days = 180 value = 1 }
+	NATO_gate_open_partner_opinion = yes
+	hidden_effect = { NATO_gate_record_sov_influence = yes }
+	if = {
+		limit = { original_tag = UKR }
+		custom_effect_tooltip = UKR_nato_diaspora_tt
+		hidden_effect = {
+			if = {
+				limit = { country_exists = CAN }
+				CAN = { country_event = { id = ukraine_nato_diaspora.1 days = 30 } }
+			}
+		}
+	}
+}
+
+NATO_road_end_neutrality_take = {
+	add_to_variable = { NATO_gate_annual_points = 4 }
+	add_stability = -0.05
+	set_country_flag = NATO_road_open
+	hidden_effect = { NATO_gate_record_sov_influence = yes }
+}
+
+NATO_road_map_request_take = {
+	add_to_variable = { NATO_gate_annual_points = 4 }
+	custom_effect_tooltip = NATO_gate_russia_notified_tt
+	hidden_effect = {
+		if = {
+			limit = {
+				country_exists = SOV
+				NOT = { original_tag = SOV }
+			}
+			SOV = { country_event = { id = nato_gate_russia.2 days = 7 } }
+		}
+	}
+	set_country_flag = NATO_gate_map_requested
+	hidden_effect = { NATO_gate_record_sov_influence = yes }
+}
+
+NATO_road_corruption_drive_finish = {
+	add_to_variable = { NATO_gate_annual_points = 1 }
+	decrease_corruption = yes
+}
+
+# Scope: the candidate, PREV = the partner.
+NATO_road_discussions_finish = {
+	# activate_targeted_decision can leave several running copies, the result must count once.
+	if = {
+		limit = { NOT = { has_country_flag = NATO_road_discussions_paid_@PREV } }
+		set_country_flag = { flag = NATO_road_discussions_paid_@PREV days = 2 value = 1 }
+		add_to_variable = { NATO_gate_annual_points = 1 }
+		set_country_flag = NATO_road_discussions_held_@PREV
+		PREV = {
+			custom_effect_tooltip = NATO_road_open_discussions_tt
+			hidden_effect = {
+				set_temp_variable = { gate_candidate = PREV.id }
+				set_temp_variable = { gate_trust_gain = 8 }
+				set_temp_variable = { gate_influence_cut = 1 }
+				if = {
+					limit = { PREV = { NATO_gate_trust_halved = yes } }
+					set_temp_variable = { gate_trust_gain = 4 }
+				}
+				NATO_gate_add_trust = yes
+				NATO_gate_cut_partner_influence = yes
+			}
+		}
+		if = {
+			limit = { NATO_gate_trust_halved = yes }
+			custom_effect_tooltip = NATO_road_half_trust_tt
+		}
+	}
+}
+
+# Scope: the candidate, PREV = the partner.
+NATO_road_talks_finish = {
+	# activate_targeted_decision can leave several running copies, the result must count once.
+	if = {
+		limit = { NOT = { has_country_flag = NATO_road_talks_paid_@PREV } }
+		set_country_flag = { flag = NATO_road_talks_paid_@PREV days = 2 value = 1 }
+		add_to_variable = { NATO_gate_annual_points = 1 }
+		if = {
+			limit = { NOT = { has_country_flag = NATO_road_talks_held_@PREV } }
+			set_country_flag = NATO_road_talks_held_@PREV
+		}
+		else_if = {
+			limit = { NOT = { has_country_flag = NATO_road_talks_2_@PREV } }
+			set_country_flag = NATO_road_talks_2_@PREV
+		}
+		else = { set_country_flag = NATO_road_talks_3_@PREV }
+		NATO_gate_refresh_partner_opinion = yes
+		PREV = {
+			custom_effect_tooltip = NATO_road_bilateral_talks_tt
+			add_opinion_modifier = { target = PREV modifier = recent_actions_positive }
+			hidden_effect = {
+				set_temp_variable = { gate_candidate = PREV.id }
+				set_temp_variable = { gate_trust_gain = 15 }
+				set_temp_variable = { gate_influence_cut = 3 }
+				if = {
+					limit = { PREV = { NATO_gate_trust_halved = yes } }
+					set_temp_variable = { gate_trust_gain = 8 }
+				}
+				NATO_gate_add_trust = yes
+				NATO_gate_cut_partner_influence = yes
+			}
+		}
+		if = {
+			limit = { NATO_gate_trust_halved = yes }
+			custom_effect_tooltip = NATO_road_half_trust_tt
+		}
+	}
+}
+
+# Scope: the candidate, PREV = the partner.
+NATO_road_exercise_finish = {
+	# activate_targeted_decision can leave several running copies, the result must count once.
+	if = {
+		limit = { NOT = { has_country_flag = NATO_road_exercises_paid_@PREV } }
+		set_country_flag = { flag = NATO_road_exercises_paid_@PREV days = 2 value = 1 }
+		add_to_variable = { NATO_gate_annual_points = 2 }
+		hidden_effect = { remove_opinion_modifier = { target = PREV modifier = NATO_gate_partner_exercises_ours } }
+		add_opinion_modifier = { target = PREV modifier = NATO_gate_partner_exercises_ours }
+		if = {
+			limit = { NOT = { has_country_flag = NATO_road_exercises_2_@PREV } }
+			if = {
+				limit = { NOT = { has_country_flag = NATO_road_exercises_1_@PREV } }
+				set_country_flag = NATO_road_exercises_1_@PREV
+			}
+			else = { set_country_flag = NATO_road_exercises_2_@PREV }
+		}
+		else_if = {
+			limit = { NOT = { has_country_flag = NATO_road_exercises_3_@PREV } }
+			set_country_flag = NATO_road_exercises_3_@PREV
+		}
+		else = { set_country_flag = NATO_road_exercises_4_@PREV }
+		add_to_variable = { NATO_road_joint_exercises_total = 1 }
+		army_experience = 10
+		PREV = {
+			custom_effect_tooltip = NATO_road_joint_exercises_tt
+			hidden_effect = { remove_opinion_modifier = { target = PREV modifier = NATO_gate_partner_exercises_theirs } }
+			add_opinion_modifier = { target = PREV modifier = NATO_gate_partner_exercises_theirs }
+			hidden_effect = {
+				set_temp_variable = { gate_candidate = PREV.id }
+				set_temp_variable = { gate_trust_gain = 10 }
+				set_temp_variable = { gate_influence_cut = 2 }
+				if = {
+					limit = { PREV = { NATO_gate_trust_halved = yes } }
+					set_temp_variable = { gate_trust_gain = 5 }
+				}
+				NATO_gate_add_trust = yes
+				NATO_gate_cut_partner_influence = yes
+			}
+		}
+		if = {
+			limit = { NATO_gate_trust_halved = yes }
+			custom_effect_tooltip = NATO_road_half_trust_tt
+		}
+	}
+}
+
+# Scope: the candidate. Invites the partners; the answers come in through NATO.43.
+NATO_road_multinational_start = {
+	set_temp_variable = { gate_mx_pp = { value = NATO_gate_mx_pp multiply = -1 } }
+	add_political_power = gate_mx_pp
+	set_temp_variable = { treasury_change = -0.1 }
+	modify_treasury_effect = yes
+	set_temp_variable = { gate_mx_army = { value = NATO_gate_mx_army multiply = -1 } }
+	army_experience = gate_mx_army
+	set_temp_variable = { gate_mx_air = { value = NATO_gate_mx_air multiply = -1 } }
+	air_experience = gate_mx_air
+	clear_array = NATO_gate_mx_joined
+	for_each_scope_loop = {
+		array = NATO_gate_partners
+		if = {
+			limit = {
+				has_idea = NATO_member
+				NOT = { has_war_with = ROOT }
+			}
+			country_event = { id = NATO.43 days = 1 }
+		}
+	}
+}
+
+# Scope: the candidate, who is also ROOT.
+NATO_road_multinational_finish = {
+	if = {
+		limit = { check_variable = { NATO_gate_mx_joined^num > NATO_gate_mx_above } }
+		add_timed_idea = { idea = NATO_gate_multinational_exercises_idea days = 365 }
+		hidden_effect = {
+			set_country_flag = { flag = NATO_gate_multinational_cooldown days = 1095 value = 1 }
+			for_each_scope_loop = {
+				array = NATO_gate_mx_joined
+				set_temp_variable = { gate_candidate = ROOT.id }
+				set_temp_variable = { gate_trust_gain = 20 }
+				set_temp_variable = { gate_influence_cut = 3 }
+				if = {
+					limit = { ROOT = { NATO_gate_trust_halved = yes } }
+					set_temp_variable = { gate_trust_gain = 10 }
+				}
+				NATO_gate_add_trust = yes
+				NATO_gate_cut_partner_influence = yes
+				add_opinion_modifier = { target = ROOT modifier = NATO_gate_multinational_exercises }
+				set_temp_variable = { treasury_change = -0.1 }
+				modify_treasury_effect = yes
+			}
+			# Opponents that stayed away still see the Alliance train with us.
+			for_each_loop = {
+				array = NATO_gate_partners
+				value = v
+				index = i
+				if = {
+					limit = {
+						check_variable = { NATO_gate_stance^i < 0 }
+						NOT = { is_in_array = { NATO_gate_mx_joined = v } }
+						var:v = { has_idea = NATO_member }
+					}
+					add_to_variable = { NATO_gate_trust^i = 5 }
+					clamp_variable = { var = NATO_gate_trust^i min = -100 max = 100 }
+				}
+			}
+			NATO_gate_recount_supporters = yes
+			add_to_variable = { NATO_gate_annual_points = 4 }
+			country_event = { id = NATO.44 days = 1 }
+		}
+	}
+	else = {
+		set_temp_variable = { treasury_change = 0.1 }
+		modify_treasury_effect = yes
+		army_experience = NATO_gate_mx_army
+		air_experience = NATO_gate_mx_air
+		hidden_effect = {
+			# The AI waits a year before it invites the partners again.
+			set_country_flag = { flag = NATO_gate_multinational_failed days = 365 value = 1 }
+			country_event = { id = NATO.45 days = 1 }
+		}
+	}
+	hidden_effect = { clear_array = NATO_gate_mx_joined }
+}
+
+# Redraws the window.
+NATO_road_ui_touch = {
+	if = {
+		limit = { check_variable = { NATO_road_ui_dirty_var < 10000 } }
+		add_to_variable = { NATO_road_ui_dirty_var = 1 }
+	}
+	else = { set_variable = { NATO_road_ui_dirty_var = 1 } }
+}
+
+# Window data. Scope: the player candidate. Everything per partner is indexed like NATO_gate_partners.
+NATO_road_ui_refresh = {
+	clear_array = NATO_road_ui_cards
+	for_each_loop = {
+		array = NATO_gate_core_list
+		value = slot
+		add_to_array = { NATO_road_ui_cards = slot }
+	}
+	for_each_loop = {
+		array = NATO_gate_oppose_list
+		value = slot
+		add_to_array = { NATO_road_ui_cards = slot }
+	}
+	for_each_loop = {
+		array = NATO_gate_support_list
+		value = slot
+		add_to_array = { NATO_road_ui_cards = slot }
+	}
+
+	clear_array = NATO_road_ui_opinion
+	clear_array = NATO_road_ui_trust_frame
+	clear_array = NATO_road_ui_disc_frame
+	clear_array = NATO_road_ui_talks_frame
+	clear_array = NATO_road_ui_ex_frame
+	clear_array = NATO_road_ui_disc_left
+	clear_array = NATO_road_ui_talks_left
+	clear_array = NATO_road_ui_ex_left
+
+	for_each_loop = {
+		array = NATO_gate_partners
+		value = partner
+		index = i
+		set_temp_variable = { road_partner = partner }
+		add_to_array = { NATO_road_ui_opinion = var:road_partner.opinion@THIS }
+		# Trust bar frames cover -20 to 100 in steps of 4
+		set_temp_variable = { road_frame = { value = NATO_gate_trust^i add = 20 divide = 4 add = 1 } }
+		add_to_array = { NATO_road_ui_trust_frame = road_frame }
+		round_variable = NATO_road_ui_trust_frame^i
+		clamp_variable = { var = NATO_road_ui_trust_frame^i min = 1 max = 31 }
+		add_to_array = { NATO_road_ui_disc_frame = 1 }
+		add_to_array = { NATO_road_ui_talks_frame = 1 }
+		add_to_array = { NATO_road_ui_ex_frame = 1 }
+		add_to_array = { NATO_road_ui_disc_left = 0 }
+		add_to_array = { NATO_road_ui_talks_left = 0 }
+		add_to_array = { NATO_road_ui_ex_left = 0 }
+		var:road_partner = {
+			PREV = {
+				if = {
+					limit = { has_country_flag = NATO_road_discussions_held_@PREV }
+					set_variable = { NATO_road_ui_disc_frame^i = 2 }
+				}
+				if = {
+					limit = { has_country_flag = NATO_road_talks_held_@PREV }
+					add_to_variable = { NATO_road_ui_talks_frame^i = 1 }
+				}
+				if = {
+					limit = { has_country_flag = NATO_road_talks_2_@PREV }
+					add_to_variable = { NATO_road_ui_talks_frame^i = 1 }
+				}
+				if = {
+					limit = { has_country_flag = NATO_road_talks_3_@PREV }
+					add_to_variable = { NATO_road_ui_talks_frame^i = 1 }
+				}
+				if = {
+					limit = { has_country_flag = NATO_road_exercises_1_@PREV }
+					add_to_variable = { NATO_road_ui_ex_frame^i = 1 }
+				}
+				if = {
+					limit = { has_country_flag = NATO_road_exercises_2_@PREV }
+					add_to_variable = { NATO_road_ui_ex_frame^i = 1 }
+				}
+				if = {
+					limit = { has_country_flag = NATO_road_exercises_3_@PREV }
+					add_to_variable = { NATO_road_ui_ex_frame^i = 1 }
+				}
+				if = {
+					limit = { has_country_flag = NATO_road_exercises_4_@PREV }
+					add_to_variable = { NATO_road_ui_ex_frame^i = 1 }
+				}
+				if = {
+					limit = { has_country_flag = NATO_road_ui_disc_running_@PREV }
+					set_variable = { NATO_road_ui_disc_left^i = { value = NATO_road_ui_disc_end@PREV subtract = global.num_days min = 1 } }
+				}
+				if = {
+					limit = { has_country_flag = NATO_road_ui_talks_running_@PREV }
+					set_variable = { NATO_road_ui_talks_left^i = { value = NATO_road_ui_talks_end@PREV subtract = global.num_days min = 1 } }
+				}
+				if = {
+					limit = { has_country_flag = NATO_road_ui_ex_running_@PREV }
+					set_variable = { NATO_road_ui_ex_left^i = { value = NATO_road_ui_ex_end@PREV subtract = global.num_days min = 1 } }
+				}
+			}
+		}
+	}
+
+	set_variable = { NATO_road_ui_points_frame = { value = NATO_gate_annual_points divide = 2 add = 1 } }
+	round_variable = NATO_road_ui_points_frame
+	clamp_variable = { var = NATO_road_ui_points_frame min = 1 max = 13 }
+
+	set_variable = { NATO_road_ui_running = 0 }
+	for_each_loop = {
+		array = NATO_gate_partners
+		index = i
+		if = {
+			limit = { check_variable = { NATO_road_ui_disc_left^i > 0 } }
+			add_to_variable = { NATO_road_ui_running = 1 }
+		}
+		if = {
+			limit = { check_variable = { NATO_road_ui_talks_left^i > 0 } }
+			add_to_variable = { NATO_road_ui_running = 1 }
+		}
+		if = {
+			limit = { check_variable = { NATO_road_ui_ex_left^i > 0 } }
+			add_to_variable = { NATO_road_ui_running = 1 }
+		}
+	}
+	set_variable = { NATO_road_ui_corr_left = 0 }
+	set_variable = { NATO_road_ui_mx_left = 0 }
+	set_variable = { NATO_road_ui_f35_left = 0 }
+	if = {
+		limit = { has_country_flag = NATO_road_ui_corr_running }
+		set_variable = { NATO_road_ui_corr_left = { value = NATO_road_ui_corr_end subtract = global.num_days min = 1 } }
+		add_to_variable = { NATO_road_ui_running = 1 }
+	}
+	if = {
+		limit = { has_country_flag = NATO_road_ui_mx_running }
+		set_variable = { NATO_road_ui_mx_left = { value = NATO_road_ui_mx_end subtract = global.num_days min = 1 } }
+		add_to_variable = { NATO_road_ui_running = 1 }
+	}
+	if = {
+		limit = { has_country_flag = NATO_road_ui_f35_running }
+		set_variable = { NATO_road_ui_f35_left = { value = NATO_road_ui_f35_end subtract = global.num_days min = 1 } }
+		add_to_variable = { NATO_road_ui_running = 1 }
+	}
+
+	# Steps of this candidate
+	clear_array = NATO_road_ui_steps
+	if = {
+		limit = { NATO_road_has_ipap = yes }
+		add_to_array = { NATO_road_ui_steps = 1 }
+	}
+	if = {
+		limit = { NATO_road_has_neutrality = yes }
+		add_to_array = { NATO_road_ui_steps = 3 }
+	}
+	else = { add_to_array = { NATO_road_ui_steps = 2 } }
+	add_to_array = { NATO_road_ui_steps = 4 }
+	add_to_array = { NATO_road_ui_steps = 5 }
+	add_to_array = { NATO_road_ui_steps = 6 }
+	add_to_array = { NATO_road_ui_steps = 7 }
+	NATO_road_ui_touch = yes
+}
+
+# Selects the first step that is not done yet.
+NATO_road_ui_select_current = {
+	if = {
+		limit = { NATO_road_ui_done_6 = yes }
+		set_variable = { NATO_road_ui_step = 7 }
+	}
+	else_if = {
+		limit = { NATO_road_ui_done_5 = yes }
+		set_variable = { NATO_road_ui_step = 6 }
+	}
+	else_if = {
+		limit = { NATO_road_ui_done_4 = yes }
+		set_variable = { NATO_road_ui_step = 5 }
+	}
+	else_if = {
+		limit = { NATO_road_ui_done_2 = yes }
+		set_variable = { NATO_road_ui_step = 4 }
+	}
+	else_if = {
+		limit = { NATO_road_has_ipap = yes NOT = { NATO_road_ui_done_1 = yes } }
+		set_variable = { NATO_road_ui_step = 1 }
+	}
+	else_if = {
+		limit = { NATO_road_has_neutrality = yes }
+		set_variable = { NATO_road_ui_step = 3 }
+	}
+	else = { set_variable = { NATO_road_ui_step = 2 } }
+}

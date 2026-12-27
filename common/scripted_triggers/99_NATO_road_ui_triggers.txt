@@ -1,0 +1,276 @@
+# Conditions shared by the Road to NATO window and the decisions the AI takes.
+# Partner triggers: THIS = the candidate, PREV = the partner.
+
+NATO_road_ipap_available = {
+	NATO_road_ipap_date = yes
+	NATO_road_ipap_ready = yes
+	NOT = { is_in_faction_with = SOV }
+	NATO_gate_sov_influence_clean = yes
+}
+
+NATO_road_dialogue_available = {
+	NATO_road_dialogue_date = yes
+	NATO_gate_government_ok = yes
+	NOT = { is_in_faction_with = SOV }
+	NATO_gate_sov_influence_clean = yes
+	if = {
+		limit = { NATO_road_has_ipap = yes }
+		custom_trigger_tooltip = {
+			tooltip = NATO_road_ipap_done_tt
+			has_country_flag = NATO_road_ipap
+		}
+	}
+}
+
+NATO_road_end_neutrality_available = {
+	NATO_gate_government_ok = yes
+	has_war = no
+	has_stability > 0.49
+	NATO_gate_sov_influence_clean = yes
+	custom_trigger_tooltip = {
+		tooltip = NATO_road_ipap_done_tt
+		has_country_flag = NATO_road_ipap
+	}
+}
+
+NATO_road_map_request_available = {
+	NATO_road_map_date = yes
+	NATO_gate_government_ok = yes
+	NOT = { is_in_faction_with = SOV }
+	NATO_gate_sov_influence_clean = yes
+	if = {
+		limit = { NATO_road_has_neutrality = yes }
+		custom_trigger_tooltip = {
+			tooltip = NATO_road_neutrality_ended_tt
+			has_country_flag = NATO_road_open
+		}
+	}
+	else = {
+		custom_trigger_tooltip = {
+			tooltip = NATO_road_dialogue_done_tt
+			has_country_flag = NATO_road_open
+			NOT = { has_country_flag = NATO_road_dialogue_running }
+		}
+	}
+}
+
+NATO_road_partner_actionable = {
+	NOT = { has_war_with = PREV }
+	PREV = {
+		has_idea = NATO_member
+		custom_trigger_tooltip = {
+			tooltip = NATO_road_ui_trust_room_tt
+			NOT = { NATO_gate_trust_maxed = yes }
+		}
+	}
+}
+
+NATO_road_discussions_possible = {
+	NATO_road_partner_actionable = yes
+	custom_trigger_tooltip = {
+		tooltip = NATO_road_ui_road_open_tt
+		has_country_flag = NATO_road_open
+	}
+	custom_trigger_tooltip = {
+		tooltip = NATO_road_ui_discussions_new_tt
+		NOT = { has_country_flag = NATO_road_discussions_held_@PREV }
+	}
+	custom_trigger_tooltip = {
+		tooltip = NATO_road_ui_not_running_tt
+		NOT = { has_country_flag = NATO_road_discussions_wait_@PREV }
+	}
+}
+
+NATO_road_talks_opinion_ok = {
+	custom_trigger_tooltip = {
+		tooltip = NATO_road_ui_talks_opinion_tt
+		OR = {
+			PREV = { has_opinion = { target = PREV value > 4 } }
+			AND = {
+				PREV = { has_opinion = { target = PREV value > -1 } }
+				any_of = {
+					array = NATO_gate_partners
+					value = v
+					index = i
+					check_variable = { v = PREV.id }
+					check_variable = { NATO_gate_stance^i < 0 }
+				}
+			}
+		}
+	}
+}
+
+NATO_road_talks_possible = {
+	NATO_road_partner_actionable = yes
+	custom_trigger_tooltip = {
+		tooltip = NATO_road_ui_discussions_held_tt
+		has_country_flag = NATO_road_discussions_held_@PREV
+	}
+	custom_trigger_tooltip = {
+		tooltip = NATO_road_ui_talks_left_tt
+		NOT = { has_country_flag = NATO_road_talks_3_@PREV }
+	}
+	custom_trigger_tooltip = {
+		tooltip = NATO_road_ui_talks_wait_tt
+		NOT = { has_country_flag = NATO_road_talks_wait_@PREV }
+	}
+	NATO_road_talks_opinion_ok = yes
+}
+
+NATO_road_exercise_opinion_ok = {
+	has_opinion = { target = PREV value > -1 }
+	PREV = { has_opinion = { target = PREV value > 9 } }
+}
+
+NATO_road_exercise_possible = {
+	NATO_road_partner_actionable = yes
+	custom_trigger_tooltip = {
+		tooltip = NATO_road_ui_talks_held_tt
+		has_country_flag = NATO_road_talks_held_@PREV
+	}
+	custom_trigger_tooltip = {
+		tooltip = NATO_road_ui_exercises_left_tt
+		NOT = { has_country_flag = NATO_road_exercises_4_@PREV }
+	}
+	custom_trigger_tooltip = {
+		tooltip = NATO_road_ui_exercises_wait_tt
+		NOT = { has_country_flag = NATO_road_exercises_wait_@PREV }
+	}
+	NATO_road_exercise_opinion_ok = yes
+}
+
+NATO_road_corruption_drive_available = {
+	NATO_gate_government_ok = yes
+	has_war = no
+}
+
+NATO_road_multinational_available = {
+	custom_trigger_tooltip = {
+		tooltip = NATO_gate_mx_opinion_tt
+		all_of = {
+			array = NATO_gate_partners
+			value = v
+			index = i
+			OR = {
+				var:v = { NOT = { has_idea = NATO_member } }
+				AND = {
+					check_variable = { NATO_gate_stance^i < 0 }
+					var:v = { has_opinion = { target = ROOT value > 0 } }
+				}
+				var:v = { has_opinion = { target = ROOT value > 9 } }
+			}
+		}
+	}
+	custom_trigger_tooltip = {
+		tooltip = NATO_gate_mx_experience_tt
+		NATO_gate_mx_experienced = yes
+	}
+	custom_trigger_tooltip = {
+		tooltip = NATO_gate_multinational_cooldown_tt
+		NOT = { has_country_flag = NATO_gate_multinational_cooldown }
+	}
+}
+
+# The window is for a candidate that already has partners.
+NATO_road_ui_available = {
+	NATO_road_visible = yes
+	check_variable = { NATO_gate_partners^num > 0 }
+}
+
+# Step ids: 1 IPAP, 2 Intensified Dialogue, 3 End Neutrality, 4 MAP request, 5 Aspirant, 6 Action Plan, 7 Ratification.
+# A step counts as done once any later one is, since some candidates started in the middle of the Road.
+NATO_road_ui_done_6 = {
+	OR = {
+		has_idea = NATO_member
+		has_country_flag = NATO_Accession_Voting
+	}
+}
+
+NATO_road_ui_done_5 = {
+	OR = {
+		has_country_flag = NATO_Aspirant
+		NATO_road_ui_done_6 = yes
+	}
+}
+
+NATO_road_ui_done_4 = {
+	OR = {
+		has_country_flag = NATO_gate_map_requested
+		NATO_road_ui_done_5 = yes
+	}
+}
+
+NATO_road_ui_done_2 = {
+	OR = {
+		has_country_flag = NATO_road_open
+		NATO_road_ui_done_4 = yes
+	}
+}
+
+NATO_road_ui_done_1 = {
+	OR = {
+		has_country_flag = NATO_road_ipap
+		NATO_road_ui_done_2 = yes
+	}
+}
+
+# Whether the button of the selected step can be pressed.
+NATO_road_ui_step_possible = {
+	if = {
+		limit = { check_variable = { NATO_road_ui_step = 1 } }
+		custom_trigger_tooltip = {
+			tooltip = NATO_road_ui_step_not_done_tt
+			NOT = { NATO_road_ui_done_1 = yes }
+		}
+		has_political_power > NATO_gate_cost_ipap
+		NATO_road_ipap_available = yes
+	}
+	else_if = {
+		limit = { check_variable = { NATO_road_ui_step = 2 } }
+		custom_trigger_tooltip = {
+			tooltip = NATO_road_ui_step_not_done_tt
+			NOT = { NATO_road_ui_done_2 = yes }
+		}
+		has_political_power > NATO_gate_cost_dialogue
+		NATO_road_dialogue_available = yes
+	}
+	else_if = {
+		limit = { check_variable = { NATO_road_ui_step = 3 } }
+		custom_trigger_tooltip = {
+			tooltip = NATO_road_ui_step_not_done_tt
+			NOT = { NATO_road_ui_done_2 = yes }
+		}
+		has_political_power > 150
+		NATO_road_end_neutrality_available = yes
+	}
+	else_if = {
+		limit = { check_variable = { NATO_road_ui_step = 4 } }
+		custom_trigger_tooltip = {
+			tooltip = NATO_road_ui_step_not_done_tt
+			NOT = { NATO_road_ui_done_4 = yes }
+		}
+		has_political_power > NATO_gate_cost_map_request
+		NATO_road_map_request_available = yes
+	}
+	else_if = {
+		limit = { check_variable = { NATO_road_ui_step = 5 } }
+		custom_trigger_tooltip = {
+			tooltip = NATO_road_ui_step_not_done_tt
+			NOT = { NATO_road_ui_done_5 = yes }
+		}
+		has_political_power > NATO_gate_cost_aspirant
+		NATO_become_aspirant_visible = yes
+		NATO_become_aspirant_available = yes
+	}
+	else_if = {
+		limit = { check_variable = { NATO_road_ui_step = 6 } }
+		custom_trigger_tooltip = {
+			tooltip = NATO_road_ui_step_not_done_tt
+			NOT = { NATO_road_ui_done_6 = yes }
+		}
+		has_political_power > NATO_gate_cost_finish_map
+		NATO_finish_map_visible = yes
+		NATO_finish_map_available = yes
+	}
+	else = { always = no }
+}
