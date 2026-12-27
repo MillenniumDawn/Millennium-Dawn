@@ -2511,7 +2511,7 @@ calculate_debt_fx_factor = {
 			value = 1
 			if = {
 				limit = { value = no_foreign_reserve  equals = 0 }
-				divide = currency_strength
+				divide = { value = currency_strength max = 0.15 }
 				clamp = { min = 0 max = @max_debt_fx_factor }
 			}
 		}
@@ -2538,7 +2538,7 @@ calculate_interest_rate = {
 	else = {
 		# Country has debt - calculate interest rate, debt_rate, and debt_ratio
 		#Base value comes from debt/gdp ratio
-		set_variable = { debt_interest_premium = { value = debt divide = gdp_total multiply = 10 } }
+		set_variable = { debt_interest_premium = { value = debt divide = { value = gdp_total max = 0.1 } multiply = 10 } }
 
 		#CB policy rate raises sovereign borrowing premium — tighter monetary policy = costlier debt
 		#Coefficient 0.33: a 6% CB rate adds +1.98pp to interest_rate
@@ -2620,7 +2620,7 @@ calculate_interest_rate = {
 		set_variable = {
 			debt_ratio = {
 				value = debt
-				divide = gdp_total
+				divide = { value = gdp_total max = 0.1 }
 				clamp = { min = 0 max = @max_debt_ratio }
 			}
 		}
@@ -2657,7 +2657,7 @@ restructure_debt_after_financial_collapse = {
 				multiply = @financial_collapse_debt_service_target
 				divide = 0.00019
 				divide = { value = interest_rate max = 0.8 }
-				divide = debt_fx_factor
+				divide = { value = debt_fx_factor max = 0.1 }
 			}
 		}
 		# Subjects cannot default, and the service target alone can leave them at 50% interest.
@@ -4159,14 +4159,7 @@ calculate_int_investments_rate = {
 	#This is how much money we get back in a year, converted to weekly
 	set_variable = { int_investments_rate = { value = int_investments multiply = roi_rate multiply = 0.019 clamp = { min = 0 max = @math_expressions_max } } }
 
-	# Mode 1 reinvests everything, mode 2 half, any other mode collects everything
-	set_variable = {
-		int_investments_reinvest_rate = {
-			value = { value = int_reinvest_mode equals = 1 }
-			add = { value = int_reinvest_mode equals = 2 multiply = 0.5 }
-			multiply = int_investments_rate
-		}
-	}
+	set_variable = { int_investments_reinvest_rate = { value = int_investments_rate multiply = int_reinvest_rate } }
 	set_variable = { int_investments_collected_rate = { value = int_investments_rate subtract = int_investments_reinvest_rate } }
 }
 
@@ -4378,10 +4371,10 @@ update_display = {
 			value = 6
 			subtract = interest_rate
 			multiply = 0.03
-			clamp = { min = 0 max = 0.15 }
-			min = { value = 1 subtract = debt_ratio multiply = 0.3 }
+			clamp = { min = 0 max = 0.05 }
+			min = { value = 1 subtract = debt_ratio multiply = 0.1 }
 			subtract = { value = inflation_rate_var subtract = 0.04 clamp = { min = 0 max = 0.15 } }
-			clamp = { min = 0 max = 0.15 }
+			clamp = { min = 0 max = 0.05 }
 		}
 	}
 	set_variable = { ai_budget_balance = { value = display_income multiply = ai_deficit_room add = treasury_rate_with_interest } }
@@ -6023,7 +6016,7 @@ calculate_gdp = {
 	set_variable = {
 		gdp_per_capita = {
 			value = gdp_total
-			divide = population_total_m
+			divide = { value = population_total_m max = 0.0001 }
 			clamp = { min = 0 max = 100000 }
 		}
 	}
@@ -6410,7 +6403,7 @@ calculate_migration_mechanic_values = {
 	set_variable = {
 		immigration_productivity_calculations_display = {
 			value = overall_productivity
-			divide = global.average_world_productivity
+			divide = { value = global.average_world_productivity max = 1 }
 			subtract = 1
 		}
 	}
