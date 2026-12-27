@@ -8,6 +8,7 @@ Run the steps in order. Work happens in
     optimise RUN             repair and simplify to the triangle budget
     render RUN               Blender renders, metrics and one before/after sheet
     apply RUN ID...          copy accepted models into gfx/ and check them
+    pose CLIP SAMPLE FILE... compare skinned meshes at one zero-based sample
     check ORIGINAL RESULT    weight and integrity of a mesh made any other way
 
 INPUT is a .mesh file or folder (absolute, repo-relative or relative to
@@ -717,6 +718,19 @@ def check(args):
     return 1 if problems else 0
 
 
+def pose(args):
+    import mesh_pose
+
+    try:
+        report = mesh_pose.review(
+            args.meshes, args.clip, args.sample, args.view, args.crop
+        )
+    except (OSError, ValueError, KeyError, IndexError, AttributeError) as exc:
+        raise SystemExit(f"Cannot screen pose: {exc}") from exc
+    print(json.dumps(report, indent=2))
+    return 0
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
@@ -740,6 +754,24 @@ def main(argv=None):
     step.add_argument("original")
     step.add_argument("result")
     step.set_defaults(handler=check)
+    step = commands.add_parser("pose", help="advisory opaque geometry comparison")
+    step.add_argument("clip", help="local .anim with matching joints")
+    step.add_argument("sample", type=int, help="zero-based frame number")
+    step.add_argument(
+        "meshes", nargs="+", help="original first, then comparison meshes"
+    )
+    step.add_argument(
+        "--view", choices=[v[0] for v in mesh_pack.VIEWS], default="front"
+    )
+    step.add_argument(
+        "--crop",
+        nargs=4,
+        type=int,
+        default=[0, 0, 1024, 1024],
+        metavar=("X", "Y", "RIGHT", "BOTTOM"),
+        help="half-open box on the 1024 px original frame",
+    )
+    step.set_defaults(handler=pose)
     args = parser.parse_args(argv)
     return args.handler(args)
 
