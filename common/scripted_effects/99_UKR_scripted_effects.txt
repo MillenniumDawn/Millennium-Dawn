@@ -27662,3 +27662,373 @@ UKR_tech_discount_bm_oplot = {
 		add_tech_bonus = { name = UKR_discount_bm_oplot bonus = 0.25 uses = 1 technology = MBT_5 }
 	}
 }
+
+# KhTZ / MT-LB line
+# MT-LB hulls for modernization sets: ukr_hulls_need come from storage; the plant builds the missing ones for 0.003 billion each.
+# A modernization of the stored MT-LB counts as their maintenance.
+UKR_mtlb_take_hulls = {
+	set_temp_variable = { ukr_hulls_short = ukr_hulls_need }
+	subtract_from_temp_variable = { ukr_hulls_short = ukraine_has_mtlb_stockpile }
+	if = {
+		limit = { check_variable = { ukr_hulls_short > 0 } }
+		set_variable = { ukraine_has_mtlb_stockpile = 0 }
+		set_temp_variable = { treasury_change = ukr_hulls_short }
+		multiply_temp_variable = { treasury_change = 0.3 }
+		round_temp_variable = treasury_change
+		multiply_temp_variable = { treasury_change = -0.01 }
+		modify_treasury_effect = yes
+		custom_effect_tooltip = UKR_mtlb_new_hulls_tt
+	}
+	else = {
+		subtract_from_variable = { ukraine_has_mtlb_stockpile = ukr_hulls_need }
+		custom_effect_tooltip = UKR_mtlb_stored_hulls_tt
+	}
+	hidden_effect = {
+		if = {
+			limit = { check_variable = { ukraine_has_mtlb_stockpile > 0 } }
+			UKR_storage_mtlb_mark_serviced = yes
+		}
+		UKR_storage_refresh = yes
+	}
+}
+
+# Delivers the running MT-LB order (UKR_mtlb_order_model 1-3, UKR_mtlb_order_amount vehicles) to our army
+UKR_mtlb_deliver_order = {
+	if = {
+		limit = { check_variable = { UKR_mtlb_order_model = 1 } }
+		UKR_sov_deliver_mtlbr6 = yes
+	}
+	else_if = {
+		limit = { check_variable = { UKR_mtlb_order_model = 2 } }
+		UKR_sov_deliver_mtlbr7 = yes
+	}
+	else = { UKR_sov_deliver_mtlbmsh = yes }
+	add_to_variable = { UKR_mtlb_ukr_deliveries = 1 }
+	clr_country_flag = UKR_mtlb_order_running_flag
+}
+
+# The stock 2S1 Gvozdika: under No Step Back the design exists from the start; without it the variant is created once
+UKR_sov_variant_2s1 = {
+	if = {
+		limit = {
+			NOT = { has_dlc = "No Step Back" }
+			NOT = { has_country_flag = UKR_2s1_classic_variant_flag }
+		}
+		set_country_flag = UKR_2s1_classic_variant_flag
+		create_equipment_variant = {
+			name = "2S1 Gvozdika"
+			type = SP_arty_0
+			allow_without_tech = yes
+			design_team = mio:UKR_khtz_tank_manufacturer
+			icon = "GFX_2S1_GVOZDIKA_ZSU_PIXEL_CAMO"
+		}
+	}
+}
+# MT-LBR6: No Step Back variant, or a non-NSB IFV
+UKR_sov_variant_mtlbr6 = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		create_equipment_variant = {
+			name = "MT-LBR6"
+			type = medium_tank_amphibious_chassis_0
+			parent_version = 0
+			modules = {
+				main_armament_slot = small_autocannon_2
+				turret_type_slot = tank_base_tank_turret
+				reload_type_slot = automatic_loading
+				suspension_type_slot = tank_torsion_bar_suspension_light
+				armor_type_slot = tank_steel_armor_gen1
+				engine_type_slot = tank_diesel_engine_gen2
+				special_type_slot_1 = smoke_launchers
+				special_type_slot_2 = empty
+				special_type_slot_4 = tank_battlestation_2
+				ammunition_load_slot = mixed_autocannon_ammo_2
+				secondary_armament_slot = afv_coax_machine_gun_2
+				special_type_slot_5 = afv_troop_capacity
+			}
+			upgrades = { tank_nsb_armor_upgrade = 2 }
+			obsolete = yes
+			icon = "GFX_UKR_LAND_AFV_Tracked_MT_LB_MT_LBR6"
+			model = "SOV_MTLB_entity"
+			design_team = mio:UKR_kmdb_tank_manufacturer
+		}
+	}
+	else = {
+		create_equipment_variant = {
+			name = "MT-LBR6"
+			type = IFV_2
+			allow_without_tech = yes
+			design_team = mio:UKR_kmdb_tank_manufacturer
+			icon = "GFX_UKR_LAND_AFV_Tracked_MT_LB_MT_LBR6"
+		}
+	}
+}
+# MT-LBR7: No Step Back variant, or a non-NSB IFV
+UKR_sov_variant_mtlbr7 = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		create_equipment_variant = {
+			name = "MT-LBR7"
+			type = medium_tank_amphibious_chassis_0
+			parent_version = 1 #Current Version: 7
+			allow_without_tech = yes
+			modules = {
+				main_armament_slot = small_autocannon_2
+				turret_type_slot = tank_base_tank_turret
+				reload_type_slot = automatic_loading
+				suspension_type_slot = tank_torsion_bar_suspension_light
+				armor_type_slot = tank_steel_armor_gen1
+				engine_type_slot = tank_diesel_engine_gen2
+				special_type_slot_1 = smoke_launchers
+				special_type_slot_2 = afv_atgm_gen2
+				special_type_slot_4 = tank_battlestation_2_thermal
+				ammunition_load_slot = mixed_autocannon_ammo_2
+				secondary_armament_slot = crows_mg
+				special_type_slot_5 = afv_troop_capacity
+			}
+			upgrades = { tank_nsb_armor_upgrade = 2 }
+			obsolete = yes
+			icon = "GFX_UKR_LAND_AFV_Tracked_MT_LB_MT_LBR7"
+			model = "SOV_MTLB_entity"
+			design_team = mio:UKR_kmdb_tank_manufacturer
+		}
+	}
+	else = {
+		create_equipment_variant = {
+			name = "MT-LBR7"
+			type = IFV_3
+			allow_without_tech = yes
+			design_team = mio:UKR_kmdb_tank_manufacturer
+			icon = "GFX_UKR_LAND_AFV_Tracked_MT_LB_MT_LBR7"
+		}
+	}
+}
+# MT-LBMSh: No Step Back variant, or a non-NSB IFV
+UKR_sov_variant_mtlbmsh = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		create_equipment_variant = {
+			name = "MT-LBMSh"
+			type = medium_tank_amphibious_chassis_0
+			parent_version = 2 #Current Version: 8
+			allow_without_tech = yes
+			modules = {
+				main_armament_slot = small_autocannon_2
+				turret_type_slot = tank_base_tank_turret
+				reload_type_slot = automatic_loading
+				suspension_type_slot = tank_torsion_bar_suspension_light
+				armor_type_slot = tank_steel_armor_gen1
+				engine_type_slot = tank_diesel_engine_gen2
+				special_type_slot_1 = smoke_launchers
+				special_type_slot_2 = afv_atgm_gen3
+				special_type_slot_4 = tank_battlestation_2
+				ammunition_load_slot = mixed_autocannon_ammo_2
+				secondary_armament_slot = crows_mg
+				special_type_slot_5 = afv_troop_capacity
+				special_type_slot_3 = empty
+			}
+			upgrades = { tank_nsb_armor_upgrade = 1 }
+			obsolete = yes
+			icon = "GFX_UKR_LAND_AFV_Tracked_MT_LB_MT_LBMSh"
+			model = "SOV_MTLB_entity"
+			design_team = mio:UKR_kmdb_tank_manufacturer
+		}
+	}
+	else = {
+		create_equipment_variant = {
+			name = "MT-LBMSh"
+			type = IFV_3
+			allow_without_tech = yes
+			design_team = mio:UKR_kmdb_tank_manufacturer
+			icon = "GFX_UKR_LAND_AFV_Tracked_MT_LB_MT_LBMSh"
+		}
+	}
+}
+# 2S1U Hvozdyka-M: the 2S1 with Ukrainian components
+UKR_sov_variant_2s1u = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		create_equipment_variant = {
+			name = "2S1U Hvozdyka-M"
+			type = medium_tank_artillery_chassis_0
+			parent_version = 1
+			allow_without_tech = yes
+			modules = {
+				main_armament_slot = art_med_gun_gen1
+				reload_type_slot = automatic_loading
+				ammunition_load_slot = artillery_light_ammo_1
+				turret_type_slot = tank_base_tank_turret
+				suspension_type_slot = tank_torsion_bar_suspension_light
+				engine_type_slot = tank_diesel_engine_gen2
+				special_type_slot_1 = smoke_launchers
+				special_type_slot_4 = tank_battlestation_2
+			}
+			upgrades = { tank_nsb_fire_upgrade = 2 }
+			icon = "GFX_2S1_GVOZDIKA_ZSU_PIXEL_CAMO"
+			design_team = mio:UKR_khtz_tank_manufacturer
+		}
+	}
+	else = {
+		create_equipment_variant = {
+			name = "2S1U Hvozdyka-M"
+			type = SP_arty_1
+			allow_without_tech = yes
+			design_team = mio:UKR_khtz_tank_manufacturer
+			icon = "GFX_2S1_GVOZDIKA_ZSU_PIXEL_CAMO"
+		}
+	}
+}
+UKR_sov_production_mtlbr6 = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		add_equipment_production = {
+			equipment = {
+				type = medium_tank_amphibious_chassis_0
+				version_name = "MT-LBR6"
+			}
+			requested_factories = 2
+			progress = 0.1
+		}
+	}
+	else = {
+		add_equipment_production = {
+			equipment = {
+				type = IFV_2
+				version_name = "MT-LBR6"
+			}
+			requested_factories = 2
+			progress = 0.1
+		}
+	}
+}
+UKR_sov_production_mtlbr7 = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		add_equipment_production = {
+			equipment = {
+				type = medium_tank_amphibious_chassis_0
+				version_name = "MT-LBR7"
+			}
+			requested_factories = 2
+			progress = 0.1
+		}
+	}
+	else = {
+		add_equipment_production = {
+			equipment = {
+				type = IFV_3
+				version_name = "MT-LBR7"
+			}
+			requested_factories = 2
+			progress = 0.1
+		}
+	}
+}
+UKR_sov_production_mtlbmsh = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		add_equipment_production = {
+			equipment = {
+				type = medium_tank_amphibious_chassis_0
+				version_name = "MT-LBMSh"
+			}
+			requested_factories = 2
+			progress = 0.1
+		}
+	}
+	else = {
+		add_equipment_production = {
+			equipment = {
+				type = IFV_3
+				version_name = "MT-LBMSh"
+			}
+			requested_factories = 2
+			progress = 0.1
+		}
+	}
+}
+UKR_sov_production_2s1 = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		add_equipment_production = {
+			equipment = {
+				type = medium_tank_artillery_chassis_0
+				version_name = "2S1 Gvozdika"
+			}
+			requested_factories = 2
+			progress = 0.1
+		}
+	}
+	else = {
+		add_equipment_production = {
+			equipment = {
+				type = SP_arty_0
+				version_name = "2S1 Gvozdika"
+			}
+			requested_factories = 2
+			progress = 0.1
+		}
+	}
+}
+UKR_sov_production_2s1u = {
+	if = {
+		limit = { has_dlc = "No Step Back" }
+		add_equipment_production = {
+			equipment = {
+				type = medium_tank_artillery_chassis_0
+				version_name = "2S1U Hvozdyka-M"
+			}
+			requested_factories = 2
+			progress = 0.1
+		}
+	}
+	else = {
+		add_equipment_production = {
+			equipment = {
+				type = SP_arty_1
+				version_name = "2S1U Hvozdyka-M"
+			}
+			requested_factories = 2
+			progress = 0.1
+		}
+	}
+}
+UKR_sov_deliver_mtlbr6 = {
+	meta_effect = {
+		text = {
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				add_equipment_to_stockpile = { type = medium_tank_amphibious_chassis_0 variant_name = "MT-LBR6" amount = [?UKR_mtlb_order_amount] producer = UKR }
+			}
+			else = {
+				add_equipment_to_stockpile = { type = IFV_2 variant_name = "MT-LBR6" amount = [?UKR_mtlb_order_amount] producer = UKR }
+			}
+		}
+	}
+}
+UKR_sov_deliver_mtlbr7 = {
+	meta_effect = {
+		text = {
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				add_equipment_to_stockpile = { type = medium_tank_amphibious_chassis_0 variant_name = "MT-LBR7" amount = [?UKR_mtlb_order_amount] producer = UKR }
+			}
+			else = {
+				add_equipment_to_stockpile = { type = IFV_3 variant_name = "MT-LBR7" amount = [?UKR_mtlb_order_amount] producer = UKR }
+			}
+		}
+	}
+}
+UKR_sov_deliver_mtlbmsh = {
+	meta_effect = {
+		text = {
+			if = {
+				limit = { has_dlc = "No Step Back" }
+				add_equipment_to_stockpile = { type = medium_tank_amphibious_chassis_0 variant_name = "MT-LBMSh" amount = [?UKR_mtlb_order_amount] producer = UKR }
+			}
+			else = {
+				add_equipment_to_stockpile = { type = IFV_3 variant_name = "MT-LBMSh" amount = [?UKR_mtlb_order_amount] producer = UKR }
+			}
+		}
+	}
+}
