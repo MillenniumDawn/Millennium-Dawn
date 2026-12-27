@@ -29705,36 +29705,6 @@ UKR_car_get_step = {
 	else = { set_temp_variable = { car_step_cost = 0.05 } }
 }
 
-# Effect: UKR_car_choose_kmz
-# Purpose: Record the choice for the Kyiv Motorcycle Plant and give what comes at once
-# Parameters:
-# - car_step: 1 large investment, 2 small support, 3 no support
-UKR_car_choose_kmz = {
-	set_variable = { UKR_car_kmz_choice = car_step }
-	if = {
-		limit = { check_variable = { car_step = 3 } }
-		set_variable = { UKR_car_org_job^108 = 0 }
-		#Kyiv Oblast
-		698 = {
-			subtract_from_variable = { productivity_state_var = 5 }
-			add_state_modifier = {
-				modifier = {
-					local_manpower = -0.01
-					local_factories = -0.02
-				}
-			}
-		}
-	}
-	else = {
-		set_temp_variable = { percent_change = 2 }
-		if = {
-			limit = { check_variable = { car_step = 2 } }
-			set_temp_variable = { percent_change = 0.5 }
-		}
-		change_domestic_influence_percentage = yes
-	}
-}
-
 # Effect: UKR_car_start_step
 # Purpose: Pay for one step to open a company and start it
 # Parameters:
@@ -29756,7 +29726,30 @@ UKR_car_start_step = {
 	}
 	if = {
 		limit = { check_variable = { car_company = 108 } }
-		UKR_car_choose_kmz = yes
+		# Future of the Kyiv Motorcycle Plant
+		set_variable = { UKR_car_kmz_choice = car_step }
+		if = {
+			limit = { check_variable = { car_step = 3 } }
+			set_variable = { UKR_car_org_job^108 = 0 }
+			#Kyiv Oblast
+			698 = {
+				subtract_from_variable = { productivity_state_var = 5 }
+				add_state_modifier = {
+					modifier = {
+						local_manpower = -0.01
+						local_factories = -0.02
+					}
+				}
+			}
+		}
+		else = {
+			set_temp_variable = { percent_change = 2 }
+			if = {
+				limit = { check_variable = { car_step = 2 } }
+				set_temp_variable = { percent_change = 0.5 }
+			}
+			change_domestic_influence_percentage = yes
+		}
 	}
 	UKR_car_recalculate = yes
 }
@@ -29764,7 +29757,6 @@ UKR_car_start_step = {
 # The money has reached the Kyiv Motorcycle Plant
 UKR_car_finish_kmz_choice = {
 	set_variable = { UKR_car_org_steps^108 = 3 }
-	set_country_flag = UKR_support_kyiv_motorcycle_plant_flag
 	if = {
 		limit = { check_variable = { UKR_car_kmz_choice = 1 } }
 		set_country_flag = UKR_investments_to_kyiv_motorcycle_plant_flag
