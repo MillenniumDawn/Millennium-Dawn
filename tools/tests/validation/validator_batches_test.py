@@ -56,10 +56,18 @@ def test_specs_carry_their_opt_in_checks():
     } == {
         "ai-equipment": (("--check-buildability",), (), True),
         "bonus-names": (("--name-not-owner-id",), (), True),
-        "decisions": (("--unannounced-categories", "--id-case"), (), True),
-        "events": (("--check-ai-chance-costs",), (), True),
+        "decisions": (
+            ("--unannounced-categories", "--id-case", "--missing-icons"),
+            (),
+            True,
+        ),
+        "events": (
+            ("--check-ai-chance-costs", "--check-corruption-pp-costs"),
+            (),
+            True,
+        ),
         "focus-tree": (("--missing-icons",), (), True),
-        "ideas": (("--missing-name-loc",), (), True),
+        "ideas": (("--missing-name-loc", "--suggest-consolidation"), (), True),
         "math-expressions": (("--clamp-bounds",), (), True),
         "party-loc": ((), ("--all",), True),
         "variables": (("--redundant-focus-flags",), (), True),
