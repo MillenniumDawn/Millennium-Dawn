@@ -14,15 +14,8 @@ import mesh_pack
 import model_standards
 import optimise_models
 import pdx_mesh
-from shared.suite import mesh_bytes, mesh_plate, mesh_root, with_material
-
-
-def _checks(open_edges, share, stretch=0.20):
-    return {
-        "open_edge_length": open_edges,
-        "intersection_share": share,
-        "uv_stretch": stretch,
-    }
+from shared.suite import dds_texture, mesh_bytes, mesh_plate, mesh_root, with_material
+from shared.suite import review_checks as _checks
 
 
 @pytest.mark.parametrize(
@@ -73,7 +66,7 @@ def repo(tmp_path, monkeypatch):
     }
     for name, root in files.items():
         (folder / name).write_bytes(pdx_mesh.write(root))
-    (folder / "rifle.dds").write_bytes(b"DDS ")
+    (folder / "rifle.dds").write_bytes(dds_texture(8, 8, body=bytes(32)))
     return tmp_path
 
 
@@ -276,6 +269,51 @@ def test_render_measures_each_model_and_renders_the_original_once(
     assert [job["label"] for job in jobs] == ["after"]
 
 
+def test_render_rebuilds_an_incomplete_set_of_views(optimised, monkeypatch):
+    monkeypatch.setattr(subprocess, "run", _fake_run([], _blender))
+    manifest = optimise_models.load(optimised)
+    item = manifest["items"][0]
+    del item["frame"]["views"]["left"]
+    optimise_models.save(optimised, manifest)
+    out = optimised / "renders/rifle"
+    out.mkdir(parents=True)
+    (out / "before_front.png").touch()
+    (out / "before_checks.json").write_text("{}")
+    assert optimise_models.main(["render", "t"]) == 0
+    jobs = json.loads((optimised / "render_jobs.json").read_text())["jobs"]
+    assert [job["label"] for job in jobs] == ["before", "after"]
+    assert all("left" in job["frame"]["views"] for job in jobs)
+
+
+def test_render_uses_the_actual_triangle_count_after_a_manual_edit(
+    optimised, monkeypatch
+):
+    monkeypatch.setattr(subprocess, "run", _fake_run([], _blender))
+    item = _manifest_item(optimised)
+    (optimised / "after" / item["rel"]).write_bytes(
+        (optimised / "before" / item["rel"]).read_bytes()
+    )
+    assert optimise_models.main(["render", "t"]) == 0
+    metrics = json.loads((optimised / "metrics/rifle.json").read_text())
+    assert metrics["triangles"] == [1153, 1153]
+    assert any("over the limit" in f for f in metrics["check_failures"])
+
+
+def test_render_blocks_a_larger_rebaked_texture(optimised, monkeypatch):
+    monkeypatch.setattr(subprocess, "run", _fake_run([], _blender))
+    rebake = (optimised / "after" / _manifest_item(optimised)["rel"]).with_suffix(
+        ".DDS"
+    )
+    rebake.write_bytes(dds_texture(16, 16, body=bytes(128)))
+    assert optimise_models.main(["render", "t"]) == 0
+    metrics = json.loads((optimised / "metrics/rifle.json").read_text())
+    assert [side["texture_bytes"] for side in metrics["weight"]] == [32, 128]
+    jobs = json.loads((optimised / "render_jobs.json").read_text())["jobs"]
+    assert Path(jobs[1]["textures"]["0"]) == rebake
+    assert any("texture memory" in f for f in metrics["check_failures"])
+    assert optimise_models.main(["apply", "t", "rifle"]) == 1
+
+
 @pytest.mark.parametrize(
     "argv, returncode, message",
     [
@@ -303,3 +341,88 @@ def test_render_stops_a_hung_blender(optimised, monkeypatch):
 def test_apply_reports_ids_not_in_the_run(optimised, capsys):
     assert optimise_models.main(["apply", "t", "ghost"]) == 1
     assert "ghost: not in this run" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "result, code, says",
+    [
+        (mesh_plate(cells=4, spike=False), 0, "checks passed"),
+        (mesh_plate(cells=4, spike=False, tri=[[0, 1, 6]]), 0, "checks passed"),
+        (mesh_plate(cells=5, spike=False), 1, "more GPU vertices"),
+        (mesh_plate(cells=4, spike=False, tri=[[0, 1, 99]]), 1, "index_out_of_range"),
+        (mesh_plate(cells=4, spike=False, u0=[[0, 0]] * 3), 1, "u0_length_mismatch"),
+        (mesh_plate(cells=4, spike=False, p=[0] * 74), 1, "p_length_mismatch"),
+        (mesh_plate(cells=4, spike=False, tri=[]), 1, "no triangles"),
+        (
+            mesh_plate(cells=4, spike=False, u0=[[0, 0]] * 24 + [[0, np.nan]]),
+            1,
+            "u0_invalid_values",
+        ),
+        (
+            mesh_plate(cells=4, spike=False, n=[[0, 0, 1]] * 24 + [[0, 0, np.nan]]),
+            1,
+            "n_invalid_values",
+        ),
+    ],
+    ids=[
+        "same",
+        "fewer triangles",
+        "more vertices",
+        "bad index",
+        "short array",
+        "partial position",
+        "empty part",
+        "nan uv",
+        "nan normal",
+    ],
+)
+def test_check_compares_weight_and_integrity(
+    tmp_path, monkeypatch, capsys, result, code, says
+):
+    monkeypatch.setattr(optimise_models, "REPO_ROOT", tmp_path)
+    original, candidate = tmp_path / "a.mesh", tmp_path / "b.mesh"
+    original.write_bytes(mesh_bytes(mesh_plate(cells=4, spike=False)))
+    candidate.write_bytes(mesh_bytes(result))
+    assert optimise_models.main(["check", str(original), str(candidate)]) == code
+    assert says in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "data, message",
+    [
+        (b"junk", "missing @@b@ header"),
+        (
+            mesh_bytes(mesh_plate(cells=2, tri=[0, 1, 99])),
+            "triangle_index_out_of_range",
+        ),
+    ],
+)
+def test_check_rejects_unreadable_originals(tmp_path, capsys, data, message):
+    path = tmp_path / "original.mesh"
+    path.write_bytes(data)
+    assert optimise_models.main(["check", str(path), "unused.mesh"]) == 1
+    assert message in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "texture, message",
+    [
+        (None, "not found"),
+        (b"DDS ", "not DDS data"),
+        (dds_texture(8, 8, mipmaps=5, body=bytes(64)), "too many mip levels"),
+        (dds_texture(8, 8, mipmaps=4, body=bytes(32)), "truncated mip chain"),
+    ],
+)
+def test_check_does_not_treat_unknown_texture_cost_as_zero(
+    tmp_path, monkeypatch, capsys, texture, message
+):
+    monkeypatch.setattr(optimise_models, "REPO_ROOT", tmp_path)
+    mesh = tmp_path / "a.mesh"
+    mesh.write_bytes(
+        pdx_mesh.write(with_material(mesh_root(mesh_plate(cells=3)), n="a.dds"))
+    )
+    if texture is not None:
+        mesh.with_suffix(".dds").write_bytes(texture)
+    assert optimise_models.main(["check", str(mesh), str(mesh)]) == 1
+    output = capsys.readouterr().out
+    assert "texture memory unknown" in output and message in output

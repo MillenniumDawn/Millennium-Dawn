@@ -6,7 +6,7 @@ import sys
 
 import pytest
 import validate_gfx_references as vg
-from shared.suite import broken_symlink, run_git, run_validator, write_under
+from shared.suite import broken_symlink, dds_stub, run_git, run_validator, write_under
 from shared_utils import extract_block_from_text
 from validate_gfx_references import Validator as GfxReferenceValidator
 from validator_common import Severity
@@ -1918,3 +1918,96 @@ def test_leader_portrait_manifest_for_packaged_ci_workspace(tmp_path, monkeypatc
     validator._check_raw_leader_portraits([path])
     findings = _categories(validator, "unresolved-leader-portrait-file")
     assert [(item.file, item.line) for item in findings] == [(relative, 2)]
+
+
+def test_commander_portrait_entries_read_army_and_navy_pools():
+    text = (
+        "continent = {\n"
+        "\tname = europe\n"
+        '\tarmy = { male = { "GFX_a" # "GFX_commented"\n'
+        "\t\tGFX_bare } }\n"
+        "}\n"
+        '"AAA" = {\n'
+        '\tpolitical = { male = { "GFX_politician" } }\n'
+        '\tnavy = { female = { "gfx/leaders/raw.dds" } }\n'
+        "}\n"
+    )
+    assert vg.commander_portrait_entries(text) == [
+        ("GFX_a", 3),
+        ("GFX_bare", 4),
+        ("gfx/leaders/raw.dds", 8),
+    ]
+
+
+def _portrait_texture(tmp_path, rel, size):
+    path = tmp_path / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(dds_stub(*size))
+    return rel
+
+
+def test_commander_portraits_need_a_sized_large_and_small_sprite(tmp_path):
+    large, small = vg.LARGE_PORTRAIT_SIZE, vg.SMALL_PORTRAIT_SIZE
+    sprites = []
+    for name, large_size, small_size in (
+        ("GFX_good", large, small),
+        ("GFX_swapped", small, large),
+        ("GFX_lonely", large, None),
+    ):
+        sprites.append(
+            _sprite(
+                name, _portrait_texture(tmp_path, f"gfx/leaders/{name}.dds", large_size)
+            )
+        )
+        if small_size:
+            texture = f"gfx/leaders/small/{name}_small.dds"
+            sprites.append(
+                _sprite(
+                    f"{name}_small", _portrait_texture(tmp_path, texture, small_size)
+                )
+            )
+    sprites.append(_sprite("GFX_absent", "gfx/leaders/absent.dds"))
+    _write_gfx(tmp_path, "portraits.gfx", *sprites)
+    relative = "portraits/00_portraits.txt"
+    _write(
+        tmp_path / relative,
+        "continent = {\n\tname = europe\n\tarmy = { male = {\n"
+        '\t\t"GFX_good"\n\t\t"GFX_swapped"\n\t\t"GFX_lonely"\n'
+        '\t\t"GFX_absent"\n\t\t"GFX_undefined"\n\t\t"gfx/leaders/raw.dds"\n'
+        "\t} }\n}\n",
+    )
+    validator = _validator(tmp_path, workers=1, no_cache=True)
+    validator._build_gfx_definitions()
+    validator._check_commander_portraits()
+    findings = _categories(validator, "commander-portrait")
+    assert all(item.severity == Severity.ERROR for item in findings)
+    assert all(item.file == relative for item in findings)
+    assert [(item.line, item.message.split("' ", 1)[1]) for item in findings] == [
+        (5, "GFX_swapped texture is 38x51, not 156x210"),
+        (5, "GFX_swapped_small texture is 156x210, not 38x51"),
+        (6, "has no GFX_lonely_small sprite"),
+        (7, "has no GFX_absent_small sprite"),
+        (7, "GFX_absent texture 'gfx/leaders/absent.dds' was not found"),
+        (8, "is not defined in interface/*.gfx"),
+        (9, "is a raw path; use a GFX_ sprite"),
+    ]
+
+
+def test_commander_portrait_sizes_are_skipped_without_the_art(tmp_path):
+    (tmp_path / ".gfx-paths").write_bytes(
+        b"gfx/leaders/packaged.dds\0gfx/leaders/packaged_small.dds\0"
+    )
+    _write_gfx(
+        tmp_path,
+        "portraits.gfx",
+        _sprite("GFX_packaged", "gfx/leaders/packaged.dds"),
+        _sprite("GFX_packaged_small", "gfx/leaders/packaged_small.dds"),
+    )
+    _write(
+        tmp_path / "portraits" / "00_portraits.txt",
+        'continent = { navy = { male = { "GFX_packaged" } } }\n',
+    )
+    validator = _validator(tmp_path, workers=1, no_cache=True)
+    validator._build_gfx_definitions()
+    validator._check_commander_portraits()
+    assert _categories(validator, "commander-portrait") == []
