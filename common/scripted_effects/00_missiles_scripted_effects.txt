@@ -751,7 +751,58 @@ check_sat_systems_min_sat_num = {
 	}
 }
 
+# Effect: collect_satellite_recipient
+# Purpose: Keep each existing country once in treaty order
+# Output: temp_satellite_recipients
+# Parameters:
+# - satellite_recipient: Country ID from the current treaty list
+collect_satellite_recipient = {
+	if = {
+		limit = {
+			NOT = { check_variable = { satellite_recipient = 0 } }
+			var:satellite_recipient = { exists = yes }
+			NOT = { is_in_array = { temp_satellite_recipients = satellite_recipient } }
+		}
+		add_to_temp_array = { temp_satellite_recipients = satellite_recipient }
+	}
+}
+
 update_GNSS_system_stats = {
+	if = {
+		limit = { check_variable = { GNSS_mil_treaty_array^num > 0 } }
+		clear_temp_array = temp_satellite_recipients
+		for_each_loop = {
+			array = GNSS_mil_treaty_array
+			value = satellite_recipient
+			collect_satellite_recipient = yes
+		}
+		if = {
+			limit = { check_variable = { temp_satellite_recipients^num < GNSS_mil_treaty_array^num } }
+			clear_array = GNSS_mil_treaty_array
+			for_each_loop = {
+				array = temp_satellite_recipients
+				add_to_array = { GNSS_mil_treaty_array = v }
+			}
+		}
+	}
+	if = {
+		limit = { check_variable = { GNSS_civ_treaty_array^num > 0 } }
+		clear_temp_array = temp_satellite_recipients
+		for_each_loop = {
+			array = GNSS_civ_treaty_array
+			value = satellite_recipient
+			collect_satellite_recipient = yes
+		}
+		if = {
+			limit = { check_variable = { temp_satellite_recipients^num < GNSS_civ_treaty_array^num } }
+			clear_array = GNSS_civ_treaty_array
+			for_each_loop = {
+				array = temp_satellite_recipients
+				add_to_array = { GNSS_civ_treaty_array = v }
+			}
+		}
+	}
+
 	set_GNSS_local_idx = yes
 	### GNSS mil system
 	set_variable = {
@@ -850,6 +901,41 @@ update_GNSS_SBAS = {
 }
 
 update_COM_system_stats = {
+	if = {
+		limit = { check_variable = { COM_mil_treaty_array^num > 0 } }
+		clear_temp_array = temp_satellite_recipients
+		for_each_loop = {
+			array = COM_mil_treaty_array
+			value = satellite_recipient
+			collect_satellite_recipient = yes
+		}
+		if = {
+			limit = { check_variable = { temp_satellite_recipients^num < COM_mil_treaty_array^num } }
+			clear_array = COM_mil_treaty_array
+			for_each_loop = {
+				array = temp_satellite_recipients
+				add_to_array = { COM_mil_treaty_array = v }
+			}
+		}
+	}
+	if = {
+		limit = { check_variable = { COM_civ_treaty_array^num > 0 } }
+		clear_temp_array = temp_satellite_recipients
+		for_each_loop = {
+			array = COM_civ_treaty_array
+			value = satellite_recipient
+			collect_satellite_recipient = yes
+		}
+		if = {
+			limit = { check_variable = { temp_satellite_recipients^num < COM_civ_treaty_array^num } }
+			clear_array = COM_civ_treaty_array
+			for_each_loop = {
+				array = temp_satellite_recipients
+				add_to_array = { COM_civ_treaty_array = v }
+			}
+		}
+	}
+
 	set_COM_local_idx = yes
 	set_variable = { var_COM_mil_sat_system_num = 0 }
 	set_variable = { var_COM_mil_receiver_cap = 0 }
@@ -1037,6 +1123,41 @@ add_treaty_COM_civ_receiver_num = {
 # Effect: update_SPY_system_stats
 # Purpose: Updates the Reconnaissance Satellite System variables and values
 update_SPY_system_stats = {
+	if = {
+		limit = { check_variable = { SPY_mil_treaty_array^num > 0 } }
+		clear_temp_array = temp_satellite_recipients
+		for_each_loop = {
+			array = SPY_mil_treaty_array
+			value = satellite_recipient
+			collect_satellite_recipient = yes
+		}
+		if = {
+			limit = { check_variable = { temp_satellite_recipients^num < SPY_mil_treaty_array^num } }
+			clear_array = SPY_mil_treaty_array
+			for_each_loop = {
+				array = temp_satellite_recipients
+				add_to_array = { SPY_mil_treaty_array = v }
+			}
+		}
+	}
+	if = {
+		limit = { check_variable = { SPY_civ_treaty_array^num > 0 } }
+		clear_temp_array = temp_satellite_recipients
+		for_each_loop = {
+			array = SPY_civ_treaty_array
+			value = satellite_recipient
+			collect_satellite_recipient = yes
+		}
+		if = {
+			limit = { check_variable = { temp_satellite_recipients^num < SPY_civ_treaty_array^num } }
+			clear_array = SPY_civ_treaty_array
+			for_each_loop = {
+				array = temp_satellite_recipients
+				add_to_array = { SPY_civ_treaty_array = v }
+			}
+		}
+	}
+
 	set_SPY_local_idx = yes
 	### SPY mil system
 	set_variable = {
