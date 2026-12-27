@@ -4,6 +4,9 @@
 Run the steps in order. Work happens in
 .optimise-model/<run>/ and nothing in gfx/ changes until `apply`.
 
+    bindings ENTITY          resolve models, materials, states and animation clips
+    coverage MANIFEST        screen samples from assigned clips
+    detail SOURCE CANDIDATE  compare protected regions and visible layers
     prepare INPUT...         resolve meshes, drop identical copies, make batches
     optimise RUN             repair and simplify to the triangle budget
     render RUN               Blender renders, metrics and one before/after sheet
@@ -22,7 +25,6 @@ import hashlib
 import json
 import math
 import os
-import re
 import shutil
 import subprocess
 import sys
@@ -31,8 +33,12 @@ from collections import ChainMap
 from pathlib import Path
 
 import audit_models
+import mesh_bindings
+import mesh_detail
 import mesh_pack
+import mesh_reuse
 import mesh_review
+import mesh_snapshot
 import model_standards
 import numpy as np
 import optimize_mesh
@@ -79,19 +85,6 @@ def limit_of(item):
     return item.get("limit") or math.ceil(item["budget"] * (1 + BUDGET_MARGIN))
 
 
-def _pdxmesh_files():
-    files = {}
-    pattern = re.compile(
-        r'pdxmesh\s*=\s*\{[^{}]*?name\s*=\s*"([^"]+)"[^{}]*?file\s*=\s*"([^"]+\.mesh)"',
-        re.IGNORECASE | re.DOTALL,
-    )
-    for gfx in (REPO_ROOT / "gfx").rglob("*.gfx"):
-        text = gfx.read_text(encoding="utf-8-sig", errors="replace")
-        for name, file in pattern.findall(text):
-            files.setdefault(name.lower(), file.replace("\\", "/"))
-    return files
-
-
 def resolve(inputs):
     """Repo-relative .mesh paths for the inputs, in order, without repeats."""
     found, names = [], None
@@ -100,7 +93,7 @@ def resolve(inputs):
         path = next((p for p in candidates if p.exists()), None)
         if path is None:
             if names is None:
-                names = _pdxmesh_files()
+                names = mesh_bindings.pdxmesh_files(REPO_ROOT)
             mesh = names.get(item.lower())
             if mesh is None or not (REPO_ROOT / mesh).is_file():
                 raise SystemExit(f"Not a mesh, folder or pdxmesh name: {item}")
@@ -194,9 +187,13 @@ def prepare(args):
         if triangles <= limit:
             skipped.append(f"{rel_path}: {triangles} triangles, within {limit}")
             continue
-        key = geometry_key(root)
+        key = (geometry_key(root), limit)
         if key in by_key:
+            snapshot = run / "before" / rel_path
+            snapshot.parent.mkdir(parents=True, exist_ok=True)
+            snapshot.write_bytes(data)
             by_key[key]["copies"].append(rel_path)
+            by_key[key]["source_hashes"][rel_path] = mesh_snapshot.digest(data)
             continue
         stem = Path(rel_path).stem
         taken = {i["id"] for i in items}
@@ -210,6 +207,7 @@ def prepare(args):
             "id": item_id,
             "rel": rel_path,
             "copies": [],
+            "source_hashes": {rel_path: mesh_snapshot.digest(data)},
             "category": category(rel_path),
             "budget": target,
             "limit": limit,
@@ -335,7 +333,7 @@ def _after_hash(run, item):
     return hashlib.sha256((run / "after" / item["rel"]).read_bytes()).hexdigest()
 
 
-def measure(run, item, texture_checks):
+def measure(run, item, texture_checks, snapshot):
     """Metrics for one model, saved to metrics/<id>.json."""
     from PIL import Image
 
@@ -344,6 +342,8 @@ def measure(run, item, texture_checks):
     metrics = {
         "triangles": [item["triangles_before"], item["triangles_after"]],
         "after_sha256": _after_hash(run, item),
+        "inputs": snapshot,
+        "expected_outputs": {item["rel"]: snapshot["after"]["mesh"]},
         "budget": item["budget"],
         "topology": [mesh_review.topology(p, t) for p, t, _ in shapes],
         "uv": [mesh_review.uv_report(*s) for s in shapes],
@@ -529,6 +529,67 @@ def compose_sheet(run, item, metrics):
     return path
 
 
+def _render_files(out, label):
+    return [
+        out / f"{label}_checks.json",
+        *(out / f"{label}_{v[0]}.png" for v in mesh_pack.VIEWS),
+    ]
+
+
+def _reference_hashes(out):
+    files = _render_files(out, "before")
+    return {p.name: mesh_snapshot.file_hash(p) for p in files if p.is_file()}
+
+
+def _review_rows(run, items, *, stage=False):
+    """Optimize geometry once. Render distinct materials and rigs independently."""
+    rows = []
+    for item in items:
+        mesh_snapshot.sources(REPO_ROOT, run, item)
+        group = mesh_snapshot.targets(item)
+        for number, rel_path in enumerate(group):
+            row = dict(
+                item,
+                rel=rel_path,
+                copies=[],
+                group=group,
+                source_hashes={rel_path: item["source_hashes"][rel_path]},
+                primary=item["id"],
+            )
+            if number:
+                row["id"] = item["id"] + "-copy-" + str(number)
+                row.pop("reference_files", None)
+                row.pop("original_key", None)
+                cache = item.get("copy_cache", {}).get(rel_path, {})
+                for key in ("reference_files", "original_key"):
+                    if key in cache:
+                        row[key] = cache[key]
+                if stage:
+                    source = pdx_mesh.parse((run / "before" / rel_path).read_bytes())
+                    candidate = pdx_mesh.parse(
+                        (run / "after" / item["rel"]).read_bytes()
+                    )
+                    target = run / "after" / rel_path
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_bytes(pdx_mesh.write(transplant(candidate, source)))
+            rows.append(row)
+    if len({row["id"] for row in rows}) != len(rows):
+        raise ValueError("duplicate review ID")
+    return rows
+
+
+def _evidence(run, row, snapshots):
+    primary = row["primary"]
+    if primary != row["id"] and mesh_snapshot.equivalent(
+        snapshots[primary], snapshots[row["id"]]
+    ):
+        return {
+            "id": primary,
+            "sha256": mesh_snapshot.file_hash(run / "metrics" / f"{primary}.json"),
+        }
+    return None
+
+
 def render(args):
     run = run_dir(args.run)
     manifest = load(run)
@@ -543,6 +604,18 @@ def render(args):
     texture_checks = {}
     shared = mesh_review.texture_index(REPO_ROOT / "gfx")
     for item in items:
+        if any(v[0] not in item["frame"]["views"] for v in mesh_pack.VIEWS):
+            source = pdx_mesh.parse((run / "before" / item["rel"]).read_bytes())
+            item["frame"] = mesh_pack.frame(mesh_review.geometry(source)[0])
+    parents = {item["id"]: item for item in items}
+    items = _review_rows(run, items, stage=True)
+    renderer = blender_path()
+    snapshots = mesh_snapshot.capture(REPO_ROOT, run, items, renderer, shared)
+    for item in items:
+        if item["primary"] != item["id"] and mesh_snapshot.equivalent(
+            snapshots[item["primary"]], snapshots[item["id"]]
+        ):
+            continue
         out = run / "renders" / item["id"]
         source = (REPO_ROOT / item["rel"]).parent
         local = {p.name.lower(): p for p in source.glob("*.dds", case_sensitive=False)}
@@ -555,11 +628,11 @@ def render(args):
                 root, path, index
             )
             if side == "before":
-                views = [v[0] for v in mesh_pack.VIEWS]
-                if not all(name in item["frame"]["views"] for name in views):
-                    item["frame"] = mesh_pack.frame(mesh_review.geometry(root)[0])
-                elif (out / "before_checks.json").is_file() and all(
-                    (out / f"before_{name}.png").is_file() for name in views
+                if (
+                    item.get("original_key")
+                    == mesh_snapshot.original_key(snapshots[item["id"]])
+                    and item.get("reference_files") == _reference_hashes(out)
+                    and len(item["reference_files"]) == len(mesh_pack.VIEWS) + 1
                 ):
                     continue
             jobs.append(
@@ -571,13 +644,17 @@ def render(args):
                     "label": side,
                 }
             )
+    # A failed or partial Blender invocation must never certify an older render.
+    for job in jobs:
+        for image in _render_files(Path(job["out"]), job["label"]):
+            image.unlink(missing_ok=True)
     spec = run / "render_jobs.json"
     write(spec, json.dumps({"size": mesh_review.CLOSEUP, "jobs": jobs}))
     script = Path(__file__).resolve().parent / "blender_pdx.py"
     try:
         result = subprocess.run(
             [
-                blender_path(),
+                renderer,
                 "-b",
                 "--factory-startup",
                 "--python",
@@ -595,12 +672,49 @@ def render(args):
         raise SystemExit(
             f"Blender render took over {RENDER_TIMEOUT} s: stopped"
         ) from None
-    if result.returncode or "Traceback" in result.stdout + result.stderr:
+    if (
+        result.returncode
+        or "Traceback" in result.stdout + result.stderr
+        or any(
+            not image.is_file()
+            for job in jobs
+            for image in _render_files(Path(job["out"]), job["label"])
+        )
+    ):
         print(result.stdout[-3000:], result.stderr[-3000:], file=sys.stderr)
         raise SystemExit("Blender render failed")
+    current = mesh_snapshot.capture(
+        REPO_ROOT, run, items, renderer, mesh_review.texture_index(REPO_ROOT / "gfx")
+    )
+    if current != snapshots:
+        raise SystemExit("Inputs changed while rendering. Run render again.")
     for item in items:
-        metrics = measure(run, item, texture_checks[item["id"]])
-        item["status"] = "rendered"
+        snapshot = snapshots[item["id"]]
+        parent = parents[item["primary"]]
+        evidence = _evidence(run, item, snapshots)
+        if evidence:
+            metrics = _read_json(run / "metrics" / f"{item['primary']}.json")
+            metrics.update(
+                inputs=snapshot,
+                shared_evidence=evidence,
+                expected_outputs={item["rel"]: snapshot["after"]["mesh"]},
+            )
+            write(run / "metrics" / f"{item['id']}.json", json.dumps(metrics, indent=1))
+            print(
+                f"{item['rel']}: identical static review inputs, shared sheet {item['primary']}"
+            )
+            continue
+        metrics = measure(run, item, texture_checks[item["id"]], snapshot)
+        cache = {
+            "original_key": mesh_snapshot.original_key(snapshot),
+            "reference_files": _reference_hashes(run / "renders" / item["id"]),
+        }
+        if parent["id"] == item["id"]:
+            parent.update(
+                cache, status="rendered", triangles_after=item["triangles_after"]
+            )
+        else:
+            parent.setdefault("copy_cache", {})[item["rel"]] = cache
         sheet = compose_sheet(run, item, metrics)
         print(
             f"{item['id']}: {sheet}  silhouette {metrics['silhouette_iou_min']}"
@@ -626,55 +740,144 @@ def transplant(source_root, target_root):
     return target_root
 
 
+def _preflight(run, item, snapshots, outputs):
+    current = snapshots[item["id"]]
+    rel = item["rel"]
+    metrics_path = run / "metrics" / f"{item['id']}.json"
+    metrics = _read_json(metrics_path)
+    if metrics.get("shared_evidence") != _evidence(run, item, snapshots):
+        raise ValueError(f"{rel}: missing or stale shared evidence")
+    if metrics.get("after_sha256") != current["after"]["mesh"]:
+        raise ValueError(f"{rel} changed since its review: run render again")
+    if metrics.get("check_failures") != []:
+        raise ValueError(
+            f"{rel}: " + "; ".join(metrics.get("check_failures") or ["missing checks"])
+        )
+    if not metrics.get("inputs"):
+        raise ValueError("missing review provenance: run render again")
+    stale = mesh_snapshot.changed(metrics["inputs"], current)
+    if stale:
+        raise ValueError("changed since review: " + ", ".join(stale))
+    before = pdx_mesh.parse((run / "before" / rel).read_bytes())
+    data = (run / "after" / rel).read_bytes()
+    if mesh_snapshot.digest(data) != current["after"]["mesh"]:
+        raise ValueError(f"candidate changed during preflight: {rel}")
+    after = pdx_mesh.parse(data)
+    primary = item["group"][0]
+    if rel != primary:
+        original = pdx_mesh.parse((run / "before" / primary).read_bytes())
+        if geometry_key(before) != geometry_key(original):
+            raise ValueError(f"{rel} geometry differs from primary")
+        projected = transplant(
+            pdx_mesh.parse(outputs[primary]),
+            pdx_mesh.parse((REPO_ROOT / rel).read_bytes()),
+        )
+        if pdx_mesh.write(projected) != data:
+            raise ValueError(f"{rel}: reviewed copy differs from current transplant")
+    problems = mesh_review.integrity(before, after)
+    if problems:
+        raise ValueError(f"{rel}: {'; '.join(problems)}")
+    if mesh_snapshot.digest(data) != metrics.get("expected_outputs", {}).get(rel):
+        raise ValueError(f"{rel}: output differs from reviewed bytes")
+    outputs[rel] = data
+
+
 def apply(args):
     run = run_dir(args.run)
     manifest = load(run)
-    written, failed = [], []
-    for item in selected(manifest, ids=args.ids):
-        before = pdx_mesh.parse((run / "before" / item["rel"]).read_bytes())
-        after = pdx_mesh.parse((run / "after" / item["rel"]).read_bytes())
-        outputs = {item["rel"]: (before, after)}
-        for copy in item["copies"]:
-            original = pdx_mesh.parse((REPO_ROOT / copy).read_bytes())
-            changed = transplant(after, pdx_mesh.parse((REPO_ROOT / copy).read_bytes()))
-            outputs[copy] = (original, changed)
-        problems = {p: mesh_review.integrity(b, a) for p, (b, a) in outputs.items()}
-        problems = {p: found for p, found in problems.items() if found}
-        metrics_path = run / "metrics" / f"{item['id']}.json"
-        if not metrics_path.exists():
-            problems[item["rel"]] = ["not reviewed yet: run render first"]
-        else:
-            metrics = _read_json(metrics_path)
-            if metrics.get("after_sha256") != _after_hash(run, item):
-                problems[item["rel"]] = ["changed since its review: run render again"]
-            elif metrics.get("check_failures"):
-                problems[item["rel"]] = metrics["check_failures"]
-        if problems:
-            failed.append(item["id"])
-            for path, found in problems.items():
-                print(f"{item['id']}: NOT applied, {path}: {'; '.join(found)}")
-            continue
-        for path, (_, root) in outputs.items():
-            (REPO_ROOT / path).write_bytes(pdx_mesh.write(root))
-            written.append(path)
-        item["status"] = "applied"
-    save(run, manifest)
-    missing = set(args.ids) - {i["id"] for i in manifest["items"]}
-    for name in sorted(missing):
-        print(f"{name}: not in this run")
-    for item in selected(manifest, ids=args.ids):
-        if item["status"] == "applied" and item["triangles_after"] > item["budget"]:
-            print(
-                f"{item['id']}: {item['triangles_after']} triangles, within the margin"
-                f" over budget {item['budget']}"
+    items = selected(manifest, ids=args.ids)
+    missing = set(args.ids) - {i["id"] for i in items}
+    if missing:
+        for name in sorted(missing):
+            print(f"{name}: not in this run")
+        return 1
+    outputs = {}
+    try:
+        rows = _review_rows(run, items)
+        for row in rows:
+            if not (run / "metrics" / f"{row['id']}.json").is_file():
+                raise ValueError(f"{row['rel']} not reviewed yet: run render first")
+        snapshots = mesh_snapshot.capture(
+            REPO_ROOT,
+            run,
+            rows,
+            blender_path(),
+            mesh_review.texture_index(REPO_ROOT / "gfx"),
+        )
+        for row in rows:
+            _preflight(run, row, snapshots, outputs)
+        latest = mesh_snapshot.capture(
+            REPO_ROOT,
+            run,
+            rows,
+            blender_path(),
+            mesh_review.texture_index(REPO_ROOT / "gfx"),
+        )
+        if latest != snapshots:
+            raise ValueError(
+                "changed during preflight: "
+                + ", ".join(mesh_snapshot.changed(snapshots, latest))
             )
-    if written:
-        _, findings = audit_models.run([REPO_ROOT / p for p in written])
-        for path in written:
-            notes = findings.get(path, [])
-            print(f"{path}: {'; '.join(notes) if notes else 'audit clean'}")
-        print(f"{len(written)} files written, {len(findings)} with audit findings")
-    return 1 if failed or missing else 0
+    except (OSError, ValueError, KeyError, IndexError) as exc:
+        print(f"NOT applied: {exc}")
+        return 1
+    if args.verify_only:
+        print(f"Verified {len(outputs)} files. No writes.")
+        return 0
+    for path, data in outputs.items():
+        (REPO_ROOT / path).write_bytes(data)
+    for item in items:
+        item["status"] = "applied"
+        if item["triangles_after"] > item["budget"]:
+            print(
+                f"{item['id']}: {item['triangles_after']} triangles, within the margin over budget {item['budget']}"
+            )
+    save(run, manifest)
+    _, findings = audit_models.run([REPO_ROOT / p for p in outputs])
+    for path in outputs:
+        notes = findings.get(path, [])
+        print(f"{path}: {'; '.join(notes) if notes else 'audit clean'}")
+    print(f"{len(outputs)} files written, {len(findings)} with audit findings")
+    return 0
+
+
+def diagnostics(args, original, result, index, duplicates):
+    """These reports are advisory, independent of the existing integrity gate."""
+    report = {}
+    if args.cache_sweep:
+        report["cache_sweep"] = mesh_reuse.compare(original, result, args.cache_sweep)
+    if ((args.clip or args.socket_joint) and not args.skin_seams) or (
+        args.sample and not args.clip
+    ):
+        raise ValueError("use --skin-seams with --clip FILE and optional --sample N")
+    if args.skin_seams:
+        import mesh_seams
+
+        report["skin_seams"] = mesh_seams.compare(
+            original, result, args.clip, args.sample, args.socket_joint
+        )
+    if args.preserve_charts:
+        import mesh_charts
+
+        report["charts"] = mesh_charts.compare(original, result)
+    if args.components or args.contacts:
+        import mesh_components
+
+        report["components"] = mesh_components.compare(
+            original, result, contacts=args.contacts
+        )
+    if args.bindings and not args.texture_diff:
+        raise ValueError("--bindings requires --texture-diff")
+    if args.texture_diff:
+        import mesh_textures
+
+        report["textures"] = mesh_textures.compare(
+            [(Path(args.original), original), (Path(args.result), result)],
+            index,
+            args.bindings,
+            duplicates,
+        )
+    return report
 
 
 def check(args):
@@ -685,15 +888,28 @@ def check(args):
         try:
             root = pdx_mesh.parse(Path(path).read_bytes())
         except (OSError, pdx_mesh.MeshParseError) as exc:
-            print(f"FAILED: {path}: {exc}")
+            message = f"{path}: {exc}"
+            print(
+                json.dumps({"failures": [message]})
+                if args.json
+                else f"FAILED: {message}"
+            )
             return 1
         findings = audit_models.mesh_findings(root)
         if audit_models.unsafe_geometry(findings):
-            for name, count in sorted(findings.items()):
-                print(f"FAILED: {path}: broken mesh data: {name} x{count}")
+            messages = [
+                f"{path}: broken mesh data: {name} x{count}"
+                for name, count in sorted(findings.items())
+            ]
+            print(
+                json.dumps({"failures": messages})
+                if args.json
+                else "\n".join(f"FAILED: {m}" for m in messages)
+            )
             return 1
         meshes.append((path, root, findings))
-    index = mesh_review.texture_index(REPO_ROOT / "gfx")
+    duplicates = {} if args.texture_diff and not args.bindings else None
+    index = mesh_review.texture_index(REPO_ROOT / "gfx", duplicates=duplicates)
     sides = []
     for path, root, _ in meshes:
         positions, triangles, uv = mesh_review.geometry(root)
@@ -702,7 +918,7 @@ def check(args):
         found.update(mesh_review.texture_report(root, path, index))
         sides.append(found)
     before, after = sides
-    for key in ("triangles", *WEIGHT_KEYS):
+    for key in (() if args.json else ("triangles", *WEIGHT_KEYS)):
         values = ["unknown" if s[key] is None else f"{s[key]:,}" for s in sides]
         print(f"{key:>22}: {values[0]:>12} -> {values[1]:>12}")
     (_, original, _), (_, result, broken) = meshes
@@ -711,6 +927,21 @@ def check(args):
         f"broken mesh data: {name} x{count}" for name, count in sorted(broken.items())
     ]
     problems += mesh_review.weight_failures(before, after)
+    try:
+        advisory = diagnostics(args, original, result, index, duplicates)
+    except (OSError, ValueError, KeyError, IndexError, AttributeError) as exc:
+        raise SystemExit(f"Cannot run diagnostics: {exc}") from exc
+    if args.json:
+        print(
+            json.dumps(
+                {"before": before, "after": after, "failures": problems, **advisory},
+                indent=2,
+                allow_nan=False,
+            )
+        )
+        return int(bool(problems))
+    if advisory:
+        print(json.dumps(advisory, indent=2, allow_nan=False))
     for problem in problems:
         print(f"FAILED: {problem}")
     if not problems:
@@ -720,6 +951,26 @@ def check(args):
 
 def pose(args):
     import mesh_pose
+
+    if args.bindings and args.all_assigned:
+        if args.clip or args.sample is not None or args.meshes:
+            raise SystemExit(
+                "assigned coverage takes --compare FILE, not a substitute clip or positional arguments"
+            )
+        args.meshes = args.compare
+        return mesh_bindings.coverage_handler(args)
+    if (
+        args.bindings
+        or args.all_assigned
+        or args.compare
+        or args.require_complete
+        or not args.clip
+        or args.sample is None
+        or not args.meshes
+    ):
+        raise SystemExit(
+            "pose needs CLIP SAMPLE MESH... or --bindings FILE --all-assigned"
+        )
 
     try:
         report = mesh_pose.review(
@@ -734,6 +985,8 @@ def pose(args):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
     commands = parser.add_subparsers(dest="command", required=True)
+    mesh_bindings.register(commands, REPO_ROOT)
+    mesh_detail.register(commands)
     step = commands.add_parser("prepare")
     step.add_argument("inputs", nargs="+")
     step.add_argument("--run", help="run name (default: a timestamp)")
@@ -749,16 +1002,74 @@ def main(argv=None):
     step = commands.add_parser("apply")
     step.add_argument("run")
     step.add_argument("ids", nargs="+")
+    step.add_argument(
+        "--verify-only",
+        action="store_true",
+        help="run all preflight checks without writing anything",
+    )
     step.set_defaults(handler=apply)
     step = commands.add_parser("check")
     step.add_argument("original")
     step.add_argument("result")
+    step.add_argument("--json", action="store_true", help="print a single JSON report")
+    step.add_argument(
+        "--preserve-charts",
+        action="store_true",
+        help="compare UV islands and tangent frames",
+    )
+    step.add_argument(
+        "--components", action="store_true", help="compare connected pieces"
+    )
+    step.add_argument(
+        "--contacts", action="store_true", help="also compare contacts between pieces"
+    )
+    step.add_argument(
+        "--skin-seams", action="store_true", help="compare full coincident skin weights"
+    )
+    step.add_argument(
+        "--socket-joint",
+        action="append",
+        help="report corners influenced by this named socket joint (repeatable)",
+    )
+    step.add_argument("--clip", help="also measure separation on this clip")
+    step.add_argument(
+        "--sample",
+        type=int,
+        action="append",
+        help="clip sample, repeatable (default 0)",
+    )
+    step.add_argument(
+        "--cache-sweep",
+        type=mesh_reuse.capacities,
+        metavar="8,16,32",
+        help="simulate cold FIFO/LRU caches per draw",
+    )
+    step.add_argument(
+        "--texture-diff",
+        action="store_true",
+        help="compare DDS slots, channels and stored mip levels",
+    )
+    step.add_argument(
+        "--bindings",
+        nargs=2,
+        metavar=("SOURCE_JSON", "RESULT_JSON"),
+        help="effective binding reports for --texture-diff",
+    )
     step.set_defaults(handler=check)
     step = commands.add_parser("pose", help="advisory opaque geometry comparison")
-    step.add_argument("clip", help="local .anim with matching joints")
-    step.add_argument("sample", type=int, help="zero-based frame number")
+    step.add_argument("--bindings", help="binding report for --all-assigned")
+    step.add_argument("--all-assigned", action="store_true")
     step.add_argument(
-        "meshes", nargs="+", help="original first, then comparison meshes"
+        "--compare",
+        action="append",
+        help="also pose this candidate against the primary mesh on assigned clips",
+    )
+    step.add_argument("--require-complete", action="store_true")
+    step.add_argument("--max-samples", type=int, default=3)
+    step.add_argument("clip", nargs="?", help="local .anim with matching joints")
+    step.add_argument("sample", nargs="?", type=int, help="zero-based frame number")
+    step.add_argument(
+        "meshes", nargs="*", help="original first, then comparison meshes"
     )
     step.add_argument(
         "--view", choices=[v[0] for v in mesh_pack.VIEWS], default="front"
@@ -773,7 +1084,10 @@ def main(argv=None):
     )
     step.set_defaults(handler=pose)
     args = parser.parse_args(argv)
-    return args.handler(args)
+    try:
+        return args.handler(args)
+    except (OSError, ValueError, pdx_mesh.MeshParseError) as exc:
+        raise SystemExit(f"{args.command}: {exc}") from exc
 
 
 if __name__ == "__main__":

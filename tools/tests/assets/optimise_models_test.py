@@ -11,6 +11,8 @@ np = pytest.importorskip("numpy")
 pytest.importorskip("scipy")
 
 import mesh_pack
+import mesh_review
+import mesh_snapshot
 import model_standards
 import optimise_models
 import pdx_mesh
@@ -56,6 +58,7 @@ def repo(tmp_path, monkeypatch):
     monkeypatch.setattr(model_standards, "TRIANGLE_TARGETS", (("/weapons/", 1000),))
     monkeypatch.setattr(optimise_models, "REPO_ROOT", tmp_path)
     monkeypatch.setattr(optimise_models, "RUNS", tmp_path / ".optimise-model")
+    monkeypatch.setattr(optimise_models, "blender_path", lambda: "fixture-blender")
     folder = tmp_path / "gfx/models/units/weapons"
     folder.mkdir(parents=True)
     heavy = mesh_plate(cells=24)
@@ -67,6 +70,7 @@ def repo(tmp_path, monkeypatch):
     for name, root in files.items():
         (folder / name).write_bytes(pdx_mesh.write(root))
     (folder / "rifle.dds").write_bytes(dds_texture(8, 8, body=bytes(32)))
+    (folder / "rifle_snow.dds").write_bytes(dds_texture(8, 8, body=b"S" * 32))
     return tmp_path
 
 
@@ -106,12 +110,28 @@ def test_prepare_makes_batches_per_category(repo):
 
 def _reviewed(run, failures):
     (run / "metrics").mkdir(exist_ok=True)
-    after = run / "after/gfx/models/units/weapons/rifle.mesh"
-    metrics = {
-        "after_sha256": hashlib.sha256(after.read_bytes()).hexdigest(),
-        "check_failures": failures,
-    }
-    (run / "metrics" / "rifle.json").write_text(json.dumps(metrics))
+    root = optimise_models.REPO_ROOT
+    rows = optimise_models._review_rows(
+        run, optimise_models.load(run)["items"], stage=True
+    )
+    snapshots = mesh_snapshot.capture(
+        root,
+        run,
+        rows,
+        optimise_models.blender_path(),
+        mesh_review.texture_index(root / "gfx"),
+    )
+    for row in rows:
+        sha = hashlib.sha256((run / "after" / row["rel"]).read_bytes()).hexdigest()
+        metrics = {
+            "inputs": snapshots[row["id"]],
+            "expected_outputs": {row["rel"]: sha},
+            "after_sha256": sha,
+            "check_failures": failures,
+        }
+        (run / "metrics" / f"{row['id']}.json").write_bytes(
+            json.dumps(metrics).encode()
+        )
 
 
 def test_apply_writes_the_model_and_its_twin_and_refuses_broken_ones(repo, capsys):
@@ -266,7 +286,7 @@ def test_render_measures_each_model_and_renders_the_original_once(
     assert _manifest_item(optimised)["status"] == "rendered"
     optimise_models.main(["render", "t"])
     jobs = json.loads((optimised / "render_jobs.json").read_text())["jobs"]
-    assert [job["label"] for job in jobs] == ["after"]
+    assert [job["label"] for job in jobs] == ["after", "after"]
 
 
 def test_render_rebuilds_an_incomplete_set_of_views(optimised, monkeypatch):
@@ -281,7 +301,7 @@ def test_render_rebuilds_an_incomplete_set_of_views(optimised, monkeypatch):
     (out / "before_checks.json").write_text("{}")
     assert optimise_models.main(["render", "t"]) == 0
     jobs = json.loads((optimised / "render_jobs.json").read_text())["jobs"]
-    assert [job["label"] for job in jobs] == ["before", "after"]
+    assert [job["label"] for job in jobs] == ["before", "after"] * 2
     assert all("left" in job["frame"]["views"] for job in jobs)
 
 
@@ -426,3 +446,248 @@ def test_check_does_not_treat_unknown_texture_cost_as_zero(
     assert optimise_models.main(["check", str(mesh), str(mesh)]) == 1
     output = capsys.readouterr().out
     assert "texture memory unknown" in output and message in output
+
+
+def _review(optimised, monkeypatch):
+    monkeypatch.setattr(subprocess, "run", _fake_run([], _blender))
+    assert optimise_models.main(["render", "t"]) == 0
+    return _manifest_item(optimised)
+
+
+def _tree_bytes(root):
+    return {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()}
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        "none",
+        "source",
+        "snapshot",
+        "copy",
+        "texture",
+        "expected_output",
+        "copy_texture",
+        "candidate_texture",
+        "camera",
+        "renderer",
+        "size",
+        "binding",
+        "missing",
+        "unknown",
+        "legacy",
+    ],
+)
+def test_whole_selection_preflight(optimised, repo, monkeypatch, change, capsys):
+    item = _review(optimised, monkeypatch)
+    target = repo / item["rel"]
+    argv = ["apply", "t", item["id"]]
+    if change == "copy":
+        (repo / item["copies"][0]).write_bytes(mesh_bytes(mesh_plate(cells=3)))
+    elif change == "source":
+        target.write_bytes(b"other worker")
+    elif change == "snapshot":
+        (optimised / "before" / item["rel"]).write_bytes(b"changed review source")
+    elif change == "texture":
+        target.with_suffix(".dds").write_bytes(dds_texture(8, 8, body=b"X" * 32))
+    elif change == "expected_output":
+        path = optimised / "metrics/rifle-copy-1.json"
+        metrics = json.loads(path.read_bytes())
+        metrics["expected_outputs"][item["copies"][0]] = "stale"
+        path.write_bytes(json.dumps(metrics).encode())
+    elif change == "copy_texture":
+        (repo / item["copies"][0]).with_suffix(".dds").unlink()
+    elif change == "candidate_texture":
+        (optimised / "after" / item["rel"]).with_suffix(".dds").write_bytes(b"new")
+    elif change == "camera":
+        manifest = optimise_models.load(optimised)
+        manifest["items"][0]["frame"]["radius"] *= 2
+        optimise_models.save(optimised, manifest)
+    elif change == "renderer":
+        monkeypatch.setattr(optimise_models, "blender_path", lambda: "another")
+    elif change == "size":
+        monkeypatch.setattr(mesh_review, "CLOSEUP", 777)
+    elif change == "binding":
+        folder = repo / "gfx/entities"
+        folder.mkdir()
+        with (folder / "new.gfx").open("w", encoding="utf-8", newline="") as out:
+            out.write(
+                'objectTypes={ pdxmesh={ name="prop" file="'
+                + item["rel"]
+                + '" meshsettings={ index=0 texture_normal="new.dds" } } }'
+            )
+    elif change == "missing":
+        target.unlink()
+    elif change == "unknown":
+        argv.append("not-selected")
+    elif change == "legacy":
+        manifest = optimise_models.load(optimised)
+        del manifest["items"][0]["source_hashes"]
+        optimise_models.save(optimised, manifest)
+    before = _tree_bytes(repo)
+    assert optimise_models.main([*argv, "--verify-only"]) == int(change != "none")
+    assert _tree_bytes(repo) == before
+    if change != "none":
+        assert optimise_models.main(argv) == 1
+        assert _tree_bytes(repo) == before
+    else:
+        assert "No writes" in capsys.readouterr().out
+        assert optimise_models.main(argv) == 0
+
+
+def test_render_invalidates_reference_on_texture_change(optimised, monkeypatch, repo):
+    item = _review(optimised, monkeypatch)
+    (repo / item["rel"]).with_suffix(".dds").write_bytes(
+        dds_texture(8, 8, body=b"z" * 32)
+    )
+    _review(optimised, monkeypatch)
+    jobs = json.loads((optimised / "render_jobs.json").read_bytes())["jobs"]
+    assert [j["label"] for j in jobs] == ["before", "after", "after"]
+
+
+def test_second_failed_item_prevents_first_write(repo, monkeypatch):
+    other = repo / "gfx/second.mesh"
+    other.write_bytes(mesh_bytes(mesh_plate(cells=24, offset=(3, 0, 0))))
+    assert (
+        optimise_models.main(
+            ["prepare", "weapons", str(other), "--run", "t", "--budget", "1000"]
+        )
+        == 0
+    )
+    run = repo / ".optimise-model/t"
+    manifest = optimise_models.load(run)
+    for item in manifest["items"]:
+        after = run / "after" / item["rel"]
+        after.parent.mkdir(parents=True, exist_ok=True)
+        root = mesh_root(mesh_plate(cells=5))
+        if item["rel"] != "gfx/second.mesh":
+            root = with_material(root, diff="rifle.dds")
+        after.write_bytes(pdx_mesh.write(root))
+        item["triangles_after"] = 51
+    optimise_models.save(run, manifest)
+    _review(run, monkeypatch)
+    other.write_bytes(b"concurrent edit")
+    before = _tree_bytes(repo)
+    assert optimise_models.main(["apply", "t", "rifle", "second"]) == 1
+    assert _tree_bytes(repo) == before
+
+
+def test_rebuild_corrupt_views_and_refuse_stale_renders(optimised, monkeypatch):
+    _review(optimised, monkeypatch)
+    (optimised / "renders/rifle/before_front.png").write_bytes(b"stale")
+    _review(optimised, monkeypatch)
+    jobs = json.loads((optimised / "render_jobs.json").read_bytes())["jobs"]
+    assert [j["label"] for j in jobs] == ["before", "after", "after"]
+    monkeypatch.setattr(subprocess, "run", _fake_run([]))
+    with pytest.raises(SystemExit, match="Blender render failed"):
+        optimise_models.main(["render", "t"])
+
+
+def test_json_missing_file(tmp_path, capsys):
+    assert (
+        optimise_models.main(["check", str(tmp_path / "missing"), "x", "--json"]) == 1
+    )
+    assert "missing" in json.loads(capsys.readouterr().out)["failures"][0]
+
+
+def test_positional_substitute_cannot_count_toward_assigned_coverage():
+    with pytest.raises(SystemExit, match="substitute clip"):
+        optimise_models.main(
+            [
+                "pose",
+                "other.anim",
+                "0",
+                "model.mesh",
+                "--bindings",
+                "entity.json",
+                "--all-assigned",
+            ]
+        )
+
+
+@pytest.mark.parametrize(
+    "case", ["same", "override", "clip_status", "unresolved", "unbound"]
+)
+def test_destination_requires_review_even_when_geometry_is_shared(
+    repo, monkeypatch, case
+):
+    folder = repo / "gfx/models"
+    model = mesh_bytes(mesh_plate(cells=8, spike=False))
+    paths = [folder / "a.mesh", folder / "b.mesh"]
+    declarations = []
+    for label, path in zip(("a", "b"), paths):
+        path.write_bytes(model)
+        slot = "other" if label == "b" and case == "override" else "default"
+        declarations.append(
+            f'pdxmesh={{ name={label} file="gfx/models/{label}.mesh" meshsettings={{index=0 texture_normal="{slot}.dds"}} }} entity={{name=prop_{label} pdxmesh={label}}}'
+        )
+    if case == "clip_status":
+        declarations[1] = declarations[1].replace(
+            "meshsettings=", "animation={id=motion type=wave_clip} meshsettings="
+        )
+    if case != "unresolved":
+        for i, name in enumerate(("default", "other")):
+            (folder / f"{name}.dds").write_bytes(
+                dds_texture(4, 4, mipmaps=3, body=bytes([i]) * 24)
+            )
+    if case != "unbound":
+        (folder / "props.gfx").write_bytes("\n".join(declarations).encode())
+    calls = []
+
+    def optimize(data, rel, backend, limit):
+        calls.append(rel)
+        smaller = mesh_plate(cells=4, spike=False)
+        smaller["p"] *= 2
+        return mesh_bytes(smaller), {"triangles_after": 32}
+
+    monkeypatch.setattr(optimise_models.optimize_mesh, "MeshoptBackend", lambda: None)
+    monkeypatch.setattr(optimise_models.optimize_mesh, "optimize_file", optimize)
+    assert (
+        optimise_models.main(
+            ["prepare", *map(str, paths), "--run", "t", "--budget", "64"]
+        )
+        == 0
+    )
+    assert optimise_models.main(["optimise", "t"]) == 0
+    assert calls == ["gfx/models/a.mesh"]
+    run = repo / ".optimise-model/t"
+    _review(run, monkeypatch)
+    jobs = json.loads((run / "render_jobs.json").read_bytes())["jobs"]
+    assert len(jobs) == (2 if case == "same" else 4)
+    primary = run / "metrics/a.json"
+    copy = run / "metrics/a-copy-1.json"
+    evidence = copy.read_bytes()
+    assert ("shared_evidence" in json.loads(evidence)) == (case == "same")
+    assert optimise_models.main(["apply", "t", "a", "--verify-only"]) == 0
+    for replacement in (None, primary.read_bytes()):
+        if replacement is None:
+            copy.unlink()
+        else:
+            copy.write_bytes(replacement)
+        before = _tree_bytes(repo)
+        for flags in (["--verify-only"], []):
+            assert optimise_models.main(["apply", "t", "a", *flags]) == 1
+            assert _tree_bytes(repo) == before
+    copy.write_bytes(evidence)
+    if case == "clip_status":
+        definition = folder / "actions.asset"
+        definition.write_bytes(
+            b"animation={name=wave_clip file=wave.anim} animation={name=wave_clip file=nod.anim}"
+        )
+        before = _tree_bytes(repo)
+        for flags in (["--verify-only"], []):
+            assert optimise_models.main(["apply", "t", "a", *flags]) == 1
+            assert _tree_bytes(repo) == before
+        definition.unlink()
+    assert optimise_models.main(["apply", "t", "a"]) == 0
+    assert paths[0].read_bytes() == paths[1].read_bytes() != model
+
+
+def test_failed_copy_gate_blocks_whole_group(optimised, repo, monkeypatch, capsys):
+    copy = repo / _manifest_item(optimised)["copies"][0]
+    copy.with_suffix(".dds").unlink()
+    _review(optimised, monkeypatch)
+    before = _tree_bytes(repo)
+    assert optimise_models.main(["apply", "t", "rifle"]) == 1
+    assert "rifle_snow.dds not found" in capsys.readouterr().out
+    assert before == _tree_bytes(repo)

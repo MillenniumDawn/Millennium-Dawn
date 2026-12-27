@@ -541,6 +541,9 @@ DDS conversion, GFX entry generation, texture and flag tools.
 | **resize_decision_icons.py**   | Resizes wrong-slot decision icon art in place or as a sibling sprite              |
 | **state_gfx.py**               | Extracts province colors from state files and renders them on the map             |
 
+See the [model review CLI guide](assets/model-review.md) for binding manifests, pose coverage,
+protected detail, exported mesh and DDS comparisons, and the apply preflight.
+
 The model tools read their limits from `model_standards.py`, which mirrors the
 [3D Model Performance Guidelines](../docs/src/content/resources/3d-model-performance-guidelines.md).
 `audit_models.py` only reports. `optimize_mesh.py` takes mesh files, never folders, and
