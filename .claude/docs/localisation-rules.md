@@ -83,8 +83,8 @@ game. Use the flag's own name, not the key's.
 Write getters in their documented spelling from
 `resources/documentation/loc_objects_documentation.md` (`GetNameWithFlag`, not
 `GetNamewithFlag`). An unknown getter (`GetAdj`) renders as nothing and logs no error.
-Tests cannot prove that dynamic text renders. After changing it, run the
-[Localisation Smoke Checklist](loc-smoke-checklist.md).
+Tests cannot prove that dynamic text renders. After changing it, check it in game and
+report the result in the PR.
 
 ## Color Codes
 
