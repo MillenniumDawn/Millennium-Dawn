@@ -51,6 +51,7 @@ _MESH_CASES = {
     ),
     "zero-area triangle": ({"tri": [0, 1, 2, 0, 0, 3]}, 2, {"zero_area_triangles": 1}),
     "index out of range": ({"tri": [0, 1, 9]}, 2, {"triangle_index_out_of_range": 1}),
+    "partial position": ({"p": [0] * 11}, 2, {"p_length_mismatch": 1}),
     "short uv array": ({"u0": [[0, 0]] * 3}, 2, {"u0_length_mismatch": 1}),
     "unweighted": (
         {"ix": _rows([0, -1, -1, -1], {}), "w": _rows([1, 0, 0, 0], {1: [0, 0, 0, 0]})},
@@ -200,3 +201,27 @@ def test_main_prints_findings_and_totals(tmp_path, monkeypatch, capsys):
 def test_main_rejects_missing_path(tmp_path, capsys):
     assert audit_models.main([str(tmp_path / "nowhere")]) == 2
     assert "Not found" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "joint, prop, value, expected",
+    [
+        (1, "ix", [2], "joint_index_not_sequential"),
+        (1, "ix", None, "joint_index_not_sequential"),
+        (0, "ix", [], "joint_index_not_sequential"),
+        (1, "pa", [5], "joint_parent_out_of_range"),
+        (1, "pa", [], "joint_parent_out_of_range"),
+    ],
+)
+def test_mesh_findings_flags_broken_skeletons(joint, prop, value, expected):
+    root = pdx_mesh.parse(mesh_bytes(_QUAD, joints=2))
+    skeleton = next(n for n in pdx_mesh.walk(root) if n.name == "skeleton")
+    props = skeleton.children[joint].props
+    if value is None:
+        del props[prop]
+    else:
+        props[prop] = ("i", np.array(value, "<i4"))
+    findings = {expected: 1}
+    if joint == 0:
+        findings["joint_parent_out_of_range"] = 1
+    assert dict(audit_models.mesh_findings(root)) == findings
