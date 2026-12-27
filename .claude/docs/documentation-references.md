@@ -61,7 +61,7 @@ For website frontmatter, headings, and links, read `docs/CONTRIBUTING.md`.
 
 ### Naming Scheme
 
-Most filenames end in one of four suffixes: `-reference` (structure or valid-key lookup), `-rules` (must-follow conventions), `-patterns` (recipe/refactor catalogs), or `-system` (subsystem architecture). A few docs use a plain descriptive name when none of those fit.
+Most filenames end in one of four suffixes: `-reference` (structure or valid-key lookup), `-rules` (must-follow conventions), `-patterns` (recipe/refactor catalogs), or `-system` (rules and traps for a shared engine system). A few docs use a plain descriptive name when none of those fit.
 
 All files below live in `.claude/docs/`.
 

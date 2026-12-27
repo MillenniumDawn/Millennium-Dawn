@@ -20,6 +20,12 @@ there is no flag to add. Common redundant state:
 - A flag on each member plus a counter. An array of who has joined, or who still has to
   vote, gives both.
 - Two names for one set: two flags always set together, or an array nothing reads.
+- A flag for each step of one sequence (`X_started`, `X_resolved`, `X_answered`). Use one
+  stage variable.
+- A flag that repeats another flag plus a game rule. Name the pair as a scripted trigger.
+- One recipient or counter variable per choice. Use one array for all of them.
+- A `defined_text` branch per id that only prints a state or country name. Store the scope
+  and print it: `localization_key = "[?global.X_zone.GetName]"`.
 
 Keep timed cooldowns, and a flag for a past event that nothing else records.
 
@@ -28,8 +34,8 @@ Keep timed cooldowns, and a flag for a past event that nothing else records.
 - Put a system's dated story beats in its monthly pulse as `date > X` plus "not resolved
   yet". A hidden event queued on a carrier country is lost when the carrier is annexed,
   so it soon needs a delay flag and a monthly fallback as well.
-- When a choice belongs to whoever holds a state, store the recipient's id and send the
-  choice again when the controller no longer matches it.
+- When a choice belongs to whoever holds a state, add its event id to one array of sent
+  choices. Clear the array when the state changes hands, so the pulse sends the choice again.
 - Gate the pulse once, where it is called. Do not repeat the gate in every effect and
   event trigger under it.
 - Loop the system's array once and call each step inside that loop. Do not add a
@@ -42,6 +48,9 @@ Reference: `STALKER_monthly_pulse` and `STALKER_deliver_dated_choices`.
 - Name a guard that three or more events or decisions share as a scripted trigger.
 - An option re-checks only what can change while its window is open, such as who controls
   the state. The event `trigger` already proved the rest.
+- Drop a check another line already proves: `exists` on a state's controller, `available`
+  repeating `visible`, or a flag that lasts as long as the decision's own `days_re_enable`.
+- Wrap steps that apply to one member of a loop in one check, not one check per step.
 - End a change with one shared effect that clamps and refreshes, not a copy of those
   lines in every option.
 - Two options with the same name and effects but different tooltips are one option. Pick

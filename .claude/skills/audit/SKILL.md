@@ -46,13 +46,16 @@ is unavailable, apply its checklist inline.
 When the change adds or reworks a system with its own prefix, the simplification lane
 starts here, before reading for style. Count first, then report:
 
-1. **Flags.** List every flag the system sets, clears and reads. For each one, name the
-   variable, array, modifier or date that already answers it. Report every flag that has
-   an answer, and every flag with no reader. Rules:
+1. **Flags and variables.** List every flag and variable the system sets, clears and
+   reads. For each one, name the variable, array, modifier or date that already answers
+   it. Report every one that has an answer, every one with no reader, and every set of
+   flags or variables that one stage variable or array can replace. Rules:
    [State the game can already answer](../../docs/simplification-patterns.md#state-the-game-can-already-answer).
 2. **Relays.** List hidden events that only wait or forward, and yearly blocks that set
    "dispatched" flags. Report each one the system's monthly pulse can replace.
-3. **Guards.** Report any limit block repeated in three or more events or decisions.
+3. **Guards and checks.** Report any limit block repeated in three or more events or
+   decisions, any check another line already proves, and any lookup with a branch per id
+   that only prints a name the game can print.
 4. **Recurring work.** Report per-country `on_monthly` or `on_daily` blocks, more than one
    loop over the same array in a pulse, `every_country` over a group that has an array, and
    `target_array` scans that mostly miss. Compare totals with
