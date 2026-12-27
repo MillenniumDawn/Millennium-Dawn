@@ -25,6 +25,12 @@ relevant to the effects and triggers you are changing.
   `investment_treaty_partners`. Add to both sides only when the partner is not there yet,
   and remove from both. Count agreements with `trade_agreement_partners^num`; there is
   no separate counter. `has_trade_agreement_with` is not a valid trigger.
+- `on_startup` has no scope. A scripted effect called there directly errors with
+  "provided: None" and does nothing. Wrap the call in `random_country = { }`.
+- `clamp_variable` on an unset variable is a runtime error. Set the variable first, even
+  to 0.
+- A saved event target lasts for the whole effect chain. In a loop, the value from one
+  pass is still set on the next.
 - There is no `has_idea = democratic_*`. Check the ruling subideology through the
   matching scripted trigger: `western_conservatism_are_in_power`,
   `western_liberals_are_in_power`, `western_social_democrats_are_in_power`, or

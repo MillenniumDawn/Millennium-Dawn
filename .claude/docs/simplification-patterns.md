@@ -4,6 +4,54 @@ Use a pattern only when it preserves behavior and makes the code easier to read.
 helper or lookup table must remove meaningful duplication, not just a few lines. Check
 scope, evaluation order, side effects, and tooltips before calling a rewrite safe.
 
+## State the game can already answer
+
+Before adding a flag, name the trigger that would answer the same question. If one does,
+there is no flag to add. Common redundant state:
+
+- One flag per outcome of one choice (`X_spared`, `X_marked`, `X_helped`). Store one
+  result variable, such as `global.X_route`. `has_variable` on it also means the choice
+  is resolved, so `X_resolved` goes too.
+- A flag set in the same block as a variable, an array entry, a dynamic modifier or
+  another flag. Read that instead.
+- A "dispatched" or "told" flag around something that already runs once: a
+  `trigger_year_YYYY_events` block, or an event with one caller that fires once.
+- A "done" flag set where its "pending" flag is cleared. Keep one of them.
+- A flag on each member plus a counter. An array of who has joined, or who still has to
+  vote, gives both.
+- Two names for one set: two flags always set together, or an array nothing reads.
+
+Keep timed cooldowns, and a flag for a past event that nothing else records.
+
+## One pulse, no relays
+
+- Put a system's dated story beats in its monthly pulse as `date > X` plus "not resolved
+  yet". A hidden event queued on a carrier country is lost when the carrier is annexed,
+  so it soon needs a delay flag and a monthly fallback as well.
+- When a choice belongs to whoever holds a state, store the recipient's id and send the
+  choice again when the controller no longer matches it.
+- Gate the pulse once, where it is called. Do not repeat the gate in every effect and
+  event trigger under it.
+- Loop the system's array once and call each step inside that loop. Do not add a
+  per-country `on_monthly` for work one loop can do.
+
+Reference: `STALKER_monthly_pulse` and `STALKER_deliver_dated_choices`.
+
+## Repeated guards and tails
+
+- Name a guard that three or more events or decisions share as a scripted trigger.
+- An option re-checks only what can change while its window is open, such as who controls
+  the state. The event `trigger` already proved the rest.
+- End a change with one shared effect that clamps and refreshes, not a copy of those
+  lines in every option.
+- Two options with the same name and effects but different tooltips are one option. Pick
+  the tooltip with `if` and `else`.
+
+## One file per system
+
+A system gets one file in each engine directory, and one English localisation file. Use
+section comments inside it. Do not add a file for each feature, event chain or fix.
+
 ## Local simplifications
 
 - Trigger contexts already AND their children. Drop a redundant `AND` wrapper.
