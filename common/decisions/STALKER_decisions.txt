@@ -1,4 +1,5 @@
 STALKER_zone_management_category = {
+	## Perimeter
 	STALKER_reinforce_zone_containment = {
 		icon = GFX_decision_generic_nuclear
 		state_target = yes
@@ -7,8 +8,7 @@ STALKER_zone_management_category = {
 
 		target_trigger = {
 			FROM = {
-				STALKER_is_managed_zone = yes
-				is_controlled_by = ROOT
+				STALKER_is_own_managed_zone = yes
 				check_variable = { STALKER_zone_containment < 80 }
 			}
 		}
@@ -42,11 +42,12 @@ STALKER_zone_management_category = {
 					}
 				}
 			}
-			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
 			modifier = {
 				factor = 0
 				FROM = { has_state_flag = STALKER_zone_reinforced }
 			}
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
 		}
 	}
 
@@ -71,434 +72,75 @@ STALKER_zone_management_category = {
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_emergency_perimeter_patrol in [FROM.GetName]"
-			custom_effect_tooltip = STALKER_emergency_perimeter_patrol_tt
-			hidden_effect = {
-				FROM = {
-					set_state_flag = STALKER_perimeter_patrol_used
-					add_to_variable = { STALKER_zone_containment = 10 }
-					add_to_variable = { STALKER_zone_activity = -5 }
-					add_to_variable = { STALKER_zone_bandits = -5 }
-					add_to_variable = { STALKER_zone_exploitation = -5 }
-					STALKER_settle_zone = yes
-				}
+			FROM = {
+				set_state_flag = STALKER_perimeter_patrol_used
+				add_to_variable = { STALKER_zone_containment = 10 tooltip = STALKER_zone_containment_change_tt }
+				add_to_variable = { STALKER_zone_activity = -5 tooltip = STALKER_zone_activity_change_tt }
+				add_to_variable = { STALKER_zone_bandits = -5 tooltip = STALKER_zone_bandits_change_tt }
+				add_to_variable = { STALKER_zone_exploitation = -5 tooltip = STALKER_zone_exploitation_change_tt }
+				hidden_effect = { STALKER_settle_zone = yes }
 			}
 		}
 
 		ai_will_do = { base = 100 }
 	}
 
-	STALKER_cordon_crackdown = {
-		icon = GFX_decision_generic_police_action
-		state_target = yes
-		target_array = STALKER_controlled_zones
-		on_map_mode = map_and_decisions_view
-
-		target_trigger = {
-			FROM = {
-				STALKER_is_managed_zone = yes
-				is_controlled_by = ROOT
-				check_variable = { STALKER_zone_bandits > 9 }
-			}
-		}
-
-		cost = 50
-		days_re_enable = 180
-
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_cordon_crackdown in [FROM.GetName]"
-			small_expenditure = yes
-			custom_effect_tooltip = STALKER_cordon_crackdown_tt
-			hidden_effect = {
-				FROM = {
-					add_to_variable = { STALKER_zone_bandits = -20 }
-					add_to_variable = { STALKER_zone_stalkers = -10 }
-					add_to_variable = { STALKER_zone_containment = 5 }
-					STALKER_settle_zone = yes
-				}
-			}
-		}
-
-		ai_will_do = {
-			base = 5
-			modifier = {
-				add = 25
-				FROM = { has_state_flag = STALKER_perimeter_breach_active }
-			}
-			modifier = {
-				add = 25
-				FROM = { check_variable = { STALKER_zone_bandits > 49 } }
-			}
-			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
-		}
-	}
-
-	STALKER_license_cordon_trader = {
-		icon = GFX_decision_money_dec
-		state_target = yes
-		target_array = STALKER_controlled_zones
-		on_map_mode = map_and_decisions_view
-
-		target_trigger = {
-			FROM = {
-				STALKER_is_managed_zone = yes
-				is_controlled_by = ROOT
-			}
-		}
-
-		cost = 25
-		days_re_enable = 365
-
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_license_cordon_trader in [FROM.GetName]"
-			custom_effect_tooltip = STALKER_license_cordon_trader_tt
-			hidden_effect = {
-				FROM = {
-					add_to_variable = { STALKER_zone_exploitation = 10 }
-					add_to_variable = { STALKER_zone_bandits = -10 }
-					add_to_variable = { STALKER_zone_stalkers = 10 }
-					if = {
-						limit = { check_variable = { STALKER_zone_id = 1 } }
-						add_to_variable = { STALKER_zone_freedom = 5 }
-					}
-					STALKER_settle_zone = yes
-				}
-			}
-		}
-
-		ai_will_do = {
-			base = 5
-			modifier = {
-				add = 10
-				FROM = { check_variable = { STALKER_zone_exploitation < 20 } }
-			}
-			modifier = {
-				factor = 0
-				FROM = { has_state_flag = STALKER_perimeter_breach_active }
-			}
-		}
-	}
-
-	STALKER_back_duty = {
-		icon = GFX_decision_generic_military
-		state_target = yes
-		targets = { 698 }
-		on_map_mode = map_and_decisions_view
-
-		target_trigger = {
-			FROM = {
-				STALKER_is_managed_zone = yes
-				is_controlled_by = ROOT
-				check_variable = { STALKER_zone_duty < 100 }
-			}
-		}
-
-		cost = 75
-		days_re_enable = 365
-
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_back_duty in [FROM.GetName]"
-			custom_effect_tooltip = STALKER_back_duty_tt
-			hidden_effect = {
-				FROM = {
-					add_to_variable = { STALKER_zone_duty = 20 }
-					add_to_variable = { STALKER_zone_freedom = -10 }
-					STALKER_settle_zone = yes
-				}
-			}
-		}
-
-		ai_will_do = {
-			base = 5
-			modifier = {
-				add = 15
-				FROM = { check_variable = { STALKER_zone_containment < 40 } }
-			}
-		}
-	}
-
-	STALKER_back_freedom = {
-		icon = GFX_decision_generic_civil_support
-		state_target = yes
-		targets = { 698 }
-		on_map_mode = map_and_decisions_view
-
-		target_trigger = {
-			FROM = {
-				STALKER_is_managed_zone = yes
-				is_controlled_by = ROOT
-				check_variable = { STALKER_zone_freedom < 100 }
-			}
-		}
-
-		cost = 75
-		days_re_enable = 365
-
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_back_freedom in [FROM.GetName]"
-			custom_effect_tooltip = STALKER_back_freedom_tt
-			hidden_effect = {
-				FROM = {
-					add_to_variable = { STALKER_zone_freedom = 20 }
-					add_to_variable = { STALKER_zone_duty = -10 }
-					STALKER_settle_zone = yes
-				}
-			}
-		}
-
-		ai_will_do = {
-			base = 3
-			modifier = {
-				add = 10
-				FROM = { check_variable = { STALKER_zone_exploitation > 29 } }
-			}
-		}
-	}
-
-	STALKER_duty_security_mandate = {
-		icon = GFX_decision_generic_military
-		state_target = yes
-		targets = { 698 }
-		on_map_mode = map_and_decisions_view
-
-		target_trigger = {
-			FROM = {
-				STALKER_is_managed_zone = yes
-				NOT = { has_state_flag = STALKER_faction_mandate_cooldown }
-				is_controlled_by = ROOT
-				check_variable = { STALKER_zone_duty > 39 }
-				check_variable = { STALKER_zone_duty > STALKER_zone_freedom }
-				check_variable = { STALKER_zone_duty > STALKER_zone_bandits }
-			}
-		}
-
-		cost = 50
-		days_re_enable = 180
-
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_duty_security_mandate in [FROM.GetName]"
-			custom_effect_tooltip = STALKER_duty_security_mandate_tt
-			hidden_effect = {
-				FROM = {
-					set_state_flag = { flag = STALKER_faction_mandate_cooldown value = 1 days = 180 }
-					add_to_variable = { STALKER_zone_duty = 5 }
-					add_to_variable = { STALKER_zone_bandits = -15 }
-					add_to_variable = { STALKER_zone_stalkers = -5 }
-					add_to_variable = { STALKER_zone_containment = 10 }
-					add_to_variable = { STALKER_zone_exploitation = -5 }
-					STALKER_settle_zone = yes
-				}
-			}
-		}
-
-		ai_will_do = { base = 4 }
-	}
-
-	STALKER_freedom_access_mandate = {
-		icon = GFX_decision_generic_civil_support
-		state_target = yes
-		targets = { 698 }
-		on_map_mode = map_and_decisions_view
-
-		target_trigger = {
-			FROM = {
-				STALKER_is_managed_zone = yes
-				NOT = { has_state_flag = STALKER_faction_mandate_cooldown }
-				is_controlled_by = ROOT
-				check_variable = { STALKER_zone_freedom > 39 }
-				check_variable = { STALKER_zone_freedom > STALKER_zone_duty }
-				check_variable = { STALKER_zone_freedom > STALKER_zone_bandits }
-			}
-		}
-
-		cost = 50
-		days_re_enable = 180
-
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_freedom_access_mandate in [FROM.GetName]"
-			custom_effect_tooltip = STALKER_freedom_access_mandate_tt
-			hidden_effect = {
-				FROM = {
-					set_state_flag = { flag = STALKER_faction_mandate_cooldown value = 1 days = 180 }
-					add_to_variable = { STALKER_zone_freedom = 5 }
-					add_to_variable = { STALKER_zone_stalkers = 10 }
-					add_to_variable = { STALKER_zone_bandits = 5 }
-					add_to_variable = { STALKER_zone_exploitation = 10 }
-					add_to_variable = { STALKER_zone_containment = -10 }
-					STALKER_settle_zone = yes
-				}
-			}
-		}
-
-		ai_will_do = { base = 3 }
-	}
-
-	STALKER_bandit_broker_mandate = {
-		icon = GFX_decision_generic_police_action
-		state_target = yes
-		target_array = STALKER_controlled_zones
-		on_map_mode = map_and_decisions_view
-
-		target_trigger = {
-			FROM = {
-				STALKER_is_managed_zone = yes
-				NOT = { has_state_flag = STALKER_faction_mandate_cooldown }
-				is_controlled_by = ROOT
-				check_variable = { STALKER_zone_bandits > 39 }
-				check_variable = { STALKER_zone_bandits > STALKER_zone_duty }
-				check_variable = { STALKER_zone_bandits > STALKER_zone_freedom }
-			}
-		}
-
-		available = {
-			custom_trigger_tooltip = {
-				tooltip = STALKER_bandit_broker_mandate_available_tt
-				check_variable = { global.STALKER_smuggled_artifacts > 4.99 }
-			}
-		}
-		cost = 25
-		days_re_enable = 180
-
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_bandit_broker_mandate in [FROM.GetName]"
-			custom_effect_tooltip = STALKER_bandit_broker_mandate_tt
-			hidden_effect = {
-				add_to_variable = { global.STALKER_smuggled_artifacts = -5 }
-				add_to_variable = { STALKER_artifact_stockpile = 5 }
-				FROM = {
-					set_state_flag = { flag = STALKER_faction_mandate_cooldown value = 1 days = 180 }
-					add_to_variable = { STALKER_zone_bandits = 10 }
-					add_to_variable = { STALKER_zone_exploitation = 10 }
-					add_to_variable = { STALKER_zone_containment = -10 }
-					STALKER_settle_zone = yes
-				}
-			}
-		}
-
-		ai_will_do = { base = 1 }
-	}
-
-	STALKER_study_recovered_artifacts = {
-		icon = GFX_decision_generic_research
+	STALKER_request_international_containment = {
+		icon = GFX_decision_generic_break_treaty
 
 		visible = {
-			OR = {
-				STALKER_controls_active_zone = yes
-				AND = {
-					original_tag = BLR
-					check_variable = { STALKER_artifact_stockpile > 0.01 }
-				}
-			}
+			STALKER_controls_active_zone = yes
+			NOT = { has_variable = global.STALKER_ipsf_host }
 		}
 
-		available = {
-			custom_trigger_tooltip = {
-				tooltip = STALKER_study_recovered_artifacts_available_tt
-				check_variable = { STALKER_artifact_stockpile > 4.99 }
-			}
-			NOT = { has_dynamic_modifier = { modifier = STALKER_artifact_studies } }
-		}
+		available = { date > 2009.12.31 }
 
-		cost = 25
-		days_re_enable = 180
+		cost = 100
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_study_recovered_artifacts"
-			custom_effect_tooltip = STALKER_study_recovered_artifacts_tt
+			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_request_international_containment"
+			custom_effect_tooltip = STALKER_request_international_containment_tt
 			hidden_effect = {
-				add_to_variable = { STALKER_artifact_stockpile = -5 }
-				add_dynamic_modifier = { modifier = STALKER_artifact_studies days = 180 }
-			}
-		}
-
-		ai_will_do = { base = 20 }
-	}
-
-	STALKER_military_cordon_mandate = {
-		icon = GFX_decision_generic_military
-		state_target = yes
-		target_array = STALKER_controlled_zones
-		on_map_mode = map_and_decisions_view
-
-		target_trigger = {
-			FROM = {
-				STALKER_is_managed_zone = yes
-				NOT = { has_state_flag = STALKER_faction_mandate_cooldown }
-				is_controlled_by = ROOT
-				check_variable = { STALKER_zone_military > 39 }
-				check_variable = { STALKER_zone_leader = 6 }
-			}
-		}
-
-		cost = 50
-		days_re_enable = 180
-
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_military_cordon_mandate in [FROM.GetName]"
-			custom_effect_tooltip = STALKER_military_cordon_mandate_tt
-			hidden_effect = {
-				FROM = {
-					set_state_flag = { flag = STALKER_faction_mandate_cooldown value = 1 days = 180 }
-					add_to_variable = { STALKER_zone_military = 5 }
-					add_to_variable = { STALKER_zone_containment = 15 }
-					add_to_variable = { STALKER_zone_stalkers = -8 }
-					add_to_variable = { STALKER_zone_exploitation = -5 }
-					STALKER_settle_zone = yes
+				save_global_event_target_as = STALKER_ipsf_host
+				set_variable = { global.STALKER_ipsf_host = THIS }
+				STALKER_reinforce_host_zones = yes
+				STALKER_reinforce_host_zones = yes
+				news_event = STALKER.24
+				for_each_scope_loop = {
+					array = global.majors
+					if = {
+						limit = {
+							exists = yes
+							NOT = { tag = ROOT }
+							NOT = { has_war_with = ROOT }
+						}
+						country_event = { id = STALKER.23 days = 1 }
+					}
 				}
 			}
 		}
 
 		ai_will_do = {
-			base = 4
+			base = 0
 			modifier = {
-				add = 8
-				FROM = { check_variable = { STALKER_zone_containment < 40 } }
-			}
-		}
-	}
-
-	STALKER_ecologist_field_mandate = {
-		icon = GFX_decision_generic_research
-		state_target = yes
-		target_array = STALKER_controlled_zones
-		on_map_mode = map_and_decisions_view
-
-		target_trigger = {
-			FROM = {
-				STALKER_is_managed_zone = yes
-				NOT = { has_state_flag = STALKER_faction_mandate_cooldown }
-				is_controlled_by = ROOT
-				check_variable = { STALKER_zone_scientists > 39 }
-				check_variable = { STALKER_zone_leader = 5 }
-			}
-		}
-
-		cost = 50
-		days_re_enable = 180
-
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_ecologist_field_mandate in [FROM.GetName]"
-			custom_effect_tooltip = STALKER_ecologist_field_mandate_tt
-			hidden_effect = {
-				add_to_variable = { STALKER_artifact_stockpile = 2 }
-				FROM = {
-					set_state_flag = { flag = STALKER_faction_mandate_cooldown value = 1 days = 180 }
-					add_to_variable = { STALKER_zone_scientists = 5 }
-					add_to_variable = { STALKER_zone_exploitation = 10 }
-					add_to_variable = { STALKER_zone_containment = -5 }
-					STALKER_settle_zone = yes
+				add = 5
+				any_of_scopes = {
+					array = STALKER_controlled_zones
+					check_variable = { STALKER_zone_containment < 70 }
 				}
 			}
-		}
-
-		ai_will_do = {
-			base = 3
 			modifier = {
-				add = 6
-				FROM = { check_variable = { STALKER_zone_exploitation < 30 } }
+				add = 20
+				any_of_scopes = {
+					array = STALKER_controlled_zones
+					check_variable = { STALKER_zone_containment < 40 }
+				}
 			}
+			modifier = { factor = 0.25 has_war = yes }
 		}
 	}
 
+	## Emissions
 	STALKER_issue_emission_shelter = {
 		icon = GFX_decision_generic_civil_support
 		state_target = yes
@@ -507,9 +149,8 @@ STALKER_zone_management_category = {
 
 		target_trigger = {
 			FROM = {
-				STALKER_is_managed_zone = yes
+				STALKER_is_own_managed_zone = yes
 				NOT = { has_state_flag = STALKER_emission_shelter }
-				is_controlled_by = ROOT
 			}
 		}
 
@@ -526,47 +167,21 @@ STALKER_zone_management_category = {
 			base = 2
 			modifier = {
 				add = 10
+				FROM = { has_state_flag = STALKER_first_emission_pending }
+			}
+			modifier = {
+				add = 10
 				FROM = {
 					check_variable = { STALKER_zone_activity > 49 }
 					check_variable = { STALKER_zone_containment < 40 }
 				}
 			}
-		}
-	}
-
-	STALKER_field_medical_artifacts = {
-		fixed_random_seed = no
-		icon = GFX_decision_generic_research
-
-		visible = { STALKER_controls_active_zone = yes }
-
-		available = {
-			custom_trigger_tooltip = {
-				tooltip = STALKER_study_recovered_artifacts_available_tt
-				check_variable = { STALKER_artifact_stockpile > 4.99 }
-			}
-		}
-
-		cost = 25
-		days_re_enable = 180
-
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_field_medical_artifacts"
-			custom_effect_tooltip = STALKER_field_medical_artifacts_tt
-			hidden_effect = {
-				add_to_variable = { STALKER_artifact_stockpile = -5 }
-				random_list = {
-					15 = { add_stability = -0.03 }
-					85 = { add_dynamic_modifier = { modifier = STALKER_medical_artifacts days = 180 } }
-				}
-			}
-		}
-
-		ai_will_do = {
-			base = 4
 			modifier = {
 				factor = 0
-				has_stability < 0.4
+				FROM = {
+					NOT = { has_state_flag = STALKER_first_emission_pending }
+					has_state_flag = { flag = STALKER_emission_cooldown days < 60 }
+				}
 			}
 		}
 	}
@@ -588,11 +203,8 @@ STALKER_zone_management_category = {
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_issue_psi_shielding"
-			custom_effect_tooltip = STALKER_issue_psi_shielding_tt
-			hidden_effect = {
-				add_to_variable = { STALKER_artifact_stockpile = -3 }
-				set_country_flag = { flag = STALKER_psi_shielding value = 1 days = 180 }
-			}
+			add_to_variable = { STALKER_artifact_stockpile = -3 tooltip = STALKER_artifact_stockpile_change_tt }
+			set_country_flag = { flag = STALKER_psi_shielding value = 1 days = 180 }
 		}
 
 		ai_will_do = {
@@ -607,61 +219,17 @@ STALKER_zone_management_category = {
 		}
 	}
 
-	STALKER_polar_artifact_study = {
-		icon = GFX_decision_generic_nuclear
-
-		visible = {
-			has_country_flag = antarctica_has_active_station
-			check_variable = { STALKER_artifact_stockpile > 0.01 }
-		}
-
-		available = {
-			custom_trigger_tooltip = {
-				tooltip = STALKER_polar_artifact_study_artifacts_tt
-				check_variable = { STALKER_artifact_stockpile > 4.99 }
-			}
-			custom_trigger_tooltip = {
-				tooltip = STALKER_polar_artifact_study_lab_tt
-				STALKER_has_working_radiation_lab = yes
-			}
-		}
-
-		cost = 25
-		days_re_enable = 365
-
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_polar_artifact_study"
-			custom_effect_tooltip = STALKER_polar_artifact_study_tt
-			hidden_effect = {
-				add_to_variable = { STALKER_artifact_stockpile = -5 }
-				add_dynamic_modifier = { modifier = STALKER_polar_artifact_samples days = 180 }
-				country_event = { id = STALKER.190 days = 180 }
-				country_event = { id = STALKER.192 days = 1 }
-			}
-		}
-
-		ai_will_do = {
-			base = 15
-			modifier = {
-				factor = 0
-				has_active_mission = bankruptcy_incoming_collapse
-			}
-		}
-	}
-
-	STALKER_reinforce_polesie_reserve = {
+	## Mutants
+	STALKER_organize_mutant_cull = {
 		icon = GFX_decision_generic_military
-		allowed = { original_tag = BLR }
+		state_target = yes
+		target_array = STALKER_controlled_zones
+		on_map_mode = map_and_decisions_view
 
-		visible = {
-			NOT = { has_global_flag = STALKER_kaimanov_outcome }
-			has_variable = STALKER_polesie_security
-		}
-
-		available = {
-			custom_trigger_tooltip = {
-				tooltip = STALKER_reinforce_polesie_reserve_available_tt
-				check_variable = { STALKER_polesie_security < 90 }
+		target_trigger = {
+			FROM = {
+				STALKER_is_own_managed_zone = yes
+				check_variable = { STALKER_zone_mutants > 19 }
 			}
 		}
 
@@ -669,114 +237,107 @@ STALKER_zone_management_category = {
 		days_re_enable = 180
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_reinforce_polesie_reserve"
+			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_organize_mutant_cull in [FROM.GetName]"
 			small_expenditure = yes
-			custom_effect_tooltip = STALKER_reinforce_polesie_reserve_tt
-			set_variable = {
-				STALKER_polesie_security = { value = STALKER_polesie_security add = 20 clamp = { min = 0 max = 100 } }
+			FROM = {
+				add_to_variable = { STALKER_zone_mutants = -25 tooltip = STALKER_zone_mutants_change_tt }
+				hidden_effect = { STALKER_settle_zone = yes }
 			}
-		}
-
-		ai_will_do = {
-			base = 5
-			modifier = {
-				add = 15
-				check_variable = { STALKER_polesie_security < 30 }
-			}
-			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
-		}
-	}
-
-	STALKER_kgb_smuggling_investigation = {
-		icon = GFX_decision_generic_police_action
-		allowed = { original_tag = BLR }
-		fixed_random_seed = no
-
-		visible = {
-			NOT = { has_global_flag = STALKER_kaimanov_outcome }
-			has_variable = STALKER_polesie_security
-		}
-
-		available = {
-			custom_trigger_tooltip = {
-				tooltip = STALKER_kgb_smuggling_investigation_available_tt
-				check_variable = { global.STALKER_smuggled_artifacts > 2.99 }
-			}
-		}
-
-		cost = 50
-		days_re_enable = 365
-
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_kgb_smuggling_investigation"
-			custom_effect_tooltip = STALKER_kgb_smuggling_investigation_tt
-			hidden_effect = { STALKER_run_kgb_investigation = yes }
 		}
 
 		ai_will_do = {
 			base = 3
 			modifier = {
-				add = 7
-				check_variable = { global.STALKER_smuggled_artifacts > 9.99 }
+				add = 15
+				FROM = { check_variable = { STALKER_zone_mutants > 49 } }
 			}
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
 		}
 	}
 
-	STALKER_propose_joint_zone_commission = {
-		icon = GFX_decision_generic_break_treaty
-		allowed = { original_tag = BLR }
+	STALKER_fortify_perimeter_defenses = {
+		icon = GFX_decision_generic_construction
+		state_target = yes
+		target_array = STALKER_controlled_zones
+		on_map_mode = map_and_decisions_view
 
-		visible = {
-			NOT = { has_global_flag = STALKER_kaimanov_outcome }
-			NOT = { has_global_flag = STALKER_joint_zone_commission }
-			NOT = { controls_state = 698 }
-			has_variable = STALKER_polesie_security
+		target_trigger = {
+			FROM = {
+				STALKER_is_own_managed_zone = yes
+				check_variable = { STALKER_zone_mutants > 24 }
+				check_variable = { STALKER_zone_containment < 65 }
+			}
 		}
 
-		available = { 698 = { controller = { NOT = { has_war_with = ROOT } } } }
-
-		cost = 75
-		days_re_enable = 365
+		cost = 40
+		days_re_enable = 240
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_propose_joint_zone_commission"
-			custom_effect_tooltip = STALKER_propose_joint_zone_commission_tt
-			hidden_effect = {
-				save_global_event_target_as = STALKER_commission_proposer
-				set_variable = { global.STALKER_commission_proposer = THIS }
-				698 = { controller = { country_event = STALKER.63 } }
+			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_fortify_perimeter_defenses in [FROM.GetName]"
+			small_expenditure = yes
+			custom_effect_tooltip = STALKER_fortify_perimeter_defenses_tt
+			FROM = {
+				add_to_variable = { STALKER_zone_containment = 15 tooltip = STALKER_zone_containment_change_tt }
+				add_to_variable = { STALKER_zone_mutants = -15 tooltip = STALKER_zone_mutants_change_tt }
+				set_state_flag = { flag = STALKER_fortified_perimeter value = 1 days = 365 }
+				hidden_effect = { STALKER_settle_zone = yes }
 			}
 		}
 
-		ai_will_do = { base = 5 }
+		ai_will_do = {
+			base = 4
+			modifier = {
+				add = 15
+				FROM = { check_variable = { STALKER_zone_mutants > 49 } }
+			}
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
 	}
 
-	STALKER_belarus_border_seizure = {
-		icon = GFX_decision_generic_police_action
-		allowed = { original_tag = BLR }
+	STALKER_deploy_acoustic_deterrents = {
+		icon = GFX_decision_generic_research
+		state_target = yes
+		target_array = STALKER_controlled_zones
+		on_map_mode = map_and_decisions_view
 
-		visible = { NOT = { has_global_flag = STALKER_kaimanov_outcome } }
-
-		available = {
-			custom_trigger_tooltip = {
-				tooltip = STALKER_belarus_border_seizure_available_tt
-				check_variable = { global.STALKER_smuggled_artifacts > 4.99 }
+		target_trigger = {
+			FROM = {
+				STALKER_is_own_managed_zone = yes
+				check_variable = { STALKER_zone_exploitation > 19 }
+				check_variable = { STALKER_zone_mutants > 14 }
 			}
 		}
-		cost = 35
+
+		cost = 25
 		days_re_enable = 180
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_belarus_border_seizure"
-			custom_effect_tooltip = STALKER_belarus_border_seizure_tt
-			add_to_variable = { global.STALKER_smuggled_artifacts = -5 }
-			add_to_variable = { STALKER_artifact_stockpile = 5 }
+			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_deploy_acoustic_deterrents in [FROM.GetName]"
+			set_temp_variable = { treasury_change = { value = gdp_total multiply = -0.001 } }
+			modify_treasury_effect = yes
+			FROM = {
+				add_to_variable = { STALKER_zone_mutants = -20 tooltip = STALKER_zone_mutants_change_tt }
+				add_to_variable = { STALKER_zone_exploitation = 5 tooltip = STALKER_zone_exploitation_change_tt }
+				add_to_variable = { STALKER_zone_freedom = -5 tooltip = STALKER_zone_freedom_change_tt }
+				hidden_effect = { STALKER_settle_zone = yes }
+			}
 		}
 
-		ai_will_do = { base = 3 }
+		ai_will_do = {
+			base = 3
+			modifier = {
+				add = 10
+				FROM = { check_variable = { STALKER_zone_mutants > 39 } }
+			}
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
 	}
 
-	STALKER_expel_foreign_agents = {
+	## Smugglers and Foreign Agents
+	STALKER_cordon_crackdown = {
 		icon = GFX_decision_generic_police_action
 		state_target = yes
 		target_array = STALKER_controlled_zones
@@ -784,8 +345,140 @@ STALKER_zone_management_category = {
 
 		target_trigger = {
 			FROM = {
-				STALKER_is_managed_zone = yes
+				STALKER_is_own_managed_zone = yes
+				check_variable = { STALKER_zone_bandits > 9 }
+			}
+		}
+
+		cost = 50
+		days_re_enable = 180
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_cordon_crackdown in [FROM.GetName]"
+			small_expenditure = yes
+			FROM = {
+				add_to_variable = { STALKER_zone_bandits = -20 tooltip = STALKER_zone_bandits_change_tt }
+				add_to_variable = { STALKER_zone_stalkers = -10 tooltip = STALKER_zone_stalkers_change_tt }
+				add_to_variable = { STALKER_zone_containment = 5 tooltip = STALKER_zone_containment_change_tt }
+				hidden_effect = { STALKER_settle_zone = yes }
+			}
+		}
+
+		ai_will_do = {
+			base = 0
+			modifier = {
+				add = 5
+				FROM = { check_variable = { STALKER_zone_bandits > 29 } }
+			}
+			modifier = {
+				add = 25
+				FROM = { check_variable = { STALKER_zone_bandits > 49 } }
+			}
+			modifier = {
+				add = 25
+				FROM = { has_state_flag = STALKER_perimeter_breach_active }
+			}
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	STALKER_license_cordon_trader = {
+		icon = GFX_decision_money_dec
+		state_target = yes
+		target_array = STALKER_controlled_zones
+		on_map_mode = map_and_decisions_view
+
+		target_trigger = { FROM = { STALKER_is_own_managed_zone = yes } }
+
+		cost = 25
+		days_re_enable = 365
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_license_cordon_trader in [FROM.GetName]"
+			FROM = {
+				add_to_variable = { STALKER_zone_exploitation = 10 tooltip = STALKER_zone_exploitation_change_tt }
+				add_to_variable = { STALKER_zone_bandits = -10 tooltip = STALKER_zone_bandits_change_tt }
+				add_to_variable = { STALKER_zone_stalkers = 10 tooltip = STALKER_zone_stalkers_change_tt }
+				if = {
+					limit = { check_variable = { STALKER_zone_id = 1 } }
+					add_to_variable = { STALKER_zone_freedom = 5 tooltip = STALKER_zone_freedom_change_tt }
+				}
+				hidden_effect = { STALKER_settle_zone = yes }
+			}
+		}
+
+		ai_will_do = {
+			base = 5
+			modifier = {
+				add = 10
+				FROM = { check_variable = { STALKER_zone_exploitation < 20 } }
+			}
+			modifier = {
+				factor = 0
+				FROM = {
+					OR = {
+						has_state_flag = STALKER_perimeter_breach_active
+						check_variable = { STALKER_zone_containment < 40 }
+						check_variable = { STALKER_zone_exploitation > 49 }
+					}
+				}
+			}
+			modifier = { factor = 0.25 has_war = yes }
+		}
+	}
+
+	STALKER_seize_perimeter_artifacts = {
+		icon = GFX_decision_generic_police_action
+		state_target = yes
+		targets = { 698 }
+		on_map_mode = map_and_decisions_view
+
+		target_root_trigger = {
+			original_tag = UKR
+			NOT = { has_global_flag = STALKER_kaimanov_outcome }
+		}
+
+		target_trigger = {
+			FROM = {
+				STALKER_is_active_zone_anchor = yes
 				is_controlled_by = ROOT
+			}
+		}
+
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = STALKER_has_5_smuggled_artifacts_tt
+				check_variable = { global.STALKER_smuggled_artifacts > 4.99 }
+			}
+		}
+
+		cost = 50
+		days_re_enable = 180
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_seize_perimeter_artifacts in [FROM.GetName]"
+			add_to_variable = { global.STALKER_smuggled_artifacts = -5 tooltip = STALKER_smuggled_artifacts_change_tt }
+			add_to_variable = { STALKER_artifact_stockpile = 5 tooltip = STALKER_artifact_stockpile_change_tt }
+			FROM = {
+				add_to_variable = { STALKER_zone_bandits = -10 tooltip = STALKER_zone_bandits_change_tt }
+				add_to_variable = { STALKER_zone_containment = 5 tooltip = STALKER_zone_containment_change_tt }
+				hidden_effect = { STALKER_settle_zone = yes }
+			}
+		}
+
+		ai_will_do = { base = 5 }
+	}
+
+	STALKER_expel_foreign_agents = {
+		icon = GFX_decision_generic_intelligence_operation
+		state_target = yes
+		target_array = STALKER_controlled_zones
+		on_map_mode = map_and_decisions_view
+
+		target_trigger = {
+			FROM = {
+				STALKER_is_own_managed_zone = yes
 				check_variable = { STALKER_zone_foreign_intel > 29 }
 			}
 		}
@@ -823,6 +516,358 @@ STALKER_zone_management_category = {
 			}
 		}
 	}
+}
+
+STALKER_zone_factions_category = {
+	## Duty and Freedom
+	STALKER_back_duty = {
+		icon = GFX_decision_generic_military
+		state_target = yes
+		targets = { 698 }
+		on_map_mode = map_and_decisions_view
+
+		target_trigger = {
+			FROM = {
+				STALKER_is_own_managed_zone = yes
+				check_variable = { STALKER_zone_duty < 100 }
+			}
+		}
+
+		cost = 75
+		days_re_enable = 365
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_back_duty in [FROM.GetName]"
+			FROM = {
+				add_to_variable = { STALKER_zone_duty = 20 tooltip = STALKER_zone_duty_change_tt }
+				add_to_variable = { STALKER_zone_freedom = -10 tooltip = STALKER_zone_freedom_change_tt }
+				hidden_effect = { STALKER_settle_zone = yes }
+			}
+		}
+
+		ai_will_do = {
+			base = 0
+			modifier = {
+				add = 10
+				FROM = { check_variable = { STALKER_zone_containment < 40 } }
+			}
+			modifier = {
+				factor = 0
+				FROM = {
+					check_variable = { STALKER_zone_freedom > 34 }
+					check_variable = { STALKER_zone_freedom > STALKER_zone_duty }
+				}
+			}
+			modifier = { factor = 0.25 has_war = yes }
+		}
+	}
+
+	STALKER_back_freedom = {
+		icon = GFX_decision_generic_civil_support
+		state_target = yes
+		targets = { 698 }
+		on_map_mode = map_and_decisions_view
+
+		target_trigger = {
+			FROM = {
+				STALKER_is_own_managed_zone = yes
+				check_variable = { STALKER_zone_freedom < 100 }
+			}
+		}
+
+		cost = 75
+		days_re_enable = 365
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_back_freedom in [FROM.GetName]"
+			FROM = {
+				add_to_variable = { STALKER_zone_freedom = 20 tooltip = STALKER_zone_freedom_change_tt }
+				add_to_variable = { STALKER_zone_duty = -10 tooltip = STALKER_zone_duty_change_tt }
+				hidden_effect = { STALKER_settle_zone = yes }
+			}
+		}
+
+		ai_will_do = {
+			base = 0
+			modifier = {
+				add = 10
+				FROM = {
+					check_variable = { STALKER_zone_containment > 49 }
+					check_variable = { STALKER_zone_exploitation > 29 }
+				}
+			}
+			modifier = {
+				factor = 0
+				FROM = {
+					check_variable = { STALKER_zone_duty > 34 }
+					check_variable = { STALKER_zone_duty > STALKER_zone_freedom }
+				}
+			}
+			modifier = { factor = 0.25 has_war = yes }
+		}
+	}
+
+	## Faction Mandates
+	STALKER_duty_security_mandate = {
+		icon = GFX_decision_generic_military
+		state_target = yes
+		targets = { 698 }
+		on_map_mode = map_and_decisions_view
+
+		target_trigger = {
+			FROM = {
+				STALKER_is_own_managed_zone = yes
+				NOT = { has_state_flag = STALKER_faction_mandate_cooldown }
+				check_variable = { STALKER_zone_duty > 39 }
+				check_variable = { STALKER_zone_duty > STALKER_zone_freedom }
+				check_variable = { STALKER_zone_duty > STALKER_zone_bandits }
+			}
+		}
+
+		cost = 50
+		days_re_enable = 180
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_duty_security_mandate in [FROM.GetName]"
+			FROM = {
+				set_state_flag = { flag = STALKER_faction_mandate_cooldown value = 1 days = 180 }
+				add_to_variable = { STALKER_zone_duty = 5 tooltip = STALKER_zone_duty_change_tt }
+				add_to_variable = { STALKER_zone_bandits = -15 tooltip = STALKER_zone_bandits_change_tt }
+				add_to_variable = { STALKER_zone_stalkers = -5 tooltip = STALKER_zone_stalkers_change_tt }
+				add_to_variable = { STALKER_zone_containment = 10 tooltip = STALKER_zone_containment_change_tt }
+				add_to_variable = { STALKER_zone_exploitation = -5 tooltip = STALKER_zone_exploitation_change_tt }
+				hidden_effect = { STALKER_settle_zone = yes }
+			}
+		}
+
+		ai_will_do = { base = 4 }
+	}
+
+	STALKER_freedom_access_mandate = {
+		icon = GFX_decision_generic_civil_support
+		state_target = yes
+		targets = { 698 }
+		on_map_mode = map_and_decisions_view
+
+		target_trigger = {
+			FROM = {
+				STALKER_is_own_managed_zone = yes
+				NOT = { has_state_flag = STALKER_faction_mandate_cooldown }
+				check_variable = { STALKER_zone_freedom > 39 }
+				check_variable = { STALKER_zone_freedom > STALKER_zone_duty }
+				check_variable = { STALKER_zone_freedom > STALKER_zone_bandits }
+			}
+		}
+
+		cost = 50
+		days_re_enable = 180
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_freedom_access_mandate in [FROM.GetName]"
+			FROM = {
+				set_state_flag = { flag = STALKER_faction_mandate_cooldown value = 1 days = 180 }
+				add_to_variable = { STALKER_zone_freedom = 5 tooltip = STALKER_zone_freedom_change_tt }
+				add_to_variable = { STALKER_zone_stalkers = 10 tooltip = STALKER_zone_stalkers_change_tt }
+				add_to_variable = { STALKER_zone_bandits = 5 tooltip = STALKER_zone_bandits_change_tt }
+				add_to_variable = { STALKER_zone_exploitation = 10 tooltip = STALKER_zone_exploitation_change_tt }
+				add_to_variable = { STALKER_zone_containment = -10 tooltip = STALKER_zone_containment_change_tt }
+				hidden_effect = { STALKER_settle_zone = yes }
+			}
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = {
+				add = 6
+				FROM = { check_variable = { STALKER_zone_exploitation < 30 } }
+			}
+			modifier = {
+				factor = 0
+				FROM = { check_variable = { STALKER_zone_containment < 40 } }
+			}
+		}
+	}
+
+	STALKER_bandit_broker_mandate = {
+		icon = GFX_decision_generic_police_action
+		state_target = yes
+		target_array = STALKER_controlled_zones
+		on_map_mode = map_and_decisions_view
+
+		target_trigger = {
+			FROM = {
+				STALKER_is_own_managed_zone = yes
+				NOT = { has_state_flag = STALKER_faction_mandate_cooldown }
+				check_variable = { STALKER_zone_bandits > 39 }
+				check_variable = { STALKER_zone_bandits > STALKER_zone_duty }
+				check_variable = { STALKER_zone_bandits > STALKER_zone_freedom }
+			}
+		}
+
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = STALKER_has_5_smuggled_artifacts_tt
+				check_variable = { global.STALKER_smuggled_artifacts > 4.99 }
+			}
+		}
+		cost = 25
+		days_re_enable = 180
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_bandit_broker_mandate in [FROM.GetName]"
+			add_to_variable = { global.STALKER_smuggled_artifacts = -5 tooltip = STALKER_smuggled_artifacts_change_tt }
+			add_to_variable = { STALKER_artifact_stockpile = 5 tooltip = STALKER_artifact_stockpile_change_tt }
+			FROM = {
+				set_state_flag = { flag = STALKER_faction_mandate_cooldown value = 1 days = 180 }
+				add_to_variable = { STALKER_zone_bandits = 10 tooltip = STALKER_zone_bandits_change_tt }
+				add_to_variable = { STALKER_zone_exploitation = 10 tooltip = STALKER_zone_exploitation_change_tt }
+				add_to_variable = { STALKER_zone_containment = -10 tooltip = STALKER_zone_containment_change_tt }
+				hidden_effect = { STALKER_settle_zone = yes }
+			}
+		}
+
+		ai_will_do = {
+			base = 1
+			modifier = {
+				add = 5
+				ai_has_high_deficit = yes
+			}
+			modifier = {
+				factor = 0
+				FROM = { check_variable = { STALKER_zone_containment < 40 } }
+			}
+		}
+	}
+
+	STALKER_military_cordon_mandate = {
+		icon = GFX_decision_generic_military
+		state_target = yes
+		target_array = STALKER_controlled_zones
+		on_map_mode = map_and_decisions_view
+
+		target_trigger = {
+			FROM = {
+				STALKER_is_own_managed_zone = yes
+				NOT = { has_state_flag = STALKER_faction_mandate_cooldown }
+				check_variable = { STALKER_zone_military > 39 }
+				check_variable = { STALKER_zone_leader = 6 }
+			}
+		}
+
+		cost = 50
+		days_re_enable = 180
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_military_cordon_mandate in [FROM.GetName]"
+			FROM = {
+				set_state_flag = { flag = STALKER_faction_mandate_cooldown value = 1 days = 180 }
+				add_to_variable = { STALKER_zone_military = 5 tooltip = STALKER_zone_military_change_tt }
+				add_to_variable = { STALKER_zone_containment = 15 tooltip = STALKER_zone_containment_change_tt }
+				add_to_variable = { STALKER_zone_stalkers = -8 tooltip = STALKER_zone_stalkers_change_tt }
+				add_to_variable = { STALKER_zone_exploitation = -5 tooltip = STALKER_zone_exploitation_change_tt }
+				hidden_effect = { STALKER_settle_zone = yes }
+			}
+		}
+
+		ai_will_do = {
+			base = 4
+			modifier = {
+				add = 8
+				FROM = { check_variable = { STALKER_zone_containment < 40 } }
+			}
+		}
+	}
+
+	STALKER_ecologist_field_mandate = {
+		icon = GFX_decision_generic_research
+		state_target = yes
+		target_array = STALKER_controlled_zones
+		on_map_mode = map_and_decisions_view
+
+		target_trigger = {
+			FROM = {
+				STALKER_is_own_managed_zone = yes
+				NOT = { has_state_flag = STALKER_faction_mandate_cooldown }
+				check_variable = { STALKER_zone_scientists > 39 }
+				check_variable = { STALKER_zone_leader = 5 }
+			}
+		}
+
+		cost = 50
+		days_re_enable = 180
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_ecologist_field_mandate in [FROM.GetName]"
+			add_to_variable = { STALKER_artifact_stockpile = 2 tooltip = STALKER_artifact_stockpile_change_tt }
+			FROM = {
+				set_state_flag = { flag = STALKER_faction_mandate_cooldown value = 1 days = 180 }
+				add_to_variable = { STALKER_zone_scientists = 5 tooltip = STALKER_zone_scientists_change_tt }
+				add_to_variable = { STALKER_zone_exploitation = 10 tooltip = STALKER_zone_exploitation_change_tt }
+				add_to_variable = { STALKER_zone_containment = -5 tooltip = STALKER_zone_containment_change_tt }
+				hidden_effect = { STALKER_settle_zone = yes }
+			}
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = {
+				add = 6
+				FROM = { check_variable = { STALKER_zone_exploitation < 30 } }
+			}
+			modifier = {
+				factor = 0
+				FROM = { check_variable = { STALKER_zone_containment < 40 } }
+			}
+		}
+	}
+
+	## Monolith and Mercenaries
+	STALKER_strike_monolith = {
+		icon = GFX_decision_generic_military
+		state_target = yes
+		targets = { 698 }
+		on_map_mode = map_and_decisions_view
+		fixed_random_seed = no
+
+		target_trigger = {
+			FROM = {
+				STALKER_is_own_managed_zone = yes
+				check_variable = { STALKER_zone_monolith > 19 }
+			}
+		}
+
+		cost = 75
+		days_re_enable = 365
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_strike_monolith in [FROM.GetName]"
+			medium_expenditure = yes
+			custom_effect_tooltip = STALKER_strike_monolith_tt
+			hidden_effect = {
+				FROM = {
+					add_to_variable = { STALKER_zone_monolith = -25 }
+					STALKER_monolith_defections = yes
+					add_to_variable = { STALKER_zone_containment = -5 }
+					add_to_variable = { STALKER_zone_duty = 5 }
+					STALKER_settle_zone = yes
+				}
+			}
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = {
+				add = 15
+				FROM = { check_variable = { STALKER_zone_monolith > 39 } }
+			}
+			modifier = {
+				factor = 0.25
+				FROM = { check_variable = { STALKER_zone_containment < 30 } }
+			}
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
 
 	STALKER_hire_mercenaries = {
 		icon = GFX_decision_generic_prepare_civil_war
@@ -832,8 +877,7 @@ STALKER_zone_management_category = {
 
 		target_trigger = {
 			FROM = {
-				STALKER_is_managed_zone = yes
-				is_controlled_by = ROOT
+				STALKER_is_own_managed_zone = yes
 				check_variable = { STALKER_zone_mercenaries < 80 }
 			}
 		}
@@ -843,11 +887,11 @@ STALKER_zone_management_category = {
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_hire_mercenaries in [FROM.GetName]"
-			custom_effect_tooltip = STALKER_hire_mercenaries_tt
-			hidden_effect = {
-				FROM = {
-					add_to_variable = { STALKER_zone_mercenaries = 10 }
-					add_to_variable = { STALKER_zone_foreign_intel = 5 }
+			FROM = {
+				add_to_variable = { STALKER_zone_mercenaries = 10 tooltip = STALKER_zone_mercenaries_change_tt }
+				add_to_variable = { STALKER_zone_containment = 5 tooltip = STALKER_zone_containment_change_tt }
+				add_to_variable = { STALKER_zone_foreign_intel = 5 tooltip = STALKER_zone_foreign_intel_change_tt }
+				hidden_effect = {
 					clamp_variable = { var = STALKER_zone_foreign_intel min = 0 max = 100 }
 					STALKER_settle_zone = yes
 				}
@@ -855,10 +899,19 @@ STALKER_zone_management_category = {
 		}
 
 		ai_will_do = {
-			base = 3
+			base = 0
 			modifier = {
-				add = 6
+				add = 5
 				FROM = { check_variable = { STALKER_zone_containment < 40 } }
+			}
+			modifier = {
+				factor = 0
+				FROM = {
+					OR = {
+						check_variable = { STALKER_zone_mercenaries > 29 }
+						check_variable = { STALKER_zone_foreign_intel > 49 }
+					}
+				}
 			}
 		}
 	}
@@ -871,8 +924,7 @@ STALKER_zone_management_category = {
 
 		target_trigger = {
 			FROM = {
-				STALKER_is_managed_zone = yes
-				is_controlled_by = ROOT
+				STALKER_is_own_managed_zone = yes
 				check_variable = { STALKER_zone_mercenaries > 19 }
 			}
 		}
@@ -882,45 +934,202 @@ STALKER_zone_management_category = {
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_expel_mercenaries in [FROM.GetName]"
-			custom_effect_tooltip = STALKER_expel_mercenaries_tt
-			hidden_effect = {
-				FROM = {
-					add_to_variable = { STALKER_zone_mercenaries = -25 }
-					STALKER_settle_zone = yes
-				}
+			FROM = {
+				add_to_variable = { STALKER_zone_mercenaries = -25 tooltip = STALKER_zone_mercenaries_change_tt }
+				hidden_effect = { STALKER_settle_zone = yes }
 			}
 		}
 
 		ai_will_do = {
-			base = 3
+			base = 0
 			modifier = {
-				add = 10
+				add = 5
 				FROM = { check_variable = { STALKER_zone_mercenaries > 59 } }
+			}
+			modifier = {
+				add = 5
+				FROM = { check_variable = { STALKER_zone_leader = 11 } }
 			}
 		}
 	}
+}
 
-	STALKER_seize_perimeter_artifacts = {
-		icon = GFX_decision_generic_police_action
-		state_target = yes
-		targets = { 698 }
+STALKER_artifact_category = {
+	## Stockpile
+	STALKER_study_recovered_artifacts = {
+		icon = GFX_decision_generic_research
 
-		target_root_trigger = {
-			original_tag = UKR
-			NOT = { has_global_flag = STALKER_kaimanov_outcome }
-		}
-
-		target_trigger = {
-			FROM = {
-				STALKER_is_active_zone_anchor = yes
-				is_controlled_by = ROOT
+		visible = {
+			OR = {
+				STALKER_controls_active_zone = yes
+				AND = {
+					original_tag = BLR
+					check_variable = { STALKER_artifact_stockpile > 0.01 }
+				}
 			}
 		}
 
 		available = {
 			custom_trigger_tooltip = {
-				tooltip = STALKER_seize_perimeter_artifacts_available_tt
-				check_variable = { global.STALKER_smuggled_artifacts > 4.99 }
+				tooltip = STALKER_has_5_artifacts_tt
+				check_variable = { STALKER_artifact_stockpile > 4.99 }
+			}
+			NOT = { has_dynamic_modifier = { modifier = STALKER_artifact_studies } }
+		}
+
+		cost = 25
+		days_re_enable = 180
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_study_recovered_artifacts"
+			custom_effect_tooltip = STALKER_study_recovered_artifacts_tt
+			hidden_effect = {
+				add_to_variable = { STALKER_artifact_stockpile = -5 }
+				add_dynamic_modifier = { modifier = STALKER_artifact_studies days = 180 }
+			}
+		}
+
+		ai_will_do = { base = 20 }
+	}
+
+	STALKER_field_medical_artifacts = {
+		fixed_random_seed = no
+		icon = GFX_decision_generic_research
+
+		visible = { STALKER_controls_active_zone = yes }
+
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = STALKER_has_5_artifacts_tt
+				check_variable = { STALKER_artifact_stockpile > 4.99 }
+			}
+		}
+
+		cost = 25
+		days_re_enable = 180
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_field_medical_artifacts"
+			custom_effect_tooltip = STALKER_field_medical_artifacts_tt
+			hidden_effect = {
+				add_to_variable = { STALKER_artifact_stockpile = -5 }
+				random_list = {
+					15 = { add_stability = -0.03 }
+					85 = { add_dynamic_modifier = { modifier = STALKER_medical_artifacts days = 180 } }
+				}
+			}
+		}
+
+		ai_will_do = {
+			base = 4
+			modifier = {
+				add = 6
+				has_stability < 0.5
+			}
+		}
+	}
+
+	STALKER_polar_artifact_study = {
+		icon = GFX_decision_generic_nuclear
+
+		visible = {
+			has_country_flag = antarctica_has_active_station
+			check_variable = { STALKER_artifact_stockpile > 0.01 }
+		}
+
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = STALKER_has_5_artifacts_tt
+				check_variable = { STALKER_artifact_stockpile > 4.99 }
+			}
+			custom_trigger_tooltip = {
+				tooltip = STALKER_polar_artifact_study_lab_tt
+				STALKER_has_working_radiation_lab = yes
+			}
+		}
+
+		cost = 25
+		days_re_enable = 365
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_polar_artifact_study"
+			custom_effect_tooltip = STALKER_polar_artifact_study_tt
+			hidden_effect = {
+				add_to_variable = { STALKER_artifact_stockpile = -5 }
+				add_dynamic_modifier = { modifier = STALKER_polar_artifact_samples days = 180 }
+				country_event = { id = STALKER.190 days = 180 }
+				country_event = { id = STALKER.192 days = 1 }
+			}
+		}
+
+		ai_will_do = {
+			base = 15
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	STALKER_transfer_artifacts = {
+		icon = GFX_decision_generic_research
+		target_array = global.majors
+
+		target_root_trigger = { STALKER_controls_active_zone = yes }
+
+		target_trigger = {
+			FROM = {
+				exists = yes
+				NOT = { tag = ROOT }
+				NOT = { has_war_with = ROOT }
+			}
+		}
+
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = STALKER_has_5_artifacts_tt
+				check_variable = { STALKER_artifact_stockpile > 4.99 }
+			}
+		}
+
+		cost = 25
+		days_re_enable = 180
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_transfer_artifacts to [FROM.GetTag]"
+			custom_effect_tooltip = STALKER_transfer_artifacts_tt
+			hidden_effect = {
+				add_to_variable = { STALKER_artifact_stockpile = -5 }
+				FROM = {
+					add_dynamic_modifier = { modifier = STALKER_artifact_studies days = 180 }
+					add_opinion_modifier = { target = ROOT modifier = STALKER_artifact_gift }
+				}
+			}
+		}
+
+		ai_will_do = {
+			base = 0
+			modifier = {
+				add = 1
+				check_variable = { STALKER_artifact_stockpile > 14.99 }
+				FROM = { has_opinion = { target = ROOT value > 24 } }
+			}
+			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	## Research
+	STALKER_xlab_expedition = {
+		icon = GFX_decision_generic_research
+		fixed_random_seed = no
+		state_target = yes
+		target_array = STALKER_controlled_zones
+		on_map_mode = map_and_decisions_view
+
+		target_root_trigger = { NOT = { check_variable = { STALKER_xlab_stage > 3 } } }
+
+		target_trigger = {
+			FROM = {
+				STALKER_is_own_managed_zone = yes
+				check_variable = { STALKER_zone_stalkers > 19 }
+				check_variable = { STALKER_zone_exploitation > 19 }
 			}
 		}
 
@@ -928,26 +1137,25 @@ STALKER_zone_management_category = {
 		days_re_enable = 180
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_seize_perimeter_artifacts in [FROM.GetName]"
-			custom_effect_tooltip = STALKER_seize_perimeter_artifacts_tt
-			hidden_effect = {
-				add_to_variable = { global.STALKER_smuggled_artifacts = -5 }
-				add_to_variable = { STALKER_artifact_stockpile = 5 }
-				FROM = {
-					add_to_variable = { STALKER_zone_bandits = -10 }
-					add_to_variable = { STALKER_zone_containment = 5 }
-					STALKER_settle_zone = yes
-				}
-			}
+			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_xlab_expedition in [FROM.GetName]"
+			small_expenditure = yes
+			custom_effect_tooltip = STALKER_xlab_expedition_tt
+			hidden_effect = { FROM = { STALKER_run_xlab_expedition = yes } }
 		}
 
-		ai_will_do = { base = 5 }
+		ai_will_do = {
+			base = 3
+			modifier = { factor = 0.25 has_war = yes }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
 	}
 
 	STALKER_request_zone_research_access = {
 		icon = GFX_decision_generic_research
 		state_target = yes
 		target_array = global.STALKER_active_zone_anchors
+		on_map_mode = map_and_decisions_view
 
 		target_root_trigger = {
 			is_ai = no
@@ -987,306 +1195,134 @@ STALKER_zone_management_category = {
 
 		ai_will_do = { base = 0 }
 	}
+}
 
-	STALKER_request_international_containment = {
-		icon = GFX_decision_generic_break_treaty
+STALKER_belarus_category = {
+	## Polesie Reserve
+	STALKER_reinforce_polesie_reserve = {
+		icon = GFX_decision_generic_military
 
-		visible = {
-			STALKER_controls_active_zone = yes
-			NOT = { has_variable = global.STALKER_ipsf_host }
-		}
-
-		available = { date > 2009.12.31 }
-
-		cost = 100
-
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_request_international_containment"
-			custom_effect_tooltip = STALKER_request_international_containment_tt
-			hidden_effect = {
-				save_global_event_target_as = STALKER_ipsf_host
-				set_variable = { global.STALKER_ipsf_host = THIS }
-				STALKER_reinforce_host_zones = yes
-				STALKER_reinforce_host_zones = yes
-				news_event = STALKER.24
-				for_each_scope_loop = {
-					array = global.majors
-					if = {
-						limit = {
-							exists = yes
-							NOT = { tag = ROOT }
-							NOT = { has_war_with = ROOT }
-						}
-						country_event = { id = STALKER.23 days = 1 }
-					}
-				}
-			}
-		}
-
-		ai_will_do = {
-			base = 5
-			modifier = {
-				add = 20
-				any_of_scopes = {
-					array = STALKER_controlled_zones
-					check_variable = { STALKER_zone_containment < 40 }
-				}
-			}
-		}
-	}
-
-	STALKER_transfer_artifacts = {
-		icon = GFX_decision_generic_research
-		target_array = global.majors
-
-		target_root_trigger = { STALKER_controls_active_zone = yes }
-
-		target_trigger = {
-			FROM = {
-				exists = yes
-				NOT = { tag = ROOT }
-				NOT = { has_war_with = ROOT }
-			}
-		}
+		visible = { has_variable = STALKER_polesie_security }
 
 		available = {
 			custom_trigger_tooltip = {
-				tooltip = STALKER_transfer_artifacts_available_tt
-				check_variable = { STALKER_artifact_stockpile > 4.99 }
+				tooltip = STALKER_reinforce_polesie_reserve_available_tt
+				check_variable = { STALKER_polesie_security < 90 }
 			}
 		}
 
-		cost = 25
+		cost = 50
 		days_re_enable = 180
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_transfer_artifacts to [FROM.GetTag]"
-			custom_effect_tooltip = STALKER_transfer_artifacts_tt
-			hidden_effect = {
-				add_to_variable = { STALKER_artifact_stockpile = -5 }
-				FROM = {
-					add_dynamic_modifier = { modifier = STALKER_artifact_studies days = 180 }
-					add_opinion_modifier = { target = ROOT modifier = STALKER_artifact_gift }
-				}
+			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_reinforce_polesie_reserve"
+			small_expenditure = yes
+			custom_effect_tooltip = STALKER_reinforce_polesie_reserve_tt
+			set_variable = {
+				STALKER_polesie_security = { value = STALKER_polesie_security add = 20 clamp = { min = 0 max = 100 } }
 			}
 		}
 
 		ai_will_do = {
 			base = 0
 			modifier = {
-				add = 1
-				check_variable = { STALKER_artifact_stockpile > 14.99 }
-				FROM = { has_opinion = { target = ROOT value > 24 } }
+				add = 5
+				check_variable = { STALKER_polesie_security < 60 }
 			}
-			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
+			modifier = {
+				add = 15
+				check_variable = { STALKER_polesie_security < 30 }
+			}
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
 		}
 	}
 
-	STALKER_strike_monolith = {
-		icon = GFX_decision_generic_military
-		state_target = yes
-		targets = { 698 }
-		on_map_mode = map_and_decisions_view
+	STALKER_kgb_smuggling_investigation = {
+		icon = GFX_decision_generic_intelligence_operation
 		fixed_random_seed = no
 
-		target_trigger = {
-			FROM = {
-				STALKER_is_managed_zone = yes
-				is_controlled_by = ROOT
-				check_variable = { STALKER_zone_monolith > 19 }
+		visible = { has_variable = STALKER_polesie_security }
+
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = STALKER_kgb_smuggling_investigation_available_tt
+				check_variable = { global.STALKER_smuggled_artifacts > 2.99 }
 			}
 		}
+
+		cost = 50
+		days_re_enable = 365
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_kgb_smuggling_investigation"
+			custom_effect_tooltip = STALKER_kgb_smuggling_investigation_tt
+			hidden_effect = { STALKER_run_kgb_investigation = yes }
+		}
+
+		ai_will_do = {
+			base = 3
+			modifier = {
+				add = 7
+				check_variable = { global.STALKER_smuggled_artifacts > 9.99 }
+			}
+		}
+	}
+
+	STALKER_propose_joint_zone_commission = {
+		icon = GFX_decision_generic_break_treaty
+
+		visible = {
+			NOT = { has_global_flag = STALKER_joint_zone_commission }
+			NOT = { controls_state = 698 }
+			has_variable = STALKER_polesie_security
+		}
+
+		available = { 698 = { controller = { NOT = { has_war_with = ROOT } } } }
 
 		cost = 75
 		days_re_enable = 365
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_strike_monolith in [FROM.GetName]"
-			medium_expenditure = yes
-			custom_effect_tooltip = STALKER_strike_monolith_tt
+			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_propose_joint_zone_commission"
+			custom_effect_tooltip = STALKER_propose_joint_zone_commission_tt
 			hidden_effect = {
-				FROM = {
-					add_to_variable = { STALKER_zone_monolith = -25 }
-					STALKER_monolith_defections = yes
-					add_to_variable = { STALKER_zone_containment = -5 }
-					add_to_variable = { STALKER_zone_duty = 5 }
-					STALKER_settle_zone = yes
-				}
+				save_global_event_target_as = STALKER_commission_proposer
+				set_variable = { global.STALKER_commission_proposer = THIS }
+				698 = { controller = { country_event = STALKER.63 } }
 			}
 		}
 
-		ai_will_do = {
-			base = 3
-			modifier = {
-				add = 15
-				FROM = { check_variable = { STALKER_zone_monolith > 39 } }
-			}
-			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
-		}
+		ai_will_do = { base = 5 }
 	}
 
-	STALKER_organize_mutant_cull = {
-		icon = GFX_decision_generic_military
-		state_target = yes
-		target_array = STALKER_controlled_zones
-		on_map_mode = map_and_decisions_view
+	STALKER_belarus_border_seizure = {
+		icon = GFX_decision_generic_police_action
 
-		target_trigger = {
-			FROM = {
-				STALKER_is_managed_zone = yes
-				is_controlled_by = ROOT
-				check_variable = { STALKER_zone_mutants > 19 }
+		available = {
+			custom_trigger_tooltip = {
+				tooltip = STALKER_has_5_smuggled_artifacts_tt
+				check_variable = { global.STALKER_smuggled_artifacts > 4.99 }
 			}
 		}
-
-		cost = 50
+		cost = 35
 		days_re_enable = 180
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_organize_mutant_cull in [FROM.GetName]"
-			small_expenditure = yes
-			custom_effect_tooltip = STALKER_organize_mutant_cull_tt
-			hidden_effect = {
-				FROM = {
-					add_to_variable = { STALKER_zone_mutants = -25 }
-					STALKER_settle_zone = yes
-				}
-			}
+			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_belarus_border_seizure"
+			custom_effect_tooltip = STALKER_belarus_border_seizure_tt
+			add_to_variable = { global.STALKER_smuggled_artifacts = -5 }
+			add_to_variable = { STALKER_artifact_stockpile = 5 }
 		}
 
-		ai_will_do = {
-			base = 3
-			modifier = {
-				add = 15
-				FROM = { check_variable = { STALKER_zone_mutants > 49 } }
-			}
-			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
-		}
-	}
-
-	STALKER_fortify_perimeter_defenses = {
-		icon = GFX_decision_generic_military
-		state_target = yes
-		target_array = STALKER_controlled_zones
-		on_map_mode = map_and_decisions_view
-
-		target_trigger = {
-			FROM = {
-				STALKER_is_managed_zone = yes
-				is_controlled_by = ROOT
-				check_variable = { STALKER_zone_mutants > 24 }
-				check_variable = { STALKER_zone_containment < 65 }
-			}
-		}
-
-		cost = 40
-		days_re_enable = 240
-
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_fortify_perimeter_defenses in [FROM.GetName]"
-			small_expenditure = yes
-			custom_effect_tooltip = STALKER_fortify_perimeter_defenses_tt
-			hidden_effect = {
-				FROM = {
-					add_to_variable = { STALKER_zone_containment = 15 }
-					add_to_variable = { STALKER_zone_mutants = -15 }
-					set_state_flag = { flag = STALKER_fortified_perimeter value = 1 days = 365 }
-					STALKER_settle_zone = yes
-				}
-			}
-		}
-
-		ai_will_do = {
-			base = 4
-			modifier = {
-				add = 15
-				FROM = { check_variable = { STALKER_zone_mutants > 49 } }
-			}
-			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
-		}
-	}
-
-	STALKER_deploy_acoustic_deterrents = {
-		icon = GFX_decision_generic_research
-		state_target = yes
-		target_array = STALKER_controlled_zones
-		on_map_mode = map_and_decisions_view
-
-		target_trigger = {
-			FROM = {
-				STALKER_is_managed_zone = yes
-				is_controlled_by = ROOT
-				check_variable = { STALKER_zone_exploitation > 19 }
-				check_variable = { STALKER_zone_mutants > 14 }
-			}
-		}
-
-		cost = 25
-		days_re_enable = 180
-
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_deploy_acoustic_deterrents in [FROM.GetName]"
-			set_temp_variable = { treasury_change = { value = gdp_total multiply = -0.001 } }
-			modify_treasury_effect = yes
-			custom_effect_tooltip = STALKER_deploy_acoustic_deterrents_tt
-			hidden_effect = {
-				FROM = {
-					add_to_variable = { STALKER_zone_mutants = -20 }
-					add_to_variable = { STALKER_zone_exploitation = 5 }
-					add_to_variable = { STALKER_zone_freedom = -5 }
-					STALKER_settle_zone = yes
-				}
-			}
-		}
-
-		ai_will_do = {
-			base = 3
-			modifier = {
-				add = 10
-				FROM = { check_variable = { STALKER_zone_mutants > 39 } }
-			}
-			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
-		}
-	}
-
-	STALKER_xlab_expedition = {
-		icon = GFX_decision_generic_research
-		fixed_random_seed = no
-		state_target = yes
-		target_array = STALKER_controlled_zones
-		on_map_mode = map_and_decisions_view
-
-		target_root_trigger = { NOT = { check_variable = { STALKER_xlab_stage > 3 } } }
-
-		target_trigger = {
-			FROM = {
-				STALKER_is_managed_zone = yes
-				is_controlled_by = ROOT
-				check_variable = { STALKER_zone_stalkers > 19 }
-				check_variable = { STALKER_zone_exploitation > 19 }
-			}
-		}
-
-		cost = 50
-		days_re_enable = 180
-
-		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_xlab_expedition in [FROM.GetName]"
-			small_expenditure = yes
-			custom_effect_tooltip = STALKER_xlab_expedition_tt
-			hidden_effect = { FROM = { STALKER_run_xlab_expedition = yes } }
-		}
-
-		ai_will_do = {
-			base = 3
-			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
-		}
+		ai_will_do = { base = 3 }
 	}
 }
 
 STALKER_mdst_category = {
+	## MDST
 	STALKER_purge_mdst_channels = {
-		icon = GFX_decision_generic_police_action
+		icon = GFX_decision_generic_arrest
 
 		available = {
 			custom_trigger_tooltip = {
@@ -1325,17 +1361,22 @@ STALKER_mdst_category = {
 		}
 
 		ai_will_do = {
-			base = 5
+			base = 0
+			modifier = {
+				add = 5
+				check_variable = { STALKER_mdst_penetration > 9 }
+			}
 			modifier = {
 				add = 15
 				check_variable = { STALKER_mdst_penetration > 39 }
 			}
+			modifier = { factor = 0 has_stability < 0.3 }
 			modifier = { factor = 0.25 has_active_mission = bankruptcy_incoming_collapse }
 		}
 	}
 
 	STALKER_warn_foreign_government = {
-		icon = GFX_decision_generic_break_treaty
+		icon = GFX_decision_generic_intelligence_operation
 		target_array = global.majors
 
 		target_trigger = {
@@ -1364,11 +1405,22 @@ STALKER_mdst_category = {
 			}
 		}
 
-		ai_will_do = { base = 2 }
+		ai_will_do = {
+			base = 0
+			modifier = {
+				add = 2
+				check_variable = { STALKER_mdst_penetration > 9 }
+			}
+			modifier = {
+				factor = 0
+				FROM = { has_opinion = { target = ROOT value < 0 } }
+			}
+		}
 	}
 }
 
 STALKER_global_zone_category = {
+	## Artifact Market
 	STALKER_export_artifacts = {
 		icon = GFX_decision_money_dec
 
@@ -1376,7 +1428,7 @@ STALKER_global_zone_category = {
 
 		available = {
 			custom_trigger_tooltip = {
-				tooltip = STALKER_export_artifacts_available_tt
+				tooltip = STALKER_has_5_artifacts_tt
 				check_variable = { STALKER_artifact_stockpile > 4.99 }
 			}
 		}
@@ -1395,6 +1447,13 @@ STALKER_global_zone_category = {
 			modifier = {
 				add = 15
 				check_variable = { STALKER_artifact_stockpile > 19.99 }
+			}
+			modifier = {
+				add = 15
+				OR = {
+					ai_has_high_deficit = yes
+					has_active_mission = bankruptcy_incoming_collapse
+				}
 			}
 		}
 	}
@@ -1431,11 +1490,17 @@ STALKER_global_zone_category = {
 		}
 
 		ai_will_do = {
-			base = 3
+			base = 0
+			modifier = {
+				add = 3
+				is_major = yes
+			}
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
 			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
 		}
 	}
 
+	## Research Consortium
 	STALKER_found_zone_consortium = {
 		icon = GFX_decision_generic_research
 
@@ -1456,7 +1521,17 @@ STALKER_global_zone_category = {
 			}
 		}
 
-		ai_will_do = { base = 10 }
+		ai_will_do = {
+			base = 0
+			modifier = {
+				add = 10
+				is_major = yes
+			}
+			modifier = {
+				add = 5
+				check_variable = { STALKER_controlled_zones^num > 1 }
+			}
+		}
 	}
 
 	STALKER_join_zone_consortium = {
@@ -1476,10 +1551,14 @@ STALKER_global_zone_category = {
 		}
 
 		ai_will_do = {
-			base = 5
+			base = 0
 			modifier = {
 				add = 10
 				STALKER_controls_active_zone = yes
+			}
+			modifier = {
+				add = 5
+				is_major = yes
 			}
 		}
 	}
@@ -1497,7 +1576,10 @@ STALKER_global_zone_category = {
 				STALKER_is_managed_zone = yes
 				NOT = { is_controlled_by = ROOT }
 				check_variable = { STALKER_zone_containment < 90 }
-				controller = { is_in_array = { global.STALKER_consortium_members = THIS } }
+				controller = {
+					is_in_array = { global.STALKER_consortium_members = THIS }
+					NOT = { has_war_with = ROOT }
+				}
 			}
 		}
 
@@ -1512,22 +1594,29 @@ STALKER_global_zone_category = {
 				FROM = {
 					add_to_variable = { STALKER_zone_containment = 10 }
 					add_to_variable = { STALKER_zone_bandits = -5 }
-					controller = { add_opinion_modifier = { target = ROOT modifier = STALKER_ipsf_contribution } }
+					controller = { add_opinion_modifier = { target = ROOT modifier = STALKER_consortium_funding } }
 					STALKER_settle_zone = yes
 				}
 			}
 		}
 
 		ai_will_do = {
-			base = 2
+			base = 0
 			modifier = {
-				add = 10
+				add = 5
 				FROM = { check_variable = { STALKER_zone_containment < 30 } }
 			}
+			modifier = {
+				factor = 0
+				FROM = { controller = { ROOT = { has_opinion = { target = PREV value < 0 } } } }
+			}
+			modifier = { factor = 0.25 has_war = yes }
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
 			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
 		}
 	}
 
+	## Anomalous Materials Bureau
 	STALKER_establish_anomalous_materials_bureau = {
 		icon = GFX_decision_generic_research
 
@@ -1538,7 +1627,7 @@ STALKER_global_zone_category = {
 
 		available = {
 			custom_trigger_tooltip = {
-				tooltip = STALKER_establish_anomalous_materials_bureau_available_tt
+				tooltip = STALKER_has_5_artifacts_tt
 				check_variable = { STALKER_artifact_stockpile > 4.99 }
 			}
 		}
@@ -1586,7 +1675,7 @@ STALKER_global_zone_category = {
 
 		available = {
 			custom_trigger_tooltip = {
-				tooltip = STALKER_fund_anomalous_materials_bureau_available_tt
+				tooltip = STALKER_has_5_artifacts_tt
 				check_variable = { STALKER_artifact_stockpile > 4.99 }
 			}
 		}
@@ -1614,17 +1703,14 @@ STALKER_global_zone_category = {
 }
 
 STALKER_field_campaign_category = {
+	## Assignments
 	STALKER_field_investigate = {
 		icon = GFX_decision_generic_research
 		state_target = yes
 		targets = { 698 }
+		on_map_mode = map_and_decisions_view
 
-		target_trigger = {
-			FROM = {
-				STALKER_is_managed_zone = yes
-				is_controlled_by = ROOT
-			}
-		}
+		target_trigger = { FROM = { STALKER_is_own_managed_zone = yes } }
 
 		visible = {
 			FROM = {
@@ -1637,9 +1723,12 @@ STALKER_field_campaign_category = {
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_field_investigate"
-			FROM = {
-				set_variable = { STALKER_field_step = 2 }
-				set_state_flag = { flag = STALKER_field_work_wait value = 1 days = 60 }
+			custom_effect_tooltip = STALKER_field_team_tt
+			hidden_effect = {
+				FROM = {
+					set_variable = { STALKER_field_step = 2 }
+					set_state_flag = { flag = STALKER_field_work_wait value = 1 days = 60 }
+				}
 			}
 		}
 
@@ -1653,13 +1742,9 @@ STALKER_field_campaign_category = {
 		icon = GFX_decision_generic_research
 		state_target = yes
 		targets = { 698 }
+		on_map_mode = map_and_decisions_view
 
-		target_trigger = {
-			FROM = {
-				STALKER_is_managed_zone = yes
-				is_controlled_by = ROOT
-			}
-		}
+		target_trigger = { FROM = { STALKER_is_own_managed_zone = yes } }
 
 		visible = {
 			FROM = {
@@ -1672,9 +1757,12 @@ STALKER_field_campaign_category = {
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_field_recover"
-			FROM = {
-				set_variable = { STALKER_field_step = 5 }
-				set_state_flag = { flag = STALKER_field_work_wait value = 1 days = 60 }
+			custom_effect_tooltip = STALKER_field_team_tt
+			hidden_effect = {
+				FROM = {
+					set_variable = { STALKER_field_step = 5 }
+					set_state_flag = { flag = STALKER_field_work_wait value = 1 days = 60 }
+				}
 			}
 		}
 
@@ -1684,17 +1772,14 @@ STALKER_field_campaign_category = {
 		}
 	}
 
+	## Follow-up Work
 	STALKER_field_supplies = {
 		icon = GFX_decision_generic_police_action
 		state_target = yes
 		targets = { 698 }
+		on_map_mode = map_and_decisions_view
 
-		target_trigger = {
-			FROM = {
-				STALKER_is_managed_zone = yes
-				is_controlled_by = ROOT
-			}
-		}
+		target_trigger = { FROM = { STALKER_is_own_managed_zone = yes } }
 
 		visible = {
 			FROM = {
@@ -1710,9 +1795,12 @@ STALKER_field_campaign_category = {
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_field_supplies"
-			FROM = {
-				set_variable = { STALKER_field_assignment = 1 }
-				set_state_flag = { flag = STALKER_field_supplies_wait value = 1 days = 60 }
+			custom_effect_tooltip = STALKER_field_supplies_tt
+			hidden_effect = {
+				FROM = {
+					set_variable = { STALKER_field_assignment = 1 }
+					set_state_flag = { flag = STALKER_field_supplies_wait value = 1 days = 60 }
+				}
 			}
 		}
 
@@ -1726,13 +1814,9 @@ STALKER_field_campaign_category = {
 		icon = GFX_decision_generic_police_action
 		state_target = yes
 		targets = { 698 }
+		on_map_mode = map_and_decisions_view
 
-		target_trigger = {
-			FROM = {
-				STALKER_is_managed_zone = yes
-				is_controlled_by = ROOT
-			}
-		}
+		target_trigger = { FROM = { STALKER_is_own_managed_zone = yes } }
 
 		visible = {
 			FROM = {
@@ -1748,9 +1832,12 @@ STALKER_field_campaign_category = {
 
 		complete_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision STALKER_field_patrol"
-			FROM = {
-				set_variable = { STALKER_field_assignment = 2 }
-				set_state_flag = { flag = STALKER_field_patrol_wait value = 1 days = 60 }
+			custom_effect_tooltip = STALKER_field_patrol_tt
+			hidden_effect = {
+				FROM = {
+					set_variable = { STALKER_field_assignment = 2 }
+					set_state_flag = { flag = STALKER_field_patrol_wait value = 1 days = 60 }
+				}
 			}
 		}
 

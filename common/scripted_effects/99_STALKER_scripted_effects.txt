@@ -375,8 +375,14 @@ STALKER_request_zone_policy = {
 STALKER_awaken_reference_zone = {
 	STALKER_request_zone_policy = yes
 	if = {
-		limit = { controller = { is_major = yes } }
+		limit = {
+			controller = {
+				is_major = yes
+				NOT = { has_country_flag = STALKER_reaction_pending }
+			}
+		}
 		controller = {
+			set_country_flag = { flag = STALKER_reaction_pending value = 1 days = 31 }
 			set_variable = { STALKER_reaction_zone = PREV }
 			country_event = { id = STALKER.136 days = 30 }
 		}
@@ -595,6 +601,7 @@ STALKER_update_zone_leader = {
 # Monthly pulse
 
 # The only STALKER entry point in MD_on_actions, called while any Zone is active. Add monthly work here.
+# Rolls inside the Zone loop need seed = random. Without it each Zone gets the same result every month.
 STALKER_monthly_pulse = {
 	STALKER_update_perimeter_breach = yes
 	for_each_scope_loop = {
@@ -651,8 +658,9 @@ STALKER_roll_emission = {
 					clamp = { min = 2 max = 20 }
 				}
 			}
-			random = {
-				chance = STALKER_emission_chance
+			set_temp_variable_to_random = { var = stalker_roll min = 0 max = 100 }
+			if = {
+				limit = { check_variable = { stalker_roll < STALKER_emission_chance } }
 				STALKER_trigger_emission = yes
 			}
 		}
@@ -779,7 +787,12 @@ STALKER_relieve_ai_zone = {
 				is_ai = yes
 				has_political_power < 50
 				NOT = { has_active_mission = bankruptcy_incoming_collapse }
-				NOT = { check_variable = { treasury < 10 } }
+				NOT = {
+					check_expr = {
+						value = treasury
+						less_than = { value = gdp_total multiply = 0.002 }
+					}
+				}
 			}
 		}
 		controller = { small_expenditure = yes }
@@ -906,11 +919,14 @@ STALKER_roll_zone_society_events = {
 			check_variable = { STALKER_zone_duty > 19 }
 			check_variable = { STALKER_zone_freedom > 19 }
 		}
-		random = {
-			chance = 5
-			set_state_flag = { flag = STALKER_faction_clash_cooldown value = 1 days = 365 }
-			STALKER_target_zone = yes
-			controller = { country_event = STALKER.3 }
+		random_list = {
+			seed = random
+			5 = {
+				set_state_flag = { flag = STALKER_faction_clash_cooldown value = 1 days = 365 }
+				STALKER_target_zone = yes
+				controller = { country_event = STALKER.3 }
+			}
+			95 = { }
 		}
 	}
 	if = {
@@ -918,11 +934,14 @@ STALKER_roll_zone_society_events = {
 			NOT = { has_state_flag = STALKER_black_market_cooldown }
 			check_variable = { STALKER_zone_bandits > 29 }
 		}
-		random = {
-			chance = 10
-			set_state_flag = { flag = STALKER_black_market_cooldown value = 1 days = 365 }
-			STALKER_target_zone = yes
-			controller = { country_event = STALKER.4 }
+		random_list = {
+			seed = random
+			10 = {
+				set_state_flag = { flag = STALKER_black_market_cooldown value = 1 days = 365 }
+				STALKER_target_zone = yes
+				controller = { country_event = STALKER.4 }
+			}
+			90 = { }
 		}
 	}
 	if = {
@@ -931,17 +950,20 @@ STALKER_roll_zone_society_events = {
 			NOT = { has_state_flag = STALKER_monolith_event_cooldown }
 			check_variable = { STALKER_zone_monolith > 19 }
 		}
-		random = {
-			chance = 5
-			set_state_flag = { flag = STALKER_monolith_event_cooldown value = 1 days = 365 }
-			STALKER_target_zone = yes
-			if = {
-				limit = { check_variable = { STALKER_zone_monolith > 39 } }
-				controller = { country_event = STALKER.70 }
+		random_list = {
+			seed = random
+			5 = {
+				set_state_flag = { flag = STALKER_monolith_event_cooldown value = 1 days = 365 }
+				STALKER_target_zone = yes
+				if = {
+					limit = { check_variable = { STALKER_zone_monolith > 39 } }
+					controller = { country_event = STALKER.70 }
+				}
+				else = {
+					controller = { country_event = STALKER.71 }
+				}
 			}
-			else = {
-				controller = { country_event = STALKER.71 }
-			}
+			95 = { }
 		}
 	}
 	if = {
@@ -949,11 +971,14 @@ STALKER_roll_zone_society_events = {
 			NOT = { has_state_flag = STALKER_unusual_artifact_cooldown }
 			check_variable = { STALKER_zone_artifact_haul > 0.99 }
 		}
-		random = {
-			chance = 5
-			set_state_flag = { flag = STALKER_unusual_artifact_cooldown value = 1 days = 365 }
-			STALKER_target_zone = yes
-			controller = { country_event = STALKER.5 }
+		random_list = {
+			seed = random
+			5 = {
+				set_state_flag = { flag = STALKER_unusual_artifact_cooldown value = 1 days = 365 }
+				STALKER_target_zone = yes
+				controller = { country_event = STALKER.5 }
+			}
+			95 = { }
 		}
 	}
 }
@@ -977,18 +1002,22 @@ STALKER_update_zone_mutants = {
 			check_variable = { STALKER_zone_mutants > 49 }
 			NOT = { has_state_flag = STALKER_mutant_breach_cooldown }
 		}
-		random = {
-			chance = 5
-			if = {
-				limit = { has_state_flag = STALKER_fortified_perimeter }
-				random = {
-					chance = 50
+		random_list = {
+			seed = random
+			5 = {
+				if = {
+					limit = { has_state_flag = STALKER_fortified_perimeter }
+					random_list = {
+						seed = random
+						50 = { STALKER_mutant_breach = yes }
+						50 = { }
+					}
+				}
+				else = {
 					STALKER_mutant_breach = yes
 				}
 			}
-			else = {
-				STALKER_mutant_breach = yes
-			}
+			95 = { }
 		}
 	}
 	if = {
@@ -996,11 +1025,14 @@ STALKER_update_zone_mutants = {
 			check_variable = { STALKER_zone_mutants > 59 }
 			NOT = { has_state_flag = STALKER_pseudogiant_cooldown }
 		}
-		random = {
-			chance = 5
-			set_state_flag = { flag = STALKER_pseudogiant_cooldown value = 1 days = 365 }
-			STALKER_target_zone = yes
-			controller = { country_event = STALKER.93 }
+		random_list = {
+			seed = random
+			5 = {
+				set_state_flag = { flag = STALKER_pseudogiant_cooldown value = 1 days = 365 }
+				STALKER_target_zone = yes
+				controller = { country_event = STALKER.93 }
+			}
+			95 = { }
 		}
 	}
 	if = {
@@ -1009,11 +1041,14 @@ STALKER_update_zone_mutants = {
 			check_variable = { STALKER_zone_activity > 29 }
 			NOT = { has_state_flag = STALKER_controller_surge_cooldown }
 		}
-		random = {
-			chance = 5
-			set_state_flag = { flag = STALKER_controller_surge_cooldown value = 1 days = 365 }
-			STALKER_target_zone = yes
-			controller = { country_event = STALKER.92 }
+		random_list = {
+			seed = random
+			5 = {
+				set_state_flag = { flag = STALKER_controller_surge_cooldown value = 1 days = 365 }
+				STALKER_target_zone = yes
+				controller = { country_event = STALKER.92 }
+			}
+			95 = { }
 		}
 	}
 	if = {
@@ -1021,11 +1056,14 @@ STALKER_update_zone_mutants = {
 			check_variable = { STALKER_zone_mutants > 29 }
 			NOT = { has_state_flag = STALKER_bloodsucker_lair_cooldown }
 		}
-		random = {
-			chance = 5
-			set_state_flag = { flag = STALKER_bloodsucker_lair_cooldown value = 1 days = 365 }
-			STALKER_target_zone = yes
-			controller = { country_event = STALKER.91 }
+		random_list = {
+			seed = random
+			5 = {
+				set_state_flag = { flag = STALKER_bloodsucker_lair_cooldown value = 1 days = 365 }
+				STALKER_target_zone = yes
+				controller = { country_event = STALKER.91 }
+			}
+			95 = { }
 		}
 	}
 	if = {
@@ -1034,11 +1072,14 @@ STALKER_update_zone_mutants = {
 			check_variable = { STALKER_zone_mutants > 20 }
 			NOT = { has_state_flag = STALKER_bio_harvest_cooldown }
 		}
-		random = {
-			chance = 5
-			set_state_flag = { flag = STALKER_bio_harvest_cooldown value = 1 days = 365 }
-			STALKER_target_zone = yes
-			controller = { country_event = STALKER.94 }
+		random_list = {
+			seed = random
+			5 = {
+				set_state_flag = { flag = STALKER_bio_harvest_cooldown value = 1 days = 365 }
+				STALKER_target_zone = yes
+				controller = { country_event = STALKER.94 }
+			}
+			95 = { }
 		}
 	}
 }
@@ -1203,9 +1244,10 @@ STALKER_check_zone_war_start = {
 	}
 	if = {
 		limit = { check_variable = { STALKER_rivalry > 0 } }
-		random = {
-			chance = 10
-			STALKER_begin_zone_war = yes
+		random_list = {
+			seed = random
+			10 = { STALKER_begin_zone_war = yes }
+			90 = { }
 		}
 	}
 	# Noon runs smaller than the other factions, so its war with the Monolith needs less strength to start.
@@ -1217,10 +1259,13 @@ STALKER_check_zone_war_start = {
 			check_variable = { STALKER_noon_lead < 15 }
 			check_variable = { STALKER_noon_lead > -15 }
 		}
-		random = {
-			chance = 10
-			set_temp_variable = { STALKER_rivalry = 4 }
-			STALKER_begin_zone_war = yes
+		random_list = {
+			seed = random
+			10 = {
+				set_temp_variable = { STALKER_rivalry = 4 }
+				STALKER_begin_zone_war = yes
+			}
+			90 = { }
 		}
 	}
 }
@@ -1238,9 +1283,10 @@ STALKER_begin_zone_war = {
 STALKER_progress_zone_war = {
 	add_to_variable = { STALKER_zone_stalkers = -3 }
 	add_to_variable = { STALKER_zone_containment = -3 }
-	random = {
-		chance = 50
-		add_to_variable = { STALKER_zone_war_stage = 1 }
+	random_list = {
+		seed = random
+		50 = { add_to_variable = { STALKER_zone_war_stage = 1 } }
+		50 = { }
 	}
 	if = {
 		limit = { check_variable = { STALKER_zone_war_stage > 3 } }
@@ -1528,6 +1574,7 @@ STALKER_roll_artifact_seizure = {
 				limit = {
 					exists = yes
 					NOT = { STALKER_controls_active_zone = yes }
+					check_variable = { STALKER_seizure_best > 0 }
 				}
 				set_global_flag = { flag = STALKER_artifact_seizure_cooldown value = 1 days = 180 }
 				add_to_variable = { global.STALKER_smuggled_artifacts = -5 }
@@ -1540,22 +1587,25 @@ STALKER_roll_artifact_seizure = {
 STALKER_roll_access_request = {
 	if = {
 		limit = { NOT = { has_state_flag = STALKER_access_request_cooldown } }
-		random = {
-			chance = 5
-			STALKER_target_zone = yes
-			controller = { save_event_target_as = STALKER_zone_controller_target }
-			random_scope_in_array = {
-				array = global.majors
-				limit = {
-					exists = yes
-					NOT = { STALKER_controls_active_zone = yes }
-					NOT = { is_in_array = { global.STALKER_research_access_countries = THIS } }
-					NOT = { has_war_with = event_target:STALKER_zone_controller_target }
+		random_list = {
+			seed = random
+			5 = {
+				STALKER_target_zone = yes
+				controller = { save_event_target_as = STALKER_zone_controller_target }
+				random_scope_in_array = {
+					array = global.majors
+					limit = {
+						exists = yes
+						NOT = { STALKER_controls_active_zone = yes }
+						NOT = { is_in_array = { global.STALKER_research_access_countries = THIS } }
+						NOT = { has_war_with = event_target:STALKER_zone_controller_target }
+					}
+					PREV = { set_state_flag = { flag = STALKER_access_request_cooldown value = 1 days = 365 } }
+					save_event_target_as = STALKER_access_requester
+					event_target:STALKER_zone_controller_target = { country_event = STALKER.21 }
 				}
-				PREV = { set_state_flag = { flag = STALKER_access_request_cooldown value = 1 days = 365 } }
-				save_event_target_as = STALKER_access_requester
-				event_target:STALKER_zone_controller_target = { country_event = STALKER.21 }
 			}
+			95 = { }
 		}
 	}
 }
@@ -1597,11 +1647,14 @@ STALKER_update_foreign_intel = {
 				check_variable = { STALKER_zone_mercenaries > 39 }
 				NOT = { has_state_flag = STALKER_mercenary_cooldown }
 			}
-			random = {
-				chance = 10
-				set_state_flag = { flag = STALKER_mercenary_cooldown value = 1 days = 365 }
-				STALKER_target_zone = yes
-				controller = { country_event = STALKER.141 }
+			random_list = {
+				seed = random
+				10 = {
+					set_state_flag = { flag = STALKER_mercenary_cooldown value = 1 days = 365 }
+					STALKER_target_zone = yes
+					controller = { country_event = STALKER.141 }
+				}
+				90 = { }
 			}
 		}
 	}
@@ -1615,11 +1668,14 @@ STALKER_update_foreign_intel = {
 		}
 		if = {
 			limit = { NOT = { has_state_flag = STALKER_foreign_agents_cooldown } }
-			random = {
-				chance = 10
-				set_state_flag = { flag = STALKER_foreign_agents_cooldown value = 1 days = 365 }
-				STALKER_target_zone = yes
-				controller = { country_event = STALKER.140 }
+			random_list = {
+				seed = random
+				10 = {
+					set_state_flag = { flag = STALKER_foreign_agents_cooldown value = 1 days = 365 }
+					STALKER_target_zone = yes
+					controller = { country_event = STALKER.140 }
+				}
+				90 = { }
 			}
 		}
 	}
@@ -1823,8 +1879,9 @@ STALKER_update_mdst = {
 					NOT = { has_country_flag = STALKER_mdst_theft_cooldown }
 				}
 				set_temp_variable = { STALKER_mdst_theft_chance = { value = STALKER_mdst_penetration multiply = 0.2 } }
-				random = {
-					chance = STALKER_mdst_theft_chance
+				set_temp_variable_to_random = { var = stalker_roll min = 0 max = 100 }
+				if = {
+					limit = { check_variable = { stalker_roll < STALKER_mdst_theft_chance } }
 					set_country_flag = { flag = STALKER_mdst_theft_cooldown value = 1 days = 180 }
 					country_event = STALKER.80
 				}
@@ -1849,9 +1906,10 @@ STALKER_update_zone_footprint = {
 				check_variable = { STALKER_zone_containment < 25 }
 				check_variable = { STALKER_zone_footprint^num > 2 }
 			}
-			random = {
-				chance = 10
-				STALKER_split_zone = yes
+			random_list = {
+				seed = random
+				10 = { STALKER_split_zone = yes }
+				90 = { }
 			}
 		}
 		else_if = {
@@ -1860,10 +1918,13 @@ STALKER_update_zone_footprint = {
 				check_variable = { STALKER_zone_containment < 40 }
 				NOT = { check_variable = { STALKER_zone_footprint^num > 2 } }
 			}
-			random = {
-				chance = 10
-				set_variable = { STALKER_zone_drifting = 0 }
-				STALKER_extend_zone_footprint = yes
+			random_list = {
+				seed = random
+				10 = {
+					set_variable = { STALKER_zone_drifting = 0 }
+					STALKER_extend_zone_footprint = yes
+				}
+				90 = { }
 			}
 		}
 		else_if = {
@@ -1872,9 +1933,10 @@ STALKER_update_zone_footprint = {
 				check_variable = { STALKER_zone_activity < 40 }
 				check_variable = { STALKER_zone_footprint^num > 0 }
 			}
-			random = {
-				chance = 10
-				STALKER_recede_zone_footprint = yes
+			random_list = {
+				seed = random
+				10 = { STALKER_recede_zone_footprint = yes }
+				90 = { }
 			}
 		}
 		else_if = {
@@ -1883,10 +1945,13 @@ STALKER_update_zone_footprint = {
 				check_variable = { STALKER_zone_containment < 70 }
 				check_variable = { STALKER_zone_footprint^num > 0 }
 			}
-			random = {
-				chance = 5
-				set_variable = { STALKER_zone_drifting = 1 }
-				STALKER_extend_zone_footprint = yes
+			random_list = {
+				seed = random
+				5 = {
+					set_variable = { STALKER_zone_drifting = 1 }
+					STALKER_extend_zone_footprint = yes
+				}
+				95 = { }
 			}
 		}
 	}
@@ -1973,78 +2038,85 @@ STALKER_roll_regional_event = {
 			check_variable = { STALKER_zone_profile > 0 }
 			NOT = { has_state_flag = STALKER_regional_event_cooldown }
 		}
-		random = {
-			chance = 5
-			set_state_flag = { flag = STALKER_regional_event_cooldown value = 1 days = 365 }
-			STALKER_target_zone = yes
-			if = {
-				limit = { check_variable = { STALKER_zone_profile = 1 } }
+		random_list = {
+			seed = random
+			5 = {
+				set_state_flag = { flag = STALKER_regional_event_cooldown value = 1 days = 365 }
+				STALKER_target_zone = yes
 				if = {
-					limit = {
-						OR = {
-							check_variable = { STALKER_zone_id = 2 }
-							check_variable = { STALKER_zone_id = 6 }
-							check_variable = { STALKER_zone_id = 7 }
-							check_variable = { STALKER_zone_id = 19 }
-							check_variable = { STALKER_zone_id = 20 }
-							check_variable = { STALKER_zone_id = 21 }
-							check_variable = { STALKER_zone_id = 22 }
+					limit = { check_variable = { STALKER_zone_profile = 1 } }
+					if = {
+						limit = {
+							OR = {
+								check_variable = { STALKER_zone_id = 2 }
+								check_variable = { STALKER_zone_id = 6 }
+								check_variable = { STALKER_zone_id = 7 }
+								check_variable = { STALKER_zone_id = 19 }
+								check_variable = { STALKER_zone_id = 20 }
+								check_variable = { STALKER_zone_id = 21 }
+								check_variable = { STALKER_zone_id = 22 }
+							}
+						}
+						random_list = {
+							seed = random
+							50 = { controller = { country_event = STALKER.41 } }
+							50 = { controller = { country_event = STALKER.46 } }
 						}
 					}
-					random_list = {
-						50 = { controller = { country_event = STALKER.41 } }
-						50 = { controller = { country_event = STALKER.46 } }
-					}
+					else = { controller = { country_event = STALKER.41 } }
 				}
-				else = { controller = { country_event = STALKER.41 } }
-			}
-			else_if = {
-				limit = { check_variable = { STALKER_zone_profile = 2 } }
-				if = {
-					limit = {
-						OR = {
-							check_variable = { STALKER_zone_id = 13 }
-							check_variable = { STALKER_zone_id = 23 }
+				else_if = {
+					limit = { check_variable = { STALKER_zone_profile = 2 } }
+					if = {
+						limit = {
+							OR = {
+								check_variable = { STALKER_zone_id = 13 }
+								check_variable = { STALKER_zone_id = 23 }
+							}
+						}
+						random_list = {
+							seed = random
+							50 = { controller = { country_event = STALKER.42 } }
+							50 = { controller = { country_event = STALKER.47 } }
 						}
 					}
-					random_list = {
-						50 = { controller = { country_event = STALKER.42 } }
-						50 = { controller = { country_event = STALKER.47 } }
-					}
+					else = { controller = { country_event = STALKER.42 } }
 				}
-				else = { controller = { country_event = STALKER.42 } }
-			}
-			else_if = {
-				limit = { check_variable = { STALKER_zone_profile = 3 } }
-				if = {
-					limit = {
-						OR = {
-							check_variable = { STALKER_zone_id = 9 }
-							check_variable = { STALKER_zone_id = 10 }
-							check_variable = { STALKER_zone_id = 11 }
-							check_variable = { STALKER_zone_id = 25 }
-							check_variable = { STALKER_zone_id = 30 }
-							check_variable = { STALKER_zone_id = 36 }
-							check_variable = { STALKER_zone_id = 37 }
+				else_if = {
+					limit = { check_variable = { STALKER_zone_profile = 3 } }
+					if = {
+						limit = {
+							OR = {
+								check_variable = { STALKER_zone_id = 9 }
+								check_variable = { STALKER_zone_id = 10 }
+								check_variable = { STALKER_zone_id = 11 }
+								check_variable = { STALKER_zone_id = 25 }
+								check_variable = { STALKER_zone_id = 30 }
+								check_variable = { STALKER_zone_id = 36 }
+								check_variable = { STALKER_zone_id = 37 }
+							}
+						}
+						random_list = {
+							seed = random
+							50 = { controller = { country_event = STALKER.43 } }
+							50 = { controller = { country_event = STALKER.48 } }
 						}
 					}
-					random_list = {
-						50 = { controller = { country_event = STALKER.43 } }
-						50 = { controller = { country_event = STALKER.48 } }
-					}
+					else = { controller = { country_event = STALKER.43 } }
 				}
-				else = { controller = { country_event = STALKER.43 } }
-			}
-			else = {
-				if = {
-					limit = { check_variable = { STALKER_zone_id = 17 } }
-					random_list = {
-						50 = { controller = { country_event = STALKER.44 } }
-						50 = { controller = { country_event = STALKER.45 } }
+				else = {
+					if = {
+						limit = { check_variable = { STALKER_zone_id = 17 } }
+						random_list = {
+							seed = random
+							50 = { controller = { country_event = STALKER.44 } }
+							50 = { controller = { country_event = STALKER.45 } }
+						}
 					}
+					else = { controller = { country_event = STALKER.44 } }
 				}
-				else = { controller = { country_event = STALKER.44 } }
 			}
+			95 = { }
 		}
 	}
 }

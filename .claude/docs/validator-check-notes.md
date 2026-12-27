@@ -1262,6 +1262,9 @@ backlogs live in GitHub issues, not here. Pipeline rules:
 - `uppercase-loop-name` (ERROR): a `value`, `index` or `break` name with an uppercase
   letter in an effect loop. The engine reads such a name as 0. `any_of` and `all_of` are
   not checked, since they read either case.
+- `scope-loop-fixed-roll` (ERROR): an unseeded roll inside `for_each_scope_loop`, directly
+  or up to three scripted effects deep. Deeper chains lead into new-country setup, which
+  runs once. `random_neighbor_state` and similar state picks are not checked.
 - `shared_focus_prefixes` in the config exempts `EH_` focus ids.
 - The decision log id check also reads a log with no `Decision` word, when the string is
   only the standard prefix, filler words, and one id. Longer text is skipped, so a log

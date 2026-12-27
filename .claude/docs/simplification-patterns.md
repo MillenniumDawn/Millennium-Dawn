@@ -55,6 +55,9 @@ Reference: `STALKER_monthly_pulse` and `STALKER_deliver_dated_choices`.
   `multiply = 0.1` and `add = { value = X multiply = 0.9 }`. No temp variable is needed.
 - End a change with one shared effect that clamps and refreshes, not a copy of those
   lines in every option.
+- Let effects show themselves. Give a variable change one shared `tooltip =` key, such as
+  `STALKER_zone_containment_change_tt`, and put only bookkeeping in `hidden_effect`. Keep
+  `custom_effect_tooltip` for what the numbers cannot say.
 - Two options with the same name and effects but different tooltips are one option. Pick
   the tooltip with `if` and `else`.
 

@@ -69,7 +69,12 @@ starts here, before reading for style. Count first, then report:
    for a cost the option does not have, and an `add` after a lowering `factor`. Rules:
    "Cost-aware AI weights" in [events](../../docs/event-reference.md) and
    [decisions](../../docs/decision-reference.md#cost-aware-ai-weights).
-8. **Dead paths.** Check date and counter conditions against each other. A branch whose
+   Also report a flat weight that ignores the variable the option changes, opposing
+   decisions the AI can alternate between, and an open membership every AI country joins.
+8. **Style.** Report more than about 15 decisions in one category, decisions with no
+   section comments, and a hand-written tooltip that repeats numbers the effects can show.
+   Compare with `common/decisions/Spain.txt` and `events/Spain.txt`.
+9. **Dead paths.** Check date and counter conditions against each other. A branch whose
    conditions can never be true together is dead, with its events and localisation.
 
 Give the before count and the smallest replacement for each finding. A new system that

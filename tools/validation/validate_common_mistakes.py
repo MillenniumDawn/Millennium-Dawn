@@ -159,6 +159,48 @@ def _uppercase_loop_names(text):
     return found
 
 
+_SCOPE_LOOP_RE = re.compile(r"\bfor_each_scope_loop\s*=\s*\{")
+_ROLL_RE = re.compile(
+    r"\b(random|random_list|randomize_temp_variable|randomize_variable)\s*=\s*"
+)
+_EFFECT_CALL_RE = re.compile(r"\b(\w+)\s*=\s*yes\b")
+
+
+def _unseeded_roll(body):
+    """The first roll in *body* that uses the scope's seed, or None."""
+    for match in _ROLL_RE.finditer(body):
+        if match.group(1) == "random_list" and body.startswith("{", match.end()):
+            close = find_unquoted_brace_close(body, match.end())
+            keys = {key for key, _, _ in iter_statements(body[match.end() + 1 : close])}
+            if "seed" in keys:
+                continue
+        return match.group(1)
+    return None
+
+
+def _roll_path(body, effects, memo, depth=3):
+    """How *body* reaches an unseeded roll: [effect, ..., roll], or None.
+
+    Calls are followed *depth* deep. Longer chains lead into new-country setup,
+    which runs once, so a fixed roll there never repeats.
+    """
+    roll = _unseeded_roll(body)
+    if roll:
+        return [roll]
+    if not depth:
+        return None
+    for match in _EFFECT_CALL_RE.finditer(body):
+        name = match.group(1)
+        if name not in effects:
+            continue
+        key = (name, depth)
+        if key not in memo:
+            memo[key] = _roll_path(effects[name], effects, memo, depth - 1)
+        if memo[key]:
+            return [name, *memo[key]]
+    return None
+
+
 def _missing_equipment_enum_entries(root, files):
     enum_path = "common/script_enums.txt"
     enum_file = Path(root) / enum_path
@@ -265,6 +307,43 @@ class Validator(BaseValidator):
             category="uppercase-loop-name",
         )
 
+    def _check_scope_loop_rolls(self, files):
+        loops = []
+        for path in files:
+            text = read_script(path)
+            for match in _SCOPE_LOOP_RE.finditer(text):
+                close = find_unquoted_brace_close(text, match.end() - 1)
+                if close >= 0:
+                    loops.append((path, text, match.start(), text[match.end() : close]))
+        effects, memo = {}, {}
+        if loops:
+            for path in self._collect_files(
+                ["common/scripted_effects/*.txt"], ignore_staged=True
+            ):
+                text = read_script(path)
+                for name, _, start, end in _child_blocks(text, 0, len(text)):
+                    effects[name] = text[start:end]
+        results = []
+        for path, text, pos, body in loops:
+            route = _roll_path(body, effects, memo)
+            if route:
+                results.append(
+                    (
+                        f"for_each_scope_loop reaches {' > '.join(route)} without a "
+                        "seed; each entry gets the same result every time, so use "
+                        "random_list with seed = random",
+                        os.path.relpath(path, self.mod_path),
+                        line_of(text, pos),
+                    )
+                )
+        self._report(
+            results,
+            "No unseeded rolls in scope loops",
+            "Rolls in for_each_scope_loop that repeat the same result:",
+            severity=Severity.ERROR,
+            category="scope-loop-fixed-roll",
+        )
+
     def run_validations(self):
         self._check_operation_rules()
         files = self._collect_files(
@@ -298,6 +377,7 @@ class Validator(BaseValidator):
             focuses, decisions, flags = _scan_global_refs(self.mod_path)
         self._check_state_loops_after_annex(files)
         self._check_loop_names(files)
+        self._check_scope_loop_rolls(files)
         errors = _missing_equipment_enum_entries(self.mod_path, files)
         shadowed, warnings = [], []
         faction_opinions = read_faction_opinions(self.mod_path)

@@ -343,6 +343,52 @@ def test_uppercase_loop_names(tmp_path, script, expected):
         assert f"{key} = {name};" in issue.message
 
 
+_SCOPE_LOOP = "tst_loop = {{\n\tfor_each_scope_loop = {{\n\t\tarray = global.tst\n\t\t{}\n\t}}\n}}\n"
+_ROLL = "random = { chance = 5 add_stability = 0.1 }"
+_SEEDED = "random_list = { seed = random 5 = { %s } 95 = { } }"
+
+# case: (loop body, helper effects, expected route)
+_SCOPE_LOOP_ROLL_CASES = {
+    "direct": (_ROLL, "", "random"),
+    "unseeded list": ("random_list = { 5 = { } 95 = { } }", "", "random_list"),
+    "seeded list": (_SEEDED % "add_stability = 0.1", "", None),
+    "roll inside a seeded list": (_SEEDED % _ROLL, "", "random"),
+    "through effects": (
+        "tst_a = yes",
+        f"tst_a = {{ tst_b = yes }}\ntst_b = {{ {_ROLL} }}\n",
+        "tst_a > tst_b > random",
+    ),
+    "recursive effect": ("tst_a = yes", "tst_a = { tst_a = yes }\n", None),
+    "four calls deep": (
+        "tst_a = yes",
+        "tst_a = { tst_b = yes }\ntst_b = { tst_c = yes }\ntst_c = { tst_d = yes }\n"
+        f"tst_d = {{ {_ROLL} }}\n",
+        None,
+    ),
+    "random value": ("set_temp_variable_to_random = { var = x max = 100 }", "", None),
+}
+
+
+@pytest.mark.parametrize(
+    "body, helpers, route",
+    _SCOPE_LOOP_ROLL_CASES.values(),
+    ids=_SCOPE_LOOP_ROLL_CASES,
+)
+def test_unseeded_roll_in_scope_loop(tmp_path, body, helpers, route):
+    path = "common/scripted_effects/tst.txt"
+    _write(tmp_path, path, _SCOPE_LOOP.format(body) + helpers)
+
+    validator = _validator(tmp_path)
+    validator.run_validations()
+
+    found = [i for i in validator._issues if i.category == "scope-loop-fixed-roll"]
+    assert [(i.severity, i.file, i.line) for i in found] == (
+        [("error", path, 2)] if route else []
+    )
+    if route:
+        assert f"reaches {route} without a seed" in found[0].message
+
+
 def _findings(validator):
     return [(i.file, i.line, i.message) for i in validator._issues]
 
