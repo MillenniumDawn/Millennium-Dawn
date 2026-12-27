@@ -291,6 +291,8 @@ Photos from Wikimedia Commons in the Ukrainian Car Manufacturing window. They we
 - **Вальдимар** - [AtamanA09314front](https://commons.wikimedia.org/wiki/File:AtamanA09314front.JPG) ([CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/))
 - **Andshel** - [Амурск, июль 2015 года (56)](https://commons.wikimedia.org/wiki/File:%D0%90%D0%BC%D1%83%D1%80%D1%81%D0%BA,_%D0%B8%D1%8E%D0%BB%D1%8C_2015_%D0%B3%D0%BE%D0%B4%D0%B0_%2856%29.JPG) ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/))
 - **YuriyTer** - [Ataman-А092H6-Lviv-2019-Route-57](https://commons.wikimedia.org/wiki/File:Ataman-%D0%90092H6-Lviv-2019-Route-57.jpg) ([CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/))
+- **Charles from Port Chester, New York** - [Mercedes-Benz ML 270 CDI (W163, 2003)](https://commons.wikimedia.org/wiki/File:Mercedes-Benz_ML_270_CDI_%28W163,_2003%29_%2854810640529%29.jpg) ([CC0](https://creativecommons.org/publicdomain/zero/1.0/))
+- **Srđan Popović** - [MAZ 6317 VSJ Niš](https://commons.wikimedia.org/wiki/File:MAZ_6317_VSJ_Ni%C5%A1.jpg) ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/))
 
 # Musicians
 
