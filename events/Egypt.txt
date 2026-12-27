@@ -2758,9 +2758,8 @@ country_event = {
 			modifier = { factor = 0.5 ai_has_high_deficit = yes }
 		}
 		EGY = {
+			set_temp_variable = { skip_payment = 1 }
 			two_random_network_infrastructure = yes
-			set_temp_variable = { treasury_change = 6 }
-			modify_treasury_effect = yes
 			set_temp_variable = { percent_change = 5 }
 			set_temp_variable = { tag_index = SOV }
 			change_influence_percentage = yes
@@ -2832,9 +2831,8 @@ country_event = {
 			modifier = { factor = 0.5 ai_has_high_deficit = yes }
 		}
 		EGY = {
+			set_temp_variable = { skip_payment = 1 }
 			two_random_network_infrastructure = yes
-			set_temp_variable = { treasury_change = 6 }
-			modify_treasury_effect = yes
 			country_event = Egypt.116
 		}
 		set_temp_variable = { percent_change = 5 }
@@ -19627,14 +19625,21 @@ country_event = {
 				set_country_flag = EGY_flanker_deal_cancelled
 			}
 		}
-		custom_effect_tooltip = EGY_deal_cancelled_tt
+		if = {
+			limit = { check_variable = { EGY_arms_deal = 8 } }
+			custom_effect_tooltip = EGY_condors_cancelled_tt
+		}
+		else = { custom_effect_tooltip = EGY_deal_cancelled_tt }
 		if = {
 			limit = { country_exists = USA }
 			USA = { add_opinion_modifier = { target = ROOT modifier = medium_increase } }
 		}
-		newline = yes
-		set_temp_variable = { treasury_change = { value = EGY_arms_deal_price multiply = 0.5 } }
-		modify_treasury_effect = yes
+		if = {
+			limit = { NOT = { check_variable = { EGY_arms_deal = 8 } } }
+			newline = yes
+			set_temp_variable = { treasury_change = { value = EGY_arms_deal_price multiply = 0.5 } }
+			modify_treasury_effect = yes
+		}
 		ai_chance = {
 			base = 5
 			modifier = { add = 100 EGY_ai_historical_path = yes check_variable = { EGY_arms_deal = 2 } }
@@ -19929,6 +19934,8 @@ country_event = {
 	desc = egypt_air.13.d
 	picture = GFX_FRA_airbus_helicopters
 	is_triggered_only = yes
+
+	trigger = { NOT = { has_war_with = FROM } }
 
 	option = {
 		name = egypt_air.13.a
