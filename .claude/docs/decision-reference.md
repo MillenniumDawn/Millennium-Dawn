@@ -183,8 +183,9 @@ mission and halve it on a high deficit:
  }
 ```
 
-- Modifiers run in order on a running total. Put every `factor = 0` modifier after the
-  adds, or a later `add` brings the zeroed weight back.
+- Modifiers run in order on a running total. Put every lowering `factor` after the adds,
+  or a later `add` brings the weight back.
+- The bankruptcy line is enough. Do not add a second `treasury < N` modifier beside it.
 - Leave the weight off when skipping the decision costs the AI more than the charge.
 - Political power needs no weight. `cost` and `ai_hint_pp_cost` tell the AI the price.
   A bankruptcy check on it is still fine, a deficit check is not.
