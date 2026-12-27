@@ -59,6 +59,20 @@ visible = { has_country_flag = TAG_my_decision_visible }
 Character `visible` blocks run only on AI assignment pulses and UI opens. There,
 `has_completed_focus` costs the same as a flag check. Do not add a flag to replace it.
 
+## Targeted decisions over a shared array
+
+`target_trigger` runs daily for each target, for every country that sees the category.
+With a global array of 30 states and `is_controlled_by = ROOT`, a holder of one state pays
+for 29 misses in every decision. Give each country an array of its own targets, rebuild it
+when control changes, and point `target_array` at it:
+
+```
+target_array = my_controlled_targets
+```
+
+Countries with an empty array have no targets, so the `target_root_trigger` that filtered
+them goes too. When only one state can qualify, use `targets = { <state id> }`.
+
 ## `ai_strategy` enable math
 
 `enable` blocks are re-evaluated far more often than daily. Move heavy arithmetic into a

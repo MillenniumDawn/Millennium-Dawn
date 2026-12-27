@@ -231,6 +231,7 @@ on_startup_international = {
 		for_each_scope_loop = {
 			array = global.Unrecognised_States
 			random_list = {
+				seed = random
 				25 = { }
 				25 = { set_country_flag = { flag = recog_ai_cooldown days = 30 value = 1 } }
 				25 = { set_country_flag = { flag = recog_ai_cooldown days = 120 value = 1 } }
@@ -793,25 +794,28 @@ update_security_council_peeps = {
 	}
 
 	# A vote holder rotated off the council hands its finishing mission to a seated member.
-	for_each_scope_loop = {
+	for_each_loop = {
 		array = md_departing_sc_members
-		if = {
-			limit = {
-				has_country_flag = has_sc_mission
-				NOT = { is_in_array = { global.security_council_members = THIS } }
-			}
-			clr_country_flag = has_sc_mission
-			set_temp_variable = { md_vote_mission_reassigned = 0 }
-			random_scope_in_array = {
-				array = global.security_council_members
-				limit = { exists = yes }
-				set_country_flag = has_sc_mission
-				activate_mission = UN_SC_voting_mission
-				PREV = { set_temp_variable = { md_vote_mission_reassigned = 1 } }
-			}
+		value = departing_member
+		var:departing_member = {
 			if = {
-				limit = { check_variable = { md_vote_mission_reassigned = 0 } }
-				un_abort_sc_vote = yes
+				limit = {
+					has_country_flag = has_sc_mission
+					NOT = { is_in_array = { global.security_council_members = THIS } }
+				}
+				clr_country_flag = has_sc_mission
+				set_temp_variable = { md_vote_mission_reassigned = 0 }
+				random_scope_in_array = {
+					array = global.security_council_members
+					limit = { exists = yes }
+					set_country_flag = has_sc_mission
+					activate_mission = UN_SC_voting_mission
+					PREV = { set_temp_variable = { md_vote_mission_reassigned = 1 } }
+				}
+				if = {
+					limit = { check_variable = { md_vote_mission_reassigned = 0 } }
+					un_abort_sc_vote = yes
+				}
 			}
 		}
 	}
