@@ -24,7 +24,9 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
 - The suite runs under `pytest -n auto`, so a test writes only under `tmp_path`.
 - Worker pools in tests start with `spawn` on every OS. A pool worker sees what it
   imports and what it is passed, not state a test patched in the parent.
-- Tests that read live game files live in `tools/tests/content/`. The `Content tests`
+- Tests that read live game files live in `tools/tests/content/`. Each one checks a rule
+  over all matching content. It never names a country, ID, color count or price, so adding
+  or removing content needs no test change. The `Content tests`
   job runs them once on tools or game content changes, except for the offline-report
   lane. The tools test jobs skip that directory and check out only the few game files
   named in the workflow.
@@ -73,7 +75,7 @@ category name. Do not read it whole. Track a backlog in a GitHub issue, not in a
 - The events batch enables `--check-ai-chance-costs` as WARNING while the existing
   backlog is reviewed. It checks relevant AI modifiers, not just their presence, and
   ignores display-only `effect_tooltip` costs. Commit hooks leave this cross-reference
-  scan disabled; functional Indonesia contracts run in the `Content tests` job.
+  scan disabled.
 - Strictness can differ by stage. `validate_ai_equipment.py` runs without `--strict`
   locally and with it in CI.
 - `git push` runs the full tools suite (`tools-pytest`, about a minute) only when the
