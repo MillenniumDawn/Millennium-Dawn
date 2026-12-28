@@ -3643,6 +3643,18 @@ def test_direct_target_gate_preserves_quoted_values_and_scope():
     assert V._gate_statement_lines(decision.target_trigger) == {"has_idea = target"}
 
 
+@pytest.mark.parametrize(
+    ("body", "expected"),
+    [
+        ("other_name = suffix on_add = { name = nested }", None),
+        ("on_add = { name = nested } # name = commented }\nname = direct", "direct"),
+        ('name = "literal" name = later', None),
+    ],
+)
+def test_loc_name_override_reads_the_first_direct_field(body, expected):
+    assert V.DecisionFactory(f"decision={{ {body} }}").name_override == expected
+
+
 def test_remove_direct_available_preserves_nested_content_and_inline_comments():
     prefix = (
         "cat={\n dec = {\n"
