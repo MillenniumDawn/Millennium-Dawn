@@ -25682,15 +25682,31 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus ALG_african_union_engagement"
-			custom_effect_tooltip = ALG_african_union_engagement_full_tt
-			for_each_scope_loop = {
-				array = global.AU_member
-				if = {
-					limit = { NOT = { tag = ROOT } }
-					add_opinion_modifier = { target = ROOT modifier = friendship }
-					set_temp_variable = { percent_change = 2 }
-					set_temp_variable = { influence_target = THIS }
-					change_influence_percentage = yes
+			if = {
+				limit = { has_global_flag = African_Union_formed }
+				custom_effect_tooltip = ALG_african_union_engagement_full_tt
+				for_each_scope_loop = {
+					array = global.AU_member
+					if = {
+						limit = { NOT = { tag = ROOT } }
+						add_opinion_modifier = { target = ROOT modifier = friendship }
+						set_temp_variable = { percent_change = 2 }
+						set_temp_variable = { influence_target = THIS }
+						change_influence_percentage = yes
+					}
+				}
+			}
+			else = {
+				custom_effect_tooltip = ALG_oau_engagement_full_tt
+				for_each_scope_loop = {
+					array = global.OAU_member
+					if = {
+						limit = { NOT = { tag = ROOT } }
+						add_opinion_modifier = { target = ROOT modifier = friendship }
+						set_temp_variable = { percent_change = 2 }
+						set_temp_variable = { influence_target = THIS }
+						change_influence_percentage = yes
+					}
 				}
 			}
 		}
@@ -25790,16 +25806,40 @@ focus_tree = {
 			change_domestic_influence_percentage = yes
 			add_popularity = { ideology = nationalist popularity = 0.02 }
 			add_popularity = { ideology = communism popularity = 0.02 }
-			for_each_loop = {
-				array = global.AU_member
-				var:v = {
-					add_opinion_modifier = {
-						modifier = peace_talks
-						target = ALG
+			if = {
+				limit = { has_global_flag = African_Union_formed }
+				for_each_loop = {
+					array = global.AU_member
+					var:v = {
+						if = {
+							limit = { NOT = { tag = ROOT } }
+							add_opinion_modifier = {
+								modifier = peace_talks
+								target = ALG
+							}
+							reverse_add_opinion_modifier = {
+								modifier = peace_talks
+								target = ALG
+							}
+						}
 					}
-					reverse_add_opinion_modifier = {
-						modifier = peace_talks
-						target = ALG
+				}
+			}
+			else = {
+				for_each_loop = {
+					array = global.OAU_member
+					var:v = {
+						if = {
+							limit = { NOT = { tag = ROOT } }
+							add_opinion_modifier = {
+								modifier = peace_talks
+								target = ALG
+							}
+							reverse_add_opinion_modifier = {
+								modifier = peace_talks
+								target = ALG
+							}
+						}
 					}
 				}
 			}
@@ -25830,17 +25870,39 @@ focus_tree = {
 			change_domestic_influence_percentage = yes
 			set_temp_variable = { temp_productivity_change = 0.025 }
 			flat_productivity_change_effect = yes
-			hidden_effect = {
-				for_each_loop = {
-					array = global.AU_member
-					var:v = {
-						set_temp_variable = { receiver_nation = v }
-						set_temp_variable = { sender_nation = ROOT.id }
-						set_improved_trade_agreement = yes
+			if = {
+				limit = { has_global_flag = African_Union_formed }
+				hidden_effect = {
+					for_each_loop = {
+						array = global.AU_member
+						var:v = {
+							if = {
+								limit = { NOT = { tag = ROOT } }
+								set_temp_variable = { receiver_nation = v }
+								set_temp_variable = { sender_nation = ROOT.id }
+								set_improved_trade_agreement = yes
+							}
+						}
 					}
 				}
+				custom_effect_tooltip = ALG_african_union_reforms_tt
 			}
-			custom_effect_tooltip = ALG_african_union_reforms_tt
+			else = {
+				hidden_effect = {
+					for_each_loop = {
+						array = global.OAU_member
+						var:v = {
+							if = {
+								limit = { NOT = { tag = ROOT } }
+								set_temp_variable = { receiver_nation = v }
+								set_temp_variable = { sender_nation = ROOT.id }
+								set_improved_trade_agreement = yes
+							}
+						}
+					}
+				}
+				custom_effect_tooltip = ALG_oau_trade_agreements_tt
+			}
 		}
 
 		ai_will_do = { base = 10 }
@@ -25862,12 +25924,25 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus ALG_african_economic_integration"
-			for_each_loop = {
-				array = global.AU_member
-				var:v = {
-					set_temp_variable = { target_nation = ROOT.id }
-					set_temp_variable = { adding_nation = v }
-					change_permanent_investment_target = yes
+			if = {
+				limit = { has_global_flag = African_Union_formed }
+				for_each_loop = {
+					array = global.AU_member
+					var:v = {
+						set_temp_variable = { target_nation = ROOT.id }
+						set_temp_variable = { adding_nation = v }
+						change_permanent_investment_target = yes
+					}
+				}
+			}
+			else = {
+				for_each_loop = {
+					array = global.OAU_member
+					var:v = {
+						set_temp_variable = { target_nation = ROOT.id }
+						set_temp_variable = { adding_nation = v }
+						change_permanent_investment_target = yes
+					}
 				}
 			}
 			add_ideas = ALG_african_trade_links
@@ -25902,32 +25977,71 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [Root.GetTag]: Focus ALG_expand_african_investments"
-			for_each_loop = {
-				array = global.AU_member
-				var:v = {
-					set_temp_variable = { debt_change = -13 }
-					modify_debt_effect = yes
-					set_temp_variable = { treasury_change = 20 }
-					modify_treasury_effect = yes
+			if = {
+				limit = { has_global_flag = African_Union_formed }
+				for_each_loop = {
+					array = global.AU_member
+					var:v = {
+						set_temp_variable = { debt_change = -13 }
+						modify_debt_effect = yes
+						set_temp_variable = { treasury_change = 20 }
+						modify_treasury_effect = yes
+					}
+				}
+			}
+			else = {
+				for_each_loop = {
+					array = global.OAU_member
+					var:v = {
+						set_temp_variable = { debt_change = -13 }
+						modify_debt_effect = yes
+						set_temp_variable = { treasury_change = 20 }
+						modify_treasury_effect = yes
+					}
 				}
 			}
 			add_political_power = 50
-			for_each_loop = {
-				array = global.AU_member
-				var:v = {
-					if = {
-						limit = { NOT = { tag = ROOT } }
-						set_temp_variable = { percent_change = 3.5 }
-						set_temp_variable = { tag_index = FROM }
-						set_temp_variable = { influence_target = v }
-						change_influence_percentage = yes
-						add_opinion_modifier = {
-							target = FROM
-							modifier = supports_us
+			if = {
+				limit = { has_global_flag = African_Union_formed }
+				for_each_loop = {
+					array = global.AU_member
+					var:v = {
+						if = {
+							limit = { NOT = { tag = ROOT } }
+							set_temp_variable = { percent_change = 3.5 }
+							set_temp_variable = { tag_index = ROOT.id }
+							set_temp_variable = { influence_target = v }
+							change_influence_percentage = yes
+							add_opinion_modifier = {
+								target = ROOT
+								modifier = supports_us
+							}
+							add_opinion_modifier = {
+								target = ROOT
+								modifier = economic_union
+							}
 						}
-						add_opinion_modifier = {
-							target = FROM
-							modifier = economic_union
+					}
+				}
+			}
+			else = {
+				for_each_loop = {
+					array = global.OAU_member
+					var:v = {
+						if = {
+							limit = { NOT = { tag = ROOT } }
+							set_temp_variable = { percent_change = 3.5 }
+							set_temp_variable = { tag_index = ROOT.id }
+							set_temp_variable = { influence_target = v }
+							change_influence_percentage = yes
+							add_opinion_modifier = {
+								target = ROOT
+								modifier = supports_us
+							}
+							add_opinion_modifier = {
+								target = ROOT
+								modifier = economic_union
+							}
 						}
 					}
 				}
