@@ -1153,6 +1153,20 @@ backlogs live in GitHub issues, not here. Pipeline rules:
     line gives there. `set_law_vars` sets the law variables to 1 for a country that
     holds none, while the ladder adds nothing.
 
+## validate_tech_localisation.py
+
+- `missing-tech-loc` (ERROR): a visible tech has no English name or description.
+  Visible means it has a `folder`, or a visible tech lists it in `sub_technologies`.
+- A tech without its own key takes the text of the equipment it enables. Which of
+  several equipments the game picks is not known, so all of them need text.
+- An empty key counts as missing, even when the equipment has text. The game shows the
+  blank.
+- An empty country override is flagged on its loc line. Delete the line to get the
+  generic text back.
+- Vanilla loc is not read. A tech that would show vanilla text needs its own key.
+- Known gap: a value that only points at another key (`$key$`) counts as text, even
+  when that key is empty.
+
 ## validate_special_projects.py
 
 - A project's `visible`, `available`, and `special_project_parent` decide what
