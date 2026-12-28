@@ -10,6 +10,7 @@ import re
 import sys
 from collections.abc import Mapping, Sequence
 
+import id_case
 import pytest
 import validate_decisions as V
 from shared.suite import (
@@ -4430,7 +4431,7 @@ _TARGET_NAMING_CASES = {
     ],
 )
 def test_decision_id_case_abbreviations(tmp_path, monkeypatch, name, warns):
-    read_config = V.validation_config
+    read_config = id_case.validation_config
 
     def config(validator, key):
         entries = read_config(validator, key)
@@ -4438,7 +4439,7 @@ def test_decision_id_case_abbreviations(tmp_path, monkeypatch, name, warns):
             return {**entries, "SER_QXY": "Synthetic scoped abbreviation"}
         return entries
 
-    monkeypatch.setattr(V, "validation_config", config)
+    monkeypatch.setattr(id_case, "validation_config", config)
     validator = _mod(
         tmp_path,
         {
