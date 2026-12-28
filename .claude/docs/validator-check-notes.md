@@ -1314,6 +1314,20 @@ backlogs live in GitHub issues, not here. Pipeline rules:
   block. `add_ideas` and `add_timed_idea` need theirs. Known gap: a law or budget effect that
   swaps ideas (`increase_healthcare_privatization`) is not recognized.
 
+## validate_technologies.py
+
+- `tech-year-header` (ERROR): a tech's `start_year` is 10 years or more off the year
+  header its card sits under in `interface/countrytechtreeview.gui`. The card position
+  comes from the gridbox of its root tech, the slot size, and the `position`. The name
+  of an `@2015` constant proves nothing: it can point at the column headed 2025. Fix
+  whichever of the year, the position, or the header is wrong.
+- `tech-year-header-conflict` (ERROR): two headers in one row or column of a folder show
+  different years, such as a second year column left behind by an edit.
+- Cards placed between two headers are up to five years off either one and pass.
+- Known gaps: a header more than 30 pixels from the card is not compared. That covers
+  most of the artillery tab and the late rows of the NSB armor tab, where headers and
+  rows drift apart. Equipment `year` is not compared with `start_year`.
+
 ## validate_dynamic_tokens.py
 
 - `unregistered-dynamic-token` (ERROR): every `token:X` literal and every `@X` target of a

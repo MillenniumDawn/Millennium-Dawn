@@ -1,5 +1,6 @@
-"""Tests for `validate_technologies.py` (tech category consistency)."""
+"""Tests for `validate_technologies.py` (tech categories and research years)."""
 
+import pytest
 import validate_technologies as V
 
 FIXTURE = """technologies = {
@@ -110,3 +111,140 @@ def test_path_for_scans_every_file_and_falls_back_to_empty():
     file_techs = {"a.txt": ["one"], "b.txt": ["two"]}
     assert V._path_for("two", file_techs) == "b.txt"
     assert V._path_for("missing", file_techs) == ""
+
+
+def _header(year, x, y):
+    return (
+        f'instantTextBoxType = {{ name = "h" position = {{ x = {x} y = {y} }} '
+        f'text = "{year}" }}\n'
+    )
+
+
+def _folder(*children, layout="LEFT"):
+    grid = (
+        'gridboxtype = { name = "root_tree" position = { x = 100 y = 100 } '
+        f'slotsize = {{ width = 70 height = 70 }} format = "{layout}" }}\n'
+    )
+    return (
+        'containerWindowType = {\n name = "test_folder"\n position = { x = 0 y = 47 }\n'
+        f"{grid}{''.join(children)}}}\n"
+    )
+
+
+def _tech(year, position, name="child"):
+    start = f"\t\tstart_year = {year}\n" if year else ""
+    return (
+        f"\t{name} = {{\n{start}"
+        f"\t\tfolder = {{ name = test_folder position = {{ {position} }} }}\n\t}}\n"
+    )
+
+
+def _run_years(tmp_path, gui, tech, staged=None, monkeypatch=None):
+    """Return the year findings for *tech*, a child of the grid's root tech."""
+    root = "\troot = {\n\t\tpath = { leads_to_tech = child }\n\t}\n"
+    files = {
+        "common/technologies/test.txt": (
+            f"technologies = {{\n\t@2015 = 4\n\t@2025 = 8\n{root}{tech}}}\n"
+        ),
+        "interface/countrytechtreeview.gui": gui,
+    }
+    for rel, text in files.items():
+        if text is not None:
+            path = tmp_path / rel
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(text, encoding="utf-8")
+    if staged:
+        monkeypatch.setenv("MD_STAGED_FILES", staged)
+    v = V.Validator(str(tmp_path), staged_only=bool(staged))
+    v.run_validations()
+    return [(i.category, i.file, i.line) for i in v._issues]
+
+
+_ACROSS = (_header(2015, 380, 50), _header(2025, 660, 50))
+_DOWN = (_header(2015, 20, 380), _header(2025, 20, 660))
+_NESTED = (
+    'containerWindowType = { name = "years" position = { x = 300 y = 0 }\n'
+    f"{_header(2015, 80, 50)}{_header(2025, 360, 50)}}}\n"
+)
+_TWICE = (*_ACROSS, _header(2035, 660, 50))
+_BAD_YEAR = [("tech-year-header", "common/technologies/test.txt", 7)]
+_BAD_HEADER = [("tech-year-header-conflict", "interface/countrytechtreeview.gui", 7)]
+
+# case: (tech tree GUI, tech, expected findings)
+_YEAR_CASES = {
+    "year matches header": (_folder(*_ACROSS), _tech(2025, "x = 0 y = @2025"), []),
+    "constant named after the wrong header": (
+        _folder(_header(2025, 380, 50), _header(2035, 660, 50)),
+        _tech(2015, "x = 0 y = @2015"),
+        _BAD_YEAR,
+    ),
+    "year without a header of its own": (
+        _folder(*_ACROSS),
+        _tech(2005, "x = 0 y = 4"),
+        _BAD_YEAR,
+    ),
+    "years run down": (
+        _folder(*_DOWN, layout="UP"),
+        _tech(2015, "x = 0 y = 8"),
+        _BAD_YEAR,
+    ),
+    "years run down a sideways grid": (
+        _folder(*_DOWN),
+        _tech(2015, "x = 8 y = 0"),
+        _BAD_YEAR,
+    ),
+    "headers in a nested window": (
+        _folder(_NESTED),
+        _tech(2015, "x = 0 y = 8"),
+        _BAD_YEAR,
+    ),
+    "five years off is between rows": (
+        _folder(*_ACROSS),
+        _tech(2020, "x = 0 y = 8"),
+        [],
+    ),
+    "header out of reach": (_folder(*_ACROSS), _tech(1965, "x = 0 y = 6"), []),
+    "conflicting headers report once": (
+        _folder(*_TWICE),
+        _tech(2035, "x = 0 y = 8"),
+        _BAD_HEADER,
+    ),
+    "no start year": (_folder(*_ACROSS), _tech(None, "x = 0 y = 8"), []),
+    "undefined constant": (_folder(*_ACROSS), _tech(2015, "x = 0 y = @2085"), []),
+    "tech outside every grid": (
+        _folder(*_ACROSS),
+        _tech(2015, "x = 0 y = 8", name="loner"),
+        [],
+    ),
+    "folder without headers": (_folder(), _tech(2015, "x = 0 y = 8"), []),
+    "no tech tree GUI": (None, _tech(2015, "x = 0 y = 8"), []),
+}
+
+
+@pytest.mark.parametrize(
+    "gui, tech, expected", _YEAR_CASES.values(), ids=_YEAR_CASES.keys()
+)
+def test_start_year_matches_header(tmp_path, gui, tech, expected):
+    assert _run_years(tmp_path, gui, tech) == expected
+
+
+# case: (staged file, expected findings)
+_STAGED_YEAR_CASES = {
+    "tech file": ("common/technologies/test.txt", _BAD_YEAR),
+    "tech tree GUI": ("interface/countrytechtreeview.gui", _BAD_HEADER + _BAD_YEAR),
+    "neither": ("interface/other.gui", []),
+}
+
+
+@pytest.mark.parametrize(
+    "staged, expected", _STAGED_YEAR_CASES.values(), ids=_STAGED_YEAR_CASES.keys()
+)
+def test_staged_year_checks(tmp_path, monkeypatch, staged, expected):
+    findings = _run_years(
+        tmp_path,
+        _folder(*_TWICE),
+        _tech(2015, "x = 0 y = 8"),
+        staged=staged,
+        monkeypatch=monkeypatch,
+    )
+    assert findings == expected
