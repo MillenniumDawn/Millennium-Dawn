@@ -1542,13 +1542,21 @@ class BaseValidator:
         patterns: List[str],
         extra_skip: Optional[Callable[[str], bool]] = None,
         ignore_staged: bool = False,
+        full_scan_files: Optional[List[str]] = None,
     ) -> List[str]:
         """Collect mod files matching glob patterns, with staged-file support.
 
         Pass ``ignore_staged=True`` for definition-lookup passes that must scan
         the full repo even in staged mode (e.g. confirming a tag or idea is
         defined somewhere, not just in the staged change set).
+        Pass ``full_scan_files`` from an earlier unscoped collection of the same
+        patterns to reuse its paths when no staged or caller scope is active.
         """
+        if full_scan_files is not None and (ignore_staged or not self.staged_only):
+            if extra_skip is None:
+                return full_scan_files
+            return [path for path in full_scan_files if not extra_skip(path)]
+
         extensions = list(
             {os.path.splitext(p)[1] for p in patterns if os.path.splitext(p)[1]}
         ) or [".txt"]
