@@ -2987,6 +2987,7 @@ BLR_advanced_industry_category = {
 
 		remove_effect = {
 			log = "[GetDateText]: [Root.GetTag]: Decision remove BLR_develop_shershen_skif_license"
+			set_country_flag = BLR_shershen_joint_developed_flag
 			set_country_flag = BLR_shershen_developed_flag
 			BLR_shershen_variant = yes
 		}
@@ -3039,7 +3040,7 @@ BLR_advanced_industry_category = {
 		}
 	}
 
-	BLR_develop_shershen_q = {
+	BLR_develop_shershen_carrier = {
 		icon = GFX_decision_peleng_button
 		fire_only_once = yes
 		days_remove = 120
@@ -3050,6 +3051,7 @@ BLR_advanced_industry_category = {
 		visible = { has_country_flag = BLR_shershen_d_developed_flag }
 
 		available = {
+			has_tech = util_vehicle_6
 			custom_trigger_tooltip = {
 				tooltip = BLR_peleng_prepared_tt
 				has_country_flag = BLR_peleng_equipped_flag
@@ -3057,7 +3059,7 @@ BLR_advanced_industry_category = {
 		}
 
 		complete_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision BLR_develop_shershen_q"
+			log = "[GetDateText]: [Root.GetTag]: Decision BLR_develop_shershen_carrier"
 			hidden_effect = {
 				set_temp_variable = { treasury_change = -0.25 }
 				modify_treasury_effect = yes
@@ -3065,18 +3067,53 @@ BLR_advanced_industry_category = {
 		}
 
 		remove_effect = {
-			log = "[GetDateText]: [Root.GetTag]: Decision remove BLR_develop_shershen_q"
+			log = "[GetDateText]: [Root.GetTag]: Decision remove BLR_develop_shershen_carrier"
 			if = {
 				limit = { NOT = { has_tech = heavy_anti_tank_3 } }
 				set_technology = { heavy_anti_tank_3 = 1 }
 			}
 			add_tech_bonus = {
-				name = BLR_develop_shershen_q
+				name = BLR_develop_shershen_carrier
 				bonus = 0.25
 				uses = 1
 				category = CAT_heavy_anti_tank
 			}
 			country_event = { id = blr_shershen.2 days = 30 }
+		}
+
+		ai_will_do = {
+			base = 50
+			modifier = { factor = 0.5 ai_has_high_deficit = yes }
+			modifier = { factor = 0 has_active_mission = bankruptcy_incoming_collapse }
+		}
+	}
+
+	BLR_develop_karakal = {
+		icon = GFX_decision_peleng_button
+		fire_only_once = yes
+		days_remove = 90
+
+		custom_cost_trigger = { check_variable = { treasury > 0.2 } }
+		custom_cost_text = development_cost_0_2
+
+		visible = { has_country_flag = BLR_shershen_joint_developed_flag }
+
+		complete_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision BLR_develop_karakal"
+			hidden_effect = {
+				set_temp_variable = { treasury_change = -0.2 }
+				modify_treasury_effect = yes
+			}
+		}
+
+		remove_effect = {
+			log = "[GetDateText]: [Root.GetTag]: Decision remove BLR_develop_karakal"
+			if = {
+				limit = { NOT = { has_tech = heavy_anti_tank_3 } }
+				set_technology = { heavy_anti_tank_3 = 1 }
+			}
+			BLR_karakal_variant = yes
+			country_event = { id = blr_shershen.3 days = 30 }
 		}
 
 		ai_will_do = {
