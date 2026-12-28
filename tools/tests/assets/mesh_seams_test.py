@@ -9,7 +9,7 @@ pytest.importorskip("scipy")
 import mesh_seams
 import optimise_models
 import pdx_mesh
-from shared.suite import mesh_root, rigid_part
+from shared.suite import mesh_plate, mesh_root, rigid_part
 
 
 def _parts(*vectors):
@@ -87,6 +87,52 @@ def test_farthest_pair_and_minor_joint_cli(tmp_path, monkeypatch, capsys):
     assert socket["after"]["joint1"]["count"] - socket["before"]["joint1"]["count"] == 2
     assert seams["frames"][0]["after"]["max_separation"] == pytest.approx(0.2)
     assert seams["groups"][0]["after"][0][2] == [["joint0", 0.75], ["joint1", 0.25]]
+
+
+# Joint counts (before, after), skinned, requested names, existing integrity failures.
+_SOCKET_CASES = {
+    "unknown-on-existing-rig": ((2, 2), True, ["not_a_joint"], None),
+    "known-and-unknown": ((2, 2), True, ["joint0", "not_a_joint"], None),
+    "unweighted-skinned-joint": ((2, 2), True, ["joint0"], []),
+    "declared-unskinned-joint": ((1, 1), False, ["joint0"], []),
+    "declared-only-in-source": ((2, 1), False, ["joint1"], ["skeleton joint1 removed"]),
+    "declared-only-in-result": ((1, 2), False, ["joint1"], ["skeleton joint1 added"]),
+}
+
+
+@pytest.mark.parametrize(
+    "counts,skinned,joints,failures", _SOCKET_CASES.values(), ids=_SOCKET_CASES
+)
+def test_socket_joint_requires_a_declaration(
+    tmp_path, monkeypatch, capsys, counts, skinned, joints, failures
+):
+    monkeypatch.setattr(optimise_models, "REPO_ROOT", tmp_path)
+    part = rigid_part() if skinned else mesh_plate(cells=2, spike=False)
+    sides = ("before", "after")
+    paths = []
+    for side, count in zip(sides, counts):
+        path = tmp_path / f"{side}.mesh"
+        path.write_bytes(pdx_mesh.write(mesh_root(part, joints=count)))
+        paths.append(str(path))
+    args = ["check", *paths, "--skin-seams", "--json"]
+    for joint in joints:
+        args.extend(["--socket-joint", joint])
+
+    if failures is None:
+        with pytest.raises(
+            SystemExit, match="not declared in either mesh: not_a_joint"
+        ):
+            optimise_models.main(args)
+        assert not capsys.readouterr().out
+        return
+
+    assert optimise_models.main(args) == int(bool(failures))
+    report = json.loads(capsys.readouterr().out)
+    assert report["failures"] == failures
+    for side in sides:
+        assert report["skin_seams"]["socket_influences"][side] == {
+            joints[0]: {"count": 0, "corners": []}
+        }
 
 
 @pytest.mark.parametrize("index,weight", [(1, 1), (0, -0.1), (0, float("nan"))])

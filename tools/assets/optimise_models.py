@@ -541,15 +541,24 @@ def _reference_hashes(out):
     return {p.name: mesh_snapshot.file_hash(p) for p in files if p.is_file()}
 
 
+def _review_ids(item):
+    yield item["id"]
+    for number in range(1, len(item["copies"]) + 1):
+        yield f"{item['id']}-copy-{number}"
+
+
 def _review_rows(run, items, *, stage=False):
     """Optimize geometry once. Render distinct materials and rigs independently."""
     rows = []
     for item in items:
         mesh_snapshot.sources(REPO_ROOT, run, item)
         group = mesh_snapshot.targets(item)
-        for number, rel_path in enumerate(group):
+        for number, (rel_path, review_id) in enumerate(
+            zip(group, _review_ids(item), strict=True)
+        ):
             row = dict(
                 item,
+                id=review_id,
                 rel=rel_path,
                 copies=[],
                 group=group,
@@ -557,7 +566,6 @@ def _review_rows(run, items, *, stage=False):
                 primary=item["id"],
             )
             if number:
-                row["id"] = item["id"] + "-copy-" + str(number)
                 row.pop("reference_files", None)
                 row.pop("original_key", None)
                 cache = item.get("copy_cache", {}).get(rel_path, {})
@@ -593,13 +601,34 @@ def _evidence(run, row, snapshots):
 def render(args):
     run = run_dir(args.run)
     manifest = load(run)
-    items = [
-        i
-        for i in selected(manifest, args.batch, args.ids)
-        if i["triangles_after"] is not None
+    optimised_items = [
+        item
+        for item in selected(manifest, args.batch, args.ids)
+        if item["triangles_after"] is not None
     ]
-    if not items:
+    if not optimised_items:
         raise SystemExit("Nothing to render: run optimise first")
+    items = [item for item in optimised_items if item.get("status") != "applied"]
+    if not items:
+        print("Nothing to render: the selected optimised models are already applied")
+        return 0
+    applied_ids = {
+        review_id.casefold()
+        for item in manifest["items"]
+        if item.get("status") == "applied"
+        for review_id in _review_ids(item)
+    }
+    collisions = {
+        review_id
+        for item in items
+        for review_id in _review_ids(item)
+        if review_id.casefold() in applied_ids
+    }
+    if collisions:
+        raise ValueError(
+            "review IDs already belong to applied models: "
+            + ", ".join(sorted(collisions))
+        )
     jobs = []
     texture_checks = {}
     shared = mesh_review.texture_index(REPO_ROOT / "gfx")

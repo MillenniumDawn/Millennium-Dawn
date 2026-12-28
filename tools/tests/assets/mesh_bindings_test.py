@@ -359,9 +359,8 @@ def test_compatible_alternate_cannot_replace_missing_assigned_joint(
     assert "joint1" in clip["results"][0]["error"]
 
 
-def test_git_revision_reads_old_bindings_and_assets_without_checking_out(
-    display, capsys
-):
+@pytest.fixture
+def display_revision(display):
     def git(*args):
         return (
             subprocess.run(
@@ -385,12 +384,41 @@ def test_git_revision_reads_old_bindings_and_assets_without_checking_out(
         "-m",
         "Fixture",
     )
-    revision = git("rev-parse", "HEAD")
+    return git("rev-parse", "HEAD")
+
+
+def test_git_revision_reads_old_bindings_and_assets_without_checking_out(
+    display, display_revision, capsys
+):
     _write(display, "gfx/models/normal.dds", _dds(seed=9))
-    report = _command(display, capsys, "display", "--tree", revision)
+    report = _command(display, capsys, "display", "--tree", display_revision)
     texture = report["variants"][0]["materials"][0]["textures"]["texture_normal"]
     assert mesh_bindings.read_asset(report, texture) == _dds()
     assert (display / "gfx/models/normal.dds").read_bytes() == _dds(seed=9)
+
+
+@pytest.mark.parametrize("command", ["coverage", "pose"])
+def test_tree_coverage_cli_reports_git_timeout(
+    display, display_revision, capsys, monkeypatch, command
+):
+    report = _command(display, capsys, "display", "--tree", display_revision)
+    path = _save_manifest(display, "tree.json", report)
+    args = (
+        ["coverage", path]
+        if command == "coverage"
+        else ["pose", "--bindings", path, "--all-assigned"]
+    )
+    run = subprocess.run
+
+    def time_out_tree_listing(cmd, **kwargs):
+        if cmd[:4] == ["git", "-C", str(display.resolve()), "ls-tree"]:
+            raise subprocess.TimeoutExpired(cmd, kwargs["timeout"])
+        return run(cmd, **kwargs)
+
+    monkeypatch.setattr(mesh_bindings.subprocess, "run", time_out_tree_listing)
+    with pytest.raises(SystemExit, match=r"ls-tree.*timed out after"):
+        optimise_models.main(args)
+    assert not capsys.readouterr().out
 
 
 def test_dependency_fingerprints_react_to_effective_override_and_ignore_comment(

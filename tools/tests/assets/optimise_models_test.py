@@ -458,6 +458,108 @@ def _tree_bytes(root):
     return {p.relative_to(root): p.read_bytes() for p in root.rglob("*") if p.is_file()}
 
 
+def _partially_applied(repo, monkeypatch, applied, pending):
+    folder = repo / "gfx/models/buildings"
+    folder.mkdir()
+    candidates = {}
+    for name, x in ((applied, 0), (pending, 12)):
+        original = mesh_bytes(mesh_plate(cells=8, spike=False, offset=(x, 0, 0)))
+        for stem in (name, f"{name}_twin"):
+            (folder / f"{stem}.mesh").write_bytes(original)
+        smaller = mesh_plate(cells=4, spike=False)
+        smaller["p"] = smaller["p"] * 2 + (x, 0, 0)
+        candidates[name] = mesh_bytes(smaller)
+
+    monkeypatch.setattr(optimise_models.optimize_mesh, "MeshoptBackend", lambda: None)
+    monkeypatch.setattr(
+        optimise_models.optimize_mesh,
+        "optimize_file",
+        lambda data, rel, backend, limit: (
+            candidates[Path(rel).stem],
+            {"triangles_after": 32},
+        ),
+    )
+    monkeypatch.setattr(subprocess, "run", _fake_run([], _blender))
+    assert (
+        optimise_models.main(["prepare", str(folder), "--run", "t", "--budget", "64"])
+        == 0
+    )
+    assert optimise_models.main(["optimise", "t"]) == 0
+    assert optimise_models.main(["render", "t", "--ids", applied]) == 0
+    assert optimise_models.main(["apply", "t", applied]) == 0
+    return repo / ".optimise-model/t"
+
+
+@pytest.fixture
+def partially_applied(repo, monkeypatch):
+    return _partially_applied(repo, monkeypatch, "awning", "display")
+
+
+@pytest.mark.parametrize(
+    "selection", [[], ["--batch", "1"], ["--ids", "awning", "display"]]
+)
+def test_render_partially_applied_selection(partially_applied, repo, selection):
+    before = _tree_bytes(repo)
+    assert optimise_models.main(["render", "t", *selection]) == 0
+    jobs = json.loads((partially_applied / "render_jobs.json").read_bytes())["jobs"]
+    assert {Path(job["out"]).name for job in jobs} == {"display", "display-copy-1"}
+    assert [
+        item["status"] for item in optimise_models.load(partially_applied)["items"]
+    ] == [
+        "applied",
+        "rendered",
+    ]
+    assert all(
+        (repo / path).read_bytes() == data
+        for path, data in before.items()
+        if any(part.startswith("awning") for part in path.parts)
+    )
+    assert optimise_models.main(["apply", "t", "display", "--verify-only"]) == 0
+
+
+@pytest.mark.parametrize("target", ["display", "display_twin"])
+def test_render_partially_applied_selection_still_checks_sources(
+    partially_applied, repo, target
+):
+    (repo / f"gfx/models/buildings/{target}.mesh").write_bytes(b"changed source")
+    before = _tree_bytes(repo)
+    with pytest.raises(SystemExit, match=rf"{target}\.mesh changed since prepare"):
+        optimise_models.main(["render", "t"])
+    assert _tree_bytes(repo) == before
+
+
+def test_render_applied_selection_leaves_run_unchanged(
+    partially_applied, repo, monkeypatch, capsys
+):
+    monkeypatch.setattr(
+        optimise_models, "blender_path", lambda: pytest.fail("nothing to render")
+    )
+    before = _tree_bytes(repo)
+    assert optimise_models.main(["render", "t", "--ids", "awning"]) == 0
+    assert "already applied" in capsys.readouterr().out
+    assert _tree_bytes(repo) == before
+
+
+@pytest.mark.parametrize(
+    "applied, pending, conflict",
+    [
+        ("awning", "awning-copy-1", "awning-copy-1"),
+        ("awning-copy-1", "awning", "awning-copy-1"),
+        ("Awning", "awning-COPY-1", "awning-COPY-1"),
+    ],
+)
+def test_render_refuses_an_applied_evidence_collision(
+    repo, monkeypatch, applied, pending, conflict
+):
+    _partially_applied(repo, monkeypatch, applied, pending)
+    before = _tree_bytes(repo)
+    with pytest.raises(
+        SystemExit, match=f"already belong to applied models: {conflict}"
+    ):
+        optimise_models.main(["render", "t", "--ids", pending])
+    assert _tree_bytes(repo) == before
+
+
 @pytest.mark.parametrize(
     "change",
     [

@@ -7,7 +7,7 @@ import pytest
 np = pytest.importorskip("numpy")
 
 import mesh_components
-from shared.suite import mesh_root
+from shared.suite import mesh_bytes, mesh_root
 
 
 def _pieces(*triangles):
@@ -238,6 +238,68 @@ def test_adjacent_float_axis_gap_stays_open_next_to_distant_geometry(direction):
     ]
     assert contact["kind"] == "near_touch"
     assert contact["touching_vertices"] == []
+
+
+# case: (branch coordinates normal to support edge and plane, kind, touching corners)
+_T_JOINT_CASES = {
+    "point": ([0, -0.5, -0.5], [0, 0, 0], "surface_touch", 1),
+    "edge": ([0, 0, -0.5], [0, 0, 0], "surface_touch", 2),
+    "straddling point": ([0, -0.5, -0.5], [0, -0.001, 0.001], "surface_touch", 1),
+    "gap": ([-9e-6, -0.5, -0.5], [0, -0.001, 0.001], "near_touch", 0),
+    "intersection": ([9e-6, -0.5, -0.5], [0, -0.001, 0.001], "intersection", 1),
+    "area overlap": ([9e-6, -0.5, -0.5], [0, 0, 0], "coplanar_overlap", 1),
+}
+
+
+@pytest.mark.parametrize(
+    "y, z, kind, count", _T_JOINT_CASES.values(), ids=_T_JOINT_CASES.keys()
+)
+@pytest.mark.parametrize(
+    "scale, offset",
+    [(1e-4, (0.123, 0.485, -0.67)), (1e3, (12.5, -2.3, 3))],
+    ids=["small", "large translated"],
+)
+@pytest.mark.parametrize(
+    "rotation",
+    [
+        np.array([[-10, 2, 11], [10, -5, 10], [5, 14, 2]]) / 15,
+        np.array([[5, -2, 14], [10, 11, -2], [-10, 10, 5]]) / 15,
+    ],
+    ids=["tilted", "unstable midpoint"],
+)
+def test_rotated_t_joint_survives_support_extension(
+    tmp_path, monkeypatch, capsys, y, z, kind, count, scale, offset, rotation
+):
+    pytest.importorskip("scipy")
+    pytest.importorskip("PIL")
+    import optimise_models
+
+    monkeypatch.setattr(optimise_models, "REPO_ROOT", tmp_path)
+    branch = list(zip((0.13, -0.3, 0.3), y, z))
+    source, candidate = tmp_path / "source.mesh", tmp_path / "candidate.mesh"
+    for path, top in ((source, 1), (candidate, 1.7)):
+        points = np.array([(-1, 0, 0), (1, 0, 0), (0, top, 0), *branch])
+        path.write_bytes(
+            mesh_bytes(
+                {
+                    "p": scale * (points @ rotation + offset),
+                    "tri": [[0, 1, 2], [3, 4, 5]],
+                }
+            )
+        )
+    assert (
+        optimise_models.main(
+            ["check", str(source), str(candidate), "--contacts", "--json"]
+        )
+        == 0
+    )
+    contacts = json.loads(capsys.readouterr().out)["components"]["contacts"]
+    for side in ("before", "after"):
+        (contact,) = contacts[side]
+        assert contact["kind"] == kind
+        assert len(contact["touching_vertices"]) == count
+    assert len(contacts["inherited"]) == 1
+    assert contacts["changed"] == contacts["lost"] == contacts["gained"] == []
 
 
 def test_contact_budget_does_not_misreport_presence_as_absence(monkeypatch):

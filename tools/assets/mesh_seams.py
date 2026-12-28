@@ -158,6 +158,19 @@ def compare(original, result, clip=None, samples=None, sockets=()):
         "note": "Exact bind positions on matching rigs. Separate layers may be intentional. Corners are draw, vertex, full joint weights.",
     }
     if sockets:
+        declared = {
+            joint.name
+            for root in (original, result)
+            for node in pdx_mesh.walk(root)
+            if node.name == "skeleton"
+            for joint in node.children
+        }
+        missing = sorted(set(sockets) - declared)
+        if missing:
+            raise ValueError(
+                "--socket-joint names not declared in either mesh: "
+                + ", ".join(missing)
+            )
         report["socket_influences"] = {
             side: _sockets(groups, sockets)
             for side, groups in (("before", before), ("after", after))

@@ -1565,7 +1565,7 @@ def coverage_handler(args):
             getattr(args, "meshes", ()) or (),
             getattr(args, "crop", (0, 0, 1024, 1024)),
         )
-    except (ValueError, OSError, KeyError, TypeError) as exc:
+    except (ValueError, OSError, KeyError, TypeError, subprocess.TimeoutExpired) as exc:
         sys.exit(str(exc))
     print(json.dumps(report, indent=2, sort_keys=True))
     return int(args.require_complete and not report["complete"])
