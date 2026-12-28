@@ -107,6 +107,7 @@ _CACHE_RECORD = f"md.cache.v{CACHE_VERSION}"
 _CHECK_COMMON_MISTAKES = ("../cleanup_or.py", "../linting/check_common_mistakes.py")
 _SPRITES = ("image_size.py", "sprite_index.py", "validate_gfx_references.py")
 _EQUIPMENT = ("equipment_module_slots.py", "equipment_variant_context.py")
+_ID_CASE = ("id_case.py", "validate_localisation.py", "validate_party_loc.py")
 _HELPER_DEPENDENCIES = {
     "ai_scan": ("guard_scan.py",),
     "building_guards_scan_v11": ("guard_scan.py",),
@@ -114,12 +115,11 @@ _HELPER_DEPENDENCIES = {
     "decisions": (
         *_CHECK_COMMON_MISTAKES,
         *_SPRITES,
+        *_ID_CASE,
         "../linting/fix_loc_yaml.py",
         "equipment_module_slots.py",
         "script_references.py",
         "validate_events.py",
-        "validate_localisation.py",
-        "validate_party_loc.py",
     ),
     "dlc_guards_scan": (*_CHECK_COMMON_MISTAKES, *_EQUIPMENT, "validate_history.py"),
     "dynamic_modifier_guards_scan_v1": ("guard_scan.py",),
@@ -134,11 +134,11 @@ _HELPER_DEPENDENCIES = {
     "history_techs": (*_CHECK_COMMON_MISTAKES, *_EQUIPMENT),
     "ideas": (
         *_SPRITES,
+        *_ID_CASE,
         "../linting/fix_loc_yaml.py",
         "equipment_module_slots.py",
         "equipment_stats.py",
         "script_references.py",
-        "validate_localisation.py",
     ),
     "influence_calls_scan_v2": ("guard_scan.py",),
     "influence_self_target_scan_v1": ("guard_scan.py",),
