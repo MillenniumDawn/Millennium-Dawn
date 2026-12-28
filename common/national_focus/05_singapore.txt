@@ -7374,22 +7374,27 @@ focus_tree = {
 
 		completion_reward = {
 			log = "[GetDateText]: [THIS.GetTag]: Focus SIN_gi_invest_to_africa_nation"
-			for_each_scope_loop = {
-				array = global.AU_member
-				if = {
-					limit = { NOT = { original_tag = SIN } }
-					set_temp_variable = { receiver_nation = THIS.id }
-					set_temp_variable = { sender_nation = SIN.id }
-					set_improved_trade_agreement = yes
+			if = {
+				limit = { has_global_flag = African_Union_formed }
+				for_each_scope_loop = {
+					array = global.AU_member
+					if = {
+						limit = { NOT = { original_tag = SIN } }
+						set_temp_variable = { receiver_nation = THIS.id }
+						set_temp_variable = { sender_nation = SIN.id }
+						set_improved_trade_agreement = yes
+					}
 				}
 			}
-			for_each_scope_loop = {
-				array = global.OAU_member
-				if = {
-					limit = { NOT = { original_tag = SIN } }
-					set_temp_variable = { receiver_nation = THIS.id }
-					set_temp_variable = { sender_nation = SIN.id }
-					set_improved_trade_agreement = yes
+			else = {
+				for_each_scope_loop = {
+					array = global.OAU_member
+					if = {
+						limit = { NOT = { original_tag = SIN } }
+						set_temp_variable = { receiver_nation = THIS.id }
+						set_temp_variable = { sender_nation = SIN.id }
+						set_improved_trade_agreement = yes
+					}
 				}
 			}
 			SIN_calculate_singaporean_trade_agreements = yes
@@ -7429,18 +7434,36 @@ focus_tree = {
 				}
 			}
 			set_temp_variable = { percent_change = 1 }
-			for_each_scope_loop = {
-				array = global.OAU_member
-				if = {
-					limit = { NOT = { tag = ROOT } }
+			if = {
+				limit = { has_global_flag = African_Union_formed }
+				for_each_scope_loop = {
+					array = global.AU_member
+					if = {
+						limit = { NOT = { tag = ROOT } }
+						set_temp_variable = { influence_target = THIS }
+						change_influence_percentage = yes
+					}
+				}
+				every_neighbor_country = {
+					limit = { NOT = { is_in_array = { global.AU_member = THIS.id } } }
 					set_temp_variable = { influence_target = THIS }
 					change_influence_percentage = yes
 				}
 			}
-			every_neighbor_country = {
-				limit = { NOT = { is_in_array = { global.OAU_member = THIS.id } } }
-				set_temp_variable = { influence_target = THIS }
-				change_influence_percentage = yes
+			else = {
+				for_each_scope_loop = {
+					array = global.OAU_member
+					if = {
+						limit = { NOT = { tag = ROOT } }
+						set_temp_variable = { influence_target = THIS }
+						change_influence_percentage = yes
+					}
+				}
+				every_neighbor_country = {
+					limit = { NOT = { is_in_array = { global.OAU_member = THIS.id } } }
+					set_temp_variable = { influence_target = THIS }
+					change_influence_percentage = yes
+				}
 			}
 			set_temp_variable = { treasury_change = -85 }
 			modify_treasury_effect = yes
